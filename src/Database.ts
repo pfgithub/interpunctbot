@@ -118,6 +118,9 @@ export type TicketConfig = {
 };
 
 const cache: Map<string, GuildData> = new Map();
+/** guild id → its row being loaded (getOrLoadData) */
+const loading = new Map<string, Promise<Fields>>();
+
 const shouldCache: { [ey: string]: boolean | undefined } = {
 	prefix: true,
 	logging: true,
@@ -232,6 +235,18 @@ class Database {
 	    if (this._data) {
 	        return this._data;
 	    }
+	    // Several handlers of one message (the command path and the raw-event autodelete
+	    // rules) load the same guild's row: share one load while it's in flight.
+	    let pending = loading.get(this.guild);
+	    if (!pending) {
+	        pending = this.loadData().finally(() => loading.delete(this.guild));
+	        loading.set(this.guild, pending);
+	    }
+	    //eslint-disable-next-line require-atomic-updates
+	    this._data = await pending;
+	    return this._data;
+	}
+	private async loadData(): Promise<Fields> {
 
 	    const select = async () => (await globalKnex!("guilds").where({ id: this.guild }))[0] as Fields | undefined;
 	    let data = await select();
@@ -246,8 +261,7 @@ class Database {
 	        data = inserted ?? await select();
 	        if (!data) throw new Error(`no db entry was found for guild id ${this.guild}`);
 	    }
-	    this._data = data;
-	    return this._data;
+	    return data;
 	}
 	async _get<Name extends keyof Fields>(name: Name): Promise<Fields[Name]> {
 	    // returns a string
