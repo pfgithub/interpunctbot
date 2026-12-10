@@ -1,0 +1,197 @@
+# Feature-usage data: what is collected and how to read it
+
+The bot counts feature usage so that two decisions can be made from data after ~4–8 weeks
+on the new server (plans/modernization.md, Phase 4):
+
+1. do text/prefix commands stay long term, or slash only?
+2. which Message Content intent reasons do we keep?
+
+Code: `src/usage.ts`. Table: `usage_daily` (migration `20261210140000_usage_daily.js`).
+Tests: `tests/scenarios/usage.test.ts`, `tests/scenarios/usage-shutdown.test.ts`.
+
+## What is stored
+
+Counters only. One row per (UTC day, shard, metric, key):
+
+| column | |
+|---|---|
+| `day` | `YYYY-MM-DD`, UTC |
+| `shard` | the shard that wrote the row; each shard writes only its own rows |
+| `metric`, `key` | see below; keys are built only from names in the code |
+| `count` | number of events that day |
+| `guilds` | number of distinct guilds with at least one such event that day, on that shard |
+
+Never stored: message content, user/guild/channel ids, option values, custom command or
+quote list names (counted as `custom_command`), button custom_id data. Guild ids are kept
+in memory only (a `Set` per day and key, plus the 30-day sets below) and only their count
+is written.
+
+Writes: everything is aggregated in memory and written every 5 minutes, plus on
+SIGTERM/SIGINT (systemd stops the service with SIGTERM to every process; each shard writes
+its counters before exiting, within 10 s). No database write per command. A crash (SIGKILL,
+OOM) loses at most the last 5 minutes.
+
+Retention: rows older than 400 days are deleted (by shard 0, once a day). ~10 shards ×
+a few hundred keys a day is on the order of 1–2 M rows a year; fine for Postgres. Change
+`RETENTION_DAYS` in `src/usage.ts` to keep more.
+
+### Metrics
+
+| metric | key | what |
+|---|---|---|
+| `kind` | invocation kind | every command invocation, by how it was invoked |
+| `command` | `kind\|command` | per command and kind; `guilds` = distinct guilds using that command that way |
+| `result` | `kind\|command\|result` | how it ended (counted when the command finishes) |
+| `custom_command` | `list` / `command` / `sendpanel` | custom command and quote-list invocations, by type |
+| `unknown_command` | `replied` / `not_replied` | prefix commands that matched nothing; replied = the "command not found" message was sent (not_replied: the guild turned the message off, or it started with a non-letter like `$10`) |
+| `autodelete` | rule type: `channel`, `user`, `role`, `prefix`, `textonly`, `counting` | autodelete rule matches (after the include/exclude roles), i.e. the rule acted on the message |
+| `message_content` | feature | uses of features that only work with the Message Content intent (below) |
+| `kind_30d`, `message_content_30d`, `custom_command_30d` | as above | rolling 30-day distinct guilds (below) |
+
+Invocation kinds:
+
+| kind | |
+|---|---|
+| `prefix_default` | `ip!cmd` in a guild using the default prefix |
+| `prefix_custom` | a prefix the guild set (e.g. `$cmd`) |
+| `mention` | `@inter·punct cmd`. Works **without** Message Content: Discord sends the content of messages that mention the bot |
+| `dm` | a text command in a DM (DMs always come with content) |
+| `slash` | slash commands; the command is `/name sub group…` (e.g. `/set prefix`) |
+| `context_menu` | user/message context menu commands |
+| `component` | buttons and select menus (command = the handler name, e.g. `GAME`, `NONE`, `CREATETICKET`; `unknown` for one the code doesn't know), modal submits (`modal`) |
+
+Text command names are the command's own name (aliases are merged: `rw` counts as
+`randomword`). Prefix text that matched no built-in command is counted as one of
+`custom_command`, `docs_page` (`ip!fun` shows the help page) or `unknown`.
+
+Results: `ok`; `error` (the command threw: the user saw an internal error); `denied`
+(missing permissions checked by the command router, theirs or the bot's, or fun commands
+turned off in that guild); `usage` (arguments didn't parse; the user got usage help).
+Commands that check permissions themselves, or reply with an error message, count as `ok`.
+
+`message_content` keys:
+
+| key | when |
+|---|---|
+| `text_command` | a prefix command in a guild (`prefix_default`, `prefix_custom`; not mentions or DMs) |
+| `autodelete_prefix` | a `prefix` autodelete rule matched (it compares the message text) |
+| `autodelete_textonly` | a `textonly` rule matched (it checks the text for links) |
+| `autodelete_donotdelete` | `{{DoNotDelete}}` in a message stopped an autodelete |
+| `ticket_transcript` | a ticket message was copied to the transcripts channel |
+| `word_game` | a `randomword` round started (guesses are read from message text) |
+| `word_game_guess` | a correct `randomword` guess |
+
+Also content-dependent, but visible through their command counts: `editmsg` and
+`viewmsgsource` (read another message's text), `channels sendmany`, `vote` / `vote2`.
+
+## Limitations
+
+- **Distinct guilds over a period aren't additive.** `guilds` is per day; summing days
+  counts a guild once per day it was active ("guild-days"). The max of daily values is a
+  lower bound on the period's distinct guilds, the sum an upper bound.
+- For the main questions there is a **rolling 30-day distinct count** per invocation kind,
+  `message_content` feature and `custom_command` type: rows `<metric>_30d` where `guilds`
+  = distinct guilds over the 30 days ending on `day` (per shard; sum over shards), and
+  `count` = how many of those 30 days the writing process saw. The sets live in memory, so
+  a restart starts the window again: **only rows with `count = 30` on every shard cover a
+  full 30 days**; others are lower bounds. If the bot is redeployed often, use the
+  max-of-daily / sum-of-daily bounds instead.
+- After a restart in the middle of a day, that day's `guilds` is a lower bound (the higher
+  of the two processes' counts) since the ids from before the restart are gone. `count`
+  is exact.
+- If the shard count changes during a day, a guild can be on two shards that day and be
+  counted twice.
+- Slash and text commands have different names (`/ping` vs `ping`, `/set prefix` vs
+  `set prefix`), so comparing them means matching names by hand.
+
+## Queries (Postgres)
+
+Last 30 days: `day >= to_char(now() - interval '30 days', 'YYYY-MM-DD')`.
+
+Daily invocations and distinct guilds by kind:
+
+```sql
+select day, key as kind, sum(count) as invocations, sum(guilds) as guilds
+from usage_daily
+where metric = 'kind' and day >= to_char(now() - interval '30 days', 'YYYY-MM-DD')
+group by day, key
+order by day, kind;
+```
+
+30-day distinct guilds by kind (only trust `full_window`):
+
+```sql
+select day, key as kind, sum(guilds) as guilds_30d, min(count) = 30 as full_window
+from usage_daily
+where metric = 'kind_30d'
+group by day, key
+order by day desc, kind;
+```
+
+The same for Message Content features: `metric = 'message_content'` (daily) and
+`metric = 'message_content_30d'`.
+
+Per command and kind over the last 30 days, with guild bounds:
+
+```sql
+with daily as (
+  select day, key, sum(count) as c, sum(guilds) as g
+  from usage_daily
+  where metric = 'command' and day >= to_char(now() - interval '30 days', 'YYYY-MM-DD')
+  group by day, key
+)
+select split_part(key, '|', 2) as command, split_part(key, '|', 1) as kind,
+       sum(c) as invocations,
+       max(g) as peak_daily_guilds,   -- lower bound on distinct guilds in the period
+       sum(g) as guild_days           -- upper bound
+from daily
+group by key
+order by invocations desc;
+```
+
+Text vs slash per command name (text names; slash ones start with `/`):
+
+```sql
+select split_part(key, '|', 2) as command,
+  sum(count) filter (where key like 'prefix_default|%') as prefix_default,
+  sum(count) filter (where key like 'prefix_custom|%')  as prefix_custom,
+  sum(count) filter (where key like 'mention|%')        as mention,
+  sum(count) filter (where key like 'dm|%')             as dm,
+  sum(count) filter (where key like 'slash|%' or key like 'context_menu|%' or key like 'component|%') as interactions
+from usage_daily
+where metric = 'command' and day >= to_char(now() - interval '30 days', 'YYYY-MM-DD')
+group by 1
+order by sum(count) desc;
+```
+
+Results (error and denied rates) by command:
+
+```sql
+select split_part(key, '|', 1) as kind, split_part(key, '|', 2) as command,
+  sum(count) filter (where split_part(key, '|', 3) = 'ok')     as ok,
+  sum(count) filter (where split_part(key, '|', 3) = 'error')  as error,
+  sum(count) filter (where split_part(key, '|', 3) = 'denied') as denied,
+  sum(count) filter (where split_part(key, '|', 3) = 'usage')  as usage
+from usage_daily
+where metric = 'result' and day >= to_char(now() - interval '30 days', 'YYYY-MM-DD')
+group by 1, 2
+order by error desc nulls last;
+```
+
+Autodelete by rule type, custom commands, unknown commands:
+
+```sql
+select metric, key, sum(c) as events, max(g) as peak_daily_guilds, sum(g) as guild_days
+from (
+  select day, metric, key, sum(count) as c, sum(guilds) as g
+  from usage_daily
+  where metric in ('autodelete', 'custom_command', 'unknown_command')
+    and day >= to_char(now() - interval '30 days', 'YYYY-MM-DD')
+  group by day, metric, key
+) d
+group by metric, key
+order by metric, events desc;
+```
+
+On SQLite (development) use `substr`/`instr` instead of `split_part`, and
+`date('now', '-30 days')` instead of `to_char(...)`.
