@@ -13,21 +13,9 @@ Not all commands require all permissions. Pick and choose only the permissions y
 {Heading|support server}
 {Link|https://interpunct.info/support}
 
-{Heading|links}
-top.gg (please vote): {Link|https://top.gg/bot/433078185555656705}
-discord.bots.gg: {Link|https://discord.bots.gg/bots/433078185555656705}
-
 {Heading|source code}
 {Link|https://github.com/pfgithub/interpunctbot}`,
 );
-
-/*
-other bot lists:
-botsfordiscord.com
-bots.ondiscord.xyz
-discord.boats
-discordbotlist.com
-*/
 
 nr.globalCommand(
 	"/help/about",

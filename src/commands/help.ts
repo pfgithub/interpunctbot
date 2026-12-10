@@ -34,13 +34,8 @@ Invite to your server: {Link|https://interpunct.info/invite/}
 {LinkSummary|/help}
 
 {Heading|Links}
-{Link|https://top.gg/bot/433078185555656705}
-{Link|https://discord.bots.gg/bots/433078185555656705}
-
 Invite {Link|https://interpunct.info/invite/}
-Invite (no slash commands) {Link|https://interpunct.info/invite_no_slash/}
-
-{Screenshot|https://top.gg/api/widget/433078185555656705.png}`,
+Invite (no slash commands) {Link|https://interpunct.info/invite_no_slash/}`,
 );
 
 // OWNER: set before the deploy, to the provider and region actually used.
