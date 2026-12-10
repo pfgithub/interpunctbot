@@ -46,3 +46,53 @@ tests:
         exp_alerts:
           - exp_labels: { severity: warning }
             exp_annotations: { summary: "33.33% of commands are failing" }
+  # behind the edge: its refusal counter (the same refusal also counted by the bot), its shards
+  - interval: 30s
+    input_series:
+      - series: 'up{job="interpunct-edge"}'
+        values: "1x10 0x20"
+      - series: 'interpunct_proxy_refused_total{job="interpunct-edge",reason="route"}'
+        values: "0x30"
+      - series: 'interpunct_proxy_refused_total{job="interpunct",shard="0",reason="route"}'
+        values: "0x30"
+      - series: 'interpunct_proxy_refused_total{job="interpunct-edge",reason="mention"}'
+        values: "0x10 2x20"
+      - series: 'interpunct_proxy_refused_total{job="interpunct",shard="0",reason="mention"}'
+        values: "0x10 2x20"
+      - series: 'interpunct_proxy_refused_total{job="interpunct-edge",reason="gateway"}'
+        values: "0x10 1x20"
+      - series: 'interpunct_edge_shard_ready{job="interpunct-edge",shard="3"}'
+        values: "1x5 0x25"
+      - series: 'interpunct_edge_shard_ready{job="interpunct-edge",shard="4"}'
+        values: "1x30"
+      - series: 'interpunct_edge_shard_events_total{job="interpunct-edge",shard="4",event="closed"}'
+        values: "0+1x30"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: EdgeDown
+        exp_alerts:
+          - exp_labels: { severity: critical, job: interpunct-edge }
+            exp_annotations: { summary: "The edge is down (no metrics for 3 minutes): no gateway, no REST" }
+      - eval_time: 14m
+        alertname: ShardGatewayNotReady
+        exp_alerts:
+          - exp_labels: { severity: critical, job: interpunct-edge, shard: "3" }
+            exp_annotations: { summary: "Shard 3: gateway not connected for 10 minutes" }
+      - eval_time: 14m
+        alertname: GatewayReconnectLoop
+        exp_alerts:
+          - exp_labels: { severity: warning, job: interpunct-edge, shard: "4", event: closed }
+            exp_annotations: { summary: "Shard 4 reconnected 28 times in 30 minutes" }
+      - eval_time: 6m
+        alertname: ProxyRefusedMention
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations: { summary: "The REST proxy refused 2 messages with mentions the bot may not send" }
+      - eval_time: 6m
+        alertname: ProxyRefusedRoute
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: ProxyRefusedGateway
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations: { summary: "The edge refused 1 gateway messages from the bot (bug or compromise)" }

@@ -101,6 +101,11 @@ export type BotOptions = {
 	 * Default: on when TEST_EDGE=1.
 	 */
 	edge?: boolean,
+	/**
+	 * Run the bot the production way behind the edge: the launcher (src/shardmanager.ts)
+	 * starting this many bot processes. Needs `edge`.
+	 */
+	botProcesses?: number,
 	/** What the fake's GET /gateway/bot recommends (default 1). */
 	shards?: number,
 	/** Extra environment for the edge. */
@@ -163,6 +168,8 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 		fs.writeFileSync(path.join(edgeCreds, "token"), discord.token + "\n");
 		edge = spawn(process.execPath, [
 			"--enable-source-maps", "--disable-proto=delete",
+			// as in production (nix/module.nix): no eval in the process with the token
+			"--disallow-code-generation-from-strings",
 			"-r", path.join(__dirname, "no-network.cjs"),
 			path.join(ROOT, "built", "src", "edge", "main.js"),
 		], {
@@ -202,7 +209,7 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 			...(PG_URL ? ["--disallow-code-generation-from-strings"] : []),
 			"-r", path.join(__dirname, "no-network.cjs"),
 			...(opts.timerScale ? ["-r", path.join(__dirname, "fast-timers.cjs")] : []),
-			entry,
+			opts.botProcesses ? path.join(ROOT, "built", "src", "shardmanager.js") : entry,
 		], {
 			cwd: opts.cwd ?? ROOT,
 			env: {
@@ -213,6 +220,7 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 				TEST_EXTERNAL_HTTP: discord.baseUrl,
 				...(opts.timerScale ? { TEST_TIMER_SCALE: String(opts.timerScale) } : {}),
 				...(useEdge ? { INTERPUNCT_EDGE_SOCKET_DIR: edgeSocketDir } : {}),
+			...(opts.botProcesses ? { INTERPUNCT_BOT_PROCESSES: String(opts.botProcesses) } : {}),
 				...(opts.credentials ? {
 					INTERPUNCT_CONFIG_FILE: path.join(configDir, "settings.json"),
 					CREDENTIALS_DIRECTORY: path.join(configDir, "credentials"),
@@ -245,7 +253,8 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 		}
 	};
 	const waitUntilReady = async (from: number) => {
-		await bot.waitForOutput(/^Ready$/m, 20_000, from);
+		// every bot process prints Ready (several behind the launcher)
+		await bot.waitForOutput(new RegExp(`(^Ready$[\\s\\S]*){${opts.botProcesses ?? 1}}`, "m"), 20_000, from);
 		// slash command registration runs after Ready; let it finish so its REST calls
 		// don't land in the first test's window
 		await bot.waitForOutput(/^(Slash commands up to date!|Not updating slash commands)/m, 20_000, from);

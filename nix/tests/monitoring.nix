@@ -21,7 +21,8 @@ in
     virtualisation.cores = 2;
 
     # the bot itself isn't needed here (nix/tests/vm.nix covers it); its options are
-    services.interpunct.totalShards = 2;
+    # with the edge (Phase 6): one target per bot process, plus the edge's own
+    services.interpunct.edge = { enable = true; botProcesses = 2; };
     services.postgresql.enable = true;
 
     interpunct.monitoring = {
@@ -117,8 +118,10 @@ in
         wait_for_result('up{job="node"} == 1')
         wait_for_result('pg_up == 1')
         wait_for_result('node_systemd_unit_state{name="grafana.service",state="active"} == 1')
-        # the shards aren't running here: their targets are down (what ShardDown watches)
+        # the bot isn't running here: its targets are down (what ShardDown and EdgeDown watch)
         wait_for_result('count(up{job="interpunct"} == 0) == 2')
+        wait_for_result('count(up{job="interpunct-edge"} == 0) == 1')
+        machine.wait_until_succeeds("curl -s http://127.0.0.1:9090/api/v1/rules | grep -q EdgeDown", timeout=60)
 
     with subtest("isolation: Grafana sees none of the bot's secrets, state or database"):
         print(machine.succeed("systemd-analyze security grafana.service --no-pager | tail -1"))

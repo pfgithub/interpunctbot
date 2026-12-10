@@ -86,6 +86,12 @@ in
       description = "Shard N serves its metrics on 127.0.0.1:(metricsPort + N).";
     };
 
+    edgeMetricsPort = mkOption {
+      type = types.port;
+      default = 9399;
+      description = "The edge (services.interpunct.edge) serves its metrics on 127.0.0.1:edgeMetricsPort.";
+    };
+
     scrapeInterval = mkOption {
       type = types.str;
       default = "30s";
@@ -109,6 +115,7 @@ in
     }];
 
     services.interpunct.metricsPort = cfg.metricsPort;
+    services.interpunct.edge.metricsPort = cfg.edgeMetricsPort;
 
     # ---- Prometheus --------------------------------------------------------------------
     services.prometheus = {
@@ -134,13 +141,18 @@ in
       scrapeConfigs = [
         {
           job_name = "interpunct";
-          # one target per shard process (src/metrics.ts). Phase 6 (several shards per
-          # process, plus the edge) changes this list.
+          # one target per process serving metrics (src/metrics.ts): per shard, or per bot
+          # process behind the edge (the `shard` label is then the process index)
           static_configs = map (i: {
             targets = [ "127.0.0.1:${toString (cfg.metricsPort + i)}" ];
             labels.shard = toString i;
           }) shards;
         }
+      ] ++ lib.optional bot.edge.enable {
+        # the edge (src/edge/metrics.ts): refusals, per-shard status, reconnects, backpressure
+        job_name = "interpunct-edge";
+        static_configs = [{ targets = [ "127.0.0.1:${toString cfg.edgeMetricsPort}" ]; }];
+      } ++ [
         {
           job_name = "node";
           static_configs = [{ targets = [ "127.0.0.1:${toString config.services.prometheus.exporters.node.port}" ]; }];
@@ -161,7 +173,7 @@ in
         enabledCollectors = [ "systemd" ];
         extraFlags = [
           # only the units the alerts care about (each unit is ~5 series per state)
-          "--collector.systemd.unit-include=(interpunct|interpunct-heartbeat|postgresql|restic-backups-interpunct-db|caddy|prometheus|grafana|alertmanager|prometheus-node-exporter|prometheus-postgres-exporter)\\.service"
+          "--collector.systemd.unit-include=(interpunct|interpunct-edge|interpunct-heartbeat|postgresql|restic-backups-interpunct-db|caddy|prometheus|grafana|alertmanager|prometheus-node-exporter|prometheus-postgres-exporter)\\.service"
         ];
       };
 

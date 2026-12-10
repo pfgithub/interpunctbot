@@ -7,6 +7,7 @@
 import http from "http";
 import { request } from "undici";
 import { Policy, normalizePath, type MatchedRoute } from "./policy";
+import * as metrics from "./metrics";
 
 const MAX_BODY = 26 * 1024 * 1024; // Discord's upload limit is 25 MiB (non-boosted: less)
 
@@ -103,6 +104,7 @@ export function createRestProxy(opts: RestProxyOptions): { server: http.Server, 
 	const count = (reason: string, m: MatchedRoute | string, method: string) => {
 		const key = `${reason}: ${method} ${typeof m === "string" ? m : m.route.template}`;
 		stats.refused.set(key, (stats.refused.get(key) ?? 0) + 1);
+		metrics.refused.inc({ reason: refusalClass(reason) });
 		log("edge: refused " + key);
 	};
 
@@ -159,6 +161,7 @@ export function createRestProxy(opts: RestProxyOptions): { server: http.Server, 
 				if (r.refuse) refusal = r.refuse;
 				if (r.capped) {
 					stats.mentionsCapped++;
+					metrics.mentionsCapped.inc();
 					log(`edge: mention cap reached, pings dropped: ${method} ${m.route.template}`);
 				}
 				return payload;
@@ -209,6 +212,7 @@ export function createRestProxy(opts: RestProxyOptions): { server: http.Server, 
 			bodyTimeout: 60_000,
 		});
 		stats.forwarded++;
+		metrics.restForwarded.inc({ status: `${Math.floor(up.statusCode / 100)}xx` });
 		if (process.env.INTERPUNCT_EDGE_DEBUG) log(`edge: ${up.statusCode} ${method} ${m.route.template}`);
 		const outHeaders: Record<string, string | string[]> = {};
 		for (const [k, v] of Object.entries(up.headers)) {

@@ -4,14 +4,34 @@
 // the fake Discord.
 
 import http from "node:http";
+import net from "node:net";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
 
 type Res = { status: number, body: any, refused?: string };
 
+async function freePort(): Promise<number> {
+	const srv = net.createServer();
+	await new Promise<void>(r => srv.listen(0, "127.0.0.1", r));
+	const port = (srv.address() as net.AddressInfo).port;
+	await new Promise(r => srv.close(r));
+	return port;
+}
+const metricsPort = await freePort();
+
 describe("edge", () => {
-	const t = useBot({ edge: true, edgeEnv: { INTERPUNCT_EDGE_MENTION_CAP: "2" } });
+	const t = useBot({ edge: true, edgeEnv: { INTERPUNCT_EDGE_MENTION_CAP: "2", INTERPUNCT_EDGE_METRICS_PORT: String(metricsPort) } });
+
+	async function scrape(): Promise<string> {
+		const res = await fetch(`http://127.0.0.1:${metricsPort}/metrics`);
+		expect(res.status).toBe(200);
+		return res.text();
+	}
+	const value = (text: string, series: string) => {
+		const line = text.split("\n").find(l => l.startsWith(series + " "));
+		return line ? Number(line.slice(series.length + 1)) : 0;
+	};
 
 	/** A request to the edge's REST socket, the way the bot would send it. */
 	function edgeRequest(method: string, route: string, body?: unknown, opts: { auth?: boolean, raw?: Buffer, contentType?: string } = {}): Promise<Res> {
@@ -139,5 +159,27 @@ describe("edge", () => {
 		expect(res.status).not.toBe(403);
 		// the fake records the followup to an interaction it doesn't know; that's this test's doing
 		expect(t.discord.interactionErrors.splice(0).map(e => e.interaction)).toEqual(["some-interaction-token"]);
+	});
+
+	it("serves its own metrics: refusals, forwarded calls, shard status, without ids", async () => {
+		const { guild } = setup();
+		const before = await scrape();
+		t.bot.allowEdgeRefusals();
+		await edgeRequest("PATCH", "/users/@me", { username: "x" });
+		await edgeRequest("POST", "/channels/1/messages", { content: "x", allowed_mentions: { parse: ["roles"] } });
+		const after = await scrape();
+		const delta = (s: string) => value(after, s) - value(before, s);
+		expect(delta(`interpunct_proxy_refused_total{reason="route"}`)).toBe(1);
+		expect(delta(`interpunct_proxy_refused_total{reason="mention"}`)).toBe(1);
+		expect(value(after, `interpunct_proxy_refused_total{reason="gateway"}`)).toBe(0);
+		expect(value(after, `interpunct_edge_shard_ready{shard="0"}`)).toBe(1);
+		expect(value(after, `interpunct_edge_bot_connections`)).toBe(1);
+		expect(value(after, `interpunct_edge_rest_requests_total{status="2xx"}`)).toBeGreaterThan(0);
+		expect(after).toMatch(/^interpunct_edge_backpressure_pauses_total \d+$/m);
+		expect(after).toMatch(/^interpunct_edge_shard_events_total\{shard="0",event="ready"\} 1$/m);
+		expect(after).not.toContain(guild.id);
+		expect(after).not.toContain(t.discord.token);
+		expect((await fetch(`http://127.0.0.1:${metricsPort}/`)).status).toBe(404);
+		await vi.waitFor(() => expect(t.bot.edgeOutput()).toMatch(/refused allowed_mentions.parse roles/));
 	});
 });

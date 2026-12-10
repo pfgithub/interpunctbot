@@ -247,6 +247,12 @@ in
         default = null;
         description = "Shard count for the edge; null: Discord's recommendation (GET /gateway/bot) at the edge's start.";
       };
+      metricsPort = mkOption {
+        type = types.nullOr types.port;
+        default = null;
+        example = 9399;
+        description = "The edge serves Prometheus metrics on 127.0.0.1:metricsPort (src/edge/metrics.ts). null = off. interpunct.monitoring sets it.";
+      };
       mentionCap = mkOption {
         type = types.ints.positive;
         default = 60;
@@ -451,7 +457,7 @@ in
           Type = "exec";
           LoadCredential = credentials;
           ExecStartPre = "${node} ${lib.escapeShellArgs nodeFlags} ${app}/built/src/migrate.js";
-          ExecStart = "${node} ${lib.escapeShellArgs (nodeFlags ++ managerFlags)} ${app}/built/src/shardmanager.js";
+          ExecStart = "${node} ${lib.escapeShellArgs (nodeFlags ++ managerFlags ++ optional cfg.edge.enable "--disallow-code-generation-from-strings")} ${app}/built/src/shardmanager.js";
           Restart = "always";
           RestartSec = 10;
           TimeoutStartSec = "5min"; # migrations
@@ -492,6 +498,8 @@ in
         environment = {
           NODE_ENV = cfg.nodeEnv;
           INTERPUNCT_EDGE_MENTION_CAP = toString cfg.edge.mentionCap;
+        } // lib.optionalAttrs (cfg.edge.metricsPort != null) {
+          INTERPUNCT_EDGE_METRICS_PORT = toString cfg.edge.metricsPort;
         } // lib.optionalAttrs (cfg.edge.totalShards != null) {
           INTERPUNCT_TOTAL_SHARDS = toString cfg.edge.totalShards;
         } // lib.optionalAttrs (cfg.environment ? DISCORD_API_URL) {

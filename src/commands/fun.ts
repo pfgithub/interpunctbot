@@ -13,7 +13,7 @@ import "./fun/goi";
 import { createTimer } from "./fun/helpers";
 import "./fun/trivia";
 import "./fun/spyfall";
-import { getGuilds, getMembers } from "../ShardHelper";
+import { allProcessStats } from "../ShardHelper";
 import * as fsync from "fs";
 import { queueEvent } from "../fancy/lib/TimedEventsAt2";
 import { appPath } from "../paths";
@@ -1277,26 +1277,20 @@ nr.globalCommand(
 	},
 	nr.list(),
 	async ([], info) => {
-		const totalServers = await getGuilds(info.message.client);
-		const totalMembers = await getMembers(info.message.client);
 		const now = new Date().getTime();
 		const shardv = info.guild ? ` (id ${info.guild.shardId})` : "";
 
-		// For each shard, get the shard ID and the number of guilds it owns
+		// every process: its shard ids and how many guilds/users it has (src/ShardHelper.ts)
+		let totalServers = -1, totalMembers = -1;
 		let values: {a: number[], b: number}[] = [];
-		if(info.message.client.shard != null) {
-			try {
-				// fetchClientValues reads properties; broadcastEval would eval() a string
-				// in every shard, which shards can't (--disallow-code-generation-from-strings)
-				const shard = info.message.client.shard;
-				const [ids, sizes] = await Promise.all([
-					shard.fetchClientValues("shard.ids") as Promise<(number[] | undefined)[]>,
-					shard.fetchClientValues("guilds.cache.size") as Promise<number[]>,
-				]);
-				values = ids.map((shardIds, i) => ({a: shardIds ?? [-1], b: sizes[i]}));
-			}catch(ex){
-				console.log("failed to get shard stats", ex);
-			}
+		try {
+			const stats = await allProcessStats(info.message.client);
+			totalServers = stats.reduce((t, s) => t + s.guilds, 0);
+			totalMembers = stats.reduce((t, s) => t + s.users, 0);
+			// one process (no ShardingManager, no edge) listed no shards before either
+			if (stats.length > 1 || info.message.client.shard) values = stats.map(s => ({a: s.ids, b: s.guilds}));
+		}catch(ex){
+			console.log("failed to get shard stats", ex);
 		}
 
 		const msg = `**Statistics**:

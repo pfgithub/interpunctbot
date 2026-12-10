@@ -19,6 +19,7 @@ import { REST } from "@discordjs/rest";
 import {
 	WebSocketManager, WebSocketShardEvents, SimpleIdentifyThrottler, type IIdentifyThrottler,
 } from "@discordjs/ws";
+import * as metrics from "./metrics";
 import { GatewayIntentBits, GatewayOpcodes, type GatewayPresenceUpdateData } from "discord-api-types/v10";
 
 /** The intents a bot may ask for: what bot.ts uses. */
@@ -83,10 +84,12 @@ export function createGatewayRelay(opts: GatewayRelayOptions): { server: net.Ser
 	const refuse = (reason: string) => {
 		stats.refusedSends.set(reason, (stats.refusedSends.get(reason) ?? 0) + 1);
 		log("edge: refused gateway " + reason);
+		metrics.refused.inc({ reason: "gateway" });
 	};
 
 	const server = net.createServer(sock => {
 		stats.connections++;
+		metrics.botConnections.set({}, stats.connections);
 		let manager: WebSocketManager | undefined;
 		let shardIds: number[] = [];
 		let intents = 0;
@@ -99,6 +102,7 @@ export function createGatewayRelay(opts: GatewayRelayOptions): { server: net.Ser
 			if (closed) return;
 			if (!sock.write(JSON.stringify(msg) + "\n") && !paused && manager) {
 				paused = true;
+				metrics.backpressurePauses.inc();
 				setShardsPaused(manager, true);
 				sock.once("drain", () => {
 					paused = false;
@@ -108,6 +112,7 @@ export function createGatewayRelay(opts: GatewayRelayOptions): { server: net.Ser
 		};
 		const fail = (why: string) => {
 			log("edge: gateway client error: " + why);
+			metrics.refused.inc({ reason: "gateway" });
 			sock.destroy();
 		};
 
@@ -133,6 +138,8 @@ export function createGatewayRelay(opts: GatewayRelayOptions): { server: net.Ser
 		sock.on("close", () => {
 			closed = true;
 			stats.connections--;
+			metrics.botConnections.set({}, stats.connections);
+			for (const id of shardIds) metrics.shardReady.set({ shard: String(id) }, 0);
 			for (const id of shardIds) owned.delete(id);
 			if (manager) {
 				log(`edge: bot process left, closing shard(s) ${shardIds.join(",")}`);
@@ -173,15 +180,27 @@ export function createGatewayRelay(opts: GatewayRelayOptions): { server: net.Ser
 				});
 				manager = m;
 				m.on(WebSocketShardEvents.Dispatch, ({ data, shardId }) => write({ t: "event", event: "dispatch", shard: shardId, data }));
-				m.on(WebSocketShardEvents.Ready, ({ data, shardId }) => write({ t: "event", event: "ready", shard: shardId, data }));
+				m.on(WebSocketShardEvents.Ready, ({ data, shardId }) => {
+					metrics.shardReady.set({ shard: String(shardId) }, 1);
+					metrics.shardEvents.inc({ shard: String(shardId), event: "ready" });
+					write({ t: "event", event: "ready", shard: shardId, data });
+				});
 				m.on(WebSocketShardEvents.Hello, ({ shardId }) => write({ t: "event", event: "hello", shard: shardId }));
-				m.on(WebSocketShardEvents.Resumed, ({ shardId }) => write({ t: "event", event: "resumed", shard: shardId }));
+				m.on(WebSocketShardEvents.Resumed, ({ shardId }) => {
+					metrics.shardReady.set({ shard: String(shardId) }, 1);
+					metrics.shardEvents.inc({ shard: String(shardId), event: "resumed" });
+					write({ t: "event", event: "resumed", shard: shardId });
+				});
 				m.on(WebSocketShardEvents.Closed, ({ code, shardId }) => {
+					metrics.shardReady.set({ shard: String(shardId) }, 0);
+					metrics.shardEvents.inc({ shard: String(shardId), event: "closed" });
 					log(`edge: shard ${shardId} closed (${code})`);
 					write({ t: "event", event: "closed", shard: shardId, code });
 				});
-				m.on(WebSocketShardEvents.HeartbeatComplete, ({ shardId, latency, heartbeatAt, ackAt }) =>
-					write({ t: "event", event: "heartbeat", shard: shardId, latency, heartbeatAt, ackAt }));
+				m.on(WebSocketShardEvents.HeartbeatComplete, ({ shardId, latency, heartbeatAt, ackAt }) => {
+					metrics.shardPing.set({ shard: String(shardId) }, latency / 1000);
+					write({ t: "event", event: "heartbeat", shard: shardId, latency, heartbeatAt, ackAt });
+				});
 				m.on(WebSocketShardEvents.Error, ({ error, shardId }) => {
 					log(`edge: shard ${shardId} error: ${error.message}`);
 					write({ t: "event", event: "error", shard: shardId, message: error.message });

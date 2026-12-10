@@ -2,7 +2,7 @@ import * as Discord from "discord.js";
 import { readToken } from "./src/config";
 import { promises as fs } from "fs";
 import { durationFormat } from "./src/durationFormat";
-import { initHelper } from "./src/ShardHelper";
+import { initProcessStats } from "./src/ShardHelper";
 import { initializeTimedEvents } from "./src/fancy/lib/TimedEventsAt2";
 import { statePath } from "./src/paths";
 import { log } from "./src/log";
@@ -155,11 +155,9 @@ client.on("ready", () => {
 
 	// one scheduler for the whole timed_events_at2 table (the events are REST calls, any shard can run them)
 	initializeTimedEvents({scheduler: isFirstProcess(client)});
-
-	if (client.shard) {
-		initHelper(client.shard);
-	}
 });
+// ip!stats across bot processes behind the edge (the launcher asks every process)
+initProcessStats(client);
 
 // Liveness for the host's uptime check (NixOS module, INTERPUNCT_HEARTBEAT=1): every 30 s,
 // touch $STATE/heartbeat/shard-<id> for each of this process's shards whose gateway

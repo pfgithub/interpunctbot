@@ -81,7 +81,8 @@ describe("edge with two shards", () => {
 
 describe("edge with two bot processes", () => {
 	// this bot is process 0 of 2 (shard 0); the test plays process 1 (shard 1)
-	const t = useBot({ edge: true, shards: 2, env: { INTERPUNCT_BOT_PROCESS: "0/2" } });
+	const metricsPort = 47000 + Math.floor(Math.random() * 2000);
+	const t = useBot({ edge: true, shards: 2, env: { INTERPUNCT_BOT_PROCESS: "0/2" }, edgeEnv: { INTERPUNCT_EDGE_METRICS_PORT: String(metricsPort) } });
 
 	it("gives each process its shards, relays them, and only forwards presence and member requests", async () => {
 		expect(t.discord.identifies.map(i => i.shard)).toEqual([[0, 2]]);
@@ -112,10 +113,17 @@ describe("edge with two bot processes", () => {
 		await vi.waitFor(() => expect((t.discord.presence as { status?: string } | null)?.status).toBe("online"));
 		send({ t: "send", shard: 1, d: { op: 4, d: { guild_id: "1", channel_id: "2", self_mute: false, self_deaf: false } } });
 		await vi.waitFor(() => expect(t.bot.edgeOutput()).toMatch(/edge: refused gateway opcode 4/));
+		const metrics = await (await fetch(`http://127.0.0.1:${metricsPort}/metrics`)).text();
+		expect(metrics).toContain(`interpunct_proxy_refused_total{reason="gateway"} 1`);
+		expect(metrics).toContain(`interpunct_edge_shard_ready{shard="0"} 1`);
+		expect(metrics).toContain(`interpunct_edge_shard_ready{shard="1"} 1`);
+		expect(metrics).toContain(`interpunct_edge_bot_connections 2`);
 
 		// leaving closes that shard only
 		sock.destroy();
 		await vi.waitFor(() => expect(t.bot.edgeOutput()).toMatch(/bot process left, closing shard\(s\) 1/));
+		const afterLeave = await (await fetch(`http://127.0.0.1:${metricsPort}/metrics`)).text();
+		expect(afterLeave).toContain(`interpunct_edge_shard_ready{shard="1"} 0`);
 		let id: string;
 		do id = snowflake(); while (shardOf(id, 2) !== 0);
 		const guild = t.discord.createGuild({ id });
@@ -126,5 +134,31 @@ describe("edge with two bot processes", () => {
 		const start = t.discord.mark();
 		t.discord.userSends(channel, member, "ip!help");
 		await t.discord.waitForBotMessage(channel, { after: start });
+	});
+});
+
+describe("edge with the launcher and two bot processes", () => {
+	// production layout: src/shardmanager.ts starts the bot processes, one shard each
+	const t = useBot({ edge: true, shards: 2, botProcesses: 2 });
+
+	it("ip!stats counts every bot process's servers", async () => {
+		const made: { channel: any, member: any }[] = [];
+		for (const shard of [0, 1, 1]) {
+			let id: string;
+			do id = snowflake(); while (shardOf(id, 2) !== shard);
+			const guild = t.discord.createGuild({ id });
+			const channel = guild.addChannel("general");
+			const member = t.discord.makeUser("member");
+			guild.addMember(member);
+			t.discord.deliverGuild(guild);
+			made.push({ channel, member });
+		}
+		const { channel, member } = made[0];
+		const start = t.discord.mark();
+		t.discord.userSends(channel, member, "ip!stats");
+		const reply = await t.discord.waitForBotMessage(channel, { after: start, match: /Statistics/ });
+		// 1 guild on shard 0 (this process), 2 on shard 1 (the other)
+		expect(reply.body.content).toMatch(/\*\*Servers\*\*: 3 total, 1 on this shard/);
+		expect(reply.body.content).toMatch(/\*\*Shards\*\*: 0: 1, 1: 2/);
 	});
 });

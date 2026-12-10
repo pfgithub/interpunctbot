@@ -25,17 +25,50 @@ if (process.env.INTERPUNCT_EDGE_SOCKET_DIR) {
 	// the shards; this starts INTERPUNCT_BOT_PROCESSES bot processes (default 1), each
 	// getting the shards with id % processes == its index, and restarts any that exits.
 	const count = Math.max(1, +(process.env.INTERPUNCT_BOT_PROCESSES ?? 1) || 1);
+	// --disallow-code-generation-from-strings only if this process has it (nix/module.nix sets
+	// it): better-sqlite3 builds row objects with new Function, so SQLite (tests, Phase 7)
+	// can't run with it, Postgres can.
+	const edgeExecArgv = process.execArgv.includes("--disallow-code-generation-from-strings")
+		? execArgv
+		: execArgv.filter(a => a !== "--disallow-code-generation-from-strings");
 	const children = new Set<ChildProcess>();
+	const live = new Map<number, ChildProcess>();
+	// ip!stats (src/ShardHelper.ts): a bot process asks for every process's numbers
+	type Collect = { from: number, id: number, replies: Map<number, unknown>, timer: NodeJS.Timeout };
+	const collecting = new Map<string, Collect>();
+	let nextCollect = 0;
+	const finish = (key: string) => {
+		const c = collecting.get(key);
+		if (!c) return;
+		collecting.delete(key);
+		clearTimeout(c.timer);
+		live.get(c.from)?.send({t: "stats-result", id: c.id, data: [...c.replies.entries()].sort(([a], [b]) => a - b).map(([, d]) => d)});
+	};
+	const onChildMessage = (index: number, msg: {t?: string, id?: number, data?: unknown}) => {
+		if (msg?.t === "stats-request" && typeof msg.id === "number") {
+			const key = String(nextCollect++);
+			collecting.set(key, { from: index, id: msg.id, replies: new Map(), timer: setTimeout(() => finish(key), 3000) });
+			for (const child of live.values()) child.send({t: "stats-collect", id: key});
+		} else if (msg?.t === "stats-reply") {
+			const c = collecting.get(String(msg.id));
+			if (!c) return;
+			c.replies.set(index, msg.data);
+			if (c.replies.size >= live.size) finish(String(msg.id));
+		}
+	};
 	let stopping = false;
 	const start = (index: number) => {
 		const child = fork(appPath("built/index.js"), [], {
-			execArgv,
+			execArgv: edgeExecArgv,
 			env: { ...process.env, INTERPUNCT_BOT_PROCESS: `${index}/${count}` },
 		});
 		children.add(child);
+		live.set(index, child);
 		log.info(`Launched bot process ${index}/${count}`);
+		child.on("message", (msg: {t?: string, id?: number, data?: unknown}) => onChildMessage(index, msg));
 		child.on("exit", code => {
 			children.delete(child);
+			if (live.get(index) === child) live.delete(index);
 			if (stopping) return;
 			log.error("bot process exited", {process: index, code});
 			setTimeout(() => start(index), 5000);

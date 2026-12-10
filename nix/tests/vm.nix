@@ -66,6 +66,7 @@ in
         enable = true;
         botProcesses = 2;
         totalShards = 2;
+        metricsPort = 9399;
       };
       backup = {
         enable = true;
@@ -190,6 +191,21 @@ in
             # the sockets: the interpunct-edge group only
             machine.succeed("test \"$(stat -c '%a %U %G' /run/interpunct-edge/rest.sock)\" = '660 root interpunct-edge-clients'")
             print(machine.succeed("systemd-analyze security interpunct-edge.service --no-pager | tail -1"))
+
+        with subtest("stage 2: the edge's metrics, and no eval or __proto__ in any process"):
+            edge_metrics = machine.succeed("curl -sf http://127.0.0.1:9399/metrics")
+            # both shards became ready (the smoke fake Discord has exited since, so they
+            # reconnect now: shard_ready is 0 and "closed" counts up)
+            assert 'interpunct_edge_shard_events_total{shard="0",event="ready"} 1' in edge_metrics, edge_metrics
+            assert 'interpunct_edge_shard_events_total{shard="1",event="ready"} 1' in edge_metrics, edge_metrics
+            assert 'interpunct_edge_bot_connections 2' in edge_metrics, edge_metrics
+            assert 'interpunct_proxy_refused_total{reason="route"} 0' in edge_metrics, edge_metrics
+            assert token not in edge_metrics
+            machine.fail("ss -Htln | grep ':9399 ' | grep -v '127.0.0.1:9399'")
+            for pid in procs[1:] + [edge_pid]:
+                cmdline = machine.succeed(f"tr '\\0' ' ' < /proc/{pid}/cmdline")
+                assert "--disallow-code-generation-from-strings" in cmdline, cmdline
+                assert "--disable-proto=delete" in cmdline, cmdline
 
     with subtest("hardening"):
         print(machine.succeed("systemd-analyze security interpunct.service --no-pager | tail -1"))

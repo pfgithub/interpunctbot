@@ -14,16 +14,28 @@ groups:
         annotations:
           summary: "Shard {{ $labels.shard }} is down (no metrics for 5 minutes)"
 
+      - alert: EdgeDown
+        # the edge (Phase 6, services.interpunct.edge) holds the token, the shards and the REST
+        # proxy: without it the bot is offline
+        expr: up{job="interpunct-edge"} == 0
+        for: 3m
+        labels: { severity: critical }
+        annotations:
+          summary: "The edge is down (no metrics for 3 minutes): no gateway, no REST"
+
       - alert: ShardGatewayNotReady
-        # the process runs, but its gateway connection isn't ready
-        expr: interpunct_gateway_ready{job="interpunct"} == 0
+        # the process runs, but its gateway connection isn't ready (behind the edge: the edge's
+        # per-shard status; the bot's gauge is per process)
+        expr: interpunct_gateway_ready{job="interpunct"} == 0 or interpunct_edge_shard_ready{job="interpunct-edge"} == 0
         for: 10m
         labels: { severity: critical }
         annotations:
           summary: "Shard {{ $labels.shard }}: gateway not connected for 10 minutes"
 
       - alert: GatewayReconnectLoop
-        expr: increase(interpunct_gateway_connection_events_total{event="reconnecting"}[30m]) > 10
+        expr: |
+          increase(interpunct_gateway_connection_events_total{event="reconnecting"}[30m]) > 10
+          or increase(interpunct_edge_shard_events_total{event="closed"}[30m]) > 10
         labels: { severity: warning }
         annotations:
           summary: "Shard {{ $labels.shard }} reconnected {{ $value | humanize }} times in 30 minutes"
@@ -85,21 +97,38 @@ groups:
         annotations:
           summary: "{{ $value }} timed events (reminders, autodeletes) are more than 5 minutes overdue"
 
-  # The edge's REST proxy (Phase 6) exports interpunct_proxy_refused_total. Until it runs, the
-  # bot exports the counter at 0, so these rules are quiet but already in place.
+  # interpunct_proxy_refused_total comes from the edge (job interpunct-edge, the source to trust:
+  # a compromised bot could stop counting) and from the bot, which counts the refusals it gets
+  # back. Both see the same refusal, so take the larger per-job count instead of the sum.
+  # Without the edge the bot exports the counter at 0.
   - name: interpunct-edge
     rules:
       - alert: ProxyRefusedRoute
-        expr: sum(increase(interpunct_proxy_refused_total{reason="route"}[15m])) > 0
+        expr: max(sum by (job) (increase(interpunct_proxy_refused_total{reason="route"}[15m]))) > 0
         labels: { severity: critical }
         annotations:
           summary: "The REST proxy refused {{ $value | humanize }} requests to routes not on its allowlist (bug or compromise)"
 
       - alert: ProxyRefusedMention
-        expr: sum(increase(interpunct_proxy_refused_total{reason="mention"}[15m])) > 0
+        expr: max(sum by (job) (increase(interpunct_proxy_refused_total{reason="mention"}[15m]))) > 0
         labels: { severity: warning }
         annotations:
           summary: "The REST proxy refused {{ $value | humanize }} messages with mentions the bot may not send"
+
+      - alert: ProxyRefusedGateway
+        # a bot process sent the edge a gateway message it doesn't forward (an opcode other than
+        # presence/member requests, too many member requests, intents or shards it may not have)
+        expr: sum(increase(interpunct_proxy_refused_total{job="interpunct-edge",reason="gateway"}[15m])) > 0
+        labels: { severity: warning }
+        annotations:
+          summary: "The edge refused {{ $value | humanize }} gateway messages from the bot (bug or compromise)"
+
+      - alert: ProxyRateCap
+        # mass bans, channel deletes or DMs beyond what any feature does
+        expr: max(sum by (job) (increase(interpunct_proxy_refused_total{reason="rate"}[15m]))) > 0
+        labels: { severity: warning }
+        annotations:
+          summary: "The REST proxy refused {{ $value | humanize }} requests over its rate caps (mass bans, channel deletes, DMs)"
 
   - name: host
     rules:

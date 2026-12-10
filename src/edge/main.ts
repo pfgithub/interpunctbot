@@ -9,6 +9,7 @@
 //   DISCORD_API_URL              upstream API base (default https://discord.com/api; tests: the fake)
 //   INTERPUNCT_EDGE_SOCKET_DIR   directory for the sockets, created by the edge
 //   LISTEN_FDS/LISTEN_FDNAMES    instead: systemd socket activation, fds named "rest", "gateway"
+//   INTERPUNCT_EDGE_METRICS_PORT Prometheus metrics on 127.0.0.1:<port> (./metrics.ts); off without
 //   INTERPUNCT_TOTAL_SHARDS      shard count (default: Discord's recommendation, GET /gateway/bot)
 //   INTERPUNCT_EDGE_MENTION_CAP  pinging messages per channel per hour (default 60)
 //
@@ -20,6 +21,7 @@ import type net from "net";
 import { Policy } from "./policy";
 import { createRestProxy } from "./rest-proxy";
 import { createGatewayRelay } from "./gateway";
+import { startEdgeMetrics } from "./metrics";
 
 function readToken(): string {
 	const dir = process.env.CREDENTIALS_DIRECTORY;
@@ -70,6 +72,10 @@ async function main(): Promise<void> {
 	});
 	setInterval(() => policy.sweep(), 5 * 60_000).unref();
 	const fds = inheritedSockets();
+	if (process.env.INTERPUNCT_EDGE_METRICS_PORT) {
+		startEdgeMetrics(+process.env.INTERPUNCT_EDGE_METRICS_PORT);
+		console.log(`edge: metrics on 127.0.0.1:${process.env.INTERPUNCT_EDGE_METRICS_PORT}`);
+	}
 
 	const rest = createRestProxy({ upstream, token, policy });
 	const restAt = await listen(rest.server, "rest", fds);
