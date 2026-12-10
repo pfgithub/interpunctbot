@@ -48,6 +48,12 @@ bot process. Tests in a file share the bot, so **each test creates its own guild
   stub fails the test.
 - **Interactions:** an UPDATE_MESSAGE (type 7) response, or an `@original` edit after a type 6/7
   response, edits the stored message the component is on, like real Discord.
+  Like Discord, the fake rejects a second initial response (40060 "Interaction has already been
+  acknowledged"), an initial response more than 3 s after the interaction (10062 "Unknown
+  interaction", `discord.interactionDeadlineMs`), and a followup or `@original` edit/delete
+  before the initial response (10015). A test fails if the bot sent any of these.
+- **Slow Discord:** `discord.slowRoutes.set("PUT /guilds/:guild_id/members/:user_id/roles/:role_id", 3200)`
+  delays that route's responses (cleared after each test), e.g. to make a handler miss the 3 s limit.
 - **Pre-existing state:** `discord.existingMessage(channel, user, text)` stores a message without
   a gateway event (it was there before the bot joined). To start a guild with settings that no
   command can set, insert its `guilds` row with `bot.query(...)` before `deliverGuild()`; the bot

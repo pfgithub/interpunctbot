@@ -424,7 +424,7 @@ export default class Info {
 	    resultType: string,
 	    value: MessageParametersType,
 	): Promise<Discord.Message[] | undefined> {
-	    if(this.raw_interaction && typeof value === "string") {
+	    if(this.raw_interaction && !this.raw_interaction.has_ackd && typeof value === "string") {
 	        try {
 	            await this.raw_interaction.reply(resultType + " " + value);
 	            return undefined;

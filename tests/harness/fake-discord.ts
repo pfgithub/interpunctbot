@@ -312,6 +312,19 @@ export class FakeDiscord extends EventEmitter {
 	readonly pings: RecordedPing[] = [];
 	/** Set by allowPings(); useBot() resets it after each test. */
 	pingsAllowed = false;
+	/**
+	 * Interaction responses Discord would reject: a second initial response (40060), a
+	 * response after the 3 s limit (10062), a followup/@original before any response.
+	 * useBot() fails the test if any are left at the end.
+	 */
+	readonly interactionErrors: { route: string, interaction: string, code: number, message: string }[] = [];
+	/** Discord's limit for the initial interaction response. */
+	interactionDeadlineMs = 3000;
+	/**
+	 * Slow Discord: route template (e.g. "PUT /guilds/:guild_id/members/:user_id/roles/:role_id")
+	 * -> milliseconds to wait before handling it. useBot() clears it after each test.
+	 */
+	readonly slowRoutes = new Map<string, number>();
 	readonly gatewaySent: { op: number, t?: string, d: unknown }[] = [];
 	presence: unknown = null;
 	/** The `d` of the last IDENTIFY the bot sent. */
@@ -478,6 +491,8 @@ export class FakeDiscord extends EventEmitter {
 	readonly interactionResponses = new Map<string, any[]>();
 	/** Component/modal interactions: the message they were triggered from. */
 	private interactionMessages = new Map<string, FakeMessage>();
+	/** When each interaction was dispatched (for the 3 s initial-response limit). */
+	private interactionCreatedAt = new Map<string, number>();
 
 	/** The DM channel between the bot and `user` (created on first use, like Discord). */
 	dmChannelFor(user: FakeUser): FakeChannel {
@@ -503,6 +518,7 @@ export class FakeDiscord extends EventEmitter {
 		const id = snowflake();
 		const token = "itoken-" + id;
 		this.interactionResponses.set(id, []);
+		this.interactionCreatedAt.set(id, Date.now());
 		return {
 			id, token, type, version: 1,
 			application_id: this.applicationId,
@@ -861,6 +877,8 @@ export class FakeDiscord extends EventEmitter {
 			const m = match.regex.exec(path)!;
 			match.keys.forEach((k, i) => (call.params[k] = decodeURIComponent(m[i + 1])));
 			call.route = `${method} ${match.template}`;
+			const delay = this.slowRoutes.get(call.route);
+			if (delay) await new Promise(r => setTimeout(r, delay));
 			try {
 				if (MESSAGE_ROUTES.has(call.route)) {
 					// interaction callbacks carry the message in `data` (types 4 and 7)
@@ -1179,10 +1197,24 @@ export class FakeDiscord extends EventEmitter {
 			list.push(r);
 		};
 		const tokenToId = (token: string) => token.replace(/^itoken-/, "");
+		/** Record a response real Discord would reject, then reject it the same way. */
+		const reject = (route: string, id: string, status: number, code: number, message: string): never => {
+			this.interactionErrors.push({ route, interaction: id, code, message });
+			throw new DiscordError(status, code, message);
+		};
+		/** Followups and @original need the initial response first (Discord: 10015 Unknown Webhook). */
+		const requireAcked = (route: string, id: string) => {
+			const list = this.interactionResponses.get(id);
+			if (!list) reject(route, id, 404, 10062, "Unknown interaction");
+			if (!list!.some(r => r.kind === "callback")) reject(route, id, 404, 10015, "Unknown Webhook");
+		};
 		this.route("POST", "/interactions/:interaction_id/:token/callback", ({ params, body }) => {
+			const route = "POST /interactions/:interaction_id/:token/callback";
 			const list = this.interactionResponses.get(params.interaction_id);
 			if (!list) throw new DiscordError(404, 10062, "Unknown interaction");
-			if (list.some(r => r.kind === "callback")) throw new DiscordError(400, 40060, "Interaction has already been acknowledged.");
+			if (list.some(r => r.kind === "callback")) reject(route, params.interaction_id, 400, 40060, "Interaction has already been acknowledged.");
+			const created = this.interactionCreatedAt.get(params.interaction_id) ?? Date.now();
+			if (Date.now() - created > this.interactionDeadlineMs) reject(route, params.interaction_id, 404, 10062, "Unknown interaction");
 			recordResponse(params.interaction_id, { kind: "callback", ...body });
 			// type 7 (UPDATE_MESSAGE) edits the message the component is on
 			const source = this.interactionMessages.get(params.interaction_id);
@@ -1191,6 +1223,7 @@ export class FakeDiscord extends EventEmitter {
 		});
 		this.route("PATCH", "/webhooks/:app/:token/messages/@original", ({ params, body }) => {
 			const id = tokenToId(params.token);
+			requireAcked("PATCH /webhooks/:app/:token/messages/@original", id);
 			recordResponse(id, { kind: "edit_original", data: body });
 			// after a type 6/7 callback, "@original" is the message the component is on
 			const source = this.interactionMessages.get(id);
@@ -1201,10 +1234,12 @@ export class FakeDiscord extends EventEmitter {
 			return { status: 200, body: { id: snowflake(), ...body } };
 		});
 		this.route("DELETE", "/webhooks/:app/:token/messages/@original", ({ params }) => {
+			requireAcked("DELETE /webhooks/:app/:token/messages/@original", tokenToId(params.token));
 			recordResponse(tokenToId(params.token), { kind: "delete_original" });
 			return { status: 204 };
 		});
 		this.route("POST", "/webhooks/:app/:token", ({ params, body }) => {
+			requireAcked("POST /webhooks/:app/:token", tokenToId(params.token));
 			recordResponse(tokenToId(params.token), { kind: "followup", data: body });
 			return { status: 200, body: { id: snowflake(), ...body } };
 		});

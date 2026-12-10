@@ -5,7 +5,7 @@ import { APIApplicationCommandOptionBase } from "discord-api-types/payloads/v10/
 import * as d from "discord-api-types/v10";
 import { assertNever } from "../..";
 import { ginteractionhandler } from "../NewRouter";
-import { ContextMenuCommandRouter, SlashCommandRouteBottomLevelCallback, SlashCommandRouter } from "../SlashCommandManager";
+import { ContextMenuCommandRouter, InteractionHelper, SlashCommandRouteBottomLevelCallback, SlashCommandRouter } from "../SlashCommandManager";
 import { fancylib_persistence } from "./fancyhmr";
 import { APIApplicationCommandChannelOption, Snowflake } from "discord-api-types/v10";
 import { RawFile } from "discord.js";
@@ -793,28 +793,30 @@ async function sendAutocompleteResponse(
 
 export async function sendCommandResponse(
 	response: SlashCommandInteractionResponse,
-	interaction: d.APIApplicationCommandInteraction,
-	opts: {is_deferred: boolean} = {is_deferred: false},
+	helper: InteractionHelper,
 ): Promise<void> {
+	// helper.sendRaw() turns a reply after the deferral into an edit of the deferred message
 	if(response.deferred) {
-		const data: d.APIInteractionResponse = {
+		await helper.sendRaw({
 			type: d.InteractionResponseType.DeferredChannelMessageWithSource,
 			data: {
 				flags: response.config.visibility === "private" ? d.MessageFlags.Ephemeral : 0,
 			},
-		};
+		});
 
-		if(!opts.is_deferred) await client.rest.post(d.Routes.interactionCallback(
-			interaction.id,
-			interaction.token,
-		), {body: data});
-
+		let res: SlashCommandInteractionResponse;
 		try{
-			const res = await (typeof response.value === "function" ? response.value() : response.value);
-			return sendCommandResponse(res, interaction, {is_deferred: true});
+			res = await (typeof response.value === "function" ? response.value() : response.value);
 		}catch(e) {
 			console.log("+%internal error", e);
-			return sendCommandResponse(renderError(u("internal error")), interaction, {is_deferred: true});
+			res = renderError(u("internal error"));
+		}
+		try {
+			return await sendCommandResponse(res, helper);
+		}catch(e) {
+			console.log("EBAD", e);
+			await helper.editOriginal({content: "✗ An error occured."});
+			return;
 		}
 	}
 	const result = response.value;
@@ -825,8 +827,6 @@ export async function sendCommandResponse(
 	}
 
 	if(result.kind === "message") {
-		// send an immediate response
-
 		const data: d.APIInteractionResponse = {
 			type: d.InteractionResponseType.ChannelMessageWithSource,
 			data: {
@@ -852,26 +852,7 @@ export async function sendCommandResponse(
 			};
 		}) : undefined;
 
-		if(opts.is_deferred) {
-			try {
-				await client.rest.patch(d.Routes.webhookMessage(
-					interaction.application_id, interaction.token,
-				), {body: data.data, files});
-			}catch(e) {
-				// [!] don't do this for update message events
-				// oh we can send a followup message maybe instead
-				// but it can't be ephemeral
-				console.log("EBAD", e);
-				await client.rest.patch(d.Routes.webhookMessage(
-					interaction.application_id, interaction.token,
-				), {body: {
-					content: "✗ An error occured.",
-				}});
-			}
-		} else await client.rest.post(d.Routes.interactionCallback(
-			interaction.id,
-			interaction.token,
-		), {body: data, files});
+		await helper.sendRaw(data, files);
 	}
 }
 
@@ -890,7 +871,7 @@ export function registerFancylib(cmcr: ContextMenuCommandRouter, scr: SlashComma
 					interaction,
 				};
 
-				return await sendCommandResponse(command.onClick(arg), interaction);
+				return await sendCommandResponse(command.onClick(arg), info.raw_interaction!);
 			},
 		};
 	}
@@ -901,7 +882,7 @@ export function registerFancylib(cmcr: ContextMenuCommandRouter, scr: SlashComma
 	}
 }
 
-async function sendButtonClickResponse(interaction: d.APIMessageComponentInteraction, response: InteractionResponse): Promise<void> {
+async function sendButtonClickResponse(helper: InteractionHelper, response: InteractionResponse): Promise<void> {
 	if(response.kind === "new_message" && response.deferred) {
 		throw new Error("TODO deferred new_message button responses");
 	}
@@ -930,17 +911,14 @@ async function sendButtonClickResponse(interaction: d.APIMessageComponentInterac
 			},
 		};
 
-		await client.rest.post(d.Routes.interactionCallback(
-			interaction.id,
-			interaction.token,
-		), {body: data});
+		await helper.sendRaw(data);
 	}
 }
 
 ginteractionhandler["fancylib"] = {
 	handle: async (info, custom_id) => {
 		const interaction = info.raw_interaction!.raw_interaction as d.APIMessageComponentInteraction;
-		return await sendButtonClickResponse(interaction, await (async (): Promise<InteractionResponse> => {
+		return await sendButtonClickResponse(info.raw_interaction!, await (async (): Promise<InteractionResponse> => {
 			const hash = custom_id.split("|")[2];
 			if(hash === "NO_PERSIST") {
 				return renderError(u("An internal error occured. Message was set to no-persist, but trying to handle button click. State: `"+custom_id+"`"));
@@ -1047,9 +1025,9 @@ function addRoute(router: SlashCommandRouter, command: SlashCommandElement, opts
 					}))) as any,
 					interaction: interaction as d.APIChatInputApplicationCommandInteraction,
 				};
-				if(got_error != null) return await sendCommandResponse(renderError(got_error), interaction);
+				if(got_error != null) return await sendCommandResponse(renderError(got_error), info.raw_interaction!);
 
-				return await sendCommandResponse(await command.onSend(arg), interaction);
+				return await sendCommandResponse(await command.onSend(arg), info.raw_interaction!);
 			},
 			args_raw: Object.entries(command.args).map(([name, arg]): d.APIApplicationCommandBasicOption => {
 				const shared = <T extends d.ApplicationCommandOptionType>(type: T): APIApplicationCommandOptionBase<T> => ({

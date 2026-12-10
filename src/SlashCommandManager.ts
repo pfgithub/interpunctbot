@@ -11,6 +11,7 @@ import { registerFancylib } from "./fancy/fancyhmr";
 import { textinput_handlers } from "./commands/fun/buttongames/tictactoe";
 import { Routes } from "discord-api-types/v10";
 import { dgToPlain } from "./parseDiscordDG";
+import type { RawFile } from "discord.js";
 import { countInvocation, countResult, isUsageResult, type InvocationKind } from "./usage";
 import { log } from "./log";
 
@@ -50,67 +51,246 @@ function responseWithNoPingsDefault<T extends {type: d.InteractionResponseType, 
 	return {...value, data: withNoPingsDefault(value.data)};
 }
 
-export class InteractionHelper {
-    raw_interaction: d.APIInteraction | d.APIModalSubmitInteraction;
-    has_ackd: boolean;
-    options: d.APIApplicationCommandInteractionDataOption[];
+type InteractionResponse = d.APIInteractionResponse | d.APIModalInteractionResponse;
 
-    constructor(raw_interaction: d.APIInteraction | d.APIModalSubmitInteraction) {
-    	this.raw_interaction = raw_interaction;
-    	this.has_ackd = false;
-    	this.options = undefined as any;
-    }
-    async sendRaw(value: d.APIInteractionResponse | d.APIModalInteractionResponse): Promise<void> {
-    	if(this.has_ackd) throw new Error("cannot double interact");
-		value = responseWithNoPingsDefault(value);
-		const iltres = await ilt(client.rest.post(Routes.interactionCallback(this.raw_interaction.id, this.raw_interaction.token), {
-			body: value,
-		}), "interaction sendraw");
-		if(iltres.error) {
-			const e = iltres.error;
-			if(e.toString().includes("Invalid Form Body")) {
-				await client.rest.post(Routes.interactionCallback(this.raw_interaction.id, this.raw_interaction.token), {
-					body: enterSafeMode(e.toString(), value),
-				});
-			}
+/** The initial response to an interaction: Discord accepts exactly one, within 3 s. */
+type InitialResponse = {
+	type: d.InteractionResponseType,
+	ephemeral: boolean,
+	/** Sent by the "answer within 3 s" safeguard, not by a handler. */
+	auto: boolean,
+	/** Resolves to whether Discord took it. */
+	done: Promise<boolean>,
+	/** A deferred reply (type 5) whose "thinking…" message was since replaced (edited or deleted). */
+	original_filled: boolean,
+};
+
+/** Defer an unanswered interaction this long after we got it (Discord's limit is 3 s from its creation). */
+const AUTO_DEFER_AFTER_RECEIVED_MS = 2000;
+const AUTO_DEFER_AFTER_CREATED_MS = 2500;
+
+function snowflakeTime(id: string): number {
+	return Number(BigInt(id) >> 22n) + 1420070400000;
+}
+function isEphemeralResponse(value: InteractionResponse): boolean {
+	const data = "data" in value ? value.data as {flags?: number} | undefined : undefined;
+	return ((data?.flags ?? 0) & d.MessageFlags.Ephemeral) !== 0;
+}
+function errorCode(e: unknown): unknown {
+	return e != null && typeof e === "object" && "code" in e ? e.code : undefined;
+}
+
+/**
+ * Responds to one interaction. Discord takes exactly one initial response
+ * (a second one fails with "Interaction has already been acknowledged") and only
+ * within 3 s ("Unknown interaction" after). This class is the only place that
+ * sends it: the first sendRaw() is the initial response, and everything after it
+ * becomes what Discord allows then: a followup message, or an edit of the
+ * deferred/original message. So no handler, error path or timer can ack twice.
+ */
+export class InteractionHelper {
+	raw_interaction: d.APIInteraction | d.APIModalSubmitInteraction;
+	options: d.APIApplicationCommandInteractionDataOption[];
+	private initial: InitialResponse | null = null;
+	/** A handler has responded (the safeguard's defer doesn't count). */
+	private answered = false;
+	private auto_defer_timer: NodeJS.Timeout | undefined;
+
+	constructor(raw_interaction: d.APIInteraction | d.APIModalSubmitInteraction) {
+		this.raw_interaction = raw_interaction;
+		this.options = undefined as any;
+	}
+
+	/**
+	 * A handler already responded, so Info's helpers send plain channel messages
+	 * instead. Stays false after the safeguard's defer: the handler's first response
+	 * then fills in the deferred message.
+	 */
+	get has_ackd(): boolean {
+		return this.answered;
+	}
+
+	async sendRaw(value: InteractionResponse, files?: RawFile[]): Promise<void> {
+		this.answered = true;
+		if(!this.initial) {
+			await this.sendInitial(value, files, false);
+			return;
 		}
-    	this.has_ackd = true;
-    }
-    async editOriginal(value: unknown): Promise<void> {
-    	await client.rest.patch(Routes.webhookMessage(this.raw_interaction.application_id, this.raw_interaction.token, "@original"), {
-			body: withNoPingsDefault(value),
+		await this.sendAfterInitial(value, files);
+	}
+
+	private async sendInitial(value: InteractionResponse, files: RawFile[] | undefined, auto: boolean): Promise<void> {
+		value = responseWithNoPingsDefault(value);
+		const route = Routes.interactionCallback(this.raw_interaction.id, this.raw_interaction.token);
+		let retry_error: Error | undefined;
+		const initial: InitialResponse = {
+			type: value.type, ephemeral: isEphemeralResponse(value), auto,
+			done: (async () => {
+				try {
+					await client.rest.post(route, {body: value, files});
+					return true;
+				}catch(e) {
+					if(errorCode(e) === 40060) return true; // someone (a REST retry) already did
+					await ilt(Promise.reject(e as Error), "interaction sendraw");
+					if(String(e).includes("Invalid Form Body")) {
+						// Not acknowledged: try once more, and let the handler see the error.
+						try {
+							await client.rest.post(route, {body: enterSafeMode(String(e), value), files});
+							return true;
+						}catch(e2) {
+							retry_error = e2 instanceof Error ? e2 : new Error(String(e2));
+						}
+					}
+					return false;
+				}
+			})(),
+			original_filled: false,
+		};
+		this.initial = initial;
+		const ok = await initial.done;
+		if(!ok && retry_error !== undefined) {
+			// Discord rejected the body, so the interaction is still unanswered.
+			this.initial = null;
+			this.answered = false;
+			throw retry_error;
+		}
+	}
+
+	/** Anything after the initial response: followups and edits. */
+	private async sendAfterInitial(value: InteractionResponse, files: RawFile[] | undefined): Promise<void> {
+		const initial = this.initial!;
+		if(!(await initial.done)) throw new Error("This interaction's initial response failed; can't respond to it any more.");
+		const app = this.raw_interaction.application_id;
+		const token = this.raw_interaction.token;
+		switch(value.type) {
+		case d.InteractionResponseType.DeferredChannelMessageWithSource:
+		case d.InteractionResponseType.DeferredMessageUpdate:
+			return; // already answered
+		case d.InteractionResponseType.UpdateMessage: {
+			if(initial.type === d.InteractionResponseType.DeferredChannelMessageWithSource) initial.original_filled = true;
+			await client.rest.patch(Routes.webhookMessage(app, token, "@original"), {body: withNoPingsDefault(value.data ?? {}), files});
+			return;
+		}
+		case d.InteractionResponseType.ChannelMessageWithSource: {
+			const data = withNoPingsDefault(value.data ?? {});
+			if(initial.type === d.InteractionResponseType.DeferredChannelMessageWithSource && !initial.original_filled) {
+				initial.original_filled = true;
+				if(isEphemeralResponse(value) === initial.ephemeral) {
+					// the "thinking…" message becomes the reply
+					const rest: {flags?: number} = {...data};
+					delete rest.flags;
+					await client.rest.patch(Routes.webhookMessage(app, token, "@original"), {body: rest, files});
+					return;
+				}
+				// visibility can't change after deferring: replace it
+				await client.rest.delete(Routes.webhookMessage(app, token, "@original"));
+			}
+			await client.rest.post(Routes.webhook(app, token), {body: data, files});
+			return;
+		}
+		case d.InteractionResponseType.Modal:
+			if(initial.auto) {
+				// Too slow to open the modal in time; it has to be the first response.
+				await client.rest.post(Routes.webhook(app, token), {body: {
+					content: "× That took too long. Please try again.",
+					flags: d.MessageFlags.Ephemeral,
+					allowed_mentions: {parse: []},
+				}});
+				return;
+			}
+			throw new Error("A modal must be the first response to an interaction.");
+		default:
+			throw new Error("Can't send response type "+value.type+" after the initial response.");
+		}
+	}
+
+	/**
+	 * The safeguard: if nothing has answered by ~2 s, defer, so a slow handler
+	 * (database, outside HTTP, big permission checks) still gets its reply in.
+	 * Timed by the wall clock because Discord's limit is.
+	 */
+	startAutoDefer(): void {
+		const received = Date.now();
+		const deadline = Math.min(
+			received + AUTO_DEFER_AFTER_RECEIVED_MS,
+			snowflakeTime(this.raw_interaction.id) + AUTO_DEFER_AFTER_CREATED_MS,
+		);
+		const tick = () => {
+			this.auto_defer_timer = undefined;
+			if(this.initial) return;
+			const left = deadline - Date.now();
+			// short steps: under 1 s, so test harness timer scaling leaves them alone
+			if(left > 0) {
+				this.auto_defer_timer = setTimeout(tick, Math.min(left, 500));
+				return;
+			}
+			const i = this.raw_interaction;
+			const updates_message = i.type === d.InteractionType.MessageComponent
+				|| (i.type === d.InteractionType.ModalSubmit && i.message != null);
+			this.sendInitial({type: updates_message
+				? d.InteractionResponseType.DeferredMessageUpdate
+				: d.InteractionResponseType.DeferredChannelMessageWithSource,
+			}, undefined, true).catch(e => log.error("interaction auto-defer failed", {err: e}));
+		};
+		tick();
+	}
+
+	/** The handler is done: stop the safeguard, and remove a "thinking…" message nobody filled in. */
+	async finish(): Promise<void> {
+		if(this.auto_defer_timer) clearTimeout(this.auto_defer_timer);
+		this.auto_defer_timer = undefined;
+		const initial = this.initial;
+		if(!initial || !initial.auto || this.answered) return;
+		if(initial.type !== d.InteractionResponseType.DeferredChannelMessageWithSource || initial.original_filled) return;
+		if(!(await initial.done)) return;
+		initial.original_filled = true;
+		await this.delete();
+	}
+
+	async editOriginal(value: unknown, files?: RawFile[]): Promise<void> {
+		const initial = this.initial;
+		if(!initial) throw new Error("editOriginal before responding to the interaction");
+		this.answered = true;
+		if(!(await initial.done)) throw new Error("This interaction's initial response failed; can't edit it.");
+		if(initial.type === d.InteractionResponseType.DeferredChannelMessageWithSource) initial.original_filled = true;
+		await client.rest.patch(Routes.webhookMessage(this.raw_interaction.application_id, this.raw_interaction.token, "@original"), {
+			body: withNoPingsDefault(value), files,
 		});
-    }
-    async delete(): Promise<void> {
+	}
+	async delete(): Promise<void> {
+		const initial = this.initial;
+		if(!initial) throw new Error("delete before responding to the interaction");
+		if(!(await initial.done)) return;
+		if(initial.type === d.InteractionResponseType.DeferredChannelMessageWithSource) initial.original_filled = true;
 		await client.rest.delete(Routes.webhookMessage(this.raw_interaction.application_id, this.raw_interaction.token, "@original"));
-    }
-    async acceptLater(): Promise<InteractionHandled<any>> {
-    	await this.sendRaw({
-    		type: d.InteractionResponseType.DeferredChannelMessageWithSource,
-    	});
-    	return interaction_handled;
-    }
-    async accept(): Promise<InteractionHandled<any>> {
-    	await this.sendRaw({
-    		type: d.InteractionResponseType.ChannelMessageWithSource,
-    		data: {content: "✓", flags: 1 << 6, allowed_mentions: {parse: []}},
-    	});
-    	return interaction_handled;
-    }
-    async reply(message: string): Promise<InteractionHandled<any>> {
-    	await this.sendRaw({
-    		type: d.InteractionResponseType.ChannelMessageWithSource,
-    		data: {content: message, allowed_mentions: {parse: []}},
-    	});
-    	return interaction_handled;
-    }
-    async replyHiddenHideCommand(message: string, components: d.APIActionRowComponent<d.APIComponentInMessageActionRow>[] | undefined = undefined): Promise<InteractionHandled<any>> {
-    	await this.sendRaw({
-    		type: d.InteractionResponseType.ChannelMessageWithSource,
-    		data: {content: message, flags: 1 << 6, allowed_mentions: {parse: []}, components},
-    	});
-    	return interaction_handled;
-    }
+	}
+	async acceptLater(): Promise<InteractionHandled<any>> {
+		await this.sendRaw({
+			type: d.InteractionResponseType.DeferredChannelMessageWithSource,
+		});
+		return interaction_handled;
+	}
+	async accept(): Promise<InteractionHandled<any>> {
+		await this.sendRaw({
+			type: d.InteractionResponseType.ChannelMessageWithSource,
+			data: {content: "✓", flags: 1 << 6, allowed_mentions: {parse: []}},
+		});
+		return interaction_handled;
+	}
+	async reply(message: string): Promise<InteractionHandled<any>> {
+		await this.sendRaw({
+			type: d.InteractionResponseType.ChannelMessageWithSource,
+			data: {content: message, allowed_mentions: {parse: []}},
+		});
+		return interaction_handled;
+	}
+	async replyHiddenHideCommand(message: string, components: d.APIActionRowComponent<d.APIComponentInMessageActionRow>[] | undefined = undefined): Promise<InteractionHandled<any>> {
+		await this.sendRaw({
+			type: d.InteractionResponseType.ChannelMessageWithSource,
+			data: {content: message, flags: 1 << 6, allowed_mentions: {parse: []}, components},
+		});
+		return interaction_handled;
+	}
 	async replyModal(modal: d.APIModalInteractionResponseCallbackData): Promise<InteractionHandled<any>> {
 		await this.sendRaw({
 			type: d.InteractionResponseType.Modal,
@@ -158,16 +338,20 @@ function usageOf(interaction: d.APIInteraction): {kind: InvocationKind, name: st
 function on_interaction(interaction: d.APIInteraction) {
 	const usage = usageOf(interaction);
 	if(usage) countInvocation(usage.kind, usage.name, interaction.guild_id);
-	ilt(do_handle_interaction(interaction), false).then(async res => {
+	// Autocomplete has no helper: it's answered with choices or not at all.
+	const helper = interaction.type === d.InteractionType.ApplicationCommandAutocomplete
+		? undefined : new InteractionHelper(interaction);
+	helper?.startAutoDefer();
+	ilt(do_handle_interaction(interaction, helper), false).then(async res => {
 		if(usage) countResult(usage.kind, usage.name,
 			res.error ? "error" : isUsageResult(res.result) ? res.result : "ok", interaction.guild_id);
 		if(res.error) {
 			log.error("handle interaction failed", {err: res.error});
-			if(interaction.type === d.InteractionType.ApplicationCommandAutocomplete) return; // just let it load forever
-			const helper = new InteractionHelper(interaction);
+			if(!helper) return; // autocomplete: just let it load forever
+			// the same helper: a followup if the handler had already responded
 			await helper.replyHiddenHideCommand("Uh oh! Something went wrong while handling this interaction");
-			return;
 		}
+		await helper?.finish();
 	}).catch(e => log.error("handle interaction: error reply failed", {err: e}));
 }
 async function handle_interaction_routed(info: Info, route_name: string, route: SlashCommandRoute, options: d.APIApplicationCommandInteractionDataOption[], interaction: InteractionHelper): Promise<unknown> {
@@ -220,7 +404,7 @@ async function handle_interaction_routed(info: Info, route_name: string, route: 
 // TODO don't do that; migrate to api raw
 // potential issues: may have to worry about retry functionality and stuff
 
-async function do_handle_interaction(interaction: d.APIInteraction) {
+async function do_handle_interaction(interaction: d.APIInteraction, interaction_helper: InteractionHelper | undefined) {
 	const startTime = Date.now();
 
 	logCommand(interaction.guild_id, interaction.channel_id, interaction.member?.user.id ?? interaction.user?.id,
@@ -252,7 +436,7 @@ async function do_handle_interaction(interaction: d.APIInteraction) {
 		return; // *do not reply*
 	}
 
-	const interaction_helper = new InteractionHelper(interaction);
+	if(!interaction_helper) throw new Error("no interaction helper");
 
 	if(interaction.guild_id === undefined
 	|| interaction.channel_id === undefined) {
