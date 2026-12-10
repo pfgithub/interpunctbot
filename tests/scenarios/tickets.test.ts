@@ -519,11 +519,38 @@ describe("tickets", () => {
 		expect(t.discord.redact(assigned.body.content)).toMatchInlineSnapshot(`"This ticket has been assigned to <@<user:helper>>."`);
 	});
 
-	it("KNOWN BUG: the createticketbtn button has no handler", async () => {
+	it("the createticketbtn button opens a ticket, like the invitation reaction", async () => {
 		const s = setup();
-		const start = t.discord.mark();
+		await configure(s);
+		let start = t.discord.mark();
 		// (a backticked last argument, e.g. `Open a ticket`, gets a usage error: the
 		// backtick parser only matches when something follows the closing backtick)
+		t.discord.userSends(s.config, s.owner, "ip!createticketbtn Ticket");
+		const posted = await t.discord.waitForBotMessage(s.config, { after: start });
+		const msg = t.discord.botMessagesIn(s.config).at(-1)!;
+		const id = posted.body.components[0].components[0].custom_id;
+
+		start = t.discord.mark();
+		let click = t.discord.clickButton(msg, s.member, id);
+		expect(await t.discord.waitForInteractionResponse(click)).toEqual({ kind: "callback", type: 5, data: { flags: 64 } });
+		const edit = await t.discord.waitForInteractionResponse(click, { nth: 1 });
+		expect(t.discord.callsSince(start, c => c.route === CREATE_CHANNEL)).toHaveLength(1);
+		const channel = t.discord.channelNamed(s.guild, "ticket-" + s.member.id)!;
+		expect(edit).toEqual({ kind: "edit_original", data: { content: `Your ticket: <#${channel.id}>`, allowed_mentions: { parse: [] } } });
+		const header = await t.discord.waitForBotMessage(channel, { after: start });
+		expect(t.discord.redact(header.body.content)).toMatchInlineSnapshot(`"<@<user:member>>, Please describe your request."`);
+
+		// clicking again points at the existing ticket
+		start = t.discord.mark();
+		click = t.discord.clickButton(msg, s.member, id);
+		const again = await t.discord.waitForInteractionResponse(click, { nth: 1 });
+		expect(again.data.content).toBe(edit.data.content);
+		expect(t.discord.callsSince(start, c => c.route === CREATE_CHANNEL)).toEqual([]);
+	});
+
+	it("the createticketbtn button explains when tickets aren't set up", async () => {
+		const s = setup();
+		const start = t.discord.mark();
 		t.discord.userSends(s.config, s.owner, "ip!createticketbtn Ticket");
 		const posted = await t.discord.waitForBotMessage(s.config, { after: start });
 		const msg = t.discord.botMessagesIn(s.config).at(-1)!;
@@ -534,7 +561,7 @@ describe("tickets", () => {
 			    "allowed_mentions": {
 			      "parse": [],
 			    },
-			    "content": "<:error:<id>> Unsupported button kind \`CREATETICKET\`.",
+			    "content": "<:error:<id>> Tickets are not set up on this server. An admin can set them up with \`ticket category\`; see <https://interpunct.info/help/ticket/setup>.",
 			    "flags": 64,
 			  },
 			  "kind": "callback",

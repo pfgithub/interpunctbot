@@ -1122,8 +1122,8 @@ function getMsg(
 async function createTicket(
 	creator: discord.User | discord.PartialUser,
 	ctx: TicketCtx,
-	rxn: discord.MessageReaction,
-) {
+	emoji: discord.EmojiIdentifierResolvable,
+): Promise<discord.TextChannel | undefined> {
 	const cat = ctx.guild.channels.resolve(ctx.ticket.main.category!);
 	if (!cat) return; // oop can't create a ticket if there is no ticket category…
 	if (!(cat instanceof discord.CategoryChannel)) return; // oop can't create a ticket in a text channel
@@ -1138,9 +1138,9 @@ async function createTicket(
 	if (foundch) {
 		const dbljoin = await foundch.send(getMsg(ctx, "doublejoin", creator));
 		try {
-			await dbljoin.react(rxn.emoji);
+			await dbljoin.react(emoji);
 		}catch(e) {}
-		return;
+		return foundch;
 	}
 	const cre8tedchan = await cat.guild.channels.create({
 		name: channelName,
@@ -1177,11 +1177,39 @@ async function createTicket(
 		(async () => {
 			await hedrmsg.react("🗑️");
 			if (ctx.ticket.main.enable_assignment) await hedrmsg.react("📝");
-			await hedrmsg.react(rxn.emoji);
+			await hedrmsg.react(emoji);
 		})(),
 		ticketLog(creator.id, "Created ticket", "green", ctx),
 	]);
+	return cre8tedchan;
 }
+
+// the button posted by `createticketbtn`: opens a ticket, like reacting to the invitation message
+nr.ginteractionhandler["CREATETICKET"] = {
+	async handle(info) {
+		const ri = info.raw_interaction!;
+		const ticketData = info.db ? await info.db.getTicket() : undefined;
+		if (!ticketData?.main.category) {
+			await ri.replyHiddenHideCommand(
+				"<:error:508841130503438356> Tickets are not set up on this server. An admin can set them up with `"
+				+ "ticket category`; see <https://interpunct.info/help/ticket/setup>.",
+			);
+			return;
+		}
+		const ctx: TicketCtx = { guild: info.guild!, ticket: ticketData };
+		await ri.sendRaw({
+			type: discord.InteractionResponseType.DeferredChannelMessageWithSource,
+			data: { flags: 1 << 6 },
+		});
+		const channel = await createTicket(info.message.author, ctx, "📬");
+		await ri.editOriginal({
+			content: channel
+				? "Your ticket: " + channel.toString()
+				: "<:error:508841130503438356> The ticket category is missing. Ask an admin to set it again with `ticket category`.",
+			allowed_mentions: { parse: [] },
+		});
+	},
+};
 
 async function ticketLog(
 	actionerID: discord.Snowflake,
@@ -1340,7 +1368,7 @@ export async function onMessageReactionAdd(
 			new Promise(r => setTimeout(r, 1000)),
 		]);
 		await rxn.users.remove(usr.id);
-		await createTicket(usr, ctx, rxn);
+		await createTicket(usr, ctx, rxn.emoji);
 		return true;
 	}
 	// console.log(rxn, usr);
