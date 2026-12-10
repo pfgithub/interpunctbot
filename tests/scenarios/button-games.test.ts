@@ -474,6 +474,38 @@ describe("button games", () => {
 		});
 	});
 
+	// ---------------------------------------------------------------- races
+
+	describe("clicks that arrive while the previous one is still being handled", () => {
+		it("a click on the new buttons, before the bot has saved the move, sees the move", async () => {
+			const s = setup();
+			const g = await startAndJoin(s, "ip!papersoccer");
+			// Discord answers the move's update slowly: the new buttons are already on the message
+			// (the test sees them), but the bot is still waiting for the answer
+			t.discord.slowResponses.set("POST /interactions/:interaction_id/:token/callback", 400);
+			const move = await click(g.msg, s.alice, byLabel(g.rows, "↑"));
+			expect(move.type).toBe(7);
+			// alice clicks Give Up on the new message right away: it's bob's turn now
+			const denied = await click(g.msg, s.alice, idFor(move.data.components, "give_up"));
+			expect(t.discord.redact(denied.data.content)).toMatchInlineSnapshot(`"<:error:<id>> It's not your turn"`);
+		});
+
+		it("a double click on two moves: the first counts, the second is told the buttons changed", async () => {
+			const s = setup();
+			const g = await startAndJoin(s, "ip!papersoccer");
+			t.discord.slowResponses.set("POST /interactions/:interaction_id/:token/callback", 300);
+			// alice clicks ↑ and, before the message has changed, ↗️ on the same buttons
+			const first = t.discord.clickButton(g.msg, s.alice, byLabel(g.rows, "↑"));
+			const second = t.discord.clickButton(g.msg, s.alice, byLabel(g.rows, "↗️"));
+			const [r1, r2] = await Promise.all([t.discord.waitForInteractionResponse(first), t.discord.waitForInteractionResponse(second)]);
+			expect(r1.type).toBe(7);
+			expect(t.discord.redact(r2.data.content)).toMatchInlineSnapshot(`"<:error:<id>> This button is no longer active."`);
+			// one move was saved, not two over each other
+			const game = await lastGame("PS2");
+			expect(game.stage).toBe(2); // joined (1), alice's ↑ (2)
+		});
+	});
+
 	// ---------------------------------------------------------------- paper soccer
 
 	describe("paper soccer", () => {

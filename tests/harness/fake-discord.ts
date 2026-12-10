@@ -343,6 +343,12 @@ export class FakeDiscord extends EventEmitter {
 	 * -> milliseconds to wait before handling it. useBot() clears it after each test.
 	 */
 	readonly slowRoutes = new Map<string, number>();
+	/**
+	 * Slow answers: route template -> milliseconds between handling the request (it's recorded
+	 * and visible to the test) and sending the HTTP response to the bot. Lets a test act while
+	 * the bot is still waiting for Discord's answer. useBot() clears it after each test.
+	 */
+	readonly slowResponses = new Map<string, number>();
 	readonly gatewaySent: { op: number, t?: string, d: unknown }[] = [];
 	presence: unknown = null;
 	/** The `d` of the last IDENTIFY the bot sent. */
@@ -990,6 +996,8 @@ export class FakeDiscord extends EventEmitter {
 		call.index = this.calls.length;
 		this.calls.push(call);
 		this.emit("call", call);
+		const answerDelay = this.slowResponses.get(call.route);
+		if (answerDelay) await new Promise(r => setTimeout(r, answerDelay));
 		const json = result.body === undefined ? "" : JSON.stringify(result.body);
 		res.writeHead(result.status, {
 			...(json ? { "content-type": "application/json" } : {}),

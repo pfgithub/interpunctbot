@@ -768,9 +768,39 @@ function advanceTTTPlayer(player: "X" | "O"): "O" | "X" {
 	return ({"X": "O", "O": "X"} as const)[player];
 }
 
+/**
+ * One game's clicks one at a time. A click reads the game, handles it, answers Discord and
+ * saves the new state; without this, a click that arrived before the previous one was saved
+ * read the old state: a click on the new buttons was "no longer active", and a double click
+ * applied two moves over each other. A game's interactions all come to the process with its
+ * guild's shard (or shard 0 for DMs), so an in-process lock is enough.
+ */
+const gameLocks = new Map<string, Promise<void>>();
+async function withGameLock<T>(game_id: GameID, fn: () => Promise<T>): Promise<T> {
+	const key = String(game_id);
+	const previous = gameLocks.get(key) ?? Promise.resolve();
+	let release!: () => void;
+	const mine = new Promise<void>(r => (release = r));
+	const tail = previous.then(() => mine);
+	gameLocks.set(key, tail);
+	await previous;
+	try {
+		return await fn();
+	} finally {
+		release();
+		if (gameLocks.get(key) === tail) gameLocks.delete(key);
+	}
+}
+
 nr.ginteractionhandler["GAME"] = {
 	async handle(info, custom_id) {
 		const ikey = parseInteractionKey(custom_id);
+		await withGameLock(ikey.game_id, () => handleGameClick(info, ikey));
+	},
+};
+
+async function handleGameClick(info: Info, ikey: IKey & {name: string}): Promise<void> {
+	{
 		const game_state = await findGameData(ikey.game_id);
 		if(!game_state) {
 			await errorGame(info, "This game no longer exists.");
@@ -808,7 +838,7 @@ nr.ginteractionhandler["GAME"] = {
 			await info.raw_interaction!.replyModal(res.modal);
 		}else assertNever(res);
 	}
-};
+}
 
 nr.globalCommand(
 	"/help/fun/tictactoe",
@@ -2114,7 +2144,8 @@ function handleResponseV<T>(hir: HandleInteractionResponse<T>, input_info: Info,
 		if(resp.kind === "error") {
 			return await input_info.error(resp.msg);
 		}else if(resp.kind === "update_state") {
-			await updateGameState<T>(info, ikey, resp.state, info === input_info ? {} : {edit_original: info.raw_interaction!});	
+			// the same game's clicks wait for this update (see withGameLock)
+			await withGameLock(ikey.game_id, () => updateGameState<T>(info, ikey, resp.state, info === input_info ? {} : {edit_original: info.raw_interaction!}));	
 			const setmsg = "✓ Set." + (opts?.note != null ? "\n"+opts.note : "");
 			if(input_info !== info) {
 				if(input_info.raw_interaction) {

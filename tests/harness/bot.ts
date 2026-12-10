@@ -371,6 +371,7 @@ export function useBot(opts: BotOptions = {}): { discord: FakeDiscord, bot: BotP
 			const pingsAllowed = ctx.discord.pingsAllowed;
 			const interactionErrors = ctx.discord.interactionErrors.splice(0);
 			ctx.discord.slowRoutes.clear();
+			ctx.discord.slowResponses.clear();
 			ctx.discord.pingsAllowed = false;
 			expect(unhandled.map(c => `${c.method} ${c.path}`), "bot called REST routes the fake Discord doesn't implement").toEqual([]);
 			expect(interactionErrors, "bot sent interaction responses Discord would reject (double ack, too late, or followup before the response)").toEqual([]);
