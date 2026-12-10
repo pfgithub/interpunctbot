@@ -40,7 +40,7 @@ if (STUB_BASE) {
 	const STUB_HOSTS = new Set([
 		"pastebin.com", "www.speedrun.com", "speedrun.com", "opentdb.com",
 		"inspirobot.me", "generated.inspirobot.me", "discord.bots.gg", "top.gg",
-		"dummyimage.com", "s.pfg.pw", "firebasedynamiclinks.googleapis.com",
+		"dummyimage.com", "s.pfg.pw",
 	]);
 	const stubUrl = (url) => `${STUB_BASE}/__external/${url.hostname}${url.pathname}${url.search}`;
 	const rewrite = (orig) => function (input, options, cb) {

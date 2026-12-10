@@ -67,7 +67,7 @@ Last updated ${POLICY_UPDATED}. {Interpunct} is run by pfg. Contact: ${CONTACT} 
 On our server at ${HOSTING}, with encrypted off-site backups kept for 60 days.
 
 {Heading|Who data is shared with}
-{List|Discord, to run the bot.|Bot listing sites (top.gg, discord.bots.gg): the number of servers only.|When you use a command that needs an outside service, that service receives what the command needs: speedrun.com (the game you look up), Open Trivia Database (a trivia question request, no user data), pastebin.com (the list you link), inspirobot.me (an image request, no user data), Google Firebase Dynamic Links (editmsg: the text of the message being edited, to make a short link to the message editor).}
+{List|Discord, to run the bot.|Bot listing sites (top.gg, discord.bots.gg): the number of servers only.|When you use a command that needs an outside service, that service receives what the command needs: speedrun.com (the game you look up), Open Trivia Database (a trivia question request, no user data), pastebin.com (the list you link), inspirobot.me (an image request, no user data).}
 
 {Heading|Deleting data}
 {List|When {Interpunct} is removed from a server, that server's settings, server panels, scheduled events and error reports are deleted about 10 minutes later, once Discord confirms the bot is no longer in the server (so a Discord outage or a quick re-invite deletes nothing). Copies in backups expire within 60 days.|To have your data deleted or to get a copy, email ${CONTACT} or ask on the support server.}

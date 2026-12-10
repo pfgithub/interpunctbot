@@ -4,7 +4,7 @@ import * as discord from "discord.js";
 import { ilt, logCommand, production } from "..";
 import { globalConfig } from "./config";
 import Info, {MessageLike} from "./Info";
-import { ginteractionhandler, globalCommandNS, globalDocs } from "./NewRouter";
+import { ginteractionhandler, gmodalhandler, globalCommandNS, globalDocs } from "./NewRouter";
 import deepEqual from "deep-equal";
 import * as d from "discord-api-types/v10";
 import { registerFancylib } from "./fancy/fancyhmr";
@@ -507,11 +507,16 @@ async function do_handle_interaction(interaction: d.APIInteraction, interaction_
 		}else{
 			const data = interaction.data;
 
+			const value = (data.components?.[0] as d.ModalSubmitActionRowComponent | undefined)?.components?.[0]?.value;
+			const modal_handler = ownGet(gmodalhandler, data.custom_id.split("|")[0]);
+			if(modal_handler) {
+				if(value == null) return await interaction_helper.replyHiddenHideCommand("× No value.");
+				return await modal_handler.handle(info, data.custom_id, value);
+			}
 			const handler = textinput_handlers.get(data.custom_id);
 			if(!handler) {
 				return await interaction_helper.replyHiddenHideCommand("× Modal expired.");
 			}
-			const value = (data.components?.[0] as d.ModalSubmitActionRowComponent | undefined)?.components?.[0]?.value;
 			if(value == null) {
 				return await interaction_helper.replyHiddenHideCommand("× No value.");
 			}

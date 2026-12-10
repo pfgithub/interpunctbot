@@ -1,5 +1,5 @@
-// Message tools (sendmsg / updatemsg / editmsg / viewmsgsource, which talk to
-// the s.pfg.pw message creator and a link shortener), plus the remaining
+// Message tools (sendmsg / updatemsg read codes from the s.pfg.pw message
+// creator; editmsg edits in a Discord modal; viewmsgsource), plus the remaining
 // fun/info commands: vote2, members, userinfo, randomword, inspirobot, stats,
 // time, vdb, notdev.
 
@@ -8,7 +8,8 @@ import { useBot } from "../harness/bot";
 import { Perm, type FakeChannel, type FakeGuild, type FakeMessage, type FakeUser } from "../harness/fake-discord";
 
 const POST_MSG = "POST /channels/:channel_id/messages";
-const SHORTENER = "firebasedynamiclinks.googleapis.com/v1/shortLinks?key=AIzaSyAp1bFmhU7jx2tdcDzXz1cJu_9kyQgB5QQ";
+const EDIT_ROUTE = "PATCH /channels/:channel_id/messages/:message_id";
+const EPHEMERAL = 1 << 6;
 
 describe("message tools & info commands", () => {
 	// bot timers 5× faster: randomword's 10 s window is 2 s
@@ -184,53 +185,132 @@ describe("message tools & info commands", () => {
 	});
 
 	describe("editmsg / viewmsgsource", () => {
-		it("editmsg shortens a message-creator link prefilled with the message", async () => {
-			const s = setup();
+		/** A bot message in #general, and the reply to `ip!editmsg <link>` with its Edit button. */
+		async function editPrompt(s: ReturnType<typeof setup>, cmd = "editmsg", msg?: FakeMessage) {
 			t.discord.deliverGuild(s.guild);
-			await run(s.general, s.owner, "ip!cube");
-			const msg = t.discord.botMessagesIn(s.general).at(-1)!;
-			t.discord.external.set(SHORTENER, { status: 200, contentType: "application/json", body: JSON.stringify({ shortLink: "https://s.pfg.pw/xyz" }) });
+			if (!msg) {
+				await run(s.general, s.owner, "ip!cube");
+				msg = t.discord.botMessagesIn(s.general).at(-1)!;
+			}
+			const out = await run(s.general, s.owner, `ip!${cmd} ${linkTo(s.guild, msg)}`);
+			const prompt = t.discord.botMessagesIn(s.general).at(-1)!;
+			const button = (prompt.components as any[])?.[0]?.components?.[0];
+			return { msg, out, prompt, button };
+		}
+		/** Press Edit; returns the interaction response (a modal, or an error). */
+		async function pressEdit(prompt: FakeMessage, user: FakeUser, customId: string) {
+			const ix = t.discord.clickButton(prompt, user, customId);
+			return await t.discord.waitForInteractionResponse(ix);
+		}
+		async function submit(s: ReturnType<typeof setup>, prompt: FakeMessage, user: FakeUser, customId: string, value: string) {
+			const ix = t.discord.submitModal(s.general, user, customId, value, prompt);
+			return await t.discord.waitForInteractionResponse(ix);
+		}
+
+		it("editmsg replies with an Edit button; it opens a modal with the message's text, and submitting edits it", async () => {
+			const s = setup();
 			const before = t.discord.externalCalls.length;
-			expect(await run(s.general, s.owner, `ip!editmsg ${linkTo(s.guild, msg)}`)).toMatchInlineSnapshot(`
-				[
-				  "<@<user:owner>>,  Edit the message here: <https://s.pfg.pw/xyz>",
-				]
-			`);
-			const req = JSON.parse(t.discord.externalCalls.slice(before).find(c => c.url.includes("shortLinks"))!.body);
-			const long = new URL(req.dynamicLinkInfo.link);
-			expect(long.origin + long.pathname).toBe("https://pfg.pw/sitepages/messagecreator");
-			expect(long.searchParams.get("content")).toBe(msg.content);
-			expect(long.searchParams.get("msglink")).toBe(linkTo(s.guild, msg));
+			const { msg, out, prompt, button } = await editPrompt(s);
+			expect(out).toEqual(["<@<user:owner>>,  Press **Edit** to edit " + t.discord.redact(linkTo(s.guild, msg))]);
+			expect(button).toEqual({ type: 2, style: 1, label: "Edit", custom_id: `EDITMSG|${s.general.id}|${msg.id}` });
+
+			const modal = await pressEdit(prompt, s.owner, button.custom_id);
+			expect(modal.type).toBe(9);
+			expect(modal.data.custom_id).toBe(button.custom_id);
+			expect(modal.data.title).toBe("Edit message");
+			const input = modal.data.components[0].components[0];
+			expect(input).toMatchObject({ type: 4, custom_id: "value", style: 2, max_length: 4000, required: true, value: msg.content });
+
+			const start = t.discord.mark();
+			const r = await submit(s, prompt, s.owner, button.custom_id, "edited @everyone");
+			expect(t.discord.redact(r.data.content)).toBe("<:success:<id>> Edited!");
+			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
+			expect(msg.content).toBe("edited @everyone");
+			const edit = t.discord.callsSince(start, c => c.route === EDIT_ROUTE && c.params.message_id === msg.id);
+			expect(edit).toHaveLength(1);
+			expect(edit[0].body.allowed_mentions).toEqual({ parse: [] });
+			// nothing leaves for a link shortener any more
+			expect(t.discord.externalCalls.slice(before)).toEqual([]);
 		});
 
-		it("editmsg: shortener failure shows the response", async () => {
+		it("updatemsg without a code does the same", async () => {
+			const s = setup();
+			const { button } = await editPrompt(s, "updatemsg");
+			expect(button.custom_id).toMatch(/^EDITMSG\|/);
+		});
+
+		it("editmsg refuses messages from other users and users without Manage Messages", async () => {
 			const s = setup();
 			t.discord.deliverGuild(s.guild);
+			const theirs = t.discord.userSends(s.general, s.member, "my message");
+			expect(await run(s.general, s.owner, `ip!editmsg ${linkTo(s.guild, theirs)}`)).toMatchInlineSnapshot(`
+				[
+				  "<@<user:owner>>, <:error:<id>> The message you linked was sent by <@<user:member>>, but I can only edit my own messages.",
+				]
+			`);
 			await run(s.general, s.owner, "ip!cube");
 			const msg = t.discord.botMessagesIn(s.general).at(-1)!;
-			t.discord.external.set(SHORTENER, { status: 400, contentType: "application/json", body: JSON.stringify({ error: { code: 400 } }) });
-			expect(await run(s.general, s.owner, `ip!editmsg ${linkTo(s.guild, msg)}`)).toMatchInlineSnapshot(`
+			expect(await run(s.general, s.member, `ip!editmsg ${linkTo(s.guild, msg)}`)).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:<id>> Error \`\`\`json
-				{"error":{"code":400}}
-				\`\`\`",
+				  "<@<user:member>>, <:error:<id>> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.",
 				]
 			`);
 		});
 
-		it("viewmsgsource works on anyone's message", async () => {
+		it("the button and the modal check the permission of whoever uses them", async () => {
+			const s = setup();
+			const { msg, prompt, button } = await editPrompt(s);
+			const original = msg.content;
+			const r = await pressEdit(prompt, s.member, button.custom_id);
+			expect(r.type).toBe(4);
+			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
+			expect(t.discord.redact(r.data.content)).toBe("<:error:<id>> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.");
+			// a hand-made submit is refused too
+			const r2 = await submit(s, prompt, s.member, button.custom_id, "hijacked");
+			expect(t.discord.redact(r2.data.content)).toBe("<:error:<id>> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.");
+			expect(msg.content).toBe(original);
+		});
+
+		it("more than 2000 characters", async () => {
+			const s = setup();
+			const { msg, prompt, button } = await editPrompt(s);
+			const original = msg.content;
+			const r = await submit(s, prompt, s.owner, button.custom_id, "x".repeat(2001));
+			expect(t.discord.redact(r.data.content)).toBe("<:error:<id>> I can't edit in more than 2000 characters (that's 2001).");
+			expect(msg.content).toBe(original);
+		});
+
+		it("a message longer than the editor holds", async () => {
+			const s = setup();
+			const long = t.discord.existingMessage(s.general, t.discord.botUser, "y".repeat(4001));
+			const { prompt, button } = await editPrompt(s, "editmsg", long);
+			const r = await pressEdit(prompt, s.owner, button.custom_id);
+			expect(r.type).toBe(4);
+			expect(t.discord.redact(r.data.content)).toBe("<:error:<id>> That message has 4001 characters, more than the editor holds (4000).");
+		});
+
+		it("the message was deleted before Edit was pressed", async () => {
+			const s = setup();
+			const { msg, prompt, button } = await editPrompt(s);
+			t.discord.userDeletes(msg);
+			const r = await pressEdit(prompt, s.owner, button.custom_id);
+			expect(t.discord.redact(r.data.content)).toBe("<:error:<id>> I can't find that message any more.");
+		});
+
+		it("viewmsgsource works on anyone's message, and replies with the source as a file", async () => {
 			const s = setup();
 			t.discord.deliverGuild(s.guild);
 			const theirs = t.discord.userSends(s.general, s.owner, "some **markdown**");
-			t.discord.external.set(SHORTENER, { status: 200, contentType: "application/json", body: JSON.stringify({ shortLink: "https://s.pfg.pw/src" }) });
 			const before = t.discord.externalCalls.length;
+			const start = t.discord.mark();
 			expect(await run(s.general, s.member, `ip!viewmsgsource ${linkTo(s.guild, theirs)}`)).toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>,  Message source: <https://s.pfg.pw/src>",
+				  "<@<user:member>>,  Message source:",
 				]
 			`);
-			const req = JSON.parse(t.discord.externalCalls.slice(before).find(c => c.url.includes("shortLinks"))!.body);
-			expect(req.dynamicLinkInfo.link).toBe("https://pfg.pw/spoilerbot/spoiler?s=" + encodeURIComponent("some **markdown**"));
+			const call = t.discord.callsSince(start, c => c.route === POST_MSG)[0];
+			expect(call.body._files.map((f: any) => [f.filename, f.content])).toEqual([["source.md", "some **markdown**"]]);
+			expect(t.discord.externalCalls.slice(before)).toEqual([]);
 		});
 
 		it("viewmsgsource needs read access to that channel", async () => {

@@ -381,3 +381,9 @@ export interface InteractionHandler {
 
 // null-prototype: looked up by a button's custom_id prefix
 export const ginteractionhandler: {[key: string]: InteractionHandler} = nullProto();
+export interface ModalHandler {
+    /** `value` is the modal's text input (custom_id "value"). */
+    handle(info: Info, custom_id: string, value: string): Promise<void>;
+}
+/** Modal submits by custom_id prefix (the part before the first `|`). */
+export const gmodalhandler: {[key: string]: ModalHandler} = nullProto();

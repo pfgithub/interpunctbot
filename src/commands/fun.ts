@@ -822,18 +822,104 @@ async function confirmEditable(
 	return true;
 }
 
+/** Discord's limit for a text input in a modal. */
+const MODAL_TEXT_MAX = 4000;
+/** Discord's limit for a message's content. */
+const MESSAGE_CONTENT_MAX = 2000;
+
+/** The message an EDITMSG button or modal points at (custom_id `EDITMSG|<channel>|<message>`). */
+async function messageFromEditId(custom_id: string, info: Info): Promise<discord.Message | undefined> {
+	const [, channel_id, message_id] = custom_id.split("|");
+	const channel = channel_id ? info.message.client.channels.cache.get(channel_id) : undefined;
+	if (!channel || !("messages" in channel) || !message_id) {
+		await info.error("I can't find that message any more.");
+		return undefined;
+	}
+	try {
+		return await channel.messages.fetch({ message: message_id, force: true });
+	} catch {
+		await info.error("I can't find that message any more.");
+		return undefined;
+	}
+}
+
+/**
+ * editmsg/updatemsg: a button that opens a modal with the message's content.
+ * Modals only open from an interaction, so a text command posts the button.
+ */
+async function offerMessageEditor(msgtoedit: discord.Message, info: Info) {
+	return await info.result({
+		content: "Press **Edit** to edit " + msgtoedit.url,
+		components: [{
+			type: discord.ComponentType.ActionRow,
+			components: [{
+				type: discord.ComponentType.Button,
+				style: discord.ButtonStyle.Primary,
+				label: "Edit",
+				custom_id: "EDITMSG|" + msgtoedit.channel.id + "|" + msgtoedit.id,
+			}],
+		}],
+	});
+}
+
+nr.ginteractionhandler["EDITMSG"] = {
+	async handle(info, custom_id) {
+		const msgtoedit = await messageFromEditId(custom_id, info);
+		if (!msgtoedit) return;
+		if (!(await confirmEditable(msgtoedit, info))) return;
+		if (msgtoedit.content.length > MODAL_TEXT_MAX) {
+			return await info.error(
+				"That message has " + msgtoedit.content.length + " characters, more than the editor holds (" + MODAL_TEXT_MAX + ").",
+			);
+		}
+		await info.raw_interaction!.replyModal({
+			custom_id: custom_id,
+			title: "Edit message",
+			components: [{
+				type: discord.ComponentType.ActionRow,
+				components: [{
+					type: discord.ComponentType.TextInput,
+					custom_id: "value",
+					style: discord.TextInputStyle.Paragraph,
+					label: "Message",
+					min_length: 1,
+					max_length: MODAL_TEXT_MAX,
+					required: true,
+					...(msgtoedit.content ? { value: msgtoedit.content } : {}),
+				}],
+			}],
+		});
+	},
+};
+
+nr.gmodalhandler["EDITMSG"] = {
+	async handle(info, custom_id, value) {
+		const msgtoedit = await messageFromEditId(custom_id, info);
+		if (!msgtoedit) return;
+		// checked again: permissions may have changed while the modal was open
+		if (!(await confirmEditable(msgtoedit, info))) return;
+		if (value.length > MESSAGE_CONTENT_MAX)
+			return await info.error(
+				"I can't edit in more than " + MESSAGE_CONTENT_MAX + " characters (that's " + value.length + ").",
+			);
+		await msgtoedit.edit({ content: value, allowedMentions: { parse: [] } });
+		await info.raw_interaction!.replyHiddenHideCommand("<:success:508840840416854026> Edited!");
+	},
+};
+
 nr.globalCommand(
 	"/help/updatemsg",
 	"updatemsg",
 	{
-		usage: "updatemsg {Required|message link} {Required|sendmsg code}",
-		description: "{Link|https://pfg.pw/sitepages/messagecreator}",
+		usage: "updatemsg {Required|message link} {Optional|sendmsg code}",
+		description: "Edit a message from {Interpunct}. Without a code, it gives you a button that opens an editor; with a code from {Link|https://pfg.pw/sitepages/messagecreator}, it sets the message to that.",
 		examples: [],
 		perms: {}, // handled in body
 	},
 	nr.list(nr.a.message(), ...nr.a.words()),
 	async ([msgtoedit, code], info) => {
 		if (!(await confirmEditable(msgtoedit, info))) return;
+		if (!code.trim()) return await offerMessageEditor(msgtoedit, info);
 		const msgval = await getMsgFrom(
 			info,
 			code,
@@ -842,7 +928,7 @@ nr.globalCommand(
 			"/help/updatemsg",
 		); // zig: getMsgFrom(wrds) orelse return (or more likely, catch |err| return reportMsgFromErr(err))
 		if (!msgval) return;
-		if (msgval.length > 2000)
+		if (msgval.length > MESSAGE_CONTENT_MAX)
 			return await info.error(
 				"I can't edit in more than 2000 characters.",
 			);
@@ -851,45 +937,6 @@ nr.globalCommand(
 	},
 );
 
-type PTRes = { error: string } | { url: string };
-export function shortenLink(longurl: string): Promise<PTRes> {
-	return new Promise<PTRes>((resolve, reject) => {
-		fetch(
-			"https://firebasedynamiclinks.googleapis.com/v1/shortLinks?key=AIzaSyAp1bFmhU7jx2tdcDzXz1cJu_9kyQgB5QQ",
-			{
-				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-				},
-				body: JSON.stringify({
-					dynamicLinkInfo: {
-						domainUriPrefix: "s.pfg.pw",
-						link: longurl,
-					},
-					suffix: { option: "SHORT" },
-				}),
-			},
-		)
-			.then(response => response.json())
-			.catch(e => {
-				return resolve({ error: " " + e.toString() });
-			})
-			.then((res: any) => {
-				if (!res.shortLink) {
-					return resolve({
-						error:
-							"Error ```json\n" + JSON.stringify(res) + "\n```",
-					});
-				}
-				return resolve({
-					url: res.shortLink,
-				});
-			})
-			// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- passes on what fetch threw
-			.catch(e => reject(e));
-	});
-}
-
 nr.globalCommand(
 	"/help/editmsg",
 	"editmsg",
@@ -897,24 +944,14 @@ nr.globalCommand(
 		usage: "editmsg {Required|message link}",
 		description: "editmsg [link to a message from {Interpunct}].",
 		extendedDescription:
-			"Right click / Tap and hold the message from {Interpunct} that you want to edit, and select 'Copy Message Link' to get the message link.",
+			"Right click / Tap and hold the message from {Interpunct} that you want to edit, and select 'Copy Message Link' to get the message link. {Interpunct} replies with a button that opens an editor with the message's text.",
 		examples: [],
 		perms: {}, // handled in body
 	},
 	nr.list(nr.a.message()),
 	async ([msgtoedit], info) => {
 		if (!(await confirmEditable(msgtoedit, info))) return;
-		await msgtoedit.fetch();
-		const resurl =
-			"https://pfg.pw/sitepages/messagecreator?content=" +
-			encodeURIComponent(msgtoedit.content) +
-			"&msglink=" +
-			encodeURIComponent(msgtoedit.url);
-		const postres = await shortenLink(resurl);
-		if ("error" in postres) return await info.error(postres.error);
-		return await info.result(
-			"Edit the message here: <" + postres.url + ">",
-		);
+		return await offerMessageEditor(msgtoedit, info);
 	},
 );
 nr.globalCommand(
@@ -923,7 +960,7 @@ nr.globalCommand(
 	{
 		usage: "viewmsgsource {Required|message link}",
 		description:
-			"viewmsgsource [link to a message]. it will give you a link to the source markdown of the message.",
+			"viewmsgsource [link to a message]. it will give you the source markdown of the message, as a file.",
 		extendedDescription:
 			"Right click / Tap and hold the message you want to view source to, and select 'Copy Message Link' to get the message link.",
 		examples: [],
@@ -947,21 +984,12 @@ nr.globalCommand(
 		}
 
 		await msgtoedit.fetch();
-		const resurl =
-			"https://pfg.pw/spoilerbot/spoiler?s=" +
-			encodeURIComponent(msgtoedit.content);
-		const postres = await shortenLink(resurl);
-		if ("error" in postres) return await info.error(postres.error);
-		return await info.result("Message source: <" + postres.url + ">");
+		return await info.result({
+			content: "Message source:",
+			files: [{ attachment: Buffer.from(msgtoedit.content, "utf-8"), name: "source.md" }],
+		});
 	},
 );
-// command editmsg should do this:
-// get a message link
-// get the text of the message
-// upload it to the url shortener
-// send you to https://pfg.pw/sitepages/messagecreator?from=URLSHORTENED&link=MSGLINK
-// then messsagecreator should fill the textarea (disable while loading) and when you click "Edit"
-// it should give you the `updatemsg` command.
 
 /*
 @Docs
