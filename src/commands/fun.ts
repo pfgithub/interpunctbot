@@ -3,7 +3,7 @@ import { serverStartTime } from "../..";
 import { messages, safe, raw } from "../../messages";
 import { durationFormat } from "../durationFormat";
 import { setEditInterval } from "../editInterval";
-import Info, { splitMessage } from "../Info";
+import Info from "../Info";
 import * as discord from "discord.js";
 import * as nr from "../NewRouter";
 import { stripMentions } from "./channelmanagement";
@@ -732,25 +732,6 @@ const MODAL_TEXT_MAX = 4000;
 /** Discord's limit for a message's content. */
 const MESSAGE_CONTENT_MAX = 2000;
 
-/** sendmsg's editor: this many paragraph inputs of 4000 characters (up to 10 messages). */
-const SENDMSG_PARTS = 5;
-
-/** Split text into messages of at most 2000 characters, at line breaks where possible. */
-function splitForSending(text: string): string[] {
-	const res: string[] = [];
-	for (const piece of splitAtLines(text)) {
-		for (let i = 0; i < piece.length; i += MESSAGE_CONTENT_MAX) res.push(piece.slice(i, i + MESSAGE_CONTENT_MAX));
-	}
-	return res.filter(m => m.trim());
-}
-function splitAtLines(text: string): string[] {
-	try {
-		return splitMessage(text, { maxLength: MESSAGE_CONTENT_MAX });
-	} catch {
-		return [text]; // one line longer than a message: cut it
-	}
-}
-
 /** The submitter needs Manage Messages in the channel (sendmsg's runner permission). */
 async function canSendHere(info: Info): Promise<boolean> {
 	if (info.authorChannelPerms?.has("ManageMessages") ?? true) return true;
@@ -767,33 +748,34 @@ nr.ginteractionhandler["SENDMSG"] = {
 
 /** The Write modal (from the button, or /msgs send). */
 async function openSendModal(info: Info) {
+	// one message: Discord's 2000 characters
 	await info.raw_interaction!.replyModal({
 		custom_id: "SENDMSG",
 		title: "Send a message",
-		components: Array.from({ length: SENDMSG_PARTS }, (_, i) => ({
+		components: [{
 			type: discord.ComponentType.ActionRow,
 			components: [{
 				type: discord.ComponentType.TextInput,
-				custom_id: i === 0 ? "value" : "part" + (i + 1),
+				custom_id: "value",
 				style: discord.TextInputStyle.Paragraph,
-				label: i === 0 ? "Message" : "More (optional, continues on a new line)",
-				max_length: MODAL_TEXT_MAX,
-				required: i === 0,
+				label: "Message",
+				min_length: 1,
+				max_length: MESSAGE_CONTENT_MAX,
+				required: true,
 			}],
-		})),
+		}],
 	});
 }
 
 nr.gmodalhandler["SENDMSG"] = {
-	async handle(info, _custom_id, _value, values) {
+	async handle(info, _custom_id, value) {
 		// checked again: anyone can submit a modal by hand
 		if (!(await canSendHere(info))) return;
-		const parts = splitForSending(values.filter(v => v).join("\n"));
-		if (!parts.length) return await info.error("The message is empty.");
-		for (const part of parts) {
-			// as before: never pings
-			await info.channel.send({ content: part, ...Info.msgopts });
-		}
+		if (!value.trim()) return await info.error("The message is empty.");
+		if (value.length > MESSAGE_CONTENT_MAX)
+			return await info.error("A message can have at most " + MESSAGE_CONTENT_MAX + " characters (that's " + value.length + ").");
+		// as before: never pings
+		await info.channel.send({ content: value, ...Info.msgopts });
 		await info.raw_interaction!.replyHiddenHideCommand("<:success:508840840416854026> Sent!");
 	},
 };

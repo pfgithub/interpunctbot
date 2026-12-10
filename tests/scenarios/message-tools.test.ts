@@ -65,26 +65,22 @@ describe("message tools & info commands", () => {
 			expect(modal.type).toBe(9);
 			expect(modal.data.custom_id).toBe("SENDMSG");
 			expect(modal.data.components.map((row: any) => [row.components[0].custom_id, row.components[0].max_length, row.components[0].required]))
-				.toEqual([["value", 4000, true], ["part2", 4000, false], ["part3", 4000, false], ["part4", 4000, false], ["part5", 4000, false]]);
+				.toEqual([["value", 2000, true]]);
 
-			const { r, sent } = await submit(s, msg, s.owner, ["hello **world**\nsecond line @everyone", "", "", "", ""]);
+			const { r, sent } = await submit(s, msg, s.owner, ["hello **world**\nsecond line @everyone"]);
 			expect(t.discord.redact(r.data.content)).toBe("<:success:<id>> Sent!");
 			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
 			expect(sent.map(c => c.body.content)).toEqual(["hello **world**\nsecond line @everyone"]);
 			expect(sent[0].body.allowed_mentions).toEqual({ parse: [], roles: [], users: [] });
 		});
 
-		it("long text is split into several messages", async () => {
+		it("more than one message's 2000 characters is refused", async () => {
 			const s = setup();
 			t.discord.deliverGuild(s.guild);
 			const { msg } = await prompt(s);
-			const para = ("word ".repeat(100) + "\n").repeat(5);
-			const { sent } = await submit(s, msg, s.owner, [para, para, "", "", "y".repeat(2500)]);
-			const texts = sent.map(c => c.body.content as string);
-			expect(texts.length).toBeGreaterThanOrEqual(4);
-			expect(texts.every(m => m.length <= 2000)).toBe(true);
-			// nothing lost: the parts, one per line, in order
-			expect(texts.join("").replace(/\s+/g, "")).toBe((para + "\n" + para + "\n" + "y".repeat(2500)).replace(/\s+/g, ""));
+			const { r, sent } = await submit(s, msg, s.owner, ["y".repeat(2001)]);
+			expect(t.discord.redact(r.data.content)).toBe("<:error:<id>> A message can have at most 2000 characters (that\'s 2001).");
+			expect(sent).toEqual([]);
 		});
 
 		it("needs Manage Messages in the channel: for the command, the button and the submit", async () => {
@@ -315,7 +311,7 @@ describe("message tools & info commands", () => {
 			const r = await slash(s, s.owner, "send");
 			expect(r.type).toBe(9);
 			expect(r.data.custom_id).toBe("SENDMSG");
-			expect(r.data.components).toHaveLength(5);
+			expect(r.data.components).toHaveLength(1);
 			// and the submit sends it
 			const start = t.discord.mark();
 			const ix = t.discord.submitModal(s.general, s.owner, "SENDMSG", ["from the slash command"]);
