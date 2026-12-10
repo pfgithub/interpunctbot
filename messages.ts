@@ -43,7 +43,7 @@ export function humanizelist(
 	if (items.length === 1) return items[0];
 	if (items.length === 2) return items.join(" " + joiner + " ");
 	return items
-		.map((a, i): string => (i === items.length - 1 ? "or " : "") + a)
+		.map((a, i): string => (i === items.length - 1 ? joiner + " " : "") + a)
 		.join(", ");
 }
 
@@ -385,7 +385,7 @@ ${info.prefix}space channels disable
 				: showErrors === "admins"
 				? `Bot errors will only be shown to members with the \`Manage Server\` permission.${
 						unknownCommandMessages === "always"
-							? `\n> Unknown command errors will still be shown to all users. To show them for admins or disable them entirely, use \`${info.prefix}set show unknowncommand admins\` or \`${info.prefix}set showunknowncommand never\``
+							? `\n> Unknown command errors will still be shown to all users. To show them for admins or disable them entirely, use \`${info.prefix}set showunknowncommand admins\` or \`${info.prefix}set showunknowncommand never\``
 							: ""
 				  }`
 				: showErrors === "never"
@@ -400,7 +400,8 @@ ${info.prefix}space channels disable
 		no_prefix_provided: (info: Info): string =>
 			safe`The current prefix for this server is ${info.prefix}. To change it, use \`${info.prefix}set prefix new_prefix\``,
 		prefix_updated: (info: Info, newPrefix: string): string =>
-			safe`Prefix changed to ${newPrefix}.\n> Try it out with \`${newPrefix}test\`.`,
+			// a prefix ending in a letter or digit (`hey bot`) needs a space before the command
+			safe`Prefix changed to ${newPrefix}.\n> Try it out with \`${/[\p{L}\p{N}]$/u.test(newPrefix) ? newPrefix + " " : newPrefix}test\`.`,
 		show_errors_usage: (
 			info: Info,
 			showErrors: "always" | "admins" | "never",

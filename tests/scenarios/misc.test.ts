@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { useBot } from "../harness/bot";
 
 const POST_MSG = "POST /channels/:channel_id/messages";
@@ -33,6 +35,22 @@ describe("misc commands", () => {
 	it("help (top level)", async () => {
 		const s = setup();
 		expect(await run(s.general, s.member, "ip!help")).toMatchSnapshot();
+	});
+
+	it("every docs page linked from an error exists", async () => {
+		// paths passed to info.docs(...) in the source; a missing one used to show
+		// "Uh oh! This is an invalid message:( /path ):"
+		const files = readdirSync("src", { recursive: true, encoding: "utf8" }).filter(f => f.endsWith(".ts"));
+		const paths = new Set<string>();
+		for (const f of files) {
+			for (const m of readFileSync(join("src", f), "utf8").matchAll(/\.docs\(\s*"([^"]+)"/g)) paths.add(m[1]);
+		}
+		expect(paths.size).toBeGreaterThan(10);
+		const s = setup();
+		for (const p of [...paths].sort()) {
+			const [reply] = await run(s.general, s.member, "ip!help " + p, 0);
+			expect(reply, p).toContain("<https://interpunct.info" + p + ">");
+		}
 	});
 
 	it("help for a command", async () => {

@@ -33,6 +33,42 @@ nr.addErrorDocsPage("/errors/quickrank/invalid-role", {
 	mainPath: "/help/quickrank",
 });
 
+nr.addErrorDocsPage("/errors/quickrank/invalid-member", {
+	overview: "I could not find that member on this server.",
+	detail: "Mention the user (or use their ID) as the first argument of {Command|rank}.",
+	mainPath: "/help/quickrank",
+});
+
+nr.addErrorDocsPage("/errors/quickrank/invalid-sub-time", {
+	overview: "That sub- time is not a number of minutes. Use it like `sub-10` for under 10 minutes.",
+	detail: "",
+	mainPath: "/help/quickrank",
+});
+
+nr.addErrorDocsPage("/errors/quickrank/deleted-role", {
+	overview: "One of the roles that rank gives has been deleted. Remove it with {Command|quickrank remove role} and add it again.",
+	detail: "",
+	mainPath: "/help/quickrank",
+});
+
+nr.addErrorDocsPage("/errors/quickrank/name/comma-not-allowed", {
+	overview: "Rank names can't contain commas, because {Command|rank} takes a comma separated list of names.",
+	detail: "",
+	mainPath: "/help/quickrank",
+});
+
+nr.addErrorDocsPage("/errors/quickrank/name-already-used", {
+	overview: "That name is already used by another rank. Pick a different name, or see the existing names with {Command|quickrank list}.",
+	detail: "",
+	mainPath: "/help/quickrank",
+});
+
+nr.addErrorDocsPage("/errors/quickrank/emoji-already-used", {
+	overview: "That emoji is already used by another rank. Pick a different emoji, or see the existing emojis with {Command|quickrank list}.",
+	detail: "",
+	mainPath: "/help/quickrank",
+});
+
 nr.addDocsWebPage(
 	"/help/quickrank",
 	"Quickrank",
@@ -139,7 +175,7 @@ ip!rank @user gold pot
 
 		const qr = await info.db.getQuickrank();
 		if (qr.nameAlias[name.toLowerCase()]) {
-			await info.docs("/errors/name/already/used/todo", "error");
+			await info.docs("/errors/quickrank/name-already-used", "error");
 			return;
 		}
 		qr.nameAlias[name.toLowerCase()] = { name, role: role.id };
@@ -199,7 +235,7 @@ nr.globalCommand(
 
 		const qr = await info.db.getQuickrank();
 		if (qr.emojiAlias[emoji.id]) {
-			await info.docs("/errors/emoji/already/used/todo", "error");
+			await info.docs("/errors/quickrank/emoji-already-used", "error");
 			return;
 		}
 		qr.emojiAlias[emoji.id] = { role: role.id };

@@ -62,14 +62,13 @@ describe("quickrank / rank", () => {
 		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
 	});
 
-	// messages.ts humanizelist() joins 3+ items with "or" even for andlist()
-	it("rank follows provides chains (KNOWN BUG: 'roles A, B, or C' says or instead of and)", async () => {
+	it("rank follows provides chains", async () => {
 		const s = setup();
 		deliver(s);
 		await addNamed(s, "sub-10", s.sub10);
 		expect(await cmd(s, s.owner, `ip!quickrank add provides <@&${s.sub10.id}> -> <@&${s.sub15.id}>`)).toMatchInlineSnapshot(`"<@<user:owner>>, <:success:<id>> done"`);
 		await cmd(s, s.owner, `ip!quickrank add provides <@&${s.sub15.id}> -> <@&${s.sub20.id}>`);
-		expect(await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-10`)).toMatchInlineSnapshot(`"<@<user:owner>>,  <@<user:member>>, You were given the roles <@&<role:SUB-10>>, <@&<role:SUB-15>>, or <@&<role:SUB-20>> by <@<user:owner>>"`);
+		expect(await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-10`)).toMatchInlineSnapshot(`"<@<user:owner>>,  <@<user:member>>, You were given the roles <@&<role:SUB-10>>, <@&<role:SUB-15>>, and <@&<role:SUB-20>> by <@<user:owner>>"`);
 		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10", "SUB-15", "SUB-20"]);
 	});
 
@@ -215,12 +214,17 @@ describe("quickrank / rank", () => {
 		expect(await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-10`)).toMatchInlineSnapshot(`"<@<user:owner>>, <:error:<id>> Usage: \`ip!rank <user> <comma, separated, list, of, role, names>\` (<https://interpunct.info/help/quickrank/rank>)"`);
 	});
 
-	// the duplicate-name error links a docs page that doesn't exist
-	it("KNOWN BUG: duplicate names show a missing-docs-page error; duplicate provides are refused", async () => {
+	it("duplicate names and duplicate provides are refused", async () => {
 		const s = setup();
 		deliver(s);
 		await addNamed(s, "sub-10", s.sub10);
-		expect(await addNamed(s, "SUB-10", s.sub15)).toMatchInlineSnapshot(`"<@<user:owner>>, <:error:<id>> Uh oh! This is an invalid message:( /errors/name/already/used/todo ):"`);
+		expect(await addNamed(s, "SUB-10", s.sub15)).toMatchInlineSnapshot(`
+			"<@<user:owner>>, <:error:<id>> That name is already used by another rank. Pick a different name, or see the existing names with \`ip!quickrank list\`.
+
+			More info\\: - Quickrank: \`ip!help quickrank\` — allow moderators to rank people quickly
+
+			> More Info: <https://interpunct.info/errors/quickrank/name-already-used>"
+		`);
 		await cmd(s, s.owner, `ip!quickrank add provides <@&${s.sub10.id}> -> <@&${s.sub15.id}>`);
 		expect(await cmd(s, s.owner, `ip!quickrank add provides <@&${s.sub10.id}> -> <@&${s.sub15.id}>`)).toMatchInlineSnapshot(`"<@<user:owner>>, <:error:<id>> already provides :x: bad."`);
 	});

@@ -252,6 +252,18 @@ nr.addDocsWebPage(
 {CmdSummary|autoban clear}`,
 );
 
+nr.addErrorDocsPage("/errors/pms", {
+	overview: "This command can only be used in a server, not in DMs.",
+	detail: "",
+	mainPath: "/help",
+});
+
+nr.addErrorDocsPage("/errors/autoban/no-words", {
+	overview: "List the words after {Command|autoban add}, one per line, starting on the line after the command.",
+	detail: "",
+	mainPath: "/help/autoban",
+});
+
 nr.addErrorDocsPage("/errors/help-path-not-found", {
 	overview:
 		"That help page could not be found. For all help, use {Command|help}",

@@ -42,11 +42,11 @@ describe("settings", () => {
 			expect(await cmd(s, s.owner, "ip!set prefix")).toMatchInlineSnapshot(`"<@<user:owner>>, <:error:<id>> The current prefix for this server is ip!. To change it, use \`ip!set prefix new_prefix\`"`);
 		});
 
-		it("prefix can contain spaces and is trimmed (KNOWN BUG: the hint drops the space: `hey bottest`)", async () => {
+		it("prefix can contain spaces and is trimmed; the hint keeps the space", async () => {
 			const s = setup();
 			expect(await cmd(s, s.owner, "ip!set prefix   hey bot  ")).toMatchInlineSnapshot(`
 				"<@<user:owner>>, <:success:<id>> Prefix changed to hey bot.
-				> Try it out with \`hey bottest\`."
+				> Try it out with \`hey bot test\`."
 			`);
 			expect(await cmd(s, s.member, "hey bot test")).toMatch(/it works!/);
 		});
@@ -85,11 +85,11 @@ describe("settings", () => {
 	});
 
 	describe("show errors", () => {
-		it("set showerrors confirms (KNOWN BUG: hint suggests nonexistent `set show unknowncommand`); bad value shows usage", async () => {
+		it("set showerrors confirms with a hint; bad value shows usage", async () => {
 			const s = setup();
 			expect(await cmd(s, s.owner, "ip!set showerrors admins")).toMatchInlineSnapshot(`
 				"<@<user:owner>>, <:success:<id>> Bot errors will only be shown to members with the \`Manage Server\` permission.
-				> Unknown command errors will still be shown to all users. To show them for admins or disable them entirely, use \`ip!set show unknowncommand admins\` or \`ip!set showunknowncommand never\`"
+				> Unknown command errors will still be shown to all users. To show them for admins or disable them entirely, use \`ip!set showunknowncommand admins\` or \`ip!set showunknowncommand never\`"
 			`);
 			expect(await cmd(s, s.owner, "ip!set show errors sometimes")).toMatchInlineSnapshot(`
 				"<@<user:owner>>, <:error:<id>> Expected always | admins | never, got sometimes
@@ -174,9 +174,15 @@ describe("settings", () => {
 			`);
 		});
 
-		it("KNOWN BUG: add with no words links a docs page that doesn't exist", async () => {
+		it("add with no words explains the format", async () => {
 			const s = setup();
-			expect(await cmd(s, s.owner, "ip!autoban add")).toMatchInlineSnapshot(`"<@<user:owner>>, <:error:<id>> Uh oh! This is an invalid message:( /errors/autoban/no-words ):"`);
+			expect(await cmd(s, s.owner, "ip!autoban add")).toMatchInlineSnapshot(`
+				"<@<user:owner>>, <:error:<id>> List the words after \`ip!autoban add\`, one per line, starting on the line after the command.
+
+				More info\\: - Autoban: \`ip!help autoban\` — commands to automatically ban users
+
+				> More Info: <https://interpunct.info/errors/autoban/no-words>"
+			`);
 		});
 
 		it("needs Ban Members", async () => {
