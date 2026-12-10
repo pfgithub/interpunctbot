@@ -797,7 +797,7 @@ export async function sendCommandResponse(
 		const data: d.APIInteractionResponse = {
 			type: d.InteractionResponseType.DeferredChannelMessageWithSource,
 			data: {
-				flags: response.config.visibility === "private" ? d.MessageFlags.Ephemeral : 0,
+				flags: response.config.visibility === "private" ? d.MessageFlags.Ephemeral : 0 as d.MessageFlags,
 			},
 		};
 
@@ -828,7 +828,7 @@ export async function sendCommandResponse(
 			type: d.InteractionResponseType.ChannelMessageWithSource,
 			data: {
 				...formatMarkdownText(result.text),
-				flags: response.config.visibility === "private" ? d.MessageFlags.Ephemeral : 0,
+				flags: response.config.visibility === "private" ? d.MessageFlags.Ephemeral : 0 as d.MessageFlags,
 				components: result.components ? formatComponents(persist_id, result.components) : [],
 				attachments: result.attachments ? result.attachments.map((ach, index) => {
 					return {
@@ -924,7 +924,7 @@ async function sendButtonClickResponse(interaction: d.APIMessageComponentInterac
 			type: d.InteractionResponseType.ChannelMessageWithSource,
 			data: {
 				...formatMarkdownText(result.text),
-				flags: response.config.visibility === "private" ? d.MessageFlags.Ephemeral : 0,
+				flags: response.config.visibility === "private" ? d.MessageFlags.Ephemeral : 0 as d.MessageFlags,
 				components: result.components ? formatComponents(persist_id, result.components) : [],
 			},
 		};

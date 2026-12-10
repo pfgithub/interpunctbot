@@ -27,12 +27,12 @@ type GameData = {
 	}[],
 };
 
-const gamedata: GameData = yaml.safeLoad(
+const gamedata = yaml.load(
 	fs.readFileSync(
 		appPath("src/commands/fun/spyfall.yaml"),
 		"utf-8",
 	),
-);
+) as GameData;
 
 nr.globalCommand(
 	"/help/fun/spyfall",

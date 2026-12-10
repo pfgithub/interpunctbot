@@ -640,7 +640,7 @@ export function handleReactions(
 		end: () => reactionCollector.stop(),
 		done: new Promise<void>((resolve, reject) => {
 			errCb = reject;
-			reactionCollector.addListener("end", () => resolve());
+			reactionCollector.on("end", () => resolve());
 		}),
 	};
 }

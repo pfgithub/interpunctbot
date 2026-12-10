@@ -27,13 +27,11 @@ buildNpmPackage {
     fileset = fs.unions [
       ../package.json
       ../package-lock.json
-      ../.npmrc
       ../tsconfig.json
       ../index.ts
       ../bot.ts
       ../messages.ts
       ../src
-      ../assets/assetmanager.ts
       ../migrations
       ../words.json
       ../config/emojis
@@ -44,7 +42,7 @@ buildNpmPackage {
 
   nodejs = nodejs_24;
   # Update after package-lock.json changes: set to lib.fakeHash, build, copy the hash from the error.
-  npmDepsHash = "sha256-grSyeQahBGRs9veX4w8yC+lcyYZMsErlC/sUtiPgDNg=";
+  npmDepsHash = "sha256-OhjSKr0j8wKNiZOapanQ8/ELuYeTIOaC9DXUCpaFx60=";
 
   # node-gyp (sqlite3's native addon is compiled from source: no prebuilt downloads in the sandbox)
   nativeBuildInputs = [ python3 makeWrapper ];
@@ -67,7 +65,13 @@ buildNpmPackage {
 
     # sqlite3's build leftovers (object files, gyp config, node-gyp) would pull python,
     # the node sources and the npm cache into the runtime closure
-    rm -rf $app/node_modules/sqlite3/build-tmp-* $app/node_modules/sqlite3/deps
+    sq=$app/node_modules/sqlite3
+    rm -rf $sq/build-tmp-* $sq/deps $sq/src
+    if [ -f $sq/build/Release/node_sqlite3.node ]; then  # sqlite3 >= 6: keep only the addon
+      mv $sq/build/Release/node_sqlite3.node $TMPDIR/
+      rm -rf $sq/build && mkdir -p $sq/build/Release
+      mv $TMPDIR/node_sqlite3.node $sq/build/Release/
+    fi
     find $app/node_modules -name '*.mk' -delete
     find $app/node_modules -type d -name node-gyp -prune -exec rm -rf {} +
     find $app/node_modules -xtype l -delete

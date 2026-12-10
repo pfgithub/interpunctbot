@@ -27,9 +27,35 @@ export type BotProcess = {
 	stop(): Promise<void>,
 };
 
+/**
+ * TEST_PG_URL=postgres://user@127.0.0.1:5432/postgres runs the suite against
+ * Postgres (the production dialect) instead of SQLite: each bot gets its own
+ * fresh database on that server, dropped again in stop().
+ */
+const PG_URL = process.env.TEST_PG_URL;
+
+function knexConfig(dbPath: string): object {
+	if (PG_URL) {
+		const url = new URL(PG_URL);
+		url.pathname = "/" + path.basename(dbPath);
+		return { client: "pg", connection: url.toString() };
+	}
+	return { client: "sqlite3", connection: { filename: dbPath }, useNullAsDefault: true };
+}
+
+async function pgAdmin(sql: string): Promise<void> {
+	const knex = require_("knex")({ client: "pg", connection: PG_URL });
+	try {
+		await knex.raw(sql);
+	} finally {
+		await knex.destroy();
+	}
+}
+
 async function migrate(dbPath: string): Promise<void> {
+	if (PG_URL) await pgAdmin(`CREATE DATABASE "${path.basename(dbPath)}"`);
 	const Knex = require_("knex");
-	const knex = Knex({ client: "sqlite3", connection: { filename: dbPath }, useNullAsDefault: true });
+	const knex = Knex(knexConfig(dbPath));
 	try {
 		await knex.migrate.latest({ directory: path.join(ROOT, "migrations") });
 	} finally {
@@ -55,7 +81,9 @@ export type BotOptions = {
 
 export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Promise<BotProcess> {
 	const configDir = fs.mkdtempSync(path.join(os.tmpdir(), "ipbot-test-"));
-	const dbPath = path.join(configDir, "test.db");
+	const dbPath = PG_URL
+		? "ipbot_test_" + path.basename(configDir).replace(/\W/g, "_").toLowerCase()
+		: path.join(configDir, "test.db");
 	fs.writeFileSync(path.join(configDir, "config.json"), JSON.stringify({
 		token: discord.token,
 		owners: opts.owners ?? [],
@@ -74,7 +102,7 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 		fs.rmSync(path.join(configDir, "config.json"));
 	}
 	fs.writeFileSync(path.join(configDir, "knexfile.json"), JSON.stringify({
-		test: { client: "sqlite3", connection: { filename: dbPath }, useNullAsDefault: true },
+		test: knexConfig(dbPath),
 	}));
 	await migrate(dbPath);
 
@@ -145,9 +173,10 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 		},
 		async query(sql, bindings = []) {
 			const Knex = require_("knex");
-			const knex = Knex({ client: "sqlite3", connection: { filename: dbPath }, useNullAsDefault: true });
+			const knex = Knex(knexConfig(dbPath));
 			try {
-				return await knex.raw(sql, bindings);
+				const res = await knex.raw(sql, bindings);
+				return PG_URL ? res.rows : res;
 			} finally {
 				await knex.destroy();
 			}
@@ -161,6 +190,7 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 				clearTimeout(t);
 			}
 			fs.rmSync(configDir, { recursive: true, force: true });
+			if (PG_URL) await pgAdmin(`DROP DATABASE IF EXISTS "${dbPath}" WITH (FORCE)`);
 		},
 	};
 

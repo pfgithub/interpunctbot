@@ -1,4 +1,3 @@
-import fetch from "node-fetch";
 import { InteractionResponseNewMessage, Message, MessageElement, renderDeferred, renderError, SlashCommand, SlashCommandArgAttachment, SlashCommandElement, u } from "../../fancylib";
 
 export default function Command(): SlashCommandElement {

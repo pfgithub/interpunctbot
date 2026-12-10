@@ -152,12 +152,12 @@ let game_start_level: string;
 
 function reloadGoi(): undefined | Error {
 	try {
-		const gamedata = yaml.safeLoad(
+		const gamedata = yaml.load(
 			fs.readFileSync(
 				appPath("src/commands/fun/goi.yaml"),
 				"utf-8",
 			),
-		);
+		) as any;
 		ge = gamedata.emojis;
 		goilevels = gamedata.levels;
 		game_start_level = gamedata.start;

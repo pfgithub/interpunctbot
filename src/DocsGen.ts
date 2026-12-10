@@ -3,7 +3,6 @@ import { promises as fs } from "fs";
 import path from "path";
 import { dgToHTML, safehtml, dgToMD } from "./parseDiscordDG";
 import { raw } from "../messages";
-import htmlMinifier from "html-minifier";
 
 const mkpath = (...initial: string[]) => {
 	return (...more: string[]) => path.join(...initial, ...more);
@@ -203,20 +202,15 @@ export async function DocsGen(): Promise<void> {
 		await fs.mkdir(dirname(webfile), { recursive: true });
 		await fs.writeFile(
 			webfile,
-			htmlMinifier.minify(
-				htmlTemplate.replace(/{html\|(.+?)}/g, (a, txt) => {
-					if (txt === "content") return html;
-					if (txt === "navbar") return navbar;
-					if (txt === "sidebar") return sidebart;
-					if (txt === "pagetitle") return pagetitle;
-					if (txt === "stylesheet")
-						return `<link rel="stylesheet" href="/style.css" />`;
-					return a;
-				}),
-				{
-					collapseWhitespace: false,
-				},
-			),
+			htmlTemplate.replace(/{html\|(.+?)}/g, (a, txt) => {
+				if (txt === "content") return html;
+				if (txt === "navbar") return navbar;
+				if (txt === "sidebar") return sidebart;
+				if (txt === "pagetitle") return pagetitle;
+				if (txt === "stylesheet")
+					return `<link rel="stylesheet" href="/style.css" />`;
+				return a;
+			}),
 			"utf-8",
 		);
 

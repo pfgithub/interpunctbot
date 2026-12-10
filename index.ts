@@ -36,7 +36,6 @@ import {
 	getRankSuccessMessage,
 } from "./src/commands/role";
 import { getGuilds } from "./src/ShardHelper";
-import fetch from "node-fetch";
 import { deleteLogs } from "./src/commands/logging";
 import { sendPinBottom } from "./src/commands/channelmanagement";
 

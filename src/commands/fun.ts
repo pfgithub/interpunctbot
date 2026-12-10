@@ -15,7 +15,6 @@ import "./fun/trivia";
 import "./fun/spyfall";
 import { getGuilds, getMembers } from "../ShardHelper";
 import * as fsync from "fs";
-import fetch from "node-fetch";
 import { queueEvent } from "../fancy/lib/TimedEventsAt2";
 import { appPath } from "../paths";
 

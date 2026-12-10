@@ -1,4 +1,4 @@
-import { QueryBuilder } from "knex";
+import type { Knex } from "knex";
 import { globalKnex } from "../../db";
 
 type ErrorContent = {
@@ -17,7 +17,7 @@ type DBError = {
     content: StringOrObject<ErrorContent>,
 };
 
-const errorsDb = (): QueryBuilder<DBError, DBError[]> => globalKnex!<DBError, DBError[]>("errors");
+const errorsDb = (): Knex.QueryBuilder<DBError, DBError[]> => globalKnex!<DBError, DBError[]>("errors");
 
 function stringifyv<T>(v: T): StringOrObject<T> {
     return JSON.stringify(v) as StringOrObject<T>;

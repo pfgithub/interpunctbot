@@ -13,9 +13,9 @@
 import fs from "fs";
 import os from "os";
 import path from "path";
-import Knex from "knex";
+import { knex as Knex, type Knex as KnexT } from "knex";
 
-export function knexConfig(): Knex.Config | undefined {
+export function knexConfig(): KnexT.Config | undefined {
 	if (process.env.INTERPUNCT_PG_SOCKET_DIR) {
 		return {
 			client: "pg",
@@ -42,4 +42,4 @@ export function knexConfig(): Knex.Config | undefined {
 }
 
 const config = knexConfig();
-export let globalKnex: Knex<any, unknown[]> | undefined = config ? Knex(config) : undefined;
+export let globalKnex: KnexT<any, unknown[]> | undefined = config ? Knex(config) : undefined;

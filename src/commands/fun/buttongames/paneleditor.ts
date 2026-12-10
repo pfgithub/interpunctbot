@@ -202,7 +202,7 @@ export function displayPanel(saved_in: SavedState, info: Info, mode: "error" | "
 						custom_id: fixID(is_link ? undefined : custom_id),
 						label: btn.label || "\u200b",
 						emoji: btn.emoji ? {id: btn.emoji} : undefined,
-					};	
+					} as d.APIButtonComponent;	
 				}));
 			}),
 		],

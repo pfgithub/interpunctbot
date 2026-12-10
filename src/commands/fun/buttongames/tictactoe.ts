@@ -227,7 +227,7 @@ export function renderResultToResult(rr: RenderResult<unknown>, key: (a: string)
 					custom_id: fixID(custom_id),
 					disabled: itm.disabled,
 					emoji: itm.emoji,
-				};
+				} as d.APIButtonComponent;
 			}else if(itm.kind === "select") {
 				return {
 					type: 3,
@@ -404,10 +404,10 @@ async function createGame<T>(game: Game<T>, state: T) {
 		state: state,
 		stage: 0,
 	};
-	const [id] = await globalKnex!("games").insert({
+	const [{id}] = await globalKnex!("games").insert({
 		id: undefined,
 		data: JSON.stringify(gd),
-	}).returning("id") as [number];
+	}).returning("id") as [{id: number}];
 
 	return numToGameID(id);
 }
@@ -1666,10 +1666,10 @@ async function duplicateGame<T>(game: Game<T>, game_state: T) {
 		state: game_state,
 		stage: 0,
 	};
-	const [id] = await globalKnex!("games").insert({
+	const [{id}] = await globalKnex!("games").insert({
 		id: undefined,
 		data: JSON.stringify(gd),
-	}).returning("id") as [number];
+	}).returning("id") as [{id: number}];
 
 	return numToGameID(id);
 }
