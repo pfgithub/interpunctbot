@@ -39,8 +39,10 @@ if (STUB_BASE) {
 	const stub = new URL(STUB_BASE);
 	const STUB_HOSTS = new Set([
 		"pastebin.com", "www.speedrun.com", "speedrun.com", "opentdb.com",
-		"inspirobot.me", "discord.bots.gg", "top.gg",
+		"inspirobot.me", "generated.inspirobot.me", "discord.bots.gg", "top.gg",
+		"dummyimage.com", "s.pfg.pw", "firebasedynamiclinks.googleapis.com",
 	]);
+	const stubUrl = (url) => `${STUB_BASE}/__external/${url.hostname}${url.pathname}${url.search}`;
 	const rewrite = (orig) => function (input, options, cb) {
 		let url;
 		if (typeof input === "string" || input instanceof URL) {
@@ -68,4 +70,19 @@ if (STUB_BASE) {
 		req.end();
 		return req;
 	};
+
+	// undici's fetch (discord.js downloads URL attachments with it) and the
+	// global fetch: patched before the bot requires them.
+	const wrapFetch = (orig) => function (input, init) {
+		const url = new URL(typeof input === "string" || input instanceof URL ? input : input.url);
+		if (!STUB_HOSTS.has(url.hostname)) return orig.call(this, input, init);
+		return orig.call(this, stubUrl(url), init);
+	};
+	try {
+		const undici = require(require.resolve("undici", { paths: [process.cwd()] }));
+		undici.fetch = wrapFetch(undici.fetch);
+	} catch {
+		// undici not installed: nothing to patch
+	}
+	if (globalThis.fetch) globalThis.fetch = wrapFetch(globalThis.fetch);
 }

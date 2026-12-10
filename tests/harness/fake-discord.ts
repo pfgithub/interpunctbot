@@ -287,9 +287,10 @@ export class FakeDiscord extends EventEmitter {
 	/**
 	 * Stubbed third-party HTTP, keyed by "host/path?query" without https://,
 	 * e.g. discord.external.set("pastebin.com/raw/AbCd1234", { body: "..." }).
+	 * A key ending in "*" matches any URL starting with the rest of it.
 	 * Only hosts listed in no-network.cjs are redirected here.
 	 */
-	readonly external = new Map<string, { status?: number, body: string, contentType?: string }>();
+	readonly external = new Map<string, { status?: number, body: string, contentType?: string, headers?: Record<string, string> }>();
 	readonly externalCalls: { method: string, url: string, body: string }[] = [];
 	private routes: { method: string, template: string, regex: RegExp, keys: string[], handler: RouteHandler }[] = [];
 
@@ -733,9 +734,12 @@ export class FakeDiscord extends EventEmitter {
 			// stubbed third-party HTTP (see no-network.cjs)
 			const key = url.pathname.slice("/__external/".length) + url.search;
 			this.externalCalls.push({ method: req.method ?? "GET", url: "https://" + key, body: raw });
-			const stub = this.external.get(key);
+			// exact key, else the longest "prefix*" key that matches
+			const stub = this.external.get(key) ?? [...this.external.entries()]
+				.filter(([k]) => k.endsWith("*") && key.startsWith(k.slice(0, -1)))
+				.sort(([a], [b]) => b.length - a.length)[0]?.[1];
 			if (!stub) this.unhandled.push({ method: req.method ?? "GET", path: "https://" + key, route: "EXTERNAL " + key, params: {}, query: {}, body: raw, status: 404, at: Date.now(), index: -1 });
-			res.writeHead(stub?.status ?? 404, { "content-type": stub?.contentType ?? "text/plain" });
+			res.writeHead(stub?.status ?? 404, { "content-type": stub?.contentType ?? "text/plain", ...stub?.headers });
 			res.end(stub?.body ?? "fake-discord: no stub for https://" + key);
 			return;
 		}
