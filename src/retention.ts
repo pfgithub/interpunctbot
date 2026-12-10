@@ -3,6 +3,7 @@
 // deleted. `last_used` is set on create and on every button press (tictactoe.ts); a
 // button on a purged game answers "This game no longer exists."
 import { globalKnex } from "./db";
+import { log } from "./log";
 
 export const GAME_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 const PURGE_BATCH_SIZE = 5000;
@@ -27,8 +28,8 @@ export function startGameRetention(): void {
 	if (purgeTimer) return;
 	const purge = () => {
 		purgeOldGames().then(n => {
-			if (n > 0) console.log(`[games] purged ${n} games unused for 90 days`);
-		}).catch(e => console.log("[games] failed to purge old games:", (e as Error)?.message));
+			if (n > 0) log.info(`[games] purged ${n} games unused for 90 days`);
+		}).catch(e => log.error("[games] failed to purge old games", {err: e}));
 	};
 	purge();
 	purgeTimer = setInterval(purge, PURGE_INTERVAL_MS);

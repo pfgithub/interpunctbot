@@ -662,6 +662,20 @@ export class FakeDiscord extends EventEmitter {
 		this.dispatch("GUILD_DELETE", { id: guild.id });
 	}
 
+	/** The bot is invited back to a guild it was removed from (botRemovedFromGuild): GUILD_CREATE. */
+	botRejoinsGuild(guild: FakeGuild): void {
+		this.guilds.set(guild.id, guild);
+		this.dispatch("GUILD_CREATE", guild.toGatewayPayload());
+	}
+
+	/**
+	 * Discord sends GUILD_DELETE (not unavailable) although the bot is still in the guild,
+	 * e.g. a stale removal: REST still shows the bot as a member.
+	 */
+	spuriousGuildDelete(guild: FakeGuild): void {
+		this.dispatch("GUILD_DELETE", { id: guild.id });
+	}
+
 	/** A Discord outage makes a guild unavailable: GUILD_DELETE with `unavailable: true`. */
 	guildOutage(guild: FakeGuild): void {
 		this.dispatch("GUILD_DELETE", { id: guild.id, unavailable: true });
@@ -1155,6 +1169,15 @@ export class FakeDiscord extends EventEmitter {
 			if (!user) throw new DiscordError(404, 10013, "Unknown User");
 			const ch = this.dmChannelFor(user);
 			return { status: 200, body: { id: ch.id, type: 1, last_message_id: ch.last_message_id, recipients: [user] } };
+		});
+
+		// a guild the bot isn't in: 403 Missing Access (10004 Unknown Guild once it's deleted)
+		this.route("GET", "/guilds/:guild_id", ({ params }) => {
+			const guild = this.guildOr404(params.guild_id);
+			if (!guild.members.has(this.botUser.id)) throw new DiscordError(403, 50001, "Missing Access");
+			const { members: _m, channels: _c, threads: _t, presences: _p, voice_states: _v, joined_at: _j, large: _l,
+				member_count: _n, unavailable: _u, stage_instances: _s, guild_scheduled_events: _e, ...api } = guild.toGatewayPayload() as Record<string, unknown>;
+			return { status: 200, body: api };
 		});
 
 		// members & roles

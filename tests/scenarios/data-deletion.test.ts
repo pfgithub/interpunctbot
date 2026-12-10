@@ -1,11 +1,30 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 
-// Privacy policy promise: when the bot is removed from a server, that server's
-// data is deleted (Database.deleteAllData). A Discord outage must not delete anything.
+// Privacy policy promise: when the bot is removed from a server, that server's data is
+// deleted (Database.deleteAllData). Not right away (src/guildDeletion.ts): after 10
+// minutes, and only if Discord's REST API confirms the bot isn't in the server; a rejoin
+// cancels it, and pending deletions survive a restart. A Discord outage deletes nothing.
+//
+// Timers run 120× faster: the 10-minute delay takes 5 s.
+const SCALE = 120;
+const DELAY_MS = 10 * 60 * 1000 / SCALE;
+// servers removed while the bot was down (rows seeded before it starts)
+const GONE_DUE = "700000000000000001"; // due: deleted at startup
+const GONE_SOON = "700000000000000002"; // due 3 s after startup: deleted by a timer, not the hourly sweep
+
 describe("data deletion when the bot leaves a server", () => {
-	const t = useBot();
+	const t = useBot({
+		timerScale: SCALE,
+		beforeStart: async query => {
+			for (const [id, at] of [[GONE_DUE, Date.now() - 1000], [GONE_SOON, Date.now() + 3000]] as const) {
+				await query("insert into guilds (id, prefix) values (?, '!')", [id]);
+				await query("insert into guild_deletions (guild_id, delete_after) values (?, ?)", [id, at]);
+			}
+		},
+	});
 	const DAY = 24 * 60 * 60 * 1000;
+	const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 	async function seed() {
 		const guild = t.discord.createGuild();
@@ -42,28 +61,67 @@ describe("data deletion when the bot leaves a server", () => {
 		};
 	}
 
-	it("removing the bot deletes the server's data, not members' own panels or other servers", async () => {
+	const pending = async (guildId: string) =>
+		Number((await t.bot.query<{ n: number | string }>("select count(*) as n from guild_deletions where guild_id = ?", [guildId]))[0].n);
+	const ALL = { guilds: 1, serverPanels: 1, personalPanels: 1, timedEvents: 1, errorReports: 1 };
+
+	it("removing the bot deletes the server's data after the delay, not members' own panels or other servers", async () => {
 		const a = await seed();
 		const b = await seed();
-		expect(await counts(a.guild.id, a.member.id)).toEqual({ guilds: 1, serverPanels: 1, personalPanels: 1, timedEvents: 1, errorReports: 1 });
+		expect(await counts(a.guild.id, a.member.id)).toEqual(ALL);
 
+		const removedAt = Date.now();
 		t.discord.botRemovedFromGuild(a.guild);
-		await t.bot.waitForOutput(new RegExp(`\\[guild\\] left guild=${a.guild.id}`));
-		let after = await counts(a.guild.id, a.member.id);
-		for (let i = 0; i < 50 && after.guilds + after.serverPanels + after.timedEvents + after.errorReports > 0; i++) {
-			await new Promise(r => setTimeout(r, 100));
-			after = await counts(a.guild.id, a.member.id);
-		}
-		expect(after).toEqual({ guilds: 0, serverPanels: 0, personalPanels: 1, timedEvents: 0, errorReports: 0 });
+		await t.bot.waitForOutput(new RegExp(`\\[guild\\] left, data deletion scheduled guild=${a.guild.id}`));
+		// nothing is deleted yet; the deletion is pending
+		expect(await counts(a.guild.id, a.member.id)).toEqual(ALL);
+		expect(await pending(a.guild.id)).toBe(1);
+
+		await t.bot.waitForOutput(new RegExp(`\\[guild\\] deleted data guild=${a.guild.id}`), 15_000);
+		expect(Date.now() - removedAt).toBeGreaterThanOrEqual(DELAY_MS * 0.9);
+		expect(await counts(a.guild.id, a.member.id)).toEqual({ guilds: 0, serverPanels: 0, personalPanels: 1, timedEvents: 0, errorReports: 0 });
+		expect(await pending(a.guild.id)).toBe(0);
+		// it asked Discord first
+		expect(t.discord.callsSince(0).some(c => c.route === "GET /guilds/:guild_id" && c.params.guild_id === a.guild.id)).toBe(true);
 		// the other server is untouched
-		expect(await counts(b.guild.id, b.member.id)).toEqual({ guilds: 1, serverPanels: 1, personalPanels: 1, timedEvents: 1, errorReports: 1 });
-	});
+		expect(await counts(b.guild.id, b.member.id)).toEqual(ALL);
+	}, 30_000);
+
+	it("rejoining before the delay cancels the deletion", async () => {
+		const a = await seed();
+		t.discord.botRemovedFromGuild(a.guild);
+		await t.bot.waitForOutput(new RegExp(`\\[guild\\] left, data deletion scheduled guild=${a.guild.id}`));
+		t.discord.botRejoinsGuild(a.guild);
+		await t.bot.waitForOutput(new RegExp(`\\[guild\\] rejoined, data deletion canceled guild=${a.guild.id}`));
+		expect(await pending(a.guild.id)).toBe(0);
+		await sleep(DELAY_MS * 1.5);
+		expect(await counts(a.guild.id, a.member.id)).toEqual(ALL);
+		expect(t.bot.output()).not.toContain(`deleted data guild=${a.guild.id}`);
+	}, 30_000);
+
+	it("a removal Discord's REST API doesn't confirm deletes nothing", async () => {
+		const a = await seed();
+		t.discord.spuriousGuildDelete(a.guild);
+		await t.bot.waitForOutput(new RegExp(`\\[guild\\] still a member, data deletion canceled guild=${a.guild.id}`), 15_000);
+		expect(await counts(a.guild.id, a.member.id)).toEqual(ALL);
+		expect(await pending(a.guild.id)).toBe(0);
+	}, 30_000);
+
+	it("pending deletions survive a restart", async () => {
+		await t.bot.waitForOutput(new RegExp(`\\[guild\\] deleted data guild=${GONE_DUE}`), 15_000);
+		await t.bot.waitForOutput(new RegExp(`\\[guild\\] deleted data guild=${GONE_SOON}`), 15_000);
+		for (const id of [GONE_DUE, GONE_SOON]) {
+			expect(await t.bot.query("select id from guilds where id = ?", [id])).toEqual([]);
+			expect(await pending(id)).toBe(0);
+		}
+	}, 30_000);
 
 	it("a Discord outage (guild unavailable) deletes nothing", async () => {
 		const a = await seed();
 		t.discord.guildOutage(a.guild);
-		await new Promise(r => setTimeout(r, 500));
-		expect(await counts(a.guild.id, a.member.id)).toEqual({ guilds: 1, serverPanels: 1, personalPanels: 1, timedEvents: 1, errorReports: 1 });
-		expect(t.bot.output()).not.toContain(`left guild=${a.guild.id}`);
-	});
+		await sleep(DELAY_MS * 1.5);
+		expect(await counts(a.guild.id, a.member.id)).toEqual(ALL);
+		expect(await pending(a.guild.id)).toBe(0);
+		expect(t.bot.output()).not.toContain(`left, data deletion scheduled guild=${a.guild.id}`);
+	}, 30_000);
 });

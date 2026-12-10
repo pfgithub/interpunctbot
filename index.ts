@@ -42,6 +42,7 @@ import { getPanelByInfo, encodePanel, displayPanel } from "./src/commands/fun/bu
 import { cancelAllEventsForSearch, queueEvent } from "./src/fancy/lib/TimedEventsAt2";
 import { discordErrorCode, reportError, startErrorReportRetention } from "./src/fancy/lib/report_error";
 import { startGameRetention } from "./src/retention";
+import { cancelGuildDeletion, type GuildDeletionDeps, scheduleGuildDeletion, startGuildDeletionSweep } from "./src/guildDeletion";
 import { Routes } from "discord.js";
 import { countEvent, countInvocation, countResult, flushUsage, startUsage, type InvocationKind } from "./src/usage";
 import { log, setLogShard } from "./src/log";
@@ -439,6 +440,7 @@ client.on("ready", () => {
 	if (!client.shard || client.shard.ids.includes(0)) {
 		startErrorReportRetention();
 		startGameRetention();
+		startGuildDeletionSweep(guildDeletionDeps);
 	}
 });
 
@@ -1132,16 +1134,35 @@ client.on("messageReactionAdd", (reaction, user) => {
 	);
 });
 
+// Data of a server the bot was removed from is deleted after a delay and a check with
+// Discord (src/guildDeletion.ts). These are how that module asks Discord.
+const guildDeletionDeps: GuildDeletionDeps = {
+	inCache: id => client.guilds.cache.has(id),
+	isBotInGuild: async id => {
+		try {
+			await client.rest.get(Routes.guild(id));
+			return true;
+		} catch (e) {
+			const code = discordErrorCode(e);
+			// 50001 Missing Access: not a member; 10004 Unknown Guild: deleted
+			if (code === 50001 || code === 10004) return false;
+			throw e;
+		}
+	},
+};
+
+// discord.js emits guildCreate only for joins after startup, not for the guilds in READY
 client.on("guildCreate", guild => {
 	if(guild.available) log.info("[guild] joined", {guild: guild.id, members: guild.memberCount});
+	cancelGuildDeletion(guild.id)
+		.catch(e => log.error("[guild] could not cancel data deletion", {guild: guild.id, err: e}));
 });
 
 client.on("guildDelete", guild => {
 	// only real removals reach here: an outage (unavailable) emits guildUnavailable instead
-	global.console.log(`[guild] left guild=${guild.id}`);
-	new Database(guild.id)
-		.deleteAllData()
-		.catch(e => global.console.log("Could not delete guild data,", e));
+	log.info("[guild] left, data deletion scheduled", {guild: guild.id});
+	scheduleGuildDeletion(guildDeletionDeps, guild.id)
+		.catch(e => log.error("[guild] could not schedule data deletion", {guild: guild.id, err: e}));
 });
 
 export async function reportILTFailure(message: ErrorWithID, reason: Error): Promise<void> {
