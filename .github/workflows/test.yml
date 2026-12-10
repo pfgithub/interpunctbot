@@ -68,8 +68,9 @@ jobs:
               env:
                   TEST_PG_URL: postgres://postgres@127.0.0.1:5432/postgres
     docs:
-        # the website's pages are generated from the bot's code and committed: fail if they
-        # are out of date, then build the site and check every link (site + bot messages)
+        # build the website the way the Pages workflow does: run the docs examples against the
+        # real bot, generate the pages from the code, build, and check every link (site, redirects,
+        # interpunct.info URLs and docs paths in the bot's source). Generated output isn't committed.
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v4
@@ -82,15 +83,7 @@ jobs:
                       website/package-lock.json
             - name: Install
               run: npm ci
-            - name: Regenerate the docs
-              run: npm run docs:gen
-            - name: Committed docs match the code
-              run: |
-                  git add -N website
-                  git diff --exit-code --stat -- website || {
-                    echo "::error::website/ is out of date: run npm run docs:gen and commit the result"
-                    git diff -- website | head -200
-                    exit 1
-                  }
             - name: Build the website and check links
               run: npm run website:build
+              env:
+                  ASTRO_TELEMETRY_DISABLED: "1"

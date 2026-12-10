@@ -4,8 +4,9 @@
 	"main": "built/index.js",
 	"license": "MIT",
 	"scripts": {
+		"docs:examples": "DOCS_EXAMPLES_OUT=website/src/generated/examples.json vitest run tests/scenarios/docs-examples.test.ts",
 		"docs:gen": "tsc && node built --gen-docs website",
-		"website:build": "npm --prefix website ci && npm --prefix website run build && npm --prefix website run check-links",
+		"website:build": "npm run docs:examples && npm run docs:gen && npm --prefix website ci && npm --prefix website run build && npm --prefix website run check-links",
 		"serve": "npx serve docs",
 		"build": "tsc",
 		"build-watch": "tsc --watch",

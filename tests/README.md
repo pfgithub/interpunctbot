@@ -98,6 +98,13 @@ if its policy allows the call. A test fails if the edge refused anything, unless
 `tests/scenarios/edge.test.ts` plays a compromised bot against the edge's socket;
 `tests/edge/policy.test.ts` unit-tests the policy.
 
+## Website examples
+
+`tests/scenarios/docs-examples.test.ts` runs the website's examples (`src/docs/examples.ts`)
+against the real bot like any other scenario, and fails if one errors. The website build runs it
+with `DOCS_EXAMPLES_OUT=…` (`npm run docs:examples`) to record the replies shown on the command
+pages; that output is a build product and is never committed.
+
 ## Running against Postgres
 
 Production uses Postgres; the suite defaults to SQLite. To run it against a

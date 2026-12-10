@@ -20,3 +20,7 @@ assets/token
 
 result
 result-*
+
+# website: generated at build time (npm run docs:gen / docs:examples), never committed
+website/src/content/generated/
+website/src/generated/

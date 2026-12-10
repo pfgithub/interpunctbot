@@ -1,4 +1,4 @@
-// Slash or text syntax for command references (<code class="ip-cmd" data-slash data-text>).
+// Slash or text syntax for command references (<code class="ip-cmd"> holding .ip-form-slash and .ip-form-text).
 // Slash by default; ?syntax=text (used by links from ip!help) or the toggle switches, and
 // the choice is remembered in this browser.
 (function () {
@@ -19,17 +19,14 @@
 	}
 	function set(v) { try { localStorage.setItem(KEY, v); } catch (e) { /* private mode */ } }
 	function apply(mode) {
+		// CSS shows .ip-form-slash or .ip-form-text, and the matching recorded examples
 		document.documentElement.dataset.syntax = mode;
-		document.querySelectorAll("code.ip-cmd").forEach(function (el) {
-			var v = mode === "text" ? el.dataset.text : el.dataset.slash || el.dataset.text;
-			if (v != null) el.textContent = v;
-		});
 		document.querySelectorAll(".ip-syntax-toggle button").forEach(function (b) {
 			b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
 		});
 	}
 	function init() {
-		var cmds = document.querySelectorAll("code.ip-cmd");
+		var cmds = document.querySelectorAll(".ip-form-slash, .ip-example[data-form=slash]");
 		if (cmds.length) {
 			var content = document.querySelector(".prose");
 			if (content) {

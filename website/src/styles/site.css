@@ -27,7 +27,13 @@
 	--background-secondary: #2f3136;
 	--background-tertiary: #202225;
 	--background-code: #2f3136;
-	--background-command: #18191c;
+	--cmd-bg: #18191c;
+	--cmd-fg: #fff;
+	--arg-bg: rgba(255, 255, 255, 0.14);
+	--arg-fg: #e3e5ff;
+	--arg-border: rgba(255, 255, 255, 0.45);
+	--chip-bg: #4e5058;
+	--chip-fg: #fff;
 	--modifier-hover: rgba(79, 84, 92, 0.24);
 	--modifier-selected: rgba(79, 84, 92, 0.48);
 	--modifier-accent: hsla(0, 0%, 100%, 0.06);
@@ -50,7 +56,13 @@
 	--background-secondary: #f2f3f5;
 	--background-tertiary: #e3e5e8;
 	--background-code: #f2f3f5;
-	--background-command: #2f3136;
+	--cmd-bg: #ebedef;
+	--cmd-fg: #060607;
+	--arg-bg: rgba(88, 101, 242, 0.14);
+	--arg-fg: #3c45a5;
+	--arg-border: rgba(88, 101, 242, 0.6);
+	--chip-bg: #d4d7dc;
+	--chip-fg: #060607;
 	--modifier-hover: rgba(116, 127, 141, 0.16);
 	--modifier-selected: rgba(116, 127, 141, 0.3);
 	--modifier-accent: rgba(6, 6, 7, 0.08);
@@ -191,11 +203,11 @@ a:hover { text-decoration: underline; }
 /* command references: the old site's black command pill */
 code.ip-cmd, .prose code.ip-cmd {
 	font-family: var(--font); font-size: .95em; font-weight: 500;
-	color: #fff; background: var(--background-command);
+	color: var(--cmd-fg); background: var(--cmd-bg);
 	padding: 3px 7px; border-radius: 5px;
 	white-space: normal;
 }
-a > code.ip-cmd { color: #fff; }
+a > code.ip-cmd { color: var(--cmd-fg); }
 a:hover > code.ip-cmd { text-decoration: underline; }
 .ip-usage { font-size: 1.1rem; }
 .ip-badge { font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--text-muted); border: 1px solid var(--modifier-selected); border-radius: 4px; padding: 1px 6px; vertical-align: middle; white-space: nowrap; }
@@ -256,3 +268,32 @@ a:hover > code.ip-cmd { text-decoration: underline; }
 /* examples recorded in both forms follow the slash/text toggle */
 :root:not([data-syntax="text"]) .ip-example[data-form="text"],
 :root[data-syntax="text"] .ip-example[data-form="slash"] { display: none; }
+
+/* slash or text form of each command reference */
+:root:not([data-syntax="text"]) .ip-form-text,
+:root[data-syntax="text"] .ip-form-slash { display: none; }
+
+/* arguments: placeholder pills, so what you type is distinct from the command itself */
+.ip-arg {
+	display: inline-block;
+	padding: 0 6px;
+	margin: 0 1px;
+	border-radius: 4px;
+	background: var(--arg-bg);
+	color: var(--arg-fg);
+	font-style: italic;
+	font-weight: 400;
+	line-height: 1.35;
+}
+.ip-arg.ip-optional { background: transparent; border: 1px dashed var(--arg-border); padding: 0 5px; }
+.ip-arg.ip-optional::after { content: "optional"; margin-left: 6px; font-size: .7em; font-style: normal; text-transform: uppercase; letter-spacing: .03em; opacity: .7; }
+.ip-arg .ip-arg { background: none; padding: 0; margin: 0; }
+/* slash options look like Discord's option chips */
+.ip-opt { display: inline-flex; align-items: stretch; border-radius: 4px; overflow: hidden; vertical-align: baseline; background: var(--arg-bg); margin: 0 1px; }
+.ip-opt-name { padding: 0 6px; background: var(--chip-bg); color: var(--chip-fg); font-weight: 500; font-style: normal; }
+.ip-opt .ip-arg, .ip-opt-value { margin: 0; border-radius: 0; }
+.ip-opt-value { padding: 0 6px; }
+.ip-opt .ip-arg.ip-optional { border: 0; border-left: 1px dashed var(--arg-border); }
+.ip-slash-input { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: baseline; }
+.ip-example .ip-opt { background: var(--background-tertiary); }
+.ip-example .ip-opt-value { color: var(--text-normal); }

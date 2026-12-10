@@ -15,7 +15,7 @@
     {
       packages.${system} = {
         interpunct = pkgs.callPackage ./nix/package.nix { };
-        website = pkgs.callPackage ./nix/website.nix { };
+        website = pkgs.callPackage ./nix/website.nix { inherit (self.packages.${system}) interpunct; };
         default = self.packages.${system}.interpunct;
       };
 

@@ -1,9 +1,7 @@
-// Runs every website example (src/docs/examples.ts) against the real bot and records its
-// real reply into website/src/generated/examples.json, which the website's command pages
-// show (src/docs/sitegen.ts). Fails if the committed file doesn't match what the bot says.
-//
-// After changing an example or a reply:
-//   UPDATE_DOCS_EXAMPLES=1 npx vitest run tests/scenarios/docs-examples.test.ts && npm run docs:gen
+// Runs every website example (src/docs/examples.ts) against the real bot; fails if one
+// errors or gets no reply. With DOCS_EXAMPLES_OUT=<file> it also records the bot's real
+// replies there, for the website's command pages (src/docs/sitegen.ts). The website build
+// does that (npm run docs:examples); the output is a build product, never committed.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -12,7 +10,7 @@ import { useBot } from "../harness/bot";
 import type { FakeChannel, FakeUser } from "../harness/fake-discord";
 import { docsExamples, type DocsExample, type SlashOption } from "../../src/docs/examples";
 
-const FILE = path.resolve(__dirname, "../../website/src/generated/examples.json");
+const OUT = process.env.DOCS_EXAMPLES_OUT;
 const EMOJI: Record<string, string> = { success: "✅", failure: "❌", error: "❌", warning: "⚠️", info: "ℹ️" };
 
 type Reply = { content: string, embeds: { title?: string, description?: string, fields?: { name: string, value: string }[] }[], buttons: string[], ephemeral: boolean };
@@ -108,15 +106,12 @@ describe("website examples", () => {
 		}
 	}
 
-	it("the committed examples match what the bot says", () => {
+	it("records the replies for the website", () => {
+		expect(recorded.length, "every example ran").toBe(docsExamples.reduce((n, ex) => n + (ex.slash ? 1 : 0) + (ex.text ? 1 : 0), 0));
+		if (!OUT) return;
 		const sorted = [...recorded].sort((a, b) => a.command.localeCompare(b.command) || a.form.localeCompare(b.form) || a.input.localeCompare(b.input));
-		const json = JSON.stringify(sorted, null, "\t") + "\n";
-		if (process.env.UPDATE_DOCS_EXAMPLES) {
-			fs.writeFileSync(FILE, json);
-			return;
-		}
-		const committed = fs.existsSync(FILE) ? fs.readFileSync(FILE, "utf-8") : "[]\n";
-		expect(JSON.parse(committed), "website/src/generated/examples.json is out of date: run UPDATE_DOCS_EXAMPLES=1 npx vitest run tests/scenarios/docs-examples.test.ts && npm run docs:gen").toEqual(sorted);
+		fs.mkdirSync(path.dirname(path.resolve(OUT)), { recursive: true });
+		fs.writeFileSync(path.resolve(OUT), JSON.stringify(sorted, null, "\t") + "\n");
 	});
 });
 
