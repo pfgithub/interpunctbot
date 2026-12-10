@@ -302,7 +302,7 @@ describe("buttons & panels", () => {
 			expect(t.discord.redact(call.body.content)).toMatchInlineSnapshot(`
 				"<@<user:owner>>, <:error:<id>> <@<user:bot>>\\'s highest role needs to be higher than the role for me to use it.
 
-				More info\\: - /errors/perm — Error :(
+				More info\\: - Permissions: \`ip!help /errors/perm\` — Permission errors
 
 				> More Info: <https://interpunct.info/errors/ourperms/manage-roles/not-high-enough>"
 			`);

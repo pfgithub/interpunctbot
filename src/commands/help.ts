@@ -202,6 +202,19 @@ nr.addDocsWebPage(
 	"{Heading|Uh oh!}\n\n404 not found.",
 );
 
+nr.addDocsWebPage(
+	"/errors/perm",
+	"Permissions",
+	"Permission errors",
+	`{Title|Permission errors}
+Some commands need you, {Interpunct}, or both to have a permission. Server admins can give permissions in Server Settings → Roles, or for one channel in the channel's settings. Bot management commands also work for people with the bot manager role ({Command|set managebotrole}).
+
+{LinkSummary|/errors/perm/manage-roles}
+{LinkSummary|/errors/theirperms/manage-roles/not-high-enough}
+{LinkSummary|/errors/ourperms/manage-roles}
+{LinkSummary|/errors/ourperms/manage-roles/not-high-enough}`,
+);
+
 nr.addErrorDocsPage("/errors/perm/manage-roles", {
 	overview: "You need permission to Manage Roles to use this command.",
 	detail:
@@ -319,8 +332,7 @@ nr.globalCommand(
 				(
 					bodyText +
 					"\n\n" +
-					"**Full Help**: <https://interpunct.info" +
-					docsPage.path +
+					"**Full Help**: <" + nr.docsURL(docsPage.path) +
 					">"
 				).replace(/\n\n+/g, "\n\n"),
 			);

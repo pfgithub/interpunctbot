@@ -113,7 +113,7 @@ describe("quickrank / rank", () => {
 		expect(await cmd(s, s.member, `ip!rank <@${other.id}> sub-10`)).toMatchInlineSnapshot(`
 			"<@<user:member>>, <:error:<id>> You need permission to Manage Roles to use this command.
 
-			More info\\: - /errors/perm — Error :(
+			More info\\: - Permissions: \`ip!help /errors/perm\` — Permission errors
 
 			> More Info: <https://interpunct.info/errors/perm/manage-roles>"
 		`);
@@ -131,7 +131,7 @@ describe("quickrank / rank", () => {
 		expect(await cmd(s, mod, `ip!rank <@${s.member.id}> sub-10`)).toMatchInlineSnapshot(`
 			"<@<user:mod>>, <:error:<id>> You don\\'t have permission to manage the role you are asking me to manage.
 
-			More info\\: - /errors/perm — Error :(
+			More info\\: - Permissions: \`ip!help /errors/perm\` — Permission errors
 
 			> More Info: <https://interpunct.info/errors/theirperms/manage-roles/not-high-enough>"
 		`);
@@ -156,7 +156,7 @@ describe("quickrank / rank", () => {
 		expect(await addNamed(s, "sub-10", s.sub10)).toMatchInlineSnapshot(`
 			"<@<user:owner>>, <:error:<id>> <@<user:bot>>\\'s highest role needs to be higher than the role for me to use it.
 
-			More info\\: - /errors/perm — Error :(
+			More info\\: - Permissions: \`ip!help /errors/perm\` — Permission errors
 
 			> More Info: <https://interpunct.info/errors/ourperms/manage-roles/not-high-enough>"
 		`);
@@ -175,7 +175,7 @@ describe("quickrank / rank", () => {
 		expect(await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-10`)).toMatchInlineSnapshot(`
 			"<@<user:owner>>, <:error:<id>> <@<user:bot>>\\'s highest role needs to be higher than the role for me to use it.
 
-			More info\\: - /errors/perm — Error :(
+			More info\\: - Permissions: \`ip!help /errors/perm\` — Permission errors
 
 			> More Info: <https://interpunct.info/errors/ourperms/manage-roles/not-high-enough>"
 		`);

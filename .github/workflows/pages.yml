@@ -1,25 +1,54 @@
 name: Deploy interpunct.info
+# Builds website/ (Astro Starlight; pages generated from the bot's code, see
+# plans/modernization.md Phase 5) and deploys it to GitHub Pages. Needs the repository's
+# Pages source set to "GitHub Actions" (plans/deploy-runbook.md, "Website").
 on:
+    push:
+        branches: [main]
+        paths:
+            - "website/**"
+            - ".github/workflows/pages.yml"
     workflow_dispatch: {}
+permissions:
+    contents: read
+    pages: write
+    id-token: write
+concurrency:
+    group: pages
+    cancel-in-progress: false
 jobs:
-    build-and-deploy:
+    build:
         runs-on: ubuntu-latest
         steps:
-            - name: Checkout 🛎️
-              uses: actions/checkout@v2.3.1
-              with:
-                  fetch-depth: 10
+            - uses: actions/checkout@v4
             - uses: actions/setup-node@v4
               with:
                   node-version-file: ".nvmrc"
-            - name: Install and Build 🔧
-              run: |
-                  npm ci
-                  npm run lint
-                  npm run docs
-            - name: Deploy 🚀
-              uses: JamesIves/github-pages-deploy-action@4.0.0
+                  cache: npm
+                  cache-dependency-path: website/package-lock.json
+            - name: Install
+              run: npm ci
+              working-directory: website
+            - name: Build
+              run: npm run build
+              working-directory: website
+              env:
+                  ASTRO_TELEMETRY_DISABLED: "1"
+            - name: Check links
+              run: npm run check-links
+              working-directory: website
+            - uses: actions/upload-pages-artifact@v3
               with:
-                  branch: gh-pages # The branch the action should deploy to.
-                  folder: docs # The folder the action should deploy.
-                  clean: true # Automatically remove deleted files from the deploy branch
+                  path: website/dist
+    deploy:
+        needs: build
+        # until the owner has enabled Pages, pushes only build (and link-check) the site; set the
+        # repository variable PAGES_ENABLED=true to deploy on push. A manual run always deploys.
+        if: github.event_name == 'workflow_dispatch' || vars.PAGES_ENABLED == 'true'
+        runs-on: ubuntu-latest
+        environment:
+            name: github-pages
+            url: ${{ steps.deployment.outputs.page_url }}
+        steps:
+            - id: deployment
+              uses: actions/deploy-pages@v4

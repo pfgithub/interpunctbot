@@ -8,7 +8,7 @@ knexfile.json
 coverage
 built
 dist
-docs
+/docs
 .DS_Store
 .restarting
 .restarting_interaction

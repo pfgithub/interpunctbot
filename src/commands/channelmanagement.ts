@@ -423,8 +423,7 @@ nr.globalCommand(
 		extendedDescription: `{UsageSummary|/help/autodelete/add/prefix}
 {UsageSummary|/help/autodelete/add/user}
 {UsageSummary|/help/autodelete/add/channel}
-{UsageSummary|/help/autodelete/add/role}
-{UsageSummary|/help/autodelete/add/textonly}`,
+{UsageSummary|/help/autodelete/add/role}`,
 		examples: [],
 		perms: autodelete_perms,
 	},

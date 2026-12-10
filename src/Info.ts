@@ -3,7 +3,7 @@ import Database from "./Database";
 import { ilt, perr } from "..";
 import { safe, messages, templateGenerator } from "../messages";
 import { globalConfig } from "./config";
-import { globalDocs } from "./NewRouter";
+import { docsURL, globalDocs } from "./NewRouter";
 import { dgToDiscord } from "./parseDiscordDG";
 import { InteractionHelper } from "./SlashCommandManager";
 
@@ -538,24 +538,21 @@ export default class Info {
 	        return await this.error(
 	            "Usage: " +
 					dgToDiscord(docsPage.summaries.usage, this) +
-					" (<https://interpunct.info" +
-					path +
+					" (<" + docsURL(path) +
 					">)",
 	        );
 	    }
 	    if (mode === "error") {
 	        return await this.error(
 	            dgToDiscord(docsPage.summaries.description, this) +
-					"\n\n> More Info: <https://interpunct.info" +
-					path +
+					"\n\n> More Info: <" + docsURL(path) +
 					">",
 	        );
 	    }
 	    if (mode === "full") {
 	        await this.result(
 	            dgToDiscord(docsPage.body, this) +
-					"\n\n> Full Page: <https://interpunct.info" +
-					path +
+					"\n\n> Full Page: <" + docsURL(path) +
 					">",
 	        );
 			return;

@@ -324,8 +324,7 @@ async function unknownCommandHandler(cmd: string, info: Info): Promise<"custom_c
 			(
 				bodyText +
 				"\n\n" +
-				"**Full Help**: <https://interpunct.info" +
-				docsPage.path +
+				"**Full Help**: <" + nr.docsURL(docsPage.path) +
 				">"
 			).replace(/\n\n+/g, "\n\n"),
 		);

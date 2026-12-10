@@ -4,7 +4,8 @@
 	"main": "built/index.js",
 	"license": "MIT",
 	"scripts": {
-		"docs": "tsc && node built --gen-docs",
+		"docs:gen": "tsc && node built --gen-docs website",
+		"website:build": "npm --prefix website ci && npm --prefix website run build && npm --prefix website run check-links",
 		"serve": "npx serve docs",
 		"build": "tsc",
 		"build-watch": "tsc --watch",

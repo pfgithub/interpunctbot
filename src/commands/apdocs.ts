@@ -14,6 +14,20 @@ nr.addDocsWebPage(
 {LinkSummary|/arg/duration}
 {LinkSummary|/arg/backtick}
 {LinkSummary|/arg/role}
+{LinkSummary|/arg/message}
+`,
+);
+
+nr.addDocsWebPage(
+	"/arg/message",
+	"Message Arg",
+	"Using Message Links in Commands",
+	`{Title|Using Message Links in Commands}
+Provide a message by its link: right click (or tap and hold) the message and select Copy Message Link. The message must be on the same server.
+
+{Heading|Errors}
+{LinkSummary|/arg/message/not-found}
+{LinkSummary|/arg/message/different-server}
 `,
 );
 

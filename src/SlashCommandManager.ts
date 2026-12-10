@@ -999,6 +999,11 @@ for(const [cmdname] of Object.entries(context_menu_command_router.message)) {
 	};
 }
 
+/** What gets registered with Discord (for the website's slash command reference). */
+export function registeredSlashCommands(): {[key: string]: NamelessAPIApplicationCommand} {
+	return global_slash_commands;
+}
+
 if(Object.entries(global_slash_commands).length > 100) throw new Error("Max 100 slash commands");
 
 let __is_First_Shard: boolean | undefined = undefined;

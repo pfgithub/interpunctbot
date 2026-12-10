@@ -1,0 +1,795 @@
+[
+	{
+		"label": "about inter·punct",
+		"link": "/about/"
+	},
+	{
+		"label": "Updates",
+		"link": "/updates/"
+	},
+	{
+		"label": "Privacy",
+		"link": "/privacy/"
+	},
+	{
+		"label": "Terms of Service",
+		"link": "/tos/"
+	},
+	{
+		"label": "Commands",
+		"items": [
+			{
+				"label": "Overview",
+				"link": "/help/"
+			},
+			{
+				"label": "All slash commands",
+				"link": "/help/slash-commands/"
+			},
+			{
+				"label": "Configuration",
+				"collapsed": true,
+				"items": [
+					{
+						"label": "Overview",
+						"link": "/help/configuration/"
+					}
+				]
+			},
+			{
+				"label": "Games",
+				"collapsed": true,
+				"items": [
+					{
+						"label": "Overview",
+						"link": "/help/games/"
+					}
+				]
+			},
+			{
+				"label": "Buttons",
+				"collapsed": true,
+				"items": [
+					{
+						"label": "Overview",
+						"link": "/help/buttons/"
+					},
+					{
+						"label": "editpanel",
+						"link": "/help/buttons/editpanel/"
+					},
+					{
+						"label": "grantrolebtn",
+						"link": "/help/buttons/grantrolebtn/"
+					},
+					{
+						"label": "newpanel",
+						"link": "/help/buttons/newpanel/"
+					},
+					{
+						"label": "sendpanel",
+						"link": "/help/buttons/sendpanel/"
+					}
+				]
+			},
+			{
+				"label": "Tickets",
+				"collapsed": true,
+				"items": [
+					{
+						"label": "Overview",
+						"link": "/help/ticket/"
+					},
+					{
+						"label": "ticket autoclose",
+						"link": "/help/ticket/autoclose/"
+					},
+					{
+						"label": "ticket category",
+						"link": "/help/ticket/category/"
+					},
+					{
+						"label": "ticket creatorcanclose",
+						"link": "/help/ticket/creatorcanclose/"
+					},
+					{
+						"label": "ticket deletetime",
+						"link": "/help/ticket/deletetime/"
+					},
+					{
+						"label": "ticket diagnose",
+						"link": "/help/ticket/diagnose/"
+					},
+					{
+						"label": "ticket disable",
+						"link": "/help/ticket/disable/"
+					},
+					{
+						"label": "ticket dmonclose",
+						"link": "/help/ticket/dmonclose/"
+					},
+					{
+						"label": "ticket info",
+						"link": "/help/ticket/info/"
+					},
+					{
+						"label": "ticket invitation",
+						"link": "/help/ticket/invitation/"
+					},
+					{
+						"label": "ticket logs",
+						"link": "/help/ticket/logs/"
+					},
+					{
+						"label": "ticket ping",
+						"link": "/help/ticket/ping/"
+					},
+					{
+						"label": "Ticket Setup",
+						"link": "/help/ticket/setup/"
+					},
+					{
+						"label": "ticket transcripts",
+						"link": "/help/ticket/transcripts/"
+					},
+					{
+						"label": "ticket welcome",
+						"link": "/help/ticket/welcome/"
+					}
+				]
+			},
+			{
+				"label": "Emoji",
+				"collapsed": true,
+				"items": [
+					{
+						"label": "Overview",
+						"link": "/help/emoji/"
+					},
+					{
+						"label": "emoji inspect",
+						"link": "/help/emoji/inspect/"
+					},
+					{
+						"label": "emoji restrict",
+						"link": "/help/emoji/restrict/"
+					},
+					{
+						"label": "emoji unrestrict",
+						"link": "/help/emoji/unrestrict/"
+					}
+				]
+			},
+			{
+				"label": "Welcome/Goodbye Messages",
+				"collapsed": true,
+				"items": [
+					{
+						"label": "Overview",
+						"link": "/help/messages/"
+					},
+					{
+						"label": "messages remove goodbye",
+						"link": "/help/messages/remove-goodbye/"
+					},
+					{
+						"label": "messages remove welcome",
+						"link": "/help/messages/remove-welcome/"
+					},
+					{
+						"label": "messages set goodbye",
+						"link": "/help/messages/set-goodbye/"
+					},
+					{
+						"label": "messages set welcome",
+						"link": "/help/messages/set-welcome/"
+					}
+				]
+			},
+			{
+				"label": "Channels",
+				"collapsed": true,
+				"items": [
+					{
+						"label": "Overview",
+						"link": "/help/channels/"
+					},
+					{
+						"label": "pinbottom",
+						"link": "/help/channels/pinbottom/"
+					},
+					{
+						"label": "purge",
+						"link": "/help/channels/purge/"
+					},
+					{
+						"label": "send",
+						"link": "/help/channels/send/"
+					},
+					{
+						"label": "slowmode set",
+						"link": "/help/channels/slowmode/set/"
+					}
+				]
+			},
+			{
+				"label": "Administration",
+				"collapsed": true,
+				"items": [
+					{
+						"label": "Overview",
+						"link": "/help/administration/"
+					},
+					{
+						"label": "autoban add",
+						"link": "/help/administration/autoban/add/"
+					},
+					{
+						"label": "autoban clear",
+						"link": "/help/administration/autoban/clear/"
+					},
+					{
+						"label": "autoban list",
+						"link": "/help/administration/autoban/list/"
+					}
+				]
+			},
+			{
+				"label": "Custom Commands",
+				"collapsed": true,
+				"items": [
+					{
+						"label": "Overview",
+						"link": "/help/customcommands/"
+					},
+					{
+						"label": "command add",
+						"link": "/help/customcommands/add/"
+					},
+					{
+						"label": "Quote Lists",
+						"link": "/help/customcommands/quotes/"
+					},
+					{
+						"label": "lists add",
+						"link": "/help/customcommands/quotes/add/"
+					},
+					{
+						"label": "lists edit",
+						"link": "/help/customcommands/quotes/edit/"
+					},
+					{
+						"label": "lists list",
+						"link": "/help/customcommands/quotes/list/"
+					},
+					{
+						"label": "command remove",
+						"link": "/help/customcommands/quotes/remove/"
+					}
+				]
+			},
+			{
+				"label": "Speedrun",
+				"collapsed": true,
+				"items": [
+					{
+						"label": "Overview",
+						"link": "/help/speedrun/"
+					},
+					{
+						"label": "speedrun disable",
+						"link": "/help/speedrun/disable/"
+					},
+					{
+						"label": "leaderboard",
+						"link": "/help/speedrun/leaderboard/"
+					},
+					{
+						"label": "pb",
+						"link": "/help/speedrun/pb/"
+					},
+					{
+						"label": "speedrun rules",
+						"link": "/help/speedrun/rules/"
+					},
+					{
+						"label": "speedrun set",
+						"link": "/help/speedrun/set/"
+					},
+					{
+						"label": "wr",
+						"link": "/help/speedrun/wr/"
+					}
+				]
+			},
+			{
+				"label": "Fun",
+				"collapsed": true,
+				"items": [
+					{
+						"label": "Overview",
+						"link": "/help/fun/"
+					},
+					{
+						"label": "accept all",
+						"link": "/help/fun/accept-all/"
+					},
+					{
+						"label": "award",
+						"link": "/help/fun/award/"
+					},
+					{
+						"label": "battleship",
+						"link": "/help/fun/battleship/"
+					},
+					{
+						"label": "botdev",
+						"link": "/help/fun/botdev/"
+					},
+					{
+						"label": "bubblewrap",
+						"link": "/help/fun/bubblewrap/"
+					},
+					{
+						"label": "checkers",
+						"link": "/help/fun/checkers/"
+					},
+					{
+						"label": "circlegame",
+						"link": "/help/fun/circlegame/"
+					},
+					{
+						"label": "color",
+						"link": "/help/fun/color/"
+					},
+					{
+						"label": "fun",
+						"link": "/help/fun/config/"
+					},
+					{
+						"label": "connect4",
+						"link": "/help/fun/connect4/"
+					},
+					{
+						"label": "cube",
+						"link": "/help/fun/cube/"
+					},
+					{
+						"label": "eval",
+						"link": "/help/fun/eval/"
+					},
+					{
+						"label": "goi",
+						"link": "/help/fun/goi/"
+					},
+					{
+						"label": "infinitetictactoe",
+						"link": "/help/fun/infinitetictactoe/"
+					},
+					{
+						"label": "load",
+						"link": "/help/fun/load/"
+					},
+					{
+						"label": "members",
+						"link": "/help/fun/members/"
+					},
+					{
+						"label": "minesweeper",
+						"link": "/help/fun/minesweeper/"
+					},
+					{
+						"label": "needle",
+						"link": "/help/fun/needle/"
+					},
+					{
+						"label": "notdev",
+						"link": "/help/fun/notdev/"
+					},
+					{
+						"label": "papersoccer",
+						"link": "/help/fun/papersoccer/"
+					},
+					{
+						"label": "ping",
+						"link": "/help/fun/ping/"
+					},
+					{
+						"label": "play",
+						"link": "/help/fun/play/"
+					},
+					{
+						"label": "pong",
+						"link": "/help/fun/pong/"
+					},
+					{
+						"label": "randomword",
+						"link": "/help/fun/randomword/"
+					},
+					{
+						"label": "remindme",
+						"link": "/help/fun/remindme/"
+					},
+					{
+						"label": "small",
+						"link": "/help/fun/small/"
+					},
+					{
+						"label": "snek",
+						"link": "/help/fun/snek/"
+					},
+					{
+						"label": "spyfall",
+						"link": "/help/fun/spyfall/"
+					},
+					{
+						"label": "stats",
+						"link": "/help/fun/stats/"
+					},
+					{
+						"label": "tictactoe",
+						"link": "/help/fun/tictactoe/"
+					},
+					{
+						"label": "too-long",
+						"link": "/help/fun/timer/too-long/"
+					},
+					{
+						"label": "tiny",
+						"link": "/help/fun/tiny/"
+					},
+					{
+						"label": "trivia",
+						"link": "/help/fun/trivia/"
+					},
+					{
+						"label": "ultimatetictactoe",
+						"link": "/help/fun/ultimatetictactoe/"
+					},
+					{
+						"label": "userinfo",
+						"link": "/help/fun/userinfo/"
+					},
+					{
+						"label": "vdb",
+						"link": "/help/fun/vdb/"
+					},
+					{
+						"label": "vote",
+						"link": "/help/fun/vote/"
+					},
+					{
+						"label": "vote2",
+						"link": "/help/fun/vote2/"
+					}
+				]
+			},
+			{
+				"label": "Quickrank",
+				"collapsed": true,
+				"items": [
+					{
+						"label": "Overview",
+						"link": "/help/quickrank/"
+					},
+					{
+						"label": "quickrank list",
+						"link": "/help/quickrank/list/"
+					},
+					{
+						"label": "quickrank add named",
+						"link": "/help/quickrank/name/"
+					},
+					{
+						"label": "quickrank add provides",
+						"link": "/help/quickrank/provides/"
+					},
+					{
+						"label": "rank",
+						"link": "/help/quickrank/rank/"
+					},
+					{
+						"label": "quickrank add reaction",
+						"link": "/help/quickrank/reaction/"
+					},
+					{
+						"label": "quickrank remove role",
+						"link": "/help/quickrank/remove/role/"
+					},
+					{
+						"label": "quickrank set role",
+						"link": "/help/quickrank/role/"
+					},
+					{
+						"label": "Quickrank Setup",
+						"link": "/help/quickrank/setup/"
+					},
+					{
+						"label": "quickrank add time",
+						"link": "/help/quickrank/time/"
+					}
+				]
+			},
+			{
+				"label": "Autodelete",
+				"collapsed": true,
+				"items": [
+					{
+						"label": "Overview",
+						"link": "/help/autodelete/"
+					},
+					{
+						"label": "autodelete add",
+						"link": "/help/autodelete/add/"
+					},
+					{
+						"label": "channel",
+						"link": "/help/autodelete/add/channel/"
+					},
+					{
+						"label": "counting",
+						"link": "/help/autodelete/add/counting/"
+					},
+					{
+						"label": "prefix",
+						"link": "/help/autodelete/add/prefix/"
+					},
+					{
+						"label": "role",
+						"link": "/help/autodelete/add/role/"
+					},
+					{
+						"label": "user",
+						"link": "/help/autodelete/add/user/"
+					},
+					{
+						"label": "autodelete bypass",
+						"link": "/help/autodelete/bypass/"
+					},
+					{
+						"label": "autodelete list",
+						"link": "/help/autodelete/list/"
+					},
+					{
+						"label": "autodelete remove",
+						"link": "/help/autodelete/remove/"
+					},
+					{
+						"label": "autodelete restrict",
+						"link": "/help/autodelete/restrict/"
+					}
+				]
+			},
+			{
+				"label": "More",
+				"collapsed": true,
+				"items": [
+					{
+						"label": "about",
+						"link": "/help/about/"
+					},
+					{
+						"label": "Autoban",
+						"link": "/help/autoban/"
+					},
+					{
+						"label": "settings",
+						"link": "/help/depricated/settings/"
+					},
+					{
+						"label": "settings autospacechannels",
+						"link": "/help/depricated/settings/autospacechannels/"
+					},
+					{
+						"label": "settings commandfailuremessages",
+						"link": "/help/depricated/settings/commandfailuremessages/"
+					},
+					{
+						"label": "settings discmoji",
+						"link": "/help/depricated/settings/discmoji/"
+					},
+					{
+						"label": "settings events",
+						"link": "/help/depricated/settings/events/"
+					},
+					{
+						"label": "settings lists",
+						"link": "/help/depricated/settings/lists/"
+					},
+					{
+						"label": "settings logging",
+						"link": "/help/depricated/settings/logging/"
+					},
+					{
+						"label": "settings namescreening",
+						"link": "/help/depricated/settings/namescreening/"
+					},
+					{
+						"label": "settings prefix",
+						"link": "/help/depricated/settings/prefix/"
+					},
+					{
+						"label": "settings rankmoji",
+						"link": "/help/depricated/settings/rankmoji/"
+					},
+					{
+						"label": "settings speedrun",
+						"link": "/help/depricated/settings/speedrun/"
+					},
+					{
+						"label": "settings unknowncommandmessages",
+						"link": "/help/depricated/settings/unknowncommandmessages/"
+					},
+					{
+						"label": "spacechannels",
+						"link": "/help/depricated/spacechannels/"
+					},
+					{
+						"label": "spoiler",
+						"link": "/help/depricated/spoiler/"
+					},
+					{
+						"label": "editmsg",
+						"link": "/help/editmsg/"
+					},
+					{
+						"label": "help",
+						"link": "/help/help/help/"
+					},
+					{
+						"label": "inspirobot",
+						"link": "/help/inspirobot/"
+					},
+					{
+						"label": "invite",
+						"link": "/help/invite/"
+					},
+					{
+						"label": "Logging",
+						"link": "/help/log/"
+					},
+					{
+						"label": "log disable",
+						"link": "/help/log/disable/"
+					},
+					{
+						"label": "log download",
+						"link": "/help/log/download/"
+					},
+					{
+						"label": "log enable",
+						"link": "/help/log/enable/"
+					},
+					{
+						"label": "log reset",
+						"link": "/help/log/reset/"
+					},
+					{
+						"label": "reloadgoi",
+						"link": "/help/owner/reloadgoi/"
+					},
+					{
+						"label": "restart",
+						"link": "/help/owner/restart/"
+					},
+					{
+						"label": "setautodeletelimit",
+						"link": "/help/owner/setautodeletelimit/"
+					},
+					{
+						"label": "channels spacing",
+						"link": "/help/removed/channels-spacing/"
+					},
+					{
+						"label": "listroles",
+						"link": "/help/removed/listroles/"
+					},
+					{
+						"label": "settings listroles",
+						"link": "/help/removed/settings-listroles/"
+					},
+					{
+						"label": "settings permreplacements",
+						"link": "/help/removed/settings-permreplacements/"
+					},
+					{
+						"label": "sendmsg",
+						"link": "/help/sendmsg/"
+					},
+					{
+						"label": "set managebotrole",
+						"link": "/help/settings/managebotrole/"
+					},
+					{
+						"label": "set prefix",
+						"link": "/help/settings/prefix/"
+					},
+					{
+						"label": "set showerrors",
+						"link": "/help/settings/show-errors/"
+					},
+					{
+						"label": "set showunknowncommand",
+						"link": "/help/settings/show-unknown-command/"
+					},
+					{
+						"label": "calculator",
+						"link": "/help/test/calculator/"
+					},
+					{
+						"label": "crash",
+						"link": "/help/test/crash/"
+					},
+					{
+						"label": "createticketbtn",
+						"link": "/help/test/createticketbtn/"
+					},
+					{
+						"label": "error",
+						"link": "/help/test/error/"
+					},
+					{
+						"label": "giveemoji",
+						"link": "/help/test/giveemoji/"
+					},
+					{
+						"label": "giverole",
+						"link": "/help/test/giverole/"
+					},
+					{
+						"label": "givetext",
+						"link": "/help/test/givetext/"
+					},
+					{
+						"label": "help2",
+						"link": "/help/test/help2/"
+					},
+					{
+						"label": "postmsg",
+						"link": "/help/test/postmsg/"
+					},
+					{
+						"label": "spooky",
+						"link": "/help/test/spooky/"
+					},
+					{
+						"label": "success",
+						"link": "/help/test/success/"
+					},
+					{
+						"label": "test",
+						"link": "/help/test/test/"
+					},
+					{
+						"label": "warn",
+						"link": "/help/test/warn/"
+					},
+					{
+						"label": "warn eventually",
+						"link": "/help/test/warn/eventually/"
+					},
+					{
+						"label": "time",
+						"link": "/help/time/"
+					},
+					{
+						"label": "tutorials",
+						"link": "/help/tutorial/"
+					},
+					{
+						"label": "cube",
+						"link": "/help/tutorial/cube/"
+					},
+					{
+						"label": "updatemsg",
+						"link": "/help/updatemsg/"
+					},
+					{
+						"label": "viewmsgsource",
+						"link": "/help/viewmsgsource/"
+					}
+				]
+			}
+		]
+	}
+]

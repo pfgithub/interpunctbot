@@ -56,8 +56,6 @@ Fun commands are enabled by default.
 {CmdSummary|time}
 {CmdSummary|vote}
 {CmdSummary|stats}
-{CmdSummary|timer}
-{CmdSummary|timer}
 {CmdSummary|needle}
 {CmdSummary|sendmsg}
 {CmdSummary|editmsg}
@@ -478,7 +476,7 @@ nr.addErrorDocsPage("/help/fun/timer/too-long", {
 	overview:
 		"That timer is too long. If you need a time longer than 1 hour, use {Command|remindme}.",
 	detail: "",
-	mainPath: "/help/fun/timer",
+	mainPath: "/help/fun",
 });
 
 // nr.globalCommand(

@@ -15,6 +15,7 @@
     {
       packages.${system} = {
         interpunct = pkgs.callPackage ./nix/package.nix { };
+        website = pkgs.callPackage ./nix/website.nix { };
         default = self.packages.${system}.interpunct;
       };
 
@@ -55,6 +56,7 @@
 
       checks.${system} = {
         package = self.packages.${system}.interpunct;
+        website = self.packages.${system}.website;
         # Evaluates the whole host configuration (catches option/type errors without building it).
         host = pkgs.writeText "interpunct-host-toplevel"
           (builtins.unsafeDiscardStringContext self.nixosConfigurations.interpunct.config.system.build.toplevel.drvPath);

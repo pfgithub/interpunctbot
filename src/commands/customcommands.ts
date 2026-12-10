@@ -17,7 +17,7 @@ inter·punct has the ability to create custom commands and quote lists.
 
 {CmdSummary|command add}
 {CmdSummary|command remove}
-{CmdSummary|command list}
+- {Code|/command list} — list the custom commands and quote lists on the server
 {LinkSummary|/help/customcommands/quotes}
 `,
 );

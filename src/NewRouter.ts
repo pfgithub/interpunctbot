@@ -55,6 +55,17 @@ let canModifyGlobalValues = true; // in zig all these globals could be comptime 
 // null-prototype: these are looked up by user text (e.g. `ip!help constructor`)
 export const globalCommandNS: CommandNS = nullProto<CommandNS>(); // Object.keys(globalCommandNS).sort().reverse().find()
 export const globalDocs: { [key: string]: PageData & { path: string } } = nullProto();
+/** The structured help of each text command, by docs path (the website's command pages are built from it). */
+export const globalCommandHelp: { [docsPath: string]: { name: string, help: HelpData } } = nullProto();
+
+/** A docs page's path on interpunct.info ("/help/removed/channels spacing" → "/help/removed/channels-spacing"). */
+export function docsURLPath(docsPath: string): string {
+	return docsPath.replace(/ /g, "-");
+}
+/** A docs page's full URL, for links the bot sends. */
+export function docsURL(docsPath: string): string {
+	return "https://interpunct.info" + docsURLPath(docsPath);
+}
 
 export type PageData = {
 	summaries: {
@@ -85,7 +96,10 @@ setTimeout(() => {
 
 	if (docsGenMode) {
 		log.info("Generating docs now");
-		DocsGen()
+		const out = process.argv[process.argv.indexOf("--gen-docs") + 1];
+		(out && !out.startsWith("-")
+			? import("./docs/sitegen").then(m => m.generateSite(out))
+			: DocsGen())
 			.catch(e => {
 				log.error("docs generation failed", {err: e});
 				process.exit(1);
@@ -265,6 +279,7 @@ export function globalCommand<APList extends APListAny>(
 		throw new Error("Command path must be unique.");
 
 	addHelpDocsPage(docsPath, Object.assign({ title: uniqueGlobalName }, help));
+	globalCommandHelp[docsPath] = { name: uniqueGlobalName, help };
 
 	const handleCommand = async (cmd: string | string[], info: Info): Promise<UsageResult> => {
 		// 1: check perms
