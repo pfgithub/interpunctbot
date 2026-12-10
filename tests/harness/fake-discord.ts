@@ -97,9 +97,41 @@ type RouteHandler = (ctx: {
 	body: any,
 }) => RouteResult | Promise<RouteResult>;
 
+/** A bot message whose effective allowed_mentions would ping @everyone/@here or a role. */
+export type RecordedPing = { route: string, mentions: string[], content: string, allowed_mentions: unknown };
+
+/**
+ * What a message would ping, by Discord's rules: no `allowed_mentions` means
+ * parse everything in the content; otherwise only the `parse` types plus the
+ * listed `roles` ids. (User pings are not tracked.)
+ */
+export function effectivePings(body: any): string[] {
+	if (!body || typeof body.content !== "string") return [];
+	const content: string = body.content;
+	const am = body.allowed_mentions;
+	const parse: string[] = am == null ? ["everyone", "roles", "users"] : (am.parse ?? []);
+	const res: string[] = [];
+	for (const m of content.matchAll(/@(everyone|here)/g)) {
+		if (parse.includes("everyone")) res.push("@" + m[1]);
+	}
+	for (const m of content.matchAll(/<@&(\d+)>/g)) {
+		if (parse.includes("roles") || (am?.roles ?? []).includes(m[1])) res.push(`<@&${m[1]}>`);
+	}
+	return res;
+}
+
 class DiscordError {
 	constructor(public status: number, public code: number, public message: string) {}
 }
+
+/** Routes that create or edit a message as the bot (checked by checkPings). */
+const MESSAGE_ROUTES = new Set([
+	"POST /channels/:channel_id/messages",
+	"PATCH /channels/:channel_id/messages/:message_id",
+	"POST /interactions/:interaction_id/:token/callback",
+	"PATCH /webhooks/:app/:token/messages/@original",
+	"POST /webhooks/:app/:token",
+]);
 
 export class FakeGuild {
 	readonly id = snowflake();
@@ -274,6 +306,10 @@ export class FakeDiscord extends EventEmitter {
 
 	readonly calls: RecordedCall[] = [];
 	readonly unhandled: RecordedCall[] = [];
+	/** Bot messages that would ping @everyone/@here/roles (see effectivePings). */
+	readonly pings: RecordedPing[] = [];
+	/** Set by allowPings(); useBot() resets it after each test. */
+	pingsAllowed = false;
 	readonly gatewaySent: { op: number, t?: string, d: unknown }[] = [];
 	presence: unknown = null;
 	/** The `d` of the last IDENTIFY the bot sent. */
@@ -601,6 +637,20 @@ export class FakeDiscord extends EventEmitter {
 			m.channel_id === channel.id && m.author.id === this.botUser.id && !m.deleted);
 	}
 
+	/**
+	 * The current test expects the bot to ping @everyone/@here or a role.
+	 * Without this, useBot() fails any test in which a bot message would.
+	 */
+	allowPings(): void {
+		this.pingsAllowed = true;
+	}
+
+	/** Record a message-creating/editing REST body that would ping @everyone/@here or a role. */
+	private checkPings(route: string, body: any): void {
+		const mentions = effectivePings(body);
+		if (mentions.length) this.pings.push({ route, mentions, content: body.content, allowed_mentions: body.allowed_mentions });
+	}
+
 	// ---------------------------------------------------------------- waiting
 
 	/** A position in the call log. Pass it as `after` to only see calls made from now on. */
@@ -770,6 +820,11 @@ export class FakeDiscord extends EventEmitter {
 			match.keys.forEach((k, i) => (call.params[k] = decodeURIComponent(m[i + 1])));
 			call.route = `${method} ${match.template}`;
 			try {
+				if (MESSAGE_ROUTES.has(call.route)) {
+					// interaction callbacks carry the message in `data` (types 4 and 7)
+					const msgBody = call.route.endsWith("/callback") ? ([4, 7].includes(body?.type) ? body.data : undefined) : body;
+					this.checkPings(call.route, msgBody);
+				}
 				result = await match.handler({ params: call.params, query, body });
 			} catch (e) {
 				if (e instanceof DiscordError) {

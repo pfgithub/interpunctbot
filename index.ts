@@ -1,9 +1,8 @@
+import { mentionsIn, pingUsers } from "./src/mentions";
 import * as Discord from "discord.js";
-import { mkdirSync, promises as fs } from "fs";
 import moment from "moment";
 import mdf from "moment-duration-format";
 import * as d from "discord-api-types/v10";
-import path from "path";
 
 import client from "./bot";
 import { messages, safe } from "./messages";
@@ -43,26 +42,14 @@ import { sendPinBottom } from "./src/commands/channelmanagement";
 import * as SlashCommandManager from "./src/SlashCommandManager";
 import { getPanelByInfo, encodePanel, displayPanel } from "./src/commands/fun/buttongames/paneleditor";
 import { cancelAllEventsForSearch, queueEvent } from "./src/fancy/lib/TimedEventsAt2";
-import { reportError } from "./src/fancy/lib/report_error";
+import { discordErrorCode, reportError, startErrorReportRetention } from "./src/fancy/lib/report_error";
 import { Routes } from "discord.js";
 
 mdf(moment as any);
 
-try {
-	mkdirSync(path.join(process.cwd(), `logs`));
-} catch (e) {}
-
 export let serverStartTime = 0;
 
 export const production = process.env.NODE_ENV === "production";
-
-const mostRecentCommands: { content: string, date: string }[] = [];
-
-function devlog(...msg: any) {
-	if (!production) {
-		global.console.log(...msg);
-	}
-}
 
 export type ErrorWithID = Error & { errorCode: string };
 
@@ -429,6 +416,8 @@ client.on("ready", () => {
 	perr(updateActivity(), "activity update");
 
 	perr(SlashCommandManager.start(), "slash command manager");
+
+	if (!client.shard || client.shard.ids.includes(0)) startErrorReportRetention();
 });
 
 setInterval(() => perr(updateActivity(), "activity update"), 30 * 60 * 1000); // update every 30 min
@@ -488,7 +477,7 @@ async function guildMemberAdd(
 
 	const events = await db.getEvents();
 	if (events.userJoin) {
-		await runEvent(events.userJoin, db, member.guild, {
+		await runEvent(events.userJoin, db, member.guild, member.id, {
 			"{Mention}": member.toString(),
 			"{Name}": safe(member.displayName),
 		}); // should (usually) not error
@@ -512,6 +501,7 @@ async function runEvent(
 	event: Event,
 	db: Database,
 	guild: Discord.Guild,
+	member_id: string,
 	vars: { [key: string]: string },
 ) {
 	if (event.action === "none") {
@@ -539,7 +529,12 @@ async function runEvent(
 				"",
 			);
 		}
-		return await channelDiscord.send(streplace(event.message, vars));
+		return await channelDiscord.send({
+			content: streplace(event.message, vars),
+			// the stored text had its mentions stripped at set time unless the
+			// setter had Mention Everyone; {Mention} pings the member
+			allowedMentions: mentionsIn(event.message, event.message.includes("{Mention}") ? [member_id] : []),
+		});
 	} else {
 		return assertNever(event);
 	}
@@ -560,7 +555,7 @@ client.on("guildMemberRemove", member => {
 			const db = new Database(member.guild.id); // it seems bad creating these objects just to forget them immediately
 			const events = await db.getEvents();
 			if (events.userLeave) {
-				await runEvent(events.userLeave, db, member.guild, {
+				await runEvent(events.userLeave, db, member.guild, member.id, {
 					"{Mention}": member.toString(),
 					"{Name}": safe(
 						member.displayName || "(name could not be determined)",
@@ -595,43 +590,17 @@ client.on("guildMemberRemove", member => {
 // 		perr(spaceChannelIfNecessary(newC), "space channel on update"),
 // );
 
-function logMsg({ msg, prefix }: { msg: Discord.Message, prefix: string }) {
-	if (msg.guild) {
-		devlog(
-			`${prefix}< [${msg.guild.nameAcronym}] ${
-				channelNameForLog(msg.channel)
-			} \`${msg.author.tag}\`: ${msg.content}`,
-		);
-	} else {
-		devlog(`${prefix}< pm: ${msg.author.tag}: ${msg.content}`);
-	}
-}
-
-async function guildLog(id: string, log: string) {
-	await fs.appendFile(
-		path.join(process.cwd(), `logs/${id}.log`),
-		`${log}\n`,
-		"utf8",
-	);
-}
-
+/**
+ * One short line per command. Never the message content: only ids and the
+ * matched command name (or "unknown"/"/slashname").
+ */
 export function logCommand(
 	guild_id: string | undefined,
 	channel_id: string | undefined,
-	author_bot: boolean,
 	author_id: string | undefined,
-	message: string,
+	route: string,
 ): void {
-	try {
-		guildLog(
-			"__commands", // db ? guild! : guild?
-			`[${moment().format("YYYY-MM-DD HH:mm:ss Z")}] (${
-				guild_id || "DM"
-			}) <#${channel_id ?? "ENOCH"}> ${author_bot ? "[BOT] " : ""}<@${
-				author_id ?? "ENOA"
-			}>: ${message}`,
-		).catch(() => {});
-	} catch (e) {}
+	console.log(`[cmd] guild=${guild_id || "DM"} channel=${channel_id ?? "-"} user=${author_id ?? "-"} route=${JSON.stringify(route)}`);
 }
 
 async function onMessage(msg: Discord.Message | Discord.PartialMessage) {
@@ -648,10 +617,6 @@ async function onMessage(msg: Discord.Message | Discord.PartialMessage) {
 			),
 		);
 	}
-	if (msg.author.id === client.user!.id) {
-		devlog(`i> ${msg.content}`);
-	}
-
 	
 	const message_like = {
 		channel: msg.channel,
@@ -748,13 +713,17 @@ async function onMessage(msg: Discord.Message | Discord.PartialMessage) {
 				} else if (rule.duration.type === "autoreact") {
 					// TODO
 				} else if (rule.duration.type === "autopublish") {
-					await client.rest.post(Routes.channelMessageCrosspost(msg.channelId, msg.id));
+					try {
+						await client.rest.post(Routes.channelMessageCrosspost(msg.channelId, msg.id));
+					} catch (e) {
+						// 40033: someone already published it
+						if (discordErrorCode(e) !== 40033) throw e;
+					}
 				}
 			}
 		}
 	}
 
-	logMsg({ prefix: "I", msg: msg });
 	if (shouldIgnore(msg.author)) {
 		return;
 	}
@@ -785,8 +754,6 @@ async function onMessage(msg: Discord.Message | Discord.PartialMessage) {
 	if (commandText) {
 		const lcCutContent = commandText.toLowerCase();
 
-		logCommand(msg.guild?.id, msg.channel.id, msg.author.bot, msg.author.id, msg.content);
-
 		const allCommands = Object.keys(nr.globalCommandNS)
 			.sort()
 			.reverse(); // so "ip!a b" comes before "ip!a"
@@ -800,12 +767,14 @@ async function onMessage(msg: Discord.Message | Discord.PartialMessage) {
 				commandText.substr(matchingCommand.length) ||
 				!commandText.substr(matchingCommand.length))
 		) {
+			logCommand(msg.guild?.id, msg.channel.id, msg.author.id, matchingCommand);
 			const matchingCommandData = nr.globalCommandNS[matchingCommand];
 			const matchingCommandArgs = commandText
 				.substr(matchingCommand.length)
 				.trim();
 			matchingCommandData.handler(matchingCommandArgs, info);
 		} else {
+			logCommand(msg.guild?.id, msg.channel.id, msg.author.id, "unknown");
 			ilt(unknownCommandHandler(commandText, info), "command handler")
 				.then(result => {
 					if (result.error) nr.reportError(result.error, info);
@@ -822,7 +791,7 @@ client.ws.on(d.GatewayDispatchEvents.MessageCreate, (msg: d.GatewayMessageCreate
 	if(msg.type === d.MessageType.ChannelPinnedMessage) {
 		if(msg.message_reference != null) {
 			cancelAllEventsForSearch("AUTODELETE:"+msg.message_reference.message_id).catch(e => {
-				reportError(guild_id, "CancelPin", e, {msg});
+				reportError(guild_id, "CancelPin", e, {channel_id: msg.channel_id, message_id: msg.message_reference?.message_id});
 			});
 		}
 	}
@@ -849,47 +818,13 @@ client.on("messageCreate", msg => {
 			try {
 				await onMessage(msg);
 			} catch (e) {
-				reportError(msg.guildId ?? "0", "MessageCreate", e, {content: msg.content, channel_id: msg.channelId, message_id: msg.id});
+				reportError(msg.guildId ?? "0", "MessageCreate", e, {channel_id: msg.channelId, message_id: msg.id});
 			}
 			handlingCount--;
 			// console.log(myid + " done (handling " + handlingCount + ")");
 		})(),
 		"on message",
 	);
-});
-
-function channelNameForLog(channel: Discord.TextBasedChannel): string {
-	if(channel.type === Discord.ChannelType.PrivateThread || channel.type === Discord.ChannelType.PublicThread) {
-		const parent = channel.parent;
-
-		if(parent) {
-			return "<#"+parent.name+"→"+(channel.type === Discord.ChannelType.PrivateThread ? "[private]" : "")+channel.name+">";
-		}
-		// channel.
-	}
-	if(channel.type === Discord.ChannelType.DM) {
-		return "<DM?>";
-	}
-	return "<#"+channel.name+">";
-}
-
-async function onMessageUpdate(
-	from: Discord.Message | Discord.PartialMessage,
-	msg: Discord.Message | Discord.PartialMessage,
-) {
-	if (from.partial || msg.partial) {
-		//console.log("!! MESSAGE UPDATE HAD A PARTIAL MESSAGE");
-		return;
-	}
-	if (shouldIgnore(msg.author)) {
-		return;
-	}
-	logMsg({ prefix: "Edit From", msg: from });
-	logMsg({ prefix: "Edit To  ", msg: msg });
-}
-
-client.on("messageUpdate", (from, msg) => {
-	perr(onMessageUpdate(from, msg), "message update");
 });
 
 const ignoreReactionsOnFrom: { [key: string]: true } = {};
@@ -987,12 +922,13 @@ async function rankingMessageReactionAdd(
 
 	let member = await msg.guild?.members.fetch(msg.author);
 	if (!member) {
-		await msg.channel.send(
-			reactor.toString() +
+		await msg.channel.send({
+			content: reactor.toString() +
 				", Member " +
 				msg.author.toString() +
 				" not found. Are they still on the server?",
-		);
+			allowedMentions: pingUsers(reactor.id),
+		});
 		return true;
 	}
 	if(member.id === client.user!.id) {
@@ -1009,12 +945,13 @@ async function rankingMessageReactionAdd(
 					member = await msg.guild?.members.fetch(ticket_user[0]);
 	
 					if (!member) {
-						await msg.channel.send(
-							reactor.toString() +
+						await msg.channel.send({
+							content: reactor.toString() +
 								", Member " +
 								msg.author.toString() +
 								" not found. Are they still on the server?",
-						);
+							allowedMentions: pingUsers(reactor.id),
+						});
 						return true;
 					}
 				}
@@ -1030,9 +967,10 @@ async function rankingMessageReactionAdd(
 	for (const roleID of allRoleIDsToGive) {
 		const role = guild.roles.resolve(roleID);
 		if (!role) {
-			await msg.channel.send(
-				reactor.toString() + ", :x: Role not found.",
-			); // TODO simplified info things for sending successes and failures to channels but that can specify a user to reply to
+			await msg.channel.send({
+				content: reactor.toString() + ", :x: Role not found.",
+				allowedMentions: pingUsers(reactor.id),
+			}); // TODO simplified info things for sending successes and failures to channels but that can specify a user to reply to
 			return true;
 		}
 		console.log("Ranking", msg.author.toString());
@@ -1043,22 +981,24 @@ async function rankingMessageReactionAdd(
 		rolesToGive.push(role);
 
 		if (!memberCanManageRole(reactor, role) && !isManager) {
-			await msg.channel.send(
-				reactor.toString() +
+			await msg.channel.send({
+				content: reactor.toString() +
 					", :x: You do not have permission to manage " +
 					messages.role(role) +
 					".",
-			); // TODO info.docs^^
+				allowedMentions: pingUsers(reactor.id),
+			}); // TODO info.docs^^
 			return true;
 		}
 
 		if (!memberCanManageRole(await guild.members.fetchMe(), role)) {
-			await msg.channel.send(
-				reactor.toString() +
+			await msg.channel.send({
+				content: reactor.toString() +
 					", :x: I do not have permission to manage " +
 					messages.role(role) +
 					".",
-			); // TODO info.docs^^
+				allowedMentions: pingUsers(reactor.id),
+			}); // TODO info.docs^^
 			return true;
 		}
 	}
@@ -1125,29 +1065,13 @@ client.on("guildDelete", guild => {
 });
 
 export async function reportILTFailure(message: ErrorWithID, reason: Error): Promise<void> {
-	await fs.mkdir("logs/__errors", {recursive: true});
-	await fs.writeFile("logs/__errors/"+message.errorCode+"_"+(reason.toString().replace(/[^a-zA-Z]/g, "_")), `
-Error code ${message.errorCode}
-It is now ${Date.now()}
-
-==============================
-Recent commands (check __commands.log)
-${mostRecentCommands
-		.map(c => `\`${c.content}\` / ${moment(c.date).fromNow()}`)
-		.join(`\n`)}
-==============================
-${(message.stack ?? "errno")}
-==============================
-Extra info:
-${(reason.stack ?? "errno")}
-==============================
-`, "utf-8");
-	logError(message, false, reason);
+	// `reason` is a code-defined description like "running command help".
+	reportError("0", "ilt", message, { route: reason.message });
 }
 
 export function logError(
 	message: Error,
-	atEveryone = true,
+	_atEveryone = true,
 	additionalDetails?: Error,
 ): void {
 	void (async () => {
@@ -1164,12 +1088,7 @@ ${additionalDetails.stack || "errno"}
 				: ""
 		}
 
-Hey ${atEveryone ? "@everyone" : "the void of discord"}, there was an error
-
-**Recent Commands:**
-${mostRecentCommands
-			.map(c => `\`${c.content}\` / ${moment(c.date).fromNow()}`)
-			.join(`\n`)}
+There was an error
 
 **Stacktrace**:
 \`\`\`

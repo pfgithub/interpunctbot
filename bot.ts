@@ -33,6 +33,11 @@ const client = new Discord.Client({
 		// messages not touched for an hour; reactions on them still arrive (Partials.Message)
 		messages: { interval: 900, lifetime: 3600 },
 	},
+	// Mentions are off unless a send opts in with users/roles (or, for text an
+	// admin with Mention Everyone set, parse). Raw REST sends (client.rest,
+	// interaction responses) don't get this default: they set allowed_mentions
+	// themselves. See plans/modernization.md, "Security".
+	allowedMentions: { parse: [] },
 	partials: [
 		Discord.Partials.User,
 		Discord.Partials.Message, // why? i don't want partial messages? so confused

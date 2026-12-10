@@ -1,3 +1,4 @@
+import { nullProto } from "../safekeys";
 import * as Discord from "discord.js";
 
 import Info from "../Info";
@@ -360,7 +361,7 @@ function DurationArgumentType(): ArgumentType<number> {
 		ii: 864,
 		qm: 108 / 125,
 	};
-	const names: { [key: string]: number } = {
+	const names: { [key: string]: number } = nullProto({
 		ms: unit.ms,
 		milisecond: unit.ms,
 		miliseconds: unit.ms,
@@ -393,7 +394,7 @@ function DurationArgumentType(): ArgumentType<number> {
 		cc: unit.cc,
 		ii: unit.ii,
 		qm: unit.qm,
-	};
+	});
 
 	return async (info, arg, cmd, error) => {
 		if (!cmd.trim()) {
@@ -717,7 +718,6 @@ export async function ArgumentParser<
 				cmdv = cmdv ?? "";
 			}
 			if(cmdv === undefined) {
-				console.log("empty array", dupe);
 				await errfn(help);
 				return undefined;
 			}
@@ -727,7 +727,6 @@ export async function ArgumentParser<
 				return undefined;
 			}
 			if(parseResult.cmd) {
-				console.log("DID NOT PARSE ALL", [cmdv, parseResult.cmd]);
 				await errfn(help);
 				return undefined;
 			}
@@ -735,7 +734,6 @@ export async function ArgumentParser<
 		}
 		if(dupe.length && !partial) {
 			// extra arguments
-			console.log("MISSING", dupe);
 			await errfn(help);
 			return undefined;
 		}
@@ -753,7 +751,6 @@ export async function ArgumentParser<
 
 		if (cmd.trim() && !partial) {
 			// extra arguments
-			console.log("MISSING", cmd);
 			await errfn(help);
 			return undefined;
 		}

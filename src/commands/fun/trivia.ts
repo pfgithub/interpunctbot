@@ -246,8 +246,10 @@ nr.globalCommand(
 			const startTime = new Date().getTime();
 
 			const updateResultMessage = () =>
-				gameMessage.edit(
-					triviaMessageHeader +
+				gameMessage.edit({
+					// the winners are mentioned
+					allowedMentions: {users: state.state === "running" ? [] : state.winners},
+					content: triviaMessageHeader +
 						safe`
 **Question**: ${decodeHTML(triviaQuestion.question)}
 **Answers**:
@@ -273,7 +275,7 @@ ${raw(
 				andlist(state.winners.map(w => `<@${w}>`))
 		  }`,
 	)}`,
-				);
+				});
 
 			await updateResultMessage();
 			const messageEdit = setEditInterval(async () => {

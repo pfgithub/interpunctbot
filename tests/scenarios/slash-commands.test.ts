@@ -45,9 +45,8 @@ describe("slash commands", () => {
 	}
 
 	async function errorsFor(guildId: string): Promise<{ source: string, message: string }[]> {
-		const rows = await t.bot.query<{ source: string, content: string }>(
-			"select source, content from errors where guild = ? order by id", [guildId]);
-		return rows.map(r => ({ source: r.source, message: JSON.parse(r.content).message }));
+		return await t.bot.query<{ source: string, message: string }>(
+			"select source, message from error_reports where guild = ? order by id", [guildId]);
 	}
 
 	async function expectNotDeleted(msg: FakeMessage, waitMs: number) {
@@ -219,9 +218,7 @@ describe("slash commands", () => {
 				{
 				  "data": {
 				    "allowed_mentions": {
-				      "parse": [
-				        "everyone",
-				      ],
+				      "parse": [],
 				      "roles": [],
 				      "users": [],
 				    },
@@ -248,9 +245,7 @@ describe("slash commands", () => {
 				{
 				  "data": {
 				    "allowed_mentions": {
-				      "parse": [
-				        "everyone",
-				      ],
+				      "parse": [],
 				      "roles": [],
 				      "users": [],
 				    },
@@ -310,16 +305,15 @@ describe("slash commands", () => {
 			await expectNotDeleted(msg, 1800);
 		});
 
-		it("KNOWN BUG: libfancy replies allow @everyone pings, even when echoing user text", async () => {
-			// fancylib mtmentions(): `everyone = mtm.groups.length > -1` is always true,
-			// so every libfancy message is sent with allowed_mentions.parse = ["everyone"].
+		it("libfancy replies don't ping @everyone when echoing user text", async () => {
+			// fancylib mtmentions() used to allow @everyone on every message.
 			const s = setup();
 			await run(s.general, s.owner, "autodelete", [
 				group("add", [sub("prefix", [str("prefix", "@everyone"), str("time", "5m")])]),
 			]);
 			const list = await run(s.general, s.owner, "autodelete", [sub("list")]);
 			expect(list.data.content).toContain("@everyone");
-			expect(list.data.allowed_mentions).toEqual({ parse: ["everyone"], users: [], roles: [] });
+			expect(list.data.allowed_mentions).toEqual({ parse: [], users: [], roles: [] });
 		});
 
 		it("remove: autocomplete lists rules", async () => {
@@ -364,9 +358,7 @@ describe("slash commands", () => {
 				{
 				  "data": {
 				    "allowed_mentions": {
-				      "parse": [
-				        "everyone",
-				      ],
+				      "parse": [],
 				      "roles": [],
 				      "users": [],
 				    },
@@ -385,17 +377,15 @@ describe("slash commands", () => {
 			expect(msg.flags & 1).toBe(1);
 		});
 
-		it("NOISY: a message that's already published is logged as a MessageCreate error", async () => {
-			// Production: "This message has already been crossposted." shows up in errors.
+		it("a message that's already published is not reported as an error", async () => {
+			// "This message has already been crossposted." (40033) used to be reported as an error.
 			const s = setup();
 			await run(s.general, s.owner, "autopublish", [sub("add", [chan("channel", s.news.id)])]);
 			const msg = t.discord.userSends(s.news, s.member, "already out", { flags: 1 });
 			const cp = await t.discord.waitForCall(c => c.route === CROSSPOST_ROUTE && c.params.message_id === msg.id);
 			expect(cp.status).toBe(400);
 			await new Promise(r => setTimeout(r, 200));
-			expect(await errorsFor(s.guild.id)).toEqual([
-				{ source: "MessageCreate", message: "This message has already been crossposted." },
-			]);
+			expect(await errorsFor(s.guild.id)).toEqual([]);
 		});
 
 		it("is listed by /autodelete list", async () => {
@@ -527,9 +517,7 @@ describe("slash commands", () => {
 				{
 				  "data": {
 				    "allowed_mentions": {
-				      "parse": [
-				        "everyone",
-				      ],
+				      "parse": [],
 				      "roles": [],
 				      "users": [],
 				    },

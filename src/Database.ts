@@ -5,6 +5,7 @@ await db.getPrefix(guild.id, prefix)
 */
 
 import { globalKnex } from "./db";
+import { nullProto } from "./safekeys";
 import { logError } from "..";
 
 type GuildData = { [key in keyof Fields]?: Fields[key] };
@@ -125,10 +126,9 @@ export function tryParse<T>(json: string | undefined, defaultValue: T): T {
 	try {
 		return JSON.parse(json);
 	} catch (e) {
-		console.log("!! JSON PARSE FAILED !!");
-		console.log(json);
-		console.log("^^ JSON PARSE FAILED ^^");
-		logError(new Error(`Malformed JSON: ${json}`));
+		// don't log the value: it's server configuration
+		console.log(`!! JSON PARSE FAILED (${json.length} chars) !!`);
+		logError(new Error(`Malformed JSON (${json.length} chars)`));
 		return defaultValue;
 	}
 }
@@ -224,10 +224,7 @@ class Database {
 	        } catch (er) {
 	            console.log(
 	                `no db entry was found for guild id ${this.guild}, but a new one could not be created because `,
-	                er,
-	                `, the data was `,
-	                data,
-	                ``,
+	                (er as Error)?.message,
 	            );
 	            throw new Error(
 	                `no db entry was found for guild id ${this.guild},`,
@@ -325,7 +322,8 @@ class Database {
 	    if (quoteList && !otherLists.quote) {
 	        otherLists.quote = quoteList;
 	    } // otherlists.quote OVERRIDES QUOTE!!!
-	    const finalres: CustomCommandsField = {};
+	    // null-prototype: names are user-chosen and looked up by user text
+	    const finalres: CustomCommandsField = nullProto<CustomCommandsField>();
 	    for (const [k, v] of Object.entries(otherLists)) {
 	        if (typeof v === "string") {
 	            finalres[k] = { type: "list", pastebin: v };
@@ -388,6 +386,10 @@ class Database {
 	        providesAlias: {},
 	    });
 	    if (!res.providesAlias) res.providesAlias = {};
+	    // null-prototype: nameAlias is looked up by user text (`ip!rank name`)
+	    res.nameAlias = nullProto(res.nameAlias);
+	    res.emojiAlias = nullProto(res.emojiAlias);
+	    res.providesAlias = nullProto(res.providesAlias);
 	    return res;
 	}
 	async setQuickrank(nv: QuickrankField): Promise<void> {

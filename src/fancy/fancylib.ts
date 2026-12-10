@@ -1,3 +1,4 @@
+import { nullProto } from "../safekeys";
 import client from "../../bot";
 import * as crypto from "crypto";
 import { APIApplicationCommandOptionBase } from "discord-api-types/payloads/v10/_interactions/_applicationCommands/_chatInput/base";
@@ -362,7 +363,7 @@ export function SlashCommandArgDuration(props: {
 			ii: 864,
 			qm: 108 / 125,
 		};
-		const names: { [key: string]: number } = {
+		const names: { [key: string]: number } = nullProto({
 			ms: unit.ms,
 			milisecond: unit.ms,
 			miliseconds: unit.ms,
@@ -398,7 +399,7 @@ export function SlashCommandArgDuration(props: {
 			cc: unit.cc,
 			ii: unit.ii,
 			qm: unit.qm,
-		};
+		});
 
 		if (!str.trim()) {
 			return {
@@ -701,7 +702,7 @@ function formatMarkdownTextInternal(mdtxt: MarkdownText): {
 function mtmentions(mtm: MdTxtMentions): d.APIAllowedMentions {
 	const users = new Set(mtm.users);
 	const roles = new Set(mtm.roles);
-	const everyone = mtm.groups.length > -1;
+	const everyone = mtm.groups.length > 0; // only an explicit @everyone/@here AtMention with ping: true
 
 	return {
 		// parse specifies fields to infer from from message content
@@ -851,8 +852,6 @@ export async function sendCommandResponse(
 			};
 		}) : undefined;
 
-		console.log("updating something or other", opts.is_deferred, "files:", files, data.data.attachments);
-
 		if(opts.is_deferred) {
 			try {
 				await client.rest.patch(d.Routes.webhookMessage(
@@ -873,7 +872,6 @@ export async function sendCommandResponse(
 			interaction.id,
 			interaction.token,
 		), {body: data, files});
-		console.log("✓ sent!", opts.is_deferred);
 	}
 }
 
