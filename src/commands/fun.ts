@@ -1122,7 +1122,6 @@ nr.globalCommand(
 				time: 10_000
 			},
 		);
-		await msg.channel.sendTyping();
 		let guessed = false;
 
 		const clxtrnded = async () => {
@@ -1161,6 +1160,9 @@ nr.globalCommand(
 		collectr.on("collect", msg_ => {
 			clxtrclxted(msg_).catch(() => {});
 		});
+		// only after the listeners are attached: a guess that arrived while this was
+		// awaited used to be collected with no "collect" listener and lost
+		await msg.channel.sendTyping();
 		return;
 	},
 );
