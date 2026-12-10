@@ -24,6 +24,8 @@
 // Queries: plans/usage-queries.md.
 
 import { globalKnex } from "./db";
+import { log } from "./log";
+import { commandFinished } from "./metrics";
 
 /** How a command was invoked. */
 export type InvocationKind =
@@ -117,6 +119,7 @@ export function countInvocation(kind: InvocationKind, command: string, guildId: 
 
 /** A command finished. `command` is the same name passed to countInvocation. */
 export function countResult(kind: InvocationKind, command: string, result: UsageResult, guildId: string | undefined): void {
+	commandFinished(kind, command, result);
 	record("result", kind + "|" + command + "|" + result, guildId);
 }
 
@@ -184,7 +187,7 @@ async function doFlush(): Promise<void> {
 	if (shardId === 0 && lastPurgeDay !== today && globalKnex) {
 		lastPurgeDay = today;
 		const deleted = await globalKnex(TABLE).where("day", "<", dayString(today - RETENTION_DAYS)).delete();
-		if (deleted) console.log(`usage: deleted ${deleted} rows older than ${RETENTION_DAYS} days`);
+		if (deleted) log.info(`usage: deleted ${deleted} rows older than ${RETENTION_DAYS} days`);
 	}
 }
 
@@ -209,6 +212,6 @@ export function startUsage(shard: number): void {
 		? +process.env.INTERPUNCT_USAGE_FLUSH_SECONDS * 1000
 		: DEFAULT_FLUSH_MS;
 	setInterval(() => {
-		flushUsage().catch(e => console.log("usage flush failed", e));
+		flushUsage().catch(e => log.error("usage flush failed", {err: e}));
 	}, flushMs).unref();
 }

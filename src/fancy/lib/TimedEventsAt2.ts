@@ -4,6 +4,8 @@ import { globalKnex } from "../../db";
 import type { Knex } from "knex";
 import { callEventInternal, EventContent } from "./event_eval";
 import { ErrorContext, isExpectedDiscordError, reportError } from "./report_error";
+import { log } from "../../log";
+import * as metrics from "../../metrics";
 
 /*
 notes:
@@ -65,7 +67,13 @@ export async function cancelAllEventsForSearch(search: string): Promise<void> {
 //! always queue events for a guild that your shard is on. never queue events for a different guild.
 export async function queueEvent(event: TimedEvent, from_now_ms: number): Promise<void> {
     if(from_now_ms < (10 * 24 * 60 * 60 * 1000)) { // 10d // TODO: reduce this number back to 10min or less by fixing the perfirnance issue with the database
-        setTimeout(() => callEvent(null, event), from_now_ms);
+        const at = Date.now() + from_now_ms;
+        metrics.timedEventQueued("memory");
+        setTimeout(() => {
+            metrics.timedEventMemoryDone();
+            if(!canceled_events.has(event.search)) metrics.timedEventStarted("memory", at);
+            callEvent(null, event);
+        }, from_now_ms);
         return;
     }
 
@@ -97,6 +105,7 @@ export async function queueEvent(event: TimedEvent, from_now_ms: number): Promis
         search: event.search,
     };
     await ourk().insert(insert_data);
+    metrics.timedEventQueued("db");
     // for some reason, insert_res.length !== 1 on production (postgres) but it is in sqlite
     // if(insert_res.length !== 1) throw new Error("res length wrong?");
     // db_cache.add({
@@ -222,13 +231,30 @@ function startPurgingCompletedEvents(): void {
     purge_started = true;
     const run = () => {
         purgeCompletedEvents().then(n => {
-            if(n > 0) console.log("[TEat2] purged "+n+" completed timed events");
+            if(n > 0) log.info("[TEat2] purged "+n+" completed timed events");
         }).catch(e => {
             reportError("0", "TEat2", e, {kind: "purge"});
         });
     };
     setTimeout(run, 5 * 60 * 1000); // a while after startup, then hourly
     setInterval(run, 60 * 60 * 1000);
+    if(metrics.metricsEnabled()) {
+        const count = (): void => {
+            countPendingEvents().then(c => metrics.setTimedEventsDb(c.pending, c.overdue)).catch(e => {
+                log.warn("[TEat2] could not count pending events", {err: e});
+            });
+        };
+        count();
+        setInterval(count, 60 * 1000).unref();
+    }
+}
+
+/** Uncompleted events in the table (all shards), and those more than 5 minutes overdue. */
+export async function countPendingEvents(now = Date.now()): Promise<{pending: number, overdue: number}> {
+    // both use the partial index on (time) where completed = false
+    const [p] = await ourk().where({completed: false}).count({n: "*"});
+    const [o] = await ourk().where({completed: false}).where("time", "<", `${now - 5 * 60 * 1000}`).count({n: "*"});
+    return {pending: Number((p as {n: unknown}).n), overdue: Number((o as {n: unknown}).n)};
 }
 
 // to start a timeout:
@@ -258,6 +284,7 @@ async function markCompletedThenCallDBEvent(db_ev: DBEvent) {
     if(update_count === 0) {
         return; // did not update any event; maybe it was canceled
     }
+    metrics.timedEventStarted("db", +db_ev.time);
 
     const ev_content = tryParse<EventContent>(db_ev.event, {
         kind: "corrupted",
@@ -288,6 +315,7 @@ function callEvent(ev_id: null | number, event: TimedEvent): void {
     // - errored
     // note that we will never automatically retry any events
     callEventInternal(event).then(r => {
+        metrics.timedEventFinished(event.content.kind, "ok");
         if(ev_id != null) ourk().where({
             id: ev_id,
         }).update({
@@ -301,7 +329,9 @@ function callEvent(ev_id: null | number, event: TimedEvent): void {
     }).catch(e => {
         // console.log("[TEat2] callEventInternal error", e);
         // the target message/channel being gone already is expected, not an error
-        if(!isExpectedDiscordError(e)) reportError(event.for_guild, "TEat2", e, eventErrorContext(event));
+        const expected = isExpectedDiscordError(e);
+        metrics.timedEventFinished(event.content.kind, expected ? "expected_error" : "error");
+        if(!expected) reportError(event.for_guild, "TEat2", e, eventErrorContext(event));
         // oh reporterror can't give us the error id in a callback or something, unfortunate
 
         if(ev_id != null) ourk().where({

@@ -12,6 +12,7 @@ import { textinput_handlers } from "./commands/fun/buttongames/tictactoe";
 import { Routes } from "discord-api-types/v10";
 import { dgToPlain } from "./parseDiscordDG";
 import { countInvocation, countResult, isUsageResult, type InvocationKind } from "./usage";
+import { log } from "./log";
 
 type DistributiveOmit<T, K extends keyof any> = T extends any
 	? Omit<T, K>
@@ -161,13 +162,13 @@ function on_interaction(interaction: d.APIInteraction) {
 		if(usage) countResult(usage.kind, usage.name,
 			res.error ? "error" : isUsageResult(res.result) ? res.result : "ok", interaction.guild_id);
 		if(res.error) {
-			console.log("handle interaction failed with", res.error);
+			log.error("handle interaction failed", {err: res.error});
 			if(interaction.type === d.InteractionType.ApplicationCommandAutocomplete) return; // just let it load forever
 			const helper = new InteractionHelper(interaction);
 			await helper.replyHiddenHideCommand("Uh oh! Something went wrong while handling this interaction");
 			return;
 		}
-	}).catch(e => console.log("handle interaction x2 failed", e));
+	}).catch(e => log.error("handle interaction: error reply failed", {err: e}));
 }
 async function handle_interaction_routed(info: Info, route_name: string, route: SlashCommandRoute, options: d.APIApplicationCommandInteractionDataOption[], interaction: InteractionHelper): Promise<unknown> {
 	if('subcommands' in route) {
@@ -201,7 +202,7 @@ async function handle_interaction_routed(info: Info, route_name: string, route: 
 		if(!handler.config.supports_slash) {
 			setTimeout(() => {
 				if(interaction.has_ackd) return;
-				interaction.accept().catch(e => console.log("Failed to accept interaction", e));
+				interaction.accept().catch(e => log.warn("Failed to accept interaction", {err: e}));
 			}, 200);
 		}
 
@@ -813,7 +814,6 @@ function firstShard() {
 	const values = client.guilds.cache.values();
 	const first = values.next();
 	if(first.done) return false;
-	console.log("This shard is:",first.value.shardId);
 	__is_First_Shard = first.value.shardId === 0;
 	return __is_First_Shard;
 }
@@ -878,7 +878,7 @@ export async function start(): Promise<void> {
 
 	// NOTE that this only has to be done on shard 0
 	if(!shouldUpdateCommandsHere()) {
-		console.log("Not updating slash commands on this shard/config");
+		log.info("Not updating slash commands on this shard/config");
 		return;
 	}
 
@@ -894,34 +894,29 @@ export async function start(): Promise<void> {
 	for(const remote of current_slash_commands) {
 		const local_user = global_slash_commands[remote.name];
 		if(!local_user) {
-			console.log("Removing command: "+remote.name+" (id "+remote.id+")");
+			log.info("slash commands: removing", {command: remote.name, id: remote.id});
 			await removeCommand(remote.id);
-			console.log("√ Removed");
 			continue;
 		}
 		const local = {...local_user, name: remote.name};
 		if(remote.type !== local.type) {
-			console.log("Re-adding command: "+remote.name+" (id "+remote.id+")");
+			log.info("slash commands: re-adding", {command: remote.name, id: remote.id});
 			await removeCommand(remote.id);
-			console.log("... Removed");
-			const res = await addCommand(local);
-			console.log("√ Re-added", res);
+			await addCommand(local);
 			continue;
 		}
 		if(compareCommands(remote, local) === "different") {
-			console.log("Updating command: "+remote.name+" (id "+remote.id+")");
-			const res = await addCommand(local);
-			console.log("√ Edited", res);
+			log.info("slash commands: updating", {command: remote.name, id: remote.id});
+			await addCommand(local);
 			continue;
 		}
 	}
 	for(const [cmd_name, new_command] of Object.entries(global_slash_commands)) {
 		const cmd_full: UnsubmittedAPIApplicationCommand = {...new_command, name: cmd_name};
 		if(!current_slash_commands.find(csc => csc.name === cmd_name)) {
-			console.log("Adding new command: "+cmd_name);
-			const res = await addCommand(cmd_full);
-			console.log("√ Added", res);
+			log.info("slash commands: adding", {command: cmd_name});
+			await addCommand(cmd_full);
 		}
 	}
-	console.log("Slash commands up to date!");
+	log.info("Slash commands up to date!");
 }

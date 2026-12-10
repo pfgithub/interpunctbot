@@ -53,7 +53,6 @@ function newRender(state: GOIState): RenderResult<GOIState> {
 			.reverse()
 			.filter(m => pick_num < m.chance)
 			.pop()!;
-		console.log(actionChances, pick_num, action_index);
 		const action = actions[action_index.i];
 
 		if (typeof action === "string") {

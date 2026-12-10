@@ -1,3 +1,5 @@
+import { log } from "./log";
+
 export function setEditInterval(
 	cb: () => Promise<void>,
 	ms = 3000,
@@ -16,9 +18,7 @@ export function setEditInterval(
 				nextTimeout = setTimeout(makeTimeout(), ms);
 			}
 		})().catch(e => {
-			console.log(
-				"edit message perr (this will stop message editing, even manually triggered)",
-			);
+			log.warn("edit message failed (this stops message editing, even manually triggered)", {err: e});
 			nextTimeout = undefined;
 		}),
 		undefined

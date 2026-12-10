@@ -15,6 +15,7 @@ import { confirmDocs } from "./parseDiscordDG";
 import { docsGenMode } from "../bot";
 import { DocsGen } from "./DocsGen";
 import { messages } from "../messages";
+import { log } from "./log";
 export { list, a };
 
 export type CmdCb<APList extends APListAny> = (
@@ -64,15 +65,9 @@ export type PageData = {
 	body: string,
 };
 
-console.log("Loading commands...");
+log.debug("Loading commands...");
 setTimeout(() => {
-	console.log(
-		"All commands loaded (" +
-			Object.entries(globalCommandNS).length +
-			" commands, " +
-			Object.entries(globalDocs).length +
-			" docs entries)",
-	);
+	log.info("All commands loaded", {commands: Object.entries(globalCommandNS).length, docs: Object.entries(globalDocs).length});
 	canModifyGlobalValues = false;
 
 	// check if all commands split by space have a docs page
@@ -84,23 +79,21 @@ setTimeout(() => {
 			const part = parts.slice(0, i);
 			if (globalCommandNS[part.join(" ")]) continue;
 			if (globalDocs["/help/" + part.join("/")]) continue;
-			console.log(
-				"Sub-command " + part.join("/") + " does not have a command",
-			);
+			log.warn("Sub-command does not have a command", {command: part.join("/")});
 		}
 	}
 
 	if (docsGenMode) {
-		console.log("Generating docs now");
+		log.info("Generating docs now");
 		DocsGen()
 			.catch(e => {
-				console.log("Error!", e);
+				log.error("docs generation failed", {err: e});
 				process.exit(1);
 			})
 			.then(() => {
 				process.exit(0);
 			})
-			.catch(e => console.log(e));
+			.catch(e => log.error("docs generation failed", {err: e}));
 	}
 }, 0);
 
@@ -322,7 +315,7 @@ export function globalCommand<APList extends APListAny>(
 			"running command ap " + uniqueGlobalName,
 		);
 		if (apresult.error) {
-			console.log("AP error!!!", apresult.error);
+			log.error("AP error", {err: apresult.error});
 			await info.error(
 				"AP test failed (score <2). Error code: `" +
 					apresult.error.errorCode +

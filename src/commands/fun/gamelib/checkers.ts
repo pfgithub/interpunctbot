@@ -170,7 +170,6 @@ function getMovablePieces(
 			else normalMoves[mvdir.number] = mvdir.from;
 		}
 	}
-	console.log("Available Moves: ", jumpMoves, normalMoves);
 
 	const movelistmap = (jm: [number, number] | undefined, i: number) =>
 		jm ? [{ position: jm, number: i }] : [];
@@ -202,7 +201,6 @@ function getMoveDirectionsForPiece(
 	if (pcdat.king || pcdat.color === "black")
 		possibledirs.push([-1, -1], [-1, 1]);
 
-	console.log("Checking dirs: ", possibledirs);
 
 	for (const [dx, dy] of possibledirs) {
 		const [nx, ny] = [x + dx, y + dy];
@@ -233,7 +231,6 @@ function getMoveDirectionsForPiece(
 		});
 	}
 
-	console.log("Res moves: ", jumpMoves, normalMoves);
 
 	if (jumpMoves.length > 0) return { mode: "jump", moves: jumpMoves };
 	return { mode: "move", moves: normalMoves };
@@ -284,7 +281,6 @@ export function updateOverlay(state: Checkers): void {
 		const moveDirs = getAvailableMoves(state);
 		for (const moveDir of moveDirs) {
 			// set dir icon
-			console.log("movedir: ", moveDir);
 			const mvpc = g.boardGet(state.board, ...moveDir.to);
 			if (!mvpc || mvpc.piece) throw new Error("bad movedir tile");
 			mvpc.overlay = {
@@ -482,7 +478,6 @@ export const checkers = g.newGame<Checkers>({
 	},
 	render(state) {
 		const mode = state.status;
-		console.log(mode);
 		// in zig this could be an inline switch on a tagged union. formatting would be a bit harder though (would have to heap allocate a string probably and format to it and then defer free).
 		const status1 =
 			mode.s === "selectpiece"

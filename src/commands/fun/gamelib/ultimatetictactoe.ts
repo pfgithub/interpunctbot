@@ -125,7 +125,6 @@ function getMoves(state: UltimateTicTacToe): MoveSet<UltimateTicTacToe> {
 
 	const [tx, ty] = toXY(onboard);
 	const minitile = gl.boardGet(state.board, tx, ty) as Board<OneTile>;
-	console.log(onboard, tx, ty, minitile);
 
 	gl.boardForEach(minitile, (tile, x, y) => {
 		if (tile === "x" || tile === "o") return; // invalid move

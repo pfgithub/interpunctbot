@@ -14,6 +14,7 @@
 import fs from "fs";
 import path from "path";
 import type {Snowflake} from "discord.js";
+import { log } from "./log";
 
 type Config = {
 	owners: string[],
@@ -53,7 +54,7 @@ try {
 		"utf-8",
 	);
 } catch (e) {
-	console.log("No config file found. The bot will not be able to run.");
+	log.warn("No config file found. The bot will not be able to run.");
 }
 
 if (configText) {

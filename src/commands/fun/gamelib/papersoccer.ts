@@ -183,7 +183,6 @@ function availableConnections(state: {board: Board}, x: number, y: number): "non
 				connections += 1;
 		}
 	}
-	console.log(connections, maxConnections);
 	if(connections === maxConnections) return "all";
 	if(connections === 1) return "none";
 	return "some";

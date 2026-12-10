@@ -1,0 +1,72 @@
+// Prometheus metrics (src/metrics.ts): with INTERPUNCT_METRICS_PORT set the bot serves
+// /metrics on 127.0.0.1 (port + shard id; 0 here). Checks the counters move and that the
+// output carries no ids and no content (plans/modernization.md, Phase 4).
+
+import net from "node:net";
+import { describe, expect, it } from "vitest";
+import { useBot } from "../harness/bot";
+
+async function freePort(): Promise<number> {
+	const srv = net.createServer();
+	await new Promise<void>(r => srv.listen(0, "127.0.0.1", r));
+	const port = (srv.address() as net.AddressInfo).port;
+	await new Promise(r => srv.close(r));
+	return port;
+}
+
+const port = await freePort();
+
+describe("metrics endpoint", () => {
+	const t = useBot({ env: { INTERPUNCT_METRICS_PORT: String(port) } });
+
+	async function scrape(): Promise<string> {
+		const res = await fetch(`http://127.0.0.1:${port}/metrics`);
+		expect(res.status).toBe(200);
+		expect(res.headers.get("content-type")).toMatch(/^text\/plain; version=0\.0\.4/);
+		return await res.text();
+	}
+	/** The value of one series, by its exact name+labels (0 if absent). */
+	function value(text: string, series: string): number {
+		const line = text.split("\n").find(l => l.startsWith(series + " "));
+		return line ? Number(line.slice(series.length + 1)) : 0;
+	}
+
+	it("counts commands, gateway events and REST calls, without ids or content", async () => {
+		const guild = t.discord.createGuild();
+		const general = guild.addChannel("general");
+		t.discord.deliverGuild(guild);
+
+		const before = await scrape();
+		const secret = "metrics-secret-content-4815162342";
+		let start = t.discord.mark();
+		t.discord.userSends(general, guild.owner, "ip!help " + secret);
+		await t.discord.waitForBotMessage(general, { after: start });
+		start = t.discord.mark();
+		t.discord.userSends(general, guild.owner, "ip!nosuchcommand " + secret);
+		await t.discord.waitForBotMessage(general, { after: start });
+		// the counters are bumped right after the reply is sent
+		await new Promise(r => setTimeout(r, 200));
+		const after = await scrape();
+
+		const delta = (s: string) => value(after, s) - value(before, s);
+		expect(delta(`interpunct_commands_total{kind="prefix_default",command="help",result="ok"}`)).toBe(1);
+		expect(delta(`interpunct_commands_total{kind="prefix_default",command="unknown",result="ok"}`)).toBe(1);
+		expect(delta(`interpunct_gateway_events_total{type="MESSAGE_CREATE"}`)).toBeGreaterThanOrEqual(2);
+		expect(delta(`interpunct_rest_requests_total{method="POST",route="/channels/:id/messages",status="200"}`)).toBeGreaterThanOrEqual(2);
+		expect(value(after, "interpunct_gateway_ready")).toBe(1);
+		expect(value(after, "process_resident_memory_bytes")).toBeGreaterThan(0);
+		expect(after).toMatch(/^nodejs_eventloop_lag_seconds\{quantile="0.99"\} /m);
+		// the edge's refusal counters exist from the start, so their alert rules have a series
+		expect(after).toContain(`interpunct_proxy_refused_total{reason="mention"} 0`);
+
+		// no snowflakes (ids are 17–20 digits), no content
+		expect(after).not.toMatch(/(?<![\d.])\d{17,20}(?![\d.])/);
+		expect(after).not.toContain(secret);
+		expect(after).not.toContain(guild.id);
+	});
+
+	it("serves nothing but GET /metrics", async () => {
+		expect((await fetch(`http://127.0.0.1:${port}/`)).status).toBe(404);
+		expect((await fetch(`http://127.0.0.1:${port}/metrics`, { method: "POST" })).status).toBe(404);
+	});
+});

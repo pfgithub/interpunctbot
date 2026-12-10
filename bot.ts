@@ -5,6 +5,8 @@ import { durationFormat } from "./src/durationFormat";
 import { initHelper } from "./src/ShardHelper";
 import { initializeTimedEvents } from "./src/fancy/lib/TimedEventsAt2";
 import { statePath } from "./src/paths";
+import { log } from "./src/log";
+import * as metrics from "./src/metrics";
 const client = new Discord.Client({
 	// DISCORD_API_URL lets the test harness point the bot at a fake Discord.
 	// The gateway URL is fetched over REST, so this redirects the gateway too.
@@ -73,8 +75,8 @@ function ignorePromise(_p: Promise<unknown>) {}
 
 export const docsGenMode = process.argv.includes("--gen-docs");
 
-console.log("Starting inter·punct bot");
-if (docsGenMode) console.log("] Docs gen mode active");
+log.info("Starting inter·punct bot");
+if (docsGenMode) log.info("] Docs gen mode active");
 if (!docsGenMode) {
 	const token = readToken();
 	if (!token)
@@ -84,9 +86,22 @@ if (!docsGenMode) {
 	ignorePromise(client.login(token));
 }
 
-client.on("rateLimit", rl => {
-	console.log("Client ratelimited", rl);
+// Metrics hook points (src/metrics.ts). The transport swap (Phase 6) re-attaches these
+// to @discordjs/ws / @discordjs/rest.
+client.on("raw", (packet: {t?: string | null}) => metrics.gatewayEvent(packet.t));
+client.on("shardReady", () => metrics.gatewayConnection("ready"));
+client.on("shardResume", () => metrics.gatewayConnection("resumed"));
+client.on("shardReconnecting", () => metrics.gatewayConnection("reconnecting"));
+client.on("shardDisconnect", (ev, id) => {
+	metrics.gatewayConnection("disconnected");
+	log.warn("gateway disconnected", {shard_id: id, code: ev.code});
 });
+client.rest.on("response", (req, res) => metrics.restResponse(req.method, req.path, res.status));
+client.rest.on("rateLimited", rl => {
+	metrics.restRateLimited(rl.global);
+	log.info("REST rate limited", {global: rl.global, route: metrics.routeTemplate(rl.route), wait_ms: rl.timeToReset});
+});
+metrics.setGatewayInfo(() => ({ping: client.ws.ping, ready: client.ws.status === Discord.Status.Ready}));
 client.on("ready", () => {
 	(async () => {
 		const pth = statePath(".restarting");
@@ -133,7 +148,7 @@ if (process.env.INTERPUNCT_HEARTBEAT) {
 		const ids = client.shard?.ids.join("-") ?? "0";
 		fs.mkdir(statePath("heartbeat"), {recursive: true})
 			.then(() => fs.writeFile(statePath("heartbeat", "shard-" + ids), String(Date.now()), "utf-8"))
-			.catch(e => console.log("heartbeat write failed", e));
+			.catch(e => log.warn("heartbeat write failed", {err: e}));
 	};
 	client.on("ready", beat);
 	setInterval(beat, 30_000).unref();

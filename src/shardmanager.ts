@@ -1,6 +1,7 @@
 import { ShardingManager } from "discord.js";
 import { readToken } from "./config";
 import { appPath } from "./paths";
+import { log, setLogShard } from "./log";
 
 // The manager doesn't hold or pass on the token: each shard reads it itself
 // (readToken() in src/config.ts, from the systemd credential in production), so it
@@ -25,10 +26,12 @@ const manager = new ShardingManager(appPath("built/index.js"), {
 	],
 });
 
-manager.spawn({timeout: -1}).catch(e => console.log("spawn error", e));
+setLogShard("manager");
+manager.spawn({timeout: -1}).catch(e => log.error("spawn error", {err: e}));
 manager.on("shardCreate", shard => {
-	console.log(`Launched shard ${shard.id}`);
-	// shard.
-shard.on("error", e => console.log("shard error", e));
+	log.info(`Launched shard ${shard.id}`);
+	shard.on("error", e => log.error("shard error", {shard_id: shard.id, err: e}));
+	// the manager respawns a shard whose process exited
+	shard.on("death", p => log.error("shard process exited", {shard_id: shard.id, code: "exitCode" in p ? p.exitCode : undefined}));
 });
 

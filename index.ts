@@ -44,6 +44,8 @@ import { discordErrorCode, reportError, startErrorReportRetention } from "./src/
 import { startGameRetention } from "./src/retention";
 import { Routes } from "discord.js";
 import { countEvent, countInvocation, countResult, flushUsage, startUsage, type InvocationKind } from "./src/usage";
+import { log, setLogShard } from "./src/log";
+import * as metrics from "./src/metrics";
 
 mdf(moment as any);
 
@@ -351,7 +353,7 @@ async function unknownCommandHandler(cmd: string, info: Info): Promise<"custom_c
 }
 
 async function updateActivity() {
-	console.log("Posting activity...");
+	log.debug("posting activity");
 	if (client.user) {
 		const count = await getGuilds(client);
 		client.user.setPresence({
@@ -386,7 +388,7 @@ async function updateActivity() {
 					// ^ or, post {guildCount: count on this shard, shardCount: count, shardId: number}
 				},
 			);
-			console.log("dbgg post success", await fres.text());
+			log.info("discord.bots.gg server count posted", {status: fres.status});
 		}
 		const tggToken = listingToken("top.gg");
 		if (count !== -1 && tggToken) {
@@ -404,10 +406,10 @@ async function updateActivity() {
 					}),
 				},
 			);
-			console.log("topgg post success", await fres.json());
+			log.info("top.gg server count posted", {status: fres.status});
 		}
 	}
-	console.log("Post succesful!");
+	log.debug("activity posted");
 	// if(process.env.NODE_ENV !== "production") return; // only production should post
 	// let options = {
 	// 	url: `https://bots.discord.pw/api/bots/${config.bdpid}/stats`,
@@ -425,10 +427,10 @@ export function shouldIgnore(user: Discord.User): boolean {
 	return user.bot && !globalConfig.testing?.users?.includes(user.id);
 }
 
-client.on("warn", console.log);
+client.on("warn", w => log.warn("discord.js warning", {warning: w}));
 
 client.on("ready", () => {
-	global.console.log("Ready");
+	log.info("Ready");
 	serverStartTime = new Date().getTime();
 	perr(updateActivity(), "activity update");
 
@@ -444,6 +446,10 @@ setInterval(() => perr(updateActivity(), "activity update"), 30 * 60 * 1000); //
 
 // Feature-usage counters (src/usage.ts): each shard writes its own rows.
 startUsage(client.shard?.ids[0] ?? 0);
+// Prometheus metrics (src/metrics.ts): with INTERPUNCT_METRICS_PORT set, shard N serves
+// /metrics on 127.0.0.1:(port + N).
+setLogShard(client.shard?.ids[0] ?? 0);
+metrics.startMetrics(client.shard?.ids[0] ?? 0);
 // systemd stops the service with SIGTERM to every process in it (KillMode=control-group),
 // so each shard gets it directly. Write the counters gathered since the last flush, then
 // exit (the default SIGTERM action would exit at once).
@@ -452,11 +458,11 @@ for (const signal of ["SIGTERM", "SIGINT"] as const) {
 	process.on(signal, () => {
 		if (shuttingDown) return;
 		shuttingDown = true;
-		console.log(`${signal}: writing usage counters, then exiting`);
+		log.info(`${signal}: writing usage counters, then exiting`);
 		// systemd's TimeoutStopSec is 30 s; don't hang on a stuck database
 		setTimeout(() => process.exit(0), 10_000).unref();
 		flushUsage()
-			.catch(e => console.log("usage flush failed", e))
+			.catch(e => log.error("usage flush failed", {err: e}))
 			.finally(() => process.exit(0));
 	});
 }
@@ -478,7 +484,7 @@ async function guildMemberAdd(
 ) {
 	if (member.partial) {
 		// partial is not supported
-		console.log("!!! PARTIAL MEMBER WAS AQUIRED IN A MEMBER ADD EVENT");
+		log.warn("partial member in a member add event");
 		await member.fetch();
 		if (!tsAssert<Discord.GuildMember>(member)) return;
 	}
@@ -532,8 +538,7 @@ function tsAssert<V>(a: any): a is V {
 }
 
 export function assertNever(value: never): never {
-	console.log(value);
-	throw new Error("Never!");
+	throw new Error("Never! " + JSON.stringify(value));
 }
 
 async function runEvent(
@@ -584,11 +589,7 @@ client.on("guildMemberRemove", member => {
 		(async () => {
 			if (member.partial) {
 				// partial is not supported
-				console.log(
-					"!!! PARTIAL MEMBER WAS AQUIRED IN A MEMBER REMOVE EVENT",
-					"the member is:",
-					member.toString(),
-				);
+				log.warn("partial member in a member remove event", {guild: member.guild?.id, user: member.id});
 			}
 			if (!member.guild) return;
 			const db = new Database(member.guild.id); // it seems bad creating these objects just to forget them immediately
@@ -639,7 +640,7 @@ export function logCommand(
 	author_id: string | undefined,
 	route: string,
 ): void {
-	console.log(`[cmd] guild=${guild_id || "DM"} channel=${channel_id ?? "-"} user=${author_id ?? "-"} route=${JSON.stringify(route)}`);
+	log.info(`[cmd] guild=${guild_id || "DM"} channel=${channel_id ?? "-"} user=${author_id ?? "-"} route=${JSON.stringify(route)}`);
 }
 
 function countTextCommand(kind: InvocationKind, name: string, guildId: string | undefined): void {
@@ -654,7 +655,7 @@ function countTextCommand(kind: InvocationKind, name: string, guildId: string | 
 async function onMessage(msg: Discord.Message | Discord.PartialMessage) {
 	if (msg.partial) {
 		// partial is not supported
-		console.log("!!! PARTIAL MESSAGE WAS AQUIRED IN A MESSAGE EVENT");
+		log.warn("partial message in a message event");
 		await msg.fetch();
 		if (!tsAssert<Discord.Message>(msg)) return;
 	}
@@ -841,7 +842,7 @@ async function onMessage(msg: Discord.Message | Discord.PartialMessage) {
 			countTextCommand(kind, name, guildId);
 			matchingCommandData.handler(matchingCommandArgs, info)
 				.then(result => countResult(kind, name, result, guildId))
-				.catch(e => console.error(e));
+				.catch(e => log.error("command handler failed", {err: e}));
 		} else {
 			logCommand(msg.guild?.id, msg.channel.id, msg.author.id, "unknown");
 			ilt(unknownCommandHandler(commandText, info), "command handler")
@@ -852,7 +853,7 @@ async function onMessage(msg: Discord.Message | Discord.PartialMessage) {
 					countTextCommand(kind, name, guildId);
 					countResult(kind, name, result.error ? "error" : "ok", guildId);
 				})
-				.catch(e => console.error(e));
+				.catch(e => log.error("command handler failed", {err: e}));
 		}
 	}
 }
@@ -871,7 +872,7 @@ client.ws.on(d.GatewayDispatchEvents.MessageCreate, (msg: d.GatewayMessageCreate
 });
 
 client.on("disconnect", () => {
-	console.log("Bot disconnected!");
+	log.warn("Bot disconnected!");
 });
 
 let handlingCount = 0;
@@ -882,7 +883,7 @@ let handlingCount = 0;
 // any more messages
 client.on("messageCreate", msg => {
 	if (handlingCount > Infinity) 
-		return console.log("Handling too many messages, skipping one.");
+		return log.warn("Handling too many messages, skipping one.");
 	perr(
 		(async () => {
 			// const myid = msgid++;
@@ -1046,7 +1047,6 @@ async function rankingMessageReactionAdd(
 			}); // TODO simplified info things for sending successes and failures to channels but that can specify a user to reply to
 			return true;
 		}
-		console.log("Ranking", msg.author.toString());
 		if (member.roles.cache.has(roleID)) {
 			rolesAlreadyGiven.push(role);
 			continue;
@@ -1124,7 +1124,7 @@ client.on("messageReactionAdd", (reaction, user) => {
 });
 
 client.on("guildCreate", guild => {
-	if(guild.available) global.console.log(`_ Joined guild ${guild.name} (${guild.nameAcronym})`);
+	if(guild.available) log.info("[guild] joined", {guild: guild.id, members: guild.memberCount});
 });
 
 client.on("guildDelete", guild => {
@@ -1171,7 +1171,8 @@ ${message.stack || "errno"}
 }
 
 process.on("unhandledRejection", (reason: any, p) => {
-	console.log("UNHANDLED REJECTON.", reason, p);
+	metrics.unhandledRejection();
+	log.error("unhandled rejection", {err: reason});
 	// process.exit(1);
 	// console.log(p);
 	// console.log(reason);
@@ -1181,16 +1182,13 @@ process.on("unhandledRejection", (reason: any, p) => {
 
 export async function sendMessageToErrorReportingChannel(message: string): Promise<void> {
 	// !!!! SHARDING: this does not work with sharding
-	console.log(message);
+	log.error(message);
 
 	// const serverID = globalConfig.errorReporting?.server; // this could be used to make sure this is the right shard. right now error reporting will not yet work across shards. or it could just be unused and channelid could be used for shards.
 	const channelID = globalConfig.errorReporting?.channel;
 
 	if (!channelID) {
-		console.log(message);
-		console.log(
-			"!!! VERYBAD !!! Error reporting not set up in config. Nowhere to report errors.",
-		);
+		log.warn("error reporting channel not configured; the report above was not sent");
 		return;
 	}
 
@@ -1200,7 +1198,7 @@ export async function sendMessageToErrorReportingChannel(message: string): Promi
 		)! as Discord.TextChannel;
 		await channel.send(message);
 	} catch (e) {
-		console.log("Failed to report. Not Exiting.");
+		log.warn("could not send to the error reporting channel", {err: e});
 		// process.exit(1); // if an error message failed to report, it is likely the bot can no longer reach discord or something else bad happened
 	}
 }

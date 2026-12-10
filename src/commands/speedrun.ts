@@ -27,6 +27,7 @@ import { messages } from "../../messages";
 import * as nr from "../NewRouter";
 
 import moment from "moment";
+import { log } from "../log";
 
 const ctime = () => Date.now();
 
@@ -111,9 +112,7 @@ type Game = {
 async function getGamesFrom({ abbreviation }: { abbreviation: string }) {
 	const startTime = ctime();
 	const gameData = await getURL`https://www.speedrun.com/api/v1/games?abbreviation=${abbreviation}&embed=categories`;
-	console.log(
-		`Getting games for abbreviation took ${ctime() - startTime}ms.`,
-	);
+	log.debug("speedrun: got games", {ms: ctime() - startTime});
 	return gameData as {
 		data: (Game & { categories: { data: Category[] } })[],
 	};
@@ -136,7 +135,7 @@ async function getCategoriesFromGameID(id: string) {
 	const res: {
 		data: Category[],
 	} = await getURL`https://www.speedrun.com/api/v1/games/${id}/categories`;
-	console.log(`Getting categories for game took ${ctime() - startTime}ms.`);
+	log.debug("speedrun: got categories", {ms: ctime() - startTime});
 	res.data = res.data.filter(cat => cat.type === "per-game");
 	return res;
 }
@@ -336,7 +335,7 @@ async function displayLeaderboard(
 	${run.comment || "No comment"}
 	`;
 	mb.footer.tag`Took ${`${ctime() - startTime}`} ms`;
-	console.log(`Finished loading leaderboard in ${ctime() - startTime} ms`);
+	log.debug("speedrun: loaded leaderboard", {ms: ctime() - startTime});
 
 	const assetIcon =
 		actualGameData.assets[

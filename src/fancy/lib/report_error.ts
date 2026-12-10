@@ -1,5 +1,7 @@
 import crypto from "crypto";
 import { globalKnex } from "../../db";
+import { log } from "../../log";
+import { errorReported } from "../../metrics";
 
 // Error reports go to the `error_reports` table, deduplicated per guild by a
 // fingerprint of (source, error message, top stack frame), with a count and
@@ -117,15 +119,16 @@ export function reportError(guild_id: string, source: string, errorv: unknown, c
 		if (typeof shown === "string" && context.error_code == null) context = { ...context, error_code: shown };
 		const ctx = cleanContext(context);
 
-		console.log(`[error] source=${source} guild=${guild_id}${code !== undefined ? " code=" + code : ""} message=${JSON.stringify(clip(message, 120))} ctx=${ctx}`);
-		if (process.env.NODE_ENV !== "production" && stack) console.log(stack);
+		errorReported(source);
+		log.error(`[error] source=${source} guild=${guild_id}${code !== undefined ? " code=" + code : ""} message=${JSON.stringify(clip(message, 120))} ctx=${ctx}`);
+		if (process.env.NODE_ENV !== "production" && stack) log.info(stack);
 
 		saveReport({ guild: guild_id, fingerprint, source: clip(source, 100), message, stack, context: ctx }, Date.now())
 			.catch(err => {
-				console.log("[error] failed to save error report:", (err as Error)?.message);
+				log.error("[error] failed to save error report", {err});
 			});
 	} catch (err) {
-		console.log("[error] failed to report error:", (err as Error)?.message);
+		log.error("[error] failed to report error", {err});
 	}
 }
 
@@ -141,8 +144,8 @@ export function startErrorReportRetention(): void {
 	if (purgeTimer) return;
 	const purge = () => {
 		purgeOldErrorReports().then(n => {
-			if (n > 0) console.log(`[error] purged ${n} old error reports`);
-		}).catch(e => console.log("[error] failed to purge old error reports:", (e as Error)?.message));
+			if (n > 0) log.info(`[error] purged ${n} old error reports`);
+		}).catch(e => log.error("[error] failed to purge old error reports", {err: e}));
 	};
 	purge();
 	purgeTimer = setInterval(purge, PURGE_INTERVAL_MS);

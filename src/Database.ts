@@ -7,6 +7,7 @@ await db.getPrefix(guild.id, prefix)
 import { globalKnex } from "./db";
 import { nullProto } from "./safekeys";
 import { logError } from "..";
+import { log } from "./log";
 
 type GuildData = { [key in keyof Fields]?: Fields[key] };
 
@@ -127,7 +128,7 @@ export function tryParse<T>(json: string | undefined, defaultValue: T): T {
 		return JSON.parse(json);
 	} catch (e) {
 		// don't log the value: it's server configuration
-		console.log(`!! JSON PARSE FAILED (${json.length} chars) !!`);
+		log.error("JSON parse failed", {chars: json.length});
 		logError(new Error(`Malformed JSON (${json.length} chars)`));
 		return defaultValue;
 	}
