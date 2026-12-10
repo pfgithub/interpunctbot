@@ -20,7 +20,7 @@ in
 
   # ---- the bot ------------------------------------------------------------------------
   # Secrets are NOT in this repository: they are root-only files the owner creates on the
-  # server in /var/lib/interpunct-secrets (runbook step "Create the secrets"). Optional
+  # server in /var/lib/interpunct-secrets (runbook, "Secrets"). Optional
   # ones (listing tokens, heartbeat URL, backup password) just switch their feature off
   # while they're missing.
   services.interpunct = {
