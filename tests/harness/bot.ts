@@ -141,6 +141,9 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 	};
 
 	await bot.waitForOutput(/^Ready$/m);
+	// slash command registration runs after Ready; let it finish so its REST calls
+	// don't land in the first test's window
+	await bot.waitForOutput(/^(Slash commands up to date!|Not updating slash commands)/m);
 	return bot;
 }
 
