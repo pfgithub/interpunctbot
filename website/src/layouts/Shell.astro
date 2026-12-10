@@ -1,0 +1,178 @@
+---
+// The page shell, in the old interpunct.info outline: a Discord-style server sidebar
+// (banner, # channels, a HELP category whose channels hold their pages like threads),
+// a channel top bar, and the page as the channel's content.
+import { getCollection } from "astro:content";
+import sidebar from "../generated/sidebar.json";
+import "../styles/site.css";
+
+interface Props { title: string, description?: string, path: string }
+const { title, description, path } = Astro.props;
+
+type Item = { label: string, link: string, children?: Item[] };
+type Section = { title?: string, collapsed?: boolean, items: Item[] };
+const sections = sidebar as Section[];
+
+const isActive = (link: string) => link === path;
+const isOpen = (item: Item) => isActive(item.link) || (item.children ?? []).some(c => path.startsWith(c.link) || isActive(c.link));
+const sectionOpen = (s: Section) => !s.collapsed || s.items.some(i => isActive(i.link));
+
+const existing = new Set((await getCollection("docs")).map(p => p.data.path));
+const crumbs = path.split("/").filter(Boolean).map((part, i, all) => ({ part, href: "/" + all.slice(0, i + 1).join("/") + "/" }));
+const pageTitle = title === "Home" ? "inter·punct bot" : `${title} | inter·punct bot`;
+const channelName = path === "/" ? "home" : title.toLowerCase();
+---
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>{pageTitle}</title>
+	{description && <meta name="description" content={description} />}
+	<link rel="canonical" href={new URL(path, Astro.site)} />
+	<meta property="og:title" content={title} />
+	{description && <meta property="og:description" content={description} />}
+	<meta property="og:image" content={new URL("/logo.png", Astro.site)} />
+	<meta name="theme-color" content="#f04747" />
+	<link rel="icon" href="/favicon.ico" sizes="any" />
+	<link rel="icon" type="image/svg+xml" href="/logo.svg" />
+	<link rel="apple-touch-icon" href="/apple-icon-180x180.png" />
+	<link rel="manifest" href="/manifest.json" />
+	<link rel="preload" href="/font/Whitney400.woff" as="font" type="font/woff" crossorigin />
+	<script is:inline>
+		// theme before first paint: dark like Discord (and the old site) unless light was chosen
+		try {
+			if (localStorage.getItem("ip-theme") === "light") document.documentElement.dataset.theme = "light";
+		} catch (e) { /* storage blocked: stay dark */ }
+	</script>
+	<script is:inline src="/syntax.js" defer></script>
+</head>
+<body>
+	<a href="#main-content" class="skip-link">Skip to content</a>
+	<nav class="sidebar" id="sidebar" aria-label="Site">
+		<a class="banner" href="/">
+			<span class="banner-name">inter·punct bot</span>
+			<img class="banner-logo" src="/logo.svg" alt="" width="96" height="96" />
+		</a>
+		<div class="channels">
+			{sections.map(section => (
+				section.title ? (
+					<details class="category" open={sectionOpen(section)}>
+						<summary><svg class="category-arrow" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg>{section.title}</summary>
+						<ul>
+							{section.items.map(item => (
+								<li>
+									<a class:list={["channel", { active: isActive(item.link) }]} href={item.link} aria-current={isActive(item.link) ? "page" : undefined}><span class="hash" aria-hidden="true">#</span>{item.label}</a>
+									{item.children && item.children.length > 0 && isOpen(item) && (
+										<ul class="threads">
+											{item.children.map(child => (
+												<li><a class:list={["thread", { active: isActive(child.link) }]} href={child.link} aria-current={isActive(child.link) ? "page" : undefined}>{child.label}</a></li>
+											))}
+										</ul>
+									)}
+								</li>
+							))}
+						</ul>
+					</details>
+				) : (
+					<ul>
+						{section.items.map(item => (
+							<li><a class:list={["channel", { active: isActive(item.link) }]} href={item.link} aria-current={isActive(item.link) ? "page" : undefined}><span class="hash" aria-hidden="true">#</span>{item.label}</a></li>
+						))}
+					</ul>
+				)
+			))}
+		</div>
+	</nav>
+	<div class="clickaway" id="clickaway" hidden></div>
+	<div class="main">
+		<header class="topbar">
+			<button class="icon-button show-sidebar" id="show-sidebar" aria-label="Show navigation" aria-controls="sidebar" aria-expanded="false">
+				<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+			</button>
+			<span class="topbar-hash" aria-hidden="true">#</span>
+			<span class="topbar-channel">{channelName}</span>
+			<span class="vdivider" aria-hidden="true"></span>
+			<a class="topbar-link" href="/invite/">Add to your server</a>
+			<span class="topbar-spacer"></span>
+			<button class="search-button" id="search-button" aria-label="Search" aria-keyshortcuts="Control+K /">
+				<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.7 20.3 16.6 15.2A7.5 7.5 0 1 0 15.2 16.6l5.1 5.1zM4 10.5a6.5 6.5 0 1 1 13 0 6.5 6.5 0 0 1-13 0z"/></svg>
+				<span>Search</span>
+			</button>
+			<button class="icon-button" id="theme-button" aria-label="Switch light/dark theme">
+				<svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0-5h0v3h0zM11 2h2v3h-2zm0 17h2v3h-2zM2 11h3v2H2zm17 0h3v2h-3zM4.2 5.6l1.4-1.4 2.1 2.1-1.4 1.4zm12.1 12.1 1.4-1.4 2.1 2.1-1.4 1.4zM4.2 18.4l2.1-2.1 1.4 1.4-2.1 2.1zM16.3 6.3l2.1-2.1 1.4 1.4-2.1 2.1z"/></svg>
+				<svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 15.3A8 8 0 0 1 8.7 4 8.5 8.5 0 1 0 20 15.3z"/></svg>
+			</button>
+		</header>
+		<main id="main-content" class="content">
+			{crumbs.length > 1 && (
+				<nav class="crumbs" aria-label="Breadcrumb">
+					{crumbs.map((c, i) => (<>/{existing.has(c.href) ? <a href={c.href} aria-current={i === crumbs.length - 1 ? "page" : undefined}>{c.part}</a> : <span>{c.part}</span>}</>))}
+				</nav>
+			)}
+			<article class="prose" data-pagefind-body>
+				<h1>{title}</h1>
+				<slot />
+			</article>
+			<footer class="footer">
+				<a href="/privacy/">privacy</a> · <a href="/tos/">terms</a> · <a href="/support/">support server</a> · <a href="/invite/">invite</a>
+			</footer>
+		</main>
+	</div>
+	<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+		<div id="search"></div>
+		<form method="dialog"><button class="search-close">Close</button></form>
+	</dialog>
+	<script is:inline>
+		(() => {
+			const sidebar = document.getElementById("sidebar");
+			const away = document.getElementById("clickaway");
+			const show = document.getElementById("show-sidebar");
+			const setOpen = open => {
+				sidebar.classList.toggle("shown", open);
+				away.hidden = !open;
+				show.setAttribute("aria-expanded", String(open));
+			};
+			show.addEventListener("click", () => setOpen(true));
+			away.addEventListener("click", () => setOpen(false));
+			document.addEventListener("keydown", e => { if (e.key === "Escape") setOpen(false); });
+			const list = sidebar.querySelector(".channels");
+			const active = sidebar.querySelector(".active");
+			if (active && active.offsetTop + active.offsetHeight > list.clientHeight) list.scrollTop = active.offsetTop - list.clientHeight / 2;
+
+			document.getElementById("theme-button").addEventListener("click", () => {
+				const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+				document.documentElement.dataset.theme = next;
+				try { localStorage.setItem("ip-theme", next); } catch (e) { /* private mode */ }
+			});
+
+			// Pagefind search, loaded on first use
+			const dialog = document.getElementById("search-dialog");
+			let loaded = false;
+			const openSearch = () => {
+				if (!loaded) {
+					loaded = true;
+					const css = document.createElement("link");
+					css.rel = "stylesheet"; css.href = "/pagefind/pagefind-ui.css";
+					document.head.append(css);
+					const js = document.createElement("script");
+					js.src = "/pagefind/pagefind-ui.js";
+					js.onload = () => {
+						new PagefindUI({ element: "#search", showSubResults: true, showImages: false, autofocus: true });
+						dialog.querySelector("input")?.focus();
+					};
+					document.head.append(js);
+				}
+				dialog.showModal();
+				dialog.querySelector("input")?.focus();
+			};
+			document.getElementById("search-button").addEventListener("click", openSearch);
+			document.addEventListener("keydown", e => {
+				const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName ?? "");
+				if ((e.key === "k" && (e.ctrlKey || e.metaKey)) || (e.key === "/" && !typing)) { e.preventDefault(); openSearch(); }
+			});
+			dialog.addEventListener("click", e => { if (e.target === dialog) dialog.close(); });
+		})();
+	</script>
+</body>
+</html>

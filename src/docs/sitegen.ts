@@ -228,7 +228,7 @@ function recordedExampleHTML(ex: RecordedExample): string {
 
 // ------------------------------------------------------------------ pages
 
-type Page = { file: string, title: string, description: string, body: string, sidebarLabel?: string };
+type Page = { file: string, path: string, title: string, description: string, body: string };
 
 function frontmatter(p: { title: string, description: string, extra?: string }): string {
 	const y = (s: string) => JSON.stringify(s);
@@ -316,6 +316,13 @@ function fileFor(docsPath: string, all: string[]): string {
 	return docsURLPath(docsPath).slice(1) + (isParent ? "/index.md" : ".md");
 }
 
+/** In docs markup a single newline is a line break; in Markdown it isn't, so mark it as a hard break. */
+function hardBreaks(md: string): string {
+	const plain = (l: string) => l.trim() !== "" && !/^\s*([-#|<>]|\d+\.|```)/.test(l);
+	const lines = md.split("\n");
+	return lines.map((l, i) => plain(l) && i + 1 < lines.length && plain(lines[i + 1]) ? l + "\\" : l).join("\n");
+}
+
 /** Summary lines come out as separate paragraphs; join consecutive ones into one list. */
 function tightLists(md: string): string {
 	return md.replace(/^(- [^\n]*)\n\n(?=- )/gm, "$1\n").replace(/^(- [^\n]*)\n\n(?=- )/gm, "$1\n");
@@ -352,39 +359,39 @@ export async function generateSite(outDir: string): Promise<void> {
 			: dgToSite(page.body);
 		// the page title is the frontmatter title; drop a leading duplicate heading
 		body = body.replace(/^\s*## [^\n]*\n/, "");
-		pages.push({ file: fileFor(docsPath, paths), title, description, body });
+		pages.push({ file: fileFor(docsPath, paths), path: siteURL(docsPath), title, description, body });
 	}
-	pages.push({ file: "help/slash-commands.md", title: "All slash commands", description: "Every slash command inter·punct registers", body: slashReferencePage() });
+	pages.push({ file: "help/slash-commands.md", path: "/help/slash-commands/", title: "All slash commands", description: "Every slash command inter·punct registers", body: slashReferencePage() });
 
 	for (const p of pages) {
-		const extra = p.file === "index.md" ? "template: splash\nhero:\n  tagline: A Discord bot with games, tickets, autodelete, quick ranks and more.\n  actions:\n    - text: Invite inter·punct\n      link: /invite/\n      icon: right-arrow\n    - text: Commands\n      link: /help/\n      variant: minimal\n" : "";
-		const full = frontmatter({ title: p.title, description: p.description, extra }) + tightLists(finishText(p.body).replace(/\n{3,}/g, "\n\n")).trim() + "\n";
+		const full = frontmatter({ title: p.title, description: p.description, extra: `path: ${JSON.stringify(p.path)}\n` }) + hardBreaks(tightLists(finishText(p.body).replace(/\n{3,}/g, "\n\n"))).trim() + "\n";
 		const file = path.join(contentDir, p.file);
 		await fs.mkdir(path.dirname(file), { recursive: true });
 		await fs.writeFile(file, full, "utf-8");
 	}
 
-	// sidebar: the old site's order, then every command page under its category
-	const label = (docsPath: string) => globalCommandHelp[docsPath]?.name ?? plainTitle(globalDocs[docsPath].summaries.title);
-	const top = ["/about", "/updates", "/privacy", "/tos"].filter(p => globalDocs[p]);
-	const categories = ["/help/configuration", "/help/games", "/help/buttons", "/help/ticket", "/help/emoji", "/help/messages",
-		"/help/channels", "/help/administration", "/help/customcommands", "/help/speedrun", "/help/fun", "/help/quickrank", "/help/autodelete"];
-	const used = new Set<string>(["/index", "/help", ...top, ...categories]);
-	const children = (cat: string) => paths.filter(p => p.startsWith(cat + "/") && !used.has(p));
-	const sidebar: unknown[] = [
-		...top.map(p => ({ label: label(p), link: siteURL(p) })),
-		{ label: "Commands", items: [
-			{ label: "Overview", link: "/help/" },
-			{ label: "All slash commands", link: "/help/slash-commands/" },
-			...categories.filter(c => globalDocs[c]).map(c => {
-				const kids = children(c);
-				kids.forEach(k => used.add(k));
-				return { label: label(c), collapsed: true, items: [{ label: "Overview", link: siteURL(c) }, ...kids.map(k => ({ label: label(k), link: siteURL(k) }))] };
-			}),
-		] },
-	];
+	// sidebar, in the old site's outline (docgen sidebar.json): a few channels, then the HELP
+	// category; each help channel lists its pages under it, like threads
+	type Item = { label: string, link: string, children?: Item[] };
+	const label = (docsPath: string) => (globalCommandHelp[docsPath]?.name ?? plainTitle(globalDocs[docsPath].summaries.title)).toLowerCase();
+	const top: [string, string?][] = [["/index", "home"], ["/about"], ["/updates"], ["/privacy"], ["/tos"]];
+	const categories: [string, string?][] = [["/help/configuration"], ["/help/games"], ["/help/buttons"], ["/help/ticket"], ["/help/emoji"],
+		["/help/messages"], ["/help/channels"], ["/help/administration"], ["/help/customcommands", "custom commands"],
+		["/help/speedrun", "speedrun.com"], ["/help/fun"], ["/help/quickrank"], ["/help/autodelete"]];
+	const used = new Set<string>(["/help", ...top.map(t => t[0]), ...categories.map(c => c[0])]);
+	const item = ([p, name]: [string, string?]): Item => ({ label: name ?? label(p), link: siteURL(p) });
+	const helpItems: Item[] = [{ label: "overview", link: "/help/" }, { label: "all slash commands", link: "/help/slash-commands/" }];
+	for (const c of categories.filter(cat => globalDocs[cat[0]])) {
+		const kids = paths.filter(p => p.startsWith(c[0] + "/") && !used.has(p));
+		kids.forEach(k => used.add(k));
+		helpItems.push({ ...item(c), children: kids.map(k => item([k])) });
+	}
 	const rest = paths.filter(p => !used.has(p) && p.startsWith("/help/"));
-	if (rest.length) (sidebar[sidebar.length - 1] as { items: unknown[] }).items.push({ label: "More", collapsed: true, items: rest.map(k => ({ label: label(k), link: siteURL(k) })) });
+	const sidebar = [
+		{ items: top.filter(t => globalDocs[t[0]]).map(item) },
+		{ title: "help", items: helpItems },
+		{ title: "more", collapsed: true, items: rest.map(k => item([k])) },
+	];
 	await fs.mkdir(generatedDir, { recursive: true });
 	await fs.writeFile(path.join(generatedDir, "sidebar.json"), JSON.stringify(sidebar, null, "\t") + "\n", "utf-8");
 

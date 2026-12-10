@@ -1,5 +1,5 @@
 name: Deploy interpunct.info
-# Builds website/ (Astro Starlight; pages generated from the bot's code, see
+# Builds website/ (Astro + Pagefind; pages generated from the bot's code, see
 # plans/modernization.md Phase 5) and deploys it to GitHub Pages. Needs the repository's
 # Pages source set to "GitHub Actions" (plans/deploy-runbook.md, "Website").
 on:

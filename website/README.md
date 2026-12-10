@@ -1,6 +1,7 @@
 # interpunct.info
 
-Astro Starlight site, deployed to GitHub Pages by `.github/workflows/pages.yml`.
+Astro site in the old interpunct.info outline (Discord-like server sidebar and channel top bar,
+`src/layouts/Shell.astro`, `src/styles/site.css`), with Pagefind search, deployed to GitHub Pages by `.github/workflows/pages.yml`.
 
 - `src/content/docs/`: **generated** from the bot's code by `npm run docs:gen` (repository
   root; `src/docs/sitegen.ts`). Edit the command definitions and docs pages in `src/`, not these
@@ -9,10 +10,11 @@ Astro Starlight site, deployed to GitHub Pages by `.github/workflows/pages.yml`.
 - `src/generated/`: also generated: `sidebar.json`, `bot-pages.json` (every page the bot links to),
   `examples.json` (recorded by `tests/scenarios/docs-examples.test.ts`).
 - `redirects.json`: short URLs (`/support`, `/invite`, old arg pages) → targets.
+- `src/generated/sidebar.json`: the sidebar (generated, in the old site's order).
 - `public/syntax.js`: the slash / `ip!` text syntax toggle (`?syntax=text`, remembered in the browser).
 - `scripts/check-links.mjs`: link checker over `dist/`, the redirects and the bot's source.
 
 ```
-npm ci && npm run dev        # preview at localhost:4321
+npm ci && npm run dev        # preview at localhost:4321 (search needs a build)
 npm run build && npm run check-links
 ```

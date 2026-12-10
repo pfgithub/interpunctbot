@@ -1,59 +1,53 @@
 [
 	{
-		"label": "about inter·punct",
-		"link": "/about/"
-	},
-	{
-		"label": "Updates",
-		"link": "/updates/"
-	},
-	{
-		"label": "Privacy",
-		"link": "/privacy/"
-	},
-	{
-		"label": "Terms of Service",
-		"link": "/tos/"
-	},
-	{
-		"label": "Commands",
 		"items": [
 			{
-				"label": "Overview",
+				"label": "home",
+				"link": "/"
+			},
+			{
+				"label": "about inter·punct",
+				"link": "/about/"
+			},
+			{
+				"label": "updates",
+				"link": "/updates/"
+			},
+			{
+				"label": "privacy",
+				"link": "/privacy/"
+			},
+			{
+				"label": "terms of service",
+				"link": "/tos/"
+			}
+		]
+	},
+	{
+		"title": "help",
+		"items": [
+			{
+				"label": "overview",
 				"link": "/help/"
 			},
 			{
-				"label": "All slash commands",
+				"label": "all slash commands",
 				"link": "/help/slash-commands/"
 			},
 			{
-				"label": "Configuration",
-				"collapsed": true,
-				"items": [
-					{
-						"label": "Overview",
-						"link": "/help/configuration/"
-					}
-				]
+				"label": "configuration",
+				"link": "/help/configuration/",
+				"children": []
 			},
 			{
-				"label": "Games",
-				"collapsed": true,
-				"items": [
-					{
-						"label": "Overview",
-						"link": "/help/games/"
-					}
-				]
+				"label": "games",
+				"link": "/help/games/",
+				"children": []
 			},
 			{
-				"label": "Buttons",
-				"collapsed": true,
-				"items": [
-					{
-						"label": "Overview",
-						"link": "/help/buttons/"
-					},
+				"label": "buttons",
+				"link": "/help/buttons/",
+				"children": [
 					{
 						"label": "editpanel",
 						"link": "/help/buttons/editpanel/"
@@ -73,13 +67,9 @@
 				]
 			},
 			{
-				"label": "Tickets",
-				"collapsed": true,
-				"items": [
-					{
-						"label": "Overview",
-						"link": "/help/ticket/"
-					},
+				"label": "tickets",
+				"link": "/help/ticket/",
+				"children": [
 					{
 						"label": "ticket autoclose",
 						"link": "/help/ticket/autoclose/"
@@ -125,7 +115,7 @@
 						"link": "/help/ticket/ping/"
 					},
 					{
-						"label": "Ticket Setup",
+						"label": "ticket setup",
 						"link": "/help/ticket/setup/"
 					},
 					{
@@ -139,13 +129,9 @@
 				]
 			},
 			{
-				"label": "Emoji",
-				"collapsed": true,
-				"items": [
-					{
-						"label": "Overview",
-						"link": "/help/emoji/"
-					},
+				"label": "emoji",
+				"link": "/help/emoji/",
+				"children": [
 					{
 						"label": "emoji inspect",
 						"link": "/help/emoji/inspect/"
@@ -161,13 +147,9 @@
 				]
 			},
 			{
-				"label": "Welcome/Goodbye Messages",
-				"collapsed": true,
-				"items": [
-					{
-						"label": "Overview",
-						"link": "/help/messages/"
-					},
+				"label": "welcome/goodbye messages",
+				"link": "/help/messages/",
+				"children": [
 					{
 						"label": "messages remove goodbye",
 						"link": "/help/messages/remove-goodbye/"
@@ -187,13 +169,9 @@
 				]
 			},
 			{
-				"label": "Channels",
-				"collapsed": true,
-				"items": [
-					{
-						"label": "Overview",
-						"link": "/help/channels/"
-					},
+				"label": "channels",
+				"link": "/help/channels/",
+				"children": [
 					{
 						"label": "pinbottom",
 						"link": "/help/channels/pinbottom/"
@@ -213,13 +191,9 @@
 				]
 			},
 			{
-				"label": "Administration",
-				"collapsed": true,
-				"items": [
-					{
-						"label": "Overview",
-						"link": "/help/administration/"
-					},
+				"label": "administration",
+				"link": "/help/administration/",
+				"children": [
 					{
 						"label": "autoban add",
 						"link": "/help/administration/autoban/add/"
@@ -235,19 +209,15 @@
 				]
 			},
 			{
-				"label": "Custom Commands",
-				"collapsed": true,
-				"items": [
-					{
-						"label": "Overview",
-						"link": "/help/customcommands/"
-					},
+				"label": "custom commands",
+				"link": "/help/customcommands/",
+				"children": [
 					{
 						"label": "command add",
 						"link": "/help/customcommands/add/"
 					},
 					{
-						"label": "Quote Lists",
+						"label": "quote lists",
 						"link": "/help/customcommands/quotes/"
 					},
 					{
@@ -269,13 +239,9 @@
 				]
 			},
 			{
-				"label": "Speedrun",
-				"collapsed": true,
-				"items": [
-					{
-						"label": "Overview",
-						"link": "/help/speedrun/"
-					},
+				"label": "speedrun.com",
+				"link": "/help/speedrun/",
+				"children": [
 					{
 						"label": "speedrun disable",
 						"link": "/help/speedrun/disable/"
@@ -303,13 +269,9 @@
 				]
 			},
 			{
-				"label": "Fun",
-				"collapsed": true,
-				"items": [
-					{
-						"label": "Overview",
-						"link": "/help/fun/"
-					},
+				"label": "fun",
+				"link": "/help/fun/",
+				"children": [
 					{
 						"label": "accept all",
 						"link": "/help/fun/accept-all/"
@@ -465,13 +427,9 @@
 				]
 			},
 			{
-				"label": "Quickrank",
-				"collapsed": true,
-				"items": [
-					{
-						"label": "Overview",
-						"link": "/help/quickrank/"
-					},
+				"label": "quickrank",
+				"link": "/help/quickrank/",
+				"children": [
 					{
 						"label": "quickrank list",
 						"link": "/help/quickrank/list/"
@@ -501,7 +459,7 @@
 						"link": "/help/quickrank/role/"
 					},
 					{
-						"label": "Quickrank Setup",
+						"label": "quickrank setup",
 						"link": "/help/quickrank/setup/"
 					},
 					{
@@ -511,13 +469,9 @@
 				]
 			},
 			{
-				"label": "Autodelete",
-				"collapsed": true,
-				"items": [
-					{
-						"label": "Overview",
-						"link": "/help/autodelete/"
-					},
+				"label": "autodelete",
+				"link": "/help/autodelete/",
+				"children": [
 					{
 						"label": "autodelete add",
 						"link": "/help/autodelete/add/"
@@ -559,236 +513,236 @@
 						"link": "/help/autodelete/restrict/"
 					}
 				]
+			}
+		]
+	},
+	{
+		"title": "more",
+		"collapsed": true,
+		"items": [
+			{
+				"label": "about",
+				"link": "/help/about/"
 			},
 			{
-				"label": "More",
-				"collapsed": true,
-				"items": [
-					{
-						"label": "about",
-						"link": "/help/about/"
-					},
-					{
-						"label": "Autoban",
-						"link": "/help/autoban/"
-					},
-					{
-						"label": "settings",
-						"link": "/help/depricated/settings/"
-					},
-					{
-						"label": "settings autospacechannels",
-						"link": "/help/depricated/settings/autospacechannels/"
-					},
-					{
-						"label": "settings commandfailuremessages",
-						"link": "/help/depricated/settings/commandfailuremessages/"
-					},
-					{
-						"label": "settings discmoji",
-						"link": "/help/depricated/settings/discmoji/"
-					},
-					{
-						"label": "settings events",
-						"link": "/help/depricated/settings/events/"
-					},
-					{
-						"label": "settings lists",
-						"link": "/help/depricated/settings/lists/"
-					},
-					{
-						"label": "settings logging",
-						"link": "/help/depricated/settings/logging/"
-					},
-					{
-						"label": "settings namescreening",
-						"link": "/help/depricated/settings/namescreening/"
-					},
-					{
-						"label": "settings prefix",
-						"link": "/help/depricated/settings/prefix/"
-					},
-					{
-						"label": "settings rankmoji",
-						"link": "/help/depricated/settings/rankmoji/"
-					},
-					{
-						"label": "settings speedrun",
-						"link": "/help/depricated/settings/speedrun/"
-					},
-					{
-						"label": "settings unknowncommandmessages",
-						"link": "/help/depricated/settings/unknowncommandmessages/"
-					},
-					{
-						"label": "spacechannels",
-						"link": "/help/depricated/spacechannels/"
-					},
-					{
-						"label": "spoiler",
-						"link": "/help/depricated/spoiler/"
-					},
-					{
-						"label": "editmsg",
-						"link": "/help/editmsg/"
-					},
-					{
-						"label": "help",
-						"link": "/help/help/help/"
-					},
-					{
-						"label": "inspirobot",
-						"link": "/help/inspirobot/"
-					},
-					{
-						"label": "invite",
-						"link": "/help/invite/"
-					},
-					{
-						"label": "Logging",
-						"link": "/help/log/"
-					},
-					{
-						"label": "log disable",
-						"link": "/help/log/disable/"
-					},
-					{
-						"label": "log download",
-						"link": "/help/log/download/"
-					},
-					{
-						"label": "log enable",
-						"link": "/help/log/enable/"
-					},
-					{
-						"label": "log reset",
-						"link": "/help/log/reset/"
-					},
-					{
-						"label": "reloadgoi",
-						"link": "/help/owner/reloadgoi/"
-					},
-					{
-						"label": "restart",
-						"link": "/help/owner/restart/"
-					},
-					{
-						"label": "setautodeletelimit",
-						"link": "/help/owner/setautodeletelimit/"
-					},
-					{
-						"label": "channels spacing",
-						"link": "/help/removed/channels-spacing/"
-					},
-					{
-						"label": "listroles",
-						"link": "/help/removed/listroles/"
-					},
-					{
-						"label": "settings listroles",
-						"link": "/help/removed/settings-listroles/"
-					},
-					{
-						"label": "settings permreplacements",
-						"link": "/help/removed/settings-permreplacements/"
-					},
-					{
-						"label": "sendmsg",
-						"link": "/help/sendmsg/"
-					},
-					{
-						"label": "set managebotrole",
-						"link": "/help/settings/managebotrole/"
-					},
-					{
-						"label": "set prefix",
-						"link": "/help/settings/prefix/"
-					},
-					{
-						"label": "set showerrors",
-						"link": "/help/settings/show-errors/"
-					},
-					{
-						"label": "set showunknowncommand",
-						"link": "/help/settings/show-unknown-command/"
-					},
-					{
-						"label": "calculator",
-						"link": "/help/test/calculator/"
-					},
-					{
-						"label": "crash",
-						"link": "/help/test/crash/"
-					},
-					{
-						"label": "createticketbtn",
-						"link": "/help/test/createticketbtn/"
-					},
-					{
-						"label": "error",
-						"link": "/help/test/error/"
-					},
-					{
-						"label": "giveemoji",
-						"link": "/help/test/giveemoji/"
-					},
-					{
-						"label": "giverole",
-						"link": "/help/test/giverole/"
-					},
-					{
-						"label": "givetext",
-						"link": "/help/test/givetext/"
-					},
-					{
-						"label": "help2",
-						"link": "/help/test/help2/"
-					},
-					{
-						"label": "postmsg",
-						"link": "/help/test/postmsg/"
-					},
-					{
-						"label": "spooky",
-						"link": "/help/test/spooky/"
-					},
-					{
-						"label": "success",
-						"link": "/help/test/success/"
-					},
-					{
-						"label": "test",
-						"link": "/help/test/test/"
-					},
-					{
-						"label": "warn",
-						"link": "/help/test/warn/"
-					},
-					{
-						"label": "warn eventually",
-						"link": "/help/test/warn/eventually/"
-					},
-					{
-						"label": "time",
-						"link": "/help/time/"
-					},
-					{
-						"label": "tutorials",
-						"link": "/help/tutorial/"
-					},
-					{
-						"label": "cube",
-						"link": "/help/tutorial/cube/"
-					},
-					{
-						"label": "updatemsg",
-						"link": "/help/updatemsg/"
-					},
-					{
-						"label": "viewmsgsource",
-						"link": "/help/viewmsgsource/"
-					}
-				]
+				"label": "autoban",
+				"link": "/help/autoban/"
+			},
+			{
+				"label": "settings",
+				"link": "/help/depricated/settings/"
+			},
+			{
+				"label": "settings autospacechannels",
+				"link": "/help/depricated/settings/autospacechannels/"
+			},
+			{
+				"label": "settings commandfailuremessages",
+				"link": "/help/depricated/settings/commandfailuremessages/"
+			},
+			{
+				"label": "settings discmoji",
+				"link": "/help/depricated/settings/discmoji/"
+			},
+			{
+				"label": "settings events",
+				"link": "/help/depricated/settings/events/"
+			},
+			{
+				"label": "settings lists",
+				"link": "/help/depricated/settings/lists/"
+			},
+			{
+				"label": "settings logging",
+				"link": "/help/depricated/settings/logging/"
+			},
+			{
+				"label": "settings namescreening",
+				"link": "/help/depricated/settings/namescreening/"
+			},
+			{
+				"label": "settings prefix",
+				"link": "/help/depricated/settings/prefix/"
+			},
+			{
+				"label": "settings rankmoji",
+				"link": "/help/depricated/settings/rankmoji/"
+			},
+			{
+				"label": "settings speedrun",
+				"link": "/help/depricated/settings/speedrun/"
+			},
+			{
+				"label": "settings unknowncommandmessages",
+				"link": "/help/depricated/settings/unknowncommandmessages/"
+			},
+			{
+				"label": "spacechannels",
+				"link": "/help/depricated/spacechannels/"
+			},
+			{
+				"label": "spoiler",
+				"link": "/help/depricated/spoiler/"
+			},
+			{
+				"label": "editmsg",
+				"link": "/help/editmsg/"
+			},
+			{
+				"label": "help",
+				"link": "/help/help/help/"
+			},
+			{
+				"label": "inspirobot",
+				"link": "/help/inspirobot/"
+			},
+			{
+				"label": "invite",
+				"link": "/help/invite/"
+			},
+			{
+				"label": "logging",
+				"link": "/help/log/"
+			},
+			{
+				"label": "log disable",
+				"link": "/help/log/disable/"
+			},
+			{
+				"label": "log download",
+				"link": "/help/log/download/"
+			},
+			{
+				"label": "log enable",
+				"link": "/help/log/enable/"
+			},
+			{
+				"label": "log reset",
+				"link": "/help/log/reset/"
+			},
+			{
+				"label": "reloadgoi",
+				"link": "/help/owner/reloadgoi/"
+			},
+			{
+				"label": "restart",
+				"link": "/help/owner/restart/"
+			},
+			{
+				"label": "setautodeletelimit",
+				"link": "/help/owner/setautodeletelimit/"
+			},
+			{
+				"label": "channels spacing",
+				"link": "/help/removed/channels-spacing/"
+			},
+			{
+				"label": "listroles",
+				"link": "/help/removed/listroles/"
+			},
+			{
+				"label": "settings listroles",
+				"link": "/help/removed/settings-listroles/"
+			},
+			{
+				"label": "settings permreplacements",
+				"link": "/help/removed/settings-permreplacements/"
+			},
+			{
+				"label": "sendmsg",
+				"link": "/help/sendmsg/"
+			},
+			{
+				"label": "set managebotrole",
+				"link": "/help/settings/managebotrole/"
+			},
+			{
+				"label": "set prefix",
+				"link": "/help/settings/prefix/"
+			},
+			{
+				"label": "set showerrors",
+				"link": "/help/settings/show-errors/"
+			},
+			{
+				"label": "set showunknowncommand",
+				"link": "/help/settings/show-unknown-command/"
+			},
+			{
+				"label": "calculator",
+				"link": "/help/test/calculator/"
+			},
+			{
+				"label": "crash",
+				"link": "/help/test/crash/"
+			},
+			{
+				"label": "createticketbtn",
+				"link": "/help/test/createticketbtn/"
+			},
+			{
+				"label": "error",
+				"link": "/help/test/error/"
+			},
+			{
+				"label": "giveemoji",
+				"link": "/help/test/giveemoji/"
+			},
+			{
+				"label": "giverole",
+				"link": "/help/test/giverole/"
+			},
+			{
+				"label": "givetext",
+				"link": "/help/test/givetext/"
+			},
+			{
+				"label": "help2",
+				"link": "/help/test/help2/"
+			},
+			{
+				"label": "postmsg",
+				"link": "/help/test/postmsg/"
+			},
+			{
+				"label": "spooky",
+				"link": "/help/test/spooky/"
+			},
+			{
+				"label": "success",
+				"link": "/help/test/success/"
+			},
+			{
+				"label": "test",
+				"link": "/help/test/test/"
+			},
+			{
+				"label": "warn",
+				"link": "/help/test/warn/"
+			},
+			{
+				"label": "warn eventually",
+				"link": "/help/test/warn/eventually/"
+			},
+			{
+				"label": "time",
+				"link": "/help/time/"
+			},
+			{
+				"label": "tutorials",
+				"link": "/help/tutorial/"
+			},
+			{
+				"label": "cube",
+				"link": "/help/tutorial/cube/"
+			},
+			{
+				"label": "updatemsg",
+				"link": "/help/updatemsg/"
+			},
+			{
+				"label": "viewmsgsource",
+				"link": "/help/viewmsgsource/"
 			}
 		]
 	}

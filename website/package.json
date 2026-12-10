@@ -4,13 +4,12 @@
 	"type": "module",
 	"scripts": {
 		"dev": "astro dev",
-		"build": "astro build",
+		"build": "astro build && pagefind --site dist",
 		"preview": "astro preview",
 		"check-links": "node scripts/check-links.mjs dist"
 	},
 	"dependencies": {
-		"@astrojs/markdown-remark": "7.3.10",
-		"@astrojs/starlight": "0.43.2",
-		"astro": "7.4.13"
+		"astro": "7.4.13",
+		"pagefind": "1.6.0"
 	}
 }

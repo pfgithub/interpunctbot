@@ -38,7 +38,7 @@ function check(link, from) {
 		if (!externalLinks.has(abs)) externalLinks.set(abs, from);
 		return;
 	}
-	if (!abs.startsWith("/")) return; // relative links: Starlight doesn't generate them
+	if (!abs.startsWith("/")) return; // relative links: the generator and layout don't produce them
 	if (!exists(abs)) problems.push(`${from}: broken link ${link}`);
 }
 

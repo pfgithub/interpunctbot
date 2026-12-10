@@ -18,7 +18,7 @@ buildNpmPackage {
 
   nodejs = nodejs_24;
   # Update after website/package-lock.json changes: set to lib.fakeHash, build, copy the hash from the error.
-  npmDepsHash = "sha256-b3xFJLr9+B09rlnWX3UXzGB7FEc/kPOTSzaf4UTPW1Q=";
+  npmDepsHash = "sha256-9VMXb/juT/+PZ0v51ZV1YxUKW8D2Qppo8ZF+BwC/vWU=";
 
   # astro build, then the link checker (it also reads ../src for the URLs the bot sends,
   # which isn't in this source; that part runs in CI instead)

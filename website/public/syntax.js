@@ -5,7 +5,7 @@
 	// wildcard redirects (the old Netlify /support/* rules): GitHub Pages serves 404.html for these
 	var wild = { "/support/": "https://discord.gg/e7BmyqD", "/invite/": "/invite/", "/invite_no_slash/": "/invite_no_slash/" };
 	for (var prefix in wild) {
-		if (location.pathname.indexOf(prefix) === 0 && location.pathname !== prefix && document.title.indexOf("404") !== -1) {
+		if (location.pathname.indexOf(prefix) === 0 && location.pathname !== prefix && document.title.indexOf("404") === 0) {
 			location.replace(wild[prefix]);
 			return;
 		}
@@ -31,10 +31,11 @@
 	function init() {
 		var cmds = document.querySelectorAll("code.ip-cmd");
 		if (cmds.length) {
-			var content = document.querySelector(".sl-markdown-content");
+			var content = document.querySelector(".prose");
 			if (content) {
 				var bar = document.createElement("div");
-				bar.className = "ip-syntax-toggle not-content";
+				bar.className = "ip-syntax-toggle";
+				bar.setAttribute("data-pagefind-ignore", "");
 				bar.setAttribute("role", "group");
 				bar.setAttribute("aria-label", "Command syntax");
 				bar.innerHTML = '<span>Show commands as</span><button type="button" data-mode="slash">/slash</button><button type="button" data-mode="text">ip!text</button>';
@@ -42,7 +43,8 @@
 					var m = e.target && e.target.dataset && e.target.dataset.mode;
 					if (m) { set(m); apply(m); }
 				});
-				content.insertBefore(bar, content.firstChild);
+				var h1 = content.querySelector("h1");
+				content.insertBefore(bar, h1 ? h1.nextSibling : content.firstChild);
 			}
 		}
 		apply(get());
