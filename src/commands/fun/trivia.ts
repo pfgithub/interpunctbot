@@ -148,11 +148,10 @@ nr.globalCommand(
 		{
 			await info.typing();
 			const triviaResponse: OpenTDB.Response = await getURL`https://opentdb.com/api.php?amount=1`; // TODO other things
-			if (triviaResponse.response_code !== 0) {
-				throw new Error(
-					`Nonzero response code on trivia. Response is: ${JSON.stringify(
-						triviaResponse,
-					)}`,
+			if (triviaResponse.response_code !== 0 || !triviaResponse.results?.[0]) {
+				// opentdb is out of questions or rate limiting us (code 5); not a bot error
+				return await info.error(
+					"Couldn't get a trivia question right now. Try again in a few seconds.",
 				);
 			}
 			triviaQuestion = triviaResponse.results[0];

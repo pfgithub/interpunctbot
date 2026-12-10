@@ -123,13 +123,14 @@ describe("reaction games", () => {
 			`);
 		});
 
-		it("NOISY: a non-zero opentdb response code is an internal error", async () => {
+		it("a non-zero opentdb response code (e.g. 5, rate limited) is a user-facing error, not logged", async () => {
 			const s = setup();
-			stubQuestion({ response_code: 1, results: [] });
+			stubQuestion({ response_code: 5, results: [] });
 			const start = t.discord.mark();
 			t.discord.userSends(s.general, s.alice, "ip!trivia");
 			const call = await t.discord.waitForBotMessage(s.general, { after: start });
-			expect(call.body.content).toMatch(/An internal error occured/);
+			expect(t.discord.redact(call.body.content)).toMatchInlineSnapshot(`"<@<user:alice>>, <:error:<id>> Couldn't get a trivia question right now. Try again in a few seconds."`);
+			expect(await t.bot.query("select * from errors where guild = ?", [s.guild.id])).toEqual([]);
 		});
 	});
 

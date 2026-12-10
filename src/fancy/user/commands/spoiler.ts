@@ -31,6 +31,7 @@ export default function Command(): SlashCommandElement {
                         {
                             filename: "SPOILER_"+attachment_data.filename,
                             description: attachment_data.description,
+                            content_type: attachment_data.content_type,
                             value: await fetch(attachment_data.url).then(r => r.arrayBuffer()),
                         }
                     ],

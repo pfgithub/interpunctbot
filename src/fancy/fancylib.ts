@@ -608,6 +608,8 @@ export type MessageAttachment = {
 	filename: string,
 	description: undefined | string,
 	value: ArrayBuffer,
+	// set so @discordjs/rest doesn't sniff the type (it throws on files it can't parse)
+	content_type?: undefined | string,
 };
 
 export function Message(props: Omit<MessageElement, "kind">): MessageElement {
@@ -845,6 +847,7 @@ export async function sendCommandResponse(
 				name: ach.filename,
 				key: "files["+i+"]",
 				data: Buffer.from(ach.value),
+				contentType: ach.content_type ?? "application/octet-stream",
 			};
 		}) : undefined;
 

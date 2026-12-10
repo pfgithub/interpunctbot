@@ -503,11 +503,13 @@ describe("slash commands", () => {
 			expect(second.data._files.map((f: any) => [f.field, f.filename])).toEqual([["files[0]", "SPOILER_cat.png"]]);
 		});
 
-		it("KNOWN BUG: a file the upload library can't sniff (truncated image) fails with a generic error", async () => {
-			// @discordjs/rest sniffs the file type; an 8-byte PNG header makes it throw,
-			// and fancylib replaces the response with a generic error.
+		it("a file the upload library can't sniff (truncated image) is still re-uploaded", async () => {
+			// @discordjs/rest sniffs the type of files sent without a content type, and throws
+			// on an 8-byte PNG header; fancylib now passes the attachment's content type.
 			const { second } = await spoilerWith(Buffer.from("89504e470d0a1a0a", "hex"), "broken.png");
-			expect(second).toEqual({ kind: "edit_original", data: { content: "✗ An error occured." } });
+			expect(second.kind).toBe("edit_original");
+			expect(second.data.content).toBe("Spoiler");
+			expect(second.data._files.map((f: any) => [f.field, f.filename])).toEqual([["files[0]", "SPOILER_broken.png"]]);
 		});
 
 		it("missing attachment data", async () => {
