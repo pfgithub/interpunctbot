@@ -29,14 +29,12 @@ in
     # errorReporting = { server = "PLACEHOLDER_GUILD_ID"; channel = "PLACEHOLDER_CHANNEL_ID"; };
     # slashCommandServer = "PLACEHOLDER_GUILD_ID";
     totalShards = 10;
-    # V8 heap cap per shard process (MiB). A shard that
-    # leaks past this dies and the ShardingManager respawns it, instead of the whole box
+    # V8 heap cap per shard process (MiB). A shard that leaks past this dies and the ShardingManager respawns it, instead of the whole box
     # swapping.
     maxOldSpaceSize = 1024;
 
-    # bunny.net Storage over its S3 API (runbook step 0). Pick a storage region that isn't
-    # where the server is: Helsinki server -> `se` (Stockholm) rather than `de` (bunny's
-    # Falkenstein region, also a Hetzner location); Atlanta server -> `ny` (New York).
+    # bunny.net Storage over its S3 API (runbook, "Accounts"), in a region away from the
+    # server's.
     backup = {
       enable = true;
       repository = "s3:https://se-s3.storage.bunnycdn.com/interpunctbot-backups/interpunct-db";
@@ -62,9 +60,9 @@ in
   ];
   users.mutableUsers = false;
 
-  # SSH over HTTPS for a Claude Code cloud session, (nix/agent-access.nix)
-  # so it can watch logs and fix things. Root here can read the production token. To turn it
-  # off: set enable = false and deploy (that also removes its key from root).
+  # SSH over HTTPS for a Claude Code cloud session (nix/agent-access.nix). Root here can read
+  # the production token. To turn it off: set enable = false and deploy (that also removes its
+  # key from root).
   interpunct.agentAccess = {
     enable = true;
     domain = "bot.interpunct.pfg.pw";
@@ -100,10 +98,9 @@ in
   # fixes are backported there). Pushing to that branch deploys within a day, so only
   # merge reviewed changes into it.
   #
-  # OFF for now: this code lives in a private repository the server can't fetch. Until it's
-  # merged back into the public pfgithub/interpunctbot, deploy by hand (runbook, "Updates")
-  # and bump flake.lock at least monthly for security fixes. After the merge-back, create a
-  # `production` branch there and set enable = true.
+  # Off: deploys are pushed from GitHub Actions or by hand (runbook, "Deploys"), and
+  # flake.lock is bumped monthly for security fixes. To turn it on, point `flake` at a
+  # branch the server can fetch and set enable = true.
   system.autoUpgrade = {
     enable = false;
     flake = "git+https://github.com/pfgithub/interpunctbot?ref=production#interpunct";

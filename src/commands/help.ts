@@ -38,7 +38,7 @@ Invite {Link|https://interpunct.info/invite/}
 Invite (no slash commands) {Link|https://interpunct.info/invite_no_slash/}`,
 );
 
-// OWNER: set before the deploy, to the provider and region actually used.
+// Quoted in the privacy policy: where the bot and its data are hosted.
 const HOSTING = "Hetzner in Helsinki, Finland (EU)";
 const POLICY_UPDATED = "2026-12-10";
 const CONTACT = "interpunct@pfg.pw";

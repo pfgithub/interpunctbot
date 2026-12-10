@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# From a Claude Code cloud session: deploy the working tree (uncommitted changes included) to the test VM through the tunnel.
+# From a Claude Code cloud session: deploy the working tree (uncommitted changes included) to a
+# machine running nix/agent-access.nix, through the tunnel.
 # Copies the tracked files over and starts scripts/agent/vm-deploy.sh there in a detached unit
 # (so a dropped tunnel can't kill it): nixos-rebuild switch, then a local tunnel self-test, with
 # a temporary websockify as the fallback. Prints progress as it happens and stops at the first
@@ -7,10 +8,10 @@
 #
 #   scripts/agent/deploy-test-vm.sh [DOMAIN] [CONFIG]
 # DOMAIN defaults to bot.interpunct.pfg.pw (run ssh.sh first). CONFIG is the flake's
-# nixosConfigurations name: name.
+# nixosConfigurations name (default interpunct).
 set -euo pipefail
 DOMAIN=${1:-bot.interpunct.pfg.pw}
-CONFIG=${2:-interpunct-test}
+CONFIG=${2:-interpunct}
 [[ $CONFIG =~ ^[a-z0-9-]+$ ]] || { echo "bad CONFIG: $CONFIG"; exit 1; }
 cd "$(dirname "$0")/../.."
 

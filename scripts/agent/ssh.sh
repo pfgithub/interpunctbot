@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # For a Claude Code cloud session: reach a machine that runs nix/agent-access.nix (NixOS) or
-# scripts/agent/rescue-access.sh (Debian/Ubuntu, e.g. Hetzner rescue) over SSH, through the
+# scripts/agent/rescue-access.sh (Debian/Ubuntu, e.g. a rescue system) over SSH, through the
 # session's HTTPS proxy (SSH inside a WebSocket inside HTTPS). Writes an ~/.ssh/config entry for
 # DOMAIN, so plain `ssh` and `nixos-rebuild --target-host` work afterwards:
 #
@@ -8,7 +8,7 @@
 #   ssh DOMAIN uptime
 #
 # The key is ~/.ssh/interpunct_vm (created here if missing; its public half goes in
-# nix/hosts/interpunct-test/configuration.nix and rescue-access.sh). AGENT_HOSTKEY is the
+# the host's interpunct.agentAccess.authorizedKeys and rescue-access.sh). AGENT_HOSTKEY is the
 # machine's host key line from /etc/ssh/ssh_host_ed25519_key.pub, given by the owner: it pins
 # the server. (The proxy re-terminates TLS, so the HTTPS certificate isn't what authenticates it.)
 set -euo pipefail

@@ -1,11 +1,11 @@
 #!/run/current-system/sw/bin/bash
-# Runs ON the test VM (started by scripts/agent/deploy-test-vm.sh in a detached systemd unit):
+# Runs ON the target machine (started by scripts/agent/deploy-test-vm.sh in a detached systemd unit):
 # nixos-rebuild switch from /root/src, then a local tunnel self-test. If the new websockify
 # fails it, a temporary websockify is started so the cloud session keeps access.
 # Writes progress lines ending in DONE-OK or DONE-FAILED.
-#   vm-deploy.sh [CONFIG]     (the flake's nixosConfigurations name; default interpunct-test)
+#   vm-deploy.sh [CONFIG]     (the flake's nixosConfigurations name; default interpunct)
 set -uo pipefail
-CONFIG=${1:-interpunct-test}
+CONFIG=${1:-interpunct}
 export PATH=/run/current-system/sw/bin
 log() { echo "[$(date +%T)] $*"; }
 

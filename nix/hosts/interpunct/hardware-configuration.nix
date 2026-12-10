@@ -1,5 +1,5 @@
-# The production VM : Hetzner Cloud,
-# Helsinki, bot.interpunct.pfg.pw. Partitioned as in disk-config.nix (runbook step 6b).
+# The production VM: Hetzner Cloud, bot.interpunct.pfg.pw. Partitioned as in disk-config.nix
+# (runbook, "Installing a server").
 { modulesPath, ... }:
 {
   imports = [

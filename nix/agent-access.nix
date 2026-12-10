@@ -7,7 +7,8 @@
 # listed in `authorizedKeys`. To revoke it, remove it there and redeploy, or just turn the VM off:
 # NixOS rewrites /root/.ssh/authorized_keys on every switch, so edit the option, not the file.
 #
-# Use it on a test VM only (nix/hosts/interpunct-test), never on the production host.
+# Root on the machine can read the bot token, and so can a session with this access: turn it
+# on only while it's needed (enable = false and redeploy removes it, key included).
 { config, lib, pkgs, ... }:
 
 let

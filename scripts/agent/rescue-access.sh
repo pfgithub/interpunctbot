@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run as root on a Debian/Ubuntu machine (e.g. Hetzner's rescue system) to let a Claude Code
+# Run as root on a Debian/Ubuntu machine (e.g. a provider's rescue system) to let a Claude Code
 # cloud session SSH in over HTTPS: Caddy (Let's Encrypt) on 443 passes WebSocket connections
 # under /ssh-tunnel/ to websockify, which forwards only to this machine's own sshd. Logins
 # still need the session's SSH key, which this adds to root's authorized_keys.

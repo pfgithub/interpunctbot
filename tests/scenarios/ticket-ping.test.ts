@@ -4,8 +4,8 @@ import { useBot } from "../harness/bot";
 // The ticket ping (`ticket ping`): sent once, when the ticket's creator sends their first
 // message, and it must actually notify whoever it mentions (allowed_mentions lists exactly
 // those roles/users). Configs are seeded the way the old bot stored them, in the shapes
-// guilds.ticket.main.ping can have: a role, a user, several roles
-// and users with text, and @everyone.
+// guilds.ticket.main.ping can have: a role, a user, several roles and users with text,
+// and @everyone.
 const ROLE = "910000000000000011";
 const ROLE2 = "910000000000000012";
 const STAFF = "910000000000000013";
