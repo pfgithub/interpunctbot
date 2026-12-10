@@ -14,5 +14,5 @@
 		"inlineSourceMap": true,
 		"skipLibCheck": true
 	},
-	"include": ["src/**/*", "assets/**/*", "index.ts"]
+	"include": ["src/**/*", "index.ts"]
 }
