@@ -1,6 +1,5 @@
 import fs from "fs";
 import yaml from "js-yaml";
-import path from "path";
 import * as nr from "../../NewRouter";
 import { perr } from "../../..";
 import type { Snowflake } from "discord.js";

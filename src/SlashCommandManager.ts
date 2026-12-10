@@ -42,7 +42,7 @@ function withNoPingsDefault<T>(body: T): T {
 	if ("allowed_mentions" in body) return body;
 	return {...body, allowed_mentions: {parse: []}};
 }
-function responseWithNoPingsDefault<T extends {type: number, data?: unknown}>(value: T): T {
+function responseWithNoPingsDefault<T extends {type: d.InteractionResponseType, data?: unknown}>(value: T): T {
 	if (value.type !== d.InteractionResponseType.ChannelMessageWithSource
 	&& value.type !== d.InteractionResponseType.UpdateMessage) return value;
 	if (value.data == null) return value;
@@ -223,7 +223,7 @@ async function do_handle_interaction(interaction: d.APIInteraction) {
 	const startTime = Date.now();
 
 	logCommand(interaction.guild_id, interaction.channel_id, interaction.member?.user.id ?? interaction.user?.id,
-		interaction.type === 2 ? "/"+interaction.data.name : "@"+interaction.type,
+		interaction.type === d.InteractionType.ApplicationCommand ? "/"+interaction.data.name : "@"+interaction.type,
 	);
 
 	if(interaction.type === d.InteractionType.ApplicationCommandAutocomplete) {
@@ -294,7 +294,7 @@ async function do_handle_interaction(interaction: d.APIInteraction) {
 		if(interaction.type === d.InteractionType.MessageComponent) {
 			const data = interaction.data;
 
-			const idv = data.custom_id.split("|")[0]!.replace(/^#.+?#/, "");
+			const idv = data.custom_id.split("|")[0].replace(/^#.+?#/, "");
 			const inh = ownGet(ginteractionhandler, idv);
 			// note: does not check for channel view perms
 			if(inh) {
@@ -464,7 +464,7 @@ const opt = {
 		return {type: 3, description, required: true};
 	},
 	optional(scon: SlashCommandOptionNameless): SlashCommandOptionNameless {
-		return {...scon, required: false} as any;
+		return {...scon, required: false};
 	},
 };
 
@@ -826,37 +826,22 @@ function shouldUpdateCommandsHere() {
 const devCommandGuild = globalConfig.slashCommandServer;
 async function getCommands(): Promise<d.APIApplicationCommand[]> {
 	if(!shouldUpdateCommandsHere()) throw new Error("Not supposed to update commands here");
-	if(production || true) {
-		const res = await client.rest.get(Routes.applicationCommands(client.user!.id));
-		return res as d.APIApplicationCommand[];
-	}else{
-		const res = await client.rest.get(Routes.applicationGuildCommands(client.user!.id, devCommandGuild!));
-		return res as d.APIApplicationCommand[];
-	}
+	// always global commands (a per-guild dev command set used to live here)
+	const res = await client.rest.get(Routes.applicationCommands(client.user!.id));
+	return res as d.APIApplicationCommand[];
 }
 
 async function addCommand(command_data: UnsubmittedAPIApplicationCommand): Promise<d.APIApplicationCommand> {
 	if(!shouldUpdateCommandsHere()) throw new Error("Not supposed to update commands here");
-	if(production || true) {
-		const res = await client.rest.post(Routes.applicationCommands(client.user!.id), {
-			body: command_data,
-		});
-		return res as d.APIApplicationCommand;
-	}else{
-		const res = await client.rest.post(Routes.applicationGuildCommands(client.user!.id, devCommandGuild!), {
-			body: command_data,
-		});
-		return res as d.APIApplicationCommand;
-	}
+	const res = await client.rest.post(Routes.applicationCommands(client.user!.id), {
+		body: command_data,
+	});
+	return res as d.APIApplicationCommand;
 }
 
 async function removeCommand(command_id: string): Promise<void> {
 	if(!shouldUpdateCommandsHere()) throw new Error("Not supposed to update commands here");
-	if(production || true) {
-		await client.rest.delete(Routes.applicationCommand(client.user!.id, command_id));
-	}else{
-		await client.rest.delete(Routes.applicationGuildCommand(client.user!.id, devCommandGuild!, command_id));
-	}
+	await client.rest.delete(Routes.applicationCommand(client.user!.id, command_id));
 }
 
 function normalizeSCO(inv: d.APIApplicationCommandOption[]): d.APIApplicationCommandOption[] {

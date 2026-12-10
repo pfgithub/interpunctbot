@@ -17,7 +17,7 @@ export default function Command(): SlashCommandElement {
                 const exact_match = Object.hasOwnProperty.call(custom_commands, str);
 
                 return {
-                    value: exact_match ? {name: str, value: custom_commands[str]!} : null,
+                    value: exact_match ? {name: str, value: custom_commands[str]} : null,
                     error_msg: exact_match ? null : "Command not found: "+str,
                     autocomplete_entries: matching.map(q => q[0]),
                 };

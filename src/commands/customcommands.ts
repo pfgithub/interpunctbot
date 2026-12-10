@@ -1,7 +1,5 @@
-import * as Discord from "discord.js";
 import { isPrototypeKey } from "../safekeys";
 import * as nr from "../NewRouter";
-import Info from "../Info";
 
 /*
 

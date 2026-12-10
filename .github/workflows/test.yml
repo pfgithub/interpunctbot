@@ -19,7 +19,7 @@ jobs:
             - name: Type-check (bot + tests + tools)
               run: npm run typecheck
             - name: Lint
-              run: npx eslint index.ts bot.ts src
+              run: npx eslint --max-warnings 0 index.ts bot.ts src
             - name: Audit dependencies
               run: npm audit --audit-level=high
             - name: Unused files and dependencies (knip, advisory)

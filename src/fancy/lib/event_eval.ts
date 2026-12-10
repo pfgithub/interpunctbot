@@ -16,7 +16,7 @@ export type EventContent = {
 
 export async function callEventInternal(event: TimedEventExclSearch): Promise<void> {
     // console.log("[EEat2] Evaluating event", event);
-    const {content, for_guild} = event;
+    const {content} = event;
     if(content.kind === "send_pm") {
         // have to make a dm channel to use the api directly
         // ah: we call '/users/@me/channels' https://discord.com/developers/docs/resources/user#create-dm

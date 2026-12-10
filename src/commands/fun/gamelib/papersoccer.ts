@@ -117,7 +117,7 @@ export function initBoard(): Board {
 		const inverseDir = diffToDirection([-fstx, -fsty]);
 		if(foundpt) {
 			if(!foundpt.connections[inverseDir]) throw new Error("missing required connection?");
-			return {to: dpos, active: foundpt.connections[inverseDir]!.active};
+			return {to: dpos, active: foundpt.connections[inverseDir].active};
 		} else {
 			const edge = isEdge(x, y) && isEdge(dx, dy) && ((x === dx) !== (y === dy));
 			const nidx = res.connections.push(edge) - 1;

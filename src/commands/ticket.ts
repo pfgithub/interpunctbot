@@ -396,7 +396,7 @@ nr.globalCommand(
 		if (!(await Info.theirPerm.manageBot(info))) return;
 		if (!info.db || !info.guild) return await info.error("pms");
 		// make sure I have send messages perms
-		const myPerms = transcriptsChan.permissionsFor(await info.guild.members.fetchMe())!;
+		const myPerms = transcriptsChan.permissionsFor(await info.guild.members.fetchMe());
 		if (!myPerms.has("ViewChannel")) {
 			return await info.error(
 				"I need permission to read messages in " +
@@ -943,7 +943,7 @@ export async function onMessage(
 						: [],
 					...msgopts,
 				});
-				for (const [key, atchmnt] of msg.attachments) {
+				for (const atchmnt of msg.attachments.values()) {
 					await transcriptsChan.send({
 						content: "Attachment:",
 						files: [{

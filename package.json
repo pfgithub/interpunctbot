@@ -9,7 +9,7 @@
 		"build": "tsc",
 		"build-watch": "tsc --watch",
 		"run-built": "node built",
-		"lint": "eslint index.ts bot.ts src && npm run typecheck",
+		"lint": "eslint --max-warnings 0 index.ts bot.ts src && npm run typecheck",
 		"test": "vitest run",
 		"test-watch": "vitest",
 		"typecheck": "tsc --noEmit -p . && tsc -p tests && tsc -p tools/assetmanager",

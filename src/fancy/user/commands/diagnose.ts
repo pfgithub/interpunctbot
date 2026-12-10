@@ -1,6 +1,6 @@
 import client from "../../../../bot";
-import Database, { CustomCommand } from "../../../Database";
-import { Message, renderEphemeral, renderError, SlashCommand, SlashCommandArgAutocompletableText, SlashCommandElement, SlashCommandInteractionResponse, u } from "../../fancylib";
+import Database from "../../../Database";
+import { Message, renderEphemeral, renderError, SlashCommand, SlashCommandElement, SlashCommandInteractionResponse, u } from "../../fancylib";
 
 /*
 : give info eg server id

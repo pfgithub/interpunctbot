@@ -35,7 +35,7 @@ export function boardGet<T>(board: Board<T>, x: number, y: number): T | undefine
 	return board.tiles[y]?.[x];
 }
 export function boardSet<T>(board: Board<T>, x: number, y: number, tile: T): void {
-	board.tiles[y]![x] = tile;
+	board.tiles[y][x] = tile;
 }
 /// like boardMap, but mutates the board. also, there is no boardMap.
 export function boardFill<T>(board: Board<T>, tile: (tile: T, x: number, y: number) => T): void {

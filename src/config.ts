@@ -59,6 +59,8 @@ try {
 if (configText) {
 	rawConfig = JSON.parse(configText);
 }
+// drop the reference to the raw config text (it holds the token)
+// eslint-disable-next-line no-useless-assignment -- deliberate scrub, see above
 configText = "";
 
 // discord.js's ShardingManager puts the token (or "null" when it has none) into

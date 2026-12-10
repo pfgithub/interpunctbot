@@ -8,7 +8,7 @@ import {
 } from "./tictactoe";
 
 type Tile = {
-    ship: 0 | number,
+    ship: number,
     attacked: boolean,
 };
 
@@ -19,7 +19,7 @@ type BattleshipState = {
 	crosshair: {x?: number, y?: number},
 	who: "your_board" | "their_board",
 	ships: boolean[],
-	placing_ship?: {ship: 0 | number}, // ideally this'd be an overlay thing but I haven't implemented overlays yet
+	placing_ship?: {ship: number}, // ideally this'd be an overlay thing but I haven't implemented overlays yet
 };
 function irange<T>(start: number, end: number, map: (v: number) => T): T[] {
 	const res: T[] = [];

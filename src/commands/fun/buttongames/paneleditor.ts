@@ -364,7 +364,7 @@ function newRender(state: PanelState): RenderResult<PanelState> {
 							name: save_name,
 						}) as {last_updated: number, created_by: string}[];
 						if(previous_save.length !== 0) {
-							const first = previous_save[0]!;
+							const first = previous_save[0];
 							state.edit_mode = {
 								kind: "confirm_overwrite",
 								name: save_name,
@@ -665,7 +665,7 @@ function newRender(state: PanelState): RenderResult<PanelState> {
 			};
 		} else if(state.edit_mode.kind === "edit_button") {
 			const ostate = state.edit_mode;
-			const btn = state.rows[state.edit_mode.btn_row]![state.edit_mode.btn_col]!;
+			const btn = state.rows[state.edit_mode.btn_row][state.edit_mode.btn_col];
 			return {
 				content: "\u200b",
 				embeds: [],
@@ -750,7 +750,7 @@ function newRender(state: PanelState): RenderResult<PanelState> {
 			};
 		} else if(state.edit_mode.kind === "edit_action") {
 			const ostate = state.edit_mode;
-			const btn = state.rows[state.edit_mode.btn_row]![state.edit_mode.btn_col]!;
+			const btn = state.rows[state.edit_mode.btn_row][state.edit_mode.btn_col];
 			let action_cfg: RenderActionRow<PanelState>[];
 			if(btn.action.kind === "nothing") {
 				action_cfg = [
@@ -892,7 +892,7 @@ export async function getPanelByInfo(owner_id: string, save_name: string): Promi
 	}
 	// if len > 1 uh oh
 
-	const first = previous_save[0]!;
+	const first = previous_save[0];
 	return {
 		saved_state: typeof first.data === "string" ? JSON.parse(first.data) : first.data,
 		last_updated: first.last_updated,

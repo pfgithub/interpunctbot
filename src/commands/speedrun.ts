@@ -205,7 +205,7 @@ type Run = {
 		videos: { links: { uri: string }[] },
 		comment: string,
 		status: {
-			status: "verified" | unknown,
+			status: string, // "verified", ...
 			examiner: string,
 			"verify-date": string,
 		},

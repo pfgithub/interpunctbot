@@ -28,7 +28,7 @@ export function knexConfig(): KnexT.Config | undefined {
 			pool: { min: 0, max: 5 },
 		};
 	}
-	let configText = "";
+	let configText: string;
 	try {
 		configText = fs.readFileSync(
 			path.join(process.env.INTERPUNCT_CONFIG_DIR ?? path.join(process.cwd(), "config"), "knexfile.json"),
@@ -42,4 +42,4 @@ export function knexConfig(): KnexT.Config | undefined {
 }
 
 const config = knexConfig();
-export let globalKnex: KnexT<any, unknown[]> | undefined = config ? Knex(config) : undefined;
+export const globalKnex: KnexT<any, unknown[]> | undefined = config ? Knex(config) : undefined;

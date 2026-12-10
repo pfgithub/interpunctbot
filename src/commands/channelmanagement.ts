@@ -834,7 +834,7 @@ export async function sendPinBottom(info: Info, chid: Discord.Snowflake, from_ti
 	if (topts.lastestPinBottom) {
 		try {
 			await (
-				await chanl.messages.fetch(topts.lastestPinBottom)!
+				await chanl.messages.fetch(topts.lastestPinBottom)
 			).delete();
 		} catch (e) {
 			// f. catch this to make sure latestPinBottom gets updated.

@@ -105,11 +105,7 @@ nr.globalCommand(
 		if(msg && !msg.includes("||")) {
 			msg = "||"+msg+"||";
 		}
-		msgt ||= "\u200b";
 		msg = info.message.author.toString()+" sent a spoiler: " + msg;
-		if(msgt.length > 2000) {
-			msgt = msgt.substr(0, 1999) + "…";
-		}
 		const attch = [...info.raw_message?.attachments.values() ?? []];
 		if(attch.length === 0) return info.error("Attach an image.");
 		if(attch.length > 1) return info.error("Attach only one image.");

@@ -1,6 +1,5 @@
 import * as d from "discord-api-types/v10";
 import { promises as fs } from "fs";
-import path from "path";
 import { renderDeferred, SlashCommand, SlashCommandElement, u } from "../../../fancylib";
 import { statePath } from "../../../../paths";
 

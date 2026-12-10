@@ -44,7 +44,7 @@ type DBEvent = {
 
 // *!WARNING: this leaks memory and only recovers it on process restart
 // hopefully not too many events will be canceled
-let canceled_events = new Set<string>();
+const canceled_events = new Set<string>();
 
 let next_event_timeout: {njst: NodeJS.Timeout, time: number} | null = null;
 
@@ -96,7 +96,7 @@ export async function queueEvent(event: TimedEvent, from_now_ms: number): Promis
         error_id: null,
         search: event.search,
     };
-    const insert_res = await ourk().insert(insert_data);
+    await ourk().insert(insert_data);
     // for some reason, insert_res.length !== 1 on production (postgres) but it is in sqlite
     // if(insert_res.length !== 1) throw new Error("res length wrong?");
     // db_cache.add({
@@ -123,10 +123,12 @@ function queueUpdateNextEvent(guild_id: string, nxtvt: number): void {
             // console.log("done update next event");
             currently_updating_next_event = false;
             if(should_update_next_event_after != null) {
-                const snea = should_update_next_event_after
+                const snea = should_update_next_event_after;
                 should_update_next_event_after = null;
                 // console.log("auto requeue");
-                updateNextEvent(snea);
+                updateNextEvent(snea).catch(e => {
+                    reportError(guild_id, "TEat2", e, {route: "updateNextEvent"});
+                });
             }
         });
     }
@@ -164,9 +166,10 @@ async function updateNextEvent(nxtvt: number): Promise<void> {
         // console.log("[TEat2] backlogged event");
         try {
             await markCompletedThenCallDBEvent(next_event);
-        }finally {
-            return queueUpdateNextEvent("0", -1);
+        }catch {
+            // ignored, as the old `finally { return }` did; the queue moves on
         }
+        return queueUpdateNextEvent("0", -1);
     }
     if(ms_until_event > 2_000_000_000) { // near the 32 bit integer limit timeouts have
         next_event_timeout = {njst: setTimeout(() => {

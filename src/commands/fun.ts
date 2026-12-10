@@ -886,6 +886,7 @@ export function shortenLink(longurl: string): Promise<PTRes> {
 					url: res.shortLink,
 				});
 			})
+			// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- passes on what fetch threw
 			.catch(e => reject(e));
 	});
 }
@@ -1116,7 +1117,7 @@ nr.globalCommand(
 		// guesses are matched on the messages' text (Message Content intent)
 		countEvent("message_content", "word_game", info.guild?.id);
 		const collectr = new discord.MessageCollector(
-			msg.channel as discord.TextChannel,
+			msg.channel,
 			{
 				filter: m => m.content.toLowerCase() === rword.toLowerCase(),
 				time: 10_000
@@ -1210,16 +1211,18 @@ nr.globalCommand(
 		const now = new Date().getTime();
 		const shardv = info.guild ? ` (id ${info.guild.shardId})` : "";
 
-
-// For each shard, get the shard ID and the number of guilds it owns
-let values: {a: number[], b: number}[] = [];
-    if(info.message.client.shard != null) {try {values = (await info.message.client.shard.broadcastEval((client): {a: number[], b: number} =>
-    ({a: client.shard?.ids ?? [-1],
-        b: client.guilds.cache.size
-    })
-))}catch(ex){
-console.log("failed to get shard stats", ex);
-}}
+		// For each shard, get the shard ID and the number of guilds it owns
+		let values: {a: number[], b: number}[] = [];
+		if(info.message.client.shard != null) {
+			try {
+				values = await info.message.client.shard.broadcastEval((client): {a: number[], b: number} => ({
+					a: client.shard?.ids ?? [-1],
+					b: client.guilds.cache.size,
+				}));
+			}catch(ex){
+				console.log("failed to get shard stats", ex);
+			}
+		}
 
 		const msg = `**Statistics**:
 > **Servers**: ${totalServers.toLocaleString()} total, ${
@@ -1230,7 +1233,7 @@ console.log("failed to get shard stats", ex);
 		.format(
 			"y [years] M [months] w [weeks] d [days,] h[h]:mm[m]:s.SSS[s]",
 		)}
-> **Shards**: ${values.map(({a,b})=>""+a.map(c=>""+c).join(":")+": "+b).join(", ")}
+> **Shards**: ${values.map(({a: ids, b: count})=>""+ids.map(c=>""+c).join(":")+": "+count).join(", ")}
 > **Handled in**: ${new Date().getTime() - info.other!.startTime}ms.`;
 		const msgs = await info.result(msg);
 		if (msgs && msgs[0] && info.raw_message)

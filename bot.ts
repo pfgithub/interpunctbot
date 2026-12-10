@@ -1,7 +1,6 @@
 import * as Discord from "discord.js";
 import { readToken } from "./src/config";
 import { promises as fs } from "fs";
-import path from "path";
 import { durationFormat } from "./src/durationFormat";
 import { initHelper } from "./src/ShardHelper";
 import { initializeTimedEvents } from "./src/fancy/lib/TimedEventsAt2";
@@ -98,7 +97,7 @@ client.on("ready", () => {
 		const channel = client.channels.resolve(
 			channelid,
 		) as Discord.TextChannel;
-		const message = await channel.messages.fetch(msgid)!;
+		const message = await channel.messages.fetch(msgid);
 		await channel.send(
 			message.content.substr(0, message.content.lastIndexOf(",")) +
 				", <:success:508840840416854026> Bot restarted in " +

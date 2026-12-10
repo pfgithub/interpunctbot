@@ -1,12 +1,8 @@
 import { promises as fs } from "fs";
-import path from "path";
 import Info from "../Info";
-import { messages } from "../../messages";
-import { ilt } from "../..";
 import * as nr from "../NewRouter";
 import { statePath } from "../paths";
 
-const LOG_END_TIME = 1640453124096;
 const logging_removed_extended_reason = ""
 	+ " due to discord policy changes. Please disable logging on your server."
 	+ " If you need this functionality, please find a different bot that can"

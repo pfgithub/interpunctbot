@@ -25,7 +25,6 @@ export type Checkers = {
 	board: g.Board<Piece>,
 	players: { red: g.Player, black: g.Player },
 	status:
-		| never
 		/// Pick which piece to move with
 		| { s: "selectpiece", turn: Color }
 		/// Move or jump with the selected piece. Allows back button.

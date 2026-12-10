@@ -41,15 +41,6 @@ const BasicKeys = {
 	playing: {give_up: "give_up"},
 };
 
-type ApiHandler = {
-    get: <T>() => Promise<T>,
-    post: <T, Q>(value: T) => Promise<Q>,
-    patch: (value: any) => Promise<any>,
-    delete: () => Promise<any>,
-} & {[key: string]: ApiHandler} & ((...data: any[]) => ApiHandler);
-
-type ApiHolder = {api: ApiHandler};
-
 // type ActionButtonComponent = {
 // 	type: 2,
 // 	style: 1 | 2 | 3 | 4, // primary, primary (green), secondary, destructive (red)
@@ -400,7 +391,7 @@ export function getInteractionKey(id: GameID, kind: GameKind, stage: number, nam
 function parseInteractionKey(key: InteractionKey): {game_id: GameID, kind: GameKind, stage: number, name: string} {
 	const [, a, b, c, d_d] = key.split("|") as [string, string, string, string, string];
 	return {
-		game_id: a as GameID,
+		game_id: a,
 		kind: b as GameKind,
 		stage: +c,
 		name: d_d,
@@ -557,7 +548,7 @@ function gridSearch<GT>(grid: Grid<GT>, start: [number, number],
 ): { x: number, y: number, distance: number } | undefined {
 	let [cx, cy] = start;
 	let [x, y] = start;
-	const w = grid[0]!.length;
+	const w = grid[0].length;
 	const h = grid.length;
 	let i = 0;
 	while (true) {
@@ -714,8 +705,8 @@ const TTTGame: Game<TicTacToeState> & GameInit<TicTacToeState, [CreateOpts]> = {
 			}
 			if(key_name.startsWith("T,")) {
 				const [, tx, ty] = key_name.split(",") as [string, string, string];
-				if(state.board.grid[+ty]![+tx] !== " ") return {kind: "error", msg: "You must click an empty tile"};
-                state.board.grid[+ty]![+tx] = state.player;
+				if(state.board.grid[+ty][+tx] !== " ") return {kind: "error", msg: "You must click an empty tile"};
+                state.board.grid[+ty][+tx] = state.player;
                 if(tttDetectWin(state.board.grid, +tx, +ty)) {
                 	return {kind: "update_state", state: {
                 		...state,

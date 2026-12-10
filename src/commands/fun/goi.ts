@@ -1,6 +1,5 @@
 import fs from "fs";
 import yaml from "js-yaml";
-import path from "path";
 import * as nr from "../../NewRouter";
 import {
 	callback,
@@ -35,7 +34,7 @@ function newRender(state: GOIState): RenderResult<GOIState> {
 		let total = 0;
 		let i = 0;
 		for (const action of actions) {
-			let current = -1;
+			let current: number;
 			// in zig, let current = if(...) ... else ...
 			if (typeof action === "string") {
 				current = 1;

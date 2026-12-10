@@ -1,6 +1,5 @@
 import * as nr from "../NewRouter";
 import { promises as fs } from "fs";
-import * as path from "path";
 import Database from "../Database";
 import { statePath } from "../paths";
 

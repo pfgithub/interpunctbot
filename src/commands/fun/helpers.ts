@@ -21,7 +21,7 @@ export function createTimer(
 					timersCompleted++;
 					perr(cb(), "timer");
 					if (timersCompleted === timerSpecs.length) {
-						overCB && overCB();
+						overCB?.();
 					}
 				}, time),
 			);
@@ -34,7 +34,7 @@ export function createTimer(
 		},
 		end: () => {
 			endTimers();
-			overCB && overCB();
+			overCB?.();
 		},
 		over: () =>
 			new Promise(r => {

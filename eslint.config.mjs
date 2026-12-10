@@ -101,7 +101,8 @@ export default tseslint.config(
 			// base hasn't been cleaned up for yet: warn, fix gradually
 			"@typescript-eslint/no-unnecessary-type-assertion": "warn",
 			"@typescript-eslint/no-redundant-type-constituents": "warn",
-			"@typescript-eslint/no-unused-expressions": "warn",
+			// tagged templates are builder calls here (mb.description.tag`...`)
+			"@typescript-eslint/no-unused-expressions": ["warn", { allowTaggedTemplates: true }],
 			"@typescript-eslint/no-unsafe-enum-comparison": "warn",
 			"@typescript-eslint/prefer-promise-reject-errors": "warn",
 			"no-useless-assignment": "warn",

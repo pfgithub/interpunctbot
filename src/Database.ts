@@ -167,7 +167,7 @@ type JSONFields = {
 	autodelete: AutodeleteField,
 	quickrank: QuickrankField,
 	events: Events,
-	managebotrole: { role: Snowflake | "" },
+	managebotrole: { role: Snowflake },
 	channeloptions: { [key: string]: ChannelOptions },
 	ticket: TicketConfig,
 };
@@ -229,7 +229,7 @@ class Database {
 	        if (!data) throw new Error(`no db entry was found for guild id ${this.guild}`);
 	    }
 	    this._data = data;
-	    return this._data!;
+	    return this._data;
 	}
 	async _get<Name extends keyof Fields>(name: Name): Promise<Fields[Name]> {
 	    // returns a string
@@ -238,7 +238,7 @@ class Database {
 	        cache.has(this.guild) &&
 			cache.get(this.guild)![name] !== undefined
 	    ) {
-	        return cache.get(this.guild)![name]! as Fields[Name];
+	        return cache.get(this.guild)![name]!;
 	    }
 	    // }
 	    const data = await this.getOrLoadData();
@@ -337,7 +337,7 @@ class Database {
 	async setAutoban(newAutoban: NameScreeningField): Promise<void> {
 	    return await this._setJson("nameScreening2", newAutoban);
 	}
-	async getManageBotRole(): Promise<{ role: Snowflake | "" }> {
+	async getManageBotRole(): Promise<{ role: Snowflake }> {
 	    return await this._getJson("managebotrole", { role: "" });
 	}
 	async setManageBotRole(nmbr: Snowflake): Promise<void> {
