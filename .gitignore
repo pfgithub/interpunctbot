@@ -6,7 +6,6 @@ data.db
 knexfile.json
 .nyc_output
 coverage
-yarn-error.log
 built
 dist
 docs
@@ -18,12 +17,4 @@ assets/*/inter/
 assets/*/res/
 assets/*/Makefile
 assets/token
-package-lock.json
 
-.yarn/*
-!.yarn/cache
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/sdks
-!.yarn/versions

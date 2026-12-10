@@ -14,5 +14,5 @@ jobs:
                   node-version: "16"
             - name: Install and Build 🔧
               run: |
-                  yarn install
-                  yarn lint
+                  npm ci
+                  npm run lint

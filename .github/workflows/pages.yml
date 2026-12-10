@@ -14,9 +14,9 @@ jobs:
                   node-version: "16"
             - name: Install and Build 🔧
               run: |
-                  yarn install
-                  yarn lint
-                  yarn docs
+                  npm ci
+                  npm run lint
+                  npm run docs
             - name: Deploy 🚀
               uses: JamesIves/github-pages-deploy-action@4.0.0
               with:
