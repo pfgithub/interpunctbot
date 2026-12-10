@@ -134,21 +134,17 @@ describe("speedrun", () => {
 			`);
 		});
 
-		it("KNOWN BUG: speedrun disable crashes and leaves the game set", async () => {
-			// Database.disableSpeedrun() does update({speedrun: undefined}), which knex refuses
-			// ("Empty .update() call detected!").
+		it("speedrun disable clears the game", async () => {
 			const s = setup();
 			await setGame(s);
-			const out = await run_(s.general, s.owner, "ip!speedrun disable");
-			expect((out[0] as string).replace(/`\w+`/g, "`CODE`")).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> An internal error occured while running this command.
-				For help, ask on the support server with your error code \`CODE\`
-				> **Support Server**: <https://interpunct.info/support>
-				> **Error Code**: \`CODE\`"
+			expect(await run_(s.general, s.owner, "ip!speedrun disable")).toMatchInlineSnapshot(`
+				[
+				  "<@<user:owner>>, <:success:<id>> Speedrun commands disabled.",
+				]
 			`);
 			const [row] = await t.bot.query("select speedrun from guilds where id = ?", [s.guild.id]);
-			expect(row.speedrun).toBe(`${game.id}, ${anyPct.id}`);
-			expect(t.bot.output()).toContain("Empty .update() call detected");
+			expect(row.speedrun).toBe(null);
+			expect(await run_(s.general, s.member, "ip!wr")).toEqual([expect.stringMatching(/have not been set up/)]);
 		});
 	});
 

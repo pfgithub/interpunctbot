@@ -131,19 +131,17 @@ describe("slash commands", () => {
 			await t.discord.waitForBotMessage(s.general, { after: start, match: /it works!/ });
 		});
 
-		it("KNOWN BUG: /set prefix on a guild with no settings row yet reports success but is lost", async () => {
-			// Database._set() is an UPDATE ... WHERE id = guild. Nothing creates the
-			// guilds row first on this path, so the update hits 0 rows; the reply
-			// still says "Prefix changed". Text commands don't hit this because
-			// onMessage() calls getPrefix() (which inserts the row) first.
+		it("/set prefix on a guild with no settings row yet creates the row", async () => {
+			// Database._set() used to be a bare UPDATE, which hit 0 rows here (the
+			// interaction path never read the prefix first, which is what inserts the row).
 			const s = setup();
 			const r = await run(s.general, s.owner, "set", [sub("prefix", [str("to", "!!")])]);
 			expect(r.data.content).toMatch(/Prefix changed to !!/);
-			const start = t.discord.mark();
-			t.discord.userSends(s.general, s.member, "ip!test"); // still the old prefix
-			await t.discord.waitForBotMessage(s.general, { after: start, match: /it works!/ });
 			const rows = await t.bot.query<{ prefix: string }>("select prefix from guilds where id = ?", [s.guild.id]);
-			expect(rows).toEqual([{ prefix: "ip!" }]);
+			expect(rows).toEqual([{ prefix: "!!" }]);
+			const start = t.discord.mark();
+			t.discord.userSends(s.general, s.member, "!!test");
+			await t.discord.waitForBotMessage(s.general, { after: start, match: /it works!/ });
 		});
 	});
 

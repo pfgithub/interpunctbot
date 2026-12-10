@@ -259,9 +259,14 @@ class Database {
 	}
 	async _set<Name extends keyof Fields>(name: Name, value: Fields[Name]): Promise<void> {
 	    // value is a string // we need an updateMany function
-	    await globalKnex!("guilds")
+	    const update = () => globalKnex!("guilds")
 	        .where({ id: this.guild })
 	        .update({ [name]: value });
+	    if (!await update()) {
+	        // no settings row yet: create it (getOrLoadData inserts one), then update it
+	        await this.getOrLoadData();
+	        await update();
+	    }
 	    if (shouldCache[name]) {
 			cache.get(this.guild)![name] = value;
 	    }
@@ -554,7 +559,7 @@ class Database {
 	    return await this._set("speedrun", `${gameID}, ${categoryID}`);
 	}
 	async disableSpeedrun(): Promise<void> {
-	    return await this._set("speedrun", undefined);
+	    return await this._set("speedrun", null as unknown as undefined);
 	}
 	async addError(error: string, settingCause: string): Promise<void> {
 	    // log for the ip!error log

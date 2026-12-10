@@ -478,6 +478,7 @@ nr.globalCommand(
 		}
 
 		await info.db.disableSpeedrun();
+		return await info.success("Speedrun commands disabled.");
 	},
 );
 
