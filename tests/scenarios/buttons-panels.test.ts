@@ -76,13 +76,12 @@ describe("buttons & panels", () => {
 			`);
 		});
 
-		it("KNOWN BUG: inert panel buttons (action \"nothing\", id NONE) reply \"Unsupported button kind\"", async () => {
+		it("inert panel buttons (action \"nothing\", id NONE) acknowledge the click and do nothing", async () => {
 			const s = setup();
 			t.discord.deliverGuild(s.guild);
 			const msg = t.discord.userSends(s.general, s.alice, "panel");
 			const { r } = await click(msg, s.alice, "#5#NONE");
-			expect(r.data.content).toMatch(/Unsupported button kind `NONE`/);
-			expect(r.data.flags).toBe(EPHEMERAL);
+			expect(r).toEqual({ kind: "callback", type: 6 });
 		});
 
 		it("the help2 menu's placeholder buttons are NONE too", async () => {
@@ -178,14 +177,12 @@ describe("buttons & panels", () => {
 			`);
 		});
 
-		it("KNOWN BUG: the other player clicking out of turn is told they're not in the game", async () => {
-			// handleInteraction checks JSON.stringify(state.player) ("X"/"O") for the user id,
-			// so "It's not your turn" is unreachable.
+		it("the other player clicking out of turn is told it's not their turn", async () => {
 			const s = setup();
 			const g = await start(s);
 			const { r: joined } = await click(g.msg, s.bob, idFor(g.rows, "join"));
 			const { r } = await click(g.msg, s.bob, idFor(joined.data.components, "T,1,1"));
-			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(`"<:error:<id>> You're not in this game"`);
+			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(`"<:error:<id>> It's not your turn"`);
 			expect(r.data.flags).toBe(EPHEMERAL);
 		});
 

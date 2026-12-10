@@ -575,12 +575,11 @@ describe("button games", () => {
 			`);
 		});
 
-		it("KNOWN BUG: the other player clicking out of turn is told they're not in the game", async () => {
-			// same JSON.stringify(state.player) check as tic tac toe
+		it("the other player clicking out of turn is told it's not their turn", async () => {
 			const s = setup();
 			const g = await startAndJoin(s, "ip!circlegame");
 			const r = await click(g.msg, s.bob, idFor(g.rows, "C,1,4"));
-			expect(t.discord.redact(r.data.content)).toMatch(/You're not in this game$/);
+			expect(t.discord.redact(r.data.content)).toMatch(/It's not your turn$/);
 		});
 	});
 

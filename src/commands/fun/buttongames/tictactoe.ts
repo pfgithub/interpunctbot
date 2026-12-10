@@ -291,6 +291,14 @@ nr.ginteractionhandler["boo_btn"] = {
 	}
 };
 
+// placeholder buttons (panel buttons with no action, the help2 menu): acknowledge the click
+// without changing anything, so the client doesn't show "interaction failed"
+nr.ginteractionhandler["NONE"] = {
+	async handle(info) {
+		await info.raw_interaction!.sendRaw({type: 6});
+	},
+};
+
 nr.ginteractionhandler["TESTSAFEMODE"] = {
 	async handle(info, custom_id_split) {
 		const [, idbit] = custom_id_split.split("|");
@@ -688,7 +696,7 @@ const TTTGame: Game<TicTacToeState> & GameInit<TicTacToeState, [CreateOpts]> = {
 			}
 		}else if(state.mode === "playing") {
 			if(author_id !== state.players[state.player]) {
-				if(!JSON.stringify(state.player).includes(author_id)) { // hack
+				if(state.players.X !== author_id && state.players.O !== author_id) {
 					return {kind: "error", msg: "You're not in this game"};
 				}
 				return {kind: "error", msg: "It's not your turn"};
@@ -1033,7 +1041,7 @@ const CGGame: Game<CirclegameState> & GameInit<CirclegameState, [CreateOpts]> = 
 		}else if(state.mode === "playing") {
 			if(state.over) return {kind: "error", msg: "This game is over."};
 			if(author_id !== state.players[state.player]) {
-				if(!JSON.stringify(state.player).includes(author_id)) { // hack
+				if(state.players.X !== author_id && state.players.O !== author_id) {
 					return {kind: "error", msg: "You're not in this game"};
 				}
 				return {kind: "error", msg: "It's not your turn"};
