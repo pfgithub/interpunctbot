@@ -5,11 +5,11 @@
 import { globalKnex } from "./db";
 import { log } from "./log";
 
-export const GAME_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
+const GAME_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 const PURGE_BATCH_SIZE = 5000;
 const PURGE_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
-export async function purgeOldGames(now = Date.now()): Promise<number> {
+async function purgeOldGames(now = Date.now()): Promise<number> {
 	const cutoff = now - GAME_RETENTION_MS;
 	let total = 0;
 	for (;;) {

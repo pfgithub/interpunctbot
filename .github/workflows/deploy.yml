@@ -1,0 +1,121 @@
+# Deploys the bot to the production server (bot.interpunct.pfg.pw). Runbook:
+# plans/deploy-runbook.md, "Deploys from GitHub Actions".
+#
+# Runs on demand (Actions → Deploy → Run workflow: pick the branch, optionally a commit on it)
+# and on pushes to the `production` branch. Never on pushes to main. The commit must be on
+# main or production. The test suite runs on it first; then the `deploy` job, in the
+# `production` environment (where the owner can require an approval), sends `git archive` of
+# the commit over SSH to the server's forced-command deploy script (nix/deploy.nix): it
+# builds `.#interpunct`, switches, waits for every shard to be connected, and rolls back
+# automatically if they aren't. Its log is streamed into this job.
+#
+# Needs: the environment secret DEPLOY_SSH_KEY (private key; its public half in
+# interpunct.deploy.authorizedKeys in nix/hosts/interpunct/configuration.nix) and the server's
+# host key in .github/deploy/known_hosts.
+name: Deploy
+on:
+    workflow_dispatch:
+        inputs:
+            commit:
+                description: "Commit to deploy (empty: the head of the branch picked above)"
+                type: string
+                required: false
+                default: ""
+    push:
+        branches: [production]
+
+permissions:
+    contents: read
+
+# one deploy at a time, and a queued one waits instead of canceling a running one
+concurrency:
+    group: deploy-production
+    cancel-in-progress: false
+
+env:
+    DEPLOY_HOST: bot.interpunct.pfg.pw
+    DEPLOY_USER: interpunct-deploy
+
+jobs:
+    resolve:
+        runs-on: ubuntu-latest
+        outputs:
+            sha: ${{ steps.sha.outputs.sha }}
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0
+            - name: Resolve the commit (must be on main or production)
+              id: sha
+              env:
+                  COMMIT: ${{ inputs.commit }}
+              run: |
+                  ref=${COMMIT:-$GITHUB_SHA}
+                  sha=$(git rev-parse --verify --quiet "$ref^{commit}") || { echo "::error::unknown commit: $ref"; exit 1; }
+                  on=""
+                  for b in main production; do
+                      if git rev-parse --verify --quiet "origin/$b" >/dev/null && git merge-base --is-ancestor "$sha" "origin/$b"; then on="$b"; fi
+                  done
+                  [ -n "$on" ] || { echo "::error::$sha is not on main or production"; exit 1; }
+                  echo "sha=$sha" >> "$GITHUB_OUTPUT"
+                  echo "Deploying \`$sha\` (on $on): $(git log -1 --format=%s "$sha")" >> "$GITHUB_STEP_SUMMARY"
+
+    test:
+        needs: resolve
+        uses: ./.github/workflows/test.yml
+        with:
+            ref: ${{ needs.resolve.outputs.sha }}
+
+    deploy:
+        needs: [resolve, test]
+        runs-on: ubuntu-latest
+        environment:
+            name: production
+            url: https://github.com/${{ github.repository }}/commit/${{ needs.resolve.outputs.sha }}
+        timeout-minutes: 45
+        steps:
+            # the workflow's own commit, for the pinned host key
+            - uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0
+            - name: Package the commit
+              env:
+                  SHA: ${{ needs.resolve.outputs.sha }}
+              run: |
+                  git archive --format=tar --add-virtual-file=".deploy-rev:$SHA" "$SHA" | gzip -9 > "$RUNNER_TEMP/src.tar.gz"
+                  ls -l "$RUNNER_TEMP/src.tar.gz"
+            - name: SSH key and pinned host key
+              env:
+                  DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+              run: |
+                  if [ -z "$DEPLOY_SSH_KEY" ]; then echo "::error::the DEPLOY_SSH_KEY secret isn't set in the production environment"; exit 1; fi
+                  if ! grep -q "^$DEPLOY_HOST " .github/deploy/known_hosts; then
+                      echo "::error::no host key for $DEPLOY_HOST in .github/deploy/known_hosts (see the comment in it)"; exit 1
+                  fi
+                  install -m 700 -d ~/.ssh
+                  install -m 600 /dev/null ~/.ssh/deploy_key
+                  printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+            - name: Deploy
+              run: |
+                  set -o pipefail
+                  # the server ignores any command: the key's forced command reads the tarball
+                  ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes \
+                      -o UserKnownHostsFile=.github/deploy/known_hosts -o StrictHostKeyChecking=yes \
+                      -o ServerAliveInterval=30 -o ServerAliveCountMax=10 \
+                      "$DEPLOY_USER@$DEPLOY_HOST" < "$RUNNER_TEMP/src.tar.gz" 2>&1 | tee "$RUNNER_TEMP/deploy.log"
+            - name: Summary
+              if: always()
+              run: |
+                  {
+                      if grep -q '^DEPLOY-RESULT: ok$' "$RUNNER_TEMP/deploy.log" 2>/dev/null; then
+                          echo "### Deployed"
+                      else
+                          echo "### Not deployed: $(sed -n 's/^DEPLOY-RESULT: //p' "$RUNNER_TEMP/deploy.log" 2>/dev/null || true)"
+                      fi
+                      echo '```'
+                      tail -n 60 "$RUNNER_TEMP/deploy.log" 2>/dev/null || echo "(no log)"
+                      echo '```'
+                  } >> "$GITHUB_STEP_SUMMARY"
+            - name: Remove the key
+              if: always()
+              run: rm -f ~/.ssh/deploy_key

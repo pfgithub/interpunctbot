@@ -38,6 +38,7 @@
           self.nixosModules.interpunct
           ./nix/agent-access.nix
           ./nix/monitoring.nix
+          ./nix/deploy.nix
           ./nix/hosts/interpunct/configuration.nix
           ./nix/hosts/interpunct/hardware-configuration.nix
         ];
@@ -52,6 +53,7 @@
           self.nixosModules.interpunct
           ./nix/agent-access.nix
           ./nix/monitoring.nix
+          ./nix/deploy.nix
           ./nix/hosts/interpunct/configuration.nix
           ./nix/hosts/interpunct-test/configuration.nix
           ./nix/hosts/interpunct/hardware-configuration.nix
@@ -81,6 +83,9 @@
           promtool test rules alerts.test.yml
           touch $out
         '';
+        # The GitHub Actions deploy's server side (nix/deploy.nix): a deploy over SSH with the
+        # forced command, a failing one rolled back, overlapping ones refused. Same KVM note.
+        deploy = pkgs.testers.runNixOSTest (import ./nix/tests/deploy.nix { inherit self; });
       };
 
       devShells.${system}.default = pkgs.mkShell {

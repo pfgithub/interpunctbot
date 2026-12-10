@@ -1,0 +1,62 @@
+# Monthly nixpkgs bump (security fixes; plans/deploy-runbook.md, "Updates"). Runs
+# `nix flake update nixpkgs`, builds the bot and both host configurations and runs the NixOS
+# VM tests, then pushes the new flake.lock as a commit on a branch `flake-update/<date>`.
+# Never to main: review it, merge it, then deploy (Actions → Deploy).
+name: Update nixpkgs
+on:
+    schedule:
+        - cron: "17 5 3 * *" # the 3rd of every month, 05:17 UTC
+    workflow_dispatch: {}
+
+permissions:
+    contents: write # push the branch
+
+concurrency:
+    group: flake-update
+    cancel-in-progress: false
+
+jobs:
+    update:
+        runs-on: ubuntu-latest
+        timeout-minutes: 120
+        steps:
+            - uses: actions/checkout@v4
+            - uses: cachix/install-nix-action@v31
+              with:
+                  extra_nix_config: |
+                      experimental-features = nix-command flakes
+                      system-features = nixos-test benchmark big-parallel kvm
+            - name: Update nixpkgs
+              id: update
+              run: |
+                  nix flake update nixpkgs
+                  if git diff --quiet flake.lock; then
+                      echo "flake.lock unchanged: nothing to do" >> "$GITHUB_STEP_SUMMARY"
+                      echo "changed=false" >> "$GITHUB_OUTPUT"
+                  else
+                      echo "changed=true" >> "$GITHUB_OUTPUT"
+                      git diff flake.lock
+                  fi
+            - name: Build and test
+              if: steps.update.outputs.changed == 'true'
+              run: |
+                  nix build -L --no-link \
+                      .#checks.x86_64-linux.package \
+                      .#checks.x86_64-linux.host \
+                      .#checks.x86_64-linux.host-test \
+                      .#nixosConfigurations.interpunct.config.system.build.toplevel
+                  # the VM tests need KVM (GitHub's Linux runners have it)
+                  nix build -L --no-link .#checks.x86_64-linux.vm .#checks.x86_64-linux.deploy
+            - name: Push the branch
+              if: steps.update.outputs.changed == 'true'
+              run: |
+                  branch="flake-update/$(date -u +%Y-%m-%d)"
+                  git config user.name "github-actions[bot]"
+                  git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+                  git checkout -b "$branch"
+                  git commit -qm "Update nixpkgs ($(date -u +%Y-%m-%d))" flake.lock
+                  git push origin "$branch"
+                  {
+                      echo "Pushed \`$branch\`: package, host configurations and VM tests build. Review and merge it, then deploy."
+                      echo "Compare: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/compare/main...${branch}"
+                  } >> "$GITHUB_STEP_SUMMARY"

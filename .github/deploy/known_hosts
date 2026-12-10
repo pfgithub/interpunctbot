@@ -1,0 +1,9 @@
+# SSH host key of the production server, pinned for .github/workflows/deploy.yml
+# (StrictHostKeyChecking=yes: the deploy refuses to connect to anything else).
+#
+# PLACEHOLDER: no key yet, so deploys fail at the SSH step until the owner fills this in.
+# Get the key from the server itself, not over the network:
+#   [server console or an SSH session you already trust]  cat /etc/ssh/ssh_host_ed25519_key.pub
+# and add one line:   bot.interpunct.pfg.pw ssh-ed25519 AAAA...
+# You can cross-check with `ssh-keyscan -t ed25519 bot.interpunct.pfg.pw` (must be identical).
+# The key changes only if the server is reinstalled; then replace the line.

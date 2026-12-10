@@ -13,7 +13,7 @@ import { globalKnex } from "./db";
 import Database from "./Database";
 import { log } from "./log";
 
-export const GUILD_DELETE_DELAY_MS = 10 * 60 * 1000;
+const GUILD_DELETE_DELAY_MS = 10 * 60 * 1000;
 /** After a failed check (Discord or the database unreachable), try again this much later. */
 const RETRY_MS = 60 * 60 * 1000;
 const SWEEP_INTERVAL_MS = 60 * 60 * 1000;
@@ -95,7 +95,7 @@ async function processGuildDeletion(deps: GuildDeletionDeps, guildId: string, ex
  * Process the pending deletions that are due, one at a time; with `armFuture`, also set
  * timers for the ones that aren't due yet (at startup, for removals just before a restart).
  */
-export async function sweepGuildDeletions(deps: GuildDeletionDeps, opts: { armFuture?: boolean } = {}): Promise<void> {
+async function sweepGuildDeletions(deps: GuildDeletionDeps, opts: { armFuture?: boolean } = {}): Promise<void> {
 	const now = Date.now();
 	const rows = await table().orderBy("delete_after").select("*");
 	for (const row of rows) {

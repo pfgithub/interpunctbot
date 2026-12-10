@@ -79,6 +79,16 @@ in
     domain = "bot.interpunct.pfg.pw";
   };
 
+  # Deploys from GitHub Actions (.github/workflows/deploy.yml, nix/deploy.nix): the key can
+  # only run the deploy script. PLACEHOLDER: nothing can deploy until the owner adds the
+  # public half of the DEPLOY_SSH_KEY secret here (runbook, "Deploys from GitHub Actions").
+  interpunct.deploy = {
+    enable = true;
+    authorizedKeys = [
+      # "ssh-ed25519 AAAA... github-actions-deploy"
+    ];
+  };
+
   networking.firewall = {
     enable = true;
     allowedTCPPorts = [ ]; # SSH is opened by services.openssh.openFirewall; nothing else
