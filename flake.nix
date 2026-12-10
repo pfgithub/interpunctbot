@@ -40,7 +40,7 @@
       };
 
       # A test variant: the production config with a test bot token, 2 shards,
-      # dev slash commands on the test server, and no backups. See plans/deploy-runbook.md.
+      # dev slash commands on the test server. See plans/deploy-runbook.md.
       nixosConfigurations.interpunct-test = nixpkgs.lib.nixosSystem {
         inherit system;
         specialArgs = { inherit self; };
