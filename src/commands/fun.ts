@@ -1052,9 +1052,13 @@ nr.globalCommand(
 
 const localtrophycount: { [key: string]: number } = {};
 
-const allwords = JSON.parse(
-	fsync.readFileSync("words.json", "utf-8"),
-) as string[];
+// loaded on first use: the list is large and most shards never need it
+let allwords_cache: string[] | undefined;
+function allwords(): string[] {
+	return allwords_cache ??= JSON.parse(
+		fsync.readFileSync("words.json", "utf-8"),
+	) as string[];
+}
 
 function trophyprint(count: number) {
 	if (count === 0) return "0";
@@ -1098,7 +1102,7 @@ nr.globalCommand(
 
 		const msg = info.message;
 
-		const rword = requested_word || allwords[Math.random() * allwords.length >> 0];
+		const rword = requested_word || (words => words[Math.random() * words.length >> 0])(allwords());
 		await msg.channel.send({
 			content: "Quick, type the word!",
 			files: [

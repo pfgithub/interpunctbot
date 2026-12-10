@@ -9,6 +9,30 @@ const client = new Discord.Client({
 	// DISCORD_API_URL lets the test harness point the bot at a fake Discord.
 	// The gateway URL is fetched over REST, so this redirects the gateway too.
 	...(process.env.DISCORD_API_URL ? { rest: { api: process.env.DISCORD_API_URL } } : {}),
+	// Memory (Phase 2b.3): keep only what features use. Guilds, channels, roles, emojis,
+	// members (rank/fun commands resolve members from cache, and member-count stats
+	// fetch all of them), users and reactions (tickets read rxn.users.cache) keep
+	// discord.js's defaults. Nothing reads presences, voice states, stickers, invites,
+	// bans, threads members, scheduled events, stage instances or application commands.
+	makeCache: Discord.Options.cacheWithLimits({
+		...Discord.Options.DefaultMakeCacheSettings,
+		MessageManager: 50, // per channel; default 200
+		PresenceManager: 0,
+		VoiceStateManager: 0,
+		GuildStickerManager: 0,
+		GuildInviteManager: 0,
+		GuildBanManager: 0,
+		GuildScheduledEventManager: 0,
+		StageInstanceManager: 0,
+		ThreadMemberManager: 0,
+		AutoModerationRuleManager: 0,
+		ApplicationCommandManager: 0,
+	}),
+	sweepers: {
+		...Discord.Options.DefaultSweeperSettings,
+		// messages not touched for an hour; reactions on them still arrive (Partials.Message)
+		messages: { interval: 900, lifetime: 3600 },
+	},
 	partials: [
 		Discord.Partials.User,
 		Discord.Partials.Message, // why? i don't want partial messages? so confused
