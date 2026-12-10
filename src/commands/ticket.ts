@@ -14,6 +14,7 @@ import { ilt } from "../../";
 import { confirm } from "../RequestManager";
 import { ChannelType } from "discord.js";
 import { appPath } from "../paths";
+import { countEvent } from "../usage";
 
 type DiscordMarkdownOptions = {
 	/// Boolean (default: false), if it should parse embed contents (rules are slightly different)
@@ -985,6 +986,8 @@ async function sendChannelLog(
 	channel: discord.TextChannel,
 	sendTo: discord.TextChannel,
 ) {
+	// the log is built from the ticket's messages' text (Message Content intent)
+	countEvent("message_content", "ticket_log", channel.guild.id);
 	const iltres = await ilt(sendChannelLogMayError(ticketOwnerID, channel, sendTo), "send channel log");
 	if(iltres.error) {
 		const stres = await ilt(sendTo.send(":x: There was an error uploading the channel log. Make sure I have permission to Attach Files. Error code: `"+iltres.error.errorCode+"`"), "send log error");
@@ -1293,6 +1296,8 @@ export async function onMessage(
 				transcriptsChan &&
 				transcriptsChan instanceof discord.TextChannel
 			) {
+				// each message is copied with its text (Message Content intent)
+				countEvent("message_content", "ticket_transcript", msg.guild.id);
 				await transcriptsChan.send({
 					content: "<@" +
 						getTicketOwnerID(msg.channel as discord.TextChannel) +

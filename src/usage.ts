@@ -1,0 +1,214 @@
+// Feature-usage counters (plans/modernization.md, Phase 4 "Feature-usage data for
+// product decisions"). They answer: do text/prefix commands need to stay, and which
+// Message Content features are used, and by how many guilds.
+//
+// Counters only. What is stored: a UTC day, this shard's id, a metric name, a key made
+// of code-defined names (command names, invocation kinds, rule types, results) and two
+// numbers. Never message content, user ids, guild ids, channel ids or names users chose
+// (custom command names are counted as `custom_command`).
+//
+// Everything is aggregated in memory and written every FLUSH_MS (and on SIGTERM/SIGINT,
+// see index.ts) with one upsert per batch of rows, so there is no database write per
+// command. Distinct guilds are counted with an in-memory Set of guild ids per (day,
+// metric, key); only the Set's size is written, and the Sets of a day are dropped once
+// that day is over and flushed.
+//
+// Table `usage_daily` (migrations/20261210140000_usage_daily.js), one row per
+// (day, shard, metric, key):
+//   count  += the number of events since the last flush
+//   guilds  = greatest(stored, size of this process's Set): exact per shard while the
+//             process runs; after a restart mid-day it is a lower bound (max of the
+//             two processes' counts), because the earlier ids are gone.
+// Rolling 30-day distinct guilds (metrics ending in `_30d`): see ROLLING below.
+//
+// Queries: plans/usage-queries.md.
+
+import { globalKnex } from "./db";
+
+/** How a command was invoked. */
+export type InvocationKind =
+	| "prefix_default" // ip!cmd (the default prefix, in a guild that didn't change it)
+	| "prefix_custom" // a prefix the guild set
+	| "mention" // @bot cmd: works without the Message Content intent
+	| "dm" // a DM: no prefix needed (DMs always have content)
+	| "slash"
+	| "context_menu"
+	| "component" // buttons, select menus, modal submits
+;
+export type UsageResult =
+	| "ok"
+	| "error" // the command threw (the user saw an internal error)
+	| "denied" // missing permissions (theirs or the bot's) or a disabled feature
+	| "usage" // the arguments didn't parse (the user was shown usage help)
+;
+
+/** Metrics other than the command ones; the key is always a code-defined name. */
+export type EventMetric =
+	| "custom_command" // key: list | command | sendpanel (the type, never the name)
+	| "unknown_command" // key: replied | not_replied
+	| "autodelete" // key: the rule type that matched (channel, user, role, prefix, textonly, counting)
+	| "message_content" // key: a feature that only works with the Message Content intent
+;
+
+const DEFAULT_FLUSH_MS = 5 * 60 * 1000;
+const TABLE = "usage_daily";
+const ROLLING_DAYS = 30;
+// Rows older than this are deleted (by shard 0, once a day): a bit over a year, so a
+// month can still be compared with the same month a year earlier.
+const RETENTION_DAYS = 400;
+// Metrics that also keep a rolling 30-day set of guild ids (cheap: a few keys each, one
+// map entry per guild). Written as `<metric>_30d` rows: `guilds` = distinct guilds over
+// the 30 days ending on `day`, `count` = how many of those days this process saw (only
+// rows with count = 30 cover a full window; a restart starts the window over).
+const ROLLING = new Set(["kind", "message_content", "custom_command"]);
+
+type Entry = {
+	day: string,
+	metric: string,
+	key: string,
+	delta: number,
+	guildIds: Set<string>,
+	writtenGuilds: number,
+};
+
+const entries = new Map<string, Entry>();
+/** `${metric}\0${key}` → guild id → day number (days since epoch) it was last seen */
+const rolling = new Map<string, Map<string, number>>();
+let shardId = 0;
+let started = false;
+let processStartDay = dayNumber(Date.now());
+let flushChain: Promise<void> = Promise.resolve();
+let lastPurgeDay = -1;
+
+function dayNumber(ms: number): number {
+	return Math.floor(ms / 86_400_000);
+}
+function dayString(dayNum: number): string {
+	return new Date(dayNum * 86_400_000).toISOString().slice(0, 10);
+}
+
+function record(metric: string, key: string, guildId: string | undefined): void {
+	if (!started) return;
+	const today = dayNumber(Date.now());
+	const day = dayString(today);
+	const id = day + "\0" + metric + "\0" + key;
+	let entry = entries.get(id);
+	if (!entry) {
+		entry = { day, metric, key, delta: 0, guildIds: new Set(), writtenGuilds: 0 };
+		entries.set(id, entry);
+	}
+	entry.delta += 1;
+	if (guildId) {
+		entry.guildIds.add(guildId);
+		if (ROLLING.has(metric)) {
+			const rid = metric + "\0" + key;
+			let m = rolling.get(rid);
+			if (!m) rolling.set(rid, m = new Map());
+			m.set(guildId, today);
+		}
+	}
+}
+
+/** A command was invoked (counted as soon as it is dispatched). */
+export function countInvocation(kind: InvocationKind, command: string, guildId: string | undefined): void {
+	record("kind", kind, guildId);
+	record("command", kind + "|" + command, guildId);
+}
+
+/** A command finished. `command` is the same name passed to countInvocation. */
+export function countResult(kind: InvocationKind, command: string, result: UsageResult, guildId: string | undefined): void {
+	record("result", kind + "|" + command + "|" + result, guildId);
+}
+
+export function countEvent(metric: EventMetric, key: string, guildId: string | undefined): void {
+	record(metric, key, guildId);
+}
+
+export function isUsageResult(v: unknown): v is UsageResult {
+	return v === "ok" || v === "error" || v === "denied" || v === "usage";
+}
+
+type Row = { day: string, shard: number, metric: string, key: string, count: number, guilds: number };
+
+async function upsert(rows: Row[], mode: "add" | "max"): Promise<void> {
+	const knex = globalKnex;
+	if (!knex || rows.length === 0) return;
+	const max = knex.client.config.client === "pg" ? "greatest" : "max"; // SQLite's 2-arg max()
+	const merged = (col: string) => knex.raw(`${max}(??, ??)`, [TABLE + "." + col, "excluded." + col]);
+	for (let i = 0; i < rows.length; i += 100) {
+		await knex(TABLE)
+			.insert(rows.slice(i, i + 100))
+			.onConflict(["day", "shard", "metric", "key"])
+			.merge({
+				count: mode === "add" ? knex.raw("?? + ??", [TABLE + ".count", "excluded.count"]) : merged("count"),
+				guilds: merged("guilds"),
+			});
+	}
+}
+
+async function doFlush(): Promise<void> {
+	const today = dayNumber(Date.now());
+	const todayStr = dayString(today);
+
+	const taken: { entry: Entry, delta: number }[] = [];
+	const rows: Row[] = [];
+	for (const entry of entries.values()) {
+		if (entry.delta === 0 && entry.guildIds.size === entry.writtenGuilds) continue;
+		taken.push({ entry, delta: entry.delta });
+		rows.push({ day: entry.day, shard: shardId, metric: entry.metric, key: entry.key, count: entry.delta, guilds: entry.guildIds.size });
+		entry.delta = 0;
+	}
+
+	const rollingRows: Row[] = [];
+	const windowDays = Math.min(ROLLING_DAYS, today - processStartDay + 1);
+	for (const [rid, guilds] of rolling) {
+		for (const [gid, seen] of guilds) if (seen <= today - ROLLING_DAYS) guilds.delete(gid);
+		const [metric, key] = rid.split("\0");
+		rollingRows.push({ day: todayStr, shard: shardId, metric: metric + "_30d", key, count: windowDays, guilds: guilds.size });
+	}
+
+	try {
+		await upsert(rows, "add");
+		await upsert(rollingRows, "max");
+	} catch (e) {
+		// keep the counts for the next attempt
+		for (const t of taken) t.entry.delta += t.delta;
+		throw e;
+	}
+	for (const t of taken) t.entry.writtenGuilds = Math.max(t.entry.writtenGuilds, t.entry.guildIds.size);
+	// earlier days are complete once written: drop them and their guild id Sets
+	for (const [id, entry] of entries) {
+		if (entry.day !== todayStr && entry.delta === 0) entries.delete(id);
+	}
+
+	if (shardId === 0 && lastPurgeDay !== today && globalKnex) {
+		lastPurgeDay = today;
+		const deleted = await globalKnex(TABLE).where("day", "<", dayString(today - RETENTION_DAYS)).delete();
+		if (deleted) console.log(`usage: deleted ${deleted} rows older than ${RETENTION_DAYS} days`);
+	}
+}
+
+/** Write the counters now. Flushes run one after another, never concurrently. */
+export function flushUsage(): Promise<void> {
+	if (!started) return Promise.resolve();
+	const p = flushChain.then(doFlush);
+	flushChain = p.catch(() => {});
+	return p;
+}
+
+/**
+ * Start counting. `shard` is this process's shard id (each shard owns its rows).
+ * INTERPUNCT_USAGE_FLUSH_SECONDS overrides the 5-minute flush interval (tests).
+ */
+export function startUsage(shard: number): void {
+	if (started) return;
+	started = true;
+	shardId = shard;
+	processStartDay = dayNumber(Date.now());
+	const flushMs = process.env.INTERPUNCT_USAGE_FLUSH_SECONDS
+		? +process.env.INTERPUNCT_USAGE_FLUSH_SECONDS * 1000
+		: DEFAULT_FLUSH_MS;
+	setInterval(() => {
+		flushUsage().catch(e => console.log("usage flush failed", e));
+	}, flushMs).unref();
+}
