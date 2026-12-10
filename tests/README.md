@@ -6,7 +6,7 @@ npm run test-watch # vitest watch mode
 npx vitest run tests/scenarios/autodelete.test.ts
 ```
 
-Needs Node 24 or newer (production still uses an older Node until Phase 2 of `plans/modernization.md`).
+Needs Node 24 or newer.
 
 ## How it works
 

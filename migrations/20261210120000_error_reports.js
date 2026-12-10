@@ -6,9 +6,8 @@
 // (src/fancy/lib/report_error.ts). `context` only ever holds ids/route
 // information, never message content or config values.
 //
-// The old `errors` table is left in place: it can be very large, and it is
-// emptied/dropped as an ops step (plans/modernization.md, Phase 2b.4), not in a
-// migration.
+// The old `errors` table is left in place: it can be very large, so it is emptied or
+// dropped as an ops step, not in a migration.
 
 exports.up = async knex => {
 	await knex.schema.createTable("error_reports", t => {
