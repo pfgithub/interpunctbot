@@ -663,6 +663,40 @@ describe("button games", () => {
 		});
 	});
 
+	// ---------------------------------------------------------------- goi
+
+	describe("goi (Getting Over It)", () => {
+		it("renders the start level; moving adds an event (outcomes are random)", async () => {
+			const s = setup();
+			const g = await command(s.general, s.alice, "ip!goi");
+			expect(t.discord.redact(g.content)).toMatchInlineSnapshot(`
+				"**Getting Over It with Bennett Foddy**
+				<:skyreen:<id>><:skyreen:<id>><:skyreen:<id>><:skyreen:<id>>
+				<:skyreen:<id>>🌲<:normalpot:<id>><:tree:<id>>
+				<:Water:<id>><:Sand:<id>><:Sand:<id>><:Sand:<id>>
+				"
+			`);
+			expect(layout(g.rows)).toMatchInlineSnapshot(`
+				[
+				  "← | ↑ | →",
+				]
+			`);
+			const move = buttons(g.rows).find(b => !b.disabled)!;
+			const r = await click(g.msg, s.alice, move.custom_id!);
+			expect(r.type).toBe(7);
+			expect(r.data.content).toMatch(/\n1 - .+$/);
+		});
+
+		it("only the player can move", async () => {
+			const s = setup();
+			const g = await command(s.general, s.alice, "ip!goi");
+			const move = buttons(g.rows).find(b => !b.disabled)!;
+			const r = await click(g.msg, s.bob, move.custom_id!);
+			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(`"<:error:<id>> This isn't your game - make your own."`);
+			expect(r.data.flags).toBe(EPHEMERAL);
+		});
+	});
+
 	// ---------------------------------------------------------------- battleship
 
 	describe("battleship (board setup only; the game itself is unfinished)", () => {
