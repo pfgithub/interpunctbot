@@ -1,5 +1,5 @@
 import { ownGet } from "./safekeys";
-import client from "../bot";
+import client, { core } from "../bot";
 import * as discord from "discord.js";
 import { ilt, logCommand, production } from "..";
 import { globalConfig } from "./config";
@@ -1058,7 +1058,7 @@ export async function start(): Promise<void> {
 	// get list of global slash commands
 	// update to match
 
-	client.ws.on(d.GatewayDispatchEvents.InteractionCreate, on_interaction);
+	core.on(d.GatewayDispatchEvents.InteractionCreate, ({data}) => on_interaction(data));
 
 	// NOTE that this only has to be done on shard 0
 	if(!shouldUpdateCommandsHere()) {

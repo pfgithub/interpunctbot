@@ -4,7 +4,8 @@ import moment from "moment";
 import mdf from "moment-duration-format";
 import * as d from "discord-api-types/v10";
 
-import client from "./bot";
+import client, { core } from "./bot";
+import { GuildTracker } from "./src/transport/guilds";
 import { messages, safe } from "./messages";
 import "./src/commands/about";
 import "./src/commands/channelmanagement";
@@ -880,7 +881,7 @@ function botCanDelete(info: Info, msg: Discord.Message): boolean {
 }
 
 // 'edit message' is also emitted when pinned messages update so we can use that instead
-client.ws.on(d.GatewayDispatchEvents.MessageCreate, (msg: d.GatewayMessageCreateDispatchData) => {
+core.on(d.GatewayDispatchEvents.MessageCreate, ({data: msg}) => {
 	if(msg.guild_id == null) return;
 	const guild_id = msg.guild_id;
 	if(msg.type === d.MessageType.ChannelPinnedMessage) {
@@ -1167,18 +1168,19 @@ const guildDeletionDeps: GuildDeletionDeps = {
 	},
 };
 
-// discord.js emits guildCreate only for joins after startup, not for the guilds in READY
-client.on("guildCreate", guild => {
-	if(guild.available) log.info("[guild] joined", {guild: guild.id, members: guild.memberCount});
-	cancelGuildDeletion(guild.id)
-		.catch(e => log.error("[guild] could not cancel data deletion", {guild: guild.id, err: e}));
-});
-
-client.on("guildDelete", guild => {
-	// only real removals reach here: an outage (unavailable) emits guildUnavailable instead
-	log.info("[guild] left, data deletion scheduled", {guild: guild.id});
-	scheduleGuildDeletion(guildDeletionDeps, guild.id)
-		.catch(e => log.error("[guild] could not schedule data deletion", {guild: guild.id, err: e}));
+// joins and removals from our own guild state (src/transport/guilds.ts), not discord.js's
+// guildCreate/guildDelete: the GUILD_CREATEs after READY and outages are neither
+new GuildTracker(core, {
+	joined(guildId, memberCount) {
+		log.info("[guild] joined", {guild: guildId, members: memberCount});
+		cancelGuildDeletion(guildId)
+			.catch(e => log.error("[guild] could not cancel data deletion", {guild: guildId, err: e}));
+	},
+	left(guildId) {
+		log.info("[guild] left, data deletion scheduled", {guild: guildId});
+		scheduleGuildDeletion(guildDeletionDeps, guildId)
+			.catch(e => log.error("[guild] could not schedule data deletion", {guild: guildId, err: e}));
+	},
 });
 
 export async function reportILTFailure(message: ErrorWithID, reason: Error): Promise<void> {

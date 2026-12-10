@@ -144,7 +144,9 @@ in
     with subtest("metrics: one loopback endpoint per shard, journald priorities"):
         machine.wait_until_succeeds("curl -sf http://127.0.0.1:9400/metrics | grep -qx 'interpunct_gateway_ready 1'", timeout=120)
         metrics = machine.succeed("curl -sf http://127.0.0.1:9400/metrics")
-        assert 'interpunct_commands_total{kind="prefix_default",command="help",result="ok"} 1' in metrics, metrics
+        # behind the edge the smoke test's guild is on whichever shard (bot process) its id says
+        all_metrics = metrics + (machine.succeed("curl -sf http://127.0.0.1:9401/metrics") if edge else "")
+        assert 'interpunct_commands_total{kind="prefix_default",command="help",result="ok"} 1' in all_metrics, all_metrics
         assert token not in metrics
         machine.fail("ss -Htln | grep ':9400 ' | grep -v '127.0.0.1:9400'")
         if edge:

@@ -41,6 +41,25 @@ describe("edge with two shards", () => {
 		}
 	});
 
+	it("joins are counted once; the GUILD_CREATEs after a restart's READY aren't joins", async () => {
+		const ids = [guildOn(0).guild.id, guildOn(1).guild.id];
+		for (const id of ids) await t.bot.waitForOutput(new RegExp(`\\[guild\\] joined guild=${id}`));
+		const from = t.bot.output().length;
+		await t.bot.restart();
+		// both shards delivered every guild again, as GUILD_CREATE after READY
+		await vi.waitFor(() => expect(t.discord.identifies.length).toBe(4), { timeout: 15_000 });
+		await new Promise(r => setTimeout(r, 500));
+		expect(t.bot.output().slice(from)).not.toMatch(/\[guild\] joined/);
+		// and the bot answers on both shards after the restart
+		for (const shard of [0, 1]) {
+			const { channel, member } = guildOn(shard);
+			const start = t.discord.mark();
+			t.discord.userSends(channel, member, "ip!help");
+			await t.discord.waitForBotMessage(channel, { after: start });
+		}
+		expect(t.bot.output().slice(from).match(/\[guild\] joined/g)).toHaveLength(2);
+	}, 40_000);
+
 	/** A raw connection to the edge's gateway socket: what a compromised bot could send. */
 	function gatewayClient() {
 		const sock = net.connect(path.join(t.bot.configDir, "edge", "gateway.sock"));
