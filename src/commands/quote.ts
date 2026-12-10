@@ -1,7 +1,7 @@
 import Info from "../Info";
 import { messages, safe } from "../../messages";
 import * as nr from "../NewRouter";
-import { EmbedBuilder } from "@discordjs/builders";
+import { EmbedBuilder } from "discord.js";
 
 function escapeMarkdown(text: string) {
 	const unescaped = text.replace(/\\(\*|_|`|~|\\)/g, "$1"); // unescape any "backslashed" character // why is this required?

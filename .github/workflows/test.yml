@@ -22,3 +22,6 @@ jobs:
               run: npx eslint index.ts bot.ts src
             - name: Audit dependencies
               run: npm audit --audit-level=high
+            - name: Unused files and dependencies (knip, advisory)
+              run: npm run knip
+              continue-on-error: true
