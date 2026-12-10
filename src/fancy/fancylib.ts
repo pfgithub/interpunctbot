@@ -992,6 +992,7 @@ function addRoute(router: SlashCommandRouter, command: SlashCommandElement, opts
 					return false;
 				});
 				if(focused_option == null) return; // no focused option?
+				// eslint-disable-next-line local/no-proto-key-lookup -- option names come from Discord: the ones we registered
 				const matching_opt = command.args[focused_option.name];
 				if(matching_opt == null) return; // no matching opt?
 				if(matching_opt.kind === "text") {
@@ -1011,6 +1012,7 @@ function addRoute(router: SlashCommandRouter, command: SlashCommandElement, opts
 					// TODO: check that the option value type matches the expected one configured in the command
 					// [there is a one hour period where stuff might be wrong]
 					args: Object.fromEntries(await Promise.all(options.map(async (opt): Promise<[string, unknown]> => {
+						// eslint-disable-next-line local/no-proto-key-lookup -- option names come from Discord: the ones we registered
 						const matching_opt = command.args[opt.name];
 						if(matching_opt == null) {
 							got_error = u("arg provided not specified in command");

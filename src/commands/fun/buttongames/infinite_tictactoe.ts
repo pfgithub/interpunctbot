@@ -27,6 +27,7 @@ type InfiniteBoard = {
 	[key: string]: undefined | "X" | "O", // "x|y"
 };
 function getTile(x_offset: number, y_offset: number, center: [number, number], board: InfiniteBoard): undefined | "X" | "O" {
+	// eslint-disable-next-line local/no-proto-key-lookup -- keys are "x|y" numbers
 	return board[(center[0] + x_offset)+"|"+(center[1] + y_offset)];
 }
 function setTile(x_offset: number, y_offset: number, center: [number, number], board: InfiniteBoard, value: undefined | "X" | "O"): void {

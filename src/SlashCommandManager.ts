@@ -561,6 +561,7 @@ async function do_handle_interaction(interaction: d.APIInteraction, interaction_
 	// }
 
 	if(interaction.data.type === d.ApplicationCommandType.User) {
+		// eslint-disable-next-line local/no-proto-key-lookup -- names come from Discord: the commands we registered
 		const route = context_menu_command_router.user[interaction.data.name];
 		if(!route) return await interaction_helper.replyHiddenHideCommand("× Unsupported interaction / This command should not exist");
 		return await route.handler(info, {
@@ -1090,6 +1091,7 @@ export async function start(): Promise<void> {
 	// update slash commands to match global slash commands
 
 	for(const remote of current_slash_commands) {
+		// eslint-disable-next-line local/no-proto-key-lookup -- names come from Discord: the commands we registered
 		const local_user = global_slash_commands[remote.name];
 		if(!local_user) {
 			log.info("slash commands: removing", {command: remote.name, id: remote.id});

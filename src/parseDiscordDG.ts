@@ -2,6 +2,7 @@ import assert from "assert";
 import { messages, raw, safe, templateGenerator } from "../messages";
 import Info from "./Info";
 import { parseDG } from "./parseDGv2";
+import { nullProto } from "./safekeys";
 import { bot_permissions, globalCommandNS, globalDocs, runner_permissions } from "./NewRouter";
 
 function escapeHTML(html: string): string {
@@ -24,7 +25,7 @@ function escapeHTML(html: string): string {
 const rawhtml = templateGenerator((v: string) => v);
 export const safehtml = templateGenerator((v: string) => escapeHTML(v));
 
-const emoji: { [key: string]: [string, string, string?] } = {
+const emoji: { [key: string]: [string, string, string?] } = nullProto({
 	success: [":success:", "508840840416854026"],
 	failure: [":failure:", "508841130503438356"],
 	warning: [":warning:", "508841130503438356"],
@@ -36,7 +37,7 @@ const emoji: { [key: string]: [string, string, string?] } = {
 	sub15: [":sub15:", "443555772031434763"],
 	sub20: [":sub20:", "443555771783839747"],
 	"📬": [":mailbox_with_mail:", "738493505885831280"], // hmm
-};
+});
 
 let globalSummaryDepth = 0;
 
@@ -57,7 +58,7 @@ const commands: {
 		discord?: (args: Args, info: Info) => string,
 		md: (args: Args) => string,
 	},
-} = {
+} = nullProto({
 	Heading: {
 		confirm: args => {
 			assert.equal(args.length, 1);
@@ -575,7 +576,7 @@ const commands: {
 		html: () => "",
 		md: () => "",
 	},
-};
+});
 
 export function confirmDocs(text: string): void {
 	parseDG(text, (fn, args) => {

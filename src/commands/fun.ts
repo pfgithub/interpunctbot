@@ -356,6 +356,7 @@ function initMapping(fromstr: string, tostr: string): (str: string) => string {
 		res[q] = to[i];
 	});
 
+	// eslint-disable-next-line local/no-proto-key-lookup -- single characters can't name an Object.prototype member
 	return (str: string) => [...str].map(c => res[c] || c).join("");
 }
 
@@ -1530,6 +1531,7 @@ const badMinesweeperGenerator = ({
 	customvalue: number,
 	group: false,
 }): { boardStr: string, mineCount: number } => {
+	// eslint-disable-next-line local/no-proto-key-lookup -- mode was checked against modesl
 	const v = modes[mode];
 	let mineCount = 0;
 	const vals = v;

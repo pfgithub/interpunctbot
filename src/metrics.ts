@@ -69,6 +69,7 @@ class Labeled<V> {
 		registry.push(this as unknown as Metric);
 	}
 	protected get(labels: Labels): V {
+		// eslint-disable-next-line local/no-proto-key-lookup -- label names are the metric's own, fixed in code
 		let values = this.labelNames.map(n => String(labels[n] ?? ""));
 		let key = values.join("\0");
 		let s = this.series.get(key);

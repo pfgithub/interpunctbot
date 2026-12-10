@@ -3,6 +3,7 @@
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 import stylistic from "@stylistic/eslint-plugin";
+import local from "./eslint-rules/no-proto-key-lookup.mjs";
 
 export default tseslint.config(
 	{
@@ -26,7 +27,7 @@ export default tseslint.config(
 				tsconfigRootDir: import.meta.dirname,
 			},
 		},
-		plugins: { "@stylistic": stylistic },
+		plugins: { "@stylistic": stylistic, local },
 		rules: {
 			// should be removed but will take a while to fix
 			"no-mixed-spaces-and-tabs": "off", // annoying to fix
@@ -96,6 +97,8 @@ export default tseslint.config(
 
 			// stricter linting rules:
 			"@typescript-eslint/no-floating-promises": "warn",
+			// obj[userKey] on plain objects reaches Object.prototype (see the rule file)
+			"local/no-proto-key-lookup": "warn",
 
 			// rules added since eslint 7 / typescript-eslint 4 that the code
 			// base hasn't been cleaned up for yet: warn, fix gradually

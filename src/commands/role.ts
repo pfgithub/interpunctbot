@@ -1,5 +1,5 @@
 import * as nr from "../NewRouter";
-import { isPrototypeKey } from "../safekeys";
+import { isPrototypeKey, nullProto } from "../safekeys";
 import Info, { permTheyCanManageRole, permWeCanManageRole } from "../Info";
 import * as Discord from "discord.js";
 import { andlist, messages, orlist, raw, safe } from "../../messages";
@@ -175,6 +175,7 @@ ip!rank @user gold pot
 		if (isPrototypeKey(name.toLowerCase()))
 			return await info.error("That name is reserved. Pick a different name.");
 		const qr = await info.db.getQuickrank();
+		// eslint-disable-next-line local/no-proto-key-lookup -- nameAlias is null-prototype (Database.getQuickrank)
 		if (qr.nameAlias[name.toLowerCase()]) {
 			await info.docs("/errors/quickrank/name-already-used", "error");
 			return;
@@ -449,7 +450,7 @@ nr.globalCommand(
 				timeAlias?: number,
 				provides?: string[],
 			},
-		} = {};
+		} = nullProto();
 
 		for (const [emojiID, rule] of Object.entries(qr.emojiAlias)) {
 			if (!byRole[rule.role]) byRole[rule.role] = {}; // ??=
@@ -590,6 +591,7 @@ nr.globalCommand(
 
 		for (const word of splitIntoCommas) {
 			// if word is a name
+			// eslint-disable-next-line local/no-proto-key-lookup -- nameAlias is null-prototype (Database.getQuickrank)
 			const nameAlias = qr.nameAlias[word.toLowerCase()];
 			if (nameAlias) {
 				rolesToGive.push(nameAlias.role);

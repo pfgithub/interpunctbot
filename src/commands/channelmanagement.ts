@@ -807,10 +807,12 @@ export async function sendPinBottom(info: Info, chid: Discord.Snowflake, from_ti
 	const client = info.message.client;
 
 	const chopts = await db.getChannelOptions(); // should be instant hopefully. might cause race conditions sometimes. this is a very well coded and robust bot.
+	// eslint-disable-next-line local/no-proto-key-lookup -- chid is a channel snowflake
 	const topts = chopts[chid];
 	if (!topts) return;
 	if (!topts.pinBottom) return;
 
+	// eslint-disable-next-line local/no-proto-key-lookup -- chid is a channel snowflake
 	const lastSentTime = lastUpdatedTimesCache[chid];
 	if (lastSentTime && lastSentTime > Date.now() - 1000 * 5) {
 		if(!from_timeout) setTimeout(

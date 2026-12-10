@@ -170,6 +170,7 @@ nr.globalCommand(
 
 				const getFirstCharacterEmoji = (choiceName: string) => {
 					return (
+						// eslint-disable-next-line local/no-proto-key-lookup -- single characters can't name an Object.prototype member
 						letterToEmojiMap[choiceName.charAt(0).toLowerCase()] ||
 						unknownCharacterEmoji
 					);
@@ -178,6 +179,7 @@ nr.globalCommand(
 				const emojiToAnswerMap: { [key: string]: string } = {};
 				choiceNames.forEach(choice => {
 					const firstCharacterEmoji = getFirstCharacterEmoji(choice);
+					// eslint-disable-next-line local/no-proto-key-lookup -- keys are emoji from letterToEmojiMap
 					if (emojiToAnswerMap[firstCharacterEmoji])
 						useFirstCharacterEmoji = false;
 					emojiToAnswerMap[firstCharacterEmoji] = choice;

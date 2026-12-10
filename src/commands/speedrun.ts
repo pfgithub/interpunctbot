@@ -338,6 +338,7 @@ async function displayLeaderboard(
 	log.debug("speedrun: loaded leaderboard", {ms: ctime() - startTime});
 
 	const assetIcon =
+		// eslint-disable-next-line local/no-proto-key-lookup -- fixed trophy-* key
 		actualGameData.assets[
 		    `trophy-${["1st", "2nd", "3rd", "4th"][run_.place - 1]}`
 		];

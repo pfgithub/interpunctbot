@@ -19,6 +19,7 @@ export default function Command(): SlashCommandElement {
             // ev.args.image.value
             // oh we have to go into .resolved.attachments to get it
 
+            // eslint-disable-next-line local/no-proto-key-lookup -- the key is an attachment snowflake from Discord
             const attachment_data = ev.interaction.data.resolved?.attachments?.[ev.args.image];
             if(!attachment_data) return renderError(u("Internal error - Could not find attachment?"));
 

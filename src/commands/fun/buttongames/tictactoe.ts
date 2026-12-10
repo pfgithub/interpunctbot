@@ -1189,19 +1189,19 @@ const PSGame = gamelibGameHandler("PS2", PS.papersoccer, "Paper Soccer", state =
 		embeds: [],
 		components: !mm ? [componentRow([rulesbtn])] : [
 			componentRow([
-				button(key("E,"+ts.aa), "↖", "secondary", {disabled: !mm[ts.aa]}),
-				button(key("E,"+ts.ba), "↑", "secondary", {disabled: !mm[ts.ba]}),
-				button(key("E,"+ts.ca), "↗️", "secondary", {disabled: !mm[ts.ca]}),
+				button(key("E,"+ts.aa), "↖", "secondary", {disabled: !mm.has(ts.aa)}),
+				button(key("E,"+ts.ba), "↑", "secondary", {disabled: !mm.has(ts.ba)}),
+				button(key("E,"+ts.ca), "↗️", "secondary", {disabled: !mm.has(ts.ca)}),
 			]),
 			componentRow([
-				button(key("E,"+ts.ab), "←", "secondary", {disabled: !mm[ts.ab]}),
+				button(key("E,"+ts.ab), "←", "secondary", {disabled: !mm.has(ts.ab)}),
 				button(key("none"), " ", "secondary", {disabled: true}),
-				button(key("E,"+ts.cb), "→", "secondary", {disabled: !mm[ts.cb]}),
+				button(key("E,"+ts.cb), "→", "secondary", {disabled: !mm.has(ts.cb)}),
 			]),
 			componentRow([
-				button(key("E,"+ts.ac), "↙", "secondary", {disabled: !mm[ts.ac]}),
-				button(key("E,"+ts.bc), "↓", "secondary", {disabled: !mm[ts.bc]}),
-				button(key("E,"+ts.cc), "↘", "secondary", {disabled: !mm[ts.cc]}),
+				button(key("E,"+ts.ac), "↙", "secondary", {disabled: !mm.has(ts.ac)}),
+				button(key("E,"+ts.bc), "↓", "secondary", {disabled: !mm.has(ts.bc)}),
+				button(key("E,"+ts.cc), "↘", "secondary", {disabled: !mm.has(ts.cc)}),
 			]),
 			componentRow([
 				rulesbtn,
@@ -1479,22 +1479,22 @@ const UTTTGame = gamelibGameHandler("UTTT", utttg.ultimatetictactoe, "Ultimate T
 		const bstyl = is_l2 ? "primary" : "secondary";
 		components = [
 			componentRow([
-				button(key("E,"+ts.buttons[0]), "1", bstyl, {disabled: !mm[ts.buttons[0]]}),
-				button(key("E,"+ts.buttons[1]), "2", bstyl, {disabled: !mm[ts.buttons[1]]}),
-				button(key("E,"+ts.buttons[2]), "3", bstyl, {disabled: !mm[ts.buttons[2]]}),
+				button(key("E,"+ts.buttons[0]), "1", bstyl, {disabled: !mm.has(ts.buttons[0])}),
+				button(key("E,"+ts.buttons[1]), "2", bstyl, {disabled: !mm.has(ts.buttons[1])}),
+				button(key("E,"+ts.buttons[2]), "3", bstyl, {disabled: !mm.has(ts.buttons[2])}),
 			]),
 			componentRow([
-				button(key("E,"+ts.buttons[3]), "4", bstyl, {disabled: !mm[ts.buttons[3]]}),
-				button(key("E,"+ts.buttons[4]), "5", bstyl, {disabled: !mm[ts.buttons[4]]}),
-				button(key("E,"+ts.buttons[5]), "6", bstyl, {disabled: !mm[ts.buttons[5]]}),
+				button(key("E,"+ts.buttons[3]), "4", bstyl, {disabled: !mm.has(ts.buttons[3])}),
+				button(key("E,"+ts.buttons[4]), "5", bstyl, {disabled: !mm.has(ts.buttons[4])}),
+				button(key("E,"+ts.buttons[5]), "6", bstyl, {disabled: !mm.has(ts.buttons[5])}),
 			]),
 			componentRow([
-				button(key("E,"+ts.buttons[6]), "7", bstyl, {disabled: !mm[ts.buttons[6]]}),
-				button(key("E,"+ts.buttons[7]), "8", bstyl, {disabled: !mm[ts.buttons[7]]}),
-				button(key("E,"+ts.buttons[8]), "9", bstyl, {disabled: !mm[ts.buttons[8]]}),
+				button(key("E,"+ts.buttons[6]), "7", bstyl, {disabled: !mm.has(ts.buttons[6])}),
+				button(key("E,"+ts.buttons[7]), "8", bstyl, {disabled: !mm.has(ts.buttons[7])}),
+				button(key("E,"+ts.buttons[8]), "9", bstyl, {disabled: !mm.has(ts.buttons[8])}),
 			]),
 			componentRow([
-				button(key("E,"+ts.backbtn), "⎌", "primary", {disabled: !mm[ts.backbtn]}),
+				button(key("E,"+ts.backbtn), "⎌", "primary", {disabled: !mm.has(ts.backbtn)}),
 				button(key(BasicKeys.rules), "Rules", "secondary", {emoji: {name: "rules", id: "476514294075490306", animated: false}}),
 				button(key(BasicKeys.playing.give_up), "Give Up", "deny", {}),
 			]),
@@ -1537,15 +1537,15 @@ const Conn4Game = gamelibGameHandler("C4", connect4.connect4, "Connect 4", () =>
 		const ts = connect4.tileset.tiles;
 		components = [
 			componentRow([
-				button(key("E,"+ts.buttons[0]), "1", "secondary", {disabled: !mm[ts.buttons[0]]}),
-				button(key("E,"+ts.buttons[1]), "2", "secondary", {disabled: !mm[ts.buttons[1]]}),
-				button(key("E,"+ts.buttons[2]), "3", "secondary", {disabled: !mm[ts.buttons[2]]}),
-				button(key("E,"+ts.buttons[3]), "4", "secondary", {disabled: !mm[ts.buttons[3]]}),
+				button(key("E,"+ts.buttons[0]), "1", "secondary", {disabled: !mm.has(ts.buttons[0])}),
+				button(key("E,"+ts.buttons[1]), "2", "secondary", {disabled: !mm.has(ts.buttons[1])}),
+				button(key("E,"+ts.buttons[2]), "3", "secondary", {disabled: !mm.has(ts.buttons[2])}),
+				button(key("E,"+ts.buttons[3]), "4", "secondary", {disabled: !mm.has(ts.buttons[3])}),
 			]),
 			componentRow([
-				button(key("E,"+ts.buttons[4]), "5", "secondary", {disabled: !mm[ts.buttons[4]]}),
-				button(key("E,"+ts.buttons[5]), "6", "secondary", {disabled: !mm[ts.buttons[5]]}),
-				button(key("E,"+ts.buttons[6]), "7", "secondary", {disabled: !mm[ts.buttons[6]]}),
+				button(key("E,"+ts.buttons[4]), "5", "secondary", {disabled: !mm.has(ts.buttons[4])}),
+				button(key("E,"+ts.buttons[5]), "6", "secondary", {disabled: !mm.has(ts.buttons[5])}),
+				button(key("E,"+ts.buttons[6]), "7", "secondary", {disabled: !mm.has(ts.buttons[6])}),
 			]),
 			componentRow([
 				button(key(BasicKeys.rules), "Rules", "secondary", {emoji: {name: "rules", id: "476514294075490306", animated: false}}),
@@ -1627,32 +1627,32 @@ const CheckersGame = gamelibGameHandler("CHK", checkers.checkers, "Checkers", ()
 		const ts = checkers.tileset.tiles.interaction;
 		components = [
 			componentRow([
-				button(key("E,"+ts.arrows.ul), "↖", "secondary", {disabled: !mm[ts.arrows.ul]}),
-				button(key("E,"+ts.arrows.ur), "↗", "secondary", {disabled: !mm[ts.arrows.ur]}),
+				button(key("E,"+ts.arrows.ul), "↖", "secondary", {disabled: !mm.has(ts.arrows.ul)}),
+				button(key("E,"+ts.arrows.ur), "↗", "secondary", {disabled: !mm.has(ts.arrows.ur)}),
 				button(key(BasicKeys.rules), "Rules", "secondary", {emoji: {name: "rules", id: "476514294075490306", animated: false}}),
 			]),
 			componentRow([
-				button(key("E,"+ts.arrows.dl), "↙", "secondary", {disabled: !mm[ts.arrows.dl]}),
-				button(key("E,"+ts.arrows.dr), "↘", "secondary", {disabled: !mm[ts.arrows.dr]}),
+				button(key("E,"+ts.arrows.dl), "↙", "secondary", {disabled: !mm.has(ts.arrows.dl)}),
+				button(key("E,"+ts.arrows.dr), "↘", "secondary", {disabled: !mm.has(ts.arrows.dr)}),
 				button(key(BasicKeys.playing.give_up), "Give Up", "deny", {}),
 			]),
 			componentRow([
-				button(key("E,"+ts.pieces[0]), "1", "secondary", {disabled: !mm[ts.pieces[0]]}),
-				button(key("E,"+ts.pieces[1]), "2", "secondary", {disabled: !mm[ts.pieces[1]]}),
-				button(key("E,"+ts.pieces[2]), "3", "secondary", {disabled: !mm[ts.pieces[2]]}),
-				button(key("E,"+ts.pieces[3]), "4", "secondary", {disabled: !mm[ts.pieces[3]]}),
+				button(key("E,"+ts.pieces[0]), "1", "secondary", {disabled: !mm.has(ts.pieces[0])}),
+				button(key("E,"+ts.pieces[1]), "2", "secondary", {disabled: !mm.has(ts.pieces[1])}),
+				button(key("E,"+ts.pieces[2]), "3", "secondary", {disabled: !mm.has(ts.pieces[2])}),
+				button(key("E,"+ts.pieces[3]), "4", "secondary", {disabled: !mm.has(ts.pieces[3])}),
 			]),
 			componentRow([
-				button(key("E,"+ts.pieces[4]), "5", "secondary", {disabled: !mm[ts.pieces[4]]}),
-				button(key("E,"+ts.pieces[5]), "6", "secondary", {disabled: !mm[ts.pieces[5]]}),
-				button(key("E,"+ts.pieces[6]), "7", "secondary", {disabled: !mm[ts.pieces[6]]}),
-				button(key("E,"+ts.pieces[7]), "8", "secondary", {disabled: !mm[ts.pieces[7]]}),
+				button(key("E,"+ts.pieces[4]), "5", "secondary", {disabled: !mm.has(ts.pieces[4])}),
+				button(key("E,"+ts.pieces[5]), "6", "secondary", {disabled: !mm.has(ts.pieces[5])}),
+				button(key("E,"+ts.pieces[6]), "7", "secondary", {disabled: !mm.has(ts.pieces[6])}),
+				button(key("E,"+ts.pieces[7]), "8", "secondary", {disabled: !mm.has(ts.pieces[7])}),
 			]),
 			componentRow([
-				button(key("E,"+ts.pieces[8]), "9", "secondary", {disabled: !mm[ts.pieces[8]]}),
-				button(key("E,"+ts.pieces[9]), "A", "secondary", {disabled: !mm[ts.pieces[9]]}),
-				button(key("E,"+ts.pieces[10]), "B", "secondary", {disabled: !mm[ts.pieces[10]]}),
-				button(key("E,"+ts.pieces[11]), "C", "secondary", {disabled: !mm[ts.pieces[11]]}),
+				button(key("E,"+ts.pieces[8]), "9", "secondary", {disabled: !mm.has(ts.pieces[8])}),
+				button(key("E,"+ts.pieces[9]), "A", "secondary", {disabled: !mm.has(ts.pieces[9])}),
+				button(key("E,"+ts.pieces[10]), "B", "secondary", {disabled: !mm.has(ts.pieces[10])}),
+				button(key("E,"+ts.pieces[11]), "C", "secondary", {disabled: !mm.has(ts.pieces[11])}),
 			]),
 		];
 	}
@@ -1730,7 +1730,7 @@ function gamelibGameHandler<State>(
 	title: string,
 	rules: (state: State | undefined) => [string, ActionRow[]],
 	// (key, actions: GameOver | ActionsList)
-	renderPlaying: (key: (a: string) => string, mm: {[key: string]: boolean} | undefined, render: string[], state: {mode: "playing", state: State}) => SampleMessage,
+	renderPlaying: (key: (a: string) => string, mm: ReadonlySet<string> | undefined, render: string[], state: {mode: "playing", state: State}) => SampleMessage,
 	handleGiveUp: (author_id: string, state: {mode: "playing", state: State}) =>
 		HandleInteractionResponse<GamelibState<State>>
 	,
@@ -1757,13 +1757,12 @@ function gamelibGameHandler<State>(
 					allowed_mentions: {parse: []},
 				};
 			}else if(state.mode === "playing") {
-				let mm: {[key: string]: boolean} | undefined;
+				let mm: ReadonlySet<string> | undefined;
 				if(gamelibGame.checkGameOver(state.state)) {
 					mm = undefined;
 				}else{
 					const moves = gamelibGame.getMoves(state.state);
-					mm = {};
-					moves.forEach(move => mm![move.button] = true);
+					mm = new Set(moves.map(move => move.button));
 				}
 				return renderPlaying(key, mm, gamelibGame.render(state.state), state);
 			}else if(state.mode === "canceled") {

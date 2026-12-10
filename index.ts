@@ -270,6 +270,7 @@ async function unknownCommandHandler(cmd: string, info: Info): Promise<"custom_c
 					!cmd.substr(listName.length))
 			) {
 				const args = cmd.substr(listName.length).trim();
+				// eslint-disable-next-line local/no-proto-key-lookup -- listName is one of Object.keys(lists)
 				const ll = lists[listName];
 				// the type only: the name is user content
 				countEvent("custom_command", ll.type, guildId);
@@ -469,13 +470,15 @@ for (const signal of ["SIGTERM", "SIGINT"] as const) {
 }
 
 function streplace(str: string, eplace: { [key: string]: string }) {
-	const uids: { [key: string]: string } = {};
+	const uids = new Map<string, string>();
 	Object.keys(eplace).forEach(key => {
-		uids[key] = "!!!{{<>::}}" + Math.random().toString(36);
-		str = str.split(key).join(uids[key]);
+		const uid = "!!!{{<>::}}" + Math.random().toString(36);
+		uids.set(key, uid);
+		str = str.split(key).join(uid);
 	});
 	Object.keys(eplace).forEach(key => {
-		str = str.split(uids[key]).join(eplace[key]);
+		// eslint-disable-next-line local/no-proto-key-lookup -- key is one of Object.keys(eplace)
+		str = str.split(uids.get(key)!).join(eplace[key]);
 	});
 	return str;
 }
@@ -905,7 +908,7 @@ client.on("messageCreate", msg => {
 	);
 });
 
-const ignoreReactionsOnFrom: { [key: string]: true } = {};
+const ignoreReactionsOnFrom = new Set<string>();
 
 async function rankingMessageReactionAdd(
 	reaction: Discord.MessageReaction,
@@ -927,26 +930,26 @@ async function rankingMessageReactionAdd(
 	}
 
 	const irfKey = msg.guild.id + "|" + msg.id + "|" + user.id;
-	if (ignoreReactionsOnFrom[irfKey]) return false;
-	ignoreReactionsOnFrom[irfKey] = true;
+	if (ignoreReactionsOnFrom.has(irfKey)) return false;
+	ignoreReactionsOnFrom.add(irfKey);
 
 	const qr = await db.getQuickrank();
 
 	const isManager = qr.managerRole && reactor.roles.cache.has(qr.managerRole);
 	if (!(isManager || reactor.permissions.has("ManageRoles"))) {
-		delete ignoreReactionsOnFrom[irfKey];
+		ignoreReactionsOnFrom.delete(irfKey);
 		return false; // bad person
 	}
 
 	const hndlr = qr.emojiAlias[reaction.emoji.id];
 	if (!hndlr) {
-		delete ignoreReactionsOnFrom[irfKey];
+		ignoreReactionsOnFrom.delete(irfKey);
 		return false;
 	}
 	// guild text channels always are; this narrows the type for the replies below
 	const channel = msg.channel;
 	if (!channel.isSendable()) {
-		delete ignoreReactionsOnFrom[irfKey];
+		ignoreReactionsOnFrom.delete(irfKey);
 		return false;
 	}
 
@@ -995,7 +998,7 @@ async function rankingMessageReactionAdd(
 	await timer.over();
 	rxnh.end();
 
-	delete ignoreReactionsOnFrom[irfKey];
+	ignoreReactionsOnFrom.delete(irfKey);
 
 	const guild = msg.guild!;
 

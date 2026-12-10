@@ -20,6 +20,7 @@ type GOIState = {
 };
 
 function newRender(state: GOIState): RenderResult<GOIState> {
+	// eslint-disable-next-line local/no-proto-key-lookup -- level names come from the game data, not users
 	const level = goilevels[state.level];
 
 	const addEvent = (event: string) => {
