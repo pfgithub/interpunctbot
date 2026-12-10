@@ -257,8 +257,12 @@ own sshd. Logins still need the session's SSH key, listed in `authorizedKeys`.
 
 The site is `website/` (Astro, in the old site's Discord-like outline). Its command and docs
 pages are generated from the bot's code **at build time** and never committed;
-`.github/workflows/pages.yml` builds it and deploys it to GitHub Pages on every push to `main`
-(or by hand: Actions → Deploy interpunct.info → Run workflow). It replaces the Netlify site.
+`.github/workflows/pages.yml` builds it and deploys it to GitHub Pages. It deploys together
+with the bot, so the site never describes commands the running bot doesn't have yet: the
+Deploy workflow runs it with the commit it just deployed, after the bot's deploy succeeded.
+After a deploy by hand, run it yourself with the commit on the server (Actions → Deploy
+interpunct.info → Run workflow → `ref`). Pushes to `main` only build and link-check the site
+(the Test workflow). It replaces the Netlify site.
 
 ```
 npm run website:build   # the whole build → website/dist:
@@ -279,8 +283,11 @@ link (not in CI: slow and flaky).
 1. GitHub Pages for this repository. For a private repository owned by a user account,
    Pages needs a paid plan (GitHub Pro); the published site is public either way.
 2. Settings → Pages → Build and deployment → Source: **GitHub Actions**.
-3. Every push to `main` builds and deploys the site (the deploy step fails until Pages is
-   set up). Check the `*.github.io` URL the deploy job prints.
+3. Settings → Environments → **github-pages** → Deployment branches and tags: allow the
+   branches the bot is deployed from (`production`, and `main` if you start Deploy from
+   `main`), or choose "No restriction". The Pages deploy runs on the branch the Deploy
+   workflow ran on. Then deploy (or run the Pages workflow by hand with the deployed commit)
+   and check the `*.github.io` URL the deploy job prints.
 4. Settings → Pages → Custom domain: `interpunct.info` (the build also ships `CNAME`).
    Optionally verify the domain for the account (Settings → Pages → Verified domains) so nobody
    else can claim it.

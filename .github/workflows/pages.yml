@@ -2,10 +2,24 @@ name: Deploy interpunct.info
 # Builds website/ (Astro + Pagefind; pages generated from the bot's code at build time, see
 # plans/modernization.md Phase 5) and deploys it to GitHub Pages. Needs the repository's
 # Pages source set to "GitHub Actions" (plans/deploy-runbook.md, "Website").
+#
+# The site describes the bot as it runs, so it deploys together with the bot: the Deploy
+# workflow (deploy.yml) calls this with the commit it just deployed. A manual run is for a
+# bot deployed by hand: give it the commit running on the server. (The Test workflow builds
+# and link-checks the site on every push without deploying it.)
 on:
-    push:
-        branches: [main]
-    workflow_dispatch: {}
+    workflow_call:
+        inputs:
+            ref:
+                description: The commit the bot runs
+                type: string
+                required: true
+    workflow_dispatch:
+        inputs:
+            ref:
+                description: The commit the bot runs (the deployed one, not necessarily main's head)
+                type: string
+                required: true
 permissions:
     contents: read
     pages: write
@@ -18,6 +32,8 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v4
+              with:
+                  ref: ${{ inputs.ref }}
             - uses: actions/setup-node@v4
               with:
                   node-version-file: ".nvmrc"

@@ -7,7 +7,9 @@
 # `production` environment (where the owner can require an approval), sends `git archive` of
 # the commit over SSH to the server's forced-command deploy script (nix/deploy.nix): it
 # builds `.#interpunct`, switches, waits for every shard to be connected, and rolls back
-# automatically if they aren't. Its log is streamed into this job.
+# automatically if they aren't. Its log is streamed into this job. After a successful deploy,
+# the `pages` job deploys interpunct.info from the same commit (pages.yml), so the website
+# never describes a bot that isn't running yet.
 #
 # Needs: the environment secret DEPLOY_SSH_KEY (private key; its public half in
 # interpunct.deploy.authorizedKeys in nix/hosts/interpunct/configuration.nix) and the server's
@@ -119,3 +121,13 @@ jobs:
             - name: Remove the key
               if: always()
               run: rm -f ~/.ssh/deploy_key
+
+    pages:
+        needs: [resolve, deploy]
+        uses: ./.github/workflows/pages.yml
+        permissions:
+            contents: read
+            pages: write
+            id-token: write
+        with:
+            ref: ${{ needs.resolve.outputs.sha }}
