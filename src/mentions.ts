@@ -34,3 +34,37 @@ export function mentionsIn(template: string, extraUsers: string[] = []): Allowed
 		roles: uniq([...template.matchAll(/<@&(\d+)>/g)].map(m => m[1])),
 	};
 }
+
+/** The part of a guild member mentionsSetterCanSend() needs. */
+type Setter = {
+	permissions: { has(perm: "MentionEveryone"): boolean },
+	guild: { roles: { cache: { get(id: string): { mentionable: boolean } | undefined } } },
+};
+
+/**
+ * What a stored text (welcome/goodbye, pinbottom, the ticket ping and welcome)
+ * may ping when the bot sends it later, decided when it is set, from what the
+ * person setting it could ping themselves: with Mention Everyone, everything it
+ * mentions; without, the users it mentions and the roles anyone may mention.
+ * Stored next to the text and sent as is, so the bot's own Mention Everyone
+ * never pings something its setter couldn't have.
+ */
+export function mentionsSetterCanSend(text: string, setter: Setter): AllowedMentions {
+	const all = mentionsIn(text);
+	if (setter.permissions.has("MentionEveryone")) return all;
+	return {
+		parse: [],
+		users: all.users,
+		roles: all.roles.filter(id => setter.guild.roles.cache.get(id)?.mentionable === true),
+	};
+}
+
+/** Roles `text` mentions that `allowed` won't ping (to warn the setter). */
+export function unpingedRoles(text: string, allowed: AllowedMentions): string[] {
+	return mentionsIn(text).roles.filter(id => !allowed.roles.includes(id));
+}
+
+/** `allowed` plus these users (e.g. the member a {Mention} names). */
+export function withUsers(allowed: AllowedMentions, users: string[]): AllowedMentions {
+	return { parse: allowed.parse, users: uniq([...users, ...allowed.users]), roles: allowed.roles };
+}

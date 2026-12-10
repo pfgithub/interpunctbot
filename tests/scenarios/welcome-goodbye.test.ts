@@ -87,6 +87,47 @@ describe("welcome / goodbye messages", () => {
 		`);
 	});
 
+	it("welcome/goodbye: nested mentions can't slip past the strip and ping", async () => {
+		// stripping "@everyone" out of "@@everyoneeveryone" used to leave "@everyone", and
+		// "<<@1>@&role>" a role mention; the bot (with Mention Everyone) then pinged them
+		const s = setup();
+		const role = s.guild.addRole("staff");
+		const mod = t.discord.makeUser("mod");
+		s.guild.everyone.permissions &= ~Perm.MentionEveryone;
+		s.guild.addMember(mod, [s.guild.addRole("mod", Perm.ManageGuild)]);
+		const sneaky = `@@everyoneeveryone @@herehere <<@1>@&${role.id}> hi {Mention}`;
+		await run(s, `ip!messages set welcome <#${s.welcome.id}> ${sneaky}`, mod);
+		await run(s, `ip!messages set goodbye <#${s.welcome.id}> ${sneaky}`, mod);
+
+		let start = t.discord.mark();
+		const newbie = t.discord.makeUser("newbie");
+		s.guild.addMember(newbie);
+		const greet = await t.discord.waitForBotMessage(s.welcome, { after: start });
+		expect(t.discord.redact([greet.body.content, greet.body.allowed_mentions])).toEqual(
+			["hi <@<user:newbie>>", { parse: [], users: ["<user:newbie>"], roles: [] }]);
+		start = t.discord.mark();
+		t.discord.memberLeaves(s.guild, newbie);
+		const bye = await t.discord.waitForBotMessage(s.welcome, { after: start });
+		expect(t.discord.redact([bye.body.content, bye.body.allowed_mentions])).toEqual(
+			["hi <@<user:newbie>>", { parse: [], users: ["<user:newbie>"], roles: [] }]);
+	});
+
+	it("welcome: a config stored by the old bot keeps pinging what it mentions", async () => {
+		t.discord.allowPings(); // the role ping is the point
+		const guild = t.discord.createGuild();
+		const welcome = guild.addChannel("welcome");
+		const role = guild.addRole("newcomers");
+		await t.bot.query("insert into guilds (id, prefix, events) values (?, 'ip!', ?)", [guild.id, JSON.stringify({
+			userJoin: { action: "message", message: `Welcome {Mention}! <@&${role.id}> say hi`, channel: welcome.id },
+		})]);
+		t.discord.deliverGuild(guild);
+		const start = t.discord.mark();
+		const newbie = t.discord.makeUser("newbie");
+		guild.addMember(newbie);
+		const greet = await t.discord.waitForBotMessage(welcome, { after: start });
+		expect(t.discord.redact(greet.body.allowed_mentions)).toEqual({ parse: [], users: ["<user:newbie>"], roles: ["<role:newcomers>"] });
+	});
+
 	it("welcome: remove stops greeting", async () => {
 		const s = setup();
 		await run(s, `ip!messages set welcome <#${s.welcome.id}> Welcome {Mention}`);

@@ -194,6 +194,19 @@ describe("channel management", () => {
 			expect(live.map(m => m.content)).toEqual(["Read the rules!"]);
 		}, 15_000);
 
+		it("nested mentions can't slip past the strip and ping", async () => {
+			const s = setup();
+			const role = s.guild.addRole("staff");
+			const mod = t.discord.makeUser("mod");
+			s.guild.everyone.permissions &= ~Perm.MentionEveryone;
+			s.guild.addMember(mod, [s.guild.addRole("mod", Perm.ManageGuild)]);
+			await run(s.general, mod, `ip!pinbottom <#${s.other.id}> @@everyoneeveryone <<@1>@&${role.id}> rules`);
+			const start = t.discord.mark();
+			t.discord.userSends(s.other, s.member, "chat");
+			const pinned = await t.discord.waitForBotMessage(s.other, { after: start });
+			expect([pinned.body.content, pinned.body.allowed_mentions]).toEqual(["rules", { parse: [], users: [], roles: [] }]);
+		});
+
 		it("requires Manage Server", async () => {
 			const s = setup();
 			expect(await run(s.general, s.member, `ip!pinbottom <#${s.other.id}> hi`)).toMatchInlineSnapshot(`

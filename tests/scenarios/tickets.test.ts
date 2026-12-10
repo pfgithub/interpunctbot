@@ -131,7 +131,7 @@ describe("tickets", () => {
 		// note: dm_on_close defaults to true before `ticket dmonclose` is ever used
 		expect(await cmd(s, "ip!ticket info")).toMatchInlineSnapshot(`
 			"<@<user:owner>>,  \`\`\`json
-			{"dm_on_close":true,"joinmsg":"Hi there","category":"<channel:TICKETS>","invitation":{"channel":"<channel:rank-requests>","message":"<id>"}}
+			{"dm_on_close":true,"joinmsg":"Hi there","joinmsgMentions":{"parse":[],"users":[],"roles":[]},"category":"<channel:TICKETS>","invitation":{"channel":"<channel:rank-requests>","message":"<id>"}}
 			\`\`\`"
 		`);
 		expect(await cmd(s, "ip!ticket diagnose")).toMatchInlineSnapshot(`
@@ -493,7 +493,7 @@ describe("tickets", () => {
 		expect(t.discord.redact(assigned.body.allowed_mentions)).toEqual({ parse: [], users: ["<user:helper>"], roles: [] });
 	});
 
-	it("ticket ping / welcome: @everyone/@here need Mention Everyone; roles and users don't", async () => {
+	it("ticket ping / welcome: @everyone/@here and roles nobody may mention need Mention Everyone; users don't", async () => {
 		const s = setup();
 		await configure(s);
 		const mod = t.discord.makeUser("mod");
@@ -509,6 +509,7 @@ describe("tickets", () => {
 		expect(await say("ip!ticket ping @here <@&123456789012345678> new ticket")).toMatchInlineSnapshot(`
 			[
 			  "<@<user:mod>>, <:warning:<id>> To include @everyone or @here in the ticket ping, you must have permission to MENTION_EVERYONE.",
+			  "<@<user:mod>>, <:warning:<id>> <@&<id>> isn't mentionable and you don't have permission to MENTION_EVERYONE, so it won't be pinged.",
 			  "<@<user:mod>>, <:success:<id>> Success! Ticket ping set.",
 			]
 		`);
@@ -521,6 +522,41 @@ describe("tickets", () => {
 		const [row] = await t.bot.query<any>("select ticket from guilds where id = ?", [s.guild.id]);
 		const main = dbJson(row.ticket).main;
 		expect([main.ping, main.joinmsg]).toEqual(["here <@&123456789012345678> new ticket", "Hi everyone"]);
+	});
+
+	it("an admin without Mention Everyone: the ping and welcome ping users and mentionable roles, not other roles", async () => {
+		t.discord.allowPings(); // the mentionable role ping is the point
+		const s = setup();
+		const open = s.guild.addRole("helpers");
+		s.guild.setRoleMentionable(open, true);
+		const closed = s.guild.addRole("staff");
+		const helper = t.discord.makeUser("helper");
+		s.guild.addMember(helper);
+		await configure(s);
+		const mod = t.discord.makeUser("mod");
+		s.guild.everyone.permissions &= ~Perm.MentionEveryone;
+		s.guild.addMember(mod, [s.guild.addRole("mod", Perm.ManageGuild)]);
+		const text = `<@&${open.id}> <@&${closed.id}> <@${helper.id}>`;
+		for (const c of [`ip!ticket ping ${text} new ticket`, `ip!ticket welcome Hi! ${text}`]) {
+			const start = t.discord.mark();
+			t.discord.userSends(s.config, mod, c);
+			await t.discord.waitForBotMessage(s.config, { after: start, match: /<:success:/ });
+			const said = t.discord.callsSince(start, m => m.route === "POST /channels/:channel_id/messages").map(m => t.discord.redact(m.body.content));
+			expect(said[0]).toMatch(/^<@<user:mod>>, <:warning:<id>> <@&<role:staff>> isn.t mentionable/);
+		}
+		// the bot has Mention Everyone, but only what the mod could ping is allowed
+		const { channel, header } = await openTicket(s);
+		expect(header.body.allowed_mentions).toEqual({ parse: [], users: [s.member.id, helper.id], roles: [open.id] });
+		const start = t.discord.mark();
+		t.discord.userSends(channel, s.member, "hello");
+		const ping = await t.discord.waitForBotMessage(channel, { after: start });
+		expect(ping.body.content).toBe(text + " new ticket");
+		expect(ping.body.allowed_mentions).toEqual({ parse: [], users: [helper.id], roles: [open.id] });
+
+		// set by someone with Mention Everyone, the same text pings both roles
+		await cmd(s, `ip!ticket ping ${text} new ticket`);
+		const [row] = await t.bot.query<any>("select ticket from guilds where id = ?", [s.guild.id]);
+		expect(dbJson(row.ticket).main.pingMentions).toEqual({ parse: [], users: [helper.id], roles: [open.id, closed.id] });
 	});
 
 	it("the createticketbtn button opens a ticket, like the invitation reaction", async () => {

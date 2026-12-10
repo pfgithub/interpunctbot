@@ -1,4 +1,4 @@
-import { mentionsIn } from "../mentions";
+import { mentionsIn, mentionsSetterCanSend } from "../mentions";
 import * as Discord from "discord.js";
 import { TextChannel } from "discord.js";
 import { assertNever, ilt, perr } from "../..";
@@ -9,12 +9,19 @@ import Info from "../Info";
 import * as nr from "../NewRouter";
 import { a, AP } from "./argumentparser";
 
+/** Removes @everyone/@here and all user, role and channel mentions. */
 export const stripMentions = (msg: string): string => {
-	return msg
-		.replace(/@(everyone|here)/g, "")
-		.replace(/<@.+?>/g, "")
-		.replace(/<#.+?>/g, "")
-	;
+	// until nothing changes: removing one can join the text around it into
+	// another ("@@everyoneeveryone", "<<@1>@&2>")
+	for (;;) {
+		const next = msg
+			.replace(/@(everyone|here)/g, "")
+			.replace(/<@.+?>/g, "")
+			.replace(/<#.+?>/g, "")
+		;
+		if (next === msg) return next;
+		msg = next;
+	}
 };
 
 nr.addDocsWebPage(
@@ -669,6 +676,7 @@ nr.globalCommand(
 			action: "message",
 			message: message,
 			channel: channel.id,
+			mentions: mentionsSetterCanSend(message, info.message.member!),
 		};
 		await info.db.setEvents(events);
 
@@ -784,6 +792,7 @@ nr.globalCommand(
 			action: "message",
 			message: message,
 			channel: channel.id,
+			mentions: mentionsSetterCanSend(message, info.message.member!),
 		};
 		await info.db.setEvents(events);
 
@@ -828,9 +837,10 @@ export async function sendPinBottom(info: Info, chid: Discord.Snowflake, from_ti
 	if (!chanl) return; // f
 	const newSentMessage = await chanl.send({
 		content: topts.pinBottom,
-		// intended: the text was mention-stripped at set time unless the setter
-		// had Mention Everyone, so whatever mentions it still has may ping
-		allowedMentions: mentionsIn(topts.pinBottom),
+		// intended: what the setter could ping (decided when it was set); older
+		// configs: the text was mention-stripped at set time unless the setter
+		// had Mention Everyone, so whatever mentions it still has
+		allowedMentions: topts.pinBottomMentions ?? mentionsIn(topts.pinBottom),
 	});
 	if (topts.lastestPinBottom) {
 		try {
@@ -892,6 +902,7 @@ nr.globalCommand(
 		const chopts = await info.db.getChannelOptions();
 		if (!chopts[channel.id]) chopts[channel.id] = {};
 		chopts[channel.id].pinBottom = message;
+		chopts[channel.id].pinBottomMentions = mentionsSetterCanSend(message, info.message.member!);
 		chopts[channel.id].lastestPinBottom = undefined;
 		lastUpdatedTimesCache[channel.id] = undefined;
 		await info.db.setChannelOptions(chopts);

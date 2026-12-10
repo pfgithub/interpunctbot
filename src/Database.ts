@@ -8,6 +8,7 @@ import { globalKnex } from "./db";
 import { nullProto } from "./safekeys";
 import { logError } from "..";
 import { log } from "./log";
+import type { AllowedMentions } from "./mentions";
 
 type GuildData = { [key in keyof Fields]?: Fields[key] };
 
@@ -71,6 +72,8 @@ export type Event =
 			action: "message",
 			message: string,
 			channel: string,
+			/** What `message` may ping, decided when it was set (mentionsSetterCanSend). Unset for older configs. */
+			mentions?: AllowedMentions,
 	  };
 type Events = {
 	userJoin?: Event,
@@ -89,6 +92,8 @@ export type TicketConfig = {
 		/// message id (globally unique but channel is included for resolution if necessary)
 		invitation?: { channel: string, message: string },
 		joinmsg?: string,
+		/** What `joinmsg` may ping, decided when it was set (mentionsSetterCanSend). Unset for older configs. */
+		joinmsgMentions?: AllowedMentions,
 		logs?: { uploads_2: undefined | Snowflake, pretty: Snowflake },
 		transcripts?: Snowflake,
 		/// autodelete ms
@@ -96,6 +101,8 @@ export type TicketConfig = {
 		/// time to delete ms
 		deletetime?: number,
 		ping?: string,
+		/** What `ping` may ping, decided when it was set (mentionsSetterCanSend). Unset for older configs. */
+		pingMentions?: AllowedMentions,
 		enable_assignment?: boolean,
 			// {Mention} is mention, {Name} is name
 		messages?: {[key in TicketMessageType]?: string},
@@ -178,7 +185,12 @@ type BooleanFields = {
 	funEnabled: boolean,
 };
 type NameScreeningField = string[];
-type ChannelOptions = { pinBottom?: string, lastestPinBottom?: Snowflake };
+type ChannelOptions = {
+	pinBottom?: string,
+	/** What `pinBottom` may ping, decided when it was set (mentionsSetterCanSend). Unset for older configs. */
+	pinBottomMentions?: AllowedMentions,
+	lastestPinBottom?: Snowflake,
+};
 // type SpeedrunField = { gameID: string; categoryID: string };
 
 // database should be initialized with every Info

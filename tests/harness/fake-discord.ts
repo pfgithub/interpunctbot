@@ -39,7 +39,7 @@ export type FakeUser = {
 	avatar: null,
 	bot?: boolean,
 };
-export type FakeRole = { id: string, name: string, permissions: bigint, position: number };
+export type FakeRole = { id: string, name: string, permissions: bigint, position: number, /** anyone may @mention it */ mentionable?: boolean };
 export type FakeOverwrite = { id: string, type: 0 | 1, allow: bigint, deny: bigint };
 export type FakeChannel = {
 	id: string,
@@ -166,6 +166,12 @@ export class FakeGuild {
 		return role;
 	}
 
+	/** Allow anyone to @mention the role (or not); GUILD_ROLE_UPDATE once delivered. */
+	setRoleMentionable(role: FakeRole, mentionable: boolean): void {
+		role.mentionable = mentionable;
+		if (this.delivered) this.discord.dispatch("GUILD_ROLE_UPDATE", { guild_id: this.id, role: roleToApi(role) });
+	}
+
 	setRolePermissions(role: FakeRole, permissions: bigint): void {
 		role.permissions = permissions;
 		if (this.delivered) this.discord.dispatch("GUILD_ROLE_UPDATE", { guild_id: this.id, role: roleToApi(role) });
@@ -274,7 +280,7 @@ function roleToApi(r: FakeRole) {
 	return {
 		id: r.id, name: r.name, color: 0, colors: { primary_color: 0, secondary_color: null, tertiary_color: null }, hoist: false, icon: null, unicode_emoji: null,
 		position: r.position, permissions: r.permissions.toString(), managed: false,
-		mentionable: false, flags: 0,
+		mentionable: r.mentionable ?? false, flags: 0,
 	};
 }
 function memberToApi(m: FakeMember) {

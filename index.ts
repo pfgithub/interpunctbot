@@ -1,4 +1,4 @@
-import { mentionsIn, pingUsers } from "./src/mentions";
+import { mentionsIn, pingUsers, withUsers } from "./src/mentions";
 import * as Discord from "discord.js";
 import moment from "moment";
 import mdf from "moment-duration-format";
@@ -580,9 +580,11 @@ async function runEvent(
 		}
 		return await channelDiscord.send({
 			content: streplace(event.message, vars),
-			// the stored text had its mentions stripped at set time unless the
-			// setter had Mention Everyone; {Mention} pings the member
-			allowedMentions: mentionsIn(event.message, event.message.includes("{Mention}") ? [member_id] : []),
+			// what the setter could ping, decided when it was set (older configs:
+			// the text had its mentions stripped at set time unless the setter had
+			// Mention Everyone); {Mention} pings the member
+			allowedMentions: withUsers(event.mentions ?? mentionsIn(event.message),
+				event.message.includes("{Mention}") ? [member_id] : []),
 		});
 	} else {
 		return assertNever(event);

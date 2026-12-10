@@ -1,4 +1,4 @@
-import { mentionsIn, pingUsers } from "../mentions";
+import { mentionsIn, mentionsSetterCanSend, pingUsers, unpingedRoles, withUsers, type AllowedMentions } from "../mentions";
 import { safe } from "../../messages";
 import * as discord from "discord.js";
 import Database, { TicketConfig, TicketMessageType } from "../Database";
@@ -137,6 +137,23 @@ function ticketSuggestions(ticketdata: TicketConfig, info: Info) {
 }
 
 /**
+ * What a ticket text may ping, decided now from what its setter could ping
+ * (see mentionsSetterCanSend), with a warning about roles that won't be.
+ * Texts stored before this was stored keep pinging what they mention.
+ */
+async function decideMentions(text: string, info: Info): Promise<AllowedMentions | undefined> {
+	if (!text) return undefined;
+	const allowed = mentionsSetterCanSend(text, info.message.member!);
+	const unpinged = unpingedRoles(text, allowed);
+	if (unpinged.length) {
+		await info.warn(unpinged.map(id => "<@&" + id + ">").join(", ") + (unpinged.length === 1 ? " isn't" : " aren't")
+			+ " mentionable and you don't have permission to MENTION_EVERYONE, so "
+			+ (unpinged.length === 1 ? "it" : "they") + " won't be pinged.");
+	}
+	return allowed;
+}
+
+/**
  * Ticket texts may mention users and roles (the staff ping is usually a role),
  * but @everyone/@here only if the setter has Mention Everyone. Texts stored
  * before this check keep pinging what they mention.
@@ -165,6 +182,7 @@ nr.globalCommand(
 		msgtxt = await stripEveryoneUnlessAllowed(msgtxt, info, "the ticket welcome message");
 		const ticket = await info.db.getTicket();
 		ticket.main.joinmsg = msgtxt;
+		ticket.main.joinmsgMentions = await decideMentions(msgtxt, info);
 		await info.db.setTicket(ticket);
 
 		const suggestions = ticketSuggestions(ticket, info);
@@ -228,6 +246,7 @@ nr.globalCommand(
 		msgtxt = await stripEveryoneUnlessAllowed(msgtxt, info, "the ticket ping");
 		const ticket = await info.db.getTicket();
 		ticket.main.ping = msgtxt;
+		ticket.main.pingMentions = await decideMentions(msgtxt, info);
 		await info.db.setTicket(ticket);
 
 		const suggestions = ticketSuggestions(ticket, info);
@@ -818,8 +837,8 @@ async function createTicket(
 				"No join message has been set. Set one with `ticket welcome <Welcome message…>`"
 			) + (ctx.ticket.main.transcripts ?
 				"\n\nMessages sent in this channel will be logged and visible to moderators." : ""),
-		// the creator, plus whatever the welcome message mentions
-		allowedMentions: mentionsIn(ctx.ticket.main.joinmsg ?? "", [creator.id]),
+		// the creator, plus what the welcome message's setter could ping
+		allowedMentions: withUsers(ctx.ticket.main.joinmsgMentions ?? mentionsIn(ctx.ticket.main.joinmsg ?? ""), [creator.id]),
 	});
 	const hndlfn = async () => {
 		if ((cre8tedchan as any).__IS_DELETED) return;
@@ -977,8 +996,10 @@ export async function onMessage(
 				"active",
 			);
 			if (ticketData.main.ping) {
-				// the staff ping: whoever it mentions (usually a role)
-				await msg.channel.send({content: ticketData.main.ping, allowedMentions: mentionsIn(ticketData.main.ping)});
+				// the staff ping (usually a role): what its setter could ping; older
+				// configs: whoever it mentions
+				await msg.channel.send({content: ticketData.main.ping,
+					allowedMentions: ticketData.main.pingMentions ?? mentionsIn(ticketData.main.ping)});
 			}
 		}
 	}
