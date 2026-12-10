@@ -24,6 +24,11 @@ export type BotProcess = {
 	waitForOutput(re: RegExp, timeout?: number): Promise<void>,
 	/** Run a query against the bot's database (read-only use, please). */
 	query<T = any>(sql: string, bindings?: unknown[]): Promise<T[]>,
+	/**
+	 * Send the bot a signal and wait for it to exit; returns the exit code. Unlike stop(),
+	 * the database is kept, so tests can read what the bot wrote while shutting down.
+	 */
+	kill(signal: NodeJS.Signals): Promise<number | null>,
 	stop(): Promise<void>,
 };
 
@@ -188,6 +193,14 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 			});
 		},
 		query: (sql, bindings) => queryDb(dbPath, sql, bindings),
+		async kill(signal) {
+			if (exited === undefined) {
+				const gone = new Promise(r => proc.once("exit", r));
+				proc.kill(signal);
+				await gone;
+			}
+			return exited ?? null;
+		},
 		async stop() {
 			if (exited === undefined) {
 				const gone = new Promise(r => proc.once("exit", r));
