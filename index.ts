@@ -43,6 +43,7 @@ import { getPanelByInfo, encodePanel, displayPanel } from "./src/commands/fun/bu
 import { cancelAllEventsForSearch, queueEvent } from "./src/fancy/lib/TimedEventsAt2";
 import { discordErrorCode, reportError, startErrorReportRetention } from "./src/fancy/lib/report_error";
 import { Routes } from "discord.js";
+import { countEvent, countInvocation, countResult, flushUsage, startUsage, type InvocationKind } from "./src/usage";
 
 mdf(moment as any);
 
@@ -253,7 +254,12 @@ depricate("settings", "help");
 # ip!crash
 */
 
-async function unknownCommandHandler(cmd: string, info: Info) {
+/**
+ * A text command that isn't a built-in one: a custom command / quote list, a help page,
+ * or an unknown command. Returns which, for the usage counters (src/usage.ts).
+ */
+async function unknownCommandHandler(cmd: string, info: Info): Promise<"custom_command" | "docs_page" | "unknown"> {
+	const guildId = info.guild?.id;
 	if (info.db) {
 		const lists = await info.db.getCustomCommands(); // TODO info.db.lists
 		const listNames = Object.keys(lists);
@@ -266,28 +272,37 @@ async function unknownCommandHandler(cmd: string, info: Info) {
 			) {
 				const args = cmd.substr(listName.length).trim();
 				const ll = lists[listName];
+				// the type only: the name is user content
+				countEvent("custom_command", ll.type, guildId);
 				if (ll.type === "list") {
 					await handleList(listName, ll.pastebin, args, info);
-					return;
+					return "custom_command";
 				}
 				if (ll.type === "command") {
-					if (args) return await info.error("No args.");
-					await info.result(ll.text);
-					return;
+					if (args) await info.error("No args.");
+					else await info.result(ll.text);
+					return "custom_command";
 				}
 				if(ll.type === "sendpanel") {
-					if(info.guild == null) return await info.error("not in guid");
+					if(info.guild == null) {
+						await info.error("not in guid");
+						return "custom_command";
+					}
 					const panelcont = await getPanelByInfo(info.guild.id, ll.guild_command_name);
-					if(panelcont == null) return await info.error("Error displaying panel, it no longer exists. Named: ["+ll.guild_command_name+"]. tell a server mod to do command /delete or something.");
+					if(panelcont == null) {
+						await info.error("Error displaying panel, it no longer exists. Named: ["+ll.guild_command_name+"]. tell a server mod to do command /delete or something.");
+						return "custom_command";
+					}
 					const display_res = displayPanel(encodePanel(panelcont.saved_state), info, "error");
 					if(display_res.result === "error") {
-						return await info.error("Error displaying a panel: " + display_res.error);
+						await info.error("Error displaying a panel: " + display_res.error);
+						return "custom_command";
 					}
 
 					await client.rest.post(Routes.channelMessages(info.message.channel.id), {
 						body: display_res.message,
 					});
-					return;
+					return "custom_command";
 				}
 				assertNever(ll);
 			}
@@ -315,7 +330,7 @@ async function unknownCommandHandler(cmd: string, info: Info) {
 				">"
 			).replace(/\n\n+/g, "\n\n"),
 		);
-		return;
+		return "docs_page";
 	}
 
 	const unknownCommandMessages = info.db
@@ -325,11 +340,18 @@ async function unknownCommandHandler(cmd: string, info: Info) {
 		unknownCommandMessages === "always" ||
 		(unknownCommandMessages === "admins" && await info.theyHavePermsToManageBot())
 	) {
-		if (/^[^a-zA-Z]/.exec(cmd)) return; // for people using different prefixes like $ so $10 doesn't trigger
-		return await info.errorAlways(
+		if (/^[^a-zA-Z]/.exec(cmd)) { // for people using different prefixes like $ so $10 doesn't trigger
+			countEvent("unknown_command", "not_replied", guildId);
+			return "unknown";
+		}
+		countEvent("unknown_command", "replied", guildId);
+		await info.errorAlways(
 			messages.failure.command_not_found(info, cmd),
 		);
+		return "unknown";
 	} // else do nothing
+	countEvent("unknown_command", "not_replied", guildId);
+	return "unknown";
 }
 
 async function updateActivity() {
@@ -420,6 +442,25 @@ client.on("ready", () => {
 });
 
 setInterval(() => perr(updateActivity(), "activity update"), 30 * 60 * 1000); // update every 30 min
+
+// Feature-usage counters (src/usage.ts): each shard writes its own rows.
+startUsage(client.shard?.ids[0] ?? 0);
+// systemd stops the service with SIGTERM to every process in it (KillMode=control-group),
+// so each shard gets it directly. Write the counters gathered since the last flush, then
+// exit (the default SIGTERM action would exit at once).
+let shuttingDown = false;
+for (const signal of ["SIGTERM", "SIGINT"] as const) {
+	process.on(signal, () => {
+		if (shuttingDown) return;
+		shuttingDown = true;
+		console.log(`${signal}: writing usage counters, then exiting`);
+		// systemd's TimeoutStopSec is 30 s; don't hang on a stuck database
+		setTimeout(() => process.exit(0), 10_000).unref();
+		flushUsage()
+			.catch(e => console.log("usage flush failed", e))
+			.finally(() => process.exit(0));
+	});
+}
 
 function streplace(str: string, eplace: { [key: string]: string }) {
 	const uids: { [key: string]: string } = {};
@@ -602,6 +643,15 @@ export function logCommand(
 	console.log(`[cmd] guild=${guild_id || "DM"} channel=${channel_id ?? "-"} user=${author_id ?? "-"} route=${JSON.stringify(route)}`);
 }
 
+function countTextCommand(kind: InvocationKind, name: string, guildId: string | undefined): void {
+	countInvocation(kind, name, guildId);
+	// a prefix command in a guild is only seen with the Message Content intent
+	// (mentions of the bot and DMs come with content anyway)
+	if (guildId && (kind === "prefix_default" || kind === "prefix_custom")) {
+		countEvent("message_content", "text_command", guildId);
+	}
+}
+
 async function onMessage(msg: Discord.Message | Discord.PartialMessage) {
 	if (msg.partial) {
 		// partial is not supported
@@ -692,12 +742,17 @@ async function onMessage(msg: Discord.Message | Discord.PartialMessage) {
 			}
 
 			if (deleteMsg) {
+				countEvent("autodelete", rule.type, info.guild.id);
+				// these rule types decide on the message's text (Message Content intent)
+				if (rule.type === "prefix") countEvent("message_content", "autodelete_prefix", info.guild.id);
+				if (rule.type === "textonly") countEvent("message_content", "autodelete_textonly", info.guild.id);
 				if (typeof rule.duration === "number") {
 					if (
 						msg.content.includes("{{DoNotDelete}}") &&
 						info.authorPerms.manageMessages
 					) {
 						// bypass rule
+						countEvent("message_content", "autodelete_donotdelete", info.guild.id);
 					} else {
 						await queueEvent({
 							for_guild: info.guild.id,
@@ -734,6 +789,7 @@ async function onMessage(msg: Discord.Message | Discord.PartialMessage) {
 	// await newInfo.setup(knex)
 
 	let commandText: string | undefined;
+	let kind: InvocationKind = "prefix_default";
 	{
 		const lcCutContent = msg.content.toLowerCase();
 
@@ -750,12 +806,18 @@ async function onMessage(msg: Discord.Message | Discord.PartialMessage) {
 		const matchingPrefix = allPrefixes.find(prefix =>
 			lcCutContent.startsWith(prefix),
 		);
-		if (matchingPrefix != null)
+		if (matchingPrefix != null) {
 			commandText = msg.content.substr(matchingPrefix.length).trim();
+			kind = !msg.guild ? "dm"
+				: matchingPrefix.startsWith("<@") ? "mention"
+				: matchingPrefix === "ip!" ? "prefix_default"
+				: "prefix_custom";
+		}
 	}
 
 	if (commandText) {
 		const lcCutContent = commandText.toLowerCase();
+		const guildId = msg.guild?.id;
 
 		const allCommands = Object.keys(nr.globalCommandNS)
 			.sort()
@@ -775,12 +837,21 @@ async function onMessage(msg: Discord.Message | Discord.PartialMessage) {
 			const matchingCommandArgs = commandText
 				.substr(matchingCommand.length)
 				.trim();
-			matchingCommandData.handler(matchingCommandArgs, info);
+			// counted under the command's own name, so aliases (rw → randomword) add up
+			const name = matchingCommandData.command;
+			countTextCommand(kind, name, guildId);
+			matchingCommandData.handler(matchingCommandArgs, info)
+				.then(result => countResult(kind, name, result, guildId))
+				.catch(e => console.error(e));
 		} else {
 			logCommand(msg.guild?.id, msg.channel.id, msg.author.id, "unknown");
 			ilt(unknownCommandHandler(commandText, info), "command handler")
 				.then(result => {
 					if (result.error) nr.reportError(result.error, info);
+					// counted once it is known which of these it was (never the name typed)
+					const name = result.result ?? "unknown";
+					countTextCommand(kind, name, guildId);
+					countResult(kind, name, result.error ? "error" : "ok", guildId);
 				})
 				.catch(e => console.error(e));
 		}

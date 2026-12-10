@@ -10,6 +10,7 @@ import * as d from "discord-api-types/v10";
 import { registerFancylib } from "./fancy/fancyhmr";
 import { textinput_handlers } from "./commands/fun/buttongames/tictactoe";
 import { Routes } from "discord-api-types/v10";
+import { countInvocation, countResult, isUsageResult, type InvocationKind } from "./usage";
 
 type DistributiveOmit<T, K extends keyof any> = T extends any
 	? Omit<T, K>
@@ -117,8 +118,47 @@ export class InteractionHelper {
 	}
 }
 
+/**
+ * What an interaction is, for the usage counters (src/usage.ts): only names defined in
+ * the code (unknown ones become "unknown"), never option values or custom_id data.
+ */
+function usageOf(interaction: d.APIInteraction): {kind: InvocationKind, name: string} | undefined {
+	if(interaction.type === d.InteractionType.MessageComponent) {
+		const idv = interaction.data.custom_id.split("|")[0].replace(/^#.+?#/, "");
+		return {kind: "component", name: ownGet(ginteractionhandler, idv) ? idv : "unknown"};
+	}
+	if(interaction.type === d.InteractionType.ModalSubmit) return {kind: "component", name: "modal"};
+	if(interaction.type !== d.InteractionType.ApplicationCommand) return undefined; // autocomplete
+	if(interaction.data.type === d.ApplicationCommandType.ChatInput) {
+		let route = ownGet(slash_command_router, interaction.data.name);
+		if(!route) return {kind: "slash", name: "/unknown"};
+		let name = "/" + interaction.data.name;
+		let options = interaction.data.options ?? [];
+		while('subcommands' in route) {
+			const opt0 = options[0];
+			if(options.length !== 1
+			|| (opt0.type !== d.ApplicationCommandOptionType.Subcommand
+			&& opt0.type !== d.ApplicationCommandOptionType.SubcommandGroup)) break;
+			const next_route: SlashCommandRoute | undefined = ownGet<SlashCommandRoute>(route.subcommands, opt0.name);
+			if(!next_route) break;
+			name += " " + opt0.name;
+			route = next_route;
+			options = opt0.options ?? [];
+		}
+		return {kind: "slash", name};
+	}
+	const routes: {[key: string]: unknown} = interaction.data.type === d.ApplicationCommandType.User
+		? context_menu_command_router.user
+		: context_menu_command_router.message;
+	return {kind: "context_menu", name: ownGet(routes, interaction.data.name) ? interaction.data.name : "unknown"};
+}
+
 function on_interaction(interaction: d.APIInteraction) {
+	const usage = usageOf(interaction);
+	if(usage) countInvocation(usage.kind, usage.name, interaction.guild_id);
 	ilt(do_handle_interaction(interaction), false).then(async res => {
+		if(usage) countResult(usage.kind, usage.name,
+			res.error ? "error" : isUsageResult(res.result) ? res.result : "ok", interaction.guild_id);
 		if(res.error) {
 			console.log("handle interaction failed with", res.error);
 			if(interaction.type === d.InteractionType.ApplicationCommandAutocomplete) return; // just let it load forever
@@ -260,13 +300,15 @@ async function do_handle_interaction(interaction: d.APIInteraction) {
 				const result = await ilt(inh.handle(info, data.custom_id), "button click on "+idv);
 				if(result.error) {
 					if(result.error.message.includes("Invalid Form Body")) {
-						return await info.error("An internal error occured while handling this button click."
+						await info.error("An internal error occured while handling this button click."
 						+" Error code: `"+result.error.errorCode+"`"+"\n"+"Note: This error may "
 						+"be caused by an incorrect emoji in a button. The error text is:\n"+
 						"```\n"+result.error.message+"\n```");
+						return "error" as const;
 					}
-					return await info.error("An internal error occured while handling this button click."
+					await info.error("An internal error occured while handling this button click."
 					+" Error code: `"+result.error.errorCode+"`");
+					return "error" as const;
 				}
 				return result.result;
 			}

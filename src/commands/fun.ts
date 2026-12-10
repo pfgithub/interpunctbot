@@ -17,6 +17,7 @@ import { getGuilds, getMembers } from "../ShardHelper";
 import * as fsync from "fs";
 import { queueEvent } from "../fancy/lib/TimedEventsAt2";
 import { appPath } from "../paths";
+import { countEvent } from "../usage";
 
 nr.addDocsWebPage(
 	"/help/games",
@@ -1112,6 +1113,8 @@ nr.globalCommand(
 			],
 		});
 		const start = new Date().getTime();
+		// guesses are matched on the messages' text (Message Content intent)
+		countEvent("message_content", "word_game", info.guild?.id);
 		const collectr = new discord.MessageCollector(
 			msg.channel as discord.TextChannel,
 			{
@@ -1135,6 +1138,7 @@ nr.globalCommand(
 			clxtrnded().catch(() => {});
 		});
 		const clxtrclxted = async (msg_: discord.Message) => {
+			countEvent("message_content", "word_game_guess", info.guild?.id);
 			const finalmsg = msg_;
 			guessed = true;
 			collectr.stop();

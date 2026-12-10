@@ -10,6 +10,7 @@ import {
 	a,
 } from "./commands/argumentparser";
 import { assertNever, ilt, perr } from "..";
+import type { UsageResult } from "./usage";
 import { confirmDocs } from "./parseDiscordDG";
 import { docsGenMode } from "../bot";
 import { DocsGen } from "./DocsGen";
@@ -42,7 +43,8 @@ export type ErrorData = {
 export type CommandData = {
 	docsPath: string,
 	command: string,
-	handler: (cmd: string | string[], info: Info) => void,
+	/** Runs the command; resolves to how it ended (for src/usage.ts), never rejects. */
+	handler: (cmd: string | string[], info: Info) => Promise<UsageResult>,
 	config: {supports_slash: boolean},
 };
 
@@ -274,44 +276,46 @@ export function globalCommand<APList extends APListAny>(
 
 	addHelpDocsPage(docsPath, Object.assign({ title: uniqueGlobalName }, help));
 
-	const handleCommand = async (cmd: string | string[], info: Info) => {
+	const handleCommand = async (cmd: string | string[], info: Info): Promise<UsageResult> => {
 		// 1: check perms
 		if(help.perms.raw_message) {
 			if(!info.raw_message) {
-				return await info.error("This command cannot be used as a slash command :(");
+				await info.error("This command cannot be used as a slash command :(");
+				return "denied";
 			}
 		}
 		if(help.perms.fun) {
 			if (info.db ? !(await info.db.getFunEnabled()) : false) {
-				return await info.error(messages.fun.fun_disabled(info));
+				await info.error(messages.fun.fun_disabled(info));
+				return "denied";
 			}
 		}
 		for(const permission of help.perms.runner || []) {
 			if(permission === "manage_channels") {
-				if(!Info.theirPerm.manageChannels(info)) return;
+				if(!Info.theirPerm.manageChannels(info)) return "denied";
 			} else if(permission === "manage_bot") {
-				if(!await Info.theirPerm.manageBot(info)) return;
+				if(!await Info.theirPerm.manageBot(info)) return "denied";
 			} else if(permission === "manage_emoji") {
-				if(!Info.theirPerm.manageEmoji(info)) return;
+				if(!Info.theirPerm.manageEmoji(info)) return "denied";
 			} else if(permission === "manage_messages_thischannel") {
-				if(!Info.theirPerm.manageMessages(info)) return;
+				if(!Info.theirPerm.manageMessages(info)) return "denied";
 			} else if(permission === "ban_members") {
-				if(!Info.theirPerm.banMembers(info)) return;
+				if(!Info.theirPerm.banMembers(info)) return "denied";
 			} else if(permission === "dm_only") {
-				if(!Info.theirPerm.pm(true)(info)) return;
+				if(!Info.theirPerm.pm(true)(info)) return "denied";
 			} else if(permission === "bot_owner") {
-				if(!Info.theirPerm.owner(info)) return;
+				if(!Info.theirPerm.owner(info)) return "denied";
 			} else assertNever(permission);
 		}
 		for(const permission of help.perms.bot || []) {
 			if(permission === "manage_channels") {
-				if(!Info.ourPerm.manageChannels(info)) return;
+				if(!Info.ourPerm.manageChannels(info)) return "denied";
 			} else if(permission === "manage_emoji") {
-				if(!Info.ourPerm.manageEmoji(info)) return;
+				if(!Info.ourPerm.manageEmoji(info)) return "denied";
 			} else if(permission === "manage_messages") {
-				if(!Info.ourPerm.manageMessages(info)) return;
+				if(!Info.ourPerm.manageMessages(info)) return "denied";
 			} else if(permission === "ban_members") {
-				if(!Info.ourPerm.banMembers(info)) return;
+				if(!Info.ourPerm.banMembers(info)) return "denied";
 			} else assertNever(permission);
 		}
 
@@ -327,9 +331,9 @@ export function globalCommand<APList extends APListAny>(
 					apresult.error.errorCode +
 					"`",
 			);
-			return;
+			return "error";
 		}
-		if (!apresult.result) return;
+		if (!apresult.result) return "usage";
 		const pres = apresult.result.result;
 
 		// 3: run command
@@ -341,17 +345,20 @@ export function globalCommand<APList extends APListAny>(
 		// 4: if(err) report(err)
 		if (cbResult.error) {
 			reportError(cbResult.error, info);
+			return "error";
 		}
+		return "ok";
 	};
 
 	globalCommandNS[uniqueGlobalName] = {
 		command: uniqueGlobalName,
 		docsPath,
-		handler: (cmd: string | string[], info: Info) => {
-			perr(
+		handler: async (cmd: string | string[], info: Info): Promise<UsageResult> => {
+			const res = await ilt(
 				handleCommand(cmd, info),
 				"running command ns handler " + uniqueGlobalName,
 			);
+			return res.error ? "error" : res.result;
 		},
 		config: {
 			supports_slash: help.perms.slash_do_not_interact ?? false,
