@@ -83,7 +83,7 @@ in
     metricsPort = mkOption {
       type = types.port;
       default = 9400;
-      description = "Shard N serves its metrics on 127.0.0.1:(metricsPort + N).";
+      description = "Bot process N serves its metrics on 127.0.0.1:(metricsPort + N).";
     };
 
     edgeMetricsPort = mkOption {
