@@ -314,8 +314,7 @@ describe("tickets", () => {
 		const start = t.discord.mark();
 		t.discord.userSends(channel, s.member, "I'd like the speedrunner role");
 		const edit = await t.discord.waitForCall(c => c.route === EDIT_CHANNEL && c.params.channel_id === channel.id, { after: start });
-		// discord.js setTopic sends the name too
-		expect(t.discord.redact(edit.body)).toEqual({ name: "ticket-<user:member>", topic: "+ <@<user:member>>'s ticket" });
+		expect(t.discord.redact(edit.body)).toEqual({ topic: "+ <@<user:member>>'s ticket" });
 		const ping = await t.discord.waitForBotMessage(channel, { after: start });
 		expect(t.discord.redact(ping.body.content)).toBe("<@&<id>> new ticket");
 		expect(t.discord.redact(ping.body.allowed_mentions)).toEqual({ parse: [], users: [], roles: ["<id>"] });

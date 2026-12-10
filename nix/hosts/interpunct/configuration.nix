@@ -25,7 +25,7 @@ in
     owners = [ "PLACEHOLDER_OWNER_DISCORD_ID" ];
     # errorReporting = { server = "PLACEHOLDER_GUILD_ID"; channel = "PLACEHOLDER_CHANNEL_ID"; };
     # slashCommandServer = "PLACEHOLDER_GUILD_ID";
-    shards = 10;
+    totalShards = 10;
     tokenFile = "/run/agenix/discord-token"; # = config.age.secrets.discord-token.path
     listingTokenFiles =
       lib.optionalAttrs (haveSecret "topgg-token") { "top.gg" = config.age.secrets.topgg-token.path; }

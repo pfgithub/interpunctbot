@@ -7,7 +7,7 @@ exports[`tickets > logs: closing uploads an HTML log of the ticket and links it 
     "embeds": [
       {
         "author": {
-          "icon_url": "https://cdn.discordapp.com/embed/avatars/0.png",
+          "icon_url": "https://cdn.discordapp.com/embed/avatars/<n>.png",
           "name": "member#0",
         },
         "color": 15158332,

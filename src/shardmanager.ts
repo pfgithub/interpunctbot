@@ -11,7 +11,9 @@ if (!readToken())
 	throw new Error(
 		"Token not provided, bot cannot start. Configure in config/config.json",
 	);
-const totalShards = process.env.INTERPUNCT_TOTAL_SHARDS ? +process.env.INTERPUNCT_TOTAL_SHARDS : 40;
+// Fixed at 10 for now (one ~0.5 GB process per shard; Discord's recommended count wouldn't
+// fit in 8 GB). Phase 6 moves to several shards per process.
+const totalShards = process.env.INTERPUNCT_TOTAL_SHARDS ? +process.env.INTERPUNCT_TOTAL_SHARDS : 10;
 const manager = new ShardingManager(appPath("built/index.js"), {
 	totalShards,
 	// Shards always run without the __proto__ accessor (defence in depth; the bot must

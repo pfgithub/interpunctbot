@@ -40,7 +40,7 @@ function knexConfig(dbPath: string): object {
 		url.pathname = "/" + path.basename(dbPath);
 		return { client: "pg", connection: url.toString() };
 	}
-	return { client: "sqlite3", connection: { filename: dbPath }, useNullAsDefault: true };
+	return { client: "better-sqlite3", connection: { filename: dbPath }, useNullAsDefault: true };
 }
 
 async function pgAdmin(sql: string): Promise<void> {
@@ -202,6 +202,9 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 	};
 
 	await bot.waitForOutput(/^Ready$/m);
+	// the slash-command sync starts after Ready; let it finish so its REST
+	// calls don't land in the first test's callsSince() window
+	await bot.waitForOutput(/Slash commands up to date!/);
 	return bot;
 }
 

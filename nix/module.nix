@@ -102,6 +102,10 @@ let
   };
 in
 {
+  imports = [
+    (lib.mkRenamedOptionModule [ "services" "interpunct" "shards" ] [ "services" "interpunct" "totalShards" ])
+  ];
+
   options.services.interpunct = {
     enable = mkEnableOption "the inter·punct Discord bot";
 
@@ -158,10 +162,13 @@ in
       '';
     };
 
-    shards = mkOption {
+    totalShards = mkOption {
       type = types.ints.positive;
       default = 10;
-      description = "Total shard count (one process each).";
+      description = ''
+        Total shard count, one process each (sets INTERPUNCT_TOTAL_SHARDS). Fixed at 10 for
+        now: Discord's recommended count (~20) wouldn't fit in 8 GB with one process per shard.
+      '';
     };
 
     nodeEnv = mkOption {
@@ -288,7 +295,7 @@ in
           INTERPUNCT_STATE_DIR = stateDir;
           INTERPUNCT_PG_SOCKET_DIR = cfg.database.socketDir;
           INTERPUNCT_PG_DATABASE = cfg.database.name;
-          INTERPUNCT_TOTAL_SHARDS = toString cfg.shards;
+          INTERPUNCT_TOTAL_SHARDS = toString cfg.totalShards;
           INTERPUNCT_HEARTBEAT = "1";
         } // cfg.environment;
 
@@ -334,7 +341,7 @@ in
           url=$(cat "$CREDENTIALS_DIRECTORY/url")
           now=$(date +%s)
           bad=""
-          for i in $(seq 0 ${toString (cfg.shards - 1)}); do
+          for i in $(seq 0 ${toString (cfg.totalShards - 1)}); do
             f=${stateDir}/heartbeat/shard-$i
             if [ ! -f "$f" ]; then bad="$bad shard $i: no heartbeat;"; continue; fi
             age=$(( now - $(stat -c %Y "$f") ))

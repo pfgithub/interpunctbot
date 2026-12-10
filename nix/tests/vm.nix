@@ -35,7 +35,7 @@ in
     services.interpunct = {
       enable = true;
       owners = [ "1" ];
-      shards = 1;
+      totalShards = 1;
       tokenFile = "/run/fake-discord/token";
       environment.DISCORD_API_URL = "http://127.0.0.1:${toString port}/api";
       heartbeat = {

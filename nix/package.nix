@@ -42,12 +42,23 @@ buildNpmPackage {
 
   nodejs = nodejs_24;
   # Update after package-lock.json changes: set to lib.fakeHash, build, copy the hash from the error.
-  npmDepsHash = "sha256-OhjSKr0j8wKNiZOapanQ8/ELuYeTIOaC9DXUCpaFx60=";
+  npmDepsHash = "sha256-ydERR0RQjXvH4cPtPl63ieR4QBdjsdncoMBA+9QVsJ8=";
 
-  # node-gyp (sqlite3's native addon is compiled from source: no prebuilt downloads in the sandbox)
+  # node-gyp needs python; better-sqlite3 is compiled from source (see postBuild)
   nativeBuildInputs = [ python3 makeWrapper ];
 
   npmBuildScript = "build"; # tsc
+
+  # better-sqlite3 (SQLite for development and tests; production uses pg) ships prebuilt
+  # glibc binaries for every platform, and package.json's allowScripts skips its install
+  # script. Compile it here against this nodejs instead, like any other Nix package;
+  # lib/binding.js prefers build/Release over prebuilds/.
+  postBuild = ''
+    pushd node_modules/better-sqlite3
+    node ${nodejs_24}/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js \
+      rebuild --release --force_build=1 --nodedir=${nodejs_24}
+    popd
+  '';
 
   installPhase = ''
     runHook preInstall
@@ -63,15 +74,12 @@ buildNpmPackage {
     cp docgen/doc/template.html $app/docgen/doc/
     cp docgen/doc/public/style.css $app/docgen/doc/public/
 
-    # sqlite3's build leftovers (object files, gyp config, node-gyp) would pull python,
+    # native build leftovers (object files, gyp config, node-gyp) would pull python,
     # the node sources and the npm cache into the runtime closure
-    sq=$app/node_modules/sqlite3
-    rm -rf $sq/build-tmp-* $sq/deps $sq/src
-    if [ -f $sq/build/Release/node_sqlite3.node ]; then  # sqlite3 >= 6: keep only the addon
-      mv $sq/build/Release/node_sqlite3.node $TMPDIR/
-      rm -rf $sq/build && mkdir -p $sq/build/Release
-      mv $TMPDIR/node_sqlite3.node $sq/build/Release/
-    fi
+    bs=$app/node_modules/better-sqlite3
+    mv $bs/build/Release/better_sqlite3.node $TMPDIR/
+    rm -rf $bs/build $bs/prebuilds $bs/deps $bs/src
+    mkdir -p $bs/build/Release && mv $TMPDIR/better_sqlite3.node $bs/build/Release/
     find $app/node_modules -name '*.mk' -delete
     find $app/node_modules -type d -name node-gyp -prune -exec rm -rf {} +
     find $app/node_modules -xtype l -delete
