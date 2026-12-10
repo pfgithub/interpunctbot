@@ -279,10 +279,8 @@ link (not in CI: slow and flaky).
 1. GitHub Pages for this repository. For a private repository owned by a user account,
    Pages needs a paid plan (GitHub Pro); the published site is public either way.
 2. Settings → Pages → Build and deployment → Source: **GitHub Actions**.
-3. Run the workflow once (Actions → Deploy interpunct.info → Run workflow) and check the
-   `*.github.io` URL it prints. Then Settings → Secrets and variables → Actions → Variables:
-   `PAGES_ENABLED` = `true`, so every push to `main` that changes `website/` deploys (until
-   then pushes only build and link-check the site).
+3. Every push to `main` builds and deploys the site (the deploy step fails until Pages is
+   set up). Check the `*.github.io` URL the deploy job prints.
 4. Settings → Pages → Custom domain: `interpunct.info` (the build also ships `CNAME`).
    Optionally verify the domain for the account (Settings → Pages → Verified domains) so nobody
    else can claim it.

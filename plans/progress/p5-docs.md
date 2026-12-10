@@ -64,7 +64,7 @@ The link checker scans the built site, every redirect, every page the bot can li
 
 ## Owner actions
 
-1. **GitHub Pages:** this repo is private and owned by a user account, so Pages needs GitHub Pro (the site itself is public). `gh api repos/pfgithub/interpunctbot-modernization` says `has_pages: false`; the `/pages` endpoint isn't reachable from here. Then Settings → Pages → Source: **GitHub Actions**; run "Deploy interpunct.info" once by hand; set the repository variable `PAGES_ENABLED=true` so pushes to `main` deploy.
+1. **GitHub Pages:** this repo is private and owned by a user account, so Pages needs GitHub Pro (the site itself is public). `gh api repos/pfgithub/interpunctbot-modernization` says `has_pages: false`; the `/pages` endpoint isn't reachable from here. Then Settings → Pages → Source: **GitHub Actions**; run "Deploy interpunct.info" once by hand; pushes to `main` deploy (the variable `PAGES_ENABLED` was removed later: every push deploys).
 2. **Custom domain:** Settings → Pages → Custom domain `interpunct.info` (optionally verify the domain for the account).
 3. **DNS** (from Netlify): apex `A` 185.199.108.153 / .109.153 / .110.153 / .111.153 and `AAAA` 2606:50c0:8000::153 / 8001 / 8002 / 8003; `www` `CNAME pfgithub.github.io.`; if the nameservers are Netlify DNS, move the zone first (keep MX/TXT).
 4. **HTTPS:** Settings → Pages → Enforce HTTPS once the certificate is issued. Then delete the Netlify site.

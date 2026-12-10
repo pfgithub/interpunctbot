@@ -38,9 +38,6 @@ jobs:
                   path: website/dist
     deploy:
         needs: build
-        # until the owner has enabled Pages, pushes only build (and link-check) the site; set the
-        # repository variable PAGES_ENABLED=true to deploy on push. A manual run always deploys.
-        if: github.event_name == 'workflow_dispatch' || vars.PAGES_ENABLED == 'true'
         runs-on: ubuntu-latest
         environment:
             name: github-pages
