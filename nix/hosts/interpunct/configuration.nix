@@ -6,7 +6,8 @@
 {
   imports = [
     (modulesPath + "/profiles/qemu-guest.nix")
-    ./hardware-configuration.nix
+    # ./hardware-configuration.nix is added per host in flake.nix, so the test VM
+    # (nix/hosts/interpunct-test) can reuse this file with its own hardware.
   ];
 
   networking.hostName = "interpunct";
