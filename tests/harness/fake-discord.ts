@@ -134,14 +134,15 @@ const MESSAGE_ROUTES = new Set([
 ]);
 
 export class FakeGuild {
-	readonly id = snowflake();
+	readonly id: string;
 	readonly channels: FakeChannel[] = [];
 	readonly roles: FakeRole[] = [];
 	readonly members = new Map<string, FakeMember>();
 	/** Set once the bot has been sent GUILD_CREATE; later changes are sent as events. */
 	delivered = false;
 
-	constructor(readonly discord: FakeDiscord, public name: string, readonly owner: FakeUser) {
+	constructor(readonly discord: FakeDiscord, public name: string, readonly owner: FakeUser, id?: string) {
+		this.id = id ?? snowflake();
 		discord.names.set(this.id, `guild:${name}`);
 		this.roles.push({ id: this.id, name: "@everyone", permissions: DEFAULT_EVERYONE, position: 0 });
 		this.addMember(owner);
@@ -168,9 +169,10 @@ export class FakeGuild {
 		if (this.delivered) this.discord.dispatch("GUILD_ROLE_UPDATE", { guild_id: this.id, role: roleToApi(role) });
 	}
 
-	addChannel(name: string, opts: { overwrites?: FakeOverwrite[], type?: number, parent_id?: string, topic?: string } = {}): FakeChannel {
+	/** `id`: a fixed id, for rows seeded before the bot starts (useBot's beforeStart). */
+	addChannel(name: string, opts: { overwrites?: FakeOverwrite[], type?: number, parent_id?: string, topic?: string, id?: string } = {}): FakeChannel {
 		const channel: FakeChannel = {
-			id: snowflake(),
+			id: opts.id ?? snowflake(),
 			guild_id: this.id,
 			name,
 			type: opts.type ?? 0,
@@ -397,9 +399,10 @@ export class FakeDiscord extends EventEmitter {
 	 * managed role with `botPermissions`. If the bot is already connected the
 	 * guild is delivered with GUILD_CREATE, like the bot being invited.
 	 */
-	createGuild(opts: { name?: string, owner?: FakeUser, botPermissions?: bigint } = {}): FakeGuild {
+	/** `id`: a fixed guild id, for rows seeded before the bot starts (useBot's beforeStart). */
+	createGuild(opts: { name?: string, owner?: FakeUser, botPermissions?: bigint, id?: string } = {}): FakeGuild {
 		const owner = opts.owner ?? this.makeUser("owner");
-		const guild = new FakeGuild(this, opts.name ?? "test guild", owner);
+		const guild = new FakeGuild(this, opts.name ?? "test guild", owner, opts.id);
 		const botRole = guild.addRole("inter·punct", opts.botPermissions ?? ALL_PERMISSIONS & ~P.Administrator);
 		guild.addMember(this.botUser, [botRole]);
 		this.guilds.set(guild.id, guild);

@@ -1,43 +1,14 @@
-// oh my. this is what usingnamespace is for.
-//@ts-ignore
-import discordMarkdownAny from "discord-markdown";
 import { mentionsIn, pingUsers } from "../mentions";
+import { safe } from "../../messages";
 import * as discord from "discord.js";
-import * as fsync from "fs";
-import { raw, safe } from "../../messages";
 import Database, { TicketConfig, TicketMessageType } from "../Database";
 import Info from "../Info";
 import * as nr from "../NewRouter";
-import { safehtml } from "../parseDiscordDG";
 import { durationFormat } from "../durationFormat";
 import { ilt } from "../../";
 import { confirm } from "../RequestManager";
 import { ChannelType } from "discord.js";
-import { appPath } from "../paths";
 import { countEvent } from "../usage";
-
-type DiscordMarkdownOptions = {
-	/// Boolean (default: false), if it should parse embed contents (rules are slightly different)
-	embed?: boolean,
-	/// Boolean (default: true), if it should escape HTML
-	escapeHTML?: boolean,
-	/// Boolean (default: false), if it should only parse the discord-specific stuff
-	discordOnly?: boolean,
-	/// Object, callbacks used for discord parsing. Each receive an object with different properties, and are expected to return an HTML escaped string
-	discordCallback?: {
-		user?: (id: { id: discord.Snowflake }) => string,
-		channel?: (id: { id: discord.Snowflake }) => string,
-		role?: (id: { id: discord.Snowflake }) => string,
-		emoji?: (animated: boolean, name: string, id: discord.Snowflake) => string,
-		everyone?: () => string,
-		here?: () => string,
-	},
-	/// Object, maps CSS class names to CSS module class names
-	cssModuleNames?: unknown,
-};
-const discordMarkdown = discordMarkdownAny as {
-	toHTML: (dsmd: string, options?: DiscordMarkdownOptions) => string,
-};
 
 const msgopts: discord.BaseMessageOptions = {
 	allowedMentions: { parse: [], roles: [], users: [] },
@@ -77,18 +48,10 @@ Next, set a welcome message:
 
 Tickets are set up. To try it out, click the reaction on your invitation message. If you haven't added one yet, add one and then click it after {Interpunct} replaces it.
 
-{Heading|Ticket logs}
-{Blockquote|For logs like this:
-{Screenshot|https://i.imgur.com/3S6YtZI.png}
-you need 2 channels. The second one will have messages like this in it:
-{Screenshot|https://i.imgur.com/8AdVa6k.png}
-{ExampleUserMessage|ticket logs {Channel|ticket-logs} {Channel|uploads}}
-Note that only the last 100 messages in a ticket will be logged.}
-
-{Blockquote|For logs like this:
+{Heading|Transcripts}
+{Blockquote|To keep a record of tickets, set a transcripts channel. Every message sent in a ticket, with its attachments, is copied there:
 {Screenshot|https://i.imgur.com/LtH2SvF.png}
-you need just one channel.
-{ExampleUserMessage|ticket transcripts {Channel|text-transcripts}}}
+{ExampleUserMessage|ticket transcripts {Channel|ticket-transcripts}}}
 
 {Heading|Additional configuration}
 
@@ -116,7 +79,6 @@ nr.addDocsWebPage(
 
 {Heading|Notable Features}
 
-- Logs ({Link|https://interpunct.info/viewticket?page=https://cdn.discordapp.com/attachments/735250062635958323/738369862287753277/log.html|Like This})
 - In-discord transcripts
 - Reaction controls (One reaction to create a ticket, one to close and save the transcript.)
 - Automatic Ping (ping after someone sends a message)
@@ -129,7 +91,6 @@ nr.addDocsWebPage(
 {CmdSummary|ticket category}
 {CmdSummary|ticket invitation}
 {CmdSummary|ticket welcome}
-{CmdSummary|ticket logs}
 {CmdSummary|ticket transcripts}
 {CmdSummary|ticket ping}
 {CmdSummary|ticket autoclose}
@@ -166,9 +127,9 @@ function ticketSuggestions(ticketdata: TicketConfig, info: Info) {
 		"Ticketing is all set up! For more settings, check the docs: " +
 			info.tag`{LinkDocs|/help/ticket}`,
 	);
-	if (!ticketdata.main.logs && !ticketdata.main.transcripts) {
+	if (!ticketdata.main.transcripts) {
 		res.push(
-			info.tag`If you want closed tickets to be logged, you might want to enable ticket logs and or transcripts.`,
+			info.tag`To keep a record of what is said in tickets, set a transcripts channel.\n{CmdSummary|ticket transcripts}`,
 		);
 	}
 	return res;
@@ -314,7 +275,7 @@ nr.globalCommand(
 	{
 		usage: "ticket deletetime {Required|Time eg 1min}",
 		description:
-			"set how long to wait after closing a ticket before deleting the channel. messages sent in this time will show up in transcripts, but not logs. default is 1 minute.",
+			"set how long to wait after closing a ticket before deleting the channel. messages sent in this time still show up in transcripts. default is 1 minute.",
 		examples: [],
 		perms: { runner: ["manage_bot"] },
 	},
@@ -378,7 +339,6 @@ nr.globalCommand(
 		usage: "ticket dmonclose {Required|yes or no}",
 		description:
 			"set if the creator of the ticket should be dm'd when the ticket is closed.",
-		extendedDescription: "If logs are enabled, they will be sent a link to a log of their ticket.",
 		examples: [],
 		perms: { runner: ["manage_bot"] },
 	},
@@ -403,69 +363,20 @@ nr.globalCommand(
 	},
 );
 
-async function confirmLogPermissions(
-	channels: {
-		logs_channel: discord.GuildChannel,
-		uploads_channel: discord.GuildChannel,
-	},
-	info: Info,
-): Promise<string[]> {
-	const errors: string[] = [];
-	//prettier-ignore
-	const makeError = (why: string, what: string, where: discord.GuildChannel) =>
-		"In order to "+why+", I need permission to "+what+" in "+where.toString();
-
-	for (const channel of [channels.logs_channel, channels.uploads_channel]) {
-		const myPerms = channel.permissionsFor(await info.guild!.members.fetchMe())!;
-		if (!myPerms.has("ViewChannel")) {
-			errors.push(makeError("create logs", "read messages", channel));
-		}
-		if (!myPerms.has("SendMessages")) {
-			errors.push(makeError("create logs", "send messages", channel));
-		}
-		if(channel === channels.uploads_channel && !myPerms.has("AttachFiles")) {
-			errors.push(makeError("create logs", "attach files", channel));
-		}
-	}
-	return errors;
-}
-
 nr.globalCommand(
 	"/help/ticket/logs",
 	"ticket logs",
 	{
-		usage: "ticket logs {Channel|ticket-logs} {Channel|uploads}",
+		usage: "ticket logs",
 		description:
-			"Log the last 100 messages in a ticket to #ticket-logs when the ticket is closed. To disable, delete the log channels.",
+			"Discontinued: use {Command|ticket transcripts} to save what is said in tickets.",
 		examples: [],
-		perms: { runner: ["manage_bot"] },
+		perms: {},
 	},
-	nr.list(nr.a.channel(), nr.a.channel()),
-	async ([logs_channel, uploads_channel], info) => {
-		if (!(await Info.theirPerm.manageBot(info))) return;
-		if (!info.db || !info.guild) return await info.error("pms");
-		// make sure I have send messages perms on each
-		const perm_errors = await confirmLogPermissions(
-			{ logs_channel, uploads_channel },
-			info,
-		);
-		if (perm_errors.length > 1) {
-			return await info.error(perm_errors.join("\n"));
-		}
-
-		// save
-		const ticket = await info.db.getTicket();
-		ticket.main.logs = { pretty: logs_channel.id, uploads_2: uploads_channel.id };
-		await info.db.setTicket(ticket);
-
-		const suggestions = ticketSuggestions(ticket, info);
-
-		await info.success(
-			"Success! Pretty ticket logs will show up in " +
-				logs_channel.toString() +
-				" and uploads will be in " +
-				uploads_channel.toString() +
-				suggestions.map(sg => "\n" + sg).join(""),
+	nr.passthroughArgs,
+	async (_, info) => {
+		await info.error(
+			info.tag`Ticket logs are discontinued: Discord now expires attachment links, so the log viewer couldn't open them. Use {Command|ticket transcripts} instead: it copies every message (and attachment) sent in a ticket into a channel.`,
 		);
 	},
 );
@@ -757,264 +668,6 @@ type TicketCtx = {
 	ticket: TicketConfig,
 };
 
-const verifiedbotsvg = safehtml`
-    <svg aria-label="Verified Bot" class="botcheck" aria-hidden="false" width="16" height="16" viewBox="0 0 16 15.2">
-        <path d="M7.4,11.17,4,8.62,5,7.26l2,1.53L10.64,4l1.36,1Z" fill="currentColor"></path>
-    </svg>`;
-
-function emojiHTML(animated: boolean, id: string, name: string) {
-	return safehtml`<img class="emoji"
-    src="https://cdn.discordapp.com/emojis/${id}.${animated ? "gif" : "png"}"
-    title=":${name}:" aria-label=":${name}:" alt=":${name}:" draggable="false">`;
-}
-
-function genLogOneMessage(msg: discord.Message) {
-	const bottag = msg.author.bot
-		? safehtml`<span class="bottag">${raw(verifiedbotsvg)}BOT</span>`
-		: "";
-
-	const msgContentSafe = discordMarkdown.toHTML(msg.content, {
-		discordOnly: false,
-		discordCallback: {
-			user: ({ id }) => {
-				const usrinfo = msg.guild!.members.resolve(id);
-				if (usrinfo) {
-					const usrtag =
-						usrinfo.user.username +
-						"#" +
-						usrinfo.user.discriminator;
-					return safehtml`<span class="tag" data-id="${id}"
-                    title="${usrtag}">@${usrinfo.displayName}</span>`;
-				} else
-					return safehtml`<span class="tag">${"<@!" +
-						id +
-						">"}</span>`;
-			},
-			channel: ({ id }) => {
-				const chaninfo = msg.guild!.channels.resolve(id);
-				if (chaninfo)
-					return safehtml`<span class="tag" data-id="${id}">#${chaninfo.name}</span>`;
-				else
-					return safehtml`<span class="tag">${"<#" +
-						id +
-						">"}</span>`;
-			},
-			role: ({ id }) => {
-				const roleinfo = msg.guild!.roles.resolve(id);
-				if (roleinfo) {
-					let roleColor: string | undefined = roleinfo.hexColor;
-					if (roleColor === "#000000") roleColor = undefined;
-					let styletxt = "";
-					if (roleColor)
-						styletxt = `--fg-color: ${roleColor}; --bg-color: ${roleColor}1A; --hl-color: ${roleColor}4d`;
-					return safehtml`<span data-id="${id}" class="tag"
-                    style="${styletxt}">@${roleinfo.name}</span>`;
-				} else
-					return safehtml`<span class="tag">${"<@&" +
-						id +
-						">"}</span>`;
-			},
-			emoji: (animated, name, id) => emojiHTML(animated, name, id),
-			everyone: () => safehtml`<span class="tag">@everyone</span>`,
-			here: () => safehtml`<span class="tag">@here</span>`,
-		},
-	});
-
-	const reactions: string[] = [];
-	for (const rxn of msg.reactions.cache.values()) {
-		const emojitxt = rxn.emoji.id
-			? emojiHTML(rxn.emoji.animated ?? false, rxn.emoji.id, rxn.emoji.name ?? "unknown")
-			: safehtml`:${rxn.emoji.name ?? "unknown"}:`;
-		reactions.push(safehtml`<div class="reaction"
-            ><div class="reactionemoji"
-            >${raw(emojitxt)}</div
-            ><div class="reactioncount"
-            >${"" + (rxn.count || "???")}</div
-        ></div>`);
-	}
-	const reactionsText = reactions.length ? "<br />" + reactions.join("") : "";
-
-	const embeds: string[] = [];
-	for (const embed of msg.embeds) {
-		const mbedtitle = embed.title
-			? safehtml`<div class="embedtitle">${embed.title}</div>`
-			: "";
-		const mbedesc = embed.description
-			? safehtml`<div class="embedtitle">${embed.description}</div>`
-			: "";
-		embeds.push(safehtml`<div class="embed" style="--mbed-colr: ${embed.hexColor ||
-			"unset"}"
-            >${raw(mbedtitle)}${raw(mbedesc)}</div
-        >`);
-	}
-	const embedsText = embeds.length ? "" + embeds.join("") : "";
-
-	const attachments: string[] = [];
-	for (const attachment of msg.attachments.values()) {
-		// const nmelcase = (attachment.name || "").toLowerCase();
-		// if (
-		// 	nmelcase.endsWith(".jpg") ||
-		// 	nmelcase.endsWith(".png") ||
-		// 	nmelcase.endsWith(".gif") ||
-		// 	nmelcase.endsWith(".jpeg")
-		// ) {
-		// 	attachments.push(
-		// 		safehtml`<div><img src="${attachment.proxyURL}" class="sizimg" /></div>`,
-		// 	);
-		// 	continue;
-		// }
-		attachments.push(
-			safehtml`<div>[attachments are not shown here. set a transcripts channel with /ticket transcripts to save attachments there.] [attachment, ${"" + attachment.size}b] <a href="${
-				attachment.url
-			}">${attachment.name || "ATCHMNT"}</a></div>`,
-		);
-	}
-	const attachmentsText = attachments.length ? attachments.join("") : "";
-
-	let memberColor = msg.member?.displayHexColor || "#000000";
-	if (memberColor === "#000000") memberColor = "#undefined as any";
-	const authorign = msg.author.username + "#" + msg.author.discriminator;
-	return {
-		top: safehtml`<div class="message"
-            ><img class="profile" src="${msg.author.displayAvatarURL({
-		size: 64,
-	})}"
-            /><div class="author" style="color: ${memberColor}"
-            title="${authorign}" data-id="${msg.author.id}">
-                ${msg.member?.displayName || authorign} ${raw(bottag)}</div
-            ><div class="msgcontent">`,
-		center: msgContentSafe + embedsText + attachmentsText + reactionsText,
-		bottom: safehtml`</div></div>`,
-	};
-}
-
-const docTemplate = fsync
-	.readFileSync(appPath("docgen/doc/template.html"), "utf-8")
-	.replace(
-		"{html|stylesheet}",
-		"<style>" +
-			fsync.readFileSync(appPath("docgen/doc/public/style.css"), "utf-8") +
-			"</style>",
-	);
-
-function genLogMayError(messages: discord.Message[]) {
-	// return "TODO";
-	const messagesListA = messages
-		.sort((a, b) => a.createdTimestamp - b.createdTimestamp)
-		.map(msg => {
-			try {
-				return genLogOneMessage(msg);
-			} catch (e) {
-				console.log(e);
-				return {
-					top: safehtml`<div class="msgerr">`,
-					center: safehtml`<pre><code>${(e as Error).toString()}${"\n" +
-						(e as Error).stack}</code></pre>`,
-					bottom: safehtml`</div>`,
-				};
-			}
-		});
-
-	const messagesListB: { top: string, center: string, bottom: string }[] = [];
-	for (const msg of messagesListA) {
-		const latest = messagesListB[messagesListB.length - 1] || {
-			top: "",
-			center: "",
-			bottom: "",
-		};
-		if (msg.top === latest.top && msg.bottom === latest.bottom)
-			latest.center += "<br />" + msg.center;
-		else messagesListB.push(msg);
-	}
-	const messagesListSafe = messagesListB
-		.map(msg => msg.top + msg.center + msg.bottom)
-		.join("\n");
-
-	// fsync.writeFileSync("___DELETE.html", messagesListSafe, "utf-8");
-	return docTemplate.replace(/{html\|(.+?)}/g, (a, txt) => {
-		if (txt === "navbar") return "";
-		if (txt === "content") return messagesListSafe;
-		if (txt === "sidebar") return "";
-		if (txt === "pagetitle") return "log";
-		return a;
-	});
-}
-
-function genLog(messages: discord.Message[]) {
-	try {
-		return genLogMayError(messages);
-	} catch (e) {
-		return `uh oh the log couldn't be generated :(`;
-	}
-}
-
-async function sendChannelLogMayError(
-	ticketOwnerID: string,
-	channel: discord.TextChannel,
-	sendTo: discord.TextChannel,
-) {
-	await sendTo.sendTyping();
-	const fmo: discord.FetchMessagesOptions = { limit: 100, cache: true };
-	const lastMessages = [...(
-		await channel.messages.fetch(fmo)
-	).values()];
-	for (const lmsg of lastMessages) {
-		if (lmsg.partial) await lmsg.fetch();
-		if (lmsg.author.partial) await lmsg.author.fetch();
-		if (lmsg.member?.partial) await lmsg.author.fetch();
-	}
-	const logtext = genLog(lastMessages);
-	const logMsg = await sendTo.send({
-		...msgopts,
-		content: "<@" + ticketOwnerID + ">'s '",
-		files: [
-			{
-				name: "log.html",
-				attachment: Buffer.from(logtext),
-			},
-		],
-	});
-	const atchurl =
-		"https://interpunct.info/viewticket?page=" +
-		[...logMsg.attachments.values()][0].url;
-	await logMsg.edit({content: "<@" + ticketOwnerID + ">'s ticket: " + atchurl, allowedMentions: pingUsers(ticketOwnerID)});
-	return atchurl;
-}
-
-async function sendChannelLog(
-	ticketOwnerID: string,
-	channel: discord.TextChannel,
-	sendTo: discord.TextChannel,
-) {
-	// the log is built from the ticket's messages' text (Message Content intent)
-	countEvent("message_content", "ticket_log", channel.guild.id);
-	const iltres = await ilt(sendChannelLogMayError(ticketOwnerID, channel, sendTo), "send channel log");
-	if(iltres.error) {
-		const stres = await ilt(sendTo.send(":x: There was an error uploading the channel log. Make sure I have permission to Attach Files. Error code: `"+iltres.error.errorCode+"`"), "send log error");
-		if(stres.error) {
-			await ilt(channel.send(":x: There was an error uploading the channel log to <#"+sendTo.id+">. Error code: `"+iltres.error.errorCode+"`"), "send error 2");
-		}
-		throw new Error("log upload error");
-	}
-	return iltres.result;
-	// try {
-	// 	return await sendChannelLogMayError(ticketOwnerID, channel, sendTo);
-	// } catch (e_) {
-	// 	const e = e_ as Error;
-	// 	sendTo.stopTyping();
-	// 	try {
-	// 		await sendTo.send(
-	// 			":x: Uh oh error\n```\n" + e.toString() + "\n" + e.stack + "\n```",
-	// 		);
-	// 	}catch(e) {
-	// 		await sendTo.send(
-	// 			":x: Uh oh error\n```\n" + e.toString() + "\n" + e.stack + "\n```",
-	// 		);
-	// 	}
-	// 	return undefined;
-	// }
-}
-
 async function closeTicketMayError(
 	channel: discord.TextChannel,
 	closer: discord.User | discord.PartialUser,
@@ -1054,30 +707,9 @@ async function closeTicketMayError(
 		},
 	);
 
-	let chanLogUrl: string | undefined;
-	let logssetupneedsupdating = false;
-	if (ctx.ticket.main.logs != null) {
-		if(ctx.ticket.main.logs.uploads_2 != null) {
-			const logs_chan = ctx.guild.channels.resolve(ctx.ticket.main.logs.uploads_2);
-			if(logs_chan != null && logs_chan instanceof discord.TextChannel) {
-				chanLogUrl = await sendChannelLog(
-					getTicketOwnerID(channel),
-					channel,
-					logs_chan,
-				);
-			}
-		}else{
-			logssetupneedsupdating = true;
-		}
-	}
-
 	await ticketLog(
 		getTicketOwnerID(channel),
-		"Closed by " +
-			closer.toString() +
-			forinactive +
-			(chanLogUrl ? "\n[View Log](" + chanLogUrl + ")" : "") +
-			(logssetupneedsupdating ? "\nDiscord changed and logs need to be set up again. /ticket logs #this-channel #uploads-channel" : ""),
+		"Closed by " + closer.toString() + forinactive,
 		"red",
 		ctx,
 	);
@@ -1089,8 +721,7 @@ async function closeTicketMayError(
 			const owner_user = await ctx.guild.client.users.fetch(owner_id);
 
 			await owner_user.send({content: ""
-				+ "Your ticket in <#"+(ctx.ticket.main.invitation?.channel ?? ctx.guild.name)+"> was closed by "+closer.toString()+"."
-				+ (chanLogUrl != null ? "\nView Log: "+chanLogUrl : ""),
+				+ "Your ticket in <#"+(ctx.ticket.main.invitation?.channel ?? ctx.guild.name)+"> was closed by "+closer.toString()+".",
 			allowedMentions: pingUsers(closer.id),
 			});
 		}catch(e) {}
@@ -1184,7 +815,7 @@ async function createTicket(
 			", " +
 			(ctx.ticket.main.joinmsg ||
 				"No join message has been set. Set one with `ticket welcome <Welcome message…>`"
-			) + (ctx.ticket.main.transcripts || ctx.ticket.main.logs ?
+			) + (ctx.ticket.main.transcripts ?
 				"\n\nMessages sent in this channel will be logged and visible to moderators." : ""),
 		// the creator, plus whatever the welcome message mentions
 		allowedMentions: mentionsIn(ctx.ticket.main.joinmsg ?? "", [creator.id]),
@@ -1249,7 +880,9 @@ async function ticketLog(
 	color: keyof typeof colors,
 	ctx: TicketCtx,
 ) {
-	if (!ctx.ticket.main.logs) return; // oop logging not enabled
+	// Servers that set up the old `ticket logs` keep getting the opened/closed notices in that
+	// channel; the HTML log itself is gone (Discord's attachment links expire).
+	if (!ctx.ticket.main.logs) return;
 
 	const rylActioner = ctx.guild.client.users.resolve(actionerID);
 

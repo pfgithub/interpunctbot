@@ -103,7 +103,7 @@ describe("tickets", () => {
 			expect(await cmd(s, "ip!" + c, s.member), c).toBe(
 				"<@<user:member>>, <:error:<id>> You need permisison to `Manage Server` to use this command");
 		}
-		expect(await cmd(s, `ip!ticket logs <#${s.logs.id}> <#${s.uploads.id}>`, s.member)).toMatchInlineSnapshot(`"<@<user:member>>, <:error:<id>> You need permisison to \`Manage Server\` to use this command"`);
+		expect(await cmd(s, `ip!ticket logs <#${s.logs.id}> <#${s.uploads.id}>`, s.member)).toMatchInlineSnapshot(`"<@<user:member>>, <:error:<id>> Ticket logs are discontinued\\: Discord now expires attachment links, so the log viewer couldn\\'t open them. Use \`ip!ticket transcripts\` instead\\: it copies every message \\(and attachment\\) sent in a ticket into a channel."`);
 		expect(await cmd(s, `ip!ticket transcripts <#${s.transcripts.id}>`, s.member)).toMatchInlineSnapshot(`"<@<user:member>>, <:error:<id>> You need permisison to \`Manage Server\` to use this command"`);
 	});
 
@@ -125,7 +125,8 @@ describe("tickets", () => {
 			"<@<user:owner>>, <:success:<id>> The ticket invitation message is set!
 			React to the invitation message to pick the reaction.
 			Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
-			If you want closed tickets to be logged, you might want to enable ticket logs and or transcripts."
+			To keep a record of what is said in tickets, set a transcripts channel.
+			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits."
 		`);
 		// note: dm_on_close defaults to true before `ticket dmonclose` is ever used
 		expect(await cmd(s, "ip!ticket info")).toMatchInlineSnapshot(`
@@ -135,7 +136,8 @@ describe("tickets", () => {
 		`);
 		expect(await cmd(s, "ip!ticket diagnose")).toMatchInlineSnapshot(`
 			"<@<user:owner>>,  TODO    Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
-			If you want closed tickets to be logged, you might want to enable ticket logs and or transcripts."
+			To keep a record of what is said in tickets, set a transcripts channel.
+			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits."
 		`);
 	});
 
@@ -153,43 +155,53 @@ describe("tickets", () => {
 			"ip!ticket ping <@&<id>>
 			  → <@<user:owner>>, <:success:<id>> Success! Ticket ping set.
 			Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
-			If you want closed tickets to be logged, you might want to enable ticket logs and or transcripts.
+			To keep a record of what is said in tickets, set a transcripts channel.
+			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.
 			ip!ticket ping
 			  → <@<user:owner>>, <:success:<id>> Success! Ticket ping removed.
 			Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
-			If you want closed tickets to be logged, you might want to enable ticket logs and or transcripts.
+			To keep a record of what is said in tickets, set a transcripts channel.
+			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.
 			ip!ticket autoclose 15min
 			  → <@<user:owner>>, <:success:<id>> Success! Tickets will be automatically closed if no one has said anything after the time period.
 			Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
-			If you want closed tickets to be logged, you might want to enable ticket logs and or transcripts.
+			To keep a record of what is said in tickets, set a transcripts channel.
+			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.
 			ip!ticket autoclose 0s
 			  → <@<user:owner>>, <:success:<id>> Success! Ticket autoclose removed.
 			Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
-			If you want closed tickets to be logged, you might want to enable ticket logs and or transcripts.
+			To keep a record of what is said in tickets, set a transcripts channel.
+			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.
 			ip!ticket deletetime 2min
 			  → <@<user:owner>>, <:success:<id>> Success! Tickets will deleted in 2 minutes after closing.
 			Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
-			If you want closed tickets to be logged, you might want to enable ticket logs and or transcripts.
+			To keep a record of what is said in tickets, set a transcripts channel.
+			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.
 			ip!ticket deletetime 0s
 			  → <@<user:owner>>, <:success:<id>> Success! Ticket delete time set to default (1min).
 			Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
-			If you want closed tickets to be logged, you might want to enable ticket logs and or transcripts.
+			To keep a record of what is said in tickets, set a transcripts channel.
+			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.
 			ip!ticket creatorcanclose no
 			  → <@<user:owner>>, <:success:<id>> Success! The author of the ticket can only close it before they've sent any messages.
 			Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
-			If you want closed tickets to be logged, you might want to enable ticket logs and or transcripts.
+			To keep a record of what is said in tickets, set a transcripts channel.
+			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.
 			ip!ticket creatorcanclose yes
 			  → <@<user:owner>>, <:success:<id>> Success! The author of the ticket can close it themselves
 			Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
-			If you want closed tickets to be logged, you might want to enable ticket logs and or transcripts.
+			To keep a record of what is said in tickets, set a transcripts channel.
+			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.
 			ip!ticket dmonclose yes
 			  → <@<user:owner>>, <:success:<id>> Success! The author of the ticket will be DMed when the ticket is closed.
 			Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
-			If you want closed tickets to be logged, you might want to enable ticket logs and or transcripts.
+			To keep a record of what is said in tickets, set a transcripts channel.
+			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.
 			ip!ticket dmonclose no
 			  → <@<user:owner>>, <:success:<id>> Success! The author of the ticket will not be DMed when the ticket is closed
 			Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
-			If you want closed tickets to be logged, you might want to enable ticket logs and or transcripts.
+			To keep a record of what is said in tickets, set a transcripts channel.
+			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.
 			ip!ticket welcome
 			  → <@<user:owner>>, <:success:<id>> Success! Ticket welcome message removed.
 			The next step is to set a join message. <@<user:bot>> will send it when a new ticket is created.
@@ -201,10 +213,7 @@ describe("tickets", () => {
 			- \`ip!ticket welcome <Welcome Message...>\` — Set the message to be sent to users when they create a ticket. Do \`ip!ticket welcome\` to unset.
 			More info in \`ip!help ticket setup\`
 			ip!ticket logs <#<channel:ticket-logs>> <#<channel:uploads>>
-			  → <@<user:owner>>, <:success:<id>> Success! Pretty ticket logs will show up in <#<channel:ticket-logs>> and uploads will be in <#<channel:uploads>>
-			The next step is to set a join message. <@<user:bot>> will send it when a new ticket is created.
-			- \`ip!ticket welcome <Welcome Message...>\` — Set the message to be sent to users when they create a ticket. Do \`ip!ticket welcome\` to unset.
-			More info in \`ip!help ticket setup\`"
+			  → <@<user:owner>>, <:error:<id>> Ticket logs are discontinued\\: Discord now expires attachment links, so the log viewer couldn\\'t open them. Use \`ip!ticket transcripts\` instead\\: it copies every message \\(and attachment\\) sent in a ticket into a channel."
 		`);
 	});
 
@@ -385,45 +394,6 @@ describe("tickets", () => {
 		});
 	});
 
-	it("logs: closing uploads an HTML log of the ticket and links it in the logs channel", async () => {
-		const s = setup();
-		await configure(s, `ip!ticket logs <#${s.logs.id}> <#${s.uploads.id}>`);
-		const { channel, headerMsg } = await openTicket(s);
-		t.discord.userSends(channel, s.member, "I would like the Speedrunner role please");
-		await new Promise(r => setTimeout(r, 300));
-
-		const start = t.discord.mark();
-		t.discord.userReacts(headerMsg, s.owner, "🗑️");
-		const upload = await t.discord.waitForCall(c =>
-			c.route === "POST /channels/:channel_id/messages" && (c.body?._files?.length ?? 0) > 0, { after: start });
-		expect(t.discord.redact(upload.params.channel_id)).toBe("<channel:uploads>");
-		expect(upload.body._files.map((f: any) => f.filename)).toEqual(["log.html"]);
-		expect(upload.body._files[0].content).toContain("I would like the Speedrunner role please");
-
-		// the upload message is edited to carry the viewer link
-		const edit = await t.discord.waitForCall(c =>
-			c.route === "PATCH /channels/:channel_id/messages/:message_id" && c.params.channel_id === s.uploads.id, { after: start });
-		expect(t.discord.redact(edit.body.content)).toMatch(
-			/^<@<user:member>>'s ticket: https:\/\/interpunct\.info\/viewticket\?page=https:\/\/cdn\.discordapp\.com\/attachments\/<channel:uploads>\/<id>\/log\.html$/);
-
-		await t.discord.waitForCall(c => c.route === DELETE_CHANNEL && c.params.channel_id === channel.id, { after: start });
-		const inLogs = t.discord.callsSince(start, c =>
-			c.route === "POST /channels/:channel_id/messages" && c.params.channel_id === s.logs.id);
-		expect(inLogs.map(c => t.discord.redact({ content: c.body.content, embeds: c.body.embeds }))).toMatchSnapshot();
-	});
-
-	it("logs: ticket creation is logged as an embed in the logs channel", async () => {
-		const s = setup();
-		await configure(s, `ip!ticket logs <#${s.logs.id}> <#${s.uploads.id}>`);
-		const { start } = await openTicket(s);
-		const log = await t.discord.waitForBotMessage(s.logs, { after: start });
-		expect(t.discord.redact(log.body)).toMatchObject({
-			content: "<@<user:member>>'s ticket",
-			allowed_mentions: { parse: [], roles: [], users: [] },
-			embeds: [{ author: { name: "member#0" }, color: 3066993, description: "Created ticket" }],
-		});
-	});
-
 	it("dmonclose yes: DMs the creator when the ticket is closed", async () => {
 		const s = setup();
 		await configure(s, "ip!ticket dmonclose yes");
@@ -474,7 +444,8 @@ describe("tickets", () => {
 			    },
 			    "content": "<:success:<id>> Success! Tickets will deleted in 5 seconds after closing.
 			Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
-			If you want closed tickets to be logged, you might want to enable ticket logs and or transcripts.",
+			To keep a record of what is said in tickets, set a transcripts channel.
+			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.",
 			  },
 			  "kind": "callback",
 			  "type": 4,
