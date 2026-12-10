@@ -29,6 +29,21 @@ jobs:
             - name: Unused exports (knip, advisory)
               run: npx knip --include exports,types
               continue-on-error: true
+    test-edge:
+        # the whole suite with the edge (src/edge: token + REST policy) in front of the bot
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version-file: ".nvmrc"
+                  cache: npm
+            - name: Install
+              run: npm ci
+            - name: Test through the edge
+              run: npm test
+              env:
+                  TEST_EDGE: "1"
     test-postgres:
         # production runs Postgres; the default suite runs on SQLite
         runs-on: ubuntu-latest

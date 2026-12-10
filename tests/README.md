@@ -88,6 +88,16 @@ The only code changes made for testability are two env vars, both no-ops when un
 module (`useBot({ cwd, credentials: true, env })`): another cwd, `INTERPUNCT_STATE_DIR`,
 settings in `INTERPUNCT_CONFIG_FILE` and the token in `$CREDENTIALS_DIRECTORY/token`.
 
+## The edge
+
+`useBot({ edge: true })` (or `TEST_EDGE=1 npm test` for the whole suite; CI runs both)
+starts the edge (`src/edge`, the process that holds the token in production) in front of
+the bot: the bot sends its REST calls over a unix socket to the edge, which adds the token
+if its policy allows the call. A test fails if the edge refused anything, unless it calls
+`t.bot.allowEdgeRefusals()`; `t.bot.edgeOutput()` has the edge's log.
+`tests/scenarios/edge.test.ts` plays a compromised bot against the edge's socket;
+`tests/edge/policy.test.ts` unit-tests the policy.
+
 ## Running against Postgres
 
 Production uses Postgres; the suite defaults to SQLite. To run it against a

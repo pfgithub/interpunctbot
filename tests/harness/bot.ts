@@ -17,6 +17,13 @@ const require_ = createRequire(path.join(ROOT, "package.json"));
 
 export type BotProcess = {
 	proc: ChildProcess,
+	/** The edge process, when the bot runs behind one. */
+	edge?: ChildProcess,
+	/** Everything the edge printed so far. */
+	edgeOutput(): string,
+	/** The current test expects the edge to refuse requests (otherwise a refusal fails it). */
+	allowEdgeRefusals(): void,
+	edgeRefusalsAllowed: boolean,
 	configDir: string,
 	dbPath: string,
 	/** Everything the bot printed so far (stdout + stderr). */
@@ -82,6 +89,13 @@ export type BotOptions = {
 	 * ($CREDENTIALS_DIRECTORY/token).
 	 */
 	credentials?: boolean,
+	/**
+	 * Run the edge (src/edge: REST proxy + policy, holds the token) in front of the bot.
+	 * Default: on when TEST_EDGE=1.
+	 */
+	edge?: boolean,
+	/** Extra environment for the edge. */
+	edgeEnv?: Record<string, string>,
 	/** Runs after migrations, before the bot starts (e.g. to seed rows with `query`). */
 	beforeStart?: (query: BotProcess["query"]) => Promise<void>,
 };
@@ -128,6 +142,42 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 	const entry = path.join(ROOT, "built", "index.js");
 	if (!fs.existsSync(entry)) throw new Error("built/index.js missing: globalSetup should have run tsc");
 
+	const useEdge = opts.edge ?? process.env.TEST_EDGE === "1";
+	let edgeOut = "";
+	let edge: ChildProcess | undefined;
+	const edgeSocketDir = path.join(configDir, "edge");
+	if (useEdge) {
+		// the edge gets its own credentials directory with the token
+		const edgeCreds = path.join(configDir, "edge-credentials");
+		fs.mkdirSync(edgeCreds);
+		fs.writeFileSync(path.join(edgeCreds, "token"), discord.token + "\n");
+		edge = spawn(process.execPath, [
+			"--enable-source-maps", "--disable-proto=delete",
+			"-r", path.join(__dirname, "no-network.cjs"),
+			path.join(ROOT, "built", "src", "edge", "main.js"),
+		], {
+			cwd: ROOT,
+			env: {
+				...process.env,
+				CREDENTIALS_DIRECTORY: edgeCreds,
+				DISCORD_API_URL: discord.apiUrl,
+				INTERPUNCT_EDGE_SOCKET_DIR: edgeSocketDir,
+				...opts.edgeEnv,
+			},
+			stdio: ["ignore", "pipe", "pipe"],
+		});
+		const edgeProc = edge;
+		await new Promise<void>((resolve, reject) => {
+			const onData = (b: Buffer) => {
+				edgeOut += b.toString();
+				if (/REST proxy listening/.test(edgeOut)) resolve();
+			};
+			edgeProc.stdout!.on("data", onData);
+			edgeProc.stderr!.on("data", onData);
+			edgeProc.once("exit", code => reject(new Error(`edge exited (code ${code})\n${edgeOut}`)));
+		});
+	}
+
 	let out = "";
 	const proc = spawn(process.execPath, [
 		"--enable-source-maps",
@@ -145,6 +195,7 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 			DISCORD_API_URL: discord.apiUrl,
 			TEST_EXTERNAL_HTTP: discord.baseUrl,
 			...(opts.timerScale ? { TEST_TIMER_SCALE: String(opts.timerScale) } : {}),
+			...(useEdge ? { INTERPUNCT_EDGE_SOCKET_DIR: edgeSocketDir } : {}),
 			...(opts.credentials ? {
 				INTERPUNCT_CONFIG_FILE: path.join(configDir, "settings.json"),
 				CREDENTIALS_DIRECTORY: path.join(configDir, "credentials"),
@@ -166,9 +217,21 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 		for (const l of listeners) l();
 	});
 
+	const stopEdge = async () => {
+		if (edge && edge.exitCode === null && edge.signalCode === null) {
+			const gone = new Promise(r => edge!.once("exit", r));
+			edge.kill("SIGTERM");
+			await gone;
+		}
+	};
 	const bot: BotProcess = {
-		proc, configDir, dbPath,
+		proc, edge, configDir, dbPath,
 		output: () => out,
+		edgeOutput: () => edgeOut,
+		edgeRefusalsAllowed: false,
+		allowEdgeRefusals() {
+			bot.edgeRefusalsAllowed = true;
+		},
 		waitForOutput(re, timeout = 20_000) {
 			return new Promise((resolve, reject) => {
 				const check = () => {
@@ -209,6 +272,7 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 				await gone;
 				clearTimeout(t);
 			}
+			await stopEdge();
 			fs.rmSync(configDir, { recursive: true, force: true });
 			if (PG_URL) await pgAdmin(`DROP DATABASE IF EXISTS "${dbPath}" WITH (FORCE)`);
 		},
@@ -234,6 +298,7 @@ export function dbJson<T = any>(value: unknown): T {
 export function useBot(opts: BotOptions = {}): { discord: FakeDiscord, bot: BotProcess } {
 	const ctx = {} as { discord: FakeDiscord, bot: BotProcess };
 	let outputMark = 0;
+	let edgeMark = 0;
 
 	beforeAll(async () => {
 		ctx.discord = await FakeDiscord.start();
@@ -245,8 +310,16 @@ export function useBot(opts: BotOptions = {}): { discord: FakeDiscord, bot: BotP
 		const failed = ctx_.task.result?.state === "fail";
 		if (failed && ctx.bot) {
 			console.log(`--- bot output during "${ctx_.task.name}" ---\n` + ctx.bot.output().slice(outputMark).slice(-6000));
+			if (ctx.bot.edge) console.log("--- edge output (tail) ---\n" + ctx.bot.edgeOutput().slice(process.env.TEST_EDGE_FULL ? 0 : -3000));
 		}
 		if (ctx.bot) outputMark = ctx.bot.output().length;
+		if (ctx.bot?.edge) {
+			const refused = ctx.bot.edgeOutput().slice(edgeMark).split("\n").filter(l => l.startsWith("edge: refused"));
+			edgeMark = ctx.bot.edgeOutput().length;
+			const allowed = ctx.bot.edgeRefusalsAllowed;
+			ctx.bot.edgeRefusalsAllowed = false;
+			if (!allowed) expect(refused, "the edge refused requests; call t.bot.allowEdgeRefusals() if intended").toEqual([]);
+		}
 		if (ctx.discord) {
 			const unhandled = ctx.discord.unhandled.splice(0);
 			const pings = ctx.discord.pings.splice(0);

@@ -83,6 +83,8 @@ export type RecordedCall = {
 	params: Record<string, string>,
 	query: Record<string, string>,
 	body: any,
+	/** the Authorization header the request came with */
+	authorization?: string,
 	status: number,
 	/** wall-clock ms, for timing assertions */
 	at: number,
@@ -876,6 +878,7 @@ export class FakeDiscord extends EventEmitter {
 
 		const call: RecordedCall = {
 			method, path, route: `${method} ${path}`, params: {}, query, body, status: 0, at: Date.now(), index: -1,
+			authorization: req.headers.authorization,
 		};
 
 		let result: RouteResult;

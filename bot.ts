@@ -7,10 +7,12 @@ import { initializeTimedEvents } from "./src/fancy/lib/TimedEventsAt2";
 import { statePath } from "./src/paths";
 import { log } from "./src/log";
 import * as metrics from "./src/metrics";
+import { edgeRestOptions } from "./src/transport/edge-client";
 const client = new Discord.Client({
-	// DISCORD_API_URL lets the test harness point the bot at a fake Discord.
-	// The gateway URL is fetched over REST, so this redirects the gateway too.
-	...(process.env.DISCORD_API_URL ? { rest: { api: process.env.DISCORD_API_URL } } : {}),
+	// With INTERPUNCT_EDGE_SOCKET_DIR, REST goes through the edge (src/edge), which holds
+	// the token. Otherwise DISCORD_API_URL lets the test harness point the bot at a fake
+	// Discord. The gateway URL is fetched over REST, so this redirects the gateway too.
+	...(edgeRestOptions() ?? (process.env.DISCORD_API_URL ? { rest: { api: process.env.DISCORD_API_URL } } : {})),
 	// Memory (Phase 2b.3): keep only what features use. Guilds, channels, roles, emojis,
 	// members (rank/fun commands resolve members from cache, and member-count stats
 	// fetch all of them), users and reactions (tickets read rxn.users.cache) keep
