@@ -6,7 +6,7 @@ export let globalKnex: Knex<any, unknown[]> | undefined;
 let configText = "";
 try {
 	configText = fs.readFileSync(
-		path.join(process.cwd(), "config", "knexfile.json"),
+		path.join(process.env.INTERPUNCT_CONFIG_DIR ?? path.join(process.cwd(), "config"), "knexfile.json"),
 		"utf-8",
 	);
 } catch (e) {

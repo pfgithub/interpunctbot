@@ -1,0 +1,26 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`boot > registers its global slash commands 1`] = `
+[
+  "autodelete",
+  "autopublish",
+  "button",
+  "command",
+  "diagnose",
+  "give",
+  "help",
+  "msgs",
+  "panel",
+  "ping",
+  "play",
+  "purge",
+  "quickrank",
+  "rank",
+  "remindme",
+  "set",
+  "slowmode",
+  "spoiler",
+  "test",
+  "ticket",
+]
+`;

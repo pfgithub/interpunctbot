@@ -1,0 +1,1140 @@
+// A minimal fake Discord: REST over HTTP + gateway over WebSocket.
+//
+// The bot under test runs as a real child process with DISCORD_API_URL pointed
+// here. Tests drive it by dispatching gateway events and assert on the REST
+// calls it makes. Nothing here knows about discord.js, so the same tests keep
+// working when the bot moves to @discordjs/core / libfancy.
+//
+// Any REST route that isn't implemented is answered with an error AND recorded
+// in `unhandled`; `startBot` fails the test file if any are left at the end.
+// Implement routes as the bot turns out to need them.
+
+import { EventEmitter } from "node:events";
+import http from "node:http";
+import type { AddressInfo } from "node:net";
+import { WebSocketServer, WebSocket } from "ws";
+import { PermissionFlagsBits as P } from "discord-api-types/v10";
+
+export { P as Perm };
+
+const DISCORD_EPOCH = 1420070400000n;
+let snowflakeCounter = 0n;
+export function snowflake(): string {
+	const ms = BigInt(Date.now()) - DISCORD_EPOCH;
+	snowflakeCounter = (snowflakeCounter + 1n) & 0xfffn;
+	return ((ms << 22n) | (1n << 17n) | snowflakeCounter).toString();
+}
+
+export const ALL_PERMISSIONS = Object.values(P).reduce((a, b) => a | b, 0n);
+/** Roughly what a freshly invited bot / @everyone role gets. */
+export const DEFAULT_EVERYONE =
+	P.ViewChannel | P.SendMessages | P.ReadMessageHistory | P.AddReactions |
+	P.EmbedLinks | P.AttachFiles | P.UseExternalEmojis | P.CreateInstantInvite | P.ChangeNickname;
+
+export type FakeUser = {
+	id: string,
+	username: string,
+	discriminator: string,
+	global_name: string | null,
+	avatar: null,
+	bot?: boolean,
+};
+export type FakeRole = { id: string, name: string, permissions: bigint, position: number };
+export type FakeOverwrite = { id: string, type: 0 | 1, allow: bigint, deny: bigint };
+export type FakeChannel = {
+	id: string,
+	guild_id: string,
+	name: string,
+	type: number,
+	position: number,
+	permission_overwrites: FakeOverwrite[],
+	last_message_id: string | null,
+};
+export type FakeMember = { user: FakeUser, roles: string[], joined_at: string };
+export type FakeMessage = {
+	id: string,
+	channel_id: string,
+	guild_id?: string,
+	author: FakeUser,
+	interaction?: unknown,
+	content: string,
+	webhook_id?: string,
+	type: number,
+	pinned: boolean,
+	timestamp: string,
+	edited_timestamp: string | null,
+	embeds: unknown[],
+	attachments: unknown[],
+	components: unknown[],
+	mentions: unknown[],
+	mention_roles: string[],
+	reactions: { emoji: string, user_ids: string[] }[],
+	flags: number,
+	message_reference?: unknown,
+	deleted: boolean,
+};
+
+export type RecordedCall = {
+	method: string,
+	/** e.g. "/channels/123/messages" (without the /api/v10 prefix) */
+	path: string,
+	/** e.g. "POST /channels/:channel_id/messages" */
+	route: string,
+	params: Record<string, string>,
+	query: Record<string, string>,
+	body: any,
+	status: number,
+	/** wall-clock ms, for timing assertions */
+	at: number,
+	/** position in `calls`; compare against mark() for ordering */
+	index: number,
+};
+
+type RouteResult = { status: number, body?: unknown };
+type RouteHandler = (ctx: {
+	params: Record<string, string>,
+	query: Record<string, string>,
+	body: any,
+}) => RouteResult | Promise<RouteResult>;
+
+class DiscordError {
+	constructor(public status: number, public code: number, public message: string) {}
+}
+
+export class FakeGuild {
+	readonly id = snowflake();
+	readonly channels: FakeChannel[] = [];
+	readonly roles: FakeRole[] = [];
+	readonly members = new Map<string, FakeMember>();
+	/** Set once the bot has been sent GUILD_CREATE; later changes are sent as events. */
+	delivered = false;
+
+	constructor(readonly discord: FakeDiscord, public name: string, readonly owner: FakeUser) {
+		discord.names.set(this.id, `guild:${name}`);
+		this.roles.push({ id: this.id, name: "@everyone", permissions: DEFAULT_EVERYONE, position: 0 });
+		this.addMember(owner);
+	}
+
+	get ownerId(): string {
+		return this.owner.id;
+	}
+
+	get everyone(): FakeRole {
+		return this.roles[0];
+	}
+
+	addRole(name: string, permissions: bigint = 0n): FakeRole {
+		const role = { id: snowflake(), name, permissions, position: this.roles.length };
+		this.roles.push(role);
+		this.discord.names.set(role.id, `role:${name}`);
+		if (this.delivered) this.discord.dispatch("GUILD_ROLE_CREATE", { guild_id: this.id, role: roleToApi(role) });
+		return role;
+	}
+
+	setRolePermissions(role: FakeRole, permissions: bigint): void {
+		role.permissions = permissions;
+		if (this.delivered) this.discord.dispatch("GUILD_ROLE_UPDATE", { guild_id: this.id, role: roleToApi(role) });
+	}
+
+	addChannel(name: string, opts: { overwrites?: FakeOverwrite[], type?: number, parent_id?: string, topic?: string } = {}): FakeChannel {
+		const channel: FakeChannel = {
+			id: snowflake(),
+			guild_id: this.id,
+			name,
+			type: opts.type ?? 0,
+			position: this.channels.length,
+			permission_overwrites: opts.overwrites ?? [],
+			last_message_id: null,
+			// set before CHANNEL_CREATE goes out, so the event carries them
+			...(opts.parent_id ? { parent_id: opts.parent_id } : {}),
+			...(opts.topic ? { topic: opts.topic } : {}),
+		};
+		this.channels.push(channel);
+		this.discord.channels.set(channel.id, channel);
+		this.discord.names.set(channel.id, `channel:${name}`);
+		if (this.delivered) this.discord.dispatch("CHANNEL_CREATE", channelToApi(channel));
+		return channel;
+	}
+
+	/** Adds a member. After delivery this is a user joining (GUILD_MEMBER_ADD). */
+	addMember(user: FakeUser, roles: FakeRole[] = []): FakeMember {
+		const member = { user, roles: roles.map(r => r.id), joined_at: new Date().toISOString() };
+		this.members.set(user.id, member);
+		if (this.delivered) this.discord.dispatch("GUILD_MEMBER_ADD", { guild_id: this.id, ...memberToApi(member) });
+		return member;
+	}
+
+	/** Position of the user's highest role (0 = only @everyone). */
+	highestRolePosition(userId: string): number {
+		const m = this.members.get(userId);
+		if (!m) return 0;
+		return Math.max(0, ...m.roles.map(rid => this.roles.find(r => r.id === rid)?.position ?? 0));
+	}
+
+	/** Discord's permission algorithm: base guild perms, then channel overwrites. */
+	permissionsFor(userId: string, channel?: FakeChannel): bigint {
+		if (userId === this.ownerId) return ALL_PERMISSIONS;
+		const member = this.members.get(userId);
+		if (!member) return 0n;
+		let perms = this.everyone.permissions;
+		for (const rid of member.roles) perms |= this.roles.find(r => r.id === rid)?.permissions ?? 0n;
+		if (perms & P.Administrator) return ALL_PERMISSIONS;
+		if (!channel) return perms;
+		const ow = channel.permission_overwrites;
+		const apply = (o?: FakeOverwrite) => {
+			if (o) perms = (perms & ~o.deny) | o.allow;
+		};
+		apply(ow.find(o => o.id === this.id));
+		let allow = 0n, deny = 0n;
+		for (const o of ow) {
+			if (o.type === 0 && o.id !== this.id && member.roles.includes(o.id)) {
+				allow |= o.allow;
+				deny |= o.deny;
+			}
+		}
+		perms = (perms & ~deny) | allow;
+		apply(ow.find(o => o.type === 1 && o.id === userId));
+		return perms;
+	}
+
+	toGatewayPayload(): unknown {
+		return {
+			id: this.id,
+			name: this.name,
+			icon: null, splash: null, discovery_splash: null, banner: null, description: null,
+			owner_id: this.ownerId,
+			afk_channel_id: null, afk_timeout: 300,
+			verification_level: 0, default_message_notifications: 0, explicit_content_filter: 0,
+			mfa_level: 0, nsfw_level: 0, premium_tier: 0, premium_progress_bar_enabled: false,
+			application_id: null, system_channel_id: null, system_channel_flags: 0,
+			rules_channel_id: null, public_updates_channel_id: null, vanity_url_code: null,
+			preferred_locale: "en-US", features: [], emojis: [], stickers: [],
+			roles: this.roles.map(roleToApi),
+			joined_at: new Date().toISOString(),
+			large: false, unavailable: false,
+			member_count: this.members.size,
+			members: [...this.members.values()].map(memberToApi),
+			channels: this.channels.map(c => channelToApi(c, false)),
+			threads: [], presences: [], voice_states: [], stage_instances: [], guild_scheduled_events: [],
+		};
+	}
+}
+
+function pickChannelExtras(c: FakeChannel): Record<string, unknown> {
+	const x = c as any;
+	return {
+		...(x.rate_limit_per_user !== undefined ? { rate_limit_per_user: x.rate_limit_per_user } : {}),
+		...(x.topic !== undefined ? { topic: x.topic } : {}),
+		...(x.parent_id !== undefined ? { parent_id: x.parent_id } : {}),
+	};
+}
+
+// quickrank/settings: custom emoji payload
+function emojiToApi(e: { id: string, name: string, roles: string[] }) {
+	return { id: e.id, name: e.name, roles: e.roles, require_colons: true, managed: false, animated: false, available: true };
+}
+
+function roleToApi(r: FakeRole) {
+	return {
+		id: r.id, name: r.name, color: 0, hoist: false, icon: null, unicode_emoji: null,
+		position: r.position, permissions: r.permissions.toString(), managed: false,
+		mentionable: false, flags: 0,
+	};
+}
+function memberToApi(m: FakeMember) {
+	return {
+		user: m.user, nick: null, avatar: null, roles: m.roles, joined_at: m.joined_at,
+		premium_since: null, deaf: false, mute: false, flags: 0, pending: false,
+	};
+}
+function channelToApi(c: FakeChannel, withGuild = true): Record<string, unknown> {
+	if (c.type === 1) return { id: c.id, type: 1, last_message_id: c.last_message_id, recipients: [(c as any).recipient] };
+	return {
+		id: c.id, type: c.type, ...(withGuild ? { guild_id: c.guild_id } : {}), name: c.name,
+		position: c.position, parent_id: null, topic: null, nsfw: false, rate_limit_per_user: 0,
+		last_message_id: c.last_message_id,
+		permission_overwrites: c.permission_overwrites.map(o => ({
+			id: o.id, type: o.type, allow: o.allow.toString(), deny: o.deny.toString(),
+		})),
+		...pickChannelExtras(c),
+	};
+}
+
+export class FakeDiscord extends EventEmitter {
+	readonly applicationId = snowflake();
+	readonly botUser: FakeUser;
+	readonly token = "fake-token." + Math.random().toString(36).slice(2);
+
+	readonly guilds = new Map<string, FakeGuild>();
+	readonly channels = new Map<string, FakeChannel>();
+	readonly messages = new Map<string, FakeMessage>();
+
+	/** id -> readable name, used by redact() to make snapshots stable */
+	readonly names = new Map<string, string>();
+
+	readonly calls: RecordedCall[] = [];
+	readonly unhandled: RecordedCall[] = [];
+	readonly gatewaySent: { op: number, t?: string, d: unknown }[] = [];
+	presence: unknown = null;
+	/** The `d` of the last IDENTIFY the bot sent. */
+	lastIdentify: any = null;
+
+	private server!: http.Server;
+	private wss!: WebSocketServer;
+	private sockets = new Set<WebSocket>();
+	private seq = 0;
+	readonly registeredCommands = new Map<string, any>();
+	/**
+	 * Stubbed third-party HTTP, keyed by "host/path?query" without https://,
+	 * e.g. discord.external.set("pastebin.com/raw/AbCd1234", { body: "..." }).
+	 * Only hosts listed in no-network.cjs are redirected here.
+	 */
+	readonly external = new Map<string, { status?: number, body: string, contentType?: string }>();
+	readonly externalCalls: { method: string, url: string, body: string }[] = [];
+	private routes: { method: string, template: string, regex: RegExp, keys: string[], handler: RouteHandler }[] = [];
+
+	constructor() {
+		super();
+		this.setMaxListeners(100);
+		this.botUser = {
+			id: this.applicationId, username: "inter·punct", discriminator: "0000",
+			global_name: null, avatar: null, bot: true,
+		};
+		this.names.set(this.applicationId, "user:bot");
+		this.installRoutes();
+	}
+
+	static async start(): Promise<FakeDiscord> {
+		const d = new FakeDiscord();
+		await d.listen();
+		return d;
+	}
+
+	get baseUrl(): string {
+		return `http://127.0.0.1:${(this.server.address() as AddressInfo).port}`;
+	}
+	/** Value for the bot's DISCORD_API_URL. */
+	get apiUrl(): string {
+		return `${this.baseUrl}/api`;
+	}
+
+	private async listen(): Promise<void> {
+		this.server = http.createServer((req, res) => void this.onHttp(req, res));
+		this.wss = new WebSocketServer({ server: this.server, path: "/gateway" });
+		this.wss.on("connection", ws => this.onGateway(ws));
+		await new Promise<void>(r => this.server.listen(0, "127.0.0.1", r));
+	}
+
+	async stop(): Promise<void> {
+		for (const ws of this.sockets) ws.terminate();
+		this.wss.close();
+		await new Promise<void>(r => this.server.close(() => r()));
+	}
+
+	// ---------------------------------------------------------------- world
+
+	makeUser(username: string, opts: { bot?: boolean } = {}): FakeUser {
+		const user = {
+			id: snowflake(), username, discriminator: "0", global_name: username, avatar: null,
+			...(opts.bot ? { bot: true } : {}),
+		};
+		this.names.set(user.id, `user:${username}`);
+		return user;
+	}
+
+	/**
+	 * Replace snowflakes in any value with stable names (`<user:member>`,
+	 * `<channel:general>`, …; unknown ones become `<id>`) so it can be snapshotted.
+	 */
+	redact<T>(value: T): T {
+		const fix = (s: string) => s.replace(/\d{17,20}/g, id => {
+			const n = this.names.get(id);
+			return n ? `<${n}>` : "<id>";
+		});
+		return JSON.parse(JSON.stringify(value), (_k, v) => typeof v === "string" ? fix(v) : v);
+	}
+
+	/**
+	 * Create a guild containing the bot. The bot's permissions come from a
+	 * managed role with `botPermissions`. If the bot is already connected the
+	 * guild is delivered with GUILD_CREATE, like the bot being invited.
+	 */
+	createGuild(opts: { name?: string, owner?: FakeUser, botPermissions?: bigint } = {}): FakeGuild {
+		const owner = opts.owner ?? this.makeUser("owner");
+		const guild = new FakeGuild(this, opts.name ?? "test guild", owner);
+		const botRole = guild.addRole("inter·punct", opts.botPermissions ?? ALL_PERMISSIONS & ~P.Administrator);
+		guild.addMember(this.botUser, [botRole]);
+		this.guilds.set(guild.id, guild);
+		return guild;
+	}
+
+	/** Send GUILD_CREATE for a guild built with createGuild (after setting up channels etc). */
+	deliverGuild(guild: FakeGuild): void {
+		if (guild.delivered) throw new Error("guild already delivered; later changes are dispatched as events");
+		guild.delivered = true;
+		this.dispatch("GUILD_CREATE", guild.toGatewayPayload());
+	}
+
+	private messageToApi(m: FakeMessage, withMember = true) {
+		const guild = m.guild_id ? this.guilds.get(m.guild_id) : undefined;
+		const member = guild && !m.webhook_id ? guild.members.get(m.author.id) : undefined;
+		const { deleted: _d, reactions, ...rest } = m;
+		return {
+			...rest,
+			tts: false, mention_everyone: false,
+			reactions: reactions.map(r => ({
+				emoji: { id: null, name: r.emoji }, count: r.user_ids.length,
+				me: r.user_ids.includes(this.botUser.id),
+			})),
+			...(withMember && member ? { member: { ...memberToApi(member), user: undefined } } : {}),
+		};
+	}
+
+	private createMessage(channel: FakeChannel, author: FakeUser, content: string, extra: Partial<FakeMessage> = {}): FakeMessage {
+		const id = snowflake();
+		const msg: FakeMessage = {
+			id, channel_id: channel.id, ...(channel.guild_id ? { guild_id: channel.guild_id } : {}), author, content,
+			type: 0, pinned: false, timestamp: new Date().toISOString(), edited_timestamp: null,
+			embeds: [], attachments: [], components: [], mentions: [], mention_roles: [],
+			reactions: [], flags: 0, deleted: false,
+			...extra,
+		};
+		this.messages.set(id, msg);
+		channel.last_message_id = id;
+		return msg;
+	}
+
+	/** A guild member sends a message. Returns the message as stored. */
+	userSends(channel: FakeChannel, user: FakeUser, content: string, extra: Partial<FakeMessage> = {}): FakeMessage {
+		const msg = this.createMessage(channel, user, content, extra);
+		this.dispatch("MESSAGE_CREATE", this.messageToApi(msg));
+		return msg;
+	}
+
+	/** A webhook (PluralKit, crossposts, integrations…) sends a message: no member object. */
+	webhookSends(channel: FakeChannel, name: string, content: string): FakeMessage {
+		const webhookId = snowflake();
+		const author: FakeUser = {
+			id: webhookId, username: name, discriminator: "0000", global_name: null, avatar: null, bot: true,
+		};
+		const msg = this.createMessage(channel, author, content, { webhook_id: webhookId });
+		this.dispatch("MESSAGE_CREATE", this.messageToApi(msg));
+		return msg;
+	}
+
+	readonly dmChannels = new Map<string, FakeChannel>();
+	/** Responses to interactions, keyed by interaction id, in order. */
+	readonly interactionResponses = new Map<string, any[]>();
+
+	/** The DM channel between the bot and `user` (created on first use, like Discord). */
+	dmChannelFor(user: FakeUser): FakeChannel {
+		let ch = this.dmChannels.get(user.id);
+		if (!ch) {
+			ch = { id: snowflake(), guild_id: "", name: "", type: 1, position: 0, permission_overwrites: [], last_message_id: null };
+			(ch as any).recipient = user;
+			this.dmChannels.set(user.id, ch);
+			this.channels.set(ch.id, ch);
+			this.names.set(ch.id, `dm:${user.username}`);
+		}
+		return ch;
+	}
+
+	private memberPayload(guild: FakeGuild, user: FakeUser, channel?: FakeChannel) {
+		const m = guild.members.get(user.id);
+		if (!m) throw new Error("user is not a member of the guild");
+		return { ...memberToApi(m), permissions: guild.permissionsFor(user.id, channel).toString() };
+	}
+
+	private interactionBase(type: number, channel: FakeChannel, user: FakeUser) {
+		const guild = this.guilds.get(channel.guild_id)!;
+		const id = snowflake();
+		const token = "itoken-" + id;
+		this.interactionResponses.set(id, []);
+		return {
+			id, token, type, version: 1,
+			application_id: this.applicationId,
+			guild_id: guild.id,
+			channel_id: channel.id,
+			channel: channelToApi(channel),
+			member: this.memberPayload(guild, user, channel),
+			app_permissions: guild.permissionsFor(this.botUser.id, channel).toString(),
+			locale: "en-US", guild_locale: "en-US",
+			entitlements: [], authorizing_integration_owners: {}, context: 0,
+		};
+	}
+
+	/**
+	 * A user runs a slash command. `options` is the raw option tree, e.g.
+	 * `[{ type: 1, name: "list", options: [] }]` for a subcommand.
+	 */
+	slashCommand(channel: FakeChannel, user: FakeUser, name: string, options: unknown[] = [], resolved?: unknown) {
+		const cmd = [...this.registeredCommands.values()].find(c => c.name === name);
+		const interaction = {
+			...this.interactionBase(2, channel, user),
+			data: { id: cmd?.id ?? snowflake(), name, type: 1, options, ...(resolved ? { resolved } : {}) },
+		};
+		this.dispatch("INTERACTION_CREATE", interaction);
+		return interaction;
+	}
+
+	/** A user clicks a button on `message`. */
+	clickButton(message: FakeMessage, user: FakeUser, customId: string) {
+		const channel = this.channels.get(message.channel_id)!;
+		const interaction = {
+			...this.interactionBase(3, channel, user),
+			message: this.messageToApi(message, false),
+			data: { custom_id: customId, component_type: 2 },
+		};
+		this.dispatch("INTERACTION_CREATE", interaction);
+		return interaction;
+	}
+
+	/** Wait for the first response to an interaction (callback, or edit of the original). */
+	async waitForInteractionResponse(interaction: { id: string }, opts: { timeout?: number, nth?: number } = {}): Promise<any> {
+		const nth = opts.nth ?? 0;
+		const deadline = Date.now() + (opts.timeout ?? 10_000);
+		while (Date.now() < deadline) {
+			const r = this.interactionResponses.get(interaction.id) ?? [];
+			if (r.length > nth) return r[nth];
+			await new Promise(res => setTimeout(res, 20));
+		}
+		throw new Error(`no interaction response #${nth} for ${interaction.id} (got ${(this.interactionResponses.get(interaction.id) ?? []).length})`);
+	}
+
+	/** Someone (not the bot) deletes a message. */
+	userDeletes(msg: FakeMessage): void {
+		msg.deleted = true;
+		this.dispatch("MESSAGE_DELETE", { id: msg.id, channel_id: msg.channel_id, guild_id: msg.guild_id });
+	}
+
+	/** A user pins a message: MESSAGE_UPDATE plus the "X pinned a message" system message. */
+	userPins(msg: FakeMessage, by: FakeUser): FakeMessage {
+		msg.pinned = true;
+		this.dispatch("MESSAGE_UPDATE", this.messageToApi(msg));
+		const channel = this.channels.get(msg.channel_id)!;
+		return this.userSends(channel, by, "", {
+			type: 6,
+			message_reference: { message_id: msg.id, channel_id: msg.channel_id, guild_id: msg.guild_id },
+		});
+	}
+
+	// ==== feature helpers (append below this line) ====
+
+	// interactions: a user submits a modal (type 5) with a single text input
+	// (custom_id "value"), optionally opened from a button on `message`.
+	submitModal(channel: FakeChannel, user: FakeUser, customId: string, value: string, message?: FakeMessage) {
+		const interaction = {
+			...this.interactionBase(5, channel, user),
+			...(message ? { message: this.messageToApi(message, false) } : {}),
+			data: {
+				custom_id: customId,
+				components: [{ type: 1, components: [{ type: 4, custom_id: "value", value }] }],
+			},
+		};
+		this.dispatch("INTERACTION_CREATE", interaction);
+		return interaction;
+	}
+
+	// quickrank/settings: custom guild emojis. Stored on the guild as `emojis`;
+	// after delivery, changes are sent as GUILD_EMOJIS_UPDATE (GUILD_CREATE
+	// itself always carries an empty emoji list in this fake).
+	addEmoji(guild: FakeGuild, name: string): { id: string, name: string, roles: string[] } {
+		const g = guild as any;
+		g.emojis ??= [];
+		const emoji = { id: snowflake(), name, roles: [] as string[] };
+		g.emojis.push(emoji);
+		this.names.set(emoji.id, `emoji:${name}`);
+		this.sendEmojis(guild);
+		return emoji;
+	}
+	/** quickrank/settings: GUILD_EMOJIS_UPDATE with the guild's current emojis (no-op before delivery). */
+	sendEmojis(guild: FakeGuild): void {
+		if (!guild.delivered) return;
+		this.dispatch("GUILD_EMOJIS_UPDATE", { guild_id: guild.id, emojis: ((guild as any).emojis ?? []).map(emojiToApi) });
+	}
+	/**
+	 * quickrank: a user adds a reaction (MESSAGE_REACTION_ADD). `emoji` is a
+	 * unicode string or a custom emoji from addEmoji(). Reactions are not stored
+	 * on the message (only the bot's own reactions are, via REST).
+	 */
+	userReacts(msg: FakeMessage, user: FakeUser, emoji: string | { id: string, name: string }): void {
+		// stored on the message (so REST reaction reads see it) + MESSAGE_REACTION_ADD
+		const key = typeof emoji === "string" ? emoji : `${emoji.name}:${emoji.id}`;
+		let r = msg.reactions.find(x => x.emoji === key);
+		if (!r) msg.reactions.push(r = { emoji: key, user_ids: [] });
+		if (!r.user_ids.includes(user.id)) r.user_ids.push(user.id);
+		const guild = msg.guild_id ? this.guilds.get(msg.guild_id) : undefined;
+		const member = guild?.members.get(user.id);
+		this.dispatch("MESSAGE_REACTION_ADD", {
+			user_id: user.id, channel_id: msg.channel_id, message_id: msg.id,
+			...(msg.guild_id ? { guild_id: msg.guild_id } : {}),
+			...(member ? { member: memberToApi(member) } : {}),
+			emoji: typeof emoji === "string" ? { id: null, name: emoji } : { id: emoji.id, name: emoji.name, animated: false },
+			message_author_id: msg.author.id, burst: false, type: 0,
+		});
+	}
+
+	/** A live (non-deleted) channel in a guild, by name. */
+	channelNamed(guild: FakeGuild, name: string): FakeChannel | undefined {
+		return guild.channels.find(c => c.name === name && this.channels.has(c.id));
+	}
+
+	// members: a user leaves (or is kicked from) a guild
+	memberLeaves(guild: FakeGuild, user: FakeUser): void {
+		guild.members.delete(user.id);
+		this.dispatch("GUILD_MEMBER_REMOVE", { guild_id: guild.id, user });
+	}
+
+	/** Messages the bot has posted in a channel (not deleted). */
+	botMessagesIn(channel: FakeChannel): FakeMessage[] {
+		return [...this.messages.values()].filter(m =>
+			m.channel_id === channel.id && m.author.id === this.botUser.id && !m.deleted);
+	}
+
+	// ---------------------------------------------------------------- waiting
+
+	/** A position in the call log. Pass it as `after` to only see calls made from now on. */
+	mark(): number {
+		return this.calls.length;
+	}
+
+	/** Wait for a REST call matching `pred` (including ones already made since `after`, a mark()). */
+	waitForCall(pred: (c: RecordedCall) => boolean, opts: { timeout?: number, after?: number } = {}): Promise<RecordedCall> {
+		const after = opts.after ?? 0;
+		const ok = (c: RecordedCall) => c.index >= after && pred(c);
+		const existing = this.calls.find(ok);
+		if (existing) return Promise.resolve(existing);
+		const timeout = opts.timeout ?? 10_000;
+		return new Promise((resolve, reject) => {
+			const timer = setTimeout(() => {
+				this.off("call", onCall);
+				reject(new Error(`fake-discord: timed out after ${timeout}ms waiting for a REST call.\nCalls seen:\n` +
+					this.calls.filter(c => c.index >= after).map(c => `  ${c.method} ${c.path} -> ${c.status}`).join("\n")));
+			}, timeout);
+			const onCall = (c: RecordedCall) => {
+				if (!ok(c)) return;
+				clearTimeout(timer);
+				this.off("call", onCall);
+				resolve(c);
+			};
+			this.on("call", onCall);
+		});
+	}
+
+	/** Bot posts a message in `channel` (optionally whose content matches). */
+	waitForBotMessage(channel: FakeChannel, opts: { after?: number, timeout?: number, match?: RegExp } = {}): Promise<RecordedCall> {
+		return this.waitForCall(c =>
+			c.route === "POST /channels/:channel_id/messages" &&
+			c.params.channel_id === channel.id &&
+			(!opts.match || opts.match.test(c.body?.content ?? "")), opts);
+	}
+
+	/** Calls made since `after` (a mark()). */
+	callsSince(after: number, filter: (c: RecordedCall) => boolean = () => true): RecordedCall[] {
+		return this.calls.slice(after).filter(filter);
+	}
+
+	// ---------------------------------------------------------------- gateway
+
+	dispatch(t: string, d: unknown): void {
+		const payload = { op: 0, t, s: ++this.seq, d };
+		this.gatewaySent.push(payload);
+		const text = JSON.stringify(payload);
+		for (const ws of this.sockets) ws.send(text);
+	}
+
+	private onGateway(ws: WebSocket): void {
+		const send = (p: { op: number, d: unknown, t?: string | null, s?: number | null }) =>
+			ws.send(JSON.stringify({ t: null, s: null, ...p }));
+		send({ op: 10, d: { heartbeat_interval: 41250 } });
+		ws.on("message", raw => {
+			const msg = JSON.parse(raw.toString());
+			switch (msg.op) {
+				case 1: // heartbeat
+					send({ op: 11, d: null });
+					break;
+				case 2: { // identify
+					if (msg.d.token !== this.token) {
+						ws.close(4004, "Authentication failed.");
+						return;
+					}
+					this.sockets.add(ws);
+					this.lastIdentify = msg.d;
+					this.emit("identify", msg.d);
+					this.dispatch("READY", {
+						v: 10,
+						user: this.botUser,
+						guilds: [...this.guilds.keys()].map(id => ({ id, unavailable: true })),
+						session_id: "fake-session",
+						resume_gateway_url: this.baseUrl.replace("http", "ws") + "/gateway",
+						shard: msg.d.shard ?? [0, 1],
+						application: { id: this.applicationId, flags: 0 },
+					});
+					for (const g of this.guilds.values()) {
+						g.delivered = true;
+						this.dispatch("GUILD_CREATE", g.toGatewayPayload());
+					}
+					break;
+				}
+				case 3: // presence update
+					this.presence = msg.d;
+					this.emit("presence", msg.d);
+					break;
+				case 6: // resume: not supported, force a fresh identify
+					send({ op: 9, d: false });
+					break;
+				default:
+					break;
+			}
+		});
+		ws.on("close", () => this.sockets.delete(ws));
+	}
+
+	// ---------------------------------------------------------------- REST
+
+	private route(method: string, template: string, handler: RouteHandler): void {
+		const keys: string[] = [];
+		const regex = new RegExp("^" + template.replace(/:(\w+)/g, (_, k) => {
+			keys.push(k);
+			return "([^/]+)";
+		}) + "$");
+		this.routes.push({ method, template, regex, keys, handler });
+	}
+
+	private async onHttp(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
+		const url = new URL(req.url ?? "/", this.baseUrl);
+		const chunks: Buffer[] = [];
+		for await (const c of req) chunks.push(c as Buffer);
+		const rawBuf = Buffer.concat(chunks);
+		const raw = rawBuf.toString("utf8");
+		let body: any = undefined;
+		if (raw) {
+			const ct = req.headers["content-type"] ?? "";
+			if (ct.includes("application/json")) {
+				body = JSON.parse(raw);
+			} else if (ct.includes("multipart/form-data")) {
+				// file uploads: payload_json + files[n]. Files are kept as text in body._files.
+				const form = await new Response(rawBuf, { headers: { "content-type": ct } }).formData();
+				body = JSON.parse(String(form.get("payload_json") ?? "{}"));
+				body._files = [];
+				for (const [field, value] of form.entries()) {
+					if (field === "payload_json" || typeof value === "string") continue;
+					body._files.push({ field, filename: value.name, content: await value.text() });
+				}
+			} else {
+				body = { _raw: raw, _contentType: ct };
+			}
+		}
+		if (url.pathname.startsWith("/__external/")) {
+			// stubbed third-party HTTP (see no-network.cjs)
+			const key = url.pathname.slice("/__external/".length) + url.search;
+			this.externalCalls.push({ method: req.method ?? "GET", url: "https://" + key, body: raw });
+			const stub = this.external.get(key);
+			if (!stub) this.unhandled.push({ method: req.method ?? "GET", path: "https://" + key, route: "EXTERNAL " + key, params: {}, query: {}, body: raw, status: 404, at: Date.now(), index: -1 });
+			res.writeHead(stub?.status ?? 404, { "content-type": stub?.contentType ?? "text/plain" });
+			res.end(stub?.body ?? "fake-discord: no stub for https://" + key);
+			return;
+		}
+		const path = url.pathname.replace(/^\/api(\/v\d+)?/, "");
+		const query = Object.fromEntries(url.searchParams);
+		const method = req.method ?? "GET";
+
+		const call: RecordedCall = {
+			method, path, route: `${method} ${path}`, params: {}, query, body, status: 0, at: Date.now(), index: -1,
+		};
+
+		let result: RouteResult;
+		const auth = req.headers.authorization;
+		const isInteractionRoute = path.startsWith("/interactions/") || path.startsWith("/webhooks/");
+		const match = this.routes.find(r => r.method === method && r.regex.test(path));
+		if (!isInteractionRoute && auth !== `Bot ${this.token}`) {
+			result = { status: 401, body: { message: "401: Unauthorized", code: 0 } };
+		} else if (!match) {
+			result = { status: 501, body: { message: `fake-discord: unhandled route ${method} ${path}`, code: 0 } };
+			this.unhandled.push(call);
+		} else {
+			const m = match.regex.exec(path)!;
+			match.keys.forEach((k, i) => (call.params[k] = decodeURIComponent(m[i + 1])));
+			call.route = `${method} ${match.template}`;
+			try {
+				result = await match.handler({ params: call.params, query, body });
+			} catch (e) {
+				if (e instanceof DiscordError) {
+					result = { status: e.status, body: { message: e.message, code: e.code } };
+				} else {
+					result = { status: 500, body: { message: "fake-discord: handler crashed: " + String(e), code: 0 } };
+					this.unhandled.push(call);
+				}
+			}
+		}
+
+		call.status = result.status;
+		call.index = this.calls.length;
+		this.calls.push(call);
+		this.emit("call", call);
+		const json = result.body === undefined ? "" : JSON.stringify(result.body);
+		res.writeHead(result.status, {
+			...(json ? { "content-type": "application/json" } : {}),
+		});
+		res.end(json);
+	}
+
+	// helpers that throw Discord-shaped errors
+	private channelOr404(id: string): FakeChannel {
+		const c = this.channels.get(id);
+		if (!c) throw new DiscordError(404, 10003, "Unknown Channel");
+		return c;
+	}
+	private messageOr404(channelId: string, id: string): FakeMessage {
+		const m = this.messages.get(id);
+		if (!m || m.deleted || m.channel_id !== channelId) throw new DiscordError(404, 10008, "Unknown Message");
+		return m;
+	}
+	private requirePerm(channel: FakeChannel, perm: bigint): void {
+		if (!channel.guild_id) return; // DM
+		const guild = this.guilds.get(channel.guild_id)!;
+		const perms = guild.permissionsFor(this.botUser.id, channel);
+		if (!(perms & P.ViewChannel)) throw new DiscordError(403, 50001, "Missing Access");
+		if ((perms & perm) !== perm) throw new DiscordError(403, 50013, "Missing Permissions");
+	}
+
+	private installRoutes(): void {
+		this.route("GET", "/gateway/bot", () => ({
+			status: 200,
+			body: {
+				url: this.baseUrl.replace("http", "ws") + "/gateway",
+				shards: 1,
+				session_start_limit: { total: 1000, remaining: 1000, reset_after: 0, max_concurrency: 1 },
+			},
+		}));
+		this.route("GET", "/users/@me", () => ({ status: 200, body: this.botUser }));
+
+		// application commands (global). Stored so a second boot sees them.
+		const commands = this.registeredCommands;
+		this.route("GET", "/applications/:app/commands", () => ({ status: 200, body: [...commands.values()] }));
+		this.route("POST", "/applications/:app/commands", ({ body }) => {
+			const existing = [...commands.values()].find(c => c.name === body.name);
+			const cmd = { ...body, id: existing?.id ?? snowflake(), application_id: this.applicationId, version: snowflake() };
+			commands.set(cmd.id, cmd);
+			return { status: existing ? 200 : 201, body: cmd };
+		});
+		this.route("DELETE", "/applications/:app/commands/:id", ({ params }) => {
+			commands.delete(params.id);
+			return { status: 204 };
+		});
+
+		// messages
+		this.route("POST", "/channels/:channel_id/messages", ({ params, body }) => {
+			const channel = this.channelOr404(params.channel_id);
+			this.requirePerm(channel, P.ViewChannel | P.SendMessages);
+			const files: { filename: string, content: string }[] = body?._files ?? [];
+			const attachments = files.map(f => {
+				const id = snowflake();
+				const url = `https://cdn.discordapp.com/attachments/${channel.id}/${id}/${f.filename}`;
+				return { id, filename: f.filename, size: f.content.length, url, proxy_url: url };
+			});
+			const msg = this.createMessage(channel, this.botUser, body?.content ?? "", {
+				embeds: body?.embeds ?? [], components: body?.components ?? [], attachments,
+			});
+			const api = this.messageToApi(msg);
+			// Discord echoes the bot's own messages back over the gateway.
+			setImmediate(() => this.dispatch("MESSAGE_CREATE", api));
+			return { status: 200, body: api };
+		});
+		this.route("GET", "/channels/:channel_id/messages/:message_id", ({ params }) => {
+			const channel = this.channelOr404(params.channel_id);
+			this.requirePerm(channel, P.ViewChannel | P.ReadMessageHistory);
+			return { status: 200, body: this.messageToApi(this.messageOr404(channel.id, params.message_id), false) };
+		});
+		this.route("PATCH", "/channels/:channel_id/messages/:message_id", ({ params, body }) => {
+			const channel = this.channelOr404(params.channel_id);
+			const msg = this.messageOr404(channel.id, params.message_id);
+			if (msg.author.id !== this.botUser.id) throw new DiscordError(403, 50005, "Cannot edit a message authored by another user");
+			if (body?.content !== undefined) msg.content = body.content;
+			if (body?.embeds !== undefined) msg.embeds = body.embeds;
+			if (body?.components !== undefined) msg.components = body.components;
+			msg.edited_timestamp = new Date().toISOString();
+			const api = this.messageToApi(msg);
+			setImmediate(() => this.dispatch("MESSAGE_UPDATE", api));
+			return { status: 200, body: api };
+		});
+		this.route("DELETE", "/channels/:channel_id/messages/:message_id", ({ params }) => {
+			const channel = this.channelOr404(params.channel_id);
+			const msg = this.messageOr404(channel.id, params.message_id);
+			if (msg.author.id !== this.botUser.id) this.requirePerm(channel, P.ManageMessages);
+			msg.deleted = true;
+			setImmediate(() => this.dispatch("MESSAGE_DELETE", { id: msg.id, channel_id: channel.id, guild_id: channel.guild_id }));
+			return { status: 204 };
+		});
+		this.route("POST", "/channels/:channel_id/messages/:message_id/crosspost", ({ params }) => {
+			const channel = this.channelOr404(params.channel_id);
+			const msg = this.messageOr404(channel.id, params.message_id);
+			if (channel.type !== 5) throw new DiscordError(400, 50024, "Cannot execute action on this channel type");
+			if (msg.flags & 1) throw new DiscordError(400, 40033, "This message has already been crossposted.");
+			msg.flags |= 1;
+			return { status: 200, body: this.messageToApi(msg) };
+		});
+		this.route("PUT", "/channels/:channel_id/messages/:message_id/reactions/:emoji/@me", ({ params }) => {
+			const channel = this.channelOr404(params.channel_id);
+			this.requirePerm(channel, P.ViewChannel | P.ReadMessageHistory | P.AddReactions);
+			const msg = this.messageOr404(channel.id, params.message_id);
+			let r = msg.reactions.find(x => x.emoji === params.emoji);
+			if (!r) msg.reactions.push(r = { emoji: params.emoji, user_ids: [] });
+			if (!r.user_ids.includes(this.botUser.id)) r.user_ids.push(this.botUser.id);
+			return { status: 204 };
+		});
+		this.route("POST", "/channels/:channel_id/typing", ({ params }) => {
+			this.channelOr404(params.channel_id);
+			return { status: 204 };
+		});
+
+		this.route("DELETE", "/channels/:channel_id/messages/:message_id/reactions/:emoji/@me", ({ params }) => {
+			const channel = this.channelOr404(params.channel_id);
+			const msg = this.messageOr404(channel.id, params.message_id);
+			const r = msg.reactions.find(x => x.emoji === params.emoji);
+			if (r) r.user_ids = r.user_ids.filter(u => u !== this.botUser.id);
+			return { status: 204 };
+		});
+		this.route("DELETE", "/channels/:channel_id/messages/:message_id/reactions/:emoji/:user_id", ({ params }) => {
+			const channel = this.channelOr404(params.channel_id);
+			this.requirePerm(channel, P.ManageMessages);
+			const msg = this.messageOr404(channel.id, params.message_id);
+			const r = msg.reactions.find(x => x.emoji === params.emoji);
+			if (r) r.user_ids = r.user_ids.filter(u => u !== params.user_id);
+			return { status: 204 };
+		});
+		this.route("GET", "/channels/:channel_id/messages", ({ params, query }) => {
+			const channel = this.channelOr404(params.channel_id);
+			this.requirePerm(channel, P.ViewChannel | P.ReadMessageHistory);
+			let list = [...this.messages.values()]
+				.filter(m => m.channel_id === channel.id && !m.deleted)
+				.sort((a, b) => (BigInt(b.id) > BigInt(a.id) ? 1 : -1)); // newest first
+			if (query.before) list = list.filter(m => BigInt(m.id) < BigInt(query.before));
+			if (query.after) list = list.filter(m => BigInt(m.id) > BigInt(query.after));
+			const limit = Math.min(Number(query.limit ?? 50), 100);
+			return { status: 200, body: list.slice(0, limit).map(m => this.messageToApi(m, false)) };
+		});
+		this.route("POST", "/channels/:channel_id/messages/bulk-delete", ({ params, body }) => {
+			const channel = this.channelOr404(params.channel_id);
+			this.requirePerm(channel, P.ManageMessages);
+			const ids: string[] = body?.messages ?? [];
+			if (ids.length < 2 || ids.length > 100) throw new DiscordError(400, 50016, "You must provide between 2 and 100 messages");
+			for (const id of ids) {
+				const m = this.messages.get(id);
+				if (m && m.channel_id === channel.id) m.deleted = true;
+			}
+			setImmediate(() => this.dispatch("MESSAGE_DELETE_BULK", { ids, channel_id: channel.id, guild_id: channel.guild_id }));
+			return { status: 204 };
+		});
+		this.route("GET", "/channels/:channel_id/pins", ({ params }) => {
+			const channel = this.channelOr404(params.channel_id);
+			const pins = [...this.messages.values()].filter(m => m.channel_id === channel.id && m.pinned && !m.deleted);
+			return { status: 200, body: pins.map(m => this.messageToApi(m, false)) };
+		});
+		this.route("PUT", "/channels/:channel_id/pins/:message_id", ({ params }) => {
+			const channel = this.channelOr404(params.channel_id);
+			this.requirePerm(channel, P.ManageMessages);
+			const msg = this.messageOr404(channel.id, params.message_id);
+			msg.pinned = true;
+			return { status: 204 };
+		});
+		this.route("DELETE", "/channels/:channel_id/pins/:message_id", ({ params }) => {
+			const channel = this.channelOr404(params.channel_id);
+			this.requirePerm(channel, P.ManageMessages);
+			const msg = this.messageOr404(channel.id, params.message_id);
+			msg.pinned = false;
+			return { status: 204 };
+		});
+
+		// channels
+		this.route("GET", "/channels/:channel_id", ({ params }) => {
+			const channel = this.channelOr404(params.channel_id);
+			return { status: 200, body: channelToApi(channel) };
+		});
+		this.route("PATCH", "/channels/:channel_id", ({ params, body }) => {
+			const channel = this.channelOr404(params.channel_id);
+			this.requirePerm(channel, P.ManageChannels);
+			if (body.name !== undefined) channel.name = body.name;
+			if (body.rate_limit_per_user !== undefined) (channel as any).rate_limit_per_user = body.rate_limit_per_user;
+			if (body.topic !== undefined) (channel as any).topic = body.topic;
+			if (body.parent_id !== undefined) (channel as any).parent_id = body.parent_id;
+			if (body.permission_overwrites !== undefined) {
+				channel.permission_overwrites = body.permission_overwrites.map((o: any) => ({
+					id: o.id, type: Number(o.type) as 0 | 1, allow: BigInt(o.allow ?? 0), deny: BigInt(o.deny ?? 0),
+				}));
+			}
+			const api = { ...channelToApi(channel), ...pickChannelExtras(channel) };
+			setImmediate(() => this.dispatch("CHANNEL_UPDATE", api));
+			return { status: 200, body: api };
+		});
+		this.route("DELETE", "/channels/:channel_id", ({ params }) => {
+			const channel = this.channelOr404(params.channel_id);
+			this.requirePerm(channel, P.ManageChannels);
+			this.channels.delete(channel.id);
+			const guild = this.guilds.get(channel.guild_id);
+			if (guild) guild.channels.splice(guild.channels.indexOf(channel), 1);
+			const api = channelToApi(channel);
+			setImmediate(() => this.dispatch("CHANNEL_DELETE", api));
+			return { status: 200, body: api };
+		});
+		this.route("PUT", "/channels/:channel_id/permissions/:overwrite_id", ({ params, body }) => {
+			const channel = this.channelOr404(params.channel_id);
+			this.requirePerm(channel, P.ManageRoles);
+			channel.permission_overwrites = channel.permission_overwrites.filter(o => o.id !== params.overwrite_id);
+			channel.permission_overwrites.push({
+				id: params.overwrite_id, type: Number(body.type) as 0 | 1, allow: BigInt(body.allow ?? 0), deny: BigInt(body.deny ?? 0),
+			});
+			setImmediate(() => this.dispatch("CHANNEL_UPDATE", channelToApi(channel)));
+			return { status: 204 };
+		});
+		this.route("DELETE", "/channels/:channel_id/permissions/:overwrite_id", ({ params }) => {
+			const channel = this.channelOr404(params.channel_id);
+			this.requirePerm(channel, P.ManageRoles);
+			channel.permission_overwrites = channel.permission_overwrites.filter(o => o.id !== params.overwrite_id);
+			setImmediate(() => this.dispatch("CHANNEL_UPDATE", channelToApi(channel)));
+			return { status: 204 };
+		});
+		this.route("POST", "/guilds/:guild_id/channels", ({ params, body }) => {
+			const guild = this.guildOr404(params.guild_id);
+			if (!(guild.permissionsFor(this.botUser.id) & P.ManageChannels)) throw new DiscordError(403, 50013, "Missing Permissions");
+			const channel = guild.addChannel(body.name, {
+				type: body.type ?? 0,
+				overwrites: (body.permission_overwrites ?? []).map((o: any) => ({
+					id: o.id, type: Number(o.type) as 0 | 1, allow: BigInt(o.allow ?? 0), deny: BigInt(o.deny ?? 0),
+				})),
+				parent_id: body.parent_id ?? undefined,
+				topic: body.topic ?? undefined,
+			});
+			return { status: 201, body: { ...channelToApi(channel), ...pickChannelExtras(channel) } };
+		});
+
+		// DMs
+		this.route("POST", "/users/@me/channels", ({ body }) => {
+			const user = [...this.guilds.values()].map(g => g.members.get(body.recipient_id)?.user).find(Boolean);
+			if (!user) throw new DiscordError(404, 10013, "Unknown User");
+			const ch = this.dmChannelFor(user);
+			return { status: 200, body: { id: ch.id, type: 1, last_message_id: ch.last_message_id, recipients: [user] } };
+		});
+
+		// members & roles
+		this.route("GET", "/guilds/:guild_id/members/:user_id", ({ params }) => {
+			const guild = this.guildOr404(params.guild_id);
+			const m = guild.members.get(params.user_id);
+			if (!m) throw new DiscordError(404, 10007, "Unknown Member");
+			return { status: 200, body: memberToApi(m) };
+		});
+		const roleChange = (add: boolean) => ({ params }: { params: Record<string, string> }) => {
+			const guild = this.guildOr404(params.guild_id);
+			const m = guild.members.get(params.user_id);
+			if (!m) throw new DiscordError(404, 10007, "Unknown Member");
+			const role = guild.roles.find(r => r.id === params.role_id);
+			if (!role) throw new DiscordError(404, 10011, "Unknown Role");
+			if (!(guild.permissionsFor(this.botUser.id) & P.ManageRoles)) throw new DiscordError(403, 50013, "Missing Permissions");
+			if (role.position >= guild.highestRolePosition(this.botUser.id)) throw new DiscordError(403, 50013, "Missing Permissions");
+			m.roles = m.roles.filter(r => r !== role.id);
+			if (add) m.roles.push(role.id);
+			setImmediate(() => this.dispatch("GUILD_MEMBER_UPDATE", { guild_id: guild.id, ...memberToApi(m) }));
+			return { status: 204 };
+		};
+		this.route("PUT", "/guilds/:guild_id/members/:user_id/roles/:role_id", roleChange(true));
+		this.route("DELETE", "/guilds/:guild_id/members/:user_id/roles/:role_id", roleChange(false));
+		this.route("PUT", "/guilds/:guild_id/bans/:user_id", ({ params }) => {
+			const guild = this.guildOr404(params.guild_id);
+			if (!(guild.permissionsFor(this.botUser.id) & P.BanMembers)) throw new DiscordError(403, 50013, "Missing Permissions");
+			const m = guild.members.get(params.user_id);
+			if (m) {
+				guild.members.delete(params.user_id);
+				setImmediate(() => this.dispatch("GUILD_MEMBER_REMOVE", { guild_id: guild.id, user: m.user }));
+			}
+			return { status: 204 };
+		});
+
+		// interactions (no bot token on these routes)
+		const recordResponse = (id: string, r: unknown) => {
+			const list = this.interactionResponses.get(id);
+			if (!list) throw new DiscordError(404, 10062, "Unknown interaction");
+			list.push(r);
+		};
+		const tokenToId = (token: string) => token.replace(/^itoken-/, "");
+		this.route("POST", "/interactions/:interaction_id/:token/callback", ({ params, body }) => {
+			const list = this.interactionResponses.get(params.interaction_id);
+			if (!list) throw new DiscordError(404, 10062, "Unknown interaction");
+			if (list.some(r => r.kind === "callback")) throw new DiscordError(400, 40060, "Interaction has already been acknowledged.");
+			recordResponse(params.interaction_id, { kind: "callback", ...body });
+			return { status: 204 };
+		});
+		this.route("PATCH", "/webhooks/:app/:token/messages/@original", ({ params, body }) => {
+			recordResponse(tokenToId(params.token), { kind: "edit_original", data: body });
+			return { status: 200, body: { id: snowflake(), ...body } };
+		});
+		this.route("DELETE", "/webhooks/:app/:token/messages/@original", ({ params }) => {
+			recordResponse(tokenToId(params.token), { kind: "delete_original" });
+			return { status: 204 };
+		});
+		this.route("POST", "/webhooks/:app/:token", ({ params, body }) => {
+			recordResponse(tokenToId(params.token), { kind: "followup", data: body });
+			return { status: 200, body: { id: snowflake(), ...body } };
+		});
+
+		// ==== feature routes (append below this line) ====
+
+		// quickrank: discord.js GuildMemberRoleManager.add/remove/set send the whole role list.
+		this.route("PATCH", "/guilds/:guild_id/members/:user_id", ({ params, body }) => {
+			const guild = this.guildOr404(params.guild_id);
+			const m = guild.members.get(params.user_id);
+			if (!m) throw new DiscordError(404, 10007, "Unknown Member");
+			if (body.roles !== undefined) {
+				if (!(guild.permissionsFor(this.botUser.id) & P.ManageRoles)) throw new DiscordError(403, 50013, "Missing Permissions");
+				const next: string[] = [...new Set<string>(body.roles)].filter(r => r !== guild.id);
+				const changed = [...next.filter(r => !m.roles.includes(r)), ...m.roles.filter(r => !next.includes(r))];
+				for (const rid of changed) {
+					const role = guild.roles.find(r => r.id === rid);
+					if (!role) throw new DiscordError(400, 50035, "Invalid Form Body");
+					if (role.position >= guild.highestRolePosition(this.botUser.id)) throw new DiscordError(403, 50013, "Missing Permissions");
+				}
+				m.roles = next;
+			}
+			if (body.nick !== undefined) (m as any).nick = body.nick;
+			setImmediate(() => this.dispatch("GUILD_MEMBER_UPDATE", { guild_id: guild.id, ...memberToApi(m) }));
+			return { status: 200, body: memberToApi(m) };
+		});
+
+		// settings: emoji role restrictions (emoji restrict/unrestrict)
+		this.route("PATCH", "/guilds/:guild_id/emojis/:emoji_id", ({ params, body }) => {
+			const guild = this.guildOr404(params.guild_id);
+			const emoji = ((guild as any).emojis ?? []).find((e: any) => e.id === params.emoji_id);
+			if (!emoji) throw new DiscordError(404, 10014, "Unknown Emoji");
+			if (!(guild.permissionsFor(this.botUser.id) & P.ManageEmojisAndStickers)) throw new DiscordError(403, 50013, "Missing Permissions");
+			if (body.name !== undefined) emoji.name = body.name;
+			if (body.roles !== undefined) emoji.roles = [...body.roles];
+			setImmediate(() => this.sendEmojis(guild));
+			return { status: 200, body: emojiToApi(emoji) };
+		});
+
+		// tickets: users who reacted with an emoji (newest-first order not modelled)
+		this.route("GET", "/channels/:channel_id/messages/:message_id/reactions/:emoji", ({ params, query }) => {
+			const channel = this.channelOr404(params.channel_id);
+			this.requirePerm(channel, P.ViewChannel | P.ReadMessageHistory);
+			const msg = this.messageOr404(channel.id, params.message_id);
+			const r = msg.reactions.find(x => x.emoji === params.emoji);
+			if (!r) throw new DiscordError(404, 10014, "Unknown Emoji");
+			const limit = Math.min(Number(query.limit ?? 25), 100);
+			const users = r.user_ids.map(id => id === this.botUser.id ? this.botUser
+				: [...this.guilds.values()].map(g => g.members.get(id)?.user).find(Boolean)).filter(Boolean);
+			return { status: 200, body: users.slice(0, limit) };
+		});
+		// tickets: user lookup (users.fetch)
+		this.route("GET", "/users/:user_id", ({ params }) => {
+			if (params.user_id === this.botUser.id) return { status: 200, body: this.botUser };
+			const user = [...this.guilds.values()].map(g => g.members.get(params.user_id)?.user).find(Boolean);
+			if (!user) throw new DiscordError(404, 10013, "Unknown User");
+			return { status: 200, body: user };
+		});
+	}
+
+	private guildOr404(id: string): FakeGuild {
+		const g = this.guilds.get(id);
+		if (!g) throw new DiscordError(404, 10004, "Unknown Guild");
+		return g;
+	}
+}

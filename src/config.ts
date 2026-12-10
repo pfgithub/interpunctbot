@@ -43,7 +43,7 @@ let rawConfig: RawConfig = {};
 let configText = "";
 try {
 	configText = fs.readFileSync(
-		path.join(process.cwd(), "config", "config.json"),
+		path.join(process.env.INTERPUNCT_CONFIG_DIR ?? path.join(process.cwd(), "config"), "config.json"),
 		"utf-8",
 	);
 } catch (e) {

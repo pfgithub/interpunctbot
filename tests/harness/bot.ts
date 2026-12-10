@@ -1,0 +1,177 @@
+// Boots the real bot (built/index.js) as a child process against a FakeDiscord.
+//
+// Each test file gets its own fake Discord, temp config dir and fresh migrated
+// SQLite database. Tests inside a file share one bot process, so give each test
+// its own guild (discord.createGuild) instead of resetting state.
+
+import { spawn, type ChildProcess } from "node:child_process";
+import { createRequire } from "node:module";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterAll, afterEach, beforeAll, expect } from "vitest";
+import { FakeDiscord } from "./fake-discord";
+
+const ROOT = path.resolve(__dirname, "../..");
+const require_ = createRequire(path.join(ROOT, "package.json"));
+
+export type BotProcess = {
+	proc: ChildProcess,
+	configDir: string,
+	dbPath: string,
+	/** Everything the bot printed so far (stdout + stderr). */
+	output(): string,
+	waitForOutput(re: RegExp, timeout?: number): Promise<void>,
+	/** Run a query against the bot's database (read-only use, please). */
+	query<T = any>(sql: string, bindings?: unknown[]): Promise<T[]>,
+	stop(): Promise<void>,
+};
+
+async function migrate(dbPath: string): Promise<void> {
+	const Knex = require_("knex");
+	const knex = Knex({ client: "sqlite3", connection: { filename: dbPath }, useNullAsDefault: true });
+	try {
+		await knex.migrate.latest({ directory: path.join(ROOT, "migrations") });
+	} finally {
+		await knex.destroy();
+	}
+}
+
+export async function startBot(discord: FakeDiscord, opts: { owners?: string[] } = {}): Promise<BotProcess> {
+	const configDir = fs.mkdtempSync(path.join(os.tmpdir(), "ipbot-test-"));
+	const dbPath = path.join(configDir, "test.db");
+	fs.writeFileSync(path.join(configDir, "config.json"), JSON.stringify({
+		token: discord.token,
+		owners: opts.owners ?? [],
+		// non-production builds only sync slash commands when this is set
+		slashCommandServer: "0",
+		listings: {},
+		testing: { users: [] },
+	}));
+	fs.writeFileSync(path.join(configDir, "knexfile.json"), JSON.stringify({
+		test: { client: "sqlite3", connection: { filename: dbPath }, useNullAsDefault: true },
+	}));
+	await migrate(dbPath);
+
+	const entry = path.join(ROOT, "built", "index.js");
+	if (!fs.existsSync(entry)) throw new Error("built/index.js missing: globalSetup should have run tsc");
+
+	let out = "";
+	const proc = spawn(process.execPath, [
+		"--enable-source-maps",
+		"-r", path.join(__dirname, "no-network.cjs"),
+		entry,
+	], {
+		cwd: ROOT, // the bot reads words.json, assets/, src/**/*.yaml relative to cwd
+		env: {
+			...process.env,
+			NODE_ENV: "test",
+			INTERPUNCT_CONFIG_DIR: configDir,
+			DISCORD_API_URL: discord.apiUrl,
+			TEST_EXTERNAL_HTTP: discord.baseUrl,
+		},
+		stdio: ["ignore", "pipe", "pipe"],
+	});
+	const listeners = new Set<() => void>();
+	const onData = (b: Buffer) => {
+		out += b.toString();
+		for (const l of listeners) l();
+	};
+	proc.stdout!.on("data", onData);
+	proc.stderr!.on("data", onData);
+	let exited: number | null | undefined;
+	proc.on("exit", code => {
+		exited = code;
+		for (const l of listeners) l();
+	});
+
+	const bot: BotProcess = {
+		proc, configDir, dbPath,
+		output: () => out,
+		waitForOutput(re, timeout = 20_000) {
+			return new Promise((resolve, reject) => {
+				const check = () => {
+					if (re.test(out)) {
+						done();
+						resolve();
+					} else if (exited !== undefined) {
+						done();
+						reject(new Error(`bot exited (code ${exited}) before printing ${re}\n--- bot output (tail) ---\n${out.slice(-4000)}`));
+					}
+				};
+				const timer = setTimeout(() => {
+					done();
+					reject(new Error(`bot did not print ${re} within ${timeout}ms\n--- bot output (tail) ---\n${out.slice(-4000)}`));
+				}, timeout);
+				const done = () => {
+					clearTimeout(timer);
+					listeners.delete(check);
+				};
+				listeners.add(check);
+				check();
+			});
+		},
+		async query(sql, bindings = []) {
+			const Knex = require_("knex");
+			const knex = Knex({ client: "sqlite3", connection: { filename: dbPath }, useNullAsDefault: true });
+			try {
+				return await knex.raw(sql, bindings);
+			} finally {
+				await knex.destroy();
+			}
+		},
+		async stop() {
+			if (exited === undefined) {
+				const gone = new Promise(r => proc.once("exit", r));
+				proc.kill("SIGTERM");
+				const t = setTimeout(() => proc.kill("SIGKILL"), 3000);
+				await gone;
+				clearTimeout(t);
+			}
+			fs.rmSync(configDir, { recursive: true, force: true });
+		},
+	};
+
+	await bot.waitForOutput(/^Ready$/m);
+	return bot;
+}
+
+/**
+ * Standard setup for a scenario file: one fake Discord + one bot for the file.
+ * Fails any test that made the bot call a REST route the fake doesn't implement,
+ * and prints the bot's output when a test fails.
+ */
+export function useBot(opts: { owners?: string[] } = {}): { discord: FakeDiscord, bot: BotProcess } {
+	const ctx = {} as { discord: FakeDiscord, bot: BotProcess };
+	let outputMark = 0;
+
+	beforeAll(async () => {
+		ctx.discord = await FakeDiscord.start();
+		ctx.bot = await startBot(ctx.discord, opts);
+		outputMark = ctx.bot.output().length;
+	}, 60_000);
+
+	afterEach(ctx_ => {
+		const failed = ctx_.task.result?.state === "fail";
+		if (failed && ctx.bot) {
+			console.log(`--- bot output during "${ctx_.task.name}" ---\n` + ctx.bot.output().slice(outputMark).slice(-6000));
+		}
+		if (ctx.bot) outputMark = ctx.bot.output().length;
+		if (ctx.discord) {
+			const unhandled = ctx.discord.unhandled.splice(0);
+			expect(unhandled.map(c => `${c.method} ${c.path}`), "bot called REST routes the fake Discord doesn't implement").toEqual([]);
+		}
+	});
+
+	afterAll(async () => {
+		await ctx.bot?.stop();
+		await ctx.discord?.stop();
+	});
+
+	return new Proxy(ctx, {
+		get(target, key: keyof typeof ctx) {
+			if (!target[key]) throw new Error(`useBot(): ${String(key)} is only available inside tests/hooks`);
+			return target[key];
+		},
+	});
+}

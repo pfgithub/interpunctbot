@@ -1,0 +1,20 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`tickets > logs: closing uploads an HTML log of the ticket and links it in the logs channel 1`] = `
+[
+  {
+    "content": "<@<user:member>>'s ticket",
+    "embeds": [
+      {
+        "author": {
+          "icon_url": "https://cdn.discordapp.com/embed/avatars/0.png",
+          "name": "member#0",
+        },
+        "color": 15158332,
+        "description": "Closed by <@<user:owner>>
+[View Log](https://interpunct.info/viewticket?page=https://cdn.discordapp.com/attachments/<channel:uploads>/<id>/log.html)",
+      },
+    ],
+  },
+]
+`;

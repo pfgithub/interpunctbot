@@ -6,6 +6,9 @@ import { durationFormat } from "./src/durationFormat";
 import { initHelper } from "./src/ShardHelper";
 import { initializeTimedEvents } from "./src/fancy/lib/TimedEventsAt2";
 const client = new Discord.Client({
+	// DISCORD_API_URL lets the test harness point the bot at a fake Discord.
+	// The gateway URL is fetched over REST, so this redirects the gateway too.
+	...(process.env.DISCORD_API_URL ? { rest: { api: process.env.DISCORD_API_URL } } : {}),
 	partials: [
 		Discord.Partials.User,
 		Discord.Partials.Message, // why? i don't want partial messages? so confused
