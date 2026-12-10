@@ -31,19 +31,19 @@ Autodelete needs inter·punct to have the Manage Messages permission in the chan
 exports[`slash commands > commands routed to the text-command handlers > /help with no argument 1`] = `
 " ==== **inter·punct bot** ====
 
-- Configuration: \`@inter·punct help configuration\` — settings for general parts of inter·punct
-- Games: \`@inter·punct help games\` — games
-- Buttons: \`@inter·punct help buttons\` — buttons
-- Tickets: \`@inter·punct help ticket\` — creating tickets and stuff
-- Emoji: \`@inter·punct help emoji\` — commands for managing emoji
-- Welcome/Goodbye Messages: \`@inter·punct help messages\` — welcome/goodbye messages
-- Channels: \`@inter·punct help channels\` — channel management
-- Administration: \`@inter·punct help administration\` — commands to help administration
-- Custom Commands: \`@inter·punct help customcommands\` — custom commands config
-- Fun: \`@inter·punct help fun\` — fun commands
-- Speedrun: \`@inter·punct help speedrun\` — speedrun.com integrations
-- Quickrank: \`@inter·punct help quickrank\` — allow moderators to rank people quickly
-- Autodelete: \`@inter·punct help autodelete\` — have inter·punct remove certain messages automatically
+- Configuration: \`/help command:configuration\` — settings for general parts of inter·punct
+- Games: \`/help command:games\` — games
+- Buttons: \`/help command:buttons\` — buttons
+- Tickets: \`/help command:ticket\` — creating tickets and stuff
+- Emoji: \`/help command:emoji\` — commands for managing emoji
+- Welcome/Goodbye Messages: \`/help command:messages\` — welcome/goodbye messages
+- Channels: \`/help command:channels\` — channel management
+- Administration: \`/help command:administration\` — commands to help administration
+- Custom Commands: \`/help command:customcommands\` — custom commands config
+- Fun: \`/help command:fun\` — fun commands
+- Speedrun: \`/help command:speedrun\` — speedrun.com integrations
+- Quickrank: \`/help command:quickrank\` — allow moderators to rank people quickly
+- Autodelete: \`/help command:autodelete\` — have inter·punct remove certain messages automatically
 
 **Full Help**: <https://interpunct.info/help>"
 `;

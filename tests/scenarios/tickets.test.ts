@@ -443,9 +443,9 @@ describe("tickets", () => {
 			      "parse": [],
 			    },
 			    "content": "<:success:<id>> Success! Tickets will deleted in 5 seconds after closing.
-			Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
+			Ticketing is all set up! For more settings, check the docs: \`/help command:ticket\`
 			To keep a record of what is said in tickets, set a transcripts channel.
-			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.",
+			- \`/ticket logs_transcripts log_channel:#ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.",
 			  },
 			  "kind": "callback",
 			  "type": 4,

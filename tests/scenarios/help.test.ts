@@ -32,14 +32,14 @@ describe("help", () => {
 		expect(await text(setup(), "ip!help purge")).toMatchInlineSnapshot(`
 			"<@<user:member>>,  == **purge** ==
 			Usage\\: \`ip!purge <message count>\`
-			Permissions\\: runner needs manage\\_messages\\_thischannel.
+			Permissions\\: You need Manage Messages in the channel.
 
 			Purge messages in a channel. Skips pinned messages.
 
 			**you**: ip!purge 1
 			**inter·punct** [BOT]: @you, <:success:<id>> Succesfully deleted 1 message.
 
-			**Full Help**: <https://interpunct.info/help/channels/purge>"
+			**Full Help**: <https://interpunct.info/help/channels/purge?syntax=text>"
 		`);
 	});
 
@@ -49,26 +49,26 @@ describe("help", () => {
 		expect(await text(s, "?help purge")).toMatchInlineSnapshot(`
 			"<@<user:member>>,  == **purge** ==
 			Usage\\: \`?purge <message count>\`
-			Permissions\\: runner needs manage\\_messages\\_thischannel.
+			Permissions\\: You need Manage Messages in the channel.
 
 			Purge messages in a channel. Skips pinned messages.
 
 			**you**: ?purge 1
 			**inter·punct** [BOT]: @you, <:success:<id>> Succesfully deleted 1 message.
 
-			**Full Help**: <https://interpunct.info/help/channels/purge>"
+			**Full Help**: <https://interpunct.info/help/channels/purge?syntax=text>"
 		`);
 	});
 
 	it("/help command:purge", async () => {
 		expect(await slash(setup(), "purge")).toMatchInlineSnapshot(`
 			" == **purge** ==
-			Usage\\: \`@inter·punct purge <message count>\`
-			Permissions\\: runner needs manage\\_messages\\_thischannel.
+			Usage\\: \`/purge count:<message count>\`
+			Permissions\\: You need Manage Messages in the channel.
 
 			Purge messages in a channel. Skips pinned messages.
 
-			**you**: @inter·punct purge 1
+			**you**: \`/purge count:1\`
 			**inter·punct** [BOT]: @you, <:success:<id>> Succesfully deleted 1 message.
 
 			**Full Help**: <https://interpunct.info/help/channels/purge>"
@@ -78,10 +78,10 @@ describe("help", () => {
 	it("/help command:ticket welcome", async () => {
 		expect(await slash(setup(), "ticket welcome")).toMatchInlineSnapshot(`
 			" == **ticket welcome** ==
-			Usage\\: \`@inter·punct ticket welcome <Welcome Message...>\`
-			Permissions\\: runner needs manage\\_bot.
+			Usage\\: \`/ticket welcome message:<Welcome Message...>\`
+			Permissions\\: You need Manage Server, or the bot manager role.
 
-			Set the message to be sent to users when they create a ticket. Do \`@inter·punct ticket welcome\` to unset.
+			Set the message to be sent to users when they create a ticket. Do \`/ticket welcome\` to unset.
 
 			**Full Help**: <https://interpunct.info/help/ticket/welcome>"
 		`);
@@ -91,19 +91,19 @@ describe("help", () => {
 		expect(await slash(setup())).toMatchInlineSnapshot(`
 			" ==== **inter·punct bot** ====
 
-			- Configuration: \`@inter·punct help configuration\` — settings for general parts of inter·punct
-			- Games: \`@inter·punct help games\` — games
-			- Buttons: \`@inter·punct help buttons\` — buttons
-			- Tickets: \`@inter·punct help ticket\` — creating tickets and stuff
-			- Emoji: \`@inter·punct help emoji\` — commands for managing emoji
-			- Welcome/Goodbye Messages: \`@inter·punct help messages\` — welcome/goodbye messages
-			- Channels: \`@inter·punct help channels\` — channel management
-			- Administration: \`@inter·punct help administration\` — commands to help administration
-			- Custom Commands: \`@inter·punct help customcommands\` — custom commands config
-			- Fun: \`@inter·punct help fun\` — fun commands
-			- Speedrun: \`@inter·punct help speedrun\` — speedrun.com integrations
-			- Quickrank: \`@inter·punct help quickrank\` — allow moderators to rank people quickly
-			- Autodelete: \`@inter·punct help autodelete\` — have inter·punct remove certain messages automatically
+			- Configuration: \`/help command:configuration\` — settings for general parts of inter·punct
+			- Games: \`/help command:games\` — games
+			- Buttons: \`/help command:buttons\` — buttons
+			- Tickets: \`/help command:ticket\` — creating tickets and stuff
+			- Emoji: \`/help command:emoji\` — commands for managing emoji
+			- Welcome/Goodbye Messages: \`/help command:messages\` — welcome/goodbye messages
+			- Channels: \`/help command:channels\` — channel management
+			- Administration: \`/help command:administration\` — commands to help administration
+			- Custom Commands: \`/help command:customcommands\` — custom commands config
+			- Fun: \`/help command:fun\` — fun commands
+			- Speedrun: \`/help command:speedrun\` — speedrun.com integrations
+			- Quickrank: \`/help command:quickrank\` — allow moderators to rank people quickly
+			- Autodelete: \`/help command:autodelete\` — have inter·punct remove certain messages automatically
 
 			**Full Help**: <https://interpunct.info/help>"
 		`);

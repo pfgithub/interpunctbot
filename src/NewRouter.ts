@@ -158,7 +158,7 @@ export function addHelpDocsPage(
 			"|" +
 			docsPath +
 			"}\n" +
-			(permlist.length ? "Permissions: "+permlist.join(", ") +".\n" : "") + "\n" +
+			(permlist.length ? "Permissions: "+permlist.join(" ") +"\n" : "") + "\n" +
 			help.description +
 			"\n\n" +
 			(help.extendedDescription || "") +

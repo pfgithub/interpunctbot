@@ -332,7 +332,7 @@ nr.globalCommand(
 				(
 					bodyText +
 					"\n\n" +
-					"**Full Help**: <" + nr.docsURL(docsPage.path) +
+					"**Full Help**: <" + nr.docsURL(docsPage.path) + (info.raw_interaction ? "" : "?syntax=text") +
 					">"
 				).replace(/\n\n+/g, "\n\n"),
 			);

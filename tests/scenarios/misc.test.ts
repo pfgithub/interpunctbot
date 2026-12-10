@@ -49,7 +49,7 @@ describe("misc commands", () => {
 		const s = setup();
 		for (const p of [...paths].sort()) {
 			const [reply] = await run(s.general, s.member, "ip!help " + p, 0);
-			expect(reply, p).toContain("<https://interpunct.info" + p + ">");
+			expect(reply, p).toContain("<https://interpunct.info" + p + "?syntax=text>");
 		}
 	});
 

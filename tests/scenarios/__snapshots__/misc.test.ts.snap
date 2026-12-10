@@ -40,7 +40,7 @@ exports[`misc commands > help (top level) 1`] = `
 - Quickrank: \`ip!help quickrank\` — allow moderators to rank people quickly
 - Autodelete: \`ip!help autodelete\` — have inter·punct remove certain messages automatically
 
-**Full Help**: <https://interpunct.info/help>",
+**Full Help**: <https://interpunct.info/help?syntax=text>",
 ]
 `;
 
@@ -48,13 +48,13 @@ exports[`misc commands > help for a command 1`] = `
 [
   "<@<user:member>>,  == **purge** ==
 Usage\\: \`ip!purge <message count>\`
-Permissions\\: runner needs manage\\_messages\\_thischannel.
+Permissions\\: You need Manage Messages in the channel.
 
 Purge messages in a channel. Skips pinned messages.
 
 **you**: ip!purge 1
 **inter·punct** [BOT]: @you, <:success:<id>> Succesfully deleted 1 message.
 
-**Full Help**: <https://interpunct.info/help/channels/purge>",
+**Full Help**: <https://interpunct.info/help/channels/purge?syntax=text>",
 ]
 `;

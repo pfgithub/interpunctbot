@@ -26,6 +26,6 @@ Autodelete needs inter·punct to have the Manage Messages permission in the chan
 - \`ip!autodelete list\` — list all autodelete rules on this server
 - \`ip!autodelete remove #\` — remove an autodelete rule. use \`ip!autodelete list\` to list.
 
-**Full Help**: <https://interpunct.info/help/autodelete>",
+**Full Help**: <https://interpunct.info/help/autodelete?syntax=text>",
 ]
 `;

@@ -2,6 +2,7 @@ import assert from "assert";
 import { messages, raw, safe, templateGenerator } from "../messages";
 import Info from "./Info";
 import { parseDG } from "./parseDGv2";
+import { permissionText, slashFormOfPlain } from "./slashforms";
 import { nullProto } from "./safekeys";
 import { bot_permissions, globalCommandNS, globalDocs, runner_permissions } from "./NewRouter";
 
@@ -111,6 +112,9 @@ const commands: {
 			return rawhtml`<span class="command">ip!${args[0].safe}</span>`;
 		},
 		discord: (args, info) => {
+			// help matches how it was asked for: /help shows the slash form where there is one
+			const slash = info.raw_interaction ? slashFormOfPlain(args[0].raw) : undefined;
+			if (slash) return "`" + slash.replace(/`/g, "'") + "`";
 			return safe`\`${info.prefix}${
 				/[a-zA-Z]$/.exec(info.prefix) ? " " : ""
 			}${raw(args[0].safe)}\``;
@@ -146,15 +150,9 @@ const commands: {
 				if(!bot_permissions.includes(permname.raw as any)) throw new Error("bad bot permission name");
 			}
 		},
-		html: ([permkind, permname], pageURL) => {
-			return ""+(permkind.raw === "bot" ? "I" : "runner")+" need"+(permkind.raw === "runner" ? "s" : "")+" "+permname.safe+"";
-		},
-		discord: ([permkind, permname], info) => {
-			return ""+(permkind.raw === "bot" ? "I" : "runner")+" need"+(permkind.raw === "runner" ? "s" : "")+" "+permname.safe+"";
-		},
-		md: ([permkind, permname]) => {
-			return ""+(permkind.raw === "bot" ? "I" : "runner")+" need"+(permkind.raw === "runner" ? "s" : "")+" "+permname.safe+"";
-		},
+		html: ([permkind, permname]) => permissionText(permkind.raw, permname.raw),
+		discord: ([permkind, permname]) => permissionText(permkind.raw, permname.raw),
+		md: ([permkind, permname]) => permissionText(permkind.raw, permname.raw),
 	},
 	Optional: {
 		confirm: args => assert.equal(args.length, 1),
@@ -178,8 +176,11 @@ const commands: {
 				<div class="author you">you</div>
 				<div class="msgcontent">ip!${args[0].safe}</div>
 			</div>`,
-		discord: (args, info) =>
-			`**you**: ${inlineOrBlockQuote(safe(info.prefix) + args[0].safe)}`,
+		discord: (args, info) => {
+			const slash = info.raw_interaction ? slashFormOfPlain(args[0].raw) : undefined;
+			if (slash) return `**you**: \`${slash.replace(/`/g, "'")}\``;
+			return `**you**: ${inlineOrBlockQuote(safe(info.prefix) + args[0].safe)}`;
+		},
 		md: args => `**you**: ${inlineOrBlockQuote("ip!" + args[0].safe)}`,
 	},
 	ExampleUserMessageNoPfx: {
@@ -461,7 +462,9 @@ const commands: {
 										.join(" "),
 								)
 								: "help " + safe(docs.path),
-							raw: "never",
+							raw: docs.path.split("/")[1] === "help"
+								? docs.path.slice(1).split("/").join(" ")
+								: "help " + docs.path,
 						},
 					],
 					info,
@@ -525,7 +528,9 @@ const commands: {
 										.join(" "),
 								)
 								: "help " + safe(docs.path),
-							raw: "never",
+							raw: docs.path.split("/")[1] === "help"
+								? docs.path.slice(1).split("/").join(" ")
+								: "help " + docs.path,
 						},
 					],
 					info,
@@ -647,7 +652,7 @@ export function dgToPlain(text: string, command: (textCommand: string) => string
 			case "Link": return args[1] ? a(1) : a(0);
 			case "LinkDocs": case "LinkSummary": return globalDocs[a(0)]?.summaries.title ?? a(0);
 			case "List": return args.map(x => x.raw).join("; ");
-			case "Perm": return (a(0) === "bot" ? "I need " : "runner needs ") + a(1);
+			case "Perm": return permissionText(a(0), a(1));
 			case "Emoji": case "Nothing": case "Comment": return "";
 			case "Duration": return "duration, e.g. 10h 5min";
 			case "Atmention": case "Role": return "@" + a(0);

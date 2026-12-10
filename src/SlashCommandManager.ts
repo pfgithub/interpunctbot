@@ -11,6 +11,7 @@ import { registerFancylib } from "./fancy/fancyhmr";
 import { textinput_handlers } from "./commands/fun/buttongames/tictactoe";
 import { Routes } from "discord-api-types/v10";
 import { dgToPlain } from "./parseDiscordDG";
+import { setRegisteredSlashCommands, slashFormOfTextCommand } from "./slashforms";
 import type { RawFile } from "discord.js";
 import { countInvocation, countResult, isUsageResult, type InvocationKind } from "./usage";
 import { log } from "./log";
@@ -901,8 +902,6 @@ registerFancylib(context_menu_command_router, slash_command_router);
 
 const global_slash_commands: {[key: string]: NamelessAPIApplicationCommand} = {};
 
-/** text command name (e.g. "ticket welcome") → its slash form (e.g. "/ticket welcome"), where one exists */
-export const slashFormOfTextCommand: Map<string, string> = new Map();
 function collectSlashForms(prefix: string, router: {[key: string]: SlashCommandRoute}) {
 	for(const [name, route] of Object.entries(router)) {
 		const path = (prefix ? prefix + " " : "/") + name;
@@ -1013,6 +1012,7 @@ for(const [cmdname] of Object.entries(context_menu_command_router.message)) {
 export function registeredSlashCommands(): {[key: string]: NamelessAPIApplicationCommand} {
 	return global_slash_commands;
 }
+setRegisteredSlashCommands(registeredSlashCommands);
 
 if(Object.entries(global_slash_commands).length > 100) throw new Error("Max 100 slash commands");
 
