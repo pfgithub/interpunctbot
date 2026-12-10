@@ -26,6 +26,8 @@
             lib.mkDefault self.packages.${pkgs.stdenv.hostPlatform.system}.interpunct;
         };
         default = self.nixosModules.interpunct;
+        # Prometheus, exporters, Alertmanager, Grafana behind a key in Caddy (Phase 4)
+        monitoring = ./nix/monitoring.nix;
       };
 
       # The production host (runbook step 8 switches the VM to it).
@@ -35,6 +37,7 @@
         modules = [
           self.nixosModules.interpunct
           ./nix/agent-access.nix
+          ./nix/monitoring.nix
           ./nix/hosts/interpunct/configuration.nix
           ./nix/hosts/interpunct/hardware-configuration.nix
         ];
@@ -48,6 +51,7 @@
         modules = [
           self.nixosModules.interpunct
           ./nix/agent-access.nix
+          ./nix/monitoring.nix
           ./nix/hosts/interpunct/configuration.nix
           ./nix/hosts/interpunct-test/configuration.nix
           ./nix/hosts/interpunct/hardware-configuration.nix
@@ -66,6 +70,15 @@
         # (on machines without it: --option system-features "nixos-test kvm" falls back to
         # slow TCG emulation).
         vm = pkgs.testers.runNixOSTest (import ./nix/tests/vm.nix { inherit self; });
+        # Grafana behind Caddy's key gate, Prometheus and the exporters (nix/tests/monitoring.nix)
+        vm-monitoring = pkgs.testers.runNixOSTest (import ./nix/tests/monitoring.nix { inherit self; });
+        # The alert rules parse and fire when they should (nix/monitoring/alerts.test.yml).
+        monitoring-rules = pkgs.runCommand "interpunct-alert-rules" { nativeBuildInputs = [ pkgs.prometheus.cli ]; } ''
+          cp ${./nix/monitoring}/alerts.yml ${./nix/monitoring}/alerts.test.yml .
+          promtool check rules alerts.yml
+          promtool test rules alerts.test.yml
+          touch $out
+        '';
       };
 
       devShells.${system}.default = pkgs.mkShell {

@@ -231,6 +231,16 @@ in
       description = "Extra node flags for all bot processes.";
     };
 
+    metricsPort = mkOption {
+      type = types.nullOr types.port;
+      default = null;
+      example = 9400;
+      description = ''
+        Prometheus metrics (src/metrics.ts): shard N serves /metrics on
+        127.0.0.1:(metricsPort + N). null = off. interpunct.monitoring sets it.
+      '';
+    };
+
     environment = mkOption {
       type = types.attrsOf types.str;
       default = { };
@@ -365,6 +375,8 @@ in
           INTERPUNCT_PG_DATABASE = cfg.database.name;
           INTERPUNCT_TOTAL_SHARDS = toString cfg.totalShards;
           INTERPUNCT_HEARTBEAT = "1";
+        } // lib.optionalAttrs (cfg.metricsPort != null) {
+          INTERPUNCT_METRICS_PORT = toString cfg.metricsPort;
         } // cfg.environment;
 
         serviceConfig = hardening // {

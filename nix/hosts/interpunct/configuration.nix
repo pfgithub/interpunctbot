@@ -71,6 +71,14 @@ in
     authorizedKeys = [ agentKey ];
   };
 
+  # Prometheus + Grafana (nix/monitoring.nix). Grafana is at https://bot.interpunct.pfg.pw/grafana/,
+  # closed until the owner creates /var/lib/interpunct-secrets/grafana-gate.env (runbook,
+  # "Monitoring"); alerts go to Discord once alert-discord-webhook exists.
+  interpunct.monitoring = {
+    enable = true;
+    domain = "bot.interpunct.pfg.pw";
+  };
+
   networking.firewall = {
     enable = true;
     allowedTCPPorts = [ ]; # SSH is opened by services.openssh.openFirewall; nothing else

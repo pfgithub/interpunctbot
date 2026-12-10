@@ -41,6 +41,7 @@ in
       # secrets: the module's defaults (/var/lib/interpunct-secrets/...), created below
       # the way the runbook does it
       environment.DISCORD_API_URL = "http://127.0.0.1:${toString port}/api";
+      metricsPort = 9400; # src/metrics.ts (interpunct.monitoring sets this in production)
       backup = {
         enable = true;
         repository = "/var/lib/restic-test";
@@ -94,6 +95,8 @@ in
         machine.succeed("install -m400 -o root -g root /run/fake-discord/token /var/lib/interpunct-secrets/token")
         machine.succeed("printf 'fake-topgg-token' > /tmp/t && install -m400 /tmp/t /var/lib/interpunct-secrets/listing/top.gg && rm /tmp/t")
 
+    token = machine.succeed("cat /run/fake-discord/token").strip()
+
     with subtest("migrations run and the bot answers"):
         machine.succeed("systemctl start interpunct.service")
         machine.wait_until_succeeds("journalctl -u fake-discord.service | grep -q 'bot answered ip!help'", timeout=600)
@@ -104,12 +107,21 @@ in
         # tables belong to the bot's role (it created them over peer auth)
         machine.succeed("sudo -u postgres psql -tA interpunct -c \"select tableowner from pg_tables where tablename = 'guilds'\" | grep -x interpunct")
 
+    with subtest("metrics: one loopback endpoint per shard, journald priorities"):
+        machine.wait_until_succeeds("curl -sf http://127.0.0.1:9400/metrics | grep -qx 'interpunct_gateway_ready 1'", timeout=120)
+        metrics = machine.succeed("curl -sf http://127.0.0.1:9400/metrics")
+        assert 'interpunct_commands_total{kind="prefix_default",command="help",result="ok"} 1' in metrics, metrics
+        assert token not in metrics
+        machine.fail("ss -Htln | grep ':9400 ' | grep -v '127.0.0.1:9400'")
+        # log lines carry a syslog priority and the shard: errors/warnings filter with -p
+        machine.succeed("journalctl -u interpunct.service -o verbose | grep -q 'PRIORITY=6'")
+        machine.succeed("journalctl -u interpunct.service | grep -q 'Ready shard=0'")
+
     with subtest("state is written only to the state directory"):
         machine.succeed("test -d /var/lib/private/interpunct/logs")
         machine.wait_until_succeeds("test -f /var/lib/private/interpunct/heartbeat/shard-0", timeout=120)
 
     with subtest("the token is in no process environment"):
-        token = machine.succeed("cat /run/fake-discord/token").strip()
         pids = machine.succeed("systemctl show -p MainPID --value interpunct.service").strip()
         procs = machine.succeed("cat /sys/fs/cgroup/system.slice/interpunct.service/cgroup.procs").split()
         assert len(procs) >= 2, f"expected the manager and a shard, got {procs}"

@@ -1,0 +1,48 @@
+# promtool test rules (flake check `monitoring-rules`): the main alerts fire when they should
+# and stay quiet otherwise.
+rule_files: [alerts.yml]
+evaluation_interval: 30s
+tests:
+  - interval: 30s
+    input_series:
+      - series: 'up{job="interpunct",shard="0"}'
+        values: "1x30"
+      - series: 'up{job="interpunct",shard="1"}'
+        values: "1x5 0x25"
+      - series: 'interpunct_gateway_ready{job="interpunct",shard="0"}'
+        values: "1x30"
+      - series: 'interpunct_proxy_refused_total{reason="route"}'
+        values: "0x10 1x20"
+      - series: 'interpunct_proxy_refused_total{reason="mention"}'
+        values: "0x30"
+      - series: 'interpunct_commands_total{kind="slash",command="help",result="ok"}'
+        values: "0+10x30"
+      - series: 'interpunct_commands_total{kind="slash",command="help",result="error"}'
+        values: "0+5x30"
+      - series: 'nodejs_eventloop_lag_seconds{job="interpunct",shard="0",quantile="0.99"}'
+        values: "0.01x30"
+    alert_rule_test:
+      - eval_time: 14m
+        alertname: ShardDown
+        exp_alerts:
+          - exp_labels: { severity: critical, job: interpunct, shard: "1" }
+            exp_annotations: { summary: "Shard 1 is down (no metrics for 5 minutes)" }
+      - eval_time: 14m
+        alertname: ShardGatewayNotReady
+        exp_alerts: []
+      - eval_time: 14m
+        alertname: EventLoopLag
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: ProxyRefusedRoute
+        exp_alerts:
+          - exp_labels: { severity: critical }
+            exp_annotations: { summary: "The REST proxy refused 1 requests to routes not on its allowlist (bug or compromise)" }
+      - eval_time: 14m
+        alertname: ProxyRefusedMention
+        exp_alerts: []
+      - eval_time: 14m
+        alertname: CommandErrorRate
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations: { summary: "33.33% of commands are failing" }
