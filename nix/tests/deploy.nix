@@ -23,7 +23,7 @@ let
     ln -s ${pkg}/lib/interpunct/node_modules $out/node_modules
   '';
   port = 47000;
-  sshKeys = import "${pkgs.path}/nixos/tests/ssh-keys.nix" pkgs;
+  sshKeys = import (pkgs.path + "/nixos/tests/ssh-keys.nix") pkgs;
   # the stub build: the source tree's `toplevel` file names the system to switch to
   stubBuild = pkgs.writeShellScript "interpunct-deploy-test-build" ''
     echo "stub build of $1" >&2
