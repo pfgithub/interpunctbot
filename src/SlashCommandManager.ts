@@ -703,7 +703,7 @@ function collectSlashForms(prefix: string, router: {[key: string]: SlashCommandR
 	for(const [name, route] of Object.entries(router)) {
 		const path = (prefix ? prefix + " " : "/") + name;
 		if('subcommands' in route) {
-			collectSlashForms(path, route.subcommands as {[key: string]: SlashCommandRoute});
+			collectSlashForms(path, route.subcommands);
 		}else if(!('handler' in route) && !route.preload) {
 			const textName = route.route ?? name;
 			if(!slashFormOfTextCommand.has(textName)) slashFormOfTextCommand.set(textName, path);
