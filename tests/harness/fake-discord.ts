@@ -637,6 +637,17 @@ export class FakeDiscord extends EventEmitter {
 		this.dispatch("GUILD_MEMBER_REMOVE", { guild_id: guild.id, user });
 	}
 
+	/** The bot is kicked from (or the owner deletes) a guild: GUILD_DELETE without `unavailable`. */
+	botRemovedFromGuild(guild: FakeGuild): void {
+		this.guilds.delete(guild.id);
+		this.dispatch("GUILD_DELETE", { id: guild.id });
+	}
+
+	/** A Discord outage makes a guild unavailable: GUILD_DELETE with `unavailable: true`. */
+	guildOutage(guild: FakeGuild): void {
+		this.dispatch("GUILD_DELETE", { id: guild.id, unavailable: true });
+	}
+
 	/** Messages the bot has posted in a channel (not deleted). */
 	botMessagesIn(channel: FakeChannel): FakeMessage[] {
 		return [...this.messages.values()].filter(m =>

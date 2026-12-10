@@ -43,29 +43,37 @@ Invite (no slash commands) {Link|https://interpunct.info/invite_no_slash/}
 {Screenshot|https://top.gg/api/widget/433078185555656705.png}`,
 );
 
+// OWNER: set before the deploy, to the provider and region actually used.
+const HOSTING = "Hetzner in Helsinki, Finland (EU)";
+const POLICY_UPDATED = "2026-12-10";
+const CONTACT = "interpunct@pfg.pw";
+const SECURITY_CONTACT = "interpunct.security@pfg.pw";
+
 nr.addDocsWebPage(
 	"/privacy",
 	"Privacy",
 	"Privacy Policy",
 	`{Title|Privacy Policy}
 
-{Interpunct} collects:
-- Information required to run the bot including:
-- - Guild IDs
-- - Settings you configure
-- Aggregate command usage statistics
+Last updated ${POLICY_UPDATED}. {Interpunct} is run by pfg. Contact: ${CONTACT} or the support server ({Link|https://interpunct.info/support}).
 
-{Interpunct} does not collect message data. If mods enable message data collection,
-all message data is stored on Discord and is not accessible to {Interpunct}.
+{Heading|What we store}
+{List|Server, channel, role and user IDs that features need (for example which roles a rank gives, who opened a ticket, who is playing a game).|Settings and text that server admins configure: prefix, channels, roles, autodelete rules, welcome and goodbye messages, pinned messages, custom commands and quote list links, ticket settings and messages, panels.|Panels you save to your own account (your user ID and the panel).|Game boards for button games (player IDs and moves), so the buttons keep working.|Reminders: the text you asked to be reminded about, your user ID and the time, until the reminder is delivered. Scheduled deletions: message and channel IDs and the time.|Error reports: what went wrong and the IDs involved, never message content. Kept 30 days.|Usage statistics: how often each command is used and by how many servers per day. No IDs.|Server logs: which command was used, with server, channel and user IDs, never message content. Kept up to 30 days.}
 
-Cookies: {Interpunct} does not use cookies
+{Heading|Message content}
+{Interpunct} reads messages to run features a server's admins turned on: commands, autodelete rules, ticket transcripts and word games. It does not store message content, except text you explicitly give it to keep (reminders and the settings above). Ticket transcripts and logs are posted to a channel in your own server and are not stored by us. Message content is not used to train AI models and is not sold or shared.
 
-Data sharing:
-- {Interpunct} shares data with Discord
+{Heading|Where data is stored}
+On our server at ${HOSTING}, with encrypted off-site backups kept for 60 days.
 
-{Interpunct} will delete your data if:
-- You kick {Interpunct} from your server
-- You request it on the support server: {Link|https://interpunct.info/support}
+{Heading|Who data is shared with}
+{List|Discord, to run the bot.|Bot listing sites (top.gg, discord.bots.gg): the number of servers only.|When you use a command that needs an outside service, that service receives what the command needs: speedrun.com (the game you look up), Open Trivia Database (a trivia question request, no user data), pastebin.com (the list you link), inspirobot.me (an image request, no user data), Google Firebase Dynamic Links (editmsg: the text of the message being edited, to make a short link to the message editor).}
+
+{Heading|Deleting data}
+{List|When {Interpunct} is removed from a server, that server's settings, server panels, scheduled events and error reports are deleted. Copies in backups expire within 60 days.|To have your data deleted or to get a copy, email ${CONTACT} or ask on the support server.}
+
+{Heading|Other}
+{List|{Interpunct} does not use cookies.|You must meet Discord's minimum age to use {Interpunct}.|Changes to this policy are announced on the support server.}
 `,
 );
 
@@ -75,36 +83,29 @@ nr.addDocsWebPage(
 	"Terms of Service",
 	`{Title|Terms of Service}
 
-This TOS applies to all users of {Interpunct}. By using the bot, you agree to these terms.
+Last updated ${POLICY_UPDATED}. These terms apply to everyone who uses {Interpunct}. By using the bot, you agree to them. Discord's Terms of Service and Community Guidelines also apply.
 
-Do:
+{Heading|Acceptable use}
+{List|Use the bot to help run your server and to have fun.|Don't use the bot to break the law or Discord's Terms of Service.|Don't use the bot to spam or raid, and don't try to attack, overload or exploit it. Report security problems to ${SECURITY_CONTACT}.}
 
-- Use the bot to help manage your server
-- Use the bot to have fun
+{Heading|Your content}
+Server admins are responsible for the content they configure, such as welcome messages, custom commands and pinned messages.
 
-Don't:
+{Heading|Availability}
+{List|The bot is provided as is. It may be unavailable at times, and features may change or be removed.|We may block any user or server from using the bot.|We may update these terms; changes are announced on the support server: {Link|https://interpunct.info/support}}
 
-- Use the bot to violate discord TOS
-- Use the bot to violate laws
+{Heading|Privacy}
+See {LinkDocs|/privacy}.
 
-You are responsible if you do these things.
-
-We can:
-
-- Block any user or server from using the bot at any time for any reason
-- Update this TOS at any time with a notice in the support server: {Link|https://interpunct.info/support}
-
-Privacy:
-
-- {LinkDocs|/privacy}
-
-No warranty:
-
+{Heading|No warranty}
 THE SERVICE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT ${""
 }LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. ${""
 }IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, ${""
 }WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE ${""
 }SERVICE OR THE USE OR OTHER DEALINGS IN THE SERVICE.
+
+{Heading|Contact}
+${CONTACT}
 `,
 );
 

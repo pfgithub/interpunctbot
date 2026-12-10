@@ -35,7 +35,6 @@ import {
 	getRankSuccessMessage,
 } from "./src/commands/role";
 import { getGuilds } from "./src/ShardHelper";
-import { deleteLogs } from "./src/commands/logging";
 import { sendPinBottom } from "./src/commands/channelmanagement";
 
 import * as SlashCommandManager from "./src/SlashCommandManager";
@@ -1058,10 +1057,8 @@ client.on("guildCreate", guild => {
 });
 
 client.on("guildDelete", guild => {
-	if(guild.available) global.console.log(`_ Left guild ${guild.name} (${guild.nameAcronym})`);
-	deleteLogs(guild.id).catch(e =>
-		global.console.log("Could not delete guild logs,", e),
-	);
+	// only real removals reach here: an outage (unavailable) emits guildUnavailable instead
+	global.console.log(`[guild] left guild=${guild.id}`);
 	new Database(guild.id)
 		.deleteAllData()
 		.catch(e => global.console.log("Could not delete guild data,", e));

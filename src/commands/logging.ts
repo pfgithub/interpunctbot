@@ -50,7 +50,10 @@ nr.globalCommand(
 );
 
 export async function deleteLogs(guildID: string): Promise<void> {
-	await fs.unlink(statePath("logs", `${guildID}.log`));
+	// the bot no longer writes per-guild logs; old files may still exist
+	await fs.unlink(statePath("logs", `${guildID}.log`)).catch(e => {
+		if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
+	});
 }
 
 nr.globalCommand(

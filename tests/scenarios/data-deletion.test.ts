@@ -1,0 +1,69 @@
+import { describe, expect, it } from "vitest";
+import { useBot } from "../harness/bot";
+
+// Privacy policy promise: when the bot is removed from a server, that server's
+// data is deleted (Database.deleteAllData). A Discord outage must not delete anything.
+describe("data deletion when the bot leaves a server", () => {
+	const t = useBot();
+	const DAY = 24 * 60 * 60 * 1000;
+
+	async function seed() {
+		const guild = t.discord.createGuild();
+		const general = guild.addChannel("general");
+		const member = t.discord.makeUser("member");
+		guild.addMember(member);
+		t.discord.deliverGuild(guild);
+		// a settings row, created through the bot
+		const start = t.discord.mark();
+		t.discord.userSends(general, guild.owner, "ip!set prefix !");
+		await t.discord.waitForBotMessage(general, { after: start });
+		const panel = (owner: string) => t.bot.query(
+			"insert into panels (owner_id, name, created_by, last_updated, data) values (?, 'p', ?, ?, '{}')",
+			[owner, member.id, Date.now()]);
+		await panel(guild.id); // server panel
+		await panel(member.id); // the member's own panel
+		await t.bot.query(
+			"insert into timed_events_at2 (for_guild, time, event, completed, status) values (?, ?, '{}', ?, 'NEW')",
+			[guild.id, Date.now() + 20 * DAY, false]);
+		await t.bot.query(
+			"insert into error_reports (guild, fingerprint, source, message, stack, context, count, first_seen, last_seen) values (?, 'f', 's', 'm', '', '{}', 1, ?, ?)",
+			[guild.id, Date.now(), Date.now()]);
+		return { guild, member };
+	}
+
+	async function counts(guildId: string, memberId: string) {
+		const n = async (sql: string, id: string) => Number((await t.bot.query<{ n: number | string }>(sql, [id]))[0].n);
+		return {
+			guilds: await n("select count(*) as n from guilds where id = ?", guildId),
+			serverPanels: await n("select count(*) as n from panels where owner_id = ?", guildId),
+			personalPanels: await n("select count(*) as n from panels where owner_id = ?", memberId),
+			timedEvents: await n("select count(*) as n from timed_events_at2 where for_guild = ?", guildId),
+			errorReports: await n("select count(*) as n from error_reports where guild = ?", guildId),
+		};
+	}
+
+	it("removing the bot deletes the server's data, not members' own panels or other servers", async () => {
+		const a = await seed();
+		const b = await seed();
+		expect(await counts(a.guild.id, a.member.id)).toEqual({ guilds: 1, serverPanels: 1, personalPanels: 1, timedEvents: 1, errorReports: 1 });
+
+		t.discord.botRemovedFromGuild(a.guild);
+		await t.bot.waitForOutput(new RegExp(`\\[guild\\] left guild=${a.guild.id}`));
+		let after = await counts(a.guild.id, a.member.id);
+		for (let i = 0; i < 50 && after.guilds + after.serverPanels + after.timedEvents + after.errorReports > 0; i++) {
+			await new Promise(r => setTimeout(r, 100));
+			after = await counts(a.guild.id, a.member.id);
+		}
+		expect(after).toEqual({ guilds: 0, serverPanels: 0, personalPanels: 1, timedEvents: 0, errorReports: 0 });
+		// the other server is untouched
+		expect(await counts(b.guild.id, b.member.id)).toEqual({ guilds: 1, serverPanels: 1, personalPanels: 1, timedEvents: 1, errorReports: 1 });
+	});
+
+	it("a Discord outage (guild unavailable) deletes nothing", async () => {
+		const a = await seed();
+		t.discord.guildOutage(a.guild);
+		await new Promise(r => setTimeout(r, 500));
+		expect(await counts(a.guild.id, a.member.id)).toEqual({ guilds: 1, serverPanels: 1, personalPanels: 1, timedEvents: 1, errorReports: 1 });
+		expect(t.bot.output()).not.toContain(`left guild=${a.guild.id}`);
+	});
+});

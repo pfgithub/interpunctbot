@@ -72,6 +72,16 @@ const commands: {
 		},
 		md: args => `## ${args[0].safe}`,
 	},
+	// {List|first item|second item|…}: a bulleted list (one argument per item)
+	List: {
+		confirm: args => {
+			assert.ok(args.length >= 1);
+		},
+		html: args =>
+			rawhtml`<ul class="dglist">${args.map(a => `<li>${a.safe}</li>`).join("")}</ul>`,
+		discord: args => args.map(a => "- " + a.safe).join("\n"),
+		md: args => args.map(a => "- " + a.safe).join("\n"),
+	},
 	Title: {
 		confirm: args => {
 			assert.equal(args.length, 1);

@@ -194,11 +194,20 @@ class Database {
 	        cache.set(this.guild, {});
 	    }
 	}
+	/** The bot was removed from the guild: delete everything stored for it (see the privacy policy). */
 	async deleteAllData(): Promise<void> {
 	    cache.delete(this.guild);
-	    await globalKnex!("guilds")
-	        .where({ id: this.guild })
-	        .del();
+	    const guild = this.guild;
+	    await globalKnex!.transaction(async trx => {
+	        await trx("guilds").where({ id: guild }).del();
+	        // server panels (personal panels are owned by a user id and stay)
+	        await trx("panels").where({ owner_id: guild }).del();
+	        await trx("timed_events_at2").where({ for_guild: guild }).del();
+	        await trx("error_reports").where({ guild }).del();
+	        // legacy tables, no longer written but may still hold rows from old versions
+	        await trx("channels").where({ guildID: guild }).del();
+	        await trx("channeloptions").where({ guildID: guild }).del();
+	    });
 	}
 	async getOrLoadData(): Promise<Fields> {
 	    // loads data into the this.data.
