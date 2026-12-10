@@ -272,7 +272,7 @@ export function unhandledRejection(): void {
 // ---- timed events (src/fancy/lib/TimedEventsAt2.ts) ----------------------------------
 
 const timedQueued = new Counter("interpunct_timed_events_queued_total",
-	"Timed events queued: `memory` (less than 10 days ahead, a setTimeout) or `db`.", ["store"]);
+	"Timed events queued: `memory` (less than 60 s ahead, a setTimeout) or `db`.", ["store"]);
 const timedMemoryPending = new Gauge("interpunct_timed_events_memory_pending",
 	"Timed events waiting in this process's memory (lost on restart).");
 const timedFired = new Counter("interpunct_timed_events_finished_total", "Timed events run, by kind and result.", ["kind", "result"]);

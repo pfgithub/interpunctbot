@@ -420,14 +420,14 @@ describe("slash commands", () => {
 			expect(sent.body.allowed_mentions).toEqual({ parse: [] });
 		});
 
-		it("short reminders are kept in memory only (nothing in timed_events_at2)", async () => {
+		it("reminders under 60 s are kept in memory only (nothing in timed_events_at2)", async () => {
 			const s = setup();
-			await run(s.general, s.member, "remindme", [str("when", "1h"), str("message", "later")]);
+			await run(s.general, s.member, "remindme", [str("when", "50s"), str("message", "later")]);
 			const rows = await t.bot.query("select id from timed_events_at2 where search = ?", ["REMINDME:" + s.member.id]);
 			expect(rows).toEqual([]);
 		});
 
-		it("reminders 10+ days out are stored in timed_events_at2", async () => {
+		it("reminders 60 s or more out are stored in timed_events_at2", async () => {
 			const s = setup();
 			const before = Date.now();
 			await run(s.general, s.member, "remindme", [str("when", "11 days"), str("message", "far future")]);

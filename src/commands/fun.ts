@@ -1302,9 +1302,7 @@ nr.globalCommand(
 		if (!ap) return;
 		const [delay, message] = ap.result;
 		if(info.guild == null) {
-			// queueEvent always needs a guild id to know which shard to use
-			// maybe we could support shard id 0 allowing a guild id "0"
-			// - oh, not really. we would have to also tell shard 0 to update their events.
+			// timed events are tied to a guild (error reports, data deletion)
 			return await info.error("remindme is not supported in PMs");
 		}
 

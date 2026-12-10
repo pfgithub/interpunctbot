@@ -28,7 +28,8 @@ export type BotProcess = {
 	dbPath: string,
 	/** Everything the bot printed so far (stdout + stderr). */
 	output(): string,
-	waitForOutput(re: RegExp, timeout?: number): Promise<void>,
+	/** Wait until the output (from character `from` on, default all of it) matches. */
+	waitForOutput(re: RegExp, timeout?: number, from?: number): Promise<void>,
 	/** Run a query against the bot's database (read-only use, please). */
 	query<T = any>(sql: string, bindings?: unknown[]): Promise<T[]>,
 	/**
@@ -36,6 +37,12 @@ export type BotProcess = {
 	 * the database is kept, so tests can read what the bot wrote while shutting down.
 	 */
 	kill(signal: NodeJS.Signals): Promise<number | null>,
+	/**
+	 * Stop the bot (SIGTERM) and start a new bot process against the same database and
+	 * config, as a deploy or crash restart would (`whileStopped` runs in between); resolves once the new one is ready.
+	 * `proc` is the new process afterwards. The fake Discord and the edge keep running.
+	 */
+	restart(whileStopped?: () => Promise<void>): Promise<void>,
 	stop(): Promise<void>,
 };
 
@@ -179,43 +186,63 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 	}
 
 	let out = "";
-	const proc = spawn(process.execPath, [
-		"--enable-source-maps",
-		// defence in depth (plans/modernization.md, "Security"): no __proto__ accessor
-		"--disable-proto=delete",
-		"-r", path.join(__dirname, "no-network.cjs"),
-		...(opts.timerScale ? ["-r", path.join(__dirname, "fast-timers.cjs")] : []),
-		entry,
-	], {
-		cwd: opts.cwd ?? ROOT,
-		env: {
-			...process.env,
-			NODE_ENV: "test",
-			INTERPUNCT_CONFIG_DIR: configDir,
-			DISCORD_API_URL: discord.apiUrl,
-			TEST_EXTERNAL_HTTP: discord.baseUrl,
-			...(opts.timerScale ? { TEST_TIMER_SCALE: String(opts.timerScale) } : {}),
-			...(useEdge ? { INTERPUNCT_EDGE_SOCKET_DIR: edgeSocketDir } : {}),
-			...(opts.credentials ? {
-				INTERPUNCT_CONFIG_FILE: path.join(configDir, "settings.json"),
-				CREDENTIALS_DIRECTORY: path.join(configDir, "credentials"),
-			} : {}),
-			...Object.fromEntries(Object.entries(opts.env ?? {}).map(([k, v]) => [k, v.replaceAll("{configDir}", configDir)])),
-		},
-		stdio: ["ignore", "pipe", "pipe"],
-	});
 	const listeners = new Set<() => void>();
-	const onData = (b: Buffer) => {
-		out += b.toString();
-		for (const l of listeners) l();
-	};
-	proc.stdout!.on("data", onData);
-	proc.stderr!.on("data", onData);
 	let exited: number | null | undefined;
-	proc.on("exit", code => {
-		exited = code;
-		for (const l of listeners) l();
-	});
+	const spawnBot = (): ChildProcess => {
+		const child = spawn(process.execPath, [
+			"--enable-source-maps",
+			// defence in depth (plans/modernization.md, "Security"): no __proto__ accessor
+			"--disable-proto=delete",
+			"-r", path.join(__dirname, "no-network.cjs"),
+			...(opts.timerScale ? ["-r", path.join(__dirname, "fast-timers.cjs")] : []),
+			entry,
+		], {
+			cwd: opts.cwd ?? ROOT,
+			env: {
+				...process.env,
+				NODE_ENV: "test",
+				INTERPUNCT_CONFIG_DIR: configDir,
+				DISCORD_API_URL: discord.apiUrl,
+				TEST_EXTERNAL_HTTP: discord.baseUrl,
+				...(opts.timerScale ? { TEST_TIMER_SCALE: String(opts.timerScale) } : {}),
+				...(useEdge ? { INTERPUNCT_EDGE_SOCKET_DIR: edgeSocketDir } : {}),
+				...(opts.credentials ? {
+					INTERPUNCT_CONFIG_FILE: path.join(configDir, "settings.json"),
+					CREDENTIALS_DIRECTORY: path.join(configDir, "credentials"),
+				} : {}),
+				...Object.fromEntries(Object.entries(opts.env ?? {}).map(([k, v]) => [k, v.replaceAll("{configDir}", configDir)])),
+			},
+			stdio: ["ignore", "pipe", "pipe"],
+		});
+		exited = undefined;
+		const onData = (b: Buffer) => {
+			out += b.toString();
+			for (const l of listeners) l();
+		};
+		child.stdout!.on("data", onData);
+		child.stderr!.on("data", onData);
+		child.on("exit", code => {
+			exited = code;
+			for (const l of listeners) l();
+		});
+		return child;
+	};
+	let proc = spawnBot();
+	const stopBot = async (signal: NodeJS.Signals) => {
+		if (exited === undefined) {
+			const gone = new Promise(r => proc.once("exit", r));
+			proc.kill(signal);
+			const t = setTimeout(() => proc.kill("SIGKILL"), 3000);
+			await gone;
+			clearTimeout(t);
+		}
+	};
+	const waitUntilReady = async (from: number) => {
+		await bot.waitForOutput(/^Ready$/m, 20_000, from);
+		// slash command registration runs after Ready; let it finish so its REST calls
+		// don't land in the first test's window
+		await bot.waitForOutput(/^(Slash commands up to date!|Not updating slash commands)/m, 20_000, from);
+	};
 
 	const stopEdge = async () => {
 		if (edge && edge.exitCode === null && edge.signalCode === null) {
@@ -225,17 +252,20 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 		}
 	};
 	const bot: BotProcess = {
-		proc, edge, configDir, dbPath,
+		get proc() {
+			return proc;
+		},
+		edge, configDir, dbPath,
 		output: () => out,
 		edgeOutput: () => edgeOut,
 		edgeRefusalsAllowed: false,
 		allowEdgeRefusals() {
 			bot.edgeRefusalsAllowed = true;
 		},
-		waitForOutput(re, timeout = 20_000) {
+		waitForOutput(re, timeout = 20_000, from = 0) {
 			return new Promise((resolve, reject) => {
 				const check = () => {
-					if (re.test(out)) {
+					if (re.test(out.slice(from))) {
 						done();
 						resolve();
 					} else if (exited !== undefined) {
@@ -264,24 +294,22 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 			}
 			return exited ?? null;
 		},
+		async restart(whileStopped) {
+			await stopBot("SIGTERM");
+			await whileStopped?.();
+			const from = out.length;
+			proc = spawnBot();
+			await waitUntilReady(from);
+		},
 		async stop() {
-			if (exited === undefined) {
-				const gone = new Promise(r => proc.once("exit", r));
-				proc.kill("SIGTERM");
-				const t = setTimeout(() => proc.kill("SIGKILL"), 3000);
-				await gone;
-				clearTimeout(t);
-			}
+			await stopBot("SIGTERM");
 			await stopEdge();
 			fs.rmSync(configDir, { recursive: true, force: true });
 			if (PG_URL) await pgAdmin(`DROP DATABASE IF EXISTS "${dbPath}" WITH (FORCE)`);
 		},
 	};
 
-	await bot.waitForOutput(/^Ready$/m);
-	// slash command registration runs after Ready; let it finish so its REST calls
-	// don't land in the first test's window
-	await bot.waitForOutput(/^(Slash commands up to date!|Not updating slash commands)/m);
+	await waitUntilReady(0);
 	return bot;
 }
 

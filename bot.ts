@@ -139,7 +139,8 @@ client.on("ready", () => {
 		}});
 	})().catch(() => {});
 
-	initializeTimedEvents();
+	// one scheduler for the whole timed_events_at2 table (the events are REST calls, any shard can run them)
+	initializeTimedEvents({scheduler: !client.shard || client.shard.ids.includes(0)});
 
 	if (client.shard) {
 		initHelper(client.shard);

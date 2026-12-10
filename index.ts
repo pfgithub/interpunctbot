@@ -39,7 +39,7 @@ import { sendPinBottom } from "./src/commands/channelmanagement";
 
 import * as SlashCommandManager from "./src/SlashCommandManager";
 import { getPanelByInfo, encodePanel, displayPanel } from "./src/commands/fun/buttongames/paneleditor";
-import { cancelAllEventsForSearch, queueEvent } from "./src/fancy/lib/TimedEventsAt2";
+import { cancelAllEventsForSearch, queueEvent, stopTimedEvents } from "./src/fancy/lib/TimedEventsAt2";
 import { discordErrorCode, reportError, startErrorReportRetention } from "./src/fancy/lib/report_error";
 import { startGameRetention } from "./src/retention";
 import { cancelGuildDeletion, type GuildDeletionDeps, scheduleGuildDeletion, startGuildDeletionSweep } from "./src/guildDeletion";
@@ -460,6 +460,7 @@ for (const signal of ["SIGTERM", "SIGINT"] as const) {
 	process.on(signal, () => {
 		if (shuttingDown) return;
 		shuttingDown = true;
+		stopTimedEvents(); // claim no more timed events; pending ones stay in the database
 		log.info(`${signal}: writing usage counters, then exiting`);
 		// systemd's TimeoutStopSec is 30 s; don't hang on a stuck database
 		setTimeout(() => process.exit(0), 10_000).unref();
