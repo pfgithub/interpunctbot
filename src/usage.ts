@@ -53,6 +53,9 @@ export type EventMetric =
 const DEFAULT_FLUSH_MS = 5 * 60 * 1000;
 const TABLE = "usage_daily";
 const ROLLING_DAYS = 30;
+// Rows older than this are deleted (by shard 0, once a day): a bit over a year, so a
+// month can still be compared with the same month a year earlier.
+const RETENTION_DAYS = 400;
 // Metrics that also keep a rolling 30-day set of guild ids (cheap: a few keys each, one
 // map entry per guild). Written as `<metric>_30d` rows: `guilds` = distinct guilds over
 // the 30 days ending on `day`, `count` = how many of those days this process saw (only
@@ -75,6 +78,7 @@ let shardId = 0;
 let started = false;
 let processStartDay = dayNumber(Date.now());
 let flushChain: Promise<void> = Promise.resolve();
+let lastPurgeDay = -1;
 
 function dayNumber(ms: number): number {
 	return Math.floor(ms / 86_400_000);
@@ -175,6 +179,12 @@ async function doFlush(): Promise<void> {
 	// earlier days are complete once written: drop them and their guild id Sets
 	for (const [id, entry] of entries) {
 		if (entry.day !== todayStr && entry.delta === 0) entries.delete(id);
+	}
+
+	if (shardId === 0 && lastPurgeDay !== today && globalKnex) {
+		lastPurgeDay = today;
+		const deleted = await globalKnex(TABLE).where("day", "<", dayString(today - RETENTION_DAYS)).delete();
+		if (deleted) console.log(`usage: deleted ${deleted} rows older than ${RETENTION_DAYS} days`);
 	}
 }
 

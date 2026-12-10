@@ -13,7 +13,16 @@ import { type FakeChannel, type FakeUser } from "../harness/fake-discord";
 type Totals = Record<string, { count: number, guilds: number }>;
 
 describe("usage counters", () => {
-	const t = useBot({ env: { INTERPUNCT_USAGE_FLUSH_SECONDS: "1" } });
+	const t = useBot({
+		env: { INTERPUNCT_USAGE_FLUSH_SECONDS: "1" },
+		async beforeStart(query) {
+			// retention: rows older than 400 days are deleted
+			const row = (day: string) => query(
+				"insert into usage_daily (day, shard, metric, key, count, guilds) values (?, 3, 'seed', 'x', 1, 1)", [day]);
+			await row("2000-01-01");
+			await row(new Date(Date.now() - 390 * 86_400_000).toISOString().slice(0, 10));
+		},
+	});
 
 	function setup() {
 		const guild = t.discord.createGuild();
@@ -177,6 +186,12 @@ describe("usage counters", () => {
 		});
 	});
 
+	it("rows older than 400 days are deleted", async () => {
+		const rows = await t.bot.query<{ day: string }>("select day from usage_daily where metric = 'seed'");
+		expect(rows.map(r => r.day)).toEqual([new Date(Date.now() - 390 * 86_400_000).toISOString().slice(0, 10)]);
+		expect(t.bot.output()).toContain("usage: deleted 1 rows older than 400 days");
+	});
+
 	it("rolling 30-day distinct guilds per invocation kind", async () => {
 		const rows = await t.bot.query<{ count: number, guilds: number }>(
 			"select count, guilds from usage_daily where metric = 'kind_30d' and key = 'prefix_default'");
@@ -204,6 +219,7 @@ describe("usage counters", () => {
 		for (const id of [s.guild.id, s.general.id, s.owner.id, s.member.id]) expect(dump).not.toContain(id);
 		expect(Object.keys(rows[0]).sort()).toEqual(["count", "day", "guilds", "key", "metric", "shard"]);
 		for (const r of rows) {
+			if (r.metric === "seed") continue;
 			expect(r.metric).toMatch(/^(kind|command|result|custom_command|unknown_command|autodelete|message_content)(_30d)?$/);
 			// command names, kinds, results, rule types, feature names: lowercase words
 			// (component handler names are upper case), spaces, `/` and `|` separators
