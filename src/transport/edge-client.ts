@@ -1,6 +1,6 @@
-// The bot's side of the edge (src/edge): with INTERPUNCT_EDGE_SOCKET_DIR set, REST calls go
-// to the edge's unix socket instead of discord.com (the edge adds the token), and the gateway
-// events come from the edge's shards. The bot process never has the token.
+// The bot's side of the edge (src/edge), its only way to Discord: REST calls go to the edge's
+// unix socket in INTERPUNCT_EDGE_SOCKET_DIR (the edge adds the token), and the gateway events
+// come from the edge's shards. The bot process never has the token.
 
 import path from "path";
 import { Agent } from "undici";
@@ -16,7 +16,11 @@ export function edgeSocketDir(): string | undefined {
 	return process.env.INTERPUNCT_EDGE_SOCKET_DIR || undefined;
 }
 
-/** discord.js client options for REST through the edge, or undefined without an edge. */
+/**
+ * discord.js client options for REST through the edge. Without INTERPUNCT_EDGE_SOCKET_DIR
+ * (only `--gen-docs`, which doesn't connect) there's nothing to set; connectEdgeGateway()
+ * refuses to start then.
+ */
 export function edgeRestOptions(): { rest: { api: string, agent: Agent } } | undefined {
 	const dir = edgeSocketDir();
 	if (!dir) return undefined;
@@ -55,7 +59,7 @@ export function botProcess(): { index: number, count: number } {
  */
 export function connectEdgeGateway(intents: number): Promise<EdgeGateway> {
 	const dir = edgeSocketDir();
-	if (!dir) throw new Error("connectEdgeGateway without INTERPUNCT_EDGE_SOCKET_DIR");
+	if (!dir) throw new Error("INTERPUNCT_EDGE_SOCKET_DIR is not set: the bot only connects through the edge (src/edge)");
 	const sock = net.connect(path.join(dir, "gateway.sock"));
 	sock.setEncoding("utf8");
 	const send = (msg: unknown) => sock.write(JSON.stringify(msg) + "\n");
@@ -179,18 +183,15 @@ class EdgeStrategy implements IShardingStrategy {
 
 // ---- process identity -----------------------------------------------------------------
 //
-// Without the edge, the discord.js ShardingManager runs one process per shard and
-// client.shard says which. Behind the edge, a bot process has several shards
-// (INTERPUNCT_BOT_PROCESS="i/n": the shards with id % n == i, so process i has shard i).
+// A bot process has several shards (INTERPUNCT_BOT_PROCESS="i/n": the shards with
+// id % n == i, so process i has shard i).
 
-type ShardedClient = { shard: { ids: number[] } | null };
-
-/** A number for this process: its first shard id (ShardingManager) or its process index. */
-export function processId(client: ShardedClient): number {
-	return client.shard?.ids[0] ?? botProcess().index;
+/** A number for this process: its index among the bot processes. */
+export function processId(): number {
+	return botProcess().index;
 }
 
 /** Whether this process runs once-per-bot jobs (it has shard 0). */
-export function isFirstProcess(client: ShardedClient): boolean {
-	return client.shard ? client.shard.ids.includes(0) : botProcess().index === 0;
+export function isFirstProcess(): boolean {
+	return botProcess().index === 0;
 }

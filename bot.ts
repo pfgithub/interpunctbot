@@ -1,5 +1,4 @@
 import * as Discord from "discord.js";
-import { readToken } from "./src/config";
 import { promises as fs } from "fs";
 import { durationFormat } from "./src/durationFormat";
 import { initProcessStats } from "./src/ShardHelper";
@@ -10,12 +9,11 @@ import * as metrics from "./src/metrics";
 import { cacheOptions, noteActivity } from "./src/transport/cache";
 import { createCore } from "./src/transport/core";
 import { GuildState } from "./src/transport/guilds";
-import { connectEdgeGateway, edgeRestOptions, edgeSocketDir, isFirstProcess } from "./src/transport/edge-client";
+import { connectEdgeGateway, edgeRestOptions, isFirstProcess } from "./src/transport/edge-client";
 const client = new Discord.Client({
-	// With INTERPUNCT_EDGE_SOCKET_DIR, REST goes through the edge (src/edge), which holds
-	// the token. Otherwise DISCORD_API_URL lets the test harness point the bot at a fake
-	// Discord. The gateway URL is fetched over REST, so this redirects the gateway too.
-	...(edgeRestOptions() ?? (process.env.DISCORD_API_URL ? { rest: { api: process.env.DISCORD_API_URL } } : {})),
+	// REST goes through the edge (src/edge, INTERPUNCT_EDGE_SOCKET_DIR), which holds the token;
+	// the gateway events come from it too (below). The bot never talks to Discord directly.
+	...edgeRestOptions(),
 	// Memory: what's cached and for how long (src/transport/cache.ts)
 	...cacheOptions(),
 	// Mentions are off unless a send opts in with users/roles (or, for text an
@@ -60,7 +58,7 @@ export const docsGenMode = process.argv.includes("--gen-docs");
 
 log.info("Starting inter·punct bot");
 if (docsGenMode) log.info("] Docs gen mode active");
-if (!docsGenMode && edgeSocketDir()) {
+if (!docsGenMode) {
 	// The edge (src/edge) holds the token, runs the shards and adds the token to REST calls.
 	// discord.js still needs a token string: this placeholder is what the edge replaces.
 	ignorePromise((async () => {
@@ -74,13 +72,6 @@ if (!docsGenMode && edgeSocketDir()) {
 		log.error("Could not connect through the edge", {error: String(e)});
 		process.exit(1);
 	}));
-} else if (!docsGenMode) {
-	const token = readToken();
-	if (!token)
-		throw new Error(
-			"Token not provided, bot cannot start. Configure in config/config.json",
-		);
-	ignorePromise(client.login(token));
 }
 
 // Metrics hook points (src/metrics.ts). The transport swap (Phase 6) re-attaches these
@@ -137,7 +128,7 @@ client.on("ready", () => {
 	})().catch(() => {});
 
 	// one scheduler for the whole timed_events_at2 table (the events are REST calls, any shard can run them)
-	initializeTimedEvents({scheduler: isFirstProcess(client)});
+	initializeTimedEvents({scheduler: isFirstProcess()});
 });
 // ip!stats across bot processes behind the edge (the launcher asks every process)
 initProcessStats(client);

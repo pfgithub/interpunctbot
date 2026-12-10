@@ -21,8 +21,8 @@ in
     virtualisation.cores = 2;
 
     # the bot itself isn't needed here (nix/tests/vm.nix covers it); its options are
-    # with the edge (Phase 6): one target per bot process, plus the edge's own
-    services.interpunct.edge = { enable = true; botProcesses = 2; };
+    # one target per bot process, plus the edge's own
+    services.interpunct.edge.botProcesses = 2;
     services.postgresql.enable = true;
 
     interpunct.monitoring = {

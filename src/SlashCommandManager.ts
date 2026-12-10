@@ -999,7 +999,7 @@ if(Object.entries(global_slash_commands).length > 100) throw new Error("Max 100 
 
 // one process syncs the global commands: the one with shard 0
 function firstShard() {
-	return isFirstProcess(client);
+	return isFirstProcess();
 }
 
 function shouldUpdateCommandsHere() {

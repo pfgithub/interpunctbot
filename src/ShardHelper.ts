@@ -5,13 +5,13 @@ export type ProcessStats = { ids: number[], guilds: number, users: number };
 
 function localStats(client: Discord.Client): ProcessStats {
 	return {
-		ids: client.shard?.ids ?? [...client.ws.shards.keys()],
+		ids: [...client.ws.shards.keys()],
 		guilds: client.guilds.cache.size,
 		users: client.users.cache.size,
 	};
 }
 
-// Behind the edge, the launcher (src/shardmanager.ts) collects these over its IPC channel:
+// The launcher (src/shardmanager.ts) collects these over its IPC channel:
 //   bot → launcher  {t: "stats-request", id}
 //   launcher → every bot  {t: "stats-collect", id};  bot → launcher  {t: "stats-reply", id, data}
 //   launcher → asking bot  {t: "stats-result", id, data: ProcessStats[]}
@@ -35,16 +35,6 @@ export function initProcessStats(client: Discord.Client): void {
 
 /** Every bot process's stats (this one only if there's no way to ask the others). */
 export async function allProcessStats(client: Discord.Client): Promise<ProcessStats[]> {
-	if (client.shard) {
-		// fetchClientValues reads properties; broadcastEval would eval() a string
-		// in every shard, which shards can't (--disallow-code-generation-from-strings)
-		const [ids, guilds, users] = await Promise.all([
-			client.shard.fetchClientValues("shard.ids") as Promise<(number[] | undefined)[]>,
-			client.shard.fetchClientValues("guilds.cache.size") as Promise<number[]>,
-			client.shard.fetchClientValues("users.cache.size") as Promise<number[]>,
-		]);
-		return ids.map((shardIds, i) => ({ids: shardIds ?? [-1], guilds: guilds[i], users: users[i]}));
-	}
 	if (process.send && statsClient === client) {
 		const id = nextRequest++;
 		return await new Promise<ProcessStats[]>(resolve => {

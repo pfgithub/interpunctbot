@@ -51,11 +51,8 @@ button).
 
 ![the above thing but in image form](https://media.discordapp.net/attachments/741500369380835368/741507725057458297/unknown.png)
 
-create `config/config.json` and fill it with
-
-```json
-{ "token": "your bot token goes here" }
-```
+the token goes in the environment as `DISCORD_TOKEN` when you start the bot (below). only
+the edge process (`src/edge`) reads it; the bot behind it never sees the token.
 
 copy `config/knexfile.example.json` to `config/knexfile.json`. you probably
 don't need to make any changes.
@@ -75,10 +72,10 @@ start the build watcher with
 npm run build-watch
 ```
 
-then start the bot with
+then start the edge and the bot with
 
 ```bash
-node built
+DISCORD_TOKEN=your-bot-token npm run run-built
 ```
 
 and restart that to restart the bot
@@ -91,9 +88,7 @@ in `config/config.json`, add `, "owners": ["your discord id"]`
 
 second, you need to run the bot to automatically restart
 
-bash: `while node built; do [ ]; done`
-
-fish: `while node built; end`
+bash: `while DISCORD_TOKEN=... npm run run-built; do [ ]; done`
 
 windows: use git bash or wsl instead
 

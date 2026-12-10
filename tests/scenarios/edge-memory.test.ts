@@ -20,7 +20,7 @@ describe("edge memory", () => {
 			for (let r = 0; r < 15; r++) guild.addRole("role-" + r);
 			for (let m = 0; m < 25; m++) guild.addMember(discord.makeUser("user" + m));
 		}
-		const bot = await startBot(discord, { edge: true });
+		const bot = await startBot(discord, {});
 		try {
 			// Ready comes after every GUILD_CREATE, so the burst has gone through
 			expect(rssMb(bot.edge!.pid!)).toBeLessThan(170);

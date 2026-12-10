@@ -10,8 +10,7 @@ in
 {
   imports = [
     (modulesPath + "/profiles/qemu-guest.nix")
-    # ./hardware-configuration.nix is added per host in flake.nix, so the test VM
-    # (nix/hosts/interpunct-test) can reuse this file with its own hardware.
+    # ./hardware-configuration.nix is added in flake.nix
   ];
 
   networking.hostName = "interpunct";
@@ -28,10 +27,13 @@ in
     owners = [ "341076015663153153" "636062961995218944" ];
     # errorReporting = { server = "PLACEHOLDER_GUILD_ID"; channel = "PLACEHOLDER_CHANNEL_ID"; };
     # slashCommandServer = "PLACEHOLDER_GUILD_ID";
-    totalShards = 10;
-    # V8 heap cap per shard process (MiB). A shard that leaks past this dies and the ShardingManager respawns it, instead of the whole box
-    # swapping.
-    maxOldSpaceSize = 1024;
+    # The edge (interpunct-edge.service) has the token and runs the shards, as many as Discord
+    # recommends; two bot processes behind it share them.
+    edge.botProcesses = 2;
+    # V8 heap cap per process (MiB). Each bot process holds the caches of its half of the
+    # guilds; one that leaks past this dies and the launcher restarts it, instead of the whole
+    # box swapping. ShardMemoryHigh (nix/monitoring/alerts.yml) warns at 2.4 GB RSS.
+    maxOldSpaceSize = 2048;
 
     # bunny.net Storage over its S3 API (runbook, "Accounts"), in a region away from the
     # server's.

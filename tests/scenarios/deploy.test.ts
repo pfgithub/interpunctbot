@@ -1,6 +1,7 @@
 // Runs the bot the way the NixOS module does (nix/module.nix): from a cwd that
 // isn't the app directory, writing only to INTERPUNCT_STATE_DIR, with settings in a
-// secret-free JSON file and the token as a systemd credential.
+// secret-free JSON file and a systemd credentials directory, behind the edge (which has the
+// token; the bot doesn't).
 
 import fs from "node:fs";
 import os from "node:os";
@@ -21,7 +22,7 @@ describe("production layout", () => {
 	});
 	afterAll(() => fs.rmSync(cwd, { recursive: true, force: true }));
 
-	it("boots from another cwd with the token from the credentials directory", async () => {
+	it("boots from another cwd, with its settings file and credentials directory", async () => {
 		// bundled files (words.json, goi/spyfall yaml, ticket log template, emojis) are
 		// read at startup; a missing one would have crashed the bot before Ready
 		const state = path.join(t.bot.configDir, "state");

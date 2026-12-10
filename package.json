@@ -10,7 +10,7 @@
 		"serve": "npx serve docs",
 		"build": "tsc",
 		"build-watch": "tsc --watch",
-		"run-built": "node built",
+		"run-built": "bash scripts/dev.sh",
 		"lint": "eslint --max-warnings 0 index.ts bot.ts src && npm run typecheck",
 		"test": "vitest run",
 		"test-watch": "vitest",

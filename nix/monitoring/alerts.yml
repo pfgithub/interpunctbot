@@ -7,15 +7,16 @@ groups:
   - name: interpunct-bot
     rules:
       - alert: ShardDown
-        # the shard's process doesn't answer the scrape (crashed, stuck, or being respawned)
+        # a bot process (several shards) doesn't answer the scrape (crashed, stuck, or being
+        # restarted by the launcher)
         expr: up{job="interpunct"} == 0
         for: 5m
         labels: { severity: critical }
         annotations:
-          summary: "Shard {{ $labels.shard }} is down (no metrics for 5 minutes)"
+          summary: "Bot process {{ $labels.process }} is down (no metrics for 5 minutes)"
 
       - alert: EdgeDown
-        # the edge (Phase 6, services.interpunct.edge) holds the token, the shards and the REST
+        # the edge (interpunct-edge.service) holds the token, the shards and the REST
         # proxy: without it the bot is offline
         expr: up{job="interpunct-edge"} == 0
         for: 3m
@@ -24,18 +25,15 @@ groups:
           summary: "The edge is down (no metrics for 3 minutes): no gateway, no REST"
 
       - alert: ShardGatewayNotReady
-        # the process runs, but its gateway connection isn't ready (behind the edge: the edge's
-        # per-shard status; the bot's gauge is per process)
-        expr: interpunct_gateway_ready{job="interpunct"} == 0 or interpunct_edge_shard_ready{job="interpunct-edge"} == 0
+        # the edge runs, but a shard's gateway connection isn't ready
+        expr: interpunct_edge_shard_ready{job="interpunct-edge"} == 0
         for: 10m
         labels: { severity: critical }
         annotations:
           summary: "Shard {{ $labels.shard }}: gateway not connected for 10 minutes"
 
       - alert: GatewayReconnectLoop
-        expr: |
-          increase(interpunct_gateway_connection_events_total{event="reconnecting"}[30m]) > 10
-          or increase(interpunct_edge_shard_events_total{event="closed"}[30m]) > 10
+        expr: increase(interpunct_edge_shard_events_total{job="interpunct-edge",event="closed"}[30m]) > 10
         labels: { severity: warning }
         annotations:
           summary: "Shard {{ $labels.shard }} reconnected {{ $value | humanize }} times in 30 minutes"
@@ -79,16 +77,16 @@ groups:
         for: 10m
         labels: { severity: warning }
         annotations:
-          summary: "Shard {{ $labels.shard }}: event loop p99 lag {{ $value | humanizeDuration }}"
+          summary: "Bot process {{ $labels.process }}: event loop p99 lag {{ $value | humanizeDuration }}"
 
       - alert: ShardMemoryHigh
-        # the V8 heap is capped at 1 GiB per shard (maxOldSpaceSize); RSS above 1.2 GB for a while
-        # means it's about to be killed and respawned
-        expr: process_resident_memory_bytes{job="interpunct"} > 1.2e9
+        # the V8 heap is capped at 2 GiB per bot process (maxOldSpaceSize in the host config);
+        # RSS above 2.4 GB for a while means it's about to be killed and restarted
+        expr: process_resident_memory_bytes{job="interpunct"} > 2.4e9
         for: 15m
         labels: { severity: warning }
         annotations:
-          summary: "Shard {{ $labels.shard }} uses {{ $value | humanize1024 }}B"
+          summary: "Bot process {{ $labels.process }} uses {{ $value | humanize1024 }}B"
 
       - alert: TimedEventsBacklog
         expr: interpunct_timed_events_db_pending{state="overdue"} > 50

@@ -40,27 +40,6 @@ jobs:
             - name: Unused exports (knip, advisory)
               run: npx knip --include exports,types
               continue-on-error: true
-    test-edge:
-        # the whole suite with the edge (src/edge: token + REST policy) in front of the bot
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@v4
-              with:
-                  ref: ${{ inputs.ref || github.sha }}
-            - uses: actions/setup-node@v4
-              with:
-                  node-version-file: ".nvmrc"
-                  cache: npm
-            - name: Install
-              run: npm ci
-            - name: Test through the edge, with the member/user cache swept every second
-              run: npm test
-              env:
-                  TEST_EDGE: "1"
-                  # src/transport/cache.ts: production sweeps every 10 minutes, so the
-                  # normal run never does; this one sweeps all the time
-                  INTERPUNCT_CACHE_SWEEP_S: "1"
-                  INTERPUNCT_CACHE_ACTIVE_S: "1"
     test-postgres:
         # production runs Postgres; the default suite runs on SQLite
         runs-on: ubuntu-latest
@@ -82,10 +61,14 @@ jobs:
                   cache: npm
             - name: Install
               run: npm ci
-            - name: Test on Postgres
+            - name: Test on Postgres, with the member/user cache swept every second
               run: npm test
               env:
                   TEST_PG_URL: postgres://postgres@127.0.0.1:5432/postgres
+                  # src/transport/cache.ts: production sweeps every 10 minutes, so the
+                  # default run never does; this one sweeps all the time
+                  INTERPUNCT_CACHE_SWEEP_S: "1"
+                  INTERPUNCT_CACHE_ACTIVE_S: "1"
     docs:
         # build the website the way the Pages workflow does: run the docs examples against the
         # real bot, generate the pages from the code, build, and check every link (site, redirects,

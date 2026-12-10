@@ -82,25 +82,28 @@ modernization doesn't change behaviour by accident. Behaviour we know is wrong i
 - `NOISY: …`: correct for users, but it logs errors that shouldn't be logged.
 
 The only code changes made for testability are two env vars, both no-ops when unset:
-`DISCORD_API_URL` (`bot.ts`) and `INTERPUNCT_CONFIG_DIR` (`src/config.ts`, `src/db.ts`).
+`DISCORD_API_URL` (the edge's upstream, `src/edge/main.ts`) and `INTERPUNCT_CONFIG_DIR`
+(`src/config.ts`, `src/db.ts`).
 
 `tests/scenarios/deploy.test.ts` runs the bot with the production layout used by the NixOS
 module (`useBot({ cwd, credentials: true, env })`): another cwd, `INTERPUNCT_STATE_DIR`,
-settings in `INTERPUNCT_CONFIG_FILE` and the token in `$CREDENTIALS_DIRECTORY/token`.
+settings in `INTERPUNCT_CONFIG_FILE` and a `$CREDENTIALS_DIRECTORY` (without a token).
 
 ## The edge
 
-`useBot({ edge: true })` (or `TEST_EDGE=1 npm test` for the whole suite; CI runs both)
-starts the edge (`src/edge`, the process that holds the token in production) in front of
-the bot: the bot sends its REST calls over a unix socket to the edge, which adds the token
-if its policy allows the call. A test fails if the edge refused anything, unless it calls
+Every test runs the edge (`src/edge`, the only process with the token, as in production)
+in front of the bot: the bot sends its REST calls over a unix socket to the edge, which adds
+the token if its policy allows the call, and gets its gateway events from the edge's shards.
+The bot gets no token at all. `useBot({ botProcesses: n })` runs the launcher
+(`src/launcher.ts`) with n bot processes, `useBot({ shards: n })` makes the fake recommend n
+shards. A test fails if the edge refused anything, unless it calls
 `t.bot.allowEdgeRefusals()`; `t.bot.edgeOutput()` has the edge's log.
 `tests/scenarios/edge.test.ts` plays a compromised bot against the edge's socket;
 `tests/edge/policy.test.ts` unit-tests the policy.
 
 The bot keeps members and users only while they're active (`src/transport/cache.ts`, swept
 every 10 minutes). To check nothing depends on a member staying cached, run with
-`INTERPUNCT_CACHE_SWEEP_S=1 INTERPUNCT_CACHE_ACTIVE_S=1` (CI's `test-edge` job does).
+`INTERPUNCT_CACHE_SWEEP_S=1 INTERPUNCT_CACHE_ACTIVE_S=1` (CI's Postgres job does).
 Like Discord, the fake puts mentioned users (with their member) in `mentions` and answers
 gateway member requests (op 8) with one `GUILD_MEMBERS_CHUNK`.
 

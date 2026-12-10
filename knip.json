@@ -1,7 +1,7 @@
 {
 	"$schema": "https://unpkg.com/knip@6/schema.json",
 	"entry": [
-		"src/shardmanager.ts",
+		"src/launcher.ts",
 		"src/migrate.ts",
 		"src/edge/main.ts",
 		"migrations/*.js",

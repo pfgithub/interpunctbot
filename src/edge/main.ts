@@ -5,7 +5,8 @@
 //   gateway.sock: the gateway shards, relayed to the bot processes (./gateway.ts)
 //
 // Configuration (environment):
-//   CREDENTIALS_DIRECTORY/token  the bot token (systemd LoadCredential); required
+//   CREDENTIALS_DIRECTORY/token  the bot token (systemd LoadCredential, production)
+//   DISCORD_TOKEN                the bot token in development (scripts/dev.sh), without credentials
 //   DISCORD_API_URL              upstream API base (default https://discord.com/api; tests: the fake)
 //   INTERPUNCT_EDGE_SOCKET_DIR   directory for the sockets, created by the edge
 //   LISTEN_FDS/LISTEN_FDNAMES    instead: systemd socket activation, fds named "rest", "gateway"
@@ -25,9 +26,11 @@ import { startEdgeMetrics } from "./metrics";
 
 function readToken(): string {
 	const dir = process.env.CREDENTIALS_DIRECTORY;
-	if (!dir) throw new Error("edge: CREDENTIALS_DIRECTORY is not set (the token credential)");
-	const token = fs.readFileSync(path.join(dir, "token"), "utf-8").trim();
-	if (!token) throw new Error("edge: the token credential is empty");
+	const token = dir
+		? fs.readFileSync(path.join(dir, "token"), "utf-8").trim()
+		: process.env.DISCORD_TOKEN?.trim();
+	delete process.env.DISCORD_TOKEN;
+	if (!token) throw new Error("edge: no token (the systemd credential `token`, or DISCORD_TOKEN in development)");
 	return token;
 }
 

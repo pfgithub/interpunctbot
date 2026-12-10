@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Runs the built package the way nix/module.nix does, without a VM (for machines without
-# KVM): a throwaway Postgres 17 with peer auth over a unix socket, migrations, then the
-# sharding manager with the module's node flags, credentials directory and state dir,
-# against the fake Discord (tests/harness/smoke.ts). Must run as root (it switches to an
+# KVM): a throwaway Postgres 17 with peer auth over a unix socket, migrations, then the edge
+# (with the token) and the launcher behind it with the module's node flags and state dir,
+# against the fake Discord (tests/harness/smoke.ts). Both run as the same user here; the
+# module gives the edge its own. Must run as root (it switches to an
 # unprivileged user, because Postgres refuses to run as root and peer auth needs a
 # matching Unix user).
 #
@@ -45,10 +46,14 @@ env=(
   INTERPUNCT_STATE_DIR="$work/state"
   INTERPUNCT_PG_SOCKET_DIR="$work/sock"
   INTERPUNCT_PG_DATABASE=interpunct
-  INTERPUNCT_TOTAL_SHARDS=1
   INTERPUNCT_HEARTBEAT=1
+  INTERPUNCT_EDGE_SOCKET_DIR="$work/edge"
+)
+# the edge: the token (its credentials directory), the shards, the REST proxy
+edge_env=(
   CREDENTIALS_DIRECTORY="$work/creds"
   DISCORD_API_URL="http://127.0.0.1:$port/api"
+  INTERPUNCT_EDGE_SOCKET_DIR="$work/edge"
 )
 # keep in sync with nodeFlags in nix/module.nix
 flags=(
@@ -56,10 +61,15 @@ flags=(
   --permission
   --allow-fs-read="$app"
   --allow-fs-read="$work/settings.json"
-  --allow-fs-read="$work/creds"
   --allow-fs-read="$work/state" --allow-fs-write="$work/state"
 )
-manager_flags=(--allow-child-process)
+launcher_flags=(--allow-child-process --disallow-code-generation-from-strings)
+# keep in sync with edgeNodeFlags (the module socket-activates it; here it makes its sockets)
+edge_flags=(
+  --disable-proto=delete --disallow-code-generation-from-strings
+  --permission --allow-fs-read="$app" --allow-fs-read="$work/creds"
+  --allow-fs-read="$work/edge" --allow-fs-write="$work/edge"
+)
 
 echo "== migrations"
 (cd "$work" && as "${env[@]}" "$node" "${flags[@]}" "$app/built/src/migrate.js")
@@ -73,12 +83,17 @@ smoke=$!
 for _ in $(seq 50); do [ -s "$work/creds/token" ] && break; sleep 0.2; done
 chown -R root "$work/creds"; chmod 755 "$work/creds"; chmod 644 "$work/creds/token"
 
+echo "== edge"
+mkdir -p "$work/edge"; chown "$user" "$work/edge"
+(cd "$work" && as "${edge_env[@]}" "$node" "${edge_flags[@]}" "$app/built/src/edge/main.js" > "$work/edge.log" 2>&1) &
+for _ in $(seq 50); do [ -S "$work/edge/gateway.sock" ] && break; sleep 0.2; done
+
 echo "== bot"
-(cd "$work" && as "${env[@]}" "$node" "${flags[@]}" "${manager_flags[@]}" "$app/built/src/shardmanager.js" > "$work/bot.log" 2>&1) &
+(cd "$work" && as "${env[@]}" "$node" "${flags[@]}" "${launcher_flags[@]}" "$app/built/src/launcher.js" > "$work/bot.log" 2>&1) &
 if wait $smoke; then
   sleep 2
   ls "$work/state/heartbeat" | grep -q shard-0 || { echo "no heartbeat file"; exit 1; }
   echo "== OK: bot ran from the Nix store against Postgres and answered"
 else
-  echo "== FAILED; bot output:"; tail -50 "$work/bot.log"; exit 1
+  echo "== FAILED; edge and bot output:"; tail -20 "$work/edge.log"; tail -50 "$work/bot.log"; exit 1
 fi

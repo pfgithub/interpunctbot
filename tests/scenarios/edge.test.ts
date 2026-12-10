@@ -21,7 +21,7 @@ async function freePort(): Promise<number> {
 const metricsPort = await freePort();
 
 describe("edge", () => {
-	const t = useBot({ edge: true, edgeEnv: { INTERPUNCT_EDGE_MENTION_CAP: "2", INTERPUNCT_EDGE_METRICS_PORT: String(metricsPort) } });
+	const t = useBot({ edgeEnv: { INTERPUNCT_EDGE_MENTION_CAP: "2", INTERPUNCT_EDGE_METRICS_PORT: String(metricsPort) } });
 
 	async function scrape(): Promise<string> {
 		const res = await fetch(`http://127.0.0.1:${metricsPort}/metrics`);

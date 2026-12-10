@@ -34,8 +34,8 @@ let
   secrets = bot.secretsDir;
   grafanaPort = 3000;
   url = "https://${cfg.domain}${cfg.path}/";
-  # one target per process serving metrics: per shard, or per bot process behind the edge
-  shards = lib.genList (i: i) bot.metricsProcesses;
+  # one metrics target per bot process (src/metrics.ts, port metricsPort + process index)
+  botProcesses = lib.genList (i: i) bot.edge.botProcesses;
   # nix/agent-access.nix serves the same site and already answers 404 for everything else
   sharedWithAgentAccess = config.interpunct ? agentAccess
     && config.interpunct.agentAccess.enable && config.interpunct.agentAccess.domain == cfg.domain;
@@ -141,18 +141,17 @@ in
       scrapeConfigs = [
         {
           job_name = "interpunct";
-          # one target per process serving metrics (src/metrics.ts): per shard, or per bot
-          # process behind the edge (the `shard` label is then the process index)
+          # one target per bot process (src/metrics.ts); each has several shards
           static_configs = map (i: {
             targets = [ "127.0.0.1:${toString (cfg.metricsPort + i)}" ];
-            labels.shard = toString i;
-          }) shards;
+            labels.process = toString i;
+          }) botProcesses;
         }
-      ] ++ lib.optional bot.edge.enable {
+        {
         # the edge (src/edge/metrics.ts): refusals, per-shard status, reconnects, backpressure
         job_name = "interpunct-edge";
         static_configs = [{ targets = [ "127.0.0.1:${toString cfg.edgeMetricsPort}" ]; }];
-      } ++ [
+      }
         {
           job_name = "node";
           static_configs = [{ targets = [ "127.0.0.1:${toString config.services.prometheus.exporters.node.port}" ]; }];

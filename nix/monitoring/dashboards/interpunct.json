@@ -253,7 +253,7 @@
   {
    "id": 6,
    "type": "stat",
-   "title": "Bot RSS (all shards)",
+   "title": "Bot RSS (all bot processes)",
    "description": "",
    "datasource": {
     "type": "prometheus",
@@ -424,7 +424,7 @@
   {
    "id": 10,
    "type": "timeseries",
-   "title": "Gateway ping by shard",
+   "title": "Gateway ping by bot process",
    "description": "",
    "datasource": {
     "type": "prometheus",
@@ -467,7 +467,7 @@
      },
      "refId": "A",
      "expr": "interpunct_gateway_ping_seconds{job=\"interpunct\"}",
-     "legendFormat": "shard {{shard}}"
+     "legendFormat": "process {{process}}"
     }
    ]
   },
@@ -524,7 +524,7 @@
   {
    "id": 12,
    "type": "timeseries",
-   "title": "Gateway ready by shard",
+   "title": "Gateway ready by bot process",
    "description": "",
    "datasource": {
     "type": "prometheus",
@@ -567,7 +567,7 @@
      },
      "refId": "A",
      "expr": "interpunct_gateway_ready{job=\"interpunct\"}",
-     "legendFormat": "shard {{shard}}"
+     "legendFormat": "process {{process}}"
     }
    ]
   },
@@ -1031,7 +1031,7 @@
   {
    "id": 24,
    "type": "timeseries",
-   "title": "RSS by shard",
+   "title": "RSS by bot process",
    "description": "",
    "datasource": {
     "type": "prometheus",
@@ -1074,14 +1074,14 @@
      },
      "refId": "A",
      "expr": "process_resident_memory_bytes{job=\"interpunct\"}",
-     "legendFormat": "shard {{shard}}"
+     "legendFormat": "process {{process}}"
     }
    ]
   },
   {
    "id": 25,
    "type": "timeseries",
-   "title": "V8 heap used by shard",
+   "title": "V8 heap used by bot process",
    "description": "",
    "datasource": {
     "type": "prometheus",
@@ -1124,14 +1124,14 @@
      },
      "refId": "A",
      "expr": "nodejs_heap_bytes{job=\"interpunct\",kind=\"used\"}",
-     "legendFormat": "shard {{shard}}"
+     "legendFormat": "process {{process}}"
     }
    ]
   },
   {
    "id": 26,
    "type": "timeseries",
-   "title": "Event-loop lag p99 by shard",
+   "title": "Event-loop lag p99 by bot process",
    "description": "",
    "datasource": {
     "type": "prometheus",
@@ -1174,14 +1174,14 @@
      },
      "refId": "A",
      "expr": "nodejs_eventloop_lag_seconds{job=\"interpunct\",quantile=\"0.99\"}",
-     "legendFormat": "shard {{shard}}"
+     "legendFormat": "process {{process}}"
     }
    ]
   },
   {
    "id": 27,
    "type": "timeseries",
-   "title": "CPU by shard",
+   "title": "CPU by bot process",
    "description": "",
    "datasource": {
     "type": "prometheus",
@@ -1224,7 +1224,7 @@
      },
      "refId": "A",
      "expr": "rate(process_cpu_seconds_total{job=\"interpunct\"}[5m])",
-     "legendFormat": "shard {{shard}}"
+     "legendFormat": "process {{process}}"
     }
    ]
   },

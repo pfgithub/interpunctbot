@@ -75,9 +75,10 @@ receive() {
 healthy_since() {
   local since=$1 shards i f
   systemctl is-active -q interpunct.service || return 1
-  # the bot writes the shard count next to the heartbeats (with the edge, only it knows it)
+  # the edge (token, shards, REST proxy); socket-activated, so active once the bot connected
+  systemctl is-active -q interpunct-edge.service || return 1
+  # the bot writes the shard count it got from the edge next to the heartbeats
   shards=$(cat "$HEARTBEAT_DIR/shard-count" 2>/dev/null || true)
-  [[ $shards =~ ^[0-9]+$ ]] || shards=$(systemctl show -P Environment interpunct.service | tr ' ' '\n' | sed -n 's/^INTERPUNCT_TOTAL_SHARDS=//p')
   [[ $shards =~ ^[0-9]+$ ]] || return 1
   for ((i = 0; i < shards; i++)); do
     f=$HEARTBEAT_DIR/shard-$i

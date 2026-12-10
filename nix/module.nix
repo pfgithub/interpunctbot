@@ -1,9 +1,16 @@
 # NixOS module for the inter·punct bot: services.interpunct.
 #
 # What it sets up:
-#   - interpunct.service: migrations (ExecStartPre), then the discord.js ShardingManager,
-#     which forks one process per shard. DynamicUser, systemd credentials for secrets,
-#     state in /var/lib/interpunct, hardened (see "Hardening" below).
+#   - interpunct-edge.service: the only process with the bot token (src/edge). It runs the
+#     gateway shards (count from Discord's GET /gateway/bot, or edge.totalShards) and a REST
+#     proxy with a policy (allowed routes, mentions off unless asked, rate caps). Socket-
+#     activated: systemd owns /run/interpunct-edge/{rest,gateway}.sock (root:
+#     interpunct-edge-clients, 0660), so only members of that static group can connect.
+#   - interpunct.service: migrations (ExecStartPre), then the launcher (src/launcher.ts), which
+#     starts edge.botProcesses bot processes, each with its share of the shards. DynamicUser
+#     interpunct, in group interpunct-edge-clients, no token; state in /var/lib/interpunct,
+#     hardened (see "Hardening" below). It can't read the token file or the edge's /proc
+#     (another user, ProtectProc=invisible).
 #   - Postgres (database.createLocally): database + role `interpunct`, peer auth over the
 #     unix socket, no password anywhere.
 #   - interpunct-heartbeat.timer (heartbeat.enable): pings an external uptime monitor
@@ -15,26 +22,15 @@
 # /var/lib/interpunct-secrets: dir 0700, files 0400 root), created by the owner over SSH.
 # They are never in the repository or the Nix store (options are strings, and an assertion
 # rejects /nix/store paths). systemd hands each unit only the ones it needs:
-#   token           interpunct.service, LoadCredential (required: the unit fails without it)
+#   token           interpunct-edge.service, LoadCredential (required: the edge fails without
+#                   it). Readable only by that unit, never in the environment or the Nix store.
 #   listing/<site>  interpunct.service, a directory credential (only the files that exist)
 #   heartbeat-url   interpunct-heartbeat.service (ConditionPathExists: skipped without it)
 #   restic-password backup (ConditionPathExists: skipped without it), plus the storage
 #   + credentials   credentials (backup.* options)
 #
-# Token handling (plans/modernization.md, "Token isolation", stage 1):
-#   - the token is loaded with LoadCredential: readable only by this unit, never in the
-#     environment, never in the Nix store. Each shard reads it itself at login (src/config.ts);
-#     the ShardingManager doesn't get the token, so it isn't in any process's environment.
-#   - discord.js keeps the token in memory in every shard; that is accepted for stage 1.
-#
-# Stage 2 (edge.enable, Phase 6): the token goes to interpunct-edge.service only.
-#   - interpunct-edge.service (DynamicUser interpunct-edge, credential `token`): runs the
-#     gateway shards and a REST proxy with a policy (src/edge). Socket-activated: systemd
-#     owns /run/interpunct-edge/{rest,gateway}.sock (root:interpunct-edge-clients, 0660), so only
-#     members of the static group interpunct-edge-clients can connect.
-#   - interpunct.service (DynamicUser interpunct, in group interpunct-edge-clients, no token): starts
-#     edge.botProcesses bot processes, each with its share of the shards. It can't read the
-#     token file or the edge's /proc (another user, ProtectProc=invisible).
+# Token isolation (plans/modernization.md): the processes that parse user input (the bot)
+# never have the token; getting it takes a second exploit, into the edge's user.
 { config, lib, pkgs, ... }:
 
 let
@@ -54,7 +50,7 @@ let
     slashCommandServer = cfg.slashCommandServer;
   }));
 
-  # Node flags for every process (manager, shards, migrations).
+  # Node flags for the bot's processes (launcher, bot processes, migrations).
   nodeFlags = [
     "--disable-proto=delete"
     "--enable-source-maps"
@@ -72,12 +68,14 @@ let
     "--allow-fs-read=/var/lib/private/interpunct"
     "--allow-fs-write=/var/lib/private/interpunct"
   ] ++ cfg.extraNodeFlags;
-  # The sharding manager forks the shards. src/shardmanager.ts doesn't pass this flag on.
-  managerFlags = optional cfg.nodePermission "--allow-child-process";
+  # The launcher forks the bot processes; src/launcher.ts doesn't pass this flag on. The bot
+  # processes also get no eval()/new Function() (Postgres; better-sqlite3 would need it).
+  launcherFlags = optional cfg.nodePermission "--allow-child-process"
+    ++ [ "--disallow-code-generation-from-strings" ];
 
   # listing/<site> files become credentials `listing_<site>` (systemd loads every file in
   # the directory, so missing ones are simply absent)
-  credentials = optional (!cfg.edge.enable) "token:${cfg.tokenFile}" ++ [ "listing:${cfg.listingTokensDir}" ];
+  credentials = [ "listing:${cfg.listingTokensDir}" ];
   edgeSocketDir = "/run/interpunct-edge";
   # the edge's node flags: no fs access beyond the app and its credentials
   edgeNodeFlags = [
@@ -89,10 +87,7 @@ let
     "--allow-fs-read=${app}"
     "--allow-fs-read=%d"
   ];
-  # processes that serve metrics (port metricsPort + N): one per shard without the edge,
-  # one per bot process with it
   edgeSockets = [ "interpunct-edge-rest.socket" "interpunct-edge-gateway.socket" ];
-  metricsProcesses = if cfg.edge.enable then cfg.edge.botProcesses else cfg.totalShards;
 
   backupSecrets = [ cfg.backup.passwordFile ]
     ++ optional (cfg.backup.environmentFile != null) cfg.backup.environmentFile
@@ -142,12 +137,14 @@ let
     DevicePolicy = "closed";
     # IPAddressDeny/IPAddressAllow are not set: Discord's API and gateway are behind
     # Cloudflare anycast ranges that change, and the bot calls several third-party APIs.
-    # Stage 2 (plans/modernization.md) moves Discord traffic to a separate edge service.
+    # The bot has no token to use on Discord anyway; only the edge does.
   };
 in
 {
   imports = [
-    (lib.mkRenamedOptionModule [ "services" "interpunct" "shards" ] [ "services" "interpunct" "totalShards" ])
+    (lib.mkRemovedOptionModule [ "services" "interpunct" "shards" ] "Use services.interpunct.edge.totalShards (null: Discord's recommendation).")
+    (lib.mkRemovedOptionModule [ "services" "interpunct" "totalShards" ] "Use services.interpunct.edge.totalShards (null: Discord's recommendation).")
+    (lib.mkRemovedOptionModule [ "services" "interpunct" "edge" "enable" ] "The edge is the only layout; to go back, deploy an earlier commit.")
   ];
 
   options.services.interpunct = {
@@ -217,30 +214,16 @@ in
       '';
     };
 
-    totalShards = mkOption {
-      type = types.ints.positive;
-      default = 10;
-      description = ''
-        Total shard count, one process each (sets INTERPUNCT_TOTAL_SHARDS). Fixed at 10 for
-        now: Discord's recommended count (~20) wouldn't fit in 8 GB with one process per shard.
-      '';
-    };
-
+    # The edge (interpunct-edge.service, src/edge) and the bot processes behind it.
     edge = {
-      enable = mkOption {
-        type = types.bool;
-        default = false;
-        description = ''
-          Token isolation stage 2 (plans/modernization.md, Phase 6): run interpunct-edge.service,
-          which alone holds the token, runs the gateway shards and proxies REST calls through a
-          policy; the bot service gets no token. Off: the discord.js ShardingManager with the
-          token in every shard (stage 1).
-        '';
-      };
       botProcesses = mkOption {
         type = types.ints.positive;
         default = 2;
-        description = "Bot processes behind the edge; each gets the shards with id % botProcesses == its index.";
+        description = ''
+          Bot processes behind the edge; each gets the shards with id % botProcesses == its
+          index and serves its metrics on metricsPort + its index. Each holds the caches of its
+          guilds, so maxOldSpaceSize has to fit 1/botProcesses of them.
+        '';
       };
       totalShards = mkOption {
         type = types.nullOr types.ints.positive;
@@ -258,13 +241,6 @@ in
         default = 60;
         description = "Messages per channel per hour that may ping @everyone/@here or roles; past it the edge sends them without the ping.";
       };
-    };
-
-    metricsProcesses = mkOption {
-      type = types.int;
-      readOnly = true;
-      default = metricsProcesses;
-      description = "Number of processes serving metrics on metricsPort + N (set by the module).";
     };
 
     nodeEnv = mkOption {
@@ -428,13 +404,12 @@ in
       ];
 
       systemd.services.interpunct = {
-        description = "inter·punct Discord bot";
+        description = "inter·punct Discord bot (behind interpunct-edge, without the token)";
         wantedBy = [ "multi-user.target" ];
         wants = [ "network-online.target" ];
         after = [ "network-online.target" ] ++ optional cfg.database.createLocally "postgresql.target"
-          ++ optionals cfg.edge.enable edgeSockets;
-        requires = optional cfg.database.createLocally "postgresql.target"
-          ++ optionals cfg.edge.enable edgeSockets;
+          ++ edgeSockets;
+        requires = optional cfg.database.createLocally "postgresql.target" ++ edgeSockets;
         startLimitIntervalSec = 0; # keep retrying (Discord or DB outages)
 
         environment = {
@@ -444,12 +419,9 @@ in
           INTERPUNCT_PG_SOCKET_DIR = cfg.database.socketDir;
           INTERPUNCT_PG_DATABASE = cfg.database.name;
           INTERPUNCT_HEARTBEAT = "1";
-        } // (if cfg.edge.enable then {
           INTERPUNCT_EDGE_SOCKET_DIR = edgeSocketDir;
           INTERPUNCT_BOT_PROCESSES = toString cfg.edge.botProcesses;
-        } else {
-          INTERPUNCT_TOTAL_SHARDS = toString cfg.totalShards;
-        }) // lib.optionalAttrs (cfg.metricsPort != null) {
+        } // lib.optionalAttrs (cfg.metricsPort != null) {
           INTERPUNCT_METRICS_PORT = toString cfg.metricsPort;
         } // cfg.environment;
 
@@ -457,21 +429,20 @@ in
           Type = "exec";
           LoadCredential = credentials;
           ExecStartPre = "${node} ${lib.escapeShellArgs nodeFlags} ${app}/built/src/migrate.js";
-          ExecStart = "${node} ${lib.escapeShellArgs (nodeFlags ++ managerFlags ++ optional cfg.edge.enable "--disallow-code-generation-from-strings")} ${app}/built/src/shardmanager.js";
+          ExecStart = "${node} ${lib.escapeShellArgs (nodeFlags ++ launcherFlags)} ${app}/built/src/launcher.js";
           Restart = "always";
           RestartSec = 10;
           TimeoutStartSec = "5min"; # migrations
           TimeoutStopSec = 30;
-          # the manager and the shards; a crashed shard is respawned by the manager
+          # the launcher and the bot processes; a crashed bot process is restarted by the launcher
           KillMode = "control-group";
-        } // lib.optionalAttrs cfg.edge.enable {
           # may connect to the edge's sockets
           SupplementaryGroups = [ "interpunct-edge-clients" ];
         } // lib.optionalAttrs (cfg.memoryMax != null) { MemoryMax = cfg.memoryMax; };
       };
     }
 
-    (mkIf cfg.edge.enable {
+    {
       users.groups.interpunct-edge-clients = { };
 
       systemd.sockets = lib.genAttrs [ "interpunct-edge-rest" "interpunct-edge-gateway" ] (name: {
@@ -519,7 +490,7 @@ in
           MemoryMax = "1G";
         };
       };
-    })
+    }
 
     (mkIf cfg.database.createLocally {
       services.postgresql = {
@@ -550,12 +521,8 @@ in
           url=$(cat "$CREDENTIALS_DIRECTORY/url")
           now=$(date +%s)
           bad=""
-          ${if cfg.edge.enable then ''
           # the bot writes the shard count it got from the edge
           n=$(cat ${stateDir}/heartbeat/shard-count 2>/dev/null || echo 1)
-          '' else ''
-          n=${toString cfg.totalShards}
-          ''}
           for i in $(seq 0 $(( n - 1 ))); do
             f=${stateDir}/heartbeat/shard-$i
             if [ ! -f "$f" ]; then bad="$bad shard $i: no heartbeat;"; continue; fi

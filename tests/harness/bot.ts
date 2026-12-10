@@ -17,8 +17,8 @@ const require_ = createRequire(path.join(ROOT, "package.json"));
 
 export type BotProcess = {
 	proc: ChildProcess,
-	/** The edge process, when the bot runs behind one. */
-	edge?: ChildProcess,
+	/** The edge process (src/edge: the token, the shards, the REST policy). */
+	edge: ChildProcess,
 	/** Everything the edge printed so far. */
 	edgeOutput(): string,
 	/** The current test expects the edge to refuse requests (otherwise a refusal fails it). */
@@ -92,18 +92,13 @@ export type BotOptions = {
 	env?: Record<string, string>,
 	/**
 	 * Configure the bot the way the NixOS module does: settings in a JSON file without
-	 * secrets (INTERPUNCT_CONFIG_FILE), the token as a systemd-style credential
-	 * ($CREDENTIALS_DIRECTORY/token).
+	 * secrets (INTERPUNCT_CONFIG_FILE) and a systemd-style credentials directory
+	 * ($CREDENTIALS_DIRECTORY, without a token: only the edge has that).
 	 */
 	credentials?: boolean,
 	/**
-	 * Run the edge (src/edge: REST proxy + policy, holds the token) in front of the bot.
-	 * Default: on when TEST_EDGE=1.
-	 */
-	edge?: boolean,
-	/**
-	 * Run the bot the production way behind the edge: the launcher (src/shardmanager.ts)
-	 * starting this many bot processes. Needs `edge`.
+	 * Run the bot the production way: the launcher (src/launcher.ts) starting this many bot
+	 * processes.
 	 */
 	botProcesses?: number,
 	/** What the fake's GET /gateway/bot recommends (default 1). */
@@ -130,10 +125,8 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 	const dbPath = PG_URL
 		? "ipbot_test_" + path.basename(configDir).replace(/\W/g, "_").toLowerCase()
 		: path.join(configDir, "test.db");
-	const useEdge = opts.edge ?? process.env.TEST_EDGE === "1";
+	// the bot gets no token: only the edge (started below) has it
 	fs.writeFileSync(path.join(configDir, "config.json"), JSON.stringify({
-		// behind the edge the bot gets no token: only the edge has it
-		...(useEdge ? {} : { token: discord.token }),
 		owners: opts.owners ?? [],
 		// non-production builds only sync slash commands when this is set
 		slashCommandServer: "0",
@@ -142,7 +135,6 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 	}));
 	if (opts.credentials) {
 		fs.mkdirSync(path.join(configDir, "credentials"));
-		if (!useEdge) fs.writeFileSync(path.join(configDir, "credentials", "token"), discord.token + "\n");
 		fs.writeFileSync(path.join(configDir, "settings.json"), JSON.stringify({
 			owners: opts.owners ?? [],
 			slashCommandServer: "0",
@@ -158,15 +150,15 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 	const entry = path.join(ROOT, "built", "index.js");
 	if (!fs.existsSync(entry)) throw new Error("built/index.js missing: globalSetup should have run tsc");
 
+	// The edge, in front of the bot as in production: it has the token (its own credentials
+	// directory), runs the gateway shards against the fake and proxies the bot's REST calls.
 	let edgeOut = "";
-	let edge: ChildProcess | undefined;
 	const edgeSocketDir = path.join(configDir, "edge");
-	if (useEdge) {
-		// the edge gets its own credentials directory with the token
+	const edge: ChildProcess = await (async () => {
 		const edgeCreds = path.join(configDir, "edge-credentials");
 		fs.mkdirSync(edgeCreds);
 		fs.writeFileSync(path.join(edgeCreds, "token"), discord.token + "\n");
-		edge = spawn(process.execPath, [
+		const edgeProc = spawn(process.execPath, [
 			"--enable-source-maps", "--disable-proto=delete",
 			// as in production (nix/module.nix): no eval in the process with the token
 			"--disallow-code-generation-from-strings",
@@ -183,7 +175,6 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 			},
 			stdio: ["ignore", "pipe", "pipe"],
 		});
-		const edgeProc = edge;
 		await new Promise<void>((resolve, reject) => {
 			const onData = (b: Buffer) => {
 				edgeOut += b.toString();
@@ -193,7 +184,8 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 			edgeProc.stderr!.on("data", onData);
 			edgeProc.once("exit", code => reject(new Error(`edge exited (code ${code})\n${edgeOut}`)));
 		});
-	}
+		return edgeProc;
+	})();
 
 	let out = "";
 	const listeners = new Set<() => void>();
@@ -203,24 +195,23 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 			"--enable-source-maps",
 			// defence in depth (plans/modernization.md, "Security"): no __proto__ accessor,
 			// and on Postgres (production's database) no eval()/new Function(), like the
-			// shards (src/shardmanager.ts). better-sqlite3, the default test database,
+			// bot processes (src/launcher.ts). better-sqlite3, the default test database,
 			// builds its row objects with Function(), so the SQLite runs can't use the flag.
 			"--disable-proto=delete",
 			...(PG_URL ? ["--disallow-code-generation-from-strings"] : []),
 			"-r", path.join(__dirname, "no-network.cjs"),
 			...(opts.timerScale ? ["-r", path.join(__dirname, "fast-timers.cjs")] : []),
-			opts.botProcesses ? path.join(ROOT, "built", "src", "shardmanager.js") : entry,
+			opts.botProcesses ? path.join(ROOT, "built", "src", "launcher.js") : entry,
 		], {
 			cwd: opts.cwd ?? ROOT,
 			env: {
 				...process.env,
 				NODE_ENV: "test",
 				INTERPUNCT_CONFIG_DIR: configDir,
-				DISCORD_API_URL: discord.apiUrl,
 				TEST_EXTERNAL_HTTP: discord.baseUrl,
 				...(opts.timerScale ? { TEST_TIMER_SCALE: String(opts.timerScale) } : {}),
-				...(useEdge ? { INTERPUNCT_EDGE_SOCKET_DIR: edgeSocketDir } : {}),
-			...(opts.botProcesses ? { INTERPUNCT_BOT_PROCESSES: String(opts.botProcesses) } : {}),
+				INTERPUNCT_EDGE_SOCKET_DIR: edgeSocketDir,
+				...(opts.botProcesses ? { INTERPUNCT_BOT_PROCESSES: String(opts.botProcesses) } : {}),
 				...(opts.credentials ? {
 					INTERPUNCT_CONFIG_FILE: path.join(configDir, "settings.json"),
 					CREDENTIALS_DIRECTORY: path.join(configDir, "credentials"),

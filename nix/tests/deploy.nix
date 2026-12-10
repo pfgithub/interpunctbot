@@ -43,11 +43,12 @@ in
     services.interpunct = {
       enable = true;
       owners = [ "1" ];
-      totalShards = 1;
+      edge.botProcesses = 1;
       environment.DISCORD_API_URL = lib.mkDefault "http://127.0.0.1:${toString port}/api";
     };
     # the token appears only once the fake Discord runs; started by hand below
     systemd.services.interpunct.wantedBy = lib.mkForce [ ];
+    systemd.services.interpunct-edge.wantedBy = lib.mkForce [ ];
 
     services.openssh.enable = true;
     interpunct.deploy = {

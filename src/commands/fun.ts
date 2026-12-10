@@ -1287,8 +1287,8 @@ nr.globalCommand(
 			const stats = await allProcessStats(info.message.client);
 			totalServers = stats.reduce((t, s) => t + s.guilds, 0);
 			totalMembers = stats.reduce((t, s) => t + s.users, 0);
-			// one process (no ShardingManager, no edge) listed no shards before either
-			if (stats.length > 1 || info.message.client.shard) values = stats.map(s => ({a: s.ids, b: s.guilds}));
+			// one bot process lists no shards
+			if (stats.length > 1) values = stats.map(s => ({a: s.ids, b: s.guilds}));
 		}catch(ex){
 			console.log("failed to get shard stats", ex);
 		}

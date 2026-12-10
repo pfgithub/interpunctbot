@@ -9,7 +9,7 @@ import { useBot } from "../harness/bot";
 import { shardOf, snowflake } from "../harness/fake-discord";
 
 describe("edge with two shards", () => {
-	const t = useBot({ edge: true, shards: 2 });
+	const t = useBot({ shards: 2 });
 
 	/** A guild whose events go to `shard`. */
 	function guildOn(shard: number) {
@@ -101,7 +101,7 @@ describe("edge with two shards", () => {
 describe("edge with two bot processes", () => {
 	// this bot is process 0 of 2 (shard 0); the test plays process 1 (shard 1)
 	const metricsPort = 47000 + Math.floor(Math.random() * 2000);
-	const t = useBot({ edge: true, shards: 2, env: { INTERPUNCT_BOT_PROCESS: "0/2" }, edgeEnv: { INTERPUNCT_EDGE_METRICS_PORT: String(metricsPort) } });
+	const t = useBot({ shards: 2, env: { INTERPUNCT_BOT_PROCESS: "0/2" }, edgeEnv: { INTERPUNCT_EDGE_METRICS_PORT: String(metricsPort) } });
 
 	it("gives each process its shards, relays them, and only forwards presence and member requests", async () => {
 		expect(t.discord.identifies.map(i => i.shard)).toEqual([[0, 2]]);
@@ -158,7 +158,7 @@ describe("edge with two bot processes", () => {
 
 describe("edge with the launcher and two bot processes", () => {
 	// production layout: src/shardmanager.ts starts the bot processes, one shard each
-	const t = useBot({ edge: true, shards: 2, botProcesses: 2 });
+	const t = useBot({ shards: 2, botProcesses: 2 });
 
 	it("ip!stats counts every bot process's servers", async () => {
 		const made: { channel: any, member: any }[] = [];

@@ -439,7 +439,7 @@ client.on("ready", () => {
 
 	perr(SlashCommandManager.start(), "slash command manager");
 
-	if (isFirstProcess(client)) {
+	if (isFirstProcess()) {
 		startErrorReportRetention();
 		startGameRetention();
 		startGuildDeletionSweep(guildDeletionDeps);
@@ -449,11 +449,11 @@ client.on("ready", () => {
 setInterval(() => perr(updateActivity(), "activity update"), 30 * 60 * 1000); // update every 30 min
 
 // Feature-usage counters (src/usage.ts): each shard writes its own rows.
-startUsage(processId(client));
+startUsage(processId());
 // Prometheus metrics (src/metrics.ts): with INTERPUNCT_METRICS_PORT set, shard N serves
 // /metrics on 127.0.0.1:(port + N).
-setLogShard(processId(client));
-metrics.startMetrics(processId(client));
+setLogShard(processId());
+metrics.startMetrics(processId());
 // systemd stops the service with SIGTERM to every process in it (KillMode=control-group),
 // so each shard gets it directly. Write the counters gathered since the last flush, then
 // exit (the default SIGTERM action would exit at once).

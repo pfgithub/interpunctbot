@@ -44,36 +44,16 @@
         ];
       };
 
-      # A test variant: the production config with a test bot token, 2 shards,
-      # dev slash commands on the test server. See plans/deploy-runbook.md.
-      nixosConfigurations.interpunct-test = nixpkgs.lib.nixosSystem {
-        inherit system;
-        specialArgs = { inherit self; };
-        modules = [
-          self.nixosModules.interpunct
-          ./nix/agent-access.nix
-          ./nix/monitoring.nix
-          ./nix/deploy.nix
-          ./nix/hosts/interpunct/configuration.nix
-          ./nix/hosts/interpunct-test/configuration.nix
-          ./nix/hosts/interpunct/hardware-configuration.nix
-        ];
-      };
-
       checks.${system} = {
         package = self.packages.${system}.interpunct;
         website = self.packages.${system}.website;
         # Evaluates the whole host configuration (catches option/type errors without building it).
         host = pkgs.writeText "interpunct-host-toplevel"
           (builtins.unsafeDiscardStringContext self.nixosConfigurations.interpunct.config.system.build.toplevel.drvPath);
-        host-test = pkgs.writeText "interpunct-test-host-drv"
-          (builtins.unsafeDiscardStringContext self.nixosConfigurations.interpunct-test.config.system.build.toplevel.drvPath);
-        # Boots the module with Postgres in a VM against the fake Discord. Needs KVM
-        # (on machines without it: --option system-features "nixos-test kvm" falls back to
-        # slow TCG emulation).
+        # Boots the module (the edge with the token, two bot processes behind it) with Postgres
+        # in a VM against the fake Discord. Needs KVM (on machines without it:
+        # --option system-features "nixos-test kvm" falls back to slow TCG emulation).
         vm = pkgs.testers.runNixOSTest (import ./nix/tests/vm.nix { inherit self; });
-        # the same with the edge (Phase 6): token only in interpunct-edge.service
-        vm-edge = pkgs.testers.runNixOSTest (import ./nix/tests/vm.nix { inherit self; edge = true; });
         # Grafana behind Caddy's key gate, Prometheus and the exporters (nix/tests/monitoring.nix)
         vm-monitoring = pkgs.testers.runNixOSTest (import ./nix/tests/monitoring.nix { inherit self; });
         # The alert rules parse and fire when they should (nix/monitoring/alerts.test.yml).
