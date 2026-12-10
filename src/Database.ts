@@ -180,8 +180,6 @@ type NameScreeningField = string[];
 type ChannelOptions = { pinBottom?: string, lastestPinBottom?: Snowflake };
 // type SpeedrunField = { gameID: string; categoryID: string };
 
-const lock: { [key: string]: (() => void)[] } = {};
-
 // database should be initialized with every Info
 class Database {
 	guild: string;
@@ -208,31 +206,18 @@ class Database {
 	        return this._data;
 	    }
 
-	    let data = (await globalKnex!("guilds").where({ id: this.guild }))[0]; // THIS IS NOT THE RIGHT WAY
+	    const select = async () => (await globalKnex!("guilds").where({ id: this.guild }))[0] as Fields | undefined;
+	    let data = await select();
 	    if (!data) {
-	        if (lock[this.guild]) {
-	            await new Promise<void>(r => lock[this.guild].push(() => r()));
-	            return this.getOrLoadData();
-	        }
-	        lock[this.guild] = [];
-	        // we need a better way to do this
-	        try {
-	            data = await globalKnex!("guilds").insert({
-	                id: this.guild,
-	                prefix: "ip!",
-	            });
-	        } catch (er) {
-	            console.log(
-	                `no db entry was found for guild id ${this.guild}, but a new one could not be created because `,
-	                (er as Error)?.message,
-	            );
-	            throw new Error(
-	                `no db entry was found for guild id ${this.guild},`,
-	            );
-	        }
-	        const values = lock[this.guild];
-	        delete lock[this.guild];
-	        values.forEach(e => e());
+	        // Several handlers can load a new guild at once (on Postgres they raced and one
+	        // failed with a duplicate key). The insert is idempotent; then read the row back,
+	        // whoever created it.
+	        const [inserted] = await globalKnex!("guilds")
+	            .insert({ id: this.guild, prefix: "ip!" })
+	            .onConflict("id").ignore()
+	            .returning("*") as Fields[];
+	        data = inserted ?? await select();
+	        if (!data) throw new Error(`no db entry was found for guild id ${this.guild}`);
 	    }
 	    this._data = data;
 	    return this._data!;

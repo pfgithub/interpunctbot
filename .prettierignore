@@ -1,0 +1,7 @@
+# prettier is configured (.prettierrc.json) but the code base isn't
+# reformatted wholesale; format only files you're changing anyway.
+built
+docs
+node_modules
+package-lock.json
+words.json

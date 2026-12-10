@@ -745,8 +745,8 @@ async function getSavedValue(value: string): Promise<string | null> {
 // #{row,col}#fancylib|{version}|{persist_id}
 // example:
 // "#5,5#fancylib|r75n2p|5T+ud1r+Gv/YANrqe8fI0us1Mp88YUDgWq+/55EtMg0"
-function formatComponents(persist_id: string, components: ComponentSpec[]): d.APIActionRowComponent<d.APIMessageActionRowComponent>[] {
-	return components.map((button_row, y): d.APIActionRowComponent<d.APIMessageActionRowComponent> => {
+function formatComponents(persist_id: string, components: ComponentSpec[]): d.APIActionRowComponent<d.APIComponentInMessageActionRow>[] {
+	return components.map((button_row, y): d.APIActionRowComponent<d.APIComponentInMessageActionRow> => {
 		// if(Array.isArray(button_row))
 		// else check .kind eg dropdown
 		// (even though dropdown takes up an entire actionrow, for some reason you still
@@ -800,7 +800,7 @@ export async function sendCommandResponse(
 		const data: d.APIInteractionResponse = {
 			type: d.InteractionResponseType.DeferredChannelMessageWithSource,
 			data: {
-				flags: response.config.visibility === "private" ? d.MessageFlags.Ephemeral : 0,
+				flags: response.config.visibility === "private" ? d.MessageFlags.Ephemeral : 0 as d.MessageFlags,
 			},
 		};
 
@@ -831,7 +831,7 @@ export async function sendCommandResponse(
 			type: d.InteractionResponseType.ChannelMessageWithSource,
 			data: {
 				...formatMarkdownText(result.text),
-				flags: response.config.visibility === "private" ? d.MessageFlags.Ephemeral : 0,
+				flags: response.config.visibility === "private" ? d.MessageFlags.Ephemeral : 0 as d.MessageFlags,
 				components: result.components ? formatComponents(persist_id, result.components) : [],
 				attachments: result.attachments ? result.attachments.map((ach, index) => {
 					return {
@@ -925,7 +925,7 @@ async function sendButtonClickResponse(interaction: d.APIMessageComponentInterac
 			type: d.InteractionResponseType.ChannelMessageWithSource,
 			data: {
 				...formatMarkdownText(result.text),
-				flags: response.config.visibility === "private" ? d.MessageFlags.Ephemeral : 0,
+				flags: response.config.visibility === "private" ? d.MessageFlags.Ephemeral : 0 as d.MessageFlags,
 				components: result.components ? formatComponents(persist_id, result.components) : [],
 			},
 		};

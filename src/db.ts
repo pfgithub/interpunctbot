@@ -1,8 +1,8 @@
 import fs from "fs";
 import path from "path";
-import Knex from "knex";
+import { knex as Knex, type Knex as KnexT } from "knex";
 
-export let globalKnex: Knex<any, unknown[]> | undefined;
+export let globalKnex: KnexT<any, unknown[]> | undefined;
 let configText = "";
 try {
 	configText = fs.readFileSync(

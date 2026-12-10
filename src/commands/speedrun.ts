@@ -25,7 +25,6 @@ import MB, { TextBuilder } from "../MessageBuilder";
 import Info from "../Info";
 import { messages } from "../../messages";
 import * as nr from "../NewRouter";
-import fetch from "node-fetch";
 
 import moment from "moment";
 

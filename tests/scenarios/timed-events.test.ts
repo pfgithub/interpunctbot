@@ -11,11 +11,11 @@ describe("timed events maintenance", () => {
 	const t = useBot({ timerScale: 60 });
 
 	it("has a partial index on pending events", async () => {
-		const rows = await t.bot.query<{ sql: string }>(
-			"select sql from sqlite_master where type = 'index' and name = 'idx_timed_events_at2_pending'");
-		expect(rows.map(r => r.sql)).toEqual([
-			"CREATE INDEX idx_timed_events_at2_pending ON timed_events_at2 (time) WHERE completed = false",
-		]);
+		const rows = process.env.TEST_PG_URL
+			? await t.bot.query<{ sql: string }>("select indexdef as sql from pg_indexes where indexname = 'idx_timed_events_at2_pending'")
+			: await t.bot.query<{ sql: string }>("select sql from sqlite_master where type = 'index' and name = 'idx_timed_events_at2_pending'");
+		expect(rows).toHaveLength(1);
+		expect(rows[0].sql).toMatch(/ON (public\.)?timed_events_at2 .*\(("time"|time)\) WHERE \(?completed = false\)?$/);
 	});
 
 	it("purges completed events older than 7 days, keeps the rest", async () => {

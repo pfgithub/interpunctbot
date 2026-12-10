@@ -4,7 +4,6 @@ import discordMarkdownAny from "discord-markdown";
 import { mentionsIn, pingUsers } from "../mentions";
 import * as discord from "discord.js";
 import * as fsync from "fs";
-import htmlMinifier from "html-minifier";
 import { raw, safe } from "../../messages";
 import Database, { TicketConfig, TicketMessageType } from "../Database";
 import Info from "../Info";
@@ -930,15 +929,13 @@ function genLogMayError(messages: discord.Message[]) {
 		.join("\n");
 
 	// fsync.writeFileSync("___DELETE.html", messagesListSafe, "utf-8");
-	return htmlMinifier.minify(
-		docTemplate.replace(/{html\|(.+?)}/g, (a, txt) => {
-			if (txt === "navbar") return "";
-			if (txt === "content") return messagesListSafe;
-			if (txt === "sidebar") return "";
-			if (txt === "pagetitle") return "log";
-			return a;
-		}),
-	);
+	return docTemplate.replace(/{html\|(.+?)}/g, (a, txt) => {
+		if (txt === "navbar") return "";
+		if (txt === "content") return messagesListSafe;
+		if (txt === "sidebar") return "";
+		if (txt === "pagetitle") return "log";
+		return a;
+	});
 }
 
 function genLog(messages: discord.Message[]) {

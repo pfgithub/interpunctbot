@@ -1,7 +1,7 @@
 import { tryParse } from "../../Database";
 import client from "../../../bot";
 import { globalKnex } from "../../db";
-import { QueryBuilder } from "knex";
+import type { Knex } from "knex";
 import { callEventInternal, EventContent } from "./event_eval";
 import { ErrorContext, isExpectedDiscordError, reportError } from "./report_error";
 
@@ -14,7 +14,7 @@ ok so:
 - we could switch them to per-guild
 */
 
-const ourk = (): QueryBuilder<DBEvent, DBEvent[]> => globalKnex!<DBEvent, DBEvent[]>("timed_events_at2");
+const ourk = (): Knex.QueryBuilder<DBEvent, DBEvent[]> => globalKnex!<DBEvent, DBEvent[]>("timed_events_at2");
 
 export interface TimedEvent extends TimedEventExclSearch {
     // search can be used to for instance:

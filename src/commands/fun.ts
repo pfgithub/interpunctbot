@@ -15,7 +15,6 @@ import "./fun/trivia";
 import "./fun/spyfall";
 import { getGuilds, getMembers } from "../ShardHelper";
 import * as fsync from "fs";
-import fetch from "node-fetch";
 import { queueEvent } from "../fancy/lib/TimedEventsAt2";
 
 nr.addDocsWebPage(
@@ -874,7 +873,7 @@ export function shortenLink(longurl: string): Promise<PTRes> {
 			.catch(e => {
 				return resolve({ error: " " + e.toString() });
 			})
-			.then(res => {
+			.then((res: any) => {
 				if (!res.shortLink) {
 					return resolve({
 						error:
@@ -1157,8 +1156,8 @@ nr.globalCommand(
 		collectr.on("collect", msg_ => {
 			clxtrclxted(msg_).catch(() => {});
 		});
-		// only after the listeners are attached: a guess that arrived while this was
-		// awaited used to be collected with no "collect" listener and lost
+		// only after the handlers are registered: a guess that arrives while
+		// this request is in flight must not be dropped
 		await msg.channel.sendTyping();
 		return;
 	},

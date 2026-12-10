@@ -35,7 +35,6 @@ import {
 	getRankSuccessMessage,
 } from "./src/commands/role";
 import { getGuilds } from "./src/ShardHelper";
-import fetch from "node-fetch";
 import { deleteLogs } from "./src/commands/logging";
 import { sendPinBottom } from "./src/commands/channelmanagement";
 
@@ -738,11 +737,15 @@ async function onMessage(msg: Discord.Message | Discord.PartialMessage) {
 	{
 		const lcCutContent = msg.content.toLowerCase();
 
+		const guildPrefix = info.db ? await info.db.getPrefix() : "";
+		// Info's constructor loads the prefix asynchronously; set it here so replies
+		// never show the "@inter·punct " placeholder (a race, mostly seen on Postgres)
+		if (info.db) info.prefix = guildPrefix;
 		const allPrefixes = [
 			"<@" + client.user!.id + ">",
 			"<@!" + client.user!.id + ">",
 			...(!info.db ? ["ip!"] : ""),
-			info.db ? await info.db.getPrefix() : "",
+			guildPrefix,
 		];
 		const matchingPrefix = allPrefixes.find(prefix =>
 			lcCutContent.startsWith(prefix),

@@ -10,19 +10,23 @@ describe("boot", () => {
 		// GuildMembers / MessageContent are privileged). Changing them should be
 		// a deliberate decision, so they're pinned here.
 		const intents: number = t.discord.lastIdentify.intents;
+		// one name per bit: newer discord-api-types keep deprecated aliases
+		// (GuildBans = GuildModeration) after the current name, plus None = 0
+		const seen = new Set<number>();
 		const names = Object.entries(GatewayIntentBits)
-			.filter(([k, v]) => typeof v === "number" && isNaN(Number(k)) && (intents & v) === v)
+			.filter(([k, v]) => typeof v === "number" && v !== 0 && isNaN(Number(k)) && (intents & v) === v)
+			.filter(([, v]) => !seen.has(v as number) && !!seen.add(v as number))
 			.map(([k]) => k)
 			.sort();
 		expect(names).toMatchInlineSnapshot(`
 			[
 			  "DirectMessageReactions",
 			  "DirectMessages",
-			  "GuildBans",
-			  "GuildEmojisAndStickers",
+			  "GuildExpressions",
 			  "GuildMembers",
 			  "GuildMessageReactions",
 			  "GuildMessages",
+			  "GuildModeration",
 			  "Guilds",
 			  "MessageContent",
 			]
