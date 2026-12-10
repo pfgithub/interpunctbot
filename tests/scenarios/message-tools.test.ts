@@ -286,7 +286,12 @@ describe("message tools & info commands", () => {
 
 		it("viewmsgsource needs read access to that channel", async () => {
 			const s = setup();
-			const hidden = s.guild.addChannel("hidden", { overwrites: [{ id: s.guild.id, type: 0, allow: 0n, deny: Perm.ViewChannel }] });
+			// the bot may read #hidden, the member may not (the bot only gets messages from channels
+			// it can see; it doesn't keep other people's messages, so it fetches this one)
+			const hidden = s.guild.addChannel("hidden", { overwrites: [
+				{ id: s.guild.id, type: 0, allow: 0n, deny: Perm.ViewChannel },
+				{ id: t.discord.botUser.id, type: 1, allow: Perm.ViewChannel | Perm.ReadMessageHistory, deny: 0n },
+			] });
 			t.discord.deliverGuild(s.guild);
 			const secret = t.discord.userSends(hidden, s.owner, "secret");
 			expect(await run(s.general, s.member, `ip!viewmsgsource ${linkTo(s.guild, secret)}`)).toMatchInlineSnapshot(`

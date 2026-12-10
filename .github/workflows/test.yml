@@ -53,10 +53,14 @@ jobs:
                   cache: npm
             - name: Install
               run: npm ci
-            - name: Test through the edge
+            - name: Test through the edge, with the member/user cache swept every second
               run: npm test
               env:
                   TEST_EDGE: "1"
+                  # src/transport/cache.ts: production sweeps every 10 minutes, so the
+                  # normal run never does; this one sweeps all the time
+                  INTERPUNCT_CACHE_SWEEP_S: "1"
+                  INTERPUNCT_CACHE_ACTIVE_S: "1"
     test-postgres:
         # production runs Postgres; the default suite runs on SQLite
         runs-on: ubuntu-latest

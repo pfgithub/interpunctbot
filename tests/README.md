@@ -98,6 +98,12 @@ if its policy allows the call. A test fails if the edge refused anything, unless
 `tests/scenarios/edge.test.ts` plays a compromised bot against the edge's socket;
 `tests/edge/policy.test.ts` unit-tests the policy.
 
+The bot keeps members and users only while they're active (`src/transport/cache.ts`, swept
+every 10 minutes). To check nothing depends on a member staying cached, run with
+`INTERPUNCT_CACHE_SWEEP_S=1 INTERPUNCT_CACHE_ACTIVE_S=1` (CI's `test-edge` job does).
+Like Discord, the fake puts mentioned users (with their member) in `mentions` and answers
+gateway member requests (op 8) with one `GUILD_MEMBERS_CHUNK`.
+
 ## Website examples
 
 `tests/scenarios/docs-examples.test.ts` runs the website's examples (`src/docs/examples.ts`)

@@ -7,36 +7,15 @@ import { initializeTimedEvents } from "./src/fancy/lib/TimedEventsAt2";
 import { statePath } from "./src/paths";
 import { log } from "./src/log";
 import * as metrics from "./src/metrics";
+import { cacheOptions, noteActivity } from "./src/transport/cache";
 import { connectEdgeGateway, edgeRestOptions, edgeSocketDir, isFirstProcess } from "./src/transport/edge-client";
 const client = new Discord.Client({
 	// With INTERPUNCT_EDGE_SOCKET_DIR, REST goes through the edge (src/edge), which holds
 	// the token. Otherwise DISCORD_API_URL lets the test harness point the bot at a fake
 	// Discord. The gateway URL is fetched over REST, so this redirects the gateway too.
 	...(edgeRestOptions() ?? (process.env.DISCORD_API_URL ? { rest: { api: process.env.DISCORD_API_URL } } : {})),
-	// Memory (Phase 2b.3): keep only what features use. Guilds, channels, roles, emojis,
-	// members (rank/fun commands resolve members from cache, and member-count stats
-	// fetch all of them), users and reactions (tickets read rxn.users.cache) keep
-	// discord.js's defaults. Nothing reads presences, voice states, stickers, invites,
-	// bans, threads members, scheduled events, stage instances or application commands.
-	makeCache: Discord.Options.cacheWithLimits({
-		...Discord.Options.DefaultMakeCacheSettings,
-		MessageManager: 50, // per channel; default 200
-		PresenceManager: 0,
-		VoiceStateManager: 0,
-		GuildStickerManager: 0,
-		GuildInviteManager: 0,
-		GuildBanManager: 0,
-		GuildScheduledEventManager: 0,
-		StageInstanceManager: 0,
-		ThreadMemberManager: 0,
-		AutoModerationRuleManager: 0,
-		ApplicationCommandManager: 0,
-	}),
-	sweepers: {
-		...Discord.Options.DefaultSweeperSettings,
-		// messages not touched for an hour; reactions on them still arrive (Partials.Message)
-		messages: { interval: 900, lifetime: 3600 },
-	},
+	// Memory: what's cached and for how long (src/transport/cache.ts)
+	...cacheOptions(),
 	// Mentions are off unless a send opts in with users/roles (or, for text an
 	// admin with Mention Everyone set, parse). Raw REST sends (client.rest,
 	// interaction responses) don't get this default: they set allowed_mentions
@@ -105,6 +84,8 @@ if (!docsGenMode && edgeSocketDir()) {
 // Metrics hook points (src/metrics.ts). The transport swap (Phase 6) re-attaches these
 // to @discordjs/ws / @discordjs/rest.
 client.on("raw", (packet: {t?: string | null}) => metrics.gatewayEvent(packet.t));
+// before discord.js handles the packet: whose members/users the cache sweep keeps
+client.on("raw", noteActivity);
 client.on("shardReady", () => metrics.gatewayConnection("ready"));
 client.on("shardResume", () => metrics.gatewayConnection("resumed"));
 client.on("shardReconnecting", () => metrics.gatewayConnection("reconnecting"));

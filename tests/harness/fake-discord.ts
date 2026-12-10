@@ -451,8 +451,17 @@ export class FakeDiscord extends EventEmitter {
 		const guild = m.guild_id ? this.guilds.get(m.guild_id) : undefined;
 		const member = guild && !m.webhook_id ? guild.members.get(m.author.id) : undefined;
 		const { deleted: _d, reactions, ...rest } = m;
+		// like Discord: the users the content mentions (with their member, in a guild) and the
+		// roles; discord.js caches the mentioned users/members from these
+		const mentions = m.mentions.length ? m.mentions : [...new Set([...m.content.matchAll(/<@!?(\d+)>/g)].map(x => x[1]))]
+			.map(id => guild?.members.get(id))
+			.filter(mm => mm !== undefined)
+			.map(mm => ({ ...mm.user, member: { ...memberToApi(mm), user: undefined } }));
+		const mentionRoles = m.mention_roles.length ? m.mention_roles : [...m.content.matchAll(/<@&(\d+)>/g)]
+			.map(x => x[1]).filter(id => guild?.roles.some(r => r.id === id));
 		return {
 			...rest,
+			mentions, mention_roles: mentionRoles,
 			tts: false, mention_everyone: false,
 			reactions: reactions.map(r => ({
 				emoji: { id: null, name: r.emoji }, count: r.user_ids.length,
@@ -860,6 +869,17 @@ export class FakeDiscord extends EventEmitter {
 					this.presence = msg.d;
 					this.emit("presence", msg.d);
 					break;
+				case 8: { // request guild members: everything in one chunk (guild.members.fetch())
+					const guild = this.guilds.get(msg.d.guild_id);
+					if (!guild) break;
+					const ids: string[] | undefined = msg.d.user_ids === undefined ? undefined : [msg.d.user_ids].flat();
+					const members = [...guild.members.values()].filter(m => !ids || ids.includes(m.user.id));
+					this.dispatchTo(ws, "GUILD_MEMBERS_CHUNK", {
+						guild_id: guild.id, members: members.map(memberToApi),
+						chunk_index: 0, chunk_count: 1, ...(msg.d.nonce ? { nonce: msg.d.nonce } : {}),
+					});
+					break;
+				}
 				case 6: // resume: not supported, force a fresh identify
 					send({ op: 9, d: false });
 					break;
