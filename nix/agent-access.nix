@@ -2,8 +2,8 @@
 #
 # Those sessions can only make outbound HTTPS connections (through a proxy that allows
 # WebSocket upgrades), so SSH is carried inside a WebSocket: Caddy serves https://DOMAIN with a
-# Let's Encrypt certificate and hands the upgrade to a wstunnel server that may only connect to
-# this machine's own sshd. Access is still SSH-key authentication, with the session's own key,
+# Let's Encrypt certificate and hands /<pathPrefix>/ to websockify, which only forwards to this
+# machine's own sshd. The session's client is scripts/agent/ws-proxycommand.mjs. Access is still SSH-key authentication, with the session's own key,
 # listed in `authorizedKeys`. To revoke it, remove it there and redeploy, or just turn the VM off:
 # NixOS rewrites /root/.ssh/authorized_keys on every switch, so edit the option, not the file.
 #
@@ -29,7 +29,7 @@ in
     pathPrefix = mkOption {
       type = types.str;
       default = "ssh-tunnel";
-      description = "Only WebSocket upgrades under /<pathPrefix> are tunnelled; everything else gets 404.";
+      description = "Only requests under /<pathPrefix>/ reach websockify; everything else gets 404.";
     };
     authorizedKeys = mkOption {
       type = types.listOf types.str;
@@ -39,23 +39,21 @@ in
     port = mkOption {
       type = types.port;
       default = 8091;
-      description = "Loopback port for the wstunnel server behind Caddy.";
+      description = "Loopback port for websockify behind Caddy.";
     };
   };
 
   config = mkIf cfg.enable {
     users.users.root.openssh.authorizedKeys.keys = cfg.authorizedKeys;
 
-    systemd.services.interpunct-agent-wstunnel = {
-      description = "wstunnel server: SSH over WebSocket for agent access";
+    systemd.services.interpunct-agent-websockify = {
+      description = "websockify: SSH over WebSocket for agent access";
       wantedBy = [ "multi-user.target" ];
       after = [ "network.target" "sshd.service" ];
       serviceConfig = {
         ExecStart = lib.escapeShellArgs [
-          "${pkgs.wstunnel}/bin/wstunnel" "server"
-          "--restrict-to" "127.0.0.1:22"
-          "--restrict-http-upgrade-path-prefix" cfg.pathPrefix
-          "ws://127.0.0.1:${toString cfg.port}"
+          "${pkgs.python3Packages.websockify}/bin/websockify"
+          "127.0.0.1:${toString cfg.port}" "127.0.0.1:22"
         ];
         DynamicUser = true;
         Restart = "always";
@@ -68,7 +66,6 @@ in
         RestrictAddressFamilies = [ "AF_INET" "AF_INET6" ];
         CapabilityBoundingSet = "";
         SystemCallFilter = [ "@system-service" ];
-        MemoryDenyWriteExecute = true;
       };
     };
 
