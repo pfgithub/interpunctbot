@@ -1,5 +1,0 @@
-{
-	"extends": "@istanbuljs/nyc-config-typescript",
-	"require": "ts-node/register/type-check",
-	"reporter": ["lcov"]
-}

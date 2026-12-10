@@ -227,7 +227,7 @@ export function renderResultToResult(rr: RenderResult<unknown>, key: (a: string)
 					custom_id: fixID(custom_id),
 					disabled: itm.disabled,
 					emoji: itm.emoji,
-				};
+				} as d.APIButtonComponent;
 			}else if(itm.kind === "select") {
 				return {
 					type: 3,

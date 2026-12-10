@@ -315,7 +315,7 @@ describe("message tools & info commands", () => {
 			t.discord.deliverGuild(s.guild);
 			const start = t.discord.mark();
 			const [out] = await run(s.general, s.member, "ip!stats", 400);
-			expect(out.split("\n").map(l => l.replace(/\d[\d,.:hms]*/g, "N"))).toMatchInlineSnapshot(`
+			expect(out.split("\n").map((l: string) => l.replace(/\d[\d,.:hms]*/g, "N"))).toMatchInlineSnapshot(`
 				[
 				  "<@<user:member>>,  **Statistics**:",
 				  "> **Servers**: N total, N on this shard (id N). Serving about N users.",
