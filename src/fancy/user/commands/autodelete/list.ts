@@ -1,5 +1,6 @@
 import client from "../../../../../bot";
 import { printrule } from "../../../../commands/channelmanagement";
+import { pausedNote } from "../../../../autodeletePause";
 import Database from "../../../../Database";
 import { InteractionResponseNewMessage, Message, renderEphemeral, renderError, SlashCommand, SlashCommandElement, u } from "../../../fancylib";
 
@@ -43,7 +44,7 @@ export default function Command(): SlashCommandElement {
 				            rule, // {Command|"+escape("autodelete remove "+rule.id)+"}
 				        ) =>
 				            rule.id + " - " +
-							printrule(rule),
+							printrule(rule) + pausedNote(rule),
 				    )
 				    .join("\n"),),
             }), {visibility: "public"});

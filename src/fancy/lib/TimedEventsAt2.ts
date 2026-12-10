@@ -69,35 +69,33 @@ type DBEvent = {
 // ---- in-memory events (< MEMORY_THRESHOLD_MS) ----------------------------------------
 
 /** Pending in-memory timers by search string; an entry is removed when it fires or is canceled. */
-const memory_events = new Map<string, Set<NodeJS.Timeout>>();
+const memory_events = new Map<string, Map<NodeJS.Timeout, TimedEvent>>();
 
 function queueMemoryEvent(event: TimedEvent, from_now_ms: number): void {
     const at = Date.now() + from_now_ms;
     metrics.timedEventQueued("memory");
     const timer = setTimeout(() => {
-        const set = memory_events.get(event.search);
-        set?.delete(timer);
-        if(set?.size === 0) memory_events.delete(event.search);
-        metrics.timedEventMemoryDone();
+        forgetMemoryEvent(event.search, timer);
         metrics.timedEventStarted("memory", at);
         runEvent(event).catch(() => { /* runEvent reports its own errors */ });
     }, from_now_ms);
-    let set = memory_events.get(event.search);
-    if(!set) memory_events.set(event.search, set = new Set());
-    set.add(timer);
+    let timers = memory_events.get(event.search);
+    if(!timers) memory_events.set(event.search, timers = new Map());
+    timers.set(timer, event);
+}
+
+function forgetMemoryEvent(search: string, timer: NodeJS.Timeout): void {
+    const timers = memory_events.get(search);
+    if(!timers?.delete(timer)) return;
+    if(timers.size === 0) memory_events.delete(search);
+    clearTimeout(timer);
+    metrics.timedEventMemoryDone();
 }
 
 // ---- queue / cancel ------------------------------------------------------------------
 
 export async function cancelAllEventsForSearch(search: string): Promise<void> {
-    const timers = memory_events.get(search);
-    if(timers) {
-        memory_events.delete(search);
-        for(const t of timers) {
-            clearTimeout(t);
-            metrics.timedEventMemoryDone();
-        }
-    }
+    for(const timer of [...memory_events.get(search)?.keys() ?? []]) forgetMemoryEvent(search, timer);
     await ourk().where({
         completed: false,
         search: search,
@@ -107,6 +105,36 @@ export async function cancelAllEventsForSearch(search: string): Promise<void> {
         status: "CANCELED",
         completed_at_time: `${Date.now()}`,
     });
+}
+
+/**
+ * Cancel every pending autodelete (delete_message event) of a guild in one channel, in
+ * memory and in the database. Returns how many were canceled.
+ */
+export async function cancelDeletesInChannel(guild_id: string, channel_id: string): Promise<number> {
+    let n = 0;
+    for(const [search, timers] of [...memory_events]) {
+        for(const [timer, ev] of [...timers]) {
+            if(ev.for_guild === guild_id && ev.content.kind === "delete_message" && ev.content.channel_id === channel_id) {
+                forgetMemoryEvent(search, timer);
+                n++;
+            }
+        }
+    }
+    // a guild's pending rows (index on for_guild); the channel is inside the JSON
+    const rows = await ourk().where({for_guild: guild_id}).whereRaw("completed = false").select("id", "event");
+    const ids = rows.filter(r => {
+        const c = tryParse<EventContent>(r.event, {kind: "corrupted"});
+        return c?.kind === "delete_message" && c.channel_id === channel_id;
+    }).map(r => r.id);
+    for(let i = 0; i < ids.length; i += 500) {
+        n += await ourk().whereIn("id", ids.slice(i, i + 500)).whereRaw("completed = false").update({
+            completed: true,
+            status: "CANCELED",
+            completed_at_time: `${Date.now()}`,
+        });
+    }
+    return n;
 }
 
 export async function queueEvent(event: TimedEvent, from_now_ms: number): Promise<void> {

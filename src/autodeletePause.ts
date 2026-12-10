@@ -1,0 +1,87 @@
+// Autodelete rules in channels where the bot can't delete messages (it lacks Manage
+// Messages, or can't see the channel). Usually the server took the permission away instead
+// of removing the rule; every delete would fail. So, per rule and channel:
+//
+// - The caller checks the bot's permissions in the channel before queueing a delete (from
+//   the gateway cache: the guild's roles, the channel's overwrites and the bot's own member;
+//   Phase 6 keeps roles/permissions in its minimal cache).
+// - Denied, not paused yet: the delete is still queued (permission may be back by the time it
+//   is due; if not, the failure is an expected result, counted in metrics, not an error
+//   report). After PAUSE_AFTER_DENIALS denials in a row spanning at least PAUSE_AFTER_MS,
+//   with no allowed match in between, the rule is paused in that channel: stored in the
+//   rule (`paused_channels`, shown by `autodelete list`), no more deletes are queued there,
+//   and the pending ones are canceled. One short permission blip doesn't pause anything.
+// - Paused: matches are skipped without any REST call. The first match where the bot has the
+//   permission again resumes the rule there and queues that delete. No DMs to anyone.
+//
+// The denial counts are per process, in memory (the guild's messages are handled by one
+// shard); a restart starts them over, the pause itself is stored.
+import type Database from "./Database";
+import type { AutodeleteRule } from "./Database";
+import { cancelDeletesInChannel } from "./fancy/lib/TimedEventsAt2";
+import { log } from "./log";
+import * as metrics from "./metrics";
+
+const PAUSE_AFTER_DENIALS = 5;
+const PAUSE_AFTER_MS = 5 * 60 * 1000;
+const MAX_TRACKED = 10_000;
+
+type Denials = { count: number, windowPassed: boolean, timer: NodeJS.Timeout };
+const denials = new Map<string, Denials>();
+
+function forget(key: string): void {
+	const d = denials.get(key);
+	if (!d) return;
+	clearTimeout(d.timer);
+	denials.delete(key);
+}
+
+/**
+ * Decide whether to queue the delete for a message that matched `rule` in `channelId`.
+ * `canDelete`: whether the bot may delete it there now.
+ */
+export async function autodeleteAllowed(db: Database, guildId: string, rule: AutodeleteRule, channelId: string, canDelete: boolean): Promise<boolean> {
+	const key = `${guildId}:${rule.id}:${channelId}`;
+	const paused = rule.paused_channels?.includes(channelId) ?? false;
+	if (canDelete) {
+		forget(key);
+		if (paused && await db.setAutodeletePaused(rule.id, channelId, false)) {
+			metrics.autodeletePermission("resumed");
+			log.info("[autodelete] permission back, rule resumed", {guild: guildId, rule: rule.id, channel: channelId});
+		}
+		return true;
+	}
+	if (paused) {
+		metrics.autodeletePermission("skipped");
+		return false;
+	}
+	let d = denials.get(key);
+	if (!d) {
+		if (denials.size >= MAX_TRACKED) for (const k of [...denials.keys()]) forget(k);
+		const entry: Denials = { count: 0, windowPassed: false, timer: setTimeout(() => {
+			entry.windowPassed = true;
+		}, PAUSE_AFTER_MS) };
+		entry.timer.unref?.();
+		denials.set(key, d = entry);
+	}
+	d.count++;
+	if (d.count < PAUSE_AFTER_DENIALS || !d.windowPassed) {
+		metrics.autodeletePermission("denied");
+		return true;
+	}
+	forget(key);
+	if (await db.setAutodeletePaused(rule.id, channelId, true)) {
+		metrics.autodeletePermission("paused");
+		const canceled = await cancelDeletesInChannel(guildId, channelId);
+		log.info("[autodelete] no permission to delete, rule paused", {guild: guildId, rule: rule.id, channel: channelId, canceled});
+	}
+	return false;
+}
+
+/** For `autodelete list`: why and where a rule is paused, or "" if it isn't. */
+export function pausedNote(rule: AutodeleteRule): string {
+	const channels = rule.paused_channels ?? [];
+	if (channels.length === 0) return "";
+	return `\n  ⏸ Paused in ${channels.map(c => `<#${c}>`).join(", ")}: inter·punct needs the **Manage Messages** permission there. ` +
+		"It resumes by itself with the next matching message once it has it.";
+}

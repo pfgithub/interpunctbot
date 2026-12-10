@@ -194,8 +194,9 @@ describe("autodelete", () => {
 		expect(await errorsFor(s.guild.id)).toEqual([]);
 	});
 
-	it("losing Manage Messages after adding a rule is reported once per guild, with a count", async () => {
+	it("losing Manage Messages after adding a rule is an expected failure, not an error report", async () => {
 		// A server that takes away Manage Messages makes every delete fail with Missing Permissions.
+		// Pausing the rule after repeated denials is in autodelete-permissions.test.ts.
 		const s = setup();
 		await addRule(s, `1s channel <#${s.auto.id}>`);
 		const botRole = s.guild.roles.find(r => r.name === "inter·punct")!;
@@ -205,15 +206,7 @@ describe("autodelete", () => {
 		expect((await waitForDelete(msg)).status).toBe(403);
 		expect((await waitForDelete(msg2)).status).toBe(403);
 		await new Promise(r => setTimeout(r, 300));
-		const rows = await t.bot.query<any>("select * from error_reports where guild = ?", [s.guild.id]);
-		expect(rows.map(r => ({ source: r.source, message: r.message, count: r.count }))).toEqual([
-			{ source: "TEat2", message: "Missing Permissions", count: 2 },
-		]);
-		// ids only: never message content
-		expect(t.discord.redact(JSON.parse(rows[0].context))).toEqual({
-			kind: "delete_message", channel_id: "<channel:auto>", message_id: "<id>",
-		});
-		expect(Number(rows[0].last_seen)).toBeGreaterThanOrEqual(Number(rows[0].first_seen));
+		expect(await errorsFor(s.guild.id)).toEqual([]);
 	});
 });
 

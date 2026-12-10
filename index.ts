@@ -40,6 +40,7 @@ import { sendPinBottom } from "./src/commands/channelmanagement";
 import * as SlashCommandManager from "./src/SlashCommandManager";
 import { getPanelByInfo, encodePanel, displayPanel } from "./src/commands/fun/buttongames/paneleditor";
 import { cancelAllEventsForSearch, queueEvent, stopTimedEvents } from "./src/fancy/lib/TimedEventsAt2";
+import { autodeleteAllowed } from "./src/autodeletePause";
 import { discordErrorCode, reportError, startErrorReportRetention } from "./src/fancy/lib/report_error";
 import { startGameRetention } from "./src/retention";
 import { cancelGuildDeletion, type GuildDeletionDeps, scheduleGuildDeletion, startGuildDeletionSweep } from "./src/guildDeletion";
@@ -764,7 +765,7 @@ async function onMessage(msg: Discord.Message | Discord.PartialMessage) {
 					) {
 						// bypass rule
 						countEvent("message_content", "autodelete_donotdelete", info.guild.id);
-					} else {
+					} else if (await autodeleteAllowed(info.db, info.guild.id, rule, msg.channel.id, botCanDelete(info, msg))) {
 						await queueEvent({
 							for_guild: info.guild.id,
 							search: "AUTODELETE:"+info.raw_message.id,
@@ -867,6 +868,15 @@ async function onMessage(msg: Discord.Message | Discord.PartialMessage) {
 				.catch(e => log.error("command handler failed", {err: e}));
 		}
 	}
+}
+
+/**
+ * Whether the bot may delete `msg` now, from the cached permissions (guild roles, channel
+ * overwrites, its own member). Its own messages need no permission; unknown means yes.
+ */
+function botCanDelete(info: Info, msg: Discord.Message): boolean {
+	if (msg.author.id === client.user?.id) return true;
+	return info.myChannelPerms?.has([Discord.PermissionFlagsBits.ManageMessages, Discord.PermissionFlagsBits.ViewChannel]) ?? true;
 }
 
 // 'edit message' is also emitted when pinned messages update so we can use that instead

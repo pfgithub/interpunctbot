@@ -36,6 +36,11 @@ type OneAutodeleteRule<key extends keyof AutodeleteInfo> = {
 		exclude: Snowflake[],
 		include_only: Snowflake[],
 	},
+	/**
+	 * Channels where the rule is paused because the bot lacks Manage Messages there
+	 * (src/autodeletePause.ts). It resumes by itself on a match once the bot has it again.
+	 */
+	paused_channels?: Snowflake[],
 };
 export type AutodeleteRule = {
 	[key in keyof AutodeleteInfo]: AutodeleteInfo[key] & OneAutodeleteRule<key> & {id: number};
@@ -377,6 +382,19 @@ class Database {
 	    autodelete.rules.push(rule as AutodeleteRule);
 	    await this._setJson("autodelete", autodelete);
 	    return rule.id;
+	}
+	/** Pause or resume a rule in one channel; false if the rule is gone or nothing changed. */
+	async setAutodeletePaused(id: number, channel: Snowflake, paused: boolean): Promise<boolean> {
+	    const autodelete = await this.getAutodelete();
+	    const rule = autodelete.rules.find(r => r.id === id);
+	    if (!rule) return false;
+	    const current = rule.paused_channels ?? [];
+	    if (current.includes(channel) === paused) return false;
+	    const next = paused ? [...current, channel] : current.filter(c => c !== channel);
+	    if (next.length > 0) rule.paused_channels = next;
+	    else delete rule.paused_channels;
+	    await this._setJson("autodelete", autodelete);
+	    return true;
 	}
 	async removeAutodelete(id: number): Promise<boolean> {
 	    const autodelete = await this.getAutodelete();

@@ -58,6 +58,7 @@ export const EXPECTED_DISCORD_CODES: ReadonlySet<number> = new Set([
 	40033, // This message has already been crossposted
 	50001, // Missing Access: the bot left the server or can't see the channel any more
 	50007, // Cannot send messages to this user: a reminder to someone whose DMs are closed
+	50013, // Missing Permissions: the bot lost Manage Messages there (autodelete pauses itself, src/autodeletePause.ts)
 ]);
 
 export function isExpectedDiscordError(e: unknown): boolean {

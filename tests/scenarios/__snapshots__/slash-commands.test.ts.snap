@@ -17,6 +17,9 @@ Any messages sent by @Mee6 will be deleted after 10 seconds.
 **you**: https\\://tenor.com/ this message will be deleted
 Note\\: Autodelete rules set to \\<1 second will PM the user of the deleted message.
 
+== **When inter·punct can\\'t delete** ==
+Autodelete needs inter·punct to have the Manage Messages permission in the channel. If it loses it the​re and keeps failing for a few minutes, the rule pauses in that channel and \`@inter·punct autodelete list\` shows it as paused. Give inter·punct Manage Messages again and the rule resumes by itself with the next matching message.
+
 == **Commands** ==
 - \`@inter·punct autodelete add <duration eg. 10h 5min> <prefix|user|channel|role>\` — create an autodelete rule. autodelete rules will delete messages that match a certain rule, such as those from a specific user or in a specific channel.
 - \`@inter·punct autodelete list\` — list all autodelete rules on this server

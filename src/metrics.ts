@@ -297,6 +297,12 @@ export function timedEventStarted(store: "memory" | "db", scheduledAtMs: number)
 export function timedEventFinished(kind: string, result: "ok" | "error" | "expected_error"): void {
 	timedFired.inc({kind: /^[a-z_]{1,32}$/.test(kind) ? kind : "_other", result});
 }
+const autodeletePerm = new Counter("interpunct_autodelete_permission_total",
+	"Autodelete matches in a channel where the bot lacks Manage Messages (src/autodeletePause.ts): `denied` (queued anyway, the rule isn't paused yet), `skipped` (the rule is paused there), and the transitions `paused` / `resumed`.",
+	["state"]);
+export function autodeletePermission(state: "denied" | "skipped" | "paused" | "resumed"): void {
+	autodeletePerm.inc({state});
+}
 export function setTimedEventsDb(pending: number, overdue: number): void {
 	timedDb.set({state: "pending"}, pending);
 	timedDb.set({state: "overdue"}, overdue);

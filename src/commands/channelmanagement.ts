@@ -1,4 +1,5 @@
 import { mentionsIn, mentionsSetterCanSend } from "../mentions";
+import { pausedNote } from "../autodeletePause";
 import * as Discord from "discord.js";
 import { TextChannel } from "discord.js";
 import { assertNever, ilt, perr } from "../..";
@@ -245,6 +246,9 @@ Any messages sent by {Atmention|Mee6} will be deleted after 10 seconds.
 {ExampleUserMessageNoPfx|https://tenor.com/ this message will be deleted}
 Note: Autodelete rules set to <1 second will PM the user of the deleted message.
 
+{Heading|When inter·punct can't delete}
+Autodelete needs inter·punct to have the Manage Messages permission in the channel. If it loses it there and keeps failing for a few minutes, the rule pauses in that channel and {Command|autodelete list} shows it as paused. Give inter·punct Manage Messages again and the rule resumes by itself with the next matching message.
+
 {Heading|Commands}
 {CmdSummary|autodelete add}
 {CmdSummary|autodelete list}
@@ -327,7 +331,7 @@ nr.globalCommand(
 							"autodelete remove " +
 							rule.id +
 							"` - " +
-							printrule(rule),
+							printrule(rule) + pausedNote(rule),
 				    )
 				    .join("\n"),
 		);
