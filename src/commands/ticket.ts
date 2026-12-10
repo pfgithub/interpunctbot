@@ -1,6 +1,7 @@
 // oh my. this is what usingnamespace is for.
 //@ts-ignore
 import discordMarkdownAny from "discord-markdown";
+import { mentionsIn, pingUsers } from "../mentions";
 import * as discord from "discord.js";
 import * as fsync from "fs";
 import { raw, safe } from "../../messages";
@@ -172,6 +173,18 @@ function ticketSuggestions(ticketdata: TicketConfig, info: Info) {
 	return res;
 }
 
+/**
+ * Ticket texts may mention users and roles (the staff ping is usually a role),
+ * but @everyone/@here only if the setter has Mention Everyone. Texts stored
+ * before this check keep pinging what they mention.
+ */
+async function stripEveryoneUnlessAllowed(text: string, info: Info, what: string): Promise<string> {
+	if (!/@(everyone|here)/.test(text)) return text;
+	if (info.message.member?.permissions.has("MentionEveryone")) return text;
+	await info.warn("To include @everyone or @here in "+what+", you must have permission to MENTION_EVERYONE.");
+	return text.replace(/@(everyone|here)/g, "$1");
+}
+
 nr.globalCommand(
 	"/help/ticket/welcome",
 	"ticket welcome",
@@ -186,6 +199,7 @@ nr.globalCommand(
 	async ([msgtxt], info) => {
 		if (!info.db || !info.guild) return await info.error("pms");
 
+		msgtxt = await stripEveryoneUnlessAllowed(msgtxt, info, "the ticket welcome message");
 		const ticket = await info.db.getTicket();
 		ticket.main.joinmsg = msgtxt;
 		await info.db.setTicket(ticket);
@@ -248,6 +262,7 @@ nr.globalCommand(
 	async ([msgtxt], info) => {
 		if (!info.db || !info.guild) return await info.error("pms");
 
+		msgtxt = await stripEveryoneUnlessAllowed(msgtxt, info, "the ticket ping");
 		const ticket = await info.db.getTicket();
 		ticket.main.ping = msgtxt;
 		await info.db.setTicket(ticket);
@@ -961,7 +976,7 @@ async function sendChannelLogMayError(
 	const atchurl =
 		"https://interpunct.info/viewticket?page=" +
 		[...logMsg.attachments.values()][0].url;
-	await logMsg.edit("<@" + ticketOwnerID + ">'s ticket: " + atchurl);
+	await logMsg.edit({content: "<@" + ticketOwnerID + ">'s ticket: " + atchurl, allowedMentions: pingUsers(ticketOwnerID)});
 	return atchurl;
 }
 
@@ -1070,10 +1085,11 @@ async function closeTicketMayError(
 			// are you allowed to dm a partial user? this shouldn't be necessary if so
 			const owner_user = await ctx.guild.client.users.fetch(owner_id);
 
-			await owner_user.send(""
+			await owner_user.send({content: ""
 				+ "Your ticket in <#"+(ctx.ticket.main.invitation?.channel ?? ctx.guild.name)+"> was closed by "+closer.toString()+"."
-				+ (chanLogUrl != null ? "\nView Log: "+chanLogUrl : "")
-			);
+				+ (chanLogUrl != null ? "\nView Log: "+chanLogUrl : ""),
+			allowedMentions: pingUsers(closer.id),
+			});
 		}catch(e) {}
 	}
 
@@ -1117,6 +1133,19 @@ function getMsg(
 		.join(safe(user.username || "") || user.toString());
 }
 
+/** getMsg, pinging {Mention} and whatever the stored template mentions. */
+function getMsgPayload(
+	ctx: TicketCtx,
+	message: TicketMessageType,
+	user: discord.User | discord.PartialUser,
+): discord.MessageCreateOptions {
+	const template = ctx.ticket.main.messages?.[message] || default_messages[message];
+	return {
+		content: getMsg(ctx, message, user),
+		allowedMentions: mentionsIn(template, template.includes("{Mention}") ? [user.id] : []),
+	};
+}
+
 async function createTicket(
 	creator: discord.User | discord.PartialUser,
 	ctx: TicketCtx,
@@ -1134,7 +1163,7 @@ async function createTicket(
 		ch => ch.name === channelName,
 	) as discord.TextChannel;
 	if (foundch) {
-		const dbljoin = await foundch.send(getMsg(ctx, "doublejoin", creator));
+		const dbljoin = await foundch.send(getMsgPayload(ctx, "doublejoin", creator));
 		try {
 			await dbljoin.react(rxn.emoji);
 		}catch(e) {}
@@ -1147,14 +1176,16 @@ async function createTicket(
 		permissionOverwrites: ncperms,
 		topic: "~ " + creator.toString() + "'s ticket",
 	});
-	const hedrmsg = await cre8tedchan.send(
-		creator.toString() +
+	const hedrmsg = await cre8tedchan.send({
+		content: creator.toString() +
 			", " +
 			(ctx.ticket.main.joinmsg ||
 				"No join message has been set. Set one with `ticket welcome <Welcome message…>`"
 			) + (ctx.ticket.main.transcripts || ctx.ticket.main.logs ?
 				"\n\nMessages sent in this channel will be logged and visible to moderators." : ""),
-	);
+		// the creator, plus whatever the welcome message mentions
+		allowedMentions: mentionsIn(ctx.ticket.main.joinmsg ?? "", [creator.id]),
+	});
 	const hndlfn = async () => {
 		if ((cre8tedchan as any).__IS_DELETED) return;
 		if ((cre8tedchan.topic || "").startsWith("~")) {
@@ -1267,7 +1298,8 @@ export async function onMessage(
 				"active",
 			);
 			if (ticketData.main.ping) {
-				await msg.channel.send(ticketData.main.ping);
+				// the staff ping: whoever it mentions (usually a role)
+				await msg.channel.send({content: ticketData.main.ping, allowedMentions: mentionsIn(ticketData.main.ping)});
 			}
 		}
 	}
@@ -1313,7 +1345,7 @@ export async function onMessageReactionAdd(
 			chaname !== "ticket-" + usr.id &&
 			!chaname.startsWith("closing-")
 		) {
-			await rxn.message.channel.send(getMsg(ctx, "selfassign", usr));
+			await rxn.message.channel.send(getMsgPayload(ctx, "selfassign", usr));
 			return true;
 		}
 		if (

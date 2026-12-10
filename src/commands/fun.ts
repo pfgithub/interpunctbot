@@ -747,8 +747,6 @@ export async function getMsgFrom(
 			encodeURIComponent(link.substring(1, link.length - 1)),
 		{ redirect: "manual" },
 	);
-	console.log(resultraw);
-	console.log(resultraw.headers.get("location"));
 	const hgl = resultraw.headers.get("location");
 	if (!hgl) {
 		await info.error("Error 0x1fA4v43");
@@ -877,7 +875,6 @@ export function shortenLink(longurl: string): Promise<PTRes> {
 				return resolve({ error: " " + e.toString() });
 			})
 			.then(res => {
-				console.log(res);
 				if (!res.shortLink) {
 					return resolve({
 						error:

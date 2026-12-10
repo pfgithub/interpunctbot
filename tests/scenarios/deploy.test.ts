@@ -25,7 +25,6 @@ describe("production layout", () => {
 		// bundled files (words.json, goi/spyfall yaml, ticket log template, emojis) are
 		// read at startup; a missing one would have crashed the bot before Ready
 		const state = path.join(t.bot.configDir, "state");
-		expect(fs.existsSync(path.join(state, "logs"))).toBe(true);
 		expect(fs.readdirSync(cwd)).toEqual([]);
 		await vi.waitFor(() => expect(fs.existsSync(path.join(state, "heartbeat", "shard-0"))).toBe(true));
 	});

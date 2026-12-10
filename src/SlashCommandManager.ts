@@ -1,3 +1,4 @@
+import { ownGet } from "./safekeys";
 import client from "../bot";
 import * as discord from "discord.js";
 import { ilt, logCommand, production } from "..";
@@ -5,7 +6,6 @@ import { globalConfig } from "./config";
 import Info, {MessageLike} from "./Info";
 import { ginteractionhandler, globalCommandNS, globalDocs } from "./NewRouter";
 import deepEqual from "deep-equal";
-import * as util from "util";
 import * as d from "discord-api-types/v10";
 import { registerFancylib } from "./fancy/fancyhmr";
 import { textinput_handlers } from "./commands/fun/buttongames/tictactoe";
@@ -33,6 +33,20 @@ export function enterSafeMode(emsg: string, value: d.APIInteractionResponse | d.
 	}));
 }
 
+// Raw REST sends don't get the client's allowedMentions default (bot.ts), so
+// default to no pings here too. A response that should ping sets its own.
+function withNoPingsDefault<T>(body: T): T {
+	if (body == null || typeof body !== "object") return body;
+	if ("allowed_mentions" in body) return body;
+	return {...body, allowed_mentions: {parse: []}};
+}
+function responseWithNoPingsDefault<T extends {type: number, data?: unknown}>(value: T): T {
+	if (value.type !== d.InteractionResponseType.ChannelMessageWithSource
+	&& value.type !== d.InteractionResponseType.UpdateMessage) return value;
+	if (value.data == null) return value;
+	return {...value, data: withNoPingsDefault(value.data)};
+}
+
 export class InteractionHelper {
     raw_interaction: d.APIInteraction | d.APIModalSubmitInteraction;
     has_ackd: boolean;
@@ -45,6 +59,7 @@ export class InteractionHelper {
     }
     async sendRaw(value: d.APIInteractionResponse | d.APIModalInteractionResponse): Promise<void> {
     	if(this.has_ackd) throw new Error("cannot double interact");
+		value = responseWithNoPingsDefault(value);
 		const iltres = await ilt(client.rest.post(Routes.interactionCallback(this.raw_interaction.id, this.raw_interaction.token), {
 			body: value,
 		}), "interaction sendraw");
@@ -60,7 +75,7 @@ export class InteractionHelper {
     }
     async editOriginal(value: unknown): Promise<void> {
     	await client.rest.patch(Routes.webhookMessage(this.raw_interaction.application_id, this.raw_interaction.token, "@original"), {
-			body: value,
+			body: withNoPingsDefault(value),
 		});
     }
     async delete(): Promise<void> {
@@ -124,7 +139,7 @@ async function handle_interaction_routed(info: Info, route_name: string, route: 
 		}
 		const optnme = opt0.name;
 
-		const next_route = route.subcommands[optnme];
+		const next_route = ownGet<SlashCommandRoute>(route.subcommands, optnme);
 		if(!next_route) return await info.error(info.tag`Subcommand ${optnme} not found. This should never happen.`);
 
 		return await handle_interaction_routed(info, optnme, next_route, opt0.options ?? [], interaction);
@@ -166,12 +181,13 @@ async function handle_interaction_routed(info: Info, route_name: string, route: 
 async function do_handle_interaction(interaction: d.APIInteraction) {
 	const startTime = Date.now();
 
-	logCommand(interaction.guild_id, interaction.channel_id, false, interaction.user?.id, 
-		(interaction.type === 2 ? "/"+interaction.data.name : "@"+interaction.type)+": "+JSON.stringify(interaction.data)
+	logCommand(interaction.guild_id, interaction.channel_id, interaction.member?.user.id ?? interaction.user?.id,
+		interaction.type === 2 ? "/"+interaction.data.name : "@"+interaction.type,
 	);
 
 	if(interaction.type === d.InteractionType.ApplicationCommandAutocomplete) {
-		let route = slash_command_router[interaction.data.name];
+		let route = ownGet(slash_command_router, interaction.data.name);
+		if(!route) return; // *do not reply to the request*
 		let options = interaction.data.options ?? [];
 		while('subcommands' in route) {
 			if(options.length !== 1) return; // *do not reply to the request*
@@ -180,7 +196,7 @@ async function do_handle_interaction(interaction: d.APIInteraction) {
 			&& opt0.type !== d.ApplicationCommandOptionType.SubcommandGroup) return; // *do not reply to the request*
 			const optnme = opt0.name;
 
-			const next_route = route.subcommands[optnme];
+			const next_route: SlashCommandRoute | undefined = ownGet<SlashCommandRoute>(route.subcommands, optnme);
 			if(!next_route) return; // *do not reply to the request*
 
 			route = next_route;
@@ -202,8 +218,6 @@ async function do_handle_interaction(interaction: d.APIInteraction) {
 	}
     
 	if(interaction.type === d.InteractionType.MessageComponent || interaction.type === d.InteractionType.ModalSubmit) {
-		console.log(interaction);
-
 		const guild = client.guilds.cache.get(interaction.guild_id)!;
 		const channel = client.channels.cache.get(interaction.channel_id)! as discord.Message["channel"];
 		// @ts-expect-error
@@ -240,10 +254,10 @@ async function do_handle_interaction(interaction: d.APIInteraction) {
 			const data = interaction.data;
 
 			const idv = data.custom_id.split("|")[0]!.replace(/^#.+?#/, "");
-			const inh = ginteractionhandler[idv];
+			const inh = ownGet(ginteractionhandler, idv);
 			// note: does not check for channel view perms
 			if(inh) {
-				const result = await ilt(inh.handle(info, data.custom_id), "button click on "+data.custom_id);
+				const result = await ilt(inh.handle(info, data.custom_id), "button click on "+idv);
 				if(result.error) {
 					if(result.error.message.includes("Invalid Form Body")) {
 						return await info.error("An internal error occured while handling this button click."
@@ -277,7 +291,6 @@ async function do_handle_interaction(interaction: d.APIInteraction) {
     
 	const data = interaction.data;
 
-	console.log("Got interaction: ", util.inspect(interaction.data, false, null, true));
 	// construct an info object
 	const guild = client.guilds.cache.get(interaction.guild_id)!;
 	const channel = client.channels.cache.get(interaction.channel_id)! as discord.Message["channel"];
@@ -320,7 +333,7 @@ async function do_handle_interaction(interaction: d.APIInteraction) {
 		});
 	}
 	if(interaction.data.type === d.ApplicationCommandType.Message) {
-		const route = context_menu_command_router.message[interaction.data.name];
+		const route = ownGet(context_menu_command_router.message, interaction.data.name);
 		if(!route) return await interaction_helper.replyHiddenHideCommand("× Unsupported interaction / This command should not exist");
 		return await route.handler(info, {
 			message: interaction.data.resolved.messages[interaction.data.target_id],
@@ -331,7 +344,7 @@ async function do_handle_interaction(interaction: d.APIInteraction) {
 		return await interaction_helper.replyHiddenHideCommand("× This type of command is not yet supported.");
 	}
     
-	const route = slash_command_router[data.name];
+	const route = ownGet(slash_command_router, data.name);
 	if(!route) return await info.error("Unsupported interaction / This command should not exist.");
 
 	return await handle_interaction_routed(info, data.name, route, interaction.data.options || [], interaction_helper);

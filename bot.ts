@@ -10,6 +10,11 @@ const client = new Discord.Client({
 	// DISCORD_API_URL lets the test harness point the bot at a fake Discord.
 	// The gateway URL is fetched over REST, so this redirects the gateway too.
 	...(process.env.DISCORD_API_URL ? { rest: { api: process.env.DISCORD_API_URL } } : {}),
+	// Mentions are off unless a send opts in with users/roles (or, for text an
+	// admin with Mention Everyone set, parse). Raw REST sends (client.rest,
+	// interaction responses) don't get this default: they set allowed_mentions
+	// themselves. See plans/modernization.md, "Security".
+	allowedMentions: { parse: [] },
 	partials: [
 		Discord.Partials.User,
 		Discord.Partials.Message, // why? i don't want partial messages? so confused

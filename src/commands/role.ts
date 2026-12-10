@@ -1,4 +1,5 @@
 import * as nr from "../NewRouter";
+import { isPrototypeKey } from "../safekeys";
 import Info, { permTheyCanManageRole, permWeCanManageRole } from "../Info";
 import * as Discord from "discord.js";
 import { andlist, messages, orlist, raw, safe } from "../../messages";
@@ -126,8 +127,6 @@ ip!rank @user gold pot
 			return;
 		}
 
-		console.log("checking manage role permissions. args: `"+name+"`, "+role.toString());
-
 		if (!(await permTheyCanManageRole(role, info))) return;
 		if (!(await permWeCanManageRole(role, info))) return;
 
@@ -137,6 +136,8 @@ ip!rank @user gold pot
 				"error",
 			);
 
+		if (isPrototypeKey(name.toLowerCase()))
+			return await info.error("That name is reserved. Pick a different name.");
 		const qr = await info.db.getQuickrank();
 		if (qr.nameAlias[name.toLowerCase()]) {
 			await info.docs("/errors/name/already/used/todo", "error");
@@ -341,7 +342,6 @@ nr.globalCommand(
 		const arrowSplit = info.raw_interaction ? info.raw_interaction.options.map(opt => (
 			'value' in opt ? "" + opt.value || "" : "!!ERROR:"+opt.type+"!!"
 		)) : cmd.split("->");
-		console.log(arrowSplit);
 		if (arrowSplit.length !== 2) {
 			await info.error("Usage: quickrank add provides @role1 -> @role2");
 			return;

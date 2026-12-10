@@ -77,7 +77,20 @@ export type BotOptions = {
 	 * ($CREDENTIALS_DIRECTORY/token).
 	 */
 	credentials?: boolean,
+	/** Runs after migrations, before the bot starts (e.g. to seed rows with `query`). */
+	beforeStart?: (query: BotProcess["query"]) => Promise<void>,
 };
+
+async function queryDb(dbPath: string, sql: string, bindings: unknown[] = []): Promise<any[]> {
+	const Knex = require_("knex");
+	const knex = Knex(knexConfig(dbPath));
+	try {
+		const res = await knex.raw(sql, bindings);
+		return PG_URL ? res.rows : res;
+	} finally {
+		await knex.destroy();
+	}
+}
 
 export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Promise<BotProcess> {
 	const configDir = fs.mkdtempSync(path.join(os.tmpdir(), "ipbot-test-"));
@@ -105,6 +118,7 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 		test: knexConfig(dbPath),
 	}));
 	await migrate(dbPath);
+	await opts.beforeStart?.((sql, bindings) => queryDb(dbPath, sql, bindings));
 
 	const entry = path.join(ROOT, "built", "index.js");
 	if (!fs.existsSync(entry)) throw new Error("built/index.js missing: globalSetup should have run tsc");
@@ -112,6 +126,8 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 	let out = "";
 	const proc = spawn(process.execPath, [
 		"--enable-source-maps",
+		// defence in depth (plans/modernization.md, "Security"): no __proto__ accessor
+		"--disable-proto=delete",
 		"-r", path.join(__dirname, "no-network.cjs"),
 		...(opts.timerScale ? ["-r", path.join(__dirname, "fast-timers.cjs")] : []),
 		entry,
@@ -171,16 +187,7 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 				check();
 			});
 		},
-		async query(sql, bindings = []) {
-			const Knex = require_("knex");
-			const knex = Knex(knexConfig(dbPath));
-			try {
-				const res = await knex.raw(sql, bindings);
-				return PG_URL ? res.rows : res;
-			} finally {
-				await knex.destroy();
-			}
-		},
+		query: (sql, bindings) => queryDb(dbPath, sql, bindings),
 		async stop() {
 			if (exited === undefined) {
 				const gone = new Promise(r => proc.once("exit", r));
@@ -221,7 +228,13 @@ export function useBot(opts: BotOptions = {}): { discord: FakeDiscord, bot: BotP
 		if (ctx.bot) outputMark = ctx.bot.output().length;
 		if (ctx.discord) {
 			const unhandled = ctx.discord.unhandled.splice(0);
+			const pings = ctx.discord.pings.splice(0);
+			const pingsAllowed = ctx.discord.pingsAllowed;
+			ctx.discord.pingsAllowed = false;
 			expect(unhandled.map(c => `${c.method} ${c.path}`), "bot called REST routes the fake Discord doesn't implement").toEqual([]);
+			if (!pingsAllowed) {
+				expect(ctx.discord.redact(pings), "bot sent messages that would ping @everyone/@here or a role; call t.discord.allowPings() if intended").toEqual([]);
+			}
 		}
 	});
 

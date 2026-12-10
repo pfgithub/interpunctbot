@@ -243,8 +243,8 @@ in
       enable = mkEnableOption "nightly pg_dump backups to S3-compatible storage (restic)";
       repository = mkOption {
         type = types.str;
-        example = "s3:https://ewr1.vultrobjects.com/interpunct-backups/db";
-        description = "restic repository.";
+        example = "s3:https://hel1.your-objectstorage.com/interpunct-backups/db";
+        description = "restic repository on any S3-compatible storage (Hetzner or Vultr Object Storage, …).";
       };
       passwordFile = mkOption {
         type = types.str;
@@ -266,7 +266,7 @@ in
       };
       pruneOpts = mkOption {
         type = types.listOf types.str;
-        default = [ "--keep-daily 7" "--keep-weekly 5" "--keep-monthly 12" ];
+        default = [ "--keep-daily 60" ]; # owner decision: daily backups kept 60 days
         description = "restic forget options (retention).";
       };
     };

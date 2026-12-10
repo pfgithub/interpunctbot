@@ -1,4 +1,5 @@
-# The production host. Placeholders are marked PLACEHOLDER; the runbook
+# The production host: a cloud VM at Hetzner (Helsinki) or Vultr (Atlanta); nothing here is
+# provider-specific except hardware-configuration.nix. Placeholders are marked PLACEHOLDER; the runbook
 # (plans/deploy-runbook.md) says how to fill them in.
 { config, lib, pkgs, modulesPath, ... }:
 
@@ -41,7 +42,9 @@ in
 
     backup = lib.mkIf (haveSecret "restic-password" && haveSecret "restic-s3-env") {
       enable = true;
-      repository = "s3:https://PLACEHOLDER_REGION.vultrobjects.com/PLACEHOLDER_BUCKET/interpunct-db";
+      # any S3-compatible endpoint, e.g. https://hel1.your-objectstorage.com (Hetzner) or
+      # https://<region>.vultrobjects.com (Vultr); preferably a different location than the server
+      repository = "s3:https://PLACEHOLDER_S3_ENDPOINT/PLACEHOLDER_BUCKET/interpunct-db";
       passwordFile = config.age.secrets.restic-password.path;
       environmentFile = config.age.secrets.restic-s3-env.path;
     };

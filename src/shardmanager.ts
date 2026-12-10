@@ -14,9 +14,15 @@ if (!readToken())
 const totalShards = process.env.INTERPUNCT_TOTAL_SHARDS ? +process.env.INTERPUNCT_TOTAL_SHARDS : 40;
 const manager = new ShardingManager(appPath("built/index.js"), {
 	totalShards,
-	// pass this process's node flags (--disable-proto, --permission, …) on to the shards,
-	// except the right to start processes, which only the manager needs
-	execArgv: process.execArgv.filter(arg => !arg.startsWith("--inspect") && arg !== "--allow-child-process"),
+	// Shards always run without the __proto__ accessor (defence in depth; the bot must
+	// keep working under it, the test harness runs with it too). They also get this
+	// process's other node flags (--permission, …), except the right to start
+	// processes, which only the manager needs.
+	execArgv: [
+		"--disable-proto=delete",
+		...process.execArgv.filter(arg =>
+			!arg.startsWith("--inspect") && arg !== "--allow-child-process" && !arg.startsWith("--disable-proto")),
+	],
 });
 
 manager.spawn({timeout: -1}).catch(e => console.log("spawn error", e));

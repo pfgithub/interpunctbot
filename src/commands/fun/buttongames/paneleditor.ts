@@ -1,4 +1,5 @@
 import { URL } from "url";
+import { isPrototypeKey } from "../../../safekeys";
 import { assertNever } from "../../../..";
 import { globalKnex } from "../../../db";
 import * as nr from "../../../NewRouter";
@@ -221,8 +222,6 @@ async function savePanelScreenState(info: Info, mode: "save" | "load" | "send"):
 		}).orderBy("last_updated", "desc").limit(10),
 	]) as [{name: string, last_updated: number, created_by: string}[], {name: string, last_updated: number, created_by: string}[]];
 
-	console.log("Guild panels:", guild_panels);
-	console.log("User panels:", user_panels);
 
 	// const save_res = exec("savePanel", {
 	// 	mode,
@@ -583,6 +582,9 @@ function newRender(state: PanelState): RenderResult<PanelState> {
 										// we should upgrade to slash command mentions
 										// https://discord.com/developers/docs/change-log#slash-command-mentions
 										return {kind: "error", msg: info.tag`That command already exists. Remove it with {Command|command remove ${cmdname}}`};
+									}
+									if (isPrototypeKey(cmdname)) {
+										return {kind: "error", msg: "That name is reserved. Pick a different name."};
 									}
 									if (nr.globalCommandNS[cmdname]) {
 										return {kind: "error", msg: "That command is already built into interpunct bot. Pick a different name."};
