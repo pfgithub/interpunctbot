@@ -236,7 +236,7 @@ function emojiToApi(e: { id: string, name: string, roles: string[] }) {
 
 function roleToApi(r: FakeRole) {
 	return {
-		id: r.id, name: r.name, color: 0, hoist: false, icon: null, unicode_emoji: null,
+		id: r.id, name: r.name, color: 0, colors: { primary_color: 0, secondary_color: null, tertiary_color: null }, hoist: false, icon: null, unicode_emoji: null,
 		position: r.position, permissions: r.permissions.toString(), managed: false,
 		mentionable: false, flags: 0,
 	};
@@ -351,7 +351,8 @@ export class FakeDiscord extends EventEmitter {
 		const fix = (s: string) => s.replace(/\d{17,20}/g, id => {
 			const n = this.names.get(id);
 			return n ? `<${n}>` : "<id>";
-		});
+		// default avatars of new-style (#0) users depend on the user id
+		}).replace(/(cdn\.discordapp\.com\/embed\/avatars\/)\d+\.png/g, "$1<n>.png");
 		return JSON.parse(JSON.stringify(value), (_k, v) => typeof v === "string" ? fix(v) : v);
 	}
 
@@ -391,6 +392,11 @@ export class FakeDiscord extends EventEmitter {
 		};
 	}
 
+	/** MESSAGE_CREATE gateway payload: the message plus channel_type, like real Discord. */
+	private messageCreateEvent(m: FakeMessage) {
+		return { ...this.messageToApi(m), channel_type: this.channels.get(m.channel_id)?.type };
+	}
+
 	private createMessage(channel: FakeChannel, author: FakeUser, content: string, extra: Partial<FakeMessage> = {}): FakeMessage {
 		const id = snowflake();
 		const msg: FakeMessage = {
@@ -408,7 +414,7 @@ export class FakeDiscord extends EventEmitter {
 	/** A guild member sends a message. Returns the message as stored. */
 	userSends(channel: FakeChannel, user: FakeUser, content: string, extra: Partial<FakeMessage> = {}): FakeMessage {
 		const msg = this.createMessage(channel, user, content, extra);
-		this.dispatch("MESSAGE_CREATE", this.messageToApi(msg));
+		this.dispatch("MESSAGE_CREATE", this.messageCreateEvent(msg));
 		return msg;
 	}
 
@@ -424,7 +430,7 @@ export class FakeDiscord extends EventEmitter {
 			id: webhookId, username: name, discriminator: "0000", global_name: null, avatar: null, bot: true,
 		};
 		const msg = this.createMessage(channel, author, content, { webhook_id: webhookId });
-		this.dispatch("MESSAGE_CREATE", this.messageToApi(msg));
+		this.dispatch("MESSAGE_CREATE", this.messageCreateEvent(msg));
 		return msg;
 	}
 
@@ -646,7 +652,28 @@ export class FakeDiscord extends EventEmitter {
 
 	// ---------------------------------------------------------------- gateway
 
+	/**
+	 * Gateway echoes of REST actions go out on the next tick (after the REST
+	 * response), but never after an event dispatched later: like real Discord,
+	 * the gateway stream stays in the order things happened.
+	 */
+	private pendingDispatches: [string, unknown][] = [];
+	private dispatchSoon(t: string, d: unknown): void {
+		this.pendingDispatches.push([t, d]);
+		setImmediate(() => this.flushDispatches());
+	}
+	private flushDispatches(): void {
+		const pending = this.pendingDispatches;
+		this.pendingDispatches = [];
+		for (const [t, d] of pending) this.dispatchNow(t, d);
+	}
+
 	dispatch(t: string, d: unknown): void {
+		this.flushDispatches();
+		this.dispatchNow(t, d);
+	}
+
+	private dispatchNow(t: string, d: unknown): void {
 		const payload = { op: 0, t, s: ++this.seq, d };
 		this.gatewaySent.push(payload);
 		const text = JSON.stringify(payload);
@@ -748,7 +775,8 @@ export class FakeDiscord extends EventEmitter {
 			res.end(stub?.body ?? "fake-discord: no stub for https://" + key);
 			return;
 		}
-		const path = url.pathname.replace(/^\/api(\/v\d+)?/, "");
+		// @discordjs/rest 2 sends "@original"/"@me" percent-encoded; Discord accepts both
+		const path = url.pathname.replace(/^\/api(\/v\d+)?/, "").replace(/%40/gi, "@");
 		const query = Object.fromEntries(url.searchParams);
 		const method = req.method ?? "GET";
 
@@ -799,7 +827,7 @@ export class FakeDiscord extends EventEmitter {
 		if (body.components !== undefined) msg.components = body.components;
 		msg.edited_timestamp = new Date().toISOString();
 		const api = this.messageToApi(msg);
-		setImmediate(() => this.dispatch("MESSAGE_UPDATE", api));
+		this.dispatchSoon("MESSAGE_UPDATE", api);
 		return api;
 	}
 
@@ -862,7 +890,7 @@ export class FakeDiscord extends EventEmitter {
 			});
 			const api = this.messageToApi(msg);
 			// Discord echoes the bot's own messages back over the gateway.
-			setImmediate(() => this.dispatch("MESSAGE_CREATE", api));
+			this.dispatchSoon("MESSAGE_CREATE", { ...api, channel_type: channel.type });
 			return { status: 200, body: api };
 		});
 		this.route("GET", "/channels/:channel_id/messages/:message_id", ({ params }) => {
@@ -881,7 +909,7 @@ export class FakeDiscord extends EventEmitter {
 			const msg = this.messageOr404(channel.id, params.message_id);
 			if (msg.author.id !== this.botUser.id) this.requirePerm(channel, P.ManageMessages);
 			msg.deleted = true;
-			setImmediate(() => this.dispatch("MESSAGE_DELETE", { id: msg.id, channel_id: channel.id, guild_id: channel.guild_id }));
+			this.dispatchSoon("MESSAGE_DELETE", { id: msg.id, channel_id: channel.id, guild_id: channel.guild_id });
 			return { status: 204 };
 		});
 		this.route("POST", "/channels/:channel_id/messages/:message_id/crosspost", ({ params }) => {
@@ -949,7 +977,7 @@ export class FakeDiscord extends EventEmitter {
 				const m = this.messages.get(id);
 				if (m && m.channel_id === channel.id) m.deleted = true;
 			}
-			setImmediate(() => this.dispatch("MESSAGE_DELETE_BULK", { ids, channel_id: channel.id, guild_id: channel.guild_id }));
+			this.dispatchSoon("MESSAGE_DELETE_BULK", { ids, channel_id: channel.id, guild_id: channel.guild_id });
 			return { status: 204 };
 		});
 		this.route("GET", "/channels/:channel_id/pins", ({ params }) => {
@@ -990,7 +1018,7 @@ export class FakeDiscord extends EventEmitter {
 				}));
 			}
 			const api = { ...channelToApi(channel), ...pickChannelExtras(channel) };
-			setImmediate(() => this.dispatch("CHANNEL_UPDATE", api));
+			this.dispatchSoon("CHANNEL_UPDATE", api);
 			return { status: 200, body: api };
 		});
 		this.route("DELETE", "/channels/:channel_id", ({ params }) => {
@@ -1000,7 +1028,7 @@ export class FakeDiscord extends EventEmitter {
 			const guild = this.guilds.get(channel.guild_id);
 			if (guild) guild.channels.splice(guild.channels.indexOf(channel), 1);
 			const api = channelToApi(channel);
-			setImmediate(() => this.dispatch("CHANNEL_DELETE", api));
+			this.dispatchSoon("CHANNEL_DELETE", api);
 			return { status: 200, body: api };
 		});
 		this.route("PUT", "/channels/:channel_id/permissions/:overwrite_id", ({ params, body }) => {
@@ -1010,14 +1038,14 @@ export class FakeDiscord extends EventEmitter {
 			channel.permission_overwrites.push({
 				id: params.overwrite_id, type: Number(body.type) as 0 | 1, allow: BigInt(body.allow ?? 0), deny: BigInt(body.deny ?? 0),
 			});
-			setImmediate(() => this.dispatch("CHANNEL_UPDATE", channelToApi(channel)));
+			this.dispatchSoon("CHANNEL_UPDATE", channelToApi(channel));
 			return { status: 204 };
 		});
 		this.route("DELETE", "/channels/:channel_id/permissions/:overwrite_id", ({ params }) => {
 			const channel = this.channelOr404(params.channel_id);
 			this.requirePerm(channel, P.ManageRoles);
 			channel.permission_overwrites = channel.permission_overwrites.filter(o => o.id !== params.overwrite_id);
-			setImmediate(() => this.dispatch("CHANNEL_UPDATE", channelToApi(channel)));
+			this.dispatchSoon("CHANNEL_UPDATE", channelToApi(channel));
 			return { status: 204 };
 		});
 		this.route("POST", "/guilds/:guild_id/channels", ({ params, body }) => {
@@ -1059,7 +1087,7 @@ export class FakeDiscord extends EventEmitter {
 			if (role.position >= guild.highestRolePosition(this.botUser.id)) throw new DiscordError(403, 50013, "Missing Permissions");
 			m.roles = m.roles.filter(r => r !== role.id);
 			if (add) m.roles.push(role.id);
-			setImmediate(() => this.dispatch("GUILD_MEMBER_UPDATE", { guild_id: guild.id, ...memberToApi(m) }));
+			this.dispatchSoon("GUILD_MEMBER_UPDATE", { guild_id: guild.id, ...memberToApi(m) });
 			return { status: 204 };
 		};
 		this.route("PUT", "/guilds/:guild_id/members/:user_id/roles/:role_id", roleChange(true));
@@ -1070,7 +1098,7 @@ export class FakeDiscord extends EventEmitter {
 			const m = guild.members.get(params.user_id);
 			if (m) {
 				guild.members.delete(params.user_id);
-				setImmediate(() => this.dispatch("GUILD_MEMBER_REMOVE", { guild_id: guild.id, user: m.user }));
+				this.dispatchSoon("GUILD_MEMBER_REMOVE", { guild_id: guild.id, user: m.user });
 			}
 			return { status: 204 };
 		});
@@ -1131,7 +1159,7 @@ export class FakeDiscord extends EventEmitter {
 				m.roles = next;
 			}
 			if (body.nick !== undefined) (m as any).nick = body.nick;
-			setImmediate(() => this.dispatch("GUILD_MEMBER_UPDATE", { guild_id: guild.id, ...memberToApi(m) }));
+			this.dispatchSoon("GUILD_MEMBER_UPDATE", { guild_id: guild.id, ...memberToApi(m) });
 			return { status: 200, body: memberToApi(m) };
 		});
 
@@ -1152,7 +1180,7 @@ export class FakeDiscord extends EventEmitter {
 				thread_metadata: { archived: false, auto_archive_duration: body.auto_archive_duration ?? 1440, locked: false, archive_timestamp: new Date().toISOString() },
 				member_count: 1, message_count: 0,
 			};
-			setImmediate(() => this.dispatch("THREAD_CREATE", { ...api, newly_created: true }));
+			this.dispatchSoon("THREAD_CREATE", { ...api, newly_created: true });
 			return { status: 201, body: api };
 		});
 

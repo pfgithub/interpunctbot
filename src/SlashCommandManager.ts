@@ -86,7 +86,7 @@ export class InteractionHelper {
     	});
     	return interaction_handled;
     }
-    async replyHiddenHideCommand(message: string, components: d.APIActionRowComponent<d.APIMessageActionRowComponent>[] | undefined = undefined): Promise<InteractionHandled<any>> {
+    async replyHiddenHideCommand(message: string, components: d.APIActionRowComponent<d.APIComponentInMessageActionRow>[] | undefined = undefined): Promise<InteractionHandled<any>> {
     	await this.sendRaw({
     		type: d.InteractionResponseType.ChannelMessageWithSource,
     		data: {content: message, flags: 1 << 6, allowed_mentions: {parse: []}, components},
@@ -220,7 +220,7 @@ async function do_handle_interaction(interaction: d.APIInteraction) {
 			guild: message?.guild ?? guild,
 			member: member,
 			author: member.user,
-			client: message?.client ?? client,
+			client: (message?.client ?? client) as discord.Client<true>,
 			content: message?.content ?? "*no content*",
 			delete: async () => {
 				if(message) {
@@ -264,7 +264,7 @@ async function do_handle_interaction(interaction: d.APIInteraction) {
 			if(!handler) {
 				return await interaction_helper.replyHiddenHideCommand("× Modal expired.");
 			}
-			const value = data.components?.[0]?.components?.[0]?.value;
+			const value = (data.components?.[0] as d.ModalSubmitActionRowComponent | undefined)?.components?.[0]?.value;
 			if(value == null) {
 				return await interaction_helper.replyHiddenHideCommand("× No value.");
 			}
@@ -289,7 +289,7 @@ async function do_handle_interaction(interaction: d.APIInteraction) {
 		guild,
 		member,
 		author: member.user,
-		client,
+		client: client as discord.Client<true>,
 		content: "*no content*",
 		delete: async () => {
 			// nothing to do.

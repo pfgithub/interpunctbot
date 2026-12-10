@@ -875,7 +875,7 @@ export function shortenLink(longurl: string): Promise<PTRes> {
 			.catch(e => {
 				return resolve({ error: " " + e.toString() });
 			})
-			.then(res => {
+			.then((res: any) => {
 				console.log(res);
 				if (!res.shortLink) {
 					return resolve({
@@ -1117,7 +1117,6 @@ nr.globalCommand(
 				time: 10_000
 			},
 		);
-		await msg.channel.sendTyping();
 		let guessed = false;
 
 		const clxtrnded = async () => {
@@ -1156,6 +1155,9 @@ nr.globalCommand(
 		collectr.on("collect", msg_ => {
 			clxtrclxted(msg_).catch(() => {});
 		});
+		// only after the handlers are registered: a guess that arrives while
+		// this request is in flight must not be dropped
+		await msg.channel.sendTyping();
 		return;
 	},
 );
