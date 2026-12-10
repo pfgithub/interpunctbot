@@ -11,7 +11,7 @@ function localStats(client: Discord.Client): ProcessStats {
 	};
 }
 
-// The launcher (src/shardmanager.ts) collects these over its IPC channel:
+// The launcher (src/launcher.ts) collects these over its IPC channel:
 //   bot → launcher  {t: "stats-request", id}
 //   launcher → every bot  {t: "stats-collect", id};  bot → launcher  {t: "stats-reply", id, data}
 //   launcher → asking bot  {t: "stats-result", id, data: ProcessStats[]}

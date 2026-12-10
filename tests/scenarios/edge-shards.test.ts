@@ -157,7 +157,7 @@ describe("edge with two bot processes", () => {
 });
 
 describe("edge with the launcher and two bot processes", () => {
-	// production layout: src/shardmanager.ts starts the bot processes, one shard each
+	// production layout: src/launcher.ts starts the bot processes (here one shard each)
 	const t = useBot({ shards: 2, botProcesses: 2 });
 
 	it("ip!stats counts every bot process's servers", async () => {
