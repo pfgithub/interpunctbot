@@ -1,6 +1,6 @@
 # The bot as a Nix package. Layout of the output:
 #   $out/lib/interpunct/            app root (package.json, built/, node_modules/, migrations/,
-#                                   words.json, src/**/*.yaml, config/emojis/, docgen/doc/…)
+#                                   words.json, src/**/*.yaml, config/emojis/)
 #   $out/bin/interpunct             the sharding manager (spawns the shards)
 #   $out/bin/interpunct-shard       one shard without the manager (development)
 #   $out/bin/interpunct-migrate     run knex migrations and exit
@@ -35,8 +35,6 @@ buildNpmPackage {
       ../migrations
       ../words.json
       ../config/emojis
-      ../docgen/doc/template.html
-      ../docgen/doc/public/style.css
     ];
   };
 
@@ -68,11 +66,9 @@ buildNpmPackage {
     app=$out/lib/interpunct
     mkdir -p $app $out/bin
     cp -r package.json built node_modules migrations words.json $app/
-    mkdir -p $app/src/commands/fun $app/config $app/docgen/doc/public
+    mkdir -p $app/src/commands/fun $app/config
     cp src/commands/fun/*.yaml $app/src/commands/fun/
     cp -r config/emojis $app/config/
-    cp docgen/doc/template.html $app/docgen/doc/
-    cp docgen/doc/public/style.css $app/docgen/doc/public/
 
     # native build leftovers (object files, gyp config, node-gyp) would pull python,
     # the node sources and the npm cache into the runtime closure

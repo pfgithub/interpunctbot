@@ -1,7 +1,7 @@
 // Where the bot reads its bundled files from and where it writes its state.
 //
 // appRoot: the directory with package.json, words.json, migrations/, src/**/*.yaml,
-// config/emojis/, docgen/doc/… . Found from this file's location, so the bot works
+// config/emojis/. Found from this file's location, so the bot works
 // from any cwd (in production it lives read-only in the Nix store).
 //
 // stateDir: where the bot writes (.restarting, logs/). INTERPUNCT_STATE_DIR in

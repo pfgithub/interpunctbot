@@ -13,7 +13,6 @@ import { assertNever, ilt, perr } from "..";
 import type { UsageResult } from "./usage";
 import { confirmDocs } from "./parseDiscordDG";
 import { docsGenMode } from "../bot";
-import { DocsGen } from "./DocsGen";
 import { messages } from "../messages";
 import { log } from "./log";
 export { list, a };
@@ -96,10 +95,9 @@ setTimeout(() => {
 
 	if (docsGenMode) {
 		log.info("Generating docs now");
-		const out = process.argv[process.argv.indexOf("--gen-docs") + 1];
-		(out && !out.startsWith("-")
-			? import("./docs/sitegen").then(m => m.generateSite(out))
-			: DocsGen())
+		const arg = process.argv[process.argv.indexOf("--gen-docs") + 1];
+		const out = arg && !arg.startsWith("-") ? arg : "website";
+		import("./docs/sitegen").then(m => m.generateSite(out))
 			.catch(e => {
 				log.error("docs generation failed", {err: e});
 				process.exit(1);

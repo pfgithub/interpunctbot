@@ -14,7 +14,6 @@ export default tseslint.config(
 			"migrations/**",
 			"tests/**",
 			"tools/**",
-			"docgen/**",
 		],
 	},
 	js.configs.recommended,
