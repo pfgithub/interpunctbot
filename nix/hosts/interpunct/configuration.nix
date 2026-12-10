@@ -21,7 +21,7 @@
   # while they're missing.
   services.interpunct = {
     enable = true;
-    owners = [ "PLACEHOLDER_OWNER_DISCORD_ID" ];
+    owners = [ "341076015663153153" "636062961995218944" ];
     # errorReporting = { server = "PLACEHOLDER_GUILD_ID"; channel = "PLACEHOLDER_CHANNEL_ID"; };
     # slashCommandServer = "PLACEHOLDER_GUILD_ID";
     totalShards = 10;
