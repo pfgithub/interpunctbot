@@ -41,6 +41,16 @@ export type BotOptions = {
 	owners?: string[],
 	/** Divide the bot's timers of 1 s or more by this (see fast-timers.cjs). */
 	timerScale?: number,
+	/** Run the bot from this cwd instead of the repo root (production runs it from elsewhere). */
+	cwd?: string,
+	/** Extra environment for the bot, applied last. Values may use {configDir}. */
+	env?: Record<string, string>,
+	/**
+	 * Configure the bot the way the NixOS module does: settings in a JSON file without
+	 * secrets (INTERPUNCT_CONFIG_FILE), the token as a systemd-style credential
+	 * ($CREDENTIALS_DIRECTORY/token).
+	 */
+	credentials?: boolean,
 };
 
 export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Promise<BotProcess> {
@@ -54,6 +64,15 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 		listings: {},
 		testing: { users: [] },
 	}));
+	if (opts.credentials) {
+		fs.mkdirSync(path.join(configDir, "credentials"));
+		fs.writeFileSync(path.join(configDir, "credentials", "token"), discord.token + "\n");
+		fs.writeFileSync(path.join(configDir, "settings.json"), JSON.stringify({
+			owners: opts.owners ?? [],
+			slashCommandServer: "0",
+		}));
+		fs.rmSync(path.join(configDir, "config.json"));
+	}
 	fs.writeFileSync(path.join(configDir, "knexfile.json"), JSON.stringify({
 		test: { client: "sqlite3", connection: { filename: dbPath }, useNullAsDefault: true },
 	}));
@@ -69,7 +88,7 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 		...(opts.timerScale ? ["-r", path.join(__dirname, "fast-timers.cjs")] : []),
 		entry,
 	], {
-		cwd: ROOT, // the bot reads words.json, assets/, src/**/*.yaml relative to cwd
+		cwd: opts.cwd ?? ROOT,
 		env: {
 			...process.env,
 			NODE_ENV: "test",
@@ -77,6 +96,11 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 			DISCORD_API_URL: discord.apiUrl,
 			TEST_EXTERNAL_HTTP: discord.baseUrl,
 			...(opts.timerScale ? { TEST_TIMER_SCALE: String(opts.timerScale) } : {}),
+			...(opts.credentials ? {
+				INTERPUNCT_CONFIG_FILE: path.join(configDir, "settings.json"),
+				CREDENTIALS_DIRECTORY: path.join(configDir, "credentials"),
+			} : {}),
+			...Object.fromEntries(Object.entries(opts.env ?? {}).map(([k, v]) => [k, v.replaceAll("{configDir}", configDir)])),
 		},
 		stdio: ["ignore", "pipe", "pipe"],
 	});

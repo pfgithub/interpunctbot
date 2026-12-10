@@ -4,6 +4,7 @@ import path from "path";
 import * as nr from "../../NewRouter";
 import { perr } from "../../..";
 import type { Snowflake } from "discord.js";
+import { appPath } from "../../paths";
 
 // https://github.com/pfgithub/advent-of-code-2019/blob/master/solutions/_defaults/_defaults.0.ts
 function ratelimit(timeout: number) {
@@ -28,7 +29,7 @@ type GameData = {
 
 const gamedata: GameData = yaml.safeLoad(
 	fs.readFileSync(
-		path.join(process.cwd(), "src/commands/fun/spyfall.yaml"),
+		appPath("src/commands/fun/spyfall.yaml"),
 		"utf-8",
 	),
 );

@@ -17,6 +17,7 @@ import { getGuilds, getMembers } from "../ShardHelper";
 import * as fsync from "fs";
 import fetch from "node-fetch";
 import { queueEvent } from "../fancy/lib/TimedEventsAt2";
+import { appPath } from "../paths";
 
 nr.addDocsWebPage(
 	"/help/games",
@@ -1053,7 +1054,7 @@ nr.globalCommand(
 const localtrophycount: { [key: string]: number } = {};
 
 const allwords = JSON.parse(
-	fsync.readFileSync("words.json", "utf-8"),
+	fsync.readFileSync(appPath("words.json"), "utf-8"),
 ) as string[];
 
 function trophyprint(count: number) {

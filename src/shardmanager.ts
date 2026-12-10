@@ -1,15 +1,21 @@
 import { ShardingManager } from "discord.js";
-import { globalConfig } from "./config";
+import { readToken } from "./config";
 import { promises as fs } from "fs";
 import * as path from "path";
+import { appPath, statePath } from "./paths";
 
-if (globalConfig.token == null)
+// The manager doesn't hold or pass on the token: each shard reads it itself
+// (readToken() in src/config.ts, from the systemd credential in production), so it
+// never ends up in the shards' environment. This only checks that there is one.
+if (!readToken())
 	throw new Error(
 		"Token not provided, bot cannot start. Configure in config/config.json",
 	);
-const manager = new ShardingManager("built/index.js", {
-	token: globalConfig.token,
-	totalShards: 40,
+const totalShards = process.env.INTERPUNCT_TOTAL_SHARDS ? +process.env.INTERPUNCT_TOTAL_SHARDS : 40;
+const manager = new ShardingManager(appPath("built/index.js"), {
+	totalShards,
+	// pass this process's node flags (--disable-proto, --permission, …) on to the shards
+	execArgv: process.execArgv.filter(arg => !arg.startsWith("--inspect")),
 });
 
 manager.spawn({timeout: -1}).catch(e => console.log("spawn error", e));
@@ -20,13 +26,13 @@ shard.on("error", e => console.log("shard error", e));
 });
 
 async function cleanLogs() {
-	const logsDir = path.join(process.cwd(), "logs");
+	const logsDir = statePath("logs");
 	const allLogs = await fs.readdir(logsDir);
 	const rgx = /^\[(.+?)\]/;
 	const rgx2 = /^!! \[ (.+?) /;
 	const mustBePast = new Date().getTime() - 60 * 24 * 60 * 60 * 1000;
 	for (const logFile of allLogs) {
-		const fpath = path.join(process.cwd(), "logs", logFile);
+		const fpath = path.join(logsDir, logFile);
 		let initialtext;
 		try {
 			initialtext = await fs.readFile(fpath, "utf-8");

@@ -24,7 +24,7 @@ import {
 	onMessageReactionAdd as ticketMessageReactionAdd,
 	onMessage as ticketMessage,
 } from "./src/commands/ticket";
-import { globalConfig } from "./src/config";
+import { globalConfig, listingToken } from "./src/config";
 import Database, { Event } from "./src/Database";
 import Info, { memberCanManageRole, handleReactions } from "./src/Info";
 import * as nr from "./src/NewRouter";
@@ -45,11 +45,12 @@ import { getPanelByInfo, encodePanel, displayPanel } from "./src/commands/fun/bu
 import { cancelAllEventsForSearch, queueEvent } from "./src/fancy/lib/TimedEventsAt2";
 import { reportError } from "./src/fancy/lib/report_error";
 import { Routes } from "discord.js";
+import { statePath } from "./src/paths";
 
 mdf(moment as any);
 
 try {
-	mkdirSync(path.join(process.cwd(), `logs`));
+	mkdirSync(statePath("logs"), {recursive: true});
 } catch (e) {}
 
 export let serverStartTime = 0;
@@ -361,7 +362,7 @@ async function updateActivity() {
 			}],
 			status: production ? "online" : "idle",
 		});
-		const dbgToken = globalConfig.listings?.["discord.bots.gg"];
+		const dbgToken = listingToken("discord.bots.gg");
 		if (count !== -1 && dbgToken) {
 			const fres = await fetch(
 				"https://discord.bots.gg/api/v1/bots/" +
@@ -384,7 +385,7 @@ async function updateActivity() {
 			);
 			console.log("dbgg post success", await fres.text());
 		}
-		const tggToken = globalConfig.listings?.["top.gg"];
+		const tggToken = listingToken("top.gg");
 		if (count !== -1 && tggToken) {
 			const fres = await fetch(
 				"https://top.gg/api/bots/" + client.user.id + "/stats",
@@ -610,7 +611,7 @@ function logMsg({ msg, prefix }: { msg: Discord.Message, prefix: string }) {
 
 async function guildLog(id: string, log: string) {
 	await fs.appendFile(
-		path.join(process.cwd(), `logs/${id}.log`),
+		statePath("logs", `${id}.log`),
 		`${log}\n`,
 		"utf8",
 	);
@@ -1125,8 +1126,8 @@ client.on("guildDelete", guild => {
 });
 
 export async function reportILTFailure(message: ErrorWithID, reason: Error): Promise<void> {
-	await fs.mkdir("logs/__errors", {recursive: true});
-	await fs.writeFile("logs/__errors/"+message.errorCode+"_"+(reason.toString().replace(/[^a-zA-Z]/g, "_")), `
+	await fs.mkdir(statePath("logs", "__errors"), {recursive: true});
+	await fs.writeFile(statePath("logs", "__errors", message.errorCode+"_"+(reason.toString().replace(/[^a-zA-Z]/g, "_"))), `
 Error code ${message.errorCode}
 It is now ${Date.now()}
 

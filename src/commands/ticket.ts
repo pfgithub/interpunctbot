@@ -13,6 +13,7 @@ import { durationFormat } from "../durationFormat";
 import { ilt } from "../../";
 import { confirm } from "../RequestManager";
 import { ChannelType } from "discord.js";
+import { appPath } from "../paths";
 
 type DiscordMarkdownOptions = {
 	/// Boolean (default: false), if it should parse embed contents (rules are slightly different)
@@ -873,11 +874,11 @@ function genLogOneMessage(msg: discord.Message) {
 }
 
 const docTemplate = fsync
-	.readFileSync("docgen/doc/template.html", "utf-8")
+	.readFileSync(appPath("docgen/doc/template.html"), "utf-8")
 	.replace(
 		"{html|stylesheet}",
 		"<style>" +
-			fsync.readFileSync("docgen/doc/public/style.css", "utf-8") +
+			fsync.readFileSync(appPath("docgen/doc/public/style.css"), "utf-8") +
 			"</style>",
 	);
 

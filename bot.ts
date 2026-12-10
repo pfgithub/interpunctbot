@@ -1,10 +1,11 @@
 import * as Discord from "discord.js";
-import { globalConfig } from "./src/config";
+import { readToken } from "./src/config";
 import { promises as fs } from "fs";
 import path from "path";
 import { durationFormat } from "./src/durationFormat";
 import { initHelper } from "./src/ShardHelper";
 import { initializeTimedEvents } from "./src/fancy/lib/TimedEventsAt2";
+import { statePath } from "./src/paths";
 const client = new Discord.Client({
 	// DISCORD_API_URL lets the test harness point the bot at a fake Discord.
 	// The gateway URL is fetched over REST, so this redirects the gateway too.
@@ -47,11 +48,12 @@ export const docsGenMode = process.argv.includes("--gen-docs");
 console.log("Starting inter·punct bot");
 if (docsGenMode) console.log("] Docs gen mode active");
 if (!docsGenMode) {
-	if (!globalConfig.token)
+	const token = readToken();
+	if (!token)
 		throw new Error(
 			"Token not provided, bot cannot start. Configure in config/config.json",
 		);
-	ignorePromise(client.login(globalConfig.token));
+	ignorePromise(client.login(token));
 }
 
 client.on("rateLimit", rl => {
@@ -59,7 +61,7 @@ client.on("rateLimit", rl => {
 });
 client.on("ready", () => {
 	(async () => {
-		const pth = path.join(process.cwd(), ".restarting");
+		const pth = statePath(".restarting");
 		const [channelid, msgid, timems] = (
 			await fs.readFile(pth, "utf-8")
 		).split(":");
@@ -77,7 +79,7 @@ client.on("ready", () => {
 		await message.delete();
 	})().catch(() => {});
 	(async () => {
-		const pth = path.join(process.cwd(), ".restarting_interaction");
+		const pth = statePath(".restarting_interaction");
 		const {route, time} = JSON.parse(
 			await fs.readFile(pth, "utf-8")
 		) as {route: string, time: number};
@@ -93,5 +95,20 @@ client.on("ready", () => {
 		initHelper(client.shard);
 	}
 });
+
+// Liveness for the host's uptime check (NixOS module, INTERPUNCT_HEARTBEAT=1): while
+// this shard's gateway connection is ready, touch $STATE/heartbeat/shard-<id> every 30 s.
+// A systemd timer pings the external monitor only if every shard's file is fresh.
+if (process.env.INTERPUNCT_HEARTBEAT) {
+	const beat = () => {
+		if (client.ws.status !== Discord.Status.Ready) return;
+		const ids = client.shard?.ids.join("-") ?? "0";
+		fs.mkdir(statePath("heartbeat"), {recursive: true})
+			.then(() => fs.writeFile(statePath("heartbeat", "shard-" + ids), String(Date.now()), "utf-8"))
+			.catch(e => console.log("heartbeat write failed", e));
+	};
+	client.on("ready", beat);
+	setInterval(beat, 30_000).unref();
+}
 
 export default client;
