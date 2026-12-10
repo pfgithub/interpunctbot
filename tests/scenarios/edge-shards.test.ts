@@ -1,0 +1,130 @@
+// Behind the edge with several shards: the edge runs them (shard count from GET /gateway/bot),
+// one bot process gets all of them, and the bot never has the token.
+
+import fs from "node:fs";
+import net from "node:net";
+import path from "node:path";
+import { describe, expect, it, vi } from "vitest";
+import { useBot } from "../harness/bot";
+import { shardOf, snowflake } from "../harness/fake-discord";
+
+describe("edge with two shards", () => {
+	const t = useBot({ edge: true, shards: 2 });
+
+	/** A guild whose events go to `shard`. */
+	function guildOn(shard: number) {
+		let id: string;
+		do id = snowflake(); while (shardOf(id, 2) !== shard);
+		const guild = t.discord.createGuild({ id });
+		const channel = guild.addChannel("general");
+		const member = t.discord.makeUser("member");
+		guild.addMember(member);
+		t.discord.deliverGuild(guild);
+		return { guild, channel, member };
+	}
+
+	it("the edge identifies both shards with the token; the bot has none", async () => {
+		const shards = t.discord.identifies.map(i => i.shard);
+		expect(shards.sort()).toEqual([[0, 2], [1, 2]]);
+		expect(t.discord.identifies.every(i => i.token === t.discord.token)).toBe(true);
+		expect(fs.readFileSync(path.join(t.bot.configDir, "config.json"), "utf-8")).not.toContain(t.discord.token);
+		expect(fs.readFileSync(`/proc/${t.bot.proc.pid}/environ`, "utf-8")).not.toContain(t.discord.token);
+		expect(t.bot.output()).not.toContain(t.discord.token);
+	});
+
+	it("answers on both shards", async () => {
+		for (const shard of [0, 1]) {
+			const { channel, member } = guildOn(shard);
+			const start = t.discord.mark();
+			t.discord.userSends(channel, member, "ip!help");
+			await t.discord.waitForBotMessage(channel, { after: start });
+		}
+	});
+
+	/** A raw connection to the edge's gateway socket: what a compromised bot could send. */
+	function gatewayClient() {
+		const sock = net.connect(path.join(t.bot.configDir, "edge", "gateway.sock"));
+		const lines: any[] = [];
+		let buf = "";
+		sock.setEncoding("utf8");
+		sock.on("data", (c: string) => {
+			buf += c;
+			let nl;
+			while ((nl = buf.indexOf("\n")) >= 0) {
+				lines.push(JSON.parse(buf.slice(0, nl)));
+				buf = buf.slice(nl + 1);
+			}
+		});
+		const closed = new Promise<void>(r => sock.on("close", () => r()));
+		return { send: (m: unknown) => sock.write(JSON.stringify(m) + "\n"), lines, closed, sock };
+	}
+
+	it("refuses a second bot process for shards that have one, and intents the bot doesn't use", async () => {
+		const a = gatewayClient();
+		a.send({ t: "hello", process: 0, processes: 1, intents: 1 });
+		await a.closed;
+		expect(a.lines).toEqual([]);
+		await vi.waitFor(() => expect(t.bot.edgeOutput()).toMatch(/gateway client error: shard\(s\) 0,1 already have a bot process/));
+
+		const b = gatewayClient();
+		b.send({ t: "hello", process: 0, processes: 1, intents: 1 << 8 }); // GUILD_PRESENCES
+		await b.closed;
+		await vi.waitFor(() => expect(t.bot.edgeOutput()).toMatch(/gateway client error: intents not allowed/));
+
+		// the real bot is unaffected
+		const { channel, member } = guildOn(1);
+		const start = t.discord.mark();
+		t.discord.userSends(channel, member, "ip!help");
+		await t.discord.waitForBotMessage(channel, { after: start });
+	});
+});
+
+describe("edge with two bot processes", () => {
+	// this bot is process 0 of 2 (shard 0); the test plays process 1 (shard 1)
+	const t = useBot({ edge: true, shards: 2, env: { INTERPUNCT_BOT_PROCESS: "0/2" } });
+
+	it("gives each process its shards, relays them, and only forwards presence and member requests", async () => {
+		expect(t.discord.identifies.map(i => i.shard)).toEqual([[0, 2]]);
+		const sock = net.connect(path.join(t.bot.configDir, "edge", "gateway.sock"));
+		const lines: any[] = [];
+		let buf = "";
+		sock.setEncoding("utf8");
+		sock.on("data", (c: string) => {
+			buf += c;
+			let nl;
+			while ((nl = buf.indexOf("\n")) >= 0) {
+				lines.push(JSON.parse(buf.slice(0, nl)));
+				buf = buf.slice(nl + 1);
+			}
+		});
+		const send = (m: unknown) => sock.write(JSON.stringify(m) + "\n");
+		send({ t: "hello", process: 1, processes: 2, intents: 1 });
+		await vi.waitFor(() => expect(lines[0]).toEqual({ t: "hello", shardCount: 2, shardIds: [1] }));
+		send({ t: "start", presence: null });
+		// one identify queue for all bot processes: max_concurrency 1 means 5 s between identifies
+		await vi.waitFor(() => expect(lines.some(l => l.t === "started")).toBe(true), { timeout: 10_000 });
+		expect(t.discord.identifies.map(i => i.shard)).toEqual([[0, 2], [1, 2]]);
+		await vi.waitFor(() => expect(lines.some(l => l.event === "ready" && l.shard === 1)).toBe(true), { timeout: 10_000 });
+
+		t.bot.allowEdgeRefusals();
+		// presence goes through; a voice state update (op 4) doesn't
+		send({ t: "send", shard: 1, d: { op: 3, d: { since: null, activities: [], status: "online", afk: false } } });
+		await vi.waitFor(() => expect((t.discord.presence as { status?: string } | null)?.status).toBe("online"));
+		send({ t: "send", shard: 1, d: { op: 4, d: { guild_id: "1", channel_id: "2", self_mute: false, self_deaf: false } } });
+		await vi.waitFor(() => expect(t.bot.edgeOutput()).toMatch(/edge: refused gateway opcode 4/));
+
+		// leaving closes that shard only
+		sock.destroy();
+		await vi.waitFor(() => expect(t.bot.edgeOutput()).toMatch(/bot process left, closing shard\(s\) 1/));
+		let id: string;
+		do id = snowflake(); while (shardOf(id, 2) !== 0);
+		const guild = t.discord.createGuild({ id });
+		const channel = guild.addChannel("general");
+		const member = t.discord.makeUser("member");
+		guild.addMember(member);
+		t.discord.deliverGuild(guild);
+		const start = t.discord.mark();
+		t.discord.userSends(channel, member, "ip!help");
+		await t.discord.waitForBotMessage(channel, { after: start });
+	});
+});

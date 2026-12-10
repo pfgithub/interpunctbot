@@ -7,7 +7,7 @@ import { initializeTimedEvents } from "./src/fancy/lib/TimedEventsAt2";
 import { statePath } from "./src/paths";
 import { log } from "./src/log";
 import * as metrics from "./src/metrics";
-import { edgeRestOptions } from "./src/transport/edge-client";
+import { connectEdgeGateway, edgeRestOptions, edgeSocketDir, isFirstProcess } from "./src/transport/edge-client";
 const client = new Discord.Client({
 	// With INTERPUNCT_EDGE_SOCKET_DIR, REST goes through the edge (src/edge), which holds
 	// the token. Otherwise DISCORD_API_URL lets the test harness point the bot at a fake
@@ -79,7 +79,21 @@ export const docsGenMode = process.argv.includes("--gen-docs");
 
 log.info("Starting inter·punct bot");
 if (docsGenMode) log.info("] Docs gen mode active");
-if (!docsGenMode) {
+if (!docsGenMode && edgeSocketDir()) {
+	// The edge (src/edge) holds the token, runs the shards and adds the token to REST calls.
+	// discord.js still needs a token string: this placeholder is what the edge replaces.
+	ignorePromise((async () => {
+		const gateway = await connectEdgeGateway(client.options.intents.bitfield);
+		log.info("Gateway through the edge", {shards: gateway.shardIds.join(","), shard_count: gateway.shardCount});
+		client.options.shards = gateway.shardIds;
+		client.options.shardCount = gateway.shardCount;
+		client.options.ws = {...client.options.ws, buildStrategy: gateway.strategy};
+		await client.login("token-held-by-the-edge");
+	})().catch(e => {
+		log.error("Could not connect through the edge", {error: String(e)});
+		process.exit(1);
+	}));
+} else if (!docsGenMode) {
 	const token = readToken();
 	if (!token)
 		throw new Error(
@@ -140,22 +154,27 @@ client.on("ready", () => {
 	})().catch(() => {});
 
 	// one scheduler for the whole timed_events_at2 table (the events are REST calls, any shard can run them)
-	initializeTimedEvents({scheduler: !client.shard || client.shard.ids.includes(0)});
+	initializeTimedEvents({scheduler: isFirstProcess(client)});
 
 	if (client.shard) {
 		initHelper(client.shard);
 	}
 });
 
-// Liveness for the host's uptime check (NixOS module, INTERPUNCT_HEARTBEAT=1): while
-// this shard's gateway connection is ready, touch $STATE/heartbeat/shard-<id> every 30 s.
+// Liveness for the host's uptime check (NixOS module, INTERPUNCT_HEARTBEAT=1): every 30 s,
+// touch $STATE/heartbeat/shard-<id> for each of this process's shards whose gateway
+// connection is ready, and write the total shard count to $STATE/heartbeat/shard-count.
 // A systemd timer pings the external monitor only if every shard's file is fresh.
 if (process.env.INTERPUNCT_HEARTBEAT) {
 	const beat = () => {
-		if (client.ws.status !== Discord.Status.Ready) return;
-		const ids = client.shard?.ids.join("-") ?? "0";
+		const ready = client.ws.shards.filter(s => s.status === Discord.Status.Ready).map(s => s.id);
+		if (!ready.length) return;
+		const now = String(Date.now());
 		fs.mkdir(statePath("heartbeat"), {recursive: true})
-			.then(() => fs.writeFile(statePath("heartbeat", "shard-" + ids), String(Date.now()), "utf-8"))
+			.then(() => Promise.all([
+				...ready.map(id => fs.writeFile(statePath("heartbeat", "shard-" + id), now, "utf-8")),
+				fs.writeFile(statePath("heartbeat", "shard-count"), String(client.options.shardCount ?? 1), "utf-8"),
+			]))
 			.catch(e => log.warn("heartbeat write failed", {err: e}));
 	};
 	client.on("ready", beat);

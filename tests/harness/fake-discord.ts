@@ -25,6 +25,11 @@ export function snowflake(): string {
 	return ((ms << 22n) | (1n << 17n) | snowflakeCounter).toString();
 }
 
+/** The shard a guild's events go to (Discord's formula). */
+export function shardOf(guildId: string, shardCount: number): number {
+	return Number((BigInt(guildId) >> 22n) % BigInt(shardCount));
+}
+
 export const ALL_PERMISSIONS = Object.values(P).reduce((a, b) => a | b, 0n);
 /** Roughly what a freshly invited bot / @everyone role gets. */
 export const DEFAULT_EVERYONE =
@@ -340,7 +345,12 @@ export class FakeDiscord extends EventEmitter {
 
 	private server!: http.Server;
 	private wss!: WebSocketServer;
-	private sockets = new Set<WebSocket>();
+	/** connected, identified gateway sockets and their [shard id, shard count] */
+	private sockets = new Map<WebSocket, [number, number]>();
+	/** what GET /gateway/bot recommends */
+	recommendedShards = 1;
+	/** every IDENTIFY so far (shard ids, intents, token) */
+	readonly identifies: any[] = [];
 	private seq = 0;
 	readonly registeredCommands = new Map<string, any>();
 	/**
@@ -386,7 +396,7 @@ export class FakeDiscord extends EventEmitter {
 	}
 
 	async stop(): Promise<void> {
-		for (const ws of this.sockets) ws.terminate();
+		for (const ws of this.sockets.keys()) ws.terminate();
 		this.wss.close();
 		await new Promise<void>(r => this.server.close(() => r()));
 	}
@@ -776,11 +786,22 @@ export class FakeDiscord extends EventEmitter {
 		this.dispatchNow(t, d);
 	}
 
+	/** One socket only (READY). */
+	private dispatchTo(ws: WebSocket, t: string, d: unknown): void {
+		const payload = { op: 0, t, s: ++this.seq, d };
+		this.gatewaySent.push(payload);
+		ws.send(JSON.stringify(payload));
+	}
+
 	private dispatchNow(t: string, d: unknown): void {
 		const payload = { op: 0, t, s: ++this.seq, d };
 		this.gatewaySent.push(payload);
 		const text = JSON.stringify(payload);
-		for (const ws of this.sockets) ws.send(text);
+		// like Discord: guild events go to the guild's shard, everything else (DMs) to shard 0
+		const guildId = (d as any)?.guild_id ?? (t.startsWith("GUILD_") && typeof (d as any)?.id === "string" ? (d as any).id : undefined);
+		for (const [ws, [shard, count]] of this.sockets) {
+			if ((guildId ? shardOf(guildId, count) : 0) === shard) ws.send(text);
+		}
 	}
 
 	private onGateway(ws: WebSocket): void {
@@ -798,19 +819,23 @@ export class FakeDiscord extends EventEmitter {
 						ws.close(4004, "Authentication failed.");
 						return;
 					}
-					this.sockets.add(ws);
+					const [shard, count]: [number, number] = msg.d.shard ?? [0, 1];
+					this.sockets.set(ws, [shard, count]);
 					this.lastIdentify = msg.d;
+					this.identifies.push(msg.d);
+					const mine = [...this.guilds.values()].filter(g => shardOf(g.id, count) === shard);
 					this.emit("identify", msg.d);
-					this.dispatch("READY", {
+					this.flushDispatches();
+					this.dispatchTo(ws, "READY", {
 						v: 10,
 						user: this.botUser,
-						guilds: [...this.guilds.keys()].map(id => ({ id, unavailable: true })),
+						guilds: mine.map(g => ({ id: g.id, unavailable: true })),
 						session_id: "fake-session",
 						resume_gateway_url: this.baseUrl.replace("http", "ws") + "/gateway",
 						shard: msg.d.shard ?? [0, 1],
 						application: { id: this.applicationId, flags: 0 },
 					});
-					for (const g of this.guilds.values()) {
+					for (const g of mine) {
 						g.delivered = true;
 						this.dispatch("GUILD_CREATE", g.toGatewayPayload());
 					}
@@ -966,7 +991,7 @@ export class FakeDiscord extends EventEmitter {
 			status: 200,
 			body: {
 				url: this.baseUrl.replace("http", "ws") + "/gateway",
-				shards: 1,
+				shards: this.recommendedShards,
 				session_start_limit: { total: 1000, remaining: 1000, reset_after: 0, max_concurrency: 1 },
 			},
 		}));

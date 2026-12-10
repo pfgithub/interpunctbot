@@ -14,6 +14,7 @@ import { dgToPlain } from "./parseDiscordDG";
 import type { RawFile } from "discord.js";
 import { countInvocation, countResult, isUsageResult, type InvocationKind } from "./usage";
 import { log } from "./log";
+import { isFirstProcess } from "./transport/edge-client";
 
 type DistributiveOmit<T, K extends keyof any> = T extends any
 	? Omit<T, K>
@@ -1015,14 +1016,9 @@ export function registeredSlashCommands(): {[key: string]: NamelessAPIApplicatio
 
 if(Object.entries(global_slash_commands).length > 100) throw new Error("Max 100 slash commands");
 
-let __is_First_Shard: boolean | undefined = undefined;
+// one process syncs the global commands: the one with shard 0
 function firstShard() {
-	if(__is_First_Shard !== undefined) return __is_First_Shard;
-	const values = client.guilds.cache.values();
-	const first = values.next();
-	if(first.done) return false;
-	__is_First_Shard = first.value.shardId === 0;
-	return __is_First_Shard;
+	return isFirstProcess(client);
 }
 
 function shouldUpdateCommandsHere() {

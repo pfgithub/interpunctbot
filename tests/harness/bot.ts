@@ -101,6 +101,8 @@ export type BotOptions = {
 	 * Default: on when TEST_EDGE=1.
 	 */
 	edge?: boolean,
+	/** What the fake's GET /gateway/bot recommends (default 1). */
+	shards?: number,
 	/** Extra environment for the edge. */
 	edgeEnv?: Record<string, string>,
 	/** Runs after migrations, before the bot starts (e.g. to seed rows with `query`). */
@@ -123,8 +125,10 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 	const dbPath = PG_URL
 		? "ipbot_test_" + path.basename(configDir).replace(/\W/g, "_").toLowerCase()
 		: path.join(configDir, "test.db");
+	const useEdge = opts.edge ?? process.env.TEST_EDGE === "1";
 	fs.writeFileSync(path.join(configDir, "config.json"), JSON.stringify({
-		token: discord.token,
+		// behind the edge the bot gets no token: only the edge has it
+		...(useEdge ? {} : { token: discord.token }),
 		owners: opts.owners ?? [],
 		// non-production builds only sync slash commands when this is set
 		slashCommandServer: "0",
@@ -133,7 +137,7 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 	}));
 	if (opts.credentials) {
 		fs.mkdirSync(path.join(configDir, "credentials"));
-		fs.writeFileSync(path.join(configDir, "credentials", "token"), discord.token + "\n");
+		if (!useEdge) fs.writeFileSync(path.join(configDir, "credentials", "token"), discord.token + "\n");
 		fs.writeFileSync(path.join(configDir, "settings.json"), JSON.stringify({
 			owners: opts.owners ?? [],
 			slashCommandServer: "0",
@@ -149,7 +153,6 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 	const entry = path.join(ROOT, "built", "index.js");
 	if (!fs.existsSync(entry)) throw new Error("built/index.js missing: globalSetup should have run tsc");
 
-	const useEdge = opts.edge ?? process.env.TEST_EDGE === "1";
 	let edgeOut = "";
 	let edge: ChildProcess | undefined;
 	const edgeSocketDir = path.join(configDir, "edge");
@@ -334,6 +337,7 @@ export function useBot(opts: BotOptions = {}): { discord: FakeDiscord, bot: BotP
 
 	beforeAll(async () => {
 		ctx.discord = await FakeDiscord.start();
+		if (opts.shards) ctx.discord.recommendedShards = opts.shards;
 		ctx.bot = await startBot(ctx.discord, opts);
 		outputMark = ctx.bot.output().length;
 	}, 60_000);

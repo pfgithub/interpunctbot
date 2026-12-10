@@ -1,13 +1,15 @@
 // interpunct-edge: the only process that holds the bot token (plans/modernization.md,
 // "Token isolation", stage 2). It serves the bot over unix sockets:
-//   rest.sock: a REST proxy that adds the token to the bot's calls if the policy allows them
-//              (./rest-proxy.ts, ./policy.ts)
+//   rest.sock:    a REST proxy that adds the token to the bot's calls if the policy allows
+//                 them (./rest-proxy.ts, ./policy.ts)
+//   gateway.sock: the gateway shards, relayed to the bot processes (./gateway.ts)
 //
 // Configuration (environment):
 //   CREDENTIALS_DIRECTORY/token  the bot token (systemd LoadCredential); required
 //   DISCORD_API_URL              upstream API base (default https://discord.com/api; tests: the fake)
 //   INTERPUNCT_EDGE_SOCKET_DIR   directory for the sockets, created by the edge
-//   LISTEN_FDS/LISTEN_FDNAMES    instead: systemd socket activation, fds named "rest"
+//   LISTEN_FDS/LISTEN_FDNAMES    instead: systemd socket activation, fds named "rest", "gateway"
+//   INTERPUNCT_TOTAL_SHARDS      shard count (default: Discord's recommendation, GET /gateway/bot)
 //   INTERPUNCT_EDGE_MENTION_CAP  pinging messages per channel per hour (default 60)
 //
 // Keep this process small: no bot code, no user-input parsing beyond JSON from the bot.
@@ -17,6 +19,7 @@ import path from "path";
 import type net from "net";
 import { Policy } from "./policy";
 import { createRestProxy } from "./rest-proxy";
+import { createGatewayRelay } from "./gateway";
 
 function readToken(): string {
 	const dir = process.env.CREDENTIALS_DIRECTORY;
@@ -70,10 +73,17 @@ async function main(): Promise<void> {
 
 	const rest = createRestProxy({ upstream, token, policy });
 	const restAt = await listen(rest.server, "rest", fds);
+	const gateway = createGatewayRelay({
+		token, upstream,
+		totalShards: process.env.INTERPUNCT_TOTAL_SHARDS ? +process.env.INTERPUNCT_TOTAL_SHARDS : undefined,
+	});
+	const gatewayAt = await listen(gateway.server, "gateway", fds);
+	console.log(`edge: gateway relay listening on ${gatewayAt}`);
 	console.log(`edge: REST proxy listening on ${restAt}`);
 
 	const shutdown = () => {
 		rest.server.close();
+		gateway.server.close();
 		process.exit(0);
 	};
 	process.on("SIGTERM", shutdown);

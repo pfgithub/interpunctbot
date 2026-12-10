@@ -47,6 +47,7 @@ import { Routes } from "discord.js";
 import { countEvent, countInvocation, countResult, flushUsage, startUsage, type InvocationKind } from "./src/usage";
 import { log, setLogShard } from "./src/log";
 import * as metrics from "./src/metrics";
+import { isFirstProcess, processId } from "./src/transport/edge-client";
 
 mdf(moment as any);
 
@@ -437,7 +438,7 @@ client.on("ready", () => {
 
 	perr(SlashCommandManager.start(), "slash command manager");
 
-	if (!client.shard || client.shard.ids.includes(0)) {
+	if (isFirstProcess(client)) {
 		startErrorReportRetention();
 		startGameRetention();
 		startGuildDeletionSweep(guildDeletionDeps);
@@ -447,11 +448,11 @@ client.on("ready", () => {
 setInterval(() => perr(updateActivity(), "activity update"), 30 * 60 * 1000); // update every 30 min
 
 // Feature-usage counters (src/usage.ts): each shard writes its own rows.
-startUsage(client.shard?.ids[0] ?? 0);
+startUsage(processId(client));
 // Prometheus metrics (src/metrics.ts): with INTERPUNCT_METRICS_PORT set, shard N serves
 // /metrics on 127.0.0.1:(port + N).
-setLogShard(client.shard?.ids[0] ?? 0);
-metrics.startMetrics(client.shard?.ids[0] ?? 0);
+setLogShard(processId(client));
+metrics.startMetrics(processId(client));
 // systemd stops the service with SIGTERM to every process in it (KillMode=control-group),
 // so each shard gets it directly. Write the counters gathered since the last flush, then
 // exit (the default SIGTERM action would exit at once).
