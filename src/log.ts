@@ -6,18 +6,33 @@
 // are JSON-quoted). Fields are ids, names from the code, counts and error messages; never
 // message content or anything else a user typed.
 //
-// Under systemd (stdout connected to the journal: JOURNAL_STREAM is set) each line starts
+// Under systemd (stdout connected to the journal: JOURNAL_STREAM names stdout's device and
+// inode, the check systemd documents; the variable alone is inherited by children whose
+// stdout is a pipe, e.g. the test harness on a systemd-run CI runner) each line starts
 // with a syslog priority prefix (`<3>` error, `<4>` warning, `<6>` info, `<7>` debug), which
 // journald stores as PRIORITY (`journalctl -u interpunct -p warning`), and carries the
 // shard as `shard=N`. Elsewhere (tests, development) the line is printed as it is, so the
 // output reads the same as before.
+
+import { fstatSync } from "node:fs";
 
 type Level = "error" | "warn" | "info" | "debug";
 const PRIORITY: Record<Level, number> = {error: 3, warn: 4, info: 6, debug: 7};
 
 export type LogFields = Record<string, unknown>;
 
-const journal = !!process.env.JOURNAL_STREAM;
+function stdoutIsJournal(): boolean {
+	const js = process.env.JOURNAL_STREAM;
+	if (!js) return false;
+	const [dev, ino] = js.split(":");
+	try {
+		const st = fstatSync(1, {bigint: true});
+		return st.dev.toString() === dev && st.ino.toString() === ino;
+	} catch {
+		return false;
+	}
+}
+const journal = stdoutIsJournal();
 let shardTag = "";
 
 /** Tag every line with this shard (only under systemd, where all shards share one journal). */
