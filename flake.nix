@@ -46,7 +46,8 @@
       checks.${system} = {
         package = self.packages.${system}.interpunct;
         # Evaluates the whole host configuration (catches option/type errors without building it).
-        host = pkgs.writeText "interpunct-host-toplevel" self.nixosConfigurations.interpunct.config.system.build.toplevel.drvPath;
+        host = pkgs.writeText "interpunct-host-toplevel"
+          (builtins.unsafeDiscardStringContext self.nixosConfigurations.interpunct.config.system.build.toplevel.drvPath);
         # Boots the module with Postgres in a VM against the fake Discord. Needs KVM
         # (on machines without it: --option system-features "nixos-test kvm" falls back to
         # slow TCG emulation).
