@@ -598,15 +598,16 @@ export class FakeDiscord extends EventEmitter {
 
 	// ==== feature helpers (append below this line) ====
 
-	// interactions: a user submits a modal (type 5) with a single text input
-	// (custom_id "value"), optionally opened from a button on `message`.
-	submitModal(channel: FakeChannel, user: FakeUser, customId: string, value: string, message?: FakeMessage) {
+	// interactions: a user submits a modal (type 5) with a text input (custom_id "value"),
+	// or several (an array: "value", "part2", "part3", …), optionally opened from a button on `message`.
+	submitModal(channel: FakeChannel, user: FakeUser, customId: string, value: string | string[], message?: FakeMessage) {
+		const values = typeof value === "string" ? [value] : value;
 		const interaction = {
 			...this.interactionBase(5, channel, user),
 			...(message ? { message: this.messageToApi(message, false) } : {}),
 			data: {
 				custom_id: customId,
-				components: [{ type: 1, components: [{ type: 4, custom_id: "value", value }] }],
+				components: values.map((v, i) => ({ type: 1, components: [{ type: 4, custom_id: i === 0 ? "value" : "part" + (i + 1), value: v }] })),
 			},
 		};
 		if (message) this.interactionMessages.set(interaction.id, message);

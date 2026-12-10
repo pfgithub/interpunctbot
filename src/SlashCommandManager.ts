@@ -511,7 +511,10 @@ async function do_handle_interaction(interaction: d.APIInteraction, interaction_
 			const modal_handler = ownGet(gmodalhandler, data.custom_id.split("|")[0]);
 			if(modal_handler) {
 				if(value == null) return await interaction_helper.replyHiddenHideCommand("× No value.");
-				return await modal_handler.handle(info, data.custom_id, value);
+				const values = (data.components ?? []).flatMap(row => "components" in row
+					? row.components.map(c => "value" in c ? c.value : "")
+					: []);
+				return await modal_handler.handle(info, data.custom_id, value, values);
 			}
 			const handler = textinput_handlers.get(data.custom_id);
 			if(!handler) {

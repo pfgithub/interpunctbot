@@ -725,47 +725,71 @@ nr.globalCommand(
 	},
 );
 
-export async function getMsgFrom(
-	info: Info,
-	wrds: string,
-	prefix: string,
-	postfix: string,
-	help: string,
-): Promise<string | undefined> {
-	const link = wrds.trim();
-	if (
-		link.length < 3 ||
-		!link.startsWith(prefix) ||
-		!link.endsWith(postfix) ||
-		/[^a-zA-Z0-9]/.exec(link)
-	) {
-		await info.docs(help, "usage");
-		return;
-	}
-	const resultraw = await fetch(
-		"https://s.pfg.pw/" +
-			encodeURIComponent(link.substring(1, link.length - 1)),
-		{ redirect: "manual" },
-	);
-	const hgl = resultraw.headers.get("location");
-	if (!hgl) {
-		await info.error("Error 0x1fA4v43");
-		return;
-	}
-	const location = hgl.replace("https://pfg.pw/spoilerbot/spoiler?s=", "");
-	if (hgl === location) {
-		await info.error("Error 0x432na9f");
-		return;
-	}
-	const decoded = decodeURIComponent(location.replace(/\+/g, " "));
-	const parsed = JSON.parse(decoded);
-	if (typeof parsed !== "object" || typeof parsed.text !== "string") {
-		await info.error("Error 0xzx42lx0a3p[]");
-		return;
-	}
+/** Discord's limit for a text input in a modal. */
+const MODAL_TEXT_MAX = 4000;
+/** Discord's limit for a message's content. */
+const MESSAGE_CONTENT_MAX = 2000;
 
-	return parsed.text;
+/** sendmsg's editor: this many paragraph inputs of 4000 characters (up to 10 messages). */
+const SENDMSG_PARTS = 5;
+
+/** Split text into messages of at most 2000 characters, at line breaks where possible. */
+function splitForSending(text: string): string[] {
+	const res: string[] = [];
+	for (const piece of splitAtLines(text)) {
+		for (let i = 0; i < piece.length; i += MESSAGE_CONTENT_MAX) res.push(piece.slice(i, i + MESSAGE_CONTENT_MAX));
+	}
+	return res.filter(m => m.trim());
 }
+function splitAtLines(text: string): string[] {
+	try {
+		return splitMessage(text, { maxLength: MESSAGE_CONTENT_MAX });
+	} catch {
+		return [text]; // one line longer than a message: cut it
+	}
+}
+
+/** The submitter needs Manage Messages in the channel (sendmsg's runner permission). */
+async function canSendHere(info: Info): Promise<boolean> {
+	if (info.authorChannelPerms?.has("ManageMessages") ?? true) return true;
+	await info.error("You need permisison to `Manage Messages` to use this command");
+	return false;
+}
+
+nr.ginteractionhandler["SENDMSG"] = {
+	async handle(info) {
+		if (!(await canSendHere(info))) return;
+		await info.raw_interaction!.replyModal({
+			custom_id: "SENDMSG",
+			title: "Send a message",
+			components: Array.from({ length: SENDMSG_PARTS }, (_, i) => ({
+				type: discord.ComponentType.ActionRow,
+				components: [{
+					type: discord.ComponentType.TextInput,
+					custom_id: i === 0 ? "value" : "part" + (i + 1),
+					style: discord.TextInputStyle.Paragraph,
+					label: i === 0 ? "Message" : "More (optional, continues on a new line)",
+					max_length: MODAL_TEXT_MAX,
+					required: i === 0,
+				}],
+			})),
+		});
+	},
+};
+
+nr.gmodalhandler["SENDMSG"] = {
+	async handle(info, _custom_id, _value, values) {
+		// checked again: anyone can submit a modal by hand
+		if (!(await canSendHere(info))) return;
+		const parts = splitForSending(values.filter(v => v).join("\n"));
+		if (!parts.length) return await info.error("The message is empty.");
+		for (const part of parts) {
+			// as before: never pings
+			await info.channel.send({ content: part, ...Info.msgopts });
+		}
+		await info.raw_interaction!.replyHiddenHideCommand("<:success:508840840416854026> Sent!");
+	},
+};
 
 nr.globalCommand(
 	"/help/sendmsg",
@@ -773,22 +797,25 @@ nr.globalCommand(
 	{
 		usage: "sendmsg",
 		description:
-			"Send a message from {Link|https://pfg.pw/sitepages/messagecreator}",
+			"Write a message in an editor, and {Interpunct} sends it in this channel.",
 		examples: [],
 		perms: { runner: ["manage_messages_thischannel"] },
 	},
 	nr.list(...nr.a.words()),
 	async ([wrds], info) => {
-		if (!wrds)
-			return await info.result(
-				"Create your message at <https://pfg.pw/sitepages/messagecreator>.",
-			);
-		const msgval = await getMsgFrom(info, wrds, "c", "R", "/help/sendmsg"); // zig: getMsgFrom(wrds) orelse return (or more likely, catch |err| return reportMsgFromErr(err))
-		if (!msgval) return;
-		const msgsplit = splitMessage(msgval);
-		for(const line of msgsplit) {
-			await info.channel.send({ content: line, ...Info.msgopts });
-		}
+		return await info.result({
+			content: (wrds.trim() ? "Message-creator codes are no longer supported. " : "")
+				+ "Press **Write** to write your message; I'll send it in this channel.",
+			components: [{
+				type: discord.ComponentType.ActionRow,
+				components: [{
+					type: discord.ComponentType.Button,
+					style: discord.ButtonStyle.Primary,
+					label: "Write",
+					custom_id: "SENDMSG",
+				}],
+			}],
+		});
 	},
 );
 
@@ -822,11 +849,6 @@ async function confirmEditable(
 	return true;
 }
 
-/** Discord's limit for a text input in a modal. */
-const MODAL_TEXT_MAX = 4000;
-/** Discord's limit for a message's content. */
-const MESSAGE_CONTENT_MAX = 2000;
-
 /** The message an EDITMSG button or modal points at (custom_id `EDITMSG|<channel>|<message>`). */
 async function messageFromEditId(custom_id: string, info: Info): Promise<discord.Message | undefined> {
 	const [, channel_id, message_id] = custom_id.split("|");
@@ -847,9 +869,9 @@ async function messageFromEditId(custom_id: string, info: Info): Promise<discord
  * editmsg/updatemsg: a button that opens a modal with the message's content.
  * Modals only open from an interaction, so a text command posts the button.
  */
-async function offerMessageEditor(msgtoedit: discord.Message, info: Info) {
+async function offerMessageEditor(msgtoedit: discord.Message, info: Info, note = "") {
 	return await info.result({
-		content: "Press **Edit** to edit " + msgtoedit.url,
+		content: note + "Press **Edit** to edit " + msgtoedit.url,
 		components: [{
 			type: discord.ComponentType.ActionRow,
 			components: [{
@@ -911,29 +933,15 @@ nr.globalCommand(
 	"/help/updatemsg",
 	"updatemsg",
 	{
-		usage: "updatemsg {Required|message link} {Optional|sendmsg code}",
-		description: "Edit a message from {Interpunct}. Without a code, it gives you a button that opens an editor; with a code from {Link|https://pfg.pw/sitepages/messagecreator}, it sets the message to that.",
+		usage: "updatemsg {Required|message link}",
+		description: "Edit a message from {Interpunct}: it gives you a button that opens an editor with the message's text. Same as {Command|editmsg}.",
 		examples: [],
 		perms: {}, // handled in body
 	},
 	nr.list(nr.a.message(), ...nr.a.words()),
 	async ([msgtoedit, code], info) => {
 		if (!(await confirmEditable(msgtoedit, info))) return;
-		if (!code.trim()) return await offerMessageEditor(msgtoedit, info);
-		const msgval = await getMsgFrom(
-			info,
-			code,
-			"M",
-			"y",
-			"/help/updatemsg",
-		); // zig: getMsgFrom(wrds) orelse return (or more likely, catch |err| return reportMsgFromErr(err))
-		if (!msgval) return;
-		if (msgval.length > MESSAGE_CONTENT_MAX)
-			return await info.error(
-				"I can't edit in more than 2000 characters.",
-			);
-		await msgtoedit.edit(msgval);
-		return await info.success("Edited!");
+		return await offerMessageEditor(msgtoedit, info, code.trim() ? "Message-creator codes are no longer supported. " : "");
 	},
 );
 

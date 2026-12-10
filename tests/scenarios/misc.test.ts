@@ -279,7 +279,7 @@ describe("misc commands", () => {
 			`);
 		});
 
-		it("givetext / giveemoji / postmsg without a pending prompt", async () => {
+		it("givetext / giveemoji without a pending prompt; postmsg was removed", async () => {
 			const s = setup();
 			expect(await run(s.general, s.member, "ip!givetext hello")).toMatchInlineSnapshot(`
 				[
@@ -301,11 +301,9 @@ describe("misc commands", () => {
 				  "<@<user:member>>, <:error:<id>> A response is not needed right now. Use this command only if you are prompted.",
 				]
 			`);
-			expect(await run(s.general, s.member, "ip!postmsg")).toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>, <:error:<id>> Use this command only when prompted.",
-				]
-			`);
+			// postmsg (a message-creator code for a long-text prompt) was removed with the codes
+			const [postmsg] = await run(s.general, s.member, "ip!postmsg");
+			expect(postmsg).toContain("not found");
 		});
 
 		it("createthread was removed", async () => {
