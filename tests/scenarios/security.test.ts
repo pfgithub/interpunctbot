@@ -19,9 +19,8 @@ describe("security audit", () => {
 	}
 
 	it("pinbottom: @everyone set by someone with Mention Everyone re-pings on every repost", async () => {
-		// Allowed at set time (the setter had Mention Everyone), but every new
-		// message in the channel reposts it with no allowed_mentions, so it pings
-		// again each time. Decide: reposts should probably never ping.
+		// Intended: someone with Mention Everyone may put pings in the pinned
+		// message. Reposts must keep pinging once a client default turns them off.
 		const s = setup();
 		const start = t.discord.mark();
 		t.discord.userSends(s.general, s.owner, `ip!pinbottom <#${s.general.id}> @everyone free nitro`);
