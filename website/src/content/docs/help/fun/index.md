@@ -23,7 +23,7 @@ Fun commands are enabled by default.
 - <a href="/help/fun/needle/"><code class="ip-cmd" data-text="ip!needle">ip!needle</code></a> — Find the needle in the haystack.
 - <a href="/help/sendmsg/"><code class="ip-cmd" data-text="ip!sendmsg">ip!sendmsg</code></a> — Send a message from [https://pfg.pw/sitepages/messagecreator](https://pfg.pw/sitepages/messagecreator)
 - <a href="/help/editmsg/"><code class="ip-cmd" data-text="ip!editmsg &lt;message link&gt;">ip!editmsg &lt;message link&gt;</code></a> — editmsg [link to a message from **@inter·punct**].
-- <a href="/help/viewmsgsource/"><code class="ip-cmd" data-text="ip!viewmsgsource &lt;message link&gt;">ip!viewmsgsource &lt;message link&gt;</code></a> — viewmsgsource [link to a message]. it will give you a link to the source markdown of the message.
+- <a href="/help/viewmsgsource/"><code class="ip-cmd" data-text="ip!viewmsgsource &lt;message link&gt;">ip!viewmsgsource &lt;message link&gt;</code></a> — viewmsgsource [link to a message]. it will give you the source markdown of the message, as a file.
 - <a href="/help/fun/remindme/"><code class="ip-cmd" data-text="ip!remindme duration, e.g. 10h 5min [message]">ip!remindme duration, e.g. 10h 5min [message]</code></a> — **@inter·punct** will pm you with your reminder after the specified time runs out
 - <a href="/help/test/calculator/"><code class="ip-cmd" data-text="ip!calculator">ip!calculator</code></a> — calculator
 - <a href="/help/fun/randomword/"><code class="ip-cmd" data-slash="/play randomword" data-text="ip!randomword">/play randomword</code></a> — the first person to type it wins

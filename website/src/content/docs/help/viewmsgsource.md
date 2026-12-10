@@ -1,6 +1,6 @@
 ---
 title: "viewmsgsource"
-description: "viewmsgsource [link to a message]. it will give you a link to the source markdown of the message."
+description: "viewmsgsource [link to a message]. it will give you the source markdown of the message, as a file."
 path: "/help/viewmsgsource/"
 ---
 
@@ -8,6 +8,6 @@ path: "/help/viewmsgsource/"
 
 <p class="ip-usage"><code class="ip-cmd" data-text="ip!viewmsgsource &lt;message link&gt;">ip!viewmsgsource &lt;message link&gt;</code> <span class="ip-badge">text command only</span></p>
 
-viewmsgsource [link to a message]. it will give you a link to the source markdown of the message.
+viewmsgsource [link to a message]. it will give you the source markdown of the message, as a file.
 
 Right click / Tap and hold the message you want to view source to, and select 'Copy Message Link' to get the message link.

@@ -10,4 +10,4 @@ path: "/help/editmsg/"
 
 editmsg [link to a message from **@inter·punct**].
 
-Right click / Tap and hold the message from **@inter·punct** that you want to edit, and select 'Copy Message Link' to get the message link.
+Right click / Tap and hold the message from **@inter·punct** that you want to edit, and select 'Copy Message Link' to get the message link. **@inter·punct** replies with a button that opens an editor with the message's text.

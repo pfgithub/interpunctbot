@@ -31,7 +31,7 @@ On our server at Hetzner in Helsinki, Finland (EU), with encrypted off-site back
 
 - Discord, to run the bot.
 - Bot listing sites (top.gg, discord.bots.gg): the number of servers only.
-- When you use a command that needs an outside service, that service receives what the command needs: speedrun.com (the game you look up), Open Trivia Database (a trivia question request, no user data), pastebin.com (the list you link), inspirobot.me (an image request, no user data), Google Firebase Dynamic Links (editmsg: the text of the message being edited, to make a short link to the message editor).
+- When you use a command that needs an outside service, that service receives what the command needs: speedrun.com (the game you look up), Open Trivia Database (a trivia question request, no user data), pastebin.com (the list you link), inspirobot.me (an image request, no user data).
 
 ## Deleting data
 

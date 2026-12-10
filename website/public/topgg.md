@@ -131,7 +131,7 @@
 > - `ip!needle` — [Find the needle in the haystack.](https://interpunct.info/help/fun/needle)
 > - `ip!sendmsg` — [Send a message from [https\://pfg.pw/sitepages/messagecreator](https%5C://pfg.pw/sitepages/messagecreator)](https://interpunct.info/help/sendmsg)
 > - `ip!editmsg <message link>` — [editmsg \[link to a message from @inter·punct].](https://interpunct.info/help/editmsg)
-> - `ip!viewmsgsource <message link>` — [viewmsgsource \[link to a message]. it will give you a link to the source markdown of the message.](https://interpunct.info/help/viewmsgsource)
+> - `ip!viewmsgsource <message link>` — [viewmsgsource \[link to a message]. it will give you the source markdown of the message, as a file.](https://interpunct.info/help/viewmsgsource)
 > - `ip!remindme duration eg. 10h 5min [message]` — [@inter·punct will pm you with your reminder after the specified time runs out](https://interpunct.info/help/fun/remindme)
 > - `ip!calculator` — [calculator](https://interpunct.info/help/test/calculator)
 > - `ip!randomword` — [the first person to type it wins](https://interpunct.info/help/fun/randomword)
