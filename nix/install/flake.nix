@@ -17,7 +17,7 @@
     nixosConfigurations.interpunct-test = interpunct.nixosConfigurations.interpunct-test.extendModules {
       modules = [
         disko.nixosModules.disko
-        ../hosts/interpunct-test/disk-config.nix
+        ../hosts/interpunct/disk-config.nix
         # disko only formats and mounts during the install; fileSystems come from
         # hardware-configuration.nix (by label), the same as for later deploys.
         { disko.enableConfig = false; }

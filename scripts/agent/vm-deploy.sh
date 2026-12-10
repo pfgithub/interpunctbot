@@ -3,7 +3,9 @@
 # nixos-rebuild switch from /root/src, then a local tunnel self-test. If the new websockify
 # fails it, a temporary websockify is started so the cloud session keeps access.
 # Writes progress lines ending in DONE-OK or DONE-FAILED.
+#   vm-deploy.sh [CONFIG]     (the flake's nixosConfigurations name; default interpunct-test)
 set -uo pipefail
+CONFIG=${1:-interpunct-test}
 export PATH=/run/current-system/sw/bin
 log() { echo "[$(date +%T)] $*"; }
 
@@ -15,8 +17,8 @@ selftest() {
   "$py" /root/tunnel-selftest.py >/dev/null 2>&1
 }
 
-log "rebuild start"
-if ! nixos-rebuild switch --flake "path:/root/src#interpunct-test" > /root/rebuild.log 2>&1; then
+log "rebuild start (.#$CONFIG)"
+if ! nixos-rebuild switch --flake "path:/root/src#$CONFIG" > /root/rebuild.log 2>&1; then
   tail -15 /root/rebuild.log
   log "rebuild FAILED (nothing switched)"; log DONE-FAILED; exit 1
 fi

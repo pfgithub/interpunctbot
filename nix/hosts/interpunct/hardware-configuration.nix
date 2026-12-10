@@ -1,13 +1,20 @@
-# PLACEHOLDER. Replace with the file nixos-infect / nixos-generate-config wrote on the server
-# (/etc/nixos/hardware-configuration.nix), plus its networking.nix if nixos-infect wrote one
-# (Hetzner: it holds the static IPv6 address). Keep a boot.loader.grub.device line.
-#
-# The values below are only there so the flake evaluates; the disk name depends on the provider:
-#   Hetzner Cloud: /dev/sda (BIOS boot)      Vultr: /dev/vda (BIOS boot)
-{ lib, ... }:
+# The production VM : Hetzner Cloud,
+# Helsinki, bot.interpunct.pfg.pw. Partitioned as in disk-config.nix (runbook step 6b).
+{ modulesPath, ... }:
 {
-  boot.loader.grub.device = "/dev/sda";
-  boot.initrd.availableKernelModules = [ "ata_piix" "uhci_hcd" "virtio_pci" "virtio_scsi" "virtio_blk" "sd_mod" "sr_mod" ];
-  fileSystems."/" = { device = "/dev/sda1"; fsType = "ext4"; };
-  networking.useDHCP = lib.mkDefault true;
+  imports = [
+    (modulesPath + "/profiles/qemu-guest.nix")
+    ./networking.nix
+  ];
+  # GRUB for both BIOS (the EF02 partition) and UEFI (the ESP, as the removable fallback
+  # path, which needs no firmware boot entry).
+  boot.loader.grub = {
+    device = "/dev/sda";
+    efiSupport = true;
+    efiInstallAsRemovable = true;
+  };
+  boot.loader.efi.efiSysMountPoint = "/boot";
+  boot.initrd.availableKernelModules = [ "ata_piix" "uhci_hcd" "virtio_pci" "virtio_scsi" "sd_mod" "sr_mod" ];
+  fileSystems."/" = { device = "/dev/disk/by-label/nixos"; fsType = "ext4"; };
+  fileSystems."/boot" = { device = "/dev/disk/by-label/ESP"; fsType = "vfat"; options = [ "umask=0077" ]; };
 }

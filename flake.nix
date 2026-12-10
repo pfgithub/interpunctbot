@@ -27,21 +27,20 @@
         default = self.nixosModules.interpunct;
       };
 
-      # The production host. Fill in the placeholders in nix/hosts/interpunct/ first
-      # (see plans/deploy-runbook.md), then: nixos-rebuild switch --flake .#interpunct --target-host root@HOST
+      # The production host (runbook step 8 switches the VM to it).
       nixosConfigurations.interpunct = nixpkgs.lib.nixosSystem {
         inherit system;
         specialArgs = { inherit self; };
         modules = [
           self.nixosModules.interpunct
+          ./nix/agent-access.nix
           ./nix/hosts/interpunct/configuration.nix
           ./nix/hosts/interpunct/hardware-configuration.nix
         ];
       };
 
-      # A throwaway test VM: the production config with a test bot token, 2 shards, no
-      # backups or auto-upgrades, and (optionally) SSH-over-HTTPS access for a Claude Code
-      # cloud session (nix/agent-access.nix). See plans/deploy-runbook.md, "Test VM".
+      # A test variant: the production config with a test bot token, 2 shards,
+      # dev slash commands on the test server, and no backups. See plans/deploy-runbook.md.
       nixosConfigurations.interpunct-test = nixpkgs.lib.nixosSystem {
         inherit system;
         specialArgs = { inherit self; };
@@ -50,7 +49,7 @@
           ./nix/agent-access.nix
           ./nix/hosts/interpunct/configuration.nix
           ./nix/hosts/interpunct-test/configuration.nix
-          ./nix/hosts/interpunct-test/hardware-configuration.nix
+          ./nix/hosts/interpunct/hardware-configuration.nix
         ];
       };
 

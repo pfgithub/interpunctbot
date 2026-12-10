@@ -1,8 +1,12 @@
-# The production host: a cloud VM at Hetzner (Helsinki) or Vultr (Atlanta); nothing here is
-# provider-specific except hardware-configuration.nix. Placeholders are marked PLACEHOLDER; the runbook
-# (plans/deploy-runbook.md) says how to fill them in.
+# The production host: the Hetzner Cloud VM at bot.interpunct.pfg.pw (hardware in
+# hardware-configuration.nix / networking.nix).
+# Placeholders are marked PLACEHOLDER; the runbook (plans/deploy-runbook.md) says how to fill them in.
 { config, lib, pkgs, modulesPath, ... }:
 
+let
+  # A Claude Code cloud session's key (nix/agent-access.nix).
+  agentKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFFLz7tHkkHJZbIk4YTgsSLqYcpNVk7afP/o1n8VqMzi claude-cloud-session-interpunct-test";
+in
 {
   imports = [
     (modulesPath + "/profiles/qemu-guest.nix")
@@ -54,9 +58,18 @@
     };
   };
   users.users.root.openssh.authorizedKeys.keys = [
-    "PLACEHOLDER ssh-ed25519 AAAA... owner@laptop"
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIE8XE24zrQ5Z5cBfeP3ZJeYjlY6e3vIfK2VU78G9uBXU" # owner
   ];
   users.mutableUsers = false;
+
+  # SSH over HTTPS for a Claude Code cloud session, (nix/agent-access.nix)
+  # so it can watch logs and fix things. Root here can read the production token. To turn it
+  # off: set enable = false and deploy (that also removes its key from root).
+  interpunct.agentAccess = {
+    enable = true;
+    domain = "bot.interpunct.pfg.pw";
+    authorizedKeys = [ agentKey ];
+  };
 
   networking.firewall = {
     enable = true;
@@ -68,9 +81,14 @@
   # Nightly: rebuild from the deploy branch with the latest nixos-26.11 channel (security
   # fixes are backported there). Pushing to that branch deploys within a day, so only
   # merge reviewed changes into it.
+  #
+  # OFF for now: this code lives in a private repository the server can't fetch. Until it's
+  # merged back into the public pfgithub/interpunctbot, deploy by hand (runbook, "Updates")
+  # and bump flake.lock at least monthly for security fixes. After the merge-back, create a
+  # `production` branch there and set enable = true.
   system.autoUpgrade = {
-    enable = true;
-    flake = "git+https://github.com/PLACEHOLDER_OWNER/PLACEHOLDER_REPO?ref=production#interpunct";
+    enable = false;
+    flake = "git+https://github.com/pfgithub/interpunctbot?ref=production#interpunct";
     flags = [
       "--override-input" "nixpkgs" "https://channels.nixos.org/nixos-26.11/nixexprs.tar.xz"
       "--no-write-lock-file"
