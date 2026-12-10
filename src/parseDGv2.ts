@@ -4,7 +4,7 @@ type DgToken =
 	| { type: "rbracket" }
 	| { type: "argseparator" }; // union(enun) {char: u8, lbracket: void, rbracket: void, argseparator: void} // switch(token) {.char => |c| c, .lbracket => '{'}
 
-export function tokenizeDG(dg: string): DgToken[] {
+function tokenizeDG(dg: string): DgToken[] {
 	const restokens: DgToken[] = [];
 	let currentToken: DgToken | undefined;
 	let escape = false;

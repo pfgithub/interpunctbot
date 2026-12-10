@@ -4,7 +4,7 @@ import Info from "./Info";
 import { parseDG } from "./parseDGv2";
 import { bot_permissions, globalCommandNS, globalDocs, runner_permissions } from "./NewRouter";
 
-export function escapeHTML(html: string): string {
+function escapeHTML(html: string): string {
 	return html
 		.split("&")
 		.join("&amp;")
@@ -21,10 +21,10 @@ export function escapeHTML(html: string): string {
 	;
 }
 
-export const rawhtml = templateGenerator((v: string) => v);
+const rawhtml = templateGenerator((v: string) => v);
 export const safehtml = templateGenerator((v: string) => escapeHTML(v));
 
-export const emoji: { [key: string]: [string, string, string?] } = {
+const emoji: { [key: string]: [string, string, string?] } = {
 	success: [":success:", "508840840416854026"],
 	failure: [":failure:", "508841130503438356"],
 	warning: [":warning:", "508841130503438356"],

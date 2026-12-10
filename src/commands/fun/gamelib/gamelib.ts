@@ -1,5 +1,5 @@
 export type Player = { id: string };
-export type Tile = string;
+type Tile = string;
 
 export type Move<State> = {
 	button: Tile,
@@ -36,12 +36,6 @@ export function boardGet<T>(board: Board<T>, x: number, y: number): T | undefine
 }
 export function boardSet<T>(board: Board<T>, x: number, y: number, tile: T): void {
 	board.tiles[y][x] = tile;
-}
-/// like boardMap, but mutates the board. also, there is no boardMap.
-export function boardFill<T>(board: Board<T>, tile: (tile: T, x: number, y: number) => T): void {
-	boardForEach(board, (tilec, x, y) => {
-		boardSet(board, x, y, tile(tilec, x, y));
-	});
 }
 export function boardMap<T>(board: Board<T>, tile: (tile: T, x: number, y: number) => T): Board<T> {
 	return newBoard(board.w, board.h, (x, y) => tile(boardGet(board, x, y)!, x, y));
@@ -117,33 +111,6 @@ export function boardSearch<T>(board: Board<T>,
 	throw new Error("Potentially infinite find!:(passed 1000)");
 }
 
-export type Board_OLD<TileData> = {
-	get(x: number, y: number): TileData | undefined,
-	set( // or mutate tile
-		x: number,
-		y: number,
-		tile: TileData,
-	): void,
-	fill(tile: (tile: TileData, x: number, y: number) => TileData): void,
-	render(draw: (tile: TileData, x: number, y: number) => string): string,
-	megarender(
-		w: number,
-		h: number,
-		draw: (tile: TileData, x: number, y: number) => string[],
-	): string[][][],
-	forEach(cb: (tile: TileData, x: number, y: number) => void): void,
-	filter(
-		compare: (tile: TileData, x: number, y: number) => boolean,
-	): { tile: TileData, x: number, y: number }[],
-	search(
-		startingPosition: Pos,
-		cb: (
-			tile: TileData,
-			x: number,
-			y: number,
-		) => Pos | "current" | "previous",
-	): { x: number, y: number, distance: number } | undefined,
-};
 export type Pos = [number, number];
 
 // this should just be a class instead of this function thing

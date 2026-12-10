@@ -22,8 +22,8 @@ function findAppRoot(): string {
 	}
 }
 
-export const appRoot = findAppRoot();
-export const stateDir = path.resolve(process.env.INTERPUNCT_STATE_DIR ?? process.cwd());
+const appRoot = findAppRoot();
+const stateDir = path.resolve(process.env.INTERPUNCT_STATE_DIR ?? process.cwd());
 
 /** A bundled, read-only file: appPath("words.json") */
 export function appPath(...parts: string[]): string {

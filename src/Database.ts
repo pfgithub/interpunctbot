@@ -42,7 +42,7 @@ export type AutodeleteRuleNoID = {
 	[key in keyof AutodeleteInfo]: AutodeleteInfo[key] & OneAutodeleteRule<key> & {id?: number};
 }[keyof AutodeleteInfo];
 
-export type CustomCommand =
+type CustomCommand =
 	| { type: "list", pastebin: string }
 	| { type: "command", text: string }
 	| { type: "sendpanel", guild_command_name: string }
@@ -50,7 +50,7 @@ export type CustomCommand =
 type CustomCommandsFieldRaw = { [key: string]: string | CustomCommand };
 export type CustomCommandsField = { [key: string]: CustomCommand };
 
-export type AutodeleteField = {
+type AutodeleteField = {
 	rules: AutodeleteRule[],
 	nextID: number,
 };
@@ -71,7 +71,7 @@ export type Event =
 			message: string,
 			channel: string,
 	  };
-export type Events = {
+type Events = {
 	userJoin?: Event,
 	userLeave?: Event,
 };

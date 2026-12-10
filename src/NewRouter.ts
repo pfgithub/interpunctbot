@@ -40,7 +40,7 @@ export type ErrorData = {
 	detail: string,
 	mainPath: string,
 };
-export type CommandData = {
+type CommandData = {
 	docsPath: string,
 	command: string,
 	/** Runs the command; resolves to how it ended (for src/usage.ts), never rejects. */
@@ -50,12 +50,10 @@ export type CommandData = {
 
 export type CommandNS = { [key: string]: CommandData };
 
-export let canModifyGlobalValues = true; // in zig all these globals could be comptime and not require any runtime work
+let canModifyGlobalValues = true; // in zig all these globals could be comptime and not require any runtime work
 // null-prototype: these are looked up by user text (e.g. `ip!help constructor`)
 export const globalCommandNS: CommandNS = nullProto<CommandNS>(); // Object.keys(globalCommandNS).sort().reverse().find()
 export const globalDocs: { [key: string]: PageData & { path: string } } = nullProto();
-
-export const devMode = process.env.NODE_ENV !== "production";
 
 export type PageData = {
 	summaries: {
@@ -108,7 +106,7 @@ setTimeout(() => {
 
 const developmentMode = process.env.NODE_ENV !== "production";
 
-export function addDocsPage(docsPath: string, page: PageData): void {
+function addDocsPage(docsPath: string, page: PageData): void {
 	if (!canModifyGlobalValues)
 		throw new Error("Time to add global commands is over!");
 
@@ -253,7 +251,6 @@ export function reportError(error: Error, info: Info): void {
 	}
 }
 
-export const noArgs = list();
 export const passthroughArgs = list(...a.words());
 
 export const runner_permissions = ["manage_channels", "manage_bot", "manage_emoji", "manage_messages_thischannel", "ban_members", "dm_only", "bot_owner"] as const;

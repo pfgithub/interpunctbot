@@ -393,7 +393,7 @@ async function do_handle_interaction(interaction: d.APIInteraction) {
 	return await handle_interaction_routed(info, data.name, route, interaction.data.options || [], interaction_helper);
 }
 
-export type SlashCommandRouteBottomLevelAutomatic = {
+type SlashCommandRouteBottomLevelAutomatic = {
     route?: string,
     preload?: string,
     description?: string, // if no description is specified, it will be chosen from the route
@@ -417,15 +417,15 @@ export type SlashCommandRouteBottomLevelCallback = {
 	) => Promise<void>),
 };
 
-export type SlashCommandRouteBottomLevel =
+type SlashCommandRouteBottomLevel =
 	| SlashCommandRouteBottomLevelAutomatic
 	| SlashCommandRouteBottomLevelCallback
 ;
-export type SlashCommandRouteSubcommand = {
+type SlashCommandRouteSubcommand = {
     description: string,
     subcommands: {[key: string]: SlashCommandRouteBottomLevel} | {[key: string]: SlashCommandRouteSubcommand},
 };
-export type SlashCommandRoute = SlashCommandRouteBottomLevel | SlashCommandRouteSubcommand;
+type SlashCommandRoute = SlashCommandRouteBottomLevel | SlashCommandRouteSubcommand;
 
 const opt = {
 	oneOf(description: string, choices: {[key: string]: string}): SlashCommandOptionNameless {

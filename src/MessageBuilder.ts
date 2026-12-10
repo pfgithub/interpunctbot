@@ -63,7 +63,7 @@ export class TextBuilder {
 	}
 }
 
-export class MessageBuilder {
+class MessageBuilder {
 	// https://discordapp.com/developers/docs/resources/channel#embed-limits
 	title: TextBuilder;
 	description: TextBuilder;

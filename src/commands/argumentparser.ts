@@ -8,16 +8,10 @@ import { messages, safe } from "../../messages";
 import Fuse from "fuse.js";
 import { dgToDiscord } from "../parseDiscordDG";
 
-export type BaseArgType<S, T> = {
+type BaseArgType<S, T> = {
 	type: S,
 	validator?: (v: T) => Promise<boolean>,
 };
-export type EmojiArgType = BaseArgType<"emoji", Discord.GuildEmoji>;
-export type ChannelArgType = BaseArgType<"channel", Discord.GuildChannel>;
-export type WordArgType = BaseArgType<"word", string>;
-export type NumberArgType = BaseArgType<"number", number>;
-export type WordsArgType = BaseArgType<"words...", string>;
-export type RoleArgType = BaseArgType<"role...", Discord.Role>;
 
 /*
 duration: 10s, 25m, 50min, 60h10min, 2d
@@ -147,10 +141,10 @@ export const a = {
 	},
 };
 
-export type ArgTypeToReturnType<T> = T extends BaseArgType<any, infer Q>
+type ArgTypeToReturnType<T> = T extends BaseArgType<any, infer Q>
 	? Q
 	: never;
-export type ArgTypeArrayToReturnType<
+type ArgTypeArrayToReturnType<
 	T extends Readonly<ArgumentType<any>[]>
 > = {
 	[key in keyof T]: T[key] extends ArgumentType<infer U> ? U : never;
@@ -162,7 +156,7 @@ function roleNameMatch(rolename: string, message: string) {
 	return rn === rm || `@${rn}` === rm;
 }
 
-export type ArgumentParserResult<T> = Promise<
+type ArgumentParserResult<T> = Promise<
 	{ result: "continue", value: T, cmd: string } | { result: "exit" }
 >;
 
@@ -656,7 +650,7 @@ export function list<APList extends APListAny>(
 	return { list: schema };
 }
 
-export async function ArgumentParser<
+async function ArgumentParser<
 	ArgTypes extends Readonly<ArgumentType<any>[]>
 >(
 	{

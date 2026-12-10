@@ -14,7 +14,7 @@ export function nullProto<T extends object>(init?: T): T {
 	return res;
 }
 
-export function hasOwn(obj: object, key: PropertyKey): boolean {
+function hasOwn(obj: object, key: PropertyKey): boolean {
 	return Object.prototype.hasOwnProperty.call(obj, key);
 }
 

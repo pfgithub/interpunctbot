@@ -1,6 +1,6 @@
 import { AtMention, Button, ComponentButtonSpec, InteractionResponse, LocalizedString, MarkdownText, Message, MessageElement, registerPersistentElement, renderEphemeral, u } from "../../fancylib";
 
-export function RockPaperScissors({state, updateState}: {state: RPSState, updateState: (ns: RPSState) => InteractionResponse}): MessageElement {
+function RockPaperScissors({state, updateState}: {state: RPSState, updateState: (ns: RPSState) => InteractionResponse}): MessageElement {
 	if(state.p1.choice && state.p2?.choice) {
 		if(state.p1.choice === state.p2.choice) {
 			return Message({

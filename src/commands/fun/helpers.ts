@@ -1,7 +1,4 @@
-import { setEditInterval } from "../../editInterval";
 import { perr } from "../../..";
-
-export { setEditInterval };
 
 export function createTimer(
 	...timerSpecs: [number, () => Promise<void>][]

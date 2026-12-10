@@ -228,11 +228,6 @@ export const ourPerm = {
 	},
 };
 
-export type MessageOptionsParameter =
-	| Discord.BaseMessageOptions
-	| Discord.APIEmbed
-	| Discord.Attachment;
-
 export type MessageParametersType =
 	| Discord.BaseMessageOptions
 	| string

@@ -15,7 +15,7 @@ import os from "os";
 import path from "path";
 import { knex as Knex, type Knex as KnexT } from "knex";
 
-export function knexConfig(): KnexT.Config | undefined {
+function knexConfig(): KnexT.Config | undefined {
 	if (process.env.INTERPUNCT_PG_SOCKET_DIR) {
 		return {
 			client: "pg",

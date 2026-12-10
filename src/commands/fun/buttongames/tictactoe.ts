@@ -80,7 +80,7 @@ export function fixID(id: string | undefined): CustomID | undefined {
 	return `#${(global_cid_id++).toString(36)}#${id}` as const;
 }
 
-export function button(id: string, label: string | undefined, style: ButtonStyle, opts: ExtraButtonOpts): d.APIMessageComponent {
+function button(id: string, label: string | undefined, style: ButtonStyle, opts: ExtraButtonOpts): d.APIMessageComponent {
 	if(id.length > 100) throw new Error("bad id");
 	return {
 		type: 2,
@@ -137,7 +137,7 @@ export type RenderActionButton<T> = {
 	emoji?: {id: string, name?: string, animated?: boolean},
 	disabled?: boolean,
 };
-export type RenderActionSelect<T> = {
+type RenderActionSelect<T> = {
 	kind: "select",
 
 	action: RenderActionButtonAction<T>,
@@ -382,7 +382,7 @@ function gameIDToNum(game_id: GameID): number {
 
 // type InteractionKey = `GAME|${GameID}|${GameKind}|${number}|${string}`; // ID|KIND|STAGE|NAME
 type InteractionKey = string; // some things don't like the above type
-export function getInteractionKey(id: GameID, kind: GameKind, stage: number, name: string): InteractionKey {
+function getInteractionKey(id: GameID, kind: GameKind, stage: number, name: string): InteractionKey {
 	//eslint-disable-next-line @typescript-eslint/restrict-template-expressions
 	const res: InteractionKey = `GAME|${id}|${kind}|${stage}|${name}`;
 	if(res.length > 100) throw new Error("interaction key too long");
@@ -473,7 +473,7 @@ export interface Game<T> {
     render: (state: T, key: (a: string) => string, info: Info) => SampleMessage;
     handleInteraction: (opts: HandleInteractionOpts<T>) => HandleInteractionResponse<T>;
 }
-export interface GameInit<T, O extends unknown[]> {
+interface GameInit<T, O extends unknown[]> {
 	init: (...args: O) => T;
 }
 
@@ -484,7 +484,7 @@ export interface GameInit<T, O extends unknown[]> {
 // visible and that's fine
 
 export type IKey = {game_id: GameID, kind: GameKind, stage: number};
-export async function updateGameState<T>(info: Info, ikey: IKey,
+async function updateGameState<T>(info: Info, ikey: IKey,
 	state: T, opts: {edit_original?: InteractionHelper} = {},
 ): Promise<InteractionHandled<T>> {
 	// get new game data
@@ -2036,7 +2036,7 @@ export const textinput_handlers = new Map<string, (value: string, input_info: In
 
 let global_id = 0;
 
-export function getModal<T>(
+function getModal<T>(
 	current_value: string,
 	style: d.TextInputStyle,
 	cb: (a: string) => HandleInteractionResponse<T>,
@@ -2147,7 +2147,7 @@ function handleResponseV<T>(hir: HandleInteractionResponse<T>, input_info: Info,
 		return await input_info.error("Internal error.");
 	}), "responding to input");
 }
-export function requestInput<T>(info: Info, ikey: IKey,
+function requestInput<T>(info: Info, ikey: IKey,
 	cb: (a: ResponseType) => HandleInteractionResponse<T>,
 	messages: {slash: string, base: string, entire?: string},
 	opts?: RequestInputOpts,

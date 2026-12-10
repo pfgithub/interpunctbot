@@ -275,7 +275,7 @@ function eventErrorContext(event: TimedEvent): ErrorContext {
     return {kind: c.kind};
 }
 
-export function callEvent(ev_id: null | number, event: TimedEvent): void {
+function callEvent(ev_id: null | number, event: TimedEvent): void {
     if(canceled_events.has(event.search)) {
         // canceled; nvm
         return;

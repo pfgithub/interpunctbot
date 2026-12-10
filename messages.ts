@@ -34,7 +34,7 @@ string {
 /// joins a list in english
 /// eg One / One or Two / One, Two, or Three / One, Two, Three, or Four
 /// joiner is 'and' or 'or'
-export function humanizelist(
+function humanizelist(
 	items: readonly string[],
 	joiner: string,
 	empty = "*Empty list oops*",
@@ -51,7 +51,7 @@ export const orlist = (items: readonly string[], empty?: string): string =>
 	humanizelist(items, "or", empty);
 export const andlist = (items: readonly string[], empty?: string): string =>
 	humanizelist(items, "and", empty);
-export const plural = (text: any[] | number): string =>
+const plural = (text: any[] | number): string =>
 	(typeof text === "number" ? text : text.length) === 1 ? "" : "s";
 
 export const safe = templateGenerator((str: string) =>
@@ -63,8 +63,6 @@ export const safe = templateGenerator((str: string) =>
 		.replace(/everyone/g, "every\u200bone")
 		.replace(/here/g, "he\u200bre"),
 );
-
-const shownon: { [key: string]: true | undefined } = {};
 
 export const messages = {
 	role: (role: Discord.Role): string => {
