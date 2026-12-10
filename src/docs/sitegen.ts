@@ -49,6 +49,7 @@ type SlashOption = { name: string, description: string, required: boolean, type:
 
 function findSlash(slashPath: string): { description: string, options: SlashOption[] } | undefined {
 	const [top, ...rest] = slashPath.slice(1).split(" ");
+	// eslint-disable-next-line local/no-proto-key-lookup -- build-time docs generator; names come from the repo's docs
 	let node: { description?: string, options?: unknown[] } | undefined = registeredSlashCommands()[top];
 	for (const part of rest) {
 		node = (node?.options as ({ name: string, description?: string, options?: unknown[] })[] | undefined)?.find(o => o.name === part);
@@ -132,6 +133,7 @@ export function dgToSite(text: string): string {
 			case "Bold": return "**" + md(0) + "**";
 			case "Code": return "`" + md(0) + "`";
 			case "Reaction": return "[" + md(0) + " " + md(1) + "]";
+			// eslint-disable-next-line local/no-proto-key-lookup -- build-time docs generator; names come from the repo's docs
 			case "Emoji": return EMOJI[raw(0)] ?? "";
 			case "Screenshot": return `![screenshot](${encodeURI(raw(0))})`;
 			case "Blockquote": return "\n" + md(0).split("\n").map(l => "> " + l).join("\n") + "\n";
@@ -199,6 +201,7 @@ const BOT_PERMS: { [key: string]: string } = {
 	ban_members: "inter·punct needs Ban Members.",
 };
 function permText(kind: "runner" | "bot", name: string): string {
+	// eslint-disable-next-line local/no-proto-key-lookup -- build-time docs generator; names come from the repo's docs
 	const t = (kind === "runner" ? RUNNER_PERMS : BOT_PERMS)[name];
 	if (!t) throw new Error("sitegen: unknown permission " + kind + " " + name);
 	return t;
@@ -271,6 +274,7 @@ function dgToSiteRaw(dg: string): string {
 			case "Interpunct": return "@inter·punct";
 			case "Atmention": case "Role": return "@" + raw(0);
 			case "Channel": return "#" + raw(0);
+			// eslint-disable-next-line local/no-proto-key-lookup -- build-time docs generator; names come from the repo's docs
 			case "Emoji": return EMOJI[raw(0)] ?? "";
 			case "Bold": return "**" + raw(0) + "**";
 			case "Code": return "`" + raw(0) + "`";
