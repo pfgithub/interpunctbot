@@ -51,7 +51,10 @@ export function discordErrorCode(e: unknown): number | undefined {
 export const EXPECTED_DISCORD_CODES: ReadonlySet<number> = new Set([
 	10003, // Unknown Channel: the channel was deleted
 	10008, // Unknown Message: the message is already gone
+	10013, // Unknown User: a reminder for a deleted account
 	40033, // This message has already been crossposted
+	50001, // Missing Access: the bot left the server or can't see the channel any more
+	50007, // Cannot send messages to this user: a reminder to someone whose DMs are closed
 ]);
 
 export function isExpectedDiscordError(e: unknown): boolean {
