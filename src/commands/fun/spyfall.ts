@@ -65,8 +65,6 @@ React ➕ to join. ${info.message.author.toString()}, React ✅ to start game.`;
 			content: genInviteMessage(),
 			allowedMentions: inviteMentions(),
 		});
-		await inviteMessage.react("➕");
-		await inviteMessage.react("✅");
 
 		let cancelGame = false;
 
@@ -103,6 +101,14 @@ React ➕ to join. ${info.message.author.toString()}, React ✅ to start game.`;
 				playersInGame.delete(usr.id);
 			},
 		);
+		// the collector starts first: players may react as soon as ➕ appears
+		try {
+			await inviteMessage.react("➕");
+			await inviteMessage.react("✅");
+		} catch (e) {
+			rxnh.end();
+			throw e;
+		}
 
 		const updateInterval = setInterval(() => editMessage(), 10 * 1000);
 		const finalTimeout = setTimeout(() => {

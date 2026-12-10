@@ -189,6 +189,21 @@ describe("reaction games", () => {
 			expect(new Set(locations.filter(l => l !== "Spy")).size).toBe(1);
 		});
 
+		it("joins that arrive while the bot is still adding its own reactions count", async () => {
+			// The bot's ✅ is recorded before Discord answers it; players who react in between
+			// must not be lost (the collector used to start only after the answer).
+			t.discord.slowResponses.set("PUT /channels/:channel_id/messages/:message_id/reactions/:emoji/@me", 500);
+			const s = setup();
+			const { invite } = await startInvite(s);
+			t.discord.userReacts(invite, s.bob, "➕");
+			t.discord.userReacts(invite, s.carol, "➕");
+			await new Promise(r => setTimeout(r, 700));
+			const mark = t.discord.mark();
+			t.discord.userReacts(invite, s.alice, "✅");
+			const done = await t.discord.waitForBotMessage(s.general, { after: mark });
+			expect(t.discord.redact(done.body.content)).toMatch(/Started game with <@<user:alice>>\n<@<user:bob>>\n<@<user:carol>>$/);
+		});
+
 		it("fewer than 3 players", async () => {
 			const s = setup();
 			const { invite } = await startInvite(s);
