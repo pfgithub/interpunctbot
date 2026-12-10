@@ -10,6 +10,7 @@ import * as d from "discord-api-types/v10";
 import { registerFancylib } from "./fancy/fancyhmr";
 import { textinput_handlers } from "./commands/fun/buttongames/tictactoe";
 import { Routes } from "discord-api-types/v10";
+import { dgToPlain } from "./parseDiscordDG";
 import { countInvocation, countResult, isUsageResult, type InvocationKind } from "./usage";
 
 type DistributiveOmit<T, K extends keyof any> = T extends any
@@ -506,7 +507,7 @@ const slash_command_router: SlashCommandRouter = {
 				subcommands: {
 					set: {route: "messages set welcome", args: {
 						channel: opt.channel("Channel to send join messages in"),
-						message: opt.multiline("Join message. Use `{Mention}` or `{Name}` to include the name of the joiner."),
+						message: opt.multiline("Join message. Mention or Name in curly brackets is replaced by the joiner."),
 					}},
 					off: {route: "messages remove welcome"},
 				},
@@ -516,7 +517,7 @@ const slash_command_router: SlashCommandRouter = {
 				subcommands: {
 					set: {route: "messages set goodbye", args: {
 						channel: opt.channel("Channel to send leave messages in"),
-						message: opt.multiline("Use `{Mention}` or `{Name}` to include the name of the leaver."),
+						message: opt.multiline("Leave message. Mention or Name in curly brackets is replaced by the leaver."),
 					}},
 					off: {route: "messages remove goodbye"},
 				},
@@ -544,7 +545,7 @@ const slash_command_router: SlashCommandRouter = {
 			setup: {route: "help", preload: "ticket setup", description: "Get help setting up tickets"},
 			category: {route: "ticket category", args: {category: opt.channel("Category to use tickets in")}},
 			invitation: {route: "ticket invitation", args: {message_link: opt.string("Link to the invitation message")}},
-			welcome: {route: "ticket welcome", args: {message: opt.optional(opt.string("The message. Use `{Mention}` and `{Name}`, or leave empty to unset"))}},
+			welcome: {route: "ticket welcome", args: {message: opt.optional(opt.string("The message (Mention and Name in curly brackets work). Leave empty to unset."))}},
 			logs_transcripts: {route: "ticket transcripts", args: {log_channel: opt.channel("Channel for immediate transcripts of every message sent in a ticket")}},
 			ping: {route: "ticket ping", args: {who: opt.string("Who to ping after someone says something in their ticket")}},
 			autoclose: {route: "ticket autoclose", args: {time: opt.string("How long until the ticket is auto closed. Eg: 15 min. Use 0s to disable.")}},
@@ -696,6 +697,29 @@ registerFancylib(context_menu_command_router, slash_command_router);
 
 const global_slash_commands: {[key: string]: NamelessAPIApplicationCommand} = {};
 
+/** text command name (e.g. "ticket welcome") → its slash form (e.g. "/ticket welcome"), where one exists */
+export const slashFormOfTextCommand: Map<string, string> = new Map();
+function collectSlashForms(prefix: string, router: {[key: string]: SlashCommandRoute}) {
+	for(const [name, route] of Object.entries(router)) {
+		const path = (prefix ? prefix + " " : "/") + name;
+		if('subcommands' in route) {
+			collectSlashForms(path, route.subcommands as {[key: string]: SlashCommandRoute});
+		}else if(!('handler' in route) && !route.preload) {
+			const textName = route.route ?? name;
+			if(!slashFormOfTextCommand.has(textName)) slashFormOfTextCommand.set(textName, path);
+		}
+	}
+}
+collectSlashForms("", slash_command_router);
+/** A docs description as plain text for Discord's slash UI, which shows no Markdown. */
+export function slashPlainText(dg: string): string {
+	const text = dgToPlain(dg, cmd => slashFormOfTextCommand.get(cmd.toLowerCase()) ?? "ip!" + cmd);
+	// too long for Discord's 100 characters: the first sentence is the summary
+	const sentence = /^.+?[.!?](?=\s)/.exec(text)?.[0];
+	if(text.length > 100 && sentence && sentence.length <= 100) return sentence;
+	return text;
+}
+
 function createBottomLevelCommand(cmdname: string, cmddata: SlashCommandRouteBottomLevel): Omit<
 	UnsubmittedAPIApplicationCommand, "type" | "options"
 > & {
@@ -709,7 +733,7 @@ function createBottomLevelCommand(cmdname: string, cmddata: SlashCommandRouteBot
 		const base_command = globalCommandNS[base_command_name];
 		if(!base_command) throw new Error("Undefined command `"+base_command_name+"`");
 		const base_command_docs = globalDocs[base_command.docsPath];
-		docs_desc = base_command_docs.summaries.description;
+		docs_desc = slashPlainText(base_command_docs.summaries.description);
 	}
 
 	if(cmddata.description && cmddata.description.length > 100) throw new Error("max length 100");

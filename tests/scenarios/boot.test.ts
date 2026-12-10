@@ -50,4 +50,17 @@ describe("boot", () => {
 		expect(posted.length).toBeGreaterThan(0);
 		expect(posted).toMatchSnapshot();
 	});
+
+	it("registers slash descriptions as plain text (no docs markup)", async () => {
+		await t.bot.waitForOutput(/Slash commands up to date!/);
+		const descriptions: string[] = [];
+		const walk = (path: string, node: { name: string, description?: string, options?: unknown[] }) => {
+			const here = path ? path + " " + node.name : "/" + node.name;
+			if (node.description) descriptions.push(here + ": " + node.description);
+			for (const o of (node.options ?? []) as typeof node[]) walk(here, o);
+		};
+		for (const c of t.discord.calls.filter(c => c.route === "POST /applications/:app/commands")) walk("", c.body);
+		expect(descriptions.filter(d => d.includes("{"))).toEqual([]);
+		expect(descriptions.sort()).toMatchSnapshot();
+	});
 });

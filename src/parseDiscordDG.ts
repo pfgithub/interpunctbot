@@ -629,3 +629,30 @@ export function dgToHTML(text: string, pageURL: string): string {
 	);
 	return res.safe;
 }
+
+/**
+ * Plain text, for places that show no Markdown (slash command and option descriptions).
+ * `command` formats a `{Command|…}` reference, e.g. as the slash form when there is one.
+ */
+export function dgToPlain(text: string, command: (textCommand: string) => string): string {
+	const res = parseDG(text, (fn, args) => {
+		const a = (i: number) => args[i]?.raw ?? "";
+		switch (fn) {
+			case "": return a(0);
+			case "Command": case "CmdSummary": return command(a(0));
+			case "Interpunct": return "inter·punct";
+			case "Optional": return "[" + a(0) + "]";
+			case "Required": return "<" + a(0) + ">";
+			case "Link": return args[1] ? a(1) : a(0);
+			case "LinkDocs": case "LinkSummary": return globalDocs[a(0)]?.summaries.title ?? a(0);
+			case "List": return args.map(x => x.raw).join("; ");
+			case "Perm": return (a(0) === "bot" ? "I need " : "runner needs ") + a(1);
+			case "Emoji": case "Nothing": case "Comment": return "";
+			case "Duration": return "duration, e.g. 10h 5min";
+			case "Atmention": case "Role": return "@" + a(0);
+			case "Channel": return "#" + a(0);
+			default: return args.map(x => x.raw).join(" ");
+		}
+	});
+	return res.raw.replace(/\s+/g, " ").trim();
+}
