@@ -271,8 +271,13 @@ async function do_handle_interaction(interaction: d.APIInteraction) {
 			message = channel.messages._add(interaction.message);
 		}else{}
 
+		const ml_channel = message?.channel ?? channel;
+		// interactions here come from guild text channels, which always are (an uncached one passes as before)
+		if(ml_channel != null && !ml_channel.isSendable()) {
+			return await interaction_helper.replyHiddenHideCommand("× This channel is not supported.");
+		}
 		const message_like = { // weird; the message is sent by interpunct but the author is set to the interactor
-			channel: message?.channel ?? channel,
+			channel: ml_channel,
 			guild: message?.guild ?? guild,
 			member: member,
 			author: member.user,
@@ -340,7 +345,11 @@ async function do_handle_interaction(interaction: d.APIInteraction) {
 	const channel = client.channels.cache.get(interaction.channel_id)! as discord.Message["channel"];
 	// @ts-expect-error
 	const member = guild.members._add(interaction.member);
-    
+	// interactions here come from guild text channels, which always are (an uncached one passes as before)
+	if(channel != null && !channel.isSendable()) {
+		return await interaction_helper.replyHiddenHideCommand("× This channel is not supported.");
+	}
+
 	const mlike: MessageLike = {
 		channel,
 		guild,

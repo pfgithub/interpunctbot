@@ -667,6 +667,9 @@ async function onMessage(msg: Discord.Message | Discord.PartialMessage) {
 		);
 	}
 	
+	// bots never get messages from group DMs, the one channel type that isn't sendable
+	if (!msg.channel.isSendable()) return;
+
 	const message_like = {
 		channel: msg.channel,
 		guild: msg.guild,
@@ -939,6 +942,12 @@ async function rankingMessageReactionAdd(
 		delete ignoreReactionsOnFrom[irfKey];
 		return false;
 	}
+	// guild text channels always are; this narrows the type for the replies below
+	const channel = msg.channel;
+	if (!channel.isSendable()) {
+		delete ignoreReactionsOnFrom[irfKey];
+		return false;
+	}
 
 	const roleIDs = [hndlr.role];
 	let rank = false;
@@ -996,7 +1005,7 @@ async function rankingMessageReactionAdd(
 
 	let member = await msg.guild?.members.fetch(msg.author);
 	if (!member) {
-		await msg.channel.send({
+		await channel.send({
 			content: reactor.toString() +
 				", Member " +
 				msg.author.toString() +
@@ -1019,7 +1028,7 @@ async function rankingMessageReactionAdd(
 					member = await msg.guild?.members.fetch(ticket_user[0]);
 	
 					if (!member) {
-						await msg.channel.send({
+						await channel.send({
 							content: reactor.toString() +
 								", Member " +
 								msg.author.toString() +
@@ -1041,7 +1050,7 @@ async function rankingMessageReactionAdd(
 	for (const roleID of allRoleIDsToGive) {
 		const role = guild.roles.resolve(roleID);
 		if (!role) {
-			await msg.channel.send({
+			await channel.send({
 				content: reactor.toString() + ", :x: Role not found.",
 				allowedMentions: pingUsers(reactor.id),
 			}); // TODO simplified info things for sending successes and failures to channels but that can specify a user to reply to
@@ -1054,7 +1063,7 @@ async function rankingMessageReactionAdd(
 		rolesToGive.push(role);
 
 		if (!memberCanManageRole(reactor, role) && !isManager) {
-			await msg.channel.send({
+			await channel.send({
 				content: reactor.toString() +
 					", :x: You do not have permission to manage " +
 					messages.role(role) +
@@ -1065,7 +1074,7 @@ async function rankingMessageReactionAdd(
 		}
 
 		if (!memberCanManageRole(await guild.members.fetchMe(), role)) {
-			await msg.channel.send({
+			await channel.send({
 				content: reactor.toString() +
 					", :x: I do not have permission to manage " +
 					messages.role(role) +
@@ -1083,7 +1092,7 @@ async function rankingMessageReactionAdd(
 		"Given by " + reactor.toString() + " (" + reactor.displayName + ")";
 	await member.roles.add(rolesToGive, reason);
 
-	await msg.channel.send(
+	await channel.send(
 		getRankSuccessMessage(
 			reactor,
 			member,

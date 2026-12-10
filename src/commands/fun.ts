@@ -1147,7 +1147,8 @@ nr.globalCommand(
 			localtrophycount[finalmsg.author.id] =
 				(localtrophycount[finalmsg.author.id] || 0) + 1;
 			const tc = localtrophycount[finalmsg.author.id];
-			await finalmsg.channel.send(
+			// the collector only collects from msg.channel
+			await msg.channel.send(
 				{...Info.msgopts, content: "Congrats " +
 					finalmsg.author.toString() +
 					", you typed it first in " +

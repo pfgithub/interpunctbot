@@ -234,7 +234,7 @@ export type MessageParametersType =
 ;
 
 export type MessageLike = {
-	channel: Discord.Message["channel"],
+	channel: Discord.SendableChannels,
 	guild: Discord.Message["guild"],
 	member: Discord.Message["member"],
 	author: Discord.Message["author"],
@@ -244,7 +244,7 @@ export type MessageLike = {
 };
 
 export default class Info {
-	channel: Discord.TextBasedChannel;
+	channel: Discord.SendableChannels;
 	guild?: Discord.Guild | null;
 	message: MessageLike;
 	raw_message?: Discord.Message;
