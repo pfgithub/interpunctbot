@@ -69,3 +69,17 @@ modernization doesn't change behaviour by accident. Behaviour we know is wrong i
 
 The only code changes made for testability are two env vars, both no-ops when unset:
 `DISCORD_API_URL` (`bot.ts`) and `INTERPUNCT_CONFIG_DIR` (`src/config.ts`, `src/db.ts`).
+
+## Running against Postgres
+
+Production uses Postgres; the suite defaults to SQLite. To run it against a
+Postgres server (each bot gets its own throwaway database, dropped afterwards):
+
+```
+TEST_PG_URL=postgres://postgres@127.0.0.1:5432/postgres npm test
+```
+
+Known differences (test-side, not bot bugs; as of the knex 3 upgrade): about
+ten tests fail on Postgres because they `JSON.parse` a `json` column that `pg`
+already returns parsed, or expect `completed` to be `0` where Postgres returns
+`false`. The same tests failed with knex 0.20.

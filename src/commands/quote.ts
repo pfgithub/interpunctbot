@@ -1,4 +1,3 @@
-import fetch from "node-fetch";
 import Info from "../Info";
 import { messages, safe } from "../../messages";
 import * as nr from "../NewRouter";
