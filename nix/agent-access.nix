@@ -63,7 +63,8 @@ in
         ProtectHome = true;
         PrivateTmp = true;
         PrivateDevices = true;
-        RestrictAddressFamilies = [ "AF_INET" "AF_INET6" ];
+        # AF_UNIX: websockify hands each connection to a multiprocessing helper over a Unix socket
+        RestrictAddressFamilies = [ "AF_INET" "AF_INET6" "AF_UNIX" ];
         CapabilityBoundingSet = "";
         SystemCallFilter = [ "@system-service" ];
       };
