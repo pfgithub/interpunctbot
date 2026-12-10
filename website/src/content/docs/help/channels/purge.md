@@ -20,4 +20,6 @@ Purge messages in a channel. Skips pinned messages.
 
 ## Examples
 
-<div class="ip-example"><div class="ip-msg ip-msg-you"><div class="ip-avatar"></div><div><span class="ip-author">you</span><div class="ip-content">ip!purge 1</div></div></div><div class="ip-msg ip-msg-bot"><div class="ip-avatar"></div><div><span class="ip-author ip-bot">inter·punct <span class="ip-bottag">BOT</span></span><div class="ip-content">@you, ✅ Succesfully deleted 1 message.</div></div></div></div>
+<div class="ip-example" data-form="slash"><p class="ip-setup">You have Manage Messages; there are 5 messages in the channel.</p><div class="ip-msg ip-msg-you"><div class="ip-avatar"></div><div><span class="ip-author">you</span><div class="ip-content"><code>/purge count:3</code></div></div></div><div class="ip-msg ip-msg-bot"><div class="ip-avatar"></div><div><span class="ip-author ip-bot">inter·punct <span class="ip-bottag">BOT</span></span><div class="ip-content">✅ Succesfully deleted 3 messages.</div></div></div></div>
+
+<div class="ip-example" data-form="text"><p class="ip-setup">You have Manage Messages; there are 5 messages in the channel.</p><div class="ip-msg ip-msg-you"><div class="ip-avatar"></div><div><span class="ip-author">you</span><div class="ip-content"><code>ip!purge 3</code></div></div></div><div class="ip-msg ip-msg-bot"><div class="ip-avatar"></div><div><span class="ip-author ip-bot">inter·punct <span class="ip-bottag">BOT</span></span><div class="ip-content">Deleting 3 messages...</div></div></div></div>

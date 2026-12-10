@@ -252,3 +252,7 @@ a:hover > code.ip-cmd { text-decoration: underline; }
 	.prose h1 { font-size: 1.9rem; }
 }
 @media (prefers-reduced-motion: reduce) { .sidebar, .category-arrow { transition: none; } }
+
+/* examples recorded in both forms follow the slash/text toggle */
+:root:not([data-syntax="text"]) .ip-example[data-form="text"],
+:root[data-syntax="text"] .ip-example[data-form="slash"] { display: none; }

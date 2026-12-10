@@ -15,3 +15,9 @@ Bot help
 | option | | description |
 |---|---|---|
 | `command` | optional | Command/page to get help for |
+
+## Examples
+
+<div class="ip-example" data-form="slash"><div class="ip-msg ip-msg-you"><div class="ip-avatar"></div><div><span class="ip-author">you</span><div class="ip-content"><code>/help command:purge</code></div></div></div><div class="ip-msg ip-msg-bot"><div class="ip-avatar"></div><div><span class="ip-author ip-bot">inter·punct <span class="ip-bottag">BOT</span></span><div class="ip-content"> == <strong>purge</strong> ==<br>Usage: <code>ip!purge &lt;message count&gt;</code><br>Permissions: runner needs manage\_messages\_thischannel.<br><br>Purge messages in a channel. Skips pinned messages.<br><br><strong>you</strong>: ip!purge 1<br><strong>inter·punct</strong> [BOT]: @you, ✅ Succesfully deleted 1 message.<br><br><strong>Full Help</strong>: <a href="https://interpunct.info/help/channels/purge">https://interpunct.info/help/channels/purge</a></div></div></div></div>
+
+<div class="ip-example" data-form="text"><div class="ip-msg ip-msg-you"><div class="ip-avatar"></div><div><span class="ip-author">you</span><div class="ip-content"><code>ip!help purge</code></div></div></div><div class="ip-msg ip-msg-bot"><div class="ip-avatar"></div><div><span class="ip-author ip-bot">inter·punct <span class="ip-bottag">BOT</span></span><div class="ip-content">@you,  == <strong>purge</strong> ==<br>Usage: <code>ip!purge &lt;message count&gt;</code><br>Permissions: runner needs manage\_messages\_thischannel.<br><br>Purge messages in a channel. Skips pinned messages.<br><br><strong>you</strong>: ip!purge 1<br><strong>inter·punct</strong> [BOT]: @you, ✅ Succesfully deleted 1 message.<br><br><strong>Full Help</strong>: <a href="https://interpunct.info/help/channels/purge">https://interpunct.info/help/channels/purge</a></div></div></div></div>

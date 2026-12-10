@@ -31,7 +31,7 @@ export function siteURL(docsPath: string): string {
 
 /** Discord-flavoured Markdown (as written in examples) → HTML, for the Discord-style example messages. */
 export function discordMarkdownToHTML(text: string): string {
-	return escapeHTML(text)
+	return escapeHTML(text.replace(/\\([^\w\s])/g, "$1"))
 		.replace(/\uE000/g, "&lt;").replace(/\uE001/g, "&gt;")
 		.replace(/```(?:\w*\n)?([\s\S]*?)```/g, (_, c: string) => "<pre>" + c + "</pre>")
 		.replace(/`([^`\n]+)`/g, "<code>$1</code>")
@@ -218,12 +218,12 @@ export type RecordedExample = {
 	reply: { content: string, embeds: { title?: string, description?: string, fields?: { name: string, value: string }[] }[], buttons: string[], ephemeral: boolean },
 };
 
-function recordedExampleHTML(ex: RecordedExample): string {
+function recordedExampleHTML(ex: RecordedExample, bothForms: boolean): string {
 	const setup = ex.setup.length ? `<p class="ip-setup">${ex.setup.map(s => escapeHTML(s)).join("<br>")}</p>` : "";
 	const embeds = ex.reply.embeds.map(e => `<div class="ip-embed">${e.title ? `<div class="ip-embed-title">${discordMarkdownToHTML(e.title)}</div>` : ""}${e.description ? `<div>${discordMarkdownToHTML(e.description)}</div>` : ""}${(e.fields ?? []).map(f => `<div class="ip-embed-field"><strong>${discordMarkdownToHTML(f.name)}</strong><br>${discordMarkdownToHTML(f.value)}</div>`).join("")}</div>`).join("");
 	const buttons = ex.reply.buttons.length ? `<div class="ip-buttons">${ex.reply.buttons.map(b => `<span class="ip-button">${escapeHTML(b)}</span>`).join("")}</div>` : "";
 	const bot = `<div class="ip-msg ip-msg-bot"><div class="ip-avatar"></div><div><span class="ip-author ip-bot">inter·punct <span class="ip-bottag">BOT</span></span>${ex.reply.ephemeral ? ` <span class="ip-ephemeral">only you can see this</span>` : ""}<div class="ip-content">${discordMarkdownToHTML(ex.reply.content)}</div>${embeds}${buttons}</div></div>`;
-	return `<div class="ip-example" data-form="${ex.form}">${setup}<div class="ip-msg ip-msg-you"><div class="ip-avatar"></div><div><span class="ip-author">you</span><div class="ip-content"><code>${escapeHTML(ex.input)}</code></div></div></div>${bot}</div>`;
+	return `<div class="ip-example" data-form="${bothForms ? ex.form : "any"}">${setup}<div class="ip-msg ip-msg-you"><div class="ip-avatar"></div><div><span class="ip-author">you</span><div class="ip-content"><code>${escapeHTML(ex.input)}</code></div></div></div>${bot}</div>`;
 }
 
 // ------------------------------------------------------------------ pages
@@ -257,7 +257,8 @@ function commandPage(docsPath: string, name: string, help: HelpData, examples: R
 	}
 	const handwritten = help.examples.map(ex => ex.custom !== undefined ? dgToSite(ex.custom).trim()
 		: `<div class="ip-example">${exampleMessage("you", "ip!" + plainBrackets(dgToSiteRaw(ex.in)))}${exampleMessage("bot", plainBrackets(dgToSiteRaw(ex.out)))}</div>`);
-	const recorded = examples.map(recordedExampleHTML);
+	const bothForms = examples.some(e => e.form === "slash") && examples.some(e => e.form === "text");
+	const recorded = examples.map(e => recordedExampleHTML(e, bothForms));
 	if (recorded.length || handwritten.length) {
 		parts.push("## Examples\n\n" + [...recorded, ...(recorded.length ? [] : handwritten)].join("\n\n"));
 	}

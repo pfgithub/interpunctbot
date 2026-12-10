@@ -18,3 +18,7 @@ add a custom command
 |---|---|---|
 | `name` | required | Command name |
 | `message` | required | What to say when the command is used |
+
+## Examples
+
+<div class="ip-example" data-form="any"><p class="ip-setup">You manage the server.</p><div class="ip-msg ip-msg-you"><div class="ip-avatar"></div><div><span class="ip-author">you</span><div class="ip-content"><code>ip!command add hello Hello there!</code></div></div></div><div class="ip-msg ip-msg-bot"><div class="ip-avatar"></div><div><span class="ip-author ip-bot">inter·punct <span class="ip-bottag">BOT</span></span><div class="ip-content">@you, ✅ Command added. Try it with <code>ip!hello</code></div></div></div></div>

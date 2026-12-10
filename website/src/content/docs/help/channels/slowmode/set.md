@@ -21,4 +21,4 @@ Set the slowmode for a channel to values that discord does not provide (such as 
 
 ## Examples
 
-<div class="ip-example"><div class="ip-msg ip-msg-you"><div class="ip-avatar"></div><div><span class="ip-author">you</span><div class="ip-content">ip!slowmode set #channel 1 second</div></div></div><div class="ip-msg ip-msg-bot"><div class="ip-avatar"></div><div><span class="ip-author ip-bot">inter·punct <span class="ip-bottag">BOT</span></span><div class="ip-content">@you, ✅ Slowmode for #channel set to 1 second, 000ms</div></div></div></div>
+<div class="ip-example" data-form="any"><p class="ip-setup">You have Manage Channels.</p><div class="ip-msg ip-msg-you"><div class="ip-avatar"></div><div><span class="ip-author">you</span><div class="ip-content"><code>ip!slowmode set #general 5s</code></div></div></div><div class="ip-msg ip-msg-bot"><div class="ip-avatar"></div><div><span class="ip-author ip-bot">inter·punct <span class="ip-bottag">BOT</span></span><div class="ip-content">@you, ✅ Slowmode for #general set to 5 seconds.</div></div></div></div>

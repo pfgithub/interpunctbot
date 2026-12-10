@@ -20,4 +20,6 @@ enables or disables fun and games
 
 ## Examples
 
-<div class="ip-example"><div class="ip-msg ip-msg-you"><div class="ip-avatar"></div><div><span class="ip-author">you</span><div class="ip-content">ip!fun disable</div></div></div><div class="ip-msg ip-msg-bot"><div class="ip-avatar"></div><div><span class="ip-author ip-bot">inter·punct <span class="ip-bottag">BOT</span></span><div class="ip-content">✅ Fun is no longer allowed on this server.</div></div></div></div>
+<div class="ip-example" data-form="slash"><p class="ip-setup">You manage the server.</p><div class="ip-msg ip-msg-you"><div class="ip-avatar"></div><div><span class="ip-author">you</span><div class="ip-content"><code>/set fun to:disable</code></div></div></div><div class="ip-msg ip-msg-bot"><div class="ip-avatar"></div><div><span class="ip-author ip-bot">inter·punct <span class="ip-bottag">BOT</span></span><div class="ip-content">✅ Fun is no longer allowed on this server.</div></div></div></div>
+
+<div class="ip-example" data-form="text"><p class="ip-setup">You manage the server.</p><div class="ip-msg ip-msg-you"><div class="ip-avatar"></div><div><span class="ip-author">you</span><div class="ip-content"><code>ip!fun disable</code></div></div></div><div class="ip-msg ip-msg-bot"><div class="ip-avatar"></div><div><span class="ip-author ip-bot">inter·punct <span class="ip-bottag">BOT</span></span><div class="ip-content">@you, ✅ Fun is no longer allowed on this server.</div></div></div></div>
