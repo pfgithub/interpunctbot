@@ -192,6 +192,7 @@ export class Policy {
 	checkCap(m: MatchedRoute, now = Date.now()): string | undefined {
 		const cap = m.route.cap;
 		if (!cap) return undefined;
+		// eslint-disable-next-line local/no-proto-key-lookup -- cap.per is a parameter name from the route table
 		const key = `cap ${m.route.method} ${m.route.template} ${cap.per ? m.params[cap.per] : ""}`;
 		return this.take(key, cap.limit, cap.windowMs, now) ? undefined : "rate cap";
 	}
