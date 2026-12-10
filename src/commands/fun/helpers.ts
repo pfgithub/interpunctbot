@@ -1,3 +1,4 @@
+import { pingUsers } from "../../mentions";
 import { setEditInterval } from "../../editInterval";
 import { perr } from "../../..";
 import Info from "../../Info";
@@ -67,12 +68,15 @@ export async function getTwoPlayers(
 				    (new Date().getTime() - startTime) / 1000,
 				)}`}s left)`;
 
-		const joinRequestMessage = await info.channel.send(
-			getJoinMessageText(),
-		);
+		// pings the host and the players who joined
+		const joinMentions = () => pingUsers(info.message.author.id, ...playersInGame);
+		const joinRequestMessage = await info.channel.send({
+			content: getJoinMessageText(),
+			allowedMentions: joinMentions(),
+		});
 
 		const updateMessage = () =>
-			joinRequestMessage.edit(getJoinMessageText());
+			joinRequestMessage.edit({content: getJoinMessageText(), allowedMentions: joinMentions()});
 
 		const handleReactions = info.handleReactions(
 			joinRequestMessage,

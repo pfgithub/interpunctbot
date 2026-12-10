@@ -38,7 +38,26 @@ describe("welcome / goodbye messages", () => {
 		s.guild.addMember(newbie);
 		const greet = await t.discord.waitForBotMessage(s.welcome, { after: start });
 		expect(t.discord.redact(greet.body.content)).toMatchInlineSnapshot(`"Welcome <@<user:newbie>> (newbie)!"`);
+		// only the joining member is pinged
+		expect(t.discord.redact(greet.body.allowed_mentions)).toEqual({ parse: [], users: ["<user:newbie>"], roles: [] });
 	});
+
+	it("welcome: a name can't add pings; mentions set by someone with Mention Everyone still ping", async () => {
+		t.discord.allowPings(); // the @everyone and role pings are intended here
+		const s = setup();
+		const role = s.guild.addRole("newcomers");
+		const join = async (name: string) => {
+			const start = t.discord.mark();
+			s.guild.addMember(t.discord.makeUser(name));
+			const greet = await t.discord.waitForBotMessage(s.welcome, { after: start });
+			return t.discord.redact(greet.body.content + " " + JSON.stringify(greet.body.allowed_mentions));
+		};
+		await run(s, `ip!messages set welcome <#${s.welcome.id}> Welcome {Mention} ({Name})! <@&${role.id}> say hi`);
+		expect(await join("@everyone")).toMatchInlineSnapshot(`"Welcome <@<user:@everyone>> (@every​one)! <@&<role:newcomers>> say hi {"parse":[],"users":["<user:@everyone>"],"roles":["<role:newcomers>"]}"`);
+		await run(s, `ip!messages set welcome <#${s.welcome.id}> @here {Name} joined`);
+		expect(await join("someone")).toMatchInlineSnapshot(`"@here someone joined {"parse":["everyone"],"users":[],"roles":[]}"`);
+	});
+
 
 	it("welcome: warns when the message has no {Mention}/{Name}", async () => {
 		const s = setup();

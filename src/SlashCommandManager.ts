@@ -33,6 +33,20 @@ export function enterSafeMode(emsg: string, value: d.APIInteractionResponse | d.
 	}));
 }
 
+// Raw REST sends don't get the client's allowedMentions default (bot.ts), so
+// default to no pings here too. A response that should ping sets its own.
+function withNoPingsDefault<T>(body: T): T {
+	if (body == null || typeof body !== "object") return body;
+	if ("allowed_mentions" in body) return body;
+	return {...body, allowed_mentions: {parse: []}};
+}
+function responseWithNoPingsDefault<T extends {type: number, data?: unknown}>(value: T): T {
+	if (value.type !== d.InteractionResponseType.ChannelMessageWithSource
+	&& value.type !== d.InteractionResponseType.UpdateMessage) return value;
+	if (value.data == null) return value;
+	return {...value, data: withNoPingsDefault(value.data)};
+}
+
 export class InteractionHelper {
     raw_interaction: d.APIInteraction | d.APIModalSubmitInteraction;
     has_ackd: boolean;
@@ -45,6 +59,7 @@ export class InteractionHelper {
     }
     async sendRaw(value: d.APIInteractionResponse | d.APIModalInteractionResponse): Promise<void> {
     	if(this.has_ackd) throw new Error("cannot double interact");
+		value = responseWithNoPingsDefault(value);
 		const iltres = await ilt(client.rest.post(Routes.interactionCallback(this.raw_interaction.id, this.raw_interaction.token), {
 			body: value,
 		}), "interaction sendraw");
@@ -60,7 +75,7 @@ export class InteractionHelper {
     }
     async editOriginal(value: unknown): Promise<void> {
     	await client.rest.patch(Routes.webhookMessage(this.raw_interaction.application_id, this.raw_interaction.token, "@original"), {
-			body: value,
+			body: withNoPingsDefault(value),
 		});
     }
     async delete(): Promise<void> {

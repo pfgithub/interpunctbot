@@ -220,9 +220,7 @@ describe("slash commands", () => {
 				{
 				  "data": {
 				    "allowed_mentions": {
-				      "parse": [
-				        "everyone",
-				      ],
+				      "parse": [],
 				      "roles": [],
 				      "users": [],
 				    },
@@ -249,9 +247,7 @@ describe("slash commands", () => {
 				{
 				  "data": {
 				    "allowed_mentions": {
-				      "parse": [
-				        "everyone",
-				      ],
+				      "parse": [],
 				      "roles": [],
 				      "users": [],
 				    },
@@ -311,16 +307,15 @@ describe("slash commands", () => {
 			await expectNotDeleted(msg, 1800);
 		});
 
-		it("KNOWN BUG: libfancy replies allow @everyone pings, even when echoing user text", async () => {
-			// fancylib mtmentions(): `everyone = mtm.groups.length > -1` is always true,
-			// so every libfancy message is sent with allowed_mentions.parse = ["everyone"].
+		it("libfancy replies don't ping @everyone when echoing user text", async () => {
+			// fancylib mtmentions() used to allow @everyone on every message.
 			const s = setup();
 			await run(s.general, s.owner, "autodelete", [
 				group("add", [sub("prefix", [str("prefix", "@everyone"), str("time", "5m")])]),
 			]);
 			const list = await run(s.general, s.owner, "autodelete", [sub("list")]);
 			expect(list.data.content).toContain("@everyone");
-			expect(list.data.allowed_mentions).toEqual({ parse: ["everyone"], users: [], roles: [] });
+			expect(list.data.allowed_mentions).toEqual({ parse: [], users: [], roles: [] });
 		});
 
 		it("remove: autocomplete lists rules", async () => {
@@ -365,9 +360,7 @@ describe("slash commands", () => {
 				{
 				  "data": {
 				    "allowed_mentions": {
-				      "parse": [
-				        "everyone",
-				      ],
+				      "parse": [],
 				      "roles": [],
 				      "users": [],
 				    },
@@ -524,9 +517,7 @@ describe("slash commands", () => {
 				{
 				  "data": {
 				    "allowed_mentions": {
-				      "parse": [
-				        "everyone",
-				      ],
+				      "parse": [],
 				      "roles": [],
 				      "users": [],
 				    },

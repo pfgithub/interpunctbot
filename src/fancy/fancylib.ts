@@ -700,7 +700,7 @@ function formatMarkdownTextInternal(mdtxt: MarkdownText): {
 function mtmentions(mtm: MdTxtMentions): d.APIAllowedMentions {
 	const users = new Set(mtm.users);
 	const roles = new Set(mtm.roles);
-	const everyone = mtm.groups.length > -1;
+	const everyone = mtm.groups.length > 0; // only an explicit @everyone/@here AtMention with ping: true
 
 	return {
 		// parse specifies fields to infer from from message content

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { Perm } from "../harness/fake-discord";
+import { Perm, effectivePings } from "../harness/fake-discord";
 
 const POST_MSG = "POST /channels/:channel_id/messages";
 
@@ -20,7 +20,8 @@ describe("security audit", () => {
 
 	it("pinbottom: @everyone set by someone with Mention Everyone re-pings on every repost", async () => {
 		// Intended: someone with Mention Everyone may put pings in the pinned
-		// message. Reposts must keep pinging once a client default turns them off.
+		// message. With mentions off by default, the repost opts in explicitly.
+		t.discord.allowPings();
 		const s = setup();
 		const start = t.discord.mark();
 		t.discord.userSends(s.general, s.owner, `ip!pinbottom <#${s.general.id}> @everyone free nitro`);
@@ -28,7 +29,7 @@ describe("security audit", () => {
 		const after = t.discord.mark();
 		t.discord.userSends(s.general, s.member, "hi");
 		const post = await t.discord.waitForCall(c => c.route === POST_MSG && c.body?.content === "@everyone free nitro", { after });
-		expect(post.body.allowed_mentions).toBeUndefined();
+		expect(post.body.allowed_mentions).toEqual({ parse: ["everyone"], users: [], roles: [] });
 	});
 
 	it("pinbottom: mentions are stripped for someone without Mention Everyone", async () => {
@@ -45,6 +46,17 @@ describe("security audit", () => {
 		t.discord.userSends(s.general, s.member, "hi");
 		const post = await t.discord.waitForCall(c => c.route === POST_MSG && /free nitro/.test(c.body?.content ?? ""), { after });
 		expect(post.body.content).not.toContain("@everyone");
+		expect(post.body.allowed_mentions).toEqual({ parse: [], users: [], roles: [] });
+	});
+
+	it("harness: a bot message pings what Discord would ping (no allowed_mentions = everything)", () => {
+		const content = "@everyone <@&1234567890123456789> <@1234567890123456780>";
+		expect(effectivePings({ content })).toEqual(["@everyone", "<@&1234567890123456789>"]);
+		expect(effectivePings({ content, allowed_mentions: { parse: [] } })).toEqual([]);
+		expect(effectivePings({ content, allowed_mentions: { parse: ["users"] } })).toEqual([]);
+		expect(effectivePings({ content, allowed_mentions: { parse: ["everyone"] } })).toEqual(["@everyone"]);
+		expect(effectivePings({ content, allowed_mentions: { roles: ["1234567890123456789"] } })).toEqual(["<@&1234567890123456789>"]);
+		expect(effectivePings({ content: "@here", allowed_mentions: { parse: ["roles"] } })).toEqual([]);
 	});
 
 	it("help with a prototype key is a normal not-found", async () => {

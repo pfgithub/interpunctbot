@@ -1,3 +1,4 @@
+import { mentionsIn, pingUsers } from "./src/mentions";
 import * as Discord from "discord.js";
 import moment from "moment";
 import mdf from "moment-duration-format";
@@ -477,7 +478,7 @@ async function guildMemberAdd(
 
 	const events = await db.getEvents();
 	if (events.userJoin) {
-		await runEvent(events.userJoin, db, member.guild, {
+		await runEvent(events.userJoin, db, member.guild, member.id, {
 			"{Mention}": member.toString(),
 			"{Name}": safe(member.displayName),
 		}); // should (usually) not error
@@ -501,6 +502,7 @@ async function runEvent(
 	event: Event,
 	db: Database,
 	guild: Discord.Guild,
+	member_id: string,
 	vars: { [key: string]: string },
 ) {
 	if (event.action === "none") {
@@ -528,7 +530,12 @@ async function runEvent(
 				"",
 			);
 		}
-		return await channelDiscord.send(streplace(event.message, vars));
+		return await channelDiscord.send({
+			content: streplace(event.message, vars),
+			// the stored text had its mentions stripped at set time unless the
+			// setter had Mention Everyone; {Mention} pings the member
+			allowedMentions: mentionsIn(event.message, event.message.includes("{Mention}") ? [member_id] : []),
+		});
 	} else {
 		return assertNever(event);
 	}
@@ -549,7 +556,7 @@ client.on("guildMemberRemove", member => {
 			const db = new Database(member.guild.id); // it seems bad creating these objects just to forget them immediately
 			const events = await db.getEvents();
 			if (events.userLeave) {
-				await runEvent(events.userLeave, db, member.guild, {
+				await runEvent(events.userLeave, db, member.guild, member.id, {
 					"{Mention}": member.toString(),
 					"{Name}": safe(
 						member.displayName || "(name could not be determined)",
@@ -915,12 +922,13 @@ async function rankingMessageReactionAdd(
 
 	let member = await msg.guild?.members.fetch(msg.author);
 	if (!member) {
-		await msg.channel.send(
-			reactor.toString() +
+		await msg.channel.send({
+			content: reactor.toString() +
 				", Member " +
 				msg.author.toString() +
 				" not found. Are they still on the server?",
-		);
+			allowedMentions: pingUsers(reactor.id),
+		});
 		return true;
 	}
 	if(member.id === client.user!.id) {
@@ -937,12 +945,13 @@ async function rankingMessageReactionAdd(
 					member = await msg.guild?.members.fetch(ticket_user[0]);
 	
 					if (!member) {
-						await msg.channel.send(
-							reactor.toString() +
+						await msg.channel.send({
+							content: reactor.toString() +
 								", Member " +
 								msg.author.toString() +
 								" not found. Are they still on the server?",
-						);
+							allowedMentions: pingUsers(reactor.id),
+						});
 						return true;
 					}
 				}
@@ -958,9 +967,10 @@ async function rankingMessageReactionAdd(
 	for (const roleID of allRoleIDsToGive) {
 		const role = guild.roles.resolve(roleID);
 		if (!role) {
-			await msg.channel.send(
-				reactor.toString() + ", :x: Role not found.",
-			); // TODO simplified info things for sending successes and failures to channels but that can specify a user to reply to
+			await msg.channel.send({
+				content: reactor.toString() + ", :x: Role not found.",
+				allowedMentions: pingUsers(reactor.id),
+			}); // TODO simplified info things for sending successes and failures to channels but that can specify a user to reply to
 			return true;
 		}
 		console.log("Ranking", msg.author.toString());
@@ -971,22 +981,24 @@ async function rankingMessageReactionAdd(
 		rolesToGive.push(role);
 
 		if (!memberCanManageRole(reactor, role) && !isManager) {
-			await msg.channel.send(
-				reactor.toString() +
+			await msg.channel.send({
+				content: reactor.toString() +
 					", :x: You do not have permission to manage " +
 					messages.role(role) +
 					".",
-			); // TODO info.docs^^
+				allowedMentions: pingUsers(reactor.id),
+			}); // TODO info.docs^^
 			return true;
 		}
 
 		if (!memberCanManageRole(await guild.members.fetchMe(), role)) {
-			await msg.channel.send(
-				reactor.toString() +
+			await msg.channel.send({
+				content: reactor.toString() +
 					", :x: I do not have permission to manage " +
 					messages.role(role) +
 					".",
-			); // TODO info.docs^^
+				allowedMentions: pingUsers(reactor.id),
+			}); // TODO info.docs^^
 			return true;
 		}
 	}
