@@ -125,10 +125,9 @@ export function tryParse<T>(json: string | undefined, defaultValue: T): T {
 	try {
 		return JSON.parse(json);
 	} catch (e) {
-		console.log("!! JSON PARSE FAILED !!");
-		console.log(json);
-		console.log("^^ JSON PARSE FAILED ^^");
-		logError(new Error(`Malformed JSON: ${json}`));
+		// don't log the value: it's server configuration
+		console.log(`!! JSON PARSE FAILED (${json.length} chars) !!`);
+		logError(new Error(`Malformed JSON (${json.length} chars)`));
 		return defaultValue;
 	}
 }
@@ -224,10 +223,7 @@ class Database {
 	        } catch (er) {
 	            console.log(
 	                `no db entry was found for guild id ${this.guild}, but a new one could not be created because `,
-	                er,
-	                `, the data was `,
-	                data,
-	                ``,
+	                (er as Error)?.message,
 	            );
 	            throw new Error(
 	                `no db entry was found for guild id ${this.guild},`,

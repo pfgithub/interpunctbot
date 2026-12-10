@@ -848,8 +848,6 @@ export async function sendCommandResponse(
 			};
 		}) : undefined;
 
-		console.log("updating something or other", opts.is_deferred, "files:", files, data.data.attachments);
-
 		if(opts.is_deferred) {
 			try {
 				await client.rest.patch(d.Routes.webhookMessage(
@@ -870,7 +868,6 @@ export async function sendCommandResponse(
 			interaction.id,
 			interaction.token,
 		), {body: data, files});
-		console.log("✓ sent!", opts.is_deferred);
 	}
 }
 

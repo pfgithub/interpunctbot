@@ -717,7 +717,6 @@ export async function ArgumentParser<
 				cmdv = cmdv ?? "";
 			}
 			if(cmdv === undefined) {
-				console.log("empty array", dupe);
 				await errfn(help);
 				return undefined;
 			}
@@ -727,7 +726,6 @@ export async function ArgumentParser<
 				return undefined;
 			}
 			if(parseResult.cmd) {
-				console.log("DID NOT PARSE ALL", [cmdv, parseResult.cmd]);
 				await errfn(help);
 				return undefined;
 			}
@@ -735,7 +733,6 @@ export async function ArgumentParser<
 		}
 		if(dupe.length && !partial) {
 			// extra arguments
-			console.log("MISSING", dupe);
 			await errfn(help);
 			return undefined;
 		}
@@ -753,7 +750,6 @@ export async function ArgumentParser<
 
 		if (cmd.trim() && !partial) {
 			// extra arguments
-			console.log("MISSING", cmd);
 			await errfn(help);
 			return undefined;
 		}

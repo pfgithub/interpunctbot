@@ -126,8 +126,6 @@ ip!rank @user gold pot
 			return;
 		}
 
-		console.log("checking manage role permissions. args: `"+name+"`, "+role.toString());
-
 		if (!(await permTheyCanManageRole(role, info))) return;
 		if (!(await permWeCanManageRole(role, info))) return;
 
@@ -341,7 +339,6 @@ nr.globalCommand(
 		const arrowSplit = info.raw_interaction ? info.raw_interaction.options.map(opt => (
 			'value' in opt ? "" + opt.value || "" : "!!ERROR:"+opt.type+"!!"
 		)) : cmd.split("->");
-		console.log(arrowSplit);
 		if (arrowSplit.length !== 2) {
 			await info.error("Usage: quickrank add provides @role1 -> @role2");
 			return;

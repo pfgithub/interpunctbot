@@ -5,7 +5,6 @@ import { globalConfig } from "./config";
 import Info, {MessageLike} from "./Info";
 import { ginteractionhandler, globalCommandNS, globalDocs } from "./NewRouter";
 import deepEqual from "deep-equal";
-import * as util from "util";
 import * as d from "discord-api-types/v10";
 import { registerFancylib } from "./fancy/fancyhmr";
 import { textinput_handlers } from "./commands/fun/buttongames/tictactoe";
@@ -166,8 +165,8 @@ async function handle_interaction_routed(info: Info, route_name: string, route: 
 async function do_handle_interaction(interaction: d.APIInteraction) {
 	const startTime = Date.now();
 
-	logCommand(interaction.guild_id, interaction.channel_id, false, interaction.user?.id, 
-		(interaction.type === 2 ? "/"+interaction.data.name : "@"+interaction.type)+": "+JSON.stringify(interaction.data)
+	logCommand(interaction.guild_id, interaction.channel_id, interaction.member?.user.id ?? interaction.user?.id,
+		interaction.type === 2 ? "/"+interaction.data.name : "@"+interaction.type,
 	);
 
 	if(interaction.type === d.InteractionType.ApplicationCommandAutocomplete) {
@@ -202,8 +201,6 @@ async function do_handle_interaction(interaction: d.APIInteraction) {
 	}
     
 	if(interaction.type === d.InteractionType.MessageComponent || interaction.type === d.InteractionType.ModalSubmit) {
-		console.log(interaction);
-
 		const guild = client.guilds.cache.get(interaction.guild_id)!;
 		const channel = client.channels.cache.get(interaction.channel_id)! as discord.Message["channel"];
 		// @ts-expect-error
@@ -277,7 +274,6 @@ async function do_handle_interaction(interaction: d.APIInteraction) {
     
 	const data = interaction.data;
 
-	console.log("Got interaction: ", util.inspect(interaction.data, false, null, true));
 	// construct an info object
 	const guild = client.guilds.cache.get(interaction.guild_id)!;
 	const channel = client.channels.cache.get(interaction.channel_id)! as discord.Message["channel"];

@@ -221,8 +221,6 @@ async function savePanelScreenState(info: Info, mode: "save" | "load" | "send"):
 		}).orderBy("last_updated", "desc").limit(10),
 	]) as [{name: string, last_updated: number, created_by: string}[], {name: string, last_updated: number, created_by: string}[]];
 
-	console.log("Guild panels:", guild_panels);
-	console.log("User panels:", user_panels);
 
 	// const save_res = exec("savePanel", {
 	// 	mode,

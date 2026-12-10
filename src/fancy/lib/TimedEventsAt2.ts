@@ -3,7 +3,7 @@ import client from "../../../bot";
 import { globalKnex } from "../../db";
 import { QueryBuilder } from "knex";
 import { callEventInternal, EventContent } from "./event_eval";
-import { reportError } from "./report_error";
+import { ErrorContext, isExpectedDiscordError, reportError } from "./report_error";
 
 /*
 notes:
@@ -118,9 +118,7 @@ function queueUpdateNextEvent(guild_id: string, nxtvt: number): void {
         currently_updating_next_event = true;
         // console.log("start update next event");
         updateNextEvent(nxtvt).catch(e => {
-            reportError(guild_id, "TEat2", e, {
-                guild_id, nxtvt,
-            });
+            reportError(guild_id, "TEat2", e, {route: "updateNextEvent"});
         }).finally(() => {
             // console.log("done update next event");
             currently_updating_next_event = false;
@@ -231,6 +229,14 @@ async function markCompletedThenCallDBEvent(db_ev: DBEvent) {
     callEvent(db_ev.id, {for_guild: db_ev.for_guild, content: ev_content, search: db_ev.search ?? "*NONE*"});
 }
 
+function eventErrorContext(event: TimedEvent): ErrorContext {
+    const c = event.content;
+    // ids only: never the reminder text
+    if(c.kind === "delete_message") return {kind: c.kind, channel_id: c.channel_id, message_id: c.message_id};
+    if(c.kind === "send_pm") return {kind: c.kind, user_id: c.user_id};
+    return {kind: c.kind};
+}
+
 export function callEvent(ev_id: null | number, event: TimedEvent): void {
     if(canceled_events.has(event.search)) {
         // canceled; nvm
@@ -256,7 +262,8 @@ export function callEvent(ev_id: null | number, event: TimedEvent): void {
         });
     }).catch(e => {
         // console.log("[TEat2] callEventInternal error", e);
-        reportError(event.for_guild, "TEat2", e, event);
+        // the target message/channel being gone already is expected, not an error
+        if(!isExpectedDiscordError(e)) reportError(event.for_guild, "TEat2", e, eventErrorContext(event));
         // oh reporterror can't give us the error id in a callback or something, unfortunate
 
         if(ev_id != null) ourk().where({

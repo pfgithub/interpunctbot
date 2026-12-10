@@ -55,7 +55,6 @@ export async function handleList(
 	searchString = normalizeSearchTerm(searchString.join(` `)).split(` `);
 
 	// Get the pastebin paste at the pastebin id, this might fail for many reason but one is used in catch(er)
-	console.log("pbid: ", pastebinId); // Td5BZw7B
 	const allQuotesStr = await (
 		await fetch(
 			"https://pastebin.com/raw/" +
