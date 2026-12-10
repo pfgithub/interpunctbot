@@ -29,6 +29,22 @@ export const ALLOWED_INTENTS =
 
 const MAX_LINE = 1024 * 1024;
 
+/**
+ * Pauses or resumes reading every shard's websocket. @discordjs/ws has no API for this; it
+ * reaches into its (pinned) internals and does nothing if they aren't what it expects.
+ * The heartbeats keep going out; a pause longer than the heartbeat interval makes the shard
+ * resume, like a bot that stalls.
+ */
+function setShardsPaused(manager: WebSocketManager, pause: boolean): void {
+	const shards = (manager as unknown as { strategy?: { shards?: Map<number, { connection?: unknown }> } }).strategy?.shards;
+	if (!shards || typeof shards.values !== "function") return;
+	for (const shard of shards.values()) {
+		const c = shard.connection as { pause?: () => void, resume?: () => void } | null | undefined;
+		if (pause) c?.pause?.();
+		else c?.resume?.();
+	}
+}
+
 export type GatewayRelayOptions = {
 	token: string,
 	/** e.g. https://discord.com/api */
@@ -75,8 +91,20 @@ export function createGatewayRelay(opts: GatewayRelayOptions): { server: net.Ser
 		let shardIds: number[] = [];
 		let intents = 0;
 		let closed = false;
+		// Backpressure: when the bot falls behind (a burst of GUILD_CREATEs at identify), stop
+		// reading the shards' sockets until it catches up, so the burst waits in the kernel's
+		// TCP buffers (as it did when the bot ran the shards) instead of this process's memory.
+		let paused = false;
 		const write = (msg: unknown) => {
-			if (!closed) sock.write(JSON.stringify(msg) + "\n");
+			if (closed) return;
+			if (!sock.write(JSON.stringify(msg) + "\n") && !paused && manager) {
+				paused = true;
+				setShardsPaused(manager, true);
+				sock.once("drain", () => {
+					paused = false;
+					if (manager) setShardsPaused(manager, false);
+				});
+			}
 		};
 		const fail = (why: string) => {
 			log("edge: gateway client error: " + why);
