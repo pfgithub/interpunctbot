@@ -70,6 +70,8 @@
         # (on machines without it: --option system-features "nixos-test kvm" falls back to
         # slow TCG emulation).
         vm = pkgs.testers.runNixOSTest (import ./nix/tests/vm.nix { inherit self; });
+        # the same with the edge (Phase 6): token only in interpunct-edge.service
+        vm-edge = pkgs.testers.runNixOSTest (import ./nix/tests/vm.nix { inherit self; edge = true; });
         # Grafana behind Caddy's key gate, Prometheus and the exporters (nix/tests/monitoring.nix)
         vm-monitoring = pkgs.testers.runNixOSTest (import ./nix/tests/monitoring.nix { inherit self; });
         # The alert rules parse and fire when they should (nix/monitoring/alerts.test.yml).

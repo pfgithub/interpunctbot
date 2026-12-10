@@ -26,6 +26,15 @@
 #     environment, never in the Nix store. Each shard reads it itself at login (src/config.ts);
 #     the ShardingManager doesn't get the token, so it isn't in any process's environment.
 #   - discord.js keeps the token in memory in every shard; that is accepted for stage 1.
+#
+# Stage 2 (edge.enable, Phase 6): the token goes to interpunct-edge.service only.
+#   - interpunct-edge.service (DynamicUser interpunct-edge, credential `token`): runs the
+#     gateway shards and a REST proxy with a policy (src/edge). Socket-activated: systemd
+#     owns /run/interpunct-edge/{rest,gateway}.sock (root:interpunct-edge-clients, 0660), so only
+#     members of the static group interpunct-edge-clients can connect.
+#   - interpunct.service (DynamicUser interpunct, in group interpunct-edge-clients, no token): starts
+#     edge.botProcesses bot processes, each with its share of the shards. It can't read the
+#     token file or the edge's /proc (another user, ProtectProc=invisible).
 { config, lib, pkgs, ... }:
 
 let
@@ -68,20 +77,38 @@ let
 
   # listing/<site> files become credentials `listing_<site>` (systemd loads every file in
   # the directory, so missing ones are simply absent)
-  credentials = [ "token:${cfg.tokenFile}" "listing:${cfg.listingTokensDir}" ];
+  credentials = optional (!cfg.edge.enable) "token:${cfg.tokenFile}" ++ [ "listing:${cfg.listingTokensDir}" ];
+  edgeSocketDir = "/run/interpunct-edge";
+  # the edge's node flags: no fs access beyond the app and its credentials
+  edgeNodeFlags = [
+    "--disable-proto=delete"
+    "--disallow-code-generation-from-strings"
+    "--enable-source-maps"
+  ] ++ optionals cfg.nodePermission [
+    "--permission"
+    "--allow-fs-read=${app}"
+    "--allow-fs-read=%d"
+  ];
+  # processes that serve metrics (port metricsPort + N): one per shard without the edge,
+  # one per bot process with it
+  edgeSockets = [ "interpunct-edge-rest.socket" "interpunct-edge-gateway.socket" ];
+  metricsProcesses = if cfg.edge.enable then cfg.edge.botProcesses else cfg.totalShards;
 
   backupSecrets = [ cfg.backup.passwordFile ]
     ++ optional (cfg.backup.environmentFile != null) cfg.backup.environmentFile
     ++ optional (cfg.backup.rcloneConfigFile != null) cfg.backup.rcloneConfigFile;
   secretPaths = [ cfg.tokenFile cfg.listingTokensDir cfg.heartbeat.urlFile ] ++ backupSecrets;
 
-  hardening = {
+  hardening = commonHardening // {
     DynamicUser = true;
     User = "interpunct";
     Group = "interpunct";
     StateDirectory = [ "interpunct" "interpunct/logs" ];
     StateDirectoryMode = "0700";
     WorkingDirectory = stateDir;
+  };
+  # Hardening shared by the bot and the edge.
+  commonHardening = {
     UMask = "0077";
 
     NoNewPrivileges = true;
@@ -197,6 +224,41 @@ in
         Total shard count, one process each (sets INTERPUNCT_TOTAL_SHARDS). Fixed at 10 for
         now: Discord's recommended count (~20) wouldn't fit in 8 GB with one process per shard.
       '';
+    };
+
+    edge = {
+      enable = mkOption {
+        type = types.bool;
+        default = false;
+        description = ''
+          Token isolation stage 2 (plans/modernization.md, Phase 6): run interpunct-edge.service,
+          which alone holds the token, runs the gateway shards and proxies REST calls through a
+          policy; the bot service gets no token. Off: the discord.js ShardingManager with the
+          token in every shard (stage 1).
+        '';
+      };
+      botProcesses = mkOption {
+        type = types.ints.positive;
+        default = 2;
+        description = "Bot processes behind the edge; each gets the shards with id % botProcesses == its index.";
+      };
+      totalShards = mkOption {
+        type = types.nullOr types.ints.positive;
+        default = null;
+        description = "Shard count for the edge; null: Discord's recommendation (GET /gateway/bot) at the edge's start.";
+      };
+      mentionCap = mkOption {
+        type = types.ints.positive;
+        default = 60;
+        description = "Messages per channel per hour that may ping @everyone/@here or roles; past it the edge sends them without the ping.";
+      };
+    };
+
+    metricsProcesses = mkOption {
+      type = types.int;
+      readOnly = true;
+      default = metricsProcesses;
+      description = "Number of processes serving metrics on metricsPort + N (set by the module).";
     };
 
     nodeEnv = mkOption {
@@ -363,8 +425,10 @@ in
         description = "inter·punct Discord bot";
         wantedBy = [ "multi-user.target" ];
         wants = [ "network-online.target" ];
-        after = [ "network-online.target" ] ++ optional cfg.database.createLocally "postgresql.target";
-        requires = optional cfg.database.createLocally "postgresql.target";
+        after = [ "network-online.target" ] ++ optional cfg.database.createLocally "postgresql.target"
+          ++ optionals cfg.edge.enable edgeSockets;
+        requires = optional cfg.database.createLocally "postgresql.target"
+          ++ optionals cfg.edge.enable edgeSockets;
         startLimitIntervalSec = 0; # keep retrying (Discord or DB outages)
 
         environment = {
@@ -373,9 +437,13 @@ in
           INTERPUNCT_STATE_DIR = stateDir;
           INTERPUNCT_PG_SOCKET_DIR = cfg.database.socketDir;
           INTERPUNCT_PG_DATABASE = cfg.database.name;
-          INTERPUNCT_TOTAL_SHARDS = toString cfg.totalShards;
           INTERPUNCT_HEARTBEAT = "1";
-        } // lib.optionalAttrs (cfg.metricsPort != null) {
+        } // (if cfg.edge.enable then {
+          INTERPUNCT_EDGE_SOCKET_DIR = edgeSocketDir;
+          INTERPUNCT_BOT_PROCESSES = toString cfg.edge.botProcesses;
+        } else {
+          INTERPUNCT_TOTAL_SHARDS = toString cfg.totalShards;
+        }) // lib.optionalAttrs (cfg.metricsPort != null) {
           INTERPUNCT_METRICS_PORT = toString cfg.metricsPort;
         } // cfg.environment;
 
@@ -390,9 +458,60 @@ in
           TimeoutStopSec = 30;
           # the manager and the shards; a crashed shard is respawned by the manager
           KillMode = "control-group";
+        } // lib.optionalAttrs cfg.edge.enable {
+          # may connect to the edge's sockets
+          SupplementaryGroups = [ "interpunct-edge-clients" ];
         } // lib.optionalAttrs (cfg.memoryMax != null) { MemoryMax = cfg.memoryMax; };
       };
     }
+
+    (mkIf cfg.edge.enable {
+      users.groups.interpunct-edge-clients = { };
+
+      systemd.sockets = lib.genAttrs [ "interpunct-edge-rest" "interpunct-edge-gateway" ] (name: {
+        description = "inter·punct edge socket (${lib.removePrefix "interpunct-edge-" name})";
+        wantedBy = [ "sockets.target" ];
+        listenStreams = [ "${edgeSocketDir}/${lib.removePrefix "interpunct-edge-" name}.sock" ];
+        socketConfig = {
+          Service = "interpunct-edge.service";
+          FileDescriptorName = lib.removePrefix "interpunct-edge-" name;
+          SocketUser = "root";
+          SocketGroup = "interpunct-edge-clients";
+          SocketMode = "0660";
+          DirectoryMode = "0755";
+        };
+      });
+
+      systemd.services.interpunct-edge = {
+        description = "inter·punct edge: the token, the gateway shards and the REST policy";
+        wantedBy = [ "multi-user.target" ];
+        wants = [ "network-online.target" ];
+        after = [ "network-online.target" ] ++ edgeSockets;
+        requires = edgeSockets;
+        startLimitIntervalSec = 0;
+        environment = {
+          NODE_ENV = cfg.nodeEnv;
+          INTERPUNCT_EDGE_MENTION_CAP = toString cfg.edge.mentionCap;
+        } // lib.optionalAttrs (cfg.edge.totalShards != null) {
+          INTERPUNCT_TOTAL_SHARDS = toString cfg.edge.totalShards;
+        } // lib.optionalAttrs (cfg.environment ? DISCORD_API_URL) {
+          inherit (cfg.environment) DISCORD_API_URL;
+        };
+        serviceConfig = commonHardening // {
+          Type = "exec";
+          DynamicUser = true;
+          User = "interpunct-edge";
+          Group = "interpunct-edge";
+          WorkingDirectory = "/";
+          LoadCredential = [ "token:${cfg.tokenFile}" ];
+          ExecStart = "${node} ${lib.escapeShellArgs edgeNodeFlags} ${app}/built/src/edge/main.js";
+          Restart = "always";
+          RestartSec = 5;
+          TimeoutStopSec = 15;
+          MemoryMax = "1G";
+        };
+      };
+    })
 
     (mkIf cfg.database.createLocally {
       services.postgresql = {
@@ -423,7 +542,13 @@ in
           url=$(cat "$CREDENTIALS_DIRECTORY/url")
           now=$(date +%s)
           bad=""
-          for i in $(seq 0 ${toString (cfg.totalShards - 1)}); do
+          ${if cfg.edge.enable then ''
+          # the bot writes the shard count it got from the edge
+          n=$(cat ${stateDir}/heartbeat/shard-count 2>/dev/null || echo 1)
+          '' else ''
+          n=${toString cfg.totalShards}
+          ''}
+          for i in $(seq 0 $(( n - 1 ))); do
             f=${stateDir}/heartbeat/shard-$i
             if [ ! -f "$f" ]; then bad="$bad shard $i: no heartbeat;"; continue; fi
             age=$(( now - $(stat -c %Y "$f") ))

@@ -34,7 +34,8 @@ let
   secrets = bot.secretsDir;
   grafanaPort = 3000;
   url = "https://${cfg.domain}${cfg.path}/";
-  shards = lib.genList (i: i) bot.totalShards;
+  # one target per process serving metrics: per shard, or per bot process behind the edge
+  shards = lib.genList (i: i) bot.metricsProcesses;
   # nix/agent-access.nix serves the same site and already answers 404 for everything else
   sharedWithAgentAccess = config.interpunct ? agentAccess
     && config.interpunct.agentAccess.enable && config.interpunct.agentAccess.domain == cfg.domain;
