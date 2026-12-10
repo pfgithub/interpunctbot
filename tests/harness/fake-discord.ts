@@ -564,6 +564,21 @@ export class FakeDiscord extends EventEmitter {
 		return interaction;
 	}
 
+	/** A user right-clicks `message` and picks the message command `name` (Apps → name). */
+	messageCommand(message: FakeMessage, user: FakeUser, name: string) {
+		const cmd = [...this.registeredCommands.values()].find(c => c.name === name && c.type === 3);
+		const channel = this.channels.get(message.channel_id)!;
+		const interaction = {
+			...this.interactionBase(2, channel, user),
+			data: {
+				id: cmd?.id ?? snowflake(), name, type: 3, target_id: message.id,
+				resolved: { messages: { [message.id]: this.messageToApi(message, false) } },
+			},
+		};
+		this.dispatch("INTERACTION_CREATE", interaction);
+		return interaction;
+	}
+
 	/** A user clicks a button on `message`. */
 	clickButton(message: FakeMessage, user: FakeUser, customId: string) {
 		const channel = this.channels.get(message.channel_id)!;

@@ -9,6 +9,7 @@ exports[`boot > registers its global slash commands 1`] = `
   "diagnose",
   "give",
   "help",
+  "interpunct",
   "msgs",
   "panel",
   "ping",

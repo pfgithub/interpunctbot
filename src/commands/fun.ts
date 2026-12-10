@@ -18,6 +18,7 @@ import * as fsync from "fs";
 import { queueEvent } from "../fancy/lib/TimedEventsAt2";
 import { appPath } from "../paths";
 import { countEvent } from "../usage";
+import { registerMessageAction } from "../messageActions";
 
 nr.addDocsWebPage(
 	"/help/games",
@@ -60,6 +61,7 @@ Fun commands are enabled by default.
 {CmdSummary|sendmsg}
 {CmdSummary|editmsg}
 {CmdSummary|viewmsgsource}
+Right-click (or tap and hold) a message, then Apps → interpunct, for a menu of these: Edit on my messages, View source on any message.
 {CmdSummary|remindme}
 {CmdSummary|calculator}
 {CmdSummary|randomword}
@@ -977,6 +979,60 @@ nr.globalCommand(
 		return await offerMessageEditor(msgtoedit, info);
 	},
 );
+/** viewmsgsource's check: the user can read that channel's history. */
+function canReadSource(msg: discord.Message, info: Info): boolean {
+	const theirPerms = (msg.channel as discord.TextChannel).permissionsFor(info.message.author);
+	return !!theirPerms && theirPerms.has("ReadMessageHistory") && theirPerms.has("ViewChannel");
+}
+async function confirmCanReadSource(msg: discord.Message, info: Info): Promise<boolean> {
+	if (canReadSource(msg, info)) return true;
+	await info.error(
+		"You need permission to Read Messages + Read Message History in <#" +
+			msg.channel.id +
+			"> in order to view the message source..",
+	);
+	return false;
+}
+/** The source markdown as a file: privately from a slash command or button, else in the channel. */
+async function sendSource(msg: discord.Message, info: Info) {
+	await msg.fetch();
+	if (info.raw_interaction && !info.raw_interaction.has_ackd) {
+		return await info.raw_interaction.sendRaw({
+			type: discord.InteractionResponseType.ChannelMessageWithSource,
+			data: {
+				content: "Message source:",
+				flags: discord.MessageFlags.Ephemeral,
+				attachments: [{ id: "0", filename: "source.md" }],
+			},
+		}, [{ name: "source.md", key: "files[0]", data: Buffer.from(msg.content, "utf-8"), contentType: "text/markdown" }]);
+	}
+	return await info.result({
+		content: "Message source:",
+		files: [{ attachment: Buffer.from(msg.content, "utf-8"), name: "source.md" }],
+	});
+}
+
+// The right-click menu (src/messageActions.ts), in menu order
+registerMessageAction({
+	id: "edit",
+	label: "Edit",
+	offer: (info, msg) => msg.author.id === info.message.client.user.id && msg.editable
+		&& !!(msg.channel as discord.TextChannel).permissionsFor(info.message.author)?.has("ManageMessages"),
+	async run(info, msg) {
+		if (!(await confirmEditable(msg, info))) return;
+		await openEditModal(info, msg);
+	},
+});
+registerMessageAction({
+	id: "source",
+	label: "View source",
+	offer: (info, msg) => canReadSource(msg, info),
+	async run(info, msg) {
+		if (!(await confirmCanReadSource(msg, info))) return;
+		await sendSource(msg, info);
+	},
+});
+
 nr.globalCommand(
 	"/help/viewmsgsource",
 	"viewmsgsource",
@@ -990,38 +1046,9 @@ nr.globalCommand(
 		perms: { slash_do_not_interact: true }, // handled in body; slash (/msgs source) answers privately
 	},
 	nr.list(nr.a.message()),
-	async ([msgtoedit], info) => {
-		const theirPerms = (msgtoedit.channel as discord.TextChannel).permissionsFor(
-			info.message.author,
-		);
-		if (
-			!theirPerms ||
-			!theirPerms.has("ReadMessageHistory") ||
-			!theirPerms.has("ViewChannel")
-		) {
-			return await info.error(
-				"You need permission to Read Messages + Read Message History in <#" +
-					msgtoedit.channel.id +
-					"> in order to view the message source..",
-			);
-		}
-
-		await msgtoedit.fetch();
-		if (info.raw_interaction && !info.raw_interaction.has_ackd) {
-			// /msgs source: only the person asking sees it
-			return await info.raw_interaction.sendRaw({
-				type: discord.InteractionResponseType.ChannelMessageWithSource,
-				data: {
-					content: "Message source:",
-					flags: discord.MessageFlags.Ephemeral,
-					attachments: [{ id: "0", filename: "source.md" }],
-				},
-			}, [{ name: "source.md", key: "files[0]", data: Buffer.from(msgtoedit.content, "utf-8"), contentType: "text/markdown" }]);
-		}
-		return await info.result({
-			content: "Message source:",
-			files: [{ attachment: Buffer.from(msgtoedit.content, "utf-8"), name: "source.md" }],
-		});
+	async ([msg], info) => {
+		if (!(await confirmCanReadSource(msg, info))) return;
+		return await sendSource(msg, info);
 	},
 );
 

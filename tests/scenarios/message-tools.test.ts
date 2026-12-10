@@ -389,6 +389,81 @@ describe("message tools & info commands", () => {
 		});
 	});
 
+	describe("the right-click menu (Apps → interpunct)", () => {
+		async function menu(s: ReturnType<typeof setup>, msg: FakeMessage, user: FakeUser) {
+			const ix = t.discord.messageCommand(msg, user, "interpunct");
+			const r = await t.discord.waitForInteractionResponse(ix);
+			expect(r.type).toBe(4);
+			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
+			const buttons = (r.data.components ?? []).flatMap((row: any) => row.components);
+			return { r, buttons, labels: buttons.map((b: any) => b.label) };
+		}
+		/** Press a menu button (the menu is ephemeral, so the click carries the target message instead). */
+		async function press(msg: FakeMessage, user: FakeUser, button: any) {
+			const ix = t.discord.clickButton(msg, user, button.custom_id);
+			return await t.discord.waitForInteractionResponse(ix);
+		}
+
+		it("is the only message command registered", async () => {
+			const messageCommands = [...t.discord.registeredCommands.values()].filter(c => c.type === 3);
+			expect(messageCommands.map(c => c.name)).toEqual(["interpunct"]);
+		});
+
+		it("on my message: Edit and View source; Edit opens the modal and the submit edits", async () => {
+			const s = setup();
+			t.discord.deliverGuild(s.guild);
+			await run(s.general, s.owner, "ip!cube");
+			const msg = t.discord.botMessagesIn(s.general).at(-1)!;
+			const { r, labels, buttons } = await menu(s, msg, s.owner);
+			expect(labels).toEqual(["Edit", "View source"]);
+			expect(t.discord.redact(r.data.content)).toBe("What do you want to do with " + t.discord.redact(linkTo(s.guild, msg)) + "?");
+
+			const modal = await press(msg, s.owner, buttons[0]);
+			expect(modal.type).toBe(9);
+			expect(modal.data.custom_id).toBe(`EDITMSG|${s.general.id}|${msg.id}`);
+			expect(modal.data.components[0].components[0].value).toBe(msg.content);
+			const ix = t.discord.submitModal(s.general, s.owner, modal.data.custom_id, "edited from the menu");
+			const done = await t.discord.waitForInteractionResponse(ix);
+			expect(t.discord.redact(done.data.content)).toBe("<:success:<id>> Edited!");
+			expect(msg.content).toBe("edited from the menu");
+		});
+
+		it("on someone else's message, or without Manage Messages: only View source", async () => {
+			const s = setup();
+			t.discord.deliverGuild(s.guild);
+			const theirs = t.discord.userSends(s.general, s.member, "some **markdown**");
+			expect((await menu(s, theirs, s.owner)).labels).toEqual(["View source"]);
+			await run(s.general, s.owner, "ip!cube");
+			const mine = t.discord.botMessagesIn(s.general).at(-1)!;
+			expect((await menu(s, mine, s.member)).labels).toEqual(["View source"]);
+
+			const { buttons } = await menu(s, theirs, s.member);
+			const start = t.discord.mark();
+			const r = await press(theirs, s.member, buttons[0]);
+			expect(r.data.content).toBe("Message source:");
+			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
+			const call = t.discord.callsSince(start, c => c.route.endsWith("/callback"))[0];
+			expect(call.body._files.map((f: any) => [f.filename, f.content])).toEqual([["source.md", "some **markdown**"]]);
+		});
+
+		it("a permission removed between the menu and the button is refused", async () => {
+			const s = setup();
+			const modRole = s.guild.addRole("mod", Perm.ManageMessages);
+			const mod = t.discord.makeUser("mod");
+			s.guild.addMember(mod, [modRole]);
+			t.discord.deliverGuild(s.guild);
+			await run(s.general, s.owner, "ip!cube");
+			const msg = t.discord.botMessagesIn(s.general).at(-1)!;
+			const { labels, buttons } = await menu(s, msg, mod);
+			expect(labels).toEqual(["Edit", "View source"]);
+			s.guild.setRolePermissions(modRole, 0n);
+			s.guild.everyone.permissions &= ~Perm.ManageMessages;
+			const r = await press(msg, mod, buttons[0]);
+			expect(r.type).toBe(4);
+			expect(t.discord.redact(r.data.content)).toBe("<:error:<id>> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.");
+		});
+	});
+
 	// ---------------------------------------------------------------- vote2
 
 	describe("vote2", () => {
