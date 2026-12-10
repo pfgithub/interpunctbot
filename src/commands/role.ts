@@ -1,4 +1,5 @@
 import * as nr from "../NewRouter";
+import { isPrototypeKey } from "../safekeys";
 import Info, { permTheyCanManageRole, permWeCanManageRole } from "../Info";
 import * as Discord from "discord.js";
 import { andlist, messages, orlist, raw, safe } from "../../messages";
@@ -135,6 +136,8 @@ ip!rank @user gold pot
 				"error",
 			);
 
+		if (isPrototypeKey(name.toLowerCase()))
+			return await info.error("That name is reserved. Pick a different name.");
 		const qr = await info.db.getQuickrank();
 		if (qr.nameAlias[name.toLowerCase()]) {
 			await info.docs("/errors/name/already/used/todo", "error");

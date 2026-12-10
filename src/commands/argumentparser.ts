@@ -1,3 +1,4 @@
+import { nullProto } from "../safekeys";
 import * as Discord from "discord.js";
 
 import Info from "../Info";
@@ -360,7 +361,7 @@ function DurationArgumentType(): ArgumentType<number> {
 		ii: 864,
 		qm: 108 / 125,
 	};
-	const names: { [key: string]: number } = {
+	const names: { [key: string]: number } = nullProto({
 		ms: unit.ms,
 		milisecond: unit.ms,
 		miliseconds: unit.ms,
@@ -393,7 +394,7 @@ function DurationArgumentType(): ArgumentType<number> {
 		cc: unit.cc,
 		ii: unit.ii,
 		qm: unit.qm,
-	};
+	});
 
 	return async (info, arg, cmd, error) => {
 		if (!cmd.trim()) {

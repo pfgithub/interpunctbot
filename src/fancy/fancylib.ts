@@ -1,3 +1,4 @@
+import { nullProto } from "../safekeys";
 import client from "../../bot";
 import * as crypto from "crypto";
 import { APIApplicationCommandOptionBase } from "discord-api-types/payloads/v10/_interactions/_applicationCommands/_chatInput/base";
@@ -362,7 +363,7 @@ export function SlashCommandArgDuration(props: {
 			ii: 864,
 			qm: 108 / 125,
 		};
-		const names: { [key: string]: number } = {
+		const names: { [key: string]: number } = nullProto({
 			ms: unit.ms,
 			milisecond: unit.ms,
 			miliseconds: unit.ms,
@@ -398,7 +399,7 @@ export function SlashCommandArgDuration(props: {
 			cc: unit.cc,
 			ii: unit.ii,
 			qm: unit.qm,
-		};
+		});
 
 		if (!str.trim()) {
 			return {

@@ -41,7 +41,19 @@ export type BotOptions = {
 	owners?: string[],
 	/** Divide the bot's timers of 1 s or more by this (see fast-timers.cjs). */
 	timerScale?: number,
+	/** Runs after migrations, before the bot starts (e.g. to seed rows with `query`). */
+	beforeStart?: (query: BotProcess["query"]) => Promise<void>,
 };
+
+async function queryDb(dbPath: string, sql: string, bindings: unknown[] = []): Promise<any[]> {
+	const Knex = require_("knex");
+	const knex = Knex({ client: "sqlite3", connection: { filename: dbPath }, useNullAsDefault: true });
+	try {
+		return await knex.raw(sql, bindings);
+	} finally {
+		await knex.destroy();
+	}
+}
 
 export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Promise<BotProcess> {
 	const configDir = fs.mkdtempSync(path.join(os.tmpdir(), "ipbot-test-"));
@@ -58,6 +70,7 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 		test: { client: "sqlite3", connection: { filename: dbPath }, useNullAsDefault: true },
 	}));
 	await migrate(dbPath);
+	await opts.beforeStart?.((sql, bindings) => queryDb(dbPath, sql, bindings));
 
 	const entry = path.join(ROOT, "built", "index.js");
 	if (!fs.existsSync(entry)) throw new Error("built/index.js missing: globalSetup should have run tsc");
@@ -65,6 +78,8 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 	let out = "";
 	const proc = spawn(process.execPath, [
 		"--enable-source-maps",
+		// defence in depth (plans/modernization.md, "Security"): no __proto__ accessor
+		"--disable-proto=delete",
 		"-r", path.join(__dirname, "no-network.cjs"),
 		...(opts.timerScale ? ["-r", path.join(__dirname, "fast-timers.cjs")] : []),
 		entry,
@@ -119,15 +134,7 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 				check();
 			});
 		},
-		async query(sql, bindings = []) {
-			const Knex = require_("knex");
-			const knex = Knex({ client: "sqlite3", connection: { filename: dbPath }, useNullAsDefault: true });
-			try {
-				return await knex.raw(sql, bindings);
-			} finally {
-				await knex.destroy();
-			}
-		},
+		query: (sql, bindings) => queryDb(dbPath, sql, bindings),
 		async stop() {
 			if (exited === undefined) {
 				const gone = new Promise(r => proc.once("exit", r));

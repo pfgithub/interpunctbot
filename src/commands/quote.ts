@@ -1,4 +1,5 @@
 import fetch from "node-fetch";
+import { isPrototypeKey } from "../safekeys";
 import Info from "../Info";
 import { messages, safe } from "../../messages";
 import * as nr from "../NewRouter";
@@ -232,6 +233,9 @@ async function addOrEditList(add: boolean, cmd: string, info: Info) {
 		return await info.error("List name must be safe");
 	}
 	listName = listName.toLowerCase();
+	if (isPrototypeKey(listName)) {
+		return await info.error("That name is reserved. Pick a different name.");
+	}
 
 	// Get the lists from the database
 	const lists = await info.db.getCustomCommands();

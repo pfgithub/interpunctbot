@@ -5,6 +5,7 @@ await db.getPrefix(guild.id, prefix)
 */
 
 import { globalKnex } from "./db";
+import { nullProto } from "./safekeys";
 import { logError } from "..";
 
 type GuildData = { [key in keyof Fields]?: Fields[key] };
@@ -316,7 +317,8 @@ class Database {
 	    if (quoteList && !otherLists.quote) {
 	        otherLists.quote = quoteList;
 	    } // otherlists.quote OVERRIDES QUOTE!!!
-	    const finalres: CustomCommandsField = {};
+	    // null-prototype: names are user-chosen and looked up by user text
+	    const finalres: CustomCommandsField = nullProto<CustomCommandsField>();
 	    for (const [k, v] of Object.entries(otherLists)) {
 	        if (typeof v === "string") {
 	            finalres[k] = { type: "list", pastebin: v };
@@ -379,6 +381,10 @@ class Database {
 	        providesAlias: {},
 	    });
 	    if (!res.providesAlias) res.providesAlias = {};
+	    // null-prototype: nameAlias is looked up by user text (`ip!rank name`)
+	    res.nameAlias = nullProto(res.nameAlias);
+	    res.emojiAlias = nullProto(res.emojiAlias);
+	    res.providesAlias = nullProto(res.providesAlias);
 	    return res;
 	}
 	async setQuickrank(nv: QuickrankField): Promise<void> {

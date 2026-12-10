@@ -1,3 +1,4 @@
+import { ownGet } from "./safekeys";
 import client from "../bot";
 import * as discord from "discord.js";
 import { ilt, logCommand, production } from "..";
@@ -123,7 +124,7 @@ async function handle_interaction_routed(info: Info, route_name: string, route: 
 		}
 		const optnme = opt0.name;
 
-		const next_route = route.subcommands[optnme];
+		const next_route = ownGet<SlashCommandRoute>(route.subcommands, optnme);
 		if(!next_route) return await info.error(info.tag`Subcommand ${optnme} not found. This should never happen.`);
 
 		return await handle_interaction_routed(info, optnme, next_route, opt0.options ?? [], interaction);
@@ -170,7 +171,8 @@ async function do_handle_interaction(interaction: d.APIInteraction) {
 	);
 
 	if(interaction.type === d.InteractionType.ApplicationCommandAutocomplete) {
-		let route = slash_command_router[interaction.data.name];
+		let route = ownGet(slash_command_router, interaction.data.name);
+		if(!route) return; // *do not reply to the request*
 		let options = interaction.data.options ?? [];
 		while('subcommands' in route) {
 			if(options.length !== 1) return; // *do not reply to the request*
@@ -179,7 +181,7 @@ async function do_handle_interaction(interaction: d.APIInteraction) {
 			&& opt0.type !== d.ApplicationCommandOptionType.SubcommandGroup) return; // *do not reply to the request*
 			const optnme = opt0.name;
 
-			const next_route = route.subcommands[optnme];
+			const next_route: SlashCommandRoute | undefined = ownGet<SlashCommandRoute>(route.subcommands, optnme);
 			if(!next_route) return; // *do not reply to the request*
 
 			route = next_route;
@@ -237,10 +239,10 @@ async function do_handle_interaction(interaction: d.APIInteraction) {
 			const data = interaction.data;
 
 			const idv = data.custom_id.split("|")[0]!.replace(/^#.+?#/, "");
-			const inh = ginteractionhandler[idv];
+			const inh = ownGet(ginteractionhandler, idv);
 			// note: does not check for channel view perms
 			if(inh) {
-				const result = await ilt(inh.handle(info, data.custom_id), "button click on "+data.custom_id);
+				const result = await ilt(inh.handle(info, data.custom_id), "button click on "+idv);
 				if(result.error) {
 					if(result.error.message.includes("Invalid Form Body")) {
 						return await info.error("An internal error occured while handling this button click."
@@ -316,7 +318,7 @@ async function do_handle_interaction(interaction: d.APIInteraction) {
 		});
 	}
 	if(interaction.data.type === d.ApplicationCommandType.Message) {
-		const route = context_menu_command_router.message[interaction.data.name];
+		const route = ownGet(context_menu_command_router.message, interaction.data.name);
 		if(!route) return await interaction_helper.replyHiddenHideCommand("× Unsupported interaction / This command should not exist");
 		return await route.handler(info, {
 			message: interaction.data.resolved.messages[interaction.data.target_id],
@@ -327,7 +329,7 @@ async function do_handle_interaction(interaction: d.APIInteraction) {
 		return await interaction_helper.replyHiddenHideCommand("× This type of command is not yet supported.");
 	}
     
-	const route = slash_command_router[data.name];
+	const route = ownGet(slash_command_router, data.name);
 	if(!route) return await info.error("Unsupported interaction / This command should not exist.");
 
 	return await handle_interaction_routed(info, data.name, route, interaction.data.options || [], interaction_helper);
