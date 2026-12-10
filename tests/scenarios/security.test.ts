@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { useBot } from "../harness/bot";
+import { useBot, dbJson } from "../harness/bot";
 import { Perm, effectivePings } from "../harness/fake-discord";
 
 const POST_MSG = "POST /channels/:channel_id/messages";
@@ -231,8 +231,8 @@ describe("security audit", () => {
 		expect(await t.bot.query("select source, message from error_reports where guild in (?, '0')", [s.guild.id])).toEqual([]);
 		// names are lowercased, so only "tostring"/"hasownproperty" (not prototype keys) were stored
 		expect(await say("ip!tostring")).toBe("hi");
-		const [row] = await t.bot.query<any>("select searchablePastebins, quickrank from guilds where id = ?", [s.guild.id]);
-		expect(Object.keys(JSON.parse(row.searchablePastebins)).sort()).toEqual(["hasownproperty", "tostring"]);
-		expect(Object.keys(JSON.parse(row.quickrank).nameAlias).sort()).toEqual(["hasownproperty", "tostring"]);
+		const [row] = await t.bot.query<any>('select "searchablePastebins", quickrank from guilds where id = ?', [s.guild.id]);
+		expect(Object.keys(dbJson(row.searchablePastebins)).sort()).toEqual(["hasownproperty", "tostring"]);
+		expect(Object.keys(dbJson(row.quickrank).nameAlias).sort()).toEqual(["hasownproperty", "tostring"]);
 	});
 });

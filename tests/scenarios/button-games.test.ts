@@ -4,7 +4,7 @@
 // table and redraw the message with an UPDATE_MESSAGE (type 7) response.
 
 import { describe, expect, it } from "vitest";
-import { useBot } from "../harness/bot";
+import { useBot, dbJson } from "../harness/bot";
 import { type FakeChannel, type FakeMessage, type FakeUser } from "../harness/fake-discord";
 
 const EPHEMERAL = 1 << 6;
@@ -71,7 +71,7 @@ describe("button games", () => {
 
 	async function lastGame(kind: string) {
 		const rows = await t.bot.query<{ data: string }>("select data from games order by id desc");
-		return rows.map(r => JSON.parse(r.data)).find(d => d.kind === kind);
+		return rows.map(r => dbJson(r.data)).find(d => d.kind === kind);
 	}
 
 	// ---------------------------------------------------------------- shared joining flow

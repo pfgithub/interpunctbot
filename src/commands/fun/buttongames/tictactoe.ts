@@ -422,7 +422,8 @@ async function createGame<T>(game: Game<T>, state: T) {
 }
 async function findGameData(game_id: GameID): Promise<GameData | undefined> {
 	const id = gameIDToNum(game_id);
-	if(!Number.isSafeInteger(id)) return undefined;
+	// ids come from a serial (int4) column; anything else is a forged or stale id
+	if(!Number.isSafeInteger(id) || id < 1 || id > 2147483647) return undefined;
 	const res = await globalKnex!("games").where({id}) as {data: string | GameData}[];
 	if(res.length === 0) return undefined;
 	const rd = res[0].data;

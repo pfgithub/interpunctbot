@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { useBot } from "../harness/bot";
+import { useBot, dbJson } from "../harness/bot";
 import { ALL_PERMISSIONS, Perm, type FakeChannel, type FakeGuild, type FakeMessage, type FakeUser } from "../harness/fake-discord";
 
 const CREATE_CHANNEL = "POST /guilds/:guild_id/channels";
@@ -548,7 +548,7 @@ describe("tickets", () => {
 			]
 		`);
 		const [row] = await t.bot.query<any>("select ticket from guilds where id = ?", [s.guild.id]);
-		const main = JSON.parse(row.ticket).main;
+		const main = dbJson(row.ticket).main;
 		expect([main.ping, main.joinmsg]).toEqual(["here <@&123456789012345678> new ticket", "Hi everyone"]);
 	});
 

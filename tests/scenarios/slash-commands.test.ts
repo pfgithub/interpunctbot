@@ -1,7 +1,7 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
-import { useBot } from "../harness/bot";
+import { useBot, dbJson } from "../harness/bot";
 import { ALL_PERMISSIONS, Perm, type FakeChannel, type FakeMessage, type FakeUser } from "../harness/fake-discord";
 
 const DELETE_ROUTE = "DELETE /channels/:channel_id/messages/:message_id";
@@ -437,10 +437,10 @@ describe("slash commands", () => {
 			expect(rows).toHaveLength(1);
 			const row = rows[0];
 			expect(row.status).toBe("NEW");
-			expect(row.completed).toBe(0);
+			expect(Boolean(row.completed)).toBe(false);
 			expect(Number(row.time) - before).toBeGreaterThanOrEqual(11 * 86400000);
 			expect(Number(row.time) - before).toBeLessThan(11 * 86400000 + 60_000);
-			const ev = JSON.parse(row.event);
+			const ev = dbJson(row.event);
 			expect(t.discord.redact({ ...ev, message: stableTimes(ev.message) })).toMatchInlineSnapshot(`
 				{
 				  "kind": "send_pm",

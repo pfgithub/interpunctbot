@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { useBot } from "../harness/bot";
+import { useBot, dbJson } from "../harness/bot";
 import { Perm, type FakeChannel, type FakeGuild, type FakeMessage, type FakeUser } from "../harness/fake-discord";
 
 const EPHEMERAL = 1 << 6;
@@ -153,7 +153,7 @@ describe("buttons & panels", () => {
 
 			// the game is stored in the games table
 			const games = await t.bot.query<{ data: string }>("select data from games");
-			expect(games.map(row => JSON.parse(row.data)).some(d => d.kind === "TTT" && d.state.mode === "won")).toBe(true);
+			expect(games.map(row => dbJson(row.data)).some(d => d.kind === "TTT" && d.state.mode === "won")).toBe(true);
 		});
 
 		it("clicking an old (stale) button", async () => {
@@ -425,7 +425,7 @@ describe("buttons & panels", () => {
 			const saved = await t.bot.query<{ owner_id: string, name: string, data: string }>(
 				"select owner_id, name, data from panels where name = ? and owner_id = ?", [name, guild.id]);
 			expect(saved).toHaveLength(1);
-			expect(t.discord.redact(JSON.parse(saved[0].data))).toMatchInlineSnapshot(`
+			expect(t.discord.redact(dbJson(saved[0].data))).toMatchInlineSnapshot(`
 				{
 				  "content": "Pick a role!",
 				  "rows": [

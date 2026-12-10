@@ -189,6 +189,11 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
  * Fails any test that made the bot call a REST route the fake doesn't implement,
  * and prints the bot's output when a test fails.
  */
+/** A JSON column's value: SQLite returns the text, Postgres the parsed value. */
+export function dbJson<T = any>(value: unknown): T {
+	return (typeof value === "string" ? JSON.parse(value) : value) as T;
+}
+
 export function useBot(opts: BotOptions = {}): { discord: FakeDiscord, bot: BotProcess } {
 	const ctx = {} as { discord: FakeDiscord, bot: BotProcess };
 	let outputMark = 0;

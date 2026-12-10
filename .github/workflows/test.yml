@@ -25,3 +25,26 @@ jobs:
             - name: Unused files and dependencies (knip, advisory)
               run: npm run knip
               continue-on-error: true
+    test-postgres:
+        # production runs Postgres; the default suite runs on SQLite
+        runs-on: ubuntu-latest
+        services:
+            postgres:
+                image: postgres:17
+                env:
+                    POSTGRES_HOST_AUTH_METHOD: trust
+                ports: ["5432:5432"]
+                options: >-
+                    --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 15
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version-file: ".nvmrc"
+                  cache: npm
+            - name: Install
+              run: npm ci
+            - name: Test on Postgres
+              run: npm test
+              env:
+                  TEST_PG_URL: postgres://postgres@127.0.0.1:5432/postgres
