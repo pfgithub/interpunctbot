@@ -137,5 +137,7 @@ describe("edge", () => {
 		const call = t.discord.callsSince(start).find(c => c.path.startsWith("/webhooks/"));
 		expect(call?.authorization).toBeUndefined();
 		expect(res.status).not.toBe(403);
+		// the fake records the followup to an interaction it doesn't know; that's this test's doing
+		expect(t.discord.interactionErrors.splice(0).map(e => e.interaction)).toEqual(["some-interaction-token"]);
 	});
 });
