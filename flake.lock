@@ -1,26 +1,5 @@
 {
   "nodes": {
-    "agenix": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1795823210,
-        "narHash": "sha256-yPlK2RCDORlzdflKxIudPZ1fspEGTvHxrdUl54R1mOk=",
-        "ref": "main",
-        "rev": "60b6a60f2503f93d131b74c2f7f8600dc6ffbb28",
-        "revCount": 388,
-        "type": "git",
-        "url": "https://github.com/ryantm/agenix"
-      },
-      "original": {
-        "ref": "main",
-        "type": "git",
-        "url": "https://github.com/ryantm/agenix"
-      }
-    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1796759870,
@@ -36,7 +15,6 @@
     },
     "root": {
       "inputs": {
-        "agenix": "agenix",
         "nixpkgs": "nixpkgs"
       }
     }

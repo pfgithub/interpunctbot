@@ -5,13 +5,9 @@
     # The channel tarball rather than github:NixOS/nixpkgs: it only exists once Hydra has
     # built the channel (binary cache hits), and `nix flake update` follows the channel.
     nixpkgs.url = "https://channels.nixos.org/nixos-26.11/nixexprs.tar.xz";
-    agenix = {
-      url = "git+https://github.com/ryantm/agenix?ref=main";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
   };
 
-  outputs = { self, nixpkgs, agenix }:
+  outputs = { self, nixpkgs }:
     let
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
@@ -37,7 +33,6 @@
         inherit system;
         specialArgs = { inherit self; };
         modules = [
-          agenix.nixosModules.default
           self.nixosModules.interpunct
           ./nix/hosts/interpunct/configuration.nix
         ];
@@ -54,13 +49,8 @@
         vm = pkgs.testers.runNixOSTest (import ./nix/tests/vm.nix { inherit self; });
       };
 
-      apps.${system}.agenix = {
-        type = "app";
-        program = "${agenix.packages.${system}.default}/bin/agenix";
-      };
-
       devShells.${system}.default = pkgs.mkShell {
-        packages = [ pkgs.nodejs_24 agenix.packages.${system}.default ];
+        packages = [ pkgs.nodejs_24 ];
       };
     };
 }

@@ -3,12 +3,6 @@
 # (plans/deploy-runbook.md) says how to fill them in.
 { config, lib, pkgs, modulesPath, ... }:
 
-let
-  # agenix secrets (nix/hosts/interpunct/secrets/README.md). Until a secret file exists the
-  # host still evaluates, but the service that needs it won't start (see `warnings`).
-  secret = name: ./secrets + "/${name}.age";
-  haveSecret = name: builtins.pathExists (secret name);
-in
 {
   imports = [
     (modulesPath + "/profiles/qemu-guest.nix")
@@ -20,52 +14,33 @@ in
   system.stateVersion = "26.11"; # the release the host was installed with; never change it
 
   # ---- the bot ------------------------------------------------------------------------
+  # Secrets are NOT in this repository: they are root-only files the owner creates on the
+  # server in /var/lib/interpunct-secrets (runbook step "Create the secrets"). Optional
+  # ones (listing tokens, heartbeat URL, backup password) just switch their feature off
+  # while they're missing.
   services.interpunct = {
     enable = true;
     owners = [ "PLACEHOLDER_OWNER_DISCORD_ID" ];
     # errorReporting = { server = "PLACEHOLDER_GUILD_ID"; channel = "PLACEHOLDER_CHANNEL_ID"; };
     # slashCommandServer = "PLACEHOLDER_GUILD_ID";
     totalShards = 10;
-    tokenFile = "/run/agenix/discord-token"; # = config.age.secrets.discord-token.path
-    listingTokenFiles =
-      lib.optionalAttrs (haveSecret "topgg-token") { "top.gg" = config.age.secrets.topgg-token.path; }
-      // lib.optionalAttrs (haveSecret "dbgg-token") { "discord.bots.gg" = config.age.secrets.dbgg-token.path; };
     # V8 heap cap per shard process (MiB). A shard that
     # leaks past this dies and the ShardingManager respawns it, instead of the whole box
     # swapping.
     maxOldSpaceSize = 1024;
 
-    heartbeat = lib.mkIf (haveSecret "healthchecks-url") {
+    # bunny.net Storage over its S3 API (runbook step 0). Pick a storage region that isn't
+    # where the server is: Helsinki server -> `se` (Stockholm) rather than `de` (bunny's
+    # Falkenstein region, also a Hetzner location); Atlanta server -> `ny` (New York).
+    backup = {
       enable = true;
-      urlFile = config.age.secrets.healthchecks-url.path;
-    };
-
-    backup = lib.mkIf (haveSecret "restic-password" && haveSecret "restic-s3-env") {
-      enable = true;
-      # any S3-compatible endpoint, e.g. https://hel1.your-objectstorage.com (Hetzner) or
-      # https://<region>.vultrobjects.com (Vultr); preferably a different location than the server
-      repository = "s3:https://PLACEHOLDER_S3_ENDPOINT/PLACEHOLDER_BUCKET/interpunct-db";
-      passwordFile = config.age.secrets.restic-password.path;
-      environmentFile = config.age.secrets.restic-s3-env.path;
+      repository = "s3:https://PLACEHOLDER_REGION-s3.storage.bunnycdn.com/PLACEHOLDER_ZONE/interpunct-db";
     };
   };
 
   # Pinned: a major version upgrade needs a dump/restore (or pg_upgrade), so it's a
   # deliberate step, not something a stateVersion or channel bump should do.
   services.postgresql.package = pkgs.postgresql_17;
-
-  age.secrets = lib.mkMerge [
-    (lib.mkIf (haveSecret "discord-token") { discord-token.file = secret "discord-token"; })
-    (lib.mkIf (haveSecret "topgg-token") { topgg-token.file = secret "topgg-token"; })
-    (lib.mkIf (haveSecret "dbgg-token") { dbgg-token.file = secret "dbgg-token"; })
-    (lib.mkIf (haveSecret "healthchecks-url") { healthchecks-url.file = secret "healthchecks-url"; })
-    (lib.mkIf (haveSecret "restic-password") {
-      restic-password = { file = secret "restic-password"; owner = "postgres"; };
-    })
-    (lib.mkIf (haveSecret "restic-s3-env") { restic-s3-env.file = secret "restic-s3-env"; })
-  ];
-  warnings = lib.optional (!haveSecret "discord-token")
-    "nix/hosts/interpunct/secrets/discord-token.age is missing: interpunct.service can't start (see secrets/README.md)";
 
   # ---- access -------------------------------------------------------------------------
   services.openssh = {

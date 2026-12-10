@@ -1,7 +1,9 @@
 # NixOS VM test: boots services.interpunct with Postgres, runs the migrations, starts the
 # bot against the fake Discord (tests/harness/smoke.ts) and checks that it connects and
-# answers a command. Also checks the token isolation, the heartbeat ping and a
-# backup + restore round trip (restic to a local repository instead of S3).
+# answers a command. Also checks the token isolation, the secrets handling (root-only
+# files in /var/lib/interpunct-secrets; optional ones switch their feature off), the
+# heartbeat ping and a backup + restore round trip (restic to a local repository instead of
+# bunny.net/S3, which needs the network).
 #
 #   nix build .#checks.x86_64-linux.vm -L
 #
@@ -36,22 +38,18 @@ in
       enable = true;
       owners = [ "1" ];
       totalShards = 1;
-      tokenFile = "/run/fake-discord/token";
+      # secrets: the module's defaults (/var/lib/interpunct-secrets/...), created below
+      # the way the runbook does it
       environment.DISCORD_API_URL = "http://127.0.0.1:${toString port}/api";
-      heartbeat = {
-        enable = true;
-        urlFile = "${pkgs.writeText "ping-url" "http://127.0.0.1:8099/ping"}";
-      };
       backup = {
         enable = true;
         repository = "/var/lib/restic-test";
-        passwordFile = "${pkgs.writeText "restic-password" "test"}";
-        environmentFile = "${pkgs.writeText "restic-env" ""}";
+        environmentFile = null; # a local repository needs no storage credentials
       };
     };
     # the token appears only once the fake Discord runs; start the bot by hand
     systemd.services.interpunct.wantedBy = lib.mkForce [ ];
-    systemd.tmpfiles.rules = [ "d /var/lib/restic-test 0700 postgres postgres -" ];
+    systemd.tmpfiles.rules = [ "d /var/lib/restic-test 0700 root root -" ];
 
     systemd.services.fake-discord = {
       description = "fake Discord (tests/harness/smoke.ts)";
@@ -87,6 +85,15 @@ in
     machine.wait_for_unit("fake-discord.service")
     machine.wait_for_file("/run/fake-discord/token")
 
+    with subtest("secrets: root-only directory, required token"):
+        machine.succeed("test \"$(stat -c '%a %U' /var/lib/interpunct-secrets)\" = '700 root'")
+        # without the token the bot doesn't start
+        machine.fail("systemctl start interpunct.service")
+        machine.succeed("systemctl reset-failed interpunct.service")
+        # the runbook's commands
+        machine.succeed("install -m400 -o root -g root /run/fake-discord/token /var/lib/interpunct-secrets/token")
+        machine.succeed("printf 'fake-topgg-token' > /tmp/t && install -m400 /tmp/t /var/lib/interpunct-secrets/listing/top.gg && rm /tmp/t")
+
     with subtest("migrations run and the bot answers"):
         machine.succeed("systemctl start interpunct.service")
         machine.wait_until_succeeds("journalctl -u fake-discord.service | grep -q 'bot answered ip!help'", timeout=600)
@@ -108,11 +115,19 @@ in
         assert len(procs) >= 2, f"expected the manager and a shard, got {procs}"
         for pid in procs:
             machine.fail(f"grep -qaF '{token}' /proc/{pid}/environ")
+        # only the bot's own secrets are handed to it: the token and the listing token
+        # that exists (listing_top.gg), nothing for discord.bots.gg, no backup secrets
+        creds = machine.succeed("ls /run/credentials/interpunct.service").split()
+        assert sorted(creds) == ["listing_top.gg", "token"], creds
 
     with subtest("hardening"):
         print(machine.succeed("systemd-analyze security interpunct.service --no-pager | tail -1"))
 
     with subtest("heartbeat ping"):
+        # no URL file: skipped, not failed
+        machine.succeed("systemctl start interpunct-heartbeat.service")
+        machine.succeed("test \"$(systemctl show -p ConditionResult --value interpunct-heartbeat.service)\" = no")
+        machine.succeed("printf 'http://127.0.0.1:8099/ping' > /tmp/u && install -m400 /tmp/u /var/lib/interpunct-secrets/heartbeat-url && rm /tmp/u")
         machine.succeed("systemctl start interpunct-heartbeat.service")
         machine.succeed("journalctl -u ping-receiver.service | grep -q 'GET /ping '")
         # a stale shard makes it report failure
@@ -122,6 +137,10 @@ in
         machine.succeed("journalctl -u ping-receiver.service | grep -q 'POST /ping/fail '")
 
     with subtest("backup and restore"):
+        # no password file: skipped
+        machine.succeed("systemctl start restic-backups-interpunct-db.service")
+        machine.succeed("test \"$(systemctl show -p ConditionResult --value restic-backups-interpunct-db.service)\" = no")
+        machine.succeed("printf 'test-password' > /tmp/p && install -m400 /tmp/p /var/lib/interpunct-secrets/restic-password && rm /tmp/p")
         machine.succeed("sudo -u postgres psql interpunct -c \"insert into knex_migrations (name, batch, migration_time) values ('backup-marker', 99, now())\"")
         machine.succeed("systemctl start restic-backups-interpunct-db.service")
         print(machine.succeed("restic-interpunct-db snapshots"))

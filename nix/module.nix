@@ -8,10 +8,21 @@
 #     unix socket, no password anywhere.
 #   - interpunct-heartbeat.timer (heartbeat.enable): pings an external uptime monitor
 #     (healthchecks.io or compatible) every minute while every shard's gateway is connected.
-#   - interpunct-backup (backup.enable): nightly pg_dump to S3-compatible storage with restic.
+#   - restic-backups-interpunct-db (backup.enable): nightly pg_dump with restic to bunny.net
+#     Storage (S3 API) or any S3-compatible storage; rclone as a fallback.
+#
+# Secrets are plain root-only files on the server's disk (secretsDir, default
+# /var/lib/interpunct-secrets: dir 0700, files 0400 root), created by the owner over SSH.
+# They are never in the repository or the Nix store (options are strings, and an assertion
+# rejects /nix/store paths). systemd hands each unit only the ones it needs:
+#   token           interpunct.service, LoadCredential (required: the unit fails without it)
+#   listing/<site>  interpunct.service, a directory credential (only the files that exist)
+#   heartbeat-url   interpunct-heartbeat.service (ConditionPathExists: skipped without it)
+#   restic-password backup (ConditionPathExists: skipped without it), plus the storage
+#   + credentials   credentials (backup.* options)
 #
 # Token handling (plans/modernization.md, "Token isolation", stage 1):
-#   - tokenFile is loaded with LoadCredential: readable only by this unit, never in the
+#   - the token is loaded with LoadCredential: readable only by this unit, never in the
 #     environment, never in the Nix store. Each shard reads it itself at login (src/config.ts);
 #     the ShardingManager doesn't get the token, so it isn't in any process's environment.
 #   - discord.js keeps the token in memory in every shard; that is accepted for stage 1.
@@ -55,8 +66,14 @@ let
   # The sharding manager forks the shards. src/shardmanager.ts doesn't pass this flag on.
   managerFlags = optional cfg.nodePermission "--allow-child-process";
 
-  credentials = [ "token:${cfg.tokenFile}" ]
-    ++ lib.mapAttrsToList (site: path: "listing-${site}:${path}") cfg.listingTokenFiles;
+  # listing/<site> files become credentials `listing_<site>` (systemd loads every file in
+  # the directory, so missing ones are simply absent)
+  credentials = [ "token:${cfg.tokenFile}" "listing:${cfg.listingTokensDir}" ];
+
+  backupSecrets = [ cfg.backup.passwordFile ]
+    ++ optional (cfg.backup.environmentFile != null) cfg.backup.environmentFile
+    ++ optional (cfg.backup.rcloneConfigFile != null) cfg.backup.rcloneConfigFile;
+  secretPaths = [ cfg.tokenFile cfg.listingTokensDir cfg.heartbeat.urlFile ] ++ backupSecrets;
 
   hardening = {
     DynamicUser = true;
@@ -143,22 +160,33 @@ in
       description = "Guild id for development slash commands.";
     };
 
-    tokenFile = mkOption {
+    secretsDir = mkOption {
       type = types.str;
-      example = "/run/agenix/discord-token";
+      default = "/var/lib/interpunct-secrets";
       description = ''
-        File containing the Discord bot token, outside the Nix store (e.g. an agenix secret).
-        Loaded as the systemd credential `token`.
+        Directory with the secrets as plain files (created 0700 root by this module; put the
+        files in with mode 0400 root). The other secret paths default to files in it.
       '';
     };
 
-    listingTokenFiles = mkOption {
-      type = types.attrsOf types.str;
-      default = { };
-      example = { "top.gg" = "/run/agenix/topgg-token"; "discord.bots.gg" = "/run/agenix/dbgg-token"; };
+    tokenFile = mkOption {
+      type = types.str;
+      default = "${cfg.secretsDir}/token";
+      defaultText = lib.literalExpression ''"''${secretsDir}/token"'';
       description = ''
-        Bot-listing API tokens by site (`top.gg`, `discord.bots.gg`). Loaded as credentials
-        `listing-<site>` and read only when the bot posts its server count.
+        File with the Discord bot token (only the token). Required. Loaded as the systemd
+        credential `token`. A string, so it's never copied into the Nix store.
+      '';
+    };
+
+    listingTokensDir = mkOption {
+      type = types.str;
+      default = "${cfg.secretsDir}/listing";
+      defaultText = lib.literalExpression ''"''${secretsDir}/listing"'';
+      description = ''
+        Directory with optional bot-listing API tokens, one file per site: `top.gg`,
+        `discord.bots.gg`. Each existing file is loaded as credential `listing_<site>` and
+        read only when the bot posts its server count; a missing file turns that site off.
       '';
     };
 
@@ -228,10 +256,18 @@ in
     };
 
     heartbeat = {
-      enable = mkEnableOption "the external uptime ping (healthchecks.io-style)";
+      enable = mkOption {
+        type = types.bool;
+        default = true;
+        description = ''
+          The external uptime ping (healthchecks.io-style). The timer runs, but the ping is
+          skipped while `urlFile` doesn't exist.
+        '';
+      };
       urlFile = mkOption {
         type = types.str;
-        example = "/run/agenix/healthchecks-url";
+        default = "${cfg.secretsDir}/heartbeat-url";
+        defaultText = lib.literalExpression ''"''${secretsDir}/heartbeat-url"'';
         description = ''
           File containing the ping URL (e.g. https://hc-ping.com/<uuid>). Every minute the
           URL is requested if every shard reported a ready gateway in the last `maxAge`
@@ -250,16 +286,35 @@ in
       enable = mkEnableOption "nightly pg_dump backups to S3-compatible storage (restic)";
       repository = mkOption {
         type = types.str;
-        example = "s3:https://hel1.your-objectstorage.com/interpunct-backups/db";
-        description = "restic repository on any S3-compatible storage (Hetzner or Vultr Object Storage, …).";
+        example = "s3:https://se-s3.storage.bunnycdn.com/interpunct-backups/interpunct-db";
+        description = ''
+          restic repository. bunny.net Storage (S3 API, zone created with S3 enabled):
+          `s3:https://<region>-s3.storage.bunnycdn.com/<zone name>/interpunct-db`, with
+          `environmentFile` holding AWS_ACCESS_KEY_ID=<zone name> and
+          AWS_SECRET_ACCESS_KEY=<zone password>. Any other S3-compatible storage works the
+          same way. Fallback through rclone: `rclone:<remote>:<path>` with `rcloneConfigFile`.
+        '';
+      };
+      rcloneConfigFile = mkOption {
+        type = types.nullOr types.str;
+        default = null;
+        example = "/var/lib/interpunct-secrets/rclone.conf";
+        description = "rclone config (contains credentials) for an `rclone:` repository; null for S3.";
       };
       passwordFile = mkOption {
         type = types.str;
-        description = "File with the restic repository password, readable by user postgres (keep a copy off the server!).";
+        default = "${cfg.secretsDir}/restic-password";
+        defaultText = lib.literalExpression ''"''${secretsDir}/restic-password"'';
+        description = ''
+          File with the restic repository password. Backups are skipped while it doesn't
+          exist. Keep a copy off the server: without it the backups can't be read.
+        '';
       };
       environmentFile = mkOption {
-        type = types.str;
-        description = "File with AWS_ACCESS_KEY_ID=… and AWS_SECRET_ACCESS_KEY=… for the bucket.";
+        type = types.nullOr types.str;
+        default = "${cfg.secretsDir}/restic-s3-env";
+        defaultText = lib.literalExpression ''"''${secretsDir}/restic-s3-env"'';
+        description = "File with AWS_ACCESS_KEY_ID=… and AWS_SECRET_ACCESS_KEY=… lines for an S3 repository (bunny: zone name and zone password); null for rclone.";
       };
       excludeTableData = mkOption {
         type = types.listOf types.str;
@@ -281,6 +336,16 @@ in
 
   config = mkIf cfg.enable (lib.mkMerge [
     {
+      assertions = map (p: {
+        assertion = !(lib.hasPrefix builtins.storeDir p);
+        message = "services.interpunct: secret path ${p} is in the Nix store (world-readable). Use a path on the server's disk, e.g. under ${cfg.secretsDir}.";
+      }) secretPaths;
+
+      systemd.tmpfiles.rules = [
+        "d ${cfg.secretsDir} 0700 root root -"
+        "d ${cfg.listingTokensDir} 0700 root root -"
+      ];
+
       systemd.services.interpunct = {
         description = "inter·punct Discord bot";
         wantedBy = [ "multi-user.target" ];
@@ -336,6 +401,8 @@ in
       systemd.services.interpunct-heartbeat = {
         description = "inter·punct uptime ping";
         after = [ "interpunct.service" ];
+        # no URL configured: skip (the unit shows as "condition failed", not as an error)
+        unitConfig.ConditionPathExists = cfg.heartbeat.urlFile;
         path = [ pkgs.curl pkgs.coreutils ];
         script = ''
           url=$(cat "$CREDENTIALS_DIRECTORY/url")
@@ -380,10 +447,12 @@ in
 
     (mkIf cfg.backup.enable {
       services.restic.backups.interpunct-db = {
-        user = "postgres";
+        # root, because the secrets are root-only; pg_dump itself runs as postgres
+        user = "root";
         initialize = true;
-        inherit (cfg.backup) repository passwordFile environmentFile timerConfig pruneOpts;
+        inherit (cfg.backup) repository passwordFile environmentFile rcloneConfigFile timerConfig pruneOpts;
         command = [
+          "${pkgs.util-linux}/bin/runuser" "-u" "postgres" "--"
           "${config.services.postgresql.package}/bin/pg_dump"
           "--format=custom"
           "--host=${cfg.database.socketDir}"
@@ -396,6 +465,8 @@ in
       systemd.services.restic-backups-interpunct-db = {
         after = [ "postgresql.target" ];
         requires = [ "postgresql.target" ];
+        # no password file yet: skip instead of failing
+        unitConfig.ConditionPathExists = backupSecrets;
       };
     })
   ]);

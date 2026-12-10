@@ -7,8 +7,9 @@
 // Secrets are never part of `globalConfig`:
 //   - the bot token: readToken(), called once at login. In production it is the systemd
 //     credential $CREDENTIALS_DIRECTORY/token; in development, `token` in config.json.
-//   - bot-listing tokens: listingToken(site), read from $CREDENTIALS_DIRECTORY/listing-<site>
-//     (or config.json `listings`) each time they are used, by the code that uses them.
+//   - bot-listing tokens: listingToken(site), read from $CREDENTIALS_DIRECTORY/listing_<site>
+//     (systemd's name for file <site> of the directory credential `listing`; or config.json
+//     `listings`) each time they are used, by the code that uses them.
 
 import fs from "fs";
 import path from "path";
@@ -96,7 +97,7 @@ export function readToken(): string | undefined {
 
 /** A bot-listing site's API token, or undefined when not configured. Read on each use. */
 export function listingToken(site: ListingSite): string | undefined {
-	return readCredential("listing-" + site) ?? devListings[site];
+	return readCredential("listing_" + site) ?? devListings[site];
 }
 
 export const globalConfig: Config = {
