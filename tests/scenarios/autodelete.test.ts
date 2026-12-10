@@ -170,19 +170,16 @@ describe("autodelete", () => {
 		await waitForDelete(msg);
 	});
 
-	it("KNOWN BUG: with a role rule present, any webhook message crashes rule processing", async () => {
+	it("a role rule doesn't break rule processing for webhook messages (no member)", async () => {
 		// Used to throw "Cannot read properties of null (reading 'roles')".
-		// The role rule reads msg.member!.roles for every message; webhooks have no
-		// member, so it throws and every rule after it (and the rest of onMessage) is skipped.
+		// The role rule read msg.member!.roles for every message; webhooks have no member.
 		const s = setup();
 		const someRole = s.guild.addRole("some role");
 		await addRule(s, `1s role <@&${someRole.id}>`);
 		await addRule(s, `1s channel <#${s.auto.id}>`);
 		const msg = t.discord.webhookSends(s.auto, "PluralKit proxy", "hello from a webhook");
-		await expectNotDeleted(msg, 1800);
-		expect(await errorsFor(s.guild.id)).toEqual([
-			{ source: "MessageCreate", message: "Cannot read properties of null (reading 'roles')" },
-		]);
+		await waitForDelete(msg);
+		expect(await errorsFor(s.guild.id)).toEqual([]);
 	});
 
 	it("NOISY: a message deleted before its autodelete fires is logged as an error", async () => {

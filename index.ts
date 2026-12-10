@@ -699,7 +699,8 @@ async function onMessage(msg: Discord.Message | Discord.PartialMessage) {
 				deleteMsg = true;
 			} else if (
 				rule.type === "role" &&
-				msg.member!.roles.cache.has(rule.role)
+				// webhook messages have no member
+				msg.member?.roles.cache.has(rule.role)
 			) {
 				deleteMsg = true;
 			} else if (
@@ -714,13 +715,13 @@ async function onMessage(msg: Discord.Message | Discord.PartialMessage) {
 			const exclude_roles = rule.apply_roles?.exclude || [];
 
 			if (deleteMsg) {
-				const member = msg.member!;
+				const member = msg.member; // null for webhook messages: they have no roles
 				// member.fetch(); // this should be auto because they sent a message
 				const has_exclude = exclude_roles.some(v =>
-					member.roles.cache.has(v),
+					member?.roles.cache.has(v),
 				);
 				const has_apto = apply_to_only.some(v =>
-					member.roles.cache.has(v),
+					member?.roles.cache.has(v),
 				);
 
 				if (!has_apto && apply_to_only.length > 0) deleteMsg = false;
