@@ -2,6 +2,7 @@ import * as nr from "../NewRouter";
 import { promises as fs } from "fs";
 import * as path from "path";
 import Database from "../Database";
+import { statePath } from "../paths";
 
 nr.globalCommand(
 	"/help/test/test",
@@ -118,7 +119,7 @@ nr.globalCommand(
 			"<a:loading:682804438783492139> Restarting...",
 		));
 		await fs.writeFile(
-			path.join(process.cwd(), ".restarting"),
+			statePath(".restarting"),
 			msg.channel + ":" + msg.id + ":" + new Date().getTime(),
 			"utf-8",
 		);

@@ -16,6 +16,7 @@ import "./fun/spyfall";
 import { getGuilds, getMembers } from "../ShardHelper";
 import * as fsync from "fs";
 import { queueEvent } from "../fancy/lib/TimedEventsAt2";
+import { appPath } from "../paths";
 
 nr.addDocsWebPage(
 	"/help/games",
@@ -1052,7 +1053,7 @@ const localtrophycount: { [key: string]: number } = {};
 let allwords_cache: string[] | undefined;
 function allwords(): string[] {
 	return allwords_cache ??= JSON.parse(
-		fsync.readFileSync("words.json", "utf-8"),
+		fsync.readFileSync(appPath("words.json"), "utf-8"),
 	) as string[];
 }
 

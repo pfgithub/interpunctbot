@@ -78,6 +78,10 @@ modernization doesn't change behaviour by accident. Behaviour we know is wrong i
 The only code changes made for testability are two env vars, both no-ops when unset:
 `DISCORD_API_URL` (`bot.ts`) and `INTERPUNCT_CONFIG_DIR` (`src/config.ts`, `src/db.ts`).
 
+`tests/scenarios/deploy.test.ts` runs the bot with the production layout used by the NixOS
+module (`useBot({ cwd, credentials: true, env })`): another cwd, `INTERPUNCT_STATE_DIR`,
+settings in `INTERPUNCT_CONFIG_FILE` and the token in `$CREDENTIALS_DIRECTORY/token`.
+
 ## Running against Postgres
 
 Production uses Postgres; the suite defaults to SQLite. To run it against a

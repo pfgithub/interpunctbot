@@ -1,17 +1,28 @@
 import { ShardingManager } from "discord.js";
-import { globalConfig } from "./config";
+import { readToken } from "./config";
+import { appPath } from "./paths";
 
-if (globalConfig.token == null)
+// The manager doesn't hold or pass on the token: each shard reads it itself
+// (readToken() in src/config.ts, from the systemd credential in production), so it
+// never ends up in the shards' environment. This only checks that there is one.
+if (!readToken())
 	throw new Error(
 		"Token not provided, bot cannot start. Configure in config/config.json",
 	);
-const manager = new ShardingManager("built/index.js", {
-	token: globalConfig.token,
-	// Discord's recommended count (the old default was 40)
-	totalShards: "auto",
-	// defence in depth: shards run without the __proto__ accessor (the bot
-	// must keep working under it; the test harness runs with it too)
-	execArgv: ["--disable-proto=delete"],
+// Fixed at 10 for now (one ~0.5 GB process per shard; Discord's recommended count wouldn't
+// fit in 8 GB). Phase 6 moves to several shards per process.
+const totalShards = process.env.INTERPUNCT_TOTAL_SHARDS ? +process.env.INTERPUNCT_TOTAL_SHARDS : 10;
+const manager = new ShardingManager(appPath("built/index.js"), {
+	totalShards,
+	// Shards always run without the __proto__ accessor (defence in depth; the bot must
+	// keep working under it, the test harness runs with it too). They also get this
+	// process's other node flags (--permission, …), except the right to start
+	// processes, which only the manager needs.
+	execArgv: [
+		"--disable-proto=delete",
+		...process.execArgv.filter(arg =>
+			!arg.startsWith("--inspect") && arg !== "--allow-child-process" && !arg.startsWith("--disable-proto")),
+	],
 });
 
 manager.spawn({timeout: -1}).catch(e => console.log("spawn error", e));
@@ -20,3 +31,4 @@ manager.on("shardCreate", shard => {
 	// shard.
 shard.on("error", e => console.log("shard error", e));
 });
+

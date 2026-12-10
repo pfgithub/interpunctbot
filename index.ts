@@ -23,7 +23,7 @@ import {
 	onMessageReactionAdd as ticketMessageReactionAdd,
 	onMessage as ticketMessage,
 } from "./src/commands/ticket";
-import { globalConfig } from "./src/config";
+import { globalConfig, listingToken } from "./src/config";
 import Database, { Event } from "./src/Database";
 import Info, { memberCanManageRole, handleReactions } from "./src/Info";
 import * as nr from "./src/NewRouter";
@@ -347,7 +347,7 @@ async function updateActivity() {
 			}],
 			status: production ? "online" : "idle",
 		});
-		const dbgToken = globalConfig.listings?.["discord.bots.gg"];
+		const dbgToken = listingToken("discord.bots.gg");
 		if (count !== -1 && dbgToken) {
 			const fres = await fetch(
 				"https://discord.bots.gg/api/v1/bots/" +
@@ -370,7 +370,7 @@ async function updateActivity() {
 			);
 			console.log("dbgg post success", await fres.text());
 		}
-		const tggToken = globalConfig.listings?.["top.gg"];
+		const tggToken = listingToken("top.gg");
 		if (count !== -1 && tggToken) {
 			const fres = await fetch(
 				"https://top.gg/api/bots/" + client.user.id + "/stats",

@@ -4,6 +4,7 @@ import Info from "../Info";
 import { messages } from "../../messages";
 import { ilt } from "../..";
 import * as nr from "../NewRouter";
+import { statePath } from "../paths";
 
 const LOG_END_TIME = 1640453124096;
 const logging_removed_extended_reason = ""
@@ -49,7 +50,7 @@ nr.globalCommand(
 );
 
 export async function deleteLogs(guildID: string): Promise<void> {
-	await fs.unlink(path.join(process.cwd(), `/logs/${guildID}.log`));
+	await fs.unlink(statePath("logs", `${guildID}.log`));
 }
 
 nr.globalCommand(

@@ -341,9 +341,9 @@ export class FakeDiscord extends EventEmitter {
 		this.installRoutes();
 	}
 
-	static async start(): Promise<FakeDiscord> {
+	static async start(port = 0): Promise<FakeDiscord> {
 		const d = new FakeDiscord();
-		await d.listen();
+		await d.listen(port);
 		return d;
 	}
 
@@ -355,11 +355,11 @@ export class FakeDiscord extends EventEmitter {
 		return `${this.baseUrl}/api`;
 	}
 
-	private async listen(): Promise<void> {
+	private async listen(port: number): Promise<void> {
 		this.server = http.createServer((req, res) => void this.onHttp(req, res));
 		this.wss = new WebSocketServer({ server: this.server, path: "/gateway" });
 		this.wss.on("connection", ws => this.onGateway(ws));
-		await new Promise<void>(r => this.server.listen(0, "127.0.0.1", r));
+		await new Promise<void>(r => this.server.listen(port, "127.0.0.1", r));
 	}
 
 	async stop(): Promise<void> {

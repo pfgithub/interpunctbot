@@ -1,20 +1,45 @@
+// Database connection.
+//
+// Production (NixOS module): INTERPUNCT_PG_SOCKET_DIR is set (e.g. /run/postgresql) and the
+// bot connects to Postgres over the unix socket with peer authentication, as the database
+// role named like its Unix user. No password exists anywhere.
+//   INTERPUNCT_PG_SOCKET_DIR  socket directory
+//   INTERPUNCT_PG_DATABASE    database name (default: interpunct)
+//   INTERPUNCT_PG_USER        role (default: the current Unix user)
+//
+// Development and tests: $INTERPUNCT_CONFIG_DIR/knexfile.json (default ./config/knexfile.json),
+// the entry for NODE_ENV (default "development").
+
 import fs from "fs";
+import os from "os";
 import path from "path";
 import { knex as Knex, type Knex as KnexT } from "knex";
 
-export let globalKnex: KnexT<any, unknown[]> | undefined;
-let configText = "";
-try {
-	configText = fs.readFileSync(
-		path.join(process.env.INTERPUNCT_CONFIG_DIR ?? path.join(process.cwd(), "config"), "knexfile.json"),
-		"utf-8",
-	);
-} catch (e) {
-	console.log("No knexfile found. The bot will not be able to run.");
+export function knexConfig(): KnexT.Config | undefined {
+	if (process.env.INTERPUNCT_PG_SOCKET_DIR) {
+		return {
+			client: "pg",
+			connection: {
+				host: process.env.INTERPUNCT_PG_SOCKET_DIR,
+				database: process.env.INTERPUNCT_PG_DATABASE ?? "interpunct",
+				user: process.env.INTERPUNCT_PG_USER ?? os.userInfo().username,
+			},
+			// one pool per shard process: 10 shards × 5 stays well under max_connections
+			pool: { min: 0, max: 5 },
+		};
+	}
+	let configText = "";
+	try {
+		configText = fs.readFileSync(
+			path.join(process.env.INTERPUNCT_CONFIG_DIR ?? path.join(process.cwd(), "config"), "knexfile.json"),
+			"utf-8",
+		);
+	} catch (e) {
+		console.log("No knexfile found. The bot will not be able to run.");
+		return undefined;
+	}
+	return JSON.parse(configText)[process.env.NODE_ENV || "development"];
 }
 
-if (configText) {
-	globalKnex = Knex(
-		JSON.parse(configText)[process.env.NODE_ENV || "development"],
-	);
-}
+const config = knexConfig();
+export let globalKnex: KnexT<any, unknown[]> | undefined = config ? Knex(config) : undefined;

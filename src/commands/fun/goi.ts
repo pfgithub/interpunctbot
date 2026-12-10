@@ -9,6 +9,7 @@ import {
 	RenderResult,
 	renderResultToHandledInteraction, renderResultToResult
 } from "./buttongames/tictactoe";
+import { appPath } from "../../paths";
 
 
 type GOIState = {
@@ -153,7 +154,7 @@ function reloadGoi(): undefined | Error {
 	try {
 		const gamedata = yaml.load(
 			fs.readFileSync(
-				path.join(process.cwd(), "src/commands/fun/goi.yaml"),
+				appPath("src/commands/fun/goi.yaml"),
 				"utf-8",
 			),
 		) as any;
