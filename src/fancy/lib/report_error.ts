@@ -4,8 +4,11 @@ import { log } from "../../log";
 import { errorReported } from "../../metrics";
 
 // Error reports go to the `error_reports` table, deduplicated per guild by a
-// fingerprint of (source, error message, top stack frame), with a count and
-// first/last seen times. Rows not seen for RETENTION_MS are purged.
+// fingerprint of (source, route/kind from the context, error message, top stack
+// frame), with a count and first/last seen times. Rows not seen for RETENTION_MS
+// are purged. The route/kind is part of it so that different failures with the same
+// message and location (e.g. a Discord "Missing Permissions" thrown from the same
+// helper while closing a ticket or handling a reaction) stay separate reports.
 //
 // Privacy: never put message content, user-written text or config values in
 // here. `context` only takes ids and route-like strings (see ErrorContext), and
@@ -107,15 +110,23 @@ async function saveReport(row: Omit<DBErrorReport, "id" | "count" | "first_seen"
 	}
 }
 
+/**
+ * The dedup key of a report. Ids in the context (channel, message, user, error code) are
+ * left out on purpose: they differ for every occurrence of the same bug.
+ */
+export function errorFingerprint(source: string, message: string, stack: string, context: ErrorContext): string {
+	return crypto.createHash("sha256")
+		.update(JSON.stringify([source, context.route ?? null, context.kind ?? null, message, topFrame(stack)]))
+		.digest("hex");
+}
+
 export function reportError(guild_id: string, source: string, errorv: unknown, context: ErrorContext = {}): void {
 	try {
 		const error = (errorv ?? {}) as Partial<Error>;
 		const message = clip(String(error.message ?? errorv), 300);
 		const stack = clip(String(error.stack ?? ""), 4000);
 		const code = discordErrorCode(errorv);
-		const fingerprint = crypto.createHash("sha256")
-			.update(JSON.stringify([source, message, topFrame(stack)]))
-			.digest("hex");
+		const fingerprint = errorFingerprint(source, message, stack, context);
 		// ilt() gives errors a random code that is shown to the user; keep it findable (the
 		// journal has every one, the report row the latest).
 		const shown = (errorv as { errorCode?: unknown } | null)?.errorCode;
