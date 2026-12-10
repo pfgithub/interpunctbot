@@ -17,26 +17,24 @@
 
 # running
 
-requires: node >=16.9
+requires: node 24 (see `.nvmrc`)
 
 ```bash
-corepack enable
 git clone https://github.com/pfgithub/interpunctbot
 cd interpunctbot
-yarn install
+npm ci
 ```
 
 ## building docs
 
 ```bash
-yarn docs
+npm run docs
 ```
 
 view the docs by setting up a webserver in /docs. for example
 
 ```bash
-yarn global add serve
-serve docs
+npx serve docs
 ```
 
 ## running the bot
@@ -68,13 +66,13 @@ there are other configuration options available which you can see in
 now, set up the database with
 
 ```bash
-yarn knex migrate:latest
+npx knex migrate:latest
 ```
 
 start the build watcher with
 
 ```bash
-yarn build-watch
+npm run build-watch
 ```
 
 then start the bot with
@@ -104,7 +102,7 @@ windows: use git bash or wsl instead
 run the build watcher
 
 ```bash
-yarn build-watch
+npm run build-watch
 ```
 
 and this onchange script
