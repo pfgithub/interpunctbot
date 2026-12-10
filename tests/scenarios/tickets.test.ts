@@ -326,7 +326,7 @@ describe("tickets", () => {
 		expect(t.discord.redact(edit.body)).toEqual({ topic: "+ <@<user:member>>'s ticket" });
 		const ping = await t.discord.waitForBotMessage(channel, { after: start });
 		expect(t.discord.redact(ping.body.content)).toBe("<@&<id>> new ticket");
-		expect(t.discord.redact(ping.body.allowed_mentions)).toEqual({ parse: [], users: [], roles: ["<id>"] });
+		expect(ping.body.allowed_mentions).toEqual({ parse: [], users: [], roles: ["123456789012345678"] });
 
 		// later messages don't ping again
 		const later = t.discord.mark();
