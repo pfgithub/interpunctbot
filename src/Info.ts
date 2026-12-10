@@ -1,4 +1,5 @@
 import * as Discord from "discord.js";
+import { guildState } from "../bot";
 import Database from "./Database";
 import { ilt, perr } from "..";
 import { safe, messages, templateGenerator } from "../messages";
@@ -320,7 +321,11 @@ export default class Info {
 	}
 	get myChannelPerms(): Readonly<Discord.PermissionsBitField> | undefined | null {
 	    if ('guild' in this.channel) {
-	        return this.channel.permissionsFor(this.guild!.members.me!);
+	        // our own guild state (src/transport/guilds.ts): roles, overwrites, the bot's roles
+	        const bits = guildState.botPermissionsFor(this.channel.id);
+	        const mine = bits === undefined ? undefined : new Discord.PermissionsBitField(bits).freeze();
+	        // a channel it doesn't know yet (shouldn't happen once the guild is known)
+	        return mine ?? this.channel.permissionsFor(this.guild!.members.me!);
 	    }
 	    return undefined;
 	}

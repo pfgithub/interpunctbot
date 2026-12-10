@@ -4,8 +4,7 @@ import moment from "moment";
 import mdf from "moment-duration-format";
 import * as d from "discord-api-types/v10";
 
-import client, { core } from "./bot";
-import { GuildTracker } from "./src/transport/guilds";
+import client, { core, guildState } from "./bot";
 import { messages, safe } from "./messages";
 import "./src/commands/about";
 import "./src/commands/channelmanagement";
@@ -487,42 +486,40 @@ function streplace(str: string, eplace: { [key: string]: string }) {
 	return str;
 }
 
-async function guildMemberAdd(
-	member: Discord.GuildMember | Discord.PartialGuildMember,
-) {
-	if (member.partial) {
-		// partial is not supported
-		log.warn("partial member in a member add event");
-		await member.fetch();
-		if (!tsAssert<Discord.GuildMember>(member)) return;
-	}
-	const db = new Database(member.guild.id);
+/** src/mentions.ts's AllowedMentions as the API type (its "everyone" is the enum's value). */
+function apiMentions(m: { parse: "everyone"[], users: string[], roles: string[] }): d.APIAllowedMentions {
+	return { parse: m.parse.map(() => d.AllowedMentionsTypes.Everyone), users: m.users, roles: m.roles };
+}
+
+/** discord.js's member.displayName from a raw member: nickname, else global name, else username. */
+function displayName(m: { nick?: string | null, user: { username: string, global_name?: string | null } }): string {
+	return m.nick ?? m.user.global_name ?? m.user.username;
+}
+
+/** A member joined (raw GUILD_MEMBER_ADD): name-screening autoban, then the welcome message. */
+async function guildMemberAdd(member: d.GatewayGuildMemberAddDispatchData) {
+	const guildId = member.guild_id;
+	const userId = member.user.id;
+	const name = displayName(member);
+	const db = new Database(guildId);
 	const nameParts = (await db.getAutoban()).filter(screen =>
-		member.displayName.toLowerCase().includes(screen.toLowerCase()),
+		name.toLowerCase().includes(screen.toLowerCase()),
 	);
 	if (nameParts.length > 0) {
-		// if any part of name contiains screen
-		if (member.bannable) {
-			await member.ban({
-				reason: `Name contains dissallowed words: ${nameParts.join(
-					`, `,
-				)}`,
+		// if any part of name contiains screen. Bannable (discord.js's member.bannable): the
+		// bot outranks them and has Ban Members, from our own guild state
+		const botRoles = guildState.botRoles(guildId);
+		const botPerms = botRoles && client.user ? guildState.guildPermissions(guildId, client.user.id, botRoles) : undefined;
+		const bannable = guildState.botOutranks(guildId, userId, member.roles) === true
+			&& botPerms !== undefined && (botPerms & Discord.PermissionFlagsBits.BanMembers) !== 0n;
+		if (bannable) {
+			await client.rest.put(Routes.guildBan(guildId, userId), {
+				body: {},
+				reason: `Name contains dissallowed words: ${nameParts.join(`, `)}`,
 			});
-			// if (info.logging) {
-			// 	try {
-			// 		guildLog(
-			// 			member.guild.id,
-			// 			`[${moment().format("YYYY-MM-DD HH:mm:ss Z")}] Banned ${
-			// 				member.displayName
-			// 			} because their name contains ${nameParts.join`, `}`
-			// 		);
-			// 	} catch (e) {
-			// 		throw e;
-			// 	}
-			// } !!!!!!!!!!!!!!!!!!!!!!!!!!!!! this should be logged on bot.on(ban)
 		} else {
 			await db.addError(
-				safe`Unable to ban user named ${member.displayName}, possibly because interpunct bot does not have permission to ban members.`,
+				safe`Unable to ban user named ${name}, possibly because interpunct bot does not have permission to ban members.`,
 				"name screening",
 			);
 		}
@@ -530,15 +527,15 @@ async function guildMemberAdd(
 
 	const events = await db.getEvents();
 	if (events.userJoin) {
-		await runEvent(events.userJoin, db, member.guild, member.id, {
-			"{Mention}": member.toString(),
-			"{Name}": safe(member.displayName),
+		await runEvent(events.userJoin, db, guildId, userId, {
+			"{Mention}": `<@${userId}>`,
+			"{Name}": safe(name),
 		}); // should (usually) not error
 	}
 }
 
-client.on("guildMemberAdd", member => {
-	perr(guildMemberAdd(member), "member joined");
+core.on(d.GatewayDispatchEvents.GuildMemberAdd, ({data}) => {
+	perr(guildMemberAdd(data), "member joined");
 });
 
 function tsAssert<V>(a: any): a is V {
@@ -552,7 +549,7 @@ export function assertNever(value: never): never {
 async function runEvent(
 	event: Event,
 	db: Database,
-	guild: Discord.Guild,
+	guildId: string,
 	member_id: string,
 	vars: { [key: string]: string },
 ) {
@@ -561,61 +558,61 @@ async function runEvent(
 	} else if (event.action === "message") {
 		let channel = event.channel;
 		if (channel === "{SystemMessagesChannel}") {
-			if (!guild.systemChannel)
+			const systemChannel = guildState.systemChannel(guildId);
+			if (!systemChannel)
 				return await db.addError(
 					"/errors/ipscript/system-channel-not-set",
 					"unused",
 				);
-			channel = guild.systemChannel.id;
+			channel = systemChannel;
 		}
-		const channelDiscord = guild.channels.resolve(channel);
-		if (!channelDiscord) {
+		// our own guild state (src/transport/guilds.ts), not discord.js's channel cache
+		const channelType = guildState.channelGuild(channel) === guildId ? guildState.channelType(channel) : undefined;
+		if (channelType === undefined) {
 			return await db.addError(
 				"/errors/ipscript/channel-id-not-found",
 				"",
 			);
 		}
-		if (channelDiscord.type !== Discord.ChannelType.GuildText) {
+		if (channelType !== (Discord.ChannelType.GuildText as number)) {
 			return await db.addError(
 				"/errors/ipscript/channel-not-text-channel",
 				"",
 			);
 		}
-		return await channelDiscord.send({
+		await core.api.channels.createMessage(channel, {
 			content: streplace(event.message, vars),
 			// what the setter could ping, decided when it was set (older configs:
 			// the text had its mentions stripped at set time unless the setter had
 			// Mention Everyone); {Mention} pings the member
-			allowedMentions: withUsers(event.mentions ?? mentionsIn(event.message),
-				event.message.includes("{Mention}") ? [member_id] : []),
+			allowed_mentions: apiMentions(withUsers(event.mentions ?? mentionsIn(event.message),
+				event.message.includes("{Mention}") ? [member_id] : [])),
 		});
+		return;
 	} else {
 		return assertNever(event);
 	}
 }
 
-client.on("guildMemberRemove", member => {
+/** A member left or was removed (raw GUILD_MEMBER_REMOVE): the goodbye message. */
+core.on(d.GatewayDispatchEvents.GuildMemberRemove, ({data}) => {
 	perr(
 		(async () => {
-			if (member.partial) {
-				// partial is not supported
-				log.warn("partial member in a member remove event", {guild: member.guild?.id, user: member.id});
-			}
-			if (!member.guild) return;
-			const db = new Database(member.guild.id); // it seems bad creating these objects just to forget them immediately
+			if (!guildState.has(data.guild_id)) return;
+			const db = new Database(data.guild_id);
 			const events = await db.getEvents();
 			if (events.userLeave) {
-				await runEvent(events.userLeave, db, member.guild, member.id, {
-					"{Mention}": member.toString(),
-					"{Name}": safe(
-						member.displayName || "(name could not be determined)",
-					),
+				// the event has the user, not the member: {Name} is their global name or username
+				await runEvent(events.userLeave, db, data.guild_id, data.user.id, {
+					"{Mention}": `<@${data.user.id}>`,
+					"{Name}": safe(data.user.global_name ?? data.user.username),
 				}); // should (usually) not error
 			}
 		})(),
 		"member left.",
 	);
 });
+
 
 // async function spaceChannelIfNecessary(channel: Discord.GuildChannel) {
 // 	if (!channel.guild) return; // ???
@@ -702,93 +699,7 @@ async function onMessage(msg: Discord.Message | Discord.PartialMessage) {
 	if (info.db && info.guild && info.raw_message) {
 		await ticketMessage(msg, info.db);
 
-		const autodelete = await info.db.getAutodelete();
-
-		for (const rule of autodelete.rules) {
-			let deleteMsg = false;
-			if (rule.type === "channel" && msg.channel.id === rule.channel) {
-				deleteMsg = true;
-			}else if(rule.type === "textonly" && msg.channel.id === rule.channel) {
-				if(!msg.author.bot
-				&& msg.attachments.size === 0
-				&& msg.components.length === 0
-				&& msg.embeds.length === 0
-				&& !(msg.content.includes("http://") || msg.content.includes("https://"))) {
-					deleteMsg = true;
-				}
-			} else if (rule.type === "user" && msg.author.id === rule.user) {
-				deleteMsg = true;
-			} else if (
-				rule.type === "prefix" &&
-				msg.content.startsWith(rule.prefix)
-			) {
-				deleteMsg = true;
-			} else if (
-				rule.type === "role" &&
-				// webhook messages have no member
-				msg.member?.roles.cache.has(rule.role)
-			) {
-				deleteMsg = true;
-			} else if (
-				rule.type === "counting" &&
-				msg.channel.id === rule.channel
-			) {
-				// TODO counting
-			} else {
-				// assertNever(rule);
-			}
-			const apply_to_only = rule.apply_roles?.include_only || [];
-			const exclude_roles = rule.apply_roles?.exclude || [];
-
-			if (deleteMsg) {
-				const member = msg.member; // null for webhook messages: they have no roles
-				// member.fetch(); // this should be auto because they sent a message
-				const has_exclude = exclude_roles.some(v =>
-					member?.roles.cache.has(v),
-				);
-				const has_apto = apply_to_only.some(v =>
-					member?.roles.cache.has(v),
-				);
-
-				if (!has_apto && apply_to_only.length > 0) deleteMsg = false;
-				if (has_exclude) deleteMsg = false;
-			}
-
-			if (deleteMsg) {
-				countEvent("autodelete", rule.type, info.guild.id);
-				// these rule types decide on the message's text (Message Content intent)
-				if (rule.type === "prefix") countEvent("message_content", "autodelete_prefix", info.guild.id);
-				if (rule.type === "textonly") countEvent("message_content", "autodelete_textonly", info.guild.id);
-				if (typeof rule.duration === "number") {
-					if (
-						msg.content.includes("{{DoNotDelete}}") &&
-						info.authorPerms.manageMessages
-					) {
-						// bypass rule
-						countEvent("message_content", "autodelete_donotdelete", info.guild.id);
-					} else if (await autodeleteAllowed(info.db, info.guild.id, rule, msg.channel.id, botCanDelete(info, msg))) {
-						await queueEvent({
-							for_guild: info.guild.id,
-							search: "AUTODELETE:"+info.raw_message.id,
-							content: {
-								kind: "delete_message",
-								channel_id: info.message.channel.id,
-								message_id: info.raw_message.id,
-							},
-						}, rule.duration);
-					}
-				} else if (rule.duration.type === "autoreact") {
-					// TODO
-				} else if (rule.duration.type === "autopublish") {
-					try {
-						await client.rest.post(Routes.channelMessageCrosspost(msg.channelId, msg.id));
-					} catch (e) {
-						// 40033: someone already published it
-						if (discordErrorCode(e) !== 40033) throw e;
-					}
-				}
-			}
-		}
+		// autodelete runs on the raw event (applyAutodelete, below), not here
 	}
 
 	if (shouldIgnore(msg.author)) {
@@ -872,13 +783,103 @@ async function onMessage(msg: Discord.Message | Discord.PartialMessage) {
 }
 
 /**
- * Whether the bot may delete `msg` now, from the cached permissions (guild roles, channel
- * overwrites, its own member). Its own messages need no permission; unknown means yes.
+ * Whether the bot may delete a message by `authorId` in `channelId` now, from our own guild
+ * state (src/transport/guilds.ts: roles, overwrites, the bot's roles). Its own messages need
+ * no permission; unknown means yes.
  */
-function botCanDelete(info: Info, msg: Discord.Message): boolean {
-	if (msg.author.id === client.user?.id) return true;
-	return info.myChannelPerms?.has([Discord.PermissionFlagsBits.ManageMessages, Discord.PermissionFlagsBits.ViewChannel]) ?? true;
+function botCanDelete(channelId: string, authorId: string): boolean {
+	if (authorId === client.user?.id) return true;
+	const perms = guildState.botPermissionsFor(channelId);
+	if (perms === undefined) return true;
+	const need = Discord.PermissionFlagsBits.ManageMessages | Discord.PermissionFlagsBits.ViewChannel;
+	return (perms & need) === need;
 }
+
+/**
+ * Autodelete rules (`ip!autodelete`), on the raw MESSAGE_CREATE: the rule matching reads the
+ * payload (channel, author, content, attachments, the member's roles), permissions come from
+ * our own guild state. Any guild message, the bot's own and webhooks' included.
+ */
+async function applyAutodelete(msg: d.GatewayMessageCreateDispatchData): Promise<void> {
+	const guildId = msg.guild_id;
+	if (!guildId) return;
+	const db = new Database(guildId);
+	const autodelete = await db.getAutodelete();
+	if (autodelete.rules.length === 0) return;
+	const memberRoles = msg.member?.roles; // undefined for webhook messages: they have no roles
+
+	for (const rule of autodelete.rules) {
+		let deleteMsg = false;
+		if (rule.type === "channel" && msg.channel_id === rule.channel) {
+			deleteMsg = true;
+		} else if (rule.type === "textonly" && msg.channel_id === rule.channel) {
+			if (!msg.author.bot
+			&& msg.attachments.length === 0
+			&& (msg.components ?? []).length === 0
+			&& msg.embeds.length === 0
+			&& !(msg.content.includes("http://") || msg.content.includes("https://"))) {
+				deleteMsg = true;
+			}
+		} else if (rule.type === "user" && msg.author.id === rule.user) {
+			deleteMsg = true;
+		} else if (rule.type === "prefix" && msg.content.startsWith(rule.prefix)) {
+			deleteMsg = true;
+		} else if (rule.type === "role" && memberRoles?.includes(rule.role)) {
+			deleteMsg = true;
+		} else if (rule.type === "counting" && msg.channel_id === rule.channel) {
+			// TODO counting
+		}
+		const apply_to_only = rule.apply_roles?.include_only || [];
+		const exclude_roles = rule.apply_roles?.exclude || [];
+
+		if (deleteMsg) {
+			const has_exclude = exclude_roles.some(v => memberRoles?.includes(v));
+			const has_apto = apply_to_only.some(v => memberRoles?.includes(v));
+			if (!has_apto && apply_to_only.length > 0) deleteMsg = false;
+			if (has_exclude) deleteMsg = false;
+		}
+		if (!deleteMsg) continue;
+
+		countEvent("autodelete", rule.type, guildId);
+		// these rule types decide on the message's text (Message Content intent)
+		if (rule.type === "prefix") countEvent("message_content", "autodelete_prefix", guildId);
+		if (rule.type === "textonly") countEvent("message_content", "autodelete_textonly", guildId);
+		if (typeof rule.duration === "number") {
+			// {{DoNotDelete}} from someone with Manage Messages in the channel (webhooks: yes)
+			const authorPerms = memberRoles ? guildState.permissionsFor(msg.channel_id, msg.author.id, memberRoles) : undefined;
+			const authorManagesMessages = authorPerms === undefined || (authorPerms & Discord.PermissionFlagsBits.ManageMessages) !== 0n;
+			if (msg.content.includes("{{DoNotDelete}}") && authorManagesMessages) {
+				// bypass rule
+				countEvent("message_content", "autodelete_donotdelete", guildId);
+			} else if (await autodeleteAllowed(db, guildId, rule, msg.channel_id, botCanDelete(msg.channel_id, msg.author.id))) {
+				await queueEvent({
+					for_guild: guildId,
+					search: "AUTODELETE:"+msg.id,
+					content: {
+						kind: "delete_message",
+						channel_id: msg.channel_id,
+						message_id: msg.id,
+					},
+				}, rule.duration);
+			}
+		} else if (rule.duration.type === "autoreact") {
+			// TODO
+		} else if (rule.duration.type === "autopublish") {
+			try {
+				await client.rest.post(Routes.channelMessageCrosspost(msg.channel_id, msg.id));
+			} catch (e) {
+				// 40033: someone already published it
+				if (discordErrorCode(e) !== 40033) throw e;
+			}
+		}
+	}
+}
+
+core.on(d.GatewayDispatchEvents.MessageCreate, ({data: msg}) => {
+	if (!msg.guild_id) return;
+	applyAutodelete(msg).catch(e =>
+		reportError(msg.guild_id ?? "0", "MessageCreate", e, {channel_id: msg.channel_id, message_id: msg.id}));
+});
 
 // 'edit message' is also emitted when pinned messages update so we can use that instead
 core.on(d.GatewayDispatchEvents.MessageCreate, ({data: msg}) => {
@@ -1170,7 +1171,7 @@ const guildDeletionDeps: GuildDeletionDeps = {
 
 // joins and removals from our own guild state (src/transport/guilds.ts), not discord.js's
 // guildCreate/guildDelete: the GUILD_CREATEs after READY and outages are neither
-new GuildTracker(core, {
+guildState.events = {
 	joined(guildId, memberCount) {
 		log.info("[guild] joined", {guild: guildId, members: memberCount});
 		cancelGuildDeletion(guildId)
@@ -1181,7 +1182,7 @@ new GuildTracker(core, {
 		scheduleGuildDeletion(guildDeletionDeps, guildId)
 			.catch(e => log.error("[guild] could not schedule data deletion", {guild: guildId, err: e}));
 	},
-});
+};
 
 export async function reportILTFailure(message: ErrorWithID, reason: Error): Promise<void> {
 	// `reason` is a code-defined description like "running command help".

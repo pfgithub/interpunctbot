@@ -9,6 +9,7 @@ import { log } from "./src/log";
 import * as metrics from "./src/metrics";
 import { cacheOptions, noteActivity } from "./src/transport/cache";
 import { createCore } from "./src/transport/core";
+import { GuildState } from "./src/transport/guilds";
 import { connectEdgeGateway, edgeRestOptions, edgeSocketDir, isFirstProcess } from "./src/transport/edge-client";
 const client = new Discord.Client({
 	// With INTERPUNCT_EDGE_SOCKET_DIR, REST goes through the edge (src/edge), which holds
@@ -164,5 +165,7 @@ if (process.env.INTERPUNCT_HEARTBEAT) {
 // @discordjs/core over the same events and REST (src/transport/core.ts): handlers that
 // have moved off discord.js's structures listen here
 export const core = createCore(client);
+/** Our own guild/channel/role state (src/transport/guilds.ts), from the same events. */
+export const guildState = new GuildState(core);
 
 export default client;

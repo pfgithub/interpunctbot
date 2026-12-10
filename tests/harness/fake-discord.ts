@@ -90,6 +90,8 @@ export type RecordedCall = {
 	body: any,
 	/** the Authorization header the request came with */
 	authorization?: string,
+	/** X-Audit-Log-Reason, decoded */
+	auditLogReason?: string,
 	status: number,
 	/** wall-clock ms, for timing assertions */
 	at: number,
@@ -154,6 +156,9 @@ export class FakeGuild {
 		this.roles.push({ id: this.id, name: "@everyone", permissions: DEFAULT_EVERYONE, position: 0 });
 		this.addMember(owner);
 	}
+
+	/** The guild's system channel (where Discord posts joins); set before delivery. */
+	systemChannelId: string | null = null;
 
 	get ownerId(): string {
 		return this.owner.id;
@@ -253,7 +258,7 @@ export class FakeGuild {
 			afk_channel_id: null, afk_timeout: 300,
 			verification_level: 0, default_message_notifications: 0, explicit_content_filter: 0,
 			mfa_level: 0, nsfw_level: 0, premium_tier: 0, premium_progress_bar_enabled: false,
-			application_id: null, system_channel_id: null, system_channel_flags: 0,
+			application_id: null, system_channel_id: this.systemChannelId, system_channel_flags: 0,
 			rules_channel_id: null, public_updates_channel_id: null, vanity_url_code: null,
 			preferred_locale: "en-US", features: [], emojis: [], stickers: [],
 			roles: this.roles.map(roleToApi),
@@ -946,6 +951,7 @@ export class FakeDiscord extends EventEmitter {
 		const call: RecordedCall = {
 			method, path, route: `${method} ${path}`, params: {}, query, body, status: 0, at: Date.now(), index: -1,
 			authorization: req.headers.authorization,
+			auditLogReason: req.headers["x-audit-log-reason"] === undefined ? undefined : decodeURIComponent(String(req.headers["x-audit-log-reason"])),
 		};
 
 		let result: RouteResult;
