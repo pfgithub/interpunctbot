@@ -103,7 +103,10 @@ in
     assertions = map (p: {
       assertion = !(lib.hasPrefix builtins.storeDir p);
       message = "interpunct.monitoring: secret path ${p} is in the Nix store (world-readable).";
-    }) [ cfg.gateKeyFile cfg.discordWebhookFile ];
+    }) [ cfg.gateKeyFile cfg.discordWebhookFile ] ++ [{
+      assertion = !config.networking.nftables.enable;
+      message = "interpunct.monitoring: Grafana's egress rule is written for the iptables firewall.";
+    }];
 
     services.interpunct.metricsPort = cfg.metricsPort;
 
@@ -113,7 +116,15 @@ in
       listenAddress = "127.0.0.1";
       port = 9090;
       retentionTime = cfg.retention;
-      extraFlags = [ "--storage.tsdb.retention.size=2GB" ];
+      extraFlags = [
+        "--storage.tsdb.retention.size=2GB"
+        # Anyone holding the Grafana key can send arbitrary PromQL through Grafana: bound what one
+        # query may cost. (The admin and lifecycle APIs are off: no --web.enable-admin-api or
+        # --web.enable-lifecycle.)
+        "--query.timeout=20s"
+        "--query.max-samples=5000000"
+        "--query.max-concurrency=4"
+      ];
       globalConfig = {
         scrape_interval = cfg.scrapeInterval;
         evaluation_interval = cfg.scrapeInterval;
@@ -157,8 +168,11 @@ in
       exporters.postgres = {
         enable = true;
         listenAddress = "127.0.0.1";
-        # peer auth over the socket as the postgres superuser (no password); read-only queries
-        runAsLocalSuperUser = true;
+        # Its own role `postgres-exporter` (peer auth over the socket, no password) with only
+        # pg_monitor (statistics views), read-only, see interpunct-pg-monitor-role below. It can't
+        # read the bot's tables.
+        runAsLocalSuperUser = false;
+        dataSourceName = "user=postgres-exporter dbname=postgres host=/run/postgresql sslmode=disable";
       };
 
       alertmanager = {
@@ -251,9 +265,22 @@ in
           allow_sign_up = false;
           allow_org_create = false;
         };
-        "auth.anonymous".enabled = false;
+        # Anyone through Caddy's key gate sees the dashboards without logging in, as a Viewer.
+        # Treat everything Prometheus has as readable by them (Viewers can query a datasource
+        # directly through /api/ds/query). The admin login (/grafana/login) is only for editing.
+        "auth.anonymous" = {
+          enabled = true;
+          org_name = "Main Org.";
+          org_role = "Viewer";
+          hide_version = true;
+        };
         "auth.basic".enabled = false; # no API logins with a password
         auth.disable_login_form = false;
+        users.viewers_can_edit = false; # no Explore or panel edits for Viewers
+        plugins = {
+          plugin_admin_enabled = false; # no plugin installs from the UI
+          preinstall_disabled = true; # no downloads of "preinstalled" plugins at start
+        };
         analytics = {
           reporting_enabled = false;
           check_for_updates = false;
@@ -261,7 +288,10 @@ in
           feedback_links_enabled = false;
         };
         news.news_feed_enabled = false;
-        snapshots.external_enabled = false;
+        snapshots = {
+          enabled = false;
+          external_enabled = false;
+        };
         "public_dashboards".enabled = false;
         log.mode = "console"; # to the journal
       };
@@ -297,7 +327,66 @@ in
         "secret_key:${secrets}/grafana-secret-key"
       ];
       MemoryMax = "384M";
+      # Isolation: Grafana's own user (`grafana`), nothing of the bot's visible. It has no
+      # Postgres role and can't even see the socket directory.
+      ProtectSystem = lib.mkForce "strict";
+      ReadWritePaths = [ config.services.grafana.dataDir ];
+      ProcSubset = "pid";
+      InaccessiblePaths = [
+        "-${secrets}"
+        "-/var/lib/interpunct"
+        "-/var/lib/private"
+        "-/run/postgresql"
+        "-/run/interpunct"
+        "-/run/interpunct-edge"
+      ];
+      # Network: loopback only (Caddy in, Prometheus out). Ports are narrowed further by the
+      # firewall rule below (IPAddressAllow can't filter ports).
+      IPAddressDeny = "any";
+      IPAddressAllow = [ "localhost" ];
     };
+    # The grafana user may open new connections only to Prometheus (not to the bot's metrics
+    # ports, exporters, Postgres over TCP or anything else). Replies to Caddy are unaffected.
+    networking.firewall.extraCommands = ''
+      iptables -w -A OUTPUT -m owner --uid-owner grafana -m conntrack --ctstate NEW \
+        -d 127.0.0.1 -p tcp --dport 9090 -j ACCEPT
+      iptables -w -A OUTPUT -m owner --uid-owner grafana -m conntrack --ctstate NEW -j REJECT
+      ip6tables -w -A OUTPUT -m owner --uid-owner grafana -m conntrack --ctstate NEW -j REJECT
+    '';
+    networking.firewall.extraStopCommands = ''
+      iptables -w -D OUTPUT -m owner --uid-owner grafana -m conntrack --ctstate NEW \
+        -d 127.0.0.1 -p tcp --dport 9090 -j ACCEPT 2>/dev/null || true
+      iptables -w -D OUTPUT -m owner --uid-owner grafana -m conntrack --ctstate NEW -j REJECT 2>/dev/null || true
+      ip6tables -w -D OUTPUT -m owner --uid-owner grafana -m conntrack --ctstate NEW -j REJECT 2>/dev/null || true
+    '';
+
+    # The postgres exporter's role: pg_monitor only, read-only, few connections.
+    services.postgresql.ensureUsers = [{ name = "postgres-exporter"; }];
+    systemd.services.interpunct-pg-monitor-role = {
+      description = "Grant pg_monitor to the postgres exporter's role";
+      after = [ "postgresql-setup.service" "postgresql.service" ];
+      requires = [ "postgresql.service" ];
+      wantedBy = [ "multi-user.target" ];
+      before = [ "prometheus-postgres-exporter.service" ];
+      serviceConfig = { Type = "oneshot"; RemainAfterExit = true; User = "postgres"; };
+      path = [ config.services.postgresql.package ];
+      script = ''
+        psql -v ON_ERROR_STOP=1 -d postgres <<'SQL'
+        GRANT pg_monitor TO "postgres-exporter";
+        ALTER ROLE "postgres-exporter" NOSUPERUSER NOCREATEDB NOCREATEROLE CONNECTION LIMIT 3;
+        ALTER ROLE "postgres-exporter" SET default_transaction_read_only = on;
+        ALTER ROLE "postgres-exporter" SET statement_timeout = '10s';
+        SQL
+      '';
+    };
+    systemd.services.prometheus-postgres-exporter = {
+      after = [ "interpunct-pg-monitor-role.service" ];
+      wants = [ "interpunct-pg-monitor-role.service" ];
+    };
+    # Prometheus and the exporters: no view of the bot's secrets or state either.
+    systemd.services.prometheus.serviceConfig.InaccessiblePaths = [ "-${secrets}" "-/var/lib/interpunct" "-/run/postgresql" ];
+    systemd.services.prometheus-node-exporter.serviceConfig.InaccessiblePaths = [ "-${secrets}" "-/var/lib/private" "-/run/postgresql" ];
+    systemd.services.prometheus-postgres-exporter.serviceConfig.InaccessiblePaths = [ "-${secrets}" "-/var/lib/private" ];
 
     # ---- Caddy: the key gate -------------------------------------------------------------
     services.caddy = {
@@ -334,7 +423,16 @@ in
             }
             @cookie expression `size({env.INTERPUNCT_GRAFANA_KEY}) >= 32 && {http.request.cookie.interpunct_grafana} == {env.INTERPUNCT_GRAFANA_KEY}`
             handle @cookie {
-              reverse_proxy 127.0.0.1:${toString grafanaPort}
+              # Abuse limits (stock Caddy has no rate limiter; that needs a third-party
+              # plugin): request bodies capped, at most 32 concurrent connections to Grafana.
+              request_body {
+                max_size 1MB
+              }
+              reverse_proxy 127.0.0.1:${toString grafanaPort} {
+                transport http {
+                  max_conns_per_host 32
+                }
+              }
             }
             handle {
               respond 404

@@ -30,6 +30,7 @@ in
       domain = "localhost";
     };
     services.caddy.globalConfig = "skip_install_trust";
+    environment.systemPackages = [ config.services.postgresql.package pkgs.curl ];
   };
 
   testScript = ''
@@ -79,17 +80,32 @@ in
         # the cookie gets through to Grafana
         health = machine.succeed("curl -sk -H 'Cookie: interpunct_grafana=${key}' https://localhost/grafana/api/health")
         assert json.loads(health)["database"] == "ok", health
-        # ...where Grafana's own login is still required
-        assert code("-H 'Cookie: interpunct_grafana=${key}' https://localhost/grafana/api/dashboards/uid/interpunct") == "401"
+        # anonymous Viewer: the dashboard loads without logging in
+        C = "-H 'Cookie: interpunct_grafana=${key}'"
+        dash = json.loads(machine.succeed(f"curl -sk {C} https://localhost/grafana/api/dashboards/uid/interpunct"))
+        assert dash["dashboard"]["title"] == "inter·punct"
+        assert dash["meta"]["canSave"] is False and dash["meta"]["canEdit"] is False, dash["meta"]
+        assert code(f"{C} https://localhost/grafana/d/interpunct/") == "200"
+        # ...and can't write or administer anything
+        new_dash = "-H 'Content-Type: application/json' -d '{\"dashboard\":{\"title\":\"x\"}}'"
+        assert code(f"{C} {new_dash} https://localhost/grafana/api/dashboards/db") == "403"
+        assert code(f"{C} -H 'Content-Type: application/json' -d '{{\"name\":\"x\",\"type\":\"prometheus\",\"url\":\"http://127.0.0.1:9100\",\"access\":\"proxy\"}}' https://localhost/grafana/api/datasources") == "403"
+        # Viewers may list datasources (Grafana allows it): only Prometheus, no secrets
+        ds = json.loads(machine.succeed(f"curl -sk {C} https://localhost/grafana/api/datasources"))
+        assert [d["type"] for d in ds] == ["prometheus"], ds
+        assert all(not d.get("secureJsonFields") and not d.get("basicAuth") for d in ds), ds
+        for path in ["api/admin/settings", "api/admin/stats", "api/users", "api/org/users", "api/serviceaccounts/search", "api/snapshots"]:
+            c = code(f"{C} https://localhost/grafana/{path}")
+            assert c in ("401", "403", "404"), f"{path}: {c}"
+        # no sign-up, no snapshots
+        assert code(f"{C} -H 'Content-Type: application/json' -d '{{\"email\":\"a@b.c\"}}' https://localhost/grafana/api/user/signup") in ("401", "403", "404", "500")
+        # API basic auth is off: the admin password doesn't make a request admin
         password = machine.succeed("cat /var/lib/interpunct-secrets/grafana-admin-password").strip()
-        dash = machine.succeed(f"curl -sk -u admin:{password} -H 'Cookie: interpunct_grafana=${key}' https://localhost/grafana/api/dashboards/uid/interpunct")
-        print(dash[:200])
-        # basic auth is off in Grafana: the API refuses the password even through the gate
-        assert "dashboard" not in json.loads(dash)
-        # a session login works
+        assert code(f"-u admin:{password} {C} https://localhost/grafana/api/admin/settings") in ("401", "403")
+        # the admin login form still works (for editing)
+        assert code(f"{C} https://localhost/grafana/login") == "200"
         machine.succeed(f"curl -sk -c /tmp/jar -b 'interpunct_grafana=${key}' -H 'Content-Type: application/json' -d '{{\"user\":\"admin\",\"password\":\"{password}\"}}' https://localhost/grafana/login | grep -q 'Logged in'")
-        dash = machine.succeed("curl -sk -b /tmp/jar -b 'interpunct_grafana=${key}' https://localhost/grafana/api/dashboards/uid/interpunct")
-        assert json.loads(dash)["dashboard"]["title"] == "inter·punct"
+        assert code("-b /tmp/jar -b 'interpunct_grafana=${key}' https://localhost/grafana/api/admin/settings") == "200"
         # the key never reaches the access log
         machine.fail("grep -rq '${key}' /var/log/caddy/")
 
@@ -103,6 +119,43 @@ in
         wait_for_result('node_systemd_unit_state{name="grafana.service",state="active"} == 1')
         # the shards aren't running here: their targets are down (what ShardDown watches)
         wait_for_result('count(up{job="interpunct"} == 0) == 2')
+
+    with subtest("isolation: Grafana sees none of the bot's secrets, state or database"):
+        print(machine.succeed("systemd-analyze security grafana.service --no-pager | tail -1"))
+        pid = machine.succeed("systemctl show -p MainPID --value grafana.service").strip()
+        # inside Grafana's mount namespace, as its user
+        as_grafana = f"nsenter -t {pid} -m -- setpriv --reuid=grafana --regid=grafana --clear-groups"
+        machine.succeed(f"{as_grafana} true")
+        machine.fail(f"{as_grafana} ls /var/lib/interpunct-secrets")
+        machine.fail(f"{as_grafana} cat /var/lib/interpunct-secrets/grafana-admin-password")
+        machine.fail(f"{as_grafana} cat /var/lib/interpunct-secrets/token")
+        machine.fail(f"{as_grafana} ls /var/lib/private")
+        machine.fail(f"{as_grafana} ls /run/postgresql")
+        # even with the socket: no Postgres role for it
+        machine.fail("setpriv --reuid=grafana --regid=grafana --clear-groups psql -h /run/postgresql -d postgres -c 'select 1'")
+        # egress: new connections only to Prometheus
+        machine.succeed("setpriv --reuid=grafana --regid=grafana --clear-groups curl -sf -m 5 http://127.0.0.1:9090/-/ready")
+        machine.fail("setpriv --reuid=grafana --regid=grafana --clear-groups curl -sf -m 5 http://127.0.0.1:9100/metrics")
+        machine.fail("setpriv --reuid=grafana --regid=grafana --clear-groups curl -sf -m 5 http://127.0.0.1:9187/metrics")
+        machine.fail("setpriv --reuid=grafana --regid=grafana --clear-groups curl -sf -m 5 http://127.0.0.1:9400/metrics")
+        # other users are not affected by that rule
+        machine.succeed("curl -sf -m 5 http://127.0.0.1:9100/metrics > /dev/null")
+
+    with subtest("Prometheus: admin and lifecycle APIs are off"):
+        c = machine.succeed("curl -s -o /dev/null -w '%{http_code}' -XPOST http://127.0.0.1:9090/api/v1/admin/tsdb/snapshot").strip()
+        assert c != "200", c
+        c = machine.succeed("curl -s -o /dev/null -w '%{http_code}' -XPOST http://127.0.0.1:9090/-/quit").strip()
+        assert c != "200", c
+        machine.succeed("systemctl is-active prometheus.service")
+
+    with subtest("postgres exporter: pg_monitor only, read-only"):
+        machine.succeed("sudo -u postgres psql -tAc \"select pg_has_role('postgres-exporter', 'pg_monitor', 'member')\" | grep -x t")
+        machine.succeed("sudo -u postgres psql -tAc \"select rolsuper from pg_roles where rolname = 'postgres-exporter'\" | grep -x f")
+        machine.succeed("sudo -u postgres psql -c 'create table private_data (x int)' -c 'insert into private_data values (1)'")
+        as_exporter = "setpriv --reuid=postgres-exporter --regid=postgres-exporter --clear-groups psql -h /run/postgresql -d postgres"
+        machine.succeed(f"{as_exporter} -tAc 'select count(*) from pg_stat_activity'")
+        machine.fail(f"{as_exporter} -c 'select * from private_data'")
+        machine.fail(f"{as_exporter} -c 'create table t (x int)'")
 
     with subtest("Alertmanager is skipped without its webhook"):
         machine.succeed("test \"$(systemctl show -p ConditionResult --value alertmanager.service)\" = no")
