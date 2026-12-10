@@ -193,6 +193,41 @@ async function updateNextEvent(nxtvt: number): Promise<void> {
 
 export function initializeTimedEvents(): void {
     queueUpdateNextEvent("0", -1);
+    startPurgingCompletedEvents();
+}
+
+// Completed rows are only kept for diagnostics; without a purge the table grows forever
+// (one row per autodelete). Delete completed events whose time is
+// more than a week ago, in batches so a large backlog doesn't hold a long lock.
+export const PURGE_COMPLETED_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
+const PURGE_BATCH_SIZE = 5000;
+export async function purgeCompletedEvents(now = Date.now()): Promise<number> {
+    const cutoff = `${now - PURGE_COMPLETED_AFTER_MS}`;
+    let total = 0;
+    for(;;) {
+        const deleted: number = await ourk().whereIn("id",
+            ourk().select("id").where({completed: true}).where("time", "<", cutoff).limit(PURGE_BATCH_SIZE),
+        ).del();
+        total += deleted;
+        if(deleted < PURGE_BATCH_SIZE) return total;
+        await new Promise(r => setTimeout(r, 100)); // let other queries in between batches
+    }
+}
+
+let purge_started = false;
+function startPurgingCompletedEvents(): void {
+    // the table is shared by all shards; one of them is enough
+    if(purge_started || (client.shard && !client.shard.ids.includes(0))) return;
+    purge_started = true;
+    const run = () => {
+        purgeCompletedEvents().then(n => {
+            if(n > 0) console.log("[TEat2] purged "+n+" completed timed events");
+        }).catch(e => {
+            reportError("0", "TEat2", e, {purge: true});
+        });
+    };
+    setTimeout(run, 5 * 60 * 1000); // a while after startup, then hourly
+    setInterval(run, 60 * 60 * 1000);
 }
 
 // to start a timeout:
