@@ -759,23 +759,28 @@ async function canSendHere(info: Info): Promise<boolean> {
 nr.ginteractionhandler["SENDMSG"] = {
 	async handle(info) {
 		if (!(await canSendHere(info))) return;
-		await info.raw_interaction!.replyModal({
-			custom_id: "SENDMSG",
-			title: "Send a message",
-			components: Array.from({ length: SENDMSG_PARTS }, (_, i) => ({
-				type: discord.ComponentType.ActionRow,
-				components: [{
-					type: discord.ComponentType.TextInput,
-					custom_id: i === 0 ? "value" : "part" + (i + 1),
-					style: discord.TextInputStyle.Paragraph,
-					label: i === 0 ? "Message" : "More (optional, continues on a new line)",
-					max_length: MODAL_TEXT_MAX,
-					required: i === 0,
-				}],
-			})),
-		});
+		await openSendModal(info);
 	},
 };
+
+/** The Write modal (from the button, or /msgs send). */
+async function openSendModal(info: Info) {
+	await info.raw_interaction!.replyModal({
+		custom_id: "SENDMSG",
+		title: "Send a message",
+		components: Array.from({ length: SENDMSG_PARTS }, (_, i) => ({
+			type: discord.ComponentType.ActionRow,
+			components: [{
+				type: discord.ComponentType.TextInput,
+				custom_id: i === 0 ? "value" : "part" + (i + 1),
+				style: discord.TextInputStyle.Paragraph,
+				label: i === 0 ? "Message" : "More (optional, continues on a new line)",
+				max_length: MODAL_TEXT_MAX,
+				required: i === 0,
+			}],
+		})),
+	});
+}
 
 nr.gmodalhandler["SENDMSG"] = {
 	async handle(info, _custom_id, _value, values) {
@@ -799,10 +804,12 @@ nr.globalCommand(
 		description:
 			"Write a message in an editor, and {Interpunct} sends it in this channel.",
 		examples: [],
-		perms: { runner: ["manage_messages_thischannel"] },
+		// slash (/msgs send): the handler answers the interaction itself, with the modal
+		perms: { runner: ["manage_messages_thischannel"], slash_do_not_interact: true },
 	},
 	nr.list(...nr.a.words()),
 	async ([wrds], info) => {
+		if (info.raw_interaction) return await openSendModal(info);
 		return await info.result({
 			content: (wrds.trim() ? "Message-creator codes are no longer supported. " : "")
 				+ "Press **Write** to write your message; I'll send it in this channel.",
@@ -889,30 +896,36 @@ nr.ginteractionhandler["EDITMSG"] = {
 		const msgtoedit = await messageFromEditId(custom_id, info);
 		if (!msgtoedit) return;
 		if (!(await confirmEditable(msgtoedit, info))) return;
-		if (msgtoedit.content.length > MODAL_TEXT_MAX) {
-			return await info.error(
-				"That message has " + msgtoedit.content.length + " characters, more than the editor holds (" + MODAL_TEXT_MAX + ").",
-			);
-		}
-		await info.raw_interaction!.replyModal({
-			custom_id: custom_id,
-			title: "Edit message",
-			components: [{
-				type: discord.ComponentType.ActionRow,
-				components: [{
-					type: discord.ComponentType.TextInput,
-					custom_id: "value",
-					style: discord.TextInputStyle.Paragraph,
-					label: "Message",
-					min_length: 1,
-					max_length: MODAL_TEXT_MAX,
-					required: true,
-					...(msgtoedit.content ? { value: msgtoedit.content } : {}),
-				}],
-			}],
-		});
+		await openEditModal(info, msgtoedit);
 	},
 };
+
+/** The Edit modal, prefilled (from the button, or /msgs edit). Permissions are checked by the caller. */
+async function openEditModal(info: Info, msgtoedit: discord.Message) {
+	const custom_id = "EDITMSG|" + msgtoedit.channel.id + "|" + msgtoedit.id;
+	if (msgtoedit.content.length > MODAL_TEXT_MAX) {
+		return await info.error(
+			"That message has " + msgtoedit.content.length + " characters, more than the editor holds (" + MODAL_TEXT_MAX + ").",
+		);
+	}
+	await info.raw_interaction!.replyModal({
+		custom_id: custom_id,
+		title: "Edit message",
+		components: [{
+			type: discord.ComponentType.ActionRow,
+			components: [{
+				type: discord.ComponentType.TextInput,
+				custom_id: "value",
+				style: discord.TextInputStyle.Paragraph,
+				label: "Message",
+				min_length: 1,
+				max_length: MODAL_TEXT_MAX,
+				required: true,
+				...(msgtoedit.content ? { value: msgtoedit.content } : {}),
+			}],
+		}],
+	});
+}
 
 nr.gmodalhandler["EDITMSG"] = {
 	async handle(info, custom_id, value) {
@@ -954,11 +967,13 @@ nr.globalCommand(
 		extendedDescription:
 			"Right click / Tap and hold the message from {Interpunct} that you want to edit, and select 'Copy Message Link' to get the message link. {Interpunct} replies with a button that opens an editor with the message's text.",
 		examples: [],
-		perms: {}, // handled in body
+		perms: { slash_do_not_interact: true }, // handled in body; slash (/msgs edit) answers with the modal
 	},
 	nr.list(nr.a.message()),
 	async ([msgtoedit], info) => {
 		if (!(await confirmEditable(msgtoedit, info))) return;
+		// /msgs edit: straight to the modal
+		if (info.raw_interaction) return await openEditModal(info, msgtoedit);
 		return await offerMessageEditor(msgtoedit, info);
 	},
 );
@@ -972,7 +987,7 @@ nr.globalCommand(
 		extendedDescription:
 			"Right click / Tap and hold the message you want to view source to, and select 'Copy Message Link' to get the message link.",
 		examples: [],
-		perms: {}, // handled in body
+		perms: { slash_do_not_interact: true }, // handled in body; slash (/msgs source) answers privately
 	},
 	nr.list(nr.a.message()),
 	async ([msgtoedit], info) => {
@@ -992,6 +1007,17 @@ nr.globalCommand(
 		}
 
 		await msgtoedit.fetch();
+		if (info.raw_interaction && !info.raw_interaction.has_ackd) {
+			// /msgs source: only the person asking sees it
+			return await info.raw_interaction.sendRaw({
+				type: discord.InteractionResponseType.ChannelMessageWithSource,
+				data: {
+					content: "Message source:",
+					flags: discord.MessageFlags.Ephemeral,
+					attachments: [{ id: "0", filename: "source.md" }],
+				},
+			}, [{ name: "source.md", key: "files[0]", data: Buffer.from(msgtoedit.content, "utf-8"), contentType: "text/markdown" }]);
+		}
 		return await info.result({
 			content: "Message source:",
 			files: [{ attachment: Buffer.from(msgtoedit.content, "utf-8"), name: "source.md" }],

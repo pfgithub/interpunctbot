@@ -301,6 +301,94 @@ describe("message tools & info commands", () => {
 		});
 	});
 
+	describe("/msgs send | edit | source", () => {
+		const sub = (name: string, options: unknown[] = []) => [{ type: 1, name, options }];
+		const link = (name: string, value: string) => ({ type: 3, name, value });
+		async function slash(s: ReturnType<typeof setup>, user: FakeUser, name: string, options: unknown[] = []) {
+			const ix = t.discord.slashCommand(s.general, user, "msgs", sub(name, options));
+			return await t.discord.waitForInteractionResponse(ix);
+		}
+
+		it("send opens the Write modal directly", async () => {
+			const s = setup();
+			t.discord.deliverGuild(s.guild);
+			const r = await slash(s, s.owner, "send");
+			expect(r.type).toBe(9);
+			expect(r.data.custom_id).toBe("SENDMSG");
+			expect(r.data.components).toHaveLength(5);
+			// and the submit sends it
+			const start = t.discord.mark();
+			const ix = t.discord.submitModal(s.general, s.owner, "SENDMSG", ["from the slash command"]);
+			const done = await t.discord.waitForInteractionResponse(ix);
+			expect(t.discord.redact(done.data.content)).toBe("<:success:<id>> Sent!");
+			expect(t.discord.callsSince(start, c => c.route === POST_MSG).map(c => c.body.content)).toEqual(["from the slash command"]);
+		});
+
+		it("send needs Manage Messages", async () => {
+			const s = setup();
+			t.discord.deliverGuild(s.guild);
+			const r = await slash(s, s.member, "send");
+			expect(r.type).toBe(4);
+			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
+			expect(t.discord.redact(r.data.content)).toContain("Manage Messages");
+		});
+
+		it("edit opens the Edit modal prefilled with the message", async () => {
+			const s = setup();
+			t.discord.deliverGuild(s.guild);
+			await run(s.general, s.owner, "ip!cube");
+			const msg = t.discord.botMessagesIn(s.general).at(-1)!;
+			const r = await slash(s, s.owner, "edit", [link("message_link", linkTo(s.guild, msg))]);
+			expect(r.type).toBe(9);
+			expect(r.data.custom_id).toBe(`EDITMSG|${s.general.id}|${msg.id}`);
+			expect(r.data.components[0].components[0].value).toBe(msg.content);
+		});
+
+		it("edit checks the link and the permission", async () => {
+			const s = setup();
+			t.discord.deliverGuild(s.guild);
+			await run(s.general, s.owner, "ip!cube");
+			const mine = t.discord.botMessagesIn(s.general).at(-1)!;
+			const theirs = t.discord.userSends(s.general, s.member, "my message");
+			const replies: string[] = [];
+			for (const [user, value] of [
+				[s.owner, "not a link"],
+				[s.owner, linkTo(s.guild, theirs)],
+				[s.member, linkTo(s.guild, mine)],
+			] as const) {
+				const r = await slash(s, user, "edit", [link("message_link", value)]);
+				expect(r.type).toBe(4);
+				expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
+				replies.push(t.discord.redact(r.data.content));
+			}
+			expect(replies).toMatchInlineSnapshot(`
+				[
+				  "<:error:<id>> Usage: \`/msgs edit message_link:<message link>\`
+				This command needs a link to a message. Right click/tap and hold the message you want and select Copy Message Link. Then use it.
+
+				More info\\: - Message Arg: \`/help command:/arg/message\` — Using Message Links in Commands
+				> Command Help: <https://interpunct.info/help/editmsg>
+				> Error Details: <https://interpunct.info/arg/message/not-found>",
+				  "<:error:<id>> The message you linked was sent by <@<user:member>>, but I can only edit my own messages.",
+				  "<:error:<id>> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.",
+				]
+			`);
+		});
+
+		it("source answers privately with the source file", async () => {
+			const s = setup();
+			t.discord.deliverGuild(s.guild);
+			const theirs = t.discord.userSends(s.general, s.owner, "some **markdown**");
+			const start = t.discord.mark();
+			const r = await slash(s, s.member, "source", [link("message_link", linkTo(s.guild, theirs))]);
+			expect(r.type).toBe(4);
+			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
+			expect(r.data.content).toBe("Message source:");
+			const call = t.discord.callsSince(start, c => c.route.endsWith("/callback"))[0];
+			expect(call.body._files.map((f: any) => [f.filename, f.content])).toEqual([["source.md", "some **markdown**"]]);
+		});
+	});
+
 	// ---------------------------------------------------------------- vote2
 
 	describe("vote2", () => {

@@ -729,7 +729,13 @@ const slash_command_router: SlashCommandRouter = {
 			},
 			pinbottom: {
 				args: {channel: opt.channel("Channel to pin the message in"), message: opt.optional(opt.multiline("Message to pin"))},
-			}
+			},
+			// the message tools; they answer with a modal (send, edit) or privately (source)
+			send: {route: "sendmsg", description: "Write a message in an editor; I send it in this channel"},
+			edit: {route: "editmsg", description: "Edit one of my messages in an editor",
+				args: {message_link: opt.string("Link to one of my messages (Copy Message Link)")}},
+			source: {route: "viewmsgsource", description: "Get a message's source markdown, as a file only you see",
+				args: {message_link: opt.string("Link to the message (Copy Message Link)")}},
 		},
 	},
 	slowmode: {
