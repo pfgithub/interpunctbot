@@ -32,17 +32,21 @@ describe("error reports", () => {
 
 	it("a crashing command is one report with a count, keyed by the command, not its text", async () => {
 		const s = setup();
+		const codes: string[] = [];
 		for (let i = 0; i < 2; i++) {
 			const start = t.discord.mark();
 			t.discord.userSends(s.general, s.owner, "ip!crash");
 			const reply = await t.discord.waitForBotMessage(s.general, { after: start });
 			expect(reply.body.content).toContain("An internal error occured");
+			codes.push(/Error Code\*\*: `([0-9a-z]+)`/.exec(reply.body.content)![1]);
 		}
 		await new Promise(r => setTimeout(r, 200));
 		const rows = await t.bot.query<any>("select * from error_reports where source = 'ilt'");
+		// the code shown to the user can be looked up: the report keeps the latest, the log every one
 		expect(rows.map(r => ({ guild: r.guild, message: r.message, count: r.count, context: JSON.parse(r.context) }))).toEqual([
-			{ guild: "0", message: "Crash command used", count: 2, context: { route: "running command crash" } },
+			{ guild: "0", message: "Crash command used", count: 2, context: { route: "running command crash", error_code: codes[1] } },
 		]);
+		for (const code of codes) expect(t.bot.output()).toContain(code);
 	});
 
 	it("message content never reaches the database or the log output", async () => {

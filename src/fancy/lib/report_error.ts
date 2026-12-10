@@ -17,6 +17,8 @@ export type ErrorContext = {
 	/** a code-defined route/kind, e.g. a command name or an event kind */
 	route?: string,
 	kind?: string,
+	/** the code shown to the user ("Error code: `…`"), so a report can be found from it */
+	error_code?: string,
 };
 
 type DBErrorReport = {
@@ -68,7 +70,7 @@ function clip(s: string, n: number): string {
 
 function cleanContext(context: ErrorContext): string {
 	const res: Record<string, string> = {};
-	for (const key of ["channel_id", "message_id", "user_id", "route", "kind"] as const) {
+	for (const key of ["channel_id", "message_id", "user_id", "route", "kind", "error_code"] as const) {
 		const v = context[key];
 		if (v != null) res[key] = clip(String(v), 100);
 	}
@@ -109,6 +111,10 @@ export function reportError(guild_id: string, source: string, errorv: unknown, c
 		const fingerprint = crypto.createHash("sha256")
 			.update(JSON.stringify([source, message, topFrame(stack)]))
 			.digest("hex");
+		// ilt() gives errors a random code that is shown to the user; keep it findable (the
+		// journal has every one, the report row the latest).
+		const shown = (errorv as { errorCode?: unknown } | null)?.errorCode;
+		if (typeof shown === "string" && context.error_code == null) context = { ...context, error_code: shown };
 		const ctx = cleanContext(context);
 
 		console.log(`[error] source=${source} guild=${guild_id}${code !== undefined ? " code=" + code : ""} message=${JSON.stringify(clip(message, 120))} ctx=${ctx}`);

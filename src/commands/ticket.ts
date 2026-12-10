@@ -9,6 +9,7 @@ import { ilt } from "../../";
 import { confirm } from "../RequestManager";
 import { ChannelType } from "discord.js";
 import { countEvent } from "../usage";
+import { reportError } from "../fancy/lib/report_error";
 
 const msgopts: discord.BaseMessageOptions = {
 	allowedMentions: { parse: [], roles: [], users: [] },
@@ -902,11 +903,17 @@ async function ticketLog(
 		};
 	logEmbed.color = colors[color];
 	logEmbed.description = message;
-	await logsChannel.send({
-		content: "<@" + actionerID + ">'s ticket",
-		...msgopts,
-		embeds: [logEmbed],
-	});
+	// Best effort: an old logs channel the bot can no longer post in must not stop the
+	// ticket from opening or closing (it used to abort the close).
+	try {
+		await logsChannel.send({
+			content: "<@" + actionerID + ">'s ticket",
+			...msgopts,
+			embeds: [logEmbed],
+		});
+	} catch (e) {
+		reportError(ctx.guild.id, "ticket", e, { route: "ticket log notice", channel_id: logsChannel.id });
+	}
 }
 
 export async function onMessage(
@@ -931,28 +938,34 @@ export async function onMessage(
 			) {
 				// each message is copied with its text (Message Content intent)
 				countEvent("message_content", "ticket_transcript", msg.guild.id);
-				await transcriptsChan.send({
-					content: "<@" +
-						getTicketOwnerID(msg.channel as discord.TextChannel) +
-						">'s ticket: [" +
-						msg.author.toString() +
-						"]: " +
-						msg.content,
-					embeds: msg.embeds[0]
-						? [msg.embeds[0]]
-						: [],
-					...msgopts,
-				});
-				for (const atchmnt of msg.attachments.values()) {
+				// Best effort, like the log notices: a transcripts channel the bot can't post in
+				// must not stop the ticket from being marked active and the staff ping.
+				try {
 					await transcriptsChan.send({
-						content: "Attachment:",
-						files: [{
-							attachment: atchmnt.url,
-							name: atchmnt.name ?? "error",
-							spoiler: atchmnt.spoiler,
-						}],
+						content: "<@" +
+							getTicketOwnerID(msg.channel as discord.TextChannel) +
+							">'s ticket: [" +
+							msg.author.toString() +
+							"]: " +
+							msg.content,
+						embeds: msg.embeds[0]
+							? [msg.embeds[0]]
+							: [],
 						...msgopts,
 					});
+					for (const atchmnt of msg.attachments.values()) {
+						await transcriptsChan.send({
+							content: "Attachment:",
+							files: [{
+								attachment: atchmnt.url,
+								name: atchmnt.name ?? "error",
+								spoiler: atchmnt.spoiler,
+							}],
+							...msgopts,
+						});
+					}
+				} catch (e) {
+					reportError(msg.guild.id, "ticket", e, { route: "ticket transcript", channel_id: transcriptsChan.id });
 				}
 			}
 		}
