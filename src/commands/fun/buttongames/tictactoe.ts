@@ -407,6 +407,7 @@ async function createGame<T>(game: Game<T>, state: T) {
 	const [{id}] = await globalKnex!("games").insert({
 		id: undefined,
 		data: JSON.stringify(gd),
+		last_used: Date.now(),
 	}).returning("id") as [{id: number}];
 
 	return numToGameID(id);
@@ -415,6 +416,9 @@ async function findGameData(game_id: GameID): Promise<GameData | undefined> {
 	const id = gameIDToNum(game_id);
 	// ids come from a serial (int4) column; anything else is a forged or stale id
 	if(!Number.isSafeInteger(id) || id < 1 || id > 2147483647) return undefined;
+	// every interaction keeps the game alive for another 90 days (src/retention.ts)
+	const touched = await globalKnex!("games").where({id}).update({last_used: Date.now()});
+	if(touched === 0) return undefined;
 	const res = await globalKnex!("games").where({id}) as {data: string | GameData}[];
 	if(res.length === 0) return undefined;
 	const rd = res[0].data;
@@ -509,7 +513,7 @@ export async function updateGameState<T>(info: Info, ikey: IKey,
 	// await info.accept();
 	// TODO use interactions rather than info.accept()
 	// 3: update in db
-	await globalKnex!("games").where({id: gameIDToNum(ikey.game_id)}).update({data: JSON.stringify(upd_game_data)});
+	await globalKnex!("games").where({id: gameIDToNum(ikey.game_id)}).update({data: JSON.stringify(upd_game_data), last_used: Date.now()});
 	// return handle token
 	return {__interaction_handled: true as unknown as T};
 }
@@ -1685,6 +1689,7 @@ async function duplicateGame<T>(game: Game<T>, game_state: T) {
 	const [{id}] = await globalKnex!("games").insert({
 		id: undefined,
 		data: JSON.stringify(gd),
+		last_used: Date.now(),
 	}).returning("id") as [{id: number}];
 
 	return numToGameID(id);

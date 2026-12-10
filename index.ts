@@ -41,6 +41,7 @@ import * as SlashCommandManager from "./src/SlashCommandManager";
 import { getPanelByInfo, encodePanel, displayPanel } from "./src/commands/fun/buttongames/paneleditor";
 import { cancelAllEventsForSearch, queueEvent } from "./src/fancy/lib/TimedEventsAt2";
 import { discordErrorCode, reportError, startErrorReportRetention } from "./src/fancy/lib/report_error";
+import { startGameRetention } from "./src/retention";
 import { Routes } from "discord.js";
 import { countEvent, countInvocation, countResult, flushUsage, startUsage, type InvocationKind } from "./src/usage";
 
@@ -433,7 +434,10 @@ client.on("ready", () => {
 
 	perr(SlashCommandManager.start(), "slash command manager");
 
-	if (!client.shard || client.shard.ids.includes(0)) startErrorReportRetention();
+	if (!client.shard || client.shard.ids.includes(0)) {
+		startErrorReportRetention();
+		startGameRetention();
+	}
 });
 
 setInterval(() => perr(updateActivity(), "activity update"), 30 * 60 * 1000); // update every 30 min
