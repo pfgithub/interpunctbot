@@ -32,9 +32,21 @@ export type RestProxyOptions = {
 	log?: (line: string) => void,
 };
 
+/** The metric class of a refusal (the bot counts them: x-interpunct-edge-refused, src/metrics.ts). */
+function refusalClass(reason: string): "route" | "mention" | "rate" | "body" {
+	if (reason === "route not allowed") return "route";
+	if (reason === "rate cap") return "rate";
+	if (reason.includes("allowed_mentions")) return "mention";
+	return "body";
+}
+
 function refuse(res: http.ServerResponse, reason: string): void {
 	const body = JSON.stringify({ message: `interpunct-edge: refused (${reason})`, code: 0 });
-	res.writeHead(403, { "content-type": "application/json", "content-length": Buffer.byteLength(body) });
+	res.writeHead(403, {
+		"content-type": "application/json",
+		"content-length": Buffer.byteLength(body),
+		"x-interpunct-edge-refused": refusalClass(reason),
+	});
 	res.end(body);
 }
 

@@ -304,14 +304,16 @@ export function setTimedEventsDb(pending: number, overdue: number): void {
 // ---- edge / REST proxy (Phase 6) ----------------------------------------------------
 
 const proxyRefusals = new Counter("interpunct_proxy_refused_total",
-	"Requests the edge's REST proxy refused: `route` (not on the allowlist) or `mention` (a mention the bot may not send).",
+	"Requests the edge's REST proxy refused: `route` (not on the allowlist), `mention` (a mention the bot may not send), `rate` (a rate cap: mass bans, channel deletes, DMs) or `body` (malformed or too large).",
 	["reason"]);
-export function proxyRefused(reason: "route" | "mention"): void {
+export function proxyRefused(reason: "route" | "mention" | "rate" | "body"): void {
 	proxyRefusals.inc({reason});
 }
 // Exported at 0 everywhere, so the alert rules have a series to watch from the start.
 proxyRefusals.inc({reason: "route"}, 0);
 proxyRefusals.inc({reason: "mention"}, 0);
+proxyRefusals.inc({reason: "rate"}, 0);
+proxyRefusals.inc({reason: "body"}, 0);
 
 // ---- exposition ---------------------------------------------------------------------
 

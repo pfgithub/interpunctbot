@@ -8,7 +8,7 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
 
-type Res = { status: number, body: any };
+type Res = { status: number, body: any, refused?: string };
 
 describe("edge", () => {
 	const t = useBot({ edge: true, edgeEnv: { INTERPUNCT_EDGE_MENTION_CAP: "2" } });
@@ -30,7 +30,7 @@ describe("edge", () => {
 				res.on("data", c => chunks.push(c));
 				res.on("end", () => {
 					const text = Buffer.concat(chunks).toString();
-					resolve({ status: res.statusCode!, body: text ? JSON.parse(text) : undefined });
+					resolve({ status: res.statusCode!, body: text ? JSON.parse(text) : undefined, refused: res.headers["x-interpunct-edge-refused"] as string | undefined });
 				});
 			});
 			req.on("error", reject);
@@ -69,6 +69,8 @@ describe("edge", () => {
 			const res = await edgeRequest(method, route, body);
 			expect(res.status, `${method} ${route}`).toBe(403);
 			expect(res.body.message).toMatch(/^interpunct-edge: refused/);
+			// the bot counts refusals by this header (interpunct_proxy_refused_total)
+			expect(res.refused).toBe("route");
 		}
 		expect(t.discord.callsSince(start)).toEqual([]);
 		// (the edge's log lines arrive on their own schedule: wait for them, so they count for this test)
@@ -88,6 +90,7 @@ describe("edge", () => {
 		t.bot.allowEdgeRefusals();
 		const res = await edgeRequest("POST", `/channels/${channel.id}/messages`, { content: "<@&1>", allowed_mentions: { parse: ["roles"] } });
 		expect(res.status).toBe(403);
+		expect(res.refused).toBe("mention");
 		expect(t.discord.callsSince(start)).toHaveLength(1);
 		await vi.waitFor(() => expect(t.bot.edgeOutput()).toMatch(/edge: refused allowed_mentions.parse roles: POST \/channels\/:channel\/messages/));
 	});

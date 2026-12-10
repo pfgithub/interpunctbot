@@ -98,7 +98,12 @@ client.on("shardDisconnect", (ev, id) => {
 	metrics.gatewayConnection("disconnected");
 	log.warn("gateway disconnected", {shard_id: id, code: ev.code});
 });
-client.rest.on("response", (req, res) => metrics.restResponse(req.method, req.path, res.status));
+client.rest.on("response", (req, res) => {
+	metrics.restResponse(req.method, req.path, res.status);
+	// the edge (src/edge/rest-proxy.ts) marks the requests its policy refused
+	const refused = res.headers.get("x-interpunct-edge-refused");
+	if (refused === "route" || refused === "mention" || refused === "rate" || refused === "body") metrics.proxyRefused(refused);
+});
 client.rest.on("rateLimited", rl => {
 	metrics.restRateLimited(rl.global);
 	log.info("REST rate limited", {global: rl.global, route: metrics.routeTemplate(rl.route), wait_ms: rl.timeToReset});
