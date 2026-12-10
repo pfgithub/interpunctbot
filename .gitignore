@@ -18,3 +18,5 @@ assets/*/res/
 assets/*/Makefile
 assets/token
 
+result
+result-*

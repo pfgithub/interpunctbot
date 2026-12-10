@@ -14,8 +14,9 @@ if (!readToken())
 const totalShards = process.env.INTERPUNCT_TOTAL_SHARDS ? +process.env.INTERPUNCT_TOTAL_SHARDS : 40;
 const manager = new ShardingManager(appPath("built/index.js"), {
 	totalShards,
-	// pass this process's node flags (--disable-proto, --permission, …) on to the shards
-	execArgv: process.execArgv.filter(arg => !arg.startsWith("--inspect")),
+	// pass this process's node flags (--disable-proto, --permission, …) on to the shards,
+	// except the right to start processes, which only the manager needs
+	execArgv: process.execArgv.filter(arg => !arg.startsWith("--inspect") && arg !== "--allow-child-process"),
 });
 
 manager.spawn({timeout: -1}).catch(e => console.log("spawn error", e));
