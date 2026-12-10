@@ -236,6 +236,11 @@ What still reads discord.js structures: the `messageCreate` dispatcher with `Inf
 - (TimedEvents surviving restarts moved to "Next up: durable timed events".)
 - Each ported feature declares whether it can run as a user-installed app (see "User-installable app", deferred).
 - This is where most of the code reduction happens: one command framework instead of two (see "Repo cleanup").
+- **Order of work, so sessions can run in parallel without conflicts:**
+  1. *Audit first:* go through every feature still on the old framework and list what libfancy is missing or does badly for it (components, modals, permissions, persistent state, text-command bridging, …). One document, no code changes.
+  2. *Then change libfancy:* make all the framework changes the audit found, in one series, before any feature moves. Feature ports then touch only their own files and don't fight over `fancylib.ts` / `SlashCommandManager.ts`.
+  3. *Then migrate:* port features in parallel, one session per group of unrelated features.
+- **An independent review of every port:** each ported feature is reviewed by a reviewer agent that did not write it, given the before and after code (not the author's summary). It answers one question: is the code better, the same, or worse than before? Readability, size, duplication, error handling, tests. *Worse* blocks the port: the point of libfancy is better code, so a port that makes things worse is either redone or shows that libfancy needs another change (back to step 2).
 - **The rest of Phase 6's transport port happens here:** the `messageCreate` dispatcher, `Info` and the old commands, reaction handlers and collectors move to the `@discordjs/core` adapter (`core` in `bot.ts`) and our own state (`src/transport/guilds.ts`, `permissionsFor`) as each feature is ported. Then discord.js's `Client` and its guild/channel/role caches go (~80 MB per 3,000 guilds), and the bot keeps only what `guilds.ts` holds.
 
 ### Phase 9: Roc
@@ -335,8 +340,18 @@ Improve the bot's user experience across the board, not feature by feature. Idea
 - **Consistent replies:** one style for success, errors, confirmations and "what next" hints; errors that say how to fix the problem (as the autodelete pause message does); private replies for anything only the invoker needs to see.
 - **Discoverability:** the right-click menu as the place for message actions; slash command mentions in help and replies so features are one click away; onboarding when the bot joins a server (what it can do, how to configure it).
 - **Fewer steps:** buttons and modals instead of multi-message text prompts and reaction menus (see "Buttons over reactions").
+- **Latency shapes the feel:** every button press is a round trip through Discord, and that round trip is noticeably slow. A menu that takes several presses in a row can feel worse than one slash command with options, or a text command. Count the round trips in each flow and keep the common ones to one or two; prefer a modal (one round trip for several fields) or a select menu over chains of buttons; answer instantly where possible (type 7 updates, no extra deferral) and don't add confirmation steps that aren't needed. Try every new flow on a real client before deciding it's better.
 - **Accessibility and localisation readiness:** plain-text fallbacks for image/emoji-heavy output; all user-facing strings in one place if translation is ever wanted.
 Measure before and after with the usage counters (`usage_daily`): command errors, abandoned flows, help lookups.
+
+## Feature ideas — deferred
+
+_Deferred (2026-12-10): not part of the current modernization work. Each one is picked up after Phase 8, when the feature it touches is on libfancy._
+
+- **Games in voice calls (Discord Activities):** Discord lets an app run an embedded web app inside a voice channel (the Embedded App SDK; the app gets an Activity entry point and a URL mapping). Our button games could run there as small web pages, with the game state still on the bot. Needs: the Activity enabled in the developer portal (owner action), a hosted web client (a static site plus an authenticated API: OAuth2 code exchange via the SDK, no bot token anywhere near it; see "Token isolation"), and a game protocol the web client and the bot share. Start with one game (tic tac toe or connect 4) to learn the cost.
+- **A list of panels with privileged buttons, so admins can revoke them:** today a panel with a button that grants a role (`grantrolebtn`, panels from the panel editor) stores everything in the posted message's `custom_id`; nothing in the database records that it exists. Once posted, the only way to stop it is to find and delete the message. Record each such panel when it is sent (server, channel, message, who sent it, what the button does), show the list in the server's settings (see "UX overhaul"), and let admins revoke an entry: the button then answers "This button was disabled by a server admin" and the bot edits the message to disable it. Also re-check on each press that the sender's permission still allows the action (e.g. that the role is still below the sender's highest role), as ticket pings and welcome messages now do.
+- **A persistent currency for competitive games:** winning competitive games (randomword, trivia, the two-player button games, …) earns points that persist, per user (globally, or per server; decide). Show balances and a leaderboard. Decide what the currency is for before building it (nothing, cosmetic, server-configured rewards such as roles) and how to keep it from being farmed (no reward for playing yourself, per-day caps, minimum game length). Data: a user-keyed table, covered in the privacy policy and in data deletion.
+- **Rock paper scissors against yourself:** RPS (`src/fancy/user/persistent/rock_paper_scissors.ts`) needs a "play against yourself" option, like the button games' "Join anyway" (`join_anyway` in `tictactoe.ts`), so a lone player can try it out. A self-played game earns no currency.
 
 ## Buttons over reactions
 
@@ -407,6 +422,7 @@ Proposed for Phase 8, replacing tickets as channels in a category. Ticket logs w
 **Duplication:**
 - Two command frameworks (old `Info`/`NewRouter` text commands vs libfancy slash commands) — the biggest reduction, done gradually in Phase 8.
 - Two doc-markup parsers (`parseDiscordDG.ts` and `parseDGv2.ts`): keep one.
+- **Hot reloading:** remove it, there is one way to load code: start the process. `tictactoe.ts` watches `paneleditor`, `infinite_tictactoe` and `battleship` with `fs.watchFile` outside production and swaps them via `require.cache`; the bot-owner command `reloadgoi` reloads `goi.yaml` at runtime. Load once at startup. (Dev tools such as `tsc --watch` and `vitest` watch mode are fine: they rebuild, they don't patch a running bot.)
 - Large commented-out blocks (e.g. `settings.ts`, `test.ts`): delete; git has them.
 - `docgen` + the DG markup used to generate the website: consider plain Markdown docs generated from the command definitions.
 - `words.json` (413k lines): load lazily, or ship a compressed word list.
