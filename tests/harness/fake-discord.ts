@@ -425,6 +425,8 @@ export class FakeDiscord extends EventEmitter {
 	readonly dmChannels = new Map<string, FakeChannel>();
 	/** Responses to interactions, keyed by interaction id, in order. */
 	readonly interactionResponses = new Map<string, any[]>();
+	/** Component/modal interactions: the message they were triggered from. */
+	private interactionMessages = new Map<string, FakeMessage>();
 
 	/** The DM channel between the bot and `user` (created on first use, like Discord). */
 	dmChannelFor(user: FakeUser): FakeChannel {
@@ -485,6 +487,7 @@ export class FakeDiscord extends EventEmitter {
 			message: this.messageToApi(message, false),
 			data: { custom_id: customId, component_type: 2 },
 		};
+		this.interactionMessages.set(interaction.id, message);
 		this.dispatch("INTERACTION_CREATE", interaction);
 		return interaction;
 	}
@@ -531,6 +534,7 @@ export class FakeDiscord extends EventEmitter {
 				components: [{ type: 1, components: [{ type: 4, custom_id: "value", value }] }],
 			},
 		};
+		if (message) this.interactionMessages.set(interaction.id, message);
 		this.dispatch("INTERACTION_CREATE", interaction);
 		return interaction;
 	}
@@ -779,6 +783,17 @@ export class FakeDiscord extends EventEmitter {
 		res.end(json);
 	}
 
+	/** Edit a stored message (REST edit or interaction update) and send MESSAGE_UPDATE. */
+	private applyEdit(msg: FakeMessage, body: any) {
+		if (body.content !== undefined) msg.content = body.content;
+		if (body.embeds !== undefined) msg.embeds = body.embeds;
+		if (body.components !== undefined) msg.components = body.components;
+		msg.edited_timestamp = new Date().toISOString();
+		const api = this.messageToApi(msg);
+		setImmediate(() => this.dispatch("MESSAGE_UPDATE", api));
+		return api;
+	}
+
 	// helpers that throw Discord-shaped errors
 	private channelOr404(id: string): FakeChannel {
 		const c = this.channels.get(id);
@@ -850,13 +865,7 @@ export class FakeDiscord extends EventEmitter {
 			const channel = this.channelOr404(params.channel_id);
 			const msg = this.messageOr404(channel.id, params.message_id);
 			if (msg.author.id !== this.botUser.id) throw new DiscordError(403, 50005, "Cannot edit a message authored by another user");
-			if (body?.content !== undefined) msg.content = body.content;
-			if (body?.embeds !== undefined) msg.embeds = body.embeds;
-			if (body?.components !== undefined) msg.components = body.components;
-			msg.edited_timestamp = new Date().toISOString();
-			const api = this.messageToApi(msg);
-			setImmediate(() => this.dispatch("MESSAGE_UPDATE", api));
-			return { status: 200, body: api };
+			return { status: 200, body: this.applyEdit(msg, body ?? {}) };
 		});
 		this.route("DELETE", "/channels/:channel_id/messages/:message_id", ({ params }) => {
 			const channel = this.channelOr404(params.channel_id);
@@ -1061,10 +1070,20 @@ export class FakeDiscord extends EventEmitter {
 			if (!list) throw new DiscordError(404, 10062, "Unknown interaction");
 			if (list.some(r => r.kind === "callback")) throw new DiscordError(400, 40060, "Interaction has already been acknowledged.");
 			recordResponse(params.interaction_id, { kind: "callback", ...body });
+			// type 7 (UPDATE_MESSAGE) edits the message the component is on
+			const source = this.interactionMessages.get(params.interaction_id);
+			if (body?.type === 7 && source) this.applyEdit(source, body.data ?? {});
 			return { status: 204 };
 		});
 		this.route("PATCH", "/webhooks/:app/:token/messages/@original", ({ params, body }) => {
-			recordResponse(tokenToId(params.token), { kind: "edit_original", data: body });
+			const id = tokenToId(params.token);
+			recordResponse(id, { kind: "edit_original", data: body });
+			// after a type 6/7 callback, "@original" is the message the component is on
+			const source = this.interactionMessages.get(id);
+			const cb = this.interactionResponses.get(id)?.find(r => r.kind === "callback");
+			if (source && (cb?.type === 6 || cb?.type === 7)) {
+				return { status: 200, body: this.applyEdit(source, body ?? {}) };
+			}
 			return { status: 200, body: { id: snowflake(), ...body } };
 		});
 		this.route("DELETE", "/webhooks/:app/:token/messages/@original", ({ params }) => {
