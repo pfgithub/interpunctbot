@@ -328,7 +328,10 @@ in
       };
       pruneOpts = mkOption {
         type = types.listOf types.str;
-        default = [ "--keep-daily 60" ]; # owner decision: daily backups kept 60 days
+        # owner decision: daily backups kept 60 days. Grouped by path and tag, not host, so
+        # snapshots taken under an earlier hostname (e.g. after a host rename)
+        # are pruned with the rest instead of being kept forever as their own group.
+        default = [ "--keep-daily 60" "--group-by paths,tags" ];
         description = "restic forget options (retention).";
       };
     };
