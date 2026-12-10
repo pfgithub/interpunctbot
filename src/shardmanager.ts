@@ -15,14 +15,19 @@ if (!readToken())
 const totalShards = process.env.INTERPUNCT_TOTAL_SHARDS ? +process.env.INTERPUNCT_TOTAL_SHARDS : 10;
 const manager = new ShardingManager(appPath("built/index.js"), {
 	totalShards,
-	// Shards always run without the __proto__ accessor (defence in depth; the bot must
-	// keep working under it, the test harness runs with it too). They also get this
+	// Shards always run without the __proto__ accessor and without code generation from
+	// strings (defence in depth; the bot must keep working under both, the test harness
+	// runs with them too). They also get this
 	// process's other node flags (--permission, …), except the right to start
 	// processes, which only the manager needs.
 	execArgv: [
 		"--disable-proto=delete",
+		// no eval()/new Function(): nothing in the bot needs them (ip!eval is a joke
+		// that pattern-matches; ip!stats uses fetchClientValues, not broadcastEval)
+		"--disallow-code-generation-from-strings",
 		...process.execArgv.filter(arg =>
-			!arg.startsWith("--inspect") && arg !== "--allow-child-process" && !arg.startsWith("--disable-proto")),
+			!arg.startsWith("--inspect") && arg !== "--allow-child-process" && !arg.startsWith("--disable-proto")
+			&& arg !== "--disallow-code-generation-from-strings"),
 	],
 });
 

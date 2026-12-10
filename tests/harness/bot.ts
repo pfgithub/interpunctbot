@@ -191,8 +191,12 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 	const spawnBot = (): ChildProcess => {
 		const child = spawn(process.execPath, [
 			"--enable-source-maps",
-			// defence in depth (plans/modernization.md, "Security"): no __proto__ accessor
+			// defence in depth (plans/modernization.md, "Security"): no __proto__ accessor,
+			// and on Postgres (production's database) no eval()/new Function(), like the
+			// shards (src/shardmanager.ts). better-sqlite3, the default test database,
+			// builds its row objects with Function(), so the SQLite runs can't use the flag.
 			"--disable-proto=delete",
+			...(PG_URL ? ["--disallow-code-generation-from-strings"] : []),
 			"-r", path.join(__dirname, "no-network.cjs"),
 			...(opts.timerScale ? ["-r", path.join(__dirname, "fast-timers.cjs")] : []),
 			entry,

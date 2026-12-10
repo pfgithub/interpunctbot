@@ -1243,10 +1243,14 @@ nr.globalCommand(
 		let values: {a: number[], b: number}[] = [];
 		if(info.message.client.shard != null) {
 			try {
-				values = await info.message.client.shard.broadcastEval((client): {a: number[], b: number} => ({
-					a: client.shard?.ids ?? [-1],
-					b: client.guilds.cache.size,
-				}));
+				// fetchClientValues reads properties; broadcastEval would eval() a string
+				// in every shard, which shards can't (--disallow-code-generation-from-strings)
+				const shard = info.message.client.shard;
+				const [ids, sizes] = await Promise.all([
+					shard.fetchClientValues("shard.ids") as Promise<(number[] | undefined)[]>,
+					shard.fetchClientValues("guilds.cache.size") as Promise<number[]>,
+				]);
+				values = ids.map((shardIds, i) => ({a: shardIds ?? [-1], b: sizes[i]}));
 			}catch(ex){
 				console.log("failed to get shard stats", ex);
 			}
