@@ -105,6 +105,10 @@ describe("misc commands", () => {
 			  "<@<user:member>>, <:error:<id>> Fun is not allowed on this server.",
 			]
 		`);
+		// eval is a joke, so it's a fun command
+		expect(await run(s.general, s.member, "ip!eval 1 + 1")).toEqual([
+			"<@<user:member>>, <:error:<id>> Fun is not allowed on this server.",
+		]);
 		// suggests a random game
 		const [enabled] = await run(s.general, s.owner, "ip!fun enable");
 		expect(enabled).toMatch(/^<@<user:owner>>, <:success:<id>> Fun enabled\.\n> Try it out with `ip!\w+`$/);
@@ -286,17 +290,10 @@ describe("misc commands", () => {
 			`);
 		});
 
-		it("createthread", async () => {
+		it("createthread was removed", async () => {
 			const s = setup();
-			const start = t.discord.mark();
-			t.discord.userSends(s.general, s.member, "ip!createthread");
-			const create = await t.discord.waitForCall(c => c.route === "POST /channels/:channel_id/threads", { after: start });
-			expect(create.body).toMatchObject({ name: "demo-thread", auto_archive_duration: 10080 });
-			const done = await t.discord.waitForBotMessage(s.general, { after: start });
-			expect(t.discord.redact(done.body.content)).toMatchInlineSnapshot(`"<@<user:member>>, <:success:<id>> I created the thread: <#<thread:demo-thread>>!"`);
-			const thread = t.discord.channels.get(t.discord.callsSince(start).find(c => c.route === "POST /channels/:channel_id/messages" && c.params.channel_id !== s.general.id)!.params.channel_id)!;
-			expect(thread.name).toBe("demo-thread");
-			expect(t.discord.redact(t.discord.botMessagesIn(thread).map(m => m.content))).toEqual(["<@<user:member>>"]);
+			const [reply] = await run(s.general, s.member, "ip!createthread");
+			expect(reply).toContain("not found");
 		});
 	});
 });

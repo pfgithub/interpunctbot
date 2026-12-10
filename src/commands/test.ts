@@ -1,10 +1,6 @@
 import * as nr from "../NewRouter";
-import Info from "../Info";
 import { promises as fs } from "fs";
 import * as path from "path";
-import { stripMentions } from "./channelmanagement";
-import { safe } from "../../messages";
-import { ActionRowBuilder, TextChannel } from "discord.js";
 import Database from "../Database";
 
 nr.globalCommand(
@@ -167,26 +163,6 @@ nr.globalCommand(
 // );
 
 
-nr.globalCommand(
-	"/help/owner/createthread",
-	"createthread",
-	{
-		usage: "createthread",
-		description: "create a thread",
-		examples: [],
-		perms: {raw_message: true},
-	},
-	nr.list(),
-	async ([], info) => {
-		if(!(info.channel instanceof TextChannel)) return;
-		const thread = await info.channel.threads.create({
-			name: "demo-thread",
-			autoArchiveDuration: 10080,
-		});
-		await thread.send(info.member!.toString());
-		return await info.success("I created the thread: <#"+thread.id+">!");
-	}
-);
 // nr.globalCommand(
 // 	"/help/owner/threadoptin",
 // 	"threadoptin",
@@ -204,59 +180,6 @@ nr.globalCommand(
 // );
 // ~~was checking if I could get around the member limit requirement~~
 
-nr.globalCommand(
-	"/help/owner/eval",
-	"eval",
-	{
-		usage: "eval {Required|javascript.code}",
-		description: "evaluate javascript",
-		examples: [
-			{
-				in: "eval {Code|client.guilds.cache.size}",
-				out: "{Atmention|you}, 1824",
-			},
-		],
-		perms: {raw_message: true},
-	},
-	nr.passthroughArgs,
-	async ([cmd], info) => {
-		cmd = cmd.replace(/(^`|`$)/g, "").trim();
-		if (cmd === "1 + 1") return await info.result("2");
-		if (cmd === "client.guilds.cache.size")
-			return await info.result(
-				"" +
-					info.message.client.guilds.cache.size.toLocaleString(
-					    "en-US",
-					),
-			);
-		if (cmd === "client.token") return await info.error("no");
-		if (cmd.startsWith('message.reply("') && cmd.endsWith('")')) {
-			const origmsg = await info.result(
-				'<a:loading:682804438783492139> Promise { <state>: "pending" }',
-			);
-			const armsg = await info.raw_message!.reply({
-				content: stripMentions(cmd.substring(15, cmd.length - 2)),
-				...Info.msgopts,
-			});
-			if (origmsg && origmsg[0])
-				await origmsg[0].edit(
-					"Message { author: " +
-						info.atme +
-						', content: "' +
-						safe(armsg.content.substr(0, 50)) +
-						'", createdAt: ' +
-						armsg.createdAt.toString() +
-						", ..." +
-						(Object.keys(origmsg[0]).length - 3) +
-						" more }",
-				);
-			return;
-		}
-		await info.error(
-			"```diff\n- SyntaxError: expected expression, got ')'\n```",
-		);
-	},
-);
 
 // let stateful_handlers = {
 // 	start(...a: any[]) {},
