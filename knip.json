@@ -2,6 +2,7 @@
 	"$schema": "https://unpkg.com/knip@6/schema.json",
 	"entry": [
 		"src/shardmanager.ts",
+		"src/migrate.ts",
 		"migrations/*.js",
 		"tests/**/*.ts",
 		"tools/assetmanager/assetmanager.ts"
@@ -12,14 +13,6 @@
 		"src/**/*.ts",
 		"tests/**/*.ts",
 		"tools/**/*.ts"
-	],
-	"ignore": [
-		"src/commands/fun/tictactoe.ts",
-		"src/fancy/user/commands/command/add.ts",
-		"src/fancy/user/commands/dev/reload_libfancy.ts",
-		"src/fancy/user/commands/dev/restart.ts",
-		"src/fancy/user/commands/run.ts",
-		"src/fancy/user/permissions/get_permissions.ts"
 	],
 	"ignoreDependencies": [
 		"pg",
