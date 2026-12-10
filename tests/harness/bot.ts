@@ -37,7 +37,13 @@ async function migrate(dbPath: string): Promise<void> {
 	}
 }
 
-export async function startBot(discord: FakeDiscord, opts: { owners?: string[] } = {}): Promise<BotProcess> {
+export type BotOptions = {
+	owners?: string[],
+	/** Divide the bot's timers of 1 s or more by this (see fast-timers.cjs). */
+	timerScale?: number,
+};
+
+export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Promise<BotProcess> {
 	const configDir = fs.mkdtempSync(path.join(os.tmpdir(), "ipbot-test-"));
 	const dbPath = path.join(configDir, "test.db");
 	fs.writeFileSync(path.join(configDir, "config.json"), JSON.stringify({
@@ -60,6 +66,7 @@ export async function startBot(discord: FakeDiscord, opts: { owners?: string[] }
 	const proc = spawn(process.execPath, [
 		"--enable-source-maps",
 		"-r", path.join(__dirname, "no-network.cjs"),
+		...(opts.timerScale ? ["-r", path.join(__dirname, "fast-timers.cjs")] : []),
 		entry,
 	], {
 		cwd: ROOT, // the bot reads words.json, assets/, src/**/*.yaml relative to cwd
@@ -69,6 +76,7 @@ export async function startBot(discord: FakeDiscord, opts: { owners?: string[] }
 			INTERPUNCT_CONFIG_DIR: configDir,
 			DISCORD_API_URL: discord.apiUrl,
 			TEST_EXTERNAL_HTTP: discord.baseUrl,
+			...(opts.timerScale ? { TEST_TIMER_SCALE: String(opts.timerScale) } : {}),
 		},
 		stdio: ["ignore", "pipe", "pipe"],
 	});
@@ -141,7 +149,7 @@ export async function startBot(discord: FakeDiscord, opts: { owners?: string[] }
  * Fails any test that made the bot call a REST route the fake doesn't implement,
  * and prints the bot's output when a test fails.
  */
-export function useBot(opts: { owners?: string[] } = {}): { discord: FakeDiscord, bot: BotProcess } {
+export function useBot(opts: BotOptions = {}): { discord: FakeDiscord, bot: BotProcess } {
 	const ctx = {} as { discord: FakeDiscord, bot: BotProcess };
 	let outputMark = 0;
 

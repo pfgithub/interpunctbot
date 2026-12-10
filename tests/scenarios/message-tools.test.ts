@@ -11,7 +11,8 @@ const POST_MSG = "POST /channels/:channel_id/messages";
 const SHORTENER = "firebasedynamiclinks.googleapis.com/v1/shortLinks?key=AIzaSyAp1bFmhU7jx2tdcDzXz1cJu_9kyQgB5QQ";
 
 describe("message tools & info commands", () => {
-	const t = useBot();
+	// bot timers 5× faster: randomword's 10 s window is 2 s
+	const t = useBot({ timerScale: 5 });
 
 	function setup() {
 		const guild = t.discord.createGuild();
@@ -410,15 +411,15 @@ describe("message tools & info commands", () => {
 			expect(guess.reactions.map(r => r.emoji)).toEqual(["🏆"]);
 		});
 
-		it("nobody types it within 10 s: the bot wins", async () => {
+		it("nobody types it within 10 (bot) seconds: the bot wins", async () => {
 			const s = setup();
 			t.discord.deliverGuild(s.guild);
 			const { word, start } = await startRandomWord(s);
-			await t.discord.waitForBotMessage(s.general, { after: start + 1, match: /I win/, timeout: 15_000 });
+			await t.discord.waitForBotMessage(s.general, { after: start + 1, match: /I win/, timeout: 5_000 });
 			const posted = t.discord.callsSince(start, c => c.route === POST_MSG).map(c => c.body.content);
 			expect(posted.slice(1, 3)[0]).toBe(word);
 			expect(posted[2]).toMatch(/^Ha! I win\nMy trophy collection: 🏆+$/);
-		}, 20_000);
+		});
 
 		it("a custom word only works from the slash command", async () => {
 			const s = setup();

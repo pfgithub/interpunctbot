@@ -412,6 +412,11 @@ export class FakeDiscord extends EventEmitter {
 		return msg;
 	}
 
+	/** A message that already existed before the bot connected / joined: stored, no gateway event. */
+	existingMessage(channel: FakeChannel, author: FakeUser, content: string): FakeMessage {
+		return this.createMessage(channel, author, content);
+	}
+
 	/** A webhook (PluralKit, crossposts, integrations…) sends a message: no member object. */
 	webhookSends(channel: FakeChannel, name: string, content: string): FakeMessage {
 		const webhookId = snowflake();
@@ -908,6 +913,14 @@ export class FakeDiscord extends EventEmitter {
 			if (r) r.user_ids = r.user_ids.filter(u => u !== this.botUser.id);
 			return { status: 204 };
 		});
+		// remove every reaction with this emoji (MessageReaction.remove())
+		this.route("DELETE", "/channels/:channel_id/messages/:message_id/reactions/:emoji", ({ params }) => {
+			const channel = this.channelOr404(params.channel_id);
+			this.requirePerm(channel, P.ManageMessages);
+			const msg = this.messageOr404(channel.id, params.message_id);
+			msg.reactions = msg.reactions.filter(x => x.emoji !== params.emoji);
+			return { status: 204 };
+		});
 		this.route("DELETE", "/channels/:channel_id/messages/:message_id/reactions/:emoji/:user_id", ({ params }) => {
 			const channel = this.channelOr404(params.channel_id);
 			this.requirePerm(channel, P.ManageMessages);
@@ -1120,6 +1133,27 @@ export class FakeDiscord extends EventEmitter {
 			if (body.nick !== undefined) (m as any).nick = body.nick;
 			setImmediate(() => this.dispatch("GUILD_MEMBER_UPDATE", { guild_id: guild.id, ...memberToApi(m) }));
 			return { status: 200, body: memberToApi(m) };
+		});
+
+		// test commands: start a thread without a message (public thread, type 11)
+		this.route("POST", "/channels/:channel_id/threads", ({ params, body }) => {
+			const parent = this.channelOr404(params.channel_id);
+			this.requirePerm(parent, P.CreatePublicThreads);
+			const guild = this.guildOr404(parent.guild_id);
+			const thread: FakeChannel = {
+				id: snowflake(), guild_id: guild.id, name: body.name, type: body.type ?? 11, position: 0,
+				permission_overwrites: [], last_message_id: null,
+			};
+			(thread as any).parent_id = parent.id;
+			this.channels.set(thread.id, thread);
+			this.names.set(thread.id, `thread:${body.name}`);
+			const api = {
+				...channelToApi(thread), parent_id: parent.id, owner_id: this.botUser.id,
+				thread_metadata: { archived: false, auto_archive_duration: body.auto_archive_duration ?? 1440, locked: false, archive_timestamp: new Date().toISOString() },
+				member_count: 1, message_count: 0,
+			};
+			setImmediate(() => this.dispatch("THREAD_CREATE", { ...api, newly_created: true }));
+			return { status: 201, body: api };
 		});
 
 		// settings: emoji role restrictions (emoji restrict/unrestrict)

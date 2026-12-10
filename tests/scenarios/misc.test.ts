@@ -140,4 +140,163 @@ describe("misc commands", () => {
 		await new Promise(r => setTimeout(r, 500));
 		expect(t.discord.callsSince(start, c => c.method !== "GET")).toEqual([]);
 	});
+
+	describe("leftovers", () => {
+		it("pong (10% chance to miss)", async () => {
+			const s = setup();
+			const [reply] = await run(s.general, s.member, "ip!pong");
+			expect(["<@<user:member>>,  Ping!", "<@<user:member>>,  \\*misses\\*"]).toContain(reply);
+		});
+
+		it("crash / warn / eval (the eval is fake)", async () => {
+			const s = setup();
+			const [crash] = await run(s.general, s.member, "ip!crash");
+			expect(crash.replace(/`\w+`/g, "`CODE`")).toMatchInlineSnapshot(`
+				"<@<user:member>>, <:error:<id>> An internal error occured while running this command.
+				For help, ask on the support server with your error code \`CODE\`
+				> **Support Server**: <https://interpunct.info/support>
+				> **Error Code**: \`CODE\`"
+			`);
+			expect(await run(s.general, s.member, "ip!warn")).toMatchInlineSnapshot(`
+				[
+				  "<@<user:member>>, <:warning:<id>> warning",
+				]
+			`);
+			expect(await run(s.general, s.member, "ip!eval 1 + 1")).toMatchInlineSnapshot(`
+				[
+				  "<@<user:member>>,  2",
+				]
+			`);
+		});
+
+		it("spooky: a Boo! button that answers 👻", async () => {
+			const s = setup();
+			const start = t.discord.mark();
+			t.discord.userSends(s.general, s.member, "ip!spooky");
+			const call = await t.discord.waitForBotMessage(s.general, { after: start });
+			expect(call.body.content).toBe("spooky");
+			const msg = t.discord.botMessagesIn(s.general).at(-1)!;
+			const ix = t.discord.clickButton(msg, s.member, call.body.components[0].components[0].custom_id);
+			const r = await t.discord.waitForInteractionResponse(ix);
+			expect(t.discord.redact(r)).toMatchInlineSnapshot(`
+				{
+				  "data": {
+				    "allowed_mentions": {
+				      "parse": [],
+				    },
+				    "components": [
+				      {
+				        "components": [
+				          {
+				            "custom_id": "dropdown",
+				            "max_values": 3,
+				            "min_values": 1,
+				            "options": [
+				              {
+				                "label": "Hi!",
+				                "value": "one",
+				              },
+				              {
+				                "description": "desc",
+				                "label": "Bye",
+				                "value": "two",
+				              },
+				              {
+				                "description": "woah",
+				                "label": "Hmm",
+				                "value": "three",
+				              },
+				            ],
+				            "placeholder": "default",
+				            "type": 3,
+				          },
+				        ],
+				        "type": 1,
+				      },
+				    ],
+				    "content": "👻",
+				    "flags": 64,
+				  },
+				  "kind": "callback",
+				  "type": 4,
+				}
+			`);
+		});
+
+		it("autodelete restrict / bypass are not implemented", async () => {
+			const s = setup();
+			const role = s.guild.addRole("vip");
+			expect(await run(s.general, s.owner, `ip!autodelete restrict 1 <@&${role.id}>`)).toMatchInlineSnapshot(`
+				[
+				  "<@<user:owner>>, <:error:<id>> Not implemented yet",
+				]
+			`);
+			expect(await run(s.general, s.owner, `ip!autodelete bypass 1 <@&${role.id}>`)).toMatchInlineSnapshot(`
+				[
+				  "<@<user:owner>>, <:error:<id>> Not implemented yet",
+				]
+			`);
+		});
+
+		it("log enable / disable / reset", async () => {
+			const s = setup();
+			expect(await run(s.general, s.owner, "ip!log enable")).toMatchInlineSnapshot(`
+				[
+				  "<@<user:owner>>, <:error:<id>> Logging has been removed from interpunctbot due to discord policy changes. Please disable logging on your server. If you need this functionality, please find a different bot that can provide it or ask me in the support server: <https://interpunct.info/support>",
+				]
+			`);
+			expect(await run(s.general, s.owner, "ip!log disable")).toMatchInlineSnapshot(`
+				[
+				  "<@<user:owner>>, <:error:<id>> Logs are already disabled.",
+				]
+			`);
+			expect(await run(s.general, s.owner, "ip!log reset")).toMatchInlineSnapshot(`
+				[
+				  "<@<user:owner>>, <:error:<id>> Logging is not enabled on your server",
+				]
+			`);
+		});
+
+		it("givetext / giveemoji / postmsg without a pending prompt", async () => {
+			const s = setup();
+			expect(await run(s.general, s.member, "ip!givetext hello")).toMatchInlineSnapshot(`
+				[
+				  "<@<user:member>>, <:error:<id>> A response is not needed right now. Use this command only if you are prompted.",
+				]
+			`);
+			expect(await run(s.general, s.member, "ip!givetext")).toMatchInlineSnapshot(`
+				[
+				  "<@<user:member>>, <:error:<id>> Usage: givetext {text}",
+				]
+			`);
+			expect(await run(s.general, s.member, "ip!giveemoji nope")).toMatchInlineSnapshot(`
+				[
+				  "<@<user:member>>, <:error:<id>> This command needs an emoji or an emoji id.",
+				]
+			`);
+			expect(await run(s.general, s.member, "ip!giveemoji <:a:12345678901234567>")).toMatchInlineSnapshot(`
+				[
+				  "<@<user:member>>, <:error:<id>> A response is not needed right now. Use this command only if you are prompted.",
+				]
+			`);
+			expect(await run(s.general, s.member, "ip!postmsg")).toMatchInlineSnapshot(`
+				[
+				  "<@<user:member>>, <:error:<id>> Use this command only when prompted.",
+				]
+			`);
+		});
+
+		it("createthread", async () => {
+			const s = setup();
+			const start = t.discord.mark();
+			t.discord.userSends(s.general, s.member, "ip!createthread");
+			const create = await t.discord.waitForCall(c => c.route === "POST /channels/:channel_id/threads", { after: start });
+			expect(create.body).toMatchObject({ name: "demo-thread", auto_archive_duration: 10080 });
+			const done = await t.discord.waitForBotMessage(s.general, { after: start });
+			expect(t.discord.redact(done.body.content)).toMatchInlineSnapshot(`"<@<user:member>>, <:success:<id>> I created the thread: <#<thread:demo-thread>>!"`);
+			const thread = t.discord.channels.get(t.discord.callsSince(start).find(c => c.route === "POST /channels/:channel_id/messages" && c.params.channel_id !== s.general.id)!.params.channel_id)!;
+			expect(thread.name).toBe("demo-thread");
+			expect(t.discord.redact(t.discord.botMessagesIn(thread).map(m => m.content))).toEqual(["<@<user:member>>"]);
+		});
+	});
 });

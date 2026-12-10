@@ -41,6 +41,20 @@ bot process. Tests in a file share the bot, so **each test creates its own guild
   stable names like `<user:member>` and `<channel:auto>`.
 - **No network:** `tests/harness/no-network.cjs` is preloaded into the bot and refuses
   any non-localhost connection.
+- **Third-party HTTP:** requests to the hosts listed in `no-network.cjs` (node-fetch,
+  `https.request`, undici and global `fetch`) go to the fake instead. Register responses with
+  `discord.external.set("host/path?query", { status, body, contentType, headers })`; a key ending
+  in `*` matches by prefix. `discord.externalCalls` records every request. A request without a
+  stub fails the test.
+- **Interactions:** an UPDATE_MESSAGE (type 7) response, or an `@original` edit after a type 6/7
+  response, edits the stored message the component is on, like real Discord.
+- **Pre-existing state:** `discord.existingMessage(channel, user, text)` stores a message without
+  a gateway event (it was there before the bot joined). To start a guild with settings that no
+  command can set, insert its `guilds` row with `bot.query(...)` before `deliverGuild()`; the bot
+  caches settings after the first read.
+- **Long timers:** `useBot({ timerScale: 60 })` runs the bot with every timer of 1 s or more 60×
+  shorter (`tests/harness/fast-timers.cjs`), so a 60 s timeout takes 1 s. `Date.now()` isn't
+  scaled. It applies to the whole file, so keep such tests in their own file (`long-timers.test.ts`).
 - **Database:** `bot.query(sql, bindings)` reads the bot's SQLite database. For example, the
   `errors` table shows what the bot would have reported in production.
 - **Bot output** is printed when a test fails. `bot.output()` has all of it.

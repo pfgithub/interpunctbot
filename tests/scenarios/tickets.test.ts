@@ -480,6 +480,45 @@ describe("tickets", () => {
 		`);
 	});
 
+	it("📝 self-assign (enable_assignment; no command sets it, so it's seeded in the database)", async () => {
+		// same guild as setup(), but the ticket config is written before the bot sees the guild
+		const guild = t.discord.createGuild();
+		const botRole = guild.roles.find(r => r.name === "inter·punct")!;
+		const requests = guild.addChannel("rank-requests");
+		const category = guild.addChannel("TICKETS", { type: 4, overwrites: [
+			{ id: guild.id, type: 0, allow: 0n, deny: Perm.ViewChannel },
+			{ id: botRole.id, type: 0, allow: Perm.ViewChannel, deny: 0n },
+		] });
+		const member = t.discord.makeUser("member");
+		const helper = t.discord.makeUser("helper");
+		guild.addMember(member);
+		guild.addMember(helper);
+		const invitation = t.discord.existingMessage(requests, guild.owner, "React 📬 to request a rank.");
+		const ticket = { main: {
+			category: category.id, invitation: { channel: requests.id, message: invitation.id },
+			joinmsg: "Hi.", deletetime: 1000, enable_assignment: true,
+		} };
+		await t.bot.query("insert into guilds (id, prefix, ticket) values (?, ?, ?)", [guild.id, "ip!", JSON.stringify(ticket)]);
+		t.discord.deliverGuild(guild);
+		const s = { guild, member, invitation } as unknown as Setup;
+
+		const { channel, headerMsg, start } = await openTicket(s);
+		const headerReacts = t.discord.callsSince(start, c => c.params.channel_id === channel.id
+			&& c.route === "PUT /channels/:channel_id/messages/:message_id/reactions/:emoji/@me").map(c => c.params.emoji);
+		expect(headerReacts).toEqual(["🗑️", "📝", "📬"]);
+
+		// the creator can't assign their own ticket
+		let mark = t.discord.mark();
+		t.discord.userReacts(headerMsg, member, "📝");
+		await new Promise(r => setTimeout(r, 300));
+		expect(t.discord.callsSince(mark, c => c.route === "POST /channels/:channel_id/messages")).toEqual([]);
+
+		mark = t.discord.mark();
+		t.discord.userReacts(headerMsg, helper, "📝");
+		const assigned = await t.discord.waitForBotMessage(channel, { after: mark });
+		expect(t.discord.redact(assigned.body.content)).toMatchInlineSnapshot(`"This ticket has been assigned to <@<user:helper>>."`);
+	});
+
 	it("KNOWN BUG: the createticketbtn button has no handler", async () => {
 		const s = setup();
 		const start = t.discord.mark();

@@ -9,7 +9,8 @@ const POST_MSG = "POST /channels/:channel_id/messages";
 const PATCH_MSG = "PATCH /channels/:channel_id/messages/:message_id";
 
 describe("reaction games", () => {
-	const t = useBot();
+	// bot timers 10× faster: trivia's 20 s answer window is 2 s
+	const t = useBot({ timerScale: 10 });
 
 	function setup(opts: { botPermissions?: bigint } = {}) {
 		const guild = t.discord.createGuild(opts);
@@ -82,9 +83,9 @@ describe("reaction games", () => {
 			expect(t.discord.callsSince(mark, c => c.method === "DELETE").map(c => t.discord.redact(`${decodeURIComponent(c.params.emoji)} ${c.params.user_id}`)).sort())
 				.toEqual(["🇦 <user:bob>", "🍕 <user:dave>"]);
 
-			// answering closes after 20 s
+			// answering closes after 20 (bot) seconds
 			const final = await t.discord.waitForCall(c => c.route === PATCH_MSG && c.params.message_id === game.id && /Winners/.test(c.body.content),
-				{ after: mark, timeout: 25_000 });
+				{ after: mark, timeout: 5_000 });
 			expect(t.discord.redact(final.body.content)).toMatchInlineSnapshot(`
 				"Trivia questions from <https://opentdb.com/>
 				**Category**: Science & Nature
@@ -98,7 +99,7 @@ describe("reaction games", () => {
 				**Correct Answer**: 🇨 - Water
 				**Winners**: <@<user:bob>> and <@<user:alice>>"
 			`);
-		}, 30_000);
+		});
 
 		it("needs Add Reactions and Manage Messages", async () => {
 			const s = setup({ botPermissions: ALL_PERMISSIONS & ~Perm.Administrator & ~Perm.ManageMessages });
