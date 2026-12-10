@@ -10,6 +10,9 @@ if (globalConfig.token == null)
 const manager = new ShardingManager("built/index.js", {
 	token: globalConfig.token,
 	totalShards: 40,
+	// defence in depth: shards run without the __proto__ accessor (the bot
+	// must keep working under it; the test harness runs with it too)
+	execArgv: ["--disable-proto=delete"],
 });
 
 manager.spawn({timeout: -1}).catch(e => console.log("spawn error", e));

@@ -1,4 +1,5 @@
 import * as Discord from "discord.js";
+import { isPrototypeKey } from "../safekeys";
 import * as nr from "../NewRouter";
 import Info from "../Info";
 
@@ -42,6 +43,8 @@ nr.globalCommand(
 			return await info.error(
 				info.tag`That command already exists. Remove it with {Command|command remove ${safecmdname}}`,
 			);
+		if (isPrototypeKey(cmdname))
+			return await info.error("That name is reserved. Pick a different name.");
 		if (nr.globalCommandNS[cmdname])
 			return await info.error(
 				"That command is already built into interpunct bot. Pick a different name.",

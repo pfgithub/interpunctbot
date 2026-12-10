@@ -59,9 +59,12 @@ nr.globalCommand(
 ${[...playersInGame].map(pl => "<@" + pl + ">").join("\n")}
 ==============
 React ➕ to join. ${info.message.author.toString()}, React ✅ to start game.`;
-		const inviteMessage = await info.message.channel.send(
-			genInviteMessage(),
-		);
+		// pings the host and the players who joined
+		const inviteMentions = () => ({users: [info.message.author.id, ...playersInGame]});
+		const inviteMessage = await info.message.channel.send({
+			content: genInviteMessage(),
+			allowedMentions: inviteMentions(),
+		});
 		await inviteMessage.react("➕");
 		await inviteMessage.react("✅");
 
@@ -73,7 +76,7 @@ React ➕ to join. ${info.message.author.toString()}, React ✅ to start game.`;
 			ratelimitEdit.do(() =>
 			    perr(
 			        inviteMessage
-			            .edit(genInviteMessage())
+			            .edit({content: genInviteMessage(), allowedMentions: inviteMentions()})
 			            .catch(e => (cancelGame = true)),
 			        "spyfall join msg",
 			    ),

@@ -1,4 +1,5 @@
 import Info from "./Info";
+import { nullProto } from "./safekeys";
 import * as Discord from "discord.js";
 import {
 	Results,
@@ -48,8 +49,9 @@ export type CommandData = {
 export type CommandNS = { [key: string]: CommandData };
 
 export let canModifyGlobalValues = true; // in zig all these globals could be comptime and not require any runtime work
-export const globalCommandNS: CommandNS = {}; // Object.keys(globalCommandNS).sort().reverse().find()
-export const globalDocs: { [key: string]: PageData & { path: string } } = {};
+// null-prototype: these are looked up by user text (e.g. `ip!help constructor`)
+export const globalCommandNS: CommandNS = nullProto<CommandNS>(); // Object.keys(globalCommandNS).sort().reverse().find()
+export const globalDocs: { [key: string]: PageData & { path: string } } = nullProto();
 
 export const devMode = process.env.NODE_ENV !== "production";
 
@@ -365,4 +367,5 @@ export interface InteractionHandler {
     handle(info: Info, custom_id: string): Promise<void>;
 }
 
-export const ginteractionhandler: {[key: string]: InteractionHandler} = {};
+// null-prototype: looked up by a button's custom_id prefix
+export const ginteractionhandler: {[key: string]: InteractionHandler} = nullProto();

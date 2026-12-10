@@ -1,3 +1,4 @@
+import { ownGet } from "../../../safekeys";
 import * as nr from "../../../NewRouter";
 import {globalKnex} from "../../../db";
 import client from "../../../../bot";
@@ -411,6 +412,15 @@ async function createGame<T>(game: Game<T>, state: T) {
 
 	return numToGameID(id);
 }
+async function findGameData(game_id: GameID): Promise<GameData | undefined> {
+	const id = gameIDToNum(game_id);
+	if(!Number.isSafeInteger(id)) return undefined;
+	const res = await globalKnex!("games").where({id}) as {data: string | GameData}[];
+	if(res.length === 0) return undefined;
+	const rd = res[0].data;
+	if(typeof rd !== "string") return rd;
+	return JSON.parse(rd) as GameData;
+}
 async function getGameData(game_id: GameID): Promise<GameData> {
 	const res = await globalKnex!("games").where({id: gameIDToNum(game_id)}) as [{data: string | GameData}];
 	const rd = res[0].data;
@@ -757,14 +767,20 @@ function advanceTTTPlayer(player: "X" | "O"): "O" | "X" {
 nr.ginteractionhandler["GAME"] = {
 	async handle(info, custom_id) {
 		const ikey = parseInteractionKey(custom_id);
-		const game_state = await getGameData(ikey.game_id);
+		const game_state = await findGameData(ikey.game_id);
+		if(!game_state) {
+			await errorGame(info, "This game no longer exists.");
+			return;
+		}
+		// the kind comes from the button; it must match the stored game
+		const game = ikey.kind === game_state.kind ? ownGet<Game<any>>(games, game_state.kind) : undefined;
 
-		if(game_state.stage !== ikey.stage) {
+		if(!game || game_state.stage !== ikey.stage) {
 			await errorGame(info, "This button is no longer active.");
 			return;
 		}
 
-		let res = games[ikey.kind].handleInteraction({state: game_state.state, key_name: ikey.name, author_id: info.message.author.id, info, ikey});
+		let res = game.handleInteraction({state: game_state.state, key_name: ikey.name, author_id: info.message.author.id, info, ikey});
 		while(res.kind === "async") {
 			res = await res.handler(info);
 		}

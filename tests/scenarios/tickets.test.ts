@@ -280,6 +280,7 @@ describe("tickets", () => {
 			],
 		});
 		expect(t.discord.redact(header.body.content)).toBe("<@<user:member>>, Please describe your request.");
+		expect(t.discord.redact(header.body.allowed_mentions)).toEqual({ parse: [], users: ["<user:member>"], roles: [] });
 
 		// invitation: bot adds its own 📬 (first reaction), and removes the member's
 		const inviteCalls = t.discord.callsSince(start, c => c.params.message_id === s.invitation.id && c.method !== "GET")
@@ -306,6 +307,7 @@ describe("tickets", () => {
 	});
 
 	it("first message from the creator marks the ticket active and sends the ping", async () => {
+		t.discord.allowPings(); // the staff role ping is the point
 		const s = setup();
 		await configure(s, "ip!ticket ping <@&123456789012345678> new ticket");
 		const { channel } = await openTicket(s);
@@ -315,6 +317,7 @@ describe("tickets", () => {
 		expect(t.discord.redact(edit.body)).toEqual({ topic: "+ <@<user:member>>'s ticket" });
 		const ping = await t.discord.waitForBotMessage(channel, { after: start });
 		expect(t.discord.redact(ping.body.content)).toBe("<@&<id>> new ticket");
+		expect(t.discord.redact(ping.body.allowed_mentions)).toEqual({ parse: [], users: [], roles: ["<id>"] });
 
 		// later messages don't ping again
 		const later = t.discord.mark();
@@ -516,6 +519,37 @@ describe("tickets", () => {
 		t.discord.userReacts(headerMsg, helper, "📝");
 		const assigned = await t.discord.waitForBotMessage(channel, { after: mark });
 		expect(t.discord.redact(assigned.body.content)).toMatchInlineSnapshot(`"This ticket has been assigned to <@<user:helper>>."`);
+		expect(t.discord.redact(assigned.body.allowed_mentions)).toEqual({ parse: [], users: ["<user:helper>"], roles: [] });
+	});
+
+	it("ticket ping / welcome: @everyone/@here need Mention Everyone; roles and users don't", async () => {
+		const s = setup();
+		await configure(s);
+		const mod = t.discord.makeUser("mod");
+		s.guild.everyone.permissions &= ~Perm.MentionEveryone;
+		s.guild.addMember(mod, [s.guild.addRole("mod", Perm.ManageGuild)]);
+		const say = async (text: string) => {
+			const start = t.discord.mark();
+			t.discord.userSends(s.config, mod, text);
+			await t.discord.waitForBotMessage(s.config, { after: start, match: /<:success:/ });
+			return t.discord.callsSince(start, c => c.route === "POST /channels/:channel_id/messages")
+				.map(c => t.discord.redact(c.body.content).split("\n")[0]);
+		};
+		expect(await say("ip!ticket ping @here <@&123456789012345678> new ticket")).toMatchInlineSnapshot(`
+			[
+			  "<@<user:mod>>, <:warning:<id>> To include @everyone or @here in the ticket ping, you must have permission to MENTION_EVERYONE.",
+			  "<@<user:mod>>, <:success:<id>> Success! Ticket ping set.",
+			]
+		`);
+		expect(await say("ip!ticket welcome Hi @everyone")).toMatchInlineSnapshot(`
+			[
+			  "<@<user:mod>>, <:warning:<id>> To include @everyone or @here in the ticket welcome message, you must have permission to MENTION_EVERYONE.",
+			  "<@<user:mod>>, <:success:<id>> Success! Ticket welcome message set.",
+			]
+		`);
+		const [row] = await t.bot.query<any>("select ticket from guilds where id = ?", [s.guild.id]);
+		const main = JSON.parse(row.ticket).main;
+		expect([main.ping, main.joinmsg]).toEqual(["here <@&123456789012345678> new ticket", "Hi everyone"]);
 	});
 
 	it("KNOWN BUG: the createticketbtn button has no handler", async () => {

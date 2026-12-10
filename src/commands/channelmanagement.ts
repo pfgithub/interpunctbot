@@ -1,3 +1,4 @@
+import { mentionsIn } from "../mentions";
 import * as Discord from "discord.js";
 import { TextChannel } from "discord.js";
 import { assertNever, ilt, perr } from "../..";
@@ -824,7 +825,12 @@ export async function sendPinBottom(info: Info, chid: Discord.Snowflake, from_ti
 	lastUpdatedTimesCache[chid] = new Date().getTime();
 	const chanl = client.channels.resolve(chid)! as Discord.TextChannel;
 	if (!chanl) return; // f
-	const newSentMessage = await chanl.send(topts.pinBottom);
+	const newSentMessage = await chanl.send({
+		content: topts.pinBottom,
+		// intended: the text was mention-stripped at set time unless the setter
+		// had Mention Everyone, so whatever mentions it still has may ping
+		allowedMentions: mentionsIn(topts.pinBottom),
+	});
 	if (topts.lastestPinBottom) {
 		try {
 			await (

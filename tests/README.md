@@ -56,7 +56,15 @@ bot process. Tests in a file share the bot, so **each test creates its own guild
   shorter (`tests/harness/fast-timers.cjs`), so a 60 s timeout takes 1 s. `Date.now()` isn't
   scaled. It applies to the whole file, so keep such tests in their own file (`long-timers.test.ts`).
 - **Database:** `bot.query(sql, bindings)` reads the bot's SQLite database. For example, the
-  `errors` table shows what the bot would have reported in production.
+  `error_reports` table shows what the bot would have reported in production (one row per
+  guild + fingerprint, with a `count`). To seed rows before the bot starts, pass
+  `useBot({ beforeStart: async query => { ... } })`.
+- **Pings:** the fake works out what each bot message (REST send/edit or interaction response)
+  would ping, the way Discord does: no `allowed_mentions` means everything in the content.
+  A test fails if a bot message would ping `@everyone`/`@here` or a role, unless it calls
+  `t.discord.allowPings()` because that ping is the point (pinbottom, the ticket staff ping, …).
+  User pings aren't checked.
+- **Node flags:** the bot runs with `--disable-proto=delete`, as in production.
 - **Bot output** is printed when a test fails. `bot.output()` has all of it.
 
 ### Pinning current behaviour

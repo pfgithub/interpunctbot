@@ -36,9 +36,8 @@ describe("autodelete", () => {
 	}
 
 	async function errorsFor(guildId: string): Promise<{ source: string, message: string }[]> {
-		const rows = await t.bot.query<{ source: string, content: string }>(
-			"select source, content from errors where guild = ? order by id", [guildId]);
-		return rows.map(r => ({ source: r.source, message: JSON.parse(r.content).message }));
+		return await t.bot.query<{ source: string, message: string }>(
+			"select source, message from error_reports where guild = ? order by id", [guildId]);
 	}
 
 	it("channel rule: confirms, then deletes messages in that channel after the duration", async () => {
@@ -185,8 +184,8 @@ describe("autodelete", () => {
 		]);
 	});
 
-	it("NOISY: a message deleted before its autodelete fires is logged as an error", async () => {
-		// Unknown Message (10008) is expected here.
+	it("a message deleted before its autodelete fires is not reported as an error", async () => {
+		// Unknown Message (10008) is expected here, not an error to report.
 		const s = setup();
 		await addRule(s, `1s channel <#${s.auto.id}>`);
 		const msg = t.discord.userSends(s.auto, s.member, "oops, deleting this myself");
@@ -195,20 +194,29 @@ describe("autodelete", () => {
 		const del = await waitForDelete(msg);
 		expect(del.status).toBe(404);
 		await new Promise(r => setTimeout(r, 200));
-		expect(await errorsFor(s.guild.id)).toEqual([{ source: "TEat2", message: "Unknown Message" }]);
+		expect(await errorsFor(s.guild.id)).toEqual([]);
 	});
 
-	it("NOISY: losing Manage Messages after adding a rule logs an error per message", async () => {
+	it("losing Manage Messages after adding a rule is reported once per guild, with a count", async () => {
 		// A server that takes away Manage Messages makes every delete fail with Missing Permissions.
 		const s = setup();
 		await addRule(s, `1s channel <#${s.auto.id}>`);
 		const botRole = s.guild.roles.find(r => r.name === "inter·punct")!;
 		s.guild.setRolePermissions(botRole, ALL_PERMISSIONS & ~Perm.Administrator & ~Perm.ManageMessages);
 		const msg = t.discord.userSends(s.auto, s.member, "can't touch this");
-		const del = await waitForDelete(msg);
-		expect(del.status).toBe(403);
-		await new Promise(r => setTimeout(r, 200));
-		expect(await errorsFor(s.guild.id)).toEqual([{ source: "TEat2", message: "Missing Permissions" }]);
+		const msg2 = t.discord.userSends(s.auto, s.member, "or this");
+		expect((await waitForDelete(msg)).status).toBe(403);
+		expect((await waitForDelete(msg2)).status).toBe(403);
+		await new Promise(r => setTimeout(r, 300));
+		const rows = await t.bot.query<any>("select * from error_reports where guild = ?", [s.guild.id]);
+		expect(rows.map(r => ({ source: r.source, message: r.message, count: r.count }))).toEqual([
+			{ source: "TEat2", message: "Missing Permissions", count: 2 },
+		]);
+		// ids only: never message content
+		expect(t.discord.redact(JSON.parse(rows[0].context))).toEqual({
+			kind: "delete_message", channel_id: "<channel:auto>", message_id: "<id>",
+		});
+		expect(Number(rows[0].last_seen)).toBeGreaterThanOrEqual(Number(rows[0].first_seen));
 	});
 });
 
