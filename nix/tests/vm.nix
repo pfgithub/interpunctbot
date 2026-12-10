@@ -1,0 +1,133 @@
+# NixOS VM test: boots services.interpunct with Postgres, runs the migrations, starts the
+# bot against the fake Discord (tests/harness/smoke.ts) and checks that it connects and
+# answers a command. Also checks the token isolation, the heartbeat ping and a
+# backup + restore round trip (restic to a local repository instead of S3).
+#
+#   nix build .#checks.x86_64-linux.vm -L
+#
+# Needs KVM. Without it, add --option system-features "nixos-test kvm" (QEMU falls back to
+# TCG emulation: much slower, but it works).
+{ self }:
+
+{ pkgs, lib, ... }:
+
+let
+  pkg = self.packages.${pkgs.stdenv.hostPlatform.system}.interpunct;
+  # the harness next to a node_modules, so its ESM imports (ws, discord-api-types) resolve
+  fakeDiscord = pkgs.runCommand "interpunct-fake-discord" { } ''
+    mkdir -p $out
+    cp -r ${self}/tests/harness $out/harness
+    ln -s ${pkg}/lib/interpunct/node_modules $out/node_modules
+  '';
+  port = 47000;
+in
+{
+  name = "interpunct";
+
+  nodes.machine = { config, ... }: {
+    imports = [ self.nixosModules.interpunct ];
+
+    virtualisation.memorySize = 2048;
+    virtualisation.cores = 2;
+
+    services.postgresql.package = pkgs.postgresql_17;
+
+    services.interpunct = {
+      enable = true;
+      owners = [ "1" ];
+      shards = 1;
+      tokenFile = "/run/fake-discord/token";
+      environment.DISCORD_API_URL = "http://127.0.0.1:${toString port}/api";
+      heartbeat = {
+        enable = true;
+        urlFile = "${pkgs.writeText "ping-url" "http://127.0.0.1:8099/ping"}";
+      };
+      backup = {
+        enable = true;
+        repository = "/var/lib/restic-test";
+        passwordFile = "${pkgs.writeText "restic-password" "test"}";
+        environmentFile = "${pkgs.writeText "restic-env" ""}";
+      };
+    };
+    # the token appears only once the fake Discord runs; start the bot by hand
+    systemd.services.interpunct.wantedBy = lib.mkForce [ ];
+    systemd.tmpfiles.rules = [ "d /var/lib/restic-test 0700 postgres postgres -" ];
+
+    systemd.services.fake-discord = {
+      description = "fake Discord (tests/harness/smoke.ts)";
+      wantedBy = [ "multi-user.target" ];
+      serviceConfig = {
+        Type = "exec";
+        RuntimeDirectory = "fake-discord";
+        ExecStart = "${pkg.nodejs}/bin/node --experimental-transform-types --no-warnings ${fakeDiscord}/harness/smoke.ts ${toString port} /run/fake-discord/token 600";
+        RemainAfterExit = true;
+      };
+    };
+
+    # stands in for healthchecks.io
+    systemd.services.ping-receiver = {
+      wantedBy = [ "multi-user.target" ];
+      serviceConfig.ExecStart = "${pkgs.python3}/bin/python3 ${pkgs.writeText "ping-receiver.py" ''
+        import http.server
+        class H(http.server.BaseHTTPRequestHandler):
+            def ok(self):
+                self.rfile.read(int(self.headers.get("content-length") or 0))
+                self.send_response(200); self.end_headers(); self.wfile.write(b"OK")
+            do_GET = ok
+            do_POST = ok
+        http.server.HTTPServer(("127.0.0.1", 8099), H).serve_forever()
+      ''}";
+    };
+
+    environment.systemPackages = [ config.services.postgresql.package ];
+  };
+
+  testScript = ''
+    machine.wait_for_unit("postgresql.target")
+    machine.wait_for_unit("fake-discord.service")
+    machine.wait_for_file("/run/fake-discord/token")
+
+    with subtest("migrations run and the bot answers"):
+        machine.succeed("systemctl start interpunct.service")
+        machine.wait_until_succeeds("journalctl -u fake-discord.service | grep -q 'bot answered ip!help'", timeout=600)
+        print(machine.succeed("journalctl -u fake-discord.service --no-pager | tail -5"))
+        print(machine.succeed("journalctl -u interpunct.service --no-pager | head -40"))
+        n = int(machine.succeed("sudo -u postgres psql -tA interpunct -c 'select count(*) from knex_migrations'").strip())
+        assert n > 30, f"only {n} migrations ran"
+        # tables belong to the bot's role (it created them over peer auth)
+        machine.succeed("sudo -u postgres psql -tA interpunct -c \"select tableowner from pg_tables where tablename = 'guilds'\" | grep -x interpunct")
+
+    with subtest("state is written only to the state directory"):
+        machine.succeed("test -d /var/lib/private/interpunct/logs")
+        machine.wait_until_succeeds("test -f /var/lib/private/interpunct/heartbeat/shard-0", timeout=120)
+
+    with subtest("the token is in no process environment"):
+        token = machine.succeed("cat /run/fake-discord/token").strip()
+        pids = machine.succeed("systemctl show -p MainPID --value interpunct.service").strip()
+        procs = machine.succeed("cat /sys/fs/cgroup/system.slice/interpunct.service/cgroup.procs").split()
+        assert len(procs) >= 2, f"expected the manager and a shard, got {procs}"
+        for pid in procs:
+            machine.fail(f"grep -qaF '{token}' /proc/{pid}/environ")
+
+    with subtest("hardening"):
+        print(machine.succeed("systemd-analyze security interpunct.service --no-pager | tail -1"))
+
+    with subtest("heartbeat ping"):
+        machine.succeed("systemctl start interpunct-heartbeat.service")
+        machine.succeed("journalctl -u ping-receiver.service | grep -q 'GET /ping '")
+        # a stale shard makes it report failure
+        machine.succeed("systemctl stop interpunct.service")
+        machine.succeed("touch -d '10 minutes ago' /var/lib/private/interpunct/heartbeat/shard-0")
+        machine.succeed("systemctl start interpunct-heartbeat.service")
+        machine.succeed("journalctl -u ping-receiver.service | grep -q 'POST /ping/fail '")
+
+    with subtest("backup and restore"):
+        machine.succeed("sudo -u postgres psql interpunct -c \"insert into knex_migrations (name, batch, migration_time) values ('backup-marker', 99, now())\"")
+        machine.succeed("systemctl start restic-backups-interpunct-db.service")
+        print(machine.succeed("restic-interpunct-db snapshots"))
+        machine.succeed("restic-interpunct-db dump latest interpunct.dump > /tmp/interpunct.dump")
+        machine.succeed("sudo -u postgres createdb restoretest")
+        machine.succeed("sudo -u postgres pg_restore --no-owner --exit-on-error -d restoretest /tmp/interpunct.dump")
+        machine.succeed("sudo -u postgres psql -tA restoretest -c \"select batch from knex_migrations where name = 'backup-marker'\" | grep -x 99")
+  '';
+}

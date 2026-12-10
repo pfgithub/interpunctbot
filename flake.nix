@@ -23,7 +23,11 @@
       };
 
       nixosModules = {
-        interpunct = import ./nix/module.nix;
+        interpunct = { lib, pkgs, ... }: {
+          imports = [ ./nix/module.nix ];
+          services.interpunct.package =
+            lib.mkDefault self.packages.${pkgs.stdenv.hostPlatform.system}.interpunct;
+        };
         default = self.nixosModules.interpunct;
       };
 
