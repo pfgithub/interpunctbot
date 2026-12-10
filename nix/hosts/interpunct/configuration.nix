@@ -39,7 +39,7 @@ in
     # Falkenstein region, also a Hetzner location); Atlanta server -> `ny` (New York).
     backup = {
       enable = true;
-      repository = "s3:https://PLACEHOLDER_REGION-s3.storage.bunnycdn.com/PLACEHOLDER_ZONE/interpunct-db";
+      repository = "s3:https://se-s3.storage.bunnycdn.com/interpunctbot-backups/interpunct-db";
     };
   };
 
