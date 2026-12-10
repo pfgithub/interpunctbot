@@ -87,7 +87,8 @@ Postgres server (each bot gets its own throwaway database, dropped afterwards):
 TEST_PG_URL=postgres://postgres@127.0.0.1:5432/postgres npm test
 ```
 
-Known differences (test-side, not bot bugs; as of the knex 3 upgrade): about
-ten tests fail on Postgres because they `JSON.parse` a `json` column that `pg`
-already returns parsed, or expect `completed` to be `0` where Postgres returns
-`false`. The same tests failed with knex 0.20.
+CI runs the suite on both SQLite and Postgres 17 (`test-postgres` job). Tests
+that read the database directly must not assume one dialect: read JSON columns
+with `dbJson()` from `tests/harness/bot.ts` (SQLite returns text, `pg` returns
+the parsed value), compare booleans with `Boolean(…)` (SQLite returns `0`/`1`),
+and double-quote camelCase column names (`"searchablePastebins"`).
