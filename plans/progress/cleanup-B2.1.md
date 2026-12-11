@@ -48,7 +48,7 @@ _Branch `claude/cleanup-B2.1`. The first proving port (plans/framework.md §3.1,
 
 ## Checks
 
-- `npm test`: 538 tests pass on SQLite and on Postgres 16 (`TEST_PG_URL`, local server, with `INTERPUNCT_CACHE_SWEEP_S=1 INTERPUNCT_CACHE_ACTIVE_S=1` as CI), after merging `main` at `964f665`; again on both after the DOC1 merge and the docs commit.
+- `npm test`: 538 tests pass on SQLite and on Postgres 16 (`TEST_PG_URL`, local server, with `INTERPUNCT_CACHE_SWEEP_S=1 INTERPUNCT_CACHE_ACTIVE_S=1` as CI), after merging `main` at `964f665`; again on both after the DOC1 merge and the docs commit; 540 on both after merging C0 (`main` at `a644f9b`) and the review branch.
 - `npm run lint`, `npm run knip`, `npm run format:check`: clean on every commit (one unpushed commit had a lint warning and was fixed up before pushing).
 
 ## Framework gaps found (all fixed here, small, with unit tests)
