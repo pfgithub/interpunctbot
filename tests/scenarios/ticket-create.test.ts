@@ -165,10 +165,10 @@ describe("ticket creation: the CREATETICKET button", () => {
 				components: [],
 			},
 		});
-		const [created] = t.discord.callsSince(
+		const created = t.discord.callsSince(
 			start,
 			(c) => c.route === CREATE_CHANNEL,
-		);
+		)[0]!;
 		expect(t.discord.redact(created.body)).toEqual({
 			name: "ticket-<user:member>",
 			type: 0,
@@ -201,10 +201,10 @@ describe("ticket creation: the CREATETICKET button", () => {
 				},
 			],
 		});
-		const [header] = t.discord.callsSince(
+		const header = t.discord.callsSince(
 			start,
 			(c) => c.route === POST_MSG && c.params.channel_id === channel.id,
-		);
+		)[0]!;
 		expect(shown(header.body)).toEqual({
 			content: "<@<user:member>>, Please describe your request.",
 			allowed_mentions: {
@@ -246,10 +246,10 @@ describe("ticket creation: the CREATETICKET button", () => {
 		});
 		const { start } = await press(s);
 		const channel = ticketOf(s);
-		const [header] = t.discord.callsSince(
+		const header = t.discord.callsSince(
 			start,
 			(c) => c.route === POST_MSG && c.params.channel_id === channel.id,
-		);
+		)[0]!;
 		expect(
 			header.body.components[0].components.map(
 				(b: { label: string }) => b.label,
@@ -282,10 +282,10 @@ describe("ticket creation: the CREATETICKET button", () => {
 				(c) => c.route === CREATE_CHANNEL,
 			),
 		).toEqual([]);
-		const [msg] = t.discord.callsSince(
+		const msg = t.discord.callsSince(
 			again.start,
 			(c) => c.route === POST_MSG && c.params.channel_id === channel.id,
-		);
+		)[0]!;
 		expect(shown(msg.body)).toEqual({
 			content: "<@<user:member>>, Your ticket is here.",
 			allowed_mentions: {
@@ -315,11 +315,11 @@ describe("ticket creation: the CREATETICKET button", () => {
 		t.discord.allowPings(); // the stored message pings the staff role
 		await press(s);
 		const again = await press(s);
-		const [msg] = t.discord.callsSince(
+		const msg = t.discord.callsSince(
 			again.start,
 			(c) =>
 				c.route === POST_MSG && c.params.channel_id === ticketOf(s).id,
-		);
+		)[0]!;
 		expect(shown(msg.body)).toEqual({
 			content: "member (<@<user:member>>): over here, <@&<role:staff>>",
 			allowed_mentions: {
@@ -417,10 +417,10 @@ describe("ticket creation: the CREATETICKET button", () => {
 				allowed_mentions: { parse: [] },
 			},
 		});
-		const [refused] = t.discord.callsSince(
+		const refused = t.discord.callsSince(
 			start,
 			(c) => c.route === CREATE_CHANNEL,
-		);
+		)[0]!;
 		expect(refused.status).toBe(status);
 		expect(
 			t.discord.callsSince(
@@ -471,11 +471,11 @@ describe("ticket creation: the CREATETICKET button", () => {
 			ticket: (ids) => ({ main: { category: ids.category } }),
 		});
 		const { start } = await press(s);
-		const [header] = t.discord.callsSince(
+		const header = t.discord.callsSince(
 			start,
 			(c) =>
 				c.route === POST_MSG && c.params.channel_id === ticketOf(s).id,
-		);
+		)[0]!;
 		expect(t.discord.redact(header.body.content)).toBe(
 			"<@<user:member>>, No join message has been set. Set one with `ticket welcome <Welcome message…>`",
 		);
@@ -492,11 +492,11 @@ describe("ticket creation: the CREATETICKET button", () => {
 			}),
 		});
 		const { start } = await press(s);
-		const [header] = t.discord.callsSince(
+		const header = t.discord.callsSince(
 			start,
 			(c) =>
 				c.route === POST_MSG && c.params.channel_id === ticketOf(s).id,
-		);
+		)[0]!;
 		expect(t.discord.redact(header.body.content)).toBe(
 			"<@<user:member>>, Hi.\n\nMessages sent in this channel will be logged and visible to moderators.",
 		);
@@ -518,11 +518,11 @@ describe("ticket creation: the CREATETICKET button", () => {
 		});
 		t.discord.allowPings(); // the staff role ping is the point
 		const { start } = await press(s);
-		const [header] = t.discord.callsSince(
+		const header = t.discord.callsSince(
 			start,
 			(c) =>
 				c.route === POST_MSG && c.params.channel_id === ticketOf(s).id,
-		);
+		)[0]!;
 		// {Mention} and {Name} are filled in
 		expect(shown(header.body)).toEqual({
 			content:
@@ -546,11 +546,11 @@ describe("ticket creation: the CREATETICKET button", () => {
 		});
 		t.discord.allowPings();
 		const { start } = await press(s);
-		const [header] = t.discord.callsSince(
+		const header = t.discord.callsSince(
 			start,
 			(c) =>
 				c.route === POST_MSG && c.params.channel_id === ticketOf(s).id,
-		);
+		)[0]!;
 		expect(t.discord.redact(header.body.allowed_mentions)).toEqual({
 			parse: [],
 			users: ["<user:member>"],
@@ -716,10 +716,12 @@ describe("ticket creation: the CREATETICKET button", () => {
 		const before = Date.now();
 		await press(s);
 		const channel = ticketOf(s);
-		const [row] = await t.bot.query<{ id: number; time: string }>(
-			"select id, time from timed_events_at2 where search = ? and completed = ?",
-			["TICKET_AUTOCLOSE:" + channel.id, false],
-		);
+		const row = (
+			await t.bot.query<{ id: number; time: string }>(
+				"select id, time from timed_events_at2 where search = ? and completed = ?",
+				["TICKET_AUTOCLOSE:" + channel.id, false],
+			)
+		)[0]!;
 		expect(Number(row.time) - before).toBeGreaterThanOrEqual(MIN10);
 
 		// the bot restarts; while it is down, the ticket's ten minutes pass

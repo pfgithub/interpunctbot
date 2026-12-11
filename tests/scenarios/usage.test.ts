@@ -316,7 +316,7 @@ describe("usage counters", () => {
 				.components as { components: { custom_id: string }[] }[]
 		).flatMap((r) => r.components);
 		await t.discord.waitForInteractionResponse(
-			t.discord.clickButton(prompt, s.owner, buttons[0].custom_id),
+			t.discord.clickButton(prompt, s.owner, buttons[0]!.custom_id),
 		);
 		await t.discord.waitForInteractionResponse(
 			t.discord.clickButton(prompt, s.owner, "SENDMSG"),
@@ -385,7 +385,7 @@ describe("usage counters", () => {
 		expect(dump).not.toContain(secret);
 		for (const id of [s.guild.id, s.general.id, s.owner.id, s.member.id])
 			expect(dump).not.toContain(id);
-		expect(Object.keys(rows[0]).sort()).toEqual([
+		expect(Object.keys(rows[0]!).sort()).toEqual([
 			"count",
 			"day",
 			"guilds",
