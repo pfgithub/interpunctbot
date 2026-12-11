@@ -37,7 +37,7 @@ KNOWN BUG tests (each should become its own task):
 
 For other tasks:
 
-- `nix/package.nix` `npmDepsHash`: updated in each commit that changed the lockfile, and again after merging main (main now checks it in CI).
+- `nix/package.nix`: the hash edits in the earlier commits are gone since main switched to importNpmLock; the package copies `src/commands/fun/*.json` (checked with `nix build .#default` after the merge: both files are in the package, the removed dependencies are not).
 - `goi.yaml`'s comments (commented-out level options and notes) are gone with the JSON conversion; git has them. `reloadgoi` now reloads `goi.json`. Removing it is A5's job.
 - `plans/modernization.md`'s "Dependencies to drop" table can mark these rows done (`fuse.js` was kept and upgraded rather than replaced). I didn't edit the plan.
 - `tests/scenarios/data-deletion.test.ts` ("removing the bot deletes the server's data…") failed once while a CPU-heavy script ran next to the suite (`expected 0 to be 1` on the pending-deletion count). It passed on reruns, but it is timing-sensitive under load.

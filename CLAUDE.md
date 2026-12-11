@@ -19,7 +19,6 @@ A Discord bot (TypeScript, Node 24). Read `plans/modernization.md` for where the
 - Tests: each test creates its own guild; use `discord.mark()` for ordering; a bot ping of @everyone/@here/a role fails the test unless the test calls `t.discord.allowPings()`; minute-long timers use `useBot({ timerScale })`.
 - Formatting is prettier's (`npm run format`); eslint has no style rules.
 - No new runtime dependency without a reason in the commit message; removing one is welcome.
-- **Changed `package-lock.json`? Update `npmDepsHash` in `nix/package.nix`** in the same commit: `nix shell nixpkgs#prefetch-npm-deps -c prefetch-npm-deps package-lock.json` (CI checks it; a stale hash breaks only the deploy). No Nix in your VM? Install it, or say so in your report.
 - Code comments say what the code does and why, not its history ("changed from…", "used to…"); history belongs in commit messages.
 - User text used as an object key goes through a `Map`, `Object.hasOwn` or a null-prototype object (`src/safekeys.ts`, lint rule `local/no-proto-key-lookup`).
 - Pushes to `main` don't deploy; the `production` branch and the manual Deploy workflow do. Never push to `production`.

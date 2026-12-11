@@ -1,14 +1,15 @@
 # The bot as a Nix package. Layout of the output:
 #   $out/lib/interpunct/            app root (package.json, built/, node_modules/, migrations/,
 #                                   words.json, src/commands/fun/*.json, config/emojis/)
-#   $out/bin/interpunct             the sharding manager (spawns the shards)
-#   $out/bin/interpunct-shard       one shard without the manager (development)
+#   $out/bin/interpunct             the launcher (src/launcher.ts)
+#   $out/bin/interpunct-shard       one bot process without the launcher (development)
 #   $out/bin/interpunct-migrate     run knex migrations and exit
 # The app reads its files relative to its own location (src/paths.ts) and writes only to
 # INTERPUNCT_STATE_DIR, so it runs from the read-only store.
 {
   lib,
   buildNpmPackage,
+  importNpmLock,
   nodejs_24,
   nodejs-slim_24,
   python3,
@@ -40,8 +41,18 @@ buildNpmPackage {
   };
 
   nodejs = nodejs_24;
-  # Update after package-lock.json changes: set to lib.fakeHash, build, copy the hash from the error.
-  npmDepsHash = "sha256-ZVvmUeI46zp4z6WjIXoqiRU40ery4QwTtceoAvF4ZeY=";
+  # Dependencies come straight from package-lock.json (each package fetched by its integrity
+  # hash), so a lockfile change needs no hash update here.
+  npmDeps = importNpmLock {
+    npmRoot = fs.toSource {
+      inherit root;
+      fileset = fs.unions [
+        ../package.json
+        ../package-lock.json
+      ];
+    };
+  };
+  npmConfigHook = importNpmLock.npmConfigHook;
 
   # node-gyp needs python; better-sqlite3 is compiled from source (see postBuild)
   nativeBuildInputs = [
@@ -89,7 +100,7 @@ buildNpmPackage {
       | xargs -0 -r sed -i '1s|^#!${nodejs_24}/bin/|#!/usr/bin/env |'
 
     makeWrapper ${nodejs-slim_24}/bin/node $out/bin/interpunct \
-      --add-flags "$app/built/src/shardmanager.js"
+      --add-flags "$app/built/src/launcher.js"
     makeWrapper ${nodejs-slim_24}/bin/node $out/bin/interpunct-shard \
       --add-flags "$app/built/index.js"
     makeWrapper ${nodejs-slim_24}/bin/node $out/bin/interpunct-migrate \

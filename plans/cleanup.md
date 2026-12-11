@@ -86,9 +86,8 @@ C0 (the mechanical split of shared files, `plans/framework.md` 3.2) runs after A
 
 - `config/config.example.json` uses placeholder sentences as values; copied as-is, the bot gets a bogus error-reporting channel (A5).
 - `words.json` → the randomword feature as `words.txt`, one word per line (also `nix/package.nix`, `src/paths.ts`, `tests/scenarios/deploy.test.ts`); `messages.ts` helpers → `src/bot/lib/text.ts` early in Stage C, strings into each feature, the router part with D1 (A5).
-- `nix/package.nix`: `$out/bin/interpunct` (`mainProgram`) wraps `built/src/shardmanager.js`, which no longer exists, so `nix run` is broken. Fix it (point at `src/launcher.js`); any code change already changes the package's store path, so this costs nothing extra on the next deploy (A6).
 - `src/metrics.ts` header comment still says per-shard ports (A6, for A3).
-- CI doesn't evaluate or format-check the Nix code (`nix flake check --no-build`, `nix fmt -- --ci`); `flake-update.yml` doesn't build `vm-monitoring`, `monitoring-rules` or `website` (A6).
+- CI doesn't format-check the Nix code (`nix fmt -- --ci`; evaluation and the package build are checked now); `flake-update.yml` doesn't build `vm-monitoring`, `monitoring-rules` or `website` (A6).
 - The heartbeat unit could reuse `commonHardening` (security setting: decide deliberately) (A6).
 - A6's nixfmt commit `062d565` is in `.git-blame-ignore-revs`: merge A6 with a merge commit, never squash or rebase it.
 - A6 removed the `mkRemovedOptionModule` shims in `nix/module.nix`: a config outside this repo that still sets `services.interpunct.{shards,totalShards,edge.enable}` now gets "option does not exist" instead of the migration hint. Nothing here sets them (A6 review).
@@ -100,4 +99,3 @@ C0 (the mechanical split of shared files, `plans/framework.md` 3.2) runs after A
 - KNOWN BUG tests from A4, each a small fix for the group that owns the code: `1mo`/`1y` durations print as "1 month, 10 hours, 29 minutes" / "1 year, 5 hours, 49 minutes"; just under 11 months prints "-1 weeks"; a speedrun time under 1 s prints "500s"; several fuzzy role matches also show the "exact same name" docs text (A4).
 - `tests/scenarios/data-deletion.test.ts` is timing-sensitive (failed once under CPU load) (A4).
 - `tests/scenarios/edge-shards.test.ts` "ip!stats counts every bot process's servers" is flaky (failed once on CI, `main` c310856; passed before and after).
-- Dependabot PRs change `package-lock.json` but not `npmDepsHash`, so they'll fail the new hash check: add a workflow that recomputes and commits the hash on `dependabot/**` branches, or update it by hand when merging one. The first two Dependabot PRs already fail on their own (major: install; minor/patch: lint), so they need someone to look at them.
