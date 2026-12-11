@@ -530,6 +530,12 @@ export class FakeDiscord extends EventEmitter {
 	 */
 	readonly slowResponses = new Map<string, number>();
 	/**
+	 * Held answers: route template -> the HTTP response is sent once this promise settles
+	 * (the request is handled and recorded first, as with slowResponses). useBot() clears it
+	 * after each test.
+	 */
+	readonly heldResponses = new Map<string, Promise<unknown>>();
+	/**
 	 * Delays for every REST call and gateway event (latency.ts); none unless set, e.g.
 	 * `discord.latency.set(DEMO_LATENCY)`. A slowRoutes delay comes on top.
 	 */
@@ -1768,6 +1774,7 @@ export class FakeDiscord extends EventEmitter {
 		this.emit("call", call);
 		const answerDelay = this.slowResponses.get(call.route);
 		if (answerDelay) await new Promise((r) => setTimeout(r, answerDelay));
+		await this.heldResponses.get(call.route)?.catch(() => {});
 		const json =
 			result.body === undefined ? "" : JSON.stringify(result.body);
 		res.writeHead(result.status, {

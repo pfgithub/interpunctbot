@@ -1,3 +1,4 @@
+import type { Knex } from "knex";
 import { globalKnex } from "./db";
 import { nullProto } from "./safekeys";
 import { logError } from "./events/errorChannel";
@@ -203,6 +204,21 @@ class Database {
 	static get cache(): typeof cache {
 		return cache;
 	}
+	/**
+	 * Drop what this process cached for a guild. Called when the bot leaves or joins it: its
+	 * data may be deleted meanwhile by another process (the pending-deletion sweep runs in
+	 * process 0), and a re-invited guild must be read from the database again.
+	 */
+	static forget(guildId: string): void {
+		cache.delete(guildId);
+		loading.delete(guildId);
+	}
+	/** The guild's entry in the process cache, made again if it was forgotten meanwhile. */
+	private get cached(): GuildData {
+		let entry = cache.get(this.guild);
+		if (!entry) cache.set(this.guild, (entry = {}));
+		return entry;
+	}
 	constructor(guildId: string) {
 		this.guild = guildId;
 		this._data = undefined;
@@ -210,11 +226,18 @@ class Database {
 			cache.set(this.guild, {});
 		}
 	}
-	/** The bot was removed from the guild: delete everything stored for it (see the privacy policy). */
-	async deleteAllData(): Promise<void> {
+	/**
+	 * The bot was removed from the guild: delete everything stored for it (see the privacy
+	 * policy). `onlyIf` runs first in the same transaction; if it returns false nothing is
+	 * deleted and this returns false.
+	 */
+	async deleteAllData(
+		onlyIf?: (trx: Knex.Transaction) => Promise<boolean>,
+	): Promise<boolean> {
 		cache.delete(this.guild);
 		const guild = this.guild;
-		await globalKnex!.transaction(async (trx) => {
+		const deleted = await globalKnex!.transaction(async (trx) => {
+			if (onlyIf && !(await onlyIf(trx))) return false;
 			await trx("guilds").where({ id: guild }).del();
 			// server panels (personal panels are owned by a user id and stay)
 			await trx("panels").where({ owner_id: guild }).del();
@@ -223,7 +246,11 @@ class Database {
 			// legacy tables, no longer written but may still hold rows from old versions
 			await trx("channels").where({ guildID: guild }).del();
 			await trx("channeloptions").where({ guildID: guild }).del();
+			return true;
 		});
+		// a load that ran during the transaction may have cached the old row
+		cache.delete(this.guild);
+		return deleted;
 	}
 	/** The guild's row, loaded once per instance (and created if it doesn't exist yet). */
 	async getOrLoadData(): Promise<Fields> {
@@ -234,8 +261,11 @@ class Database {
 		// rules) load the same guild's row: share one load while it's in flight.
 		let pending = loading.get(this.guild);
 		if (!pending) {
-			pending = this.loadData().finally(() => loading.delete(this.guild));
-			loading.set(this.guild, pending);
+			const load: Promise<Fields> = this.loadData().finally(() => {
+				if (loading.get(this.guild) === load)
+					loading.delete(this.guild);
+			});
+			loading.set(this.guild, (pending = load));
 		}
 		//eslint-disable-next-line require-atomic-updates
 		this._data = await pending;
@@ -274,7 +304,7 @@ class Database {
 		if (shouldCache[name]) {
 			// two concurrent reads both write the same value here
 			//eslint-disable-next-line require-atomic-updates
-			cache.get(this.guild)![name] = data[name];
+			this.cached[name] = data[name];
 		}
 		return data[name];
 	}
@@ -292,7 +322,7 @@ class Database {
 			await update();
 		}
 		if (shouldCache[name]) {
-			cache.get(this.guild)![name] = value;
+			this.cached[name] = value;
 		}
 		if (this._data) {
 			// so a get on this instance after a set returns the new value
@@ -416,7 +446,7 @@ class Database {
 				.update({ autodelete: text });
 			return { text, result };
 		});
-		cache.get(this.guild)!.autodelete = written.text;
+		this.cached.autodelete = written.text;
 		if (this._data) this._data.autodelete = written.text;
 		return written.result;
 	}

@@ -13,7 +13,31 @@ import type { FakeMessage } from "../harness/fake-discord";
 const DAY = 24 * 60 * 60 * 1000;
 
 describe("timed events maintenance", () => {
-	const t = useBot({ timerScale: 60 });
+	const t = useBot({
+		timerScale: 60,
+		// for the purge test: completed and pending rows of various ages
+		beforeStart: async (query) => {
+			const now = Date.now();
+			for (const [search, time, completed] of [
+				["old-done", now - 8 * DAY, true],
+				["old-done-2", now - 30 * DAY, true],
+				["recent-done", now - 6 * DAY, true],
+				["canceled-future", now + 30 * DAY, true],
+				["pending", now + 30 * DAY, false],
+			] as const)
+				await query(
+					"insert into timed_events_at2 (for_guild, time, event, completed, status, search) values (?, ?, ?, ?, ?, ?)",
+					[
+						"1",
+						time,
+						JSON.stringify({ kind: "corrupted" }),
+						completed,
+						completed ? "SUCCESS" : "NEW",
+						"PURGE:" + search,
+					],
+				);
+		},
+	});
 
 	it("has a partial index on pending events", async () => {
 		const rows = process.env.TEST_PG_URL
@@ -51,46 +75,19 @@ describe("timed events maintenance", () => {
 	});
 
 	it("purges completed events older than 7 days, keeps the rest", async () => {
-		const now = Date.now();
-		const ins = (search: string, time: number, completed: boolean) =>
-			t.bot.query(
-				"insert into timed_events_at2 (for_guild, time, event, completed, status, search) values (?, ?, ?, ?, ?, ?)",
-				[
-					"1",
-					time,
-					JSON.stringify({ kind: "corrupted" }),
-					completed,
-					completed ? "SUCCESS" : "NEW",
-					search,
-				],
-			);
-		await ins("old-done", now - 8 * DAY, true);
-		await ins("old-done-2", now - 30 * DAY, true);
-		await ins("recent-done", now - 6 * DAY, true);
-		await ins("canceled-future", now + 30 * DAY, true);
-		await ins("pending", now + 30 * DAY, false);
-
-		const remaining = async () =>
-			(
-				await t.bot.query<{ search: string }>(
-					"select search from timed_events_at2 order by search",
-				)
-			).map((r) => r.search);
-		const deadline = Date.now() + 20_000;
-		while (
-			(await remaining()).includes("old-done") &&
-			Date.now() < deadline
-		) {
-			await new Promise((r) => setTimeout(r, 200));
-		}
-		expect(await remaining()).toEqual([
-			"canceled-future",
-			"pending",
-			"recent-done",
+		// the rows were stored before the bot started (beforeStart), so the first purge,
+		// 5 bot-minutes after startup, sees them all; the line is logged after its delete
+		await t.bot.waitForOutput(/\[TEat2\] purged 2 completed timed events/);
+		const remaining = (
+			await t.bot.query<{ search: string }>(
+				"select search from timed_events_at2 where search like 'PURGE:%' order by search",
+			)
+		).map((r) => r.search);
+		expect(remaining).toEqual([
+			"PURGE:canceled-future",
+			"PURGE:pending",
+			"PURGE:recent-done",
 		]);
-		expect(t.bot.output()).toContain(
-			"[TEat2] purged 2 completed timed events",
-		);
 	});
 
 	// ------------------------------------------------------------ durable events
