@@ -555,7 +555,7 @@ describe("panels on the wire", () => {
 			expect(wire(mark)).toMatchSnapshot();
 		});
 
-		it("KNOWN BUG: an open overwrite question saves without re-checking who may save there", async () => {
+		it("saving over a server panel checks again who may save there", async () => {
 			const s = setup();
 			const stored = async () =>
 				(
@@ -567,25 +567,29 @@ describe("panels on the wire", () => {
 			const ed = await text(s.general, s.mod, "ip!newpanel");
 			await press(ed, s.mod, "SAVE");
 			await typeIn(ed, s.mod, "SAVE_SERVER", "p");
-			const askOverwrite = async (content: string) => {
-				await press(ed, s.mod, "CONTINUE");
-				await typeIn(ed, s.mod, "SET_CONTENT", content);
-				await press(ed, s.mod, "SAVE");
-				await press(ed, s.mod, "SAVEg,0");
-			};
+			await press(ed, s.mod, "CONTINUE");
+			await typeIn(
+				ed,
+				s.mod,
+				"SET_CONTENT",
+				"after losing Manage Server",
+			);
+			await press(ed, s.mod, "SAVE");
+			await press(ed, s.mod, "SAVEg,0");
 			// here, after losing Manage Server
-			await askOverwrite("after losing Manage Server");
 			s.guild.setRolePermissions(s.mods, Perm.ManageRoles);
 			await settle();
-			expect((await press(ed, s.mod, "OVERWRITE")).type).toBe(7);
-			expect(await stored()).toContain("after losing Manage Server");
+			const refused = await press(ed, s.mod, "OVERWRITE");
+			expect(t.discord.redact(refused.data.content)).toBe(
+				'<:error:<id>> You need permission to manage the bot to save to this server. ("manage server" permission)',
+			);
+			expect(await stored()).not.toContain("after losing Manage Server");
 			// from another server, where the mod is a member without permissions
 			s.guild.setRolePermissions(
 				s.mods,
 				Perm.ManageGuild | Perm.ManageRoles,
 			);
 			await settle();
-			await askOverwrite("from another server");
 			const other = t.discord.createGuild();
 			const otherChannel = other.addChannel("general");
 			other.addMember(s.mod);
@@ -596,8 +600,11 @@ describe("panels on the wire", () => {
 				s.mod,
 				named(rowsOf(ed), "OVERWRITE"),
 			);
-			expect(forged.type).toBe(7);
-			expect(await stored()).toContain("from another server");
+			expect(forged.data.content).toBe(refused.data.content);
+			expect(await stored()).not.toContain("after losing Manage Server");
+			// and in the server itself, with Manage Server, it saves
+			expect((await press(ed, s.mod, "OVERWRITE")).type).toBe(7);
+			expect(await stored()).toContain("after losing Manage Server");
 		});
 
 		it("a server command can't take the name of any built-in command", async () => {

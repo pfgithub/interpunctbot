@@ -456,9 +456,7 @@ function saveScreen(
 				if (name.length > 60)
 					return err("Name must be at most 60 characters");
 				if (owner === "guild" && !(await managesBot(ctx)))
-					return err(
-						'You need permission to manage the bot to save to this server. ("manage server" permission)',
-					);
+					return err(NO_SERVER_SAVE);
 				const ownerId = owner === "guild" ? ctx.guild!.id : ctx.user.id;
 				const previous = await panelListing(ownerId, name);
 				if (previous) {
@@ -634,13 +632,25 @@ function saveScreen(
 	};
 }
 
-/** Saves over the panel `name` of `ownerId`. */
+const NO_SERVER_SAVE =
+	'You need permission to manage the bot to save to this server. ("manage server" permission)';
+
+/**
+ * Saves over the panel `name` of `ownerId`: the member's own, or this server's if they
+ * manage the bot now (the owner comes from the stored state, which may be older than
+ * their permissions, or from another server).
+ */
 async function save(
 	state: EditorState,
 	ownerId: string,
 	name: string,
 	ctx: Ctx,
 ): Promise<EditorUpdate> {
+	if (
+		ownerId !== ctx.user.id &&
+		(ownerId !== ctx.guild!.id || !(await managesBot(ctx)))
+	)
+		return err(NO_SERVER_SAVE);
 	const now = ctx.now();
 	await overwritePanel(ownerId, name, ctx.user.id, now, savedPanel(state));
 	return markSaved(
