@@ -188,8 +188,6 @@ const EMOJI: { [key: string]: string } = {
 	success: "✅",
 	failure: "❌",
 	warning: "⚠️",
-	admins: "⚙️",
-	emoji: "🙂",
 };
 
 function exampleMessage(who: "you" | "bot", contentDiscordMD: string): string {

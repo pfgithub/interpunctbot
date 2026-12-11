@@ -22,16 +22,12 @@ export type DiscordOpts = {
 	atme: string;
 };
 
-const emoji: { [key: string]: [string, string, string?] } = nullProto({
+/** The emojis {Emoji|name} can show: name → [":name:", id]. */
+const emoji: { [key: string]: [string, string] } = nullProto({
 	success: [":success:", "508840840416854026"],
 	failure: [":failure:", "508841130503438356"],
 	warning: [":warning:", "508842207089000468"],
-	emoji: [":emoji:", "685668888842993833", "surround"],
-	admins: [":gear~1:", "646624018643943425"],
 	sub10: [":sub10:", "443555771972845568"],
-	sub15: [":sub15:", "443555772031434763"],
-	sub20: [":sub20:", "443555771783839747"],
-	"📬": [":mailbox_with_mail:", "738493505885831280"], // hmm
 });
 
 let globalSummaryDepth = 0;
@@ -107,23 +103,17 @@ const emojiCmd = {
 		}
 	},
 	discord: (args) => {
-		const [emojiname, emojiid, surround] = emoji[arg(args, 0).raw] || [
+		const [emojiname, emojiid] = emoji[arg(args, 0).raw] || [
 			":err_no_emoji:",
 			"err_no_emoji",
 		];
-		if (surround) {
-			return `\`<${emojiname}${emojiid}>\``;
-		}
 		return `<${emojiname}${emojiid}>`;
 	},
 	md: (args) => {
-		const [emojiname, emojiid, surround] = emoji[arg(args, 0).raw] || [
+		const [emojiname, emojiid] = emoji[arg(args, 0).raw] || [
 			":err_no_emoji:",
 			"err_no_emoji",
 		];
-		if (surround) {
-			return `\`![${emojiname}](${emojiid})\``;
-		}
 		return `![${emojiname}](${emojiid})`;
 	},
 } satisfies DGCommand;
