@@ -85,6 +85,91 @@ describe("text arguments", () => {
 		);
 	});
 
+	it("role with fuzzy: a name that matches no role exactly is looked up by similar names, highest role first", () => {
+		const fuzzyGuilds = fakeGuildState("100", [
+			guildPayload({
+				id: "3",
+				ownerId: "9",
+				roles: [
+					role("3", "@everyone", 0, 0n),
+					role("44444444444444441", "Gold Pot", 1, 0n, true),
+					role("44444444444444442", "Golden", 2, 0n, true),
+					role("44444444444444443", "Moderator", 3, 0n, true),
+					role("44444444444444444", "Mod", 3, 0n, true),
+				],
+				channels: [],
+			}),
+		]);
+		const r = arg.role({ description: "", fuzzy: true });
+		const at = (input: string) =>
+			r.fromText(input, { guildId: "3", guilds: fuzzyGuilds });
+		// an exact name still wins
+		expect(at("mod")).toEqual({
+			value: { id: "44444444444444444", name: "Mod" },
+			rest: "",
+		});
+		expect(at("moderater")).toEqual({
+			value: { id: "44444444444444443", name: "Moderator" },
+			rest: "",
+		});
+		const gold = at("gold");
+		expect((gold as ArgError).page).toBe("/arg/role/multiple-found");
+		expect((gold as ArgError).details).toBe(
+			"There are 2 roles with names similar to gold. Either be more specific or use a Role ID.\n> @Golden (`44444444444444442`), @Gold Pot (`44444444444444441`)",
+		);
+		expect(page(at("xyz"))).toBe("/arg/role/not-found");
+		// without fuzzy, only exact names
+		expect(
+			page(
+				arg.role({ description: "" }).fromText("moderater", {
+					guildId: "3",
+					guilds: fuzzyGuilds,
+				}),
+			),
+		).toBe("/arg/role/not-found");
+	});
+
+	it("oneOf: one of the values in any case, then the rest", () => {
+		const o = arg.oneOf({
+			description: "",
+			values: { always: "Everyone", never: "Hidden" },
+		});
+		expect(text(o, "NEVER more")).toEqual({ value: "never", rest: "more" });
+		const bad = text(o, "sometimes");
+		expect((bad as ArgError).page).toBe("/arg/enum/not-found");
+		expect((bad as ArgError).details).toBe(
+			"Expected always | never, got sometimes",
+		);
+		expect((text(o, "") as ArgError).details).toBe(
+			"Expected always | never",
+		);
+		expect(o.option()).toEqual({
+			type: 3,
+			description: "",
+			required: true,
+			choices: [
+				{ name: "Everyone", value: "always" },
+				{ name: "Hidden", value: "never" },
+			],
+		});
+		expect(
+			o.fromSlash(
+				{ type: 3, name: "to", value: "always" },
+				undefined,
+				scope,
+			),
+		).toBe("always");
+		expect(
+			page(
+				o.fromSlash(
+					{ type: 3, name: "to", value: "x" },
+					undefined,
+					scope,
+				),
+			),
+		).toBe("/arg/enum/not-found");
+	});
+
 	it("user: the first id; word; words; optional", () => {
 		expect(
 			text(arg.user({ description: "" }), "<@!12345678901234567> x"),

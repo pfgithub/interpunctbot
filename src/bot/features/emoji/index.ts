@@ -57,6 +57,7 @@ const restrict = command({
 		role: arg.role({
 			description:
 				"The role that can use the emoji (mention, name or ID)",
+			fuzzy: true,
 		}),
 	},
 	requires: MANAGE_EMOJI,

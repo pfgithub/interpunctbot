@@ -112,18 +112,18 @@ export interface Ctx {
 	readonly discord: DiscordFacade;
 	/** Persistent elements' storage, used by `element.create`. */
 	readonly elements: ElementStore;
-	/** The docs pages, for help. */
-	readonly docs: DocsLookup;
 	/** Runs `event` later with `payload` (timers.ts); only in a guild. */
 	schedule<P>(
 		event: TimedEvent<P>,
 		payload: P,
 		opts: ScheduleOpts,
 	): Promise<void>;
+	/** The docs pages, for help and for answers that quote one (docsError) */
+	readonly docs: DocsLookup;
 	now(): number;
 }
 
-/** Docs pages (DG markup until Phase 5), for argument errors and help. */
+/** Docs pages (DG markup until Phase 5), for argument errors, help and docsError. */
 export interface DocsLookup {
 	/** a page's summaries */
 	page(path: string): { usage: string; description: string } | undefined;
@@ -187,9 +187,9 @@ export function makeCtx(
 		guilds: runtime.guilds,
 		discord: runtime.discord,
 		elements: runtime.elements,
-		docs: runtime.docs,
 		schedule: (event, payload, opts) =>
 			schedule(runtime, at.guildId, event, payload, opts),
+		docs: runtime.docs,
 		now: () => runtime.now(),
 	};
 }

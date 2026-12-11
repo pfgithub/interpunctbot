@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { useBot, dbJson } from "../harness/bot";
+import { savedGame } from "../harness/games";
 import {
 	Perm,
 	type FakeChannel,
@@ -203,14 +204,9 @@ describe("buttons & panels", () => {
 			`);
 
 			// the game is stored in the games table
-			const games = await t.bot.query<{ data: string }>(
-				"select data from games",
-			);
-			expect(
-				games
-					.map((row) => dbJson(row.data))
-					.some((d) => d.kind === "TTT" && d.state.mode === "won"),
-			).toBe(true);
+			const game = await savedGame(t.bot, rows);
+			expect(game.kind).toBe("TTT");
+			expect(game.state.mode).toBe("won");
 		});
 
 		it("clicking an old (stale) button", async () => {

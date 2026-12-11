@@ -33,7 +33,6 @@ import { isFirstProcess } from "./transport/edge-client";
 import { framework } from "./bot/framework/runtime";
 import { ping } from "./slash/ping";
 import { play } from "./slash/play";
-import { set } from "./slash/set";
 import { msgs } from "./slash/msgs";
 import { slowmode } from "./slash/slowmode";
 import { purge } from "./slash/purge";
@@ -992,7 +991,6 @@ export type SlashCommandRouter = { [key: string]: SlashCommandRoute };
 const slash_command_router: SlashCommandRouter = {
 	ping,
 	play,
-	set,
 	msgs,
 	slowmode,
 	purge,

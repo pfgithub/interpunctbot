@@ -202,19 +202,18 @@ describe("help", () => {
 		`);
 	});
 
-	it("KNOWN BUG: /help shows a subcommand without an explicit route as text-only", async () => {
-		// /set prefix exists, but its usage line shows the text form
+	it("/help shows a subcommand's slash form", async () => {
 		expect(await slash(setup(), "set prefix")).toMatchInlineSnapshot(`
 			"== **set prefix** ==
-			Usage\\: \`ip!set prefix <prefix>\`
+			Usage\\: \`/set prefix to:<prefix>\`
 			Permissions\\: You need Manage Server, or the bot manager role.
 
-			Set the prefix for running commands. If you ever get stuck, you can always reset the prefix using <@<user:bot>> set prefix ip!
+			Change the prefix for text commands on this server.
 
-			**you**: ip!set prefix !
-			**inter·punct** [BOT]: 
-			> <:success:<id>> Prefix set to !
-			> > Try it out with !test
+			The default is \`ip!\`. A prefix can contain spaces; spaces at the start and end are removed. Mentioning <@<user:bot>> works as a prefix whatever you set, so if you forget yours, use \`@inter·punct set prefix ip!\`. Slash commands don\\'t use a prefix. The text form also works as \`ip!prefix\`, and without a new prefix it tells you the current one.
+
+			**you**: \`/set prefix\`
+			**inter·punct** [BOT]: <:failure:<id>> The current prefix for this server is ip!. To change it, use \`ip!set prefix new\\_prefix\`
 
 			**Full Help**: <https://interpunct.info/help/settings/prefix>"
 		`);

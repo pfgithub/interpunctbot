@@ -2,7 +2,6 @@ import * as Discord from "discord.js";
 import { argumentsMessages } from "./src/messages/arguments";
 import { emojiMessages } from "./src/messages/emoji";
 import { failureMessages } from "./src/messages/failure";
-import { settingsMessages } from "./src/messages/settings";
 import { funMessages } from "./src/messages/fun";
 import { listsMessages } from "./src/messages/lists";
 import { channelsMessages } from "./src/messages/channels";
@@ -95,7 +94,6 @@ export const messages = {
 	arguments: argumentsMessages,
 	emoji: emojiMessages,
 	failure: failureMessages,
-	settings: settingsMessages,
 	fun: funMessages,
 	lists: listsMessages,
 	channels: channelsMessages,

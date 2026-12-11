@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot, dbJson } from "../harness/bot";
+import { savedGame } from "../harness/games";
 import {
 	type FakeChannel,
 	type FakeMessage,
@@ -235,7 +236,10 @@ describe("button games", () => {
 				Try to get 4 in a row in any direction, including diagonal."
 			`);
 			expect(layout(r.data.components)).toEqual(["Rules"]);
-			expect((await lastGame("C4")).state.state.status.s).toBe("winner");
+			expect(
+				(await savedGame(t.bot, r.data.components)).state.state.status
+					.s,
+			).toBe("winner");
 		});
 
 		it("moving out of turn", async () => {
@@ -921,14 +925,9 @@ describe("button games", () => {
 			expect(r.data.content.split("\n")[2]).toMatchInlineSnapshot(
 				`"1️⃣🟫🟫🟫🟫🟫🟦🟦🟦🟦🟦"`,
 			);
-			expect((await lastGame("BTTL")).state.ships).toEqual([
-				false,
-				false,
-				true,
-				true,
-				true,
-				true,
-			]);
+			expect(
+				(await savedGame(t.bot, r.data.components)).state.ships,
+			).toEqual([false, false, true, true, true, true]);
 		});
 
 		it("other users can't touch your board", async () => {

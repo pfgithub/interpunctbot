@@ -20,8 +20,12 @@ describe("welcome / goodbye messages", () => {
 	) {
 		const start = t.discord.mark();
 		t.discord.userSends(s.config, user, cmd);
-		await t.discord.waitForBotMessage(s.config, { after: start });
-		// give follow-up warnings a moment, then collect everything sent in #config
+		// warnings come first; the command ends with its success or error reply
+		await t.discord.waitForBotMessage(s.config, {
+			after: start,
+			match: /^(?!<@\d+>, <:warning:)/,
+		});
+		// and nothing after it
 		await new Promise((r) => setTimeout(r, 150));
 		return t.discord
 			.callsSince(

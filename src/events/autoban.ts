@@ -2,10 +2,14 @@ import * as Discord from "discord.js";
 import { Routes } from "discord.js";
 import * as d from "discord-api-types/v10";
 import client, { guildState } from "../../bot";
-import { safe } from "../../messages";
+import { autobanWords } from "../bot/features/autoban/storage";
 import type Database from "../Database";
 
-/** Name screening (`ip!autoban`): bans a member who joined with a screened word in their name. */
+/**
+ * Autoban (`ip!autoban`): bans a member who joined with one of the server's words in
+ * their name. Nothing happens if the bot can't ban them (it doesn't outrank them or lacks
+ * Ban Members). `db` is the instance the welcome message reads next (one row load per join).
+ */
 export async function autobanOnJoin(
 	member: d.GatewayGuildMemberAddDispatchData,
 	db: Database,
@@ -13,31 +17,23 @@ export async function autobanOnJoin(
 	userId: string,
 	name: string,
 ): Promise<void> {
-	const nameParts = (await db.getAutoban()).filter((screen) =>
+	const nameParts = (await autobanWords(guildId, db)).filter((screen) =>
 		name.toLowerCase().includes(screen.toLowerCase()),
 	);
-	if (nameParts.length > 0) {
-		// if any part of name contiains screen. Bannable (discord.js's member.bannable): the
-		// bot outranks them and has Ban Members, from our own guild state
-		const botRoles = guildState.botRoles(guildId);
-		const botPerms =
-			botRoles && client.user
-				? guildState.guildPermissions(guildId, client.user.id, botRoles)
-				: undefined;
-		const bannable =
-			guildState.botOutranks(guildId, userId, member.roles) === true &&
-			botPerms !== undefined &&
-			(botPerms & Discord.PermissionFlagsBits.BanMembers) !== 0n;
-		if (bannable) {
-			await client.rest.put(Routes.guildBan(guildId, userId), {
-				body: {},
-				reason: `Name contains dissallowed words: ${nameParts.join(`, `)}`,
-			});
-		} else {
-			await db.addError(
-				safe`Unable to ban user named ${name}, possibly because interpunct bot does not have permission to ban members.`,
-				"name screening",
-			);
-		}
-	}
+	if (nameParts.length === 0) return;
+	// discord.js's member.bannable, from our own guild state
+	const botRoles = guildState.botRoles(guildId);
+	const botPerms =
+		botRoles && client.user
+			? guildState.guildPermissions(guildId, client.user.id, botRoles)
+			: undefined;
+	const bannable =
+		guildState.botOutranks(guildId, userId, member.roles) === true &&
+		botPerms !== undefined &&
+		(botPerms & Discord.PermissionFlagsBits.BanMembers) !== 0n;
+	if (!bannable) return;
+	await client.rest.put(Routes.guildBan(guildId, userId), {
+		body: {},
+		reason: `Name contains dissallowed words: ${nameParts.join(`, `)}`,
+	});
 }
