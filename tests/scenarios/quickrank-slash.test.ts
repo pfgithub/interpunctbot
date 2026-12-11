@@ -242,7 +242,7 @@ describe("/rank and /quickrank", () => {
 
 			> More Info: <https://interpunct.info/errors/quickrank/name/comma-not-allowed> | pings {"parse":[],"users":[],"roles":[]}",
 			  "[4 flags 64] <:error:<id>> Usage: \`/quickrank add reaction reaction:<emoji> role:<role>\`
-			I need a custom emoji from this server he​re. Pick it from the emoji menu or use its ID.
+			I need a custom emoji from this server here. Pick it from the emoji menu or use its ID.
 
 			More info\\: - Emojis: \`/help command:/arg/emoji\` — Give one of this server\\'s custom emojis.
 			> Command Help: <https://interpunct.info/help/quickrank/reaction>

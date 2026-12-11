@@ -42,7 +42,8 @@ Games are on by default. {Command|fun} turns games and fun commands off for the 
 
 {Heading|Common problems}
 - A button only redraws the game: the game had moved on since its buttons were drawn. Check the game, then press again.
-- "It's not your turn" or "You can't do that.": wait for the other player to move.
-- "Fun is not allowed on this server.": an admin turned games off with {Command|fun}.
+- "This button is no longer active." or "This game no longer exists." → Start a new game.
+- "It's not your turn" or "You can't do that." → Wait for the other player to move.
+- "Fun is not allowed on this server." → Ask an admin to turn games on with {Command|fun}.
 - Trivia needs Add Reactions and Manage Messages in the channel, and goi needs Use External Emojis.`,
 };

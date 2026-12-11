@@ -208,7 +208,7 @@ describe("autodelete (text)", () => {
 				say(s.config, s.owner, "ip!autodelete add " + rest);
 			expect(await add("soon channel #auto")).toMatchInlineSnapshot(`
 				"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete add <duration> <channel, user, role, prefix or textonly> <target>\`
-				I need a length of time he​re, like 10s, 5m or 1h.
+				I need a length of time here, like 10s, 5m or 1h.
 
 				More info\\: - Times: \`ip!help /arg/duration\` — Give a length of time, like 10s, 5m or 1h 30m.
 				> Command Help: <https://interpunct.info/help/autodelete/add>
@@ -225,7 +225,7 @@ describe("autodelete (text)", () => {
 			`);
 			expect(await add("1s channel")).toMatchInlineSnapshot(`
 				"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete add <duration> <channel, user, role, prefix or textonly> <target>\`
-				I need a channel he​re. Type # and pick the channel, or use its ID.
+				I need a channel here. Type # and pick the channel, or use its ID.
 
 				More info\\: - Channels: \`ip!help /arg/channel\` — Give a channel by mentioning it or by its ID.
 				> Command Help: <https://interpunct.info/help/autodelete/add>
@@ -233,7 +233,7 @@ describe("autodelete (text)", () => {
 			`);
 			expect(await add("1s textonly nowhere")).toMatchInlineSnapshot(`
 				"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete add <duration> <channel, user, role, prefix or textonly> <target>\`
-				I need a channel he​re. Type # and pick the channel, or use its ID.
+				I need a channel here. Type # and pick the channel, or use its ID.
 
 				More info\\: - Channels: \`ip!help /arg/channel\` — Give a channel by mentioning it or by its ID.
 				> Command Help: <https://interpunct.info/help/autodelete/add>
@@ -241,7 +241,7 @@ describe("autodelete (text)", () => {
 			`);
 			expect(await add("1s user")).toMatchInlineSnapshot(`
 				"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete add <duration> <channel, user, role, prefix or textonly> <target>\`
-				I need a user he​re. Type @ and pick them, or use their user ID.
+				I need a user here. Type @ and pick them, or use their user ID.
 
 				More info\\: - Users: \`ip!help /arg/user\` — Give a user by mentioning them or by their ID.
 				> Command Help: <https://interpunct.info/help/autodelete/add>
@@ -446,7 +446,7 @@ describe("autodelete (text)", () => {
 			expect(await say(s.config, s.owner, "ip!autodelete remove first"))
 				.toMatchInlineSnapshot(`
 					"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete remove <rule number>\`
-					I need a number he​re, written with digits, like 25.
+					I need a number here, written with digits, like 25.
 
 					More info\\: - Numbers: \`ip!help /arg/number\` — Give a number, like 25.
 					> Command Help: <https://interpunct.info/help/autodelete/remove>
@@ -455,7 +455,7 @@ describe("autodelete (text)", () => {
 			expect(await say(s.config, s.owner, "ip!autodelete remove"))
 				.toMatchInlineSnapshot(`
 					"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete remove <rule number>\`
-					I need a number he​re, written with digits, like 25.
+					I need a number here, written with digits, like 25.
 
 					More info\\: - Numbers: \`ip!help /arg/number\` — Give a number, like 25.
 					> Command Help: <https://interpunct.info/help/autodelete/remove>

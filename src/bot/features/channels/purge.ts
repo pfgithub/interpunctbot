@@ -111,9 +111,9 @@ export const purge = command({
 		path: "/help/channels/purge",
 		usage: "purge {Required|message count}",
 		description:
-			"Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept. In the text form, your command message is one of them. Messages older than about two weeks are deleted one at a time, which is slower; {Interpunct} shows a progress message meanwhile. {Interpunct} needs Manage Messages in the channel.",
+			"Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.",
 		extendedDescription:
-			'{Heading|Common problems}\n- "…does not have some of the permissions it needs to run this command": give {Interpunct} Manage Messages in the channel.',
+			'In the text form, your command message is one of them. Messages older than about two weeks are deleted one at a time, which is slower; {Interpunct} shows a progress message meanwhile. {Interpunct} needs Manage Messages in the channel.\n\n{Heading|Common problems}\n- "…does not have some of the permissions it needs to run this command" → Give {Interpunct} Manage Messages in the channel.',
 		examples: [
 			{
 				in: "purge 4",

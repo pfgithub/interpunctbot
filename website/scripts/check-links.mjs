@@ -35,6 +35,17 @@ function exists(urlPath) {
 	);
 }
 
+// Hidden pages (removed-command notices, owner and debug commands): help in Discord shows
+// them without a link, so nothing may link to them. Their old URLs redirect elsewhere (2.),
+// so a link to one would resolve: refuse it here instead.
+const hiddenPages = JSON.parse(
+	readFileSync(
+		path.join(here, "../src/generated/hidden-pages.json"),
+		"utf-8",
+	),
+);
+const hidden = new Set(hiddenPages);
+
 function check(link, from) {
 	if (/^(mailto:|data:|javascript:|#)/.test(link)) return;
 	const abs =
@@ -44,7 +55,9 @@ function check(link, from) {
 		return;
 	}
 	if (!abs.startsWith("/")) return; // relative links: the generator and layout don't produce them
-	if (!exists(abs)) problems.push(`${from}: broken link ${link}`);
+	const p = decodeURI(abs.split(/[?#]/)[0]).replace(/\/?$/, "/");
+	if (hidden.has(p)) problems.push(`${from}: link to hidden page ${link}`);
+	else if (!exists(abs)) problems.push(`${from}: broken link ${link}`);
 }
 
 // 1. every link and resource in the built site
@@ -75,6 +88,13 @@ for (const [from, to] of Object.entries(redirects)) {
 		problems.push(`redirect ${from} was not generated`);
 	check(to, "redirects.json " + from);
 }
+// every hidden page redirects to a public one: hidden pages used to be on the website, and
+// old bot replies in Discord link to them
+for (const p of hiddenPages)
+	if (!Object.hasOwn(redirects, p.replace(/\/$/, "")))
+		problems.push(
+			`hidden page ${p} has no redirect in redirects.json (point it at the nearest public page)`,
+		);
 
 // 3. every docs page the bot can link to ("Full Help" links, error docs)
 const botPages = JSON.parse(
@@ -86,14 +106,12 @@ for (const p of botPages) check(p, "bot-pages.json");
 const stripComments = (s) =>
 	s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
 const sources = [
-	...walk(path.join(repo, "src")).filter(
-		(f) => /\.ts$/.test(f) && !f.includes(`${path.sep}docs${path.sep}`),
-	),
+	...walk(path.join(repo, "src")).filter((f) => /\.ts$/.test(f)),
 	path.join(repo, "index.ts"),
 ];
 // docs-path-shaped strings that aren't links, or known gaps outside the docs work (none now)
 const NOT_LINKS = new Set([]);
-const pages = new Set(botPages);
+const pages = new Set([...botPages, ...hiddenPages]);
 for (const file of sources) {
 	const src = stripComments(readFileSync(file, "utf-8"));
 	const rel = path.relative(repo, file);

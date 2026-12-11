@@ -66,6 +66,8 @@ Usage placeholders are short lowercase nouns: `{Required|message count}`, `{Opti
 - 1–3 per command, the common case first. Each is a realistic input and what the user sees.
 - Prefer recorded examples (`src/docs/examples.ts`): the docs build runs them against the real bot, so the reply is never wrong. A hand-written `out` must match the bot's real reply (check the command's scenario test).
 - Use example names that read naturally: `#general`, `@Moderators`, `@Mee6`, `10m`. No real user IDs, no invented statistics.
+- The website build fails when a command has no example (`src/docs/exampleCheck.ts`). A command that really can't have one says why in `docs.noExamples`.
+- Removed-command notices and owner or debug commands set `docs.hidden`: they stay out of the website and its lists, and `help` still shows them in Discord. Nothing public may link to a hidden page. A page that was on the website before it was hidden keeps its URL working: add a redirect to the nearest public page in `website/redirects.json` (the link checker requires one for every hidden page).
 
 ## Guide and category pages
 

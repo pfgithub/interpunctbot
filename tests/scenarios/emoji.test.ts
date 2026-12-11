@@ -103,7 +103,7 @@ describe("emoji", () => {
 		expect(await cmd(s.channel, s.owner, "ip!emoji unrestrict"))
 			.toMatchInlineSnapshot(`
 				"<@<user:owner>>, <:error:<id>> Usage: \`ip!emoji unrestrict <emoji> [role]\`
-				I need a custom emoji from this server he​re. Pick it from the emoji menu or use its ID.
+				I need a custom emoji from this server here. Pick it from the emoji menu or use its ID.
 
 				More info\\: - Emojis: \`ip!help /arg/emoji\` — Give one of this server\\'s custom emojis.
 				> Command Help: <https://interpunct.info/help/emoji/unrestrict>
@@ -112,7 +112,7 @@ describe("emoji", () => {
 		expect(await cmd(s.channel, s.owner, "ip!emoji unrestrict :pog:"))
 			.toMatchInlineSnapshot(`
 				"<@<user:owner>>, <:error:<id>> Usage: \`ip!emoji unrestrict <emoji> [role]\`
-				I need a custom emoji from this server he​re. Pick it from the emoji menu or use its ID.
+				I need a custom emoji from this server here. Pick it from the emoji menu or use its ID.
 
 				More info\\: - Emojis: \`ip!help /arg/emoji\` — Give one of this server\\'s custom emojis.
 				> Command Help: <https://interpunct.info/help/emoji/unrestrict>
@@ -126,7 +126,7 @@ describe("emoji", () => {
 			),
 		).toMatchInlineSnapshot(`
 			"<@<user:owner>>, <:error:<id>> Usage: \`ip!emoji unrestrict <emoji> [role]\`
-			I need a custom emoji from this server he​re. Pick it from the emoji menu or use its ID.
+			I need a custom emoji from this server here. Pick it from the emoji menu or use its ID.
 
 			More info\\: - Emojis: \`ip!help /arg/emoji\` — Give one of this server\\'s custom emojis.
 			> Command Help: <https://interpunct.info/help/emoji/unrestrict>

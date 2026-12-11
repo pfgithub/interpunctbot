@@ -185,9 +185,9 @@ Write a number followed by a unit, like {Code|10s}, {Code|5 minutes} or {Code|1.
 Units don't depend on case. Each line lists every spelling that works.
 
 - Milliseconds: ms, milisecond, miliseconds
-- Seconds: s, sec, second, seconds
-- Minutes: m, min, minute, minutes
-- Hours: h, hr, hour, hours
+- Seconds: s, sec, secs, second, seconds
+- Minutes: m, min, mins, minute, minutes
+- Hours: h, hr, hrs, hour, hours
 - Days: d, day, days
 - Weeks: w, week, weeks
 - Months (30.44 days): mo, month, months

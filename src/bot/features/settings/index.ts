@@ -15,7 +15,7 @@ export const settings: Feature = {
 			path: "/help/configuration",
 			title: "Configuration",
 			summary:
-				"Set the prefix, who manages the bot, and who sees error messages",
+				"Set the prefix, who manages inter·punct, and who sees error messages.",
 			body: `{Title|Configuration}
 These settings change how {Interpunct} works on your whole server. Changing them needs Manage Server or the bot manager role.
 

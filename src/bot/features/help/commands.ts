@@ -55,7 +55,7 @@ const help = command({
 		description:
 			"Show help for a command or topic, or the list of topics. Give a command name, like {Code|purge} or {Code|ticket welcome}, or a topic, like {Code|autodelete}. With nothing, it shows the list of topics.",
 		extendedDescription:
-			'{Heading|Common problems}\n- "That help page could not be found": type the command without the prefix or slash, in lowercase: {Code|help purge}, not {Code|help /purge} or {Code|help Purge}.',
+			'{Heading|Common problems}\n- "That help page could not be found" → Type the command without the prefix or slash: {Code|help purge}, not {Code|help /purge}.',
 		examples: [
 			{
 				in: "help purge",
@@ -85,16 +85,14 @@ const help = command({
 			);
 		}
 		const body = await render(ctx, ctx.docs.body(path) ?? "");
-		const link =
-			docsURL(path) + (ctx.surface === "text" ? "?syntax=text" : "");
-		return reply(
-			raw(
-				(body + "\n\n**Full Help**: <" + link + ">").replace(
-					/\n\n+/g,
-					"\n\n",
-				),
-			),
-		);
+		// a hidden page isn't on the website
+		const link = ctx.docs.page(path)?.hidden
+			? ""
+			: "\n\n**Full Help**: <" +
+				docsURL(path) +
+				(ctx.surface === "text" ? "?syntax=text" : "") +
+				">";
+		return reply(raw((body + link).replace(/\n\n+/g, "\n\n").trimEnd()));
 	},
 });
 

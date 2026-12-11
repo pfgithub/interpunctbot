@@ -39,7 +39,7 @@ Fun commands and games are on by default. To turn them off for the whole server:
 {CmdSummary|sendmsg}
 {CmdSummary|editmsg}
 {CmdSummary|viewmsgsource}
-Right-click (or tap and hold) a message, then Apps → interpunct, for a menu of these: Edit on my messages, View source on any message.
+Right-click (or tap and hold) a message, then Apps → interpunct, to edit one of {Interpunct}'s messages or view a message's source.
 
 {Heading|Just for fun}
 {CmdSummary|ping}
@@ -53,7 +53,7 @@ Right-click (or tap and hold) a message, then Apps → interpunct, for a menu of
 {CmdSummary|small}
 
 {Heading|Common problems}
-- "Fun is not allowed on this server.": an admin turned fun off with {Command|fun}.
+- "Fun is not allowed on this server." → Ask an admin to turn fun on with {Command|fun}.
 - A reminder never arrived: {Interpunct} sends reminders by DM, so you need DMs from server members allowed in a server you share with {Interpunct}.`,
 	),
 	page(

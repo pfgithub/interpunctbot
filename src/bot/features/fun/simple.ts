@@ -68,7 +68,12 @@ const needle = command({
 			"Find the one needle hidden among the spoiler-tagged haystacks.",
 		extendedDescription:
 			"Open the spoilers until you find the one that shows \\|\\|\\|\\|\\|.",
-		examples: [],
+		examples: [
+			{
+				in: "needle",
+				out: "Find the needle (\\|): (then 190 spoilers, one of them the needle)",
+			},
+		],
 	},
 	args: {},
 	requires: fun,
@@ -94,7 +99,12 @@ const bubblewrap = command({
 		usage: "bubblewrap",
 		description: "Post a sheet of bubble wrap to pop by opening spoilers.",
 		extendedDescription: "One of the 80 bubbles says Pöp.",
-		examples: [],
+		examples: [
+			{
+				in: "bubblewrap",
+				out: "10 rows of Pop spoilers to open",
+			},
+		],
 	},
 	args: {},
 	requires: fun,
@@ -186,7 +196,12 @@ const load = command({
 			"Show a fake loading message for about 30 seconds, then your message.",
 		extendedDescription:
 			"{Interpunct} deletes your command message if it can, then edits its reply a few times before showing your text.",
-		examples: [],
+		examples: [
+			{
+				in: "load done!",
+				out: '"Just one moment...", then "This is taking a bit longer than expected...", then "Please wait, fetching results...", and after about 30 seconds: done!',
+			},
+		],
 	},
 	args: {
 		text: arg.words({ description: "What to show when loading finishes" }),
@@ -482,7 +497,12 @@ const inspirobot = command({
 		usage: "inspirobot",
 		description: "Post a random inspirational poster from inspirobot.me.",
 		extendedDescription: "The text form also answers to inspireme.",
-		examples: [],
+		examples: [
+			{
+				in: "inspireme",
+				out: "(an image, inspiration.png)",
+			},
+		],
 	},
 	args: {},
 	requires: fun,

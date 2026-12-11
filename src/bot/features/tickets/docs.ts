@@ -13,11 +13,14 @@ export const docsPages: DocsPage[] = [
 This guide sets up tickets from nothing. You need Manage Server (or the bot manager role) to run the ticket commands.
 
 {Heading|1. Create the ticket category}
-Create a category for tickets, for example TICKETS. {Interpunct} creates every ticket channel inside it. Set its permissions in the category's Edit Category → Permissions:
+Create a category for tickets, for example TICKETS. {Interpunct} creates every ticket channel inside it. Each ticket copies the category's overwrites when it's created and adds one for the member who opened it.
+
+{Interpunct} must itself have every permission that the category's overwrites turn on, or Discord refuses to create the ticket. Giving {Interpunct} Administrator avoids this.
+
+Set the overwrites in the category's Edit Category → Permissions:
 - @everyone: turn off View Channel. Don't turn off Send Messages: members need it in their ticket.
 - {Interpunct} (its own role): turn on View Channel and Manage Channels.
 - Your staff role, for example {Role|Moderators}: turn on View Channel, so staff see every ticket.
-Each ticket copies these permissions when it's created and adds one for the member who opened it. {Interpunct} must itself have every permission these overwrites turn on, or Discord refuses to create the ticket; giving {Interpunct} Administrator avoids this.
 
 {Heading|2. Tell inter·punct about the category}
 {ExampleUserMessage|ticket category TICKETS}
@@ -26,7 +29,7 @@ Give the category's name (any capitalization) or its ID; with the slash command,
 {Heading|3. Post the invitation}
 In the channel where members should open tickets, for example {Channel|support}, post a button:
 {ExampleUserMessage|createticketbtn Open a ticket}
-Members click it, and {Interpunct} answers them privately with a link to their new ticket. With the button, skip to step 6.
+Members click it, and {Interpunct} answers them privately with a link to their new ticket. Click it once to open a test ticket, then skip to step 6.
 
 Or use a message that members react to. Post it, for example:
 {ExampleUserMessageNoPfx|React 📬 to open a ticket.}
@@ -66,13 +69,13 @@ Not yet. If you want this, ask in the {Link|https://interpunct.info/support|supp
 		summary: "Let members open a private channel to talk to your staff.",
 		body: `{Title|Tickets}
 
-Tickets give each member who asks for help their own private channel, which only they and your staff can see. A member clicks a button (or reacts to an invitation message), {Interpunct} creates a channel for them in a category you choose, and when you're done, anyone in the ticket can close it.
+Tickets give each member who asks for help their own private channel, which only they and your staff can see. A member clicks a button or reacts to an invitation message. {Interpunct} then creates a channel for them in a category you choose. When you're done, anyone in the ticket can close it.
 
 {Heading|What members see}
 - They click the button, or react to the invitation message. {Interpunct} opens a channel named ticket-(their user ID); with a reaction, it removes their reaction.
 - The ticket starts with a mention of them and your welcome message, with a Close button under it.
 - Asking again while their ticket is open doesn't open a second one: {Interpunct} mentions them in the ticket they already have.
-- When someone presses Close (or reacts 🗑️), {Interpunct} renames the channel to closing-…, says who closed it, and deletes the channel after the delete time (1 minute unless you change it).
+- When someone presses Close (or reacts 🗑️), {Interpunct} renames the channel to closing-… and says who closed it. It deletes the channel after the delete time (1 minute unless you change it).
 
 {Heading|Set it up}
 Follow the step-by-step guide: {LinkDocs|/help/ticket/setup}. In short:
@@ -95,9 +98,11 @@ Follow the step-by-step guide: {LinkDocs|/help/ticket/setup}. In short:
 {CmdSummary|ticket disable}
 
 {Heading|Common problems}
-- Nothing happens when a member clicks the button or reacts: {Interpunct} couldn't create the channel. Check that it has View Channel and Manage Channels in the ticket category, and that it has every permission the category's overwrites allow (Discord doesn't let a bot copy an overwrite for a permission it doesn't have).
+- Nothing happens when a member clicks the button or reacts: {Interpunct} couldn't create the channel. Discord doesn't let a bot copy an overwrite for a permission it doesn't have. Check that {Interpunct} has:
+  - View Channel and Manage Channels in the ticket category
+  - every permission that the category's overwrites turn on
 - "The ticket category is full" → Discord allows 50 channels in a category. Delete old tickets, or set another category with {Command|ticket category}.
-- Your staff can't see new tickets: allow View Channel for the staff role on the category. A ticket copies the category's permissions when it's created, so tickets opened before the change keep the old ones.
+- Your staff can't see new tickets: turn on View Channel in the staff role's overwrite on the category. A ticket copies the category's permissions when it's created, so tickets opened before the change keep the old ones.
 - The ticket says "No join message has been set": set one with {Command|ticket welcome}.
 - A ticket stays as closing-…: press Close or react 🗑️ again.
 - Close or 🗑️ does nothing: they only work in channels of the ticket category whose names start with ticket- or closing-, and only while tickets are set up.

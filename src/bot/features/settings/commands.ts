@@ -157,7 +157,7 @@ const showErrors = command({
 		usage: "set showerrors {Required|always, admins or never}",
 		description: "Choose who sees error messages from text commands.",
 		extendedDescription:
-			"always (Everyone in the slash form) shows errors to everyone; admins shows them only to members with Manage Server or the bot manager role; never (Hidden) shows them to nobody. The default is always. With never, a text command that fails does nothing visible. Slash commands always show their errors, privately, to the person who used them. The text form also works as {Command|set show errors}.",
+			"- always (Everyone in the slash form): everyone sees errors. This is the default.\n- admins: only members with Manage Server or the bot manager role see them.\n- never (Hidden): nobody sees them.\n\nWith never, a text command that fails does nothing visible. Slash commands always show their errors, privately, to the person who used them. The text form also works as {Command|set show errors}.",
 		examples: [
 			{
 				in: "set showerrors admins",
@@ -204,7 +204,7 @@ const showUnknownCommand = command({
 		usage: "set showunknowncommand {Required|always, admins or never}",
 		description: "Choose who is told when a text command doesn't exist.",
 		extendedDescription:
-			'always (Everyone) replies to everyone; admins replies only to members with Manage Server or the bot manager role; never (Hidden) ignores unknown commands. The default is always. Text that starts with the prefix followed by something other than a letter, like {Code|ip!$10}, is always ignored. The text form also works as {Command|set show unknown command}.\n\n{Heading|Common problems}\n- Another bot uses the same prefix and {Interpunct} keeps saying "Command not found": set this to never, or change the prefix.',
+			'- always (Everyone): {Interpunct} replies to everyone. This is the default.\n- admins: it replies only to members with Manage Server or the bot manager role.\n- never (Hidden): it ignores unknown commands.\n\nText that starts with the prefix followed by something other than a letter, like {Code|ip!$10}, is always ignored. The text form also works as {Command|set show unknown command}.\n\n{Heading|Common problems}\n- Another bot uses the same prefix and {Interpunct} keeps saying "Command not found" → Set this to never, or change the prefix.',
 		examples: [
 			{
 				in: "set showunknowncommand never",
@@ -235,7 +235,7 @@ const manageBotRole = command({
 		usage: "set managebotrole {Required|role}",
 		description: "Let members with a role change inter·punct's settings.",
 		extendedDescription:
-			"Members with the role can use every command that needs Manage Server or the bot manager role, including this one. There is one bot manager role: setting another replaces it. There's no way to remove the setting yet; set it to a role nobody has. In the text form you can give the role by mention, ID or name.\n\n{Heading|Common problems}\n- \"You need permisison to {Code|Manage Server} or the role @bot managers\": you don't have the role; ask an admin.",
+			'Members with the role can use every command that needs Manage Server or the bot manager role, including this one. There is one bot manager role: setting another replaces it. There\'s no way to remove the setting yet; set it to a role nobody has. In the text form you can give the role by mention, ID or name.\n\n{Heading|Common problems}\n- "You need permisison to {Code|Manage Server} or the role @bot managers" → Ask an admin to give you the role.',
 		examples: [
 			{
 				in: "set managebotrole @bot managers",

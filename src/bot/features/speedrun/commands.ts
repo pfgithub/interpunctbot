@@ -23,13 +23,9 @@ import { clearDefault, getDefault, setDefault } from "./storage";
 
 const MORE_INFO = "\n> More Info: <https://interpunct.info/speedrun>";
 
-const categoryArg = () =>
-	arg.optional(
-		arg.words({
-			description:
-				"A full-game category, like Any% (leave empty for the default category)",
-		}),
-	);
+const categoryArg = (
+	description = "A full-game category, like Any% (leave empty for the default category)",
+) => arg.optional(arg.words({ description }));
 
 /** Category names match without case, with or without a % at the end. */
 function sameCategory(a: string, b: string): boolean {
@@ -168,7 +164,7 @@ const leaderboard = command({
 		description:
 			"Show the run in a given place on the server's speedrun leaderboard. Shows one run: time, runner, category and comment. Without a category, uses the server's default category.",
 		extendedDescription:
-			'{Heading|Common problems}\n- "I need a number here": write the place as digits, without # or "nd": {Code|leaderboard 2}, not {Code|leaderboard #2}.',
+			'{Heading|Common problems}\n- "I need a number here" → Write the place as digits, without # or "nd": {Code|leaderboard 2}, not {Code|leaderboard #2}.',
 		examples: [
 			{
 				in: "leaderboard 2",
@@ -290,7 +286,7 @@ const set = command({
 		description:
 			"Choose the speedrun.com game and default category for the speedrun commands. Replaces the game set before. Category names don't depend on case and the % is optional.",
 		extendedDescription:
-			'{Heading|Common problems}\n- "No games found for the abbreviation …": remove anything after the game\'s name in the link (a trailing / or ?…).',
+			'{Heading|Common problems}\n- "Usage: …speedrun set https://speedrun.com/mygame My Category" → Give the game\'s page address, then a category. Remove a / at the end of the address.\n- "No games found for the abbreviation …" → Remove anything after the game\'s name in the address (like ?…), or give only the short name from the address, like {Code|celeste}.',
 		examples: [
 			{
 				in: "speedrun set https://www.speedrun.com/celeste any%",
@@ -304,7 +300,7 @@ const set = command({
 			description:
 				"The game's speedrun.com page, like https://www.speedrun.com/celeste, or its short name",
 		}),
-		category: categoryArg(),
+		category: categoryArg("The category to show by default, like Any%"),
 	},
 	requires: { guild: true, runner: ["manage_bot"] },
 	async run(ctx, { page, category: categoryName = "" }) {

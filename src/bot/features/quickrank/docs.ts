@@ -11,7 +11,11 @@ export const docsPages: DocsPage[] = [
 		summary: "Let moderators give ranks with one command or a reaction.",
 		body: `{Title|Quickrank}
 
-Quickrank lets your moderators give members one or more roles quickly: by name with {Command|rank}, or by reacting to the member's message with a rank emoji. A role can also give other roles with it, so ranking someone SUB-10 can give SUB-15 and SUB-20 as well.
+Quickrank lets your moderators give members one or more roles quickly:
+- by name, with {Command|rank}
+- by reacting to the member's message with a rank emoji
+
+A role can also give other roles with it, so ranking someone SUB-10 can give SUB-15 and SUB-20 as well.
 
 {Heading|What it looks like}
 {ExampleUserMessage|rank {Atmention|member} sub-10}
@@ -21,7 +25,10 @@ Or react to the member's message with the rank's emoji, then click the ✅ that 
 In a ticket, the first message has a Rank button: it shows the ranks you can give, and the ones you pick go to the member who opened the ticket.
 
 {Heading|Who can rank}
-Members with Manage Roles, for roles below their highest role, and members with the quickrank role ({Command|quickrank set role}), for any quickrank role. {Interpunct} needs Manage Roles, and its highest role must be above the roles it gives.
+- Members with Manage Roles: the roles below their highest role.
+- Members with the quickrank role ({Command|quickrank set role}): every quickrank role.
+
+{Interpunct} needs Manage Roles, and its highest role must be above the roles it gives.
 
 {Heading|Set it up}
 Follow {LinkDocs|/help/quickrank/setup}.
@@ -38,7 +45,9 @@ Follow {LinkDocs|/help/quickrank/setup}.
 
 {Heading|Common problems}
 - Reacting does nothing: rank emojis must be custom emojis from this server, and you need Manage Roles or the quickrank role.
-- "I can't give that role": move {Interpunct}'s role above the rank roles in Server Settings → Roles.
+- "I can't give that role: it isn't below my highest role." → Move {Interpunct}'s role above the rank roles in Server Settings → Roles.
+- ":x: I do not have permission to manage @role." (after a reaction) → Move {Interpunct}'s role above that role in Server Settings → Roles.
+- ":x: You do not have permission to manage @role." (after a reaction) → You need Manage Roles with your highest role above that role, or the quickrank role.
 - {Command|rank} says it couldn't find the member: they aren't on the server any more.
 - More errors: {LinkDocs|/errors/quickrank}`,
 	},

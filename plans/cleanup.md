@@ -63,11 +63,11 @@ Status: `todo`, `running` (session), `review`, `merged`, `blocked`.
 
 ### Docs content
 
-| id   | task                                                                                                                                                                                                                                                 | status                   |
-| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| DOC1 | Audit all docs content; `plans/docs-style.md`; rewrite the standalone pages (`src/commands/help.ts` guides, `website/src/content/`); per-command improved text in `plans/docs-content.md`. No command files. Merge before G11 (which owns `help.ts`) | merged (review BETTER)   |
-| —    | Every B2/Stage C port copies its commands' entries from `plans/docs-content.md` and follows `plans/docs-style.md` (part of each port's definition of done)                                                                                           | —                        |
-| DOC2 | After Stage C: final docs pass in the framework's docs format; check every port took its entries; the "every command has an example" check                                                                                                           | in review (head 89a7889) |
+| id   | task                                                                                                                                                                                                                                                 | status                                                           |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| DOC1 | Audit all docs content; `plans/docs-style.md`; rewrite the standalone pages (`src/commands/help.ts` guides, `website/src/content/`); per-command improved text in `plans/docs-content.md`. No command files. Merge before G11 (which owns `help.ts`) | merged (review BETTER)                                           |
+| —    | Every B2/Stage C port copies its commands' entries from `plans/docs-content.md` and follows `plans/docs-style.md` (part of each port's definition of done)                                                                                           | —                                                                |
+| DOC2 | After Stage C: final docs pass in the framework's docs format; check every port took its entries; the "every command has an example" check                                                                                                           | merged (review: BETTER; 1 must-fix fixed); DOC3 redirects merged |
 
 ### Test reliability
 
@@ -158,6 +158,8 @@ X1: a local server the owner starts with one npm script (`npm run demo`), which 
 - Dependencies for the UI are dev-only. Document it in `tests/README.md` or a short `demo/README.md`. Linux and WSL only; no native Windows support (owner, 2026-12-11).
 
 ## Follow-ups found by tasks
+
+- Owner questions from DOC2 (cleanup-DOC2.md "For the owner"): support link mismatch; CmdSummary full description vs first sentence; page:false slash forms; ip! in slash replies; "here"/"everyone" substring refusal; slash group descriptions.
 
 - D3: dead discord.js leftovers: tests/harness/no-network.cjs undici branch, interaction-replies.test.ts:110 test name, fake-discord.ts comments, plans/framework.md:36/:494; edge policy still allows GET /gateway/bot for bots (review-D2).
 - Owner choice: ip!stats "Serving about N users" could sum GuildState memberCount instead of active users (review-D2 finding 3).

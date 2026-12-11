@@ -164,7 +164,7 @@ describe("command framework", () => {
 		expect(await text(s.general, s.member, "ip!fwtest echo"))
 			.toMatchInlineSnapshot(`
 				"<@<user:member>>, <:error:<id>> Usage: \`ip!fwtest echo <word>\`
-				I need a word he​re.
+				I need a word here.
 
 				More info\\: - Words: \`ip!help /arg/word\` — Give a single word with no spaces.
 				> Command Help: <https://interpunct.info/help/fwtest/echo>
@@ -181,7 +181,7 @@ describe("command framework", () => {
 		expect(await text(s.general, s.owner, "ip!pinbottom nowhere hi"))
 			.toMatchInlineSnapshot(`
 				"<@<user:owner>>, <:error:<id>> Usage: \`ip!pinbottom <channel> [message]\`
-				I need a channel he​re. Type # and pick the channel, or use its ID.
+				I need a channel here. Type # and pick the channel, or use its ID.
 
 				More info\\: - Channels: \`ip!help /arg/channel\` — Give a channel by mentioning it or by its ID.
 				> Command Help: <https://interpunct.info/help/channels/pinbottom>
@@ -190,7 +190,7 @@ describe("command framework", () => {
 		expect(await text(s.general, s.owner, "ip!fwtest channel nowhere 1h"))
 			.toMatchInlineSnapshot(`
 				"<@<user:owner>>, <:error:<id>> Usage: \`ip!fwtest channel <#channel> <duration eg. 10h 5min>\`
-				I need a channel he​re. Type # and pick the channel, or use its ID.
+				I need a channel here. Type # and pick the channel, or use its ID.
 
 				More info\\: - Channels: \`ip!help /arg/channel\` — Give a channel by mentioning it or by its ID.
 				> Command Help: <https://interpunct.info/help/fwtest/channel>

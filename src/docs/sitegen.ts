@@ -10,8 +10,11 @@ import {
 	globalCommandHelp,
 	commandDocsPath,
 	globalDocs,
+	pagelessCommands,
 	type HelpData,
 } from "./registry";
+import { docsExamples } from "./examples";
+import { exampleProblems } from "./exampleCheck";
 import { parseDG } from "./parseDG";
 import { dgToMD } from "./dg";
 import {
@@ -593,8 +596,11 @@ export async function generateSite(outDir: string): Promise<void> {
 	// the previous output
 	await fs.rm(contentDir, { recursive: true, force: true });
 
-	const paths = Object.keys(globalDocs)
-		.filter((p) => !SKIP.has(p))
+	// hidden pages (removed-command notices, owner and debug commands) are only for help
+	// in Discord: a link to one from a page that is generated is a broken link
+	const paths = Object.entries(globalDocs)
+		.filter(([p, page]) => !SKIP.has(p) && !page.hidden)
+		.map(([p]) => p)
 		.sort();
 	const pages: Page[] = [];
 	for (const docsPath of paths) {
@@ -712,10 +718,24 @@ export async function generateSite(outDir: string): Promise<void> {
 		"utf-8",
 	);
 
-	// every page the bot links to (help "Full Help" links, error docs): for the link checker
+	// every page the bot links to (help "Full Help" links, error docs), and the hidden pages
+	// the bot shows without a link: for the link checker
 	await fs.writeFile(
 		path.join(generatedDir, "bot-pages.json"),
 		JSON.stringify(paths.map(siteURL), null, "\t") + "\n",
+		"utf-8",
+	);
+	await fs.writeFile(
+		path.join(generatedDir, "hidden-pages.json"),
+		JSON.stringify(
+			Object.entries(globalDocs)
+				.filter(([, page]) => page.hidden)
+				.map(([p]) => p)
+				.sort()
+				.map(siteURL),
+			null,
+			"\t",
+		) + "\n",
 		"utf-8",
 	);
 
@@ -745,6 +765,28 @@ export async function generateSite(outDir: string): Promise<void> {
 		throw new Error(
 			"sitegen: slash descriptions with docs markup:\n" +
 				markup.join("\n"),
+		);
+	// every command has an example (hand-written, or recorded from src/docs/examples.ts)
+	const noExample = exampleProblems({
+		commands: Object.values(globalCommandHelp).map(({ name, help }) => ({
+			name,
+			hidden: help.hidden,
+			examples: help.examples.length,
+			noExamples: help.noExamples,
+		})),
+		pageless: [...pagelessCommands],
+		pages: Object.entries(globalDocs)
+			.filter(([p]) => !globalCommandHelp[p])
+			.map(([, page]) => ({
+				title: page.summaries.title,
+				body: page.body,
+				hidden: page.hidden,
+			})),
+		recorded: docsExamples.map((e) => e.command),
+	});
+	if (noExample.length)
+		throw new Error(
+			"sitegen: commands without an example:\n" + noExample.join("\n"),
 		);
 	if (missingPages.size)
 		throw new Error(

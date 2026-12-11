@@ -37,7 +37,7 @@ const WORDS = {
 } as const;
 
 const COMMON_PROBLEMS = (which: Which) =>
-	`{Heading|Common problems}\n- "I do not have permissions to send messages in #channel." → give {Interpunct} Send Messages in that channel.\n- "To include arbitrary mentions in the ${which} message, you must have permission to MENTION_EVERYONE." → your mentions were removed. Ask someone with Mention Everyone to set the message.`;
+	`{Heading|Common problems}\n- "I do not have permissions to send messages in #channel." → Give {Interpunct} Send Messages in that channel.\n- "Cannot send messages in a … channel. Please select a text channel." → Pick a text channel.\n- "The message is empty…" → Write a message after the channel. To stop posting one, use {Command|messages remove ${which}}.\n- "To include arbitrary mentions in the ${which} message, you must have permission to MENTION_EVERYONE." → Your mentions were removed. Ask someone with Mention Everyone to set the message.`;
 
 const SET_DOCS: { [which in Which]: CommandDocs } = {
 	welcome: {

@@ -17,8 +17,7 @@ const add = command({
 Manage Server (or the bot manager role) and Manage Messages. {Interpunct} needs Manage Messages in that channel.`,
 		examples: [
 			{
-				in: "autopublish add channel:#news",
-				out: "These types of messages will be automatically published.\n> To remove this rule, `ip!autodelete remove 1`",
+				custom: "{ExampleUserMessageNoPfx|/autopublish add channel:#news}\n{ExampleBotMessage|These types of messages will be automatically published.\n> To remove this rule, `ip!autodelete remove 1`}",
 			},
 		],
 	},
