@@ -5,7 +5,7 @@
 // reactions, transcripts of the bot's own messages).
 
 import { describe, expect, it, vi } from "vitest";
-import { useBot } from "../harness/bot";
+import { dbJson, useBot } from "../harness/bot";
 import {
 	ALL_PERMISSIONS,
 	Perm,
@@ -792,7 +792,7 @@ describe("ticket commands", () => {
 			"select ticket from guilds where id = ?",
 			[s.guild.id],
 		);
-		const ticket = JSON.parse(row.ticket);
+		const ticket = dbJson(row.ticket);
 		ticket.main.enable_assignment = true;
 		await t.bot.query("update guilds set ticket = ? where id = ?", [
 			JSON.stringify(ticket),
@@ -980,7 +980,7 @@ describe("ticket commands", () => {
 			"select ticket from guilds where id = ?",
 			[s.guild.id],
 		);
-		const ticket = JSON.parse(row.ticket);
+		const ticket = dbJson(row.ticket);
 		delete ticket.main.invitation;
 		await t.bot.query("update guilds set ticket = ? where id = ?", [
 			JSON.stringify(ticket),
