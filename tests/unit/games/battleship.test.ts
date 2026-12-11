@@ -44,6 +44,18 @@ describe("battleship rules", () => {
 		expect(shipsLeft(g)).toBe(0);
 	});
 
+	it("KNOWN BUG: a forged direction or ship number fits (a press's custom_id carries them)", () => {
+		const g = emptyGrid();
+		// `put,0,0`: the whole carrier on one square
+		expect(fits(g, 0, 0, [0, 0], 1)).toBe(true);
+		expect(place(g, 0, 0, [0, 0], 1)).toBe(true);
+		expect(g.tiles[0].slice(0, 2).map((t) => t.ship)).toEqual([1, 0]);
+		// `put,2,0`: a carrier with gaps
+		expect(fits(g, 0, 1, [2, 0], 2)).toBe(true);
+		// `ship,9`: no such ship
+		expect(() => fits(g, 0, 2, [1, 0], 9)).toThrow(TypeError);
+	});
+
 	it("names squares by letter and number", () => {
 		expect([square(0, 0), square(1, 3), square(9, 9)]).toEqual([
 			"A1",
