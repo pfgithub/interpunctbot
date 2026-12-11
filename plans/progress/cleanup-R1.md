@@ -53,7 +53,7 @@ Each finding: **file**: problem → **fix** (done in R1), **keep** (why), or **D
 
 - **`paper soccer/`** (name with a space; `ball.ase` Aseprite source, PNG layers) → **fix**: renamed `paper-soccer/` (no references once the tool is gone).
 - **`checkers/*.png`, `checkers.afdesign`** (Affinity Designer source, 120 KB): the art behind the checkers emojis the bot uses → **keep** (sources for the emojis; nothing generates them).
-- **`emojis/emoji.png`**: 128×128 "EMOJI" image, referenced nowhere → **keep** with the other art (probably the icon of the emoji helper servers); **D4** asks the owner.
+- **`emojis/emoji.png`**: 128×128 "EMOJI" image, referenced nowhere → **keep** with the other art (probably the icon of the emoji helper servers). The owner keeps it (E2).
 - No README said what any of it is → **fix**: `assets/README.md`.
 
 ### `.github/`
@@ -108,8 +108,7 @@ Commits on `claude/cleanup-R1`, each passing `npm test`, `npm run lint`, `npm ru
 
 ## Left for D4 / the owner
 
-- `LICENSE` year (2024; the project dates from 2018): the owner's call.
-- `assets/emojis/emoji.png`: unreferenced; ask the owner what it was.
+- `LICENSE` year (2024; the project dates from 2018): the owner's call (E2 made it 2018-2026).
 - `config/config.example.json` placeholder values (existing A5 follow-up).
 - Moving `index.ts`, `bot.ts`, `messages.ts`, `words.json` under `src/` (D4 by rule).
 - ESM: worth it after D1/D2, not before (above).

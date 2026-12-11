@@ -136,7 +136,6 @@ These are all in test or demo tooling. None is in the bot, so no KNOWN BUG tests
 - **Snapshot wording.** `wire-features.json` (unit) shows raw `{Command|ticket invitation PASTE}` in a reply, because the unit harness doesn't render DG. The scenario snapshots don't, so the real bot renders it. That is D4.3's area (tickets); noted, not changed.
 - **CI:** `nix fmt -- --ci` and building `website`/monitoring in `flake-update.yml` are still not done (existing A6 follow-up). They are outside a final review's scope.
 - **`plans/framework.md` section 2** still has per-task notes ("B2.1", "until G1", "Added by G9"). They are accurate history of how each part was built, and the new preamble says so. Rewriting the whole section was more churn than a final review should do.
-- **R1 leftovers for the owner:** the `LICENSE` year and `assets/emojis/emoji.png`.
 - **`npx knip --include exports,types`** (advisory in CI) lists mostly `src/` framework types, which are D4.2/D4.3's area. The `demo/flow/flow.ts` types it lists are the flow format's documented API, so I kept them.
 
 ## Checks
