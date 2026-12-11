@@ -20,7 +20,7 @@
 		"coverage": "BOT_COVERAGE_DIR=coverage/bot vitest run --coverage && node tools/coverage-report/report.ts",
 		"lint": "npm run lint:eslint && npm run typecheck",
 		"lint:eslint": "eslint --max-warnings 0 index.ts bot.ts messages.ts src tests tools",
-		"typecheck": "tsc --noEmit -p . && tsc -p tests && tsc -p tools/assetmanager && tsc -p tools/coverage-report",
+		"typecheck": "tsc --noEmit -p . && tsc -p tests && tsc -p tools/coverage-report",
 		"knip": "knip --include files,dependencies,unlisted,unresolved,binaries",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",

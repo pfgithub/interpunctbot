@@ -9,10 +9,6 @@ built
 .restarting
 .restarting_interaction
 
-assets/*/inter/
-assets/*/res/
-assets/*/Makefile
-assets/token
 
 result
 result-*

@@ -19,7 +19,6 @@ A Discord bot: welcome and goodbye messages, autodelete, tickets, quickrank, emo
 | `website/`                     | the Astro site at interpunct.info ([`website/README.md`](website/README.md))                                                                         |
 | `nix/`, `flake.nix`            | the Nix package, NixOS module, monitoring and the production host ([`plans/deploy-runbook.md`](plans/deploy-runbook.md))                             |
 | `plans/`                       | where the project is going ([`plans/modernization.md`](plans/modernization.md)) and the cleanup in progress ([`plans/cleanup.md`](plans/cleanup.md)) |
-| `tools/assetmanager/`          | renders the emoji and game images and uploads emojis ([`tools/assetmanager/README.md`](tools/assetmanager/README.md))                                |
 
 Contributor rules (tests first, small commits, formatting) are in [`CLAUDE.md`](CLAUDE.md).
 

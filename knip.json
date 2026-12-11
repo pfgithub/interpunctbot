@@ -5,8 +5,7 @@
 		"src/migrate.ts",
 		"src/edge/main.ts",
 		"migrations/*.js",
-		"tests/**/*.ts",
-		"tools/assetmanager/assetmanager.ts"
+		"tests/**/*.ts"
 	],
 	"project": [
 		"bot.ts",

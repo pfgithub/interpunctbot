@@ -24,7 +24,6 @@ export default tseslint.config(
 				project: [
 					"./tsconfig.json",
 					"./tests/tsconfig.json",
-					"./tools/assetmanager/tsconfig.json",
 					"./tools/coverage-report/tsconfig.json",
 				],
 				tsconfigRootDir: import.meta.dirname,
