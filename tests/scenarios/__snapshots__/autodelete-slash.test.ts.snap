@@ -1,0 +1,155 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`/autodelete > registers /autodelete with these options 1`] = `
+{
+  "default_member_permissions": null,
+  "description": "Automatically delete messages",
+  "name": "autodelete",
+  "options": [
+    {
+      "description": "Add an autodelete rule",
+      "name": "add",
+      "options": [
+        {
+          "default_member_permissions": null,
+          "description": "Automatically remove messages in a channel after a certain time period",
+          "name": "channel",
+          "options": [
+            {
+              "channel_types": [
+                0,
+                2,
+              ],
+              "description": "Channel to delete messages in",
+              "name": "channel",
+              "required": true,
+              "type": 7,
+            },
+            {
+              "autocomplete": true,
+              "description": "How long until the message gets removed?",
+              "name": "time",
+              "required": true,
+              "type": 3,
+            },
+          ],
+          "type": 1,
+        },
+        {
+          "default_member_permissions": null,
+          "description": "Automatically remove messages starting with a certain prefix after a certain time period",
+          "name": "prefix",
+          "options": [
+            {
+              "autocomplete": false,
+              "description": "Prefix to remove messages starting with",
+              "name": "prefix",
+              "required": true,
+              "type": 3,
+            },
+            {
+              "autocomplete": true,
+              "description": "How long until the message gets removed?",
+              "name": "time",
+              "required": true,
+              "type": 3,
+            },
+          ],
+          "type": 1,
+        },
+        {
+          "default_member_permissions": null,
+          "description": "Automatically remove messages from anyone with a certian role after a certain time period",
+          "name": "role",
+          "options": [
+            {
+              "description": "Role to delete messages from people who have",
+              "name": "role",
+              "required": true,
+              "type": 8,
+            },
+            {
+              "autocomplete": true,
+              "description": "How long until the message gets removed?",
+              "name": "time",
+              "required": true,
+              "type": 3,
+            },
+          ],
+          "type": 1,
+        },
+        {
+          "default_member_permissions": null,
+          "description": "Automatically remove messages from a certain user after a certain time period",
+          "name": "user",
+          "options": [
+            {
+              "description": "User to delete messages from",
+              "name": "user",
+              "required": true,
+              "type": 6,
+            },
+            {
+              "autocomplete": true,
+              "description": "How long until the message gets removed?",
+              "name": "time",
+              "required": true,
+              "type": 3,
+            },
+          ],
+          "type": 1,
+        },
+        {
+          "default_member_permissions": null,
+          "description": "Automatically remove messages in a channel that do not have any attachments or links",
+          "name": "textonly",
+          "options": [
+            {
+              "channel_types": [
+                0,
+                2,
+              ],
+              "description": "Channel to delete messages in",
+              "name": "channel",
+              "required": true,
+              "type": 7,
+            },
+            {
+              "autocomplete": true,
+              "description": "How long until the message gets removed?",
+              "name": "time",
+              "required": true,
+              "type": 3,
+            },
+          ],
+          "type": 1,
+        },
+      ],
+      "type": 2,
+    },
+    {
+      "default_member_permissions": null,
+      "description": "Remove an autodelete rule",
+      "name": "remove",
+      "options": [
+        {
+          "autocomplete": true,
+          "description": "Which rule?",
+          "name": "rule",
+          "required": true,
+          "type": 3,
+        },
+      ],
+      "type": 1,
+    },
+    {
+      "default_member_permissions": null,
+      "description": "List autodelete rules",
+      "name": "list",
+      "options": [],
+      "type": 1,
+    },
+  ],
+  "type": 1,
+}
+`;
