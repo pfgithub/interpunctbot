@@ -88,7 +88,7 @@ function queueMemoryEvent(event: TimedEvent, from_now_ms: number): void {
 	const timer = setTimeout(() => {
 		forgetMemoryEvent(event.search, timer);
 		metrics.timedEventStarted("memory", at);
-		runEvent(event).catch(() => {
+		runEvent(event, at).catch(() => {
 			/* runEvent reports its own errors */
 		});
 	}, from_now_ms);
@@ -334,11 +334,14 @@ async function runBatch(batch: DBEvent[]): Promise<void> {
 			if (content == null || typeof content !== "object")
 				content = { kind: "corrupted" };
 			content = withLateNote(content, time);
-			const ok = await runEvent({
-				for_guild: String(row.for_guild),
-				content,
-				search: row.search ?? "",
-			});
+			const ok = await runEvent(
+				{
+					for_guild: String(row.for_guild),
+					content,
+					search: row.search ?? "",
+				},
+				time,
+			);
 			(ok ? done : failed).push(row.id);
 		}
 	};
@@ -379,10 +382,13 @@ function eventErrorContext(event: TimedEvent): ErrorContext {
 	return { kind: eventKind(c) };
 }
 
-/** Run one event; never throws. True if it worked or failed in an expected way (target already gone). */
-async function runEvent(event: TimedEvent): Promise<boolean> {
+/**
+ * Run one event (due at `due`, ms); never throws. True if it worked or failed in an expected
+ * way (target already gone).
+ */
+async function runEvent(event: TimedEvent, due: number): Promise<boolean> {
 	try {
-		await callEventInternal(event);
+		await callEventInternal(event, due);
 		metrics.timedEventFinished(eventKind(event.content), "ok");
 		return true;
 	} catch (e) {

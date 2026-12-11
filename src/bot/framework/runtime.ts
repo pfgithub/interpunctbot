@@ -179,8 +179,8 @@ const runtime: Runtime = {
 };
 
 export const framework = new Framework(features, runtime);
-setFeatureEventRunner((guildId, kind, data) =>
-	framework.runTimedEvent(guildId, kind, data),
+setFeatureEventRunner((guildId, kind, data, due) =>
+	framework.runTimedEvent(guildId, kind, data, due),
 );
 
 // help pages, the website's command pages and the slash forms shown in help

@@ -10,15 +10,15 @@ import {
 	type BackgroundCtx,
 } from "../../../src/bot/framework/timers";
 
-const ran: { guildId: string; payload: { n: number } }[] = [];
+const ran: { guildId: string; payload: { n: number }; due: number }[] = [];
 const ping = timedEvent<{ n: number }>({
 	kind: "test_ping",
 	parse: (data) => {
 		const n = (data as { n?: unknown } | null)?.n;
 		return typeof n === "number" ? { n } : undefined;
 	},
-	async run(ctx: BackgroundCtx, payload) {
-		ran.push({ guildId: ctx.guild.id, payload });
+	async run(ctx: BackgroundCtx, payload, { due }) {
+		ran.push({ guildId: ctx.guild.id, payload, due });
 	},
 });
 
@@ -81,8 +81,8 @@ describe("timed events", () => {
 	it("runs a stored event with a ctx for its guild", async () => {
 		const { fw } = setup();
 		ran.length = 0;
-		await fw.runTimedEvent("9", "test_ping", { n: 3 });
-		expect(ran).toEqual([{ guildId: "9", payload: { n: 3 } }]);
+		await fw.runTimedEvent("9", "test_ping", { n: 3 }, 5);
+		expect(ran).toEqual([{ guildId: "9", payload: { n: 3 }, due: 5 }]);
 		const ctx = fw.backgroundCtx("9");
 		expect(ctx.guild.id).toBe("9");
 		expect(ctx.now()).toBe(7);
@@ -90,11 +90,11 @@ describe("timed events", () => {
 
 	it("refuses unknown kinds and data that doesn't parse", async () => {
 		const { fw } = setup();
-		await expect(fw.runTimedEvent("1", "gone", {})).rejects.toThrow(
+		await expect(fw.runTimedEvent("1", "gone", {}, 0)).rejects.toThrow(
 			"unknown timed event kind: gone",
 		);
 		await expect(
-			fw.runTimedEvent("1", "test_ping", { n: "x" }),
+			fw.runTimedEvent("1", "test_ping", { n: "x" }, 0),
 		).rejects.toThrow("data doesn't parse");
 	});
 

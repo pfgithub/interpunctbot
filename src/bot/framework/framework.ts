@@ -56,13 +56,19 @@ export class Framework {
 	}
 
 	/** Runs a timed event the scheduler took from the database or a timer. */
-	runTimedEvent(guildId: string, kind: string, data: unknown): Promise<void> {
+	runTimedEvent(
+		guildId: string,
+		kind: string,
+		data: unknown,
+		due: number,
+	): Promise<void> {
 		return runTimedEvent(
 			this.runtime,
 			this.registry.timedEvents,
 			guildId,
 			kind,
 			data,
+			due,
 		);
 	}
 

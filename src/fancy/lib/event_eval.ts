@@ -34,6 +34,8 @@ type FeatureEventRunner = (
 	guildId: string,
 	kind: string,
 	data: unknown,
+	/** when it was due (ms) */
+	due: number,
 ) => Promise<void>;
 let runFeatureEvent: FeatureEventRunner | undefined;
 
@@ -42,8 +44,10 @@ export function setFeatureEventRunner(run: FeatureEventRunner): void {
 	runFeatureEvent = run;
 }
 
+/** `due`: when the event was due (ms). */
 export async function callEventInternal(
 	event: TimedEventExclSearch,
+	due: number,
 ): Promise<void> {
 	const { content } = event;
 	if (content.kind === "send_pm") {
@@ -59,7 +63,7 @@ export async function callEventInternal(
 		);
 	} else if (content.kind === "feature") {
 		if (!runFeatureEvent) throw new Error("the framework isn't loaded");
-		await runFeatureEvent(content.guild, content.event, content.data);
+		await runFeatureEvent(content.guild, content.event, content.data, due);
 	} else {
 		throw new Error("unsupported content kind: " + content.kind);
 	}
