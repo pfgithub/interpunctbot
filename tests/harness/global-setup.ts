@@ -15,7 +15,7 @@ export default function setup(): void {
 	if (process.env.SKIP_BUILD) return;
 	execFileSync(
 		process.execPath,
-		[path.join(root, "node_modules/typescript/bin/tsc"), "-p", root],
+		[path.join(root, "node_modules/typescript-7/bin/tsc"), "-p", root],
 		{
 			cwd: root,
 			stdio: "inherit",
