@@ -4,13 +4,13 @@ _Branch `claude/cleanup-B1`. Builds `src/bot/framework/` from `plans/framework.m
 
 ## What changed
 
-| commit | what |
-| --- | --- |
-| GuildState: names, topics, bot id | `src/transport/guilds.ts` keeps guild names, role names, channel names and topics, and exposes `botUserId`, `guildName`, `role`, `roles`, `channel`. Unit test `tests/unit/guild-state.test.ts`. |
-| `elements` table + retention | `migrations/20261211120000_elements.js`; `src/retention.ts` purges `elements` with `games` (90 days). Scenario test in `games-retention.test.ts`. |
-| GuildState: role `mentionable` | needed to word the manage-bot error exactly as `messages.role()` does. |
-| the framework | `src/bot/framework/*` (not wired yet) + `tests/unit/framework/*` (53 tests). |
-| wiring + test feature | `runtime.ts` (real dependencies, docs registration), `src/bot/features/` (feature list + the test-only `fwtest`), small hooks in `SlashCommandManager.ts` (dispatch + slash sync merge) and `index.ts` (text lookup), `tests/scenarios/framework.test.ts` (14 tests), two helpers in the fake Discord (select menus, autocomplete). |
+| commit                            | what                                                                                                                                                                                                                                                                                                                                |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GuildState: names, topics, bot id | `src/transport/guilds.ts` keeps guild names, role names, channel names and topics, and exposes `botUserId`, `guildName`, `role`, `roles`, `channel`. Unit test `tests/unit/guild-state.test.ts`.                                                                                                                                    |
+| `elements` table + retention      | `migrations/20261211120000_elements.js`; `src/retention.ts` purges `elements` with `games` (90 days). Scenario test in `games-retention.test.ts`.                                                                                                                                                                                   |
+| GuildState: role `mentionable`    | needed to word the manage-bot error exactly as `messages.role()` does.                                                                                                                                                                                                                                                              |
+| the framework                     | `src/bot/framework/*` (not wired yet) + `tests/unit/framework/*` (53 tests).                                                                                                                                                                                                                                                        |
+| wiring + test feature             | `runtime.ts` (real dependencies, docs registration), `src/bot/features/` (feature list + the test-only `fwtest`), small hooks in `SlashCommandManager.ts` (dispatch + slash sync merge) and `index.ts` (text lookup), `tests/scenarios/framework.test.ts` (14 tests), two helpers in the fake Discord (select menus, autocomplete). |
 
 ### The framework, file by file
 
@@ -67,8 +67,8 @@ How it compares with what it replaces, for the reviewer:
 
 ## Checks
 
-- `npm test` (SQLite) and `TEST_PG_URL=… npm test` (Postgres 16, local): see the end of this file.
-- `npm run lint`, `npm run knip`, `npm run format:check`: clean (knip's existing "prettier" configuration hint aside).
+- `npm test`: 454 tests in 49 files pass on SQLite and on Postgres 16 (`TEST_PG_URL`, a local server), after merging `main` at `0e3c3f4`.
+- `npm run lint` (now including `tests/`), `npm run knip`, `npm run format:check`: clean. The wiring commit's report file wasn't prettier-formatted; the next commit formats it.
 - Memory: `GuildState` with 3,000 guilds × 15 roles × 15 channels (a third with topics): 6.76 → 8.34 KB per guild (+23 %, budget +30 %). Measured with a script feeding GUILD_CREATE payloads to the old and new `guilds.ts` (heap after `gc()`).
 
 ## For B2

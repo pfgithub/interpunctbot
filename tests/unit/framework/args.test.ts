@@ -2,7 +2,7 @@
 // slash values and duration suggestions as libfancy did them.
 
 import { describe, expect, it } from "vitest";
-import { ArgError, arg } from "../../../src/bot/framework/args";
+import { ArgError, arg, type Arg } from "../../../src/bot/framework/args";
 import {
 	durationFromSlash,
 	durationFromText,
@@ -39,8 +39,7 @@ const guilds = fakeGuildState("100", [
 	}),
 ]);
 const scope = { guildId: "1", guilds };
-const text = <T>(a: ReturnType<typeof arg.word> | unknown, input: string) =>
-	(a as { fromText(t: string, s: typeof scope): T }).fromText(input, scope);
+const text = <T>(a: Arg<T>, input: string) => a.fromText(input, scope);
 
 const page = (r: unknown) => (r instanceof ArgError ? r.page : r);
 
