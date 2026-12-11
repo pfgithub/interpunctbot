@@ -285,7 +285,23 @@ describe("feature settings changed at the same time", () => {
 		expect((await ab.autobanWords(g)).sort()).toEqual(["a", "b"]);
 	});
 
-	it("KNOWN BUG: welcome: welcome and goodbye set together, one is lost", async () => {
+	it("welcome: setting one on a server set up by the old bot keeps the other's old message", async () => {
+		const g = "500000000000000007";
+		await knex("guilds").insert({
+			id: g,
+			prefix: "ip!",
+			goodbye: "bye %s",
+		});
+		const wl = await import("../../../src/bot/features/welcome/storage");
+		await wl.setMemberMessage(g, "welcome", { action: "none" });
+		expect(await wl.memberMessage(g, "goodbye")).toEqual({
+			action: "message",
+			message: "bye {Name}",
+			channel: "{SystemMessagesChannel}",
+		});
+	});
+
+	it("welcome: welcome and goodbye set together, both land", async () => {
 		const g = await newGuild("500000000000000006");
 		const wl = await import("../../../src/bot/features/welcome/storage");
 		const message = {
@@ -301,7 +317,7 @@ describe("feature settings changed at the same time", () => {
 			wl.memberMessage(g, "welcome"),
 			wl.memberMessage(g, "goodbye"),
 		]);
-		expect(set.filter((e) => e?.action === "message")).toHaveLength(1);
+		expect(set).toEqual([message, message]);
 	});
 });
 

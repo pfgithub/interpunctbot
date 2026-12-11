@@ -251,6 +251,51 @@ function ticketDefault(): TicketConfig {
 	};
 }
 
+/**
+ * The welcome and goodbye messages: the `events` JSON, or for a server set up by the old
+ * bot, its `welcome` and `goodbye` columns as messages for the system messages channel.
+ */
+function eventsFrom(
+	events: Events,
+	welcomeMessage: string | undefined,
+	goodbyeMessage: string | undefined,
+): Events {
+	if (!events.userLeave) {
+		if (goodbyeMessage) {
+			const updmessage = goodbyeMessage
+				.split("%s")
+				.join("{Name}")
+				.split("@s")
+				.join("{Mention}");
+			events.userLeave = {
+				action: "message",
+				message: updmessage,
+				channel: "{SystemMessagesChannel}",
+			};
+		} else {
+			// stored with the next change, so the goodbye column isn't read again
+			events.userLeave = { action: "none" };
+		}
+	}
+	if (!events.userJoin) {
+		if (welcomeMessage) {
+			const updmessage = welcomeMessage
+				.split("%s")
+				.join("{Name}")
+				.split("@s")
+				.join("{Mention}");
+			events.userJoin = {
+				action: "message",
+				message: updmessage,
+				channel: "{SystemMessagesChannel}",
+			};
+		} else {
+			events.userJoin = { action: "none" };
+		}
+	}
+	return events;
+}
+
 /** R, unless it's a promise (then never: the callback must not be async). */
 export type NotPromise<R> = R extends PromiseLike<unknown> ? never : R;
 
@@ -693,45 +738,24 @@ class Database {
 			userJoin: undefined,
 			userLeave: undefined,
 		});
-		if (!events.userLeave) {
-			const goodbyeMessage = await this._get("goodbye");
-			if (goodbyeMessage) {
-				const updmessage = goodbyeMessage
-					.split("%s")
-					.join("{Name}")
-					.split("@s")
-					.join("{Mention}");
-				events.userLeave = {
-					action: "message",
-					message: updmessage,
-					channel: "{SystemMessagesChannel}",
-				};
-			} else {
-				// stored with the next setEvents, so the goodbye column isn't read again
-				events.userLeave = { action: "none" };
-			}
-		}
-		if (!events.userJoin) {
-			const welcomeMessage = await this._get("welcome");
-			if (welcomeMessage) {
-				const updmessage = welcomeMessage
-					.split("%s")
-					.join("{Name}")
-					.split("@s")
-					.join("{Mention}");
-				events.userJoin = {
-					action: "message",
-					message: updmessage,
-					channel: "{SystemMessagesChannel}",
-				};
-			} else {
-				events.userJoin = { action: "none" };
-			}
-		}
-		return events;
+		return eventsFrom(
+			events,
+			events.userJoin ? undefined : await this._get("welcome"),
+			events.userLeave ? undefined : await this._get("goodbye"),
+		);
 	}
-	async setEvents(newEvents: Events): Promise<void> {
-		return await this._setJson("events", newEvents);
+	/** updateJson for the welcome and goodbye messages, as getEvents reads them. */
+	updateEvents<R>(change: (events: Events) => NotPromise<R>): Promise<R> {
+		return this.updateJsonFrom(
+			"events",
+			(row) =>
+				eventsFrom(
+					tryParse<Events>(row.events, {}),
+					row.welcome,
+					row.goodbye,
+				),
+			change,
+		);
 	}
 	async getFunEnabled(): Promise<boolean> {
 		return await this._getBool("funEnabled", true);

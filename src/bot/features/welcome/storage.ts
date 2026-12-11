@@ -16,14 +16,13 @@ export async function memberMessage(
 	return (await new Database(guildId).getEvents())[FIELD[which]];
 }
 
-/** A read, then a write of both: setting both at the same moment can lose one. */
+/** Sets one of the two, in one locked change (Database.updateJson). */
 export async function setMemberMessage(
 	guildId: string,
 	which: Which,
 	event: Event,
 ): Promise<void> {
-	const db = new Database(guildId);
-	const events = await db.getEvents();
-	events[FIELD[which]] = event;
-	await db.setEvents(events);
+	await new Database(guildId).updateEvents((events) => {
+		events[FIELD[which]] = event;
+	});
 }
