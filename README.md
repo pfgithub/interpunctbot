@@ -62,17 +62,42 @@ npm run format:check                              # prettier (npm run format fix
 3. **Build and create the database.**
 
     ```bash
-    npm run build             # or npm run build-watch in another terminal
+    npm run build
     node built/src/migrate.js # runs the migrations against config/knexfile.json
     ```
 
 4. **Start the edge and the bot.**
 
     ```bash
-    DISCORD_TOKEN=your-bot-token npm run run-built
+    DISCORD_TOKEN=your-bot-token npm run dev
     ```
 
-    `npm run run-built` is `scripts/dev.sh`: it starts the edge (`built/src/edge/main.js`, which gets the token) and one bot process (`built/index.js`, which doesn't) connected over unix sockets in a temporary directory. Stop it with Ctrl+C. Restart it to load a new build (the bot doesn't reload code); under `dev.sh`, `ip!restart` just stops the bot.
+    `npm run dev` builds, then runs `scripts/dev.sh`: it starts the edge (`built/src/edge/main.js`, which gets the token) and one bot process (`built/index.js`, which doesn't) connected over unix sockets in a temporary directory. Stop it with Ctrl+C. Restart it to load a new build (the bot doesn't reload code); under `dev.sh`, `ip!restart` just stops the bot.
+
+## npm scripts
+
+| script                      | what                                                                                                                                        |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `build`, `build:watch`      | compile with tsc into `built/` (once, or on every change)                                                                                   |
+| `dev`                       | build, then run the edge and one bot process (`scripts/dev.sh`; needs `DISCORD_TOKEN`)                                                      |
+| `test`, `test:watch`        | the whole test suite (it builds first), or vitest in watch mode                                                                             |
+| `coverage`                  | the suite with coverage of the test code and the bot processes, merged into `coverage/` ([`tests/README.md`](tests/README.md#coverage))     |
+| `lint`                      | `lint:eslint` (eslint, no warnings allowed) and `typecheck` (tsc over the bot, the tests and the tools)                                     |
+| `knip`                      | unused files and dependencies                                                                                                               |
+| `format`, `format:check`    | prettier: rewrite, or only check                                                                                                            |
+| `docs:examples`, `docs:gen` | the website's generated parts: run the docs examples against the bot, generate the command pages ([`website/README.md`](website/README.md)) |
+| `website:build`             | both, then the whole site into `website/dist` and a link check                                                                              |
+
+`docs:examples` and `coverage` set an environment variable inline (`VAR=value command`), so the scripts need a POSIX shell: Linux, macOS or WSL, like `scripts/dev.sh`.
+
+## Other scripts
+
+| path                            | what                                                                                                                                                                       |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scripts/dev.sh`                | `npm run dev` without the build                                                                                                                                            |
+| `scripts/guildstate-memory.mjs` | measures the memory `GuildState` (`src/transport/guilds.ts`) keeps per guild; rerun it when that grows (`plans/framework.md` has the budget)                               |
+| `scripts/agent/`                | lets a Claude Code cloud session reach a server over SSH through its HTTPS proxy and deploy a test VM; the server side is `nix/agent-access.nix` (runbook: "Agent access") |
+| `tools/coverage-report/`        | the second half of `npm run coverage`                                                                                                                                      |
 
 ## Website
 
