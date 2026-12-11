@@ -118,6 +118,13 @@ const runtime: Runtime = {
 				emoji,
 			);
 		},
+		async unreact(channelId, messageId, emoji) {
+			await core.api.channels.deleteOwnMessageReaction(
+				channelId,
+				messageId,
+				emoji,
+			);
+		},
 		async typing(channelId) {
 			await core.api.channels.showTyping(channelId);
 		},

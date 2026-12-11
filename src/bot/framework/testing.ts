@@ -159,6 +159,9 @@ export function testCtx(
 			async react(channelId, messageId, emoji) {
 				reactions.push({ channelId, messageId, emoji });
 			},
+			async unreact(channelId, messageId, emoji) {
+				calls.push(["unreact", channelId, messageId, emoji]);
+			},
 			async typing(channelId) {
 				typing.push(channelId);
 			},

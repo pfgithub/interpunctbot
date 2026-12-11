@@ -132,6 +132,8 @@ export interface DiscordFacade {
 	): Promise<FetchedMessage | undefined>;
 	/** `emoji`: a unicode emoji or a custom one as `name:id` */
 	react(channelId: string, messageId: string, emoji: string): Promise<void>;
+	/** Takes away the bot's own reaction (no Manage Messages needed, unlike removeReaction). */
+	unreact(channelId: string, messageId: string, emoji: string): Promise<void>;
 	/** "inter·punct is typing…" in the channel, for about ten seconds */
 	typing(channelId: string): Promise<void>;
 	emoji(guildId: string, emojiId: string): Promise<GuildEmoji>;
