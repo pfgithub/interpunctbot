@@ -50,7 +50,7 @@ let
       # the examples, run against the real bot (tsc happens in the harness's global setup)
       DOCS_EXAMPLES_OUT=website/src/generated/examples.json npx vitest run tests/scenarios/docs-examples.test.ts
       # the pages, from the bot's code
-      node built --gen-docs website
+      node built/src/bot/main.js --gen-docs website
       runHook postBuild
     '';
 
