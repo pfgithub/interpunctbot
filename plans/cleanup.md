@@ -83,7 +83,7 @@ Dependabot opens one PR per major npm update; these are the majors it found on 2
 | id  | task                                                                                                                           | status                                                                |
 | --- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
 | U1  | `@discordjs/ws` 1 → 2 and `undici` 6 → 8 (the edge and transport); after M1 merges                                             | merged (review BETTER)                                                |
-| U2  | TypeScript 5.9 → 7 and vitest/`@vitest/coverage-v8` 4 → 5; in Stage D, when few sessions run                                   | running (session_01UbiTY1HjftCsmgCaHKBje6)                            |
+| U2  | TypeScript 5.9 → 7 and vitest/`@vitest/coverage-v8` 4 → 5; in Stage D, when few sessions run                                   | in review (head 7d64005)                                              |
 | U3  | `actions/upload-pages-artifact` 3 → 5 and `actions/deploy-pages` 4 → 5, with a manual Pages run (only a deploy exercises them) | done (upload with include-hidden-files; CI exercises the upload step) |
 
 ### Stage B (after A2)
