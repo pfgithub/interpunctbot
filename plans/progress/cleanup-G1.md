@@ -40,7 +40,7 @@ Why kept: unifying means the text add checks the bot in the rule's channel or se
 5. **/autopublish** (as B2.1 for /autodelete): the framework's permission wording; a non-announcement channel is an argument error (Discord's picker only offers announcement channels); no `"flags": 0`; a refusal doesn't create the settings row.
 6. **restrict/bypass**: the removed-command notice instead of "Not implemented yet".
 7. **/autopublish texts**: "automatically published." (no space), "autodelete limit" (was "autoact").
-8. **Docs**: the new pages and descriptions (help, registration and boot snapshots); `/autopublish`'s option description (one re-post on deploy). `/help/autodelete/add/counting` and the restrict/bypass pages are gone.
+8. **Docs**: the new pages and descriptions (help, registration and boot snapshots); `/autopublish`'s option description (one re-post on deploy). `/help/autodelete/add/counting` and the restrict/bypass pages are gone. The registration body also differs in two ways the review named: `/autopublish` comes later in the bulk PUT (it registers with the framework's commands now), and its `add` subcommand no longer carries libfancy's `"default_member_permissions": null` (not a subcommand field; Discord ignores it). Neither changes what users see.
 
 ## Bugs fixed
 
