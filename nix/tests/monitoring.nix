@@ -123,6 +123,22 @@ in
         wait_for_result('count(up{job="interpunct-edge"} == 0) == 1')
         machine.wait_until_succeeds("curl -s http://127.0.0.1:9090/api/v1/rules | grep -q EdgeDown", timeout=60)
 
+    with subtest("a dashboard query through Caddy and Grafana returns Prometheus data"):
+        # what a panel does: the anonymous Viewer asks Grafana, Grafana's Prometheus plugin asks
+        # Prometheus (through the egress firewall rule). Catches a missing datasource plugin.
+        C = "-H 'Cookie: interpunct_grafana=${key}'"
+        q = json.dumps({"from": "now-5m", "to": "now", "queries": [{
+            "refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"},
+            "expr": 'up{job="node"}', "instant": True, "range": False}]})
+        machine.succeed(f"cat > /tmp/q.json <<'EOF'\n{q}\nEOF")
+        out = machine.wait_until_succeeds(
+            f"curl -sfk {C} -H 'Content-Type: application/json' --data @/tmp/q.json https://localhost/grafana/api/ds/query",
+            timeout=120)
+        res = json.loads(out)["results"]["A"]
+        assert res.get("status", 200) == 200 and "error" not in res, res
+        values = [v for f in res["frames"] for col in f["data"]["values"][1:] for v in col]
+        assert 1 in values or 1.0 in values, res
+
     with subtest("isolation: Grafana sees none of the bot's secrets, state or database"):
         print(machine.succeed("systemd-analyze security grafana.service --no-pager | tail -1"))
         pid = machine.succeed("systemctl show -p MainPID --value grafana.service").strip()
