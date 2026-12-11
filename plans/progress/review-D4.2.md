@@ -77,7 +77,23 @@ Follow-up (not fixed, not pinned): `getThrottler` in `src/edge/gateway.ts` has t
 
 ## 6. Checks
 
-Run on `claude/cleanup-D4.2` and on this branch (CHECKS_PLACEHOLDER).
+All run in this container (Node 22, Postgres 16 started locally; CI uses Postgres 17):
+
+| check                                                     | on                                       | result                                                                    |
+| --------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------- |
+| `npm test` (SQLite)                                       | `4255844f`                               | 125 files, 1191 passed, 1 skipped                                         |
+| `TEST_PG_URL=… npm test`                                  | `4255844f`                               | 124 files passed, 1 skipped; 1192 tests passed                            |
+| `npm test` (SQLite), twice more, to look for flakes       | review fixes before the merge            | both 1192 passed, 1 skipped: no flakes (edge and launcher tests included) |
+| `TEST_PG_URL=… npm test`                                  | review fixes before the merge            | 1193 passed, 1 skipped                                                    |
+| `npm test` (SQLite) and on Postgres                       | final head (with `08134a20`)             | 1193 passed / 1194 passed, 1 skipped each                                 |
+| `npm run lint`, `npm run knip`, `npm run format:check`    | final head, and after each review commit | clean                                                                     |
+| registration dump (`tests/harness/dump-registration.cjs`) | `c08b524` against the review head        | byte-identical (`cmp`)                                                    |
+| `npm run website:build`                                   | `c08b524` against the final head         | `website/dist` byte-identical (`diff -r` empty); links OK, 252 pages      |
+| `nix build .#default`                                     | review head before the merge             | builds                                                                    |
+| VM test (`checks.vm`)                                     | none                                     | not run: no `/dev/kvm` here, and TCG emulation is too slow; left to CI    |
+| launcher, by hand                                         | old and new `built/src/launcher.js`      | see section 1                                                             |
+
+Each review commit was checked with lint, format and the tests it touches; the full suite ran on the states above.
 
 ## 7. The later commits (`5121ac5b`, `08134a20`): `Database.updateJson`
 
