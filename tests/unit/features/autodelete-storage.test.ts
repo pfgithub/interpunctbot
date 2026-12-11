@@ -6,10 +6,10 @@ import os from "node:os";
 import path from "node:path";
 import { knex as Knex, type Knex as KnexT } from "knex";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import type DatabaseT from "../../src/Database";
+import type DatabaseT from "../../../src/Database";
 
 // Database reports parse errors to the bot's error channel, which needs the bot
-vi.mock("../../src/events/errorChannel", () => ({ logError: () => {} }));
+vi.mock("../../../src/events/errorChannel", () => ({ logError: () => {} }));
 
 const PG_URL = process.env.TEST_PG_URL;
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ipbot-unit-"));
@@ -28,7 +28,7 @@ const config = PG_URL
 		};
 
 let Database: typeof DatabaseT;
-let addRule: typeof import("../../src/bot/features/autodelete/storage").addRule;
+let addRule: typeof import("../../../src/bot/features/autodelete/storage").addRule;
 let knex: KnexT;
 
 beforeAll(async () => {
@@ -39,7 +39,7 @@ beforeAll(async () => {
 	}
 	knex = Knex(config);
 	await knex.migrate.latest({
-		directory: path.join(__dirname, "../../migrations"),
+		directory: path.join(__dirname, "../../../migrations"),
 	});
 	fs.writeFileSync(
 		path.join(dir, "knexfile.json"),
@@ -47,12 +47,13 @@ beforeAll(async () => {
 	);
 	process.env.INTERPUNCT_CONFIG_DIR = dir;
 	process.env.NODE_ENV = "test";
-	Database = (await import("../../src/Database")).default;
-	({ addRule } = await import("../../src/bot/features/autodelete/storage"));
+	Database = (await import("../../../src/Database")).default;
+	({ addRule } =
+		await import("../../../src/bot/features/autodelete/storage"));
 });
 
 afterAll(async () => {
-	await (await import("../../src/db")).globalKnex?.destroy();
+	await (await import("../../../src/db")).globalKnex?.destroy();
 	await knex.destroy();
 	if (PG_URL) {
 		const admin = Knex({ client: "pg", connection: PG_URL });
