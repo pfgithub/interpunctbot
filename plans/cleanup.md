@@ -63,11 +63,11 @@ Status: `todo`, `running` (session), `review`, `merged`, `blocked`.
 
 ### Docs content
 
-| id   | task                                                                                                                                                                                                                                                 | status                                       |
-| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| DOC1 | Audit all docs content; `plans/docs-style.md`; rewrite the standalone pages (`src/commands/help.ts` guides, `website/src/content/`); per-command improved text in `plans/docs-content.md`. No command files. Merge before G11 (which owns `help.ts`) | merged (review BETTER)                       |
-| —    | Every B2/Stage C port copies its commands' entries from `plans/docs-content.md` and follows `plans/docs-style.md` (part of each port's definition of done)                                                                                           | —                                            |
-| DOC2 | After Stage C: final docs pass in the framework's docs format; check every port took its entries; the "every command has an example" check                                                                                                           | running (`session_01UbiTY2YF4sKh91Hk6K3PgC`) |
+| id   | task                                                                                                                                                                                                                                                 | status                   |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| DOC1 | Audit all docs content; `plans/docs-style.md`; rewrite the standalone pages (`src/commands/help.ts` guides, `website/src/content/`); per-command improved text in `plans/docs-content.md`. No command files. Merge before G11 (which owns `help.ts`) | merged (review BETTER)   |
+| —    | Every B2/Stage C port copies its commands' entries from `plans/docs-content.md` and follows `plans/docs-style.md` (part of each port's definition of done)                                                                                           | —                        |
+| DOC2 | After Stage C: final docs pass in the framework's docs format; check every port took its entries; the "every command has an example" check                                                                                                           | in review (head 89a7889) |
 
 ### Test reliability
 
@@ -135,12 +135,12 @@ Owner decision: it is the command library's job that a clickable button keeps wo
 
 ### Stage D
 
-| id  | task                                                                                                                                                                                                                                    | status                                    |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| D1  | Delete the old router, libfancy v1, the DG parsers, `SlashCommandManager.ts`'s bridge                                                                                                                                                   | merged (review BETTER after a must-fix)   |
-| D2  | Drop discord.js's `Client` and caches                                                                                                                                                                                                   | merged (review: BETTER; 1 must-fix fixed) |
-| D3  | Strict lint rules and `noUncheckedIndexedAccess`, folder by folder                                                                                                                                                                      | todo                                      |
-| D4  | Final review of the whole repository, every file including project files (R1's audit list as the checklist); root `index.ts`/`bot.ts`/`messages.ts`/`words.json` moved under `src/`; modernization plan, README and `CLAUDE.md` updated | todo                                      |
+| id  | task                                                                                                                                                                                                                                    | status                                     |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| D1  | Delete the old router, libfancy v1, the DG parsers, `SlashCommandManager.ts`'s bridge                                                                                                                                                   | merged (review BETTER after a must-fix)    |
+| D2  | Drop discord.js's `Client` and caches                                                                                                                                                                                                   | merged (review: BETTER; 1 must-fix fixed)  |
+| D3  | Strict lint rules and `noUncheckedIndexedAccess`, folder by folder                                                                                                                                                                      | running (session_01UbiTY3wEiKf1YkAxyCe3qx) |
+| D4  | Final review of the whole repository, every file including project files (R1's audit list as the checklist); root `index.ts`/`bot.ts`/`messages.ts`/`words.json` moved under `src/`; modernization plan, README and `CLAUDE.md` updated | todo                                       |
 
 ### Demo site (prep for the owner's UX run)
 
