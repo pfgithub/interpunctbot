@@ -29,20 +29,37 @@ _Branch `claude/cleanup-G9`. Port group G9 of `plans/framework.md` §3.3: all of
 | plans/framework.md                                                            | G9's additions; also repairs control characters and duplicated paragraphs a merge left in §2.4 and §2.7                                                                                                                                                                                                                                                                                               |
 | two merges of `main` (G8, then G11)                                           | conflicts in the framework files (both sides kept) and in tests that combine G11's new `/arg` pages with this branch's usage lines                                                                                                                                                                                                                                                                    |
 
+After review (`plans/progress/review-G9.md`):
+
+| commit                                                               | what                                                                                                                                                                                                                                |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| merge of `claude/cleanup-G9-review`                                  | the reviewer's fix for a security regression (below) and its tests, plus pins for main's exact unprefixed custom_ids and settings stored before the port                                                                            |
+| merge of `main` (G1, G4, G10)                                        | conflicts resolved as the reviewer listed; the registration-order snapshot regenerated (its diff from main is only G9's changes) and its "more than 100 old-router commands" sanity floor lowered to 50 (77 remain after this port) |
+| Framework: arg.tagged refuses a kind that resolves                   | G1's `tagged` would hand a resolving kind (`arg.message`) to the command unresolved; it throws at definition, as `refine` does. Unit test                                                                                           |
+| GuildState.permissionsFor: no permissions in another guild's channel | defense in depth: it takes the guild the roles are from and answers 0 for another guild's channel; every caller passes it. Unit test                                                                                                |
+| Tests: deleteAfter's timing allows Date.now's 1 ms rounding          | G4's `text-fallback.test.ts` failed in two of three full runs (a 20 ms timer measured as 19 ms)                                                                                                                                     |
+
+### The regression the review found
+
+msgtools checked permissions with `permissionsFor(channel, user, roles)`, which took the channel's guild but the interaction's roles. An `EDITMSG|…` or `MSGACT|…` custom_id naming a channel of another server (anyone can send any custom_id) was checked against that server's @everyone permissions: with Manage Messages there, a member of another server could edit the bot's message, and View source returned any message in a channel @everyone can read. Main refused both (discord.js has no member outside the user's server). The reviewer's fix (`0b2bf56`) counts nothing for a channel outside the interaction's server, with scenario tests; `GuildState.permissionsFor` now does the same for every caller.
+
 ## Behaviour changes
 
 Each is named in the commit that makes it, with the test expectations it changes.
 
-1. **Slash answers after a warning** (port commit): on slash, the old router's warning was the interaction reply and the answer after it (`Welcome message set…`, `Success!`, or an error) went to the channel as a message mentioning the user. Now the answer is a followup of the interaction (public, as the warning is).
+1. (Listed under bugs fixed: slash answers after a warning.)
 2. **Buttons carry the framework's position prefix** (port commit): the Write, Edit and menu buttons posted from now on have `#0#SENDMSG`, `#0#EDITMSG|…`, `#n#MSGACT|…`. Buttons already in servers (no prefix) work as before (dispatch strips a prefix if there is one; a scenario test still presses an unprefixed `EDITMSG|…`).
 3. **editmsg's edit** sends `allowed_mentions` with empty `users` and `roles` next to `parse: []` (still no pings). The edit still sends only content and mentions, so embeds and buttons stay (pinned).
 4. **An empty welcome or goodbye message is refused** (fix commit): "The message is empty. To stop posting one, use `ip!messages remove welcome`." (the slash form names `/msgs user_join off`). Before, it was stored and could never be posted.
 5. **pinbottom no longer posts when it's set** (fix commit): setting it in a channel that already had one posted the old text at once and then forgot that copy. Now nothing is posted until the next message, which posts the new text and deletes the old copy (the copy posted last stays known). Stopping (no message) posts nothing and leaves the last copy. The "I don't have permission to send messages in #channel :(" answer is gone with the post that caused it; the channel check before it already refuses a channel the bot can't post in.
 6. **Docs** (docs commit): the `/msgs` subcommand and option descriptions are now the docs-content summaries and argument texts (one re-post of `/msgs` on deploy); usage lines in argument errors changed with the usage (`messages set welcome <channel> <message>`, `pinbottom <channel> [message]`).
+7. **Registration** (port commit, found by the review): `/msgs`'s subcommands no longer carry `default_member_permissions: null` (the old table put it on each subcommand; Discord ignores it there and the sync treats null as absent), and `/msgs` and `interpunct` come later in the bulk list of commands (after the old table's), which changes nothing Discord does.
 
 Not visible in tests: viewmsgsource fetches the message once (it fetched it twice); pinbottom deletes its previous copy with one DELETE (it fetched it first); discord.js's `message.editable` check is gone (the fetch already needs the bot to see the channel); with unknown guild state, sendmsg's Manage Messages check denies (the framework's rule) where the old one allowed; the menu's "nothing" reply sends `components: []`; usage results now count permission denials of `SENDMSG` as `denied`.
 
 ## Bugs fixed
+
+- **Slash answers after a warning** (port commit): on slash, the old router's warning was the interaction reply and the answer after it (`Welcome message set…`, `Success!`, or an error) went to the channel as a message mentioning the user, outside the interaction. Now the answer is a followup of the interaction (public, as the warning is).
 
 - **KNOWN BUG: an empty welcome message is stored** (found while pinning; listed as a product issue in `plans/docs-content.md`): fixed, change 4.
 - **KNOWN BUG: setting pinbottom again posts the old text and orphans that copy** (found while pinning): fixed, change 5.
@@ -74,6 +91,8 @@ Each additive, in its own commit, with unit tests; `plans/framework.md` updated.
 - `src/commands/removed.ts` (G8's): deleted after the G11 merge (nothing left).
 - `src/commands/channelmanagement.ts`, `src/commands/fun.ts`, `src/bot/features/unported.ts`, `src/bot/features/index.ts`: imports and list entries.
 - Tests: `usage.test.ts` (one new test), `dispatcher.test.ts`, `framework.test.ts` (usage lines), boot/registration snapshots.
+- `src/transport/guilds.ts`: `permissionsFor` takes the roles' guild; `src/bot/features/autodelete/handler.ts` (G1's) passes it.
+- `tests/unit/framework/text-fallback.test.ts` (G4's): the timing tolerance; `tests/scenarios/registration-order.test.ts`: the sanity floor.
 - `plans/framework.md`: the merge repair in §2.4/§2.7 (main repaired other lines of the same merge in parallel; both kept).
 
 ## Follow-ups found
@@ -88,8 +107,16 @@ Each additive, in its own commit, with unit tests; `plans/framework.md` updated.
 
 ## Checks
 
-At `099c105` (after merging `main` with G8 and G11):
+After the review and the merge of `main` with G1, G4 and G10: see the end of this section.
+
+Before review, at `099c105` (after merging `main` with G8 and G11):
 
 - `npm test` on SQLite: 78 files, 778 passed, 1 skipped.
 - `TEST_PG_URL=… INTERPUNCT_CACHE_SWEEP_S=1 INTERPUNCT_CACHE_ACTIVE_S=1 npm test` on a local Postgres 16: 78 files, 779 passed.
 - `npm run lint`, `npm run knip`, `npm run format:check`: clean. Each commit passed lint, knip and format; the full suite ran on the commits that change behaviour or wiring and after each merge.
+
+After review, at the branch head (merged with `claude/cleanup-G9-review` and `main` at G1, G4 and G10):
+
+- `npm test` on SQLite: 89 files, 885 passed, 1 skipped.
+- On Postgres 16 (`TEST_PG_URL`, cache sweep every second as CI): 89 files, 887 passed.
+- `npm run lint`, `npm run knip`, `npm run format:check`, `npm run website:build` (248 pages, links OK): pass.
