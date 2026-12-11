@@ -1,0 +1,122 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`message tools & info commands > /msgs send | edit | source > registers /msgs with these options 1`] = `
+{
+  "description": "Configure messages",
+  "name": "msgs",
+  "options": [
+    {
+      "description": "Set/remove join message",
+      "name": "user_join",
+      "options": [
+        {
+          "description": "set a message to show when someone joins the server.",
+          "name": "set",
+          "options": [
+            {
+              "description": "Channel to send join messages in",
+              "name": "channel",
+              "required": true,
+              "type": 7,
+            },
+            {
+              "description": "Join message. Mention or Name in curly brackets is replaced by the joiner.",
+              "name": "message",
+              "required": true,
+              "type": 3,
+            },
+          ],
+          "type": 1,
+        },
+        {
+          "description": "disable the welcome message",
+          "name": "off",
+          "type": 1,
+        },
+      ],
+      "type": 2,
+    },
+    {
+      "description": "Set/remove leave message",
+      "name": "user_leave",
+      "options": [
+        {
+          "description": "set a message to show when someone leaves the server.",
+          "name": "set",
+          "options": [
+            {
+              "description": "Channel to send leave messages in",
+              "name": "channel",
+              "required": true,
+              "type": 7,
+            },
+            {
+              "description": "Leave message. Mention or Name in curly brackets is replaced by the leaver.",
+              "name": "message",
+              "required": true,
+              "type": 3,
+            },
+          ],
+          "type": 1,
+        },
+        {
+          "description": "disable the goodbye message",
+          "name": "off",
+          "type": 1,
+        },
+      ],
+      "type": 2,
+    },
+    {
+      "description": "inter·punct will send a message and make sure it always stays near the bottom of the channel",
+      "name": "pinbottom",
+      "options": [
+        {
+          "description": "Channel to pin the message in",
+          "name": "channel",
+          "required": true,
+          "type": 7,
+        },
+        {
+          "description": "Message to pin",
+          "name": "message",
+          "type": 3,
+        },
+      ],
+      "type": 1,
+    },
+    {
+      "description": "Write a message in an editor; I send it in this channel",
+      "name": "send",
+      "type": 1,
+    },
+    {
+      "description": "Edit one of my messages in an editor",
+      "name": "edit",
+      "options": [
+        {
+          "description": "Link to one of my messages (Copy Message Link)",
+          "name": "message_link",
+          "required": true,
+          "type": 3,
+        },
+      ],
+      "type": 1,
+    },
+    {
+      "description": "Get a message's source markdown, as a file only you see",
+      "name": "source",
+      "options": [
+        {
+          "description": "Link to the message (Copy Message Link)",
+          "name": "message_link",
+          "required": true,
+          "type": 3,
+        },
+      ],
+      "type": 1,
+    },
+  ],
+  "type": 1,
+}
+`;

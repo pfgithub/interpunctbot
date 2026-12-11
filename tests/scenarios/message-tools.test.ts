@@ -149,6 +149,18 @@ describe("message tools & info commands", () => {
 			expect(sent).toEqual([]);
 		});
 
+		it("an empty message is refused", async () => {
+			const s = setup();
+			t.discord.deliverGuild(s.guild);
+			const { msg } = await prompt(s);
+			const { r, sent } = await submit(s, msg, s.owner, ["  \n "]);
+			expect(t.discord.redact(r.data.content)).toBe(
+				"<:error:<id>> The message is empty.",
+			);
+			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
+			expect(sent).toEqual([]);
+		});
+
 		it("needs Manage Messages in the channel: for the command, the button and the submit", async () => {
 			const s = setup();
 			t.discord.deliverGuild(s.guild);
@@ -458,6 +470,112 @@ describe("message tools & info commands", () => {
 			);
 		});
 
+		it("a message with only an embed opens an empty editor", async () => {
+			const s = setup();
+			const embedOnly = t.discord.existingMessage(
+				s.general,
+				t.discord.botUser,
+				"",
+			);
+			embedOnly.embeds = [{ title: "card" }];
+			const { prompt, button } = await editPrompt(
+				s,
+				"editmsg",
+				embedOnly,
+			);
+			const modal = await pressEdit(prompt, s.owner, button.custom_id);
+			expect(modal.type).toBe(9);
+			expect(modal.data.components[0].components[0]).toEqual({
+				type: 4,
+				custom_id: "value",
+				style: 2,
+				label: "Message",
+				min_length: 1,
+				max_length: 4000,
+				required: true,
+			});
+		});
+
+		it("a malformed Edit button or modal: the message can't be found", async () => {
+			const s = setup();
+			const { prompt } = await editPrompt(s);
+			for (const id of ["EDITMSG", "EDITMSG|1|", "EDITMSG|123|456"]) {
+				const r = await pressEdit(prompt, s.owner, id);
+				expect(t.discord.redact(r.data.content)).toBe(
+					"<:error:<id>> I can't find that message any more.",
+				);
+				const r2 = await submit(s, prompt, s.owner, id, "x");
+				expect(t.discord.redact(r2.data.content)).toBe(
+					"<:error:<id>> I can't find that message any more.",
+				);
+			}
+		});
+
+		it("message links that don't lead to a message", async () => {
+			const s = setup();
+			t.discord.deliverGuild(s.guild);
+			const other = t.discord.createGuild();
+			const elsewhere = other.addChannel("elsewhere");
+			t.discord.deliverGuild(other);
+			const theirs = t.discord.userSends(elsewhere, other.owner, "hi");
+			const replies: string[] = [];
+			for (const link of [
+				"",
+				"nonsense",
+				`https://discord.com/channels/${s.guild.id}/${s.general.id}`,
+				linkTo(other, theirs),
+				`https://discord.com/channels/${s.guild.id}/123456789012345678/123456789012345678`,
+				`https://discord.com/channels/${s.guild.id}/${s.general.id}/123456789012345678`,
+			])
+				replies.push(
+					...(await run(s.general, s.owner, `ip!editmsg ${link}`)),
+				);
+			replies.push(
+				...(await run(
+					s.general,
+					s.owner,
+					`ip!viewmsgsource https://discord.com/channels/${s.guild.id}/${s.general.id}/123456789012345678`,
+				)),
+			);
+			expect(replies).toMatchInlineSnapshot(`
+				[
+				  "<@<user:owner>>, <:error:<id>> Usage: \`ip!editmsg <message link>\`
+				This command needs a link to a message. Right click/tap and hold the message you want and select Copy Message Link. Then use it.
+
+				More info\\: - Message Arg: \`ip!help /arg/message\` — Using Message Links in Commands
+				> Command Help: <https://interpunct.info/help/editmsg>
+				> Error Details: <https://interpunct.info/arg/message/not-found>",
+				  "<@<user:owner>>, <:error:<id>> Usage: \`ip!editmsg <message link>\`
+				This command needs a link to a message. Right click/tap and hold the message you want and select Copy Message Link. Then use it.
+
+				More info\\: - Message Arg: \`ip!help /arg/message\` — Using Message Links in Commands
+				> Command Help: <https://interpunct.info/help/editmsg>
+				> Error Details: <https://interpunct.info/arg/message/not-found>",
+				  "<@<user:owner>>, <:error:<id>> Usage: \`ip!editmsg <message link>\`
+				This command needs a link to a message. Right click/tap and hold the message you want and select Copy Message Link. Then use it.
+
+				More info\\: - Message Arg: \`ip!help /arg/message\` — Using Message Links in Commands
+				> Command Help: <https://interpunct.info/help/editmsg>
+				> Error Details: <https://interpunct.info/arg/message/not-found>",
+				  "<@<user:owner>>, <:error:<id>> Usage: \`ip!editmsg <message link>\`
+				The message you linked is on a different server. Please link a message from this server.
+
+				More info\\: - Message Arg: \`ip!help /arg/message\` — Using Message Links in Commands
+				> Command Help: <https://interpunct.info/help/editmsg>
+				> Error Details: <https://interpunct.info/arg/message/different-server>",
+				  "<@<user:owner>>, <:error:<id>> Usage: \`ip!editmsg <message link>\`
+				I could not find the channel <#<id>>. Maybe I don't have permission to view it?
+				> Command Help: <https://interpunct.info/help/editmsg>",
+				  "<@<user:owner>>, <:error:<id>> Usage: \`ip!editmsg <message link>\`
+				I could not find the message you linked in <#<channel:general>>. Maybe I don't have permission to view it? Make sure I have permission to Read Messages and View Message History.
+				> Command Help: <https://interpunct.info/help/editmsg>",
+				  "<@<user:owner>>, <:error:<id>> Usage: \`ip!viewmsgsource <message link>\`
+				I could not find the message you linked in <#<channel:general>>. Maybe I don't have permission to view it? Make sure I have permission to Read Messages and View Message History.
+				> Command Help: <https://interpunct.info/help/viewmsgsource>",
+				]
+			`);
+		});
+
 		it("viewmsgsource works on anyone's message, and replies with the source as a file", async () => {
 			const s = setup();
 			t.discord.deliverGuild(s.guild);
@@ -633,6 +751,53 @@ describe("message tools & info commands", () => {
 			`);
 		});
 
+		it("registers /msgs with these options", async () => {
+			await t.bot.waitForOutput(/Slash commands up to date!/);
+			const posted = t.discord.calls.find(
+				(c) =>
+					c.route === "POST /applications/:app/commands" &&
+					c.body.name === "msgs",
+			);
+			// as the sync compares it with Discord's copy (SlashCommandManager.ts normalizeSCO):
+			// null, false and [] are the same as leaving the field out
+			const normalized = JSON.parse(
+				JSON.stringify(posted?.body),
+				(_k, v) =>
+					v == null ||
+					v === false ||
+					(Array.isArray(v) && v.length === 0)
+						? undefined
+						: v,
+			);
+			expect(normalized).toMatchSnapshot();
+		});
+
+		it("source needs read access to that channel", async () => {
+			const s = setup();
+			const hidden = s.guild.addChannel("hidden", {
+				overwrites: [
+					{
+						id: s.guild.id,
+						type: 0,
+						allow: 0n,
+						deny: Perm.ViewChannel,
+					},
+				],
+			});
+			t.discord.deliverGuild(s.guild);
+			const secret = t.discord.userSends(hidden, s.owner, "secret");
+			const r = await slash(s, s.member, "source", [
+				link("message_link", linkTo(s.guild, secret)),
+			]);
+			expect(r.type).toBe(4);
+			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
+			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(`
+				"<:error:<id>> Usage: \`/msgs source message_link:<message link>\`
+				I could not find the message you linked in <#<channel:hidden>>. Maybe I don't have permission to view it? Make sure I have permission to Read Messages and View Message History.
+				> Command Help: <https://interpunct.info/help/viewmsgsource>"
+			`);
+		});
+
 		it("source answers privately with the source file", async () => {
 			const s = setup();
 			t.discord.deliverGuild(s.guild);
@@ -747,6 +912,100 @@ describe("message tools & info commands", () => {
 			expect(
 				call.body._files.map((f: any) => [f.filename, f.content]),
 			).toEqual([["source.md", "some **markdown**"]]);
+		});
+
+		it("registers the message command", async () => {
+			await t.bot.waitForOutput(/Slash commands up to date!/);
+			const posted = t.discord.calls.find(
+				(c) =>
+					c.route === "POST /applications/:app/commands" &&
+					c.body.name === "interpunct",
+			);
+			expect(posted?.body).toMatchInlineSnapshot(`
+				{
+				  "default_member_permissions": null,
+				  "description": "",
+				  "name": "interpunct",
+				  "type": 3,
+				}
+			`);
+		});
+
+		it("nothing applies: says so", async () => {
+			const s = setup();
+			const noHistory = s.guild.addChannel("nohistory", {
+				overwrites: [
+					{
+						id: s.guild.id,
+						type: 0,
+						allow: 0n,
+						deny: Perm.ReadMessageHistory,
+					},
+					{
+						id: t.discord.botUser.id,
+						type: 1,
+						allow: Perm.ViewChannel | Perm.ReadMessageHistory,
+						deny: 0n,
+					},
+				],
+			});
+			t.discord.deliverGuild(s.guild);
+			const theirs = t.discord.userSends(noHistory, s.owner, "hi");
+			const ix = t.discord.messageCommand(theirs, s.member, "interpunct");
+			const r = await t.discord.waitForInteractionResponse(ix);
+			expect([
+				r.type,
+				r.data.flags,
+				t.discord.redact(r.data.content),
+				r.data.components,
+			]).toMatchInlineSnapshot(`
+				[
+				  4,
+				  64,
+				  "There's nothing I can do with this message.",
+				  undefined,
+				]
+			`);
+		});
+
+		it("a message the bot can't fetch any more", async () => {
+			const s = setup();
+			t.discord.deliverGuild(s.guild);
+			const theirs = t.discord.userSends(s.general, s.member, "hi");
+			t.discord.userDeletes(theirs);
+			const ix = t.discord.messageCommand(theirs, s.owner, "interpunct");
+			const r = await t.discord.waitForInteractionResponse(ix);
+			expect([r.type, r.data.flags, t.discord.redact(r.data.content)])
+				.toMatchInlineSnapshot(`
+				[
+				  4,
+				  64,
+				  "<:error:<id>> I can't find that message.",
+				]
+			`);
+		});
+
+		it("buttons with an unknown action, or for a deleted message", async () => {
+			const s = setup();
+			t.discord.deliverGuild(s.guild);
+			const theirs = t.discord.userSends(s.general, s.member, "hi");
+			const replies: string[] = [];
+			for (const id of [
+				`MSGACT|nope|${s.general.id}|${theirs.id}`,
+				`MSGACT|source|${s.general.id}|123456789012345678`,
+				"MSGACT|source",
+			]) {
+				const ix = t.discord.clickButton(theirs, s.owner, id);
+				const r = await t.discord.waitForInteractionResponse(ix);
+				replies.push(t.discord.redact(r.data.content));
+			}
+			expect(replies).toMatchInlineSnapshot(`
+				[
+				  "<:error:<id>> That action is no longer available.",
+				  "<:error:<id>> I can't find that message any more.",
+				  "<:error:<id>> I can't find that message any more.",
+				]
+			`);
 		});
 
 		it("a permission removed between the menu and the button is refused", async () => {
