@@ -1,5 +1,4 @@
 import * as Discord from "discord.js";
-import he from "he";
 import { andlist, raw, safe } from "../../../messages";
 import { setEditInterval } from "../../editInterval";
 import * as nr from "../../NewRouter";
@@ -13,11 +12,11 @@ declare namespace OpenTDB {
 		| "Entertainment: Books"
 		| "Entertainment: Film"
 		| "Entertainment: Music"
-		| "Entertainment: Musicals &amp; Theatres"
+		| "Entertainment: Musicals & Theatres"
 		| "Entertainment: Television"
 		| "Entertainment: Video Games"
 		| "Entertainment: Board Games"
-		| "Science &amp; Nature"
+		| "Science & Nature"
 		| "Science: Computers"
 		| "Science: Mathematics"
 		| "Mythology"
@@ -31,8 +30,8 @@ declare namespace OpenTDB {
 		| "Vehicles"
 		| "Entertainment: Comics"
 		| "Science: Gadgets"
-		| "Entertainment: Japanese Anime &amp; Manga"
-		| "Entertainment: Cartoon &amp; Animations";
+		| "Entertainment: Japanese Anime & Manga"
+		| "Entertainment: Cartoon & Animations";
 
 	type Type = "multiple" | "boolean";
 
@@ -49,10 +48,6 @@ declare namespace OpenTDB {
 		correct_answer: string;
 		incorrect_answers: string[];
 	};
-}
-
-function decodeHTML(html: string) {
-	return he.decode(html);
 }
 
 const letterToEmojiMap: { [key: string]: string | undefined } = {
@@ -148,7 +143,7 @@ nr.globalCommand(
 		{
 			await info.typing();
 			const triviaResponse: OpenTDB.Response =
-				await getURL`https://opentdb.com/api.php?amount=1`; // TODO other things
+				await getURL`https://opentdb.com/api.php?amount=1&encode=url3986`; // TODO other things
 			if (
 				triviaResponse.response_code !== 0 ||
 				!triviaResponse.results?.[0]
@@ -158,7 +153,21 @@ nr.globalCommand(
 					"Couldn't get a trivia question right now. Try again in a few seconds.",
 				);
 			}
-			triviaQuestion = triviaResponse.results[0];
+			// encode=url3986: every string is percent-encoded
+			const q = triviaResponse.results[0];
+			triviaQuestion = {
+				...q,
+				category: decodeURIComponent(q.category) as OpenTDB.Category,
+				type: decodeURIComponent(q.type) as OpenTDB.Type,
+				difficulty: decodeURIComponent(
+					q.difficulty,
+				) as OpenTDB.Difficulty,
+				question: decodeURIComponent(q.question),
+				correct_answer: decodeURIComponent(q.correct_answer),
+				incorrect_answers: q.incorrect_answers.map((a) =>
+					decodeURIComponent(a),
+				),
+			};
 			// await fetchProgressMessage.delete();
 		}
 		{
@@ -201,8 +210,8 @@ nr.globalCommand(
 				}
 			}
 			const triviaMessageHeader = safe`Trivia questions from <https://opentdb.com/>
-**Category**: ${decodeHTML(triviaQuestion.category)}
-**Difficulty**: ${decodeHTML(triviaQuestion.difficulty)}`;
+**Category**: ${triviaQuestion.category}
+**Difficulty**: ${triviaQuestion.difficulty}`;
 			const gameMessage = await info.channel.send(
 				`${triviaMessageHeader}
 > When the question appears, react with the correct answer before the time runs out.`,
@@ -259,12 +268,12 @@ nr.globalCommand(
 					content:
 						triviaMessageHeader +
 						safe`
-**Question**: ${decodeHTML(triviaQuestion.question)}
+**Question**: ${triviaQuestion.question}
 **Answers**:
 ${raw(
 	triviaChoices
 		.map(({ name, emoji }) => {
-			return `> ${emoji} - ${safe`${decodeHTML(name)}`}`;
+			return `> ${emoji} - ${safe`${name}`}`;
 		})
 		.join("\n"),
 )}
@@ -278,7 +287,7 @@ ${raw(
 				triviaChoices.find(
 					(cd) => cd.name === triviaQuestion.correct_answer,
 				)!.emoji
-			} - ${safe`${decodeHTML(triviaQuestion.correct_answer)}`}
+			} - ${safe`${triviaQuestion.correct_answer}`}
 **Winners**: ${andlist(state.winners.map((w) => `<@${w}>`))}`,
 )}`,
 				});

@@ -1,7 +1,6 @@
-import moment from "moment";
 import { serverStartTime } from "../..";
 import { messages, safe, raw } from "../../messages";
-import { durationFormat } from "../durationFormat";
+import { durationFormat, uptimeFormat } from "../durationFormat";
 import { setEditInterval } from "../editInterval";
 import Info from "../Info";
 import * as discord from "discord.js";
@@ -1412,11 +1411,7 @@ nr.globalCommand(
 > **Servers**: ${totalServers.toLocaleString()} total, ${
 			info.message.client.guilds.cache.size
 		} on this shard${shardv}. Serving about ${totalMembers.toLocaleString()} users.
-> **Uptime**: ${moment
-			.duration(now - serverStartTime)
-			.format(
-				"y [years] M [months] w [weeks] d [days,] h[h]:mm[m]:s.SSS[s]",
-			)}
+> **Uptime**: ${uptimeFormat(now - serverStartTime)}
 > **Shards**: ${values.map(({ a: ids, b: count }) => "" + ids.map((c) => "" + c).join(":") + ": " + count).join(", ")}
 > **Handled in**: ${new Date().getTime() - info.other!.startTime}ms.`;
 		const msgs = await info.result(msg);

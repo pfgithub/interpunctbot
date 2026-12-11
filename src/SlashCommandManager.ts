@@ -10,7 +10,7 @@ import {
 	globalCommandNS,
 	globalDocs,
 } from "./NewRouter";
-import deepEqual from "deep-equal";
+import { isDeepStrictEqual } from "node:util";
 import * as d from "discord-api-types/v10";
 import { registerFancylib } from "./fancy/fancyhmr";
 import { textinput_handlers } from "./commands/fun/buttongames/tictactoe";
@@ -1647,7 +1647,7 @@ function compareOptions(
 	remote: d.APIApplicationCommandOption[],
 	local: d.APIApplicationCommandOption[],
 ): "same" | "different" {
-	if (deepEqual(normalizeSCO(local), normalizeSCO(remote), { strict: false }))
+	if (isDeepStrictEqual(normalizeSCO(local), normalizeSCO(remote)))
 		return "same";
 	return "different";
 }

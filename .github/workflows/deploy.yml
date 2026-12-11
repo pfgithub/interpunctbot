@@ -46,7 +46,7 @@ jobs:
         outputs:
             sha: ${{ steps.sha.outputs.sha }}
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v7
               with:
                   fetch-depth: 0
             - name: Resolve the commit (must be on main or production)
@@ -80,7 +80,7 @@ jobs:
         timeout-minutes: 45
         steps:
             # the workflow's own commit, for the pinned host key
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v7
               with:
                   fetch-depth: 0
             - name: Package the commit
