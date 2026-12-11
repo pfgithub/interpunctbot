@@ -8,6 +8,7 @@ export type { Install, Localizations } from "./command";
 export type { Ctx } from "./context";
 export { embed } from "./embed";
 export type { Embed } from "./embed";
+export { docsError } from "./docs";
 export { element } from "./elements";
 export type { Update } from "./elements";
 export { UserError } from "./errors";
@@ -52,6 +53,7 @@ export {
 	textInput,
 } from "./modal";
 export type { ChoiceOption, ModalInput, ModalItem } from "./modal";
+export { roleDisplay } from "./requires";
 export type { Requires } from "./requires";
 export { defer, fail, none, openModal, reply, update } from "./response";
 export type { Response } from "./response";

@@ -148,9 +148,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
   "commands": [
     "about → about /help/about",
     "accept all → accept all /help/fun/accept-all",
-    "autoban add → autoban add /help/administration/autoban/add",
-    "autoban clear → autoban clear /help/administration/autoban/clear",
-    "autoban list → autoban list /help/administration/autoban/list",
     "autodelete add → autodelete add /help/autodelete/add",
     "autodelete bypass → autodelete bypass /help/autodelete/bypass",
     "autodelete list → autodelete list /help/autodelete/list",
@@ -192,7 +189,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "error → error /help/test/error",
     "eval → eval /help/fun/eval",
     "football → papersoccer /help/fun/papersoccer",
-    "fun → fun /help/fun/config",
     "giveemoji → giveemoji /help/test/giveemoji",
     "giverole → giverole /help/test/giverole",
     "givetext → givetext /help/test/givetext",
@@ -240,7 +236,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "ping → ping /help/fun/ping",
     "play → play /help/fun/play",
     "pong → pong /help/fun/pong",
-    "prefix → set prefix /help/settings/prefix",
     "purge → purge /help/channels/purge",
     "quickrank add named → quickrank add named /help/quickrank/name",
     "quickrank add provides → quickrank add provides /help/quickrank/provides",
@@ -260,12 +255,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "send → send /help/channels/send",
     "sendmsg → sendmsg /help/sendmsg",
     "sendpanel → sendpanel /help/buttons/sendpanel",
-    "set managebotrole → set managebotrole /help/settings/managebotrole",
-    "set prefix → set prefix /help/settings/prefix",
-    "set show errors → set showerrors /help/settings/show-errors",
-    "set show unknown command → set showunknowncommand /help/settings/show-unknown-command",
-    "set showerrors → set showerrors /help/settings/show-errors",
-    "set showunknowncommand → set showunknowncommand /help/settings/show-unknown-command",
     "setautodeletelimit → setautodeletelimit /help/owner/setautodeletelimit",
     "settings autospacechannels → settings autospacechannels /help/depricated/settings/autospacechannels",
     "settings commandfailuremessages → settings commandfailuremessages /help/depricated/settings/commandfailuremessages",
@@ -703,124 +692,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
             "description": "Play a game of rock paper scissors",
             "name": "rock_paper_scissors",
             "options": [],
-            "type": 1,
-          },
-        ],
-        "type": 1,
-      },
-    ],
-    [
-      "set",
-      {
-        "default_member_permissions": null,
-        "description": "Configure bot",
-        "options": [
-          {
-            "default_member_permissions": null,
-            "description": "Set the prefix for running commands.",
-            "name": "prefix",
-            "options": [
-              {
-                "description": "the new bot prefix. default is ip!",
-                "name": "to",
-                "required": true,
-                "type": 3,
-              },
-            ],
-            "type": 1,
-          },
-          {
-            "default_member_permissions": null,
-            "description": "enables or disables fun and games",
-            "name": "fun",
-            "options": [
-              {
-                "choices": [
-                  {
-                    "name": "On",
-                    "value": "enable",
-                  },
-                  {
-                    "name": "Off",
-                    "value": "disable",
-                  },
-                ],
-                "description": "allow or deny fun",
-                "name": "to",
-                "required": true,
-                "type": 3,
-              },
-            ],
-            "type": 1,
-          },
-          {
-            "default_member_permissions": null,
-            "description": "choose who command errors are shown to",
-            "name": "show_errors",
-            "options": [
-              {
-                "choices": [
-                  {
-                    "name": "Everyone",
-                    "value": "always",
-                  },
-                  {
-                    "name": "Admins",
-                    "value": "admins",
-                  },
-                  {
-                    "name": "Hidden",
-                    "value": "never",
-                  },
-                ],
-                "description": "who to show errors to",
-                "name": "to",
-                "required": true,
-                "type": 3,
-              },
-            ],
-            "type": 1,
-          },
-          {
-            "default_member_permissions": null,
-            "description": "choose who unknown command errors are shown to",
-            "name": "show_unknown_command",
-            "options": [
-              {
-                "choices": [
-                  {
-                    "name": "Everyone",
-                    "value": "always",
-                  },
-                  {
-                    "name": "Admins",
-                    "value": "admins",
-                  },
-                  {
-                    "name": "Hidden",
-                    "value": "never",
-                  },
-                ],
-                "description": "who to show unknown command messages to",
-                "name": "to",
-                "required": true,
-                "type": 3,
-              },
-            ],
-            "type": 1,
-          },
-          {
-            "default_member_permissions": null,
-            "description": "Set a role in which users can manage the bot settings.",
-            "name": "manage_bot_role",
-            "options": [
-              {
-                "description": "Bot manager role",
-                "name": "to",
-                "required": true,
-                "type": 8,
-              },
-            ],
             "type": 1,
           },
         ],
@@ -1736,8 +1607,141 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         "type": 1,
       },
     ],
+    [
+      "set",
+      {
+        "default_member_permissions": null,
+        "description": "Change inter·punct's settings for this server.",
+        "options": [
+          {
+            "description": "Change the prefix for text commands on this server.",
+            "name": "prefix",
+            "options": [
+              {
+                "description": "The new prefix, like ! or ip! (the default is ip!)",
+                "name": "to",
+                "required": true,
+                "type": 3,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "description": "Turn fun commands and games on or off for this server.",
+            "name": "fun",
+            "options": [
+              {
+                "choices": [
+                  {
+                    "name": "On",
+                    "value": "enable",
+                  },
+                  {
+                    "name": "Off",
+                    "value": "disable",
+                  },
+                ],
+                "description": "Enable turns fun on, disable turns it off",
+                "name": "to",
+                "required": true,
+                "type": 3,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "description": "Choose who sees error messages from text commands.",
+            "name": "show_errors",
+            "options": [
+              {
+                "choices": [
+                  {
+                    "name": "Everyone",
+                    "value": "always",
+                  },
+                  {
+                    "name": "Admins",
+                    "value": "admins",
+                  },
+                  {
+                    "name": "Hidden",
+                    "value": "never",
+                  },
+                ],
+                "description": "Who sees errors: Everyone, Admins (Manage Server or the bot manager role) or Hidden",
+                "name": "to",
+                "required": true,
+                "type": 3,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "description": "Choose who is told when a text command doesn't exist.",
+            "name": "show_unknown_command",
+            "options": [
+              {
+                "choices": [
+                  {
+                    "name": "Everyone",
+                    "value": "always",
+                  },
+                  {
+                    "name": "Admins",
+                    "value": "admins",
+                  },
+                  {
+                    "name": "Hidden",
+                    "value": "never",
+                  },
+                ],
+                "description": "Who is told: Everyone, Admins (Manage Server or the bot manager role) or Hidden",
+                "name": "to",
+                "required": true,
+                "type": 3,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "description": "Let members with a role change inter·punct's settings.",
+            "name": "manage_bot_role",
+            "options": [
+              {
+                "description": "The role whose members can manage inter·punct",
+                "name": "to",
+                "required": true,
+                "type": 8,
+              },
+            ],
+            "type": 1,
+          },
+        ],
+        "type": 1,
+      },
+    ],
   ],
   "slashForms": [
+    [
+      "set prefix",
+      "/set prefix",
+    ],
+    [
+      "fun",
+      "/set fun",
+    ],
+    [
+      "set showerrors",
+      "/set show_errors",
+    ],
+    [
+      "set showunknowncommand",
+      "/set show_unknown_command",
+    ],
+    [
+      "set managebotrole",
+      "/set manage_bot_role",
+    ],
     [
       "test",
       "/test",
@@ -1789,26 +1793,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     [
       "goi",
       "/play goi",
-    ],
-    [
-      "prefix",
-      "/set prefix",
-    ],
-    [
-      "fun",
-      "/set fun",
-    ],
-    [
-      "set showerrors",
-      "/set show_errors",
-    ],
-    [
-      "set showunknowncommand",
-      "/set show_unknown_command",
-    ],
-    [
-      "set managebotrole",
-      "/set manage_bot_role",
     ],
     [
       "messages set welcome",
@@ -1971,9 +1955,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "Sub-command does not have a command command=infinite",
     "Sub-command does not have a command command=infinite/tic",
     "Sub-command does not have a command command=knots",
-    "Sub-command does not have a command command=set",
-    "Sub-command does not have a command command=set",
-    "Sub-command does not have a command command=set/show",
     "Sub-command does not have a command command=tic",
     "Sub-command does not have a command command=tick",
     "Sub-command does not have a command command=tick",
