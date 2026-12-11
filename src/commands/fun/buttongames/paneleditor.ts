@@ -1150,10 +1150,10 @@ function newRender(state: PanelState): RenderResult<PanelState> {
 																	};
 																}
 																if (
-																	nr
-																		.globalCommandNS[
-																		cmdname
-																	]
+																	nr.commandDocsPath(
+																		cmdname,
+																	) !==
+																	undefined
 																) {
 																	return {
 																		kind: "error",

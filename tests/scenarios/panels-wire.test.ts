@@ -483,15 +483,17 @@ describe("panels on the wire", () => {
 			expect(wire(mark)).toMatchSnapshot();
 		});
 
-		it("KNOWN BUG: a server command can take the name of a framework command", async () => {
+		it("a server command can't take the name of any built-in command", async () => {
 			const s = setup();
 			const ed = await text(s.general, s.owner, "ip!newpanel");
 			await press(ed, s.owner, "SAVE");
 			await typeIn(ed, s.owner, "SAVE_SERVER", "p");
-			const r = await typeIn(ed, s.owner, "ADDSERVERCMD", "help");
-			expect(t.discord.redact(r.data.content)).toContain(
-				"Command created",
-			);
+			for (const name of ["help", "Rank"]) {
+				const r = await typeIn(ed, s.owner, "ADDSERVERCMD", name);
+				expect(t.discord.redact(r.data.content)).toBe(
+					"<:error:<id>> That command is already built into interpunct bot. Pick a different name.",
+				);
+			}
 		});
 	});
 
