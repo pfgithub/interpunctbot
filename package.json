@@ -27,7 +27,7 @@
 		"better-sqlite3": "^13.2.0",
 		"discord-api-types": "^0.38.62",
 		"discord.js": "^14.28.1",
-		"fuse.js": "^5.0.7-beta",
+		"fuse.js": "^7.5.0",
 		"knex": "^3.3.0",
 		"moment": "^2.24.0",
 		"moment-duration-format": "^2.3.2",
