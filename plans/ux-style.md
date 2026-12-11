@@ -370,7 +370,7 @@ The UX pass is about **making tasks easier**, not reskinning replies. Sections 1
     - **safety**: preview what a change will do, undo where it's cheap, clear state ("paused because I lost a permission");
     - **merging or splitting commands**, renaming confusing ones (with the old names kept working where people type them), and new commands where a task has none.
 - **U3. Check each item is useful.** Every setting, rule type, command and option either serves a task from U1 or is proposed for removal (with usage numbers; removed text commands get a removed notice). A list shows what a member needs to act on each item (what it does, where, since when, whether it's active), not internal ids.
-- **U4. Show it.** Each task's report gives, per common task, the steps before and after, and the demo has a flow for each (`npm run demo -- --before origin/main`), so the owner reviews real usage, not screenshots. The owner approves the feature's proposal (U1–U3) before the worker builds it.
+- **U4. Build it, then show it.** Be bold: change, merge, rename, add or remove commands where that makes the tasks better. The owner reviews **implemented features, not plans**: the worker builds the redesign fully on its branch, with a demo flow for each common task (`npm run demo -- --before origin/main`) and the steps before and after in the report. The owner approves or asks for changes in the demo; nothing merges to main before that. Don't ask the owner to approve a proposal first.
 
 Example, autodelete (owner): today, `autodelete list` is a numbered list and every rule is its own `autodelete add …` command. Better: an autodelete panel that lists the rules (filterable by channel, by who they apply to, by type), adds rules quickly (pick channels and roles or users from selects, a duration from presets, several at once), and edits, pauses or removes a rule from its row. The paged list sample in this guide shows the look, not this redesign.
 
@@ -378,7 +378,7 @@ Example, autodelete (owner): today, `autodelete list` is a numbered list and eve
 
 Run this against every command, button and message of the feature. Each line names the rules it checks. Line 0 comes first.
 
-0. Usability (section 12): the feature's tasks listed with their steps today; the common ones redesigned (panels, bulk actions, filters, defaults, discoverability); each setting, rule type and command useful or proposed for removal; before/after steps and demo flows in the report; the owner approved the proposal before building? (U1–U4)
+0. Usability (section 12): the feature's tasks listed with their steps today; the common ones redesigned (panels, bulk actions, filters, defaults, discoverability); each setting, rule type and command useful or proposed for removal; built boldly, with before/after steps and a demo flow per common task for the owner's review? (U1–U4)
 
 1. Does every reply say the result, error or information in plain sentences, with "I" for the bot? (T1–T10)
 2. One marker at most, through `tone`, none on information? (T11–T13)
