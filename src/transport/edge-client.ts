@@ -276,13 +276,16 @@ export class EdgeGateway extends EventEmitter<EdgeGatewayEvents> {
 				shard.ready = false;
 				break;
 			case "resumed":
-				shard.ready = true;
 				this.emit("resumed", id);
+				// closed while it waited for its guilds: the resume replays the ones it missed
+				if (shard.waitingFor) this.checkGuilds(id, shard);
+				else shard.ready = true;
 				break;
 			case "closed":
 				shard.ready = false;
+				// a resume goes on waiting for the guilds that are still missing; a fresh READY
+				// replaces them
 				clearTimeout(shard.timer);
-				shard.waitingFor = undefined;
 				if (UNRECOVERABLE.has(ev.code))
 					this.emit("disconnected", id, ev.code);
 				else this.emit("reconnecting", id);

@@ -229,23 +229,31 @@ describe("EdgeGateway", () => {
 		expect(gateway.readyShards()).toEqual([]);
 	});
 
-	it("KNOWN BUG: a shard that resumes while it waits for its guilds is never ready", async () => {
-		// discord.js kept its 15 s wait running across the reconnect, so the bot was ready
-		// after it; here the close drops the wait and RESUMED doesn't start a new one
+	it("goes on waiting for its guilds when it resumes", async () => {
 		const { gateway, log, send } = await connect([0]);
 		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-		await send(ready(0, ["a", "b"]), guildCreate(0, "a"));
+		await send(ready(0, ["a", "b", "c"]), guildCreate(0, "a"));
 		await send({ shard: 0, event: "closed", code: 1006 });
+		// no wait runs while it's closed
+		vi.advanceTimersByTime(60_000);
+		expect(gateway.ready).toBe(false);
 		await send(
 			{ shard: 0, event: "hello" },
 			{ shard: 0, event: "resumed" },
 		);
+		expect(gateway.readyShards()).toEqual([]);
 		// the resume replays what the shard missed
 		await send(guildCreate(0, "b"));
-		vi.advanceTimersByTime(60_000);
 		expect(gateway.ready).toBe(false);
-		expect(log).not.toContain("ready");
+		vi.advanceTimersByTime(15_000);
+		expect(gateway.ready).toBe(true);
 		expect(gateway.readyShards()).toEqual([0]);
+		expect(log.filter((l) => !l.startsWith("dispatch"))).toEqual([
+			"reconnecting 0",
+			"resumed 0",
+			"shardReady 0",
+			"ready",
+		]);
 	});
 
 	it("reports the average heartbeat latency, -1 before any", async () => {
