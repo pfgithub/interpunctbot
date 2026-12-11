@@ -61,6 +61,12 @@ Status: `todo`, `running` (session), `review`, `merged`, `blocked`.
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
 | M1  | Product and growth charts: everything in `plans/modernization.md` "Monitoring: product and growth charts" (feature usage, guilds, interaction latency, REST latency, deploy markers, gateway session budget, backups/uptime, database sizes, errors, edge), with the VM test extended so every new panel's query returns data. Starts after A3 merges (A3 owns `src/metrics.ts`, `src/usage.ts`, `src/edge/`) | `src/metrics.ts`, `src/usage.ts`, `src/edge/**`, a new stats module, a migration for `stats_daily`, `nix/monitoring*`, `nix/tests/monitoring.nix`, `plans/deploy-runbook.md` | running (`session_01UbiTY4UVQFQre2iqb2yWZQ`) |
 
+### Test reliability
+
+| id  | task                                                                                                      | status                                       |
+| --- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| F1  | Fix the flaky tests (edge-shards `ip!stats`, battleship on Postgres, data-deletion rejoin) at their cause | running (`session_01UbiTY1eDiMPuvBJ3V9hBdc`) |
+
 ### Dependency upgrades
 
 Dependabot opens one PR per major npm update; these are the majors it found on 2026-12-11 that need real work, each a task:
@@ -137,4 +143,5 @@ Every known bug found so far gets fixed, each by the task that owns the code: pi
 20. Text argument "2 days 3 things" drops the 3 — framework (B2.1 or a framework task)
 21. Duration suggestions for "1h 2" drop the "1h" — B2.1
 22. `Database.addError` is a no-op called four times: remove — C0 (index.ts split) or D1
+
 - `tests/scenarios/data-deletion.test.ts` "rejoining before the delay cancels the deletion" timed out (20 s) once on Postgres under full-suite load; passed alone (B1 review). Same file as the A4 note.
