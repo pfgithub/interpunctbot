@@ -64,7 +64,7 @@ async function convertBuilt(
 	return astV8ToIstanbul({
 		code,
 		sourceMap: JSON.parse(
-			Buffer.from(inline[1], "base64").toString(),
+			Buffer.from(inline[1]!, "base64").toString(),
 		) as Parameters<typeof astV8ToIstanbul>[0]["sourceMap"],
 		ast: parseAstAsync(code),
 		coverage: { url: pathToFileURL(file).href, functions },
