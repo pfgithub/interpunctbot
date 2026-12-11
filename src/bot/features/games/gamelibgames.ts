@@ -150,7 +150,7 @@ export const paperSoccer = gamelibGame({
 			(state
 				? "⬇️ <@" +
 					state.players[1]!.id +
-					"> wins win by getting the ball to the **bottom** of the screen.\n"
+					"> wins by getting the ball to the **bottom** of the screen.\n"
 				: "") +
 			"You cannot move across a line that has already been drawn.\n" +
 			"If the location you move to already has a line, you get to keep going.\n" +

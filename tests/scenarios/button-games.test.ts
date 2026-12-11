@@ -726,12 +726,12 @@ describe("button games", () => {
 	});
 
 	describe("paper soccer rules", () => {
-		it('KNOWN BUG: the second player\'s line says "wins win"', async () => {
+		it("the second player's line", async () => {
 			const s = setup();
 			const g = await startAndJoin(s, "ip!papersoccer");
 			const r = await click(g.msg, s.carol, idFor(g.rows, "rules"));
 			expect(t.discord.redact(r.data.content)).toContain(
-				"⬇️ <@<user:bob>> wins win by getting the ball to the **bottom** of the screen.",
+				"⬇️ <@<user:bob>> wins by getting the ball to the **bottom** of the screen.",
 			);
 		});
 	});
