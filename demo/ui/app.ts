@@ -879,7 +879,9 @@ document.addEventListener("click", (ev) => {
 			);
 			a.download = "recorded.json";
 			a.click();
-			URL.revokeObjectURL(a.href);
+			// not right away: a browser may still be starting the download after click()
+			const href = a.href;
+			setTimeout(() => URL.revokeObjectURL(href), 10_000);
 			break;
 		}
 		case "log-side":
