@@ -63,11 +63,11 @@ Status: `todo`, `running` (session), `review`, `merged`, `blocked`.
 
 ### Docs content
 
-| id   | task                                                                                                                                                                                                                                                 | status                                                     |
-| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| DOC1 | Audit all docs content; `plans/docs-style.md`; rewrite the standalone pages (`src/commands/help.ts` guides, `website/src/content/`); per-command improved text in `plans/docs-content.md`. No command files. Merge before G11 (which owns `help.ts`) | merged (review BETTER)                                     |
-| —    | Every B2/Stage C port copies its commands' entries from `plans/docs-content.md` and follows `plans/docs-style.md` (part of each port's definition of done)                                                                                           | —                                                          |
-| DOC2 | After Stage C: final docs pass in the framework's docs format; check every port took its entries; the "every command has an example" check                                                                                                           | merged (review: BETTER; 1 must-fix fixed); redirects: DOC3 |
+| id   | task                                                                                                                                                                                                                                                 | status                                                           |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| DOC1 | Audit all docs content; `plans/docs-style.md`; rewrite the standalone pages (`src/commands/help.ts` guides, `website/src/content/`); per-command improved text in `plans/docs-content.md`. No command files. Merge before G11 (which owns `help.ts`) | merged (review BETTER)                                           |
+| —    | Every B2/Stage C port copies its commands' entries from `plans/docs-content.md` and follows `plans/docs-style.md` (part of each port's definition of done)                                                                                           | —                                                                |
+| DOC2 | After Stage C: final docs pass in the framework's docs format; check every port took its entries; the "every command has an example" check                                                                                                           | merged (review: BETTER; 1 must-fix fixed); DOC3 redirects merged |
 
 ### Test reliability
 
@@ -159,7 +159,6 @@ X1: a local server the owner starts with one npm script (`npm run demo`), which 
 
 ## Follow-ups found by tasks
 
-- DOC3 (running): 39 old website URLs of now-hidden pages 404 (old Discord replies link them): add redirects to the nearest public page before any website release (review-DOC2).
 - Owner questions from DOC2 (cleanup-DOC2.md "For the owner"): support link mismatch; CmdSummary full description vs first sentence; page:false slash forms; ip! in slash replies; "here"/"everyone" substring refusal; slash group descriptions.
 
 - D3: dead discord.js leftovers: tests/harness/no-network.cjs undici branch, interaction-replies.test.ts:110 test name, fake-discord.ts comments, plans/framework.md:36/:494; edge policy still allows GET /gateway/bot for bots (review-D2).
