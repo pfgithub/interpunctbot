@@ -27,18 +27,19 @@ export function messageUrl(ctx: Ctx, m: FetchedMessage): string {
 
 /**
  * The user's permissions in `m`'s channel; none if it isn't a channel of this server (a
- * button or modal's custom_id can name any channel, and the user's roles are this server's).
+ * button or modal's custom_id can name any channel, and the user's roles are this server's:
+ * permissionsFor gives nothing for another server's channel).
  */
 function permsIn(ctx: Ctx, m: FetchedMessage): bigint {
 	const guildId = ctx.guild?.id;
-	if (
-		guildId === undefined ||
-		ctx.guilds.channel(m.channelId)?.guildId !== guildId
-	)
-		return 0n;
+	if (guildId === undefined) return 0n;
 	return (
-		ctx.guilds.permissionsFor(m.channelId, ctx.user.id, ctx.user.roles) ??
-		0n
+		ctx.guilds.permissionsFor(
+			guildId,
+			m.channelId,
+			ctx.user.id,
+			ctx.user.roles,
+		) ?? 0n
 	);
 }
 

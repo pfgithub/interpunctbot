@@ -164,7 +164,13 @@ async function runnerDenial(
 				: need("Ban Members");
 		case "manage_messages_here":
 			return has(
-				ctx.guilds.permissionsFor(ctx.channelId, id, roles),
+				ctx.guild &&
+					ctx.guilds.permissionsFor(
+						ctx.guild.id,
+						ctx.channelId,
+						id,
+						roles,
+					),
 				P.ManageMessages,
 			)
 				? undefined

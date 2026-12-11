@@ -110,6 +110,7 @@ async function applyAutodelete(
 			// {{DoNotDelete}} from someone with Manage Messages in the channel (webhooks: yes)
 			const authorPerms = memberRoles
 				? deps.guilds.permissionsFor(
+						guildId,
 						msg.channel_id,
 						msg.author.id,
 						memberRoles,
