@@ -15,6 +15,7 @@ _Branch `claude/cleanup-B2.1`. The first proving port (plans/framework.md §3.1,
 | Framework: words need to be last only for text commands | a slash-only command may have a `words` option before another (`prefix`, then `time`).                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | /autodelete onto the framework                          | `src/bot/features/autodelete/{index,commands,storage}.ts` (274 lines) replace the seven libfancy files and their `TODO.md` (888 lines); registration in `src/bot/features/index.ts`, libfancy's removed from `src/fancy/fancyuser.ts`.                                                                                                                                                                                                                                                                       |
 | Fix: known bugs 3, 20, 21, 16+17                        | one commit each (16 and 17 share one cause and one fix), the `KNOWN BUG` test renamed and flipped in each.                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Docs: slash descriptions from plans/docs-content.md     | the seven commands' summaries, their argument descriptions and the `/autodelete` and `/autodelete add` group descriptions, per `plans/docs-style.md` (DOC1 merged into `main` during the task). Boot and registration snapshots change for that only.                                                                                                                                                                                                                                                        |
 | plans/framework.md                                      | §2.3-2.5 describe what was built.                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 ### Before and after, for the reviewer
@@ -47,7 +48,7 @@ _Branch `claude/cleanup-B2.1`. The first proving port (plans/framework.md §3.1,
 
 ## Checks
 
-- `npm test`: 538 tests pass on SQLite and on Postgres 16 (`TEST_PG_URL`, local server, with `INTERPUNCT_CACHE_SWEEP_S=1 INTERPUNCT_CACHE_ACTIVE_S=1` as CI), after merging `main` at `964f665`.
+- `npm test`: 538 tests pass on SQLite and on Postgres 16 (`TEST_PG_URL`, local server, with `INTERPUNCT_CACHE_SWEEP_S=1 INTERPUNCT_CACHE_ACTIVE_S=1` as CI), after merging `main` at `964f665`; again on both after the DOC1 merge and the docs commit.
 - `npm run lint`, `npm run knip`, `npm run format:check`: clean on every commit (one unpushed commit had a lint warning and was fixed up before pushing).
 
 ## Framework gaps found (all fixed here, small, with unit tests)
@@ -66,6 +67,6 @@ Left as they are, for later:
 
 ## What's left
 
-- **G1:** the text `autodelete` group onto this feature (its own `text.requires`: Manage Server or the role, and Manage Channels), `printrule` into the feature, the counting rule type (no command creates it), restrict/bypass stubs, `/autopublish` (still a libfancy copy of the add code), the deleting handler. The docs content for autodelete (`plans/docs-content.md`, on the DOC1 branch) is G1's section: the pages are the text commands'.
+- **G1:** the text `autodelete` group onto this feature (its own `text.requires`: Manage Server or the role, and Manage Channels), `printrule` into the feature, the counting rule type (no command creates it), restrict/bypass stubs, `/autopublish` (still a libfancy copy of the add code), the deleting handler.
 - `argumentparser.ts` still has bug 20 for old text commands (above).
-- Slash descriptions keep libfancy's "certian" typo ("from anyone with a certian role"): changing it changes the registered payload (one re-post); left for the docs pass.
+- The rest of `plans/docs-content.md`'s autodelete entries (pages, usage, examples, common problems) is G1's: the pages are the text commands'. B2.1 took the slash-visible parts: summaries as slash descriptions, the argument descriptions, the two group descriptions (one re-post of /autodelete on deploy).
