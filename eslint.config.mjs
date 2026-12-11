@@ -8,7 +8,6 @@ export default tseslint.config(
 		ignores: [
 			"built/**",
 			"node_modules/**",
-			"docs/**",
 			"migrations/**",
 			// deliberately breaks local/no-proto-key-lookup (tests/unit/eslint-proto-key.test.ts)
 			"tests/fixtures/**",

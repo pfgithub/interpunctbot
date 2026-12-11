@@ -1,19 +1,22 @@
-config.json
 node_modules
-logs
-data.db
-knexfile.json
-coverage
-built
+/built
+/coverage
 .DS_Store
-.restarting
-.restarting_interaction
 
+# local configuration (copied from config/*.example.json)
+/config/config.json
+/config/knexfile.json
 
+# what the bot writes into the cwd in development (src/paths.ts statePath)
+/data.db
+/data.db-*
+/.restarting
+/heartbeat/
+
+# nix build
 result
 result-*
 
 # website: generated at build time (npm run docs:gen / docs:examples), never committed
 website/src/content/generated/
 website/src/generated/
-secret.json
