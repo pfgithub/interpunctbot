@@ -4,10 +4,10 @@
 //   - which guilds each shard has and whether they're available (READY / GUILD_CREATE /
 //     GUILD_DELETE): a join is a GUILD_CREATE for a guild its shard didn't have, not the
 //     GUILD_CREATEs after READY or a guild back from an outage;
-//   - per guild: its name, the owner, the system channel, the roles' names, permissions and
-//     positions, and the bot's own roles; per channel: its guild, type, name, topic, parent
-//     and permission overwrites (threads take their parent's), so permissionsFor() answers
-//     what discord.js's channel.permissionsFor(member) did.
+//   - per guild: its name, the owner, the system channel, the roles (name, permissions,
+//     position, mentionable) and the bot's own roles; per channel: its guild, type, name,
+//     topic, parent and permission overwrites (threads take their parent's), so
+//     permissionsFor() answers what discord.js's channel.permissionsFor(member) did.
 // No messages, no members except the bot's own roles.
 
 import {
@@ -27,7 +27,12 @@ export type GuildEvents = {
 
 const ALL = Object.values(PermissionFlagsBits).reduce((a, b) => a | b, 0n);
 
-type Role = { name: string; permissions: bigint; position: number };
+type Role = {
+	name: string;
+	permissions: bigint;
+	position: number;
+	mentionable: boolean;
+};
 type Overwrite = { id: string; type: number; allow: bigint; deny: bigint };
 type Guild = {
 	shard: number;
@@ -67,6 +72,7 @@ export type RoleView = {
 	name: string;
 	position: number;
 	permissions: bigint;
+	mentionable: boolean;
 };
 
 type ChannelPayload = {
@@ -83,6 +89,7 @@ function roleOf(r: APIRole): Role {
 		name: r.name,
 		permissions: BigInt(r.permissions),
 		position: r.position,
+		mentionable: r.mentionable,
 	};
 }
 function overwritesOf(list: APIOverwrite[] | undefined): Overwrite[] {

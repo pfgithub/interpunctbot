@@ -23,6 +23,7 @@ const role = (id: string, name: string, position: number) => ({
 	name,
 	position,
 	permissions: "0",
+	mentionable: false,
 });
 
 function setup() {
@@ -54,6 +55,7 @@ describe("GuildState names and topics", () => {
 			name: "Mods",
 			position: 1,
 			permissions: 0n,
+			mentionable: false,
 		});
 		expect(state.roles("1").map((r) => r.name)).toEqual([
 			"@everyone",
