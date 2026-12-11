@@ -477,15 +477,21 @@ describe("fun commands: pins", () => {
 			">  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \` 
 			**25**x**1** | theme: **numbers** | difficulty: **custom** (0%) | 0 mines "
 		`);
-		expect(
-			await run(s.general, s.member, "ip!minesweeper 1x2 0% numbers"),
-		).toMatchInlineSnapshot(`
+		expect(await run(s.general, s.member, "ip!minesweeper 1x2 0% numbers"))
+			.toMatchInlineSnapshot(`
 			[
 			  ">  \` \` 
 			>  \` \` 
 			**1**x**2** | theme: **numbers** | difficulty: **custom** (0%) | 0 mines ",
 			]
 		`);
+	});
+
+	it("KNOWN BUG: fun enable suggests a command with ip!, whatever the prefix", async () => {
+		const s = setup();
+		await run(s.general, s.owner, "ip!set prefix !");
+		const [enabled] = await run(s.general, s.owner, "!fun enable");
+		expect(enabled).toMatch(/\n> Try it out with `ip!\w+`$/);
 	});
 
 	it("botdev, notdev and cube name the server's prefix", async () => {
