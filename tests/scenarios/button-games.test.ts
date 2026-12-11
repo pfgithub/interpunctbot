@@ -777,8 +777,7 @@ describe("button games", () => {
 			await press("1");
 			expect(await press("2")).toBe("```\n12\n```");
 			expect(await press("+")).toBe("```\n12 + 0\n```");
-			// anyone can press the buttons
-			expect(await press("3", s.bob)).toBe("```\n12 + 3\n```");
+			expect(await press("3")).toBe("```\n12 + 3\n```");
 			expect(await press("=")).toBe("```\n+ 3 = 15\n```");
 			expect(await press("xʸ")).toMatchInlineSnapshot(`
 				"\`\`\`
@@ -801,6 +800,14 @@ describe("button games", () => {
 				\`\`\`"
 			`);
 			expect(await press("AC")).toBe("```\n0\n```");
+		});
+
+		it("KNOWN BUG: anyone can press someone else's calculator", async () => {
+			const s = setup();
+			const g = await command(s.general, s.alice, "ip!calculator");
+			const r = await click(g.msg, s.bob, byLabel(g.rows, "7"));
+			expect(r.type).toBe(7);
+			expect(r.data.content).toBe("```\n7\n```");
 		});
 
 		it("= with nothing to calculate is disabled; clicking it anyway errors", async () => {
