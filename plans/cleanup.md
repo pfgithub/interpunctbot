@@ -83,7 +83,7 @@ Dependabot opens one PR per major npm update; these are the majors it found on 2
 | id  | task                                                                                                                           | status                                                                |
 | --- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
 | U1  | `@discordjs/ws` 1 → 2 and `undici` 6 → 8 (the edge and transport); after M1 merges                                             | merged (review BETTER)                                                |
-| U2  | TypeScript 5.9 → 7 and vitest/`@vitest/coverage-v8` 4 → 5; in Stage D, when few sessions run                                   | in review (head 7d64005)                                              |
+| U2  | TypeScript 5.9 → 7 and vitest/`@vitest/coverage-v8` 4 → 5; in Stage D, when few sessions run                                   | vitest 5 merged; TS 7 deferred to U4 (review-U2)                      |
 | U3  | `actions/upload-pages-artifact` 3 → 5 and `actions/deploy-pages` 4 → 5, with a manual Pages run (only a deploy exercises them) | done (upload with include-hidden-files; CI exercises the upload step) |
 
 ### Stage B (after A2)
@@ -158,6 +158,8 @@ X1: a local server the owner starts with one npm script (`npm run demo`), which 
 - Dependencies for the UI are dev-only. Document it in `tests/README.md` or a short `demo/README.md`. Linux and WSL only; no native Windows support (owner, 2026-12-11).
 
 ## Follow-ups found by tasks
+
+- U4: TypeScript 7, once a stable 7.1 (JS API) ships and typescript-eslint supports it (`@typescript/native` peer). First make module resolution explicit and node-accurate (e.g. node20) as its own change; set `types` explicitly; port eslint-rules/no-proto-key-lookup.mjs off the 5.x API. See review-U2.md.
 
 - D4: review-D3 nits: Database.ts NotPromise type sits between the class JSDoc and `class Database`; a thrown updateAutodelete after deleteAllData writes an error_reports row (ids only, 30-day purge), note it beside the `_set` deleted-row follow-up; CmdSummary fallback text changed but unreachable.
 - Owner choice (D3 report): drop SlashCommandManager's Invalid Form Body retry?
