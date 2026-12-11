@@ -310,4 +310,36 @@ describe("an element changed from elsewhere", () => {
 		if (!("customId" in b)) throw new Error("no custom_id");
 		expect(parseCustomId(b.customId)).toMatchObject({ id, stage: 1 });
 	});
+
+	it('onStale "rerender": a press on an older render shows the current state', async () => {
+		const elements = await memoryElements();
+		const ctx = testCtx({ elements, now: 1000 });
+		const rerendering = { ...counter, onStale: "rerender" as const };
+		const id = await elements.insert("TESTCOUNT", { count: 1 }, 0);
+		// changed from elsewhere; the message still shows stage 0
+		expect(await elements.advance(id, 0, { count: 5 }, 0)).toBe(true);
+		const press = (stage: number, inputs: string[] = []) =>
+			pressElement(
+				rerendering,
+				{ id, stage, parts: ["a", "1"] },
+				inputs,
+				ctx,
+				{ ownerIds: [] },
+			);
+		const { responses } = await press(0);
+		expect(responses).toHaveLength(1);
+		const r = responses[0];
+		if (r.kind !== "update") throw new Error(r.kind);
+		expect(r.message.rows![0][0]).toMatchObject({ label: "5" });
+		expect(parseCustomId(customIdOf(r))).toMatchObject({ id, stage: 1 });
+		// nothing changed: the press only redrew the message
+		expect((await elements.load(id))!.stage).toBe(1);
+		// its buttons work again
+		const next = await press(1);
+		expect(next.responses[0]).toMatchObject({ kind: "update" });
+		// a submit with inputs (a select, a modal) is still refused
+		expect(errorOf((await press(0, ["x"])).responses[0])).toBe(
+			"This button is no longer active.",
+		);
+	});
 });

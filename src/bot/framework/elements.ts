@@ -37,6 +37,14 @@ export type ElementDef<S, M> = {
 	requires?: Requires;
 	/** how its errors look (errors.ts); default "router" */
 	errorStyle?: ErrorStyle;
+	/**
+	 * A press on an older render: "inactive" (default) answers "This button is no longer
+	 * active."; "rerender" updates the pressed message to the current state, so its
+	 * buttons work again, for an element whose row changes from elsewhere and whose
+	 * message the bot may fail to edit then (viewAt). Only for buttons: a select's or a
+	 * modal's submit from an older render is refused either way.
+	 */
+	onStale?: "inactive" | "rerender";
 	/** A message as custom_id parts (no `|` or `,` in them). */
 	encode(msg: M): string[];
 	/** The parts back, plus a modal's values; undefined if they make no sense. */
@@ -267,6 +275,19 @@ export async function pressElement(
 		if (row.kind !== el.kind || row.stage !== press.stage) {
 			// any press on a stored element keeps it alive, an older render's too
 			await ctx.elements.touch(press.id, ctx.now());
+			if (
+				row.kind === el.kind &&
+				row.stage > press.stage &&
+				el.onStale === "rerender" &&
+				inputs.length === 0
+			) {
+				const current: Response = {
+					kind: "update",
+					message: renderAt(el, { ...row, id: press.id }, ctx),
+				};
+				wireView(current.message);
+				return answers(current);
+			}
 			return answers(inactive());
 		}
 		const denied = await checkRequires(el.requires ?? {}, ctx, opts);
