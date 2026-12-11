@@ -44,9 +44,9 @@ describe("canManageRole", () => {
 		expect(can("14", "runner", { roles: ["11"] })).toBe("position");
 	});
 
-	it("KNOWN BUG: the runner's own highest role counts as below it", () => {
+	it("the runner's own highest role isn't below it", () => {
 		// Discord only lets a member give roles strictly below their highest role
-		expect(can("11", "runner", { roles: ["11"] })).toBe(true);
+		expect(can("11", "runner", { roles: ["11"] })).toBe("position");
 	});
 
 	it("the owner may give any role", () => {

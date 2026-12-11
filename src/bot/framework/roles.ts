@@ -37,7 +37,8 @@ export function canManageRole(
 	const target = ctx.guilds.role(guildId, roleId);
 	if (!target) return "position";
 	const highest = highestRole(ctx.guilds, guildId, roles);
-	return comparePositions(highest, target) >= 0 ? true : "position";
+	// strictly below: a member can't give their own highest role
+	return comparePositions(highest, target) > 0 ? true : "position";
 }
 
 const REFUSAL_PAGES = {
