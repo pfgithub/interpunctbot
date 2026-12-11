@@ -134,12 +134,12 @@ Owner decision: it is the command library's job that a clickable button keeps wo
 
 ### Stage D
 
-| id  | task                                                                                                                                                                                                                                    | status                   |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| D1  | Delete the old router, libfancy v1, the DG parsers, `SlashCommandManager.ts`'s bridge                                                                                                                                                   | in review (head d71c929) |
-| D2  | Drop discord.js's `Client` and caches                                                                                                                                                                                                   | todo                     |
-| D3  | Strict lint rules and `noUncheckedIndexedAccess`, folder by folder                                                                                                                                                                      | todo                     |
-| D4  | Final review of the whole repository, every file including project files (R1's audit list as the checklist); root `index.ts`/`bot.ts`/`messages.ts`/`words.json` moved under `src/`; modernization plan, README and `CLAUDE.md` updated | todo                     |
+| id  | task                                                                                                                                                                                                                                    | status                                  |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| D1  | Delete the old router, libfancy v1, the DG parsers, `SlashCommandManager.ts`'s bridge                                                                                                                                                   | merged (review BETTER after a must-fix) |
+| D2  | Drop discord.js's `Client` and caches                                                                                                                                                                                                   | todo                                    |
+| D3  | Strict lint rules and `noUncheckedIndexedAccess`, folder by folder                                                                                                                                                                      | todo                                    |
+| D4  | Final review of the whole repository, every file including project files (R1's audit list as the checklist); root `index.ts`/`bot.ts`/`messages.ts`/`words.json` moved under `src/`; modernization plan, README and `CLAUDE.md` updated | todo                                    |
 
 ### Demo site (prep for the owner's UX run)
 
@@ -158,16 +158,16 @@ X1: a local server the owner starts with one npm script (`npm run demo`), which 
 
 ## Follow-ups found by tasks
 
+- A rank whose second role PUT fails stays half given; the ranker gets the generic permissions error, not which roles were given (KNOWN BUG pinned by review D1). Have `giveRoles` say which roles it gave. Owner: owner's UX run.
+- No test asserts the edge refuses a member PATCH now that its rule is gone (review D1). Owner: D3.
+- `check-links.mjs` skips `src/docs/` (registry.ts, dg.ts, slashforms.ts) (review D1). Owner: DOC2.
 - Role buttons (review G3): each press makes a REST GET for the sender (could near the 3 s limit under a 429; consider a cache); a role can't be removed once the sender can't give it; a role button with no role set previews as `ERROR_PERMS|missing|0`; an editor open across the deploy shows a red Overwrite once. Owner: owner's UX run.
 - Demo (review X1): a failed mirrored step shows only in that side's log tab; the WebSocket has no Origin check (any page in the browser can drive the demo); interaction payloads send `authorizing_integration_owners: {}` where Discord sends `{"0": guild_id}` (also in the tests' fake); `interaction_metadata` lacks target fields; `useBot` doesn't reset latency/storeInteractionReplies between tests; stale symlinked `node_modules` for cached refs. Owner: owner's UX run (demo).
 - Rank roles stored before G6 that are managed or @everyone still fail when given (G6). Owner: owner's UX run.
-- Quickrank: setMemberRoles (one atomic PATCH, as main) vs G3's per-role addRole/removeRole (no lost concurrent roles, but a rank can end half given); decide, name the wire change, then drop the unused one (reviews G6, G3). Owner: D1.
 - `arg.tagged` doesn't forward or refuse G9's `resolve`; whichever of G1/G9 merges second makes tagged refuse a resolving kind (review G1). Owner: G9 reconcile.
 - `updateAutodelete` accepts an async change silently; a row deleted mid-update misbehaves, as in `_set` (review G1). Owner: D3.
 - The unreachable "error in argument [x]: x" text repeats itself (review G1). Owner: framework follow-up.
 - A failed reminder's error report lost `user_id`; needs a per-feature error-context hook in timers.ts (review G10). Owner: framework follow-up.
-- `commandPath` skips framework commands with `docs: { page: … }`; also check `framework.textCommand(name)` (review G4). Owner: D1.
-- `Info.tag`'s `$1` bug remains for its other users in `src/Info.ts` (review G4). Owner: D1.
 - A zero-width space in "he​re" in framework argument errors (review G4). Owner: DOC2.
 - G4 pinned product questions: lists edit turns a text command into a list; no edit for text commands; any 8 alphanumerics pass as a pastebin link; the first stored name wins. The backtick newline quirk is shared with G6's quickrank add named: one decision for both. Owner: owner's UX run.
 - `config/config.example.json` uses placeholder sentences as values; copied as-is, the bot gets a bogus error-reporting channel (A5).
@@ -179,7 +179,6 @@ X1: a local server the owner starts with one npm script (`npm run demo`), which 
 - A6 removed the `mkRemovedOptionModule` shims in `nix/module.nix`: a config outside this repo that still sets `services.interpunct.{shards,totalShards,edge.enable}` now gets "option does not exist" instead of the migration hint. Nothing here sets them (A6 review).
 - G11: `ip!restart` never edits its "Restarting..." message (every restart now logs "could not report the restart" until fixed; more than the one-line fix: the reader in `bot.ts` cuts at a comma the message doesn't have, and the channel may be in another bot process): `src/commands/test.ts` writes `msg.channel` (stringifies as `<#id>`) where it should write `msg.channel.id`. Not pinnable with a test (the command exits the process); fix in G11 (A3).
 - `Database.addError` is a no-op that `index.ts` calls 4 times: remove with its callers (A3).
-- `RequestManager`'s confirmations map never removes entries (small leak): goes away with G3/D1 (A3).
 - `.gitignore`'s bare `coverage` pattern ignores any folder named coverage (why the report script is in `tools/coverage-report/`): anchor it as `/coverage` (A1).
 - Subcommands without an explicit route (e.g. `/set prefix`) show as text-only in /help and on the site: `collectSlashForms` keys by the last word (`SlashCommandManager.ts` ~1426) (DOC1). Owner: G11 (help), or gone once the group's port lands.
 - libfancy slash commands have no linked docs pages (DOC1). Owner: each group's port (docs entries from `plans/docs-content.md`).
@@ -193,11 +192,9 @@ X1: a local server the owner starts with one npm script (`npm run demo`), which 
 - `src/autodeletePause.ts`: on the pausing denial the count is forgotten before `setAutodeletePaused` lands, so a message in that window still queues a 403 delete (F1). Owner: G1.
 - monitoring.test selector check misses typos inside regex alternations (`a|b`) and skips `or vector(0)` expressions entirely (U1 review). Owner: any later monitoring touch (low priority).
 - KNOWN BUG (pinned by B2.2): without an invitation set, a button-opened ticket is auto-closed even after the creator wrote; `onMessage` returns early so the topic never changes. Owner: G5.
-- SQLite: TimedEventsAt2 reads `for_guild` back as a JS number (loses snowflake precision); feature events carry the guild in content (B2.2). Owner: G5 or D1 (store as text).
 - Two very fast ticket-button presses can create two channels (old race, B2.2). Owner: G5.
 - KNOWN BUG (pinned by B3): a custom prefix with capitals never matches. Owner: G7 (prefix setting) or the dispatcher owner.
 - KNOWN BUG (pinned by B3): a longer command name that fails the word check hides the shorter one (`ip!warn eventuallyx` → "not found"). Owner: dispatcher (a framework follow-up after B3).
-- Old-router slash replies that print `info.prefix` can race its async set (G7 fixed `/set prefix`). Owner: D1 (goes with the old router).
 - `fun enable`'s reply hard-codes `ip!` and a text command, also on slash (G7). Owner: G10.
 - Move `/help/configuration` into the settings feature once G11's docsPages exists; move the autoban listener onto B3's hooks (G7). Owner: G11 / a follow-up after B3.
 - Stored timed events run in the scheduler's process (process 0), which with 2 bot processes is often not the guild's owner; runs must not rely on `ctx.guilds` or the discord.js cache (documented in timers.ts). Consider routing a feature event to the owning process (B2.2 review). Owner: G5 (first heavy user), framework.
@@ -209,7 +206,6 @@ X1: a local server the owner starts with one npm script (`npm run demo`), which 
 - edge-shards.test.ts hit EADDRINUSE on the edge metrics port once more (B4's Postgres run), after F1's freePort fix: check that every port the harness opens goes through `freePort()`. Owner: a test-harness follow-up.
 - The `settings …` removed notices stay on the old router because G9's aliases `settings events welcome/goodbye` share their first words (G8). Owner: G9 (drop or port those aliases, then move the notices).
 - Removed notices need a docs `hidden` flag; `page: false` commands don't set `slashFormOfTextCommand` (so /help/channels/spoiler shows no slash form); help lookup by framework alias (`ip!help channels sendmany`) (G8). Owner: G11 / framework.
-- `messages.ts` andlist/orlist should use `src/lib/text.ts` humanList (G8). Owner: D1.
 - Flake: timed-events "purges completed events older than 7 days" failed under full-suite load twice (G8; again on the G6 merge, passed 3/3 alone). Owner: F2 (in review).
 - G11 follow-ups: `/ping` stays old until G10 (ip!ping is G10's); the DG renderer puts a zero-width space in "here"/"everyone" in docs text (every argument error); `src/messages/emoji.ts` unused texts; no hidden docs flag (debug/owner pages are public); `/diagnose` has no docs page and links discord.gg/HVWCeXc; speedrun embeds keep old tab indentation; some docs examples hand-written (DOC2). Owners: G10, framework, D1, DOC2.
 - Docs text found by the STE samples (2026-12-11): `/help/start` says the bot's role must be above "the members it bans" (should be: above those members' roles) → G11 (now in its docsPages) or DOC2; `ticket category`'s third common-problems fix doesn't say which permissions to turn on in the overwrite → G5; "permission overrides" in `autodelete add channel` → "overwrite" → G1. New sentence rules in `plans/docs-style.md` apply to every port's docs from now on; existing docs are brought in line by the port that owns them, or DOC2.
