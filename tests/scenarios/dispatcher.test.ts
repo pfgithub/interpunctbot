@@ -215,6 +215,55 @@ describe("dispatcher", () => {
 				]
 			`);
 		});
+
+		it("the unknown-command reply follows showunknowncommand and ignores showerrors", async () => {
+			const guild = t.discord.createGuild();
+			const general = guild.addChannel("general");
+			const managers = guild.addRole("managers");
+			const member = t.discord.makeUser("member");
+			const manager = t.discord.makeUser("manager");
+			guild.addMember(member);
+			guild.addMember(manager, [managers]);
+			t.discord.deliverGuild(guild);
+			const owner = guild.owner;
+			const notFound = (who: string) => [
+				`<@<user:${who}>>, <:error:<id>> Command \`ip!notacommand\` not found. Type \`ip!help\` for a list of commands.`,
+			];
+
+			// errors hidden: the unknown-command reply still shows, to everyone
+			await run(general, owner, "ip!set showerrors never");
+			expect(await run(general, member, "ip!notacommand")).toEqual(
+				notFound("member"),
+			);
+
+			// admins: Manage Server or the manage-bot role see it, others don't
+			await run(general, owner, "ip!set showerrors always");
+			await run(
+				general,
+				owner,
+				`ip!set managebotrole <@&${managers.id}>`,
+			);
+			await run(general, owner, "ip!set showunknowncommand admins");
+			expect(await unanswered(general, member, "ip!notacommand")).toEqual(
+				[],
+			);
+			expect(await run(general, owner, "ip!notacommand")).toEqual(
+				notFound("owner"),
+			);
+			expect(await run(general, manager, "ip!notacommand")).toEqual(
+				notFound("manager"),
+			);
+
+			// never: no one sees it, a help page by its words still answers
+			await run(general, owner, "ip!set showunknowncommand never");
+			expect(await unanswered(general, owner, "ip!notacommand")).toEqual(
+				[],
+			);
+			const page = await run(general, member, "ip!channels");
+			expect(page.join("\n")).toContain(
+				"**Full Help**: <https://interpunct.info/help/channels?syntax=text>",
+			);
+		});
 	});
 
 	describe("DMs", () => {
