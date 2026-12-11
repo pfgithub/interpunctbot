@@ -109,7 +109,7 @@ function fieldOf(c: d.ModalSubmitComponent): Field | undefined {
 
 /**
  * The input of a select press or a modal submit, and the strings appended to the custom_id's
- * parts: a select's values, or a modal's text inputs in order (the old modals' contract;
+ * parts: a select's values, or a modal's text inputs in order (the legacy modals' contract;
  * other modal inputs are only on the Input). Undefined for other interactions.
  */
 export function readInput(
