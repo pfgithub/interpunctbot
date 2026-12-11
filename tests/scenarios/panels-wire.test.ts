@@ -607,7 +607,7 @@ describe("panels on the wire", () => {
 			expect(await stored()).toContain("after losing Manage Server");
 		});
 
-		it("KNOWN BUG: a list of server panels opens them after its member may no longer", async () => {
+		it("a list of server panels checks again who may open them", async () => {
 			const s = setup();
 			await t.bot.query(
 				"insert into panels (owner_id, name, created_by, last_updated, data) values (?, ?, ?, ?, ?)",
@@ -622,10 +622,29 @@ describe("panels on the wire", () => {
 			const list = await text(s.general, s.mod, "ip!editpanel");
 			s.guild.setRolePermissions(s.mods, Perm.ManageRoles);
 			await settle();
-			const opened = await press(list, s.mod, "SAVEg,0");
-			expect(opened.type).toBe(7);
-			const shown = await press(list, s.mod, "show_content");
-			expect(shown.data.content).toBe("not sent yet");
+			const refused = await press(list, s.mod, "SAVEg,0");
+			expect(t.discord.redact(refused.data.content)).toBe(
+				"<:error:<id>> You need permission to manage the bot to use this server's panels.",
+			);
+			// a list from before, pressed in another server
+			s.guild.setRolePermissions(
+				s.mods,
+				Perm.ManageGuild | Perm.ManageRoles,
+			);
+			await settle();
+			const other = t.discord.createGuild();
+			const otherChannel = other.addChannel("general");
+			other.addMember(s.mod);
+			t.discord.deliverGuild(other);
+			const there = t.discord.userSends(otherChannel, s.mod, "hi");
+			const forged = await click(
+				there,
+				s.mod,
+				named(rowsOf(list), "SAVEg,0"),
+			);
+			expect(forged.data.content).toBe(refused.data.content);
+			// with Manage Server here, it opens
+			expect((await press(list, s.mod, "SAVEg,0")).type).toBe(7);
 		});
 
 		it("a server command can't take the name of any built-in command", async () => {

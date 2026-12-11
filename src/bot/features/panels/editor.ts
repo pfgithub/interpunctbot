@@ -492,6 +492,11 @@ function saveScreen(
 		(ownerId: (ctx: Ctx) => string, name: string, mode: "load" | "send") =>
 		async (ctx: Ctx): Promise<EditorUpdate> => {
 			const owner = ownerId(ctx);
+			// the list showed the server's panels if they managed the bot then
+			if (owner !== ctx.user.id && !(await managesBot(ctx)))
+				return err(
+					"You need permission to manage the bot to use this server's panels.",
+				);
 			const found = await loadPanel(owner, name);
 			if (!found) return err("not found? name:[" + name + "]");
 			const opened = openedEditor(
