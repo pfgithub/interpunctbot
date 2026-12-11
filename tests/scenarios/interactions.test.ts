@@ -85,12 +85,12 @@ describe("interaction responses", () => {
 		}
 	});
 
-	it("a reply still in flight when the 200 ms ✓ fires is the only response", async () => {
-		// Old-router commands get an ephemeral ✓ after 200 ms unless they replied.
-		// The bot used to only count a reply once Discord had answered it, so a
-		// slow reply plus the ✓ made "Interaction has already been acknowledged".
+	it("a reply still in flight when the auto-defer fires is the only response", async () => {
+		// The responder defers by itself if nothing answered within ~2 s. A reply sent
+		// before then but still waiting for Discord counts as the answer: a defer on top
+		// would be "Interaction has already been acknowledged".
 		const s = setup();
-		t.discord.slowRoutes.set(CALLBACK, 400);
+		t.discord.slowRoutes.set(CALLBACK, 2500);
 		const ix = t.discord.slashCommand(s.general, s.alice, "test");
 		const responses = await waitResponses(ix, 1, 800);
 		expect(responses.map((r) => [r.kind, r.type])).toEqual([
