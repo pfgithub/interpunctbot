@@ -71,5 +71,8 @@
       devShells.${system}.default = pkgs.mkShell {
         packages = [ pkgs.nodejs_24 ];
       };
+
+      # `nix fmt`: nixfmt (the official Nix style) over every .nix file git tracks
+      formatter.${system} = pkgs.nixfmt-tree;
     };
 }
