@@ -26,7 +26,7 @@ Deleted: `src/commands/ticket.ts` (1,090 lines), `src/commands/ticketbutton.ts`,
 3. The port (behaviour changes listed in its commit and below).
 4. One commit per fix: known bugs 2, 4, invitation-less tickets, the welcome's `{Mention}`/`{Name}`, known bug 6 (durable delete, no double close), the double-press race, the full category, `for_guild` as text (pinned first).
 5. The guide pages into `docsPages` (text unchanged), Close/Claim buttons, the docs from `plans/docs-content.md`, `plans/framework.md`.
-6. Merges of `main`: G8, G11, G1 and G4.
+6. Merges of `main`: G8, G11, G1 and G4, G10.
 
 ## Behaviour changes (each named in its commit, tests changed with it)
 
@@ -45,10 +45,10 @@ Deleted: `src/commands/ticket.ts` (1,090 lines), `src/commands/ticketbutton.ts`,
 
 ## Framework and infrastructure changes (additive, unit-tested)
 
-- `DiscordFacade`: `editChannel`, `deleteChannel`, `dm`, `fetchMessage` (with reactions), `reactionUsers`, `removeReaction`, `user` (avatar URL as discord.js builds it). `testCtx` records the writes.
+- `DiscordFacade`: `editChannel`, `deleteChannel`, `fetchMessage` (with reactions), `reactionUsers`, `removeReaction`; `testCtx` records the writes. G5 also had `dm` and `user`; G10's versions won in the merge, and G10's `DiscordUser` gained `discriminator` and `avatarUrl` (as discord.js's `displayAvatarURL`) for the old logs notice.
 - `ctx.isScheduled(search)` (also on the background ctx; `Runtime.isScheduled`, `TimedEventsAt2.isEventScheduled`): whether a row or this process's timer with that search waits. Test runtimes gained `isScheduled: async () => false`.
 - Event hooks get a ctx: `EventCtx` for message hooks (guild undefined in DMs), `BackgroundCtx` for reaction hooks; `framework.eventCtx`.
-- `replies(...)`: several messages in one response.
+- `replies(...)`: several messages in one response (tests in `tests/unit/framework/several-replies.test.ts`).
 - `arg.channelByName({ types })`.
 - `ctx.docs.body` (G11's shape; G11's version won in the merge).
 - `GuildState`: `ChannelView.categoryId` (a channel's category; `parentId` stays a thread's parent).
@@ -72,4 +72,4 @@ Deleted: `src/commands/ticket.ts` (1,090 lines), `src/commands/ticketbutton.ts`,
 
 ## Checks
 
-At the head (after merging `main` at `91d18f7d`): `npm test` 82 files, 831 passed and 1 skipped (SQLite); `TEST_PG_URL=… npx vitest run` 82 files, 832 passed (Postgres 16); `npm run lint`, `npm run knip`, `npm run format:check` clean. Each commit was checked with lint, knip and format and the ticket and framework tests; the full suite ran at the port, at each merge and at the end. One intermediate commit (the Close/Claim one) had a test type error, fixed before it was pushed. The first Postgres run found two tests reading the JSON column with `JSON.parse` (fixed in `19a1e65`).
+At the head (after merging `main` at `8ae93a4e`, with G10): `npm test` 87 files, 870 passed and 1 skipped (SQLite); `TEST_PG_URL=… npx vitest run` 87 files, 872 passed (Postgres 16); `npm run lint`, `npm run knip`, `npm run format:check` clean. The registration-order test's sanity check is now "more than 50 old-router commands" (88 are left). Each commit was checked with lint, knip and format and the ticket and framework tests; the full suite ran at the port, at each merge and at the end. One intermediate commit (the Close/Claim one) had a test type error, fixed before it was pushed. The first Postgres run found two tests reading the JSON column with `JSON.parse` (fixed in `19a1e65`).
