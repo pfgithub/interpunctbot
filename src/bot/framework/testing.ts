@@ -6,9 +6,11 @@ import type { Core } from "../../transport/core";
 import type {
 	Ctx,
 	DocsLookup,
+	GuildEmoji,
 	GuildSettings,
 	NewChannel,
 	Surface,
+	TextCommandMessage,
 } from "./context";
 import { collectFor } from "./context";
 import type { ElementStore } from "./elements";
@@ -34,14 +36,18 @@ export function fakeGuildState(botId: string, guilds: unknown[]): GuildState {
 
 export type TestCtx = Ctx & {
 	sent: { channelId: string; msg: View }[];
-	/** the other Discord calls, in order: method name and arguments */
-	calls: [string, ...unknown[]][];
 	/** where ctx.collect collects: feed it reactionAdded / messageCreated */
 	collectors: Collectors;
 	/** what collector callbacks threw */
 	collectErrors: unknown[];
 	edited: { channelId: string; messageId: string; msg: View }[];
 	reactions: { channelId: string; messageId: string; emoji: string }[];
+	/** channels where typing was shown */
+	typing: string[];
+	/** the guild's emojis (edited by setEmojiRoles) */
+	emojis: GuildEmoji[];
+	/** the other Discord calls, in order: method name and arguments */
+	calls: [string, ...unknown[]][];
 	/** created channels get ids "c1", "c2", … */
 	createdChannels: { guildId: string; channel: NewChannel }[];
 	scheduled: { kind: string; payload: unknown; in: number; search: string }[];
@@ -59,9 +65,14 @@ export function testCtx(
 		guilds?: GuildState;
 		settings?: Partial<GuildSettings>;
 		elements?: ElementStore;
+		/** the custom emojis Discord has (any guild) */
+		emojis?: GuildEmoji[];
 		/** default: no pages */
 		docs?: DocsLookup;
 		now?: number;
+		textMessage?: TextCommandMessage;
+		/** what `discord.messages` answers, newest first */
+		messages?: { id: string; pinned: boolean }[];
 	} = {},
 ): TestCtx {
 	const settings: GuildSettings = {
@@ -74,9 +85,16 @@ export function testCtx(
 	const sent: TestCtx["sent"] = [];
 	const edited: TestCtx["edited"] = [];
 	const reactions: TestCtx["reactions"] = [];
+	const typing: string[] = [];
+	const emojis = (opts.emojis ?? []).map((e) => ({ ...e }));
+	const findEmoji = (id: string) => {
+		const e = emojis.find((x) => x.id === id);
+		if (!e) throw new Error("testCtx: unknown emoji " + id);
+		return e;
+	};
+	const calls: TestCtx["calls"] = [];
 	const createdChannels: TestCtx["createdChannels"] = [];
 	const scheduled: TestCtx["scheduled"] = [];
-	const calls: TestCtx["calls"] = [];
 	const collectors = new Collectors();
 	const collectErrors: unknown[] = [];
 	const guildId = "guildId" in opts ? opts.guildId : "1";
@@ -105,8 +123,24 @@ export function testCtx(
 			async removeReaction(...args) {
 				calls.push(["removeReaction", ...args]);
 			},
-			async typing(...args) {
-				calls.push(["typing", ...args]);
+			async typing(channelId) {
+				typing.push(channelId);
+			},
+			emoji: async (_guildId, id) => ({ ...findEmoji(id) }),
+			async setEmojiRoles(_guildId, id, roles) {
+				const e = findEmoji(id);
+				e.roles = [...roles];
+				return { ...e };
+			},
+			async messages(channelId, limit) {
+				calls.push(["messages", channelId, limit]);
+				return (opts.messages ?? []).slice(0, limit);
+			},
+			async deleteMessages(channelId, messageIds) {
+				calls.push(["deleteMessages", channelId, [...messageIds]]);
+			},
+			async setSlowmode(channelId, seconds, reason) {
+				calls.push(["setSlowmode", channelId, seconds, reason]);
 			},
 			async createChannel(inGuild, channel) {
 				createdChannels.push({ guildId: inGuild, channel });
@@ -123,11 +157,17 @@ export function testCtx(
 					throw new Error("testCtx: pass `elements` to use elements");
 				},
 			}),
+		textMessage: opts.textMessage,
 		async schedule(event, payload, o) {
 			if (guildId == null) throw new Error("schedule: not in a guild");
 			scheduled.push({ kind: event.kind, payload, ...o });
 		},
-		docs: opts.docs ?? { page: () => undefined, toDiscord: (dg) => dg },
+		docs: opts.docs ?? {
+			page: () => undefined,
+			body: () => undefined,
+			commandPath: () => undefined,
+			toDiscord: (dg) => dg,
+		},
 		collect: collectFor(
 			{
 				collectors,
@@ -138,11 +178,13 @@ export function testCtx(
 		),
 		now: () => opts.now ?? 0,
 		sent,
-		calls,
 		collectors,
 		collectErrors,
 		edited,
 		reactions,
+		typing,
+		emojis,
+		calls,
 		createdChannels,
 		scheduled,
 	};

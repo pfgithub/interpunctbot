@@ -30,12 +30,14 @@ const guilds = fakeGuildState("100", [
 				parent_id: "20000000000000001",
 			},
 		],
+		emojis: ["44444444444444444"],
 	}),
 	guildPayload({
 		id: "2",
 		ownerId: "9",
 		roles: [role("2", "@everyone", 0, 0n)],
 		channels: [{ id: "20000000000000009", name: "elsewhere" }],
+		emojis: ["55555555555555555"],
 	}),
 ]);
 const scope = { guildId: "1", guilds };
@@ -190,6 +192,61 @@ describe("text arguments", () => {
 		expect(text(opt, " ")).toEqual({ value: undefined, rest: "" });
 		expect(text(opt, "w")).toEqual({ value: "w", rest: "" });
 		expect(opt.option().required).toBe(false);
+	});
+
+	it("number: any number as the old router read it; an integer or number option", () => {
+		const n = arg.number({ description: "how many", integer: true });
+		expect(text(n, "1.5 x")).toEqual({ value: 1.5, rest: "x" });
+		expect(text(n, "-3")).toEqual({ value: -3, rest: "" });
+		expect(text(n, "1e2")).toEqual({ value: 100, rest: "" });
+		expect(page(text(n, "many"))).toBe("/arg/number/not-found");
+		expect(page(text(n, ""))).toBe("/arg/number/not-found");
+		expect(n.option()).toEqual({
+			type: 4,
+			description: "how many",
+			required: true,
+		});
+		expect(arg.number({ description: "" }).option().type).toBe(10);
+		expect(
+			n.fromSlash({ type: 4, name: "n", value: 7 }, undefined, scope),
+		).toBe(7);
+		expect(page(n.fromSlash(undefined, undefined, scope))).toBe(
+			"/arg/number/not-found",
+		);
+	});
+
+	it("emoji: the first id in the text, an emoji of this guild", () => {
+		const e = arg.emoji({ description: "" });
+		expect(text(e, "<:pog:44444444444444444> @vip")).toEqual({
+			value: { id: "44444444444444444" },
+			rest: "@vip",
+		});
+		expect(text(e, "<a:pog:44444444444444444>")).toEqual({
+			value: { id: "44444444444444444" },
+			rest: "",
+		});
+		expect(page(text(e, ":pog:"))).toBe("/arg/emoji/not-found");
+		expect(page(text(e, "<:x:55555555555555555>"))).toBe(
+			"/arg/emoji/not-found",
+		);
+		expect(
+			e.fromSlash(
+				{ type: 3, name: "e", value: "<:pog:44444444444444444>" },
+				undefined,
+				scope,
+			),
+		).toEqual({ id: "44444444444444444" });
+		expect(e.inGuild).toBe(true);
+	});
+
+	it("duration: autocomplete: false registers the option without suggestions", () => {
+		const quiet = arg.duration({ description: "d", autocomplete: false });
+		expect(quiet.option()).toMatchObject({ autocomplete: false });
+		expect(quiet.autocomplete).toBeUndefined();
+		expect(text(quiet, "5s rest")).toEqual({ value: 5000, rest: "rest" });
+		expect(arg.duration({ description: "d" }).option()).toMatchObject({
+			autocomplete: true,
+		});
 	});
 
 	it("refine: parses the inner argument's value further, on both surfaces", () => {

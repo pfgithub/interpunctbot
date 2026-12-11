@@ -31,12 +31,8 @@ import {
 import { log } from "./log";
 import { isFirstProcess } from "./transport/edge-client";
 import { framework } from "./bot/framework/runtime";
-import { test } from "./slash/test";
 import { ping } from "./slash/ping";
-import { help } from "./slash/help";
 import { msgs } from "./slash/msgs";
-import { slowmode } from "./slash/slowmode";
-import { purge } from "./slash/purge";
 import { ticket } from "./slash/ticket";
 import { rank } from "./slash/rank";
 import { quickrank } from "./slash/quickrank";
@@ -993,12 +989,8 @@ type SlashCommandRoute =
 export type SlashCommandRouter = { [key: string]: SlashCommandRoute };
 
 const slash_command_router: SlashCommandRouter = {
-	test,
 	ping,
-	help,
 	msgs,
-	slowmode,
-	purge,
 	ticket,
 	// // this will require a rework of autodelete
 	// autodelete: {

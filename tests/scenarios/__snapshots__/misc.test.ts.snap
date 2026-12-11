@@ -2,16 +2,16 @@
 
 exports[`misc commands > about / invite 1`] = `
 [
-  "<@<user:member>>,  inter·punct is a discord bot created by pfg#4865 that does a few things. For more information, see help\\: \`ip!help\`
+  "<@<user:member>>,  <@<user:bot>> is a Discord bot that helps you run a server\\: tickets, autodelete rules, role buttons, welcome messages, and games for your members. To see everything it can do, use \`ip!help\`.
 
-== **invite to your server** ==
+== **Add it to your server** ==
 <https://interpunct.info/invite>
-Not all commands require all permissions. Pick and choose only the permissions you need.
+The invite asks only for the permissions most servers need. Some features need more\\: \`ip!help start\` lists them.
 
-== **support server** ==
-<https://interpunct.info/support>
+== **Get help** ==
+Ask on the support server\\: <https://interpunct.info/support>
 
-== **source code** ==
+== **Source code** ==
 <https://github.com/pfgithub/interpunctbot>
 
 > Full Page: <https://interpunct.info/about>",
@@ -52,10 +52,16 @@ exports[`misc commands > help for a command 1`] = `
 Usage\\: \`ip!purge <message count>\`
 Permissions\\: You need Manage Messages in the channel.
 
-Purge messages in a channel. Skips pinned messages.
+Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept. In the text form, your command message is one of them. Messages older than about two weeks are deleted one at a time, which is slower; <@<user:bot>> shows a progress message meanwhile. <@<user:bot>> needs Manage Messages in the channel.
 
-**you**: ip!purge 1
-**inter·punct** [BOT]: @you, <:success:<id>> Succesfully deleted 1 message.
+== **Common problems** ==
+- "…does not have some of the permissions it needs to run this command"\\: give <@<user:bot>> Manage Messages in the channel.
+
+**you**: ip!purge 4
+**inter·punct** [BOT]: @you, <:success:<id>> Succesfully deleted 3 messages. \\(Skipped 1 pinned messages\\)
+
+**you**: ip!purge 101
+**inter·punct** [BOT]: @you, <:failure:<id>> Message limit must be between 1 and 100
 
 **Full Help**: <https://interpunct.info/help/channels/purge?syntax=text>",
 ]

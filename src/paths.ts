@@ -33,7 +33,7 @@ export function appPath(...parts: string[]): string {
 	return path.join(appRoot, ...parts);
 }
 
-/** A file the bot writes: statePath("logs", id + ".log") */
+/** A file the bot writes: statePath(".restarting") */
 export function statePath(...parts: string[]): string {
 	return path.join(stateDir, ...parts);
 }

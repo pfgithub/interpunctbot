@@ -117,26 +117,26 @@ describe("misc commands", () => {
 		const s = setup();
 		expect(await run(s.general, s.owner, "ip!channels spacing"))
 			.toMatchInlineSnapshot(`
-			[
-			  "<@<user:owner>>, <:error:<id>> The command \`ip!channels spacing\` has been removed as part  of inter·punct bot version 3.0.
+				[
+				  "<@<user:owner>>, <:error:<id>> The command \`ip!channels spacing\` has been removed as part of inter·punct bot version 3.0.
 
-			Unfortunately, discord has removed the ability for bots to put spaces in channel names.	
-			> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
-			]
-		`);
+				Unfortunately, discord has removed the ability for bots to put spaces in channel names.	
+				> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+				]
+			`);
 		expect(await run(s.general, s.owner, "ip!settings permreplacements"))
 			.toMatchInlineSnapshot(`
-			[
-			  "<@<user:owner>>, <:error:<id>> The command \`ip!settings permreplacements\` has been removed as part  of inter·punct bot version 3.0.
+				[
+				  "<@<user:owner>>, <:error:<id>> The command \`ip!settings permreplacements\` has been removed as part of inter·punct bot version 3.0.
 
-			Permreplacements were never tested and probably didn't work.	
-			> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
-			]
-		`);
+				Permreplacements were never tested and probably didn't work.	
+				> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+				]
+			`);
 		expect(await run(s.general, s.owner, "ip!vote cats are great"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:<id>> The command \`ip!vote\` has been removed as part  of inter·punct bot version 2026-12-11.
+				  "<@<user:owner>>, <:error:<id>> The command \`ip!vote\` has been removed.
 
 				Discord has built-in polls now: use the + button next to the message box, then Create Poll.	
 				> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
@@ -145,7 +145,7 @@ describe("misc commands", () => {
 		expect(await run(s.general, s.owner, "ip!vote2 tabs are better"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:<id>> The command \`ip!vote2\` has been removed as part  of inter·punct bot version 2026-12-11.
+				  "<@<user:owner>>, <:error:<id>> The command \`ip!vote2\` has been removed.
 
 				Discord has built-in polls now: use the + button next to the message box, then Create Poll.	
 				> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
@@ -154,9 +154,9 @@ describe("misc commands", () => {
 		expect(await run(s.general, s.owner, "ip!spyfall"))
 			.toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:<id>> The command \`ip!spyfall\` has been removed as part  of inter·punct bot version 2026-12-11.
+				  "<@<user:owner>>, <:error:<id>> The command \`ip!spyfall\` has been removed.
 
-				Spyfall was removed.	
+				It hadn't worked for a long time.	
 				> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
 				]
 			`);

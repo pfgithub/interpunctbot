@@ -48,6 +48,8 @@ export async function fwHarness(features: Feature[]) {
 		elements: ctx.elements,
 		docs: {
 			page: () => ({ usage: "t", description: "T" }),
+			body: () => undefined,
+			commandPath: () => undefined,
 			toDiscord: (dg) => dg,
 		},
 		reportError: (...args) => reports.push(args),

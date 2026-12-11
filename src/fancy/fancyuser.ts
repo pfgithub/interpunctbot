@@ -5,13 +5,7 @@ export function app(): App {
 		message_context_menu: [],
 		slash_commands: [
 			(
-				require("./user/commands/spoiler") as typeof import("./user/commands/spoiler")
-			).default(),
-			(
 				require("./user/commands/remindme") as typeof import("./user/commands/remindme")
-			).default(),
-			(
-				require("./user/commands/diagnose") as typeof import("./user/commands/diagnose")
 			).default(),
 
 			SlashCommandGroup({

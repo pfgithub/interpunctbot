@@ -19,8 +19,8 @@ export { P as Perm };
 
 const DISCORD_EPOCH = 1420070400000n;
 let snowflakeCounter = 0n;
-export function snowflake(): string {
-	const ms = BigInt(Date.now()) - DISCORD_EPOCH;
+export function snowflake(at: number = Date.now()): string {
+	const ms = BigInt(at) - DISCORD_EPOCH;
 	snowflakeCounter = (snowflakeCounter + 1n) & 0xfffn;
 	return ((ms << 22n) | (1n << 17n) | snowflakeCounter).toString();
 }
@@ -734,7 +734,8 @@ export class FakeDiscord extends EventEmitter {
 		content: string,
 		extra: Partial<FakeMessage> = {},
 	): FakeMessage {
-		const id = snowflake();
+		// `extra.id`: e.g. an old snowflake, for a message sent weeks ago
+		const id = extra.id ?? snowflake();
 		const msg: FakeMessage = {
 			id,
 			channel_id: channel.id,
@@ -2513,6 +2514,20 @@ export class FakeDiscord extends EventEmitter {
 					newly_created: true,
 				});
 				return { status: 201, body: api };
+			},
+		);
+
+		// emoji commands: one custom emoji of a guild
+		this.route(
+			"GET",
+			"/guilds/:guild_id/emojis/:emoji_id",
+			({ params }) => {
+				const guild = this.guildOr404(params.guild_id);
+				const emoji = ((guild as any).emojis ?? []).find(
+					(e: any) => e.id === params.emoji_id,
+				);
+				if (!emoji) throw new DiscordError(404, 10014, "Unknown Emoji");
+				return { status: 200, body: emojiToApi(emoji) };
 			},
 		);
 
