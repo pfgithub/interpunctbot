@@ -111,9 +111,9 @@ Every port: whole top-level commands/prefixes; its known bugs (list below); docs
 
 ### Repository basics
 
-| id  | task                                             | status                   |
-| --- | ------------------------------------------------ | ------------------------ |
-| R1  | Repository basics (owner, 2026-12-11), see below | in review (head b0e1d18) |
+| id  | task                                             | status                 |
+| --- | ------------------------------------------------ | ---------------------- |
+| R1  | Repository basics (owner, 2026-12-11), see below | merged (review BETTER) |
 
 R1: the project-level files the code tasks skipped. First an audit of every file outside `src/` and `tests/` (list each finding in the report), then fixes:
 
@@ -150,7 +150,7 @@ X1: a local server the owner starts with one npm script (`npm run demo`), which 
 
 ## Follow-ups found by tasks
 
-- Flake: tickets.test.ts "transcripts: messages sent in a ticket are copied…" found the welcome message instead of the user's once under load (R1). Owner: test-harness follow-up (R1 review is looking at it).
+- Flake: tickets.test.ts "transcripts: messages sent in a ticket are copied…" found the welcome message instead of the user's once under load (R1). The race is in the test: the bot also copies its own header to transcripts from the gateway event, and `openTicket` doesn't wait for that copy; wait for it or match `/: my request$/` (review R1). Message hooks run concurrently, so transcript order isn't guaranteed. Owner: G5 (in review) or a test-harness follow-up.
 - `arg.tagged` doesn't forward or refuse G9's `resolve`; whichever of G1/G9 merges second makes tagged refuse a resolving kind (review G1). Owner: G9 reconcile.
 - `updateAutodelete` accepts an async change silently; a row deleted mid-update misbehaves, as in `_set` (review G1). Owner: D3.
 - The unreachable "error in argument [x]: x" text repeats itself (review G1). Owner: framework follow-up.

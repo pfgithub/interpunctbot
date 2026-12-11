@@ -85,7 +85,7 @@ See "Code quality" below (after "Repo cleanup & code reduction"). Start once the
 - Security: mentions off by default with explicit opt-ins (pinbottom/welcome/ticket pings kept as intended), harness enforcement; null-prototype lookups everywhere user text is a key, reserved names; `--disable-proto=delete` on every shard; error reports deduped, ids-only, 30-day retention, in a new `error_reports` table; no file logs and no message content in logs.
 - Stability: webhook role-rule crash fixed; discord.js cache limits and sweepers; lazy `words.json`; timed-events pending index and 7-day purge of completed events; Postgres race creating a new server's settings row fixed; shard count from `INTERPUNCT_TOTAL_SHARDS` (10).
 - Bugs: every pinned `KNOWN BUG`/`NOISY` fixed (incl. the `createticketbtn` handler).
-- Build: npm, Node 24, TypeScript 5.9, knex 3, discord.js 14.28, better-sqlite3 for tests, eslint 10/prettier 3 (nothing reformatted), `npm audit` clean, dead code removed, `tools/assetmanager`.
+- Build: npm, Node 24, TypeScript 5.9, knex 3, discord.js 14.28, better-sqlite3 for tests, eslint 10/prettier 3 (nothing reformatted), `npm audit` clean, dead code removed (`tools/assetmanager` was kept then and deleted by R1).
 
 **Follow-ups found during Phase 2** (not blocking the deploy):
 
