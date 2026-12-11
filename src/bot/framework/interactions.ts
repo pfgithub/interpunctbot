@@ -159,8 +159,9 @@ export function findTarget(
 	const old = route.parse(parts);
 	if (!old) return { kind: "stale", usage: prefix };
 	const element = registry.elements.get(old.kind);
-	// a kind the old code still has: its handler answers
-	return element && { kind: "element", element, press: old, usage: prefix };
+	return element
+		? { kind: "element", element, press: old, usage: prefix }
+		: { kind: "stale", usage: prefix };
 }
 
 export async function handleInteraction(

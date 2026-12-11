@@ -13,6 +13,7 @@ import { frameworkTest } from "./fwtest";
 import { discordFeaturesTest } from "./fwtest/discord";
 import { games } from "./games";
 import { msgtools } from "./msgtools";
+import { panels } from "./panels";
 import { pinbottom } from "./pinbottom";
 import { quickrank } from "./quickrank";
 import { help } from "./help";
@@ -36,6 +37,7 @@ export const features: Feature[] = [
 	customCommands,
 	fun,
 	games,
+	panels,
 	// /msgs is welcome's, pinbottom's and msgtools' commands, in this order
 	welcome,
 	// message hooks run in this order: tickets (transcripts), then pinbottom; reaction

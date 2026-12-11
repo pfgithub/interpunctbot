@@ -918,12 +918,14 @@ describe("custom commands and quote lists", () => {
 				{
 				  "allowed_mentions": {
 				    "parse": [],
+				    "roles": [],
+				    "users": [],
 				  },
 				  "components": [
 				    {
 				      "components": [
 				        {
-				          "custom_id": "#n#GRANTROLE|<role:cool>",
+				          "custom_id": "#n#GRANTROLE|<role:cool>|<user:owner>",
 				          "disabled": false,
 				          "label": "Get Cool",
 				          "style": 3,

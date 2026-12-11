@@ -37,9 +37,8 @@ export type ElementPress = {
  * button games' `GAME|…` ids, whose rows were copied into `elements` with the same ids.
  * `parse` names the element kind, the row, the stage and the element message's parts; the
  * press then goes the element's way (lock, stage check, `requires`, `update`) and the
- * message is rendered again with the element's own custom_ids. Parts that don't parse are
- * no longer active. A kind that isn't a registered element isn't the framework's: the
- * old code that still has such kinds answers it.
+ * message is rendered again with the element's own custom_ids. Parts that don't parse, or
+ * a kind that isn't a registered element, are no longer active.
  */
 export type ElementRoute = {
 	prefix: string;
