@@ -36,6 +36,13 @@ npm ci
 
 Install with `npm ci`, which installs exactly what `package-lock.json` lists and never changes it. Use `npm install` only to add, remove or update a dependency, and then with npm 11.11 or newer: older npm (npm 10, and npm 11 before 11.11) drops the `"libc"` fields of the platform packages from the lockfile.
 
+**On Windows**, pick one side per clone and stay on it:
+
+- **WSL:** work from a WSL shell (Windows Terminal → Ubuntu, or VS Code "Connect to WSL") with Linux Node 24 (`node -p process.platform` prints `linux`; nvm or fnm read `.nvmrc`), with the clone in the Linux filesystem. Everything works there, the bot included.
+- **Native Windows:** the clone on a Windows drive, from cmd or PowerShell. Only for the tests and the docs/website workflow; the bot itself runs on Linux/WSL only.
+
+Don't mix them on one folder: `npm ci` from a Windows shell in a `\\wsl.localhost\…` folder runs Windows npm, which can't build there and leaves Windows binaries in `node_modules`. If that happened, delete `node_modules` and run `npm ci` again from the side you use.
+
 ## Tests
 
 No Discord account or token needed: the tests run the real bot against a fake Discord.
