@@ -68,18 +68,26 @@ The pins are in `tests/scenarios/data-deletion-processes.test.ts`. It runs two b
 
 **Checked:** on SQLite and on Postgres, with 2 bot processes, 20/20 under load each (with the data-deletion file).
 
+**Bug C (added on review): a re-invite could serve settings another process had deleted.**
+
+- The pending-deletion sweep runs in process 0, but the guild's settings are cached by the process of its shard (`Database`'s process cache: prefix, autodelete, quickrank, ticket, welcome/goodbye and the other `shouldCache` fields). When process 0 deleted the data, process 1 kept those fields and served them again on a re-invite.
+- Pinned: process 1 caches the prefix `!`, the row is changed so process 0's sweep processes it, the bot is re-invited, and `!help` still answers.
+- Fix: `Database.forget(guildId)` drops the guild's cache entry and its in-flight load. `index.ts` calls it on the guild-state `left` and `joined` events, in the process that owns the shard, so a re-invited guild is always read from the database again.
+    - Every feature storage reads settings through this cache, and `GuildState` already forgets a guild it leaves. The other per-process maps are in-flight locks and throttles, not stored data.
+    - Cache writes now remake a forgotten entry instead of assuming it exists (`cache.get(id)!`).
+- After the fix, `!help` gets no answer and `ip!help` does. 12/12 under load on SQLite and on Postgres.
+
 ## Checks
 
 Final tree (merged with `main`):
 
-- `npm test` on SQLite: 1118 passed + 1 skipped (the Postgres-only test).
-- Postgres with CI's environment: 1120 passed.
+- `npm test` on SQLite: 1119 passed + 1 skipped (the Postgres-only test).
+- Postgres with CI's environment: 1121 passed.
 - `npm run lint`, `npm run knip` and `npm run format:check` pass.
 
 Commits were checked as I went: the affected files, lint, format and type-check. The full suite ran on the final tree, not on each commit.
 
 ## Not fixed (follow-ups)
 
-- **The retry of a failed removal insert is in memory.** If the process stops while the database is still down, the retry is lost and that guild's data is never deleted. A durable fix needs a reconciliation, for example comparing the `guilds` rows with the guilds the bot is in across all processes, or a REST check per stale row. Owner: privacy/retention follow-up.
-- **Stale settings cache in the guild's own process.** When process 0 deletes a guild's data (the startup or hourly sweep), process 1 keeps whatever it cached for that guild in `Database`'s process cache. This happens only in the hourly-sweep path after a failed check; after a restart the caches are empty. If the bot is re-invited, process 1 can serve the deleted settings (prefix, autodelete rules) from memory. A likely fix is to clear the process's cache for a guild when the bot leaves it. Not pinned: it needs a check that fails and then process 0's sweep, which is about a 30 s test. Owner: same.
-- Within one process, a load that starts during the deleting transaction and finishes after it is covered by clearing the cache again after the commit.
+- **The retry of a failed removal insert is in memory.** If the process stops while the database is still down, the retry is lost and that guild's data is never deleted. A reconciliation at startup is risky: guilds that are still unavailable then could have their data deleted wrongly. Owner: privacy/retention follow-up.
+- Not a gap: within one process, a load during the deleting transaction is covered by clearing the cache again after the commit, and in the owning process by `Database.forget` on the rejoin.
