@@ -1,6 +1,6 @@
 import { globalKnex } from "./db";
 import { nullProto } from "./safekeys";
-import { logError } from "..";
+import { logError } from "./events/errorChannel";
 import { log } from "./log";
 import type { AllowedMentions } from "./mentions";
 

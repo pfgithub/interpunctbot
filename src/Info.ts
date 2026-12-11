@@ -1,7 +1,7 @@
 import * as Discord from "discord.js";
 import { guildState } from "../bot";
 import Database from "./Database";
-import { ilt, perr } from "..";
+import { ilt, perr } from "./lib/errors";
 import { safe, messages, templateGenerator } from "../messages";
 import { globalConfig } from "./config";
 import { docsURL, globalDocs } from "./NewRouter";
