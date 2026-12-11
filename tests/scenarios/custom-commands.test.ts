@@ -12,6 +12,18 @@ const QUOTES = [
 	"an anonymous quote with *markdown*",
 ].join("\r\n");
 
+/** JSON with every object's keys in order: Discord doesn't read embeds' key order */
+function sortKeys(v: unknown): unknown {
+	if (Array.isArray(v)) return v.map(sortKeys);
+	if (v && typeof v === "object")
+		return Object.fromEntries(
+			Object.entries(v)
+				.sort(([a], [b]) => a.localeCompare(b))
+				.map(([k, x]) => [k, sortKeys(x)]),
+		);
+	return v;
+}
+
 describe("custom commands and quote lists", () => {
 	const t = useBot();
 
@@ -45,7 +57,9 @@ describe("custom commands and quote lists", () => {
 					t.discord.redact(c.body.content ?? "") +
 					(c.body.embeds?.length
 						? " [embed] " +
-							JSON.stringify(t.discord.redact(c.body.embeds))
+							JSON.stringify(
+								sortKeys(t.discord.redact(c.body.embeds)),
+							)
 						: ""),
 			);
 	}
@@ -157,10 +171,10 @@ describe("custom commands and quote lists", () => {
 			`);
 			expect(await run(s.general, s.member, "ip!maths 2", 1200))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>,  ​ [embed] [{"description":"*The only way to learn mathematics is to do mathematics.*","author":{"name":"Paul Halmos"},"footer":{"text":"2/3"},"color":3092790}]",
-				]
-			`);
+					[
+					  "<@<user:member>>,  ​ [embed] [{"author":{"name":"Paul Halmos"},"color":3092790,"description":"*The only way to learn mathematics is to do mathematics.*","footer":{"text":"2/3"}}]",
+					]
+				`);
 			expect(t.discord.externalCalls.at(-1)?.url).toBe(
 				"https://pastebin.com/raw/AbCd1234",
 			);
@@ -178,15 +192,15 @@ describe("custom commands and quote lists", () => {
 			);
 			expect(await run(s.general, s.member, "ip!maths halmos", 1200))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>,  ​ [embed] [{"description":"*The only way to learn mathematics is to do mathematics.*","author":{"name":"Paul Halmos"},"footer":{"text":"1/1"},"color":3092790}]",
-				]
-			`);
+					[
+					  "<@<user:member>>,  ​ [embed] [{"author":{"name":"Paul Halmos"},"color":3092790,"description":"*The only way to learn mathematics is to do mathematics.*","footer":{"text":"1/1"}}]",
+					]
+				`);
 			expect(
 				await run(s.general, s.member, "ip!maths nothingmatches", 1200),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:member>>,  ​ [embed] [{"description":"*No results for nothingmatches.*","title":"Quote","footer":{"text":"1/1"},"color":3092790}]",
+				  "<@<user:member>>,  ​ [embed] [{"color":3092790,"description":"*No results for nothingmatches.*","footer":{"text":"1/1"},"title":"Quote"}]",
 				]
 			`);
 		});
@@ -669,10 +683,10 @@ describe("custom commands and quote lists", () => {
 			const start = t.discord.mark();
 			expect(await run(s.general, s.member, "ip!MATHS single 3", 1200))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>,  ​ [embed] [{"description":"*an anonymous quote with \\\\*markdown\\\\**","title":"Quote","footer":{"text":"3/3"},"color":3092790}]",
-				]
-			`);
+					[
+					  "<@<user:member>>,  ​ [embed] [{"color":3092790,"description":"*an anonymous quote with \\\\*markdown\\\\**","footer":{"text":"3/3"},"title":"Quote"}]",
+					]
+				`);
 			expect(
 				t.discord
 					.callsSince(start)
@@ -702,10 +716,10 @@ describe("custom commands and quote lists", () => {
 			`);
 			expect(await run(s.general, s.member, "ip!maths 99", 1200))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>,  ​ [embed] [{"description":"*an anonymous quote with \\\\*markdown\\\\**","title":"Quote","footer":{"text":"3/3"},"color":3092790}]",
-				]
-			`);
+					[
+					  "<@<user:member>>,  ​ [embed] [{"color":3092790,"description":"*an anonymous quote with \\\\*markdown\\\\**","footer":{"text":"3/3"},"title":"Quote"}]",
+					]
+				`);
 		});
 
 		it("quickread deletes the reply after a second", async () => {
@@ -747,16 +761,16 @@ describe("custom commands and quote lists", () => {
 			withQuotes();
 			expect(await run(general, guild.owner, "ip!quote 2", 1200))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:owner>>,  ​ [embed] [{"description":"*The only way to learn mathematics is to do mathematics.*","author":{"name":"Paul Halmos"},"footer":{"text":"2/3"},"color":3092790}]",
-				]
-			`);
+					[
+					  "<@<user:owner>>,  ​ [embed] [{"author":{"name":"Paul Halmos"},"color":3092790,"description":"*The only way to learn mathematics is to do mathematics.*","footer":{"text":"2/3"}}]",
+					]
+				`);
 			expect(await run(general, guild.owner, "ip!maths 1", 1200))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:owner>>,  ​ [embed] [{"description":"*Mathematics is written for mathematicians.*","author":{"name":"Nicolaus Copernicus"},"footer":{"text":"1/3"},"color":3092790}]",
-				]
-			`);
+					[
+					  "<@<user:owner>>,  ​ [embed] [{"author":{"name":"Nicolaus Copernicus"},"color":3092790,"description":"*Mathematics is written for mathematicians.*","footer":{"text":"1/3"}}]",
+					]
+				`);
 			expect(await run(general, guild.owner, "ip!lists list"))
 				.toMatchInlineSnapshot(`
 				[
