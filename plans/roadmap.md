@@ -13,9 +13,7 @@ Design references: `plans/framework.md` (the command framework), `plans/ux-style
 
 ## Running
 
-| id  | task                                                                                                                                                                                                                                                                                                                 | session                          |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| E2  | One support link (interpunct.info/support); validate outgoing messages and drop the Invalid Form Body retry; ip!stats = sum of guild member counts; no member-list caching beyond on-demand, rate-limited `ip!members`; LICENSE 2018-2026; website scripts on native Windows; lockfile churn (`npm ci`, npm version) | session_01UbiTY2fF1Y2yYgFyMgWteP |
+Nothing.
 
 ## Owner actions
 
@@ -104,7 +102,7 @@ Each phase 2 task:
 - "Skipped 1 pinned messages", "Succesfully", "occured" and the other typos (survey 12). Each feature's task fixes its own.
 
 - The DOC2 wording items: list lines, the `/spoiler` slash form, `ip!` in slash replies, the "here"/"everyone" substring refusal, slash group descriptions, CmdSummary's full description vs its first sentence, `page: false` slash forms. No need to batch registration changes.
-- User-facing typos ("permisison", "occured", "milisecond"); `text.ts` answers any numeric error code as missing permissions; the user-visible "TODO" errors in `panels/editor.ts` and the games' "TODO support" paths (`gamelibgames.ts`, `calculator.ts`); checkers' no-legal-move rule; speedrun `wr` with a guest runner; the ticket staff-ping race, react failure and transcript size; stale advice in the settings removed-command notices; `/diagnose` links an old invite (E2 may fix it).
+- User-facing typos ("permisison", "occured", "milisecond"); `text.ts` answers any numeric error code as missing permissions; the user-visible "TODO" errors in `panels/editor.ts` and the games' "TODO support" paths (`gamelibgames.ts`, `calculator.ts`); checkers' no-legal-move rule; speedrun `wr` with a guest runner; the ticket staff-ping race, react failure and transcript size; stale advice in the settings removed-command notices.
 - KNOWN BUG (pinned in `quickrank.test.ts`): a rank whose second role fails is left half given, and the ranker gets the generic permissions error. Owner decision (2026-12-11): no rollback, since Discord has no way to give roles as a unit and an undo can fail too. Instead the reply says which roles were given and which failed (`giveRoles` reports both), and the test is renamed to pin that.
 - Role buttons: each press makes a REST GET for the sender (consider a cache); a role can't be removed once the sender can't give it; a role button with no role previews as `ERROR_PERMS|missing|0`.
 - Rank roles stored before the port that are managed or @everyone still fail when given.
@@ -116,6 +114,11 @@ Each phase 2 task:
 
 Found during the cleanup and not yet done. Small; any task touching the code can take one.
 
+- Text that is now cut to Discord's limits when sent (E2) should be refused at input with a clear error instead: welcome/goodbye and ticket welcome messages, reminders, custom command text (slash allows 6000). A long line is cut at 2000 UTF-16 units, which can split an emoji or a markdown span.
+- A friendlier text than "Uh oh! Something went wrong" when Discord refuses an element update (the element stays usable: the next press redraws).
+- `GuildState` member counts have no floor at 0 and survive while a guild is unavailable (the edge floors its own count).
+- The edge could drop `GUILD_CREATE` members other than the bot's before relaying (CPU and transient memory only).
+- Edge sockets use named pipes on native Windows (E2), not yet run on real Windows: on the first run, watch for "REST proxy listening on \\?\pipe\…". Check which npm Dependabot uses (the lockfile needs npm ≥ 11.11).
 - Data deletion: the schedule-insert retry is in memory, so a restart during a database outage loses that guild's deletion; a re-invite during process 0's deleting transaction plus a load in process 1 can re-cache deleted settings (a per-guild generation number would fix it). The reconciliation's `scheduled` metric counts ignored inserts; dry-run logs the full list on every start; no alert rule yet (E3).
 - The edge policy still allows `GET /gateway/bot` for bots.
 - `fake.heldResponses`: clearing the map doesn't release an already-held response.
