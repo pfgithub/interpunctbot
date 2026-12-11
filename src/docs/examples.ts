@@ -99,6 +99,25 @@ export const docsExamples: DocsExample[] = [
 		text: "quickrank list",
 	},
 	{
+		command: "autoban list",
+		setup: ["You manage the server; no words are added yet."],
+		text: "autoban list",
+	},
+	{
+		command: "set showerrors",
+		setup: ["You manage the server."],
+		slash: {
+			name: "set",
+			options: [sub("show_errors", [str("to", "admins")])],
+		},
+		text: "set showerrors admins",
+	},
+	{
+		command: "messages set welcome",
+		setup: ["You manage the server."],
+		text: "messages set welcome {#general} Welcome {Mention}! Say hi.",
+	},
+	{
 		command: "command add",
 		setup: ["You manage the server."],
 		text: "command add hello Hello there!",
