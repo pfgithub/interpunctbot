@@ -8,6 +8,5 @@ import "./fun/members";
 import "./fun/vote";
 import "./fun/msgtools";
 import "./fun/randomword";
-import "./fun/settings";
 import "./fun/minesweeper";
 import "./fun/eval";

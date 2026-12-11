@@ -35,7 +35,6 @@ import { test } from "./slash/test";
 import { ping } from "./slash/ping";
 import { help } from "./slash/help";
 import { play } from "./slash/play";
-import { set } from "./slash/set";
 import { msgs } from "./slash/msgs";
 import { slowmode } from "./slash/slowmode";
 import { purge } from "./slash/purge";
@@ -996,7 +995,6 @@ const slash_command_router: SlashCommandRouter = {
 	ping,
 	help,
 	play,
-	set,
 	msgs,
 	slowmode,
 	purge,
