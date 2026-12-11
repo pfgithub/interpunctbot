@@ -1,4 +1,4 @@
-// Our own minimal guild state (Phase 6, stage 3), from the gateway events through
+// Our own minimal guild state, from the gateway events through
 // @discordjs/core (./core.ts); the bot's only cache of Discord's guilds:
 //   - which guilds each shard has and whether they're available (READY / GUILD_CREATE /
 //     GUILD_DELETE): a join is a GUILD_CREATE for a guild its shard didn't have, not the
@@ -7,8 +7,7 @@
 //     then counted on joins and leaves), the roles (name, permissions, position,
 //     mentionable), the bot's own roles and the ids of its custom emojis; per channel: its
 //     guild, type, name, topic, parent and permission overwrites (threads take their
-//     parent's), so permissionsFor() answers what discord.js's channel.permissionsFor(member)
-//     did.
+//     parent's), so permissionsFor() can apply Discord's permission rules.
 // No messages, no members except the bot's own roles.
 
 import {
@@ -294,13 +293,13 @@ export class GuildState {
 		return this.guilds.get(guildId)?.name;
 	}
 
-	/** How many members the guild has, as the gateway counts them; undefined if not known. */
 	/** The server's owner; undefined if the guild isn't known. */
 	ownerId(guildId: string): string | undefined {
 		const g = this.guilds.get(guildId);
 		return g && g.available ? g.ownerId : undefined;
 	}
 
+	/** How many members the guild has, as the gateway counts them; undefined if not known. */
 	memberCount(guildId: string): number | undefined {
 		return this.guilds.get(guildId)?.memberCount;
 	}
@@ -437,8 +436,8 @@ export class GuildState {
 	}
 
 	/**
-	 * Whether the bot outranks a member with these roles (discord.js's member.manageable):
-	 * not the owner, not the bot, and the bot's highest role is above theirs (ties go to the
+	 * Whether the bot outranks a member with these roles (may kick, ban or rename them, given
+	 * the permission): not the owner, not the bot, and the bot's highest role is above theirs (ties go to the
 	 * lower id, as Discord sorts them).
 	 */
 	botOutranks(
