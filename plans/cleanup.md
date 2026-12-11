@@ -111,9 +111,9 @@ Every port: whole top-level commands/prefixes; its known bugs (list below); docs
 
 ### Repository basics
 
-| id  | task                                             | status |
-| --- | ------------------------------------------------ | ------ |
-| R1  | Repository basics (owner, 2026-12-11), see below | todo   |
+| id  | task                                             | status                                       |
+| --- | ------------------------------------------------ | -------------------------------------------- |
+| R1  | Repository basics (owner, 2026-12-11), see below | running (`session_01UbiTY5D5yjvRDvjfazeHaD`) |
 
 R1: the project-level files the code tasks skipped. First an audit of every file outside `src/` and `tests/` (list each finding in the report), then fixes:
 
