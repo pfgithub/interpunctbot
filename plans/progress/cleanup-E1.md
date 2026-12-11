@@ -53,6 +53,7 @@ Stale presses are counted with the usage event `element_stale` (`redrawn` / `ref
 - `tests/scenarios/__snapshots__/games-wire.test.ts.snap`: 9 stale presses are now type 7 redraws, nothing else changed
 - `tests/scenarios/__snapshots__/games-usage.test.ts.snap`: `element_stale redrawn`
 - `tests/unit/framework/elements.test.ts`, `element-routes.test.ts`, `__snapshots__/wire.json` ("stale press")
+- `tests/scenarios/element-stale.test.ts` also presses G3's panel editor (PANL) from an older render after the merge: a redraw of the current screen, stage unchanged. PANL needed no change: it is an element, so the default applies.
 - `tests/unit/games/battleship-race.test.ts` (new): the Ready race, pinned then fixed
 - `tests/scenarios/battleship.test.ts`: both Ready at once (end to end), and the forged older render of another player's board (still refused)
 

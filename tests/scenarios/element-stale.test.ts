@@ -198,6 +198,32 @@ describe("a press on an element that can't act", () => {
 		).toBe(7);
 	});
 
+	it("the panel editor (PANL), from an older render", async () => {
+		const s = setup();
+		const ed = await post(s.general, s.guild.owner, "ip!newpanel");
+		const save = componentsOf(ed).find((c) =>
+			c.custom_id?.endsWith("|SAVE"),
+		)!.custom_id!;
+		const first = await click(ed, s.guild.owner, save);
+		expect(first.type).toBe(7);
+		const row = rowOf(save);
+		const stage = async () =>
+			Number(
+				(
+					await t.bot.query<{ stage: number }>(
+						"select stage from elements where id = ?",
+						[row],
+					)
+				)[0].stage,
+			);
+		const before = await stage();
+		// the same (older) button: the editor as it is now, nothing done
+		const again = await click(ed, s.guild.owner, save);
+		expect(again.type).toBe(7);
+		expect(again.data.content).toBe(first.data.content);
+		expect(await stage()).toBe(before);
+	});
+
 	it("an old GAME|… id from an older render", async () => {
 		const s = setup();
 		const msg = await post(s.general, s.alice, "ip!tictactoe");
