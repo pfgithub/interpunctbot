@@ -1,0 +1,112 @@
+// src/transport/guilds.ts: what GuildState keeps from the gateway events, fed by a stand-in
+// for @discordjs/core's Client (only `on` is used).
+
+import { describe, expect, it } from "vitest";
+import { GuildState } from "../../src/transport/guilds";
+import type { Core } from "../../src/transport/core";
+
+function fakeCore() {
+	const handlers = new Map<string, ((ev: unknown) => void)[]>();
+	const core = {
+		on(event: string, fn: (ev: unknown) => void) {
+			handlers.set(event, [...(handlers.get(event) ?? []), fn]);
+		},
+	};
+	const emit = (event: string, data: unknown) => {
+		for (const fn of handlers.get(event) ?? []) fn({ data, shardId: 0 });
+	};
+	return { core: core as unknown as Core, emit };
+}
+
+const role = (id: string, name: string, position: number) => ({
+	id,
+	name,
+	position,
+	permissions: "0",
+});
+
+function setup() {
+	const { core, emit } = fakeCore();
+	const state = new GuildState(core);
+	emit("READY", { user: { id: "100" }, guilds: [] });
+	emit("GUILD_CREATE", {
+		id: "1",
+		name: "Guild",
+		owner_id: "2",
+		roles: [role("1", "@everyone", 0), role("10", "Mods", 1)],
+		members: [{ user: { id: "100" }, roles: [] }],
+		channels: [
+			{ id: "20", type: 0, name: "general", topic: "hi" },
+			{ id: "21", type: 2, name: "voice", topic: null },
+		],
+		threads: [{ id: "30", type: 11, name: "thread", parent_id: "20" }],
+	});
+	return { state, emit };
+}
+
+describe("GuildState names and topics", () => {
+	it("keeps guild, role and channel names, topics and the bot's id", () => {
+		const { state } = setup();
+		expect(state.botUserId).toBe("100");
+		expect(state.guildName("1")).toBe("Guild");
+		expect(state.role("1", "10")).toEqual({
+			id: "10",
+			name: "Mods",
+			position: 1,
+			permissions: 0n,
+		});
+		expect(state.roles("1").map((r) => r.name)).toEqual([
+			"@everyone",
+			"Mods",
+		]);
+		expect(state.channel("20")).toEqual({
+			id: "20",
+			guildId: "1",
+			type: 0,
+			name: "general",
+			topic: "hi",
+			parentId: undefined,
+		});
+		expect(state.channel("21")?.topic).toBeUndefined();
+		expect(state.channel("30")).toMatchObject({
+			name: "thread",
+			parentId: "20",
+		});
+	});
+
+	it("follows updates and deletions", () => {
+		const { state, emit } = setup();
+		emit("GUILD_UPDATE", {
+			id: "1",
+			name: "Renamed",
+			owner_id: "2",
+			roles: [role("1", "@everyone", 0), role("10", "Staff", 1)],
+		});
+		expect(state.guildName("1")).toBe("Renamed");
+		expect(state.role("1", "10")?.name).toBe("Staff");
+		emit("GUILD_ROLE_UPDATE", {
+			guild_id: "1",
+			role: role("10", "Helpers", 2),
+		});
+		expect(state.role("1", "10")).toMatchObject({
+			name: "Helpers",
+			position: 2,
+		});
+		emit("CHANNEL_UPDATE", {
+			id: "20",
+			guild_id: "1",
+			type: 0,
+			name: "chat",
+			topic: null,
+		});
+		expect(state.channel("20")).toMatchObject({
+			name: "chat",
+			topic: undefined,
+		});
+		emit("CHANNEL_DELETE", { id: "20", guild_id: "1", type: 0 });
+		expect(state.channel("20")).toBeUndefined();
+		emit("GUILD_DELETE", { id: "1" });
+		expect(state.guildName("1")).toBeUndefined();
+		expect(state.roles("1")).toEqual([]);
+	});
+});

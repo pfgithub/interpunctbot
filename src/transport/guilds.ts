@@ -4,10 +4,10 @@
 //   - which guilds each shard has and whether they're available (READY / GUILD_CREATE /
 //     GUILD_DELETE): a join is a GUILD_CREATE for a guild its shard didn't have, not the
 //     GUILD_CREATEs after READY or a guild back from an outage;
-//   - per guild: the owner, the system channel, the roles' permissions and positions, and
-//     the bot's own roles; per channel: its guild, type, parent and permission overwrites
-//     (threads take their parent's), so permissionsFor() answers what discord.js's
-//     channel.permissionsFor(member) did.
+//   - per guild: its name, the owner, the system channel, the roles' names, permissions and
+//     positions, and the bot's own roles; per channel: its guild, type, name, topic, parent
+//     and permission overwrites (threads take their parent's), so permissionsFor() answers
+//     what discord.js's channel.permissionsFor(member) did.
 // No messages, no members except the bot's own roles.
 
 import {
@@ -27,11 +27,12 @@ export type GuildEvents = {
 
 const ALL = Object.values(PermissionFlagsBits).reduce((a, b) => a | b, 0n);
 
-type Role = { permissions: bigint; position: number };
+type Role = { name: string; permissions: bigint; position: number };
 type Overwrite = { id: string; type: number; allow: bigint; deny: bigint };
 type Guild = {
 	shard: number;
 	available: boolean;
+	name?: string;
 	ownerId?: string;
 	systemChannelId?: string | null;
 	roles: Map<string, Role>;
@@ -39,12 +40,50 @@ type Guild = {
 	myRoles: string[];
 	channels: Set<string>;
 };
+type ChannelInfo = {
+	guildId: string;
+	type: number;
+	name?: string;
+	/** only stored when set */
+	topic?: string;
+};
 type Channel =
-	| { guildId: string; type: number; overwrites: Overwrite[] }
-	| { guildId: string; type: number; parentId: string };
+	| (ChannelInfo & { overwrites: Overwrite[] })
+	| (ChannelInfo & { parentId: string });
+
+/** What GuildState knows about a channel (or thread). */
+export type ChannelView = {
+	id: string;
+	guildId: string;
+	type: number;
+	name: string | undefined;
+	topic: string | undefined;
+	/** a thread's parent channel */
+	parentId: string | undefined;
+};
+/** What GuildState knows about a role. */
+export type RoleView = {
+	id: string;
+	name: string;
+	position: number;
+	permissions: bigint;
+};
+
+type ChannelPayload = {
+	id: string;
+	type: number;
+	name?: string | null;
+	topic?: string | null;
+	parent_id?: string | null;
+	permission_overwrites?: APIOverwrite[];
+};
 
 function roleOf(r: APIRole): Role {
-	return { permissions: BigInt(r.permissions), position: r.position };
+	return {
+		name: r.name,
+		permissions: BigInt(r.permissions),
+		position: r.position,
+	};
 }
 function overwritesOf(list: APIOverwrite[] | undefined): Overwrite[] {
 	return (list ?? []).map((o) => ({
@@ -78,6 +117,7 @@ export class GuildState {
 			const known = this.guilds.has(data.id);
 			if (known) this.forget(data.id);
 			const g = this.emptyGuild(shardId, true);
+			g.name = data.name;
 			g.ownerId = data.owner_id;
 			g.systemChannelId = data.system_channel_id;
 			for (const r of data.roles) g.roles.set(r.id, roleOf(r));
@@ -91,6 +131,7 @@ export class GuildState {
 		core.on(E.GuildUpdate, ({ data }) => {
 			const g = this.guilds.get(data.id);
 			if (!g) return;
+			g.name = data.name;
 			g.ownerId = data.owner_id;
 			g.systemChannelId = data.system_channel_id;
 			g.roles = new Map(data.roles.map((r) => [r.id, roleOf(r)]));
@@ -126,13 +167,7 @@ export class GuildState {
 		const setFromEvent = ({
 			data,
 		}: {
-			data: {
-				id: string;
-				guild_id?: string;
-				type: number;
-				parent_id?: string | null;
-				permission_overwrites?: APIOverwrite[];
-			};
+			data: ChannelPayload & { guild_id?: string };
 		}) => {
 			if (data.guild_id) this.setChannel(data.guild_id, data);
 		};
@@ -164,26 +199,20 @@ export class GuildState {
 		this.guilds.delete(guildId);
 	}
 
-	private setChannel(
-		guildId: string,
-		c: {
-			id: string;
-			type: number;
-			parent_id?: string | null;
-			permission_overwrites?: APIOverwrite[];
-		},
-	): void {
+	private setChannel(guildId: string, c: ChannelPayload): void {
 		const g = this.guilds.get(guildId);
 		if (!g) return;
+		const info: ChannelInfo = { guildId, type: c.type };
+		if (c.name != null) info.name = c.name;
+		if (c.topic) info.topic = c.topic;
 		// threads (10, 11, 12) have no overwrites of their own: their parent's apply
 		const isThread = c.type === 10 || c.type === 11 || c.type === 12;
 		this.channels.set(
 			c.id,
 			isThread && c.parent_id
-				? { guildId, type: c.type, parentId: c.parent_id }
+				? { ...info, parentId: c.parent_id }
 				: {
-						guildId,
-						type: c.type,
+						...info,
 						overwrites: overwritesOf(c.permission_overwrites),
 					},
 		);
@@ -203,6 +232,42 @@ export class GuildState {
 
 	has(guildId: string): boolean {
 		return this.guilds.has(guildId);
+	}
+
+	/** The bot's own user id, once a shard is ready. */
+	get botUserId(): string | undefined {
+		return this.botId;
+	}
+
+	/** The guild's name, if the guild is known. */
+	guildName(guildId: string): string | undefined {
+		return this.guilds.get(guildId)?.name;
+	}
+
+	/** A role of a guild, or undefined if either isn't known. */
+	role(guildId: string, roleId: string): RoleView | undefined {
+		const r = this.guilds.get(guildId)?.roles.get(roleId);
+		return r && { id: roleId, ...r };
+	}
+
+	/** The roles of a guild (@everyone included); empty if the guild isn't known. */
+	roles(guildId: string): RoleView[] {
+		const g = this.guilds.get(guildId);
+		return g ? [...g.roles].map(([id, r]) => ({ id, ...r })) : [];
+	}
+
+	/** A channel or thread of a guild the bot is in. */
+	channel(channelId: string): ChannelView | undefined {
+		const c = this.channels.get(channelId);
+		if (!c) return undefined;
+		return {
+			id: channelId,
+			guildId: c.guildId,
+			type: c.type,
+			name: c.name,
+			topic: c.topic,
+			parentId: "parentId" in c ? c.parentId : undefined,
+		};
 	}
 
 	/** The guild's system channel (welcome messages' {SystemMessagesChannel}), if any. */
