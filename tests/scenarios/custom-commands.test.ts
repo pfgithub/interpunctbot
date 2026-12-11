@@ -482,16 +482,16 @@ describe("custom commands and quote lists", () => {
 			expect(await stored(s.guild.id)).toMatchInlineSnapshot(`{}`);
 		});
 
-		it("KNOWN BUG: a name typed with capitals isn't found", async () => {
+		it("a name typed with capitals is found", async () => {
 			const s = setup();
 			await run(s.general, s.owner, "ip!command add faq read the faq");
 			expect(await run(s.general, s.owner, "ip!command remove FAQ"))
 				.toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:<id>> There is no list named FAQ. See a list of lists using \`ip!lists list\`.
-				> More Info: <https://interpunct.info/lists>",
+				  "<@<user:owner>>, <:success:<id>> List faq removed.",
 				]
 			`);
+			expect(await stored(s.guild.id)).toEqual({});
 		});
 
 		it("requires Manage Server", async () => {

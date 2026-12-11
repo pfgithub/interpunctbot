@@ -110,14 +110,17 @@ const remove = command({
 	requires: manageBot,
 	async run(ctx, { name }) {
 		const guild = guildOf(ctx);
-		const listName = name.trim();
+		const typed = name.trim();
 		const lists = await customCommands(guild.id);
+		// names are stored lower case (an exact match first, for any stored otherwise)
+		const listName =
+			ownGet(lists, typed) === undefined ? typed.toLowerCase() : typed;
 		if (ownGet(lists, listName) === undefined)
 			return fail(
 				raw(
 					listTexts.removeListThatDoesNotExist(
 						await guild.settings.getPrefix(),
-						listName,
+						typed,
 					),
 				),
 			);
