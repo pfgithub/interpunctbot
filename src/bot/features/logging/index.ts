@@ -39,7 +39,8 @@ const reset = command({
 	docs: {
 		path: "/help/log/reset",
 		usage: "log reset",
-		description: "Turn off the old message log setting.",
+		description:
+			"Say that the logs were reset. Nothing changes: message logging was removed.",
 		hidden: true,
 		examples: [
 			{
