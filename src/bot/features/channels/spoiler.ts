@@ -41,7 +41,8 @@ const spoilerText = command({
 			text: raw(`<@${ctx.user.id}> sent a spoiler: ${hidden}`),
 			files: [
 				{
-					name: "SPOILER_" + file.filename,
+					name: file.filename,
+					spoiler: true,
 					data: await download(file.url),
 					contentType: file.contentType,
 				},
@@ -76,7 +77,8 @@ const spoilerSlash = command({
 				text: raw("Spoiler"),
 				files: [
 					{
-						name: "SPOILER_" + image.filename,
+						name: image.filename,
+						spoiler: true,
 						data: await download(image.url),
 						contentType: image.content_type,
 						description: image.description,
