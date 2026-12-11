@@ -12,7 +12,7 @@ import Database, { TicketConfig, TicketMessageType } from "../Database";
 import Info from "../Info";
 import * as nr from "../NewRouter";
 import { durationFormat } from "../durationFormat";
-import { ilt } from "../../";
+import { ilt } from "../lib/errors";
 import { confirm } from "../RequestManager";
 import { ChannelType } from "discord.js";
 import { countEvent } from "../usage";

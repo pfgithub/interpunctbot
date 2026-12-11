@@ -1,7 +1,7 @@
 import * as nr from "./NewRouter";
 import * as discord from "discord.js";
 import Info from "./Info";
-import { fixID } from "./commands/fun/buttongames/tictactoe";
+import { fixID } from "./lib/buttons";
 import { ButtonStyle } from "discord.js";
 
 export type ResponseType =

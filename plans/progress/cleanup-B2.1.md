@@ -22,9 +22,9 @@ _Branch `claude/cleanup-B2.1`. The first proving port (plans/framework.md §3.1,
 
 - **Size and duplication:** the five add commands were five copies of 116-137 lines differing in one argument and one rule field (libfancy's own `TODO.md` asked for the clean-up). Each is now a ~12-line `command()`; the requirement (`addRequires`) and the answer (`add(ctx, rule)`: limit check, store, confirmation) are shared. list and remove are ~20 lines each.
 - **Permissions are declared,** not hand-copied: no discord.js member objects (`members._add` with a `@ts-expect-error`), no `fetchMe`, no `client.channels.fetch`; everything resolves against `GuildState` like every framework command.
-- **Storage** goes through `storage.ts` (`listRules`, `addRule`, `removeRule`) over the same `Database` methods and cached row, so the text commands, `autodelete list` text, and the deleting handler in `index.ts` see the same rows and the same JSON (pinned per kind by `storedRules` in the test).
+- **Storage** goes through `storage.ts` (`listRules`, `addRule`, `removeRule`) over the same `Database` methods and cached row, so the text commands, `autodelete list` text, and the deleting handler (`src/events/autodelete.ts`) see the same rows and the same JSON (pinned per kind by `storedRules` in the test).
 - **No `any`, no `@ts-expect-error`, no commented-out code** in the feature; libfancy's had commented-out permission blocks and TODOs in every file.
-- `printrule` (for `/autodelete list`) is imported from `src/commands/channelmanagement.ts`; C0 moves it to `autodeleteText.ts` and G1 into this feature. `pausedNote` comes from `src/autodeletePause.ts` (G1's).
+- `printrule` (for `/autodelete list`) is imported from `src/commands/autodeleteText.ts` (C0's split); G1 moves it into this feature. `pausedNote` comes from `src/autodeletePause.ts` (G1's).
 
 ## Behaviour changes (pinned, each in its own commit)
 

@@ -1,7 +1,7 @@
 import { ownGet } from "./safekeys";
 import client, { core } from "../bot";
 import * as discord from "discord.js";
-import { ilt, logCommand, production } from "..";
+import { ilt, logCommand, production } from "./lib/errors";
 import { globalConfig } from "./config";
 import Info, { MessageLike } from "./Info";
 import {
@@ -13,7 +13,7 @@ import {
 import { isDeepStrictEqual } from "node:util";
 import * as d from "discord-api-types/v10";
 import { registerFancylib } from "./fancy/fancyhmr";
-import { textinput_handlers } from "./commands/fun/buttongames/tictactoe";
+import { textinput_handlers } from "./commands/fun/buttongames/core";
 import { Routes } from "discord-api-types/v10";
 import { dgToPlain } from "./parseDiscordDG";
 import {
@@ -31,6 +31,21 @@ import {
 import { log } from "./log";
 import { isFirstProcess } from "./transport/edge-client";
 import { framework } from "./bot/framework/runtime";
+import { test } from "./slash/test";
+import { ping } from "./slash/ping";
+import { help } from "./slash/help";
+import { play } from "./slash/play";
+import { set } from "./slash/set";
+import { msgs } from "./slash/msgs";
+import { slowmode } from "./slash/slowmode";
+import { purge } from "./slash/purge";
+import { ticket } from "./slash/ticket";
+import { rank } from "./slash/rank";
+import { quickrank } from "./slash/quickrank";
+import { command } from "./slash/command";
+import { button } from "./slash/button";
+import { panel } from "./slash/panel";
+import { give } from "./slash/give";
 
 type DistributiveOmit<T, K extends keyof any> = T extends any
 	? Omit<T, K>
@@ -974,290 +989,18 @@ type SlashCommandRouteSubcommand = {
 type SlashCommandRoute =
 	SlashCommandRouteBottomLevel | SlashCommandRouteSubcommand;
 
-const opt = {
-	oneOf(
-		description: string,
-		choices: { [key: string]: string },
-	): SlashCommandOptionNameless {
-		if (description.length > 100) throw new Error("max 100 len desc");
-		return {
-			type: d.ApplicationCommandOptionType.String,
-			description,
-			required: true,
-			choices: Object.entries(choices).map(([value, key]) => ({
-				name: key,
-				value,
-			})),
-		};
-	},
-	channel(description: string): SlashCommandOptionNameless {
-		if (description.length > 100) throw new Error("max 100 len desc");
-		return { type: 7, description, required: true };
-	},
-	string(description: string): SlashCommandOptionNameless {
-		if (description.length > 100) throw new Error("max 100 len desc");
-		return { type: 3, description, required: true };
-	},
-	// boolean is not necessary, oneOf is better in almost every case.
-	integer(description: string): SlashCommandOptionNameless {
-		if (description.length > 100) throw new Error("max 100 len desc");
-		return { type: 4, description, required: true };
-	},
-	user(description: string): SlashCommandOptionNameless {
-		if (description.length > 100) throw new Error("max 100 len desc");
-		return { type: 6, description, required: true };
-	},
-	role(description: string): SlashCommandOptionNameless {
-		if (description.length > 100) throw new Error("max 100 len desc");
-		return { type: 8, description, required: true };
-	},
-	// TODO update when discord adds multiline support
-	multiline(description: string): SlashCommandOptionNameless {
-		if (description.length > 100) throw new Error("max 100 len desc");
-		return { type: 3, description, required: true };
-	},
-	optional(scon: SlashCommandOptionNameless): SlashCommandOptionNameless {
-		return { ...scon, required: false };
-	},
-};
-
 export type SlashCommandRouter = { [key: string]: SlashCommandRoute };
 
 const slash_command_router: SlashCommandRouter = {
-	test: {},
-	ping: {},
-	help: {
-		args: {
-			command: opt.optional(opt.string("Command/page to get help for")),
-		},
-	},
-	play: {
-		description: "Play a game",
-		subcommands: {
-			tictactoe: {},
-			checkers: {},
-			circlegame: {},
-			papersoccer: {},
-			ultimatetictactoe: {},
-			infinitetictactoe: {},
-			connect4: {},
-			trivia: {},
-			randomword: {
-				args: {
-					custom_word: opt.optional(
-						opt.string("A custom word. Costs 5 trophies."),
-					),
-				},
-			},
-			goi: {},
-		},
-	},
-	set: {
-		description: "Configure bot",
-		subcommands: {
-			prefix: {
-				args: { to: opt.string("the new bot prefix. default is ip!") },
-			},
-			fun: {
-				args: {
-					to: opt.oneOf("allow or deny fun", {
-						enable: "On",
-						disable: "Off",
-					}),
-				},
-			},
-			show_errors: {
-				route: "set showerrors",
-				args: {
-					to: opt.oneOf("who to show errors to", {
-						always: "Everyone",
-						admins: "Admins",
-						never: "Hidden",
-					}),
-				},
-			},
-			show_unknown_command: {
-				route: "set showunknowncommand",
-				args: {
-					to: opt.oneOf("who to show unknown command messages to", {
-						always: "Everyone",
-						admins: "Admins",
-						never: "Hidden",
-					}),
-				},
-			},
-			manage_bot_role: {
-				route: "set managebotrole",
-				args: { to: opt.role("Bot manager role") },
-			},
-		},
-	},
-	msgs: {
-		description: "Configure messages",
-		subcommands: {
-			user_join: {
-				description: "Set/remove join message",
-				subcommands: {
-					set: {
-						route: "messages set welcome",
-						args: {
-							channel: opt.channel(
-								"Channel to send join messages in",
-							),
-							message: opt.multiline(
-								"Join message. Mention or Name in curly brackets is replaced by the joiner.",
-							),
-						},
-					},
-					off: { route: "messages remove welcome" },
-				},
-			},
-			user_leave: {
-				description: "Set/remove leave message",
-				subcommands: {
-					set: {
-						route: "messages set goodbye",
-						args: {
-							channel: opt.channel(
-								"Channel to send leave messages in",
-							),
-							message: opt.multiline(
-								"Leave message. Mention or Name in curly brackets is replaced by the leaver.",
-							),
-						},
-					},
-					off: { route: "messages remove goodbye" },
-				},
-			},
-			pinbottom: {
-				args: {
-					channel: opt.channel("Channel to pin the message in"),
-					message: opt.optional(opt.multiline("Message to pin")),
-				},
-			},
-			// the message tools; they answer with a modal (send, edit) or privately (source)
-			send: {
-				route: "sendmsg",
-				description:
-					"Write a message in an editor; I send it in this channel",
-			},
-			edit: {
-				route: "editmsg",
-				description: "Edit one of my messages in an editor",
-				args: {
-					message_link: opt.string(
-						"Link to one of my messages (Copy Message Link)",
-					),
-				},
-			},
-			source: {
-				route: "viewmsgsource",
-				description:
-					"Get a message's source markdown, as a file only you see",
-				args: {
-					message_link: opt.string(
-						"Link to the message (Copy Message Link)",
-					),
-				},
-			},
-		},
-	},
-	slowmode: {
-		description: "Configure slowmode",
-		subcommands: {
-			set: {
-				route: "slowmode set",
-				args: {
-					channel: opt.channel("Channel to set slowmode in"),
-					duration: opt.string(
-						"How long to set slowmode. Min: 1s, Max: 6h",
-					),
-				},
-			},
-		},
-	},
-	purge: {
-		args: { count: opt.integer("Number of messages to purge") },
-	},
-	ticket: {
-		description: "Configure tickets",
-		subcommands: {
-			setup: {
-				route: "help",
-				preload: "ticket setup",
-				description: "Get help setting up tickets",
-			},
-			category: {
-				route: "ticket category",
-				args: { category: opt.channel("Category to use tickets in") },
-			},
-			invitation: {
-				route: "ticket invitation",
-				args: {
-					message_link: opt.string("Link to the invitation message"),
-				},
-			},
-			welcome: {
-				route: "ticket welcome",
-				args: {
-					message: opt.optional(
-						opt.string(
-							"The message (Mention and Name in curly brackets work). Leave empty to unset.",
-						),
-					),
-				},
-			},
-			logs_transcripts: {
-				route: "ticket transcripts",
-				args: {
-					log_channel: opt.channel(
-						"Channel for immediate transcripts of every message sent in a ticket",
-					),
-				},
-			},
-			ping: {
-				route: "ticket ping",
-				args: {
-					who: opt.string(
-						"Who to ping after someone says something in their ticket",
-					),
-				},
-			},
-			autoclose: {
-				route: "ticket autoclose",
-				args: {
-					time: opt.string(
-						"How long until the ticket is auto closed. Eg: 15 min. Use 0s to disable.",
-					),
-				},
-			},
-			deletetime: {
-				route: "ticket deletetime",
-				args: {
-					time: opt.string(
-						"How long from trash can to gone ticket. Default: 1 min",
-					),
-				},
-			},
-			diagnose: { route: "ticket diagnose" },
-			creatorcanclose: {
-				route: "ticket creatorcanclose",
-				args: {
-					can: opt.oneOf("Can close?", { yes: "Yes", no: "No" }),
-				},
-			},
-			dmonclose: {
-				route: "ticket dmonclose",
-				args: {
-					dm: opt.oneOf("DM creator on close?", {
-						yes: "Yes",
-						no: "No",
-					}),
-				},
-			},
-			disable: { route: "ticket disable" },
-		},
-	},
+	test,
+	ping,
+	help,
+	play,
+	set,
+	msgs,
+	slowmode,
+	purge,
+	ticket,
 	// // this will require a rework of autodelete
 	// autodelete: {
 	//     description: "Configure autodelete",
@@ -1273,121 +1016,12 @@ const slash_command_router: SlashCommandRouter = {
 	//         },
 	//     }
 	// },
-	rank: {
-		args: {
-			who: opt.user("Who to rank"),
-			ranks: opt.string("What ranks to give. Comma separated list."),
-		},
-	},
-	quickrank: {
-		description: "Quickrank config",
-		subcommands: {
-			list: { route: "quickrank list" },
-			add: {
-				description: "add quickrank",
-				subcommands: {
-					named: {
-						route: "quickrank add named",
-						args: {
-							name: opt.string("The name for /rank"),
-							role: opt.role("Role to give"),
-						},
-						// TODO arg parser needs to be updated to do options better for slash commands
-					},
-					reaction: {
-						route: "quickrank add reaction",
-						args: {
-							reaction: opt.string("An emoji from your server"),
-							role: opt.role("Role to give"),
-						},
-					},
-					provides: {
-						route: "quickrank add provides",
-						args: {
-							role1: opt.role("Role"),
-							role2: opt.role(
-								"Role to give automatically when role1 is given",
-							),
-						},
-					},
-					// should provides happen on role change events too?
-				},
-			},
-			remove: {
-				route: "quickrank remove role",
-				args: { role: opt.role("Role to remove from quickrank") },
-			},
-			set: {
-				description: "set quickrank",
-				subcommands: {
-					role: {
-						route: "quickrank set role",
-						args: {
-							role: opt.role(
-								"Role of people who can bypass quickrank",
-							),
-						},
-					},
-				},
-			},
-		},
-	},
-	command: {
-		description: "manage custom commands",
-		subcommands: {
-			add: {
-				route: "command add",
-				args: {
-					name: opt.string("Command name"),
-					message: opt.string("What to say when the command is used"),
-				},
-			},
-			remove: {
-				route: "command remove",
-				args: { name: opt.string("Command name") },
-			},
-			list: { route: "command list" },
-		},
-	},
-	button: {
-		description: "create buttons",
-		subcommands: {
-			role: {
-				route: "grantrolebtn",
-				args: {
-					name: opt.string("Button text"),
-					role: opt.role("Role to give"),
-				},
-			},
-		},
-	},
-	panel: {
-		description: "create button panels",
-		subcommands: {
-			new: { route: "newpanel" },
-			edit: {
-				route: "editpanel",
-				args: { name: opt.optional(opt.string("Panel name")) },
-			},
-			send: {
-				route: "sendpanel",
-				args: { name: opt.optional(opt.string("Panel name")) },
-			},
-		},
-	},
-	give: {
-		// TODO: give these default_permission 0 and only give permission when needed.
-		// also: link to them with slash command mentions.
-		// > except admins
-		// this is annoying. how do we disable a command for admins too?
-		// - we could make them guild commands and add/remove them when needed. doesn't seem right though.
-		description: "only use these when prompted",
-		subcommands: {
-			text: { route: "givetext", args: { text: opt.string("Text") } },
-			role: { route: "giverole", args: { role: opt.role("Role") } },
-			emoji: { route: "giveemoji", args: { emoji: opt.string("Emoji") } },
-		},
-	},
+	rank,
+	quickrank,
+	command,
+	button,
+	panel,
+	give,
 };
 
 type ContextMenuCommand<T> = {
@@ -1741,3 +1375,5 @@ export async function start(): Promise<void> {
 	}
 	log.info("Slash commands up to date!");
 }
+
+export type { SlashCommandOptionNameless, SlashCommandRoute };

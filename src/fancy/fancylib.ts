@@ -3,7 +3,7 @@ import client from "../../bot";
 import * as crypto from "crypto";
 import { APIApplicationCommandOptionBase } from "discord-api-types/payloads/v10/_interactions/_applicationCommands/_chatInput/base";
 import * as d from "discord-api-types/v10";
-import { assertNever } from "../..";
+import { assertNever } from "../lib/errors";
 import { ginteractionhandler } from "../NewRouter";
 import {
 	ContextMenuCommandRouter,

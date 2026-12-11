@@ -9,7 +9,7 @@ import {
 	list,
 	a,
 } from "./commands/argumentparser";
-import { assertNever, ilt, perr } from "..";
+import { assertNever, ilt, perr } from "./lib/errors";
 import type { UsageResult } from "./usage";
 import { confirmDocs } from "./parseDiscordDG";
 import { docsGenMode } from "../bot";
