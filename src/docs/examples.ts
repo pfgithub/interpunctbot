@@ -93,6 +93,12 @@ export const docsExamples: DocsExample[] = [
 		text: "ticket diagnose",
 	},
 	{
+		command: "quickrank list",
+		setup: ["Quickrank isn't set up yet."],
+		slash: { name: "quickrank", options: [sub("list")] },
+		text: "quickrank list",
+	},
+	{
 		command: "command add",
 		setup: ["You manage the server."],
 		text: "command add hello Hello there!",

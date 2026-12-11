@@ -74,6 +74,9 @@ export const rank = command({
 				in: "rank {Atmention|member} sub-10",
 				out: "{Atmention|member}, You were given the roles {Role|SUB-10}, {Role|SUB-15}, and {Role|SUB-20} by {Atmention|you}",
 			},
+			{
+				custom: "When the member already has the role:\n{ExampleUserMessage|rank {Atmention|member} sub-10}\n{ExampleBotMessage|{Atmention|you}, No roles were given. member already has {Role|SUB-10}}",
+			},
 		],
 	},
 	args: {
