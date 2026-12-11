@@ -48,11 +48,6 @@ vi.mock("../../../src/fancy/lib/TimedEventsAt2", () => ({
 	cancelDeletesInChannel: () => {},
 }));
 
-// the old router's rule printer (its module registers old commands, which starts the bot)
-vi.mock("../../../src/commands/autodeleteText", () => ({
-	printrule: (rule: AutodeleteRule) => `rule ${JSON.stringify(rule)}`,
-}));
-
 // Imported by a path the type checker doesn't follow: autodelete reaches src/fancy, whose
 // deep discord-api-types import only resolves with the bot's own module settings.
 const AUTODELETE = "../../../src/bot/features/autodelete";

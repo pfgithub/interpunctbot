@@ -545,7 +545,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "Autodelete Rules:\n(Remove with /autodelete remove)\n2 - rule {\"type\":\"prefix\",\"prefix\":\"1\",\"duration\":5400000,\"id\":2}",
+				"content": "Autodelete Rules:\n(Remove with /autodelete remove)\n2 - Remove messages starting with 1 after 1 hour, 30 minutes",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],

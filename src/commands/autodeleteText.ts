@@ -1,8 +1,9 @@
 import { pausedNote } from "../autodeletePause";
-import { assertNever } from "../lib/errors";
 import { messages, safe } from "../../messages";
-import { AutodeleteRule, AutodeleteRuleNoID } from "../Database";
+import { AutodeleteRuleNoID } from "../Database";
 import { durationFormat } from "../durationFormat";
+import { assertNever } from "../lib/errors";
+import { printrule } from "../bot/features/autodelete/rules";
 import * as nr from "../NewRouter";
 import { a, AP } from "./argumentparser";
 
@@ -34,39 +35,6 @@ Autodelete needs inter·punct to have the Manage Messages permission in the chan
 {CmdSummary|autodelete list}
 {CmdSummary|autodelete remove}`,
 );
-
-export function printrule(rule: AutodeleteRule): string {
-	if (typeof rule.duration !== "number") {
-		if (rule.duration.type === "autopublish" && rule.type === "channel") {
-			return "Automatically publish messages in #" + rule.channel;
-		} else return "Other rule";
-	}
-	if (rule.type === "prefix") {
-		return `Remove messages starting with ${
-			rule.prefix
-		} after ${durationFormat(rule.duration)}`;
-	}
-	if (rule.type === "channel") {
-		return `Remove messages in <#${
-			rule.channel
-		}> after ${durationFormat(rule.duration)}`;
-	}
-	if (rule.type === "user") {
-		return `Remove messages from user <@${rule.user}> after ${durationFormat(rule.duration)}`;
-	}
-	if (rule.type === "role") {
-		return `Remove messages from user <@&${rule.role}> after ${durationFormat(rule.duration)}`;
-	}
-	if (rule.type === "counting") {
-		return `Remove messages in <#${
-			rule.channel
-		}> that do not count after ${durationFormat(rule.duration)}`;
-	}
-	if (rule.type === "textonly") {
-		return `Remove text-only messages in <#${rule.channel}>`;
-	}
-	return assertNever(rule);
-}
 
 const autodelete_perms = {
 	runner: ["manage_channels", "manage_bot"],

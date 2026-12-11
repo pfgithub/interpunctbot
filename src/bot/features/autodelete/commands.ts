@@ -5,7 +5,6 @@
 
 import { ChannelType } from "discord-api-types/v10";
 import { pausedNote } from "../../../autodeletePause";
-import { printrule } from "../../../commands/autodeleteText";
 import type { AutodeleteRule, AutodeleteRuleNoID } from "../../../Database";
 import { durationFormat } from "../../../durationFormat";
 import {
@@ -19,6 +18,7 @@ import {
 	type Requires,
 	type Response,
 } from "../../framework";
+import { printrule } from "./rules";
 import { addRule, listRules, removeRule } from "./storage";
 
 const slashOnly = (description: string) =>

@@ -6,5 +6,3 @@ import "./autodeleteText";
 import "./send";
 import "./welcome";
 import "./pinbottom";
-
-export { printrule } from "./autodeleteText";
