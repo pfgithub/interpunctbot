@@ -8,6 +8,7 @@ import {
 	message,
 	none,
 	route,
+	type Button,
 	type Ctx,
 	type Row,
 	textWithMentions,
@@ -81,8 +82,11 @@ export const claimButton = route({
 	},
 });
 
-/** The row under a new ticket's first message. */
-export function controlsRow(config: TicketConfig): Row<never> {
+/** The row under a new ticket's first message; `extra`: other features' buttons (quickrank's). */
+export function controlsRow(
+	config: TicketConfig,
+	extra: readonly Button<never>[] = [],
+): Row<never> {
 	return [
 		button({
 			label: "Close",
@@ -100,5 +104,6 @@ export function controlsRow(config: TicketConfig): Row<never> {
 					}),
 				]
 			: []),
+		...extra,
 	];
 }

@@ -1,0 +1,404 @@
+// The Rank button on a ticket's first message: shown when quickrank has ranks, it offers the
+// presser the ranks they may give, and the ranks they pick go to the ticket's member. Every
+// id it takes (the channel, the picked roles) is checked again on each press.
+
+import { describe, expect, it } from "vitest";
+import { useBot } from "../harness/bot";
+import {
+	Perm,
+	type FakeChannel,
+	type FakeGuild,
+	type FakeMessage,
+	type FakeRole,
+	type FakeUser,
+} from "../harness/fake-discord";
+
+const PATCH_MEMBER = "PATCH /guilds/:guild_id/members/:user_id";
+
+describe("quickrank: the Rank button on ticket headers", () => {
+	const t = useBot();
+
+	type Setup = {
+		guild: FakeGuild;
+		owner: FakeUser;
+		member: FakeUser;
+		mod: FakeUser;
+		config: FakeChannel;
+		sub10: FakeRole;
+		sub15: FakeRole;
+		admin: FakeRole;
+		button: FakeMessage;
+		customId: string;
+	};
+
+	/**
+	 * A guild with tickets set up (a category, a CREATETICKET button) and, unless `ranks` is
+	 * false, quickrank names for SUB-10 (which provides SUB-15) and SUB-15. `mod` has Manage
+	 * Roles, with their highest role between SUB-10 and SUB-15.
+	 */
+	async function setup(opts: { ranks?: boolean } = {}): Promise<Setup> {
+		const guild = t.discord.createGuild();
+		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
+		botRole.position = 100;
+		const config = guild.addChannel("config");
+		const category = guild.addChannel("TICKETS", {
+			type: 4,
+			overwrites: [
+				{ id: guild.id, type: 0, allow: 0n, deny: Perm.ViewChannel },
+				{ id: botRole.id, type: 0, allow: Perm.ViewChannel, deny: 0n },
+			],
+		});
+		const admin = guild.addRole("admin", Perm.Administrator);
+		admin.position = 50;
+		const sub15 = guild.addRole("SUB-15");
+		sub15.position = 20;
+		const sub10 = guild.addRole("SUB-10");
+		sub10.position = 10;
+		const modRole = guild.addRole("mod", Perm.ManageRoles);
+		modRole.position = 15;
+		const member = t.discord.makeUser("member");
+		guild.addMember(member);
+		const mod = t.discord.makeUser("mod");
+		guild.addMember(mod, [modRole]);
+		const quickrank =
+			opts.ranks === false
+				? undefined
+				: JSON.stringify({
+						nameAlias: {
+							"sub-10": { name: "sub-10", role: sub10.id },
+							"sub-15": { name: "sub-15", role: sub15.id },
+						},
+						timeAlias: [],
+						emojiAlias: {},
+						providesAlias: { [sub10.id]: [{ role: sub15.id }] },
+					});
+		await t.bot.query(
+			"insert into guilds (id, prefix, ticket, quickrank) values (?, ?, ?, ?)",
+			[
+				guild.id,
+				"ip!",
+				JSON.stringify({ main: { category: category.id } }),
+				quickrank ?? null,
+			],
+		);
+		t.discord.deliverGuild(guild);
+		const start = t.discord.mark();
+		t.discord.userSends(config, guild.owner, "ip!createticketbtn Ticket");
+		const posted = await t.discord.waitForBotMessage(config, {
+			after: start,
+		});
+		return {
+			guild,
+			owner: guild.owner,
+			member,
+			mod,
+			config,
+			sub10,
+			sub15,
+			admin,
+			button: t.discord.botMessagesIn(config).at(-1)!,
+			customId: posted.body.components[0].components[0].custom_id,
+		};
+	}
+
+	/** The member opens a ticket; its channel and first message. */
+	async function openTicket(s: Setup) {
+		const start = t.discord.mark();
+		const click = t.discord.clickButton(s.button, s.member, s.customId);
+		await t.discord.waitForInteractionResponse(click, { nth: 1 });
+		const channel = t.discord.channelNamed(
+			s.guild,
+			"ticket-" + s.member.id,
+		)!;
+		await t.discord.waitForBotMessage(channel, { after: start });
+		return { channel, header: t.discord.botMessagesIn(channel)[0] };
+	}
+
+	const buttonsOf = (m: FakeMessage) =>
+		(m.components as any[])[0].components.map(
+			(c: any) => `${c.label} ${c.custom_id.replace(/^#\d+#/, "")}`,
+		);
+
+	/** `user` presses Rank on `header`: the answer (a select of ranks, or an error). */
+	async function pressRank(header: FakeMessage, user: FakeUser) {
+		const id = (header.components as any[])[0].components.find(
+			(c: any) => c.label === "Rank",
+		).custom_id;
+		const click = t.discord.clickButton(header, user, id);
+		return await t.discord.waitForInteractionResponse(click);
+	}
+
+	/** `user` picks `roles` in the menu `menu` answered with, in `channel`. */
+	async function pick(
+		channel: FakeChannel,
+		menu: any,
+		user: FakeUser,
+		roles: string[],
+	) {
+		const ephemeral = t.discord.existingMessage(
+			channel,
+			t.discord.botUser,
+			menu.data.content,
+		);
+		ephemeral.components = menu.data.components;
+		const select = menu.data.components[0].components[0];
+		const ix = t.discord.chooseInSelect(
+			ephemeral,
+			user,
+			select.custom_id,
+			roles,
+		);
+		const r = await t.discord.waitForInteractionResponse(ix);
+		return t.discord.redact({
+			type: r.type,
+			flags: r.data?.flags,
+			content: r.data?.content,
+			allowed_mentions: r.data?.allowed_mentions,
+		});
+	}
+
+	const rolesOf = (s: Setup, u: FakeUser) =>
+		s.guild.members
+			.get(u.id)!
+			.roles.map((id) => s.guild.roles.find((r) => r.id === id)!.name)
+			.sort();
+
+	it("no ranks: the header has no Rank button", async () => {
+		const s = await setup({ ranks: false });
+		const { header } = await openTicket(s);
+		expect(buttonsOf(header)).toEqual(["Close TICKET_CLOSE"]);
+	});
+
+	it("the owner picks a rank: the ticket's member gets it and what it provides", async () => {
+		const s = await setup();
+		const { channel, header } = await openTicket(s);
+		expect(buttonsOf(header)).toEqual([
+			"Close TICKET_CLOSE",
+			"Rank QUICKRANK_TICKET",
+		]);
+		const menu = await pressRank(header, s.owner);
+		expect(t.discord.redact(menu)).toMatchInlineSnapshot(`
+			{
+			  "data": {
+			    "allowed_mentions": {
+			      "parse": [],
+			      "roles": [],
+			      "users": [],
+			    },
+			    "components": [
+			      {
+			        "components": [
+			          {
+			            "custom_id": "#0#QUICKRANK_PICK",
+			            "max_values": 2,
+			            "options": [
+			              {
+			                "label": "SUB-15",
+			                "value": "<role:SUB-15>",
+			              },
+			              {
+			                "label": "SUB-10",
+			                "value": "<role:SUB-10>",
+			              },
+			            ],
+			            "placeholder": "Ranks",
+			            "type": 3,
+			          },
+			        ],
+			        "type": 1,
+			      },
+			    ],
+			    "content": "Which ranks should <@<user:member>> get?",
+			    "flags": 64,
+			  },
+			  "kind": "callback",
+			  "type": 4,
+			}
+		`);
+		const start = t.discord.mark();
+		expect(await pick(channel, menu, s.owner, [s.sub10.id]))
+			.toMatchInlineSnapshot(`
+			{
+			  "allowed_mentions": {
+			    "parse": [],
+			    "roles": [],
+			    "users": [
+			      "<user:owner>",
+			      "<user:member>",
+			    ],
+			  },
+			  "content": "<@<user:member>>, You were given the roles <@&<role:SUB-15>> and <@&<role:SUB-10>> by <@<user:owner>>",
+			  "type": 4,
+			}
+		`);
+		expect(rolesOf(s, s.member)).toEqual(["SUB-10", "SUB-15"]);
+		const [patch] = t.discord.callsSince(
+			start,
+			(c) => c.route === PATCH_MEMBER,
+		);
+		expect(patch.params.user_id).toBe(s.member.id);
+		expect(t.discord.redact(patch.auditLogReason)).toBe(
+			"Given by <@<user:owner>> (owner)",
+		);
+	});
+
+	it("a moderator sees only the ranks below their highest role", async () => {
+		const s = await setup();
+		const { header } = await openTicket(s);
+		const menu = await pressRank(header, s.mod);
+		expect(
+			menu.data.components[0].components[0].options.map(
+				(o: any) => o.label,
+			),
+		).toEqual(["SUB-10"]);
+	});
+
+	it("someone without Manage Roles or the quickrank role is refused", async () => {
+		const s = await setup();
+		const { header } = await openTicket(s);
+		expect(t.discord.redact(await pressRank(header, s.member)))
+			.toMatchInlineSnapshot(`
+			{
+			  "data": {
+			    "allowed_mentions": {
+			      "parse": [],
+			      "roles": [],
+			      "users": [],
+			    },
+			    "components": [],
+			    "content": "<:error:<id>> You need the Manage Roles permission or the quickrank role to give ranks.",
+			    "flags": 64,
+			  },
+			  "kind": "callback",
+			  "type": 4,
+			}
+		`);
+	});
+
+	it("forged: a role that isn't a rank is refused, and nothing is given", async () => {
+		const s = await setup();
+		const { channel, header } = await openTicket(s);
+		const menu = await pressRank(header, s.owner);
+		const start = t.discord.mark();
+		expect(await pick(channel, menu, s.owner, [s.admin.id]))
+			.toMatchInlineSnapshot(`
+			{
+			  "allowed_mentions": {
+			    "parse": [],
+			    "roles": [],
+			    "users": [],
+			  },
+			  "content": "<:error:<id>> One of those ranks can't be given any more.",
+			  "flags": 64,
+			  "type": 4,
+			}
+		`);
+		// a rank the presser may not give, sent anyway
+		expect(await pick(channel, menu, s.mod, [s.sub15.id]))
+			.toMatchInlineSnapshot(`
+			{
+			  "allowed_mentions": {
+			    "parse": [],
+			    "roles": [],
+			    "users": [],
+			  },
+			  "content": "<:error:<id>> One of those ranks can't be given any more.",
+			  "flags": 64,
+			  "type": 4,
+			}
+		`);
+		// a rank they may give, which provides one they may not
+		expect(await pick(channel, menu, s.mod, [s.sub10.id]))
+			.toMatchInlineSnapshot(`
+			{
+			  "allowed_mentions": {
+			    "parse": [],
+			    "roles": [],
+			    "users": [],
+			  },
+			  "content": "<:error:<id>> You can\\'t give that role\\: it isn\\'t below your highest role.
+
+			More info\\: - Permissions: \`/help command:/errors/perm\` — Fixing missing permissions and role order
+
+			> More Info: <https://interpunct.info/errors/theirperms/manage-roles/not-high-enough>",
+			  "flags": 64,
+			  "type": 4,
+			}
+		`);
+		expect(
+			t.discord.callsSince(start, (c) => c.route === PATCH_MEMBER),
+		).toEqual([]);
+		expect(rolesOf(s, s.member)).toEqual([]);
+	});
+
+	it("forged: the button or the menu outside a ticket ranks nobody", async () => {
+		const s = await setup();
+		const { channel, header } = await openTicket(s);
+		const menu = await pressRank(header, s.owner);
+		// the same custom_ids on a message in another channel
+		const elsewhere = t.discord.existingMessage(
+			s.config,
+			t.discord.botUser,
+			"x",
+		);
+		elsewhere.components = header.components;
+		const click = t.discord.clickButton(
+			elsewhere,
+			s.owner,
+			"QUICKRANK_TICKET",
+		);
+		expect(
+			t.discord.redact(await t.discord.waitForInteractionResponse(click)),
+		).toMatchInlineSnapshot(`
+			{
+			  "data": {
+			    "allowed_mentions": {
+			      "parse": [],
+			      "roles": [],
+			      "users": [],
+			    },
+			    "components": [],
+			    "content": "<:error:<id>> This isn't a ticket any more.",
+			    "flags": 64,
+			  },
+			  "kind": "callback",
+			  "type": 4,
+			}
+		`);
+		const start = t.discord.mark();
+		expect(await pick(s.config, menu, s.owner, [s.sub10.id]))
+			.toMatchInlineSnapshot(`
+			{
+			  "allowed_mentions": {
+			    "parse": [],
+			    "roles": [],
+			    "users": [],
+			  },
+			  "content": "<:error:<id>> This isn't a ticket any more.",
+			  "flags": 64,
+			  "type": 4,
+			}
+		`);
+		// and this server's role picked in another server's ticket, by its owner
+		const other = await setup();
+		const theirs = await openTicket(other);
+		expect(await pick(theirs.channel, menu, other.owner, [s.sub10.id]))
+			.toMatchInlineSnapshot(`
+			{
+			  "allowed_mentions": {
+			    "parse": [],
+			    "roles": [],
+			    "users": [],
+			  },
+			  "content": "<:error:<id>> One of those ranks can't be given any more.",
+			  "flags": 64,
+			  "type": 4,
+			}
+		`);
+		expect(rolesOf(other, other.member)).toEqual([]);
+		expect(
+			t.discord.callsSince(start, (c) => c.route === PATCH_MEMBER),
+		).toEqual([]);
+		void channel;
+	});
+});

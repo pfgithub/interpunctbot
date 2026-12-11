@@ -159,6 +159,9 @@ export function testCtx(
 			async react(channelId, messageId, emoji) {
 				reactions.push({ channelId, messageId, emoji });
 			},
+			async unreact(channelId, messageId, emoji) {
+				calls.push(["unreact", channelId, messageId, emoji]);
+			},
 			async typing(channelId) {
 				typing.push(channelId);
 			},
@@ -201,6 +204,15 @@ export function testCtx(
 				return new Map(Object.entries(opts.members ?? {})).get(
 					`${inGuild}/${userId}`,
 				);
+			},
+			async setMemberRoles(inGuild, userId, roles, reason) {
+				calls.push([
+					"setMemberRoles",
+					inGuild,
+					userId,
+					[...roles],
+					reason,
+				]);
 			},
 			async user(userId) {
 				return new Map(Object.entries(opts.users ?? {})).get(userId);

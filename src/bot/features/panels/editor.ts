@@ -17,7 +17,6 @@ import {
 	canManageRole,
 	element,
 	fail,
-	hasManageBot,
 	labelled,
 	modal,
 	raw,
@@ -36,6 +35,7 @@ import { customCommands, setCustomCommands } from "../customCommands/storage";
 import {
 	STYLES,
 	invalidLabel,
+	managesBot,
 	invalidURL,
 	panelMessage,
 	type PanelButton,
@@ -201,7 +201,7 @@ async function listScreen(
 	return {
 		kind: "save_panel",
 		mode,
-		guild_panels: (await hasManageBot(ctx)) ? guild_panels : undefined,
+		guild_panels: (await managesBot(ctx)) ? guild_panels : undefined,
 		user_panels,
 	};
 }
@@ -455,7 +455,7 @@ function saveScreen(
 			async submit(name, ctx) {
 				if (name.length > 60)
 					return err("Name must be at most 60 characters");
-				if (owner === "guild" && !(await hasManageBot(ctx)))
+				if (owner === "guild" && !(await managesBot(ctx)))
 					return err(
 						'You need permission to manage the bot to save to this server. ("manage server" permission)',
 					);
@@ -759,7 +759,7 @@ async function addServerCommand(
 ): Promise<EditorUpdate> {
 	const name = typed.toLocaleLowerCase();
 	if (!name.trim()) return err("no command name");
-	if (!(await hasManageBot(ctx))) return err("you don't have permission");
+	if (!(await managesBot(ctx))) return err("you don't have permission");
 	const tag = tagged(ctx);
 	const commands = await customCommands(ctx.guild!.id);
 	if (ownGet(commands, name) !== undefined)

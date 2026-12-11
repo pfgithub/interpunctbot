@@ -8,7 +8,6 @@ import {
 	canManageRole,
 	command,
 	fail,
-	hasManageBot,
 	manageRoleError,
 	md,
 	none,
@@ -20,7 +19,7 @@ import {
 } from "../../framework";
 import { removed } from "../channels/removed";
 import { newEditor, openedEditor, panelEditor } from "./editor";
-import { panelMessage } from "./panel";
+import { managesBot, panelMessage } from "./panel";
 import { loadPanel } from "./storage";
 import { grantRole } from "./buttons";
 
@@ -34,7 +33,7 @@ const posted = (ctx: Ctx): Response =>
  */
 async function findPanel(ctx: Ctx, name: string) {
 	const owners = [
-		...((await hasManageBot(ctx)) ? [ctx.guild!.id] : []),
+		...((await managesBot(ctx)) ? [ctx.guild!.id] : []),
 		ctx.user.id,
 	];
 	for (const owner of owners) {

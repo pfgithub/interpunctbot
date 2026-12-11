@@ -29,8 +29,6 @@ import {
 import { log } from "./log";
 import { isFirstProcess } from "./transport/edge-client";
 import { framework } from "./bot/framework/runtime";
-import { rank } from "./slash/rank";
-import { quickrank } from "./slash/quickrank";
 
 type DistributiveOmit<T, K extends keyof any> = T extends any
 	? Omit<T, K>
@@ -985,8 +983,6 @@ const slash_command_router: SlashCommandRouter = {
 	//         },
 	//     }
 	// },
-	rank,
-	quickrank,
 };
 
 type ContextMenuCommand<T> = {

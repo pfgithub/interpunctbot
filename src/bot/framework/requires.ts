@@ -107,15 +107,12 @@ export async function checkRequires(
 }
 
 /**
- * Whether the ctx's user may manage the bot in ctx.guild (Manage Server, or the server's
- * manage-bot role): for a check a handler makes itself, as `runner: ["manage_bot"]`
- * does. False outside guilds.
+ * What `req` refuses the ctx, in the same words as a command's `requires`: for a handler
+ * that checks a requirement only sometimes (quickrank list: the quickrank role also
+ * allows it). Not for `bot_owner` (refused here) or `bot.in` (needs the arguments).
  */
-export async function hasManageBot(ctx: Ctx): Promise<boolean> {
-	return (
-		ctx.guild !== undefined &&
-		(await runnerDenial("manage_bot", ctx, ctx.guild)) === undefined
-	);
+export function denial(ctx: Ctx, req: Requires): Promise<Text | undefined> {
+	return checkRequires(req, ctx, { ownerIds: [] });
 }
 
 function botGuildPermissions(

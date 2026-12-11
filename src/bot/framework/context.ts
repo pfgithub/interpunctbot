@@ -25,6 +25,7 @@ export type GuildLookup = Pick<
 	| "botRoles"
 	| "guildName"
 	| "memberCount"
+	| "ownerId"
 	| "role"
 	| "roles"
 	| "channel"
@@ -132,6 +133,8 @@ export interface DiscordFacade {
 	): Promise<FetchedMessage | undefined>;
 	/** `emoji`: a unicode emoji or a custom one as `name:id` */
 	react(channelId: string, messageId: string, emoji: string): Promise<void>;
+	/** Takes away the bot's own reaction (no Manage Messages needed, unlike removeReaction). */
+	unreact(channelId: string, messageId: string, emoji: string): Promise<void>;
 	/** "inter·punct is typing…" in the channel, for about ten seconds */
 	typing(channelId: string): Promise<void>;
 	emoji(guildId: string, emojiId: string): Promise<GuildEmoji>;
@@ -195,6 +198,16 @@ export interface DiscordFacade {
 	dm(userId: string, view: View): Promise<{ id: string }>;
 	/** undefined if the user isn't a member of the guild */
 	member(guildId: string, userId: string): Promise<GuildMember | undefined>;
+	/**
+	 * Sets a member's roles to exactly `roles` (not @everyone): the roles they have plus
+	 * new ones gives those. `reason` goes to the server's audit log.
+	 */
+	setMemberRoles(
+		guildId: string,
+		userId: string,
+		roles: readonly string[],
+		reason: string,
+	): Promise<void>;
 	/** undefined if Discord has no such user */
 	user(userId: string): Promise<DiscordUser | undefined>;
 	/**
@@ -263,7 +276,8 @@ export interface Ctx {
 	/**
 	 * Who ran the command or pressed the button; `roles` is empty outside guilds, `name`
 	 * (their username) is known on interactions, `displayName` (the name the server shows:
-	 * nickname, else display name, else username) on text commands.
+	 * nickname, else display name, else username) on text commands and in guilds'
+	 * interactions.
 	 */
 	readonly user: {
 		readonly id: string;

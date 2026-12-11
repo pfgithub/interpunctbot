@@ -82,6 +82,7 @@ describe("GuildState names and topics", () => {
 			position: 1,
 			permissions: 0n,
 			mentionable: false,
+			managed: false,
 		});
 		expect(state.roles("1").map((r) => r.name)).toEqual([
 			"@everyone",

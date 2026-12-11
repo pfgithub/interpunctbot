@@ -148,16 +148,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/updatemsg",
     "/help/viewmsgsource",
   ],
-  "commands": [
-    "quickrank add named → quickrank add named /help/quickrank/name",
-    "quickrank add provides → quickrank add provides /help/quickrank/provides",
-    "quickrank add reaction → quickrank add reaction /help/quickrank/reaction",
-    "quickrank add time → quickrank add time /help/quickrank/time",
-    "quickrank list → quickrank list /help/quickrank/list",
-    "quickrank remove role → quickrank remove role /help/quickrank/remove/role",
-    "quickrank set role → quickrank set role /help/quickrank/role",
-    "rank → rank /help/quickrank/rank",
-  ],
+  "commands": [],
   "docs": [
     "/404",
     "/about",
@@ -420,150 +411,10 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "CONFIRM",
     "SENDMSG",
     "EDITMSG",
+    "QUICKRANK_TICKET",
+    "QUICKRANK_PICK",
   ],
   "slash": [
-    [
-      "rank",
-      {
-        "default_member_permissions": null,
-        "description": "rank someone with a given list of roles. role names must be configured with quickrank.",
-        "name": "rank",
-        "options": [
-          {
-            "description": "Who to rank",
-            "name": "who",
-            "required": true,
-            "type": 6,
-          },
-          {
-            "description": "What ranks to give. Comma separated list.",
-            "name": "ranks",
-            "required": true,
-            "type": 3,
-          },
-        ],
-        "type": 1,
-      },
-    ],
-    [
-      "quickrank",
-      {
-        "default_member_permissions": null,
-        "description": "Quickrank config",
-        "options": [
-          {
-            "default_member_permissions": null,
-            "description": "list all quickrank configuration.",
-            "name": "list",
-            "options": [],
-            "type": 1,
-          },
-          {
-            "description": "add quickrank",
-            "name": "add",
-            "options": [
-              {
-                "default_member_permissions": null,
-                "description": "add a rank name to be used in the /rank command",
-                "name": "named",
-                "options": [
-                  {
-                    "description": "The name for /rank",
-                    "name": "name",
-                    "required": true,
-                    "type": 3,
-                  },
-                  {
-                    "description": "Role to give",
-                    "name": "role",
-                    "required": true,
-                    "type": 8,
-                  },
-                ],
-                "type": 1,
-              },
-              {
-                "default_member_permissions": null,
-                "description": "add a reaction to react to messages and click check with to rank people",
-                "name": "reaction",
-                "options": [
-                  {
-                    "description": "An emoji from your server",
-                    "name": "reaction",
-                    "required": true,
-                    "type": 3,
-                  },
-                  {
-                    "description": "Role to give",
-                    "name": "role",
-                    "required": true,
-                    "type": 8,
-                  },
-                ],
-                "type": 1,
-              },
-              {
-                "default_member_permissions": null,
-                "description": "when ranking users with role 1, also give them role 2.",
-                "name": "provides",
-                "options": [
-                  {
-                    "description": "Role",
-                    "name": "role1",
-                    "required": true,
-                    "type": 8,
-                  },
-                  {
-                    "description": "Role to give automatically when role1 is given",
-                    "name": "role2",
-                    "required": true,
-                    "type": 8,
-                  },
-                ],
-                "type": 1,
-              },
-            ],
-            "type": 2,
-          },
-          {
-            "default_member_permissions": null,
-            "description": "Remove a role from quickrank entirely (reaction, named, time, provides)",
-            "name": "remove",
-            "options": [
-              {
-                "description": "Role to remove from quickrank",
-                "name": "role",
-                "required": true,
-                "type": 8,
-              },
-            ],
-            "type": 1,
-          },
-          {
-            "description": "set quickrank",
-            "name": "set",
-            "options": [
-              {
-                "default_member_permissions": null,
-                "description": "set a role that allows members to quickrank even if they do not have permissions to manage roles.",
-                "name": "role",
-                "options": [
-                  {
-                    "description": "Role of people who can bypass quickrank",
-                    "name": "role",
-                    "required": true,
-                    "type": 8,
-                  },
-                ],
-                "type": 1,
-              },
-            ],
-            "type": 2,
-          },
-        ],
-        "type": 1,
-      },
-    ],
     [
       "autodelete",
       {
@@ -1486,6 +1337,141 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       },
     ],
     [
+      "rank",
+      {
+        "default_member_permissions": null,
+        "description": "Give a member one or more quickrank roles by name.",
+        "options": [
+          {
+            "description": "The member to rank",
+            "name": "who",
+            "required": true,
+            "type": 6,
+          },
+          {
+            "description": "Rank names, separated by commas, like sub-10, gold pot",
+            "name": "ranks",
+            "required": true,
+            "type": 3,
+          },
+        ],
+        "type": 1,
+      },
+    ],
+    [
+      "quickrank",
+      {
+        "default_member_permissions": null,
+        "description": "Set up rank names, emojis and chains for the rank command.",
+        "options": [
+          {
+            "description": "Show every quickrank role and how to give it.",
+            "name": "list",
+            "options": [],
+            "type": 1,
+          },
+          {
+            "description": "Give a role a rank name, an emoji or another role to give with it.",
+            "name": "add",
+            "options": [
+              {
+                "description": "Give a role a name to use with the rank command.",
+                "name": "named",
+                "options": [
+                  {
+                    "description": "The name to type after rank, like sub-10 (no commas)",
+                    "name": "name",
+                    "required": true,
+                    "type": 3,
+                  },
+                  {
+                    "description": "The role the name gives",
+                    "name": "role",
+                    "required": true,
+                    "type": 8,
+                  },
+                ],
+                "type": 1,
+              },
+              {
+                "description": "Give a role an emoji that moderators react with to rank someone.",
+                "name": "reaction",
+                "options": [
+                  {
+                    "description": "A custom emoji from this server",
+                    "name": "reaction",
+                    "required": true,
+                    "type": 3,
+                  },
+                  {
+                    "description": "The role the emoji gives",
+                    "name": "role",
+                    "required": true,
+                    "type": 8,
+                  },
+                ],
+                "type": 1,
+              },
+              {
+                "description": "Make one quickrank role also give another role.",
+                "name": "provides",
+                "options": [
+                  {
+                    "description": "The role that gives another one",
+                    "name": "role1",
+                    "required": true,
+                    "type": 8,
+                  },
+                  {
+                    "description": "The role given along with the first",
+                    "name": "role2",
+                    "required": true,
+                    "type": 8,
+                  },
+                ],
+                "type": 1,
+              },
+            ],
+            "type": 2,
+          },
+          {
+            "description": "Remove a role's names, emoji, times and provides from quickrank.",
+            "name": "remove",
+            "options": [
+              {
+                "description": "The role to remove from quickrank",
+                "name": "role",
+                "required": true,
+                "type": 8,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "description": "Set who can rank without Manage Roles.",
+            "name": "set",
+            "options": [
+              {
+                "description": "Let members with a role give quickrank roles without Manage Roles.",
+                "name": "role",
+                "options": [
+                  {
+                    "description": "Members with this role can rank without Manage Roles",
+                    "name": "role",
+                    "required": true,
+                    "type": 8,
+                  },
+                ],
+                "type": 1,
+              },
+            ],
+            "type": 2,
+          },
+        ],
+        "type": 1,
+      },
+    ],
+    [
       "interpunct",
       {
         "default_member_permissions": null,
@@ -1700,14 +1686,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       "/msgs source",
     ],
     [
-      "autopublish add",
-      "/autopublish add",
-    ],
-    [
-      "rock_paper_scissors",
-      "/play rock_paper_scissors",
-    ],
-    [
       "rank",
       "/rank",
     ],
@@ -1734,6 +1712,14 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     [
       "quickrank set role",
       "/quickrank set role",
+    ],
+    [
+      "autopublish add",
+      "/autopublish add",
+    ],
+    [
+      "rock_paper_scissors",
+      "/play rock_paper_scissors",
     ],
   ],
   "subcommandWarnings": [],

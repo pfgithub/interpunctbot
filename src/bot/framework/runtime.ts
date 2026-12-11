@@ -118,6 +118,13 @@ const runtime: Runtime = {
 				emoji,
 			);
 		},
+		async unreact(channelId, messageId, emoji) {
+			await core.api.channels.deleteOwnMessageReaction(
+				channelId,
+				messageId,
+				emoji,
+			);
+		},
 		async typing(channelId) {
 			await core.api.channels.showTyping(channelId);
 		},
@@ -223,6 +230,14 @@ const runtime: Runtime = {
 				if (discordErrorCode(e) === 10007) return undefined; // Unknown Member
 				throw e;
 			}
+		},
+		async setMemberRoles(guildId, userId, roles, reason) {
+			await core.api.guilds.editMember(
+				guildId,
+				userId,
+				{ roles: [...roles] },
+				{ reason },
+			);
 		},
 		async user(userId) {
 			try {

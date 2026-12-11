@@ -5,7 +5,7 @@ import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { describe, expect, it } from "vitest";
 import {
 	checkRequires,
-	hasManageBot,
+	denial,
 	type Requires,
 } from "../../../src/bot/framework/requires";
 import { fakeGuildState, testCtx } from "../../../src/bot/framework/testing";
@@ -64,18 +64,6 @@ async function check(
 }
 
 describe("requires", () => {
-	it("hasManageBot: what manage_bot allows, without a text", async () => {
-		const may = (opts: Parameters<typeof testCtx>[0]) =>
-			hasManageBot(testCtx({ guilds: guilds(), ...opts }));
-		const settings = { getManageBotRole: async () => ({ role: "14" }) };
-		expect(await may({})).toBe(false);
-		expect(await may({ roles: ["10"] })).toBe(true);
-		expect(await may({ userId: "9" })).toBe(true);
-		expect(await may({ roles: ["14"], settings })).toBe(true);
-		expect(await may({ roles: ["11"], settings })).toBe(false);
-		expect(await may({ roles: ["10"], guildId: null })).toBe(false);
-	});
-
 	it("manage_bot: Manage Server, Administrator, the owner or the manage-bot role", async () => {
 		const req: Requires = { runner: ["manage_bot"] };
 		expect(await check(req)).toBe(
@@ -232,5 +220,17 @@ describe("requires", () => {
 				{ userId: "7", guildId: null },
 			),
 		).toBe("allowed");
+	});
+
+	it("denial: the same answer as requires, for a handler's own check", async () => {
+		const ctx = testCtx({ guilds: guilds() });
+		expect((await denial(ctx, { runner: ["manage_bot"] }))?.markdown).toBe(
+			"You need permisison to `Manage Server` to use this command",
+		);
+		expect(
+			await denial(testCtx({ guilds: guilds(), roles: ["10"] }), {
+				runner: ["manage_bot"],
+			}),
+		).toBeUndefined();
 	});
 });

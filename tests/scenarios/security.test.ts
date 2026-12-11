@@ -267,8 +267,8 @@ describe("security audit", () => {
 			    "gameKind": "<:error:508841130503438356> This button is no longer active.",
 			    "help": "<:error:<id>> That help page could not be found. To see every topic, use \`ip!help\`.",
 			    "list": "<:error:<id>> List name must be safe",
-			    "quickrankName": "<:error:<id>> Usage: \`ip!quickrank add named <backtick surrounded name> <@role>\`",
-			    "rankName": "<:error:<id>> I could not find that role. Make sure you spelled it right, and that it is configured with \`ip!help quickrank\` .",
+			    "quickrankName": "<:error:<id>> Usage: \`ip!quickrank add named <name> <role>\`",
+			    "rankName": "<:error:<id>> I don\\'t know that rank. See the rank names with \`ip!quickrank list\`.",
 			    "slashCommand": "<:error:508841130503438356> Unsupported interaction / This command should not exist.",
 			  },
 			  "constructor": {
@@ -281,7 +281,7 @@ describe("security audit", () => {
 			    "help": "<:error:<id>> That help page could not be found. To see every topic, use \`ip!help\`.",
 			    "list": "<:error:<id>> That name is reserved. Pick a different name.",
 			    "quickrankName": "<:error:<id>> That name is reserved. Pick a different name.",
-			    "rankName": "<:error:<id>> I could not find that role. Make sure you spelled it right, and that it is configured with \`ip!help quickrank\` .",
+			    "rankName": "<:error:<id>> I don\\'t know that rank. See the rank names with \`ip!quickrank list\`.",
 			    "slashCommand": "<:error:508841130503438356> Unsupported interaction / This command should not exist.",
 			  },
 			  "hasOwnProperty": {
@@ -307,7 +307,7 @@ describe("security audit", () => {
 			    "help": "<:error:<id>> That help page could not be found. To see every topic, use \`ip!help\`.",
 			    "list": "<:error:<id>> That name is reserved. Pick a different name.",
 			    "quickrankName": "<:error:<id>> That name is reserved. Pick a different name.",
-			    "rankName": "<:error:<id>> I could not find that role. Make sure you spelled it right, and that it is configured with \`ip!help quickrank\` .",
+			    "rankName": "<:error:<id>> I don\\'t know that rank. See the rank names with \`ip!quickrank list\`.",
 			    "slashCommand": "<:error:508841130503438356> Unsupported interaction / This command should not exist.",
 			  },
 			  "toString": {

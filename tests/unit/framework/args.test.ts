@@ -205,6 +205,42 @@ describe("text arguments", () => {
 		).toEqual([{ id: "11111111111111111", name: "Mods" }]);
 	});
 
+	it("oneOf noSpace: the value may run into the next argument", () => {
+		const o = arg.oneOf({
+			description: "",
+			values: { "<": "<", ">": ">" },
+			noSpace: true,
+		});
+		expect(text(o, " <10m @role")).toEqual({
+			value: "<",
+			rest: "10m @role",
+		});
+		expect(text(o, "> 5m")).toEqual({ value: ">", rest: "5m" });
+		const bad = text(o, "10m");
+		expect((bad as ArgError).page).toBe("/arg/enum/not-found");
+		expect((bad as ArgError).details).toBe("Expected \\< | \\>");
+	});
+
+	it("before: the argument up to a separator, the rest after it", () => {
+		const b = arg.before("->", arg.role({ description: "" }), {
+			page: "/help/x",
+		});
+		expect(text(b, "Mods -> Twins")).toEqual({
+			value: { id: "11111111111111111", name: "Mods" },
+			rest: "Twins",
+		});
+		expect((text(b, "Mods Twins") as ArgError).page).toBe("/help/x");
+		expect((text(b, "Nobody -> Mods") as ArgError).page).toBe(
+			"/arg/role/not-found",
+		);
+		// a word after an argument that doesn't take the rest
+		const w = arg.before("->", arg.word({ description: "" }), {
+			page: "/help/x",
+		});
+		expect((text(w, "a b -> c") as ArgError).page).toBe("/help/x");
+		expect(text(w, "a->c")).toEqual({ value: "a", rest: "c" });
+	});
+
 	it("oneOf: one of the values in any case, then the rest", () => {
 		const o = arg.oneOf({
 			description: "",

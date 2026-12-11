@@ -10,6 +10,7 @@ import {
 	runMemberRemoveHooks,
 	runMessageHooks,
 	runReactionHooks,
+	type ReactionCtx,
 } from "../../../src/bot/framework/events";
 import type { BackgroundCtx } from "../../../src/bot/framework/timers";
 import type { Feature } from "../../../src/bot/framework/feature";
@@ -222,7 +223,7 @@ describe("feature event hooks", () => {
 
 	it("runs reaction hooks in order until one handles the reaction", async () => {
 		const ran: string[] = [];
-		const ctx = testCtx() as BackgroundCtx;
+		const ctx = testCtx() as ReactionCtx;
 		const hook = (name: string, handled: boolean): Feature => ({
 			name,
 			events: {

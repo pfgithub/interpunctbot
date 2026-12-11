@@ -17,6 +17,7 @@
 //   by guild, so a guild's events reach the process that holds its collectors.
 
 import type * as d from "discord-api-types/v10";
+import type { Ctx } from "./context";
 import type { Feature } from "./feature";
 import type { BackgroundCtx } from "./timers";
 
@@ -30,10 +31,16 @@ export type MessageHook = {
 	ignored?: boolean;
 };
 
+/**
+ * What a reaction hook gets: the reaction's guild, its channel, and collectors there (for a
+ * hook that waits for more reactions on the message, as quickrank's ✅).
+ */
+export type ReactionCtx = BackgroundCtx & Pick<Ctx, "channelId" | "collect">;
+
 /** Reactions in guilds only: the ctx always has the guild. */
 export type ReactionHook = (
 	reaction: d.GatewayMessageReactionAddDispatchData,
-	ctx: BackgroundCtx,
+	ctx: ReactionCtx,
 ) => Promise<boolean>;
 
 export type MemberAddHook = (
@@ -90,7 +97,7 @@ export async function runMemberRemoveHooks(
 export async function runReactionHooks(
 	features: readonly Feature[],
 	reaction: d.GatewayMessageReactionAddDispatchData,
-	ctx: BackgroundCtx,
+	ctx: ReactionCtx,
 ): Promise<boolean> {
 	for (const f of features) {
 		const hook = f.events?.reactionAdd;

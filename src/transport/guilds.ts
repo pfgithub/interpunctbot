@@ -34,6 +34,8 @@ type Role = {
 	permissions: bigint;
 	position: number;
 	mentionable: boolean;
+	/** an integration's role (a bot's own, the booster role): nobody can give it */
+	managed: boolean;
 };
 /** A permission overwrite: type 0 a role, 1 a member. */
 export type Overwrite = {
@@ -86,6 +88,8 @@ export type RoleView = {
 	position: number;
 	permissions: bigint;
 	mentionable: boolean;
+	/** an integration's role (a bot's own, the booster role): nobody can give it */
+	managed: boolean;
 };
 
 type ChannelPayload = {
@@ -103,6 +107,7 @@ function roleOf(r: APIRole): Role {
 		permissions: BigInt(r.permissions),
 		position: r.position,
 		mentionable: r.mentionable,
+		managed: !!r.managed,
 	};
 }
 function emojiIds(list: readonly { id: string | null }[] | undefined) {
@@ -284,6 +289,12 @@ export class GuildState {
 	}
 
 	/** How many members the guild has, as the gateway counts them; undefined if not known. */
+	/** The server's owner; undefined if the guild isn't known. */
+	ownerId(guildId: string): string | undefined {
+		const g = this.guilds.get(guildId);
+		return g && g.available ? g.ownerId : undefined;
+	}
+
 	memberCount(guildId: string): number | undefined {
 		return this.guilds.get(guildId)?.memberCount;
 	}

@@ -1,10 +1,10 @@
 // Role helpers: whether someone may give or take a role (Info.ts's memberCanManageRole,
 // permTheyCanManageRole and permWeCanManageRole), from our guild state.
 //
-// Discord lets a member give a role when they have Manage Roles in the server and the role
-// is below their highest role. As the old helpers did, Administrator (and the owner) may
-// give any role. Both the runner's and the bot's permissions are the server-wide ones:
-// Discord doesn't look at channel overwrites when roles are given.
+// Discord lets a member give a role when they have Manage Roles in the server (Administrator
+// has it) and the role is strictly below their highest role; only the owner may give any
+// role. Both the runner's and the bot's permissions are the server-wide ones: Discord
+// doesn't look at channel overwrites when roles are given.
 
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import type { Ctx, GuildLookup } from "./context";
@@ -33,11 +33,13 @@ export function canManageRole(
 	const perms = ctx.guilds.guildPermissions(guildId, userId, roles);
 	if (perms === undefined) return who === "bot" ? true : "permission";
 	if ((perms & P.ManageRoles) !== P.ManageRoles) return "permission";
-	if ((perms & P.Administrator) === P.Administrator) return true;
+	// only the owner skips the role order; Administrator doesn't
+	if (userId === ctx.guilds.ownerId(guildId)) return true;
 	const target = ctx.guilds.role(guildId, roleId);
 	if (!target) return "position";
 	const highest = highestRole(ctx.guilds, guildId, roles);
-	return comparePositions(highest, target) >= 0 ? true : "position";
+	// strictly below: a member can't give their own highest role
+	return comparePositions(highest, target) > 0 ? true : "position";
 }
 
 const REFUSAL_PAGES = {
