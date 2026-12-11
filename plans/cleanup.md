@@ -159,11 +159,12 @@ X1: a local server the owner starts with one npm script (`npm run demo`), which 
 
 ## Follow-ups found by tasks
 
-- D5: D5.1 in review (head 0dc5745), D5.2 merged (review BETTER):
+- D5: done. D5.1 merged (review BETTER), D5.2 merged (review BETTER):
     - D5.1 Privacy: a guild that removes the bot while it is down, or during any re-identify gap, never gets its data deleted (no GUILD_DELETE; absent from READY; GuildState's READY handler drops it silently). Pinned KNOWN BUG in data-deletion.test.ts. Fix: guilds known on a shard but missing from a fresh READY fire `left`; a startup reconciliation after READY on all the process's shards, batched and rate-limited (the first run schedules every guild ever left: tell the owner). See cleanup-D4.2.md and review-D4.2.md. Also: the edge's getThrottler caches a rejected promise like getShardCount did (review-D4.2).
     - D5.2 Settings JSON read-modify-write without a lock in customCommands, tickets, quickrank, pinbottom, autoban, welcome: a concurrent write can be lost; switch each to `Database.updateJson` (added by D4.2); updateJson should clone its defaultValue (review-D4.2 nit).
     - Docs: plans/framework.md §2.10 still lists the capital-prefix bug that D4.2 fixes (update after D4.2 merges).
     - Renames across framework and features: escapeLikeOldRouter, ErrorStyle "router"/"fancy"; move src/events/autoban.ts into the autoban feature on the member hooks; features/fun/snowflake.ts and channels/purge.ts onto src/lib/snowflake.ts; registry.ts import-time side effects (D4.2/D4.3 reports).
+- Owner, before the next deploy (D5.1): deploy once with `reconcileRemovedGuilds = "dry-run"` and check the scheduled count in the logs (SQL in cleanup-D5.1.md), then switch to "on". Optional /privacy wording: "(if the bot was offline at the time, soon after it is back)". Nits: the `scheduled` metric counts ignored inserts; dry-run logs the full list every start; no alert rule yet.
 - Owner, FYI (review-D4.2): the dispatcher fix means text starting with one of the 18 multi-word command names and continuing without a space (e.g. a custom command "settings prefixes") now runs the shorter built-in command instead of falling through.
 - Owner / UX run (D4.2, D4.3 reports): user-facing typos ("permisison", "occured", "milisecond"); text.ts answers any numeric error code as missing permissions; panel editor TODO buttons; checkers no-legal-move rule; speedrun wr with a guest runner; ticket staff-ping race, react failure, transcript size; stale advice in settings removed-command notices.
 
