@@ -71,9 +71,10 @@ Status: `todo`, `running` (session), `review`, `merged`, `blocked`.
 
 ### Test reliability
 
-| id  | task                                                                                                      | status                 |
-| --- | --------------------------------------------------------------------------------------------------------- | ---------------------- |
-| F1  | Fix the flaky tests (edge-shards `ip!stats`, battleship on Postgres, data-deletion rejoin) at their cause | merged (review BETTER) |
+| id  | task                                                                                                                                     | status                                  |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| F2  | Flakes (timed-events purge, data-deletion rejoin, edge-shards ports, autodelete-storage on Postgres) and the data-deletion privacy races | merged (review BETTER after a must-fix) |
+| F1  | Fix the flaky tests (edge-shards `ip!stats`, battleship on Postgres, data-deletion rejoin) at their cause                                | merged (review BETTER)                  |
 
 ### Dependency upgrades
 
@@ -158,6 +159,8 @@ X1: a local server the owner starts with one npm script (`npm run demo`), which 
 
 ## Follow-ups found by tasks
 
+- Data deletion (F2 + review): the schedule-insert retry is in memory, so a restart during a DB outage loses that guild's deletion; a re-invite during process 0's deleting transaction plus a load in process 1 in those milliseconds can re-cache deleted settings (forget again after cancelGuildDeletion settles; a per-guild generation number). Owner: D4 or a privacy follow-up.
+- `fake.heldResponses`: clearing the map doesn't release an already-held response (review F2). Owner: D3.
 - A rank whose second role PUT fails stays half given; the ranker gets the generic permissions error, not which roles were given (KNOWN BUG pinned by review D1). Have `giveRoles` say which roles it gave. Owner: owner's UX run.
 - No test asserts the edge refuses a member PATCH now that its rule is gone (review D1). Owner: D3.
 - `check-links.mjs` skips `src/docs/` (registry.ts, dg.ts, slashforms.ts) (review D1). Owner: DOC2.
@@ -201,12 +204,9 @@ X1: a local server the owner starts with one npm script (`npm run demo`), which 
 - A 🗑️ in the owner process during the ticket delete delay can close it twice: `__IS_CLOSING` flags are per process (B2.2 review). Owner: G5. Also suggested: a specific "category full" answer.
 - `framework/runtime.ts` builds the Framework (and reads the feature list) at import time, so any old file a feature imports that statically imports the runtime makes a startup cycle (hit when merging B3 after B2.2; `ticket.ts` now imports it lazily). Build the runtime lazily or at startup. Owner: B4 or D1.
 - B3 review notes: a message in a channel discord.js hasn't cached now runs hooks and framework commands (old commands there throw and are reported); legacy.ts's "caught up" wait can run ahead of discord.js draining pre-ready packets (startup only). Owner: D2.
-- Data deletion (F1 review, also on main): a re-invite during a due check can still lose to `deleteAllData`; a failed schedule insert is only logged and never retried, so that guild's data is never deleted. Owner: F2 (in review).
 - `Database.setAutodeletePaused` (`src/Database.ts` ~406-423) read-modify-writes the whole autodelete JSON and can lose a concurrent add/remove (F1 review). Owner: G1.
-- edge-shards.test.ts hit EADDRINUSE on the edge metrics port once more (B4's Postgres run), after F1's freePort fix: check that every port the harness opens goes through `freePort()`. Owner: a test-harness follow-up.
 - The `settings …` removed notices stay on the old router because G9's aliases `settings events welcome/goodbye` share their first words (G8). Owner: G9 (drop or port those aliases, then move the notices).
 - Removed notices need a docs `hidden` flag; `page: false` commands don't set `slashFormOfTextCommand` (so /help/channels/spoiler shows no slash form); help lookup by framework alias (`ip!help channels sendmany`) (G8). Owner: G11 / framework.
-- Flake: timed-events "purges completed events older than 7 days" failed under full-suite load twice (G8; again on the G6 merge, passed 3/3 alone). Owner: F2 (in review).
 - G11 follow-ups: `/ping` stays old until G10 (ip!ping is G10's); the DG renderer puts a zero-width space in "here"/"everyone" in docs text (every argument error); `src/messages/emoji.ts` unused texts; no hidden docs flag (debug/owner pages are public); `/diagnose` has no docs page and links discord.gg/HVWCeXc; speedrun embeds keep old tab indentation; some docs examples hand-written (DOC2). Owners: G10, framework, D1, DOC2.
 - Docs text found by the STE samples (2026-12-11): `/help/start` says the bot's role must be above "the members it bans" (should be: above those members' roles) → G11 (now in its docsPages) or DOC2; `ticket category`'s third common-problems fix doesn't say which permissions to turn on in the overwrite → G5; "permission overrides" in `autodelete add channel` → "overwrite" → G1. New sentence rules in `plans/docs-style.md` apply to every port's docs from now on; existing docs are brought in line by the port that owns them, or DOC2.
 - B4 review follow-ups (framework, before the first UX use): the v1→v2 upgrade doesn't send `poll: null` (400 on a poll message); webhook edit docs say `embeds: null` vs `[]`: test a deferred upgrade on a dev bot; old attachments stay hidden on an upgraded message; default_values count vs min/max and min_values ≥ 1 for required modal selects aren't validated; buttons on DM/user-install replies answer "DMs not supported"; port guide's ctx.guild wording. Owner: framework follow-up (UX stage).
@@ -215,7 +215,6 @@ X1: a local server the owner starts with one npm script (`npm run demo`), which 
 - Edge relay: the onRender collector and its intervals aren't removed on close; a callback refused later counts as `unanswered` (M1 review nits). Owner: U1.
 - `src/edge/gateway.ts` ~347-356 puts precise types on unchecked data forwarded from the bot: keep `d` as `unknown` and cast only at `manager.send` (A3 review; M1 owns the edge). Done in M1.
 - KNOWN BUG tests from A4, each a small fix for the group that owns the code: `1mo`/`1y` durations print as "1 month, 10 hours, 29 minutes" / "1 year, 5 hours, 49 minutes"; just under 11 months prints "-1 weeks"; a speedrun time under 1 s prints "500s"; several fuzzy role matches also show the "exact same name" docs text (A4).
-- `tests/scenarios/data-deletion.test.ts` is timing-sensitive (failed once under CPU load) (A4).
 - `tests/scenarios/edge-shards.test.ts` "ip!stats counts every bot process's servers" is flaky (failed once on CI, `main` c310856; passed before and after).
 - `tests/scenarios/button-games.test.ts` "battleship … place the carrier" is flaky on Postgres (failed once on CI, `main` fb93f3d; passed on rerun): the first cell reads `false`, likely a click racing the board write.
 
@@ -245,8 +244,6 @@ Every known bug found so far gets fixed, each by the task that owns the code: pi
 20. Text argument "2 days 3 things" drops the 3 — framework (B2.1 or a framework task)
 21. Duration suggestions for "1h 2" drop the "1h" — B2.1
 22. `Database.addError` is a no-op called four times: remove — D1 (C0 kept moves pure)
-
-- `tests/scenarios/data-deletion.test.ts` "rejoining before the delay cancels the deletion" timed out (20 s) once on Postgres under full-suite load; passed alone (B1 review). Same file as the A4 note.
 
 ## Owner decisions 2026-12-11: spyfall, battleship, vote
 
