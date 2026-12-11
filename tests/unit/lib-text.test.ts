@@ -11,6 +11,11 @@ describe("humanList", () => {
 		);
 		expect(humanList(["a"], "and", "none")).toBe("a");
 	});
+	it("joins one, two, or three and more items", () => {
+		expect(humanList(["a"], "and")).toBe("a");
+		expect(humanList(["a", "b"], "or")).toBe("a or b");
+		expect(humanList(["a", "b", "c"], "and")).toBe("a, b, and c");
+	});
 });
 
 describe("ordinal", () => {

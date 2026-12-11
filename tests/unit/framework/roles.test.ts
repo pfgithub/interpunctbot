@@ -1,4 +1,4 @@
-// src/bot/framework/roles.ts: who may give a role, as Info.ts's memberCanManageRole decided.
+// src/bot/framework/roles.ts: who may give a role.
 
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { describe, expect, it } from "vitest";

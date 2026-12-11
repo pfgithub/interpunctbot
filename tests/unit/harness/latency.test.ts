@@ -2,7 +2,7 @@
 // are delayed as configured, per-route delays replace the default, and gateway events keep
 // their order.
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { WebSocket } from "ws";
 import { FakeDiscord } from "../../harness/fake-discord";
 import { Latency } from "../../harness/latency";
@@ -60,8 +60,7 @@ describe("latency model", () => {
 		discord = await FakeDiscord.start();
 		discord.latency.set({ restMs: 100 });
 		const pending = getMe(discord);
-		await new Promise((r) => setTimeout(r, 30));
-		expect(discord.inflight).toBe(1);
+		await vi.waitFor(() => expect(discord!.inflight).toBe(1));
 		await pending;
 		expect(discord.inflight).toBe(0);
 	});

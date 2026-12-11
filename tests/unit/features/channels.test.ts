@@ -4,7 +4,6 @@
 import { describe, expect, it } from "vitest";
 import { purge } from "../../../src/bot/features/channels/purge";
 import { send } from "../../../src/bot/features/channels/send";
-import { humanList } from "../../../src/lib/text";
 import { fakeGuildState, testCtx } from "../../../src/bot/framework/testing";
 import { guildPayload, role } from "../framework/helpers";
 
@@ -122,13 +121,5 @@ describe("send", () => {
 				},
 			},
 		});
-	});
-});
-
-describe("humanList", () => {
-	it("joins like the old messages.ts lists", () => {
-		expect(humanList(["a"], "and")).toBe("a");
-		expect(humanList(["a", "b"], "or")).toBe("a or b");
-		expect(humanList(["a", "b", "c"], "and")).toBe("a, b, and c");
 	});
 });

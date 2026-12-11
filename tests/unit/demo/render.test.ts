@@ -1,5 +1,5 @@
 // The demo UI's drawing (demo/ui/markdown.ts, demo/ui/render.ts): Discord's markdown,
-// messages, every component the bot can send, and modals with every input B4 supports.
+// messages, every component the bot can send, and modals with every input the framework supports.
 // They return HTML strings, so they are checked without a browser.
 
 import { describe, expect, it } from "vitest";

@@ -1,5 +1,5 @@
-// src/bot/framework/requires.ts: who may run what, from our guild state, with the old
-// router's texts.
+// src/bot/framework/requires.ts: who may run what, from our guild state, and the denial
+// texts.
 
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { describe, expect, it } from "vitest";
@@ -190,7 +190,7 @@ describe("requires", () => {
 		);
 	});
 
-	it("text only, fun, guild, bot owner; in the old router's order", async () => {
+	it("text only, fun, guild, bot owner: the first that fails is the answer", async () => {
 		expect(await check({ textOnly: true }, { surface: "slash" })).toBe(
 			"This command cannot be used as a slash command :(",
 		);

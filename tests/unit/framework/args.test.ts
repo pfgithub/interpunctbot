@@ -1,5 +1,5 @@
-// src/bot/framework/args.ts and duration.ts: text parsing as argumentparser.ts did it,
-// slash values and duration suggestions as libfancy did them.
+// src/bot/framework/args.ts and duration.ts: text parsing, slash values and duration
+// suggestions.
 
 import { describe, expect, it } from "vitest";
 import {
@@ -342,7 +342,7 @@ describe("text arguments", () => {
 		expect(opt.option().required).toBe(false);
 	});
 
-	it("number: any number as the old router read it; an integer or number option", () => {
+	it("number: any number in text; an integer or number option", () => {
 		const n = arg.number({ description: "how many", integer: true });
 		expect(text(n, "1.5 x")).toEqual({ value: 1.5, rest: "x" });
 		expect(text(n, "-3")).toEqual({ value: -3, rest: "" });
@@ -521,7 +521,7 @@ describe("durations", () => {
 		);
 		expect(durationFromSlash("1h x")).toEqual({
 			ms: undefined,
-			// libfancy's suggestions keep the space typed after "1h"
+			// suggestions keep the space typed after "1h"
 			suggestions: ["1h ", "1h  10sec", "1h  3min", "1h  2hr"],
 			error: "missing number",
 		});
