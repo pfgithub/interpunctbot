@@ -17,6 +17,7 @@ Branch `claude/cleanup-B4`. The message model now covers what the old code sends
 11. Merge of `main` (B3: `runtime.ts` imports).
 12. **Scenario tests and the fake Discord:** the fake enforces the v2 rules; `fwtest/discord.ts` and `tests/scenarios/framework-discord.test.ts`.
 13. Docs: §2.2 file list, §2.8 selects, §2.16 format rule; this report.
+14. Merge of `main` (G7, F1: the features list and `index.ts` exports).
 
 ## What a port uses
 
@@ -165,7 +166,7 @@ No port has to change code. `{ text, rows }`, `button()`, `modal({ fields })`, `
 
 ## Checks
 
-At the branch head: `npm test` (SQLite) 67 files / 649 tests, `npm run lint`, `npm run knip`, `npm run format:check` all pass; Postgres: see the end of this file.
+At the branch head (after merging `main` with G7 and F1): `npm test` on SQLite 69 files, 678 passed and 1 skipped; on Postgres (`TEST_PG_URL`) 69 files, 679 passed; `npm run lint`, `npm run knip`, `npm run format:check` pass. One earlier Postgres run failed once in `edge-shards.test.ts` with EADDRINUSE on the edge's metrics port (the harness's port choice, not B4's code); that file passed on rerun, and the full run above is clean.
 
 ## Found, not done
 
