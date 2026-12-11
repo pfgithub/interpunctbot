@@ -1178,6 +1178,71 @@ describe("quickrank / rank", () => {
 			);
 		});
 
+		it("forged: another server's rank emoji does nothing here", async () => {
+			const s = setup();
+			deliver(s);
+			const other = setup();
+			deliver(other);
+			const theirs = await withEmoji(other);
+			const target = t.discord.userSends(s.channel, s.member, "my run");
+			const start = t.discord.mark();
+			t.discord.userReacts(target, s.owner, theirs);
+			t.discord.userSends(s.channel, s.member, "ip!test");
+			await t.discord.waitForBotMessage(s.channel, { after: start });
+			await new Promise((r) => setTimeout(r, 300));
+			expect(
+				t.discord
+					.callsSince(start, (c) => c.method !== "GET")
+					.map((c) => c.route),
+			).toEqual(["POST /channels/:channel_id/messages"]);
+		});
+
+		it("forged: a ticket whose topic names someone of another server ranks nobody", async () => {
+			const s = setup();
+			const stranger = t.discord.makeUser("stranger");
+			const category = s.guild.addChannel("TICKETS", { type: 4 });
+			const ticket = s.guild.addChannel("ticket-" + stranger.id, {
+				parent_id: category.id,
+				topic: `~ <@${stranger.id}>'s ticket`,
+			});
+			await t.bot.query(
+				"insert into guilds (id, prefix, ticket) values (?, ?, ?)",
+				[
+					s.guild.id,
+					"ip!",
+					JSON.stringify({ main: { category: category.id } }),
+				],
+			);
+			deliver(s);
+			const other = t.discord.createGuild();
+			other.addMember(stranger);
+			t.discord.deliverGuild(other);
+			const emoji = await withEmoji(s);
+			const header = t.discord.existingMessage(
+				ticket,
+				t.discord.botUser,
+				"welcome",
+			);
+			const start = t.discord.mark();
+			t.discord.userReacts(header, s.owner, emoji);
+			await t.discord.waitForCall(
+				(c) =>
+					c.route === PUT_MY_REACTION &&
+					c.params.message_id === header.id,
+				{ after: start },
+			);
+			t.discord.userReacts(header, s.owner, "✅");
+			const answer = await t.discord.waitForBotMessage(ticket, {
+				after: start,
+			});
+			expect(t.discord.redact(answer.body.content)).toMatchInlineSnapshot(
+				`"<@<user:owner>>, Member <@<user:stranger>> not found. Are they still on the server?"`,
+			);
+			expect(
+				t.discord.callsSince(start, (c) => c.route === PATCH_MEMBER),
+			).toEqual([]);
+		});
+
 		it("unicode emojis and emojis that aren't ranks are ignored", async () => {
 			const s = setup();
 			deliver(s);
