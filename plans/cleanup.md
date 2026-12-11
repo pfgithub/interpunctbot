@@ -136,7 +136,7 @@ Every port: whole top-level commands/prefixes; its known bugs (list below); docs
 - `/panel edit` and `/panel send` ignore the panel name (DOC1). Owner: G3.
 - Battleship listed in help but unplayable (DOC1). Owner: B2.3 (finishing it), hide until then is not needed.
 - The recorded purge text example captures the progress message, not the final reply (DOC1). Owner: G8.
-- Old per-server message log files (`<state>/logs/<guild>.log`) are deleted only by `log disable`/`log reset`, not when the bot leaves a server; nothing writes them any more (DOC1). Owner: G11 — delete the whole `logs` directory at startup and drop `interpunct/logs` from the module's StateDirectory. Owner should check whether production has any.
+- Old per-server message log files (DOC1): not a gap. Production is a new VM and nothing writes log files any more (owner, 2026-12-11). G11 removes the dead log-file code (`logging.ts` unlink, the `statePath("logs")` comment, the `interpunct/logs` StateDirectory entry). No code that deletes folders.
 - `src/stats.ts` `configured()` reads every `guilds` row every 15 min (~300 ms, ~70 MB heap at 300k rows): filter default rows in SQL (M1 review). Owner: G7 (settings).
 - `tests/scenarios/monitoring.test.ts` checks metric names only: also check dashboard label selectors against the fixture, so a label typo fails CI and not just the VM test (M1 review). Owner: U1.
 - Edge relay: the onRender collector and its intervals aren't removed on close; a callback refused later counts as `unanswered` (M1 review nits). Owner: U1.
