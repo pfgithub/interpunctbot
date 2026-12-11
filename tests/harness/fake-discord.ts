@@ -87,6 +87,9 @@ export type FakeMessage = {
 	guild_id?: string;
 	author: FakeUser;
 	interaction?: unknown;
+	/** set on an interaction reply stored as a message (storeInteractionReplies) */
+	interaction_metadata?: unknown;
+	poll?: unknown;
 	content: string;
 	webhook_id?: string;
 	type: number;
@@ -171,6 +174,10 @@ class DiscordError extends Error {
 	}
 }
 
+const EPHEMERAL = 1 << 6;
+/** A deferred interaction reply still "thinking". */
+const LOADING = 1 << 7;
+
 /** Routes that create or edit a message as the bot (checked by checkPings). */
 const MESSAGE_ROUTES = new Set([
 	"POST /channels/:channel_id/messages",
@@ -178,6 +185,7 @@ const MESSAGE_ROUTES = new Set([
 	"POST /interactions/:interaction_id/:token/callback",
 	"PATCH /webhooks/:app/:token/messages/@original",
 	"POST /webhooks/:app/:token",
+	"PATCH /webhooks/:app/:token/messages/:message_id",
 ]);
 
 export class FakeGuild {
@@ -829,6 +837,25 @@ export class FakeDiscord extends EventEmitter {
 	private interactionMessages = new Map<string, FakeMessage>();
 	/** When each interaction was dispatched (for the 3 s initial-response limit). */
 	private interactionCreatedAt = new Map<string, number>();
+	/** Who sent each interaction, where, and the command's name (for interaction replies). */
+	private interactionSources = new Map<
+		string,
+		{ channel: FakeChannel; user: FakeUser; type: number; name?: string }
+	>();
+
+	/**
+	 * Store interaction replies as messages, as Discord does: the reply (type 4, or the
+	 * "thinking…" message of a type 5 that `@original` edits fill in) and each followup
+	 * become messages in the channel, with `interaction_metadata`. Ephemeral ones (flag 64)
+	 * are seen only by the user who interacted (`ephemeralFor`), get no gateway events and
+	 * aren't readable over the channel routes. Off by default: the tests read responses
+	 * from `interactionResponses`. The demo and flows (demo/) turn it on.
+	 */
+	storeInteractionReplies = false;
+	/** Interaction id -> its reply message (storeInteractionReplies). */
+	readonly replyMessages = new Map<string, FakeMessage>();
+	/** Ephemeral message id -> the only user who sees it (storeInteractionReplies). */
+	readonly ephemeralFor = new Map<string, string>();
 
 	/** The DM channel between the bot and `user` (created on first use, like Discord). */
 	dmChannelFor(user: FakeUser): FakeChannel {
@@ -874,6 +901,7 @@ export class FakeDiscord extends EventEmitter {
 		const token = "itoken-" + id;
 		this.interactionResponses.set(id, []);
 		this.interactionCreatedAt.set(id, Date.now());
+		this.interactionSources.set(id, { channel, user, type });
 		return {
 			id,
 			token,
@@ -923,6 +951,7 @@ export class FakeDiscord extends EventEmitter {
 				...(resolved ? { resolved } : {}),
 			},
 		};
+		this.interactionSources.get(interaction.id)!.name = name;
 		this.dispatch("INTERACTION_CREATE", interaction);
 		return interaction;
 	}
@@ -998,6 +1027,7 @@ export class FakeDiscord extends EventEmitter {
 				},
 			},
 		};
+		this.interactionSources.get(interaction.id)!.name = name;
 		this.dispatch("INTERACTION_CREATE", interaction);
 		return interaction;
 	}
@@ -1058,6 +1088,32 @@ export class FakeDiscord extends EventEmitter {
 	}
 
 	// ==== feature helpers (append below this line) ====
+
+	/**
+	 * demo: any interaction, with `data` as Discord sends it (a modal of any components, a
+	 * user command, …). `message`: the message a component or modal was used on.
+	 */
+	interact(
+		type: number,
+		channel: FakeChannel,
+		user: FakeUser,
+		data: Record<string, unknown>,
+		opts: { message?: FakeMessage; name?: string } = {},
+	) {
+		const interaction = {
+			...this.interactionBase(type, channel, user),
+			...(opts.message
+				? { message: this.messageToApi(opts.message, false) }
+				: {}),
+			data,
+		};
+		if (opts.message)
+			this.interactionMessages.set(interaction.id, opts.message);
+		if (opts.name)
+			this.interactionSources.get(interaction.id)!.name = opts.name;
+		this.dispatch("INTERACTION_CREATE", interaction);
+		return interaction;
+	}
 
 	// framework: a user chooses `values` in a select menu on `message` (component_type: the
 	// select's type, found on the message; resolved: what Discord sends with entity selects)
@@ -1768,10 +1824,84 @@ export class FakeDiscord extends EventEmitter {
 		if (body.embeds !== undefined) msg.embeds = body.embeds ?? [];
 		if (body.components !== undefined) msg.components = body.components;
 		if ((body.flags ?? 0) & (1 << 15)) msg.flags |= 1 << 15;
+		if (body._files?.length || Array.isArray(body.attachments)) {
+			// `attachments` lists the ones to keep; uploaded files are added
+			const keep: string[] | undefined = body.attachments?.map(
+				(a: { id: unknown }) => String(a.id),
+			);
+			msg.attachments = [
+				...(keep
+					? msg.attachments.filter((a: any) => keep.includes(a.id))
+					: msg.attachments),
+				...this.uploads(msg.channel_id, body._files ?? []),
+			];
+		}
+		msg.flags &= ~LOADING;
 		msg.edited_timestamp = new Date().toISOString();
 		const api = this.messageToApi(msg);
-		this.dispatchSoon("MESSAGE_UPDATE", api);
+		if (!this.ephemeralFor.has(msg.id))
+			this.dispatchSoon("MESSAGE_UPDATE", api);
 		return api;
+	}
+
+	/** Attachments for files uploaded with a message (multipart `files[n]`). */
+	private uploads(
+		channelId: string,
+		files: { filename: string; content: string }[],
+	) {
+		return files.map((f) => {
+			const id = snowflake();
+			const url = `https://cdn.discordapp.com/attachments/${channelId}/${id}/${f.filename}`;
+			return {
+				id,
+				filename: f.filename,
+				size: f.content.length,
+				url,
+				proxy_url: url,
+			};
+		});
+	}
+
+	/** storeInteractionReplies: an interaction reply or followup becomes a message. */
+	private storeReply(interactionId: string, data: any, loading = false) {
+		const source = this.interactionSources.get(interactionId);
+		if (!source) return undefined;
+		const flags = (data?.flags ?? 0) & (EPHEMERAL | (1 << 15) | (1 << 12));
+		const msg = this.createMessage(
+			source.channel,
+			this.botUser,
+			data?.content ?? "",
+			{
+				embeds: data?.embeds ?? [],
+				components: data?.components ?? [],
+				attachments: this.uploads(
+					source.channel.id,
+					data?._files ?? [],
+				),
+				flags: flags | (loading ? LOADING : 0),
+				interaction_metadata: {
+					id: interactionId,
+					type: source.type,
+					user: source.user,
+					...(source.name ? { name: source.name } : {}),
+				},
+				...(data?.poll ? { poll: data.poll } : {}),
+			},
+		);
+		if (flags & EPHEMERAL) this.ephemeralFor.set(msg.id, source.user.id);
+		else this.dispatchSoon("MESSAGE_CREATE", this.messageCreateEvent(msg));
+		return msg;
+	}
+
+	/** A stored message is deleted by the bot (MESSAGE_DELETE unless it's ephemeral). */
+	private deleteStored(msg: FakeMessage) {
+		msg.deleted = true;
+		if (!this.ephemeralFor.has(msg.id))
+			this.dispatchSoon("MESSAGE_DELETE", {
+				id: msg.id,
+				channel_id: msg.channel_id,
+				guild_id: msg.guild_id,
+			});
 	}
 
 	// helpers that throw Discord-shaped errors
@@ -1782,7 +1912,12 @@ export class FakeDiscord extends EventEmitter {
 	}
 	private messageOr404(channelId: string, id: string): FakeMessage {
 		const m = this.messages.get(id);
-		if (!m || m.deleted || m.channel_id !== channelId)
+		if (
+			!m ||
+			m.deleted ||
+			m.channel_id !== channelId ||
+			this.ephemeralFor.has(m.id)
+		)
 			throw new DiscordError(404, 10008, "Unknown Message");
 		return m;
 	}
@@ -1851,19 +1986,10 @@ export class FakeDiscord extends EventEmitter {
 				const channel = this.channelOr404(params.channel_id);
 				this.requirePerm(channel, P.ViewChannel | P.SendMessages);
 				this.checkMessageBody(body);
-				const files: { filename: string; content: string }[] =
-					body?._files ?? [];
-				const attachments = files.map((f) => {
-					const id = snowflake();
-					const url = `https://cdn.discordapp.com/attachments/${channel.id}/${id}/${f.filename}`;
-					return {
-						id,
-						filename: f.filename,
-						size: f.content.length,
-						url,
-						proxy_url: url,
-					};
-				});
+				const attachments = this.uploads(
+					channel.id,
+					body?._files ?? [],
+				);
 				const msg = this.createMessage(
 					channel,
 					this.botUser,
@@ -1874,6 +2000,7 @@ export class FakeDiscord extends EventEmitter {
 						attachments,
 						// the flags a message is created with that it keeps
 						flags: (body?.flags ?? 0) & ((1 << 15) | (1 << 12)),
+						...(body?.poll ? { poll: body.poll } : {}),
 					},
 				);
 				const api = this.messageToApi(msg);
@@ -2027,7 +2154,12 @@ export class FakeDiscord extends EventEmitter {
 				const channel = this.channelOr404(params.channel_id);
 				this.requirePerm(channel, P.ViewChannel | P.ReadMessageHistory);
 				let list = [...this.messages.values()]
-					.filter((m) => m.channel_id === channel.id && !m.deleted)
+					.filter(
+						(m) =>
+							m.channel_id === channel.id &&
+							!m.deleted &&
+							!this.ephemeralFor.has(m.id),
+					)
 					.sort((a, b) => (BigInt(b.id) > BigInt(a.id) ? 1 : -1)); // newest first
 				if (query.before)
 					list = list.filter(
@@ -2410,6 +2542,18 @@ export class FakeDiscord extends EventEmitter {
 				});
 				if (body?.type === 7 && source)
 					this.applyEdit(source, body.data ?? {});
+				if (
+					this.storeInteractionReplies &&
+					(body?.type === 4 || body?.type === 5)
+				) {
+					const reply = this.storeReply(
+						params.interaction_id,
+						body.data,
+						body.type === 5,
+					);
+					if (reply)
+						this.replyMessages.set(params.interaction_id, reply);
+				}
 				return { status: 204 };
 			},
 		);
@@ -2440,6 +2584,12 @@ export class FakeDiscord extends EventEmitter {
 						body: this.applyEdit(source, body ?? {}),
 					};
 				}
+				const reply = this.replyMessages.get(id);
+				if (reply)
+					return {
+						status: 200,
+						body: this.applyEdit(reply, body ?? {}),
+					};
 				return { status: 200, body: { id: snowflake(), ...body } };
 			},
 		);
@@ -2454,18 +2604,58 @@ export class FakeDiscord extends EventEmitter {
 				recordResponse(tokenToId(params.token), {
 					kind: "delete_original",
 				});
+				const reply = this.replyMessages.get(tokenToId(params.token));
+				if (reply) this.deleteStored(reply);
 				return { status: 204 };
 			},
 		);
 		this.route("POST", "/webhooks/:app/:token", ({ params, body }) => {
 			requireAcked("POST /webhooks/:app/:token", tokenToId(params.token));
 			this.checkMessageBody(body);
-			recordResponse(tokenToId(params.token), {
+			const id = tokenToId(params.token);
+			recordResponse(id, {
 				kind: "followup",
 				data: body,
 			});
+			if (this.storeInteractionReplies) {
+				// the first followup after a defer fills in the "thinking…" message
+				const reply = this.replyMessages.get(id);
+				if (reply && reply.flags & LOADING && !reply.deleted)
+					return {
+						status: 200,
+						body: this.applyEdit(reply, body ?? {}),
+					};
+				const msg = this.storeReply(id, body);
+				if (msg) return { status: 200, body: this.messageToApi(msg) };
+			}
 			return { status: 200, body: { id: snowflake(), ...body } };
 		});
+		// demo: a followup (storeInteractionReplies) edited or deleted
+		const followupOr404 = (token: string, messageId: string) => {
+			const m = this.messages.get(messageId);
+			const meta = m?.interaction_metadata as { id?: string } | undefined;
+			if (!m || m.deleted || meta?.id !== tokenToId(token))
+				throw new DiscordError(404, 10008, "Unknown Message");
+			return m;
+		};
+		this.route(
+			"PATCH",
+			"/webhooks/:app/:token/messages/:message_id",
+			({ params, body }) => {
+				const m = followupOr404(params.token, params.message_id);
+				return { status: 200, body: this.applyEdit(m, body ?? {}) };
+			},
+		);
+		this.route(
+			"DELETE",
+			"/webhooks/:app/:token/messages/:message_id",
+			({ params }) => {
+				this.deleteStored(
+					followupOr404(params.token, params.message_id),
+				);
+				return { status: 204 };
+			},
+		);
 
 		// ==== feature routes (append below this line) ====
 

@@ -53,6 +53,15 @@ bot process. Tests in a file share the bot, so **each test creates its own guild
   before the initial response (10015). A test fails if the bot sent any of these.
 - **Slow Discord:** `discord.slowRoutes.set("PUT /guilds/:guild_id/members/:user_id/roles/:role_id", 3200)`
   delays that route's responses (cleared after each test), e.g. to make a handler miss the 3 s limit.
+- **Latency:** `discord.latency.set({ restMs, gatewayMs, routes })` (`tests/harness/latency.ts`)
+  delays every REST call and gateway event; none by default. The demo uses `DEMO_LATENCY`.
+  `discord.inflight` counts REST requests not answered yet.
+- **Interaction replies as messages:** with `discord.storeInteractionReplies = true` a reply,
+  deferred reply ("thinking…", filled by the `@original` edit or the first followup) and each
+  followup become messages in the channel with `interaction_metadata`, as on Discord;
+  ephemeral ones are listed in `discord.ephemeralFor` (message id → the one user who sees
+  them) and get no gateway events. Off by default; the demo and flows turn it on.
+  `discord.interact(type, channel, user, data, { message })` sends any interaction.
 - **Pre-existing state:** `discord.existingMessage(channel, user, text)` stores a message without
   a gateway event (it was there before the bot joined). To start a guild with settings that no
   command can set, insert its `guilds` row with `bot.query(...)` before `deliverGuild()`; the bot
