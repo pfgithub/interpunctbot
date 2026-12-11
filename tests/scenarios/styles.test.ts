@@ -1,0 +1,463 @@
+// `ip!styles` (src/bot/features/fun/styles): the hidden fun command that posts one sample
+// of every message feature for the owner to copy Discord's styling from. One test per
+// topic: the command posts every sample, Discord (the fake) accepts each message, and the
+// samples' buttons, selects and forms answer.
+
+import { describe, expect, it } from "vitest";
+import { useBot } from "../harness/bot";
+import type { FakeMessage } from "../harness/fake-discord";
+
+const POST = "POST /channels/:channel_id/messages";
+const V2 = 1 << 15;
+const EPHEMERAL = 1 << 6;
+
+type Component = {
+	type: number;
+	custom_id?: string;
+	label?: string;
+	content?: string;
+	style?: number;
+	disabled?: boolean;
+	url?: string;
+	components?: Component[];
+	component?: Component;
+	accessory?: Component;
+	items?: { media: { url: string }; spoiler?: boolean }[];
+	default_values?: unknown[];
+	spoiler?: boolean;
+	accent_color?: number;
+};
+
+/** Every component of a message or modal, nested ones included. */
+function all(list: Component[]): Component[] {
+	return list.flatMap((c) => [
+		c,
+		...all(c.components ?? []),
+		...(c.component ? [c.component] : []),
+		...(c.accessory ? [c.accessory] : []),
+	]);
+}
+const components = (m: { components: unknown[] }) =>
+	all(m.components as Component[]);
+const texts = (m: { components: unknown[] }) =>
+	components(m)
+		.filter((c) => c.type === 10)
+		.map((c) => c.content!);
+const idOf = (m: FakeMessage, label: string) => {
+	const c = components(m).find((x) => x.label === label);
+	if (!c?.custom_id) throw new Error("no button " + label);
+	return c.custom_id;
+};
+
+describe("styles: samples of every message feature", () => {
+	const t = useBot();
+
+	function setup() {
+		const guild = t.discord.createGuild();
+		const general = guild.addChannel("general");
+		const role = guild.addRole("Moderators");
+		const member = t.discord.makeUser("member");
+		guild.addMember(member);
+		t.discord.deliverGuild(guild);
+		return { guild, general, role, member, owner: guild.owner };
+	}
+	type Setup = ReturnType<typeof setup>;
+
+	async function until(ok: () => boolean, what: string, ms = 15_000) {
+		const deadline = Date.now() + ms;
+		while (!ok()) {
+			if (Date.now() > deadline) throw new Error("timed out: " + what);
+			await new Promise((r) => setTimeout(r, 20));
+		}
+	}
+
+	/** Sends the command and waits for `count` messages; returns them in order. */
+	async function post(s: Setup, cmd: string, count: number) {
+		const start = t.discord.mark();
+		const user = t.discord.userSends(s.general, s.owner, cmd);
+		const posted = () =>
+			t.discord.callsSince(
+				start,
+				(c) => c.route === POST && c.params.channel_id === s.general.id,
+			);
+		await until(() => posted().length >= count, `${count} messages`);
+		// nothing more comes
+		await new Promise((r) => setTimeout(r, 300));
+		expect(posted().every((c) => c.status === 200)).toBe(true);
+		expect(posted()).toHaveLength(count);
+		const msgs = t.discord
+			.botMessagesIn(s.general)
+			.filter((m) => BigInt(m.id) > BigInt(user.id));
+		expect(msgs).toHaveLength(count);
+		return { msgs, calls: posted(), user };
+	}
+
+	async function press(
+		s: Setup,
+		m: FakeMessage,
+		label: string,
+		by = s.owner,
+	) {
+		const ix = t.discord.clickButton(m, by, idOf(m, label));
+		return { ix, r: await t.discord.waitForInteractionResponse(ix) };
+	}
+
+	it("without a topic, lists the topics; not a slash command; usage errors and fun off as any command", async () => {
+		const s = setup();
+		const { msgs } = await post(s, "ip!styles", 1);
+		expect(msgs[0]!.content).toContain("**Message styles**");
+		for (const topic of [
+			"markdown",
+			"mentions",
+			"replies",
+			"embeds",
+			"buttons",
+			"layouts",
+			"interactions",
+			"games",
+			"errors",
+		])
+			expect(msgs[0]!.content).toContain("`ip!styles " + topic + "`");
+		expect(
+			[...t.discord.registeredCommands.values()].map((c) => c.name),
+		).not.toContain("styles");
+
+		// an unknown topic is the framework's usage error
+		const bad = await post(s, "ip!styles oops", 1);
+		expect(bad.msgs[0]!.content).toContain(
+			"Expected markdown | mentions | replies",
+		);
+		expect(bad.msgs[0]!.content).toContain("<:error:");
+
+		const other = await post(s, "ip!styles markdown internal", 1);
+		expect(other.msgs[0]!.content).toContain(
+			"Only the errors topic takes an error kind.",
+		);
+
+		await post(s, "ip!fun disable", 1);
+		const off = await post(s, "ip!styles markdown", 1);
+		expect(off.msgs[0]!.content).toContain(
+			"Fun is not allowed on this server.",
+		);
+	});
+
+	it("markdown: six messages, the last near 2000 characters", async () => {
+		const s = setup();
+		const { msgs } = await post(s, "ip!styles markdown", 6);
+		expect(msgs.map((m) => m.content.split("\n")[0])).toEqual([
+			"-# styles markdown · 1. headings and subtext",
+			"-# styles markdown · 2. bold, italic, underline, strikethrough, inline code, spoilers and links",
+			"-# styles markdown · 3. code blocks: with a language, without one, and a diff",
+			"-# styles markdown · 4. block quotes: > for one line, >>> for the rest of the message",
+			"-# styles markdown · 5. lists: bulleted, numbered and nested",
+			"-# styles markdown · 6. a long message, near 2000 characters",
+		]);
+		expect(msgs[0]!.content).toContain("\n# Heading 1\n## Heading 2");
+		expect(msgs[2]!.content).toContain("```ts\n");
+		const long = msgs[5]!.content.length;
+		expect(long).toBeGreaterThan(1900);
+		expect(long).toBeLessThanOrEqual(2000);
+	});
+
+	it("mentions: nobody is pinged, every timestamp format, emoji-only messages", async () => {
+		const s = setup();
+		const { msgs, calls } = await post(s, "ip!styles mentions", 8);
+		for (const c of calls)
+			expect(c.body.allowed_mentions).toEqual({
+				parse: [],
+				users: [],
+				roles: [],
+			});
+		expect(msgs[0]!.content).toContain(`<@&${s.role.id}>`);
+		expect(msgs[0]!.content).toContain("@everyone · @here");
+		expect(msgs[1]!.content).toMatch(/<\/help:\d+>/);
+		expect(msgs[1]!.content).toContain("`/styles`");
+		for (const f of "tTdDfFR")
+			expect(msgs[2]!.content).toMatch(new RegExp(`<t:\\d+:${f}>`));
+		expect(msgs[3]!.content).toContain("<a:loading:682804438783492139>");
+		expect(msgs[3]!.content).toContain("<:v:"); // paper soccer
+		expect(msgs[6]!.content).toBe("🎉🪨📄✂️");
+		expect(msgs[7]!.content).toMatch(/^(<:\w+:\d+>){3}$/);
+	});
+
+	it("replies: replies to the command with and without a ping, an edit, flags, a poll, the markers", async () => {
+		const s = setup();
+		const { msgs, calls, user } = await post(s, "ip!styles replies", 10);
+		expect(calls[0]!.body.message_reference.message_id).toBe(user.id);
+		expect(calls[0]!.body.allowed_mentions.replied_user).toBe(undefined);
+		expect(calls[1]!.body.message_reference.message_id).toBe(user.id);
+		expect(calls[1]!.body.allowed_mentions.replied_user).toBe(true);
+		expect(msgs[2]!.edited_timestamp).not.toBe(null);
+		expect(msgs[2]!.content).toContain("the second version");
+		expect(msgs[3]!.flags & (1 << 12)).toBe(1 << 12); // silent
+		expect(msgs[4]!.flags & (1 << 2)).toBe(0);
+		expect(msgs[5]!.flags & (1 << 2)).toBe(1 << 2); // no previews
+		expect(calls[6]!.body.poll.answers).toHaveLength(3);
+		expect(msgs[8]!.content).toMatch(
+			new RegExp(`^<@${s.owner.id}>, <:warning:\\d+> I saved`),
+		);
+		expect(msgs[9]!.content).toMatch(
+			new RegExp(`^<@${s.owner.id}>, <:success:\\d+> The prefix is now`),
+		);
+	});
+
+	it("embeds: every field, and smaller ones", async () => {
+		const s = setup();
+		const { msgs } = await post(s, "ip!styles embeds", 4);
+		const full = msgs[0]!.embeds[0] as Record<string, any>;
+		expect(Object.keys(full).sort()).toEqual(
+			[
+				"author",
+				"color",
+				"description",
+				"fields",
+				"footer",
+				"image",
+				"thumbnail",
+				"timestamp",
+				"title",
+				"url",
+			].sort(),
+		);
+		expect(full.author.icon_url).toMatch(
+			/^https:\/\/cdn\.discordapp\.com\//,
+		);
+		expect(full.fields.map((f: any) => f.inline)).toEqual([
+			true,
+			true,
+			true,
+			undefined,
+			true,
+		]);
+		expect(msgs[1]!.embeds).toEqual([
+			{
+				description:
+					"Only a description: compare it with the same text as a message and in a layout.",
+			},
+		]);
+		expect(msgs[3]!.embeds).toHaveLength(2);
+	});
+
+	it("buttons: every style and select; presses and choices answer privately", async () => {
+		const s = setup();
+		const { msgs } = await post(s, "ip!styles buttons", 3);
+		const buttons = components(msgs[0]!).filter((c) => c.type === 2);
+		expect(buttons.map((c) => c.style)).toEqual([
+			1, 2, 3, 4, 5, 2, 2, 2, 1, 5, 2, 2, 2, 2, 2, 2,
+		]);
+		expect(buttons.find((c) => c.label?.length === 80)).toBeDefined();
+		expect(components(msgs[1]!).map((c) => c.type)).toEqual([
+			1, 3, 1, 5, 1, 6, 1, 8, 1, 7,
+		]);
+		expect(
+			components(msgs[1]!).find((c) => c.type === 5)!.default_values,
+		).toEqual([{ id: s.owner.id, type: "user" }]);
+		expect(components(msgs[2]!).filter((c) => c.disabled).length).toBe(2);
+
+		const { r } = await press(s, msgs[0]!, "Danger", s.member);
+		expect(r.type).toBe(4);
+		expect(r.data.flags).toBe(EPHEMERAL);
+		expect(r.data.content).toBe(
+			"You pressed Danger. Only you can see this answer.",
+		);
+
+		const roleSelect = components(msgs[1]!).find((c) => c.type === 6)!;
+		const ix = t.discord.chooseInSelect(
+			msgs[1]!,
+			s.member,
+			roleSelect.custom_id!,
+			[s.role.id],
+		);
+		const chose = await t.discord.waitForInteractionResponse(ix);
+		expect(chose.data.content).toBe(
+			`You chose <@&${s.role.id}> in the role select menu.`,
+		);
+		expect(chose.data.allowed_mentions.roles).toEqual([]);
+	});
+
+	it("layouts: components v2 messages that Discord accepts, with working buttons", async () => {
+		const s = setup();
+		const { msgs, calls } = await post(s, "ip!styles layouts", 5);
+		for (const m of msgs) {
+			expect(m.flags & V2).toBe(V2);
+			expect(m.content).toBe("");
+		}
+		const first = components(msgs[0]!);
+		expect(first.find((c) => c.type === 17)!.accent_color).toBe(0x5865f2);
+		expect(first.filter((c) => c.type === 14)).toHaveLength(5);
+		expect(first.filter((c) => c.type === 9)).toHaveLength(3);
+		expect(first.filter((c) => c.type === 11)).toHaveLength(1);
+		const galleries = components(msgs[1]!).filter((c) => c.type === 12);
+		expect(galleries.map((g) => g.items!.length)).toEqual([
+			1, 2, 3, 4, 5, 10,
+		]);
+		for (const g of galleries)
+			for (const i of g.items!)
+				expect(i.media.url).toMatch(
+					/^https:\/\/cdn\.discordapp\.com\//,
+				);
+		const third = components(msgs[2]!);
+		expect(third.filter((c) => c.type === 13)).toHaveLength(2);
+		expect(calls[2]!.body.attachments).toHaveLength(2);
+		expect(msgs[2]!.attachments).toHaveLength(2);
+		expect(third.some((c) => c.type === 17 && c.spoiler)).toBe(true);
+		expect(texts(msgs[4]!)).toContain(
+			"**Delete the last 25 messages in this channel?**",
+		);
+
+		const { r } = await press(s, msgs[4]!, "Delete 25 messages");
+		expect(r.data.flags).toBe(EPHEMERAL);
+		expect(r.data.content).toContain("You pressed Delete 25 messages.");
+		const inside = await press(s, msgs[0]!, "Remove");
+		expect(inside.r.data.content).toContain("You pressed Remove.");
+	});
+
+	it("interactions: private replies, thinking, updates, follow-ups and three forms", async () => {
+		const s = setup();
+		const { msgs } = await post(s, "ip!styles interactions", 1);
+		const panel = msgs[0]!;
+
+		const priv = await press(s, panel, "Reply privately");
+		expect(priv.r.type).toBe(4);
+		expect(priv.r.data.flags).toBe(EPHEMERAL);
+
+		const think = await press(s, panel, "Think, then reply");
+		expect(think.r.type).toBe(5);
+		expect(think.r.data.flags ?? 0).toBe(0);
+		const thought = await t.discord.waitForInteractionResponse(think.ix, {
+			nth: 1,
+		});
+		expect(thought.data.content).toContain("after 3 seconds");
+
+		const thinkPrivately = await press(s, panel, "Think privately");
+		expect(thinkPrivately.r.type).toBe(5);
+		expect(thinkPrivately.r.data.flags).toBe(EPHEMERAL);
+
+		const updated = await press(s, panel, "Update this message");
+		expect(updated.r.type).toBe(7);
+		expect(panel.content).toContain("Updated in place 1 times");
+
+		const slow = await press(s, panel, "Update slowly");
+		expect(slow.r.type).toBe(6); // the framework's acknowledgement after 2 s
+		await t.discord.waitForInteractionResponse(slow.ix, { nth: 1 });
+		expect(panel.content).toContain("Updated in place 2 times");
+
+		const follow = await press(s, panel, "Follow up");
+		expect(follow.r.type).toBe(7);
+		const followUp = await t.discord.waitForInteractionResponse(follow.ix, {
+			nth: 1,
+		});
+		expect(followUp.kind).toBe("followup");
+		expect(followUp.data.content).toContain("A follow-up");
+
+		// the three forms: every modal input Discord has
+		const opened: Record<string, any> = {};
+		for (const form of ["text", "pickers", "choices"]) {
+			const { r } = await press(s, panel, "Form: " + form);
+			expect(r.type).toBe(9);
+			expect(r.data.components.length).toBeLessThanOrEqual(5);
+			opened[form] = r.data;
+		}
+		const inputs = Object.values(opened).flatMap((m) =>
+			(m.components as Component[]).map((c) =>
+				c.type === 18 ? c.component!.type : c.type,
+			),
+		);
+		// text display, text input, the five selects, file upload, radio group, checkbox
+		// group, checkbox
+		expect([...new Set(inputs)].sort((a, b) => a - b)).toEqual([
+			3, 4, 5, 6, 7, 8, 10, 19, 21, 22, 23,
+		]);
+		expect(
+			(opened.text.components as Component[])
+				.filter((c) => c.type === 18)
+				.map((c) => c.component!.style ?? null),
+		).toEqual([1, 2, null, null]);
+
+		const ix = t.discord.submitLabelledModal(
+			s.general,
+			s.owner,
+			opened.choices.custom_id,
+			{
+				size: { type: 21, value: "large" },
+				toppings: { type: 22, values: ["cheese", "basil"] },
+				remember: { type: 23, value: false },
+			},
+			{ message: panel },
+		);
+		const submitted = await t.discord.waitForInteractionResponse(ix);
+		expect(submitted.type).toBe(7);
+		expect(panel.content).toContain("forms sent: 1");
+		const answer = await t.discord.waitForInteractionResponse(ix, {
+			nth: 1,
+		});
+		expect(answer.data.flags).toBe(EPHEMERAL);
+		expect(answer.data.content).toBe(
+			"You sent this form. Only you can see this answer:\n- size: large\n- toppings: cheese, basil\n- remember: not checked",
+		);
+	});
+
+	it("games: a v2 board and today's games, each playable", async () => {
+		const s = setup();
+		const { msgs } = await post(s, "ip!styles games", 10);
+		const boards = msgs.filter((_, i) => i % 2 === 1);
+		expect(boards[0]!.flags & V2).toBe(V2);
+		for (const b of boards.slice(1)) expect(b.flags & V2).toBe(0);
+
+		// the v2 board: another member joins by picking
+		const v2 = boards[0]!;
+		const joined = await press(s, v2, "Rock", s.member);
+		expect(joined.r.type).toBe(7);
+		expect(texts(v2).join("\n")).toContain(
+			`Player 2: <@${s.member.id}>, has picked`,
+		);
+
+		// tic tac toe today: the member joins
+		const ttt = boards[1]!;
+		const join = await press(s, ttt, "Join Game", s.member);
+		expect(join.r.type).toBe(7);
+	});
+
+	it("errors: each error as a press answers it, and as a text command's reply", async () => {
+		const s = setup();
+		const { msgs } = await post(s, "ip!styles errors", 1);
+		const panel = msgs[0]!;
+		expect(panel.content).toContain("`ip!styles errors permission`");
+
+		const emoji = await press(s, panel, "Error");
+		expect(emoji.r.data.flags).toBe(EPHEMERAL);
+		expect(emoji.r.data.content).toMatch(
+			/^<:error:\d+> I can't find rule 7/,
+		);
+		const cross = await press(s, panel, "× Error");
+		expect(cross.r.data.content).toMatch(/^× Error: I can't find rule 7/);
+		const perm = await press(s, panel, "Permission error");
+		expect(perm.r.data.content).toBe(
+			"<:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+		);
+		const internal = await press(s, panel, "Internal error");
+		expect(internal.r.data.content).toBe(
+			"Uh oh! Something went wrong while handling this interaction",
+		);
+		expect(internal.r.data.flags).toBe(EPHEMERAL);
+
+		const failure = await post(s, "ip!styles errors failure", 1);
+		expect(failure.msgs[0]!.content).toMatch(
+			new RegExp(`^<@${s.owner.id}>, <:error:\\d+> I can't find rule 7`),
+		);
+		const text = await post(s, "ip!styles errors internal", 1);
+		expect(text.msgs[0]!.content).toContain(
+			"An internal error occured while running this command.",
+		);
+		expect(text.msgs[0]!.content).toMatch(/\*\*Error Code\*\*: `\w+`/);
+		// a sample: nothing was reported
+		const [reports] = await t.bot.query(
+			"select count(*) as n from error_reports",
+		);
+		expect(Number(reports.n)).toBe(0);
+		const usage = await post(s, "ip!styles errors oops", 1);
+		expect(usage.msgs[0]!.content).toContain(
+			"Expected failure | permission | internal, got oops",
+		);
+	});
+});

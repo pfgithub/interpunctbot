@@ -175,4 +175,29 @@ describe("uploads, polls, silent messages", () => {
 		expect(wireMessage({ ...message("x"), silent: true }).flags).toBe(4096);
 		expect("flags" in wireMessage(message("x"))).toBe(false);
 	});
+
+	it("suppressEmbeds sets SUPPRESS_EMBEDS, with silent too", () => {
+		expect(
+			wireMessage({ ...message("x"), suppressEmbeds: true }).flags,
+		).toBe(4);
+		expect(
+			wireMessage({ ...message("x"), suppressEmbeds: true, silent: true })
+				.flags,
+		).toBe(4 | 4096);
+	});
+
+	it("replyPing notifies the replied message's author, only with replyTo", () => {
+		const reply = { ...message("x"), replyTo: "5" };
+		expect(wireMessage(reply).allowed_mentions.replied_user).toBe(
+			undefined,
+		);
+		expect(
+			wireMessage({ ...reply, replyPing: true }).allowed_mentions
+				.replied_user,
+		).toBe(true);
+		expect(
+			wireMessage({ ...message("x"), replyPing: true }).allowed_mentions
+				.replied_user,
+		).toBe(undefined);
+	});
 });
