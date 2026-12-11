@@ -1,7 +1,7 @@
 import { ownGet } from "./safekeys";
 import client, { core } from "../bot";
 import * as discord from "discord.js";
-import { ilt, logCommand, production } from "..";
+import { ilt, logCommand, production } from "./lib/errors";
 import { globalConfig } from "./config";
 import Info, { MessageLike } from "./Info";
 import {

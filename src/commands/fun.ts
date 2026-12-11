@@ -1,4 +1,4 @@
-import { serverStartTime } from "../..";
+import { serverStartTime } from "../lib/errors";
 import { messages, safe, raw } from "../../messages";
 import { durationFormat, uptimeFormat } from "../durationFormat";
 import { setEditInterval } from "../editInterval";

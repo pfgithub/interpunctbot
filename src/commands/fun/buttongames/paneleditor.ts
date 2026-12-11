@@ -1,6 +1,6 @@
 import { URL } from "url";
 import { isPrototypeKey } from "../../../safekeys";
-import { assertNever } from "../../../..";
+import { assertNever } from "../../../lib/errors";
 import { globalKnex } from "../../../db";
 import * as nr from "../../../NewRouter";
 import Info, { memberCanManageRole } from "../../../Info";

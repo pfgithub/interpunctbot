@@ -2,7 +2,7 @@ import { mentionsIn, mentionsSetterCanSend } from "../mentions";
 import { pausedNote } from "../autodeletePause";
 import * as Discord from "discord.js";
 import { TextChannel } from "discord.js";
-import { assertNever, ilt, perr } from "../..";
+import { assertNever, ilt, perr } from "../lib/errors";
 import { messages, safe } from "../../messages";
 import { AutodeleteRule, AutodeleteRuleNoID } from "../Database";
 import { durationFormat } from "../durationFormat";

@@ -10,7 +10,7 @@ import {
 	InteractionHandled,
 	InteractionHelper,
 } from "../../../SlashCommandManager";
-import { assertNever, perr } from "../../../..";
+import { assertNever, perr } from "../../../lib/errors";
 import {
 	clearRequest,
 	requestInput2,
