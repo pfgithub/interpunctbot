@@ -1,6 +1,6 @@
 # Review D4.2: framework, edge, transport, lib, events, top-level files
 
-Reviewer: an independent session. Branch reviewed: `claude/cleanup-D4.2` at `4255844f` (28 commits on `main` `c08b524`). Review fixes are on `claude/cleanup-D4.2-review`, based on it.
+Reviewer: an independent session. Branch reviewed: `claude/cleanup-D4.2` at `4255844f` (28 commits on `main` `c08b524`), plus its two later commits up to `08134a20` (section 7). Review fixes are on `claude/cleanup-D4.2-review`, which has `08134a20` merged in.
 
 ## Verdict: BETTER than main
 
@@ -79,9 +79,23 @@ Follow-up (not fixed, not pinned): `getThrottler` in `src/edge/gateway.ts` has t
 
 Run on `claude/cleanup-D4.2` and on this branch (CHECKS_PLACEHOLDER).
 
+## 7. The later commits (`5121ac5b`, `08134a20`): `Database.updateJson`
+
+Reviewed after the brief and merged into this branch, which is now based on `08134a20`. `updateAutodelete` is now `updateJson("autodelete", { rules: [], nextID: 1 }, change)` and behaves exactly as before:
+
+- the same transaction and `forUpdate()` (a row lock on Postgres; on SQLite the transaction holds the database);
+- the same "no settings row" throw before anything is written;
+- the same `tryParse` default;
+- the same text written to the row, to the cache (`shouldCache.autodelete` is true) and to `_data`.
+
+The column name is a code-defined `keyof JSONFields`, never user text. A stale instance (from before `forget`) writes the scratch object as `_set` does. The new concurrency test (five parallel `channeloptions` updates) passes on SQLite and Postgres.
+
+Nit: when the field is empty, `tryParse` returns `defaultValue` itself, and `change` edits it in place. A future caller that passes a shared constant as the default would mutate that constant. Both callers pass a fresh literal. A line in the doc comment, or a `structuredClone`, would close it.
+
 ## Parallel branches
 
-- **D4.3** (`claude/cleanup-D4.3-review` at the time of review) and **D4.4** (`claude/cleanup-D4.4`) both merge into this branch without conflicts. The merged trees type-check (`tsc -p .`, `tsc -p tests`).
+- **main** (`eb45de7a`, with D4.3 merged): this branch merges into it without conflicts, and the merged tree type-checks (`tsc -p .`, `tsc -p tests`).
+- **D4.3** (`claude/cleanup-D4.3-review` before it was merged) and **D4.4** (`claude/cleanup-D4.4`) both merge into this branch without conflicts. The merged trees type-check (`tsc -p .`, `tsc -p tests`).
 - D4.4 touches two of the same files, `tests/scenarios/dispatcher.test.ts` and `tests/unit/lib-text.test.ts`, in different hunks.
 - Semantic overlap to watch:
     - D4.3's own snowflake-time helpers (`features/fun/snowflake.ts`, `features/channels/purge.ts`) could use `src/lib/snowflake.ts`.
