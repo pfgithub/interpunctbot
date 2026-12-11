@@ -210,6 +210,8 @@ export async function handleInteraction(
 				userName,
 				roles: i.member?.roles ?? [],
 				input: read?.input,
+				messageId:
+					"message" in i && i.message ? i.message.id : undefined,
 			});
 			result = await run(
 				runtime,
@@ -304,7 +306,10 @@ async function run(
 			target.element,
 			target.press,
 			inputs,
-			ctx,
+			{
+				...ctx,
+				element: { id: target.press.id, stage: target.press.stage },
+			},
 			opts,
 		);
 		for (const r of responses) await send(r, target.element.errorStyle);

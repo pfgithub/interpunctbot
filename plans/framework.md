@@ -434,6 +434,7 @@ const ticTacToe = element<TttState, TttMsg>({
 - **Plain messages:** `element.post(ctx, state, channelId?)` stores a new element and posts its first render as a plain channel message (the old game commands post the board without a reply); the command then answers `none` on text (no reply) or whatever it answers on slash.
 - **Ephemeral copies** (play against yourself): `create(ctx, state, { visibility: "private", first })`, same table; `first(state)` is another first message whose buttons are already the new element's ("You are already in the game." with a Play against yourself button).
 - **Error style:** an element's `errorStyle` (default "router") is how its errors look, as for commands (2.9); RPS keeps libfancy's `× Error:`.
+- **One game, several messages** (B2.3, battleship): a press knows the message it was on (`ctx.message.id`) and the pressed element's row (`ctx.element`: id and stage), so an element can store its public message and hand its id to the elements it opens; another element (a player's private board) changes that row with `ctx.elements.load`/`advance` and edits the public message with `element.viewAt(ctx, row)`, the render of a stored row with its custom_ids.
 - **DMs:** components and commands in DMs answer "× DMs not supported." as today (`SlashCommandManager.ts:701`), except a command whose `install` offers it in DMs (2.16); user install will be used deliberately.
 
 **Stateless routes** for components whose data is in the custom_id:

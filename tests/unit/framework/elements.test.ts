@@ -297,3 +297,17 @@ describe("creating", () => {
 		});
 	});
 });
+
+describe("an element changed from elsewhere", () => {
+	it("viewAt renders a stored row with its custom_ids, at its stage", async () => {
+		const elements = await memoryElements();
+		const ctx = testCtx({ elements });
+		const id = await elements.insert("TESTCOUNT", { count: 1 }, 0);
+		expect(await elements.advance(id, 0, { count: 5 }, 0)).toBe(true);
+		const view = counter.viewAt(ctx, { id, stage: 1, state: { count: 5 } });
+		const b = view.rows![0][0];
+		expect(b).toMatchObject({ label: "5" });
+		if (!("customId" in b)) throw new Error("no custom_id");
+		expect(parseCustomId(b.customId)).toMatchObject({ id, stage: 1 });
+	});
+});

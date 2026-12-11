@@ -192,6 +192,10 @@ export interface Ctx {
 	readonly textMessage?: TextCommandMessage;
 	/** what a select press or modal submit carries; undefined on other surfaces */
 	readonly input?: Input;
+	/** the message whose button or select was pressed (or whose modal was submitted) */
+	readonly message?: { readonly id: string };
+	/** the stored element whose button was pressed: its row and the stage it was at */
+	readonly element?: { readonly id: number; readonly stage: number };
 	/** Runs `event` later with `payload` (timers.ts); only in a guild. */
 	schedule<P>(
 		event: TimedEvent<P>,
@@ -258,6 +262,7 @@ export function makeCtx(
 		roles: readonly string[];
 		textMessage?: TextCommandMessage;
 		input?: Input;
+		messageId?: string;
 		userName?: string;
 		displayName?: string;
 	},
@@ -280,6 +285,7 @@ export function makeCtx(
 		elements: runtime.elements,
 		textMessage: at.textMessage,
 		...(at.input && { input: at.input }),
+		...(at.messageId !== undefined && { message: { id: at.messageId } }),
 		schedule: (event, payload, opts) =>
 			schedule(runtime, at.guildId, event, payload, opts),
 		docs: runtime.docs,

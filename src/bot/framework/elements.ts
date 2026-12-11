@@ -66,6 +66,12 @@ export type Element<S, M> = ElementDef<S, M> & {
 	 * a plain message, not as an answer; returns the message's id.
 	 */
 	post(ctx: Ctx, state: S, channelId?: string): Promise<{ id: string }>;
+	/**
+	 * The render of a stored row, with its custom_ids: to edit the element's message after
+	 * changing its row from elsewhere (ctx.elements.advance), e.g. a game's public message
+	 * when a player acts in a private one.
+	 */
+	viewAt(ctx: Ctx, row: { id: number; stage: number; state: S }): View;
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the registry holds elements of every state type
@@ -91,6 +97,7 @@ export function element<S, M>(def: ElementDef<S, M>): Element<S, M> {
 				visibility: opts.visibility ?? "public",
 			};
 		},
+		viewAt: (ctx, row) => renderAt(el, row, ctx),
 		async post(ctx, state, channelId = ctx.channelId) {
 			const id = await ctx.elements.insert(def.kind, state, ctx.now());
 			return await ctx.discord.send(

@@ -97,3 +97,23 @@ describe("element routes", () => {
 		expect(lastContent(h)).toBe("× Error: nope");
 	});
 });
+
+describe("ctx.message and ctx.element", () => {
+	it("a press knows the message it was on, and the element's row", async () => {
+		let seen: unknown;
+		const spy = element<object, string>({
+			kind: "LSPY",
+			encode: (m) => [m],
+			decode: ([m]) => m,
+			render: () => ({ text: undefined, rows: [] }),
+			update: (_s, _m, ctx) => {
+				seen = [ctx.message?.id, ctx.element];
+				return {};
+			},
+		});
+		const h = await fwHarness([{ name: "t", elements: [spy] }]);
+		const id = await h.elements.insert("LSPY", {}, 0);
+		await h.handle(press(`E|LSPY|${id.toString(36)}|0|x`));
+		expect(seen).toEqual(["40", { id, stage: 0 }]);
+	});
+});
