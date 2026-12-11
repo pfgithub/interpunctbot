@@ -98,6 +98,7 @@ exports[`boot > registers slash descriptions as plain text (no docs markup) 1`] 
   "/panel send: Send a button panel",
   "/panel: create button panels",
   "/ping: Play a game of ping pong against inter·punct.",
+  "/play battleship: Play a game of battleship.",
   "/play calculator: calculator",
   "/play checkers: Play a game of checkers.",
   "/play circlegame: Play a game of circlegame.",

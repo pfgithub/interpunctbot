@@ -14,7 +14,7 @@ import {
 	type Ctx,
 	type Response,
 } from "../../framework";
-import { battleship, newBattleship } from "./battleship";
+import { battleshipGame, newBattleshipGame } from "./battleship/game";
 import { calculator, newCalculator } from "./calculator";
 import { circleGame, newCircleGame } from "./circlegame";
 import { help2, spooky } from "./debug";
@@ -273,9 +273,8 @@ const battleshipCommand = gameCommand({
 	},
 	aliases: ["bs"],
 	ignoreRest: true,
-	slash: false,
-	game: battleship,
-	start: (ctx) => newBattleship(ctx.user.id),
+	game: battleshipGame,
+	start: (ctx) => newBattleshipGame(ctx.user.id),
 });
 
 const triviaCommand = command({

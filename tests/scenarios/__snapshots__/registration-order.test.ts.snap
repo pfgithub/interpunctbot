@@ -478,6 +478,8 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "CHK",
     "ITTT",
     "BTTL",
+    "BSG",
+    "BSB",
     "GOI",
     "RPS",
   ],
@@ -1641,6 +1643,12 @@ exports[`registration order > registers commands, docs and slash payloads in a f
             "options": [],
             "type": 1,
           },
+          {
+            "description": "Play a game of battleship.",
+            "name": "battleship",
+            "options": [],
+            "type": 1,
+          },
         ],
         "type": 1,
       },
@@ -1726,6 +1734,10 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     [
       "calculator",
       "/play calculator",
+    ],
+    [
+      "battleship",
+      "/play battleship",
     ],
     [
       "ping",

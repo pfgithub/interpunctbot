@@ -1,5 +1,6 @@
 // Every game is a persistent element (src/bot/features/games): its buttons keep working
-// after the bot restarts (a deploy or a crash), from the stored state.
+// after the bot restarts (a deploy or a crash), from the stored state. (Battleship's old
+// setup-only boards, BTTL, are pressed after a restart in games-migration.test.ts.)
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
@@ -57,7 +58,7 @@ describe("games after a restart", () => {
 			["ip!connect4", s.bob, "join"],
 			["ip!checkers", s.bob, "join"],
 			["ip!infinitetictactoe", s.bob, "JOIN"],
-			["ip!battleship", s.alice, "NUM,x,0"],
+			["ip!battleship", s.bob, "join"],
 			["ip!goi", s.bob, "GO_up"],
 		];
 		const posted: [FakeMessage, FakeUser, string][] = [];
@@ -81,6 +82,19 @@ describe("games after a restart", () => {
 			"",
 		);
 		rpsMsg.components = rpsReply.data.components;
+		// a battleship player's own board: a reply only they see
+		const bsMark = t.discord.mark();
+		t.discord.userSends(s.general, s.alice, "ip!battleship");
+		await t.discord.waitForBotMessage(s.general, { after: bsMark });
+		const bs = t.discord.botMessagesIn(s.general).at(-1)!;
+		await click(bs, s.bob, named(bs, "join"));
+		const opened = await click(bs, s.alice, named(bs, "board"));
+		const bsBoard = t.discord.existingMessage(
+			s.general,
+			t.discord.botUser,
+			"",
+		);
+		bsBoard.components = opened.data.components;
 
 		await t.bot.restart();
 
@@ -92,12 +106,16 @@ describe("games after a restart", () => {
 			after[kind] =
 				r.type + " " + t.discord.redact(r.data.content).split("\n")[0];
 		}
+		const b = await click(bsBoard, s.alice, named(bsBoard, "num,x,0"));
+		after.BSB =
+			b.type + " " + t.discord.redact(b.data.content).split("\n")[0];
 		const r = await click(rpsMsg, s.bob, named(rpsMsg, "paper"));
 		after.RPS =
 			r.type + " " + t.discord.redact(r.data.content).split("\n")[1];
 		expect(after).toMatchInlineSnapshot(`
 			{
-			  "BTTL": "7 .",
+			  "BSB": "7 **Your board**",
+			  "BSG": "7 **Battleship**",
 			  "C4": "7 ",
 			  "CALC": "7 \`\`\`",
 			  "CG": "7 It's your turn <@<user:alice>>",

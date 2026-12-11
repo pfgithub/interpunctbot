@@ -1,5 +1,6 @@
-// Battleship. Only the board setup exists so far: the player who started places their ships
-// with a crosshair; the other board and firing don't do anything yet.
+// Battleship boards posted before the game was finished (battleship/game.ts): only the
+// board setup worked there. The player who started places their ships with a crosshair;
+// the other board and firing don't do anything. They keep working as they did.
 
 import { element } from "../../framework";
 import {

@@ -4,6 +4,7 @@
 
 import type { Feature } from "../../framework";
 import { battleship } from "./battleship";
+import { battleshipBoard, battleshipGame } from "./battleship/game";
 import { calculator } from "./calculator";
 import { circleGame } from "./circlegame";
 import { commands, playGroup } from "./commands";
@@ -34,6 +35,8 @@ export const games: Feature = {
 		checkersGame,
 		infiniteTicTacToe,
 		battleship,
+		battleshipGame,
+		battleshipBoard,
 		goi,
 		rockPaperScissors,
 	],

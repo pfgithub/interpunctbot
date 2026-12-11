@@ -247,18 +247,24 @@ describe("games on the wire", () => {
 		expect(wire(mark)).toMatchSnapshot();
 	});
 
-	it("battleship (board setup)", async () => {
+	it("battleship: join, a board, placing a ship", async () => {
 		const s = setup();
 		const mark = t.discord.mark();
 		const msg = await text(s.general, s.alice, "ip!battleship");
-		const press = (who: FakeUser, name: string) =>
-			click(msg, who, named(rowsOf(msg), name));
-		await press(s.bob, "NUM,x,0");
-		for (const name of ["NUM,x,2", "NUM,y,3", "SHIPS", "SHIP,2", "PUT0,1"])
-			await press(s.alice, name);
-		await press(s.alice, "GOTO");
-		await press(s.alice, "NUM,x,0");
-		await press(s.alice, "GOTO");
+		const press = (on: FakeMessage, who: FakeUser, name: string) =>
+			click(on, who, named(rowsOf(on), name));
+		await press(msg, s.carol, "rules");
+		await press(msg, s.bob, "join");
+		const opened = await press(msg, s.alice, "board");
+		const board = t.discord.existingMessage(
+			s.general,
+			t.discord.botUser,
+			"",
+		);
+		board.components = opened.data.components;
+		for (const name of ["num,x,2", "num,y,3", "ships", "ship,2", "put,0,1"])
+			await press(board, s.alice, name);
+		await press(board, s.alice, "view");
 		expect(wire(mark)).toMatchSnapshot();
 	});
 

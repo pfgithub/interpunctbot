@@ -1,7 +1,8 @@
-// Button games other than tic tac toe (which lives in buttons-panels.test.ts):
-// connect4, checkers, ultimate / infinite tic tac toe, paper soccer, circle
-// game, calculator, battleship. All of them store their state in the `elements`
-// table and redraw the message with an UPDATE_MESSAGE (type 7) response.
+// Button games other than tic tac toe (which lives in buttons-panels.test.ts) and
+// battleship (battleship.test.ts): connect4, checkers, ultimate / infinite tic tac toe,
+// paper soccer, circle game, calculator, and battleship's old setup-only boards. All of
+// them store their state in the `elements` table and redraw the message with an
+// UPDATE_MESSAGE (type 7) response.
 
 import { describe, expect, it } from "vitest";
 import { useBot, dbJson } from "../harness/bot";
@@ -904,10 +905,56 @@ describe("button games", () => {
 
 	// ---------------------------------------------------------------- battleship
 
-	describe("battleship (board setup only; the game itself is unfinished)", () => {
+	describe("battleship boards from before the game was finished (board setup only)", () => {
+		/** A setup board as ip!battleship posted it then, drawn by a press on it. */
+		async function legacyBoard(s: ReturnType<typeof setup>) {
+			const board = () => ({
+				w: 10,
+				h: 10,
+				tiles: Array.from({ length: 10 }, () =>
+					Array.from({ length: 10 }, () => ({
+						ship: 0,
+						attacked: false,
+					})),
+				),
+			});
+			const state = JSON.stringify({
+				your_board: board(),
+				their_board: board(),
+				initiator: s.alice.id,
+				crosshair: {},
+				who: "your_board",
+				ships: [false, true, true, true, true, true],
+			});
+			await t.bot.query(
+				"insert into elements (kind, stage, state, last_used) values ('BTTL', 0, ?, ?)",
+				[state, Date.now()],
+			);
+			const [{ id }] = await t.bot.query<{ id: number | string }>(
+				"select max(id) as id from elements where kind = 'BTTL'",
+			);
+			const msg = t.discord.existingMessage(
+				s.general,
+				t.discord.botUser,
+				"",
+			);
+			// a button the board doesn't have: it draws itself again
+			const r = await click(
+				msg,
+				s.alice,
+				`#0#GAME|${Number(id).toString(36)}|BTTL|0|redraw`,
+			);
+			expect(r.type).toBe(7);
+			return {
+				msg,
+				content: r.data.content as string,
+				rows: r.data.components as Row[],
+			};
+		}
+
 		it("place the carrier", async () => {
 			const s = setup();
-			const g = await command(s.general, s.alice, "ip!battleship");
+			const g = await legacyBoard(s);
 			expect(layout(g.rows)).toMatchInlineSnapshot(`
 				[
 				  "Go to their board | Place Ship(off) | Ready(off)",
@@ -965,7 +1012,7 @@ describe("button games", () => {
 
 		it("other users can't touch your board", async () => {
 			const s = setup();
-			const g = await command(s.general, s.alice, "ip!battleship");
+			const g = await legacyBoard(s);
 			const r = await click(g.msg, s.bob, idFor(g.rows, "NUM,x,0"));
 			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(
 				`"<:error:<id>> This isn't your game"`,
