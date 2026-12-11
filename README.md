@@ -84,3 +84,5 @@ npm run docs:gen && npm --prefix website run dev # live preview at localhost:432
 ## Deploying
 
 Production is a NixOS server built from this repository's flake. Pushes to `main` don't deploy; the `production` branch and the manual Deploy workflow do. See [`plans/deploy-runbook.md`](plans/deploy-runbook.md).
+
+The bot isn't released or published, so `package.json`'s version stays at 1.0.0 (the Nix packages take it from there); a deploy is identified by its commit (`interpunct_build_info` in the metrics, the deploy history on the server).
