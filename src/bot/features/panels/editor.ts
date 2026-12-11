@@ -288,7 +288,7 @@ function renderButton(b: EditorButton): Button<EditorMsg> {
 	const label = b.label.trim() || "​";
 	const common = {
 		type: "button" as const,
-		label: label.length > 80 ? label.substring(0, 79) + "…" : label,
+		label, // the framework cuts it to Discord's 80 characters
 		style: STYLES[b.style],
 		disabled: b.disabled,
 		...(b.emoji ? { emoji: b.emoji } : {}),

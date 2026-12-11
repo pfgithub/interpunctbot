@@ -4,6 +4,7 @@
 import * as d from "discord-api-types/v10";
 import type { Command } from "./command";
 import type { Registry } from "./feature";
+import { truncate } from "../../lib/text";
 
 export type SlashPayload = {
 	type: d.ApplicationCommandType.ChatInput;
@@ -73,7 +74,7 @@ function localizationFields(
 
 /** A slash description: plain text, at most 100 characters (Discord's limit). */
 function clamp(text: string): string {
-	return text.length > 100 ? text.substring(0, 99) + "…" : text;
+	return truncate(text, 100);
 }
 
 function argOptions(cmd: Command): d.APIApplicationCommandBasicOption[] {
