@@ -23,14 +23,15 @@ const add = command({
 	slash: false,
 	docs: {
 		path: "/help/administration/autoban/add",
-		usage: "autoban add {Required|newline separated list of words}",
-		description: "ban users with certain words in their username.",
+		usage: "autoban add {Required|words, one per line}",
+		description:
+			"Ban members who join with any of these words in their name.",
 		extendedDescription:
-			"{Emoji|warning} Banning words that are very short can get many users banned. Check the server audit log to see banned users.",
+			"Put each word on its own line after the command. The words are added to the list; upper and lower case don't matter, and a word matches anywhere in a name. Who can use it: Ban Members, and Manage Server or the bot manager role. {Interpunct} needs Ban Members, and its highest role must be above the member's roles.\n\n{Heading|Common problems}\n- \"Put the words on the lines after {Code|ip!autoban add}, one word per line.\": the words must start on a new line.",
 		examples: [
 			{
-				in: "autoban add\ntwitch.tv\ndiscord.dg",
-				out: "{Emoji|success} Users with these words in their name (not case-sensitive) will be banned when they join the server:\n- twitch.tv\n- discord.dg",
+				in: "autoban add\ntwitch.tv\ndiscord.gg",
+				out: "{Emoji|success} Users with these words in their name (not case-sensitive) will be banned when they join the server:\n(new) - twitch.tv\n(new) - discord.gg",
 			},
 		],
 	},
@@ -76,8 +77,15 @@ const list = command({
 	docs: {
 		path: "/help/administration/autoban/list",
 		usage: "autoban list",
-		description: "list all name parts",
-		examples: [],
+		description: "List the words that get members banned when they join.",
+		extendedDescription:
+			"Who can use it: Manage Server or the bot manager role (Ban Members isn't needed).",
+		examples: [
+			{
+				in: "autoban list",
+				out: "Users with these words in their name (not case-sensitive) will be banned when they join the server:\n- twitch.tv\n- discord.gg\n- free nitro",
+			},
+		],
 	},
 	args: {},
 	requires: { guild: true, runner: ["manage_bot"] },
@@ -102,8 +110,15 @@ const clear = command({
 	docs: {
 		path: "/help/administration/autoban/clear",
 		usage: "autoban clear",
-		description: "disable autoban on the server",
-		examples: [],
+		description: "Remove every autoban word, which turns autoban off.",
+		extendedDescription:
+			"There's no way to remove one word: clear the list and add the others again. Who can use it: Manage Server (or the bot manager role) and Ban Members.",
+		examples: [
+			{
+				in: "autoban clear",
+				out: "{Emoji|success} Autoban is now disabled on this server",
+			},
+		],
 	},
 	args: {},
 	requires: { guild: true, runner: ["manage_bot", "ban_members"] },

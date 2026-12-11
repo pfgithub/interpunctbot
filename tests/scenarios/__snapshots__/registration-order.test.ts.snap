@@ -1612,14 +1612,14 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       "set",
       {
         "default_member_permissions": null,
-        "description": "Configure bot",
+        "description": "Change inter·punct's settings for this server.",
         "options": [
           {
-            "description": "Set the prefix for running commands.",
+            "description": "Change the prefix for text commands on this server.",
             "name": "prefix",
             "options": [
               {
-                "description": "the new bot prefix. default is ip!",
+                "description": "The new prefix, like ! or ip! (the default is ip!)",
                 "name": "to",
                 "required": true,
                 "type": 3,
@@ -1628,7 +1628,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
             "type": 1,
           },
           {
-            "description": "enables or disables fun and games",
+            "description": "Turn fun commands and games on or off for this server.",
             "name": "fun",
             "options": [
               {
@@ -1642,7 +1642,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
                     "value": "disable",
                   },
                 ],
-                "description": "allow or deny fun",
+                "description": "Enable turns fun on, disable turns it off",
                 "name": "to",
                 "required": true,
                 "type": 3,
@@ -1651,7 +1651,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
             "type": 1,
           },
           {
-            "description": "choose who command errors are shown to",
+            "description": "Choose who sees error messages from text commands.",
             "name": "show_errors",
             "options": [
               {
@@ -1669,7 +1669,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
                     "value": "never",
                   },
                 ],
-                "description": "who to show errors to",
+                "description": "Who sees errors: Everyone, Admins (Manage Server or the bot manager role) or Hidden",
                 "name": "to",
                 "required": true,
                 "type": 3,
@@ -1678,7 +1678,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
             "type": 1,
           },
           {
-            "description": "choose who unknown command errors are shown to",
+            "description": "Choose who is told when a text command doesn't exist.",
             "name": "show_unknown_command",
             "options": [
               {
@@ -1696,7 +1696,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
                     "value": "never",
                   },
                 ],
-                "description": "who to show unknown command messages to",
+                "description": "Who is told: Everyone, Admins (Manage Server or the bot manager role) or Hidden",
                 "name": "to",
                 "required": true,
                 "type": 3,
@@ -1705,11 +1705,11 @@ exports[`registration order > registers commands, docs and slash payloads in a f
             "type": 1,
           },
           {
-            "description": "Set a role in which users can manage the bot settings.",
+            "description": "Let members with a role change inter·punct's settings.",
             "name": "manage_bot_role",
             "options": [
               {
-                "description": "Bot manager role",
+                "description": "The role whose members can manage inter·punct",
                 "name": "to",
                 "required": true,
                 "type": 8,

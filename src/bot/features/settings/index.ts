@@ -8,5 +8,7 @@ import { commands } from "./commands";
 export const settings: Feature = {
 	name: "settings",
 	commands,
-	slashGroups: [slashGroup("set", "Configure bot")],
+	slashGroups: [
+		slashGroup("set", "Change inter·punct's settings for this server."),
+	],
 };

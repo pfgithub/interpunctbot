@@ -159,13 +159,13 @@ describe("settings", () => {
 			const s = setup();
 			expect(await cmd(s, s.owner, "ip!set managebotrole"))
 				.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!set ManageBotRole <@​role>\`
-				This command requires a role. Give a role by @mentioning it or by giving the role ID.
+					"<@<user:owner>>, <:error:<id>> Usage: \`ip!set managebotrole <role>\`
+					This command requires a role. Give a role by @mentioning it or by giving the role ID.
 
-				More info\\: - Role Arg: \`ip!help /arg/role\` — Using Roles in Commands
-				> Command Help: <https://interpunct.info/help/settings/managebotrole>
-				> Error Details: <https://interpunct.info/arg/role/not-found>"
-			`);
+					More info\\: - Role Arg: \`ip!help /arg/role\` — Using Roles in Commands
+					> Command Help: <https://interpunct.info/help/settings/managebotrole>
+					> Error Details: <https://interpunct.info/arg/role/not-found>"
+				`);
 		});
 
 		it("an unknown role id: not found", async () => {
@@ -177,7 +177,7 @@ describe("settings", () => {
 					"ip!set managebotrole 123456789012345678",
 				),
 			).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!set ManageBotRole <@​role>\`
+				"<@<user:owner>>, <:error:<id>> Usage: \`ip!set managebotrole <role>\`
 				This command requires a role. Give a role by @mentioning it or by giving the role ID.
 
 				More info\\: - Role Arg: \`ip!help /arg/role\` — Using Roles in Commands
@@ -192,15 +192,15 @@ describe("settings", () => {
 			s.guild.addRole("twins");
 			expect(await cmd(s, s.owner, "ip!set managebotrole twins"))
 				.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> There are 2 roles named twins. Either rename the others or use a Role ID.
-				> @twins (\`<role:twins>\`), @twins (\`<role:twins>\`)
-				Usage: \`ip!set ManageBotRole <@​role>\`
-				The​re are multiple roles with the exact same name! Either rename one of them or use the role ID.
+					"<@<user:owner>>, <:error:<id>> There are 2 roles named twins. Either rename the others or use a Role ID.
+					> @twins (\`<role:twins>\`), @twins (\`<role:twins>\`)
+					Usage: \`ip!set managebotrole <role>\`
+					The​re are multiple roles with the exact same name! Either rename one of them or use the role ID.
 
-				More info\\: - Role Arg: \`ip!help /arg/role\` — Using Roles in Commands
-				> Command Help: <https://interpunct.info/help/settings/managebotrole>
-				> Error Details: <https://interpunct.info/arg/role/multiple-found>"
-			`);
+					More info\\: - Role Arg: \`ip!help /arg/role\` — Using Roles in Commands
+					> Command Help: <https://interpunct.info/help/settings/managebotrole>
+					> Error Details: <https://interpunct.info/arg/role/multiple-found>"
+				`);
 		});
 
 		it("stores the role id as JSON; setting another replaces it", async () => {
@@ -320,14 +320,14 @@ describe("settings", () => {
 			`);
 			expect(await cmd(s, s.owner, "ip!set show errors sometimes"))
 				.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Expected always | admins | never, got sometimes
-				Usage: \`ip!set ShowErrors <always|admins|never>\`
-				This command requires you to select between one of a few options.
+					"<@<user:owner>>, <:error:<id>> Expected always | admins | never, got sometimes
+					Usage: \`ip!set showerrors <always, admins or never>\`
+					This command requires you to select between one of a few options.
 
-				More info\\: - Enum Arg: \`ip!help /arg/enum\` — Using Enum in Commands
-				> Command Help: <https://interpunct.info/help/settings/show-errors>
-				> Error Details: <https://interpunct.info/arg/enum/not-found>"
-			`);
+					More info\\: - Enum Arg: \`ip!help /arg/enum\` — Using Enum in Commands
+					> Command Help: <https://interpunct.info/help/settings/show-errors>
+					> Error Details: <https://interpunct.info/arg/enum/not-found>"
+				`);
 		});
 
 		it("every value's confirmation, and the stored value", async () => {
@@ -380,21 +380,21 @@ describe("settings", () => {
 			`);
 			expect(await cmd(s, s.owner, "ip!set showerrors never please"))
 				.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!set ShowErrors <always|admins|never>\`
-				choose who command errors are shown to
-				> Command Help: <https://interpunct.info/help/settings/show-errors>
-				> Error Details: <https://interpunct.info/help/settings/show-errors>"
-			`);
+					"<@<user:owner>>, <:error:<id>> Usage: \`ip!set showerrors <always, admins or never>\`
+					Choose who sees error messages from text commands.
+					> Command Help: <https://interpunct.info/help/settings/show-errors>
+					> Error Details: <https://interpunct.info/help/settings/show-errors>"
+				`);
 			expect(await cmd(s, s.owner, "ip!set showerrors"))
 				.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Expected always | admins | never
-				Usage: \`ip!set ShowErrors <always|admins|never>\`
-				This command requires you to select between one of a few options.
+					"<@<user:owner>>, <:error:<id>> Expected always | admins | never
+					Usage: \`ip!set showerrors <always, admins or never>\`
+					This command requires you to select between one of a few options.
 
-				More info\\: - Enum Arg: \`ip!help /arg/enum\` — Using Enum in Commands
-				> Command Help: <https://interpunct.info/help/settings/show-errors>
-				> Error Details: <https://interpunct.info/arg/enum/not-found>"
-			`);
+					More info\\: - Enum Arg: \`ip!help /arg/enum\` — Using Enum in Commands
+					> Command Help: <https://interpunct.info/help/settings/show-errors>
+					> Error Details: <https://interpunct.info/arg/enum/not-found>"
+				`);
 		});
 
 		it("a member without Manage Server is refused", async () => {
@@ -459,7 +459,7 @@ describe("settings", () => {
 				    "<@<user:owner>>, <:success:<id>> Unknown command messages will be shown to all users.",
 				    "<@<user:owner>>, <:success:<id>> Unknown command messages will be hidden. If a command is not working and not giving any output, try re-enabling unknown command messages with \`ip!set show unknown command always\`",
 				    "<@<user:owner>>, <:error:<id>> Expected always | admins | never, got sometimes
-				Usage: \`ip!set ShowUnknownCommand <always|admins|never>\`
+				Usage: \`ip!set showunknowncommand <always, admins or never>\`
 				This command requires you to select between one of a few options.
 
 				More info\\: - Enum Arg: \`ip!help /arg/enum\` — Using Enum in Commands
@@ -738,17 +738,17 @@ describe("settings", () => {
 			const s = setup();
 			expect(await cmd(s, s.owner, "ip!fun maybe"))
 				.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Expected enable | disable, got maybe
-				Usage: \`ip!fun <enable|disable>\`
-				This command requires you to select between one of a few options.
+					"<@<user:owner>>, <:error:<id>> Expected enable | disable, got maybe
+					Usage: \`ip!fun <enable or disable>\`
+					This command requires you to select between one of a few options.
 
-				More info\\: - Enum Arg: \`ip!help /arg/enum\` — Using Enum in Commands
-				> Command Help: <https://interpunct.info/help/fun/config>
-				> Error Details: <https://interpunct.info/arg/enum/not-found>"
-			`);
+					More info\\: - Enum Arg: \`ip!help /arg/enum\` — Using Enum in Commands
+					> Command Help: <https://interpunct.info/help/fun/config>
+					> Error Details: <https://interpunct.info/arg/enum/not-found>"
+				`);
 			expect(await cmd(s, s.owner, "ip!fun")).toMatchInlineSnapshot(`
 				"<@<user:owner>>, <:error:<id>> Expected enable | disable
-				Usage: \`ip!fun <enable|disable>\`
+				Usage: \`ip!fun <enable or disable>\`
 				This command requires you to select between one of a few options.
 
 				More info\\: - Enum Arg: \`ip!help /arg/enum\` — Using Enum in Commands
