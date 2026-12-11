@@ -53,6 +53,15 @@ bot process. Tests in a file share the bot, so **each test creates its own guild
   before the initial response (10015). A test fails if the bot sent any of these.
 - **Slow Discord:** `discord.slowRoutes.set("PUT /guilds/:guild_id/members/:user_id/roles/:role_id", 3200)`
   delays that route's responses (cleared after each test), e.g. to make a handler miss the 3 s limit.
+- **Latency:** `discord.latency.set({ restMs, gatewayMs, routes })` (`tests/harness/latency.ts`)
+  delays every REST call and gateway event; none by default. The demo uses `DEMO_LATENCY`.
+  `discord.inflight` counts REST requests not answered yet.
+- **Interaction replies as messages:** with `discord.storeInteractionReplies = true` a reply,
+  deferred reply ("thinking…", filled by the `@original` edit or the first followup) and each
+  followup become messages in the channel with `interaction_metadata`, as on Discord;
+  ephemeral ones are listed in `discord.ephemeralFor` (message id → the one user who sees
+  them) and get no gateway events. Off by default; the demo and flows turn it on.
+  `discord.interact(type, channel, user, data, { message })` sends any interaction.
 - **Pre-existing state:** `discord.existingMessage(channel, user, text)` stores a message without
   a gateway event (it was there before the bot joined). To start a guild with settings that no
   command can set, insert its `guilds` row with `bot.query(...)` before `deliverGuild()`; the bot
@@ -109,6 +118,13 @@ every 10 minutes). To check nothing depends on a member staying cached, run with
 `INTERPUNCT_CACHE_SWEEP_S=1 INTERPUNCT_CACHE_ACTIVE_S=1` (CI's Postgres job does).
 Like Discord, the fake puts mentioned users (with their member) in `mentions` and answers
 gateway member requests (op 8) with one `GUILD_MEMBERS_CHUNK`.
+
+## Flows
+
+`tests/scenarios/flows.test.ts` runs the demo's flows (`demo/flows/*.json`: a world and the steps users
+take in it, [`demo/README.md`](../demo/README.md)) against the real bot, the same way `npm run demo`
+plays them, and snapshots what each channel shows. A flow is a scenario written as data: one that
+needs no assertions beyond `expect` steps and a transcript can be a flow instead of a test.
 
 ## Website examples
 

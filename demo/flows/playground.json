@@ -1,0 +1,94 @@
+{
+	"name": "Playground",
+	"description": "No script: a server with tickets set up, to try anything as the owner, an admin or a member.",
+	"world": {
+		"guild": "Demo server",
+		"roles": [
+			{
+				"name": "Admin",
+				"permissions": ["Administrator"]
+			},
+			{
+				"name": "Staff",
+				"permissions": ["ManageMessages"],
+				"mentionable": true
+			}
+		],
+		"channels": [
+			{
+				"name": "general"
+			},
+			{
+				"name": "games"
+			},
+			{
+				"name": "config",
+				"overwrites": [
+					{
+						"for": "@everyone",
+						"deny": ["ViewChannel"]
+					},
+					{
+						"for": "@bot",
+						"allow": ["ViewChannel"]
+					},
+					{
+						"for": "Staff",
+						"allow": ["ViewChannel"]
+					}
+				]
+			},
+			{
+				"name": "TICKETS",
+				"type": "category",
+				"overwrites": [
+					{
+						"for": "@everyone",
+						"deny": ["ViewChannel"]
+					},
+					{
+						"for": "@bot",
+						"allow": ["ViewChannel"]
+					},
+					{
+						"for": "Staff",
+						"allow": ["ViewChannel"]
+					}
+				]
+			}
+		],
+		"users": [
+			{
+				"name": "owner",
+				"owner": true
+			},
+			{
+				"name": "admin",
+				"roles": ["Admin"]
+			},
+			{
+				"name": "staff",
+				"roles": ["Staff"]
+			},
+			{
+				"name": "member"
+			}
+		],
+		"emojis": ["party"],
+		"setup": [
+			{
+				"as": "owner",
+				"in": "config",
+				"send": "ip!ticket category TICKETS"
+			},
+			{
+				"send": "ip!ticket welcome Welcome {Mention}! Tell us what you need."
+			},
+			{
+				"in": "general",
+				"send": "ip!createticketbtn Open a ticket"
+			}
+		]
+	},
+	"steps": []
+}

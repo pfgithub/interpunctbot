@@ -1,0 +1,23 @@
+{
+	"name": "Send a message with a form",
+	"description": "A slash command that opens a modal: admin runs /msgs send, writes the message in the form, and the bot posts it.",
+	"steps": [
+		{ "as": "admin", "in": "general", "slash": "msgs send" },
+		{ "submit": { "Message": "Hello from the form" } },
+		{
+			"expect": {
+				"last": {
+					"from": "bot",
+					"ephemeral": true,
+					"contains": ":success: Sent!"
+				}
+			}
+		},
+		{
+			"as": "member",
+			"expect": {
+				"last": { "from": "bot", "contains": "Hello from the form" }
+			}
+		}
+	]
+}

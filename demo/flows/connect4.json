@@ -1,0 +1,33 @@
+{
+	"name": "Connect 4",
+	"description": "A button game: member starts it, admin joins, and member wins with four in a column.",
+	"steps": [
+		{ "as": "member", "in": "general", "send": "ip!connect4" },
+		{
+			"expect": {
+				"last": {
+					"from": "bot",
+					"contains": "@member is starting a game of Connect 4",
+					"buttons": ["Join Game", "Cancel", ":rules: Rules"]
+				}
+			}
+		},
+		{ "as": "admin", "click": "Join Game" },
+		{ "expect": { "last": { "contains": "@member's turn" } } },
+		{ "as": "member", "click": "1", "note": "red: column 1" },
+		{ "as": "admin", "click": "2", "note": "yellow: column 2" },
+		{ "as": "member", "click": "1" },
+		{ "as": "admin", "click": "2" },
+		{ "as": "member", "click": "1" },
+		{ "as": "admin", "click": "2" },
+		{ "as": "member", "click": "1", "note": "four in a column" },
+		{
+			"expect": {
+				"last": {
+					"contains": "@member won!",
+					"buttons": [":rules: Rules"]
+				}
+			}
+		}
+	]
+}

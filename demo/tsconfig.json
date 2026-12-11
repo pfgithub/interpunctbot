@@ -1,0 +1,9 @@
+{
+	// the demo server and flows (node) and the demo UI (the browser): type-checked only;
+	// node strips the types when it runs them, and the server does for the browser
+	"extends": "../tests/tsconfig.json",
+	"compilerOptions": {
+		"lib": ["es2024", "dom", "dom.iterable"]
+	},
+	"include": ["./**/*.ts"]
+}

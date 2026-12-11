@@ -1,0 +1,500 @@
+// The demo UI's drawing (demo/ui/markdown.ts, demo/ui/render.ts): Discord's markdown,
+// messages, every component the bot can send, and modals with every input B4 supports.
+// They return HTML strings, so they are checked without a browser.
+
+import { describe, expect, it } from "vitest";
+import type { Component, ViewMessage } from "../../../demo/flow/view";
+import { escapeHtml, inline, renderMarkdown } from "../../../demo/ui/markdown";
+import {
+	renderComponents,
+	renderEmbed,
+	renderMessage,
+	renderMessages,
+	renderModal,
+	renderPoll,
+	type RenderContext,
+} from "../../../demo/ui/render";
+
+const ctx: RenderContext = {
+	me: "100000000000000001",
+	now: Date.UTC(2026, 0, 1),
+	names: {
+		"100000000000000001": { kind: "user", name: "member" },
+		"100000000000000002": { kind: "channel", name: "general" },
+		"100000000000000003": { kind: "role", name: "Admin" },
+		"100000000000000004": { kind: "user", name: "owner" },
+	},
+};
+const md = (s: string) => renderMarkdown(s, ctx);
+
+function message(over: Partial<ViewMessage> = {}): ViewMessage {
+	return {
+		id: "m1",
+		channelId: "100000000000000002",
+		author: { id: "9", name: "inter·punct", bot: true },
+		content: "",
+		embeds: [],
+		components: [],
+		attachments: [],
+		flags: 0,
+		reactions: [],
+		edited: false,
+		timestamp: "2026-01-01T12:00:00.000Z",
+		type: 0,
+		...over,
+	};
+}
+
+describe("markdown", () => {
+	it("escapes HTML", () => {
+		expect(escapeHtml(`<a href="x">'&`)).toBe(
+			"&lt;a href=&quot;x&quot;&gt;&#39;&amp;",
+		);
+		expect(md("<script>alert(1)</script>")).toBe(
+			"&lt;script&gt;alert(1)&lt;/script&gt;",
+		);
+	});
+
+	it("inline styles, nested", () => {
+		expect(inline("**bold *and italic***", ctx)).toBe(
+			"<strong>bold <em>and italic</em></strong>",
+		);
+		expect(inline("__under__ ~~gone~~ ||secret|| _it_", ctx)).toBe(
+			'<u>under</u> <s>gone</s> <span class="spoiler" data-act="spoiler">secret</span> <em>it</em>',
+		);
+		expect(inline("snake_case_name stays", ctx)).toBe(
+			"snake_case_name stays",
+		);
+		expect(inline("\\*not italic\\*", ctx)).toBe("*not italic*");
+		expect(inline("`**code**` and ``a`b``", ctx)).toBe(
+			"<code>**code**</code> and <code>a`b</code>",
+		);
+	});
+
+	it("mentions, channels, roles, custom emoji, timestamps, commands", () => {
+		expect(
+			inline(
+				"<@100000000000000001> <@!100000000000000004> <@&100000000000000003> <#100000000000000002> <@5>",
+				ctx,
+			),
+		).toBe(
+			'<span class="mention me">@member</span> <span class="mention">@owner</span> <span class="mention role">@Admin</span> <span class="mention channel" data-channel="100000000000000002">#general</span> <span class="mention">@unknown-user</span>',
+		);
+		expect(inline("<:r:123> <a:spin:456>", ctx)).toBe(
+			'<img class="emoji" src="https://cdn.discordapp.com/emojis/123.webp?size=48" alt=":r:" title=":r:"> <img class="emoji" src="https://cdn.discordapp.com/emojis/456.gif?size=48" alt=":spin:" title=":spin:">',
+		);
+		const in5 = Math.floor(ctx.now! / 1000) + 300;
+		expect(inline(`<t:${in5}:R>`, ctx)).toBe(
+			'<span class="timestamp">in 5 minutes</span>',
+		);
+		expect(inline("</ticket set:1>", ctx)).toBe(
+			'<span class="mention">/ticket set</span>',
+		);
+	});
+
+	it("links: masked, angle-bracketed, bare", () => {
+		expect(
+			inline(
+				"[the **site**](https://interpunct.info) <https://a.b/c> https://x.y/z.",
+				ctx,
+			),
+		).toBe(
+			'<a href="https://interpunct.info" target="_blank" rel="noreferrer">the <strong>site</strong></a> <a href="https://a.b/c" target="_blank" rel="noreferrer">https://a.b/c</a> <a href="https://x.y/z" target="_blank" rel="noreferrer">https://x.y/z</a>.',
+		);
+	});
+
+	it("blocks: code, quotes, headers, subtext, lists", () => {
+		expect(md("a\n```js\nlet x = 1 < 2;\n```\nb")).toBe(
+			'a<pre class="codeblock"><code>let x = 1 &lt; 2;</code></pre>b',
+		);
+		expect(md("> quoted\n> more\nafter")).toBe(
+			"<blockquote>quoted<br>more</blockquote>after",
+		);
+		expect(md(">>> all\nof this")).toBe(
+			"<blockquote>all<br>of this</blockquote>",
+		);
+		expect(md("# Big\n## Mid\n### Small\n-# tiny")).toBe(
+			'<h1>Big</h1><h2>Mid</h2><h3>Small</h3><div class="subtext">tiny</div>',
+		);
+		expect(md("- one\n- **two**\n1. first")).toBe(
+			"<ul><li>one</li><li><strong>two</strong></li><li>first</li></ul>",
+		);
+		expect(md("1. a\n2. b")).toBe("<ol><li>a</li><li>b</li></ol>");
+	});
+});
+
+describe("messages", () => {
+	it("a bot message: APP tag, content, edited", () => {
+		const html = renderMessage(
+			message({ content: "hi <@100000000000000001>", edited: true }),
+			ctx,
+		);
+		expect(html).toContain('<span class="app-tag">APP</span>');
+		expect(html).toContain('class="msg mentioned"');
+		expect(html).toContain('<span class="edited">(edited)</span>');
+	});
+
+	it("an ephemeral reply to a command, and a deferred one thinking", () => {
+		const html = renderMessage(
+			message({
+				ephemeralFor: ctx.me,
+				interaction: { user: "member", name: "ticket" },
+				content: "only you",
+			}),
+			ctx,
+		);
+		expect(html).toContain('member used <span class="cmd">/ticket</span>');
+		expect(html).toContain("Only you can see this");
+		expect(html).toContain('data-act="hide" data-msg="m1"');
+		// no reactions or message commands on an ephemeral message, as on Discord
+		expect(html).not.toContain('data-act="add-reaction"');
+		expect(html).not.toContain('data-act="apps"');
+		expect(renderMessage(message({}), ctx)).toContain(
+			'data-act="add-reaction" data-msg="m1"',
+		);
+		expect(renderMessage(message({ flags: 1 << 7 }), ctx)).toContain(
+			"inter·punct is thinking",
+		);
+	});
+
+	it("reactions, attachments, embeds, polls", () => {
+		const html = renderMessage(
+			message({
+				reactions: [
+					{ emoji: "👍", count: 2, users: ["member", "owner"] },
+				],
+				attachments: [
+					{ id: "1", filename: "log.txt", url: "u", size: 12 },
+				],
+			}),
+			ctx,
+		);
+		expect(html).toContain(
+			'class="reaction mine" data-act="react" data-msg="m1" data-emoji="👍"',
+		);
+		expect(html).toContain('<span class="file-name">log.txt</span>');
+		const embed = renderEmbed(
+			{
+				title: "Card",
+				url: "https://x.y",
+				description: "**desc**",
+				color: 0xff0000,
+				fields: [{ name: "a", value: "b", inline: true }],
+				footer: { text: "foot" },
+				author: { name: "auth" },
+			},
+			ctx,
+		);
+		expect(embed).toContain("border-left-color:#ff0000");
+		expect(embed).toContain('<div class="embed-author">auth</div>');
+		expect(embed).toContain('<a href="https://x.y"');
+		expect(embed).toContain("<strong>desc</strong>");
+		expect(embed).toContain('class="embed-field inline"');
+		expect(embed).toContain('<div class="embed-footer">foot</div>');
+		const poll = renderPoll(
+			{
+				question: { text: "Lunch?" },
+				answers: [
+					{ poll_media: { text: "Pizza", emoji: { name: "🍕" } } },
+				],
+				allow_multiselect: true,
+				duration: 24,
+			},
+			ctx,
+		);
+		expect(poll).toContain("Lunch?");
+		expect(poll).toContain("🍕<span>Pizza</span>");
+		expect(poll).toContain("Select one or more answers");
+		expect(poll).toContain("24h left");
+	});
+
+	it("groups a run of messages by the same author", () => {
+		const a = message({ id: "a", content: "one" });
+		const b = message({ id: "b", content: "two" });
+		const html = renderMessages([a, b], ctx);
+		expect(html.match(/class="msg grouped"/g)).toHaveLength(1);
+		expect(renderMessages([a, b], ctx, new Set(["a"]))).not.toContain(
+			"one",
+		);
+	});
+});
+
+describe("components", () => {
+	const draw = (components: Component[]) =>
+		renderComponents(components, message({ components }), ctx);
+
+	it("buttons: styles, emoji, disabled, links; positions for click steps", () => {
+		const html = draw([
+			{
+				type: 1,
+				components: [
+					{ type: 2, style: 1, label: "Join", custom_id: "j" },
+					{
+						type: 2,
+						style: 4,
+						label: "Close",
+						custom_id: "c",
+						emoji: { name: "🗑️" },
+						disabled: true,
+					},
+					{ type: 2, style: 5, label: "Site", url: "https://x.y" },
+					{
+						type: 2,
+						style: 2,
+						custom_id: "r",
+						emoji: { id: "5", name: "rules" },
+					},
+				],
+			},
+		]);
+		expect(html).toContain(
+			'<button class="btn btn-primary" data-act="click" data-msg="m1" data-index="1"><span>Join</span></button>',
+		);
+		expect(html).toContain('class="btn btn-danger"');
+		expect(html).toContain('data-index="2" disabled>🗑️<span>Close</span>');
+		expect(html).toContain(
+			'<a class="btn btn-link" href="https://x.y" target="_blank"',
+		);
+		expect(html).toContain('data-index="4"><img class="emoji"');
+	});
+
+	it("every select kind, with placeholders and defaults", () => {
+		const html = draw([
+			{
+				type: 1,
+				components: [
+					{
+						type: 3,
+						custom_id: "s",
+						placeholder: "Pick",
+						options: [
+							{ label: "A", value: "a", default: true },
+							{ label: "B", value: "b" },
+						],
+					},
+				],
+			},
+			...[5, 6, 7, 8].map((type) => ({
+				type: 1,
+				components: [{ type, custom_id: `t${type}` }],
+			})),
+			{
+				type: 1,
+				components: [
+					{
+						type: 6,
+						custom_id: "roles",
+						default_values: [
+							{ id: "100000000000000003", type: "role" },
+						],
+					},
+				],
+			},
+		]);
+		expect(html).toContain(
+			'data-custom-id="s" data-kind="string"><span>A</span>',
+		);
+		for (const [type, kind] of [
+			[5, "user"],
+			[6, "role"],
+			[7, "mentionable"],
+			[8, "channel"],
+		])
+			expect(html).toContain(
+				`data-custom-id="t${type}" data-kind="${kind}"><span><span class="placeholder">Make a selection</span>`,
+			);
+		expect(html).toContain(
+			'data-custom-id="roles" data-kind="role"><span>@Admin</span>',
+		);
+	});
+
+	it("components v2: container, section, text, thumbnail, gallery, file, separator", () => {
+		const html = draw([
+			{
+				type: 17,
+				accent_color: 0x5865f2,
+				components: [
+					{ type: 10, content: "## Title" },
+					{
+						type: 9,
+						components: [{ type: 10, content: "with a button" }],
+						accessory: { type: 2, label: "Back", custom_id: "b" },
+					},
+					{
+						type: 9,
+						components: [{ type: 10, content: "with a picture" }],
+						accessory: {
+							type: 11,
+							media: { url: "https://x/t.png" },
+						},
+					},
+					{
+						type: 12,
+						items: [
+							{ media: { url: "https://x/1.png" } },
+							{
+								media: { url: "https://x/2.png" },
+								spoiler: true,
+							},
+						],
+					},
+					{ type: 13, file: { url: "attachment://board.txt" } },
+					{ type: 14, divider: true, spacing: 2 },
+					{ type: 14, divider: false },
+				],
+			},
+			{
+				type: 1,
+				components: [{ type: 2, label: "Form", custom_id: "f" }],
+			},
+		]);
+		expect(html).toContain(
+			'<div class="container" style="border-left-color:#5865f2">',
+		);
+		expect(html).toContain(
+			'<div class="text-display"><h2>Title</h2></div>',
+		);
+		expect(html).toContain(
+			'<div class="accessory"><button class="btn btn-secondary" data-act="click" data-msg="m1" data-index="1"><span>Back</span></button></div>',
+		);
+		expect(html).toContain('<img class="thumbnail" src="https://x/t.png"');
+		expect(html).toContain('<div class="gallery n2">');
+		expect(html).toContain('class="gallery-item spoiler-media"');
+		expect(html).toContain('<span class="file-name">board.txt</span>');
+		expect(html).toContain('<div class="separator divider large">');
+		expect(html).toContain('<div class="separator">');
+		// buttons are counted through the whole layout
+		expect(html).toContain('data-index="2"><span>Form</span>');
+	});
+
+	it("an unknown component says so", () => {
+		expect(draw([{ type: 99 }])).toContain("component type 99");
+	});
+});
+
+describe("modals", () => {
+	const entities = {
+		users: ["owner", "member"],
+		roles: ["Admin"],
+		channels: ["general"],
+	};
+	const label = (l: string, component: Component, description?: string) => ({
+		type: 18,
+		label: l,
+		...(description ? { description } : {}),
+		component,
+	});
+
+	it("every input of a labelled modal, named by its label", () => {
+		const html = renderModal(
+			{
+				title: "Panel",
+				components: [
+					{ type: 10, content: "Choose **what** the button gives." },
+					label("Name", {
+						type: 4,
+						custom_id: "n",
+						style: 1,
+						value: "x",
+					}),
+					label(
+						"Text",
+						{ type: 4, custom_id: "t", style: 2, required: false },
+						"optional",
+					),
+					label("Pick", {
+						type: 3,
+						custom_id: "p",
+						options: [{ label: "One", value: "1" }],
+					}),
+					label("User", { type: 5, custom_id: "u" }),
+					label("Roles", { type: 6, custom_id: "r", max_values: 3 }),
+					label("Who", { type: 7, custom_id: "m" }),
+					label("Where", { type: 8, custom_id: "c" }),
+					label("Image", {
+						type: 19,
+						custom_id: "i",
+						file_types: ["image"],
+					}),
+					label("Size", {
+						type: 21,
+						custom_id: "s",
+						options: [
+							{ label: "Big", value: "b", description: "large" },
+							{ label: "Small", value: "s" },
+						],
+					}),
+					label("Tags", {
+						type: 22,
+						custom_id: "g",
+						options: [{ label: "A", value: "a", default: true }],
+					}),
+					label("Agree", { type: 23, custom_id: "a", value: true }),
+				],
+			},
+			entities,
+			ctx,
+		);
+		expect(html).toContain('<div class="modal-title">Panel</div>');
+		expect(html).toContain(
+			"Choose <strong>what</strong> the button gives.",
+		);
+		expect(html).toContain(
+			'<input name="Name" data-type="4" type="text" value="x"',
+		);
+		expect(html).toContain('<textarea name="Text" data-type="4" rows="4"');
+		expect(html).toContain('<div class="field-description">optional</div>');
+		expect(html).toContain(
+			'<select name="Pick" data-type="3"><option value=""></option><option value="One">One</option></select>',
+		);
+		expect(html).toContain(
+			'<select name="User" data-type="5"><option value=""></option><option value="owner">@owner</option><option value="member">@member</option></select>',
+		);
+		expect(html).toContain(
+			'<select name="Roles" data-type="6" multiple><option value="Admin">@Admin</option></select>',
+		);
+		expect(html).toContain(
+			'<option value="Admin">@Admin</option></select>',
+		);
+		expect(html).toContain('<option value="general">#general</option>');
+		expect(html).toContain(
+			'<input name="Image" data-type="19" type="text"',
+		);
+		expect(html).toContain(
+			'<input type="radio" name="Size" data-type="21" value="Big"><span>Big</span><small>large</small>',
+		);
+		expect(html).toContain(
+			'<input type="checkbox" name="Tags" data-type="22" value="A" checked>',
+		);
+		expect(html).toContain(
+			'<input type="checkbox" name="Agree" data-type="23" checked><span>Agree</span>',
+		);
+	});
+
+	it("an old modal: action rows of text inputs", () => {
+		const html = renderModal(
+			{
+				title: "Write",
+				components: [
+					{
+						type: 1,
+						components: [
+							{
+								type: 4,
+								custom_id: "value",
+								label: "Message",
+								style: 2,
+								value: "hi",
+							},
+						],
+					},
+				],
+			},
+			entities,
+			ctx,
+		);
+		expect(html).toContain(
+			'<div class="field-label">Message<span class="req">*</span></div><textarea name="Message" data-type="4" rows="4" placeholder="">hi</textarea>',
+		);
+	});
+});

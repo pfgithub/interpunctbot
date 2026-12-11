@@ -19,11 +19,12 @@ export default tseslint.config(
 		files: ["**/*.ts"],
 		languageOptions: {
 			parserOptions: {
-				// the bot, the tests and the tools each have their own tsconfig
+				// the bot, the tests, the tools and the demo each have their own tsconfig
 				project: [
 					"./tsconfig.json",
 					"./tests/tsconfig.json",
 					"./tools/coverage-report/tsconfig.json",
+					"./demo/tsconfig.json",
 				],
 				tsconfigRootDir: import.meta.dirname,
 			},
