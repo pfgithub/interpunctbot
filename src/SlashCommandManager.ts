@@ -121,7 +121,7 @@ class InteractionHelper {
 			this.rawInteraction.id,
 			this.rawInteraction.token,
 		);
-		let retryError: Error | undefined;
+		let refused: Error | undefined;
 		const initial: InitialResponse = {
 			type: value.type,
 			ephemeral: isEphemeralResponse(value),
@@ -136,19 +136,10 @@ class InteractionHelper {
 						Promise.reject(e as Error),
 						"interaction sendraw",
 					);
-					if (String(e).includes("Invalid Form Body")) {
-						// Not acknowledged: try once more (the same body), and let the
-						// handler see the error.
-						try {
-							await core.rest.post(route, { body: value, files });
-							return true;
-						} catch (e2) {
-							retryError =
-								e2 instanceof Error
-									? e2
-									: new Error(String(e2));
-						}
-					}
+					// Discord refused the body (Invalid Form Body): the interaction is still
+					// unanswered, so the handler's error path can answer it
+					if (discordErrorCode(e) === 50035)
+						refused = e instanceof Error ? e : new Error(String(e));
 					return false;
 				}
 			})(),
@@ -156,11 +147,10 @@ class InteractionHelper {
 		};
 		this.initial = initial;
 		const ok = await initial.done;
-		if (!ok && retryError !== undefined) {
-			// Discord rejected the body, so the interaction is still unanswered.
+		if (!ok && refused !== undefined) {
 			this.initial = null;
 			this.answered = false;
-			throw retryError;
+			throw refused;
 		}
 	}
 

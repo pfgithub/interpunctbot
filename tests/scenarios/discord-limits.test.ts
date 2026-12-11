@@ -149,19 +149,41 @@ describe("an answer Discord refuses (Invalid Form Body)", () => {
 		return { general, alice, bob, msg };
 	}
 
-	it("a refused update is sent again, the same body", async () => {
+	it("a refused update isn't sent again: the press answers with an error, the next one redraws", async () => {
 		const s = await game();
 		t.discord.refuseRoutes.set(CALLBACK, 1);
 		const start = t.discord.mark();
 		const ix = t.discord.clickButton(s.msg, s.bob, named(s.msg, "join"));
 		const r = await t.discord.waitForInteractionResponse(ix);
 		const calls = t.discord.callsSince(start, (c) => c.route === CALLBACK);
-		// the retry: the same body again, which Discord takes this time
-		expect(calls.map((c) => c.status)).toEqual([400, 204]);
-		expect(calls[1]!.body).toEqual(calls[0]!.body);
-		expect(r.type).toBe(7);
-		expect(t.discord.redact(r.data.content)).toBe(
+		// the update once (refused), then the error answer to the same interaction
+		expect(calls.map((c) => [c.status, c.body.type])).toEqual([
+			[400, 7],
+			[204, 4],
+		]);
+		expect(r.type).toBe(4);
+		expect(r.data.content).toBe(
+			"Uh oh! Something went wrong while handling this interaction",
+		);
+		// the join was stored before the answer: the message still shows the old render, so
+		// the next press redraws the game as stored (E1), and its buttons act
+		const redraw = await t.discord.waitForInteractionResponse(
+			t.discord.clickButton(s.msg, s.bob, named(s.msg, "join")),
+		);
+		expect(redraw.type).toBe(7);
+		expect(t.discord.redact(redraw.data.content)).toBe(
 			"It's your turn <@<user:alice>>, You are X",
+		);
+		const moved = await t.discord.waitForInteractionResponse(
+			t.discord.clickButton(
+				s.msg,
+				s.alice,
+				buttons(s.msg)[0]!.custom_id!,
+			),
+		);
+		expect(moved.type).toBe(7);
+		expect(t.discord.redact(moved.data.content)).toBe(
+			"It's your turn <@<user:bob>>, You are O",
 		);
 	});
 });
