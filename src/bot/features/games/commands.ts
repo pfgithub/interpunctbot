@@ -371,7 +371,7 @@ const randomwordCommand = command({
 		path: "/help/fun/randomword",
 		usage: "randomword",
 		description:
-			"Post a random word as an image; the first member to type it wins a trophy. You have 10 seconds, and capitalization doesn't matter. If nobody types it in time, {Interpunct} posts the word and wins. Trophies are counted until {Interpunct} restarts. In the slash form, a member with 5 trophies can spend them to choose the word. The text form also answers to rw and random word.",
+			"Post a random word as an image; the first member to type it wins a trophy. You have 10 seconds, and capitalization doesn't matter. If nobody types it in time, {Interpunct} posts the word and wins. Trophies are counted until {Interpunct} restarts. In the slash form, a member with 5 trophies can spend them to choose the word. The text form also answers to rw, randword and random word.",
 		examples: [
 			{
 				in: "randomword",

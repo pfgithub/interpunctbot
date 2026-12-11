@@ -118,6 +118,15 @@ export const docsExamples: DocsExample[] = [
 		text: "messages set welcome {#general} Welcome {Mention}! Say hi.",
 	},
 	{
+		command: "randomword",
+		setup: ["The text form takes no word."],
+		text: "randomword banana",
+	},
+	{
+		command: "vdb",
+		text: "vdb apropos word",
+	},
+	{
 		command: "command add",
 		setup: ["You manage the server."],
 		text: "command add hello Hello there!",

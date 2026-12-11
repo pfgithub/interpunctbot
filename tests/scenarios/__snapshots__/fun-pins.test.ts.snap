@@ -362,7 +362,7 @@ Fun commands and games are on by default. To turn them off for the whole server\
 - \`ip!sendmsg\` — Write a message in an editor and have inter·punct send it in this channel.
 - \`ip!editmsg <message link>\` — Edit a message inter·punct sent, in an editor.
 - \`ip!viewmsgsource <message link>\` — Get a message\\'s text with its formatting, as a file.
-Right-click \\(or tap and hold\\) a message, then Apps → interpunct, for a menu of these\\: Edit on my messages, View source on any message.
+Right-click \\(or tap and hold\\) a message, then Apps → interpunct, to edit one of <@<user:bot>>\\'s messages or view a message\\'s source.
 
 == **Just for fun** ==
 - \`ip!ping\` — Check that inter·punct is answering; it replies with Pong.
@@ -376,7 +376,7 @@ Right-click \\(or tap and hold\\) a message, then Apps → interpunct, for a men
 - \`ip!small <text>\` — Rewrite your text in small capital letters.
 
 == **Common problems** ==
-- "Fun is not allowed on this server."\\: an admin turned fun off with \`ip!fun\`.
+- "Fun is not allowed on this server." → Ask an admin to turn fun on with \`ip!fun\`.
 - A reminder never arrived\\: <@<user:bot>> sends reminders by DM, so you need DMs from server members allowed in a server you share with <@<user:bot>>.
 
 **Full Help**: <https://interpunct.info/help/fun?syntax=text>",
@@ -444,14 +444,19 @@ It works only in a server. You can\\'t list or cancel your reminders. The slash 
 - Text form\\: the reminder links back to your message, and the message is optional.
 - Slash form\\: the reminder names the channel and the time you set it, and the confirmation is shown only to you.
 
-Reminders survive restarts. A reminder that comes due while <@<user:bot>> is offline is sent late, with a note saying so.
+Reminders a minute or more ahead survive restarts. A reminder that comes due while <@<user:bot>> is offline is sent late, with a note saying so.
 
 == **Common problems** ==
-- A time it can\\'t read\\: use a number and a unit, like 1h 10m.
-- No DM arrived\\: allow DMs from server members in a server you share with <@<user:bot>>.
+- "Usage\\: …remindme \\<time\\> \\[message\\]" \\(text form\\) or "error in argument \\[missing number\\]" \\(slash\\) → Give the time as a number and a unit, like 1h 10m.
+- No DM arrived → Allow DMs from server members in a server you share with <@<user:bot>>.
 
 **you**: ip!remindme 1d stretch
 **inter·punct** [BOT]: <:success:<id>> Reminder set for December 12, 2026 9\\:00 AM \\(in a day\\)
+
+A day later, in your DMs\\:
+**inter·punct** [BOT]: 
+> Reminder\\: \\(a link to your message\\)
+> \\> stretch
 
 **Full Help**: <https://interpunct.info/help/fun/remindme?syntax=text>",
   ],
