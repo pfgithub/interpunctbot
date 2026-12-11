@@ -460,6 +460,12 @@ function tagged<K extends { [tag: string]: Arg<unknown> }>(opts: {
 	kinds: K;
 }): Arg<Tagged<K>> {
 	const tags = Object.keys(opts.kinds);
+	// the tagged value is what each kind parses; a kind that resolves would skip its resolve
+	for (const [tag, a] of Object.entries(opts.kinds))
+		if (a.resolve)
+			throw new Error(
+				`tagged: ${tag} (${a.kind}) resolves after parsing`,
+			);
 	const keyword = oneOf({
 		description: opts.description,
 		values: Object.fromEntries(tags.map((t) => [t, t])),

@@ -597,6 +597,18 @@ describe("message links", () => {
 		);
 	});
 
+	it("can't be tagged", () => {
+		expect(() =>
+			arg.tagged({
+				description: "",
+				kinds: {
+					message: message as never,
+					word: arg.word({ description: "" }),
+				},
+			}),
+		).toThrow("tagged: message (message) resolves after parsing");
+	});
+
 	it("can't be refined", () => {
 		expect(() =>
 			arg.refine(message as never, { parse: () => 1, error: "" }),
