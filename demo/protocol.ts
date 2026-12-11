@@ -13,7 +13,7 @@ export type LogEntry = {
 	text: string;
 };
 
-export type ModalData = {
+type ModalData = {
 	custom_id: string;
 	title: string;
 	components: Component[];
@@ -30,7 +30,7 @@ export type StepOutcome = {
 
 export type SideState = {
 	label: string;
-	/** the git ref, or "working tree" */
+	/** "<ref> (<commit>)", or "working tree" */
 	ref: string;
 	status: "starting" | "ready" | "error";
 	error?: string;

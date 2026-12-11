@@ -25,6 +25,7 @@ import {
 } from "./flow.ts";
 import {
 	allComponents,
+	buttonText,
 	COMPONENT,
 	findButton,
 	findSelect,
@@ -33,7 +34,7 @@ import {
 	type Names,
 	type ViewMessage,
 } from "./view.ts";
-import { buildSlashOptions, type SlashCommandDef } from "./slash.ts";
+import { buildSlashOptions, OPTION, type SlashCommandDef } from "./slash.ts";
 
 /** The world when a flow doesn't set one: an owner, an admin and a member in #general. */
 export const DEFAULT_WORLD: World = {
@@ -47,15 +48,15 @@ export const DEFAULT_WORLD: World = {
 	],
 };
 
-export type EntityKind = "user" | "channel" | "role" | "mentionable";
+type EntityKind = "user" | "channel" | "role" | "mentionable";
 
-/** What a slash option of this type names (6 user, 7 channel, 8 role, 9 mentionable). */
+/** What a slash option of this type (user, channel, role, mentionable) names. */
 export function optionKind(type: number): EntityKind {
-	return type === 7
+	return type === OPTION.CHANNEL
 		? "channel"
-		: type === 8
+		: type === OPTION.ROLE
 			? "role"
-			: type === 9
+			: type === OPTION.MENTIONABLE
 				? "mentionable"
 				: "user";
 }
@@ -349,12 +350,7 @@ export class FlowSession {
 			const [kind = "", ...rest] = n.split(":");
 			const name = rest.join(":");
 			names[id] = {
-				kind:
-					kind === "thread" || kind === "dm"
-						? "channel"
-						: kind === "user" && name === "bot"
-							? "user"
-							: kind,
+				kind: kind === "thread" || kind === "dm" ? "channel" : kind,
 				name:
 					kind === "user" && name === "bot"
 						? this.discord.botUser.username
@@ -711,13 +707,13 @@ export class FlowSession {
 		return { values, resolved };
 	}
 
-	/** The slash option type (user 6, channel 7, role 8) of an id, for `resolved`. */
+	/** The slash option type (user, channel or role) of an id, for `resolved`. */
 	private optionType(id: string): number {
 		return this.discord.channels.has(id)
-			? 7
+			? OPTION.CHANNEL
 			: this.guild.roles.some((r) => r.id === id)
-				? 8
-				: 6;
+				? OPTION.ROLE
+				: OPTION.USER;
 	}
 
 	private check(e: Expectation, channel: FakeChannel, user: FakeUser) {
@@ -743,7 +739,9 @@ export class FlowSession {
 			)
 				fail(want.ephemeral ? "not ephemeral" : "ephemeral");
 			if (want.buttons) {
-				const labels = text.match(/\[[^\]]*\]/g) ?? [];
+				const labels = allComponents(v.components)
+					.filter((c) => c.type === COMPONENT.BUTTON)
+					.map((b) => `[${buttonText(b)}]`);
 				const expected = want.buttons.map((b) => `[${b}]`);
 				if (JSON.stringify(labels) !== JSON.stringify(expected))
 					fail(

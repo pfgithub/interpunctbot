@@ -92,8 +92,8 @@ for (const entry of fs.readdirSync(path.join(ROOT, "built"), {
 
 const rel = (file: string) =>
 	path.relative(ROOT, file).split(path.sep).join("/");
-// the repository's own TypeScript, not the tests or the build output
-map.filter((file) => /^(src\/|[^/]+\.ts$)/.test(rel(file)));
+// the bot's own TypeScript (src/), not the tests or the build output
+map.filter((file) => rel(file).startsWith("src/"));
 
 fs.writeFileSync(
 	path.join(OUT, "coverage-final.json"),

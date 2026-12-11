@@ -336,7 +336,6 @@ function field(
 	description: string | undefined,
 	input: Component,
 	entities: Entities,
-	ctx: RenderContext,
 ): string {
 	const key = escapeHtml(label ?? input.custom_id ?? "");
 	const name = `name="${key}" data-type="${input.type}"`;
@@ -411,7 +410,6 @@ function field(
 		default:
 			control = `<div class="unknown">input type ${input.type}</div>`;
 	}
-	void ctx;
 	return `<div class="field">${head}${control}</div>`;
 }
 
@@ -426,16 +424,10 @@ export function renderModal(
 			if (c.type === COMPONENT.TEXT_DISPLAY)
 				return `<div class="text-display">${renderMarkdown(c.content ?? "", ctx)}</div>`;
 			if (c.type === COMPONENT.LABEL && c.component)
-				return field(
-					c.label,
-					c.description,
-					c.component,
-					entities,
-					ctx,
-				);
+				return field(c.label, c.description, c.component, entities);
 			if (c.type === COMPONENT.ROW)
 				return (c.components ?? [])
-					.map((x) => field(x.label, undefined, x, entities, ctx))
+					.map((x) => field(x.label, undefined, x, entities))
 					.join("");
 			return `<div class="unknown">component type ${c.type}</div>`;
 		})

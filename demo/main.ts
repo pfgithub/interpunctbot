@@ -120,7 +120,14 @@ process.on("SIGINT", () => void stop());
 process.on("SIGTERM", () => void stop());
 
 log(`starting ${sides.map((s) => `${s.label}: ${s.ref}`).join(", ")}`);
-await demo.start();
-await demo.load(start.flow, start.file);
-const url = await demo.listen(num(args.port, 4321, "port"), "127.0.0.1");
-log(`open ${url}  (Ctrl+C stops it)`);
+try {
+	await demo.start();
+	await demo.load(start.flow, start.file);
+	const url = await demo.listen(num(args.port, 4321, "port"), "127.0.0.1");
+	log(`open ${url}  (Ctrl+C stops it)`);
+} catch (e) {
+	// a bot that didn't start, or the port in use: stop what did start
+	console.error(`demo: ${(e as Error).message}`);
+	await demo.stop();
+	process.exit(1);
+}
