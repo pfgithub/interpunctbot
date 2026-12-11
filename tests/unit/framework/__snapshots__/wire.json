@@ -124,7 +124,7 @@
 					{
 						"type": 1,
 						"name": "remove",
-						"description": "Remove an autodelete or autopublish rule by its number.",
+						"description": "Remove an autodelete or autopublish rule by its number. Find the number with {Command|autodelete li…",
 						"options": [
 							{
 								"type": 3,
@@ -138,7 +138,7 @@
 					{
 						"type": 1,
 						"name": "list",
-						"description": "List this server's autodelete and autopublish rules, with their numbers.",
+						"description": "List this server's autodelete and autopublish rules, with their numbers. Each line shows the rule's…",
 						"options": []
 					}
 				]
@@ -151,11 +151,11 @@
 					{
 						"type": 1,
 						"name": "add",
-						"description": "Automatically publish messages in an announcements channel",
+						"description": "Publish every new message in an announcement channel automatically. {Interpunct} publishes each new…",
 						"options": [
 							{
 								"type": 7,
-								"description": "Channel to delete messages in",
+								"description": "The announcement channel to publish messages from",
 								"required": true,
 								"channel_types": [
 									5

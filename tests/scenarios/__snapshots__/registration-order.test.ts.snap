@@ -10,6 +10,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/autodelete/add",
     "/help/autodelete/list",
     "/help/autodelete/remove",
+    "/help/autopublish/add",
     "/help/buttons/editpanel",
     "/help/buttons/grantrolebtn",
     "/help/buttons/newpanel",
@@ -342,12 +343,13 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/autodelete",
     "/help/autodelete/add",
     "/help/autodelete/add/channel",
-    "/help/autodelete/add/counting",
     "/help/autodelete/add/prefix",
     "/help/autodelete/add/role",
+    "/help/autodelete/add/textonly",
     "/help/autodelete/add/user",
     "/help/autodelete/list",
     "/help/autodelete/remove",
+    "/help/autopublish/add",
     "/help/buttons",
     "/help/buttons/editpanel",
     "/help/buttons/grantrolebtn",
@@ -1447,14 +1449,14 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         "description": "Automatically publish announcements",
         "options": [
           {
-            "description": "Automatically publish messages in an announcements channel",
+            "description": "Publish every new message in an announcement channel automatically.",
             "name": "add",
             "options": [
               {
                 "channel_types": [
                   5,
                 ],
-                "description": "Channel to delete messages in",
+                "description": "The announcement channel to publish messages from",
                 "name": "channel",
                 "required": true,
                 "type": 7,
@@ -1720,6 +1722,10 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     [
       "set managebotrole",
       "/set manage_bot_role",
+    ],
+    [
+      "autopublish add",
+      "/autopublish add",
     ],
     [
       "ping",

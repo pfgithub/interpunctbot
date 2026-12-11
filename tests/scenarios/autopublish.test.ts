@@ -151,14 +151,14 @@ describe("/autopublish", () => {
 			  "name": "autopublish",
 			  "options": [
 			    {
-			      "description": "Automatically publish messages in an announcements channel",
+			      "description": "Publish every new message in an announcement channel automatically.",
 			      "name": "add",
 			      "options": [
 			        {
 			          "channel_types": [
 			            5,
 			          ],
-			          "description": "Channel to delete messages in",
+			          "description": "The announcement channel to publish messages from",
 			          "name": "channel",
 			          "required": true,
 			          "type": 7,

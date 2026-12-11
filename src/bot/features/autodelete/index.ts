@@ -5,6 +5,7 @@
 import { slashGroup, type Feature } from "../../framework";
 import { autopublishCommands } from "./autopublish";
 import { commands } from "./commands";
+import { docsPages } from "./docs";
 import { removedCommands } from "./removed";
 
 export const autodelete: Feature = {
@@ -21,4 +22,5 @@ export const autodelete: Feature = {
 		),
 		slashGroup("autopublish", "Automatically publish announcements"),
 	],
+	docsPages,
 };

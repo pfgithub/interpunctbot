@@ -10,14 +10,22 @@ const add = command({
 	name: "autopublish add",
 	text: false,
 	docs: {
-		page: false,
+		usage: "autopublish add {Required|channel}",
 		description:
-			"Automatically publish messages in an announcements channel",
+			"Publish every new message in an announcement channel automatically. {Interpunct} publishes each new message in the channel to the servers that follow it; messages someone already published are skipped. The rule shows in {Command|autodelete list}; stop it with {Command|autodelete remove}.",
+		extendedDescription: `{Heading|Who can use it}
+Manage Server (or the bot manager role) and Manage Messages. {Interpunct} needs Manage Messages in that channel.`,
+		examples: [
+			{
+				in: "autopublish add channel:#news",
+				out: "These types of messages will be automatically published .\n> To remove this rule, `ip!autodelete remove 1`",
+			},
+		],
 	},
 	errorStyle: "fancy", // libfancy's `× Error:`
 	args: {
 		channel: arg.channel({
-			description: "Channel to delete messages in",
+			description: "The announcement channel to publish messages from",
 			types: [ChannelType.GuildAnnouncement],
 		}),
 	},

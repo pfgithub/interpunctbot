@@ -95,27 +95,59 @@ const addText = command({
 	name: "autodelete add",
 	slash: false, // one subcommand per kind of rule, below
 	docs: {
-		usage: "autodelete add {Required|{Duration}} {Required|{Enum|prefix|user|channel|role}}",
+		usage: "autodelete add {Required|duration} {Required|channel, user, role, prefix or textonly} {Required|target}",
 		description:
-			"create an autodelete rule. autodelete rules will delete messages that match a certain rule, such as those from a specific user or in a specific channel.",
-		extendedDescription: `{UsageSummary|/help/autodelete/add/prefix}
-{UsageSummary|/help/autodelete/add/user}
-{UsageSummary|/help/autodelete/add/channel}
-{UsageSummary|/help/autodelete/add/role}`,
-		examples: [],
+			"Add a rule that deletes certain messages a set time after they're sent. Pick what the rule covers: every message in a channel, from a user, from members with a role, starting with some text, or without links or files in a channel. A server can have 30 rules. The text form takes the time first, then the kind of rule: {Command|autodelete add} 10s channel {Channel|general}.",
+		extendedDescription: `{Heading|Kinds of rule}
+{LinkSummary|/help/autodelete/add/channel}
+{LinkSummary|/help/autodelete/add/user}
+{LinkSummary|/help/autodelete/add/role}
+{LinkSummary|/help/autodelete/add/prefix}
+{LinkSummary|/help/autodelete/add/textonly}
+
+{Heading|Who can use it}
+- The slash form needs Manage Server (or the bot manager role) and Manage Messages. {Interpunct} needs Manage Messages in the rule's channel, or in the server for user, role and prefix rules.
+- The text form needs Manage Server (or the bot manager role) and Manage Channels. {Interpunct} needs Manage Messages in the channel where you use the command.
+
+{Heading|Common problems}
+- "This server has reached its autodelete limit (30)" → remove the rules you don't use with {Command|autodelete remove}, or ask on the support server.`,
+		examples: [
+			{
+				in: "autodelete add 1s channel #auto",
+				out: "{Atmention|you}, {Emoji|success} These types of messages will be automatically deleted after 1 second.\n> To remove this rule, `ip!autodelete remove 1`",
+			},
+			{
+				in: "autodelete add 1s prefix https://tenor.com/",
+				out: "{Atmention|you}, {Emoji|success} These types of messages will be automatically deleted after 1 second.\n> To remove this rule, `ip!autodelete remove 2`",
+			},
+		],
 	},
 	args: {
 		time: arg.duration({
-			description: "How long until the message gets removed",
+			description:
+				"How long after a message is sent to delete it, like 10s, 5m or 1h",
 		}),
 		rule: arg.tagged({
-			description: "What to delete",
+			description:
+				"What the rule covers: channel, user, role, prefix or textonly, then which one",
 			kinds: {
-				prefix: arg.words({ description: "The prefix" }),
-				user: arg.user({ description: "The user" }),
-				channel: arg.channel({ description: "The channel" }),
-				role: arg.role({ description: "The role", fuzzy: true }),
-				textonly: arg.channel({ description: "The channel" }),
+				prefix: arg.words({
+					description:
+						"The text the messages start with, like https://tenor.com/ (upper and lower case must match)",
+				}),
+				user: arg.user({
+					description: "The user or bot whose messages to delete",
+				}),
+				channel: arg.channel({
+					description: "The channel to delete messages in",
+				}),
+				role: arg.role({
+					description: "The role whose members' messages to delete",
+					fuzzy: true,
+				}),
+				textonly: arg.channel({
+					description: "The channel to delete text-only messages in",
+				}),
 			},
 		}),
 	},
@@ -277,10 +309,20 @@ async function prefixOf(ctx: Ctx): Promise<string> {
 const remove = command({
 	name: "autodelete remove",
 	docs: {
-		usage: "autodelete remove #",
-		// the slash description; the rest of the page comes with the docs
-		description: "Remove an autodelete or autopublish rule by its number.",
-		examples: [],
+		usage: "autodelete remove {Required|rule number}",
+		description:
+			"Remove an autodelete or autopublish rule by its number. Find the number with {Command|autodelete list}; the slash form also suggests your rules as you type. Messages already waiting to be deleted are still deleted.",
+		extendedDescription: `{Heading|Who can use it}
+Manage Server or the bot manager role. The text form also needs Manage Channels.
+
+{Heading|Common problems}
+- "Autodelete rule not found?" → the number is wrong, or the rule was already removed. Check {Command|autodelete list}.`,
+		examples: [
+			{
+				in: "autodelete remove 1",
+				out: "{Atmention|you}, {Emoji|success} Autodelete rule removed",
+			},
+		],
 	},
 	errorStyle: "fancy", // libfancy's `× Error:` on slash
 	args: {
@@ -327,8 +369,15 @@ const list = command({
 	docs: {
 		usage: "autodelete list",
 		description:
-			"List this server's autodelete and autopublish rules, with their numbers.",
-		examples: [],
+			"List this server's autodelete and autopublish rules, with their numbers. Each line shows the rule's number (for {Command|autodelete remove}), what it deletes, and the channels where it's paused because {Interpunct} lacks Manage Messages. The list is posted in the channel for everyone to see.",
+		extendedDescription: `{Heading|Who can use it}
+Manage Server or the bot manager role. The text form also needs Manage Channels.`,
+		examples: [
+			{
+				in: "autodelete list",
+				out: "{Atmention|you}, Autodelete Rules:\n`ip!autodelete remove 1` - Remove messages in {Channel|auto} after 1 second\n`ip!autodelete remove 2` - Remove messages starting with !! after 5 minutes",
+			},
+		],
 	},
 	errorStyle: "fancy", // libfancy's `× Error:` on slash
 	args: {},

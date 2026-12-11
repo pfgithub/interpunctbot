@@ -3,28 +3,40 @@
 exports[`custom commands and quote lists > unknown command help fallback > \`ip!autodelete\` (a docs page, not a command) shows the help page 1`] = `
 [
   "<@<user:member>>,  ==== **Autodelete** ====
-Autodelete in inter·punct can be set up to delete messages automatically from a user, in a channel, or starting with a given prefix, after a time period.
+Autodelete rules make <@<user:bot>> delete messages a set time after they\\'re sent. Use them for a channel that clears itself, to tidy up another bot\\'s replies, or to keep a media channel free of chatter. A rule covers one of these\\:
+- every message in a channel
+- every message from one user, or from members with a role
+- every message that starts with some text
+- messages without links or files in a channel
 
-== **Using autodelete rules to create a 3s-delete channel** ==
-**you**: ip!autodelete add 3s channel #3s-delete
-Any messages sent in #3s-delete will be deleted after 3 seconds.
+== **Set it up** ==
+1. Give <@<user:bot>> the Manage Messages permission in the channels the rule will cover \\(Server Settings → Roles, or the channel\\'s permissions\\).
+2. Add a rule with \`ip!autodelete add\`. Say what it covers and how long to wait, like 10s, 5m or 1h.
+3. Check your rules with \`ip!autodelete list\`. Each rule has a number.
+4. To stop a rule, use \`ip!autodelete remove\` with its number.
 
-== **Using autodelete rules to delete bot messages after a certain time period** ==
-**you**: ip!autodelete add 10 seconds user @Mee6
-Any messages sent by @Mee6 will be deleted after 10 seconds.
+For example, to make #3s-delete clear itself, add a channel rule for #3s-delete with the time 3s. To delete @Mee6\\'s messages after 10 seconds, add a user rule for @Mee6 with the time 10s.
 
-== **Using autodelete rules to ban reaction gifs from tenor** ==
-**you**: ip!autodelete add 1 second prefix https\\://tenor.com/
-**you**: https\\://tenor.com/ this message will be deleted
-Note\\: Autodelete rules set to \\<1 second will PM the user of the deleted message.
-
-== **When inter·punct can\\'t delete** ==
-Autodelete needs inter·punct to have the Manage Messages permission in the channel. If it loses it the​re and keeps failing for a few minutes, the rule pauses in that channel and \`ip!autodelete list\` shows it as paused. Give inter·punct Manage Messages again and the rule resumes by itself with the next matching message.
+== **What members see** ==
+Their messages disappear after the time, with no notice. Members with Manage Messages in the channel can keep a message by putting \`{{DoNotDelete}}\` in it. A message that is pinned before its time is up is kept.
 
 == **Commands** ==
-- \`ip!autodelete add <duration eg. 10h 5min> <prefix|user|channel|role>\` — create an autodelete rule. autodelete rules will delete messages that match a certain rule, such as those from a specific user or in a specific channel.
-- \`ip!autodelete list\` — List this server\\'s autodelete and autopublish rules, with their numbers.
-- \`ip!autodelete remove #\` — Remove an autodelete or autopublish rule by its number.
+- \`ip!autodelete add <duration> <channel, user, role, prefix or textonly> <target>\` — Add a rule that deletes certain messages a set time after they\\'re sent. Pick what the rule covers\\: every message in a channel, from a user, from members with a role, starting with some text, or without links or files in a channel. A server can have 30 rules. The text form takes the time first, then the kind of rule\\: \`ip!autodelete add\` 10s channel #general.
+- autodelete add channel: \`ip!help autodelete add channel\` — Delete every message in a channel a set time after it\\'s sent",
+  "- autodelete add user: \`ip!help autodelete add user\` — Delete every message from one user or bot, in every channel, after a set time
+- autodelete add role: \`ip!help autodelete add role\` — Delete every message from members with a role, in every channel, after a set time
+- autodelete add prefix: \`ip!help autodelete add prefix\` — Delete messages that start with certain text, in every channel, after a set time
+- autodelete add textonly: \`ip!help autodelete add textonly\` — Delete messages without links, files or embeds in a channel after a set time
+- \`ip!autodelete list\` — List this server\\'s autodelete and autopublish rules, with their numbers. Each line shows the rule\\'s number \\(for \`ip!autodelete remove\`\\), what it deletes, and the channels whe​re it\\'s paused because <@<user:bot>> lacks Manage Messages. The list is posted in the channel for every​one to see.
+- \`ip!autodelete remove <rule number>\` — Remove an autodelete or autopublish rule by its number. Find the number with \`ip!autodelete list\`; the slash form also suggests your rules as you type. Messages already waiting to be deleted are still deleted.
+- \`ip!autopublish add <channel>\` — Publish every new message in an announcement channel automatically. <@<user:bot>> publishes each new message in the channel to the servers that follow it; messages someone already published are skipped. The rule shows in \`ip!autodelete list\`; stop it with \`ip!autodelete remove\`.
+
+== **Common problems** ==
+- Nothing is deleted\\: <@<user:bot>> needs Manage Messages in that channel. If it\\'s missing for a few minutes, the rule pauses in that channel and \`ip!autodelete list\` shows it as paused. Give <@<user:bot>> Manage Messages again and the rule resumes by itself with the next matching message.
+- Old messages stay\\: a rule only deletes messages sent after you add it.
+- A user, role or prefix rule deletes in every channel. To limit a rule to one channel, use a channel rule.",
+  "- Messages that were already waiting to be deleted are still deleted after you remove a rule.
+- "This server has reached its autodelete limit"\\: a server can have 30 rules \\(autopublish rules count too\\). Remove the ones you don\\'t use, or ask on the support server\\: <https://interpunct.info/support>
 
 **Full Help**: <https://interpunct.info/help/autodelete?syntax=text>",
 ]

@@ -207,7 +207,7 @@ describe("autodelete (text)", () => {
 			const add = (rest: string) =>
 				say(s.config, s.owner, "ip!autodelete add " + rest);
 			expect(await add("soon channel #auto")).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete add <duration eg. 10h 5min> <prefix|user|channel|role>\`
+				"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete add <duration> <channel, user, role, prefix or textonly> <target>\`
 				I need a length of time he​re, like 10s, 5m or 1h.
 
 				More info\\: - Times: \`ip!help /arg/duration\` — Give a length of time, like 10s, 5m or 1h 30m.
@@ -216,7 +216,7 @@ describe("autodelete (text)", () => {
 			`);
 			expect(await add("1s everything")).toMatchInlineSnapshot(`
 				"<@<user:owner>>, <:error:<id>> Expected prefix | user | channel | role | textonly, got everything
-				Usage: \`ip!autodelete add <duration eg. 10h 5min> <prefix|user|channel|role>\`
+				Usage: \`ip!autodelete add <duration> <channel, user, role, prefix or textonly> <target>\`
 				Pick one of the options listed above.
 
 				More info\\: - Choices: \`ip!help /arg/enum\` — Pick one of a command\\'s listed options.
@@ -224,7 +224,7 @@ describe("autodelete (text)", () => {
 				> Error Details: <https://interpunct.info/arg/enum/not-found>"
 			`);
 			expect(await add("1s channel")).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete add <duration eg. 10h 5min> <prefix|user|channel|role>\`
+				"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete add <duration> <channel, user, role, prefix or textonly> <target>\`
 				I need a channel he​re. Type # and pick the channel, or use its ID.
 
 				More info\\: - Channels: \`ip!help /arg/channel\` — Give a channel by mentioning it or by its ID.
@@ -232,7 +232,7 @@ describe("autodelete (text)", () => {
 				> Error Details: <https://interpunct.info/arg/channel/not-found>"
 			`);
 			expect(await add("1s textonly nowhere")).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete add <duration eg. 10h 5min> <prefix|user|channel|role>\`
+				"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete add <duration> <channel, user, role, prefix or textonly> <target>\`
 				I need a channel he​re. Type # and pick the channel, or use its ID.
 
 				More info\\: - Channels: \`ip!help /arg/channel\` — Give a channel by mentioning it or by its ID.
@@ -240,7 +240,7 @@ describe("autodelete (text)", () => {
 				> Error Details: <https://interpunct.info/arg/channel/not-found>"
 			`);
 			expect(await add("1s user")).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete add <duration eg. 10h 5min> <prefix|user|channel|role>\`
+				"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete add <duration> <channel, user, role, prefix or textonly> <target>\`
 				I need a user he​re. Type @ and pick them, or use their user ID.
 
 				More info\\: - Users: \`ip!help /arg/user\` — Give a user by mentioning them or by their ID.
@@ -248,7 +248,7 @@ describe("autodelete (text)", () => {
 				> Error Details: <https://interpunct.info/arg/user/not-found>"
 			`);
 			expect(await add("1s role nobody here")).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete add <duration eg. 10h 5min> <prefix|user|channel|role>\`
+				"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete add <duration> <channel, user, role, prefix or textonly> <target>\`
 				I can\\'t find that role. Mention it, type its exact name, or use its ID.
 
 				More info\\: - Roles: \`ip!help /arg/role\` — Give a role by mentioning it, by its name, or by its ID.
@@ -271,7 +271,7 @@ describe("autodelete (text)", () => {
 				),
 			).toMatchInlineSnapshot(`
 				"<@<user:owner>>, <:error:<id>> Expected prefix | user | channel | role | textonly, got 3
-				Usage: \`ip!autodelete add <duration eg. 10h 5min> <prefix|user|channel|role>\`
+				Usage: \`ip!autodelete add <duration> <channel, user, role, prefix or textonly> <target>\`
 				Pick one of the options listed above.
 
 				More info\\: - Choices: \`ip!help /arg/enum\` — Pick one of a command\\'s listed options.
@@ -445,7 +445,7 @@ describe("autodelete (text)", () => {
 			const s = setup();
 			expect(await say(s.config, s.owner, "ip!autodelete remove first"))
 				.toMatchInlineSnapshot(`
-					"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete remove #\`
+					"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete remove <rule number>\`
 					I need a number he​re, written with digits, like 25.
 
 					More info\\: - Numbers: \`ip!help /arg/number\` — Give a number, like 25.
@@ -454,7 +454,7 @@ describe("autodelete (text)", () => {
 				`);
 			expect(await say(s.config, s.owner, "ip!autodelete remove"))
 				.toMatchInlineSnapshot(`
-					"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete remove #\`
+					"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete remove <rule number>\`
 					I need a number he​re, written with digits, like 25.
 
 					More info\\: - Numbers: \`ip!help /arg/number\` — Give a number, like 25.
