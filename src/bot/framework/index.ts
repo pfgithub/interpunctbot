@@ -8,7 +8,7 @@ export type { Install, Localizations } from "./command";
 export type { Ctx } from "./context";
 export { embed } from "./embed";
 export type { Embed } from "./embed";
-export { docsError } from "./docs";
+export { docsError, docsUsage } from "./docs";
 export { element } from "./elements";
 export type { Element, Update } from "./elements";
 export { UserError } from "./errors";

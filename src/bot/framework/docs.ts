@@ -108,16 +108,35 @@ export function usageErrorText(
 export async function docsError(ctx: Ctx, path: string): Promise<Response> {
 	const page = ctx.docs.page(path);
 	if (!page) throw new Error("no docs page " + path);
-	const prefix = ctx.guild ? await ctx.guild.settings.getPrefix() : "";
 	return fail(
 		raw(
-			ctx.docs.toDiscord(page.description, {
-				slash: ctx.surface !== "text",
-				prefix,
-			}) +
+			(await pageText(ctx, page.description)) +
 				"\n\n> More Info: <https://interpunct.info" +
 				path.replace(/ /g, "-") +
 				">",
 		),
 	);
+}
+
+/**
+ * Info.docs(path, "usage"): an error answer that is a command page's usage line, with a
+ * link to the page (randomword's text form given a word).
+ */
+export async function docsUsage(ctx: Ctx, path: string): Promise<Response> {
+	const page = ctx.docs.page(path);
+	if (!page) throw new Error("no docs page " + path);
+	return fail(
+		raw(
+			"Usage: " +
+				(await pageText(ctx, page.usage)) +
+				" (<https://interpunct.info" +
+				path.replace(/ /g, "-") +
+				">)",
+		),
+	);
+}
+
+async function pageText(ctx: Ctx, dg: string): Promise<string> {
+	const prefix = ctx.guild ? await ctx.guild.settings.getPrefix() : "";
+	return ctx.docs.toDiscord(dg, { slash: ctx.surface !== "text", prefix });
 }

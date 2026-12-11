@@ -400,7 +400,7 @@ interface Ctx {
 }
 ```
 
-`docsError(ctx, path)` is `Info.docs(path, "error")`: an error answer that is an `/errors/…` page's summary, rendered for the surface with the server's prefix, and a link to the page (G7's `autoban add` with no words).
+`docsError(ctx, path)` is `Info.docs(path, "error")`: an error answer that is an `/errors/…` page's summary, rendered for the surface with the server's prefix, and a link to the page (G7's `autoban add` with no words). `docsUsage(ctx, path)` is `Info.docs(path, "usage")`: `Usage: <the page's usage> (<link>)` (B2.3, randomword's text form given a word).
 
 `DiscordFacade` is a small, typed wrapper over `core.api`; B1 has `send` and `react`, B2.2 added `createChannel` and `fetchChannel`, B2.3 `removeReaction` (someone's reaction) and `typing`, and it grows with each port (edit, delete, bulk delete, create/edit channel, roles, ban, fetch message/member, DM: whatever the port needs, no more). It is the one place that talks to Discord, so the edge refusal metric and the fake Discord see every call. `GuildSettings` has what the framework reads (prefix, manage-bot role, fun, command errors); a feature reads and writes its own settings through its `storage.ts`. No feature imports `client`, `core`, `globalKnex` or `Database` directly. `ctx.schedule` (B2.2) queues a timed event; `ctx.collect` (B2.3) starts a transient collector (2.11); `ctx.user.name` is the username on interactions. `followUp`, cancelling timed events and a logger come with their first users.
 

@@ -1,14 +1,16 @@
-// src/bot/framework/docs.ts docsError: an /errors/… page's summary as the answer.
+// src/bot/framework/docs.ts docsError and docsUsage: a page's summary or usage as the answer.
 
 import { describe, expect, it } from "vitest";
-import { docsError } from "../../../src/bot/framework/docs";
+import { docsError, docsUsage } from "../../../src/bot/framework/docs";
 import { testCtx } from "../../../src/bot/framework/testing";
 
 const docs = {
 	page: (path: string) =>
 		path === "/errors/thing broke"
 			? { usage: "", description: "Try {Command|thing}." }
-			: undefined,
+			: path === "/help/fun/thing"
+				? { usage: "{Command|thing}", description: "" }
+				: undefined,
 	toDiscord: (dg: string, opts: { slash: boolean; prefix: string }) =>
 		dg.replace(
 			/\{Command\|(.*?)\}/g,
@@ -41,6 +43,22 @@ describe("docsError", () => {
 	it("a missing page is a programming error", async () => {
 		await expect(docsError(testCtx({ docs }), "/nope")).rejects.toThrow(
 			"no docs page /nope",
+		);
+	});
+});
+
+describe("docsUsage", () => {
+	it("the command's usage and a link", async () => {
+		const r = await docsUsage(
+			testCtx({
+				surface: "text",
+				docs,
+				settings: { getPrefix: async () => "ip!" },
+			}),
+			"/help/fun/thing",
+		);
+		expect(r.kind === "error" && r.error.text.markdown).toBe(
+			"Usage: ip!thing (<https://interpunct.info/help/fun/thing>)",
 		);
 	});
 });
