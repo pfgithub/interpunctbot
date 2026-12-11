@@ -5,7 +5,7 @@ import { setEditInterval } from "../editInterval";
 import Info from "../Info";
 import * as discord from "discord.js";
 import * as nr from "../NewRouter";
-import { stripMentions } from "./channelmanagement";
+import { stripMentions } from "../lib/text";
 import { a, AP } from "./argumentparser";
 import "./fun/gamelibgames";
 import "./fun/goi";

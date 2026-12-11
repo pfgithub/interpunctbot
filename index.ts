@@ -23,7 +23,7 @@ import { globalConfig } from "./src/config";
 import Database from "./src/Database";
 import Info from "./src/Info";
 import * as nr from "./src/NewRouter";
-import { sendPinBottom } from "./src/commands/channelmanagement";
+import { sendPinBottom } from "./src/commands/pinbottom";
 
 import * as SlashCommandManager from "./src/SlashCommandManager";
 import { framework, textMessageOf } from "./src/bot/framework/runtime";
