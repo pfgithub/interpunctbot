@@ -79,11 +79,11 @@ Status: `todo`, `running` (session), `review`, `merged`, `blocked`.
 
 Dependabot opens one PR per major npm update; these are the majors it found on 2026-12-11 that need real work, each a task:
 
-| id  | task                                                                                                                           | status                                                                |
-| --- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| U1  | `@discordjs/ws` 1 → 2 and `undici` 6 → 8 (the edge and transport); after M1 merges                                             | running (`session_01UbiTY1BX7cNrwsm7GvpwhT`)                          |
-| U2  | TypeScript 5.9 → 7 and vitest/`@vitest/coverage-v8` 4 → 5; in Stage D, when few sessions run                                   | todo                                                                  |
-| U3  | `actions/upload-pages-artifact` 3 → 5 and `actions/deploy-pages` 4 → 5, with a manual Pages run (only a deploy exercises them) | done (upload with include-hidden-files; CI exercises the upload step) |
+| id  | task                                                                                                                           | status                                                                 |
+| --- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| U1  | `@discordjs/ws` 1 → 2 and `undici` 6 → 8 (the edge and transport); after M1 merges                                             | in review (`session_01UbiTY2xmTB5hZuykKnJxvm`; worker done at 02e7dd3) |
+| U2  | TypeScript 5.9 → 7 and vitest/`@vitest/coverage-v8` 4 → 5; in Stage D, when few sessions run                                   | todo                                                                   |
+| U3  | `actions/upload-pages-artifact` 3 → 5 and `actions/deploy-pages` 4 → 5, with a manual Pages run (only a deploy exercises them) | done (upload with include-hidden-files; CI exercises the upload step)  |
 
 ### Stage B (after A2)
 
@@ -93,18 +93,18 @@ Port plan details: `plans/framework.md` §3 (whole top-level commands/prefixes p
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | B1   | Build the framework under `src/bot/framework/`                                                                                                                                                                                                                                                                | merged (review: better, after fixes)                                                         |
 | B2.1 | All of `/autodelete` (slash; `text: false`, the text forms go to G1), with its known bugs (3, 16, 17, 20, 21)                                                                                                                                                                                                 | in review (`session_01UbiTY1gpyhTCSAtg4atg6v`; worker done at 1163b2c; merges main after C0) |
-| B3   | Dispatcher: `messageCreate`, reactions, transient collectors on the `@discordjs/core` adapter. After C0                                                                                                                                                                                                       | todo                                                                                         |
-| B2.2 | Ticket creation (`CREATETICKET`). After C0                                                                                                                                                                                                                                                                    | todo                                                                                         |
+| B3   | Dispatcher: `messageCreate`, reactions, transient collectors on the `@discordjs/core` adapter. After C0                                                                                                                                                                                                       | running (`session_01UbiTY3hJ4g2RT7i6cCmXEb`)                                                 |
+| B2.2 | Ticket creation (`CREATETICKET`). After C0                                                                                                                                                                                                                                                                    | running (`session_01UbiTXzzteczhQYs1tXd8PE`)                                                 |
 | B2.3 | All of `/play` and the game prefixes (`GAME`, `NONE`, `boo_btn`, `TESTSAFEMODE`, `fancylib`): every button game, RPS, trivia, randomword, goi; games → `elements`; calculator player check; **finish battleship**; game metrics (started/finished per type, abandoned, median length: M1 follow-up). After B3 | todo                                                                                         |
 
 ### Stage C
 
-| id                      | task                                                                                           | status                                                                 |
-| ----------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| C0                      | Mechanical split of the shared files (pure moves), `plans/framework.md` §3.2. After A3, A4, B1 | in review (`session_01UbiTXzoEf9EEJkKYK6aXsW`; worker done at b721715) |
-| Wave 1 (after C0, B2.1) | G7, G8, G11                                                                                    | todo                                                                   |
-| Wave 2 (after B2.2, B3) | G1, G4, G5, G9, G10                                                                            | todo                                                                   |
-| Wave 3 (after B2.3)     | G3, G6                                                                                         | todo                                                                   |
+| id                      | task                                                                                           | status                 |
+| ----------------------- | ---------------------------------------------------------------------------------------------- | ---------------------- |
+| C0                      | Mechanical split of the shared files (pure moves), `plans/framework.md` §3.2. After A3, A4, B1 | merged (review BETTER) |
+| Wave 1 (after C0, B2.1) | G7, G8, G11                                                                                    | todo                   |
+| Wave 2 (after B2.2, B3) | G1, G4, G5, G9, G10                                                                            | todo                   |
+| Wave 3 (after B2.3)     | G3, G6                                                                                         | todo                   |
 
 Every port: whole top-level commands/prefixes; its known bugs (list below); docs entries from `plans/docs-content.md` per `plans/docs-style.md`; independent review (better/same/worse).
 
@@ -137,6 +137,8 @@ Every port: whole top-level commands/prefixes; its known bugs (list below); docs
 - Battleship listed in help but unplayable (DOC1). Owner: B2.3 (finishing it), hide until then is not needed.
 - The recorded purge text example captures the progress message, not the final reply (DOC1). Owner: G8.
 - Old per-server message log files (DOC1): not a gap. Production is a new VM and nothing writes log files any more (owner, 2026-12-11). G11 removes the dead log-file code (`logging.ts` unlink, the `statePath("logs")` comment, the `interpunct/logs` StateDirectory entry). No code that deletes folders.
+- Not in C0's ownership table: `fancy/user/commands/play/rock_paper_scissors.ts`, `fancy/user/persistent/rock_paper_scissors.ts`, `fun/goi.json` → B2.3. `fun/scp.md` is unreferenced → D1 deletes it (C0 review).
+- Registration pin test doesn't pin the game registry: add `Object.keys(games)` to `dump-registration.cjs` (C0 review). Owner: B2.3.
 - `src/stats.ts` `configured()` reads every `guilds` row every 15 min (~300 ms, ~70 MB heap at 300k rows): filter default rows in SQL (M1 review). Owner: G7 (settings).
 - `tests/scenarios/monitoring.test.ts` checks metric names only: also check dashboard label selectors against the fixture, so a label typo fails CI and not just the VM test (M1 review). Owner: U1.
 - Edge relay: the onRender collector and its intervals aren't removed on close; a callback refused later counts as `unanswered` (M1 review nits). Owner: U1.
@@ -171,7 +173,7 @@ Every known bug found so far gets fixed, each by the task that owns the code: pi
 19. Some fuzzy role matches also show the "exact same name" help text — the group owning role arguments (G6)
 20. Text argument "2 days 3 things" drops the 3 — framework (B2.1 or a framework task)
 21. Duration suggestions for "1h 2" drop the "1h" — B2.1
-22. `Database.addError` is a no-op called four times: remove — C0 (index.ts split) or D1
+22. `Database.addError` is a no-op called four times: remove — D1 (C0 kept moves pure)
 
 - `tests/scenarios/data-deletion.test.ts` "rejoining before the delay cancels the deletion" timed out (20 s) once on Postgres under full-suite load; passed alone (B1 review). Same file as the A4 note.
 

@@ -1,0 +1,180 @@
+import * as Discord from "discord.js";
+import { Routes } from "discord.js";
+import * as d from "discord-api-types/v10";
+import client, { guildState } from "../../bot";
+import Database from "../Database";
+import { autodeleteAllowed } from "../autodeletePause";
+import {
+	cancelAllEventsForSearch,
+	queueEvent,
+} from "../fancy/lib/TimedEventsAt2";
+import { discordErrorCode, reportError } from "../fancy/lib/report_error";
+import { countEvent } from "../usage";
+
+/**
+ * Whether the bot may delete a message by `authorId` in `channelId` now, from our own guild
+ * state (src/transport/guilds.ts: roles, overwrites, the bot's roles). Its own messages need
+ * no permission; unknown means yes.
+ */
+function botCanDelete(channelId: string, authorId: string): boolean {
+	if (authorId === client.user?.id) return true;
+	const perms = guildState.botPermissionsFor(channelId);
+	if (perms === undefined) return true;
+	const need =
+		Discord.PermissionFlagsBits.ManageMessages |
+		Discord.PermissionFlagsBits.ViewChannel;
+	return (perms & need) === need;
+}
+
+/**
+ * Autodelete rules (`ip!autodelete`), on the raw MESSAGE_CREATE: the rule matching reads the
+ * payload (channel, author, content, attachments, the member's roles), permissions come from
+ * our own guild state. Any guild message, the bot's own and webhooks' included.
+ */
+async function applyAutodelete(
+	msg: d.GatewayMessageCreateDispatchData,
+): Promise<void> {
+	const guildId = msg.guild_id;
+	if (!guildId) return;
+	const db = new Database(guildId);
+	const autodelete = await db.getAutodelete();
+	if (autodelete.rules.length === 0) return;
+	const memberRoles = msg.member?.roles; // undefined for webhook messages: they have no roles
+
+	for (const rule of autodelete.rules) {
+		let deleteMsg = false;
+		if (rule.type === "channel" && msg.channel_id === rule.channel) {
+			deleteMsg = true;
+		} else if (
+			rule.type === "textonly" &&
+			msg.channel_id === rule.channel
+		) {
+			if (
+				!msg.author.bot &&
+				msg.attachments.length === 0 &&
+				(msg.components ?? []).length === 0 &&
+				msg.embeds.length === 0 &&
+				!(
+					msg.content.includes("http://") ||
+					msg.content.includes("https://")
+				)
+			) {
+				deleteMsg = true;
+			}
+		} else if (rule.type === "user" && msg.author.id === rule.user) {
+			deleteMsg = true;
+		} else if (
+			rule.type === "prefix" &&
+			msg.content.startsWith(rule.prefix)
+		) {
+			deleteMsg = true;
+		} else if (rule.type === "role" && memberRoles?.includes(rule.role)) {
+			deleteMsg = true;
+		} else if (
+			rule.type === "counting" &&
+			msg.channel_id === rule.channel
+		) {
+			// TODO counting
+		}
+		const apply_to_only = rule.apply_roles?.include_only || [];
+		const exclude_roles = rule.apply_roles?.exclude || [];
+
+		if (deleteMsg) {
+			const has_exclude = exclude_roles.some((v) =>
+				memberRoles?.includes(v),
+			);
+			const has_apto = apply_to_only.some((v) =>
+				memberRoles?.includes(v),
+			);
+			if (!has_apto && apply_to_only.length > 0) deleteMsg = false;
+			if (has_exclude) deleteMsg = false;
+		}
+		if (!deleteMsg) continue;
+
+		countEvent("autodelete", rule.type, guildId);
+		// these rule types decide on the message's text (Message Content intent)
+		if (rule.type === "prefix")
+			countEvent("message_content", "autodelete_prefix", guildId);
+		if (rule.type === "textonly")
+			countEvent("message_content", "autodelete_textonly", guildId);
+		if (typeof rule.duration === "number") {
+			// {{DoNotDelete}} from someone with Manage Messages in the channel (webhooks: yes)
+			const authorPerms = memberRoles
+				? guildState.permissionsFor(
+						msg.channel_id,
+						msg.author.id,
+						memberRoles,
+					)
+				: undefined;
+			const authorManagesMessages =
+				authorPerms === undefined ||
+				(authorPerms & Discord.PermissionFlagsBits.ManageMessages) !==
+					0n;
+			if (
+				msg.content.includes("{{DoNotDelete}}") &&
+				authorManagesMessages
+			) {
+				// bypass rule
+				countEvent(
+					"message_content",
+					"autodelete_donotdelete",
+					guildId,
+				);
+			} else if (
+				await autodeleteAllowed(
+					db,
+					guildId,
+					rule,
+					msg.channel_id,
+					botCanDelete(msg.channel_id, msg.author.id),
+				)
+			) {
+				await queueEvent(
+					{
+						for_guild: guildId,
+						search: "AUTODELETE:" + msg.id,
+						content: {
+							kind: "delete_message",
+							channel_id: msg.channel_id,
+							message_id: msg.id,
+						},
+					},
+					rule.duration,
+				);
+			}
+		} else if (rule.duration.type === "autoreact") {
+			// TODO
+		} else if (rule.duration.type === "autopublish") {
+			try {
+				await client.rest.post(
+					Routes.channelMessageCrosspost(msg.channel_id, msg.id),
+				);
+			} catch (e) {
+				// 40033: someone already published it
+				if (discordErrorCode(e) !== 40033) throw e;
+			}
+		}
+	}
+}
+
+// 'edit message' is also emitted when pinned messages update so we can use that instead
+export function cancelAutodeleteOnPin(
+	msg: d.GatewayMessageCreateDispatchData,
+): void {
+	if (msg.guild_id == null) return;
+	const guild_id = msg.guild_id;
+	if (msg.type === d.MessageType.ChannelPinnedMessage) {
+		if (msg.message_reference != null) {
+			cancelAllEventsForSearch(
+				"AUTODELETE:" + msg.message_reference.message_id,
+			).catch((e) => {
+				reportError(guild_id, "CancelPin", e, {
+					channel_id: msg.channel_id,
+					message_id: msg.message_reference?.message_id,
+				});
+			});
+		}
+	}
+}
+
+export { applyAutodelete };
