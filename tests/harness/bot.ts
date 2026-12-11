@@ -10,6 +10,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import type { Knex } from "knex";
 import { afterAll, afterEach, beforeAll, expect } from "vitest";
 import { FakeDiscord } from "./fake-discord";
 
@@ -453,6 +454,14 @@ export async function startBot(
  * and prints the bot's output when a test fails.
  */
 /** A JSON column's value: SQLite returns the text, Postgres the parsed value. */
+/**
+ * A connection pool to the bot's database, for a test that needs more than `query` (e.g. a
+ * transaction held open while the bot works). The caller destroys it.
+ */
+export function openDb(bot: BotProcess): Knex {
+	return require_("knex")(knexConfig(bot.dbPath));
+}
+
 export function dbJson<T = any>(value: unknown): T {
 	return (typeof value === "string" ? JSON.parse(value) : value) as T;
 }
