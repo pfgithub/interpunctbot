@@ -56,10 +56,12 @@ export interface Ctx {
 	readonly discord: DiscordFacade;
 	/** Persistent elements' storage, used by `element.create`. */
 	readonly elements: ElementStore;
+	/** Docs pages, for answers that quote one (docsError) */
+	readonly docs: DocsLookup;
 	now(): number;
 }
 
-/** Docs pages (DG markup until Phase 5), for argument errors. */
+/** Docs pages (DG markup until Phase 5), for argument errors and docsError. */
 export interface DocsLookup {
 	page(path: string): { usage: string; description: string } | undefined;
 	toDiscord(dg: string, opts: { slash: boolean; prefix: string }): string;
@@ -110,6 +112,7 @@ export function makeCtx(
 		guilds: runtime.guilds,
 		discord: runtime.discord,
 		elements: runtime.elements,
+		docs: runtime.docs,
 		now: () => runtime.now(),
 	};
 }

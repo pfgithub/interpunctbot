@@ -3,7 +3,7 @@
 
 import { GuildState } from "../../transport/guilds";
 import type { Core } from "../../transport/core";
-import type { Ctx, GuildSettings, Surface } from "./context";
+import type { Ctx, DocsLookup, GuildSettings, Surface } from "./context";
 import type { ElementStore } from "./elements";
 import type { Msg } from "./message";
 
@@ -40,6 +40,8 @@ export function testCtx(
 		guilds?: GuildState;
 		settings?: Partial<GuildSettings>;
 		elements?: ElementStore;
+		/** default: no pages */
+		docs?: DocsLookup;
 		now?: number;
 	} = {},
 ): TestCtx {
@@ -75,6 +77,7 @@ export function testCtx(
 					throw new Error("testCtx: pass `elements` to use elements");
 				},
 			}),
+		docs: opts.docs ?? { page: () => undefined, toDiscord: (dg) => dg },
 		now: () => opts.now ?? 0,
 		sent,
 		reactions,

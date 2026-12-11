@@ -387,9 +387,12 @@ interface Ctx {
 	guilds: GuildLookup; // read-only GuildState: names, roles, channels, permissions
 	discord: DiscordFacade; // the REST calls handlers make
 	elements: ElementStore; // for element.create
+	docs: DocsLookup; // docs pages, for docsError (G7)
 	now(): number;
 }
 ```
+
+`docsError(ctx, path)` is `Info.docs(path, "error")`: an error answer that is an `/errors/…` page's summary, rendered for the surface with the server's prefix, and a link to the page (G7's `autoban add` with no words).
 
 `DiscordFacade` is a small, typed wrapper over `core.api`; B1 has `send` and `react`, and it grows with each port (edit, delete, bulk delete, create/edit channel, roles, ban, fetch message/member, DM: whatever the port needs, no more). It is the one place that talks to Discord, so the edge refusal metric and the fake Discord see every call. `GuildSettings` has what the framework reads (prefix, manage-bot role, fun, command errors); a feature reads and writes its own settings through its `storage.ts`. No feature imports `client`, `core`, `globalKnex` or `Database` directly. `followUp`, `schedule`/`cancel` and a logger come with their first users.
 
