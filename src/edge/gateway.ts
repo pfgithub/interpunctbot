@@ -118,20 +118,11 @@ type GatewayBot = {
 	};
 };
 
-export type GatewayRelayStats = {
-	connections: number;
-	refusedSends: Map<string, number>;
-};
-
 export function createGatewayRelay(opts: GatewayRelayOptions): {
 	server: net.Server;
-	stats: GatewayRelayStats;
 } {
 	const log = opts.log ?? ((line) => logger.info(line));
-	const stats: GatewayRelayStats = {
-		connections: 0,
-		refusedSends: new Map(),
-	};
+	let connections = 0;
 	const rest = new REST({ api: opts.upstream }).setToken(opts.token);
 	const interactions = opts.interactions ?? new InteractionTracker();
 	const guilds = new GuildCounter();
@@ -185,17 +176,13 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 	const memberRequests = new Map<string, number[]>();
 
 	const refuse = (reason: string) => {
-		stats.refusedSends.set(
-			reason,
-			(stats.refusedSends.get(reason) ?? 0) + 1,
-		);
 		log("edge: refused gateway " + reason);
 		metrics.refused.inc({ reason: "gateway" });
 	};
 
 	const server = net.createServer((sock) => {
-		stats.connections++;
-		metrics.botConnections.set({}, stats.connections);
+		connections++;
+		metrics.botConnections.set({}, connections);
 		let manager: WebSocketManager | undefined;
 		let shardIds: number[] = [];
 		let intents = 0;
@@ -246,8 +233,8 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 		sock.on("error", () => sock.destroy());
 		sock.on("close", () => {
 			closed = true;
-			stats.connections--;
-			metrics.botConnections.set({}, stats.connections);
+			connections--;
+			metrics.botConnections.set({}, connections);
 			for (const id of shardIds) {
 				metrics.shardReady.set({ shard: String(id) }, 0);
 				guilds.forgetShard(id);
@@ -455,5 +442,5 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 		for (const t of timers) clearInterval(t);
 		guilds.close();
 	});
-	return { server, stats };
+	return { server };
 }

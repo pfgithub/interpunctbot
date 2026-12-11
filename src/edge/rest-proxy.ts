@@ -40,14 +40,6 @@ const DROP_HEADERS = new Set([
 	"authorization",
 ]);
 
-export type RestProxyStats = {
-	/** refused requests by reason and route template (never message content) */
-	refused: Map<string, number>;
-	/** messages whose pings were dropped because of the mention cap */
-	mentionsCapped: number;
-	forwarded: number;
-};
-
 export type RestProxyOptions = {
 	/** e.g. https://discord.com/api (no trailing slash, no version) */
 	upstream: string;
@@ -140,13 +132,7 @@ export function rewriteMultipart(
 
 export function createRestProxy(opts: RestProxyOptions): {
 	server: http.Server;
-	stats: RestProxyStats;
 } {
-	const stats: RestProxyStats = {
-		refused: new Map(),
-		mentionsCapped: 0,
-		forwarded: 0,
-	};
 	const log = opts.log ?? ((line) => logger.info(line));
 	const count = (
 		reason: string,
@@ -154,7 +140,6 @@ export function createRestProxy(opts: RestProxyOptions): {
 		method: string,
 	) => {
 		const key = `${reason}: ${method} ${typeof m === "string" ? m : m.route.template}`;
-		stats.refused.set(key, (stats.refused.get(key) ?? 0) + 1);
 		metrics.refused.inc({ reason: refusalClass(reason) });
 		metrics.refusedRoutes.inc({
 			reason: refusalClass(reason),
@@ -245,7 +230,6 @@ export function createRestProxy(opts: RestProxyOptions): {
 				const r = opts.policy.checkMessage(m, payload);
 				if (r.refuse) refusal = r.refuse;
 				if (r.capped) {
-					stats.mentionsCapped++;
 					metrics.mentionsCapped.inc();
 					log(
 						`edge: mention cap reached, pings dropped: ${method} ${m.route.template}`,
@@ -310,7 +294,6 @@ export function createRestProxy(opts: RestProxyOptions): {
 			{ method, route: m.route.template },
 			(performance.now() - sentAt) / 1000,
 		);
-		stats.forwarded++;
 		metrics.restForwarded.inc({
 			status: `${Math.floor(up.statusCode / 100)}xx`,
 		});
@@ -347,5 +330,5 @@ export function createRestProxy(opts: RestProxyOptions): {
 		res.end(respBody);
 	}
 
-	return { server, stats };
+	return { server };
 }
