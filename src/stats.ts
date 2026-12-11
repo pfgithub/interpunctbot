@@ -12,6 +12,7 @@
 // What leaves the database here: counts per code-defined name (feature, table, rule type,
 // usage metric and key). Never ids, names or content.
 
+import type { Knex } from "knex";
 import { globalKnex } from "./db";
 import { log } from "./log";
 import { Gauge } from "./metrics";
@@ -113,17 +114,36 @@ async function configured(): Promise<{
 	features: Map<string, number>;
 	ruleTypes: Map<string, number>;
 }> {
-	const rows: Record<string, unknown>[] = await globalKnex!("guilds").select(
-		"prefix",
-		"autodelete",
-		"ticket",
-		"events",
-		"welcome",
-		"goodbye",
-		"searchablePastebins",
-		"quotes",
-		"nameScreening2",
-	);
+	// only rows that set something: most guilds keep every default, and reading all of them
+	// every 15 minutes is the cost of this function
+	// (callbacks return nothing: a query builder is a thenable)
+	const setText = (col: string) => (q: Knex.QueryBuilder) => {
+		void q.whereNotNull(col).andWhere(col, "<>", "");
+	};
+	const rows: Record<string, unknown>[] = await globalKnex!("guilds")
+		.select(
+			"prefix",
+			"autodelete",
+			"ticket",
+			"events",
+			"welcome",
+			"goodbye",
+			"searchablePastebins",
+			"quotes",
+			"nameScreening2",
+		)
+		.where((q) => {
+			void q
+				.whereNotIn("prefix", ["", "ip!"])
+				.orWhereNotNull("autodelete")
+				.orWhereNotNull("ticket")
+				.orWhereNotNull("events")
+				.orWhereNotNull("searchablePastebins")
+				.orWhereNotNull("nameScreening2")
+				.orWhere(setText("welcome"))
+				.orWhere(setText("goodbye"))
+				.orWhere(setText("quotes"));
+		});
 	const features = new Map<string, number>(
 		[
 			"prefix",
