@@ -1,6 +1,6 @@
 // Message tools (sendmsg writes and editmsg/updatemsg edit in a Discord modal;
 // viewmsgsource), plus the remaining
-// fun/info commands: vote2, members, userinfo, randomword, inspirobot, stats,
+// fun/info commands: members, userinfo, randomword, inspirobot, stats,
 // time, vdb, notdev.
 
 import { describe, expect, it } from "vitest";
@@ -766,42 +766,6 @@ describe("message tools & info commands", () => {
 			expect(t.discord.redact(r.data.content)).toBe(
 				"<:error:<id>> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.",
 			);
-		});
-	});
-
-	// ---------------------------------------------------------------- vote2
-
-	describe("vote2", () => {
-		it("reacts 👍 👎 on the user's own message", async () => {
-			const s = setup();
-			t.discord.deliverGuild(s.guild);
-			const start = t.discord.mark();
-			const msg = t.discord.userSends(
-				s.general,
-				s.member,
-				"ip!vote2 tabs are better",
-			);
-			await t.discord.waitForCall(
-				(c) =>
-					c.route.endsWith("/reactions/:emoji/@me") &&
-					c.params.emoji === "👎",
-				{ after: start },
-			);
-			expect(msg.reactions.map((r) => r.emoji)).toEqual(["👍", "👎"]);
-			expect(
-				t.discord.callsSince(start, (c) => c.route === POST_MSG),
-			).toEqual([]);
-		});
-
-		it("without a statement shows usage", async () => {
-			const s = setup();
-			t.discord.deliverGuild(s.guild);
-			expect(await run(s.general, s.member, "ip!vote2"))
-				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>, <:error:<id>> Usage: \`ip!vote2 <contraversial statement>\` (<https://interpunct.info/help/fun/vote2>)",
-				]
-			`);
 		});
 	});
 

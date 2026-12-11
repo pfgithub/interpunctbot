@@ -37,7 +37,7 @@ Have the second account watch for actual notifications, not just the text.
 
 - [ ] React 📬 on a ticket invitation posted **before** the restart (invitations can be years old).
 - [ ] Quickrank: react with a rank emoji on an old message.
-- [ ] Click buttons on old messages: a tic-tac-toe game, a panel / grantrolebtn button, a vote2 message.
+- [ ] Click buttons on old messages: a tic-tac-toe game, a panel / grantrolebtn button.
 - [ ] Wait > 1 hour (message cache sweep), repeat one of the above.
 
 ## 4. Permissions and role hierarchy (real Discord enforces them)
