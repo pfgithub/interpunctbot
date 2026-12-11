@@ -580,23 +580,6 @@ exports[`games on the wire > /play: every game's slash form posts the game in th
 }
 `;
 
-exports[`games on the wire > a libfancy button after a restart has expired 1`] = `
-{
-  "data": {
-    "allowed_mentions": {
-      "parse": [],
-      "roles": [],
-      "users": [],
-    },
-    "components": [],
-    "content": "× Error: Component has expired.",
-    "flags": 64,
-  },
-  "kind": "callback",
-  "type": 4,
-}
-`;
-
 exports[`games on the wire > battleship (board setup) 1`] = `
 [
   {
@@ -7380,6 +7363,23 @@ If you get the ball stuck, your opponent wins.",
     "route": "POST /interactions callback",
   },
 ]
+`;
+
+exports[`games on the wire > rock paper scissors keeps working after a restart; a libfancy button has expired 1`] = `
+{
+  "data": {
+    "allowed_mentions": {
+      "parse": [],
+      "roles": [],
+      "users": [],
+    },
+    "components": [],
+    "content": "× Error: Component has expired.",
+    "flags": 64,
+  },
+  "kind": "callback",
+  "type": 4,
+}
 `;
 
 exports[`games on the wire > rock paper scissors ties 1`] = `

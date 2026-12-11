@@ -30,8 +30,6 @@ import {
 	IKey,
 } from "../../../lib/gameTypes";
 import { games } from "./registry";
-import { games as gamesFeature } from "../../../bot/features/games";
-import { resolveViewActions, wireView } from "../../../bot/framework/view";
 
 // FILE TODO:
 // the id arg for making a button should accept a distinct "button key" type
@@ -105,7 +103,7 @@ async function insertGame(kind: GameKind, state: unknown): Promise<GameID> {
 	// Postgres returns a bigint as a string
 	return numToGameID(Number(id));
 }
-async function createGame<T>(game: { kind: GameKind }, state: T) {
+async function createGame<T>(game: Game<T>, state: T) {
 	return await insertGame(game.kind, state);
 }
 async function readGame(id: number): Promise<GameData | undefined> {
@@ -144,20 +142,11 @@ async function renderGame(info: Info, game_id: GameID) {
 
 	const key = (name: string) =>
 		getInteractionKey(game_id, game_data.kind, game_data.stage, name);
-	// a game on the framework draws itself; its first buttons carry GAME ids, which press
-	// it through its legacy route
-	const element = gamesFeature.elements?.find(
-		(e) => e.kind === game_data.kind,
+	const body = ownGet(games, game_data.kind)!.render(
+		game_data.state,
+		key,
+		info,
 	);
-	const body = element
-		? wireView(
-				resolveViewActions(
-					// the games' renders don't read the ctx
-					element.render(game_data.state, undefined as never),
-					(name: string) => key(name),
-				),
-			)
-		: ownGet(games, game_data.kind)!.render(game_data.state, key, info);
 	await client.rest.post(Routes.channelMessages(info.message.channel.id), {
 		body,
 	});

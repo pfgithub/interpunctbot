@@ -1,17 +1,14 @@
 import { nullProto } from "../safekeys";
 import client from "../../bot";
-import * as crypto from "crypto";
 import { APIApplicationCommandOptionBase } from "discord-api-types/payloads/v10/_interactions/_applicationCommands/_chatInput/base";
 import * as d from "discord-api-types/v10";
 import { assertNever } from "../lib/errors";
-import { ginteractionhandler } from "../NewRouter";
 import {
 	ContextMenuCommandRouter,
 	InteractionHelper,
 	SlashCommandRouteBottomLevelCallback,
 	SlashCommandRouter,
 } from "../SlashCommandManager";
-import { fancylib_persistence } from "./fancyhmr";
 import {
 	APIApplicationCommandChannelOption,
 	Snowflake,
@@ -132,38 +129,6 @@ export function renderError(
 		}),
 		{ visibility: "private" },
 	);
-}
-
-const persistent_elements = new Map<string, PersistentElement<any>>();
-
-export type PersistentElement<State> = (
-	state: State,
-	updateState: (ns: State) => InteractionResponse,
-) => MessageElement;
-export function registerPersistentElement<State>(
-	name: string,
-	element: PersistentElement<State>,
-): (
-	initial_state: State,
-	opts: InteractionConfig,
-) => InteractionResponseNewMessage {
-	persistent_elements.set(name, element);
-
-	return (initial_state, opts): InteractionResponseNewMessage => {
-		const rerender = () =>
-			element(initial_state, (ns): InteractionResponse => {
-				throw new Error(
-					"Event handlers should not be called from registerPersistentElement",
-				);
-			});
-		return {
-			kind: "new_message",
-			deferred: false,
-			persist: { data: initial_state, name },
-			config: opts,
-			value: rerender(),
-		};
-	};
 }
 
 // function renderEphemeral(() => <Sample />)
@@ -830,17 +795,6 @@ function getCustomIdForButton(
 	return "#" + x + "," + y + "#fancylib|" + version + "|" + persist_id;
 }
 
-async function saveValue(value: string): Promise<string> {
-	const hash = crypto.createHash("sha256").update(value).digest("base64");
-	fancylib_persistence.set(hash, { last_used: Date.now(), value });
-	return hash;
-}
-async function getSavedValue(value: string): Promise<string | null> {
-	const v = fancylib_persistence.get(value);
-	if (v == null) return null;
-	return v.value;
-}
-
 // buttons get formatted to
 // #{row,col}#fancylib|{version}|{persist_id}
 // example:
@@ -938,15 +892,9 @@ export async function sendCommandResponse(
 	}
 	const result = response.value;
 
-	let persist_id = "NO_PERSIST";
-	if (response.persist !== false) {
-		persist_id = await saveValue(
-			JSON.stringify({
-				name: response.persist.name,
-				state: response.persist.data,
-			}),
-		);
-	}
+	// nothing is persisted: a button on a libfancy message answers that it has expired
+	// (src/bot/features/games/legacy.ts)
+	const persist_id = "NO_PERSIST";
 
 	if (result.kind === "message") {
 		const data: d.APIInteractionResponse = {
@@ -1024,150 +972,6 @@ export function registerFancylib(
 	}
 }
 
-async function sendButtonClickResponse(
-	helper: InteractionHelper,
-	response: InteractionResponse,
-): Promise<void> {
-	if (response.kind === "new_message" && response.deferred) {
-		throw new Error("TODO deferred new_message button responses");
-	}
-	const result = response.value;
-
-	let persist_id = "NO_PERSIST";
-	if (response.persist !== false) {
-		persist_id = await saveValue(
-			JSON.stringify({
-				name: response.persist.name,
-				state: response.persist.data,
-			}),
-		);
-	}
-
-	if (result.kind === "message") {
-		// send an immediate response
-
-		const data: d.APIInteractionResponse =
-			response.kind === "edit_original"
-				? {
-						type: d.InteractionResponseType.UpdateMessage,
-						data: {
-							...formatMarkdownText(result.text),
-							components: result.components
-								? formatComponents(
-										persist_id,
-										result.components,
-									)
-								: [],
-						},
-					}
-				: {
-						type: d.InteractionResponseType
-							.ChannelMessageWithSource,
-						data: {
-							...formatMarkdownText(result.text),
-							flags:
-								response.config.visibility === "private"
-									? d.MessageFlags.Ephemeral
-									: 0,
-							components: result.components
-								? formatComponents(
-										persist_id,
-										result.components,
-									)
-								: [],
-						},
-					};
-
-		await helper.sendRaw(data);
-	}
-}
-
-ginteractionhandler["fancylib"] = {
-	handle: async (info, custom_id) => {
-		const interaction = info.raw_interaction!
-			.raw_interaction as d.APIMessageComponentInteraction;
-		return await sendButtonClickResponse(
-			info.raw_interaction!,
-			await (async (): Promise<InteractionResponse> => {
-				const hash = custom_id.split("|")[2];
-				if (hash === "NO_PERSIST") {
-					return renderError(
-						u(
-							"An internal error occured. Message was set to no-persist, but trying to handle button click. State: `" +
-								custom_id +
-								"`",
-						),
-					);
-				}
-				const state_value = await getSavedValue(hash);
-				if (!state_value) {
-					return renderError(u("Component has expired."));
-				}
-
-				const { name: element_type, state } = JSON.parse(
-					state_value,
-				) as {
-					name: string;
-					state: string;
-				};
-				const handler = persistent_elements.get(element_type);
-				if (!handler) {
-					return renderError(
-						u(
-							"Element type " +
-								element_type +
-								" is no longer available.",
-						),
-					);
-				}
-
-				const element = handler(state, (new_state) => {
-					return {
-						kind: "edit_original",
-						persist: { data: new_state, name: element_type },
-						value: handler(new_state, () => {
-							throw new Error("unreachable");
-						}),
-					};
-				});
-				let resonclick:
-					undefined | ((ev: ButtonClickEvent) => InteractionResponse);
-				(element.components ?? []).forEach((cr, y) => {
-					cr.forEach((c, x) => {
-						const button_id = getCustomIdForButton(x, y, hash);
-						if (custom_id === button_id) {
-							resonclick = c.onClick;
-						}
-					});
-				});
-				if (!resonclick) {
-					console.log("out of date! refreshing component.");
-					// TODO: render the component. check if the rendered one
-					// is deepEqual to interaction.message
-					//
-					// if they are, we don't have to refresh the element.
-
-					// check:
-					// message.content
-					// message.allowed_mentions
-					// message.components
-
-					return {
-						kind: "edit_original",
-						persist: { data: state, name: element_type },
-						value: element,
-					};
-				}
-				return resonclick({
-					clicker: (
-						interaction.member?.user ??
-						interaction.user ?? { id: "ENOID" }
-					).id,
-				});
-			})(),
-		);
-	},
-};
 function addRoute(
 	router: SlashCommandRouter,
 	command: SlashCommandElement,

@@ -392,7 +392,7 @@ describe("games on the wire", () => {
 		).toMatchSnapshot();
 	});
 
-	it("a libfancy button after a restart has expired", async () => {
+	it("rock paper scissors keeps working after a restart; a libfancy button has expired", async () => {
 		const s = setup();
 		const ix = t.discord.slashCommand(s.general, s.alice, "play", [
 			{ type: 1, name: "rock_paper_scissors", options: [] },
@@ -402,7 +402,14 @@ describe("games on the wire", () => {
 		msg.components = first.data.components;
 		await t.bot.restart();
 		const r = await click(msg, s.bob, buttons(rowsOf(msg))[0].custom_id!);
-		expect(t.discord.redact(r)).toMatchSnapshot();
+		expect(r.type).toBe(7);
+		// rock paper scissors under libfancy kept its state in memory
+		const old = await click(
+			msg,
+			s.bob,
+			"#0,0#fancylib|t5n2p0|5T+ud1r+Gv/YANrqe8fI0us1Mp88YUDgWq+/55EtMg0",
+		);
+		expect(t.discord.redact(old)).toMatchSnapshot();
 	});
 });
 

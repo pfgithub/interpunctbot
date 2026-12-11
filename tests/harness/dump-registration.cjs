@@ -13,6 +13,9 @@ setTimeout(() => {
 		const nr = require(path.join(built, "src", "NewRouter.js"));
 		const scm = require(path.join(built, "src", "SlashCommandManager.js"));
 		const sf = require(path.join(built, "src", "slashforms.js"));
+		const fw = require(
+			path.join(built, "src", "bot", "framework", "runtime.js"),
+		).framework;
 		const out = {
 			commands: Object.entries(nr.globalCommandNS).map(
 				([name, c]) => `${name} → ${c.command} ${c.docsPath}`,
@@ -21,6 +24,10 @@ setTimeout(() => {
 			commandHelp: Object.keys(nr.globalCommandHelp),
 			interactionHandlers: Object.keys(nr.ginteractionhandler),
 			modalHandlers: Object.keys(nr.gmodalhandler),
+			// the command framework's persistent element kinds (the games among them) and
+			// custom_id prefixes
+			elements: [...fw.registry.elements.keys()],
+			routes: [...fw.registry.routes.keys()],
 			slashForms: [...sf.slashFormOfTextCommand.entries()],
 			// an array: snapshots sort object keys, and this order is the sync order
 			slash: Object.entries(scm.registeredSlashCommands()),

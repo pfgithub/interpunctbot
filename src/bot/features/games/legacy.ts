@@ -8,7 +8,7 @@
 // - `fancylib|<version>|<hash>`: rock paper scissors under libfancy, which kept its
 //   state in memory; every such button had expired after a restart already.
 
-import { elementRoute, fail, raw, route } from "../../framework";
+import { elementRoute, raw, reply, route } from "../../framework";
 
 export const legacyGame = elementRoute({
 	prefix: "GAME",
@@ -28,5 +28,9 @@ export const legacyGame = elementRoute({
 export const expiredFancylib = route({
 	prefix: "fancylib",
 	parse: () => ({}),
-	handle: () => fail(raw("Component has expired.")),
+	// libfancy's error, as it answered
+	handle: () =>
+		reply(raw("× Error: Component has expired."), {
+			visibility: "private",
+		}),
 });

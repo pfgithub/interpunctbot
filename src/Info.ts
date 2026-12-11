@@ -7,7 +7,7 @@ import { safe, messages, templateGenerator } from "../messages";
 import { globalConfig } from "./config";
 import { docsURL, globalDocs } from "./NewRouter";
 import { dgToDiscord } from "./parseDiscordDG";
-import { legacyMessage, legacyReaction } from "./legacy";
+import { legacyReaction } from "./legacy";
 import { InteractionHelper } from "./SlashCommandManager";
 
 const result = {
@@ -725,25 +725,6 @@ export function handleReactions(
 			onReaction: (raw) =>
 				run(legacyReaction(raw, msg), async (r) => {
 					if (!r.user.bot) await cb(r.reaction, r.user);
-				}),
-		}),
-	);
-}
-
-/** Calls `cb` for each message sent in `channel` that passes `filter`, for `time` ms or until `end()`. */
-export function handleMessages(
-	channel: Discord.TextBasedChannel,
-	o: { filter: (msg: Discord.Message) => boolean; time: number },
-	cb: (msg: Discord.Message) => Promise<void>,
-): { end: () => void; done: Promise<void> } {
-	return legacyHandle((run) =>
-		collectors.collect({
-			guildId: "guildId" in channel ? channel.guildId : undefined,
-			channelId: channel.id,
-			time: o.time,
-			onMessage: (raw) =>
-				run(legacyMessage(raw), async (msg) => {
-					if (o.filter(msg)) await cb(msg);
 				}),
 		}),
 	);
