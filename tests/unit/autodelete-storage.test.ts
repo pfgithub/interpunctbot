@@ -130,4 +130,20 @@ describe("autodelete rules", () => {
 			{ type: "prefix", prefix: ["b", "c"][winner], duration: 1, id: 2 },
 		]);
 	});
+
+	it("KNOWN BUG: a rule added after the guild's row was deleted reports an id but isn't stored", async () => {
+		const guild = "400000000000000003";
+		const db = new Database(guild);
+		await db.getAutodelete(); // the row exists, and this instance has loaded it
+		// the bot leaves: its data deletion runs before the add's transaction
+		await new Database(guild).deleteAllData();
+		expect(
+			await db.addAutodelete({
+				type: "channel",
+				channel: "1",
+				duration: 1,
+			}),
+		).toBe(1);
+		expect(await knex("guilds").where({ id: guild })).toEqual([]);
+	});
 });
