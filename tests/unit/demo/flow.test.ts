@@ -1,0 +1,462 @@
+// The flow runner's parts that don't need a bot (demo/flow/): the flow format, slash
+// option trees, modal answers, message text, and waiting for the bot to go quiet.
+
+import { afterEach, describe, expect, it } from "vitest";
+import { describeStep, parseFlow, stepKind } from "../../../demo/flow/flow";
+import { modalAnswers, waitForBot } from "../../../demo/flow/runner";
+import {
+	buildSlashOptions,
+	type SlashCommandDef,
+} from "../../../demo/flow/slash";
+import {
+	controlsText,
+	findButton,
+	findSelect,
+	messageTranscript,
+	plainText,
+	type Component,
+	type ViewMessage,
+} from "../../../demo/flow/view";
+import { FakeDiscord } from "../../harness/fake-discord";
+
+describe("flow format", () => {
+	it("a step has exactly one action", () => {
+		expect(stepKind({ send: "hi" })).toBe("send");
+		expect(() => stepKind({ send: "a", click: "b" })).toThrow(
+			/exactly one/,
+		);
+		expect(() =>
+			parseFlow({ name: "x", steps: [{ as: "member" }] }, "x.json"),
+		).toThrow(/x.json: step 1: a step has exactly one of/);
+		expect(() => parseFlow({ steps: [] })).toThrow(/no name/);
+	});
+
+	it("describes steps for the demo", () => {
+		expect(describeStep({ as: "admin", slash: "msgs send" })).toBe(
+			"admin: /msgs send",
+		);
+		expect(
+			describeStep({
+				slash: "set prefix",
+				options: { to: "!" },
+				in: "config",
+			}),
+		).toBe("/set prefix to:! (#config)");
+		expect(describeStep({ click: "Join Game" })).toBe("clicks [Join Game]");
+		expect(describeStep({ submit: { Message: "x" } })).toBe(
+			"submits the form (Message)",
+		);
+	});
+});
+
+const ticket: SlashCommandDef = {
+	name: "ticket",
+	options: [
+		{
+			type: 1,
+			name: "category",
+			options: [{ type: 7, name: "channel", required: true }],
+		},
+		{
+			type: 2,
+			name: "set",
+			options: [
+				{
+					type: 1,
+					name: "limit",
+					options: [
+						{ type: 4, name: "count", required: true },
+						{ type: 5, name: "dm" },
+						{
+							type: 3,
+							name: "mode",
+							choices: [{ name: "Fast", value: "f" }],
+						},
+					],
+				},
+			],
+		},
+	],
+};
+const entity = (type: number, v: string) => `${type}:${v}`;
+
+describe("buildSlashOptions", () => {
+	it("nests subcommand groups and converts values by type", () => {
+		expect(
+			buildSlashOptions(
+				ticket,
+				["set", "limit"],
+				{ count: "3", dm: "true", mode: "Fast" },
+				entity,
+			),
+		).toEqual([
+			{
+				type: 2,
+				name: "set",
+				options: [
+					{
+						type: 1,
+						name: "limit",
+						options: [
+							{ type: 4, name: "count", value: 3 },
+							{ type: 5, name: "dm", value: true },
+							{ type: 3, name: "mode", value: "f" },
+						],
+					},
+				],
+			},
+		]);
+	});
+
+	it("resolves users, channels and roles by name", () => {
+		expect(
+			buildSlashOptions(
+				ticket,
+				["category"],
+				{ channel: "TICKETS" },
+				entity,
+			),
+		).toEqual([
+			{
+				type: 1,
+				name: "category",
+				options: [{ type: 7, name: "channel", value: "7:TICKETS" }],
+			},
+		]);
+	});
+
+	it("errors say what exists", () => {
+		expect(() => buildSlashOptions(ticket, [], {}, entity)).toThrow(
+			"/ticket needs a subcommand: category, set",
+		);
+		expect(() => buildSlashOptions(ticket, ["nope"], {}, entity)).toThrow(
+			'/ticket has no subcommand "nope" here (there are category, set)',
+		);
+		expect(() =>
+			buildSlashOptions(ticket, ["category"], { chan: "x" }, entity),
+		).toThrow('has no option "chan" (there are channel)');
+		expect(() =>
+			buildSlashOptions(ticket, ["category"], {}, entity),
+		).toThrow("/ticket category needs channel");
+		expect(() =>
+			buildSlashOptions(ticket, ["set", "limit"], { count: "x" }, entity),
+		).toThrow('option count: "x" is not a number');
+	});
+
+	it("an autocomplete marks the focused option and skips the required check", () => {
+		expect(
+			buildSlashOptions(
+				ticket,
+				["category"],
+				{ channel: "TIC" },
+				entity,
+				"channel",
+			),
+		).toEqual([
+			{
+				type: 1,
+				name: "category",
+				options: [
+					{ type: 7, name: "channel", value: "TIC", focused: true },
+				],
+			},
+		]);
+	});
+});
+
+describe("modalAnswers", () => {
+	it("old modals: action rows of text inputs, prefilled values kept", () => {
+		expect(
+			modalAnswers(
+				[
+					{
+						type: 1,
+						components: [
+							{ type: 4, custom_id: "value", label: "Message" },
+						],
+					},
+					{
+						type: 1,
+						components: [
+							{
+								type: 4,
+								custom_id: "part2",
+								label: "More",
+								value: "kept",
+							},
+						],
+					},
+				],
+				{ Message: "hi" },
+			),
+		).toEqual([
+			{
+				type: 1,
+				components: [{ type: 4, custom_id: "value", value: "hi" }],
+			},
+			{
+				type: 1,
+				components: [{ type: 4, custom_id: "part2", value: "kept" }],
+			},
+		]);
+	});
+
+	it("labelled inputs: selects, radio groups, checkboxes, uploads", () => {
+		const label = (l: string, component: Component) => ({
+			type: 18,
+			label: l,
+			component,
+		});
+		const out = modalAnswers(
+			[
+				{ type: 10, content: "Intro" },
+				label("Role", { type: 6, custom_id: "role" }),
+				label("Size", {
+					type: 21,
+					custom_id: "size",
+					options: [
+						{ label: "Big", value: "b" },
+						{ label: "Small", value: "s" },
+					],
+				}),
+				label("Tags", {
+					type: 22,
+					custom_id: "tags",
+					options: [
+						{ label: "A", value: "a" },
+						{ label: "B", value: "b" },
+					],
+				}),
+				label("Agree", { type: 23, custom_id: "agree" }),
+				label("Pick", {
+					type: 3,
+					custom_id: "pick",
+					options: [{ label: "One", value: "1" }],
+				}),
+			],
+			{
+				role: ["111"],
+				Size: "Small",
+				Tags: ["A", "B"],
+				Agree: true,
+				Pick: "One",
+			},
+		);
+		expect(out.map((c: any) => c.component)).toEqual([
+			{ id: 4, type: 6, custom_id: "role", values: ["111"] },
+			{ id: 6, type: 21, custom_id: "size", value: "s" },
+			{ id: 8, type: 22, custom_id: "tags", values: ["a", "b"] },
+			{ id: 10, type: 23, custom_id: "agree", value: true },
+			{ id: 12, type: 3, custom_id: "pick", values: ["1"] },
+		]);
+	});
+
+	it("an answer for a field the form doesn't have is an error", () => {
+		expect(() =>
+			modalAnswers(
+				[
+					{
+						type: 18,
+						label: "Note",
+						component: { type: 4, custom_id: "n" },
+					},
+				],
+				{ Nope: "x" },
+			),
+		).toThrow("the form has no field Nope (it has Note)");
+	});
+});
+
+const names = {
+	"100000000000000001": { kind: "user", name: "member" },
+	"100000000000000002": { kind: "channel", name: "general" },
+	"100000000000000003": { kind: "role", name: "Admin" },
+};
+function message(over: Partial<ViewMessage>): ViewMessage {
+	return {
+		id: "1",
+		channelId: "2",
+		author: { id: "9", name: "inter·punct", bot: true },
+		content: "",
+		embeds: [],
+		components: [],
+		attachments: [],
+		flags: 0,
+		reactions: [],
+		edited: false,
+		timestamp: "2026-01-01T00:00:00.000Z",
+		type: 0,
+		...over,
+	};
+}
+
+describe("message text", () => {
+	it("mentions, custom emoji, timestamps and command mentions as text", () => {
+		expect(
+			plainText(
+				"<@100000000000000001> <@!100000000000000001> <#100000000000000002> <@&100000000000000003> <:r:123> <a:spin:456> <t:0:R> </ticket set:789> <@5>",
+				names,
+			),
+		).toBe(
+			"@member @member #general @Admin :r: :spin: 1970-01-01T00:00:00.000Z /ticket set @unknown",
+		);
+	});
+
+	it("finds buttons by label, emoji or custom_id, and selects by placeholder", () => {
+		const m = message({
+			components: [
+				{
+					type: 1,
+					components: [
+						{ type: 2, label: "Join", custom_id: "j" },
+						{
+							type: 2,
+							custom_id: "r",
+							label: "Rules",
+							emoji: { id: "1", name: "rules" },
+						},
+						{ type: 2, custom_id: "x", emoji: { name: "🗑️" } },
+					],
+				},
+				{
+					type: 9,
+					components: [{ type: 10, content: "hi" }],
+					accessory: { type: 2, label: "Back", custom_id: "b" },
+				},
+				{
+					type: 1,
+					components: [
+						{ type: 6, custom_id: "roles", placeholder: "Roles" },
+					],
+				},
+			],
+		});
+		expect(findButton(m, "Join")?.custom_id).toBe("j");
+		expect(findButton(m, ":rules: Rules")?.custom_id).toBe("r");
+		expect(findButton(m, "🗑️")?.custom_id).toBe("x");
+		expect(findButton(m, "Back")?.custom_id).toBe("b");
+		expect(findButton(m, "b")?.custom_id).toBe("b");
+		expect(findButton(m, "Nope")).toBeUndefined();
+		expect(findSelect(m, "Roles")?.custom_id).toBe("roles");
+		expect(findSelect(m)?.custom_id).toBe("roles");
+		expect(controlsText(m)).toEqual([
+			"[Join] [:rules: Rules] [🗑️]",
+			"[Back]",
+			"⟨select: Roles⟩",
+		]);
+	});
+
+	it("a transcript shows who sees it, embeds, layouts, files, polls and reactions", () => {
+		expect(
+			messageTranscript(
+				message({
+					content: "Hi <@100000000000000001>",
+					ephemeralFor: "100000000000000001",
+					edited: true,
+					interaction: { user: "member", name: "ticket" },
+					embeds: [
+						{
+							title: "Card",
+							description: "desc",
+							fields: [{ name: "a", value: "b" }],
+							footer: { text: "foot" },
+						},
+					],
+					components: [
+						{
+							type: 17,
+							components: [
+								{ type: 10, content: "## Title" },
+								{
+									type: 12,
+									items: [
+										{ media: { url: "https://x/a.png" } },
+									],
+								},
+								{
+									type: 13,
+									file: { url: "attachment://board.txt" },
+								},
+							],
+						},
+					],
+					attachments: [{ id: "1", filename: "log.txt", url: "u" }],
+					poll: {
+						question: { text: "Lunch?" },
+						answers: [
+							{ poll_media: { text: "Pizza" } },
+							{ poll_media: { text: "Soup" } },
+						],
+					},
+					reactions: [{ emoji: "👍", count: 2, users: [] }],
+				}),
+				names,
+			),
+		).toBe(
+			[
+				"inter·punct (only member, edited, member used /ticket):",
+				"  Hi @member",
+				"  > **Card**",
+				"  > desc",
+				"  > a: b",
+				"  > foot",
+				"  ## Title",
+				"  [gallery: https://x/a.png]",
+				"  [file attachment://board.txt]",
+				"  [attachment log.txt]",
+				"  [poll] Lunch?: Pizza / Soup",
+				"  👍 2",
+			].join("\n"),
+		);
+	});
+
+	it("a deferred reply shows as thinking", () => {
+		expect(messageTranscript(message({ flags: 1 << 7 }), names)).toBe(
+			"inter·punct:\n  (thinking…)",
+		);
+	});
+});
+
+describe("waitForBot", () => {
+	let discord: FakeDiscord | undefined;
+	afterEach(async () => {
+		await discord?.stop();
+		discord = undefined;
+	});
+	const get = (d: FakeDiscord) =>
+		fetch(`${d.apiUrl}/v10/users/@me`, {
+			headers: { authorization: `Bot ${d.token}` },
+		});
+
+	it("returns after firstMs when the bot does nothing", async () => {
+		discord = await FakeDiscord.start();
+		const start = Date.now();
+		await waitForBot(discord, discord.mark(), { firstMs: 100 });
+		expect(Date.now() - start).toBeGreaterThanOrEqual(90);
+		expect(Date.now() - start).toBeLessThan(400);
+	});
+
+	it("waits for calls to stop for quietMs, counting calls in flight", async () => {
+		discord = await FakeDiscord.start();
+		const d = discord;
+		const mark = d.mark();
+		const start = Date.now();
+		d.latency.set({ restMs: 150 });
+		// a call now, one in flight from 100 ms to 250 ms
+		void get(d);
+		setTimeout(() => void get(d), 100);
+		await waitForBot(d, mark, { quietMs: 100, firstMs: 50 });
+		expect(d.calls.length - mark).toBe(2);
+		expect(Date.now() - start).toBeGreaterThanOrEqual(340);
+	});
+
+	it("gives up after maxMs", async () => {
+		discord = await FakeDiscord.start();
+		const d = discord;
+		const mark = d.mark();
+		const timer = setInterval(() => void get(d), 30);
+		const r = await waitForBot(d, mark, { quietMs: 100, maxMs: 300 });
+		clearInterval(timer);
+		expect(r.timedOut).toBe(true);
+	});
+});

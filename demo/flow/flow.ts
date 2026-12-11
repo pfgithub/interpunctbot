@@ -1,0 +1,214 @@
+// The flow format: a world (a server with roles, channels, members and settings) and the
+// steps a user takes in it. A flow is JSON (demo/flows/*.json) so the demo UI can step
+// through it and vitest can run it (tests/scenarios/flows.test.ts) the same way. Only
+// Discord's protocol is used, through the fake Discord, so a flow runs on any build of
+// the bot. demo/README.md describes the format.
+
+/** Permission names as in discord-api-types' PermissionFlagsBits ("ManageGuild", …). */
+export type PermissionName = string;
+
+export type WorldRole = {
+	name: string;
+	permissions?: PermissionName[];
+	mentionable?: boolean;
+};
+
+export type WorldOverwrite = {
+	/** a role name ("@everyone" for everyone, "@bot" for the bot's role) or a user name */
+	for: string;
+	allow?: PermissionName[];
+	deny?: PermissionName[];
+};
+
+export type WorldChannel = {
+	name: string;
+	/** default "text" */
+	type?: "text" | "category" | "announcement";
+	/** the category it is in */
+	parent?: string;
+	topic?: string;
+	overwrites?: WorldOverwrite[];
+};
+
+export type WorldUser = {
+	name: string;
+	/** the server's owner (one user; default the first) */
+	owner?: boolean;
+	roles?: string[];
+};
+
+/** A message that was there before the bot joined (no gateway event). */
+export type WorldMessage = {
+	in: string;
+	/** a user's name */
+	from: string;
+	content: string;
+};
+
+export type World = {
+	/** the server's name */
+	guild?: string;
+	/** "all" (default: everything but Administrator) or a list */
+	botPermissions?: "all" | PermissionName[];
+	roles?: WorldRole[];
+	channels?: WorldChannel[];
+	users?: WorldUser[];
+	/** custom emoji names */
+	emojis?: string[];
+	messages?: WorldMessage[];
+	/** steps run before the flow starts, e.g. the owner setting things up with commands */
+	setup?: Step[];
+};
+
+/**
+ * Which message a step acts on, in the step's channel, among the messages its user sees.
+ * Default: the newest one that has what the step needs (the button, the select, …).
+ */
+export type MessageRef = {
+	/** "bot", or a user's name */
+	from?: string;
+	/** text the message shows (content, embeds, components) */
+	contains?: string;
+	/** 1 = the newest message, 2 = the one before, … */
+	last?: number;
+};
+
+type StepBase = {
+	/** the user acting (a world user's name); default: the previous step's */
+	as?: string;
+	/** the channel (a name; may use templates); default: the previous step's */
+	in?: string;
+	/** shown in the demo next to the step */
+	note?: string;
+	/** wait for the bot to answer and go quiet afterwards (default true) */
+	wait?: boolean;
+};
+
+/** Expected state after the step before it. */
+export type Expectation = {
+	/** the newest message `as` sees in the channel */
+	last?: MessageMatch;
+	/** a channel with this name exists (templates allowed) */
+	channel?: string;
+};
+
+export type MessageMatch = {
+	from?: string;
+	/** substrings of the message's text (as the transcript shows it) */
+	contains?: string | string[];
+	ephemeral?: boolean;
+	/** labels of the buttons, in order (all of them) */
+	buttons?: string[];
+};
+
+export type Step = StepBase &
+	(
+		| { send: string }
+		| {
+				/** "msgs send": the command and its subcommand (group) */
+				slash: string;
+				options?: Record<string, string | number | boolean>;
+		  }
+		| { click: string; on?: MessageRef }
+		| {
+				/** option labels or values; users', roles' or channels' names for those selects */
+				select: string[];
+				placeholder?: string;
+				on?: MessageRef;
+		  }
+		| {
+				/** the modal the bot last opened for this user: field label (or custom_id) → value */
+				submit: Record<string, string | boolean | string[]>;
+		  }
+		| { react: string; on?: MessageRef }
+		| {
+				/** a message context-menu command (Apps → name) */
+				menu: string;
+				on?: MessageRef;
+		  }
+		| { pause: number }
+		| { expect: Expectation }
+	);
+
+export type Flow = {
+	name: string;
+	description?: string;
+	world?: World;
+	/** the flow pings @everyone/@here or a role on purpose (tests fail on these otherwise) */
+	allowPings?: boolean;
+	steps: Step[];
+};
+
+const ACTIONS = [
+	"send",
+	"slash",
+	"click",
+	"select",
+	"submit",
+	"react",
+	"menu",
+	"pause",
+	"expect",
+] as const;
+export type StepKind = (typeof ACTIONS)[number];
+
+/** Which kind of step this is (its one action key). */
+export function stepKind(step: Step): StepKind {
+	const kinds = ACTIONS.filter((k) => k in step);
+	if (kinds.length !== 1)
+		throw new Error(
+			`a step has exactly one of ${ACTIONS.join(", ")}: ${JSON.stringify(step)}`,
+		);
+	return kinds[0];
+}
+
+/** Check a parsed JSON value is a flow; throws with what is wrong. */
+export function parseFlow(value: unknown, source = "flow"): Flow {
+	const fail = (why: string): never => {
+		throw new Error(`${source}: ${why}`);
+	};
+	if (typeof value !== "object" || value == null) fail("not an object");
+	const f = value as Flow;
+	if (typeof f.name !== "string") fail("no name");
+	if (!Array.isArray(f.steps)) fail("no steps");
+	const steps = [...(f.world?.setup ?? []), ...f.steps];
+	steps.forEach((s, i) => {
+		try {
+			stepKind(s);
+		} catch (e) {
+			fail(`step ${i + 1}: ${(e as Error).message}`);
+		}
+	});
+	return f;
+}
+
+/** A one-line description of a step, for the demo's step list and errors. */
+export function describeStep(step: Step): string {
+	const who = step.as ? `${step.as}: ` : "";
+	const where = step.in ? ` (#${step.in})` : "";
+	const s = step as Record<string, any>;
+	switch (stepKind(step)) {
+		case "send":
+			return `${who}sends "${s.send}"${where}`;
+		case "slash": {
+			const opts = Object.entries(s.options ?? {})
+				.map(([k, v]) => ` ${k}:${String(v)}`)
+				.join("");
+			return `${who}/${s.slash}${opts}${where}`;
+		}
+		case "click":
+			return `${who}clicks [${s.click}]${where}`;
+		case "select":
+			return `${who}chooses ${(s.select as string[]).join(", ")}${where}`;
+		case "submit":
+			return `${who}submits the form (${Object.keys(s.submit).join(", ")})`;
+		case "react":
+			return `${who}reacts ${s.react}${where}`;
+		case "menu":
+			return `${who}Apps → ${s.menu}${where}`;
+		case "pause":
+			return `wait ${s.pause} ms`;
+		case "expect":
+			return `check: ${JSON.stringify(s.expect)}`;
+	}
+}

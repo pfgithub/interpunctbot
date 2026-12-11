@@ -960,7 +960,7 @@ export class FakeDiscord extends EventEmitter {
 	 * What Discord sends as `data.resolved` for the user, channel and role options in an
 	 * option tree; undefined if there are none.
 	 */
-	private resolvedFor(guild: FakeGuild, options: unknown[]) {
+	resolvedFor(guild: FakeGuild, options: unknown[]) {
 		const users: Record<string, unknown> = {};
 		const members: Record<string, unknown> = {};
 		const channels: Record<string, unknown> = {};

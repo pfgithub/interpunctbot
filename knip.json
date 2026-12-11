@@ -8,6 +8,7 @@
 		"tests/**/*.ts"
 	],
 	"project": [
+		"demo/**/*.ts",
 		"bot.ts",
 		"messages.ts",
 		"src/**/*.ts",
