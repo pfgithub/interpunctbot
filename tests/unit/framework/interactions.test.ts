@@ -7,6 +7,7 @@ import {
 	arg,
 	command,
 	fail,
+	none,
 	reply,
 	route,
 	slashGroup,
@@ -60,6 +61,21 @@ const feature = {
 				}),
 			},
 			run: () => reply("picked"),
+		}),
+		command({
+			name: "t echo",
+			docs,
+			args: {},
+			run: (ctx) =>
+				reply(
+					`${ctx.textMessage?.content} with ${ctx.textMessage?.attachments.map((a) => a.filename).join()}`,
+				),
+		}),
+		command({
+			name: "t quiet",
+			docs,
+			args: {},
+			run: () => none,
 		}),
 		command({
 			name: "t boom",
@@ -117,7 +133,14 @@ async function setup() {
 		if (r) await r;
 		return r !== false;
 	};
-	return { fw, sent, reports, counted, handle };
+	return {
+		fw,
+		sent,
+		sentMessages: ctx.sent,
+		reports,
+		counted,
+		handle,
+	};
 }
 
 const base = {
@@ -144,6 +167,16 @@ const click = (customId: string) => ({
 	message: { id: "40" },
 	data: { custom_id: customId, component_type: 2 },
 });
+const textMsg = {
+	id: "50",
+	channelId: "20",
+	guildId: "10",
+	authorId: "30",
+	roles: [],
+	content: "ip!t echo",
+	attachments: [{ url: "u", filename: "a.png", contentType: undefined }],
+	shouldAlert: () => false,
+};
 const content = (r: d.APIInteractionResponse) =>
 	"data" in r ? (r.data as { content?: string }).content : undefined;
 
@@ -177,6 +210,26 @@ describe("interaction dispatch", () => {
 			"component|TR",
 			"component|TR|ok",
 		]);
+	});
+
+	it("text commands see their message: content and attachments", async () => {
+		const { fw, sentMessages } = await setup();
+		await fw.runText(fw.textCommand("t echo")!, "", textMsg, "ip!");
+		expect(sentMessages.map((m) => m.msg.text?.markdown)).toEqual([
+			"<@30>,  ip!t echo with a.png",
+		]);
+	});
+
+	it("a text command answering none doesn't reply", async () => {
+		const { fw, sentMessages } = await setup();
+		const result = await fw.runText(
+			fw.textCommand("t quiet")!,
+			"",
+			textMsg,
+			"ip!",
+		);
+		expect(result).toBe("ok");
+		expect(sentMessages).toEqual([]);
 	});
 
 	it("reports what it didn't expect, with a code", async () => {

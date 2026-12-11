@@ -1,0 +1,56 @@
+// slowmode set: any slowmode, not only the values Discord's menu offers.
+
+import { ChannelType } from "discord-api-types/v10";
+import { durationFormat } from "../../../durationFormat";
+import { arg, command, fail, raw, reply } from "../../framework";
+
+const TEXT_CHANNEL: number = ChannelType.GuildText;
+
+export const slowmodeSet = command({
+	name: "slowmode set",
+	docs: {
+		path: "/help/channels/slowmode/set",
+		usage: "slowmode set {Required|channel} {Required|duration}",
+		description:
+			"Set a channel's slowmode to any time up to 6 hours, like 5s or 45m. Discord's menu only offers a few values; this takes any time, rounded up to whole seconds. Set it to 0s to turn slowmode off. It works on text channels only. {Interpunct} needs Manage Channels.",
+		extendedDescription:
+			'{Heading|Common problems}\n- "Slowmode can only be set on text channels.": pick a text channel (not announcement, voice or forum).',
+		examples: [
+			{
+				in: "slowmode set {Channel|other} 45 minutes",
+				out: "{Atmention|you}, {Emoji|success} Slowmode for {Channel|other} set to 45 minutes.",
+			},
+			{
+				in: "slowmode set {Channel|other} 1500ms",
+				out: "{Atmention|you}, {Emoji|success} Slowmode for {Channel|other} set to 2 seconds.",
+			},
+		],
+	},
+	args: {
+		channel: arg.channel({
+			description: "The text channel to set slowmode in",
+		}),
+		duration: arg.duration({
+			description:
+				"How long members wait between messages, like 5s or 45m, up to 6h (0s turns it off)",
+			autocomplete: false,
+		}),
+	},
+	requires: { guild: true, runner: ["manage_channels"] },
+	async run(ctx, { channel, duration }) {
+		if (channel.type !== TEXT_CHANNEL)
+			return fail("Slowmode can only be set on text channels.");
+		const seconds = Math.ceil(duration / 1000);
+		await ctx.discord.setSlowmode(
+			channel.id,
+			seconds,
+			`set by <@${ctx.user.id}>`,
+		);
+		return reply(
+			raw(
+				`Slowmode for <#${channel.id}> set to ${durationFormat(seconds * 1000)}.`,
+			),
+			{ tone: "success" },
+		);
+	},
+});

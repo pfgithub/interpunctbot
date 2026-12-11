@@ -10,6 +10,7 @@ import type {
 	GuildSettings,
 	NewChannel,
 	Surface,
+	TextCommandMessage,
 } from "./context";
 import type { ElementStore } from "./elements";
 import type { Text } from "./markup";
@@ -35,8 +36,9 @@ export function fakeGuildState(botId: string, guilds: unknown[]): GuildState {
 export type TestCtx = Ctx & {
 	sent: { channelId: string; msg: View }[];
 	edited: { channelId: string; messageId: string; msg: View | Text }[];
-	deleted: { channelId: string; messageIds: string[] }[];
 	reactions: { channelId: string; messageId: string; emoji: string }[];
+	/** the other Discord calls, in order: method name and arguments */
+	calls: [string, ...unknown[]][];
 	/** created channels get ids "c1", "c2", … */
 	createdChannels: { guildId: string; channel: NewChannel }[];
 	scheduled: { kind: string; payload: unknown; in: number; search: string }[];
@@ -57,8 +59,11 @@ export function testCtx(
 		/** default: no pages */
 		docs?: DocsLookup;
 		now?: number;
-		/** what discord.fetchMessage finds, by message id */
-		messages?: FetchedMessage[];
+		textMessage?: TextCommandMessage;
+		/** what `discord.messages` answers, newest first */
+		messages?: { id: string; pinned: boolean }[];
+		/** what discord.fetchMessage finds */
+		fetchable?: FetchedMessage[];
 	} = {},
 ): TestCtx {
 	const settings: GuildSettings = {
@@ -70,8 +75,8 @@ export function testCtx(
 	};
 	const sent: TestCtx["sent"] = [];
 	const edited: TestCtx["edited"] = [];
-	const deleted: TestCtx["deleted"] = [];
 	const reactions: TestCtx["reactions"] = [];
+	const calls: TestCtx["calls"] = [];
 	const createdChannels: TestCtx["createdChannels"] = [];
 	const scheduled: TestCtx["scheduled"] = [];
 	const guildId = "guildId" in opts ? opts.guildId : "1";
@@ -97,15 +102,22 @@ export function testCtx(
 				edited.push({ channelId, messageId, msg });
 			},
 			async fetchMessage(channelId, messageId) {
-				return opts.messages?.find(
+				return opts.fetchable?.find(
 					(m) => m.id === messageId && m.channelId === channelId,
 				);
 			},
-			async deleteMessages(channelId, messageIds) {
-				deleted.push({ channelId, messageIds: [...messageIds] });
-			},
 			async react(channelId, messageId, emoji) {
 				reactions.push({ channelId, messageId, emoji });
+			},
+			async messages(channelId, limit) {
+				calls.push(["messages", channelId, limit]);
+				return (opts.messages ?? []).slice(0, limit);
+			},
+			async deleteMessages(channelId, messageIds) {
+				calls.push(["deleteMessages", channelId, [...messageIds]]);
+			},
+			async setSlowmode(channelId, seconds, reason) {
+				calls.push(["setSlowmode", channelId, seconds, reason]);
 			},
 			async createChannel(inGuild, channel) {
 				createdChannels.push({ guildId: inGuild, channel });
@@ -122,6 +134,7 @@ export function testCtx(
 					throw new Error("testCtx: pass `elements` to use elements");
 				},
 			}),
+		textMessage: opts.textMessage,
 		async schedule(event, payload, o) {
 			if (guildId == null) throw new Error("schedule: not in a guild");
 			scheduled.push({ kind: event.kind, payload, ...o });
@@ -130,8 +143,8 @@ export function testCtx(
 		now: () => opts.now ?? 0,
 		sent,
 		edited,
-		deleted,
 		reactions,
+		calls,
 		createdChannels,
 		scheduled,
 	};

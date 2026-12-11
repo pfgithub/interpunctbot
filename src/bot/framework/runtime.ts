@@ -14,6 +14,7 @@ import type Info from "../../Info";
 import {
 	addHelpDocsPage,
 	globalCommandHelp,
+	frameworkCommandDocsPaths,
 	globalCommandNS,
 	globalDocs,
 } from "../../NewRouter";
@@ -74,6 +75,19 @@ const runtime: Runtime = {
 				throw e;
 			}
 		},
+		async react(channelId, messageId, emoji) {
+			await core.api.channels.addMessageReaction(
+				channelId,
+				messageId,
+				emoji,
+			);
+		},
+		async messages(channelId, limit) {
+			const list = await core.api.channels.getMessages(channelId, {
+				limit,
+			});
+			return list.map((m) => ({ id: m.id, pinned: m.pinned }));
+		},
 		async deleteMessages(channelId, messageIds) {
 			if (messageIds.length === 1)
 				await core.api.channels.deleteMessage(channelId, messageIds[0]);
@@ -82,11 +96,11 @@ const runtime: Runtime = {
 					...messageIds,
 				]);
 		},
-		async react(channelId, messageId, emoji) {
-			await core.api.channels.addMessageReaction(
+		async setSlowmode(channelId, seconds, reason) {
+			await core.api.channels.edit(
 				channelId,
-				messageId,
-				emoji,
+				{ rate_limit_per_user: seconds },
+				{ reason },
 			);
 		},
 		async createChannel(guildId, c) {
@@ -168,6 +182,9 @@ for (const cmd of new Set([
 	const help = helpData(cmd);
 	addHelpDocsPage(path, { ...help, title: cmd.name });
 	globalCommandHelp[path] = { name: cmd.name, help };
+	for (const name of [cmd.name, ...cmd.textNames])
+		if (!frameworkCommandDocsPaths.has(name))
+			frameworkCommandDocsPaths.set(name, path);
 	if (cmd.slashPath && !slashFormOfTextCommand.has(cmd.name))
 		slashFormOfTextCommand.set(cmd.name, "/" + cmd.slashPath.join(" "));
 }

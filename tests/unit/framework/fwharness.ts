@@ -27,7 +27,10 @@ export async function fwHarness(
 	const sent: Sent[] = [];
 	const reports: unknown[][] = [];
 	const usage: string[] = [];
-	const ctx = testCtx({ elements: await memoryElements(), messages });
+	const ctx = testCtx({
+		elements: await memoryElements(),
+		fetchable: messages,
+	});
 	const runtime: Runtime = {
 		guilds: fakeGuildState("100", []),
 		settings: () => ctx.guild!.settings,
