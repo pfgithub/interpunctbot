@@ -400,6 +400,25 @@ describe("custom commands and quote lists", () => {
 			`);
 		});
 
+		it("KNOWN BUG: a | in the name shows as $1 in the reply", async () => {
+			const s = setup();
+			expect(
+				await run(s.general, s.owner, "ip!command add a|b hi"),
+			).toMatchInlineSnapshot(`
+				[
+				  "<@<user:owner>>, <:success:<id>> Command added. Try it with \`ip!a$1b\`",
+				]
+			`);
+			expect(await stored(s.guild.id)).toMatchInlineSnapshot(`
+				{
+				  "a|b": {
+				    "text": "hi",
+				    "type": "command",
+				  },
+				}
+			`);
+		});
+
 		it("a name with no text adds a command that replies with nothing", async () => {
 			const s = setup();
 			expect(await run(s.general, s.owner, "ip!command add empty"))
