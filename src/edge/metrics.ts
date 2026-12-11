@@ -223,9 +223,11 @@ const rss = new Family(
 );
 
 /** Called before each render (gauges computed at scrape time). */
-const collectors: (() => void)[] = [];
-export function onRender(fn: () => void): void {
-	collectors.push(fn);
+const collectors = new Set<() => void>();
+/** Runs `fn` before each render; the returned function stops that. */
+export function onRender(fn: () => void): () => void {
+	collectors.add(fn);
+	return () => collectors.delete(fn);
 }
 
 const families: { render(out: string[]): void }[] = [

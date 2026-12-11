@@ -155,8 +155,10 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 			),
 		);
 	};
-	setInterval(refreshSessionBudget, SESSION_BUDGET_REFRESH_MS).unref();
-	setInterval(() => interactions.sweep(), 60_000).unref();
+	const timers = [
+		setInterval(refreshSessionBudget, SESSION_BUDGET_REFRESH_MS).unref(),
+		setInterval(() => interactions.sweep(), 60_000).unref(),
+	];
 	let shardCount: Promise<number> | undefined;
 	const getShardCount = () =>
 		(shardCount ??= (async () => {
@@ -446,6 +448,10 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 			}
 			throw new Error("unknown message");
 		}
+	});
+	server.on("close", () => {
+		for (const t of timers) clearInterval(t);
+		guilds.close();
 	});
 	return { server, stats };
 }
