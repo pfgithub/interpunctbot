@@ -39,6 +39,8 @@ function setup() {
 		channels: [
 			{ id: "20", type: 0, name: "general", topic: "hi" },
 			{ id: "21", type: 2, name: "voice", topic: null },
+			{ id: "22", type: 0, name: "in-category", parent_id: "23" },
+			{ id: "23", type: 4, name: "CATEGORY" },
 		],
 		threads: [{ id: "30", type: 11, name: "thread", parent_id: "20" }],
 	});
@@ -68,11 +70,14 @@ describe("GuildState names and topics", () => {
 			name: "general",
 			topic: "hi",
 			parentId: undefined,
+			categoryId: undefined,
 		});
 		expect(state.channel("21")?.topic).toBeUndefined();
+		expect(state.channel("22")?.categoryId).toBe("23");
 		expect(state.channel("30")).toMatchObject({
 			name: "thread",
 			parentId: "20",
+			categoryId: undefined,
 		});
 	});
 
@@ -117,6 +122,8 @@ describe("GuildState names and topics", () => {
 		expect(state.guildChannels("1").map((c) => c.name)).toEqual([
 			"general",
 			"voice",
+			"in-category",
+			"CATEGORY",
 			"thread",
 		]);
 		expect(state.guildChannels("9")).toEqual([]);
@@ -125,21 +132,21 @@ describe("GuildState names and topics", () => {
 			{ id: "2", type: 1, allow: "1024", deny: "0" },
 		];
 		emit("CHANNEL_CREATE", {
-			id: "22",
+			id: "24",
 			guild_id: "1",
 			type: 4,
 			name: "TICKETS",
 			permission_overwrites: overwrites,
 		});
-		expect(state.overwrites("22")).toEqual([
+		expect(state.overwrites("24")).toEqual([
 			{ id: "1", type: 0, allow: 0n, deny: 1024n },
 			{ id: "2", type: 1, allow: 1024n, deny: 0n },
 		]);
-		expect(state.guildChannels("1").map((c) => c.id)).toContain("22");
+		expect(state.guildChannels("1").map((c) => c.id)).toContain("24");
 		expect(state.overwrites("20")).toEqual([]);
 		expect(state.overwrites("30")).toBeUndefined(); // a thread
 		expect(state.overwrites("99")).toBeUndefined();
-		emit("CHANNEL_DELETE", { id: "22", guild_id: "1", type: 4 });
-		expect(state.guildChannels("1").map((c) => c.id)).not.toContain("22");
+		emit("CHANNEL_DELETE", { id: "24", guild_id: "1", type: 4 });
+		expect(state.guildChannels("1").map((c) => c.id)).not.toContain("24");
 	});
 });
