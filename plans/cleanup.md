@@ -135,9 +135,9 @@ R1: the project-level files the code tasks skipped. First an audit of every file
 
 ### Demo site (prep for the owner's UX run)
 
-| id  | task                                                | status                    |
-| --- | --------------------------------------------------- | ------------------------- |
-| X1  | Demo site foundation (owner, 2026-12-11), see below | in review (head 3d401258) |
+| id  | task                                                | status                 |
+| --- | --------------------------------------------------- | ---------------------- |
+| X1  | Demo site foundation (owner, 2026-12-11), see below | merged (review BETTER) |
 
 X1: a local server the owner starts with one npm script (`npm run demo`), which runs the real bot as a server process against the fake Discord (`tests/harness/fake-discord.ts`) and serves a browser UI. It is the base for a later UX run that compares before and after builds; X1 itself makes no user-facing bot changes.
 
@@ -150,6 +150,7 @@ X1: a local server the owner starts with one npm script (`npm run demo`), which 
 
 ## Follow-ups found by tasks
 
+- Demo (review X1): a failed mirrored step shows only in that side's log tab; the WebSocket has no Origin check (any page in the browser can drive the demo); interaction payloads send `authorizing_integration_owners: {}` where Discord sends `{"0": guild_id}` (also in the tests' fake); `interaction_metadata` lacks target fields; `useBot` doesn't reset latency/storeInteractionReplies between tests; stale symlinked `node_modules` for cached refs. Owner: owner's UX run (demo).
 - Rank roles stored before G6 that are managed or @everyone still fail when given (G6). Owner: owner's UX run.
 - Quickrank should move from setMemberRoles (full-list PATCH) to G3's per-role addRole/removeRole once G3 lands (review G6). Owner: G3 merge.
 - Element ids aren't bound to a guild (nor were main's GAME ids); store the guild on new element rows and check it on press (review B2.3). Owner: framework follow-up.
