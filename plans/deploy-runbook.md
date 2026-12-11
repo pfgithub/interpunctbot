@@ -488,7 +488,9 @@ type as unknown commands is not recorded, only how many.
 `build-info.prom` (the deployed commit, rewritten when `/var/lib/interpunct-deploy/current-rev`
 changes), `backup.prom` and `heartbeat.prom` (the time of the last successful backup and
 heartbeat, written after each successful run; 0 until the first one, so a backup that never
-ran alerts).
+ran alerts). On the first deploy with monitoring, `BackupStale` fires even when backups are
+set up, until the first nightly run; `systemctl start restic-backups-interpunct-db` once
+clears it.
 
 **History before this:** the long-term Prometheus starts empty on its first deploy. Older
 usage is in `usage_daily` (400 days; `plans/usage-queries.md`); nothing needs to be done for
