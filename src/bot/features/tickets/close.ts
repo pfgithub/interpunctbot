@@ -1,6 +1,7 @@
 // Closing a ticket: the channel is renamed closing-…, its topic marked ×, the closer named
 // in it, the old logs channel told, the creator DMed (`ticket dmonclose`), and the channel
-// deleted after the delete time (`ticket deletetime`, 1 minute by default).
+// deleted after the delete time (`ticket deletetime`, 1 minute by default): a timed event,
+// stored (it survives restarts) when it's a minute or more away.
 //
 // A ticket's state is its channel: the name (ticket-<creator id>, closing-…) and the
 // topic's first character (~ nobody wrote yet, + the creator wrote, × closing), with the
@@ -11,7 +12,13 @@ import { durationFormat } from "../../../durationFormat";
 import { log } from "../../../log";
 import { pingUsers } from "../../../mentions";
 import { countEvent } from "../../../usage";
-import { md, message, raw, type BackgroundCtx } from "../../framework";
+import {
+	md,
+	message,
+	raw,
+	timedEvent,
+	type BackgroundCtx,
+} from "../../framework";
 import { logNotice } from "./logs";
 import { storedText } from "./messages";
 import { ticketConfig } from "./storage";
@@ -28,9 +35,39 @@ export function topicOwner(topic: string | undefined): string {
 	return /<@!?([0-9]+?)>/.exec(topic ?? "")?.[1] ?? "ERNOID";
 }
 
-// tickets this process is closing, and those it has deleted (a reaction can come in late)
+// tickets this process is closing right now (two 🗑️ at once close once)
 const closing = new Set<string>();
-const deleted = new Set<string>();
+
+/** What cancels or finds a ticket's pending delete. */
+export function deleteSearch(channelId: string): string {
+	return "TICKET_DELETE:" + channelId;
+}
+
+export const ticketDelete = timedEvent<{ channel: string }>({
+	kind: "ticket_delete",
+	parse(data) {
+		const channel = (data as { channel?: unknown } | null)?.channel;
+		return typeof channel === "string" ? { channel } : undefined;
+	},
+	async run(ctx, { channel }) {
+		if (!(await ctx.discord.fetchChannel(channel))) return; // deleted by hand
+		try {
+			await ctx.discord.deleteChannel(channel);
+		} catch (e) {
+			log.warn("ticket: could not delete the channel", { err: e });
+			await ctx.discord.send(
+				channel,
+				message(
+					raw(
+						":x: There was an error deleting this channel. Maybe I don't have permissions?",
+					),
+				),
+			);
+			return;
+		}
+		countEvent("ticket", "closed", ctx.guild.id);
+	},
+});
 
 /**
  * Closes the ticket in `channelId` as `closer` (`roles`: theirs, for the creator check).
@@ -42,6 +79,8 @@ export async function closeTicket(
 	closer: { id: string; roles: readonly string[] },
 	inactivity = false,
 ): Promise<void> {
+	if (closing.has(channelId)) return;
+	closing.add(channelId);
 	try {
 		await close(ctx, channelId, closer, inactivity);
 	} catch (e) {
@@ -89,8 +128,29 @@ async function close(
 			return;
 		}
 	}
-	if (deleted.has(channelId) || closing.has(channelId)) return;
-	closing.add(channelId);
+
+	const forInactivity = inactivity ? " for inactivity" : "";
+	const deleteTime = config.main.deletetime || DEFAULT_DELETE_TIME;
+	const notice = message(
+		raw(
+			`Ticket closed by <@${closer.id}>${forInactivity}. This channel will be deleted in ${durationFormat(deleteTime)}.`,
+		),
+	);
+	const scheduleDelete = () =>
+		ctx.schedule(
+			ticketDelete,
+			{ channel: channelId },
+			{ in: deleteTime, search: deleteSearch(channelId) },
+		);
+
+	if (topic.startsWith("×") || (channel.name ?? "").startsWith("closing-")) {
+		// closing already: its delete is on the way, unless it was lost (a delete under a
+		// minute is a timer, gone after a restart), and then this closes it again
+		if (await ctx.isScheduled(deleteSearch(channelId))) return;
+		await ctx.discord.send(channelId, notice);
+		await scheduleDelete();
+		return;
+	}
 
 	await ctx.discord.editChannel(
 		channelId,
@@ -100,16 +160,8 @@ async function close(
 		},
 		"Ticket closed by <@" + closer.id + ">",
 	);
-	const forInactivity = inactivity ? " for inactivity" : "";
-	const deleteTime = config.main.deletetime || DEFAULT_DELETE_TIME;
-	await ctx.discord.send(
-		channelId,
-		message(
-			raw(
-				`Ticket closed by <@${closer.id}>${forInactivity}. This channel will be deleted in ${durationFormat(deleteTime)}.`,
-			),
-		),
-	);
+	await ctx.discord.send(channelId, notice);
+	await scheduleDelete();
 	const owner = topicOwner(topic);
 	await logNotice(
 		ctx,
@@ -138,22 +190,4 @@ async function close(
 				log.debug("ticket: could not DM the creator", { err: e }),
 			);
 	}
-
-	await new Promise((r) => setTimeout(r, deleteTime));
-	deleted.add(channelId);
-	try {
-		await ctx.discord.deleteChannel(channelId);
-	} catch (e) {
-		log.warn("ticket: could not delete the channel", { err: e });
-		await ctx.discord.send(
-			channelId,
-			message(
-				raw(
-					":x: There was an error deleting this channel. Maybe I don't have permissions?",
-				),
-			),
-		);
-		return;
-	}
-	countEvent("ticket", "closed", ctx.guild.id);
 }

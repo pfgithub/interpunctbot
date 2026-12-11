@@ -639,7 +639,7 @@ describe("ticket commands", () => {
 		);
 	});
 
-	it("🗑️ on a closing ticket does nothing; after a restart, it closes it again", async () => {
+	it("🗑️ on a closing ticket does nothing; after a restart lost its delete, it schedules it again", async () => {
 		const s = setup();
 		await configure(s, "ip!ticket deletetime 3s");
 		const { channel, header } = await openTicket(s);
@@ -670,7 +670,7 @@ describe("ticket commands", () => {
 		await sleep(500);
 		expect(calls()).toEqual([]);
 
-		// the delete timer is lost on a restart; 🗑️ closes the ticket again
+		// a delete under a minute is a timer, lost on a restart; 🗑️ schedules it again
 		await t.bot.restart();
 		await sleep(3500);
 		start = t.discord.mark();
@@ -681,22 +681,57 @@ describe("ticket commands", () => {
 				c.params.channel_id === channel.id,
 			{ after: start },
 		);
-		expect(calls()).toMatchInlineSnapshot(`
+		expect(calls()).toEqual([
 			[
-			  [
-			    "PATCH /channels/:channel_id",
-			    "closing-closing-ticket-<user:member>",
-			  ],
-			  [
-			    "POST /channels/:channel_id/messages",
-			    "Ticket closed by <@<user:member>>. This channel will be deleted in 3 seconds.",
-			  ],
-			  [
-			    "DELETE /channels/:channel_id",
-			    null,
-			  ],
-			]
-		`);
+				"POST /channels/:channel_id/messages",
+				"Ticket closed by <@<user:member>>. This channel will be deleted in 3 seconds.",
+			],
+			["DELETE /channels/:channel_id", null],
+		]);
+	});
+
+	it("a delete of a minute or more is stored and happens after a restart", async () => {
+		const s = setup();
+		await configure(s, "ip!ticket deletetime 10min");
+		const { channel, header } = await openTicket(s);
+		let start = t.discord.mark();
+		t.discord.userReacts(header, s.owner, "🗑️");
+		await t.discord.waitForBotMessage(channel, {
+			after: start,
+			match: /^Ticket closed/,
+		});
+		const search = "TICKET_DELETE:" + channel.id;
+		await vi.waitFor(async () => {
+			const rows = await t.bot.query(
+				"select id from timed_events_at2 where search = ? and completed = ?",
+				[search, false],
+			);
+			expect(rows).toHaveLength(1);
+		});
+		// a 🗑️ while it waits doesn't close it again
+		start = t.discord.mark();
+		t.discord.userReacts(header, s.member, "🗑️");
+		await sleep(500);
+		expect(
+			t.discord.callsSince(
+				start,
+				(c) => c.method !== "GET" && c.params.channel_id === channel.id,
+			),
+		).toEqual([]);
+		// the bot restarts; while it is down, the ten minutes pass
+		start = t.discord.mark();
+		await t.bot.restart(async () => {
+			await t.bot.query(
+				"update timed_events_at2 set time = ? where search = ?",
+				[Date.now() - 1000, search],
+			);
+		});
+		await t.discord.waitForCall(
+			(c) =>
+				c.route === DELETE_CHANNEL &&
+				c.params.channel_id === channel.id,
+			{ after: start },
+		);
 	});
 
 	it("the invitation: the first reaction is copied by the bot; with others there, it isn't", async () => {
@@ -904,7 +939,7 @@ describe("ticket close with two bot processes", () => {
 	// those of guilds that process 1 holds
 	const t = useBot({ shards: 2, botProcesses: 2, timerScale: 100 });
 
-	it("KNOWN BUG: 🗑️ during the delete delay after a stored autoclose closes the ticket a second time", async () => {
+	it("🗑️ during the delete delay after a stored autoclose doesn't close the ticket again", async () => {
 		let id: string;
 		do id = snowflake();
 		while (shardOf(id, 2) !== 1);
@@ -989,7 +1024,6 @@ describe("ticket close with two bot processes", () => {
 			[
 			  "10 minutes inactivity",
 			  "Ticket closed by <@<user:member>> for inactivity. This channel will be deleted in 5 minutes.",
-			  "Ticket closed by <@<user:owner>>. This channel will be deleted in 5 minutes.",
 			]
 		`);
 	});

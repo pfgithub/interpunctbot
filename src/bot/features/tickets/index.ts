@@ -7,6 +7,7 @@ import { slashGroup, type Feature } from "../../framework";
 import { autoclose } from "./autoclose";
 import { createTicketButtonCommand } from "./button";
 import * as settings from "./commands";
+import { ticketDelete } from "./close";
 import { createTicketButton } from "./create";
 import { disableCommand, disableElements } from "./disable";
 import { onTicketMessage, onTicketReaction } from "./hooks";
@@ -38,7 +39,7 @@ export const tickets: Feature = {
 	slashGroups: [slashGroup("ticket", "Configure tickets")],
 	elements: disableElements,
 	routes: [createTicketButton],
-	timedEvents: [autoclose],
+	timedEvents: [autoclose, ticketDelete],
 	events: {
 		// transcripts copy the bots' messages too
 		message: { ignored: true, run: onTicketMessage },
