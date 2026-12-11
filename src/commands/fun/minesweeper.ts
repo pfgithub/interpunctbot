@@ -1,0 +1,275 @@
+import { messages } from "../../../messages";
+import Info from "../../Info";
+import * as nr from "../../NewRouter";
+
+nr.globalCommand(
+	"/help/fun/minesweeper",
+	"minesweeper",
+	{
+		usage: "minesweeper",
+		description: "play minesweeper",
+		examples: [
+			{
+				in: "minesweeper",
+				out: "{Screenshot|https://i.imgur.com/M0nA5Hg.png}",
+			},
+		],
+		perms: { fun: true },
+	},
+	nr.passthroughArgs,
+	async ([cmd], info) => {
+		if (info.db ? !(await info.db.getFunEnabled()) : false) {
+			return await info.error(messages.fun.fun_disabled(info));
+		}
+		const words = cmd.split(" ");
+		let difficulty: keyof typeof dv | undefined;
+		let customvalue = 0;
+		let mode: string | undefined;
+		let width: number | undefined;
+		let height: number | undefined;
+		let flag = false;
+		let group = false;
+		const remainingWords = words.filter((word) => {
+			if (difficulties.includes(word as any)) {
+				difficulty = word as any;
+				return false;
+			}
+			if (modesl.includes(word)) {
+				mode = word;
+				return false;
+			}
+			if (word === "flag") {
+				flag = true;
+				return false;
+			}
+			if (word === "group") {
+				group = true;
+				return false;
+			}
+			const sizeMatch = /^([0-9]+)x([0-9]+)$/.exec(word);
+			if (sizeMatch) {
+				width = Math.min(+sizeMatch[1], 25);
+				height = Math.min(+sizeMatch[2], 25);
+				return false;
+			}
+			const percentMatch = /^([0-9]+)%$/.exec(word);
+			if (percentMatch) {
+				difficulty = "custom";
+				customvalue =
+					Math.min(Math.max(+percentMatch[1], 0), 100) / 100;
+				return false;
+			}
+			return true;
+		});
+		difficulty = difficulty || "medium";
+		mode = mode || "emojis";
+		width = width || 13;
+		height = height || 15;
+		if (remainingWords.join(" ").trim().length > 0) {
+			return await info.error(
+				messages.fun.minesweeper_usage(info, difficulties, modesl),
+			);
+		}
+
+		const generatedBoard = badMinesweeperGenerator({
+			difficulty,
+			mode,
+			width,
+			height,
+			flag,
+			customvalue,
+			group,
+		});
+
+		// if (info.myChannelPerms ? info.myChannelPerms.has("EMBED_LINKS") : true) {
+		// ...
+		// }
+		const splitQuotedBoard = generatedBoard.boardStr
+			.split("\n")
+			.map((l) => `> ${l}`);
+		splitQuotedBoard.push(
+			`**${width}**x**${height}** | theme: **${mode}** | difficulty: **${difficulty}** (${Math.round(
+				(dv[difficulty] === -1 ? customvalue : dv[difficulty]) * 100,
+			)}%) | ${generatedBoard.mineCount + " mines "}${
+				flag ? "flag " : ""
+			}${group ? "group" : ""}`,
+		);
+		await info.channel.send({
+			...Info.msgopts,
+			content: splitQuotedBoard.join("\n"),
+		}); // minesweeper is broken atm. also not splitting anymore so even more broken.
+	},
+);
+
+const dv = {
+	easy: 0.05,
+	medium: 0.15,
+	hard: 0.2,
+	veryhard: 0.25,
+	epic: 0.3,
+	ultra: 0.45,
+	custom: -1,
+};
+const difficulties: (keyof typeof dv)[] = [
+	"easy",
+	"medium",
+	"hard",
+	"veryhard",
+	"epic",
+	"ultra",
+];
+
+const modesl = ["numbers", "customemojis", "emojis"];
+
+const modes: {
+	[key in (typeof modesl)[number]]: [
+		string,
+		string,
+		string,
+		string,
+		string,
+		string,
+		string,
+		string,
+		string,
+		string,
+	];
+} = {
+	numbers: [
+		" ` ` ",
+		" `1` ",
+		" `2` ",
+		" `3` ",
+		" `4` ",
+		" `5` ",
+		" `6` ",
+		" `7` ",
+		" `8` ",
+		" `X` ",
+	],
+	customemojis: [
+		"<:0:579074398296866823>",
+		"<:1:579074398141677587>",
+		"<:2:579074398611570698>",
+		"<:3:579074398288347138>",
+		"<:4:579074398615502858>",
+		"<:5:579074398670028841>",
+		"<:6:579074398418501667>",
+		"<:7:579074398284414992>",
+		"<:8_:579074398343004162>",
+		"<:b_:579074398699651072>",
+	],
+	emojis: [
+		"⬜",
+		":one:",
+		":two:",
+		":three:",
+		":four:",
+		":five:",
+		":six:",
+		":seven:",
+		":eight:",
+		"💥",
+	],
+};
+
+const badMinesweeperGenerator = ({
+	difficulty,
+	mode,
+	width,
+	height,
+	flag,
+	customvalue,
+	group,
+}: {
+	difficulty: keyof typeof dv;
+	mode: keyof typeof modes;
+	width: number;
+	height: number;
+	flag: boolean;
+	customvalue: number;
+	group: false;
+}): { boardStr: string; mineCount: number } => {
+	// eslint-disable-next-line local/no-proto-key-lookup -- mode was checked against modesl
+	const v = modes[mode];
+	let mineCount = 0;
+	const vals = v;
+	// if(v === "custom") {vals =
+	// [0,1,2,3,4,5,6,7,8,9].map(i=>document.getElementById(i).value)} else
+	// vals = JSON.parse(v);
+	const w = width;
+	const h = height;
+	const b = dv[difficulty] === -1 ? customvalue : dv[difficulty];
+	const arr: number[][] = [];
+	const revealed: boolean[][] = [];
+	for (let y = 0; y < h; y++) {
+		arr[y] = [];
+		revealed[y] = [];
+		for (let x = 0; x < w; x++) {
+			arr[y][x] = Math.random() > b ? 0 : 9;
+			revealed[y][x] = false;
+		}
+	}
+	arr[0][0] = 0;
+	arr[1][0] = 0;
+	arr[1][1] = 0;
+	arr[0][1] = 0;
+	for (let y = 0; y < h; y++) {
+		for (let x = 0; x < w; x++) {
+			const vta = arr[y][x] >= 9 ? 1 : 0;
+			if (vta) mineCount++;
+			for (let t = Math.max(y - 1, 0); t <= Math.min(y + 1, h - 1); t++) {
+				for (
+					let s = Math.max(x - 1, 0);
+					s <= Math.min(x + 1, w - 1);
+					s++
+				) {
+					arr[t][s] += vta;
+				}
+			}
+		}
+	}
+	// pre reveal some times
+	{
+		const floodfillNext: [number, number][] = [[0, 0]];
+		while (floodfillNext.length) {
+			let [y, x] = floodfillNext.shift()!;
+			y = Math.max(Math.min(y, h - 1), 0);
+			x = Math.max(Math.min(x, w - 1), 0);
+			if (!revealed[y][x]) {
+				revealed[y][x] = true;
+				if (arr[y][x] === 0) {
+					floodfillNext.push([y + 1, x - 1]);
+					floodfillNext.push([y + 1, x]);
+					floodfillNext.push([y + 1, x + 1]);
+					floodfillNext.push([y, x - 1]);
+					floodfillNext.push([y, x + 1]);
+					floodfillNext.push([y - 1, x - 1]);
+					floodfillNext.push([y - 1, x]);
+					floodfillNext.push([y - 1, x + 1]);
+				}
+			}
+		}
+	}
+	const boardStr = arr
+		.map((el, y) =>
+			el
+				.map((e, x) => {
+					const hide = revealed[y][x] ? "" : "||";
+					const glimit = e === 0 ? 1 : 0;
+					const groupNext =
+						arr[y][x + 1] < glimit ? (x < w - 1 ? "" : "||") : "||";
+					const groupPrev =
+						arr[y][x - 1] < glimit ? (x > 0 ? "" : "||") : "||";
+					return (
+						(group ? groupPrev && hide : hide) +
+						vals[Math.min(e, 9)] +
+						(group ? groupNext && hide : hide) +
+						(flag ? "||;||" : "")
+					);
+				})
+				.join(""),
+		)
+		.join("\n");
+	return { boardStr, mineCount };
+};
