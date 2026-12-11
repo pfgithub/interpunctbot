@@ -16,20 +16,14 @@ export async function quickrankConfig(
 }
 
 /**
- * Changes the settings: `change` edits them in place and returns what the caller gets. A
- * change that changes nothing stores nothing. A read, then a write of every setting: two
- * changes at the same moment can lose one.
+ * Changes the settings in one locked change (Database.updateJson): `change` edits them in
+ * place and returns what the caller gets. A change that changes nothing stores nothing.
  */
 export async function updateQuickrankConfig<R>(
 	guildId: string,
 	change: (config: QuickrankConfig) => NotPromise<R>,
 ): Promise<R> {
-	const db = new Database(guildId);
-	const config = await db.getQuickrank();
-	const before = JSON.stringify(config);
-	const result = change(config);
-	if (JSON.stringify(config) !== before) await db.setQuickrank(config);
-	return result;
+	return await new Database(guildId).updateQuickrank(change);
 }
 
 /** Every role quickrank gives: by emoji, name, time or as a provided role's source. */

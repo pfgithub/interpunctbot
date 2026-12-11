@@ -235,7 +235,7 @@ describe("feature settings changed at the same time", () => {
 		]);
 	});
 
-	it("KNOWN BUG: quickrank: two adds, one is lost", async () => {
+	it("quickrank: two adds both land", async () => {
 		const g = await newGuild("500000000000000002");
 		const qr = await feature<QR>("quickrank/storage");
 		await Promise.all(
@@ -245,7 +245,9 @@ describe("feature settings changed at the same time", () => {
 				}),
 			),
 		);
-		expect((await qr.quickrankConfig(g)).timeAlias).toHaveLength(1);
+		expect(
+			(await qr.quickrankConfig(g)).timeAlias.map((t) => t.role).sort(),
+		).toEqual(["1", "2"]);
 	});
 
 	it("KNOWN BUG: tickets: two settings changed, one is lost", async () => {

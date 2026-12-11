@@ -228,6 +228,20 @@ function customCommandsFrom(
 	return finalres;
 }
 
+/** The quickrank settings of a server that hasn't set any. */
+function quickrankDefault(): QuickrankField {
+	return { nameAlias: {}, timeAlias: [], emojiAlias: {}, providesAlias: {} };
+}
+/** The stored quickrank settings, with what older ones lack filled in. */
+function quickrankFrom(res: QuickrankField): QuickrankField {
+	if (!res.providesAlias) res.providesAlias = {};
+	// null-prototype: nameAlias is looked up by user text (`ip!rank name`)
+	res.nameAlias = nullProto(res.nameAlias);
+	res.emojiAlias = nullProto(res.emojiAlias);
+	res.providesAlias = nullProto(res.providesAlias);
+	return res;
+}
+
 /** R, unless it's a promise (then never: the callback must not be async). */
 export type NotPromise<R> = R extends PromiseLike<unknown> ? never : R;
 
@@ -570,21 +584,19 @@ class Database {
 		});
 	}
 	async getQuickrank(): Promise<QuickrankField> {
-		const res = await this._getJson("quickrank", {
-			nameAlias: {},
-			timeAlias: [],
-			emojiAlias: {},
-			providesAlias: {},
-		});
-		if (!res.providesAlias) res.providesAlias = {};
-		// null-prototype: nameAlias is looked up by user text (`ip!rank name`)
-		res.nameAlias = nullProto(res.nameAlias);
-		res.emojiAlias = nullProto(res.emojiAlias);
-		res.providesAlias = nullProto(res.providesAlias);
-		return res;
+		return quickrankFrom(
+			await this._getJson("quickrank", quickrankDefault()),
+		);
 	}
-	async setQuickrank(quickrank: QuickrankField): Promise<void> {
-		return await this._setJson("quickrank", quickrank);
+	/** updateJson for the quickrank settings, as getQuickrank reads them. */
+	updateQuickrank<R>(
+		change: (quickrank: QuickrankField) => NotPromise<R>,
+	): Promise<R> {
+		return this.updateJsonFrom(
+			"quickrank",
+			(row) => quickrankFrom(tryParse(row.quickrank, quickrankDefault())),
+			change,
+		);
 	}
 	async getLogEnabled(): Promise<boolean> {
 		return await this._getBool("logging", false);
