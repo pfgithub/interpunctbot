@@ -9,7 +9,7 @@
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { ownGet } from "../../lib/safekeys";
 import type { Ctx, GuildLookup } from "./context";
-import { Text, escapeLikeOldRouter, md, raw } from "./message";
+import { Text, escapeNoPings, md, raw } from "./message";
 
 export type RunnerPerm =
 	| "manage_bot" // Manage Server, or the role set with `set manage bot role`
@@ -198,6 +198,6 @@ export function roleDisplay(
 		botPerms !== undefined &&
 		(botPerms & P.MentionEveryone) === P.MentionEveryone;
 	return role.mentionable || canMentionEveryone
-		? escapeLikeOldRouter("@" + role.name)
+		? escapeNoPings("@" + role.name)
 		: `<@&${role.id}>`;
 }

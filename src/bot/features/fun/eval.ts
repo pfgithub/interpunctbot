@@ -1,14 +1,7 @@
 // eval: a joke. It never evaluates anything; it knows a few inputs and pretends.
 
 import { stripMentions } from "../../../lib/text";
-import {
-	arg,
-	command,
-	escapeLikeOldRouter,
-	fail,
-	raw,
-	reply,
-} from "../../framework";
+import { arg, command, escapeNoPings, fail, raw, reply } from "../../framework";
 import { createdAt } from "./snowflake";
 
 const evalCommand = command({
@@ -50,9 +43,7 @@ const evalCommand = command({
 						await ctx.discord.edit(sent.channelId, sent.messageId, {
 							text: raw(
 								`Message { author: <@${ctx.guilds.botUserId ?? ""}>, content: "` +
-									escapeLikeOldRouter(
-										content.substring(0, 50),
-									) +
+									escapeNoPings(content.substring(0, 50)) +
 									'", createdAt: ' +
 									new Date(createdAt(answer.id)).toString() +
 									// as many as discord.js's Message had

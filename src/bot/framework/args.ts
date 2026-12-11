@@ -6,7 +6,7 @@ import * as d from "discord-api-types/v10";
 import Fuse from "fuse.js";
 import type { Ctx, FetchedMessage, GuildLookup } from "./context";
 import { durationFromSlash, durationFromText } from "./duration";
-import { escapeLikeOldRouter } from "./message";
+import { escapeNoPings } from "./message";
 import { roleDisplay } from "./requires";
 import { comparePositions } from "./roles";
 import { ownGet } from "../../lib/safekeys";
@@ -292,8 +292,8 @@ function role(opts: { description: string; fuzzy?: true }): Arg<RoleArg> {
 					? "several roles have similar names"
 					: "several roles have this name",
 				(similar
-					? `There are ${found.length} roles with names similar to ${escapeLikeOldRouter(name)}. Either be more specific or use a Role ID.`
-					: `There are ${found.length} roles named ${escapeLikeOldRouter(name)}. Either rename the others or use a Role ID.`) +
+					? `There are ${found.length} roles with names similar to ${escapeNoPings(name)}. Either be more specific or use a Role ID.`
+					: `There are ${found.length} roles named ${escapeNoPings(name)}. Either rename the others or use a Role ID.`) +
 					listed,
 			);
 		},
@@ -433,7 +433,7 @@ function backtick(opts: { description: string }): Arg<string> {
 					: notFound("backtick");
 			}
 			const [inside, rest] = quoted;
-			if (escapeLikeOldRouter(inside) !== inside)
+			if (escapeNoPings(inside) !== inside)
 				return new ArgError(
 					"/arg/backtick/unsafe",
 					"markdown in the backticks",
@@ -473,8 +473,8 @@ function oneOf<T extends string>(opts: {
 			"/arg/enum/not-found",
 			"expected " + values.join(" | "),
 			"Expected " +
-				values.map(escapeLikeOldRouter).join(" | ") +
-				(got === undefined ? "" : ", got " + escapeLikeOldRouter(got)),
+				values.map(escapeNoPings).join(" | ") +
+				(got === undefined ? "" : ", got " + escapeNoPings(got)),
 		);
 	return {
 		kind: "enum",

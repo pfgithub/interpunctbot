@@ -10,7 +10,7 @@ import { durationFormat } from "../../../lib/durationFormat";
 import {
 	arg,
 	command,
-	escapeLikeOldRouter,
+	escapeNoPings,
 	fail,
 	raw,
 	reply,
@@ -404,7 +404,7 @@ Manage Server or the bot manager role. The text form also needs Manage Channels.
 							.join("\n"),
 				),
 			);
-		const prefix = escapeLikeOldRouter(await prefixOf(ctx));
+		const prefix = escapeNoPings(await prefixOf(ctx));
 		return reply(
 			raw(
 				"Autodelete Rules:\n" +

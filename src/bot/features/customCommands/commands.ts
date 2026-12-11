@@ -6,7 +6,7 @@ import { isPrototypeKey, ownGet } from "../../../lib/safekeys";
 import {
 	arg,
 	command,
-	escapeLikeOldRouter,
+	escapeNoPings,
 	fail,
 	raw,
 	reply,
@@ -195,7 +195,7 @@ async function addOrEditList(ctx: Ctx, mode: "add" | "edit", argText: string) {
 	const [first, ...rest] = argText.split(" ");
 	const pastebinUrl = rest.join(" ").trim();
 	if (!first) return fail(raw(listTexts.noListNameProvided(prefix)));
-	if (escapeLikeOldRouter(first) !== first)
+	if (escapeNoPings(first) !== first)
 		return fail(raw("List name must be safe"));
 	const listName = first.toLowerCase();
 	if (isPrototypeKey(listName))

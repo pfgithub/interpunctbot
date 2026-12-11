@@ -36,7 +36,7 @@ export type { Block, InnerBlock, Layout, Media, Thumbnail } from "./layout";
 export {
 	button,
 	channelSelect,
-	escapeLikeOldRouter,
+	escapeNoPings,
 	md,
 	mention,
 	mentionableSelect,

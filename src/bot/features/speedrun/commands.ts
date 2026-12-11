@@ -9,7 +9,7 @@ import {
 	arg,
 	command,
 	defer,
-	escapeLikeOldRouter,
+	escapeNoPings,
 	fail,
 	raw,
 	reply,
@@ -58,7 +58,7 @@ async function gameAndCategory(
 	if (!category)
 		throw new UserError(
 			raw(
-				`The category ${escapeLikeOldRouter(categoryName)} is not on the selected game. Valid categories are: ${escapeLikeOldRouter(categories.map((c) => c.name).join(", "))}.` +
+				`The category ${escapeNoPings(categoryName)} is not on the selected game. Valid categories are: ${escapeNoPings(categories.map((c) => c.name).join(", "))}.` +
 					MORE_INFO,
 			),
 		);
@@ -93,13 +93,7 @@ async function showRun(
 	);
 	if (!found)
 		return typeof which === "string"
-			? fail(
-					raw(
-						escapeLikeOldRouter(
-							`No runs found for player ${which}.`,
-						),
-					),
-				)
+			? fail(raw(escapeNoPings(`No runs found for player ${which}.`)))
 			: fail(raw(`No run found in ${ordinal(which)} place.` + MORE_INFO));
 	const run = found.run;
 	// a speedrun.com run always has at least one player
@@ -341,7 +335,7 @@ const set = command({
 			await setDefault(ctx.guild!.id, game.id, category.id); // requires.guild
 			return reply(
 				raw(
-					escapeLikeOldRouter(
+					escapeNoPings(
 						`Default speedrun page updated to ${abbreviation}: ${categoryName} (ids: ${game.id}, ${category.id}). Took ${ctx.now() - start} ms.`,
 					),
 				),

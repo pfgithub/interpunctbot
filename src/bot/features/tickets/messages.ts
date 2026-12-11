@@ -2,11 +2,7 @@
 // was set (src/lib/mentions.ts), so these build a Text with exactly those pings.
 
 import type { TicketConfig, TicketMessageType } from "../../../Database";
-import {
-	escapeLikeOldRouter,
-	textWithMentions,
-	type Text,
-} from "../../framework";
+import { escapeNoPings, textWithMentions, type Text } from "../../framework";
 import {
 	mentionsIn,
 	withUsers,
@@ -25,7 +21,7 @@ function fillIn(template: string, user: { id: string; name?: string }): string {
 		.split("{Mention}")
 		.join(mention)
 		.split("{Name}")
-		.join(escapeLikeOldRouter(user.name || "") || mention);
+		.join(escapeNoPings(user.name || "") || mention);
 }
 
 /**

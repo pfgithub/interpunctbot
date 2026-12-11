@@ -13,7 +13,7 @@ import * as d from "discord-api-types/v10";
 
 export {
 	Text,
-	escapeLikeOldRouter,
+	escapeNoPings,
 	escapeMarkdown,
 	md,
 	mention,

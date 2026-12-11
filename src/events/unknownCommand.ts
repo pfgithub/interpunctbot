@@ -5,7 +5,7 @@
 import Database from "../Database";
 import {
 	denial,
-	escapeLikeOldRouter,
+	escapeNoPings,
 	none,
 	raw,
 	reply,
@@ -65,7 +65,7 @@ const unknownCommand: TextFallback = {
 		const prefix = ctx.guild ? await ctx.guild.settings.getPrefix() : "";
 		return reply(
 			raw(
-				`Command \`${escapeLikeOldRouter(prefix)}${escapeLikeOldRouter(cmd)}\` not found. Type \`${prefix}help\` for a list of commands.`,
+				`Command \`${escapeNoPings(prefix)}${escapeNoPings(cmd)}\` not found. Type \`${prefix}help\` for a list of commands.`,
 			),
 			{ tone: "error" },
 		);
