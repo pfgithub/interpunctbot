@@ -59,12 +59,7 @@ describe("data deletion with two bot processes", () => {
 
 	/** Hold Discord's answer to the bot's membership check until the returned function runs. */
 	function holdCheck(): () => void {
-		let release!: () => void;
-		t.discord.heldResponses.set(
-			CHECK,
-			new Promise<void>((r) => (release = r)),
-		);
-		return release;
+		return t.discord.heldResponses.hold(CHECK);
 	}
 	async function checkAsked(id: string) {
 		await vi.waitFor(

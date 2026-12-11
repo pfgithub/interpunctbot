@@ -495,6 +495,28 @@ function channelToApi(
 	};
 }
 
+/** Routes whose answers wait until released (FakeDiscord.heldResponses). */
+export class HeldResponses {
+	private held = new Map<string, { done: Promise<void>; release(): void }>();
+	/** Holds the route's answers until the returned function runs (or clear()). */
+	hold(route: string): () => void {
+		this.held.get(route)?.release();
+		let release!: () => void;
+		const done = new Promise<void>((r) => (release = r));
+		this.held.set(route, { done, release });
+		return release;
+	}
+	/** Waits while the route is held. */
+	async wait(route: string): Promise<void> {
+		await this.held.get(route)?.done;
+	}
+	/** Releases every held route. */
+	clear(): void {
+		for (const h of this.held.values()) h.release();
+		this.held.clear();
+	}
+}
+
 export class FakeDiscord extends EventEmitter {
 	readonly applicationId = snowflake();
 	readonly botUser: FakeUser;
@@ -538,11 +560,11 @@ export class FakeDiscord extends EventEmitter {
 	 */
 	readonly slowResponses = new Map<string, number>();
 	/**
-	 * Held answers: route template -> the HTTP response is sent once this promise settles
-	 * (the request is handled and recorded first, as with slowResponses). useBot() clears it
-	 * after each test.
+	 * Held answers, by route template: the HTTP response is sent once the route is released
+	 * (the request is handled and recorded first, as with slowResponses). useBot() clears
+	 * them after each test, which releases what's still held.
 	 */
-	readonly heldResponses = new Map<string, Promise<unknown>>();
+	readonly heldResponses = new HeldResponses();
 	/**
 	 * Delays for every REST call and gateway event (latency.ts); none unless set, e.g.
 	 * `discord.latency.set(DEMO_LATENCY)`. A slowRoutes delay comes on top.
@@ -1792,7 +1814,7 @@ export class FakeDiscord extends EventEmitter {
 		this.emit("call", call);
 		const answerDelay = this.slowResponses.get(call.route);
 		if (answerDelay) await new Promise((r) => setTimeout(r, answerDelay));
-		await this.heldResponses.get(call.route)?.catch(() => {});
+		await this.heldResponses.wait(call.route);
 		const json =
 			result.body === undefined ? "" : JSON.stringify(result.body);
 		res.writeHead(result.status, {
