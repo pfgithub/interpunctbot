@@ -5,6 +5,7 @@ import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { describe, expect, it } from "vitest";
 import {
 	checkRequires,
+	denial,
 	type Requires,
 } from "../../../src/bot/framework/requires";
 import { fakeGuildState, testCtx } from "../../../src/bot/framework/testing";
@@ -219,5 +220,17 @@ describe("requires", () => {
 				{ userId: "7", guildId: null },
 			),
 		).toBe("allowed");
+	});
+
+	it("denial: the same answer as requires, for a handler's own check", async () => {
+		const ctx = testCtx({ guilds: guilds() });
+		expect((await denial(ctx, { runner: ["manage_bot"] }))?.markdown).toBe(
+			"You need permisison to `Manage Server` to use this command",
+		);
+		expect(
+			await denial(testCtx({ guilds: guilds(), roles: ["10"] }), {
+				runner: ["manage_bot"],
+			}),
+		).toBeUndefined();
 	});
 });

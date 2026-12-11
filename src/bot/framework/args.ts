@@ -454,11 +454,13 @@ function words(opts: { description: string }): Arg<string> {
 
 /**
  * One of a few words, in any case on text. `values` maps each value to its name in the
- * slash command's choices.
+ * slash command's choices. `noSpace`: in text, the value may run into what follows (`<10m`
+ * is `<`, then `10m`), as argumentparser.ts's enumNoSpace.
  */
 function oneOf<T extends string>(opts: {
 	description: string;
 	values: { readonly [value in T]: string };
+	noSpace?: true;
 }): Arg<T> {
 	const values = Object.keys(opts.values) as T[];
 	const find = (typed: string) =>
@@ -487,10 +489,47 @@ function oneOf<T extends string>(opts: {
 			return (v !== undefined && find(v)) || expected(v);
 		},
 		fromText(text) {
+			if (opts.noSpace) {
+				const typed = text.trimStart();
+				const v = values.find((value) =>
+					typed.toLowerCase().startsWith(value.toLowerCase()),
+				);
+				return v
+					? { value: v, rest: typed.slice(v.length).trim() }
+					: expected();
+			}
 			const match = WORD.exec(text);
 			if (!match) return expected();
 			const v = find(match[1]);
 			return v ? { value: v, rest: match[2] } : expected(match[1]);
+		},
+	};
+}
+
+/**
+ * `inner`, written before `separator` in text (`@role -> @other role`): the text up to the
+ * separator is `inner`'s, the rest is the next argument's. Without the separator it's an
+ * argument error on the page `page` (the command's own, which shows how to write it). On
+ * slash it is `inner`.
+ */
+function before<T, P>(
+	separator: string,
+	inner: Arg<T, P>,
+	opts: { page: string },
+): Arg<T, P> {
+	return {
+		...inner,
+		fromText(text, scope) {
+			const at = text.indexOf(separator);
+			if (at < 0) return new ArgError(opts.page, `expected ${separator}`);
+			const r = inner.fromText(text.slice(0, at).trim(), scope);
+			if (r instanceof ArgError) return r;
+			if (r.rest.trim())
+				return new ArgError(opts.page, `expected ${separator}`);
+			return {
+				value: r.value,
+				rest: text.slice(at + separator.length).trim(),
+			};
 		},
 	};
 }
@@ -797,6 +836,7 @@ function messageLink(opts: {
 
 export const arg = {
 	attachment,
+	before,
 	message: messageLink,
 	backtick,
 	channel,
