@@ -1,6 +1,6 @@
 import * as Discord from "discord.js";
 import { promises as fs } from "fs";
-import { durationFormat } from "./src/durationFormat";
+import { reportRestart } from "./src/bot/features/debug/restart";
 import { initProcessStats } from "./src/ShardHelper";
 import { initializeTimedEvents } from "./src/fancy/lib/TimedEventsAt2";
 import { statePath } from "./src/paths";
@@ -115,28 +115,15 @@ metrics.setGatewayInfo(() => ({
 	ready: client.ws.status === Discord.Status.Ready,
 }));
 client.on("ready", () => {
-	(async () => {
-		const pth = statePath(".restarting");
-		const [channelid, msgid, timems] = (
-			await fs.readFile(pth, "utf-8")
-		).split(":");
-		await fs.unlink(pth);
-		const channel = client.channels.resolve(
-			channelid,
-		) as Discord.TextChannel;
-		const message = await channel.messages.fetch(msgid);
-		await channel.send(
-			message.content.substr(0, message.content.lastIndexOf(",")) +
-				", <:success:508840840416854026> Bot restarted in " +
-				durationFormat(new Date().getTime() - +timems) +
-				".",
-		);
-		await message.delete();
-	})().catch((e: unknown) => {
-		// no .restarting file is the normal case: this start wasn't an ip!restart
-		if ((e as { code?: unknown } | null)?.code !== "ENOENT")
-			log.warn("could not report the restart", { err: e });
-	});
+	reportRestart(
+		statePath(".restarting"),
+		async (channel, message, content) => {
+			await core.api.channels.editMessage(channel, message, { content });
+		},
+		Date.now(),
+	).catch((e: unknown) =>
+		log.warn("could not report the restart", { err: e }),
+	);
 
 	// one scheduler for the whole timed_events_at2 table (the events are REST calls, any shard can run them)
 	initializeTimedEvents({ scheduler: isFirstProcess() });

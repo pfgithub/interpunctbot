@@ -2517,6 +2517,20 @@ export class FakeDiscord extends EventEmitter {
 			},
 		);
 
+		// emoji commands: one custom emoji of a guild
+		this.route(
+			"GET",
+			"/guilds/:guild_id/emojis/:emoji_id",
+			({ params }) => {
+				const guild = this.guildOr404(params.guild_id);
+				const emoji = ((guild as any).emojis ?? []).find(
+					(e: any) => e.id === params.emoji_id,
+				);
+				if (!emoji) throw new DiscordError(404, 10014, "Unknown Emoji");
+				return { status: 200, body: emojiToApi(emoji) };
+			},
+		);
+
 		// settings: emoji role restrictions (emoji restrict/unrestrict)
 		this.route(
 			"PATCH",

@@ -30,12 +30,14 @@ const guilds = fakeGuildState("100", [
 				parent_id: "20000000000000001",
 			},
 		],
+		emojis: ["44444444444444444"],
 	}),
 	guildPayload({
 		id: "2",
 		ownerId: "9",
 		roles: [role("2", "@everyone", 0, 0n)],
 		channels: [{ id: "20000000000000009", name: "elsewhere" }],
+		emojis: ["55555555555555555"],
 	}),
 ]);
 const scope = { guildId: "1", guilds };
@@ -211,6 +213,30 @@ describe("text arguments", () => {
 		expect(page(n.fromSlash(undefined, undefined, scope))).toBe(
 			"/arg/number/not-found",
 		);
+	});
+
+	it("emoji: the first id in the text, an emoji of this guild", () => {
+		const e = arg.emoji({ description: "" });
+		expect(text(e, "<:pog:44444444444444444> @vip")).toEqual({
+			value: { id: "44444444444444444" },
+			rest: "@vip",
+		});
+		expect(text(e, "<a:pog:44444444444444444>")).toEqual({
+			value: { id: "44444444444444444" },
+			rest: "",
+		});
+		expect(page(text(e, ":pog:"))).toBe("/arg/emoji/not-found");
+		expect(page(text(e, "<:x:55555555555555555>"))).toBe(
+			"/arg/emoji/not-found",
+		);
+		expect(
+			e.fromSlash(
+				{ type: 3, name: "e", value: "<:pog:44444444444444444>" },
+				undefined,
+				scope,
+			),
+		).toEqual({ id: "44444444444444444" });
+		expect(e.inGuild).toBe(true);
 	});
 
 	it("duration: autocomplete: false registers the option without suggestions", () => {

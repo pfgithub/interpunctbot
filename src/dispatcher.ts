@@ -90,6 +90,9 @@ function textMessageOf(raw: d.GatewayMessageCreateDispatchData): TextMessage {
 		guildId: raw.guild_id,
 		authorId: raw.author.id,
 		roles: raw.member?.roles ?? [],
+		// discord.js's GuildMember.displayName
+		displayName:
+			raw.member?.nick ?? raw.author.global_name ?? raw.author.username,
 		content: raw.content,
 		attachments: raw.attachments.map((a) => ({
 			url: a.url,

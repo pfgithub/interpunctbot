@@ -32,6 +32,8 @@ export type TextMessage = {
 	authorId: string;
 	/** the author's roles; empty in DMs */
 	roles: readonly string[];
+	/** the author's nickname, else display name, else username */
+	displayName?: string;
 	/** the whole message; "" and no attachments where a caller leaves them out */
 	content?: string;
 	attachments?: readonly Attachment[];
@@ -129,6 +131,7 @@ export async function runTextCommand(
 		channelId: msg.channelId,
 		userId: msg.authorId,
 		roles: msg.roles,
+		displayName: msg.displayName,
 		textMessage: {
 			id: msg.id,
 			content: msg.content ?? "",
@@ -223,6 +226,12 @@ class TextReplies {
 			case "error":
 				return await this.error(r.error.text);
 			case "defer":
+				// the text form of "thinking…", as Info.typing() was
+				await this.runtime.discord
+					.typing(this.msg.channelId)
+					.catch((e) =>
+						log.warn("text reply: typing failed", { err: e }),
+					);
 				return await this.send(await handlerResponse(r.later));
 			case "none":
 				return; // the command's effects were its answer

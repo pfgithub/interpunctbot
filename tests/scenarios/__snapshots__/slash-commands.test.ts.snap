@@ -1,35 +1,35 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`slash commands > commands routed to the text-command handlers > /help <command> shows that command's help 1`] = `
-" ==== **Autodelete** ====
+"==== **Autodelete** ====
 Autodelete in inter·punct can be set up to delete messages automatically from a user, in a channel, or starting with a given prefix, after a time period.
 
 == **Using autodelete rules to create a 3s-delete channel** ==
-**you**: @inter·punct autodelete add 3s channel #3s-delete
+**you**: ip!autodelete add 3s channel #3s-delete
 Any messages sent in #3s-delete will be deleted after 3 seconds.
 
 == **Using autodelete rules to delete bot messages after a certain time period** ==
-**you**: @inter·punct autodelete add 10 seconds user @Mee6
+**you**: ip!autodelete add 10 seconds user @Mee6
 Any messages sent by @Mee6 will be deleted after 10 seconds.
 
 == **Using autodelete rules to ban reaction gifs from tenor** ==
-**you**: @inter·punct autodelete add 1 second prefix https\\://tenor.com/
+**you**: ip!autodelete add 1 second prefix https\\://tenor.com/
 **you**: https\\://tenor.com/ this message will be deleted
 Note\\: Autodelete rules set to \\<1 second will PM the user of the deleted message.
 
 == **When inter·punct can\\'t delete** ==
-Autodelete needs inter·punct to have the Manage Messages permission in the channel. If it loses it the​re and keeps failing for a few minutes, the rule pauses in that channel and \`@inter·punct autodelete list\` shows it as paused. Give inter·punct Manage Messages again and the rule resumes by itself with the next matching message.
+Autodelete needs inter·punct to have the Manage Messages permission in the channel. If it loses it the​re and keeps failing for a few minutes, the rule pauses in that channel and \`ip!autodelete list\` shows it as paused. Give inter·punct Manage Messages again and the rule resumes by itself with the next matching message.
 
 == **Commands** ==
-- \`@inter·punct autodelete add <duration eg. 10h 5min> <prefix|user|channel|role>\` — create an autodelete rule. autodelete rules will delete messages that match a certain rule, such as those from a specific user or in a specific channel.
-- \`@inter·punct autodelete list\` — list all autodelete rules on this server
-- \`@inter·punct autodelete remove #\` — remove an autodelete rule. use \`@inter·punct autodelete list\` to list.
+- \`ip!autodelete add <duration eg. 10h 5min> <prefix|user|channel|role>\` — create an autodelete rule. autodelete rules will delete messages that match a certain rule, such as those from a specific user or in a specific channel.
+- \`ip!autodelete list\` — list all autodelete rules on this server
+- \`ip!autodelete remove #\` — remove an autodelete rule. use \`ip!autodelete list\` to list.
 
 **Full Help**: <https://interpunct.info/help/autodelete>"
 `;
 
 exports[`slash commands > commands routed to the text-command handlers > /help with no argument 1`] = `
-" ==== **inter·punct help** ====
+"==== **inter·punct help** ====
 <@<user:bot>> helps you run a Discord server\\: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Just added the bot? Start with \`/help command:start\`.
 
 == **Set up your server** ==

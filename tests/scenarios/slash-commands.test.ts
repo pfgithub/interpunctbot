@@ -112,7 +112,10 @@ describe("slash commands", () => {
 				  "data": {
 				    "allowed_mentions": {
 				      "parse": [],
+				      "roles": [],
+				      "users": [],
 				    },
+				    "components": [],
 				    "content": "<:success:<id>> it works! This is the default webpage for this web server.",
 				  },
 				  "kind": "callback",
@@ -267,7 +270,8 @@ describe("slash commands", () => {
 				content:
 					"Commands cannot be used in this channel because I don't have permission to see it.",
 				flags: EPHEMERAL,
-				allowed_mentions: { parse: [] },
+				allowed_mentions: { parse: [], users: [], roles: [] },
+				components: [],
 			});
 		});
 
@@ -790,7 +794,6 @@ describe("slash commands", () => {
 
 				Support server:
 				If you need help with the bot, you can ask on the support server: <https://discord.gg/HVWCeXc>",
-				    "flags": 0,
 				  },
 				  "kind": "callback",
 				  "type": 4,

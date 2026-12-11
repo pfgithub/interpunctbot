@@ -878,9 +878,9 @@ describe("channel management", () => {
 				    },
 				    "components": [],
 				    "content": "<:error:<id>> Usage: \`/slowmode set channel:<channel> duration:<duration>\`
-				This command requires a duration, like 10 seconds or 1 hour.
+				I need a length of time he​re, like 10s, 5m or 1h.
 
-				More info\\: - Duration Arg: \`/help command:/arg/duration\` — Using Durations in Commands
+				More info\\: - Times: \`/help command:/arg/duration\` — Give a length of time, like 10s, 5m or 1h 30m.
 				> Command Help: <https://interpunct.info/help/channels/slowmode/set>
 				> Error Details: <https://interpunct.info/arg/duration/not-found>",
 				    "flags": 64,
