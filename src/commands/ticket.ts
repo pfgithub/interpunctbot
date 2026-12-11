@@ -841,9 +841,13 @@ export async function closeForInactivity(
 	channelId: string,
 	creatorId: string,
 ): Promise<void> {
-	// from the cache, or over REST if the scheduler runs before the guild arrives
-	const guild = await client.guilds.fetch(guildId);
-	const channel = await guild.channels.fetch(channelId);
+	// The scheduler runs in the first bot process, which may not hold this guild: then
+	// over REST, without adding it to this process's cache (ip!stats, guild deletion and
+	// others take the cache as "this process has the guild").
+	const guild =
+		client.guilds.cache.get(guildId) ??
+		(await client.guilds.fetch({ guild: guildId, cache: false }));
+	const channel = await guild.channels.fetch(channelId, { cache: false });
 	if (!(channel instanceof discord.TextChannel)) return;
 	const creator = await client.users.fetch(creatorId);
 	const ticket = await new Database(guildId).getTicket();
@@ -875,7 +879,15 @@ async function ticketLog(
 
 	const rylActioner = ctx.guild.client.users.resolve(actionerID);
 
-	const logsChannel = ctx.guild.channels.resolve(ctx.ticket.main.logs.pretty);
+	const logsId = ctx.ticket.main.logs.pretty;
+	const logsChannel =
+		ctx.guild.channels.resolve(logsId) ??
+		// a guild this process doesn't hold (closeForInactivity): over REST
+		(ctx.guild.client.guilds.cache.has(ctx.guild.id)
+			? null
+			: await ctx.guild.channels
+					.fetch(logsId, { cache: false })
+					.catch(() => null));
 	if (!logsChannel) return;
 	if (!(logsChannel instanceof discord.TextChannel)) return;
 

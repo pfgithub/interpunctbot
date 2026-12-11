@@ -12,6 +12,8 @@ import {
 	type FakeGuild,
 	type FakeMessage,
 	type FakeUser,
+	shardOf,
+	snowflake,
 } from "../harness/fake-discord";
 
 const CREATE_CHANNEL = "POST /guilds/:guild_id/channels";
@@ -739,5 +741,89 @@ describe("ticket creation: the CREATETICKET button", () => {
 				(c) => c.method !== "GET" && c.params.channel_id === channel.id,
 			),
 		).toEqual([]);
+	});
+});
+
+describe("ticket autoclose with two bot processes", () => {
+	// production layout: the scheduler (process 0) runs every stored timed event, also
+	// those of guilds that process 1 holds
+	const t = useBot({ shards: 2, botProcesses: 2, timerScale: 100 });
+
+	it("a stored autoclose of a guild on the other process closes the ticket like the timer did", async () => {
+		let id: string;
+		do id = snowflake();
+		while (shardOf(id, 2) !== 1);
+		const guild = t.discord.createGuild({ id });
+		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
+		const config = guild.addChannel("config");
+		const logs = guild.addChannel("ticket-logs");
+		const category = guild.addChannel("TICKETS", {
+			type: 4,
+			overwrites: [
+				{ id: guild.id, type: 0, allow: 0n, deny: Perm.ViewChannel },
+				{ id: botRole.id, type: 0, allow: Perm.ViewChannel, deny: 0n },
+			],
+		});
+		const member = t.discord.makeUser("member");
+		guild.addMember(member);
+		await t.bot.query(
+			"insert into guilds (id, prefix, ticket) values (?, ?, ?)",
+			[
+				guild.id,
+				"ip!",
+				JSON.stringify({
+					main: {
+						category: category.id,
+						joinmsg: "Hi.",
+						autoclose: 10 * 60 * 1000,
+						deletetime: 1000,
+						logs: { pretty: logs.id, uploads_2: undefined },
+					},
+				}),
+			],
+		);
+		t.discord.deliverGuild(guild);
+		let start = t.discord.mark();
+		t.discord.userSends(config, guild.owner, "ip!createticketbtn Ticket");
+		const posted = await t.discord.waitForBotMessage(config, {
+			after: start,
+		});
+		const click = t.discord.clickButton(
+			t.discord.botMessagesIn(config).at(-1)!,
+			member,
+			posted.body.components[0].components[0].custom_id,
+		);
+		await t.discord.waitForInteractionResponse(click, { nth: 1 });
+		const channel = t.discord.channelNamed(guild, "ticket-" + member.id)!;
+		await t.discord.waitForBotMessage(logs, { after: start });
+
+		// the ten minutes pass
+		start = t.discord.mark();
+		await t.bot.query(
+			"update timed_events_at2 set time = ? where search = ?",
+			[Date.now() - 1000, "TICKET_AUTOCLOSE:" + channel.id],
+		);
+		await t.discord.waitForCall(
+			(c) =>
+				c.route === DELETE_CHANNEL &&
+				c.params.channel_id === channel.id,
+			{ after: start },
+		);
+		// the old logs channel gets the close notice, as when the owner process closed it
+		const closed = await t.discord.waitForBotMessage(logs, {
+			after: start,
+		});
+		expect(t.discord.redact(closed.body.embeds)).toMatchObject([
+			{ description: "Closed by <@<user:member>> for inactivity" },
+		]);
+
+		// and process 0 hasn't taken the guild into its cache: still one server in all
+		start = t.discord.mark();
+		t.discord.userSends(config, guild.owner, "ip!stats");
+		const stats = await t.discord.waitForBotMessage(config, {
+			after: start,
+			match: /Statistics/,
+		});
+		expect(stats.body.content).toMatch(/\*\*Servers\*\*: 1 total/);
 	});
 });
