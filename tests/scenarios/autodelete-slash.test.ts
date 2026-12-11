@@ -128,10 +128,12 @@ describe("/autodelete", () => {
 		await t.discord.waitForBotMessage(s.general, { after: start });
 	}
 	async function storedRules(guildId: string): Promise<unknown[]> {
-		const [row] = await t.bot.query<{ autodelete: string }>(
-			"select autodelete from guilds where id = ?",
-			[guildId],
-		);
+		const row = (
+			await t.bot.query<{ autodelete: string }>(
+				"select autodelete from guilds where id = ?",
+				[guildId],
+			)
+		)[0]!;
 		return dbJson<{ rules: unknown[] }>(row.autodelete).rules;
 	}
 	async function waitForDelete(msg: FakeMessage) {

@@ -761,7 +761,7 @@ describe("custom commands and quote lists", () => {
 			);
 			// the reply (with the quote's embed) goes, the user's message stays
 			expect(
-				t.discord.messages.get(del.params.message_id)?.author.id,
+				t.discord.messages.get(del.params.message_id!)?.author.id,
 			).toBe(t.discord.botUser.id);
 			expect(reply.body.embeds).toHaveLength(1);
 			expect(del.at - reply.at).toBeGreaterThanOrEqual(900);

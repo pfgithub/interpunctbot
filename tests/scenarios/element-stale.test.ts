@@ -30,7 +30,7 @@ const idOf = (m: { components?: unknown[] }, label: string) =>
 	componentsOf(m).find((c) => c.label === label)!.custom_id!;
 /** an element custom_id's row id */
 const rowOf = (id: string) =>
-	parseInt(id.replace(/^#.+?#/, "").split("|")[2], 36);
+	parseInt(id.replace(/^#.+?#/, "").split("|")[2]!, 36);
 
 describe("a press on an element that can't act", () => {
 	const t = useBot({ env: { INTERPUNCT_TEST_FEATURE: "1" } });
@@ -65,10 +65,12 @@ describe("a press on an element that can't act", () => {
 		const add = idOf(msg, "+1");
 		expect(shown(await click(msg, s.alice, add))).toBe("7 **Count**: 1");
 		expect(shown(await click(msg, s.bob, add))).toBe("7 **Count**: 1");
-		const [row] = await t.bot.query<{ stage: number }>(
-			"select stage from elements where id = ?",
-			[rowOf(add)],
-		);
+		const row = (
+			await t.bot.query<{ stage: number }>(
+				"select stage from elements where id = ?",
+				[rowOf(add)],
+			)
+		)[0]!;
 		expect(Number(row.stage)).toBe(1);
 		// the redrawn buttons act
 		expect(shown(await click(msg, s.bob, idOf(msg, "+1")))).toBe(
@@ -194,7 +196,7 @@ describe("a press on an element that can't act", () => {
 		);
 		// the redrawn buttons act after the restart
 		expect(
-			(await click(msg, s.alice, componentsOf(msg)[1].custom_id!)).type,
+			(await click(msg, s.alice, componentsOf(msg)[1]!.custom_id!)).type,
 		).toBe(7);
 	});
 
@@ -214,7 +216,7 @@ describe("a press on an element that can't act", () => {
 						"select stage from elements where id = ?",
 						[row],
 					)
-				)[0].stage,
+				)[0]!.stage,
 			);
 		const before = await stage();
 		// the same (older) button: the editor as it is now, nothing done

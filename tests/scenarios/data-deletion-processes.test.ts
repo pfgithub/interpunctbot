@@ -42,7 +42,9 @@ describe("data deletion with two bot processes", () => {
 
 	async function stored(id: string) {
 		const n = async (sql: string) =>
-			Number((await t.bot.query<{ n: number | string }>(sql, [id]))[0].n);
+			Number(
+				(await t.bot.query<{ n: number | string }>(sql, [id]))[0]!.n,
+			);
 		return {
 			settings: await n("select count(*) as n from guilds where id = ?"),
 			events: await n(
@@ -132,7 +134,7 @@ describe("data deletion with two bot processes", () => {
 
 	it("after process 0 deletes a guild's data, a re-invite starts from the default settings in process 1", async () => {
 		const guild = await seed(); // prefix "!", cached by process 1
-		const channel = guild.channels[0];
+		const channel = guild.channels[0]!;
 		const member = guild.owner;
 		let start = t.discord.mark();
 		t.discord.userSends(channel, member, "!help");
@@ -177,7 +179,7 @@ describe("data deletion with two bot processes", () => {
 		expect(replies).toHaveLength(1);
 		// the answer to "ip!help": help names the prefix in use ("`!help start`" if the
 		// cached "!" had answered, and then "ip!help" wouldn't have been)
-		expect(replies[0].body.content).toContain("`ip!help start`");
+		expect(replies[0]!.body.content).toContain("`ip!help start`");
 	}, 90_000);
 
 	it("a re-invite while process 0 checks a pending deletion after a restart keeps the data", async () => {

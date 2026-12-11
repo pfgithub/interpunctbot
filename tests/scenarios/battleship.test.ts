@@ -193,10 +193,10 @@ describe("battleship", () => {
 		for (const [i, [x, y]] of fleet.entries()) {
 			const r = await fireAt(aliceBoard, s.alice, x, y);
 			expect(r.type).toBe(7);
-			results.push(t.discord.redact(game.content).split("\n")[2]);
+			results.push(t.discord.redact(game.content).split("\n")[2]!);
 			if (i === fleet.length - 1) break;
 			await press(bobBoard, s.bob, "refresh");
-			const [mx, my] = misses[i];
+			const [mx, my] = misses[i]!;
 			expect((await fireAt(bobBoard, s.bob, mx, my)).type).toBe(7);
 			await press(aliceBoard, s.alice, "refresh");
 		}

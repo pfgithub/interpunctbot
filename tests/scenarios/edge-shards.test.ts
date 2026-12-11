@@ -284,7 +284,7 @@ describe("edge with the launcher and two bot processes", () => {
 				new RegExp(`\\[guild\\] joined guild=${id}`),
 			);
 		}
-		const { channel, member } = made[0];
+		const { channel, member } = made[0]!;
 		const start = t.discord.mark();
 		t.discord.userSends(channel, member, "ip!stats");
 		const reply = await t.discord.waitForBotMessage(channel, {

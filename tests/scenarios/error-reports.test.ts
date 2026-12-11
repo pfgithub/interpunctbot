@@ -49,7 +49,7 @@ describe("error reports", () => {
 			});
 			expect(reply.body.content).toContain("An internal error occured");
 			codes.push(
-				/Error Code\*\*: `([0-9a-z]+)`/.exec(reply.body.content)![1],
+				/Error Code\*\*: `([0-9a-z]+)`/.exec(reply.body.content)![1]!,
 			);
 		}
 		// the report is written after the reply

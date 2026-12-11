@@ -383,7 +383,7 @@ describe("dispatcher", () => {
 						? "ticket"
 						: c.params.channel_id === s.transcripts.id
 							? "transcripts"
-							: c.params.channel_id,
+							: c.params.channel_id!,
 				);
 		}
 

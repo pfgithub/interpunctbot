@@ -10,8 +10,9 @@ import { FakeDiscord } from "../harness/fake-discord";
 import { startBot } from "../harness/bot";
 
 const rssMb = (pid: number) =>
-	+/VmRSS:\s+(\d+)/.exec(fs.readFileSync(`/proc/${pid}/status`, "utf8"))![1] /
-	1024;
+	+/VmRSS:\s+(\d+)/.exec(
+		fs.readFileSync(`/proc/${pid}/status`, "utf8"),
+	)![1]! / 1024;
 
 describe("edge memory", () => {
 	it("doesn't hold the identify burst in memory", async () => {
