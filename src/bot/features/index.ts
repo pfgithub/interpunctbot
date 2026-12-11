@@ -5,14 +5,24 @@ import type { Feature } from "../framework";
 import { autoban } from "./autoban";
 import { autodelete } from "./autodelete";
 import { channels } from "./channels";
+import { debug } from "./debug";
+import { emoji } from "./emoji";
 import { frameworkTest } from "./fwtest";
 import { discordFeaturesTest } from "./fwtest/discord";
+import { help } from "./help";
+import { logging } from "./logging";
+import { speedrun } from "./speedrun";
 import { settings } from "./settings";
 import { tickets } from "./tickets";
 import { pinbottomHooks, quickrankHooks } from "./unported";
 
 export const features: Feature[] = [
 	autodelete,
+	debug,
+	emoji,
+	help,
+	logging,
+	speedrun,
 	channels,
 	settings,
 	autoban,

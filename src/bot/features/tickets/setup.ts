@@ -12,7 +12,7 @@ export const setupCommand = command({
 	docs: { page: false, description: "Get help setting up tickets" },
 	args: {},
 	async run(ctx) {
-		const body = await dg(ctx, ctx.docs.body?.(PAGE) ?? "");
+		const body = await dg(ctx, ctx.docs.body(PAGE) ?? "");
 		return reply(
 			raw(
 				(

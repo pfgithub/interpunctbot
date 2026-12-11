@@ -5,7 +5,7 @@
 //     GUILD_DELETE): a join is a GUILD_CREATE for a guild its shard didn't have, not the
 //     GUILD_CREATEs after READY or a guild back from an outage;
 //   - per guild: its name, the owner, the system channel, the roles (name, permissions,
-//     position, mentionable) and the bot's own roles; per channel: its guild, type, name,
+//     position, mentionable), the bot's own roles and the ids of its custom emojis; per channel: its guild, type, name,
 //     topic, parent and permission overwrites (threads take their parent's), so
 //     permissionsFor() answers what discord.js's channel.permissionsFor(member) did.
 // No messages, no members except the bot's own roles.
@@ -50,6 +50,8 @@ type Guild = {
 	/** the bot's own roles (without @everyone) */
 	myRoles: string[];
 	channels: Set<string>;
+	/** custom emoji ids (only ids: commands fetch the rest when they need it) */
+	emojis: Set<string>;
 };
 type ChannelInfo = {
 	guildId: string;
@@ -100,6 +102,9 @@ function roleOf(r: APIRole): Role {
 		mentionable: r.mentionable,
 	};
 }
+function emojiIds(list: readonly { id: string | null }[] | undefined) {
+	return new Set((list ?? []).flatMap((e) => (e.id ? [e.id] : [])));
+}
 function overwritesOf(list: APIOverwrite[] | undefined): Overwrite[] {
 	return (list ?? []).map((o) => ({
 		id: o.id,
@@ -136,6 +141,7 @@ export class GuildState {
 			g.ownerId = data.owner_id;
 			g.systemChannelId = data.system_channel_id;
 			for (const r of data.roles) g.roles.set(r.id, roleOf(r));
+			g.emojis = emojiIds(data.emojis);
 			const me = data.members?.find((m) => m.user?.id === this.botId);
 			if (me) g.myRoles = me.roles;
 			this.guilds.set(data.id, g);
@@ -150,6 +156,10 @@ export class GuildState {
 			g.ownerId = data.owner_id;
 			g.systemChannelId = data.system_channel_id;
 			g.roles = new Map(data.roles.map((r) => [r.id, roleOf(r)]));
+		});
+		core.on(E.GuildEmojisUpdate, ({ data }) => {
+			const g = this.guilds.get(data.guild_id);
+			if (g) g.emojis = emojiIds(data.emojis);
 		});
 		core.on(E.GuildDelete, ({ data }) => {
 			if (data.unavailable) {
@@ -204,6 +214,7 @@ export class GuildState {
 			roles: new Map(),
 			myRoles: [],
 			channels: new Set(),
+			emojis: new Set(),
 		};
 	}
 
@@ -270,6 +281,16 @@ export class GuildState {
 	roles(guildId: string): RoleView[] {
 		const g = this.guilds.get(guildId);
 		return g ? [...g.roles].map(([id, r]) => ({ id, ...r })) : [];
+	}
+
+	/** Whether the guild has this custom emoji (false if the guild isn't known). */
+	hasEmoji(guildId: string, emojiId: string): boolean {
+		return this.guilds.get(guildId)?.emojis.has(emojiId) ?? false;
+	}
+
+	/** The gateway shard the guild is on. */
+	shardOf(guildId: string): number | undefined {
+		return this.guilds.get(guildId)?.shard;
 	}
 
 	/** A channel or thread of a guild the bot is in. */

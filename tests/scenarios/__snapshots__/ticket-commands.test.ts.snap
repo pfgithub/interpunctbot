@@ -163,9 +163,9 @@ More info in \`/help command:ticket setup\`",
         },
         "components": [],
         "content": "<:error:<id>> Usage: \`/ticket autoclose time:<Time eg 15min>\`
-This command requires a duration, like 10 seconds or 1 hour.
+I need a length of time he​re, like 10s, 5m or 1h.
 
-More info\\: - Duration Arg: \`/help command:/arg/duration\` — Using Durations in Commands
+More info\\: - Times: \`/help command:/arg/duration\` — Give a length of time, like 10s, 5m or 1h 30m.
 > Command Help: <https://interpunct.info/help/ticket/autoclose>
 > Error Details: <https://interpunct.info/arg/duration/not-found>",
         "flags": 64,
@@ -376,53 +376,53 @@ More info in \`/help command:ticket setup\`",
 exports[`ticket commands > argument errors in the text forms 1`] = `
 "ticket autoclose
   → <@<user:owner>>, <:error:<id>> Usage: \`ip!ticket autoclose <Time eg 15min>\`
-This command requires a duration, like 10 seconds or 1 hour.
+I need a length of time he​re, like 10s, 5m or 1h.
 
-More info\\: - Duration Arg: \`ip!help /arg/duration\` — Using Durations in Commands
+More info\\: - Times: \`ip!help /arg/duration\` — Give a length of time, like 10s, 5m or 1h 30m.
 > Command Help: <https://interpunct.info/help/ticket/autoclose>
 > Error Details: <https://interpunct.info/arg/duration/not-found>
 ticket autoclose banana
   → <@<user:owner>>, <:error:<id>> Usage: \`ip!ticket autoclose <Time eg 15min>\`
-This command requires a duration, like 10 seconds or 1 hour.
+I need a length of time he​re, like 10s, 5m or 1h.
 
-More info\\: - Duration Arg: \`ip!help /arg/duration\` — Using Durations in Commands
+More info\\: - Times: \`ip!help /arg/duration\` — Give a length of time, like 10s, 5m or 1h 30m.
 > Command Help: <https://interpunct.info/help/ticket/autoclose>
 > Error Details: <https://interpunct.info/arg/duration/not-found>
 ticket deletetime soon
   → <@<user:owner>>, <:error:<id>> Usage: \`ip!ticket deletetime <Time eg 1min>\`
-This command requires a duration, like 10 seconds or 1 hour.
+I need a length of time he​re, like 10s, 5m or 1h.
 
-More info\\: - Duration Arg: \`ip!help /arg/duration\` — Using Durations in Commands
+More info\\: - Times: \`ip!help /arg/duration\` — Give a length of time, like 10s, 5m or 1h 30m.
 > Command Help: <https://interpunct.info/help/ticket/deletetime>
 > Error Details: <https://interpunct.info/arg/duration/not-found>
 ticket creatorcanclose maybe
   → <@<user:owner>>, <:error:<id>> Expected yes | no, got maybe
 Usage: \`ip!ticket creatorcanclose <yes or no>\`
-This command requires you to select between one of a few options.
+Pick one of the options listed above.
 
-More info\\: - Enum Arg: \`ip!help /arg/enum\` — Using Enum in Commands
+More info\\: - Choices: \`ip!help /arg/enum\` — Pick one of a command\\'s listed options.
 > Command Help: <https://interpunct.info/help/ticket/creatorcanclose>
 > Error Details: <https://interpunct.info/arg/enum/not-found>
 ticket dmonclose
   → <@<user:owner>>, <:error:<id>> Expected yes | no
 Usage: \`ip!ticket dmonclose <yes or no>\`
-This command requires you to select between one of a few options.
+Pick one of the options listed above.
 
-More info\\: - Enum Arg: \`ip!help /arg/enum\` — Using Enum in Commands
+More info\\: - Choices: \`ip!help /arg/enum\` — Pick one of a command\\'s listed options.
 > Command Help: <https://interpunct.info/help/ticket/dmonclose>
 > Error Details: <https://interpunct.info/arg/enum/not-found>
 ticket transcripts
   → <@<user:owner>>, <:error:<id>> Usage: \`ip!ticket transcripts #ticket-transcripts\`
-This command requires a channel. Mention a channel by typing # and selecting a channel, or use the channel ID.
+I need a channel he​re. Type # and pick the channel, or use its ID.
 
-More info\\: - Channel Arg: \`ip!help /arg/channel\` — Using Channels in Commands
+More info\\: - Channels: \`ip!help /arg/channel\` — Give a channel by mentioning it or by its ID.
 > Command Help: <https://interpunct.info/help/ticket/transcripts>
 > Error Details: <https://interpunct.info/arg/channel/not-found>
 ticket transcripts nowhere
   → <@<user:owner>>, <:error:<id>> Usage: \`ip!ticket transcripts #ticket-transcripts\`
-This command requires a channel. Mention a channel by typing # and selecting a channel, or use the channel ID.
+I need a channel he​re. Type # and pick the channel, or use its ID.
 
-More info\\: - Channel Arg: \`ip!help /arg/channel\` — Using Channels in Commands
+More info\\: - Channels: \`ip!help /arg/channel\` — Give a channel by mentioning it or by its ID.
 > Command Help: <https://interpunct.info/help/ticket/transcripts>
 > Error Details: <https://interpunct.info/arg/channel/not-found>
 ticket category

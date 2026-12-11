@@ -103,7 +103,7 @@ Port plan details: `plans/framework.md` §3 (whole top-level commands/prefixes p
 | id                          | task                                                                                           | status                                                                                                                                                                                                      |
 | --------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | C0                          | Mechanical split of the shared files (pure moves), `plans/framework.md` §3.2. After A3, A4, B1 | merged (review BETTER)                                                                                                                                                                                      |
-| Wave 1 (after C0, B2.1)     | G7, G8, G11                                                                                    | G7, G8 merged; G11 reconciling with G8 (`session_01UbiTY2iDr9X7BFUdY1XWo3`, review 6bc6168)                                                                                                                 |
+| Wave 1 (after C0, B2.1)     | G7, G8, G11                                                                                    | merged (G7, G8, G11; reviews BETTER)                                                                                                                                                                        |
 | Wave 2 (after B2.2, B3, B4) | G1, G4, G5, G9, G10                                                                            | running: G1 `session_01UbiTY2D7dq29onFmVdRpt5`, G4 `session_01UbiTY368y8hhy1dRpWi4H7`, G5 `session_01UbiTY1dgiwndaD4dkDXNkD`, G9 `session_01UbiTY1weTuWYdYWQeM9xxk`, G10 `session_01UbiTY1hf6MDL5ExA62ccDQ` |
 | Wave 3 (after B2.3)         | G3, G6                                                                                         | todo                                                                                                                                                                                                        |
 
@@ -117,6 +117,21 @@ Every port: whole top-level commands/prefixes; its known bugs (list below); docs
 | D2  | Drop discord.js's `Client` and caches                                                    | todo   |
 | D3  | Strict lint rules and `noUncheckedIndexedAccess`, folder by folder                       | todo   |
 | D4  | Final review of the whole repository; modernization plan, README and `CLAUDE.md` updated | todo   |
+
+### Demo site (prep for the owner's UX run)
+
+| id  | task                                                | status                                                                              |
+| --- | --------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| X1  | Demo site foundation (owner, 2026-12-11), see below | todo (after wave 2 merges, to keep `tests/harness/fake-discord.ts` conflicts small) |
+
+X1: a local server the owner starts with one npm script (`npm run demo`), which runs the real bot as a server process against the fake Discord (`tests/harness/fake-discord.ts`) and serves a browser UI. It is the base for a later UX run that compares before and after builds; X1 itself makes no user-facing bot changes.
+
+- **Real bot, protocol level.** The demo drives bots only through the Discord API the fake speaks, never through `testCtx` or other internal APIs, so it works for any two commits. No hosting, no Pages, nothing in `website/`.
+- **Simulated Discord UI.** Renders what the fake holds: channels, messages with content, embeds, attachments, polls, buttons, selects, components v2 layouts, ephemeral replies, edits and deletes, reactions, modals (all B4 modal components). The user can type text and slash commands (with autocomplete), click buttons, pick in selects, fill modals and react, as any of a few demo users with different permissions.
+- **Latency model.** Configurable delays for REST calls and gateway events, with realistic defaults (about 150 ms per REST call, 50 ms per gateway event, documented), applied in the fake.
+- **Flows as data.** A flow format (world setup plus steps: user sends, clicks, submits, waits for the bot) that runs in the demo UI and in vitest; convert a few scenario tests to show it works.
+- **Before/after.** Run two bot builds side by side, each from a git ref (built in a worktree), each against its own fake with the same world, and play one flow on both. Showing a visual diff is a later step; side by side is enough here.
+- Dependencies for the UI are dev-only. Document it in `tests/README.md` or a short `demo/README.md`, including how to run it on Windows.
 
 ## Follow-ups found by tasks
 

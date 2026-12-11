@@ -6,6 +6,7 @@ import type { Core } from "../../transport/core";
 import type {
 	Ctx,
 	DocsLookup,
+	GuildEmoji,
 	GuildSettings,
 	NewChannel,
 	Surface,
@@ -35,6 +36,10 @@ export type TestCtx = Ctx & {
 	sent: { channelId: string; msg: View }[];
 	edited: { channelId: string; messageId: string; msg: View }[];
 	reactions: { channelId: string; messageId: string; emoji: string }[];
+	/** channels where typing was shown */
+	typing: string[];
+	/** the guild's emojis (edited by setEmojiRoles) */
+	emojis: GuildEmoji[];
 	/** the other Discord calls, in order: method name and arguments */
 	calls: [string, ...unknown[]][];
 	/** created channels get ids "c1", "c2", … */
@@ -67,6 +72,8 @@ export function testCtx(
 		guilds?: GuildState;
 		settings?: Partial<GuildSettings>;
 		elements?: ElementStore;
+		/** the custom emojis Discord has (any guild) */
+		emojis?: GuildEmoji[];
 		/** default: no pages */
 		docs?: DocsLookup;
 		now?: number;
@@ -85,6 +92,13 @@ export function testCtx(
 	const sent: TestCtx["sent"] = [];
 	const edited: TestCtx["edited"] = [];
 	const reactions: TestCtx["reactions"] = [];
+	const typing: string[] = [];
+	const emojis = (opts.emojis ?? []).map((e) => ({ ...e }));
+	const findEmoji = (id: string) => {
+		const e = emojis.find((x) => x.id === id);
+		if (!e) throw new Error("testCtx: unknown emoji " + id);
+		return e;
+	};
 	const calls: TestCtx["calls"] = [];
 	const createdChannels: TestCtx["createdChannels"] = [];
 	const scheduled: TestCtx["scheduled"] = [];
@@ -116,6 +130,15 @@ export function testCtx(
 			},
 			async react(channelId, messageId, emoji) {
 				reactions.push({ channelId, messageId, emoji });
+			},
+			async typing(channelId) {
+				typing.push(channelId);
+			},
+			emoji: async (_guildId, id) => ({ ...findEmoji(id) }),
+			async setEmojiRoles(_guildId, id, roles) {
+				const e = findEmoji(id);
+				e.roles = [...roles];
+				return { ...e };
 			},
 			async messages(channelId, limit) {
 				calls.push(["messages", channelId, limit]);
@@ -162,11 +185,18 @@ export function testCtx(
 		},
 		isScheduled: async (search) =>
 			scheduled.some((e) => e.search === search),
-		docs: opts.docs ?? { page: () => undefined, toDiscord: (dg) => dg },
+		docs: opts.docs ?? {
+			page: () => undefined,
+			body: () => undefined,
+			commandPath: () => undefined,
+			toDiscord: (dg) => dg,
+		},
 		now: () => opts.now ?? 0,
 		sent,
 		edited,
 		reactions,
+		typing,
+		emojis,
 		calls,
 		createdChannels,
 		scheduled,

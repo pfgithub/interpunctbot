@@ -98,14 +98,15 @@ describe("speedrunTimeFormat: a run time in seconds", () => {
 		expect(speedrunTimeFormat(seconds)).toBe(text);
 	});
 
-	it("KNOWN BUG: under a second, the milliseconds print as seconds", () => {
-		expect(speedrunTimeFormat(0.5)).toBe("500s");
+	it("under a second, the time still shows the seconds", () => {
+		expect(speedrunTimeFormat(0.5)).toBe("0.500s");
+		expect(speedrunTimeFormat(0.001)).toBe("0.001s");
 	});
 });
 
 describe("uptimeFormat: the uptime in ms (seconds unpadded)", () => {
 	it.each([
-		[999, "999s"],
+		[999, "0.999s"],
 		[1000, "1.000s"],
 		[M, "1m:0.000s"],
 		[M + S, "1m:1.000s"],

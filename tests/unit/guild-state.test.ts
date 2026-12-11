@@ -150,3 +150,20 @@ describe("GuildState names and topics", () => {
 		expect(state.guildChannels("1").map((c) => c.id)).not.toContain("24");
 	});
 });
+
+describe("GuildState emojis and shards", () => {
+	it("keeps the ids of the guild's custom emojis and follows their updates", () => {
+		const { state, emit } = setup();
+		expect(state.hasEmoji("1", "40")).toBe(false);
+		emit("GUILD_EMOJIS_UPDATE", {
+			guild_id: "1",
+			emojis: [{ id: "40", name: "pog" }],
+		});
+		expect(state.hasEmoji("1", "40")).toBe(true);
+		expect(state.hasEmoji("2", "40")).toBe(false);
+		emit("GUILD_EMOJIS_UPDATE", { guild_id: "1", emojis: [] });
+		expect(state.hasEmoji("1", "40")).toBe(false);
+		expect(state.shardOf("1")).toBe(0);
+		expect(state.shardOf("2")).toBe(undefined);
+	});
+});

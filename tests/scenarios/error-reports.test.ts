@@ -56,7 +56,7 @@ describe("error reports", () => {
 		const report = async () =>
 			(
 				await t.bot.query<any>(
-					"select * from error_reports where source = 'ilt'",
+					"select * from error_reports where source = 'cmd:crash'",
 				)
 			).map((r) => ({
 				guild: r.guild,
@@ -70,11 +70,13 @@ describe("error reports", () => {
 		// the code shown to the user can be looked up: the report keeps the latest, the log every one
 		expect(await report()).toEqual([
 			{
-				guild: "0",
+				guild: s.guild.id,
 				message: "Crash command used",
 				count: 2,
 				context: {
-					route: "running command crash",
+					channel_id: s.general.id,
+					user_id: s.owner.id,
+					route: "crash",
 					error_code: codes[1],
 				},
 			},
@@ -101,19 +103,13 @@ describe("error reports", () => {
 		t.discord.webhookSends(s.general, "PluralKit proxy", `hello ${secret}`);
 		await new Promise((r) => setTimeout(r, 500));
 
+		// nothing crashed (ip!crash with an argument is a usage error)
 		expect(
 			await t.bot.query<any>(
 				"select * from error_reports where guild = ?",
 				[s.guild.id],
 			),
 		).toEqual([]);
-		expect(
-			(
-				await t.bot.query<any>(
-					"select * from error_reports where source = 'ilt'",
-				)
-			).length,
-		).toBeGreaterThan(0);
 		expect(
 			JSON.stringify(await t.bot.query("select * from error_reports")),
 		).not.toContain(secret);

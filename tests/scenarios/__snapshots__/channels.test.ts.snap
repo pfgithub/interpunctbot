@@ -9,9 +9,9 @@ exports[`channel management > purge: more > the count must be a whole number > i
 exports[`channel management > purge: more > the count must be a whole number > ip!purge 1`] = `
 [
   "<@<user:owner>>, <:error:<id>> Usage: \`ip!purge <message count>\`
-This command requires a number.
+I need a number he​re, written with digits, like 25.
 
-More info\\: - Number Arg: \`ip!help /arg/number\` — Using Numbers in Commands
+More info\\: - Numbers: \`ip!help /arg/number\` — Give a number, like 25.
 > Command Help: <https://interpunct.info/help/channels/purge>
 > Error Details: <https://interpunct.info/arg/number/not-found>",
 ]
@@ -35,9 +35,9 @@ Delete the last messages in this channel, skipping pinned ones. Pinned messages 
 exports[`channel management > purge: more > the count must be a whole number > ip!purge many 1`] = `
 [
   "<@<user:owner>>, <:error:<id>> Usage: \`ip!purge <message count>\`
-This command requires a number.
+I need a number he​re, written with digits, like 25.
 
-More info\\: - Number Arg: \`ip!help /arg/number\` — Using Numbers in Commands
+More info\\: - Numbers: \`ip!help /arg/number\` — Give a number, like 25.
 > Command Help: <https://interpunct.info/help/channels/purge>
 > Error Details: <https://interpunct.info/arg/number/not-found>",
 ]
@@ -198,9 +198,9 @@ Post an image or file as a spoiler. The slash form posts your file as a spoiler.
 exports[`channel management > slowmode: more > argument errors 1`] = `
 [
   "<@<user:owner>>, <:error:<id>> Usage: \`ip!slowmode set <channel> <duration>\`
-This command requires a duration, like 10 seconds or 1 hour.
+I need a length of time he​re, like 10s, 5m or 1h.
 
-More info\\: - Duration Arg: \`ip!help /arg/duration\` — Using Durations in Commands
+More info\\: - Times: \`ip!help /arg/duration\` — Give a length of time, like 10s, 5m or 1h 30m.
 > Command Help: <https://interpunct.info/help/channels/slowmode/set>
 > Error Details: <https://interpunct.info/arg/duration/not-found>",
 ]
@@ -209,9 +209,9 @@ More info\\: - Duration Arg: \`ip!help /arg/duration\` — Using Durations in Co
 exports[`channel management > slowmode: more > argument errors 2`] = `
 [
   "<@<user:owner>>, <:error:<id>> Usage: \`ip!slowmode set <channel> <duration>\`
-This command requires a duration, like 10 seconds or 1 hour.
+I need a length of time he​re, like 10s, 5m or 1h.
 
-More info\\: - Duration Arg: \`ip!help /arg/duration\` — Using Durations in Commands
+More info\\: - Times: \`ip!help /arg/duration\` — Give a length of time, like 10s, 5m or 1h 30m.
 > Command Help: <https://interpunct.info/help/channels/slowmode/set>
 > Error Details: <https://interpunct.info/arg/duration/not-found>",
 ]
@@ -220,9 +220,9 @@ More info\\: - Duration Arg: \`ip!help /arg/duration\` — Using Durations in Co
 exports[`channel management > slowmode: more > argument errors 3`] = `
 [
   "<@<user:owner>>, <:error:<id>> Usage: \`ip!slowmode set <channel> <duration>\`
-This command requires a channel. Mention a channel by typing # and selecting a channel, or use the channel ID.
+I need a channel he​re. Type # and pick the channel, or use its ID.
 
-More info\\: - Channel Arg: \`ip!help /arg/channel\` — Using Channels in Commands
+More info\\: - Channels: \`ip!help /arg/channel\` — Give a channel by mentioning it or by its ID.
 > Command Help: <https://interpunct.info/help/channels/slowmode/set>
 > Error Details: <https://interpunct.info/arg/channel/not-found>",
 ]
