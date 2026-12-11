@@ -151,6 +151,60 @@ describe("pinbottom", () => {
 		]);
 	}, 15_000);
 
+	it("a config stored before the port (no stored mentions; its last copy is gone) keeps working", async () => {
+		t.discord.allowPings(); // the role ping is the point
+		const guild = t.discord.createGuild();
+		const general = guild.addChannel("general");
+		const role = guild.addRole("readers");
+		const member = t.discord.makeUser("member");
+		guild.addMember(member);
+		await t.bot.query(
+			"insert into guilds (id, prefix, channeloptions) values (?, 'ip!', ?)",
+			[
+				guild.id,
+				JSON.stringify({
+					[general.id]: {
+						pinBottom: `Read the rules, <@&${role.id}>`,
+						lastestPinBottom: "123456789012345678",
+					},
+				}),
+			],
+		);
+		t.discord.deliverGuild(guild);
+		const start = t.discord.mark();
+		t.discord.userSends(general, member, "chat");
+		await new Promise((r) => setTimeout(r, 400));
+		// (deleting the gone copy fails quietly; main fetched it first, this deletes it)
+		const posts = t.discord.callsSince(
+			start,
+			(c) => c.route === POST_MSG && c.params.channel_id === general.id,
+		);
+		expect(
+			posts.map((c) => [
+				t.discord.redact(c.body.content),
+				t.discord.redact(c.body.allowed_mentions),
+			]),
+		).toEqual([
+			[
+				"Read the rules, <@&<role:readers>>",
+				{ parse: [], users: [], roles: ["<role:readers>"] },
+			],
+		]);
+		// the new copy is the one remembered
+		const [row] = await t.bot.query<{ channeloptions: unknown }>(
+			"select channeloptions from guilds where id = ?",
+			[guild.id],
+		);
+		const posted = t.discord.botMessagesIn(general).at(-1)!;
+		// a string on SQLite, parsed already on Postgres (a json column)
+		const options = (
+			typeof row.channeloptions === "string"
+				? JSON.parse(row.channeloptions)
+				: row.channeloptions
+		) as Record<string, { lastestPinBottom?: string }>;
+		expect(options[general.id].lastestPinBottom).toBe(posted.id);
+	});
+
 	it("messages from bots and webhooks don't move it", async () => {
 		const s = setup();
 		await run(s, `ip!pinbottom <#${s.other.id}> rules`);

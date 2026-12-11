@@ -217,6 +217,38 @@ describe("welcome / goodbye messages", () => {
 		});
 	});
 
+	it("welcome/goodbye: the old bot's welcome and goodbye columns post in the system channel", async () => {
+		const guild = t.discord.createGuild();
+		const system = guild.addChannel("system");
+		guild.systemChannelId = system.id;
+		await t.bot.query(
+			"insert into guilds (id, prefix, welcome, goodbye) values (?, 'ip!', ?, ?)",
+			[guild.id, "Hi %s (@s)!", "Bye %s"],
+		);
+		t.discord.deliverGuild(guild);
+		let start = t.discord.mark();
+		const newbie = t.discord.makeUser("newbie");
+		guild.addMember(newbie);
+		const hi = await t.discord.waitForBotMessage(system, { after: start });
+		start = t.discord.mark();
+		t.discord.memberLeaves(guild, newbie);
+		const bye = await t.discord.waitForBotMessage(system, {
+			after: start,
+		});
+		expect(
+			[hi, bye].map((m) => [
+				t.discord.redact(m.body.content),
+				t.discord.redact(m.body.allowed_mentions),
+			]),
+		).toEqual([
+			[
+				"Hi newbie (<@<user:newbie>>)!",
+				{ parse: [], users: ["<user:newbie>"], roles: [] },
+			],
+			["Bye newbie", { parse: [], users: [], roles: [] }],
+		]);
+	});
+
 	it("welcome: remove stops greeting", async () => {
 		const s = setup();
 		await run(
