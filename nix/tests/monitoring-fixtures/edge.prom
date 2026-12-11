@@ -1,0 +1,199 @@
+# HELP interpunct_proxy_refused_total Requests the edge refused: route, mention, rate, body (REST) or gateway (a gateway message from a bot process).
+# TYPE interpunct_proxy_refused_total counter
+interpunct_proxy_refused_total{reason="route"} 0
+interpunct_proxy_refused_total{reason="mention"} 0
+interpunct_proxy_refused_total{reason="rate"} 0
+interpunct_proxy_refused_total{reason="body"} 0
+interpunct_proxy_refused_total{reason="gateway"} 0
+# HELP interpunct_edge_refused_requests_total REST requests the proxy refused, by reason class, method and route template (`_unmatched`: not on the allowlist).
+# TYPE interpunct_edge_refused_requests_total counter
+interpunct_edge_refused_requests_total{reason="route",method="_unmatched",route="_unmatched"} 0
+# HELP interpunct_edge_rest_duration_seconds Time from forwarding a REST request until Discord's response headers, by method and route template.
+# TYPE interpunct_edge_rest_duration_seconds histogram
+interpunct_edge_rest_duration_seconds_bucket{method="GET",route="/gateway/bot",le="0.025"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="GET",route="/gateway/bot",le="0.05"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="GET",route="/gateway/bot",le="0.1"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="GET",route="/gateway/bot",le="0.25"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="GET",route="/gateway/bot",le="0.5"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="GET",route="/gateway/bot",le="1"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="GET",route="/gateway/bot",le="2.5"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="GET",route="/gateway/bot",le="5"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="GET",route="/gateway/bot",le="10"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="GET",route="/gateway/bot",le="30"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="GET",route="/gateway/bot",le="+Inf"} 1
+interpunct_edge_rest_duration_seconds_sum{method="GET",route="/gateway/bot"} 0.0017995580000000472
+interpunct_edge_rest_duration_seconds_count{method="GET",route="/gateway/bot"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="GET",route="/applications/:app/commands",le="0.025"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="GET",route="/applications/:app/commands",le="0.05"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="GET",route="/applications/:app/commands",le="0.1"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="GET",route="/applications/:app/commands",le="0.25"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="GET",route="/applications/:app/commands",le="0.5"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="GET",route="/applications/:app/commands",le="1"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="GET",route="/applications/:app/commands",le="2.5"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="GET",route="/applications/:app/commands",le="5"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="GET",route="/applications/:app/commands",le="10"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="GET",route="/applications/:app/commands",le="30"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="GET",route="/applications/:app/commands",le="+Inf"} 1
+interpunct_edge_rest_duration_seconds_sum{method="GET",route="/applications/:app/commands"} 0.0014058290000000398
+interpunct_edge_rest_duration_seconds_count{method="GET",route="/applications/:app/commands"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/applications/:app/commands",le="0.025"} 21
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/applications/:app/commands",le="0.05"} 21
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/applications/:app/commands",le="0.1"} 21
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/applications/:app/commands",le="0.25"} 21
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/applications/:app/commands",le="0.5"} 21
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/applications/:app/commands",le="1"} 21
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/applications/:app/commands",le="2.5"} 21
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/applications/:app/commands",le="5"} 21
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/applications/:app/commands",le="10"} 21
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/applications/:app/commands",le="30"} 21
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/applications/:app/commands",le="+Inf"} 21
+interpunct_edge_rest_duration_seconds_sum{method="POST",route="/applications/:app/commands"} 0.02363362300000017
+interpunct_edge_rest_duration_seconds_count{method="POST",route="/applications/:app/commands"} 21
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/channels/:channel/messages",le="0.025"} 9
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/channels/:channel/messages",le="0.05"} 9
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/channels/:channel/messages",le="0.1"} 9
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/channels/:channel/messages",le="0.25"} 9
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/channels/:channel/messages",le="0.5"} 9
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/channels/:channel/messages",le="1"} 9
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/channels/:channel/messages",le="2.5"} 9
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/channels/:channel/messages",le="5"} 9
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/channels/:channel/messages",le="10"} 9
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/channels/:channel/messages",le="30"} 9
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/channels/:channel/messages",le="+Inf"} 9
+interpunct_edge_rest_duration_seconds_sum{method="POST",route="/channels/:channel/messages"} 0.011837620000000016
+interpunct_edge_rest_duration_seconds_count{method="POST",route="/channels/:channel/messages"} 9
+interpunct_edge_rest_duration_seconds_bucket{method="DELETE",route="/channels/:channel/messages/:message",le="0.025"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="DELETE",route="/channels/:channel/messages/:message",le="0.05"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="DELETE",route="/channels/:channel/messages/:message",le="0.1"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="DELETE",route="/channels/:channel/messages/:message",le="0.25"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="DELETE",route="/channels/:channel/messages/:message",le="0.5"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="DELETE",route="/channels/:channel/messages/:message",le="1"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="DELETE",route="/channels/:channel/messages/:message",le="2.5"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="DELETE",route="/channels/:channel/messages/:message",le="5"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="DELETE",route="/channels/:channel/messages/:message",le="10"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="DELETE",route="/channels/:channel/messages/:message",le="30"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="DELETE",route="/channels/:channel/messages/:message",le="+Inf"} 1
+interpunct_edge_rest_duration_seconds_sum{method="DELETE",route="/channels/:channel/messages/:message"} 0.001609723000000031
+interpunct_edge_rest_duration_seconds_count{method="DELETE",route="/channels/:channel/messages/:message"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="PUT",route="/guilds/:guild/members/:user/roles/:role",le="0.025"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="PUT",route="/guilds/:guild/members/:user/roles/:role",le="0.05"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="PUT",route="/guilds/:guild/members/:user/roles/:role",le="0.1"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="PUT",route="/guilds/:guild/members/:user/roles/:role",le="0.25"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="PUT",route="/guilds/:guild/members/:user/roles/:role",le="0.5"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="PUT",route="/guilds/:guild/members/:user/roles/:role",le="1"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="PUT",route="/guilds/:guild/members/:user/roles/:role",le="2.5"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="PUT",route="/guilds/:guild/members/:user/roles/:role",le="5"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="PUT",route="/guilds/:guild/members/:user/roles/:role",le="10"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="PUT",route="/guilds/:guild/members/:user/roles/:role",le="30"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="PUT",route="/guilds/:guild/members/:user/roles/:role",le="+Inf"} 1
+interpunct_edge_rest_duration_seconds_sum{method="PUT",route="/guilds/:guild/members/:user/roles/:role"} 0.0011156579999999393
+interpunct_edge_rest_duration_seconds_count{method="PUT",route="/guilds/:guild/members/:user/roles/:role"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/interactions/:interaction/:token/callback",le="0.025"} 2
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/interactions/:interaction/:token/callback",le="0.05"} 2
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/interactions/:interaction/:token/callback",le="0.1"} 2
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/interactions/:interaction/:token/callback",le="0.25"} 2
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/interactions/:interaction/:token/callback",le="0.5"} 2
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/interactions/:interaction/:token/callback",le="1"} 2
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/interactions/:interaction/:token/callback",le="2.5"} 2
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/interactions/:interaction/:token/callback",le="5"} 2
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/interactions/:interaction/:token/callback",le="10"} 2
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/interactions/:interaction/:token/callback",le="30"} 2
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/interactions/:interaction/:token/callback",le="+Inf"} 2
+interpunct_edge_rest_duration_seconds_sum{method="POST",route="/interactions/:interaction/:token/callback"} 0.002236754000000019
+interpunct_edge_rest_duration_seconds_count{method="POST",route="/interactions/:interaction/:token/callback"} 2
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/users/@me/channels",le="0.025"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/users/@me/channels",le="0.05"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/users/@me/channels",le="0.1"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/users/@me/channels",le="0.25"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/users/@me/channels",le="0.5"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/users/@me/channels",le="1"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/users/@me/channels",le="2.5"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/users/@me/channels",le="5"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/users/@me/channels",le="10"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/users/@me/channels",le="30"} 1
+interpunct_edge_rest_duration_seconds_bucket{method="POST",route="/users/@me/channels",le="+Inf"} 1
+interpunct_edge_rest_duration_seconds_sum{method="POST",route="/users/@me/channels"} 0.0018041080000002693
+interpunct_edge_rest_duration_seconds_count{method="POST",route="/users/@me/channels"} 1
+# HELP interpunct_edge_session_start_remaining Gateway identifies (session starts) left in the current window, from GET /gateway/bot.
+# TYPE interpunct_edge_session_start_remaining gauge
+interpunct_edge_session_start_remaining 1000
+# HELP interpunct_edge_session_start_total Gateway identifies allowed per window (usually a day), from GET /gateway/bot.
+# TYPE interpunct_edge_session_start_total gauge
+interpunct_edge_session_start_total 1000
+# HELP interpunct_edge_session_start_reset_timestamp_seconds When the identify budget resets (Unix seconds), from GET /gateway/bot.
+# TYPE interpunct_edge_session_start_reset_timestamp_seconds gauge
+interpunct_edge_session_start_reset_timestamp_seconds 1796955684
+# HELP interpunct_edge_guilds Guilds per shard (READY's list plus joins, minus removals), unavailable ones included.
+# TYPE interpunct_edge_guilds gauge
+interpunct_edge_guilds{shard="0"} 1
+# HELP interpunct_edge_guilds_unavailable Guilds per shard that are currently unavailable (Discord outage) or not loaded yet.
+# TYPE interpunct_edge_guilds_unavailable gauge
+interpunct_edge_guilds_unavailable{shard="0"} 0
+# HELP interpunct_edge_guild_members Approximate members across all guilds: member_count on GUILD_CREATE, plus member joins minus leaves.
+# TYPE interpunct_edge_guild_members gauge
+interpunct_edge_guild_members 4
+# HELP interpunct_edge_guild_events_total Guild changes: `joined` (a GUILD_CREATE for a guild the shard didn't have), `removed` (GUILD_DELETE: kicked, or the server was deleted), `unavailable` (GUILD_DELETE during an outage).
+# TYPE interpunct_edge_guild_events_total counter
+interpunct_edge_guild_events_total{event="joined"} 2
+interpunct_edge_guild_events_total{event="removed"} 1
+interpunct_edge_guild_events_total{event="unavailable"} 0
+# HELP interpunct_edge_interaction_response_seconds Time from an INTERACTION_CREATE arriving on the gateway until Discord answered the bot's initial response (the callback), by interaction type and response type.
+# TYPE interpunct_edge_interaction_response_seconds histogram
+interpunct_edge_interaction_response_seconds_bucket{type="component",response="message",le="0.1"} 1
+interpunct_edge_interaction_response_seconds_bucket{type="component",response="message",le="0.25"} 1
+interpunct_edge_interaction_response_seconds_bucket{type="component",response="message",le="0.5"} 1
+interpunct_edge_interaction_response_seconds_bucket{type="component",response="message",le="0.75"} 1
+interpunct_edge_interaction_response_seconds_bucket{type="component",response="message",le="1"} 1
+interpunct_edge_interaction_response_seconds_bucket{type="component",response="message",le="1.5"} 1
+interpunct_edge_interaction_response_seconds_bucket{type="component",response="message",le="2"} 1
+interpunct_edge_interaction_response_seconds_bucket{type="component",response="message",le="2.5"} 1
+interpunct_edge_interaction_response_seconds_bucket{type="component",response="message",le="3"} 1
+interpunct_edge_interaction_response_seconds_bucket{type="component",response="message",le="5"} 1
+interpunct_edge_interaction_response_seconds_bucket{type="component",response="message",le="10"} 1
+interpunct_edge_interaction_response_seconds_bucket{type="component",response="message",le="+Inf"} 1
+interpunct_edge_interaction_response_seconds_sum{type="component",response="message"} 0.00810606800000005
+interpunct_edge_interaction_response_seconds_count{type="component",response="message"} 1
+interpunct_edge_interaction_response_seconds_bucket{type="slash",response="message",le="0.1"} 1
+interpunct_edge_interaction_response_seconds_bucket{type="slash",response="message",le="0.25"} 1
+interpunct_edge_interaction_response_seconds_bucket{type="slash",response="message",le="0.5"} 1
+interpunct_edge_interaction_response_seconds_bucket{type="slash",response="message",le="0.75"} 1
+interpunct_edge_interaction_response_seconds_bucket{type="slash",response="message",le="1"} 1
+interpunct_edge_interaction_response_seconds_bucket{type="slash",response="message",le="1.5"} 1
+interpunct_edge_interaction_response_seconds_bucket{type="slash",response="message",le="2"} 1
+interpunct_edge_interaction_response_seconds_bucket{type="slash",response="message",le="2.5"} 1
+interpunct_edge_interaction_response_seconds_bucket{type="slash",response="message",le="3"} 1
+interpunct_edge_interaction_response_seconds_bucket{type="slash",response="message",le="5"} 1
+interpunct_edge_interaction_response_seconds_bucket{type="slash",response="message",le="10"} 1
+interpunct_edge_interaction_response_seconds_bucket{type="slash",response="message",le="+Inf"} 1
+interpunct_edge_interaction_response_seconds_sum{type="slash",response="message"} 0.0030679929999998874
+interpunct_edge_interaction_response_seconds_count{type="slash",response="message"} 1
+# HELP interpunct_edge_interactions_total Interactions by type and outcome of the initial response: `ok`, `unknown_interaction` (Discord's 10062: answered after its 3 s limit), `already_acknowledged`, `error` (another failure) or `unanswered` (no callback within 15 minutes).
+# TYPE interpunct_edge_interactions_total counter
+interpunct_edge_interactions_total{type="slash",result="ok"} 1
+interpunct_edge_interactions_total{type="slash",result="unknown_interaction"} 0
+interpunct_edge_interactions_total{type="slash",result="unanswered"} 0
+interpunct_edge_interactions_total{type="component",result="ok"} 1
+# HELP interpunct_edge_rest_requests_total REST requests the edge forwarded to Discord, by status class.
+# TYPE interpunct_edge_rest_requests_total counter
+interpunct_edge_rest_requests_total{status="2xx"} 37
+# HELP interpunct_edge_mentions_capped_total Messages sent without their pings because the channel reached the mention cap.
+# TYPE interpunct_edge_mentions_capped_total counter
+interpunct_edge_mentions_capped_total 0
+# HELP interpunct_edge_shard_ready 1 while the shard's gateway connection is ready.
+# TYPE interpunct_edge_shard_ready gauge
+interpunct_edge_shard_ready{shard="0"} 1
+# HELP interpunct_edge_shard_ping_seconds Last gateway heartbeat round trip.
+# TYPE interpunct_edge_shard_ping_seconds gauge
+interpunct_edge_shard_ping_seconds{shard="0"} 0.001
+# HELP interpunct_edge_shard_events_total Shard connection events: ready, resumed, closed.
+# TYPE interpunct_edge_shard_events_total counter
+interpunct_edge_shard_events_total{shard="0",event="ready"} 1
+# HELP interpunct_edge_backpressure_pauses_total Times the edge paused reading the shards because a bot process fell behind.
+# TYPE interpunct_edge_backpressure_pauses_total counter
+interpunct_edge_backpressure_pauses_total 0
+# HELP interpunct_edge_bot_connections Bot processes connected to the gateway relay.
+# TYPE interpunct_edge_bot_connections gauge
+interpunct_edge_bot_connections 1
+# HELP process_resident_memory_bytes Resident memory of the edge.
+# TYPE process_resident_memory_bytes gauge
+process_resident_memory_bytes 83730432

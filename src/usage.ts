@@ -25,7 +25,7 @@
 
 import { globalKnex } from "./db";
 import { log } from "./log";
-import { commandFinished } from "./metrics";
+import { commandFinished, retentionDeleted, usageEvent } from "./metrics";
 
 /** How a command was invoked. */
 export type InvocationKind =
@@ -47,7 +47,9 @@ export type EventMetric =
 	| "custom_command" // key: list | command | sendpanel (the type, never the name)
 	| "unknown_command" // key: replied | not_replied
 	| "autodelete" // key: the rule type that matched (channel, user, role, prefix, textonly, counting)
-	| "message_content"; // key: a feature that only works with the Message Content intent
+	| "message_content" // key: a feature that only works with the Message Content intent
+	| "ticket" // key: opened | closed
+	| "member_message"; // key: welcome | goodbye (a message sent for a member joining or leaving)
 
 const DEFAULT_FLUSH_MS = 5 * 60 * 1000;
 const TABLE = "usage_daily";
@@ -59,7 +61,15 @@ const RETENTION_DAYS = 400;
 // map entry per guild). Written as `<metric>_30d` rows: `guilds` = distinct guilds over
 // the 30 days ending on `day`, `count` = how many of those days this process saw (only
 // rows with count = 30 cover a full window; a restart starts the window over).
-const ROLLING = new Set(["kind", "message_content", "custom_command"]);
+const ROLLING = new Set([
+	"kind",
+	"active",
+	"message_content",
+	"custom_command",
+	"autodelete",
+	"ticket",
+	"member_message",
+]);
 
 type Entry = {
 	day: string;
@@ -127,6 +137,8 @@ export function countInvocation(
 ): void {
 	record("kind", kind, guildId);
 	record("command", kind + "|" + command, guildId);
+	// distinct guilds using any command (`kind` rows count a guild once per kind)
+	record("active", "any", guildId);
 }
 
 /** A command finished. `command` is the same name passed to countInvocation. */
@@ -145,6 +157,7 @@ export function countEvent(
 	key: string,
 	guildId: string | undefined,
 ): void {
+	usageEvent(metric, key);
 	record(metric, key, guildId);
 }
 
@@ -244,6 +257,7 @@ async function doFlush(): Promise<void> {
 		const deleted = await globalKnex(TABLE)
 			.where("day", "<", dayString(today - RETENTION_DAYS))
 			.delete();
+		retentionDeleted("usage_daily", deleted);
 		if (deleted)
 			log.info(
 				`usage: deleted ${deleted} rows older than ${RETENTION_DAYS} days`,

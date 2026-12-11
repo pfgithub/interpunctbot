@@ -1,0 +1,48 @@
+# promtool test rules (flake check `monitoring-rules`): the long-term aggregates drop the
+# per-process labels and survive a bot restart.
+rule_files: [recording.yml]
+evaluation_interval: 30s
+tests:
+    - interval: 30s
+      input_series:
+          - series: 'interpunct_edge_guilds{job="interpunct-edge",shard="0"}'
+            values: "100x20"
+          - series: 'interpunct_edge_guilds{job="interpunct-edge",shard="1"}'
+            values: "120x20"
+          # only the first bot process exports the database numbers
+          - series: 'interpunct_usage_today{job="interpunct",process="0",metric="kind",key="slash"}'
+            values: "5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25"
+          - series: 'interpunct_usage_guilds{job="interpunct",process="0",metric="active_30d",key="any"}'
+            values: "42x20"
+          # an edge restart resets the counter: the rate stays right
+          - series: 'interpunct_edge_guild_events_total{job="interpunct-edge",event="joined"}'
+            values: "0 1 2 3 4 5 6 7 8 9 10 0 1 2 3 4 5 6 7 8 9"
+          - series: 'interpunct_build_info{job="node",instance="127.0.0.1:9100",commit="0123456789ab"}'
+            values: "1x20"
+      promql_expr_test:
+          - expr: interpunct:guilds:sum
+            eval_time: 5m
+            exp_samples:
+                - labels: interpunct:guilds:sum
+                  value: 220
+          - expr: interpunct:usage_today
+            eval_time: 5m
+            exp_samples:
+                - labels: 'interpunct:usage_today{metric="kind",key="slash"}'
+                  value: 15
+          - expr: interpunct:usage_guilds
+            eval_time: 5m
+            exp_samples:
+                - labels: 'interpunct:usage_guilds{metric="active_30d",key="any"}'
+                  value: 42
+          # the window holds the reset: no negative rate, ~one join per 30 s
+          - expr: interpunct:guild_events:rate5m * 300
+            eval_time: 10m
+            exp_samples:
+                - labels: '{event="joined"}'
+                  value: 9
+          - expr: interpunct:build_info
+            eval_time: 5m
+            exp_samples:
+                - labels: 'interpunct:build_info{commit="0123456789ab"}'
+                  value: 1

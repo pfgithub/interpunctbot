@@ -54,6 +54,7 @@ import {
 	startErrorReportRetention,
 } from "./src/fancy/lib/report_error";
 import { startGameRetention } from "./src/retention";
+import { startStats } from "./src/stats";
 import {
 	cancelGuildDeletion,
 	type GuildDeletionDeps,
@@ -492,6 +493,12 @@ setInterval(() => perr(updateActivity(), "activity update"), 30 * 60 * 1000); //
 
 // Feature-usage counters (src/usage.ts): each shard writes its own rows.
 startUsage(processId());
+// Product and growth numbers from the database (src/stats.ts), exported with the metrics.
+startStats({
+	process: processId(),
+	first: isFirstProcess(),
+	guildCount: () => guildState.size,
+});
 // Prometheus metrics (src/metrics.ts): with INTERPUNCT_METRICS_PORT set, shard N serves
 // /metrics on 127.0.0.1:(port + N).
 setLogShard(processId());
@@ -585,7 +592,7 @@ async function guildMemberAdd(member: d.GatewayGuildMemberAddDispatchData) {
 
 	const events = await db.getEvents();
 	if (events.userJoin) {
-		await runEvent(events.userJoin, db, guildId, userId, {
+		await runEvent("welcome", events.userJoin, db, guildId, userId, {
 			"{Mention}": `<@${userId}>`,
 			"{Name}": safe(name),
 		}); // should (usually) not error
@@ -605,6 +612,7 @@ export function assertNever(value: never): never {
 }
 
 async function runEvent(
+	which: "welcome" | "goodbye",
 	event: Event,
 	db: Database,
 	guildId: string,
@@ -653,6 +661,7 @@ async function runEvent(
 				),
 			),
 		});
+		countEvent("member_message", which, guildId);
 		return;
 	} else {
 		return assertNever(event);
@@ -669,6 +678,7 @@ core.on(d.GatewayDispatchEvents.GuildMemberRemove, ({ data }) => {
 			if (events.userLeave) {
 				// the event has the user, not the member: {Name} is their global name or username
 				await runEvent(
+					"goodbye",
 					events.userLeave,
 					db,
 					data.guild_id,

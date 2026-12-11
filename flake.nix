@@ -59,13 +59,14 @@
         vm = pkgs.testers.runNixOSTest (import ./nix/tests/vm.nix { inherit self; });
         # Grafana behind Caddy's key gate, Prometheus and the exporters (nix/tests/monitoring.nix)
         vm-monitoring = pkgs.testers.runNixOSTest (import ./nix/tests/monitoring.nix { inherit self; });
-        # The alert rules parse and fire when they should (nix/monitoring/alerts.test.yml).
+        # The alert rules parse and fire when they should (nix/monitoring/alerts.test.yml), and
+        # the long-term recording rules give the right aggregates (recording.test.yml).
         monitoring-rules =
           pkgs.runCommand "interpunct-alert-rules" { nativeBuildInputs = [ pkgs.prometheus.cli ]; }
             ''
-              cp ${./nix/monitoring}/alerts.yml ${./nix/monitoring}/alerts.test.yml .
-              promtool check rules alerts.yml
-              promtool test rules alerts.test.yml
+              cp ${./nix/monitoring}/*.yml .
+              promtool check rules alerts.yml recording.yml
+              promtool test rules alerts.test.yml recording.test.yml
               touch $out
             '';
         # The GitHub Actions deploy's server side (nix/deploy.nix): a deploy over SSH with the

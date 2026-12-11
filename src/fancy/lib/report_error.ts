@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import { globalKnex } from "../../db";
 import { log } from "../../log";
-import { errorReported } from "../../metrics";
+import { errorReported, retentionDeleted } from "../../metrics";
 
 // Error reports go to the `error_reports` table, deduplicated per guild by a
 // fingerprint of (source, route/kind from the context, error message, top stack
@@ -197,9 +197,11 @@ export function reportError(
 /** Delete reports not seen for ~30 days. */
 export async function purgeOldErrorReports(now = Date.now()): Promise<number> {
 	if (!globalKnex) return 0;
-	return await reportsDb()
+	const deleted = await reportsDb()
 		.where("last_seen", "<", `${now - RETENTION_MS}`)
 		.delete();
+	retentionDeleted("error_reports", deleted);
+	return deleted;
 }
 
 let purgeTimer: NodeJS.Timeout | undefined;
