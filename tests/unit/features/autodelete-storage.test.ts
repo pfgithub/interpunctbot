@@ -172,6 +172,15 @@ describe("updateJson", () => {
 			Object.keys(await new Database(guild).getChannelOptions()).sort(),
 		).toEqual(["1", "2", "3", "4", "5"]);
 	});
+
+	it("KNOWN BUG: an unset setting's change edits the caller's default value", async () => {
+		const guild = "400000000000000004";
+		const shared: { [key: string]: { pinBottom?: string } } = {};
+		await new Database(guild).updateJson("channeloptions", shared, (all) => {
+			all["1"] = { pinBottom: "hi" };
+		});
+		expect(shared).toEqual({ "1": { pinBottom: "hi" } });
+	});
 });
 
 describe("the settings cache", () => {
