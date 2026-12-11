@@ -252,7 +252,13 @@ command.ts       command(), slashGroup(), runCommand: requires → arguments →
 args.ts          argument kinds: slash option + text parser + autocomplete
 duration.ts      text and slash durations
 requires.ts      permission requirements and their texts
-message.ts       Text (md`…` escaped, raw(), mention()), Msg, button(), modal(), Discord JSON, the custom_id position prefix
+markup.ts        Text (md`…` escaped, raw(), mention())
+message.ts       Msg (legacy: text, embeds, files, poll, rows), button(), select menus, modal(), Discord JSON, the custom_id position prefix
+embed.ts         embed() and its limits (B4)
+layout.ts        components v2 layouts and their blocks; the legacy → layout upgrade (B4)
+view.ts          View = Msg | Layout: what replies, updates and sends take (B4)
+modal.ts         modals of labelled inputs and text (B4)
+input.ts         ctx.input: a select's values, a modal's fields, typed (B4)
 response.ts      Response values and their constructors
 errors.ts        UserError, the two interaction error styles, internal-error texts
 context.ts       Ctx (what handlers get) and Runtime (what the framework needs)
@@ -418,7 +424,7 @@ const ticTacToe = element<TttState, TttMsg>({
 - **Retention:** `last_used` set on every press; `src/retention.ts` purges `elements` after 90 days, as `games`.
 - **Legacy routes:** `GAME|id|KIND|stage|name` is parsed by a legacy route that maps `name` to the element's msg for that game (each ported game keeps a `legacyKey(name) → msg` until D). `fancylib` custom_ids answer "Component has expired." as they already do after any restart; the RPS port decides RPS's usage key (today its clicks count as `component|fancylib`) and pins it.
 - **Ephemeral copies** (play against yourself): `create` with `visibility: "private"`, same table.
-- **DMs:** components and commands in DMs answer "× DMs not supported." as today (`SlashCommandManager.ts:701`); user install will change that deliberately.
+- **DMs:** components and commands in DMs answer "× DMs not supported." as today (`SlashCommandManager.ts:701`), except a command whose `install` offers it in DMs (2.16); user install will be used deliberately.
 
 **Stateless routes** for components whose data is in the custom_id:
 
@@ -431,7 +437,7 @@ Existing prefixes stay byte-for-byte (`GRANTROLE`, `CREATETICKET`, `EDITMSG`, `S
 
 **Modals:** `{ modal }` from an element's `update` (its custom_id is the element's, so the submit goes to `update(state, decode([...parts, ...values]))`), or a `Response` `modal` from a command or route, whose submit goes to the route by prefix. The panel editor's text inputs are stored, not in `textinput_handlers` (which goes away). Route modals keep their prefixes (`SENDMSG`, `EDITMSG`).
 
-**Selects** come with the first feature that uses one (G3 roles/emoji, G10 trivia answers), with role and channel select types; the selected values are appended to the message parts like a modal's.
+**Selects** (B4): `select()` and the user, role, channel and mentionable menus go alone in a row and carry a custom_id or an element message like buttons; the chosen values are appended to the message parts like a modal's, and `ctx.input` has them typed with what Discord resolved (2.16).
 
 **Context menu:** `messageAction({id, label, offer(ctx, message), run(ctx, message)})` replaces `messageActions.ts` with the same "interpunct" menu and `MSGACT` buttons (G9).
 
@@ -510,7 +516,8 @@ What Discord offers in December 2026 that the bot was written without, and what 
 - Limits: 40 components per message counting nested ones; 4000 characters over all text displays in a message (or modal). Legacy messages keep their limits: 5 rows, 2000 characters of content, 10 embeds.
 - Component `id`: optional 32-bit integer, unique in the message, filled in sequentially when left out (legacy components report `id: 0`), returned in interactions. The framework doesn't need it (custom_ids carry everything) and leaves it out.
 - Mentions in text displays ping according to `allowed_mentions`, as content does. An edit without `allowed_mentions` falls back to the defaults, so the framework sends the allowlist on every edit (as it already does).
-- **No switching back:** the flag can't be removed. On edit, `flags` accepts setting `IS_COMPONENTS_V2` (v1 → v2 is allowed if the same edit clears `content`, `embeds`, `poll`, stickers) but never clearing it. The framework's rule is stricter and simpler: an `update` keeps the clicked message's format, else a runtime error before anything is sent.
+- **No switching back:** the flag can't be removed. On edit, `flags` accepts setting `IS_COMPONENTS_V2` but never clearing it, and an edit that sets it must reset whichever of `content` (to `null`), `embeds` (`[]`), `sticker_ids` (`[]`) and `poll` (`null`) the message uses (Edit Message, `resources/message.mdx`). Attachments aren't mentioned: ones the layout doesn't reference stop being shown. A poll message can't be edited at all.
+- **The framework's rule** (owner decision 2026-12-11: games posted today as legacy messages must keep working when they are re-styled as layouts): rendering a layout onto a legacy message upgrades it. An interaction update that turns a legacy message into a layout sends `content: null, embeds: []` with the flag (the interaction's `message.flags` tell which it is; a layout already gets nothing extra); a `ctx.discord.edit` with a layout always sends them, since it doesn't know the message. Element code doesn't need to know a message's history. A layout never becomes a legacy message: an interaction update that tries throws before anything is sent; `ctx.discord.edit` can't know, and Discord refuses it (400). The fake Discord enforces all of it (`tests/scenarios/framework-discord.test.ts`).
 - Works in interaction replies, followups and edits, ephemeral too. A deferred reply's callback accepts only `EPHEMERAL`, so the flag goes on the edit that fills it (the slash bridge keeps it there).
 - Text commands reply with normal messages; a layout reply on a text command is sent as a v2 message with today's `<@author>, <marker>` prefix in its first text display.
 
