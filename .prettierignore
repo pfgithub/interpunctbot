@@ -1,5 +1,5 @@
 built
-docs
+/docs
 node_modules
 package-lock.json
 website/package-lock.json

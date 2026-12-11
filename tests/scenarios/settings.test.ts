@@ -399,7 +399,7 @@ describe("settings", () => {
 			const vip = s.guild.addRole("vip");
 			const mods = s.guild.addRole("mods");
 
-			let start = t.discord.mark();
+			const start = t.discord.mark();
 			expect(
 				await cmd(
 					s,
@@ -443,7 +443,6 @@ describe("settings", () => {
 				**Image**: https://cdn.discordapp.com/emojis/<emoji:pog>.png"
 			`);
 
-			start = t.discord.mark();
 			expect(
 				await cmd(
 					s,

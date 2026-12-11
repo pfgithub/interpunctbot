@@ -903,11 +903,11 @@ describe("button games", () => {
 			};
 			// crosshair at A1
 			await press("NUM,x,0");
-			let r = await press("NUM,y,0");
+			await press("NUM,y,0");
 			expect(
 				buttons(rows).find((b) => b.label === "Place Ship")!.disabled,
 			).toBe(false);
-			r = await press("SHIPS");
+			await press("SHIPS");
 			expect(layout(rows)).toMatchInlineSnapshot(`
 				[
 				  "< Back",
@@ -915,8 +915,8 @@ describe("button games", () => {
 				  "←(off) | ↓(off) | ↑(off) | →(off)",
 				]
 			`);
-			r = await press("SHIP,1");
-			r = await press("PUT1,0");
+			await press("SHIP,1");
+			const r = await press("PUT1,0");
 			expect(r.type).toBe(7);
 			expect(r.data.content.split("\n")[2]).toMatchInlineSnapshot(
 				`"1️⃣🟫🟫🟫🟫🟫🟦🟦🟦🟦🟦"`,

@@ -23,10 +23,12 @@ import {
 	type IIdentifyThrottler,
 } from "@discordjs/ws";
 import * as metrics from "./metrics";
+import { log as logger } from "../log";
 import {
 	GatewayIntentBits,
 	GatewayOpcodes,
 	type GatewayPresenceUpdateData,
+	type GatewayRequestGuildMembersData,
 } from "discord-api-types/v10";
 
 /** The intents a bot may ask for: what bot.ts uses. */
@@ -42,6 +44,21 @@ export const ALLOWED_INTENTS =
 	GatewayIntentBits.MessageContent;
 
 const MAX_LINE = 1024 * 1024;
+
+/** A message from a bot process (the protocol above). Another process wrote it: `handle` checks each field. */
+type BotMessage = {
+	t?: unknown;
+	process?: unknown;
+	processes?: unknown;
+	intents?: unknown;
+	presence?: unknown;
+	shard?: unknown;
+	d?: unknown;
+};
+
+function isInteger(v: unknown): v is number {
+	return Number.isInteger(v);
+}
 
 /**
  * Pauses or resumes reading every shard's websocket. @discordjs/ws has no API for this; it
@@ -81,7 +98,7 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 	server: net.Server;
 	stats: GatewayRelayStats;
 } {
-	const log = opts.log ?? ((line) => console.log(line));
+	const log = opts.log ?? ((line) => logger.info(line));
 	const stats: GatewayRelayStats = {
 		connections: 0,
 		refusedSends: new Map(),
@@ -160,7 +177,7 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 			while ((nl = buf.indexOf("\n")) >= 0) {
 				const line = buf.slice(0, nl);
 				buf = buf.slice(nl + 1);
-				let msg: any;
+				let msg: unknown;
 				try {
 					msg = JSON.parse(line);
 				} catch {
@@ -188,28 +205,28 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 						code: 1000,
 						reason: "bot process disconnected",
 					}),
-				).catch(() => {});
+				).catch((e) =>
+					log(
+						"edge: closing the shards failed: " +
+							String(e && (e as Error).message),
+					),
+				);
 				manager = undefined;
 			}
 		});
 
-		async function handle(msg: any): Promise<void> {
-			if (typeof msg !== "object" || msg == null)
+		async function handle(raw: unknown): Promise<void> {
+			if (typeof raw !== "object" || raw == null)
 				throw new Error("bad message");
+			const msg = raw as BotMessage;
 			if (msg.t === "hello") {
 				if (shardIds.length) throw new Error("hello twice");
 				const n = msg.processes,
 					i = msg.process;
-				if (
-					!Number.isInteger(n) ||
-					!Number.isInteger(i) ||
-					n < 1 ||
-					i < 0 ||
-					i >= n
-				)
+				if (!isInteger(n) || !isInteger(i) || n < 1 || i < 0 || i >= n)
 					throw new Error("bad process index");
 				if (
-					!Number.isInteger(msg.intents) ||
+					!isInteger(msg.intents) ||
 					(msg.intents & ~ALLOWED_INTENTS) !== 0
 				)
 					throw new Error("intents not allowed");
@@ -319,18 +336,24 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 				return;
 			}
 			if (msg.t === "send") {
-				if (!manager || !shardIds.includes(msg.shard))
+				const shard = msg.shard;
+				if (!manager || !isInteger(shard) || !shardIds.includes(shard))
 					throw new Error("send to a shard this bot doesn't have");
-				const payload = msg.d;
-				if (typeof payload !== "object" || payload == null)
+				if (typeof msg.d !== "object" || msg.d == null)
 					throw new Error("bad payload");
+				// only op is checked; d goes to Discord as the bot sent it
+				const payload = msg.d as { op?: unknown; d?: unknown };
 				if (payload.op === GatewayOpcodes.PresenceUpdate) {
-					await manager.send(msg.shard, {
+					await manager.send(shard, {
 						op: GatewayOpcodes.PresenceUpdate,
-						d: payload.d,
+						d: payload.d as GatewayPresenceUpdateData,
 					});
 				} else if (payload.op === GatewayOpcodes.RequestGuildMembers) {
-					const guild = String(payload.d?.guild_id);
+					const d = payload.d as GatewayRequestGuildMembersData;
+					const guild = String(
+						(d as { guild_id?: unknown } | null | undefined)
+							?.guild_id,
+					);
 					const now = Date.now();
 					const recent = (memberRequests.get(guild) ?? []).filter(
 						(t) => now - t < 60_000,
@@ -339,9 +362,9 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 					recent.push(now);
 					memberRequests.set(guild, recent);
 					if (memberRequests.size > 10_000) memberRequests.clear();
-					await manager.send(msg.shard, {
+					await manager.send(shard, {
 						op: GatewayOpcodes.RequestGuildMembers,
-						d: payload.d,
+						d,
 					});
 				} else {
 					refuse("opcode " + Number(payload.op));

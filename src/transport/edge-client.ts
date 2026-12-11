@@ -12,7 +12,12 @@ import {
 	type IShardingStrategy,
 	type WebSocketManager,
 } from "@discordjs/ws";
-import type { GatewaySendPayload } from "discord-api-types/v10";
+import type {
+	GatewayDispatchPayload,
+	GatewayReadyDispatchData,
+	GatewaySendPayload,
+} from "discord-api-types/v10";
+import { log } from "../log";
 
 export function edgeSocketDir(): string | undefined {
 	return process.env.INTERPUNCT_EDGE_SOCKET_DIR || undefined;
@@ -44,6 +49,25 @@ export function edgeRestOptions():
 // gets them through a sharding strategy (ws.buildStrategy), so the Client, its caches and
 // every handler work as if it ran the shards itself.
 
+/** What the edge sends (the protocol: src/edge/gateway.ts). */
+type EdgeMessage =
+	| { t: "hello"; shardCount: number; shardIds: number[] }
+	| { t: "started" }
+	| ({ t: "event"; shard: number } & ShardEvent);
+type ShardEvent =
+	| { event: "dispatch"; data: GatewayDispatchPayload }
+	| { event: "ready"; data: GatewayReadyDispatchData }
+	| { event: "hello" }
+	| { event: "resumed" }
+	| { event: "closed"; code: number }
+	| {
+			event: "heartbeat";
+			latency: number;
+			heartbeatAt: number;
+			ackAt: number;
+	  }
+	| { event: "error"; message: string };
+
 export type EdgeGateway = {
 	shardCount: number;
 	shardIds: number[];
@@ -71,7 +95,7 @@ export function connectEdgeGateway(intents: number): Promise<EdgeGateway> {
 	const sock = net.connect(path.join(dir, "gateway.sock"));
 	sock.setEncoding("utf8");
 	const send = (msg: unknown) => sock.write(JSON.stringify(msg) + "\n");
-	let onMessage: (msg: any) => void = () => {};
+	let onMessage: (msg: EdgeMessage) => void = () => {};
 	let buf = "";
 	sock.on("data", (chunk: string) => {
 		buf += chunk;
@@ -79,7 +103,7 @@ export function connectEdgeGateway(intents: number): Promise<EdgeGateway> {
 		while ((nl = buf.indexOf("\n")) >= 0) {
 			const line = buf.slice(0, nl);
 			buf = buf.slice(nl + 1);
-			onMessage(JSON.parse(line));
+			onMessage(JSON.parse(line) as EdgeMessage);
 		}
 	});
 
@@ -93,7 +117,7 @@ export function connectEdgeGateway(intents: number): Promise<EdgeGateway> {
 				return reject(
 					new Error("the edge closed the gateway connection"),
 				);
-			console.log(
+			log.info(
 				"The edge's gateway connection closed; exiting so the bot restarts with it.",
 			);
 			process.exit(1);
@@ -121,7 +145,7 @@ class EdgeStrategy implements IShardingStrategy {
 	constructor(
 		private manager: WebSocketManager,
 		private sendRaw: (msg: unknown) => void,
-		setHandler: (h: (msg: any) => void) => void,
+		setHandler: (h: (msg: EdgeMessage) => void) => void,
 	) {
 		setHandler((msg) => {
 			try {
@@ -136,7 +160,7 @@ class EdgeStrategy implements IShardingStrategy {
 		});
 	}
 
-	private onMessage(msg: any): void {
+	private onMessage(msg: EdgeMessage): void {
 		if (msg.t === "started") {
 			this.started?.();
 			return;

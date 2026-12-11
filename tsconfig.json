@@ -1,7 +1,5 @@
 {
 	"compilerOptions": {
-		"baseUrl": ".",
-		"paths": { "*": ["types/*"] },
 		"outDir": "./built",
 		"target": "es2020",
 		"module": "commonjs",

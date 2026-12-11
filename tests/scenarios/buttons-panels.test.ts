@@ -373,7 +373,7 @@ describe("buttons & panels", () => {
 				}
 			`);
 
-			let start = t.discord.mark();
+			const start = t.discord.mark();
 			let { r } = await click(
 				msg,
 				s.alice,
@@ -401,7 +401,6 @@ describe("buttons & panels", () => {
 			]);
 			expect(s.guild.members.get(s.alice.id)!.roles).toContain(s.cool.id);
 
-			start = t.discord.mark();
 			({ r } = await click(
 				msg,
 				s.alice,

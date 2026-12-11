@@ -1,5 +1,4 @@
 import fs from "fs";
-import * as nr from "../../NewRouter";
 import {
 	callback,
 	CreateOpts,
@@ -161,45 +160,13 @@ let goilevels: { [key: string]: LevelSpec };
 
 let game_start_level: string;
 
-function reloadGoi(): undefined | Error {
-	try {
-		const gamedata = JSON.parse(
-			fs.readFileSync(appPath("src/commands/fun/goi.json"), "utf-8"),
-		);
-		ge = gamedata.emojis;
-		goilevels = gamedata.levels;
-		game_start_level = gamedata.start;
-	} catch (e) {
-		return e as Error;
-	}
+function loadGoi(): void {
+	const gamedata = JSON.parse(
+		fs.readFileSync(appPath("src/commands/fun/goi.json"), "utf-8"),
+	);
+	ge = gamedata.emojis;
+	goilevels = gamedata.levels;
+	game_start_level = gamedata.start;
 }
 
-const goload = reloadGoi();
-if (goload) throw goload;
-
-nr.globalCommand(
-	"/help/owner/reloadgoi",
-	"reloadgoi",
-	{
-		usage: "reloadgoi",
-		description: "reloads the goi data file",
-		examples: [],
-		perms: { runner: ["bot_owner"] },
-	},
-	nr.list(),
-	async ([], info) => {
-		const start = Date.now();
-		const goloadres = reloadGoi();
-		if (goloadres) {
-			return await info.error(
-				info.tag`Uh oh! An error: ${goloadres.toString()}`,
-			);
-		}
-		const end = Date.now();
-		return await info.success(
-			info.tag`Success! Reloaded {Code|goi.json} in ${
-				"" + (end - start)
-			}ms`,
-		);
-	},
-);
+loadGoi();

@@ -30,7 +30,20 @@ function activeRecently(id: string, now: number): boolean {
 	return t !== undefined && now - t < ACTIVE_MS;
 }
 
-type RawPacket = { t?: string | null; d?: any };
+type UserRef = { id?: unknown } | null | undefined;
+/** The fields of a gateway payload that noteActivity reads (all optional: payloads differ by event). */
+type RawPacket = {
+	t?: string | null;
+	d?: {
+		author?: UserRef;
+		mentions?: unknown;
+		interaction_metadata?: { user?: UserRef } | null;
+		user_id?: unknown;
+		member?: { user?: UserRef } | null;
+		user?: UserRef;
+		data?: { resolved?: { users?: Record<string, unknown> } } | null;
+	} | null;
+};
 
 /** Marks the users a gateway event is about as active. Call for every packet, before discord.js handles it. */
 export function noteActivity(packet: RawPacket): void {
@@ -41,7 +54,7 @@ export function noteActivity(packet: RawPacket): void {
 		case "MESSAGE_UPDATE":
 			seen(d.author?.id);
 			if (Array.isArray(d.mentions))
-				for (const m of d.mentions) seen(m?.id);
+				for (const m of d.mentions as UserRef[]) seen(m?.id);
 			if (d.interaction_metadata?.user?.id)
 				seen(d.interaction_metadata.user.id);
 			break;

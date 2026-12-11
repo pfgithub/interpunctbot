@@ -1,0 +1,44 @@
+# Weekly, grouped so a week brings a few PRs instead of one per package:
+# root npm: one PR for all minor/patch updates and one for the majors; website/ npm and
+# github-actions: one PR each for everything.
+# Security updates are grouped the same way and arrive as soon as they're published.
+version: 2
+updates:
+    - package-ecosystem: npm
+      directory: /
+      schedule:
+          interval: weekly
+          day: monday
+      open-pull-requests-limit: 5
+      groups:
+          npm-minor-and-patch:
+              update-types: [minor, patch]
+          npm-major:
+              update-types: [major]
+          npm-security:
+              applies-to: security-updates
+              patterns: ["*"]
+      ignore:
+          # Node is pinned by .nvmrc and the Nix module; @types/node follows it
+          - dependency-name: "@types/node"
+            update-types: ["version-update:semver-major"]
+    - package-ecosystem: npm
+      directory: /website
+      schedule:
+          interval: weekly
+          day: monday
+      open-pull-requests-limit: 3
+      groups:
+          website:
+              patterns: ["*"]
+          website-security:
+              applies-to: security-updates
+              patterns: ["*"]
+    - package-ecosystem: github-actions
+      directory: /
+      schedule:
+          interval: weekly
+          day: monday
+      groups:
+          actions:
+              patterns: ["*"]

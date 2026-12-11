@@ -6,12 +6,13 @@
 #   $out/bin/interpunct-migrate     run knex migrations and exit
 # The app reads its files relative to its own location (src/paths.ts) and writes only to
 # INTERPUNCT_STATE_DIR, so it runs from the read-only store.
-{ lib
-, buildNpmPackage
-, nodejs_24
-, nodejs-slim_24
-, python3
-, makeWrapper
+{
+  lib,
+  buildNpmPackage,
+  nodejs_24,
+  nodejs-slim_24,
+  python3,
+  makeWrapper,
 }:
 
 let
@@ -40,10 +41,13 @@ buildNpmPackage {
 
   nodejs = nodejs_24;
   # Update after package-lock.json changes: set to lib.fakeHash, build, copy the hash from the error.
-  npmDepsHash = "sha256-OgOoQ94cOJIAjnT43BCauPl7VUCARRaoabmeknK1HZ8=";
+  npmDepsHash = "sha256-ZVvmUeI46zp4z6WjIXoqiRU40ery4QwTtceoAvF4ZeY=";
 
   # node-gyp needs python; better-sqlite3 is compiled from source (see postBuild)
-  nativeBuildInputs = [ python3 makeWrapper ];
+  nativeBuildInputs = [
+    python3
+    makeWrapper
+  ];
 
   npmBuildScript = "build"; # tsc
 

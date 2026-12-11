@@ -255,6 +255,7 @@ async function doFlush(): Promise<void> {
 export function flushUsage(): Promise<void> {
 	if (!started) return Promise.resolve();
 	const p = flushChain.then(doFlush);
+	// the caller gets this flush's error through `p`; the chain only orders the next flush
 	flushChain = p.catch(() => {});
 	return p;
 }

@@ -154,18 +154,18 @@ export function errorFingerprint(
 export function reportError(
 	guild_id: string,
 	source: string,
-	errorv: unknown,
+	thrown: unknown,
 	context: ErrorContext = {},
 ): void {
 	try {
-		const error = (errorv ?? {}) as Partial<Error>;
-		const message = clip(String(error.message ?? errorv), 300);
+		const error = (thrown ?? {}) as Partial<Error>;
+		const message = clip(String(error.message ?? thrown), 300);
 		const stack = clip(String(error.stack ?? ""), 4000);
-		const code = discordErrorCode(errorv);
+		const code = discordErrorCode(thrown);
 		const fingerprint = errorFingerprint(source, message, stack, context);
 		// ilt() gives errors a random code that is shown to the user; keep it findable (the
 		// journal has every one, the report row the latest).
-		const shown = (errorv as { errorCode?: unknown } | null)?.errorCode;
+		const shown = (thrown as { errorCode?: unknown } | null)?.errorCode;
 		if (typeof shown === "string" && context.error_code == null)
 			context = { ...context, error_code: shown };
 		const ctx = cleanContext(context);

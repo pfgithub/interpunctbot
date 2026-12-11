@@ -1,7 +1,7 @@
 // Prometheus metrics (plans/modernization.md, Phase 4 "monitoring").
 //
-// One module with small hook points, so the transport (discord.js today, @discordjs/core +
-// the edge process in Phase 6) only has to call a handful of functions:
+// One module with small hook points, so the transport (bot.ts: discord.js's events and REST
+// client, fed by the edge) only has to call a handful of functions:
 //
 //   gatewayEvent(type)                 a gateway dispatch arrived (type = "MESSAGE_CREATE", …)
 //   gatewayConnection(what)            ready / resumed / reconnecting / disconnected
@@ -12,9 +12,8 @@
 //   commandFinished(kind, name, result) called by src/usage.ts countResult()
 //   errorReported(source)              called by reportError()
 //   timedEvent*                        src/fancy/lib/TimedEventsAt2.ts
-//   proxyRefused(reason)               for the edge's REST proxy: a request it refused
-//                                      ("route": not on the allowlist, "mention": a mention
-//                                      the bot may not send). Alert rules already watch it.
+//   proxyRefused(reason)               the edge's REST proxy refused a request (reasons:
+//                                      see proxyRefusals below); alert rules watch it
 //
 // What a metric may carry: code-defined names only (event types, command names, results,
 // route templates, HTTP status codes). Never message content, user/guild/channel ids or
@@ -525,7 +524,7 @@ export function setTimedEventsDb(pending: number, overdue: number): void {
 	timedDb.set({ state: "overdue" }, overdue);
 }
 
-// ---- edge / REST proxy (Phase 6) ----------------------------------------------------
+// ---- edge / REST proxy --------------------------------------------------------------
 
 const proxyRefusals = new Counter(
 	"interpunct_proxy_refused_total",

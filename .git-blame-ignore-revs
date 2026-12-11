@@ -1,3 +1,7 @@
 # Formatting-only commits: git blame skips them (git config blame.ignoreRevsFile .git-blame-ignore-revs).
 # prettier --write over the whole repository
 1601820cbf54b9d2ede107d09641733bc00bc01b
+# nixfmt over the Nix files
+062d5655d5e9b513af31006b4464c3b741b97d5d
+# prettier over src/docs (missed by the first pass)
+478433270d45409f0540b541cf65eb7a9eb0b595

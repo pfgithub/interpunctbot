@@ -144,7 +144,7 @@ describe("message tools & info commands", () => {
 				"y".repeat(2001),
 			]);
 			expect(t.discord.redact(r.data.content)).toBe(
-				"<:error:<id>> A message can have at most 2000 characters (that\'s 2001).",
+				"<:error:<id>> A message can have at most 2000 characters (that's 2001).",
 			);
 			expect(sent).toEqual([]);
 		});
