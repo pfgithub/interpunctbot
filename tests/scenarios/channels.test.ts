@@ -1067,6 +1067,18 @@ describe("channel management", () => {
 		expect(channels).toContain("`ip!spoiler ");
 	});
 
+	it("help finds a command by its old name too", async () => {
+		const s = setup();
+		const [byName] = await run(s.general, s.member, "ip!help send");
+		const [byAlias] = await run(
+			s.general,
+			s.member,
+			"ip!help channels sendmany",
+		);
+		expect(byName).toContain("== **send** ==");
+		expect(byAlias).toBe(byName);
+	});
+
 	it("registers /purge, /slowmode and /spoiler with these options", async () => {
 		await t.bot.waitForOutput(/Slash commands up to date!/);
 		for (const name of ["purge", "slowmode", "spoiler"]) {

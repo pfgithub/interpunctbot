@@ -13,6 +13,7 @@ import type Info from "../../Info";
 import {
 	addHelpDocsPage,
 	globalCommandHelp,
+	frameworkCommandDocsPaths,
 	globalCommandNS,
 	globalDocs,
 } from "../../NewRouter";
@@ -152,6 +153,9 @@ for (const cmd of new Set([
 	const help = helpData(cmd);
 	addHelpDocsPage(path, { ...help, title: cmd.name });
 	globalCommandHelp[path] = { name: cmd.name, help };
+	for (const name of [cmd.name, ...cmd.textNames])
+		if (!frameworkCommandDocsPaths.has(name))
+			frameworkCommandDocsPaths.set(name, path);
 	if (cmd.slashPath && !slashFormOfTextCommand.has(cmd.name))
 		slashFormOfTextCommand.set(cmd.name, "/" + cmd.slashPath.join(" "));
 }
