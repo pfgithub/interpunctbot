@@ -43,6 +43,8 @@ let
   bot = config.services.interpunct;
   secrets = bot.secretsDir;
   grafanaPort = 3000;
+  prometheusPort = 9090;
+  alertmanagerPort = 9093;
   url = "https://${cfg.domain}${cfg.path}/";
   # one metrics target per bot process (src/metrics.ts, port metricsPort + process index)
   botProcesses = lib.genList (i: i) bot.edge.botProcesses;
@@ -142,7 +144,7 @@ in
     services.prometheus = {
       enable = true;
       listenAddress = "127.0.0.1";
-      port = 9090;
+      port = prometheusPort;
       retentionTime = cfg.retention;
       extraFlags = [
         "--storage.tsdb.retention.size=2GB"
@@ -158,7 +160,9 @@ in
         evaluation_interval = cfg.scrapeInterval;
       };
       ruleFiles = [ ./monitoring/alerts.yml ];
-      alertmanagers = [ { static_configs = [ { targets = [ "127.0.0.1:9093" ]; } ]; } ];
+      alertmanagers = [
+        { static_configs = [ { targets = [ "127.0.0.1:${toString alertmanagerPort}" ]; } ]; }
+      ];
       scrapeConfigs = [
         {
           job_name = "interpunct";
@@ -187,7 +191,7 @@ in
         }
         {
           job_name = "prometheus";
-          static_configs = [ { targets = [ "127.0.0.1:9090" ]; } ];
+          static_configs = [ { targets = [ "127.0.0.1:${toString prometheusPort}" ]; } ];
         }
       ];
 
@@ -214,7 +218,7 @@ in
       alertmanager = {
         enable = true;
         listenAddress = "127.0.0.1";
-        port = 9093;
+        port = alertmanagerPort;
         # no HA cluster: don't open the gossip port (0.0.0.0:9094 by default)
         extraFlags = [ "--cluster.listen-address=" ];
         configuration = {
@@ -359,7 +363,7 @@ in
               uid = "prometheus";
               type = "prometheus";
               access = "proxy";
-              url = "http://127.0.0.1:9090";
+              url = "http://127.0.0.1:${toString prometheusPort}";
               isDefault = true;
               editable = false;
               jsonData.timeInterval = cfg.scrapeInterval;
@@ -407,13 +411,13 @@ in
     # ports, exporters, Postgres over TCP or anything else). Replies to Caddy are unaffected.
     networking.firewall.extraCommands = ''
       iptables -w -A OUTPUT -m owner --uid-owner grafana -m conntrack --ctstate NEW \
-        -d 127.0.0.1 -p tcp --dport 9090 -j ACCEPT
+        -d 127.0.0.1 -p tcp --dport ${toString prometheusPort} -j ACCEPT
       iptables -w -A OUTPUT -m owner --uid-owner grafana -m conntrack --ctstate NEW -j REJECT
       ip6tables -w -A OUTPUT -m owner --uid-owner grafana -m conntrack --ctstate NEW -j REJECT
     '';
     networking.firewall.extraStopCommands = ''
       iptables -w -D OUTPUT -m owner --uid-owner grafana -m conntrack --ctstate NEW \
-        -d 127.0.0.1 -p tcp --dport 9090 -j ACCEPT 2>/dev/null || true
+        -d 127.0.0.1 -p tcp --dport ${toString prometheusPort} -j ACCEPT 2>/dev/null || true
       iptables -w -D OUTPUT -m owner --uid-owner grafana -m conntrack --ctstate NEW -j REJECT 2>/dev/null || true
       ip6tables -w -D OUTPUT -m owner --uid-owner grafana -m conntrack --ctstate NEW -j REJECT 2>/dev/null || true
     '';
