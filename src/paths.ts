@@ -1,6 +1,6 @@
 // Where the bot reads its bundled files from and where it writes its state.
 //
-// appRoot: the directory with package.json, words.json, migrations/, src/**/*.yaml,
+// appRoot: the directory with package.json, words.json, migrations/, src/commands/fun/*.json,
 // config/emojis/. Found from this file's location, so the bot works
 // from any cwd (in production it lives read-only in the Nix store).
 //

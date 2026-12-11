@@ -1,6 +1,6 @@
 # The bot as a Nix package. Layout of the output:
 #   $out/lib/interpunct/            app root (package.json, built/, node_modules/, migrations/,
-#                                   words.json, src/**/*.yaml, config/emojis/)
+#                                   words.json, src/commands/fun/*.json, config/emojis/)
 #   $out/bin/interpunct             the sharding manager (spawns the shards)
 #   $out/bin/interpunct-shard       one shard without the manager (development)
 #   $out/bin/interpunct-migrate     run knex migrations and exit
@@ -40,7 +40,7 @@ buildNpmPackage {
 
   nodejs = nodejs_24;
   # Update after package-lock.json changes: set to lib.fakeHash, build, copy the hash from the error.
-  npmDepsHash = "sha256-RwP61jo+iox8F/5VzgXxDzlrTnYeOPeaoZp/85+t5Is=";
+  npmDepsHash = "sha256-bL/4ugzPOzDf3YMiYzNbLe8tuZ4FsGLz5lj6T2nKEhc=";
 
   # node-gyp needs python; better-sqlite3 is compiled from source (see postBuild)
   nativeBuildInputs = [ python3 makeWrapper ];
@@ -67,7 +67,7 @@ buildNpmPackage {
     mkdir -p $app $out/bin
     cp -r package.json built node_modules migrations words.json $app/
     mkdir -p $app/src/commands/fun $app/config
-    cp src/commands/fun/*.yaml $app/src/commands/fun/
+    cp src/commands/fun/*.json $app/src/commands/fun/
     cp -r config/emojis $app/config/
 
     # native build leftovers (object files, gyp config, node-gyp) would pull python,

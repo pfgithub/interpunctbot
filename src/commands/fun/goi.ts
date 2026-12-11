@@ -1,5 +1,4 @@
 import fs from "fs";
-import yaml from "js-yaml";
 import * as nr from "../../NewRouter";
 import {
 	callback,
@@ -164,9 +163,9 @@ let game_start_level: string;
 
 function reloadGoi(): undefined | Error {
 	try {
-		const gamedata = yaml.load(
-			fs.readFileSync(appPath("src/commands/fun/goi.yaml"), "utf-8"),
-		) as any;
+		const gamedata = JSON.parse(
+			fs.readFileSync(appPath("src/commands/fun/goi.json"), "utf-8"),
+		);
 		ge = gamedata.emojis;
 		goilevels = gamedata.levels;
 		game_start_level = gamedata.start;
@@ -183,7 +182,7 @@ nr.globalCommand(
 	"reloadgoi",
 	{
 		usage: "reloadgoi",
-		description: "reloads the goi yaml file",
+		description: "reloads the goi data file",
 		examples: [],
 		perms: { runner: ["bot_owner"] },
 	},
@@ -198,7 +197,7 @@ nr.globalCommand(
 		}
 		const end = Date.now();
 		return await info.success(
-			info.tag`Success! Reloaded {Code|goi.yaml} in ${
+			info.tag`Success! Reloaded {Code|goi.json} in ${
 				"" + (end - start)
 			}ms`,
 		);
