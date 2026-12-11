@@ -29,13 +29,13 @@ export const send = command({
 		path: "/help/channels/send",
 		usage: "send {Required|channels} {Required|message}",
 		description:
-			"Send the same message to several channels at once. Mention every channel to send to; the mentions can go anywhere in the command. All mentions (channels, members, roles, @everyone and @here) are removed from the message that's sent. Only text channels work. You need Manage Channels. The old name {Command|channels sendMany} still works.",
+			"Send the same message to several channels at once. Mention every channel to send to; the mentions can go anywhere in the command.",
 		extendedDescription:
-			'{Heading|Common problems}\n- "It could not be sent to #channel. Maybe inter·punct does not have permission to Read and Send Messages there?": give {Interpunct} View Channel and Send Messages there.',
+			'All mentions (channels, members, roles, @everyone and @here) are removed from the message that\'s sent. Only text channels work. The old name {Command|channels sendMany} still works.\n\n{Heading|Common problems}\n- "It could not be sent to #channel. Maybe inter·punct does not have permission to Read and Send Messages there?" → Give {Interpunct} View Channel and Send Messages there.\n- "No channels were tagged!" → Mention each channel to send to, like {Channel|rules}.',
 		examples: [
 			{
-				in: "send {Channel|other} {Channel|third} hello",
-				out: "{Atmention|you}, {Emoji|success} Your message was sent to {Channel|other} and {Channel|third}.",
+				in: "send {Channel|other} {Channel|third} hello @everyone",
+				out: "{Atmention|you}, {Emoji|success} Your message was sent to {Channel|other} and {Channel|third}. (They get the message hello, without the mention.)",
 			},
 		],
 	},

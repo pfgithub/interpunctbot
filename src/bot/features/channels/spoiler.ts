@@ -16,9 +16,13 @@ const spoilerText = command({
 	docs: {
 		path: "/help/channels/spoiler",
 		usage: "spoiler {Optional|text}",
-		description:
-			'Post an image or file as a spoiler. The slash form posts your file as a spoiler. In the text form, attach one file to your command and add text if you like: {Interpunct} deletes your message and posts "@you sent a spoiler:" with your text and the file both hidden as spoilers. The text form needs {Interpunct} to have Manage Messages in the channel.',
+		description: "Post an image or file as a spoiler.",
+		extendedDescription:
+			'- With the slash command, pick the file: {Interpunct} posts it as a spoiler.\n- In the text form, attach one file to your command and add text if you like. {Interpunct} deletes your message and posts "@you sent a spoiler:" with your text and the file, both hidden as spoilers. It needs Manage Messages in the channel for this.',
 		examples: [
+			{
+				custom: "{ExampleUserMessageNoPfx|/spoiler image:cat.png}\n{ExampleBotMessage|Spoiler (with the file SPOILER_cat.png)}",
+			},
 			{
 				in: "spoiler secret",
 				out: "{Atmention|you}, {Emoji|failure} Attach an image.",
