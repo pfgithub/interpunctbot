@@ -13,9 +13,11 @@ type Guild = { shard: number; available: boolean; members: number };
 
 export class GuildCounter {
 	private guilds = new Map<string, Guild>();
+	private stopRendering = metrics.onRender(() => this.render());
 
-	constructor() {
-		metrics.onRender(() => this.render());
+	/** Stops computing the gauges (the relay closed). */
+	close(): void {
+		this.stopRendering();
 	}
 
 	/** A gateway dispatch (`t`, `d`) arrived on `shard`. */

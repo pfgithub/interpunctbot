@@ -51,7 +51,7 @@ describe("durationFormat: the largest three non-zero units", () => {
 	});
 
 	it("thousands separators, sign, NaN and Infinity", () => {
-		expect(durationFormat(1000 * YEAR)).toBe("1,000 years, 12 hours");
+		expect(durationFormat(1000 * YEAR)).toBe("1,000 years");
 		expect(durationFormat(1e6 * YEAR)).toBe("1,000,000 years");
 		expect(durationFormat(-(D + H + M + S + 1))).toBe(
 			"-1 day, 1 hour, 1 minute",
@@ -60,20 +60,25 @@ describe("durationFormat: the largest three non-zero units", () => {
 		expect(durationFormat(NaN)).toBe("0ms");
 		expect(durationFormat(Infinity)).toBe("∞ years, NaN months, NaN weeks");
 		expect(uptimeFormat(1000 * YEAR)).toBe(
-			"1,000 years 0 months 0 weeks 0 days, 12h:00m:0.000s",
+			"1,000 years 0 months 0 weeks 0 days, 0h:00m:0.000s",
 		);
 		expect(uptimeFormat(-M)).toBe("-1m:0.000s");
 		expect(speedrunTimeFormat(-1)).toBe("-1.000s");
 	});
 
-	it("KNOWN BUG: a month or a year from the duration argument doesn't print as one", () => {
-		// the argument's month is 30.436875 days; the formatter counts 30 days for it
-		expect(durationFormat(MONTH)).toBe("1 month, 10 hours, 29 minutes");
-		expect(durationFormat(YEAR)).toBe("1 year, 5 hours, 49 minutes");
+	it("a month or a year from the duration argument prints as one", () => {
+		// the argument's month is 30.436875 days
+		expect(durationFormat(MONTH)).toBe("1 month");
+		expect(durationFormat(YEAR)).toBe("1 year");
+		expect(durationFormat(3 * MONTH + 2 * H)).toBe("3 months, 2 hours");
+		// in days, it stays in days
+		expect(durationFormat(31 * D)).toBe("1 month, 1 day");
 	});
 
-	it("KNOWN BUG: just under 335 days prints a negative number of weeks", () => {
-		expect(durationFormat(335 * D - H)).toBe("11 months, -1 weeks, 6 days");
+	it("just under 335 days: no negative units", () => {
+		expect(durationFormat(335 * D - H)).toBe(
+			"11 months, 3 hours, 39 minutes",
+		);
 	});
 });
 
@@ -112,7 +117,7 @@ describe("uptimeFormat: the uptime in ms (seconds unpadded)", () => {
 		[31 * D, "1 month 0 weeks 1 day, 0h:00m:0.000s"],
 		[45 * D + 5 * M, "1 month 2 weeks 1 day, 0h:05m:0.000s"],
 		[365 * D, "11 months 4 weeks 2 days, 0h:00m:0.000s"],
-		[YEAR, "1 year 0 months 0 weeks 0 days, 5h:49m:12.000s"],
+		[YEAR, "1 year 0 months 0 weeks 0 days, 0h:00m:0.000s"],
 		[
 			400 * D + H + M + S + 1,
 			"1 year 1 month 0 weeks 4 days, 1h:01m:1.001s",

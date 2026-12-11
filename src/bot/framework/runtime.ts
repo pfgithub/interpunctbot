@@ -78,6 +78,7 @@ for (const cmd of new Set([
 	...framework.registry.slash.values(),
 ])) {
 	const path = docsPath(cmd);
+	if (path === undefined) continue;
 	const help = helpData(cmd);
 	addHelpDocsPage(path, { ...help, title: cmd.name });
 	globalCommandHelp[path] = { name: cmd.name, help };

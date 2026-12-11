@@ -310,7 +310,7 @@ describe("slash commands", () => {
 
 	// ---------------------------------------------------------------- libfancy: /autodelete
 
-	describe("/autodelete (libfancy)", () => {
+	describe("/autodelete", () => {
 		it("add channel: public confirmation, then deletes messages in the channel", async () => {
 			const s = setup();
 			const r = await run(s.general, s.owner, "autodelete", [
@@ -332,7 +332,6 @@ describe("slash commands", () => {
 				    "components": [],
 				    "content": "These types of messages will be automatically deleted after 1 second.
 				> To remove this rule, \`ip!autodelete remove 1\`",
-				    "flags": 0,
 				  },
 				  "kind": "callback",
 				  "type": 4,
@@ -366,7 +365,7 @@ describe("slash commands", () => {
 				      "users": [],
 				    },
 				    "components": [],
-				    "content": "× Error: You need permission to MANAGE_GUILD or have <@&> to use this command.",
+				    "content": "× Error: You need permisison to \`Manage Server\` to use this command",
 				    "flags": 64,
 				  },
 				  "kind": "callback",
@@ -390,11 +389,9 @@ describe("slash commands", () => {
 					]),
 				]),
 			]);
-			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(`
-				"× Error: Interpunct needs permission to MANAGE_MESSAGES in <#<channel:auto>> to use this command. Check:
-				- Interpunct has permission to manage messages
-				- No channel override permissions are set in the channel settings to block this"
-			`);
+			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(
+				`"× Error: <@<user:bot>> needs permission to \`Manage Messages\` in <#<channel:auto>> to use this command."`,
+			);
 		});
 
 		it("add channel: invalid duration", async () => {

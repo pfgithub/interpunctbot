@@ -191,6 +191,25 @@ describe("autodelete", () => {
 		);
 	});
 
+	it("a month prints as one month, in the confirmation and the list", async () => {
+		// durationFormat is shared with /autodelete (known bugs 16, 17)
+		const s = setup();
+		expect(await addRule(s, `1mo channel <#${s.auto.id}>`)).toContain(
+			"automatically deleted after 1 month.\n",
+		);
+		await addRule(s, "1y prefix !!");
+		const start = t.discord.mark();
+		t.discord.userSends(s.config, s.owner, "ip!autodelete list");
+		const list = await t.discord.waitForBotMessage(s.config, {
+			after: start,
+		});
+		expect(t.discord.redact(list.body.content)).toMatchInlineSnapshot(`
+			"<@<user:owner>>,  Autodelete Rules:
+			\`ip!autodelete remove 1\` - Remove messages in <#<channel:auto>> after 1 month
+			\`ip!autodelete remove 2\` - Remove messages starting with !! after 1 year"
+		`);
+	});
+
 	it("lists and removes rules", async () => {
 		const s = setup();
 		await addRule(s, `1s channel <#${s.auto.id}>`);

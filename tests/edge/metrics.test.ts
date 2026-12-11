@@ -1,14 +1,15 @@
 // Unit tests for what the edge measures from the traffic it relays: interaction latency
-// (src/edge/interactions.ts) and guild counts (src/edge/guilds.ts). The end-to-end check
+// (src/edge/interactions.ts) and guild counts (src/edge/guilds.ts, src/edge/gateway.ts). The end-to-end check
 // against the fake Discord is in tests/scenarios/edge.test.ts.
 
 import { describe, expect, it } from "vitest";
+import { createGatewayRelay } from "../../src/edge/gateway.ts";
 import { GuildCounter } from "../../src/edge/guilds.ts";
 import {
 	InteractionTracker,
 	interactionKind,
 } from "../../src/edge/interactions.ts";
-import { render } from "../../src/edge/metrics.ts";
+import { guilds, render } from "../../src/edge/metrics.ts";
 
 function value(series: string): number {
 	const line = render()
@@ -68,6 +69,21 @@ describe("interaction tracker", () => {
 		tracker.responded("2", 4, 200, undefined); // forgotten
 		expect(value(lateSeries) - late0).toBe(1);
 	});
+
+	it("counts a callback the policy refused as refused, not unanswered", () => {
+		let now = 0;
+		const tracker = new InteractionTracker(() => now);
+		const refusedSeries = `interpunct_edge_interactions_total{type="slash",result="refused"}`;
+		const lateSeries = `interpunct_edge_interactions_total{type="slash",result="unanswered"}`;
+		const refused0 = value(refusedSeries);
+		const late0 = value(lateSeries);
+		tracker.received({ id: "9", type: 2, data: { type: 1 } });
+		tracker.refused("9");
+		now += 16 * 60_000;
+		tracker.sweep();
+		expect(value(refusedSeries) - refused0).toBe(1);
+		expect(value(lateSeries) - late0).toBe(0);
+	});
 });
 
 describe("guild counter", () => {
@@ -110,5 +126,22 @@ describe("guild counter", () => {
 		// the shard's bot process left
 		g.forgetShard(7);
 		expect(value(`interpunct_edge_guilds{shard="7"}`)).toBe(0);
+		g.close();
+	});
+
+	it("stops computing the gauges when its relay closes", async () => {
+		const { server } = createGatewayRelay({
+			token: "unused",
+			upstream: "http://127.0.0.1:1/api",
+			totalShards: 1,
+		});
+		await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+		// a series no counter knows: a live counter replaces the gauge at each render
+		guilds.set({ shard: "99" }, 4);
+		expect(value(`interpunct_edge_guilds{shard="99"}`)).toBe(0);
+		await new Promise((r) => server.close(r));
+		guilds.set({ shard: "99" }, 4);
+		expect(value(`interpunct_edge_guilds{shard="99"}`)).toBe(4);
+		guilds.clear();
 	});
 });

@@ -2,10 +2,12 @@
 // here, one line each.
 
 import type { Feature } from "../framework";
+import { autodelete } from "./autodelete";
 import { frameworkTest } from "./fwtest";
 import { pinbottomHooks, quickrankHooks, ticketHooks } from "./unported";
 
 export const features: Feature[] = [
+	autodelete,
 	// the event hooks of features not ported yet, in today's order: tickets, then
 	// pinbottom (messages) and quickrank (reactions)
 	ticketHooks,

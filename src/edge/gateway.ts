@@ -51,6 +51,14 @@ export const ALLOWED_INTENTS =
 
 const MAX_LINE = 1024 * 1024;
 
+/** Websocket error codes of a failed connection, which the shard retries without relaying an error. */
+const NETWORK_ERROR_CODES = new Set([
+	"ECONNRESET",
+	"ECONNREFUSED",
+	"ETIMEDOUT",
+	"EAI_AGAIN",
+]);
+
 /** A message from a bot process (the protocol above). Another process wrote it: `handle` checks each field. */
 type BotMessage = {
 	t?: unknown;
@@ -147,8 +155,10 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 			),
 		);
 	};
-	setInterval(refreshSessionBudget, SESSION_BUDGET_REFRESH_MS).unref();
-	setInterval(() => interactions.sweep(), 60_000).unref();
+	const timers = [
+		setInterval(refreshSessionBudget, SESSION_BUDGET_REFRESH_MS).unref(),
+		setInterval(() => interactions.sweep(), 60_000).unref(),
+	];
 	let shardCount: Promise<number> | undefined;
 	const getShardCount = () =>
 		(shardCount ??= (async () => {
@@ -308,7 +318,7 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 					buildIdentifyThrottler: getThrottler,
 				});
 				manager = m;
-				m.on(WebSocketShardEvents.Dispatch, ({ data, shardId }) => {
+				m.on(WebSocketShardEvents.Dispatch, (data, shardId) => {
 					guilds.dispatch(shardId, data.t, data.d);
 					if (data.t === GatewayDispatchEvents.InteractionCreate)
 						interactions.received(data.d);
@@ -319,7 +329,7 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 						data,
 					});
 				});
-				m.on(WebSocketShardEvents.Ready, ({ data, shardId }) => {
+				m.on(WebSocketShardEvents.Ready, (data, shardId) => {
 					metrics.shardReady.set({ shard: String(shardId) }, 1);
 					metrics.shardEvents.inc({
 						shard: String(shardId),
@@ -327,10 +337,10 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 					});
 					write({ t: "event", event: "ready", shard: shardId, data });
 				});
-				m.on(WebSocketShardEvents.Hello, ({ shardId }) =>
+				m.on(WebSocketShardEvents.Hello, (shardId) =>
 					write({ t: "event", event: "hello", shard: shardId }),
 				);
-				m.on(WebSocketShardEvents.Resumed, ({ shardId }) => {
+				m.on(WebSocketShardEvents.Resumed, (shardId) => {
 					metrics.shardReady.set({ shard: String(shardId) }, 1);
 					metrics.shardEvents.inc({
 						shard: String(shardId),
@@ -338,7 +348,7 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 					});
 					write({ t: "event", event: "resumed", shard: shardId });
 				});
-				m.on(WebSocketShardEvents.Closed, ({ code, shardId }) => {
+				m.on(WebSocketShardEvents.Closed, (code, shardId) => {
 					metrics.shardReady.set({ shard: String(shardId) }, 0);
 					metrics.shardEvents.inc({
 						shard: String(shardId),
@@ -354,7 +364,7 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 				});
 				m.on(
 					WebSocketShardEvents.HeartbeatComplete,
-					({ shardId, latency, heartbeatAt, ackAt }) => {
+					({ latency, heartbeatAt, ackAt }, shardId) => {
 						metrics.shardPing.set(
 							{ shard: String(shardId) },
 							latency / 1000,
@@ -369,7 +379,7 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 						});
 					},
 				);
-				m.on(WebSocketShardEvents.Error, ({ error, shardId }) => {
+				const relayError = (error: Error, shardId: number) => {
 					log(`edge: shard ${shardId} error: ${error.message}`);
 					write({
 						t: "event",
@@ -377,6 +387,18 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 						shard: shardId,
 						message: error.message,
 					});
+				};
+				m.on(WebSocketShardEvents.Error, relayError);
+				// websocket errors: a network error only makes the shard reconnect (it isn't
+				// relayed); any other is relayed like the shard's own errors
+				m.on(WebSocketShardEvents.SocketError, (error, shardId) => {
+					const code = (error as { code?: unknown }).code;
+					if (
+						typeof code === "string" &&
+						NETWORK_ERROR_CODES.has(code)
+					)
+						return;
+					relayError(error, shardId);
 				});
 				log(
 					`edge: starting shard(s) ${shardIds.join(",")} of ${count}`,
@@ -426,6 +448,10 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 			}
 			throw new Error("unknown message");
 		}
+	});
+	server.on("close", () => {
+		for (const t of timers) clearInterval(t);
+		guilds.close();
 	});
 	return { server, stats };
 }

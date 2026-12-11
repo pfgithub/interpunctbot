@@ -103,13 +103,23 @@ if (STUB_BASE) {
 				return orig.call(this, input, init);
 			return orig.call(this, stubUrl(url), init);
 		};
-	try {
-		const undici = require(
-			require.resolve("undici", { paths: [process.cwd()] }),
-		);
+	// discord.js has its own copy when its undici major differs from the bot's
+	const resolveFrom = (name, dir) => {
+		try {
+			return require.resolve(name, { paths: [dir] });
+		} catch {
+			return undefined; // not installed: nothing to patch
+		}
+	};
+	const discordJs = resolveFrom("discord.js", process.cwd());
+	const undicis = new Set([
+		resolveFrom("undici", process.cwd()),
+		discordJs && resolveFrom("undici", require("path").dirname(discordJs)),
+	]);
+	for (const p of undicis) {
+		if (!p) continue;
+		const undici = require(p);
 		undici.fetch = wrapFetch(undici.fetch);
-	} catch {
-		// undici not installed: nothing to patch
 	}
 	if (globalThis.fetch) globalThis.fetch = wrapFetch(globalThis.fetch);
 }

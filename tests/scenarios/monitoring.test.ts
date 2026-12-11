@@ -1,6 +1,8 @@
 // The dashboards (nix/monitoring/dashboards/*.json), recording rules and alerts only use
 // metrics the bot and the edge really export, and the fixture the monitoring VM test serves
-// in place of the bot (nix/tests/monitoring-fixtures/) matches what they export today.
+// in place of the bot (nix/tests/monitoring-fixtures/) matches what they export today. The
+// dashboards' label selectors match the fixture's series (a typo in a label value would
+// otherwise only show in the VM test, which CI doesn't run).
 //
 // UPDATE_MONITORING_FIXTURES=1 writes the fixture from this run's scrapes; record it on
 // Postgres (TEST_PG_URL) so the Postgres-only series are in it.
@@ -210,5 +212,72 @@ describe("monitoring", () => {
 		expect(bot + edge).not.toMatch(/[{,](job|instance)="/);
 		for (const id of [guild.id, other.id, general.id, member.id])
 			expect(fixture).not.toContain(id);
+	});
+});
+
+/** Selectors that may match nothing in the fixture: no data is the normal state. */
+const MAY_MATCH_NOTHING = new Set([
+	// only while Discord rate-limits the bot
+	'interpunct_rest_requests_total{status="429"}',
+]);
+
+/** The fixture's series: name and labels. */
+function fixtureSeries(): { name: string; labels: Map<string, string> }[] {
+	const text =
+		fs.readFileSync(path.join(FIXTURES, "bot.prom"), "utf8") +
+		fs.readFileSync(path.join(FIXTURES, "edge.prom"), "utf8");
+	return [...text.matchAll(/^([a-zA-Z_:][\w:]*)(?:\{(.*)\})? /gm)].map(
+		(m) => ({
+			name: m[1],
+			labels: new Map(
+				[...(m[2] ?? "").matchAll(/(\w+)="((?:[^"\\]|\\.)*)"/g)].map(
+					(l) => [l[1], l[2]],
+				),
+			),
+		}),
+	);
+}
+
+describe("monitoring dashboards", () => {
+	it("every label selector of a dashboard matches a series of the VM fixture", () => {
+		const series = fixtureSeries();
+		const unmatched: string[] = [];
+		for (const expr of dashboardExprs()) {
+			// a selector may match nothing where the query falls back to 0
+			if (expr.includes("or vector(0)")) continue;
+			for (const [selector, name, matchers] of expr.matchAll(
+				/(interpunct_\w+)\{([^}]*)\}/g,
+			)) {
+				if (MAY_MATCH_NOTHING.has(selector)) continue;
+				const checks = [
+					...matchers.matchAll(
+						/(\w+)\s*(=~|!~|!=|=)\s*"((?:[^"\\]|\\.)*)"/g,
+					),
+				]
+					// Prometheus adds these at scrape time
+					.filter(
+						([, label]) => label !== "job" && label !== "instance",
+					)
+					.map(([, label, op, value]) => {
+						const re = new RegExp(`^(?:${value})$`);
+						return (labels: Map<string, string>) => {
+							const v = labels.get(label) ?? "";
+							if (op === "=") return v === value;
+							if (op === "!=") return v !== value;
+							if (op === "=~") return re.test(v);
+							return !re.test(v);
+						};
+					});
+				if (
+					!series.some(
+						(s) =>
+							s.name === name &&
+							checks.every((check) => check(s.labels)),
+					)
+				)
+					unmatched.push(selector);
+			}
+		}
+		expect(unmatched).toEqual([]);
 	});
 });

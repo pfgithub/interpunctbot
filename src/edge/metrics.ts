@@ -211,7 +211,7 @@ export const interactionResponse = new Histogram(
 );
 export const interactions = new Family(
 	"interpunct_edge_interactions_total",
-	"Interactions by type and outcome of the initial response: `ok`, `unknown_interaction` (Discord's 10062: answered after its 3 s limit), `already_acknowledged`, `error` (another failure) or `unanswered` (no callback within 15 minutes).",
+	"Interactions by type and outcome of the initial response: `ok`, `unknown_interaction` (Discord's 10062: answered after its 3 s limit), `already_acknowledged`, `error` (another failure), `refused` (the edge's policy refused the callback) or `unanswered` (no callback within 15 minutes).",
 	"counter",
 );
 for (const result of ["ok", "unknown_interaction", "unanswered"])
@@ -223,9 +223,11 @@ const rss = new Family(
 );
 
 /** Called before each render (gauges computed at scrape time). */
-const collectors: (() => void)[] = [];
-export function onRender(fn: () => void): void {
-	collectors.push(fn);
+const collectors = new Set<() => void>();
+/** Runs `fn` before each render; the returned function stops that. */
+export function onRender(fn: () => void): () => void {
+	collectors.add(fn);
+	return () => collectors.delete(fn);
 }
 
 const families: { render(out: string[]): void }[] = [
