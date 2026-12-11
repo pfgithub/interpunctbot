@@ -119,6 +119,13 @@ every 10 minutes). To check nothing depends on a member staying cached, run with
 Like Discord, the fake puts mentioned users (with their member) in `mentions` and answers
 gateway member requests (op 8) with one `GUILD_MEMBERS_CHUNK`.
 
+## Flows
+
+`tests/scenarios/flows.test.ts` runs the demo's flows (`demo/flows/*.json`: a world and the steps users
+take in it, [`demo/README.md`](../demo/README.md)) against the real bot, the same way `npm run demo`
+plays them, and snapshots what each channel shows. A flow is a scenario written as data: one that
+needs no assertions beyond `expect` steps and a transcript can be a flow instead of a test.
+
 ## Website examples
 
 `tests/scenarios/docs-examples.test.ts` runs the website's examples (`src/docs/examples.ts`)

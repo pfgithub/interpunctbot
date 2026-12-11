@@ -41,6 +41,34 @@ inter·punct (only admin, admin used a component):
   :success: Sent!"
 `;
 
+exports[`demo flows > playground.json 1`] = `
+"#general
+owner:
+  ip!createticketbtn Open a ticket
+inter·punct:
+  ​
+  [Open a ticket]
+
+#games
+(empty)
+
+#config
+owner:
+  ip!ticket category TICKETS
+inter·punct:
+  @owner, :success: Success! Tickets will be created in the #TICKETS channel.
+  The next step is to create an invitation message.
+  - \`ip!ticket invitation <message link>\` — Set the message that members react to to open a ticket.
+  More info in \`ip!help ticket setup\`
+owner:
+  ip!ticket welcome Welcome {Mention}! Tell us what you need.
+inter·punct:
+  @owner, :success: Success! Ticket welcome message set.
+  The next step is to create an invitation message.
+  - \`ip!ticket invitation <message link>\` — Set the message that members react to to open a ticket.
+  More info in \`ip!help ticket setup\`"
+`;
+
 exports[`demo flows > text-commands.json 1`] = `
 "#general
 member:
