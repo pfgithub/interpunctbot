@@ -283,13 +283,3 @@ export const battleship: Game<BattleshipState> = element<
 	...names,
 	...declarative(build),
 });
-
-export const newBattleship = (author: string): BattleshipState => ({
-	your_board: newBoard(10, 10, () => ({ ship: 0, attacked: false })),
-	their_board: newBoard(10, 10, () => ({ ship: 0, attacked: false })),
-	initiator: author,
-	crosshair: {},
-	who: "your_board",
-	ships: [false, true, true, true, true, true],
-	placing_ship: undefined,
-});

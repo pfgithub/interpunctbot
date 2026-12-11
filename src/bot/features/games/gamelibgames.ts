@@ -10,7 +10,7 @@ import * as papersoccer from "./gamelib/papersoccer";
 import * as uttt from "./gamelib/ultimatetictactoe";
 import {
 	GAME_USAGE,
-	RULES_EMOJI,
+	rulesButton,
 	board,
 	btn,
 	err,
@@ -27,8 +27,6 @@ export type GamelibState<T> =
 	| { mode: "canceled" };
 type Playing<T> = { mode: "playing"; state: T };
 
-const rulesButton = () =>
-	btn("rules", "Rules", "secondary", { emoji: RULES_EMOJI });
 const moreHelp = (url: string): Row<never> => [
 	button({ label: "More Help", url, disabled: false }),
 ];

@@ -19,6 +19,7 @@ import {
 } from "../../framework";
 import { humanList } from "../../../lib/text";
 import { quickrankConfig, quickrankRoles, setQuickrankConfig } from "./storage";
+import { isQuickrankManager } from "./grant";
 
 const manageBot: Requires = { guild: true, runner: ["manage_bot"] };
 
@@ -356,9 +357,7 @@ const listCommand = command({
 	async run(ctx) {
 		const guild = guildOf(ctx);
 		const config = await quickrankConfig(guild.id);
-		const isManager =
-			!!config.managerRole && ctx.user.roles.includes(config.managerRole);
-		if (!isManager) {
+		if (!isQuickrankManager(config, ctx.user.roles)) {
 			const denied = await denial(ctx, manageBot);
 			if (denied) return fail(denied);
 		}

@@ -58,8 +58,6 @@ function gameCommand<S>(opts: {
 	aliases?: string[];
 	/** words after the name are ignored (else they are a usage error) */
 	ignoreRest?: true;
-	/** text only */
-	slash?: false;
 	game: Game<S>;
 	start: (ctx: Ctx) => S;
 	check?: (ctx: Ctx) => Response | undefined;
@@ -73,7 +71,7 @@ function gameCommand<S>(opts: {
 			aliases: opts.aliases,
 			...(opts.ignoreRest && { ignoreRest: opts.ignoreRest }),
 		},
-		slash: opts.slash ?? { name: "play " + opts.name },
+		slash: { name: "play " + opts.name },
 		run: async (ctx) =>
 			opts.check?.(ctx) ?? (await post(ctx, opts.game, opts.start(ctx))),
 	});

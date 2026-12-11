@@ -167,10 +167,10 @@ async function openTicket(
 /** The button `ip!createticketbtn` posts: opens a ticket like the invitation reaction. */
 export const createTicketButton = route({
 	prefix: "CREATETICKET",
+	requires: { guild: true },
 	parse: () => ({}),
 	async handle(ctx) {
-		const guild = ctx.guild;
-		if (!guild) throw new Error("CREATETICKET outside a guild"); // the framework answers DMs
+		const guild = ctx.guild!;
 		if (!(await ticketConfig(guild.id)).main.category)
 			return fail(
 				raw(

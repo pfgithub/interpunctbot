@@ -162,7 +162,7 @@ function displayBoard(
 function initBoard(): Board {
 	const res: Board = {
 		// every point is set below
-		points: new Array<Point | undefined>(10 * 13).fill(
+		points: new Array<Point | undefined>(11 * 14).fill(
 			undefined,
 		) as Point[],
 		connections: [],

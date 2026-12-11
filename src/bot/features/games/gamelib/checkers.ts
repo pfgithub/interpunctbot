@@ -1,4 +1,5 @@
 import * as g from "./gamelib";
+import { assertNever } from "../../../../lib/errors";
 
 // A player with pieces left but no legal move gets no buttons: the game has no tie or
 // no-move loss rule, so only Give Up ends it.
@@ -424,10 +425,6 @@ function directionToDirectionString(
 	}
 	if (direction[1] === -1) return "ur";
 	return "dr";
-}
-
-function assertNever(a: never): never {
-	throw new Error("never: " + String(a));
 }
 
 export const checkers = g.newGame<Checkers>({
