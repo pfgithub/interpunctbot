@@ -174,6 +174,42 @@ The design choices, for reference:
   - unknown-command replies (are people typing prefix commands that don't exist?)
 - These counters don't need Prometheus: a daily aggregate table (`usage_daily(day, metric, key, count, guilds)`), shipped with the Phase 3 release so data accumulates from the start. Decide after ~4–8 weeks of data. **Done (Phase 3):** `usage_daily` (migration 20261210140000, `src/usage.ts`), 400-day retention; queries in `plans/usage-queries.md`.
 
+### Monitoring: product and growth charts (not started)
+
+The Phase 4 dashboard shows whether the bot is healthy. It doesn't yet show how the bot is used or growing. Add the following as new dashboard rows (or a second dashboard, "inter·punct usage").
+
+**Where the data comes from.** Two constraints shape this. Grafana deliberately has no database access (see "Monitoring" in the runbook: no Postgres role, can't see the socket). And Prometheus keeps 30 days, too short for growth charts.
+- *Prometheus, for live and 30-day views:* gauges and counters from the bot and the edge, as today.
+- *Long-term (months, years):* the existing `usage_daily` table, plus a small daily snapshot table (`stats_daily(day, metric, key, value)`) written by the bot once a day: guild count, configured features, table sizes. Grafana reads these through a **Postgres datasource on a dedicated role that can only `SELECT` from a `stats` schema of views** over those two tables. It needs Postgres on 127.0.0.1 TCP with a scram password, kept as a Grafana credential like the admin password, and the Grafana egress firewall rule widened to 127.0.0.1:5432. Viewers can send any SQL through a datasource, so the views expose only aggregates (no ids), and the role gets a statement timeout and a connection limit. *Alternative* if that is too much exposure: a tiny exporter turning the same views into Prometheus gauges, with Prometheus retention raised (a year fits in a few GB at our cardinality).
+
+**Feature usage (analytics):**
+- Commands per day by command, and by invocation kind (prefix default/custom, mention, slash, context menu, component), from `usage_daily`. The text-vs-slash split is the input to "do text commands stay" (see `plans/usage-queries.md`).
+- Distinct guilds per day / rolling 30 days using each feature. "How many servers use autodelete / tickets / welcome / games" matters more than raw counts.
+- Games: started and finished per game type, abandoned games, median length; active boards in the `games` table; boards purged by the 90-day retention.
+- Autodelete: deletes per minute; rules by type; rules paused for missing permission (the `autodelete_permission` counter exists).
+- Tickets opened and closed; welcome and goodbye messages sent; reminders set and delivered.
+- Message Content features (text commands, content-based autodelete, word games) per guild, for the intents application.
+- Unknown-command replies: what people type that doesn't exist.
+
+**Guilds:**
+- Guild count now: a gauge from each bot process's own guild state (`src/transport/guilds.ts`), summed, plus per shard to see the shard balance.
+- Joins and leaves per day, and net growth. Leaves split into "removed" vs "server deleted/unavailable", and the delayed data deletions that ran (`guild_deletions`).
+- Long-term guild count from `stats_daily` (one row per day), so growth is visible past 30 days.
+- Active guilds (≥ 1 command that day / in 30 days) vs installed guilds.
+- Optional: approximate members across all guilds, from `member_count` on guild create.
+
+**Other useful charts:**
+- **Interaction latency:** time from receiving an interaction to its initial response (p50/p95/p99), the share of interactions deferred, and "Unknown interaction" (missed the 3 s limit) per minute. This is the number behind the UX note about button latency, and it shows regressions after deploys.
+- **Discord REST latency** by route (a histogram in the edge), not just status codes.
+- **Deploy markers:** a `interpunct_build_info{commit}` gauge and a Grafana annotation on each change, so every graph shows when a deploy happened.
+- **Gateway session budget:** `session_start_limit.remaining` from `/gateway/bot` (identifies left today); alert when low, since restart loops can exhaust it and then the bot can't connect for up to a day.
+- **Backups and uptime:** age of the last successful restic backup and of the last heartbeat ping (node exporter's systemd timer states, or a textfile metric), with an alert past ~26 h.
+- **Database:** row counts and sizes for the big tables (`games`, `timed_events_at2`, `error_reports`, `usage_daily`, the old `errors` table until it is dropped), from postgres_exporter custom queries; retention jobs' deleted rows per run.
+- **Errors:** new error fingerprints per day (new bugs vs repeats), top error sources.
+- **Edge:** mentions capped per hour, refusals by route, bot connections.
+
+**Tests:** extend the monitoring VM test so each new panel's query returns data through Grafana (as the Prometheus plugin check does), and the stats role can read the views but nothing else.
+
 ### Phase 5: docs & website
 
 Goal: good docs for every command, in Discord and on the website, generated from the code, slash-command first.
