@@ -49,6 +49,8 @@ export type SideOptions = {
 	ref: string;
 	/** the checkout to run (built) */
 	root: string;
+	/** extra environment for this side's bot */
+	env?: Record<string, string>;
 };
 
 export type DemoOptions = {
@@ -269,9 +271,12 @@ export class Demo {
 						...(this.opts.timerScale
 							? { timerScale: this.opts.timerScale }
 							: {}),
-						env: this.opts.testFeatures
-							? { INTERPUNCT_TEST_FEATURE: "1" }
-							: {},
+						env: {
+							...(this.opts.testFeatures
+								? { INTERPUNCT_TEST_FEATURE: "1" }
+								: {}),
+							...o.env,
+						},
 					});
 					side.status = "ready";
 				} catch (e) {
