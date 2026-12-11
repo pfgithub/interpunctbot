@@ -15,15 +15,18 @@
 
 import type * as d from "discord-api-types/v10";
 import type { Feature } from "./feature";
+import type { BackgroundCtx, EventCtx } from "./timers";
 
 export type MessageHook = {
-	run(msg: d.GatewayMessageCreateDispatchData): Promise<void>;
+	run(msg: d.GatewayMessageCreateDispatchData, ctx: EventCtx): Promise<void>;
 	/** also run for messages the bot ignores as commands (from bots and webhooks) */
 	ignored?: boolean;
 };
 
+/** Reactions in guilds only: the ctx always has the guild. */
 export type ReactionHook = (
 	reaction: d.GatewayMessageReactionAddDispatchData,
+	ctx: BackgroundCtx,
 ) => Promise<boolean>;
 
 export type FeatureEvents = {
@@ -36,10 +39,11 @@ export async function runMessageHooks(
 	features: readonly Feature[],
 	msg: d.GatewayMessageCreateDispatchData,
 	ignored: boolean,
+	ctx: EventCtx,
 ): Promise<void> {
 	for (const f of features) {
 		const hook = f.events?.message;
-		if (hook && (hook.ignored || !ignored)) await hook.run(msg);
+		if (hook && (hook.ignored || !ignored)) await hook.run(msg, ctx);
 	}
 }
 
@@ -47,10 +51,11 @@ export async function runMessageHooks(
 export async function runReactionHooks(
 	features: readonly Feature[],
 	reaction: d.GatewayMessageReactionAddDispatchData,
+	ctx: BackgroundCtx,
 ): Promise<boolean> {
 	for (const f of features) {
 		const hook = f.events?.reactionAdd;
-		if (hook && (await hook(reaction))) return true;
+		if (hook && (await hook(reaction, ctx))) return true;
 	}
 	return false;
 }

@@ -149,7 +149,12 @@ function countTextCommand(
 async function onMessage(raw: d.GatewayMessageCreateDispatchData) {
 	const received = Date.now();
 	const ignored = shouldIgnore(raw.author);
-	await runMessageHooks(features, raw, ignored);
+	await runMessageHooks(
+		features,
+		raw,
+		ignored,
+		framework.eventCtx(raw.guild_id),
+	);
 	if (ignored) return;
 
 	const guildId = raw.guild_id;
@@ -224,5 +229,12 @@ core.on(d.GatewayDispatchEvents.MessageReactionAdd, ({ data }) => {
 	collectors.reactionAdded(data);
 	// people's reactions in guilds (the bot's own and other bots' aren't)
 	if (!data.guild_id || data.member?.user.bot) return;
-	perr(runReactionHooks(features, data), "handle reactions");
+	perr(
+		runReactionHooks(
+			features,
+			data,
+			framework.backgroundCtx(data.guild_id),
+		),
+		"handle reactions",
+	);
 });

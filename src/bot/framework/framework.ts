@@ -10,7 +10,13 @@ import { Registry, type Feature } from "./feature";
 import { findTarget, handleInteraction, type Responder } from "./interactions";
 import { slashPayloads, type SlashPayload } from "./slash";
 import { runTextCommand, type TextMessage } from "./text";
-import { makeBackgroundCtx, runTimedEvent, type BackgroundCtx } from "./timers";
+import {
+	makeBackgroundCtx,
+	makeEventCtx,
+	runTimedEvent,
+	type BackgroundCtx,
+	type EventCtx,
+} from "./timers";
 
 export class Framework {
 	readonly registry: Registry;
@@ -69,5 +75,10 @@ export class Framework {
 	/** A ctx for old code that calls into a feature (until its caller is ported). */
 	backgroundCtx(guildId: string): BackgroundCtx {
 		return makeBackgroundCtx(this.runtime, guildId);
+	}
+
+	/** The ctx for the event hooks of a gateway event in a guild, or in DMs (events.ts). */
+	eventCtx(guildId: string | undefined): EventCtx {
+		return makeEventCtx(this.runtime, guildId);
 	}
 }

@@ -97,6 +97,16 @@ describe("timed events", () => {
 		expect(await fw.backgroundCtx("9").isScheduled("PING:1")).toBe(true);
 	});
 
+	it("event hooks get a ctx for the guild, or without one in DMs", async () => {
+		const { fw } = setup();
+		expect(fw.eventCtx("9").guild?.id).toBe("9");
+		const dm = fw.eventCtx(undefined);
+		expect(dm.guild).toBeUndefined();
+		await expect(
+			dm.schedule(ping, { n: 1 }, { in: 1, search: "x" }),
+		).rejects.toThrow("not in a guild");
+	});
+
 	it("refuses unknown kinds and data that doesn't parse", async () => {
 		const { fw } = setup();
 		await expect(fw.runTimedEvent("1", "gone", {})).rejects.toThrow(

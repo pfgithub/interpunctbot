@@ -69,6 +69,32 @@ export function makeBackgroundCtx(
 ): BackgroundCtx {
 	return {
 		guild: { id: guildId, settings: runtime.settings(guildId) },
+		...withoutGuild(runtime, guildId),
+	};
+}
+
+/**
+ * What a gateway event hook (events.ts) gets beside the payload: like a background ctx,
+ * but the guild is undefined for a message in DMs.
+ */
+export type EventCtx = Omit<BackgroundCtx, "guild"> & {
+	readonly guild: Ctx["guild"];
+};
+
+export function makeEventCtx(
+	runtime: Runtime,
+	guildId: string | undefined,
+): EventCtx {
+	return guildId === undefined
+		? { guild: undefined, ...withoutGuild(runtime, undefined) }
+		: makeBackgroundCtx(runtime, guildId);
+}
+
+function withoutGuild(
+	runtime: Runtime,
+	guildId: string | undefined,
+): Omit<BackgroundCtx, "guild"> {
+	return {
 		guilds: runtime.guilds,
 		discord: runtime.discord,
 		schedule: (event, payload, opts) =>
