@@ -11,18 +11,15 @@ export async function autobanWords(
 	return await db.getAutoban();
 }
 
-/**
- * Adds the words (duplicates included) and returns the whole list. A read, then a write
- * of the whole list: two adds at the same moment can lose one of them.
- */
+/** Adds the words (duplicates included), in one locked change; returns the whole list. */
 export async function addAutobanWords(
 	guildId: string,
 	words: string[],
 ): Promise<string[]> {
-	const db = new Database(guildId);
-	const all = [...(await db.getAutoban()), ...words];
-	await db.setAutoban(all);
-	return all;
+	return await new Database(guildId).updateAutoban((all) => {
+		all.push(...words);
+		return [...all];
+	});
 }
 
 export async function clearAutobanWords(guildId: string): Promise<void> {

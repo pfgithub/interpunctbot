@@ -466,6 +466,20 @@ class Database {
 		const existingNameScreening = await this._getJson("nameScreening", []);
 		return await this._getJson("nameScreening2", existingNameScreening);
 	}
+	/** updateJson for the autoban words, as getAutoban reads them. */
+	updateAutoban<R>(
+		change: (words: NameScreeningField) => NotPromise<R>,
+	): Promise<R> {
+		return this.updateJsonFrom(
+			"nameScreening2",
+			(row) =>
+				tryParse<NameScreeningField>(
+					row.nameScreening2,
+					tryParse<NameScreeningField>(row.nameScreening, []),
+				),
+			change,
+		);
+	}
 	async setAutoban(newAutoban: NameScreeningField): Promise<void> {
 		return await this._setJson("nameScreening2", newAutoban);
 	}

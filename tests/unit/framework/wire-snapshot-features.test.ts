@@ -51,6 +51,14 @@ vi.mock("../../../src/Database", () => ({
 		async setAutoban(v: string[]) {
 			row(this.g).autoban = v;
 		}
+		async updateAutoban(change: (words: string[]) => unknown) {
+			const words = [
+				...((row(this.g).autoban as string[] | undefined) ?? []),
+			];
+			const result = change(words);
+			row(this.g).autoban = words;
+			return result;
+		}
 		async getTicket() {
 			return ticketGuild.config;
 		}

@@ -275,14 +275,14 @@ describe("feature settings changed at the same time", () => {
 		expect(set).toEqual(["hi", "hi"]);
 	});
 
-	it("KNOWN BUG: autoban: two adds, one is lost", async () => {
+	it("autoban: two adds both land", async () => {
 		const g = await newGuild("500000000000000005");
 		const ab = await import("../../../src/bot/features/autoban/storage");
 		await Promise.all([
 			ab.addAutobanWords(g, ["a"]),
 			ab.addAutobanWords(g, ["b"]),
 		]);
-		expect(await ab.autobanWords(g)).toHaveLength(1);
+		expect((await ab.autobanWords(g)).sort()).toEqual(["a", "b"]);
 	});
 
 	it("KNOWN BUG: welcome: welcome and goodbye set together, one is lost", async () => {
