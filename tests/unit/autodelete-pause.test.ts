@@ -32,18 +32,24 @@ describe("autodeleteAllowed", () => {
 		vi.useRealTimers();
 	});
 
-	it("KNOWN BUG: a match while the pause is being stored still queues a delete", async () => {
+	it("a match while the pause is being stored is skipped too", async () => {
 		vi.useFakeTimers();
 		const { db, writes } = slowDb();
-		const allowed = (guild: string) =>
-			autodeleteAllowed(db, guild, rule, "100", false);
-		for (let i = 0; i < 4; i++) expect(await allowed("g1")).toBe(true);
+		const allowed = (canDelete: boolean) =>
+			autodeleteAllowed(db, "g1", rule, "100", canDelete);
+		for (let i = 0; i < 4; i++) expect(await allowed(false)).toBe(true);
 		vi.advanceTimersByTime(WINDOW_MS);
-		const pausing = allowed("g1");
+		const pausing = allowed(false);
 		await vi.waitFor(() => expect(writes).toHaveLength(1));
 		// the rule read for this message doesn't say paused yet: the write hasn't landed
-		expect(await allowed("g1")).toBe(true);
+		expect(await allowed(false)).toBe(false);
 		writes[0].done(true);
 		expect(await pausing).toBe(false);
+		// nor after it landed, for a message matched against the rule read before
+		expect(await allowed(false)).toBe(false);
+		expect(writes).toHaveLength(1);
+		// the permission is back: allowed, and counting starts over
+		expect(await allowed(true)).toBe(true);
+		expect(await allowed(false)).toBe(true);
 	});
 });
