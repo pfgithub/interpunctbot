@@ -82,7 +82,7 @@ Commands that check permissions themselves, or reply with an error message, coun
 | `word_game_guess`        | a correct `randomword` guess                                                         |
 
 Also content-dependent, but visible through their command counts: `editmsg` and
-`viewmsgsource` (read another message's text), `channels sendmany`, `vote` / `vote2`.
+`viewmsgsource` (read another message's text), `channels sendmany`.
 
 ## Limitations
 

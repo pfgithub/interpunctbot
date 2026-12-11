@@ -1633,12 +1633,12 @@ No category page in this group: `sendmsg`, `editmsg` and `viewmsgsource` are lis
 
 ### Pages
 
-**`/help/fun`**: title "Fun"; summary: "Reminders, votes and other small commands".
+**`/help/fun`**: title "Fun"; summary: "Reminders, minesweeper and other small commands".
 
 ```dg
 {Title|Fun}
 
-{Interpunct} has small commands for your members: some useful, like reminders and votes, and some just for fun. For games, see {LinkDocs|/help/games}.
+{Interpunct} has small commands for your members: some useful, like reminders, and some just for fun. For games, see {LinkDocs|/help/games}.
 
 {Heading|Turning fun off}
 Fun commands and games are on by default. To turn them off for the whole server:
@@ -1650,8 +1650,6 @@ Fun commands and games are on by default. To turn them off for the whole server:
 
 {Heading|Useful}
 {CmdSummary|remindme}
-{CmdSummary|vote}
-{CmdSummary|vote2}
 {CmdSummary|members}
 {CmdSummary|userinfo}
 {CmdSummary|time}
@@ -1705,26 +1703,7 @@ Right-click (or tap and hold) a message, then Apps → interpunct, for a menu of
     - No DM arrived: allow DMs from server members. A failed DM isn't reported (TimedEventsAt2.ts:349-355).
 - **Audit:** The example "Reminder set for 10 years." is outdated; the real reply is "Reminder set for <t:…> (<t:…:R>)" (fun.ts:1477-1483). The docs say "pm". The slash description "A message to yourself in the future. It's almost like time travel." isn't a summary. The usage uses `{Duration|when}` instead of `{Required|…}`. The slash option text "Example: 1hr 10min" doesn't follow the argument style. Not documented: guild-only, how the two forms' DMs differ, no cancel.
 
-#### `vote` (text only) — `/help/fun/vote`
-
-- **Summary:** Post a statement that members vote for or against with reactions.
-- **Description (rest):** {Interpunct} posts "VOTE:" and your statement, adds 👍 and 👎, and keeps the count and percentage up to date. Voting ends 60 seconds after the last reaction. {Interpunct} needs Add Reactions.
-- **Usage:** `vote {Required|statement}`
-- **Arguments:** `statement` — What people vote on
-- **Examples:**
-    - `vote cats are great`, two 👍 → "VOTE: cats are great (Votes: +2, 100%, Voting ended.)" (from tests/scenarios/long-timers.test.ts)
-- **Audit:** The example uses invented numbers ("+143,289", "7,543,829") and an old format without the percentage. "controversial statement" isn't a noun placeholder. The description is lowercase with no period. The 60-second end isn't documented. Reactions → buttons are planned (plans/modernization.md "Buttons over reactions").
-
-#### `vote2` (text only) — `/help/fun/vote2`
-
-- **Summary:** Add thumbs up and thumbs down reactions to your own message so others can vote on it.
-- **Description (rest):** {Interpunct} reacts to your command message itself. It doesn't count votes or end the vote.
-- **Usage:** `vote2 {Required|statement}`
-- **Arguments:** `statement` — What people vote on
-- **Examples:**
-    - `vote2 tabs are better` → 👍 and 👎 reactions on your message (from tests/scenarios/message-tools.test.ts)
-    - `vote2` → "Usage: `ip!vote2 <contraversial statement>`" (from tests/scenarios/message-tools.test.ts)
-- **Audit:** "contraversial" is a typo in the usage (fun.ts:690), and it shows in error replies. "allows other people to vote on your message" doesn't say how it differs from `vote`.
+`vote` and `vote2`: deleted (owner, 2026-12-11: Discord polls).
 
 #### `members` (text only) — `/help/fun/members`
 
@@ -1978,7 +1957,6 @@ Right-click (or tap and hold) a message, then Apps → interpunct, for a menu of
 - Reminders can't be listed or canceled, and a DM that fails is dropped silently (TimedEventsAt2.ts:349-355, status ERROR).
 - What fun disable covers is inconsistent. It blocks panels and the editor's give commands, but not slash /remindme, /play rock_paper_scissors, or clicks on games already posted. It blocks `ping`, the usual "is the bot alive" check.
 - Randomword trophies live in memory per process (fun.ts:1222). They reset on restart, so the "costs 5 trophies" option is hard to explain.
-- `vote` with no statement posts "VOTE: " (no check, fun.ts:1160). Any reaction, even an unrelated emoji, restarts the 60 s timer (fun.ts:1206-1214). A member can vote both ways.
 - `ip!play` (fake music player) and `/play` (games) share a name but do unrelated things.
 - `minesweeper`: the usage error contradicts the defaults (messages.ts:507-516 vs fun.ts:1592-1594), and boards over 2000 characters fail.
 - `load` without a message shows a bare success emoji (fun.ts:263).

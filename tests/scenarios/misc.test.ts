@@ -133,6 +133,33 @@ describe("misc commands", () => {
 			> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
 			]
 		`);
+		expect(await run(s.general, s.owner, "ip!vote cats are great"))
+			.toMatchInlineSnapshot(`
+				[
+				  "<@<user:owner>>, <:error:<id>> The command \`ip!vote\` has been removed as part  of inter·punct bot version 2026-12-11.
+
+				Discord has built-in polls now: use the + button next to the message box, then Create Poll.	
+				> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+				]
+			`);
+		expect(await run(s.general, s.owner, "ip!vote2 tabs are better"))
+			.toMatchInlineSnapshot(`
+				[
+				  "<@<user:owner>>, <:error:<id>> The command \`ip!vote2\` has been removed as part  of inter·punct bot version 2026-12-11.
+
+				Discord has built-in polls now: use the + button next to the message box, then Create Poll.	
+				> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+				]
+			`);
+		expect(await run(s.general, s.owner, "ip!spyfall"))
+			.toMatchInlineSnapshot(`
+				[
+				  "<@<user:owner>>, <:error:<id>> The command \`ip!spyfall\` has been removed as part  of inter·punct bot version 2026-12-11.
+
+				Spyfall was removed.	
+				> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+				]
+			`);
 	});
 
 	it("log commands say logging was removed", async () => {

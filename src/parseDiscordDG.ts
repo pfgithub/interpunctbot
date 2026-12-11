@@ -19,8 +19,6 @@ const emoji: { [key: string]: [string, string, string?] } = nullProto({
 	warning: [":warning:", "508841130503438356"],
 	emoji: [":emoji:", "685668888842993833", "surround"],
 	admins: [":gear~1:", "646624018643943425"],
-	upvote: [":upvote:", "674675568993894412"],
-	downvote: [":downvote:", "674675569404674059"],
 	sub10: [":sub10:", "443555771972845568"],
 	sub15: [":sub15:", "443555772031434763"],
 	sub20: [":sub20:", "443555771783839747"],
