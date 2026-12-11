@@ -125,7 +125,7 @@ async function flakyDiscord() {
 }
 
 describe("gateway relay, Discord failing once", () => {
-	it("KNOWN BUG: a failed shard count is kept, so every later hello fails too", async () => {
+	it("asks Discord again after a failed shard count", async () => {
 		const discord = await flakyDiscord();
 		const { server } = createGatewayRelay({
 			token: "unused",
@@ -137,8 +137,14 @@ describe("gateway relay, Discord failing once", () => {
 
 		// the first hello fails: Discord didn't answer
 		expect(await hello(port).reply).toBe("closed");
-		// Discord answers now, but the edge keeps the failed answer
-		expect(await hello(port).reply).toBe("closed");
+		// Discord answers now: the next process gets the shard
+		const second = hello(port);
+		expect(await second.reply).toEqual({
+			t: "hello",
+			shardCount: 1,
+			shardIds: [0],
+		});
+		second.sock.destroy();
 
 		await new Promise((r) => server.close(r));
 		discord.server.closeAllConnections();

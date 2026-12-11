@@ -151,8 +151,9 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 		setInterval(() => interactions.sweep(), 60_000).unref(),
 	];
 	let shardCount: Promise<number> | undefined;
-	const getShardCount = () =>
-		(shardCount ??= (async () => {
+	const getShardCount = (): Promise<number> => {
+		if (shardCount) return shardCount;
+		const asked = (async () => {
 			if (opts.totalShards) {
 				refreshSessionBudget();
 				return opts.totalShards;
@@ -160,7 +161,13 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 			const info = await fetchGatewayBot();
 			log(`edge: Discord recommends ${info.shards} shard(s)`);
 			return info.shards;
-		})());
+		})();
+		// a failed answer isn't kept: the next hello asks Discord again
+		asked.catch(() => {
+			if (shardCount === asked) shardCount = undefined;
+		});
+		return (shardCount = asked);
+	};
 	// one identify queue for every bot process (max_concurrency is per bot, not per connection)
 	let throttler: Promise<IIdentifyThrottler> | undefined;
 	const getThrottler = (manager: WebSocketManager) =>
