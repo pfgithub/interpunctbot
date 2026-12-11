@@ -419,14 +419,21 @@ describe("message text", () => {
 
 describe("waitForBot", () => {
 	let discord: FakeDiscord | undefined;
+	// the requests a test made: answered before the fake stops, so none is cut off
+	// (ECONNRESET, an unhandled rejection that fails the whole run)
+	const requests: Promise<unknown>[] = [];
 	afterEach(async () => {
+		await Promise.allSettled(requests.splice(0));
 		await discord?.stop();
 		discord = undefined;
 	});
-	const get = (d: FakeDiscord) =>
-		fetch(`${d.apiUrl}/v10/users/@me`, {
+	const get = (d: FakeDiscord) => {
+		const r = fetch(`${d.apiUrl}/v10/users/@me`, {
 			headers: { authorization: `Bot ${d.token}` },
 		});
+		requests.push(r);
+		return r;
+	};
 
 	it("returns after firstMs when the bot does nothing", async () => {
 		discord = await FakeDiscord.start();
