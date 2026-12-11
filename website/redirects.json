@@ -20,5 +20,6 @@
 	"/minesweeper": "/help/fun/minesweeper/",
 	"/logging": "/help/log/",
 	"/command-cannot-be-used-in-pms": "/errors/pms/",
-	"/command-must-use-pms": "/help/"
+	"/command-must-use-pms": "/help/",
+	"/help/test/createticketbtn": "/help/ticket/createticketbtn/"
 }
