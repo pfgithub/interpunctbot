@@ -135,12 +135,12 @@ Owner decision: it is the command library's job that a clickable button keeps wo
 
 ### Stage D
 
-| id  | task                                                                                                                                                                                                                                    | status                                  |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| D1  | Delete the old router, libfancy v1, the DG parsers, `SlashCommandManager.ts`'s bridge                                                                                                                                                   | merged (review BETTER after a must-fix) |
-| D2  | Drop discord.js's `Client` and caches                                                                                                                                                                                                   | in review (head 305a871d)               |
-| D3  | Strict lint rules and `noUncheckedIndexedAccess`, folder by folder                                                                                                                                                                      | todo                                    |
-| D4  | Final review of the whole repository, every file including project files (R1's audit list as the checklist); root `index.ts`/`bot.ts`/`messages.ts`/`words.json` moved under `src/`; modernization plan, README and `CLAUDE.md` updated | todo                                    |
+| id  | task                                                                                                                                                                                                                                    | status                                    |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| D1  | Delete the old router, libfancy v1, the DG parsers, `SlashCommandManager.ts`'s bridge                                                                                                                                                   | merged (review BETTER after a must-fix)   |
+| D2  | Drop discord.js's `Client` and caches                                                                                                                                                                                                   | merged (review: BETTER; 1 must-fix fixed) |
+| D3  | Strict lint rules and `noUncheckedIndexedAccess`, folder by folder                                                                                                                                                                      | todo                                      |
+| D4  | Final review of the whole repository, every file including project files (R1's audit list as the checklist); root `index.ts`/`bot.ts`/`messages.ts`/`words.json` moved under `src/`; modernization plan, README and `CLAUDE.md` updated | todo                                      |
 
 ### Demo site (prep for the owner's UX run)
 
@@ -158,6 +158,9 @@ X1: a local server the owner starts with one npm script (`npm run demo`), which 
 - Dependencies for the UI are dev-only. Document it in `tests/README.md` or a short `demo/README.md`. Linux and WSL only; no native Windows support (owner, 2026-12-11).
 
 ## Follow-ups found by tasks
+
+- D3: dead discord.js leftovers: tests/harness/no-network.cjs undici branch, interaction-replies.test.ts:110 test name, fake-discord.ts comments, plans/framework.md:36/:494; edge policy still allows GET /gateway/bot for bots (review-D2).
+- Owner choice: ip!stats "Serving about N users" could sum GuildState memberCount instead of active users (review-D2 finding 3).
 
 - Data deletion (F2 + review): the schedule-insert retry is in memory, so a restart during a DB outage loses that guild's deletion; a re-invite during process 0's deleting transaction plus a load in process 1 in those milliseconds can re-cache deleted settings (forget again after cancelGuildDeletion settles; a per-guild generation number). Owner: D4 or a privacy follow-up.
 - `fake.heldResponses`: clearing the map doesn't release an already-held response (review F2). Owner: D3.
