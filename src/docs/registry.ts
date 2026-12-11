@@ -18,6 +18,8 @@ export type HelpData = {
 	)[];
 	/** not on the website (src/bot/framework/command.ts CommandDocs.hidden) */
 	hidden?: boolean;
+	/** why it has no example (src/docs/exampleCheck.ts) */
+	noExamples?: string;
 	perms: {
 		fun?: boolean;
 		raw_message?: boolean;
@@ -56,6 +58,9 @@ export const globalCommandHelp: {
  * src/bot/framework/runtime.ts fills it.
  */
 export const frameworkCommandDocsPaths = new Map<string, string>();
+
+/** Slash-only commands documented on another page (`docs: { page: false }`), by name. */
+export const pagelessCommands = new Set<string>();
 
 /** A command's help page by its name or an alias. */
 export function commandDocsPath(name: string): string | undefined {

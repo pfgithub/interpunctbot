@@ -19,6 +19,7 @@ import {
 	globalCommandHelp,
 	frameworkCommandDocsPaths,
 	globalDocs,
+	pagelessCommands,
 } from "../../docs/registry";
 import { dgToDiscord } from "../../docs/dg";
 import { ownGet } from "../../safekeys";
@@ -314,7 +315,10 @@ for (const cmd of new Set([
 	...framework.registry.slash.values(),
 ])) {
 	const path = docsPath(cmd);
-	if (path === undefined) continue;
+	if (path === undefined) {
+		pagelessCommands.add(cmd.name);
+		continue;
+	}
 	const help = helpData(cmd);
 	addHelpDocsPage(path, { ...help, title: cmd.name });
 	globalCommandHelp[path] = { name: cmd.name, help };

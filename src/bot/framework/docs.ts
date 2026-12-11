@@ -21,6 +21,7 @@ type HelpData = {
 	extendedDescription?: string;
 	examples: ({ in: string; out: string } | { custom: string })[];
 	hidden?: boolean;
+	noExamples?: string;
 	perms: {
 		fun?: boolean;
 		raw_message?: boolean;
@@ -62,6 +63,9 @@ export function helpData(cmd: Command): HelpData {
 		extendedDescription: cmd.docs.extendedDescription,
 		examples: cmd.docs.examples,
 		...(cmd.docs.hidden && { hidden: true }),
+		...(cmd.docs.noExamples !== undefined && {
+			noExamples: cmd.docs.noExamples,
+		}),
 		perms: {
 			fun: req.fun,
 			raw_message: req.textOnly,

@@ -27,6 +27,8 @@ Found while reading the site and `/help` as a user; none of these belong to one 
 
 ## The "every command has an example" check
 
+Built in DOC2 as a website-build check (`src/docs/exampleCheck.ts`, called by `src/docs/sitegen.ts`, unit-tested in `tests/unit/docs-examples-check.test.ts`): every command page that isn't `docs.hidden` needs a hand-written example or a recorded one (`src/docs/examples.ts`), unless `docs.noExamples` says why (no command uses it today); a slash-only command needs a recorded example or a guide page titled with its name that has one; a recorded example must name a command. The proposal it came from:
+
 Not built in the old router (it would fail for most commands today, and they're all about to be rewritten). Proposal for the framework, where it ratchets on its own because only ported commands are checked:
 
 1. **Where examples live:** in the command definition, `docs.examples: DocsExample[]` (today's `src/docs/examples.ts` shape: `setup`, `slash`, `text`, `messagesBefore`, `asMember`, no reply text). `docs-examples.test.ts` collects them from the framework registry instead of the separate file, runs each against the bot and records the reply, so a recorded example can't drift and a broken one fails CI. Hand-written `{ in, out }` examples stay allowed only for what the harness can't record (a game in progress, a DM).

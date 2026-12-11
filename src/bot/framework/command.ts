@@ -29,6 +29,8 @@ export type CommandDocs =
 			 * owner or debug commands. `help` still shows the page in Discord, without a link.
 			 */
 			hidden?: true;
+			/** why the command has no example: the website build requires one otherwise */
+			noExamples?: string;
 	  }
 	/**
 	 * No help page, only the slash description: for a slash-only command whose help is

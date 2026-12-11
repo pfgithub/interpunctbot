@@ -10,8 +10,11 @@ import {
 	globalCommandHelp,
 	commandDocsPath,
 	globalDocs,
+	pagelessCommands,
 	type HelpData,
 } from "./registry";
+import { docsExamples } from "./examples";
+import { exampleProblems } from "./exampleCheck";
 import { parseDG } from "./parseDG";
 import { dgToMD } from "./dg";
 import {
@@ -754,6 +757,28 @@ export async function generateSite(outDir: string): Promise<void> {
 		throw new Error(
 			"sitegen: slash descriptions with docs markup:\n" +
 				markup.join("\n"),
+		);
+	// every command has an example (hand-written, or recorded from src/docs/examples.ts)
+	const noExample = exampleProblems({
+		commands: Object.values(globalCommandHelp).map(({ name, help }) => ({
+			name,
+			hidden: help.hidden,
+			examples: help.examples.length,
+			noExamples: help.noExamples,
+		})),
+		pageless: [...pagelessCommands],
+		pages: Object.entries(globalDocs)
+			.filter(([p]) => !globalCommandHelp[p])
+			.map(([, page]) => ({
+				title: page.summaries.title,
+				body: page.body,
+				hidden: page.hidden,
+			})),
+		recorded: docsExamples.map((e) => e.command),
+	});
+	if (noExample.length)
+		throw new Error(
+			"sitegen: commands without an example:\n" + noExample.join("\n"),
 		);
 	if (missingPages.size)
 		throw new Error(

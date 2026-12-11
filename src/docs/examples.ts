@@ -91,6 +91,10 @@ export const docsExamples: DocsExample[] = [
 		text: "slowmode set {#general} 5s",
 	},
 	{
+		command: "ticket setup",
+		slash: { name: "ticket", options: [sub("setup")] },
+	},
+	{
 		command: "ticket diagnose",
 		setup: ["You manage the server; tickets aren't set up yet."],
 		slash: { name: "ticket", options: [sub("diagnose")] },
