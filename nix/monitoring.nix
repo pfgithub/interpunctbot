@@ -1,4 +1,4 @@
-# Monitoring for the inter·punct host (plans/modernization.md, Phase 4): interpunct.monitoring.
+# Monitoring for the inter·punct host: interpunct.monitoring.
 #
 #   bot processes ┐                    ┌─> Alertmanager ──> Discord webhook (optional secret)
 #   edge          ├─> Prometheus ──────┼─> Grafana <── Caddy (https://DOMAIN/grafana/, key-gated)

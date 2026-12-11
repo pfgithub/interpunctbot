@@ -447,6 +447,44 @@ it reports `/fail` (a stale shard, with the reason in the check's log). It stays
 outside check: the monitoring below runs on the same box and can't report the box itself
 being down.
 
+### Removed-server reconciliation
+
+After READY on all its shards, each bot process compares the servers it has stored with the servers Discord says the bot is in, and schedules data deletion (10 minutes later, with a REST check that the bot really left, cancelled if it rejoins) for the ones missing. This catches servers that removed the bot while it was down. The first run after this shipped can schedule years of backlog at once; later runs find almost nothing.
+
+**Before the first deploy with it:** deploy once with `reconcileRemovedGuilds = "dry-run"`, check the count in the summary lines, then switch to `"on"`. To stop a run in progress, set `"off"` and restart. Already scheduled rows stay in `guild_deletions`; `delete from guild_deletions` drops them all, including genuine pending removals. The deletion can't be undone (backups expire within 60 days).
+
+**How many.** Roughly: the rows in `guilds`, plus servers that only have rows in the legacy `channels`/`channeloptions` tables, minus the servers the bot is in now. In metrics, that is about `interpunct_db_rows{table="guilds"}` minus `sum(interpunct_edge_guilds)` (per shard). For a closer number before deploying, run this against production. It counts the stored server ids without a pending deletion; subtract the servers the bot is in (a dry run, below, gives the exact number):
+
+```sql
+select count(*) from (
+  select id from guilds union select "guildID" from channels union select "guildID" from channeloptions
+) s where id ~ '^[1-9][0-9]{15,19}$' and id not in (select guild_id from guild_deletions);
+-- minus the servers the bot is in (≈ sum(interpunct_edge_guilds))
+```
+
+**How fast.**
+
+1. **Finding them: a minute or two.** Each process reads the stored ids 500 per query and pauses 1 s between queries. Inserts go into `guild_deletions` in the same batches. At 50,000 rows, that is about 100 queries and 100 s per process.
+2. **Deleting them: one server a second.** Each row is due 10 minutes after it was scheduled. A run that schedules more than 100 servers sets no timers. Process 0's hourly sweep picks the rows up instead, so deletions start about an hour after the deploy. Each server costs one REST `GET /guilds/:id`, which returns a 403 for a server the bot left, plus one delete transaction. That is 3,600 servers an hour; 20,000 servers take about 5½ hours.
+
+    The pace is set by Discord's invalid-request limit: 10,000 failed requests (401/403/429) in 10 minutes gets the IP banned for an hour. One check a second uses 600 of those 10,000. While a sweep is still running, the next hourly one is skipped.
+
+3. **Later runs: almost nothing.** Normally a few servers removed during a deploy. A run that schedules 100 servers or fewer sets their timers, so they are checked 10 minutes later, as a GUILD_DELETE is.
+
+**What you'd see.**
+
+- **Logs:** one line per server, `[guild] not in READY, data deletion scheduled guild=<id>`. Then one line per process, `[guild] reconciled stored servers with READY shards=<n> mode=on scheduled=<N> ms=<t>`. From the sweep, one `[guild] deleted data guild=<id>` a second.
+- **Metrics:** `interpunct_guild_reconciled_total{result="scheduled"}` jumps by N. `interpunct_guild_deletions_pending` jumps by N, then falls by about 3,600 an hour. `interpunct_guild_data_deletions_total{result="deleted"}` and `interpunct_retention_deleted_total{data="guild_data"}` rise at the same pace. `interpunct_db_rows{table="guilds"}` falls. The REST metrics show a steady 403 on `GET /guilds/:guild_id`.
+- **Warning sign:** `result="still_member"` should stay near 0. A rising count means the reconciliation scheduled servers the bot is in (the REST check then keeps their data).
+- **If a check fails:** a Discord outage counts `result="retry"` and is tried again an hour later. Nothing is deleted.
+
+**The switch.** Config `reconcileRemovedGuilds` (NixOS: `services.interpunct.reconcileRemovedGuilds`):
+
+- `"on"`: the default.
+- `"dry-run"`: logs `[guild] not in READY, would schedule data deletion (dry run) guild=<id>` and counts `result="dry_run"`, but writes nothing.
+- `"off"`.
+- Any other value means `"dry-run"`, with a warning.
+
 ### Monitoring (Phase 4: Prometheus, Grafana, alerts)
 
 `nix/monitoring.nix`, on in `nix/hosts/interpunct/configuration.nix`

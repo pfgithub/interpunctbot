@@ -2,7 +2,7 @@
 
 How inter·punct's replies, buttons, menus and panels look and read in Discord. `plans/docs-style.md` is its counterpart for docs text; where both apply (an error reply is also an error page), both apply.
 
-Status: **draft; the owner answered the phase 0 questions on 2026-12-11** (below); the guide as a whole is still pending approval after the owner captures Discord's real styles (`plans/progress/style-showcase.md`). Nothing here applies to a command until its phase 2 task changes it. The samples (`npm run demo -- --ux-samples`, see "Samples" at the end) show four commands in this style.
+Status: **draft; the owner answered the phase 0 questions on 2026-12-11** (below); the guide as a whole is still pending approval after the owner captures Discord's real styles (task SS in `plans/roadmap.md`). Nothing here applies to a command until its phase 2 task changes it. The samples (`npm run demo -- --ux-samples`, see "Samples" at the end) show four commands in this style.
 
 ### Owner decisions (2026-12-11)
 
@@ -10,17 +10,17 @@ Status: **draft; the owner answered the phase 0 questions on 2026-12-11** (below
 2. Naming other commands: **match what the user did** (S2: text form on text commands, slash mention on slash).
 3. Purge: **no confirmation by default**; it asks **once**, with a "Don't ask me again for 30 days" checkbox (D6). A common use is `purge 100` ten times in a row; a question every time is a regression.
 4. Internal errors show with their code even where the server hides command errors (E5, E8): the orchestrator's call, **yes**. Usage-track the hidden-errors setting: how many servers hide errors and how often an error is hidden, so the owner can decide whether to keep the setting.
-5. Application emojis: **yes, every emoji the bot uses** (markers, `config/emojis`, games). A script downloads them from the CDN and uploads them to each application (planned: UX-E in `plans/cleanup.md`).
+5. Application emojis: **yes, every emoji the bot uses** (markers, `config/emojis`, games). A script downloads them from the CDN and uploads them to each application (planned: UX-E in `plans/roadmap.md`).
 6. Hide admin commands with `default_member_permissions`: **yes** (DF1). The bot manager role can't be expressed in it (below); usage-track it (how many servers set the role, how many commands run only because of it) so the owner can decide whether to keep the feature.
 7. `contexts: ["guild"]` for server-only commands: **yes**.
 8. User install: deferred; when it comes, **start from every command and exclude the ones that make no sense** outside a server (not the other way round).
 9. Ticket threads: deferred.
-10. New and changed commands are in scope for the UX pass; the order is the orchestrator's (`plans/cleanup.md`, UX pass).
+10. New and changed commands are in scope for the UX pass; the order is the orchestrator's (`plans/roadmap.md`, UX pass).
 11. Embeds: **not by default.** Many bots put everything in embeds, which the owner finds annoying. Plain text, v2 containers or embeds is decided per kind of message after the owner compares Discord's real rendering (`ip!styles`, style showcase); until then M-rules that choose embeds are on hold.
 
 Bot manager role and Discord's command permissions: a bot can't set per-command role permissions with its own token (Discord requires a server admin's OAuth token with `applications.commands.permissions.update`); a server admin can add a role to a command in Server Settings → Integrations, which is Discord's own version of the bot manager role. So the role can't be mapped automatically; commands it allows stay `null` (DF1) until the usage numbers decide.
 
-Each rule has an id (**M1**, **T3**, …) so a review can name it. A rule says what to do; the examples show a good and a bad reply. "Today" quotes the bot as it is (`plans/progress/ux-phase0.md` has the full survey).
+Each rule has an id (**M1**, **T3**, …) so a review can name it. A rule says what to do; the examples show a good and a bad reply. "Today" quotes the bot as it is.
 
 ## 1. Message anatomy
 
@@ -55,7 +55,7 @@ The owner's decision (B4, 2026-12-11): messages are v2-ready, and messages poste
 - **M14.** A v2 message never goes back to v1. A route or element that can be pressed on a v2 message always answers with a layout (the framework throws otherwise).
 - **M15.** Each phase 2 task that moves a message with components to v2 adds a test: post the message as today's code posts it (or press an old custom_id), press a button, and check that the message is now the layout and the press did its work. `tests/scenarios/element-stale.test.ts` and `framework-discord.test.ts` show how.
 - **M16.** Messages without components that are already posted are never edited only to restyle them.
-- **M17.** Before the first v2 upgrade of a message that has a poll or attachments, fix the B4 follow-ups (`poll: null`, kept attachments: `plans/cleanup.md`).
+- **M17.** Before the first v2 upgrade of a message that has a poll or attachments, fix the B4 follow-ups (`poll: null`, kept attachments: `plans/roadmap.md`, "Found for the UX pass").
 
 ## 2. Tone and wording
 
@@ -206,7 +206,7 @@ Discord features that make a command easier to find, fill in and trust. For each
 - **Rule**: what a phase 2 worker does. Each rule has an id (**DF1**, **DF2**, …; DF for Discord feature).
 - **Owner-visible**: whether it changes registration or permissions.
 
-Product changes (new commands, user install, threads, application emojis) are not rules here. They are owner questions in `plans/progress/ux-phase0.md`, each with a recommendation. The framework's support for each feature is in `plans/framework.md` 2.16; work still to do is listed under F0 in the report.
+Product changes (new commands, user install, threads, application emojis) are not rules here. The owner decided them ("Owner decisions" at the top). The framework's support for each feature is in `plans/framework.md` 2.16; work still to do is under F0 in `plans/roadmap.md`.
 
 ### DF1. Default member permissions
 
