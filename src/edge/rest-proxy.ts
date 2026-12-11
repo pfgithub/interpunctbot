@@ -161,6 +161,9 @@ export function createRestProxy(opts: RestProxyOptions): {
 			route: typeof m === "string" ? "_unmatched" : m.route.template,
 		});
 		log("edge: refused " + key);
+		// a refused initial response counts as `refused`, not later as `unanswered`
+		if (typeof m !== "string" && m.route.template === CALLBACK_ROUTE)
+			opts.interactions?.refused(m.params.interaction);
 	};
 
 	const server = http.createServer((req, res) => {

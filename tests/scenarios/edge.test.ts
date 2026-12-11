@@ -332,6 +332,42 @@ describe("edge", () => {
 		);
 	});
 
+	it("counts an interaction response the policy refused as refused", async () => {
+		const { channel, member } = setup();
+		t.bot.allowEdgeRefusals();
+		const series = `interpunct_edge_interactions_total{type="other",result="refused"}`;
+		const before = value(await scrape(), series);
+		// an interaction the bot ignores (a ping), answered with a message the policy refuses
+		const id = String(BigInt(Date.now()) << 22n);
+		t.discord.dispatch("INTERACTION_CREATE", {
+			id,
+			application_id: t.discord.botUser.id,
+			type: 1,
+			token: "tok",
+			version: 1,
+			channel_id: channel.id,
+			user: { id: member.id, username: member.username },
+		});
+		// retried until the edge has seen the interaction arrive (a refusal for an
+		// interaction it hasn't seen, or has already counted, counts nothing)
+		await vi.waitFor(async () => {
+			const res = await edgeRequest(
+				"POST",
+				`/interactions/${id}/tok/callback`,
+				{
+					type: 4,
+					data: {
+						content: "<@&1>",
+						allowed_mentions: { parse: ["roles"] },
+					},
+				},
+				{ auth: false },
+			);
+			expect(res.status).toBe(403);
+			expect(value(await scrape(), series) - before).toBe(1);
+		});
+	});
+
 	it("measures interactions, guilds, REST latency and the identify budget", async () => {
 		const { guild, channel, member } = setup();
 		const before = await scrape();

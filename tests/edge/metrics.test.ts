@@ -69,6 +69,21 @@ describe("interaction tracker", () => {
 		tracker.responded("2", 4, 200, undefined); // forgotten
 		expect(value(lateSeries) - late0).toBe(1);
 	});
+
+	it("counts a callback the policy refused as refused, not unanswered", () => {
+		let now = 0;
+		const tracker = new InteractionTracker(() => now);
+		const refusedSeries = `interpunct_edge_interactions_total{type="slash",result="refused"}`;
+		const lateSeries = `interpunct_edge_interactions_total{type="slash",result="unanswered"}`;
+		const refused0 = value(refusedSeries);
+		const late0 = value(lateSeries);
+		tracker.received({ id: "9", type: 2, data: { type: 1 } });
+		tracker.refused("9");
+		now += 16 * 60_000;
+		tracker.sweep();
+		expect(value(refusedSeries) - refused0).toBe(1);
+		expect(value(lateSeries) - late0).toBe(0);
+	});
 });
 
 describe("guild counter", () => {
