@@ -1,8 +1,8 @@
 // Commands for checking that the bot answers, and the bot owner's commands.
 
-import { promises as fs } from "fs";
 import { statePath } from "../../../paths";
 import { arg, command, defer, fail, raw, reply } from "../../framework";
+import { writeRestartMarker } from "./restart";
 import { setAutodeleteLimit } from "./storage";
 
 const docs = (path: string, usage: string, description: string) => ({
@@ -97,11 +97,11 @@ const restart = command({
 		const msg = await ctx.discord.send(ctx.channelId, {
 			text: raw("<a:loading:682804438783492139> Restarting..."),
 		});
-		await fs.writeFile(
-			statePath(".restarting"),
-			`<#${ctx.channelId}>:${msg.id}:${ctx.now()}`,
-			"utf-8",
-		);
+		await writeRestartMarker(statePath(".restarting"), {
+			channel: ctx.channelId,
+			message: msg.id,
+			at: ctx.now(),
+		});
 		process.exit(0);
 	},
 });
