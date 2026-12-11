@@ -1,18 +1,10 @@
 import * as d from "discord-api-types/v10";
 
 import client, { core, guildState } from "./bot";
-import "./src/commands/about";
 import "./src/commands/channelmanagement";
-import "./src/commands/emoji";
 import "./src/commands/fun";
-import "./src/commands/help";
-import "./src/commands/logging";
 import "./src/commands/quote";
-import "./src/commands/settings";
-import "./src/commands/speedrun";
-import "./src/commands/test";
 import "./src/commands/role";
-import "./src/commands/apdocs";
 import "./src/commands/customcommands";
 // messages and reactions (src/dispatcher.ts); it loads the ticket commands at this point
 import "./src/dispatcher";

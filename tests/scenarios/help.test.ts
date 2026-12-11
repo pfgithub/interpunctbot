@@ -88,7 +88,7 @@ describe("help", () => {
 
 	it("/help command:purge", async () => {
 		expect(await slash(setup(), "purge")).toMatchInlineSnapshot(`
-			" == **purge** ==
+			"== **purge** ==
 			Usage\\: \`/purge count:<message count>\`
 			Permissions\\: You need Manage Messages in the channel.
 
@@ -109,7 +109,7 @@ describe("help", () => {
 
 	it("/help command:ticket welcome", async () => {
 		expect(await slash(setup(), "ticket welcome")).toMatchInlineSnapshot(`
-			" == **ticket welcome** ==
+			"== **ticket welcome** ==
 			Usage\\: \`/ticket welcome message:<Welcome Message...>\`
 			Permissions\\: You need Manage Server, or the bot manager role.
 
@@ -121,7 +121,7 @@ describe("help", () => {
 
 	it("/help (the overview)", async () => {
 		expect(await slash(setup())).toMatchInlineSnapshot(`
-			" ==== **inter·punct help** ====
+			"==== **inter·punct help** ====
 			<@<user:bot>> helps you run a Discord server\\: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Just added the bot? Start with \`/help command:start\`.
 
 			== **Set up your server** ==
@@ -145,5 +145,130 @@ describe("help", () => {
 
 			**Full Help**: <https://interpunct.info/help>"
 		`);
+	});
+
+	it("ip!help for an unknown page", async () => {
+		expect(await text(setup(), "ip!help nonsense")).toMatchInlineSnapshot(`
+			"<@<user:member>>, <:error:<id>> That help page could not be found. To see every topic, use \`ip!help\`.
+
+			More info\\: - help: \`ip!help help help\` — Show help for a command or topic, or the list of topics. Give a command name, like \`purge\` or \`ticket welcome\`, or a topic, like \`autodelete\`. With nothing, it shows the list of topics.
+
+			> More Info: <https://interpunct.info/errors/help-path-not-found>"
+		`);
+	});
+
+	it("ip!help finds docs paths, topics, and commands in any case", async () => {
+		const s = setup();
+		expect(await text(s, "ip!help /arg/word")).toMatchInlineSnapshot(`
+			"<@<user:member>>,  ==== **Words** ====
+			Some values are one word\\: everything up to the next space.
+
+			== **Errors** ==
+			- not-found: \`ip!help /arg/word/not-found\` — I need a word he​re.
+
+			More info\\: - Words: \`ip!help /arg/word\` — Give a single word with no spaces.
+
+			**Full Help**: <https://interpunct.info/arg/word?syntax=text>"
+		`);
+		expect(await text(s, "ip!help log")).toMatchInlineSnapshot(`
+			"<@<user:member>>,  ==== **Logging \\(removed\\)** ====
+			<@<user:bot>> no longer keeps a log of your server\\'s messages. Logging was removed because of changes to Discord\\'s policies. If you need a message log, use another bot.
+
+			Questions? Ask on the support server\\: <https://interpunct.info/support>
+
+			**Full Help**: <https://interpunct.info/help/log?syntax=text>"
+		`);
+		expect(await text(s, "ip!help INVITE")).toMatchInlineSnapshot(`
+			"<@<user:member>>,  == **invite** ==
+			Usage\\: \`ip!invite\`
+
+			Get the link to add inter·punct to a server.
+
+			**you**: ip!invite
+			**inter·punct** [BOT]: Invite\\: <https://interpunct.info/invite>
+
+			**Full Help**: <https://interpunct.info/help/invite?syntax=text>"
+		`);
+	});
+
+	it("topic pages list their framework commands' summaries", async () => {
+		const s = setup();
+		// one {CmdSummary|…} line per command; "— Error :(" when the command isn't found
+		const summaries = async (topic: string) =>
+			(await text(s, "ip!help " + topic))
+				.split("\n")
+				.filter((l) => l.startsWith("- `ip!"));
+		for (const [topic, count] of [
+			["emoji", 3],
+			["speedrun", 6],
+		] as const) {
+			const lines = await summaries(topic);
+			expect(lines).toHaveLength(count);
+			for (const l of lines) expect(l).not.toContain("Error :(");
+		}
+	});
+
+	it("ip!help in DMs", async () => {
+		const s = setup();
+		const dm = t.discord.dmChannelFor(s.member);
+		const start = t.discord.mark();
+		t.discord.userSends(dm, s.member, "ip!help invite");
+		const msg = await t.discord.waitForBotMessage(dm, { after: start });
+		expect(t.discord.redact(msg.body.content)).toMatchInlineSnapshot(`
+			"<@<user:member>>,  == **invite** ==
+			Usage\\: \`invite\`
+
+			Get the link to add inter·punct to a server.
+
+			**you**: invite
+			**inter·punct** [BOT]: Invite\\: <https://interpunct.info/invite>
+
+			**Full Help**: <https://interpunct.info/help/invite?syntax=text>"
+		`);
+	});
+
+	it("/help command:nonsense", async () => {
+		expect(await slash(setup(), "nonsense")).toMatchInlineSnapshot(`
+			"<:error:<id>> That help page could not be found. To see every topic, use \`/help\`.
+
+			More info\\: - help: \`/help command:help help\` — Show help for a command or topic, or the list of topics. Give a command name, like \`purge\` or \`ticket welcome\`, or a topic, like \`autodelete\`. With nothing, it shows the list of topics.
+
+			> More Info: <https://interpunct.info/errors/help-path-not-found>"
+		`);
+	});
+
+	it("/help shows a subcommand's slash form", async () => {
+		expect(await slash(setup(), "set prefix")).toMatchInlineSnapshot(`
+			"== **set prefix** ==
+			Usage\\: \`/set prefix to:<prefix>\`
+			Permissions\\: You need Manage Server, or the bot manager role.
+
+			Change the prefix for text commands on this server.
+
+			The default is \`ip!\`. A prefix can contain spaces; spaces at the start and end are removed. Mentioning <@<user:bot>> works as a prefix whatever you set, so if you forget yours, use \`@inter·punct set prefix ip!\`. Slash commands don\\'t use a prefix. The text form also works as \`ip!prefix\`, and without a new prefix it tells you the current one.
+
+			**you**: \`/set prefix\`
+			**inter·punct** [BOT]: <:failure:<id>> The current prefix for this server is ip!. To change it, use \`ip!set prefix new\\_prefix\`
+
+			**Full Help**: <https://interpunct.info/help/settings/prefix>"
+		`);
+	});
+
+	it("/ticket setup shows the ticket setup page", async () => {
+		const s = setup();
+		const ix = t.discord.slashCommand(s.general, s.member, "ticket", [
+			{ type: 1, name: "setup", options: [] },
+		]);
+		const r = await t.discord.waitForInteractionResponse(ix);
+		expect(t.discord.redact(r.data.content).split("\n").slice(0, 2))
+			.toMatchInlineSnapshot(`
+				[
+				  " ==== **Ticket Setup** ====",
+				  "	",
+				]
+			`);
+		expect(r.data.content).toMatch(
+			/\*\*Full Help\*\*: <https:\/\/interpunct.info\/help\/ticket\/setup>$/,
+		);
 	});
 });

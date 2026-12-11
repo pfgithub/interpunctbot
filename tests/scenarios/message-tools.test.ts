@@ -622,9 +622,9 @@ describe("message tools & info commands", () => {
 			expect(replies).toMatchInlineSnapshot(`
 				[
 				  "<:error:<id>> Usage: \`/msgs edit message_link:<message link>\`
-				This command needs a link to a message. Right click/tap and hold the message you want and select Copy Message Link. Then use it.
+				I need a link to a message he​re. Right-click the message, pick Copy Message Link, and paste it.
 
-				More info\\: - Message Arg: \`/help command:/arg/message\` — Using Message Links in Commands
+				More info\\: - Message links: \`/help command:/arg/message\` — Give a message by its link.
 				> Command Help: <https://interpunct.info/help/editmsg>
 				> Error Details: <https://interpunct.info/arg/message/not-found>",
 				  "<:error:<id>> The message you linked was sent by <@<user:member>>, but I can only edit my own messages.",

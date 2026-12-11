@@ -1,5 +1,6 @@
 import { isPrototypeKey } from "../safekeys";
 import * as nr from "../NewRouter";
+import { framework } from "../bot/framework/runtime";
 
 /*
 
@@ -45,7 +46,7 @@ nr.globalCommand(
 			return await info.error(
 				"That name is reserved. Pick a different name.",
 			);
-		if (nr.globalCommandNS[cmdname])
+		if (nr.globalCommandNS[cmdname] || framework.textCommand(cmdname))
 			return await info.error(
 				"That command is already built into interpunct bot. Pick a different name.",
 			);

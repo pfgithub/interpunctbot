@@ -208,50 +208,50 @@ describe("autodelete (text)", () => {
 				say(s.config, s.owner, "ip!autodelete add " + rest);
 			expect(await add("soon channel #auto")).toMatchInlineSnapshot(`
 				"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete add <duration eg. 10h 5min> <prefix|user|channel|role>\`
-				This command requires a duration, like 10 seconds or 1 hour.
+				I need a length of time he​re, like 10s, 5m or 1h.
 
-				More info\\: - Duration Arg: \`ip!help /arg/duration\` — Using Durations in Commands
+				More info\\: - Times: \`ip!help /arg/duration\` — Give a length of time, like 10s, 5m or 1h 30m.
 				> Command Help: <https://interpunct.info/help/autodelete/add>
 				> Error Details: <https://interpunct.info/arg/duration/not-found>"
 			`);
 			expect(await add("1s everything")).toMatchInlineSnapshot(`
 				"<@<user:owner>>, <:error:<id>> Expected prefix | user | channel | role | textonly, got everything
 				Usage: \`ip!autodelete add <duration eg. 10h 5min> <prefix|user|channel|role>\`
-				This command requires you to select between one of a few options.
+				Pick one of the options listed above.
 
-				More info\\: - Enum Arg: \`ip!help /arg/enum\` — Using Enum in Commands
+				More info\\: - Choices: \`ip!help /arg/enum\` — Pick one of a command\\'s listed options.
 				> Command Help: <https://interpunct.info/help/autodelete/add>
 				> Error Details: <https://interpunct.info/arg/enum/not-found>"
 			`);
 			expect(await add("1s channel")).toMatchInlineSnapshot(`
 				"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete add <duration eg. 10h 5min> <prefix|user|channel|role>\`
-				This command requires a channel. Mention a channel by typing # and selecting a channel, or use the channel ID.
+				I need a channel he​re. Type # and pick the channel, or use its ID.
 
-				More info\\: - Channel Arg: \`ip!help /arg/channel\` — Using Channels in Commands
+				More info\\: - Channels: \`ip!help /arg/channel\` — Give a channel by mentioning it or by its ID.
 				> Command Help: <https://interpunct.info/help/autodelete/add>
 				> Error Details: <https://interpunct.info/arg/channel/not-found>"
 			`);
 			expect(await add("1s textonly nowhere")).toMatchInlineSnapshot(`
 				"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete add <duration eg. 10h 5min> <prefix|user|channel|role>\`
-				This command requires a channel. Mention a channel by typing # and selecting a channel, or use the channel ID.
+				I need a channel he​re. Type # and pick the channel, or use its ID.
 
-				More info\\: - Channel Arg: \`ip!help /arg/channel\` — Using Channels in Commands
+				More info\\: - Channels: \`ip!help /arg/channel\` — Give a channel by mentioning it or by its ID.
 				> Command Help: <https://interpunct.info/help/autodelete/add>
 				> Error Details: <https://interpunct.info/arg/channel/not-found>"
 			`);
 			expect(await add("1s user")).toMatchInlineSnapshot(`
 				"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete add <duration eg. 10h 5min> <prefix|user|channel|role>\`
-				This command requires a user. Mention a user by typing @ and selecting the user, or use the user\\'s ID.
+				I need a user he​re. Type @ and pick them, or use their user ID.
 
-				More info\\: - User Arg: \`ip!help /arg/user\` — Using Users in Commands
+				More info\\: - Users: \`ip!help /arg/user\` — Give a user by mentioning them or by their ID.
 				> Command Help: <https://interpunct.info/help/autodelete/add>
 				> Error Details: <https://interpunct.info/arg/user/not-found>"
 			`);
 			expect(await add("1s role nobody here")).toMatchInlineSnapshot(`
 				"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete add <duration eg. 10h 5min> <prefix|user|channel|role>\`
-				This command requires a role. Give a role by @mentioning it or by giving the role ID.
+				I can\\'t find that role. Mention it, type its exact name, or use its ID.
 
-				More info\\: - Role Arg: \`ip!help /arg/role\` — Using Roles in Commands
+				More info\\: - Roles: \`ip!help /arg/role\` — Give a role by mentioning it, by its name, or by its ID.
 				> Command Help: <https://interpunct.info/help/autodelete/add>
 				> Error Details: <https://interpunct.info/arg/role/not-found>"
 			`);
@@ -272,9 +272,9 @@ describe("autodelete (text)", () => {
 			).toMatchInlineSnapshot(`
 				"<@<user:owner>>, <:error:<id>> Expected prefix | user | channel | role | textonly, got 3
 				Usage: \`ip!autodelete add <duration eg. 10h 5min> <prefix|user|channel|role>\`
-				This command requires you to select between one of a few options.
+				Pick one of the options listed above.
 
-				More info\\: - Enum Arg: \`ip!help /arg/enum\` — Using Enum in Commands
+				More info\\: - Choices: \`ip!help /arg/enum\` — Pick one of a command\\'s listed options.
 				> Command Help: <https://interpunct.info/help/autodelete/add>
 				> Error Details: <https://interpunct.info/arg/enum/not-found>"
 			`);
@@ -445,22 +445,22 @@ describe("autodelete (text)", () => {
 			const s = setup();
 			expect(await say(s.config, s.owner, "ip!autodelete remove first"))
 				.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete remove #\`
-				This command requires a number.
+					"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete remove #\`
+					I need a number he​re, written with digits, like 25.
 
-				More info\\: - Number Arg: \`ip!help /arg/number\` — Using Numbers in Commands
-				> Command Help: <https://interpunct.info/help/autodelete/remove>
-				> Error Details: <https://interpunct.info/arg/number/not-found>"
-			`);
+					More info\\: - Numbers: \`ip!help /arg/number\` — Give a number, like 25.
+					> Command Help: <https://interpunct.info/help/autodelete/remove>
+					> Error Details: <https://interpunct.info/arg/number/not-found>"
+				`);
 			expect(await say(s.config, s.owner, "ip!autodelete remove"))
 				.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete remove #\`
-				This command requires a number.
+					"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete remove #\`
+					I need a number he​re, written with digits, like 25.
 
-				More info\\: - Number Arg: \`ip!help /arg/number\` — Using Numbers in Commands
-				> Command Help: <https://interpunct.info/help/autodelete/remove>
-				> Error Details: <https://interpunct.info/arg/number/not-found>"
-			`);
+					More info\\: - Numbers: \`ip!help /arg/number\` — Give a number, like 25.
+					> Command Help: <https://interpunct.info/help/autodelete/remove>
+					> Error Details: <https://interpunct.info/arg/number/not-found>"
+				`);
 		});
 	});
 

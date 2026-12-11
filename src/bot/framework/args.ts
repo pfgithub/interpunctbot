@@ -62,6 +62,7 @@ const THREAD_TYPES: readonly number[] = [
 ];
 
 export type ChannelArg = { id: string; type: number; name: string | undefined };
+export type EmojiArg = { id: string };
 export type RoleArg = { id: string; name: string };
 export type UserArg = { id: string };
 
@@ -378,6 +379,36 @@ function tagged<K extends { [tag: string]: Arg<unknown> }>(opts: {
 }
 
 /**
+ * One of this server's custom emojis: the emoji itself (`<:name:id>`) or its id. Only the
+ * id is known here; `ctx.discord.emoji` fetches the rest.
+ */
+function emoji(opts: { description: string }): Arg<EmojiArg> {
+	const parse = (text: string, scope: ArgScope) => {
+		const match = /^[\S\s]*?([0-9]{14,})[^\s]*?(?:\s+|$)([\S\s]*)$/.exec(
+			text,
+		);
+		if (
+			!match ||
+			scope.guildId === undefined ||
+			!scope.guilds.hasEmoji(scope.guildId, match[1])
+		)
+			return notFound("emoji");
+		return { value: { id: match[1] }, rest: match[2] };
+	};
+	return {
+		kind: "emoji",
+		description: opts.description,
+		inGuild: true,
+		option: stringOption(opts.description),
+		fromSlash(value, _resolved, scope) {
+			const r = parse(slashString(value) ?? "", scope);
+			return r instanceof ArgError ? r : r.value;
+		},
+		fromText: parse,
+	};
+}
+
+/**
  * A number, read from text as the old router read it (`+word`: "1.5", "-3" and "1e2" are
  * numbers). `integer`: the slash option takes whole numbers only; the text form still
  * reads any number, so the command can say what's wrong with it.
@@ -538,6 +569,7 @@ export const arg = {
 	user,
 	word,
 	words,
+	emoji,
 	oneOf,
 	tagged,
 	number,

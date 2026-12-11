@@ -8,8 +8,6 @@ import { messages } from "../../messages";
 
 nr.globalAlias("messages set welcome", "settings events welcome");
 nr.globalAlias("messages set goodbye", "settings events goodbye");
-nr.globalAlias("log download", "downloadLog");
-nr.globalAlias("log reset", "resetLog");
 remove(
 	"settings listroles",
 	"Discord now has a builtin way for you to get the ID of roles by right clicking a role in the Roles section of settings. Also, most interpunct commands will now accept a role name instead of ID.",
