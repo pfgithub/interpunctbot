@@ -2,6 +2,8 @@
 	"extends": "../tsconfig.json",
 	"compilerOptions": {
 		"noEmit": true,
+		// the tests import from src/ and the config sits at the root
+		"rootDir": "..",
 		"allowImportingTsExtensions": true,
 		"module": "preserve",
 		"moduleResolution": "bundler",
