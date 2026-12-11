@@ -1017,6 +1017,22 @@ export class FakeDiscord extends EventEmitter {
 		return interaction;
 	}
 
+	// framework: a user types in an autocompleted option of a slash command (type 4). `options`
+	// as for slashCommand(), the option being typed with `focused: true`.
+	autocomplete(
+		channel: FakeChannel,
+		user: FakeUser,
+		name: string,
+		options: unknown[],
+	) {
+		const interaction = {
+			...this.interactionBase(4, channel, user),
+			data: { id: snowflake(), name, type: 1, options },
+		};
+		this.dispatch("INTERACTION_CREATE", interaction);
+		return interaction;
+	}
+
 	// quickrank/settings: custom guild emojis. Stored on the guild as `emojis`;
 	// after delivery, changes are sent as GUILD_EMOJIS_UPDATE (GUILD_CREATE
 	// itself always carries an empty emoji list in this fake).

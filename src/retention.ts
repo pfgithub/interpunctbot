@@ -1,7 +1,8 @@
-// Retention for game boards (the `games` table, button games). Games aren't tied to a
-// server, so nothing else ever deletes them: a game nobody has touched for 90 days is
-// deleted. `last_used` is set on create and on every button press (tictactoe.ts); a
-// button on a purged game answers "This game no longer exists."
+// Retention for game boards (the `games` table, button games) and the command framework's
+// persistent components (`elements`, src/bot/framework/elements.ts). They aren't tied to a
+// server, so nothing else ever deletes them: a row nobody has touched for 90 days is
+// deleted. `last_used` is set on create and on every button press; a button on a purged
+// game answers "This game no longer exists."
 import { globalKnex } from "./db";
 import { log } from "./log";
 
@@ -9,14 +10,17 @@ const GAME_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 const PURGE_BATCH_SIZE = 5000;
 const PURGE_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
-async function purgeOldGames(now = Date.now()): Promise<number> {
+async function purgeOld(
+	table: "games" | "elements",
+	now = Date.now(),
+): Promise<number> {
 	const cutoff = now - GAME_RETENTION_MS;
 	let total = 0;
 	for (;;) {
-		const deleted: number = await globalKnex!("games")
+		const deleted: number = await globalKnex!(table)
 			.whereIn(
 				"id",
-				globalKnex!("games")
+				globalKnex!(table)
 					.select("id")
 					.where("last_used", "<", cutoff)
 					.limit(PURGE_BATCH_SIZE),
@@ -33,14 +37,19 @@ let purgeTimer: NodeJS.Timeout | undefined;
 export function startGameRetention(): void {
 	if (purgeTimer) return;
 	const purge = () => {
-		purgeOldGames()
-			.then((n) => {
-				if (n > 0)
-					log.info(`[games] purged ${n} games unused for 90 days`);
-			})
-			.catch((e) =>
-				log.error("[games] failed to purge old games", { err: e }),
-			);
+		for (const table of ["games", "elements"] as const)
+			purgeOld(table)
+				.then((n) => {
+					if (n > 0)
+						log.info(
+							`[${table}] purged ${n} ${table} unused for 90 days`,
+						);
+				})
+				.catch((e) =>
+					log.error(`[${table}] failed to purge old ${table}`, {
+						err: e,
+					}),
+				);
 	};
 	purge();
 	purgeTimer = setInterval(purge, PURGE_INTERVAL_MS);

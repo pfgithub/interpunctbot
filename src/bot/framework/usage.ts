@@ -1,0 +1,34 @@
+// The names framework handlers are counted under (src/usage.ts). They are the names the
+// old code used for the same things, so counts stay comparable across a port:
+//   text command   its canonical name, aliases merged ("autodelete add channel")
+//   slash command  "/" and its words ("/autodelete add channel")
+//   element        its kind, or its usageKey (ported button games keep "GAME")
+//   route          its custom_id prefix ("GRANTROLE")
+//   modal submit   "modal", whoever handles it
+
+import type { InvocationKind, UsageResult } from "../../usage";
+import type { Command } from "./command";
+import type { AnyElement } from "./elements";
+import type { AnyRoute } from "./routes";
+
+export type UsageCounter = {
+	invocation(
+		kind: InvocationKind,
+		name: string,
+		guildId: string | undefined,
+	): void;
+	result(
+		kind: InvocationKind,
+		name: string,
+		result: UsageResult,
+		guildId: string | undefined,
+	): void;
+};
+
+export const usageName = {
+	text: (cmd: Command): string => cmd.name,
+	slash: (path: readonly string[]): string => "/" + path.join(" "),
+	element: (el: AnyElement): string => el.usageKey ?? el.kind,
+	route: (r: AnyRoute): string => r.prefix,
+	modal: "modal",
+};

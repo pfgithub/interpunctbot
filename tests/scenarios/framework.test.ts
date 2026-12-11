@@ -1,0 +1,590 @@
+// The command framework (src/bot/framework) end to end, through its test-only feature
+// (src/bot/features/fwtest, on with INTERPUNCT_TEST_FEATURE=1): one command with both
+// forms, permissions, argument errors, a persistent element (buttons, a select, a modal,
+// across a restart), a stateless route, errors, a deferred answer, pings and the usage
+// counters' names.
+
+import { describe, expect, it } from "vitest";
+import { useBot } from "../harness/bot";
+import {
+	Perm,
+	type FakeChannel,
+	type FakeMessage,
+	type FakeUser,
+} from "../harness/fake-discord";
+
+type Component = {
+	type: number;
+	custom_id?: string;
+	label?: string;
+	options?: unknown[];
+};
+const componentsOf = (m: FakeMessage | { components?: unknown[] }) =>
+	((m.components ?? []) as { components: Component[] }[]).flatMap(
+		(r) => r.components,
+	);
+const idOf = (m: FakeMessage, label: string) =>
+	componentsOf(m).find((c) => c.label === label)!.custom_id!;
+
+describe("command framework", () => {
+	const t = useBot({
+		env: {
+			INTERPUNCT_TEST_FEATURE: "1",
+			INTERPUNCT_USAGE_FLUSH_SECONDS: "1",
+		},
+	});
+
+	function setup() {
+		const guild = t.discord.createGuild();
+		const general = guild.addChannel("general");
+		const other = guild.addChannel("other");
+		const member = t.discord.makeUser("member");
+		guild.addMember(member);
+		t.discord.deliverGuild(guild);
+		return { guild, general, other, member, owner: guild.owner };
+	}
+
+	async function text(channel: FakeChannel, user: FakeUser, content: string) {
+		const start = t.discord.mark();
+		t.discord.userSends(channel, user, content);
+		const reply = await t.discord.waitForBotMessage(channel, {
+			after: start,
+		});
+		return t.discord.redact(reply.body.content as string);
+	}
+
+	async function slash(
+		channel: FakeChannel,
+		user: FakeUser,
+		path: string[],
+		options: unknown[] = [],
+		resolved?: unknown,
+	) {
+		let opts = options;
+		for (const sub of path.slice(1).reverse())
+			opts = [
+				{
+					type: sub === path[path.length - 1] ? 1 : 2,
+					name: sub,
+					options: opts,
+				},
+			];
+		const ix = t.discord.slashCommand(
+			channel,
+			user,
+			path[0],
+			opts,
+			resolved,
+		);
+		return await t.discord.waitForInteractionResponse(ix);
+	}
+
+	const channelOption = (c: FakeChannel) => ({
+		resolved: {
+			channels: { [c.id]: { id: c.id, type: c.type, name: c.name } },
+		},
+		option: { type: 7, name: "channel", value: c.id },
+	});
+
+	it("registers its slash commands next to the old ones", () => {
+		const fwtest = [...t.discord.registeredCommands.values()].find(
+			(c) => c.name === "fwtest",
+		);
+		expect(fwtest.description).toBe("Framework test commands");
+		expect(
+			fwtest.options.map((o: { name: string }) => o.name).sort(),
+		).toEqual(
+			[
+				"counter",
+				"crash",
+				"echo",
+				"fail",
+				"fancyfail",
+				"perms",
+				"ping",
+				"post",
+				"save",
+				"slow",
+			].sort(),
+		);
+		const perms = fwtest.options.find(
+			(o: { name: string }) => o.name === "perms",
+		);
+		expect(perms).toMatchObject({
+			type: 2,
+			description: "Permission checks",
+			options: [
+				{
+					type: 1,
+					name: "channel",
+					description: "Checks permissions in a channel.",
+					options: [
+						{ type: 7, name: "channel", required: true },
+						{
+							type: 3,
+							name: "time",
+							required: true,
+							autocomplete: true,
+						},
+					],
+				},
+			],
+		});
+		// an old command is still there
+		expect(
+			[...t.discord.registeredCommands.values()].some(
+				(c) => c.name === "ping",
+			),
+		).toBe(true);
+	});
+
+	it("one definition answers text and slash, with escaped text", async () => {
+		const s = setup();
+		expect(await text(s.general, s.member, "ip!fwtest echo *hi*")).toBe(
+			"<@<user:member>>,  \\*hi\\*, said text",
+		);
+		expect(await text(s.general, s.member, "ip!fwtest say hey")).toBe(
+			"<@<user:member>>,  hey, said text",
+		);
+		const res = await slash(
+			s.general,
+			s.member,
+			["fwtest", "echo"],
+			[{ type: 3, name: "word", value: "_x_" }],
+		);
+		expect(res).toMatchObject({
+			type: 4,
+			data: { content: "\\_x\\_, said slash" },
+		});
+		expect(res.data.flags).toBeUndefined();
+	});
+
+	it("text argument errors show the usage, as the old router does", async () => {
+		const s = setup();
+		expect(await text(s.general, s.member, "ip!fwtest echo"))
+			.toMatchInlineSnapshot(`
+			"<@<user:member>>, <:error:<id>> Usage: \`ip!fwtest echo <word>\`
+			This command requires a word. Add a word.
+
+			More info\\: - Word Arg: \`ip!help /arg/word\` — Using Word in Commands
+			> Command Help: <https://interpunct.info/help/fwtest/echo>
+			> Error Details: <https://interpunct.info/arg/word/not-found>"
+		`);
+		expect(await text(s.general, s.member, "ip!fwtest echo a b"))
+			.toMatchInlineSnapshot(`
+			"<@<user:member>>, <:error:<id>> Usage: \`ip!fwtest echo <word>\`
+			Repeats a word.
+			> Command Help: <https://interpunct.info/help/fwtest/echo>
+			> Error Details: <https://interpunct.info/help/fwtest/echo>"
+		`);
+		// the same as an old router command's
+		expect(await text(s.general, s.owner, "ip!slowmode set nowhere 1h"))
+			.toMatchInlineSnapshot(`
+			"<@<user:owner>>, <:error:<id>> Usage: \`ip!slowmode set <#channel> <duration eg. 10h 5min>\`
+			This command requires a channel. Mention a channel by typing # and selecting a channel, or use the channel ID.
+
+			More info\\: - Channel Arg: \`ip!help /arg/channel\` — Using Channels in Commands
+			> Command Help: <https://interpunct.info/help/channels/slowmode/set>
+			> Error Details: <https://interpunct.info/arg/channel/not-found>"
+		`);
+		expect(await text(s.general, s.owner, "ip!fwtest channel nowhere 1h"))
+			.toMatchInlineSnapshot(`
+			"<@<user:owner>>, <:error:<id>> Usage: \`ip!fwtest channel <#channel> <duration eg. 10h 5min>\`
+			This command requires a channel. Mention a channel by typing # and selecting a channel, or use the channel ID.
+
+			More info\\: - Channel Arg: \`ip!help /arg/channel\` — Using Channels in Commands
+			> Command Help: <https://interpunct.info/help/fwtest/channel>
+			> Error Details: <https://interpunct.info/arg/channel/not-found>"
+		`);
+		expect(
+			await text(
+				s.general,
+				s.owner,
+				`ip!fwtest channel <#${s.other.id}> 5 parsecs`,
+			),
+		).toMatchInlineSnapshot(`
+			"<@<user:owner>>, <:error:<id>> Usage: \`ip!fwtest channel <#channel> <duration eg. 10h 5min>\`
+			The unit in your duration could not be found.
+
+			More info\\: - Duration Arg: \`ip!help /arg/duration\` — Using Durations in Commands
+			> Command Help: <https://interpunct.info/help/fwtest/channel>
+			> Error Details: <https://interpunct.info/arg/duration/bad-unit>"
+		`);
+	});
+
+	it("checks the runner's and the bot's permissions, in the channel argument too", async () => {
+		const s = setup();
+		const cmd = `ip!fwtest channel <#${s.other.id}> 1h`;
+		expect(await text(s.general, s.member, cmd)).toBe(
+			"<@<user:member>>, <:error:<id>> You need permisison to `Manage Server` to use this command",
+		);
+		expect(await text(s.general, s.owner, cmd)).toBe(
+			"<@<user:owner>>,  <#<channel:other>> 3600000ms",
+		);
+		const botRole = s.guild.roles.find((r) => r.name === "inter·punct")!;
+		s.other.permission_overwrites.push({
+			id: botRole.id,
+			type: 0,
+			allow: 0n,
+			deny: Perm.ManageMessages,
+		});
+		t.discord.dispatch("CHANNEL_UPDATE", {
+			id: s.other.id,
+			guild_id: s.guild.id,
+			type: 0,
+			name: s.other.name,
+			permission_overwrites: s.other.permission_overwrites.map((o) => ({
+				...o,
+				allow: String(o.allow),
+				deny: String(o.deny),
+			})),
+		});
+		expect(await text(s.general, s.owner, cmd)).toBe(
+			"<@<user:owner>>, <:error:<id>> <@<user:bot>> needs permission to `Manage Messages` in <#<channel:other>> to use this command.",
+		);
+		const { option, resolved } = channelOption(s.other);
+		const res = await slash(
+			s.general,
+			s.owner,
+			["fwtest", "perms", "channel"],
+			[option, { type: 3, name: "time", value: "1h" }],
+			resolved,
+		);
+		expect(t.discord.redact(res.data.content)).toBe(
+			"<:error:<id>> <@<user:bot>> needs permission to `Manage Messages` in <#<channel:other>> to use this command.",
+		);
+		expect(res.data.flags).toBe(64);
+		const general = channelOption(s.general);
+		const ok = await slash(
+			s.general,
+			s.owner,
+			["fwtest", "perms", "channel"],
+			[general.option, { type: 3, name: "time", value: "2min 3s" }],
+			general.resolved,
+		);
+		expect(t.discord.redact(ok.data.content)).toBe(
+			"<#<channel:general>> 123000ms",
+		);
+	});
+
+	it("suggests durations while one is typed", async () => {
+		const s = setup();
+		const ix = t.discord.autocomplete(s.general, s.member, "fwtest", [
+			{
+				type: 2,
+				name: "perms",
+				options: [
+					{
+						type: 1,
+						name: "channel",
+						options: [
+							{
+								type: 3,
+								name: "time",
+								value: "5",
+								focused: true,
+							},
+						],
+					},
+				],
+			},
+		]);
+		const res = await t.discord.waitForInteractionResponse(ix);
+		expect(res).toMatchObject({
+			type: 8,
+			data: {
+				choices: ["5sec", "5min", "5hr"].map((c) => ({
+					name: c,
+					value: c,
+				})),
+			},
+		});
+	});
+
+	it("a persistent element: buttons and a modal update its stored state", async () => {
+		const s = setup();
+		expect(await text(s.general, s.member, "ip!fwtest counter")).toBe(
+			"<@<user:member>>,  **Count**: 0",
+		);
+		const msg = t.discord.botMessagesIn(s.general).at(-1)!;
+		const first = idOf(msg, "+1");
+		// each custom_id starts with its position in the message
+		expect(first).toMatch(/^#0#E\|FWCOUNT\|[0-9a-z]+\|0\|a$/);
+		const inert = componentsOf(msg)
+			.filter((c) => c.label === "·")
+			.map((c) => c.custom_id!);
+		expect(inert).toHaveLength(2);
+		expect(inert[0]).not.toBe(inert[1]);
+		expect(inert[0].replace(/^#.+?#/, "")).toBe(
+			inert[1].replace(/^#.+?#/, ""),
+		);
+
+		const click = async (user: FakeUser, id: string) =>
+			await t.discord.waitForInteractionResponse(
+				t.discord.clickButton(msg, user, id),
+			);
+		expect(await click(s.member, first)).toMatchObject({
+			type: 7,
+			data: { content: "**Count**: 1" },
+		});
+		// the old render's buttons are no longer active
+		expect(await click(s.owner, first)).toMatchObject({
+			type: 4,
+			data: {
+				content:
+					"<:error:508841130503438356> This button is no longer active.",
+				flags: 64,
+			},
+		});
+		// a press that changes nothing is only acknowledged
+		expect(await click(s.member, idOf(msg, "·"))).toMatchObject({
+			type: 6,
+		});
+		expect(await click(s.member, idOf(msg, "Step 5"))).toMatchObject({
+			type: 7,
+			data: { content: "**Count**: 1" },
+		});
+		expect(await click(s.owner, idOf(msg, "+5"))).toMatchObject({
+			data: { content: "**Count**: 6" },
+		});
+		expect(await click(s.owner, idOf(msg, "Peek"))).toMatchObject({
+			type: 4,
+			data: { content: "It's 6.", flags: 64 },
+		});
+
+		const opened = await click(s.member, idOf(msg, "Rename"));
+		expect(opened).toMatchObject({
+			type: 9,
+			data: {
+				title: "Rename",
+				components: [
+					{
+						components: [
+							{ type: 4, label: "Name", value: "Count" },
+						],
+					},
+				],
+			},
+		});
+		const submit = t.discord.submitModal(
+			s.general,
+			s.member,
+			opened.data.custom_id,
+			"Total",
+			msg,
+		);
+		expect(
+			await t.discord.waitForInteractionResponse(submit),
+		).toMatchObject({ type: 7, data: { content: "**Total**: 6" } });
+		expect(
+			await t.discord.waitForInteractionResponse(submit, { nth: 1 }),
+		).toMatchObject({
+			kind: "followup",
+			data: { content: "Renamed.", flags: 64 },
+		});
+
+		const rows = await t.bot.query<{ kind: string; stage: number }>(
+			"select kind, stage from elements order by id desc limit 1",
+		);
+		expect(rows[0]).toMatchObject({ kind: "FWCOUNT" });
+		expect(Number(rows[0].stage)).toBe(4);
+	});
+
+	it("an element's buttons still work after a restart", async () => {
+		const s = setup();
+		await text(s.general, s.member, "ip!fwtest counter");
+		const msg = t.discord.botMessagesIn(s.general).at(-1)!;
+		await t.bot.restart();
+		const res = await t.discord.waitForInteractionResponse(
+			t.discord.clickButton(msg, s.member, idOf(msg, "+1")),
+		);
+		expect(res).toMatchObject({
+			type: 7,
+			data: { content: "**Count**: 1" },
+		});
+	});
+
+	it("a press on a deleted element says it no longer exists", async () => {
+		const s = setup();
+		await text(s.general, s.member, "ip!fwtest counter");
+		const msg = t.discord.botMessagesIn(s.general).at(-1)!;
+		const id = idOf(msg, "+1");
+		const rowId = parseInt(id.replace(/^#.+?#/, "").split("|")[2], 36);
+		await t.bot.query("delete from elements where id = ?", [rowId]);
+		const res = await t.discord.waitForInteractionResponse(
+			t.discord.clickButton(msg, s.member, id),
+		);
+		expect(res.data.content).toBe(
+			"<:error:508841130503438356> This game no longer exists.",
+		);
+	});
+
+	it("a route checks the presser's permissions and can post elsewhere", async () => {
+		const s = setup();
+		await text(s.general, s.member, `ip!fwtest post <#${s.other.id}>`);
+		const msg = t.discord.botMessagesIn(s.general).at(-1)!;
+		const id = idOf(msg, "Post");
+		expect(t.discord.redact(id)).toBe("#0#FWPOST|<channel:other>");
+
+		const denied = await t.discord.waitForInteractionResponse(
+			t.discord.clickButton(msg, s.member, id),
+		);
+		expect(denied.data).toMatchObject({
+			content:
+				"<:error:508841130503438356> You need permisison to `Manage Messages` to use this command",
+			flags: 64,
+		});
+
+		const start = t.discord.mark();
+		const ok = await t.discord.waitForInteractionResponse(
+			t.discord.clickButton(msg, s.owner, id),
+		);
+		expect(ok.data).toMatchObject({ content: "Posted.", flags: 64 });
+		const posted = await t.discord.waitForBotMessage(s.other, {
+			after: start,
+		});
+		expect(t.discord.redact(posted.body)).toMatchObject({
+			content: "Posted by <@<user:owner>>",
+			allowed_mentions: { parse: [], users: [], roles: [] },
+		});
+	});
+
+	it("user errors and internal errors, in each style", async () => {
+		const s = setup();
+		const fail = await slash(s.general, s.member, ["fwtest", "fail"]);
+		expect(fail.data).toMatchObject({
+			content: "<:error:508841130503438356> That didn't work.",
+			flags: 64,
+		});
+		const fancy = await slash(s.general, s.member, ["fwtest", "fancyfail"]);
+		expect(fancy.data.content).toBe("× Error: That didn't work.");
+		expect(await text(s.general, s.member, "ip!fwtest fail")).toBe(
+			"<@<user:member>>, <:error:<id>> That didn't work.",
+		);
+
+		const crash = await slash(s.general, s.member, ["fwtest", "crash"]);
+		expect(crash.data).toMatchObject({
+			content:
+				"Uh oh! Something went wrong while handling this interaction",
+			flags: 64,
+		});
+		expect(
+			(await text(s.general, s.member, "ip!fwtest crash")).replace(
+				/`[0-9a-z]+`/g,
+				"`<code>`",
+			),
+		).toMatchInlineSnapshot(`
+			"<@<user:member>>, <:error:<id>> An internal error occured while running this command.
+			For help, ask on the support server with your error code \`<code>\`
+			> **Support Server**: <https://interpunct.info/support>
+			> **Error Code**: \`<code>\`"
+		`);
+		const reports = await t.bot.query<{ source: string; guild: string }>(
+			"select source, guild from error_reports where guild = ?",
+			[s.guild.id],
+		);
+		// one report per surface (the stacks differ)
+		expect(new Set(reports.map((r) => r.source))).toEqual(
+			new Set(["cmd:fwtest crash"]),
+		);
+	});
+
+	it("text errors follow the guild's commandErrors setting", async () => {
+		const guild = t.discord.createGuild();
+		const general = guild.addChannel("general");
+		const member = t.discord.makeUser("member");
+		guild.addMember(member);
+		await t.bot.query(
+			"insert into guilds (id, prefix, \"failedPrecheckMessages\") values (?, 'ip!', 'noone')",
+			[guild.id],
+		);
+		t.discord.deliverGuild(guild);
+		const start = t.discord.mark();
+		t.discord.userSends(general, member, "ip!fwtest fail");
+		t.discord.userSends(general, member, "ip!fwtest echo after");
+		const reply = await t.discord.waitForBotMessage(general, {
+			after: start,
+		});
+		expect(t.discord.redact(reply.body.content)).toBe(
+			"<@<user:member>>,  after, said text",
+		);
+	});
+
+	it("a success tone looks like Info.success on both surfaces", async () => {
+		const s = setup();
+		expect(await text(s.general, s.member, "ip!fwtest save")).toBe(
+			"<@<user:member>>, <:success:<id>> Saved.",
+		);
+		const res = await slash(s.general, s.member, ["fwtest", "save"]);
+		expect(res.data.content).toBe("<:success:508840840416854026> Saved.");
+	});
+
+	it("a deferred answer replaces the thinking message", async () => {
+		const s = setup();
+		const ix = t.discord.slashCommand(s.general, s.member, "fwtest", [
+			{ type: 1, name: "slow", options: [] },
+		]);
+		expect(await t.discord.waitForInteractionResponse(ix)).toMatchObject({
+			type: 5,
+			data: { flags: 64 },
+		});
+		expect(
+			await t.discord.waitForInteractionResponse(ix, { nth: 1 }),
+		).toMatchObject({
+			kind: "edit_original",
+			data: { content: "Done thinking." },
+		});
+	});
+
+	it("pings only whom a mention asks to ping", async () => {
+		const s = setup();
+		const res = await slash(
+			s.general,
+			s.owner,
+			["fwtest", "ping"],
+			[{ type: 6, name: "user", value: s.member.id }],
+			{ users: { [s.member.id]: s.member } },
+		);
+		expect(t.discord.redact(res.data)).toMatchObject({
+			content: "Hello <@<user:member>>",
+			allowed_mentions: {
+				parse: [],
+				users: ["<user:member>"],
+				roles: [],
+			},
+		});
+	});
+
+	it("counts usage under the old code's names", async () => {
+		const s = setup();
+		await text(s.general, s.member, "ip!fwtest say x");
+		await slash(
+			s.general,
+			s.member,
+			["fwtest", "echo"],
+			[{ type: 3, name: "word", value: "x" }],
+		);
+		await text(s.general, s.member, "ip!fwtest counter");
+		const msg = t.discord.botMessagesIn(s.general).at(-1)!;
+		await t.discord.waitForInteractionResponse(
+			t.discord.clickButton(msg, s.member, idOf(msg, "+1")),
+		);
+		const key = (k: string) =>
+			t.bot.query<{ count: number }>(
+				"select sum(count) as count from usage_daily where metric = 'command' and key = ?",
+				[k],
+			);
+		for (const k of [
+			"prefix_default|fwtest echo",
+			"slash|/fwtest echo",
+			"prefix_default|fwtest counter",
+			"component|FWCOUNT",
+		]) {
+			await expect
+				.poll(async () => Number((await key(k))[0].count), {
+					timeout: 5000,
+				})
+				.toBeGreaterThan(0);
+		}
+	});
+});
