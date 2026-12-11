@@ -2,7 +2,7 @@
 // /metrics on 127.0.0.1 (port + shard id; 0 here). Checks the counters move and that the
 // output carries no ids and no content (plans/modernization.md, Phase 4).
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { freePort, useBot } from "../harness/bot";
 
 const port = await freePort();
@@ -76,6 +76,26 @@ describe("metrics endpoint", () => {
 		expect(after).not.toMatch(/(?<![\d.])\d{17,20}(?![\d.])/);
 		expect(after).not.toContain(secret);
 		expect(after).not.toContain(guild.id);
+	});
+
+	it("counts a gateway reconnect; the bot's ready handlers run once", async () => {
+		const series = (event: string) =>
+			`interpunct_gateway_connection_events_total{event="${event}"}`;
+		const before = await scrape();
+		expect(value(before, series("ready"))).toBe(1);
+		expect(before).toMatch(/^interpunct_gateway_ping_seconds /m);
+		const from = t.bot.output().length;
+		t.discord.dropGateway();
+		// the fake can't resume: the shard identifies again and is ready again
+		await vi.waitFor(
+			async () => expect(value(await scrape(), series("ready"))).toBe(2),
+			{ timeout: 15_000 },
+		);
+		const after = await scrape();
+		expect(value(after, series("reconnecting"))).toBeGreaterThanOrEqual(1);
+		expect(value(after, series("disconnected"))).toBe(0);
+		expect(value(after, "interpunct_gateway_ready")).toBe(1);
+		expect(t.bot.output().slice(from)).not.toMatch(/^Ready$/m);
 	});
 
 	it("serves nothing but GET /metrics", async () => {
