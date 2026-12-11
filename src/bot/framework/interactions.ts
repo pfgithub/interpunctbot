@@ -172,6 +172,10 @@ export async function handleInteraction(
 	const guildId = i.guild_id;
 	const userId = i.member?.user.id ?? i.user?.id ?? "";
 	const userName = i.member?.user.username ?? i.user?.username;
+	// the name the server shows: nickname, else display name, else username
+	const displayName = i.member
+		? (i.member.nick ?? i.member.user.global_name ?? i.member.user.username)
+		: undefined;
 	const channelId = i.channel?.id ?? i.channel_id;
 	if (i.type === d.InteractionType.ApplicationCommandAutocomplete) {
 		if (target.kind !== "slash") return; // no answer, as for the old commands
@@ -233,6 +237,7 @@ export async function handleInteraction(
 				channelId,
 				userId,
 				userName,
+				displayName,
 				roles: i.member?.roles ?? [],
 				input: read?.input,
 				messageId:

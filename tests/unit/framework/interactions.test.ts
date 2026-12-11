@@ -73,6 +73,15 @@ const feature = {
 				),
 		}),
 		command({
+			name: "t whoami",
+			docs,
+			args: {},
+			run: (ctx) =>
+				reply(
+					`${ctx.user.name ?? "-"} shown as ${ctx.user.displayName ?? "-"}`,
+				),
+		}),
+		command({
 			name: "t quiet",
 			docs,
 			args: {},
@@ -214,6 +223,26 @@ describe("interaction dispatch", () => {
 			"slash|/t no|ok",
 			"component|TR",
 			"component|TR|ok",
+		]);
+	});
+
+	it("the user's name and the name the server shows them as", async () => {
+		const { handle, sent } = await setup();
+		const as = (member: object) =>
+			handle({
+				...slash("whoami"),
+				member: { ...base.member, ...member },
+			});
+		await as({ user: { id: "30", username: "pfg" } });
+		await as({ user: { id: "30", username: "pfg", global_name: "P F G" } });
+		await as({
+			user: { id: "30", username: "pfg", global_name: "P F G" },
+			nick: "boss",
+		});
+		expect(sent.map(content)).toEqual([
+			"pfg shown as pfg",
+			"pfg shown as P F G",
+			"pfg shown as boss",
 		]);
 	});
 

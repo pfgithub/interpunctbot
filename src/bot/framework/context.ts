@@ -195,6 +195,16 @@ export interface DiscordFacade {
 	dm(userId: string, view: View): Promise<{ id: string }>;
 	/** undefined if the user isn't a member of the guild */
 	member(guildId: string, userId: string): Promise<GuildMember | undefined>;
+	/**
+	 * Sets a member's roles to exactly `roles` (not @everyone): the roles they have plus
+	 * new ones gives those. `reason` goes to the server's audit log.
+	 */
+	setMemberRoles(
+		guildId: string,
+		userId: string,
+		roles: readonly string[],
+		reason: string,
+	): Promise<void>;
 	/** undefined if Discord has no such user */
 	user(userId: string): Promise<DiscordUser | undefined>;
 	/** how many members have each role (roles nobody has may be missing) */
@@ -247,7 +257,8 @@ export interface Ctx {
 	/**
 	 * Who ran the command or pressed the button; `roles` is empty outside guilds, `name`
 	 * (their username) is known on interactions, `displayName` (the name the server shows:
-	 * nickname, else display name, else username) on text commands.
+	 * nickname, else display name, else username) on text commands and in guilds'
+	 * interactions.
 	 */
 	readonly user: {
 		readonly id: string;

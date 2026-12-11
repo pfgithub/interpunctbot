@@ -202,6 +202,15 @@ export function testCtx(
 					`${inGuild}/${userId}`,
 				);
 			},
+			async setMemberRoles(inGuild, userId, roles, reason) {
+				calls.push([
+					"setMemberRoles",
+					inGuild,
+					userId,
+					[...roles],
+					reason,
+				]);
+			},
 			async user(userId) {
 				return new Map(Object.entries(opts.users ?? {})).get(userId);
 			},
