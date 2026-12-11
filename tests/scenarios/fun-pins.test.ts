@@ -133,7 +133,10 @@ describe("fun commands: pins", () => {
 		])
 			replies[t.discord.redact(cmd)] = (
 				await run(dm, s.member, "ip!" + cmd)
-			).map(stableTimes);
+			).map((r) =>
+				// ping and pong miss one time in ten
+				stableTimes(r).replace("\\*misses\\*", "(Pong! or Ping!)"),
+			);
 		expect(replies).toMatchSnapshot();
 		const [stats] = await run(dm, s.member, "ip!stats", 400);
 		expect(stats.split("\n").map((l) => l.replace(/\d[\d,.:hms]*/g, "N")))
@@ -372,9 +375,10 @@ describe("fun commands: pins", () => {
 				route: c.route,
 				body: t.discord.redact({
 					...c.body,
-					content: c.body.content
-						?.replace(/createdAt: [^,]*,/, "createdAt: DATE,")
-						.replace(/\d+ more/, "N more"),
+					content: c.body.content?.replace(
+						/createdAt: [^,]*,/,
+						"createdAt: DATE,",
+					),
 				}),
 				refersToCommand:
 					c.body.message_reference?.message_id === msg.id,

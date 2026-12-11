@@ -170,7 +170,7 @@ exports[`fun commands: pins > eval message.reply: replies to the message, then e
       "allowed_mentions": {
         "parse": [],
       },
-      "content": "Message { author: <@<user:bot>>, content: "hi  ", createdAt: DATE, ...N more }",
+      "content": "Message { author: <@<user:bot>>, content: "hi  ", createdAt: DATE, ...30 more }",
       "enforce_nonce": false,
       "tts": false,
     },
@@ -319,7 +319,7 @@ evaluate javascript
 
 == **Configuration** ==
 Fun commands are enabled by default.
-- \`ip!fun\` — Error :(
+- \`ip!fun <enable or disable>\` — Turn fun commands and games on or off for this server.
 
 == **Misc** ==
 - \`ip!ping\` — Play a game of ping pong against <@<user:bot>>.
