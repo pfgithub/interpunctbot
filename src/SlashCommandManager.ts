@@ -106,7 +106,7 @@ function errorCode(e: unknown): unknown {
  * becomes what Discord allows then: a followup message, or an edit of the
  * deferred/original message. So no handler, error path or timer can ack twice.
  */
-export class InteractionHelper {
+class InteractionHelper {
 	raw_interaction: d.APIInteraction | d.APIModalSubmitInteraction;
 	private initial: InitialResponse | null = null;
 	/** A handler has responded (the safeguard's defer doesn't count). */

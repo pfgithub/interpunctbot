@@ -82,12 +82,3 @@ export async function getGuilds(client: Discord.Client): Promise<number> {
 		return -1;
 	}
 }
-
-export async function getMembers(client: Discord.Client): Promise<number> {
-	try {
-		return (await allProcessStats(client)).reduce((t, s) => t + s.users, 0);
-	} catch (e) {
-		log.warn("could not collect process stats", { err: e });
-		return -1;
-	}
-}

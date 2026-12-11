@@ -337,12 +337,6 @@ class Database {
 	async setPrefix(newPrefix: string): Promise<void> {
 		await this._set("prefix", newPrefix);
 	}
-	async getEmojiRankChannel(): Promise<string | undefined> {
-		return (await this._get(`rankmojiChannel`)) || "";
-	}
-	async setEmojiRankChannel(newChannel: string): Promise<void> {
-		await this._set("rankmojiChannel", newChannel);
-	}
 	async getCustomCommands(): Promise<CustomCommandsField> {
 		const quoteList = await this._get(`quotes`);
 		const otherLists = await this._getJson("searchablePastebins", {});
@@ -549,12 +543,6 @@ class Database {
 		if (when === "never") {
 			return await this._set("failedPrecheckMessages", "noone");
 		}
-	}
-	async getAutospaceChannels(): Promise<boolean> {
-		return await this._getBool("channel_spacing", false);
-	}
-	async setAutospaceChannels(enabled: boolean): Promise<void> {
-		return await this._set("channel_spacing", enabled.toString());
 	}
 	async getEvents(): Promise<Events> {
 		const events = await this._getJson("events", {

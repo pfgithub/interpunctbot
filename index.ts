@@ -103,29 +103,6 @@ core.on(d.GatewayDispatchEvents.GuildMemberRemove, ({ data }) => {
 	perr(framework.memberRemoved(data), "member left.");
 });
 
-// async function spaceChannelIfNecessary(channel: Discord.GuildChannel) {
-// 	if (!channel.guild) return; // ???
-// 	const db = new Database(channel.guild.id);
-// 	if (await db.getAutospaceChannels()) {
-// 		if (doesChannelRequireSpacing(channel, "-")) {
-// 			await spaceChannel(
-// 				channel,
-// 				"-",
-// 				`automatically spaced. \`${await db.getPrefix()}space channels disable\` to stop`,
-// 			);
-// 		}
-// 	}
-// }
-//
-// client.on("channelCreate", (newC: Discord.GuildChannel) =>
-// 	perr(spaceChannelIfNecessary(newC), "space channel on create"),
-// );
-// client.on(
-// 	"channelUpdate",
-// 	(_oldC: Discord.GuildChannel, newC: Discord.GuildChannel) =>
-// 		perr(spaceChannelIfNecessary(newC), "space channel on update"),
-// );
-
 core.on(d.GatewayDispatchEvents.MessageCreate, ({ data: msg }) => {
 	if (!msg.guild_id) return;
 	applyAutodelete(msg, {
@@ -188,12 +165,7 @@ guildState.events = {
 	},
 };
 
-process.on("unhandledRejection", (reason: any, p) => {
+process.on("unhandledRejection", (reason: unknown) => {
 	metrics.unhandledRejection();
 	log.error("unhandled rejection", { err: reason });
-	// process.exit(1);
-	// console.log(p);
-	// console.log(reason);
-	// reason.errorCode = "Unhandled Rejection; No Error Code";
-	// ignorePromise(logError(reason)); // no error code
 });
