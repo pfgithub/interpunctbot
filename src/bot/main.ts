@@ -141,14 +141,18 @@ const guildDeletionDeps: GuildDeletionDeps = {
 guildState.events = {
 	joined(guildId, memberCount) {
 		log.info("[guild] joined", { guild: guildId, members: memberCount });
-		// settings cached before a removal may have been deleted since (by any process)
+		// settings cached before a removal may have been deleted since (by any process); and
+		// again once the cancel is done, which waits for a deletion process 0 is committing:
+		// a handler may have read the row before that commit
 		Database.forget(guildId);
-		cancelGuildDeletion(guildId).catch((e: unknown) =>
-			log.error("[guild] could not cancel data deletion", {
-				guild: guildId,
-				err: e,
-			}),
-		);
+		cancelGuildDeletion(guildId)
+			.catch((e: unknown) =>
+				log.error("[guild] could not cancel data deletion", {
+					guild: guildId,
+					err: e,
+				}),
+			)
+			.finally(() => Database.forget(guildId));
 	},
 	left(guildId) {
 		Database.forget(guildId);

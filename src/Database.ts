@@ -115,6 +115,16 @@ export type TicketConfig = {
 const cache: Map<string, GuildData> = new Map();
 /** guild id → its row being loaded (getOrLoadData) */
 const loading = new Map<string, Promise<Fields>>();
+/**
+ * guild id → how often its cache was dropped. An instance made before a drop may hold the
+ * old row, so it doesn't write the cache any more (see `cached`).
+ */
+const generations = new Map<string, number>();
+function dropCache(guildId: string): void {
+	cache.delete(guildId);
+	loading.delete(guildId);
+	generations.set(guildId, (generations.get(guildId) ?? 0) + 1);
+}
 
 /** Fields kept in the process-wide cache once read; the others come from the row each instance loads. */
 const shouldCache: { [field: string]: boolean | undefined } = {
@@ -197,27 +207,39 @@ type ChannelOptions = {
 	lastestPinBottom?: Snowflake;
 };
 
-/** One guild's settings: its row in `guilds`, with a process-wide cache of the `shouldCache` fields. */
 /** R, unless it's a promise (then never: the callback must not be async). */
 type NotPromise<R> = R extends PromiseLike<unknown> ? never : R;
 
+/**
+ * One guild's settings: its row in `guilds`, with a process-wide cache of the `shouldCache`
+ * fields. An instance lives for one handler; it loads the row once (`_data`).
+ *
+ * A handler still running when the guild's data is deleted (at least 10 minutes after the
+ * bot was removed, src/guildDeletion.ts) can write into a row that is gone: `_set` on an
+ * instance that hadn't loaded the row creates it again with that one field (until the next
+ * removal deletes it), on one that had, changes nothing; `updateAutodelete` throws, and its
+ * caller's error report is an `error_reports` row (ids only, purged after 30 days).
+ */
 class Database {
 	guild: string;
 	_data?: Fields;
-	static get cache(): typeof cache {
-		return cache;
-	}
+	/** the guild's cache generation when this instance was made */
+	private readonly generation: number;
 	/**
 	 * Drop what this process cached for a guild. Called when the bot leaves or joins it: its
 	 * data may be deleted meanwhile by another process (the pending-deletion sweep runs in
-	 * process 0), and a re-invited guild must be read from the database again.
+	 * process 0), and a re-invited guild must be read from the database again. Instances made
+	 * before this don't write the cache any more.
 	 */
 	static forget(guildId: string): void {
-		cache.delete(guildId);
-		loading.delete(guildId);
+		dropCache(guildId);
 	}
-	/** The guild's entry in the process cache, made again if it was forgotten meanwhile. */
+	/**
+	 * The guild's entry in the process cache, made again if it was forgotten meanwhile; for an
+	 * instance made before the guild was forgotten, a scratch object that isn't the cache.
+	 */
 	private get cached(): GuildData {
+		if ((generations.get(this.guild) ?? 0) !== this.generation) return {};
 		let entry = cache.get(this.guild);
 		if (!entry) cache.set(this.guild, (entry = {}));
 		return entry;
@@ -225,6 +247,7 @@ class Database {
 	constructor(guildId: string) {
 		this.guild = guildId;
 		this._data = undefined;
+		this.generation = generations.get(guildId) ?? 0;
 		if (!cache.has(this.guild)) {
 			cache.set(this.guild, {});
 		}
@@ -237,7 +260,7 @@ class Database {
 	async deleteAllData(
 		onlyIf?: (trx: Knex.Transaction) => Promise<boolean>,
 	): Promise<boolean> {
-		cache.delete(this.guild);
+		dropCache(this.guild);
 		const guild = this.guild;
 		const deleted = await globalKnex!.transaction(async (trx) => {
 			if (onlyIf && !(await onlyIf(trx))) return false;
@@ -252,7 +275,7 @@ class Database {
 			return true;
 		});
 		// a load that ran during the transaction may have cached the old row
-		cache.delete(this.guild);
+		dropCache(this.guild);
 		return deleted;
 	}
 	/** The guild's row, loaded once per instance (and created if it doesn't exist yet). */

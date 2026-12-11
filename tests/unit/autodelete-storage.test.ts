@@ -157,7 +157,7 @@ describe("autodelete rules", () => {
 });
 
 describe("the settings cache", () => {
-	it("KNOWN BUG: an instance loaded before Database.forget caches its old row again", async () => {
+	it("an instance loaded before Database.forget doesn't cache its old row again", async () => {
 		const guild = "300000000000000001";
 		await knex("guilds").insert({ id: guild, prefix: "old!" });
 		// a handler loaded the row; meanwhile the data is deleted and the guild forgotten
@@ -167,7 +167,7 @@ describe("the settings cache", () => {
 		Database.forget(guild);
 		// the handler goes on reading
 		expect(await before.getPrefix()).toBe("old!");
-		// a later handler gets the deleted setting from the cache
-		expect(await new Database(guild).getPrefix()).toBe("old!");
+		// a later handler reads the database again (and makes a new row)
+		expect(await new Database(guild).getPrefix()).toBe("ip!");
 	});
 });
