@@ -88,7 +88,7 @@ nr.globalCommand(
 		let deletedCount = toBulkDelete.size;
 		const stres = async () => {
 			const progressPerdeci = Math.floor(
-				(deletedCount / toSlowDelete.size) * 10,
+				(deletedCount / messagesToDelete.size) * 10,
 			);
 			const iltres = await ilt<Discord.Message<boolean>>(
 				progressMessage.edit(

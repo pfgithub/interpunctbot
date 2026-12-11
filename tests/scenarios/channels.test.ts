@@ -549,10 +549,8 @@ describe("channel management", () => {
 			expect(old.every((m) => m.deleted)).toBe(true);
 		});
 
-		it("KNOWN BUG: with recent and old messages the progress bar passes 100% and is never shown", async () => {
-			// bulk-deleted messages count toward a ratio over the old messages only: 3 of 2
-			// prints 15 of 10 marks and " ".repeat(-5) throws, so the progress message
-			// (refreshed every 3 s) is never edited
+		it("the progress bar counts every message, bulk-deleted ones too", async () => {
+			// refreshed every 3 s: after the bulk delete (3) and the first old message, 4 of 5
 			const s = setup();
 			for (const i of [1, 2])
 				t.discord.userSends(s.general, s.member, "old " + i, {
@@ -574,8 +572,10 @@ describe("channel management", () => {
 				timeout: 15_000,
 			});
 			expect(
-				t.discord.callsSince(start, (c) => c.route === EDIT_MSG),
-			).toEqual([]);
+				t.discord
+					.callsSince(start, (c) => c.route === EDIT_MSG)
+					.map((c) => c.body.content),
+			).toEqual(["Deleting messages... [`XXXXXXXX  `] (4 / 5)"]);
 		}, 20_000);
 
 		it("without Manage Messages for the bot: Discord's refusal, and the progress message stays", async () => {
