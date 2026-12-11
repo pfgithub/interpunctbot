@@ -197,6 +197,7 @@ Every known bug found so far gets fixed, each by the task that owns the code: pi
 ## Owner decisions 2026-12-11: spyfall, battleship, vote
 
 - `vote` and `vote2` are deleted: Discord has built-in polls (task `delvote`, `session_01UbiTY3hicohxz5NAqhdMHg`). G10 no longer ports them.
+- Removed text commands get a removed-command notice saying why or what to use instead (owner). `delvote` adds notices for vote, vote2 and spyfall; G8 carries them into its port of `removed.ts`.
 
 - **Spyfall is deleted** (done on main): the command, its data, its tests. `ip!spyfall` now gets the unknown-command reply. G10 no longer includes it.
 - **Battleship gets finished** in B2.3 (the button games port), not just ported: today only board setup works (`src/commands/fun/buttongames/battleship.ts`, written 2021, never completed). The two-player hidden-information design notes are in its history (`git log` on that file: "notes for how two player hidden information will work"). It gets its slash form once playable.
