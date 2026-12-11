@@ -1,9 +1,11 @@
 import assert from "assert";
-import { messages, raw, safe, templateGenerator } from "../messages";
+import { escapeLikeOldRouter as safe } from "./bot/framework/markup";
 import { parseDG } from "./parseDGv2";
 import { permissionText, slashFormOfPlain } from "./slashforms";
 import { nullProto } from "./safekeys";
 import { commandDocsPath, globalDocs } from "./NewRouter";
+
+const FAILURE = "<:failure_2:508841130503438356>";
 
 /** How a page is shown in Discord: in the syntax of the form help was asked in. */
 export type DiscordOpts = {
@@ -14,8 +16,6 @@ export type DiscordOpts = {
 	/** the bot's mention */
 	atme: string;
 };
-
-const rawhtml = templateGenerator((v: string) => v);
 
 const emoji: { [key: string]: [string, string, string?] } = nullProto({
 	success: [":success:", "508840840416854026"],
@@ -82,12 +82,11 @@ const commands: {
 			// help matches how it was asked for: /help shows the slash form where there is one
 			const slash = o.slash ? slashFormOfPlain(args[0].raw) : undefined;
 			if (slash) return "`" + slash.replace(/`/g, "'") + "`";
-			return safe`\`${o.prefix}${
-				/[a-zA-Z]$/.exec(o.prefix) ? " " : ""
-			}${raw(args[0].safe)}\``;
+			const space = /[a-zA-Z]$/.exec(o.prefix) ? " " : "";
+			return "`" + safe(o.prefix) + space + args[0].safe + "`";
 		},
 		md: (args) => {
-			return safe`\`ip!${raw(args[0].safe)}\``;
+			return "`ip!" + args[0].safe + "`";
 		},
 	},
 	Interpunct: {
@@ -318,12 +317,10 @@ const commands: {
 					"\n"
 				);
 			globalSummaryDepth++;
-			const result = rawhtml`${commands.Blockquote.md([
-				{
-					raw: "no",
-					safe: rawhtml`${dgToMD(docs.body)}`,
-				},
-			])}\n`;
+			const result =
+				commands.Blockquote.md([
+					{ raw: "no", safe: dgToMD(docs.body) },
+				]) + "\n";
 			globalSummaryDepth--;
 			return result;
 		},
@@ -414,7 +411,7 @@ export function dgToDiscord(text: string, o: DiscordOpts): string {
 		if (!fn) return safe(args[0].raw);
 		const cmd = commands[fn];
 		if (!cmd) {
-			return "Uh oh! " + messages.emoji.failure;
+			return "Uh oh! " + FAILURE;
 		}
 		if (!cmd.discord) return cmd.md(args);
 		return cmd.discord(args, o);
@@ -427,7 +424,7 @@ export function dgToMD(text: string): string {
 		if (!fn) return safe(args[0].raw);
 		const cmd = commands[fn];
 		if (!cmd) {
-			return "Uh oh! " + messages.emoji.failure;
+			return "Uh oh! " + FAILURE;
 		}
 		return cmd.md(args);
 	});

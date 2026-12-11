@@ -34,7 +34,6 @@ buildNpmPackage {
       ../tsconfig.json
       ../index.ts
       ../bot.ts
-      ../messages.ts
       ../src
       ../migrations
       ../words.json

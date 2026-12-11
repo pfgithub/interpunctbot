@@ -38,8 +38,10 @@ function mergePings(a: Pings, b: Pings): Pings {
 }
 
 /**
- * messages.ts safe(): the old router's escaping, for texts that must stay as they were
- * (role names in permission and argument errors).
+ * The bot's original escaping, for texts that must stay as they were (role names in
+ * permission and argument errors, docs pages). It escapes `]` only before a `"` (a typo
+ * in the pattern, kept so those texts don't change) and breaks up "everyone" and "here"
+ * with a zero-width space.
  */
 export function escapeLikeOldRouter(text: string): string {
 	return text

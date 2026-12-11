@@ -16,7 +16,7 @@ import {
 	type Response,
 } from "../../framework";
 import { setEditInterval } from "../../../editInterval";
-import { andlist } from "../../../../messages";
+import { humanList } from "../../../lib/text";
 import { gameEnded, gameStarted } from "../../../metrics";
 
 type Question = {
@@ -138,7 +138,11 @@ async function play(
 		)!;
 		const footer = winners
 			? `**Correct Answer**: ${correct.emoji} - ${safe(correct.name)}
-**Winners**: ${andlist(winners.map((w) => `<@${w}>`))}`
+**Winners**: ${humanList(
+					winners.map((w) => `<@${w}>`),
+					"and",
+					"*Empty list oops*",
+				)}`
 			: `**Time Left**: ${((start + ANSWER_MS - ctx.now()) / 1000).toFixed(0)}s`;
 		return ctx.discord.edit(channel, game.id, {
 			// the winners are pinged

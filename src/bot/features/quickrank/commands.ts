@@ -326,9 +326,9 @@ const removeRole = command({
 	},
 });
 
-/** "a, b, or c"; messages.ts's orlist and andlist, which name an empty list. */
+/** "a, b, or c", or that the list is empty. */
 const list = (items: readonly string[], joiner: "and" | "or") =>
-	items.length ? humanList(items, joiner) : "*Empty list oops*";
+	humanList(items, joiner, "*Empty list oops*");
 
 const listCommand = command({
 	name: "quickrank list",

@@ -29,7 +29,6 @@ let
         ../vitest.config.mts
         ../index.ts
         ../bot.ts
-        ../messages.ts
         ../src
         ../migrations
         ../words.json

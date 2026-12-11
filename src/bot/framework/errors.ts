@@ -41,7 +41,7 @@ export function newErrorCode(): string {
 	return Math.floor(Math.random() * 1e15).toString(36);
 }
 
-// The old router's texts (messages.ts failure.*) for an error in a text command.
+// The texts for an error in a text command.
 const support = (code: string) =>
 	`For help, ask on the support server with your error code \`${code}\`
 > **Support Server**: <https://interpunct.info/support>
