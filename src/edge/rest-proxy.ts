@@ -11,11 +11,17 @@ const CALLBACK_ROUTE = "/interactions/:interaction/:token/callback";
 
 import http from "http";
 import { performance } from "node:perf_hooks";
-import { request } from "undici";
+import { Agent, request } from "undici";
 import { Policy, normalizePath, type MatchedRoute } from "./policy";
 import * as metrics from "./metrics";
 import type { InteractionTracker } from "./interactions";
 import { log as logger } from "../log";
+
+/**
+ * Connections to Discord: HTTP/1.1, as the rest of the bot's REST stack (@discordjs/rest)
+ * speaks it; undici would otherwise negotiate HTTP/2 with discord.com.
+ */
+const upstreamAgent = new Agent({ allowH2: false });
 
 const MAX_BODY = 26 * 1024 * 1024; // Discord's upload limit is 25 MiB (non-boosted: less)
 
@@ -293,6 +299,7 @@ export function createRestProxy(opts: RestProxyOptions): {
 			body,
 			headersTimeout: 60_000,
 			bodyTimeout: 60_000,
+			dispatcher: upstreamAgent,
 		});
 		metrics.restDuration.observe(
 			{ method, route: m.route.template },

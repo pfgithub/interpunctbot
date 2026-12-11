@@ -3,7 +3,7 @@
 // come from the edge's shards. The bot process never has the token.
 
 import path from "path";
-import { Agent } from "undici";
+import { Agent, Dispatcher1Wrapper, FormData, type Dispatcher } from "undici";
 import net from "net";
 import { Collection } from "@discordjs/collection";
 import type * as Discord from "discord.js";
@@ -18,22 +18,53 @@ export function edgeSocketDir(): string | undefined {
 	return process.env.INTERPUNCT_EDGE_SOCKET_DIR || undefined;
 }
 
+/** The `agent` option of discord.js's REST client (@discordjs/rest, on undici 6). */
+type RestAgent = NonNullable<
+	NonNullable<Discord.ClientOptions["rest"]>["agent"]
+>;
+
+/**
+ * An undici 8 dispatcher for an undici 6 caller (discord.js's @discordjs/rest). The wrapper
+ * translates undici 6's handler API; this also drops the `dispatcher` option that undici 6's
+ * request() leaves in the options it dispatches, and copies a multipart body from Node's
+ * FormData (which @discordjs/rest builds) into undici 8's: undici 8 refuses both.
+ */
+class Undici6Dispatcher extends Dispatcher1Wrapper {
+	dispatch(
+		opts: Dispatcher.DispatchOptions & { dispatcher?: unknown },
+		handler: Dispatcher.DispatchHandler,
+	): boolean {
+		const { dispatcher: _, ...rest } = opts;
+		const body: unknown = rest.body;
+		if (body instanceof globalThis.FormData) {
+			const form = new FormData();
+			for (const [name, value] of body) form.append(name, value);
+			rest.body = form;
+		}
+		return super.dispatch(rest, handler);
+	}
+}
+
 /**
  * discord.js client options for REST through the edge. Without INTERPUNCT_EDGE_SOCKET_DIR
  * (only `--gen-docs`, which doesn't connect) there's nothing to set; connectEdgeGateway()
  * refuses to start then.
  */
 export function edgeRestOptions():
-	{ rest: { api: string; agent: Agent } } | undefined {
+	{ rest: { api: string; agent: RestAgent } } | undefined {
 	const dir = edgeSocketDir();
 	if (!dir) return undefined;
 	return {
 		rest: {
 			// the host is ignored: the agent connects to the socket
 			api: "http://interpunct-edge/api",
-			agent: new Agent({
-				connect: { socketPath: path.join(dir, "rest.sock") },
-			}),
+			// discord.js's @discordjs/rest calls it through its own undici 6 (so it is an
+			// undici 6 Dispatcher to the type checker)
+			agent: new Undici6Dispatcher(
+				new Agent({
+					connect: { socketPath: path.join(dir, "rest.sock") },
+				}),
+			) as unknown as RestAgent,
 		},
 	};
 }

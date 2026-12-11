@@ -31,7 +31,7 @@
 		"fuse.js": "^7.5.0",
 		"knex": "^3.3.0",
 		"pg": "^8.23.1",
-		"undici": "^6.29.2"
+		"undici": "^8.14.1"
 	},
 	"devDependencies": {
 		"@bcoe/v8-coverage": "^1.0.2",
