@@ -1,5 +1,5 @@
 // Autodelete rules: one JSON list in the guild's settings row, the one the handler that
-// deletes messages (src/events/autodelete.ts) reads too, through Database's cached row.
+// deletes messages (handler.ts) reads too, through Database's cached row.
 
 import Database, {
 	type AutodeleteRule,

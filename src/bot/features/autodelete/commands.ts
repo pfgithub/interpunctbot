@@ -4,7 +4,7 @@
 // different permissions (`text.requires`), as they did before they shared these commands.
 
 import { ChannelType } from "discord-api-types/v10";
-import { pausedNote } from "../../../autodeletePause";
+import { pausedNote } from "./pause";
 import type { AutodeleteRule, AutodeleteRuleNoID } from "../../../Database";
 import { durationFormat } from "../../../durationFormat";
 import {

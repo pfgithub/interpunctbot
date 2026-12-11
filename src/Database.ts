@@ -32,7 +32,7 @@ type OneAutodeleteRule<key extends keyof AutodeleteInfo> = {
 	};
 	/**
 	 * Channels where the rule is paused because the bot lacks Manage Messages there
-	 * (src/autodeletePause.ts). It resumes by itself on a match once the bot has it again.
+	 * (src/bot/features/autodelete/pause.ts). It resumes by itself on a match once the bot has it again.
 	 */
 	paused_channels?: Snowflake[];
 };

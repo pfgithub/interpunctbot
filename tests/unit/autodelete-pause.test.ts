@@ -1,4 +1,4 @@
-// src/autodeletePause.ts: when a rule pauses in a channel where the bot can't delete.
+// src/bot/features/autodelete/pause.ts: when a rule pauses in a channel where the bot can't delete.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type Database from "../../src/Database";
@@ -7,7 +7,8 @@ import type { AutodeleteRule } from "../../src/Database";
 vi.mock("../../src/fancy/lib/TimedEventsAt2", () => ({
 	cancelDeletesInChannel: async () => 0,
 }));
-const { autodeleteAllowed } = await import("../../src/autodeletePause");
+const { autodeleteAllowed } =
+	await import("../../src/bot/features/autodelete/pause");
 
 const WINDOW_MS = 5 * 60 * 1000;
 const rule: AutodeleteRule = {

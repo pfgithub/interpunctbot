@@ -49,7 +49,7 @@ import {
 import {
 	applyAutodelete,
 	cancelAutodeleteOnPin,
-} from "./src/events/autodelete";
+} from "./src/bot/features/autodelete/handler";
 // last: registers the old names after every command they point to
 import "./src/commands/removed";
 

@@ -1,15 +1,15 @@
 import * as Discord from "discord.js";
 import { Routes } from "discord.js";
 import * as d from "discord-api-types/v10";
-import client, { guildState } from "../../bot";
-import Database from "../Database";
-import { autodeleteAllowed } from "../autodeletePause";
+import client, { guildState } from "../../../../bot";
+import Database from "../../../Database";
+import { autodeleteAllowed } from "./pause";
 import {
 	cancelAllEventsForSearch,
 	queueEvent,
-} from "../fancy/lib/TimedEventsAt2";
-import { discordErrorCode, reportError } from "../fancy/lib/report_error";
-import { countEvent } from "../usage";
+} from "../../../fancy/lib/TimedEventsAt2";
+import { discordErrorCode, reportError } from "../../../fancy/lib/report_error";
+import { countEvent } from "../../../usage";
 
 /**
  * Whether the bot may delete a message by `authorId` in `channelId` now, from our own guild

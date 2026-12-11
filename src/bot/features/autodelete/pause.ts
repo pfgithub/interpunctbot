@@ -15,11 +15,11 @@
 //
 // The denial counts are per process, in memory (the guild's messages are handled by one
 // shard); a restart starts them over, the pause itself is stored.
-import type Database from "./Database";
-import type { AutodeleteRule } from "./Database";
-import { cancelDeletesInChannel } from "./fancy/lib/TimedEventsAt2";
-import { log } from "./log";
-import * as metrics from "./metrics";
+import type Database from "../../../Database";
+import type { AutodeleteRule } from "../../../Database";
+import { cancelDeletesInChannel } from "../../../fancy/lib/TimedEventsAt2";
+import { log } from "../../../log";
+import * as metrics from "../../../metrics";
 
 const PAUSE_AFTER_DENIALS = 5;
 const PAUSE_AFTER_MS = 5 * 60 * 1000;
