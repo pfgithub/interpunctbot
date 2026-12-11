@@ -10,17 +10,17 @@ exports[`message tools & info commands > /msgs send | edit | source > registers 
       "name": "user_join",
       "options": [
         {
-          "description": "set a message to show when someone joins the server.",
+          "description": "Post a message in a channel when someone joins the server.",
           "name": "set",
           "options": [
             {
-              "description": "Channel to send join messages in",
+              "description": "The text channel to post the welcome message in",
               "name": "channel",
               "required": true,
               "type": 7,
             },
             {
-              "description": "Join message. Mention or Name in curly brackets is replaced by the joiner.",
+              "description": "The message; Mention or Name in curly brackets becomes the new member's mention or name",
               "name": "message",
               "required": true,
               "type": 3,
@@ -29,7 +29,7 @@ exports[`message tools & info commands > /msgs send | edit | source > registers 
           "type": 1,
         },
         {
-          "description": "disable the welcome message",
+          "description": "Stop posting a message when someone joins.",
           "name": "off",
           "type": 1,
         },
@@ -41,17 +41,17 @@ exports[`message tools & info commands > /msgs send | edit | source > registers 
       "name": "user_leave",
       "options": [
         {
-          "description": "set a message to show when someone leaves the server.",
+          "description": "Post a message in a channel when someone leaves the server.",
           "name": "set",
           "options": [
             {
-              "description": "Channel to send leave messages in",
+              "description": "The text channel to post the goodbye message in",
               "name": "channel",
               "required": true,
               "type": 7,
             },
             {
-              "description": "Leave message. Mention or Name in curly brackets is replaced by the leaver.",
+              "description": "The message; Mention or Name in curly brackets becomes the leaving member's mention or name",
               "name": "message",
               "required": true,
               "type": 3,
@@ -60,7 +60,7 @@ exports[`message tools & info commands > /msgs send | edit | source > registers 
           "type": 1,
         },
         {
-          "description": "disable the goodbye message",
+          "description": "Stop posting a message when someone leaves.",
           "name": "off",
           "type": 1,
         },
@@ -68,17 +68,17 @@ exports[`message tools & info commands > /msgs send | edit | source > registers 
       "type": 2,
     },
     {
-      "description": "inter·punct will send a message and make sure it always stays near the bottom of the channel",
+      "description": "Keep a message at the bottom of a channel by reposting it after new messages.",
       "name": "pinbottom",
       "options": [
         {
-          "description": "Channel to pin the message in",
+          "description": "The channel to keep the message in",
           "name": "channel",
           "required": true,
           "type": 7,
         },
         {
-          "description": "Message to pin",
+          "description": "The message to keep at the bottom (leave empty to stop)",
           "name": "message",
           "type": 3,
         },
@@ -86,16 +86,16 @@ exports[`message tools & info commands > /msgs send | edit | source > registers 
       "type": 1,
     },
     {
-      "description": "Write a message in an editor, and inter·punct sends it in this channel.",
+      "description": "Write a message in an editor and have inter·punct send it in this channel.",
       "name": "send",
       "type": 1,
     },
     {
-      "description": "editmsg [link to a message from inter·punct].",
+      "description": "Edit a message inter·punct sent, in an editor.",
       "name": "edit",
       "options": [
         {
-          "description": "Link to one of my messages (Copy Message Link)",
+          "description": "A link to the message (Copy Message Link); it must be one inter·punct sent",
           "name": "message_link",
           "required": true,
           "type": 3,
@@ -104,11 +104,11 @@ exports[`message tools & info commands > /msgs send | edit | source > registers 
       "type": 1,
     },
     {
-      "description": "viewmsgsource [link to a message]. it will give you the source markdown of the message, as a file.",
+      "description": "Get a message's text with its formatting, as a file.",
       "name": "source",
       "options": [
         {
-          "description": "Link to the message (Copy Message Link)",
+          "description": "A link to the message (Copy Message Link)",
           "name": "message_link",
           "required": true,
           "type": 3,

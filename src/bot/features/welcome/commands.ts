@@ -36,28 +36,37 @@ const WORDS = {
 	},
 } as const;
 
+const COMMON_PROBLEMS = (which: Which) =>
+	`{Heading|Common problems}\n- "I do not have permissions to send messages in #channel." → give {Interpunct} Send Messages in that channel.\n- "To include arbitrary mentions in the ${which} message, you must have permission to MENTION_EVERYONE." → your mentions were removed. Ask someone with Mention Everyone to set the message.`;
+
 const SET_DOCS: { [which in Which]: CommandDocs } = {
 	welcome: {
 		path: "/help/messages/set-welcome",
-		usage: "messages set welcome {Required|{Channel|channel}} {Required|message...}",
+		usage: "messages set welcome {Required|channel} {Required|message}",
 		description:
-			"set a message to show when someone joins the server. use \\{Name\\} and \\{Mention\\} to include people's usernames/mentions",
+			"Post a message in a channel when someone joins the server.",
+		extendedDescription:
+			"{Code|\\{Mention\\}} becomes a mention of the new member (it pings only them) and {Code|\\{Name\\}} their name: their server nickname, else display name, else username. Setting it again replaces the message. The channel must be a text channel {Interpunct} can send messages in. If you don't have Mention Everyone, other mentions (@everyone, @here, users, roles and channels) are removed from the message. The text form can be several lines; the slash form is one line. The text form also works as {Command|settings events welcome}.\n\n" +
+			COMMON_PROBLEMS("welcome"),
 		examples: [
 			{
-				in: "messages set goodbye {Channel|welcome}\nWelcome to the server \\{Mention\\} (\\{Name\\})!!! Make sure to check out the {Channel|rules}!",
-				out: "{Atmention|you}, {Emoji|success} Welcome message set. Here is an example of what might be sent to {Channel|welcome} when someone joins:\n\nWelcome to the server {Atmention|person joining} (person joining)!!! Make sure to check out the {Channel|rules}!",
+				in: "messages set welcome {Channel|welcome} Welcome \\{Mention\\} (\\{Name\\})!",
+				out: "{Atmention|you}, {Emoji|success} Welcome message set. Here is an example of what might be sent to {Channel|welcome} when someone joins:\n\nWelcome {Atmention|inter·punct} (inter·punct)!",
 			},
 		],
 	},
 	goodbye: {
 		path: "/help/messages/set-goodbye",
-		usage: "messages set goodbye {Required|{Channel|channel}} {Required|message...}",
+		usage: "messages set goodbye {Required|channel} {Required|message}",
 		description:
-			"set a message to show when someone leaves the server. use \\{Name\\} and \\{Mention\\} to include people's usernames/mentions",
+			"Post a message in a channel when someone leaves the server.",
+		extendedDescription:
+			"It's also posted when someone is kicked or banned. {Code|\\{Mention\\}} becomes a mention of the member (they've left, so it doesn't notify them) and {Code|\\{Name\\}} their display name, else username (not their server nickname). Setting it again replaces the message. The rules for the channel and mentions are the same as for {Command|messages set welcome}. The text form also works as {Command|settings events goodbye}.\n\n" +
+			COMMON_PROBLEMS("goodbye"),
 		examples: [
 			{
-				in: "messages set goodbye {Channel|welcome}\nGoodbye \\{Name\\} (\\{Mention\\}), we will miss you!",
-				out: "{Atmention|you}, {Emoji|success} Goodbye message set. Here is an example of what might be sent to {Channel|welcome} when someone leaves:\n\nGoodbye person leaving ({Atmention|person leaving}), we will miss you!",
+				in: "messages set goodbye {Channel|welcome} Bye \\{Name\\} (\\{Mention\\})",
+				out: "{Atmention|you}, {Emoji|success} Goodbye message set. Here is an example of what might be sent to {Channel|welcome} when someone leaves:\n\nBye inter·punct ({Atmention|inter·punct})",
 			},
 		],
 	},
@@ -65,15 +74,20 @@ const SET_DOCS: { [which in Which]: CommandDocs } = {
 
 const ARG_DOCS = {
 	welcome: {
-		channel: "Channel to send join messages in",
+		channel: "The text channel to post the welcome message in",
 		message:
-			"Join message. Mention or Name in curly brackets is replaced by the joiner.",
+			"The message; Mention or Name in curly brackets becomes the new member's mention or name",
 	},
 	goodbye: {
-		channel: "Channel to send leave messages in",
+		channel: "The text channel to post the goodbye message in",
 		message:
-			"Leave message. Mention or Name in curly brackets is replaced by the leaver.",
+			"The message; Mention or Name in curly brackets becomes the leaving member's mention or name",
 	},
+};
+
+const REMOVE_DOCS: { [which in Which]: string } = {
+	welcome: "Stop posting a message when someone joins.",
+	goodbye: "Stop posting a message when someone leaves.",
 };
 
 function set(which: Which): Command {
@@ -151,8 +165,13 @@ function remove(which: Which): Command {
 		docs: {
 			path: `/help/messages/remove-${which}`,
 			usage: `messages remove ${which}`,
-			description: `disable the ${which} message`,
-			examples: [],
+			description: REMOVE_DOCS[which],
+			examples: [
+				{
+					in: `messages remove ${which}`,
+					out: `{Atmention|you}, {Emoji|success} ${w.Name} message removed.`,
+				},
+			],
 		},
 		args: {},
 		requires: { guild: true, runner: ["manage_bot"] },

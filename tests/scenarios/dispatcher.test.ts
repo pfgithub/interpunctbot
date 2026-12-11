@@ -256,15 +256,15 @@ describe("dispatcher", () => {
 			`);
 			expect(await run(s.general, s.owner, "ip!settings events welcome"))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:owner>>, <:error:<id>> Usage: \`ip!messages set welcome <#channel> <message...>\`
-				This command requires a channel. Mention a channel by typing # and selecting a channel, or use the channel ID.
+					[
+					  "<@<user:owner>>, <:error:<id>> Usage: \`ip!messages set welcome <channel> <message>\`
+					This command requires a channel. Mention a channel by typing # and selecting a channel, or use the channel ID.
 
-				More info\\: - Channel Arg: \`ip!help /arg/channel\` — Using Channels in Commands
-				> Command Help: <https://interpunct.info/help/messages/set-welcome>
-				> Error Details: <https://interpunct.info/arg/channel/not-found>",
-				]
-			`);
+					More info\\: - Channel Arg: \`ip!help /arg/channel\` — Using Channels in Commands
+					> Command Help: <https://interpunct.info/help/messages/set-welcome>
+					> Error Details: <https://interpunct.info/arg/channel/not-found>",
+					]
+				`);
 		});
 
 		it("a name must end at a space or the end of the message", async () => {

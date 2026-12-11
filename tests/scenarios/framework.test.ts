@@ -180,7 +180,7 @@ describe("command framework", () => {
 		// the same as an old router command's (slowmode set is a framework command now)
 		expect(await text(s.general, s.owner, "ip!pinbottom nowhere hi"))
 			.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!pinbottom <#channel> <message...>\`
+				"<@<user:owner>>, <:error:<id>> Usage: \`ip!pinbottom <channel> [message]\`
 				This command requires a channel. Mention a channel by typing # and selecting a channel, or use the channel ID.
 
 				More info\\: - Channel Arg: \`ip!help /arg/channel\` — Using Channels in Commands
