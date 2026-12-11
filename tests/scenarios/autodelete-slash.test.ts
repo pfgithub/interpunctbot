@@ -415,15 +415,16 @@ describe("/autodelete", () => {
 			);
 		});
 
-		it("an invalid duration is reported before the permissions are checked", async () => {
+		it("the permissions are checked before the arguments", async () => {
 			const s = setup();
-			expect(
-				await says(
-					s.general,
-					s.member,
-					add("prefix", [str("prefix", "!!"), str("time", "soon")]),
-				),
-			).toBe(
+			const soon = add("prefix", [
+				str("prefix", "!!"),
+				str("time", "soon"),
+			]);
+			expect(await says(s.general, s.member, soon)).toBe(
+				"× Error: You need permisison to `Manage Server` to use this command",
+			);
+			expect(await says(s.general, s.owner, soon)).toBe(
 				"× Error: error in argument [missing number]: missing number",
 			);
 		});

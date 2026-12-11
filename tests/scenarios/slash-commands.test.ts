@@ -310,7 +310,7 @@ describe("slash commands", () => {
 
 	// ---------------------------------------------------------------- libfancy: /autodelete
 
-	describe("/autodelete (libfancy)", () => {
+	describe("/autodelete", () => {
 		it("add channel: public confirmation, then deletes messages in the channel", async () => {
 			const s = setup();
 			const r = await run(s.general, s.owner, "autodelete", [
@@ -332,7 +332,6 @@ describe("slash commands", () => {
 				    "components": [],
 				    "content": "These types of messages will be automatically deleted after 1 second.
 				> To remove this rule, \`ip!autodelete remove 1\`",
-				    "flags": 0,
 				  },
 				  "kind": "callback",
 				  "type": 4,
