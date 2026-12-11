@@ -5,7 +5,9 @@
 
 import type { Command } from "./command";
 import type { ArgError } from "./args";
-import type { DocsLookup } from "./context";
+import type { Ctx, DocsLookup } from "./context";
+import { raw } from "./message";
+import { fail, type Response } from "./response";
 
 /** The command's help page; undefined if it has none. */
 export function docsPath(cmd: Command): string | undefined {
@@ -96,5 +98,26 @@ export function usageErrorText(
 		(errorPage
 			? "\n> Error Details: <https://interpunct.info" + errorPath + ">"
 			: "")
+	);
+}
+
+/**
+ * Info.docs(path, "error"): an error answer that is a docs page's summary (an /errors/…
+ * page, written as the reply), with a link to the page.
+ */
+export async function docsError(ctx: Ctx, path: string): Promise<Response> {
+	const page = ctx.docs.page(path);
+	if (!page) throw new Error("no docs page " + path);
+	const prefix = ctx.guild ? await ctx.guild.settings.getPrefix() : "";
+	return fail(
+		raw(
+			ctx.docs.toDiscord(page.description, {
+				slash: ctx.surface !== "text",
+				prefix,
+			}) +
+				"\n\n> More Info: <https://interpunct.info" +
+				path.replace(/ /g, "-") +
+				">",
+		),
 	);
 }

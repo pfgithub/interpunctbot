@@ -141,4 +141,94 @@ describe("stats", () => {
 			expect(r.key).toMatch(/^[a-z0-9_]+$/);
 		}
 	});
+
+	it("configured guilds: each set column counts its feature once; default rows count nothing", async () => {
+		const features = [
+			"prefix",
+			"autodelete",
+			"ticket",
+			"welcome",
+			"goodbye",
+			"custom_commands",
+			"autoban",
+		];
+		const counts = async () => {
+			const text = await scrape();
+			return new Map(
+				features.map((f) => [
+					f,
+					value(text, `interpunct_configured_guilds{feature="${f}"}`),
+				]),
+			);
+		};
+		await vi.waitFor(async () =>
+			expect(Number.isNaN((await counts()).get("prefix"))).toBe(false),
+		);
+		const before = await counts();
+		const rows: [string, Record<string, string | null>][] = [
+			// defaults, written as the bot writes them
+			["910000000000000001", { prefix: "ip!" }],
+			["910000000000000002", { prefix: "ip!", welcome: "", quotes: "" }],
+			["910000000000000003", { prefix: "!" }],
+			[
+				"910000000000000004",
+				{
+					prefix: "ip!",
+					autodelete: JSON.stringify({
+						rules: [
+							{ id: 1, type: "user", user: "1", duration: 1 },
+						],
+						nextID: 2,
+					}),
+				},
+			],
+			// configured, then turned off again: still stored, not counted
+			[
+				"910000000000000005",
+				{
+					prefix: "ip!",
+					autodelete: JSON.stringify({ rules: [], nextID: 2 }),
+					nameScreening2: "[]",
+					events: JSON.stringify({
+						userJoin: { action: "none" },
+						userLeave: { action: "none" },
+					}),
+				},
+			],
+			["910000000000000006", { prefix: "ip!", ticket: "{}" }],
+			["910000000000000007", { prefix: "ip!", welcome: "hi @s" }],
+			["910000000000000008", { prefix: "ip!", goodbye: "bye %s" }],
+			["910000000000000009", { prefix: "ip!", quotes: "abc" }],
+			[
+				"910000000000000010",
+				{ prefix: "ip!", nameScreening2: JSON.stringify(["spam"]) },
+			],
+		];
+		for (const [id, cols] of rows) {
+			const names = Object.keys(cols);
+			await t.bot.query(
+				`insert into guilds (id, ${names.map((n) => `"${n}"`).join(", ")}) values (?, ${names.map(() => "?").join(", ")})`,
+				[id, ...Object.values(cols)],
+			);
+		}
+		await vi.waitFor(
+			async () => {
+				const now = await counts();
+				expect(
+					Object.fromEntries(
+						features.map((f) => [f, now.get(f)! - before.get(f)!]),
+					),
+				).toEqual({
+					prefix: 1,
+					autodelete: 1,
+					ticket: 1,
+					welcome: 1,
+					goodbye: 1,
+					custom_commands: 1,
+					autoban: 1,
+				});
+			},
+			{ timeout: 15_000, interval: 500 },
+		);
+	});
 });

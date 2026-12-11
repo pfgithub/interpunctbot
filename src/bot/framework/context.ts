@@ -97,10 +97,12 @@ export interface Ctx {
 		payload: P,
 		opts: ScheduleOpts,
 	): Promise<void>;
+	/** Docs pages, for answers that quote one (docsError) */
+	readonly docs: DocsLookup;
 	now(): number;
 }
 
-/** Docs pages (DG markup until Phase 5), for argument errors. */
+/** Docs pages (DG markup until Phase 5), for argument errors and docsError. */
 export interface DocsLookup {
 	page(path: string): { usage: string; description: string } | undefined;
 	toDiscord(dg: string, opts: { slash: boolean; prefix: string }): string;
@@ -161,6 +163,7 @@ export function makeCtx(
 		elements: runtime.elements,
 		schedule: (event, payload, opts) =>
 			schedule(runtime, at.guildId, event, payload, opts),
+		docs: runtime.docs,
 		now: () => runtime.now(),
 	};
 }
