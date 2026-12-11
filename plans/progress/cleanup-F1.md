@@ -71,7 +71,7 @@ The CPU hog was 8 busy loops on 4 cores, with the before/after loops running at 
 
 Fault injection (deterministic, before → after): shard-1 dispatch delay (flake 1), DB write delay (flake 2 and the sweep), Postgres row lock (flake 3).
 
-Full suite on the final tree (merged with main at f6df0b3): SQLite 518 passed + 1 skipped (the Postgres-only test); Postgres 519 passed, with `INTERPUNCT_CACHE_SWEEP_S=1 INTERPUNCT_CACHE_ACTIVE_S=1` as in CI. I ran Postgres 16 from Ubuntu here; CI uses 17. `npm run lint` and `npm run knip` pass. `npm run format:check` fails only on `plans/cleanup.md`, which comes from main as it is (not touched here).
+Full suite on the final tree (merged with main at f6df0b3): SQLite 518 passed + 1 skipped (the Postgres-only test); Postgres 519 passed, with `INTERPUNCT_CACHE_SWEEP_S=1 INTERPUNCT_CACHE_ACTIVE_S=1` as in CI. I ran Postgres 16 from Ubuntu here; CI uses 17. `npm run lint`, `npm run knip` and `npm run format:check` pass.
 
 ## Bot code changed
 
