@@ -58,6 +58,7 @@ describe("GuildState member counts", () => {
 		});
 		expect(state.memberCount("2")).toBe(5);
 		expect(state.size).toBe(2);
+		expect(state.shardOf("2")).toBe(0);
 		emit("GUILD_MEMBER_ADD", { guild_id: "2", user: { id: "7" } });
 		emit("GUILD_MEMBER_ADD", { guild_id: "2", user: { id: "8" } });
 		emit("GUILD_MEMBER_REMOVE", { guild_id: "2", user: { id: "7" } });

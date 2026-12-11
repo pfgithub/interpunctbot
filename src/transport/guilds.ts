@@ -285,6 +285,11 @@ export class GuildState {
 		return g ? [...g.roles].map(([id, r]) => ({ id, ...r })) : [];
 	}
 
+	/** The gateway shard the guild is on. */
+	shardOf(guildId: string): number | undefined {
+		return this.guilds.get(guildId)?.shard;
+	}
+
 	/** A channel or thread of a guild the bot is in. */
 	channel(channelId: string): ChannelView | undefined {
 		const c = this.channels.get(channelId);
