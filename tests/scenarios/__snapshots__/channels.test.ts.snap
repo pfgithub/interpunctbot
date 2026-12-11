@@ -1,0 +1,236 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`channel management > purge: more > the count must be a whole number > ip!purge -3 1`] = `
+[
+  "<@<user:owner>>, <:error:<id>> Message limit must be positive.",
+]
+`;
+
+exports[`channel management > purge: more > the count must be a whole number > ip!purge 1`] = `
+[
+  "<@<user:owner>>, <:error:<id>> Usage: \`ip!purge <message count>\`
+This command requires a number.
+
+More info\\: - Number Arg: \`ip!help /arg/number\` — Using Numbers in Commands
+> Command Help: <https://interpunct.info/help/channels/purge>
+> Error Details: <https://interpunct.info/arg/number/not-found>",
+]
+`;
+
+exports[`channel management > purge: more > the count must be a whole number > ip!purge 1.5 1`] = `
+[
+  "<@<user:owner>>, <:error:<id>> Message limit must be an integer.",
+]
+`;
+
+exports[`channel management > purge: more > the count must be a whole number > ip!purge 3 4 1`] = `
+[
+  "<@<user:owner>>, <:error:<id>> Usage: \`ip!purge <message count>\`
+Purge messages in a channel. Skips pinned messages.
+> Command Help: <https://interpunct.info/help/channels/purge>
+> Error Details: <https://interpunct.info/help/channels/purge>",
+]
+`;
+
+exports[`channel management > purge: more > the count must be a whole number > ip!purge many 1`] = `
+[
+  "<@<user:owner>>, <:error:<id>> Usage: \`ip!purge <message count>\`
+This command requires a number.
+
+More info\\: - Number Arg: \`ip!help /arg/number\` — Using Numbers in Commands
+> Command Help: <https://interpunct.info/help/channels/purge>
+> Error Details: <https://interpunct.info/arg/number/not-found>",
+]
+`;
+
+exports[`channel management > registers /purge, /slowmode and /spoiler with these options > purge 1`] = `
+{
+  "description": "Purge messages in a channel. Skips pinned messages.",
+  "name": "purge",
+  "options": [
+    {
+      "description": "Number of messages to purge",
+      "name": "count",
+      "required": true,
+      "type": 4,
+    },
+  ],
+  "type": 1,
+}
+`;
+
+exports[`channel management > registers /purge, /slowmode and /spoiler with these options > slowmode 1`] = `
+{
+  "description": "Configure slowmode",
+  "name": "slowmode",
+  "options": [
+    {
+      "description": "Set the slowmode for a channel to values that discord does not provide (such as 1 second, 45 minute…",
+      "name": "set",
+      "options": [
+        {
+          "description": "Channel to set slowmode in",
+          "name": "channel",
+          "required": true,
+          "type": 7,
+        },
+        {
+          "description": "How long to set slowmode. Min: 1s, Max: 6h",
+          "name": "duration",
+          "required": true,
+          "type": 3,
+        },
+      ],
+      "type": 1,
+    },
+  ],
+  "type": 1,
+}
+`;
+
+exports[`channel management > registers /purge, /slowmode and /spoiler with these options > spoiler 1`] = `
+{
+  "description": "Send an image as a spoiler, helpful for discord mobile users",
+  "name": "spoiler",
+  "options": [
+    {
+      "description": "The image will be uploaded as a spoiler",
+      "name": "image",
+      "required": true,
+      "type": 11,
+    },
+  ],
+  "type": 1,
+}
+`;
+
+exports[`channel management > removed and renamed commands > each notice > ip!channels spacing dash 1`] = `
+[
+  "<@<user:member>>, <:error:<id>> The command \`ip!channels spacing\` has been removed as part  of inter·punct bot version 3.0.
+
+Unfortunately, discord has removed the ability for bots to put spaces in channel names.	
+> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+]
+`;
+
+exports[`channel management > removed and renamed commands > each notice > ip!listroles 1`] = `
+[
+  "<@<user:member>>, <:error:<id>> The command \`ip!listRoles\` has been removed as part  of inter·punct bot version 3.0.
+
+3.0	
+> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+]
+`;
+
+exports[`channel management > removed and renamed commands > each notice > ip!settings 1`] = `
+[
+  "<@<user:member>>, <:error:<id>> \`settings\` has been renamed to \`help\` as part of Interpunct Bot 3.0. See \`help\` for more information. Join the support server in \`about\` if you have any issues.",
+]
+`;
+
+exports[`channel management > removed and renamed commands > each notice > ip!settings listroles 1`] = `
+[
+  "<@<user:member>>, <:error:<id>> The command \`ip!settings listroles\` has been removed as part  of inter·punct bot version 3.0.
+
+Discord now has a builtin way for you to get the ID of roles by right clicking a role in the Roles section of settings. Also, most interpunct commands will now accept a role name instead of ID.	
+> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+]
+`;
+
+exports[`channel management > removed and renamed commands > each notice > ip!settings lists 1`] = `
+[
+  "<@<user:member>>, <:error:<id>> \`settings lists\` has been renamed to \`lists [add/edit/remove]\` as part of Interpunct Bot 3.0. See \`help\` for more information. Join the support server in \`about\` if you have any issues.",
+]
+`;
+
+exports[`channel management > removed and renamed commands > each notice > ip!settings prefix ! 1`] = `
+[
+  "<@<user:member>>, <:error:<id>> Usage: \`ip!settings prefix\`
+depricated
+> Command Help: <https://interpunct.info/help/depricated/settings/prefix>
+> Error Details: <https://interpunct.info/help/depricated/settings/prefix>",
+]
+`;
+
+exports[`channel management > removed and renamed commands > each notice > ip!settings speedrun 1`] = `
+[
+  "<@<user:member>>, <:error:<id>> \`settings speedrun\` has been renamed to \`speedrun <add/remove/default>\` as part of Interpunct Bot 3.0. See \`help\` for more information. Join the support server in \`about\` if you have any issues.",
+]
+`;
+
+exports[`channel management > removed and renamed commands > help pages > ip!help channels spacing 1`] = `
+[
+  "<@<user:member>>,  == **channels spacing** ==
+Usage\\: \`ip!channels spacing\`
+
+removed
+
+**Full Help**: <https://interpunct.info/help/removed/channels-spacing?syntax=text>",
+]
+`;
+
+exports[`channel management > removed and renamed commands > help pages > ip!help settings prefix 1`] = `
+[
+  "<@<user:member>>,  == **set prefix** ==
+Usage\\: \`ip!set prefix <prefix>\`
+Permissions\\: You need Manage Server, or the bot manager role.
+
+Set the prefix for running commands. If you ever get stuck, you can always reset the prefix using <@<user:bot>> set prefix ip!
+
+**you**: ip!set prefix !
+**inter·punct** [BOT]: 
+> <:success:<id>> Prefix set to !
+> > Try it out with !test
+
+**Full Help**: <https://interpunct.info/help/settings/prefix?syntax=text>",
+]
+`;
+
+exports[`channel management > removed and renamed commands > help pages > ip!help spoiler 1`] = `
+[
+  "<@<user:member>>,  == **spoiler** ==
+Usage\\: \`ip!spoiler <message>\`
+Permissions\\: inter·punct needs Manage Messages.
+
+send a spoiler
+
+**Full Help**: <https://interpunct.info/help/depricated/spoiler?syntax=text>",
+]
+`;
+
+exports[`channel management > slowmode: more > argument errors 1`] = `
+[
+  "<@<user:owner>>, <:error:<id>> Usage: \`ip!slowmode set <#channel> <duration eg. 10h 5min>\`
+This command requires a duration, like 10 seconds or 1 hour.
+
+More info\\: - Duration Arg: \`ip!help /arg/duration\` — Using Durations in Commands
+> Command Help: <https://interpunct.info/help/channels/slowmode/set>
+> Error Details: <https://interpunct.info/arg/duration/not-found>",
+]
+`;
+
+exports[`channel management > slowmode: more > argument errors 2`] = `
+[
+  "<@<user:owner>>, <:error:<id>> Usage: \`ip!slowmode set <#channel> <duration eg. 10h 5min>\`
+This command requires a duration, like 10 seconds or 1 hour.
+
+More info\\: - Duration Arg: \`ip!help /arg/duration\` — Using Durations in Commands
+> Command Help: <https://interpunct.info/help/channels/slowmode/set>
+> Error Details: <https://interpunct.info/arg/duration/not-found>",
+]
+`;
+
+exports[`channel management > slowmode: more > argument errors 3`] = `
+[
+  "<@<user:owner>>, <:error:<id>> Usage: \`ip!slowmode set <#channel> <duration eg. 10h 5min>\`
+This command requires a channel. Mention a channel by typing # and selecting a channel, or use the channel ID.
+
+More info\\: - Channel Arg: \`ip!help /arg/channel\` — Using Channels in Commands
+> Command Help: <https://interpunct.info/help/channels/slowmode/set>
+> Error Details: <https://interpunct.info/arg/channel/not-found>",
+]
+`;
+
+exports[`channel management > spoiler (text command) > keeps the user's own spoiler marks, and works without text > ip!spoiler 1`] = `"<@<user:member>> sent a spoiler: "`;
+
+exports[`channel management > spoiler (text command) > keeps the user's own spoiler marks, and works without text > ip!spoiler a ||b|| c 1`] = `"<@<user:member>> sent a spoiler: a ||b|| c"`;
