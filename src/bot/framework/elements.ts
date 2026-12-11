@@ -257,8 +257,11 @@ export async function pressElement(
 	return await withLock(press.id, async () => {
 		const row = await ctx.elements.load(press.id);
 		if (!row) return answers(gone());
-		if (row.kind !== el.kind || row.stage !== press.stage)
+		if (row.kind !== el.kind || row.stage !== press.stage) {
+			// any press on a stored element keeps it alive, an older render's too
+			await ctx.elements.touch(press.id, ctx.now());
 			return answers(inactive());
+		}
 		const denied = await checkRequires(el.requires ?? {}, ctx, opts);
 		if (denied) return { responses: [userError(denied)], denied: true };
 		const result = await el.update(row.state, msg, ctx);

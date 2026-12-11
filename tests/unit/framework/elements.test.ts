@@ -210,7 +210,7 @@ describe("pressing", () => {
 		});
 	});
 
-	it("every press keeps the row alive (last_used)", async () => {
+	it("every press keeps the row alive (last_used), a stale one too", async () => {
 		const { knex, elements } = await memoryDb();
 		const ctx = testCtx({ elements, now: 99 });
 		const created = await counter.create(testCtx({ elements, now: 5 }), {
@@ -221,10 +221,23 @@ describe("pressing", () => {
 		await pressElement(counter, parseCustomId(say)!, ["x"], ctx, {
 			ownerIds: [],
 		});
-		const row: { last_used: number } = await knex("elements")
-			.where({ id })
-			.first();
-		expect(Number(row.last_used)).toBe(99);
+		const lastUsed = async () => {
+			const row: { last_used: number } = await knex("elements")
+				.where({ id })
+				.first();
+			return Number(row.last_used);
+		};
+		expect(await lastUsed()).toBe(99);
+		// a press on an older render, which is no longer active, too
+		const stale = `E|TESTCOUNT|${id.toString(36)}|7|a,1`;
+		await pressElement(
+			counter,
+			parseCustomId(stale)!,
+			[],
+			testCtx({ elements, now: 150 }),
+			{ ownerIds: [] },
+		);
+		expect(await lastUsed()).toBe(150);
 	});
 });
 
