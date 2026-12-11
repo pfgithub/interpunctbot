@@ -3,7 +3,7 @@
 import { durationFormat, uptimeFormat } from "../../../durationFormat";
 import { serverStartTime } from "../../../lib/errors";
 import { log } from "../../../log";
-import { processStats, type ProcessStats } from "../../../ShardHelper";
+import { processStats, type ProcessStats } from "../../../processStats";
 import {
 	arg,
 	command,

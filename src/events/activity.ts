@@ -5,7 +5,7 @@ import {
 } from "discord-api-types/v10";
 import { gateway, guildState } from "../../bot";
 import { listingToken } from "../config";
-import { getGuilds } from "../ShardHelper";
+import { getGuilds } from "../processStats";
 import { log } from "../log";
 import { production } from "../lib/errors";
 

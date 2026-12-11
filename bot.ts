@@ -1,7 +1,7 @@
 import { promises as fs } from "fs";
 import { GatewayIntentBits } from "discord-api-types/v10";
 import { reportRestart } from "./src/bot/features/debug/restart";
-import { initProcessStats } from "./src/ShardHelper";
+import { initProcessStats } from "./src/processStats";
 import { initializeTimedEvents } from "./src/lib/TimedEventsAt2";
 import { statePath } from "./src/paths";
 import { log } from "./src/log";

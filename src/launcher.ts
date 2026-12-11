@@ -33,7 +33,7 @@ if (!process.env.INTERPUNCT_EDGE_SOCKET_DIR) {
 const count = Math.max(1, +(process.env.INTERPUNCT_BOT_PROCESSES ?? 1) || 1);
 const children = new Set<ChildProcess>();
 const live = new Map<number, ChildProcess>();
-// ip!stats (src/ShardHelper.ts): a bot process asks for every process's numbers
+// ip!stats (src/processStats.ts): a bot process asks for every process's numbers
 type Collect = {
 	from: number;
 	id: number;
