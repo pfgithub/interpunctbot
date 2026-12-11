@@ -92,3 +92,56 @@ describe("gateway relay", () => {
 		await new Promise((r) => discord.server.close(r));
 	});
 });
+
+/**
+ * A Discord whose first GET /gateway/bot fails (a 404: REST doesn't retry it, and unlike a 401
+ * it doesn't drop the token), then answers.
+ */
+async function flakyDiscord() {
+	let calls = 0;
+	const server = http.createServer((req, res) => {
+		res.setHeader("content-type", "application/json");
+		if (calls++ === 0) {
+			res.statusCode = 404;
+			res.end(JSON.stringify({ message: "404: Not Found", code: 0 }));
+			return;
+		}
+		res.end(
+			JSON.stringify({
+				url: "wss://unused",
+				shards: 1,
+				session_start_limit: {
+					total: 1000,
+					remaining: 1000,
+					reset_after: 0,
+					max_concurrency: 1,
+				},
+			}),
+		);
+	});
+	await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+	const port = (server.address() as AddressInfo).port;
+	return { upstream: `http://127.0.0.1:${port}/api`, server };
+}
+
+describe("gateway relay, Discord failing once", () => {
+	it("KNOWN BUG: a failed shard count is kept, so every later hello fails too", async () => {
+		const discord = await flakyDiscord();
+		const { server } = createGatewayRelay({
+			token: "unused",
+			upstream: discord.upstream,
+			log: () => {},
+		});
+		await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+		const port = (server.address() as AddressInfo).port;
+
+		// the first hello fails: Discord didn't answer
+		expect(await hello(port).reply).toBe("closed");
+		// Discord answers now, but the edge keeps the failed answer
+		expect(await hello(port).reply).toBe("closed");
+
+		await new Promise((r) => server.close(r));
+		discord.server.closeAllConnections();
+		await new Promise((r) => discord.server.close(r));
+	});
+});
