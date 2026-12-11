@@ -11,7 +11,8 @@ Branch `claude/cleanup-B2.3`. All of `/play`, the game text commands and the cus
 5. **The port** (`91c6eb2`): `/play` and every game command; the old `buttongames/*` games, `fun/{goi,trivia,randomword}.ts`, `src/slash/play.ts`, libfancy's play command and its persistence, `Info.handleMessages` deleted.
 6. **Owner decisions:** `67a2546` calculator player check (KNOWN BUG 5 pinned, then fixed), `fb1d828` `/play calculator`, `d2e15be` battleship playable.
 7. **Restart tests** (`09bf430`): every element kind (`TTT CG PS2 CALC UTTT C4 CHK ITTT BTTL BSG BSB GOI RPS`) after a restart, the same with two bot processes, and the refused-answer pin below.
-8. **Metrics** (`d190b55`), **docs** (`fd16816`), merges of main, and `e98678e` (the games migration renamed from `20261211150000`, which main's reminders migration also uses).
+8. **Metrics** (`d190b55`), **docs** (`fd16816`), merges of main, `e98678e` and a later rename (the games migration, from `20261211150000`, which main's reminders migration also uses, to `20261211160100`, after G5's `20261211160000`).
+9. **After the review**: the reviewer's battleship placement fix merged; `onStale: "rerender"` (framework), then battleship's failed-edit pin and fix; trivia's timing pin and fix; retention's ordered batch.
 
 `fb1d828`, `09bf430` and `bedc513` fail `tests/scenarios/boot.test.ts` (its snapshot missed `/play calculator`); `7defac1` fixes the snapshot. Every other commit passes.
 
@@ -23,15 +24,27 @@ Branch `claude/cleanup-B2.3`. All of `/play`, the game text commands and the cus
 - `/play trivia` answers ✓ once the question has been fetched (it answered after 200 ms before, whether or not the question came).
 - `/play` registers in a different place in the slash sync order.
 - Docs text: every game command and `/help/games` follow `plans/docs-content.md`, with battleship on the page; RPS has `/help/fun/rock_paper_scissors`. The usage help shown for extra words after a game's name changes with it.
+- Small differences on the wire, none visible to users (found in the review, not named in their commits):
+    - The `/play` subcommands no longer carry `default_member_permissions: null` (Discord ignores the field on subcommands).
+    - `boo_btn`'s ephemeral dropdown has the custom_id `#0#dropdown` instead of `dropdown` (no handler existed for either).
+    - `TESTSAFEMODE`'s re-rendered buttons number their `#n#` position prefixes from 0 (`#0#`, `#1#` instead of `#2#`, `#3#`).
+    - A malformed `GAME` id (a stage that isn't a number, or no name part) answers "This button is no longer active." instead of "This game no longer exists." Only a hand-made id reaches it.
+    - Every framework answer sends `allowed_mentions: { parse: [], roles: [], users: [] }` where the old code sent `{ parse: [] }`. Both mean no pings.
+- A press on battleship's public message after it couldn't be edited redraws it at the game's current state (and, as a side effect, so does the losing press of two at once), instead of "This button is no longer active.".
 - Everything else (every embed, button, error and message) is byte-identical, checked by the wire snapshot that ran before and after.
 
 ## Bugs fixed
 
 - Known bug 5 (anyone could press someone's calculator), fixed after a KNOWN BUG pin.
+- From the review (`plans/progress/review-B2.3.md`), each pinned as a KNOWN BUG, then fixed:
+    - A forged battleship custom_id could place a ship on one square or with gaps (the reviewer's `b25e237`, `d1f242a`).
+    - Battleship's public message stayed a stage behind after a failed edit, so nobody could open a board or give up from it. The game element now uses the framework's `onStale: "rerender"`: a press on that message redraws it, and the next press acts.
+    - Trivia's 20 s started before the bot added the four answer reactions, so players got less time than "Time Left" said (none, with slow enough reactions). As on main, the 20 s now start after the reactions and the first edit.
+- Retention's purge batch is ordered by id, so the abandoned-games count and the delete see the same rows.
 
 ## Found, not fixed
 
-- **A refused answer leaves the game advanced.** If Discord refuses the update after a press (the stage compare-and-set already stored the new state), the message keeps the old buttons, and they say "This button is no longer active." Pinned in `games-restart.test.ts`. The old code had the same order (store, then answer).
+- **A refused answer leaves the game advanced.** If Discord refuses the update after a press (the stage compare-and-set already stored the new state), the message keeps the old buttons, and they say "This button is no longer active." Pinned in `games-restart.test.ts`. Main's code answered first, then stored, but its `InteractionHelper.sendInitial` swallows a refused answer (10062) and the store runs anyway, so main ends in the same state: the review ran this test against main's code and got the same answer.
 - Trivia works in DMs where it can't remove reactions (as before).
 
 ## Metrics
