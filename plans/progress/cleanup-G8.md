@@ -65,9 +65,10 @@ _Branch `claude/cleanup-G8`. `plans/framework.md` §3.3, group G8: `/purge`, `/s
 
 ## Checks
 
-- `npm test`: 641 passed on SQLite and on Postgres 16 (`TEST_PG_URL`, local server, `INTERPUNCT_CACHE_SWEEP_S=1 INTERPUNCT_CACHE_ACTIVE_S=1`), after merging `main` at `5df5280`. Before the merge, 578 on SQLite at the docs commit; every port/fix commit ran the full suite, framework-only commits ran the unit tests and type-check (they add unused code; the next full run covered them). The help-lookup commit was checked in a separate worktree.
+- `npm test`: 671 passed on SQLite and on Postgres 16 (`TEST_PG_URL`, local server, `INTERPUNCT_CACHE_SWEEP_S=1 INTERPUNCT_CACHE_ACTIVE_S=1`), after merging `main` at `b213799` (B2.2, B3, G7, F1). One SQLite run before the last fixes had `timed-events.test.ts` "purges completed events older than 7 days" fail once under load; it passed alone twice and in the next full runs.
+- Every port and fix commit ran the full suite; framework-only commits (unused code until the port) ran the unit tests and the type-check. The help-lookup commit was checked in a separate worktree.
 - `npm run lint`, `npm run knip`, `npm run format:check`: clean.
-- `node built --gen-docs`: generates 224 pages (it failed after the port commit, fixed by `9530aa6`).
+- `node built --gen-docs`: 224+ pages, no missing links (it failed after the port commit until `9530aa6`).
 
 ## Follow-ups
 
