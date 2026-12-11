@@ -137,3 +137,4 @@ Every known bug found so far gets fixed, each by the task that owns the code: pi
 20. Text argument "2 days 3 things" drops the 3 — framework (B2.1 or a framework task)
 21. Duration suggestions for "1h 2" drop the "1h" — B2.1
 22. `Database.addError` is a no-op called four times: remove — C0 (index.ts split) or D1
+- `tests/scenarios/data-deletion.test.ts` "rejoining before the delay cancels the deletion" timed out (20 s) once on Postgres under full-suite load; passed alone (B1 review). Same file as the A4 note.
