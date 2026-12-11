@@ -57,6 +57,7 @@ export type FakeRole = {
 	permissions: bigint;
 	position: number;
 	/** anyone may @mention it */ mentionable?: boolean;
+	/** an integration's role (a bot's own, the booster role) */ managed?: boolean;
 };
 export type FakeOverwrite = {
 	id: string;
@@ -426,7 +427,7 @@ function roleToApi(r: FakeRole) {
 		unicode_emoji: null,
 		position: r.position,
 		permissions: r.permissions.toString(),
-		managed: false,
+		managed: r.managed ?? false,
 		mentionable: r.mentionable ?? false,
 		flags: 0,
 	};

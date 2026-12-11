@@ -34,6 +34,8 @@ type Role = {
 	permissions: bigint;
 	position: number;
 	mentionable: boolean;
+	/** an integration's role (a bot's own, the booster role): nobody can give it */
+	managed: boolean;
 };
 /** A permission overwrite: type 0 a role, 1 a member. */
 export type Overwrite = {
@@ -86,6 +88,8 @@ export type RoleView = {
 	position: number;
 	permissions: bigint;
 	mentionable: boolean;
+	/** an integration's role (a bot's own, the booster role): nobody can give it */
+	managed: boolean;
 };
 
 type ChannelPayload = {
@@ -103,6 +107,7 @@ function roleOf(r: APIRole): Role {
 		permissions: BigInt(r.permissions),
 		position: r.position,
 		mentionable: r.mentionable,
+		managed: !!r.managed,
 	};
 }
 function emojiIds(list: readonly { id: string | null }[] | undefined) {
