@@ -1,5 +1,5 @@
 # Monthly nixpkgs bump (security fixes; plans/deploy-runbook.md, "Updates"). Runs
-# `nix flake update nixpkgs`, builds the bot and both host configurations and runs the NixOS
+# `nix flake update nixpkgs`, builds the bot and the host configuration and runs the NixOS
 # VM tests, then pushes the new flake.lock as a commit on a branch `flake-update/<date>`.
 # Never to main: review it, merge it, then deploy (Actions → Deploy).
 name: Update nixpkgs
@@ -43,7 +43,6 @@ jobs:
                   nix build -L --no-link \
                       .#checks.x86_64-linux.package \
                       .#checks.x86_64-linux.host \
-                      .#checks.x86_64-linux.host-test \
                       .#nixosConfigurations.interpunct.config.system.build.toplevel
                   # the VM tests need KVM (GitHub's Linux runners have it)
                   nix build -L --no-link .#checks.x86_64-linux.vm .#checks.x86_64-linux.deploy
@@ -57,6 +56,6 @@ jobs:
                   git commit -qm "Update nixpkgs ($(date -u +%Y-%m-%d))" flake.lock
                   git push origin "$branch"
                   {
-                      echo "Pushed \`$branch\`: package, host configurations and VM tests build. Review and merge it, then deploy."
+                      echo "Pushed \`$branch\`: package, host configuration and VM tests build. Review and merge it, then deploy."
                       echo "Compare: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/compare/main...${branch}"
                   } >> "$GITHUB_STEP_SUMMARY"

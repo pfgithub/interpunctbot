@@ -25,20 +25,34 @@
 # Memory budget (8 GB host, 10 shards): Prometheus ~150–300 MB for the ~10k series here,
 # Grafana ~100–150 MB, Alertmanager and the two exporters ~20–40 MB each: about 0.4–0.5 GB in
 # all. MemoryMax caps below keep a misbehaving component from eating into the bot.
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
-  inherit (lib) mkOption mkEnableOption mkIf types;
+  inherit (lib)
+    mkOption
+    mkEnableOption
+    mkIf
+    types
+    ;
   cfg = config.interpunct.monitoring;
   bot = config.services.interpunct;
   secrets = bot.secretsDir;
   grafanaPort = 3000;
+  prometheusPort = 9090;
+  alertmanagerPort = 9093;
   url = "https://${cfg.domain}${cfg.path}/";
   # one metrics target per bot process (src/metrics.ts, port metricsPort + process index)
   botProcesses = lib.genList (i: i) bot.edge.botProcesses;
   # nix/agent-access.nix serves the same site and already answers 404 for everything else
-  sharedWithAgentAccess = config.interpunct ? agentAccess
-    && config.interpunct.agentAccess.enable && config.interpunct.agentAccess.domain == cfg.domain;
+  sharedWithAgentAccess =
+    config.interpunct ? agentAccess
+    && config.interpunct.agentAccess.enable
+    && config.interpunct.agentAccess.domain == cfg.domain;
 in
 {
   options.interpunct.monitoring = {
@@ -106,13 +120,22 @@ in
   };
 
   config = mkIf cfg.enable {
-    assertions = map (p: {
-      assertion = !(lib.hasPrefix builtins.storeDir p);
-      message = "interpunct.monitoring: secret path ${p} is in the Nix store (world-readable).";
-    }) [ cfg.gateKeyFile cfg.discordWebhookFile ] ++ [{
-      assertion = !config.networking.nftables.enable;
-      message = "interpunct.monitoring: Grafana's egress rule is written for the iptables firewall.";
-    }];
+    assertions =
+      map
+        (p: {
+          assertion = !(lib.hasPrefix builtins.storeDir p);
+          message = "interpunct.monitoring: secret path ${p} is in the Nix store (world-readable).";
+        })
+        [
+          cfg.gateKeyFile
+          cfg.discordWebhookFile
+        ]
+      ++ [
+        {
+          assertion = !config.networking.nftables.enable;
+          message = "interpunct.monitoring: Grafana's egress rule is written for the iptables firewall.";
+        }
+      ];
 
     services.interpunct.metricsPort = cfg.metricsPort;
     services.interpunct.edge.metricsPort = cfg.edgeMetricsPort;
@@ -121,7 +144,7 @@ in
     services.prometheus = {
       enable = true;
       listenAddress = "127.0.0.1";
-      port = 9090;
+      port = prometheusPort;
       retentionTime = cfg.retention;
       extraFlags = [
         "--storage.tsdb.retention.size=2GB"
@@ -137,7 +160,9 @@ in
         evaluation_interval = cfg.scrapeInterval;
       };
       ruleFiles = [ ./monitoring/alerts.yml ];
-      alertmanagers = [{ static_configs = [{ targets = [ "127.0.0.1:9093" ]; }]; }];
+      alertmanagers = [
+        { static_configs = [ { targets = [ "127.0.0.1:${toString alertmanagerPort}" ]; } ]; }
+      ];
       scrapeConfigs = [
         {
           job_name = "interpunct";
@@ -148,21 +173,25 @@ in
           }) botProcesses;
         }
         {
-        # the edge (src/edge/metrics.ts): refusals, per-shard status, reconnects, backpressure
-        job_name = "interpunct-edge";
-        static_configs = [{ targets = [ "127.0.0.1:${toString cfg.edgeMetricsPort}" ]; }];
-      }
+          # the edge (src/edge/metrics.ts): refusals, per-shard status, reconnects, backpressure
+          job_name = "interpunct-edge";
+          static_configs = [ { targets = [ "127.0.0.1:${toString cfg.edgeMetricsPort}" ]; } ];
+        }
         {
           job_name = "node";
-          static_configs = [{ targets = [ "127.0.0.1:${toString config.services.prometheus.exporters.node.port}" ]; }];
+          static_configs = [
+            { targets = [ "127.0.0.1:${toString config.services.prometheus.exporters.node.port}" ]; }
+          ];
         }
         {
           job_name = "postgres";
-          static_configs = [{ targets = [ "127.0.0.1:${toString config.services.prometheus.exporters.postgres.port}" ]; }];
+          static_configs = [
+            { targets = [ "127.0.0.1:${toString config.services.prometheus.exporters.postgres.port}" ]; }
+          ];
         }
         {
           job_name = "prometheus";
-          static_configs = [{ targets = [ "127.0.0.1:9090" ]; }];
+          static_configs = [ { targets = [ "127.0.0.1:${toString prometheusPort}" ]; } ];
         }
       ];
 
@@ -189,7 +218,7 @@ in
       alertmanager = {
         enable = true;
         listenAddress = "127.0.0.1";
-        port = 9093;
+        port = alertmanagerPort;
         # no HA cluster: don't open the gossip port (0.0.0.0:9094 by default)
         extraFlags = [ "--cluster.listen-address=" ];
         configuration = {
@@ -200,19 +229,25 @@ in
             group_interval = "5m";
             repeat_interval = "6h";
           };
-          receivers = [{
-            name = "discord";
-            discord_configs = [{
-              webhook_url_file = "/run/credentials/alertmanager.service/discord_webhook";
-              send_resolved = true;
-            }];
-          }];
+          receivers = [
+            {
+              name = "discord";
+              discord_configs = [
+                {
+                  webhook_url_file = "/run/credentials/alertmanager.service/discord_webhook";
+                  send_resolved = true;
+                }
+              ];
+            }
+          ];
           # a critical alert silences the warnings with the same name/shard
-          inhibit_rules = [{
-            source_matchers = [ "severity=critical" ];
-            target_matchers = [ "severity=warning" ];
-            equal = [ "shard" ];
-          }];
+          inhibit_rules = [
+            {
+              source_matchers = [ "severity=critical" ];
+              target_matchers = [ "severity=warning" ];
+              equal = [ "shard" ];
+            }
+          ];
         };
       };
     };
@@ -237,8 +272,15 @@ in
       description = "Create Grafana's admin password and secret key if missing";
       before = [ "grafana.service" ];
       requiredBy = [ "grafana.service" ];
-      path = [ pkgs.coreutils pkgs.openssl ];
-      serviceConfig = { Type = "oneshot"; RemainAfterExit = true; UMask = "0077"; };
+      path = [
+        pkgs.coreutils
+        pkgs.openssl
+      ];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        UMask = "0077";
+      };
       script = ''
         install -d -m 0700 ${secrets}
         for f in grafana-admin-password grafana-secret-key; do
@@ -253,7 +295,7 @@ in
 
     services.grafana = {
       enable = true;
-      # Grafana 13 no longer bundles the Prometheus datasource: it is a plugin, normally
+      # Grafana 13 doesn't bundle the Prometheus datasource: it is a plugin, normally
       # downloaded at start ("preinstalled"), which is off here (plugins.preinstall_disabled).
       # Without it every panel says "Datasource prometheus was not found". The Nix-packaged
       # plugin also makes the plugin directory read-only (no installs at runtime).
@@ -315,25 +357,29 @@ in
         enable = true;
         datasources.settings = {
           apiVersion = 1;
-          datasources = [{
-            name = "Prometheus";
-            uid = "prometheus";
-            type = "prometheus";
-            access = "proxy";
-            url = "http://127.0.0.1:9090";
-            isDefault = true;
-            editable = false;
-            jsonData.timeInterval = cfg.scrapeInterval;
-          }];
+          datasources = [
+            {
+              name = "Prometheus";
+              uid = "prometheus";
+              type = "prometheus";
+              access = "proxy";
+              url = "http://127.0.0.1:${toString prometheusPort}";
+              isDefault = true;
+              editable = false;
+              jsonData.timeInterval = cfg.scrapeInterval;
+            }
+          ];
         };
         dashboards.settings = {
           apiVersion = 1;
-          providers = [{
-            name = "interpunct";
-            type = "file";
-            allowUiUpdates = false;
-            options.path = ./monitoring/dashboards;
-          }];
+          providers = [
+            {
+              name = "interpunct";
+              type = "file";
+              allowUiUpdates = false;
+              options.path = ./monitoring/dashboards;
+            }
+          ];
         };
       };
     };
@@ -365,26 +411,33 @@ in
     # ports, exporters, Postgres over TCP or anything else). Replies to Caddy are unaffected.
     networking.firewall.extraCommands = ''
       iptables -w -A OUTPUT -m owner --uid-owner grafana -m conntrack --ctstate NEW \
-        -d 127.0.0.1 -p tcp --dport 9090 -j ACCEPT
+        -d 127.0.0.1 -p tcp --dport ${toString prometheusPort} -j ACCEPT
       iptables -w -A OUTPUT -m owner --uid-owner grafana -m conntrack --ctstate NEW -j REJECT
       ip6tables -w -A OUTPUT -m owner --uid-owner grafana -m conntrack --ctstate NEW -j REJECT
     '';
     networking.firewall.extraStopCommands = ''
       iptables -w -D OUTPUT -m owner --uid-owner grafana -m conntrack --ctstate NEW \
-        -d 127.0.0.1 -p tcp --dport 9090 -j ACCEPT 2>/dev/null || true
+        -d 127.0.0.1 -p tcp --dport ${toString prometheusPort} -j ACCEPT 2>/dev/null || true
       iptables -w -D OUTPUT -m owner --uid-owner grafana -m conntrack --ctstate NEW -j REJECT 2>/dev/null || true
       ip6tables -w -D OUTPUT -m owner --uid-owner grafana -m conntrack --ctstate NEW -j REJECT 2>/dev/null || true
     '';
 
     # The postgres exporter's role: pg_monitor only, read-only, few connections.
-    services.postgresql.ensureUsers = [{ name = "postgres-exporter"; }];
+    services.postgresql.ensureUsers = [ { name = "postgres-exporter"; } ];
     systemd.services.interpunct-pg-monitor-role = {
       description = "Grant pg_monitor to the postgres exporter's role";
-      after = [ "postgresql-setup.service" "postgresql.service" ];
+      after = [
+        "postgresql-setup.service"
+        "postgresql.service"
+      ];
       requires = [ "postgresql.service" ];
       wantedBy = [ "multi-user.target" ];
       before = [ "prometheus-postgres-exporter.service" ];
-      serviceConfig = { Type = "oneshot"; RemainAfterExit = true; User = "postgres"; };
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        User = "postgres";
+      };
       path = [ config.services.postgresql.package ];
       script = ''
         psql -v ON_ERROR_STOP=1 -d postgres <<'SQL'
@@ -400,9 +453,20 @@ in
       wants = [ "interpunct-pg-monitor-role.service" ];
     };
     # Prometheus and the exporters: no view of the bot's secrets or state either.
-    systemd.services.prometheus.serviceConfig.InaccessiblePaths = [ "-${secrets}" "-/var/lib/interpunct" "-/run/postgresql" ];
-    systemd.services.prometheus-node-exporter.serviceConfig.InaccessiblePaths = [ "-${secrets}" "-/var/lib/private" "-/run/postgresql" ];
-    systemd.services.prometheus-postgres-exporter.serviceConfig.InaccessiblePaths = [ "-${secrets}" "-/var/lib/private" ];
+    systemd.services.prometheus.serviceConfig.InaccessiblePaths = [
+      "-${secrets}"
+      "-/var/lib/interpunct"
+      "-/run/postgresql"
+    ];
+    systemd.services.prometheus-node-exporter.serviceConfig.InaccessiblePaths = [
+      "-${secrets}"
+      "-/var/lib/private"
+      "-/run/postgresql"
+    ];
+    systemd.services.prometheus-postgres-exporter.serviceConfig.InaccessiblePaths = [
+      "-${secrets}"
+      "-/var/lib/private"
+    ];
 
     # ---- Caddy: the key gate -------------------------------------------------------------
     services.caddy = {
@@ -460,6 +524,9 @@ in
     # "-": optional; without it the placeholder is empty and the gate refuses everything
     systemd.services.caddy.serviceConfig.EnvironmentFile = [ "-${cfg.gateKeyFile}" ];
 
-    networking.firewall.allowedTCPPorts = [ 80 443 ];
+    networking.firewall.allowedTCPPorts = [
+      80
+      443
+    ];
   };
 }

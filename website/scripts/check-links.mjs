@@ -77,11 +77,10 @@ for (const [from, to] of Object.entries(redirects)) {
 }
 
 // 3. every docs page the bot can link to ("Full Help" links, error docs)
-for (const p of JSON.parse(
+const botPages = JSON.parse(
 	readFileSync(path.join(here, "../src/generated/bot-pages.json"), "utf-8"),
-)) {
-	check(p, "bot-pages.json");
-}
+);
+for (const p of botPages) check(p, "bot-pages.json");
 
 // 4. interpunct.info URLs and docs paths written in the bot's source
 const stripComments = (s) =>
@@ -100,14 +99,7 @@ const NOT_LINKS = new Set([
 	"/errors/ipscript/channel-not-text-channel",
 	"/help/postmsg", // KNOWN: src/RequestManager.ts shows its usage page, which doesn't exist (postmsg is unused)
 ]);
-const pages = new Set(
-	JSON.parse(
-		readFileSync(
-			path.join(here, "../src/generated/bot-pages.json"),
-			"utf-8",
-		),
-	),
-);
+const pages = new Set(botPages);
 for (const file of sources) {
 	const src = stripComments(readFileSync(file, "utf-8"));
 	const rel = path.relative(repo, file);

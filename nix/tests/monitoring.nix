@@ -7,7 +7,7 @@
 # Needs KVM, or --option system-features "nixos-test kvm" for slow TCG emulation.
 { self }:
 
-{ pkgs, lib, ... }:
+{ pkgs, ... }:
 
 let
   key = "0123456789abcdef0123456789abcdef-test-key";
@@ -16,7 +16,10 @@ in
   name = "interpunct-monitoring";
 
   nodes.machine = { config, ... }: {
-    imports = [ self.nixosModules.interpunct self.nixosModules.monitoring ];
+    imports = [
+      self.nixosModules.interpunct
+      self.nixosModules.monitoring
+    ];
     virtualisation.memorySize = 2048;
     virtualisation.cores = 2;
 
@@ -31,7 +34,10 @@ in
       domain = "localhost";
     };
     services.caddy.globalConfig = "skip_install_trust";
-    environment.systemPackages = [ config.services.postgresql.package pkgs.curl ];
+    environment.systemPackages = [
+      config.services.postgresql.package
+      pkgs.curl
+    ];
   };
 
   testScript = ''
