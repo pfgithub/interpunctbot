@@ -141,7 +141,13 @@ export async function handleInteraction(
 			roles: i.member?.roles ?? [],
 		});
 		try {
-			await autocomplete(target.command, target.options, ctx, responder);
+			await autocomplete(
+				target.command,
+				target.options,
+				ctx,
+				runtime.ownerIds,
+				responder,
+			);
 		} catch (e) {
 			// no answer: Discord shows no suggestions
 			runtime.reportError(guildId ?? "0", sourceOf(target), e, {
@@ -411,10 +417,16 @@ async function sendResponse(
 
 const AUTOCOMPLETE_MAX = 25;
 
+/**
+ * Suggestions while an option is typed; none for someone the command would refuse (they
+ * may show what the command reads, e.g. /autodelete remove lists the rules). The bot's own
+ * permissions aren't checked: they don't decide who may see anything.
+ */
 async function autocomplete(
 	cmd: Command,
 	options: Option[],
 	ctx: Ctx,
+	ownerIds: readonly string[],
 	responder: Responder,
 ): Promise<void> {
 	const focused = options.find((o) => "focused" in o && o.focused);
@@ -424,9 +436,13 @@ async function autocomplete(
 		focused?.type !== d.ApplicationCommandOptionType.String
 	)
 		return; // no answer: Discord shows nothing
-	const choices = (await a.autocomplete(focused.value, ctx))
-		.filter((c) => !!c.name.trim())
-		.slice(0, AUTOCOMPLETE_MAX);
+	const { bot: _bot, ...who } = cmd.requires;
+	const denied = await checkRequires(who, ctx, { ownerIds });
+	const choices = denied
+		? []
+		: (await a.autocomplete(focused.value, ctx))
+				.filter((c) => !!c.name.trim())
+				.slice(0, AUTOCOMPLETE_MAX);
 	await responder.sendRaw({
 		type: d.InteractionResponseType.ApplicationCommandAutocompleteResult,
 		data: { choices },

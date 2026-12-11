@@ -290,47 +290,28 @@ export type Feature = {
 
 ### 2.3 Declaring a command
 
-All of `/autodelete` moves in B2.1. Its text command today is a different command (`autodelete add <duration> <mode> <target>`, other permissions), so the port keeps the slash commands only (`text: false`) and the old text command stays until G1 ports the text group. `autodelete add channel`:
+All of `/autodelete` moved in B2.1 (`src/bot/features/autodelete/`). Its text command is a different command (`autodelete add <duration> <mode> <target>`, other permissions), so the port has the slash commands only (`text: false`) and the old text command stays until G1 ports the text group. `autodelete add channel`, as built:
 
 ```ts
 // src/bot/features/autodelete/commands.ts
-import { command, arg, md, reply, fail } from "../../framework";
-import { addRule, ruleConfirmation } from "./rules";
-
-export const addChannel = command({
+const addChannel = command({
 	name: "autodelete add channel", // slash: /autodelete add channel
 	text: false, // `ip!autodelete add …` stays the old router's until G1
+	// the help pages at these paths are the text commands': only a slash description
 	docs: {
-		path: "/help/autodelete/add/channel",
-		usage: "autodelete add channel {Required|{Channel|channel}} {Required|{Duration}}",
+		page: false,
 		description:
-			"Automatically remove messages in a channel after a certain time period",
-		examples: [],
-	},
-	args: {
-		channel: arg.channel({
-			description: "Channel to delete messages in",
-			types: [ChannelType.GuildText, ChannelType.GuildVoice],
-		}),
-		time: arg.duration({
-			description: "How long until the message gets removed?",
-		}),
-	},
-	requires: {
-		guild: true,
-		runner: ["manage_bot"], // + libfancy's own Manage Messages wording: see B2.1
-		bot: { in: "channel", perms: ["manage_messages"] }, // in the `channel` argument
+			"Delete every message in a channel a set time after it's sent.",
 	},
 	errorStyle: "fancy", // `× Error:` as libfancy answered
-	async run(ctx, { channel, time }) {
-		const id = await addRule(ctx, {
-			type: "channel",
-			channel: channel.id,
-			duration: time,
-		});
-		if (id === "limit") return fail(limitText(ctx.guild!.id));
-		return reply(ruleConfirmation(time, id), { visibility: "public" });
+	args: { channel: ruleChannel(), time: timeArg() },
+	requires: {
+		guild: true,
+		runner: ["manage_bot", "manage_messages"], // Manage Messages server-wide
+		bot: { in: "channel", perms: ["manage_messages"] }, // in the `channel` argument
 	},
+	run: (ctx, { channel, time }) =>
+		add(ctx, { type: "channel", channel: channel.id, duration: time }),
 });
 ```
 
@@ -338,11 +319,12 @@ export const addChannel = command({
 - `text: { requires }`: where today's text and slash forms check different things, a port keeps both; unifying them is a pinned, reported behaviour change in the group's own commit.
 - `run(ctx, args)` returns a `Response` (2.6). `fail(text)` is a `UserError` response (2.9).
 - The text path parses args positionally from the message; the slash path reads options by name. The same `run` serves both, through `runCommand`.
-- `requires` replaces both `perms` and every hand-copied check. The prefix/role/user/textonly variants become one helper that returns the `command()` values (their files differ only in the arg and rule fields; inventory 1.2).
+- `requires` replaces both `perms` and every hand-copied check. The five add variants share their requirement and their answer (`add(ctx, rule)`); each is a short `command()`.
+- `docs: { page: false, description }`: a slash-only command whose help is another page (needs `text: false` and `errorStyle: "fancy"`, whose argument errors don't link a page).
 
 ### 2.4 Arguments
 
-Each kind in `args.ts` has: the slash option it produces (type, `channel_types`, autocomplete), a text parser over the remaining string (ported from `argumentparser.ts`, resolving against `GuildState`), the value type, and the `/arg/*` docs page used in its error. B1 has `channel({types})`, `role`, `user`, `word`, `words` (rest of line; must be last), `duration` (with libfancy's autocomplete suggestions) and `optional(kind)` (`T | undefined`; no required argument after an optional one). Ports add what they need: `member` (user + roles: interaction data or a REST fetch), `roles` (many), `emoji`, `integer`, `number`, `enum`, `backtick`, `message` (link or id, fetched over REST), `attachment` (slash only), fuzzy role matching (with A4's replacement for fuse.js).
+Each kind in `args.ts` has: the slash option it produces (type, `channel_types`, autocomplete), a text parser over the remaining string (ported from `argumentparser.ts`, resolving against `GuildState`), the value type, and the `/arg/*` docs page used in its error. B1 has `channel({types})`, `role`, `user`, `word`, `words` (rest of line; must be last when there is a text form), `duration` (with libfancy's autocomplete suggestions) and `optional(kind)` (`T | undefined`; no required argument after an optional one). B2.1 added `refine(kind, { parse, error })` (the value parsed further; `undefined` is an argument error), e.g. the rule number at the start of `/autodelete remove`'s option. Autocomplete answers no choices to someone the command's `requires` (all but `bot`) refuses. Ports add what they need: `member` (user + roles: interaction data or a REST fetch), `roles` (many), `emoji`, `integer`, `number`, `enum`, `backtick`, `message` (link or id, fetched over REST), `attachment` (slash only), fuzzy role matching (with A4's replacement for fuse.js).
 
 - Per-command validation (`purge` 1-100, `slowmode` range) is `fail()` in `run`, or a `postprocess` option on the kind when a second command needs the same.
 - Text parse errors keep today's message: usage line, the arg error page's summary, "Command Help" and "Error Details" links (`argumentparser.ts:670-700`; a B1 scenario test pins an old-router error next to a framework one); result `usage`. Slash errors: the same text for "router" style, libfancy's `error in argument [m]: m` for "fancy".
@@ -355,8 +337,11 @@ Each kind in `args.ts` has: the slash option it produces (type, `channel_types`,
 type Requires = {
 	guild?: true; // "This command cannot be used in a PM"
 	fun?: true; // guild has fun enabled (messages.fun.fun_disabled)
-	runner?: RunnerPerm[]; // manage_bot | manage_channels | manage_emoji | manage_messages_here | ban_members | bot_owner
-	bot?: BotPerm[] | { in: ArgName; perms: BotPerm[] }; // here, or in a channel argument
+	runner?: RunnerPerm[]; // manage_bot | manage_channels | manage_emoji | manage_messages (server-wide) | manage_messages_here | ban_members | bot_owner
+	bot?:
+		| BotPerm[] // here
+		| { in: ArgName; perms: BotPerm[] } // in a channel argument
+		| { guildWide: true; perms: BotPerm[] }; // in the server (commands acting on every channel)
 	textOnly?: true; // replaces raw_message, until the command gets a slash form
 };
 ```

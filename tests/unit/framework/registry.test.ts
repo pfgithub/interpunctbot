@@ -63,6 +63,19 @@ describe("commands", () => {
 				run,
 			}),
 		).toThrow(/must be last/);
+		// only text reads arguments in order
+		expect(() =>
+			command({
+				name: "x",
+				docs,
+				args: {
+					rest: arg.words({ description: "" }),
+					w: arg.word({ description: "" }),
+				},
+				text: false,
+				run,
+			}),
+		).not.toThrow();
 		expect(() =>
 			command({
 				name: "x",
@@ -222,5 +235,41 @@ describe("docs", () => {
 			runner: ["manage_bot", "manage_messages_thischannel"],
 			bot: ["manage_messages"],
 		});
+	});
+
+	it("a slash-only command may have no help page of its own", () => {
+		const noPage = { page: false as const, description: "List rules" };
+		const list = command({
+			name: "autodelete list",
+			docs: noPage,
+			args: {},
+			text: false,
+			errorStyle: "fancy",
+			run,
+		});
+		expect(docsPath(list)).toBeUndefined();
+		expect(() => helpData(list)).toThrow(/no help page/);
+		const payload = slashPayloads(
+			new Registry([
+				{ name: "f", commands: [list], slashGroups: groups },
+			]),
+			(dg) => dg,
+		).get("autodelete");
+		expect(payload?.options[0]).toMatchObject({
+			description: "List rules",
+		});
+		// a text command or router-style errors need the page
+		expect(() =>
+			command({
+				name: "x",
+				docs: noPage,
+				args: {},
+				errorStyle: "fancy",
+				run,
+			}),
+		).toThrow(/without a help page/);
+		expect(() =>
+			command({ name: "x", docs: noPage, args: {}, text: false, run }),
+		).toThrow(/without a help page/);
 	});
 });

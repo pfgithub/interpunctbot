@@ -890,6 +890,10 @@ export class FakeDiscord extends EventEmitter {
 		const cmd = [...this.registeredCommands.values()].find(
 			(c) => c.name === name,
 		);
+		resolved ??= this.resolvedFor(
+			this.guilds.get(channel.guild_id)!,
+			options,
+		);
 		const interaction = {
 			...this.interactionBase(2, channel, user),
 			data: {
@@ -902,6 +906,57 @@ export class FakeDiscord extends EventEmitter {
 		};
 		this.dispatch("INTERACTION_CREATE", interaction);
 		return interaction;
+	}
+
+	/**
+	 * What Discord sends as `data.resolved` for the user, channel and role options in an
+	 * option tree; undefined if there are none.
+	 */
+	private resolvedFor(guild: FakeGuild, options: unknown[]) {
+		const users: Record<string, unknown> = {};
+		const members: Record<string, unknown> = {};
+		const channels: Record<string, unknown> = {};
+		const roles: Record<string, unknown> = {};
+		let found = false;
+		const walk = (opts: unknown[]) => {
+			for (const o of opts as {
+				type: number;
+				value?: unknown;
+				options?: unknown[];
+			}[]) {
+				if (o.options) walk(o.options);
+				const id = String(o.value);
+				if (o.type === 6) {
+					const m = guild.members.get(id);
+					if (!m) continue;
+					users[id] = m.user;
+					const { user: _u, ...member } = memberToApi(m);
+					members[id] = member;
+				} else if (o.type === 7) {
+					const c = this.channels.get(id);
+					if (!c) continue;
+					channels[id] = {
+						id: c.id,
+						type: c.type,
+						name: c.name,
+						permissions: ALL_PERMISSIONS.toString(),
+					};
+				} else if (o.type === 8) {
+					const r = guild.roles.find((x) => x.id === id);
+					if (!r) continue;
+					roles[id] = roleToApi(r);
+				} else continue;
+				found = true;
+			}
+		};
+		walk(options);
+		if (!found) return undefined;
+		// like Discord: only the kinds that occur
+		return Object.fromEntries(
+			Object.entries({ users, members, channels, roles }).filter(
+				([, v]) => Object.keys(v).length > 0,
+			),
+		);
 	}
 
 	/** A user right-clicks `message` and picks the message command `name` (Apps → name). */

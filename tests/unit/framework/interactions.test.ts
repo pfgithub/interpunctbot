@@ -37,6 +37,18 @@ const feature = {
 			run: () => reply("picked"),
 		}),
 		command({
+			name: "t secret",
+			docs,
+			args: {
+				id: arg.word({
+					description: "an id",
+					autocomplete: () => [{ name: "secret", value: "1" }],
+				}),
+			},
+			requires: { runner: ["bot_owner"] },
+			run: () => reply("picked"),
+		}),
+		command({
 			name: "t broken",
 			docs,
 			args: {
@@ -206,8 +218,11 @@ describe("interaction dispatch", () => {
 		expect(sent).toEqual([
 			{ type: 8, data: { choices: [{ name: "4 in 10", value: "4" }] } },
 		]);
+		// none for someone the command refuses
+		await handle(typing("secret"));
+		expect(sent.at(-1)).toEqual({ type: 8, data: { choices: [] } });
 		await handle(typing("broken"));
-		expect(sent).toHaveLength(1);
+		expect(sent).toHaveLength(2);
 		expect(reports[0].slice(0, 2)).toEqual(["10", "cmd:t broken"]);
 		expect(reports[0][3]).toMatchObject({
 			route: "autocomplete /t broken",

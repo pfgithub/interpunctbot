@@ -13,15 +13,22 @@ type ArgValues<A extends Args> = {
 	[K in keyof A]: A[K] extends Arg<infer T> ? T : never;
 };
 
-export type CommandDocs = {
-	/** default: /help/ and the name with / for spaces */
-	path?: string;
-	/** DG markup, e.g. "autodelete add channel {Channel} {Duration}" */
-	usage: string;
-	description: string;
-	extendedDescription?: string;
-	examples: ({ in: string; out: string } | { custom: string })[];
-};
+export type CommandDocs =
+	| {
+			/** default: /help/ and the name with / for spaces */
+			path?: string;
+			/** DG markup, e.g. "autodelete add channel {Channel} {Duration}" */
+			usage: string;
+			description: string;
+			extendedDescription?: string;
+			examples: ({ in: string; out: string } | { custom: string })[];
+	  }
+	/**
+	 * No help page, only the slash description: for a slash-only command whose help is
+	 * another page (its text form's, still on the old router). Needs `text: false` and
+	 * `errorStyle: "fancy"` (the "router" style's argument errors link the page).
+	 */
+	| { page: false; description: string };
 
 export type CommandDef<A extends Args> = {
 	/** Lowercase words: `ip!<name>` and /<name> (up to three words for slash). */
@@ -59,6 +66,13 @@ const NAME = /^[a-z0-9_-]+( [a-z0-9_-]+)*$/;
 
 export function command<A extends Args>(def: CommandDef<A>): Command {
 	if (!NAME.test(def.name)) throw new Error("bad command name: " + def.name);
+	if (
+		"page" in def.docs &&
+		(def.text !== false || def.errorStyle !== "fancy")
+	)
+		throw new Error(
+			`${def.name}: a command without a help page needs text: false and errorStyle: "fancy"`,
+		);
 	const requires = def.requires ?? {};
 	const textRequires = (def.text && def.text.requires) || requires;
 	const argList = Object.entries(def.args);
@@ -68,7 +82,12 @@ export function command<A extends Args>(def: CommandDef<A>): Command {
 	)
 		throw new Error(`${def.name}: its arguments need requires.guild`);
 	argList.forEach(([name, a], i) => {
-		if (a.kind === "words" && i !== argList.length - 1)
+		// text takes arguments in order and `words` takes the rest; slash names each one
+		if (
+			a.kind === "words" &&
+			i !== argList.length - 1 &&
+			def.text !== false
+		)
 			throw new Error(`${def.name}: ${name} (words) must be last`);
 		const optionalBefore = argList
 			.slice(0, i)

@@ -1,0 +1,145 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`/autodelete > registers /autodelete with these options 1`] = `
+{
+  "description": "Delete messages automatically by channel, user, role or prefix.",
+  "name": "autodelete",
+  "options": [
+    {
+      "description": "Add a rule that deletes certain messages a set time after they're sent.",
+      "name": "add",
+      "options": [
+        {
+          "description": "Delete every message in a channel a set time after it's sent.",
+          "name": "channel",
+          "options": [
+            {
+              "channel_types": [
+                0,
+                2,
+              ],
+              "description": "The channel to delete messages in (a text channel or a voice channel's chat)",
+              "name": "channel",
+              "required": true,
+              "type": 7,
+            },
+            {
+              "autocomplete": true,
+              "description": "How long after a message is sent to delete it, like 10s, 5m or 1h",
+              "name": "time",
+              "required": true,
+              "type": 3,
+            },
+          ],
+          "type": 1,
+        },
+        {
+          "description": "Delete messages that start with certain text, in every channel, after a set time.",
+          "name": "prefix",
+          "options": [
+            {
+              "description": "The text the messages start with, like https://tenor.com/ (upper and lower case must match)",
+              "name": "prefix",
+              "required": true,
+              "type": 3,
+            },
+            {
+              "autocomplete": true,
+              "description": "How long after a message is sent to delete it, like 10s, 5m or 1h",
+              "name": "time",
+              "required": true,
+              "type": 3,
+            },
+          ],
+          "type": 1,
+        },
+        {
+          "description": "Delete every message from members with a role, in every channel, after a set time.",
+          "name": "role",
+          "options": [
+            {
+              "description": "The role whose members' messages to delete",
+              "name": "role",
+              "required": true,
+              "type": 8,
+            },
+            {
+              "autocomplete": true,
+              "description": "How long after a message is sent to delete it, like 10s, 5m or 1h",
+              "name": "time",
+              "required": true,
+              "type": 3,
+            },
+          ],
+          "type": 1,
+        },
+        {
+          "description": "Delete every message from one user or bot, in every channel, after a set time.",
+          "name": "user",
+          "options": [
+            {
+              "description": "The user or bot whose messages to delete",
+              "name": "user",
+              "required": true,
+              "type": 6,
+            },
+            {
+              "autocomplete": true,
+              "description": "How long after a message is sent to delete it, like 10s, 5m or 1h",
+              "name": "time",
+              "required": true,
+              "type": 3,
+            },
+          ],
+          "type": 1,
+        },
+        {
+          "description": "Delete messages without links, files or embeds in a channel after a set time.",
+          "name": "textonly",
+          "options": [
+            {
+              "channel_types": [
+                0,
+                2,
+              ],
+              "description": "The channel to delete text-only messages in",
+              "name": "channel",
+              "required": true,
+              "type": 7,
+            },
+            {
+              "autocomplete": true,
+              "description": "How long after a message is sent to delete it, like 10s, 5m or 1h",
+              "name": "time",
+              "required": true,
+              "type": 3,
+            },
+          ],
+          "type": 1,
+        },
+      ],
+      "type": 2,
+    },
+    {
+      "description": "Remove an autodelete or autopublish rule by its number.",
+      "name": "remove",
+      "options": [
+        {
+          "autocomplete": true,
+          "description": "The rule's number from autodelete list",
+          "name": "rule",
+          "required": true,
+          "type": 3,
+        },
+      ],
+      "type": 1,
+    },
+    {
+      "description": "List this server's autodelete and autopublish rules, with their numbers.",
+      "name": "list",
+      "type": 1,
+    },
+  ],
+  "type": 1,
+}
+`;
