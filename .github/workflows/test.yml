@@ -31,6 +31,8 @@ jobs:
               run: npm run typecheck
             - name: Lint
               run: npx eslint --max-warnings 0 index.ts bot.ts src
+            - name: Formatting (prettier)
+              run: npm run format:check
             - name: Audit dependencies
               run: npm audit --audit-level=high
             - name: Unused files and dependencies (knip)
@@ -50,7 +52,8 @@ jobs:
                     POSTGRES_HOST_AUTH_METHOD: trust
                 ports: ["5432:5432"]
                 options: >-
-                    --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 15
+                    --health-cmd pg_isready --health-interval 2s
+                    --health-timeout 5s --health-retries 15
         steps:
             - uses: actions/checkout@v4
               with:
@@ -61,7 +64,8 @@ jobs:
                   cache: npm
             - name: Install
               run: npm ci
-            - name: Test on Postgres, with the member/user cache swept every second
+            - name: Test on Postgres, with the member/user cache swept every
+                  second
               run: npm test
               env:
                   TEST_PG_URL: postgres://postgres@127.0.0.1:5432/postgres

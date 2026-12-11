@@ -1,8 +1,6 @@
-// Flat-config port of the old .eslintrc.js (same rules; style rules that
-// moved out of typescript-eslint now come from @stylistic).
+// Flat config. Formatting is prettier's job (npm run format:check), so no style rules here.
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
-import stylistic from "@stylistic/eslint-plugin";
 import local from "./eslint-rules/no-proto-key-lookup.mjs";
 
 export default tseslint.config(
@@ -26,11 +24,8 @@ export default tseslint.config(
 				tsconfigRootDir: import.meta.dirname,
 			},
 		},
-		plugins: { "@stylistic": stylistic, local },
+		plugins: { local },
 		rules: {
-			// should be removed but will take a while to fix
-			"no-mixed-spaces-and-tabs": "off", // annoying to fix
-
 			// loosening default rules
 			"no-undef": "off",
 			"@typescript-eslint/ban-ts-comment": "off",
@@ -54,35 +49,6 @@ export default tseslint.config(
 			"@typescript-eslint/no-shadow": ["warn", { allow: ["state", "_"] }],
 			eqeqeq: ["warn", "always", { null: "never" }],
 
-			// style rules:
-			"@stylistic/brace-style": [
-				"warn",
-				"1tbs",
-				{ allowSingleLine: true },
-			],
-			"@stylistic/semi": [
-				"warn",
-				"always",
-				{ omitLastInOneLineBlock: true },
-			],
-			"@stylistic/member-delimiter-style": [
-				"warn",
-				{
-					multiline: { delimiter: "comma", requireLast: true },
-					singleline: { delimiter: "comma", requireLast: false },
-					overrides: {
-						interface: {
-							multiline: { delimiter: "semi", requireLast: true },
-							singleline: {
-								delimiter: "semi",
-								requireLast: false,
-							},
-						},
-					},
-					multilineDetection: "last-member",
-				},
-			],
-
 			// looser type-checked rules:
 			"@typescript-eslint/restrict-plus-operands": "off", // "" + number is used frequently
 			"@typescript-eslint/require-await": "off",
@@ -104,7 +70,10 @@ export default tseslint.config(
 			"@typescript-eslint/no-unnecessary-type-assertion": "warn",
 			"@typescript-eslint/no-redundant-type-constituents": "warn",
 			// tagged templates are builder calls here (mb.description.tag`...`)
-			"@typescript-eslint/no-unused-expressions": ["warn", { allowTaggedTemplates: true }],
+			"@typescript-eslint/no-unused-expressions": [
+				"warn",
+				{ allowTaggedTemplates: true },
+			],
 			"@typescript-eslint/no-unsafe-enum-comparison": "warn",
 			"@typescript-eslint/prefer-promise-reject-errors": "warn",
 			"no-useless-assignment": "warn",
