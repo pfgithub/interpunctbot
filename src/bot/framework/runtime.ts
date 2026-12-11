@@ -2,6 +2,7 @@
 // the elements table, the old router's docs registry and the usage counters. index.ts and
 // SlashCommandManager.ts use `framework`; features never import this file.
 
+import type * as d from "discord-api-types/v10";
 import { core, guildState } from "../../../bot";
 import Database from "../../Database";
 import { globalConfig } from "../../config";
@@ -26,18 +27,26 @@ import { docsPath, helpData } from "./docs";
 import { ElementStore } from "./elements";
 import { textNameClashes } from "./feature";
 import { Framework } from "./framework";
-import { wireMessage } from "./message";
+import { wireView, wireViewFiles } from "./view";
 
 const runtime: Runtime = {
 	guilds: guildState,
 	settings: (guildId) => new Database(guildId),
 	discord: {
 		async send(channelId, msg) {
-			const sent = await core.api.channels.createMessage(
-				channelId,
-				wireMessage(msg),
-			);
+			const sent = await core.api.channels.createMessage(channelId, {
+				...(wireView(msg) as d.RESTPostAPIChannelMessageJSONBody),
+				files: wireViewFiles(msg),
+			});
 			return { id: sent.id };
+		},
+		async edit(channelId, messageId, view) {
+			await core.api.channels.editMessage(channelId, messageId, {
+				...(wireView(view, {
+					edit: true,
+				}) as d.RESTPatchAPIChannelMessageJSONBody),
+				files: wireViewFiles(view),
+			});
 		},
 		async react(channelId, messageId, emoji) {
 			await core.api.channels.addMessageReaction(

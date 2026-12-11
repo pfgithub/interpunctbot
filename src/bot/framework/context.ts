@@ -7,7 +7,8 @@
 
 import type { GuildState, Overwrite } from "../../transport/guilds";
 import type { ElementStore } from "./elements";
-import type { Msg } from "./message";
+import type { Input } from "./input";
+import type { View } from "./view";
 import { schedule, type ScheduleOpts, type TimedEvent } from "./timers";
 import type { UsageCounter } from "./usage";
 
@@ -61,7 +62,12 @@ export type FetchedChannel = {
 
 /** The Discord calls handlers may make. Every call goes through the edge's policy. */
 export interface DiscordFacade {
-	send(channelId: string, msg: Msg): Promise<{ id: string }>;
+	send(channelId: string, view: View): Promise<{ id: string }>;
+	/**
+	 * Edits a message the bot sent. A layout replaces a legacy message (its content and
+	 * embeds are cleared); a legacy message can't replace a layout (Discord refuses it).
+	 */
+	edit(channelId: string, messageId: string, view: View): Promise<void>;
 	/** `emoji`: a unicode emoji or a custom one as `name:id` */
 	react(channelId: string, messageId: string, emoji: string): Promise<void>;
 	createChannel(
@@ -91,6 +97,8 @@ export interface Ctx {
 	readonly discord: DiscordFacade;
 	/** Persistent elements' storage, used by `element.create`. */
 	readonly elements: ElementStore;
+	/** what a select press or modal submit carries; undefined on other surfaces */
+	readonly input?: Input;
 	/** Runs `event` later with `payload` (timers.ts); only in a guild. */
 	schedule<P>(
 		event: TimedEvent<P>,
@@ -147,6 +155,7 @@ export function makeCtx(
 		channelId: string;
 		userId: string;
 		roles: readonly string[];
+		input?: Input;
 		userName?: string;
 	},
 ): Ctx {
@@ -161,6 +170,7 @@ export function makeCtx(
 		guilds: runtime.guilds,
 		discord: runtime.discord,
 		elements: runtime.elements,
+		...(at.input && { input: at.input }),
 		schedule: (event, payload, opts) =>
 			schedule(runtime, at.guildId, event, payload, opts),
 		docs: runtime.docs,

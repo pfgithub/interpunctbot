@@ -1,0 +1,2705 @@
+[
+	{
+		"slash": {
+			"autodelete": {
+				"type": 1,
+				"description": "Delete messages automatically by channel, user, role or prefix.",
+				"default_member_permissions": null,
+				"options": [
+					{
+						"type": 2,
+						"name": "add",
+						"description": "Add a rule that deletes certain messages a set time after they're sent.",
+						"options": [
+							{
+								"type": 1,
+								"name": "channel",
+								"description": "Delete every message in a channel a set time after it's sent.",
+								"options": [
+									{
+										"type": 7,
+										"description": "The channel to delete messages in (a text channel or a voice channel's chat)",
+										"required": true,
+										"channel_types": [
+											0,
+											2
+										],
+										"name": "channel"
+									},
+									{
+										"type": 3,
+										"description": "How long after a message is sent to delete it, like 10s, 5m or 1h",
+										"required": true,
+										"autocomplete": true,
+										"name": "time"
+									}
+								]
+							},
+							{
+								"type": 1,
+								"name": "prefix",
+								"description": "Delete messages that start with certain text, in every channel, after a set time.",
+								"options": [
+									{
+										"type": 3,
+										"description": "The text the messages start with, like https://tenor.com/ (upper and lower case must match)",
+										"required": true,
+										"name": "prefix"
+									},
+									{
+										"type": 3,
+										"description": "How long after a message is sent to delete it, like 10s, 5m or 1h",
+										"required": true,
+										"autocomplete": true,
+										"name": "time"
+									}
+								]
+							},
+							{
+								"type": 1,
+								"name": "role",
+								"description": "Delete every message from members with a role, in every channel, after a set time.",
+								"options": [
+									{
+										"type": 8,
+										"description": "The role whose members' messages to delete",
+										"required": true,
+										"name": "role"
+									},
+									{
+										"type": 3,
+										"description": "How long after a message is sent to delete it, like 10s, 5m or 1h",
+										"required": true,
+										"autocomplete": true,
+										"name": "time"
+									}
+								]
+							},
+							{
+								"type": 1,
+								"name": "user",
+								"description": "Delete every message from one user or bot, in every channel, after a set time.",
+								"options": [
+									{
+										"type": 6,
+										"description": "The user or bot whose messages to delete",
+										"required": true,
+										"name": "user"
+									},
+									{
+										"type": 3,
+										"description": "How long after a message is sent to delete it, like 10s, 5m or 1h",
+										"required": true,
+										"autocomplete": true,
+										"name": "time"
+									}
+								]
+							},
+							{
+								"type": 1,
+								"name": "textonly",
+								"description": "Delete messages without links, files or embeds in a channel after a set time.",
+								"options": [
+									{
+										"type": 7,
+										"description": "The channel to delete text-only messages in",
+										"required": true,
+										"channel_types": [
+											0,
+											2
+										],
+										"name": "channel"
+									},
+									{
+										"type": 3,
+										"description": "How long after a message is sent to delete it, like 10s, 5m or 1h",
+										"required": true,
+										"autocomplete": true,
+										"name": "time"
+									}
+								]
+							}
+						]
+					},
+					{
+						"type": 1,
+						"name": "remove",
+						"description": "Remove an autodelete or autopublish rule by its number.",
+						"options": [
+							{
+								"type": 3,
+								"description": "The rule's number from autodelete list",
+								"required": true,
+								"autocomplete": true,
+								"name": "rule"
+							}
+						]
+					},
+					{
+						"type": 1,
+						"name": "list",
+						"description": "List this server's autodelete and autopublish rules, with their numbers.",
+						"options": []
+					}
+				]
+			},
+			"fwtest": {
+				"type": 1,
+				"description": "Framework test commands",
+				"default_member_permissions": null,
+				"options": [
+					{
+						"type": 1,
+						"name": "echo",
+						"description": "Repeats a word.",
+						"options": [
+							{
+								"type": 3,
+								"description": "a word",
+								"required": true,
+								"autocomplete": false,
+								"name": "word"
+							}
+						]
+					},
+					{
+						"type": 2,
+						"name": "perms",
+						"description": "Permission checks",
+						"options": [
+							{
+								"type": 1,
+								"name": "channel",
+								"description": "Checks permissions in a channel.",
+								"options": [
+									{
+										"type": 7,
+										"description": "a channel",
+										"required": true,
+										"name": "channel"
+									},
+									{
+										"type": 3,
+										"description": "a duration",
+										"required": true,
+										"autocomplete": true,
+										"name": "time"
+									}
+								]
+							}
+						]
+					},
+					{
+						"type": 1,
+						"name": "counter",
+						"description": "Starts a counter.",
+						"options": []
+					},
+					{
+						"type": 1,
+						"name": "post",
+						"description": "A button that posts in a channel.",
+						"options": [
+							{
+								"type": 7,
+								"description": "where to post",
+								"required": true,
+								"name": "channel"
+							}
+						]
+					},
+					{
+						"type": 1,
+						"name": "fail",
+						"description": "Fails.",
+						"options": []
+					},
+					{
+						"type": 1,
+						"name": "fancyfail",
+						"description": "Fails in libfancy's style.",
+						"options": []
+					},
+					{
+						"type": 1,
+						"name": "crash",
+						"description": "Throws.",
+						"options": []
+					},
+					{
+						"type": 1,
+						"name": "slow",
+						"description": "Answers after thinking.",
+						"options": []
+					},
+					{
+						"type": 1,
+						"name": "save",
+						"description": "Answers with a success marker.",
+						"options": []
+					},
+					{
+						"type": 1,
+						"name": "ping",
+						"description": "Pings a user.",
+						"options": [
+							{
+								"type": 6,
+								"description": "who",
+								"required": true,
+								"name": "user"
+							}
+						]
+					}
+				]
+			}
+		}
+	},
+	"/autodelete add channel",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "These types of messages will be automatically deleted after 1 hour, 30 minutes.\n> To remove this rule, `ip!autodelete remove 1`",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": []
+			}
+		}
+	},
+	"/autodelete add channel (no options)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "× Error: error in argument [no channel given]: no channel given",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/autodelete add channel (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "× Error: You need permisison to `Manage Server` to use this command",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/autodelete add prefix",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "These types of messages will be automatically deleted after 1 hour, 30 minutes.\n> To remove this rule, `ip!autodelete remove 2`",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": []
+			}
+		}
+	},
+	"/autodelete add prefix (no options)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "× Error: error in argument [missing duration]: missing duration",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/autodelete add prefix (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "× Error: You need permisison to `Manage Server` to use this command",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/autodelete add role",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "× Error: This server has reached its autodelete limit (2).\n> To increase this limit, ask on the support server\n> Make sure to include your server id which is `10`\n> https://discord.gg/fYFZCaG25k",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/autodelete add role (no options)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "× Error: error in argument [no role given]: no role given",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/autodelete add role (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "× Error: You need permisison to `Manage Server` to use this command",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/autodelete add user",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "× Error: This server has reached its autodelete limit (2).\n> To increase this limit, ask on the support server\n> Make sure to include your server id which is `10`\n> https://discord.gg/fYFZCaG25k",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/autodelete add user (no options)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "× Error: error in argument [no user given]: no user given",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/autodelete add user (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "× Error: You need permisison to `Manage Server` to use this command",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/autodelete add textonly",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "× Error: This server has reached its autodelete limit (2).\n> To increase this limit, ask on the support server\n> Make sure to include your server id which is `10`\n> https://discord.gg/fYFZCaG25k",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/autodelete add textonly (no options)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "× Error: error in argument [no channel given]: no channel given",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/autodelete add textonly (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "× Error: You need permisison to `Manage Server` to use this command",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/autodelete remove",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "✓ Removed rule",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": []
+			}
+		}
+	},
+	"/autodelete remove (no options)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "× Error: error in argument [no word given]: no word given",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/autodelete remove (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "× Error: You need permisison to `Manage Server` to use this command",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/autodelete list",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "Autodelete Rules:\n(Remove with /autodelete remove)\n2 - rule {\"type\":\"prefix\",\"prefix\":\"1\",\"duration\":5400000,\"id\":2}",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": []
+			}
+		}
+	},
+	"/autodelete list (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "× Error: You need permisison to `Manage Server` to use this command",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/fwtest echo",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "1, said slash",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": []
+			}
+		}
+	},
+	"/fwtest echo (no options)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> Usage: usage of /help/fwtest/echo (slash, ip!)\nD (slash, ip!)\n> Command Help: <https://interpunct.info/help/fwtest/echo>\n> Error Details: <https://interpunct.info/arg/word/not-found>",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/fwtest echo (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "1, said slash",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": []
+			}
+		}
+	},
+	"/fwtest perms channel",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<#21> 5400000ms",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": []
+			}
+		}
+	},
+	"/fwtest perms channel (no options)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> Usage: usage of /help/fwtest/channel (slash, ip!)\nD (slash, ip!)\n> Command Help: <https://interpunct.info/help/fwtest/channel>\n> Error Details: <https://interpunct.info/arg/channel/not-found>",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/fwtest perms channel (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/fwtest counter",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "**Count**: 0",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [
+					{
+						"type": 1,
+						"components": [
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#0#E|FWCOUNT|zik0zk|0|a",
+								"label": "+1"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#1#E|FWCOUNT|zik0zk|0|p",
+								"label": "Peek"
+							},
+							{
+								"type": 2,
+								"style": 1,
+								"custom_id": "#2#E|FWCOUNT|zik0zk|0|r",
+								"label": "Rename"
+							}
+						]
+					},
+					{
+						"type": 1,
+						"components": [
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#3#E|FWCOUNT|zik0zk|0|s,1",
+								"label": "Step 1"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#4#E|FWCOUNT|zik0zk|0|s,5",
+								"label": "Step 5"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#5#E|FWCOUNT|zik0zk|0|n",
+								"label": "·"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#6#E|FWCOUNT|zik0zk|0|n",
+								"label": "·"
+							}
+						]
+					}
+				]
+			}
+		}
+	},
+	"/fwtest counter (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "**Count**: 0",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [
+					{
+						"type": 1,
+						"components": [
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#0#E|FWCOUNT|zik0zl|0|a",
+								"label": "+1"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#1#E|FWCOUNT|zik0zl|0|p",
+								"label": "Peek"
+							},
+							{
+								"type": 2,
+								"style": 1,
+								"custom_id": "#2#E|FWCOUNT|zik0zl|0|r",
+								"label": "Rename"
+							}
+						]
+					},
+					{
+						"type": 1,
+						"components": [
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#3#E|FWCOUNT|zik0zl|0|s,1",
+								"label": "Step 1"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#4#E|FWCOUNT|zik0zl|0|s,5",
+								"label": "Step 5"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#5#E|FWCOUNT|zik0zl|0|n",
+								"label": "·"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#6#E|FWCOUNT|zik0zl|0|n",
+								"label": "·"
+							}
+						]
+					}
+				]
+			}
+		}
+	},
+	"/fwtest post",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "Press to post.",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [
+					{
+						"type": 1,
+						"components": [
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#0#FWPOST|21",
+								"label": "Post"
+							}
+						]
+					}
+				]
+			}
+		}
+	},
+	"/fwtest post (no options)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> Usage: usage of /help/fwtest/post (slash, ip!)\nD (slash, ip!)\n> Command Help: <https://interpunct.info/help/fwtest/post>\n> Error Details: <https://interpunct.info/arg/channel/not-found>",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/fwtest post (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "Press to post.",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [
+					{
+						"type": 1,
+						"components": [
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#0#FWPOST|21",
+								"label": "Post"
+							}
+						]
+					}
+				]
+			}
+		}
+	},
+	"/fwtest fail",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> That didn't work.",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/fwtest fail (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> That didn't work.",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/fwtest fancyfail",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "× Error: That didn't work.",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/fwtest fancyfail (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "× Error: That didn't work.",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/fwtest crash",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "Uh oh! Something went wrong while handling this interaction",
+				"flags": 64,
+				"allowed_mentions": {
+					"parse": []
+				}
+			}
+		}
+	},
+	"/fwtest crash (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "Uh oh! Something went wrong while handling this interaction",
+				"flags": 64,
+				"allowed_mentions": {
+					"parse": []
+				}
+			}
+		}
+	},
+	"/fwtest slow",
+	{
+		"respond": {
+			"type": 5,
+			"data": {
+				"flags": 64
+			}
+		}
+	},
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "Done thinking.",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/fwtest slow (as a member)",
+	{
+		"respond": {
+			"type": 5,
+			"data": {
+				"flags": 64
+			}
+		}
+	},
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "Done thinking.",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/fwtest save",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:success:508840840416854026> Saved.",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": []
+			}
+		}
+	},
+	"/fwtest save (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:success:508840840416854026> Saved.",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": []
+			}
+		}
+	},
+	"/fwtest ping",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "Hello <@31>",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [
+						"31"
+					],
+					"roles": []
+				},
+				"components": []
+			}
+		}
+	},
+	"/fwtest ping (no options)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> Usage: usage of /help/fwtest/ping (slash, ip!)\nD (slash, ip!)\n> Command Help: <https://interpunct.info/help/fwtest/ping>\n> Error Details: <https://interpunct.info/arg/user/not-found>",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/fwtest ping (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "Hello <@31>",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [
+						"31"
+					],
+					"roles": []
+				},
+				"components": []
+			}
+		}
+	},
+	"ip!fwtest echo 1",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>,  1, said text",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fwtest echo (alerting)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>,  1, said text",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fwtest echo (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/fwtest/echo (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/fwtest/echo>\n> Error Details: <https://interpunct.info/arg/word/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fwtest echo (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>,  1, said text",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fwtest say 1",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>,  1, said text",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fwtest say (alerting)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>,  1, said text",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fwtest say (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/fwtest/echo (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/fwtest/echo>\n> Error Details: <https://interpunct.info/arg/word/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fwtest say (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>,  1, said text",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fwtest channel <#21> 1h 30min",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/fwtest/channel (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/fwtest/channel>\n> Error Details: <https://interpunct.info/arg/channel/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fwtest channel (alerting)",
+	{
+		"react": [
+			"20",
+			"50",
+			"❌"
+		]
+	},
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/fwtest/channel (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/fwtest/channel>\n> Error Details: <https://interpunct.info/arg/channel/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fwtest channel (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/fwtest/channel (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/fwtest/channel>\n> Error Details: <https://interpunct.info/arg/channel/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fwtest channel (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fwtest counter ",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>,  **Count**: 0",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": [
+				{
+					"type": 1,
+					"components": [
+						{
+							"type": 2,
+							"style": 2,
+							"custom_id": "#0#E|FWCOUNT|zik0zm|0|a",
+							"label": "+1"
+						},
+						{
+							"type": 2,
+							"style": 2,
+							"custom_id": "#1#E|FWCOUNT|zik0zm|0|p",
+							"label": "Peek"
+						},
+						{
+							"type": 2,
+							"style": 1,
+							"custom_id": "#2#E|FWCOUNT|zik0zm|0|r",
+							"label": "Rename"
+						}
+					]
+				},
+				{
+					"type": 1,
+					"components": [
+						{
+							"type": 2,
+							"style": 2,
+							"custom_id": "#3#E|FWCOUNT|zik0zm|0|s,1",
+							"label": "Step 1"
+						},
+						{
+							"type": 2,
+							"style": 2,
+							"custom_id": "#4#E|FWCOUNT|zik0zm|0|s,5",
+							"label": "Step 5"
+						},
+						{
+							"type": 2,
+							"style": 2,
+							"custom_id": "#5#E|FWCOUNT|zik0zm|0|n",
+							"label": "·"
+						},
+						{
+							"type": 2,
+							"style": 2,
+							"custom_id": "#6#E|FWCOUNT|zik0zm|0|n",
+							"label": "·"
+						}
+					]
+				}
+			]
+		}
+	},
+	"ip!fwtest counter (alerting)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>,  **Count**: 0",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": [
+				{
+					"type": 1,
+					"components": [
+						{
+							"type": 2,
+							"style": 2,
+							"custom_id": "#0#E|FWCOUNT|zik0zn|0|a",
+							"label": "+1"
+						},
+						{
+							"type": 2,
+							"style": 2,
+							"custom_id": "#1#E|FWCOUNT|zik0zn|0|p",
+							"label": "Peek"
+						},
+						{
+							"type": 2,
+							"style": 1,
+							"custom_id": "#2#E|FWCOUNT|zik0zn|0|r",
+							"label": "Rename"
+						}
+					]
+				},
+				{
+					"type": 1,
+					"components": [
+						{
+							"type": 2,
+							"style": 2,
+							"custom_id": "#3#E|FWCOUNT|zik0zn|0|s,1",
+							"label": "Step 1"
+						},
+						{
+							"type": 2,
+							"style": 2,
+							"custom_id": "#4#E|FWCOUNT|zik0zn|0|s,5",
+							"label": "Step 5"
+						},
+						{
+							"type": 2,
+							"style": 2,
+							"custom_id": "#5#E|FWCOUNT|zik0zn|0|n",
+							"label": "·"
+						},
+						{
+							"type": 2,
+							"style": 2,
+							"custom_id": "#6#E|FWCOUNT|zik0zn|0|n",
+							"label": "·"
+						}
+					]
+				}
+			]
+		}
+	},
+	"ip!fwtest counter (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>,  **Count**: 0",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": [
+				{
+					"type": 1,
+					"components": [
+						{
+							"type": 2,
+							"style": 2,
+							"custom_id": "#0#E|FWCOUNT|zik0zo|0|a",
+							"label": "+1"
+						},
+						{
+							"type": 2,
+							"style": 2,
+							"custom_id": "#1#E|FWCOUNT|zik0zo|0|p",
+							"label": "Peek"
+						},
+						{
+							"type": 2,
+							"style": 1,
+							"custom_id": "#2#E|FWCOUNT|zik0zo|0|r",
+							"label": "Rename"
+						}
+					]
+				},
+				{
+					"type": 1,
+					"components": [
+						{
+							"type": 2,
+							"style": 2,
+							"custom_id": "#3#E|FWCOUNT|zik0zo|0|s,1",
+							"label": "Step 1"
+						},
+						{
+							"type": 2,
+							"style": 2,
+							"custom_id": "#4#E|FWCOUNT|zik0zo|0|s,5",
+							"label": "Step 5"
+						},
+						{
+							"type": 2,
+							"style": 2,
+							"custom_id": "#5#E|FWCOUNT|zik0zo|0|n",
+							"label": "·"
+						},
+						{
+							"type": 2,
+							"style": 2,
+							"custom_id": "#6#E|FWCOUNT|zik0zo|0|n",
+							"label": "·"
+						}
+					]
+				}
+			]
+		}
+	},
+	"ip!fwtest post <#21>",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/fwtest/post (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/fwtest/post>\n> Error Details: <https://interpunct.info/arg/channel/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fwtest post (alerting)",
+	{
+		"react": [
+			"20",
+			"50",
+			"❌"
+		]
+	},
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/fwtest/post (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/fwtest/post>\n> Error Details: <https://interpunct.info/arg/channel/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fwtest post (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/fwtest/post (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/fwtest/post>\n> Error Details: <https://interpunct.info/arg/channel/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fwtest post (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> Usage: usage of /help/fwtest/post (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/fwtest/post>\n> Error Details: <https://interpunct.info/arg/channel/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fwtest fail ",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> That didn't work.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fwtest fail (alerting)",
+	{
+		"react": [
+			"20",
+			"50",
+			"❌"
+		]
+	},
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> That didn't work.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fwtest fail (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> That didn't work.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fwtest fancyfail ",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> That didn't work.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fwtest fancyfail (alerting)",
+	{
+		"react": [
+			"20",
+			"50",
+			"❌"
+		]
+	},
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> That didn't work.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fwtest fancyfail (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> That didn't work.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fwtest crash ",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> An internal error occured while running this command.\nFor help, ask on the support server with your error code `CODE`\n> **Support Server**: <https://interpunct.info/support>\n> **Error Code**: `CODE`",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fwtest crash (alerting)",
+	{
+		"react": [
+			"20",
+			"50",
+			"❌"
+		]
+	},
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> An internal error occured while running this command.\nFor help, ask on the support server with your error code `CODE`\n> **Support Server**: <https://interpunct.info/support>\n> **Error Code**: `CODE`",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fwtest crash (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> An internal error occured while running this command.\nFor help, ask on the support server with your error code `CODE`\n> **Support Server**: <https://interpunct.info/support>\n> **Error Code**: `CODE`",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fwtest slow ",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>,  Done thinking.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fwtest slow (alerting)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>,  Done thinking.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fwtest slow (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>,  Done thinking.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fwtest save ",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:success:508840840416854026> Saved.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fwtest save (alerting)",
+	{
+		"react": [
+			"20",
+			"50",
+			"✅"
+		]
+	},
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:success:508840840416854026> Saved.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fwtest save (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:success:508840840416854026> Saved.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fwtest ping <@31>",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/fwtest/ping (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/fwtest/ping>\n> Error Details: <https://interpunct.info/arg/user/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fwtest ping (alerting)",
+	{
+		"react": [
+			"20",
+			"50",
+			"❌"
+		]
+	},
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/fwtest/ping (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/fwtest/ping>\n> Error Details: <https://interpunct.info/arg/user/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fwtest ping (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/fwtest/ping (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/fwtest/ping>\n> Error Details: <https://interpunct.info/arg/user/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fwtest ping (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> Usage: usage of /help/fwtest/ping (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/fwtest/ping>\n> Error Details: <https://interpunct.info/arg/user/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"counter",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "**Count**: 0",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [
+					{
+						"type": 1,
+						"components": [
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#0#E|FWCOUNT|zik0zp|0|a",
+								"label": "+1"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#1#E|FWCOUNT|zik0zp|0|p",
+								"label": "Peek"
+							},
+							{
+								"type": 2,
+								"style": 1,
+								"custom_id": "#2#E|FWCOUNT|zik0zp|0|r",
+								"label": "Rename"
+							}
+						]
+					},
+					{
+						"type": 1,
+						"components": [
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#3#E|FWCOUNT|zik0zp|0|s,1",
+								"label": "Step 1"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#4#E|FWCOUNT|zik0zp|0|s,5",
+								"label": "Step 5"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#5#E|FWCOUNT|zik0zp|0|n",
+								"label": "·"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#6#E|FWCOUNT|zik0zp|0|n",
+								"label": "·"
+							}
+						]
+					}
+				]
+			}
+		}
+	},
+	"press #0#E|FWCOUNT|zik0zp|0|a",
+	{
+		"respond": {
+			"type": 7,
+			"data": {
+				"content": "**Count**: 1",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [
+					{
+						"type": 1,
+						"components": [
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#0#E|FWCOUNT|zik0zp|1|a",
+								"label": "+1"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#1#E|FWCOUNT|zik0zp|1|p",
+								"label": "Peek"
+							},
+							{
+								"type": 2,
+								"style": 1,
+								"custom_id": "#2#E|FWCOUNT|zik0zp|1|r",
+								"label": "Rename"
+							}
+						]
+					},
+					{
+						"type": 1,
+						"components": [
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#3#E|FWCOUNT|zik0zp|1|s,1",
+								"label": "Step 1"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#4#E|FWCOUNT|zik0zp|1|s,5",
+								"label": "Step 5"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#5#E|FWCOUNT|zik0zp|1|n",
+								"label": "·"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#6#E|FWCOUNT|zik0zp|1|n",
+								"label": "·"
+							}
+						]
+					}
+				]
+			}
+		}
+	},
+	"press #1#E|FWCOUNT|zik0zp|1|p",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "It's 1.",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"press #2#E|FWCOUNT|zik0zp|1|r",
+	{
+		"respond": {
+			"type": 9,
+			"data": {
+				"custom_id": "E|FWCOUNT|zik0zp|1|m",
+				"title": "Rename",
+				"components": [
+					{
+						"type": 1,
+						"components": [
+							{
+								"type": 4,
+								"custom_id": "f0",
+								"label": "Name",
+								"style": 1,
+								"value": "Count"
+							}
+						]
+					}
+				]
+			}
+		}
+	},
+	"press #3#E|FWCOUNT|zik0zp|1|s,1",
+	{
+		"respond": {
+			"type": 7,
+			"data": {
+				"content": "**Count**: 1",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [
+					{
+						"type": 1,
+						"components": [
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#0#E|FWCOUNT|zik0zp|2|a",
+								"label": "+1"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#1#E|FWCOUNT|zik0zp|2|p",
+								"label": "Peek"
+							},
+							{
+								"type": 2,
+								"style": 1,
+								"custom_id": "#2#E|FWCOUNT|zik0zp|2|r",
+								"label": "Rename"
+							}
+						]
+					},
+					{
+						"type": 1,
+						"components": [
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#3#E|FWCOUNT|zik0zp|2|s,1",
+								"label": "Step 1"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#4#E|FWCOUNT|zik0zp|2|s,5",
+								"label": "Step 5"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#5#E|FWCOUNT|zik0zp|2|n",
+								"label": "·"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#6#E|FWCOUNT|zik0zp|2|n",
+								"label": "·"
+							}
+						]
+					}
+				]
+			}
+		}
+	},
+	"press #4#E|FWCOUNT|zik0zp|2|s,5",
+	{
+		"respond": {
+			"type": 7,
+			"data": {
+				"content": "**Count**: 1",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [
+					{
+						"type": 1,
+						"components": [
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#0#E|FWCOUNT|zik0zp|3|a",
+								"label": "+5"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#1#E|FWCOUNT|zik0zp|3|p",
+								"label": "Peek"
+							},
+							{
+								"type": 2,
+								"style": 1,
+								"custom_id": "#2#E|FWCOUNT|zik0zp|3|r",
+								"label": "Rename"
+							}
+						]
+					},
+					{
+						"type": 1,
+						"components": [
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#3#E|FWCOUNT|zik0zp|3|s,1",
+								"label": "Step 1"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#4#E|FWCOUNT|zik0zp|3|s,5",
+								"label": "Step 5"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#5#E|FWCOUNT|zik0zp|3|n",
+								"label": "·"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#6#E|FWCOUNT|zik0zp|3|n",
+								"label": "·"
+							}
+						]
+					}
+				]
+			}
+		}
+	},
+	"press #5#E|FWCOUNT|zik0zp|3|n",
+	{
+		"respond": {
+			"type": 6
+		}
+	},
+	"press #6#E|FWCOUNT|zik0zp|3|n",
+	{
+		"respond": {
+			"type": 6
+		}
+	},
+	"rename",
+	{
+		"respond": {
+			"type": 9,
+			"data": {
+				"custom_id": "E|FWCOUNT|zik0zp|3|m",
+				"title": "Rename",
+				"components": [
+					{
+						"type": 1,
+						"components": [
+							{
+								"type": 4,
+								"custom_id": "f0",
+								"label": "Name",
+								"style": 1,
+								"value": "Count"
+							}
+						]
+					}
+				]
+			}
+		}
+	},
+	"submit rename",
+	{
+		"respond": {
+			"type": 7,
+			"data": {
+				"content": "**Renamed**: 1",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [
+					{
+						"type": 1,
+						"components": [
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#0#E|FWCOUNT|zik0zp|4|a",
+								"label": "+5"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#1#E|FWCOUNT|zik0zp|4|p",
+								"label": "Peek"
+							},
+							{
+								"type": 2,
+								"style": 1,
+								"custom_id": "#2#E|FWCOUNT|zik0zp|4|r",
+								"label": "Rename"
+							}
+						]
+					},
+					{
+						"type": 1,
+						"components": [
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#3#E|FWCOUNT|zik0zp|4|s,1",
+								"label": "Step 1"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#4#E|FWCOUNT|zik0zp|4|s,5",
+								"label": "Step 5"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#5#E|FWCOUNT|zik0zp|4|n",
+								"label": "·"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#6#E|FWCOUNT|zik0zp|4|n",
+								"label": "·"
+							}
+						]
+					}
+				]
+			}
+		}
+	},
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "Renamed.",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"stale press",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> This button is no longer active.",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"gone",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> This game no longer exists.",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"old kind",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> This button is no longer active.",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"bad message",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> This button is no longer active.",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"post",
+	{
+		"send": "21",
+		"body": {
+			"content": "Posted by <@30>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "Posted.",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"post as a member",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> You need permisison to `Manage Messages` to use this command",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"post bad",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> This button is no longer active.",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"autocomplete /autodelete add channel time",
+	{
+		"respond": {
+			"type": 8,
+			"data": {
+				"choices": [
+					{
+						"name": "1sec",
+						"value": "1sec"
+					},
+					{
+						"name": "1min",
+						"value": "1min"
+					},
+					{
+						"name": "1hr",
+						"value": "1hr"
+					}
+				]
+			}
+		}
+	},
+	"autocomplete /autodelete add prefix time",
+	{
+		"respond": {
+			"type": 8,
+			"data": {
+				"choices": [
+					{
+						"name": "1sec",
+						"value": "1sec"
+					},
+					{
+						"name": "1min",
+						"value": "1min"
+					},
+					{
+						"name": "1hr",
+						"value": "1hr"
+					}
+				]
+			}
+		}
+	},
+	"autocomplete /autodelete add role time",
+	{
+		"respond": {
+			"type": 8,
+			"data": {
+				"choices": [
+					{
+						"name": "1sec",
+						"value": "1sec"
+					},
+					{
+						"name": "1min",
+						"value": "1min"
+					},
+					{
+						"name": "1hr",
+						"value": "1hr"
+					}
+				]
+			}
+		}
+	},
+	"autocomplete /autodelete add user time",
+	{
+		"respond": {
+			"type": 8,
+			"data": {
+				"choices": [
+					{
+						"name": "1sec",
+						"value": "1sec"
+					},
+					{
+						"name": "1min",
+						"value": "1min"
+					},
+					{
+						"name": "1hr",
+						"value": "1hr"
+					}
+				]
+			}
+		}
+	},
+	"autocomplete /autodelete add textonly time",
+	{
+		"respond": {
+			"type": 8,
+			"data": {
+				"choices": [
+					{
+						"name": "1sec",
+						"value": "1sec"
+					},
+					{
+						"name": "1min",
+						"value": "1min"
+					},
+					{
+						"name": "1hr",
+						"value": "1hr"
+					}
+				]
+			}
+		}
+	},
+	"autocomplete /autodelete remove rule",
+	{
+		"respond": {
+			"type": 8,
+			"data": {
+				"choices": []
+			}
+		}
+	},
+	"autocomplete /fwtest perms channel time",
+	{
+		"respond": {
+			"type": 8,
+			"data": {
+				"choices": [
+					{
+						"name": "1sec",
+						"value": "1sec"
+					},
+					{
+						"name": "1min",
+						"value": "1min"
+					},
+					{
+						"name": "1hr",
+						"value": "1hr"
+					}
+				]
+			}
+		}
+	},
+	"DM",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "× DMs not supported.",
+				"flags": 64,
+				"allowed_mentions": {
+					"parse": []
+				}
+			}
+		}
+	},
+	{
+		"messages": [
+			{
+				"content": "",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": []
+			},
+			{
+				"content": "*\\<@1> @everyone*",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": []
+			},
+			{
+				"content": "<@1> <@&2> <@3>",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [
+						"1"
+					],
+					"roles": [
+						"2"
+					]
+				},
+				"components": []
+			},
+			{
+				"content": "@everyone",
+				"allowed_mentions": {
+					"parse": [
+						"everyone"
+					],
+					"users": [],
+					"roles": []
+				},
+				"components": []
+			},
+			{
+				"content": "**raw**",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": []
+			},
+			{
+				"content": "buttons",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [
+					{
+						"type": 1,
+						"components": [
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#0#A",
+								"label": "a"
+							},
+							{
+								"type": 2,
+								"style": 1,
+								"custom_id": "#1#B",
+								"label": "b"
+							},
+							{
+								"type": 2,
+								"style": 3,
+								"custom_id": "#2#C",
+								"emoji": {
+									"name": "🎉"
+								}
+							},
+							{
+								"type": 2,
+								"style": 4,
+								"custom_id": "#3#D",
+								"label": "d",
+								"disabled": true
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#4#E",
+								"emoji": {
+									"id": "123",
+									"name": "name",
+									"animated": false
+								}
+							}
+						]
+					},
+					{
+						"type": 1,
+						"components": [
+							{
+								"type": 2,
+								"style": 5,
+								"url": "https://example.com",
+								"label": "link"
+							},
+							{
+								"type": 2,
+								"style": 5,
+								"url": "https://example.com/2",
+								"emoji": {
+									"id": "456",
+									"name": "anim",
+									"animated": true
+								}
+							}
+						]
+					}
+				]
+			}
+		],
+		"modals": [
+			{
+				"custom_id": "M",
+				"title": "T",
+				"components": [
+					{
+						"type": 1,
+						"components": [
+							{
+								"type": 4,
+								"custom_id": "f0",
+								"label": "L",
+								"style": 1
+							}
+						]
+					}
+				]
+			},
+			{
+				"custom_id": "M|1",
+				"title": "Every option",
+				"components": [
+					{
+						"type": 1,
+						"components": [
+							{
+								"type": 4,
+								"custom_id": "f0",
+								"label": "Short",
+								"style": 1,
+								"value": "v",
+								"placeholder": "p",
+								"required": true,
+								"min_length": 1,
+								"max_length": 10
+							}
+						]
+					},
+					{
+						"type": 1,
+						"components": [
+							{
+								"type": 4,
+								"custom_id": "f1",
+								"label": "Long",
+								"style": 2,
+								"required": false
+							}
+						]
+					}
+				]
+			}
+		]
+	}
+]

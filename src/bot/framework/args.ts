@@ -9,6 +9,7 @@ import type { Ctx, GuildLookup } from "./context";
 import { durationFromSlash, durationFromText } from "./duration";
 import { escapeLikeOldRouter } from "./message";
 import { roleDisplay } from "./requires";
+import { ownGet } from "../../safekeys";
 
 /** Why an argument didn't parse: a docs page (text) and a short message (slash). */
 export class ArgError {
@@ -410,7 +411,38 @@ function refine<T, U>(
 	};
 }
 
+/**
+ * A file the user attaches to the slash command (slash only: a command with one needs
+ * `text: false`). `fileTypes`: "image", "video", "audio" or extensions like ".png".
+ */
+function attachment(opts: {
+	description: string;
+	fileTypes?: ("image" | "video" | "audio" | `.${string}`)[];
+}): Arg<d.APIAttachment> {
+	return {
+		kind: "attachment",
+		description: opts.description,
+		inGuild: false,
+		option: () => ({
+			type: d.ApplicationCommandOptionType.Attachment,
+			description: opts.description,
+			required: true,
+			...(opts.fileTypes ? { file_types: opts.fileTypes } : {}),
+		}),
+		fromSlash(value, resolved) {
+			const id = value?.value;
+			const a =
+				typeof id === "string"
+					? ownGet(resolved?.attachments ?? {}, id)
+					: undefined;
+			return a ?? notFound("attachment");
+		},
+		fromText: () => notFound("attachment"),
+	};
+}
+
 export const arg = {
+	attachment,
 	channel,
 	role,
 	user,

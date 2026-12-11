@@ -1,0 +1,89 @@
+// Markdown with the pings it allows: what every text in a message value is made of.
+//
+// Interpolated strings are escaped, so user text can't format or link anything; trusted
+// markdown goes through raw(), and only mention() with `ping: true` lets Discord notify
+// anyone.
+
+/** Who a message may notify. */
+type Pings = {
+	readonly users: readonly string[];
+	readonly roles: readonly string[];
+	readonly everyone: boolean;
+};
+const NO_PINGS: Pings = { users: [], roles: [], everyone: false };
+
+/** Markdown with the pings it allows. Make it with md`…`, raw() or mention(). */
+export class Text {
+	constructor(
+		readonly markdown: string,
+		readonly pings: Pings = NO_PINGS,
+	) {}
+}
+
+/** Backslash-escapes what Discord would read as markdown, mentions or links. */
+export function escapeMarkdown(text: string): string {
+	return text
+		.replace(/[\\*_~`|<[\]]/g, "\\$&")
+		.replace(/^([#>+-]|\d+\.)/gm, "\\$1");
+}
+
+function mergePings(a: Pings, b: Pings): Pings {
+	if (b === NO_PINGS) return a;
+	if (a === NO_PINGS) return b;
+	return {
+		users: [...new Set([...a.users, ...b.users])],
+		roles: [...new Set([...a.roles, ...b.roles])],
+		everyone: a.everyone || b.everyone,
+	};
+}
+
+/**
+ * messages.ts safe(): the old router's escaping, for texts that must stay as they were
+ * (role names in permission and argument errors).
+ */
+export function escapeLikeOldRouter(text: string): string {
+	return text
+		.replace(/(\*|_|`|~|\\|<|>|\[|\]"|'|\(|\)|:)/g, "\\$1")
+		.replace(/everyone/g, "every\u200bone")
+		.replace(/here/g, "he\u200bre");
+}
+
+/** A string is plain text (escaped); a Text is kept as it is. */
+export function toText(value: string | Text): Text {
+	return value instanceof Text ? value : new Text(escapeMarkdown(value));
+}
+
+/** md`Rolled ${n}, ${mention({ user: id, ping: false })}`: strings and numbers are escaped. */
+export function md(
+	strings: TemplateStringsArray,
+	...values: (string | number | Text)[]
+): Text {
+	let markdown = strings[0];
+	let pings = NO_PINGS;
+	values.forEach((v, i) => {
+		const t = toText(typeof v === "number" ? String(v) : v);
+		markdown += t.markdown + strings[i + 1];
+		pings = mergePings(pings, t.pings);
+	});
+	return new Text(markdown, pings);
+}
+
+/** Markdown from the code (never user text): not escaped, pings nobody. */
+export function raw(markdown: string): Text {
+	return new Text(markdown);
+}
+
+/** A user or role mention; it notifies them only with `ping: true`. */
+export function mention(
+	m: ({ user: string } | { role: string }) & { ping: boolean },
+): Text {
+	if ("user" in m)
+		return new Text(
+			`<@${m.user}>`,
+			m.ping ? { ...NO_PINGS, users: [m.user] } : NO_PINGS,
+		);
+	return new Text(
+		`<@&${m.role}>`,
+		m.ping ? { ...NO_PINGS, roles: [m.role] } : NO_PINGS,
+	);
+}
