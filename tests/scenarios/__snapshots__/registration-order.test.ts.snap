@@ -571,7 +571,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "MSGACT",
     "SENDMSG",
     "EDITMSG",
-    "CREATETICKET",
     "fancylib",
   ],
   "modalHandlers": [

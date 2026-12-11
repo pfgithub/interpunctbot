@@ -105,7 +105,7 @@ const runtime: Runtime = {
 			{
 				for_guild: guildId,
 				search: opts.search,
-				content: { kind: "feature", event: kind, data },
+				content: { kind: "feature", event: kind, guild: guildId, data },
 			},
 			opts.in,
 		),

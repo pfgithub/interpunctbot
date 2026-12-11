@@ -159,7 +159,8 @@ describe("ticket creation: the CREATETICKET button", () => {
 			kind: "edit_original",
 			data: {
 				content: `Your ticket: <#${channel.id}>`,
-				allowed_mentions: { parse: [] },
+				allowed_mentions: { parse: [], users: [], roles: [] },
+				components: [],
 			},
 		});
 		const [created] = t.discord.callsSince(
@@ -346,7 +347,8 @@ describe("ticket creation: the CREATETICKET button", () => {
 				content:
 					"<:error:<id>> Tickets are not set up on this server. An admin can set them up with `ticket category`; see <https://interpunct.info/help/ticket/setup>.",
 				flags: 64,
-				allowed_mentions: { parse: [] },
+				allowed_mentions: { parse: [], users: [], roles: [] },
+				components: [],
 			},
 		});
 	});
@@ -356,7 +358,8 @@ describe("ticket creation: the CREATETICKET button", () => {
 		data: {
 			content:
 				"<:error:<id>> The ticket category is missing. Ask an admin to set it again with `ticket category`.",
-			allowed_mentions: { parse: [] },
+			allowed_mentions: { parse: [], users: [], roles: [] },
+			components: [],
 		},
 	};
 
@@ -380,66 +383,56 @@ describe("ticket creation: the CREATETICKET button", () => {
 	});
 
 	/**
-	 * Discord refuses to create the channel (status `status`): resolves with the error
-	 * text the bot sent in the button's channel. The press itself is only deferred.
+	 * Discord refuses to create the channel (status `status`): the press is deferred, then
+	 * answered privately with the internal-error text; nothing is posted in the channel.
 	 */
 	async function pressRefused(s: Setup, status: number) {
-		const start = t.discord.mark();
-		const click = t.discord.clickButton(s.button, s.member, s.customId);
-		expect(await t.discord.waitForInteractionResponse(click)).toEqual({
+		const { start, first, answer } = await press(s);
+		expect(first).toEqual({
 			kind: "callback",
 			type: 5,
 			data: { flags: 64 },
 		});
-		const error = await t.discord.waitForBotMessage(s.config, {
-			after: start,
+		expect(answer).toEqual({
+			kind: "edit_original",
+			data: {
+				content:
+					"Uh oh! Something went wrong while handling this interaction",
+				allowed_mentions: { parse: [] },
+			},
 		});
 		const [refused] = t.discord.callsSince(
 			start,
 			(c) => c.route === CREATE_CHANNEL,
 		);
 		expect(refused.status).toBe(status);
-		await expect(
-			t.discord.waitForInteractionResponse(click, {
-				nth: 1,
-				timeout: 500,
-			}),
-		).rejects.toThrow();
-		const { content, allowed_mentions } = shown(error.body);
-		return {
-			content: content.replace(/`\w+`/, "`<code>`"),
-			allowed_mentions,
-		};
+		expect(
+			t.discord.callsSince(
+				start,
+				(c) => c.params.channel_id === s.config.id,
+			),
+		).toEqual([]);
 	}
 
-	const INTERNAL_ERROR =
-		"<@<user:member>>, <:error:<id>> An internal error occured while handling this button click. Error code: `<code>`";
-
-	it("KNOWN BUG: the category is full (50 channels): Discord refuses, the press stays deferred and the error is posted in the channel", async () => {
-		const s = await setup({ fill: 50 });
-		expect(await pressRefused(s, 400)).toEqual({
-			content:
-				INTERNAL_ERROR +
-				"\nNote: This error may be caused by an incorrect emoji in a button. The error text is:\n```\nInvalid Form Body\n```",
-			allowed_mentions: { parse: [], users: [], roles: [] },
-		});
+	it("the category is full (50 channels): Discord refuses, the internal-error answer", async () => {
+		await pressRefused(await setup({ fill: 50 }), 400);
 	});
 
-	it("KNOWN BUG: the bot can't manage channels: Discord refuses, the press stays deferred and the error is posted in the channel", async () => {
+	it("the bot can't manage channels: Discord refuses, the internal-error answer", async () => {
 		const s = await setup({
 			botPermissions:
 				ALL_PERMISSIONS & ~Perm.Administrator & ~Perm.ManageChannels,
 		});
-		expect((await pressRefused(s, 403)).content).toBe(INTERNAL_ERROR);
+		await pressRefused(s, 403);
 	});
 
-	it("KNOWN BUG: a category overwrite allows a permission the bot lacks: Discord refuses, the press stays deferred and the error is posted in the channel", async () => {
+	it("a category overwrite allows a permission the bot lacks: Discord refuses, the internal-error answer", async () => {
 		const s = await setup({
 			botPermissions:
 				ALL_PERMISSIONS & ~Perm.Administrator & ~Perm.MentionEveryone,
 			staffAllow: Perm.ViewChannel | Perm.MentionEveryone,
 		});
-		expect((await pressRefused(s, 403)).content).toBe(INTERNAL_ERROR);
+		await pressRefused(s, 403);
 	});
 
 	// ---------------------------------------------------------------- the welcome message
@@ -610,7 +603,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 			t.discord
 				.callsSince(start, (c) => c.params.channel_id === channel.id)
 				.map((c) => c.route)
-				.filter((r) => r !== PUT_REACTION),
+				.filter((r) => r !== PUT_REACTION && !r.startsWith("GET ")),
 		).toEqual([POST_MSG, "PATCH /channels/:channel_id"]);
 		expect((channel as { topic?: string }).topic).toBe(
 			`+ <@${s.member.id}>'s ticket`,
@@ -640,7 +633,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 		);
 	});
 
-	it("autoclose: a ticket deleted before the time: only the inactivity notice, refused", async () => {
+	it("autoclose: a ticket deleted before the time is left alone", async () => {
 		const s = await setup({
 			ticket: (ids) => ({
 				main: {
@@ -664,7 +657,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 						c.params.channel_id === channel.id,
 				)
 				.map((c) => [c.route, c.status, c.body.content]),
-		).toEqual([[POST_MSG, 404, "1 second inactivity"]]);
+		).toEqual([]);
 	});
 
 	// ---------------------------------------------------------------- restarts
@@ -676,7 +669,56 @@ describe("ticket creation: the CREATETICKET button", () => {
 		expect(answer.data.content).toBe(`Your ticket: <#${ticketOf(s).id}>`);
 	});
 
-	it("KNOWN BUG: an autoclose pending at a restart never happens", async () => {
+	it("an autoclose of a minute or more survives a restart", async () => {
+		const MIN10 = 10 * 60 * 1000;
+		const s = await setup({
+			ticket: (ids) => ({
+				main: {
+					category: ids.category,
+					joinmsg: "Hi.",
+					autoclose: MIN10,
+					deletetime: 1000,
+				},
+			}),
+		});
+		const before = Date.now();
+		await press(s);
+		const channel = ticketOf(s);
+		const [row] = await t.bot.query<{ id: number; time: string }>(
+			"select id, time from timed_events_at2 where search = ? and completed = ?",
+			["TICKET_AUTOCLOSE:" + channel.id, false],
+		);
+		expect(Number(row.time) - before).toBeGreaterThanOrEqual(MIN10);
+
+		// the bot restarts; while it is down, the ticket's ten minutes pass
+		const start = t.discord.mark();
+		await t.bot.restart(async () => {
+			await t.bot.query(
+				"update timed_events_at2 set time = ? where id = ?",
+				[Date.now() - 1000, row.id],
+			);
+		});
+		const notice = await t.discord.waitForBotMessage(channel, {
+			after: start,
+			match: /inactivity$/,
+		});
+		expect(notice.body.content).toBe("10 minutes inactivity");
+		const closed = await t.discord.waitForBotMessage(channel, {
+			after: start,
+			match: /^Ticket closed/,
+		});
+		expect(t.discord.redact(closed.body.content)).toBe(
+			"Ticket closed by <@<user:member>> for inactivity. This channel will be deleted in 1 second.",
+		);
+		await t.discord.waitForCall(
+			(c) =>
+				c.route === DELETE_CHANNEL &&
+				c.params.channel_id === channel.id,
+			{ after: start },
+		);
+	});
+
+	it("an autoclose under a minute is a timer: lost on a restart, as autodeletes", async () => {
 		const s = await setup({
 			ticket: (ids) => ({
 				main: {

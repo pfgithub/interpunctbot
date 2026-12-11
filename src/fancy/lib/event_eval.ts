@@ -17,6 +17,8 @@ export type EventContent =
 			// a framework feature's timed event (src/bot/framework/timers.ts)
 			kind: "feature";
 			event: string;
+			/** for_guild, which SQLite reads back as a number that can't hold a snowflake */
+			guild: string;
 			data: unknown;
 	  }
 	| {
@@ -57,7 +59,7 @@ export async function callEventInternal(
 		);
 	} else if (content.kind === "feature") {
 		if (!runFeatureEvent) throw new Error("the framework isn't loaded");
-		await runFeatureEvent(event.for_guild, content.event, content.data);
+		await runFeatureEvent(content.guild, content.event, content.data);
 	} else {
 		throw new Error("unsupported content kind: " + content.kind);
 	}
