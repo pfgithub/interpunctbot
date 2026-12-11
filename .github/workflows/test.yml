@@ -105,3 +105,15 @@ jobs:
               run: npm run website:build
               env:
                   ASTRO_TELEMETRY_DISABLED: "1"
+            # the same upload step as pages.yml, under another name, so every push exercises it
+            # (pages.yml itself only runs in a deploy); nothing deploys this artifact
+            - uses: actions/upload-pages-artifact@v5
+              with:
+                  path: website/dist
+                  include-hidden-files: true
+                  name: pages-check
+                  retention-days: 1
+            - name: The artifact keeps the dotfiles the site needs
+              run: |
+                  tar -tf "$RUNNER_TEMP/artifact.tar" | grep -q '\./\.well-known/security\.txt$'
+                  tar -tf "$RUNNER_TEMP/artifact.tar" | grep -q '\./\.nojekyll$'
