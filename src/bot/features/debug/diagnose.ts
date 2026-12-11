@@ -27,9 +27,7 @@ export const diagnose = command({
 				"Autodelete:\nDiagnostics for autodelete are not implemented yet. If you are having trouble with autodelete, you can ask for help on the support server",
 			);
 		if (await ticketsConfigured(guildId))
-			modules.push(
-				"Tickets:\nUse </ticket diagnose:791908656953950218> (/ticket diagnose) for diagnostics",
-			);
+			modules.push("Tickets:\nUse `/ticket diagnose` for diagnostics");
 		modules.push(
 			"Support server:\nIf you need help with the bot, you can ask on the support server: <https://discord.gg/HVWCeXc>",
 		);

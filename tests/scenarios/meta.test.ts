@@ -145,7 +145,7 @@ describe("/diagnose", () => {
 			Server ID: \`<guild:test guild>\` (shard id 0)
 
 			Tickets:
-			Use </ticket diagnose:<id>> (/ticket diagnose) for diagnostics
+			Use \`/ticket diagnose\` for diagnostics
 
 			Support server:
 			If you need help with the bot, you can ask on the support server: <https://discord.gg/HVWCeXc>"
