@@ -4,7 +4,7 @@
 // and leave what follows (e.g. `remindme 2 days do a thing`); slash options are the whole
 // value and come with suggestions while typing.
 
-import { nullProto } from "../../safekeys";
+import { nullProto } from "../../lib/safekeys";
 
 const SEC = 1000,
 	MIN = 60 * SEC,

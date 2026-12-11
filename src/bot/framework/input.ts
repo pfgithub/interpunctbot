@@ -6,7 +6,7 @@
 // channels for entity selects, attachments for file uploads.
 
 import * as d from "discord-api-types/v10";
-import { ownGet } from "../../safekeys";
+import { ownGet } from "../../lib/safekeys";
 
 /** A modal field's value, by the kind of its input. */
 export type Field =

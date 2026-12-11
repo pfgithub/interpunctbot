@@ -59,7 +59,7 @@ export function useBot(opts: BotOptions = {}): {
 				.split("\n")
 				.filter((l) => l.includes("assertion failed"));
 			outputMark = output.length;
-			// test-only checks in the bot (e.g. src/collectors.ts)
+			// test-only checks in the bot (e.g. src/bot/framework/collectors.ts)
 			expect(assertions, "the bot failed an assertion").toEqual([]);
 		}
 		if (ctx.bot?.edge) {

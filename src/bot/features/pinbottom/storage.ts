@@ -2,8 +2,8 @@
 // may ping, the copy last posted), through Database's cached row.
 
 import Database from "../../../Database";
-import type { AllowedMentions } from "../../../mentions";
-import { ownGet } from "../../../safekeys";
+import type { AllowedMentions } from "../../../lib/mentions";
+import { ownGet } from "../../../lib/safekeys";
 
 export type Pinbottom = {
 	pinBottom?: string;

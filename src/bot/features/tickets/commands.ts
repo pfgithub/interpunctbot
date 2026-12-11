@@ -3,8 +3,8 @@
 // with the next step of the setup (`suggestions`).
 
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
-import { durationFormat } from "../../../durationFormat";
-import { unpingedRoles, type AllowedMentions } from "../../../mentions";
+import { durationFormat } from "../../../lib/durationFormat";
+import { unpingedRoles, type AllowedMentions } from "../../../lib/mentions";
 import {
 	arg,
 	command,

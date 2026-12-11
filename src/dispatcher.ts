@@ -14,7 +14,7 @@ import {
 	type TextEntry,
 	type TextMessage,
 } from "./bot/framework/text";
-import { collectors } from "./collectors";
+import { collectors } from "./bot/framework/collectors";
 import { globalConfig } from "./config";
 import Database from "./Database";
 import { unknownCommandFallbacks } from "./events/unknownCommand";

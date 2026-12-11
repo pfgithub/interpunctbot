@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import { element } from "../../framework";
 import { appPath } from "../../../paths";
-import { ownGet } from "../../../safekeys";
+import { ownGet } from "../../../lib/safekeys";
 import {
 	GAME_USAGE,
 	declarative,

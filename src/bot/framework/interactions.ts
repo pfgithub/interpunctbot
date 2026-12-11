@@ -52,7 +52,7 @@ import { isElementRoute, type Route } from "./routes";
 import { usageName } from "./usage";
 import type { UsageResult } from "../../usage";
 import { log } from "../../log";
-import { ownGet } from "../../safekeys";
+import { ownGet } from "../../lib/safekeys";
 
 /**
  * Answers one interaction (SlashCommandManager.ts InteractionHelper): the first sendRaw is

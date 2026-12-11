@@ -6,7 +6,7 @@
 import { ChannelType } from "discord-api-types/v10";
 import { pausedNote } from "./pause";
 import type { AutodeleteRule, AutodeleteRuleNoID } from "../../../Database";
-import { durationFormat } from "../../../durationFormat";
+import { durationFormat } from "../../../lib/durationFormat";
 import {
 	arg,
 	command,

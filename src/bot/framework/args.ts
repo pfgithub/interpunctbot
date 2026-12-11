@@ -8,7 +8,7 @@ import type { Ctx, FetchedMessage, GuildLookup } from "./context";
 import { durationFromSlash, durationFromText } from "./duration";
 import { escapeLikeOldRouter } from "./message";
 import { roleDisplay } from "./requires";
-import { ownGet } from "../../safekeys";
+import { ownGet } from "../../lib/safekeys";
 
 /** Why an argument didn't parse: a docs page (text) and a short message (slash). */
 export class ArgError {

@@ -1,9 +1,12 @@
 // Texts a member stores for the bot to send later (welcome and goodbye messages,
 // pinbottom): they may ping only what their setter could have pinged, decided when they
-// are set (src/mentions.ts) and stored with the text.
+// are set (src/lib/mentions.ts) and stored with the text.
 
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
-import { mentionsSetterCanSend, type AllowedMentions } from "../../mentions";
+import {
+	mentionsSetterCanSend,
+	type AllowedMentions,
+} from "../../lib/mentions";
 import type { Ctx } from "./context";
 import { Text } from "./markup";
 
@@ -40,7 +43,7 @@ export function setterMentions(ctx: Ctx, text: string): AllowedMentions {
 	});
 }
 
-/** `markdown` sent with stored mentions (src/mentions.ts's shape). */
+/** `markdown` sent with stored mentions (src/lib/mentions.ts's shape). */
 export function textWithMentions(
 	markdown: string,
 	mentions: AllowedMentions,

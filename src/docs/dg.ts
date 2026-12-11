@@ -6,7 +6,7 @@ import assert from "assert";
 import { escapeDocsText as safe } from "../bot/framework/markup";
 import { parseDG } from "./parseDG";
 import { permissionText, slashFormOfPlain } from "./slashforms";
-import { nullProto } from "../safekeys";
+import { nullProto } from "../lib/safekeys";
 import { commandDocsPath, globalDocs } from "./registry";
 
 const FAILURE = "<:failure_2:508841130503438356>";

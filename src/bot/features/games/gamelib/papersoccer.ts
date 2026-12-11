@@ -2,7 +2,7 @@ import { newBoard, Player, newGame, MoveSet } from "./gamelib";
 import * as gl from "./gamelib";
 import * as fs from "fs";
 import { appPath } from "../../../../paths";
-import { ownGet } from "../../../../safekeys";
+import { ownGet } from "../../../../lib/safekeys";
 
 const emojis = JSON.parse(
 	fs.readFileSync(appPath("config/emojis/papersoccer.json"), "utf-8"),

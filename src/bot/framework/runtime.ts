@@ -4,7 +4,7 @@
 
 import type * as d from "discord-api-types/v10";
 import { core, guildState } from "../connection";
-import { collectors } from "../../collectors";
+import { collectors } from "./collectors";
 import Database from "../../Database";
 import { globalConfig } from "../../config";
 import { globalKnex } from "../../db";
@@ -22,7 +22,7 @@ import {
 	pagelessCommands,
 } from "../../docs/registry";
 import { dgToDiscord } from "../../docs/dg";
-import { ownGet } from "../../safekeys";
+import { ownGet } from "../../lib/safekeys";
 import { slashFormOfTextCommand } from "../../docs/slashforms";
 import { countEvent, countInvocation, countResult } from "../../usage";
 import { features } from "../features";

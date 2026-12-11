@@ -8,9 +8,9 @@
 // creator mentioned in the topic.
 
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
-import { durationFormat } from "../../../durationFormat";
+import { durationFormat } from "../../../lib/durationFormat";
 import { log } from "../../../log";
-import { pingUsers } from "../../../mentions";
+import { pingUsers } from "../../../lib/mentions";
 import { countEvent } from "../../../usage";
 import {
 	md,

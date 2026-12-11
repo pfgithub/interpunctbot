@@ -2,7 +2,7 @@
 // and remove, lists list, lists add and edit. Adding and removing need Manage Server or the
 // bot manager role; listing doesn't.
 
-import { isPrototypeKey, ownGet } from "../../../safekeys";
+import { isPrototypeKey, ownGet } from "../../../lib/safekeys";
 import {
 	arg,
 	command,

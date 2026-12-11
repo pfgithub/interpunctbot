@@ -5,7 +5,7 @@
 import { ChannelType } from "discord-api-types/v10";
 import type * as d from "discord-api-types/v10";
 import type { Event } from "../../../Database";
-import { mentionsIn, withUsers } from "../../../mentions";
+import { mentionsIn, withUsers } from "../../../lib/mentions";
 import { countEvent } from "../../../usage";
 import {
 	escapeLikeOldRouter,

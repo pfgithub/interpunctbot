@@ -15,7 +15,7 @@ import {
 	type Ctx,
 	type Response,
 } from "../../framework";
-import { setEditInterval } from "../../../editInterval";
+import { setEditInterval } from "../../../lib/editInterval";
 import { humanList } from "../../../lib/text";
 import { gameEnded, gameStarted } from "../../../metrics";
 

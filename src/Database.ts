@@ -1,9 +1,9 @@
 import type { Knex } from "knex";
 import { globalKnex } from "./db";
-import { nullProto } from "./safekeys";
+import { nullProto } from "./lib/safekeys";
 import { logError } from "./events/errorChannel";
 import { log } from "./log";
-import type { AllowedMentions } from "./mentions";
+import type { AllowedMentions } from "./lib/mentions";
 
 type GuildData = { [key in keyof Fields]?: Fields[key] };
 

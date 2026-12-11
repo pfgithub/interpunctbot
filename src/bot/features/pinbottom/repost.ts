@@ -4,7 +4,7 @@
 
 import type * as d from "discord-api-types/v10";
 import { log } from "../../../log";
-import { mentionsIn } from "../../../mentions";
+import { mentionsIn } from "../../../lib/mentions";
 import { textWithMentions, type BackgroundCtx } from "../../framework";
 import { pinbottomOf, updatePinbottom } from "./storage";
 

@@ -23,7 +23,7 @@ A Discord bot (TypeScript, Node 24). Read `plans/modernization.md` for where the
 - No new runtime dependency without a reason in the commit message; removing one is welcome.
 - npm scripts are for what agents, CI or deploys run; no watch-mode or one-off convenience scripts.
 - Code comments say what the code does and why, not its history ("changed from…", "used to…"); history belongs in commit messages.
-- User text used as an object key goes through a `Map`, `Object.hasOwn` or a null-prototype object (`src/safekeys.ts`, lint rule `local/no-proto-key-lookup`).
+- User text used as an object key goes through a `Map`, `Object.hasOwn` or a null-prototype object (`src/lib/safekeys.ts`, lint rule `local/no-proto-key-lookup`).
 - Threat model for components: Discord only delivers a component interaction whose custom_id is on the message it came from, and a modal submit only for a modal the bot opened, so a custom_id can't be forged; don't add checks against forged ids. Ids that come from user text, command arguments or stored settings still get checked against the guild.
 - Pushes to `main` don't deploy; the `production` branch and the manual Deploy workflow do. Never push to `production`.
 

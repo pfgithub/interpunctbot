@@ -1,7 +1,7 @@
 // How `autodelete list` describes a rule.
 
 import type { AutodeleteRule } from "../../../Database";
-import { durationFormat } from "../../../durationFormat";
+import { durationFormat } from "../../../lib/durationFormat";
 import { assertNever } from "../../../lib/errors";
 
 export function printrule(rule: AutodeleteRule): string {
