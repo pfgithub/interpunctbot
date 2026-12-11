@@ -58,6 +58,48 @@ describe("battleship boards", () => {
 			testCtx({ elements: racing, userId: "alice" }),
 		);
 		expect(raced).toBe(true);
+		// alice's Ready is made again on bob's: both are ready
+		expect(r).toMatchObject({
+			state: { seen: { phase: "playing", ready: [true, true] } },
+		});
+		expect((await elements.load(gameId))!.state).toMatchObject({
+			phase: "playing",
+			ready: [true, true],
+			last: "Both players are ready.",
+		});
+		expect((await elements.load(gameId))!.stage).toBe(2);
+	});
+
+	it("a game row that keeps changing: try again", async () => {
+		const elements = await memoryElements();
+		const game: BattleshipGameState = {
+			phase: "placing",
+			players: ["alice", "bob"],
+			grids: [fleet(), fleet()],
+			ready: [false, false],
+			turn: 0,
+		};
+		const gameId = await elements.insert("BSG", game, 0);
+		// every read is followed by another write
+		const racing = Object.assign(Object.create(elements) as ElementStore, {
+			async load(id: number) {
+				const row = await elements.load(id);
+				if (row && id === gameId)
+					await elements.advance(id, row.stage, row.state, 0);
+				return row;
+			},
+		});
+		const board = {
+			game: gameId,
+			seat: 0,
+			view: "mine",
+			crosshair: {},
+		} as unknown as BattleshipBoardState;
+		const r = await battleshipBoard.update(
+			board,
+			"ready",
+			testCtx({ elements: racing, userId: "alice" }),
+		);
 		expect(r).toMatchObject({
 			response: {
 				kind: "error",
@@ -68,10 +110,6 @@ describe("battleship boards", () => {
 					},
 				},
 			},
-		});
-		expect((await elements.load(gameId))!.state).toMatchObject({
-			phase: "placing",
-			ready: [false, true],
 		});
 	});
 });

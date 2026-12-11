@@ -489,6 +489,9 @@ async function editGameMessage(
 		);
 }
 
+/** how often a board press tries its move on a game row that keeps changing under it */
+const MOVE_ATTEMPTS = 3;
+
 export const battleshipBoard: Game<BattleshipBoardState> = element<
 	BattleshipBoardState,
 	string
@@ -509,25 +512,34 @@ export const battleshipBoard: Game<BattleshipBoardState> = element<
 	},
 	render: renderBoard,
 	async update(s, name, ctx): Promise<GameUpdate<BattleshipBoardState>> {
-		const row = await ctx.elements.load(s.game);
-		if (!row || row.kind !== battleshipGame.kind)
-			return err("This game no longer exists.");
-		const game = row.state as BattleshipGameState;
-		if (!("players" in game)) return err("This game no longer exists.");
-		if (ctx.user.id !== game.players[s.seat])
-			return err("This isn't your board.");
-		const changed = move(structuredClone(game), s, name);
-		if (changed && "error" in changed) return err(changed.error);
-		let now: Started = game;
-		if (changed) {
+		let now: Started | undefined;
+		// the other player's board changes the same game row: when their press is stored
+		// between this one's read and write (both press Ready at once), the move is made
+		// again on what they stored
+		for (let attempt = 1; !now; attempt++) {
+			const row = await ctx.elements.load(s.game);
+			if (!row || row.kind !== battleshipGame.kind)
+				return err("This game no longer exists.");
+			const game = row.state as BattleshipGameState;
+			if (!("players" in game)) return err("This game no longer exists.");
+			if (ctx.user.id !== game.players[s.seat])
+				return err("This isn't your board.");
+			const changed = move(structuredClone(game), s, name);
+			if (changed && "error" in changed) return err(changed.error);
+			if (!changed) {
+				now = game;
+				break;
+			}
 			const ok = await ctx.elements.advance(
 				s.game,
 				row.stage,
 				changed,
 				ctx.now(),
 			);
-			if (!ok)
+			if (!ok) {
+				if (attempt < MOVE_ATTEMPTS) continue;
 				return err("The game changed while you pressed: try again.");
+			}
 			now = changed;
 			// a game that ends from a board (the last ship sunk); Give Up is counted with
 			// the game's own presses (metrics.ts)
