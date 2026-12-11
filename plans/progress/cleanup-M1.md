@@ -47,7 +47,7 @@ Branch `claude/cleanup-M1`. Everything in `plans/modernization.md` "Monitoring: 
 
 - `npm test`, `npm run lint`, `npm run knip`, `npm run format:check` pass; the suite also passes on Postgres (17, local).
 - `nix build .#checks.x86_64-linux.monitoring-rules` and `.#checks.x86_64-linux.host` pass.
-- No `/dev/kvm` here. The VM test's driver builds (its system closure, the test script's type check and lint pass). Without KVM I ran it under TCG emulation: see "VM test" below. Before that I ran the same pieces outside a VM: both Prometheus instances (the real rules, federation) with the fixture servers, and Grafana 13.3.2 with the Prometheus plugin and the provisioned dashboards; `nix/tests/monitoring-fixtures/check-dashboard.py` against it: all 50 panels of "inter·punct usage" and the deploy annotation return data through Grafana's `/api/ds/query`.
+- No `/dev/kvm` here, so I ran `nix build .#checks.x86_64-linux.vm-monitoring` under TCG emulation (`--option system-features "nixos-test kvm"`): **it passes**, every subtest, including "every usage panel returns data through Grafana" (all 50 panels and the deploy annotation, on both Prometheus instances, as the anonymous Viewer through Caddy) and the egress check for port 9091. Two earlier runs failed and were fixed: an invalid PromQL selector in the test itself, and one panel whose `[$__interval]` window followed the query step (now a fixed `[1h]`). Before that I also ran the same pieces outside a VM: both Prometheus instances (real rules, federation) with the fixture servers, and Grafana 13.3.2 with the provisioned dashboards.
 
 ## What the owner must do
 
@@ -57,4 +57,4 @@ Nothing before deploying: the migration runs with the deploy, the new units star
 
 - Games per type (above), for B2.
 - `plans/usage-queries.md` could get `stats_daily` example queries.
-- CI doesn't run the VM tests (no KVM on GitHub's runners); run `nix build .#checks.x86_64-linux.vm-monitoring` on a machine with KVM after merging.
+- CI doesn't run the VM tests; re-running `nix build .#checks.x86_64-linux.vm-monitoring` on a machine with KVM after merging is cheap (about 8 minutes here under emulation).
