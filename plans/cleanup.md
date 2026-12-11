@@ -63,11 +63,11 @@ Status: `todo`, `running` (session), `review`, `merged`, `blocked`.
 
 ### Docs content
 
-| id   | task                                                                                                                                                                                                                                                 | status                                       |
-| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| DOC1 | Audit all docs content; `plans/docs-style.md`; rewrite the standalone pages (`src/commands/help.ts` guides, `website/src/content/`); per-command improved text in `plans/docs-content.md`. No command files. Merge before G11 (which owns `help.ts`) | running (`session_01UbiTY2oLfayjaxEn3PLuRg`) |
-| —    | Every B2/Stage C port copies its commands' entries from `plans/docs-content.md` and follows `plans/docs-style.md` (part of each port's definition of done)                                                                                           | —                                            |
-| DOC2 | After Stage C: final docs pass in the framework's docs format; check every port took its entries; the "every command has an example" check                                                                                                           | todo                                         |
+| id   | task                                                                                                                                                                                                                                                 | status                                                                 |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| DOC1 | Audit all docs content; `plans/docs-style.md`; rewrite the standalone pages (`src/commands/help.ts` guides, `website/src/content/`); per-command improved text in `plans/docs-content.md`. No command files. Merge before G11 (which owns `help.ts`) | in review (`session_01UbiTY11vf174KwLhLoDbfB`; worker done at 35aca88) |
+| —    | Every B2/Stage C port copies its commands' entries from `plans/docs-content.md` and follows `plans/docs-style.md` (part of each port's definition of done)                                                                                           | —                                                                      |
+| DOC2 | After Stage C: final docs pass in the framework's docs format; check every port took its entries; the "every command has an example" check                                                                                                           | todo                                                                   |
 
 ### Test reliability
 
@@ -130,6 +130,13 @@ Every port: whole top-level commands/prefixes; its known bugs (list below); docs
 - `Database.addError` is a no-op that `index.ts` calls 4 times: remove with its callers (A3).
 - `RequestManager`'s confirmations map never removes entries (small leak): goes away with G3/D1 (A3).
 - `.gitignore`'s bare `coverage` pattern ignores any folder named coverage (why the report script is in `tools/coverage-report/`): anchor it as `/coverage` (A1).
+- Subcommands without an explicit route (e.g. `/set prefix`) show as text-only in /help and on the site: `collectSlashForms` keys by the last word (`SlashCommandManager.ts` ~1426) (DOC1). Owner: G11 (help), or gone once the group's port lands.
+- libfancy slash commands have no linked docs pages (DOC1). Owner: each group's port (docs entries from `plans/docs-content.md`).
+- `/ticket` welcome option promises `{Mention}`/`{Name}` but the welcome message doesn't substitute them (DOC1). Owner: G5.
+- `/panel edit` and `/panel send` ignore the panel name (DOC1). Owner: G3.
+- Battleship listed in help but unplayable (DOC1). Owner: B2.3 (finishing it), hide until then is not needed.
+- The recorded purge text example captures the progress message, not the final reply (DOC1). Owner: G8.
+- Old per-server message log files (`<state>/logs/<guild>.log`) are deleted only by `log disable`/`log reset`, not when the bot leaves a server; nothing writes them any more (DOC1). Owner: G11 — delete the whole `logs` directory at startup and drop `interpunct/logs` from the module's StateDirectory. Owner should check whether production has any.
 - `src/stats.ts` `configured()` reads every `guilds` row every 15 min (~300 ms, ~70 MB heap at 300k rows): filter default rows in SQL (M1 review). Owner: G7 (settings).
 - `tests/scenarios/monitoring.test.ts` checks metric names only: also check dashboard label selectors against the fixture, so a label typo fails CI and not just the VM test (M1 review). Owner: U1.
 - Edge relay: the onRender collector and its intervals aren't removed on close; a callback refused later counts as `unanswered` (M1 review nits). Owner: U1.
