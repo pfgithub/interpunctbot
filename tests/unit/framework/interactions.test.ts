@@ -62,6 +62,15 @@ const feature = {
 			run: () => reply("picked"),
 		}),
 		command({
+			name: "t echo",
+			docs,
+			args: {},
+			run: (ctx) =>
+				reply(
+					`${ctx.textMessage?.content} with ${ctx.textMessage?.attachments.map((a) => a.filename).join()}`,
+				),
+		}),
+		command({
 			name: "t file",
 			docs,
 			args: {},
@@ -129,7 +138,15 @@ async function setup() {
 		if (r) await r;
 		return r !== false;
 	};
-	return { fw, sent, files, reports, counted, handle };
+	return {
+		fw,
+		sent,
+		files,
+		sentMessages: ctx.sent,
+		reports,
+		counted,
+		handle,
+	};
 }
 
 const base = {
@@ -199,6 +216,31 @@ describe("interaction dispatch", () => {
 		]);
 		expect(files).toMatchObject([
 			[{ key: "files[0]", name: "f.txt", data: Buffer.from("hi") }],
+		]);
+	});
+
+	it("text commands see their message: content and attachments", async () => {
+		const { fw, sentMessages } = await setup();
+		const cmd = fw.textCommand("t echo")!;
+		await fw.runText(
+			cmd,
+			"",
+			{
+				id: "50",
+				channelId: "20",
+				guildId: "10",
+				authorId: "30",
+				roles: [],
+				content: "ip!t echo",
+				attachments: [
+					{ url: "u", filename: "a.png", contentType: undefined },
+				],
+				shouldAlert: () => false,
+			},
+			"ip!",
+		);
+		expect(sentMessages.map((m) => m.msg.text?.markdown)).toEqual([
+			"<@30>,  ip!t echo with a.png",
 		]);
 	});
 

@@ -3,7 +3,12 @@
 
 import { GuildState } from "../../transport/guilds";
 import type { Core } from "../../transport/core";
-import type { Ctx, GuildSettings, Surface } from "./context";
+import type {
+	Ctx,
+	GuildSettings,
+	Surface,
+	TextCommandMessage,
+} from "./context";
 import type { ElementStore } from "./elements";
 import type { Msg } from "./message";
 
@@ -43,6 +48,7 @@ export function testCtx(
 		settings?: Partial<GuildSettings>;
 		elements?: ElementStore;
 		now?: number;
+		textMessage?: TextCommandMessage;
 		/** what `discord.messages` answers, newest first */
 		messages?: { id: string; pinned: boolean }[];
 	} = {},
@@ -93,6 +99,7 @@ export function testCtx(
 					throw new Error("testCtx: pass `elements` to use elements");
 				},
 			}),
+		textMessage: opts.textMessage,
 		now: () => opts.now ?? 0,
 		sent,
 		reactions,

@@ -64,6 +64,21 @@ export interface DiscordFacade {
 	): Promise<void>;
 }
 
+/** A file attached to a message. */
+export type Attachment = {
+	readonly url: string;
+	readonly filename: string;
+	readonly contentType: string | undefined;
+};
+
+/** A text command's own message, for what a command reads beyond its arguments. */
+export type TextCommandMessage = {
+	readonly id: string;
+	/** the whole message, prefix and command name included */
+	readonly content: string;
+	readonly attachments: readonly Attachment[];
+};
+
 export interface Ctx {
 	readonly surface: Surface;
 	readonly channelId: string;
@@ -76,6 +91,8 @@ export interface Ctx {
 	readonly discord: DiscordFacade;
 	/** Persistent elements' storage, used by `element.create`. */
 	readonly elements: ElementStore;
+	/** the command's message, on the text surface only */
+	readonly textMessage?: TextCommandMessage;
 	now(): number;
 }
 
@@ -117,6 +134,7 @@ export function makeCtx(
 		channelId: string;
 		userId: string;
 		roles: readonly string[];
+		textMessage?: TextCommandMessage;
 	},
 ): Ctx {
 	return {
@@ -130,6 +148,7 @@ export function makeCtx(
 		guilds: runtime.guilds,
 		discord: runtime.discord,
 		elements: runtime.elements,
+		textMessage: at.textMessage,
 		now: () => runtime.now(),
 	};
 }

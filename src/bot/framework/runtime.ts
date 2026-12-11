@@ -138,6 +138,12 @@ export function textMessageOf(msg: Discord.Message): TextMessage {
 			msg.member?.roles.cache
 				.filter((r) => r.id !== msg.guild?.id)
 				.map((r) => r.id) ?? [],
+		content: msg.content,
+		attachments: [...msg.attachments.values()].map((a) => ({
+			url: a.url,
+			filename: a.name,
+			contentType: a.contentType ?? undefined,
+		})),
 		shouldAlert: () =>
 			Date.now() - msg.createdTimestamp > 3000 ||
 			msg.channel.lastMessageId !== msg.id,
