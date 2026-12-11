@@ -12,21 +12,23 @@ npm run demo                                   # this checkout, the playground
 npm run demo -- --flow connect4                # start with demo/flows/connect4.json
 npm run demo -- --before origin/main           # origin/main next to this checkout
 npm run demo -- --before v1 --after my-branch  # two refs
+npm run demo -- --ux-samples --flow ux-purge   # the UX style guide's samples next to the bot as it is
 npm run demo -- --help
 ```
 
 Then open <http://127.0.0.1:4321/> (on WSL, in a browser on Windows: WSL forwards the port). Ctrl+C stops it.
 
-| option                      | what                                                                                                                                                             |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--flow <name>`             | the flow to start with (default `playground`)                                                                                                                    |
-| `--before <ref>`            | compare: this git ref on the left …                                                                                                                              |
-| `--after <ref>`             | … and this one on the right (default `.`, the working tree as it is)                                                                                             |
-| `--rest-ms`, `--gateway-ms` | the latency (below)                                                                                                                                              |
-| `--timer-scale <n>`         | make the bot's timers of 1 s or more n times shorter (`tests/harness/fast-timers.cjs`), e.g. to see an autoclose without waiting                                 |
-| `--test-features`           | also load the test-only commands (`INTERPUNCT_TEST_FEATURE=1`): `fwnew flip` and `fwnew card` show components v2 layouts, selects and a modal of labelled inputs |
-| `--port <port>`             | default 4321                                                                                                                                                     |
-| `--cache-dir <dir>`         | where the refs' worktrees go (default `~/.cache/interpunctbot-demo`)                                                                                             |
+| option                      | what                                                                                                                                                                   |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--flow <name>`             | the flow to start with (default `playground`)                                                                                                                          |
+| `--before <ref>`            | compare: this git ref on the left …                                                                                                                                    |
+| `--after <ref>`             | … and this one on the right (default `.`, the working tree as it is)                                                                                                   |
+| `--rest-ms`, `--gateway-ms` | the latency (below)                                                                                                                                                    |
+| `--timer-scale <n>`         | make the bot's timers of 1 s or more n times shorter (`tests/harness/fast-timers.cjs`), e.g. to see an autoclose without waiting                                       |
+| `--test-features`           | also load the test-only commands (`INTERPUNCT_TEST_FEATURE=1`): `fwnew flip` and `fwnew card` show components v2 layouts, selects and a modal of labelled inputs       |
+| `--ux-samples`              | this checkout twice: as it is on the left, with the UX style guide's samples (`INTERPUNCT_UX_SAMPLES=1`, `plans/ux-style.md`) on the right; the `ux-…` flows play them |
+| `--port <port>`             | default 4321                                                                                                                                                           |
+| `--cache-dir <dir>`         | where the refs' worktrees go (default `~/.cache/interpunctbot-demo`)                                                                                                   |
 
 Each side is a fake Discord with the bot connected to it, exactly as in the scenario tests: the edge (`src/edge`) with the token, a bot process behind it, a fresh SQLite database. The working tree is built with `tsc` at start. A ref is checked out as a detached `git worktree` in the cache directory (one per commit, kept for next time), with `node_modules` linked from this checkout when its `package-lock.json` is the same (`npm ci` otherwise), and built once. A ref must be from after the edge was added. `git worktree prune` after deleting the cache directory forgets them.
 
@@ -100,7 +102,7 @@ A flow is a JSON file in `demo/flows/`: a **world** and **steps**. The same file
 
 **World.** Everything is optional; leaving out `roles`, `channels` or `users` gives the default world's (`DEFAULT_WORLD` in `demo/flow/runner.ts`: Admin, #general, owner/admin/member). Permissions are the names of `PermissionFlagsBits` (`ManageGuild`, `ViewChannel`, …); `botPermissions` defaults to everything but Administrator. An overwrite is `for` a role name, `@everyone`, `@bot` (the bot's role) or a user name. Channel `type` is `text` (default), `category` or `announcement`; `parent` puts a channel in a category. `messages` were there before the bot joined (no gateway event). Settings are what `setup` does: steps run before the flow, usually the owner configuring the bot with its own commands (there is no other way in at the protocol level).
 
-**Steps.** Each step has one action. `as` (a user) and `in` (a channel) default to the previous step's; `note` is shown on the page; `"wait": false` doesn't wait for the bot.
+**Steps.** Each step has one action. `as` (a user) and `in` (a channel) default to the previous step's; `note` is shown on the page; `"wait": false` doesn't wait for the bot; `"optional": true` on a `click`, `select`, `react` or `menu` skips the step, instead of failing it, when no message has what it needs (a button that only one of two builds shows).
 
 | action                                           | what Discord sends                                                                                                                           |
 | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |

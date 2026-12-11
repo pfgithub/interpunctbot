@@ -1,0 +1,68 @@
+{
+	"name": "UX sample: rock paper scissors",
+	"description": "A game (plans/ux-style.md). Before: the game as it is. After (npm run demo -- --ux-samples): a components v2 board, labelled buttons, private answers for presses that can't count, and the result in words.",
+	"world": {
+		"users": [
+			{
+				"name": "owner",
+				"owner": true
+			},
+			{
+				"name": "admin",
+				"roles": ["Admin"]
+			},
+			{
+				"name": "member"
+			},
+			{
+				"name": "bystander"
+			}
+		]
+	},
+	"steps": [
+		{
+			"as": "admin",
+			"in": "general",
+			"slash": "play rock_paper_scissors",
+			"note": "admin starts a game."
+		},
+		{
+			"as": "member",
+			"click": 1,
+			"on": {
+				"from": "bot"
+			},
+			"note": "member joins by picking rock (the first button)."
+		},
+		{
+			"click": 2,
+			"on": {
+				"from": "bot"
+			},
+			"note": "member tries to change their pick to paper."
+		},
+		{
+			"as": "bystander",
+			"click": 3,
+			"on": {
+				"from": "bot"
+			},
+			"note": "A third member presses scissors."
+		},
+		{
+			"as": "admin",
+			"click": 2,
+			"on": {
+				"from": "bot"
+			},
+			"note": "admin picks paper: the game ends."
+		},
+		{
+			"expect": {
+				"last": {
+					"from": "bot"
+				}
+			}
+		}
+	]
+}

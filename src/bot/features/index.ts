@@ -21,9 +21,10 @@ import { logging } from "./logging";
 import { speedrun } from "./speedrun";
 import { settings } from "./settings";
 import { tickets } from "./tickets";
+import { withUxSamples } from "./uxsamples";
 import { welcome } from "./welcome";
 
-export const features: Feature[] = [
+const all: Feature[] = [
 	autodelete,
 	debug,
 	emoji,
@@ -51,3 +52,8 @@ export const features: Feature[] = [
 		? [frameworkTest, discordFeaturesTest]
 		: []),
 ];
+
+// the UX style guide's samples replace four commands' answers: only in the demo
+// (`npm run demo -- --ux-samples`) and the samples' tests
+export const features: Feature[] =
+	process.env.INTERPUNCT_UX_SAMPLES === "1" ? withUxSamples(all) : all;

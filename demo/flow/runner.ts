@@ -79,8 +79,13 @@ export type StepResult = {
 	error?: string;
 	/** the bot was still busy when the wait gave up */
 	timedOut?: boolean;
+	/** an optional step that found nothing to act on */
+	skipped?: boolean;
 	ms: number;
 };
+
+/** A click, select, react or menu found no message with what it needs. */
+class NothingToActOn extends Error {}
 
 export type WaitOptions = {
 	/** how long the bot must be quiet (no REST calls, none in flight) to count as done */
@@ -454,7 +459,7 @@ export class FlowSession {
 				? list[ref.last - 1]
 				: list.find((x) => has(this.view(x)));
 		if (!m || !has(this.view(m)))
-			throw new Error(
+			throw new NothingToActOn(
 				`no message with ${what} in #${channel.name}` +
 					(ref ? ` matching ${JSON.stringify(ref)}` : ""),
 			);
@@ -470,6 +475,14 @@ export class FlowSession {
 			const r = await this.runStep(step);
 			return { step, text, ok: true, ms: Date.now() - started, ...r };
 		} catch (e) {
+			if (step.optional && e instanceof NothingToActOn)
+				return {
+					step,
+					text,
+					ok: true,
+					skipped: true,
+					ms: Date.now() - started,
+				};
 			return {
 				step,
 				text,

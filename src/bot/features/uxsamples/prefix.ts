@@ -1,0 +1,52 @@
+// Sample: `set prefix` in the new style (plans/ux-style.md). A setting with an error
+// path: the denial names the permission, asking for the current prefix is information
+// (not an error), and the success says the new state and what to try next.
+
+import {
+	fail,
+	md,
+	reply,
+	slashMention,
+	type Command,
+	type Ctx,
+	type Requires,
+} from "../../framework";
+import { setPrefix } from "../settings/storage";
+import { beforeCommand, code, denied } from "./style";
+
+const manageBot: Requires = { guild: true, runner: ["manage_bot"] };
+
+async function run(ctx: Ctx, args: { [name: string]: unknown }) {
+	const no = await denied(ctx, manageBot, "change the prefix");
+	if (no) return fail(no);
+	const guild = ctx.guild!; // requires.guild
+	const newPrefix = typeof args.to === "string" ? args.to.trim() : "";
+	const visibility = ctx.surface === "text" ? "public" : "private";
+	if (!newPrefix) {
+		// text only: the slash option is required
+		const current = await guild.settings.getPrefix();
+		const example = beforeCommand(current) + "set prefix !";
+		return reply(
+			md`The prefix for text commands on this server is ${code(current)}. To change it, type ${code(beforeCommand(current) + "set prefix")} and the new prefix, for example ${code(example)}.`,
+			{ visibility },
+		);
+	}
+	await setPrefix(guild.id, newPrefix);
+	const tryIt = code(beforeCommand(newPrefix) + "help");
+	return reply(
+		ctx.surface === "text"
+			? md`The prefix is now ${code(newPrefix)}. Try it: ${tryIt}`
+			: md`The prefix for text commands is now ${code(newPrefix)}. Try it: ${tryIt}\nSlash commands like ${slashMention("help")} don't use a prefix.`,
+		{ tone: "success", visibility },
+	);
+}
+
+/** `set prefix` with the sample's answers; its name, arguments and docs stay. */
+export function prefixSample(original: Command): Command {
+	return {
+		...original,
+		requires: { guild: true },
+		textRequires: { guild: true },
+		run,
+	};
+}

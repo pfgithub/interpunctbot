@@ -17,6 +17,7 @@ export {
 	escapeMarkdown,
 	md,
 	mention,
+	slashMention,
 	raw,
 	toText,
 } from "./markup";
