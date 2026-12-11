@@ -19,6 +19,13 @@ export { docsError, docsURL, docsUsage, renderDocs } from "./docs";
 export { element } from "./elements";
 export type { Element, Update } from "./elements";
 export { UserError } from "./errors";
+// the markers and the internal-error texts, for the style samples (features/fun/styles)
+export {
+	INTERACTION_INTERNAL_ERROR,
+	MARKERS,
+	newErrorCode,
+	textInternalErrorText,
+} from "./errors";
 export type { DocsPage, Feature } from "./feature";
 export type { Field, Input } from "./input";
 export {
