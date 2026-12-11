@@ -476,9 +476,7 @@ describe("speedrun", () => {
 		const dm = t.discord.dmChannelFor(s.member);
 		expect(await run_(dm, s.member, "ip!wr")).toMatchInlineSnapshot(`
 			[
-			  "<@<user:member>>, <:error:<id>> This command cannot be used in PMs!
-			> **Support Server**: <https://interpunct.info/support>
-			> **About this Error**: <https://interpunct.info/command-cannot-be-used-in-pms>",
+			  "<@<user:member>>, <:error:<id>> This command cannot be used in a PM",
 			]
 		`);
 		expect(await run_(dm, s.member, "ip!speedrun disable"))

@@ -8,6 +8,7 @@ import { emoji } from "./emoji";
 import { frameworkTest } from "./fwtest";
 import { help } from "./help";
 import { logging } from "./logging";
+import { speedrun } from "./speedrun";
 
 export const features: Feature[] = [
 	autodelete,
@@ -15,6 +16,7 @@ export const features: Feature[] = [
 	emoji,
 	help,
 	logging,
+	speedrun,
 	// only for the framework's scenario tests
 	...(process.env.INTERPUNCT_TEST_FEATURE === "1" ? [frameworkTest] : []),
 ];

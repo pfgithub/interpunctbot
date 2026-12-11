@@ -6,7 +6,6 @@ import "./src/commands/channelmanagement";
 import "./src/commands/fun";
 import "./src/commands/quote";
 import "./src/commands/settings";
-import "./src/commands/speedrun";
 import "./src/commands/role";
 import "./src/commands/customcommands";
 import {

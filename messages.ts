@@ -3,7 +3,6 @@ import { argumentsMessages } from "./src/messages/arguments";
 import { emojiMessages } from "./src/messages/emoji";
 import { failureMessages } from "./src/messages/failure";
 import { settingsMessages } from "./src/messages/settings";
-import { speedrunMessages } from "./src/messages/speedrun";
 import { funMessages } from "./src/messages/fun";
 import { listsMessages } from "./src/messages/lists";
 import { channelsMessages } from "./src/messages/channels";
@@ -97,7 +96,6 @@ export const messages = {
 	emoji: emojiMessages,
 	failure: failureMessages,
 	settings: settingsMessages,
-	speedrun: speedrunMessages,
 	fun: funMessages,
 	lists: listsMessages,
 	channels: channelsMessages,
