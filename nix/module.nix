@@ -228,7 +228,7 @@ in
     slashCommandServer = mkOption {
       type = types.nullOr types.str;
       default = null;
-      description = "Guild id for development slash commands.";
+      description = "Development bots (nodeEnv not production) register slash commands, globally, only when this is set; any server id.";
     };
 
     secretsDir = mkOption {
@@ -293,7 +293,7 @@ in
     nodeEnv = mkOption {
       type = types.str;
       default = "production";
-      description = "NODE_ENV. Non-production bots show as idle and only sync slash commands to slashCommandServer.";
+      description = "NODE_ENV. Non-production bots show as idle and sync slash commands (globally) only when slashCommandServer is set.";
     };
 
     nodePermission = mkOption {
