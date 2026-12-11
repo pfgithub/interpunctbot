@@ -42,7 +42,7 @@ describe("setEditInterval", () => {
 		interval.end();
 	});
 
-	it("KNOWN BUG: end() called during a run doesn't stop it", async () => {
+	it("stops when end() is called during a run", async () => {
 		let runs = 0;
 		const interval = setEditInterval(async () => {
 			runs++;
@@ -52,7 +52,9 @@ describe("setEditInterval", () => {
 		await vi.advanceTimersByTimeAsync(1000);
 		expect(runs).toBe(2);
 		await vi.advanceTimersByTimeAsync(5000);
-		expect(runs).toBe(7);
-		interval.end();
+		expect(runs).toBe(2);
+		interval.trigger();
+		await vi.advanceTimersByTimeAsync(5000);
+		expect(runs).toBe(2);
 	});
 });
