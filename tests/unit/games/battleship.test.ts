@@ -44,16 +44,18 @@ describe("battleship rules", () => {
 		expect(shipsLeft(g)).toBe(0);
 	});
 
-	it("KNOWN BUG: a forged direction or ship number fits (a press's custom_id carries them)", () => {
+	it("a forged direction or ship number doesn't fit (a press's custom_id carries them)", () => {
 		const g = emptyGrid();
 		// `put,0,0`: the whole carrier on one square
-		expect(fits(g, 0, 0, [0, 0], 1)).toBe(true);
-		expect(place(g, 0, 0, [0, 0], 1)).toBe(true);
-		expect(g.tiles[0].slice(0, 2).map((t) => t.ship)).toEqual([1, 0]);
-		// `put,2,0`: a carrier with gaps
-		expect(fits(g, 0, 1, [2, 0], 2)).toBe(true);
-		// `ship,9`: no such ship
-		expect(() => fits(g, 0, 2, [1, 0], 9)).toThrow(TypeError);
+		expect(fits(g, 0, 0, [0, 0], 1)).toBe(false);
+		expect(place(g, 0, 0, [0, 0], 1)).toBe(false);
+		expect(g.tiles[0].slice(0, 2).map((t) => t.ship)).toEqual([0, 0]);
+		// `put,2,0`: a carrier with gaps; `put,0.5,0.5`
+		expect(fits(g, 0, 1, [2, 0], 2)).toBe(false);
+		expect(fits(g, 0, 1, [0.5, 0.5], 2)).toBe(false);
+		// `ship,9`, `ship,0`: no such ship
+		expect(fits(g, 0, 2, [1, 0], 9)).toBe(false);
+		expect(fits(g, 0, 2, [1, 0], 0)).toBe(false);
 	});
 
 	it("names squares by letter and number", () => {

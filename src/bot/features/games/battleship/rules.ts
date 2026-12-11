@@ -30,7 +30,11 @@ export const emptyGrid = (): Grid =>
 export const square = (x: number, y: number) =>
 	String.fromCharCode(0x41 + x) + (y + 1);
 
-/** Whether ship `ship` fits from (x, y) in direction (dx, dy), apart from where it is now. */
+/**
+ * Whether ship `ship` fits from (x, y) in direction (dx, dy), apart from where it is now.
+ * The direction and the ship come from a press's custom_id, so anything but one step
+ * across or down and a ship of the fleet doesn't fit.
+ */
 export function fits(
 	grid: Grid,
 	x: number,
@@ -38,6 +42,9 @@ export function fits(
 	[dx, dy]: readonly [number, number],
 	ship: number,
 ): boolean {
+	if (Math.abs(dx) + Math.abs(dy) !== 1 || !Number.isInteger(dx + dy))
+		return false;
+	if (!FLEET.includes(ship)) return false;
 	for (let i = 0; i < SHIPS[ship].length; i++) {
 		const tile = boardGet(grid, x + dx * i, y + dy * i);
 		if (!tile || (tile.ship && tile.ship !== ship)) return false;
