@@ -100,12 +100,12 @@ Port plan details: `plans/framework.md` §3 (whole top-level commands/prefixes p
 
 ### Stage C
 
-| id                          | task                                                                                           | status                                                                                                                              |
-| --------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| C0                          | Mechanical split of the shared files (pure moves), `plans/framework.md` §3.2. After A3, A4, B1 | merged (review BETTER)                                                                                                              |
-| Wave 1 (after C0, B2.1)     | G7, G8, G11                                                                                    | merged (G7, G8, G11; reviews BETTER)                                                                                                |
-| Wave 2 (after B2.2, B3, B4) | G1, G4, G5, G9, G10                                                                            | merged (G1, G4, G5, G9, G10; reviews BETTER)                                                                                        |
-| Wave 3 (after B2.3)         | G3, G6                                                                                         | running: G3 `session_01UbiTY1NiZ1qnGpKgY9p4eq`, G6 reconciling (review BETTER after a must-fix, `claude/cleanup-G6-review` 5f12c12) |
+| id                          | task                                                                                           | status                                                                                     |
+| --------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| C0                          | Mechanical split of the shared files (pure moves), `plans/framework.md` §3.2. After A3, A4, B1 | merged (review BETTER)                                                                     |
+| Wave 1 (after C0, B2.1)     | G7, G8, G11                                                                                    | merged (G7, G8, G11; reviews BETTER)                                                       |
+| Wave 2 (after B2.2, B3, B4) | G1, G4, G5, G9, G10                                                                            | merged (G1, G4, G5, G9, G10; reviews BETTER)                                               |
+| Wave 3 (after B2.3)         | G3, G6                                                                                         | running: G3 `session_01UbiTY1NiZ1qnGpKgY9p4eq`, G6 merged (review BETTER after a must-fix) |
 
 Every port: whole top-level commands/prefixes; its known bugs (list below); docs entries from `plans/docs-content.md` per `plans/docs-style.md`; independent review (better/same/worse).
 
@@ -150,6 +150,8 @@ X1: a local server the owner starts with one npm script (`npm run demo`), which 
 
 ## Follow-ups found by tasks
 
+- Rank roles stored before G6 that are managed or @everyone still fail when given (G6). Owner: owner's UX run.
+- Quickrank should move from setMemberRoles (full-list PATCH) to G3's per-role addRole/removeRole once G3 lands (review G6). Owner: G3 merge.
 - Element ids aren't bound to a guild (nor were main's GAME ids); store the guild on new element rows and check it on press (review B2.3). Owner: framework follow-up.
 - Battleship Ready pressed by both players at once makes one get "try again" (review B2.3). Owner: owner's UX run.
 - `arg.tagged` doesn't forward or refuse G9's `resolve`; whichever of G1/G9 merges second makes tagged refuse a resolving kind (review G1). Owner: G9 reconcile.
@@ -200,7 +202,7 @@ X1: a local server the owner starts with one npm script (`npm run demo`), which 
 - The `settings …` removed notices stay on the old router because G9's aliases `settings events welcome/goodbye` share their first words (G8). Owner: G9 (drop or port those aliases, then move the notices).
 - Removed notices need a docs `hidden` flag; `page: false` commands don't set `slashFormOfTextCommand` (so /help/channels/spoiler shows no slash form); help lookup by framework alias (`ip!help channels sendmany`) (G8). Owner: G11 / framework.
 - `messages.ts` andlist/orlist should use `src/lib/text.ts` humanList (G8). Owner: D1.
-- Flake: timed-events "purges completed events older than 7 days" failed once under load (G8). Owner: test-harness follow-up.
+- Flake: timed-events "purges completed events older than 7 days" failed under full-suite load twice (G8; again on the G6 merge, passed 3/3 alone). Owner: F2 (flake task after wave 3).
 - G11 follow-ups: `/ping` stays old until G10 (ip!ping is G10's); the DG renderer puts a zero-width space in "here"/"everyone" in docs text (every argument error); `src/messages/emoji.ts` unused texts; no hidden docs flag (debug/owner pages are public); `/diagnose` has no docs page and links discord.gg/HVWCeXc; speedrun embeds keep old tab indentation; some docs examples hand-written (DOC2). Owners: G10, framework, D1, DOC2.
 - Docs text found by the STE samples (2026-12-11): `/help/start` says the bot's role must be above "the members it bans" (should be: above those members' roles) → G11 (now in its docsPages) or DOC2; `ticket category`'s third common-problems fix doesn't say which permissions to turn on in the overwrite → G5; "permission overrides" in `autodelete add channel` → "overwrite" → G1. New sentence rules in `plans/docs-style.md` apply to every port's docs from now on; existing docs are brought in line by the port that owns them, or DOC2.
 - B4 review follow-ups (framework, before the first UX use): the v1→v2 upgrade doesn't send `poll: null` (400 on a poll message); webhook edit docs say `embeds: null` vs `[]`: test a deferred upgrade on a dev bot; old attachments stay hidden on an upgraded message; default_values count vs min/max and min_values ≥ 1 for required modal selects aren't validated; buttons on DM/user-install replies answer "DMs not supported"; port guide's ctx.guild wording. Owner: framework follow-up (UX stage).
