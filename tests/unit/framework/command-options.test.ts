@@ -207,6 +207,43 @@ describe("opting into user install or DMs", () => {
 		expect(contents).toEqual(["rolled in a DM", "× DMs not supported."]);
 	});
 
+	it("a user-installed command in a server the bot isn't in runs without ctx.guild", async () => {
+		const guildOnly = command({
+			name: "where",
+			docs,
+			args: {},
+			install: { integrationTypes: ["user"], contexts: ["guild"] },
+			run: (ctx) =>
+				reply(
+					md`in ${ctx.guild ? "guild " + ctx.guild.id : "no guild"}`,
+				),
+		});
+		const { sent, handle } = await fwHarness([
+			{ name: "o", commands: [roll, guildOnly] },
+		]);
+		const call = (name: string, owners: object) =>
+			handle({
+				...base,
+				authorizing_integration_owners: owners,
+				type: 2,
+				data: { type: 1, name, options: [] },
+			});
+		// Discord leaves the guild install out where the bot isn't installed
+		await call("roll", { 1: "30" });
+		await call("roll", { 0: "10", 1: "30" });
+		await call("where", { 1: "30" });
+		const contents = sent.map(
+			(s) =>
+				"respond" in s &&
+				(s.respond as { data: { content: string } }).data.content,
+		);
+		expect(contents).toEqual([
+			"rolled in a DM",
+			"rolled in a guild",
+			"in no guild",
+		]);
+	});
+
 	it("an attachment arrives resolved", async () => {
 		const { sent, handle } = await fwHarness([
 			{

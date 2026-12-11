@@ -4,7 +4,7 @@
 
 import * as d from "discord-api-types/v10";
 import { ArgError } from "./args";
-import { runCommand, type Command } from "./command";
+import { runCommand, runsOutsideBotGuilds, type Command } from "./command";
 import { makeCtx, type Ctx, type Runtime, type Surface } from "./context";
 import { usageErrorText } from "./docs";
 import {
@@ -136,7 +136,7 @@ export async function handleInteraction(
 		if (target.kind !== "slash") return; // no answer, as for the old commands
 		const ctx = makeCtx(runtime, {
 			surface: "slash",
-			guildId,
+			guildId: handlerGuildId(i, target),
 			channelId: channelId ?? "",
 			userId,
 			userName,
@@ -179,7 +179,7 @@ export async function handleInteraction(
 	try {
 		if (
 			channelId === undefined ||
-			(guildId === undefined && !offeredInDms(target))
+			(guildId === undefined && !offeredOutsideBotGuilds(target))
 		) {
 			// the old commands' answer too; a command that opts into DMs runs there
 			await responder.sendRaw(ephemeral("× DMs not supported."));
@@ -188,7 +188,7 @@ export async function handleInteraction(
 			const read = readInput(i);
 			const ctx = makeCtx(runtime, {
 				surface,
-				guildId,
+				guildId: handlerGuildId(i, target),
 				channelId,
 				userId,
 				userName,
@@ -219,12 +219,33 @@ export async function handleInteraction(
 	await responder.finish();
 }
 
-/** A slash command whose `install` offers it in DMs (it has no guild requirements). */
-function offeredInDms(target: Target): boolean {
-	return (
-		target.kind === "slash" &&
-		(target.command.install?.contexts.some((c) => c !== "guild") ?? false)
-	);
+/**
+ * A slash command whose `install` offers it in DMs or by user install (it has no guild
+ * requirements): it runs without a guild there.
+ */
+function offeredOutsideBotGuilds(target: Target): boolean {
+	const install =
+		target.kind === "slash" ? target.command.install : undefined;
+	return install !== undefined && runsOutsideBotGuilds(install);
+}
+
+/**
+ * The guild the handler runs in: the interaction's, unless a user-installed command runs
+ * in a server the bot isn't installed in (Discord leaves the guild install out of
+ * authorizing_integration_owners there). The framework has no state or settings for such
+ * a server, so the command runs as in a DM. Other targets keep the interaction's guild.
+ */
+function handlerGuildId(
+	i: d.APIInteraction,
+	target: Target,
+): string | undefined {
+	if (i.guild_id === undefined || !offeredOutsideBotGuilds(target))
+		return i.guild_id;
+	const owners = i.authorizing_integration_owners as
+		d.APIAuthorizingIntegrationOwnersMap | undefined;
+	return owners?.[d.ApplicationIntegrationType.GuildInstall] === i.guild_id
+		? i.guild_id
+		: undefined;
 }
 
 /** The usage counters' kind and name (usage.ts). */

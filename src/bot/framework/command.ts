@@ -147,17 +147,21 @@ export function command<A extends Args>(def: CommandDef<A>): Command {
 	};
 }
 
+/** Whether Discord may run the command in DMs or in servers the bot isn't in. */
+export function runsOutsideBotGuilds(install: Install): boolean {
+	return (
+		install.integrationTypes.includes("user") ||
+		install.contexts.some((c) => c !== "guild")
+	);
+}
+
 /**
  * A command offered by user install or in DMs can run where the guild's state and the
  * bot's permissions are unknown, so it can't declare checks that need them: refused here
  * rather than skipped there.
  */
 function checkInstall(def: CommandDef<Args>, ...requires: Requires[]): void {
-	const install = def.install!;
-	const outside =
-		install.integrationTypes.includes("user") ||
-		install.contexts.some((c) => c !== "guild");
-	if (!outside) return;
+	if (!runsOutsideBotGuilds(def.install!)) return;
 	for (const r of requires) {
 		const guildOnly = (["guild", "fun", "runner", "bot"] as const).filter(
 			(k) => r[k] !== undefined,
