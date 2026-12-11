@@ -20,7 +20,7 @@ import {
 import { collectors } from "./collectors";
 import { globalConfig } from "./config";
 import Database from "./Database";
-import { unknownCommandHandler } from "./events/customCommands";
+import { unknownCommandHandler } from "./events/unknownCommand";
 import { reportError } from "./fancy/lib/report_error";
 import Info from "./Info";
 import { legacyMessage } from "./legacy";
