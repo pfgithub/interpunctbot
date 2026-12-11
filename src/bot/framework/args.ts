@@ -4,7 +4,7 @@
 // caches). Text errors name an /arg/… docs page, as today.
 
 import * as d from "discord-api-types/v10";
-import type { GuildLookup } from "./context";
+import type { Ctx, GuildLookup } from "./context";
 import { durationFromSlash, durationFromText } from "./duration";
 import { escapeLikeOldRouter } from "./message";
 import { roleDisplay } from "./requires";
@@ -24,6 +24,10 @@ export type ArgScope = { guildId: string | undefined; guilds: GuildLookup };
 type SlashValue = d.APIApplicationCommandInteractionDataBasicOption;
 type Resolved = d.APIInteractionDataResolved | undefined;
 
+/** A suggestion while a slash option is typed: `value` is what the option becomes. */
+export type Choice = { name: string; value: string };
+type Autocomplete = (typed: string, ctx: Ctx) => Choice[] | Promise<Choice[]>;
+
 export type Arg<T> = {
 	readonly kind: string;
 	readonly description: string;
@@ -41,7 +45,7 @@ export type Arg<T> = {
 		scope: ArgScope,
 	): { value: T; rest: string } | ArgError;
 	/** suggestions while a slash option is typed */
-	autocomplete?(typed: string): string[];
+	autocomplete?: Autocomplete;
 };
 
 const notFound = (kind: string) =>
@@ -199,12 +203,20 @@ function slashString(value: SlashValue | undefined): string | undefined {
 }
 
 /** One word (the whole option value on slash). */
-function word(opts: { description: string }): Arg<string> {
+function word(opts: {
+	description: string;
+	/** suggestions while the slash option is typed (e.g. a rule id from the database) */
+	autocomplete?: Autocomplete;
+}): Arg<string> {
 	return {
 		kind: "word",
 		description: opts.description,
 		inGuild: false,
-		option: stringOption(opts.description),
+		option: () => ({
+			...stringOption(opts.description)(),
+			autocomplete: opts.autocomplete !== undefined,
+		}),
+		autocomplete: opts.autocomplete,
 		fromSlash: (value) => slashString(value) ?? notFound("word"),
 		fromText(text) {
 			const match = WORD.exec(text);
@@ -255,7 +267,11 @@ function duration(opts: { description: string }): Arg<number> {
 				return new ArgError("/arg/duration/" + r.error, r.error);
 			return { value: r.ms, rest: r.rest };
 		},
-		autocomplete: (typed) => durationFromSlash(typed).suggestions,
+		autocomplete: (typed) =>
+			durationFromSlash(typed).suggestions.map((s) => ({
+				name: s,
+				value: s,
+			})),
 	};
 }
 

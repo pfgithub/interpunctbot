@@ -127,12 +127,30 @@ export async function handleInteraction(
 	target: Target,
 	responder: Responder,
 ): Promise<void> {
-	if (i.type === d.InteractionType.ApplicationCommandAutocomplete) {
-		if (target.kind === "slash")
-			await autocomplete(target.command, target.options, responder);
-		return; // anything else: no answer, as for the old commands
-	}
 	const guildId = i.guild_id;
+	const userId = i.member?.user.id ?? i.user?.id ?? "";
+	const channelId = i.channel?.id ?? i.channel_id;
+	if (i.type === d.InteractionType.ApplicationCommandAutocomplete) {
+		if (target.kind !== "slash") return; // no answer, as for the old commands
+		const ctx = makeCtx(runtime, {
+			surface: "slash",
+			guildId,
+			channelId: channelId ?? "",
+			userId,
+			roles: i.member?.roles ?? [],
+		});
+		try {
+			await autocomplete(target.command, target.options, ctx, responder);
+		} catch (e) {
+			// no answer: Discord shows no suggestions
+			runtime.reportError(guildId ?? "0", sourceOf(target), e, {
+				channel_id: channelId,
+				user_id: userId,
+				route: "autocomplete " + usageName.slash(target.path),
+			});
+		}
+		return;
+	}
 	const surface: Surface =
 		target.kind === "slash"
 			? "slash"
@@ -140,9 +158,7 @@ export async function handleInteraction(
 				? "modal"
 				: "component";
 	const [kind, name] = usageOf(target, surface);
-	const userId = i.member?.user.id ?? i.user?.id ?? "";
 	runtime.usage.invocation(kind, name, guildId);
-	const channelId = i.channel?.id;
 	// the old dispatcher's line (index.ts logCommand): ids and the route, never content
 	log.info(
 		`[cmd] guild=${guildId || "DM"} channel=${channelId ?? "-"} user=${userId || "-"} route=${JSON.stringify(target.kind === "slash" ? "/" + target.path.join(" ") : "@" + i.type)}`,
@@ -385,6 +401,7 @@ const AUTOCOMPLETE_MAX = 25;
 async function autocomplete(
 	cmd: Command,
 	options: Option[],
+	ctx: Ctx,
 	responder: Responder,
 ): Promise<void> {
 	const focused = options.find((o) => "focused" in o && o.focused);
@@ -394,10 +411,9 @@ async function autocomplete(
 		focused?.type !== d.ApplicationCommandOptionType.String
 	)
 		return; // no answer: Discord shows nothing
-	const choices = a
-		.autocomplete(focused.value)
-		.filter((c, i) => !!c.trim() && i < AUTOCOMPLETE_MAX)
-		.map((c) => ({ name: c, value: c }));
+	const choices = (await a.autocomplete(focused.value, ctx))
+		.filter((c) => !!c.name.trim())
+		.slice(0, AUTOCOMPLETE_MAX);
 	await responder.sendRaw({
 		type: d.InteractionResponseType.ApplicationCommandAutocompleteResult,
 		data: { choices },

@@ -4,6 +4,7 @@
 import * as d from "discord-api-types/v10";
 import { describe, expect, it } from "vitest";
 import {
+	arg,
 	command,
 	fail,
 	reply,
@@ -21,6 +22,33 @@ const feature = {
 	commands: [
 		command({ name: "t ok", docs, args: {}, run: () => reply("fine") }),
 		command({ name: "t no", docs, args: {}, run: () => fail("nope") }),
+		command({
+			name: "t pick",
+			docs,
+			args: {
+				id: arg.word({
+					description: "an id",
+					autocomplete: async (typed, ctx) => [
+						{ name: `${typed} in ${ctx.guild?.id}`, value: typed },
+						{ name: " ", value: "skipped: no name" },
+					],
+				}),
+			},
+			run: () => reply("picked"),
+		}),
+		command({
+			name: "t broken",
+			docs,
+			args: {
+				id: arg.word({
+					description: "an id",
+					autocomplete: () => {
+						throw new Error("no rules");
+					},
+				}),
+			},
+			run: () => reply("picked"),
+		}),
 		command({
 			name: "t boom",
 			docs,
@@ -153,6 +181,37 @@ describe("interaction dispatch", () => {
 			error_code: expect.stringMatching(/^[0-9a-z]+$/),
 		});
 		expect(counted.at(-1)).toBe("slash|/t boom|error");
+	});
+
+	it("autocomplete gets the ctx and may be async; its errors are reported, unanswered", async () => {
+		const { handle, sent, reports } = await setup();
+		const typing = (sub: string) => ({
+			...base,
+			type: d.InteractionType.ApplicationCommandAutocomplete,
+			data: {
+				type: 1,
+				name: "t",
+				options: [
+					{
+						type: 1,
+						name: sub,
+						options: [
+							{ type: 3, name: "id", value: "4", focused: true },
+						],
+					},
+				],
+			},
+		});
+		await handle(typing("pick"));
+		expect(sent).toEqual([
+			{ type: 8, data: { choices: [{ name: "4 in 10", value: "4" }] } },
+		]);
+		await handle(typing("broken"));
+		expect(sent).toHaveLength(1);
+		expect(reports[0].slice(0, 2)).toEqual(["10", "cmd:t broken"]);
+		expect(reports[0][3]).toMatchObject({
+			route: "autocomplete /t broken",
+		});
 	});
 
 	it("stale and unknown custom_ids are no longer active; DMs aren't supported", async () => {
