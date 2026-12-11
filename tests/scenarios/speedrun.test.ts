@@ -451,4 +451,41 @@ describe("speedrun", () => {
 		);
 		expect((out as any).embed.description).toBe("Collect every berry.");
 	});
+
+	it("leaderboard places that aren't whole numbers above 0", async () => {
+		const s = setup();
+		await setGame(s);
+		expect(await run_(s.general, s.member, "ip!leaderboard 0"))
+			.toMatchInlineSnapshot(`
+			[
+			  "<@<user:member>>, <:error:<id>> A position is required, such as \`ip!speedrun leaderboard 26\`
+			> More Info: <https://interpunct.info/speedrun>",
+			]
+		`);
+		expect(await run_(s.general, s.member, "ip!leaderboard 1.5"))
+			.toMatchInlineSnapshot(`
+			[
+			  "<@<user:member>>, <:error:<id>> A position is required, such as \`ip!speedrun leaderboard 26\`
+			> More Info: <https://interpunct.info/speedrun>",
+			]
+		`);
+	});
+
+	it("in DMs", async () => {
+		const s = setup();
+		const dm = t.discord.dmChannelFor(s.member);
+		expect(await run_(dm, s.member, "ip!wr")).toMatchInlineSnapshot(`
+			[
+			  "<@<user:member>>, <:error:<id>> This command cannot be used in PMs!
+			> **Support Server**: <https://interpunct.info/support>
+			> **About this Error**: <https://interpunct.info/command-cannot-be-used-in-pms>",
+			]
+		`);
+		expect(await run_(dm, s.member, "ip!speedrun disable"))
+			.toMatchInlineSnapshot(`
+			[
+			  "<@<user:member>>, <:error:<id>> This command cannot be used in a PM",
+			]
+		`);
+	});
 });
