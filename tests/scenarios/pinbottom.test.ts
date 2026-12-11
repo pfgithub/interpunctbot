@@ -191,10 +191,12 @@ describe("pinbottom", () => {
 			],
 		]);
 		// the new copy is the one remembered
-		const [row] = await t.bot.query<{ channeloptions: unknown }>(
-			"select channeloptions from guilds where id = ?",
-			[guild.id],
-		);
+		const row = (
+			await t.bot.query<{ channeloptions: unknown }>(
+				"select channeloptions from guilds where id = ?",
+				[guild.id],
+			)
+		)[0]!;
 		const posted = t.discord.botMessagesIn(general).at(-1)!;
 		// a string on SQLite, parsed already on Postgres (a json column)
 		const options = (
@@ -202,7 +204,7 @@ describe("pinbottom", () => {
 				? JSON.parse(row.channeloptions)
 				: row.channeloptions
 		) as Record<string, { lastestPinBottom?: string }>;
-		expect(options[general.id].lastestPinBottom).toBe(posted.id);
+		expect(options[general.id]!.lastestPinBottom).toBe(posted.id);
 	});
 
 	it("messages from bots and webhooks don't move it", async () => {

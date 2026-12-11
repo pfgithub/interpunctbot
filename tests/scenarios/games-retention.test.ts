@@ -123,10 +123,10 @@ describe("games retention", () => {
 			"select id, last_used from elements where id not in (?, ?) order by id desc limit 1",
 			[OLD, RECENT],
 		);
-		expect(Number(rows[0].last_used)).toBeGreaterThanOrEqual(before);
+		expect(Number(rows[0]!.last_used)).toBeGreaterThanOrEqual(before);
 		await t.bot.query("update elements set last_used = ? where id = ?", [
 			before - 50 * DAY,
-			rows[0].id,
+			rows[0]!.id,
 		]);
 
 		const join = (
@@ -139,6 +139,6 @@ describe("games retention", () => {
 			t.discord.clickButton(msg, opponent, join),
 		);
 		expect(res.type).toBe(7);
-		expect(await lastUsed(rows[0].id)).toBeGreaterThanOrEqual(before);
+		expect(await lastUsed(rows[0]!.id)).toBeGreaterThanOrEqual(before);
 	});
 });

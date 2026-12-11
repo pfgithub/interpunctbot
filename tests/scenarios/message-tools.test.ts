@@ -129,7 +129,7 @@ describe("message tools & info commands", () => {
 			expect(sent.map((c) => c.body.content)).toEqual([
 				"hello **world**\nsecond line @everyone",
 			]);
-			expect(sent[0].body.allowed_mentions).toEqual({
+			expect(sent[0]!.body.allowed_mentions).toEqual({
 				parse: [],
 				roles: [],
 				users: [],
@@ -364,14 +364,14 @@ describe("message tools & info commands", () => {
 				(c) => c.route === EDIT_ROUTE && c.params.message_id === msg.id,
 			);
 			expect(edit).toHaveLength(1);
-			expect(edit[0].body.allowed_mentions).toEqual({
+			expect(edit[0]!.body.allowed_mentions).toEqual({
 				parse: [],
 				users: [],
 				roles: [],
 			});
 			// only the text: the message keeps its embeds and buttons
-			expect(edit[0].body).not.toHaveProperty("components");
-			expect(edit[0].body).not.toHaveProperty("embeds");
+			expect(edit[0]!.body).not.toHaveProperty("components");
+			expect(edit[0]!.body).not.toHaveProperty("embeds");
 			// nothing leaves for a link shortener any more
 			expect(t.discord.externalCalls.slice(before)).toEqual([]);
 		});
@@ -612,7 +612,7 @@ describe("message tools & info commands", () => {
 			const call = t.discord.callsSince(
 				start,
 				(c) => c.route === POST_MSG,
-			)[0];
+			)[0]!;
 			expect(
 				call.body._files.map((f: any) => [f.filename, f.content]),
 			).toEqual([["source.md", "some **markdown**"]]);
@@ -865,7 +865,7 @@ describe("message tools & info commands", () => {
 			expect(r.data.content).toBe("Message source:");
 			const call = t.discord.callsSince(start, (c) =>
 				c.route.endsWith("/callback"),
-			)[0];
+			)[0]!;
 			expect(
 				call.body._files.map((f: any) => [f.filename, f.content]),
 			).toEqual([["source.md", "some **markdown**"]]);
@@ -958,7 +958,7 @@ describe("message tools & info commands", () => {
 			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
 			const call = t.discord.callsSince(start, (c) =>
 				c.route.endsWith("/callback"),
-			)[0];
+			)[0]!;
 			expect(
 				call.body._files.map((f: any) => [f.filename, f.content]),
 			).toEqual([["source.md", "some **markdown**"]]);
@@ -1276,7 +1276,7 @@ describe("message tools & info commands", () => {
 			const edit = t.discord.callsSince(
 				start,
 				(c) => c.method === "PATCH",
-			)[0];
+			)[0]!;
 			expect(edit.body.content).toMatch(
 				/> \*\*Took\*\*: .* to send this message\.$/,
 			);
@@ -1358,7 +1358,7 @@ describe("message tools & info commands", () => {
 			const img = t.discord.externalCalls
 				.slice(before)
 				.find((c) => c.url.includes("dummyimage.com"))!;
-			const word = decodeURIComponent(img.url.split("&text=")[1]);
+			const word = decodeURIComponent(img.url.split("&text=")[1]!);
 			return { call, word, start };
 		}
 

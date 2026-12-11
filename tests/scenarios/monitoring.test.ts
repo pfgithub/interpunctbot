@@ -31,7 +31,7 @@ const edgePort = await freePort();
 function families(text: string): Set<string> {
 	const out = new Set<string>();
 	for (const m of text.matchAll(/^# TYPE (\S+) (\S+)$/gm)) {
-		out.add(m[1]);
+		out.add(m[1]!);
 		if (m[2] === "histogram")
 			for (const s of ["_bucket", "_sum", "_count"]) out.add(m[1] + s);
 	}
@@ -41,7 +41,7 @@ function families(text: string): Set<string> {
 function sampled(text: string): Set<string> {
 	return new Set(
 		[...text.matchAll(/^([a-zA-Z_:][a-zA-Z0-9_:]*)[{ ]/gm)].map(
-			(m) => m[1],
+			(m) => m[1]!,
 		),
 	);
 }
@@ -188,7 +188,7 @@ describe("monitoring", () => {
 			["dashboards", dashboards],
 			["recording rules", recording],
 			["alerts", alerts],
-		])
+		] as [string, string][])
 			for (const name of names(text, "interpunct_"))
 				expect(exported, `${what}: ${name}`).toContain(name);
 		// the long-term series the dashboards read are recorded
@@ -237,10 +237,10 @@ function fixtureSeries(): { name: string; labels: Map<string, string> }[] {
 		fs.readFileSync(path.join(FIXTURES, "edge.prom"), "utf8");
 	return [...text.matchAll(/^([a-zA-Z_:][\w:]*)(?:\{(.*)\})? /gm)].map(
 		(m) => ({
-			name: m[1],
+			name: m[1]!,
 			labels: new Map(
 				[...(m[2] ?? "").matchAll(/(\w+)="((?:[^"\\]|\\.)*)"/g)].map(
-					(l) => [l[1], l[2]],
+					(l) => [l[1]!, l[2]!],
 				),
 			),
 		}),
@@ -259,7 +259,7 @@ describe("monitoring dashboards", () => {
 			)) {
 				if (MAY_MATCH_NOTHING.has(selector)) continue;
 				const checks = [
-					...matchers.matchAll(
+					...matchers!.matchAll(
 						/(\w+)\s*(=~|!~|!=|=)\s*"((?:[^"\\]|\\.)*)"/g,
 					),
 				]
@@ -270,7 +270,7 @@ describe("monitoring dashboards", () => {
 					.map(([, label, op, value]) => {
 						const re = new RegExp(`^(?:${value})$`);
 						return (labels: Map<string, string>) => {
-							const v = labels.get(label) ?? "";
+							const v = labels.get(label!) ?? "";
 							if (op === "=") return v === value;
 							if (op === "!=") return v !== value;
 							if (op === "=~") return re.test(v);

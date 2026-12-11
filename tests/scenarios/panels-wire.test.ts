@@ -633,7 +633,7 @@ describe("panels on the wire", () => {
 							"select data from panels where owner_id = ? and name = ?",
 							[s.guild.id, "p"],
 						)
-					)[0].data,
+					)[0]!.data,
 				).content ?? "";
 			const ed = await text(s.general, s.mod, "ip!newpanel");
 			await press(ed, s.mod, "SAVE");
@@ -868,7 +868,7 @@ describe("panels on the wire", () => {
 				s.mod,
 				`ip!grantrolebtn Cool <@&${s.cool.id}>`,
 			);
-			const id = buttons(rowsOf(msg))[0].custom_id!;
+			const id = buttons(rowsOf(msg))[0]!.custom_id!;
 			expect(t.discord.redact(id)).toMatch(
 				/^#\w+#GRANTROLE\|<role:cool>\|<user:mod>$/,
 			);
@@ -893,7 +893,7 @@ describe("panels on the wire", () => {
 				s.mod,
 				`ip!grantrolebtn Cool <@&${s.cool.id}>`,
 			);
-			const id = buttons(rowsOf(msg))[0].custom_id!;
+			const id = buttons(rowsOf(msg))[0]!.custom_id!;
 			const mark = t.discord.mark();
 			s.guild.setRolePermissions(s.botRole, 0n);
 			await settle();

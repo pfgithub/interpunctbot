@@ -144,7 +144,7 @@ describe("fun commands: pins", () => {
 				),
 			);
 		expect(replies).toMatchSnapshot();
-		const [stats] = await run(dm, s.member, "ip!stats", 400);
+		const stats = (await run(dm, s.member, "ip!stats", 400))[0]!;
 		expect(stats.split("\n").map((l) => l.replace(/\d[\d,.:hms]*/g, "N")))
 			.toMatchInlineSnapshot(`
 			[
@@ -280,7 +280,7 @@ describe("fun commands: pins", () => {
 	it("vdb: no command, help, quit, unknown", async () => {
 		const s = setup();
 		const last = async (cmd: string) =>
-			(await run(s.general, s.member, cmd))[0].split("\n").slice(-4);
+			(await run(s.general, s.member, cmd))[0]!.split("\n").slice(-4);
 		expect(await last("ip!vdb")).toMatchInlineSnapshot(`
 			[
 			  "For help, type "help".",
@@ -317,16 +317,16 @@ describe("fun commands: pins", () => {
 
 	it("needle and bubblewrap: one needle, one Pöp", async () => {
 		const s = setup();
-		const [needle] = await run(s.general, s.member, "ip!needle");
+		const needle = (await run(s.general, s.member, "ip!needle"))[0]!;
 		expect(
 			needle.startsWith("<@<user:member>>,  Find the needle (|):\n"),
 		).toBe(true);
-		const hay = needle.split("\n")[1];
+		const hay = needle.split("\n")[1]!;
 		expect(hay.match(/\|\| \|\|/g)).toHaveLength(189);
 		expect(hay.match(/\|\|\|\|\|/g)).toHaveLength(1);
 		expect(hay.length).toBe(190 * 5);
 
-		const [wrap] = await run(s.general, s.member, "ip!bubblewrap");
+		const wrap = (await run(s.general, s.member, "ip!bubblewrap"))[0]!;
 		const [head, ...rows] = wrap.split("\n");
 		expect(head).toBe("<@<user:member>>,  \u200b");
 		expect(rows).toHaveLength(10);
@@ -350,7 +350,7 @@ describe("fun commands: pins", () => {
 		])
 			out[cmd] = await run(s.general, s.member, "ip!minesweeper " + cmd);
 		expect(out).toMatchSnapshot();
-		const [board] = await run(s.general, s.member, "ip!minesweeper");
+		const board = (await run(s.general, s.member, "ip!minesweeper"))[0]!;
 		expect(board.split("\n")).toHaveLength(16);
 		expect(board.split("\n").at(-1)).toMatch(
 			/^\*\*13\*\*x\*\*15\*\* \| theme: \*\*emojis\*\* \| difficulty: \*\*medium\*\* \(15%\) \| \d+ mines $/,
@@ -454,11 +454,9 @@ describe("fun commands: pins", () => {
 		const outsider = t.discord.makeUser("outsider");
 		elsewhere.addMember(outsider);
 		t.discord.deliverGuild(elsewhere);
-		const [reply] = await run(
-			s.general,
-			s.member,
-			`ip!userinfo <@${outsider.id}>`,
-		);
+		const reply = (
+			await run(s.general, s.member, `ip!userinfo <@${outsider.id}>`)
+		)[0]!;
 		expect(reply.replace(/<t:\d+(:R)?>/g, "<t:…$1>"))
 			.toMatchInlineSnapshot(`
 			"<@<user:member>>,  Info about <@<user:outsider>>
