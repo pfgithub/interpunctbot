@@ -126,4 +126,24 @@ describe("text fallbacks", () => {
 		]);
 		expect(h.sent[2]).toEqual({ delete: ["20", ["999"]] });
 	});
+
+	it("deleteAfter deletes each part of a split reply on its own (a bulk delete needs Manage Messages)", async () => {
+		const long = Array.from({ length: 3 }, () => "x".repeat(1500)).join(
+			"\n",
+		);
+		const h = await fwHarness([
+			feature("quick", () => reply(long, { deleteAfter: 1 })),
+		]);
+		await h.fallback("x");
+		expect(h.sent.map((s) => Object.keys(s)[0])).toEqual([
+			"send",
+			"send",
+			"send",
+			"delete",
+			"delete",
+			"delete",
+		]);
+		for (const s of h.sent.slice(3))
+			expect(s).toEqual({ delete: ["20", ["999"]] });
+	});
 });

@@ -288,10 +288,13 @@ class TextReplies {
 					await new Promise((done) =>
 						setTimeout(done, r.deleteAfter),
 					);
-					await this.runtime.discord.deleteMessages(
-						this.msg.channelId,
-						sent,
-					);
+					// one at a time: a bulk delete needs Manage Messages, even for the
+					// bot's own messages
+					for (const id of sent)
+						await this.runtime.discord.deleteMessages(
+							this.msg.channelId,
+							[id],
+						);
 				}
 				return;
 			}
