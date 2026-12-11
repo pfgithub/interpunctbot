@@ -487,11 +487,14 @@ describe("fun commands: pins", () => {
 		`);
 	});
 
-	it("KNOWN BUG: fun enable suggests a command with ip!, whatever the prefix", async () => {
+	it("fun enable suggests a command with the server's prefix", async () => {
 		const s = setup();
 		await run(s.general, s.owner, "ip!set prefix !");
 		const [enabled] = await run(s.general, s.owner, "!fun enable");
-		expect(enabled).toMatch(/\n> Try it out with `ip!\w+`$/);
+		expect(enabled).toMatch(/\n> Try it out with `!\w+`$/);
+		await run(s.general, s.owner, "!set prefix hey bot");
+		const [spaced] = await run(s.general, s.owner, "hey bot fun enable");
+		expect(spaced).toMatch(/\n> Try it out with `hey bot \w+`$/);
 	});
 
 	it("botdev, notdev and cube name the server's prefix", async () => {
