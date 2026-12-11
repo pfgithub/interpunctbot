@@ -57,8 +57,6 @@ nr.globalAlias("send", "channels sendMany");
 
 nr.globalAlias("messages set welcome", "settings events welcome");
 nr.globalAlias("messages set goodbye", "settings events goodbye");
-nr.globalAlias("log download", "downloadLog");
-nr.globalAlias("log reset", "resetLog");
 remove("listRoles", "3.0");
 remove(
 	"settings listroles",

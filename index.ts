@@ -5,7 +5,6 @@ import client, { core, guildState } from "./bot";
 import "./src/commands/channelmanagement";
 import "./src/commands/emoji";
 import "./src/commands/fun";
-import "./src/commands/logging";
 import "./src/commands/quote";
 import "./src/commands/settings";
 import "./src/commands/speedrun";
