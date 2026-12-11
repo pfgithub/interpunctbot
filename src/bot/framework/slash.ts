@@ -103,9 +103,11 @@ export function slashPayloads(
 	});
 	for (const [path, cmd] of registry.slash) {
 		const words = path.split(" ");
+		// split always returns at least one part
+		const first = words[0]!;
 		const description = clamp(describe(cmd.docs.description));
 		if (words.length === 1) {
-			top.set(words[0], {
+			top.set(first, {
 				type: d.ApplicationCommandType.ChatInput,
 				description,
 				default_member_permissions: null,
@@ -115,11 +117,11 @@ export function slashPayloads(
 			});
 			continue;
 		}
-		let parent = top.get(words[0]);
+		let parent = top.get(first);
 		if (!parent)
 			top.set(
-				words[0],
-				(parent = { ...groupPayload(words[0]), ...installFields(cmd) }),
+				first,
+				(parent = { ...groupPayload(first), ...installFields(cmd) }),
 			);
 		// where a command is offered is the top-level command's: its subcommands agree
 		const install = installFields(cmd);
@@ -129,20 +131,21 @@ export function slashPayloads(
 			JSON.stringify(install.contexts) !== JSON.stringify(parent.contexts)
 		)
 			throw new Error(
-				`/${path}: every subcommand of /${words[0]} needs the same install`,
+				`/${path}: every subcommand of /${first} needs the same install`,
 			);
 		let options: d.APIApplicationCommandOption[] = parent.options;
 		if (words.length === 3) {
-			const groupName = words[0] + " " + words[1];
+			const second = words[1]!;
+			const groupName = first + " " + second;
 			let group = options.find(
 				(o): o is d.APIApplicationCommandSubcommandGroupOption =>
 					o.type === d.ApplicationCommandOptionType.SubcommandGroup &&
-					o.name === words[1],
+					o.name === second,
 			);
 			if (!group) {
 				group = {
 					type: d.ApplicationCommandOptionType.SubcommandGroup,
-					name: words[1],
+					name: second,
 					description: clamp(
 						registry.slashGroups.get(groupName) ?? "",
 					),
@@ -154,7 +157,8 @@ export function slashPayloads(
 		}
 		options.push({
 			type: d.ApplicationCommandOptionType.Subcommand,
-			name: words[words.length - 1],
+			// the last word: words isn't empty
+			name: words[words.length - 1]!,
 			description,
 			options: argOptions(cmd),
 			...localizationFields(cmd, describe),

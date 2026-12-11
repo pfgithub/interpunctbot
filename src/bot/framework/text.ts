@@ -287,7 +287,8 @@ class TextReplies {
 					: await this.reply("", r.message);
 				await r.onSent?.({
 					channelId: this.msg.channelId,
-					messageId: sent[0],
+					// reply always sends at least the `<@author>,` part
+					messageId: sent[0]!,
 				});
 				if (r.deleteAfter !== undefined) {
 					await new Promise((done) =>

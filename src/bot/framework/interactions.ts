@@ -100,6 +100,7 @@ function slashLeaf(data: d.APIChatInputApplicationCommandInteractionData): {
 	for (;;) {
 		const [first] = options;
 		if (
+			first === undefined ||
 			options.length !== 1 ||
 			(first.type !== d.ApplicationCommandOptionType.Subcommand &&
 				first.type !== d.ApplicationCommandOptionType.SubcommandGroup)
@@ -150,7 +151,8 @@ export function findTarget(
 			? { kind: "element", element, press }
 			: { kind: "stale" };
 	}
-	const [prefix, ...parts] = customId.split("|");
+	// split always returns at least one part, so the default is never used
+	const [prefix = "", ...parts] = customId.split("|");
 	if (prefix === MESSAGE_ACTION_PREFIX && registry.messageActions.size)
 		return { kind: "action", parts, actions: registry.messageActions };
 	const route = registry.routes.get(prefix);

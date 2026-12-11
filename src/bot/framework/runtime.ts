@@ -143,8 +143,9 @@ const runtime: Runtime = {
 			return list.map((m) => ({ id: m.id, pinned: m.pinned }));
 		},
 		async deleteMessages(channelId, messageIds) {
-			if (messageIds.length === 1)
-				await core.api.channels.deleteMessage(channelId, messageIds[0]);
+			const [only] = messageIds;
+			if (only !== undefined && messageIds.length === 1)
+				await core.api.channels.deleteMessage(channelId, only);
 			else if (messageIds.length > 1)
 				await core.api.channels.bulkDeleteMessages(channelId, [
 					...messageIds,
