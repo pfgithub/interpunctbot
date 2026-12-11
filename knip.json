@@ -10,7 +10,6 @@
 	],
 	"project": [
 		"demo/**/*.ts",
-		"bot.ts",
 		"src/**/*.ts",
 		"tests/**/*.ts",
 		"tools/**/*.ts"

@@ -3,7 +3,7 @@ import {
 	GatewayOpcodes,
 	PresenceUpdateStatus,
 } from "discord-api-types/v10";
-import { gateway, guildState } from "../../bot";
+import { gateway, guildState } from "../bot/connection";
 import { listingToken } from "../config";
 import { getGuilds } from "../processStats";
 import { log } from "../log";

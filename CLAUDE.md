@@ -5,7 +5,7 @@ A Discord bot (TypeScript, Node 24). Read `plans/modernization.md` for where the
 ## Layout today
 
 - `src/edge/`: the only process that holds the bot token: gateway shards and a REST proxy with a policy.
-- `bot.ts`, `index.ts`, `src/launcher.ts`: the bot processes behind the edge: `@discordjs/core` over the edge's gateway events and REST, and our own guild state (`src/transport/`).
+- `src/bot/main.ts`, `src/bot/connection.ts`, `src/launcher.ts`: the bot processes behind the edge: `@discordjs/core` over the edge's gateway events and REST, and our own guild state (`src/transport/`).
 - One command framework (`src/bot/framework/`, `plans/framework.md`); every feature is in `src/bot/features/`. `src/dispatcher.ts` reads messages, `src/SlashCommandManager.ts` registers slash commands and answers interactions no feature takes. Docs pages (DG markup) are in `src/docs/`.
 - `src/Database.ts`, `src/db.ts`: knex over Postgres (production) and SQLite (tests).
 - `tests/`: scenario tests run the real bot against a fake Discord (`tests/README.md`).

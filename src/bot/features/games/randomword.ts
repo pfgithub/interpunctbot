@@ -33,7 +33,7 @@ const shown = (n: number) => (n === 0 ? "0" : "🏆".repeat(n));
 let words: string[] | undefined;
 function randomWord(): string {
 	words ??= JSON.parse(
-		fs.readFileSync(appPath("words.json"), "utf-8"),
+		fs.readFileSync(appPath("src/bot/features/games/words.json"), "utf-8"),
 	) as string[];
 	return words[(Math.random() * words.length) >> 0]!; // words.json isn't empty
 }

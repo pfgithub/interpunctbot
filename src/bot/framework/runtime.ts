@@ -1,9 +1,9 @@
 // The framework wired to the running bot: guild state, settings, REST through @discordjs/core,
-// the elements table, the docs registry (src/docs/registry.ts) and the usage counters. index.ts and
+// the elements table, the docs registry (src/docs/registry.ts) and the usage counters. main.ts and
 // SlashCommandManager.ts use `framework`; features never import this file.
 
 import type * as d from "discord-api-types/v10";
-import { core, guildState } from "../../../bot";
+import { core, guildState } from "../connection";
 import { collectors } from "../../collectors";
 import Database from "../../Database";
 import { globalConfig } from "../../config";

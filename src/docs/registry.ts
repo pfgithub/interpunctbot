@@ -5,7 +5,7 @@
 
 import { nullProto } from "../safekeys";
 import { confirmDocs } from "./dg";
-import { docsGenMode } from "../../bot";
+import { docsGenMode } from "../bot/connection";
 import { log } from "../log";
 
 /** A command's help page, from its docs (src/bot/framework/docs.ts helpData). */

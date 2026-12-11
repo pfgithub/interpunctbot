@@ -1,6 +1,6 @@
 // Where the bot reads its bundled files from and where it writes its state.
 //
-// appRoot: the directory with package.json, words.json, migrations/, src/bot/features/games/goi.json,
+// appRoot: the directory with package.json, migrations/, src/bot/features/games/{goi,words}.json,
 // config/emojis/. Found from this file's location, so the bot works
 // from any cwd (in production it lives read-only in the Nix store).
 //
@@ -28,7 +28,7 @@ const stateDir = path.resolve(
 	process.env.INTERPUNCT_STATE_DIR ?? process.cwd(),
 );
 
-/** A bundled, read-only file: appPath("words.json") */
+/** A bundled, read-only file: appPath("src/bot/features/games/goi.json") */
 export function appPath(...parts: string[]): string {
 	return path.join(appRoot, ...parts);
 }

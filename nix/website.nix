@@ -27,11 +27,8 @@ let
         ../package-lock.json
         ../tsconfig.json
         ../vitest.config.mts
-        ../index.ts
-        ../bot.ts
         ../src
         ../migrations
-        ../words.json
         ../config/emojis
         ../tests
       ];

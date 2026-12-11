@@ -1,6 +1,6 @@
 # The bot as a Nix package. Layout of the output:
 #   $out/lib/interpunct/            app root (package.json, built/, node_modules/, migrations/,
-#                                   words.json, src/bot/features/games/goi.json, config/emojis/)
+#                                   src/bot/features/games/{goi,words}.json, config/emojis/)
 #   $out/bin/interpunct             the launcher (src/launcher.ts)
 #   $out/bin/interpunct-shard       one bot process without the launcher (development)
 #   $out/bin/interpunct-migrate     run knex migrations and exit
@@ -32,11 +32,8 @@ buildNpmPackage {
       ../package.json
       ../package-lock.json
       ../tsconfig.json
-      ../index.ts
-      ../bot.ts
       ../src
       ../migrations
-      ../words.json
       ../config/emojis
     ];
   };
@@ -76,9 +73,9 @@ buildNpmPackage {
 
     app=$out/lib/interpunct
     mkdir -p $app $out/bin
-    cp -r package.json built node_modules migrations words.json $app/
+    cp -r package.json built node_modules migrations $app/
     mkdir -p $app/src/bot/features/games $app/config
-    cp src/bot/features/games/goi.json $app/src/bot/features/games/
+    cp src/bot/features/games/{goi,words}.json $app/src/bot/features/games/
     cp -r config/emojis $app/config/
 
     # native build leftovers (object files, gyp config, node-gyp) would pull python,
@@ -98,7 +95,7 @@ buildNpmPackage {
     makeWrapper ${nodejs-slim_24}/bin/node $out/bin/interpunct \
       --add-flags "$app/built/src/launcher.js"
     makeWrapper ${nodejs-slim_24}/bin/node $out/bin/interpunct-shard \
-      --add-flags "$app/built/index.js"
+      --add-flags "$app/built/src/bot/main.js"
     makeWrapper ${nodejs-slim_24}/bin/node $out/bin/interpunct-migrate \
       --add-flags "$app/built/src/migrate.js"
 

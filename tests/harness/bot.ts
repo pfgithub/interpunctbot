@@ -1,4 +1,4 @@
-// Boots the real bot (built/index.js) as a child process against a FakeDiscord.
+// Boots the real bot (built/src/bot/main.js) as a child process against a FakeDiscord.
 //
 // Each test file gets its own fake Discord, temp config dir and fresh migrated
 // SQLite database. Tests inside a file share one bot process, so give each test

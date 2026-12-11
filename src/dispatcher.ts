@@ -6,7 +6,7 @@
 // (for people's reactions in guilds) the features' reaction hooks.
 
 import * as d from "discord-api-types/v10";
-import { core, guildState } from "../bot";
+import { core, guildState } from "./bot/connection";
 import { framework } from "./bot/framework/runtime";
 import {
 	parsePrefix,

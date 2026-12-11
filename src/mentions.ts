@@ -1,4 +1,4 @@
-// The client default is `allowedMentions: { parse: [] }` (bot.ts): a send only
+// The client default is `allowedMentions: { parse: [] }` (src/bot/connection.ts): a send only
 // pings who it explicitly lists. These helpers build that list.
 
 export type AllowedMentions = {

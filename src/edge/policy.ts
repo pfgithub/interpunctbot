@@ -6,7 +6,7 @@
 //   - routes: only those in ROUTES below. Anything else (PATCH /users/@me, DELETE
 //     /guilds/:id, role edits, webhook creation, application edits, …) is refused.
 //   - mentions: a message without `allowed_mentions` gets `{ parse: [] }` (pings off,
-//     the same default as the client in bot.ts). `parse: ["roles"]` is refused (no feature
+//     the same default as the client in src/bot/connection.ts). `parse: ["roles"]` is refused (no feature
 //     uses it). `@everyone`/`@here` and explicit role pings are allowed when the bot asks
 //     for them (pinbottom, welcome messages, the ticket staff ping), but at most
 //     `mentionCap` such messages per channel per hour; past that, they are sent without

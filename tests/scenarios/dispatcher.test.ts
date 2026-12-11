@@ -1,4 +1,4 @@
-// The message and reaction dispatcher (index.ts, then src/bot/framework/{text,events}.ts):
+// The message and reaction dispatcher (src/bot/main.ts, then src/bot/framework/{text,events}.ts):
 // which messages become commands, in which order the per-message hooks run, and what a
 // reaction does. These pin today's behaviour before the dispatcher moves to @discordjs/core.
 

@@ -1,6 +1,7 @@
 {
 	"compilerOptions": {
 		"outDir": "./built",
+		"rootDir": ".",
 		"target": "es2024",
 		"useDefineForClassFields": false,
 		"module": "commonjs",
@@ -14,5 +15,5 @@
 		"inlineSourceMap": true,
 		"skipLibCheck": true
 	},
-	"include": ["src/**/*", "index.ts"]
+	"include": ["src/**/*"]
 }

@@ -127,7 +127,7 @@ export class GuildState {
 	private botId?: string;
 	private appId?: string;
 
-	/** What joins and removals trigger (set by index.ts; nothing until then). */
+	/** What joins and removals trigger (set by src/bot/main.ts; nothing until then). */
 	events: GuildEvents = { joined: () => {}, left: () => {} };
 
 	constructor(core: Core) {

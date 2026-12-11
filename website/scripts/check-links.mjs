@@ -105,10 +105,7 @@ for (const p of botPages) check(p, "bot-pages.json");
 // 4. interpunct.info URLs and docs paths written in the bot's source
 const stripComments = (s) =>
 	s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
-const sources = [
-	...walk(path.join(repo, "src")).filter((f) => /\.ts$/.test(f)),
-	path.join(repo, "index.ts"),
-];
+const sources = walk(path.join(repo, "src")).filter((f) => /\.ts$/.test(f));
 // docs-path-shaped strings that aren't links, or known gaps outside the docs work (none now)
 const NOT_LINKS = new Set([]);
 const pages = new Set([...botPages, ...hiddenPages]);

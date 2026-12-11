@@ -9,7 +9,7 @@ A Discord bot: welcome and goodbye messages, autodelete, tickets, quickrank, emo
 | path                           | what                                                                                                                                                 |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/edge/`                    | the edge: the only process that has the bot token. Runs the gateway shards and a REST proxy with a policy; bot processes connect to it.              |
-| `index.ts`, `bot.ts`, `src/`   | the bot (TypeScript, Node 24): `@discordjs/core` over the edge's gateway and REST, our own guild state in `src/transport/`                           |
+| `src/bot/main.ts`, `src/`      | the bot (TypeScript, Node 24): `@discordjs/core` over the edge's gateway and REST (`src/bot/connection.ts`), our own guild state in `src/transport/` |
 | `src/launcher.ts`              | production entry: starts the bot processes and restarts any that exits                                                                               |
 | `src/db.ts`, `src/Database.ts` | knex over Postgres (production) or SQLite (development and tests); migrations in `migrations/`                                                       |
 | `src/bot/framework/`           | the command framework ([`plans/framework.md`](plans/framework.md))                                                                                   |
@@ -73,7 +73,7 @@ npm run format:check                              # prettier (npm run format fix
     DISCORD_TOKEN=your-bot-token npm run dev
     ```
 
-    `npm run dev` builds, then runs `scripts/dev.sh`: it starts the edge (`built/src/edge/main.js`, which gets the token) and one bot process (`built/index.js`, which doesn't) connected over unix sockets in a temporary directory. Stop it with Ctrl+C. Restart it to load a new build (the bot doesn't reload code); under `dev.sh`, `ip!restart` just stops the bot.
+    `npm run dev` builds, then runs `scripts/dev.sh`: it starts the edge (`built/src/edge/main.js`, which gets the token) and one bot process (`built/src/bot/main.js`, which doesn't) connected over unix sockets in a temporary directory. Stop it with Ctrl+C. Restart it to load a new build (the bot doesn't reload code); under `dev.sh`, `ip!restart` just stops the bot.
 
 ## npm scripts
 

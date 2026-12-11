@@ -1,4 +1,4 @@
-import { core, guildState } from "../../bot";
+import { core, guildState } from "../bot/connection";
 import { globalConfig } from "../config";
 import { log } from "../log";
 import type { ErrorWithID } from "../lib/errors";

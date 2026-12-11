@@ -10,7 +10,7 @@
 	},
 	"bugs": "https://github.com/pfgithub/interpunctbot/issues",
 	"license": "MIT",
-	"main": "built/index.js",
+	"main": "built/src/bot/main.js",
 	"scripts": {
 		"build": "tsc",
 		"dev": "tsc && bash scripts/dev.sh",
@@ -18,7 +18,7 @@
 		"test": "vitest run",
 		"coverage": "BOT_COVERAGE_DIR=coverage/bot vitest run --coverage && node tools/coverage-report/report.ts",
 		"lint": "npm run lint:eslint && npm run typecheck",
-		"lint:eslint": "eslint --max-warnings 0 index.ts bot.ts src tests tools demo",
+		"lint:eslint": "eslint --max-warnings 0 src tests tools demo",
 		"typecheck": "tsc --noEmit -p . && tsc -p tests && tsc -p tools/coverage-report && tsc -p demo",
 		"knip": "knip --include files,dependencies,unlisted,unresolved,binaries",
 		"format": "prettier --write .",

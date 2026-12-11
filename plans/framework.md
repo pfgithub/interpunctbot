@@ -272,7 +272,7 @@ mentions.ts      what a stored text may ping, decided from its setter
 slash.ts         slash payloads from the registry
 docs.ts          docs pages and usage-error texts from command definitions
 usage.ts         the usage counters' names
-framework.ts     the Framework object that index.ts and SlashCommandManager.ts call
+framework.ts     the Framework object that src/bot/main.ts and SlashCommandManager.ts call
 runtime.ts       the real runtime (core, GuildState, Database, knex, the docs registry, reportError); features never import it
 testing.ts       testCtx() and fakeGuildState() for unit tests
 ```
