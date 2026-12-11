@@ -7,14 +7,8 @@ import Info, { memberCanManageRole } from "../../../Info";
 import {
 	ButtonStyle,
 	buttonStyles,
-	callback,
 	componentRow,
-	CreateOpts,
 	fixID,
-	Game,
-	HandleInteractionResponse,
-	IKey,
-	mkbtn,
 	RenderActionButton,
 	RenderActionButtonAction,
 	RenderActionButtonActionCallbackOpt,
@@ -22,12 +16,22 @@ import {
 	RenderResult,
 	renderResultToHandledInteraction,
 	renderResultToResult,
+	SampleMessage,
+} from "../../../lib/buttons";
+import {
+	callback,
+	mkbtn,
 	requestEmojiInput,
 	requestLongTextInput,
 	requestRoleInput,
 	requestTextInput,
-	SampleMessage,
-} from "./tictactoe";
+} from "./core";
+import {
+	CreateOpts,
+	Game,
+	HandleInteractionResponse,
+	IKey,
+} from "../../../lib/gameTypes";
 import * as d from "discord-api-types/v10";
 
 // NOTE this will retain all fields, even those

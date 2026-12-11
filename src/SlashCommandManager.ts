@@ -13,7 +13,7 @@ import {
 import { isDeepStrictEqual } from "node:util";
 import * as d from "discord-api-types/v10";
 import { registerFancylib } from "./fancy/fancyhmr";
-import { textinput_handlers } from "./commands/fun/buttongames/tictactoe";
+import { textinput_handlers } from "./commands/fun/buttongames/core";
 import { Routes } from "discord-api-types/v10";
 import { dgToPlain } from "./parseDiscordDG";
 import {

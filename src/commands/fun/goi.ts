@@ -1,14 +1,15 @@
 import fs from "fs";
+import { callback, mkbtn } from "./buttongames/core";
 import {
-	callback,
 	CreateOpts,
 	Game,
 	HandleInteractionResponse,
-	mkbtn,
+} from "../../lib/gameTypes";
+import {
 	RenderResult,
 	renderResultToHandledInteraction,
 	renderResultToResult,
-} from "./buttongames/tictactoe";
+} from "../../lib/buttons";
 import { appPath } from "../../paths";
 
 type GOIState = {

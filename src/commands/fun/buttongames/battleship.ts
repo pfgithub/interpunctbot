@@ -6,16 +6,17 @@ import {
 	boardRender,
 	newBoard,
 } from "../gamelib/gamelib";
+import { callback, mkbtn } from "./core";
 import {
-	callback,
 	CreateOpts,
 	Game,
 	HandleInteractionResponse,
-	mkbtn,
+} from "../../../lib/gameTypes";
+import {
 	RenderResult,
 	renderResultToHandledInteraction,
 	renderResultToResult,
-} from "./tictactoe";
+} from "../../../lib/buttons";
 
 type Tile = {
 	ship: number;
