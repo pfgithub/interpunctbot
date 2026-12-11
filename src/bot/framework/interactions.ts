@@ -54,6 +54,8 @@ import type { UsageResult } from "../../usage";
 import { log } from "../../log";
 import { logCommand } from "../../lib/errors";
 import { ownGet } from "../../lib/safekeys";
+import { truncate } from "../../lib/text";
+import { splitAtNewlines } from "./text";
 
 /**
  * Answers one interaction (SlashCommandManager.ts InteractionHelper): the first sendRaw is
@@ -556,13 +558,29 @@ async function sendResponse(
 			const shown = r.tone
 				? prefixView(r.message, raw(MARKERS[r.tone][0] + " "))
 				: r.message;
-			return await responder.sendRaw(
-				{
-					type: T.ChannelMessageWithSource,
-					data: messageData(shown, flags(r.visibility)),
-				},
-				filesOf(shown),
-			);
+			// longer than a message takes: split at newlines like a text reply, the first
+			// part with everything else (embeds, buttons, files), the rest as followups
+			const text = isLayout(shown) ? undefined : shown.text;
+			const parts =
+				text && !isLayout(shown)
+					? splitAtNewlines(text.markdown).map((part, n): View =>
+							n === 0
+								? { ...shown, text: new Text(part, text.pings) }
+								: {
+										text: new Text(part, text.pings),
+										silent: shown.silent,
+									},
+						)
+					: [shown];
+			for (const part of parts)
+				await responder.sendRaw(
+					{
+						type: T.ChannelMessageWithSource,
+						data: messageData(part, flags(r.visibility)),
+					},
+					filesOf(part),
+				);
+			return;
 		}
 		case "update":
 			if (!onMessage) throw new Error("update: not from a message");
@@ -626,6 +644,7 @@ async function sendResponse(
 }
 
 const AUTOCOMPLETE_MAX = 25;
+const AUTOCOMPLETE_TEXT_MAX = 100;
 
 /**
  * Suggestions while an option is typed; none for someone the command would refuse (they
@@ -651,7 +670,18 @@ async function autocomplete(
 	const choices = denied
 		? []
 		: (await a.autocomplete(focused.value, ctx))
-				.filter((c) => !!c.name.trim())
+				// Discord refuses the whole list if a value is longer than 100 characters, or a
+				// name empty or longer (a choice can echo what was typed)
+				.filter(
+					(c) =>
+						!!c.name.trim() &&
+						(typeof c.value !== "string" ||
+							c.value.length <= AUTOCOMPLETE_TEXT_MAX),
+				)
+				.map((c) => ({
+					...c,
+					name: truncate(c.name, AUTOCOMPLETE_TEXT_MAX),
+				}))
 				.slice(0, AUTOCOMPLETE_MAX);
 	await responder.sendRaw({
 		type: d.InteractionResponseType.ApplicationCommandAutocompleteResult,

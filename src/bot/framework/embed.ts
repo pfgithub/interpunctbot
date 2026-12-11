@@ -8,6 +8,7 @@
 
 import type * as d from "discord-api-types/v10";
 import { Text, toText } from "./markup";
+import { truncate } from "../../lib/text";
 
 export type Embed = {
 	readonly title?: Text;
@@ -91,36 +92,33 @@ const LIMITS = {
 	author: 256,
 };
 
-function check(what: keyof typeof LIMITS, length: number): number {
-	if (length > LIMITS[what])
-		throw new Error(`embed ${what} longer than ${LIMITS[what]}`);
-	return length;
+/** Cut to the limit: an embed's text can quote what users wrote (a quote list's quotes). */
+function cut(what: keyof typeof LIMITS, text: string): string {
+	return truncate(text, LIMITS[what]);
 }
 
-/** Discord's JSON for the embeds, with only the fields that are set; throws past a limit. */
+/**
+ * Discord's JSON for the embeds, with only the fields that are set. Texts longer than
+ * Discord takes are cut (ending in "…"); more embeds or fields than it takes, or more
+ * than 6000 characters in all, throw.
+ */
 export function wireEmbeds(embeds: readonly Embed[]): d.APIEmbed[] {
 	if (embeds.length > MAX_EMBEDS)
 		throw new Error(`more than ${MAX_EMBEDS} embeds`);
 	let total = 0;
 	const out = embeds.map((e): d.APIEmbed => {
-		total += check("title", e.title?.markdown.length ?? 0);
-		total += check("description", e.description?.markdown.length ?? 0);
-		total += check("footer", e.footer?.text.length ?? 0);
-		total += check("author", e.author?.name.length ?? 0);
-		check("fields", e.fields?.length ?? 0);
-		for (const f of e.fields ?? [])
-			total +=
-				check("field name", f.name.markdown.length) +
-				check("field value", f.value.markdown.length);
+		if ((e.fields?.length ?? 0) > LIMITS.fields)
+			throw new Error(`embed fields longer than ${LIMITS.fields}`);
 		const json: d.APIEmbed = {};
-		if (e.title) json.title = e.title.markdown;
-		if (e.description) json.description = e.description.markdown;
+		if (e.title) json.title = cut("title", e.title.markdown);
+		if (e.description)
+			json.description = cut("description", e.description.markdown);
 		if (e.url !== undefined) json.url = e.url;
 		if (e.timestamp !== undefined) json.timestamp = e.timestamp;
 		if (e.color !== undefined) json.color = e.color;
 		if (e.footer)
 			json.footer = {
-				text: e.footer.text,
+				text: cut("footer", e.footer.text),
 				...(e.footer.iconUrl === undefined
 					? {}
 					: { icon_url: e.footer.iconUrl }),
@@ -129,7 +127,7 @@ export function wireEmbeds(embeds: readonly Embed[]): d.APIEmbed[] {
 		if (e.thumbnail !== undefined) json.thumbnail = { url: e.thumbnail };
 		if (e.author)
 			json.author = {
-				name: e.author.name,
+				name: cut("author", e.author.name),
 				...(e.author.url === undefined ? {} : { url: e.author.url }),
 				...(e.author.iconUrl === undefined
 					? {}
@@ -137,10 +135,17 @@ export function wireEmbeds(embeds: readonly Embed[]): d.APIEmbed[] {
 			};
 		if (e.fields)
 			json.fields = e.fields.map((f) => ({
-				name: f.name.markdown,
-				value: f.value.markdown,
+				name: cut("field name", f.name.markdown),
+				value: cut("field value", f.value.markdown),
 				...(f.inline === undefined ? {} : { inline: f.inline }),
 			}));
+		total +=
+			(json.title?.length ?? 0) +
+			(json.description?.length ?? 0) +
+			(json.footer?.text.length ?? 0) +
+			(json.author?.name.length ?? 0);
+		for (const f of json.fields ?? [])
+			total += f.name.length + f.value.length;
 		return json;
 	});
 	if (total > MAX_TOTAL)

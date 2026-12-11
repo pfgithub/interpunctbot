@@ -55,15 +55,10 @@ describe("Discord's limits on what users type", () => {
 			s.owner,
 			"ip!createticketbtn " + label,
 		);
-		// KNOWN BUG: the label goes to Discord as typed, Discord refuses the button, and the
-		// user is told the bot lacks a permission
+		// cut to Discord's 80 characters
 		expect(sent.map((m) => [m.status, m.labels])).toEqual([
-			[400, [label]],
-			[200, []],
+			[200, [label.substring(0, 79) + "…"]],
 		]);
-		expect(sent[1]!.content).toContain(
-			"does not have some of the permissions it needs",
-		);
 	});
 
 	it("a role button label longer than 80 characters", async () => {
@@ -74,15 +69,10 @@ describe("Discord's limits on what users type", () => {
 			s.owner,
 			`ip!grantrolebtn \`${label}\` <@&${s.role.id}>`,
 		);
-		// KNOWN BUG: the label goes to Discord as typed, Discord refuses the button, and the
-		// user is told the bot lacks a permission
+		// cut to Discord's 80 characters
 		expect(sent.map((m) => [m.status, m.labels])).toEqual([
-			[400, [label]],
-			[200, []],
+			[200, [label.substring(0, 79) + "…"]],
 		]);
-		expect(sent[1]!.content).toContain(
-			"does not have some of the permissions it needs",
-		);
 	});
 
 	it("a custom command whose text is one line close to 2000 characters", async () => {
@@ -90,11 +80,10 @@ describe("Discord's limits on what users type", () => {
 		const text = "x".repeat(1990);
 		await run(s.general, s.owner, "ip!command add long " + text);
 		const sent = await run(s.general, s.owner, "ip!long");
-		// KNOWN BUG: `<@user>, ` makes the line longer than 2000 characters, and a single line
-		// can't be split at newlines: the command fails with the internal error
-		expect(sent.map((m) => m.status)).toEqual([200]);
-		expect(sent[0]!.content).toContain(
-			"An internal error occured while running this command.",
+		// `<@user>, ` makes the line longer than 2000 characters: it is cut into two messages
+		expect(sent.map((m) => m.status)).toEqual([200, 200]);
+		expect(sent.map((m) => m.content).join("")).toBe(
+			"<@<user:owner>>,  " + text,
 		);
 	});
 
@@ -126,8 +115,9 @@ describe("Discord's limits on what users type", () => {
 			after: start,
 		});
 		const [call] = t.discord.callsSince(start, (c) => c.route === CALLBACK);
-		// KNOWN BUG: the choices echo what was typed; one is longer than 100 characters and
-		// Discord refuses the whole list (the user sees no suggestions)
-		expect(call!.status).toBe(400);
+		// the choices that echo what was typed are longer than Discord takes: left out
+		expect(call!.status).toBe(204);
+		for (const c of call!.body.data.choices as { value: string }[])
+			expect(c.value.length).toBeLessThanOrEqual(100);
 	});
 });

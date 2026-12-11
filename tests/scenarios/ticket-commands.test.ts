@@ -252,12 +252,15 @@ describe("ticket commands", () => {
 
 	it("/ticket setup shows the setup guide", async () => {
 		const s = setup();
-		const [r] = (await slash(s, "setup")) as any[];
+		const [r, rest] = (await slash(s, "setup")) as any[];
 		expect(r.type).toBe(4);
-		// KNOWN BUG: the guide is longer than Discord's 2000 characters and a slash reply isn't
-		// split, so Discord refuses it and the user gets the internal error instead
-		expect(r.data.content).toBe(
-			"Uh oh! Something went wrong while handling this interaction",
+		expect(r.data.content.split("\n")[0]).toMatchInlineSnapshot(
+			`"==== **Ticket setup** ===="`,
+		);
+		// longer than a message takes: the rest follows in a followup
+		expect(rest.kind).toBe("followup");
+		expect(rest.data.content).toMatch(
+			/\*\*Full Help\*\*: <https:\/\/interpunct\.info\/help\/ticket\/setup>$/,
 		);
 	});
 

@@ -70,10 +70,30 @@ describe("embeds", () => {
 		expect(wireEmbeds([embed({})])).toEqual([{}]);
 	});
 
+	it("cut texts longer than Discord takes: they can quote what users wrote", () => {
+		const [e] = wireEmbeds([
+			embed({
+				title: "x".repeat(257),
+				description: "d".repeat(4097),
+				author: "a".repeat(257),
+			}),
+		]);
+		expect(e!.title).toBe("x".repeat(255) + "…");
+		expect(e!.description).toBe("d".repeat(4095) + "…");
+		expect(e!.author?.name).toBe("a".repeat(255) + "…");
+		const [f] = wireEmbeds([
+			embed({
+				footer: "f".repeat(2049),
+				fields: [{ name: "n".repeat(257), value: "v".repeat(1025) }],
+			}),
+		]);
+		expect(f!.footer?.text).toBe("f".repeat(2047) + "…");
+		expect(f!.fields).toEqual([
+			{ name: "n".repeat(255) + "…", value: "v".repeat(1023) + "…" },
+		]);
+	});
+
 	it("refuse what Discord would refuse", () => {
-		expect(() => wireEmbeds([embed({ title: "x".repeat(257) })])).toThrow(
-			"embed title longer than 256",
-		);
 		expect(() =>
 			wireEmbeds(Array.from({ length: 11 }, () => embed({}))),
 		).toThrow("more than 10 embeds");

@@ -23,6 +23,7 @@ export {
 import { wireEmbeds, type Embed } from "./embed";
 import type { ModalItem } from "./modal";
 import { Text, toText } from "./markup";
+import { truncate } from "../../lib/text";
 
 type ButtonStyle = "primary" | "secondary" | "success" | "danger";
 /** A plain message's components have custom_ids; an element's may carry its messages. */
@@ -238,6 +239,8 @@ export function resolveModalAction<M>(
 }
 
 const MAX_CUSTOM_ID = 100;
+const MAX_LABEL = 80;
+const MAX_CONTENT = 2000;
 export function checkCustomId(id: string): string {
 	if (id.length > MAX_CUSTOM_ID)
 		throw new Error(`custom_id longer than ${MAX_CUSTOM_ID}: ${id}`);
@@ -290,7 +293,8 @@ export function wireComponent(
 			disabled: c.disabled,
 		};
 	const common = {
-		label: c.label,
+		// a label can come from what a user typed (a ticket or role button)
+		label: c.label === undefined ? undefined : truncate(c.label, MAX_LABEL),
 		emoji: c.emoji === undefined ? undefined : wireEmoji(c.emoji),
 		disabled: c.disabled,
 	};
@@ -431,7 +435,9 @@ export function wireMessage(msg: Msg): WireMessage {
 			throw new Error("a row has up to 5 buttons, or one select menu");
 	let index = 0;
 	const json: WireMessage = {
-		content: text.markdown,
+		// a reply is split before it gets here (text.ts, interactions.ts); this cuts what
+		// can't be split, like an update of a message whose render quotes user text
+		content: truncate(text.markdown, MAX_CONTENT),
 		allowed_mentions: wireMentions(text.pings),
 		components: rows.map((row) => ({
 			type: d.ComponentType.ActionRow,

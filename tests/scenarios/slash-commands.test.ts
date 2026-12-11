@@ -31,6 +31,8 @@ const chan = (name: string, value: string) => ({ type: 7, name, value });
 const stableTimes = (s: string) =>
 	s.replace(/<t:\d+(:\w)?>/g, (_m, f) => `<t:TIME${f ?? ""}>`);
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 describe("slash commands", () => {
 	const t = useBot();
 
@@ -129,15 +131,33 @@ describe("slash commands", () => {
 
 		it("/help <command> shows that command's help", async () => {
 			const s = setup();
-			const r = await run(s.general, s.member, "help", [
+			const ix = t.discord.slashCommand(s.general, s.member, "help", [
 				str("command", "autodelete"),
 			]);
+			const r = await t.discord.waitForInteractionResponse(ix);
 			expect(r.type).toBe(4);
-			// KNOWN BUG: the page is longer than Discord's 2000 characters and a slash reply
-			// isn't split, so Discord refuses it and the user gets the internal error instead
-			expect(r.data.content).toBe(
-				"Uh oh! Something went wrong while handling this interaction",
-			);
+			// longer than a message takes: the rest follows in followups, split at newlines
+			const parts = [r];
+			await sleep(300);
+			for (;;) {
+				const next = await t.discord
+					.waitForInteractionResponse(ix, {
+						nth: parts.length,
+						timeout: 50,
+					})
+					.catch(() => undefined);
+				if (!next) break;
+				expect(next.kind).toBe("followup");
+				parts.push(next);
+			}
+			expect(parts.length).toBeGreaterThan(1);
+			for (const p of parts)
+				expect(p.data.content.length).toBeLessThanOrEqual(2000);
+			expect(
+				t.discord.redact(
+					parts.map((p) => p.data.content as string).join("\n"),
+				),
+			).toMatchSnapshot();
 		});
 
 		it("/set prefix needs Manage Server: error is ephemeral", async () => {

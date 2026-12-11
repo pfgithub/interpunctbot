@@ -272,11 +272,18 @@ async function internalError(
 
 const MAX_LENGTH = 2000;
 
-/** Split at newlines, each part at most 2000 characters. */
-function splitAtNewlines(text: string): string[] {
+/**
+ * Split into messages of at most 2000 characters (Discord's limit) at newlines; a single
+ * line longer than that is cut into 2000-character pieces.
+ */
+export function splitAtNewlines(text: string): string[] {
 	if (text.length <= MAX_LENGTH) return [text];
-	const lines = text.split("\n");
-	if (lines.length === 1) throw new RangeError("SPLIT_MAX_LEN");
+	const lines = text.split("\n").flatMap((line) => {
+		const pieces: string[] = [];
+		for (let i = 0; i < line.length; i += MAX_LENGTH)
+			pieces.push(line.substring(i, i + MAX_LENGTH));
+		return pieces.length ? pieces : [line];
+	});
 	const parts: string[] = [];
 	let part = "";
 	for (const line of lines) {
