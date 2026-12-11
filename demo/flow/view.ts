@@ -128,7 +128,7 @@ export type Names = Record<string, { kind: string; name: string }>;
 /** The name for an id, if `names` has one (ids come from messages: Object.hasOwn first). */
 export function nameOf(names: Names, id: string): string | undefined {
 	// eslint-disable-next-line local/no-proto-key-lookup -- an own key (Object.hasOwn)
-	return Object.hasOwn(names, id) ? names[id].name : undefined;
+	return Object.hasOwn(names, id) ? names[id]!.name : undefined;
 }
 
 /** Every component, nested ones (rows, sections' accessories, labels) included. */

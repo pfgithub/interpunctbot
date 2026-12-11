@@ -163,7 +163,7 @@ export function stepKind(step: Step): StepKind {
 		throw new Error(
 			`a step has exactly one of ${ACTIONS.join(", ")}: ${JSON.stringify(step)}`,
 		);
-	return kinds[0];
+	return kinds[0]!;
 }
 
 /** Check a parsed JSON value is a flow; throws with what is wrong. */

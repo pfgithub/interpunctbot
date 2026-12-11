@@ -346,7 +346,7 @@ export class FlowSession {
 	names(): Names {
 		const names: Names = {};
 		for (const [id, n] of this.discord.names) {
-			const [kind, ...rest] = n.split(":");
+			const [kind = "", ...rest] = n.split(":");
 			const name = rest.join(":");
 			names[id] = {
 				kind:
@@ -509,7 +509,7 @@ export class FlowSession {
 				d.userSends(channel, user, this.expand(s.send));
 				break;
 			case "slash": {
-				const [name, ...path] = (s.slash as string)
+				const [name = "", ...path] = (s.slash as string)
 					.replace(/^\//, "")
 					.split(/\s+/);
 				const cmd = this.command(name, 1);
@@ -626,7 +626,7 @@ export class FlowSession {
 					"a message that isn't ephemeral",
 				);
 				const custom = /^:(\w+):$/.exec(s.react);
-				const emoji = custom ? this.emojis.get(custom[1]) : undefined;
+				const emoji = custom ? this.emojis.get(custom[1]!) : undefined;
 				if (custom && !emoji)
 					throw new Error(`no custom emoji ${s.react} in the world`);
 				d.userReacts(msg, user, emoji ?? s.react);

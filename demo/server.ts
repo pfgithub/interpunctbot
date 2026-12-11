@@ -358,7 +358,7 @@ export class Demo {
 			const index = this.position++;
 			const outcomes = await this.runEverywhere(step);
 			outcomes.forEach((o, i) => {
-				if (o) this.sides[i].results[index] = o;
+				if (o) this.sides[i]!.results[index] = o;
 			});
 			return outcomes.every((o) => !o || o.ok);
 		});

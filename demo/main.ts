@@ -74,7 +74,7 @@ if (!start) {
 
 const log = (s: string) => console.log(`demo: ${s}`);
 const cacheDir = args["cache-dir"] ?? defaultCacheDir();
-const refs =
+const refs: [string, string][] =
 	args.before !== undefined || args.after !== undefined
 		? [
 				["before", args.before ?? WORKING_TREE],

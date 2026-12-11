@@ -62,7 +62,7 @@ ws.addEventListener("message", (e) => {
 	if (m.type === "state") {
 		state = m.state;
 		if (!state.users.includes(me))
-			me = state.users.includes("member") ? "member" : state.users[0];
+			me = state.users.includes("member") ? "member" : state.users[0]!;
 		render();
 	} else if (m.type === "autocomplete") {
 		pendingAutocomplete.get(m.id)?.(m.choices);
@@ -86,7 +86,7 @@ function act(step: Step, side?: number): void {
 // ---------------------------------------------------------------- reading the state
 
 function sideAt(i: number): SideState {
-	return state!.sides[i];
+	return state!.sides[i]!;
 }
 
 function memberId(s: SideState, name = me): string {
@@ -355,7 +355,7 @@ function renderFlow(): void {
 
 function renderLog(): void {
 	const st = state!;
-	const s = st.sides[logSide] ?? st.sides[0];
+	const s = st.sides[logSide] ?? st.sides[0]!;
 	const tabs =
 		st.sides.length > 1
 			? st.sides
@@ -405,7 +405,7 @@ function renderModalIfAny(): void {
 	}
 	const s = sideAt(i);
 	// eslint-disable-next-line local/no-proto-key-lookup -- an own key (Object.hasOwn above)
-	const modal = s.modals[me];
+	const modal = s.modals[me]!;
 	const key = `${me}:${modal.custom_id}`;
 	if (key === modalShown) return;
 	modalShown = key;
@@ -590,7 +590,7 @@ function renderSuggestions(): void {
 		box.hidden = true;
 		return;
 	}
-	const word = text.slice(1).split(/\s/)[0].toLowerCase();
+	const word = text.slice(1).split(/\s/)[0]!.toLowerCase();
 	const list = slashCommands()
 		.filter((c) => c.name.startsWith(word))
 		.slice(0, 12);
@@ -737,7 +737,7 @@ function sendComposer(): void {
 	const text = input.value;
 	if (!text.trim() || !state) return;
 	if (text.startsWith("/")) {
-		const name = text.slice(1).split(/\s/)[0];
+		const name = text.slice(1).split(/\s/)[0]!;
 		if (slashCommands().some((c) => c.name === name)) {
 			slash = { name, path: [], values: new Map() };
 			input.value = "";
@@ -766,7 +766,7 @@ function submitModal(form: HTMLFormElement): void {
 			const v = [...el.selectedOptions]
 				.map((o) => o.value)
 				.filter((x) => x);
-			if (v.length) answers[key] = el.multiple ? v : v[0];
+			if (v.length) answers[key] = el.multiple ? v : v[0]!;
 		} else if (el instanceof HTMLInputElement && el.type === "checkbox") {
 			if (type === COMPONENT.CHECKBOX) answers[key] = el.checked;
 			else if (el.checked)
@@ -796,7 +796,10 @@ function clickButton(el: HTMLElement): void {
 	const index = Number(el.dataset.index);
 	const labels = buttonLabels(m);
 	const text = labels[index - 1];
-	const unique = text !== "" && labels.filter((l) => l === text).length === 1;
+	const unique =
+		text !== undefined &&
+		text !== "" &&
+		labels.filter((l) => l === text).length === 1;
 	const has = (v: ViewMessage) =>
 		unique
 			? findButton(v, text) !== undefined
