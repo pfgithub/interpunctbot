@@ -7,7 +7,9 @@ import type { Command } from "./command";
 import type { ArgError } from "./args";
 import type { DocsLookup } from "./context";
 
-export function docsPath(cmd: Command): string {
+/** The command's help page; undefined if it has none. */
+export function docsPath(cmd: Command): string | undefined {
+	if ("page" in cmd.docs) return undefined;
 	return cmd.docs.path ?? "/help/" + cmd.name.replace(/ /g, "/");
 }
 
@@ -40,6 +42,7 @@ type HelpData = {
 
 /** The old router's HelpData for this command (its docs page lists the permissions). */
 export function helpData(cmd: Command): HelpData {
+	if ("page" in cmd.docs) throw new Error(cmd.name + " has no help page");
 	// the docs page describes the text command, if there is one
 	const req = cmd.textNames.length ? cmd.textRequires : cmd.requires;
 	const runner: HelpData["perms"]["runner"] = [];
@@ -76,8 +79,9 @@ export function usageErrorText(
 	opts: { slash: boolean; prefix: string },
 ): string {
 	const path = docsPath(cmd);
-	const cmdPage = docs.page(path);
-	if (!cmdPage) throw new Error("no docs page " + path);
+	const cmdPage = path === undefined ? undefined : docs.page(path);
+	if (path === undefined || !cmdPage)
+		throw new Error(cmd.name + ": no docs page " + path);
 	const errorPath = error?.page ?? path;
 	const errorPage = docs.page(errorPath);
 	return (
