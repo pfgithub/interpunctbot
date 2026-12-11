@@ -245,26 +245,32 @@ One framework under `src/bot/framework/`, replacing the old router (`NewRouter.t
 
 ### 2.2 Files
 
+Built in B1 (`src/bot/framework/`):
+
 ```
-src/bot/framework/
-  index.ts        public API (re-exports only)
-  command.ts      command(), group(), the registry type
-  args.ts         argument kinds: slash option + text parser + autocomplete
-  requires.ts     permission requirements and their checks/error texts
-  message.ts      message values: md`…` (escaped), raw(), mention(), button(), select(), link()
-  response.ts     Response union and how each is sent per surface
-  context.ts      Ctx: guild/channel/user, settings, permissions, discord facade, store, clock, schedule
-  elements.ts     persistent elements: elements table, custom_id codec, stage check, lock, retention
-  routes.ts       stateless component routes (prefix → handler), legacy prefixes
-  modal.ts        modal values and submit routing
-  text.ts         text bridge: prefix parsing, longest match, text arg parsing, text reply style
-  slash.ts        slash payloads from the registry, interaction dispatch, autocomplete
-  events.ts       message/reaction/member hooks, transient collectors
-  docs.ts         docs pages from command definitions (into globalDocs until Phase 5 replaces DG)
-  usage.ts        countInvocation/countResult with today's keys
-  errors.ts       UserError, internal error rendering, reportError glue
-  testing.ts      fake Ctx for unit tests
+index.ts         what features import (importing it starts no bot)
+command.ts       command(), slashGroup(), runCommand: requires → arguments → bot-in-channel → run, the same on every surface
+args.ts          argument kinds: slash option + text parser + autocomplete
+duration.ts      text and slash durations
+requires.ts      permission requirements and their texts
+message.ts       Text (md`…` escaped, raw(), mention()), Msg, button(), modal(), Discord JSON, the custom_id position prefix
+response.ts      Response values and their constructors
+errors.ts        UserError, the two interaction error styles, internal-error texts
+context.ts       Ctx (what handlers get) and Runtime (what the framework needs)
+elements.ts      persistent elements: ElementStore, custom_id codec, lock, stage compare-and-set
+routes.ts        stateless component routes (prefix → handler)
+feature.ts       Feature and the Registry (duplicates refused at startup)
+interactions.ts  slash commands, autocomplete, component and modal presses; sending responses
+text.ts          text commands: argument parsing, Info's reply style
+slash.ts         slash payloads from the registry
+docs.ts          docs pages and usage-error texts from command definitions
+usage.ts         the usage counters' names
+framework.ts     the Framework object that index.ts and SlashCommandManager.ts call
+runtime.ts       the real runtime (core, GuildState, Database, knex, NewRouter docs, reportError); features never import it
+testing.ts       testCtx() and fakeGuildState() for unit tests
 ```
+
+Added later, by the task that needs them: `events.ts` (message/reaction/member hooks, transient collectors: B3), the message context menu (G9), timed event kinds and `ctx.schedule` (B2.2 ticket autoclose), select menus (the first feature with one).
 
 A feature is a folder `src/bot/features/<name>/` that exports a `Feature`:
 
@@ -272,20 +278,20 @@ A feature is a folder `src/bot/features/<name>/` that exports a `Feature`:
 export type Feature = {
 	name: string;
 	commands?: Command[];
-	elements?: ElementDef<any, any>[];
-	routes?: ComponentRoute[]; // stateless and legacy custom_id prefixes
-	contextMenu?: MessageAction[];
-	events?: FeatureEvents; // onMessage, onReactionAdd, onMemberAdd, …
-	timedEvents?: TimedEventKind[]; // durable timer kinds this feature runs
-	docsPages?: DocsPage[]; // pages that aren't a command (e.g. /help/configuration)
+	slashGroups?: SlashGroup[]; // descriptions of /<group> and /<group> <subgroup>
+	elements?: AnyElement[];
+	routes?: AnyRoute[]; // stateless and legacy custom_id prefixes
+	// added with their first users: events (B3), contextMenu (G9), timedEvents (B2.2), docsPages (G11)
 };
 ```
 
-`src/bot/features/index.ts` is a plain array of features (static imports; no `require()`, no HMR). The framework builds every surface from it.
+`src/bot/features/index.ts` is a plain array of features (static imports; no `require()`, no HMR). The framework builds every surface from it. Event hooks (B3) run in feature-list order and return `handled: boolean`; the list's order is documented where it matters (today: tickets before quickrank for reactions, `index.ts:1295-1306`; message hooks: ticket transcripts, then pinbottom, then command dispatch).
+
+**One owner per top-level name** (owner decision 2026-12-11: no partial ports). A top-level slash command with all its subcommands, a text command group and a custom_id prefix each move to the framework in one task. Until D1 the framework and the old code coexist across different names: the framework is asked first, then the old code (`SlashCommandManager.ts` dispatch and sync, `index.ts` text lookup: one call site each). A slash name defined by both is an error at startup.
 
 ### 2.3 Declaring a command
 
-`autodelete add channel` today: `src/fancy/user/commands/autodelete/add/channel.ts` (137 lines, checks copied) plus the text form in `channelmanagement.ts:426`. In the framework:
+All of `/autodelete` moves in B2.1. Its text command today is a different command (`autodelete add <duration> <mode> <target>`, other permissions), so the port keeps the slash commands only (`text: false`) and the old text command stays until G1 ports the text group. `autodelete add channel`:
 
 ```ts
 // src/bot/features/autodelete/commands.ts
@@ -293,18 +299,19 @@ import { command, arg, md, reply, fail } from "../../framework";
 import { addRule, ruleConfirmation } from "./rules";
 
 export const addChannel = command({
-	name: "autodelete add channel", // text: `ip!autodelete add channel …`; slash: /autodelete add channel
+	name: "autodelete add channel", // slash: /autodelete add channel
+	text: false, // `ip!autodelete add …` stays the old router's until G1
 	docs: {
 		path: "/help/autodelete/add/channel",
-		usage: "autodelete add channel {Channel} {Duration}",
+		usage: "autodelete add channel {Required|{Channel|channel}} {Required|{Duration}}",
 		description:
 			"Automatically remove messages in a channel after a certain time period",
-		examples: [{ in: "autodelete add channel #general 1h", out: "…" }],
+		examples: [],
 	},
 	args: {
 		channel: arg.channel({
 			description: "Channel to delete messages in",
-			types: ["text", "voice"],
+			types: [ChannelType.GuildText, ChannelType.GuildVoice],
 		}),
 		time: arg.duration({
 			description: "How long until the message gets removed?",
@@ -312,34 +319,35 @@ export const addChannel = command({
 	},
 	requires: {
 		guild: true,
-		runner: ["manage_bot", "manage_messages"],
-		bot: { in: "channel", perms: ["ManageMessages"] }, // in the `channel` argument
+		runner: ["manage_bot"], // + libfancy's own Manage Messages wording: see B2.1
+		bot: { in: "channel", perms: ["manage_messages"] }, // in the `channel` argument
 	},
+	errorStyle: "fancy", // `× Error:` as libfancy answered
 	async run(ctx, { channel, time }) {
 		const id = await addRule(ctx, {
 			type: "channel",
 			channel: channel.id,
 			duration: time,
 		});
-		if (id === "limit") return fail(limitText(ctx.guild.id));
+		if (id === "limit") return fail(limitText(ctx.guild!.id));
 		return reply(ruleConfirmation(time, id), { visibility: "public" });
 	},
 });
 ```
 
 - `name` gives the text path and the slash path (`group`/`subcommand` split on spaces, max 3 levels). `slash: false` / `text: false` turn a form off; `slash: { name: "logs_transcripts" }` and `text: { aliases: [...] }` rename where today's names differ (the slash table has such renames, e.g. `/msgs user_join set` ↔ `messages set welcome`). The renames are data on the command, so the current slash names don't change.
+- `text: { requires }`: where today's text and slash forms check different things, a port keeps both; unifying them is a pinned, reported behaviour change in the group's own commit.
 - `run(ctx, args)` returns a `Response` (2.6). `fail(text)` is a `UserError` response (2.9).
-- The text path parses args positionally from the message; the slash path reads options by name. The same `run` serves both.
-- `requires` replaces both `perms` and every hand-copied check. The prefix/role/user/textonly variants become one helper that returns four `command()` values (their files differ only in the arg and rule fields; inventory 1.2).
+- The text path parses args positionally from the message; the slash path reads options by name. The same `run` serves both, through `runCommand`.
+- `requires` replaces both `perms` and every hand-copied check. The prefix/role/user/textonly variants become one helper that returns the `command()` values (their files differ only in the arg and rule fields; inventory 1.2).
 
 ### 2.4 Arguments
 
-Each kind in `args.ts` has: the slash option it produces (type, `channel_types`, choices, autocomplete), a text parser over the remaining string (ported from `argumentparser.ts`, resolving against `GuildState`), the value type, and the `/arg/*` docs page used in its error. Kinds: `user`, `member` (user + roles from the interaction or a REST fetch), `channel({types})`, `role`, `roles` (many), `emoji`, `word`, `words` (rest of line; must be last), `integer`, `number`, `duration` (with today's autocomplete suggestions), `enum(...)`, `backtick`, `message` (link or id; fetched over REST), `attachment` (slash only), `text` (autocompletable string).
+Each kind in `args.ts` has: the slash option it produces (type, `channel_types`, autocomplete), a text parser over the remaining string (ported from `argumentparser.ts`, resolving against `GuildState`), the value type, and the `/arg/*` docs page used in its error. B1 has `channel({types})`, `role`, `user`, `word`, `words` (rest of line; must be last), `duration` (with libfancy's autocomplete suggestions) and `optional(kind)` (`T | undefined`; no required argument after an optional one). Ports add what they need: `member` (user + roles: interaction data or a REST fetch), `roles` (many), `emoji`, `integer`, `number`, `enum`, `backtick`, `message` (link or id, fetched over REST), `attachment` (slash only), fuzzy role matching (with A4's replacement for fuse.js).
 
-- `arg.optional(kind, default?)` makes an argument optional, typed `T | undefined` (libfancy's `FlattenArgs` TODO, review #8).
-- `postprocess(value, ctx) → value | UserError` for per-command validation (`purge` 1-100, `slowmode` range).
-- Text parse errors keep today's message: usage line, the arg error page's summary, "Command Help" and "Error Details" links (`argumentparser.ts:670-700`); result `usage`.
-- **`GuildState` additions needed (B1):** role names and colors, channel names, types and topics, guild emojis, the bot's user id. Role/channel name matching and fuzzy role matching need them. These are small per-guild records (the Phase 6 memory budget allows ~4 KB/guild today; names add little). Members are never cached: `member` args fetch over REST.
+- Per-command validation (`purge` 1-100, `slowmode` range) is `fail()` in `run`, or a `postprocess` option on the kind when a second command needs the same.
+- Text parse errors keep today's message: usage line, the arg error page's summary, "Command Help" and "Error Details" links (`argumentparser.ts:670-700`; a B1 scenario test pins an old-router error next to a framework one); result `usage`. Slash errors: the same text for "router" style, libfancy's `error in argument [m]: m` for "fancy".
+- **`GuildState` (B1):** guild names, role names and `mentionable`, channel names and topics, the bot's user id. Members are never cached: `member` args fetch over REST. Emoji state comes with the emoji argument (G6/G11), ids only.
 - Commands that parse passthrough text by hand today (`members`, `remindme`, `vote`, `minesweeper`, `quickrank add provides`, `autoban add`) declare real args when ported, keeping their text syntax (pinned by tests first).
 
 ### 2.5 Permissions (`requires`)
@@ -347,19 +355,19 @@ Each kind in `args.ts` has: the slash option it produces (type, `channel_types`,
 ```ts
 type Requires = {
 	guild?: true; // "This command cannot be used in a PM"
-	dm?: true; // dm_only
 	fun?: true; // guild has fun enabled (messages.fun.fun_disabled)
-	runner?: RunnerPerm[]; // manage_bot | manage_channels | manage_emoji | manage_messages | ban_members | bot_owner
-	bot?: BotPerm[] | { in: ArgName | "here"; perms: PermName[] };
+	runner?: RunnerPerm[]; // manage_bot | manage_channels | manage_emoji | manage_messages_here | ban_members | bot_owner
+	bot?: BotPerm[] | { in: ArgName; perms: BotPerm[] }; // here, or in a channel argument
 	textOnly?: true; // replaces raw_message, until the command gets a slash form
 };
 ```
 
-- Checked before `run`, in the order `NewRouter.ts:265-351` uses, with `Info.theirPerm`/`ourPerm`'s exact texts (moved into `requires.ts`). Result `denied`.
-- Runner permissions come from the interaction's `member.permissions` (slash/components) or `GuildState.permissionsFor(channel, user, roles)` with the message's `member.roles` (text). `manage_bot` = Manage Server **or** the stored manage-bot role (`Info.ts:67-89`).
-- Bot permissions come from `GuildState.botPermissionsFor` (and the interaction's `app_permissions` when present).
-- Role helpers (`canManageRole(ctx, role, "runner" | "bot")`) replace `permTheyCanManageRole`/`permWeCanManageRole`/`memberCanManageRole`, using `GuildState` positions.
+- Checked before the arguments (except `bot.in`, after them), in the order `NewRouter.ts:265-351` uses, with `Info.theirPerm`/`ourPerm`'s exact texts (in `requires.ts`). Result `denied`. `dm_only` has no user and isn't there yet.
+- Scopes are in the names: runner permissions are guild-wide, as `Info.authorGuildPerms` (Manage Server, Manage Channels, Manage Emojis, Ban Members), except `manage_messages_here`, in the channel. They come from `GuildState` with the member's roles (interaction data or the message's member) on every surface, so the results match the old router's; unknown guild state denies. `manage_bot` = Manage Server **or** the stored manage-bot role.
+- Bot permissions are the bot's in the channel (`GuildState.botPermissionsFor`), or in the channel argument for `bot.in`; unknown allows (Discord decides), as `Info.myPerms` did.
+- Role helpers (`canManageRole(ctx, role, "runner" | "bot")`) replace `permTheyCanManageRole`/`permWeCanManageRole`/`memberCanManageRole`, using `GuildState` positions (G3/G6 add them).
 - **Components and modals check too:** an element or route declares `requires`, evaluated on every press against the presser (fixes the "nothing re-checked" class: GRANTROLE, CONFIRM, panel buttons). The check uses the current state of the guild, not the state at creation.
+- **Checking a stored user:** `checkRequires` reads only the ctx's user, guild and channel, so a route checks someone other than the presser by passing a ctx with that user (and their roles, fetched over REST). G3 uses this for role buttons.
 - **Role buttons** (owner decision 2026-12-11): buttons posted from now on (`grantrolebtn`, sent panels) carry the sender: `GRANTROLE|<role>|<sender>`. On press the route checks that the sender is still in the server and may still grant the role (Manage Roles and the role below their highest role, as at creation), and that the bot can; otherwise it answers with the reason and changes nothing. Buttons already posted (`GRANTROLE|<role>`, no sender) keep today's behaviour.
 - Slash registrations keep `default_member_permissions: null` (no behaviour change; the manage-bot role can't be expressed in Discord's permission UI). See 4.
 
@@ -373,36 +381,33 @@ type Response =
 	| {
 			kind: "defer";
 			visibility: "public" | "private";
-			then: () => Promise<Response>;
+			later: () => Promise<Response>;
 	  }
-	| { kind: "none" } // ack only (NONE buttons, type 6)
+	| { kind: "none" } // ack only (type 6)
 	| { kind: "error"; error: UserError };
 ```
 
-- Each response is sent per surface by `response.ts`: slash/component → interaction callback (with `InteractionHelper`'s guarantees, auto-defer after 2 s unchanged); text → a channel message in today's reply style (author mention prefix, ❌/⚠/✅ reaction on the user's message when `shouldAlert`, emoji fallback without Use External Emojis; `Info.ts:417-580`). `visibility: "private"` on text is a normal reply (as `replyHiddenHideCommand` falls back today).
-- **Messages** (`message.ts`): `md` tagged template escapes interpolated strings by default; `raw(text, mentions)` for trusted markdown; `mention({user | role | everyone, ping})` decides `allowed_mentions`; nothing pings unless asked (review #9). No `u()`.
-- **Effects beyond the response** go through `ctx` (2.7) and are awaited in `run`: messages to other channels, channel creation, DB writes, timers. This is the "await-style effect runner" option from the review: one style everywhere, no continuations. It keeps multi-step flows (ticket creation) readable, and handlers are still testable because `ctx` is an interface (2.11).
+- `later`, not `then`: a value with a `then` method is a thenable, and `await`ing it would call it.
+- Each response is sent per surface: slash/component → interaction callback through `InteractionHelper` (one ack, auto-defer after ~2 s, visibility swap after a defer, followups after the first answer); text → a channel message in today's reply style (author mention prefix, ❌ reaction on the user's message and a ping when `shouldAlert`, emoji fallback without Use External Emojis, the guild's `commandErrors` setting; `Info.ts:417-580`). `visibility: "private"` on text is a normal reply. `update`, `modal` and `none` on text are programming errors.
+- **Messages** (`message.ts`): `md` tagged template escapes interpolated strings by default; `raw(text)` for trusted markdown; `mention({user | role, ping})` decides `allowed_mentions`; nothing pings unless asked (review #9). No `u()`.
+- **Effects beyond the response** go through `ctx` (2.7) and are awaited in `run`: messages to other channels, DB writes, timers. This is the "await-style effect runner" option from the review: one style everywhere, no continuations.
 
 ### 2.7 Context
 
 ```ts
 interface Ctx {
-	kind: "text" | "slash" | "component" | "modal" | "context_menu" | "event";
-	guild: GuildView | undefined; // id, name, settings (cached guild row), roles, channels from GuildState
+	surface: "text" | "slash" | "component" | "modal";
 	channelId: string;
-	user: { id: string; roles: string[] | undefined; isOwner: boolean };
-	perms: { runner(p): boolean; bot(p, channel?): boolean }; // already-resolved
-	discord: DiscordFacade; // the REST calls features use, over core.api, typed
-	store: Store; // per-feature DB access (2.12)
-	schedule(event: TimedEvent): Promise<void>; // queueEvent
-	cancel(search: string): Promise<void>;
+	user: { id: string; roles: readonly string[] }; // roles empty outside guilds
+	guild: { id: string; settings: GuildSettings } | undefined;
+	guilds: GuildLookup; // read-only GuildState: names, roles, channels, permissions
+	discord: DiscordFacade; // the REST calls handlers make
+	elements: ElementStore; // for element.create
 	now(): number;
-	followUp(message: Msg, visibility?): Promise<void>; // interactions only
-	log: Logger; // reportError-aware
 }
 ```
 
-`DiscordFacade` is a small, typed wrapper over `core.api` with only the calls features use (send, edit, delete, bulk delete, react, create channel, edit channel, add/remove role, ban, fetch message, fetch member, DM). It is the one place that talks to Discord, so the edge refusal metric and the fake Discord see every call. No feature imports `client`, `core`, `globalKnex` or `Database` directly.
+`DiscordFacade` is a small, typed wrapper over `core.api`; B1 has `send` and `react`, and it grows with each port (edit, delete, bulk delete, create/edit channel, roles, ban, fetch message/member, DM: whatever the port needs, no more). It is the one place that talks to Discord, so the edge refusal metric and the fake Discord see every call. `GuildSettings` has what the framework reads (prefix, manage-bot role, fun, command errors); a feature reads and writes its own settings through its `storage.ts`. No feature imports `client`, `core`, `globalKnex` or `Database` directly. `followUp`, `schedule`/`cancel` and a logger come with their first users.
 
 ### 2.8 Components and their state
 
@@ -411,34 +416,38 @@ interface Ctx {
 ```ts
 const ticTacToe = element<TttState, TttMsg>({
 	kind: "TTT", // stored kind; also the usage counter key
-	requires: { guild: false },
-	render(state, ctx): Msg, // pure; buttons carry messages: button({label, style, on: {t: "place", x, y}})
-	update(state, msg, ctx): Promise<Update<TttState>>, // { state?, response? } — no state = unchanged
+	usageKey: "GAME", // ported games keep today's counter name
+	requires: { guild: true }, // checked on every press
+	encode(msg): string[], decode(parts): TttMsg | undefined, // the message in the custom_id
+	render(state, ctx): Msg<TttMsg>, // pure; buttons carry messages: button({ label, on: { t: "place", x, y } })
+	update(state, msg, ctx): Update, // { state?, response? } | { modal } — no state = unchanged
 });
 // start: return ticTacToe.create(ctx, initialState, { visibility: "public" })
 ```
 
-- **Storage:** table `elements` (`id` increments, `kind` varchar(20), `state` JSON, `stage` int, `guild_id` nullable, `created_at`, `last_used`; index on `last_used`). A migration copies every `games` row with the same `id` (`kind`/`stage` lifted out of `data`), so existing `GAME|…` buttons keep working; `games` is dropped in D1 after a release. `panels` (saved panels) stays a feature table.
-- **custom_id:** `E|<kind>|<id base36>|<stage>|<msg>` where `msg` is a compact per-element encoding of the button's message (a short tag + args, e.g. `p,1,2`), max 100 characters total; checked when rendering (render fails loudly in tests if a custom_id is too long or two buttons collide). Uniqueness for Discord's duplicate check comes from the msg, not a global counter.
-- **Click path:** load row → missing: "This game no longer exists." → kind mismatch: same → stage mismatch: "This button is no longer active." → `requires` → `update` → **write the row with `stage+1` using `UPDATE … WHERE id = ? AND stage = ?`** → respond (type 7 render at the new stage, or the update's response). The conditional update replaces the "respond, then write" order (`updateGameState`, `tictactoe.ts:618-673`) and makes concurrent clicks safe across processes; the in-process lock stays as a fast path. A lost race answers "This button is no longer active."
-- **Retention:** `last_used` bumped on every click; `src/retention.ts` purges `elements` (90 days, as `games` today).
-- **Legacy routes:** `GAME|id|KIND|stage|name` is parsed by a legacy route that maps `name` to the element's msg for that game (each ported game keeps a `legacyKey(name) → msg` function until D). `fancylib` custom_ids answer "Component has expired." as they already do after any restart.
+- **Storage:** table `elements` (`id` bigint, starting at 2^31; `kind` varchar(20); `state` JSON as **text** (the same on SQLite and Postgres); `stage` int; `last_used`, indexed). `guild_id` is added by the first feature that must delete its elements when the bot leaves a guild. `panels` (saved panels) stays a feature table.
+- **Games move in one migration:** all `GAME` kinds are ported in one task (B2.3), so the old code stops writing `games` in the same deploy. That task's migration copies every `games` row into `elements` with the **same id** (`kind`/`stage` lifted out of `data`), so existing `GAME|…` buttons find their rows through the legacy route. Same ids are safe because `elements` ids start at 2^31, above anything `games` (an int4 serial) holds, so explicit ids never meet the sequence (on Postgres, explicit ids don't advance it). `games` is dropped in D1.
+- **custom_id:** `E|<kind>|<id base36>|<stage>|<msg>`, `msg` the element's comma-separated parts (no `|` or `,` in a part), at most 100 characters with the position prefix; render throws if longer. **Uniqueness:** Discord refuses duplicate custom_ids in one message, and boards repeat buttons (inert cells, two buttons for one role), so every custom_id is sent as `#<index>#…`, its position in the message (deterministic; the old code's `fixID` uses a global counter). Dispatch strips `^#.+?#` before looking anything up, which old buttons need too: every live `GRANTROLE`/`NONE`/`GAME` custom_id carries it (`SlashCommandManager.ts:756`).
+- **Press path:** decode → lock (per element, in process) → load row → missing: "This game no longer exists." → kind or stage mismatch: "This button is no longer active." → `requires` → `update` → if a new state: **`UPDATE … SET state, stage = stage + 1, last_used WHERE id = ? AND stage = ?`**, 0 rows: "This button is no longer active." → respond (type 7 render at the new stage, then the update's response as a followup); no new state: touch `last_used`, send the response (default: ack). The lock is the real guarantee (each guild's presses come to one process, as for `withGameLock` today); the stored stage check is the backstop across processes. `update` runs before the write can still fail, so effects that can't be undone belong after it (in the response, or a later step). A modal submitted from an older render is "no longer active" like a button.
+- **Retention:** `last_used` set on every press; `src/retention.ts` purges `elements` after 90 days, as `games`.
+- **Legacy routes:** `GAME|id|KIND|stage|name` is parsed by a legacy route that maps `name` to the element's msg for that game (each ported game keeps a `legacyKey(name) → msg` until D). `fancylib` custom_ids answer "Component has expired." as they already do after any restart; the RPS port decides RPS's usage key (today its clicks count as `component|fancylib`) and pins it.
 - **Ephemeral copies** (play against yourself): `create` with `visibility: "private"`, same table.
+- **DMs:** components and commands in DMs answer "× DMs not supported." as today (`SlashCommandManager.ts:701`); user install will change that deliberately.
 
 **Stateless routes** for components whose data is in the custom_id:
 
 ```ts
-route({ prefix: "GRANTROLE", parse: (rest) => ({ role: rest[0] }), requires: { guild: true },
-        async handle(ctx, { role }) { … } })
+route({ prefix: "GRANTROLE", parse: (parts) => ({ role: parts[0], sender: parts[1] }), requires: { guild: true },
+        async handle(ctx, { role, sender }) { … } })
 ```
 
-Existing prefixes stay byte-for-byte (`GRANTROLE`, `CREATETICKET`, `EDITMSG`, `SENDMSG`, `MSGACT`, `NONE`, `CONFIRM`). Prefix lookup through a `Map` (`safekeys` rule).
+Existing prefixes stay byte-for-byte (`GRANTROLE`, `CREATETICKET`, `EDITMSG`, `SENDMSG`, `MSGACT`, `NONE`, `CONFIRM`). Prefix lookup through a `Map` (`safekeys` rule). Parts that don't parse answer "This button is no longer active."
 
-**Modals:** `{kind: "modal", modal}` from a command, route or element update. A modal opened by an element carries `E|kind|id|stage|msg` and its submit goes to `update(state, {…msg, value}, ctx)`, so the panel editor's text inputs are stored, not in `textinput_handlers` (which goes away). Route modals keep their prefixes (`SENDMSG`, `EDITMSG`).
+**Modals:** `{ modal }` from an element's `update` (its custom_id is the element's, so the submit goes to `update(state, decode([...parts, ...values]))`), or a `Response` `modal` from a command or route, whose submit goes to the route by prefix. The panel editor's text inputs are stored, not in `textinput_handlers` (which goes away). Route modals keep their prefixes (`SENDMSG`, `EDITMSG`).
 
-**Selects:** `select({options, on: (value) => msg})` in elements and routes; the value is appended to the msg. Nothing uses it today; it exists because the button-over-reaction and UX work needs it (trivia answers, settings).
+**Selects** come with the first feature that uses one (G3 roles/emoji, G10 trivia answers), with role and channel select types; the selected values are appended to the message parts like a modal's.
 
-**Context menu:** `messageAction({id, label, offer(ctx, message), run(ctx, message)})` replaces `messageActions.ts` with the same "interpunct" menu and `MSGACT` buttons.
+**Context menu:** `messageAction({id, label, offer(ctx, message), run(ctx, message)})` replaces `messageActions.ts` with the same "interpunct" menu and `MSGACT` buttons (G9).
 
 ### 2.9 Errors
 
@@ -446,9 +455,10 @@ Existing prefixes stay byte-for-byte (`GRANTROLE`, `CREATETICKET`, `EDITMSG`, `S
 - Anything else thrown: `reportError(guild, "cmd:<name>" | "el:<kind>" | "route:<prefix>", err, ctx)` and today's internal-error reply (`messages.failure.generic_internal_error` with the error code on text; "Uh oh! Something went wrong…" on interactions). Result `error`. Expected Discord errors (`isExpectedDiscordError`) in effects are logged, not reported.
 - No `ilt`/`perr` in features; no empty catches.
 
-### 2.10 Text commands bridge (B3)
+### 2.10 Text commands bridge (B1 lookup, B3 dispatcher)
 
-- The framework owns `messageCreate` on `core`: per-message feature hooks first (ticket transcripts, pinbottom; autodelete already on core), then prefix parsing exactly as `index.ts:797-826` (mention, `ip!` in DMs, the guild prefix), then the longest match over **one registry** that holds framework commands and, until D1, the remaining `globalCommandNS` entries (an adapter calls the old handler with an `Info`). Then custom commands, the docs-page fallback and the unknown-command reply (`unknownCommandHandler`).
+- B1: `index.ts` takes the longest command match over the framework's text names and `globalCommandNS`; a framework command wins a tie and is counted under the same names. Its answers follow `Info`'s style (2.6).
+- B3: the framework owns `messageCreate` on `core`: per-message feature hooks first (ticket transcripts, pinbottom; autodelete already on core), then prefix parsing exactly as `index.ts:797-826` (mention, `ip!` in DMs, the guild prefix), then the longest match over **one registry** that holds framework commands and, until D1, the remaining `globalCommandNS` entries (an adapter calls the old handler with an `Info`). Then custom commands, the docs-page fallback and the unknown-command reply (`unknownCommandHandler`).
 - Usage counting uses today's keys: text name (aliases merged), `slash|/path`, `component|<kind or prefix>`, `modal`, `context_menu` (`src/usage.ts`). Ported games keep the component key `GAME` (via the element's `usageKey: "GAME"`) so the counters stay comparable.
 - While old commands remain, `Info` is built from the raw payload plus `GuildState` where possible; the discord.js `Message` is still fetched for the old commands only. When the registry has no old entries left, discord.js's `Client` can go (D2).
 
@@ -457,10 +467,11 @@ Existing prefixes stay byte-for-byte (`GRANTROLE`, `CREATETICKET`, `EDITMSG`, `S
 - **Reactions** on legacy messages are feature events: `onReactionAdd(ctx, reaction)` (tickets: invitation, 🗑️, 📝; quickrank). The framework moves the listener to `core` `MessageReactionAdd`, with the reaction's raw payload; no discord.js partials.
 - **Transient collectors** (`ctx.collect({channel, message?, reactions | messages, until, idle})`): in memory, per process, bounded (max 15 minutes), lost on restart, which matches today. For vote, spyfall, trivia, randomword and quickrank's 60 s window until each moves to buttons, and for `requestInput2` until the panel editor uses modals for roles/emoji. Messages are routed to the process that holds the collector because the edge shards by guild (same assumption as `withGameLock`).
 - **Durable timers:** features register timed event kinds (`timedEvents`), run by the existing scheduler (`TimedEventsAt2`): today's `send_pm`, `delete_message`, plus `ticket_autoclose` and `ticket_delete` when tickets are ported (fixes the bare `setTimeout`s, `ticket.ts:797`, `:929`).
+- **Reactions use the gateway payload:** `message_author_id` from `MESSAGE_REACTION_ADD`, not a REST fetch per reaction. Quickrank today resolves an emoji from any guild in the process (`role.ts:467`): pin that before changing it; emoji state is ids only.
 
 ### 2.12 Storage
 
-Each feature owns `features/<name>/storage.ts` over the shared DB handle (`ctx.store`); settings are read through the cached guild row (`Database.getOrLoadData`) and written per field. `Database.ts` methods move into the features that use them as each port lands; Phase 7 replaces the handle. Element state goes through `elements.ts` only.
+Each feature owns `features/<name>/storage.ts` over the shared DB handle; settings are read through the cached guild row (`Database.getOrLoadData`) and written per field. `Database.ts` methods move into the features that use them as each port lands; Phase 7 replaces the handle. Element state goes through `elements.ts` only.
 
 ### 2.13 Docs
 
@@ -471,7 +482,7 @@ Each feature owns `features/<name>/storage.ts` over the shared DB handle (`ctx.s
 - **Scenario tests stay unchanged** for every port (they talk Discord protocol). A port that has to change one says why in its commit message.
 - **Every persistent element gets a restart test:** create, `t.bot.restart()`, click, assert the update (as `timed-events.test.ts:148` does for timers).
 - **Unit tests** under `tests/unit/framework/` for the codec (custom_id round trip, 100-char limit), text arg parsing (ported from today's behaviour, table-driven), `requires` decisions (permission matrices from `GuildState`), the click path (stage race with two concurrent updates), and per feature for pure `render`/`update` with `testing.ts`'s fake `Ctx`.
-- B1 adds a framework scenario test file with a test-only feature (a counter element, a route, a modal, a text+slash command) so the framework is covered before the first port.
+- B1 adds a framework scenario test file (`tests/scenarios/framework.test.ts`) with a test-only feature (`src/bot/features/fwtest`, on with `INTERPUNCT_TEST_FEATURE=1`: a counter element with a modal, a route, text+slash commands, errors, a deferred answer) so the framework is covered before the first port.
 
 ### 2.15 What the framework will NOT do
 
@@ -481,7 +492,7 @@ Each feature owns `features/<name>/storage.ts` over the shared DB handle (`ctx.s
 - No JSX, no `u()`/localization layer, no new docs markup.
 - No guild-specific slash commands (`guildSlashCommands`, `updateGuildSlashCommands`: unused) and no `default_member_permissions` changes in this phase.
 - No generic "effects as data" interpreter: effects are awaited calls on `ctx`.
-- No user-install support yet: commands get an `installableByUser` flag (default false) so the later work has a place to put it, but nothing reads it in Phase 8.
+- No user-install support yet, and no flag for it until that work starts.
 - No behaviour changes inside a port beyond what a task names (buttons over reactions, durable ticket timers), each pinned first.
 - It doesn't keep old reaction UIs alive for new messages: once a feature has buttons, only messages posted before keep their reaction handlers.
 
@@ -491,57 +502,61 @@ Each feature owns `features/<name>/storage.ts` over the shared DB handle (`ctx.s
 
 ### 3.1 Stage B (one session at a time)
 
-| task                                                                   | scope                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | files                                                                                                                                                                                          |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **B1** framework                                                       | 2.2-2.14 without ports: the framework, the `elements` migration (copy of `games`), `GuildState` additions (role/channel names and topics, emojis, bot user id), the test-only feature and its tests, the registry wired next to the old two (`SlashCommandManager.ts` merges framework slash commands into its sync and dispatch; `index.ts` asks the framework registry before `globalCommandNS`).                                                                                                                                                                                                                             | `src/bot/framework/**`, `src/transport/guilds.ts`, `migrations/`, `src/retention.ts`, small hooks in `SlashCommandManager.ts` and `index.ts`, `tests/unit/framework/**`, one new scenario file |
-| **B2** proving ports, in this order, each one task with its own review | 1. **rock-paper-scissors** (element, restart survival; adds the RPS restart test and a click test — it has none today); 2. **`autodelete add channel`** with textonly/prefix/role/user (requires with `bot.in`, typed args, storage; the text `autodelete add` keeps its own syntax via the text form); 3. **tic tac toe** (stage, join flow, play-against-yourself copies, legacy `GAME` custom_ids of existing rows); 4. **ticket creation** (`CREATETICKET` route + `createTicket` as awaited effects, a message to another channel, durable autoclose). If a port is judged _worse_, the framework changes before the next. | the proving features' files only (after C0 has split them, see 3.2) plus framework fixes                                                                                                       |
-| **B3** dispatcher                                                      | `messageCreate`, reactions and transient collectors on `core` (2.10, 2.11); `Info` built without discord.js where possible                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `index.ts` dispatcher module, `src/bot/framework/{text,events}.ts`, `src/Info.ts`                                                                                                              |
+Ports move whole top-level names (2.2): a slash command with all its subcommands, a text command group, a custom_id prefix.
 
-B2's ticket port depends on B3 only for reactions (the 📬 path); the button path doesn't. Order: B1 → B2.1, B2.2 → B3 → B2.3, B2.4 (B2.3 can run beside B3: different files).
+| task                                                    | scope                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | files                                                                                                                                                                                                                                      |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **B1** framework (done)                                 | 2.2-2.14 without ports: the framework, the `elements` table (ids from 2^31) and its retention, `GuildState` additions, the test-only feature (`src/bot/features/fwtest`, on with `INTERPUNCT_TEST_FEATURE=1`) and its tests, the registry asked first by `SlashCommandManager.ts` (dispatch, sync) and `index.ts` (text lookup). Report: `plans/progress/cleanup-B1.md`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | `src/bot/framework/**`, `src/bot/features/**`, `src/transport/guilds.ts`, `migrations/`, `src/retention.ts`, one call site each in `SlashCommandManager.ts` and `index.ts`, `tests/unit/framework/**`, `tests/scenarios/framework.test.ts` |
+| **B2** proving ports, each one task with its own review | 1. **all of `/autodelete`** (libfancy: add channel/prefix/role/user/textonly, list, remove + its autocomplete): typed args, `requires` with `bot.in`, storage, `errorStyle: "fancy"`; `text: false` (the text `autodelete` group stays old until G1). Pin libfancy's permission wording first (it differs from the old router's: "You need permission to MANAGE_GUILD or have <@&role>…", Manage Messages guild-wide) and either add it to `requires.ts` as the "fancy" wording or change it as a reported behaviour change. 2. **ticket creation**: the `CREATETICKET` prefix and `createTicket` as awaited effects (a channel, a message in it, durable autoclose: adds `ctx.schedule` and the facade's channel calls); `/ticket` and the `ticket` text group stay old until G5. 3. **games**: all of `/play` (button games, goi, trivia, randomword, rock-paper-scissors), the `GAME`, `NONE`, `boo_btn`, `TESTSAFEMODE` and `fancylib` prefixes, the game text commands; the `games` → `elements` migration (2.8); restart tests for every element. Needs B3 (trivia's and randomword's collectors). If a port is judged _worse_, the framework changes before the next. | the proving features' files only (after C0 has split them) plus framework fixes                                                                                                                                                            |
+| **B3** dispatcher                                       | `messageCreate`, reactions (`message_author_id` from the gateway payload, no REST fetch per reaction) and transient collectors on `core` (2.10, 2.11); feature event hooks; `Info` built without discord.js where possible                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | `index.ts` dispatcher module, `src/bot/framework/{text,events}.ts`, `src/Info.ts`                                                                                                                                                          |
+
+Order: B1 → C0 → B2.1, B2.2 → B3 → B2.3.
 
 ### 3.2 C0: the mechanical split (one session, before any parallel port)
 
-Several features live in shared files. One session splits them with **pure moves** (cut/paste into new files, re-exports where callers need them, no edits to logic), one commit per file split, every commit green. After C0, each Stage C group owns whole files. C0 can start right after A5 (hot reload removal touches `tictactoe.ts`) and run beside B1, since B1 doesn't touch these files.
+Several features live in shared files. One session splits them with **pure moves** (cut/paste into new files, re-exports where callers need them, no edits to logic), one commit per file split, every commit green. After C0, each group owns whole files. **C0 starts after A3, A4 and B1 merge** (B1's hooks in `SlashCommandManager.ts` and `index.ts` land before those files are split).
 
-| shared file                                             | split into                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | notes                                                                                        |
-| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `index.ts` (1,433)                                      | `src/lib/errors.ts` (`ilt`, `perr`, `ErrorWithID`, `assertNever`, `serverStartTime`, `production`, `logCommand`), `src/events/members.ts` (autoban, welcome, goodbye), `src/events/autodelete.ts` (`applyAutodelete`, pin cancel), `src/events/quickrankReactions.ts` (`rankingMessageReactionAdd`), `src/events/customCommands.ts` (`unknownCommandHandler`), `src/commands/removed.ts` (`depricate`/`remove`, text `spoiler`), `src/events/activity.ts`, `src/events/errorChannel.ts`; `index.ts` keeps the wiring and `onMessage`                           | importers of `..` move to `src/lib/errors.ts` (ends the circular import of the entry module) |
-| `src/commands/fun.ts` (1,863)                           | `fun/simple.ts` (ping … snek, award, color, time, tiny, small, accept all, play, vdb, inspirobot, cube, botdev/notdev, load), `fun/members.ts` (members, userinfo, stats), `fun/msgtools.ts` (sendmsg, editmsg, updatemsg, viewmsgsource, the two message actions), `fun/vote.ts` (vote, vote2), `fun/randomword.ts`, `fun/remindme.ts` (text), `fun/minesweeper.ts`, `fun/eval.ts`, `fun/settings.ts` (fun enable/disable)                                                                                                                                    | `fun.ts` keeps only the imports                                                              |
-| `src/commands/fun/buttongames/tictactoe.ts` (3,099)     | `buttongames/core.ts` (Game API, DB, click path, join flow, `fixID`, `RenderResult`, `callback`/`mkbtn`, text input), `buttongames/registry.ts` (`games`, GameKind), one file per game (`ttt.ts`, `circlegame.ts`, `calculator.ts`, `gamelibgames.ts` adapter + PS2/UTTT/C4/CHK), `buttongames/commands.ts` (game commands), `src/commands/panels.ts` (newpanel/editpanel/sendpanel), `src/commands/buttonroles.ts` (grantrolebtn + `GRANTROLE`), `src/commands/ticketbutton.ts` (createticketbtn), `buttongames/debug.ts` (spooky, NONE, TESTSAFEMODE, help2) | after A5 removed hot reload                                                                  |
-| `src/commands/channelmanagement.ts` (934)               | `channels.ts` (purge, slowmode, send, `stripMentions`), `autodeleteText.ts` (autodelete list/remove/add/restrict/bypass, `printrule`), `welcome.ts` (messages set/remove welcome/goodbye), `pinbottom.ts`                                                                                                                                                                                                                                                                                                                                                      |                                                                                              |
-| `src/SlashCommandManager.ts` slash table (`:1014-1379`) | `src/slash/<feature>.ts` per row group of the inventory (about/help, games, settings, welcome, pinbottom, msgtools, channels, tickets, quickrank, customcommands, buttonroles, panels, give); `slash_command_router` becomes a merge of them                                                                                                                                                                                                                                                                                                                   | the rest of SCM is framework-owned (B1/B3/D1)                                                |
-| `messages.ts`                                           | `src/messages/<section>.ts` per section (arguments, emoji, failure, settings, speedrun, fun, lists, channels), `messages.ts` re-exports `messages`                                                                                                                                                                                                                                                                                                                                                                                                             | `arguments`, `emoji`, `failure` and the helpers belong to the framework, not to a group      |
+| shared file                                         | split into                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | notes                                                                                                                                                                                                                                    |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.ts` (1,433)                                  | `src/lib/errors.ts` (`ilt`, `perr`, `ErrorWithID`, `assertNever`, `serverStartTime`, `production`, `logCommand`), `src/events/autoban.ts`, `src/events/welcome.ts` (welcome, goodbye), `src/events/autodelete.ts` (`applyAutodelete`, pin cancel), `src/events/quickrankReactions.ts` (`rankingMessageReactionAdd`), `src/events/customCommands.ts` (`unknownCommandHandler`), `src/commands/removed.ts` (`depricate`/`remove`, text `spoiler`), `src/events/activity.ts`, `src/events/errorChannel.ts`; `index.ts` keeps the wiring and `onMessage`  | importers of `..` move to `src/lib/errors.ts` (ends the circular import of the entry module)                                                                                                                                             |
+| `src/commands/fun.ts` (1,863)                       | `fun/simple.ts` (ping … snek, award, color, time, tiny, small, accept all, play, vdb, inspirobot, cube, botdev/notdev, load), `fun/members.ts` (members, userinfo, stats), `fun/msgtools.ts` (sendmsg, editmsg, updatemsg, viewmsgsource, the two message actions), `fun/vote.ts` (vote, vote2), `fun/randomword.ts`, `fun/remindme.ts` (text), `fun/minesweeper.ts`, `fun/eval.ts`, `fun/settings.ts` (fun enable/disable)                                                                                                                           | `fun.ts` keeps only the imports                                                                                                                                                                                                          |
+| `src/commands/fun/buttongames/tictactoe.ts` (3,099) | `buttongames/core.ts` (Game API, DB, click path, join flow, `RenderResult`, `callback`/`mkbtn`, text input), `buttongames/registry.ts` (`games`, GameKind), one file per game (`ttt.ts`, `circlegame.ts`, `calculator.ts`, `gamelibgames.ts` adapter + PS2/UTTT/C4/CHK), `buttongames/commands.ts` (game commands), `src/commands/panels.ts` (newpanel/editpanel/sendpanel), `src/commands/buttonroles.ts` (grantrolebtn + `GRANTROLE`), `src/commands/ticketbutton.ts` (createticketbtn), `buttongames/debug.ts` (spooky, NONE, TESTSAFEMODE, help2) | helpers other groups import move to `src/lib/` (`fixID`, `createTimer` from `fun/helpers.ts`, `stripMentions`, and the `Game`/`RenderResult`/`getModal` types that `paneleditor.ts`, `battleship.ts` and `goi.ts` import from `core.ts`) |
+| `src/commands/channelmanagement.ts` (934)           | `channels.ts` (purge, slowmode, send, `stripMentions` → `src/lib/`), `autodeleteText.ts` (autodelete list/remove/add/restrict/bypass, `printrule`), `welcome.ts` (messages set/remove welcome/goodbye), `pinbottom.ts`                                                                                                                                                                                                                                                                                                                                |                                                                                                                                                                                                                                          |
+| `src/SlashCommandManager.ts` slash table            | `src/slash/<name>.ts` per top-level command (`play`, `set`, `msgs`, `slowmode`, `purge`, `ticket`, `rank`, `quickrank`, `command`, `button`, `panel`, `give`, `help`/`ping`/`test`); `slash_command_router` becomes a merge of them                                                                                                                                                                                                                                                                                                                   | the rest of SCM is framework-owned (B3/D1)                                                                                                                                                                                               |
+| `messages.ts`                                       | `src/messages/<section>.ts` per section (arguments, emoji, failure, settings, speedrun, fun, lists, channels), `messages.ts` re-exports `messages`                                                                                                                                                                                                                                                                                                                                                                                                    | `arguments`, `emoji`, `failure` and the helpers belong to the framework, not to a group                                                                                                                                                  |
 
 **Rules for shared files after C0:**
 
-- `src/bot/features/index.ts` (the feature list), `index.ts`'s import list, and the merge lists in `SlashCommandManager.ts` / `messages.ts`: each port changes only its own one-line entry. The orchestrator resolves merge conflicts there as a union; nothing else in those files is touched by a port.
+- `src/bot/features/index.ts` (the feature list), `index.ts`'s import list, and the merge lists in `SlashCommandManager.ts` / `messages.ts`: each port changes only its own one-line entries. The orchestrator resolves merge conflicts there as a union; nothing else in those files is touched by a port.
 - `Database.ts`: ports don't edit it. A port moves the accessors it needs into its `storage.ts` and leaves the old method; methods with no callers are removed by the group that removed the last caller **only** if knip requires it, otherwise in D1.
 - `Info.ts`, `NewRouter.ts`, `argumentparser.ts`, `src/fancy/fancylib.ts`, `SlashCommandManager.ts` dispatch code, `src/bot/framework/**`: not touched by Stage C ports. A port that needs a framework change stops and asks the orchestrator for a framework task (the cleanup plan's "back to Stage B" rule).
+- `src/lib/**` helpers: owned by nobody after C0; a port may add to them, not change them.
 - Tests: each group owns the scenario files listed for it; `slash-commands.test.ts` and `misc.test.ts` are shared, so additions go in new files named after the feature.
 
 ### 3.3 Stage C groups
 
-Order: the owner decided (2026-12-11) not to wait for usage data; the waves below are ordered by risk and dependencies only: autodelete runs on every message in every guild that configured it and is half-ported already; games and tickets are the biggest interactive features; welcome/quickrank run on events in configured guilds; fun one-offs are many small, low-risk commands.
+Order: the owner decided (2026-12-11) not to wait for usage data; the waves below are ordered by risk and dependencies only. Each group owns whole top-level names (slash commands, text groups, prefixes); where one slash command spans features (`/play`, `/set`, `/msgs`), those features are one group.
 
-| group                             | owns (files after C0)                                                                                                                                                                                                                                         | contents                                                                                                                                                                                                                                                                                            | risk                                           | needs                                                                     | tests                                                 |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------- |
-| **G1 autodelete & autopublish**   | `src/fancy/user/commands/autodelete/**`, `src/fancy/user/commands/autopublish/**`, `src/commands/autodeleteText.ts`, `src/events/autodelete.ts`, `src/autodeletePause.ts`, the `/autodelete` registrations, `features/autodelete/**`                          | the rest of autodelete after B2.2: list, remove (+ autocomplete permission check, `KNOWN BUG` first), autopublish, the text forms' differing permissions (pin, then decide), restrict/bypass stubs                                                                                                  | medium (every message)                         | B2.2                                                                      | autodelete*, slash-commands (autodelete parts)        |
-| **G2 button games**               | `buttongames/{core,registry,commands,circlegame,calculator,gamelibgames}.ts`, `infinite_tictactoe.ts`, `battleship.ts`, `gamelib/**`, `fun/goi.ts`, `src/slash/games.ts`                                                                                      | remaining games onto elements; legacy `GAME` keys; calculator player check (only the player who started it can press) and slash forms for battleship and calculator (owner decision 2026-12-11; pin today's behaviour as `KNOWN BUG:` first, then fix in its own commit)                            | medium (many live boards)                      | B2.3                                                                      | button-games, games-retention                         |
-| **G3 panels & button roles**      | `src/commands/panels.ts`, `paneleditor.ts`, `src/commands/buttonroles.ts`, `src/RequestManager.ts` (`requestInput2`, give*), `src/slash/{panels,buttonroles,give}.ts`, `features/panels/**`                                                                   | editor session on elements, modals instead of `textinput_handlers`, role/emoji input as selects or modals; GRANTROLE re-check on press for new buttons (2.5; `KNOWN BUG` first, then fix as its own task); `ERROR_PERMS`/`UNSUPPORTED` handlers                                                     | high (privileged buttons, largest file)        | G2 (core.ts gone), G4 (sendpanel type)                                    | buttons-panels, interactions                          |
-| **G4 custom commands & lists**    | `src/commands/quote.ts`, `customcommands.ts`, `src/events/customCommands.ts`, `src/messages/lists.ts`, `src/slash/customcommands.ts`                                                                                                                          | dispatch through the framework's text fallback; `sendpanel` calls a function exported by G3's feature (interface agreed: `sendPanel(ctx, name)`)                                                                                                                                                    | low                                            | B3                                                                        | custom-commands, security (custom parts)              |
-| **G5 tickets**                    | `src/commands/ticket.ts`, `src/commands/ticketbutton.ts`, `src/slash/tickets.ts`, `features/tickets/**`                                                                                                                                                       | rest of tickets after B2.4: settings commands, close/claim, transcripts hook, reactions for legacy invitations/headers, **Create/Close/Claim buttons**, durable delete timer, `confirm` replaced by an element with a clicker check. Private threads are a **separate later task** (product change) | high                                           | B2.4, B3                                                                  | tickets, ticket-ping, ticket-legacy-logs              |
-| **G6 quickrank**                  | `src/commands/role.ts`, `src/events/quickrankReactions.ts`, `src/slash/quickrank.ts`                                                                                                                                                                          | commands, reaction ranking on core with a transient collector; the ticket-header button path from "Buttons over reactions" after G5                                                                                                                                                                 | medium                                         | B3; ticket-owner lookup through G5's exported `ticketOwner(ctx, channel)` | quickrank, long-timers (quickrank part)               |
-| **G7 settings, welcome, autoban** | `src/commands/settings.ts`, `src/commands/welcome.ts`, `src/events/members.ts`, `src/messages/settings.ts`, `src/slash/{settings,welcome}.ts`                                                                                                                 | set *, autoban, welcome/goodbye commands and events                                                                                                                                                                                                                                                 | medium (member events everywhere)              | B1                                                                        | settings, welcome-goodbye, member-events              |
-| **G8 channel tools**              | `src/commands/channels.ts`, `src/commands/pinbottom.ts`, `src/commands/removed.ts`, `src/fancy/user/commands/spoiler.ts`, `src/messages/channels.ts`, `src/slash/{channels,pinbottom}.ts`                                                                     | purge, slowmode, send, pinbottom (+ its message hook), spoiler (both forms), removed-command notices                                                                                                                                                                                                | low                                            | B3 (pinbottom hook)                                                       | channels, security (pinbottom)                        |
-| **G9 message tools**              | `fun/msgtools.ts`, `src/messageActions.ts`, `src/slash/msgtools.ts`                                                                                                                                                                                           | sendmsg/editmsg/updatemsg/viewmsgsource, modals, the context menu                                                                                                                                                                                                                                   | medium (content access, permissions on submit) | B1                                                                        | message-tools (msg parts)                             |
-| **G10 fun**                       | `fun/{simple,members,vote,randomword,remindme,minesweeper,eval,settings}.ts`, `fun/{spyfall,trivia,helpers}.ts`, `src/fancy/user/commands/remindme.ts`, `src/fancy/user/commands/play/**`, `src/fancy/user/persistent/**` (after B2.1), `src/messages/fun.ts` | one-shot fun commands; vote/vote2, trivia, spyfall → buttons (one sub-task each, pinned first); randomword stays a transient message collector; both remindmes as one command                                                                                                                       | low (one-shots), medium (games → buttons)      | B1; B3 for collectors                                                     | fun, reaction-games, long-timers, timed-events        |
-| **G11 meta & small features**     | `src/commands/{help,about,test,apdocs,emoji,logging,speedrun}.ts`, `src/fancy/user/commands/diagnose.ts`, `src/MessageBuilder.ts`, `src/messages/speedrun.ts`, `src/slash/about.ts`                                                                           | help on framework docs, about/invite, test/debug commands, emoji, logging notices, speedrun (drops `MessageBuilder`), diagnose (no hard-coded id)                                                                                                                                                   | low                                            | B1                                                                        | help, misc, speedrun, settings (emoji), docs-examples |
+| group                                              | owns (names; files after C0)                                                                                                                                                                                                                                                                                                                                                           | contents                                                                                                                                                                                                                                                                                                                          | risk                                                          | needs                                                                     | tests                                                                         |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| **G1 autodelete text & autopublish**               | text `autodelete …`, `/autopublish`; `src/commands/autodeleteText.ts`, `src/events/autodelete.ts`, `src/autodeletePause.ts`, `src/fancy/user/commands/autopublish/**`, `features/autodelete/**` (after B2.1)                                                                                                                                                                           | the text forms of autodelete onto B2.1's feature (their differing permissions via `text.requires`, pinned, then decide), restrict/bypass stubs, autopublish, the autodelete message hook                                                                                                                                          | medium (every message)                                        | B2.1, B3                                                                  | autodelete*, slash-commands (autodelete parts)                                |
+| **G3 panels & button roles**                       | `/button`, `/panel`, `/give`, `GRANTROLE`, `CONFIRM` (the panel editor's), `ERROR_PERMS`, `UNSUPPORTED`, text `newpanel`/`editpanel`/`sendpanel`/`grantrolebtn`/`give*`; `src/commands/panels.ts`, `paneleditor.ts`, `src/commands/buttonroles.ts`, `src/RequestManager.ts`, what's left of `buttongames/core.ts` after B2.3, `src/slash/{panel,button,give}.ts`, `features/panels/**` | editor session on elements, modals instead of `textinput_handlers`, role/emoji input as selects or modals; role buttons with the sender (2.5; `KNOWN BUG` first, then the fix as its own commit)                                                                                                                                  | high (privileged buttons, largest file)                       | B2.3, G4 (sendpanel type)                                                 | buttons-panels, interactions                                                  |
+| **G4 custom commands & lists**                     | `/command`, text `command …`, quote lists; `src/commands/quote.ts`, `customcommands.ts`, `src/events/customCommands.ts`, `src/messages/lists.ts`, `src/slash/command.ts`                                                                                                                                                                                                               | dispatch through the framework's text fallback; `sendpanel` calls a function exported by G3's feature (interface agreed: `sendPanel(ctx, name)`)                                                                                                                                                                                  | low                                                           | B3                                                                        | custom-commands, security (custom parts)                                      |
+| **G5 tickets**                                     | `/ticket`, text `ticket …`, ticket reactions; `src/commands/ticket.ts`, `src/slash/ticket.ts`, `features/tickets/**` (after B2.2)                                                                                                                                                                                                                                                      | settings commands, close/claim, transcripts hook, reactions for legacy invitations/headers, **Create/Close/Claim buttons**, durable delete timer, `ticket disable`'s confirm as an element with a clicker check (new custom_ids; old `CONFIRM` buttons stay G3's). Private threads are a **separate later task** (product change) | high                                                          | B2.2, B3                                                                  | tickets, ticket-ping, ticket-legacy-logs                                      |
+| **G6 quickrank**                                   | `/rank`, `/quickrank`, text `rank`/`quickrank …`, rank reactions; `src/commands/role.ts`, `src/events/quickrankReactions.ts`, `src/slash/{rank,quickrank}.ts`                                                                                                                                                                                                                          | commands, reaction ranking on core with a transient collector (pin first: emoji resolution from any guild in the process, `role.ts:467`; then emoji ids only); the ticket-header button path from "Buttons over reactions" after G5                                                                                               | medium                                                        | B3; ticket-owner lookup through G5's exported `ticketOwner(ctx, channel)` | quickrank, long-timers (quickrank part)                                       |
+| **G7 settings & autoban**                          | `/set` (incl. `set fun`), text `set …`, `fun enable/disable`, `autoban …`; `src/commands/settings.ts`, `fun/settings.ts`, `src/events/autoban.ts`, `src/messages/settings.ts`, `src/slash/set.ts`                                                                                                                                                                                      | set *, fun on/off, autoban and its member event                                                                                                                                                                                                                                                                                   | medium (member events everywhere)                             | B1                                                                        | settings, member-events (autoban)                                             |
+| **G8 channel tools**                               | `/slowmode`, `/purge`, `/spoiler`, text `purge`/`slowmode`/`send`/`spoiler`, removed-command notices; `src/commands/channels.ts`, `src/commands/removed.ts`, `src/fancy/user/commands/spoiler.ts`, `src/messages/channels.ts`, `src/slash/{slowmode,purge}.ts`                                                                                                                         | purge, slowmode, send, spoiler (both forms), removed-command notices                                                                                                                                                                                                                                                              | low                                                           | B1                                                                        | channels                                                                      |
+| **G9 messages: welcome, pinbottom, message tools** | `/msgs` (user_join, user_leave, pinbottom, send, edit, source), text `messages …`/`pinbottom`/`sendmsg`/`editmsg`/`updatemsg`/`viewmsgsource`, `SENDMSG`, `EDITMSG`, `MSGACT`, the "interpunct" context menu; `src/commands/welcome.ts`, `src/events/welcome.ts`, `src/commands/pinbottom.ts`, `fun/msgtools.ts`, `src/messageActions.ts`, `src/slash/msgs.ts`                         | welcome/goodbye commands and events, pinbottom (+ its message hook), message tools, modals, the context menu                                                                                                                                                                                                                      | medium (content access, permissions on submit, member events) | B3 (pinbottom hook)                                                       | welcome-goodbye, member-events (welcome), message-tools, security (pinbottom) |
+| **G10 fun**                                        | text fun commands not in `/play`, `/remindme`, text `remindme`, `vote`/`vote2`, spyfall; `fun/{simple,members,vote,remindme,minesweeper,eval}.ts`, `fun/{spyfall,helpers}.ts`, `src/fancy/user/commands/remindme.ts`, `src/messages/fun.ts`                                                                                                                                            | one-shot fun commands; vote/vote2, spyfall → buttons (one sub-task each, pinned first); both remindmes as one command                                                                                                                                                                                                             | low (one-shots), medium (games → buttons)                     | B1; B3 for collectors                                                     | fun, reaction-games (vote, spyfall), long-timers, timed-events                |
+| **G11 meta & small features**                      | `/help`, `/ping`, `/test`, `/diagnose`, text `help`/`about`/`test`/`emoji`/`logging`/`speedrun …`, the `/arg` docs pages; `src/commands/{help,about,test,apdocs,emoji,logging,speedrun}.ts`, `src/fancy/user/commands/diagnose.ts`, `src/MessageBuilder.ts`, `src/messages/speedrun.ts`, `src/slash/{help,ping,test}.ts`                                                               | help on framework docs, about/invite, test/debug commands, emoji, logging notices, speedrun (drops `MessageBuilder`), diagnose (no hard-coded id)                                                                                                                                                                                 | low                                                           | B1                                                                        | help, misc, speedrun, settings (emoji), docs-examples                         |
+
+G2 (button games) is B2.3 now: all of `/play` and the game prefixes move together, the calculator player check and the battleship/calculator slash forms included (owner decision 2026-12-11; pin today's behaviour as `KNOWN BUG:` first, then fix in its own commit).
 
 **Waves** (groups in a wave run at the same time; they share no files):
 
-1. **Wave 1** (after B2.2 and C0): G1, G7, G9, G11. Low-to-medium risk, mostly commands, exercise the text bridge and `requires` on many commands early.
-2. **Wave 2** (after B2.3, B2.4, B3): G2, G5, G8, G4.
-3. **Wave 3**: G3 (needs G2 and G4), G6 (needs G5's export), G10.
+1. **Wave 1** (after C0 and B2.1): G7, G8, G11. Low-to-medium risk, mostly commands, exercise the text bridge and `requires` on many commands early.
+2. **Wave 2** (after B2.2 and B3): G1, G4, G5, G9, G10.
+3. **Wave 3** (after B2.3): G3, G6 (needs G5's export).
 
 Then D1 (delete the old router, libfancy v1, the DG parsers' old users, the SCM bridge, `RequestManager.ts`, `messageActions.ts`, `Info.ts`, the `games` table) and D2 (discord.js `Client`).
 
@@ -551,20 +566,21 @@ Then D1 (delete the old router, libfancy v1, the DG parsers' old users, the SCM 
 
 **Decided here** (change in review if wrong):
 
-- Text commands stay supported by the framework until the usage data says otherwise; every port keeps its text form.
+- Text commands stay supported by the framework; every text command keeps working. A port whose text form is a different command today (`autodelete`) ports the slash commands with `text: false` and leaves the text group to the group that owns it (G1).
 - Error wording is kept per command; one style is a later, deliberate UX change.
 - `default_member_permissions` stays `null`.
-- Element storage: a new `elements` table filled from `games` with the same ids; `games` dropped in D1.
+- Element storage: a new `elements` table (ids from 2^31, state as text); B2.3 copies `games` into it with the same ids when all games move; `games` dropped in D1.
+- (Owner, 2026-12-11) No partial ports: a top-level slash command, text group or custom_id prefix moves in one task (2.2); groups are regrouped accordingly (3.1, 3.3).
 - Effects are awaited calls on `ctx`, not data.
 - Private-thread tickets, the panel revocation list, user install and the currency are not part of the ports.
 - Transient collectors remain in memory and are lost on restart, as today.
 - (Owner, 2026-12-11) No usage queries before Stage C; the waves run in the order given here.
-- (Owner, 2026-12-11) G2 fixes the calculator's missing player check and adds slash forms for battleship and calculator.
+- (Owner, 2026-12-11) The games port (B2.3, formerly G2) fixes the calculator's missing player check and adds slash forms for battleship and calculator.
 - (Owner, 2026-12-11) Role buttons posted from now on re-check on press that their sender may still grant the role (2.5); existing buttons don't change.
 
 **Risks:**
 
-- `GuildState` grows (names, topics, emojis): measure memory with the Phase 6 harness (3,000 guilds) in B1; budget +30 % per guild at most.
+- `GuildState` grows: measured in B1 with 3,000 guilds × 15 roles × 15 channels: 6.76 → 8.34 KB per guild (+23 %, budget +30 %). Emoji ids (G6/G11) are the last planned addition.
 - The stage compare-and-set changes the order "respond, then write" to "write, then respond": a failed Discord response leaves the state advanced. Acceptable (the next click re-renders at the right stage); pin with a test in B2.3.
 - Routing transient collectors and the in-process lock assume one process per guild (the edge's shard routing). If that changes, collectors break silently: B3 adds a test-only assertion in the dispatcher.
 - Usage keys must not change across ports, or the text-vs-slash decision loses continuity: the framework's usage module has a test that pins today's keys.
