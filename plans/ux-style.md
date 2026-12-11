@@ -2,7 +2,23 @@
 
 How inter·punct's replies, buttons, menus and panels look and read in Discord. `plans/docs-style.md` is its counterpart for docs text; where both apply (an error reply is also an error page), both apply.
 
-Status: **draft for the owner's approval** (UX phase 0, 2026-12-11). Nothing here applies to a command until its phase 2 task changes it. The samples (`npm run demo -- --ux-samples`, see "Samples" at the end) show four commands in this style.
+Status: **draft; the owner answered the phase 0 questions on 2026-12-11** (below); the guide as a whole is still pending approval after the owner captures Discord's real styles (`plans/progress/style-showcase.md`). Nothing here applies to a command until its phase 2 task changes it. The samples (`npm run demo -- --ux-samples`, see "Samples" at the end) show four commands in this style.
+
+### Owner decisions (2026-12-11)
+
+1. Admin answers on slash are private (V1): **yes**.
+2. Naming other commands: **match what the user did** (S2: text form on text commands, slash mention on slash).
+3. Purge: **no confirmation by default**; it asks **once**, with a "Don't ask me again for 30 days" checkbox (D6). A common use is `purge 100` ten times in a row; a question every time is a regression.
+4. Internal errors show with their code even where the server hides command errors (E5, E8): the orchestrator's call, **yes**. Usage-track the hidden-errors setting: how many servers hide errors and how often an error is hidden, so the owner can decide whether to keep the setting.
+5. Application emojis: **yes, every emoji the bot uses** (markers, `config/emojis`, games). A script downloads them from the CDN and uploads them to each application (planned: UX-E in `plans/cleanup.md`).
+6. Hide admin commands with `default_member_permissions`: **yes** (DF1). The bot manager role can't be expressed in it (below); usage-track it (how many servers set the role, how many commands run only because of it) so the owner can decide whether to keep the feature.
+7. `contexts: ["guild"]` for server-only commands: **yes**.
+8. User install: deferred; when it comes, **start from every command and exclude the ones that make no sense** outside a server (not the other way round).
+9. Ticket threads: deferred.
+10. New and changed commands are in scope for the UX pass; the order is the orchestrator's (`plans/cleanup.md`, UX pass).
+11. Embeds: **not by default.** Many bots put everything in embeds, which the owner finds annoying. Plain text, v2 containers or embeds is decided per kind of message after the owner compares Discord's real rendering (`ip!styles`, style showcase); until then M-rules that choose embeds are on hold.
+
+Bot manager role and Discord's command permissions: a bot can't set per-command role permissions with its own token (Discord requires a server admin's OAuth token with `applications.commands.permissions.update`); a server admin can add a role to a command in Server Settings → Integrations, which is Discord's own version of the bot manager role. So the role can't be mapped automatically; commands it allows stay `null` (DF1) until the usage numbers decide.
 
 Each rule has an id (**M1**, **T3**, …) so a review can name it. A rule says what to do; the examples show a good and a bad reply. "Today" quotes the bot as it is (`plans/progress/ux-phase0.md` has the full survey).
 
@@ -145,12 +161,12 @@ Discord shows `</name sub:id>` as the command, clickable; a click puts it in the
 
 An action is destructive when it deletes or removes something that the user can't get back with one command: messages (purge), a ticket channel, a panel, all of a feature's settings, turning off tickets. Removing one rule or one setting that the reply repeats (so it can be added again) is not destructive.
 
-- **D1.** A destructive action **asks first**, after every check that can fail has passed (permissions, arguments): no confirmation that then fails.
+- **D1.** A destructive action **asks first** (except as D6 allows), after every check that can fail has passed (permissions, arguments): no confirmation that then fails.
 - **D2.** The confirmation is a v2 message with the red accent (M6): a bold question that says exactly what will happen, then one sentence on what is kept and "You can't undo this.", then a row: **the action as the danger button** ("Delete 25 messages", not "Yes" or "Confirm") and **Cancel** (secondary).
 - **D3.** Only the member who asked can answer: anyone else gets "Only @name can answer this." privately (the custom_id carries the member; on slash the confirmation is private anyway). Permissions are checked again on the press.
 - **D4.** It can be answered for **5 minutes**. There is no timer: a press after that updates the message to "This confirmation expired after 5 minutes, so nothing was deleted. To try again, use </purge:…>." The custom_id carries the time.
 - **D5.** After an answer, the message **becomes the result** (update in place, no buttons): "Deleted 25 messages in this channel. Kept 1 pinned message." or "Canceled. Nothing was deleted."
-- **D6.** A destructive action that a member does many times a day may skip the question below a limit the task sets (open question 4: purge).
+- **D6.** A destructive action that a member repeats often (purge) **asks once**: the confirmation has a "Don't ask me again for 30 days" checkbox (a modal or v2 checkbox, whichever Discord supports where the question is), remembered per member per server; with it set, the action runs at once. Where a confirmation would be useful but a bare question isn't, show what will happen (purge: how many messages, from how many members, the oldest one's time) rather than only "Are you sure?". Owner decision 3.
 
 ## 8. Lists
 

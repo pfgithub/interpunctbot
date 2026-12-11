@@ -159,11 +159,15 @@ X1: a local server the owner starts with one npm script (`npm run demo`), which 
 
 ### Planned, not started (owner 2026-12-11: start only when the owner asks)
 
-| id   | task                                                          | status                       |
-| ---- | ------------------------------------------------------------- | ---------------------------- |
-| E3   | Log messages, alerts, per-user rate limit (below)             | planned: wait for the owner  |
-| E4   | Coverage in CI (below)                                        | planned: wait for the owner  |
-| UX-R | UX pass release prep: versioning and a user changelog (below) | planned: part of the UX pass |
+| id   | task                                                                                                                                                                                                                                                                                                                   | status                                                          |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| E3   | Log messages, alerts, per-user rate limit (below)                                                                                                                                                                                                                                                                      | planned: wait for the owner                                     |
+| E4   | Coverage in CI (below)                                                                                                                                                                                                                                                                                                 | planned: wait for the owner                                     |
+| UX-R | UX pass release prep: versioning and a user changelog (below)                                                                                                                                                                                                                                                          | planned: part of the UX pass                                    |
+| SS   | Style showcase: hidden fun text commands (`ip!styles …`) that post every message feature the UX guide uses, so the owner can copy Discord's real styles for the demo                                                                                                                                                   | running (session_01UbiTY4V7NLF2TDPSm6HWfF)                      |
+| UX-D | Demo flow viewer: switch to each step's member as you step, show the command being typed in the chat box, a line between the last and next step instead of highlighting the next one; apply the owner's captured Discord styles (after SS)                                                                             | planned: wait for the owner                                     |
+| UX-E | Application emojis: a script (run by the owner with each bot's token) that downloads every emoji the bot uses (markers, `config/emojis`, games) from Discord's CDN and uploads them to the application, writing the per-application ids to config; the bot reads them like command ids, falling back to today's emojis | planned: wait for the owner                                     |
+| F0   | UX phase 2 framework task (plans/progress/ux-phase0.md "Phase 2 split"), plus the owner's decisions in plans/ux-style.md: purge's ask-once checkbox (D6), DF1 `default_member_permissions`, DF2 `contexts: ["guild"]`, usage tracking for the hidden-errors setting and for the bot manager role                       | planned: wait for the owner (after the style guide is approved) |
 
 **E3: log messages, alerts, rate limit.**
 
@@ -184,6 +188,8 @@ X1: a local server the owner starts with one npm script (`npm run demo`), which 
 4. Includes E3's per-user command rate limit if E3 hasn't done it; coordinate if both run.
 
 **E4: coverage in CI.** `npm run coverage` exists but CI doesn't run it. Run it in CI (one job; no threshold at first, or a low floor), publish the report as an artifact, and note the TS 7 source-map caveat for U4 (review-U2).
+
+**UX pass order** (owner decision 10, orchestrator's call): F0 first and alone; then the per-feature tasks of the phase 2 split, each of which may change its commands and add the commands the guide proposes for its feature (e.g. the three message-menu actions go with tickets, msgtools and quotes); new top-level commands (a user context menu "inter·punct") after the feature tasks; user install (start from every command, exclude those that make no sense outside a server) and ticket threads as separate tasks after that.
 
 **UX-R: release prep (part of the UX pass).** `package.json` is fixed at 1.0.0 and there are no release notes. Before the UX pass ships: a versioning scheme, a user-facing changelog (website page and/or a short Discord "what's new"), and the release steps in the README (deploy stays the owner's).
 
