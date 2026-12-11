@@ -44,11 +44,11 @@ const restrict = command({
 			"Let only members with a role use one of this server's emojis. Adds one role each time; run it again to add more. Members with any of the emoji's roles can use it. Undo with {Command|emoji unrestrict}.",
 		extendedDescription: `{Heading|Common problems}
 - Only the first role was added: the command adds one role each time.
-- "You need permission to Manage Emojis": you and {Interpunct} both need Manage Expressions.`,
+- "You need permission to Manage Emojis" → Get Manage Expressions, and give it to {Interpunct} too.`,
 		examples: [
 			{
 				in: "emoji restrict :pog: {Atmention|vip}",
-				out: "{Emoji|success} Role @vip added to restrictions for :pog:. This emoji can now only be used by members with any of these roles:\n- {Atmention|vip}",
+				out: "{Emoji|success} Role @vip added to restrictions for :pog:. This emoji can now only be used by members with any of these roles:\n- {Atmention|vip}\n\n> If this was a mistake, reset the restrictions for this emoji with {Code|ip!emoji unrestrict 123456789012345678}",
 			},
 		],
 	},
@@ -91,6 +91,8 @@ const unrestrict = command({
 		usage: "emoji unrestrict {Required|emoji} {Optional|role}",
 		description:
 			"Remove a role from an emoji's limit, or let everyone use the emoji again. With a role, removes only that role. Without one, removes every limit and anyone can use the emoji.",
+		extendedDescription:
+			"Give the role's exact name, a mention or its ID: similar names don't work here.",
 		examples: [
 			{
 				in: "emoji unrestrict :pog:",
@@ -200,9 +202,9 @@ export const emoji: Feature = {
 {CmdSummary|emoji inspect}
 
 {Heading|Common problems}
-- "I need a custom emoji from this server here": the emoji has to be a custom emoji from this server. Emojis from other servers and Discord's built-in emojis can't be limited.
+- "I need a custom emoji from this server here" → Pick a custom emoji from this server. Emojis from other servers and Discord's built-in emojis can't be limited.
 - Only the first role was added: {Command|emoji restrict} adds one role each time. Run it once per role.
-- "More than one role matches that": two roles have that name. Mention the role instead of typing its name.`,
+- "More than one role matches that" → Mention the role instead of typing its name.`,
 		},
 	],
 };
