@@ -172,6 +172,24 @@ describe("opting into user install or DMs", () => {
 		).toThrow("x: an attachment argument needs text: false");
 	});
 
+	it("a tagged argument needs slash: false", () => {
+		const def = {
+			name: "x",
+			docs,
+			args: {
+				t: arg.tagged({
+					description: "t",
+					kinds: { w: arg.word({ description: "w" }) },
+				}),
+			},
+			run: () => reply("x"),
+		};
+		expect(() => command(def)).toThrow(
+			"x: a tagged argument needs slash: false",
+		);
+		expect(() => command({ ...def, slash: false })).not.toThrow();
+	});
+
 	it("a command offered in DMs runs there; others still answer DMs not supported", async () => {
 		const { sent, handle } = await fwHarness([
 			{

@@ -334,6 +334,49 @@ function oneOf<T extends string>(opts: {
 	};
 }
 
+/** A tagged argument's value: which keyword was given, and its argument's value. */
+export type Tagged<K extends { [tag: string]: Arg<unknown> }> = {
+	[T in keyof K]: {
+		tag: T;
+		value: K[T] extends Arg<infer V> ? V : never;
+	};
+}[keyof K];
+
+/**
+ * A keyword, then the argument it selects (`channel #general`, `user @someone`), for a
+ * text syntax where one word decides what follows. The keyword is matched in any case and
+ * errors as `oneOf`'s; the argument's own errors are its own. Text only: a command with one
+ * needs `slash: false` (a slash command has one subcommand per keyword instead).
+ */
+function tagged<K extends { [tag: string]: Arg<unknown> }>(opts: {
+	description: string;
+	kinds: K;
+}): Arg<Tagged<K>> {
+	const tags = Object.keys(opts.kinds);
+	const keyword = oneOf({
+		description: opts.description,
+		values: Object.fromEntries(tags.map((t) => [t, t])),
+	});
+	const kinds = new Map<string, Arg<unknown>>(Object.entries(opts.kinds));
+	return {
+		kind: "tagged",
+		description: opts.description,
+		inGuild: [...kinds.values()].some((a) => a.inGuild),
+		option: stringOption(opts.description),
+		fromSlash: () => notFound("tagged"),
+		fromText(text, scope) {
+			const tag = keyword.fromText(text, scope);
+			if (tag instanceof ArgError) return tag;
+			const inner = kinds.get(tag.value)!.fromText(tag.rest, scope);
+			if (inner instanceof ArgError) return inner;
+			return {
+				value: { tag: tag.value, value: inner.value } as Tagged<K>,
+				rest: inner.rest,
+			};
+		},
+	};
+}
+
 /** A duration in milliseconds ("1h 30min"); suggests completions on slash. */
 function duration(opts: { description: string }): Arg<number> {
 	return {
@@ -392,9 +435,17 @@ function optional<T>(inner: Arg<T>): Arg<T | undefined> {
  */
 function refine<T, U>(
 	inner: Arg<T>,
-	opts: { parse: (value: T) => U | undefined; error: string },
+	opts: {
+		parse: (value: T) => U | undefined;
+		error: string;
+		/** the text error's docs page (default: the inner kind's not-found page) */
+		page?: string;
+	},
 ): Arg<U> {
-	const invalid = new ArgError(`/arg/${inner.kind}/not-found`, opts.error);
+	const invalid = new ArgError(
+		opts.page ?? `/arg/${inner.kind}/not-found`,
+		opts.error,
+	);
 	const parse = (value: T) => opts.parse(value) ?? invalid;
 	return {
 		...inner,
@@ -449,6 +500,7 @@ export const arg = {
 	word,
 	words,
 	oneOf,
+	tagged,
 	duration,
 	optional,
 	refine,
