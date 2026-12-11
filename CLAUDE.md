@@ -18,6 +18,7 @@ A Discord bot (TypeScript, Node 24). Read `plans/modernization.md` for where the
 - Run the suite on Postgres too when you touch the database layer: `TEST_PG_URL=postgres://… npm test` (CI runs both).
 - Tests: each test creates its own guild; use `discord.mark()` for ordering; a bot ping of @everyone/@here/a role fails the test unless the test calls `t.discord.allowPings()`; minute-long timers use `useBot({ timerScale })`.
 - Formatting is prettier's (`npm run format`); eslint has no style rules.
+- Docs text (command summaries, descriptions, arguments, examples, help pages) follows `plans/docs-style.md`.
 - No new runtime dependency without a reason in the commit message; removing one is welcome.
 - Code comments say what the code does and why, not its history ("changed from…", "used to…"); history belongs in commit messages.
 - User text used as an object key goes through a `Map`, `Object.hasOwn` or a null-prototype object (`src/safekeys.ts`, lint rule `local/no-proto-key-lookup`).

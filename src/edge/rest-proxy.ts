@@ -3,11 +3,18 @@
 //
 // It's transparent otherwise: status, body and the rate-limit headers go back unchanged,
 // so the bot's @discordjs/rest keeps doing the rate limiting (one bot service).
+//
+// Metrics: Discord's response time per route template, refusals per route, and the
+// interaction callbacks' outcome for the latency tracker (./interactions.ts).
+
+const CALLBACK_ROUTE = "/interactions/:interaction/:token/callback";
 
 import http from "http";
+import { performance } from "node:perf_hooks";
 import { request } from "undici";
 import { Policy, normalizePath, type MatchedRoute } from "./policy";
 import * as metrics from "./metrics";
+import type { InteractionTracker } from "./interactions";
 import { log as logger } from "../log";
 
 const MAX_BODY = 26 * 1024 * 1024; // Discord's upload limit is 25 MiB (non-boosted: less)
@@ -41,6 +48,8 @@ export type RestProxyOptions = {
 	token: string;
 	policy: Policy;
 	log?: (line: string) => void;
+	/** Shared with the gateway relay, which sees the interactions arrive. */
+	interactions?: InteractionTracker;
 };
 
 /** The metric class of a refusal (the bot counts them: x-interpunct-edge-refused, src/metrics.ts). */
@@ -140,6 +149,11 @@ export function createRestProxy(opts: RestProxyOptions): {
 		const key = `${reason}: ${method} ${typeof m === "string" ? m : m.route.template}`;
 		stats.refused.set(key, (stats.refused.get(key) ?? 0) + 1);
 		metrics.refused.inc({ reason: refusalClass(reason) });
+		metrics.refusedRoutes.inc({
+			reason: refusalClass(reason),
+			method: typeof m === "string" ? "_unmatched" : method,
+			route: typeof m === "string" ? "_unmatched" : m.route.template,
+		});
 		log("edge: refused " + key);
 	};
 
@@ -210,9 +224,13 @@ export function createRestProxy(opts: RestProxyOptions): {
 			return refuse(res, capReason);
 		}
 
+		const isCallback = m.route.template === CALLBACK_ROUTE;
+		let callbackType: unknown;
 		if (m.route.message && body) {
 			let refusal: string | undefined;
 			const edit = (payload: unknown) => {
+				if (isCallback)
+					callbackType = (payload as { type?: unknown } | null)?.type;
 				const r = opts.policy.checkMessage(m, payload);
 				if (r.refuse) refusal = r.refuse;
 				if (r.capped) {
@@ -268,6 +286,7 @@ export function createRestProxy(opts: RestProxyOptions): {
 				.slice(0, qIndex >= 0 ? qIndex : undefined)
 				.replace(/^\/api(?=\/)/, "") +
 			query;
+		const sentAt = performance.now();
 		const up = await request(upstreamUrl, {
 			method: method as "GET",
 			headers,
@@ -275,6 +294,10 @@ export function createRestProxy(opts: RestProxyOptions): {
 			headersTimeout: 60_000,
 			bodyTimeout: 60_000,
 		});
+		metrics.restDuration.observe(
+			{ method, route: m.route.template },
+			(performance.now() - sentAt) / 1000,
+		);
 		stats.forwarded++;
 		metrics.restForwarded.inc({
 			status: `${Math.floor(up.statusCode / 100)}xx`,
@@ -288,6 +311,25 @@ export function createRestProxy(opts: RestProxyOptions): {
 			outHeaders[k] = v;
 		}
 		const respBody = Buffer.from(await up.body.arrayBuffer());
+		if (isCallback && opts.interactions) {
+			let code: unknown;
+			if (up.statusCode >= 400)
+				try {
+					code = (
+						JSON.parse(respBody.toString("utf8")) as {
+							code?: unknown;
+						} | null
+					)?.code;
+				} catch {
+					// not JSON: no error code
+				}
+			opts.interactions.responded(
+				m.params.interaction,
+				callbackType,
+				up.statusCode,
+				code,
+			);
+		}
 		outHeaders["content-length"] = String(respBody.length);
 		res.writeHead(up.statusCode, outHeaders);
 		res.end(respBody);

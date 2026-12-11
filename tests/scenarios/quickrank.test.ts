@@ -173,12 +173,12 @@ describe("quickrank / rank", () => {
 		const start = t.discord.mark();
 		expect(await cmd(s, s.member, `ip!rank <@${other.id}> sub-10`))
 			.toMatchInlineSnapshot(`
-			"<@<user:member>>, <:error:<id>> You need permission to Manage Roles to use this command.
+				"<@<user:member>>, <:error:<id>> You need the Manage Roles permission to use this command.
 
-			More info\\: - Permissions: \`ip!help /errors/perm\` — Permission errors
+				More info\\: - Permissions: \`ip!help /errors/perm\` — Fixing missing permissions and role order
 
-			> More Info: <https://interpunct.info/errors/perm/manage-roles>"
-		`);
+				> More Info: <https://interpunct.info/errors/perm/manage-roles>"
+			`);
 		expect(
 			t.discord.callsSince(start, (c) => c.route === PATCH_MEMBER),
 		).toEqual([]);
@@ -194,12 +194,12 @@ describe("quickrank / rank", () => {
 		await addNamed(s, "sub-10", s.sub10);
 		expect(await cmd(s, mod, `ip!rank <@${s.member.id}> sub-10`))
 			.toMatchInlineSnapshot(`
-			"<@<user:mod>>, <:error:<id>> You don\\'t have permission to manage the role you are asking me to manage.
+				"<@<user:mod>>, <:error:<id>> You can\\'t give that role\\: it isn\\'t below your highest role.
 
-			More info\\: - Permissions: \`ip!help /errors/perm\` — Permission errors
+				More info\\: - Permissions: \`ip!help /errors/perm\` — Fixing missing permissions and role order
 
-			> More Info: <https://interpunct.info/errors/theirperms/manage-roles/not-high-enough>"
-		`);
+				> More Info: <https://interpunct.info/errors/theirperms/manage-roles/not-high-enough>"
+			`);
 		expect(rolesOf(s.guild, s.member)).toEqual([]);
 	});
 
@@ -227,9 +227,9 @@ describe("quickrank / rank", () => {
 		const s = setup({ botOnTop: false });
 		deliver(s);
 		expect(await addNamed(s, "sub-10", s.sub10)).toMatchInlineSnapshot(`
-			"<@<user:owner>>, <:error:<id>> <@<user:bot>>\\'s highest role needs to be higher than the role for me to use it.
+			"<@<user:owner>>, <:error:<id>> I can\\'t give that role\\: it isn\\'t below my highest role.
 
-			More info\\: - Permissions: \`ip!help /errors/perm\` — Permission errors
+			More info\\: - Permissions: \`ip!help /errors/perm\` — Fixing missing permissions and role order
 
 			> More Info: <https://interpunct.info/errors/ourperms/manage-roles/not-high-enough>"
 		`);
@@ -258,12 +258,12 @@ describe("quickrank / rank", () => {
 		});
 		expect(await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-10`))
 			.toMatchInlineSnapshot(`
-			"<@<user:owner>>, <:error:<id>> <@<user:bot>>\\'s highest role needs to be higher than the role for me to use it.
+				"<@<user:owner>>, <:error:<id>> I can\\'t give that role\\: it isn\\'t below my highest role.
 
-			More info\\: - Permissions: \`ip!help /errors/perm\` — Permission errors
+				More info\\: - Permissions: \`ip!help /errors/perm\` — Fixing missing permissions and role order
 
-			> More Info: <https://interpunct.info/errors/ourperms/manage-roles/not-high-enough>"
-		`);
+				> More Info: <https://interpunct.info/errors/ourperms/manage-roles/not-high-enough>"
+			`);
 		expect(rolesOf(s.guild, s.member)).toEqual([]);
 	});
 

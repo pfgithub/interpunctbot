@@ -1,0 +1,57 @@
+# Recording rules for the long-term charts (nix/monitoring.nix loads this file into the main
+# Prometheus; tested by recording.test.yml with `promtool test rules`, a flake check).
+#
+# The main Prometheus keeps everything for 30 days at 30 s. A second, small Prometheus
+# ("prometheus-longterm", two years) federates only the `interpunct:*` series below, every
+# few minutes: aggregates without instance/process labels, so a year of growth charts costs
+# a few hundred series instead of the main instance's ~10k.
+#
+# Gauges read from the database (src/stats.ts) are exported by the first bot process only:
+# `max by` drops its instance labels. Counters are kept as 5-minute rates (a sum of counters
+# over processes breaks on a restart); a day's total is avg_over_time(x[1d]) * 86400.
+groups:
+    - name: interpunct-longterm
+      rules:
+          # guilds (the edge's view, src/edge/guilds.ts)
+          - record: interpunct:guilds:sum
+            expr: sum(interpunct_edge_guilds)
+          - record: interpunct:guild_members:sum
+            expr: sum(interpunct_edge_guild_members)
+          - record: interpunct:guild_events:rate5m
+            expr: sum by (event) (rate(interpunct_edge_guild_events_total[5m]))
+
+          # feature usage (usage_daily via src/stats.ts): today's running totals, so a day's
+          # value is its maximum
+          - record: interpunct:usage_today
+            expr: max by (metric, key) (interpunct_usage_today)
+          - record: interpunct:usage_guilds
+            expr: max by (metric, key) (interpunct_usage_guilds)
+          - record: interpunct:configured_guilds
+            expr: max by (feature) (interpunct_configured_guilds)
+          - record: interpunct:autodelete_rules
+            expr: max by (type) (interpunct_autodelete_rules)
+
+          # interactions (the edge)
+          - record: interpunct:interaction_response_seconds:p50
+            expr: histogram_quantile(0.5, sum by (le)
+                (rate(interpunct_edge_interaction_response_seconds_bucket[5m])))
+          - record: interpunct:interaction_response_seconds:p95
+            expr: histogram_quantile(0.95, sum by (le)
+                (rate(interpunct_edge_interaction_response_seconds_bucket[5m])))
+          - record: interpunct:interactions:rate5m
+            expr: sum by (type, result)
+                (rate(interpunct_edge_interactions_total[5m]))
+
+          # database and errors
+          - record: interpunct:db_rows
+            expr: max by (table) (interpunct_db_rows)
+          - record: interpunct:db_table_bytes
+            expr: max by (table) (interpunct_db_table_bytes)
+          - record: interpunct:pg_database_bytes
+            expr: max(pg_database_size_bytes{datname="interpunct"})
+          - record: interpunct:error_fingerprints
+            expr: max by (state) (interpunct_error_fingerprints)
+
+          # deploys, for markers on the long-term charts
+          - record: interpunct:build_info
+            expr: max by (commit) (interpunct_build_info)

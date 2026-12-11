@@ -518,6 +518,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/speedrun/rules",
     "/help/speedrun/set",
     "/help/speedrun/wr",
+    "/help/start",
     "/help/test/calculator",
     "/help/test/crash",
     "/help/test/createticketbtn",
@@ -602,7 +603,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       "help",
       {
         "default_member_permissions": null,
-        "description": "Bot help",
+        "description": "Show help for a command or topic, or the list of topics.",
         "name": "help",
         "options": [
           {

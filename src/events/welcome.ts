@@ -5,6 +5,7 @@ import { safe } from "../../messages";
 import Database, { type Event } from "../Database";
 import { mentionsIn, withUsers } from "../mentions";
 import { assertNever } from "../lib/errors";
+import { countEvent } from "../usage";
 
 function streplace(str: string, eplace: { [key: string]: string }) {
 	const uids = new Map<string, string>();
@@ -50,7 +51,7 @@ export async function welcomeOnJoin(
 ): Promise<void> {
 	const events = await db.getEvents();
 	if (events.userJoin) {
-		await runEvent(events.userJoin, db, guildId, userId, {
+		await runEvent("welcome", events.userJoin, db, guildId, userId, {
 			"{Mention}": `<@${userId}>`,
 			"{Name}": safe(name),
 		}); // should (usually) not error
@@ -58,6 +59,7 @@ export async function welcomeOnJoin(
 }
 
 async function runEvent(
+	which: "welcome" | "goodbye",
 	event: Event,
 	db: Database,
 	guildId: string,
@@ -106,6 +108,7 @@ async function runEvent(
 				),
 			),
 		});
+		countEvent("member_message", which, guildId);
 		return;
 	} else {
 		return assertNever(event);
@@ -121,10 +124,17 @@ export async function goodbyeOnLeave(
 	const events = await db.getEvents();
 	if (events.userLeave) {
 		// the event has the user, not the member: {Name} is their global name or username
-		await runEvent(events.userLeave, db, data.guild_id, data.user.id, {
-			"{Mention}": `<@${data.user.id}>`,
-			"{Name}": safe(data.user.global_name ?? data.user.username),
-		}); // should (usually) not error
+		await runEvent(
+			"goodbye",
+			events.userLeave,
+			db,
+			data.guild_id,
+			data.user.id,
+			{
+				"{Mention}": `<@${data.user.id}>`,
+				"{Name}": safe(data.user.global_name ?? data.user.username),
+			},
+		); // should (usually) not error
 	}
 }
 

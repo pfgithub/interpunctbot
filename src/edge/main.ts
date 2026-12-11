@@ -22,6 +22,7 @@ import type net from "net";
 import { Policy } from "./policy";
 import { createRestProxy } from "./rest-proxy";
 import { createGatewayRelay } from "./gateway";
+import { InteractionTracker } from "./interactions";
 import { startEdgeMetrics } from "./metrics";
 import { log } from "../log";
 
@@ -102,7 +103,9 @@ async function main(): Promise<void> {
 		);
 	}
 
-	const rest = createRestProxy({ upstream, token, policy });
+	// the relay sees interactions arrive, the proxy sees their responses leave
+	const interactions = new InteractionTracker();
+	const rest = createRestProxy({ upstream, token, policy, interactions });
 	const restAt = await listen(rest.server, "rest", fds);
 	const gateway = createGatewayRelay({
 		token,
@@ -110,6 +113,7 @@ async function main(): Promise<void> {
 		totalShards: process.env.INTERPUNCT_TOTAL_SHARDS
 			? +process.env.INTERPUNCT_TOTAL_SHARDS
 			: undefined,
+		interactions,
 	});
 	const gatewayAt = await listen(gateway.server, "gateway", fds);
 	log.info(`edge: gateway relay listening on ${gatewayAt}`);

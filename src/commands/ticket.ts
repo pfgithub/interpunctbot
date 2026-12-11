@@ -797,6 +797,7 @@ async function closeTicketMayError(
 	await new Promise((r) => setTimeout(r, deletetime));
 	(channel as any).__IS_DELETED = true;
 	const iltr = await ilt(channel.delete(), "deleting channel for ticket");
+	if (!iltr.error) countEvent("ticket", "closed", channel.guild.id);
 	if (iltr.error) {
 		await channel.send(
 			":x: There was an error deleting this channel. Maybe I don't have permissions? Error code: `" +
@@ -899,6 +900,7 @@ async function createTicket(
 		permissionOverwrites: ncperms,
 		topic: "~ " + creator.toString() + "'s ticket",
 	});
+	countEvent("ticket", "opened", cat.guild.id);
 	const hedrmsg = await cre8tedchan.send({
 		content:
 			creator.toString() +

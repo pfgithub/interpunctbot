@@ -34,6 +34,7 @@ import {
 	startErrorReportRetention,
 } from "./src/fancy/lib/report_error";
 import { startGameRetention } from "./src/retention";
+import { startStats } from "./src/stats";
 import {
 	cancelGuildDeletion,
 	type GuildDeletionDeps,
@@ -94,6 +95,12 @@ setInterval(() => perr(updateActivity(), "activity update"), 30 * 60 * 1000); //
 
 // Feature-usage counters (src/usage.ts): each shard writes its own rows.
 startUsage(processId());
+// Product and growth numbers from the database (src/stats.ts), exported with the metrics.
+startStats({
+	process: processId(),
+	first: isFirstProcess(),
+	guildCount: () => guildState.size,
+});
 // Prometheus metrics (src/metrics.ts): with INTERPUNCT_METRICS_PORT set, shard N serves
 // /metrics on 127.0.0.1:(port + N).
 setLogShard(processId());
