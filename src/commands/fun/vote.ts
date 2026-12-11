@@ -100,6 +100,8 @@ nr.globalCommand(
 			},
 			// if downvote && user upvoted, remove upvote
 			// if upvote && user downvoted, remove downvote
+			// the vote ends itself after 60 s without a vote; this only bounds the collector
+			{ idle: 2 * 60 * 1000 },
 		);
 		await new Promise<void>((resolve) => (endhandler = resolve));
 		msgEditInterval.end();

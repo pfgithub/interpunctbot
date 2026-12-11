@@ -260,7 +260,8 @@ elements.ts      persistent elements: ElementStore, custom_id codec, lock, stage
 routes.ts        stateless component routes (prefix → handler)
 feature.ts       Feature and the Registry (duplicates refused at startup)
 interactions.ts  slash commands, autocomplete, component and modal presses; sending responses
-text.ts          text commands: argument parsing, Info's reply style
+text.ts          text commands: prefixes, the one TextRegistry (longest match), argument parsing, Info's reply style
+events.ts        feature message/reaction hooks (feature-list order), transient collectors
 slash.ts         slash payloads from the registry
 docs.ts          docs pages and usage-error texts from command definitions
 usage.ts         the usage counters' names
@@ -269,7 +270,7 @@ runtime.ts       the real runtime (core, GuildState, Database, knex, NewRouter d
 testing.ts       testCtx() and fakeGuildState() for unit tests
 ```
 
-Added by B2.2: `timers.ts` (timed event kinds, `ctx.schedule`). Added later, by the task that needs them: `events.ts` (message/reaction/member hooks, transient collectors: B3), the message context menu (G9), select menus (the first feature with one).
+Added by B2.2: `timers.ts` (timed event kinds, `ctx.schedule`). Added by B3: `events.ts` (message/reaction hooks, transient collectors). Added later, by the task that needs them: member hooks in `events.ts` (G7/G9), `ctx.collect` (B2.3), the message context menu (G9), select menus (B4).
 
 A feature is a folder `src/bot/features/<name>/` that exports a `Feature`:
 
@@ -440,19 +441,19 @@ Existing prefixes stay byte-for-byte (`GRANTROLE`, `CREATETICKET`, `EDITMSG`, `S
 - Anything else thrown: `reportError(guild, "cmd:<name>" | "el:<kind>" | "route:<prefix>", err, ctx)` and today's internal-error reply (`messages.failure.generic_internal_error` with the error code on text; "Uh oh! Something went wrong…" on interactions). Result `error`. Expected Discord errors (`isExpectedDiscordError`) in effects are logged, not reported.
 - No `ilt`/`perr` in features; no empty catches.
 
-### 2.10 Text commands bridge (B1 lookup, B3 dispatcher)
+### 2.10 Text commands and the dispatcher (B1 lookup, B3 dispatcher)
 
-- B1: `index.ts` takes the longest command match over the framework's text names and `globalCommandNS`; a framework command wins a tie and is counted under the same names. Its answers follow `Info`'s style (2.6).
-- B3: the framework owns `messageCreate` on `core`: per-message feature hooks first (ticket transcripts, pinbottom; autodelete already on core), then prefix parsing exactly as `index.ts:797-826` (mention, `ip!` in DMs, the guild prefix), then the longest match over **one registry** that holds framework commands and, until D1, the remaining `globalCommandNS` entries (an adapter calls the old handler with an `Info`). Then custom commands, the docs-page fallback and the unknown-command reply (`unknownCommandHandler`).
+- B3 (done): `src/dispatcher.ts` owns `MESSAGE_CREATE` on `core`, with the raw payload. Order: the collectors watching the channel; every feature's message hook in feature-list order (`events.message`; one with `ignored: true` also sees bots' messages: ticket transcripts, then pinbottom; autodelete stays its own core listener); bots and webhooks stop here unless `testing.users` lists them; then `parsePrefix` (`text.ts`: the mention, `ip!` or nothing in DMs, the guild prefix); then the longest match over **one `TextRegistry`** of framework commands and, until D1, the `globalCommandNS` entries (an entry calls the old handler with an `Info`); then custom commands, the docs-page fallback and the unknown-command reply (`unknownCommandHandler`, which still takes an `Info`). Both matching rules keep today's known bugs (a prefix with capitals never matches; a longer name failing the word check hides a shorter one), pinned in `tests/scenarios/dispatcher.test.ts`.
+- A framework command wins nothing by tie-breaking: a name defined by both is refused at startup (B1). Usage is counted under the command's own name, aliases merged.
 - Usage counting uses today's keys: text name (aliases merged), `slash|/path`, `component|<kind or prefix>`, `modal`, `context_menu` (`src/usage.ts`). Ported games keep the component key `GAME` (via the element's `usageKey: "GAME"`) so the counters stay comparable.
-- While old commands remain, `Info` is built from the raw payload plus `GuildState` where possible; the discord.js `Message` is still fetched for the old commands only. When the registry has no old entries left, discord.js's `Client` can go (D2).
+- `Info` is built only for old commands and the unknown-command path, from a discord.js `Message` that `src/legacy.ts` builds from the payload (no REST call; not cached). The dispatcher gives it the prefix and `shouldAlert` (the channel's newest message, tracked while a message of that channel is dispatched). When the registry has no old entries left and the unported hooks are gone, `src/legacy.ts` and discord.js's `Client` can go (D2).
 
 ### 2.11 Reactions, collectors, timers
 
-- **Reactions** on legacy messages are feature events: `onReactionAdd(ctx, reaction)` (tickets: invitation, 🗑️, 📝; quickrank). The framework moves the listener to `core` `MessageReactionAdd`, with the reaction's raw payload; no discord.js partials.
-- **Transient collectors** (`ctx.collect({channel, message?, reactions | messages, until, idle})`): in memory, per process, bounded (max 15 minutes), lost on restart, which matches today. For vote, trivia, randomword and quickrank's 60 s window until each moves to buttons, and for `requestInput2` until the panel editor uses modals for roles/emoji. Messages are routed to the process that holds the collector because the edge shards by guild (same assumption as `withGameLock`).
+- **Reaction hooks** (`events.reactionAdd(raw)`, returns handled): `src/dispatcher.ts` listens to `core` `MESSAGE_REACTION_ADD` and, for people's reactions in guilds, runs the hooks in feature-list order until one returns true: tickets (invitation, 🗑️, 📝), then quickrank. No REST fetch per reaction: hooks get the raw payload (with `message_author_id`); the unported hooks (`src/bot/features/unported.ts`) get discord.js structures built from it, the message as a partial. Quickrank still fetches the message once a manager uses a rank emoji; the invitation path fetches it to count reactions. Hooks take no `ctx` yet: the first ported hook adds what it needs.
+- **Transient collectors** (`Collectors` in `events.ts`, the process's instance in `src/collectors.ts`): one message's reactions or one channel's messages, in memory, per process, ended by hand, by time (at most 15 minutes) or, with `idle`, once nothing has arrived for that long (vote: it lasts while people vote, as before B3), lost on restart. `Info.handleReactions` (vote, trivia, quickrank's 60 s window) and `Info.handleMessages` (randomword) run on them. They rely on the edge sharding by guild (same assumption as `withGameLock`); in tests a collector for a guild this process doesn't get events for is an assertion failure, which fails the test (`tests/scenarios/collectors.test.ts` runs two processes). `ctx.collect` for framework features comes with B2.3. `requestInput2` isn't a collector (it waits for a command) and stays until G3.
 - **Durable timers** (`timers.ts`, B2.2): a feature declares `timedEvent({ kind, parse, run })` and lists it in `timedEvents`; `ctx.schedule(event, payload, { in, search })` queues it on the existing scheduler (`TimedEventsAt2`) as content `{ kind: "feature", event, guild, data }` (the guild is in the content because SQLite reads `for_guild` back as a lossy number). An event a minute or more ahead is a row and survives restarts; a sooner one is an in-memory timer, as for autodeletes. `run(ctx, payload)` gets a `BackgroundCtx` (guild, guilds, discord, schedule, now: no user or channel); a stored event runs in the scheduler's process (the first bot process), which may not hold the guild, so `run` must not rely on `ctx.guilds` or the discord.js cache knowing it; `parse` validates the stored JSON, since rows outlive code. `framework.backgroundCtx(guildId)` lets old code call a ported feature. `ticket_autoclose` is the first kind; `ticket_delete` comes with G5 (the bare `setTimeout` in `closeTicketMayError`).
-- **Reactions use the gateway payload:** `message_author_id` from `MESSAGE_REACTION_ADD`, not a REST fetch per reaction. Quickrank today resolves an emoji from any guild in the process (`role.ts:467`): pin that before changing it; emoji state is ids only.
+- Quickrank today resolves an emoji from any guild in the process (discord.js's `client.emojis`, `role.ts:467`); the adapter keeps that. Pin it before changing it; emoji state is ids only.
 
 ### 2.12 Storage
 
