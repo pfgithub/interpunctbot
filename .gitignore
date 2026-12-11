@@ -1,14 +1,10 @@
-secret.json
 config.json
 node_modules
 logs
 data.db
 knexfile.json
-.nyc_output
 coverage
 built
-dist
-/docs
 .DS_Store
 .restarting
 .restarting_interaction
