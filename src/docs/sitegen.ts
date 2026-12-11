@@ -659,19 +659,20 @@ export async function generateSite(outDir: string): Promise<void> {
 		["/tos"],
 	];
 	const categories: [string, string?][] = [
+		// in the order of the /help overview (src/commands/help.ts)
 		["/help/configuration"],
-		["/help/games"],
-		["/help/buttons"],
-		["/help/ticket"],
-		["/help/emoji"],
 		["/help/messages"],
-		["/help/channels"],
-		["/help/administration"],
+		["/help/ticket"],
+		["/help/buttons"],
+		["/help/quickrank"],
 		["/help/customcommands", "custom commands"],
 		["/help/speedrun", "speedrun.com"],
-		["/help/fun"],
-		["/help/quickrank"],
 		["/help/autodelete"],
+		["/help/channels"],
+		["/help/administration"],
+		["/help/emoji"],
+		["/help/games"],
+		["/help/fun"],
 	];
 	const used = new Set<string>([
 		"/help",
