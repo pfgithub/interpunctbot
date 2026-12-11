@@ -2,6 +2,7 @@
 // of element and route components and modals. Finds the handler, checks `requires`, reads
 // the arguments, runs it, sends its Response, counts it, and reports what it didn't expect.
 
+import type { RawFile } from "@discordjs/rest";
 import * as d from "discord-api-types/v10";
 import { ArgError } from "./args";
 import { runCommand, type Command } from "./command";
@@ -27,6 +28,7 @@ import {
 	message,
 	raw,
 	stripPosition,
+	wireFiles,
 	wireMessage,
 	wireModal,
 } from "./message";
@@ -44,7 +46,8 @@ import { ownGet } from "../../safekeys";
  * itself if nothing answered within ~2 s.
  */
 export interface Responder {
-	sendRaw(value: d.APIInteractionResponse): Promise<void>;
+	/** `files`: uploaded with the message (its `attachments` name them) */
+	sendRaw(value: d.APIInteractionResponse, files?: RawFile[]): Promise<void>;
 	startAutoDefer(): void;
 	finish(): Promise<void>;
 }
@@ -369,17 +372,20 @@ async function sendResponse(
 						),
 					}
 				: r.message;
-			return await responder.sendRaw({
-				type: T.ChannelMessageWithSource,
-				data: { ...wireMessage(shown), flags: flags(r.visibility) },
-			});
+			return await responder.sendRaw(
+				{
+					type: T.ChannelMessageWithSource,
+					data: { ...wireMessage(shown), flags: flags(r.visibility) },
+				},
+				wireFiles(shown),
+			);
 		}
 		case "update":
 			if (!onMessage) throw new Error("update: not from a message");
-			return await responder.sendRaw({
-				type: T.UpdateMessage,
-				data: wireMessage(r.message),
-			});
+			return await responder.sendRaw(
+				{ type: T.UpdateMessage, data: wireMessage(r.message) },
+				wireFiles(r.message),
+			);
 		case "modal":
 			if (surface === "modal")
 				throw new Error("a modal can't open a modal");

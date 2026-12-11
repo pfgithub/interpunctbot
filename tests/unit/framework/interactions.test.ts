@@ -62,6 +62,17 @@ const feature = {
 			run: () => reply("picked"),
 		}),
 		command({
+			name: "t file",
+			docs,
+			args: {},
+			run: () =>
+				reply({
+					files: [
+						{ name: "f.txt", data: new Uint8Array([104, 105]) },
+					],
+				}),
+		}),
+		command({
 			name: "t boom",
 			docs,
 			args: {},
@@ -104,9 +115,11 @@ async function setup() {
 	};
 	const fw = new Framework([feature], runtime);
 	const sent: d.APIInteractionResponse[] = [];
+	const files: unknown[] = [];
 	const responder = () => ({
-		sendRaw: async (v: d.APIInteractionResponse) => {
+		sendRaw: async (v: d.APIInteractionResponse, f?: unknown[]) => {
 			sent.push(v);
+			files.push(f);
 		},
 		startAutoDefer: () => {},
 		finish: async () => {},
@@ -116,7 +129,7 @@ async function setup() {
 		if (r) await r;
 		return r !== false;
 	};
-	return { fw, sent, reports, counted, handle };
+	return { fw, sent, files, reports, counted, handle };
 }
 
 const base = {
@@ -175,6 +188,17 @@ describe("interaction dispatch", () => {
 			"slash|/t no|ok",
 			"component|TR",
 			"component|TR|ok",
+		]);
+	});
+
+	it("uploads a reply's files with it", async () => {
+		const { handle, sent, files } = await setup();
+		await handle(slash("file"));
+		expect(sent).toMatchObject([
+			{ data: { attachments: [{ id: "0", filename: "f.txt" }] } },
+		]);
+		expect(files).toMatchObject([
+			[{ key: "files[0]", name: "f.txt", data: Buffer.from("hi") }],
 		]);
 	});
 

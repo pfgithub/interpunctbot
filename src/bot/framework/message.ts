@@ -11,6 +11,7 @@
 // position in the message, `#<index>#…`, as fixID() does for the old code; dispatch strips
 // that prefix (stripPosition) before looking anything up.
 
+import type { RawFile } from "@discordjs/rest";
 import * as d from "discord-api-types/v10";
 
 /** Who a message may notify. */
@@ -113,10 +114,25 @@ export type Button<M> = {
 
 type Component<M> = Button<M>;
 
-/** A message: text and up to five rows of buttons. `M` is what an element's buttons carry. */
+/**
+ * A file sent with a message. `contentType` is sent as it is, so the upload library doesn't
+ * sniff the file (it throws on files it can't read).
+ */
+export type MessageFile = {
+	name: string;
+	data: Uint8Array;
+	contentType?: string;
+	description?: string;
+};
+
+/**
+ * A message: text, up to five rows of buttons, files. `M` is what an element's buttons
+ * carry.
+ */
 export type Msg<M = never> = {
 	text?: Text;
 	rows?: Component<M>[][];
+	files?: MessageFile[];
 };
 
 export function message(
@@ -229,11 +245,12 @@ function wireComponent(
 	};
 }
 
-/** The message as Discord's JSON (content, allowed_mentions, components). */
+/** The message as Discord's JSON (content, allowed_mentions, components, attachments). */
 export function wireMessage(msg: Msg): {
 	content: string;
 	allowed_mentions: d.APIAllowedMentions;
 	components: d.APIActionRowComponent<d.APIComponentInMessageActionRow>[];
+	attachments?: { id: string; filename: string; description?: string }[];
 } {
 	const text = msg.text ?? new Text("");
 	const rows = msg.rows ?? [];
@@ -250,7 +267,22 @@ export function wireMessage(msg: Msg): {
 			type: d.ComponentType.ActionRow,
 			components: row.map((c) => wireComponent(c, index++)),
 		})),
+		attachments: msg.files?.map((f, i) => ({
+			id: String(i),
+			filename: f.name,
+			description: f.description,
+		})),
 	};
+}
+
+/** The message's files, for the multipart upload next to wireMessage's JSON. */
+export function wireFiles(msg: Msg): RawFile[] | undefined {
+	return msg.files?.map((f, i) => ({
+		key: `files[${i}]`,
+		name: f.name,
+		data: Buffer.from(f.data),
+		contentType: f.contentType ?? "application/octet-stream",
+	}));
 }
 
 export function wireModal(m: Modal): d.APIModalInteractionResponseCallbackData {

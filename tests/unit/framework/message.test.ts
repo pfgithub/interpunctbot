@@ -10,6 +10,7 @@ import {
 	raw,
 	resolveActions,
 	stripPosition,
+	wireFiles,
 	wireMessage,
 	type Msg,
 } from "../../../src/bot/framework/message";
@@ -41,6 +42,42 @@ describe("text", () => {
 			users: [],
 			roles: [],
 		});
+	});
+});
+
+describe("files", () => {
+	it("are named in the JSON's attachments and uploaded as files[i]", () => {
+		const msg: Msg = {
+			text: raw("Spoiler"),
+			files: [
+				{
+					name: "a.png",
+					data: new Uint8Array([1, 2]),
+					contentType: "image/png",
+				},
+				{ name: "b.bin", data: new Uint8Array([3]), description: "B" },
+			],
+		};
+		expect(wireMessage(msg).attachments).toEqual([
+			{ id: "0", filename: "a.png" },
+			{ id: "1", filename: "b.bin", description: "B" },
+		]);
+		expect(wireFiles(msg)).toEqual([
+			{
+				key: "files[0]",
+				name: "a.png",
+				data: Buffer.from([1, 2]),
+				contentType: "image/png",
+			},
+			{
+				key: "files[1]",
+				name: "b.bin",
+				data: Buffer.from([3]),
+				contentType: "application/octet-stream",
+			},
+		]);
+		expect(wireMessage(message("hi")).attachments).toBeUndefined();
+		expect(wireFiles(message("hi"))).toBeUndefined();
 	});
 });
 
