@@ -1,34 +1,6 @@
-# Style showcase: `ip!styles`
+# Capturing Discord's real styles for the demo
 
-_Branch `claude/style-showcase`, 2026-12-11._
-
-The owner wants to copy Discord's real styling (colors, spacing, fonts, borders, radii, hover states) from the Discord client into the demo (`demo/ui`), so the demo renders messages accurately. This task adds a text command that posts one sample of every message feature the bot uses or plans to use (`plans/ux-style.md` section 1 and DF1–DF14), and this capture guide. It doesn't restyle the demo.
-
-## What was added
-
-- **`ip!styles`** (`src/bot/features/fun/styles/`), a text command in the fun category:
-    - `ip!styles` lists the topics.
-    - `ip!styles <topic>` posts that topic's samples in the channel. Each message starts with a subtext label, `-# styles <topic> · <n>. <what it shows>`, except where a label would change the sample (emoji-only messages and game boards get a label message before them).
-    - `ip!styles errors <failure|permission|internal>` answers with that error, as a text command's reply.
-    - It is `slash: false` (not registered), `docs.hidden` (not on the website or in help lists; `ip!help styles` still shows its page) and `requires: { guild, fun }`, so `ip!fun disable` turns it off with the other fun commands. Its buttons, selects and forms check the same.
-- The buttons use the framework's normal routes and elements:
-    - route `STYLES` (`route.ts`): `b|<name>` answers "You pressed …" privately, `s|<kind>|<values…>` says what was chosen in a select, `e|<error>` answers with an error as a press gets it;
-    - element `STYLESPANEL` (`interactions.ts`): the interactions panel;
-    - element `STYLESERRORS` (`errorsPanel.ts`): the errors panel, with `errorStyle: "cross"` so one button answers in the `× Error:` style;
-    - element `STYLESRPS` (`games.ts`): the UX samples' components v2 rock paper scissors (`src/bot/features/uxsamples/rps.ts`) under its own kind, because `UXRPS` is registered only with `INTERPUNCT_UX_SAMPLES=1`. Same render and update; nothing in `uxsamples` changed.
-    - The games topic posts today's games through their own elements (`ticTacToe`, `rockPaperScissors`, `connectFour`, `calculator`), so their buttons play.
-- **Framework, minimal and opt-in** (`src/bot/framework/message.ts`):
-    - `Msg.suppressEmbeds` sends `SUPPRESS_EMBEDS` (1 << 2): DF9 says replies with several links suppress their previews, and the framework had no way to.
-    - `Msg.replyPing` sets `allowed_mentions.replied_user` on a `replyTo` reply, so a reply can ping its author (Discord's default with `allowed_mentions` is no ping).
-    - Nothing sets either outside the samples, so no existing message changes. Unit tests in `tests/unit/framework/embed.test.ts`.
-    - `src/bot/framework/index.ts` exports `MARKERS`, `INTERACTION_INTERNAL_ERROR`, `textInternalErrorText` and `newErrorCode`, so the error samples use the framework's own texts.
-- **Fake Discord** (`tests/harness/fake-discord.ts`): a stored message keeps `SUPPRESS_EMBEDS` in its flags, as it already kept the v2 and silent flags.
-- **Tests**: `tests/scenarios/styles.test.ts`, one test per topic plus one for the list, the usage error, the wrong second word and fun turned off. Each checks that every message posts (the fake enforces Discord's rules for v2 messages, modals and limits) and that the buttons, selects and forms answer.
-
-## What didn't change
-
-- No existing command's output or registration. The registration dump (`tests/scenarios/registration-order.test.ts`) gains only the new hidden page (`/help/fun/styles`, in docs and command help), the three element kinds and the `STYLES` prefix; the slash payloads and slash forms are unchanged. No other test's expected output changed.
-- The website: `npm run docs:gen` writes the same pages (`website/src/content/generated/`, byte for byte) and the same `sidebar.json`, `bot-pages.json` and `topgg.md`. The one difference is `website/src/generated/hidden-pages.json`, which gains `/help/fun/styles/`: only `website/scripts/check-links.mjs` reads it (to refuse links to hidden pages), and the built site doesn't include it, so `website/dist` gets the same input. The page was never public, so it needs no redirect (`plans/docs-style.md`).
+The demo (`demo/ui`) draws messages the way Discord does. To make it accurate, post every message style the bot uses in a test server with the hidden `ip!styles` command (`src/bot/features/fun/styles/`, a fun text command), then copy Discord's real colours, spacing, fonts, borders, radii and hover states from the Discord client (developer tools) into `demo/ui/style.css`. Task UX-D in `plans/roadmap.md` applies them.
 
 ## Commands the owner types
 
@@ -100,18 +72,7 @@ Properties to copy for any element: `font-family`, `font-size`, `font-weight`, `
 | `games`        | a v2 board in a container; today's boards (button grids, emoji-only buttons, disabled cells, the emoji board of connect 4 after joining)                                                                                                                                                                                                                                                                                                                                                                                             | the same as `buttons` and `layouts`; emoji-only button width; grid gaps                                                                                                                                                                                                                                                                                                                                                                                                      | as `buttons` and `layouts`                                                                                                                                                                                                                                                                                                                        |
 | `errors`       | the text command reply (`@you, <marker> text`), the ❌ reaction, the internal error's quoted support lines; the private error answers                                                                                                                                                                                                                                                                                                                                                                                                | as `markdown`, `mentions` and `interactions`                                                                                                                                                                                                                                                                                                                                                                                                                                 | as above                                                                                                                                                                                                                                                                                                                                          |
 
-## Choices made (conservative where unclear)
+## Still to do in the demo
 
-- **One command with a topic**, not one command per topic: one hidden page, one name to remember, and `ip!styles` lists the rest.
-- **Images from Discord's CDN only**: the six default avatars (`cdn.discordapp.com/embed/avatars/<n>.png`) and the bot's emojis by id. `assets/` isn't read by the bot or the build (`assets/README.md`) and may not be deployed, so a sample that reads it could fail in production. The file component uploads a small text file made in memory.
-- **The error samples don't throw.** A real internal error is reported (`error_reports`, the error channel) with its code; the samples answer with the same texts (`textInternalErrorText`, `INTERACTION_INTERNAL_ERROR`) and a fresh code, so the owner's reports stay clean. The text command error replies go through `fail()`, which is the same path (`TextReplies.error`) the internal error takes.
-- **The permission error** is the denial a member without roles gets (`denial()` with a member that has none), because the owner, who asks, has every permission. If `@everyone` has Manage Server, the sample says so instead.
-- **The usage error** is the real one: `ip!styles oops` and `ip!styles errors oops` fail the topic or error argument, and the framework answers with its usage text.
-- **The games topic starts real games**: their rows are in `elements` (purged after 90 days like any game), and a sample played to the end counts in the game metrics like any game. The starts aren't counted (`gameStarted` isn't called).
-- **Typing while posting**: the topic answers with `defer`, which shows typing on a text command (DF14), and the samples are sent in order.
-- **Labels in the message** as subtext, so a screenshot keeps the label with the sample; separate label messages only where a label would change the sample.
-
-## Follow-ups
-
-- A demo task applies the captured values (the table's last column) and adds what the demo doesn't draw: the reply bar, link previews, the silent icon, compact mode, the light theme, the button spinner, syntax highlighting.
+- UX-D applies the captured values (the table's last column) and adds what the demo doesn't draw: the reply bar, link previews, the silent icon, compact mode, the light theme, the button spinner, syntax highlighting.
 - The demo can play the topics as they are (`npm run demo`, then type `ip!styles layouts` as owner), to compare with screenshots from Discord. A flow wasn't added: the samples' timestamps change on every run, which a flow's snapshot can't hold.

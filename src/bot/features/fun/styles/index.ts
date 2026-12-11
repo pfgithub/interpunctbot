@@ -2,7 +2,7 @@
 // (plans/ux-style.md section 1 and DF1–DF14), so the owner can compare Discord's own
 // styling with the demo's (demo/ui) and copy it. A hidden text command in the fun
 // category: no slash command, not on the website, and off when fun is turned off.
-// plans/progress/style-showcase.md has the capture guide.
+// demo/style-capture.md has the capture guide.
 
 import {
 	arg,

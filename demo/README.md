@@ -139,3 +139,5 @@ After an action the runner waits for the bot: until it has made a REST call and 
 | `ui/`                            | the page: TypeScript without a build step (the server strips the types), no dependencies      |
 
 The page's drawing is plain functions returning HTML (`ui/markdown.ts`, `ui/render.ts`), tested in `tests/unit/demo/render.test.ts`; the runner's parts in `tests/unit/demo/flow.test.ts`; the latency in `tests/unit/harness/latency.test.ts`.
+
+To make the page look like Discord, capture Discord's real styles with `ip!styles`: see [`style-capture.md`](style-capture.md).

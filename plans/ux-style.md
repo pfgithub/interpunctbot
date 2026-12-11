@@ -2,7 +2,7 @@
 
 How inter·punct's replies, buttons, menus and panels look and read in Discord. `plans/docs-style.md` is its counterpart for docs text; where both apply (an error reply is also an error page), both apply.
 
-Status: **draft; the owner answered the phase 0 questions on 2026-12-11** (below); the guide as a whole is still pending approval after the owner captures Discord's real styles (task SS in `plans/roadmap.md`). Nothing here applies to a command until its phase 2 task changes it. The samples (`npm run demo -- --ux-samples`, see "Samples" at the end) show four commands in this style.
+Status: **draft; the owner answered the phase 0 questions on 2026-12-11** (below); the guide as a whole is still pending approval after the owner captures Discord's real styles (`ip!styles`, `demo/style-capture.md`). Nothing here applies to a command until its phase 2 task changes it. The samples (`npm run demo -- --ux-samples`, see "Samples" at the end) show four commands in this style.
 
 ### Owner decisions (2026-12-11)
 
