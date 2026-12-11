@@ -162,7 +162,7 @@ X1: a local server the owner starts with one npm script (`npm run demo`), which 
 - D5 (after D4): queue after the D4 merges:
     - Privacy: a guild that removes the bot while it is down never gets its data deleted (no GUILD_DELETE; absent from READY). Pinned KNOWN BUG in data-deletion.test.ts; needs a startup reconciliation (cleanup-D4.2.md).
     - Settings JSON read-modify-write without a lock in customCommands, tickets, quickrank, pinbottom, autoban, welcome: a concurrent write can be lost; add a Database helper like updateAutodelete (cleanup-D4.3.md).
-    - Docs: nix/module.nix slashCommandServer description ("Guild id for development slash commands") contradicts README/SlashCommandManager (a dev bot registers globally when it is set); plans/framework.md §2.10 still lists the capital-prefix bug that D4.2 fixes.
+    - Docs: plans/framework.md §2.10 still lists the capital-prefix bug that D4.2 fixes (update after D4.2 merges).
     - Renames across framework and features: escapeLikeOldRouter, ErrorStyle "router"/"fancy"; move src/events/autoban.ts into the autoban feature on the member hooks; features/fun/snowflake.ts and channels/purge.ts onto src/lib/snowflake.ts; registry.ts import-time side effects (D4.2/D4.3 reports).
 - Owner / UX run (D4.2, D4.3 reports): user-facing typos ("permisison", "occured", "milisecond"); text.ts answers any numeric error code as missing permissions; panel editor TODO buttons; checkers no-legal-move rule; speedrun wr with a guest runner; ticket staff-ping race, react failure, transcript size; stale advice in settings removed-command notices.
 
