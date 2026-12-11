@@ -5,7 +5,7 @@ import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { useBot } from "../harness/bot";
+import { freePort, useBot } from "../harness/bot";
 import { shardOf, snowflake } from "../harness/fake-discord";
 
 describe("edge with two shards", () => {
@@ -133,9 +133,10 @@ describe("edge with two shards", () => {
 	});
 });
 
+const metricsPort = await freePort();
+
 describe("edge with two bot processes", () => {
 	// this bot is process 0 of 2 (shard 0); the test plays process 1 (shard 1)
-	const metricsPort = 47000 + Math.floor(Math.random() * 2000);
 	const t = useBot({
 		shards: 2,
 		env: { INTERPUNCT_BOT_PROCESS: "0/2" },
