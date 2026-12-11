@@ -360,6 +360,9 @@ describe("message tools & info commands", () => {
 			);
 			expect(edit).toHaveLength(1);
 			expect(edit[0].body.allowed_mentions).toEqual({ parse: [] });
+			// only the text: the message keeps its embeds and buttons
+			expect(edit[0].body).not.toHaveProperty("components");
+			expect(edit[0].body).not.toHaveProperty("embeds");
 			// nothing leaves for a link shortener any more
 			expect(t.discord.externalCalls.slice(before)).toEqual([]);
 		});
