@@ -1,0 +1,158 @@
+// Gateway events for features: per-message hooks, reaction hooks and transient collectors.
+// src/dispatcher.ts feeds them from @discordjs/core's MESSAGE_CREATE and
+// MESSAGE_REACTION_ADD, with the raw payloads.
+//
+// - Message hooks run for every message, before it is read as a command, one after another
+//   in feature-list order. Every hook runs; a message the bot ignores (from a bot) reaches
+//   only the hooks that ask for those.
+// - Reaction hooks run for reactions people add in guilds, in feature-list order, until
+//   one returns true (handled).
+// - Collectors watch one message's reactions or one channel's messages for a while (vote,
+//   trivia, randomword, quickrank's confirmation). They live in memory in the process that
+//   started them and end after at most 15 minutes, or, with `idle`, once nothing has
+//   arrived for that long; a restart loses them. The edge shards
+//   by guild, so a guild's events reach the process that holds its collectors.
+
+import type * as d from "discord-api-types/v10";
+import type { Feature } from "./feature";
+
+export type MessageHook = {
+	run(msg: d.GatewayMessageCreateDispatchData): Promise<void>;
+	/** also run for messages the bot ignores as commands (from bots and webhooks) */
+	ignored?: boolean;
+};
+
+export type ReactionHook = (
+	reaction: d.GatewayMessageReactionAddDispatchData,
+) => Promise<boolean>;
+
+export type FeatureEvents = {
+	message?: MessageHook;
+	reactionAdd?: ReactionHook;
+};
+
+/** Runs every feature's message hook, in order. An error stops the rest. */
+export async function runMessageHooks(
+	features: readonly Feature[],
+	msg: d.GatewayMessageCreateDispatchData,
+	ignored: boolean,
+): Promise<void> {
+	for (const f of features) {
+		const hook = f.events?.message;
+		if (hook && (hook.ignored || !ignored)) await hook.run(msg);
+	}
+}
+
+/** Runs the features' reaction hooks in order until one handles the reaction. */
+export async function runReactionHooks(
+	features: readonly Feature[],
+	reaction: d.GatewayMessageReactionAddDispatchData,
+): Promise<boolean> {
+	for (const f of features) {
+		const hook = f.events?.reactionAdd;
+		if (hook && (await hook(reaction))) return true;
+	}
+	return false;
+}
+
+export const MAX_COLLECTOR_MS = 15 * 60 * 1000;
+
+export type CollectOptions = {
+	/** undefined in DMs */
+	guildId: string | undefined;
+	channelId: string;
+	/** collect the reactions added to this message */
+	messageId?: string;
+	onReaction?(reaction: d.GatewayMessageReactionAddDispatchData): void;
+	/** collect the channel's messages */
+	onMessage?(msg: d.GatewayMessageCreateDispatchData): void;
+	/** ends after this many ms; at most (and by default) MAX_COLLECTOR_MS */
+	time?: number;
+	/**
+	 * instead of `time`: ends once nothing has arrived for this many ms, however long it
+	 * has run (a vote lasts while people keep voting)
+	 */
+	idle?: number;
+};
+
+export type Collector = {
+	end(): void;
+	/** resolves when the collector ends */
+	readonly done: Promise<void>;
+};
+
+type Entry = CollectOptions & { stop: () => void; seen: () => void };
+
+/** Every running collector of this process, by the message and channel it watches. */
+export class Collectors {
+	private readonly byMessage = new Map<string, Set<Entry>>();
+	private readonly byChannel = new Map<string, Set<Entry>>();
+
+	/**
+	 * `ownsGuild` (tests only) asserts that a guild's collector starts in the process that
+	 * gets the guild's events.
+	 */
+	constructor(
+		private readonly opts: {
+			ownsGuild?: (guildId: string) => boolean;
+		} = {},
+	) {}
+
+	collect(o: CollectOptions): Collector {
+		if (o.guildId && this.opts.ownsGuild && !this.opts.ownsGuild(o.guildId))
+			throw new Error(
+				`assertion failed: a collector for guild ${o.guildId} in a process that doesn't get its events`,
+			);
+		let resolve!: () => void;
+		const done = new Promise<void>((r) => (resolve = r));
+		const keys: [Map<string, Set<Entry>>, string][] = [];
+		if (o.messageId && o.onReaction)
+			keys.push([this.byMessage, o.messageId]);
+		if (o.onMessage) keys.push([this.byChannel, o.channelId]);
+		const lifetime =
+			o.idle ?? Math.min(o.time ?? MAX_COLLECTOR_MS, MAX_COLLECTOR_MS);
+		const entry: Entry = {
+			...o,
+			seen: () => {
+				if (o.idle === undefined) return;
+				clearTimeout(timer);
+				timer = setTimeout(entry.stop, lifetime);
+			},
+			stop: () => {
+				clearTimeout(timer);
+				for (const [map, key] of keys) {
+					const set = map.get(key);
+					set?.delete(entry);
+					if (set?.size === 0) map.delete(key);
+				}
+				resolve();
+			},
+		};
+		for (const [map, key] of keys) {
+			let set = map.get(key);
+			if (!set) map.set(key, (set = new Set()));
+			set.add(entry);
+		}
+		let timer = setTimeout(entry.stop, lifetime);
+		return { end: entry.stop, done };
+	}
+
+	reactionAdded(reaction: d.GatewayMessageReactionAddDispatchData): void {
+		for (const e of [...(this.byMessage.get(reaction.message_id) ?? [])]) {
+			e.seen();
+			e.onReaction?.(reaction);
+		}
+	}
+
+	messageCreated(msg: d.GatewayMessageCreateDispatchData): void {
+		for (const e of [...(this.byChannel.get(msg.channel_id) ?? [])]) {
+			e.seen();
+			e.onMessage?.(msg);
+		}
+	}
+
+	/** how many messages and channels are watched (for tests) */
+	get size(): number {
+		return this.byMessage.size + this.byChannel.size;
+	}
+}

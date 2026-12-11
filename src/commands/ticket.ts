@@ -16,7 +16,6 @@ import { confirm } from "../RequestManager";
 import { countEvent } from "../usage";
 import { reportError } from "../fancy/lib/report_error";
 import { createTicket, ticketMessage } from "../bot/features/tickets";
-import { framework } from "../bot/framework/runtime";
 
 const msgopts: discord.BaseMessageOptions = {
 	allowedMentions: { parse: [], roles: [], users: [] },
@@ -1076,6 +1075,9 @@ export async function onMessageReactionAdd(
 			new Promise((r) => setTimeout(r, 1000)),
 		]);
 		await rxn.users.remove(usr.id);
+		// imported when used: the runtime builds the feature list, which loads this file
+		// through the unported ticket hooks
+		const { framework } = await import("../bot/framework/runtime");
 		await createTicket(
 			framework.backgroundCtx(ctx.guild.id),
 			{ id: usr.id, name: usr.username ?? undefined },

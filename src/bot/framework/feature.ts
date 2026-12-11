@@ -1,9 +1,11 @@
-// A feature is everything one part of the bot adds: commands, persistent elements and
-// stateless routes. The registry indexes the list of features (src/bot/features/index.ts)
-// for dispatch and refuses duplicates when the bot starts.
+// A feature is everything one part of the bot adds: commands, persistent elements,
+// stateless routes and gateway event hooks (events.ts). The registry indexes the list of
+// features (src/bot/features/index.ts) for dispatch and refuses duplicates when the bot
+// starts.
 
 import type { Command, SlashGroup } from "./command";
 import type { AnyElement } from "./elements";
+import type { FeatureEvents } from "./events";
 import type { AnyRoute } from "./routes";
 import type { AnyTimedEvent } from "./timers";
 
@@ -16,6 +18,8 @@ export type Feature = {
 	routes?: AnyRoute[];
 	/** kinds of work it schedules for later (timers.ts) */
 	timedEvents?: AnyTimedEvent[];
+	/** run in feature-list order (events.ts) */
+	events?: FeatureEvents;
 };
 
 /** The element custom_id prefix (elements.ts); no route may take it. */

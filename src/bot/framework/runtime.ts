@@ -2,7 +2,6 @@
 // the elements table, the old router's docs registry and the usage counters. index.ts and
 // SlashCommandManager.ts use `framework`; features never import this file.
 
-import type * as Discord from "discord.js";
 import { core, guildState } from "../../../bot";
 import Database from "../../Database";
 import { globalConfig } from "../../config";
@@ -28,7 +27,6 @@ import { ElementStore } from "./elements";
 import { textNameClashes } from "./feature";
 import { Framework } from "./framework";
 import { wireMessage } from "./message";
-import type { TextMessage } from "./text";
 
 const runtime: Runtime = {
 	guilds: guildState,
@@ -142,20 +140,3 @@ setTimeout(() => {
 	if (clashes.length)
 		throw new Error("text commands defined twice: " + clashes.join(", "));
 }, 0);
-
-/** A text command's message, for runTextCommand (until B3 moves messageCreate to core). */
-export function textMessageOf(msg: Discord.Message): TextMessage {
-	return {
-		id: msg.id,
-		channelId: msg.channel.id,
-		guildId: msg.guild?.id,
-		authorId: msg.author.id,
-		roles:
-			msg.member?.roles.cache
-				.filter((r) => r.id !== msg.guild?.id)
-				.map((r) => r.id) ?? [],
-		shouldAlert: () =>
-			Date.now() - msg.createdTimestamp > 3000 ||
-			msg.channel.lastMessageId !== msg.id,
-	};
-}

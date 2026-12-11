@@ -1,4 +1,4 @@
-import Info from "../../Info";
+import Info, { handleMessages } from "../../Info";
 import * as discord from "discord.js";
 import * as nr from "../../NewRouter";
 import * as fsync from "fs";
@@ -83,10 +83,14 @@ nr.globalCommand(
 		const start = new Date().getTime();
 		// guesses are matched on the messages' text (Message Content intent)
 		countEvent("message_content", "word_game", info.guild?.id);
-		const collectr = new discord.MessageCollector(msg.channel, {
-			filter: (m) => m.content.toLowerCase() === rword.toLowerCase(),
-			time: 10_000,
-		});
+		const collectr = handleMessages(
+			msg.channel,
+			{
+				filter: (m) => m.content.toLowerCase() === rword.toLowerCase(),
+				time: 10_000,
+			},
+			(msg_) => clxtrclxted(msg_).catch(() => {}),
+		);
 		let guessed = false;
 
 		const clxtrnded = async () => {
@@ -101,14 +105,12 @@ nr.globalCommand(
 				...Info.msgopts,
 			});
 		};
-		collectr.on("end", () => {
-			clxtrnded().catch(() => {});
-		});
+		collectr.done.then(() => clxtrnded()).catch(() => {});
 		const clxtrclxted = async (msg_: discord.Message) => {
 			countEvent("message_content", "word_game_guess", info.guild?.id);
 			const finalmsg = msg_;
 			guessed = true;
-			collectr.stop();
+			collectr.end();
 			const time = new Date().getTime() - start;
 			localtrophycount[finalmsg.author.id] =
 				(localtrophycount[finalmsg.author.id] || 0) + 1;
@@ -128,9 +130,6 @@ nr.globalCommand(
 			});
 			await finalmsg.react("🏆");
 		};
-		collectr.on("collect", (msg_) => {
-			clxtrclxted(msg_).catch(() => {});
-		});
 		// only after the handlers are registered: a guess that arrives while
 		// this request is in flight must not be dropped
 		await msg.channel.sendTyping();

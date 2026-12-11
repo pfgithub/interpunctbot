@@ -5,10 +5,16 @@ import type { Feature } from "../framework";
 import { autodelete } from "./autodelete";
 import { frameworkTest } from "./fwtest";
 import { tickets } from "./tickets";
+import { pinbottomHooks, quickrankHooks, ticketHooks } from "./unported";
 
 export const features: Feature[] = [
 	autodelete,
 	tickets,
+	// the event hooks of features not ported yet, in today's order: tickets, then
+	// pinbottom (messages) and quickrank (reactions)
+	ticketHooks,
+	pinbottomHooks,
+	quickrankHooks,
 	// only for the framework's scenario tests
 	...(process.env.INTERPUNCT_TEST_FEATURE === "1" ? [frameworkTest] : []),
 ];
