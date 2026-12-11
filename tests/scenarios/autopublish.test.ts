@@ -232,7 +232,7 @@ describe("/autopublish", () => {
 		expect(await errorsFor(s.guild.id)).toEqual([]);
 	});
 
-	it("is listed by autodelete list", async () => {
+	it("KNOWN BUG: is listed by autodelete list with #<id>, not a channel mention", async () => {
 		const s = setup();
 		await run(s.general, s.owner, s.news);
 		const ix = t.discord.slashCommand(s.general, s.owner, "autodelete", [

@@ -409,7 +409,7 @@ describe("autodelete (text)", () => {
 			`);
 		});
 
-		it("every kind of rule", async () => {
+		it('KNOWN BUG: every kind of rule (a role rule reads "from user")', async () => {
 			const s = setup();
 			for (const rule of [
 				`1s channel <#${s.auto.id}>`,

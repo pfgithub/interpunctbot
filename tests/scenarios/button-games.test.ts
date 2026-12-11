@@ -576,6 +576,36 @@ describe("button games", () => {
 		});
 	});
 
+	describe("infinite tic tac toe: the end", () => {
+		it("KNOWN BUG: the game-over line calls the O player Y", async () => {
+			const s = setup();
+			const g = await command(s.general, s.alice, "ip!infinitetictactoe");
+			const joined = await click(
+				g.msg,
+				s.bob,
+				byLabel(g.rows, "Join Game"),
+			);
+			// tile ids are relative to the last tile played: X plays (0,0), (1,0), (2,0)
+			let rows = joined.data.components as Row[];
+			let content = "";
+			for (const [user, tile] of [
+				[s.alice, "TILE,0,0"],
+				[s.bob, "TILE,0,1"],
+				[s.alice, "TILE,1,-1"],
+				[s.bob, "TILE,0,1"],
+				[s.alice, "TILE,1,-1"],
+			] as const) {
+				const r = await click(g.msg, user, idFor(rows, tile));
+				expect(r.type).toBe(7);
+				rows = r.data.components as Row[];
+				content = t.discord.redact(r.data.content);
+			}
+			expect(content.split("\n")[0]).toMatchInlineSnapshot(
+				`"Winner: <@<user:alice>> (three in a row). Players: X: <@<user:alice>>, Y: <@<user:bob>>"`,
+			);
+		});
+	});
+
 	// ---------------------------------------------------------------- races
 
 	describe("clicks that arrive while the previous one is still being handled", () => {
@@ -692,6 +722,17 @@ describe("button games", () => {
 				⬛⬛⬛<:v:<id>><:v:<id>>
 				-"
 			`);
+		});
+	});
+
+	describe("paper soccer rules", () => {
+		it('KNOWN BUG: the second player\'s line says "wins win"', async () => {
+			const s = setup();
+			const g = await startAndJoin(s, "ip!papersoccer");
+			const r = await click(g.msg, s.carol, idFor(g.rows, "rules"));
+			expect(t.discord.redact(r.data.content)).toContain(
+				"⬇️ <@<user:bob>> wins win by getting the ball to the **bottom** of the screen.",
+			);
 		});
 	});
 
