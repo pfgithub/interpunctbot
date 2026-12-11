@@ -106,6 +106,18 @@ export async function checkRequires(
 	return undefined;
 }
 
+/**
+ * Whether the ctx's user may manage the bot in ctx.guild (Manage Server, or the server's
+ * manage-bot role): for a check a handler makes itself, as `runner: ["manage_bot"]`
+ * does. False outside guilds.
+ */
+export async function hasManageBot(ctx: Ctx): Promise<boolean> {
+	return (
+		ctx.guild !== undefined &&
+		(await runnerDenial("manage_bot", ctx, ctx.guild)) === undefined
+	);
+}
+
 function botGuildPermissions(
 	guilds: GuildLookup,
 	guildId: string,

@@ -62,7 +62,7 @@ export {
 	textInput,
 } from "./modal";
 export type { ChoiceOption, ModalInput, ModalItem } from "./modal";
-export { roleDisplay } from "./requires";
+export { hasManageBot, roleDisplay } from "./requires";
 export { canManageRole, manageRoleError } from "./roles";
 export type { RoleRefusal } from "./roles";
 export type { Requires } from "./requires";
