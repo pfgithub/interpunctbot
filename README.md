@@ -6,21 +6,21 @@ A Discord bot: welcome and goodbye messages, autodelete, tickets, quickrank, emo
 
 ## Layout
 
-| path                           | what                                                                                                                                                 |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/edge/`                    | the edge: the only process that has the bot token. Runs the gateway shards and a REST proxy with a policy; bot processes connect to it.              |
-| `src/bot/main.ts`, `src/`      | the bot (TypeScript, Node 24): `@discordjs/core` over the edge's gateway and REST (`src/bot/connection.ts`), our own guild state in `src/transport/` |
-| `src/launcher.ts`              | production entry: starts the bot processes and restarts any that exits                                                                               |
-| `src/db.ts`, `src/Database.ts` | knex over Postgres (production) or SQLite (development and tests); migrations in `migrations/`                                                       |
-| `src/bot/framework/`           | the command framework ([`plans/framework.md`](plans/framework.md))                                                                                   |
-| `src/bot/features/`            | every feature: its commands, buttons, timers and docs                                                                                                |
-| `src/docs/`                    | the docs pages registry and DG markup; generates the website's command pages from the command definitions                                            |
-| `tests/`                       | scenario tests: the real bot against a fake Discord ([`tests/README.md`](tests/README.md))                                                           |
-| `demo/`                        | `npm run demo`: the bot in a Discord-like page, scripted flows, before/after ([`demo/README.md`](demo/README.md))                                    |
-| `website/`                     | the Astro site at interpunct.info ([`website/README.md`](website/README.md))                                                                         |
-| `nix/`, `flake.nix`            | the Nix package, NixOS module, monitoring and the production host ([`plans/deploy-runbook.md`](plans/deploy-runbook.md))                             |
-| `plans/`                       | where the project is going ([`plans/modernization.md`](plans/modernization.md)) and the cleanup in progress ([`plans/cleanup.md`](plans/cleanup.md)) |
-| `assets/`                      | source art for the game emojis ([`assets/README.md`](assets/README.md))                                                                              |
+| path                           | what                                                                                                                                                                  |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/edge/`                    | the edge: the only process that has the bot token. Runs the gateway shards and a REST proxy with a policy; bot processes connect to it.                               |
+| `src/bot/main.ts`, `src/`      | the bot (TypeScript, Node 24): `@discordjs/core` over the edge's gateway and REST (`src/bot/connection.ts`), our own guild state in `src/transport/`                  |
+| `src/launcher.ts`              | production entry: starts the bot processes and restarts any that exits                                                                                                |
+| `src/db.ts`, `src/Database.ts` | knex over Postgres (production) or SQLite (development and tests); migrations in `migrations/`                                                                        |
+| `src/bot/framework/`           | the command framework ([`plans/framework.md`](plans/framework.md))                                                                                                    |
+| `src/bot/features/`            | every feature: its commands, buttons, timers and docs                                                                                                                 |
+| `src/docs/`                    | the docs pages registry and DG markup; generates the website's command pages from the command definitions                                                             |
+| `tests/`                       | scenario tests: the real bot against a fake Discord ([`tests/README.md`](tests/README.md))                                                                            |
+| `demo/`                        | `npm run demo`: the bot in a Discord-like page, scripted flows, before/after ([`demo/README.md`](demo/README.md))                                                     |
+| `website/`                     | the Astro site at interpunct.info ([`website/README.md`](website/README.md))                                                                                          |
+| `nix/`, `flake.nix`            | the Nix package, NixOS module, monitoring and the production host ([`plans/deploy-runbook.md`](plans/deploy-runbook.md))                                              |
+| `plans/`                       | where the project is going ([`plans/modernization.md`](plans/modernization.md)) and the finished cleanup with its follow-ups ([`plans/cleanup.md`](plans/cleanup.md)) |
+| `assets/`                      | source art for the game emojis ([`assets/README.md`](assets/README.md))                                                                                               |
 
 Contributor rules (tests first, small commits, formatting) are in [`CLAUDE.md`](CLAUDE.md).
 
@@ -42,7 +42,7 @@ No Discord account or token needed: the tests run the real bot against a fake Di
 npm test                                          # builds, then runs every test (~2 min on 4 cores)
 npx vitest run tests/scenarios/autodelete.test.ts # one file (also builds first)
 TEST_PG_URL=postgres://… npm test                 # the same on Postgres (CI runs both)
-npm run lint                                      # eslint + type-check of the bot, tests and tools
+npm run lint                                      # eslint + type-check of the bot, tests, tools and demo
 npm run knip                                      # unused files and dependencies
 npm run format:check                              # prettier (npm run format fixes)
 ```

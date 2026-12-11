@@ -1,14 +1,14 @@
 # Working on interpunctbot
 
-A Discord bot (TypeScript, Node 24). Read `plans/modernization.md` for where the project is going, and `plans/cleanup.md` for the cleanup that is in progress (task queue, rules, layout).
+A Discord bot (TypeScript, Node 24). Read `plans/modernization.md` for where the project is going, and `plans/cleanup.md` for the cleanup that finished Phase 8 (its follow-up list is open work; `plans/progress/` has a report per task).
 
 ## Layout today
 
 - `src/edge/`: the only process that holds the bot token: gateway shards and a REST proxy with a policy.
 - `src/bot/main.ts`, `src/bot/connection.ts`, `src/launcher.ts`: the bot processes behind the edge: `@discordjs/core` over the edge's gateway events and REST, and our own guild state (`src/transport/`).
-- One command framework (`src/bot/framework/`, `plans/framework.md`); every feature is in `src/bot/features/`. `src/dispatcher.ts` reads messages, `src/SlashCommandManager.ts` registers slash commands and answers interactions no feature takes. Docs pages (DG markup) are in `src/docs/`.
+- One command framework (`src/bot/framework/`, `plans/framework.md` section 2); every feature is in `src/bot/features/`. `src/dispatcher.ts` reads messages, `src/SlashCommandManager.ts` registers slash commands and answers interactions no feature takes. Docs pages (DG markup) are in `src/docs/`.
 - `src/Database.ts`, `src/db.ts`: knex over Postgres (production) and SQLite (tests).
-- `tests/`: scenario tests run the real bot against a fake Discord (`tests/README.md`).
+- `tests/`: scenario tests run the real bot against a fake Discord (`tests/README.md`); `demo/` runs it in a Discord-like page (`npm run demo`, `demo/README.md`).
 
 ## Rules
 
@@ -33,7 +33,7 @@ A Discord bot (TypeScript, Node 24). Read `plans/modernization.md` for where the
 npm ci
 npm test                 # builds, then runs every test (~2 min on 4 cores)
 npx vitest run tests/scenarios/autodelete.test.ts
-npm run lint             # eslint (0 warnings allowed) + type-check of bot, tests and tools
+npm run lint             # eslint (0 warnings allowed) + type-check of bot, tests, tools and demo
 npm run knip
 npm run format:check
 ```

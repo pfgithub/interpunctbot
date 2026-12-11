@@ -1,5 +1,7 @@
 # Docs content, command by command
 
+**Status: finished.** The ports copied these entries into the command definitions and DOC2 checked them (`plans/progress/cleanup-DOC2.md`); the docs now live in `src/bot/features/*` and `src/docs/`. Kept as the record; edit the code, not this file.
+
 The improved docs for every command, by Stage C group (`plans/framework.md` 3.3), written to `plans/docs-style.md`. Command files aren't edited here because the ports are about to rewrite them: **each port copies its commands' entries into the new command definitions** (`docs.description`, `docs.usage`, argument `description`s, `docs.examples`, and the pages under "Pages"), and the final docs pass (DOC2) checks that they did.
 
 Written 2026-12-11 (task DOC1) against `main` at `225824f`. Each entry was checked against the code and the scenario tests; where the code or a test was the source of an example's reply, the entry says which.

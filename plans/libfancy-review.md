@@ -1,5 +1,7 @@
 # libfancy review: is Phase 8 the right migration?
 
+**Status: finished.** Its verdict led to a new framework instead (`plans/framework.md`, `src/bot/framework/`); libfancy is deleted. Kept as the record of the decision.
+
 _2026-12-10. Read: `src/fancy/fancylib.ts`, `fancyhmr.ts`, `fancyuser.ts`, all 13 libfancy commands; compared with the old router (`NewRouter.ts`, `SlashCommandManager.ts`) and the button games (`tictactoe.ts`)._
 
 ## Verdict

@@ -81,7 +81,7 @@ The overview is what the bot replies with, so it reads as a reply: one or two se
 
 ## Markup
 
-Docs are DG markup until Phase 5 moves them to Markdown: `{Command|…}`, `{CmdSummary|…}`, `{LinkDocs|…}`, `{LinkSummary|…}`, `{Interpunct}`, `{Required|…}`/`{Optional|…}`, `{Channel|…}`/`{Role|…}`/`{Atmention|…}`, `{Heading|…}`, `{Bold|…}`, `{Code|…}`, `{Link|url|text}`, `{ExampleUserMessage|…}`/`{ExampleBotMessage|…}`. Lists are plain `- ` lines. Don't use `{Screenshot|…}` for something an example can show.
+Docs are DG markup (`src/docs/`: rendered for Discord by `dg.ts`, for the website by `sitegen.ts`): `{Command|…}`, `{CmdSummary|…}`, `{LinkDocs|…}`, `{LinkSummary|…}`, `{Interpunct}`, `{Required|…}`/`{Optional|…}`, `{Channel|…}`/`{Role|…}`/`{Atmention|…}`, `{Heading|…}`, `{Bold|…}`, `{Code|…}`, `{Link|url|text}`, `{ExampleUserMessage|…}`/`{ExampleBotMessage|…}`. Lists are plain `- ` lines. Don't use `{Screenshot|…}` for something an example can show.
 
 ## Before and after
 
