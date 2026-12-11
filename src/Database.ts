@@ -304,11 +304,11 @@ export type NotPromise<R> = R extends PromiseLike<unknown> ? never : R;
  * fields. An instance lives for one handler; it loads the row once (`_data`).
  *
  * A handler still running when the guild's data is deleted (at least 10 minutes after the
- * bot was removed, src/guildDeletion.ts) can write into a row that is gone: `_set` on an
- * instance that hadn't loaded the row creates it again with that one field (until the next
- * removal deletes it), on one that had, changes nothing; `updateJson` (and the update
- * methods over it) throws, and its caller's error report is an `error_reports` row (ids
- * only, purged after 30 days).
+ * bot was removed, src/guildDeletion.ts) can write into a row that is gone. On an instance
+ * that hadn't loaded the row, `_set` and `updateJson` (and the update methods over it)
+ * create it again with that one field (until the next removal deletes it). On one that
+ * had, `_set` changes nothing, and `updateJson` throws: its caller's error report is an
+ * `error_reports` row (ids only, purged after 30 days).
  */
 class Database {
 	guild: string;

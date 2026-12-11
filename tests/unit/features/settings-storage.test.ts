@@ -150,6 +150,24 @@ describe("autodelete rules", () => {
 		expect(await knex("guilds").where({ id: guild })).toEqual([]);
 	});
 
+	it("an update on an instance made after the deletion makes the row again, as _set does", async () => {
+		const guild = "400000000000000004";
+		await new Database(guild).getOrLoadData();
+		await new Database(guild).deleteAllData();
+		// a handler that starts after the deletion: its instance loads (so creates) the row
+		await new Database(guild).addAutodelete({
+			type: "channel",
+			channel: "1",
+			duration: 1,
+		});
+		const rows = (await knex("guilds").where({ id: guild })) as {
+			prefix: string;
+			autodelete: unknown;
+		}[];
+		expect(rows.map((r) => r.prefix)).toEqual(["ip!"]);
+		expect(rows[0]!.autodelete).toBeTruthy();
+	});
+
 	it("an async change is a type error (it runs inside the transaction)", () => {
 		const check = () =>
 			// @ts-expect-error -- the change must not be async
