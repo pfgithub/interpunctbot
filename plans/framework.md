@@ -266,7 +266,9 @@ routes.ts        stateless component routes (prefix → handler)
 feature.ts       Feature and the Registry (duplicates refused at startup)
 interactions.ts  slash commands, autocomplete, component and modal presses; sending responses
 text.ts          text commands: prefixes, the one TextRegistry (longest match), argument parsing, Info's reply style
-events.ts        feature message/reaction hooks (feature-list order), transient collectors
+events.ts        feature message/reaction/member hooks (feature-list order), transient collectors
+menu.ts          the message context menu ("interpunct") and its MSGACT buttons
+mentions.ts      what a stored text may ping, decided from its setter
 slash.ts         slash payloads from the registry
 docs.ts          docs pages and usage-error texts from command definitions
 usage.ts         the usage counters' names
@@ -275,7 +277,7 @@ runtime.ts       the real runtime (core, GuildState, Database, knex, NewRouter d
 testing.ts       testCtx() and fakeGuildState() for unit tests
 ```
 
-Added by B2.2: `timers.ts` (timed event kinds, `ctx.schedule`). Added by B3: `events.ts` (message/reaction hooks, transient collectors). Added later, by the task that needs them: member hooks in `events.ts` (G7/G9), `ctx.collect` (B2.3), the message context menu (G9), select menus (B4).
+Added by B2.2: `timers.ts` (timed event kinds, `ctx.schedule`). Added by B3: `events.ts` (message/reaction hooks, transient collectors). Added by G9: member hooks in `events.ts`, `menu.ts` (the message context menu), `mentions.ts`. Added later, by the task that needs them: `ctx.collect` (B2.3).
 
 A feature is a folder `src/bot/features/<name>/` that exports a `Feature`:
 
@@ -287,11 +289,13 @@ export type Feature = {
 	elements?: AnyElement[];
 	routes?: AnyRoute[]; // stateless and legacy custom_id prefixes
 	timedEvents?: AnyTimedEvent[]; // B2.2 (timers.ts)
-	// added with their first users: events (B3), contextMenu (G9), docsPages (G11)
+	events?: FeatureEvents; // B3, member hooks G9 (events.ts)
+	messageActions?: MessageAction[]; // G9 (menu.ts)
+	// added with their first users: docsPages (G11)
 };
 ```
 
-`src/bot/features/index.ts` is a plain array of features (static imports; no `require()`, no HMR). The framework builds every surface from it. Event hooks (B3) run in feature-list order and return `handled: boolean`; the list's order is documented where it matters (today: tickets before quickrank for reactions, `index.ts:1295-1306`; message hooks: ticket transcripts, then pinbottom, then command dispatch).
+`src/bot/features/index.ts` is a plain array of features (static imports; no `require()`, no HMR). The framework builds every surface from it. Event hooks (B3) run in feature-list order and return `handled: boolean`; the list's order is documented where it matters (today: tickets before quickrank for reactions; message hooks: ticket transcripts, then pinbottom, then command dispatch; member joins: autoban (still in index.ts), then the welcome message). The message actions are offered in feature-list order. `/msgs` is split over three features (welcome, pinbottom, msgtools); its subcommands keep their order because the features are listed in that order.
 
 **One owner per top-level name** (owner decision 2026-12-11: no partial ports). A top-level slash command with all its subcommands, a text command group and a custom_id prefix each move to the framework in one task. Until D1 the framework and the old code coexist across different names: the framework is asked first, then the old code (`SlashCommandManager.ts` dispatch and sync, `index.ts` text lookup: one call site each). A slash name defined by both is an error at startup.
 
@@ -331,8 +335,13 @@ const addChannel = command({
 
 ### 2.4 Arguments
 
-Each kind in `args.ts` has: the slash option it produces (type, `channel_types`, autocomplete), a text parser over the remaining string (ported from `argumentparser.ts`, resolving against `GuildState`), the value type, and the `/arg/*` docs page used in its error. B1 has `channel({types})`, `role`, `user`, `word`, `words` (rest of line; must be last when there is a text form), `duration` (with libfancy's autocomplete suggestions) and `optional(kind)` (`T | undefined`; no required argument after an optional one). B2.1 added `refine(kind, { parse, error })` (the value parsed further; `undefined` is an argument error), e.g. the rule number at the start of `/autodelete remove`'s option. G8 added `number({ integer })` (text reads any number as the old router did, so the command can say what's wrong; slash registers an integer or number option), `attachment` (slash only: a command with one needs `text: false`; a text command reads its message's files from `ctx.textMessage`) and `duration({ autocomplete: false })` (a plain string option, for a slash registration that had no suggestions). Autocomplete answers no choices to someone the command's `requires` (all but `bot`) refuses. Ports add what they need: `member` (user + roles: interaction data or a REST fetch), `roles` (many), `emoji`, `integer`, `number`, `enum`, `backtick`, `message` (link or id, fetched over REST), `attachment` (slash only), fuzzy role matching (with A4's replacement for fuse.js).
- SPLIT Each kind in `args.ts` has: the slash option it produces (type, `channel_types`, autocomplete), a text parser over the remaining string (ported from `argumentparser.ts`, resolving against `GuildState`), the value type, and the `/arg/*` docs page used in its error. B1 has `channel({types})`, `role`, `user`, `word`, `words` (rest of line; must be last when there is a text form), `duration` (with libfancy's autocomplete suggestions) and `optional(kind)` (`T | undefined`; no required argument after an optional one). B2.1 added `refine(kind, { parse, error })` (the value parsed further; `undefined` is an argument error), e.g. the rule number at the start of `/autodelete remove`'s option. Autocomplete answers no choices to someone the command's `requires` (all but `bot`) refuses. G7 added `oneOf({ values: { value: choiceName } })` (argumentparser.ts's enum: one word in any case on text, slash choices; errors `Expected a | b, got c` on `/arg/enum/not-found`) and `role({ fuzzy: true })` (a name that matches no role exactly is looked up among similar names with fuse.js, highest role first, as every old-router role argument does; several are `/arg/role/multiple-found` with the fuzzy wording). Ports add what they need: `member` (user + roles: interaction data or a REST fetch), `roles` (many), `emoji`, `integer`, `number`, `backtick`, `message` (link or id, fetched over REST), `attachment` (slash only).
+Each kind in `args.ts` has: the slash option it produces (type, `channel_types`, autocomplete), a text parser over the remaining string (ported from `argumentparser.ts`, resolving against `GuildState`), the value type, and the `/arg/*` docs page used in its error. B1 has `channel({types})`, `role`, `user`, `word`, `words` (rest of line; must be last when there is a text form), `duration` (with libfancy's autocomplete suggestions) and `optional(kind)` (`T | undefined`; no required argument after an optional one). B2.1 added `refine(kind, { parse, error })` (the value parsed further; `undefined` is an argument error), e.g. the rule number at the start of `/autodelete remove`'s option. Autocomplete answers no choices to someone the command's `requires` (all but `bot`) refuses. G7 added `oneOf({ values: { value: choiceName } })` (argumentparser.ts's enum: one word in any case on text, slash choices; errors `Expected a | b, got c` on `/arg/enum/not-found`) and `role({ fuzzy: true })` (a name that matches no role exactly is looked up among similar names with fuse.js, highest role first, as every old-router role argument does; several are `/arg/role/multiple-found` with the fuzzy wording). G8 added `number({ integer })` (text reads any number as the old router did, so the command can say what's wrong; slash registers an integer or number option), `attachment` (slash only: a command with one needs `text: false`; a text command reads its message's files from `ctx.textMessage`) and `duration({ autocomplete: false })` (a plain string option, for a slash registration that had no suggestions). G9 added:
+
+- **Arguments that resolve after parsing.** `Arg<T, P>`: parsing gives `P`, and an optional `resolve(parsed, ctx)` turns it into the value with a call to Discord (an `ArgError` is an argument error). `runCommand` resolves every argument in order once all have parsed, before the bot's permissions in a channel argument. `refine` refuses a kind that resolves; `optional` passes it through.
+- `message({ description })`: a message link (one word in text, a string option on slash), checked against this server (`/arg/message/not-found`, `/arg/message/different-server`; in a DM it's always a different server) and its channels, then fetched (`ctx.discord.fetchMessage`); the value is a `FetchedMessage`. The channel and fetch errors are argumentparser.ts's texts.
+- `textOnly(kind)`: an argument only the text command takes (not in the slash payload, `undefined` on slash), e.g. `sendmsg`'s ignored old message-creator code.
+
+Ports add what they need: `member` (user + roles: interaction data or a REST fetch), `roles` (many), `emoji`, `integer`, `backtick`.
 
 - Per-command validation (`purge` 1-100, `slowmode` range) is `fail()` in `run`, or a `postprocess` option on the kind when a second command needs the same.
 - Text parse errors keep today's message: usage line, the arg error page's summary, "Command Help" and "Error Details" links (`argumentparser.ts:670-700`; a B1 scenario test pins an old-router error next to a framework one); result `usage`. Slash errors: the same text for "router" style, libfancy's `error in argument [m]: m` for "fancy".
@@ -376,8 +385,11 @@ type Response =
 			later: () => Promise<Response>;
 	  }
 	| { kind: "none" } // ack only (type 6)
-	| { kind: "error"; error: UserError };
+	| { kind: "error"; error: UserError }
+	| { kind: "warned"; warnings: Text[]; response: Response }; // G9
 ```
+
+- `withWarnings(warnings, response)` (G9): each warning is its own message with the warning marker, then the answer, as the old router's `info.warn` before `info.success` or `info.error` (welcome, goodbye and pinbottom warn about removed mentions). On text each warning is a reply (⚠ reaction when alerting); on interactions the warnings are the first answers (public) and the answer is a followup. Without warnings it is `response` itself.
 
 - `later`, not `then`: a value with a `then` method is a thenable, and `await`ing it would call it.
 - Each response is sent per surface: slash/component → interaction callback through `InteractionHelper` (one ack, auto-defer after ~2 s, visibility swap after a defer, followups after the first answer); text → a channel message in today's reply style (author mention prefix, ❌ reaction on the user's message and a ping when `shouldAlert`, emoji fallback without Use External Emojis, the guild's `commandErrors` setting; `Info.ts:417-580`). `visibility: "private"` on text is a normal reply; `none` on text sends no reply (the command's effects were its answer). `update` and `modal` on text are programming errors.
@@ -397,15 +409,16 @@ interface Ctx {
 	discord: DiscordFacade; // the REST calls handlers make
 	elements: ElementStore; // for element.create
 	textMessage?: { id; content; attachments }; // text surface only: the command's own message
-�SPLIT�	docs: DocsLookup; // docs pages, for docsError (G7)
+	docs: DocsLookup; // docs pages, for docsError (G7)
 	now(): number;
 }
 ```
 
-`DiscordFacade` is a small, typed wrapper over `core.api`; B1 has `send` and `react`, B2.2 added `createChannel` and `fetchChannel`, G8 `messages` (a channel's latest), `deleteMessages` (one alone, several in bulk), `edit` and `setSlowmode` (with an audit log reason), and it grows with each port (edit, delete, bulk delete, create/edit channel, roles, ban, fetch message/member, DM: whatever the port needs, no more). It is the one place that talks to Discord, so the edge refusal metric and the fake Discord see every call. `GuildSettings` has what the framework reads (prefix, manage-bot role, fun, command errors); a feature reads and writes its own settings through its `storage.ts`. No feature imports `client`, `core`, `globalKnex` or `Database` directly. `ctx.schedule` (B2.2) queues a timed event; `ctx.user.name` is the username on interactions. `followUp`, cancelling timed events and a logger come with their first users.
- SPLIT `docsError(ctx, path)` is `Info.docs(path, "error")`: an error answer that is an `/errors/…` page's summary, rendered for the surface with the server's prefix, and a link to the page (G7's `autoban add` with no words).
+`docsError(ctx, path)` is `Info.docs(path, "error")`: an error answer that is an `/errors/…` page's summary, rendered for the surface with the server's prefix, and a link to the page (G7's `autoban add` with no words).
 
-`DiscordFacade` is a small, typed wrapper over `core.api`; B1 has `send` and `react`, B2.2 added `createChannel` and `fetchChannel`, and it grows with each port (edit, delete, bulk delete, create/edit channel, roles, ban, fetch message/member, DM: whatever the port needs, no more). It is the one place that talks to Discord, so the edge refusal metric and the fake Discord see every call. `GuildSettings` has what the framework reads (prefix, manage-bot role, fun, command errors); a feature reads and writes its own settings through its `storage.ts`. No feature imports `client`, `core`, `globalKnex` or `Database` directly. `ctx.schedule` (B2.2) queues a timed event; `ctx.user.name` is the username on interactions. `followUp`, cancelling timed events and a logger come with their first users.
+`DiscordFacade` is a small, typed wrapper over `core.api`; B1 has `send` and `react`, B2.2 added `createChannel` and `fetchChannel`, G8 `messages` (a channel's latest), `deleteMessages` (one alone, several in bulk), `edit` and `setSlowmode` (with an audit log reason), G9 `fetchMessage` (undefined when it's gone or the bot can't read it) and `editText` (only a message's content and pings: its embeds and buttons stay), and it grows with each port (create/edit channel, roles, ban, fetch member, DM: whatever the port needs, no more). It is the one place that talks to Discord, so the edge refusal metric and the fake Discord see every call. `GuildSettings` has what the framework reads (prefix, manage-bot role, fun, command errors); a feature reads and writes its own settings through its `storage.ts`. No feature imports `client`, `core`, `globalKnex` or `Database` directly. `ctx.schedule` (B2.2) queues a timed event; `ctx.user.name` is the username on interactions. `GuildLookup` has the system messages channel (G9: old welcome configs post there). `followUp`, cancelling timed events and a logger come with their first users.
+
+**Stored texts' pings** (G9, `mentions.ts`): a text a member stores for the bot to send later (welcome and goodbye messages, pinbottom; the ticket texts when G5 moves them) may ping only what its setter could: `setterMentions(ctx, text)` decides it when the text is set (everything with Mention Everyone; otherwise the users and the mentionable roles), `hasMentionEveryone(ctx)` is the setter's permission, and `textWithMentions(markdown, stored)` sends the text with what was stored.
 
 ### 2.8 Components and their state
 
@@ -445,7 +458,9 @@ Existing prefixes stay byte-for-byte (`GRANTROLE`, `CREATETICKET`, `EDITMSG`, `S
 
 **Selects** (B4): `select()` and the user, role, channel and mentionable menus go alone in a row and carry a custom_id or an element message like buttons; the chosen values are appended to the message parts like a modal's, and `ctx.input` has them typed with what Discord resolved (2.16).
 
-**Context menu:** `messageAction({id, label, offer(ctx, message), run(ctx, message)})` replaces `messageActions.ts` with the same "interpunct" menu and `MSGACT` buttons (G9).
+A modal field's `key` sets its text input's custom_id (G9: the message tools keep `value`); submits are read in field order either way.
+
+**Context menu** (G9, `menu.ts`): a feature lists `messageActions: [messageAction({ id, label, offer(ctx, message), run(ctx, message) })]`. The framework owns the one message command, "interpunct" (registered with the slash commands when any feature has actions), and the `MSGACT|<action>|<channel>|<message>` buttons (no route may take the prefix). The menu fetches the right-clicked message (`ctx.discord.fetchMessage`), answers privately with a button for each action whose `offer` says yes, or "There's nothing I can do with this message."; a button fetches the message again and returns `run`'s Response (a modal, a reply), so each action checks its permissions again. Usage: `context_menu|interpunct`, `component|MSGACT`. Errors as the old menu: "I can't find that message.", "That action is no longer available.", "I can't find that message any more."
 
 ### 2.9 Errors
 
@@ -462,7 +477,8 @@ Existing prefixes stay byte-for-byte (`GRANTROLE`, `CREATETICKET`, `EDITMSG`, `S
 
 ### 2.11 Reactions, collectors, timers
 
-- **Reaction hooks** (`events.reactionAdd(raw)`, returns handled): `src/dispatcher.ts` listens to `core` `MESSAGE_REACTION_ADD` and, for people's reactions in guilds, runs the hooks in feature-list order until one returns true: tickets (invitation, 🗑️, 📝), then quickrank. No REST fetch per reaction: hooks get the raw payload (with `message_author_id`); the unported hooks (`src/bot/features/unported.ts`) get discord.js structures built from it, the message as a partial. Quickrank still fetches the message once a manager uses a rank emoji; the invitation path fetches it to count reactions. Hooks take no `ctx` yet: the first ported hook adds what it needs.
+- **Reaction hooks** (`events.reactionAdd(raw)`, returns handled): `src/dispatcher.ts` listens to `core` `MESSAGE_REACTION_ADD` and, for people's reactions in guilds, runs the hooks in feature-list order until one returns true: tickets (invitation, 🗑️, 📝), then quickrank. No REST fetch per reaction: hooks get the raw payload (with `message_author_id`); the unported hooks (`src/bot/features/unported.ts`) get discord.js structures built from it, the message as a partial. Quickrank still fetches the message once a manager uses a rank emoji; the invitation path fetches it to count reactions. Reaction hooks take no `ctx` yet: the first ported one adds what it needs.
+- **Message and member hooks get a `BackgroundCtx`** (G9): a message hook gets one for the message's guild (none in a DM), so pinbottom posts through `ctx.discord`; `framework.messageHooks` runs them for the dispatcher. **Member hooks** (`events.memberAdd(raw, ctx)`, `events.memberRemove(raw, ctx)`, raw GUILD_MEMBER_ADD / GUILD_MEMBER_REMOVE) all run in feature-list order from index.ts (`framework.memberAdded`, `framework.memberRemoved`), after autoban on a join; the welcome feature posts the welcome and goodbye messages there.
 - **Transient collectors** (`Collectors` in `events.ts`, the process's instance in `src/collectors.ts`): one message's reactions or one channel's messages, in memory, per process, ended by hand, by time (at most 15 minutes) or, with `idle`, once nothing has arrived for that long, lost on restart. `Info.handleReactions` (trivia, quickrank's 60 s window) and `Info.handleMessages` (randomword) run on them. They rely on the edge sharding by guild (same assumption as `withGameLock`); in tests a collector for a guild this process doesn't get events for is an assertion failure, which fails the test (`tests/scenarios/collectors.test.ts` runs two processes). `ctx.collect` for framework features comes with B2.3. `requestInput2` isn't a collector (it waits for a command) and stays until G3.
 - **Durable timers** (`timers.ts`, B2.2): a feature declares `timedEvent({ kind, parse, run })` and lists it in `timedEvents`; `ctx.schedule(event, payload, { in, search })` queues it on the existing scheduler (`TimedEventsAt2`) as content `{ kind: "feature", event, guild, data }` (the guild is in the content because SQLite reads `for_guild` back as a lossy number). An event a minute or more ahead is a row and survives restarts; a sooner one is an in-memory timer, as for autodeletes. `run(ctx, payload)` gets a `BackgroundCtx` (guild, guilds, discord, schedule, now: no user or channel); a stored event runs in the scheduler's process (the first bot process), which may not hold the guild, so `run` must not rely on `ctx.guilds` or the discord.js cache knowing it; `parse` validates the stored JSON, since rows outlive code. `framework.backgroundCtx(guildId)` lets old code call a ported feature. `ticket_autoclose` is the first kind; `ticket_delete` comes with G5 (the bare `setTimeout` in `closeTicketMayError`).
 - Quickrank today resolves an emoji from any guild in the process (discord.js's `client.emojis`, `role.ts:467`); the adapter keeps that. Pin it before changing it; emoji state is ids only.
