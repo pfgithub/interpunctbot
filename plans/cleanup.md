@@ -100,12 +100,12 @@ Port plan details: `plans/framework.md` §3 (whole top-level commands/prefixes p
 
 ### Stage C
 
-| id                          | task                                                                                           | status                                       |
-| --------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| C0                          | Mechanical split of the shared files (pure moves), `plans/framework.md` §3.2. After A3, A4, B1 | merged (review BETTER)                       |
-| Wave 1 (after C0, B2.1)     | G7, G8, G11                                                                                    | merged (G7, G8, G11; reviews BETTER)         |
-| Wave 2 (after B2.2, B3, B4) | G1, G4, G5, G9, G10                                                                            | merged (G1, G4, G5, G9, G10; reviews BETTER) |
-| Wave 3 (after B2.3)         | G3, G6                                                                                         | todo                                         |
+| id                          | task                                                                                           | status                                                                                |
+| --------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| C0                          | Mechanical split of the shared files (pure moves), `plans/framework.md` §3.2. After A3, A4, B1 | merged (review BETTER)                                                                |
+| Wave 1 (after C0, B2.1)     | G7, G8, G11                                                                                    | merged (G7, G8, G11; reviews BETTER)                                                  |
+| Wave 2 (after B2.2, B3, B4) | G1, G4, G5, G9, G10                                                                            | merged (G1, G4, G5, G9, G10; reviews BETTER)                                          |
+| Wave 3 (after B2.3)         | G3, G6                                                                                         | running: G3 `session_01UbiTY1NiZ1qnGpKgY9p4eq`, G6 `session_01UbiTY1S1F6czdh9qx5f82v` |
 
 Every port: whole top-level commands/prefixes; its known bugs (list below); docs entries from `plans/docs-content.md` per `plans/docs-style.md`; independent review (better/same/worse).
 
@@ -135,9 +135,9 @@ R1: the project-level files the code tasks skipped. First an audit of every file
 
 ### Demo site (prep for the owner's UX run)
 
-| id  | task                                                | status                                                                              |
-| --- | --------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| X1  | Demo site foundation (owner, 2026-12-11), see below | todo (after wave 2 merges, to keep `tests/harness/fake-discord.ts` conflicts small) |
+| id  | task                                                | status                                       |
+| --- | --------------------------------------------------- | -------------------------------------------- |
+| X1  | Demo site foundation (owner, 2026-12-11), see below | running (`session_01UbiTY2Qqae3yAJvAezAcX9`) |
 
 X1: a local server the owner starts with one npm script (`npm run demo`), which runs the real bot as a server process against the fake Discord (`tests/harness/fake-discord.ts`) and serves a browser UI. It is the base for a later UX run that compares before and after builds; X1 itself makes no user-facing bot changes.
 
