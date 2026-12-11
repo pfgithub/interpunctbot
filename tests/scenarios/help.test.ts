@@ -128,4 +128,88 @@ describe("help", () => {
 			**Full Help**: <https://interpunct.info/help>"
 		`);
 	});
+
+	it("ip!help for an unknown page", async () => {
+		expect(await text(setup(), "ip!help nonsense")).toMatchInlineSnapshot(`
+			"<@<user:member>>, <:error:<id>> That help page could not be found. To see every topic, use \`ip!help\`.
+
+			More info\\: - help: \`ip!help help help\` — Show help for a command or topic, or the list of topics.
+
+			> More Info: <https://interpunct.info/errors/help-path-not-found>"
+		`);
+	});
+
+	it("ip!help finds docs paths, topics, and commands in any case", async () => {
+		const s = setup();
+		expect(await text(s, "ip!help /arg/word")).toMatchInlineSnapshot(`
+			"<@<user:member>>,  ==== **Using Word in Commands** ====
+			Word can be used in commands.
+
+			== **Errors** ==
+			- not-found: \`ip!help /arg/word/not-found\` — This command requires a word. Add a word.
+
+			More info\\: - Word Arg: \`ip!help /arg/word\` — Using Word in Commands
+
+			**Full Help**: <https://interpunct.info/arg/word?syntax=text>"
+		`);
+		expect(await text(s, "ip!help log")).toMatchInlineSnapshot(`
+			"<@<user:member>>,  ==== **Logging** ====
+
+			Logging functionality has been removed from <@<user:bot>>
+
+			**Full Help**: <https://interpunct.info/help/log?syntax=text>"
+		`);
+		expect(await text(s, "ip!help INVITE")).toMatchInlineSnapshot(`
+			"<@<user:member>>,  == **invite** ==
+			Usage\\: \`ip!invite\`
+
+			displays the invite link
+
+			**Full Help**: <https://interpunct.info/help/invite?syntax=text>"
+		`);
+	});
+
+	it("ip!help in DMs", async () => {
+		const s = setup();
+		const dm = t.discord.dmChannelFor(s.member);
+		const start = t.discord.mark();
+		t.discord.userSends(dm, s.member, "ip!help invite");
+		const msg = await t.discord.waitForBotMessage(dm, { after: start });
+		expect(t.discord.redact(msg.body.content)).toMatchInlineSnapshot(`
+			"<@<user:member>>,  == **invite** ==
+			Usage\\: \`invite\`
+
+			displays the invite link
+
+			**Full Help**: <https://interpunct.info/help/invite?syntax=text>"
+		`);
+	});
+
+	it("/help command:nonsense", async () => {
+		expect(await slash(setup(), "nonsense")).toMatchInlineSnapshot(`
+			"<:error:<id>> That help page could not be found. To see every topic, use \`/help\`.
+
+			More info\\: - help: \`/help command:help help\` — Show help for a command or topic, or the list of topics.
+
+			> More Info: <https://interpunct.info/errors/help-path-not-found>"
+		`);
+	});
+
+	it("KNOWN BUG: /help shows a subcommand without an explicit route as text-only", async () => {
+		// /set prefix exists, but its usage line shows the text form
+		expect(await slash(setup(), "set prefix")).toMatchInlineSnapshot(`
+			" == **set prefix** ==
+			Usage\\: \`@inter·punct set prefix <prefix>\`
+			Permissions\\: You need Manage Server, or the bot manager role.
+
+			Set the prefix for running commands. If you ever get stuck, you can always reset the prefix using <@<user:bot>> set prefix ip!
+
+			**you**: @inter·punct set prefix !
+			**inter·punct** [BOT]: 
+			> <:success:<id>> Prefix set to !
+			> > Try it out with !test
+
+			**Full Help**: <https://interpunct.info/help/settings/prefix>"
+		`);
+	});
 });

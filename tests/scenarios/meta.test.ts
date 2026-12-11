@@ -1,0 +1,136 @@
+// G11's small commands that misc.test.ts doesn't cover: the test/debug replies, the bot
+// owner's commands and /diagnose's ticket hint.
+
+import { describe, expect, it } from "vitest";
+import { useBot } from "../harness/bot";
+import type { FakeChannel, FakeUser } from "../harness/fake-discord";
+
+const POST_MSG = "POST /channels/:channel_id/messages";
+const HOSTER_ID = "900000000000000001";
+
+function harness(t: ReturnType<typeof useBot>) {
+	function setup() {
+		const guild = t.discord.createGuild();
+		const general = guild.addChannel("general");
+		const member = t.discord.makeUser("member");
+		guild.addMember(member);
+		const hoster: FakeUser = {
+			...t.discord.makeUser("hoster"),
+			id: HOSTER_ID,
+		};
+		guild.addMember(hoster);
+		t.discord.deliverGuild(guild);
+		return { guild, general, member, hoster, owner: guild.owner };
+	}
+
+	/** What the bot posted in the channel after the command. */
+	async function run(
+		channel: FakeChannel,
+		user: FakeUser,
+		cmd: string,
+		settle = 150,
+	): Promise<string[]> {
+		const start = t.discord.mark();
+		t.discord.userSends(channel, user, cmd);
+		await t.discord.waitForBotMessage(channel, { after: start });
+		await new Promise((r) => setTimeout(r, settle));
+		return t.discord
+			.callsSince(
+				start,
+				(c) =>
+					c.route === POST_MSG && c.params.channel_id === channel.id,
+			)
+			.map((c) => t.discord.redact(c.body.content ?? ""));
+	}
+
+	async function slash(channel: FakeChannel, user: FakeUser, name: string) {
+		const ix = t.discord.slashCommand(channel, user, name);
+		return t.discord.redact(await t.discord.waitForInteractionResponse(ix));
+	}
+
+	return { setup, run, slash };
+}
+
+describe("debug commands", () => {
+	const t = useBot({ owners: [HOSTER_ID] });
+	const { setup, run } = harness(t);
+
+	it("success and error answer with their marker", async () => {
+		const s = setup();
+		expect(await run(s.general, s.member, "ip!success")).toEqual([
+			"<@<user:member>>, <:success:<id>> success",
+		]);
+		expect(await run(s.general, s.member, "ip!error")).toEqual([
+			"<@<user:member>>, <:error:<id>> failure",
+		]);
+	});
+
+	it("the bot owner's commands refuse everyone else", async () => {
+		const s = setup();
+		for (const cmd of ["ip!restart", "ip!setautodeletelimit 1 5"])
+			expect(await run(s.general, s.owner, cmd)).toEqual([
+				"<@<user:owner>>, <:error:<id>> This command can only be used by the hoster of interpunct bot (@pfg#4865)",
+			]);
+	});
+
+	it("setautodeletelimit sets another server's rule limit", async () => {
+		const s = setup();
+		const other = setup();
+		expect(
+			await run(
+				s.general,
+				s.hoster,
+				`ip!setautodeletelimit ${other.guild.id} 5`,
+			),
+		).toEqual([
+			"<@<id>>, <:success:<id>> Autodelete limit for [<guild:test guild>] updated from [30] to [5]",
+		]);
+		const [row] = await t.bot.query(
+			"select autodelete_limit from guilds where id = ?",
+			[other.guild.id],
+		);
+		expect(row.autodelete_limit).toBe(5);
+	});
+});
+
+describe("warn eventually", () => {
+	const t = useBot({ timerScale: 50 });
+	const { setup, run } = harness(t);
+
+	it("shows typing, then warns", async () => {
+		const s = setup();
+		const start = t.discord.mark();
+		expect(await run(s.general, s.member, "ip!warn eventually")).toEqual([
+			"<@<user:member>>, <:warning:<id>> warning",
+		]);
+		expect(
+			t.discord
+				.callsSince(start, (c) => c.method !== "GET")
+				.map((c) => c.route),
+		).toEqual([
+			"POST /channels/:channel_id/typing",
+			"POST /channels/:channel_id/messages",
+		]);
+	});
+});
+
+describe("/diagnose", () => {
+	const t = useBot();
+	const { setup, run, slash } = harness(t);
+
+	it("points to /ticket diagnose when tickets are set up", async () => {
+		const s = setup();
+		await run(s.general, s.owner, "ip!ticket welcome Hi there");
+		const r = await slash(s.general, s.member, "diagnose");
+		expect(r.data.content).toMatchInlineSnapshot(`
+			"Diagnostics:
+			Server ID: \`<guild:test guild>\` (shard id 0)
+
+			Tickets:
+			Use </ticket diagnose:<id>> (/ticket diagnose) for diagnostics
+
+			Support server:
+			If you need help with the bot, you can ask on the support server: <https://discord.gg/HVWCeXc>"
+		`);
+	});
+});
