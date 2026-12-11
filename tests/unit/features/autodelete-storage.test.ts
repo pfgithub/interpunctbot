@@ -205,15 +205,6 @@ describe("updateJson", () => {
 // Each feature's change to its settings: two at the same moment (two commands, or a
 // command and a pinbottom repost) must both land.
 describe("feature settings changed at the same time", () => {
-	const feature = <T>(file: string) =>
-		import(`../../../src/bot/features/${file}`) as Promise<T>;
-	type CC = typeof import("../../../src/bot/features/customCommands/storage");
-	type QR = typeof import("../../../src/bot/features/quickrank/storage");
-	type TK = typeof import("../../../src/bot/features/tickets/storage");
-	type PB = typeof import("../../../src/bot/features/pinbottom/storage");
-	type AB = typeof import("../../../src/bot/features/autoban/storage");
-	type WL = typeof import("../../../src/bot/features/welcome/storage");
-
 	async function newGuild(id: string) {
 		await new Database(id).getOrLoadData();
 		return id;
@@ -221,7 +212,8 @@ describe("feature settings changed at the same time", () => {
 
 	it("custom commands: two adds both land", async () => {
 		const g = await newGuild("500000000000000001");
-		const cc = await feature<CC>("customCommands/storage");
+		const cc =
+			await import("../../../src/bot/features/customCommands/storage");
 		await Promise.all(
 			["a", "b"].map((name) =>
 				cc.updateCustomCommands(g, (all) => {
@@ -237,7 +229,7 @@ describe("feature settings changed at the same time", () => {
 
 	it("quickrank: two adds both land", async () => {
 		const g = await newGuild("500000000000000002");
-		const qr = await feature<QR>("quickrank/storage");
+		const qr = await import("../../../src/bot/features/quickrank/storage");
 		await Promise.all(
 			["1", "2"].map((role) =>
 				qr.updateQuickrankConfig(g, (qrc) => {
@@ -250,9 +242,9 @@ describe("feature settings changed at the same time", () => {
 		).toEqual(["1", "2"]);
 	});
 
-	it("KNOWN BUG: tickets: two settings changed, one is lost", async () => {
+	it("tickets: two settings changed, both land", async () => {
 		const g = await newGuild("500000000000000003");
-		const tk = await feature<TK>("tickets/storage");
+		const tk = await import("../../../src/bot/features/tickets/storage");
 		await Promise.all([
 			tk.updateTicketConfig(g, (main) => {
 				main.category = "1";
@@ -262,12 +254,12 @@ describe("feature settings changed at the same time", () => {
 			}),
 		]);
 		const { main } = await tk.ticketConfig(g);
-		expect([main.category, main.autoclose].filter(Boolean)).toHaveLength(1);
+		expect([main.category, main.autoclose]).toEqual(["1", 60000]);
 	});
 
 	it("KNOWN BUG: pinbottom: two channels changed, one is lost", async () => {
 		const g = await newGuild("500000000000000004");
-		const pb = await feature<PB>("pinbottom/storage");
+		const pb = await import("../../../src/bot/features/pinbottom/storage");
 		await Promise.all(
 			["1", "2"].map((channel) =>
 				pb.updatePinbottom(g, channel, (p) => {
@@ -285,7 +277,7 @@ describe("feature settings changed at the same time", () => {
 
 	it("KNOWN BUG: autoban: two adds, one is lost", async () => {
 		const g = await newGuild("500000000000000005");
-		const ab = await feature<AB>("autoban/storage");
+		const ab = await import("../../../src/bot/features/autoban/storage");
 		await Promise.all([
 			ab.addAutobanWords(g, ["a"]),
 			ab.addAutobanWords(g, ["b"]),
@@ -295,7 +287,7 @@ describe("feature settings changed at the same time", () => {
 
 	it("KNOWN BUG: welcome: welcome and goodbye set together, one is lost", async () => {
 		const g = await newGuild("500000000000000006");
-		const wl = await feature<WL>("welcome/storage");
+		const wl = await import("../../../src/bot/features/welcome/storage");
 		const message = {
 			action: "message",
 			message: "hi",

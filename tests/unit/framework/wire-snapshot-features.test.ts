@@ -54,6 +54,12 @@ vi.mock("../../../src/Database", () => ({
 		async getTicket() {
 			return ticketGuild.config;
 		}
+		// No ticket write: the change lands on the shared config, then the write fails, so
+		// the ticket setting commands pin an internal error (the snapshot was made that way).
+		async updateTicket(change: (config: object) => unknown) {
+			change(ticketGuild.config);
+			throw new TypeError("no ticket write in this test");
+		}
 		// quickrank isn't set up: new tickets get no Rank button
 		async getQuickrank() {
 			return {

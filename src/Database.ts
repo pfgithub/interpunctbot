@@ -242,6 +242,15 @@ function quickrankFrom(res: QuickrankField): QuickrankField {
 	return res;
 }
 
+/** The ticket settings of a server that hasn't set any. */
+function ticketDefault(): TicketConfig {
+	return {
+		main: {
+			dm_on_close: true, // defaults to true if tickets haven't been configured
+		},
+	};
+}
+
 /** R, unless it's a promise (then never: the callback must not be async). */
 export type NotPromise<R> = R extends PromiseLike<unknown> ? never : R;
 
@@ -609,11 +618,13 @@ class Database {
 		return v != null;
 	}
 	async getTicket(): Promise<TicketConfig> {
-		return await this._getJson("ticket", {
-			main: {
-				dm_on_close: true, // defaults to true if tickets haven't been configured
-			},
-		});
+		return await this._getJson("ticket", ticketDefault());
+	}
+	/** updateJson for the ticket settings. */
+	updateTicket<R>(
+		change: (ticket: TicketConfig) => NotPromise<R>,
+	): Promise<R> {
+		return this.updateJson("ticket", ticketDefault(), change);
 	}
 	async setTicket(ticket: TicketConfig | undefined): Promise<void> {
 		return await this._setJson("ticket", ticket);
