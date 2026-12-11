@@ -26,7 +26,7 @@ type Config = {
 	testing: {
 		users: string[];
 	};
-	/** Development: set (to anything) to sync the global slash commands at startup. */
+	/** Development: any non-empty string syncs the global slash commands at startup. */
 	slashCommandServer?: string;
 };
 
