@@ -1,7 +1,5 @@
-import { promises as fs } from "fs";
 import Info from "../Info";
 import * as nr from "../NewRouter";
-import { statePath } from "../paths";
 
 const logging_removed_extended_reason =
 	"" +
@@ -42,13 +40,6 @@ nr.globalCommand(
 	},
 );
 
-async function deleteLogs(guildID: string): Promise<void> {
-	// the bot no longer writes per-guild logs; old files may still exist
-	await fs.unlink(statePath("logs", `${guildID}.log`)).catch((e) => {
-		if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
-	});
-}
-
 nr.globalCommand(
 	"/help/log/reset",
 	"log reset",
@@ -71,7 +62,6 @@ nr.globalCommand(
 		if (!(await info.db.getLogEnabled())) {
 			return await info.error("Logging is not enabled on your server");
 		}
-		await deleteLogs(info.guild.id);
 		await info.success("Logs have been reset.");
 	},
 );
@@ -99,7 +89,6 @@ nr.globalCommand(
 		if (!(await info.db.getLogEnabled())) {
 			return await info.error("Logs are already disabled.");
 		}
-		await deleteLogs(info.guild.id);
 		await info.db.setLogEnabled(false);
 		await info.success("Logs have been disabled and deleted.");
 	},
