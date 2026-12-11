@@ -31,8 +31,8 @@ async function undoHint(ctx: Ctx, e: GuildEmoji): Promise<string> {
 	return `> If this was a mistake, reset the restrictions for this emoji with \`${prefix}emoji unrestrict ${e.id}\``;
 }
 
-/** The audit log entry's reason: who ran the command. */
-const reason = (ctx: Ctx) => `@${ctx.user.id}`;
+/** The audit log entry's reason: who ran the command, by the name the server shows. */
+const reason = (ctx: Ctx) => `@${ctx.user.displayName ?? ctx.user.id}`;
 
 const restrict = command({
 	name: "emoji restrict",

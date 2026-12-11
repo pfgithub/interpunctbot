@@ -40,6 +40,31 @@ describe("emoji", () => {
 		`);
 	});
 
+	it("the audit log reason names who ran the command", async () => {
+		const s = setup();
+		s.guild.addRole("vip");
+		const reasons = async (text: string) => {
+			const start = t.discord.mark();
+			await cmd(s.channel, s.owner, text);
+			return t.discord
+				.callsSince(
+					start,
+					(c) =>
+						c.route === "PATCH /guilds/:guild_id/emojis/:emoji_id",
+				)
+				.map((c) => c.auditLogReason);
+		};
+		expect(await reasons(`ip!emoji restrict ${s.emoji.id} vip`)).toEqual([
+			"@owner",
+		]);
+		expect(await reasons(`ip!emoji unrestrict ${s.emoji.id} vip`)).toEqual([
+			"@owner",
+		]);
+		expect(await reasons(`ip!emoji unrestrict ${s.emoji.id}`)).toEqual([
+			"@owner",
+		]);
+	});
+
 	it("restrict: a missing role, and the bot without Manage Emojis", async () => {
 		const s = setup();
 		expect(

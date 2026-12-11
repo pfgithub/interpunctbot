@@ -98,12 +98,14 @@ export interface Ctx {
 	readonly channelId: string;
 	/**
 	 * Who ran the command or pressed the button; `roles` is empty outside guilds, `name`
-	 * (their username) is known on interactions.
+	 * (their username) is known on interactions, `displayName` (the name the server shows:
+	 * nickname, else display name, else username) on text commands.
 	 */
 	readonly user: {
 		readonly id: string;
 		readonly roles: readonly string[];
 		readonly name?: string;
+		readonly displayName?: string;
 	};
 	/** The guild and its settings; undefined in DMs. */
 	readonly guild:
@@ -174,12 +176,18 @@ export function makeCtx(
 		userId: string;
 		roles: readonly string[];
 		userName?: string;
+		displayName?: string;
 	},
 ): Ctx {
 	return {
 		surface: at.surface,
 		channelId: at.channelId,
-		user: { id: at.userId, roles: at.roles, name: at.userName },
+		user: {
+			id: at.userId,
+			roles: at.roles,
+			name: at.userName,
+			displayName: at.displayName,
+		},
 		guild:
 			at.guildId === undefined
 				? undefined

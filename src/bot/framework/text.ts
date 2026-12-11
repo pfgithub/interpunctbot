@@ -31,6 +31,8 @@ export type TextMessage = {
 	authorId: string;
 	/** the author's roles; empty in DMs */
 	roles: readonly string[];
+	/** the author's nickname, else display name, else username */
+	displayName?: string;
 	/**
 	 * Whether a reply should ping and react (Info.shouldAlert): the message is older than
 	 * 3 s, or isn't the channel's latest any more.
@@ -125,6 +127,7 @@ export async function runTextCommand(
 		channelId: msg.channelId,
 		userId: msg.authorId,
 		roles: msg.roles,
+		displayName: msg.displayName,
 	});
 	const out = new TextReplies(runtime, ctx, msg);
 	try {
