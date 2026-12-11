@@ -17,13 +17,13 @@ import { ticketConfig } from "./storage";
 /**
  * Opens a ticket for `creator`, or points them at the one they have open (a channel
  * named ticket-<their id>). `emoji`: a unicode emoji or `name:id`. Returns the ticket's
- * channel; undefined if the ticket category is missing.
+ * channel, or why there is none: the ticket category is missing, or full.
  */
 export async function createTicket(
 	ctx: TicketCtx,
 	creator: { id: string; name?: string },
 	emoji: string,
-): Promise<string | undefined> {
+): Promise<Opened> {
 	// one request per member at a time: a second press waits for the first and finds its
 	// ticket (a guild's presses and reactions all come to the process that holds it)
 	const key = ctx.guild.id + ":" + creator.id;
@@ -38,8 +38,13 @@ export async function createTicket(
 	}
 }
 
+type Opened = { channel: string } | { problem: "no category" | "full" };
+
+/** Discord allows this many channels in a category. */
+const CATEGORY_MAX = 50;
+
 /** Requests being handled, by guild and member. */
-const opening = new Map<string, Promise<string | undefined>>();
+const opening = new Map<string, Promise<Opened>>();
 /**
  * Tickets this process just created, by guild and member, until the gateway tells guild
  * state about them.
@@ -68,7 +73,7 @@ async function openTicket(
 	creator: { id: string; name?: string },
 	emoji: string,
 	key: string,
-): Promise<string | undefined> {
+): Promise<Opened> {
 	const guildId = ctx.guild.id;
 	const config = await ticketConfig(guildId);
 	const categoryId = config.main.category;
@@ -78,7 +83,7 @@ async function openTicket(
 		category?.guildId !== guildId ||
 		category.type !== (ChannelType.GuildCategory as number)
 	)
-		return undefined;
+		return { problem: "no category" };
 
 	const name = "ticket-" + creator.id;
 	const open = openTicketOf(ctx, name, key);
@@ -100,8 +105,12 @@ async function openTicket(
 				err: e,
 			});
 		}
-		return open;
+		return { channel: open };
 	}
+	const inCategory = ctx.guilds
+		.guildChannels(guildId)
+		.filter((c) => c.categoryId === category.id).length;
+	if (inCategory >= CATEGORY_MAX) return { problem: "full" };
 
 	const channel = await ctx.discord.createChannel(guildId, {
 		name,
@@ -143,7 +152,7 @@ async function openTicket(
 		})(),
 		logNotice(ctx, config, creator.id, "Created ticket", "green"),
 	]);
-	return channel.id;
+	return { channel: channel.id };
 }
 
 /** The button `ip!createticketbtn` posts: opens a ticket like the invitation reaction. */
@@ -160,18 +169,20 @@ export const createTicketButton = route({
 				),
 			);
 		return defer("private", async () => {
-			const channel = await createTicket(
+			const opened = await createTicket(
 				{ ...ctx, guild },
 				{ id: ctx.user.id, name: ctx.user.name },
 				"📬",
 			);
-			if (!channel)
+			if ("problem" in opened)
 				return fail(
 					raw(
-						"The ticket category is missing. Ask an admin to set it again with `ticket category`.",
+						opened.problem === "full"
+							? `The ticket category is full: Discord allows ${CATEGORY_MAX} channels in a category. Ask an admin to delete old tickets, or to set another category with \`ticket category\`.`
+							: "The ticket category is missing. Ask an admin to set it again with `ticket category`.",
 					),
 				);
-			return reply(raw(`Your ticket: <#${channel}>`), {
+			return reply(raw(`Your ticket: <#${opened.channel}>`), {
 				visibility: "private",
 			});
 		});

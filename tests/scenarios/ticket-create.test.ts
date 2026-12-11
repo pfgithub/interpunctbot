@@ -416,8 +416,21 @@ describe("ticket creation: the CREATETICKET button", () => {
 		).toEqual([]);
 	}
 
-	it("the category is full (50 channels): Discord refuses, the internal-error answer", async () => {
-		await pressRefused(await setup({ fill: 50 }), 400);
+	it("the category is full (50 channels): says so, without asking Discord", async () => {
+		const s = await setup({ fill: 50 });
+		const { start, answer } = await press(s);
+		expect(t.discord.redact(answer)).toEqual({
+			kind: "edit_original",
+			data: {
+				content:
+					"<:error:<id>> The ticket category is full: Discord allows 50 channels in a category. Ask an admin to delete old tickets, or to set another category with `ticket category`.",
+				allowed_mentions: { parse: [], users: [], roles: [] },
+				components: [],
+			},
+		});
+		expect(
+			t.discord.callsSince(start, (c) => c.route === CREATE_CHANNEL),
+		).toEqual([]);
 	});
 
 	it("the bot can't manage channels: Discord refuses, the internal-error answer", async () => {
