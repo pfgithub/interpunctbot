@@ -31,30 +31,49 @@
 #
 # Token isolation (plans/modernization.md): the processes that parse user input (the bot)
 # never have the token; getting it takes a second exploit, into the edge's user.
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
-  inherit (lib) mkOption mkEnableOption mkIf types optional optionals;
+  inherit (lib)
+    mkOption
+    mkEnableOption
+    mkIf
+    types
+    optional
+    optionals
+    ;
   cfg = config.services.interpunct;
 
   app = "${cfg.package}/lib/interpunct";
   node = "${cfg.package.nodejs}/bin/node";
   stateDir = "/var/lib/interpunct";
 
-  settingsFile = pkgs.writeText "interpunct-settings.json" (builtins.toJSON ({
-    owners = cfg.owners;
-    testing.users = cfg.testingUsers;
-  } // lib.optionalAttrs (cfg.errorReporting != null) {
-    errorReporting = { inherit (cfg.errorReporting) server channel; };
-  } // lib.optionalAttrs (cfg.slashCommandServer != null) {
-    slashCommandServer = cfg.slashCommandServer;
-  }));
+  settingsFile = pkgs.writeText "interpunct-settings.json" (
+    builtins.toJSON (
+      {
+        owners = cfg.owners;
+        testing.users = cfg.testingUsers;
+      }
+      // lib.optionalAttrs (cfg.errorReporting != null) {
+        errorReporting = { inherit (cfg.errorReporting) server channel; };
+      }
+      // lib.optionalAttrs (cfg.slashCommandServer != null) {
+        slashCommandServer = cfg.slashCommandServer;
+      }
+    )
+  );
 
   # Node flags for the bot's processes (launcher, bot processes, migrations).
   nodeFlags = [
     "--disable-proto=delete"
     "--enable-source-maps"
-  ] ++ optional (cfg.maxOldSpaceSize != null) "--max-old-space-size=${toString cfg.maxOldSpaceSize}"
+  ]
+  ++ optional (cfg.maxOldSpaceSize != null) "--max-old-space-size=${toString cfg.maxOldSpaceSize}"
   ++ optionals cfg.nodePermission [
     # Node's permission model: no fs access outside these paths, no child processes,
     # workers, addons, WASI or inspector. Network isn't covered by it in Node 24.
@@ -67,12 +86,14 @@ let
     "--allow-fs-write=${stateDir}"
     "--allow-fs-read=/var/lib/private/interpunct"
     "--allow-fs-write=/var/lib/private/interpunct"
-  ] ++ cfg.extraNodeFlags;
+  ]
+  ++ cfg.extraNodeFlags;
   # --allow-child-process: the launcher forks the bot processes (src/launcher.ts doesn't pass
   # it on to them). No eval()/new Function() for any of them (Postgres; better-sqlite3 would
   # need it).
-  launcherFlags = optional cfg.nodePermission "--allow-child-process"
-    ++ [ "--disallow-code-generation-from-strings" ];
+  launcherFlags = optional cfg.nodePermission "--allow-child-process" ++ [
+    "--disallow-code-generation-from-strings"
+  ];
 
   # listing/<site> files become credentials `listing_<site>` (systemd loads every file in
   # the directory, so missing ones are simply absent)
@@ -83,23 +104,37 @@ let
     "--disable-proto=delete"
     "--disallow-code-generation-from-strings"
     "--enable-source-maps"
-  ] ++ optionals cfg.nodePermission [
+  ]
+  ++ optionals cfg.nodePermission [
     "--permission"
     "--allow-fs-read=${app}"
     "--allow-fs-read=%d"
   ];
-  edgeSockets = [ "interpunct-edge-rest.socket" "interpunct-edge-gateway.socket" ];
+  edgeSockets = [
+    "interpunct-edge-rest.socket"
+    "interpunct-edge-gateway.socket"
+  ];
 
-  backupSecrets = [ cfg.backup.passwordFile ]
-    ++ optional (cfg.backup.environmentFile != null) cfg.backup.environmentFile
-    ++ optional (cfg.backup.rcloneConfigFile != null) cfg.backup.rcloneConfigFile;
-  secretPaths = [ cfg.tokenFile cfg.listingTokensDir cfg.heartbeat.urlFile ] ++ backupSecrets;
+  backupSecrets = [
+    cfg.backup.passwordFile
+  ]
+  ++ optional (cfg.backup.environmentFile != null) cfg.backup.environmentFile
+  ++ optional (cfg.backup.rcloneConfigFile != null) cfg.backup.rcloneConfigFile;
+  secretPaths = [
+    cfg.tokenFile
+    cfg.listingTokensDir
+    cfg.heartbeat.urlFile
+  ]
+  ++ backupSecrets;
 
   hardening = commonHardening // {
     DynamicUser = true;
     User = "interpunct";
     Group = "interpunct";
-    StateDirectory = [ "interpunct" "interpunct/logs" ];
+    StateDirectory = [
+      "interpunct"
+      "interpunct/logs"
+    ];
     StateDirectoryMode = "0700";
     WorkingDirectory = stateDir;
   };
@@ -128,9 +163,17 @@ let
     RestrictSUIDSGID = true;
     RemoveIPC = true;
     LockPersonality = true;
-    RestrictAddressFamilies = [ "AF_UNIX" "AF_INET" "AF_INET6" ];
+    RestrictAddressFamilies = [
+      "AF_UNIX"
+      "AF_INET"
+      "AF_INET6"
+    ];
     SystemCallArchitectures = "native";
-    SystemCallFilter = [ "@system-service" "~@privileged" "~@resources" ];
+    SystemCallFilter = [
+      "@system-service"
+      "~@privileged"
+      "~@resources"
+    ];
     # V8's JIT needs writable+executable memory, so MemoryDenyWriteExecute stays off.
     # Return EPERM instead of killing the process for a filtered call (libuv/V8 probe some
     # calls, e.g. io_uring and setrlimit, and fall back).
@@ -163,12 +206,20 @@ in
     };
 
     errorReporting = mkOption {
-      type = types.nullOr (types.submodule {
-        options = {
-          server = mkOption { type = types.str; description = "Guild id."; };
-          channel = mkOption { type = types.str; description = "Channel id for error reports."; };
-        };
-      });
+      type = types.nullOr (
+        types.submodule {
+          options = {
+            server = mkOption {
+              type = types.str;
+              description = "Guild id.";
+            };
+            channel = mkOption {
+              type = types.str;
+              description = "Channel id for error reports.";
+            };
+          };
+        }
+      );
       default = null;
       description = "Where the bot posts internal errors.";
     };
@@ -372,7 +423,11 @@ in
       };
       timerConfig = mkOption {
         type = types.attrsOf types.anything;
-        default = { OnCalendar = "03:17"; RandomizedDelaySec = "30m"; Persistent = true; };
+        default = {
+          OnCalendar = "03:17";
+          RandomizedDelaySec = "30m";
+          Persistent = true;
+        };
         description = "When to back up.";
       };
       pruneOpts = mkOption {
@@ -380,204 +435,254 @@ in
         # owner decision: daily backups kept 60 days. Grouped by path and tag, not host, so
         # snapshots taken under an earlier hostname (e.g. after a host rename)
         # are pruned with the rest instead of being kept forever as their own group.
-        default = [ "--keep-daily 60" "--group-by paths,tags" ];
+        default = [
+          "--keep-daily 60"
+          "--group-by paths,tags"
+        ];
         description = "restic forget options (retention).";
       };
     };
   };
 
-  config = mkIf cfg.enable (lib.mkMerge [
-    {
-      assertions = map (p: {
-        assertion = !(lib.hasPrefix builtins.storeDir p);
-        message = "services.interpunct: secret path ${p} is in the Nix store (world-readable). Use a path on the server's disk, e.g. under ${cfg.secretsDir}.";
-      }) secretPaths;
+  config = mkIf cfg.enable (
+    lib.mkMerge [
+      {
+        assertions = map (p: {
+          assertion = !(lib.hasPrefix builtins.storeDir p);
+          message = "services.interpunct: secret path ${p} is in the Nix store (world-readable). Use a path on the server's disk, e.g. under ${cfg.secretsDir}.";
+        }) secretPaths;
 
-      systemd.tmpfiles.rules = [
-        "d ${cfg.secretsDir} 0700 root root -"
-        "d ${cfg.listingTokensDir} 0700 root root -"
-      ];
+        systemd.tmpfiles.rules = [
+          "d ${cfg.secretsDir} 0700 root root -"
+          "d ${cfg.listingTokensDir} 0700 root root -"
+        ];
 
-      systemd.services.interpunct = {
-        description = "inter·punct Discord bot (behind interpunct-edge, without the token)";
-        wantedBy = [ "multi-user.target" ];
-        wants = [ "network-online.target" ];
-        after = [ "network-online.target" ] ++ optional cfg.database.createLocally "postgresql.target"
+        systemd.services.interpunct = {
+          description = "inter·punct Discord bot (behind interpunct-edge, without the token)";
+          wantedBy = [ "multi-user.target" ];
+          wants = [ "network-online.target" ];
+          after = [
+            "network-online.target"
+          ]
+          ++ optional cfg.database.createLocally "postgresql.target"
           ++ edgeSockets;
-        requires = optional cfg.database.createLocally "postgresql.target" ++ edgeSockets;
-        startLimitIntervalSec = 0; # keep retrying (Discord or DB outages)
+          requires = optional cfg.database.createLocally "postgresql.target" ++ edgeSockets;
+          startLimitIntervalSec = 0; # keep retrying (Discord or DB outages)
 
-        environment = {
-          NODE_ENV = cfg.nodeEnv;
-          INTERPUNCT_CONFIG_FILE = "${settingsFile}";
-          INTERPUNCT_STATE_DIR = stateDir;
-          INTERPUNCT_PG_SOCKET_DIR = cfg.database.socketDir;
-          INTERPUNCT_PG_DATABASE = cfg.database.name;
-          INTERPUNCT_HEARTBEAT = "1";
-          INTERPUNCT_EDGE_SOCKET_DIR = edgeSocketDir;
-          INTERPUNCT_BOT_PROCESSES = toString cfg.edge.botProcesses;
-        } // lib.optionalAttrs (cfg.metricsPort != null) {
-          INTERPUNCT_METRICS_PORT = toString cfg.metricsPort;
-        } // cfg.environment;
+          environment = {
+            NODE_ENV = cfg.nodeEnv;
+            INTERPUNCT_CONFIG_FILE = "${settingsFile}";
+            INTERPUNCT_STATE_DIR = stateDir;
+            INTERPUNCT_PG_SOCKET_DIR = cfg.database.socketDir;
+            INTERPUNCT_PG_DATABASE = cfg.database.name;
+            INTERPUNCT_HEARTBEAT = "1";
+            INTERPUNCT_EDGE_SOCKET_DIR = edgeSocketDir;
+            INTERPUNCT_BOT_PROCESSES = toString cfg.edge.botProcesses;
+          }
+          // lib.optionalAttrs (cfg.metricsPort != null) {
+            INTERPUNCT_METRICS_PORT = toString cfg.metricsPort;
+          }
+          // cfg.environment;
 
-        serviceConfig = hardening // {
-          Type = "exec";
-          LoadCredential = credentials;
-          ExecStartPre = "${node} ${lib.escapeShellArgs nodeFlags} ${app}/built/src/migrate.js";
-          ExecStart = "${node} ${lib.escapeShellArgs (nodeFlags ++ launcherFlags)} ${app}/built/src/launcher.js";
-          Restart = "always";
-          RestartSec = 10;
-          TimeoutStartSec = "5min"; # migrations
-          TimeoutStopSec = 30;
-          # the launcher and the bot processes; a crashed bot process is restarted by the launcher
-          KillMode = "control-group";
-          # may connect to the edge's sockets
-          SupplementaryGroups = [ "interpunct-edge-clients" ];
-        } // lib.optionalAttrs (cfg.memoryMax != null) { MemoryMax = cfg.memoryMax; };
-      };
-    }
-
-    {
-      users.groups.interpunct-edge-clients = { };
-
-      systemd.sockets = lib.genAttrs [ "interpunct-edge-rest" "interpunct-edge-gateway" ] (name: {
-        description = "inter·punct edge socket (${lib.removePrefix "interpunct-edge-" name})";
-        wantedBy = [ "sockets.target" ];
-        listenStreams = [ "${edgeSocketDir}/${lib.removePrefix "interpunct-edge-" name}.sock" ];
-        socketConfig = {
-          Service = "interpunct-edge.service";
-          FileDescriptorName = lib.removePrefix "interpunct-edge-" name;
-          SocketUser = "root";
-          SocketGroup = "interpunct-edge-clients";
-          SocketMode = "0660";
-          DirectoryMode = "0755";
+          serviceConfig =
+            hardening
+            // {
+              Type = "exec";
+              LoadCredential = credentials;
+              ExecStartPre = "${node} ${lib.escapeShellArgs nodeFlags} ${app}/built/src/migrate.js";
+              ExecStart = "${node} ${
+                lib.escapeShellArgs (nodeFlags ++ launcherFlags)
+              } ${app}/built/src/launcher.js";
+              Restart = "always";
+              RestartSec = 10;
+              TimeoutStartSec = "5min"; # migrations
+              TimeoutStopSec = 30;
+              # the launcher and the bot processes; a crashed bot process is restarted by the launcher
+              KillMode = "control-group";
+              # may connect to the edge's sockets
+              SupplementaryGroups = [ "interpunct-edge-clients" ];
+            }
+            // lib.optionalAttrs (cfg.memoryMax != null) { MemoryMax = cfg.memoryMax; };
         };
-      });
+      }
 
-      systemd.services.interpunct-edge = {
-        description = "inter·punct edge: the token, the gateway shards and the REST policy";
-        wantedBy = [ "multi-user.target" ];
-        wants = [ "network-online.target" ];
-        after = [ "network-online.target" ] ++ edgeSockets;
-        requires = edgeSockets;
-        startLimitIntervalSec = 0;
-        environment = {
-          NODE_ENV = cfg.nodeEnv;
-          INTERPUNCT_EDGE_MENTION_CAP = toString cfg.edge.mentionCap;
-        } // lib.optionalAttrs (cfg.edge.metricsPort != null) {
-          INTERPUNCT_EDGE_METRICS_PORT = toString cfg.edge.metricsPort;
-        } // lib.optionalAttrs (cfg.edge.totalShards != null) {
-          INTERPUNCT_TOTAL_SHARDS = toString cfg.edge.totalShards;
-        } // lib.optionalAttrs (cfg.environment ? DISCORD_API_URL) {
-          inherit (cfg.environment) DISCORD_API_URL;
+      {
+        users.groups.interpunct-edge-clients = { };
+
+        systemd.sockets = lib.genAttrs [ "interpunct-edge-rest" "interpunct-edge-gateway" ] (name: {
+          description = "inter·punct edge socket (${lib.removePrefix "interpunct-edge-" name})";
+          wantedBy = [ "sockets.target" ];
+          listenStreams = [ "${edgeSocketDir}/${lib.removePrefix "interpunct-edge-" name}.sock" ];
+          socketConfig = {
+            Service = "interpunct-edge.service";
+            FileDescriptorName = lib.removePrefix "interpunct-edge-" name;
+            SocketUser = "root";
+            SocketGroup = "interpunct-edge-clients";
+            SocketMode = "0660";
+            DirectoryMode = "0755";
+          };
+        });
+
+        systemd.services.interpunct-edge = {
+          description = "inter·punct edge: the token, the gateway shards and the REST policy";
+          wantedBy = [ "multi-user.target" ];
+          wants = [ "network-online.target" ];
+          after = [ "network-online.target" ] ++ edgeSockets;
+          requires = edgeSockets;
+          startLimitIntervalSec = 0;
+          environment = {
+            NODE_ENV = cfg.nodeEnv;
+            INTERPUNCT_EDGE_MENTION_CAP = toString cfg.edge.mentionCap;
+          }
+          // lib.optionalAttrs (cfg.edge.metricsPort != null) {
+            INTERPUNCT_EDGE_METRICS_PORT = toString cfg.edge.metricsPort;
+          }
+          // lib.optionalAttrs (cfg.edge.totalShards != null) {
+            INTERPUNCT_TOTAL_SHARDS = toString cfg.edge.totalShards;
+          }
+          // lib.optionalAttrs (cfg.environment ? DISCORD_API_URL) {
+            inherit (cfg.environment) DISCORD_API_URL;
+          };
+          serviceConfig = commonHardening // {
+            Type = "exec";
+            DynamicUser = true;
+            User = "interpunct-edge";
+            Group = "interpunct-edge";
+            WorkingDirectory = "/";
+            LoadCredential = [ "token:${cfg.tokenFile}" ];
+            ExecStart = "${node} ${lib.escapeShellArgs edgeNodeFlags} ${app}/built/src/edge/main.js";
+            Restart = "always";
+            RestartSec = 5;
+            TimeoutStopSec = 15;
+            MemoryMax = "1G";
+          };
         };
-        serviceConfig = commonHardening // {
-          Type = "exec";
-          DynamicUser = true;
-          User = "interpunct-edge";
-          Group = "interpunct-edge";
-          WorkingDirectory = "/";
-          LoadCredential = [ "token:${cfg.tokenFile}" ];
-          ExecStart = "${node} ${lib.escapeShellArgs edgeNodeFlags} ${app}/built/src/edge/main.js";
-          Restart = "always";
-          RestartSec = 5;
-          TimeoutStopSec = 15;
-          MemoryMax = "1G";
+      }
+
+      (mkIf cfg.database.createLocally {
+        services.postgresql = {
+          enable = true;
+          ensureDatabases = [ cfg.database.name ];
+          ensureUsers = [
+            {
+              name = "interpunct";
+              ensureDBOwnership = cfg.database.name == "interpunct";
+            }
+          ];
+          # unix socket only; NixOS's default pg_hba.conf has `local all all peer`
+          # (the OS user must match the role, no passwords)
+          enableTCPIP = false;
         };
-      };
-    }
+        assertions = [
+          {
+            assertion = cfg.database.name == "interpunct";
+            message = "services.interpunct.database.name must be `interpunct` with createLocally (ensureDBOwnership needs the role's name).";
+          }
+        ];
+      })
 
-    (mkIf cfg.database.createLocally {
-      services.postgresql = {
-        enable = true;
-        ensureDatabases = [ cfg.database.name ];
-        ensureUsers = [{
-          name = "interpunct";
-          ensureDBOwnership = cfg.database.name == "interpunct";
-        }];
-        # unix socket only; NixOS's default pg_hba.conf has `local all all peer`
-        # (the OS user must match the role, no passwords)
-        enableTCPIP = false;
-      };
-      assertions = [{
-        assertion = cfg.database.name == "interpunct";
-        message = "services.interpunct.database.name must be `interpunct` with createLocally (ensureDBOwnership needs the role's name).";
-      }];
-    })
-
-    (mkIf cfg.heartbeat.enable {
-      systemd.services.interpunct-heartbeat = {
-        description = "inter·punct uptime ping";
-        after = [ "interpunct.service" ];
-        # no URL configured: skip (the unit shows as "condition failed", not as an error)
-        unitConfig.ConditionPathExists = cfg.heartbeat.urlFile;
-        path = [ pkgs.curl pkgs.coreutils ];
-        script = ''
-          url=$(cat "$CREDENTIALS_DIRECTORY/url")
-          now=$(date +%s)
-          bad=""
-          # the bot writes the shard count it got from the edge
-          n=$(cat ${stateDir}/heartbeat/shard-count 2>/dev/null || echo 1)
-          for i in $(seq 0 $(( n - 1 ))); do
-            f=${stateDir}/heartbeat/shard-$i
-            if [ ! -f "$f" ]; then bad="$bad shard $i: no heartbeat;"; continue; fi
-            age=$(( now - $(stat -c %Y "$f") ))
-            if [ "$age" -gt ${toString cfg.heartbeat.maxAge} ]; then bad="$bad shard $i: ''${age}s old;"; fi
-          done
-          if [ -z "$bad" ]; then
-            curl -fsS -m 10 --retry 3 -o /dev/null "$url"
-          else
-            echo "unhealthy: $bad"
-            curl -fsS -m 10 --retry 3 -o /dev/null --data-raw "$bad" "$url/fail"
-          fi
-        '';
-        serviceConfig = {
-          Type = "oneshot";
-          # same dynamic user and state directory as the bot, read-only use
-          DynamicUser = true;
-          User = "interpunct";
-          Group = "interpunct";
-          StateDirectory = "interpunct";
-          LoadCredential = [ "url:${cfg.heartbeat.urlFile}" ];
-          NoNewPrivileges = true;
-          CapabilityBoundingSet = "";
-          ProtectSystem = "strict";
-          ProtectHome = true;
-          PrivateTmp = true;
-          PrivateDevices = true;
-          RestrictAddressFamilies = [ "AF_UNIX" "AF_INET" "AF_INET6" ];
-          SystemCallFilter = [ "@system-service" "~@privileged" ];
+      (mkIf cfg.heartbeat.enable {
+        systemd.services.interpunct-heartbeat = {
+          description = "inter·punct uptime ping";
+          after = [ "interpunct.service" ];
+          # no URL configured: skip (the unit shows as "condition failed", not as an error)
+          unitConfig.ConditionPathExists = cfg.heartbeat.urlFile;
+          path = [
+            pkgs.curl
+            pkgs.coreutils
+          ];
+          script = ''
+            url=$(cat "$CREDENTIALS_DIRECTORY/url")
+            now=$(date +%s)
+            bad=""
+            # the bot writes the shard count it got from the edge
+            n=$(cat ${stateDir}/heartbeat/shard-count 2>/dev/null || echo 1)
+            for i in $(seq 0 $(( n - 1 ))); do
+              f=${stateDir}/heartbeat/shard-$i
+              if [ ! -f "$f" ]; then bad="$bad shard $i: no heartbeat;"; continue; fi
+              age=$(( now - $(stat -c %Y "$f") ))
+              if [ "$age" -gt ${toString cfg.heartbeat.maxAge} ]; then bad="$bad shard $i: ''${age}s old;"; fi
+            done
+            if [ -z "$bad" ]; then
+              curl -fsS -m 10 --retry 3 -o /dev/null "$url"
+            else
+              echo "unhealthy: $bad"
+              curl -fsS -m 10 --retry 3 -o /dev/null --data-raw "$bad" "$url/fail"
+            fi
+          '';
+          serviceConfig = {
+            Type = "oneshot";
+            # same dynamic user and state directory as the bot, read-only use
+            DynamicUser = true;
+            User = "interpunct";
+            Group = "interpunct";
+            StateDirectory = "interpunct";
+            LoadCredential = [ "url:${cfg.heartbeat.urlFile}" ];
+            NoNewPrivileges = true;
+            CapabilityBoundingSet = "";
+            ProtectSystem = "strict";
+            ProtectHome = true;
+            PrivateTmp = true;
+            PrivateDevices = true;
+            RestrictAddressFamilies = [
+              "AF_UNIX"
+              "AF_INET"
+              "AF_INET6"
+            ];
+            SystemCallFilter = [
+              "@system-service"
+              "~@privileged"
+            ];
+          };
         };
-      };
-      systemd.timers.interpunct-heartbeat = {
-        wantedBy = [ "timers.target" ];
-        timerConfig = { OnBootSec = "3min"; OnUnitActiveSec = "1min"; AccuracySec = "10s"; };
-      };
-    })
+        systemd.timers.interpunct-heartbeat = {
+          wantedBy = [ "timers.target" ];
+          timerConfig = {
+            OnBootSec = "3min";
+            OnUnitActiveSec = "1min";
+            AccuracySec = "10s";
+          };
+        };
+      })
 
-    (mkIf cfg.backup.enable {
-      services.restic.backups.interpunct-db = {
-        # root, because the secrets are root-only; pg_dump itself runs as postgres
-        user = "root";
-        initialize = true;
-        inherit (cfg.backup) repository passwordFile environmentFile rcloneConfigFile timerConfig pruneOpts;
-        command = [
-          "${pkgs.util-linux}/bin/runuser" "-u" "postgres" "--"
-          "${config.services.postgresql.package}/bin/pg_dump"
-          "--format=custom"
-          "--host=${cfg.database.socketDir}"
-        ] ++ map (t: "--exclude-table-data=${t}") cfg.backup.excludeTableData
+      (mkIf cfg.backup.enable {
+        services.restic.backups.interpunct-db = {
+          # root, because the secrets are root-only; pg_dump itself runs as postgres
+          user = "root";
+          initialize = true;
+          inherit (cfg.backup)
+            repository
+            passwordFile
+            environmentFile
+            rcloneConfigFile
+            timerConfig
+            pruneOpts
+            ;
+          command = [
+            "${pkgs.util-linux}/bin/runuser"
+            "-u"
+            "postgres"
+            "--"
+            "${config.services.postgresql.package}/bin/pg_dump"
+            "--format=custom"
+            "--host=${cfg.database.socketDir}"
+          ]
+          ++ map (t: "--exclude-table-data=${t}") cfg.backup.excludeTableData
           ++ [ cfg.database.name ];
-        extraBackupArgs = [ "--stdin-filename=${cfg.database.name}.dump" "--tag=pg_dump" ];
-        # `restic-interpunct-db snapshots` etc. for root
-        createWrapper = true;
-      };
-      systemd.services.restic-backups-interpunct-db = {
-        after = [ "postgresql.target" ];
-        requires = [ "postgresql.target" ];
-        # no password file yet: skip instead of failing
-        unitConfig.ConditionPathExists = backupSecrets;
-      };
-    })
-  ]);
+          extraBackupArgs = [
+            "--stdin-filename=${cfg.database.name}.dump"
+            "--tag=pg_dump"
+          ];
+          # `restic-interpunct-db snapshots` etc. for root
+          createWrapper = true;
+        };
+        systemd.services.restic-backups-interpunct-db = {
+          after = [ "postgresql.target" ];
+          requires = [ "postgresql.target" ];
+          # no password file yet: skip instead of failing
+          unitConfig.ConditionPathExists = backupSecrets;
+        };
+      })
+    ]
+  );
 }

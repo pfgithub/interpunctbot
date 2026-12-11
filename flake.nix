@@ -7,7 +7,8 @@
     nixpkgs.url = "https://channels.nixos.org/nixos-26.11/nixexprs.tar.xz";
   };
 
-  outputs = { self, nixpkgs }:
+  outputs =
+    { self, nixpkgs }:
     let
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
@@ -23,7 +24,8 @@
         interpunct = { lib, pkgs, ... }: {
           imports = [ ./nix/module.nix ];
           services.interpunct.package =
-            lib.mkDefault self.packages.${pkgs.stdenv.hostPlatform.system}.interpunct;
+            lib.mkDefault
+              self.packages.${pkgs.stdenv.hostPlatform.system}.interpunct;
         };
         default = self.nixosModules.interpunct;
         # Prometheus, exporters, Alertmanager, Grafana behind a key in Caddy (Phase 4)
@@ -48,8 +50,9 @@
         package = self.packages.${system}.interpunct;
         website = self.packages.${system}.website;
         # Evaluates the whole host configuration (catches option/type errors without building it).
-        host = pkgs.writeText "interpunct-host-toplevel"
-          (builtins.unsafeDiscardStringContext self.nixosConfigurations.interpunct.config.system.build.toplevel.drvPath);
+        host = pkgs.writeText "interpunct-host-toplevel" (
+          builtins.unsafeDiscardStringContext self.nixosConfigurations.interpunct.config.system.build.toplevel.drvPath
+        );
         # Boots the module (the edge with the token, two bot processes behind it) with Postgres
         # in a VM against the fake Discord. Needs KVM (on machines without it:
         # --option system-features "nixos-test kvm" falls back to slow TCG emulation).
@@ -57,12 +60,14 @@
         # Grafana behind Caddy's key gate, Prometheus and the exporters (nix/tests/monitoring.nix)
         vm-monitoring = pkgs.testers.runNixOSTest (import ./nix/tests/monitoring.nix { inherit self; });
         # The alert rules parse and fire when they should (nix/monitoring/alerts.test.yml).
-        monitoring-rules = pkgs.runCommand "interpunct-alert-rules" { nativeBuildInputs = [ pkgs.prometheus.cli ]; } ''
-          cp ${./nix/monitoring}/alerts.yml ${./nix/monitoring}/alerts.test.yml .
-          promtool check rules alerts.yml
-          promtool test rules alerts.test.yml
-          touch $out
-        '';
+        monitoring-rules =
+          pkgs.runCommand "interpunct-alert-rules" { nativeBuildInputs = [ pkgs.prometheus.cli ]; }
+            ''
+              cp ${./nix/monitoring}/alerts.yml ${./nix/monitoring}/alerts.test.yml .
+              promtool check rules alerts.yml
+              promtool test rules alerts.test.yml
+              touch $out
+            '';
         # The GitHub Actions deploy's server side (nix/deploy.nix): a deploy over SSH with the
         # forced command, a failing one rolled back, overlapping ones refused. Same KVM note.
         deploy = pkgs.testers.runNixOSTest (import ./nix/tests/deploy.nix { inherit self; });

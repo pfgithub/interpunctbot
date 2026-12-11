@@ -8,6 +8,6 @@
     matchConfig.Name = "eth0 en*";
     networkConfig.DHCP = "ipv4";
     address = [ "2a01:4f9:c018:48ee::1/64" ];
-    routes = [{ Gateway = "fe80::1"; }];
+    routes = [ { Gateway = "fe80::1"; } ];
   };
 }

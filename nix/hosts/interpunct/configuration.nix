@@ -19,7 +19,10 @@ in
   # while they're missing.
   services.interpunct = {
     enable = true;
-    owners = [ "341076015663153153" "636062961995218944" ];
+    owners = [
+      "341076015663153153"
+      "636062961995218944"
+    ];
     # errorReporting = { server = "PLACEHOLDER_GUILD_ID"; channel = "PLACEHOLDER_CHANNEL_ID"; };
     # slashCommandServer = "PLACEHOLDER_GUILD_ID";
     # The edge (interpunct-edge.service) has the token and runs the shards, as many as Discord
@@ -102,17 +105,29 @@ in
     enable = false;
     flake = "git+https://github.com/pfgithub/interpunctbot?ref=production#interpunct";
     flags = [
-      "--override-input" "nixpkgs" "https://channels.nixos.org/nixos-26.11/nixexprs.tar.xz"
+      "--override-input"
+      "nixpkgs"
+      "https://channels.nixos.org/nixos-26.11/nixexprs.tar.xz"
       "--no-write-lock-file"
     ];
     dates = "04:40";
     randomizedDelaySec = "30min";
     allowReboot = true; # only when the kernel/initrd changed
-    rebootWindow = { lower = "04:00"; upper = "06:00"; };
+    rebootWindow = {
+      lower = "04:00";
+      upper = "06:00";
+    };
   };
-  nix.gc = { automatic = true; dates = "weekly"; options = "--delete-older-than 30d"; };
+  nix.gc = {
+    automatic = true;
+    dates = "weekly";
+    options = "--delete-older-than 30d";
+  };
   nix.settings = {
-    experimental-features = [ "nix-command" "flakes" ];
+    experimental-features = [
+      "nix-command"
+      "flakes"
+    ];
     auto-optimise-store = true;
   };
 
@@ -121,10 +136,22 @@ in
     SystemMaxUse = "2G";
     MaxRetentionSec = "1month";
   };
-  zramSwap = { enable = true; memoryPercent = 50; };
-  swapDevices = [{ device = "/var/lib/swapfile"; size = 4096; }];
+  zramSwap = {
+    enable = true;
+    memoryPercent = 50;
+  };
+  swapDevices = [
+    {
+      device = "/var/lib/swapfile";
+      size = 4096;
+    }
+  ];
 
   # nothing else runs here; keep the base system small
   documentation.enable = false;
-  environment.systemPackages = with pkgs; [ htop curl config.services.postgresql.package ];
+  environment.systemPackages = with pkgs; [
+    htop
+    curl
+    config.services.postgresql.package
+  ];
 }

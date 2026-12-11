@@ -97,7 +97,11 @@ in
       ''}";
     };
 
-    environment.systemPackages = [ config.services.postgresql.package pkgs.python3 pkgs.util-linux ];
+    environment.systemPackages = [
+      config.services.postgresql.package
+      pkgs.python3
+      pkgs.util-linux
+    ];
   };
 
   testScript = ''

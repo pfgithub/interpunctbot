@@ -5,7 +5,13 @@
 #         (tests/scenarios/docs-examples.test.ts) and generate the pages from its code
 #   site: Astro + Pagefind over website/ with those generated files
 # Generated files are never committed; they only exist in builds.
-{ lib, buildNpmPackage, nodejs_24, python3, interpunct }:
+{
+  lib,
+  buildNpmPackage,
+  nodejs_24,
+  python3,
+  interpunct,
+}:
 
 let
   fs = lib.fileset;
@@ -66,13 +72,15 @@ buildNpmPackage {
 
   src = fs.toSource {
     root = ../website;
-    fileset = fs.difference ../website (fs.unions [
-      (fs.maybeMissing ../website/node_modules)
-      (fs.maybeMissing ../website/dist)
-      (fs.maybeMissing ../website/.astro)
-      (fs.maybeMissing ../website/src/content/generated)
-      (fs.maybeMissing ../website/src/generated)
-    ]);
+    fileset = fs.difference ../website (
+      fs.unions [
+        (fs.maybeMissing ../website/node_modules)
+        (fs.maybeMissing ../website/dist)
+        (fs.maybeMissing ../website/.astro)
+        (fs.maybeMissing ../website/src/content/generated)
+        (fs.maybeMissing ../website/src/generated)
+      ]
+    );
   };
 
   nodejs = nodejs_24;

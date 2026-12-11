@@ -30,7 +30,10 @@ in
   name = "interpunct-deploy";
 
   nodes.machine = {
-    imports = [ self.nixosModules.interpunct ../deploy.nix ];
+    imports = [
+      self.nixosModules.interpunct
+      ../deploy.nix
+    ];
 
     virtualisation.memorySize = 2048;
     virtualisation.cores = 2;
