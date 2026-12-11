@@ -52,6 +52,7 @@ import { isElementRoute, type Route } from "./routes";
 import { usageName } from "./usage";
 import type { UsageResult } from "../../usage";
 import { log } from "../../log";
+import { logCommand } from "../../lib/errors";
 import { ownGet } from "../../lib/safekeys";
 
 /**
@@ -182,7 +183,7 @@ export async function handleInteraction(
 		: undefined;
 	const channelId = interactionChannelId(i);
 	if (i.type === d.InteractionType.ApplicationCommandAutocomplete) {
-		if (target.kind !== "slash") return; // no answer, as for the old commands
+		if (target.kind !== "slash") return; // only slash commands get suggestions
 		const ctx = makeCtx(runtime, {
 			surface: "slash",
 			guildId: handlerGuildId(i, target),
@@ -217,9 +218,11 @@ export async function handleInteraction(
 				: "component";
 	const [kind, name] = usageOf(target, surface);
 	runtime.usage.invocation(kind, name, guildId);
-	// the old dispatcher's line (index.ts logCommand): ids and the route, never content
-	log.info(
-		`[cmd] guild=${guildId || "DM"} channel=${channelId ?? "-"} user=${userId || "-"} route=${JSON.stringify(target.kind === "slash" ? "/" + target.path.join(" ") : "@" + i.type)}`,
+	logCommand(
+		guildId,
+		channelId,
+		userId || undefined,
+		target.kind === "slash" ? "/" + target.path.join(" ") : "@" + i.type,
 	);
 	responder.startAutoDefer();
 	const send = (r: Response, style: ErrorStyle = "router") =>
@@ -230,7 +233,7 @@ export async function handleInteraction(
 			channelId === undefined ||
 			(guildId === undefined && !offeredOutsideBotGuilds(target))
 		) {
-			// the old commands' answer too; a command that opts into DMs runs there
+			// a command that opts into DMs (or user installs) runs there
 			await responder.sendRaw(ephemeral("× DMs not supported."));
 			result = "ok";
 		} else {
@@ -264,8 +267,13 @@ export async function handleInteraction(
 			route: name,
 			error_code: code,
 		});
-		await responder.sendRaw(ephemeral(INTERACTION_INTERNAL_ERROR));
 		result = "error";
+		// the error is reported; the reply failing too mustn't skip the count and finish()
+		await responder
+			.sendRaw(ephemeral(INTERACTION_INTERNAL_ERROR))
+			.catch((e2: unknown) =>
+				log.warn("interaction: the error reply failed", { err: e2 }),
+			);
 	}
 	runtime.usage.result(kind, name, result, guildId);
 	await responder.finish();
@@ -416,7 +424,7 @@ async function run(
 			},
 			style,
 		);
-		return "ok"; // counted as the old dispatcher counted it
+		return "ok"; // answered: not a failure of the command
 	}
 	if (target.kind === "menu") {
 		await send(
@@ -545,7 +553,7 @@ async function sendResponse(
 				throw new Error("onSent: only text command replies have it");
 			if (r.deleteAfter !== undefined)
 				throw new Error("deleteAfter is for text command replies");
-			// a tone puts its marker before the text, as Info.success / warn did
+			// a tone puts its marker before the text
 			const shown = r.tone
 				? prefixView(r.message, raw(MARKERS[r.tone][0] + " "))
 				: r.message;
