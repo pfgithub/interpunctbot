@@ -405,3 +405,94 @@ describe("games on the wire", () => {
 		expect(t.discord.redact(r)).toMatchSnapshot();
 	});
 });
+
+describe("the game commands' text forms", () => {
+	const t = useBot();
+
+	function setup() {
+		const guild = t.discord.createGuild();
+		const general = guild.addChannel("general");
+		const alice = t.discord.makeUser("alice");
+		guild.addMember(alice);
+		t.discord.deliverGuild(guild);
+		return { guild, general, alice, owner: guild.owner };
+	}
+
+	/** The bot's messages for each command (redacted contents; `<board>` for a game). */
+	async function replies(
+		channel: FakeChannel,
+		user: FakeUser,
+		cmds: string[],
+	): Promise<Record<string, string>> {
+		const out: Record<string, string> = {};
+		for (const cmd of cmds) {
+			const mark = t.discord.mark();
+			t.discord.userSends(channel, user, cmd);
+			const call = await t.discord.waitForBotMessage(channel, {
+				after: mark,
+			});
+			out[cmd] = call.body.components?.length
+				? "<board>"
+				: t.discord.redact(call.body.content);
+		}
+		return out;
+	}
+
+	const GAMES = [
+		"tictactoe",
+		"circlegame",
+		"papersoccer",
+		"ultimatetictactoe",
+		"infinitetictactoe",
+		"connect4",
+		"checkers",
+		"calculator",
+		"battleship",
+		"goi",
+		"spooky",
+		"help2",
+	];
+
+	it("with words after the name", async () => {
+		const s = setup();
+		expect(
+			await replies(
+				s.general,
+				s.alice,
+				GAMES.map((g) => `ip!${g} extra words`),
+			),
+		).toMatchSnapshot();
+	});
+
+	it("with fun turned off", async () => {
+		const s = setup();
+		await replies(s.general, s.owner, ["ip!fun disable"]);
+		expect(
+			await replies(s.general, s.alice, [
+				...GAMES.map((g) => `ip!${g}`),
+				"ip!trivia",
+				"ip!randomword",
+			]),
+		).toMatchSnapshot();
+	});
+
+	it("in DMs (their buttons answer that DMs aren't supported)", async () => {
+		const s = setup();
+		const dm = t.discord.dmChannelFor(s.alice);
+		expect(await replies(dm, s.alice, GAMES)).toMatchSnapshot();
+	});
+
+	it("/play with fun turned off", async () => {
+		const s = setup();
+		await replies(s.general, s.owner, ["ip!fun disable"]);
+		const out: Record<string, unknown> = {};
+		for (const game of ["tictactoe", "trivia", "randomword", "goi"]) {
+			const ix = t.discord.slashCommand(s.general, s.alice, "play", [
+				{ type: 1, name: game, options: [] },
+			]);
+			const r = await t.discord.waitForInteractionResponse(ix);
+			out[game] = t.discord.redact(r.data?.content);
+		}
+		expect(out).toMatchSnapshot();
+	});
+});

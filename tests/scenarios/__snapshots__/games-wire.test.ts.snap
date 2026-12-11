@@ -8499,3 +8499,89 @@ exports[`games on the wire > ultimate tic tac toe 1`] = `
   },
 ]
 `;
+
+exports[`the game commands' text forms > /play with fun turned off 1`] = `
+{
+  "goi": "<:error:<id>> Fun is not allowed on this server.",
+  "randomword": "<:error:<id>> Fun is not allowed on this server.",
+  "tictactoe": "<:error:<id>> Fun is not allowed on this server.",
+  "trivia": "<:error:<id>> Fun is not allowed on this server.",
+}
+`;
+
+exports[`the game commands' text forms > in DMs (their buttons answer that DMs aren't supported) 1`] = `
+{
+  "battleship": "<board>",
+  "calculator": "<board>",
+  "checkers": "<board>",
+  "circlegame": "<board>",
+  "connect4": "<board>",
+  "goi": "<board>",
+  "help2": "<board>",
+  "infinitetictactoe": "<board>",
+  "papersoccer": "<board>",
+  "spooky": "<board>",
+  "tictactoe": "<board>",
+  "ultimatetictactoe": "<board>",
+}
+`;
+
+exports[`the game commands' text forms > with fun turned off 1`] = `
+{
+  "ip!battleship": "<@<user:alice>>, <:error:<id>> Fun is not allowed on this server.",
+  "ip!calculator": "<@<user:alice>>, <:error:<id>> Fun is not allowed on this server.",
+  "ip!checkers": "<@<user:alice>>, <:error:<id>> Fun is not allowed on this server.",
+  "ip!circlegame": "<@<user:alice>>, <:error:<id>> Fun is not allowed on this server.",
+  "ip!connect4": "<@<user:alice>>, <:error:<id>> Fun is not allowed on this server.",
+  "ip!goi": "<@<user:alice>>, <:error:<id>> Fun is not allowed on this server.",
+  "ip!help2": "<@<user:alice>>, <:error:<id>> Fun is not allowed on this server.",
+  "ip!infinitetictactoe": "<@<user:alice>>, <:error:<id>> Fun is not allowed on this server.",
+  "ip!papersoccer": "<@<user:alice>>, <:error:<id>> Fun is not allowed on this server.",
+  "ip!randomword": "<@<user:alice>>, <:error:<id>> Fun is not allowed on this server.",
+  "ip!spooky": "<@<user:alice>>, <:error:<id>> Fun is not allowed on this server.",
+  "ip!tictactoe": "<@<user:alice>>, <:error:<id>> Fun is not allowed on this server.",
+  "ip!trivia": "<@<user:alice>>, <:error:<id>> Fun is not allowed on this server.",
+  "ip!ultimatetictactoe": "<@<user:alice>>, <:error:<id>> Fun is not allowed on this server.",
+}
+`;
+
+exports[`the game commands' text forms > with words after the name 1`] = `
+{
+  "ip!battleship extra words": "<board>",
+  "ip!calculator extra words": "<@<user:alice>>, <:error:<id>> Usage: \`ip!calculator\`
+calculator
+> Command Help: <https://interpunct.info/help/test/calculator>
+> Error Details: <https://interpunct.info/help/test/calculator>",
+  "ip!checkers extra words": "<board>",
+  "ip!circlegame extra words": "<@<user:alice>>, <:error:<id>> Usage: \`ip!circlegame\`
+Play a game of circlegame.
+> Command Help: <https://interpunct.info/help/fun/circlegame>
+> Error Details: <https://interpunct.info/help/fun/circlegame>",
+  "ip!connect4 extra words": "<board>",
+  "ip!goi extra words": "<@<user:alice>>, <:error:<id>> Usage: \`ip!goi\`
+Play a game of Getting Over It with Bennett Foddy
+> Command Help: <https://interpunct.info/help/fun/goi>
+> Error Details: <https://interpunct.info/help/fun/goi>",
+  "ip!help2 extra words": "<@<user:alice>>, <:error:<id>> Usage: \`ip!help2\`
+help2
+> Command Help: <https://interpunct.info/help/test/help2>
+> Error Details: <https://interpunct.info/help/test/help2>",
+  "ip!infinitetictactoe extra words": "<board>",
+  "ip!papersoccer extra words": "<@<user:alice>>, <:error:<id>> Usage: \`ip!papersoccer\`
+Play a game of paper soccer.
+> Command Help: <https://interpunct.info/help/fun/papersoccer>
+> Error Details: <https://interpunct.info/help/fun/papersoccer>",
+  "ip!spooky extra words": "<@<user:alice>>, <:error:<id>> Usage: \`ip!spooky\`
+spooky
+> Command Help: <https://interpunct.info/help/test/spooky>
+> Error Details: <https://interpunct.info/help/test/spooky>",
+  "ip!tictactoe extra words": "<@<user:alice>>, <:error:<id>> Usage: \`ip!tictactoe\`
+Play a game of tic tac toe.
+> Command Help: <https://interpunct.info/help/fun/tictactoe>
+> Error Details: <https://interpunct.info/help/fun/tictactoe>",
+  "ip!ultimatetictactoe extra words": "<@<user:alice>>, <:error:<id>> Usage: \`ip!ultimatetictactoe\`
+Play a game of ultimate tic tac toe.
+> Command Help: <https://interpunct.info/help/fun/ultimatetictactoe>
+> Error Details: <https://interpunct.info/help/fun/ultimatetictactoe>",
+}
+`;
