@@ -34,8 +34,8 @@ let logSide = 0;
 const logKinds = new Set(["step", "error", "rest", "gateway", "bot"]);
 /** dismissed ephemeral messages */
 const hidden = new Set<string>();
-/** the modal on screen: "user:custom_id" */
-let modalShown = "";
+/** the modal on screen in each pane: side → "user:custom_id" */
+const modalShown = new Map<number, string>();
 /** slash command being filled in */
 let slash:
 	{ name: string; path: string[]; values: Map<string, string> } | undefined;
@@ -268,7 +268,7 @@ function renderPanes(): void {
 		panes.innerHTML = sides
 			.map(
 				(_, i) =>
-					`<section class="pane" data-side="${i}"><div class="pane-head" id="pane-head-${i}"></div><div class="messages" id="pane-${i}"></div></section>`,
+					`<section class="pane" data-side="${i}"><div class="pane-head" id="pane-head-${i}"></div><div class="messages" id="pane-${i}"></div><div class="pane-modal" id="pane-modal-${i}" hidden></div></section>`,
 			)
 			.join("");
 	}
@@ -320,8 +320,11 @@ function renderFlow(): void {
 				return `<span class="st ${k}" title="${escapeHtml(title)}">${ICON[k]}</span>`;
 			})
 			.join("");
+	const done = f.position >= f.steps.length;
+	// a line marks where the flow is: the steps above it ran, the one below it runs next
+	const divider = `<li class="divider" aria-label="next step"><span>${done ? "end" : "next"}</span></li>`;
 	draw(
-		"#flow",
+		"#flow-head",
 		`<select id="flow-select">${st.flows
 			.map(
 				(x) =>
@@ -329,28 +332,45 @@ function renderFlow(): void {
 			)
 			.join("")}</select>
 		${f.description ? `<p class="flow-description">${escapeHtml(f.description)}</p>` : ""}
-		<ol class="steps">${f.steps
-			.map(
-				(s, i) =>
-					`<li class="${i === f.position ? "current" : ""}${s.kind === "expect" ? " check" : ""}"><span class="icons">${sideIcons(i)}</span><span>${escapeHtml(s.text)}${s.note ? `<small>${escapeHtml(s.note)}</small>` : ""}</span></li>`,
-			)
-			.join("")}</ol>
-		${f.steps.length ? "" : '<p class="hint">No scripted steps: use the server as any of the users.</p>'}
-		<div class="buttons">
-			<button data-act="reset" title="A new world, back at the first step">⟲ Restart</button>
-			<button data-act="next"${f.position >= f.steps.length ? " disabled" : ""}>Next step</button>
-			${f.playing ? '<button data-act="pause">Pause</button>' : `<button data-act="play"${f.position >= f.steps.length ? " disabled" : ""}>Play</button>`}
-		</div>
-		<h3>Latency</h3>
+		${f.steps.length ? "" : '<p class="hint">No scripted steps: use the server as any of the users.</p>'}`,
+	);
+	draw(
+		"#flow-steps",
+		f.steps.length
+			? f.steps
+					.map(
+						(s, i) =>
+							`${i === f.position ? divider : ""}<li class="${i < f.position ? "ran" : ""}${s.kind === "expect" ? " check" : ""}"><span class="icons">${sideIcons(i)}</span><span>${escapeHtml(s.text)}${s.note ? `<small>${escapeHtml(s.note)}</small>` : ""}</span></li>`,
+					)
+					.join("") + (done ? divider : "")
+			: "",
+	);
+	draw(
+		"#flow-buttons",
+		`<button data-act="reset" title="A new world, back at the first step">⟲ Restart</button>
+		<button data-act="next"${done ? " disabled" : ""}>Next step</button>
+		${f.playing ? '<button data-act="pause">Pause</button>' : `<button data-act="play"${done ? " disabled" : ""}>Play</button>`}`,
+	);
+	draw(
+		"#flow-extra",
+		`<h3>Latency</h3>
 		<div class="latency"><label>REST <input id="rest-ms" type="number" min="0" value="${st.latency.restMs}"> ms</label><label>gateway <input id="gateway-ms" type="number" min="0" value="${st.latency.gatewayMs}"> ms</label><button data-act="latency">Set</button></div>
 		${st.sides.length > 1 ? `<label class="mirror"><input type="checkbox" id="mirror"${mirror ? " checked" : ""}> actions go to both sides</label>` : ""}
 		<h3>Recorded</h3>
 		<p class="hint">${st.recorded.length} step${st.recorded.length === 1 ? "" : "s"} since the world was built.</p>
 		<div class="buttons"><button data-act="copy-flow"${st.recorded.length ? "" : " disabled"}>Copy as a flow</button><button data-act="download-flow"${st.recorded.length ? "" : " disabled"}>Download</button></div>`,
 	);
-	document
-		.querySelector("#flow .steps li.current")
-		?.scrollIntoView({ block: "nearest" });
+	// keep the line in view inside the step list (only the list scrolls, not the panel)
+	const list = $("#flow-steps");
+	const line = list.querySelector<HTMLElement>("li.divider");
+	if (line) {
+		const top = line.offsetTop - list.offsetTop;
+		if (
+			top < list.scrollTop ||
+			top > list.scrollTop + list.clientHeight - 40
+		)
+			list.scrollTop = Math.max(0, top - list.clientHeight / 3);
+	}
 }
 
 function renderLog(): void {
@@ -394,24 +414,32 @@ function entities(s: SideState) {
 	};
 }
 
+/** Each pane shows its own side's modal over its messages, so both sides' modals can be
+ * compared and the flow controls stay usable. */
 function renderModalIfAny(): void {
-	const i = state!.sides.findIndex((s) => Object.hasOwn(s.modals, me));
-	const overlay = $("#modal");
-	if (i < 0) {
-		overlay.hidden = true;
-		overlay.innerHTML = "";
-		modalShown = "";
-		return;
-	}
-	const s = sideAt(i);
-	// eslint-disable-next-line local/no-proto-key-lookup -- an own key (Object.hasOwn above)
-	const modal = s.modals[me]!;
-	const key = `${me}:${modal.custom_id}`;
-	if (key === modalShown) return;
-	modalShown = key;
-	overlay.innerHTML = renderModal(modal, entities(s), ctxFor(s));
-	overlay.hidden = false;
-	overlay.querySelector<HTMLElement>("input,textarea,select")?.focus();
+	state!.sides.forEach((s, i) => {
+		const overlay = document.getElementById(`pane-modal-${i}`);
+		if (!overlay) return;
+		if (!Object.hasOwn(s.modals, me)) {
+			overlay.hidden = true;
+			overlay.innerHTML = "";
+			modalShown.delete(i);
+			return;
+		}
+		// eslint-disable-next-line local/no-proto-key-lookup -- an own key (Object.hasOwn above)
+		const modal = s.modals[me]!;
+		const key = `${me}:${modal.custom_id}`;
+		if (modalShown.get(i) === key) return;
+		modalShown.set(i, key);
+		overlay.innerHTML = renderModal(modal, entities(s), ctxFor(s));
+		overlay.hidden = false;
+		overlay.querySelector<HTMLElement>("input,textarea,select")?.focus();
+	});
+}
+
+function hideModals(): void {
+	for (const el of document.querySelectorAll<HTMLElement>(".pane-modal"))
+		el.hidden = true;
 }
 
 // ---------------------------------------------------------------- popovers
@@ -785,8 +813,8 @@ function submitModal(form: HTMLFormElement): void {
 			if (files.length) answers[key] = files;
 		} else answers[key] = el.value;
 	}
-	$("#modal").hidden = true;
-	act({ submit: answers });
+	hideModals();
+	act({ submit: answers }, sideOf(form));
 }
 
 function clickButton(el: HTMLElement): void {
@@ -822,7 +850,7 @@ document.addEventListener("click", (ev) => {
 			break;
 		case "user":
 			me = d.name!;
-			modalShown = "";
+			modalShown.clear();
 			render();
 			break;
 		case "click":
@@ -850,7 +878,7 @@ document.addEventListener("click", (ev) => {
 			el.classList.add("revealed");
 			break;
 		case "close-modal":
-			$("#modal").hidden = true;
+			hideModals();
 			send({ type: "dismiss", as: me });
 			break;
 		case "reset":
