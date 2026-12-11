@@ -10885,13 +10885,19 @@ exports[`panels on the wire > the panel editor > saving: yourself, the server, o
 [
   {
     "created_by": "<user:owner>",
-    "data": "{"rows":[],"content":"Saved panel"}",
+    "data": {
+      "content": "Saved panel",
+      "rows": [],
+    },
     "name": "mine",
     "owner_id": "<user:owner>",
   },
   {
     "created_by": "<user:owner>",
-    "data": "{"rows":[],"content":"Saved panel"}",
+    "data": {
+      "content": "Saved panel",
+      "rows": [],
+    },
     "name": "roles",
     "owner_id": "<guild:test guild>",
   },

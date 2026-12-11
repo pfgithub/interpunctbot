@@ -8,7 +8,7 @@
 // internal error codes.
 
 import { describe, expect, it } from "vitest";
-import { useBot } from "../harness/bot";
+import { dbJson, useBot } from "../harness/bot";
 import { Perm, type FakeMessage, type FakeUser } from "../harness/fake-discord";
 import { elementButton, wireSince } from "../harness/wire";
 
@@ -309,11 +309,15 @@ describe("panels on the wire", () => {
 				owner_id: string;
 				name: string;
 				created_by: string;
-				data: string;
+				data: unknown;
 			}>(
 				"select owner_id, name, created_by, data from panels order by name",
 			);
-			expect(t.discord.redact(saved)).toMatchSnapshot();
+			expect(
+				t.discord.redact(
+					saved.map((r) => ({ ...r, data: dbJson(r.data) })),
+				),
+			).toMatchSnapshot();
 		});
 
 		it("closing, and saving to the server without permission", async () => {
@@ -557,13 +561,16 @@ describe("panels on the wire", () => {
 
 		it("saving over a server panel checks again who may save there", async () => {
 			const s = setup();
+			// (the json column: text on SQLite, parsed on Postgres)
 			const stored = async () =>
-				(
-					await t.bot.query<{ data: string }>(
-						"select data from panels where owner_id = ? and name = ?",
-						[s.guild.id, "p"],
-					)
-				)[0].data;
+				dbJson<{ content?: string }>(
+					(
+						await t.bot.query<{ data: unknown }>(
+							"select data from panels where owner_id = ? and name = ?",
+							[s.guild.id, "p"],
+						)
+					)[0].data,
+				).content ?? "";
 			const ed = await text(s.general, s.mod, "ip!newpanel");
 			await press(ed, s.mod, "SAVE");
 			await typeIn(ed, s.mod, "SAVE_SERVER", "p");
