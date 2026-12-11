@@ -38,6 +38,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/depricated/settings/speedrun",
     "/help/depricated/settings/unknowncommandmessages",
     "/help/depricated/spacechannels",
+    "/help/diagnose",
     "/help/editmsg",
     "/help/emoji/inspect",
     "/help/emoji/restrict",
@@ -245,6 +246,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/depricated/settings/speedrun",
     "/help/depricated/settings/unknowncommandmessages",
     "/help/depricated/spacechannels",
+    "/help/diagnose",
     "/help/editmsg",
     "/help/emoji",
     "/help/emoji/inspect",
@@ -1713,6 +1715,10 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     [
       "autopublish add",
       "/autopublish add",
+    ],
+    [
+      "diagnose",
+      "/diagnose",
     ],
     [
       "rock_paper_scissors",
