@@ -67,6 +67,11 @@ export {
 } from "./response";
 export type { Response } from "./response";
 export type { View } from "./view";
+export {
+	hasMentionEveryone,
+	setterMentions,
+	textWithMentions,
+} from "./mentions";
 export { messageAction } from "./menu";
 export type { MessageAction } from "./menu";
 export { route } from "./routes";
