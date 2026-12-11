@@ -5,6 +5,7 @@ import { stripMentions } from "../../../lib/text";
 import {
 	arg,
 	command,
+	fail,
 	raw,
 	reply,
 	setterMentions,
@@ -100,6 +101,20 @@ function set(which: Which): Command {
 				message = stripped;
 			}
 			message = message.trim();
+			if (!message)
+				return withWarnings(
+					warnings.map((t) => raw(t)),
+					fail(
+						raw(
+							`The message is empty. To stop posting one, use \`${
+								ctx.surface === "text"
+									? (await ctx.guild!.settings.getPrefix()) +
+										`messages remove ${which}`
+									: `/msgs ${w.slash} off`
+							}\`.`,
+						),
+					),
+				);
 			if (!message.includes("{Mention}") && !message.includes("{Name}"))
 				warnings.push(
 					`To include the username or mention the user who ${w.who}, put \`{Mention}\` or \`{Name}\` in your message.`,

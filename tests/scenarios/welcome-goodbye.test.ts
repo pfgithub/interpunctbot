@@ -365,34 +365,34 @@ describe("welcome / goodbye messages", () => {
 		`);
 	});
 
-	it("KNOWN BUG: welcome: an empty message is accepted and stored", async () => {
+	it("welcome/goodbye: an empty message is refused", async () => {
 		const s = setup();
 		expect(await run(s, `ip!messages set welcome <#${s.welcome.id}>`))
 			.toMatchInlineSnapshot(`
 			[
-			  "<@<user:owner>>, <:warning:<id>> To include the username or mention the user who joined, put \`{Mention}\` or \`{Name}\` in your message.",
-			  "<@<user:owner>>, <:success:<id>> Welcome message set. Here is an example of what might be sent to <#<channel:welcome>> when someone joins:
-
-			",
+			  "<@<user:owner>>, <:error:<id>> The message is empty. To stop posting one, use \`ip!messages remove welcome\`.",
 			]
 		`);
-		const rows = await t.bot.query<{ events: string }>(
+		const mod = t.discord.makeUser("mod");
+		s.guild.everyone.permissions &= ~Perm.MentionEveryone;
+		s.guild.addMember(mod, [s.guild.addRole("mod", Perm.ManageGuild)]);
+		expect(
+			await run(
+				s,
+				`ip!messages set goodbye <#${s.welcome.id}> @everyone`,
+				mod,
+			),
+		).toMatchInlineSnapshot(`
+			[
+			  "<@<user:mod>>, <:warning:<id>> To include arbitrary mentions in the goodbye message, you must have permission to MENTION_EVERYONE.",
+			  "<@<user:mod>>, <:error:<id>> The message is empty. To stop posting one, use \`ip!messages remove goodbye\`.",
+			]
+		`);
+		const rows = await t.bot.query<{ events: string | null }>(
 			"select events from guilds where id = ?",
 			[s.guild.id],
 		);
-		expect(t.discord.redact(JSON.parse(rows[0].events).userJoin))
-			.toMatchInlineSnapshot(`
-			{
-			  "action": "message",
-			  "channel": "<channel:welcome>",
-			  "mentions": {
-			    "parse": [],
-			    "roles": [],
-			    "users": [],
-			  },
-			  "message": "",
-			}
-		`);
+		expect(rows[0]?.events ?? null).toBe(null);
 	});
 
 	it("welcome: the channel was deleted since: nothing is sent", async () => {
