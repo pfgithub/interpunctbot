@@ -177,8 +177,11 @@ export async function handleInteraction(
 		sendResponse(responder, r, style, surface, i);
 	let result: UsageResult;
 	try {
-		if (guildId === undefined || channelId === undefined) {
-			// the old commands' answer too; user-installed commands will change this
+		if (
+			channelId === undefined ||
+			(guildId === undefined && !offeredInDms(target))
+		) {
+			// the old commands' answer too; a command that opts into DMs runs there
 			await responder.sendRaw(ephemeral("× DMs not supported."));
 			result = "ok";
 		} else {
@@ -214,6 +217,14 @@ export async function handleInteraction(
 	}
 	runtime.usage.result(kind, name, result, guildId);
 	await responder.finish();
+}
+
+/** A slash command whose `install` offers it in DMs (it has no guild requirements). */
+function offeredInDms(target: Target): boolean {
+	return (
+		target.kind === "slash" &&
+		(target.command.install?.contexts.some((c) => c !== "guild") ?? false)
+	);
 }
 
 /** The usage counters' kind and name (usage.ts). */

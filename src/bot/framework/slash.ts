@@ -11,7 +11,66 @@ export type SlashPayload = {
 	description: string;
 	default_member_permissions: null;
 	options: d.APIApplicationCommandOption[];
+	name_localizations?: d.LocalizationMap;
+	description_localizations?: d.LocalizationMap;
+	integration_types?: d.ApplicationIntegrationType[];
+	contexts?: d.InteractionContextType[];
 };
+
+const INTEGRATION = {
+	guild: d.ApplicationIntegrationType.GuildInstall,
+	user: d.ApplicationIntegrationType.UserInstall,
+};
+const CONTEXT = {
+	guild: d.InteractionContextType.Guild,
+	botDm: d.InteractionContextType.BotDM,
+	privateChannel: d.InteractionContextType.PrivateChannel,
+};
+
+/** integration_types and contexts, only when the command sets them (else Discord's defaults) */
+function installFields(cmd: Command) {
+	return cmd.install
+		? {
+				integration_types: cmd.install.integrationTypes.map(
+					(t) => INTEGRATION[t],
+				),
+				contexts: cmd.install.contexts.map((c) => CONTEXT[c]),
+			}
+		: {};
+}
+
+/** name_localizations and description_localizations, only when set */
+function localizationFields(
+	cmd: Command,
+	describe: (dg: string) => string,
+): {
+	name_localizations?: d.LocalizationMap;
+	description_localizations?: d.LocalizationMap;
+} {
+	const entries = Object.entries(cmd.localizations ?? {});
+	const map = (
+		pick: (l: {
+			name?: string;
+			description?: string;
+		}) => string | undefined,
+	) => {
+		const pairs = entries.flatMap(([locale, l]) => {
+			const v = l && pick(l);
+			return v === undefined ? [] : [[locale, v] as const];
+		});
+		return pairs.length ? Object.fromEntries(pairs) : undefined;
+	};
+	const names = map((l) => l.name);
+	const descriptions = map((l) =>
+		l.description === undefined
+			? undefined
+			: clamp(describe(l.description)),
+	);
+	return {
+		...(names && { name_localizations: names }),
+		...(descriptions && { description_localizations: descriptions }),
+	};
+}
 
 /** A slash description: plain text, at most 100 characters (Discord's limit). */
 function clamp(text: string): string {
@@ -49,11 +108,27 @@ export function slashPayloads(
 				description,
 				default_member_permissions: null,
 				options: argOptions(cmd),
+				...localizationFields(cmd, describe),
+				...installFields(cmd),
 			});
 			continue;
 		}
 		let parent = top.get(words[0]);
-		if (!parent) top.set(words[0], (parent = groupPayload(words[0])));
+		if (!parent)
+			top.set(
+				words[0],
+				(parent = { ...groupPayload(words[0]), ...installFields(cmd) }),
+			);
+		// where a command is offered is the top-level command's: its subcommands agree
+		const install = installFields(cmd);
+		if (
+			JSON.stringify(install.integration_types) !==
+				JSON.stringify(parent.integration_types) ||
+			JSON.stringify(install.contexts) !== JSON.stringify(parent.contexts)
+		)
+			throw new Error(
+				`/${path}: every subcommand of /${words[0]} needs the same install`,
+			);
 		let options: d.APIApplicationCommandOption[] = parent.options;
 		if (words.length === 3) {
 			const groupName = words[0] + " " + words[1];
@@ -80,6 +155,7 @@ export function slashPayloads(
 			name: words[words.length - 1],
 			description,
 			options: argOptions(cmd),
+			...localizationFields(cmd, describe),
 		});
 	}
 	return top;
