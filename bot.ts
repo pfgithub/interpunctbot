@@ -27,36 +27,25 @@ const client = new Discord.Client({
 	allowedMentions: { parse: [] },
 	partials: [
 		Discord.Partials.User,
-		Discord.Partials.Message, // why? i don't want partial messages? so confused
+		// reactions on, and deletes of, messages that aren't cached
+		Discord.Partials.Message,
 		Discord.Partials.Channel,
 		Discord.Partials.GuildMember,
 		Discord.Partials.Reaction,
 	],
+	// only what the bot uses; the edge refuses anything outside ALLOWED_INTENTS (src/edge/gateway.ts)
 	intents: [
 		"Guilds",
 		"GuildMembers", // privileged
 		"GuildBans",
 		"GuildEmojisAndStickers",
-		// "GuildIntegrations", // unneeded
-		// "GuildWebhooks", // unneeded
-		// "GuildInvites", // unneeded currently
-		// "GuildVoiceStates", // unneeded
-		// "GuildPresences", // unneeded
 		"GuildMessages",
 		"GuildMessageReactions",
-		// "GuildMessageTyping", // unneeded
 		"DirectMessages",
 		"DirectMessageReactions",
-		// "DirectMessageTyping", // unneeded
 		"MessageContent", // privileged
-		// "GuildScheduledEvents", // unneeded
-		// "AutoModerationConfiguration", // not needed yet
-		// "AutoModerationExecution" // not needed yet
 	],
 });
-
-//eslint-disable-next-line @typescript-eslint/no-empty-function, @typescript-eslint/no-unused-vars
-function ignorePromise(_p: Promise<unknown>) {}
 
 export const docsGenMode = process.argv.includes("--gen-docs");
 
@@ -65,33 +54,30 @@ if (docsGenMode) log.info("] Docs gen mode active");
 if (!docsGenMode) {
 	// The edge (src/edge) holds the token, runs the shards and adds the token to REST calls.
 	// discord.js still needs a token string: this placeholder is what the edge replaces.
-	ignorePromise(
-		(async () => {
-			const gateway = await connectEdgeGateway(
-				client.options.intents.bitfield,
-			);
-			log.info("Gateway through the edge", {
-				shards: gateway.shardIds.join(","),
-				shard_count: gateway.shardCount,
-			});
-			client.options.shards = gateway.shardIds;
-			client.options.shardCount = gateway.shardCount;
-			client.options.ws = {
-				...client.options.ws,
-				buildStrategy: gateway.strategy,
-			};
-			await client.login("token-held-by-the-edge");
-		})().catch((e) => {
-			log.error("Could not connect through the edge", {
-				error: String(e),
-			});
-			process.exit(1);
-		}),
-	);
+	void (async () => {
+		const gateway = await connectEdgeGateway(
+			client.options.intents.bitfield,
+		);
+		log.info("Gateway through the edge", {
+			shards: gateway.shardIds.join(","),
+			shard_count: gateway.shardCount,
+		});
+		client.options.shards = gateway.shardIds;
+		client.options.shardCount = gateway.shardCount;
+		client.options.ws = {
+			...client.options.ws,
+			buildStrategy: gateway.strategy,
+		};
+		await client.login("token-held-by-the-edge");
+	})().catch((e) => {
+		log.error("Could not connect through the edge", {
+			error: String(e),
+		});
+		process.exit(1);
+	});
 }
 
-// Metrics hook points (src/metrics.ts). The transport swap (Phase 6) re-attaches these
-// to @discordjs/ws / @discordjs/rest.
+// Metrics hook points (src/metrics.ts)
 client.on("raw", (packet: { t?: string | null }) =>
 	metrics.gatewayEvent(packet.t),
 );
@@ -146,21 +132,11 @@ client.on("ready", () => {
 				".",
 		);
 		await message.delete();
-	})().catch(() => {});
-	(async () => {
-		const pth = statePath(".restarting_interaction");
-		const { route, time } = JSON.parse(await fs.readFile(pth, "utf-8")) as {
-			route: string;
-			time: number;
-		};
-		await fs.unlink(pth);
-		await (client as any).api(route).patch({
-			data: {
-				content:
-					"✓, Bot restarted in " + durationFormat(Date.now() - time),
-			},
-		});
-	})().catch(() => {});
+	})().catch((e: unknown) => {
+		// no .restarting file is the normal case: this start wasn't an ip!restart
+		if ((e as { code?: unknown } | null)?.code !== "ENOENT")
+			log.warn("could not report the restart", { err: e });
+	});
 
 	// one scheduler for the whole timed_events_at2 table (the events are REST calls, any shard can run them)
 	initializeTimedEvents({ scheduler: isFirstProcess() });
