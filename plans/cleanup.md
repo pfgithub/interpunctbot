@@ -171,6 +171,18 @@ X1: a local server the owner starts with one npm script (`npm run demo`), which 
 - Alerts. `nix/monitoring/alerts.yml` predates the metrics added since (e.g. D5.1's `interpunct_guild_reconciled_total`). Review every metric in `src/metrics.ts` and the edge's; add alert rules where an operator must act, with `alerts.test.yml` cases.
 - Per-user rate limit. Nothing stops one user from spending a guild's (or the bot's) Discord rate limit with a command flood. Add a framework-level per-user limit (and per-guild for expensive commands, joining E2's `ip!members` limit), with a reply that says when to try again (UX style guide wording); pinned with tests. User-facing: the limits and the reply go to the owner for approval in the report.
 
+**E5: limits audit** (owner 2026-12-11: "should you really be able to add an autodelete rule for 1000 years?"). Today the `duration` argument (`src/bot/framework/args.ts`) has no maximum, and most limits that exist are ad hoc (autodelete's 30 rules per guild). Do:
+
+1. Inventory every user-controlled quantity and its current bound (or none), as a table in the report:
+    - durations: autodelete, remindme, slowmode, ticket autoclose/deletetime, giveaways or games if any;
+    - counts per guild: autodelete/autopublish rules, custom commands and lists, quotes, quickrank entries, panels and their buttons, ticket categories, pending reminders (per user too), welcome/goodbye texts;
+    - lengths: names, labels, texts that are stored or sent (custom command bodies, panel labels, welcome messages), against Discord's limits (E2 covers what reaches Discord; this covers what gets stored and how much);
+    - numbers: purge count, game sizes, dice/random ranges, anything parsed as a number (huge, negative, NaN, Infinity, fractional);
+    - expensive actions: purge, member fetches, emoji uploads, transcripts.
+2. Propose a limit for each (with the reason: Discord's own limit, storage, abuse, timers such as `setTimeout`'s 24.8-day maximum where code arms one directly), and the reply when it's hit (UX style guide wording, with the docs page updated). The table goes to the owner for approval before anything changes: the values are product decisions.
+3. After approval: enforce at the right layer (argument types in the framework for durations and numbers: a `max`/`min` option; storage helpers for per-guild counts, in the same transaction as the write, as autodelete's limit does), each pinned first, with docs updated. Existing stored data over a new limit keeps working (no deletion), and that is tested.
+4. Includes E3's per-user command rate limit if E3 hasn't done it; coordinate if both run.
+
 **E4: coverage in CI.** `npm run coverage` exists but CI doesn't run it. Run it in CI (one job; no threshold at first, or a low floor), publish the report as an artifact, and note the TS 7 source-map caveat for U4 (review-U2).
 
 **UX-R: release prep (part of the UX pass).** `package.json` is fixed at 1.0.0 and there are no release notes. Before the UX pass ships: a versioning scheme, a user-facing changelog (website page and/or a short Discord "what's new"), and the release steps in the README (deploy stays the owner's).
