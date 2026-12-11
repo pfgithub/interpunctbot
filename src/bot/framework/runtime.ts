@@ -17,6 +17,7 @@ import {
 	commandDocsPath,
 	addErrorDocsPage,
 	addHelpDocsPage,
+	closeDocsRegistration,
 	globalCommandHelp,
 	frameworkCommandDocsPaths,
 	globalDocs,
@@ -333,3 +334,4 @@ for (const cmd of new Set([
 	if (cmd.slashPath && !slashFormOfTextCommand.has(cmd.name))
 		slashFormOfTextCommand.set(cmd.name, "/" + cmd.slashPath.join(" "));
 }
+closeDocsRegistration();

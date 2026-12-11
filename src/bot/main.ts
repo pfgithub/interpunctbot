@@ -1,6 +1,6 @@
 import * as d from "discord-api-types/v10";
 
-import { core, gateway, guildState } from "./connection";
+import { core, docsGenMode, gateway, guildState } from "./connection";
 // messages and reactions (src/dispatcher.ts)
 import "../dispatcher";
 import Database from "../Database";
@@ -31,6 +31,21 @@ import {
 	applyAutodelete,
 	cancelAutodeleteOnPin,
 } from "./features/autodelete/handler";
+
+// --gen-docs [dir]: write the website's pages (default dir: website) and exit. The docs
+// pages are registered by now (importing the framework's runtime does it).
+if (docsGenMode) {
+	log.info("Generating docs now");
+	const arg = process.argv[process.argv.indexOf("--gen-docs") + 1];
+	const out = arg && !arg.startsWith("-") ? arg : "website";
+	import("../docs/sitegen")
+		.then((m) => m.generateSite(out))
+		.then(() => process.exit(0))
+		.catch((e: unknown) => {
+			log.error("docs generation failed", { err: e });
+			process.exit(1);
+		});
+}
 
 gateway.on("ready", () => {
 	log.info("Ready");

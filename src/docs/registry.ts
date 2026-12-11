@@ -1,11 +1,10 @@
 // The docs pages (DG markup): every command's help page, the topic pages and the error
-// pages, registered while the bot starts (src/bot/framework/runtime.ts). Help, argument
-// errors and the website (src/docs/sitegen.ts) read them. On the first tick registration
-// closes and, with --gen-docs, the website's pages are generated.
+// pages, registered while the bot starts (src/bot/framework/runtime.ts, which then closes
+// registration). Help, argument errors and the website (src/docs/sitegen.ts, which
+// src/bot/main.ts runs with --gen-docs) read them.
 
 import { nullProto } from "../lib/safekeys";
 import { confirmDocs } from "./dg";
-import { docsGenMode } from "../bot/connection";
 import { log } from "../log";
 
 /** A command's help page, from its docs (src/bot/framework/docs.ts helpData). */
@@ -90,31 +89,13 @@ export type PageData = {
 	hidden?: boolean;
 };
 
-log.debug("Loading commands...");
-setTimeout(() => {
+/** Every page is registered (src/bot/framework/runtime.ts): adding one later throws. */
+export function closeDocsRegistration(): void {
 	log.info("All docs pages loaded", {
 		docs: Object.entries(globalDocs).length,
 	});
 	canModifyGlobalValues = false;
-
-	if (docsGenMode) {
-		log.info("Generating docs now");
-		const arg = process.argv[process.argv.indexOf("--gen-docs") + 1];
-		const out = arg && !arg.startsWith("-") ? arg : "website";
-		import("./sitegen")
-			.then((m) => m.generateSite(out))
-			.catch((e: unknown) => {
-				log.error("docs generation failed", { err: e });
-				process.exit(1);
-			})
-			.then(() => {
-				process.exit(0);
-			})
-			.catch((e: unknown) =>
-				log.error("docs generation failed", { err: e }),
-			);
-	}
-}, 0);
+}
 
 const developmentMode = process.env.NODE_ENV !== "production";
 
