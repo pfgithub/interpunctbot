@@ -11,6 +11,14 @@ const GAME_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 const PURGE_BATCH_SIZE = 5000;
 const PURGE_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
+/** An element row about to be deleted: its kind and its state (JSON text). */
+export type PurgedElement = { kind: string; state: string };
+let onElementsPurged: (rows: PurgedElement[]) => void = () => {};
+/** Tells `fn` which element rows the purge deletes (the games count the unfinished). */
+export function whenElementsPurged(fn: (rows: PurgedElement[]) => void): void {
+	onElementsPurged = fn;
+}
+
 async function purgeOld(
 	table: "games" | "elements",
 	now = Date.now(),
@@ -18,14 +26,18 @@ async function purgeOld(
 	const cutoff = now - GAME_RETENTION_MS;
 	let total = 0;
 	for (;;) {
+		const batch = globalKnex!(table)
+			.select("id")
+			.where("last_used", "<", cutoff)
+			.limit(PURGE_BATCH_SIZE);
+		if (table === "elements")
+			onElementsPurged(
+				await globalKnex!(table)
+					.whereIn("id", batch.clone())
+					.select("kind", "state"),
+			);
 		const deleted: number = await globalKnex!(table)
-			.whereIn(
-				"id",
-				globalKnex!(table)
-					.select("id")
-					.where("last_used", "<", cutoff)
-					.limit(PURGE_BATCH_SIZE),
-			)
+			.whereIn("id", batch)
 			.del();
 		total += deleted;
 		retentionDeleted("games", deleted);

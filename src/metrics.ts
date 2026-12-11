@@ -551,6 +551,65 @@ export function setTimedEventsDb(pending: number, overdue: number): void {
 	timedDb.set({ state: "overdue" }, overdue);
 }
 
+// ---- games ----------------------------------------------------------------------------
+
+/** How a game ended. */
+export type GameEnd = "won" | "tie" | "gave_up" | "canceled" | "nobody";
+const GAME_ENDS: readonly GameEnd[] = [
+	"won",
+	"tie",
+	"gave_up",
+	"canceled",
+	"nobody",
+];
+const gameLabel = (game: string) =>
+	/^[a-z0-9_]{1,24}$/.test(game) ? game : "_other";
+const gamesStarted = new Counter(
+	"interpunct_games_started_total",
+	"Games started (src/bot/features/games), by game: the game's command name.",
+	["game"],
+);
+const gamesEnded = new Counter(
+	"interpunct_games_ended_total",
+	"Games that ended, by game and how: `won`, `tie`, `gave_up` (a player gave up), `canceled` (before anyone joined), `nobody` (trivia nobody got right, a randomword nobody typed).",
+	["game", "how"],
+);
+const gameMoves = new Histogram(
+	"interpunct_game_moves",
+	"How many presses that changed a game's board it took, observed when it ended (the button games; not trivia and randomword).",
+	[1, 2, 3, 5, 10, 20, 30, 50, 100, 200],
+	["game"],
+);
+const gamesAbandoned = new Counter(
+	"interpunct_games_abandoned_total",
+	"Games that never ended, deleted after 90 days without a press (src/retention.ts), by game.",
+	["game"],
+);
+/** Exports the counters at 0 for each game, so every panel has a series from the start. */
+export function gameMetrics(games: {
+	started: readonly string[];
+	canEnd: readonly string[];
+}): void {
+	for (const game of games.started)
+		gamesStarted.inc({ game: gameLabel(game) }, 0);
+	for (const game of games.canEnd) {
+		gamesAbandoned.inc({ game: gameLabel(game) }, 0);
+		for (const how of GAME_ENDS)
+			gamesEnded.inc({ game: gameLabel(game), how }, 0);
+	}
+}
+export function gameStarted(game: string): void {
+	gamesStarted.inc({ game: gameLabel(game) });
+}
+export function gameEnded(game: string, how: GameEnd, moves?: number): void {
+	gamesEnded.inc({ game: gameLabel(game), how });
+	if (moves !== undefined)
+		gameMoves.observe({ game: gameLabel(game) }, moves);
+}
+export function gameAbandoned(game: string): void {
+	gamesAbandoned.inc({ game: gameLabel(game) });
+}
+
 // ---- retention and data deletion -----------------------------------------------------
 
 const retentionRows = new Counter(

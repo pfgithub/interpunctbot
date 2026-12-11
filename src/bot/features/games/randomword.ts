@@ -13,6 +13,7 @@ import {
 	type Response,
 } from "../../framework";
 import { appPath } from "../../../paths";
+import { gameEnded, gameStarted } from "../../../metrics";
 import { countEvent } from "../../../usage";
 
 const GUESS_MS = 10_000;
@@ -88,6 +89,7 @@ async function play(
 			},
 		],
 	});
+	gameStarted("randomword");
 	const start = ctx.now();
 	// guesses are matched on the messages' text (Message Content intent)
 	countEvent("message_content", "word_game", ctx.guild?.id);
@@ -99,6 +101,7 @@ async function play(
 				return;
 			guessed = true;
 			collector.end();
+			gameEnded("randomword", "won");
 			countEvent("message_content", "word_game_guess", ctx.guild?.id);
 			const time = ctx.now() - start;
 			const n = addTrophy(msg.author.id);
@@ -112,6 +115,7 @@ async function play(
 		},
 		async end() {
 			if (guessed) return;
+			gameEnded("randomword", "nobody");
 			const n = addTrophy(BOT);
 			await say(word);
 			await say("Ha! I win\nMy trophy collection: " + shown(n));

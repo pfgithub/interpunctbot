@@ -18,6 +18,7 @@ import {
 import { goi } from "./goi";
 import { infiniteTicTacToe } from "./ittt";
 import { expiredFancylib, legacyGame } from "./legacy";
+import { counted } from "./metrics";
 import { rockPaperScissors } from "./rps";
 import { ticTacToe } from "./ttt";
 
@@ -25,20 +26,21 @@ export const games: Feature = {
 	name: "games",
 	commands,
 	slashGroups: [playGroup],
+	// counted: each game's endings go to the game metrics (metrics.ts)
 	elements: [
-		ticTacToe,
-		circleGame,
-		paperSoccer,
-		calculator,
-		ultimateTicTacToe,
-		connectFour,
-		checkersGame,
-		infiniteTicTacToe,
-		battleship,
-		battleshipGame,
-		battleshipBoard,
-		goi,
-		rockPaperScissors,
+		counted(ticTacToe),
+		counted(circleGame),
+		counted(paperSoccer),
+		counted(calculator),
+		counted(ultimateTicTacToe),
+		counted(connectFour),
+		counted(checkersGame),
+		counted(infiniteTicTacToe),
+		counted(battleship),
+		counted(battleshipGame),
+		counted(battleshipBoard),
+		counted(goi),
+		counted(rockPaperScissors),
 	],
 	routes: [legacyGame, expiredFancylib, noneButton, booButton, testSafeMode],
 };

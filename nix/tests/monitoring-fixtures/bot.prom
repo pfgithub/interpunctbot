@@ -1,35 +1,36 @@
 # HELP process_start_time_seconds Start time of the process (Unix seconds).
 # TYPE process_start_time_seconds gauge
-process_start_time_seconds 1796955684.175
+process_start_time_seconds 1796973200.582
 # HELP process_resident_memory_bytes Resident set size.
 # TYPE process_resident_memory_bytes gauge
-process_resident_memory_bytes 131837952
+process_resident_memory_bytes 160579584
 # HELP nodejs_heap_bytes V8 heap and other memory, from process.memoryUsage().
 # TYPE nodejs_heap_bytes gauge
-nodejs_heap_bytes{kind="used"} 44820216
-nodejs_heap_bytes{kind="total"} 68898816
-nodejs_heap_bytes{kind="external"} 4044848
-nodejs_heap_bytes{kind="array_buffers"} 304498
+nodejs_heap_bytes{kind="used"} 51407592
+nodejs_heap_bytes{kind="total"} 110137344
+nodejs_heap_bytes{kind="external"} 5089502
+nodejs_heap_bytes{kind="array_buffers"} 593164
 # HELP process_cpu_seconds_total User + system CPU time.
 # TYPE process_cpu_seconds_total counter
-process_cpu_seconds_total 0.479105
+process_cpu_seconds_total 0.429715
 # HELP nodejs_eventloop_lag_seconds Event-loop delay since the previous scrape.
 # TYPE nodejs_eventloop_lag_seconds gauge
-nodejs_eventloop_lag_seconds{quantile="0.5"} 0.020185087
+nodejs_eventloop_lag_seconds{quantile="0.5"} 0.020135935
 nodejs_eventloop_lag_seconds{quantile="0.9"} 0.020348927
-nodejs_eventloop_lag_seconds{quantile="0.99"} 0.021102591
-nodejs_eventloop_lag_seconds{quantile="1"} 0.021102591
+nodejs_eventloop_lag_seconds{quantile="0.99"} 0.021282815
+nodejs_eventloop_lag_seconds{quantile="1"} 0.021282815
 # HELP nodejs_eventloop_utilization Fraction of time the event loop was busy since the previous scrape.
 # TYPE nodejs_eventloop_utilization gauge
-nodejs_eventloop_utilization 0.036615133271453375
+nodejs_eventloop_utilization 0.02710329963151145
 # HELP interpunct_gateway_events_total Gateway dispatches received, by type.
 # TYPE interpunct_gateway_events_total counter
 interpunct_gateway_events_total{type="READY"} 1
 interpunct_gateway_events_total{type="GUILD_CREATE"} 2
-interpunct_gateway_events_total{type="MESSAGE_CREATE"} 17
+interpunct_gateway_events_total{type="MESSAGE_CREATE"} 19
 interpunct_gateway_events_total{type="MESSAGE_DELETE"} 1
-interpunct_gateway_events_total{type="INTERACTION_CREATE"} 2
+interpunct_gateway_events_total{type="INTERACTION_CREATE"} 4
 interpunct_gateway_events_total{type="GUILD_MEMBER_UPDATE"} 1
+interpunct_gateway_events_total{type="MESSAGE_UPDATE"} 2
 interpunct_gateway_events_total{type="GUILD_MEMBER_ADD"} 2
 interpunct_gateway_events_total{type="GUILD_DELETE"} 1
 # HELP interpunct_gateway_connection_events_total Gateway connection changes: ready, resumed, reconnecting, disconnected.
@@ -37,7 +38,7 @@ interpunct_gateway_events_total{type="GUILD_DELETE"} 1
 interpunct_gateway_connection_events_total{event="ready"} 1
 # HELP interpunct_gateway_ping_seconds Last heartbeat round trip to the gateway.
 # TYPE interpunct_gateway_ping_seconds gauge
-interpunct_gateway_ping_seconds 0.001
+interpunct_gateway_ping_seconds NaN
 # HELP interpunct_gateway_ready 1 while the gateway connection is ready.
 # TYPE interpunct_gateway_ready gauge
 interpunct_gateway_ready 1
@@ -46,10 +47,10 @@ interpunct_gateway_ready 1
 interpunct_rest_requests_total{method="GET",route="/gateway/bot",status="200"} 1
 interpunct_rest_requests_total{method="GET",route="/applications/:id/commands",status="200"} 1
 interpunct_rest_requests_total{method="POST",route="/applications/:id/commands",status="201"} 21
-interpunct_rest_requests_total{method="POST",route="/channels/:id/messages",status="200"} 9
+interpunct_rest_requests_total{method="POST",route="/channels/:id/messages",status="200"} 10
 interpunct_rest_requests_total{method="DELETE",route="/channels/:id/messages/:id",status="204"} 1
 interpunct_rest_requests_total{method="PUT",route="/guilds/:id/members/:id/roles/:id",status="204"} 1
-interpunct_rest_requests_total{method="POST",route="/interactions/:id/:token/callback",status="204"} 2
+interpunct_rest_requests_total{method="POST",route="/interactions/:id/:token/callback",status="204"} 4
 interpunct_rest_requests_total{method="POST",route="/users/@me/channels",status="200"} 1
 # HELP interpunct_rest_ratelimit_waits_total Times the REST client waited for a rate limit before sending.
 # TYPE interpunct_rest_ratelimit_waits_total counter
@@ -65,13 +66,15 @@ interpunct_commands_total{kind="prefix_default",command="messages set welcome",r
 interpunct_commands_total{kind="prefix_default",command="remindme",result="ok"} 1
 interpunct_commands_total{kind="prefix_default",command="grantrolebtn",result="ok"} 1
 interpunct_commands_total{kind="component",command="GRANTROLE",result="ok"} 1
+interpunct_commands_total{kind="prefix_default",command="tictactoe",result="ok"} 1
+interpunct_commands_total{kind="component",command="GAME",result="ok"} 2
 interpunct_commands_total{kind="slash",command="/test",result="ok"} 1
 # HELP interpunct_errors_total Errors passed to reportError(), by source.
 # TYPE interpunct_errors_total counter
-interpunct_errors_total{source="ilt"} 1
+interpunct_errors_total{source="cmd:crash"} 1
 # HELP interpunct_usage_events_total Feature events counted by src/usage.ts countEvent(): metric and its code-defined key (autodelete rule type, message-content feature, custom command type, ticket opened/closed, …).
 # TYPE interpunct_usage_events_total counter
-interpunct_usage_events_total{metric="message_content",key="text_command"} 7
+interpunct_usage_events_total{metric="message_content",key="text_command"} 8
 interpunct_usage_events_total{metric="unknown_command",key="replied"} 1
 interpunct_usage_events_total{metric="autodelete",key="channel"} 1
 interpunct_usage_events_total{metric="member_message",key="welcome"} 1
@@ -103,7 +106,7 @@ interpunct_timed_event_lag_seconds_bucket{store="memory",le="3600"} 2
 interpunct_timed_event_lag_seconds_bucket{store="memory",le="21600"} 2
 interpunct_timed_event_lag_seconds_bucket{store="memory",le="86400"} 2
 interpunct_timed_event_lag_seconds_bucket{store="memory",le="+Inf"} 2
-interpunct_timed_event_lag_seconds_sum{store="memory"} 0.001
+interpunct_timed_event_lag_seconds_sum{store="memory"} 0
 interpunct_timed_event_lag_seconds_count{store="memory"} 2
 # HELP interpunct_timed_events_db_pending Uncompleted timed events in the database (all shards; exported by shard 0): `pending` all, `overdue` more than 5 minutes past their time.
 # TYPE interpunct_timed_events_db_pending gauge
@@ -115,6 +118,106 @@ interpunct_autodelete_permission_total{state="denied"} 0
 interpunct_autodelete_permission_total{state="skipped"} 0
 interpunct_autodelete_permission_total{state="paused"} 0
 interpunct_autodelete_permission_total{state="resumed"} 0
+# HELP interpunct_games_started_total Games started (src/bot/features/games), by game: the game's command name.
+# TYPE interpunct_games_started_total counter
+interpunct_games_started_total{game="tictactoe"} 1
+interpunct_games_started_total{game="circlegame"} 0
+interpunct_games_started_total{game="papersoccer"} 0
+interpunct_games_started_total{game="ultimatetictactoe"} 0
+interpunct_games_started_total{game="connect4"} 0
+interpunct_games_started_total{game="checkers"} 0
+interpunct_games_started_total{game="infinitetictactoe"} 0
+interpunct_games_started_total{game="battleship"} 0
+interpunct_games_started_total{game="rock_paper_scissors"} 0
+interpunct_games_started_total{game="calculator"} 0
+interpunct_games_started_total{game="goi"} 0
+interpunct_games_started_total{game="trivia"} 0
+interpunct_games_started_total{game="randomword"} 0
+# HELP interpunct_games_ended_total Games that ended, by game and how: `won`, `tie`, `gave_up` (a player gave up), `canceled` (before anyone joined), `nobody` (trivia nobody got right, a randomword nobody typed).
+# TYPE interpunct_games_ended_total counter
+interpunct_games_ended_total{game="tictactoe",how="won"} 0
+interpunct_games_ended_total{game="tictactoe",how="tie"} 0
+interpunct_games_ended_total{game="tictactoe",how="gave_up"} 1
+interpunct_games_ended_total{game="tictactoe",how="canceled"} 0
+interpunct_games_ended_total{game="tictactoe",how="nobody"} 0
+interpunct_games_ended_total{game="circlegame",how="won"} 0
+interpunct_games_ended_total{game="circlegame",how="tie"} 0
+interpunct_games_ended_total{game="circlegame",how="gave_up"} 0
+interpunct_games_ended_total{game="circlegame",how="canceled"} 0
+interpunct_games_ended_total{game="circlegame",how="nobody"} 0
+interpunct_games_ended_total{game="papersoccer",how="won"} 0
+interpunct_games_ended_total{game="papersoccer",how="tie"} 0
+interpunct_games_ended_total{game="papersoccer",how="gave_up"} 0
+interpunct_games_ended_total{game="papersoccer",how="canceled"} 0
+interpunct_games_ended_total{game="papersoccer",how="nobody"} 0
+interpunct_games_ended_total{game="ultimatetictactoe",how="won"} 0
+interpunct_games_ended_total{game="ultimatetictactoe",how="tie"} 0
+interpunct_games_ended_total{game="ultimatetictactoe",how="gave_up"} 0
+interpunct_games_ended_total{game="ultimatetictactoe",how="canceled"} 0
+interpunct_games_ended_total{game="ultimatetictactoe",how="nobody"} 0
+interpunct_games_ended_total{game="connect4",how="won"} 0
+interpunct_games_ended_total{game="connect4",how="tie"} 0
+interpunct_games_ended_total{game="connect4",how="gave_up"} 0
+interpunct_games_ended_total{game="connect4",how="canceled"} 0
+interpunct_games_ended_total{game="connect4",how="nobody"} 0
+interpunct_games_ended_total{game="checkers",how="won"} 0
+interpunct_games_ended_total{game="checkers",how="tie"} 0
+interpunct_games_ended_total{game="checkers",how="gave_up"} 0
+interpunct_games_ended_total{game="checkers",how="canceled"} 0
+interpunct_games_ended_total{game="checkers",how="nobody"} 0
+interpunct_games_ended_total{game="infinitetictactoe",how="won"} 0
+interpunct_games_ended_total{game="infinitetictactoe",how="tie"} 0
+interpunct_games_ended_total{game="infinitetictactoe",how="gave_up"} 0
+interpunct_games_ended_total{game="infinitetictactoe",how="canceled"} 0
+interpunct_games_ended_total{game="infinitetictactoe",how="nobody"} 0
+interpunct_games_ended_total{game="battleship",how="won"} 0
+interpunct_games_ended_total{game="battleship",how="tie"} 0
+interpunct_games_ended_total{game="battleship",how="gave_up"} 0
+interpunct_games_ended_total{game="battleship",how="canceled"} 0
+interpunct_games_ended_total{game="battleship",how="nobody"} 0
+interpunct_games_ended_total{game="rock_paper_scissors",how="won"} 0
+interpunct_games_ended_total{game="rock_paper_scissors",how="tie"} 0
+interpunct_games_ended_total{game="rock_paper_scissors",how="gave_up"} 0
+interpunct_games_ended_total{game="rock_paper_scissors",how="canceled"} 0
+interpunct_games_ended_total{game="rock_paper_scissors",how="nobody"} 0
+interpunct_games_ended_total{game="trivia",how="won"} 0
+interpunct_games_ended_total{game="trivia",how="tie"} 0
+interpunct_games_ended_total{game="trivia",how="gave_up"} 0
+interpunct_games_ended_total{game="trivia",how="canceled"} 0
+interpunct_games_ended_total{game="trivia",how="nobody"} 0
+interpunct_games_ended_total{game="randomword",how="won"} 0
+interpunct_games_ended_total{game="randomword",how="tie"} 0
+interpunct_games_ended_total{game="randomword",how="gave_up"} 0
+interpunct_games_ended_total{game="randomword",how="canceled"} 0
+interpunct_games_ended_total{game="randomword",how="nobody"} 0
+# HELP interpunct_game_moves How many presses that changed a game's board it took, observed when it ended (the button games; not trivia and randomword).
+# TYPE interpunct_game_moves histogram
+interpunct_game_moves_bucket{game="tictactoe",le="1"} 0
+interpunct_game_moves_bucket{game="tictactoe",le="2"} 1
+interpunct_game_moves_bucket{game="tictactoe",le="3"} 1
+interpunct_game_moves_bucket{game="tictactoe",le="5"} 1
+interpunct_game_moves_bucket{game="tictactoe",le="10"} 1
+interpunct_game_moves_bucket{game="tictactoe",le="20"} 1
+interpunct_game_moves_bucket{game="tictactoe",le="30"} 1
+interpunct_game_moves_bucket{game="tictactoe",le="50"} 1
+interpunct_game_moves_bucket{game="tictactoe",le="100"} 1
+interpunct_game_moves_bucket{game="tictactoe",le="200"} 1
+interpunct_game_moves_bucket{game="tictactoe",le="+Inf"} 1
+interpunct_game_moves_sum{game="tictactoe"} 2
+interpunct_game_moves_count{game="tictactoe"} 1
+# HELP interpunct_games_abandoned_total Games that never ended, deleted after 90 days without a press (src/retention.ts), by game.
+# TYPE interpunct_games_abandoned_total counter
+interpunct_games_abandoned_total{game="tictactoe"} 0
+interpunct_games_abandoned_total{game="circlegame"} 0
+interpunct_games_abandoned_total{game="papersoccer"} 0
+interpunct_games_abandoned_total{game="ultimatetictactoe"} 0
+interpunct_games_abandoned_total{game="connect4"} 0
+interpunct_games_abandoned_total{game="checkers"} 0
+interpunct_games_abandoned_total{game="infinitetictactoe"} 0
+interpunct_games_abandoned_total{game="battleship"} 0
+interpunct_games_abandoned_total{game="rock_paper_scissors"} 0
+interpunct_games_abandoned_total{game="trivia"} 0
+interpunct_games_abandoned_total{game="randomword"} 0
 # HELP interpunct_retention_deleted_total Rows deleted by the retention jobs, by what they delete (not `job`: Prometheus sets that label): games (unused 90 days), error_reports (unseen 30 days), usage_daily (older than 400 days), guild_data (servers whose data was deleted after the bot was removed).
 # TYPE interpunct_retention_deleted_total counter
 interpunct_retention_deleted_total{data="games"} 0
@@ -134,8 +237,9 @@ interpunct_proxy_refused_total{reason="rate"} 0
 interpunct_proxy_refused_total{reason="body"} 0
 # HELP interpunct_usage_today Today's (UTC) count so far per usage_daily metric and key, all bot processes (written every 5 minutes, read every 15).
 # TYPE interpunct_usage_today gauge
-interpunct_usage_today{metric="active",key="any"} 9
+interpunct_usage_today{metric="active",key="any"} 12
 interpunct_usage_today{metric="autodelete",key="channel"} 1
+interpunct_usage_today{metric="command",key="component|GAME"} 2
 interpunct_usage_today{metric="command",key="component|GRANTROLE"} 1
 interpunct_usage_today{metric="command",key="prefix_default|autodelete add"} 1
 interpunct_usage_today{metric="command",key="prefix_default|crash"} 1
@@ -143,13 +247,14 @@ interpunct_usage_today{metric="command",key="prefix_default|grantrolebtn"} 1
 interpunct_usage_today{metric="command",key="prefix_default|help"} 1
 interpunct_usage_today{metric="command",key="prefix_default|messages set welcome"} 1
 interpunct_usage_today{metric="command",key="prefix_default|remindme"} 1
+interpunct_usage_today{metric="command",key="prefix_default|tictactoe"} 1
 interpunct_usage_today{metric="command",key="prefix_default|unknown"} 1
 interpunct_usage_today{metric="command",key="slash|/test"} 1
-interpunct_usage_today{metric="kind",key="component"} 1
-interpunct_usage_today{metric="kind",key="prefix_default"} 7
+interpunct_usage_today{metric="kind",key="component"} 3
+interpunct_usage_today{metric="kind",key="prefix_default"} 8
 interpunct_usage_today{metric="kind",key="slash"} 1
 interpunct_usage_today{metric="member_message",key="welcome"} 1
-interpunct_usage_today{metric="message_content",key="text_command"} 7
+interpunct_usage_today{metric="message_content",key="text_command"} 8
 interpunct_usage_today{metric="unknown_command",key="replied"} 1
 # HELP interpunct_usage_guilds Distinct guilds per usage_daily metric and key: today (UTC) so far, or over the last 30 days for `<metric>_30d`.
 # TYPE interpunct_usage_guilds gauge
@@ -157,6 +262,7 @@ interpunct_usage_guilds{metric="active",key="any"} 1
 interpunct_usage_guilds{metric="active_30d",key="any"} 1
 interpunct_usage_guilds{metric="autodelete",key="channel"} 1
 interpunct_usage_guilds{metric="autodelete_30d",key="channel"} 1
+interpunct_usage_guilds{metric="command",key="component|GAME"} 1
 interpunct_usage_guilds{metric="command",key="component|GRANTROLE"} 1
 interpunct_usage_guilds{metric="command",key="prefix_default|autodelete add"} 1
 interpunct_usage_guilds{metric="command",key="prefix_default|crash"} 1
@@ -164,6 +270,7 @@ interpunct_usage_guilds{metric="command",key="prefix_default|grantrolebtn"} 1
 interpunct_usage_guilds{metric="command",key="prefix_default|help"} 1
 interpunct_usage_guilds{metric="command",key="prefix_default|messages set welcome"} 1
 interpunct_usage_guilds{metric="command",key="prefix_default|remindme"} 1
+interpunct_usage_guilds{metric="command",key="prefix_default|tictactoe"} 1
 interpunct_usage_guilds{metric="command",key="prefix_default|unknown"} 1
 interpunct_usage_guilds{metric="command",key="slash|/test"} 1
 interpunct_usage_guilds{metric="kind",key="component"} 1
@@ -193,28 +300,30 @@ interpunct_autodelete_rules{type="channel"} 1
 # TYPE interpunct_db_rows gauge
 interpunct_db_rows{table="guilds"} 2
 interpunct_db_rows{table="panels"} 0
-interpunct_db_rows{table="timed_events_at2"} 0
 interpunct_db_rows{table="errors"} 0
+interpunct_db_rows{table="timed_events_at2"} 0
 interpunct_db_rows{table="error_reports"} 1
-interpunct_db_rows{table="usage_daily"} 33
+interpunct_db_rows{table="usage_daily"} 37
 interpunct_db_rows{table="games"} 0
 interpunct_db_rows{table="guild_deletions"} 1
-interpunct_db_rows{table="stats_daily"} 31
+interpunct_db_rows{table="elements"} 1
+interpunct_db_rows{table="stats_daily"} 33
 # HELP interpunct_db_table_bytes Size of each table with its indexes and TOAST data (Postgres only).
 # TYPE interpunct_db_table_bytes gauge
 interpunct_db_table_bytes{table="guilds"} 32768
 interpunct_db_table_bytes{table="panels"} 16384
-interpunct_db_table_bytes{table="timed_events_at2"} 106496
 interpunct_db_table_bytes{table="errors"} 16384
+interpunct_db_table_bytes{table="timed_events_at2"} 106496
 interpunct_db_table_bytes{table="error_reports"} 65536
 interpunct_db_table_bytes{table="usage_daily"} 24576
 interpunct_db_table_bytes{table="games"} 24576
 interpunct_db_table_bytes{table="guild_deletions"} 24576
+interpunct_db_table_bytes{table="elements"} 49152
 interpunct_db_table_bytes{table="stats_daily"} 24576
-# HELP interpunct_games_active Game boards used in the last `1d` / `7d` (the games table's last_used).
+# HELP interpunct_games_active Game boards and other persistent components used in the last `1d` / `7d` (the elements table's last_used).
 # TYPE interpunct_games_active gauge
-interpunct_games_active{window="1d"} 0
-interpunct_games_active{window="7d"} 0
+interpunct_games_active{window="1d"} 1
+interpunct_games_active{window="7d"} 1
 # HELP interpunct_error_fingerprints Distinct error fingerprints seen today (UTC): `new` (first seen today: a new bug) or `repeat`.
 # TYPE interpunct_error_fingerprints gauge
 interpunct_error_fingerprints{state="new"} 1

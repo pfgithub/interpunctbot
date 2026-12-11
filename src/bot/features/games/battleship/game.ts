@@ -9,6 +9,7 @@
 
 import { element, type Ctx, type Row } from "../../../framework";
 import { log } from "../../../../log";
+import { gameEnded } from "../../../../metrics";
 import { boardRender, newBoard, type Board } from "../gamelib/gamelib";
 import {
 	GAME_USAGE,
@@ -514,6 +515,10 @@ export const battleshipBoard: Game<BattleshipBoardState> = element<
 			if (!ok)
 				return err("The game changed while you pressed: try again.");
 			now = changed;
+			// a game that ends from a board (the last ship sunk); Give Up is counted with
+			// the game's own presses (metrics.ts)
+			if (changed.phase === "over" && game.phase !== "over")
+				gameEnded("battleship", "won", row.stage + 1);
 			await editGameMessage(ctx, {
 				id: s.game,
 				stage: row.stage + 1,

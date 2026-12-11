@@ -117,6 +117,20 @@ describe("monitoring", () => {
 				.custom_id as string,
 		);
 		await t.discord.waitForInteractionResponse(click, { timeout: 8_000 });
+		// a game, joined and given up (the game metrics)
+		await say("ip!tictactoe");
+		const game = t.discord.botMessagesIn(general).at(-1)!;
+		const gameButton = (name: string) =>
+			(game.components as any[])
+				.flatMap((r) => r.components)
+				.find((c) => c.custom_id.endsWith("|" + name))
+				.custom_id as string;
+		await t.discord.waitForInteractionResponse(
+			t.discord.clickButton(game, member, gameButton("join")),
+		);
+		await t.discord.waitForInteractionResponse(
+			t.discord.clickButton(game, guild.owner, gameButton("give_up")),
+		);
 		const start = t.discord.mark();
 		guild.addMember(t.discord.makeUser("joiner"));
 		await t.discord.waitForBotMessage(general, { after: start });
@@ -148,6 +162,9 @@ describe("monitoring", () => {
 				// the reminder was delivered
 				expect(bot).toMatch(
 					/^interpunct_timed_events_finished_total\{kind="send_pm",result="ok"\} 1/m,
+				);
+				expect(bot).toMatch(
+					/^interpunct_game_moves_count\{game="tictactoe"\} 1/m,
 				);
 			},
 			{ timeout: 15_000, interval: 500 },

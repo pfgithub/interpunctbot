@@ -2,6 +2,7 @@
 // plain message (not a reply); on slash, the command answers with an ephemeral ✓.
 
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
+import { gameStarted } from "../../../metrics";
 import {
 	arg,
 	command,
@@ -28,6 +29,7 @@ import {
 import { goi, newGoi } from "./goi";
 import { infiniteTicTacToe, newInfiniteTicTacToe } from "./ittt";
 import type { Game } from "./lib";
+import { gameName } from "./metrics";
 import { randomword } from "./randomword";
 import { newRockPaperScissors, rockPaperScissors } from "./rps";
 import { trivia } from "./trivia";
@@ -44,6 +46,7 @@ type Docs = {
 /** Posts the game; slash gets an ephemeral ✓ (the game itself isn't the answer). */
 async function post<S>(ctx: Ctx, game: Game<S>, state: S): Promise<Response> {
 	await game.post(ctx, state);
+	gameStarted(gameName(game.kind));
 	return ctx.surface === "text"
 		? none
 		: reply("✓", { visibility: "private" });
@@ -317,8 +320,10 @@ const rockPaperScissorsCommand = command({
 	errorStyle: "fancy",
 	text: false,
 	slash: { name: "play rock_paper_scissors" },
-	run: (ctx) =>
-		rockPaperScissors.create(ctx, newRockPaperScissors(ctx.user.id)),
+	run: (ctx) => {
+		gameStarted(gameName(rockPaperScissors.kind));
+		return rockPaperScissors.create(ctx, newRockPaperScissors(ctx.user.id));
+	},
 });
 
 /** in /play's order */

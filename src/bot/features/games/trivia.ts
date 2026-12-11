@@ -17,6 +17,7 @@ import {
 } from "../../framework";
 import { setEditInterval } from "../../../editInterval";
 import { andlist } from "../../../../messages";
+import { gameEnded, gameStarted } from "../../../metrics";
 
 type Question = {
 	category: string;
@@ -112,6 +113,7 @@ async function play(
 **Category**: ${safe(question.category)}
 **Difficulty**: ${safe(question.difficulty)}`;
 	const channel = ctx.channelId;
+	gameStarted("trivia");
 	const game = await ctx.discord.send(channel, {
 		text: raw(
 			header +
@@ -184,6 +186,7 @@ ${footer}`,
 				.filter(([, p]) => p.name === question.correct_answer)
 				.sort(([, a], [, b]) => a.time - b.time)
 				.map(([id]) => id);
+			gameEnded("trivia", winners.length ? "won" : "nobody");
 			await show();
 		},
 	});
