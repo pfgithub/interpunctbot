@@ -58,6 +58,12 @@ describe("parsePrefix", () => {
 		});
 	});
 
+	it("KNOWN BUG: a prefix whose letters change length in lower case cuts the command wrong", () => {
+		// "İ" lower-cases to "i" and a combining dot (two code units)
+		expect(guild("İ!test", "i\u0307!")?.commandText).toBe("est");
+		expect(guild("i\u0307!test", "İ!")?.commandText).toBe("!test");
+	});
+
 	it("matches a prefix with capitals in any case", () => {
 		for (const text of ["Q!test", "q!test"])
 			expect(guild(text, "Q!")).toEqual({
