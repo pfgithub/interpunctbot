@@ -49,7 +49,7 @@ describe("createTimer", () => {
 		expect(ran).toEqual([]);
 	});
 
-	it("KNOWN BUG: every reset clears all the timers it ever made", () => {
+	it("a reset clears only the running timers", () => {
 		const timer = createTimer(
 			[1000, async () => {}],
 			[2000, async () => {}],
@@ -61,8 +61,7 @@ describe("createTimer", () => {
 			timer.reset();
 			clearedPerReset.push(clear.mock.calls.length);
 		}
-		// the list of timers keeps every timer made, so it only grows
-		expect(clearedPerReset).toEqual([2, 4, 6, 8]);
+		expect(clearedPerReset).toEqual([2, 2, 2, 2]);
 		timer.end();
 	});
 });
