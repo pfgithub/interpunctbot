@@ -132,6 +132,39 @@ describe("quickrank / rank", () => {
 		]);
 	});
 
+	it("KNOWN BUG: a rank whose second role fails is left half given", async () => {
+		const s = setup();
+		deliver(s);
+		await addNamed(s, "sub-10", s.sub10);
+		await cmd(
+			s,
+			s.owner,
+			`ip!quickrank add provides <@&${s.sub10.id}> -> <@&${s.sub15.id}>`,
+		);
+		// Discord has SUB-15 above the bot; the bot's cache hasn't heard, so its checks pass
+		s.sub15.position = 200;
+		const start = t.discord.mark();
+		const answer = await cmd(
+			s,
+			s.owner,
+			`ip!rank <@${s.member.id}> sub-10`,
+		);
+		expect(answer.replace(/`[a-z0-9]{1,10}`/g, "`<code>`"))
+			.toMatchInlineSnapshot(`
+			"<@<user:owner>>, <:error:<id>> <@<user:bot>> does not have some of the permissions it needs to run this command.
+			For help, ask on the support server with your error code \`<code>\`
+			> **Support Server**: <https://interpunct.info/support>
+			> **Error Code**: \`<code>\`"
+		`);
+		expect(
+			t.discord
+				.callsSince(start, (c) => c.route === PUT_ROLE)
+				.map((c) => t.discord.redact(c.params.role_id)),
+		).toEqual(["<role:SUB-10>", "<role:SUB-15>"]);
+		// the first role stays; nothing says so
+		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
+	});
+
 	it("rank by time: sub-N gives every '<' time role at or above N", async () => {
 		const s = setup();
 		deliver(s);
