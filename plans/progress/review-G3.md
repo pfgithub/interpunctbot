@@ -8,15 +8,15 @@ There are no must-fix items. The port replaces about 3,400 lines (the old router
 
 ## What I ran
 
-| check                                                                           | result                                |
-| ------------------------------------------------------------------------------- | ------------------------------------- |
-| `npm test` (SQLite), branch head                                                | 1113 passed, 1 skipped                |
-| `npm test` on Postgres 16 (`TEST_PG_URL`), branch head + review tests           | 1116 passed                           |
-| `npm test` (SQLite), review head                                                | see "Checks on the review head" below |
-| `npm run lint`, `npm run knip`, `npm run format:check`                          | clean                                 |
-| `npm run website:build`                                                         | see below                             |
-| pins at `f22be626` (main's code): panels-wire, buttons-panels, misc, games-wire | 74 passed, snapshots unchanged        |
-| migration `20261211170000` up/down/up with real rows, Postgres and SQLite       | correct (details in §4)               |
+| check                                                                           | result                            |
+| ------------------------------------------------------------------------------- | --------------------------------- |
+| `npm test` (SQLite), branch head                                                | 1113 passed, 1 skipped            |
+| `npm test` on Postgres 16 (`TEST_PG_URL`), branch head + review tests           | 1116 passed                       |
+| `npm test` (SQLite), review head                                                | 1115 passed, 1 skipped            |
+| `npm run lint`, `npm run knip`, `npm run format:check`                          | clean                             |
+| `npm run website:build`                                                         | builds; link check OK (250 pages) |
+| pins at `f22be626` (main's code): panels-wire, buttons-panels, misc, games-wire | 74 passed, snapshots unchanged    |
+| migration `20261211170000` up/down/up with real rows, Postgres and SQLite       | correct (details in §4)           |
 
 ## 1. Parity
 
@@ -153,4 +153,9 @@ The PATCH's read-modify-write race is real but narrow: a role change between the
 
 ## Checks on the review head
 
-`5d993a6` (tests only) plus this file: see the summary sent to the orchestrator for the final numbers.
+On `5d993a6` (tests only), the same results as the branch head:
+
+- `npm test` on SQLite: 1115 passed, 1 skipped.
+- `panels-wire.test.ts` on Postgres: 22 passed.
+- `npm run lint`, `npm run knip` and `npm run format:check`: clean.
+- `npm run website:build`: builds; its link check passes on 250 pages.
