@@ -279,6 +279,41 @@ function word(opts: {
 	};
 }
 
+/**
+ * A name that may have spaces: text in backticks (`` `my command` ``), or else one word. As
+ * the old router: the backticks count only when text follows them on the same line, and
+ * text in them that markdown would change is refused. On slash, the option as typed.
+ */
+function backtick(opts: { description: string }): Arg<string> {
+	return {
+		kind: "backtick",
+		description: opts.description,
+		inGuild: false,
+		option: stringOption(opts.description),
+		fromSlash(value) {
+			const v = slashString(value);
+			return v?.trim() ? v : notFound("backtick");
+		},
+		fromText(text) {
+			if (!text.trim()) return notFound("backtick");
+			const quoted = /^`(.+?)`(.+)$/.exec(text);
+			if (!quoted) {
+				const match = WORD.exec(text);
+				return match
+					? { value: match[1], rest: match[2] }
+					: notFound("backtick");
+			}
+			const [, inside, rest] = quoted;
+			if (escapeLikeOldRouter(inside) !== inside)
+				return new ArgError(
+					"/arg/backtick/unsafe",
+					"markdown in the backticks",
+				);
+			return { value: inside.trim(), rest: rest.trim() };
+		},
+	};
+}
+
 /** The rest of the message: must be the last argument. */
 function words(opts: { description: string }): Arg<string> {
 	return {
@@ -443,6 +478,7 @@ function attachment(opts: {
 
 export const arg = {
 	attachment,
+	backtick,
 	channel,
 	role,
 	user,
