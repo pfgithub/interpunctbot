@@ -8949,8 +8949,8 @@ exports[`the game commands' text forms > with words after the name 1`] = `
   "ip!battleship extra words": "<board>",
   "ip!calculator extra words": "<@<user:alice>>, <:error:<id>> Usage: \`ip!calculator\`
 Post a calculator you use with buttons. It does + − × ÷ and powers \\(xʸ\\); ± changes the sign, ⌫ deletes a digit and AC clears. Only you can press its buttons.
-> Command Help: <https://interpunct.info/help/test/calculator>
-> Error Details: <https://interpunct.info/help/test/calculator>",
+> Command Help: <https://interpunct.info/help/fun/calculator>
+> Error Details: <https://interpunct.info/help/fun/calculator>",
   "ip!checkers extra words": "<board>",
   "ip!circlegame extra words": "<@<user:alice>>, <:error:<id>> Usage: \`ip!circlegame\`
 Start a circle game\\: take turns removing circles, and whoever takes the last one wins. The board has rows of 1 to 5 circles. On your turn, take circles from one row\\: the number on a button is how many you take. The text form also answers to circle game.
