@@ -61,7 +61,11 @@ const members = command({
 			raw(
 				roles
 					.map((role) => {
-						const n = counts.get(role.id) ?? 0;
+						// Discord's counts leave out @everyone (its id is the guild's): everyone has it
+						const n =
+							role.id === guildId
+								? total
+								: (counts.get(role.id) ?? 0);
 						const share = (n / total).toLocaleString("en-US", {
 							style: "percent",
 							minimumSignificantDigits: 3,

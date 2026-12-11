@@ -549,6 +549,23 @@ describe("fun commands: pins", () => {
 			`);
 	});
 
+	it("members: @everyone is every member", async () => {
+		const s = setup();
+		s.guild.addMember(t.discord.makeUser("x"));
+		expect(await run(s.general, s.member, "ip!members @everyone"))
+			.toMatchInlineSnapshot(`
+				[
+				  "<@<user:member>>,  This server has 4 members with the role @@every​one (100%)",
+				]
+			`);
+		expect(await run(s.general, s.member, `ip!members ${s.guild.id}`))
+			.toMatchInlineSnapshot(`
+				[
+				  "<@<user:member>>,  This server has 4 members with the role @@every​one (100%)",
+				]
+			`);
+	});
+
 	it("/remindme: confirmation only for you, payload", async () => {
 		const s = setup();
 		const r = await t.discord.waitForInteractionResponse(
