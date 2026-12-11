@@ -45,9 +45,8 @@ export type TextMessage = {
 
 /**
  * The command text of a message, if it starts with a prefix: the bot's mention (`<@id>` or
- * `<@!id>`), then in DMs `ip!` or nothing at all, in guilds the guild's prefix. The message
- * is lowercased before the comparison, the prefix isn't (so a prefix with capitals never
- * matches: a known bug, pinned in tests/scenarios/dispatcher.test.ts).
+ * `<@!id>`), then in DMs `ip!` or nothing at all, in guilds the guild's prefix. The
+ * comparison ignores case.
  */
 export function parsePrefix(
 	content: string,
@@ -64,7 +63,7 @@ export function parsePrefix(
 		o.guildPrefix ?? "",
 	];
 	const lc = content.toLowerCase();
-	const prefix = prefixes.find((p) => lc.startsWith(p));
+	const prefix = prefixes.find((p) => lc.startsWith(p.toLowerCase()));
 	if (prefix === undefined) return undefined;
 	return {
 		commandText: content.slice(prefix.length).trim(),
@@ -101,19 +100,20 @@ export class TextRegistry<M> {
 	}
 
 	/**
-	 * The command `commandText` starts with, and the rest as its arguments. Only the first
-	 * name the text starts with is tried, and it must end at a space or the end of the text;
-	 * a shorter name isn't tried after that (a known bug, pinned in dispatcher.test.ts).
+	 * The command `commandText` starts with, and the rest as its arguments: the longest
+	 * name the text starts with that ends at a space or the end of the text.
 	 */
 	match(
 		commandText: string,
 	): { name: string; entry: TextEntry<M>; args: string } | undefined {
 		const lc = commandText.toLowerCase();
-		const name = this.names.find((n) => lc.startsWith(n));
-		if (name === undefined) return undefined;
-		const rest = commandText.slice(name.length);
-		if (rest && rest.trim() === rest) return undefined;
-		return { name, entry: this.entries.get(name)!, args: rest.trim() };
+		for (const name of this.names) {
+			if (!lc.startsWith(name)) continue;
+			const rest = commandText.slice(name.length);
+			if (rest && rest.trim() === rest) continue;
+			return { name, entry: this.entries.get(name)!, args: rest.trim() };
+		}
+		return undefined;
 	}
 }
 

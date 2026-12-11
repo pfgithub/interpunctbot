@@ -187,22 +187,14 @@ describe("dispatcher", () => {
 			).toEqual(works);
 		});
 
-		it("KNOWN BUG: a custom prefix with capitals never matches", async () => {
+		it("a custom prefix with capitals matches in any case", async () => {
 			const s = setup();
 			await run(s.general, s.owner, "ip!set prefix Q!");
-			// the message is lowercased before the comparison, the prefix isn't
-			expect(
-				await unanswered(s.general, s.member, "q!test", "Q!test"),
-			).toEqual([]);
-			expect(
-				await run(
-					s.general,
-					s.member,
-					`<@${t.discord.botUser.id}> test`,
-				),
-			).toEqual([
+			const works = [
 				"<@<user:member>>, <:success:<id>> it works! This is the default webpage for this web server.",
-			]);
+			];
+			expect(await run(s.general, s.member, "Q!test")).toEqual(works);
+			expect(await run(s.general, s.member, "q!test")).toEqual(works);
 		});
 
 		it("a command reply shows the guild's prefix right away", async () => {
@@ -326,16 +318,17 @@ describe("dispatcher", () => {
 			`);
 		});
 
-		it("KNOWN BUG: a longer name that doesn't end at a space hides the shorter command", async () => {
+		it("a longer name that doesn't end at a space falls back to the shorter command", async () => {
 			const s = setup();
-			// `warn eventually` matches first and fails the word check, so `warn`
-			// (which takes no arguments either way) is never tried: unknown command
+			// `warn eventually` doesn't end at a space, so `warn` runs with `eventuallyx`
+			// (and, taking no arguments, answers with its usage)
 			expect(await run(s.general, s.member, "ip!warn eventuallyx"))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>, <:error:<id>> Command \`ip!warn eventuallyx\` not found. Type \`ip!help\` for a list of commands.",
-				]
-			`);
+					[
+					  "<@<user:member>>, <:error:<id>> Usage: \`ip!warn\`
+					<:warning:<id>> warn \\:\\(",
+					]
+				`);
 		});
 
 		it("unknown commands starting with something other than a letter get no reply", async () => {
