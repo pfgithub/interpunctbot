@@ -2,9 +2,25 @@
 
 How inter·punct's replies, buttons, menus and panels look and read in Discord. `plans/docs-style.md` is its counterpart for docs text; where both apply (an error reply is also an error page), both apply.
 
-Status: **draft for the owner's approval** (UX phase 0, 2026-12-11). Nothing here applies to a command until its phase 2 task changes it. The samples (`npm run demo -- --ux-samples`, see "Samples" at the end) show four commands in this style.
+Status: **draft; the owner answered the phase 0 questions on 2026-12-11** (below); the guide as a whole is still pending approval after the owner captures Discord's real styles (task SS in `plans/roadmap.md`). Nothing here applies to a command until its phase 2 task changes it. The samples (`npm run demo -- --ux-samples`, see "Samples" at the end) show four commands in this style.
 
-Each rule has an id (**M1**, **T3**, …) so a review can name it. A rule says what to do; the examples show a good and a bad reply. "Today" quotes the bot as it is (`plans/progress/ux-phase0.md` has the full survey).
+### Owner decisions (2026-12-11)
+
+1. Admin answers on slash are private (V1): **yes**.
+2. Naming other commands: **match what the user did** (S2: text form on text commands, slash mention on slash).
+3. Purge: **no confirmation by default**; it asks **once**, with a "Don't ask me again for 30 days" checkbox (D6). A common use is `purge 100` ten times in a row; a question every time is a regression.
+4. Internal errors show with their code even where the server hides command errors (E5, E8): the orchestrator's call, **yes**. Usage-track the hidden-errors setting: how many servers hide errors and how often an error is hidden, so the owner can decide whether to keep the setting.
+5. Application emojis: **yes, every emoji the bot uses** (markers, `config/emojis`, games). A script downloads them from the CDN and uploads them to each application (planned: UX-E in `plans/roadmap.md`).
+6. Hide admin commands with `default_member_permissions`: **yes** (DF1). The bot manager role can't be expressed in it (below); usage-track it (how many servers set the role, how many commands run only because of it) so the owner can decide whether to keep the feature.
+7. `contexts: ["guild"]` for server-only commands: **yes**.
+8. User install: deferred; when it comes, **start from every command and exclude the ones that make no sense** outside a server (not the other way round).
+9. Ticket threads: deferred.
+10. New and changed commands are in scope for the UX pass; the order is the orchestrator's (`plans/roadmap.md`, UX pass).
+11. Embeds: **not by default.** Many bots put everything in embeds, which the owner finds annoying. Plain text, v2 containers or embeds is decided per kind of message after the owner compares Discord's real rendering (`ip!styles`, style showcase); until then M-rules that choose embeds are on hold.
+
+Bot manager role and Discord's command permissions: a bot can't set per-command role permissions with its own token (Discord requires a server admin's OAuth token with `applications.commands.permissions.update`); a server admin can add a role to a command in Server Settings → Integrations, which is Discord's own version of the bot manager role. So the role can't be mapped automatically; commands it allows stay `null` (DF1) until the usage numbers decide.
+
+Each rule has an id (**M1**, **T3**, …) so a review can name it. A rule says what to do; the examples show a good and a bad reply. "Today" quotes the bot as it is.
 
 ## 1. Message anatomy
 
@@ -39,7 +55,7 @@ The owner's decision (B4, 2026-12-11): messages are v2-ready, and messages poste
 - **M14.** A v2 message never goes back to v1. A route or element that can be pressed on a v2 message always answers with a layout (the framework throws otherwise).
 - **M15.** Each phase 2 task that moves a message with components to v2 adds a test: post the message as today's code posts it (or press an old custom_id), press a button, and check that the message is now the layout and the press did its work. `tests/scenarios/element-stale.test.ts` and `framework-discord.test.ts` show how.
 - **M16.** Messages without components that are already posted are never edited only to restyle them.
-- **M17.** Before the first v2 upgrade of a message that has a poll or attachments, fix the B4 follow-ups (`poll: null`, kept attachments: `plans/cleanup.md`).
+- **M17.** Before the first v2 upgrade of a message that has a poll or attachments, fix the B4 follow-ups (`poll: null`, kept attachments: `plans/roadmap.md`, "Found for the UX pass").
 
 ## 2. Tone and wording
 
@@ -145,12 +161,12 @@ Discord shows `</name sub:id>` as the command, clickable; a click puts it in the
 
 An action is destructive when it deletes or removes something that the user can't get back with one command: messages (purge), a ticket channel, a panel, all of a feature's settings, turning off tickets. Removing one rule or one setting that the reply repeats (so it can be added again) is not destructive.
 
-- **D1.** A destructive action **asks first**, after every check that can fail has passed (permissions, arguments): no confirmation that then fails.
+- **D1.** A destructive action **asks first** (except as D6 allows), after every check that can fail has passed (permissions, arguments): no confirmation that then fails.
 - **D2.** The confirmation is a v2 message with the red accent (M6): a bold question that says exactly what will happen, then one sentence on what is kept and "You can't undo this.", then a row: **the action as the danger button** ("Delete 25 messages", not "Yes" or "Confirm") and **Cancel** (secondary).
 - **D3.** Only the member who asked can answer: anyone else gets "Only @name can answer this." privately (the custom_id carries the member; on slash the confirmation is private anyway). Permissions are checked again on the press.
 - **D4.** It can be answered for **5 minutes**. There is no timer: a press after that updates the message to "This confirmation expired after 5 minutes, so nothing was deleted. To try again, use </purge:…>." The custom_id carries the time.
 - **D5.** After an answer, the message **becomes the result** (update in place, no buttons): "Deleted 25 messages in this channel. Kept 1 pinned message." or "Canceled. Nothing was deleted."
-- **D6.** A destructive action that a member does many times a day may skip the question below a limit the task sets (open question 4: purge).
+- **D6.** A destructive action that a member repeats often (purge) **asks once**: the confirmation has a "Don't ask me again for 30 days" checkbox (a modal or v2 checkbox, whichever Discord supports where the question is), remembered per member per server; with it set, the action runs at once. Where a confirmation would be useful but a bare question isn't, show what will happen (purge: how many messages, from how many members, the oldest one's time) rather than only "Are you sure?". Owner decision 3.
 
 ## 8. Lists
 
@@ -190,7 +206,7 @@ Discord features that make a command easier to find, fill in and trust. For each
 - **Rule**: what a phase 2 worker does. Each rule has an id (**DF1**, **DF2**, …; DF for Discord feature).
 - **Owner-visible**: whether it changes registration or permissions.
 
-Product changes (new commands, user install, threads, application emojis) are not rules here. They are owner questions in `plans/progress/ux-phase0.md`, each with a recommendation. The framework's support for each feature is in `plans/framework.md` 2.16; work still to do is listed under F0 in the report.
+Product changes (new commands, user install, threads, application emojis) are not rules here. The owner decided them ("Owner decisions" at the top). The framework's support for each feature is in `plans/framework.md` 2.16; work still to do is under F0 in `plans/roadmap.md`.
 
 ### DF1. Default member permissions
 
@@ -340,9 +356,29 @@ No rule: private threads instead of channels for tickets is a product change (ow
 - **Polls:** a question for members to vote on uses Discord's poll (`poll` on `Msg`), never reactions (the vote commands were removed for this reason).
 - **Interaction callback `with_response`:** when an element must know its message id, the framework can read it from the callback response instead of making a second request. This is framework work for F0 if a feature needs it.
 
-## 12. Checklist for phase 2
+## 12. Usability first (owner, 2026-12-11)
 
-Run this against every command, button and message of the feature. Each line names the rules it checks.
+The UX pass is about **making tasks easier**, not reskinning replies. Sections 1–11 say how a reply looks and reads; this section says what each phase 2 task must do before any of that: look at what members and admins actually try to do with the feature and make those tasks quicker, clearer and harder to get wrong. A phase 2 task that only applies sections 1–11 is not finished.
+
+- **U1. Start from the jobs.** For each feature, list the tasks people use it for (from the docs, the usage numbers and the commands' history), the common ones first: "set up autodelete for a busy channel", "add rules for several bots", "find the rule that deletes my messages", "turn one rule off for a while". For each, count the steps today (commands typed, arguments to remember, ids to look up, round trips) and say what makes it slow or error-prone.
+- **U2. Redesign the common tasks**, not only the replies. Allowed and expected, as product changes the owner approves per feature:
+    - **panels and editors** instead of one command per change (a message with buttons, selects and modals where a member sets up or manages the whole feature);
+    - **bulk actions** (add several rules at once; pick several items to remove);
+    - **filtering, sorting and search** in lists ("rules for this channel", "rules for bots", "rules that apply to me");
+    - **useful defaults and presets** (the common setups one press away);
+    - **discoverability**: the next step offered as a button or a slash mention; empty states that start the setup; errors that offer the fix;
+    - **safety**: preview what a change will do, undo where it's cheap, clear state ("paused because I lost a permission");
+    - **merging or splitting commands**, renaming confusing ones (with the old names kept working where people type them), and new commands where a task has none.
+- **U3. Check each item is useful.** Every setting, rule type, command and option either serves a task from U1 or is proposed for removal (with usage numbers; removed text commands get a removed notice). A list shows what a member needs to act on each item (what it does, where, since when, whether it's active), not internal ids.
+- **U4. Build it, then show it.** Be bold: change, merge, rename, add or remove commands where that makes the tasks better. The owner reviews **implemented features, not plans**: the worker builds the redesign fully on its branch, with a demo flow for each common task (`npm run demo -- --before origin/main`) and the steps before and after in the report. The owner approves or asks for changes in the demo; nothing merges to main before that. Don't ask the owner to approve a proposal first.
+
+Example, autodelete (owner): today, `autodelete list` is a numbered list and every rule is its own `autodelete add …` command. Better: an autodelete panel that lists the rules (filterable by channel, by who they apply to, by type), adds rules quickly (pick channels and roles or users from selects, a duration from presets, several at once), and edits, pauses or removes a rule from its row. The paged list sample in this guide shows the look, not this redesign.
+
+## 13. Checklist for phase 2
+
+Run this against every command, button and message of the feature. Each line names the rules it checks. Line 0 comes first.
+
+0. Usability (section 12): the feature's tasks listed with their steps today; the common ones redesigned (panels, bulk actions, filters, defaults, discoverability); each setting, rule type and command useful or proposed for removal; built boldly, with before/after steps and a demo flow per common task for the owner's review? (U1–U4)
 
 1. Does every reply say the result, error or information in plain sentences, with "I" for the bot? (T1–T10)
 2. One marker at most, through `tone`, none on information? (T11–T13)

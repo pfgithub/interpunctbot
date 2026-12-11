@@ -1,6 +1,5 @@
-// Feature-usage counters (plans/modernization.md, Phase 4 "Feature-usage data for
-// product decisions"). They answer: do text/prefix commands need to stay, and which
-// Message Content features are used, and by how many guilds.
+// Feature-usage counters, for product decisions. They answer: do text/prefix commands
+// need to stay, and which Message Content features are used, and by how many guilds.
 //
 // Counters only. What is stored: a UTC day, this bot process's index (the `shard` column),
 // a metric name, a key made

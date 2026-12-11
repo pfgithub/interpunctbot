@@ -28,8 +28,7 @@ const intents =
 
 // REST goes through the edge (src/edge, INTERPUNCT_EDGE_SOCKET_DIR), which holds the token;
 // the gateway events come from it too. The bot never talks to Discord directly. REST calls
-// set their own allowed_mentions: a send that should ping says whom (plans/modernization.md,
-// "Security").
+// set their own allowed_mentions: a send that should ping says whom (plans/security.md).
 const rest = createRest();
 export const gateway = new EdgeGateway();
 

@@ -1,4 +1,4 @@
-// Prometheus metrics (plans/modernization.md, Phase 4 "monitoring").
+// Prometheus metrics.
 //
 // One module with small hook points, so the transport (src/bot/connection.ts: the edge's gateway events and
 // the REST client) only has to call a handful of functions:

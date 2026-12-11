@@ -1,6 +1,6 @@
 # Working on interpunctbot
 
-A Discord bot (TypeScript, Node 24). Read `plans/modernization.md` for where the project is going, and `plans/cleanup.md` for the cleanup that finished Phase 8 (its follow-up list is open work; `plans/progress/` has a report per task).
+A Discord bot (TypeScript, Node 24). Read `plans/roadmap.md` for open work; `plans/` also has the design references (`framework.md`, `ux-style.md`, `security.md`, `docs-style.md`) and the runbooks. `plans/` holds what is still true or still to do: when a piece of work finishes, remove its plan rather than marking it done (git history keeps it).
 
 ## Layout today
 

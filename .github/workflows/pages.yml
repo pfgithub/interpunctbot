@@ -1,7 +1,7 @@
 name: Deploy interpunct.info
-# Builds website/ (Astro + Pagefind; pages generated from the bot's code at build time, see
-# plans/modernization.md Phase 5) and deploys it to GitHub Pages. Needs the repository's
-# Pages source set to "GitHub Actions" (plans/deploy-runbook.md, "Website").
+# Builds website/ (Astro + Pagefind; pages generated from the bot's code at build time)
+# and deploys it to GitHub Pages. Needs the repository's Pages source set to
+# "GitHub Actions" (plans/deploy-runbook.md, "Website").
 #
 # The site describes the bot as it runs, so it deploys together with the bot: the Deploy
 # workflow (deploy.yml) calls this with the commit it just deployed. A manual run is for a

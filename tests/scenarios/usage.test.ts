@@ -1,6 +1,5 @@
 // Feature-usage counters (src/usage.ts, table usage_daily): counts by command ×
-// invocation kind × result, distinct guilds per key, and never any content or ids
-// (plans/modernization.md, Phase 4 "Feature-usage data for product decisions").
+// invocation kind × result, distinct guilds per key, and never any content or ids.
 //
 // The bot flushes every second here (INTERPUNCT_USAGE_FLUSH_SECONDS=1; 5 minutes in
 // production), so rows appear on the flush timer. Tests share the bot and its table:

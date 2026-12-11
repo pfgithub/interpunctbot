@@ -200,6 +200,8 @@ small {
 	grid-template-columns: 1fr 1fr;
 }
 .pane {
+	position: relative;
+	overflow: hidden;
 	display: flex;
 	flex-direction: column;
 	min-height: 0;
@@ -887,9 +889,33 @@ textarea {
 #status {
 	color: var(--muted);
 }
-#flow {
+#flow-steps {
+	flex: 1 1 auto;
+	min-height: 80px;
 	overflow-y: auto;
-	max-height: 50vh;
+	position: relative;
+}
+#flow-buttons {
+	flex: none;
+	padding-bottom: 4px;
+}
+#flow-more,
+#log-box {
+	flex: none;
+	margin-top: 10px;
+}
+#flow-more summary,
+#log-box summary {
+	cursor: pointer;
+	color: var(--muted);
+	font-size: 12px;
+	text-transform: uppercase;
+}
+#log-box[open] {
+	flex: 1 1 0;
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
 }
 #flow-select {
 	width: 100%;
@@ -909,8 +935,21 @@ textarea {
 	padding: 3px 4px;
 	border-radius: 4px;
 }
-.steps li.current {
-	background: rgba(88, 101, 242, 0.2);
+.steps li.ran {
+	opacity: 0.75;
+}
+.steps li.divider {
+	align-items: center;
+	padding: 2px 0;
+	color: var(--blurple);
+	font-size: 11px;
+	text-transform: uppercase;
+}
+.steps li.divider::before,
+.steps li.divider::after {
+	content: "";
+	flex: 1;
+	border-top: 2px solid var(--blurple);
 }
 .steps li.check {
 	color: var(--muted);
@@ -1052,18 +1091,20 @@ textarea {
 .emoji-grid button:hover {
 	background: var(--bg-hover);
 }
-#modal {
-	position: fixed;
+.pane-modal {
+	position: absolute;
 	inset: 0;
+	padding: 16px;
+	box-sizing: border-box;
 	z-index: 20;
 	background: rgba(0, 0, 0, 0.7);
 	display: grid;
 	place-items: center;
 }
 .modal {
-	width: 480px;
-	max-width: calc(100vw - 32px);
-	max-height: calc(100vh - 64px);
+	width: min(480px, 100%);
+	min-width: 0;
+	max-height: 100%;
 	display: flex;
 	flex-direction: column;
 	background: var(--bg);

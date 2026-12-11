@@ -1,6 +1,6 @@
-// Product and growth numbers read from the database (plans/modernization.md, "Monitoring:
-// product and growth charts"): what only exists as a current state (guilds that configured
-// a feature, table sizes, error fingerprints) and today's usage totals from usage_daily.
+// Product and growth numbers read from the database: what only exists as a current state
+// (guilds that configured a feature, table sizes, error fingerprints) and today's usage
+// totals from usage_daily.
 //
 // Every STATS_INTERVAL the first bot process reads them and exports them as gauges on its
 // /metrics (src/metrics.ts), so Grafana gets them through Prometheus: Grafana has no database

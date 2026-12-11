@@ -1,4 +1,4 @@
-// The UX style guide's samples (plans/ux-style.md, plans/progress/ux-phase0.md): four
+// The UX style guide's samples (plans/ux-style.md): four
 // existing commands answering in the new style, for the owner to compare in the demo
 // (`npm run demo -- --ux-samples`). Only with INTERPUNCT_UX_SAMPLES=1, which nothing but
 // the demo and the samples' tests sets: the commands keep their names, arguments and docs,
