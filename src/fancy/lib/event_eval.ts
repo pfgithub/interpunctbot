@@ -4,11 +4,6 @@ import { TimedEventExclSearch } from "./TimedEventsAt2";
 
 export type EventContent =
 	| {
-			kind: "send_pm";
-			user_id: string;
-			message: string;
-	  }
-	| {
 			kind: "delete_message";
 			channel_id: string;
 			message_id: string;
@@ -50,14 +45,7 @@ export async function callEventInternal(
 	due: number,
 ): Promise<void> {
 	const { content } = event;
-	if (content.kind === "send_pm") {
-		// discord.js opens (and caches) the DM channel: POST /users/@me/channels
-		const user = await client.users.fetch(content.user_id);
-		await user.send({
-			content: content.message,
-			allowedMentions: { parse: [] },
-		});
-	} else if (content.kind === "delete_message") {
+	if (content.kind === "delete_message") {
 		await client.rest.delete(
 			d.Routes.channelMessage(content.channel_id, content.message_id),
 		);

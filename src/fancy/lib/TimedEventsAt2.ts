@@ -11,7 +11,7 @@ import { log } from "../../log";
 import * as metrics from "../../metrics";
 
 /*
-Timed events: autodeletes, reminders, and framework features' timed events (ticket autoclose).
+Timed events: autodeletes, and framework features' timed events (reminders, ticket autoclose).
 
 - Due in less than MEMORY_THRESHOLD_MS: a setTimeout in the process that queued it. Lost on a
   restart (a few seconds of autodeletes, acceptable).
@@ -39,8 +39,6 @@ const POLL_MS = 30 * 1000;
 const CLAIM_BATCH = 500;
 /** Events of a batch run at once; discord.js queues requests per rate-limit bucket on top. */
 const RUN_CONCURRENCY = 10;
-/** A reminder this late (the bot was offline) says so. */
-const LATE_NOTE_AFTER_MS = 5 * 60 * 1000;
 
 const ourk = (): Knex.QueryBuilder<DBEvent, DBEvent[]> =>
 	globalKnex!<DBEvent, DBEvent[]>("timed_events_at2");
@@ -333,7 +331,6 @@ async function runBatch(batch: DBEvent[]): Promise<void> {
 			});
 			if (content == null || typeof content !== "object")
 				content = { kind: "corrupted" };
-			content = withLateNote(content, time);
 			const ok = await runEvent(
 				{
 					for_guild: String(row.for_guild),
@@ -358,27 +355,15 @@ async function runBatch(batch: DBEvent[]): Promise<void> {
 			});
 }
 
-/** A reminder that is very late (the bot was offline when it was due) says so. */
-function withLateNote(content: EventContent, time: number): EventContent {
-	if (content.kind !== "send_pm" || Date.now() - time < LATE_NOTE_AFTER_MS)
-		return content;
-	const message =
-		content.message +
-		`\n-# Sent late: this reminder was due <t:${Math.floor(time / 1000)}:R>, while the bot was offline.`;
-	if (message.length > 2000) return content;
-	return { ...content, message };
-}
-
 function eventErrorContext(event: TimedEvent): ErrorContext {
 	const c = event.content;
-	// ids only: never the reminder text
+	// ids only: never a feature event's data (a reminder's text)
 	if (c.kind === "delete_message")
 		return {
 			kind: c.kind,
 			channel_id: c.channel_id,
 			message_id: c.message_id,
 		};
-	if (c.kind === "send_pm") return { kind: c.kind, user_id: c.user_id };
 	return { kind: eventKind(c) };
 }
 
