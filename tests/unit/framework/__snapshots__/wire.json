@@ -240,7 +240,7 @@
 					{
 						"type": 1,
 						"name": "fancyfail",
-						"description": "Fails in libfancy's style.",
+						"description": "Fails in the fancy error style.",
 						"options": []
 					},
 					{

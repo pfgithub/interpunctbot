@@ -184,7 +184,7 @@ const failCommand = command({
 
 const fancyFail = command({
 	name: "fwtest fancyfail",
-	docs: docs("fwtest fancyfail", "Fails in libfancy's style."),
+	docs: docs("fwtest fancyfail", "Fails in the fancy error style."),
 	args: {},
 	errorStyle: "fancy",
 	run: () => fail("That didn't work."),
