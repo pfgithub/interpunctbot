@@ -71,22 +71,37 @@ async function stored(guild: string) {
 }
 
 describe("autodelete rules", () => {
-	it("KNOWN BUG: pausing a rule while another is added loses one change", async () => {
+	it("pausing a rule while another is added and one removed: every change lands", async () => {
 		const guild = "400000000000000001";
 		const db = new Database(guild);
 		await db.addAutodelete({ type: "channel", channel: "1", duration: 1 });
-		await Promise.all([
+		await db.addAutodelete({ type: "channel", channel: "2", duration: 1 });
+		await db.getAutodelete(); // cached, as the handler finds it
+		const results = await Promise.all([
 			db.setAutodeletePaused(1, "1", true),
 			new Database(guild).addAutodelete({
 				type: "prefix",
 				prefix: "!",
 				duration: 1,
 			}),
+			new Database(guild).removeAutodelete(2),
 		]);
-		const { rules } = await stored(guild);
-		// one of the two writes is lost
-		expect(
-			rules.length === 2 && rules[0].paused_channels !== undefined,
-		).toBe(false);
+		expect(results).toEqual([true, 3, true]);
+		const expected = {
+			rules: [
+				{
+					type: "channel",
+					channel: "1",
+					duration: 1,
+					id: 1,
+					paused_channels: ["1"],
+				},
+				{ type: "prefix", prefix: "!", duration: 1, id: 3 },
+			],
+			nextID: 4,
+		};
+		expect(await stored(guild)).toEqual(expected);
+		// and what the process reads next (its cache)
+		expect(await new Database(guild).getAutodelete()).toEqual(expected);
 	});
 });

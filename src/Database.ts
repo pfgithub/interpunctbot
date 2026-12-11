@@ -393,14 +393,45 @@ class Database {
 	async getAutodelete(): Promise<AutodeleteField> {
 		return await this._getJson("autodelete", { rules: [], nextID: 1 });
 	}
+	/**
+	 * Change the autodelete rules: read, `change` and write in one transaction that holds
+	 * the row (Postgres) or the database (SQLite), so changes made at the same time all
+	 * land. `change` edits the field in place and returns what the caller gets.
+	 */
+	async updateAutodelete<R>(
+		change: (field: AutodeleteField) => R,
+	): Promise<R> {
+		await this.getOrLoadData(); // the row exists
+		const written = await globalKnex!.transaction(async (trx) => {
+			const row: Pick<Fields, "autodelete"> | undefined = await trx(
+				"guilds",
+			)
+				.where({ id: this.guild })
+				.forUpdate()
+				.first("autodelete");
+			const field = tryParse<AutodeleteField>(row?.autodelete, {
+				rules: [],
+				nextID: 1,
+			});
+			const result = change(field);
+			const text = JSON.stringify(field);
+			await trx("guilds")
+				.where({ id: this.guild })
+				.update({ autodelete: text });
+			return { text, result };
+		});
+		cache.get(this.guild)!.autodelete = written.text;
+		if (this._data) this._data.autodelete = written.text;
+		return written.result;
+	}
 	async addAutodelete(
 		rule: AutodeleteRuleNoID | AutodeleteRule,
 	): Promise<number> {
-		const autodelete = await this.getAutodelete();
-		if (!rule.id) rule.id = autodelete.nextID++;
-		autodelete.rules.push(rule as AutodeleteRule);
-		await this._setJson("autodelete", autodelete);
-		return rule.id;
+		return await this.updateAutodelete((autodelete) => {
+			if (!rule.id) rule.id = autodelete.nextID++;
+			autodelete.rules.push(rule as AutodeleteRule);
+			return rule.id;
+		});
 	}
 	/** Pause or resume a rule in one channel; false if the rule is gone or nothing changed. */
 	async setAutodeletePaused(
@@ -408,25 +439,27 @@ class Database {
 		channel: Snowflake,
 		paused: boolean,
 	): Promise<boolean> {
-		const autodelete = await this.getAutodelete();
-		const rule = autodelete.rules.find((r) => r.id === id);
-		if (!rule) return false;
-		const current = rule.paused_channels ?? [];
-		if (current.includes(channel) === paused) return false;
-		const next = paused
-			? [...current, channel]
-			: current.filter((c) => c !== channel);
-		if (next.length > 0) rule.paused_channels = next;
-		else delete rule.paused_channels;
-		await this._setJson("autodelete", autodelete);
-		return true;
+		return await this.updateAutodelete((autodelete) => {
+			const rule = autodelete.rules.find((r) => r.id === id);
+			if (!rule) return false;
+			const current = rule.paused_channels ?? [];
+			if (current.includes(channel) === paused) return false;
+			const next = paused
+				? [...current, channel]
+				: current.filter((c) => c !== channel);
+			if (next.length > 0) rule.paused_channels = next;
+			else delete rule.paused_channels;
+			return true;
+		});
 	}
 	async removeAutodelete(id: number): Promise<boolean> {
-		const autodelete = await this.getAutodelete();
-		const res = !!autodelete.rules.find((rule) => rule.id === id);
-		autodelete.rules = autodelete.rules.filter((rule) => rule.id !== id);
-		await this._setJson("autodelete", autodelete);
-		return res;
+		return await this.updateAutodelete((autodelete) => {
+			const res = autodelete.rules.some((rule) => rule.id === id);
+			autodelete.rules = autodelete.rules.filter(
+				(rule) => rule.id !== id,
+			);
+			return res;
+		});
 	}
 	async getQuickrank(): Promise<QuickrankField> {
 		const res = await this._getJson("quickrank", {
