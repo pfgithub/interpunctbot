@@ -19,6 +19,7 @@ import { countInvocation, countResult, type InvocationKind } from "./usage";
 import { log } from "./log";
 import { isFirstProcess } from "./transport/edge-client";
 import { framework } from "./bot/framework/runtime";
+import { interactionChannelId } from "./bot/framework/interactions";
 
 type NamelessAPIApplicationCommand = Omit<
 	UnsubmittedAPIApplicationCommand,
@@ -395,7 +396,7 @@ function on_interaction(interaction: d.APIInteraction) {
 	}
 	logCommand(
 		interaction.guild_id,
-		interaction.channel_id,
+		interactionChannelId(interaction),
 		interaction.member?.user.id ?? interaction.user?.id,
 		interaction.type === d.InteractionType.ApplicationCommand
 			? "/" + interaction.data.name
@@ -439,7 +440,8 @@ async function answerUnknown(
 	helper: InteractionHelper,
 ): Promise<void> {
 	const hidden = (text: string) => helper.replyHiddenHideCommand(text);
-	if (i.guild_id === undefined || i.channel_id === undefined)
+	const channelId = interactionChannelId(i);
+	if (i.guild_id === undefined || channelId === undefined)
 		return await hidden("× DMs not supported.");
 	if (i.type === d.InteractionType.MessageComponent) {
 		// split always returns at least one part
@@ -451,7 +453,7 @@ async function answerUnknown(
 	if (i.type !== d.InteractionType.ApplicationCommand)
 		return await hidden("× Interaction not supported.");
 	// unknown: let it through, as the framework does
-	const perms = guildState.botPermissionsFor(i.channel_id);
+	const perms = guildState.botPermissionsFor(channelId);
 	if (
 		perms !== undefined &&
 		(perms & d.PermissionFlagsBits.ViewChannel) === 0n
@@ -584,7 +586,9 @@ function compareCommands(
 	)
 		return "different";
 	if (
+		// eslint-disable-next-line @typescript-eslint/no-deprecated -- registered commands still carry it
 		(remote.default_permission ?? true) !==
+		// eslint-disable-next-line @typescript-eslint/no-deprecated -- registered commands still carry it
 		(local.default_permission ?? true)
 	)
 		return "different";

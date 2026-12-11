@@ -170,7 +170,7 @@ export function addHelpDocsPage(
 				)
 				.join("\n{Nothing}\n"),
 		summaries: {
-			title: docsPath.substr(docsPath.lastIndexOf("/") + 1),
+			title: docsPath.slice(docsPath.lastIndexOf("/") + 1),
 			usage: "{Command|" + help.usage + "|" + docsPath + "}",
 			description: help.description,
 		},
@@ -185,7 +185,7 @@ export function addErrorDocsPage(docsPath: string, error: ErrorData): void {
 			error.mainPath +
 			"}",
 		summaries: {
-			title: docsPath.substr(docsPath.lastIndexOf("/") + 1),
+			title: docsPath.slice(docsPath.lastIndexOf("/") + 1),
 			usage: "no usage **error**?¿",
 			description:
 				error.overview.trim() +

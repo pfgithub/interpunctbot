@@ -180,7 +180,7 @@ export async function handleInteraction(
 	const displayName = i.member
 		? (i.member.nick ?? i.member.user.global_name ?? i.member.user.username)
 		: undefined;
-	const channelId = i.channel?.id ?? i.channel_id;
+	const channelId = interactionChannelId(i);
 	if (i.type === d.InteractionType.ApplicationCommandAutocomplete) {
 		if (target.kind !== "slash") return; // no answer, as for the old commands
 		const ctx = makeCtx(runtime, {
@@ -650,4 +650,10 @@ async function autocomplete(
 		type: d.InteractionResponseType.ApplicationCommandAutocompleteResult,
 		data: { choices },
 	});
+}
+
+/** The interaction's channel: `channel.id`, else the older `channel_id` (the same id). */
+export function interactionChannelId(i: d.APIInteraction): string | undefined {
+	// eslint-disable-next-line @typescript-eslint/no-deprecated -- the fallback for a payload without `channel`
+	return i.channel?.id ?? i.channel_id;
 }

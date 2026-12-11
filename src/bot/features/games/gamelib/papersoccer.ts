@@ -158,7 +158,7 @@ function displayBoard(
 		})
 		.split("\n");
 	for (const line of [0, res.length - 1]) {
-		res[line] = res[line]!.substr(0, res[line]!.length - 3); // a line of the board
+		res[line] = res[line]!.slice(0, res[line]!.length - 3); // a line of the board
 	}
 	const pl = winner ? "<@" + player + "> won." : "<@" + player + ">'s turn";
 	return (

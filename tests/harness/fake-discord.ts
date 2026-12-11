@@ -1640,6 +1640,7 @@ export class FakeDiscord extends EventEmitter {
 				// file uploads: payload_json + files[n]. Files are kept as text in body._files.
 				const form = await new Response(rawBuf, {
 					headers: { "content-type": ct },
+					// eslint-disable-next-line @typescript-eslint/no-deprecated -- enough for the fake's uploads
 				}).formData();
 				const payload = form.get("payload_json");
 				body = JSON.parse(typeof payload === "string" ? payload : "{}");
@@ -2825,7 +2826,7 @@ export class FakeDiscord extends EventEmitter {
 				if (
 					!(
 						guild.permissionsFor(this.botUser.id) &
-						P.ManageEmojisAndStickers
+						P.ManageGuildExpressions
 					)
 				)
 					throw new DiscordError(403, 50013, "Missing Permissions");

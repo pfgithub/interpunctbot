@@ -97,7 +97,7 @@ export function rewriteMultipart(
 	if (pos !== 0) return undefined;
 	for (;;) {
 		const after = pos + delim.length;
-		if (body.slice(after, after + 2).toString() === "--") break; // closing delimiter
+		if (body.subarray(after, after + 2).toString() === "--") break; // closing delimiter
 		const next = body.indexOf(
 			Buffer.concat([Buffer.from("\r\n"), delim]),
 			after,
@@ -112,19 +112,19 @@ export function rewriteMultipart(
 	for (const p of parts) {
 		const headerEnd = body.indexOf("\r\n\r\n", p.start);
 		if (headerEnd < 0 || headerEnd > p.end) return undefined;
-		const headers = body.slice(p.start, headerEnd).toString("utf8");
+		const headers = body.subarray(p.start, headerEnd).toString("utf8");
 		if (!/content-disposition:[^\r\n]*\bname="payload_json"/i.test(headers))
 			continue;
 		let payload: unknown;
 		try {
 			payload = JSON.parse(
-				body.slice(headerEnd + 4, p.end).toString("utf8"),
+				body.subarray(headerEnd + 4, p.end).toString("utf8"),
 			);
 		} catch {
 			return undefined;
 		}
 		out.push(
-			body.slice(last, headerEnd + 4),
+			body.subarray(last, headerEnd + 4),
 			Buffer.from(JSON.stringify(edit(payload)), "utf8"),
 		);
 		last = p.end;
@@ -134,7 +134,7 @@ export function rewriteMultipart(
 		// no payload_json: treat as an empty message body
 		return body;
 	}
-	out.push(body.slice(last));
+	out.push(body.subarray(last));
 	return Buffer.concat(out);
 }
 
