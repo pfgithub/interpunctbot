@@ -126,6 +126,8 @@ export function command<A extends Args>(def: CommandDef<A>): Command {
 		throw new Error(
 			`${def.name}: an attachment argument needs text: false`,
 		);
+	if (def.slash !== false && argList.some(([, a]) => a.kind === "tagged"))
+		throw new Error(`${def.name}: a tagged argument needs slash: false`);
 	const slashPath =
 		def.slash === false
 			? undefined

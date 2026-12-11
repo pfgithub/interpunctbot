@@ -100,23 +100,38 @@ Port plan details: `plans/framework.md` §3 (whole top-level commands/prefixes p
 
 ### Stage C
 
-| id                          | task                                                                                           | status                                                                                                                                                                                                                                                                                     |
-| --------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| C0                          | Mechanical split of the shared files (pure moves), `plans/framework.md` §3.2. After A3, A4, B1 | merged (review BETTER)                                                                                                                                                                                                                                                                     |
-| Wave 1 (after C0, B2.1)     | G7, G8, G11                                                                                    | merged (G7, G8, G11; reviews BETTER)                                                                                                                                                                                                                                                       |
-| Wave 2 (after B2.2, B3, B4) | G1, G4, G5, G9, G10                                                                            | running: G1 in review (`session_01UbiTY58iZBG3gR8qXn61rG`, head c157c9d), G4 in review (`session_01UbiTY1QG53YXgxAZ477pT6`, head e0be95d), G5 `session_01UbiTY1dgiwndaD4dkDXNkD`, G9 `session_01UbiTY1weTuWYdYWQeM9xxk`, G10 in review (`session_01UbiTY1E2Ri8po5Z6XxLL2u`, head 90997be6) |
-| Wave 3 (after B2.3)         | G3, G6                                                                                         | todo                                                                                                                                                                                                                                                                                       |
+| id                          | task                                                                                           | status                                                                                                                                                                                                                         |
+| --------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| C0                          | Mechanical split of the shared files (pure moves), `plans/framework.md` §3.2. After A3, A4, B1 | merged (review BETTER)                                                                                                                                                                                                         |
+| Wave 1 (after C0, B2.1)     | G7, G8, G11                                                                                    | merged (G7, G8, G11; reviews BETTER)                                                                                                                                                                                           |
+| Wave 2 (after B2.2, B3, B4) | G1, G4, G5, G9, G10                                                                            | running: G1 merged (review BETTER), G4 merged (review BETTER), G5 `session_01UbiTY1dgiwndaD4dkDXNkD`, G9 reconciling (review BETTER after a security must-fix, `claude/cleanup-G9-review` ae4999e), G10 merged (review BETTER) |
+| Wave 3 (after B2.3)         | G3, G6                                                                                         | todo                                                                                                                                                                                                                           |
 
 Every port: whole top-level commands/prefixes; its known bugs (list below); docs entries from `plans/docs-content.md` per `plans/docs-style.md`; independent review (better/same/worse).
 
+### Repository basics
+
+| id  | task                                             | status                                       |
+| --- | ------------------------------------------------ | -------------------------------------------- |
+| R1  | Repository basics (owner, 2026-12-11), see below | running (`session_01UbiTY5D5yjvRDvjfazeHaD`) |
+
+R1: the project-level files the code tasks skipped. First an audit of every file outside `src/` and `tests/` (list each finding in the report), then fixes:
+
+- `package.json`: name `interpunctbot`, `"private": true`, description, repository, a real version policy; scripts named for what they do (`start`/`dev` in place of `run-built`, `test-watch`), each one used and documented, none POSIX-only where a cross-platform form is easy (`docs:examples`' inline `VAR=`).
+- `tsconfig.json`: `target`/`lib` for Node 24 (today es2020/es2019), and whether `module` stays CommonJS (say why either way; ESM is a separate task if wanted).
+- `.gitignore`, `.prettierignore`, `knip.json`, `eslint.config.mjs`: entries for files that no longer exist (`logs`, `.restarting_interaction`, `secret.json`, …).
+- `scripts/` (`agent/`, `guildstate-memory.mjs`), `tools/`, `assets/` (names with spaces, design files, generated output): keep, move, document or delete, each with its reason.
+- `LICENSE`, `README.md`, `.github/` (dependabot, workflows), `.nvmrc`, `flake.nix` metadata: names, years, Node version all agree.
+- Not in R1: moving the root `index.ts`, `bot.ts`, `messages.ts`, `words.json` (every port edits them; D1 and D4 do it).
+
 ### Stage D
 
-| id  | task                                                                                     | status |
-| --- | ---------------------------------------------------------------------------------------- | ------ |
-| D1  | Delete the old router, libfancy v1, the DG parsers, `SlashCommandManager.ts`'s bridge    | todo   |
-| D2  | Drop discord.js's `Client` and caches                                                    | todo   |
-| D3  | Strict lint rules and `noUncheckedIndexedAccess`, folder by folder                       | todo   |
-| D4  | Final review of the whole repository; modernization plan, README and `CLAUDE.md` updated | todo   |
+| id  | task                                                                                                                                                                                                                                    | status |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| D1  | Delete the old router, libfancy v1, the DG parsers, `SlashCommandManager.ts`'s bridge                                                                                                                                                   | todo   |
+| D2  | Drop discord.js's `Client` and caches                                                                                                                                                                                                   | todo   |
+| D3  | Strict lint rules and `noUncheckedIndexedAccess`, folder by folder                                                                                                                                                                      | todo   |
+| D4  | Final review of the whole repository, every file including project files (R1's audit list as the checklist); root `index.ts`/`bot.ts`/`messages.ts`/`words.json` moved under `src/`; modernization plan, README and `CLAUDE.md` updated | todo   |
 
 ### Demo site (prep for the owner's UX run)
 
@@ -131,10 +146,18 @@ X1: a local server the owner starts with one npm script (`npm run demo`), which 
 - **Latency model.** Configurable delays for REST calls and gateway events, with realistic defaults (about 150 ms per REST call, 50 ms per gateway event, documented), applied in the fake.
 - **Flows as data.** A flow format (world setup plus steps: user sends, clicks, submits, waits for the bot) that runs in the demo UI and in vitest; convert a few scenario tests to show it works.
 - **Before/after.** Run two bot builds side by side, each from a git ref (built in a worktree), each against its own fake with the same world, and play one flow on both. Showing a visual diff is a later step; side by side is enough here.
-- Dependencies for the UI are dev-only. Document it in `tests/README.md` or a short `demo/README.md`, including how to run it on Windows.
+- Dependencies for the UI are dev-only. Document it in `tests/README.md` or a short `demo/README.md`. Linux and WSL only; no native Windows support (owner, 2026-12-11).
 
 ## Follow-ups found by tasks
 
+- `arg.tagged` doesn't forward or refuse G9's `resolve`; whichever of G1/G9 merges second makes tagged refuse a resolving kind (review G1). Owner: G9 reconcile.
+- `updateAutodelete` accepts an async change silently; a row deleted mid-update misbehaves, as in `_set` (review G1). Owner: D3.
+- The unreachable "error in argument [x]: x" text repeats itself (review G1). Owner: framework follow-up.
+- A failed reminder's error report lost `user_id`; needs a per-feature error-context hook in timers.ts (review G10). Owner: framework follow-up.
+- `commandPath` skips framework commands with `docs: { page: … }`; also check `framework.textCommand(name)` (review G4). Owner: D1.
+- `Info.tag`'s `$1` bug remains for its other users in `src/Info.ts` (review G4). Owner: D1.
+- A zero-width space in "he​re" in framework argument errors (review G4). Owner: DOC2.
+- G4 pinned product questions: lists edit turns a text command into a list; no edit for text commands; any 8 alphanumerics pass as a pastebin link; the first stored name wins. The backtick newline quirk is shared with G6's quickrank add named: one decision for both. Owner: owner's UX run.
 - `config/config.example.json` uses placeholder sentences as values; copied as-is, the bot gets a bogus error-reporting channel (A5).
 - `words.json` → the randomword feature as `words.txt`, one word per line (also `nix/package.nix`, `src/paths.ts`, `tests/scenarios/deploy.test.ts`); `messages.ts` helpers → `src/bot/lib/text.ts` early in Stage C, strings into each feature, the router part with D1 (A5).
 - `src/metrics.ts` header comment still says per-shard ports (A6, for A3).

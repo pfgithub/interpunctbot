@@ -146,6 +146,39 @@ function channel(opts: {
 }
 
 /**
+ * The roles the text names: by mention or id (one), by exact name (any case, an optional
+ * @; every role with that name), or with `fuzzy`, when no name is exact, by similar names
+ * as argumentparser.ts looks them up (fuse.js, highest role first). Empty: none found.
+ */
+function rolesNamed(
+	text: string,
+	scope: ArgScope,
+	fuzzy: boolean,
+): { roles: RoleArg[]; similar: boolean } {
+	const name = text.trim();
+	const guildId = scope.guildId;
+	if (!name || guildId === undefined) return { roles: [], similar: false };
+	const id = /^[\S\s]*?([0-9]{16,})[\S\s]*$/.exec(name)?.[1];
+	if (id) {
+		const r = scope.guilds.role(guildId, id);
+		return { roles: r ? [{ id: r.id, name: r.name }] : [], similar: false };
+	}
+	const lower = name.toLowerCase();
+	const exact = scope.guilds.roles(guildId).filter((r) => {
+		const n = r.name.trim().toLowerCase();
+		return n === lower || "@" + n === lower;
+	});
+	const found =
+		exact.length || !fuzzy
+			? exact
+			: similarRoles(scope.guilds.roles(guildId), name);
+	return {
+		roles: found.map((r) => ({ id: r.id, name: r.name })),
+		similar: exact.length === 0,
+	};
+}
+
+/**
  * A role by mention, id or exact name. In text it takes the rest of the message. With
  * `fuzzy`, a name that matches no role exactly is looked up as argumentparser.ts does: the
  * roles whose names are similar (fuse.js, highest role first); one is the role, several
@@ -156,11 +189,7 @@ function role(opts: { description: string; fuzzy?: true }): Arg<RoleArg> {
 		kind: "role",
 		description: opts.description,
 		inGuild: true,
-		option: () => ({
-			type: d.ApplicationCommandOptionType.Role,
-			description: opts.description,
-			required: true,
-		}),
+		option: roleOption(opts.description),
 		fromSlash(value, resolved) {
 			const id = value?.value;
 			const r =
@@ -169,57 +198,67 @@ function role(opts: { description: string; fuzzy?: true }): Arg<RoleArg> {
 		},
 		fromText(text, scope) {
 			const name = text.trim();
+			const { roles: found, similar } = rolesNamed(
+				name,
+				scope,
+				!!opts.fuzzy,
+			);
+			if (found.length === 1) return { value: found[0], rest: "" };
+			if (found.length === 0 || scope.guildId === undefined)
+				return notFound("role");
 			const guildId = scope.guildId;
-			if (!name || guildId === undefined) return notFound("role");
-			const id = /^[\S\s]*?([0-9]{16,})[\S\s]*$/.exec(name)?.[1];
-			if (id) {
-				const r = scope.guilds.role(guildId, id);
-				return r
-					? { value: { id: r.id, name: r.name }, rest: "" }
-					: notFound("role");
-			}
-			const lower = name.toLowerCase();
-			const matches = scope.guilds.roles(guildId).filter((r) => {
-				const n = r.name.trim().toLowerCase();
-				return n === lower || "@" + n === lower;
-			});
-			if (matches.length === 1)
-				return {
-					value: { id: matches[0].id, name: matches[0].name },
-					rest: "",
-				};
-			const listed = (ids: string[]) =>
+			const listed =
 				"\n> " +
-				ids
+				found
 					.map(
-						(roleId) =>
-							roleDisplay(scope.guilds, guildId, roleId) +
-							(ids.length <= 4 ? " (`" + roleId + "`)" : ""),
+						(r) =>
+							roleDisplay(scope.guilds, guildId, r.id) +
+							(found.length <= 4 ? " (`" + r.id + "`)" : ""),
 					)
 					.join(", ");
-			if (matches.length > 1)
-				return new ArgError(
-					"/arg/role/multiple-found",
-					"several roles have this name",
-					`There are ${matches.length} roles named ${escapeLikeOldRouter(name)}. Either rename the others or use a Role ID.` +
-						listed(matches.map((r) => r.id)),
-				);
-			if (!opts.fuzzy) return notFound("role");
-			const similar = similarRoles(scope.guilds.roles(guildId), name);
-			if (similar.length === 1)
-				return {
-					value: { id: similar[0].id, name: similar[0].name },
-					rest: "",
-				};
-			if (similar.length === 0) return notFound("role");
 			return new ArgError(
 				"/arg/role/multiple-found",
-				"several roles have similar names",
-				`There are ${similar.length} roles with names similar to ${escapeLikeOldRouter(name)}. Either be more specific or use a Role ID.` +
-					listed(similar.map((r) => r.id)),
+				similar
+					? "several roles have similar names"
+					: "several roles have this name",
+				(similar
+					? `There are ${found.length} roles with names similar to ${escapeLikeOldRouter(name)}. Either be more specific or use a Role ID.`
+					: `There are ${found.length} roles named ${escapeLikeOldRouter(name)}. Either rename the others or use a Role ID.`) +
+					listed,
 			);
 		},
 	};
+}
+
+/**
+ * Every role the text names (argumentparser.ts's manyRoles): as `role`, but several roles
+ * with the name, or with `fuzzy` several similar names, are all taken. On slash, one role.
+ */
+function roles(opts: { description: string; fuzzy?: true }): Arg<RoleArg[]> {
+	return {
+		kind: "role",
+		description: opts.description,
+		inGuild: true,
+		option: roleOption(opts.description),
+		fromSlash(value, resolved) {
+			const id = value?.value;
+			const r =
+				typeof id === "string" ? resolved?.roles?.[id] : undefined;
+			return r ? [{ id: r.id, name: r.name }] : notFound("role");
+		},
+		fromText(text, scope) {
+			const found = rolesNamed(text, scope, !!opts.fuzzy).roles;
+			return found.length ? { value: found, rest: "" } : notFound("role");
+		},
+	};
+}
+
+function roleOption(description: string) {
+	return () => ({
+		type: d.ApplicationCommandOptionType.Role as const,
+		description,
+		required: true,
+	});
 }
 
 /**
@@ -227,10 +266,10 @@ function role(opts: { description: string; fuzzy?: true }): Arg<RoleArg> {
  * by position, then the older role), with argumentparser.ts's fuse.js options.
  */
 function similarRoles<R extends { id: string; name: string; position: number }>(
-	roles: R[],
+	candidates: R[],
 	name: string,
 ): R[] {
-	const ordered = [...roles].sort((a, b) =>
+	const ordered = [...candidates].sort((a, b) =>
 		a.position !== b.position
 			? b.position - a.position
 			: a.id.length !== b.id.length
@@ -312,6 +351,41 @@ function word(opts: {
 	};
 }
 
+/**
+ * A name that may have spaces: text in backticks (`` `my command` ``), or else one word. As
+ * the old router: the backticks count only when text follows them on the same line, and
+ * text in them that markdown would change is refused. On slash, the option as typed.
+ */
+function backtick(opts: { description: string }): Arg<string> {
+	return {
+		kind: "backtick",
+		description: opts.description,
+		inGuild: false,
+		option: stringOption(opts.description),
+		fromSlash(value) {
+			const v = slashString(value);
+			return v?.trim() ? v : notFound("backtick");
+		},
+		fromText(text) {
+			if (!text.trim()) return notFound("backtick");
+			const quoted = /^`(.+?)`(.+)$/.exec(text);
+			if (!quoted) {
+				const match = WORD.exec(text);
+				return match
+					? { value: match[1], rest: match[2] }
+					: notFound("backtick");
+			}
+			const [, inside, rest] = quoted;
+			if (escapeLikeOldRouter(inside) !== inside)
+				return new ArgError(
+					"/arg/backtick/unsafe",
+					"markdown in the backticks",
+				);
+			return { value: inside.trim(), rest: rest.trim() };
+		},
+	};
+}
+
 /** The rest of the message: must be the last argument. */
 function words(opts: { description: string }): Arg<string> {
 	return {
@@ -363,6 +437,49 @@ function oneOf<T extends string>(opts: {
 			if (!match) return expected();
 			const v = find(match[1]);
 			return v ? { value: v, rest: match[2] } : expected(match[1]);
+		},
+	};
+}
+
+/** A tagged argument's value: which keyword was given, and its argument's value. */
+export type Tagged<K extends { [tag: string]: Arg<unknown> }> = {
+	[T in keyof K]: {
+		tag: T;
+		value: K[T] extends Arg<infer V> ? V : never;
+	};
+}[keyof K];
+
+/**
+ * A keyword, then the argument it selects (`channel #general`, `user @someone`), for a
+ * text syntax where one word decides what follows. The keyword is matched in any case and
+ * errors as `oneOf`'s; the argument's own errors are its own. Text only: a command with one
+ * needs `slash: false` (a slash command has one subcommand per keyword instead).
+ */
+function tagged<K extends { [tag: string]: Arg<unknown> }>(opts: {
+	description: string;
+	kinds: K;
+}): Arg<Tagged<K>> {
+	const tags = Object.keys(opts.kinds);
+	const keyword = oneOf({
+		description: opts.description,
+		values: Object.fromEntries(tags.map((t) => [t, t])),
+	});
+	const kinds = new Map<string, Arg<unknown>>(Object.entries(opts.kinds));
+	return {
+		kind: "tagged",
+		description: opts.description,
+		inGuild: [...kinds.values()].some((a) => a.inGuild),
+		option: stringOption(opts.description),
+		fromSlash: () => notFound("tagged"),
+		fromText(text, scope) {
+			const tag = keyword.fromText(text, scope);
+			if (tag instanceof ArgError) return tag;
+			const inner = kinds.get(tag.value)!.fromText(tag.rest, scope);
+			if (inner instanceof ArgError) return inner;
+			return {
+				value: { tag: tag.value, value: inner.value } as Tagged<K>,
+				rest: inner.rest,
+			};
 		},
 	};
 }
@@ -502,11 +619,22 @@ function textOnly<T, P>(inner: Arg<T, P>): Arg<T | undefined, P | undefined> {
  */
 function refine<T, U>(
 	inner: Arg<T>,
-	opts: { parse: (value: T) => U | undefined; error: string },
+	opts: {
+		parse: (value: T) => U | undefined;
+		error: string;
+		/**
+		 * the docs page of every text error, the inner argument's included (default: the
+		 * inner kind's not-found page for this error, the inner argument's own pages)
+		 */
+		page?: string;
+	},
 ): Arg<U> {
 	if (inner.resolve)
 		throw new Error(`refine: ${inner.kind} resolves after parsing`);
-	const invalid = new ArgError(`/arg/${inner.kind}/not-found`, opts.error);
+	const invalid = new ArgError(
+		opts.page ?? `/arg/${inner.kind}/not-found`,
+		opts.error,
+	);
 	const parse = (value: T) => opts.parse(value) ?? invalid;
 	return {
 		...inner,
@@ -518,7 +646,7 @@ function refine<T, U>(
 		},
 		fromText(text, scope) {
 			const r = inner.fromText(text, scope);
-			if (r instanceof ArgError) return r;
+			if (r instanceof ArgError) return opts.page ? invalid : r;
 			const v = parse(r.value);
 			return v instanceof ArgError ? v : { value: v, rest: r.rest };
 		},
@@ -610,13 +738,16 @@ function messageLink(opts: {
 export const arg = {
 	attachment,
 	message: messageLink,
+	backtick,
 	channel,
 	role,
+	roles,
 	user,
 	word,
 	words,
 	emoji,
 	oneOf,
+	tagged,
 	number,
 	duration,
 	optional,

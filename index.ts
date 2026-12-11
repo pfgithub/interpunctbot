@@ -3,9 +3,7 @@ import * as d from "discord-api-types/v10";
 import client, { core, guildState } from "./bot";
 import "./src/commands/channelmanagement";
 import "./src/commands/fun";
-import "./src/commands/quote";
 import "./src/commands/role";
-import "./src/commands/customcommands";
 // messages and reactions (src/dispatcher.ts); it loads the ticket commands at this point
 import "./src/dispatcher";
 import Database from "./src/Database";
@@ -37,7 +35,7 @@ import { autobanOnJoin } from "./src/events/autoban";
 import {
 	applyAutodelete,
 	cancelAutodeleteOnPin,
-} from "./src/events/autodelete";
+} from "./src/bot/features/autodelete/handler";
 
 client.on("warn", (w) => log.warn("discord.js warning", { warning: w }));
 
@@ -133,7 +131,12 @@ core.on(d.GatewayDispatchEvents.GuildMemberRemove, ({ data }) => {
 
 core.on(d.GatewayDispatchEvents.MessageCreate, ({ data: msg }) => {
 	if (!msg.guild_id) return;
-	applyAutodelete(msg).catch((e) =>
+	applyAutodelete(msg, {
+		guilds: guildState,
+		crosspost: async (channelId, messageId) => {
+			await core.api.channels.crosspostMessage(channelId, messageId);
+		},
+	}).catch((e) =>
 		reportError(msg.guild_id ?? "0", "MessageCreate", e, {
 			channel_id: msg.channel_id,
 			message_id: msg.id,

@@ -1,4 +1,4 @@
-// Autodelete in a channel where the bot lost Manage Messages (src/autodeletePause.ts): after
+// Autodelete in a channel where the bot lost Manage Messages (src/bot/features/autodelete/pause.ts): after
 // 5 denials in a row over at least 5 minutes the rule pauses in that channel (no more REST
 // calls, pending deletes canceled), `autodelete list` says so, and it resumes by itself once
 // the permission is back. Timers run 60× faster: the 5-minute window takes 5 s.

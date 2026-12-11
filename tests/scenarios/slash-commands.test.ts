@@ -11,8 +11,6 @@ import {
 } from "../harness/fake-discord";
 
 const DELETE_ROUTE = "DELETE /channels/:channel_id/messages/:message_id";
-const CROSSPOST_ROUTE =
-	"POST /channels/:channel_id/messages/:message_id/crosspost";
 const EPHEMERAL = 1 << 6;
 
 // option-tree helpers
@@ -43,11 +41,10 @@ describe("slash commands", () => {
 		});
 		const general = guild.addChannel("general");
 		const auto = guild.addChannel("auto");
-		const news = guild.addChannel("news", { type: 5 });
 		const member = t.discord.makeUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
-		return { guild, general, auto, news, member, owner: guild.owner };
+		return { guild, general, auto, member, owner: guild.owner };
 	}
 
 	async function run(
@@ -80,15 +77,6 @@ describe("slash commands", () => {
 		};
 		t.discord.dispatch("INTERACTION_CREATE", ix);
 		return ix;
-	}
-
-	async function errorsFor(
-		guildId: string,
-	): Promise<{ source: string; message: string }[]> {
-		return await t.bot.query<{ source: string; message: string }>(
-			"select source, message from error_reports where guild = ? order by id",
-			[guildId],
-		);
 	}
 
 	async function expectNotDeleted(msg: FakeMessage, waitMs: number) {
@@ -129,8 +117,7 @@ describe("slash commands", () => {
 			const r = await run(s.general, s.member, "ping");
 			expect(r.kind).toBe("callback");
 			expect(r.type).toBe(4);
-			// info.result() prefixes an empty result emoji, hence the leading space
-			expect([" Pong!", " \\*misses\\*"]).toContain(r.data.content);
+			expect(["Pong!", "\\*misses\\*"]).toContain(r.data.content);
 		});
 
 		it("/help with no argument", async () => {
@@ -519,86 +506,6 @@ describe("slash commands", () => {
 		});
 	});
 
-	// ---------------------------------------------------------------- libfancy: /autopublish
-
-	describe("/autopublish (libfancy)", () => {
-		it("add: only accepts announcement channels", async () => {
-			const s = setup();
-			const r = await run(s.general, s.owner, "autopublish", [
-				sub("add", [chan("channel", s.general.id)]),
-			]);
-			expect(r.data.content).toMatchInlineSnapshot(
-				`"× Error: The selected channel is not an announcements channel"`,
-			);
-		});
-
-		it("add: confirms, then crossposts every new message in the channel", async () => {
-			const s = setup();
-			const r = await run(s.general, s.owner, "autopublish", [
-				sub("add", [chan("channel", s.news.id)]),
-			]);
-			expect(t.discord.redact(r)).toMatchInlineSnapshot(`
-				{
-				  "data": {
-				    "allowed_mentions": {
-				      "parse": [],
-				      "roles": [],
-				      "users": [],
-				    },
-				    "components": [],
-				    "content": "These types of messages will be automatically published .
-				> To remove this rule, \`ip!autodelete remove 1\`",
-				    "flags": 0,
-				  },
-				  "kind": "callback",
-				  "type": 4,
-				}
-			`);
-			const msg = t.discord.userSends(s.news, s.member, "big news");
-			const cp = await t.discord.waitForCall(
-				(c) =>
-					c.route === CROSSPOST_ROUTE &&
-					c.params.message_id === msg.id,
-			);
-			expect(cp.status).toBe(200);
-			expect(msg.flags & 1).toBe(1);
-		});
-
-		it("a message that's already published is not reported as an error", async () => {
-			// "This message has already been crossposted." (40033) used to be reported as an error.
-			const s = setup();
-			await run(s.general, s.owner, "autopublish", [
-				sub("add", [chan("channel", s.news.id)]),
-			]);
-			const msg = t.discord.userSends(s.news, s.member, "already out", {
-				flags: 1,
-			});
-			const cp = await t.discord.waitForCall(
-				(c) =>
-					c.route === CROSSPOST_ROUTE &&
-					c.params.message_id === msg.id,
-			);
-			expect(cp.status).toBe(400);
-			await new Promise((r) => setTimeout(r, 200));
-			expect(await errorsFor(s.guild.id)).toEqual([]);
-		});
-
-		it("is listed by /autodelete list", async () => {
-			const s = setup();
-			await run(s.general, s.owner, "autopublish", [
-				sub("add", [chan("channel", s.news.id)]),
-			]);
-			const list = await run(s.general, s.owner, "autodelete", [
-				sub("list"),
-			]);
-			expect(t.discord.redact(list.data.content)).toMatchInlineSnapshot(`
-				"Autodelete Rules:
-				(Remove with /autodelete remove)
-				1 - Automatically publish messages in #<channel:news>"
-			`);
-		});
-	});
-
 	// ---------------------------------------------------------------- libfancy: /remindme
 
 	describe("/remindme (libfancy)", () => {
@@ -625,7 +532,11 @@ describe("slash commands", () => {
 				> drink water
 				> and stretch"
 			`);
-			expect(sent.body.allowed_mentions).toEqual({ parse: [] });
+			expect(sent.body.allowed_mentions).toEqual({
+				parse: [],
+				users: [],
+				roles: [],
+			});
 		});
 
 		it("reminders under 60 s are kept in memory only (nothing in timed_events_at2)", async () => {
@@ -664,13 +575,20 @@ describe("slash commands", () => {
 			);
 			const ev = dbJson(row.event);
 			expect(
-				t.discord.redact({ ...ev, message: stableTimes(ev.message) }),
+				t.discord.redact({
+					...ev,
+					data: { ...ev.data, message: stableTimes(ev.data.message) },
+				}),
 			).toMatchInlineSnapshot(`
 				{
-				  "kind": "send_pm",
-				  "message": "Reminder in <#<channel:general>> from <t:TIME>:
+				  "data": {
+				    "message": "Reminder in <#<channel:general>> from <t:TIME>:
 				> far future",
-				  "user_id": "<user:member>",
+				    "user_id": "<user:member>",
+				  },
+				  "event": "send_pm",
+				  "guild": "<guild:test guild>",
+				  "kind": "feature",
 				}
 			`);
 		});

@@ -26,7 +26,11 @@ function renamed(oldName: string, newName: string, version = "3.0"): Command {
 }
 
 /** `version`: the release that removed it; left out for removals since there are no versions */
-function removed(oldName: string, reason: string, version?: string): Command {
+export function removed(
+	oldName: string,
+	reason: string,
+	version?: string,
+): Command {
 	const name = oldName.toLowerCase();
 	return command({
 		name,

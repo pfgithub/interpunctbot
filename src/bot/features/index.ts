@@ -5,8 +5,10 @@ import type { Feature } from "../framework";
 import { autoban } from "./autoban";
 import { autodelete } from "./autodelete";
 import { channels } from "./channels";
+import { customCommands } from "./customCommands";
 import { debug } from "./debug";
 import { emoji } from "./emoji";
+import { fun } from "./fun";
 import { frameworkTest } from "./fwtest";
 import { discordFeaturesTest } from "./fwtest/discord";
 import { msgtools } from "./msgtools";
@@ -30,6 +32,8 @@ export const features: Feature[] = [
 	settings,
 	autoban,
 	tickets,
+	customCommands,
+	fun,
 	// /msgs is welcome's, pinbottom's and msgtools' commands, in this order
 	welcome,
 	// message hooks run in this order: ticket transcripts, then pinbottom; reaction hooks:

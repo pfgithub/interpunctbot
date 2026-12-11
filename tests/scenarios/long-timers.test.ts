@@ -125,4 +125,45 @@ describe("long timers (60× faster)", () => {
 			expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10", "SUB-15"]);
 		});
 	});
+
+	describe("load", () => {
+		/** The command message, the bot's message and every edit of it, in order. */
+		async function load(s: ReturnType<typeof setup>, cmd: string) {
+			const start = t.discord.mark();
+			const msg = t.discord.userSends(s.channel, s.member, cmd);
+			// 3 + 6 + 9 + 12 bot-seconds
+			const deadline = Date.now() + 5000;
+			while (
+				t.discord.callsSince(start, (c) => c.method === "PATCH")
+					.length < 4 &&
+				Date.now() < deadline
+			)
+				await new Promise((r) => setTimeout(r, 50));
+			return {
+				msg,
+				calls: t.discord
+					.callsSince(start, (c) => c.method !== "GET")
+					.map((c) => ({
+						route: c.route,
+						content: t.discord.redact(c.body?.content ?? null),
+						allowed_mentions: c.body?.allowed_mentions,
+					})),
+			};
+		}
+
+		it("deletes the command, then edits its message for ~30 s before the text", async () => {
+			const s = setup();
+			const { msg, calls } = await load(s, "ip!load all done *now*");
+			expect(msg.deleted).toBe(true);
+			expect(calls).toMatchSnapshot();
+		});
+
+		it("without a text: only the success emoji", async () => {
+			const s = setup();
+			const { calls } = await load(s, "ip!load");
+			expect(calls.at(-1)!.content).toMatchInlineSnapshot(
+				`"<@<user:member>>, <:success_2:<id>> "`,
+			);
+		});
+	});
 });
