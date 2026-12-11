@@ -89,6 +89,8 @@ All small, unit-tested, and in `plans/framework.md`:
 - Info.ts's `memberCanManageRole`, `permTheyCanManageRole` and `permWeCanManageRole` have no callers now (G6 and G3): D1.
 - Element rows aren't bound to a guild (framework follow-up, B2.3 review). The editor now re-checks what matters on each press (the save target, server panels, roles against `ctx.guild`), but other elements don't.
 - `tests/unit/autodelete-storage.test.ts` "two rules added at once can't pass the server's limit" failed once in the full Postgres run (result order) and passed alone (G1's).
+- The facade has two ways to change roles: G6's `setMemberRoles` (one PATCH of the whole list) and G3's `addRole`/`removeRole` (one PUT/DELETE per role, no read-modify-write). Quickrank should move to `addRole`, and `setMemberRoles` should go; its tests then expect a PUT per role (orchestrator's note).
+- E1 (stale element presses redraw): G3's element tests only expect "no longer active" in the panels-wire snapshot (an editor's own stale buttons don't occur in it) and in `element-routes.test.ts` (an unregistered kind), which E1 owns.
 - `SlashCommandManager.ts`'s `slash_command_router` holds no entries now (only comments): D1 removes the bridge.
 
 ## Checks
