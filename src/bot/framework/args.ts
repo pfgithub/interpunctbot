@@ -239,6 +239,33 @@ function words(opts: { description: string }): Arg<string> {
 	};
 }
 
+/**
+ * A number, read from text as the old router read it (`+word`: "1.5", "-3" and "1e2" are
+ * numbers). `integer`: the slash option takes whole numbers only; the text form still
+ * reads any number, so the command can say what's wrong with it.
+ */
+function number(opts: { description: string; integer?: true }): Arg<number> {
+	return {
+		kind: "number",
+		description: opts.description,
+		inGuild: false,
+		option: () => ({
+			type: opts.integer
+				? d.ApplicationCommandOptionType.Integer
+				: d.ApplicationCommandOptionType.Number,
+			description: opts.description,
+			required: true,
+		}),
+		fromSlash: (value) =>
+			typeof value?.value === "number" ? value.value : notFound("number"),
+		fromText(text) {
+			const match = WORD.exec(text);
+			if (!match || Number.isNaN(+match[1])) return notFound("number");
+			return { value: +match[1], rest: match[2] };
+		},
+	};
+}
+
 /** A duration in milliseconds ("1h 30min"); suggests completions on slash. */
 function duration(opts: { description: string }): Arg<number> {
 	return {
@@ -322,6 +349,7 @@ export const arg = {
 	user,
 	word,
 	words,
+	number,
 	duration,
 	optional,
 	refine,
