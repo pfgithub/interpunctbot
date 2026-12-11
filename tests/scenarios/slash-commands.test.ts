@@ -593,7 +593,7 @@ describe("slash commands", () => {
 
 	// ---------------------------------------------------------------- libfancy: /spoiler, /diagnose
 
-	describe("/spoiler (libfancy)", () => {
+	describe("/spoiler", () => {
 		/** Serve `body` from a local "CDN" and run /spoiler with it attached. */
 		async function spoilerWith(body: Buffer, filename: string) {
 			const cdn = http.createServer((_req, res) => {
@@ -638,16 +638,13 @@ describe("slash commands", () => {
 				"base64",
 			);
 			const { first, second } = await spoilerWith(png, "cat.png");
-			expect(first).toEqual({
-				kind: "callback",
-				type: 5,
-				data: { flags: 0 },
-			});
+			// public: no flags (libfancy sent "flags": 0, which Discord reads the same)
+			expect(first).toEqual({ kind: "callback", type: 5, data: {} });
 			expect(second.kind).toBe("edit_original");
 			// sent as multipart/form-data (payload_json + files[0]) because of the file
 			expect(second.data.content).toBe("Spoiler");
 			expect(second.data.attachments).toEqual([
-				{ id: "0", filename: "SPOILER_cat.png" },
+				{ id: 0, filename: "SPOILER_cat.png" },
 			]);
 			expect(
 				second.data._files.map((f: any) => [f.field, f.filename]),
@@ -665,7 +662,7 @@ describe("slash commands", () => {
 			expect(second.kind).toBe("edit_original");
 			expect(second.data.content).toBe("Spoiler");
 			expect(second.data.attachments).toEqual([
-				{ id: "0", filename: "SPOILER_broken.png" },
+				{ id: 0, filename: "SPOILER_broken.png" },
 			]);
 			expect(
 				second.data._files.map((f: any) => [f.field, f.filename]),
@@ -678,7 +675,7 @@ describe("slash commands", () => {
 				{ type: 11, name: "image", value: "777" },
 			]);
 			expect(r.data.content).toMatchInlineSnapshot(
-				`"× Error: Internal error - Could not find attachment?"`,
+				`"× Error: error in argument [no attachment given]: no attachment given"`,
 			);
 		});
 	});

@@ -4,6 +4,7 @@
 import type { Feature } from "../framework";
 import { autoban } from "./autoban";
 import { autodelete } from "./autodelete";
+import { channels } from "./channels";
 import { frameworkTest } from "./fwtest";
 import { discordFeaturesTest } from "./fwtest/discord";
 import { settings } from "./settings";
@@ -12,6 +13,7 @@ import { pinbottomHooks, quickrankHooks, ticketHooks } from "./unported";
 
 export const features: Feature[] = [
 	autodelete,
+	channels,
 	settings,
 	autoban,
 	tickets,

@@ -167,6 +167,9 @@ describe("website examples", () => {
 			it(`${ex.command}: ${input}`, async () => {
 				const { general, you, member } = world(ex);
 				await prepare(ex, general, member);
+				const before = new Set(
+					t.discord.botMessagesIn(general).map((m) => m.id),
+				);
 				const start = t.discord.mark();
 				t.discord.userSends(
 					general,
@@ -174,15 +177,23 @@ describe("website examples", () => {
 					"ip!" +
 						ex.text!.replace(/\{#general\}/g, `<#${general.id}>`),
 				);
-				const msg = await t.discord.waitForBotMessage(general, {
-					after: start,
-				});
+				await t.discord.waitForBotMessage(general, { after: start });
+				// the reply is the first of the bot's new messages still there once it has
+				// gone quiet: purge's progress message comes first and is deleted
+				for (let calls = -1; calls !== t.discord.calls.length;) {
+					calls = t.discord.calls.length;
+					await new Promise((r) => setTimeout(r, 300));
+				}
+				const msg = t.discord
+					.botMessagesIn(general)
+					.find((m) => !before.has(m.id));
+				expect(msg, "the bot replied").toBeDefined();
 				recorded.push({
 					command: ex.command,
 					setup: ex.setup ?? [],
 					form: "text",
 					input,
-					reply: toReply(msg.body),
+					reply: toReply(msg),
 				});
 			});
 		}

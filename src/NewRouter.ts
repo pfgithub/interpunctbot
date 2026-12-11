@@ -63,14 +63,17 @@ export const globalCommandHelp: {
 } = nullProto();
 
 /**
- * A command's help page by its name: an old router command's, or a framework command's
- * (src/bot/framework/runtime.ts registers those in globalCommandHelp).
+ * A framework command's help page by each of its text names (aliases too) and its name;
+ * src/bot/framework/runtime.ts fills it.
  */
+export const frameworkCommandDocsPaths = new Map<string, string>();
+
+/** A command's help page by its name or an alias: an old router command's, or a framework command's. */
 export function commandDocsPath(name: string): string | undefined {
 	const lower = name.toLowerCase();
 	return (
 		ownGet(globalCommandNS, lower)?.docsPath ??
-		Object.entries(globalCommandHelp).find(([, c]) => c.name === lower)?.[0]
+		frameworkCommandDocsPaths.get(lower)
 	);
 }
 

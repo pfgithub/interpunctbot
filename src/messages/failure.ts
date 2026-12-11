@@ -45,7 +45,7 @@ For help, ask on the support server with your error code \`${errorCode}\`
 	): string =>
 		safe`The command \`${
 			info.prefix
-		}${old}\` has been removed as part  of inter·punct bot version ${version}.${raw(
+		}${old}\` has been removed as part of inter·punct bot version ${version}.${raw(
 			description ? `\n\n${description}` : "",
 		)}	
 > Join the support server to complain if this removal affects you: <https://interpunct.info/support>`,

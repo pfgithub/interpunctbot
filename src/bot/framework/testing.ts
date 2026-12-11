@@ -9,6 +9,7 @@ import type {
 	GuildSettings,
 	NewChannel,
 	Surface,
+	TextCommandMessage,
 } from "./context";
 import type { ElementStore } from "./elements";
 import type { View } from "./view";
@@ -34,6 +35,8 @@ export type TestCtx = Ctx & {
 	sent: { channelId: string; msg: View }[];
 	edited: { channelId: string; messageId: string; msg: View }[];
 	reactions: { channelId: string; messageId: string; emoji: string }[];
+	/** the other Discord calls, in order: method name and arguments */
+	calls: [string, ...unknown[]][];
 	/** created channels get ids "c1", "c2", … */
 	createdChannels: { guildId: string; channel: NewChannel }[];
 	scheduled: { kind: string; payload: unknown; in: number; search: string }[];
@@ -54,6 +57,9 @@ export function testCtx(
 		/** default: no pages */
 		docs?: DocsLookup;
 		now?: number;
+		textMessage?: TextCommandMessage;
+		/** what `discord.messages` answers, newest first */
+		messages?: { id: string; pinned: boolean }[];
 	} = {},
 ): TestCtx {
 	const settings: GuildSettings = {
@@ -66,6 +72,7 @@ export function testCtx(
 	const sent: TestCtx["sent"] = [];
 	const edited: TestCtx["edited"] = [];
 	const reactions: TestCtx["reactions"] = [];
+	const calls: TestCtx["calls"] = [];
 	const createdChannels: TestCtx["createdChannels"] = [];
 	const scheduled: TestCtx["scheduled"] = [];
 	const guildId = "guildId" in opts ? opts.guildId : "1";
@@ -90,6 +97,16 @@ export function testCtx(
 			async react(channelId, messageId, emoji) {
 				reactions.push({ channelId, messageId, emoji });
 			},
+			async messages(channelId, limit) {
+				calls.push(["messages", channelId, limit]);
+				return (opts.messages ?? []).slice(0, limit);
+			},
+			async deleteMessages(channelId, messageIds) {
+				calls.push(["deleteMessages", channelId, [...messageIds]]);
+			},
+			async setSlowmode(channelId, seconds, reason) {
+				calls.push(["setSlowmode", channelId, seconds, reason]);
+			},
 			async createChannel(inGuild, channel) {
 				createdChannels.push({ guildId: inGuild, channel });
 				return { id: "c" + createdChannels.length };
@@ -105,6 +122,7 @@ export function testCtx(
 					throw new Error("testCtx: pass `elements` to use elements");
 				},
 			}),
+		textMessage: opts.textMessage,
 		async schedule(event, payload, o) {
 			if (guildId == null) throw new Error("schedule: not in a guild");
 			scheduled.push({ kind: event.kind, payload, ...o });
@@ -114,6 +132,7 @@ export function testCtx(
 		sent,
 		edited,
 		reactions,
+		calls,
 		createdChannels,
 		scheduled,
 	};
