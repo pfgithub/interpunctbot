@@ -1160,6 +1160,52 @@ describe("message tools & info commands", () => {
 				[4, EPHEMERAL, "Message source:"],
 			]);
 		});
+
+		it("EDITMSG and MSGACT ids naming another server's message are refused", async () => {
+			// the user's server
+			const s = setup();
+			const msg = await botMessage(s);
+			// a server the user isn't in, whose @everyone has Manage Messages
+			const other = t.discord.createGuild({ name: "other" });
+			other.everyone.permissions |= Perm.ManageMessages;
+			const otherChannel = other.addChannel("general");
+			t.discord.deliverGuild(other);
+			await run(otherChannel, other.owner, "ip!cube");
+			const target = t.discord.botMessagesIn(otherChannel).at(-1)!;
+			const ids = `${otherChannel.id}|${target.id}`;
+
+			const start = t.discord.mark();
+			const replies: string[] = [];
+			for (const ix of [
+				t.discord.clickButton(msg, s.member, `EDITMSG|${ids}`),
+				t.discord.submitModal(
+					s.general,
+					s.member,
+					`EDITMSG|${ids}`,
+					"changed",
+				),
+				t.discord.clickButton(msg, s.member, `MSGACT|edit|${ids}`),
+				t.discord.clickButton(msg, s.member, `MSGACT|source|${ids}`),
+			]) {
+				const r = await t.discord.waitForInteractionResponse(ix);
+				// a modal (type 9) has no content
+				replies.push(
+					t.discord.redact(r.data.content ?? `type ${r.type}`),
+				);
+			}
+			expect(replies).toEqual([
+				"<:error:<id>> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.",
+				"<:error:<id>> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.",
+				"<:error:<id>> You need permission to Manage Messages in <#<channel:general>> in order to edit my message.",
+				"<:error:<id>> You need permission to Read Messages + Read Message History in <#<channel:general>> in order to view the message source..",
+			]);
+			expect(
+				t.discord.callsSince(start, (c) => c.route === EDIT_ROUTE),
+			).toEqual([]);
+			expect(t.discord.messages.get(target.id)?.content).toBe(
+				target.content,
+			);
+		});
 	});
 
 	describe("info", () => {

@@ -25,7 +25,17 @@ export function messageUrl(ctx: Ctx, m: FetchedMessage): string {
 	return `https://discord.com/channels/${ctx.guild?.id ?? "@me"}/${m.channelId}/${m.id}`;
 }
 
+/**
+ * The user's permissions in `m`'s channel; none if it isn't a channel of this server (a
+ * button or modal's custom_id can name any channel, and the user's roles are this server's).
+ */
 function permsIn(ctx: Ctx, m: FetchedMessage): bigint {
+	const guildId = ctx.guild?.id;
+	if (
+		guildId === undefined ||
+		ctx.guilds.channel(m.channelId)?.guildId !== guildId
+	)
+		return 0n;
 	return (
 		ctx.guilds.permissionsFor(m.channelId, ctx.user.id, ctx.user.roles) ??
 		0n
