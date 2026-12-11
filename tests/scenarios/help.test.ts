@@ -123,7 +123,7 @@ describe("help", () => {
 
 			== **Have fun** ==
 			- \`/help command:games\`\\: tic tac toe, connect 4, checkers, trivia and other games to play with buttons
-			- \`/help command:fun\`\\: reminders, votes, minesweeper and other small commands
+			- \`/help command:fun\`\\: reminders, minesweeper and other small commands
 
 			**Full Help**: <https://interpunct.info/help>"
 		`);
