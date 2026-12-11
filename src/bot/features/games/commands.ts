@@ -260,7 +260,7 @@ const calculatorCommand = gameCommand({
 	},
 	slash: false,
 	game: calculator,
-	start: () => newCalculator(),
+	start: (ctx) => newCalculator(ctx.user.id),
 });
 
 const battleshipCommand = gameCommand({

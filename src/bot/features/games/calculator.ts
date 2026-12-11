@@ -5,6 +5,8 @@ import { GAME_USAGE, board, btn, err, names, type GameUpdate } from "./lib";
 
 type Op = "+" | "-" | "×" | "÷" | "^";
 export type CalcState = {
+	/** who may press its buttons; calculators posted before there was a check have none */
+	player?: string;
 	/** the number being typed */
 	current: string;
 	/** the number and operation before it */
@@ -102,7 +104,9 @@ export const calculator = element<CalcState, string>({
 			],
 		]);
 	},
-	update(state, name): GameUpdate<CalcState> {
+	update(state, name, ctx): GameUpdate<CalcState> {
+		if (state.player !== undefined && ctx.user.id !== state.player)
+			return err("This isn't your calculator - make your own.");
 		if (name.startsWith("I,")) {
 			state.current += name.slice(2);
 			return { state };
@@ -118,7 +122,7 @@ export const calculator = element<CalcState, string>({
 		}
 		switch (name) {
 			case "ac":
-				return { state: { current: "" } };
+				return { state: { player: state.player, current: "" } };
 			case "bksp":
 				if (state.current) state.current = state.current.slice(0, -1);
 				else if (state.previous) {
@@ -146,4 +150,7 @@ export const calculator = element<CalcState, string>({
 	},
 });
 
-export const newCalculator = (): CalcState => ({ current: "" });
+export const newCalculator = (player: string): CalcState => ({
+	player,
+	current: "",
+});

@@ -806,11 +806,33 @@ describe("button games", () => {
 			expect(await press("AC")).toBe("```\n0\n```");
 		});
 
-		it("KNOWN BUG: anyone can press someone else's calculator", async () => {
+		it("only the player can press their calculator", async () => {
 			const s = setup();
 			const g = await command(s.general, s.alice, "ip!calculator");
 			const r = await click(g.msg, s.bob, byLabel(g.rows, "7"));
-			expect(r.type).toBe(7);
+			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(
+				`"<:error:<id>> This isn't your calculator - make your own."`,
+			);
+			expect(r.data.flags).toBe(EPHEMERAL);
+			// the player still can
+			const mine = await click(g.msg, s.alice, byLabel(g.rows, "7"));
+			expect(mine.data.content).toBe("```\n7\n```");
+		});
+
+		it("a calculator posted before the check (no player stored) still answers anyone", async () => {
+			const s = setup();
+			const g = await command(s.general, s.alice, "ip!calculator");
+			const id = parseInt(
+				/#E\|CALC\|(\w+)\|/.exec(
+					g.rows[0].components[0].custom_id!,
+				)![1],
+				36,
+			);
+			await t.bot.query("update elements set state = ? where id = ?", [
+				JSON.stringify({ current: "" }),
+				id,
+			]);
+			const r = await click(g.msg, s.bob, byLabel(g.rows, "7"));
 			expect(r.data.content).toBe("```\n7\n```");
 		});
 
