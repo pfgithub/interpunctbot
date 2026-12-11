@@ -10,8 +10,18 @@ export { element } from "./elements";
 export type { Update } from "./elements";
 export { UserError } from "./errors";
 export type { Feature } from "./feature";
-export { button, md, mention, message, modal, raw, Text } from "./message";
+export {
+	button,
+	escapeLikeOldRouter,
+	md,
+	mention,
+	message,
+	modal,
+	raw,
+	Text,
+} from "./message";
 export type { Msg } from "./message";
+export { roleDisplay } from "./requires";
 export type { Requires } from "./requires";
 export { defer, fail, none, openModal, reply, update } from "./response";
 export type { Response } from "./response";
