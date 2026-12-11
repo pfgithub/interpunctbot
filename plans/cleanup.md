@@ -135,9 +135,9 @@ R1: the project-level files the code tasks skipped. First an audit of every file
 
 ### Demo site (prep for the owner's UX run)
 
-| id  | task                                                | status                                       |
-| --- | --------------------------------------------------- | -------------------------------------------- |
-| X1  | Demo site foundation (owner, 2026-12-11), see below | running (`session_01UbiTY2Qqae3yAJvAezAcX9`) |
+| id  | task                                                | status                    |
+| --- | --------------------------------------------------- | ------------------------- |
+| X1  | Demo site foundation (owner, 2026-12-11), see below | in review (head 3d401258) |
 
 X1: a local server the owner starts with one npm script (`npm run demo`), which runs the real bot as a server process against the fake Discord (`tests/harness/fake-discord.ts`) and serves a browser UI. It is the base for a later UX run that compares before and after builds; X1 itself makes no user-facing bot changes.
 
