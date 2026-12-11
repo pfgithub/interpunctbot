@@ -45,6 +45,22 @@ async function cantGive(
 	return undefined;
 }
 
+/**
+ * Roles nobody can give: @everyone (everyone has it) and an integration's own roles (a
+ * bot's, the booster role), which Discord refuses to give.
+ */
+function notARank(ctx: Ctx, roleIds: readonly string[]): Response | undefined {
+	const guildId = guildOf(ctx).id;
+	for (const id of roleIds) {
+		if (id === guildId) return fail("@everyone can't be a rank.");
+		if (ctx.guilds.role(guildId, id)?.managed)
+			return fail(
+				"That role belongs to an integration (like a bot's own role or the Server Booster role), so I can't give it.",
+			);
+	}
+	return undefined;
+}
+
 const addNamed = command({
 	name: "quickrank add named",
 	docs: {
@@ -69,6 +85,8 @@ const addNamed = command({
 	requires: manageBot,
 	async run(ctx, { name, role }) {
 		const guild = guildOf(ctx);
+		const unusable = notARank(ctx, [role.id]);
+		if (unusable) return unusable;
 		const refused = await cantGive(ctx, role.id);
 		if (refused) return refused;
 		if (name.includes(","))
@@ -124,6 +142,8 @@ const addTime = command({
 					"Only < times work: rank sub-N gives the role when N minutes is at most the time, like <10m.",
 				),
 			);
+		const unusable = notARank(ctx, [role.id]);
+		if (unusable) return unusable;
 		const refused = await cantGive(ctx, role.id);
 		if (refused) return refused;
 		const config = await quickrankConfig(guild.id);
@@ -158,6 +178,8 @@ const addReaction = command({
 	requires: manageBot,
 	async run(ctx, { reaction, role }) {
 		const guild = guildOf(ctx);
+		const unusable = notARank(ctx, [role.id]);
+		if (unusable) return unusable;
 		const refused = await cantGive(ctx, role.id);
 		if (refused) return refused;
 		const config = await quickrankConfig(guild.id);
@@ -193,6 +215,8 @@ const addProvides = command({
 	requires: manageBot,
 	async run(ctx, { role1, role2 }) {
 		const guild = guildOf(ctx);
+		const unusable = notARank(ctx, [role1.id, role2.id]);
+		if (unusable) return unusable;
 		const refused =
 			(await cantGive(ctx, role2.id, ["runner"])) ??
 			(await cantGive(ctx, role1.id, ["bot"])) ??

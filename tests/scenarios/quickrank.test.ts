@@ -554,7 +554,7 @@ describe("quickrank / rank", () => {
 			);
 		});
 
-		it("KNOWN BUG: @everyone and an integration's role are accepted as ranks", async () => {
+		it("@everyone and an integration's role are refused as ranks", async () => {
 			const s = setup();
 			const booster = s.guild.addRole("Server Booster");
 			booster.managed = true;
@@ -565,21 +565,27 @@ describe("quickrank / rank", () => {
 					s.owner,
 					`ip!quickrank add named everyone <@&${s.guild.id}>`,
 				),
-			).toMatchInlineSnapshot(`"<@<user:owner>>, <:success:<id>> Done!"`);
+			).toMatchInlineSnapshot(
+				`"<@<user:owner>>, <:error:<id>> @everyone can't be a rank."`,
+			);
 			expect(
 				await cmd(
 					s,
 					s.owner,
 					`ip!quickrank add named boost <@&${booster.id}>`,
 				),
-			).toMatchInlineSnapshot(`"<@<user:owner>>, <:success:<id>> Done!"`);
+			).toMatchInlineSnapshot(
+				`"<@<user:owner>>, <:error:<id>> That role belongs to an integration (like a bot's own role or the Server Booster role), so I can't give it."`,
+			);
 			expect(
 				await cmd(
 					s,
 					s.owner,
 					`ip!quickrank add provides <@&${s.sub10.id}> -> <@&${booster.id}>`,
 				),
-			).toMatchInlineSnapshot(`"<@<user:owner>>, <:success:<id>> done"`);
+			).toMatchInlineSnapshot(
+				`"<@<user:owner>>, <:error:<id>> That role belongs to an integration (like a bot's own role or the Server Booster role), so I can't give it."`,
+			);
 		});
 
 		it("add reaction: a unicode emoji, an emoji already used", async () => {
