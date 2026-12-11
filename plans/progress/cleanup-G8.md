@@ -80,3 +80,14 @@ _Branch `claude/cleanup-G8`. `plans/framework.md` §3.3, group G8: `/purge`, `/s
 - `messages.ts`'s `andlist`/`orlist` can use `src/lib/text.ts`'s `humanList` (whoever next touches `messages.ts`, or D1).
 - Product issues left as they were (docs-content "Hard to document"): "Succesfully"/"deleted 1 messages"; purge doesn't check the bot's Manage Messages first and leaves the progress message behind on Discord's refusal (pinned); text purge counts the command message, slash doesn't; slowmode's 6 h cap isn't checked (Discord's error shows as "does not have some of the permissions"); send's links to interpunct.info pages that don't exist; send strips mentions even for people with Mention Everyone.
 - In a help list, a framework command's summary line is its whole description (as for old commands); with docs-content's longer descriptions the lists get long. A summary/description split in the docs model (DOC2 or Phase 5).
+
+## Reconcile with B4 (after the review)
+
+Merged main with B4, then the review branch (`67c64ae`: help finds framework commands by their aliases too, which undoes behaviour change 6).
+
+- G8's `Msg.files`/`MessageFile`/`wireFiles`, its `DiscordFacade.edit`, its `Responder.sendRaw(…, RawFile[])` and its `arg.attachment` with its slash-only check are gone; the code uses B4's (`Upload` with `spoiler: true`, `edit(View)`, `WireFile[]`/`filesOf`, the raw `APIAttachment`, so spoiler reads `content_type`). B4's text reply sends files. G8's unit tests of the dropped pieces went with them.
+- Kept: `messages`, `deleteMessages`, `setSlowmode`, `ctx.textMessage` (next to B4's `input`; `TextMessage.content`/`attachments` are optional so test fakes needn't fill them), `none` on text, `arg.number`, `duration({ autocomplete: false })`, the `Command` export.
+- `/spoiler`'s attachment ids are numbers (`0`), as B4 sends them; libfancy sent `"0"`. Discord takes both.
+- Review should-fix: purge logs a failed delete of its progress message instead of answering with an internal error (unit test).
+
+Checks at the reconciled head: `npm test` 708 passed + 1 skipped on SQLite, 709 passed on Postgres 16; lint, knip, format:check clean.
