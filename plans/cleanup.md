@@ -100,12 +100,12 @@ Port plan details: `plans/framework.md` §3 (whole top-level commands/prefixes p
 
 ### Stage C
 
-| id                          | task                                                                                           | status                                                                                                                                                                                                                                                                          |
-| --------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| C0                          | Mechanical split of the shared files (pure moves), `plans/framework.md` §3.2. After A3, A4, B1 | merged (review BETTER)                                                                                                                                                                                                                                                          |
-| Wave 1 (after C0, B2.1)     | G7, G8, G11                                                                                    | merged (G7, G8, G11; reviews BETTER)                                                                                                                                                                                                                                            |
-| Wave 2 (after B2.2, B3, B4) | G1, G4, G5, G9, G10                                                                            | running: G1 in review (`session_01UbiTY58iZBG3gR8qXn61rG`, head c157c9d), G4 merged (review BETTER), G5 `session_01UbiTY1dgiwndaD4dkDXNkD`, G9 in review (`session_01UbiTY2yrhLVpRRAioyFESC`, head aeeb61b5), G10 in review (`session_01UbiTY1E2Ri8po5Z6XxLL2u`, head 90997be6) |
-| Wave 3 (after B2.3)         | G3, G6                                                                                         | todo                                                                                                                                                                                                                                                                            |
+| id                          | task                                                                                           | status                                                                                                                                                                                             |
+| --------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C0                          | Mechanical split of the shared files (pure moves), `plans/framework.md` §3.2. After A3, A4, B1 | merged (review BETTER)                                                                                                                                                                             |
+| Wave 1 (after C0, B2.1)     | G7, G8, G11                                                                                    | merged (G7, G8, G11; reviews BETTER)                                                                                                                                                               |
+| Wave 2 (after B2.2, B3, B4) | G1, G4, G5, G9, G10                                                                            | running: G1 merged (review BETTER), G4 merged (review BETTER), G5 `session_01UbiTY1dgiwndaD4dkDXNkD`, G9 in review (`session_01UbiTY2yrhLVpRRAioyFESC`, head aeeb61b5), G10 merged (review BETTER) |
+| Wave 3 (after B2.3)         | G3, G6                                                                                         | todo                                                                                                                                                                                               |
 
 Every port: whole top-level commands/prefixes; its known bugs (list below); docs entries from `plans/docs-content.md` per `plans/docs-style.md`; independent review (better/same/worse).
 
@@ -150,6 +150,10 @@ X1: a local server the owner starts with one npm script (`npm run demo`), which 
 
 ## Follow-ups found by tasks
 
+- `arg.tagged` doesn't forward or refuse G9's `resolve`; whichever of G1/G9 merges second makes tagged refuse a resolving kind (review G1). Owner: G9 reconcile.
+- `updateAutodelete` accepts an async change silently; a row deleted mid-update misbehaves, as in `_set` (review G1). Owner: D3.
+- The unreachable "error in argument [x]: x" text repeats itself (review G1). Owner: framework follow-up.
+- A failed reminder's error report lost `user_id`; needs a per-feature error-context hook in timers.ts (review G10). Owner: framework follow-up.
 - `commandPath` skips framework commands with `docs: { page: … }`; also check `framework.textCommand(name)` (review G4). Owner: D1.
 - `Info.tag`'s `$1` bug remains for its other users in `src/Info.ts` (review G4). Owner: D1.
 - A zero-width space in "he​re" in framework argument errors (review G4). Owner: DOC2.
