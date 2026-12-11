@@ -1,5 +1,4 @@
 import * as Discord from "discord.js";
-import he from "he";
 import { andlist, raw, safe } from "../../../messages";
 import { setEditInterval } from "../../editInterval";
 import * as nr from "../../NewRouter";
@@ -49,10 +48,6 @@ declare namespace OpenTDB {
 		correct_answer: string;
 		incorrect_answers: string[];
 	};
-}
-
-function decodeHTML(html: string) {
-	return he.decode(html);
 }
 
 const letterToEmojiMap: { [key: string]: string | undefined } = {
@@ -148,7 +143,7 @@ nr.globalCommand(
 		{
 			await info.typing();
 			const triviaResponse: OpenTDB.Response =
-				await getURL`https://opentdb.com/api.php?amount=1`; // TODO other things
+				await getURL`https://opentdb.com/api.php?amount=1&encode=url3986`; // TODO other things
 			if (
 				triviaResponse.response_code !== 0 ||
 				!triviaResponse.results?.[0]
@@ -201,8 +196,8 @@ nr.globalCommand(
 				}
 			}
 			const triviaMessageHeader = safe`Trivia questions from <https://opentdb.com/>
-**Category**: ${decodeHTML(triviaQuestion.category)}
-**Difficulty**: ${decodeHTML(triviaQuestion.difficulty)}`;
+**Category**: ${decodeURIComponent(triviaQuestion.category)}
+**Difficulty**: ${decodeURIComponent(triviaQuestion.difficulty)}`;
 			const gameMessage = await info.channel.send(
 				`${triviaMessageHeader}
 > When the question appears, react with the correct answer before the time runs out.`,
@@ -259,12 +254,12 @@ nr.globalCommand(
 					content:
 						triviaMessageHeader +
 						safe`
-**Question**: ${decodeHTML(triviaQuestion.question)}
+**Question**: ${decodeURIComponent(triviaQuestion.question)}
 **Answers**:
 ${raw(
 	triviaChoices
 		.map(({ name, emoji }) => {
-			return `> ${emoji} - ${safe`${decodeHTML(name)}`}`;
+			return `> ${emoji} - ${safe`${decodeURIComponent(name)}`}`;
 		})
 		.join("\n"),
 )}
@@ -278,7 +273,7 @@ ${raw(
 				triviaChoices.find(
 					(cd) => cd.name === triviaQuestion.correct_answer,
 				)!.emoji
-			} - ${safe`${decodeHTML(triviaQuestion.correct_answer)}`}
+			} - ${safe`${decodeURIComponent(triviaQuestion.correct_answer)}`}
 **Winners**: ${andlist(state.winners.map((w) => `<@${w}>`))}`,
 )}`,
 				});

@@ -27,26 +27,36 @@ describe("reaction games", () => {
 	// ---------------------------------------------------------------- trivia
 
 	describe("trivia", () => {
+		// opentdb's encode=url3986: every string is percent-encoded (RFC 3986)
+		const url3986 = (s: string) =>
+			encodeURIComponent(s).replace(
+				/[!'()*]/g,
+				(c) => "%" + c.charCodeAt(0).toString(16).toUpperCase(),
+			);
 		const QUESTION = {
 			response_code: 0,
 			results: [
 				{
-					category: "Science &amp; Nature",
+					category: url3986("Science & Nature"),
 					type: "multiple",
 					difficulty: "easy",
-					question:
-						"What is H&lt;sub&gt;2&lt;/sub&gt;O commonly called?",
+					question: url3986(
+						"What is H<sub>2</sub>O commonly called?",
+					),
 					correct_answer: "Water",
 					incorrect_answers: ["Salt", "Wine", "Air"],
 				},
 			],
 		};
 		const stubQuestion = (q: unknown = QUESTION) =>
-			t.discord.external.set("opentdb.com/api.php?amount=1", {
-				status: 200,
-				contentType: "application/json",
-				body: JSON.stringify(q),
-			});
+			t.discord.external.set(
+				"opentdb.com/api.php?amount=1&encode=url3986",
+				{
+					status: 200,
+					contentType: "application/json",
+					body: JSON.stringify(q),
+				},
+			);
 
 		it("full game: question, answers, winners in answer order", async () => {
 			const s = setup();
