@@ -126,9 +126,9 @@ R1: the project-level files the code tasks skipped. First an audit of every file
 
 ### Elements: redraw on stale (owner, 2026-12-11)
 
-| id  | task                                                                                 | status |
-| --- | ------------------------------------------------------------------------------------ | ------ |
-| E1  | Element buttons keep working across updates and restarts: redraw on stale by default | todo   |
+| id  | task                                                                                 | status                                       |
+| --- | ------------------------------------------------------------------------------------ | -------------------------------------------- |
+| E1  | Element buttons keep working across updates and restarts: redraw on stale by default | running (`session_01UbiTY2ghZsLZ27JXb31txm`) |
 
 Owner decision: it is the command library's job that a clickable button keeps working across updates and restarts. A press that can't act (an older render, or a button whose action the current code no longer knows) redraws the element's current state instead of "This button is no longer active."; pressing again then acts. This is a deliberate user-facing change, done now rather than in the UX run.
 
