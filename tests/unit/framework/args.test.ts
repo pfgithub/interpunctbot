@@ -127,6 +127,47 @@ describe("text arguments", () => {
 		).toBe("/arg/role/not-found");
 	});
 
+	it("roles: every role with the name, or one by id", () => {
+		const r = arg.roles({ description: "" });
+		expect(text(r, "twins")).toEqual({
+			value: [
+				{ id: "22222222222222222", name: "Twins" },
+				{ id: "33333333333333333", name: "twins" },
+			],
+			rest: "",
+		});
+		expect(text(r, "<@&33333333333333333>")).toEqual({
+			value: [{ id: "33333333333333333", name: "twins" }],
+			rest: "",
+		});
+		expect(page(text(r, "twin"))).toBe("/arg/role/not-found");
+		expect(page(text(r, ""))).toBe("/arg/role/not-found");
+		// fuzzy: every similar name
+		expect(
+			text(arg.roles({ description: "", fuzzy: true }), "twin"),
+		).toEqual({
+			value: [
+				{ id: "33333333333333333", name: "twins" },
+				{ id: "22222222222222222", name: "Twins" },
+			],
+			rest: "",
+		});
+		expect(
+			r.fromSlash(
+				{ name: "role", type: 8, value: "11111111111111111" },
+				{
+					roles: {
+						"11111111111111111": {
+							id: "11111111111111111",
+							name: "Mods",
+						},
+					},
+				} as never,
+				scope,
+			),
+		).toEqual([{ id: "11111111111111111", name: "Mods" }]);
+	});
+
 	it("oneOf: one of the values in any case, then the rest", () => {
 		const o = arg.oneOf({
 			description: "",
