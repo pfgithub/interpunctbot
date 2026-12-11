@@ -675,6 +675,7 @@ export async function generateSite(outDir: string): Promise<void> {
 	];
 	const used = new Set<string>([
 		"/help",
+		"/help/start",
 		...top.map((t) => t[0]),
 		...categories.map((c) => c[0]),
 	]);
@@ -684,6 +685,7 @@ export async function generateSite(outDir: string): Promise<void> {
 	});
 	const helpItems: Item[] = [
 		{ label: "overview", link: "/help/" },
+		{ label: "getting started", link: "/help/start/" },
 		{ label: "all slash commands", link: "/help/slash-commands/" },
 	];
 	for (const c of categories.filter((cat) => globalDocs[cat[0]])) {
