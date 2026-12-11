@@ -1,6 +1,6 @@
 // members, userinfo and stats: counts and dates about the server, someone, and the bot.
 
-import { durationFormat, uptimeFormat } from "../../../durationFormat";
+import { durationFormat, uptimeFormat } from "../../../lib/durationFormat";
 import { serverStartTime } from "../../../lib/errors";
 import { log } from "../../../log";
 import { processStats, type ProcessStats } from "../../../processStats";

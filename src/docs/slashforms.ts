@@ -3,7 +3,7 @@
 // No imports from the bot: SlashCommandManager fills this in when it loads (importing it
 // from the DG renderer would be circular).
 
-import { ownGet } from "../safekeys";
+import { ownGet } from "../lib/safekeys";
 
 type Node = {
 	name?: string;

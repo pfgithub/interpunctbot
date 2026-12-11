@@ -71,7 +71,7 @@ receive() {
 }
 
 # All shards' heartbeat files written since $1 (epoch s) while interpunct.service is active.
-# Each shard writes its file when its gateway is ready and every 30 s after (bot.ts).
+# Each shard writes its file when its gateway is ready and every 30 s after (src/bot/connection.ts).
 healthy_since() {
   local since=$1 shards i f
   systemctl is-active -q interpunct.service || return 1

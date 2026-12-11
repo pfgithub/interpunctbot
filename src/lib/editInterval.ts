@@ -1,4 +1,4 @@
-import { log } from "./log";
+import { log } from "../log";
 
 /**
  * Runs `cb` now and then every `ms` after it finishes (with `manual`, only when `trigger`

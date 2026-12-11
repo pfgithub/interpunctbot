@@ -1,7 +1,7 @@
 // Flags `obj[key]` reads where `obj` is a plain object used as a string-keyed
 // dictionary and `key` is an arbitrary string. If the key comes from a user
 // ("__proto__", "constructor", "toString", …) the read reaches Object.prototype.
-// See src/safekeys.ts and plans/progress/p2-security.md.
+// See src/lib/safekeys.ts and plans/progress/p2-security.md.
 //
 // Not flagged: objects declared with a `nullProto()` / `Object.create(null)`
 // initializer, keys read from an `id` / `*_id` / `*Id` (Discord snowflakes),

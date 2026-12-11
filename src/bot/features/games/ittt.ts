@@ -3,7 +3,7 @@
 
 import { element } from "../../framework";
 import { boardRender, newBoard } from "./gamelib/gamelib";
-import { ownGet } from "../../../safekeys";
+import { ownGet } from "../../../lib/safekeys";
 import {
 	GAME_USAGE,
 	declarative,

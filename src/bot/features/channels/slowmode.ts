@@ -1,7 +1,7 @@
 // slowmode set: any slowmode, not only the values Discord's menu offers.
 
 import { ChannelType } from "discord-api-types/v10";
-import { durationFormat } from "../../../durationFormat";
+import { durationFormat } from "../../../lib/durationFormat";
 import { arg, command, fail, raw, reply } from "../../framework";
 
 const TEXT_CHANNEL: number = ChannelType.GuildText;

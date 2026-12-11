@@ -37,7 +37,7 @@ import {
 	type GatewayRequestGuildMembersData,
 } from "discord-api-types/v10";
 
-/** The intents a bot may ask for: what bot.ts uses. */
+/** The intents a bot may ask for: what src/bot/connection.ts uses. */
 export const ALLOWED_INTENTS =
 	GatewayIntentBits.Guilds |
 	GatewayIntentBits.GuildMembers |

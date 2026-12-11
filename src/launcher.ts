@@ -78,7 +78,7 @@ const onChildMessage = (
 };
 let stopping = false;
 const start = (index: number) => {
-	const child = fork(appPath("built/index.js"), [], {
+	const child = fork(appPath("built/src/bot/main.js"), [], {
 		execArgv,
 		env: { ...process.env, INTERPUNCT_BOT_PROCESS: `${index}/${count}` },
 	});

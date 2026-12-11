@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { ownGet } from "../../src/safekeys";
+import { ownGet } from "../../src/lib/safekeys";
 import type { FakeChannel, FakeUser } from "../harness/fake-discord";
 import {
 	docsExamples,

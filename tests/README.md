@@ -9,7 +9,7 @@ Needs Node 24 or newer.
 
 ## How it works
 
-The scenario tests don't mock the bot's Discord libraries. They run the **real bot** (`built/index.js`,
+The scenario tests don't mock the bot's Discord libraries. They run the **real bot** (`built/src/bot/main.js`,
 compiled by `tests/harness/global-setup.ts`) as a child process against a **fake
 Discord** (`tests/harness/fake-discord.ts`). The fake speaks the actual REST API and
 the gateway protocol. Tests:

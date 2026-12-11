@@ -1,6 +1,6 @@
 // Gateway events for features: per-message hooks, reaction hooks, member hooks and
 // transient collectors. src/dispatcher.ts feeds them from @discordjs/core's MESSAGE_CREATE
-// and MESSAGE_REACTION_ADD, index.ts from GUILD_MEMBER_ADD and GUILD_MEMBER_REMOVE, with
+// and MESSAGE_REACTION_ADD, main.ts from GUILD_MEMBER_ADD and GUILD_MEMBER_REMOVE, with
 // the raw payloads.
 //
 // - Message hooks run for every message, before it is read as a command, one after another

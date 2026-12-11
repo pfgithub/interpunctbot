@@ -3,9 +3,9 @@
 // errors and the website (src/docs/sitegen.ts) read them. On the first tick registration
 // closes and, with --gen-docs, the website's pages are generated.
 
-import { nullProto } from "../safekeys";
+import { nullProto } from "../lib/safekeys";
 import { confirmDocs } from "./dg";
-import { docsGenMode } from "../../bot";
+import { docsGenMode } from "../bot/connection";
 import { log } from "../log";
 
 /** A command's help page, from its docs (src/bot/framework/docs.ts helpData). */

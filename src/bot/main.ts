@@ -1,37 +1,37 @@
 import * as d from "discord-api-types/v10";
 
-import { core, gateway, guildState } from "./bot";
+import { core, gateway, guildState } from "./connection";
 // messages and reactions (src/dispatcher.ts)
-import "./src/dispatcher";
-import Database from "./src/Database";
+import "../dispatcher";
+import Database from "../Database";
 
-import * as SlashCommandManager from "./src/SlashCommandManager";
-import { framework } from "./src/bot/framework/runtime";
-import { stopTimedEvents } from "./src/lib/TimedEventsAt2";
+import * as SlashCommandManager from "../SlashCommandManager";
+import { framework } from "./framework/runtime";
+import { stopTimedEvents } from "../lib/TimedEventsAt2";
 import {
 	discordErrorCode,
 	reportError,
 	startErrorReportRetention,
-} from "./src/lib/report_error";
-import { startGameRetention } from "./src/retention";
-import { startStats } from "./src/stats";
+} from "../lib/report_error";
+import { startGameRetention } from "../retention";
+import { startStats } from "../stats";
 import {
 	cancelGuildDeletion,
 	type GuildDeletionDeps,
 	scheduleGuildDeletion,
 	startGuildDeletionSweep,
-} from "./src/guildDeletion";
-import { flushUsage, startUsage } from "./src/usage";
-import { log, setLogShard } from "./src/log";
-import * as metrics from "./src/metrics";
-import { isFirstProcess, processId } from "./src/transport/edge-client";
-import { markServerStart, perr } from "./src/lib/errors";
-import { updateActivity } from "./src/events/activity";
-import { autobanOnJoin } from "./src/events/autoban";
+} from "../guildDeletion";
+import { flushUsage, startUsage } from "../usage";
+import { log, setLogShard } from "../log";
+import * as metrics from "../metrics";
+import { isFirstProcess, processId } from "../transport/edge-client";
+import { markServerStart, perr } from "../lib/errors";
+import { updateActivity } from "../events/activity";
+import { autobanOnJoin } from "../events/autoban";
 import {
 	applyAutodelete,
 	cancelAutodeleteOnPin,
-} from "./src/bot/features/autodelete/handler";
+} from "./features/autodelete/handler";
 
 gateway.on("ready", () => {
 	log.info("Ready");

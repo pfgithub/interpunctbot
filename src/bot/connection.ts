@@ -1,23 +1,23 @@
 import { promises as fs } from "fs";
 import { GatewayIntentBits } from "discord-api-types/v10";
-import { reportRestart } from "./src/bot/features/debug/restart";
-import { initProcessStats } from "./src/processStats";
-import { initializeTimedEvents } from "./src/lib/TimedEventsAt2";
-import { statePath } from "./src/paths";
-import { log } from "./src/log";
-import * as metrics from "./src/metrics";
+import { reportRestart } from "./features/debug/restart";
+import { initProcessStats } from "../processStats";
+import { initializeTimedEvents } from "../lib/TimedEventsAt2";
+import { statePath } from "../paths";
+import { log } from "../log";
+import * as metrics from "../metrics";
 import {
 	activeUserCount,
 	noteActivity,
 	startActiveUserPruning,
-} from "./src/transport/active-users";
-import { createCore } from "./src/transport/core";
-import { GuildState } from "./src/transport/guilds";
+} from "../transport/active-users";
+import { createCore } from "../transport/core";
+import { GuildState } from "../transport/guilds";
 import {
 	EdgeGateway,
 	createRest,
 	isFirstProcess,
-} from "./src/transport/edge-client";
+} from "../transport/edge-client";
 
 // only what the bot uses; the edge refuses anything outside ALLOWED_INTENTS (src/edge/gateway.ts)
 const intents =

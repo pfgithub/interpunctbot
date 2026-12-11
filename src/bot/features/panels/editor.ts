@@ -12,7 +12,7 @@
 // Text, a button's emoji and its role are asked for in a modal; its submit comes back to
 // the button that opened it.
 
-import { isPrototypeKey, ownGet } from "../../../safekeys";
+import { isPrototypeKey, ownGet } from "../../../lib/safekeys";
 import {
 	canManageRole,
 	element,

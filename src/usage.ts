@@ -8,7 +8,7 @@
 // (custom command names are counted as `custom_command`).
 //
 // Everything is aggregated in memory and written every FLUSH_MS (and on SIGTERM/SIGINT,
-// see index.ts) with one upsert per batch of rows, so there is no database write per
+// see src/bot/main.ts) with one upsert per batch of rows, so there is no database write per
 // command. Distinct guilds are counted with an in-memory Set of guild ids per (day,
 // metric, key); only the Set's size is written, and the Sets of a day are dropped once
 // that day is over and flushed.

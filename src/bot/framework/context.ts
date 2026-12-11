@@ -338,7 +338,7 @@ export interface Runtime {
 	/** bot_owner: the hosters (config `owners`) */
 	ownerIds: readonly string[];
 	usage: UsageCounter;
-	/** this process's transient collectors (src/collectors.ts) */
+	/** this process's transient collectors (collectors.ts) */
 	collectors: Collectors;
 	/** Queues a timed event (src/lib/TimedEventsAt2.ts); `data` is stored as JSON. */
 	schedule(

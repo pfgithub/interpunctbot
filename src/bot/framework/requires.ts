@@ -7,7 +7,7 @@
 // guild-wide).
 
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
-import { ownGet } from "../../safekeys";
+import { ownGet } from "../../lib/safekeys";
 import type { Ctx, GuildLookup } from "./context";
 import { Text, escapeLikeOldRouter, md, raw } from "./message";
 

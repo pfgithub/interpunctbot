@@ -34,7 +34,7 @@ describe("registration order", () => {
 				path.join(ROOT, "tests", "harness", "no-network.cjs"),
 				"-r",
 				path.join(ROOT, "tests", "harness", "dump-registration.cjs"),
-				path.join(ROOT, "built", "index.js"),
+				path.join(ROOT, "built", "src", "bot", "main.js"),
 				"--gen-docs",
 				path.join(dir, "website"),
 			],

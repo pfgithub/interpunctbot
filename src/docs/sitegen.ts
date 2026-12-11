@@ -1,5 +1,5 @@
 // Generates the website's pages (website/src/content/generated) from the bot's own command
-// definitions and docs pages: `node built --gen-docs website` (npm run docs:gen).
+// definitions and docs pages: `node built/src/bot/main.js --gen-docs website` (npm run docs:gen).
 // The output is a build product (gitignored): the website build, CI and Nix generate it.
 
 import { promises as fs } from "fs";

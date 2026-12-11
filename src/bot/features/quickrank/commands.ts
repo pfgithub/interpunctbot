@@ -1,7 +1,7 @@
 // The quickrank setup commands (`quickrank …`, /quickrank): names, times, emojis and
 // provides for roles, the quickrank role, removing a role, and the list.
 
-import { isPrototypeKey } from "../../../safekeys";
+import { isPrototypeKey } from "../../../lib/safekeys";
 import {
 	arg,
 	canManageRole,

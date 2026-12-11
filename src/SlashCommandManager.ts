@@ -3,7 +3,7 @@
 // no handler for, gives it the InteractionHelper that responds to one, and keeps the
 // commands registered with Discord in sync with the framework's.
 
-import { core, guildState } from "../bot";
+import { core, guildState } from "./bot/connection";
 import { ilt, logCommand, production } from "./lib/errors";
 import { globalConfig } from "./config";
 import { isDeepStrictEqual } from "node:util";

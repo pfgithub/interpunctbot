@@ -1,5 +1,5 @@
 import * as d from "discord-api-types/v10";
-import { core } from "../../bot";
+import { core } from "../bot/connection";
 import { TimedEventExclSearch } from "./TimedEventsAt2";
 
 export type EventContent =

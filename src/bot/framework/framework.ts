@@ -1,5 +1,5 @@
 // The framework as the rest of the bot sees it: built once from the feature list and the
-// runtime (runtime.ts), asked by index.ts for text commands and by SlashCommandManager.ts
+// runtime (runtime.ts), asked by main.ts for text commands and by SlashCommandManager.ts
 // for interactions and slash registrations.
 
 import type * as d from "discord-api-types/v10";

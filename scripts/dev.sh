@@ -15,4 +15,4 @@ until [ -S "$dir/gateway.sock" ]; do
   kill -0 $edge 2>/dev/null || exit 1
   sleep 0.2
 done
-env -u DISCORD_TOKEN INTERPUNCT_EDGE_SOCKET_DIR="$dir" node --disable-proto=delete built/index.js
+env -u DISCORD_TOKEN INTERPUNCT_EDGE_SOCKET_DIR="$dir" node --disable-proto=delete built/src/bot/main.js

@@ -1,4 +1,4 @@
-// Starts the real bot (built/index.js) and the edge as child processes against a FakeDiscord,
+// Starts the real bot (built/src/bot/main.js) and the edge as child processes against a FakeDiscord,
 // with a fresh config dir and migrated database. No vitest here: the scenario tests use it
 // through useBot() (bot.ts), and the demo server (demo/) runs it as a plain node script.
 
@@ -207,10 +207,14 @@ export async function startBot(
 	await migrate(dbPath, root);
 	await opts.beforeStart?.((sql, bindings) => queryDb(dbPath, sql, bindings));
 
-	const entry = path.join(root, "built", "index.js");
-	if (!fs.existsSync(entry))
+	// a demo ref older than src/bot/main.ts has its entry at built/index.js
+	const entry = [
+		path.join(root, "built", "src", "bot", "main.js"),
+		path.join(root, "built", "index.js"),
+	].find((f) => fs.existsSync(f));
+	if (!entry)
 		throw new Error(
-			"built/index.js missing: globalSetup should have run tsc",
+			"built/src/bot/main.js missing: globalSetup should have run tsc",
 		);
 
 	// The edge, in front of the bot as in production: it has the token (its own credentials

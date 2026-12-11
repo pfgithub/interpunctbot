@@ -1,4 +1,4 @@
-// Boots the real bot (built/index.js) as a child process against a FakeDiscord.
+// Boots the real bot (built/src/bot/main.js) as a child process against a FakeDiscord.
 //
 // Each test file gets its own fake Discord, temp config dir and fresh migrated
 // SQLite database. Tests inside a file share one bot process, so give each test
@@ -59,7 +59,7 @@ export function useBot(opts: BotOptions = {}): {
 				.split("\n")
 				.filter((l) => l.includes("assertion failed"));
 			outputMark = output.length;
-			// test-only checks in the bot (e.g. src/collectors.ts)
+			// test-only checks in the bot (e.g. src/bot/framework/collectors.ts)
 			expect(assertions, "the bot failed an assertion").toEqual([]);
 		}
 		if (ctx.bot?.edge) {

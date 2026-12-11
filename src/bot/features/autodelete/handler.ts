@@ -1,5 +1,5 @@
 // Applying the autodelete and autopublish rules to new messages. It runs on its own
-// MESSAGE_CREATE listener (index.ts), beside the dispatcher, so a slow or failing rule never
+// MESSAGE_CREATE listener (src/bot/main.ts), beside the dispatcher, so a slow or failing rule never
 // holds up commands; the running bot hands it its guild state and REST calls.
 
 import * as d from "discord-api-types/v10";
