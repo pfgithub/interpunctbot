@@ -49,7 +49,7 @@ gateway.on("ready", () => {
 
 setInterval(() => perr(updateActivity(), "activity update"), 30 * 60 * 1000); // update every 30 min
 
-// Feature-usage counters (src/usage.ts): each shard writes its own rows.
+// Feature-usage counters (src/usage.ts): each bot process writes its own rows.
 startUsage(processId());
 // Product and growth numbers from the database (src/stats.ts), exported with the metrics.
 startStats({
@@ -57,12 +57,12 @@ startStats({
 	first: isFirstProcess(),
 	guildCount: () => guildState.size,
 });
-// Prometheus metrics (src/metrics.ts): with INTERPUNCT_METRICS_PORT set, shard N serves
-// /metrics on 127.0.0.1:(port + N).
+// Prometheus metrics (src/metrics.ts): with INTERPUNCT_METRICS_PORT set, bot process N
+// serves /metrics on 127.0.0.1:(port + N).
 setLogShard(processId());
 metrics.startMetrics(processId());
 // systemd stops the service with SIGTERM to every process in it (KillMode=control-group),
-// so each shard gets it directly. Write the counters gathered since the last flush, then
+// so each bot process gets it directly. Write the counters gathered since the last flush, then
 // exit (the default SIGTERM action would exit at once).
 let shuttingDown = false;
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
@@ -86,7 +86,7 @@ for (const signal of ["SIGTERM", "SIGINT"] as const) {
 async function guildMemberAdd(member: d.GatewayGuildMemberAddDispatchData) {
 	const guildId = member.guild_id;
 	const userId = member.user.id;
-	// discord.js's member.displayName: nickname, else global name, else username
+	// Discord's display name: nickname, else global name, else username
 	const name = member.nick ?? member.user.global_name ?? member.user.username;
 	await autobanOnJoin(member, new Database(guildId), guildId, userId, name);
 	await framework.memberAdded(member);
@@ -136,8 +136,8 @@ const guildDeletionDeps: GuildDeletionDeps = {
 	},
 };
 
-// joins and removals from our own guild state (src/transport/guilds.ts), not discord.js's
-// guildCreate/guildDelete: the GUILD_CREATEs after READY and outages are neither
+// joins and removals from our own guild state (src/transport/guilds.ts), not every
+// GUILD_CREATE/GUILD_DELETE: those after READY and around outages are neither
 guildState.events = {
 	joined(guildId, memberCount) {
 		log.info("[guild] joined", { guild: guildId, members: memberCount });
