@@ -496,10 +496,10 @@ describe("ticket creation: the CREATETICKET button", () => {
 			(c) =>
 				c.route === POST_MSG && c.params.channel_id === ticketOf(s).id,
 		);
-		// {Mention} and {Name} are sent as they are (plans/cleanup.md: owner G5)
+		// {Mention} and {Name} are filled in
 		expect(shown(header.body)).toEqual({
 			content:
-				"<@<user:member>>, Hi <@&<role:staff>> <@&<id>>, {Mention} {Name}",
+				"<@<user:member>>, Hi <@&<role:staff>> <@&<id>>, <@<user:member>> member",
 			allowed_mentions: {
 				parse: [],
 				users: ["<user:member>"],

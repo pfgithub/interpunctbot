@@ -76,7 +76,7 @@ export async function createTicket(
 	countEvent("ticket", "opened", guildId);
 	const header = await ctx.discord.send(
 		channel.id,
-		message(welcomeMessage(config, creator.id)),
+		message(welcomeMessage(config, creator)),
 	);
 	const after = config.main.autoclose;
 	if (after)

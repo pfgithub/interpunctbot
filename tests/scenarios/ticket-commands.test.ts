@@ -869,12 +869,12 @@ describe("ticket commands", () => {
 		);
 	});
 
-	it("KNOWN BUG: the welcome message sends {Mention} and {Name} as written, though /ticket welcome says they work", async () => {
+	it("the welcome message fills in {Mention} and {Name}", async () => {
 		const s = setup();
 		await configure(s, "ip!ticket welcome Hi {Mention} ({Name})!");
 		const { header } = await openTicket(s);
 		expect(t.discord.redact(header.content)).toBe(
-			"<@<user:member>>, Hi {Mention} ({Name})!",
+			"<@<user:member>>, Hi <@<user:member>> (member)!",
 		);
 	});
 
