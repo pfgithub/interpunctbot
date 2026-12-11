@@ -169,9 +169,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "circle game → circlegame /help/fun/circlegame",
     "circlegame → circlegame /help/fun/circlegame",
     "color → color /help/fun/color",
-    "command add → command add /help/customcommands/add",
-    "command list → lists list /help/customcommands/quotes/list",
-    "command remove → command remove /help/customcommands/quotes/remove",
     "conn4 → connect4 /help/fun/connect4",
     "connect 4 → connect4 /help/fun/connect4",
     "connect4 → connect4 /help/fun/connect4",
@@ -195,12 +192,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "ittt → infinitetictactoe /help/fun/infinitetictactoe",
     "knots and crosses → tictactoe /help/fun/tictactoe",
     "knotsandcrosses → tictactoe /help/fun/tictactoe",
-    "list lists → lists list /help/customcommands/quotes/list",
-    "list remove → command remove /help/customcommands/quotes/remove",
-    "lists add → lists add /help/customcommands/quotes/add",
-    "lists edit → lists edit /help/customcommands/quotes/edit",
-    "lists list → lists list /help/customcommands/quotes/list",
-    "lists remove → command remove /help/customcommands/quotes/remove",
     "load → load /help/fun/load",
     "members → members /help/fun/members",
     "messages remove goodbye → messages remove goodbye /help/messages/remove-goodbye",
@@ -1090,57 +1081,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       },
     ],
     [
-      "command",
-      {
-        "default_member_permissions": null,
-        "description": "manage custom commands",
-        "options": [
-          {
-            "default_member_permissions": null,
-            "description": "add a custom command",
-            "name": "add",
-            "options": [
-              {
-                "description": "Command name",
-                "name": "name",
-                "required": true,
-                "type": 3,
-              },
-              {
-                "description": "What to say when the command is used",
-                "name": "message",
-                "required": true,
-                "type": 3,
-              },
-            ],
-            "type": 1,
-          },
-          {
-            "default_member_permissions": null,
-            "description": "Remove a command",
-            "name": "remove",
-            "options": [
-              {
-                "description": "Command name",
-                "name": "name",
-                "required": true,
-                "type": 3,
-              },
-            ],
-            "type": 1,
-          },
-          {
-            "default_member_permissions": null,
-            "description": "list all quote lists on the server",
-            "name": "list",
-            "options": [],
-            "type": 1,
-          },
-        ],
-        "type": 1,
-      },
-    ],
-    [
       "button",
       {
         "default_member_permissions": null,
@@ -1681,6 +1621,54 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         "type": 1,
       },
     ],
+    [
+      "command",
+      {
+        "default_member_permissions": null,
+        "description": "Add, remove and list the server's custom commands.",
+        "options": [
+          {
+            "description": "Add a custom command that replies with your text.",
+            "name": "add",
+            "options": [
+              {
+                "description": "The command's name, typed after the prefix",
+                "name": "name",
+                "required": true,
+                "type": 3,
+              },
+              {
+                "description": "What the command replies",
+                "name": "message",
+                "required": true,
+                "type": 3,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "description": "Remove a custom command or quote list.",
+            "name": "remove",
+            "options": [
+              {
+                "description": "The command or list to remove",
+                "name": "name",
+                "required": true,
+                "type": 3,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "description": "Show the server's custom commands and quote lists.",
+            "name": "list",
+            "options": [],
+            "type": 1,
+          },
+        ],
+        "type": 1,
+      },
+    ],
   ],
   "slashForms": [
     [
@@ -1718,6 +1706,18 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     [
       "set managebotrole",
       "/set manage_bot_role",
+    ],
+    [
+      "command add",
+      "/command add",
+    ],
+    [
+      "command remove",
+      "/command remove",
+    ],
+    [
+      "lists list",
+      "/command list",
     ],
     [
       "ping",
@@ -1866,18 +1866,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     [
       "quickrank set role",
       "/quickrank set role",
-    ],
-    [
-      "command add",
-      "/command add",
-    ],
-    [
-      "command remove",
-      "/command remove",
-    ],
-    [
-      "command list",
-      "/command list",
     ],
     [
       "grantrolebtn",

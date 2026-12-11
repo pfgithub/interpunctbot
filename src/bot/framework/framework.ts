@@ -9,7 +9,7 @@ import type { Runtime } from "./context";
 import { Registry, type Feature } from "./feature";
 import { findTarget, handleInteraction, type Responder } from "./interactions";
 import { slashPayloads, type SlashPayload } from "./slash";
-import { runTextCommand, type TextMessage } from "./text";
+import { runTextCommand, runTextFallbacks, type TextMessage } from "./text";
 import { makeBackgroundCtx, runTimedEvent, type BackgroundCtx } from "./timers";
 
 export class Framework {
@@ -39,6 +39,22 @@ export class Framework {
 		prefix: string,
 	): Promise<UsageResult> {
 		return runTextCommand(this.runtime, cmd, argText, msg, prefix);
+	}
+
+	/**
+	 * Asks the features' text fallbacks (custom commands) about text no command matched;
+	 * undefined if none answered. `name` is what usage counts it under.
+	 */
+	runTextFallback(
+		commandText: string,
+		msg: TextMessage,
+	): Promise<{ name: string; result: UsageResult } | undefined> {
+		return runTextFallbacks(
+			this.runtime,
+			this.registry.textFallbacks,
+			commandText,
+			msg,
+		);
 	}
 
 	/** Handles the interaction if it's for a framework handler; false if it isn't. */

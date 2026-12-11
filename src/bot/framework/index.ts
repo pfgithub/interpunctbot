@@ -56,6 +56,7 @@ export {
 export type { ChoiceOption, ModalInput, ModalItem } from "./modal";
 export { roleDisplay } from "./requires";
 export type { Requires } from "./requires";
+export type { TextFallback } from "./text";
 export { defer, fail, none, openModal, reply, update } from "./response";
 export type { Response } from "./response";
 export type { View } from "./view";

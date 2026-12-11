@@ -14,7 +14,9 @@ export type Sent =
 	| { respond: d.APIInteractionResponse; files?: WireFile[] }
 	| { send: string; body: unknown; files: WireFile[] }
 	| { edit: [string, string]; body: unknown; files: WireFile[] }
-	| { react: string };
+	| { react: string }
+	| { typing: string }
+	| { delete: [string, string[]] };
 
 export async function fwHarness(features: Feature[]) {
 	const sent: Sent[] = [];
@@ -43,6 +45,12 @@ export async function fwHarness(features: Feature[]) {
 			async react(_channelId, _messageId, emoji) {
 				sent.push({ react: emoji });
 			},
+			async typing(channelId) {
+				sent.push({ typing: channelId });
+			},
+			async deleteMessages(channelId, messageIds) {
+				sent.push({ delete: [channelId, [...messageIds]] });
+			},
 		},
 		elements: ctx.elements,
 		docs: {
@@ -70,22 +78,21 @@ export async function fwHarness(features: Feature[]) {
 		if (r === false) throw new Error("not the framework's interaction");
 		await r;
 	};
-	const text = async (name: string, argText = "") => {
-		await fw.runText(
-			fw.textCommand(name)!,
-			argText,
-			{
-				id: "50",
-				channelId: "20",
-				guildId: "10",
-				authorId: "30",
-				roles: [],
-				shouldAlert: () => false,
-			},
-			"ip!",
-		);
+	const message = {
+		id: "50",
+		channelId: "20",
+		guildId: "10",
+		authorId: "30",
+		roles: [],
+		shouldAlert: () => false,
 	};
-	return { fw, sent, reports, handle, text };
+	const text = async (name: string, argText = "") => {
+		await fw.runText(fw.textCommand(name)!, argText, message, "ip!");
+	};
+	/** text no command matched, for the features' text fallbacks */
+	const fallback = (commandText: string) =>
+		fw.runTextFallback(commandText, message);
+	return { fw, sent, reports, handle, text, fallback };
 }
 
 export const base = {

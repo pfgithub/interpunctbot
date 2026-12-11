@@ -276,6 +276,37 @@ describe("text arguments", () => {
 	});
 });
 
+describe("backtick", () => {
+	const b = arg.backtick({ description: "" });
+
+	it("text: backticked text with something after it, else one word", () => {
+		expect(text(b, "`Hello World ` hi there")).toEqual({
+			value: "Hello World",
+			rest: "hi there",
+		});
+		expect(text(b, "faq read the faq")).toEqual({
+			value: "faq",
+			rest: "read the faq",
+		});
+		// nothing after the backticks, or a newline after them: the first word
+		expect(text(b, "`faq`")).toEqual({ value: "`faq`", rest: "" });
+		expect(text(b, "`my cmd`\nhi")).toEqual({
+			value: "`my",
+			rest: "cmd`\nhi",
+		});
+		expect(page(text(b, "  "))).toBe("/arg/backtick/not-found");
+		expect(page(text(b, "`he*llo` hi"))).toBe("/arg/backtick/unsafe");
+	});
+
+	it("slash: the option as typed, not trimmed; empty is missing", () => {
+		const opt = (value: string) => ({ name: "n", type: 3, value });
+		expect(b.fromSlash(opt(" `A b` "), undefined, scope)).toBe(" `A b` ");
+		expect(page(b.fromSlash(opt(" "), undefined, scope))).toBe(
+			"/arg/backtick/not-found",
+		);
+	});
+});
+
 describe("durations", () => {
 	it.each([
 		["1h", 3600000, ""],
