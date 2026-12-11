@@ -1,7 +1,7 @@
 // Buttons the games posted before they moved to the framework.
 //
 // - `GAME|<id, base 36>|<kind>|<stage>|<name>`: a game whose row was copied into
-//   `elements` with the same id (migrations/20261211150000_games_to_elements.js). The name
+//   `elements` with the same id (migrations/20261211160000_games_to_elements.js). The name
 //   is the game's element message (lib.ts), so the press goes to the game as if it were an
 //   element button. A kind that isn't a game here (the panel editor's PANL) is left to
 //   the old code.

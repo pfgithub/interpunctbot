@@ -90,7 +90,7 @@ function parseInteractionKey(key: InteractionKey): {
 
 // Games are rows of the command framework's `elements` table (kind, stage, state as JSON
 // text, last_used), where the `games` rows were copied with their ids
-// (migrations/20261211150000_games_to_elements.js).
+// (migrations/20261211160000_games_to_elements.js).
 async function insertGame(kind: GameKind, state: unknown): Promise<GameID> {
 	const [{ id }] = (await globalKnex!("elements")
 		.insert({
