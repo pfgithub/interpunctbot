@@ -311,6 +311,10 @@ const creatorCanClose = command({
 				in: "ticket creatorcanclose no",
 				out: "{Emoji|success} Success! The author of the ticket can only close it before they've sent any messages. (then the next setup step)",
 			},
+			{
+				in: "ticket creatorcanclose yes",
+				out: "{Emoji|success} Success! The author of the ticket can close it themselves (then the next setup step)",
+			},
 		],
 	},
 	args: {
@@ -341,7 +345,7 @@ const dmOnClose = command({
 		description:
 			"Choose whether members get a DM when their ticket is closed.",
 		extendedDescription:
-			"On by default. The DM says who closed the ticket and links the invitation's channel. Members who don't accept DMs from the server don't get it.",
+			"On by default. The DM says who closed the ticket and links the invitation's channel (or names the server, when no invitation is set). Members who don't accept DMs from the server don't get it.",
 		examples: [
 			{
 				in: "ticket dmonclose yes",
@@ -457,7 +461,7 @@ const category = command({
 		usage: "ticket category {Required|category}",
 		description: "Set the category that new tickets are created in.",
 		extendedDescription:
-			'{Interpunct} checks the category\'s permissions before saving:\n- @everyone must have an overwrite that doesn\'t allow View Channel and doesn\'t deny Send Messages.\n- {Interpunct} needs View Channel and Manage Channels there.\nSee {LinkDocs|/help/ticket/setup} for the permissions to set. The category doesn\'t have to be empty. In the text form, give the category\'s name (any capitalization), mention or ID.\n\n{Heading|Common problems}\n- "@everyone must not be allowed to Read Text Channels…" → Turn off View Channel for @everyone on the category.\n- "Make sure your permissions for #… are set up like this" → The category has no overwrite for @everyone. Add one, and turn off View Channel in it.\n- "I need permission to View Channels" → Add an overwrite for {Interpunct}\'s role on the category, and turn on View Channel in it.\n- "I need permission to MANAGE CHANNELS" → In {Interpunct}\'s overwrite on the category, turn on Manage Channels.',
+			'{Interpunct} checks the category\'s permissions before saving:\n- @everyone must have an overwrite that doesn\'t allow View Channel and doesn\'t deny Send Messages.\n- {Interpunct} needs View Channel and Manage Channels there.\nSee {LinkDocs|/help/ticket/setup} for the permissions to set. The category doesn\'t have to be empty. In the text form, give the category\'s name (any capitalization), mention or ID.\n\n{Heading|Common problems}\n- "@everyone must not be allowed to Read Text Channels…" → Turn off View Channel for @everyone on the category.\n- "Make sure your permissions for #… are set up like this" → The category has no overwrite for @everyone. Add one, and turn off View Channel in it.\n- "@everyone needs to be allowed to send messages in #…" → In @everyone\'s overwrite on the category, set Send Messages to neutral (/) or turn it on.\n- "I need permission to View Channels" → Add an overwrite for {Interpunct}\'s role on the category, and turn on View Channel in it.\n- "I need permission to MANAGE CHANNELS" → In {Interpunct}\'s overwrite on the category, turn on Manage Channels.',
 		examples: [
 			{
 				in: "ticket category TICKETS",
