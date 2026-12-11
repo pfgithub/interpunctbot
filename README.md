@@ -98,7 +98,7 @@ npm run format:check                              # prettier (npm run format fix
 | `docs:examples`, `docs:gen` | the website's generated parts: run the docs examples against the bot, generate the command pages ([`website/README.md`](website/README.md)) |
 | `website:build`             | both, then the whole site into `website/dist` and a link check                                                                              |
 
-`docs:examples` and `coverage` set an environment variable inline (`VAR=value command`), so the scripts need a POSIX shell: Linux, macOS or WSL, like `scripts/dev.sh`.
+Every script works on Windows (cmd or PowerShell) as well as Linux, macOS and WSL, except `dev`: it runs `scripts/dev.sh`, so running the bot itself needs Linux or WSL. `docs:examples` and `coverage` set their environment variable through `scripts/vitest-with-env.mjs`, since cmd has no `VAR=value command`.
 
 ## Other scripts
 
@@ -109,12 +109,18 @@ npm run format:check                              # prettier (npm run format fix
 | `scripts/agent/`                | lets a Claude Code cloud session reach a server over SSH through its HTTPS proxy and deploy a test VM; the server side is `nix/agent-access.nix` (runbook: "Agent access") |
 | `tools/coverage-report/`        | the second half of `npm run coverage`                                                                                                                                      |
 
-## Website
+## Preview the docs
+
+These commands work the same on Windows (cmd or PowerShell) and on Linux or WSL, from the repository root after `npm ci`:
 
 ```bash
-npm run website:build                            # the full build → website/dist
-npm run docs:gen && npm --prefix website run dev # live preview at localhost:4321
+npm run website:build        # the full build → website/dist (also installs the website's packages)
+npm run docs:gen             # after changing a command or docs page: regenerate the pages
+npm run docs:examples        # after changing what a docs example's command replies
+npm --prefix website run dev # live preview at http://localhost:4321 (search needs a build)
 ```
+
+`docs:examples` runs the examples against the real bot and a fake Discord, like the tests; it needs no Discord account.
 
 ## Deploying
 
