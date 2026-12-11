@@ -1080,6 +1080,88 @@ describe("message tools & info commands", () => {
 
 	// ---------------------------------------------------------------- members / userinfo / stats
 
+	// ---------------------------------------------------------------- old buttons, other servers
+
+	describe("buttons and modals posted before the port", () => {
+		/** A bot message in s.general (ip!cube). */
+		async function botMessage(s: ReturnType<typeof setup>) {
+			t.discord.deliverGuild(s.guild);
+			await run(s.general, s.owner, "ip!cube");
+			return t.discord.botMessagesIn(s.general).at(-1)!;
+		}
+
+		it("main's custom_ids (no #n# position) still work: SENDMSG, EDITMSG|…, MSGACT|…", async () => {
+			const s = setup();
+			const msg = await botMessage(s);
+			const answers: unknown[] = [];
+
+			// the Write button and its modal
+			let r = await t.discord.waitForInteractionResponse(
+				t.discord.clickButton(msg, s.owner, "SENDMSG"),
+			);
+			answers.push([r.type, r.data.custom_id]);
+			let start = t.discord.mark();
+			r = await t.discord.waitForInteractionResponse(
+				t.discord.submitModal(s.general, s.owner, "SENDMSG", "hi"),
+			);
+			answers.push([r.type, t.discord.redact(r.data.content)]);
+			answers.push(
+				t.discord
+					.callsSince(start, (c) => c.route === POST_MSG)
+					.map((c) => c.body.content),
+			);
+
+			// the Edit button and its modal
+			const edit = `EDITMSG|${s.general.id}|${msg.id}`;
+			r = await t.discord.waitForInteractionResponse(
+				t.discord.clickButton(msg, s.owner, edit),
+			);
+			answers.push([r.type, r.data.custom_id === edit]);
+			start = t.discord.mark();
+			r = await t.discord.waitForInteractionResponse(
+				t.discord.submitModal(s.general, s.owner, edit, "edited", msg),
+			);
+			answers.push([r.type, t.discord.redact(r.data.content)]);
+			answers.push(
+				t.discord
+					.callsSince(start, (c) => c.route === EDIT_ROUTE)
+					.map((c) => c.body.content),
+			);
+
+			// the menu's buttons
+			r = await t.discord.waitForInteractionResponse(
+				t.discord.clickButton(
+					msg,
+					s.owner,
+					`MSGACT|edit|${s.general.id}|${msg.id}`,
+				),
+			);
+			answers.push([r.type, r.data.custom_id === edit]);
+			r = await t.discord.waitForInteractionResponse(
+				t.discord.clickButton(
+					msg,
+					s.owner,
+					`MSGACT|source|${s.general.id}|${msg.id}`,
+				),
+			);
+			answers.push([
+				r.type,
+				r.data.flags & EPHEMERAL,
+				t.discord.redact(r.data.content),
+			]);
+			expect(answers).toEqual([
+				[9, "SENDMSG"],
+				[4, "<:success:<id>> Sent!"],
+				["hi"],
+				[9, true],
+				[4, "<:success:<id>> Edited!"],
+				["edited"],
+				[9, true],
+				[4, EPHEMERAL, "Message source:"],
+			]);
+		});
+	});
+
 	describe("info", () => {
 		it("members, with and without a role", async () => {
 			const s = setup();
