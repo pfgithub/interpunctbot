@@ -100,8 +100,8 @@ export async function onTicketMessage(
 ): Promise<void> {
 	if (!ctx.guild) return;
 	const config = await ticketConfig(ctx.guild.id);
-	const { category, invitation, transcripts, ping } = config.main;
-	if (!category || !invitation) return;
+	const { category, transcripts, ping } = config.main;
+	if (!category) return;
 	const channel = ctx.guilds.channel(msg.channel_id);
 	if (!channel || channel.categoryId !== category) return;
 	if (transcripts) await transcribe(ctx, msg, transcripts, channel.topic);
@@ -141,7 +141,7 @@ export async function onTicketReaction(
 	if (r.member?.user.bot) return false;
 	const config = await ticketConfig(ctx.guild.id);
 	const { category, invitation } = config.main;
-	if (!category || !invitation) return false;
+	if (!category) return false;
 	const channel = ctx.guilds.channel(r.channel_id);
 	if (channel?.type !== ChannelType.GuildText) return false;
 	const name = channel.name ?? "";
@@ -176,7 +176,7 @@ export async function onTicketReaction(
 			return true;
 		}
 	}
-	if (r.message_id === invitation.message) {
+	if (r.message_id === invitation?.message) {
 		const emoji = emojiOf(r.emoji);
 		// the first reaction on the invitation is copied, so members have one to click
 		await Promise.race([

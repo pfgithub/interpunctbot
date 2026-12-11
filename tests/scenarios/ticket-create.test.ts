@@ -612,7 +612,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 		);
 	});
 
-	it("KNOWN BUG: autoclose: without an invitation set, a ticket the creator wrote in is closed anyway", async () => {
+	it("autoclose: without an invitation set, a ticket the creator wrote in stays open", async () => {
 		const s = await setup({
 			ticket: (ids) => ({
 				main: {
@@ -625,14 +625,17 @@ describe("ticket creation: the CREATETICKET button", () => {
 		const { start } = await press(s);
 		const channel = ticketOf(s);
 		t.discord.userSends(channel, s.member, "here's my request");
-		// the message hook needs an invitation (ticket.ts onMessage), so the topic stays ~
-		const closed = await t.discord.waitForBotMessage(channel, {
-			after: start,
-			match: /^Ticket closed/,
-		});
-		expect(t.discord.redact(closed.body.content)).toBe(
-			"Ticket closed by <@<user:member>> for inactivity. This channel will be deleted in 1 minute.",
-		);
+		await sleep(2000);
+		expect(
+			t.discord.callsSince(
+				start,
+				(c) =>
+					c.route === DELETE_CHANNEL ||
+					(c.route === POST_MSG &&
+						c.params.channel_id === channel.id &&
+						/^Ticket closed/.test(c.body.content)),
+			),
+		).toEqual([]);
 	});
 
 	it("autoclose: a ticket deleted before the time is left alone", async () => {

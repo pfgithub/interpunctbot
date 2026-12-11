@@ -828,7 +828,7 @@ describe("ticket commands", () => {
 		`);
 	});
 
-	it("KNOWN BUG: without an invitation set, 🗑️ and transcripts do nothing in a ticket", async () => {
+	it("without an invitation set, transcripts, the first message and 🗑️ still work", async () => {
 		const s = setup();
 		await configure(s, `ip!ticket transcripts <#${s.transcripts.id}>`);
 		// a ticket from before; the server then dropped the invitation (only possible in
@@ -845,12 +845,27 @@ describe("ticket commands", () => {
 			s.guild.id,
 		]);
 		await t.bot.restart();
-		const start = t.discord.mark();
+		let start = t.discord.mark();
 		t.discord.userSends(channel, s.member, "hello");
+		await t.discord.waitForBotMessage(s.transcripts, { after: start });
+		await t.discord.waitForCall(
+			(c) =>
+				c.route === EDIT_CHANNEL && c.params.channel_id === channel.id,
+			{ after: start },
+		);
+		start = t.discord.mark();
 		t.discord.userReacts(header, s.owner, "🗑️");
-		await sleep(1500);
-		expect(t.discord.callsSince(start, (c) => c.method !== "GET")).toEqual(
-			[],
+		await t.discord.waitForCall(
+			(c) =>
+				c.route === DELETE_CHANNEL &&
+				c.params.channel_id === channel.id,
+			{ after: start },
+		);
+		// the DM names the server: there's no invitation channel to link
+		const dm = t.discord.dmChannelFor(s.member);
+		const msg = await t.discord.waitForBotMessage(dm, { after: start });
+		expect(t.discord.redact(msg.body.content)).toBe(
+			"Your ticket in test guild was closed by <@<user:owner>>.",
 		);
 	});
 

@@ -11,7 +11,7 @@ import { durationFormat } from "../../../durationFormat";
 import { log } from "../../../log";
 import { pingUsers } from "../../../mentions";
 import { countEvent } from "../../../usage";
-import { message, raw, type BackgroundCtx } from "../../framework";
+import { md, message, raw, type BackgroundCtx } from "../../framework";
 import { logNotice } from "./logs";
 import { storedText } from "./messages";
 import { ticketConfig } from "./storage";
@@ -119,16 +119,17 @@ async function close(
 		"red",
 	);
 	if (config.main.dm_on_close ?? false) {
-		const where =
-			config.main.invitation?.channel ??
-			ctx.guilds.guildName(ctx.guild.id) ??
-			ctx.guild.id;
+		const invitation = config.main.invitation?.channel;
+		const where = invitation
+			? `<#${invitation}>`
+			: md`${ctx.guilds.guildName(ctx.guild.id) ?? "the server"}`
+					.markdown;
 		await ctx.discord
 			.dm(
 				owner,
 				message(
 					storedText(
-						`Your ticket in <#${where}> was closed by <@${closer.id}>.`,
+						`Your ticket in ${where} was closed by <@${closer.id}>.`,
 						pingUsers(closer.id),
 					),
 				),
