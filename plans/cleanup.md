@@ -194,7 +194,7 @@ Owner question, open: a data-access request path (the privacy page covers deleti
 ## Follow-ups found by tasks
 
 - E2 (running, session_01UbiTY2fF1Y2yYgFyMgWteP; owner decisions 2026-12-11): one support link (interpunct.info/support); validate outgoing messages then drop the Invalid Form Body retry; ip!stats = sum of guild member counts; no member-list caching beyond on-demand, rate-limited use; LICENSE 2018-2026; website docs scripts work on native Windows; lockfile churn (`npm ci`, npm version). Owner: keep emoji.png; the dispatcher prefix change is accepted. One worker at a time from now on (owner).
-- UX phase 0 (owner, 2026-12-11; running in parallel with E2, session_01UbiTY2AkztsSJ1DKyun8vp): plans/ux-style.md (incl. slash command mentions, with an opt-in framework mechanism using per-application command ids), 3–4 before/after samples in the demo site, a phase 2 split. Owner approves before phase 2.
+- UX phase 0 (owner, 2026-12-11): merged (guide is a proposal until the owner approves it; decisions 1-10 in plans/progress/ux-phase0.md). Was: plans/ux-style.md (incl. slash command mentions, with an opt-in framework mechanism using per-application command ids), 3–4 before/after samples in the demo site, a phase 2 split. Owner approves before phase 2.
 - UX pass (owner, later): the DOC2 wording items (list lines, /spoiler slash form, `ip!` in slash replies, the here/everyone refusal, slash group descriptions); no need to batch registration changes.
 
 - D5: done. D5.1 merged (review BETTER), D5.2 merged (review BETTER):
