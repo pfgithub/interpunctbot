@@ -5,8 +5,8 @@
 // that pass this policy. A compromised bot can then only do what the features do:
 //   - routes: only those in ROUTES below. Anything else (PATCH /users/@me, DELETE
 //     /guilds/:id, role edits, webhook creation, application edits, …) is refused.
-//   - mentions: a message without `allowed_mentions` gets `{ parse: [] }` (pings off,
-//     the same default as the client in src/bot/connection.ts). `parse: ["roles"]` is refused (no feature
+//   - mentions: a message without `allowed_mentions` gets `{ parse: [] }` (pings off unless
+//     the call says whom, src/lib/mentions.ts). `parse: ["roles"]` is refused (no feature
 //     uses it). `@everyone`/`@here` and explicit role pings are allowed when the bot asks
 //     for them (pinbottom, welcome messages, the ticket staff ping), but at most
 //     `mentionCap` such messages per channel per hour; past that, they are sent without
@@ -21,7 +21,7 @@ export type Route = {
 	method: string;
 	/** e.g. "/channels/:channel/messages/:message"; ":x" matches one path segment */
 	template: string;
-	/** the message body is checked for mentions (see checkMessageBody) */
+	/** the message body is checked for mentions (see checkMessage) */
 	message?: "body" | "interaction";
 	/** rate cap: at most `limit` calls per `windowMs`, per value of the `per` param (or globally) */
 	cap?: { per?: string; limit: number; windowMs: number };
