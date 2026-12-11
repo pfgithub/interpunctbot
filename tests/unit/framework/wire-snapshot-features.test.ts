@@ -52,6 +52,15 @@ vi.mock("../../../src/Database", () => ({
 		async getTicket() {
 			return ticketGuild.config;
 		}
+		// quickrank isn't set up: new tickets get no Rank button
+		async getQuickrank() {
+			return {
+				nameAlias: {},
+				timeAlias: [],
+				emojiAlias: {},
+				providesAlias: {},
+			};
+		}
 	},
 }));
 vi.mock("../../../src/bot/features/tickets/legacy", () => ({
