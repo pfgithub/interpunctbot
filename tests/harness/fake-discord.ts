@@ -73,7 +73,13 @@ export type FakeChannel = {
 	permission_overwrites: FakeOverwrite[];
 	last_message_id: string | null;
 };
-export type FakeMember = { user: FakeUser; roles: string[]; joined_at: string };
+export type FakeMember = {
+	user: FakeUser;
+	roles: string[];
+	joined_at: string;
+	/** the server nickname */
+	nick?: string;
+};
 export type FakeMessage = {
 	id: string;
 	channel_id: string;
@@ -428,7 +434,7 @@ function roleToApi(r: FakeRole) {
 function memberToApi(m: FakeMember) {
 	return {
 		user: m.user,
-		nick: null,
+		nick: m.nick ?? null,
 		avatar: null,
 		roles: m.roles,
 		joined_at: m.joined_at,
@@ -2465,7 +2471,7 @@ export class FakeDiscord extends EventEmitter {
 					}
 					m.roles = next;
 				}
-				if (body.nick !== undefined) (m as any).nick = body.nick;
+				if (body.nick !== undefined) m.nick = body.nick ?? undefined;
 				this.dispatchSoon("GUILD_MEMBER_UPDATE", {
 					guild_id: guild.id,
 					...memberToApi(m),

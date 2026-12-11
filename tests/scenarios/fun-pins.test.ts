@@ -1,0 +1,554 @@
+// The fun commands' replies beyond fun.test.ts: argument errors, DMs, fun turned off,
+// what each raw send allows to ping, and the joke commands' fixed answers.
+import { describe, expect, it } from "vitest";
+import { useBot } from "../harness/bot";
+import type { FakeChannel, FakeUser } from "../harness/fake-discord";
+
+const POST_MSG = "POST /channels/:channel_id/messages";
+const EPHEMERAL = 1 << 6;
+const str = (name: string, value: string) => ({ type: 3, name, value });
+const stableTimes = (s: string) =>
+	s.replace(/<t:\d+(:\w)?>/g, (_m, f) => `<t:TIME${f ?? ""}>`);
+
+describe("fun commands: pins", () => {
+	const t = useBot();
+
+	function setup() {
+		const guild = t.discord.createGuild();
+		const general = guild.addChannel("general");
+		const member = t.discord.makeUser("member");
+		guild.addMember(member);
+		t.discord.deliverGuild(guild);
+		return { guild, general, member, owner: guild.owner };
+	}
+
+	/** The bot's messages in the channel after `cmd`: content, and what it may ping. */
+	async function sends(
+		channel: FakeChannel,
+		user: FakeUser,
+		cmd: string,
+		settle = 150,
+	) {
+		const start = t.discord.mark();
+		t.discord.userSends(channel, user, cmd);
+		await t.discord.waitForBotMessage(channel, { after: start });
+		await new Promise((r) => setTimeout(r, settle));
+		return t.discord
+			.callsSince(
+				start,
+				(c) =>
+					c.route === POST_MSG && c.params.channel_id === channel.id,
+			)
+			.map((c) => t.discord.redact(c.body));
+	}
+
+	async function run(
+		channel: FakeChannel,
+		user: FakeUser,
+		cmd: string,
+		settle = 150,
+	): Promise<string[]> {
+		return (await sends(channel, user, cmd, settle)).map(
+			(b: { content?: string }) => b.content ?? "",
+		);
+	}
+
+	it("every text command refuses when fun is off; /ping too, /remindme doesn't", async () => {
+		const s = setup();
+		await run(s.general, s.owner, "ip!fun disable");
+		const replies: Record<string, string[]> = {};
+		for (const cmd of [
+			"ping",
+			"pong",
+			"needle",
+			"bubblewrap",
+			`award <@${s.owner.id}> best`,
+			"botdev",
+			"notdev",
+			"load done",
+			"time",
+			"color #fff",
+			"play a song",
+			"accept all",
+			"tiny a",
+			"small a",
+			"vdb",
+			"inspirobot",
+			"cube",
+			"snek",
+			"members",
+			`userinfo <@${s.owner.id}>`,
+			"stats",
+			"minesweeper",
+			"eval 1 + 1",
+			"remindme 1h x",
+		])
+			replies[t.discord.redact(cmd)] = await run(
+				s.general,
+				s.member,
+				"ip!" + cmd,
+			);
+		expect(replies).toMatchSnapshot();
+
+		const ping = await t.discord.waitForInteractionResponse(
+			t.discord.slashCommand(s.general, s.member, "ping"),
+		);
+		expect(t.discord.redact(ping.data)).toMatchInlineSnapshot(`
+			{
+			  "allowed_mentions": {
+			    "parse": [],
+			  },
+			  "content": "<:error:<id>> Fun is not allowed on this server.",
+			  "flags": 64,
+			}
+		`);
+		const remind = await t.discord.waitForInteractionResponse(
+			t.discord.slashCommand(s.general, s.member, "remindme", [
+				str("when", "1h"),
+				str("message", "x"),
+			]),
+		);
+		expect(
+			stableTimes(t.discord.redact(remind.data.content)),
+		).toMatchInlineSnapshot(`"Reminder set for <t:TIME> (<t:TIME:R>)"`);
+	});
+
+	it("in DMs", async () => {
+		const s = setup();
+		const dm = t.discord.dmChannelFor(s.member);
+		const replies: Record<string, string[]> = {};
+		for (const cmd of [
+			"ping",
+			"pong",
+			`award <@${s.owner.id}> best`,
+			"botdev",
+			"time",
+			"tiny a",
+			"cube",
+			"members",
+			`userinfo <@${s.owner.id}>`,
+			"minesweeper 2x2",
+			"remindme 1h x",
+			"remindme",
+		])
+			replies[t.discord.redact(cmd)] = (
+				await run(dm, s.member, "ip!" + cmd)
+			).map(stableTimes);
+		expect(replies).toMatchSnapshot();
+		const [stats] = await run(dm, s.member, "ip!stats", 400);
+		expect(stats.split("\n").map((l) => l.replace(/\d[\d,.:hms]*/g, "N")))
+			.toMatchInlineSnapshot(`
+			[
+			  "<@<user:member>>,  **Statistics**:",
+			  "> **Servers**: N total, N on this shard. Serving about N users.",
+			  "> **Uptime**: N",
+			  "> **Shards**: ",
+			  "> **Handled in**: N",
+			]
+		`);
+	});
+
+	it("argument errors", async () => {
+		const s = setup();
+		const replies: Record<string, string[]> = {};
+		for (const cmd of [
+			"award",
+			`award <@${s.owner.id}>`,
+			"award nobody best",
+			"color",
+			"play",
+			"tiny",
+			"small",
+			"userinfo",
+			"userinfo nobody",
+			"members nosuchrole",
+			"minesweeper huge",
+			"remindme",
+			"remindme soon x",
+			"time ET",
+		])
+			replies[t.discord.redact(cmd)] = await run(
+				s.general,
+				s.member,
+				"ip!" + cmd,
+			);
+		expect(replies).toMatchSnapshot();
+	});
+
+	it("what the raw sends allow to ping", async () => {
+		const s = setup();
+		const who = `<@${s.owner.id}>`;
+		expect(
+			(await sends(s.general, s.member, `ip!play ${who}`)).map(
+				(b: { allowed_mentions?: unknown }) => b.allowed_mentions,
+			),
+		).toMatchInlineSnapshot(`
+			[
+			  {
+			    "parse": [],
+			  },
+			]
+		`);
+		expect(
+			(await sends(s.general, s.member, `ip!vdb ${who}`)).map(
+				(b: { allowed_mentions?: unknown }) => b.allowed_mentions,
+			),
+		).toMatchInlineSnapshot(`
+			[
+			  {
+			    "parse": [],
+			  },
+			]
+		`);
+		expect(
+			(await sends(s.general, s.member, "ip!minesweeper 2x2")).map(
+				(b: { allowed_mentions?: unknown }) => b.allowed_mentions,
+			),
+		).toMatchInlineSnapshot(`
+			[
+			  {
+			    "parse": [],
+			    "roles": [],
+			    "users": [],
+			  },
+			]
+		`);
+		expect(
+			await sends(s.general, s.member, `ip!award ${who} you`),
+		).toMatchSnapshot();
+	});
+
+	it("award pads by the member's server nickname, or the username", async () => {
+		const guild = t.discord.createGuild();
+		const general = guild.addChannel("general");
+		const member = t.discord.makeUser("member");
+		guild.addMember(member).nick = "a much longer nickname";
+		t.discord.deliverGuild(guild);
+		// someone Discord knows, from another server
+		const elsewhere = t.discord.createGuild();
+		const outsider = t.discord.makeUser("outsider");
+		elsewhere.addMember(outsider);
+		t.discord.deliverGuild(elsewhere);
+		expect(
+			await run(general, guild.owner, `ip!award <@${member.id}> best`),
+		).toMatchSnapshot();
+		expect(
+			await run(general, guild.owner, `ip!award <@${outsider.id}> best`),
+		).toMatchSnapshot();
+	});
+
+	it("tiny, small and color escape markdown", async () => {
+		const s = setup();
+		expect(await run(s.general, s.member, "ip!tiny *a* _b_ `c`"))
+			.toMatchInlineSnapshot(`
+				[
+				  "<@<user:member>>,  \\*ᵃ\\* \\_ᵇ\\_ \\\`ᶜ\\\`",
+				]
+			`);
+		expect(await run(s.general, s.member, "ip!small *a* <@&1>"))
+			.toMatchInlineSnapshot(`
+				[
+				  "<@<user:member>>,  \\*ᴀ\\* \\<@&1\\>",
+				]
+			`);
+		expect(await run(s.general, s.member, "ip!color *red*"))
+			.toMatchInlineSnapshot(`
+				[
+				  "<@<user:member>>,  Color #\\*red\\*: https://dummyimage.com/300x300/%23\\*red\\*/fff&text=%23\\*red\\*",
+				]
+			`);
+	});
+
+	it("vdb: no command, help, quit, unknown", async () => {
+		const s = setup();
+		const last = async (cmd: string) =>
+			(await run(s.general, s.member, cmd))[0].split("\n").slice(-4);
+		expect(await last("ip!vdb")).toMatchInlineSnapshot(`
+			[
+			  "For help, type "help".",
+			  "Type "apropos word" to search for commands related to "word".",
+			  "(vdb) |",
+			  "\`\`\`",
+			]
+		`);
+		expect(await last("ip!vdb help")).toMatchInlineSnapshot(`
+			[
+			  "(vdb) help",
+			  "Uh oh! VDB debugging mode is not enabled. Help is not enabled.",
+			  "(vdb) quit",
+			  "\`\`\`",
+			]
+		`);
+		expect(await last("ip!vdb quit")).toMatchInlineSnapshot(`
+			[
+			  "(vdb) quit",
+			  "",
+			  "(vdb) quit",
+			  "\`\`\`",
+			]
+		`);
+		expect(await last("ip!vdb run *it*")).toMatchInlineSnapshot(`
+			[
+			  "(vdb) run \\*it\\*",
+			  "Undefined command: "run \\*it\\*". Try "help".",
+			  "(vdb) quit",
+			  "\`\`\`",
+			]
+		`);
+	});
+
+	it("needle and bubblewrap: one needle, one Pöp", async () => {
+		const s = setup();
+		const [needle] = await run(s.general, s.member, "ip!needle");
+		expect(
+			needle.startsWith("<@<user:member>>,  Find the needle (|):\n"),
+		).toBe(true);
+		const hay = needle.split("\n")[1];
+		expect(hay.match(/\|\| \|\|/g)).toHaveLength(189);
+		expect(hay.match(/\|\|\|\|\|/g)).toHaveLength(1);
+		expect(hay.length).toBe(190 * 5);
+
+		const [wrap] = await run(s.general, s.member, "ip!bubblewrap");
+		const [head, ...rows] = wrap.split("\n");
+		expect(head).toBe("<@<user:member>>,  \u200b");
+		expect(rows).toHaveLength(10);
+		for (const row of rows) expect(row.split(" ")).toHaveLength(8);
+		expect(wrap.match(/\|\|Pöp\|\|/g)).toHaveLength(1);
+		expect(wrap.match(/\|\|Pop\|\|/g)).toHaveLength(79);
+	});
+
+	it("minesweeper: options, sizes, themes", async () => {
+		const s = setup();
+		const out: Record<string, string[]> = {};
+		for (const cmd of [
+			"3x3 0%",
+			"3x3 100% numbers",
+			"3x3 100% flag",
+			"3x3 100% group",
+			"2x2 customemojis",
+			"2x2 easy",
+			"2x2 ultra numbers",
+			"30x2 0% numbers",
+		])
+			out[cmd] = await run(s.general, s.member, "ip!minesweeper " + cmd);
+		expect(out).toMatchSnapshot();
+		const [board] = await run(s.general, s.member, "ip!minesweeper");
+		expect(board.split("\n")).toHaveLength(16);
+		expect(board.split("\n").at(-1)).toMatch(
+			/^\*\*13\*\*x\*\*15\*\* \| theme: \*\*emojis\*\* \| difficulty: \*\*medium\*\* \(15%\) \| \d+ mines $/,
+		);
+	});
+
+	it("eval knows a few inputs", async () => {
+		const s = setup();
+		const out: Record<string, string[]> = {};
+		for (const cmd of [
+			"`1 + 1`",
+			"client.guilds.cache.size",
+			"client.token",
+			"process.exit()",
+		])
+			out[cmd] = (await run(s.general, s.member, "ip!eval " + cmd)).map(
+				// the servers this bot process has
+				(r) => r.replace(/^(<@<user:member>>, {2})\d+$/, "$1N"),
+			);
+		expect(out).toMatchSnapshot();
+	});
+
+	it("eval message.reply: replies to the message, then edits its first answer", async () => {
+		const s = setup();
+		const start = t.discord.mark();
+		const msg = t.discord.userSends(
+			s.general,
+			s.member,
+			'ip!eval message.reply("hi <@&1> @everyone")',
+		);
+		await t.discord.waitForCall((c) => c.method === "PATCH", {
+			after: start,
+		});
+		const calls = t.discord
+			.callsSince(start, (c) => c.method !== "GET")
+			.map((c) => ({
+				route: c.route,
+				body: t.discord.redact({
+					...c.body,
+					content: c.body.content
+						?.replace(/createdAt: [^,]*,/, "createdAt: DATE,")
+						.replace(/\d+ more/, "N more"),
+				}),
+				refersToCommand:
+					c.body.message_reference?.message_id === msg.id,
+			}));
+		expect(calls).toMatchSnapshot();
+	});
+
+	it("remindme (text): confirmation, then a DM linking the message", async () => {
+		const s = setup();
+		const start = t.discord.mark();
+		const msg = t.discord.userSends(
+			s.general,
+			s.member,
+			"ip!remindme 1s drink water\nand stretch",
+		);
+		const confirm = await t.discord.waitForBotMessage(s.general, {
+			after: start,
+		});
+		expect(
+			stableTimes(t.discord.redact(confirm.body.content)),
+		).toMatchInlineSnapshot(
+			`"<@<user:member>>, <:success:<id>> Reminder set for <t:TIME> (<t:TIME:R>)"`,
+		);
+		const dm = t.discord.dmChannelFor(s.member);
+		const sent = await t.discord.waitForBotMessage(dm, {
+			after: start,
+			timeout: 5000,
+		});
+		expect(
+			t.discord
+				.redact(sent.body.content)
+				.replace(msg.id, "<message>")
+				.replace(s.guild.id, "<guild>"),
+		).toMatchInlineSnapshot(`
+			"Reminder: https://discord.com/channels/<guild:test guild>/<channel:general>/<id>
+			> drink water
+			> and stretch"
+		`);
+		expect(sent.body.allowed_mentions).toEqual({ parse: [] });
+
+		// without a message
+		const start2 = t.discord.mark();
+		t.discord.userSends(s.general, s.member, "ip!remindme 1s");
+		const sent2 = await t.discord.waitForBotMessage(dm, {
+			after: start2,
+			timeout: 5000,
+		});
+		expect(sent2.body.content).toMatch(/^Reminder: \S+\n> $/);
+	});
+
+	it("KNOWN BUG: userinfo on someone who isn't in the server is an internal error", async () => {
+		const s = setup();
+		const elsewhere = t.discord.createGuild();
+		const outsider = t.discord.makeUser("outsider");
+		elsewhere.addMember(outsider);
+		t.discord.deliverGuild(elsewhere);
+		const [reply] = await run(
+			s.general,
+			s.member,
+			`ip!userinfo <@${outsider.id}>`,
+		);
+		expect(reply.replace(/`\w+`/g, "`CODE`")).toMatchInlineSnapshot(`
+			"<@<user:member>>, <:error:<id>> An internal error occured while running this command.
+			For help, ask on the support server with your error code \`CODE\`
+			> **Support Server**: <https://interpunct.info/support>
+			> **Error Code**: \`CODE\`"
+		`);
+	});
+
+	it("KNOWN BUG: minesweeper one square high is an internal error", async () => {
+		const s = setup();
+		const [reply] = await run(
+			s.general,
+			s.member,
+			"ip!minesweeper 30x1 0% numbers",
+		);
+		expect(reply.replace(/`\w+`/g, "`CODE`")).toMatchInlineSnapshot(`
+			"<@<user:member>>, <:error:<id>> An internal error occured while running this command.
+			For help, ask on the support server with your error code \`CODE\`
+			> **Support Server**: <https://interpunct.info/support>
+			> **Error Code**: \`CODE\`"
+		`);
+	});
+
+	it("botdev, notdev and cube name the server's prefix", async () => {
+		const s = setup();
+		await run(s.general, s.owner, "ip!set prefix !");
+		expect(await run(s.general, s.member, "!botdev"))
+			.toMatchInlineSnapshot(`
+			[
+			  "<@<user:member>>, <:error:<id>> Command \`botdev\` not found, type \`!notdev\` for a list of commands.",
+			]
+		`);
+		expect(await run(s.general, s.member, "!notdev"))
+			.toMatchInlineSnapshot(`
+			[
+			  "<@<user:member>>, <:error:<id>> Command \`notdev\` not found, type \`!botdev\` for a list of commands.",
+			]
+		`);
+		expect(await run(s.general, s.member, "!cube")).toMatchInlineSnapshot(`
+			[
+			  "<@<user:member>>,  https://i.imgur.com/HXoUOPN.png
+
+			> For more info on making cubes, !tutorial cube",
+			]
+		`);
+	});
+
+	it("members: several roles with one name, and a role id", async () => {
+		const s = setup();
+		const a = s.guild.addRole("twin");
+		const b = s.guild.addRole("twin");
+		s.guild.addMember(t.discord.makeUser("x"), [a]);
+		s.guild.addMember(t.discord.makeUser("y"), [a, b]);
+		expect(await run(s.general, s.member, "ip!members twin"))
+			.toMatchInlineSnapshot(`
+				[
+				  "<@<user:member>>,  This server has 2 members with the role @twin (40.0%)
+				This server has 1 members with the role @twin (20.0%)",
+				]
+			`);
+		expect(await run(s.general, s.member, `ip!members ${b.id}`))
+			.toMatchInlineSnapshot(`
+				[
+				  "<@<user:member>>,  This server has 1 members with the role @twin (20.0%)",
+				]
+			`);
+		expect(await run(s.general, s.member, "ip!members @twin"))
+			.toMatchInlineSnapshot(`
+				[
+				  "<@<user:member>>,  This server has 2 members with the role @twin (40.0%)
+				This server has 1 members with the role @twin (20.0%)",
+				]
+			`);
+	});
+
+	it("/remindme: confirmation only for you, payload", async () => {
+		const s = setup();
+		const r = await t.discord.waitForInteractionResponse(
+			t.discord.slashCommand(s.general, s.member, "remindme", [
+				str("when", "2h"),
+				str("message", "x"),
+			]),
+		);
+		expect(r.data.flags).toBe(EPHEMERAL);
+		expect(t.discord.redact({ ...r.data, content: "" }))
+			.toMatchInlineSnapshot(`
+				{
+				  "allowed_mentions": {
+				    "parse": [],
+				    "roles": [],
+				    "users": [],
+				  },
+				  "components": [],
+				  "content": "",
+				  "flags": 64,
+				}
+			`);
+	});
+
+	it("help pages", async () => {
+		const s = setup();
+		const pages: Record<string, string[]> = {};
+		for (const page of [
+			"fun",
+			"/help/tutorial",
+			"/help/tutorial/cube",
+			"remindme",
+			"ping",
+			"minesweeper",
+			"members",
+			"eval",
+		])
+			pages[page] = await run(s.general, s.member, "ip!help " + page);
+		expect(pages).toMatchSnapshot();
+	});
+});
