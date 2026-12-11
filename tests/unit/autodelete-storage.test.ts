@@ -1,5 +1,6 @@
-// The autodelete rules in the guild's settings row (src/Database.ts): changes made at the
-// same time all land. Runs on SQLite, or on Postgres with TEST_PG_URL (as the scenarios).
+// The guild's settings row (src/Database.ts): autodelete changes made at the same time all
+// land, and the process cache forgets a guild. Runs on SQLite, or on Postgres with
+// TEST_PG_URL (as the scenarios).
 
 import fs from "node:fs";
 import os from "node:os";
@@ -152,5 +153,21 @@ describe("autodelete rules", () => {
 			// @ts-expect-error -- the change must not be async
 			new Database("1").updateAutodelete(async (field) => field.nextID);
 		expect(typeof check).toBe("function");
+	});
+});
+
+describe("the settings cache", () => {
+	it("KNOWN BUG: an instance loaded before Database.forget caches its old row again", async () => {
+		const guild = "300000000000000001";
+		await knex("guilds").insert({ id: guild, prefix: "old!" });
+		// a handler loaded the row; meanwhile the data is deleted and the guild forgotten
+		const before = new Database(guild);
+		await before.getOrLoadData();
+		await knex("guilds").where({ id: guild }).del();
+		Database.forget(guild);
+		// the handler goes on reading
+		expect(await before.getPrefix()).toBe("old!");
+		// a later handler gets the deleted setting from the cache
+		expect(await new Database(guild).getPrefix()).toBe("old!");
 	});
 });
