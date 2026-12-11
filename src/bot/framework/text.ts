@@ -147,9 +147,10 @@ class TextReplies {
 				return await this.error(r.error.text);
 			case "defer":
 				return await this.send(await handlerResponse(r.later));
+			case "none":
+				return; // the command's effects were its answer
 			case "update":
 			case "modal":
-			case "none":
 				throw new Error(`a text command can't answer with "${r.kind}"`);
 		}
 	}
