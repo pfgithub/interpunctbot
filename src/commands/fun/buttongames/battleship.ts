@@ -5,7 +5,7 @@ import {
 	boardMap,
 	boardRender,
 	newBoard,
-} from "../gamelib/gamelib";
+} from "../../../bot/features/games/gamelib/gamelib";
 import { callback, mkbtn } from "./core";
 import {
 	CreateOpts,

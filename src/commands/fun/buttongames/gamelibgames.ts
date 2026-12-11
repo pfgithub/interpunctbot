@@ -13,7 +13,7 @@ import {
 	HandleInteractionResponse,
 } from "../../../lib/gameTypes";
 import { showPlayAgainstYourselfMenu } from "./core";
-import * as PS from "../gamelib/papersoccer";
+import * as PS from "../../../bot/features/games/gamelib/papersoccer";
 
 const PSGame = gamelibGameHandler(
 	"PS2",
@@ -116,7 +116,7 @@ const PSGame = gamelibGameHandler(
 	},
 );
 
-import * as utttg from "../gamelib/ultimatetictactoe";
+import * as utttg from "../../../bot/features/games/gamelib/ultimatetictactoe";
 
 const UTTTGame = gamelibGameHandler(
 	"UTTT",
@@ -241,7 +241,7 @@ const UTTTGame = gamelibGameHandler(
 	},
 );
 
-import * as connect4 from "../gamelib/connect4";
+import * as connect4 from "../../../bot/features/games/gamelib/connect4";
 
 const Conn4Game = gamelibGameHandler(
 	"C4",
@@ -338,7 +338,7 @@ const Conn4Game = gamelibGameHandler(
 
 // const Connect4Game = gamelibGameHandler();
 
-import * as checkers from "../gamelib/checkers";
+import * as checkers from "../../../bot/features/games/gamelib/checkers";
 
 const CheckersGame = gamelibGameHandler(
 	"CHK",
@@ -480,7 +480,7 @@ const CheckersGame = gamelibGameHandler(
 	},
 );
 
-import { GameConfig } from "../gamelib/gamelib";
+import { GameConfig } from "../../../bot/features/games/gamelib/gamelib";
 
 type GamelibState<T> =
 	| {

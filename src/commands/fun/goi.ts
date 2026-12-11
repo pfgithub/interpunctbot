@@ -163,7 +163,7 @@ let game_start_level: string;
 
 function loadGoi(): void {
 	const gamedata = JSON.parse(
-		fs.readFileSync(appPath("src/commands/fun/goi.json"), "utf-8"),
+		fs.readFileSync(appPath("src/bot/features/games/goi.json"), "utf-8"),
 	);
 	ge = gamedata.emojis;
 	goilevels = gamedata.levels;

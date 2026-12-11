@@ -1,4 +1,7 @@
-import { boardRender, newBoard } from "../gamelib/gamelib";
+import {
+	boardRender,
+	newBoard,
+} from "../../../bot/features/games/gamelib/gamelib";
 import { callback, mkbtn, showPlayAgainstYourselfMenu } from "./core";
 import {
 	CreateOpts,
