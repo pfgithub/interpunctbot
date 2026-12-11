@@ -6,6 +6,11 @@ import type * as d from "discord-api-types/v10";
 import type { UsageResult } from "../../usage";
 import type { Command } from "./command";
 import type { Runtime } from "./context";
+import {
+	runMemberAddHooks,
+	runMemberRemoveHooks,
+	runMessageHooks,
+} from "./events";
 import { Registry, type Feature } from "./feature";
 import { findTarget, handleInteraction, type Responder } from "./interactions";
 import { slashPayloads, type SlashPayload } from "./slash";
@@ -16,10 +21,38 @@ export class Framework {
 	readonly registry: Registry;
 
 	constructor(
-		features: readonly Feature[],
+		private readonly features: readonly Feature[],
 		private readonly runtime: Runtime,
 	) {
 		this.registry = new Registry(features);
+	}
+
+	/** Every feature's message hook (events.ts), before the message is read as a command. */
+	messageHooks(
+		msg: d.GatewayMessageCreateDispatchData,
+		ignored: boolean,
+	): Promise<void> {
+		return runMessageHooks(this.features, msg, ignored, (guildId) =>
+			this.backgroundCtx(guildId),
+		);
+	}
+
+	/** Someone joined a guild: every feature's member-join hook. */
+	memberAdded(member: d.GatewayGuildMemberAddDispatchData): Promise<void> {
+		return runMemberAddHooks(
+			this.features,
+			member,
+			this.backgroundCtx(member.guild_id),
+		);
+	}
+
+	/** Someone left a guild, or was kicked or banned: every feature's member-leave hook. */
+	memberRemoved(data: d.GatewayGuildMemberRemoveDispatchData): Promise<void> {
+		return runMemberRemoveHooks(
+			this.features,
+			data,
+			this.backgroundCtx(data.guild_id),
+		);
 	}
 
 	/** Every text command name (aliases too). */

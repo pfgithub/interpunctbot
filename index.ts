@@ -19,6 +19,7 @@ import "./src/dispatcher";
 import Database from "./src/Database";
 
 import * as SlashCommandManager from "./src/SlashCommandManager";
+import { framework } from "./src/bot/framework/runtime";
 import { stopTimedEvents } from "./src/fancy/lib/TimedEventsAt2";
 import {
 	discordErrorCode,
@@ -109,6 +110,7 @@ async function guildMemberAdd(member: d.GatewayGuildMemberAddDispatchData) {
 	const db = new Database(guildId);
 	await autobanOnJoin(member, db, guildId, userId, name);
 	await welcomeOnJoin(db, guildId, userId, name);
+	await framework.memberAdded(member);
 }
 
 core.on(d.GatewayDispatchEvents.GuildMemberAdd, ({ data }) => {
@@ -117,6 +119,7 @@ core.on(d.GatewayDispatchEvents.GuildMemberAdd, ({ data }) => {
 
 core.on(d.GatewayDispatchEvents.GuildMemberRemove, ({ data }) => {
 	perr(goodbyeOnLeave(data), "member left.");
+	perr(framework.memberRemoved(data), "member left.");
 });
 
 // async function spaceChannelIfNecessary(channel: Discord.GuildChannel) {

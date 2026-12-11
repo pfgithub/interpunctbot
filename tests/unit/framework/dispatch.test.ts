@@ -6,9 +6,12 @@ import { describe, expect, it, vi } from "vitest";
 import {
 	Collectors,
 	MAX_COLLECTOR_MS,
+	runMemberAddHooks,
+	runMemberRemoveHooks,
 	runMessageHooks,
 	runReactionHooks,
 } from "../../../src/bot/framework/events";
+import type { BackgroundCtx } from "../../../src/bot/framework/timers";
 import type { Feature } from "../../../src/bot/framework/feature";
 import {
 	parsePrefix,
@@ -146,6 +149,74 @@ describe("feature event hooks", () => {
 		ran.length = 0;
 		await runMessageHooks(features, message, true);
 		expect(ran).toEqual(["a"]);
+	});
+
+	it("message hooks get a ctx for the message's guild, none in DMs", async () => {
+		const seen: (string | undefined)[] = [];
+		const features: Feature[] = [
+			{
+				name: "a",
+				events: {
+					message: {
+						run: (_msg, ctx) => {
+							seen.push(ctx?.guild.id);
+							return Promise.resolve();
+						},
+					},
+				},
+			},
+		];
+		const ctxFor = (guildId: string) =>
+			({ guild: { id: guildId } }) as BackgroundCtx;
+		await runMessageHooks(
+			features,
+			{ ...message, guild_id: "g" },
+			false,
+			ctxFor,
+		);
+		await runMessageHooks(features, message, false, ctxFor);
+		expect(seen).toEqual(["g", undefined]);
+	});
+
+	it("runs every member hook in order, with the guild's ctx", async () => {
+		const ran: string[] = [];
+		const hooks = (name: string): Feature => ({
+			name,
+			events: {
+				memberAdd: (m, ctx) => {
+					ran.push(`${name} joined ${m.user.id} in ${ctx.guild.id}`);
+					return Promise.resolve();
+				},
+				memberRemove: (m, ctx) => {
+					ran.push(`${name} left ${m.user.id} in ${ctx.guild.id}`);
+					return Promise.resolve();
+				},
+			},
+		});
+		const features = [hooks("a"), { name: "none" }, hooks("b")];
+		const ctx = { guild: { id: "g" } } as BackgroundCtx;
+		await runMemberAddHooks(
+			features,
+			{
+				guild_id: "g",
+				user: { id: "u" },
+			} as d.GatewayGuildMemberAddDispatchData,
+			ctx,
+		);
+		await runMemberRemoveHooks(
+			features,
+			{
+				guild_id: "g",
+				user: { id: "u" },
+			} as d.GatewayGuildMemberRemoveDispatchData,
+			ctx,
+		);
+		expect(ran).toEqual([
+			"a joined u in g",
+			"b joined u in g",
+			"a left u in g",
+			"b left u in g",
+		]);
 	});
 
 	it("runs reaction hooks in order until one handles the reaction", async () => {

@@ -9,7 +9,7 @@
 import * as d from "discord-api-types/v10";
 import { core, guildState } from "../bot";
 import { features } from "./bot/features";
-import { runMessageHooks, runReactionHooks } from "./bot/framework/events";
+import { runReactionHooks } from "./bot/framework/events";
 import { framework } from "./bot/framework/runtime";
 import {
 	parsePrefix,
@@ -149,7 +149,7 @@ function countTextCommand(
 async function onMessage(raw: d.GatewayMessageCreateDispatchData) {
 	const received = Date.now();
 	const ignored = shouldIgnore(raw.author);
-	await runMessageHooks(features, raw, ignored);
+	await framework.messageHooks(raw, ignored);
 	if (ignored) return;
 
 	const guildId = raw.guild_id;
