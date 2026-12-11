@@ -14,6 +14,7 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { WebSocketServer, WebSocket } from "ws";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
+import { Latency } from "./latency.ts";
 
 export { P as Perm };
 
@@ -519,6 +520,16 @@ export class FakeDiscord extends EventEmitter {
 	 * the bot is still waiting for Discord's answer. useBot() clears it after each test.
 	 */
 	readonly slowResponses = new Map<string, number>();
+	/**
+	 * Delays for every REST call and gateway event (latency.ts); none unless set, e.g.
+	 * `discord.latency.set(DEMO_LATENCY)`. A slowRoutes delay comes on top.
+	 */
+	readonly latency = new Latency();
+	/** REST requests received and not yet answered. */
+	get inflight(): number {
+		return this.inflightCount;
+	}
+	private inflightCount = 0;
 	readonly gatewaySent: { op: number; t?: string; d: unknown }[] = [];
 	presence: unknown = null;
 	/** The `d` of the last IDENTIFY the bot sent. */
@@ -603,6 +614,7 @@ export class FakeDiscord extends EventEmitter {
 	}
 
 	async stop(): Promise<void> {
+		this.latency.clear();
 		for (const ws of this.sockets.keys()) ws.terminate();
 		this.wss.close();
 		await new Promise<void>((r) => this.server.close(() => r()));
@@ -1389,7 +1401,8 @@ export class FakeDiscord extends EventEmitter {
 	private dispatchTo(ws: WebSocket, t: string, d: unknown): void {
 		const payload = { op: 0, t, s: ++this.seq, d };
 		this.gatewaySent.push(payload);
-		ws.send(JSON.stringify(payload));
+		const text = JSON.stringify(payload);
+		this.latency.gateway(() => ws.send(text));
 	}
 
 	private dispatchNow(t: string, d: unknown): void {
@@ -1404,7 +1417,7 @@ export class FakeDiscord extends EventEmitter {
 				: undefined);
 		for (const [ws, [shard, count]] of this.sockets) {
 			if ((guildId ? shardOf(guildId, count) : 0) === shard)
-				ws.send(text);
+				this.latency.gateway(() => ws.send(text));
 		}
 	}
 
@@ -1513,6 +1526,18 @@ export class FakeDiscord extends EventEmitter {
 	}
 
 	private async onHttp(
+		req: http.IncomingMessage,
+		res: http.ServerResponse,
+	): Promise<void> {
+		this.inflightCount++;
+		try {
+			await this.handleHttp(req, res);
+		} finally {
+			this.inflightCount--;
+		}
+	}
+
+	private async handleHttp(
 		req: http.IncomingMessage,
 		res: http.ServerResponse,
 	): Promise<void> {
@@ -1636,7 +1661,9 @@ export class FakeDiscord extends EventEmitter {
 				(k, i) => (call.params[k] = decodeURIComponent(m[i + 1])),
 			);
 			call.route = `${method} ${match.template}`;
-			const delay = this.slowRoutes.get(call.route);
+			const delay =
+				(this.slowRoutes.get(call.route) ?? 0) +
+				this.latency.rest(call.route);
 			if (delay) await new Promise((r) => setTimeout(r, delay));
 			try {
 				if (MESSAGE_ROUTES.has(call.route)) {
