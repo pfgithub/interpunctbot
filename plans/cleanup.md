@@ -79,11 +79,11 @@ Status: `todo`, `running` (session), `review`, `merged`, `blocked`.
 
 Dependabot opens one PR per major npm update; these are the majors it found on 2026-12-11 that need real work, each a task:
 
-| id  | task                                                                                                                           | status                                                                |
-| --- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| U1  | `@discordjs/ws` 1 → 2 and `undici` 6 → 8 (the edge and transport); after M1 merges                                             | running (`session_01UbiTY1BX7cNrwsm7GvpwhT`)                          |
-| U2  | TypeScript 5.9 → 7 and vitest/`@vitest/coverage-v8` 4 → 5; in Stage D, when few sessions run                                   | todo                                                                  |
-| U3  | `actions/upload-pages-artifact` 3 → 5 and `actions/deploy-pages` 4 → 5, with a manual Pages run (only a deploy exercises them) | done (upload with include-hidden-files; CI exercises the upload step) |
+| id  | task                                                                                                                           | status                                                                 |
+| --- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| U1  | `@discordjs/ws` 1 → 2 and `undici` 6 → 8 (the edge and transport); after M1 merges                                             | in review (`session_01UbiTY2xmTB5hZuykKnJxvm`; worker done at 02e7dd3) |
+| U2  | TypeScript 5.9 → 7 and vitest/`@vitest/coverage-v8` 4 → 5; in Stage D, when few sessions run                                   | todo                                                                   |
+| U3  | `actions/upload-pages-artifact` 3 → 5 and `actions/deploy-pages` 4 → 5, with a manual Pages run (only a deploy exercises them) | done (upload with include-hidden-files; CI exercises the upload step)  |
 
 ### Stage B (after A2)
 
