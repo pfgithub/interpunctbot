@@ -118,6 +118,8 @@ async function migrate(dbPath: string): Promise<void> {
 
 export type BotOptions = {
 	owners?: string[];
+	/** Bot users the bot answers anyway (config `testing.users`). */
+	testingUsers?: string[];
 	/** Divide the bot's timers of 1 s or more by this (see fast-timers.cjs). */
 	timerScale?: number;
 	/** Run the bot from this cwd instead of the repo root (production runs it from elsewhere). */
@@ -175,7 +177,7 @@ export async function startBot(
 			// non-production builds only sync slash commands when this is set
 			slashCommandServer: "0",
 			listings: {},
-			testing: { users: [] },
+			testing: { users: opts.testingUsers ?? [] },
 		}),
 	);
 	if (opts.credentials) {
@@ -487,7 +489,16 @@ export function useBot(opts: BotOptions = {}): {
 							.slice(process.env.TEST_EDGE_FULL ? 0 : -3000),
 				);
 		}
-		if (ctx.bot) outputMark = ctx.bot.output().length;
+		if (ctx.bot) {
+			const output = ctx.bot.output();
+			const assertions = output
+				.slice(outputMark)
+				.split("\n")
+				.filter((l) => l.includes("assertion failed"));
+			outputMark = output.length;
+			// test-only checks in the bot (e.g. src/collectors.ts)
+			expect(assertions, "the bot failed an assertion").toEqual([]);
+		}
 		if (ctx.bot?.edge) {
 			const refused = ctx.bot
 				.edgeOutput()

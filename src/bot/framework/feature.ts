@@ -1,10 +1,13 @@
-// A feature is everything one part of the bot adds: commands, persistent elements and
-// stateless routes. The registry indexes the list of features (src/bot/features/index.ts)
-// for dispatch and refuses duplicates when the bot starts.
+// A feature is everything one part of the bot adds: commands, persistent elements,
+// stateless routes and gateway event hooks (events.ts). The registry indexes the list of
+// features (src/bot/features/index.ts) for dispatch and refuses duplicates when the bot
+// starts.
 
 import type { Command, SlashGroup } from "./command";
 import type { AnyElement } from "./elements";
+import type { FeatureEvents } from "./events";
 import type { AnyRoute } from "./routes";
+import type { AnyTimedEvent } from "./timers";
 
 export type Feature = {
 	name: string;
@@ -13,6 +16,10 @@ export type Feature = {
 	slashGroups?: SlashGroup[];
 	elements?: AnyElement[];
 	routes?: AnyRoute[];
+	/** kinds of work it schedules for later (timers.ts) */
+	timedEvents?: AnyTimedEvent[];
+	/** run in feature-list order (events.ts) */
+	events?: FeatureEvents;
 };
 
 /** The element custom_id prefix (elements.ts); no route may take it. */
@@ -31,6 +38,7 @@ export class Registry {
 	readonly slashGroups = new Map<string, string>();
 	readonly elements = new Map<string, AnyElement>();
 	readonly routes = new Map<string, AnyRoute>();
+	readonly timedEvents = new Map<string, AnyTimedEvent>();
 
 	constructor(features: readonly Feature[]) {
 		for (const f of features) {
@@ -54,6 +62,8 @@ export class Registry {
 					throw new Error(`the route prefix ${r.prefix} is taken`);
 				add(this.routes, r.prefix, r, "routes");
 			}
+			for (const e of f.timedEvents ?? [])
+				add(this.timedEvents, e.kind, e, "timed events");
 		}
 		for (const path of this.slash.keys()) {
 			const words = path.split(" ");

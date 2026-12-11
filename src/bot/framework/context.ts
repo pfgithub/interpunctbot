@@ -5,9 +5,10 @@
 // them a fake (testing.ts). The runtime is what the framework itself needs on top: the
 // real one is wired in runtime.ts.
 
-import type { GuildState } from "../../transport/guilds";
+import type { GuildState, Overwrite } from "../../transport/guilds";
 import type { ElementStore } from "./elements";
 import type { Msg } from "./message";
+import { schedule, type ScheduleOpts, type TimedEvent } from "./timers";
 import type { UsageCounter } from "./usage";
 
 /** How the handler was reached. */
@@ -22,6 +23,8 @@ export type GuildLookup = Pick<
 	| "role"
 	| "roles"
 	| "channel"
+	| "guildChannels"
+	| "overwrites"
 	| "guildPermissions"
 	| "permissionsFor"
 	| "botPermissionsFor"
@@ -38,9 +41,28 @@ export interface GuildSettings {
 	getCommandErrors(): Promise<"always" | "admins" | "never">;
 }
 
+/** A channel to create (POST /guilds/:guild/channels). */
+export type NewChannel = {
+	name: string;
+	/** discord-api-types ChannelType */
+	type: number;
+	parentId?: string;
+	topic?: string;
+	overwrites?: readonly Overwrite[];
+};
+
+/** A channel as Discord has it now (GET /channels/:channel). */
+export type FetchedChannel = {
+	id: string;
+	type: number;
+	name: string | undefined;
+	topic: string | undefined;
+};
+
 /** The Discord calls handlers may make. Every call goes through the edge's policy. */
 export interface DiscordFacade {
 	send(channelId: string, msg: Msg): Promise<{ id: string }>;
+	/** `emoji`: a unicode emoji or a custom one as `name:id` */
 	react(channelId: string, messageId: string, emoji: string): Promise<void>;
 	/** the channel's latest messages, newest first (`limit` at most 100) */
 	messages(
@@ -62,6 +84,12 @@ export interface DiscordFacade {
 		seconds: number,
 		reason: string,
 	): Promise<void>;
+	createChannel(
+		guildId: string,
+		channel: NewChannel,
+	): Promise<{ id: string }>;
+	/** undefined if the channel doesn't exist (any more) */
+	fetchChannel(channelId: string): Promise<FetchedChannel | undefined>;
 }
 
 /** A file attached to a message. */
@@ -84,8 +112,15 @@ export type TextCommandMessage = {
 export interface Ctx {
 	readonly surface: Surface;
 	readonly channelId: string;
-	/** Who ran the command or pressed the button; `roles` is empty outside guilds. */
-	readonly user: { readonly id: string; readonly roles: readonly string[] };
+	/**
+	 * Who ran the command or pressed the button; `roles` is empty outside guilds, `name`
+	 * (their username) is known on interactions.
+	 */
+	readonly user: {
+		readonly id: string;
+		readonly roles: readonly string[];
+		readonly name?: string;
+	};
 	/** The guild and its settings; undefined in DMs. */
 	readonly guild:
 		{ readonly id: string; readonly settings: GuildSettings } | undefined;
@@ -95,6 +130,12 @@ export interface Ctx {
 	readonly elements: ElementStore;
 	/** the command's message, on the text surface only */
 	readonly textMessage?: TextCommandMessage;
+	/** Runs `event` later with `payload` (timers.ts); only in a guild. */
+	schedule<P>(
+		event: TimedEvent<P>,
+		payload: P,
+		opts: ScheduleOpts,
+	): Promise<void>;
 	now(): number;
 }
 
@@ -125,6 +166,13 @@ export interface Runtime {
 	/** bot_owner: the hosters (config `owners`) */
 	ownerIds: readonly string[];
 	usage: UsageCounter;
+	/** Queues a timed event (src/fancy/lib/TimedEventsAt2.ts); `data` is stored as JSON. */
+	schedule(
+		guildId: string,
+		kind: string,
+		data: unknown,
+		opts: ScheduleOpts,
+	): Promise<void>;
 	now(): number;
 }
 
@@ -137,12 +185,13 @@ export function makeCtx(
 		userId: string;
 		roles: readonly string[];
 		textMessage?: TextCommandMessage;
+		userName?: string;
 	},
 ): Ctx {
 	return {
 		surface: at.surface,
 		channelId: at.channelId,
-		user: { id: at.userId, roles: at.roles },
+		user: { id: at.userId, roles: at.roles, name: at.userName },
 		guild:
 			at.guildId === undefined
 				? undefined
@@ -151,6 +200,8 @@ export function makeCtx(
 		discord: runtime.discord,
 		elements: runtime.elements,
 		textMessage: at.textMessage,
+		schedule: (event, payload, opts) =>
+			schedule(runtime, at.guildId, event, payload, opts),
 		now: () => runtime.now(),
 	};
 }

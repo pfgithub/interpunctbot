@@ -6,6 +6,7 @@ import type { Core } from "../../transport/core";
 import type {
 	Ctx,
 	GuildSettings,
+	NewChannel,
 	Surface,
 	TextCommandMessage,
 } from "./context";
@@ -34,6 +35,9 @@ export type TestCtx = Ctx & {
 	reactions: { channelId: string; messageId: string; emoji: string }[];
 	/** the other Discord calls, in order: method name and arguments */
 	calls: [string, ...unknown[]][];
+	/** created channels get ids "c1", "c2", … */
+	createdChannels: { guildId: string; channel: NewChannel }[];
+	scheduled: { kind: string; payload: unknown; in: number; search: string }[];
 };
 
 export function testCtx(
@@ -43,6 +47,7 @@ export function testCtx(
 		guildId?: string | null;
 		channelId?: string;
 		userId?: string;
+		userName?: string;
 		roles?: string[];
 		guilds?: GuildState;
 		settings?: Partial<GuildSettings>;
@@ -63,11 +68,17 @@ export function testCtx(
 	const sent: TestCtx["sent"] = [];
 	const reactions: TestCtx["reactions"] = [];
 	const calls: TestCtx["calls"] = [];
+	const createdChannels: TestCtx["createdChannels"] = [];
+	const scheduled: TestCtx["scheduled"] = [];
 	const guildId = "guildId" in opts ? opts.guildId : "1";
 	return {
 		surface: opts.surface ?? "slash",
 		channelId: opts.channelId ?? "2",
-		user: { id: opts.userId ?? "3", roles: opts.roles ?? [] },
+		user: {
+			id: opts.userId ?? "3",
+			roles: opts.roles ?? [],
+			name: opts.userName,
+		},
 		guild: guildId == null ? undefined : { id: guildId, settings },
 		guilds: opts.guilds ?? fakeGuildState("100", []),
 		discord: {
@@ -91,6 +102,13 @@ export function testCtx(
 			async setSlowmode(channelId, seconds, reason) {
 				calls.push(["setSlowmode", channelId, seconds, reason]);
 			},
+			async createChannel(inGuild, channel) {
+				createdChannels.push({ guildId: inGuild, channel });
+				return { id: "c" + createdChannels.length };
+			},
+			async fetchChannel() {
+				throw new Error("testCtx: fetchChannel isn't faked");
+			},
 		},
 		elements:
 			opts.elements ??
@@ -100,9 +118,15 @@ export function testCtx(
 				},
 			}),
 		textMessage: opts.textMessage,
+		async schedule(event, payload, o) {
+			if (guildId == null) throw new Error("schedule: not in a guild");
+			scheduled.push({ kind: event.kind, payload, ...o });
+		},
 		now: () => opts.now ?? 0,
 		sent,
 		reactions,
 		calls,
+		createdChannels,
+		scheduled,
 	};
 }

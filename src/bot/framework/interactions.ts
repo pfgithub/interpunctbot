@@ -133,6 +133,7 @@ export async function handleInteraction(
 ): Promise<void> {
 	const guildId = i.guild_id;
 	const userId = i.member?.user.id ?? i.user?.id ?? "";
+	const userName = i.member?.user.username ?? i.user?.username;
 	const channelId = i.channel?.id ?? i.channel_id;
 	if (i.type === d.InteractionType.ApplicationCommandAutocomplete) {
 		if (target.kind !== "slash") return; // no answer, as for the old commands
@@ -141,6 +142,7 @@ export async function handleInteraction(
 			guildId,
 			channelId: channelId ?? "",
 			userId,
+			userName,
 			roles: i.member?.roles ?? [],
 		});
 		try {
@@ -188,6 +190,7 @@ export async function handleInteraction(
 				guildId,
 				channelId,
 				userId,
+				userName,
 				roles: i.member?.roles ?? [],
 			});
 			result = await run(runtime, i, target, ctx, send);

@@ -1153,6 +1153,14 @@ export class FakeDiscord extends EventEmitter {
 		);
 	}
 
+	/** Someone (not the bot) deletes a channel. */
+	userDeletesChannel(channel: FakeChannel): void {
+		this.channels.delete(channel.id);
+		const guild = this.guilds.get(channel.guild_id);
+		if (guild) guild.channels.splice(guild.channels.indexOf(channel), 1);
+		this.dispatch("CHANNEL_DELETE", channelToApi(channel));
+	}
+
 	// members: a user leaves (or is kicked from) a guild
 	memberLeaves(guild: FakeGuild, user: FakeUser): void {
 		guild.members.delete(user.id);
@@ -2020,8 +2028,28 @@ export class FakeDiscord extends EventEmitter {
 		);
 		this.route("POST", "/guilds/:guild_id/channels", ({ params, body }) => {
 			const guild = this.guildOr404(params.guild_id);
-			if (!(guild.permissionsFor(this.botUser.id) & P.ManageChannels))
+			const botPerms = guild.permissionsFor(this.botUser.id);
+			if (!(botPerms & P.ManageChannels))
 				throw new DiscordError(403, 50013, "Missing Permissions");
+			// like Discord: overwrites may only allow or deny what the bot itself has
+			if (!(botPerms & P.Administrator))
+				for (const o of body.permission_overwrites ?? [])
+					if (
+						(BigInt(o.allow ?? 0) | BigInt(o.deny ?? 0)) &
+						~botPerms
+					)
+						throw new DiscordError(
+							403,
+							50013,
+							"Missing Permissions",
+						);
+			if (
+				body.parent_id &&
+				guild.channels.filter(
+					(c) => (c as any).parent_id === body.parent_id,
+				).length >= 50
+			)
+				throw new DiscordError(400, 50035, "Invalid Form Body");
 			const channel = guild.addChannel(body.name, {
 				type: body.type ?? 0,
 				overwrites: (body.permission_overwrites ?? []).map(
