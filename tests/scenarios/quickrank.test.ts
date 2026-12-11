@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { useBot } from "../harness/bot";
+import { dbJson, useBot } from "../harness/bot";
 import {
 	Perm,
 	type FakeGuild,
@@ -527,7 +527,10 @@ describe("quickrank / rank", () => {
 				"select quickrank from guilds where id = ?",
 				[s.guild.id],
 			);
-			expect(t.discord.redact(rows[0].quickrank)).toMatchInlineSnapshot(
+			// a JSON column: text on SQLite, an object on Postgres
+			expect(
+				t.discord.redact(JSON.stringify(dbJson(rows[0].quickrank))),
+			).toMatchInlineSnapshot(
 				`"{"nameAlias":{"ten":{"name":"ten","role":"<role:SUB-10>"},"\`two":{"name":"\`two","role":"<role:SUB-15>"}},"timeAlias":[],"emojiAlias":{},"providesAlias":{}}"`,
 			);
 		});
