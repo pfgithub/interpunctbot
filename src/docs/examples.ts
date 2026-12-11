@@ -5,26 +5,43 @@
 //
 // In `text`, {#general} is the example channel. `setup` is shown on the website.
 
-export type SlashOption = { type: number, name: string, value?: string | number, options?: SlashOption[] };
+export type SlashOption = {
+	type: number;
+	name: string;
+	value?: string | number;
+	options?: SlashOption[];
+};
 
 export type DocsExample = {
 	/** the text command's name, as in globalCommand() */
-	command: string,
+	command: string;
 	/** what the example assumes, shown above it */
-	setup?: string[],
+	setup?: string[];
 	/** messages in the channel before the command (for purge) */
-	messagesBefore?: number,
+	messagesBefore?: number;
 	/** run by a member without permissions instead of the server owner */
-	asMember?: boolean,
+	asMember?: boolean;
 	/** slash form: command name and option tree */
-	slash?: { name: string, options?: SlashOption[] },
+	slash?: { name: string; options?: SlashOption[] };
 	/** text form, without the prefix */
-	text?: string,
+	text?: string;
 };
 
-const sub = (name: string, options: SlashOption[] = []): SlashOption => ({ type: 1, name, options });
-const str = (name: string, value: string): SlashOption => ({ type: 3, name, value });
-const int = (name: string, value: number): SlashOption => ({ type: 4, name, value });
+const sub = (name: string, options: SlashOption[] = []): SlashOption => ({
+	type: 1,
+	name,
+	options,
+});
+const str = (name: string, value: string): SlashOption => ({
+	type: 3,
+	name,
+	value,
+});
+const int = (name: string, value: number): SlashOption => ({
+	type: 4,
+	name,
+	value,
+});
 
 export const docsExamples: DocsExample[] = [
 	{
@@ -34,7 +51,9 @@ export const docsExamples: DocsExample[] = [
 	},
 	{
 		command: "purge",
-		setup: ["You have Manage Messages; there are 5 messages in the channel."],
+		setup: [
+			"You have Manage Messages; there are 5 messages in the channel.",
+		],
 		messagesBefore: 5,
 		slash: { name: "purge", options: [int("count", 3)] },
 		text: "purge 3",
