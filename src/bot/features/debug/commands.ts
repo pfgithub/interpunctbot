@@ -1,7 +1,7 @@
 // Commands for checking that the bot answers, and the bot owner's commands.
 
 import { statePath } from "../../../paths";
-import { arg, command, defer, fail, raw, reply } from "../../framework";
+import { arg, command, defer, fail, none, raw, reply } from "../../framework";
 import { writeRestartMarker } from "./restart";
 import { setAutodeleteLimit } from "./storage";
 
@@ -111,7 +111,10 @@ const restart = command({
 			message: msg.id,
 			at: ctx.now(),
 		});
-		process.exit(0);
+		// the shutdown systemd would do (src/bot/main.ts): stop claiming timed events and
+		// write the usage counters, then exit; the launcher starts the process again
+		process.kill(process.pid, "SIGTERM");
+		return none; // the Restarting... message is the answer
 	},
 });
 
