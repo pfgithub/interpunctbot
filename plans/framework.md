@@ -324,6 +324,7 @@ const addChannel = command({
 
 - `name` gives the text path and the slash path (`group`/`subcommand` split on spaces, max 3 levels). `slash: false` / `text: false` turn a form off; `slash: { name: "logs_transcripts" }` and `text: { aliases: [...] }` rename where today's names differ (the slash table has such renames, e.g. `/msgs user_join set` ↔ `messages set welcome`). The renames are data on the command, so the current slash names don't change.
 - `text: { requires }`: where today's text and slash forms check different things, a port keeps both; unifying them is a pinned, reported behaviour change in the group's own commit.
+- `text: { ignoreRest: true }` (B2.3): words after the arguments are ignored instead of being a usage error, as the old router's `passthroughArgs` commands did (`ip!connect4 anything` starts a game).
 - `run(ctx, args)` returns a `Response` (2.6). `fail(text)` is a `UserError` response (2.9).
 - The text path parses args positionally from the message; the slash path reads options by name. The same `run` serves both, through `runCommand`.
 - `requires` replaces both `perms` and every hand-copied check. The five add variants share their requirement and their answer (`add(ctx, rule)`); each is a short `command()`.

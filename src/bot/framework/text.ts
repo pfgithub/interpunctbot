@@ -139,7 +139,9 @@ export async function runTextCommand(
 				args[name] = parsed.value;
 				rest = parsed.rest;
 			}
-			return rest.trim() ? { error: undefined } : { args };
+			return rest.trim() && !cmd.textIgnoresRest
+				? { error: undefined }
+				: { args };
 		});
 		switch (outcome.kind) {
 			case "denied":

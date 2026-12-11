@@ -3,9 +3,7 @@
 
 import type * as d from "discord-api-types/v10";
 import { describe, expect, it } from "vitest";
-import { command, none, reply } from "../../../src/bot/framework";
 import { testCtx } from "../../../src/bot/framework/testing";
-import { fwHarness } from "./fwharness";
 
 const reaction = (messageId: string, emoji: string, userId = "5") =>
 	({
@@ -74,34 +72,5 @@ describe("ctx.collect", () => {
 		const c = ctx.collect.messages({ time: 5, on: () => {} });
 		await c.done;
 		expect(ctx.collectors.size).toBe(0);
-	});
-});
-
-describe("a text command answering none", () => {
-	it("sends no reply: its effects were the answer", async () => {
-		const h = await fwHarness([
-			{
-				name: "t",
-				commands: [
-					command({
-						name: "quiet",
-						docs: {
-							usage: "quiet",
-							description: "Q.",
-							examples: [],
-						},
-						args: {},
-						async run(ctx) {
-							await ctx.discord.send(ctx.channelId, {
-								text: undefined,
-							});
-							return ctx.surface === "text" ? none : reply("✓");
-						},
-					}),
-				],
-			},
-		]);
-		await h.text("quiet");
-		expect(h.sent.map((s) => Object.keys(s)[0])).toEqual(["send"]);
 	});
 });

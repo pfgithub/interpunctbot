@@ -41,9 +41,12 @@ export type CommandDef<A extends Args> = {
 	errorStyle?: ErrorStyle;
 	/**
 	 * `requires`: where the text command checks something else than the slash command today
-	 * (ports keep both until a deliberate, pinned change)
+	 * (ports keep both until a deliberate, pinned change). `ignoreRest`: words after the
+	 * arguments are ignored instead of being a usage error (the old router's
+	 * passthroughArgs).
 	 */
-	text?: false | { aliases?: string[]; requires?: Requires };
+	text?:
+		false | { aliases?: string[]; requires?: Requires; ignoreRest?: true };
 	/** `name`: where the slash command's words differ from the text command's */
 	slash?: false | { name?: string };
 	/**
@@ -77,6 +80,8 @@ export type Command = Required<
 		textNames: string[];
 		/** what the text command requires: `requires` unless `text.requires` says otherwise */
 		textRequires: Requires;
+		/** words left after the text command's arguments are ignored */
+		textIgnoresRest: boolean;
 		/** the slash command's words, or undefined without a slash form */
 		slashPath: string[] | undefined;
 		run(
@@ -140,6 +145,7 @@ export function command<A extends Args>(def: CommandDef<A>): Command {
 		errorStyle: def.errorStyle ?? "router",
 		textNames:
 			def.text === false ? [] : [def.name, ...(def.text?.aliases ?? [])],
+		textIgnoresRest: (def.text && def.text.ignoreRest) ?? false,
 		slashPath,
 		...(def.install && { install: def.install }),
 		...(def.localizations && { localizations: def.localizations }),
