@@ -156,10 +156,10 @@ describe("durations", () => {
 		expect(durationFromText(input)).toEqual({ error });
 	});
 
-	it('KNOWN BUG: text "2 days 3 things" drops the 3', () => {
+	it('text "2 days 3 things": the duration ends before "3 things"', () => {
 		expect(durationFromText("2 days 3 things")).toEqual({
 			ms: 172800000,
-			rest: "things",
+			rest: "3 things",
 		});
 	});
 

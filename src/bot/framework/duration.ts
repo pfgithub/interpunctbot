@@ -73,10 +73,7 @@ export function durationFromText(
 		const size = UNITS[unit[0].toLowerCase()];
 		if (size === undefined) {
 			if (!found) return { error: "bad-unit" };
-			// a known bug, pinned in tests/unit/framework/args.test.ts: "2 days 3 things"
-			// leaves "things" (the 3 is dropped)
-			rest = afterNum;
-			break;
+			break; // "2 days 3 things": the duration ends before "3 things"
 		}
 		rest = afterNum.substring(unit[0].length).trim();
 		total += +num[0] * size;
