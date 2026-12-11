@@ -27,8 +27,11 @@ import {
 	message,
 	raw,
 	stripPosition,
+	wireFiles,
 	wireMessage,
 	wireModal,
+	type Msg,
+	type WireFile,
 } from "./message";
 import { checkRequires } from "./requires";
 import { handlerResponse, type Response } from "./response";
@@ -44,7 +47,8 @@ import { ownGet } from "../../safekeys";
  * itself if nothing answered within ~2 s.
  */
 export interface Responder {
-	sendRaw(value: d.APIInteractionResponse): Promise<void>;
+	/** `files`: uploads, sent as multipart with the response */
+	sendRaw(value: d.APIInteractionResponse, files?: WireFile[]): Promise<void>;
 	startAutoDefer(): void;
 	finish(): Promise<void>;
 }
@@ -343,6 +347,18 @@ function ephemeral(content: string): d.APIInteractionResponse {
 	};
 }
 
+/** A message's JSON with `extraFlags` (ephemeral) added to its own. */
+function messageData(m: Msg, extraFlags?: number) {
+	const json = wireMessage(m);
+	const flags = (json.flags ?? 0) | (extraFlags ?? 0);
+	return { ...json, flags: flags || undefined };
+}
+
+function filesOf(m: Msg): WireFile[] | undefined {
+	const files = wireFiles(m);
+	return files.length ? files : undefined;
+}
+
 async function sendResponse(
 	responder: Responder,
 	r: Response,
@@ -369,17 +385,20 @@ async function sendResponse(
 						),
 					}
 				: r.message;
-			return await responder.sendRaw({
-				type: T.ChannelMessageWithSource,
-				data: { ...wireMessage(shown), flags: flags(r.visibility) },
-			});
+			return await responder.sendRaw(
+				{
+					type: T.ChannelMessageWithSource,
+					data: messageData(shown, flags(r.visibility)),
+				},
+				filesOf(shown),
+			);
 		}
 		case "update":
 			if (!onMessage) throw new Error("update: not from a message");
-			return await responder.sendRaw({
-				type: T.UpdateMessage,
-				data: wireMessage(r.message),
-			});
+			return await responder.sendRaw(
+				{ type: T.UpdateMessage, data: messageData(r.message) },
+				filesOf(r.message),
+			);
 		case "modal":
 			if (surface === "modal")
 				throw new Error("a modal can't open a modal");

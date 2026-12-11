@@ -25,7 +25,7 @@ import { docsPath, helpData } from "./docs";
 import { ElementStore } from "./elements";
 import { textNameClashes } from "./feature";
 import { Framework } from "./framework";
-import { wireMessage } from "./message";
+import { wireFiles, wireMessage } from "./message";
 import type { TextMessage } from "./text";
 
 const runtime: Runtime = {
@@ -33,10 +33,10 @@ const runtime: Runtime = {
 	settings: (guildId) => new Database(guildId),
 	discord: {
 		async send(channelId, msg) {
-			const sent = await core.api.channels.createMessage(
-				channelId,
-				wireMessage(msg),
-			);
+			const sent = await core.api.channels.createMessage(channelId, {
+				...wireMessage(msg),
+				files: wireFiles(msg),
+			});
 			return { id: sent.id };
 		},
 		async react(channelId, messageId, emoji) {

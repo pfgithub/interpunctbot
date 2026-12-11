@@ -161,10 +161,13 @@ class TextReplies {
 			`<@${this.msg.authorId}>, ${marker} ${text.markdown}`,
 		);
 		for (const [i, part] of parts.entries())
-			await this.runtime.discord.send(this.msg.channelId, {
-				text: new Text(part, pings),
-				rows: i === 0 ? m.rows : undefined,
-			});
+			// embeds, files and the rest go with the first part
+			await this.runtime.discord.send(
+				this.msg.channelId,
+				i === 0
+					? { ...m, text: new Text(part, pings) }
+					: { text: new Text(part, pings), silent: m.silent },
+			);
 	}
 
 	/** Info.error: honours the guild's `commandErrors` setting; ❌ on the message when alerting. */
