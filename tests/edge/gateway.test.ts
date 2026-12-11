@@ -59,7 +59,7 @@ function hello(port: number): {
 }
 
 describe("gateway relay", () => {
-	it("KNOWN BUG: a bot process that leaves during its hello keeps its shards", async () => {
+	it("frees the shards of a bot process that leaves during its hello", async () => {
 		const discord = await slowDiscord();
 		const { server } = createGatewayRelay({
 			token: "unused",
@@ -78,9 +78,13 @@ describe("gateway relay", () => {
 		discord.release();
 		await new Promise((r) => setTimeout(r, 50));
 
-		// the shard it never got is refused to the next process with that index
+		// the next process with that index gets the shard
 		const second = hello(port);
-		expect(await second.reply).toBe("closed");
+		expect(await second.reply).toEqual({
+			t: "hello",
+			shardCount: 1,
+			shardIds: [0],
+		});
 
 		second.sock.destroy();
 		await new Promise((r) => server.close(r));

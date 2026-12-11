@@ -289,6 +289,8 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 					throw new Error("intents not allowed");
 				intents = msg.intents;
 				const count = await getShardCount();
+				// the process may have left while Discord answered; it must not claim shards then
+				if (closed) return;
 				const ids = [...Array(count).keys()].filter(
 					(id) => id % n === i,
 				);
