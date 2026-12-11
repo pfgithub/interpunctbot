@@ -13,3 +13,4 @@ website/dist/
 website/.astro/
 assets/
 plans/roc-samples/
+tests/unit/framework/__snapshots__/

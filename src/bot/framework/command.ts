@@ -1,6 +1,7 @@
 // Commands. One definition gives the text command, the slash command, the docs page and
 // the usage counter's names; `run` serves both forms.
 
+import type * as d from "discord-api-types/v10";
 import type { Arg, ArgError } from "./args";
 import type { Ctx } from "./context";
 import type { ErrorStyle } from "./errors";
@@ -45,22 +46,44 @@ export type CommandDef<A extends Args> = {
 	text?: false | { aliases?: string[]; requires?: Requires };
 	/** `name`: where the slash command's words differ from the text command's */
 	slash?: false | { name?: string };
+	/**
+	 * Where Discord offers the slash command (its integration_types and contexts). Left out:
+	 * Discord's defaults (guild install, every context; DMs are answered "× DMs not
+	 * supported."). Opting into user install or DMs needs a command without guild
+	 * requirements (plans/framework.md 2.16): `command()` refuses `requires.guild`, `fun`,
+	 * `runner`, `bot` and guild arguments, since a user-installed command can run where the
+	 * bot isn't, and in DMs; such a command runs there with `ctx.guild` undefined.
+	 */
+	install?: Install;
+	/** the slash command's name (its last word) and description in other languages */
+	localizations?: Localizations;
 	run(ctx: Ctx, args: ArgValues<A>): Response | Promise<Response>;
+};
+
+export type Install = {
+	integrationTypes: ("guild" | "user")[];
+	/** guild; botDm: the bot's DM; privateChannel: other DMs and group DMs */
+	contexts: ("guild" | "botDm" | "privateChannel")[];
+};
+
+export type Localizations = {
+	[locale in d.Locale]?: { name?: string; description?: string };
 };
 
 export type Command = Required<
 	Pick<CommandDef<Args>, "name" | "docs" | "args" | "requires" | "errorStyle">
-> & {
-	textNames: string[];
-	/** what the text command requires: `requires` unless `text.requires` says otherwise */
-	textRequires: Requires;
-	/** the slash command's words, or undefined without a slash form */
-	slashPath: string[] | undefined;
-	run(
-		ctx: Ctx,
-		args: { [name: string]: unknown },
-	): Response | Promise<Response>;
-};
+> &
+	Pick<CommandDef<Args>, "install" | "localizations"> & {
+		textNames: string[];
+		/** what the text command requires: `requires` unless `text.requires` says otherwise */
+		textRequires: Requires;
+		/** the slash command's words, or undefined without a slash form */
+		slashPath: string[] | undefined;
+		run(
+			ctx: Ctx,
+			args: { [name: string]: unknown },
+		): Response | Promise<Response>;
+	};
 
 const NAME = /^[a-z0-9_-]+( [a-z0-9_-]+)*$/;
 
@@ -82,8 +105,6 @@ export function command<A extends Args>(def: CommandDef<A>): Command {
 	)
 		throw new Error(`${def.name}: its arguments need requires.guild`);
 	argList.forEach(([name, a], i) => {
-		if (a.kind === "attachment" && def.text !== false)
-			throw new Error(`${def.name}: ${name} (attachment) is slash only`);
 		// text takes arguments in order and `words` takes the rest; slash names each one
 		if (
 			a.kind === "words" &&
@@ -99,6 +120,11 @@ export function command<A extends Args>(def: CommandDef<A>): Command {
 				`${def.name}: ${name} comes after an optional argument`,
 			);
 	});
+	if (def.install) checkInstall(def, requires, textRequires);
+	if (def.text !== false && argList.some(([, a]) => a.kind === "attachment"))
+		throw new Error(
+			`${def.name}: an attachment argument needs text: false`,
+		);
 	const slashPath =
 		def.slash === false
 			? undefined
@@ -115,8 +141,41 @@ export function command<A extends Args>(def: CommandDef<A>): Command {
 		textNames:
 			def.text === false ? [] : [def.name, ...(def.text?.aliases ?? [])],
 		slashPath,
+		...(def.install && { install: def.install }),
+		...(def.localizations && { localizations: def.localizations }),
 		run: (ctx, args) => def.run(ctx, args as ArgValues<A>),
 	};
+}
+
+/** Whether Discord may run the command in DMs or in servers the bot isn't in. */
+export function runsOutsideBotGuilds(install: Install): boolean {
+	return (
+		install.integrationTypes.includes("user") ||
+		install.contexts.some((c) => c !== "guild")
+	);
+}
+
+/**
+ * A command offered by user install or in DMs can run where the guild's state and the
+ * bot's permissions are unknown, so it can't declare checks that need them: refused here
+ * rather than skipped there.
+ */
+function checkInstall(def: CommandDef<Args>, ...requires: Requires[]): void {
+	if (!runsOutsideBotGuilds(def.install!)) return;
+	for (const r of requires) {
+		const guildOnly = (["guild", "fun", "runner", "bot"] as const).filter(
+			(k) => r[k] !== undefined,
+		);
+		if (guildOnly.length)
+			throw new Error(
+				`${def.name}: a command offered by user install or in DMs can't require ${guildOnly.join(", ")}`,
+			);
+	}
+	const guildArgs = Object.entries(def.args).filter(([, a]) => a.inGuild);
+	if (guildArgs.length)
+		throw new Error(
+			`${def.name}: a command offered by user install or in DMs can't take guild arguments (${guildArgs.map(([n]) => n).join(", ")})`,
+		);
 }
 
 /** How running a command went, for the surface to answer. */

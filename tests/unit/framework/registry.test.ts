@@ -63,15 +63,6 @@ describe("commands", () => {
 				run,
 			}),
 		).toThrow(/must be last/);
-		// files come only with slash commands
-		expect(() =>
-			command({
-				name: "x",
-				docs,
-				args: { file: arg.attachment({ description: "" }) },
-				run,
-			}),
-		).toThrow(/attachment\) is slash only/);
 		// only text reads arguments in order
 		expect(() =>
 			command({

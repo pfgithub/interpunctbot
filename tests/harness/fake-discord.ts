@@ -1041,6 +1041,75 @@ export class FakeDiscord extends EventEmitter {
 
 	// ==== feature helpers (append below this line) ====
 
+	// framework: a user chooses `values` in a select menu on `message` (component_type: the
+	// select's type, found on the message; resolved: what Discord sends with entity selects)
+	chooseInSelect(
+		message: FakeMessage,
+		user: FakeUser,
+		customId: string,
+		values: string[],
+		resolved?: unknown,
+	) {
+		const channel = this.channels.get(message.channel_id)!;
+		const find = (list: any[]): any =>
+			list
+				.map((c) =>
+					c.custom_id === customId
+						? c
+						: find([
+								...(c.components ?? []),
+								...(c.accessory ? [c.accessory] : []),
+							]),
+				)
+				.find((c) => c);
+		const select = find(message.components as any[]);
+		const interaction = {
+			...this.interactionBase(3, channel, user),
+			message: this.messageToApi(message, false),
+			data: {
+				custom_id: customId,
+				component_type: select?.type ?? 3,
+				values,
+				...(resolved ? { resolved } : {}),
+			},
+		};
+		this.interactionMessages.set(interaction.id, message);
+		this.dispatch("INTERACTION_CREATE", interaction);
+		return interaction;
+	}
+
+	// framework: a user submits a modal of labels: `fields` maps each label's custom_id to
+	// what Discord sends for its component (type plus value or values)
+	submitLabelledModal(
+		channel: FakeChannel,
+		user: FakeUser,
+		customId: string,
+		fields: {
+			[key: string]: { type: number; value?: unknown; values?: string[] };
+		},
+		opts: { message?: FakeMessage; resolved?: unknown } = {},
+	) {
+		const interaction = {
+			...this.interactionBase(5, channel, user),
+			...(opts.message
+				? { message: this.messageToApi(opts.message, false) }
+				: {}),
+			data: {
+				custom_id: customId,
+				components: Object.entries(fields).map(([key, c], i) => ({
+					type: 18,
+					id: i * 2 + 1,
+					component: { ...c, id: i * 2 + 2, custom_id: key },
+				})),
+				...(opts.resolved ? { resolved: opts.resolved } : {}),
+			},
+		};
+		if (opts.message)
+			this.interactionMessages.set(interaction.id, opts.message);
+		this.dispatch("INTERACTION_CREATE", interaction);
+		return interaction;
+	}
+
 	// interactions: a user submits a modal (type 5) with a text input (custom_id "value"),
 	// or several (an array: "value", "part2", "part3", …), optionally opened from a button on `message`.
 	submitModal(
@@ -1612,11 +1681,60 @@ export class FakeDiscord extends EventEmitter {
 		res.end(json);
 	}
 
+	/**
+	 * Discord's rules for a message body (resources/message.mdx, components/reference.mdx):
+	 * a components v2 message (flag 1 << 15) has no content, embeds or poll and at most 40
+	 * components; a legacy one at most 5 rows. On an edit (`existing`), the v2 flag can be
+	 * set, when the edit clears the content (null) and embeds ([]) the message has, but
+	 * never removed, and a v2 message gets no content or embeds. Throws Discord's 400.
+	 */
+	private checkMessageBody(body: any, existing?: FakeMessage) {
+		const V2 = 1 << 15;
+		const invalid = (why: string) => {
+			throw new DiscordError(400, 50035, "Invalid Form Body: " + why);
+		};
+		const hasContent = body?.content != null && body.content !== "";
+		const hasEmbeds = Array.isArray(body?.embeds) && body.embeds.length > 0;
+		const setsV2 = ((body?.flags ?? 0) & V2) !== 0;
+		const v2 = existing ? (existing.flags & V2) !== 0 || setsV2 : setsV2;
+		if (existing && existing.flags & V2 && body?.flags != null && !setsV2)
+			invalid("IS_COMPONENTS_V2 can't be removed");
+		if (v2 && (hasContent || hasEmbeds || body?.poll != null))
+			invalid("a components v2 message has no content, embeds or poll");
+		if (existing && !(existing.flags & V2) && setsV2) {
+			// JSON has no undefined: the key must be there, as null
+			if (
+				existing.content !== "" &&
+				!("content" in body && body.content == null)
+			)
+				invalid("setting IS_COMPONENTS_V2 needs content: null");
+			if (existing.embeds.length > 0 && !Array.isArray(body.embeds))
+				invalid("setting IS_COMPONENTS_V2 needs embeds: []");
+		}
+		const components: any[] | undefined = body?.components;
+		if (!components) return;
+		if (!v2 && components.length > 5) invalid("more than 5 action rows");
+		const count = (list: any[]): number =>
+			list.reduce(
+				(n, c) =>
+					n +
+					1 +
+					(c.components ? count(c.components) : 0) +
+					(c.accessory ? 1 : 0),
+				0,
+			);
+		if (v2 && count(components) > 40) invalid("more than 40 components");
+		if (!v2 && components.some((c) => c.type !== 1))
+			invalid("components v2 types need IS_COMPONENTS_V2");
+	}
+
 	/** Edit a stored message (REST edit or interaction update) and send MESSAGE_UPDATE. */
 	private applyEdit(msg: FakeMessage, body: any) {
-		if (body.content !== undefined) msg.content = body.content;
-		if (body.embeds !== undefined) msg.embeds = body.embeds;
+		this.checkMessageBody(body, msg);
+		if (body.content !== undefined) msg.content = body.content ?? "";
+		if (body.embeds !== undefined) msg.embeds = body.embeds ?? [];
 		if (body.components !== undefined) msg.components = body.components;
+		if ((body.flags ?? 0) & (1 << 15)) msg.flags |= 1 << 15;
 		msg.edited_timestamp = new Date().toISOString();
 		const api = this.messageToApi(msg);
 		this.dispatchSoon("MESSAGE_UPDATE", api);
@@ -1699,6 +1817,7 @@ export class FakeDiscord extends EventEmitter {
 			({ params, body }) => {
 				const channel = this.channelOr404(params.channel_id);
 				this.requirePerm(channel, P.ViewChannel | P.SendMessages);
+				this.checkMessageBody(body);
 				const files: { filename: string; content: string }[] =
 					body?._files ?? [];
 				const attachments = files.map((f) => {
@@ -1720,6 +1839,8 @@ export class FakeDiscord extends EventEmitter {
 						embeds: body?.embeds ?? [],
 						components: body?.components ?? [],
 						attachments,
+						// the flags a message is created with that it keeps
+						flags: (body?.flags ?? 0) & ((1 << 15) | (1 << 12)),
 					},
 				);
 				const api = this.messageToApi(msg);
@@ -2229,14 +2350,17 @@ export class FakeDiscord extends EventEmitter {
 						10062,
 						"Unknown interaction",
 					);
-				recordResponse(params.interaction_id, {
-					kind: "callback",
-					...body,
-				});
 				// type 7 (UPDATE_MESSAGE) edits the message the component is on
 				const source = this.interactionMessages.get(
 					params.interaction_id,
 				);
+				if (body?.type === 4) this.checkMessageBody(body.data);
+				if (body?.type === 7 && source)
+					this.checkMessageBody(body.data ?? {}, source);
+				recordResponse(params.interaction_id, {
+					kind: "callback",
+					...body,
+				});
 				if (body?.type === 7 && source)
 					this.applyEdit(source, body.data ?? {});
 				return { status: 204 };
@@ -2251,12 +2375,18 @@ export class FakeDiscord extends EventEmitter {
 					"PATCH /webhooks/:app/:token/messages/@original",
 					id,
 				);
-				recordResponse(id, { kind: "edit_original", data: body });
 				// after a type 6/7 callback, "@original" is the message the component is on
 				const source = this.interactionMessages.get(id);
 				const cb = this.interactionResponses
 					.get(id)
 					?.find((r) => r.kind === "callback");
+				const onSource = source && (cb?.type === 6 || cb?.type === 7);
+				// otherwise it's the deferred reply ("thinking…"), a message without content
+				this.checkMessageBody(
+					body ?? {},
+					onSource ? source : undefined,
+				);
+				recordResponse(id, { kind: "edit_original", data: body });
 				if (source && (cb?.type === 6 || cb?.type === 7)) {
 					return {
 						status: 200,
@@ -2282,6 +2412,7 @@ export class FakeDiscord extends EventEmitter {
 		);
 		this.route("POST", "/webhooks/:app/:token", ({ params, body }) => {
 			requireAcked("POST /webhooks/:app/:token", tokenToId(params.token));
+			this.checkMessageBody(body);
 			recordResponse(tokenToId(params.token), {
 				kind: "followup",
 				data: body,

@@ -19,7 +19,8 @@ import {
 	textMissingPermissionsText,
 } from "./errors";
 import { log } from "../../log";
-import { Msg, Text, raw } from "./message";
+import { Text, raw } from "./markup";
+import { isLayout, prefixView, type View } from "./view";
 import { checkRequires } from "./requires";
 import { handlerResponse, type Response } from "./response";
 import type { InvocationKind, UsageResult } from "../../usage";
@@ -31,8 +32,9 @@ export type TextMessage = {
 	authorId: string;
 	/** the author's roles; empty in DMs */
 	roles: readonly string[];
-	content: string;
-	attachments: readonly Attachment[];
+	/** the whole message; "" and no attachments where a caller leaves them out */
+	content?: string;
+	attachments?: readonly Attachment[];
 	/**
 	 * Whether a reply should ping and react (Info.shouldAlert): the message is older than
 	 * 3 s, or isn't the channel's latest any more.
@@ -129,8 +131,8 @@ export async function runTextCommand(
 		roles: msg.roles,
 		textMessage: {
 			id: msg.id,
-			content: msg.content,
-			attachments: msg.attachments,
+			content: msg.content ?? "",
+			attachments: msg.attachments ?? [],
 		},
 	});
 	const out = new TextReplies(runtime, ctx, msg);
@@ -230,10 +232,25 @@ class TextReplies {
 		}
 	}
 
-	/** Info.reply: `<@author>, <marker> text`, split at newlines when it's too long. */
-	private async reply(marker: string, m: Msg): Promise<void> {
-		const text = m.text ?? new Text("");
+	/**
+	 * Info.reply: `<@author>, <marker> text`, split at newlines when it's too long. A layout
+	 * gets the same prefix in its first text block and isn't split (its text is limited).
+	 */
+	private async reply(marker: string, m: View): Promise<void> {
 		const alert = this.msg.shouldAlert();
+		if (isLayout(m)) {
+			const prefix = new Text(`<@${this.msg.authorId}>, ${marker} `, {
+				users: alert ? [this.msg.authorId] : [],
+				roles: [],
+				everyone: false,
+			});
+			await this.runtime.discord.send(
+				this.msg.channelId,
+				prefixView(m, prefix),
+			);
+			return;
+		}
+		const text = m.text ?? new Text("");
 		const pings = {
 			...text.pings,
 			users: alert
@@ -244,10 +261,13 @@ class TextReplies {
 			`<@${this.msg.authorId}>, ${marker} ${text.markdown}`,
 		);
 		for (const [i, part] of parts.entries())
-			await this.runtime.discord.send(this.msg.channelId, {
-				text: new Text(part, pings),
-				rows: i === 0 ? m.rows : undefined,
-			});
+			// embeds, files and the rest go with the first part
+			await this.runtime.discord.send(
+				this.msg.channelId,
+				i === 0
+					? { ...m, text: new Text(part, pings) }
+					: { text: new Text(part, pings), silent: m.silent },
+			);
 	}
 
 	/** Info.error: honours the guild's `commandErrors` setting; ❌ on the message when alerting. */
@@ -272,7 +292,7 @@ class TextReplies {
 	 * Info.success / warn / errorAlways: the marker's reaction on the user's message when
 	 * alerting, then the reply with the marker (its fallback without Use External Emojis).
 	 */
-	private async marked(marker: keyof typeof MARKERS, m: Msg): Promise<void> {
+	private async marked(marker: keyof typeof MARKERS, m: View): Promise<void> {
 		const [emoji, fallback] = MARKERS[marker];
 		if (this.msg.shouldAlert())
 			await this.runtime.discord

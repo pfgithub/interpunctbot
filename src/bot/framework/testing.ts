@@ -12,7 +12,7 @@ import type {
 	TextCommandMessage,
 } from "./context";
 import type { ElementStore } from "./elements";
-import type { Msg } from "./message";
+import type { View } from "./view";
 
 /** A GuildState fed with a READY for `botId` and one GUILD_CREATE per payload. */
 export function fakeGuildState(botId: string, guilds: unknown[]): GuildState {
@@ -32,7 +32,8 @@ export function fakeGuildState(botId: string, guilds: unknown[]): GuildState {
 }
 
 export type TestCtx = Ctx & {
-	sent: { channelId: string; msg: Msg }[];
+	sent: { channelId: string; msg: View }[];
+	edited: { channelId: string; messageId: string; msg: View }[];
 	reactions: { channelId: string; messageId: string; emoji: string }[];
 	/** the other Discord calls, in order: method name and arguments */
 	calls: [string, ...unknown[]][];
@@ -69,6 +70,7 @@ export function testCtx(
 		...opts.settings,
 	};
 	const sent: TestCtx["sent"] = [];
+	const edited: TestCtx["edited"] = [];
 	const reactions: TestCtx["reactions"] = [];
 	const calls: TestCtx["calls"] = [];
 	const createdChannels: TestCtx["createdChannels"] = [];
@@ -89,6 +91,9 @@ export function testCtx(
 				sent.push({ channelId, msg });
 				return { id: String(sent.length) };
 			},
+			async edit(channelId, messageId, msg) {
+				edited.push({ channelId, messageId, msg });
+			},
 			async react(channelId, messageId, emoji) {
 				reactions.push({ channelId, messageId, emoji });
 			},
@@ -98,9 +103,6 @@ export function testCtx(
 			},
 			async deleteMessages(channelId, messageIds) {
 				calls.push(["deleteMessages", channelId, [...messageIds]]);
-			},
-			async edit(channelId, messageId, msg) {
-				calls.push(["edit", channelId, messageId, msg]);
 			},
 			async setSlowmode(channelId, seconds, reason) {
 				calls.push(["setSlowmode", channelId, seconds, reason]);
@@ -128,6 +130,7 @@ export function testCtx(
 		docs: opts.docs ?? { page: () => undefined, toDiscord: (dg) => dg },
 		now: () => opts.now ?? 0,
 		sent,
+		edited,
 		reactions,
 		calls,
 		createdChannels,

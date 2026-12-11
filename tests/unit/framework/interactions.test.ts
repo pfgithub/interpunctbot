@@ -78,17 +78,6 @@ const feature = {
 			run: () => none,
 		}),
 		command({
-			name: "t file",
-			docs,
-			args: {},
-			run: () =>
-				reply({
-					files: [
-						{ name: "f.txt", data: new Uint8Array([104, 105]) },
-					],
-				}),
-		}),
-		command({
 			name: "t boom",
 			docs,
 			args: {},
@@ -132,11 +121,9 @@ async function setup() {
 	};
 	const fw = new Framework([feature], runtime);
 	const sent: d.APIInteractionResponse[] = [];
-	const files: unknown[] = [];
 	const responder = () => ({
-		sendRaw: async (v: d.APIInteractionResponse, f?: unknown[]) => {
+		sendRaw: async (v: d.APIInteractionResponse) => {
 			sent.push(v);
-			files.push(f);
 		},
 		startAutoDefer: () => {},
 		finish: async () => {},
@@ -149,7 +136,6 @@ async function setup() {
 	return {
 		fw,
 		sent,
-		files,
 		sentMessages: ctx.sent,
 		reports,
 		counted,
@@ -226,21 +212,9 @@ describe("interaction dispatch", () => {
 		]);
 	});
 
-	it("uploads a reply's files with it", async () => {
-		const { handle, sent, files } = await setup();
-		await handle(slash("file"));
-		expect(sent).toMatchObject([
-			{ data: { attachments: [{ id: "0", filename: "f.txt" }] } },
-		]);
-		expect(files).toMatchObject([
-			[{ key: "files[0]", name: "f.txt", data: Buffer.from("hi") }],
-		]);
-	});
-
 	it("text commands see their message: content and attachments", async () => {
 		const { fw, sentMessages } = await setup();
-		const cmd = fw.textCommand("t echo")!;
-		await fw.runText(cmd, "", textMsg, "ip!");
+		await fw.runText(fw.textCommand("t echo")!, "", textMsg, "ip!");
 		expect(sentMessages.map((m) => m.msg.text?.markdown)).toEqual([
 			"<@30>,  ip!t echo with a.png",
 		]);

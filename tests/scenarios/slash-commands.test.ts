@@ -736,7 +736,7 @@ describe("slash commands", () => {
 			// sent as multipart/form-data (payload_json + files[0]) because of the file
 			expect(second.data.content).toBe("Spoiler");
 			expect(second.data.attachments).toEqual([
-				{ id: "0", filename: "SPOILER_cat.png" },
+				{ id: 0, filename: "SPOILER_cat.png" },
 			]);
 			expect(
 				second.data._files.map((f: any) => [f.field, f.filename]),
@@ -754,7 +754,7 @@ describe("slash commands", () => {
 			expect(second.kind).toBe("edit_original");
 			expect(second.data.content).toBe("Spoiler");
 			expect(second.data.attachments).toEqual([
-				{ id: "0", filename: "SPOILER_broken.png" },
+				{ id: 0, filename: "SPOILER_broken.png" },
 			]);
 			expect(
 				second.data._files.map((f: any) => [f.field, f.filename]),

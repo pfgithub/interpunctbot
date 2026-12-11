@@ -251,7 +251,13 @@ command.ts       command(), slashGroup(), runCommand: requires → arguments →
 args.ts          argument kinds: slash option + text parser + autocomplete
 duration.ts      text and slash durations
 requires.ts      permission requirements and their texts
-message.ts       Text (md`…` escaped, raw(), mention()), Msg, button(), modal(), Discord JSON, the custom_id position prefix
+markup.ts        Text (md`…` escaped, raw(), mention())
+message.ts       Msg (legacy: text, embeds, files, poll, rows), button(), select menus, modal(), Discord JSON, the custom_id position prefix
+embed.ts         embed() and its limits (B4)
+layout.ts        components v2 layouts and their blocks; the legacy → layout upgrade (B4)
+view.ts          View = Msg | Layout: what replies, updates and sends take (B4)
+modal.ts         modals of labelled inputs and text (B4)
+input.ts         ctx.input: a select's values, a modal's fields, typed (B4)
 response.ts      Response values and their constructors
 errors.ts        UserError, the two interaction error styles, internal-error texts
 context.ts       Ctx (what handlers get) and Runtime (what the framework needs)
@@ -424,7 +430,7 @@ const ticTacToe = element<TttState, TttMsg>({
 - **Retention:** `last_used` set on every press; `src/retention.ts` purges `elements` after 90 days, as `games`.
 - **Legacy routes:** `GAME|id|KIND|stage|name` is parsed by a legacy route that maps `name` to the element's msg for that game (each ported game keeps a `legacyKey(name) → msg` until D). `fancylib` custom_ids answer "Component has expired." as they already do after any restart; the RPS port decides RPS's usage key (today its clicks count as `component|fancylib`) and pins it.
 - **Ephemeral copies** (play against yourself): `create` with `visibility: "private"`, same table.
-- **DMs:** components and commands in DMs answer "× DMs not supported." as today (`SlashCommandManager.ts:701`); user install will change that deliberately.
+- **DMs:** components and commands in DMs answer "× DMs not supported." as today (`SlashCommandManager.ts:701`), except a command whose `install` offers it in DMs (2.16); user install will be used deliberately.
 
 **Stateless routes** for components whose data is in the custom_id:
 
@@ -437,7 +443,7 @@ Existing prefixes stay byte-for-byte (`GRANTROLE`, `CREATETICKET`, `EDITMSG`, `S
 
 **Modals:** `{ modal }` from an element's `update` (its custom_id is the element's, so the submit goes to `update(state, decode([...parts, ...values]))`), or a `Response` `modal` from a command or route, whose submit goes to the route by prefix. The panel editor's text inputs are stored, not in `textinput_handlers` (which goes away). Route modals keep their prefixes (`SENDMSG`, `EDITMSG`).
 
-**Selects** come with the first feature that uses one (G3 roles/emoji, G10 trivia answers), with role and channel select types; the selected values are appended to the message parts like a modal's.
+**Selects** (B4): `select()` and the user, role, channel and mentionable menus go alone in a row and carry a custom_id or an element message like buttons; the chosen values are appended to the message parts like a modal's, and `ctx.input` has them typed with what Discord resolved (2.16).
 
 **Context menu:** `messageAction({id, label, offer(ctx, message), run(ctx, message)})` replaces `messageActions.ts` with the same "interpunct" menu and `MSGACT` buttons (G9).
 
@@ -484,9 +490,77 @@ Each feature owns `features/<name>/storage.ts` over the shared DB handle; settin
 - No JSX, no `u()`/localization layer, no new docs markup.
 - No guild-specific slash commands (`guildSlashCommands`, `updateGuildSlashCommands`: unused) and no `default_member_permissions` changes in this phase.
 - No generic "effects as data" interpreter: effects are awaited calls on `ctx`.
-- No user-install support yet, and no flag for it until that work starts.
+- No user-install support in features yet: `command()` has the `install` option (2.16), and no feature sets it until that work starts.
 - No behaviour changes inside a port beyond what a task names (buttons over reactions, durable ticket timers), each pinned first.
 - It doesn't keep old reaction UIs alive for new messages: once a feature has buttons, only messages posted before keep their reaction handlers.
+
+### 2.16 Discord features
+
+What Discord offers in December 2026 that the bot was written without, and what each needs from the framework (B4). Sources: the Discord developer docs (`github.com/discord/discord-api-docs`, `developers/`, changelog up to 2026-12-10) and `discord-api-types` 0.38.62 (the latest 0.38, installed). "Built" means B4 added it to the framework, unused by features until a port or the UX work needs it; "notes" means nothing is built.
+
+| feature                                                          | matters here                                                                                        | framework                                               |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Embeds                                                           | yes, now: quote, ticket logs, speedrun, panel/game messages clearing them (`embeds: []`)            | built: `embed()` on `Msg`                               |
+| Select menus (string, user, role, channel, mentionable)          | yes: gamelib selects, panel editor (roles/emoji), trivia answers, role pickers instead of reactions | built: `select()`, `userSelect()` …, values to handlers |
+| Components v2 (layouts)                                          | later (UX work): panels, game boards, help, ticket panels                                           | built: `layout()` and its blocks                        |
+| Modal label, text display, selects, file upload, radio, checkbox | later: panel editor, ticket forms, settings                                                         | built: `modal({ items })`, `ctx.input`                  |
+| User install, command contexts                                   | later, deliberate (owner decision); DMs refuse today                                                | built: `install` option, rule below; not used           |
+| Attachments (upload), attachment option                          | some: transcripts, exports; an attachment argument for e.g. importing quotes                        | built: `files` on messages, `arg.attachment()`          |
+| Localized names and descriptions                                 | maybe (no translations exist today)                                                                 | built: `localizations` on `command()`                   |
+| Polls                                                            | maybe (`vote` could use one; today reactions)                                                       | built: `poll` on `Msg` (small)                          |
+| `silent` (SUPPRESS_NOTIFICATIONS), SUPPRESS_EMBEDS               | yes for bulk notices (autodelete, logs)                                                             | built: `silent` on `Msg`                                |
+| Premium (SKU) buttons, entitlements                              | no (no paid features)                                                                               | built: `button({ skuId })` (tiny); entitlements: notes  |
+| Forwarding, message snapshots                                    | little: autodelete/pinbottom see forwards (`HAS_SNAPSHOT`) as messages without content              | notes                                                   |
+| Interaction callback `with_response`                             | useful later: an element learning its message id without a second request                           | notes                                                   |
+| Entry point commands, activities                                 | no                                                                                                  | notes                                                   |
+| Voice messages, soundboard, onboarding, app emojis               | no / maybe (app emojis could replace the support-server emoji ids in `MARKERS`)                     | notes                                                   |
+
+**Components v2** (`components/reference.mdx`, `resources/message.mdx`)
+
+- Flag `IS_COMPONENTS_V2` (1 << 15). With it a message has only `components`: `content`, `embeds`, `poll` and stickers are refused (400), and attachments show only where a component references them (`attachment://name`).
+- Top level: action row, section, text display, media gallery, file, separator, container. A container (`accent_color` 0–0xFFFFFF or null, `spoiler`) holds rows, text displays, sections, galleries, separators and files (no container in a container). A section has 1–3 text displays and one accessory, a button or a thumbnail. Thumbnail and gallery items take a media URL (or `attachment://`), alt text (≤1024) and `spoiler`; a gallery has 1–10 items. A file component takes only `attachment://name`. Separator: `divider` (default true), `spacing` 1 small / 2 large.
+- Limits: 40 components per message counting nested ones; 4000 characters over all text displays in a message (or modal). Legacy messages keep their limits: 5 rows, 2000 characters of content, 10 embeds.
+- Component `id`: optional 32-bit integer, unique in the message, filled in sequentially when left out (legacy components report `id: 0`), returned in interactions. The framework doesn't need it (custom_ids carry everything) and leaves it out.
+- Mentions in text displays ping according to `allowed_mentions`, as content does. An edit without `allowed_mentions` falls back to the defaults, so the framework sends the allowlist on every edit (as it already does).
+- **No switching back:** the flag can't be removed. On edit, `flags` accepts setting `IS_COMPONENTS_V2` but never clearing it, and an edit that sets it must reset whichever of `content` (to `null`), `embeds` (`[]`), `sticker_ids` (`[]`) and `poll` (`null`) the message uses (Edit Message, `resources/message.mdx`). Attachments aren't mentioned: ones the layout doesn't reference stop being shown. A poll message can't be edited at all.
+- **The framework's rule** (owner decision 2026-12-11: games posted today as legacy messages must keep working when they are re-styled as layouts): rendering a layout onto a legacy message upgrades it. An interaction update that turns a legacy message into a layout sends `content: null, embeds: []` with the flag (the interaction's `message.flags` tell which it is; a layout already gets nothing extra); a `ctx.discord.edit` with a layout always sends them, since it doesn't know the message. Element code doesn't need to know a message's history. A layout never becomes a legacy message: an interaction update that tries throws before anything is sent; `ctx.discord.edit` can't know, and Discord refuses it (400). The fake Discord enforces all of it (`tests/scenarios/framework-discord.test.ts`).
+- Works in interaction replies, followups and edits, ephemeral too. A deferred reply's callback accepts only `EPHEMERAL`, so the flag goes on the edit that fills it (the slash bridge keeps it there).
+- Text commands reply with normal messages; a layout reply on a text command is sent as a v2 message with today's `<@author>, <marker>` prefix in its first text display.
+
+**Select menus**
+
+- Types 3 (string: up to 25 options, `label`/`value`/`description` ≤100, `emoji`, `default`), 5 user, 6 role, 7 mentionable, 8 channel (`channel_types`). Common: `custom_id`, `placeholder` ≤150, `min_values` 0–25 (default 1), `max_values` ≤25 (default 1), `disabled` (messages only). User/role/channel/mentionable take `default_values: [{ id, type: "user" | "role" | "channel" }]`, within min/max.
+- In messages a select is alone in its action row (a row is up to 5 buttons or one select). In modals it goes in a label, with `required` (default true).
+- A press comes as a component interaction with `data.values` (strings; snowflakes for entity selects) and `data.resolved` (`users`, partial `members`, `roles`, partial `channels`). The framework appends the values to the custom_id's parts (as modal fields are) and gives them typed on `ctx.input`.
+
+**Modals** (`components/reference.mdx`, `interactions/receiving-and-responding.mdx`)
+
+- Title ≤45, custom_id ≤100, 1–5 top-level components: label, text display, or (deprecated) an action row with a text input. Today's modals use the deprecated form; they keep it so their payload doesn't change, and new modals use labels.
+- Label: `label` ≤45, `description` ≤100, exactly one component: text input, any of the five selects, file upload, radio group, checkbox group or checkbox.
+- File upload: `min_values` 0–10, `max_values` ≤10, `required`, `file_types`; the files come back as attachment ids with objects in `data.resolved.attachments`, limited by the user's upload size (`attachment_size_limit` on the interaction).
+- Radio group (2–10 options, `required`), checkbox group (1–10 options, `min_values`/`max_values`, `required`), checkbox (`default`, can't be required): released in the 2026 changelog, not preview; built.
+- Submission: `data.components` mirrors the modal; each label has `component: { type, custom_id, value | values }` (text: string; selects, checkbox group, file upload: string[]; radio: string | null; checkbox: boolean); text displays come back as `{ type: 10, id }`. A modal can't answer a modal submit; `UPDATE_MESSAGE` can, when the modal came from a message.
+
+**User-installable apps and contexts** (`resources/application.mdx`, `interactions/application-commands.mdx`)
+
+- A command's `integration_types` (0 guild install, 1 user install) and `contexts` (0 guild, 1 the bot's DM, 2 other DMs and group DMs) decide where it shows. Left out (all of today's commands), Discord uses the app's defaults: guild install, every context; the bot then answers DMs "× DMs not supported." itself. `dm_permission` is deprecated in favour of `contexts`.
+- Interactions carry `context`, `app_permissions` (the bot's permissions in the channel, always present) and `authorizing_integration_owners` (`"0"`: the guild id, or "0" in the bot's DM, present when the guild installed the app; `"1"`: the user who installed it).
+- **A user-installed command can run in a guild the bot isn't in.** Then `authorizing_integration_owners` has no `"0"`, there is no bot member, `GuildState` knows nothing about the guild, channel REST calls fail, and at most 5 followups are allowed. `USE_EXTERNAL_APPS` denied makes the response ephemeral. The bot's permissions there are `app_permissions`, never computed ones.
+- **Rule (built as a definition-time check):** a command that opts into user install (`install.integrationTypes` includes `"user"`) or into DM contexts can't declare guild requirements: `requires.guild`, `fun`, `runner` permissions (they need the guild's roles), `bot` permissions (`bot.in`, `guildWide`, or here), and guild-reading arguments (`channel`, `role`) are refused by `command()` with an error at startup, so opting in can't silently skip a check. Such a command gets `ctx.guild` undefined outside guilds that installed the bot. When a feature needs guild checks in a user-installed command, the framework grows per-context requirements that read `app_permissions` (the bot) and the interaction member's `permissions` (the runner) instead of `GuildState`.
+
+**Other features**
+
+- Attachments: uploads are multipart, `files[n]` plus `attachments: [{ id: n, filename, description (alt text) }]` in the JSON; referenced as `attachment://filename` from embeds (images) and v2 files/media. Default limit 20 MiB per file, 25 MiB per request. On edit, `attachments` lists the files to keep. The `ATTACHMENT` option (type 11) gives an id resolved in `data.resolved.attachments`. The framework sends `files` through `core` (REST) and the interaction responder (`InteractionHelper` already takes files).
+- Polls: `poll: { question: { text ≤300 }, answers ≤10 × { poll_media: { text ≤55, emoji } }, duration (hours, ≤32 days), allow_multiselect }`; not editable, not in v2 messages, bots can't vote; votes arrive as `MESSAGE_POLL_VOTE_ADD/REMOVE` with the `GUILD_MESSAGE_POLLS` intent. `poll` on `Msg` covers sending; reading votes would need the intent (notes).
+- Forwarding: a message with `message_reference: { type: 1, message_id, channel_id }` forwards; received forwards have `HAS_SNAPSHOT` and `message_snapshots[0].message` (content, embeds, attachments, no author). Features that read content (autodelete's text-only rule, pinbottom) see a forward as a message without content: a port that cares checks the snapshot (notes).
+- `with_response=true` on the interaction callback returns the created message (`resource.message`) instead of 204: lets a reply learn its message id in the same request (notes; the responder would grow a return value).
+- Entry point commands (type 4, activities) and `LAUNCH_ACTIVITY`: not for this bot.
+- Premium buttons: style 6 with `sku_id` only; the `PREMIUM_REQUIRED` callback is deprecated. Interactions carry `entitlements`.
+- Localization: `name_localizations` / `description_localizations` on commands, options and (names) choices, same limits as the base field; interactions have `locale` and `guild_locale` and always use default names. Built on `command()` as `localizations`; options and choices can follow when a feature has translations.
+- Message flags: `SUPPRESS_NOTIFICATIONS` (1 << 12) as `silent`, `SUPPRESS_EMBEDS` (1 << 2). Embed limits: title 256, description 4096, 25 fields (name 256, value 1024), footer 2048, author 256, 6000 over all embeds of a message (checked by `embed()`'s render).
+- Without the `MESSAGE_CONTENT` intent content, embeds, attachments, components and polls arrive empty except in DMs, mentions and the bot's own messages (the bot has the intent today).
+- Channel obfuscation: channels the bot can't view arrive named `___hidden___` with `CHANNEL_OBFUSCATED` (1 << 17); interactions aren't obfuscated. `GuildState` treats them as channels the bot can't see, which the permission checks already do.
+- New permissions `PIN_MESSAGES` (1 << 51), `BYPASS_SLOWMODE` (1 << 52), `USE_EXTERNAL_APPS` (1 << 50): pinbottom needs `PIN_MESSAGES` where Discord has split it from Manage Messages (G-port that owns pinbottom checks).
 
 ---
 

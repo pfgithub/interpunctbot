@@ -78,7 +78,7 @@ const spoilerSlash = command({
 					{
 						name: "SPOILER_" + image.filename,
 						data: await download(image.url),
-						contentType: image.contentType,
+						contentType: image.content_type,
 						description: image.description,
 					},
 				],

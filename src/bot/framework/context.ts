@@ -7,7 +7,8 @@
 
 import type { GuildState, Overwrite } from "../../transport/guilds";
 import type { ElementStore } from "./elements";
-import type { Msg } from "./message";
+import type { Input } from "./input";
+import type { View } from "./view";
 import { schedule, type ScheduleOpts, type TimedEvent } from "./timers";
 import type { UsageCounter } from "./usage";
 
@@ -61,7 +62,12 @@ export type FetchedChannel = {
 
 /** The Discord calls handlers may make. Every call goes through the edge's policy. */
 export interface DiscordFacade {
-	send(channelId: string, msg: Msg): Promise<{ id: string }>;
+	send(channelId: string, view: View): Promise<{ id: string }>;
+	/**
+	 * Edits a message the bot sent. A layout replaces a legacy message (its content and
+	 * embeds are cleared); a legacy message can't replace a layout (Discord refuses it).
+	 */
+	edit(channelId: string, messageId: string, view: View): Promise<void>;
 	/** `emoji`: a unicode emoji or a custom one as `name:id` */
 	react(channelId: string, messageId: string, emoji: string): Promise<void>;
 	/** the channel's latest messages, newest first (`limit` at most 100) */
@@ -77,7 +83,6 @@ export interface DiscordFacade {
 		channelId: string,
 		messageIds: readonly string[],
 	): Promise<void>;
-	edit(channelId: string, messageId: string, msg: Msg): Promise<void>;
 	/** `reason` goes to the server's audit log */
 	setSlowmode(
 		channelId: string,
@@ -97,8 +102,6 @@ export type Attachment = {
 	readonly url: string;
 	readonly filename: string;
 	readonly contentType: string | undefined;
-	/** its alt text */
-	readonly description?: string;
 };
 
 /** A text command's own message, for what a command reads beyond its arguments. */
@@ -130,6 +133,8 @@ export interface Ctx {
 	readonly elements: ElementStore;
 	/** the command's message, on the text surface only */
 	readonly textMessage?: TextCommandMessage;
+	/** what a select press or modal submit carries; undefined on other surfaces */
+	readonly input?: Input;
 	/** Runs `event` later with `payload` (timers.ts); only in a guild. */
 	schedule<P>(
 		event: TimedEvent<P>,
@@ -187,6 +192,7 @@ export function makeCtx(
 		userId: string;
 		roles: readonly string[];
 		textMessage?: TextCommandMessage;
+		input?: Input;
 		userName?: string;
 	},
 ): Ctx {
@@ -202,6 +208,7 @@ export function makeCtx(
 		discord: runtime.discord,
 		elements: runtime.elements,
 		textMessage: at.textMessage,
+		...(at.input && { input: at.input }),
 		schedule: (event, payload, opts) =>
 			schedule(runtime, at.guildId, event, payload, opts),
 		docs: runtime.docs,

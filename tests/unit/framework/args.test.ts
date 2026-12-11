@@ -223,46 +223,6 @@ describe("text arguments", () => {
 		});
 	});
 
-	it("attachment: the resolved file on slash; never from text", () => {
-		const a = arg.attachment({ description: "the file" });
-		expect(a.option()).toEqual({
-			type: 11,
-			description: "the file",
-			required: true,
-		});
-		const resolved = {
-			attachments: {
-				"7": {
-					id: "7",
-					filename: "cat.png",
-					size: 1,
-					url: "https://cdn/cat.png",
-					proxy_url: "https://cdn/cat.png",
-					content_type: "image/png",
-					description: "a cat",
-				},
-			},
-		};
-		expect(
-			a.fromSlash({ type: 11, name: "f", value: "7" }, resolved, scope),
-		).toEqual({
-			url: "https://cdn/cat.png",
-			filename: "cat.png",
-			contentType: "image/png",
-			description: "a cat",
-		});
-		expect(
-			page(
-				a.fromSlash(
-					{ type: 11, name: "f", value: "8" },
-					resolved,
-					scope,
-				),
-			),
-		).toBe("/arg/attachment/not-found");
-		expect(page(text(a, "anything"))).toBe("/arg/attachment/not-found");
-	});
-
 	it("refine: parses the inner argument's value further, on both surfaces", () => {
 		const leadingNumber = arg.refine(arg.word({ description: "" }), {
 			parse: (w) => (/^[0-9]+/.exec(w) ? parseInt(w, 10) : undefined),
