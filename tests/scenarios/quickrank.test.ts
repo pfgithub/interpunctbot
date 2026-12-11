@@ -1353,8 +1353,11 @@ describe("quickrank / rank", () => {
 				after: start,
 			});
 			await new Promise((r) => setTimeout(r, 500));
+			// one ranking: one ✅ and one announcement. The second emoji may or may not
+			// have joined it (whether it came before the collector started), so it gives
+			// SUB-10, perhaps SUB-15, each once.
 			expect(
-				t.discord.callsSince(start, (c) => c.route === PUT_ROLE),
+				t.discord.callsSince(start, (c) => c.route === PUT_MY_REACTION),
 			).toHaveLength(1);
 			expect(
 				t.discord.callsSince(
@@ -1362,9 +1365,17 @@ describe("quickrank / rank", () => {
 					(c) => c.route === "POST /channels/:channel_id/messages",
 				),
 			).toHaveLength(1);
+			const given = t.discord
+				.callsSince(start, (c) => c.route === PUT_ROLE)
+				.map((c) => t.discord.redact(c.params.role_id));
+			expect(given[0]).toBe("<role:SUB-10>");
+			expect(new Set(given).size).toBe(given.length);
 			// whatever it announced is what the member has
-			expect(t.discord.redact(answer.body.content)).toContain("SUB-10");
-			expect(rolesOf(s.guild, s.member)).toContain("SUB-10");
+			for (const role of given)
+				expect(t.discord.redact(answer.body.content)).toContain(role);
+			expect(rolesOf(s.guild, s.member)).toEqual(
+				given.map((r) => r.slice("<role:".length, -1)).sort(),
+			);
 		});
 	});
 });
