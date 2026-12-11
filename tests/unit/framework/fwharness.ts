@@ -14,7 +14,9 @@ export type Sent =
 	| { respond: d.APIInteractionResponse; files?: WireFile[] }
 	| { send: string; body: unknown; files: WireFile[] }
 	| { edit: [string, string]; body: unknown; files: WireFile[] }
-	| { react: string };
+	| { react: string }
+	| { typing: string }
+	| { delete: [string, string[]] };
 
 export async function fwHarness(features: Feature[]) {
 	const sent: Sent[] = [];
@@ -43,10 +45,17 @@ export async function fwHarness(features: Feature[]) {
 			async react(_channelId, _messageId, emoji) {
 				sent.push({ react: emoji });
 			},
+			async typing(channelId) {
+				sent.push({ typing: channelId });
+			},
+			async deleteMessages(channelId, messageIds) {
+				sent.push({ delete: [channelId, [...messageIds]] });
+			},
 		},
 		elements: ctx.elements,
 		docs: {
 			page: () => ({ usage: "t", description: "T" }),
+			commandPath: () => undefined,
 			toDiscord: (dg) => dg,
 		},
 		reportError: (...args) => reports.push(args),

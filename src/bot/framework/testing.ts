@@ -34,6 +34,10 @@ export type TestCtx = Ctx & {
 	sent: { channelId: string; msg: View }[];
 	edited: { channelId: string; messageId: string; msg: View }[];
 	reactions: { channelId: string; messageId: string; emoji: string }[];
+	/** channels where typing was shown */
+	typing: string[];
+	/** the other Discord calls, in order: method name and arguments */
+	calls: [string, ...unknown[]][];
 	/** created channels get ids "c1", "c2", … */
 	createdChannels: { guildId: string; channel: NewChannel }[];
 	scheduled: { kind: string; payload: unknown; in: number; search: string }[];
@@ -66,6 +70,8 @@ export function testCtx(
 	const sent: TestCtx["sent"] = [];
 	const edited: TestCtx["edited"] = [];
 	const reactions: TestCtx["reactions"] = [];
+	const typing: string[] = [];
+	const calls: TestCtx["calls"] = [];
 	const createdChannels: TestCtx["createdChannels"] = [];
 	const scheduled: TestCtx["scheduled"] = [];
 	const guildId = "guildId" in opts ? opts.guildId : "1";
@@ -90,6 +96,12 @@ export function testCtx(
 			async react(channelId, messageId, emoji) {
 				reactions.push({ channelId, messageId, emoji });
 			},
+			async typing(channelId) {
+				typing.push(channelId);
+			},
+			async deleteMessages(channelId, messageIds) {
+				calls.push(["deleteMessages", channelId, [...messageIds]]);
+			},
 			async createChannel(inGuild, channel) {
 				createdChannels.push({ guildId: inGuild, channel });
 				return { id: "c" + createdChannels.length };
@@ -109,11 +121,17 @@ export function testCtx(
 			if (guildId == null) throw new Error("schedule: not in a guild");
 			scheduled.push({ kind: event.kind, payload, ...o });
 		},
-		docs: opts.docs ?? { page: () => undefined, toDiscord: (dg) => dg },
+		docs: opts.docs ?? {
+			page: () => undefined,
+			commandPath: () => undefined,
+			toDiscord: (dg) => dg,
+		},
 		now: () => opts.now ?? 0,
 		sent,
 		edited,
 		reactions,
+		typing,
+		calls,
 		createdChannels,
 		scheduled,
 	};

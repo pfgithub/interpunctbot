@@ -70,6 +70,16 @@ export interface DiscordFacade {
 	edit(channelId: string, messageId: string, view: View): Promise<void>;
 	/** `emoji`: a unicode emoji or a custom one as `name:id` */
 	react(channelId: string, messageId: string, emoji: string): Promise<void>;
+	/** "inter·punct is typing…" in the channel, for about ten seconds */
+	typing(channelId: string): Promise<void>;
+	/**
+	 * Several in one bulk delete (Discord refuses messages older than two weeks there),
+	 * one on its own, none without a call.
+	 */
+	deleteMessages(
+		channelId: string,
+		messageIds: readonly string[],
+	): Promise<void>;
 	createChannel(
 		guildId: string,
 		channel: NewChannel,
@@ -113,6 +123,8 @@ export interface Ctx {
 /** Docs pages (DG markup until Phase 5), for argument errors and docsError. */
 export interface DocsLookup {
 	page(path: string): { usage: string; description: string } | undefined;
+	/** the help page of a text command (framework or old router) by any of its names */
+	commandPath(name: string): string | undefined;
 	toDiscord(dg: string, opts: { slash: boolean; prefix: string }): string;
 }
 

@@ -3,7 +3,14 @@
 
 import { describe, expect, it } from "vitest";
 import type { Feature } from "../../../src/bot/framework/feature";
-import { fail, none, raw, reply, UserError } from "../../../src/bot/framework";
+import {
+	defer,
+	fail,
+	none,
+	raw,
+	reply,
+	UserError,
+} from "../../../src/bot/framework";
 import { fwHarness } from "./fwharness";
 
 const feature = (
@@ -99,5 +106,24 @@ describe("text fallbacks", () => {
 		]);
 		expect(await h.fallback("x")).toEqual({ name: "panel", result: "ok" });
 		expect(h.sent).toHaveLength(1);
+	});
+
+	it("a deferred answer shows typing first; deleteAfter deletes the reply after that long", async () => {
+		const h = await fwHarness([
+			feature("quick", () =>
+				defer("public", async () =>
+					reply("a quote", { deleteAfter: 20 }),
+				),
+			),
+		]);
+		const start = Date.now();
+		await h.fallback("x");
+		expect(Date.now() - start).toBeGreaterThanOrEqual(20);
+		expect(h.sent.map((s) => Object.keys(s)[0])).toEqual([
+			"typing",
+			"send",
+			"delete",
+		]);
+		expect(h.sent[2]).toEqual({ delete: ["20", ["999"]] });
 	});
 });

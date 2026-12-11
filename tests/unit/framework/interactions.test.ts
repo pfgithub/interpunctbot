@@ -91,6 +91,7 @@ async function setup() {
 		elements: ctx.elements,
 		docs: {
 			page: () => ({ usage: "t", description: "T" }),
+			commandPath: () => undefined,
 			toDiscord: (dg) => dg,
 		},
 		reportError: (...args) => reports.push(args),

@@ -55,6 +55,17 @@ const runtime: Runtime = {
 				emoji,
 			);
 		},
+		async typing(channelId) {
+			await core.api.channels.showTyping(channelId);
+		},
+		async deleteMessages(channelId, messageIds) {
+			if (messageIds.length === 1)
+				await core.api.channels.deleteMessage(channelId, messageIds[0]);
+			else if (messageIds.length > 1)
+				await core.api.channels.bulkDeleteMessages(channelId, [
+					...messageIds,
+				]);
+		},
 		async createChannel(guildId, c) {
 			const created = await core.api.guilds.createChannel(guildId, {
 				name: c.name,
@@ -93,6 +104,12 @@ const runtime: Runtime = {
 		page(path) {
 			const page = ownGet(globalDocs, path);
 			return page && page.summaries;
+		},
+		commandPath(name) {
+			const cmd = framework.registry.text.get(name);
+			return cmd
+				? docsPath(cmd)
+				: ownGet(globalCommandNS, name)?.docsPath;
 		},
 		toDiscord(dg, { slash, prefix }) {
 			// the DG renderer reads only these from an Info
