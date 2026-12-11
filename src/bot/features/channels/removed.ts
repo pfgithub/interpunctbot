@@ -26,7 +26,8 @@ function renamed(oldName: string, newName: string, version = "3.0"): Command {
 	});
 }
 
-function removed(oldName: string, reason: string, version = "3.0"): Command {
+/** `version`: the release that removed it; left out for removals since there are no versions */
+function removed(oldName: string, reason: string, version?: string): Command {
 	const name = oldName.toLowerCase();
 	return command({
 		name,
@@ -44,7 +45,7 @@ function removed(oldName: string, reason: string, version = "3.0"): Command {
 				: "";
 			return fail(
 				raw(
-					`The command \`${prefix}${oldName}\` has been removed as part  of inter·punct bot version ${version}.\n\n${reason}\t\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>`,
+					`The command \`${prefix}${oldName}\` has been removed${version ? ` as part of inter·punct bot version ${version}` : ""}.\n\n${reason}\t\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>`,
 				),
 			);
 		},
@@ -56,19 +57,18 @@ export const removedCommands: Command[] = [
 	removed(
 		"channels spacing",
 		"Unfortunately, discord has removed the ability for bots to put spaces in channel names.",
+		"3.0",
 	),
 	// as registered: "3.0" is its reason
-	removed("listRoles", "3.0"),
-	// removed during the cleanup: the removal date stands in for a version
+	removed("listRoles", "3.0", "3.0"),
+	// removed during the cleanup, without a version
 	removed(
 		"vote",
 		"Discord has built-in polls now: use the + button next to the message box, then Create Poll.",
-		"2026-12-11",
 	),
 	removed(
 		"vote2",
 		"Discord has built-in polls now: use the + button next to the message box, then Create Poll.",
-		"2026-12-11",
 	),
-	removed("spyfall", "Spyfall was removed.", "2026-12-11"),
+	removed("spyfall", "It hadn't worked for a long time."),
 ];

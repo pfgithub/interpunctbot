@@ -106,7 +106,7 @@ exports[`channel management > registers /purge, /slowmode and /spoiler with thes
 
 exports[`channel management > removed and renamed commands > each notice > ip!channels spacing dash 1`] = `
 [
-  "<@<user:member>>, <:error:<id>> The command \`ip!channels spacing\` has been removed as part  of inter·punct bot version 3.0.
+  "<@<user:member>>, <:error:<id>> The command \`ip!channels spacing\` has been removed as part of inter·punct bot version 3.0.
 
 Unfortunately, discord has removed the ability for bots to put spaces in channel names.	
 > Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
@@ -115,7 +115,7 @@ Unfortunately, discord has removed the ability for bots to put spaces in channel
 
 exports[`channel management > removed and renamed commands > each notice > ip!listroles 1`] = `
 [
-  "<@<user:member>>, <:error:<id>> The command \`ip!listRoles\` has been removed as part  of inter·punct bot version 3.0.
+  "<@<user:member>>, <:error:<id>> The command \`ip!listRoles\` has been removed as part of inter·punct bot version 3.0.
 
 3.0	
 > Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
@@ -130,7 +130,7 @@ exports[`channel management > removed and renamed commands > each notice > ip!se
 
 exports[`channel management > removed and renamed commands > each notice > ip!settings listroles 1`] = `
 [
-  "<@<user:member>>, <:error:<id>> The command \`ip!settings listroles\` has been removed as part  of inter·punct bot version 3.0.
+  "<@<user:member>>, <:error:<id>> The command \`ip!settings listroles\` has been removed as part of inter·punct bot version 3.0.
 
 Discord now has a builtin way for you to get the ID of roles by right clicking a role in the Roles section of settings. Also, most interpunct commands will now accept a role name instead of ID.	
 > Join the support server to complain if this removal affects you: <https://interpunct.info/support>",

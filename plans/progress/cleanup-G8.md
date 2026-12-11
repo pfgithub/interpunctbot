@@ -34,7 +34,8 @@ _Branch `claude/cleanup-G8`. `plans/framework.md` §3.3, group G8: `/purge`, `/s
 4. Interaction replies carry the framework's full `allowed_mentions` (`users: []`, `roles: []`) and `components: []`: nothing changes for users.
 5. Docs (`83d8661`): new summaries, descriptions, usage lines, argument texts, examples and common problems; the usage line in slowmode's argument errors is `ip!slowmode set <channel> <duration>`; one re-post of `/purge`, `/slowmode`, `/spoiler` on deploy (descriptions only; option types and names unchanged, `/slowmode`'s duration still has no suggestions).
 6. `ip!help channels sendmany` (an alias) no longer finds the send page: the name lookup knows a framework command's name, not its aliases. `ip!help send` works.
-7. A custom prefix in the removed-command text isn't escaped any more (the old `safe` escaped it, which showed backslashes inside the code span).
+7. Removed-command notices (orchestrator's request, its own commit): the version is optional and the new removals (vote, vote2, spyfall) have none ("The command `ip!vote` has been removed."); the double space in "removed as part of" is gone from every notice (framework and old router); spyfall's reason is "It hadn't worked for a long time." The older removals keep their version text.
+8. A custom prefix in the removed-command text isn't escaped any more (the old `safe` escaped it, which showed backslashes inside the code span).
 
 ## Bugs fixed
 
