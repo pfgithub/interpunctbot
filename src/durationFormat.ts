@@ -48,11 +48,24 @@ function split(time: number): Parts {
 }
 
 const plural = (n: number, unit: string) => (n === 1 ? unit : unit + "s");
-const pad = (n: number, length: number) => String(n).padStart(length, "0");
+// thousands separators ("1,000 years"); Infinity prints as "∞"
+const num = (n: number) => n.toLocaleString("en-US");
+const pad = (n: number, length: number) => num(n).padStart(length, "0");
+
+/** Formats the duration's size, with "-" in front of a negative one (unless it rounds to 0 ms); NaN counts as 0. */
+function signed(time: number, format: (p: Parts) => string): string {
+	if (Number.isNaN(time)) time = 0;
+	const size = Math.abs(time);
+	const text = format(split(size));
+	return time < 0 && Math.round(size) !== 0 ? "-" + text : text;
+}
 
 /** e.g. "1 hour, 1 minute, 1 second": the largest three non-zero units. */
 export function durationFormat(time: number): string {
-	const p = split(time);
+	return signed(time, largestUnits);
+}
+
+function largestUnits(p: Parts): string {
 	const units: [number, string][] = [
 		[p.years, "year"],
 		[p.months, "month"],
@@ -64,8 +77,8 @@ export function durationFormat(time: number): string {
 	];
 	const parts = units
 		.filter(([n]) => n !== 0)
-		.map(([n, unit]) => `${n} ${plural(n, unit)}`);
-	if (parts.length === 0) return `${p.milliseconds}ms`;
+		.map(([n, unit]) => `${num(n)} ${plural(n, unit)}`);
+	if (parts.length === 0) return `${num(p.milliseconds)}ms`;
 	if (p.milliseconds) parts.push(pad(p.milliseconds, 3) + "ms");
 	return parts.slice(0, 3).join(", ");
 }
@@ -89,16 +102,19 @@ function clockFormat(p: Parts, secondsLength: number): string {
 	if (first === -1) first = units.length - 1;
 	return units
 		.slice(first)
-		.map(([n, length, text], i) => (i === 0 ? n : pad(n, length)) + text)
+		.map(
+			([n, length, text], i) =>
+				(i === 0 ? num(n) : pad(n, length)) + text,
+		)
 		.join("");
 }
 
 /** A speedrun.com run time (seconds), e.g. "1h:02m:03.250s". */
 export function speedrunTimeFormat(seconds: number): string {
-	return clockFormat(split(seconds * 1000), 2);
+	return signed(seconds * 1000, (p) => clockFormat(p, 2));
 }
 
 /** The bot's uptime (ms), e.g. "2 days, 3h:04m:5.000s". */
 export function uptimeFormat(time: number): string {
-	return clockFormat(split(time), 1);
+	return signed(time, (p) => clockFormat(p, 1));
 }
