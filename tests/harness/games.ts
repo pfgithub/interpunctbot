@@ -1,4 +1,4 @@
-// The `games` table behind the button games (src/commands/fun/buttongames/tictactoe.ts).
+// The `games` table behind the button games (src/commands/fun/buttongames/core.ts).
 import { expect, vi } from "vitest";
 import { dbJson, type BotProcess } from "./bot";
 

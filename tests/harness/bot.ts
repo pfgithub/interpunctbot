@@ -450,12 +450,6 @@ export async function startBot(
 }
 
 /**
- * Standard setup for a scenario file: one fake Discord + one bot for the file.
- * Fails any test that made the bot call a REST route the fake doesn't implement,
- * and prints the bot's output when a test fails.
- */
-/** A JSON column's value: SQLite returns the text, Postgres the parsed value. */
-/**
  * A port nothing listens on now, for a server the bot or edge starts on a fixed port. The
  * kernel picks it, so it doesn't collide with the ports other tests' servers and connections
  * hold (a random port in the ephemeral range could).
@@ -476,10 +470,16 @@ export function openDb(bot: BotProcess): Knex {
 	return require_("knex")(knexConfig(bot.dbPath));
 }
 
+/** A JSON column's value: SQLite returns the text, Postgres the parsed value. */
 export function dbJson<T = any>(value: unknown): T {
 	return (typeof value === "string" ? JSON.parse(value) : value) as T;
 }
 
+/**
+ * Standard setup for a scenario file: one fake Discord + one bot for the file.
+ * Fails any test that made the bot call a REST route the fake doesn't implement,
+ * and prints the bot's output when a test fails.
+ */
 export function useBot(opts: BotOptions = {}): {
 	discord: FakeDiscord;
 	bot: BotProcess;
