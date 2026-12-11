@@ -1,11 +1,34 @@
-import * as nr from "../NewRouter";
-import { dgToDiscord } from "../parseDiscordDG";
+// Docs pages that aren't a command's: the help overview and guides, the site's front page,
+// the privacy policy and terms, the update notes, and the permission and help error pages.
+// DG markup until Phase 5.
 
-nr.addDocsWebPage(
-	"/help",
-	"Help",
-	"Every inter·punct command, by topic",
-	`{Title|inter·punct help}
+import type { DocsPage } from "../../framework";
+
+type ErrorPage = Extract<DocsPage, { error: unknown }>["error"];
+
+export const page = (
+	path: string,
+	title: string,
+	summary: string,
+	body: string,
+): DocsPage => ({ path, title, summary, body });
+export const errorPage = (path: string, error: ErrorPage): DocsPage => ({
+	path,
+	error,
+});
+
+// Quoted in the privacy policy: where the bot and its data are hosted.
+const HOSTING = "Hetzner in Helsinki, Finland (EU)";
+const POLICY_UPDATED = "2026-12-10";
+const CONTACT = "interpunct@pfg.pw";
+const SECURITY_CONTACT = "interpunct.security@pfg.pw";
+
+export const helpPages: DocsPage[] = [
+	page(
+		"/help",
+		"Help",
+		"Every inter·punct command, by topic",
+		`{Title|inter·punct help}
 {Interpunct} helps you run a Discord server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Just added the bot? Start with {LinkDocs|/help/start}.
 
 {Heading|Set up your server}
@@ -26,13 +49,12 @@ nr.addDocsWebPage(
 {Heading|Have fun}
 - {LinkDocs|/help/games}: tic tac toe, connect 4, checkers, trivia and other games to play with buttons
 - {LinkDocs|/help/fun}: reminders, votes, minesweeper and other small commands`,
-);
-
-nr.addDocsWebPage(
-	"/help/start",
-	"Getting started",
-	"Add inter·punct to your server and run your first command",
-	`{Title|Getting started}
+	),
+	page(
+		"/help/start",
+		"Getting started",
+		"Add inter·punct to your server and run your first command",
+		`{Title|Getting started}
 
 {Heading|Add the bot}
 Add {Interpunct} with the invite link: {Link|https://interpunct.info/invite}. You need Manage Server on the server you add it to.
@@ -59,13 +81,12 @@ Commands that change the bot's settings need Manage Server, or the bot manager r
 
 {Heading|Get help}
 Ask on the support server: {Link|https://interpunct.info/support}`,
-);
-
-nr.addDocsWebPage(
-	"/index",
-	"inter·punct",
-	"A Discord bot for tickets, autodelete, role buttons and games",
-	`{Title|inter·punct}
+	),
+	page(
+		"/index",
+		"inter·punct",
+		"A Discord bot for tickets, autodelete, role buttons and games",
+		`{Title|inter·punct}
 {Interpunct} is a Discord bot that helps you run your server: tickets, autodelete rules, role buttons, welcome messages, and games your members can play together. It's made by pfg.
 
 Add it to your server: {Link|https://interpunct.info/invite}
@@ -76,19 +97,12 @@ Add it to your server: {Link|https://interpunct.info/invite}
 {Heading|Links}
 - Support server: {Link|https://interpunct.info/support}
 - Source code: {Link|https://github.com/pfgithub/interpunctbot}`,
-);
-
-// Quoted in the privacy policy: where the bot and its data are hosted.
-const HOSTING = "Hetzner in Helsinki, Finland (EU)";
-const POLICY_UPDATED = "2026-12-10";
-const CONTACT = "interpunct@pfg.pw";
-const SECURITY_CONTACT = "interpunct.security@pfg.pw";
-
-nr.addDocsWebPage(
-	"/privacy",
-	"Privacy",
-	"Privacy Policy",
-	`{Title|Privacy Policy}
+	),
+	page(
+		"/privacy",
+		"Privacy",
+		"Privacy Policy",
+		`{Title|Privacy Policy}
 
 Last updated ${POLICY_UPDATED}. {Interpunct} is run by pfg. Contact: ${CONTACT} or the support server ({Link|https://interpunct.info/support}).
 
@@ -110,13 +124,12 @@ On our server at ${HOSTING}, with encrypted off-site backups kept for 60 days.
 {Heading|Other}
 {List|{Interpunct} does not use cookies.|You must meet Discord's minimum age to use {Interpunct}.|Changes to this policy are announced on the support server.}
 `,
-);
-
-nr.addDocsWebPage(
-	"/tos",
-	"Terms of Service",
-	"Terms of Service",
-	`{Title|Terms of Service}
+	),
+	page(
+		"/tos",
+		"Terms of Service",
+		"Terms of Service",
+		`{Title|Terms of Service}
 
 Last updated ${POLICY_UPDATED}. These terms apply to everyone who uses {Interpunct}. By using the bot, you agree to them. Discord's Terms of Service and Community Guidelines also apply.
 
@@ -138,25 +151,23 @@ THE SERVICE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIE
 {Heading|Contact}
 ${CONTACT}
 `,
-);
-
-nr.addDocsWebPage(
-	"/updates",
-	"Updates",
-	"What changed in inter·punct, newest first",
-	`{Title|Updates}
+	),
+	page(
+		"/updates",
+		"Updates",
+		"What changed in inter·punct, newest first",
+		`{Title|Updates}
 
 {LinkSummary|/updates/2021-05-30}
 {LinkSummary|/updates/2020-07-30}
 {LinkSummary|/updates/2020-03-12}
 {LinkSummary|/updates/ipv3}`,
-);
-
-nr.addDocsWebPage(
-	"/updates/2021-05-30",
-	"2021-05-30: buttons",
-	"Role buttons, button panels, and every game moved to buttons",
-	`{Title|2021-05-30: buttons}
+	),
+	page(
+		"/updates/2021-05-30",
+		"2021-05-30: buttons",
+		"Role buttons, button panels, and every game moved to buttons",
+		`{Title|2021-05-30: buttons}
 
 {Screenshot|https://i.imgur.com/2uXFcqX.png}
 
@@ -171,39 +182,36 @@ A new fun command:
 
 A new game:
 {CmdSummary|infinite tictactoe}`,
-);
-
-nr.addDocsWebPage(
-	"/updates/2020-03-12",
-	"2020-03-12: circlegame",
-	"A new two-player game and the award command",
-	`{Title|2020-03-12: circlegame}
+	),
+	page(
+		"/updates/2020-03-12",
+		"2020-03-12: circlegame",
+		"A new two-player game and the award command",
+		`{Title|2020-03-12: circlegame}
 
 A new two-player game:
 {CmdSummary|circlegame}
 
 A new fun command:
 {CmdSummary|award}`,
-);
-
-nr.addDocsWebPage(
-	"/updates/2020-07-30",
-	"2020-07-30: tickets",
-	"Tickets and the randomword game",
-	`{Title|2020-07-30: tickets}
+	),
+	page(
+		"/updates/2020-07-30",
+		"2020-07-30: tickets",
+		"Tickets and the randomword game",
+		`{Title|2020-07-30: tickets}
 
 Tickets: members can open a private channel to talk to your staff.
 {LinkSummary|/help/ticket}
 
 A new game:
 {CmdSummary|randomword}`,
-);
-
-nr.addDocsWebPage(
-	"/updates/ipv3",
-	"2020-03-07: version 3",
-	"Quickrank, autodelete, new games and a new website",
-	`{Title|2020-03-07: inter·punct version 3}
+	),
+	page(
+		"/updates/ipv3",
+		"2020-03-07: version 3",
+		"Quickrank, autodelete, new games and a new website",
+		`{Title|2020-03-07: inter·punct version 3}
 
 Many new commands, and better versions of old ones. If something is confusing, ask on the support server: {Link|https://interpunct.info/support}
 
@@ -224,20 +232,18 @@ Many new commands, and better versions of old ones. If something is confusing, a
 - {Command|purge} is much faster.
 - A new website.
 - Many smaller changes.`,
-);
-
-nr.addDocsWebPage(
-	"/404",
-	"Page not found",
-	"Page not found",
-	"{Title|Page not found}\n\nThis page doesn't exist. See {LinkDocs|/help} for every command.",
-);
-
-nr.addDocsWebPage(
-	"/errors/perm",
-	"Permissions",
-	"Fixing missing permissions and role order",
-	`{Title|Permissions}
+	),
+	page(
+		"/404",
+		"Page not found",
+		"Page not found",
+		"{Title|Page not found}\n\nThis page doesn't exist. See {LinkDocs|/help} for every command.",
+	),
+	page(
+		"/errors/perm",
+		"Permissions",
+		"Fixing missing permissions and role order",
+		`{Title|Permissions}
 Some commands need you, {Interpunct}, or both to have a permission. Server admins give permissions in Server Settings → Roles, or for one channel in the channel's settings → Permissions. Commands that change the bot's settings also work for members with the bot manager role ({Command|set managebotrole}).
 
 To give or remove a role, the role must also be below the highest role of whoever gives it: below your highest role for you, and below {Interpunct}'s highest role for the bot. Drag roles in Server Settings → Roles to change their order.
@@ -246,49 +252,43 @@ To give or remove a role, the role must also be below the highest role of whoeve
 {LinkSummary|/errors/theirperms/manage-roles/not-high-enough}
 {LinkSummary|/errors/ourperms/manage-roles}
 {LinkSummary|/errors/ourperms/manage-roles/not-high-enough}`,
-);
-
-nr.addErrorDocsPage("/errors/perm/manage-roles", {
-	overview: "You need the Manage Roles permission to use this command.",
-	detail: "Ask a server admin to give you a role with Manage Roles.",
-	mainPath: "/errors/perm",
-});
-
-nr.addErrorDocsPage("/errors/theirperms/manage-roles/not-high-enough", {
-	overview: "You can't give that role: it isn't below your highest role.",
-	detail: "A server admin can move your highest role above it, in Server Settings → Roles.",
-	mainPath: "/errors/perm",
-});
-
-nr.addErrorDocsPage("/errors/ourperms/manage-roles", {
-	overview: "I need the Manage Roles permission to do that.",
-	detail: "Give {Interpunct} a role with Manage Roles, in Server Settings → Roles.",
-	mainPath: "/errors/perm",
-});
-
-nr.addErrorDocsPage("/errors/ourperms/manage-roles/not-high-enough", {
-	overview: "I can't give that role: it isn't below my highest role.",
-	detail: "In Server Settings → Roles, drag {Interpunct}'s role above the roles it should give.",
-	mainPath: "/errors/perm",
-});
-
-nr.addDocsWebPage(
-	"/help/administration",
-	"Administration",
-	"Purge messages and ban members by name",
-	`{Title|Administration}
+	),
+	errorPage("/errors/perm/manage-roles", {
+		overview: "You need the Manage Roles permission to use this command.",
+		detail: "Ask a server admin to give you a role with Manage Roles.",
+		mainPath: "/errors/perm",
+	}),
+	errorPage("/errors/theirperms/manage-roles/not-high-enough", {
+		overview: "You can't give that role: it isn't below your highest role.",
+		detail: "A server admin can move your highest role above it, in Server Settings → Roles.",
+		mainPath: "/errors/perm",
+	}),
+	errorPage("/errors/ourperms/manage-roles", {
+		overview: "I need the Manage Roles permission to do that.",
+		detail: "Give {Interpunct} a role with Manage Roles, in Server Settings → Roles.",
+		mainPath: "/errors/perm",
+	}),
+	errorPage("/errors/ourperms/manage-roles/not-high-enough", {
+		overview: "I can't give that role: it isn't below my highest role.",
+		detail: "In Server Settings → Roles, drag {Interpunct}'s role above the roles it should give.",
+		mainPath: "/errors/perm",
+	}),
+	page(
+		"/help/administration",
+		"Administration",
+		"Purge messages and ban members by name",
+		`{Title|Administration}
 
 {CmdSummary|purge}
 {LinkSummary|/help/autoban}
 
 See also {LinkDocs|/help/autodelete}, to delete messages automatically.`,
-);
-
-nr.addDocsWebPage(
-	"/help/autoban",
-	"Autoban",
-	"Ban members whose names contain certain words, when they join",
-	`{Title|Autoban}
+	),
+	page(
+		"/help/autoban",
+		"Autoban",
+		"Ban members whose names contain certain words, when they join",
+		`{Title|Autoban}
 When someone joins, {Interpunct} checks their name (their server nickname or display name, else their username). If it contains one of the autoban words (upper or lower case doesn't matter), {Interpunct} bans them.
 
 {Interpunct} needs the Ban Members permission, and its highest role must be above the member's roles. If it can't ban someone, nothing tells you, so check that the permission is there.
@@ -298,66 +298,42 @@ When someone joins, {Interpunct} checks their name (their server nickname or dis
 {CmdSummary|autoban add}
 {CmdSummary|autoban list}
 {CmdSummary|autoban clear}`,
-);
-
-nr.addErrorDocsPage("/errors/pms", {
-	overview: "This command only works in a server, not in DMs.",
-	detail: "",
-	mainPath: "/help",
-});
-
-nr.addErrorDocsPage("/errors/autoban/no-words", {
-	overview:
-		"Put the words on the lines after {Command|autoban add}, one word per line.",
-	detail: `For example:
+	),
+	errorPage("/errors/pms", {
+		overview: "This command only works in a server, not in DMs.",
+		detail: "",
+		mainPath: "/help",
+	}),
+	errorPage("/errors/autoban/no-words", {
+		overview:
+			"Put the words on the lines after {Command|autoban add}, one word per line.",
+		detail: `For example:
 {ExampleUserMessage|autoban add
 twitch.tv
 discord.gg}`,
-	mainPath: "/help/autoban",
-});
+		mainPath: "/help/autoban",
+	}),
+	errorPage("/errors/help-path-not-found", {
+		overview:
+			"That help page could not be found. To see every topic, use {Command|help}.",
+		detail: "",
+		mainPath: "/help/help/help",
+	}),
 
-nr.addErrorDocsPage("/errors/help-path-not-found", {
-	overview:
-		"That help page could not be found. To see every topic, use {Command|help}.",
-	detail: "",
-	mainPath: "/help/help/help",
-});
+	page(
+		"/about",
+		"about inter·punct",
+		"inter·punct is a discord bot created by pfg#4865",
+		`inter·punct is a discord bot created by pfg#4865 that does a few things. For more information, see help: {LinkDocs|/help}
 
-nr.globalCommand(
-	"/help/help/help", // hmm
-	"help",
-	{
-		usage: "help {Optional|command}",
-		description: "Show help for a command or topic, or the list of topics.",
-		examples: [],
-		perms: {},
-	},
-	nr.passthroughArgs,
-	async ([cmd], info) => {
-		cmd = "" + (cmd || "");
-		const autoResolution = "/help/" + cmd.split(" ").join("/");
+{Heading|invite to your server}
+{Link|https://interpunct.info/invite}
+Not all commands require all permissions. Pick and choose only the permissions you need.
 
-		const docsPage =
-			nr.globalDocs[cmd || "/help"] ||
-			nr.globalDocs[autoResolution] ||
-			nr.globalDocs[
-				nr.globalCommandNS[cmd.toLowerCase()]?.docsPath || ""
-			];
-		if (docsPage) {
-			const bodyText = dgToDiscord(docsPage.body, info);
-			await info.result(
-				// dgToDiscord(`{Var|bodyText}\n\n{Bold|Full Help}: {Link|${url}}`) // concept
-				(
-					bodyText +
-					"\n\n" +
-					"**Full Help**: <" +
-					nr.docsURL(docsPage.path) +
-					(info.raw_interaction ? "" : "?syntax=text") +
-					">"
-				).replace(/\n\n+/g, "\n\n"),
-			);
-		} else {
-			await info.docs("/errors/help-path-not-found", "error");
-		}
-	},
-);
+{Heading|support server}
+{Link|https://interpunct.info/support}
+
+{Heading|source code}
+{Link|https://github.com/pfgithub/interpunctbot}`,
+	),
+];

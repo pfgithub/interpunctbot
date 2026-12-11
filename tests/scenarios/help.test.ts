@@ -76,7 +76,7 @@ describe("help", () => {
 
 	it("/help command:purge", async () => {
 		expect(await slash(setup(), "purge")).toMatchInlineSnapshot(`
-			" == **purge** ==
+			"== **purge** ==
 			Usage\\: \`/purge count:<message count>\`
 			Permissions\\: You need Manage Messages in the channel.
 
@@ -91,7 +91,7 @@ describe("help", () => {
 
 	it("/help command:ticket welcome", async () => {
 		expect(await slash(setup(), "ticket welcome")).toMatchInlineSnapshot(`
-			" == **ticket welcome** ==
+			"== **ticket welcome** ==
 			Usage\\: \`/ticket welcome message:<Welcome Message...>\`
 			Permissions\\: You need Manage Server, or the bot manager role.
 
@@ -103,7 +103,7 @@ describe("help", () => {
 
 	it("/help (the overview)", async () => {
 		expect(await slash(setup())).toMatchInlineSnapshot(`
-			" ==== **inter·punct help** ====
+			"==== **inter·punct help** ====
 			<@<user:bot>> helps you run a Discord server\\: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Just added the bot? Start with \`/help command:start\`.
 
 			== **Set up your server** ==
@@ -198,13 +198,13 @@ describe("help", () => {
 	it("KNOWN BUG: /help shows a subcommand without an explicit route as text-only", async () => {
 		// /set prefix exists, but its usage line shows the text form
 		expect(await slash(setup(), "set prefix")).toMatchInlineSnapshot(`
-			" == **set prefix** ==
-			Usage\\: \`@inter·punct set prefix <prefix>\`
+			"== **set prefix** ==
+			Usage\\: \`ip!set prefix <prefix>\`
 			Permissions\\: You need Manage Server, or the bot manager role.
 
 			Set the prefix for running commands. If you ever get stuck, you can always reset the prefix using <@<user:bot>> set prefix ip!
 
-			**you**: @inter·punct set prefix !
+			**you**: ip!set prefix !
 			**inter·punct** [BOT]: 
 			> <:success:<id>> Prefix set to !
 			> > Try it out with !test

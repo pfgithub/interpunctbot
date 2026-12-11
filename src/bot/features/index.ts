@@ -4,9 +4,11 @@
 import type { Feature } from "../framework";
 import { autodelete } from "./autodelete";
 import { frameworkTest } from "./fwtest";
+import { help } from "./help";
 
 export const features: Feature[] = [
 	autodelete,
+	help,
 	// only for the framework's scenario tests
 	...(process.env.INTERPUNCT_TEST_FEATURE === "1" ? [frameworkTest] : []),
 ];

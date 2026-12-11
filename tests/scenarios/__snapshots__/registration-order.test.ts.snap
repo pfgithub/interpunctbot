@@ -146,7 +146,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/viewmsgsource",
   ],
   "commands": [
-    "about → about /help/about",
     "accept all → accept all /help/fun/accept-all",
     "autoban add → autoban add /help/administration/autoban/add",
     "autoban clear → autoban clear /help/administration/autoban/clear",
@@ -198,14 +197,12 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "givetext → givetext /help/test/givetext",
     "goi → goi /help/fun/goi",
     "grantrolebtn → grantrolebtn /help/buttons/grantrolebtn",
-    "help → help /help/help/help",
     "help2 → help2 /help/test/help2",
     "infinite tic tac toe → infinitetictactoe /help/fun/infinitetictactoe",
     "infinite tictactoe → infinitetictactoe /help/fun/infinitetictactoe",
     "infinitetictactoe → infinitetictactoe /help/fun/infinitetictactoe",
     "inspireme → inspirobot /help/inspirobot",
     "inspirobot → inspirobot /help/inspirobot",
-    "invite → invite /help/invite",
     "ittt → infinitetictactoe /help/fun/infinitetictactoe",
     "knots and crosses → tictactoe /help/fun/tictactoe",
     "knotsandcrosses → tictactoe /help/fun/tictactoe",
@@ -596,23 +593,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         "description": "Play a game of ping pong against inter·punct.",
         "name": "ping",
         "options": [],
-        "type": 1,
-      },
-    ],
-    [
-      "help",
-      {
-        "default_member_permissions": null,
-        "description": "Show help for a command or topic, or the list of topics.",
-        "name": "help",
-        "options": [
-          {
-            "description": "Command/page to get help for",
-            "name": "command",
-            "required": false,
-            "type": 3,
-          },
-        ],
         "type": 1,
       },
     ],
@@ -1737,8 +1717,28 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         "type": 1,
       },
     ],
+    [
+      "help",
+      {
+        "default_member_permissions": null,
+        "description": "Show help for a command or topic, or the list of topics.",
+        "options": [
+          {
+            "description": "Command/page to get help for",
+            "name": "command",
+            "required": false,
+            "type": 3,
+          },
+        ],
+        "type": 1,
+      },
+    ],
   ],
   "slashForms": [
+    [
+      "help",
+      "/help",
+    ],
     [
       "test",
       "/test",
@@ -1746,10 +1746,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     [
       "ping",
       "/ping",
-    ],
-    [
-      "help",
-      "/help",
     ],
     [
       "tictactoe",
