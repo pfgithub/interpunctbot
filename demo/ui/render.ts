@@ -287,7 +287,11 @@ export function renderMessage(
 	]
 		.filter((x) => x)
 		.join(" ");
-	return `<div class="${classes}" data-id="${m.id}">${reply}<div class="msg-main">${avatar}<div class="msg-body">${head}${body}</div></div><div class="msg-tools"><button data-act="add-reaction" data-msg="${m.id}" title="Add reaction">😀+</button><button data-act="apps" data-msg="${m.id}" title="Apps">Apps</button></div></div>`;
+	// Discord offers no reactions or message commands on an ephemeral message
+	const tools = m.ephemeralFor
+		? ""
+		: `<div class="msg-tools"><button data-act="add-reaction" data-msg="${m.id}" title="Add reaction">😀+</button><button data-act="apps" data-msg="${m.id}" title="Apps">Apps</button></div>`;
+	return `<div class="${classes}" data-id="${m.id}">${reply}<div class="msg-main">${avatar}<div class="msg-body">${head}${body}</div></div>${tools}</div>`;
 }
 
 function reactionEmoji(e: string, ctx: RenderContext): string {

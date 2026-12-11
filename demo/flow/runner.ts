@@ -617,12 +617,13 @@ export class FlowSession {
 				break;
 			}
 			case "react": {
+				// Discord has no reactions on ephemeral messages
 				const msg = this.pick(
 					channel,
 					user,
 					s.on,
-					() => true,
-					"anything",
+					(v) => !v.ephemeralFor,
+					"a message that isn't ephemeral",
 				);
 				const custom = /^:(\w+):$/.exec(s.react);
 				const emoji = custom ? this.emojis.get(custom[1]) : undefined;
@@ -632,12 +633,13 @@ export class FlowSession {
 				break;
 			}
 			case "menu": {
+				// nor message commands
 				const msg = this.pick(
 					channel,
 					user,
 					s.on,
-					() => true,
-					"anything",
+					(v) => !v.ephemeralFor,
+					"a message that isn't ephemeral",
 				);
 				this.command(s.menu, 3);
 				interaction = d.messageCommand(msg, user, s.menu);

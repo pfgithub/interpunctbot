@@ -25,6 +25,35 @@ describe("demo flows", () => {
 		expect(files.length).toBeGreaterThanOrEqual(5);
 	});
 
+	it("react and menu skip ephemeral messages, as Discord offers neither on them", async () => {
+		const flow = parseFlow(
+			{
+				name: "ephemeral",
+				steps: [
+					{ as: "owner", in: "general", send: "ip!cube" },
+					{ menu: "interpunct", on: { from: "bot" } },
+					{ expect: { last: { ephemeral: true } } },
+					{ react: "👍" },
+					{ react: "👍", on: { last: 1 } },
+				],
+			},
+			"ephemeral",
+		);
+		const { session, results } = await runFlow(t.discord, flow);
+		expect(results.map((r) => r.ok)).toEqual([
+			true,
+			true,
+			true,
+			true,
+			false,
+		]);
+		expect(results[4].error).toMatch(/isn't ephemeral/);
+		// the first react landed on the bot's cube, under the ephemeral reply
+		expect(session.transcript("general", "owner")).toMatch(
+			/ip!tutorial cube\n {2}👍 1\ninter·punct \(only owner/,
+		);
+	}, 60_000);
+
 	for (const file of files) {
 		it(
 			file,

@@ -146,6 +146,12 @@ describe("messages", () => {
 		expect(html).toContain('member used <span class="cmd">/ticket</span>');
 		expect(html).toContain("Only you can see this");
 		expect(html).toContain('data-act="hide" data-msg="m1"');
+		// no reactions or message commands on an ephemeral message, as on Discord
+		expect(html).not.toContain('data-act="add-reaction"');
+		expect(html).not.toContain('data-act="apps"');
+		expect(renderMessage(message({}), ctx)).toContain(
+			'data-act="add-reaction" data-msg="m1"',
+		);
 		expect(renderMessage(message({ flags: 1 << 7 }), ctx)).toContain(
 			"inter·punct is thinking",
 		);
