@@ -202,6 +202,112 @@ describe("updateJson", () => {
 	});
 });
 
+// Each feature's change to its settings: two at the same moment (two commands, or a
+// command and a pinbottom repost) must both land.
+describe("feature settings changed at the same time", () => {
+	const feature = <T>(file: string) =>
+		import(`../../../src/bot/features/${file}`) as Promise<T>;
+	type CC = typeof import("../../../src/bot/features/customCommands/storage");
+	type QR = typeof import("../../../src/bot/features/quickrank/storage");
+	type TK = typeof import("../../../src/bot/features/tickets/storage");
+	type PB = typeof import("../../../src/bot/features/pinbottom/storage");
+	type AB = typeof import("../../../src/bot/features/autoban/storage");
+	type WL = typeof import("../../../src/bot/features/welcome/storage");
+
+	async function newGuild(id: string) {
+		await new Database(id).getOrLoadData();
+		return id;
+	}
+
+	it("KNOWN BUG: custom commands: two adds, one is lost", async () => {
+		const g = await newGuild("500000000000000001");
+		const cc = await feature<CC>("customCommands/storage");
+		await Promise.all(
+			["a", "b"].map((name) =>
+				cc.updateCustomCommands(g, (all) => {
+					all[name] = { type: "command", text: name };
+				}),
+			),
+		);
+		expect(Object.keys(await cc.customCommands(g))).toHaveLength(1);
+	});
+
+	it("KNOWN BUG: quickrank: two adds, one is lost", async () => {
+		const g = await newGuild("500000000000000002");
+		const qr = await feature<QR>("quickrank/storage");
+		await Promise.all(
+			["1", "2"].map((role) =>
+				qr.updateQuickrankConfig(g, (qrc) => {
+					qrc.timeAlias.push({ ms: 1, ltgt: "<", role });
+				}),
+			),
+		);
+		expect((await qr.quickrankConfig(g)).timeAlias).toHaveLength(1);
+	});
+
+	it("KNOWN BUG: tickets: two settings changed, one is lost", async () => {
+		const g = await newGuild("500000000000000003");
+		const tk = await feature<TK>("tickets/storage");
+		await Promise.all([
+			tk.updateTicketConfig(g, (main) => {
+				main.category = "1";
+			}),
+			tk.updateTicketConfig(g, (main) => {
+				main.autoclose = 60000;
+			}),
+		]);
+		const { main } = await tk.ticketConfig(g);
+		expect([main.category, main.autoclose].filter(Boolean)).toHaveLength(1);
+	});
+
+	it("KNOWN BUG: pinbottom: two channels changed, one is lost", async () => {
+		const g = await newGuild("500000000000000004");
+		const pb = await feature<PB>("pinbottom/storage");
+		await Promise.all(
+			["1", "2"].map((channel) =>
+				pb.updatePinbottom(g, channel, (p) => {
+					p.pinBottom = "hi";
+				}),
+			),
+		);
+		const set = await Promise.all(
+			["1", "2"].map(
+				async (c) => (await pb.pinbottomOf(g, c))?.pinBottom,
+			),
+		);
+		expect(set.filter(Boolean)).toHaveLength(1);
+	});
+
+	it("KNOWN BUG: autoban: two adds, one is lost", async () => {
+		const g = await newGuild("500000000000000005");
+		const ab = await feature<AB>("autoban/storage");
+		await Promise.all([
+			ab.addAutobanWords(g, ["a"]),
+			ab.addAutobanWords(g, ["b"]),
+		]);
+		expect(await ab.autobanWords(g)).toHaveLength(1);
+	});
+
+	it("KNOWN BUG: welcome: welcome and goodbye set together, one is lost", async () => {
+		const g = await newGuild("500000000000000006");
+		const wl = await feature<WL>("welcome/storage");
+		const message = {
+			action: "message",
+			message: "hi",
+			channel: "1",
+		} as const;
+		await Promise.all([
+			wl.setMemberMessage(g, "welcome", message),
+			wl.setMemberMessage(g, "goodbye", message),
+		]);
+		const set = await Promise.all([
+			wl.memberMessage(g, "welcome"),
+			wl.memberMessage(g, "goodbye"),
+		]);
+		expect(set.filter((e) => e?.action === "message")).toHaveLength(1);
+	});
+});
+
 describe("the settings cache", () => {
 	it("an instance loaded before Database.forget doesn't cache its old row again", async () => {
 		const guild = "300000000000000001";
