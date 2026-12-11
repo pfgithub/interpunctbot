@@ -209,6 +209,11 @@ nr.globalCommand(
 			return;
 		}
 
+		// rank sub-N says the time was under N minutes: only an upper limit fits that
+		if (ltgt === ">")
+			return await info.error(
+				"Only < times work: rank sub-N gives the role when N minutes is at most the time, like <10m.",
+			);
 		if (!(await permTheyCanManageRole(role, info))) return;
 		if (!(await permWeCanManageRole(role, info))) return;
 
@@ -477,6 +482,8 @@ nr.globalCommand(
 			byRole[rule.role].safeNameAlias = safeName;
 		}
 		for (const rule of qr.timeAlias) {
+			// > rules (stored before they were refused) are never used by rank
+			if (rule.ltgt !== "<") continue;
 			if (!byRole[rule.role]) byRole[rule.role] = {}; // ??=
 			byRole[rule.role].timeAlias = rule.ms;
 		}

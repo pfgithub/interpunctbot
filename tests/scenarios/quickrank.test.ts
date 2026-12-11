@@ -626,8 +626,23 @@ describe("quickrank / rank", () => {
 			`);
 		});
 
-		it("KNOWN BUG: add time > is stored but rank never gives it", async () => {
+		it("add time > is refused; a > rule stored before isn't listed", async () => {
 			const s = setup();
+			await t.bot.query(
+				"insert into guilds (id, prefix, quickrank) values (?, ?, ?)",
+				[
+					s.guild.id,
+					"ip!",
+					JSON.stringify({
+						nameAlias: {},
+						timeAlias: [
+							{ ms: 1200000, ltgt: ">", role: s.sub20.id },
+						],
+						emojiAlias: {},
+						providesAlias: {},
+					}),
+				],
+			);
 			deliver(s);
 			expect(
 				await cmd(
@@ -635,13 +650,19 @@ describe("quickrank / rank", () => {
 					s.owner,
 					`ip!quickrank add time >20m <@&${s.sub20.id}>`,
 				),
-			).toMatchInlineSnapshot(`"<@<user:owner>>, <:success:<id>> Done!"`);
-			expect(
-				await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-25`),
 			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:error:<id>> Usage: \`ip!rank <user> <comma, separated, list, of, role, names>\` (<https://interpunct.info/help/quickrank/rank>)"`,
+				`"<@<user:owner>>, <:error:<id>> Only < times work: rank sub-N gives the role when N minutes is at most the time, like <10m."`,
 			);
-			expect(rolesOf(s.guild, s.member)).toEqual([]);
+			await cmd(
+				s,
+				s.owner,
+				`ip!quickrank add time <10m <@&${s.sub10.id}>`,
+			);
+			expect(await cmd(s, s.owner, "ip!quickrank list"))
+				.toMatchInlineSnapshot(`
+				"<@<user:owner>>,  Users with permission to manage roles are allowed to use quickrank
+				- <@&<role:SUB-10>>: use the command \`ip!rank @user sub-10\`."
+			`);
 		});
 
 		it("add time: a bad comparison or duration", async () => {
