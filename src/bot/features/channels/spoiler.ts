@@ -35,7 +35,7 @@ const spoilerText = command({
 		const files = msg?.attachments ?? [];
 		if (!msg || files.length === 0) return fail("Attach an image.");
 		if (files.length > 1) return fail("Attach only one image.");
-		const [file] = files;
+		const file = files[0]!; // exactly one, checked above
 		const hidden = text && !text.includes("||") ? `||${text}||` : text;
 		await ctx.discord.send(ctx.channelId, {
 			text: raw(`<@${ctx.user.id}> sent a spoiler: ${hidden}`),

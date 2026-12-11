@@ -32,7 +32,8 @@ function parseQuery(argText: string) {
 	const quickread = words.includes("quickread");
 	if (quickread) words = words.filter((w) => w !== "quickread");
 	let number: number | undefined;
-	if (words.length > 0 && /^\d+$/.exec(words[words.length - 1]))
+	// the last word exists when words isn't empty
+	if (words.length > 0 && /^\d+$/.exec(words[words.length - 1]!))
 		number = parseInt(words.pop()!, 10);
 	const search = words.join(" ").toLowerCase().split(" ");
 	return { single, quickread, number, search };
@@ -74,7 +75,8 @@ export function runQuoteList(
 			),
 			quotes.length - 1,
 		);
-		const [quote, author] = quotes[index].split(" - ");
+		// quotes isn't empty and index is clamped into it; split returns at least one part
+		const [quote = "", author] = quotes[index]!.split(" - ");
 		const position = `${index + 1}/${quotes.length}`;
 		const deleteAfter = query.quickread ? 1000 : undefined;
 
