@@ -131,3 +131,61 @@ tests:
                               "The edge refused 1 gateway messages from the bot
                               (bug or compromise)",
                       }
+    # operations: the identify budget, backups, the heartbeat (timestamps from node_exporter's
+    # textfile collector)
+    - interval: 1m
+      input_series:
+          - series: 'interpunct_edge_session_start_remaining{job="interpunct-edge"}'
+            values: "1000x10 200x10 30x10"
+          - series: 'interpunct_edge_session_start_total{job="interpunct-edge"}'
+            values: "1000x30"
+      alert_rule_test:
+          - eval_time: 5m
+            alertname: GatewaySessionBudgetLow
+            exp_alerts: []
+          - eval_time: 15m
+            alertname: GatewaySessionBudgetLow
+            exp_alerts:
+                - exp_labels: { severity: warning }
+                  exp_annotations:
+                      {
+                          summary:
+                              "Only 20% of the gateway identify budget is left
+                              (restart loop?)",
+                      }
+          - eval_time: 15m
+            alertname: GatewaySessionBudgetExhausted
+            exp_alerts: []
+          - eval_time: 25m
+            alertname: GatewaySessionBudgetExhausted
+            exp_alerts:
+                - exp_labels: { severity: critical }
+                  exp_annotations:
+                      {
+                          summary:
+                              "3% of the gateway identify budget is left: the bot
+                              can't reconnect until it resets",
+                      }
+    - interval: 4m
+      input_series:
+          # a backup that never succeeded: the timestamp stays 0
+          - series: 'interpunct_backup_last_success_timestamp_seconds{job="node"}'
+            values: "0x500"
+          # the heartbeat runs every minute (sampled every 4 here): fresh
+          - series: 'interpunct_heartbeat_last_success_timestamp_seconds{job="node"}'
+            values: "0+240x500"
+      alert_rule_test:
+          - eval_time: 25h
+            alertname: BackupStale
+            exp_alerts: []
+          - eval_time: 27h
+            alertname: BackupStale
+            exp_alerts:
+                - exp_labels: { severity: warning, job: node }
+                  exp_annotations:
+                      {
+                          summary: "No successful database backup for 1d 3h 0m 0s",
+                      }
+          - eval_time: 27h
+            alertname: HeartbeatStale
+            exp_alerts: []

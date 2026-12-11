@@ -1,8 +1,20 @@
 # Monitoring for the inter·punct host (plans/modernization.md, Phase 4): interpunct.monitoring.
 #
-#   bot shards ──┐                    ┌─> Alertmanager ──> Discord webhook (optional secret)
-#   node_exporter├─> Prometheus ──────┤
-#   pg_exporter ─┘   (30 s, 30 days)  └─> Grafana <── Caddy (https://DOMAIN/grafana/, key-gated)
+#   bot processes ┐                    ┌─> Alertmanager ──> Discord webhook (optional secret)
+#   edge          ├─> Prometheus ──────┼─> Grafana <── Caddy (https://DOMAIN/grafana/, key-gated)
+#   node_exporter │   (30 s, 30 days)  │      ^
+#   pg_exporter  ─┘         │ federate └──────┼── prometheus-longterm (interpunct:* aggregates,
+#                           └──────────────────── every 5 min, 2 years: the growth charts)
+#
+# Long-term data: the bot exports what it reads from the database (src/stats.ts) as gauges,
+# recording rules (monitoring/recording.yml) aggregate them with the edge's guild and latency
+# metrics into a few hundred `interpunct:*` series, and a second Prometheus keeps only those.
+# Raising the main instance's retention instead would keep all ~10k series at 30 s for a
+# year (several GB). Grafana still reads nothing but Prometheus.
+#
+# Textfile metrics (node_exporter, /var/lib/interpunct-metrics): the deployed commit
+# (interpunct_build_info, from the deploy's current-rev), and the time of the last successful
+# backup and heartbeat (written by those units after they succeed; 0 until the first).
 #
 # Everything listens on 127.0.0.1 only. The one public path is Caddy, which refuses every
 # request to /grafana/ that doesn't carry the key, before it reaches Grafana:
@@ -44,6 +56,49 @@ let
   secrets = bot.secretsDir;
   grafanaPort = 3000;
   prometheusPort = 9090;
+  longtermPort = 9091;
+  textfileDir = "/var/lib/interpunct-metrics";
+  deployStateDir = lib.attrByPath [
+    "interpunct"
+    "deploy"
+    "stateDir"
+  ] "/var/lib/interpunct-deploy" config;
+  # writes `interpunct_<name>_last_success_timestamp_seconds <now>` for the textfile collector
+  # (atomically: node_exporter must never read half a file)
+  writeTimestamp =
+    name:
+    pkgs.writeShellScript "interpunct-${name}-timestamp" ''
+      f=${textfileDir}/${name}.prom
+      printf 'interpunct_${name}_last_success_timestamp_seconds %s\n' "$(${pkgs.coreutils}/bin/date +%s)" > "$f.tmp"
+      ${pkgs.coreutils}/bin/chmod 0644 "$f.tmp"
+      ${pkgs.coreutils}/bin/mv "$f.tmp" "$f"
+    '';
+  longtermConfig =
+    pkgs.runCommand "prometheus-longterm.yml"
+      {
+        nativeBuildInputs = [ pkgs.prometheus.cli ];
+        config = builtins.toJSON {
+          global = {
+            scrape_interval = cfg.longterm.scrapeInterval;
+            evaluation_interval = cfg.longterm.scrapeInterval;
+          };
+          scrape_configs = [
+            {
+              # only the aggregates of monitoring/recording.yml, labels as recorded
+              job_name = "federate";
+              honor_labels = true;
+              metrics_path = "/federate";
+              params."match[]" = [ "{__name__=~\"interpunct:.+\"}" ];
+              static_configs = [ { targets = [ "127.0.0.1:${toString prometheusPort}" ]; } ];
+            }
+          ];
+        };
+        passAsFile = [ "config" ];
+      }
+      ''
+        cp "$configPath" $out
+        promtool check config --syntax-only $out
+      '';
   alertmanagerPort = 9093;
   url = "https://${cfg.domain}${cfg.path}/";
   # one metrics target per bot process (src/metrics.ts, port metricsPort + process index)
@@ -117,6 +172,22 @@ in
       default = "30d";
       description = "How long Prometheus keeps samples (also capped at 2 GB on disk).";
     };
+
+    longterm = {
+      retention = mkOption {
+        type = types.str;
+        default = "730d";
+        description = ''
+          How long the long-term Prometheus keeps the `interpunct:*` aggregates (also capped at
+          1 GB on disk; a few hundred series every 5 minutes take well under that for two years).
+        '';
+      };
+      scrapeInterval = mkOption {
+        type = types.str;
+        default = "5m";
+        description = "How often the long-term Prometheus copies the aggregates from the main one.";
+      };
+    };
   };
 
   config = mkIf cfg.enable {
@@ -159,7 +230,10 @@ in
         scrape_interval = cfg.scrapeInterval;
         evaluation_interval = cfg.scrapeInterval;
       };
-      ruleFiles = [ ./monitoring/alerts.yml ];
+      ruleFiles = [
+        ./monitoring/alerts.yml
+        ./monitoring/recording.yml
+      ];
       alertmanagers = [
         { static_configs = [ { targets = [ "127.0.0.1:${toString alertmanagerPort}" ]; } ]; }
       ];
@@ -193,6 +267,10 @@ in
           job_name = "prometheus";
           static_configs = [ { targets = [ "127.0.0.1:${toString prometheusPort}" ]; } ];
         }
+        {
+          job_name = "prometheus-longterm";
+          static_configs = [ { targets = [ "127.0.0.1:${toString longtermPort}" ]; } ];
+        }
       ];
 
       exporters.node = {
@@ -201,7 +279,8 @@ in
         enabledCollectors = [ "systemd" ];
         extraFlags = [
           # only the units the alerts care about (each unit is ~5 series per state)
-          "--collector.systemd.unit-include=(interpunct|interpunct-edge|interpunct-heartbeat|postgresql|restic-backups-interpunct-db|caddy|prometheus|grafana|alertmanager|prometheus-node-exporter|prometheus-postgres-exporter)\\.service"
+          "--collector.systemd.unit-include=(interpunct|interpunct-edge|interpunct-heartbeat|interpunct-build-info|postgresql|restic-backups-interpunct-db|caddy|prometheus|prometheus-longterm|grafana|alertmanager|prometheus-node-exporter|prometheus-postgres-exporter)\\.service"
+          "--collector.textfile.directory=${textfileDir}"
         ];
       };
 
@@ -262,6 +341,101 @@ in
       };
     };
     systemd.services.prometheus.serviceConfig.MemoryMax = "768M";
+
+    # ---- long-term Prometheus ------------------------------------------------------------
+    # Keeps only the `interpunct:*` aggregates (monitoring/recording.yml), federated from the
+    # main instance, for the growth charts. Same query limits as the main instance.
+    systemd.services.prometheus-longterm = {
+      description = "Prometheus for the long-term aggregates (growth charts)";
+      wantedBy = [ "multi-user.target" ];
+      after = [ "prometheus.service" ];
+      serviceConfig = {
+        ExecStart = lib.escapeShellArgs [
+          "${pkgs.prometheus}/bin/prometheus"
+          "--config.file=${longtermConfig}"
+          "--storage.tsdb.path=/var/lib/prometheus-longterm"
+          "--storage.tsdb.retention.time=${cfg.longterm.retention}"
+          "--storage.tsdb.retention.size=1GB"
+          "--web.listen-address=127.0.0.1:${toString longtermPort}"
+          # samples are minutes apart: look back further than the default 5 minutes
+          "--query.lookback-delta=15m"
+          "--query.timeout=20s"
+          "--query.max-samples=5000000"
+          "--query.max-concurrency=4"
+        ];
+        DynamicUser = true;
+        StateDirectory = "prometheus-longterm";
+        WorkingDirectory = "/var/lib/prometheus-longterm";
+        Restart = "always";
+        MemoryMax = "256M";
+        NoNewPrivileges = true;
+        CapabilityBoundingSet = "";
+        ProtectSystem = "strict";
+        ProtectHome = true;
+        PrivateTmp = true;
+        PrivateDevices = true;
+        ProtectKernelTunables = true;
+        ProtectControlGroups = true;
+        RestrictAddressFamilies = [
+          "AF_INET"
+          "AF_INET6"
+        ];
+        IPAddressDeny = "any";
+        IPAddressAllow = [ "localhost" ];
+        SystemCallFilter = [
+          "@system-service"
+          "~@privileged"
+        ];
+        InaccessiblePaths = [
+          "-${secrets}"
+          "-/var/lib/interpunct"
+          "-/run/postgresql"
+        ];
+      };
+    };
+
+    # ---- textfile metrics ------------------------------------------------------------------
+    systemd.tmpfiles.rules = [
+      "d ${textfileDir} 0755 root root -"
+    ]
+    # a unit that never succeeded reports 0 (its alert fires), not nothing
+    ++
+      lib.optional (bot.enable && bot.backup.enable)
+        "f ${textfileDir}/backup.prom 0644 root root - interpunct_backup_last_success_timestamp_seconds 0\\n"
+    ++
+      lib.optional (bot.enable && bot.heartbeat.enable)
+        "f ${textfileDir}/heartbeat.prom 0644 root root - interpunct_heartbeat_last_success_timestamp_seconds 0\\n";
+    # after a successful run ("+": as root, outside the unit's sandbox, to write the file)
+    systemd.services.restic-backups-interpunct-db = mkIf (bot.enable && bot.backup.enable) {
+      serviceConfig.ExecStartPost = [ "+${writeTimestamp "backup"}" ];
+    };
+    systemd.services.interpunct-heartbeat = mkIf (bot.enable && bot.heartbeat.enable) {
+      serviceConfig.ExecStartPost = [ "+${writeTimestamp "heartbeat"}" ];
+    };
+    # the deployed commit, from the deploy's current-rev (written after a healthy deploy):
+    # deploy markers on the dashboards
+    systemd.services.interpunct-build-info = {
+      description = "Export the deployed commit for the dashboards";
+      wantedBy = [ "multi-user.target" ];
+      unitConfig.ConditionPathExists = "${deployStateDir}/current-rev";
+      serviceConfig.Type = "oneshot";
+      path = [ pkgs.coreutils ];
+      script = ''
+        rev=$(head -c 64 ${deployStateDir}/current-rev | tr -d '[:space:]')
+        case "$rev" in
+          *[!0-9a-f]* | "") echo "current-rev is not a commit hash"; exit 0 ;;
+        esac
+        at=$(stat -c %Y ${deployStateDir}/current-rev)
+        f=${textfileDir}/build-info.prom
+        printf 'interpunct_build_info{commit="%s"} 1\ninterpunct_deploy_timestamp_seconds %s\n' "''${rev:0:12}" "$at" > "$f.tmp"
+        chmod 0644 "$f.tmp"
+        mv "$f.tmp" "$f"
+      '';
+    };
+    systemd.paths.interpunct-build-info = {
+      wantedBy = [ "paths.target" ];
+      pathConfig.PathChanged = "${deployStateDir}/current-rev";
+    };
     systemd.services.prometheus-node-exporter.serviceConfig.MemoryMax = "128M";
     systemd.services.prometheus-postgres-exporter.serviceConfig.MemoryMax = "128M";
 
@@ -368,6 +542,15 @@ in
               editable = false;
               jsonData.timeInterval = cfg.scrapeInterval;
             }
+            {
+              name = "Prometheus (long-term)";
+              uid = "prometheus-longterm";
+              type = "prometheus";
+              access = "proxy";
+              url = "http://127.0.0.1:${toString longtermPort}";
+              editable = false;
+              jsonData.timeInterval = cfg.longterm.scrapeInterval;
+            }
           ];
         };
         dashboards.settings = {
@@ -407,17 +590,18 @@ in
       IPAddressDeny = "any";
       IPAddressAllow = [ "localhost" ];
     };
-    # The grafana user may open new connections only to Prometheus (not to the bot's metrics
-    # ports, exporters, Postgres over TCP or anything else). Replies to Caddy are unaffected.
+    # The grafana user may open new connections only to the two Prometheus instances (not to
+    # the bot's metrics ports, exporters, Postgres over TCP or anything else). Replies to Caddy
+    # are unaffected.
     networking.firewall.extraCommands = ''
       iptables -w -A OUTPUT -m owner --uid-owner grafana -m conntrack --ctstate NEW \
-        -d 127.0.0.1 -p tcp --dport ${toString prometheusPort} -j ACCEPT
+        -d 127.0.0.1 -p tcp -m multiport --dports ${toString prometheusPort},${toString longtermPort} -j ACCEPT
       iptables -w -A OUTPUT -m owner --uid-owner grafana -m conntrack --ctstate NEW -j REJECT
       ip6tables -w -A OUTPUT -m owner --uid-owner grafana -m conntrack --ctstate NEW -j REJECT
     '';
     networking.firewall.extraStopCommands = ''
       iptables -w -D OUTPUT -m owner --uid-owner grafana -m conntrack --ctstate NEW \
-        -d 127.0.0.1 -p tcp --dport ${toString prometheusPort} -j ACCEPT 2>/dev/null || true
+        -d 127.0.0.1 -p tcp -m multiport --dports ${toString prometheusPort},${toString longtermPort} -j ACCEPT 2>/dev/null || true
       iptables -w -D OUTPUT -m owner --uid-owner grafana -m conntrack --ctstate NEW -j REJECT 2>/dev/null || true
       ip6tables -w -D OUTPUT -m owner --uid-owner grafana -m conntrack --ctstate NEW -j REJECT 2>/dev/null || true
     '';

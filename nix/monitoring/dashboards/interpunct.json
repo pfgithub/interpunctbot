@@ -16,7 +16,22 @@
 		"list": []
 	},
 	"annotations": {
-		"list": []
+		"list": [
+			{
+				"name": "Deploys",
+				"datasource": {
+					"type": "prometheus",
+					"uid": "prometheus"
+				},
+				"enable": true,
+				"iconColor": "#8AB8FF",
+				"expr": "group by (commit) (interpunct_build_info) unless group by (commit) (interpunct_build_info offset 10m)",
+				"step": "1m",
+				"titleFormat": "Deploy",
+				"textFormat": "{{commit}}",
+				"tagKeys": "commit"
+			}
+		]
 	},
 	"panels": [
 		{
@@ -1825,6 +1840,14 @@
 					"legendFormat": "rollback"
 				}
 			]
+		}
+	],
+	"links": [
+		{
+			"title": "Dashboards",
+			"type": "dashboards",
+			"tags": ["interpunct"],
+			"asDropdown": false
 		}
 	]
 }

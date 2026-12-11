@@ -1,6 +1,9 @@
 # NixOS VM test for nix/monitoring.nix: Grafana is reachable only through Caddy's key gate,
 # everything else listens on loopback, Prometheus scrapes its targets and loads the rules,
-# Alertmanager is skipped without its webhook secret.
+# Alertmanager is skipped without its webhook secret. Then recorded scrapes of the bot and the
+# edge (./monitoring-fixtures, kept current by tests/scenarios/monitoring.test.ts) stand in
+# for them, and every query of the "inter·punct usage" dashboard, on both Prometheus
+# instances, must return data through Grafana.
 #
 #   nix build .#checks.x86_64-linux.vm-monitoring -L
 #
@@ -11,6 +14,7 @@
 
 let
   key = "0123456789abcdef0123456789abcdef-test-key";
+  fixtures = ./monitoring-fixtures;
 in
 {
   name = "interpunct-monitoring";
@@ -27,16 +31,21 @@ in
     # one target per bot process, plus the edge's own
     services.interpunct.edge.botProcesses = 2;
     services.postgresql.enable = true;
+    # the bot's database (its size is on the dashboards)
+    services.postgresql.ensureDatabases = [ "interpunct" ];
 
     interpunct.monitoring = {
       enable = true;
       # Caddy serves localhost with its internal CA (no ACME in a VM)
       domain = "localhost";
+      # copy the aggregates often, so the long-term panels have data within the test
+      longterm.scrapeInterval = "15s";
     };
     services.caddy.globalConfig = "skip_install_trust";
     environment.systemPackages = [
       config.services.postgresql.package
       pkgs.curl
+      pkgs.python3
     ];
   };
 
@@ -91,15 +100,17 @@ in
         C = "-H 'Cookie: interpunct_grafana=${key}'"
         dash = json.loads(machine.succeed(f"curl -sk {C} https://localhost/grafana/api/dashboards/uid/interpunct"))
         assert dash["dashboard"]["title"] == "inter·punct"
+        usage = json.loads(machine.succeed(f"curl -sk {C} https://localhost/grafana/api/dashboards/uid/interpunct-usage"))
+        assert usage["dashboard"]["title"] == "inter·punct usage"
         assert dash["meta"]["canSave"] is False and dash["meta"]["canEdit"] is False, dash["meta"]
         assert code(f"{C} https://localhost/grafana/d/interpunct/") == "200"
         # ...and can't write or administer anything
         new_dash = "-H 'Content-Type: application/json' -d '{\"dashboard\":{\"title\":\"x\"}}'"
         assert code(f"{C} {new_dash} https://localhost/grafana/api/dashboards/db") == "403"
         assert code(f"{C} -H 'Content-Type: application/json' -d '{{\"name\":\"x\",\"type\":\"prometheus\",\"url\":\"http://127.0.0.1:9100\",\"access\":\"proxy\"}}' https://localhost/grafana/api/datasources") == "403"
-        # Viewers may list datasources (Grafana allows it): only Prometheus, no secrets
+        # Viewers may list datasources (Grafana allows it): only the two Prometheus instances, no secrets
         ds = json.loads(machine.succeed(f"curl -sk {C} https://localhost/grafana/api/datasources"))
-        assert [d["type"] for d in ds] == ["prometheus"], ds
+        assert sorted((d["type"], d["uid"]) for d in ds) == [("prometheus", "prometheus"), ("prometheus", "prometheus-longterm")], ds
         assert all(not d.get("secureJsonFields") and not d.get("basicAuth") for d in ds), ds
         for path in ["api/admin/settings", "api/admin/stats", "api/users", "api/org/users", "api/serviceaccounts/search", "api/snapshots"]:
             c = code(f"{C} https://localhost/grafana/{path}")
@@ -128,6 +139,7 @@ in
         wait_for_result('count(up{job="interpunct"} == 0) == 2')
         wait_for_result('count(up{job="interpunct-edge"} == 0) == 1')
         machine.wait_until_succeeds("curl -s http://127.0.0.1:9090/api/v1/rules | grep -q EdgeDown", timeout=60)
+        wait_for_result('up{job="prometheus-longterm"} == 1')
 
     with subtest("a dashboard query through Caddy and Grafana returns Prometheus data"):
         # what a panel does: the anonymous Viewer asks Grafana, Grafana's Prometheus plugin asks
@@ -145,6 +157,28 @@ in
         values = [v for f in res["frames"] for col in f["data"]["values"][1:] for v in col]
         assert 1 in values or 1.0 in values, res
 
+    with subtest("product and growth charts: every usage panel returns data through Grafana"):
+        # the deployed commit: the deploy writes current-rev, a path unit exports it
+        machine.succeed("mkdir -p /var/lib/interpunct-deploy && echo 0123456789abcdef0123456789abcdef01234567 > /var/lib/interpunct-deploy/current-rev")
+        machine.wait_until_succeeds("grep -qx 'interpunct_build_info{commit=\"0123456789ab\"} 1' /var/lib/interpunct-metrics/build-info.prom", timeout=60)
+        # what the backup and heartbeat units write after a successful run (the bot's units
+        # aren't enabled here)
+        for name in ["backup", "heartbeat"]:
+            machine.succeed(f"echo interpunct_{name}_last_success_timestamp_seconds $(date +%s) > /var/lib/interpunct-metrics/{name}.prom")
+        # recorded scrapes in place of bot process 0 and the edge
+        machine.succeed("systemd-run --unit=fake-bot python3 ${fixtures}/serve.py 9400 ${fixtures}/bot.prom")
+        machine.succeed("systemd-run --unit=fake-edge python3 ${fixtures}/serve.py 9399 ${fixtures}/edge.prom")
+        wait_for_result('interpunct_build_info{job="node"}')
+        wait_for_result('up{job="interpunct",process="0"} == 1')
+        wait_for_result('up{job="interpunct-edge"} == 1')
+        # the recording rules, and the long-term instance that copies them (and nothing else)
+        wait_for_result('interpunct:guilds:sum > 0')
+        machine.wait_until_succeeds("curl -sG --data-urlencode 'query=interpunct:usage_today' http://127.0.0.1:9091/api/v1/query | grep -q '\"result\":\\[{'", timeout=120)
+        out = json.loads(machine.succeed("curl -sG --data-urlencode 'query=count({__name__!~\"interpunct:.+\"})' http://127.0.0.1:9091/api/v1/query"))
+        assert out["data"]["result"] == [], out
+        # rate() needs a few scrapes of the growing counters
+        machine.wait_until_succeeds("python3 ${fixtures}/check-dashboard.py interpunct-usage ${key} >&2", timeout=300)
+
     with subtest("isolation: Grafana sees none of the bot's secrets, state or database"):
         print(machine.succeed("systemd-analyze security grafana.service --no-pager | tail -1"))
         pid = machine.succeed("systemctl show -p MainPID --value grafana.service").strip()
@@ -158,11 +192,13 @@ in
         machine.fail(f"{as_grafana} ls /run/postgresql")
         # even with the socket: no Postgres role for it
         machine.fail("setpriv --reuid=grafana --regid=grafana --clear-groups psql -h /run/postgresql -d postgres -c 'select 1'")
-        # egress: new connections only to Prometheus
+        # egress: new connections only to the two Prometheus instances
         machine.succeed("setpriv --reuid=grafana --regid=grafana --clear-groups curl -sf -m 5 http://127.0.0.1:9090/-/ready")
+        machine.succeed("setpriv --reuid=grafana --regid=grafana --clear-groups curl -sf -m 5 http://127.0.0.1:9091/-/ready")
         machine.fail("setpriv --reuid=grafana --regid=grafana --clear-groups curl -sf -m 5 http://127.0.0.1:9100/metrics")
         machine.fail("setpriv --reuid=grafana --regid=grafana --clear-groups curl -sf -m 5 http://127.0.0.1:9187/metrics")
         machine.fail("setpriv --reuid=grafana --regid=grafana --clear-groups curl -sf -m 5 http://127.0.0.1:9400/metrics")
+        machine.fail("setpriv --reuid=grafana --regid=grafana --clear-groups curl -sf -m 5 http://127.0.0.1:9399/metrics")
         # other users are not affected by that rule
         machine.succeed("curl -sf -m 5 http://127.0.0.1:9100/metrics > /dev/null")
 

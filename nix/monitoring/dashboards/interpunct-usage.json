@@ -1,0 +1,2810 @@
+{
+	"uid": "interpunct-usage",
+	"title": "inter·punct usage",
+	"description": "How the bot is used and growing (plans/modernization.md, \"Monitoring: product and growth charts\"). Panels marked (1 year) read the long-term Prometheus.",
+	"tags": ["interpunct"],
+	"timezone": "utc",
+	"schemaVersion": 39,
+	"version": 1,
+	"editable": false,
+	"graphTooltip": 1,
+	"refresh": "5m",
+	"time": {
+		"from": "now-7d",
+		"to": "now"
+	},
+	"templating": {
+		"list": []
+	},
+	"annotations": {
+		"list": [
+			{
+				"name": "Deploys",
+				"datasource": {
+					"type": "prometheus",
+					"uid": "prometheus"
+				},
+				"enable": true,
+				"iconColor": "#8AB8FF",
+				"expr": "group by (commit) (interpunct_build_info) unless group by (commit) (interpunct_build_info offset 10m)",
+				"step": "1m",
+				"titleFormat": "Deploy",
+				"textFormat": "{{commit}}",
+				"tagKeys": "commit"
+			}
+		]
+	},
+	"links": [
+		{
+			"title": "Dashboards",
+			"type": "dashboards",
+			"tags": ["interpunct"],
+			"asDropdown": false
+		}
+	],
+	"panels": [
+		{
+			"id": 1,
+			"type": "row",
+			"title": "Guilds",
+			"collapsed": false,
+			"gridPos": {
+				"h": 1,
+				"w": 24,
+				"x": 0,
+				"y": 0
+			},
+			"panels": []
+		},
+		{
+			"id": 2,
+			"type": "stat",
+			"title": "Guilds",
+			"description": "Guilds the bot is in, from the gateway (the edge: READY's guilds plus joins, minus removals; unavailable ones included).",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 4,
+				"w": 4,
+				"x": 0,
+				"y": 1
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"thresholds": {
+						"mode": "absolute",
+						"steps": [
+							{
+								"color": "blue",
+								"value": null
+							}
+						]
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"reduceOptions": {
+					"calcs": ["lastNotNull"]
+				},
+				"colorMode": "value",
+				"graphMode": "area"
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "sum(interpunct_edge_guilds)"
+				}
+			]
+		},
+		{
+			"id": 3,
+			"type": "stat",
+			"title": "Joined (24 h)",
+			"description": "",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 4,
+				"w": 4,
+				"x": 4,
+				"y": 1
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"thresholds": {
+						"mode": "absolute",
+						"steps": [
+							{
+								"color": "blue",
+								"value": null
+							}
+						]
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"reduceOptions": {
+					"calcs": ["lastNotNull"]
+				},
+				"colorMode": "value",
+				"graphMode": "area"
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "sum(increase(interpunct_edge_guild_events_total{event=\"joined\"}[1d]))"
+				}
+			]
+		},
+		{
+			"id": 4,
+			"type": "stat",
+			"title": "Removed (24 h)",
+			"description": "GUILD_DELETE without `unavailable`: the bot was kicked, or the server was deleted (Discord doesn't tell them apart).",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 4,
+				"w": 4,
+				"x": 8,
+				"y": 1
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"thresholds": {
+						"mode": "absolute",
+						"steps": [
+							{
+								"color": "blue",
+								"value": null
+							}
+						]
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"reduceOptions": {
+					"calcs": ["lastNotNull"]
+				},
+				"colorMode": "value",
+				"graphMode": "area"
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "sum(increase(interpunct_edge_guild_events_total{event=\"removed\"}[1d]))"
+				}
+			]
+		},
+		{
+			"id": 5,
+			"type": "stat",
+			"title": "Active today",
+			"description": "Guilds with at least one command today (UTC), from usage_daily.",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 4,
+				"w": 4,
+				"x": 12,
+				"y": 1
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"thresholds": {
+						"mode": "absolute",
+						"steps": [
+							{
+								"color": "blue",
+								"value": null
+							}
+						]
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"reduceOptions": {
+					"calcs": ["lastNotNull"]
+				},
+				"colorMode": "value",
+				"graphMode": "area"
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "max(interpunct_usage_guilds{metric=\"active\",key=\"any\"})"
+				}
+			]
+		},
+		{
+			"id": 6,
+			"type": "stat",
+			"title": "Active (30 days)",
+			"description": "Guilds with at least one command in the last 30 days. After a restart the window starts over (usage_daily's `_30d` rows), so this is a lower bound for a while.",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 4,
+				"w": 4,
+				"x": 16,
+				"y": 1
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"thresholds": {
+						"mode": "absolute",
+						"steps": [
+							{
+								"color": "blue",
+								"value": null
+							}
+						]
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"reduceOptions": {
+					"calcs": ["lastNotNull"]
+				},
+				"colorMode": "value",
+				"graphMode": "area"
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "max(interpunct_usage_guilds{metric=\"active_30d\",key=\"any\"})"
+				}
+			]
+		},
+		{
+			"id": 7,
+			"type": "stat",
+			"title": "Members (approx.)",
+			"description": "member_count on GUILD_CREATE, plus joins minus leaves.",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 4,
+				"w": 4,
+				"x": 20,
+				"y": 1
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"thresholds": {
+						"mode": "absolute",
+						"steps": [
+							{
+								"color": "blue",
+								"value": null
+							}
+						]
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"reduceOptions": {
+					"calcs": ["lastNotNull"]
+				},
+				"colorMode": "value",
+				"graphMode": "area"
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "sum(interpunct_edge_guild_members)"
+				}
+			]
+		},
+		{
+			"id": 8,
+			"type": "timeseries",
+			"title": "Guilds per shard",
+			"description": "Shard balance; Discord allows at most 2,500 guilds per shard.",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 0,
+				"y": 5
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 10,
+						"stacking": {
+							"mode": "none"
+						}
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "sum by (shard) (interpunct_edge_guilds)",
+					"legendFormat": "shard {{shard}}"
+				},
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "B",
+					"expr": "sum(interpunct_edge_guilds_unavailable)",
+					"legendFormat": "unavailable (all shards)"
+				}
+			]
+		},
+		{
+			"id": 9,
+			"type": "timeseries",
+			"title": "Joins, removals and data deletions",
+			"description": "Per hour. Data deletions run 10 minutes after a removal, once Discord confirms the bot is gone (src/guildDeletion.ts).",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 12,
+				"y": 5
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 60,
+						"stacking": {
+							"mode": "none"
+						},
+						"drawStyle": "bars"
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "sum by (event) (increase(interpunct_edge_guild_events_total[$__interval]))",
+					"legendFormat": "{{event}}"
+				},
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "B",
+					"expr": "sum(increase(interpunct_edge_guild_events_total{event=\"joined\"}[$__interval])) - sum(increase(interpunct_edge_guild_events_total{event=\"removed\"}[$__interval]))",
+					"legendFormat": "net"
+				},
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "C",
+					"expr": "sum by (result) (increase(interpunct_guild_data_deletions_total[$__interval]))",
+					"legendFormat": "data deletion: {{result}}"
+				}
+			],
+			"interval": "1h"
+		},
+		{
+			"id": 10,
+			"type": "timeseries",
+			"title": "Guilds and active guilds (1 year)",
+			"description": "Long-term Prometheus (daily aggregates, two years).",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus-longterm"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 0,
+				"y": 13
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 10,
+						"stacking": {
+							"mode": "none"
+						}
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus-longterm"
+					},
+					"refId": "A",
+					"expr": "interpunct:guilds:sum",
+					"legendFormat": "guilds"
+				},
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus-longterm"
+					},
+					"refId": "B",
+					"expr": "interpunct:usage_guilds{metric=\"active_30d\",key=\"any\"}",
+					"legendFormat": "active in 30 days"
+				},
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus-longterm"
+					},
+					"refId": "C",
+					"expr": "max_over_time(interpunct:usage_guilds{metric=\"active\",key=\"any\"}[1d])",
+					"legendFormat": "active that day"
+				}
+			],
+			"interval": "1d",
+			"timeFrom": "1y"
+		},
+		{
+			"id": 11,
+			"type": "timeseries",
+			"title": "Joins and removals per day (1 year)",
+			"description": "",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus-longterm"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 12,
+				"y": 13
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 60,
+						"stacking": {
+							"mode": "none"
+						},
+						"drawStyle": "bars"
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus-longterm"
+					},
+					"refId": "A",
+					"expr": "avg_over_time(interpunct:guild_events:rate5m[1d]) * 86400",
+					"legendFormat": "{{event}}"
+				}
+			],
+			"interval": "1d",
+			"timeFrom": "1y"
+		},
+		{
+			"id": 12,
+			"type": "row",
+			"title": "Feature usage",
+			"collapsed": false,
+			"gridPos": {
+				"h": 1,
+				"w": 24,
+				"x": 0,
+				"y": 21
+			},
+			"panels": []
+		},
+		{
+			"id": 13,
+			"type": "timeseries",
+			"title": "Commands per day by invocation kind (1 year)",
+			"description": "From usage_daily: prefix (default or custom), mention, DM, slash, context menu, component. The text-vs-slash split decides whether text commands stay (plans/usage-queries.md).",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus-longterm"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 0,
+				"y": 22
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 60,
+						"stacking": {
+							"mode": "normal"
+						},
+						"drawStyle": "bars"
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus-longterm"
+					},
+					"refId": "A",
+					"expr": "max_over_time(interpunct:usage_today{metric=\"kind\"}[1d])",
+					"legendFormat": "{{key}}"
+				}
+			],
+			"interval": "1d",
+			"timeFrom": "1y"
+		},
+		{
+			"id": 14,
+			"type": "timeseries",
+			"title": "Share of text commands (1 year)",
+			"description": "",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus-longterm"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 12,
+				"y": 22
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "percentunit",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 10,
+						"stacking": {
+							"mode": "none"
+						}
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus-longterm"
+					},
+					"refId": "A",
+					"expr": "sum(max_over_time(interpunct:usage_today{metric=\"kind\",key=~\"prefix_default|prefix_custom|mention|dm\"}[1d])) / sum(max_over_time(interpunct:usage_today{metric=\"kind\"}[1d]))",
+					"legendFormat": "text"
+				}
+			],
+			"interval": "1d",
+			"timeFrom": "1y"
+		},
+		{
+			"id": 15,
+			"type": "timeseries",
+			"title": "Top commands per day",
+			"description": "",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 0,
+				"y": 30
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 60,
+						"stacking": {
+							"mode": "none"
+						},
+						"drawStyle": "bars"
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "topk(15, sum by (command) (increase(interpunct_commands_total[1d])))",
+					"legendFormat": "{{command}}"
+				}
+			],
+			"interval": "1d"
+		},
+		{
+			"id": 16,
+			"type": "timeseries",
+			"title": "Commands per day by kind",
+			"description": "",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 12,
+				"y": 30
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 60,
+						"stacking": {
+							"mode": "normal"
+						},
+						"drawStyle": "bars"
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "sum by (kind) (increase(interpunct_commands_total[1d]))",
+					"legendFormat": "{{kind}}"
+				}
+			],
+			"interval": "1d"
+		},
+		{
+			"id": 17,
+			"type": "bargauge",
+			"title": "Guilds using each feature (30 days)",
+			"description": "Distinct guilds over the last 30 days, per feature (usage_daily `_30d` rows).",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 0,
+				"y": 38
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"min": 0,
+					"thresholds": {
+						"mode": "absolute",
+						"steps": [
+							{
+								"color": "blue",
+								"value": null
+							}
+						]
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"reduceOptions": {
+					"calcs": ["lastNotNull"]
+				},
+				"orientation": "horizontal",
+				"displayMode": "basic",
+				"showUnfilled": true
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "max by (metric, key) (interpunct_usage_guilds{metric=~\"(ticket|member_message|autodelete|custom_command|message_content)_30d\"})",
+					"legendFormat": "{{metric}} {{key}}",
+					"instant": true
+				}
+			]
+		},
+		{
+			"id": 18,
+			"type": "bargauge",
+			"title": "Guilds that configured a feature",
+			"description": "From the guilds table: custom prefix, autodelete rules, tickets, welcome/goodbye messages, custom commands, autoban.",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 12,
+				"y": 38
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"min": 0,
+					"thresholds": {
+						"mode": "absolute",
+						"steps": [
+							{
+								"color": "blue",
+								"value": null
+							}
+						]
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"reduceOptions": {
+					"calcs": ["lastNotNull"]
+				},
+				"orientation": "horizontal",
+				"displayMode": "basic",
+				"showUnfilled": true
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "max by (feature) (interpunct_configured_guilds)",
+					"legendFormat": "{{feature}}",
+					"instant": true
+				}
+			]
+		},
+		{
+			"id": 19,
+			"type": "timeseries",
+			"title": "Guilds using each feature, 30-day window (1 year)",
+			"description": "",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus-longterm"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 0,
+				"y": 46
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 10,
+						"stacking": {
+							"mode": "none"
+						}
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus-longterm"
+					},
+					"refId": "A",
+					"expr": "interpunct:usage_guilds{metric=~\"(ticket|member_message|autodelete|custom_command|message_content)_30d\"}",
+					"legendFormat": "{{metric}} {{key}}"
+				}
+			],
+			"interval": "1d",
+			"timeFrom": "1y"
+		},
+		{
+			"id": 20,
+			"type": "timeseries",
+			"title": "Configured features (1 year)",
+			"description": "",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus-longterm"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 12,
+				"y": 46
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 10,
+						"stacking": {
+							"mode": "none"
+						}
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus-longterm"
+					},
+					"refId": "A",
+					"expr": "interpunct:configured_guilds",
+					"legendFormat": "{{feature}}"
+				}
+			],
+			"interval": "1d",
+			"timeFrom": "1y"
+		},
+		{
+			"id": 21,
+			"type": "timeseries",
+			"title": "Autodelete: deletes and matches / min",
+			"description": "Deletes run (timed events), rule matches by type, and matches in channels where the bot lacks Manage Messages (`paused` / `resumed`: a rule paused for that).",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 0,
+				"y": 54
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 10,
+						"stacking": {
+							"mode": "none"
+						}
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "sum(rate(interpunct_timed_events_finished_total{kind=\"delete_message\"}[5m])) * 60",
+					"legendFormat": "deleted"
+				},
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "B",
+					"expr": "sum by (key) (rate(interpunct_usage_events_total{metric=\"autodelete\"}[5m])) * 60",
+					"legendFormat": "match: {{key}}"
+				},
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "C",
+					"expr": "sum by (state) (rate(interpunct_autodelete_permission_total[5m])) * 60",
+					"legendFormat": "permission: {{state}}"
+				}
+			]
+		},
+		{
+			"id": 22,
+			"type": "timeseries",
+			"title": "Autodelete rules by type",
+			"description": "",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 12,
+				"y": 54
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 10,
+						"stacking": {
+							"mode": "normal"
+						}
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "max by (type) (interpunct_autodelete_rules)",
+					"legendFormat": "{{type}}"
+				}
+			]
+		},
+		{
+			"id": 23,
+			"type": "timeseries",
+			"title": "Tickets, welcome/goodbye, reminders per day",
+			"description": "",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 0,
+				"y": 62
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 60,
+						"stacking": {
+							"mode": "none"
+						},
+						"drawStyle": "bars"
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "sum by (metric, key) (increase(interpunct_usage_events_total{metric=~\"ticket|member_message\"}[1d]))",
+					"legendFormat": "{{metric}} {{key}}"
+				},
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "B",
+					"expr": "sum(increase(interpunct_timed_events_queued_total{kind=\"send_pm\"}[1d]))",
+					"legendFormat": "reminders set"
+				},
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "C",
+					"expr": "sum(increase(interpunct_timed_events_finished_total{kind=\"send_pm\",result=\"ok\"}[1d]))",
+					"legendFormat": "reminders delivered"
+				}
+			],
+			"interval": "1d"
+		},
+		{
+			"id": 24,
+			"type": "timeseries",
+			"title": "Games",
+			"description": "Board counts from the games table; button presses per component handler. Started/finished per game type needs a hook in the game code (left for the button-game port).",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 12,
+				"y": 62
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 10,
+						"stacking": {
+							"mode": "none"
+						}
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "max by (window) (interpunct_games_active)",
+					"legendFormat": "boards used in {{window}}"
+				},
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "B",
+					"expr": "sum(increase(interpunct_retention_deleted_total{data=\"games\"}[1d]))",
+					"legendFormat": "purged (90 days unused) per day"
+				},
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "C",
+					"expr": "topk(10, sum by (command) (increase(interpunct_commands_total{kind=\"component\"}[1d])))",
+					"legendFormat": "button presses/day: {{command}}"
+				}
+			]
+		},
+		{
+			"id": 25,
+			"type": "timeseries",
+			"title": "Message Content features: guilds per day",
+			"description": "Guilds using features that need the Message Content intent (for the intent application).",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 0,
+				"y": 70
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 10,
+						"stacking": {
+							"mode": "none"
+						}
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "max by (key) (interpunct_usage_guilds{metric=\"message_content\"})",
+					"legendFormat": "{{key}}"
+				},
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "B",
+					"expr": "max by (key) (interpunct_usage_guilds{metric=\"message_content_30d\"})",
+					"legendFormat": "{{key}} (30 days)"
+				}
+			]
+		},
+		{
+			"id": 26,
+			"type": "timeseries",
+			"title": "Unknown commands per day",
+			"description": "Prefix messages that aren't a command, by whether the bot replied. What people typed is never recorded.",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 12,
+				"y": 70
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 60,
+						"stacking": {
+							"mode": "none"
+						},
+						"drawStyle": "bars"
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "sum by (key) (increase(interpunct_usage_events_total{metric=\"unknown_command\"}[1d]))",
+					"legendFormat": "{{key}}"
+				}
+			],
+			"interval": "1d"
+		},
+		{
+			"id": 27,
+			"type": "row",
+			"title": "Interactions and Discord REST",
+			"collapsed": false,
+			"gridPos": {
+				"h": 1,
+				"w": 24,
+				"x": 0,
+				"y": 78
+			},
+			"panels": []
+		},
+		{
+			"id": 28,
+			"type": "timeseries",
+			"title": "Interaction response time",
+			"description": "From the interaction arriving on the gateway to Discord answering the bot's initial response (measured in the edge). Discord's limit is 3 s.",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 0,
+				"y": 79
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "s",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 10,
+						"stacking": {
+							"mode": "none"
+						}
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "histogram_quantile(0.5, sum by (le) (rate(interpunct_edge_interaction_response_seconds_bucket[5m])))",
+					"legendFormat": "p50"
+				},
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "B",
+					"expr": "histogram_quantile(0.95, sum by (le) (rate(interpunct_edge_interaction_response_seconds_bucket[5m])))",
+					"legendFormat": "p95"
+				},
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "C",
+					"expr": "histogram_quantile(0.99, sum by (le) (rate(interpunct_edge_interaction_response_seconds_bucket[5m])))",
+					"legendFormat": "p99"
+				}
+			]
+		},
+		{
+			"id": 29,
+			"type": "timeseries",
+			"title": "Late and failed interactions / min",
+			"description": "`unknown_interaction`: answered after the 3 s limit (Discord's 10062); `unanswered`: no initial response within 15 minutes.",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 12,
+				"y": 79
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 10,
+						"stacking": {
+							"mode": "none"
+						}
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "sum by (type, result) (rate(interpunct_edge_interactions_total{result!=\"ok\"}[5m])) * 60",
+					"legendFormat": "{{type}} {{result}}"
+				}
+			]
+		},
+		{
+			"id": 30,
+			"type": "timeseries",
+			"title": "Share of interactions deferred",
+			"description": "",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 0,
+				"y": 87
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "percentunit",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 10,
+						"stacking": {
+							"mode": "none"
+						}
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "(sum(rate(interpunct_edge_interaction_response_seconds_count{response=~\"deferred_.*\"}[15m])) or vector(0)) / sum(rate(interpunct_edge_interaction_response_seconds_count[15m]))",
+					"legendFormat": "deferred"
+				}
+			]
+		},
+		{
+			"id": 31,
+			"type": "timeseries",
+			"title": "Interaction p95 by type",
+			"description": "",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 12,
+				"y": 87
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "s",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 10,
+						"stacking": {
+							"mode": "none"
+						}
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "histogram_quantile(0.95, sum by (le, type) (rate(interpunct_edge_interaction_response_seconds_bucket[5m])))",
+					"legendFormat": "{{type}}"
+				}
+			]
+		},
+		{
+			"id": 32,
+			"type": "timeseries",
+			"title": "Discord REST response time p95 by route (top 10)",
+			"description": "Time until Discord's response headers, measured in the edge's REST proxy.",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 0,
+				"y": 95
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "s",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 10,
+						"stacking": {
+							"mode": "none"
+						}
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "topk(10, histogram_quantile(0.95, sum by (le, method, route) (rate(interpunct_edge_rest_duration_seconds_bucket[5m]))))",
+					"legendFormat": "{{method}} {{route}}"
+				}
+			]
+		},
+		{
+			"id": 33,
+			"type": "timeseries",
+			"title": "Discord REST response time",
+			"description": "",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 12,
+				"y": 95
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "s",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 10,
+						"stacking": {
+							"mode": "none"
+						}
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "histogram_quantile(0.5, sum by (le) (rate(interpunct_edge_rest_duration_seconds_bucket[5m])))",
+					"legendFormat": "p50"
+				},
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "B",
+					"expr": "histogram_quantile(0.95, sum by (le) (rate(interpunct_edge_rest_duration_seconds_bucket[5m])))",
+					"legendFormat": "p95"
+				}
+			]
+		},
+		{
+			"id": 34,
+			"type": "timeseries",
+			"title": "Interaction response time (1 year)",
+			"description": "",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus-longterm"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 0,
+				"y": 103
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "s",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 10,
+						"stacking": {
+							"mode": "none"
+						}
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus-longterm"
+					},
+					"refId": "A",
+					"expr": "avg_over_time(interpunct:interaction_response_seconds:p50[1d])",
+					"legendFormat": "p50 (daily mean)"
+				},
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus-longterm"
+					},
+					"refId": "B",
+					"expr": "avg_over_time(interpunct:interaction_response_seconds:p95[1d])",
+					"legendFormat": "p95 (daily mean)"
+				}
+			],
+			"interval": "1d",
+			"timeFrom": "1y"
+		},
+		{
+			"id": 35,
+			"type": "timeseries",
+			"title": "Interactions per day by outcome (1 year)",
+			"description": "",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus-longterm"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 12,
+				"y": 103
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 60,
+						"stacking": {
+							"mode": "normal"
+						},
+						"drawStyle": "bars"
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus-longterm"
+					},
+					"refId": "A",
+					"expr": "sum by (result) (avg_over_time(interpunct:interactions:rate5m[1d])) * 86400",
+					"legendFormat": "{{result}}"
+				}
+			],
+			"interval": "1d",
+			"timeFrom": "1y"
+		},
+		{
+			"id": 36,
+			"type": "row",
+			"title": "Deploys, gateway budget, backups",
+			"collapsed": false,
+			"gridPos": {
+				"h": 1,
+				"w": 24,
+				"x": 0,
+				"y": 111
+			},
+			"panels": []
+		},
+		{
+			"id": 37,
+			"type": "stat",
+			"title": "Deployed commit",
+			"description": "From the deploy's current-rev (written after a healthy deploy). Deploys show as annotations on every graph.",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 4,
+				"w": 6,
+				"x": 0,
+				"y": 112
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"thresholds": {
+						"mode": "absolute",
+						"steps": [
+							{
+								"color": "blue",
+								"value": null
+							}
+						]
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"reduceOptions": {
+					"calcs": ["lastNotNull"]
+				},
+				"colorMode": "value",
+				"graphMode": "area",
+				"textMode": "name"
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "max by (commit) (interpunct_build_info)",
+					"legendFormat": "{{commit}}"
+				}
+			]
+		},
+		{
+			"id": 38,
+			"type": "stat",
+			"title": "Identifies left",
+			"description": "Gateway session starts left until the budget resets (GET /gateway/bot). Alerts below 25% and 5%.",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 4,
+				"w": 6,
+				"x": 6,
+				"y": 112
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"thresholds": {
+						"mode": "absolute",
+						"steps": [
+							{
+								"color": "red",
+								"value": null
+							},
+							{
+								"color": "orange",
+								"value": 50
+							},
+							{
+								"color": "green",
+								"value": 250
+							}
+						]
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"reduceOptions": {
+					"calcs": ["lastNotNull"]
+				},
+				"colorMode": "value",
+				"graphMode": "area"
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "min(interpunct_edge_session_start_remaining)"
+				}
+			]
+		},
+		{
+			"id": 39,
+			"type": "stat",
+			"title": "Last backup",
+			"description": "Age of the last successful restic backup. Alert after 26 h.",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 4,
+				"w": 6,
+				"x": 12,
+				"y": 112
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "s",
+					"thresholds": {
+						"mode": "absolute",
+						"steps": [
+							{
+								"color": "green",
+								"value": null
+							},
+							{
+								"color": "red",
+								"value": 93600
+							}
+						]
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"reduceOptions": {
+					"calcs": ["lastNotNull"]
+				},
+				"colorMode": "value",
+				"graphMode": "area"
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "time() - max(interpunct_backup_last_success_timestamp_seconds)"
+				}
+			]
+		},
+		{
+			"id": 40,
+			"type": "stat",
+			"title": "Last heartbeat",
+			"description": "Age of the last uptime ping sent. Alert after 1 h.",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 4,
+				"w": 6,
+				"x": 18,
+				"y": 112
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "s",
+					"thresholds": {
+						"mode": "absolute",
+						"steps": [
+							{
+								"color": "green",
+								"value": null
+							},
+							{
+								"color": "red",
+								"value": 3600
+							}
+						]
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"reduceOptions": {
+					"calcs": ["lastNotNull"]
+				},
+				"colorMode": "value",
+				"graphMode": "area"
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "time() - max(interpunct_heartbeat_last_success_timestamp_seconds)"
+				}
+			]
+		},
+		{
+			"id": 41,
+			"type": "timeseries",
+			"title": "Gateway identify budget",
+			"description": "",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 0,
+				"y": 116
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 10,
+						"stacking": {
+							"mode": "none"
+						}
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "min(interpunct_edge_session_start_remaining)",
+					"legendFormat": "remaining"
+				},
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "B",
+					"expr": "max(interpunct_edge_session_start_total)",
+					"legendFormat": "per window"
+				}
+			]
+		},
+		{
+			"id": 42,
+			"type": "timeseries",
+			"title": "Retention: rows deleted per day",
+			"description": "",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 12,
+				"y": 116
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 60,
+						"stacking": {
+							"mode": "none"
+						},
+						"drawStyle": "bars"
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "sum by (data) (increase(interpunct_retention_deleted_total[1d]))",
+					"legendFormat": "{{data}}"
+				}
+			],
+			"interval": "1d"
+		},
+		{
+			"id": 43,
+			"type": "row",
+			"title": "Database",
+			"collapsed": false,
+			"gridPos": {
+				"h": 1,
+				"w": 24,
+				"x": 0,
+				"y": 124
+			},
+			"panels": []
+		},
+		{
+			"id": 44,
+			"type": "timeseries",
+			"title": "Rows per table",
+			"description": "Postgres: the planner's estimate (pg_class.reltuples).",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 0,
+				"y": 125
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 10,
+						"stacking": {
+							"mode": "none"
+						}
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "max by (table) (interpunct_db_rows)",
+					"legendFormat": "{{table}}"
+				}
+			]
+		},
+		{
+			"id": 45,
+			"type": "timeseries",
+			"title": "Size per table",
+			"description": "Tables with their indexes and TOAST data (Postgres only).",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 12,
+				"y": 125
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "bytes",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 10,
+						"stacking": {
+							"mode": "none"
+						}
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "max by (table) (interpunct_db_table_bytes)",
+					"legendFormat": "{{table}}"
+				},
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "B",
+					"expr": "max(pg_database_size_bytes{datname=\"interpunct\"})",
+					"legendFormat": "whole database"
+				}
+			]
+		},
+		{
+			"id": 46,
+			"type": "timeseries",
+			"title": "Database size and rows (1 year)",
+			"description": "",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus-longterm"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 0,
+				"y": 133
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "bytes",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 10,
+						"stacking": {
+							"mode": "none"
+						}
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus-longterm"
+					},
+					"refId": "A",
+					"expr": "interpunct:pg_database_bytes",
+					"legendFormat": "database bytes"
+				}
+			],
+			"interval": "1d",
+			"timeFrom": "1y"
+		},
+		{
+			"id": 47,
+			"type": "timeseries",
+			"title": "Rows per table (1 year)",
+			"description": "",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus-longterm"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 12,
+				"y": 133
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 10,
+						"stacking": {
+							"mode": "none"
+						}
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus-longterm"
+					},
+					"refId": "A",
+					"expr": "interpunct:db_rows",
+					"legendFormat": "{{table}}"
+				}
+			],
+			"interval": "1d",
+			"timeFrom": "1y"
+		},
+		{
+			"id": 48,
+			"type": "row",
+			"title": "Errors",
+			"collapsed": false,
+			"gridPos": {
+				"h": 1,
+				"w": 24,
+				"x": 0,
+				"y": 141
+			},
+			"panels": []
+		},
+		{
+			"id": 49,
+			"type": "timeseries",
+			"title": "Error fingerprints today",
+			"description": "Distinct fingerprints (source + message + top stack frame) seen today (UTC): `new` were first seen today (new bugs), `repeat` before.",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 0,
+				"y": 142
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 10,
+						"stacking": {
+							"mode": "none"
+						}
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "max by (state) (interpunct_error_fingerprints)",
+					"legendFormat": "{{state}}"
+				}
+			]
+		},
+		{
+			"id": 50,
+			"type": "bargauge",
+			"title": "Top error sources (24 h)",
+			"description": "",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 12,
+				"y": 142
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"min": 0,
+					"thresholds": {
+						"mode": "absolute",
+						"steps": [
+							{
+								"color": "blue",
+								"value": null
+							}
+						]
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"reduceOptions": {
+					"calcs": ["lastNotNull"]
+				},
+				"orientation": "horizontal",
+				"displayMode": "basic",
+				"showUnfilled": true
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "topk(10, sum by (source) (increase(interpunct_errors_total[1d])))",
+					"legendFormat": "{{source}}",
+					"instant": true
+				}
+			]
+		},
+		{
+			"id": 51,
+			"type": "timeseries",
+			"title": "New error fingerprints per day (1 year)",
+			"description": "",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus-longterm"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 0,
+				"y": 150
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 60,
+						"stacking": {
+							"mode": "none"
+						},
+						"drawStyle": "bars"
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus-longterm"
+					},
+					"refId": "A",
+					"expr": "max_over_time(interpunct:error_fingerprints{state=\"new\"}[1d])",
+					"legendFormat": "new"
+				},
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus-longterm"
+					},
+					"refId": "B",
+					"expr": "max_over_time(interpunct:error_fingerprints{state=\"repeat\"}[1d])",
+					"legendFormat": "repeat"
+				}
+			],
+			"interval": "1d",
+			"timeFrom": "1y"
+		},
+		{
+			"id": 52,
+			"type": "row",
+			"title": "Edge",
+			"collapsed": false,
+			"gridPos": {
+				"h": 1,
+				"w": 24,
+				"x": 0,
+				"y": 158
+			},
+			"panels": []
+		},
+		{
+			"id": 53,
+			"type": "timeseries",
+			"title": "Mentions capped per hour",
+			"description": "Messages sent without their pings because the channel reached the mention cap.",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 0,
+				"y": 159
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 10,
+						"stacking": {
+							"mode": "none"
+						}
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "sum(increase(interpunct_edge_mentions_capped_total[1h]))",
+					"legendFormat": "capped"
+				}
+			]
+		},
+		{
+			"id": 54,
+			"type": "timeseries",
+			"title": "Refusals by route",
+			"description": "Any refusal is a bug or a compromise (alerts: ProxyRefused*). `_unmatched`: a route not on the allowlist.",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 12,
+				"y": 159
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 10,
+						"stacking": {
+							"mode": "none"
+						}
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "sum by (reason, method, route) (increase(interpunct_edge_refused_requests_total[$__rate_interval]))",
+					"legendFormat": "{{reason}} {{method}} {{route}}"
+				}
+			]
+		},
+		{
+			"id": 55,
+			"type": "timeseries",
+			"title": "Bot processes connected",
+			"description": "",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 0,
+				"y": 167
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 10,
+						"stacking": {
+							"mode": "none"
+						}
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "max(interpunct_edge_bot_connections)",
+					"legendFormat": "connections"
+				}
+			]
+		},
+		{
+			"id": 56,
+			"type": "timeseries",
+			"title": "Long-term Prometheus",
+			"description": "The second Prometheus that keeps the `interpunct:*` aggregates for two years.",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 12,
+				"y": 167
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 10,
+						"stacking": {
+							"mode": "none"
+						}
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "up{job=\"prometheus-longterm\"}",
+					"legendFormat": "up"
+				},
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "B",
+					"expr": "count({__name__=~\"interpunct:.+\"})",
+					"legendFormat": "aggregate series"
+				}
+			]
+		}
+	]
+}
