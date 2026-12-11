@@ -81,7 +81,10 @@ describe("error reports", () => {
 				},
 			},
 		]);
-		for (const code of codes) expect(t.bot.output()).toContain(code);
+		// the log line comes through the bot's stdout, which can arrive after the row
+		await vi.waitFor(() => {
+			for (const code of codes) expect(t.bot.output()).toContain(code);
+		});
 	});
 
 	it("message content never reaches the database or the log output", async () => {
