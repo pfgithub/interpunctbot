@@ -58,7 +58,7 @@ The two dispatcher bugs weren't on the owner's fix list (they're B3 pins owned b
 
 ## Checks
 
-Final state, and every commit: `npm run lint` (eslint, 0 warnings, and the type-checks), `npm run knip`, `npm run format:check`. Each fix commit ran its own tests; the full suite ran on the final state:
+On the final state: `npm run lint` (eslint, 0 warnings, and the type-checks), `npm run knip`, `npm run format:check`. Each commit was type-checked and formatted and ran the tests it touches; the full suite ran on the final state (not per commit):
 
 - `npm test` on SQLite: 125 files, 1191 passed, 1 skipped (Node 22, the container's, and again on Node 24.22.3 from the flake's dev shell).
 - `TEST_PG_URL=… npm test` on Postgres 16 (Node 24): 124 files passed, 1 skipped, 1192 tests passed.
