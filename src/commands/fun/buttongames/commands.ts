@@ -1,12 +1,12 @@
 import * as nr from "../../../NewRouter";
-import * as itttgame from "./infinite_tictactoe";
-import * as battleshipgame from "./battleship";
-import { GOIGame } from "../goi";
 import { createGame, renderGame } from "./core";
-import { TTTGame } from "./ttt";
-import { CGGame } from "./circlegame";
-import { Calculator } from "./calculator";
-import { CheckersGame, Conn4Game, PSGame, UTTTGame } from "./gamelibgames";
+import { newBattleship } from "../../../bot/features/games/battleship";
+import { newCalculator } from "../../../bot/features/games/calculator";
+import { newCircleGame } from "../../../bot/features/games/circlegame";
+import { newGamelibGame } from "../../../bot/features/games/gamelibgames";
+import { newGoi } from "../../../bot/features/games/goi";
+import { newInfiniteTicTacToe } from "../../../bot/features/games/ittt";
+import { newTicTacToe } from "../../../bot/features/games/ttt";
 
 nr.globalCommand(
 	"/help/fun/tictactoe",
@@ -26,8 +26,8 @@ nr.globalCommand(
 	nr.list(),
 	async ([], info) => {
 		const game_id = await createGame(
-			TTTGame,
-			TTTGame.init({ author_id: info.message.author.id }),
+			{ kind: "TTT" },
+			newTicTacToe(info.message.author.id),
 		);
 		await renderGame(info, game_id);
 	},
@@ -57,8 +57,8 @@ nr.globalCommand(
 	nr.list(),
 	async ([], info) => {
 		const game_id = await createGame(
-			CGGame,
-			CGGame.init({ author_id: info.message.author.id }),
+			{ kind: "CG" },
+			newCircleGame(info.message.author.id),
 		);
 		await renderGame(info, game_id);
 	},
@@ -87,8 +87,8 @@ Alternative spellings are accepted, including {Command|paper football}`,
 	nr.list(),
 	async ([], info) => {
 		const game_id = await createGame(
-			PSGame,
-			PSGame.init({ author_id: info.message.author.id }),
+			{ kind: "PS2" },
+			newGamelibGame(info.message.author.id),
 		);
 		await renderGame(info, game_id);
 	},
@@ -110,10 +110,7 @@ nr.globalCommand(
 	},
 	nr.list(),
 	async ([], info) => {
-		const game_id = await createGame(
-			Calculator,
-			Calculator.init({ author_id: info.message.author.id }),
-		);
+		const game_id = await createGame({ kind: "CALC" }, newCalculator());
 		await renderGame(info, game_id);
 	},
 );
@@ -145,8 +142,8 @@ For better instructions, read {Link|https://mathwithbaddrawings.com/2013/06/16/u
 	nr.list(),
 	async ([], info) => {
 		const game_id = await createGame(
-			UTTTGame,
-			UTTTGame.init({ author_id: info.message.author.id }),
+			{ kind: "UTTT" },
+			newGamelibGame(info.message.author.id),
 		);
 		await renderGame(info, game_id);
 	},
@@ -183,8 +180,8 @@ nr.globalCommand(
 	nr.passthroughArgs,
 	async ([], info) => {
 		const game_id = await createGame(
-			Conn4Game,
-			Conn4Game.init({ author_id: info.message.author.id }),
+			{ kind: "C4" },
+			newGamelibGame(info.message.author.id),
 		);
 		await renderGame(info, game_id);
 	},
@@ -211,8 +208,8 @@ nr.globalCommand(
 	nr.passthroughArgs,
 	async ([], info) => {
 		const game_id = await createGame(
-			CheckersGame,
-			CheckersGame.init({ author_id: info.message.author.id }),
+			{ kind: "CHK" },
+			newGamelibGame(info.message.author.id),
 		);
 		await renderGame(info, game_id);
 	},
@@ -231,8 +228,8 @@ nr.globalCommand(
 	nr.passthroughArgs,
 	async ([], info) => {
 		const game_id = await createGame(
-			itttgame.ITTTGame,
-			itttgame.ITTTGame.init({ author_id: info.message.author.id }),
+			{ kind: "ITTT" },
+			newInfiniteTicTacToe(info.message.author.id),
 		);
 		await renderGame(info, game_id);
 	},
@@ -254,10 +251,8 @@ nr.globalCommand(
 	nr.passthroughArgs,
 	async ([], info) => {
 		const game_id = await createGame(
-			battleshipgame.BattleshipGame,
-			battleshipgame.BattleshipGame.init({
-				author_id: info.message.author.id,
-			}),
+			{ kind: "BTTL" },
+			newBattleship(info.message.author.id),
 		);
 		await renderGame(info, game_id);
 	},
@@ -284,8 +279,8 @@ nr.globalCommand(
 		}
 
 		const game_id = await createGame(
-			GOIGame,
-			GOIGame.init({ author_id: info.message.author.id }),
+			{ kind: "GOI" },
+			newGoi(info.message.author.id, Date.now()),
 		);
 		await renderGame(info, game_id);
 	},

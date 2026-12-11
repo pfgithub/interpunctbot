@@ -1,0 +1,149 @@
+// A calculator with buttons: + − × ÷ and powers.
+
+import { element } from "../../framework";
+import { GAME_USAGE, board, btn, err, names, type GameUpdate } from "./lib";
+
+type Op = "+" | "-" | "×" | "÷" | "^";
+export type CalcState = {
+	/** the number being typed */
+	current: string;
+	/** the number and operation before it */
+	previous?: { operation: Op; number: string };
+	/** the last calculation, shown after = and repeated by pressing = again */
+	before_eq?: { operation: Op; lhs: string; number: string };
+};
+
+function apply(lhs: string, op: Op, rhs: string): number {
+	const [a, b] = [+lhs, +rhs];
+	switch (op) {
+		case "+":
+			return a + b;
+		case "-":
+			return a - b;
+		case "×":
+			return a * b;
+		case "÷":
+			return a / b;
+		case "^":
+			return a ** b;
+	}
+}
+
+/** Does the pending calculation into `state`; false if there is nothing to calculate. */
+function calculate(state: CalcState): boolean {
+	const lhs = state.previous?.number ?? state.current;
+	const rhs = state.previous ? state.current : state.before_eq?.number;
+	const op = state.previous
+		? state.previous.operation
+		: state.before_eq?.operation;
+	if (rhs == null || op == null) return false;
+	state.before_eq = { operation: op, lhs, number: rhs };
+	state.previous = undefined;
+	state.current = "" + apply(lhs, op, rhs);
+	return true;
+}
+
+const SUPERSCRIPT = [..."⁰¹²³⁴⁵⁶⁷⁸⁹"];
+
+function display(state: CalcState): string {
+	const current = state.current || "0";
+	let shown =
+		(state.previous
+			? state.previous.number + " " + state.previous.operation + " "
+			: "") + current;
+	if (state.previous?.operation === "^" && /^[0-9.]+$/.test(state.current))
+		shown =
+			state.previous.number +
+			[...current]
+				.map((c) => (c === "." ? "·" : SUPERSCRIPT[+c]))
+				.join("");
+	if (state.before_eq) {
+		shown = "= " + shown;
+		if (!state.previous)
+			shown =
+				state.before_eq.operation +
+				" " +
+				state.before_eq.number +
+				" " +
+				shown;
+	}
+	return shown;
+}
+
+export const calculator = element<CalcState, string>({
+	kind: "CALC",
+	usageKey: GAME_USAGE,
+	...names,
+	render(state) {
+		const ops = !state.current;
+		const canEq = calculate(structuredClone(state));
+		const op = (o: Op, label: string) =>
+			btn("O," + o, label, "secondary", { disabled: ops });
+		const digit = (n: string) => btn("I," + n, n, "secondary");
+		return board("```\n" + display(state) + "\n```", [
+			[
+				op("^", "xʸ"),
+				btn("negative", "±", "secondary"),
+				btn("bksp", "⌫", "secondary"),
+				btn("ac", "AC", "deny"),
+			],
+			[digit("7"), digit("8"), digit("9"), op("÷", "÷")],
+			[digit("4"), digit("5"), digit("6"), op("×", "×")],
+			[digit("1"), digit("2"), digit("3"), op("-", "-")],
+			[
+				digit("0"),
+				btn("I,.", ".", "secondary", {
+					disabled: state.current.includes("."),
+				}),
+				btn("eq", "=", canEq ? "primary" : "secondary", {
+					disabled: !canEq,
+				}),
+				op("+", "+"),
+			],
+		]);
+	},
+	update(state, name): GameUpdate<CalcState> {
+		if (name.startsWith("I,")) {
+			state.current += name.slice(2);
+			return { state };
+		}
+		if (name.startsWith("O,")) {
+			if (state.previous && !calculate(state)) return err("Never.");
+			state.previous = {
+				operation: name.slice(2) as Op,
+				number: state.current,
+			};
+			state.current = "";
+			return { state };
+		}
+		switch (name) {
+			case "ac":
+				return { state: { current: "" } };
+			case "bksp":
+				if (state.current) state.current = state.current.slice(0, -1);
+				else if (state.previous) {
+					state.current = state.previous.number;
+					state.previous = undefined;
+				} else if (state.before_eq) {
+					state.current = state.before_eq.number;
+					state.previous = {
+						number: state.before_eq.lhs,
+						operation: state.before_eq.operation,
+					};
+					state.before_eq = undefined;
+				}
+				return { state };
+			case "eq":
+				if (!calculate(state)) return err("Cannot = nothing");
+				return { state };
+			case "negative":
+				state.current = state.current.includes("-")
+					? state.current.replace("-", "")
+					: "-" + state.current;
+				return { state };
+		}
+		return err("TODO support " + name);
+	},
+});
+
+export const newCalculator = (): CalcState => ({ current: "" });

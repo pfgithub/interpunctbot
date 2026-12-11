@@ -220,7 +220,10 @@ describe("buttons & panels", () => {
 				  "data": {
 				    "allowed_mentions": {
 				      "parse": [],
+				      "roles": [],
+				      "users": [],
 				    },
+				    "components": [],
 				    "content": "<:error:<id>> This button is no longer active.",
 				    "flags": 64,
 				  },

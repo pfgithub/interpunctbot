@@ -1,0 +1,167 @@
+// What the button games share: buttons drawn as the games always drew them, their answers,
+// play against yourself, the custom_id message codec, and the declarative boards (goi,
+// infinite tic tac toe, battleship) whose buttons carry their own handlers.
+//
+// Every game is an element (src/bot/framework/elements.ts) whose message is a button's
+// name ("join", "T,1,2", "TILE,0,-1"): the name's comma-separated parts are the custom_id's
+// parts, so `E|TTT|<id>|<stage>|T,1,2` and the old `GAME|<id>|TTT|<stage>|T,1,2` press the
+// same thing (legacy.ts).
+
+import {
+	button,
+	fail,
+	raw,
+	reply,
+	type Button,
+	type Ctx,
+	type Element,
+	type Msg,
+	type Row,
+	type Update,
+} from "../../framework";
+
+export type GameUpdate<S> = Update<S, string>;
+export type Game<S> = Element<S, string>;
+
+/** The element message codec: a button's name ↔ the custom_id's parts. */
+export const names = {
+	encode: (name: string): string[] => name.split(","),
+	decode: (parts: string[]): string | undefined => parts.join(","),
+};
+
+/** Every ported game counts its presses as the button games always did. */
+export const GAME_USAGE = "GAME";
+
+export type Style = "primary" | "secondary" | "accept" | "deny";
+const STYLES = {
+	primary: "primary",
+	secondary: "secondary",
+	accept: "success",
+	deny: "danger",
+} as const;
+
+/**
+ * A button as the games draw it: an empty label is a zero-width space (Discord needs a
+ * label or an emoji); `disabled` is sent only when given.
+ */
+export function btn(
+	name: string,
+	label: string,
+	style: Style,
+	opts: { disabled?: boolean; emoji?: string } = {},
+): Button<string> {
+	return button<string>({
+		label: label.trim() || "​",
+		style: STYLES[style],
+		on: name,
+		...opts,
+	});
+}
+
+/** The games' rules button, with the support server's rules emoji. */
+export const RULES_EMOJI = "<:rules:476514294075490306>";
+
+/** A board message: markdown the game builds itself; `embeds: []` clears any embeds. */
+export function board(content: string, rows: Row<string>[]): Msg<string> {
+	return { text: raw(content), embeds: [], rows };
+}
+
+/** An error only the presser sees (`<:error:…> text`). */
+export function err<S>(text: string): GameUpdate<S> {
+	return { response: fail(raw(text)) };
+}
+
+/** A message only the presser sees; the board stays as it is. */
+export function hidden<S>(
+	content: string,
+	rows: Row<never>[] = [],
+): GameUpdate<S> {
+	return {
+		response: reply(
+			{ text: raw(content), embeds: [], rows },
+			{ visibility: "private" },
+		),
+	};
+}
+
+/**
+ * Joining your own game: a copy of the game, offered in a message only you see, whose
+ * button joins it as the other player too.
+ */
+export async function playAgainstYourself<S>(
+	game: Game<S>,
+	state: S,
+	ctx: Ctx,
+): Promise<GameUpdate<S>> {
+	return {
+		response: await game.create(ctx, state, {
+			visibility: "private",
+			first: () =>
+				board("You are already in the game.", [
+					[btn("join_anyway", "Play against yourself", "secondary")],
+				]),
+		}),
+	};
+}
+
+// Declarative boards: the render lists each button with what pressing it does; a press
+// renders the board again from the stored state and runs the pressed button's handler,
+// which may change that state.
+
+export type Handler<S> = (ctx: Ctx) => GameUpdate<S> | Promise<GameUpdate<S>>;
+
+export type BoardButton<S> = {
+	label: string;
+	style: Style;
+	disabled?: boolean;
+	/** a custom emoji's id */
+	emoji?: string;
+	name: string;
+	press: Handler<S>;
+};
+
+export type DeclarativeBoard<S> = {
+	content: string;
+	rows: BoardButton<S>[][];
+};
+
+/** A label as the declarative boards draw it: trimmed, at most 80 characters. */
+function boardLabel(label: string): string {
+	const l = label.trim() || "​";
+	return l.length > 80 ? l.substring(0, 79) + "…" : l;
+}
+
+/** An element's render and update from a declarative board. */
+export function declarative<S>(build: (state: S) => DeclarativeBoard<S>): {
+	render(state: S): Msg<string>;
+	update(state: S, name: string, ctx: Ctx): Promise<GameUpdate<S>>;
+} {
+	return {
+		render(state) {
+			const b = build(state);
+			return board(
+				b.content,
+				b.rows.map((r) =>
+					r.map((x) =>
+						button<string>({
+							label: boardLabel(x.label),
+							style: STYLES[x.style],
+							on: x.name,
+							disabled: x.disabled,
+							emoji: x.emoji,
+						}),
+					),
+				),
+			);
+		},
+		async update(state, name, ctx) {
+			const pressed = build(state)
+				.rows.flat()
+				.find((x) => x.name === name);
+			// a button this render doesn't have (another stage's, or the copy's
+			// join_anyway): draw the board as it is now
+			if (!pressed) return { state };
+			return await pressed.press(ctx);
+		},
+	};
+}

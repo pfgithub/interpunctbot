@@ -13,7 +13,6 @@ import * as discord from "discord.js";
 import * as d from "discord-api-types/v10";
 import { Routes } from "discord-api-types/v10";
 import {
-	BasicKeys,
 	ButtonStyle,
 	RenderActionButton,
 	RenderActionButtonAction,
@@ -31,6 +30,8 @@ import {
 	IKey,
 } from "../../../lib/gameTypes";
 import { games } from "./registry";
+import { games as gamesFeature } from "../../../bot/features/games";
+import { resolveViewActions, wireView } from "../../../bot/framework/view";
 
 // FILE TODO:
 // the id arg for making a button should accept a distinct "button key" type
@@ -104,7 +105,7 @@ async function insertGame(kind: GameKind, state: unknown): Promise<GameID> {
 	// Postgres returns a bigint as a string
 	return numToGameID(Number(id));
 }
-async function createGame<T>(game: Game<T>, state: T) {
+async function createGame<T>(game: { kind: GameKind }, state: T) {
 	return await insertGame(game.kind, state);
 }
 async function readGame(id: number): Promise<GameData | undefined> {
@@ -143,8 +144,22 @@ async function renderGame(info: Info, game_id: GameID) {
 
 	const key = (name: string) =>
 		getInteractionKey(game_id, game_data.kind, game_data.stage, name);
+	// a game on the framework draws itself; its first buttons carry GAME ids, which press
+	// it through its legacy route
+	const element = gamesFeature.elements?.find(
+		(e) => e.kind === game_data.kind,
+	);
+	const body = element
+		? wireView(
+				resolveViewActions(
+					// the games' renders don't read the ctx
+					element.render(game_data.state, undefined as never),
+					(name: string) => key(name),
+				),
+			)
+		: ownGet(games, game_data.kind)!.render(game_data.state, key, info);
 	await client.rest.post(Routes.channelMessages(info.message.channel.id), {
-		body: games[game_data.kind].render(game_data.state, key, info),
+		body,
 	});
 }
 
@@ -175,7 +190,7 @@ async function updateGameState<T>(
 			upd_game_data.stage,
 			name,
 		);
-	const msgv = games[upd_game_data.kind].render(
+	const msgv = ownGet(games, upd_game_data.kind)!.render(
 		upd_game_data.state,
 		key,
 		info,
@@ -307,45 +322,6 @@ async function handleGameClick(
 			await info.raw_interaction!.replyModal(res.modal);
 		} else assertNever(res);
 	}
-}
-
-async function duplicateGame<T>(game: Game<T>, game_state: T) {
-	return await insertGame(game.kind, game_state);
-}
-
-export function showPlayAgainstYourselfMenu<T>(
-	res: Game<T>,
-	state: T,
-): HandleInteractionResponse<T> {
-	return {
-		kind: "async",
-		handler: async (info) => {
-			const dupe_key = await duplicateGame(res, state);
-			return {
-				kind: "reply_hidden",
-				response: {
-					content: "You are already in the game.",
-					embeds: [],
-					components: [
-						componentRow([
-							button(
-								getInteractionKey(
-									dupe_key,
-									res.kind,
-									0,
-									BasicKeys.joining.join_anyway,
-								),
-								"Play against yourself",
-								"secondary",
-								{},
-							),
-						]),
-					],
-					allowed_mentions: { parse: [] },
-				},
-			};
-		},
-	};
 }
 
 export function mkbtn<T>(

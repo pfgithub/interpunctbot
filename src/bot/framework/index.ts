@@ -10,7 +10,7 @@ export { embed } from "./embed";
 export type { Embed } from "./embed";
 export { docsError } from "./docs";
 export { element } from "./elements";
-export type { Update } from "./elements";
+export type { Element, Update } from "./elements";
 export { UserError } from "./errors";
 export type { Feature } from "./feature";
 export type { Field, Input } from "./input";
@@ -41,7 +41,15 @@ export {
 	Text,
 	userSelect,
 } from "./message";
-export type { Msg, Poll, Row, Select, SelectOption, Upload } from "./message";
+export type {
+	Button,
+	Msg,
+	Poll,
+	Row,
+	Select,
+	SelectOption,
+	Upload,
+} from "./message";
 export {
 	checkbox,
 	checkboxGroup,

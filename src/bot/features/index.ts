@@ -6,6 +6,7 @@ import { autoban } from "./autoban";
 import { autodelete } from "./autodelete";
 import { frameworkTest } from "./fwtest";
 import { discordFeaturesTest } from "./fwtest/discord";
+import { games } from "./games";
 import { settings } from "./settings";
 import { tickets } from "./tickets";
 import { pinbottomHooks, quickrankHooks, ticketHooks } from "./unported";
@@ -15,6 +16,7 @@ export const features: Feature[] = [
 	settings,
 	autoban,
 	tickets,
+	games,
 	// the event hooks of features not ported yet, in today's order: tickets, then
 	// pinbottom (messages) and quickrank (reactions)
 	ticketHooks,
