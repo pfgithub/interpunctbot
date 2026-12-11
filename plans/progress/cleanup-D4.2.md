@@ -31,6 +31,14 @@ The two dispatcher bugs weren't on the owner's fix list (they're B3 pins owned b
 - **Data deletion, in-memory schedule retry:** documented (it was), next to the new restart gap above; the real fix for both is the reconciliation.
 - Also checked from the list: the edge policy no longer allows GET /gateway/bot for bots, and the edge relay's onRender collector and intervals are removed on close (both done earlier); `src/metrics.ts`'s header already says one port per bot process (main.ts's comment didn't; fixed).
 
+## Items D4.3 found in this area
+
+- **Unlocked read-modify-write of JSON settings** (custom commands, tickets, quickrank, pinbottom, autoban, welcome): `Database.updateJson(name, default, change)` now does it in one locking transaction for any JSON field (`updateAutodelete` is a wrapper over it; unit test with concurrent `channeloptions` changes). The feature call sites are **not** switched: they are D4.3's files, edited on its branch now; switching each is a small follow-up (`_getJson` + `_setJson` → one `updateJson` call; note `change` can't be async).
+- **`setEditInterval` `end()` during a run:** pinned and fixed (above).
+- **Autoban onto the member-add hook:** left. It needs the autoban feature's files (D4.3) as well as `src/events` and `main.ts`; a follow-up after both branches merge (`main.ts`'s `guildMemberAdd` then just calls `framework.memberAdded`).
+- **Duplicated helpers that belong in the framework:** snowflake time is in `src/lib/snowflake.ts` now (the features' copies can switch to it). Role-give check, DG-with-prefix, docs URL and `messageUrl` live in feature files; moving them, and renaming `escapeLikeOldRouter`, is a follow-up after D4.3 merges (both edit the same call sites).
+- **`src/docs/registry.ts` import-time side effects:** `src/docs` is D4.3's area; left.
+
 ## Changes per file group (no behaviour change)
 
 - **framework** (`interactions.ts`): the `[cmd]` line uses `lib/errors.ts` `logCommand` (same text); a failing internal-error reply no longer skips the usage count and `finish()` (which clears the auto-defer timer).
