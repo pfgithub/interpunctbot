@@ -59,7 +59,7 @@ Process 0 still runs the timed-event scheduler, the retention sweeps and the gui
 - The new pin tests (`error-channel`, the metrics reconnect test) passed on `main` (discord.js) before the change.
 - At `76d0c445`: Postgres 16 (`TEST_PG_URL`, local server; CI's env, which no longer sets the sweep variables): 118 files, 1,145 passed, 1 skipped (the SQLite-only error channel test). `npm run website:build` builds, and its link check passes (250 pages). `website/dist` is byte-identical (`diff -r`) to the build of `main` at `260a1899`. `nix build .#default` builds.
 - The NixOS VM test (`nix build .#checks.x86_64-linux.vm`, the edge plus 2 bot processes on Postgres against the smoke fake) passes under TCG emulation (no KVM here; about 4 minutes). Every subtest passed, including the heartbeat ping. The shard closes (1006) at the end come from the smoke fake exiting after its check, as the test expects. One log change: "Gateway through the edge" is now logged once the edge has started the shards, which can be after "Ready". Before, it was logged at the edge's hello.
-- The new code was compared against `main` with no F2 changes: F2 hadn't merged to `main` at `260a1899` or by the end of this task.
+- `main` merged at `609d969b` (F2: per-process settings caches, `Database.forget` on GuildState left/joined), with no conflicts. Checks on the merge (`7243cf8d`): SQLite 119 files, 1,148 passed, 1 skipped; Postgres 16 119 files, 1,149 passed, 1 skipped; lint, knip and format:check clean.
 
 ## Follow-ups for D3
 
