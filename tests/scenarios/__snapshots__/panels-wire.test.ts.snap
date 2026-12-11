@@ -52,7 +52,7 @@ exports[`panels on the wire > role buttons > forged role ids, and taking a role 
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:info:<id>> Removed role <@&<guild:test guild>>. Press the button again to undo.",
+        "content": "<:failure:<id>> There was an error giving you the role <@&<guild:test guild>>",
         "flags": 64,
       },
       "type": 4,
@@ -78,7 +78,7 @@ exports[`panels on the wire > role buttons > forged role ids, and taking a role 
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:failure:<id>> There was an error giving you the role <@&nope>",
+        "content": "<:error:<id>> This button is no longer active.",
         "flags": 64,
       },
       "type": 4,
@@ -91,7 +91,7 @@ exports[`panels on the wire > role buttons > forged role ids, and taking a role 
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:failure:<id>> There was an error giving you the role <@&undefined>",
+        "content": "<:error:<id>> This button is no longer active.",
         "flags": 64,
       },
       "type": 4,
@@ -116,10 +116,7 @@ exports[`panels on the wire > role buttons > forged role ids, and taking a role 
 
 exports[`panels on the wire > role buttons > forged role ids, and taking a role away when the bot can't 2`] = `
 [
-  "/guilds/<guild:test guild>/members/<user:alice>/roles/<role:theirs>",
-  "/guilds/<guild:test guild>/members/<user:alice>/roles/<guild:test guild>",
   "/guilds/<guild:test guild>/members/<user:alice>/roles/<role:high>",
-  "/guilds/<guild:test guild>/members/<user:alice>/roles/nope",
   "/guilds/<guild:test guild>/members/<user:bob>/roles/<role:high>",
 ]
 `;
@@ -185,11 +182,21 @@ More info\\: - Roles: \`ip!help /arg/role\` — Give a role by mentioning it, by
       "allowed_mentions": {
         "parse": [],
       },
-      "content": "<@<user:owner>>, <:error:<id>> I need the Manage Roles permission to do that.
-
-More info\\: - Permissions: \`ip!help /errors/perm\` — Fixing missing permissions and role order
-
-> More Info: <https://interpunct.info/errors/ourperms/manage-roles>",
+      "components": [
+        {
+          "components": [
+            {
+              "custom_id": "GRANTROLE|<role:cool>",
+              "label": "x",
+              "style": 1,
+              "type": 2,
+            },
+          ],
+          "type": 1,
+        },
+      ],
+      "content": "​",
+      "embeds": [],
     },
     "route": "POST /channels/:channel_id/messages",
   },
@@ -240,7 +247,7 @@ exports[`panels on the wire > role buttons > old confirmation buttons have expir
 ]
 `;
 
-exports[`panels on the wire > slash forms > /panel new, edit, send; /button role; /give 1`] = `
+exports[`panels on the wire > slash forms > /panel new, edit, send; /button role; /give (gone) 1`] = `
 [
   {
     "body": {
@@ -495,7 +502,7 @@ exports[`panels on the wire > slash forms > /panel new, edit, send; /button role
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:<id>> A response is not needed right now. Use this command only if you are prompted.",
+        "content": "<:error:<id>> Unsupported interaction / This command should not exist.",
         "flags": 64,
       },
       "type": 4,
@@ -508,7 +515,7 @@ exports[`panels on the wire > slash forms > /panel new, edit, send; /button role
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:<id>> This command needs an emoji or an emoji id.",
+        "content": "<:error:<id>> Unsupported interaction / This command should not exist.",
         "flags": 64,
       },
       "type": 4,
@@ -521,220 +528,10 @@ exports[`panels on the wire > slash forms > /panel new, edit, send; /button role
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:<id>> A response is not needed right now. Use this command only if you are prompted.",
+        "content": "<:error:<id>> Unsupported interaction / This command should not exist.",
         "flags": 64,
       },
       "type": 4,
-    },
-    "route": "POST /interactions callback",
-  },
-]
-`;
-
-exports[`panels on the wire > slash forms > a prompt answered with /give role 1`] = `
-[
-  {
-    "body": {
-      "allowed_mentions": {
-        "parse": [],
-      },
-      "components": [
-        {
-          "components": [
-            {
-              "custom_id": "PANL:3:BACK",
-              "label": "🖫 Save",
-              "style": 3,
-              "type": 2,
-            },
-            {
-              "custom_id": "PANL:3:ACTION,nothing",
-              "label": "Nothing",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "PANL:3:ACTION,role",
-              "label": "Role",
-              "style": 1,
-              "type": 2,
-            },
-            {
-              "custom_id": "PANL:3:ACTION,link",
-              "label": "Link",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "PANL:3:ACTION_more",
-              "label": "▸ More",
-              "style": 2,
-              "type": 2,
-            },
-          ],
-          "type": 1,
-        },
-        {
-          "components": [
-            {
-              "custom_id": "NONE",
-              "disabled": true,
-              "label": "Role:",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "PANL:3:SHOW_ROLE",
-              "label": "@cool",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "PANL:3:SET_ROLE",
-              "label": "🖉 Edit",
-              "style": 2,
-              "type": 2,
-            },
-          ],
-          "type": 1,
-        },
-      ],
-      "content": "​",
-      "embeds": [],
-    },
-    "route": "PATCH /webhooks @original",
-  },
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "content": "✓ Set.",
-        "flags": 64,
-      },
-      "type": 4,
-    },
-    "route": "POST /interactions callback",
-  },
-]
-`;
-
-exports[`panels on the wire > the panel editor > KNOWN BUG: a text box opened before a restart has expired (the editor's buttons work) 1`] = `
-[
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "content": "× Modal expired.",
-        "flags": 64,
-      },
-      "type": 4,
-    },
-    "route": "POST /interactions callback",
-  },
-  {
-    "body": {
-      "data": {
-        "components": [
-          {
-            "components": [
-              {
-                "custom_id": "value",
-                "label": "Text",
-                "max_length": 2000,
-                "min_length": 0,
-                "placeholder": "",
-                "required": true,
-                "style": 2,
-                "type": 4,
-                "value": "",
-              },
-            ],
-            "type": 1,
-          },
-        ],
-        "custom_id": "<modal>",
-        "title": "Text Input",
-      },
-      "type": 9,
-    },
-    "route": "POST /interactions callback",
-  },
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "components": [
-          {
-            "components": [
-              {
-                "custom_id": "NONE",
-                "disabled": true,
-                "label": "Content:",
-                "style": 2,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:1:show_content",
-                "disabled": false,
-                "label": "17/2000 characters",
-                "style": 2,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:1:SET_CONTENT",
-                "label": "🖉 Edit",
-                "style": 2,
-                "type": 2,
-              },
-            ],
-            "type": 1,
-          },
-          {
-            "components": [
-              {
-                "custom_id": "NONE",
-                "disabled": true,
-                "label": "Buttons:",
-                "style": 2,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:1:EDIT_BUTTONS",
-                "label": "🖉 Edit",
-                "style": 1,
-                "type": 2,
-              },
-            ],
-            "type": 1,
-          },
-          {
-            "components": [
-              {
-                "custom_id": "PANL:1:SAVE",
-                "label": "🖫 Save Panel",
-                "style": 3,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:1:PREVIEW",
-                "label": "👁 Preview",
-                "style": 1,
-                "type": 2,
-              },
-            ],
-            "type": 1,
-          },
-        ],
-        "content": "​",
-        "embeds": [],
-      },
-      "type": 7,
     },
     "route": "POST /interactions callback",
   },
@@ -901,6 +698,189 @@ exports[`panels on the wire > the panel editor > KNOWN BUG: editpanel and sendpa
       "embeds": [],
     },
     "route": "POST /channels/:channel_id/messages",
+  },
+]
+`;
+
+exports[`panels on the wire > the panel editor > a text box opened before a restart still works 1`] = `
+[
+  {
+    "body": {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "components": [
+          {
+            "components": [
+              {
+                "custom_id": "NONE",
+                "disabled": true,
+                "label": "Content:",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:1:show_content",
+                "disabled": false,
+                "label": "17/2000 characters",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:1:SET_CONTENT",
+                "label": "🖉 Edit",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "components": [
+              {
+                "custom_id": "NONE",
+                "disabled": true,
+                "label": "Buttons:",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:1:EDIT_BUTTONS",
+                "label": "🖉 Edit",
+                "style": 1,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "components": [
+              {
+                "custom_id": "PANL:1:SAVE",
+                "label": "🖫 Save Panel",
+                "style": 3,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:1:PREVIEW",
+                "label": "👁 Preview",
+                "style": 1,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+        ],
+        "content": "​",
+        "embeds": [],
+      },
+      "type": 7,
+    },
+    "route": "POST /interactions callback",
+  },
+  {
+    "body": {
+      "data": {
+        "components": [
+          {
+            "components": [
+              {
+                "custom_id": "value",
+                "label": "Text",
+                "max_length": 2000,
+                "min_length": 0,
+                "placeholder": "",
+                "required": true,
+                "style": 2,
+                "type": 4,
+                "value": "after the restart",
+              },
+            ],
+            "type": 1,
+          },
+        ],
+        "custom_id": "<modal>",
+        "title": "Text Input",
+      },
+      "type": 9,
+    },
+    "route": "POST /interactions callback",
+  },
+  {
+    "body": {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "components": [
+          {
+            "components": [
+              {
+                "custom_id": "NONE",
+                "disabled": true,
+                "label": "Content:",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:2:show_content",
+                "disabled": false,
+                "label": "17/2000 characters",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:2:SET_CONTENT",
+                "label": "🖉 Edit",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "components": [
+              {
+                "custom_id": "NONE",
+                "disabled": true,
+                "label": "Buttons:",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:2:EDIT_BUTTONS",
+                "label": "🖉 Edit",
+                "style": 1,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "components": [
+              {
+                "custom_id": "PANL:2:SAVE",
+                "label": "🖫 Save Panel",
+                "style": 3,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:2:PREVIEW",
+                "label": "👁 Preview",
+                "style": 1,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+        ],
+        "content": "​",
+        "embeds": [],
+      },
+      "type": 7,
+    },
+    "route": "POST /interactions callback",
   },
 ]
 `;
@@ -8887,1029 +8867,6 @@ exports[`panels on the wire > the panel editor > previews and sends with roles t
 ]
 `;
 
-exports[`panels on the wire > the panel editor > role and emoji prompts (giverole, giveemoji) 1`] = `
-[
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "components": [
-          {
-            "components": [
-              {
-                "custom_id": "PANL:1:*RELOAD*",
-                "label": "Cancel",
-                "style": 1,
-                "type": 2,
-              },
-            ],
-            "type": 1,
-          },
-        ],
-        "content": "Please type <:slash:<id>>\`/give emoji\` or \`ip!giveemoji {Emoji or emoji id}\`",
-        "embeds": [],
-      },
-      "type": 7,
-    },
-    "route": "POST /interactions callback",
-  },
-  {
-    "body": {
-      "allowed_mentions": {
-        "parse": [],
-      },
-      "content": "<@<user:owner>>, <:error:<id>> This command needs an emoji or an emoji id.",
-    },
-    "route": "POST /channels/:channel_id/messages",
-  },
-  {
-    "body": {
-      "allowed_mentions": {
-        "parse": [],
-      },
-      "components": [
-        {
-          "components": [
-            {
-              "custom_id": "NONE",
-              "disabled": true,
-              "label": "Preview:",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "PANL:2:PREVIEW_CLICK",
-              "disabled": false,
-              "emoji": {
-                "animated": false,
-                "id": "<id>",
-                "name": "a",
-              },
-              "label": "Button",
-              "style": 2,
-              "type": 2,
-            },
-          ],
-          "type": 1,
-        },
-        {
-          "components": [
-            {
-              "custom_id": "NONE",
-              "disabled": true,
-              "label": "Label:",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "PANL:2:SET_TEXT",
-              "label": "Set Text",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "PANL:2:CLR_TEXT",
-              "label": "Clear Text",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "PANL:2:SET_EMOJI",
-              "label": "Set Emoji",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "PANL:2:CLR_EMOJI",
-              "label": "Clear Emoji",
-              "style": 2,
-              "type": 2,
-            },
-          ],
-          "type": 1,
-        },
-        {
-          "components": [
-            {
-              "custom_id": "NONE",
-              "disabled": true,
-              "label": "Color:",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "PANL:2:SETCOL,primary",
-              "label": "Blurple",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "PANL:2:SETCOL,secondary",
-              "label": "Gray",
-              "style": 1,
-              "type": 2,
-            },
-            {
-              "custom_id": "PANL:2:SETCOL,accept",
-              "label": "Green",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "PANL:2:SETCOL,deny",
-              "label": "Red",
-              "style": 2,
-              "type": 2,
-            },
-          ],
-          "type": 1,
-        },
-        {
-          "components": [
-            {
-              "custom_id": "NONE",
-              "disabled": true,
-              "label": "Action:",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "PANL:2:ACTION,nothing",
-              "label": "Nothing",
-              "style": 1,
-              "type": 2,
-            },
-            {
-              "custom_id": "PANL:2:ACTION,role",
-              "label": "Role",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "PANL:2:ACTION,link",
-              "label": "Link",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "PANL:2:ACTION_more",
-              "label": "▸ More",
-              "style": 2,
-              "type": 2,
-            },
-          ],
-          "type": 1,
-        },
-        {
-          "components": [
-            {
-              "custom_id": "PANL:2:SAVE",
-              "label": "🖫 Save",
-              "style": 3,
-              "type": 2,
-            },
-            {
-              "custom_id": "PANL:2:DELETE",
-              "label": "🗑 Delete",
-              "style": 4,
-              "type": 2,
-            },
-          ],
-          "type": 1,
-        },
-      ],
-      "content": "​",
-      "embeds": [],
-    },
-    "route": "PATCH /webhooks @original",
-  },
-  {
-    "body": {
-      "allowed_mentions": {
-        "parse": [],
-      },
-      "content": "<@<user:owner>>, <:success:<id>> ✓ Set.
-<:info:<id>> The emoji will only display when you preview or send this panel due to Discord API issues.",
-    },
-    "route": "POST /channels/:channel_id/messages",
-  },
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "components": [
-          {
-            "components": [
-              {
-                "custom_id": "NONE",
-                "disabled": true,
-                "label": "Preview:",
-                "style": 2,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:3:PREVIEW_CLICK",
-                "disabled": false,
-                "label": "Button",
-                "style": 2,
-                "type": 2,
-              },
-            ],
-            "type": 1,
-          },
-          {
-            "components": [
-              {
-                "custom_id": "NONE",
-                "disabled": true,
-                "label": "Label:",
-                "style": 2,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:3:SET_TEXT",
-                "label": "Set Text",
-                "style": 2,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:3:CLR_TEXT",
-                "label": "Clear Text",
-                "style": 2,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:3:SET_EMOJI",
-                "label": "Set Emoji",
-                "style": 2,
-                "type": 2,
-              },
-            ],
-            "type": 1,
-          },
-          {
-            "components": [
-              {
-                "custom_id": "NONE",
-                "disabled": true,
-                "label": "Color:",
-                "style": 2,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:3:SETCOL,primary",
-                "label": "Blurple",
-                "style": 2,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:3:SETCOL,secondary",
-                "label": "Gray",
-                "style": 1,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:3:SETCOL,accept",
-                "label": "Green",
-                "style": 2,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:3:SETCOL,deny",
-                "label": "Red",
-                "style": 2,
-                "type": 2,
-              },
-            ],
-            "type": 1,
-          },
-          {
-            "components": [
-              {
-                "custom_id": "NONE",
-                "disabled": true,
-                "label": "Action:",
-                "style": 2,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:3:ACTION,nothing",
-                "label": "Nothing",
-                "style": 1,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:3:ACTION,role",
-                "label": "Role",
-                "style": 2,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:3:ACTION,link",
-                "label": "Link",
-                "style": 2,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:3:ACTION_more",
-                "label": "▸ More",
-                "style": 2,
-                "type": 2,
-              },
-            ],
-            "type": 1,
-          },
-          {
-            "components": [
-              {
-                "custom_id": "PANL:3:SAVE",
-                "label": "🖫 Save",
-                "style": 3,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:3:DELETE",
-                "label": "🗑 Delete",
-                "style": 4,
-                "type": 2,
-              },
-            ],
-            "type": 1,
-          },
-        ],
-        "content": "​",
-        "embeds": [],
-      },
-      "type": 7,
-    },
-    "route": "POST /interactions callback",
-  },
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "components": [
-          {
-            "components": [
-              {
-                "custom_id": "PANL:4:BACK",
-                "label": "🖫 Save",
-                "style": 3,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:4:ACTION,nothing",
-                "label": "Nothing",
-                "style": 2,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:4:ACTION,role",
-                "label": "Role",
-                "style": 1,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:4:ACTION,link",
-                "label": "Link",
-                "style": 2,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:4:ACTION_more",
-                "label": "▸ More",
-                "style": 2,
-                "type": 2,
-              },
-            ],
-            "type": 1,
-          },
-          {
-            "components": [
-              {
-                "custom_id": "NONE",
-                "disabled": true,
-                "label": "Role:",
-                "style": 2,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:4:SET_ROLE",
-                "label": "🖉 Edit",
-                "style": 1,
-                "type": 2,
-              },
-            ],
-            "type": 1,
-          },
-        ],
-        "content": "​",
-        "embeds": [],
-      },
-      "type": 7,
-    },
-    "route": "POST /interactions callback",
-  },
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "components": [
-          {
-            "components": [
-              {
-                "custom_id": "PANL:4:*RELOAD*",
-                "label": "Cancel",
-                "style": 1,
-                "type": 2,
-              },
-            ],
-            "type": 1,
-          },
-        ],
-        "content": "Please type <:slash:<id>>\`/give role\` or \`ip!giverole {Role name or id}\`",
-        "embeds": [],
-      },
-      "type": 7,
-    },
-    "route": "POST /interactions callback",
-  },
-  {
-    "body": {
-      "allowed_mentions": {
-        "parse": [],
-      },
-      "content": "<@<user:owner>>, <:error:<id>> I do not have permission to give people <@&<role:high>>.
-I need permission to Manage Roles and my highest role must be above <@&<role:high>>.",
-    },
-    "route": "POST /channels/:channel_id/messages",
-  },
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "components": [
-          {
-            "components": [
-              {
-                "custom_id": "PANL:5:BACK",
-                "label": "🖫 Save",
-                "style": 3,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:5:ACTION,nothing",
-                "label": "Nothing",
-                "style": 2,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:5:ACTION,role",
-                "label": "Role",
-                "style": 1,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:5:ACTION,link",
-                "label": "Link",
-                "style": 2,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:5:ACTION_more",
-                "label": "▸ More",
-                "style": 2,
-                "type": 2,
-              },
-            ],
-            "type": 1,
-          },
-          {
-            "components": [
-              {
-                "custom_id": "NONE",
-                "disabled": true,
-                "label": "Role:",
-                "style": 2,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:5:SET_ROLE",
-                "label": "🖉 Edit",
-                "style": 1,
-                "type": 2,
-              },
-            ],
-            "type": 1,
-          },
-        ],
-        "content": "​",
-        "embeds": [],
-      },
-      "type": 7,
-    },
-    "route": "POST /interactions callback",
-  },
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "components": [
-          {
-            "components": [
-              {
-                "custom_id": "PANL:5:*RELOAD*",
-                "label": "Cancel",
-                "style": 1,
-                "type": 2,
-              },
-            ],
-            "type": 1,
-          },
-        ],
-        "content": "Please type <:slash:<id>>\`/give role\` or \`ip!giverole {Role name or id}\`",
-        "embeds": [],
-      },
-      "type": 7,
-    },
-    "route": "POST /interactions callback",
-  },
-  {
-    "body": {
-      "allowed_mentions": {
-        "parse": [],
-      },
-      "components": [
-        {
-          "components": [
-            {
-              "custom_id": "PANL:6:BACK",
-              "label": "🖫 Save",
-              "style": 3,
-              "type": 2,
-            },
-            {
-              "custom_id": "PANL:6:ACTION,nothing",
-              "label": "Nothing",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "PANL:6:ACTION,role",
-              "label": "Role",
-              "style": 1,
-              "type": 2,
-            },
-            {
-              "custom_id": "PANL:6:ACTION,link",
-              "label": "Link",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "PANL:6:ACTION_more",
-              "label": "▸ More",
-              "style": 2,
-              "type": 2,
-            },
-          ],
-          "type": 1,
-        },
-        {
-          "components": [
-            {
-              "custom_id": "NONE",
-              "disabled": true,
-              "label": "Role:",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "PANL:6:SHOW_ROLE",
-              "label": "@cool",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "PANL:6:SET_ROLE",
-              "label": "🖉 Edit",
-              "style": 2,
-              "type": 2,
-            },
-          ],
-          "type": 1,
-        },
-      ],
-      "content": "​",
-      "embeds": [],
-    },
-    "route": "PATCH /webhooks @original",
-  },
-  {
-    "body": {
-      "allowed_mentions": {
-        "parse": [],
-      },
-      "content": "<@<user:owner>>, <:success:<id>> ✓ Set.",
-    },
-    "route": "POST /channels/:channel_id/messages",
-  },
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "content": "<@&<role:cool>>",
-        "embeds": [],
-        "flags": 64,
-      },
-      "type": 4,
-    },
-    "route": "POST /interactions callback",
-  },
-  {
-    "body": {
-      "allowed_mentions": {
-        "parse": [],
-      },
-      "components": [
-        {
-          "components": [
-            {
-              "custom_id": "NONE",
-              "disabled": true,
-              "label": "Content:",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "PANL:0:SET_CONTENT",
-              "label": "🖉 Edit",
-              "style": 1,
-              "type": 2,
-            },
-          ],
-          "type": 1,
-        },
-        {
-          "components": [
-            {
-              "custom_id": "NONE",
-              "disabled": true,
-              "label": "Buttons:",
-              "style": 2,
-              "type": 2,
-            },
-            {
-              "custom_id": "PANL:0:EDIT_BUTTONS",
-              "label": "🖉 Edit",
-              "style": 1,
-              "type": 2,
-            },
-          ],
-          "type": 1,
-        },
-        {
-          "components": [
-            {
-              "custom_id": "PANL:0:SAVE",
-              "label": "🖫 Save Panel",
-              "style": 3,
-              "type": 2,
-            },
-            {
-              "custom_id": "PANL:0:PREVIEW",
-              "label": "👁 Preview",
-              "style": 1,
-              "type": 2,
-            },
-          ],
-          "type": 1,
-        },
-      ],
-      "content": "​",
-      "embeds": [],
-    },
-    "route": "POST /channels/:channel_id/messages",
-  },
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "components": [
-          {
-            "components": [
-              {
-                "custom_id": "NONE",
-                "disabled": true,
-                "label": "Preview:",
-                "style": 2,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:1:PREVIEW_CLICK",
-                "disabled": false,
-                "label": "Button",
-                "style": 2,
-                "type": 2,
-              },
-            ],
-            "type": 1,
-          },
-          {
-            "components": [
-              {
-                "custom_id": "NONE",
-                "disabled": true,
-                "label": "Label:",
-                "style": 2,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:1:SET_TEXT",
-                "label": "Set Text",
-                "style": 2,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:1:CLR_TEXT",
-                "label": "Clear Text",
-                "style": 2,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:1:SET_EMOJI",
-                "label": "Set Emoji",
-                "style": 2,
-                "type": 2,
-              },
-            ],
-            "type": 1,
-          },
-          {
-            "components": [
-              {
-                "custom_id": "NONE",
-                "disabled": true,
-                "label": "Color:",
-                "style": 2,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:1:SETCOL,primary",
-                "label": "Blurple",
-                "style": 2,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:1:SETCOL,secondary",
-                "label": "Gray",
-                "style": 1,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:1:SETCOL,accept",
-                "label": "Green",
-                "style": 2,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:1:SETCOL,deny",
-                "label": "Red",
-                "style": 2,
-                "type": 2,
-              },
-            ],
-            "type": 1,
-          },
-          {
-            "components": [
-              {
-                "custom_id": "NONE",
-                "disabled": true,
-                "label": "Action:",
-                "style": 2,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:1:ACTION,nothing",
-                "label": "Nothing",
-                "style": 1,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:1:ACTION,role",
-                "label": "Role",
-                "style": 2,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:1:ACTION,link",
-                "label": "Link",
-                "style": 2,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:1:ACTION_more",
-                "label": "▸ More",
-                "style": 2,
-                "type": 2,
-              },
-            ],
-            "type": 1,
-          },
-          {
-            "components": [
-              {
-                "custom_id": "PANL:1:SAVE",
-                "label": "🖫 Save",
-                "style": 3,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:1:DELETE",
-                "label": "🗑 Delete",
-                "style": 4,
-                "type": 2,
-              },
-            ],
-            "type": 1,
-          },
-        ],
-        "content": "​",
-        "embeds": [],
-      },
-      "type": 7,
-    },
-    "route": "POST /interactions callback",
-  },
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "components": [
-          {
-            "components": [
-              {
-                "custom_id": "PANL:2:BACK",
-                "label": "🖫 Save",
-                "style": 3,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:2:ACTION,nothing",
-                "label": "Nothing",
-                "style": 2,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:2:ACTION,role",
-                "label": "Role",
-                "style": 1,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:2:ACTION,link",
-                "label": "Link",
-                "style": 2,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:2:ACTION_more",
-                "label": "▸ More",
-                "style": 2,
-                "type": 2,
-              },
-            ],
-            "type": 1,
-          },
-          {
-            "components": [
-              {
-                "custom_id": "NONE",
-                "disabled": true,
-                "label": "Role:",
-                "style": 2,
-                "type": 2,
-              },
-              {
-                "custom_id": "PANL:2:SET_ROLE",
-                "label": "🖉 Edit",
-                "style": 1,
-                "type": 2,
-              },
-            ],
-            "type": 1,
-          },
-        ],
-        "content": "​",
-        "embeds": [],
-      },
-      "type": 7,
-    },
-    "route": "POST /interactions callback",
-  },
-  {
-    "body": {
-      "data": {
-        "allowed_mentions": {
-          "parse": [],
-        },
-        "components": [
-          {
-            "components": [
-              {
-                "custom_id": "PANL:2:*RELOAD*",
-                "label": "Cancel",
-                "style": 1,
-                "type": 2,
-              },
-            ],
-            "type": 1,
-          },
-        ],
-        "content": "Please type <:slash:<id>>\`/give role\` or \`ip!giverole {Role name or id}\`",
-        "embeds": [],
-      },
-      "type": 7,
-    },
-    "route": "POST /interactions callback",
-  },
-  {
-    "body": {
-      "allowed_mentions": {
-        "parse": [],
-      },
-      "content": "<@<user:mod>>, <:error:<id>> You do not have permission to give people <@&<role:high>>.
-You need permission to Manage Roles and your highest role must be above <@&<role:high>>.",
-    },
-    "route": "POST /channels/:channel_id/messages",
-  },
-  {
-    "body": {
-      "allowed_mentions": {
-        "parse": [],
-      },
-      "content": "<@<user:owner>>, <:error:<id>> A response is not needed right now. Use this command only if you are prompted.",
-    },
-    "route": "POST /channels/:channel_id/messages",
-  },
-  {
-    "body": {
-      "allowed_mentions": {
-        "parse": [],
-      },
-      "content": "<@<user:owner>>, <:error:<id>> A response is not needed right now. Use this command only if you are prompted.",
-    },
-    "route": "POST /channels/:channel_id/messages",
-  },
-  {
-    "body": {
-      "allowed_mentions": {
-        "parse": [],
-      },
-      "content": "<@<user:owner>>, <:error:<id>> Usage: givetext {text}",
-    },
-    "route": "POST /channels/:channel_id/messages",
-  },
-  {
-    "body": {
-      "allowed_mentions": {
-        "parse": [],
-      },
-      "content": "<@<user:owner>>, <:error:<id>> A response is not needed right now. Use this command only if you are prompted.",
-    },
-    "route": "POST /channels/:channel_id/messages",
-  },
-  {
-    "body": {
-      "allowed_mentions": {
-        "parse": [],
-      },
-      "content": "<@<user:owner>>, <:error:<id>> This command needs an emoji or an emoji id",
-    },
-    "route": "POST /channels/:channel_id/messages",
-  },
-]
-`;
-
 exports[`panels on the wire > the panel editor > saving: yourself, the server, overwriting, a server command 1`] = `
 [
   {
@@ -11736,6 +10693,908 @@ exports[`panels on the wire > the panel editor > text commands in DMs and with f
       "allowed_mentions": {
         "parse": [],
       },
+      "content": "<@<user:alice>>, <:error:<id>> This command cannot be used in a PM",
+    },
+    "route": "POST /channels/:channel_id/messages",
+  },
+  {
+    "body": {
+      "allowed_mentions": {
+        "parse": [],
+      },
+      "content": "<@<user:alice>>, <:error:<id>> This command cannot be used in a PM",
+    },
+    "route": "POST /channels/:channel_id/messages",
+  },
+  {
+    "body": {
+      "allowed_mentions": {
+        "parse": [],
+      },
+      "content": "<@<user:alice>>, <:error:<id>> This command cannot be used in a PM",
+    },
+    "route": "POST /channels/:channel_id/messages",
+  },
+  {
+    "body": {
+      "allowed_mentions": {
+        "parse": [],
+      },
+      "content": "<@<user:alice>>, <:error:<id>> This command cannot be used in a PM",
+    },
+    "route": "POST /channels/:channel_id/messages",
+  },
+  {
+    "body": {
+      "allowed_mentions": {
+        "parse": [],
+      },
+      "content": "<@<user:alice>>, <:error:<id>> The command \`giverole\` has been removed.
+
+The panel editor asks for text, roles and emoji itself now: press the button in the editor again.	
+> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+    },
+    "route": "POST /channels/:channel_id/messages",
+  },
+  {
+    "body": {
+      "allowed_mentions": {
+        "parse": [],
+      },
+      "content": "<@<user:owner>>, <:success:<id>> Fun is no longer allowed on this server.",
+    },
+    "route": "POST /channels/:channel_id/messages",
+  },
+  {
+    "body": {
+      "allowed_mentions": {
+        "parse": [],
+      },
+      "content": "<@<user:owner>>, <:error:<id>> Fun is not allowed on this server.",
+    },
+    "route": "POST /channels/:channel_id/messages",
+  },
+  {
+    "body": {
+      "allowed_mentions": {
+        "parse": [],
+      },
+      "content": "<@<user:owner>>, <:error:<id>> Fun is not allowed on this server.",
+    },
+    "route": "POST /channels/:channel_id/messages",
+  },
+  {
+    "body": {
+      "allowed_mentions": {
+        "parse": [],
+      },
+      "content": "<@<user:owner>>, <:error:<id>> Fun is not allowed on this server.",
+    },
+    "route": "POST /channels/:channel_id/messages",
+  },
+  {
+    "body": {
+      "allowed_mentions": {
+        "parse": [],
+      },
+      "content": "<@<user:owner>>, <:error:<id>> The command \`ip!giverole\` has been removed.
+
+The panel editor asks for text, roles and emoji itself now: press the button in the editor again.	
+> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+    },
+    "route": "POST /channels/:channel_id/messages",
+  },
+  {
+    "body": {
+      "allowed_mentions": {
+        "parse": [],
+      },
+      "content": "<@<user:owner>>, <:error:<id>> The command \`ip!giveemoji\` has been removed.
+
+The panel editor asks for text, roles and emoji itself now: press the button in the editor again.	
+> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+    },
+    "route": "POST /channels/:channel_id/messages",
+  },
+  {
+    "body": {
+      "allowed_mentions": {
+        "parse": [],
+      },
+      "content": "<@<user:owner>>, <:error:<id>> The command \`ip!givetext\` has been removed.
+
+The panel editor asks for text, roles and emoji itself now: press the button in the editor again.	
+> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+    },
+    "route": "POST /channels/:channel_id/messages",
+  },
+]
+`;
+
+exports[`panels on the wire > the panel editor > the role and emoji modals 1`] = `
+[
+  {
+    "body": {
+      "data": {
+        "components": [
+          {
+            "component": {
+              "custom_id": "emoji",
+              "max_length": 100,
+              "style": 1,
+              "type": 4,
+            },
+            "description": "An emoji from a server, or its ID",
+            "label": "Emoji",
+            "type": 18,
+          },
+        ],
+        "custom_id": "<modal>",
+        "title": "Button emoji",
+      },
+      "type": 9,
+    },
+    "route": "POST /interactions callback",
+  },
+  {
+    "body": {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:error:<id>> Give one emoji from a server, or its ID.",
+        "flags": 64,
+      },
+      "type": 4,
+    },
+    "route": "POST /interactions callback",
+  },
+  {
+    "body": {
+      "data": {
+        "components": [
+          {
+            "component": {
+              "custom_id": "emoji",
+              "max_length": 100,
+              "style": 1,
+              "type": 4,
+            },
+            "description": "An emoji from a server, or its ID",
+            "label": "Emoji",
+            "type": 18,
+          },
+        ],
+        "custom_id": "<modal>",
+        "title": "Button emoji",
+      },
+      "type": 9,
+    },
+    "route": "POST /interactions callback",
+  },
+  {
+    "body": {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:error:<id>> Give one emoji from a server, or its ID.",
+        "flags": 64,
+      },
+      "type": 4,
+    },
+    "route": "POST /interactions callback",
+  },
+  {
+    "body": {
+      "data": {
+        "components": [
+          {
+            "component": {
+              "custom_id": "emoji",
+              "max_length": 100,
+              "style": 1,
+              "type": 4,
+            },
+            "description": "An emoji from a server, or its ID",
+            "label": "Emoji",
+            "type": 18,
+          },
+        ],
+        "custom_id": "<modal>",
+        "title": "Button emoji",
+      },
+      "type": 9,
+    },
+    "route": "POST /interactions callback",
+  },
+  {
+    "body": {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "components": [
+          {
+            "components": [
+              {
+                "custom_id": "NONE",
+                "disabled": true,
+                "label": "Preview:",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:2:PREVIEW_CLICK",
+                "disabled": false,
+                "emoji": {
+                  "animated": false,
+                  "id": "<id>",
+                  "name": "a",
+                },
+                "label": "Button",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "components": [
+              {
+                "custom_id": "NONE",
+                "disabled": true,
+                "label": "Label:",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:2:SET_TEXT",
+                "label": "Set Text",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:2:CLR_TEXT",
+                "label": "Clear Text",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:2:SET_EMOJI",
+                "label": "Set Emoji",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:2:CLR_EMOJI",
+                "label": "Clear Emoji",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "components": [
+              {
+                "custom_id": "NONE",
+                "disabled": true,
+                "label": "Color:",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:2:SETCOL,primary",
+                "label": "Blurple",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:2:SETCOL,secondary",
+                "label": "Gray",
+                "style": 1,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:2:SETCOL,accept",
+                "label": "Green",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:2:SETCOL,deny",
+                "label": "Red",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "components": [
+              {
+                "custom_id": "NONE",
+                "disabled": true,
+                "label": "Action:",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:2:ACTION,nothing",
+                "label": "Nothing",
+                "style": 1,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:2:ACTION,role",
+                "label": "Role",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:2:ACTION,link",
+                "label": "Link",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:2:ACTION_more",
+                "label": "▸ More",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "components": [
+              {
+                "custom_id": "PANL:2:SAVE",
+                "label": "🖫 Save",
+                "style": 3,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:2:DELETE",
+                "label": "🗑 Delete",
+                "style": 4,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+        ],
+        "content": "​",
+        "embeds": [],
+      },
+      "type": 7,
+    },
+    "route": "POST /interactions callback",
+  },
+  {
+    "body": {
+      "allowed_mentions": {
+        "parse": [],
+      },
+      "content": "✓ Set.
+<:info:<id>> The emoji will only display when you preview or send this panel due to Discord API issues.",
+      "flags": 64,
+    },
+    "route": "POST /webhooks followup",
+  },
+  {
+    "body": {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "components": [
+          {
+            "components": [
+              {
+                "custom_id": "NONE",
+                "disabled": true,
+                "label": "Preview:",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:3:PREVIEW_CLICK",
+                "disabled": false,
+                "label": "Button",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "components": [
+              {
+                "custom_id": "NONE",
+                "disabled": true,
+                "label": "Label:",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:3:SET_TEXT",
+                "label": "Set Text",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:3:CLR_TEXT",
+                "label": "Clear Text",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:3:SET_EMOJI",
+                "label": "Set Emoji",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "components": [
+              {
+                "custom_id": "NONE",
+                "disabled": true,
+                "label": "Color:",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:3:SETCOL,primary",
+                "label": "Blurple",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:3:SETCOL,secondary",
+                "label": "Gray",
+                "style": 1,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:3:SETCOL,accept",
+                "label": "Green",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:3:SETCOL,deny",
+                "label": "Red",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "components": [
+              {
+                "custom_id": "NONE",
+                "disabled": true,
+                "label": "Action:",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:3:ACTION,nothing",
+                "label": "Nothing",
+                "style": 1,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:3:ACTION,role",
+                "label": "Role",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:3:ACTION,link",
+                "label": "Link",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:3:ACTION_more",
+                "label": "▸ More",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "components": [
+              {
+                "custom_id": "PANL:3:SAVE",
+                "label": "🖫 Save",
+                "style": 3,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:3:DELETE",
+                "label": "🗑 Delete",
+                "style": 4,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+        ],
+        "content": "​",
+        "embeds": [],
+      },
+      "type": 7,
+    },
+    "route": "POST /interactions callback",
+  },
+  {
+    "body": {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "components": [
+          {
+            "components": [
+              {
+                "custom_id": "PANL:4:BACK",
+                "label": "🖫 Save",
+                "style": 3,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:4:ACTION,nothing",
+                "label": "Nothing",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:4:ACTION,role",
+                "label": "Role",
+                "style": 1,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:4:ACTION,link",
+                "label": "Link",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:4:ACTION_more",
+                "label": "▸ More",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "components": [
+              {
+                "custom_id": "NONE",
+                "disabled": true,
+                "label": "Role:",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:4:SET_ROLE",
+                "label": "🖉 Edit",
+                "style": 1,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+        ],
+        "content": "​",
+        "embeds": [],
+      },
+      "type": 7,
+    },
+    "route": "POST /interactions callback",
+  },
+  {
+    "body": {
+      "data": {
+        "components": [
+          {
+            "component": {
+              "custom_id": "role",
+              "type": 6,
+            },
+            "description": "The role the button gives and takes away",
+            "label": "Role",
+            "type": 18,
+          },
+        ],
+        "custom_id": "<modal>",
+        "title": "Button role",
+      },
+      "type": 9,
+    },
+    "route": "POST /interactions callback",
+  },
+  {
+    "body": {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:error:<id>> I do not have permission to give people <@&<role:high>>.
+I need permission to Manage Roles and my highest role must be above <@&<role:high>>.",
+        "flags": 64,
+      },
+      "type": 4,
+    },
+    "route": "POST /interactions callback",
+  },
+  {
+    "body": {
+      "data": {
+        "components": [
+          {
+            "component": {
+              "custom_id": "role",
+              "type": 6,
+            },
+            "description": "The role the button gives and takes away",
+            "label": "Role",
+            "type": 18,
+          },
+        ],
+        "custom_id": "<modal>",
+        "title": "Button role",
+      },
+      "type": 9,
+    },
+    "route": "POST /interactions callback",
+  },
+  {
+    "body": {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:error:<id>> Choose a role from this server.",
+        "flags": 64,
+      },
+      "type": 4,
+    },
+    "route": "POST /interactions callback",
+  },
+  {
+    "body": {
+      "data": {
+        "components": [
+          {
+            "component": {
+              "custom_id": "role",
+              "type": 6,
+            },
+            "description": "The role the button gives and takes away",
+            "label": "Role",
+            "type": 18,
+          },
+        ],
+        "custom_id": "<modal>",
+        "title": "Button role",
+      },
+      "type": 9,
+    },
+    "route": "POST /interactions callback",
+  },
+  {
+    "body": {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:error:<id>> Choose a role from this server.",
+        "flags": 64,
+      },
+      "type": 4,
+    },
+    "route": "POST /interactions callback",
+  },
+  {
+    "body": {
+      "data": {
+        "components": [
+          {
+            "component": {
+              "custom_id": "role",
+              "type": 6,
+            },
+            "description": "The role the button gives and takes away",
+            "label": "Role",
+            "type": 18,
+          },
+        ],
+        "custom_id": "<modal>",
+        "title": "Button role",
+      },
+      "type": 9,
+    },
+    "route": "POST /interactions callback",
+  },
+  {
+    "body": {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "components": [
+          {
+            "components": [
+              {
+                "custom_id": "PANL:5:BACK",
+                "label": "🖫 Save",
+                "style": 3,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:5:ACTION,nothing",
+                "label": "Nothing",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:5:ACTION,role",
+                "label": "Role",
+                "style": 1,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:5:ACTION,link",
+                "label": "Link",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:5:ACTION_more",
+                "label": "▸ More",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "components": [
+              {
+                "custom_id": "NONE",
+                "disabled": true,
+                "label": "Role:",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:5:SHOW_ROLE",
+                "label": "@cool",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:5:SET_ROLE",
+                "label": "🖉 Edit",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+        ],
+        "content": "​",
+        "embeds": [],
+      },
+      "type": 7,
+    },
+    "route": "POST /interactions callback",
+  },
+  {
+    "body": {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<@&<role:cool>>",
+        "embeds": [],
+        "flags": 64,
+      },
+      "type": 4,
+    },
+    "route": "POST /interactions callback",
+  },
+  {
+    "body": {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "components": [
+          {
+            "components": [
+              {
+                "custom_id": "PANL:6:BACK",
+                "label": "🖫 Save",
+                "style": 3,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:6:ACTION,nothing",
+                "label": "Nothing",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:6:ACTION,role",
+                "label": "Role",
+                "style": 1,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:6:ACTION,link",
+                "label": "Link",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:6:ACTION_more",
+                "label": "▸ More",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "components": [
+              {
+                "custom_id": "NONE",
+                "disabled": true,
+                "label": "Role:",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:6:SHOW_ROLE",
+                "label": "@cool",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:6:SET_ROLE",
+                "label": "🖉 Edit",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+        ],
+        "content": "​",
+        "embeds": [],
+      },
+      "type": 7,
+    },
+    "route": "POST /interactions callback",
+  },
+  {
+    "body": {
+      "allowed_mentions": {
+        "parse": [],
+      },
       "components": [
         {
           "components": [
@@ -11798,13 +11657,269 @@ exports[`panels on the wire > the panel editor > text commands in DMs and with f
   },
   {
     "body": {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "components": [
+          {
+            "components": [
+              {
+                "custom_id": "NONE",
+                "disabled": true,
+                "label": "Preview:",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:1:PREVIEW_CLICK",
+                "disabled": false,
+                "label": "Button",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "components": [
+              {
+                "custom_id": "NONE",
+                "disabled": true,
+                "label": "Label:",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:1:SET_TEXT",
+                "label": "Set Text",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:1:CLR_TEXT",
+                "label": "Clear Text",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:1:SET_EMOJI",
+                "label": "Set Emoji",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "components": [
+              {
+                "custom_id": "NONE",
+                "disabled": true,
+                "label": "Color:",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:1:SETCOL,primary",
+                "label": "Blurple",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:1:SETCOL,secondary",
+                "label": "Gray",
+                "style": 1,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:1:SETCOL,accept",
+                "label": "Green",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:1:SETCOL,deny",
+                "label": "Red",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "components": [
+              {
+                "custom_id": "NONE",
+                "disabled": true,
+                "label": "Action:",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:1:ACTION,nothing",
+                "label": "Nothing",
+                "style": 1,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:1:ACTION,role",
+                "label": "Role",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:1:ACTION,link",
+                "label": "Link",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:1:ACTION_more",
+                "label": "▸ More",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "components": [
+              {
+                "custom_id": "PANL:1:SAVE",
+                "label": "🖫 Save",
+                "style": 3,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:1:DELETE",
+                "label": "🗑 Delete",
+                "style": 4,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+        ],
+        "content": "​",
+        "embeds": [],
+      },
+      "type": 7,
+    },
+    "route": "POST /interactions callback",
+  },
+  {
+    "body": {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "components": [
+          {
+            "components": [
+              {
+                "custom_id": "PANL:2:BACK",
+                "label": "🖫 Save",
+                "style": 3,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:2:ACTION,nothing",
+                "label": "Nothing",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:2:ACTION,role",
+                "label": "Role",
+                "style": 1,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:2:ACTION,link",
+                "label": "Link",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:2:ACTION_more",
+                "label": "▸ More",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "components": [
+              {
+                "custom_id": "NONE",
+                "disabled": true,
+                "label": "Role:",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "PANL:2:SET_ROLE",
+                "label": "🖉 Edit",
+                "style": 1,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+        ],
+        "content": "​",
+        "embeds": [],
+      },
+      "type": 7,
+    },
+    "route": "POST /interactions callback",
+  },
+  {
+    "body": {
+      "data": {
+        "components": [
+          {
+            "component": {
+              "custom_id": "role",
+              "type": 6,
+            },
+            "description": "The role the button gives and takes away",
+            "label": "Role",
+            "type": 18,
+          },
+        ],
+        "custom_id": "<modal>",
+        "title": "Button role",
+      },
+      "type": 9,
+    },
+    "route": "POST /interactions callback",
+  },
+  {
+    "body": {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:error:<id>> You do not have permission to give people <@&<role:high>>.
+You need permission to Manage Roles and your highest role must be above <@&<role:high>>.",
+        "flags": 64,
+      },
+      "type": 4,
+    },
+    "route": "POST /interactions callback",
+  },
+  {
+    "body": {
       "allowed_mentions": {
         "parse": [],
       },
-      "content": "<@<user:alice>>, <:error:<id>> An internal error occured while running this command.
-For help, ask on the support server with your error code \`<code>\`
-> **Support Server**: <https://interpunct.info/support>
-> **Error Code**: \`<code>\`",
+      "content": "<@<user:owner>>, <:error:<id>> The command \`ip!giverole\` has been removed.
+
+The panel editor asks for text, roles and emoji itself now: press the button in the editor again.	
+> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
     },
     "route": "POST /channels/:channel_id/messages",
   },
@@ -11813,10 +11928,10 @@ For help, ask on the support server with your error code \`<code>\`
       "allowed_mentions": {
         "parse": [],
       },
-      "content": "<@<user:alice>>, <:error:<id>> An internal error occured while running this command.
-For help, ask on the support server with your error code \`<code>\`
-> **Support Server**: <https://interpunct.info/support>
-> **Error Code**: \`<code>\`",
+      "content": "<@<user:owner>>, <:error:<id>> The command \`ip!givetext\` has been removed.
+
+The panel editor asks for text, roles and emoji itself now: press the button in the editor again.	
+> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
     },
     "route": "POST /channels/:channel_id/messages",
   },
@@ -11825,81 +11940,10 @@ For help, ask on the support server with your error code \`<code>\`
       "allowed_mentions": {
         "parse": [],
       },
-      "content": "<@<user:alice>>, <:error:<id>> This command cannot be used in a PM",
-    },
-    "route": "POST /channels/:channel_id/messages",
-  },
-  {
-    "body": {
-      "allowed_mentions": {
-        "parse": [],
-      },
-      "content": "<@<user:alice>>, <:error:<id>> This command cannot be used in PMs!
-> **Support Server**: <https://interpunct.info/support>
-> **About this Error**: <https://interpunct.info/command-cannot-be-used-in-pms>",
-    },
-    "route": "POST /channels/:channel_id/messages",
-  },
-  {
-    "body": {
-      "allowed_mentions": {
-        "parse": [],
-      },
-      "content": "<@<user:owner>>, <:success:<id>> Fun is no longer allowed on this server.",
-    },
-    "route": "POST /channels/:channel_id/messages",
-  },
-  {
-    "body": {
-      "allowed_mentions": {
-        "parse": [],
-      },
-      "content": "<@<user:owner>>, <:error:<id>> Fun is not allowed on this server.",
-    },
-    "route": "POST /channels/:channel_id/messages",
-  },
-  {
-    "body": {
-      "allowed_mentions": {
-        "parse": [],
-      },
-      "content": "<@<user:owner>>, <:error:<id>> Fun is not allowed on this server.",
-    },
-    "route": "POST /channels/:channel_id/messages",
-  },
-  {
-    "body": {
-      "allowed_mentions": {
-        "parse": [],
-      },
-      "content": "<@<user:owner>>, <:error:<id>> Fun is not allowed on this server.",
-    },
-    "route": "POST /channels/:channel_id/messages",
-  },
-  {
-    "body": {
-      "allowed_mentions": {
-        "parse": [],
-      },
-      "content": "<@<user:owner>>, <:error:<id>> Fun is not allowed on this server.",
-    },
-    "route": "POST /channels/:channel_id/messages",
-  },
-  {
-    "body": {
-      "allowed_mentions": {
-        "parse": [],
-      },
-      "content": "<@<user:owner>>, <:error:<id>> Fun is not allowed on this server.",
-    },
-    "route": "POST /channels/:channel_id/messages",
-  },
-  {
-    "body": {
-      "allowed_mentions": {
-        "parse": [],
-      },
-      "content": "<@<user:owner>>, <:error:<id>> Fun is not allowed on this server.",
+      "content": "<@<user:owner>>, <:error:<id>> The command \`ip!giveemoji\` has been removed.
+
+The panel editor asks for text, roles and emoji itself now: press the button in the editor again.	
+> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
     },
     "route": "POST /channels/:channel_id/messages",
   },

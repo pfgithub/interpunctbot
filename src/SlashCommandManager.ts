@@ -13,7 +13,6 @@ import {
 import { isDeepStrictEqual } from "node:util";
 import * as d from "discord-api-types/v10";
 import { registerFancylib } from "./fancy/fancyhmr";
-import { textinput_handlers } from "./commands/fun/buttongames/core";
 import { Routes } from "discord-api-types/v10";
 import { dgToPlain } from "./parseDiscordDG";
 import {
@@ -32,9 +31,6 @@ import { isFirstProcess } from "./transport/edge-client";
 import { framework } from "./bot/framework/runtime";
 import { rank } from "./slash/rank";
 import { quickrank } from "./slash/quickrank";
-import { button } from "./slash/button";
-import { panel } from "./slash/panel";
-import { give } from "./slash/give";
 
 type DistributiveOmit<T, K extends keyof any> = T extends any
 	? Omit<T, K>
@@ -825,19 +821,9 @@ async function do_handle_interaction(
 					);
 				return await modal_handler.handle(info, data.custom_id, value);
 			}
-			const handler = textinput_handlers.get(data.custom_id);
-			if (!handler) {
-				return await interaction_helper.replyHiddenHideCommand(
-					"× Modal expired.",
-				);
-			}
-			if (value == null) {
-				return await interaction_helper.replyHiddenHideCommand(
-					"× No value.",
-				);
-			}
-
-			return handler(value, info);
+			return await interaction_helper.replyHiddenHideCommand(
+				"× Modal expired.",
+			);
 		}
 	} else if (interaction.type !== d.InteractionType.ApplicationCommand) {
 		return await interaction_helper.replyHiddenHideCommand(
@@ -1001,9 +987,6 @@ const slash_command_router: SlashCommandRouter = {
 	// },
 	rank,
 	quickrank,
-	button,
-	panel,
-	give,
 };
 
 type ContextMenuCommand<T> = {

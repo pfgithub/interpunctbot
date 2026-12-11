@@ -131,6 +131,28 @@ describe("panels on the wire", () => {
 		return await t.discord.waitForInteractionResponse(ix);
 	}
 
+	/** Opens the labelled modal behind `name` and submits `fields`; returns the answer. */
+	async function ask(
+		msg: FakeMessage,
+		user: FakeUser,
+		name: string,
+		fields: Record<
+			string,
+			{ type: number; value?: string; values?: string[] }
+		>,
+	) {
+		const opened = await press(msg, user, name);
+		expect(opened.type).toBe(9);
+		const ix = t.discord.submitLabelledModal(
+			t.discord.channels.get(msg.channel_id)!,
+			user,
+			opened.data.custom_id,
+			fields,
+			{ message: msg },
+		);
+		return await t.discord.waitForInteractionResponse(ix);
+	}
+
 	describe("the panel editor", () => {
 		it("every editing screen", async () => {
 			const s = setup();
@@ -190,51 +212,58 @@ describe("panels on the wire", () => {
 			expect(wire(mark)).toMatchSnapshot();
 		});
 
-		it("role and emoji prompts (giverole, giveemoji)", async () => {
+		it("the role and emoji modals", async () => {
 			const s = setup();
+			const other = t.discord.createGuild();
+			const theirs = other.addRole("theirs");
+			t.discord.deliverGuild(other);
 			const ed = await text(s.general, s.owner, "ip!newpanel");
 			await press(ed, s.owner, "EDIT_BUTTONS");
 			const mark = t.discord.mark();
-			await press(ed, s.owner, "SET_EMOJI");
-			await text(s.general, s.owner, "ip!giveemoji nope");
-			await text(
-				s.general,
+			const emoji = (value: string) => ({ emoji: { type: 4, value } });
+			await ask(ed, s.owner, "SET_EMOJI", emoji("nope"));
+			await ask(
+				ed,
 				s.owner,
-				"ip!giveemoji <:a:123456789012345678>",
+				"SET_EMOJI",
+				emoji("<:a:1234567890123456> <:b:1234567890123457>"),
 			);
-			await settle();
+			await ask(
+				ed,
+				s.owner,
+				"SET_EMOJI",
+				emoji("<:a:123456789012345678>"),
+			);
 			await press(ed, s.owner, "CLR_EMOJI");
 			await press(ed, s.owner, "ACTION,role");
-			await press(ed, s.owner, "SET_ROLE");
-			// a role the bot can't give
-			await text(s.general, s.owner, "ip!giverole high");
-			await settle();
-			await press(ed, s.owner, "*RELOAD*");
-			await press(ed, s.owner, "SET_ROLE");
-			await text(s.general, s.owner, "ip!giverole cool");
-			await settle();
+			const role = (id: string) => ({ role: { type: 6, values: [id] } });
+			// a role the bot can't give, another server's, @everyone
+			for (const id of [s.high.id, theirs.id, s.guild.id])
+				await ask(ed, s.owner, "SET_ROLE", role(id));
+			await ask(ed, s.owner, "SET_ROLE", role(s.cool.id));
 			// anyone may see which role it is
 			await press(ed, s.alice, "SHOW_ROLE");
+			// the Cancel button of the old prompts draws the editor again
+			await click(
+				ed,
+				s.owner,
+				named(rowsOf(ed), "SHOW_ROLE").replace(
+					/SHOW_ROLE$/,
+					"*RELOAD*",
+				),
+			);
 			// the role of a member who can't give it
 			const mod = await text(s.general, s.mod, "ip!newpanel");
 			await press(mod, s.mod, "EDIT_BUTTONS");
 			await press(mod, s.mod, "ACTION,role");
-			await press(mod, s.mod, "SET_ROLE");
-			await text(s.general, s.mod, "ip!giverole high");
-			await settle();
-			// no prompt waiting
+			await ask(mod, s.mod, "SET_ROLE", role(s.high.id));
+			// the commands that answered the old prompts
 			await text(s.general, s.owner, "ip!giverole cool");
 			await text(s.general, s.owner, "ip!givetext hi");
-			await text(s.general, s.owner, "ip!givetext");
 			await text(
 				s.general,
 				s.owner,
 				"ip!giveemoji <:a:123456789012345678>",
-			);
-			await text(
-				s.general,
-				s.owner,
-				"ip!giveemoji <:a:123456789012345678> <:b:123456789012345679>",
 			);
 			expect(wire(mark)).toMatchSnapshot();
 		});
@@ -445,7 +474,7 @@ describe("panels on the wire", () => {
 			expect(wire(mark)).toMatchSnapshot();
 		});
 
-		it("KNOWN BUG: a text box opened before a restart has expired (the editor's buttons work)", async () => {
+		it("a text box opened before a restart still works", async () => {
 			const s = setup();
 			const ed = await text(s.general, s.owner, "ip!newpanel");
 			const opened = await press(ed, s.owner, "SET_CONTENT");
@@ -497,7 +526,7 @@ describe("panels on the wire", () => {
 	});
 
 	describe("slash forms", () => {
-		it("/panel new, edit, send; /button role; /give", async () => {
+		it("/panel new, edit, send; /button role; /give (gone)", async () => {
 			const s = setup();
 			const mark = t.discord.mark();
 			const run = async (
@@ -568,25 +597,6 @@ describe("panels on the wire", () => {
 					options: [{ type: 3, name: "text", value: "hi" }],
 				},
 			]);
-			expect(wire(mark)).toMatchSnapshot();
-		});
-
-		it("a prompt answered with /give role", async () => {
-			const s = setup();
-			const ed = await text(s.general, s.owner, "ip!newpanel");
-			await press(ed, s.owner, "EDIT_BUTTONS");
-			await press(ed, s.owner, "ACTION,role");
-			await press(ed, s.owner, "SET_ROLE");
-			const mark = t.discord.mark();
-			const ix = t.discord.slashCommand(s.general, s.owner, "give", [
-				{
-					type: 1,
-					name: "role",
-					options: [{ type: 8, name: "role", value: s.cool.id }],
-				},
-			]);
-			await t.discord.waitForInteractionResponse(ix);
-			await settle();
 			expect(wire(mark)).toMatchSnapshot();
 		});
 	});

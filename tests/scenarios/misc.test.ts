@@ -355,37 +355,15 @@ describe("misc commands", () => {
 			`);
 		});
 
-		it("givetext / giveemoji without a pending prompt; postmsg was removed", async () => {
+		it("givetext / giveemoji were removed (the panel editor asks itself); so was postmsg", async () => {
 			const s = setup();
-			expect(await run(s.general, s.member, "ip!givetext hello"))
-				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>, <:error:<id>> A response is not needed right now. Use this command only if you are prompted.",
-				]
-			`);
-			expect(await run(s.general, s.member, "ip!givetext"))
-				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>, <:error:<id>> Usage: givetext {text}",
-				]
-			`);
-			expect(await run(s.general, s.member, "ip!giveemoji nope"))
-				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>, <:error:<id>> This command needs an emoji or an emoji id.",
-				]
-			`);
-			expect(
-				await run(
-					s.general,
-					s.member,
-					"ip!giveemoji <:a:12345678901234567>",
-				),
-			).toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>, <:error:<id>> A response is not needed right now. Use this command only if you are prompted.",
-				]
-			`);
+			for (const cmd of ["givetext hello", "giveemoji nope"])
+				expect(await run(s.general, s.member, "ip!" + cmd)).toEqual([
+					`<@<user:member>>, <:error:<id>> The command \`ip!${cmd.split(" ")[0]}\` has been removed.
+
+The panel editor asks for text, roles and emoji itself now: press the button in the editor again.\t
+> Join the support server to complain if this removal affects you: <https://interpunct.info/support>`,
+				]);
 			// postmsg (a message-creator code for a long-text prompt) was removed with the codes
 			const [postmsg] = await run(s.general, s.member, "ip!postmsg");
 			expect(postmsg).toContain("not found");

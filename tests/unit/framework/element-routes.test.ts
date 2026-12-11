@@ -73,13 +73,12 @@ describe("element routes", () => {
 		);
 	});
 
-	it("a kind that isn't an element is left to the old code; bad parts are no longer active", async () => {
+	it("a kind that isn't an element, and bad parts, are no longer active", async () => {
 		const h = await setup();
-		expect(
-			h.fw.handleInteraction(press("OLD|1|PANL|0|x") as never, () => {
-				throw new Error("not asked");
-			}),
-		).toBe(false);
+		await h.handle(press("OLD|1|PANL|0|x"));
+		expect(lastContent(h)).toBe(
+			"<:error:508841130503438356> This button is no longer active.",
+		);
 		await h.handle(press("OLD|1|LCOUNT|x|x"));
 		expect(lastContent(h)).toBe(
 			"<:error:508841130503438356> This button is no longer active.",

@@ -918,6 +918,8 @@ describe("custom commands and quote lists", () => {
 				{
 				  "allowed_mentions": {
 				    "parse": [],
+				    "roles": [],
+				    "users": [],
 				  },
 				  "components": [
 				    {

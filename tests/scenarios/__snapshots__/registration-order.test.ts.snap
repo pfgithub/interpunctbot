@@ -101,6 +101,9 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/removed/autodelete bypass",
     "/help/removed/autodelete restrict",
     "/help/removed/channels spacing",
+    "/help/removed/giveemoji",
+    "/help/removed/giverole",
+    "/help/removed/givetext",
     "/help/removed/listroles",
     "/help/removed/settings listroles",
     "/help/removed/settings permreplacements",
@@ -121,9 +124,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/test/calculator",
     "/help/test/crash",
     "/help/test/error",
-    "/help/test/giveemoji",
-    "/help/test/giverole",
-    "/help/test/givetext",
     "/help/test/help2",
     "/help/test/spooky",
     "/help/test/success",
@@ -149,12 +149,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/viewmsgsource",
   ],
   "commands": [
-    "editpanel → editpanel /help/buttons/editpanel",
-    "giveemoji → giveemoji /help/test/giveemoji",
-    "giverole → giverole /help/test/giverole",
-    "givetext → givetext /help/test/givetext",
-    "grantrolebtn → grantrolebtn /help/buttons/grantrolebtn",
-    "newpanel → newpanel /help/buttons/newpanel",
     "quickrank add named → quickrank add named /help/quickrank/name",
     "quickrank add provides → quickrank add provides /help/quickrank/provides",
     "quickrank add reaction → quickrank add reaction /help/quickrank/reaction",
@@ -163,7 +157,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "quickrank remove role → quickrank remove role /help/quickrank/remove/role",
     "quickrank set role → quickrank set role /help/quickrank/role",
     "rank → rank /help/quickrank/rank",
-    "sendpanel → sendpanel /help/buttons/sendpanel",
   ],
   "docs": [
     "/404",
@@ -332,6 +325,9 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/removed/autodelete bypass",
     "/help/removed/autodelete restrict",
     "/help/removed/channels spacing",
+    "/help/removed/giveemoji",
+    "/help/removed/giverole",
+    "/help/removed/givetext",
     "/help/removed/listroles",
     "/help/removed/settings listroles",
     "/help/removed/settings permreplacements",
@@ -354,9 +350,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/test/calculator",
     "/help/test/crash",
     "/help/test/error",
-    "/help/test/giveemoji",
-    "/help/test/giverole",
-    "/help/test/givetext",
     "/help/test/help2",
     "/help/test/spooky",
     "/help/test/success",
@@ -408,12 +401,9 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "BSB",
     "GOI",
     "RPS",
+    "PANL",
   ],
-  "interactionHandlers": [
-    "CONFIRM",
-    "GAME",
-    "GRANTROLE",
-  ],
+  "interactionHandlers": [],
   "modalHandlers": [],
   "routes": [
     "CREATETICKET",
@@ -424,6 +414,8 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "NONE",
     "boo_btn",
     "TESTSAFEMODE",
+    "GRANTROLE",
+    "CONFIRM",
     "SENDMSG",
     "EDITMSG",
   ],
@@ -565,133 +557,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
               },
             ],
             "type": 2,
-          },
-        ],
-        "type": 1,
-      },
-    ],
-    [
-      "button",
-      {
-        "default_member_permissions": null,
-        "description": "create buttons",
-        "options": [
-          {
-            "default_member_permissions": null,
-            "description": "Create a button that, when clicked, gives people a role.",
-            "name": "role",
-            "options": [
-              {
-                "description": "Button text",
-                "name": "name",
-                "required": true,
-                "type": 3,
-              },
-              {
-                "description": "Role to give",
-                "name": "role",
-                "required": true,
-                "type": 8,
-              },
-            ],
-            "type": 1,
-          },
-        ],
-        "type": 1,
-      },
-    ],
-    [
-      "panel",
-      {
-        "default_member_permissions": null,
-        "description": "create button panels",
-        "options": [
-          {
-            "default_member_permissions": null,
-            "description": "Create a new button panel",
-            "name": "new",
-            "options": [],
-            "type": 1,
-          },
-          {
-            "default_member_permissions": null,
-            "description": "edit a button panel",
-            "name": "edit",
-            "options": [
-              {
-                "description": "Panel name",
-                "name": "name",
-                "required": false,
-                "type": 3,
-              },
-            ],
-            "type": 1,
-          },
-          {
-            "default_member_permissions": null,
-            "description": "Send a button panel",
-            "name": "send",
-            "options": [
-              {
-                "description": "Panel name",
-                "name": "name",
-                "required": false,
-                "type": 3,
-              },
-            ],
-            "type": 1,
-          },
-        ],
-        "type": 1,
-      },
-    ],
-    [
-      "give",
-      {
-        "default_member_permissions": null,
-        "description": "only use these when prompted",
-        "options": [
-          {
-            "default_member_permissions": null,
-            "description": "givetext",
-            "name": "text",
-            "options": [
-              {
-                "description": "Text",
-                "name": "text",
-                "required": true,
-                "type": 3,
-              },
-            ],
-            "type": 1,
-          },
-          {
-            "default_member_permissions": null,
-            "description": "giverole",
-            "name": "role",
-            "options": [
-              {
-                "description": "Role",
-                "name": "role",
-                "required": true,
-                "type": 8,
-              },
-            ],
-            "type": 1,
-          },
-          {
-            "default_member_permissions": null,
-            "description": "giveemoji",
-            "name": "emoji",
-            "options": [
-              {
-                "description": "Emoji",
-                "name": "emoji",
-                "required": true,
-                "type": 3,
-              },
-            ],
-            "type": 1,
           },
         ],
         "type": 1,
@@ -1423,6 +1288,77 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       },
     ],
     [
+      "panel",
+      {
+        "default_member_permissions": null,
+        "description": "create button panels",
+        "options": [
+          {
+            "description": "Create a new button panel",
+            "name": "new",
+            "options": [],
+            "type": 1,
+          },
+          {
+            "description": "edit a button panel",
+            "name": "edit",
+            "options": [
+              {
+                "description": "Panel name",
+                "name": "name",
+                "required": false,
+                "type": 3,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "description": "Send a button panel",
+            "name": "send",
+            "options": [
+              {
+                "description": "Panel name",
+                "name": "name",
+                "required": false,
+                "type": 3,
+              },
+            ],
+            "type": 1,
+          },
+        ],
+        "type": 1,
+      },
+    ],
+    [
+      "button",
+      {
+        "default_member_permissions": null,
+        "description": "create buttons",
+        "options": [
+          {
+            "description": "Create a button that, when clicked, gives people a role.",
+            "name": "role",
+            "options": [
+              {
+                "description": "Button text",
+                "name": "name",
+                "required": true,
+                "type": 3,
+              },
+              {
+                "description": "Role to give",
+                "name": "role",
+                "required": true,
+                "type": 8,
+              },
+            ],
+            "type": 1,
+          },
+        ],
+        "type": 1,
+      },
+    ],
+    [
       "msgs",
       {
         "default_member_permissions": null,
@@ -1714,6 +1650,22 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       "/play battleship",
     ],
     [
+      "newpanel",
+      "/panel new",
+    ],
+    [
+      "editpanel",
+      "/panel edit",
+    ],
+    [
+      "sendpanel",
+      "/panel send",
+    ],
+    [
+      "grantrolebtn",
+      "/button role",
+    ],
+    [
       "messages set welcome",
       "/msgs user_join set",
     ],
@@ -1780,34 +1732,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     [
       "quickrank set role",
       "/quickrank set role",
-    ],
-    [
-      "grantrolebtn",
-      "/button role",
-    ],
-    [
-      "newpanel",
-      "/panel new",
-    ],
-    [
-      "editpanel",
-      "/panel edit",
-    ],
-    [
-      "sendpanel",
-      "/panel send",
-    ],
-    [
-      "givetext",
-      "/give text",
-    ],
-    [
-      "giverole",
-      "/give role",
-    ],
-    [
-      "giveemoji",
-      "/give emoji",
     ],
   ],
   "subcommandWarnings": [],
