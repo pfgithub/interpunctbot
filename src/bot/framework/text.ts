@@ -139,6 +139,12 @@ class TextReplies {
 			case "error":
 				return await this.error(r.error.text);
 			case "defer":
+				// the text form of "thinking…", as Info.typing() was
+				await this.runtime.discord
+					.typing(this.msg.channelId)
+					.catch((e) =>
+						log.warn("text reply: typing failed", { err: e }),
+					);
 				return await this.send(await handlerResponse(r.later));
 			case "update":
 			case "modal":

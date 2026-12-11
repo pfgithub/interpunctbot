@@ -52,6 +52,8 @@ export function guildPayload(opts: {
 	}[];
 	botRoles?: string[];
 	botId?: string;
+	/** custom emoji ids */
+	emojis?: string[];
 }) {
 	return {
 		id: opts.id,
@@ -62,5 +64,6 @@ export function guildPayload(opts: {
 			{ user: { id: opts.botId ?? "100" }, roles: opts.botRoles ?? [] },
 		],
 		channels: (opts.channels ?? []).map((c) => ({ type: 0, ...c })),
+		emojis: (opts.emojis ?? []).map((id) => ({ id, name: "e" + id })),
 	};
 }

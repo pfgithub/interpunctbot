@@ -25,7 +25,18 @@ export type GuildLookup = Pick<
 	| "guildPermissions"
 	| "permissionsFor"
 	| "botPermissionsFor"
+	| "hasEmoji"
+	| "shardOf"
 >;
+
+/** A custom emoji of a guild, as Discord has it now. */
+export type GuildEmoji = {
+	id: string;
+	name: string;
+	animated: boolean;
+	/** the roles that may use it; empty: everyone */
+	roles: string[];
+};
 
 /**
  * A guild's settings (src/Database.ts: cached per guild). The framework reads these; a
@@ -42,6 +53,16 @@ export interface GuildSettings {
 export interface DiscordFacade {
 	send(channelId: string, msg: Msg): Promise<{ id: string }>;
 	react(channelId: string, messageId: string, emoji: string): Promise<void>;
+	/** "inter·punct is typing…" in the channel, for about ten seconds */
+	typing(channelId: string): Promise<void>;
+	emoji(guildId: string, emojiId: string): Promise<GuildEmoji>;
+	/** `reason` shows in the server's audit log */
+	setEmojiRoles(
+		guildId: string,
+		emojiId: string,
+		roles: readonly string[],
+		reason: string,
+	): Promise<GuildEmoji>;
 }
 
 export interface Ctx {

@@ -60,6 +60,7 @@ const THREAD_TYPES: readonly number[] = [
 ];
 
 export type ChannelArg = { id: string; type: number; name: string | undefined };
+export type EmojiArg = { id: string };
 export type RoleArg = { id: string; name: string };
 export type UserArg = { id: string };
 
@@ -239,6 +240,60 @@ function words(opts: { description: string }): Arg<string> {
 	};
 }
 
+/**
+ * A number, as JavaScript reads it ("2", "1.5", "-3", "1e3"): commands check their own
+ * range. In text it is the next word.
+ */
+function number(opts: { description: string }): Arg<number> {
+	return {
+		kind: "number",
+		description: opts.description,
+		inGuild: false,
+		option: () => ({
+			type: d.ApplicationCommandOptionType.Number,
+			description: opts.description,
+			required: true,
+		}),
+		fromSlash: (value) =>
+			typeof value?.value === "number" ? value.value : notFound("number"),
+		fromText(text) {
+			const match = WORD.exec(text);
+			if (!match || Number.isNaN(+match[1])) return notFound("number");
+			return { value: +match[1], rest: match[2] };
+		},
+	};
+}
+
+/**
+ * One of this server's custom emojis: the emoji itself (`<:name:id>`) or its id. Only the
+ * id is known here; `ctx.discord.emoji` fetches the rest.
+ */
+function emoji(opts: { description: string }): Arg<EmojiArg> {
+	const parse = (text: string, scope: ArgScope) => {
+		const match = /^[\S\s]*?([0-9]{14,})[^\s]*?(?:\s+|$)([\S\s]*)$/.exec(
+			text,
+		);
+		if (
+			!match ||
+			scope.guildId === undefined ||
+			!scope.guilds.hasEmoji(scope.guildId, match[1])
+		)
+			return notFound("emoji");
+		return { value: { id: match[1] }, rest: match[2] };
+	};
+	return {
+		kind: "emoji",
+		description: opts.description,
+		inGuild: true,
+		option: stringOption(opts.description),
+		fromSlash(value, _resolved, scope) {
+			const r = parse(slashString(value) ?? "", scope);
+			return r instanceof ArgError ? r : r.value;
+		},
+		fromText: parse,
+	};
+}
+
 /** A duration in milliseconds ("1h 30min"); suggests completions on slash. */
 function duration(opts: { description: string }): Arg<number> {
 	return {
@@ -322,6 +377,8 @@ export const arg = {
 	user,
 	word,
 	words,
+	number,
+	emoji,
 	duration,
 	optional,
 	refine,

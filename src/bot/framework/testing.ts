@@ -3,7 +3,13 @@
 
 import { GuildState } from "../../transport/guilds";
 import type { Core } from "../../transport/core";
-import type { Ctx, DocsLookup, GuildSettings, Surface } from "./context";
+import type {
+	Ctx,
+	DocsLookup,
+	GuildEmoji,
+	GuildSettings,
+	Surface,
+} from "./context";
 import type { ElementStore } from "./elements";
 import type { Msg } from "./message";
 import { ownGet } from "../../safekeys";
@@ -28,6 +34,10 @@ export function fakeGuildState(botId: string, guilds: unknown[]): GuildState {
 export type TestCtx = Ctx & {
 	sent: { channelId: string; msg: Msg }[];
 	reactions: { channelId: string; messageId: string; emoji: string }[];
+	/** channels where typing was shown */
+	typing: string[];
+	/** the guild's emojis (edited by setEmojiRoles) */
+	emojis: GuildEmoji[];
 };
 
 export function testCtx(
@@ -41,6 +51,8 @@ export function testCtx(
 		guilds?: GuildState;
 		settings?: Partial<GuildSettings>;
 		elements?: ElementStore;
+		/** the custom emojis Discord has (any guild) */
+		emojis?: GuildEmoji[];
 		/** docs pages by path: body, and the usage and description summaries */
 		docs?: {
 			[path: string]: {
@@ -63,6 +75,13 @@ export function testCtx(
 	};
 	const sent: TestCtx["sent"] = [];
 	const reactions: TestCtx["reactions"] = [];
+	const typing: string[] = [];
+	const emojis = (opts.emojis ?? []).map((e) => ({ ...e }));
+	const findEmoji = (id: string) => {
+		const e = emojis.find((x) => x.id === id);
+		if (!e) throw new Error("testCtx: unknown emoji " + id);
+		return e;
+	};
 	const guildId = "guildId" in opts ? opts.guildId : "1";
 	return {
 		surface: opts.surface ?? "slash",
@@ -78,6 +97,15 @@ export function testCtx(
 			async react(channelId, messageId, emoji) {
 				reactions.push({ channelId, messageId, emoji });
 			},
+			async typing(channelId) {
+				typing.push(channelId);
+			},
+			emoji: async (_guildId, id) => ({ ...findEmoji(id) }),
+			async setEmojiRoles(_guildId, id, roles) {
+				const e = findEmoji(id);
+				e.roles = [...roles];
+				return { ...e };
+			},
 		},
 		elements:
 			opts.elements ??
@@ -90,6 +118,8 @@ export function testCtx(
 		now: () => opts.now ?? 0,
 		sent,
 		reactions,
+		typing,
+		emojis,
 	};
 }
 

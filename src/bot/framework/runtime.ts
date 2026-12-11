@@ -2,6 +2,7 @@
 // the elements table, the old router's docs registry and the usage counters. index.ts and
 // SlashCommandManager.ts use `framework`; features never import this file.
 
+import type { APIEmoji } from "discord-api-types/v10";
 import type * as Discord from "discord.js";
 import { core, guildState } from "../../../bot";
 import Database from "../../Database";
@@ -22,13 +23,22 @@ import { ownGet } from "../../safekeys";
 import { slashFormOfTextCommand } from "../../slashforms";
 import { countInvocation, countResult } from "../../usage";
 import { features } from "../features";
-import type { Runtime } from "./context";
+import type { GuildEmoji, Runtime } from "./context";
 import { docsPath, helpData } from "./docs";
 import { ElementStore } from "./elements";
 import { textNameClashes } from "./feature";
 import { Framework } from "./framework";
 import { wireMessage } from "./message";
 import type { TextMessage } from "./text";
+
+function guildEmoji(e: APIEmoji): GuildEmoji {
+	return {
+		id: e.id ?? "",
+		name: e.name ?? "",
+		animated: e.animated ?? false,
+		roles: e.roles ?? [],
+	};
+}
 
 const runtime: Runtime = {
 	guilds: guildState,
@@ -48,6 +58,20 @@ const runtime: Runtime = {
 				emoji,
 			);
 		},
+		async typing(channelId) {
+			await core.api.channels.showTyping(channelId);
+		},
+		emoji: async (guildId, emojiId) =>
+			guildEmoji(await core.api.guilds.getEmoji(guildId, emojiId)),
+		setEmojiRoles: async (guildId, emojiId, roles, reason) =>
+			guildEmoji(
+				await core.api.guilds.editEmoji(
+					guildId,
+					emojiId,
+					{ roles: [...roles] },
+					{ reason },
+				),
+			),
 	},
 	elements: new ElementStore(() => {
 		if (!globalKnex) throw new Error("no database configured");

@@ -2,9 +2,9 @@
 // never import (so they and their tests don't start a bot).
 
 export { arg } from "./args";
-export type { ChannelArg, Choice, RoleArg, UserArg } from "./args";
+export type { ChannelArg, Choice, EmojiArg, RoleArg, UserArg } from "./args";
 export { command, slashGroup } from "./command";
-export type { Ctx } from "./context";
+export type { Ctx, GuildEmoji } from "./context";
 export { element } from "./elements";
 export type { Update } from "./elements";
 export { UserError } from "./errors";
