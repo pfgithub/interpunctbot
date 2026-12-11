@@ -339,9 +339,7 @@ nr.globalCommand(
 		const docsPage =
 			nr.globalDocs[cmd || "/help"] ||
 			nr.globalDocs[autoResolution] ||
-			nr.globalDocs[
-				nr.globalCommandNS[cmd.toLowerCase()]?.docsPath || ""
-			];
+			nr.globalDocs[nr.commandDocsPath(cmd) ?? ""];
 		if (docsPage) {
 			const bodyText = dgToDiscord(docsPage.body, info);
 			await info.result(
