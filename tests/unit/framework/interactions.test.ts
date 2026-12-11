@@ -121,6 +121,7 @@ async function setup() {
 		},
 		collectors: new Collectors(),
 		schedule: async () => {},
+		isScheduled: async () => false,
 		now: () => 0,
 	};
 	const fw = new Framework([feature], runtime);

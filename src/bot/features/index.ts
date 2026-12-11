@@ -19,7 +19,7 @@ import { logging } from "./logging";
 import { speedrun } from "./speedrun";
 import { settings } from "./settings";
 import { tickets } from "./tickets";
-import { quickrankHooks, ticketHooks } from "./unported";
+import { quickrankHooks } from "./unported";
 import { welcome } from "./welcome";
 
 export const features: Feature[] = [
@@ -38,9 +38,8 @@ export const features: Feature[] = [
 	games,
 	// /msgs is welcome's, pinbottom's and msgtools' commands, in this order
 	welcome,
-	// message hooks run in this order: ticket transcripts, then pinbottom; reaction hooks:
-	// tickets, then quickrank
-	ticketHooks,
+	// message hooks run in this order: tickets (transcripts), then pinbottom; reaction
+	// hooks: tickets, then quickrank
 	pinbottom,
 	msgtools,
 	quickrankHooks,

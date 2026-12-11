@@ -213,8 +213,13 @@ describe("ticket creation: the CREATETICKET button", () => {
 				roles: [],
 			},
 		});
-		// 🗑️ then the button's emoji, all before the answer
-		expect(reactionsOn(start, channel)).toEqual(["🗑️", "📬"]);
+		// the Close button, then the button's emoji as a reaction, all before the answer
+		expect(
+			header.body.components[0].components.map(
+				(b: { label: string; style: number }) => [b.label, b.style],
+			),
+		).toEqual([["Close", 4]]);
+		expect(reactionsOn(start, channel)).toEqual(["📬"]);
 		// nothing else: no staff ping until the creator writes
 		expect(
 			t.discord
@@ -225,12 +230,11 @@ describe("ticket creation: the CREATETICKET button", () => {
 			CREATE_CHANNEL,
 			POST_MSG,
 			PUT_REACTION,
-			PUT_REACTION,
 			"PATCH /webhooks/:app/:token/messages/@original",
 		]);
 	});
 
-	it("with assignment on, the header gets 🗑️, 📝 and 📬", async () => {
+	it("with assignment on, the header has Close and Claim buttons, and 📬", async () => {
 		const s = await setup({
 			ticket: (ids) => ({
 				main: {
@@ -241,7 +245,17 @@ describe("ticket creation: the CREATETICKET button", () => {
 			}),
 		});
 		const { start } = await press(s);
-		expect(reactionsOn(start, ticketOf(s))).toEqual(["🗑️", "📝", "📬"]);
+		const channel = ticketOf(s);
+		const [header] = t.discord.callsSince(
+			start,
+			(c) => c.route === POST_MSG && c.params.channel_id === channel.id,
+		);
+		expect(
+			header.body.components[0].components.map(
+				(b: { label: string }) => b.label,
+			),
+		).toEqual(["Close", "Claim"]);
+		expect(reactionsOn(start, channel)).toEqual(["📬"]);
 	});
 
 	it("anyone can press it; the presser's permissions aren't checked", async () => {
@@ -416,8 +430,21 @@ describe("ticket creation: the CREATETICKET button", () => {
 		).toEqual([]);
 	}
 
-	it("the category is full (50 channels): Discord refuses, the internal-error answer", async () => {
-		await pressRefused(await setup({ fill: 50 }), 400);
+	it("the category is full (50 channels): says so, without asking Discord", async () => {
+		const s = await setup({ fill: 50 });
+		const { start, answer } = await press(s);
+		expect(t.discord.redact(answer)).toEqual({
+			kind: "edit_original",
+			data: {
+				content:
+					"<:error:<id>> The ticket category is full: Discord allows 50 channels in a category. Ask an admin to delete old tickets, or to set another category with `ticket category`.",
+				allowed_mentions: { parse: [], users: [], roles: [] },
+				components: [],
+			},
+		});
+		expect(
+			t.discord.callsSince(start, (c) => c.route === CREATE_CHANNEL),
+		).toEqual([]);
 	});
 
 	it("the bot can't manage channels: Discord refuses, the internal-error answer", async () => {
@@ -496,10 +523,10 @@ describe("ticket creation: the CREATETICKET button", () => {
 			(c) =>
 				c.route === POST_MSG && c.params.channel_id === ticketOf(s).id,
 		);
-		// {Mention} and {Name} are sent as they are (plans/cleanup.md: owner G5)
+		// {Mention} and {Name} are filled in
 		expect(shown(header.body)).toEqual({
 			content:
-				"<@<user:member>>, Hi <@&<role:staff>> <@&<id>>, {Mention} {Name}",
+				"<@<user:member>>, Hi <@&<role:staff>> <@&<id>>, <@<user:member>> member",
 			allowed_mentions: {
 				parse: [],
 				users: ["<user:member>"],
@@ -612,7 +639,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 		);
 	});
 
-	it("KNOWN BUG: autoclose: without an invitation set, a ticket the creator wrote in is closed anyway", async () => {
+	it("autoclose: without an invitation set, a ticket the creator wrote in stays open", async () => {
 		const s = await setup({
 			ticket: (ids) => ({
 				main: {
@@ -625,14 +652,17 @@ describe("ticket creation: the CREATETICKET button", () => {
 		const { start } = await press(s);
 		const channel = ticketOf(s);
 		t.discord.userSends(channel, s.member, "here's my request");
-		// the message hook needs an invitation (ticket.ts onMessage), so the topic stays ~
-		const closed = await t.discord.waitForBotMessage(channel, {
-			after: start,
-			match: /^Ticket closed/,
-		});
-		expect(t.discord.redact(closed.body.content)).toBe(
-			"Ticket closed by <@<user:member>> for inactivity. This channel will be deleted in 1 minute.",
-		);
+		await sleep(2000);
+		expect(
+			t.discord.callsSince(
+				start,
+				(c) =>
+					c.route === DELETE_CHANNEL ||
+					(c.route === POST_MSG &&
+						c.params.channel_id === channel.id &&
+						/^Ticket closed/.test(c.body.content)),
+			),
+		).toEqual([]);
 	});
 
 	it("autoclose: a ticket deleted before the time is left alone", async () => {

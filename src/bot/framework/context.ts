@@ -72,6 +72,8 @@ export type NewChannel = {
 /** A channel as Discord has it now (GET /channels/:channel). */
 export type FetchedChannel = {
 	id: string;
+	/** undefined for a DM */
+	guildId: string | undefined;
 	type: number;
 	name: string | undefined;
 	topic: string | undefined;
@@ -83,6 +85,11 @@ export type FetchedMessage = {
 	channelId: string;
 	authorId: string;
 	content: string;
+	/**
+	 * each reaction's emoji (unicode, or `name:id`) and how many reacted with it (set by
+	 * the runtime; fakes may leave it out)
+	 */
+	reactions?: { emoji: string; count: number }[];
 };
 
 /** A Discord user as Discord has them now (GET /users/:user). */
@@ -91,6 +98,10 @@ export type DiscordUser = {
 	username: string;
 	/** the display name they chose; undefined if they have none */
 	globalName: string | undefined;
+	/** "0" for users with a unique username (set by the runtime; fakes may leave it out) */
+	discriminator?: string;
+	/** their avatar, or the default one, on Discord's CDN (as discord.js's displayAvatarURL) */
+	avatarUrl?: string;
 };
 
 /** A guild member as Discord has them now (GET /guilds/:guild/members/:user). */
@@ -119,13 +130,6 @@ export interface DiscordFacade {
 	): Promise<FetchedMessage | undefined>;
 	/** `emoji`: a unicode emoji or a custom one as `name:id` */
 	react(channelId: string, messageId: string, emoji: string): Promise<void>;
-	/** takes away someone's reaction (`emoji` as for `react`) */
-	removeReaction(
-		channelId: string,
-		messageId: string,
-		emoji: string,
-		userId: string,
-	): Promise<void>;
 	/** "inter·punct is typing…" in the channel, for about ten seconds */
 	typing(channelId: string): Promise<void>;
 	emoji(guildId: string, emojiId: string): Promise<GuildEmoji>;
@@ -161,6 +165,30 @@ export interface DiscordFacade {
 	): Promise<{ id: string }>;
 	/** undefined if the channel doesn't exist (any more) */
 	fetchChannel(channelId: string): Promise<FetchedChannel | undefined>;
+	/** `reason` goes to the server's audit log */
+	editChannel(
+		channelId: string,
+		edit: { name?: string; topic?: string },
+		reason?: string,
+	): Promise<void>;
+	deleteChannel(channelId: string, reason?: string): Promise<void>;
+	/** the first `limit` (at most 100) users who reacted with `emoji` */
+	reactionUsers(
+		channelId: string,
+		messageId: string,
+		emoji: string,
+		limit: number,
+	): Promise<string[]>;
+	/**
+	 * takes away `userId`'s reaction (`emoji` as for `react`; the bot needs Manage Messages
+	 * for others')
+	 */
+	removeReaction(
+		channelId: string,
+		messageId: string,
+		emoji: string,
+		userId: string,
+	): Promise<void>;
 	/** Sends a DM (opening the DM channel first). */
 	dm(userId: string, view: View): Promise<{ id: string }>;
 	/** undefined if the user isn't a member of the guild */
@@ -246,6 +274,8 @@ export interface Ctx {
 		payload: P,
 		opts: ScheduleOpts,
 	): Promise<void>;
+	/** Whether an event with this `search` is waiting to run (timers.ts). */
+	isScheduled(search: string): Promise<boolean>;
 	/** The docs pages, for help and for answers that quote one (docsError) */
 	readonly docs: DocsLookup;
 	readonly collect: Collect;
@@ -293,6 +323,11 @@ export interface Runtime {
 		data: unknown,
 		opts: ScheduleOpts,
 	): Promise<void>;
+	/**
+	 * Whether a stored event or one of this process's timers with this search is waiting
+	 * (another process's timers aren't seen).
+	 */
+	isScheduled(search: string): Promise<boolean>;
 	now(): number;
 }
 
@@ -332,6 +367,7 @@ export function makeCtx(
 		...(at.messageId !== undefined && { message: { id: at.messageId } }),
 		schedule: (event, payload, opts) =>
 			schedule(runtime, at.guildId, event, payload, opts),
+		isScheduled: (search) => runtime.isScheduled(search),
 		docs: runtime.docs,
 		collect: collectFor(runtime, at.guildId, at.channelId),
 		now: () => runtime.now(),

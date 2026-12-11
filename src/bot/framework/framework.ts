@@ -10,6 +10,7 @@ import {
 	runMemberAddHooks,
 	runMemberRemoveHooks,
 	runMessageHooks,
+	runReactionHooks,
 } from "./events";
 import { Registry, type Feature } from "./feature";
 import {
@@ -38,6 +39,18 @@ export class Framework {
 		ignored: boolean,
 	): Promise<void> {
 		return runMessageHooks(this.features, msg, ignored, (guildId) =>
+			this.backgroundCtx(guildId),
+		);
+	}
+
+	/** A person's reaction in a guild: the features' reaction hooks until one handles it. */
+	reactionHooks(
+		reaction: d.GatewayMessageReactionAddDispatchData,
+		guildId: string,
+	): Promise<boolean> {
+		return runReactionHooks(
+			this.features,
+			reaction,
 			this.backgroundCtx(guildId),
 		);
 	}

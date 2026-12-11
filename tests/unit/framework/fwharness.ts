@@ -80,6 +80,7 @@ export async function fwHarness(
 		},
 		collectors: new Collectors(),
 		schedule: async () => {},
+		isScheduled: async () => false,
 		now: () => 0,
 	};
 	const fw = new Framework(features, runtime);

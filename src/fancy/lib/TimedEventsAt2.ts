@@ -122,6 +122,19 @@ export async function cancelAllEventsForSearch(search: string): Promise<void> {
 }
 
 /**
+ * Whether an event with this search waits to run: a row, or a timer of this process (other
+ * processes' timers aren't seen).
+ */
+export async function isEventScheduled(search: string): Promise<boolean> {
+	if (memory_events.has(search)) return true;
+	const row = await ourk()
+		.where({ search })
+		.whereRaw("completed = false")
+		.first("id");
+	return row !== undefined;
+}
+
+/**
  * Cancel every pending autodelete (delete_message event) of a guild in one channel, in
  * memory and in the database. Returns how many were canceled.
  */

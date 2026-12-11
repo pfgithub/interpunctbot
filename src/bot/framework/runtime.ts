@@ -10,7 +10,7 @@ import { globalConfig } from "../../config";
 import { globalKnex } from "../../db";
 import { setFeatureEventRunner } from "../../fancy/lib/event_eval";
 import { discordErrorCode, reportError } from "../../fancy/lib/report_error";
-import { queueEvent } from "../../fancy/lib/TimedEventsAt2";
+import { isEventScheduled, queueEvent } from "../../fancy/lib/TimedEventsAt2";
 import type Info from "../../Info";
 import {
 	addDocsWebPage,
@@ -36,10 +36,19 @@ import { wireMentions } from "./message";
 import { wireView, wireViewFiles } from "./view";
 
 function userOf(u: d.APIUser): DiscordUser {
+	const cdn = core.rest.cdn;
 	return {
 		id: u.id,
 		username: u.username,
 		globalName: u.global_name ?? undefined,
+		discriminator: u.discriminator,
+		avatarUrl: u.avatar
+			? cdn.avatar(u.id, u.avatar)
+			: cdn.defaultAvatar(
+					u.discriminator === "0"
+						? Number((BigInt(u.id) >> 22n) % 6n)
+						: Number(u.discriminator) % 5,
+				),
 	};
 }
 
@@ -88,6 +97,12 @@ const runtime: Runtime = {
 					channelId: m.channel_id,
 					authorId: m.author.id,
 					content: m.content,
+					reactions: (m.reactions ?? []).map((r) => ({
+						emoji: r.emoji.id
+							? `${r.emoji.name ?? ""}:${r.emoji.id}`
+							: (r.emoji.name ?? ""),
+						count: r.count,
+					})),
 				};
 			} catch (e) {
 				// Unknown Channel, Unknown Message, Missing Access
@@ -101,14 +116,6 @@ const runtime: Runtime = {
 				channelId,
 				messageId,
 				emoji,
-			);
-		},
-		async removeReaction(channelId, messageId, emoji, userId) {
-			await core.api.channels.deleteUserMessageReaction(
-				channelId,
-				messageId,
-				emoji,
-				userId,
 			);
 		},
 		async typing(channelId) {
@@ -166,6 +173,7 @@ const runtime: Runtime = {
 				const c = await core.api.channels.get(channelId);
 				return {
 					id: c.id,
+					guildId: ("guild_id" in c && c.guild_id) || undefined,
 					type: c.type,
 					name: c.name ?? undefined,
 					topic: ("topic" in c && c.topic) || undefined,
@@ -174,6 +182,29 @@ const runtime: Runtime = {
 				if (discordErrorCode(e) === 10003) return undefined; // Unknown Channel
 				throw e;
 			}
+		},
+		async editChannel(channelId, edit, reason) {
+			await core.api.channels.edit(channelId, edit, { reason });
+		},
+		async deleteChannel(channelId, reason) {
+			await core.api.channels.delete(channelId, { reason });
+		},
+		async reactionUsers(channelId, messageId, emoji, limit) {
+			const users = await core.api.channels.getMessageReactions(
+				channelId,
+				messageId,
+				emoji,
+				{ limit },
+			);
+			return users.map((u) => u.id);
+		},
+		async removeReaction(channelId, messageId, emoji, userId) {
+			await core.api.channels.deleteUserMessageReaction(
+				channelId,
+				messageId,
+				emoji,
+				userId,
+			);
 		},
 		async dm(userId, view) {
 			const channel = await core.api.users.createDM(userId);
@@ -239,6 +270,7 @@ const runtime: Runtime = {
 			},
 			opts.in,
 		),
+	isScheduled: isEventScheduled,
 	now: () => Date.now(),
 };
 

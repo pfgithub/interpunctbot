@@ -13,6 +13,7 @@ import {
 } from "../../../src/bot/framework/events";
 import type { BackgroundCtx } from "../../../src/bot/framework/timers";
 import type { Feature } from "../../../src/bot/framework/feature";
+import { testCtx } from "../../../src/bot/framework/testing";
 import {
 	parsePrefix,
 	TextRegistry,
@@ -221,11 +222,12 @@ describe("feature event hooks", () => {
 
 	it("runs reaction hooks in order until one handles the reaction", async () => {
 		const ran: string[] = [];
+		const ctx = testCtx() as BackgroundCtx;
 		const hook = (name: string, handled: boolean): Feature => ({
 			name,
 			events: {
-				reactionAdd: () => {
-					ran.push(name);
+				reactionAdd: (_r, got) => {
+					ran.push(name + (got === ctx ? "" : "?"));
 					return Promise.resolve(handled);
 				},
 			},
@@ -234,10 +236,11 @@ describe("feature event hooks", () => {
 			await runReactionHooks(
 				[hook("a", false), hook("b", true), hook("c", true)],
 				reaction,
+				ctx,
 			),
 		).toBe(true);
 		expect(ran).toEqual(["a", "b"]);
-		expect(await runReactionHooks([hook("d", false)], reaction)).toBe(
+		expect(await runReactionHooks([hook("d", false)], reaction, ctx)).toBe(
 			false,
 		);
 	});

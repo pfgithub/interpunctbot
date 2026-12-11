@@ -110,10 +110,20 @@ describe("help", () => {
 	it("/help command:ticket welcome", async () => {
 		expect(await slash(setup(), "ticket welcome")).toMatchInlineSnapshot(`
 			"== **ticket welcome** ==
-			Usage\\: \`/ticket welcome message:<Welcome Message...>\`
+			Usage\\: \`/ticket welcome message:[message]\`
 			Permissions\\: You need Manage Server, or the bot manager role.
 
-			Set the message to be sent to users when they create a ticket. Do \`/ticket welcome\` to unset.
+			Set the message sent at the top of every new ticket.
+
+			<@<user:bot>> sends a mention of the member who opened the ticket, then this message. In the message, \`{Mention}\` mentions them and \`{Name}\` is their username. If transcripts are on, the message adds that messages in the ticket are logged. Leave the message empty to remove it; tickets then say no welcome message has been set.
+
+			Roles in the message are pinged only if they\\'re mentionable or you have Mention Everyone. @every​one and @he​re need Mention Everyone.
+
+			**you**: \`/ticket welcome message:Please describe your request.\`
+			**inter·punct** [BOT]: <:success:<id>> Success! Ticket welcome message set. \\(then the next setup step\\)
+
+			**you**: \`/ticket welcome\`
+			**inter·punct** [BOT]: <:success:<id>> Success! Ticket welcome message removed. \\(then the next setup step\\)
 
 			**Full Help**: <https://interpunct.info/help/ticket/welcome>"
 		`);
@@ -263,8 +273,8 @@ describe("help", () => {
 		expect(t.discord.redact(r.data.content).split("\n").slice(0, 2))
 			.toMatchInlineSnapshot(`
 				[
-				  " ==== **Ticket Setup** ====",
-				  "	",
+				  "==== **Ticket setup** ====",
+				  "",
 				]
 			`);
 		expect(r.data.content).toMatch(

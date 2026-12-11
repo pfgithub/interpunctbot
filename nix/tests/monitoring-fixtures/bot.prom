@@ -81,7 +81,7 @@ interpunct_usage_events_total{metric="member_message",key="welcome"} 1
 # HELP interpunct_unhandled_rejections_total Unhandled promise rejections.
 # TYPE interpunct_unhandled_rejections_total counter
 interpunct_unhandled_rejections_total 0
-# HELP interpunct_timed_events_queued_total Timed events queued, by store (`memory`: less than 60 s ahead, a setTimeout; `db`) and kind (send_pm: reminders, delete_message: autodelete, ticket_autoclose: tickets).
+# HELP interpunct_timed_events_queued_total Timed events queued, by store (`memory`: less than 60 s ahead, a setTimeout; `db`) and kind (send_pm: reminders, delete_message: autodelete, ticket_autoclose, ticket_delete: tickets).
 # TYPE interpunct_timed_events_queued_total counter
 interpunct_timed_events_queued_total{store="memory",kind="delete_message"} 1
 interpunct_timed_events_queued_total{store="memory",kind="send_pm"} 1

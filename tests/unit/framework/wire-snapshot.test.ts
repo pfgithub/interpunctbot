@@ -112,6 +112,7 @@ async function setup() {
 		usage: { invocation: () => {}, result: () => {} },
 		collectors: new Collectors(),
 		schedule: async () => {},
+		isScheduled: async () => false,
 		now: () => 0,
 	};
 	const fw = new Framework([autodelete, frameworkTest], runtime);

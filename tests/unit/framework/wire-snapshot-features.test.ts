@@ -131,6 +131,7 @@ async function setup() {
 		schedule: async (...a) => {
 			log.push({ schedule: a });
 		},
+		isScheduled: async () => false,
 		now: () => 0,
 	};
 	const fw = new Framework([settings, autoban, tickets], runtime);

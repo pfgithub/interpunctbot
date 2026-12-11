@@ -8,8 +8,6 @@
 
 import * as d from "discord-api-types/v10";
 import { core, guildState } from "../bot";
-import { features } from "./bot/features";
-import { runReactionHooks } from "./bot/framework/events";
 import { framework } from "./bot/framework/runtime";
 import {
 	parsePrefix,
@@ -240,5 +238,5 @@ core.on(d.GatewayDispatchEvents.MessageReactionAdd, ({ data }) => {
 	collectors.reactionAdded(data);
 	// people's reactions in guilds (the bot's own and other bots' aren't)
 	if (!data.guild_id || data.member?.user.bot) return;
-	perr(runReactionHooks(features, data), "handle reactions");
+	perr(framework.reactionHooks(data, data.guild_id), "handle reactions");
 });

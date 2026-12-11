@@ -32,6 +32,7 @@ function setup() {
 		schedule: async (...args: unknown[]) => {
 			queued.push(args);
 		},
+		isScheduled: async (search: string) => search === "PING:1",
 		now: () => 7,
 	} as unknown as Runtime;
 	const fw = new Framework([{ name: "t", timedEvents: [ping] }], runtime);
@@ -86,6 +87,14 @@ describe("timed events", () => {
 		const ctx = fw.backgroundCtx("9");
 		expect(ctx.guild.id).toBe("9");
 		expect(ctx.now()).toBe(7);
+	});
+
+	it("ctx.isScheduled asks the scheduler by search, from a handler and in the background", async () => {
+		const { runtime, fw } = setup();
+		const ctx = makeCtx(runtime, at("1"));
+		expect(await ctx.isScheduled("PING:1")).toBe(true);
+		expect(await ctx.isScheduled("PING:2")).toBe(false);
+		expect(await fw.backgroundCtx("9").isScheduled("PING:1")).toBe(true);
 	});
 
 	it("refuses unknown kinds and data that doesn't parse", async () => {

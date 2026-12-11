@@ -30,8 +30,10 @@ export type MessageHook = {
 	ignored?: boolean;
 };
 
+/** Reactions in guilds only: the ctx always has the guild. */
 export type ReactionHook = (
 	reaction: d.GatewayMessageReactionAddDispatchData,
+	ctx: BackgroundCtx,
 ) => Promise<boolean>;
 
 export type MemberAddHook = (
@@ -88,10 +90,11 @@ export async function runMemberRemoveHooks(
 export async function runReactionHooks(
 	features: readonly Feature[],
 	reaction: d.GatewayMessageReactionAddDispatchData,
+	ctx: BackgroundCtx,
 ): Promise<boolean> {
 	for (const f of features) {
 		const hook = f.events?.reactionAdd;
-		if (hook && (await hook(reaction))) return true;
+		if (hook && (await hook(reaction, ctx))) return true;
 	}
 	return false;
 }

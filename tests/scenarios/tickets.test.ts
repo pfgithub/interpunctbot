@@ -140,7 +140,7 @@ describe("tickets", () => {
 		const header = await t.discord.waitForBotMessage(channel, {
 			after: start,
 		});
-		// header gets 🗑️ then the invitation emoji
+		// header gets the invitation emoji
 		await t.discord.waitForCall(
 			(c) =>
 				c.route.startsWith(
@@ -199,26 +199,26 @@ describe("tickets", () => {
 		const s = setup();
 		expect(await cmd(s, "ip!ticket welcome Hi there"))
 			.toMatchInlineSnapshot(`
-			"<@<user:owner>>, <:success:<id>> Success! Ticket welcome message set.
-			The next step is to set the category for tickets to be added to with.
-			- \`ip!ticket category <CATEGORY NAME>\` — Active tickets will be put into the category you set. It must be empty and with the right permissions.
-			More info in \`ip!help ticket setup\`"
-		`);
+				"<@<user:owner>>, <:success:<id>> Success! Ticket welcome message set.
+				The next step is to set the category for tickets to be added to with.
+				- \`ip!ticket category <category>\` — Set the category that new tickets are created in.
+				More info in \`ip!help ticket setup\`"
+			`);
 		expect(await cmd(s, "ip!ticket category TICKETS"))
 			.toMatchInlineSnapshot(`
-			"<@<user:owner>>, <:success:<id>> Success! Tickets will be created in the <#<channel:TICKETS>> channel.
-			The next step is to create an invitation message.
-			- \`ip!ticket invitation <invitation message link>\` — Set the invitation message. Reacting to the invitation message will create a ticket.
-			More info in \`ip!help ticket setup\`"
-		`);
+				"<@<user:owner>>, <:success:<id>> Success! Tickets will be created in the <#<channel:TICKETS>> channel.
+				The next step is to create an invitation message.
+				- \`ip!ticket invitation <message link>\` — Set the message that members react to to open a ticket.
+				More info in \`ip!help ticket setup\`"
+			`);
 		expect(await cmd(s, "ip!ticket invitation " + inviteLink(s)))
 			.toMatchInlineSnapshot(`
-			"<@<user:owner>>, <:success:<id>> The ticket invitation message is set!
-			React to the invitation message to pick the reaction.
-			Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
-			To keep a record of what is said in tickets, set a transcripts channel.
-			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits."
-		`);
+				"<@<user:owner>>, <:success:<id>> The ticket invitation message is set!
+				React to the invitation message to pick the reaction.
+				Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
+				To keep a record of what is said in tickets, set a transcripts channel.
+				- \`ip!ticket transcripts <channel>\` — Copy every message sent in tickets into a channel."
+			`);
 		// note: dm_on_close defaults to true before `ticket dmonclose` is ever used
 		expect(await cmd(s, "ip!ticket info")).toMatchInlineSnapshot(`
 			"<@<user:owner>>,  \`\`\`json
@@ -226,9 +226,9 @@ describe("tickets", () => {
 			\`\`\`"
 		`);
 		expect(await cmd(s, "ip!ticket diagnose")).toMatchInlineSnapshot(`
-			"<@<user:owner>>,  TODO    Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
+			"<@<user:owner>>,  Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
 			To keep a record of what is said in tickets, set a transcripts channel.
-			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits."
+			- \`ip!ticket transcripts <channel>\` — Copy every message sent in tickets into a channel."
 		`);
 	});
 
@@ -261,61 +261,61 @@ describe("tickets", () => {
 			  → <@<user:owner>>, <:success:<id>> Success! Ticket ping set.
 			Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
 			To keep a record of what is said in tickets, set a transcripts channel.
-			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.
+			- \`ip!ticket transcripts <channel>\` — Copy every message sent in tickets into a channel.
 			ip!ticket ping
 			  → <@<user:owner>>, <:success:<id>> Success! Ticket ping removed.
 			Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
 			To keep a record of what is said in tickets, set a transcripts channel.
-			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.
+			- \`ip!ticket transcripts <channel>\` — Copy every message sent in tickets into a channel.
 			ip!ticket autoclose 15min
 			  → <@<user:owner>>, <:success:<id>> Success! Tickets will be automatically closed if no one has said anything after the time period.
 			Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
 			To keep a record of what is said in tickets, set a transcripts channel.
-			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.
+			- \`ip!ticket transcripts <channel>\` — Copy every message sent in tickets into a channel.
 			ip!ticket autoclose 0s
 			  → <@<user:owner>>, <:success:<id>> Success! Ticket autoclose removed.
 			Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
 			To keep a record of what is said in tickets, set a transcripts channel.
-			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.
+			- \`ip!ticket transcripts <channel>\` — Copy every message sent in tickets into a channel.
 			ip!ticket deletetime 2min
 			  → <@<user:owner>>, <:success:<id>> Success! Tickets will deleted in 2 minutes after closing.
 			Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
 			To keep a record of what is said in tickets, set a transcripts channel.
-			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.
+			- \`ip!ticket transcripts <channel>\` — Copy every message sent in tickets into a channel.
 			ip!ticket deletetime 0s
 			  → <@<user:owner>>, <:success:<id>> Success! Ticket delete time set to default (1min).
 			Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
 			To keep a record of what is said in tickets, set a transcripts channel.
-			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.
+			- \`ip!ticket transcripts <channel>\` — Copy every message sent in tickets into a channel.
 			ip!ticket creatorcanclose no
 			  → <@<user:owner>>, <:success:<id>> Success! The author of the ticket can only close it before they've sent any messages.
 			Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
 			To keep a record of what is said in tickets, set a transcripts channel.
-			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.
+			- \`ip!ticket transcripts <channel>\` — Copy every message sent in tickets into a channel.
 			ip!ticket creatorcanclose yes
 			  → <@<user:owner>>, <:success:<id>> Success! The author of the ticket can close it themselves
 			Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
 			To keep a record of what is said in tickets, set a transcripts channel.
-			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.
+			- \`ip!ticket transcripts <channel>\` — Copy every message sent in tickets into a channel.
 			ip!ticket dmonclose yes
 			  → <@<user:owner>>, <:success:<id>> Success! The author of the ticket will be DMed when the ticket is closed.
 			Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
 			To keep a record of what is said in tickets, set a transcripts channel.
-			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.
+			- \`ip!ticket transcripts <channel>\` — Copy every message sent in tickets into a channel.
 			ip!ticket dmonclose no
 			  → <@<user:owner>>, <:success:<id>> Success! The author of the ticket will not be DMed when the ticket is closed
 			Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
 			To keep a record of what is said in tickets, set a transcripts channel.
-			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.
+			- \`ip!ticket transcripts <channel>\` — Copy every message sent in tickets into a channel.
 			ip!ticket welcome
 			  → <@<user:owner>>, <:success:<id>> Success! Ticket welcome message removed.
 			The next step is to set a join message. <@<user:bot>> will send it when a new ticket is created.
-			- \`ip!ticket welcome <Welcome Message...>\` — Set the message to be sent to users when they create a ticket. Do \`ip!ticket welcome\` to unset.
+			- \`ip!ticket welcome [message]\` — Set the message sent at the top of every new ticket.
 			More info in \`ip!help ticket setup\`
 			ip!ticket transcripts <#<channel:transcripts>>
 			  → <@<user:owner>>, <:success:<id>> Success! Messages people send in tickets will be copied into <#<channel:transcripts>>
 			The next step is to set a join message. <@<user:bot>> will send it when a new ticket is created.
-			- \`ip!ticket welcome <Welcome Message...>\` — Set the message to be sent to users when they create a ticket. Do \`ip!ticket welcome\` to unset.
+			- \`ip!ticket welcome [message]\` — Set the message sent at the top of every new ticket.
 			More info in \`ip!help ticket setup\`
 			ip!ticket logs <#<channel:ticket-logs>> <#<channel:uploads>>
 			  → <@<user:owner>>, <:error:<id>> Ticket logs are discontinued\\: Discord now expires attachment links, so the log viewer couldn\\'t open them. Use \`ip!ticket transcripts\` instead\\: it copies every message \\(and attachment\\) sent in a ticket into a channel."
@@ -393,7 +393,7 @@ describe("tickets", () => {
 		});
 		expect(t.discord.redact(prompt.body)).toMatchObject({
 			content:
-				"<@<user:owner>>, Are you sure you want to disable tickets? ", // sic: trailing space
+				"<@<user:owner>>,  Are you sure you want to disable tickets?",
 			components: [
 				{
 					type: 1,
@@ -408,22 +408,17 @@ describe("tickets", () => {
 		const destructiveId: string =
 			prompt.body.components[0].components[0].custom_id;
 		const click = t.discord.clickButton(promptMsg, s.owner, destructiveId);
-		expect(await t.discord.waitForInteractionResponse(click)).toEqual({
+		expect(
+			t.discord.redact(await t.discord.waitForInteractionResponse(click)),
+		).toEqual({
 			kind: "callback",
 			type: 7,
 			data: {
-				content: "destructive",
-				allowed_mentions: { parse: [] },
+				content: "<:success:<id>> Success! Tickets have been disabled.",
+				allowed_mentions: { parse: [], users: [], roles: [] },
 				components: [],
 			},
 		});
-		const done = await t.discord.waitForBotMessage(s.config, {
-			after: start,
-			match: /disabled/,
-		});
-		expect(t.discord.redact(done.body.content)).toMatchInlineSnapshot(
-			`"<@<user:owner>>, <:success:<id>> Success! Tickets have been disabled."`,
-		);
 
 		// reacting on the old invitation does nothing now
 		const after = t.discord.mark();
@@ -493,7 +488,7 @@ describe("tickets", () => {
 			`DELETE /channels/<channel:rank-requests>/messages/<id>/reactions/${encodeURIComponent("📬")}/<user:member>`,
 		);
 
-		// header message gets 🗑️ and the invitation emoji
+		// header message gets the invitation emoji (and a Close button)
 		const headerReacts = t.discord
 			.callsSince(
 				start,
@@ -503,7 +498,7 @@ describe("tickets", () => {
 						"PUT /channels/:channel_id/messages/:message_id/reactions/:emoji/@me",
 			)
 			.map((c) => c.params.emoji);
-		expect(headerReacts).toEqual(["🗑️", "📬"]);
+		expect(headerReacts).toEqual(["📬"]);
 	});
 
 	it("a second request while a ticket is open points at the existing ticket", async () => {
@@ -649,14 +644,19 @@ describe("tickets", () => {
 	it("transcripts: messages sent in a ticket are copied to the transcripts channel", async () => {
 		const s = setup();
 		await configure(s, `ip!ticket transcripts <#${s.transcripts.id}>`);
+		const opened = t.discord.mark();
 		const { channel, header } = await openTicket(s);
 		expect(t.discord.redact(header.body.content)).toBe(
 			"<@<user:member>>, Please describe your request.\n\nMessages sent in this channel will be logged and visible to moderators.",
 		);
+		// the header itself is copied first
+		await t.discord.waitForBotMessage(s.transcripts, { after: opened });
 		const start = t.discord.mark();
 		t.discord.userSends(channel, s.member, "my request");
+		// (the header's own copy can still be in flight: wait for this message's)
 		const copy = await t.discord.waitForBotMessage(s.transcripts, {
 			after: start,
+			match: /: my request$/,
 		});
 		expect(t.discord.redact(copy.body)).toMatchObject({
 			content:
@@ -735,11 +735,14 @@ describe("tickets", () => {
 			  "data": {
 			    "allowed_mentions": {
 			      "parse": [],
+			      "roles": [],
+			      "users": [],
 			    },
+			    "components": [],
 			    "content": "<:success:<id>> Success! Tickets will deleted in 5 seconds after closing.
 			Ticketing is all set up! For more settings, check the docs: \`/help command:ticket\`
 			To keep a record of what is said in tickets, set a transcripts channel.
-			- \`/ticket logs_transcripts log_channel:#ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.",
+			- \`/ticket logs_transcripts log_channel:<channel>\` — Copy every message sent in tickets into a channel.",
 			  },
 			  "kind": "callback",
 			  "type": 4,
@@ -794,7 +797,8 @@ describe("tickets", () => {
 						"PUT /channels/:channel_id/messages/:message_id/reactions/:emoji/@me",
 			)
 			.map((c) => c.params.emoji);
-		expect(headerReacts).toEqual(["🗑️", "📝", "📬"]);
+		// the header has buttons; 📝 on any message of the ticket still claims it
+		expect(headerReacts).toEqual(["📬"]);
 
 		// the creator can't assign their own ticket
 		let mark = t.discord.mark();

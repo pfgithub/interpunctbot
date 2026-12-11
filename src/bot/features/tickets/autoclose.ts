@@ -1,10 +1,10 @@
 // Autoclose (`ticket autoclose`): a ticket nobody wrote in is closed after the set time.
 // "Nobody wrote" is the topic's marker: `~` until the creator's first message turns it
-// into `+` (src/commands/ticket.ts onMessage).
+// into `+` (hooks.ts).
 
 import { durationFormat } from "../../../durationFormat";
 import { message, raw, timedEvent } from "../../framework";
-import { closeForInactivity } from "./legacy";
+import { closeTicket } from "./close";
 
 type Payload = {
 	channel: string;
@@ -32,7 +32,7 @@ export const autoclose = timedEvent<Payload>({
 			channel,
 			message(raw(durationFormat(after) + " inactivity")),
 		);
-		await closeForInactivity(ctx.guild.id, channel, creator);
+		await closeTicket(ctx, channel, { id: creator, roles: [] }, true);
 	},
 });
 

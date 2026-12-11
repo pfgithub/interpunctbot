@@ -64,7 +64,7 @@ type ChannelInfo = {
 	topic?: string;
 };
 type Channel =
-	| (ChannelInfo & { overwrites: Overwrite[] })
+	| (ChannelInfo & { overwrites: Overwrite[]; categoryId?: string })
 	| (ChannelInfo & { parentId: string });
 
 /** What GuildState knows about a channel (or thread). */
@@ -76,6 +76,8 @@ export type ChannelView = {
 	topic: string | undefined;
 	/** a thread's parent channel */
 	parentId: string | undefined;
+	/** the category a channel (not a thread) is in */
+	categoryId: string | undefined;
 };
 /** What GuildState knows about a role. */
 export type RoleView = {
@@ -250,6 +252,7 @@ export class GuildState {
 				: {
 						...info,
 						overwrites: overwritesOf(c.permission_overwrites),
+						...(c.parent_id ? { categoryId: c.parent_id } : {}),
 					},
 		);
 		g.channels.add(c.id);
@@ -318,6 +321,7 @@ export class GuildState {
 			name: c.name,
 			topic: c.topic,
 			parentId: "parentId" in c ? c.parentId : undefined,
+			categoryId: "categoryId" in c ? c.categoryId : undefined,
 		};
 	}
 
