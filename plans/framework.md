@@ -580,7 +580,7 @@ Then D1 (delete the old router, libfancy v1, the DG parsers' old users, the SCM 
 
 **Risks:**
 
-- `GuildState` grows: measured in B1 with 3,000 guilds × 15 roles × 15 channels: 6.76 → 8.34 KB per guild (+23 %, budget +30 %). Emoji ids (G6/G11) are the last planned addition.
+- `GuildState` grows: measured in B1 with 3,000 guilds × 15 roles × 15 channels: 6.76 → 8.46 KB per guild (+25 %, budget +30 %; `scripts/guildstate-memory.mjs`). Emoji ids (G6/G11) are the last planned addition.
 - The stage compare-and-set changes the order "respond, then write" to "write, then respond": a failed Discord response leaves the state advanced. Acceptable (the next click re-renders at the right stage); pin with a test in B2.3.
 - Routing transient collectors and the in-process lock assume one process per guild (the edge's shard routing). If that changes, collectors break silently: B3 adds a test-only assertion in the dispatcher.
 - Usage keys must not change across ports, or the text-vs-slash decision loses continuity: the framework's usage module has a test that pins today's keys.

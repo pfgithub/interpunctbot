@@ -70,6 +70,17 @@ Decided and written down (doc):
 
 Not done, as the review left to judgment: a post-commit hook for element effects (the rule "no irreversible effects in `update`" is enough until a port needs one).
 
+## Fixes from the independent review of B1 (verdict: better)
+
+- **Must:** an element press rendered its new message after storing the new stage, so a render that failed (a part with `,`/`|`, a custom_id over 100 characters) left the row a stage ahead of the buttons on screen and the element dead. The message is now rendered and checked against Discord's limits before the write, and sent after it; unit test (fails without the fix).
+- Autocomplete is `(typed, ctx) => Choice[] | Promise<Choice[]>` with `{ name, value }`, word arguments take one (for `/autodelete remove`), and a failing one is reported and left unanswered.
+- Framework text names that equal or word-prefix an old router name (either way) stop the bot at startup (checked on the first tick, after every old command registered). Docs paths were already refused twice by `addDocsPage`.
+- `reply(…, { tone: "success" | "warning" })` reproduces `Info.success`/`Info.warn` on both surfaces.
+- `Update`'s response after a new state is a reply or an error only (it is sent as a followup).
+- Interactions read `channel.id ?? channel_id`; the "can't see this channel" answer counts `ok`, as before.
+- The memory script is committed (`scripts/guildstate-memory.mjs`).
+- Left for B2.3, as the review said: pressing an element from a legacy `GAME` route, plain channel messages (the old game commands post the board without a reply), a per-element error style. Also known: `element.create` inserts the row before rendering, so a render that throws there leaves an unused row, which retention removes after 90 days.
+
 ## Other choices made in B1
 
 1. **`elements` has no `guild_id`/`created_at`**: nothing reads them yet. Add `guild_id` with the first feature that must delete its elements when the bot leaves a guild.
@@ -90,7 +101,7 @@ Not done, as the review left to judgment: a post-commit hook for element effects
 
 - `npm test`: 512 tests pass on SQLite and on Postgres 16 (`TEST_PG_URL`, a local server), after merging `main` at `0cc06d3`.
 - `npm run lint` (now including `tests/`), `npm run knip`, `npm run format:check`: clean. The wiring commit's report file wasn't prettier-formatted; the next commit formats it.
-- Memory: `GuildState` with 3,000 guilds × 15 roles × 15 channels (a third with topics): 6.76 → 8.34 KB per guild (+23 %, budget +30 %). Measured with a script feeding GUILD_CREATE payloads to the old and new `guilds.ts` (heap after `gc()`).
+- Memory: `GuildState` with 3,000 guilds × 15 roles × 15 channels (a third with topics): 6.76 → 8.46 KB per guild (+25 %, budget +30 %; 8.34 before `mentionable` was added). Reproduce with `npm run build && node --expose-gc scripts/guildstate-memory.mjs` (heap growth after `gc()` while feeding GUILD_CREATE payloads); the baseline is the same script against `main` before B1.
 
 ## For B2
 
