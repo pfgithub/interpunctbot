@@ -179,7 +179,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "conn4 → connect4 /help/fun/connect4",
     "connect 4 → connect4 /help/fun/connect4",
     "connect4 → connect4 /help/fun/connect4",
-    "crash → crash /help/test/crash",
     "createticketbtn → createticketbtn /help/test/createticketbtn",
     "cube → cube /help/fun/cube",
     "downloadlog → log download /help/log/download",
@@ -188,7 +187,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "emoji inspect → emoji inspect /help/emoji/inspect",
     "emoji restrict → emoji restrict /help/emoji/restrict",
     "emoji unrestrict → emoji unrestrict /help/emoji/unrestrict",
-    "error → error /help/test/error",
     "eval → eval /help/fun/eval",
     "football → papersoccer /help/fun/papersoccer",
     "fun → fun /help/fun/config",
@@ -252,7 +250,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "rank → rank /help/quickrank/rank",
     "remindme → remindme /help/fun/remindme",
     "resetlog → log reset /help/log/reset",
-    "restart → restart /help/owner/restart",
     "rw → randomword /help/fun/randomword",
     "send → send /help/channels/send",
     "sendmsg → sendmsg /help/sendmsg",
@@ -263,7 +260,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "set show unknown command → set showunknowncommand /help/settings/show-unknown-command",
     "set showerrors → set showerrors /help/settings/show-errors",
     "set showunknowncommand → set showunknowncommand /help/settings/show-unknown-command",
-    "setautodeletelimit → setautodeletelimit /help/owner/setautodeletelimit",
     "settings autospacechannels → settings autospacechannels /help/depricated/settings/autospacechannels",
     "settings commandfailuremessages → settings commandfailuremessages /help/depricated/settings/commandfailuremessages",
     "settings discmoji → settings discmoji /help/depricated/settings/discmoji",
@@ -291,8 +287,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "spoiler → spoiler /help/depricated/spoiler",
     "spooky → spooky /help/test/spooky",
     "stats → stats /help/fun/stats",
-    "success → success /help/test/success",
-    "test → test /help/test/test",
     "tic tac toe → tictactoe /help/fun/tictactoe",
     "tick tac toe → tictactoe /help/fun/tictactoe",
     "tick tack toâ€™ → tictactoe /help/fun/tictactoe",
@@ -328,8 +322,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "viewmsgsource → viewmsgsource /help/viewmsgsource",
     "vote → vote /help/fun/vote",
     "vote2 → vote2 /help/fun/vote2",
-    "warn eventually → warn eventually /help/test/warn/eventually",
-    "warn → warn /help/test/warn",
     "wr → wr /help/speedrun/wr",
   ],
   "docs": [
@@ -576,16 +568,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "EDITMSG",
   ],
   "slash": [
-    [
-      "test",
-      {
-        "default_member_permissions": null,
-        "description": "Test the bot",
-        "name": "test",
-        "options": [],
-        "type": 1,
-      },
-    ],
     [
       "ping",
       {
@@ -1528,16 +1510,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       },
     ],
     [
-      "diagnose",
-      {
-        "default_member_permissions": null,
-        "description": "Try to diagnose issues in interpunct setup",
-        "name": "diagnose",
-        "options": [],
-        "type": 1,
-      },
-    ],
-    [
       "autopublish",
       {
         "default_member_permissions": null,
@@ -1718,6 +1690,24 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       },
     ],
     [
+      "test",
+      {
+        "default_member_permissions": null,
+        "description": "Test the bot",
+        "options": [],
+        "type": 1,
+      },
+    ],
+    [
+      "diagnose",
+      {
+        "default_member_permissions": null,
+        "description": "Try to diagnose issues in interpunct setup",
+        "options": [],
+        "type": 1,
+      },
+    ],
+    [
       "help",
       {
         "default_member_permissions": null,
@@ -1736,12 +1726,12 @@ exports[`registration order > registers commands, docs and slash payloads in a f
   ],
   "slashForms": [
     [
-      "help",
-      "/help",
-    ],
-    [
       "test",
       "/test",
+    ],
+    [
+      "help",
+      "/help",
     ],
     [
       "ping",

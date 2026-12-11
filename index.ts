@@ -9,7 +9,6 @@ import "./src/commands/logging";
 import "./src/commands/quote";
 import "./src/commands/settings";
 import "./src/commands/speedrun";
-import "./src/commands/test";
 import "./src/commands/role";
 import "./src/commands/customcommands";
 import {
