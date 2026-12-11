@@ -85,7 +85,6 @@ export default tseslint.config(
 			// .match and .exec read the same here; no bug either way
 			"@typescript-eslint/prefer-regexp-exec": "off",
 
-			"@typescript-eslint/restrict-plus-operands": "off", // "" + number is used frequently
 			"@typescript-eslint/no-unsafe-assignment": "off", // too much to fix
 			"@typescript-eslint/no-explicit-any": "off",
 			"@typescript-eslint/no-unsafe-member-access": "off", // required for 'any' usage

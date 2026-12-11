@@ -443,7 +443,7 @@ function directionToDirectionString(
 }
 
 function assertNever(a: never): never {
-	throw new Error("never: " + a);
+	throw new Error("never: " + String(a));
 }
 
 export const checkers = g.newGame<Checkers>({
