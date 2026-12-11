@@ -190,7 +190,6 @@ guildState.events = {
 		);
 	},
 	left(guildId) {
-		log.info("[guild] left, data deletion scheduled", { guild: guildId });
 		scheduleGuildDeletion(guildDeletionDeps, guildId).catch((e) =>
 			log.error("[guild] could not schedule data deletion", {
 				guild: guildId,

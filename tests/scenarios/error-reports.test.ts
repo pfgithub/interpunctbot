@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
 
 // Error reports (src/fancy/lib/report_error.ts): deduplicated per guild by
@@ -52,19 +52,23 @@ describe("error reports", () => {
 				/Error Code\*\*: `([0-9a-z]+)`/.exec(reply.body.content)![1],
 			);
 		}
-		await new Promise((r) => setTimeout(r, 200));
-		const rows = await t.bot.query<any>(
-			"select * from error_reports where source = 'ilt'",
-		);
-		// the code shown to the user can be looked up: the report keeps the latest, the log every one
-		expect(
-			rows.map((r) => ({
+		// the report is written after the reply
+		const report = async () =>
+			(
+				await t.bot.query<any>(
+					"select * from error_reports where source = 'ilt'",
+				)
+			).map((r) => ({
 				guild: r.guild,
 				message: r.message,
 				count: r.count,
 				context: JSON.parse(r.context),
-			})),
-		).toEqual([
+			}));
+		await vi.waitFor(async () =>
+			expect((await report())[0]?.count).toBe(2),
+		);
+		// the code shown to the user can be looked up: the report keeps the latest, the log every one
+		expect(await report()).toEqual([
 			{
 				guild: "0",
 				message: "Crash command used",

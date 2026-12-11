@@ -52,17 +52,21 @@ describe("channel management", () => {
 		return { guild, general, other, member, owner: guild.owner };
 	}
 
-	/** Run a command and return everything the bot posted in that channel within `settle` ms. */
+	/** Run a command and return everything the bot posted in that channel. */
 	async function run(
 		channel: ReturnType<typeof setup>["general"],
 		user: any,
 		cmd: string,
-		settle = 150,
 	) {
 		const start = t.discord.mark();
 		t.discord.userSends(channel, user, cmd);
-		await t.discord.waitForBotMessage(channel, { after: start });
-		await new Promise((r) => setTimeout(r, settle));
+		// warnings come first; the command ends with its success or error reply
+		await t.discord.waitForBotMessage(channel, {
+			after: start,
+			match: /^(?!<@\d+>, <:warning:)/,
+		});
+		// and nothing after it
+		await new Promise((r) => setTimeout(r, 150));
 		return t.discord
 			.callsSince(
 				start,
@@ -941,13 +945,18 @@ describe("channel management", () => {
 
 		it("the old name channels sendMany still works and says so", async () => {
 			const s = setup();
-			expect(
-				await run(
-					s.general,
-					s.owner,
-					`ip!channels sendMany <#${s.other.id}> hi`,
-				),
-			).toMatchInlineSnapshot(`
+			// a warning is the whole reply here (run() waits past warnings)
+			const start = t.discord.mark();
+			t.discord.userSends(
+				s.general,
+				s.owner,
+				`ip!channels sendMany <#${s.other.id}> hi`,
+			);
+			const warned = await t.discord.waitForBotMessage(s.general, {
+				after: start,
+			});
+			expect([t.discord.redact(warned.body.content)])
+				.toMatchInlineSnapshot(`
 				[
 				  "<@<user:owner>>, <:warning:<id>> Message sent. \`ip!channels sendMany\` has been renamed, next time you can use \`ip!send #channels …message\`",
 				]
@@ -1032,7 +1041,7 @@ describe("channel management", () => {
 		it("help pages", async () => {
 			const s = setup();
 			for (const cmd of [
-				"ip!help settings prefix",
+				"ip!help listroles",
 				"ip!help channels spacing",
 				"ip!help spoiler",
 			])

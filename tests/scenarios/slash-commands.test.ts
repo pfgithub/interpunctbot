@@ -172,7 +172,10 @@ describe("slash commands", () => {
 				  "data": {
 				    "allowed_mentions": {
 				      "parse": [],
+				      "roles": [],
+				      "users": [],
 				    },
+				    "components": [],
 				    "content": "<:success:<id>> Prefix changed to !!.
 				> Try it out with \`!!test\`.",
 				  },

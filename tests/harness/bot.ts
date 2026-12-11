@@ -7,9 +7,11 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { createRequire } from "node:module";
 import fs from "node:fs";
+import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import type { Knex } from "knex";
 import { afterAll, afterEach, beforeAll, expect } from "vitest";
 import { FakeDiscord } from "./fake-discord";
 
@@ -450,15 +452,36 @@ export async function startBot(
 }
 
 /**
- * Standard setup for a scenario file: one fake Discord + one bot for the file.
- * Fails any test that made the bot call a REST route the fake doesn't implement,
- * and prints the bot's output when a test fails.
+ * A port nothing listens on now, for a server the bot or edge starts on a fixed port. The
+ * kernel picks it, so it doesn't collide with the ports other tests' servers and connections
+ * hold (a random port in the ephemeral range could).
  */
+export async function freePort(): Promise<number> {
+	const srv = net.createServer();
+	await new Promise<void>((r) => srv.listen(0, "127.0.0.1", r));
+	const port = (srv.address() as net.AddressInfo).port;
+	await new Promise((r) => srv.close(r));
+	return port;
+}
+
+/**
+ * A connection pool to the bot's database, for a test that needs more than `query` (e.g. a
+ * transaction held open while the bot works). The caller destroys it.
+ */
+export function openDb(bot: BotProcess): Knex {
+	return require_("knex")(knexConfig(bot.dbPath));
+}
+
 /** A JSON column's value: SQLite returns the text, Postgres the parsed value. */
 export function dbJson<T = any>(value: unknown): T {
 	return (typeof value === "string" ? JSON.parse(value) : value) as T;
 }
 
+/**
+ * Standard setup for a scenario file: one fake Discord + one bot for the file.
+ * Fails any test that made the bot call a REST route the fake doesn't implement,
+ * and prints the bot's output when a test fails.
+ */
 export function useBot(opts: BotOptions = {}): {
 	discord: FakeDiscord;
 	bot: BotProcess;

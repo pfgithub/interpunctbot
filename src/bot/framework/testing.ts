@@ -5,6 +5,7 @@ import { GuildState } from "../../transport/guilds";
 import type { Core } from "../../transport/core";
 import type {
 	Ctx,
+	DocsLookup,
 	GuildSettings,
 	NewChannel,
 	Surface,
@@ -52,6 +53,8 @@ export function testCtx(
 		guilds?: GuildState;
 		settings?: Partial<GuildSettings>;
 		elements?: ElementStore;
+		/** default: no pages */
+		docs?: DocsLookup;
 		now?: number;
 		textMessage?: TextCommandMessage;
 		/** what `discord.messages` answers, newest first */
@@ -122,6 +125,7 @@ export function testCtx(
 			if (guildId == null) throw new Error("schedule: not in a guild");
 			scheduled.push({ kind: event.kind, payload, ...o });
 		},
+		docs: opts.docs ?? { page: () => undefined, toDiscord: (dg) => dg },
 		now: () => opts.now ?? 0,
 		sent,
 		reactions,
