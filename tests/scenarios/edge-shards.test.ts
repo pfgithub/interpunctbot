@@ -276,6 +276,12 @@ describe("edge with the launcher and two bot processes", () => {
 			guild.addMember(member);
 			t.discord.deliverGuild(guild);
 			made.push({ channel, member });
+			// each process has its own gateway connection, so the other process can still be
+			// reading its GUILD_CREATEs when this one gets the ip!stats MESSAGE_CREATE; the
+			// join is logged as the GUILD_CREATE is applied
+			await t.bot.waitForOutput(
+				new RegExp(`\\[guild\\] joined guild=${id}`),
+			);
 		}
 		const { channel, member } = made[0];
 		const start = t.discord.mark();
