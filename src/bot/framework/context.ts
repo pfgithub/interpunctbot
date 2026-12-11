@@ -197,6 +197,22 @@ export interface DiscordFacade {
 	member(guildId: string, userId: string): Promise<GuildMember | undefined>;
 	/** undefined if Discord has no such user */
 	user(userId: string): Promise<DiscordUser | undefined>;
+	/**
+	 * Gives a member a role, or takes it away (`reason` goes to the server's audit log). The
+	 * caller checks the role is the guild's and may be given (roles.ts canManageRole).
+	 */
+	addRole(
+		guildId: string,
+		userId: string,
+		roleId: string,
+		reason?: string,
+	): Promise<void>;
+	removeRole(
+		guildId: string,
+		userId: string,
+		roleId: string,
+		reason?: string,
+	): Promise<void>;
 	/** how many members have each role (roles nobody has may be missing) */
 	roleMemberCounts(guildId: string): Promise<ReadonlyMap<string, number>>;
 }
