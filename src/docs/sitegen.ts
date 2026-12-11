@@ -11,9 +11,9 @@ import {
 	commandDocsPath,
 	globalDocs,
 	type HelpData,
-} from "../NewRouter";
-import { parseDG } from "../parseDGv2";
-import { dgToMD } from "../parseDiscordDG";
+} from "./registry";
+import { parseDG } from "./parseDG";
+import { dgToMD } from "./dg";
 import {
 	registeredSlashCommands,
 	slashPlainText,
@@ -22,7 +22,7 @@ import {
 	findSlash,
 	permissionText,
 	slashFormOfTextCommand,
-} from "../slashforms";
+} from "./slashforms";
 import { log } from "../log";
 
 export const SITE = "https://interpunct.info";

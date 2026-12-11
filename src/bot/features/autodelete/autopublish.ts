@@ -22,7 +22,7 @@ Manage Server (or the bot manager role) and Manage Messages. {Interpunct} needs 
 			},
 		],
 	},
-	errorStyle: "fancy", // libfancy's `× Error:`
+	errorStyle: "fancy", // `× Error:`, as its users know it
 	args: {
 		channel: arg.channel({
 			description: "The announcement channel to publish messages from",

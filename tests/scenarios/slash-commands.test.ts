@@ -300,6 +300,67 @@ describe("slash commands", () => {
 				"× Unsupported interaction / This command should not exist",
 			);
 		});
+
+		it("an unknown command in a channel the bot can't see gets the visibility refusal", async () => {
+			const s = setup();
+			const botRole = s.guild.roles.find(
+				(r) => r.name === "inter·punct",
+			)!;
+			const hidden = s.guild.addChannel("hidden", {
+				overwrites: [
+					{
+						id: botRole.id,
+						type: 0,
+						allow: 0n,
+						deny: Perm.ViewChannel,
+					},
+				],
+			});
+			const r = await run(hidden, s.member, "definitely-not-a-command");
+			expect(r).toEqual({
+				kind: "callback",
+				type: 4,
+				data: {
+					content:
+						"Commands cannot be used in this channel because I don't have permission to see it.",
+					flags: EPHEMERAL,
+					allowed_mentions: { parse: [] },
+				},
+			});
+		});
+
+		it("a modal no handler knows answers that it expired", async () => {
+			const s = setup();
+			const ix = t.discord.submitModal(
+				s.general,
+				s.member,
+				"NOSUCHMODAL|1",
+				"text",
+			);
+			const r = await t.discord.waitForInteractionResponse(ix);
+			expect(r).toEqual({
+				kind: "callback",
+				type: 4,
+				data: {
+					content: "× Modal expired.",
+					flags: EPHEMERAL,
+					allowed_mentions: { parse: [] },
+				},
+			});
+		});
+
+		it("autocomplete for an unknown command gets no answer", async () => {
+			const s = setup();
+			const ix = t.discord.autocomplete(
+				s.general,
+				s.member,
+				"definitely-not-a-command",
+				[{ type: 3, name: "x", value: "a", focused: true }],
+			);
+			// a command after it is answered; the autocomplete still isn't
+			await run(s.general, s.member, "definitely-not-a-command");
+			expect(t.discord.interactionResponses.get(ix.id)).toEqual([]);
+		});
 	});
 
 	// ---------------------------------------------------------------- libfancy: /autodelete

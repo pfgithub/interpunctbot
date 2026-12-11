@@ -162,10 +162,6 @@ export function countEvent(
 	record(metric, key, guildId);
 }
 
-export function isUsageResult(v: unknown): v is UsageResult {
-	return v === "ok" || v === "error" || v === "denied" || v === "usage";
-}
-
 type Row = {
 	day: string;
 	shard: number;

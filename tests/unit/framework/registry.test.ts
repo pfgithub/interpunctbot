@@ -10,7 +10,7 @@ import {
 import { testCtx } from "../../../src/bot/framework/testing";
 import { docsPath, helpData } from "../../../src/bot/framework/docs";
 import { element } from "../../../src/bot/framework/elements";
-import { Registry, textNameClashes } from "../../../src/bot/framework/feature";
+import { Registry } from "../../../src/bot/framework/feature";
 import { reply } from "../../../src/bot/framework/response";
 import { route } from "../../../src/bot/framework/routes";
 import { slashPayloads } from "../../../src/bot/framework/slash";
@@ -129,28 +129,6 @@ describe("commands", () => {
 					{ name: "g", docsPages: [{ ...page, title: "Y" }] },
 				]),
 		).toThrow(/two docs pages named "\/help\/x"/);
-	});
-});
-
-describe("text names next to the old router's", () => {
-	it("refuse the same name or a word-prefix either way", () => {
-		const old = ["autodelete", "ticket welcome", "tictactoe"];
-		expect(
-			textNameClashes(
-				[
-					"autodelete add channel",
-					"ticket",
-					"tic",
-					"tictactoe",
-					"rank",
-				],
-				old,
-			),
-		).toEqual([
-			"ip!autodelete add channel (framework) and ip!autodelete (old router)",
-			"ip!ticket (framework) and ip!ticket welcome (old router)",
-			"ip!tictactoe (framework) and ip!tictactoe (old router)",
-		]);
 	});
 });
 

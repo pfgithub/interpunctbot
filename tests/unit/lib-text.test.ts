@@ -1,0 +1,45 @@
+// src/lib/text.ts: small text helpers shared by features.
+
+import { describe, expect, it } from "vitest";
+import { humanList, ordinal } from "../../src/lib/text";
+
+describe("humanList", () => {
+	it("gives the empty text for no items", () => {
+		expect(humanList([], "and")).toBe("");
+		expect(humanList([], "or", "*Empty list oops*")).toBe(
+			"*Empty list oops*",
+		);
+		expect(humanList(["a"], "and", "none")).toBe("a");
+	});
+});
+
+describe("ordinal", () => {
+	it("adds st, nd, rd or th", () => {
+		expect([1, 2, 3, 4, 10].map(ordinal)).toEqual([
+			"1st",
+			"2nd",
+			"3rd",
+			"4th",
+			"10th",
+		]);
+	});
+	it("uses th for 11 to 19, and the last digit after", () => {
+		expect([11, 12, 13, 19, 21, 22, 23, 101].map(ordinal)).toEqual([
+			"11th",
+			"12th",
+			"13th",
+			"19th",
+			"21st",
+			"22nd",
+			"23rd",
+			"101st",
+		]);
+	});
+	it("KNOWN BUG: 111 to 113 (and 211…) get st, nd, rd", () => {
+		expect([111, 112, 113].map(ordinal)).toEqual([
+			"111st",
+			"112nd",
+			"113rd",
+		]);
+	});
+});

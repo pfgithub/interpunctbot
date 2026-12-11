@@ -80,7 +80,7 @@ const success = (text: string) => reply(raw(text), { tone: "success" });
  * A stored ticket text and what it may ping: @everyone and @here only if its setter has
  * Mention Everyone (otherwise they're taken out, with a warning), and the roles its setter
  * could ping (a warning names the others). Texts stored before this check keep pinging
- * what they mention (messages.ts).
+ * what they mention.
  */
 function vetText(
 	ctx: Ctx,

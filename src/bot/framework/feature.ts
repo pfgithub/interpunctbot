@@ -13,7 +13,7 @@ import type { AnyTimedEvent } from "./timers";
 
 /**
  * A docs page that isn't a command's (DG markup until Phase 5): a guide or topic page, or
- * an error page whose overview is what the bot replies with (NewRouter.ts addDocsWebPage,
+ * an error page whose overview is what the bot replies with (src/docs/registry.ts addDocsWebPage,
  * addErrorDocsPage). Shown by help, on the website and in argument errors.
  */
 export type DocsPage =
@@ -107,21 +107,4 @@ export class Registry {
 			}
 		}
 	}
-}
-
-/**
- * Framework text names that would take commands from the old router's: the same name, or
- * one a word-prefix of the other (a framework `x y` would take `ip!x y …` from an old `x`
- * that reads `y` as an argument, and the reverse). Top-level names move whole (2.2).
- */
-export function textNameClashes(
-	ours: Iterable<string>,
-	old: readonly string[],
-): string[] {
-	const clashes: string[] = [];
-	for (const f of ours)
-		for (const o of old)
-			if (f === o || f.startsWith(o + " ") || o.startsWith(f + " "))
-				clashes.push(`ip!${f} (framework) and ip!${o} (old router)`);
-	return clashes;
 }

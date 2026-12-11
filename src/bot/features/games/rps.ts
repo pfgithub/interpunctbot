@@ -16,7 +16,7 @@ const BEATS: { [c in Choice]: [Choice, string, string] } = {
 	paper: ["rock", "covers", ". "],
 };
 
-/** libfancy's mention, which the messages have always used */
+/** the `<@!id>` mention form, which these messages have always used */
 const at = (id: string) => `<@!${id}>`;
 
 /** Text whose mentions of `pinged` ping. */

@@ -1,5 +1,5 @@
 // The framework wired to the running bot: guild state, settings, REST through @discordjs/core,
-// the elements table, the old router's docs registry and the usage counters. index.ts and
+// the elements table, the docs registry (src/docs/registry.ts) and the usage counters. index.ts and
 // SlashCommandManager.ts use `framework`; features never import this file.
 
 import type * as d from "discord-api-types/v10";
@@ -8,10 +8,9 @@ import { collectors } from "../../collectors";
 import Database from "../../Database";
 import { globalConfig } from "../../config";
 import { globalKnex } from "../../db";
-import { setFeatureEventRunner } from "../../fancy/lib/event_eval";
-import { discordErrorCode, reportError } from "../../fancy/lib/report_error";
-import { isEventScheduled, queueEvent } from "../../fancy/lib/TimedEventsAt2";
-import type Info from "../../Info";
+import { setFeatureEventRunner } from "../../lib/event_eval";
+import { discordErrorCode, reportError } from "../../lib/report_error";
+import { isEventScheduled, queueEvent } from "../../lib/TimedEventsAt2";
 import {
 	addDocsWebPage,
 	commandDocsPath,
@@ -19,18 +18,16 @@ import {
 	addHelpDocsPage,
 	globalCommandHelp,
 	frameworkCommandDocsPaths,
-	globalCommandNS,
 	globalDocs,
-} from "../../NewRouter";
-import { dgToDiscord } from "../../parseDiscordDG";
+} from "../../docs/registry";
+import { dgToDiscord } from "../../docs/dg";
 import { ownGet } from "../../safekeys";
-import { slashFormOfTextCommand } from "../../slashforms";
+import { slashFormOfTextCommand } from "../../docs/slashforms";
 import { countEvent, countInvocation, countResult } from "../../usage";
 import { features } from "../features";
 import type { DiscordUser, GuildEmoji, Runtime } from "./context";
 import { docsPath, helpData } from "./docs";
 import { ElementStore } from "./elements";
-import { textNameClashes } from "./feature";
 import { Framework } from "./framework";
 import { wireMentions } from "./message";
 import { wireView, wireViewFiles } from "./view";
@@ -231,14 +228,6 @@ const runtime: Runtime = {
 				throw e;
 			}
 		},
-		async setMemberRoles(guildId, userId, roles, reason) {
-			await core.api.guilds.editMember(
-				guildId,
-				userId,
-				{ roles: [...roles] },
-				{ reason },
-			);
-		},
 		async user(userId) {
 			try {
 				return userOf(await core.api.users.get(userId));
@@ -278,15 +267,12 @@ const runtime: Runtime = {
 		},
 		body: (path) => ownGet(globalDocs, path)?.body,
 		commandPath: commandDocsPath,
-		toDiscord(dg, { slash, prefix }) {
-			// the DG renderer reads only these from an Info
-			const info = {
-				raw_interaction: slash ? {} : undefined,
+		toDiscord: (dg, { slash, prefix }) =>
+			dgToDiscord(dg, {
+				slash,
 				prefix,
 				atme: `<@${guildState.botUserId ?? ""}>`,
-			};
-			return dgToDiscord(dg, info as unknown as Info);
-		},
+			}),
 	},
 	reportError,
 	ownerIds: globalConfig.owners,
@@ -335,15 +321,3 @@ for (const cmd of new Set([
 	if (cmd.slashPath && !slashFormOfTextCommand.has(cmd.name))
 		slashFormOfTextCommand.set(cmd.name, "/" + cmd.slashPath.join(" "));
 }
-
-// Old commands register while modules load (index.ts's own included), so their names are
-// all known on the first tick, when NewRouter also stops taking registrations. A clash
-// throws there and stops the bot from starting.
-setTimeout(() => {
-	const clashes = textNameClashes(
-		framework.registry.text.keys(),
-		Object.keys(globalCommandNS),
-	);
-	if (clashes.length)
-		throw new Error("text commands defined twice: " + clashes.join(", "));
-}, 0);

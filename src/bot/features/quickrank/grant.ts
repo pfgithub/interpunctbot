@@ -59,20 +59,20 @@ export function split(roles: readonly RankedRole[]): {
 	};
 }
 
-/** Gives the roles; the audit log says who gave them. */
+/**
+ * Gives the roles, one request each, so a role change made meanwhile isn't lost (if one
+ * fails, the ones before it stay given). The audit log says who gave them.
+ */
 export async function giveRoles(
 	ctx: Pick<Ctx, "discord">,
 	guildId: string,
-	member: GuildMember & { roles: readonly string[] },
+	member: GuildMember,
 	give: readonly RoleOf[],
 	giver: { id: string; name: string },
 ): Promise<void> {
-	await ctx.discord.setMemberRoles(
-		guildId,
-		member.user.id,
-		[...member.roles, ...give.map((r) => r.id)],
-		`Given by <@${giver.id}> (${giver.name})`,
-	);
+	const reason = `Given by <@${giver.id}> (${giver.name})`;
+	for (const role of give)
+		await ctx.discord.addRole(guildId, member.user.id, role.id, reason);
 }
 
 const byPosition = (roles: readonly RoleOf[]) =>

@@ -1,9 +1,8 @@
 // Durations like "1h 30min", for the `duration` argument.
 //
-// Two readings, both kept from today: text commands take a duration from the start of the
-// rest of the message and leave what follows (argumentparser.ts DurationArgumentType, e.g.
-// `remindme 2 days do a thing`); slash options are the whole value and come with
-// suggestions while typing (libfancy's SlashCommandArgDuration).
+// Two readings: text commands take a duration from the start of the rest of the message
+// and leave what follows (e.g. `remindme 2 days do a thing`); slash options are the whole
+// value and come with suggestions while typing.
 
 import { nullProto } from "../../safekeys";
 

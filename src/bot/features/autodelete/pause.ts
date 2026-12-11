@@ -17,7 +17,7 @@
 // shard); a restart starts them over, the pause itself is stored.
 import type Database from "../../../Database";
 import type { AutodeleteRule } from "../../../Database";
-import { cancelDeletesInChannel } from "../../../fancy/lib/TimedEventsAt2";
+import { cancelDeletesInChannel } from "../../../lib/TimedEventsAt2";
 import { log } from "../../../log";
 import * as metrics from "../../../metrics";
 

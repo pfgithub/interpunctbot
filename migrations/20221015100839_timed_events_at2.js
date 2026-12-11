@@ -1,5 +1,5 @@
 // Durable timed events (autodeletes, reminders); how they're scheduled and run:
-// src/fancy/lib/TimedEventsAt2.ts.
+// src/lib/TimedEventsAt2.ts.
 exports.up = (knex, Promise) => {
 	return knex.schema.createTable("timed_events_at2", (t) => {
 		t.increments("id").notNull().primary();

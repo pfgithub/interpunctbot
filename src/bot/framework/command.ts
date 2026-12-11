@@ -27,7 +27,7 @@ export type CommandDocs =
 	  }
 	/**
 	 * No help page, only the slash description: for a slash-only command whose help is
-	 * another page (its text form's, still on the old router). Needs `text: false` and
+	 * another page (its text form's). Needs `text: false` and
 	 * `errorStyle: "fancy"` (the "router" style's argument errors link the page).
 	 */
 	| { page: false; description: string };
@@ -43,8 +43,7 @@ export type CommandDef<A extends Args> = {
 	/**
 	 * `requires`: where the text command checks something else than the slash command today
 	 * (ports keep both until a deliberate, pinned change). `ignoreRest`: words after the
-	 * arguments are ignored instead of being a usage error (the old router's
-	 * passthroughArgs).
+	 * arguments are ignored instead of being a usage error.
 	 */
 	text?:
 		false | { aliases?: string[]; requires?: Requires; ignoreRest?: true };
@@ -195,7 +194,7 @@ type Outcome =
 	| { kind: "response"; response: Response };
 
 /**
- * The same on every surface: `requires` (the old router checks them before the arguments),
+ * The same on every surface: `requires` (checked before the arguments are read),
  * the arguments, the bot's permissions in a channel argument, then `run`.
  */
 export async function runCommand(

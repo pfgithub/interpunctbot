@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type Database from "../../src/Database";
 import type { AutodeleteRule } from "../../src/Database";
 
-vi.mock("../../src/fancy/lib/TimedEventsAt2", () => ({
+vi.mock("../../src/lib/TimedEventsAt2", () => ({
 	cancelDeletesInChannel: async () => 0,
 }));
 const { autodeleteAllowed } =

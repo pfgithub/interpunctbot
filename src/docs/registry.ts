@@ -1,0 +1,213 @@
+// The docs pages (DG markup): every command's help page, the topic pages and the error
+// pages, registered while the bot starts (src/bot/framework/runtime.ts). Help, argument
+// errors and the website (src/docs/sitegen.ts) read them. On the first tick registration
+// closes and, with --gen-docs, the website's pages are generated.
+
+import { nullProto } from "../safekeys";
+import { confirmDocs } from "./dg";
+import { docsGenMode } from "../../bot";
+import { log } from "../log";
+
+/** A command's help page, from its docs (src/bot/framework/docs.ts helpData). */
+export type HelpData = {
+	usage: string;
+	description: string;
+	extendedDescription?: string;
+	examples: (
+		{ custom?: undefined; in: string; out: string } | { custom: string }
+	)[];
+	perms: {
+		fun?: boolean;
+		raw_message?: boolean;
+		runner?: readonly RunnerPermission[];
+		bot?: readonly BotPermission[];
+	};
+};
+/** {Perm|runner|…}: what the person using the command needs (src/docs/slashforms.ts words them) */
+type RunnerPermission =
+	| "manage_channels"
+	| "manage_bot"
+	| "manage_emoji"
+	| "manage_messages_thischannel"
+	| "ban_members"
+	| "dm_only"
+	| "bot_owner";
+/** {Perm|bot|…}: what the bot needs */
+type BotPermission =
+	"manage_channels" | "manage_emoji" | "manage_messages" | "ban_members";
+export type ErrorData = {
+	overview: string;
+	detail: string;
+	mainPath: string;
+};
+let canModifyGlobalValues = true;
+// null-prototype: these are looked up by user text (e.g. `ip!help constructor`)
+export const globalDocs: { [key: string]: PageData & { path: string } } =
+	nullProto();
+/** The structured help of each text command, by docs path (the website's command pages are built from it). */
+export const globalCommandHelp: {
+	[docsPath: string]: { name: string; help: HelpData };
+} = nullProto();
+
+/**
+ * A command's help page by each of its text names (aliases too) and its name;
+ * src/bot/framework/runtime.ts fills it.
+ */
+export const frameworkCommandDocsPaths = new Map<string, string>();
+
+/** A command's help page by its name or an alias. */
+export function commandDocsPath(name: string): string | undefined {
+	return frameworkCommandDocsPaths.get(name.toLowerCase());
+}
+
+/** A docs page's path on interpunct.info ("/help/removed/channels spacing" → "/help/removed/channels-spacing"). */
+export function docsURLPath(docsPath: string): string {
+	return docsPath.replace(/ /g, "-");
+}
+/** A docs page's full URL, for links the bot sends. */
+export function docsURL(docsPath: string): string {
+	return "https://interpunct.info" + docsURLPath(docsPath);
+}
+
+export type PageData = {
+	summaries: {
+		title: string;
+		usage: string;
+		description: string;
+	};
+	body: string;
+};
+
+log.debug("Loading commands...");
+setTimeout(() => {
+	log.info("All docs pages loaded", {
+		docs: Object.entries(globalDocs).length,
+	});
+	canModifyGlobalValues = false;
+
+	if (docsGenMode) {
+		log.info("Generating docs now");
+		const arg = process.argv[process.argv.indexOf("--gen-docs") + 1];
+		const out = arg && !arg.startsWith("-") ? arg : "website";
+		import("./sitegen")
+			.then((m) => m.generateSite(out))
+			.catch((e) => {
+				log.error("docs generation failed", { err: e });
+				process.exit(1);
+			})
+			.then(() => {
+				process.exit(0);
+			})
+			.catch((e) => log.error("docs generation failed", { err: e }));
+	}
+}, 0);
+
+const developmentMode = process.env.NODE_ENV !== "production";
+
+function addDocsPage(docsPath: string, page: PageData): void {
+	if (!canModifyGlobalValues)
+		throw new Error("Time to add global commands is over!");
+
+	if (docsPath.toLowerCase() !== docsPath)
+		throw new Error("Docs path must be lowercase");
+	if (!docsPath.startsWith("/"))
+		throw new Error("Docs path must start with /");
+	if (docsPath.endsWith("/"))
+		throw new Error("Docs path must not end with /");
+	if (globalDocs[docsPath])
+		throw new Error("Docs path must be unique. " + docsPath);
+
+	if (developmentMode) {
+		// process.stdout.write("  docs..."); // \r  Loaded docs: \u001b[0K\n
+		confirmDocs(page.body);
+		confirmDocs(page.summaries.title);
+		confirmDocs(page.summaries.usage);
+		confirmDocs(page.summaries.description);
+	}
+
+	globalDocs[docsPath] = { ...page, path: docsPath };
+
+	// process.stdout.write("  Loaded docs: " + docsPath + "");
+}
+
+export function addHelpDocsPage(
+	docsPath: string,
+	help: HelpData & { title: string },
+): void {
+	if (!docsPath.startsWith("/help/"))
+		throw new Error("Docs path must start with /help/");
+	const permlist: string[] = [];
+	(help.perms.runner || []).forEach((runnerperm) =>
+		permlist.push("{Perm|runner|" + runnerperm + "}"),
+	);
+	(help.perms.bot || []).forEach((botperm) =>
+		permlist.push("{Perm|bot|" + botperm + "}"),
+	);
+	// if(help.perms.fun) permlist.push("")
+	addDocsPage(docsPath, {
+		body:
+			"{Heading|" +
+			help.title +
+			"}\n" +
+			"Usage: {Command|" +
+			help.usage +
+			"|" +
+			docsPath +
+			"}\n" +
+			(permlist.length
+				? "Permissions: " + permlist.join(" ") + "\n"
+				: "") +
+			"\n" +
+			help.description +
+			"\n\n" +
+			(help.extendedDescription || "") +
+			"\n\n" +
+			help.examples
+				.map(
+					(ex) =>
+						ex.custom ??
+						`{ExampleUserMessage|${ex.in}}\n{ExampleBotMessage|${ex.out}}`,
+				)
+				.join("\n{Nothing}\n"),
+		summaries: {
+			title: docsPath.substr(docsPath.lastIndexOf("/") + 1),
+			usage: "{Command|" + help.usage + "|" + docsPath + "}",
+			description: help.description,
+		},
+	});
+}
+
+export function addErrorDocsPage(docsPath: string, error: ErrorData): void {
+	addDocsPage(docsPath, {
+		body:
+			`{Title|Error}\n${error.overview}\n\n${error.detail}` +
+			"\n\nMore info: {LinkSummary|" +
+			error.mainPath +
+			"}",
+		summaries: {
+			title: docsPath.substr(docsPath.lastIndexOf("/") + 1),
+			usage: "no usage **error**?¿",
+			description:
+				error.overview.trim() +
+				"\n\nMore info: {LinkSummary|" +
+				error.mainPath +
+				"}",
+		},
+	});
+}
+
+export function addDocsWebPage(
+	docsPath: string,
+	title: string,
+	summary: string,
+	body: string,
+): void {
+	addDocsPage(docsPath, {
+		body: body,
+		summaries: {
+			title,
+			usage: "no usage **error**?¿",
+			description: summary,
+		},
+	});
+}

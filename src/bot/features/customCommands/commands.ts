@@ -27,8 +27,8 @@ const builtIn =
 const success = (text: string) => reply(raw(text), { tone: "success" });
 
 /**
- * Info.tag: docs markup (`{Command|…}` shown as the slash or the text form) with the
- * values escaped for it.
+ * Docs markup (`{Command|…}` shown as the slash or the text form) with the values
+ * escaped for it.
  */
 export function tagged(ctx: Ctx) {
 	return async (

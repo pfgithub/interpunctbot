@@ -8,7 +8,7 @@ import {
 	type FakeUser,
 } from "../harness/fake-discord";
 
-const PATCH_MEMBER = "PATCH /guilds/:guild_id/members/:user_id";
+const PUT_ROLE = "PUT /guilds/:guild_id/members/:user_id/roles/:role_id";
 const PUT_MY_REACTION =
 	"PUT /channels/:channel_id/messages/:message_id/reactions/:emoji/@me";
 
@@ -88,21 +88,18 @@ describe("quickrank / rank", () => {
 		).toMatchInlineSnapshot(
 			`"<@<user:owner>>,  <@<user:member>>, You were given the role <@&<role:SUB-10>> by <@<user:owner>>"`,
 		);
-		const patch = t.discord.callsSince(
-			start,
-			(c) => c.route === PATCH_MEMBER,
-		);
-		expect(patch).toHaveLength(1);
-		expect(patch[0].params.user_id).toBe(s.member.id);
+		const put = t.discord.callsSince(start, (c) => c.route === PUT_ROLE);
+		expect(put).toHaveLength(1);
+		expect(put[0].params.user_id).toBe(s.member.id);
 		expect(
 			t.discord.redact(
 				JSON.stringify({
-					body: patch[0].body,
-					reason: patch[0].auditLogReason,
+					role: put[0].params.role_id,
+					reason: put[0].auditLogReason,
 				}),
 			),
 		).toMatchInlineSnapshot(
-			`"{"body":{"roles":["<role:SUB-10>"]},"reason":"Given by <@<user:owner>> (owner)"}"`,
+			`"{"role":"<role:SUB-10>","reason":"Given by <@<user:owner>> (owner)"}"`,
 		);
 		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
 	});
@@ -133,6 +130,39 @@ describe("quickrank / rank", () => {
 			"SUB-15",
 			"SUB-20",
 		]);
+	});
+
+	it("KNOWN BUG: a rank whose second role fails is left half given", async () => {
+		const s = setup();
+		deliver(s);
+		await addNamed(s, "sub-10", s.sub10);
+		await cmd(
+			s,
+			s.owner,
+			`ip!quickrank add provides <@&${s.sub10.id}> -> <@&${s.sub15.id}>`,
+		);
+		// Discord has SUB-15 above the bot; the bot's cache hasn't heard, so its checks pass
+		s.sub15.position = 200;
+		const start = t.discord.mark();
+		const answer = await cmd(
+			s,
+			s.owner,
+			`ip!rank <@${s.member.id}> sub-10`,
+		);
+		expect(answer.replace(/`[a-z0-9]{1,10}`/g, "`<code>`"))
+			.toMatchInlineSnapshot(`
+			"<@<user:owner>>, <:error:<id>> <@<user:bot>> does not have some of the permissions it needs to run this command.
+			For help, ask on the support server with your error code \`<code>\`
+			> **Support Server**: <https://interpunct.info/support>
+			> **Error Code**: \`<code>\`"
+		`);
+		expect(
+			t.discord
+				.callsSince(start, (c) => c.route === PUT_ROLE)
+				.map((c) => t.discord.redact(c.params.role_id)),
+		).toEqual(["<role:SUB-10>", "<role:SUB-15>"]);
+		// the first role stays; nothing says so
+		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
 	});
 
 	it("rank by time: sub-N gives every '<' time role at or above N", async () => {
@@ -193,7 +223,7 @@ describe("quickrank / rank", () => {
 				> More Info: <https://interpunct.info/errors/perm/manage-roles>"
 			`);
 		expect(
-			t.discord.callsSince(start, (c) => c.route === PATCH_MEMBER),
+			t.discord.callsSince(start, (c) => c.route === PUT_ROLE),
 		).toEqual([]);
 	});
 
@@ -424,19 +454,16 @@ describe("quickrank / rank", () => {
 		expect(t.discord.redact(announce.body.content)).toMatchInlineSnapshot(
 			`"<@<user:member>>, You were given the role <@&<role:SUB-10>> by <@<user:owner>>"`,
 		);
-		const patch = t.discord.callsSince(
-			start,
-			(c) => c.route === PATCH_MEMBER,
-		);
+		const put = t.discord.callsSince(start, (c) => c.route === PUT_ROLE);
 		expect(
 			t.discord.redact(
 				JSON.stringify({
-					body: patch[0].body,
-					reason: patch[0].auditLogReason,
+					role: put[0].params.role_id,
+					reason: put[0].auditLogReason,
 				}),
 			),
 		).toMatchInlineSnapshot(
-			`"{"body":{"roles":["<role:SUB-10>"]},"reason":"Given by <@<user:owner>> (owner)"}"`,
+			`"{"role":"<role:SUB-10>","reason":"Given by <@<user:owner>> (owner)"}"`,
 		);
 		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
 	});
@@ -903,7 +930,7 @@ describe("quickrank / rank", () => {
 					> More Info: <https://interpunct.info/errors/quickrank/invalid-member>"
 				`);
 			expect(
-				t.discord.callsSince(start, (c) => c.route === PATCH_MEMBER),
+				t.discord.callsSince(start, (c) => c.route === PUT_ROLE),
 			).toEqual([]);
 		});
 
@@ -1295,7 +1322,7 @@ describe("quickrank / rank", () => {
 				`"<@<user:owner>>, Member <@<user:stranger>> not found. Are they still on the server?"`,
 			);
 			expect(
-				t.discord.callsSince(start, (c) => c.route === PATCH_MEMBER),
+				t.discord.callsSince(start, (c) => c.route === PUT_ROLE),
 			).toEqual([]);
 		});
 
@@ -1359,8 +1386,11 @@ describe("quickrank / rank", () => {
 				after: start,
 			});
 			await new Promise((r) => setTimeout(r, 500));
+			// one ranking: one ✅ and one announcement. The second emoji may or may not
+			// have joined it (whether it came before the collector started), so it gives
+			// SUB-10, perhaps SUB-15, each once.
 			expect(
-				t.discord.callsSince(start, (c) => c.route === PATCH_MEMBER),
+				t.discord.callsSince(start, (c) => c.route === PUT_MY_REACTION),
 			).toHaveLength(1);
 			expect(
 				t.discord.callsSince(
@@ -1368,9 +1398,17 @@ describe("quickrank / rank", () => {
 					(c) => c.route === "POST /channels/:channel_id/messages",
 				),
 			).toHaveLength(1);
+			const given = t.discord
+				.callsSince(start, (c) => c.route === PUT_ROLE)
+				.map((c) => t.discord.redact(c.params.role_id));
+			expect(given[0]).toBe("<role:SUB-10>");
+			expect(new Set(given).size).toBe(given.length);
 			// whatever it announced is what the member has
-			expect(t.discord.redact(answer.body.content)).toContain("SUB-10");
-			expect(rolesOf(s.guild, s.member)).toContain("SUB-10");
+			for (const role of given)
+				expect(t.discord.redact(answer.body.content)).toContain(role);
+			expect(rolesOf(s.guild, s.member)).toEqual(
+				given.map((r) => r.slice("<role:".length, -1)).sort(),
+			);
 		});
 	});
 });

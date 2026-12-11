@@ -1,11 +1,9 @@
 // Declared requirements of a command, route or element, checked before it runs (and on
 // every press of a component, against whoever pressed it and the guild as it is now).
 //
-// The checks and their texts are the old router's (NewRouter.ts globalCommand, Info.ts
-// theirPerm/ourPerm), in its order: text only, fun, guild, the runner's permissions in the
-// declared order, the bot's. Permissions come from our own guild state with the member's
-// roles: guild-wide like Info.authorGuildPerms, except `manage_messages_here`, checked in
-// the channel; the bot's are its permissions in the channel (or the channel argument, or
+// In this order: text only, fun, guild, the runner's permissions in the declared order,
+// the bot's. Permissions come from our own guild state with the member's roles:
+// guild-wide, except `manage_messages_here`, checked in the channel; the bot's are its permissions in the channel (or the channel argument, or
 // guild-wide).
 
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
@@ -94,7 +92,7 @@ export async function checkRequires(
 				? botGuildPermissions(ctx.guilds, guild.id)
 				: ctx.guilds.botPermissionsFor(channelId ?? ctx.channelId);
 		const [bit, name] = BOT_BITS[perm];
-		// unknown: let Discord decide, as Info.myPerms did
+		// unknown: let Discord decide
 		if (have === undefined || (have & bit) === bit) continue;
 		const me = `<@${ctx.guilds.botUserId ?? ""}>`;
 		return channelId === undefined

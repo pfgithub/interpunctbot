@@ -2,9 +2,9 @@
 // on the leaderboard, a runner's best time, and a category's rules.
 
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
-import { messages } from "../../../../messages";
 import { speedrunTimeFormat } from "../../../durationFormat";
 import { ownGet } from "../../../safekeys";
+import { ordinal } from "../../../lib/text";
 import {
 	arg,
 	command,
@@ -104,12 +104,7 @@ async function showRun(
 						),
 					),
 				)
-			: fail(
-					raw(
-						`No run found in ${messages.nd(which)} place.` +
-							MORE_INFO,
-					),
-				);
+			: fail(raw(`No run found in ${ordinal(which)} place.` + MORE_INFO));
 	const run = found.run;
 	const runner = player(run.players[0].id)!;
 	const boardCategory = board.category.data;

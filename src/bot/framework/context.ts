@@ -198,16 +198,6 @@ export interface DiscordFacade {
 	dm(userId: string, view: View): Promise<{ id: string }>;
 	/** undefined if the user isn't a member of the guild */
 	member(guildId: string, userId: string): Promise<GuildMember | undefined>;
-	/**
-	 * Sets a member's roles to exactly `roles` (not @everyone): the roles they have plus
-	 * new ones gives those. `reason` goes to the server's audit log.
-	 */
-	setMemberRoles(
-		guildId: string,
-		userId: string,
-		roles: readonly string[],
-		reason: string,
-	): Promise<void>;
 	/** undefined if Discord has no such user */
 	user(userId: string): Promise<DiscordUser | undefined>;
 	/**
@@ -320,7 +310,7 @@ export interface DocsLookup {
 	page(path: string): { usage: string; description: string } | undefined;
 	/** a page's whole text */
 	body(path: string): string | undefined;
-	/** the help page of a text command (framework or old router) by any of its names */
+	/** the help page of a command by its name or any of its text names */
 	commandPath(name: string): string | undefined;
 	toDiscord(dg: string, opts: { slash: boolean; prefix: string }): string;
 }
@@ -331,7 +321,7 @@ export interface Runtime {
 	discord: DiscordFacade;
 	elements: ElementStore;
 	docs: DocsLookup;
-	/** src/fancy/lib/report_error.ts */
+	/** src/lib/report_error.ts */
 	reportError(
 		guildId: string,
 		source: string,
@@ -348,7 +338,7 @@ export interface Runtime {
 	usage: UsageCounter;
 	/** this process's transient collectors (src/collectors.ts) */
 	collectors: Collectors;
-	/** Queues a timed event (src/fancy/lib/TimedEventsAt2.ts); `data` is stored as JSON. */
+	/** Queues a timed event (src/lib/TimedEventsAt2.ts); `data` is stored as JSON. */
 	schedule(
 		guildId: string,
 		kind: string,

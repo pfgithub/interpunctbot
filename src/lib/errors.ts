@@ -1,4 +1,4 @@
-import { reportError } from "../fancy/lib/report_error";
+import { reportError } from "./report_error";
 import { log } from "../log";
 
 export let serverStartTime = 0;

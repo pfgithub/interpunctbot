@@ -13,7 +13,7 @@ import {
 	type FakeUser,
 } from "../harness/fake-discord";
 
-const PATCH_MEMBER = "PATCH /guilds/:guild_id/members/:user_id";
+const PUT_ROLE = "PUT /guilds/:guild_id/members/:user_id/roles/:role_id";
 
 describe("quickrank: the Rank button on ticket headers", () => {
 	const t = useBot();
@@ -232,14 +232,18 @@ describe("quickrank: the Rank button on ticket headers", () => {
 			}
 		`);
 		expect(rolesOf(s, s.member)).toEqual(["SUB-10", "SUB-15"]);
-		const [patch] = t.discord.callsSince(
-			start,
-			(c) => c.route === PATCH_MEMBER,
-		);
-		expect(patch.params.user_id).toBe(s.member.id);
-		expect(t.discord.redact(patch.auditLogReason)).toBe(
-			"Given by <@<user:owner>> (owner)",
-		);
+		const puts = t.discord.callsSince(start, (c) => c.route === PUT_ROLE);
+		expect(
+			puts.map((put) =>
+				t.discord.redact(
+					`${put.params.user_id} ${put.params.role_id} ${put.auditLogReason}`,
+				),
+			),
+		).toEqual([
+			// the rank's role, then the one it provides
+			"<user:member> <role:SUB-10> Given by <@<user:owner>> (owner)",
+			"<user:member> <role:SUB-15> Given by <@<user:owner>> (owner)",
+		]);
 	});
 
 	it("a moderator sees only the ranks below their highest role", async () => {
@@ -326,7 +330,7 @@ describe("quickrank: the Rank button on ticket headers", () => {
 			}
 		`);
 		expect(
-			t.discord.callsSince(start, (c) => c.route === PATCH_MEMBER),
+			t.discord.callsSince(start, (c) => c.route === PUT_ROLE),
 		).toEqual([]);
 		expect(rolesOf(s, s.member)).toEqual([]);
 	});
@@ -397,7 +401,7 @@ describe("quickrank: the Rank button on ticket headers", () => {
 		`);
 		expect(rolesOf(other, other.member)).toEqual([]);
 		expect(
-			t.discord.callsSince(start, (c) => c.route === PATCH_MEMBER),
+			t.discord.callsSince(start, (c) => c.route === PUT_ROLE),
 		).toEqual([]);
 		void channel;
 	});

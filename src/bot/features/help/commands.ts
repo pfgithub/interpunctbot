@@ -14,7 +14,7 @@ import {
 
 const NOT_FOUND = "/errors/help-path-not-found";
 
-/** NewRouter.ts docsURL */
+/** src/docs/registry.ts docsURL */
 const docsURL = (path: string) =>
 	"https://interpunct.info" + path.replace(/ /g, "-");
 

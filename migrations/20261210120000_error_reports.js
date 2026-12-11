@@ -3,7 +3,7 @@
 // One row per (guild, fingerprint), where the fingerprint is a hash of the
 // source, the error message and the top stack frame. Repeats bump `count` and
 // `last_seen`. Rows not seen for ~30 days are purged by the bot
-// (src/fancy/lib/report_error.ts). `context` only ever holds ids/route
+// (src/lib/report_error.ts). `context` only ever holds ids/route
 // information, never message content or config values.
 //
 // The old `errors` table is left in place: it can be very large, so it is emptied or

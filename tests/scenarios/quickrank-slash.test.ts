@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { dbJson, useBot } from "../harness/bot";
 import { Perm, type FakeUser } from "../harness/fake-discord";
 
-const PATCH_MEMBER = "PATCH /guilds/:guild_id/members/:user_id";
+const PUT_ROLE = "PUT /guilds/:guild_id/members/:user_id/roles/:role_id";
 
 const sub = (name: string, options: unknown[] = []) => ({
 	type: 1,
@@ -172,13 +172,10 @@ describe("/rank and /quickrank", () => {
 		).toMatchInlineSnapshot(
 			`"<@<user:owner>>,  <@<user:member>>, You were given the role <@&<role:SUB-10>> by <@<user:owner>> | pings {"parse":[],"users":["<user:owner>","<user:member>"],"roles":[]}"`,
 		);
-		const patch = t.discord.callsSince(
-			start,
-			(c) => c.route === PATCH_MEMBER,
-		);
-		expect(patch).toHaveLength(1);
+		const put = t.discord.callsSince(start, (c) => c.route === PUT_ROLE);
+		expect(put).toHaveLength(1);
 		expect(
-			t.discord.redact(String(patch[0].auditLogReason)),
+			t.discord.redact(String(put[0].auditLogReason)),
 		).toMatchInlineSnapshot(`"Given by <@<user:owner>> (owner)"`);
 		expect(s.guild.members.get(s.member.id)!.roles).toEqual([s.sub10.id]);
 	});

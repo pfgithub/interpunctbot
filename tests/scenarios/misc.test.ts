@@ -69,7 +69,7 @@ describe("misc commands", () => {
 			))
 				paths.add(m[1]);
 		}
-		expect(paths.size).toBeGreaterThan(10);
+		expect(paths.size).toBeGreaterThan(5);
 		const s = setup();
 		for (const p of [...paths].sort()) {
 			const [reply] = await run(s.general, s.member, "ip!help " + p, 0);

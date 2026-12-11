@@ -1,7 +1,6 @@
-// Docs for framework commands: the same help page, website entry and slash description the
-// old router makes from its HelpData (NewRouter.ts addHelpDocsPage, globalCommandHelp), so
-// help, the website and slashforms don't change when a command is ported. The text is DG
-// markup until Phase 5 replaces it.
+// Docs for commands: the help page, website entry and slash description, made from the
+// command's docs as HelpData (src/docs/registry.ts addHelpDocsPage, globalCommandHelp).
+// The text is DG markup until Phase 5 replaces it.
 
 import type { Command } from "./command";
 import type { ArgError } from "./args";
@@ -15,7 +14,7 @@ export function docsPath(cmd: Command): string | undefined {
 	return cmd.docs.path ?? "/help/" + cmd.name.replace(/ /g, "/");
 }
 
-/** NewRouter.ts HelpData: what the old router's docs page and the website are made from. */
+/** src/docs/registry.ts HelpData: what a command's docs page and website entry are made from. */
 type HelpData = {
 	usage: string;
 	description: string;
@@ -42,7 +41,7 @@ type HelpData = {
 	};
 };
 
-/** The old router's HelpData for this command (its docs page lists the permissions). */
+/** The HelpData for this command (its docs page lists the permissions). */
 export function helpData(cmd: Command): HelpData {
 	if ("page" in cmd.docs) throw new Error(cmd.name + " has no help page");
 	// the docs page describes the text command, if there is one
@@ -71,7 +70,7 @@ export function helpData(cmd: Command): HelpData {
 }
 
 /**
- * The reply to arguments that didn't parse, as argumentparser.ts words it: the usage, what
+ * The reply to arguments that didn't parse: the usage, what
  * went wrong (the error page's summary) and links. `error` undefined: extra arguments.
  */
 export function usageErrorText(
@@ -102,7 +101,7 @@ export function usageErrorText(
 }
 
 /**
- * Info.docs(path, "error"): an error answer that is a docs page's summary (an /errors/…
+ * An error answer that is a docs page's summary (an /errors/…
  * page, written as the reply), with a link to the page.
  */
 export async function docsError(ctx: Ctx, path: string): Promise<Response> {
@@ -111,7 +110,7 @@ export async function docsError(ctx: Ctx, path: string): Promise<Response> {
 }
 
 /**
- * Info.docs(path, "usage"): a command page's usage line as the error answer, with a link
+ * A command page's usage line as the error answer, with a link
  * to the page, for a command that finds its arguments incomplete itself.
  */
 export async function docsUsage(ctx: Ctx, path: string): Promise<Response> {

@@ -49,7 +49,6 @@ export default tseslint.config(
 			"@typescript-eslint/no-non-null-assertion": "off",
 			"no-constant-condition": ["warn", { checkLoops: false }],
 			"@typescript-eslint/no-empty-function": "off",
-			"no-empty-pattern": "off", // required in nr.globalCommand
 			"no-empty": "off",
 			"@typescript-eslint/no-var-requires": "off",
 			"@typescript-eslint/no-require-imports": "off",

@@ -1,10 +1,9 @@
 // Pins what the bot registers at startup. Exact, in order: the slash command payloads in
-// the order they are synced, the slash forms of text commands, and the interaction/modal
-// handler prefixes. Compared sorted, as sets: the old router's commands, docs pages and
-// command help, and the startup warnings about sub-commands without docs; nothing reads
-// those registries in insertion order (text lookup and the website sort them, help and
-// SlashCommandManager look them up by key). Commands register as an import side effect,
-// so moving code between files can change any of this; the snapshot catches it.
+// the order they are synced, the slash forms of text commands, and the element kinds and
+// custom_id prefixes. Compared sorted, as sets: the docs pages and command help; nothing
+// reads those registries in insertion order (the website sorts them, help looks them up
+// by key). Commands register as an import side effect, so moving code between files can
+// change any of this; the snapshot catches it.
 
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -53,13 +52,9 @@ describe("registration order", () => {
 		);
 		expect(res.status, res.stdout + res.stderr).toBe(0);
 		const reg = JSON.parse(fs.readFileSync(outFile, "utf-8"));
-		for (const key of ["commands", "docs", "commandHelp"]) reg[key].sort();
-		reg.subcommandWarnings = res.stdout
-			.split("\n")
-			.filter((l) => l.includes("Sub-command does not have a command"))
-			.sort();
+		for (const key of ["docs", "commandHelp"]) reg[key].sort();
 		fs.rmSync(dir, { recursive: true, force: true });
-		// only a check that the dump worked (the old router's commands go with the ports)
+		// only a check that the dump worked
 		expect(reg.docs.length).toBeGreaterThan(10);
 		expect(reg.slash.length).toBeGreaterThan(10);
 		expect(reg).toMatchSnapshot();

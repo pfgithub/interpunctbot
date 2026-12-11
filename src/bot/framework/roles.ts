@@ -1,5 +1,4 @@
-// Role helpers: whether someone may give or take a role (Info.ts's memberCanManageRole,
-// permTheyCanManageRole and permWeCanManageRole), from our guild state.
+// Role helpers: whether someone may give or take a role, from our guild state.
 //
 // Discord lets a member give a role when they have Manage Roles in the server (Administrator
 // has it) and the role is strictly below their highest role; only the owner may give any
@@ -53,7 +52,7 @@ const REFUSAL_PAGES = {
 	},
 } as const;
 
-/** The old router's answer to a refusal: the error page's summary, with a link. */
+/** The answer to a refusal: the error page's summary, with a link. */
 export function manageRoleError(
 	ctx: Ctx,
 	who: "runner" | "bot",

@@ -2,7 +2,6 @@
 // notdev, load, play, accept all, vdb, cube, snek), time, color, tiny and small, and
 // inspirobot. All text only except ping (also /ping), and all need fun on.
 
-import { messages } from "../../../../messages";
 import {
 	arg,
 	command,
@@ -216,7 +215,7 @@ const load = command({
 		await sleep(12000);
 		await ctx.discord.edit(ctx.channelId, id, {
 			text: raw(
-				`<@${ctx.user.id}>, ${messages.emoji.success} ${text.trim()}`,
+				`<@${ctx.user.id}>, <:success_2:508840840416854026> ${text.trim()}`,
 			),
 		});
 		return none;

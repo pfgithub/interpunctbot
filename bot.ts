@@ -2,7 +2,7 @@ import * as Discord from "discord.js";
 import { promises as fs } from "fs";
 import { reportRestart } from "./src/bot/features/debug/restart";
 import { initProcessStats } from "./src/ShardHelper";
-import { initializeTimedEvents } from "./src/fancy/lib/TimedEventsAt2";
+import { initializeTimedEvents } from "./src/lib/TimedEventsAt2";
 import { statePath } from "./src/paths";
 import { log } from "./src/log";
 import * as metrics from "./src/metrics";

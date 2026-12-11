@@ -1,9 +1,8 @@
 // Text commands (`ip!name args`): reading the prefix, finding the command (the longest
-// name that matches, over one registry of framework commands and, until D1, the old
-// router's), and running framework commands (runTextCommand). src/dispatcher.ts calls these
+// name that matches), and running it (runTextCommand). src/dispatcher.ts calls these
 // for every message.
 //
-// Answers look like the old router's (Info.ts): a reply in the channel that starts with the
+// Answers look as they always have: a reply in the channel that starts with the
 // author's mention, which pings them (and the bot reacts to their message) only when the
 // reply wouldn't be noticed otherwise; errors follow the guild's `commandErrors` setting.
 
@@ -38,7 +37,7 @@ export type TextMessage = {
 	content?: string;
 	attachments?: readonly Attachment[];
 	/**
-	 * Whether a reply should ping and react (Info.shouldAlert): the message is older than
+	 * Whether a reply should ping and react: the message is older than
 	 * 3 s, or isn't the channel's latest any more.
 	 */
 	shouldAlert(): boolean;
@@ -79,14 +78,14 @@ export function parsePrefix(
 	};
 }
 
-/** A text command in the one registry: a framework command or an old router entry. */
+/** A text command in the registry. */
 export type TextEntry<M> = {
 	/** what usage is counted under (an alias counts as its command) */
 	name: string;
 	run(args: string, msg: M): Promise<UsageResult>;
 };
 
-/** Every text command by name (aliases too), framework and old router alike. */
+/** Every text command by name (aliases too). */
 export class TextRegistry<M> {
 	private readonly entries = new Map<string, TextEntry<M>>();
 	/** longest first among names that share a start: "a b" before "a" */
@@ -228,7 +227,7 @@ export async function runTextFallbacks(
 	return undefined;
 }
 
-/** A handler failed: reported, and the user gets the old router's text with the error code. */
+/** A handler failed: reported, and the user gets the internal-error text with its code. */
 async function internalError(
 	runtime: Runtime,
 	out: TextReplies,
@@ -256,7 +255,7 @@ async function internalError(
 
 const MAX_LENGTH = 2000;
 
-/** Info.ts splitMessage: at newlines, each part at most 2000 characters. */
+/** Split at newlines, each part at most 2000 characters. */
 function splitAtNewlines(text: string): string[] {
 	if (text.length <= MAX_LENGTH) return [text];
 	const lines = text.split("\n");
@@ -307,7 +306,7 @@ class TextReplies {
 			case "error":
 				return await this.error(r.error.text);
 			case "defer":
-				// the text form of "thinking…", as Info.typing() was
+				// the text form of "thinking…"
 				await this.runtime.discord
 					.typing(this.msg.channelId)
 					.catch((e) =>
@@ -330,7 +329,7 @@ class TextReplies {
 	}
 
 	/**
-	 * Info.reply: `<@author>, <marker> text`, split at newlines when it's too long. A layout
+	 * `<@author>, <marker> text`, split at newlines when it's too long. A layout
 	 * gets the same prefix in its first text block and isn't split (its text is limited).
 	 * Returns the (first) message's id.
 	 */
@@ -372,7 +371,7 @@ class TextReplies {
 		return ids;
 	}
 
-	/** Info.error: honours the guild's `commandErrors` setting; ❌ on the message when alerting. */
+	/** An error: honours the guild's `commandErrors` setting; ❌ on the message when alerting. */
 	async error(text: Text): Promise<void> {
 		const guild = this.ctx.guild;
 		const setting = guild
@@ -391,7 +390,7 @@ class TextReplies {
 	}
 
 	/**
-	 * Info.success / warn / errorAlways: the marker's reaction on the user's message when
+	 * A reply with a marker: the marker's reaction on the user's message when
 	 * alerting, then the reply with the marker (its fallback without Use External Emojis).
 	 */
 	private async marked(

@@ -1,19 +1,18 @@
 import * as d from "discord-api-types/v10";
 
 import client, { core, guildState } from "./bot";
-import "./src/commands/channelmanagement";
 // messages and reactions (src/dispatcher.ts)
 import "./src/dispatcher";
 import Database from "./src/Database";
 
 import * as SlashCommandManager from "./src/SlashCommandManager";
 import { framework } from "./src/bot/framework/runtime";
-import { stopTimedEvents } from "./src/fancy/lib/TimedEventsAt2";
+import { stopTimedEvents } from "./src/lib/TimedEventsAt2";
 import {
 	discordErrorCode,
 	reportError,
 	startErrorReportRetention,
-} from "./src/fancy/lib/report_error";
+} from "./src/lib/report_error";
 import { startGameRetention } from "./src/retention";
 import { startStats } from "./src/stats";
 import {
@@ -104,29 +103,6 @@ core.on(d.GatewayDispatchEvents.GuildMemberRemove, ({ data }) => {
 	perr(framework.memberRemoved(data), "member left.");
 });
 
-// async function spaceChannelIfNecessary(channel: Discord.GuildChannel) {
-// 	if (!channel.guild) return; // ???
-// 	const db = new Database(channel.guild.id);
-// 	if (await db.getAutospaceChannels()) {
-// 		if (doesChannelRequireSpacing(channel, "-")) {
-// 			await spaceChannel(
-// 				channel,
-// 				"-",
-// 				`automatically spaced. \`${await db.getPrefix()}space channels disable\` to stop`,
-// 			);
-// 		}
-// 	}
-// }
-//
-// client.on("channelCreate", (newC: Discord.GuildChannel) =>
-// 	perr(spaceChannelIfNecessary(newC), "space channel on create"),
-// );
-// client.on(
-// 	"channelUpdate",
-// 	(_oldC: Discord.GuildChannel, newC: Discord.GuildChannel) =>
-// 		perr(spaceChannelIfNecessary(newC), "space channel on update"),
-// );
-
 core.on(d.GatewayDispatchEvents.MessageCreate, ({ data: msg }) => {
 	if (!msg.guild_id) return;
 	applyAutodelete(msg, {
@@ -189,12 +165,7 @@ guildState.events = {
 	},
 };
 
-process.on("unhandledRejection", (reason: any, p) => {
+process.on("unhandledRejection", (reason: unknown) => {
 	metrics.unhandledRejection();
 	log.error("unhandled rejection", { err: reason });
-	// process.exit(1);
-	// console.log(p);
-	// console.log(reason);
-	// reason.errorCode = "Unhandled Rejection; No Error Code";
-	// ignorePromise(logError(reason)); // no error code
 });

@@ -1,42 +1,24 @@
-import { ownGet } from "./safekeys";
-import client, { core } from "../bot";
-import * as discord from "discord.js";
+// Interactions and the slash command registrations. Every command, component and modal is
+// the command framework's (src/bot/framework); this file answers the interactions it has
+// no handler for, gives it the InteractionHelper that responds to one, and keeps the
+// commands registered with Discord in sync with the framework's.
+
+import client, { core, guildState } from "../bot";
 import { ilt, logCommand, production } from "./lib/errors";
 import { globalConfig } from "./config";
-import Info, { MessageLike } from "./Info";
-import {
-	ginteractionhandler,
-	gmodalhandler,
-	globalCommandNS,
-	globalDocs,
-} from "./NewRouter";
 import { isDeepStrictEqual } from "node:util";
 import * as d from "discord-api-types/v10";
-import { registerFancylib } from "./fancy/fancyhmr";
 import { Routes } from "discord-api-types/v10";
-import { dgToPlain } from "./parseDiscordDG";
+import { dgToPlain } from "./docs/dg";
 import {
 	setRegisteredSlashCommands,
 	slashFormOfTextCommand,
-} from "./slashforms";
+} from "./docs/slashforms";
 import type { RawFile } from "discord.js";
-import {
-	countInvocation,
-	countResult,
-	isUsageResult,
-	type InvocationKind,
-} from "./usage";
+import { countInvocation, countResult, type InvocationKind } from "./usage";
 import { log } from "./log";
 import { isFirstProcess } from "./transport/edge-client";
 import { framework } from "./bot/framework/runtime";
-
-type DistributiveOmit<T, K extends keyof any> = T extends any
-	? Omit<T, K>
-	: never;
-type SlashCommandOptionNameless = DistributiveOmit<
-	d.APIApplicationCommandBasicOption,
-	"name"
->;
 
 type NamelessAPIApplicationCommand = Omit<
 	UnsubmittedAPIApplicationCommand,
@@ -47,12 +29,7 @@ type UnsubmittedAPIApplicationCommand = Omit<
 	"id" | "application_id" | "version"
 >;
 
-export type InteractionHandled<T> = { __interaction_handled: T };
-const interaction_handled: InteractionHandled<any> = {
-	__interaction_handled: true,
-};
-
-export function enterSafeMode(
+function enterSafeMode(
 	emsg: string,
 	value: d.APIInteractionResponse | d.APIModalInteractionResponse,
 ): d.APIInteractionResponse {
@@ -129,9 +106,8 @@ function errorCode(e: unknown): unknown {
  * becomes what Discord allows then: a followup message, or an edit of the
  * deferred/original message. So no handler, error path or timer can ack twice.
  */
-export class InteractionHelper {
+class InteractionHelper {
 	raw_interaction: d.APIInteraction | d.APIModalSubmitInteraction;
-	options: d.APIApplicationCommandInteractionDataOption[];
 	private initial: InitialResponse | null = null;
 	/** A handler has responded (the safeguard's defer doesn't count). */
 	private answered = false;
@@ -141,16 +117,6 @@ export class InteractionHelper {
 		raw_interaction: d.APIInteraction | d.APIModalSubmitInteraction,
 	) {
 		this.raw_interaction = raw_interaction;
-		this.options = undefined as any;
-	}
-
-	/**
-	 * A handler already responded, so Info's helpers send plain channel messages
-	 * instead. Stays false after the safeguard's defer: the handler's first response
-	 * then fills in the deferred message.
-	 */
-	get has_ackd(): boolean {
-		return this.answered;
 	}
 
 	async sendRaw(
@@ -363,34 +329,6 @@ export class InteractionHelper {
 		await this.delete();
 	}
 
-	async editOriginal(value: unknown, files?: RawFile[]): Promise<void> {
-		const initial = this.initial;
-		if (!initial)
-			throw new Error(
-				"editOriginal before responding to the interaction",
-			);
-		this.answered = true;
-		if (!(await initial.done))
-			throw new Error(
-				"This interaction's initial response failed; can't edit it.",
-			);
-		if (
-			initial.type ===
-			d.InteractionResponseType.DeferredChannelMessageWithSource
-		)
-			initial.original_filled = true;
-		await client.rest.patch(
-			Routes.webhookMessage(
-				this.raw_interaction.application_id,
-				this.raw_interaction.token,
-				"@original",
-			),
-			{
-				body: withNoPingsDefault(value),
-				files,
-			},
-		);
-	}
 	async delete(): Promise<void> {
 		const initial = this.initial;
 		if (!initial)
@@ -409,115 +347,42 @@ export class InteractionHelper {
 			),
 		);
 	}
-	async acceptLater(): Promise<InteractionHandled<any>> {
-		await this.sendRaw({
-			type: d.InteractionResponseType.DeferredChannelMessageWithSource,
-		});
-		return interaction_handled;
-	}
-	async accept(): Promise<InteractionHandled<any>> {
-		await this.sendRaw({
-			type: d.InteractionResponseType.ChannelMessageWithSource,
-			data: {
-				content: "✓",
-				flags: 1 << 6,
-				allowed_mentions: { parse: [] },
-			},
-		});
-		return interaction_handled;
-	}
-	async reply(message: string): Promise<InteractionHandled<any>> {
-		await this.sendRaw({
-			type: d.InteractionResponseType.ChannelMessageWithSource,
-			data: { content: message, allowed_mentions: { parse: [] } },
-		});
-		return interaction_handled;
-	}
-	async replyHiddenHideCommand(
-		message: string,
-		components:
-			| d.APIActionRowComponent<d.APIComponentInMessageActionRow>[]
-			| undefined = undefined,
-	): Promise<InteractionHandled<any>> {
+	/** An ephemeral reply that pings no one. */
+	async replyHiddenHideCommand(message: string): Promise<void> {
 		await this.sendRaw({
 			type: d.InteractionResponseType.ChannelMessageWithSource,
 			data: {
 				content: message,
 				flags: 1 << 6,
 				allowed_mentions: { parse: [] },
-				components,
 			},
 		});
-		return interaction_handled;
-	}
-	async replyModal(
-		modal: d.APIModalInteractionResponseCallbackData,
-	): Promise<InteractionHandled<any>> {
-		await this.sendRaw({
-			type: d.InteractionResponseType.Modal,
-			data: modal,
-		});
-		return interaction_handled;
 	}
 }
 
 /**
- * What an interaction is, for the usage counters (src/usage.ts): only names defined in
- * the code (unknown ones become "unknown"), never option values or custom_id data.
+ * An interaction no framework handler takes, for the usage counters (src/usage.ts):
+ * counted under "unknown" names, never option values or custom_id data.
  */
-function usageOf(
-	interaction: d.APIInteraction,
+function unknownUsage(
+	i: d.APIInteraction,
 ): { kind: InvocationKind; name: string } | undefined {
-	if (interaction.type === d.InteractionType.MessageComponent) {
-		const idv = interaction.data.custom_id
-			.split("|")[0]
-			.replace(/^#.+?#/, "");
-		return {
-			kind: "component",
-			name: ownGet(ginteractionhandler, idv) ? idv : "unknown",
-		};
+	switch (i.type) {
+		case d.InteractionType.MessageComponent:
+			return { kind: "component", name: "unknown" };
+		case d.InteractionType.ModalSubmit:
+			return { kind: "component", name: "modal" };
+		case d.InteractionType.ApplicationCommand:
+			return i.data.type === d.ApplicationCommandType.ChatInput
+				? { kind: "slash", name: "/unknown" }
+				: { kind: "context_menu", name: "unknown" };
+		default:
+			return undefined; // autocomplete
 	}
-	if (interaction.type === d.InteractionType.ModalSubmit)
-		return { kind: "component", name: "modal" };
-	if (interaction.type !== d.InteractionType.ApplicationCommand)
-		return undefined; // autocomplete
-	if (interaction.data.type === d.ApplicationCommandType.ChatInput) {
-		let route = ownGet(slash_command_router, interaction.data.name);
-		if (!route) return { kind: "slash", name: "/unknown" };
-		let name = "/" + interaction.data.name;
-		let options = interaction.data.options ?? [];
-		while ("subcommands" in route) {
-			const opt0 = options[0];
-			if (
-				options.length !== 1 ||
-				(opt0.type !== d.ApplicationCommandOptionType.Subcommand &&
-					opt0.type !==
-						d.ApplicationCommandOptionType.SubcommandGroup)
-			)
-				break;
-			const next_route: SlashCommandRoute | undefined =
-				ownGet<SlashCommandRoute>(route.subcommands, opt0.name);
-			if (!next_route) break;
-			name += " " + opt0.name;
-			route = next_route;
-			options = opt0.options ?? [];
-		}
-		return { kind: "slash", name };
-	}
-	const routes: { [key: string]: unknown } =
-		interaction.data.type === d.ApplicationCommandType.User
-			? context_menu_command_router.user
-			: context_menu_command_router.message;
-	return {
-		kind: "context_menu",
-		name: ownGet(routes, interaction.data.name)
-			? interaction.data.name
-			: "unknown",
-	};
 }
 
 function on_interaction(interaction: d.APIInteraction) {
-	// commands and components on the new framework (src/bot/framework) handle themselves
+	// commands and components on the framework (src/bot/framework) handle themselves
 	const handled = framework.handleInteraction(
 		interaction,
 		() => new InteractionHelper(interaction),
@@ -528,145 +393,6 @@ function on_interaction(interaction: d.APIInteraction) {
 		);
 		return;
 	}
-	const usage = usageOf(interaction);
-	if (usage) countInvocation(usage.kind, usage.name, interaction.guild_id);
-	// Autocomplete has no helper: it's answered with choices or not at all.
-	const helper =
-		interaction.type === d.InteractionType.ApplicationCommandAutocomplete
-			? undefined
-			: new InteractionHelper(interaction);
-	helper?.startAutoDefer();
-	ilt(do_handle_interaction(interaction, helper), false)
-		.then(async (res) => {
-			if (usage)
-				countResult(
-					usage.kind,
-					usage.name,
-					res.error
-						? "error"
-						: isUsageResult(res.result)
-							? res.result
-							: "ok",
-					interaction.guild_id,
-				);
-			if (res.error) {
-				log.error("handle interaction failed", { err: res.error });
-				if (!helper) return; // autocomplete: just let it load forever
-				// the same helper: a followup if the handler had already responded
-				await helper.replyHiddenHideCommand(
-					"Uh oh! Something went wrong while handling this interaction",
-				);
-			}
-			await helper?.finish();
-		})
-		.catch((e) =>
-			log.error("handle interaction: error reply failed", { err: e }),
-		);
-}
-async function handle_interaction_routed(
-	info: Info,
-	route_name: string,
-	route: SlashCommandRoute,
-	options: d.APIApplicationCommandInteractionDataOption[],
-	interaction: InteractionHelper,
-): Promise<unknown> {
-	if ("subcommands" in route) {
-		// read option
-		if (options.length !== 1)
-			return await info.error(
-				"Expected subcommand. This should never happen.",
-			);
-		const opt0 = options[0];
-		if (
-			opt0.type !== d.ApplicationCommandOptionType.Subcommand &&
-			opt0.type !== d.ApplicationCommandOptionType.SubcommandGroup
-		) {
-			return await info.error(
-				"Expected subcommand. This should never happen.",
-			);
-		}
-		const optnme = opt0.name;
-
-		const next_route = ownGet<SlashCommandRoute>(route.subcommands, optnme);
-		if (!next_route)
-			return await info.error(
-				info.tag`Subcommand ${optnme} not found. This should never happen.`,
-			);
-
-		return await handle_interaction_routed(
-			info,
-			optnme,
-			next_route,
-			opt0.options ?? [],
-			interaction,
-		);
-	} else {
-		if ("handler" in route) {
-			if (
-				interaction.raw_interaction.type !==
-				d.InteractionType.ApplicationCommand
-			) {
-				return await info.error(
-					"Expected a command interaction. This should never happen.",
-				);
-			}
-			return await route.handler(
-				info,
-				interaction.raw_interaction,
-				options,
-			);
-		}
-
-		// (subcommand.options || []).map(opt => opt.value || ""
-		const ns_path = route.route ?? route_name;
-
-		const handler = globalCommandNS[ns_path];
-		if (!handler)
-			return await info.error(
-				"Could not find handler for ns_path `" +
-					ns_path +
-					"`. This should never happen.",
-			);
-
-		if (!handler.config.supports_slash) {
-			setTimeout(() => {
-				if (interaction.has_ackd) return;
-				interaction
-					.accept()
-					.catch((e) =>
-						log.warn("Failed to accept interaction", { err: e }),
-					);
-			}, 200);
-		}
-
-		interaction.options = options || [];
-
-		return handler.handler(
-			[
-				route.preload ?? [],
-				(options || []).map((opt) =>
-					"value" in opt
-						? "" + opt.value || ""
-						: "!!ERROR:" + opt.type + "!!",
-				),
-			].flat(),
-			info,
-		);
-	}
-}
-
-// TODO update to built in discordjs stuff rather than api raw
-// api raw was nice while it lasted because I didn't have to think about caches and stuff
-
-// TODO don't do that; migrate to api raw
-// potential issues: may have to worry about retry functionality and stuff
-
-async function do_handle_interaction(
-	interaction: d.APIInteraction,
-	interaction_helper: InteractionHelper | undefined,
-) {
-	const startTime = Date.now();
-
 	logCommand(
 		interaction.guild_id,
 		interaction.channel_id,
@@ -675,363 +401,79 @@ async function do_handle_interaction(
 			? "/" + interaction.data.name
 			: "@" + interaction.type,
 	);
-
-	if (interaction.type === d.InteractionType.ApplicationCommandAutocomplete) {
-		let route = ownGet(slash_command_router, interaction.data.name);
-		if (!route) return; // *do not reply to the request*
-		let options = interaction.data.options ?? [];
-		while ("subcommands" in route) {
-			if (options.length !== 1) return; // *do not reply to the request*
-			const opt0 = options[0];
-			if (
-				opt0.type !== d.ApplicationCommandOptionType.Subcommand &&
-				opt0.type !== d.ApplicationCommandOptionType.SubcommandGroup
-			)
-				return; // *do not reply to the request*
-			const optnme = opt0.name;
-
-			const next_route: SlashCommandRoute | undefined =
-				ownGet<SlashCommandRoute>(route.subcommands, optnme);
-			if (!next_route) return; // *do not reply to the request*
-
-			route = next_route;
-			options = opt0.options ?? [];
-		}
-
-		if ("handler" in route) {
-			// if no autocomplete handler: do not reply
-			await route.autocompleteHandler?.(interaction, options);
-		}
-		return; // *do not reply*
-	}
-
-	if (!interaction_helper) throw new Error("no interaction helper");
-
-	if (
-		interaction.guild_id === undefined ||
-		interaction.channel_id === undefined
-	) {
-		return await interaction_helper.replyHiddenHideCommand(
-			"× DMs not supported.",
-		);
-	}
-
-	if (
-		interaction.type === d.InteractionType.MessageComponent ||
-		interaction.type === d.InteractionType.ModalSubmit
-	) {
-		const guild = client.guilds.cache.get(interaction.guild_id)!;
-		const channel = client.channels.cache.get(
-			interaction.channel_id,
-		)! as discord.Message["channel"];
-		// @ts-expect-error
-		const member = guild.members._add(interaction.member);
-		let message: discord.Message | undefined;
-
-		if (interaction.message && "type" in interaction.message) {
-			// @ts-expect-error
-			message = channel.messages._add(interaction.message);
-		} else {
-		}
-
-		const ml_channel = message?.channel ?? channel;
-		// interactions here come from guild text channels, which always are (an uncached one passes as before)
-		if (ml_channel != null && !ml_channel.isSendable()) {
-			return await interaction_helper.replyHiddenHideCommand(
-				"× This channel is not supported.",
-			);
-		}
-		const message_like = {
-			// weird; the message is sent by interpunct but the author is set to the interactor
-			channel: ml_channel,
-			guild: message?.guild ?? guild,
-			member: member,
-			author: member.user,
-			client: (message?.client ?? client) as discord.Client<true>,
-			content: message?.content ?? "*no content*",
-			delete: async () => {
-				if (message) {
-					await new Promise((r) => setTimeout(r, 10));
-					await message.delete();
-				}
-			},
-		};
-
-		const info = new Info(message_like, {
-			startTime,
-			infoPerSecond: -1,
-			raw_interaction: interaction_helper,
-		});
-
-		if (interaction.type === d.InteractionType.MessageComponent) {
-			const data = interaction.data;
-
-			const idv = data.custom_id.split("|")[0].replace(/^#.+?#/, "");
-			const inh = ownGet(ginteractionhandler, idv);
-			// note: does not check for channel view perms
-			if (inh) {
-				const result = await ilt(
-					inh.handle(info, data.custom_id),
-					"button click on " + idv,
+	// autocomplete gets no answer: Discord shows no suggestions
+	if (interaction.type === d.InteractionType.ApplicationCommandAutocomplete)
+		return;
+	const usage = unknownUsage(interaction);
+	if (usage) countInvocation(usage.kind, usage.name, interaction.guild_id);
+	const helper = new InteractionHelper(interaction);
+	helper.startAutoDefer();
+	ilt(answerUnknown(interaction, helper), false)
+		.then(async (res) => {
+			if (usage)
+				countResult(
+					usage.kind,
+					usage.name,
+					res.error ? "error" : "ok",
+					interaction.guild_id,
 				);
-				if (result.error) {
-					if (result.error.message.includes("Invalid Form Body")) {
-						await info.error(
-							"An internal error occured while handling this button click." +
-								" Error code: `" +
-								result.error.errorCode +
-								"`" +
-								"\n" +
-								"Note: This error may " +
-								"be caused by an incorrect emoji in a button. The error text is:\n" +
-								"```\n" +
-								result.error.message +
-								"\n```",
-						);
-						return "error" as const;
-					}
-					await info.error(
-						"An internal error occured while handling this button click." +
-							" Error code: `" +
-							result.error.errorCode +
-							"`",
-					);
-					return "error" as const;
-				}
-				return result.result;
+			if (res.error) {
+				log.error("handle interaction failed", { err: res.error });
+				// the same helper: a followup if it had already responded
+				await helper.replyHiddenHideCommand(
+					"Uh oh! Something went wrong while handling this interaction",
+				);
 			}
-			return await info.error("Unsupported button kind `" + idv + "`.");
-		} else {
-			const data = interaction.data;
-
-			const value = (
-				data.components?.[0] as
-					d.ModalSubmitActionRowComponent | undefined
-			)?.components?.[0]?.value;
-			const modal_handler = ownGet(
-				gmodalhandler,
-				data.custom_id.split("|")[0],
-			);
-			if (modal_handler) {
-				if (value == null)
-					return await interaction_helper.replyHiddenHideCommand(
-						"× No value.",
-					);
-				return await modal_handler.handle(info, data.custom_id, value);
-			}
-			return await interaction_helper.replyHiddenHideCommand(
-				"× Modal expired.",
-			);
-		}
-	} else if (interaction.type !== d.InteractionType.ApplicationCommand) {
-		return await interaction_helper.replyHiddenHideCommand(
-			"× Interaction not supported.",
+			await helper.finish();
+		})
+		.catch((e) =>
+			log.error("handle interaction: error reply failed", { err: e }),
 		);
+}
+
+const ERROR = "<:error:508841130503438356> ";
+
+/** The answer to an interaction nothing handles: a button, modal or command that's gone. */
+async function answerUnknown(
+	i: d.APIInteraction,
+	helper: InteractionHelper,
+): Promise<void> {
+	const hidden = (text: string) => helper.replyHiddenHideCommand(text);
+	if (i.guild_id === undefined || i.channel_id === undefined)
+		return await hidden("× DMs not supported.");
+	if (i.type === d.InteractionType.MessageComponent) {
+		const kind = i.data.custom_id.split("|")[0].replace(/^#.+?#/, "");
+		return await hidden(ERROR + "Unsupported button kind `" + kind + "`.");
 	}
-
-	const data = interaction.data;
-
-	// construct an info object
-	const guild = client.guilds.cache.get(interaction.guild_id)!;
-	const channel = client.channels.cache.get(
-		interaction.channel_id,
-	)! as discord.Message["channel"];
-	// @ts-expect-error
-	const member = guild.members._add(interaction.member);
-	// interactions here come from guild text channels, which always are (an uncached one passes as before)
-	if (channel != null && !channel.isSendable()) {
-		return await interaction_helper.replyHiddenHideCommand(
-			"× This channel is not supported.",
-		);
-	}
-
-	const mlike: MessageLike = {
-		channel,
-		guild,
-		member,
-		author: member.user,
-		client: client as discord.Client<true>,
-		content: "*no content*",
-		delete: async () => {
-			// nothing to do.
-		},
-	};
-	const info = new Info(mlike, {
-		startTime,
-		infoPerSecond: -1,
-		raw_interaction: interaction_helper,
-	});
-
-	const my_channel_perms = info.myChannelPerms!;
-	if (!my_channel_perms.has("ViewChannel")) {
-		return await interaction_helper.replyHiddenHideCommand(
+	if (i.type === d.InteractionType.ModalSubmit)
+		return await hidden("× Modal expired.");
+	if (i.type !== d.InteractionType.ApplicationCommand)
+		return await hidden("× Interaction not supported.");
+	// unknown: let it through, as the framework does
+	const perms = guildState.botPermissionsFor(i.channel_id);
+	if (
+		perms !== undefined &&
+		(perms & d.PermissionFlagsBits.ViewChannel) === 0n
+	)
+		return await hidden(
 			"Commands cannot be used in this channel because I don't have permission to see it.",
 		);
-	}
-
-	// if(interaction.data.type === d.ApplicationCommandType.User) {
-	// 	context_menu_command_router.user[];
-	// }
-
-	if (interaction.data.type === d.ApplicationCommandType.User) {
-		// eslint-disable-next-line local/no-proto-key-lookup -- names come from Discord: the commands we registered
-		const route = context_menu_command_router.user[interaction.data.name];
-		if (!route)
-			return await interaction_helper.replyHiddenHideCommand(
+	switch (i.data.type) {
+		case d.ApplicationCommandType.ChatInput:
+			return await hidden(
+				ERROR +
+					"Unsupported interaction / This command should not exist.",
+			);
+		case d.ApplicationCommandType.User:
+		case d.ApplicationCommandType.Message:
+			return await hidden(
 				"× Unsupported interaction / This command should not exist",
 			);
-		return await route.handler(info, {
-			user: interaction.data.resolved.users[interaction.data.target_id],
-			member: interaction.data.resolved.members?.[
-				interaction.data.target_id
-			],
-			interaction: interaction as d.APIUserApplicationCommandInteraction,
-		});
-	}
-	if (interaction.data.type === d.ApplicationCommandType.Message) {
-		const route = ownGet(
-			context_menu_command_router.message,
-			interaction.data.name,
-		);
-		if (!route)
-			return await interaction_helper.replyHiddenHideCommand(
-				"× Unsupported interaction / This command should not exist",
-			);
-		return await route.handler(info, {
-			message:
-				interaction.data.resolved.messages[interaction.data.target_id],
-			interaction:
-				interaction as d.APIMessageApplicationCommandInteraction,
-		});
-	}
-	if (interaction.data.type !== d.ApplicationCommandType.ChatInput) {
-		return await interaction_helper.replyHiddenHideCommand(
-			"× This type of command is not yet supported.",
-		);
-	}
-
-	const route = ownGet(slash_command_router, data.name);
-	if (!route)
-		return await info.error(
-			"Unsupported interaction / This command should not exist.",
-		);
-
-	return await handle_interaction_routed(
-		info,
-		data.name,
-		route,
-		interaction.data.options || [],
-		interaction_helper,
-	);
-}
-
-type SlashCommandRouteBottomLevelAutomatic = {
-	route?: string;
-	preload?: string;
-	description?: string; // if no description is specified, it will be chosen from the route
-	args?: { [key: string]: SlashCommandOptionNameless };
-	args_raw?: d.APIApplicationCommandBasicOption[];
-	arg_stringifier?: (
-		args: d.APIApplicationCommandInteractionDataOption[],
-	) => string;
-};
-export type SlashCommandRouteBottomLevelCallback = {
-	handler: (
-		info: Info,
-		interaction: d.APIApplicationCommandInteraction,
-		options: d.APIApplicationCommandInteractionDataOption[],
-	) => Promise<void>;
-	description: string;
-	args?: { [key: string]: SlashCommandOptionNameless };
-	args_raw?: d.APIApplicationCommandBasicOption[];
-
-	autocompleteHandler?:
-		| null
-		| ((
-				interaction: d.APIApplicationCommandAutocompleteInteraction,
-				options: d.APIApplicationCommandInteractionDataOption[],
-		  ) => Promise<void>);
-};
-
-type SlashCommandRouteBottomLevel =
-	| SlashCommandRouteBottomLevelAutomatic
-	| SlashCommandRouteBottomLevelCallback;
-type SlashCommandRouteSubcommand = {
-	description: string;
-	subcommands:
-		| { [key: string]: SlashCommandRouteBottomLevel }
-		| { [key: string]: SlashCommandRouteSubcommand };
-};
-type SlashCommandRoute =
-	SlashCommandRouteBottomLevel | SlashCommandRouteSubcommand;
-
-export type SlashCommandRouter = { [key: string]: SlashCommandRoute };
-
-const slash_command_router: SlashCommandRouter = {
-	// // this will require a rework of autodelete
-	// autodelete: {
-	//     description: "Configure autodelete",
-	//     subcommands: {
-	//         add: {
-	//             description: "Add an autodelete rule",
-	//             subcommands: {
-	//                 prefix: {args: {delete_time: opt.string("How long to wait before deleting the message. eg 100ms or 1h"), prefix: opt.string("Delete all messages starting with this prefix")}},
-	//                 user: {args: {delete_time: opt.string("How long to wait before deleting the message. eg 100ms or 1h"), user: opt.user("Delete all messages from this user")}},
-	//                 channel: {args: {delete_time: opt.string("How long to wait before deleting the message. eg 100ms or 1h"), channel: opt.user("Delete all messages in this channel")}},
-	//                 role: {args: {delete_time: opt.string("How long to wait before deleting the message. eg 100ms or 1h"), channel: opt.role("Delete all messages from users with this role")}},
-	//             },
-	//         },
-	//     }
-	// },
-};
-
-type ContextMenuCommand<T> = {
-	handler: (info: Info, a: T) => Promise<void>;
-};
-
-export type ContextMenuCommandRouter = {
-	user: {
-		[key: string]: ContextMenuCommand<{
-			user: d.APIUser;
-			member: d.APIInteractionDataResolvedGuildMember | undefined;
-			interaction: d.APIUserApplicationCommandInteraction;
-		}>;
-	};
-	message: {
-		[key: string]: ContextMenuCommand<{
-			message: d.APIMessage;
-			interaction: d.APIMessageApplicationCommandInteraction;
-		}>;
-	};
-};
-
-const context_menu_command_router: ContextMenuCommandRouter = {
-	user: {},
-	// the message command "interpunct" is the framework's (src/bot/framework/menu.ts)
-	message: {},
-};
-
-registerFancylib(context_menu_command_router, slash_command_router);
-
-const global_slash_commands: { [key: string]: NamelessAPIApplicationCommand } =
-	{};
-
-function collectSlashForms(
-	prefix: string,
-	router: { [key: string]: SlashCommandRoute },
-) {
-	for (const [name, route] of Object.entries(router)) {
-		const path = (prefix ? prefix + " " : "/") + name;
-		if ("subcommands" in route) {
-			collectSlashForms(path, route.subcommands);
-		} else if (!("handler" in route) && !route.preload) {
-			const textName = route.route ?? name;
-			if (!slashFormOfTextCommand.has(textName))
-				slashFormOfTextCommand.set(textName, path);
-		}
+		default:
+			return await hidden("× This type of command is not yet supported.");
 	}
 }
-collectSlashForms("", slash_command_router);
+
 /** A docs description as plain text for Discord's slash UI, which shows no Markdown. */
 export function slashPlainText(dg: string): string {
 	const text = dgToPlain(
@@ -1045,126 +487,12 @@ export function slashPlainText(dg: string): string {
 	return text;
 }
 
-function createBottomLevelCommand(
-	cmdname: string,
-	cmddata: SlashCommandRouteBottomLevel,
-): Omit<UnsubmittedAPIApplicationCommand, "type" | "options"> & {
-	options: d.APIApplicationCommandBasicOption[];
-} {
-	let docs_desc = "error; no description provided";
-	if ("handler" in cmddata) {
-		// nothing to do
-	} else {
-		const base_command_name = cmddata.route ?? cmdname;
-		const base_command = globalCommandNS[base_command_name];
-		if (!base_command)
-			throw new Error("Undefined command `" + base_command_name + "`");
-		const base_command_docs = globalDocs[base_command.docsPath];
-		docs_desc = slashPlainText(base_command_docs.summaries.description);
-	}
-
-	if (cmddata.description && cmddata.description.length > 100)
-		throw new Error("max length 100");
-	let final_desc = cmddata.description ?? docs_desc;
-	if (final_desc.length > 100) final_desc = final_desc.substr(0, 99) + "…";
-
-	return {
-		// type: d.ApplicationCommandType.ChatInput,
-		name: cmdname,
-		description: final_desc,
-		options: [
-			...Object.entries(cmddata.args ?? {}).map(
-				([optname, optvalue]): d.APIApplicationCommandBasicOption => {
-					return { ...optvalue, name: optname };
-				},
-			),
-			...(cmddata.args_raw ?? []),
-		],
-		default_member_permissions: null,
-	};
-}
-
-for (const [cmdname, cmddata] of Object.entries(slash_command_router)) {
-	if ("subcommands" in cmddata) {
-		if (Object.entries(cmddata.subcommands).length > 25)
-			throw new Error("Max 25 subcommands");
-		global_slash_commands[cmdname] = {
-			type: d.ApplicationCommandType.ChatInput,
-			description: cmddata.description,
-			default_member_permissions: null,
-			options: Object.entries(cmddata.subcommands).map(
-				([scname, scdata_raw]): d.APIApplicationCommandOption => {
-					const scdata = scdata_raw as
-						| SlashCommandRouteBottomLevel
-						| SlashCommandRouteSubcommand;
-					if ("subcommands" in scdata) {
-						if (Object.entries(scdata.subcommands).length > 25)
-							throw new Error("Max 25 subsubcommands");
-						return {
-							type: d.ApplicationCommandOptionType
-								.SubcommandGroup,
-							name: scname,
-							description: scdata.description,
-							options: Object.entries(scdata.subcommands).map(
-								([
-									sscname,
-									sscdata_raw,
-								]): d.APIApplicationCommandSubcommandOption => {
-									if ("subcommands" in sscdata_raw)
-										throw new Error("too nested!");
-									const sscdata =
-										sscdata_raw as SlashCommandRouteBottomLevel;
-									return {
-										type: d.ApplicationCommandOptionType
-											.Subcommand,
-										...createBottomLevelCommand(
-											sscname,
-											sscdata,
-										),
-									};
-								},
-							),
-						};
-					} else {
-						return {
-							type: d.ApplicationCommandOptionType.Subcommand,
-							...createBottomLevelCommand(scname, scdata),
-						};
-					}
-				},
-			),
-		};
-		continue;
-	}
-	global_slash_commands[cmdname] = {
-		type: d.ApplicationCommandType.ChatInput,
-		...createBottomLevelCommand(cmdname, cmddata),
-	};
-}
-for (const [cmdname] of Object.entries(context_menu_command_router.user)) {
-	global_slash_commands[cmdname] = {
-		type: d.ApplicationCommandType.User,
-		description: "",
-		default_member_permissions: null,
-	};
-}
-for (const [cmdname] of Object.entries(context_menu_command_router.message)) {
-	global_slash_commands[cmdname] = {
-		type: d.ApplicationCommandType.Message,
-		description: "",
-		default_member_permissions: null,
-	};
-}
-
-// framework commands: a top-level command moves to the framework whole
-for (const [name, payload] of [
-	...framework.slashCommands(slashPlainText),
-	...framework.messageCommands(),
-]) {
-	if (ownGet(global_slash_commands, name))
-		throw new Error(`/${name} is both an old and a framework command`);
-	global_slash_commands[name] = payload;
-}
+// the framework's slash commands, then the message context menu, in this order
+const global_slash_commands: { [key: string]: NamelessAPIApplicationCommand } =
+	Object.fromEntries([
+		...framework.slashCommands(slashPlainText),
+		...framework.messageCommands(),
+	]);
 
 /** What gets registered with Discord (for the website's slash command reference). */
 export function registeredSlashCommands(): {
@@ -1334,5 +662,3 @@ export async function start(): Promise<void> {
 	}
 	log.info("Slash commands up to date!");
 }
-
-export type { SlashCommandOptionNameless, SlashCommandRoute };

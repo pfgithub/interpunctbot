@@ -16,12 +16,12 @@ export class UserError extends Error {
 }
 
 /**
- * How errors look on interactions. "router": the old router's `<:error:…> text`; "fancy":
- * libfancy's `× Error: text`. Ported commands keep the one their users know.
+ * How errors look on interactions: "router" is `<:error:…> text`, "fancy" is
+ * `× Error: text`. Each command keeps the one its users know.
  */
 export type ErrorStyle = "router" | "fancy";
 
-/** The old router's marker emoji: [custom emoji, fallback without Use External Emojis]. */
+/** Reply markers: [custom emoji, fallback without Use External Emojis]. */
 export const MARKERS = {
 	success: ["<:success:508840840416854026>", "✅"],
 	warning: ["<:warning:508842207089000468>", "⚠"],
@@ -41,7 +41,7 @@ export function newErrorCode(): string {
 	return Math.floor(Math.random() * 1e15).toString(36);
 }
 
-// The old router's texts (messages.ts failure.*) for an error in a text command.
+// The texts for an error in a text command.
 const support = (code: string) =>
 	`For help, ask on the support server with your error code \`${code}\`
 > **Support Server**: <https://interpunct.info/support>
