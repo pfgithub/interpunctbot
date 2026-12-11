@@ -154,7 +154,7 @@ describe("reaction games", () => {
 			`);
 		});
 
-		it("KNOWN BUG: the 20 seconds start before the answer reactions are added", async () => {
+		it("the 20 seconds start once the answer reactions are there", async () => {
 			const s = setup();
 			stubQuestion();
 			// each of the four reactions takes 0.6 s: longer than the 2 s window together
@@ -180,12 +180,9 @@ describe("reaction games", () => {
 					/Winners/.test(c.body.content),
 				{ after: start, timeout: 5_000 },
 			);
-			// answering had closed before the question appeared: nobody can win
-			expect(firstEdit.body.content).toMatch(
-				/\*\*Winners\*\*: \*Empty list oops\*$/,
-			);
-			expect(final.body.content).toMatch(
-				/\*\*Winners\*\*: \*Empty list oops\*$/,
+			expect(firstEdit.body.content).toMatch(/\*\*Time Left\*\*: 20s$/);
+			expect(t.discord.redact(final.body.content)).toMatch(
+				/\*\*Winners\*\*: <@<user:alice>>$/,
 			);
 		});
 

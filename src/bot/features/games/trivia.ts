@@ -155,8 +155,8 @@ ${footer}`,
 	};
 
 	const botId = ctx.guilds.botUserId;
-	ctx.collect.reactions(game.id, {
-		time: ANSWER_MS,
+	// answering closes ANSWER_MS after the question appears (below)
+	const answering = ctx.collect.reactions(game.id, {
 		async on(r) {
 			if (winners || r.user_id === botId || r.member?.user.bot) return;
 			const emoji = emojiOf(r.emoji);
@@ -190,9 +190,15 @@ ${footer}`,
 			await show();
 		},
 	});
-	for (const a of answers) await ctx.discord.react(channel, game.id, a.emoji);
-	start = ctx.now();
-	await show();
+	try {
+		for (const a of answers)
+			await ctx.discord.react(channel, game.id, a.emoji);
+		start = ctx.now();
+		await show();
+	} finally {
+		// the time starts once the answers' reactions are there and the question shows
+		setTimeout(() => answering.end(), ANSWER_MS);
+	}
 	const interval = setEditInterval(async () => {
 		if (winners) return;
 		await show();
