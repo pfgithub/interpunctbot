@@ -2,7 +2,7 @@
 
 import { stripMentions } from "../../../lib/text";
 import { arg, command, escapeNoPings, fail, raw, reply } from "../../framework";
-import { createdAt } from "./snowflake";
+import { snowflakeTime } from "../../../lib/snowflake";
 
 const evalCommand = command({
 	name: "eval",
@@ -45,7 +45,9 @@ const evalCommand = command({
 								`Message { author: <@${ctx.guilds.botUserId ?? ""}>, content: "` +
 									escapeNoPings(content.substring(0, 50)) +
 									'", createdAt: ' +
-									new Date(createdAt(answer.id)).toString() +
+									new Date(
+										snowflakeTime(answer.id),
+									).toString() +
 									// as many as discord.js's Message had
 									", ...30 more }",
 							),

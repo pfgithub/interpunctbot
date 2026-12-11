@@ -3,6 +3,7 @@
 // progress message counts them.
 
 import { log } from "../../../log";
+import { snowflakeTime } from "../../../lib/snowflake";
 import {
 	arg,
 	command,
@@ -18,10 +19,6 @@ const DAY = 24 * 60 * 60 * 1000;
 /** Discord's limit for bulk deletes is 14 days; 13 leaves a margin */
 const BULK_MAX_AGE = 13 * DAY;
 const PROGRESS_EVERY = 3000;
-const DISCORD_EPOCH = 1420070400000;
-
-/** When a message was sent, in ms since 1970, from its id (a snowflake). */
-const sentAt = (id: string) => Number(BigInt(id) >> 22n) + DISCORD_EPOCH;
 
 async function countError(
 	ctx: Ctx,
@@ -55,8 +52,8 @@ async function run(ctx: Ctx, { count }: { count: number }): Promise<Response> {
 		message(`Deleting ${toDelete.length} messages...`),
 	);
 	const oldest = ctx.now() - BULK_MAX_AGE;
-	const recent = toDelete.filter((m) => sentAt(m.id) > oldest);
-	const old = toDelete.filter((m) => sentAt(m.id) <= oldest);
+	const recent = toDelete.filter((m) => snowflakeTime(m.id) > oldest);
+	const old = toDelete.filter((m) => snowflakeTime(m.id) <= oldest);
 	await ctx.discord.deleteMessages(
 		channel,
 		recent.map((m) => m.id),
