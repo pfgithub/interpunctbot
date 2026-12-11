@@ -1,10 +1,12 @@
-import * as nr from "../NewRouter";
+// /help/messages: the guide page for the welcome and goodbye messages.
 
-nr.addDocsWebPage(
-	"/help/messages",
-	"Welcome and goodbye messages",
-	"Post a message when someone joins or leaves the server",
-	`{Title|Welcome and goodbye messages}
+import type { DocsPage } from "../../framework";
+
+export const messagesPage: DocsPage = {
+	path: "/help/messages",
+	title: "Welcome and goodbye messages",
+	summary: "Post a message when someone joins or leaves the server",
+	body: `{Title|Welcome and goodbye messages}
 {Interpunct} can post a message in a channel when someone joins your server, and another when someone leaves (or is kicked or banned).
 
 {Heading|Set it up}
@@ -27,4 +29,4 @@ A new member sees, for example, "Welcome {Atmention|newbie} (newbie)!" in {Chann
 {Heading|Common problems}
 - Your @everyone, role or other mentions disappeared: only people with the Mention Everyone permission can put mentions in these messages.
 - Nothing is posted: {Interpunct} lost permission to send messages in that channel, or the channel was deleted. Nothing tells you; set the message again to check.`,
-);
+};

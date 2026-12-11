@@ -3,6 +3,7 @@
 
 import { slashGroup, type Feature } from "../../framework";
 import { commands } from "./commands";
+import { messagesPage } from "./docs";
 import { goodbyeOnLeave, welcomeOnJoin } from "./events";
 
 export const welcome: Feature = {
@@ -14,4 +15,5 @@ export const welcome: Feature = {
 		slashGroup("msgs user_leave", "Set/remove leave message"),
 	],
 	events: { memberAdd: welcomeOnJoin, memberRemove: goodbyeOnLeave },
+	docsPages: [messagesPage],
 };
