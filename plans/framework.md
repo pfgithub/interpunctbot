@@ -282,7 +282,8 @@ export type Feature = {
 	elements?: AnyElement[];
 	routes?: AnyRoute[]; // stateless and legacy custom_id prefixes
 	timedEvents?: AnyTimedEvent[]; // B2.2 (timers.ts)
-	// added with their first users: events (B3), contextMenu (G9), docsPages (G11)
+	docsPages?: DocsPage[]; // pages that aren't a command's (G11)
+	// added with their first users: contextMenu (G9)
 };
 ```
 
@@ -326,11 +327,11 @@ const addChannel = command({
 
 ### 2.4 Arguments
 
-Each kind in `args.ts` has: the slash option it produces (type, `channel_types`, autocomplete), a text parser over the remaining string (ported from `argumentparser.ts`, resolving against `GuildState`), the value type, and the `/arg/*` docs page used in its error. B1 has `channel({types})`, `role`, `user`, `word`, `words` (rest of line; must be last when there is a text form), `duration` (with libfancy's autocomplete suggestions) and `optional(kind)` (`T | undefined`; no required argument after an optional one). B2.1 added `refine(kind, { parse, error })` (the value parsed further; `undefined` is an argument error), e.g. the rule number at the start of `/autodelete remove`'s option. Autocomplete answers no choices to someone the command's `requires` (all but `bot`) refuses. Ports add what they need: `member` (user + roles: interaction data or a REST fetch), `roles` (many), `emoji`, `integer`, `number`, `enum`, `backtick`, `message` (link or id, fetched over REST), `attachment` (slash only), fuzzy role matching (with A4's replacement for fuse.js).
+Each kind in `args.ts` has: the slash option it produces (type, `channel_types`, autocomplete), a text parser over the remaining string (ported from `argumentparser.ts`, resolving against `GuildState`), the value type, and the `/arg/*` docs page used in its error. B1 has `channel({types})`, `role`, `user`, `word`, `words` (rest of line; must be last when there is a text form), `duration` (with libfancy's autocomplete suggestions) and `optional(kind)` (`T | undefined`; no required argument after an optional one). B2.1 added `refine(kind, { parse, error })` (the value parsed further; `undefined` is an argument error), e.g. the rule number at the start of `/autodelete remove`'s option. G11 added `number` (the next word as JavaScript reads it; a Number option on slash; commands check their range) and `emoji` (one of the server's custom emojis by the emoji or its id; `{ id }`). Autocomplete answers no choices to someone the command's `requires` (all but `bot`) refuses. Ports add what they need: `member` (user + roles: interaction data or a REST fetch), `roles` (many), `integer`, `enum`, `backtick`, `message` (link or id, fetched over REST), `attachment` (slash only), fuzzy role matching (with A4's replacement for fuse.js).
 
 - Per-command validation (`purge` 1-100, `slowmode` range) is `fail()` in `run`, or a `postprocess` option on the kind when a second command needs the same.
 - Text parse errors keep today's message: usage line, the arg error page's summary, "Command Help" and "Error Details" links (`argumentparser.ts:670-700`; a B1 scenario test pins an old-router error next to a framework one); result `usage`. Slash errors: the same text for "router" style, libfancy's `error in argument [m]: m` for "fancy".
-- **`GuildState` (B1):** guild names, role names and `mentionable`, channel names and topics, the bot's user id. Members are never cached: `member` args fetch over REST. Emoji state comes with the emoji argument (G6/G11), ids only.
+- **`GuildState` (B1):** guild names, role names and `mentionable`, channel names and topics, the bot's user id. Members are never cached: `member` args fetch over REST. Custom emoji ids per guild (G11, `hasEmoji`) for `arg.emoji`; the emoji's name and roles are fetched with `ctx.discord.emoji`. `shardOf(guild)` for /diagnose.
 - Commands that parse passthrough text by hand today (`members`, `remindme`, `vote`, `minesweeper`, `quickrank add provides`, `autoban add`) declare real args when ported, keeping their text syntax (pinned by tests first).
 
 ### 2.5 Permissions (`requires`)
@@ -375,7 +376,8 @@ type Response =
 
 - `later`, not `then`: a value with a `then` method is a thenable, and `await`ing it would call it.
 - Each response is sent per surface: slash/component → interaction callback through `InteractionHelper` (one ack, auto-defer after ~2 s, visibility swap after a defer, followups after the first answer); text → a channel message in today's reply style (author mention prefix, ❌ reaction on the user's message and a ping when `shouldAlert`, emoji fallback without Use External Emojis, the guild's `commandErrors` setting; `Info.ts:417-580`). `visibility: "private"` on text is a normal reply. `update`, `modal` and `none` on text are programming errors.
-- **Messages** (`message.ts`): `md` tagged template escapes interpolated strings by default; `raw(text)` for trusted markdown; `mention({user | role, ping})` decides `allowed_mentions`; nothing pings unless asked (review #9). No `u()`.
+- A `defer` on a text command shows typing while `later` runs (G11), as `Info.typing()` did.
+- **Messages** (`message.ts`): `md` tagged template escapes interpolated strings by default; `raw(text)` for trusted markdown; `mention({user | role, ping})` decides `allowed_mentions`; nothing pings unless asked (review #9). No `u()`. `Msg.embeds` (G11, for speedrun) is Discord's embed JSON as is, a minimal addition for B4's message model to absorb.
 - **Effects beyond the response** go through `ctx` (2.7) and are awaited in `run`: messages to other channels, DB writes, timers. This is the "await-style effect runner" option from the review: one style everywhere, no continuations.
 
 ### 2.7 Context
@@ -393,7 +395,7 @@ interface Ctx {
 }
 ```
 
-`DiscordFacade` is a small, typed wrapper over `core.api`; B1 has `send` and `react`, B2.2 added `createChannel` and `fetchChannel`, and it grows with each port (edit, delete, bulk delete, create/edit channel, roles, ban, fetch message/member, DM: whatever the port needs, no more). It is the one place that talks to Discord, so the edge refusal metric and the fake Discord see every call. `GuildSettings` has what the framework reads (prefix, manage-bot role, fun, command errors); a feature reads and writes its own settings through its `storage.ts`. No feature imports `client`, `core`, `globalKnex` or `Database` directly. `ctx.schedule` (B2.2) queues a timed event; `ctx.user.name` is the username on interactions. `followUp`, cancelling timed events and a logger come with their first users.
+`DiscordFacade` is a small, typed wrapper over `core.api`; B1 has `send` and `react`, B2.2 added `createChannel` and `fetchChannel`, G11 added `typing`, `emoji` and `setEmojiRoles` (with an audit log reason), and it grows with each port (edit, delete, bulk delete, create/edit channel, roles, ban, fetch message/member, DM: whatever the port needs, no more). It is the one place that talks to Discord, so the edge refusal metric and the fake Discord see every call. `GuildSettings` has what the framework reads (prefix, manage-bot role, fun, command errors); a feature reads and writes its own settings through its `storage.ts`. No feature imports `client`, `core`, `globalKnex` or `Database` directly. `ctx.schedule` (B2.2) queues a timed event; `ctx.user.name` is the username on interactions. `followUp`, cancelling timed events and a logger come with their first users.
 
 ### 2.8 Components and their state
 
@@ -461,7 +463,7 @@ Each feature owns `features/<name>/storage.ts` over the shared DB handle; settin
 
 ### 2.13 Docs
 
-`command.docs` produces the same `globalDocs` page (`addHelpDocsPage` body and summaries, `NewRouter.ts:151-195`), `globalCommandHelp` entry and slash description (`slashPlainText`), so help, the website (`src/docs/sitegen.ts`), `docs-examples.test.ts` and `slashforms` don't change. Docs text stays in DG markup until Phase 5 replaces it; the framework doesn't add a new markup. `docsPages` covers pages that aren't commands (`addDocsWebPage`, `addErrorDocsPage`, `apdocs`).
+`command.docs` produces the same `globalDocs` page (`addHelpDocsPage` body and summaries, `NewRouter.ts:151-195`), `globalCommandHelp` entry and slash description (`slashPlainText`), so help, the website (`src/docs/sitegen.ts`), `docs-examples.test.ts` and `slashforms` don't change. Docs text stays in DG markup until Phase 5 replaces it; the framework doesn't add a new markup. `Feature.docsPages` covers pages that aren't commands (G11): `{ path, title, summary, body }` for a guide or topic page, `{ path, error: { overview, detail, mainPath } }` for an error page; the runtime registers them with `addDocsWebPage`/`addErrorDocsPage` (two pages at one path are refused when the registry is built). Help, the website, argument errors and the text docs fallback find them in `globalDocs` as before. `ctx.docs` is the docs lookup (G7's `docsError` uses it too): a page's summaries (`page`) and whole text (`body`), the help page of a text command by any of its names, framework or old router (`commandPath`), and the DG renderer for a surface (`toDiscord`). The help command (`features/help`) is built on it.
 
 ### 2.14 Testing
 
