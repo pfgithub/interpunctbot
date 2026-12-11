@@ -10,6 +10,11 @@ import { runCustomCommand } from "./run";
 export const customCommands: Feature = {
 	name: "customCommands",
 	commands,
-	slashGroups: [slashGroup("command", "manage custom commands")],
+	slashGroups: [
+		slashGroup(
+			"command",
+			"Add, remove and list the server's custom commands.",
+		),
+	],
 	textFallback: runCustomCommand,
 };

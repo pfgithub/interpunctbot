@@ -55,15 +55,28 @@ const add = command({
 	name: "command add",
 	docs: {
 		path: "/help/customcommands/add",
-		usage: "command add {Required|commandname} {Required|text...}",
-		description: "add a custom command",
-		examples: [],
+		usage: "command add {Required|name} {Required|text}",
+		description: "Add a custom command that replies with your text.",
+		extendedDescription: `Anyone can then use it as a text command with the server's prefix; it replies only when used with nothing after its name. Names aren't case sensitive and can't be one of {Interpunct}'s commands. In the text form, put a name with spaces in backticks. Mentions in the text don't ping.
+
+{Heading|Common problems}
+- "That command already exists" → remove it with {Command|command remove} first; there's no edit.`,
+		examples: [
+			{
+				in: "command add rules Be nice. No spam.",
+				out: "{Emoji|success} Command added. Try it with {Code|ip!rules}",
+			},
+			{
+				in: "command add test hi",
+				out: "{Emoji|failure} That command is already built into interpunct bot. Pick a different name.",
+			},
+		],
 	},
 	args: {
-		name: arg.backtick({ description: "Command name" }),
-		message: arg.words({
-			description: "What to say when the command is used",
+		name: arg.backtick({
+			description: "The command's name, typed after the prefix",
 		}),
+		message: arg.words({ description: "What the command replies" }),
 	},
 	requires: manageBot,
 	async run(ctx, { name, message }) {
@@ -95,16 +108,20 @@ const remove = command({
 	text: { aliases: ["lists remove", "list remove"] },
 	docs: {
 		path: "/help/customcommands/quotes/remove",
-		usage: "command remove {Required|command name}",
-		description: "Remove a command",
+		usage: "command remove {Required|name}",
+		description: "Remove a custom command or quote list.",
+		extendedDescription:
+			"The text form also works as {Command|lists remove} and {Command|list remove}.",
 		examples: [
 			{
-				in: "command remove motivation",
-				out: "{Emoji|success} Command removed",
+				in: "command remove faq",
+				out: "{Emoji|success} List faq removed.",
 			},
 		],
 	},
-	args: { name: arg.words({ description: "Command name" }) },
+	args: {
+		name: arg.words({ description: "The command or list to remove" }),
+	},
 	requires: manageBot,
 	async run(ctx, { name }) {
 		const guild = guildOf(ctx);
@@ -135,11 +152,13 @@ const listCommands = command({
 	docs: {
 		path: "/help/customcommands/quotes/list",
 		usage: "lists list",
-		description: "list all quote lists on the server",
+		description: "Show the server's custom commands and quote lists.",
+		extendedDescription:
+			"Commands show the start of their text; lists show their pastebin link. Anyone can use it.",
 		examples: [
 			{
-				in: "list lists",
-				out: "{Atmention|you}, {Bold|Lists}:\n{Blockquote|motivation: {Link|https://pastebin.com/NFuKYjUN}}",
+				in: "lists list",
+				out: "{Bold|Lists}:\n{Blockquote|maths: {Link|https://pastebin.com/AbCd1234}}",
 			},
 		],
 	},
@@ -200,7 +219,10 @@ async function addOrEditList(ctx: Ctx, mode: "add" | "edit", argText: string) {
 
 const listArg = () =>
 	arg.optional(
-		arg.words({ description: "The list's name and its pastebin link" }),
+		arg.words({
+			description:
+				"The list's name (one word), then the paste's link, like https://pastebin.com/NFuKYjUN",
+		}),
 	);
 
 const listsAdd = command({
@@ -208,15 +230,18 @@ const listsAdd = command({
 	slash: false,
 	docs: {
 		path: "/help/customcommands/quotes/add",
-		usage: "lists add {Required|listname} {Required|https://pastebin.com/url}",
-		description: "Add custom command list.",
-		extendedDescription: `Example list: {Link|https://pastebin.com/NFuKYjUN}
-
-Each quote should be separated by two lines (quote, blank line, quote). If you want to attribute the quote, put a -. For example: "Mathematics is written for mathematicians." - Nicolaus Copernicus`,
+		usage: "lists add {Required|name} {Required|pastebin link}",
+		description: "Add a quote list command from a pastebin link.",
+		extendedDescription:
+			"Separate quotes with a blank line; end a quote with \" - \" and a name to credit it. The list name can't contain markdown characters or be one of {Interpunct}'s commands. See {LinkDocs|/help/customcommands/quotes} for how members use the list.",
 		examples: [
 			{
-				in: "lists add motivation {Link|https://pastebin.com/NFuKYjUN}",
-				out: "{Atmention|you}, {Emoji|success} Added list motivation with pastebin URL {Link|https://pastebin.com/NFuKYjUN}\nTry it out with {Command|motivation}",
+				in: "lists add maths https://pastebin.com/AbCd1234",
+				out: "{Emoji|success} Added list maths with pastebin URL {Link|https://pastebin.com/AbCd1234}\nTry it out with {Code|ip!maths}",
+			},
+			{
+				in: "lists add other notaurl",
+				out: "{Emoji|failure} A valid pastebin URL is required as the second argument to this command. For example: {Code|ip!lists add other https://pastebin.com/NFuKYjUN}.",
 			},
 		],
 	},
@@ -230,14 +255,15 @@ const listsEdit = command({
 	slash: false,
 	docs: {
 		path: "/help/customcommands/quotes/edit",
-		usage: "lists edit {Required|listname} {Required|https://pastebin.com/url}",
-		description: "Edit custom command list.",
+		usage: "lists edit {Required|name} {Required|pastebin link}",
+		description:
+			"Point an existing quote list at a different pastebin link.",
 		extendedDescription:
-			"Example list: {Link|https://pastebin.com/NFuKYjUN}",
+			"Edits to the paste itself need no command: {Interpunct} downloads it each time.",
 		examples: [
 			{
-				in: "lists edit motivation {Link|https://pastebin.com/NFuKYjUN}",
-				out: "{Atmention|you}, {Emoji|success} Updated list motivation with new pastebin URL {Link|https://pastebin.com/NFuKYjUN}\nTry it out with {Command|motivation}",
+				in: "lists edit maths https://pastebin.com/ZzZz9999",
+				out: "{Emoji|success} Updated list maths with new pastebin URL {Link|https://pastebin.com/ZzZz9999}\nTry it out with {Code|ip!maths}",
 			},
 		],
 	},

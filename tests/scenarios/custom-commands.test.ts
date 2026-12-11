@@ -362,26 +362,26 @@ describe("custom commands and quote lists", () => {
 			const s = setup();
 			expect(await run(s.general, s.owner, "ip!command add"))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:owner>>, <:error:<id>> Usage: \`ip!command add <commandname> <text...>\`
-				This command requires a backtick, \\\`like this\\\`.
+					[
+					  "<@<user:owner>>, <:error:<id>> Usage: \`ip!command add <name> <text>\`
+					This command requires a backtick, \\\`like this\\\`.
 
-				More info\\: - Backtick Arg: \`ip!help /arg/backtick\` — Using Backticks in Commands
-				> Command Help: <https://interpunct.info/help/customcommands/add>
-				> Error Details: <https://interpunct.info/arg/backtick/not-found>",
-				]
-			`);
+					More info\\: - Backtick Arg: \`ip!help /arg/backtick\` — Using Backticks in Commands
+					> Command Help: <https://interpunct.info/help/customcommands/add>
+					> Error Details: <https://interpunct.info/arg/backtick/not-found>",
+					]
+				`);
 			expect(await run(s.general, s.owner, "ip!command add `he*llo` hi"))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:owner>>, <:error:<id>> Usage: \`ip!command add <commandname> <text...>\`
-				The backtick quoted message you provided is invalid. Remove any \\*, \\_, \\\`, \\~, , \\<, \\>, \\[, \\]", \\', \\(, \\), \\: from it and try again.
+					[
+					  "<@<user:owner>>, <:error:<id>> Usage: \`ip!command add <name> <text>\`
+					The backtick quoted message you provided is invalid. Remove any \\*, \\_, \\\`, \\~, , \\<, \\>, \\[, \\]", \\', \\(, \\), \\: from it and try again.
 
-				More info\\: - Backtick Arg: \`ip!help /arg/backtick\` — Using Backticks in Commands
-				> Command Help: <https://interpunct.info/help/customcommands/add>
-				> Error Details: <https://interpunct.info/arg/backtick/unsafe>",
-				]
-			`);
+					More info\\: - Backtick Arg: \`ip!help /arg/backtick\` — Using Backticks in Commands
+					> Command Help: <https://interpunct.info/help/customcommands/add>
+					> Error Details: <https://interpunct.info/arg/backtick/unsafe>",
+					]
+				`);
 			// the backticks need text after them on the same line, or the first word is the name
 			expect(await run(s.general, s.owner, "ip!command add `my cmd`\nhi"))
 				.toMatchInlineSnapshot(`

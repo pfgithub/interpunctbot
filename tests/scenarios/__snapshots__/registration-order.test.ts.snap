@@ -1654,20 +1654,20 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       "command",
       {
         "default_member_permissions": null,
-        "description": "manage custom commands",
+        "description": "Add, remove and list the server's custom commands.",
         "options": [
           {
-            "description": "add a custom command",
+            "description": "Add a custom command that replies with your text.",
             "name": "add",
             "options": [
               {
-                "description": "Command name",
+                "description": "The command's name, typed after the prefix",
                 "name": "name",
                 "required": true,
                 "type": 3,
               },
               {
-                "description": "What to say when the command is used",
+                "description": "What the command replies",
                 "name": "message",
                 "required": true,
                 "type": 3,
@@ -1676,11 +1676,11 @@ exports[`registration order > registers commands, docs and slash payloads in a f
             "type": 1,
           },
           {
-            "description": "Remove a command",
+            "description": "Remove a custom command or quote list.",
             "name": "remove",
             "options": [
               {
-                "description": "Command name",
+                "description": "The command or list to remove",
                 "name": "name",
                 "required": true,
                 "type": 3,
@@ -1689,7 +1689,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
             "type": 1,
           },
           {
-            "description": "list all quote lists on the server",
+            "description": "Show the server's custom commands and quote lists.",
             "name": "list",
             "options": [],
             "type": 1,
