@@ -1,7 +1,7 @@
 import { setEditInterval } from "../../editInterval";
 import Info from "../../Info";
 import * as nr from "../../NewRouter";
-import { createTimer } from "./helpers";
+import { createTimer } from "../../lib/timer";
 
 nr.globalCommand(
 	"/help/fun/vote2",

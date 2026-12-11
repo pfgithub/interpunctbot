@@ -4,7 +4,7 @@ import { messages } from "../../messages";
 import type Database from "../Database";
 import { memberCanManageRole, handleReactions } from "../Info";
 import { pingUsers } from "../mentions";
-import { createTimer } from "../commands/fun/helpers";
+import { createTimer } from "../lib/timer";
 import { findAllProvidedRoles, getRankSuccessMessage } from "../commands/role";
 
 const ignoreReactionsOnFrom = new Set<string>();

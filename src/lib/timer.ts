@@ -1,4 +1,4 @@
-import { perr } from "../../lib/errors";
+import { perr } from "./errors";
 
 export function createTimer(...timerSpecs: [number, () => Promise<void>][]): {
 	reset: () => void;
