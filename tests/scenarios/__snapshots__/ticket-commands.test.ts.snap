@@ -1,0 +1,517 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ticket commands > /ticket needs Manage Server or the bot manager role 1`] = `
+{
+  "autoclose": [
+    {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:error:<id>> You need permisison to \`Manage Server\` to use this command",
+        "flags": 64,
+      },
+      "kind": "callback",
+      "type": 4,
+    },
+  ],
+  "category": [
+    {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:error:<id>> You need permisison to \`Manage Server\` to use this command",
+        "flags": 64,
+      },
+      "kind": "callback",
+      "type": 4,
+    },
+  ],
+  "diagnose": [
+    {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:error:<id>> You need permisison to \`Manage Server\` to use this command",
+        "flags": 64,
+      },
+      "kind": "callback",
+      "type": 4,
+    },
+  ],
+  "disable": [
+    {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:error:<id>> You need permisison to \`Manage Server\` to use this command",
+        "flags": 64,
+      },
+      "kind": "callback",
+      "type": 4,
+    },
+  ],
+  "welcome": [
+    {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:error:<id>> You need permisison to \`Manage Server\` to use this command",
+        "flags": 64,
+      },
+      "kind": "callback",
+      "type": 4,
+    },
+  ],
+}
+`;
+
+exports[`ticket commands > /ticket ping: a role nobody may mention is warned about, then the setting is saved 1`] = `
+{
+  "answers": [
+    {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:warning:<id>> To include @everyone or @here in the ticket ping, you must have permission to MENTION_EVERYONE.",
+      },
+      "kind": "callback",
+      "type": 4,
+    },
+  ],
+  "posted": [
+    "<@<user:mod>>, <:warning:<id>> <@&<id>> isn't mentionable and you don't have permission to MENTION_EVERYONE, so it won't be pinged.",
+    "<@<user:mod>>, <:success:<id>> Success! Ticket ping set.
+Ticketing is all set up! For more settings, check the docs: \`/help command:ticket\`
+To keep a record of what is said in tickets, set a transcripts channel.
+- \`/ticket logs_transcripts log_channel:#ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.",
+  ],
+}
+`;
+
+exports[`ticket commands > /ticket: each setting command answers as its text form 1`] = `
+{
+  "autoclose": [
+    {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:success:<id>> Success! Tickets will be automatically closed if no one has said anything after the time period.
+The next step is to set a join message. <@<user:bot>> will send it when a new ticket is created.
+- \`/ticket welcome message:<Welcome Message...>\` — Set the message to be sent to users when they create a ticket. Do \`/ticket welcome\` to unset.
+More info in \`/help command:ticket setup\`",
+      },
+      "kind": "callback",
+      "type": 4,
+    },
+  ],
+  "autocloseBad": [
+    {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:error:<id>> Usage: \`/ticket autoclose time:<Time eg 15min>\`
+This command requires a duration, like 10 seconds or 1 hour.
+
+More info\\: - Duration Arg: \`/help command:/arg/duration\` — Using Durations in Commands
+> Command Help: <https://interpunct.info/help/ticket/autoclose>
+> Error Details: <https://interpunct.info/arg/duration/not-found>",
+        "flags": 64,
+      },
+      "kind": "callback",
+      "type": 4,
+    },
+  ],
+  "category": [
+    {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:success:<id>> Success! Tickets will be created in the <#<channel:TICKETS>> channel.
+The next step is to create an invitation message.
+- \`/ticket invitation message_link:<invitation message link>\` — Set the invitation message. Reacting to the invitation message will create a ticket.
+More info in \`/help command:ticket setup\`",
+      },
+      "kind": "callback",
+      "type": 4,
+    },
+  ],
+  "categoryNotACategory": [
+    {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:error:<id>> I could not find a category with that name. Make sure you have made a category and its permissions look like this: https://i.imgur.com/IgmAku7.png",
+        "flags": 64,
+      },
+      "kind": "callback",
+      "type": 4,
+    },
+  ],
+  "creatorcanclose": [
+    {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:success:<id>> Success! The author of the ticket can only close it before they've sent any messages.
+The next step is to set a join message. <@<user:bot>> will send it when a new ticket is created.
+- \`/ticket welcome message:<Welcome Message...>\` — Set the message to be sent to users when they create a ticket. Do \`/ticket welcome\` to unset.
+More info in \`/help command:ticket setup\`",
+      },
+      "kind": "callback",
+      "type": 4,
+    },
+  ],
+  "deletetime": [
+    {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:success:<id>> Success! Ticket delete time set to default (1min).
+The next step is to set a join message. <@<user:bot>> will send it when a new ticket is created.
+- \`/ticket welcome message:<Welcome Message...>\` — Set the message to be sent to users when they create a ticket. Do \`/ticket welcome\` to unset.
+More info in \`/help command:ticket setup\`",
+      },
+      "kind": "callback",
+      "type": 4,
+    },
+  ],
+  "diagnose": [
+    {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": " TODO    The next step is to set a join message. <@<user:bot>> will send it when a new ticket is created.
+- \`/ticket welcome message:<Welcome Message...>\` — Set the message to be sent to users when they create a ticket. Do \`/ticket welcome\` to unset.
+More info in \`/help command:ticket setup\`",
+      },
+      "kind": "callback",
+      "type": 4,
+    },
+  ],
+  "dmonclose": [
+    {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:success:<id>> Success! The author of the ticket will not be DMed when the ticket is closed
+The next step is to set a join message. <@<user:bot>> will send it when a new ticket is created.
+- \`/ticket welcome message:<Welcome Message...>\` — Set the message to be sent to users when they create a ticket. Do \`/ticket welcome\` to unset.
+More info in \`/help command:ticket setup\`",
+      },
+      "kind": "callback",
+      "type": 4,
+    },
+  ],
+  "invitation": [
+    {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:success:<id>> The ticket invitation message is set!
+React to the invitation message to pick the reaction.
+The next step is to set a join message. <@<user:bot>> will send it when a new ticket is created.
+- \`/ticket welcome message:<Welcome Message...>\` — Set the message to be sent to users when they create a ticket. Do \`/ticket welcome\` to unset.
+More info in \`/help command:ticket setup\`",
+      },
+      "kind": "callback",
+      "type": 4,
+    },
+  ],
+  "ping": [
+    {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:success:<id>> Success! Ticket ping set.
+The next step is to set a join message. <@<user:bot>> will send it when a new ticket is created.
+- \`/ticket welcome message:<Welcome Message...>\` — Set the message to be sent to users when they create a ticket. Do \`/ticket welcome\` to unset.
+More info in \`/help command:ticket setup\`",
+      },
+      "kind": "callback",
+      "type": 4,
+    },
+  ],
+  "transcripts": [
+    {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:success:<id>> Success! Messages people send in tickets will be copied into <#<channel:transcripts>>
+The next step is to set a join message. <@<user:bot>> will send it when a new ticket is created.
+- \`/ticket welcome message:<Welcome Message...>\` — Set the message to be sent to users when they create a ticket. Do \`/ticket welcome\` to unset.
+More info in \`/help command:ticket setup\`",
+      },
+      "kind": "callback",
+      "type": 4,
+    },
+  ],
+  "welcome": [
+    {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:success:<id>> Success! Ticket welcome message set.
+The next step is to set the category for tickets to be added to with.
+- \`/ticket category category:<CATEGORY NAME>\` — Active tickets will be put into the category you set. It must be empty and with the right permissions.
+More info in \`/help command:ticket setup\`",
+      },
+      "kind": "callback",
+      "type": 4,
+    },
+  ],
+  "welcomeUnset": [
+    {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:success:<id>> Success! Ticket welcome message removed.
+The next step is to set the category for tickets to be added to with.
+- \`/ticket category category:<CATEGORY NAME>\` — Active tickets will be put into the category you set. It must be empty and with the right permissions.
+More info in \`/help command:ticket setup\`",
+      },
+      "kind": "callback",
+      "type": 4,
+    },
+  ],
+}
+`;
+
+exports[`ticket commands > argument errors in the text forms 1`] = `
+"ticket autoclose
+  → <@<user:owner>>, <:error:<id>> Usage: \`ip!ticket autoclose <Time eg 15min>\`
+This command requires a duration, like 10 seconds or 1 hour.
+
+More info\\: - Duration Arg: \`ip!help /arg/duration\` — Using Durations in Commands
+> Command Help: <https://interpunct.info/help/ticket/autoclose>
+> Error Details: <https://interpunct.info/arg/duration/not-found>
+ticket autoclose banana
+  → <@<user:owner>>, <:error:<id>> Usage: \`ip!ticket autoclose <Time eg 15min>\`
+This command requires a duration, like 10 seconds or 1 hour.
+
+More info\\: - Duration Arg: \`ip!help /arg/duration\` — Using Durations in Commands
+> Command Help: <https://interpunct.info/help/ticket/autoclose>
+> Error Details: <https://interpunct.info/arg/duration/not-found>
+ticket deletetime soon
+  → <@<user:owner>>, <:error:<id>> Usage: \`ip!ticket deletetime <Time eg 1min>\`
+This command requires a duration, like 10 seconds or 1 hour.
+
+More info\\: - Duration Arg: \`ip!help /arg/duration\` — Using Durations in Commands
+> Command Help: <https://interpunct.info/help/ticket/deletetime>
+> Error Details: <https://interpunct.info/arg/duration/not-found>
+ticket creatorcanclose maybe
+  → <@<user:owner>>, <:error:<id>> Expected yes | no, got maybe
+Usage: \`ip!ticket creatorcanclose <yes or no>\`
+This command requires you to select between one of a few options.
+
+More info\\: - Enum Arg: \`ip!help /arg/enum\` — Using Enum in Commands
+> Command Help: <https://interpunct.info/help/ticket/creatorcanclose>
+> Error Details: <https://interpunct.info/arg/enum/not-found>
+ticket dmonclose
+  → <@<user:owner>>, <:error:<id>> Expected yes | no
+Usage: \`ip!ticket dmonclose <yes or no>\`
+This command requires you to select between one of a few options.
+
+More info\\: - Enum Arg: \`ip!help /arg/enum\` — Using Enum in Commands
+> Command Help: <https://interpunct.info/help/ticket/dmonclose>
+> Error Details: <https://interpunct.info/arg/enum/not-found>
+ticket transcripts
+  → <@<user:owner>>, <:error:<id>> Usage: \`ip!ticket transcripts #ticket-transcripts\`
+This command requires a channel. Mention a channel by typing # and selecting a channel, or use the channel ID.
+
+More info\\: - Channel Arg: \`ip!help /arg/channel\` — Using Channels in Commands
+> Command Help: <https://interpunct.info/help/ticket/transcripts>
+> Error Details: <https://interpunct.info/arg/channel/not-found>
+ticket transcripts nowhere
+  → <@<user:owner>>, <:error:<id>> Usage: \`ip!ticket transcripts #ticket-transcripts\`
+This command requires a channel. Mention a channel by typing # and selecting a channel, or use the channel ID.
+
+More info\\: - Channel Arg: \`ip!help /arg/channel\` — Using Channels in Commands
+> Command Help: <https://interpunct.info/help/ticket/transcripts>
+> Error Details: <https://interpunct.info/arg/channel/not-found>
+ticket category
+  → <@<user:owner>>, <:error:<id>> I could not find a category with that name. Make sure you have made a category and its permissions look like this: https://i.imgur.com/IgmAku7.png
+ticket invitation
+  → <@<user:owner>>, <:error:<id>> Right click/tap and hold the message you want to use as an invitation message and select Copy Message Link. Then use it \`ip!ticket invitation PASTE\`
+ticket category <#<channel:TICKETS>>
+  → <@<user:owner>>, <:error:<id>> I could not find a category with that name. Make sure you have made a category and its permissions look like this: https://i.imgur.com/IgmAku7.png"
+`;
+
+exports[`ticket commands > registers /ticket with these options 1`] = `
+{
+  "description": "Configure tickets",
+  "name": "ticket",
+  "options": [
+    {
+      "description": "Get help setting up tickets",
+      "name": "setup",
+      "type": 1,
+    },
+    {
+      "description": "Active tickets will be put into the category you set.",
+      "name": "category",
+      "options": [
+        {
+          "description": "Category to use tickets in",
+          "name": "category",
+          "required": true,
+          "type": 7,
+        },
+      ],
+      "type": 1,
+    },
+    {
+      "description": "Set the invitation message. Reacting to the invitation message will create a ticket.",
+      "name": "invitation",
+      "options": [
+        {
+          "description": "Link to the invitation message",
+          "name": "message_link",
+          "required": true,
+          "type": 3,
+        },
+      ],
+      "type": 1,
+    },
+    {
+      "description": "Set the message to be sent to users when they create a ticket. Do /ticket welcome to unset.",
+      "name": "welcome",
+      "options": [
+        {
+          "description": "The message (Mention and Name in curly brackets work). Leave empty to unset.",
+          "name": "message",
+          "type": 3,
+        },
+      ],
+      "type": 1,
+    },
+    {
+      "description": "Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.",
+      "name": "logs_transcripts",
+      "options": [
+        {
+          "description": "Channel for immediate transcripts of every message sent in a ticket",
+          "name": "log_channel",
+          "required": true,
+          "type": 7,
+        },
+      ],
+      "type": 1,
+    },
+    {
+      "description": "Set a person/role to @ after someone says something in a new ticket. do /ticket ping to unset.",
+      "name": "ping",
+      "options": [
+        {
+          "description": "Who to ping after someone says something in their ticket",
+          "name": "who",
+          "required": true,
+          "type": 3,
+        },
+      ],
+      "type": 1,
+    },
+    {
+      "description": "automatically close a ticket if no one has sent anything it after the specified period.",
+      "name": "autoclose",
+      "options": [
+        {
+          "description": "How long until the ticket is auto closed. Eg: 15 min. Use 0s to disable.",
+          "name": "time",
+          "required": true,
+          "type": 3,
+        },
+      ],
+      "type": 1,
+    },
+    {
+      "description": "set how long to wait after closing a ticket before deleting the channel.",
+      "name": "deletetime",
+      "options": [
+        {
+          "description": "How long from trash can to gone ticket. Default: 1 min",
+          "name": "time",
+          "required": true,
+          "type": 3,
+        },
+      ],
+      "type": 1,
+    },
+    {
+      "description": "Use this command if tickets aren't working",
+      "name": "diagnose",
+      "type": 1,
+    },
+    {
+      "description": "set if the creator of the ticket can close it themself.",
+      "name": "creatorcanclose",
+      "options": [
+        {
+          "choices": [
+            {
+              "name": "Yes",
+              "value": "yes",
+            },
+            {
+              "name": "No",
+              "value": "no",
+            },
+          ],
+          "description": "Can close?",
+          "name": "can",
+          "required": true,
+          "type": 3,
+        },
+      ],
+      "type": 1,
+    },
+    {
+      "description": "set if the creator of the ticket should be dm'd when the ticket is closed.",
+      "name": "dmonclose",
+      "options": [
+        {
+          "choices": [
+            {
+              "name": "Yes",
+              "value": "yes",
+            },
+            {
+              "name": "No",
+              "value": "no",
+            },
+          ],
+          "description": "DM creator on close?",
+          "name": "dm",
+          "required": true,
+          "type": 3,
+        },
+      ],
+      "type": 1,
+    },
+    {
+      "description": "Disable tickets.",
+      "name": "disable",
+      "type": 1,
+    },
+  ],
+  "type": 1,
+}
+`;
