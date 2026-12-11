@@ -39,7 +39,7 @@ Add {Interpunct} with the invite link: {Link|https://interpunct.info/invite}. Yo
 
 The invite only asks to see channels and send messages. Some features need more: give {Interpunct} those permissions when you set the feature up (in Server Settings → Roles, or in a channel's permissions).
 - Autodelete and {Command|purge}: Manage Messages in the channel.
-- Tickets: Manage Channels.
+- Tickets: Manage Channels, plus Add Reactions and Manage Messages in the channel with the invitation message.
 - Quickrank and role buttons: Manage Roles, and {Interpunct}'s highest role must be above the roles it gives.
 - {Command|slowmode set}: Manage Channels.
 - Autoban: Ban Members, and {Interpunct}'s highest role must be above the members it bans.
@@ -55,7 +55,7 @@ Commands that change the bot's settings need Manage Server, or the bot manager r
 
 {Heading|Turn things off}
 - Fun commands and games are on by default. Turn them off with {Command|fun}.
-- To hide error messages from members, use {Command|set showerrors}.
+- To hide text command error messages from members, use {Command|set showerrors}.
 
 {Heading|Get help}
 Ask on the support server: {Link|https://interpunct.info/support}`,
