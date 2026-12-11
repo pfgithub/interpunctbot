@@ -194,16 +194,22 @@ describe("text arguments", () => {
 		expect(opt.option().required).toBe(false);
 	});
 
-	it("number: the next word as JavaScript reads it", () => {
-		const n = arg.number({ description: "" });
-		expect(text(n, "2 Any%")).toEqual({ value: 2, rest: "Any%" });
-		expect(text(n, "1.5")).toEqual({ value: 1.5, rest: "" });
+	it("number: any number as the old router read it; an integer or number option", () => {
+		const n = arg.number({ description: "how many", integer: true });
+		expect(text(n, "1.5 x")).toEqual({ value: 1.5, rest: "x" });
 		expect(text(n, "-3")).toEqual({ value: -3, rest: "" });
-		expect(page(text(n, "#2"))).toBe("/arg/number/not-found");
+		expect(text(n, "1e2")).toEqual({ value: 100, rest: "" });
+		expect(page(text(n, "many"))).toBe("/arg/number/not-found");
 		expect(page(text(n, ""))).toBe("/arg/number/not-found");
+		expect(n.option()).toEqual({
+			type: 4,
+			description: "how many",
+			required: true,
+		});
+		expect(arg.number({ description: "" }).option().type).toBe(10);
 		expect(
-			n.fromSlash({ type: 10, name: "n", value: 4 }, undefined, scope),
-		).toBe(4);
+			n.fromSlash({ type: 4, name: "n", value: 7 }, undefined, scope),
+		).toBe(7);
 		expect(page(n.fromSlash(undefined, undefined, scope))).toBe(
 			"/arg/number/not-found",
 		);
@@ -231,6 +237,16 @@ describe("text arguments", () => {
 			),
 		).toEqual({ id: "44444444444444444" });
 		expect(e.inGuild).toBe(true);
+	});
+
+	it("duration: autocomplete: false registers the option without suggestions", () => {
+		const quiet = arg.duration({ description: "d", autocomplete: false });
+		expect(quiet.option()).toMatchObject({ autocomplete: false });
+		expect(quiet.autocomplete).toBeUndefined();
+		expect(text(quiet, "5s rest")).toEqual({ value: 5000, rest: "rest" });
+		expect(arg.duration({ description: "d" }).option()).toMatchObject({
+			autocomplete: true,
+		});
 	});
 
 	it("refine: parses the inner argument's value further, on both surfaces", () => {

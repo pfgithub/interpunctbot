@@ -1,0 +1,1141 @@
+[
+	{
+		"slash": {
+			"set": {
+				"type": 1,
+				"description": "Change inter·punct's settings for this server.",
+				"default_member_permissions": null,
+				"options": [
+					{
+						"type": 1,
+						"name": "prefix",
+						"description": "Change the prefix for text commands on this server.",
+						"options": [
+							{
+								"type": 3,
+								"description": "The new prefix, like ! or ip! (the default is ip!)",
+								"required": true,
+								"name": "to"
+							}
+						]
+					},
+					{
+						"type": 1,
+						"name": "fun",
+						"description": "Turn fun commands and games on or off for this server.",
+						"options": [
+							{
+								"type": 3,
+								"description": "Enable turns fun on, disable turns it off",
+								"required": true,
+								"choices": [
+									{
+										"name": "On",
+										"value": "enable"
+									},
+									{
+										"name": "Off",
+										"value": "disable"
+									}
+								],
+								"name": "to"
+							}
+						]
+					},
+					{
+						"type": 1,
+						"name": "show_errors",
+						"description": "Choose who sees error messages from text commands.",
+						"options": [
+							{
+								"type": 3,
+								"description": "Who sees errors: Everyone, Admins (Manage Server or the bot manager role) or Hidden",
+								"required": true,
+								"choices": [
+									{
+										"name": "Everyone",
+										"value": "always"
+									},
+									{
+										"name": "Admins",
+										"value": "admins"
+									},
+									{
+										"name": "Hidden",
+										"value": "never"
+									}
+								],
+								"name": "to"
+							}
+						]
+					},
+					{
+						"type": 1,
+						"name": "show_unknown_command",
+						"description": "Choose who is told when a text command doesn't exist.",
+						"options": [
+							{
+								"type": 3,
+								"description": "Who is told: Everyone, Admins (Manage Server or the bot manager role) or Hidden",
+								"required": true,
+								"choices": [
+									{
+										"name": "Everyone",
+										"value": "always"
+									},
+									{
+										"name": "Admins",
+										"value": "admins"
+									},
+									{
+										"name": "Hidden",
+										"value": "never"
+									}
+								],
+								"name": "to"
+							}
+						]
+					},
+					{
+						"type": 1,
+						"name": "manage_bot_role",
+						"description": "Let members with a role change inter·punct's settings.",
+						"options": [
+							{
+								"type": 8,
+								"description": "The role whose members can manage inter·punct",
+								"required": true,
+								"name": "to"
+							}
+						]
+					}
+				]
+			}
+		}
+	},
+	"/set prefix",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:success:508840840416854026> Prefix changed to 1.\n> Try it out with `1 test`.",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": []
+			}
+		}
+	},
+	"/set prefix (no options)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> The current prefix for this server is ip!. To change it, use `ip!set prefix new_prefix`",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/set prefix (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/set fun",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> Expected enable | disable, got 1\nUsage: usage of /help/fun/config (slash, ip!)\nD (slash, ip!)\n> Command Help: <https://interpunct.info/help/fun/config>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/set fun (no options)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> Expected enable | disable\nUsage: usage of /help/fun/config (slash, ip!)\nD (slash, ip!)\n> Command Help: <https://interpunct.info/help/fun/config>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/set fun (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/set show_errors",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> Expected always | admins | never, got 1\nUsage: usage of /help/settings/show-errors (slash, ip!)\nD (slash, ip!)\n> Command Help: <https://interpunct.info/help/settings/show-errors>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/set show_errors (no options)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> Expected always | admins | never\nUsage: usage of /help/settings/show-errors (slash, ip!)\nD (slash, ip!)\n> Command Help: <https://interpunct.info/help/settings/show-errors>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/set show_errors (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/set show_unknown_command",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> Expected always | admins | never, got 1\nUsage: usage of /help/settings/show-unknown-command (slash, ip!)\nD (slash, ip!)\n> Command Help: <https://interpunct.info/help/settings/show-unknown-command>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/set show_unknown_command (no options)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> Expected always | admins | never\nUsage: usage of /help/settings/show-unknown-command (slash, ip!)\nD (slash, ip!)\n> Command Help: <https://interpunct.info/help/settings/show-unknown-command>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/set show_unknown_command (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/set manage_bot_role",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:success:508840840416854026> set @Helpers",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": []
+			}
+		}
+	},
+	"/set manage_bot_role (no options)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> Usage: usage of /help/settings/managebotrole (slash, ip!)\nD (slash, ip!)\n> Command Help: <https://interpunct.info/help/settings/managebotrole>\n> Error Details: <https://interpunct.info/arg/role/not-found>",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/set manage_bot_role (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"ip!set prefix 1",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:success:508840840416854026> Prefix changed to 1.\n> Try it out with `1 test`.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!set prefix (alerting)",
+	{
+		"react": [
+			"20",
+			"50",
+			"✅"
+		]
+	},
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:success:508840840416854026> Prefix changed to 1.\n> Try it out with `1 test`.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!set prefix (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> The current prefix for this server is ip!. To change it, use `ip!set prefix new_prefix`",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!set prefix (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!prefix 1",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:success:508840840416854026> Prefix changed to 1.\n> Try it out with `1 test`.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!prefix (alerting)",
+	{
+		"react": [
+			"20",
+			"50",
+			"✅"
+		]
+	},
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:success:508840840416854026> Prefix changed to 1.\n> Try it out with `1 test`.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!prefix (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> The current prefix for this server is ip!. To change it, use `ip!set prefix new_prefix`",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!prefix (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fun 1",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Expected enable | disable, got 1\nUsage: usage of /help/fun/config (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/fun/config>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fun (alerting)",
+	{
+		"react": [
+			"20",
+			"50",
+			"❌"
+		]
+	},
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Expected enable | disable, got 1\nUsage: usage of /help/fun/config (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/fun/config>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fun (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Expected enable | disable\nUsage: usage of /help/fun/config (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/fun/config>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!fun (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!set showerrors 1",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Expected always | admins | never, got 1\nUsage: usage of /help/settings/show-errors (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/settings/show-errors>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!set showerrors (alerting)",
+	{
+		"react": [
+			"20",
+			"50",
+			"❌"
+		]
+	},
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Expected always | admins | never, got 1\nUsage: usage of /help/settings/show-errors (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/settings/show-errors>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!set showerrors (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Expected always | admins | never\nUsage: usage of /help/settings/show-errors (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/settings/show-errors>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!set showerrors (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!set show errors 1",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Expected always | admins | never, got 1\nUsage: usage of /help/settings/show-errors (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/settings/show-errors>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!set show errors (alerting)",
+	{
+		"react": [
+			"20",
+			"50",
+			"❌"
+		]
+	},
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Expected always | admins | never, got 1\nUsage: usage of /help/settings/show-errors (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/settings/show-errors>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!set show errors (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Expected always | admins | never\nUsage: usage of /help/settings/show-errors (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/settings/show-errors>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!set show errors (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!set showunknowncommand 1",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Expected always | admins | never, got 1\nUsage: usage of /help/settings/show-unknown-command (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/settings/show-unknown-command>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!set showunknowncommand (alerting)",
+	{
+		"react": [
+			"20",
+			"50",
+			"❌"
+		]
+	},
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Expected always | admins | never, got 1\nUsage: usage of /help/settings/show-unknown-command (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/settings/show-unknown-command>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!set showunknowncommand (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Expected always | admins | never\nUsage: usage of /help/settings/show-unknown-command (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/settings/show-unknown-command>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!set showunknowncommand (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!set show unknown command 1",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Expected always | admins | never, got 1\nUsage: usage of /help/settings/show-unknown-command (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/settings/show-unknown-command>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!set show unknown command (alerting)",
+	{
+		"react": [
+			"20",
+			"50",
+			"❌"
+		]
+	},
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Expected always | admins | never, got 1\nUsage: usage of /help/settings/show-unknown-command (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/settings/show-unknown-command>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!set show unknown command (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Expected always | admins | never\nUsage: usage of /help/settings/show-unknown-command (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/settings/show-unknown-command>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!set show unknown command (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!set managebotrole Helpers",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:success:508840840416854026> set @Helpers",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!set managebotrole (alerting)",
+	{
+		"react": [
+			"20",
+			"50",
+			"✅"
+		]
+	},
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:success:508840840416854026> set @Helpers",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!set managebotrole (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/settings/managebotrole (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/settings/managebotrole>\n> Error Details: <https://interpunct.info/arg/role/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!set managebotrole (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autoban add 1",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:success:508840840416854026> Users with these words in their name (not case-sensitive) will be banned when they join the server:\n(new) - 1",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autoban add (alerting)",
+	{
+		"react": [
+			"20",
+			"50",
+			"✅"
+		]
+	},
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:success:508840840416854026> Users with these words in their name (not case-sensitive) will be banned when they join the server:\n(new) - 1\n(new) - 1",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autoban add (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> D (text, ip!)\n\n> More Info: <https://interpunct.info/errors/autoban/no-words>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autoban add (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> You need permisison to `Ban Members` to use this command",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autoban list ",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>,  Users with these words in their name (not case-sensitive) will be banned when they join the server:\n- 1\n- 1",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autoban list (alerting)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>,  Users with these words in their name (not case-sensitive) will be banned when they join the server:\n- 1\n- 1",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autoban list (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autoban clear ",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:success:508840840416854026> Autoban is now disabled on this server",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autoban clear (alerting)",
+	{
+		"react": [
+			"20",
+			"50",
+			"✅"
+		]
+	},
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:success:508840840416854026> Autoban is now disabled on this server",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autoban clear (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"create ticket (not set up)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> Tickets are not set up on this server. An admin can set them up with `ticket category`; see <https://interpunct.info/help/ticket/setup>.",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"create ticket",
+	{
+		"respond": {
+			"type": 5,
+			"data": {
+				"flags": 64
+			}
+		}
+	},
+	{
+		"createChannel": [
+			"10",
+			{
+				"name": "ticket-31",
+				"type": 0,
+				"parentId": "22",
+				"topic": "~ <@31>'s ticket",
+				"overwrites": [
+					{
+						"id": "31",
+						"type": 1,
+						"allow": "1024n",
+						"deny": "0n"
+					}
+				]
+			}
+		]
+	},
+	{
+		"send": "998",
+		"body": {
+			"content": "<@31>, No join message has been set. Set one with `ticket welcome <Welcome message…>`",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"31"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	{
+		"react": [
+			"998",
+			"999",
+			"🗑️"
+		]
+	},
+	{
+		"react": [
+			"998",
+			"999",
+			"📬"
+		]
+	},
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "Your ticket: <#998>",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"create ticket (every option)",
+	{
+		"respond": {
+			"type": 5,
+			"data": {
+				"flags": 64
+			}
+		}
+	},
+	{
+		"createChannel": [
+			"10",
+			{
+				"name": "ticket-30",
+				"type": 0,
+				"parentId": "22",
+				"topic": "~ <@30>'s ticket",
+				"overwrites": [
+					{
+						"id": "30",
+						"type": 1,
+						"allow": "1024n",
+						"deny": "0n"
+					}
+				]
+			}
+		]
+	},
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "Uh oh! Something went wrong while handling this interaction",
+				"flags": 64,
+				"allowed_mentions": {
+					"parse": []
+				}
+			}
+		}
+	},
+	"create ticket (DM)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "× DMs not supported.",
+				"flags": 64,
+				"allowed_mentions": {
+					"parse": []
+				}
+			}
+		}
+	},
+	{
+		"rows": {
+			"10": {
+				"prefix": "1",
+				"managebotrole": "40",
+				"autoban": []
+			}
+		}
+	}
+]

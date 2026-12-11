@@ -14,6 +14,18 @@ Server admins setting a feature up, and members using it. Not developers: no "gu
 - Discord's names, spelled as Discord's settings spell them: Manage Messages, Manage Server, Server Settings → Roles, Copy Message Link, slowmode, DMs.
 - "Turn on / turn off" in prose; "enable"/"disable" only as a command or option value.
 - US spelling (the commands are `color`, `ticket category`).
+- One name for one thing, every time: `{Interpunct}` (not "the bot" in the same text); "overwrite" for a channel or category's per-role permission setting (not "permission override").
+
+## Sentences and steps
+
+Taken from ASD-STE100 Simplified Technical English where it helps clarity (owner, 2026-12-11). The goal is clear text, not compliance: Discord's own words stay, and there is no restricted dictionary.
+
+- One instruction per sentence. A procedure is numbered steps.
+- Put a requirement or warning before the step it applies to, not after.
+- A sentence that lists cases (rule kinds, the slash form and the text form, who does what) becomes a bulleted list. Keep a sentence to about 25 words.
+- Common problems: one error per line, as `"the error text" → what to do`, the fix in the imperative ("Turn off View Channel for @everyone on the category."). Say exactly what to turn on or off.
+- Leave alone what is already short: one-line error replies and lists of links don't need rewriting.
+- When simplifying, check the code: a simpler sentence must still be true (for example, "doesn't allow View Channel" is not the same as "turn off View Channel" when a neutral setting is also accepted).
 
 ## Slash first
 

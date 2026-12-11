@@ -9,6 +9,7 @@ import type { Ctx, GuildLookup } from "./context";
 import { durationFromSlash, durationFromText } from "./duration";
 import { escapeLikeOldRouter } from "./message";
 import { roleDisplay } from "./requires";
+import { ownGet } from "../../safekeys";
 
 /** Why an argument didn't parse: a docs page (text) and a short message (slash). */
 export class ArgError {
@@ -292,30 +293,6 @@ function words(opts: { description: string }): Arg<string> {
 }
 
 /**
- * A number, as JavaScript reads it ("2", "1.5", "-3", "1e3"): commands check their own
- * range. In text it is the next word.
- */
-function number(opts: { description: string }): Arg<number> {
-	return {
-		kind: "number",
-		description: opts.description,
-		inGuild: false,
-		option: () => ({
-			type: d.ApplicationCommandOptionType.Number,
-			description: opts.description,
-			required: true,
-		}),
-		fromSlash: (value) =>
-			typeof value?.value === "number" ? value.value : notFound("number"),
-		fromText(text) {
-			const match = WORD.exec(text);
-			if (!match || Number.isNaN(+match[1])) return notFound("number");
-			return { value: +match[1], rest: match[2] };
-		},
-	};
-}
-
-/**
  * One of a few words, in any case on text. `values` maps each value to its name in the
  * slash command's choices.
  */
@@ -388,8 +365,42 @@ function emoji(opts: { description: string }): Arg<EmojiArg> {
 	};
 }
 
-/** A duration in milliseconds ("1h 30min"); suggests completions on slash. */
-function duration(opts: { description: string }): Arg<number> {
+/**
+ * A number, read from text as the old router read it (`+word`: "1.5", "-3" and "1e2" are
+ * numbers). `integer`: the slash option takes whole numbers only; the text form still
+ * reads any number, so the command can say what's wrong with it.
+ */
+function number(opts: { description: string; integer?: true }): Arg<number> {
+	return {
+		kind: "number",
+		description: opts.description,
+		inGuild: false,
+		option: () => ({
+			type: opts.integer
+				? d.ApplicationCommandOptionType.Integer
+				: d.ApplicationCommandOptionType.Number,
+			description: opts.description,
+			required: true,
+		}),
+		fromSlash: (value) =>
+			typeof value?.value === "number" ? value.value : notFound("number"),
+		fromText(text) {
+			const match = WORD.exec(text);
+			if (!match || Number.isNaN(+match[1])) return notFound("number");
+			return { value: +match[1], rest: match[2] };
+		},
+	};
+}
+
+/**
+ * A duration in milliseconds ("1h 30min"); suggests completions on slash unless
+ * `autocomplete: false` (a slash option registered without them).
+ */
+function duration(opts: {
+	description: string;
+	autocomplete?: false;
+}): Arg<number> {
+	const suggest = opts.autocomplete !== false;
 	return {
 		kind: "duration",
 		description: opts.description,
@@ -398,7 +409,7 @@ function duration(opts: { description: string }): Arg<number> {
 			type: d.ApplicationCommandOptionType.String,
 			description: opts.description,
 			required: true,
-			autocomplete: true,
+			autocomplete: suggest,
 		}),
 		fromSlash(value) {
 			const r = durationFromSlash(slashString(value) ?? "");
@@ -416,11 +427,13 @@ function duration(opts: { description: string }): Arg<number> {
 				return new ArgError("/arg/duration/" + r.error, r.error);
 			return { value: r.ms, rest: r.rest };
 		},
-		autocomplete: (typed) =>
-			durationFromSlash(typed).suggestions.map((s) => ({
-				name: s,
-				value: s,
-			})),
+		autocomplete: suggest
+			? (typed) =>
+					durationFromSlash(typed).suggestions.map((s) => ({
+						name: s,
+						value: s,
+					}))
+			: undefined,
 	};
 }
 
@@ -465,15 +478,46 @@ function refine<T, U>(
 	};
 }
 
+/**
+ * A file the user attaches to the slash command (slash only: a command with one needs
+ * `text: false`). `fileTypes`: "image", "video", "audio" or extensions like ".png".
+ */
+function attachment(opts: {
+	description: string;
+	fileTypes?: ("image" | "video" | "audio" | `.${string}`)[];
+}): Arg<d.APIAttachment> {
+	return {
+		kind: "attachment",
+		description: opts.description,
+		inGuild: false,
+		option: () => ({
+			type: d.ApplicationCommandOptionType.Attachment,
+			description: opts.description,
+			required: true,
+			...(opts.fileTypes ? { file_types: opts.fileTypes } : {}),
+		}),
+		fromSlash(value, resolved) {
+			const id = value?.value;
+			const a =
+				typeof id === "string"
+					? ownGet(resolved?.attachments ?? {}, id)
+					: undefined;
+			return a ?? notFound("attachment");
+		},
+		fromText: () => notFound("attachment"),
+	};
+}
+
 export const arg = {
+	attachment,
 	channel,
 	role,
 	user,
 	word,
 	words,
-	number,
 	emoji,
 	oneOf,
+	number,
 	duration,
 	optional,
 	refine,

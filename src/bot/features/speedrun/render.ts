@@ -1,7 +1,6 @@
 // A run or a category's rules as an embed, or as plain text where the bot can't embed links.
 
-import type { APIEmbed } from "discord-api-types/v10";
-import { raw, type Msg } from "../../framework";
+import { embed, raw, type Msg } from "../../framework";
 
 /** Escapes markdown and @everyone/@here in text from speedrun.com or the user. */
 export function escape(text: string): string {
@@ -24,21 +23,31 @@ export type Card = {
 	thumbnail?: string;
 };
 
-export function cardMessage(card: Card, embed: boolean): Msg {
+export function cardMessage(card: Card, asEmbed: boolean): Msg {
 	const title = cut(card.title);
 	const description = cut(card.description);
 	const footer = cut(card.footer);
 	const url = cut(card.url);
-	if (embed) {
-		const e: APIEmbed = { color: 3092790 };
-		if (card.author) e.author = card.author;
-		if (url) e.url = url;
-		if (card.thumbnail) e.thumbnail = { url: card.thumbnail };
-		e.title = title;
-		e.description = description;
-		e.footer = { text: footer };
-		return { text: raw("\u200b"), embeds: [e] };
-	}
+	if (asEmbed)
+		return {
+			text: raw("\u200b"),
+			embeds: [
+				embed({
+					color: 3092790,
+					author: card.author && {
+						name: card.author.name,
+						url: card.author.url,
+						iconUrl: card.author.icon_url,
+					},
+					url: url || undefined,
+					thumbnail: card.thumbnail,
+					// already escaped
+					title: raw(title),
+					description: raw(description),
+					footer,
+				}),
+			],
+		};
 	let text = "";
 	if (card.author)
 		text += `By ${escape(card.author.name)} <${escape(card.author.url)}>\n\n`;

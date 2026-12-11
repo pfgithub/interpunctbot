@@ -4,9 +4,11 @@
 import type { Feature } from "../framework";
 import { autoban } from "./autoban";
 import { autodelete } from "./autodelete";
+import { channels } from "./channels";
 import { debug } from "./debug";
 import { emoji } from "./emoji";
 import { frameworkTest } from "./fwtest";
+import { discordFeaturesTest } from "./fwtest/discord";
 import { help } from "./help";
 import { logging } from "./logging";
 import { speedrun } from "./speedrun";
@@ -21,6 +23,7 @@ export const features: Feature[] = [
 	help,
 	logging,
 	speedrun,
+	channels,
 	settings,
 	autoban,
 	tickets,
@@ -30,5 +33,7 @@ export const features: Feature[] = [
 	pinbottomHooks,
 	quickrankHooks,
 	// only for the framework's scenario tests
-	...(process.env.INTERPUNCT_TEST_FEATURE === "1" ? [frameworkTest] : []),
+	...(process.env.INTERPUNCT_TEST_FEATURE === "1"
+		? [frameworkTest, discordFeaturesTest]
+		: []),
 ];

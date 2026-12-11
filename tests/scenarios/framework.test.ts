@@ -177,14 +177,14 @@ describe("command framework", () => {
 			> Command Help: <https://interpunct.info/help/fwtest/echo>
 			> Error Details: <https://interpunct.info/help/fwtest/echo>"
 		`);
-		// the same as an old router command's
-		expect(await text(s.general, s.owner, "ip!slowmode set nowhere 1h"))
+		// the same as an old router command's (slowmode set is a framework command now)
+		expect(await text(s.general, s.owner, "ip!pinbottom nowhere hi"))
 			.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!slowmode set <#channel> <duration eg. 10h 5min>\`
+				"<@<user:owner>>, <:error:<id>> Usage: \`ip!pinbottom <#channel> <message...>\`
 				I need a channel he​re. Type # and pick the channel, or use its ID.
 
 				More info\\: - Channels: \`ip!help /arg/channel\` — Give a channel by mentioning it or by its ID.
-				> Command Help: <https://interpunct.info/help/channels/slowmode/set>
+				> Command Help: <https://interpunct.info/help/channels/pinbottom>
 				> Error Details: <https://interpunct.info/arg/channel/not-found>"
 			`);
 		expect(await text(s.general, s.owner, "ip!fwtest channel nowhere 1h"))

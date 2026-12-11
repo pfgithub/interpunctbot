@@ -4,7 +4,7 @@
 
 import * as d from "discord-api-types/v10";
 import { ArgError } from "./args";
-import { runCommand, type Command } from "./command";
+import { runCommand, runsOutsideBotGuilds, type Command } from "./command";
 import { makeCtx, type Ctx, type Runtime, type Surface } from "./context";
 import { usageErrorText } from "./docs";
 import {
@@ -28,8 +28,17 @@ import {
 	raw,
 	stripPosition,
 	wireMessage,
-	wireModal,
+	type WireFile,
 } from "./message";
+import {
+	isLayout,
+	prefixView,
+	wireView,
+	wireViewFiles,
+	type View,
+} from "./view";
+import { readInput } from "./input";
+import { wireAnyModal } from "./modal";
 import { checkRequires } from "./requires";
 import { handlerResponse, type Response } from "./response";
 import type { AnyRoute } from "./routes";
@@ -44,7 +53,8 @@ import { ownGet } from "../../safekeys";
  * itself if nothing answered within ~2 s.
  */
 export interface Responder {
-	sendRaw(value: d.APIInteractionResponse): Promise<void>;
+	/** `files`: uploads, sent as multipart with the response */
+	sendRaw(value: d.APIInteractionResponse, files?: WireFile[]): Promise<void>;
 	startAutoDefer(): void;
 	finish(): Promise<void>;
 }
@@ -112,16 +122,6 @@ export function findTarget(
 	return route && { kind: "route", route, parts };
 }
 
-/** A modal's fields, in order. */
-function inputsOf(i: d.APIInteraction): string[] {
-	if (i.type !== d.InteractionType.ModalSubmit) return [];
-	return i.data.components.flatMap((row) =>
-		"components" in row
-			? row.components.flatMap((c) => ("value" in c ? [c.value] : []))
-			: [],
-	);
-}
-
 export async function handleInteraction(
 	runtime: Runtime,
 	i: d.APIInteraction,
@@ -136,7 +136,7 @@ export async function handleInteraction(
 		if (target.kind !== "slash") return; // no answer, as for the old commands
 		const ctx = makeCtx(runtime, {
 			surface: "slash",
-			guildId,
+			guildId: handlerGuildId(i, target),
 			channelId: channelId ?? "",
 			userId,
 			userName,
@@ -177,20 +177,32 @@ export async function handleInteraction(
 		sendResponse(responder, r, style, surface, i);
 	let result: UsageResult;
 	try {
-		if (guildId === undefined || channelId === undefined) {
-			// the old commands' answer too; user-installed commands will change this
+		if (
+			channelId === undefined ||
+			(guildId === undefined && !offeredOutsideBotGuilds(target))
+		) {
+			// the old commands' answer too; a command that opts into DMs runs there
 			await responder.sendRaw(ephemeral("× DMs not supported."));
 			result = "ok";
 		} else {
+			const read = readInput(i);
 			const ctx = makeCtx(runtime, {
 				surface,
-				guildId,
+				guildId: handlerGuildId(i, target),
 				channelId,
 				userId,
 				userName,
 				roles: i.member?.roles ?? [],
+				input: read?.input,
 			});
-			result = await run(runtime, i, target, ctx, send);
+			result = await run(
+				runtime,
+				i,
+				target,
+				ctx,
+				send,
+				read?.parts ?? [],
+			);
 		}
 	} catch (e) {
 		const code = newErrorCode();
@@ -205,6 +217,35 @@ export async function handleInteraction(
 	}
 	runtime.usage.result(kind, name, result, guildId);
 	await responder.finish();
+}
+
+/**
+ * A slash command whose `install` offers it in DMs or by user install (it has no guild
+ * requirements): it runs without a guild there.
+ */
+function offeredOutsideBotGuilds(target: Target): boolean {
+	const install =
+		target.kind === "slash" ? target.command.install : undefined;
+	return install !== undefined && runsOutsideBotGuilds(install);
+}
+
+/**
+ * The guild the handler runs in: the interaction's, unless a user-installed command runs
+ * in a server the bot isn't installed in (Discord leaves the guild install out of
+ * authorizing_integration_owners there). The framework has no state or settings for such
+ * a server, so the command runs as in a DM. Other targets keep the interaction's guild.
+ */
+function handlerGuildId(
+	i: d.APIInteraction,
+	target: Target,
+): string | undefined {
+	if (i.guild_id === undefined || !offeredOutsideBotGuilds(target))
+		return i.guild_id;
+	const owners = i.authorizing_integration_owners as
+		d.APIAuthorizingIntegrationOwnersMap | undefined;
+	return owners?.[d.ApplicationIntegrationType.GuildInstall] === i.guild_id
+		? i.guild_id
+		: undefined;
 }
 
 /** The usage counters' kind and name (usage.ts). */
@@ -234,6 +275,8 @@ async function run(
 	target: Target,
 	ctx: Ctx,
 	send: (r: Response, style?: ErrorStyle) => Promise<void>,
+	/** a select's values or a modal's text inputs, appended to the custom_id's parts */
+	inputs: string[],
 ): Promise<UsageResult> {
 	const opts = { ownerIds: runtime.ownerIds };
 	if (target.kind === "stale") {
@@ -245,7 +288,7 @@ async function run(
 		const { responses, denied } = await pressElement(
 			target.element,
 			press,
-			inputsOf(i),
+			inputs,
 			ctx,
 			opts,
 		);
@@ -254,7 +297,7 @@ async function run(
 	}
 	if (target.kind === "route") {
 		const route = target.route;
-		const args: unknown = route.parse([...target.parts, ...inputsOf(i)]);
+		const args: unknown = route.parse([...target.parts, ...inputs]);
 		if (args === undefined) {
 			await send(inactive());
 			return "ok";
@@ -346,6 +389,40 @@ function ephemeral(content: string): d.APIInteractionResponse {
 	};
 }
 
+/**
+ * A view's JSON with `extraFlags` (ephemeral) added to its own; `edit`: it replaces a
+ * message (a layout then clears a legacy message's content and embeds).
+ */
+function messageData(v: View, extraFlags?: number, edit = false) {
+	const json = wireView(v, { edit });
+	const flags = (json.flags ?? 0) | (extraFlags ?? 0);
+	return {
+		...json,
+		flags: flags || undefined,
+	} as d.APIInteractionResponseCallbackData;
+}
+
+function filesOf(v: View): WireFile[] | undefined {
+	const files = wireViewFiles(v);
+	return files.length ? files : undefined;
+}
+
+/**
+ * Whether updating the interaction's message with `v` turns a legacy message into a
+ * layout (the update then clears its content and embeds, as Discord requires). A layout
+ * can never become a legacy message again, so an update that tries throws before
+ * anything is sent.
+ */
+function upgradesMessage(i: d.APIInteraction, v: View): boolean {
+	const flags = "message" in i && i.message ? (i.message.flags ?? 0) : 0;
+	const v2 = (flags & d.MessageFlags.IsComponentsV2) !== 0;
+	if (v2 && !isLayout(v))
+		throw new Error(
+			"update: a components v2 message can't become a legacy message (Discord refuses it); render a layout",
+		);
+	return !v2 && isLayout(v);
+}
+
 async function sendResponse(
 	responder: Responder,
 	r: Response,
@@ -362,33 +439,36 @@ async function sendResponse(
 	switch (r.kind) {
 		case "reply": {
 			// a tone puts its marker before the text, as Info.success / warn did
-			const text = r.message.text ?? new Text("");
 			const shown = r.tone
-				? {
-						...r.message,
-						text: new Text(
-							MARKERS[r.tone][0] + " " + text.markdown,
-							text.pings,
-						),
-					}
+				? prefixView(r.message, raw(MARKERS[r.tone][0] + " "))
 				: r.message;
-			return await responder.sendRaw({
-				type: T.ChannelMessageWithSource,
-				data: { ...wireMessage(shown), flags: flags(r.visibility) },
-			});
+			return await responder.sendRaw(
+				{
+					type: T.ChannelMessageWithSource,
+					data: messageData(shown, flags(r.visibility)),
+				},
+				filesOf(shown),
+			);
 		}
 		case "update":
 			if (!onMessage) throw new Error("update: not from a message");
-			return await responder.sendRaw({
-				type: T.UpdateMessage,
-				data: wireMessage(r.message),
-			});
+			return await responder.sendRaw(
+				{
+					type: T.UpdateMessage,
+					data: messageData(
+						r.message,
+						undefined,
+						upgradesMessage(i, r.message),
+					),
+				},
+				filesOf(r.message),
+			);
 		case "modal":
 			if (surface === "modal")
 				throw new Error("a modal can't open a modal");
 			return await responder.sendRaw({
 				type: T.Modal,
-				data: wireModal(r.modal),
+				data: wireAnyModal(r.modal),
 			});
 		case "defer":
 			await responder.sendRaw({

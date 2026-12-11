@@ -48,10 +48,16 @@ describe("help", () => {
 			Usage\\: \`ip!purge <message count>\`
 			Permissions\\: You need Manage Messages in the channel.
 
-			Purge messages in a channel. Skips pinned messages.
+			Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept. In the text form, your command message is one of them. Messages older than about two weeks are deleted one at a time, which is slower; <@<user:bot>> shows a progress message meanwhile. <@<user:bot>> needs Manage Messages in the channel.
 
-			**you**: ip!purge 1
-			**inter·punct** [BOT]: @you, <:success:<id>> Succesfully deleted 1 message.
+			== **Common problems** ==
+			- "…does not have some of the permissions it needs to run this command"\\: give <@<user:bot>> Manage Messages in the channel.
+
+			**you**: ip!purge 4
+			**inter·punct** [BOT]: @you, <:success:<id>> Succesfully deleted 3 messages. \\(Skipped 1 pinned messages\\)
+
+			**you**: ip!purge 101
+			**inter·punct** [BOT]: @you, <:failure:<id>> Message limit must be between 1 and 100
 
 			**Full Help**: <https://interpunct.info/help/channels/purge?syntax=text>"
 		`);
@@ -65,10 +71,16 @@ describe("help", () => {
 			Usage\\: \`?purge <message count>\`
 			Permissions\\: You need Manage Messages in the channel.
 
-			Purge messages in a channel. Skips pinned messages.
+			Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept. In the text form, your command message is one of them. Messages older than about two weeks are deleted one at a time, which is slower; <@<user:bot>> shows a progress message meanwhile. <@<user:bot>> needs Manage Messages in the channel.
 
-			**you**: ?purge 1
-			**inter·punct** [BOT]: @you, <:success:<id>> Succesfully deleted 1 message.
+			== **Common problems** ==
+			- "…does not have some of the permissions it needs to run this command"\\: give <@<user:bot>> Manage Messages in the channel.
+
+			**you**: ?purge 4
+			**inter·punct** [BOT]: @you, <:success:<id>> Succesfully deleted 3 messages. \\(Skipped 1 pinned messages\\)
+
+			**you**: ?purge 101
+			**inter·punct** [BOT]: @you, <:failure:<id>> Message limit must be between 1 and 100
 
 			**Full Help**: <https://interpunct.info/help/channels/purge?syntax=text>"
 		`);
@@ -80,10 +92,16 @@ describe("help", () => {
 			Usage\\: \`/purge count:<message count>\`
 			Permissions\\: You need Manage Messages in the channel.
 
-			Purge messages in a channel. Skips pinned messages.
+			Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept. In the text form, your command message is one of them. Messages older than about two weeks are deleted one at a time, which is slower; <@<user:bot>> shows a progress message meanwhile. <@<user:bot>> needs Manage Messages in the channel.
 
-			**you**: \`/purge count:1\`
-			**inter·punct** [BOT]: @you, <:success:<id>> Succesfully deleted 1 message.
+			== **Common problems** ==
+			- "…does not have some of the permissions it needs to run this command"\\: give <@<user:bot>> Manage Messages in the channel.
+
+			**you**: \`/purge count:4\`
+			**inter·punct** [BOT]: @you, <:success:<id>> Succesfully deleted 3 messages. \\(Skipped 1 pinned messages\\)
+
+			**you**: \`/purge count:101\`
+			**inter·punct** [BOT]: @you, <:failure:<id>> Message limit must be between 1 and 100
 
 			**Full Help**: <https://interpunct.info/help/channels/purge>"
 		`);

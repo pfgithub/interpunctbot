@@ -10,9 +10,10 @@ import type {
 	GuildSettings,
 	NewChannel,
 	Surface,
+	TextCommandMessage,
 } from "./context";
 import type { ElementStore } from "./elements";
-import type { Msg } from "./message";
+import type { View } from "./view";
 
 /** A GuildState fed with a READY for `botId` and one GUILD_CREATE per payload. */
 export function fakeGuildState(botId: string, guilds: unknown[]): GuildState {
@@ -32,12 +33,15 @@ export function fakeGuildState(botId: string, guilds: unknown[]): GuildState {
 }
 
 export type TestCtx = Ctx & {
-	sent: { channelId: string; msg: Msg }[];
+	sent: { channelId: string; msg: View }[];
+	edited: { channelId: string; messageId: string; msg: View }[];
 	reactions: { channelId: string; messageId: string; emoji: string }[];
 	/** channels where typing was shown */
 	typing: string[];
 	/** the guild's emojis (edited by setEmojiRoles) */
 	emojis: GuildEmoji[];
+	/** the other Discord calls, in order: method name and arguments */
+	calls: [string, ...unknown[]][];
 	/** created channels get ids "c1", "c2", … */
 	createdChannels: { guildId: string; channel: NewChannel }[];
 	scheduled: { kind: string; payload: unknown; in: number; search: string }[];
@@ -60,6 +64,9 @@ export function testCtx(
 		/** default: no pages */
 		docs?: DocsLookup;
 		now?: number;
+		textMessage?: TextCommandMessage;
+		/** what `discord.messages` answers, newest first */
+		messages?: { id: string; pinned: boolean }[];
 	} = {},
 ): TestCtx {
 	const settings: GuildSettings = {
@@ -70,6 +77,7 @@ export function testCtx(
 		...opts.settings,
 	};
 	const sent: TestCtx["sent"] = [];
+	const edited: TestCtx["edited"] = [];
 	const reactions: TestCtx["reactions"] = [];
 	const typing: string[] = [];
 	const emojis = (opts.emojis ?? []).map((e) => ({ ...e }));
@@ -78,6 +86,7 @@ export function testCtx(
 		if (!e) throw new Error("testCtx: unknown emoji " + id);
 		return e;
 	};
+	const calls: TestCtx["calls"] = [];
 	const createdChannels: TestCtx["createdChannels"] = [];
 	const scheduled: TestCtx["scheduled"] = [];
 	const guildId = "guildId" in opts ? opts.guildId : "1";
@@ -96,6 +105,9 @@ export function testCtx(
 				sent.push({ channelId, msg });
 				return { id: String(sent.length) };
 			},
+			async edit(channelId, messageId, msg) {
+				edited.push({ channelId, messageId, msg });
+			},
 			async react(channelId, messageId, emoji) {
 				reactions.push({ channelId, messageId, emoji });
 			},
@@ -107,6 +119,16 @@ export function testCtx(
 				const e = findEmoji(id);
 				e.roles = [...roles];
 				return { ...e };
+			},
+			async messages(channelId, limit) {
+				calls.push(["messages", channelId, limit]);
+				return (opts.messages ?? []).slice(0, limit);
+			},
+			async deleteMessages(channelId, messageIds) {
+				calls.push(["deleteMessages", channelId, [...messageIds]]);
+			},
+			async setSlowmode(channelId, seconds, reason) {
+				calls.push(["setSlowmode", channelId, seconds, reason]);
 			},
 			async createChannel(inGuild, channel) {
 				createdChannels.push({ guildId: inGuild, channel });
@@ -123,6 +145,7 @@ export function testCtx(
 					throw new Error("testCtx: pass `elements` to use elements");
 				},
 			}),
+		textMessage: opts.textMessage,
 		async schedule(event, payload, o) {
 			if (guildId == null) throw new Error("schedule: not in a guild");
 			scheduled.push({ kind: event.kind, payload, ...o });
@@ -135,9 +158,11 @@ export function testCtx(
 		},
 		now: () => opts.now ?? 0,
 		sent,
+		edited,
 		reactions,
 		typing,
 		emojis,
+		calls,
 		createdChannels,
 		scheduled,
 	};

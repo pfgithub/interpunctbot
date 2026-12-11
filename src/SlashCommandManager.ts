@@ -34,8 +34,6 @@ import { framework } from "./bot/framework/runtime";
 import { ping } from "./slash/ping";
 import { play } from "./slash/play";
 import { msgs } from "./slash/msgs";
-import { slowmode } from "./slash/slowmode";
-import { purge } from "./slash/purge";
 import { ticket } from "./slash/ticket";
 import { rank } from "./slash/rank";
 import { quickrank } from "./slash/quickrank";
@@ -272,9 +270,12 @@ export class InteractionHelper {
 				) {
 					initial.original_filled = true;
 					if (isEphemeralResponse(value) === initial.ephemeral) {
-						// the "thinking…" message becomes the reply
+						// the "thinking…" message becomes the reply; its edit takes only
+						// IS_COMPONENTS_V2 of the flags (a layout reply sets it here)
 						const rest: { flags?: number } = { ...data };
-						delete rest.flags;
+						if ((rest.flags ?? 0) & d.MessageFlags.IsComponentsV2)
+							rest.flags = d.MessageFlags.IsComponentsV2;
+						else delete rest.flags;
 						await client.rest.patch(
 							Routes.webhookMessage(app, token, "@original"),
 							{ body: rest, files },
@@ -992,8 +993,6 @@ const slash_command_router: SlashCommandRouter = {
 	ping,
 	play,
 	msgs,
-	slowmode,
-	purge,
 	ticket,
 	// // this will require a rework of autodelete
 	// autodelete: {

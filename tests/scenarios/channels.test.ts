@@ -1,8 +1,43 @@
+import http from "node:http";
+import type { AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { Perm } from "../harness/fake-discord";
+import {
+	ALL_PERMISSIONS,
+	Perm,
+	snowflake,
+	type FakeChannel,
+	type FakeUser,
+} from "../harness/fake-discord";
 
 const POST_MSG = "POST /channels/:channel_id/messages";
+const DELETE_MSG = "DELETE /channels/:channel_id/messages/:message_id";
+const EDIT_MSG = "PATCH /channels/:channel_id/messages/:message_id";
+const BULK_DELETE = "POST /channels/:channel_id/messages/bulk-delete";
+const DAY = 24 * 60 * 60 * 1000;
+
+/** Serves `body` at a local URL (an attachment's "CDN") while `fn` runs. */
+async function withCdn<T>(
+	body: Buffer,
+	fn: (url: (filename: string) => string) => Promise<T>,
+): Promise<T> {
+	const cdn = http.createServer((_req, res) => {
+		res.writeHead(200, { "content-type": "image/png" });
+		res.end(body);
+	});
+	await new Promise<void>((r) => cdn.listen(0, "127.0.0.1", r));
+	try {
+		const port = (cdn.address() as AddressInfo).port;
+		return await fn((filename) => `http://127.0.0.1:${port}/${filename}`);
+	} finally {
+		cdn.close();
+	}
+}
+
+const PNG = Buffer.from(
+	"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+	"base64",
+);
 
 describe("channel management", () => {
 	const t = useBot();
@@ -349,5 +384,731 @@ describe("channel management", () => {
 				]
 			`);
 		});
+
+		it("posts the file as a spoiler with the text hidden, and deletes the command", async () => {
+			const s = setup();
+			await withCdn(PNG, async (url) => {
+				const start = t.discord.mark();
+				const cmd = t.discord.userSends(
+					s.general,
+					s.member,
+					"ip!spoiler the ending <@" + s.owner.id + ">",
+					{ attachments: [attachment(url, "cat.png")] },
+				);
+				const posted = await t.discord.waitForBotMessage(s.general, {
+					after: start,
+				});
+				expect(
+					t.discord.redact([
+						posted.body.content,
+						posted.body.allowed_mentions,
+						posted.body._files.map((f: any) => f.filename),
+					]),
+				).toMatchInlineSnapshot(`
+					[
+					  "<@<user:member>> sent a spoiler: ||the ending <@<user:owner>>||",
+					  {
+					    "parse": [],
+					    "roles": [],
+					    "users": [],
+					  },
+					  [
+					    "SPOILER_cat.png",
+					  ],
+					]
+				`);
+				await t.discord.waitForCall(
+					(c) =>
+						c.route === DELETE_MSG &&
+						c.params.message_id === cmd.id,
+					{ after: start },
+				);
+			});
+		});
+
+		it("keeps the user's own spoiler marks, and works without text", async () => {
+			const s = setup();
+			await withCdn(PNG, async (url) => {
+				for (const cmd of ["ip!spoiler a ||b|| c", "ip!spoiler"]) {
+					const start = t.discord.mark();
+					t.discord.userSends(s.general, s.member, cmd, {
+						attachments: [attachment(url, "cat.png")],
+					});
+					const posted = await t.discord.waitForBotMessage(
+						s.general,
+						{ after: start },
+					);
+					expect(
+						t.discord.redact(posted.body.content),
+					).toMatchSnapshot(cmd);
+				}
+			});
+		});
+
+		it("takes only one file", async () => {
+			const s = setup();
+			const start = t.discord.mark();
+			t.discord.userSends(s.general, s.member, "ip!spoiler two", {
+				attachments: [
+					attachment(() => "http://127.0.0.1:1/a.png", "a.png"),
+					attachment(() => "http://127.0.0.1:1/b.png", "b.png"),
+				],
+			});
+			const reply = await t.discord.waitForBotMessage(s.general, {
+				after: start,
+			});
+			expect(t.discord.redact(reply.body.content)).toMatchInlineSnapshot(
+				`"<@<user:member>>, <:error:<id>> Attach only one image."`,
+			);
+		});
+
+		it("needs Manage Messages for the bot", async () => {
+			const guild = t.discord.createGuild({
+				botPermissions:
+					ALL_PERMISSIONS &
+					~Perm.Administrator &
+					~Perm.ManageMessages,
+			});
+			const general = guild.addChannel("general");
+			const member = t.discord.makeUser("member");
+			guild.addMember(member);
+			t.discord.deliverGuild(guild);
+			expect(await run(general, member, "ip!spoiler secret"))
+				.toMatchInlineSnapshot(`
+				[
+				  "<@<user:member>>, <:error:<id>> <@<user:bot>> needs permisison to \`Manage Messages\` to use this command.",
+				]
+			`);
+		});
+	});
+
+	describe("purge: more", () => {
+		it("one message: deleted on its own, not in bulk", async () => {
+			const s = setup();
+			const start = t.discord.mark();
+			const cmd = t.discord.userSends(s.general, s.owner, "ip!purge 1");
+			const done = await t.discord.waitForBotMessage(s.general, {
+				after: start,
+				match: /deleted/i,
+			});
+			expect(t.discord.redact(done.body.content)).toMatchInlineSnapshot(
+				`"<@<user:owner>>, <:success:<id>> Succesfully deleted 1 messages."`,
+			);
+			const deletes = t.discord.callsSince(
+				start,
+				(c) => c.route === DELETE_MSG || c.route === BULK_DELETE,
+			);
+			// the command message, then the progress message
+			expect(
+				deletes.map((c) => [c.route, c.params.message_id === cmd.id]),
+			).toMatchInlineSnapshot(`
+				[
+				  [
+				    "DELETE /channels/:channel_id/messages/:message_id",
+				    true,
+				  ],
+				  [
+				    "DELETE /channels/:channel_id/messages/:message_id",
+				    false,
+				  ],
+				]
+			`);
+		});
+
+		it("the count must be a whole number", async () => {
+			const s = setup();
+			for (const cmd of [
+				"ip!purge 1.5",
+				"ip!purge -3",
+				"ip!purge many",
+				"ip!purge",
+				"ip!purge 3 4",
+			])
+				expect(await run(s.general, s.owner, cmd)).toMatchSnapshot(cmd);
+		});
+
+		it("messages older than 13 days are deleted one at a time", async () => {
+			const s = setup();
+			const old = [1, 2].map((i) =>
+				t.discord.userSends(s.general, s.member, "old " + i, {
+					id: snowflake(Date.now() - 20 * DAY + i),
+				}),
+			);
+			const recent = t.discord.userSends(s.general, s.member, "recent");
+			await new Promise((r) => setTimeout(r, 100));
+			const start = t.discord.mark();
+			t.discord.userSends(s.general, s.owner, "ip!purge 4");
+			await t.discord.waitForBotMessage(s.general, {
+				after: start,
+				match: /deleted/i,
+			});
+			const deletes = t.discord.callsSince(
+				start,
+				(c) => c.route === DELETE_MSG || c.route === BULK_DELETE,
+			);
+			expect(deletes[0].route).toBe(BULK_DELETE);
+			expect(deletes[0].body.messages).toContain(recent.id);
+			expect(
+				deletes
+					.slice(1, 3)
+					.map((c) => c.params.message_id)
+					.sort(),
+			).toEqual(old.map((m) => m.id).sort());
+			expect(old.every((m) => m.deleted)).toBe(true);
+		});
+
+		it("the progress bar counts every message, bulk-deleted ones too", async () => {
+			// refreshed every 3 s: after the bulk delete (3) and the first old message, 4 of 5
+			const s = setup();
+			for (const i of [1, 2])
+				t.discord.userSends(s.general, s.member, "old " + i, {
+					id: snowflake(Date.now() - 20 * DAY + i),
+				});
+			for (const i of [1, 2])
+				t.discord.userSends(s.general, s.member, "recent " + i);
+			await new Promise((r) => setTimeout(r, 100));
+			t.discord.slowRoutes.set(DELETE_MSG, 2000);
+			const start = t.discord.mark();
+			t.discord.userSends(s.general, s.owner, "ip!purge 5");
+			const progress = await t.discord.waitForBotMessage(s.general, {
+				after: start,
+			});
+			expect(progress.body.content).toBe("Deleting 5 messages...");
+			await t.discord.waitForBotMessage(s.general, {
+				after: start,
+				match: /deleted/i,
+				timeout: 15_000,
+			});
+			expect(
+				t.discord
+					.callsSince(start, (c) => c.route === EDIT_MSG)
+					.map((c) => c.body.content),
+			).toEqual(["Deleting messages... [`XXXXXXXX  `] (4 / 5)"]);
+		}, 20_000);
+
+		it("without Manage Messages for the bot: Discord's refusal, and the progress message stays", async () => {
+			const guild = t.discord.createGuild({
+				botPermissions:
+					ALL_PERMISSIONS &
+					~Perm.Administrator &
+					~Perm.ManageMessages,
+			});
+			const general = guild.addChannel("general");
+			t.discord.deliverGuild(guild);
+			t.discord.userSends(general, guild.owner, "one");
+			const start = t.discord.mark();
+			t.discord.userSends(general, guild.owner, "ip!purge 2");
+			const reply = await t.discord.waitForBotMessage(general, {
+				after: start,
+				match: /permissions/,
+			});
+			expect(
+				t.discord
+					.redact(reply.body.content)
+					.replace(/`[0-9a-z]+`/g, "`<code>`"),
+			).toMatchInlineSnapshot(`
+				"<@<user:owner>>, <:error:<id>> <@<user:bot>> does not have some of the permissions it needs to run this command.
+				For help, ask on the support server with your error code \`<code>\`
+				> **Support Server**: <https://interpunct.info/support>
+				> **Error Code**: \`<code>\`"
+			`);
+			expect(
+				t.discord
+					.botMessagesIn(general)
+					.map((m) => m.content)
+					.filter((c) => c.startsWith("Deleting")),
+			).toEqual(["Deleting 2 messages..."]);
+		});
+	});
+
+	describe("/purge", () => {
+		async function slash(
+			channel: FakeChannel,
+			user: FakeUser,
+			count: number,
+		) {
+			const ix = t.discord.slashCommand(channel, user, "purge", [
+				{ type: 4, name: "count", value: count },
+			]);
+			return t.discord.redact(
+				await t.discord.waitForInteractionResponse(ix),
+			);
+		}
+
+		it("deletes the last N messages (the command isn't one), with the progress message", async () => {
+			const s = setup();
+			const msgs = [1, 2, 3].map((i) =>
+				t.discord.userSends(s.general, s.member, "m" + i),
+			);
+			await new Promise((r) => setTimeout(r, 100));
+			const start = t.discord.mark();
+			expect(await slash(s.general, s.owner, 2)).toMatchInlineSnapshot(`
+				{
+				  "data": {
+				    "allowed_mentions": {
+				      "parse": [],
+				      "roles": [],
+				      "users": [],
+				    },
+				    "components": [],
+				    "content": "<:success:<id>> Succesfully deleted 2 messages.",
+				  },
+				  "kind": "callback",
+				  "type": 4,
+				}
+			`);
+			const bulk = t.discord.callsSince(
+				start,
+				(c) => c.route === BULK_DELETE,
+			);
+			expect(bulk.map((c) => c.body.messages.sort())).toEqual([
+				[msgs[1].id, msgs[2].id].sort(),
+			]);
+			expect(
+				t.discord
+					.callsSince(start, (c) => c.route === POST_MSG)
+					.map((c) => c.body.content),
+			).toMatchInlineSnapshot(`
+				[
+				  "Deleting 2 messages...",
+				]
+			`);
+			await t.discord.waitForCall((c) => c.route === DELETE_MSG, {
+				after: start,
+			});
+			expect(t.discord.botMessagesIn(s.general)).toEqual([]);
+		});
+
+		it("errors and permissions", async () => {
+			const s = setup();
+			expect(await slash(s.general, s.owner, 0)).toMatchInlineSnapshot(`
+				{
+				  "data": {
+				    "allowed_mentions": {
+				      "parse": [],
+				      "roles": [],
+				      "users": [],
+				    },
+				    "components": [],
+				    "content": "<:error:<id>> A message limit must be given, such as \`ip!purge 25\`",
+				    "flags": 64,
+				  },
+				  "kind": "callback",
+				  "type": 4,
+				}
+			`);
+			expect(await slash(s.general, s.owner, -1)).toMatchInlineSnapshot(`
+				{
+				  "data": {
+				    "allowed_mentions": {
+				      "parse": [],
+				      "roles": [],
+				      "users": [],
+				    },
+				    "components": [],
+				    "content": "<:error:<id>> Message limit must be positive.",
+				    "flags": 64,
+				  },
+				  "kind": "callback",
+				  "type": 4,
+				}
+			`);
+			expect(await slash(s.general, s.owner, 101)).toMatchInlineSnapshot(`
+				{
+				  "data": {
+				    "allowed_mentions": {
+				      "parse": [],
+				      "roles": [],
+				      "users": [],
+				    },
+				    "components": [],
+				    "content": "<:error:<id>> Message limit must be between 1 and 100",
+				    "flags": 64,
+				  },
+				  "kind": "callback",
+				  "type": 4,
+				}
+			`);
+			expect(await slash(s.general, s.member, 2)).toMatchInlineSnapshot(`
+				{
+				  "data": {
+				    "allowed_mentions": {
+				      "parse": [],
+				      "roles": [],
+				      "users": [],
+				    },
+				    "components": [],
+				    "content": "<:error:<id>> You need permisison to \`Manage Messages\` to use this command",
+				    "flags": 64,
+				  },
+				  "kind": "callback",
+				  "type": 4,
+				}
+			`);
+		});
+	});
+
+	describe("slowmode: more", () => {
+		it("only text channels", async () => {
+			const s = setup();
+			const voice = s.guild.addChannel("voice", { type: 2 });
+			expect(
+				await run(
+					s.general,
+					s.owner,
+					`ip!slowmode set <#${voice.id}> 5s`,
+				),
+			).toMatchInlineSnapshot(`
+				[
+				  "<@<user:owner>>, <:error:<id>> Slowmode can only be set on text channels.",
+				]
+			`);
+		});
+
+		it("0s turns it off; the audit log names who set it", async () => {
+			const s = setup();
+			const start = t.discord.mark();
+			expect(
+				await run(
+					s.general,
+					s.owner,
+					`ip!slowmode set <#${s.other.id}> 0s`,
+				),
+			).toMatchInlineSnapshot(`
+				[
+				  "<@<user:owner>>, <:success:<id>> Slowmode for <#<channel:other>> set to 0ms.",
+				]
+			`);
+			const patch = t.discord.callsSince(
+				start,
+				(c) => c.route === "PATCH /channels/:channel_id",
+			);
+			expect(
+				t.discord.redact(
+					patch.map((c) => [
+						c.body.rate_limit_per_user,
+						c.auditLogReason,
+					]),
+				),
+			).toMatchInlineSnapshot(`
+				[
+				  [
+				    0,
+				    "set by <@<user:owner>>",
+				  ],
+				]
+			`);
+		});
+
+		it("argument errors", async () => {
+			const s = setup();
+			for (const cmd of [
+				`ip!slowmode set <#${s.other.id}>`,
+				`ip!slowmode set <#${s.other.id}> soon`,
+				"ip!slowmode set 5s",
+			])
+				expect(await run(s.general, s.owner, cmd)).toMatchSnapshot();
+		});
+
+		it("/slowmode set", async () => {
+			const s = setup();
+			const slash = async (user: FakeUser, options: unknown[]) =>
+				t.discord.redact(
+					await t.discord.waitForInteractionResponse(
+						t.discord.slashCommand(s.general, user, "slowmode", [
+							{ type: 1, name: "set", options },
+						]),
+					),
+				);
+			const start = t.discord.mark();
+			expect(
+				await slash(s.owner, [
+					{ type: 7, name: "channel", value: s.other.id },
+					{ type: 3, name: "duration", value: "45m" },
+				]),
+			).toMatchInlineSnapshot(`
+				{
+				  "data": {
+				    "allowed_mentions": {
+				      "parse": [],
+				      "roles": [],
+				      "users": [],
+				    },
+				    "components": [],
+				    "content": "<:success:<id>> Slowmode for <#<channel:other>> set to 45 minutes.",
+				  },
+				  "kind": "callback",
+				  "type": 4,
+				}
+			`);
+			expect(
+				t.discord.redact(
+					t.discord
+						.callsSince(
+							start,
+							(c) => c.route === "PATCH /channels/:channel_id",
+						)
+						.map((c) => [
+							c.params.channel_id,
+							c.body.rate_limit_per_user,
+							c.auditLogReason,
+						]),
+				),
+			).toMatchInlineSnapshot(`
+				[
+				  [
+				    "<channel:other>",
+				    2700,
+				    "set by <@<user:owner>>",
+				  ],
+				]
+			`);
+			expect(
+				await slash(s.owner, [
+					{ type: 7, name: "channel", value: s.other.id },
+					{ type: 3, name: "duration", value: "soon" },
+				]),
+			).toMatchInlineSnapshot(`
+				{
+				  "data": {
+				    "allowed_mentions": {
+				      "parse": [],
+				      "roles": [],
+				      "users": [],
+				    },
+				    "components": [],
+				    "content": "<:error:<id>> Usage: \`/slowmode set channel:<channel> duration:<duration>\`
+				I need a length of time he​re, like 10s, 5m or 1h.
+
+				More info\\: - Times: \`/help command:/arg/duration\` — Give a length of time, like 10s, 5m or 1h 30m.
+				> Command Help: <https://interpunct.info/help/channels/slowmode/set>
+				> Error Details: <https://interpunct.info/arg/duration/not-found>",
+				    "flags": 64,
+				  },
+				  "kind": "callback",
+				  "type": 4,
+				}
+			`);
+			expect(
+				await slash(s.member, [
+					{ type: 7, name: "channel", value: s.other.id },
+					{ type: 3, name: "duration", value: "5s" },
+				]),
+			).toMatchInlineSnapshot(`
+				{
+				  "data": {
+				    "allowed_mentions": {
+				      "parse": [],
+				      "roles": [],
+				      "users": [],
+				    },
+				    "components": [],
+				    "content": "<:error:<id>> You need permisison to \`Manage Channels\` to use this command",
+				    "flags": 64,
+				  },
+				  "kind": "callback",
+				  "type": 4,
+				}
+			`);
+		});
+	});
+
+	describe("send: more", () => {
+		it("no channel takes it: the error lists them", async () => {
+			const s = setup();
+			const voice = s.guild.addChannel("voice", { type: 2 });
+			const locked = s.guild.addChannel("locked", {
+				overwrites: [
+					{
+						id: t.discord.botUser.id,
+						type: 1,
+						allow: 0n,
+						deny: Perm.SendMessages,
+					},
+				],
+			});
+			expect(
+				await run(
+					s.general,
+					s.owner,
+					`ip!send <#${voice.id}> <#${locked.id}> hi`,
+				),
+			).toMatchInlineSnapshot(`
+				[
+				  "<@<user:owner>>, <:error:<id>> Your message could not be sent to <#<channel:voice>> or <#<channel:locked>>. Maybe <@<user:bot>> does not have permission to Read and Send Messages there?
+				Check the channel settings to see if <@<user:bot>> has permission to read and send messages.
+				> Discord Support: <https://support.discordapp.com/hc/en-us/articles/206029707-How-do-I-set-up-Permissions->
+				> Command Help: <https://interpunct.info/sending-messages-to-multiple-channels>",
+				]
+			`);
+		});
+
+		it("the old name channels sendMany still works and says so", async () => {
+			const s = setup();
+			// a warning is the whole reply here (run() waits past warnings)
+			const start = t.discord.mark();
+			t.discord.userSends(
+				s.general,
+				s.owner,
+				`ip!channels sendMany <#${s.other.id}> hi`,
+			);
+			const warned = await t.discord.waitForBotMessage(s.general, {
+				after: start,
+			});
+			expect([t.discord.redact(warned.body.content)])
+				.toMatchInlineSnapshot(`
+				[
+				  "<@<user:owner>>, <:warning:<id>> Message sent. \`ip!channels sendMany\` has been renamed, next time you can use \`ip!send #channels …message\`",
+				]
+			`);
+			// the note only when typed with that capital M
+			expect(
+				await run(
+					s.general,
+					s.owner,
+					`ip!channels sendmany <#${s.other.id}> hi`,
+				),
+			).toMatchInlineSnapshot(`
+				[
+				  "<@<user:owner>>, <:success:<id>> Your message was sent to <#<channel:other>>.",
+				]
+			`);
+		});
+
+		it("needs Manage Channels, and a server", async () => {
+			const s = setup();
+			expect(
+				await run(s.general, s.member, `ip!send <#${s.other.id}> hi`),
+			).toMatchInlineSnapshot(`
+				[
+				  "<@<user:member>>, <:error:<id>> You need permisison to \`Manage Channels\` to use this command",
+				]
+			`);
+			const dm = t.discord.dmChannelFor(s.member);
+			expect(await run(dm, s.member, `ip!send <#${s.other.id}> hi`))
+				.toMatchInlineSnapshot(`
+				[
+				  "<@<user:member>>, <:error:<id>> This command cannot be used in a PM",
+				]
+			`);
+		});
+
+		it("only to channels of this server", async () => {
+			const s = setup();
+			const elsewhere = t.discord.createGuild({ name: "elsewhere" });
+			const theirs = elsewhere.addChannel("theirs");
+			t.discord.deliverGuild(elsewhere);
+			const start = t.discord.mark();
+			expect(await run(s.general, s.owner, `ip!send <#${theirs.id}> hi`))
+				.toMatchInlineSnapshot(`
+				[
+				  "<@<user:owner>>, <:error:<id>> **No channels were tagged!**
+				To send a message to multiple channels, tag every channel you want to send the message to, like this:
+				\`\`\`
+				ip!send This is my great message! #rules #general
+				\`\`\`
+				> More Info: <https://interpunct.info/sending-messages-to-multiple-channels>",
+				]
+			`);
+			expect(
+				t.discord.callsSince(
+					start,
+					(c) =>
+						c.route === POST_MSG &&
+						c.params.channel_id === theirs.id,
+				),
+			).toHaveLength(0);
+		});
+	});
+
+	describe("removed and renamed commands", () => {
+		it("each notice", async () => {
+			const s = setup();
+			for (const cmd of [
+				"ip!settings",
+				"ip!settings lists",
+				"ip!settings speedrun",
+				"ip!listroles",
+				"ip!settings listroles",
+				"ip!settings prefix !",
+				"ip!channels spacing dash",
+			])
+				expect(await run(s.general, s.member, cmd)).toMatchSnapshot(
+					cmd,
+				);
+		});
+
+		it("help pages", async () => {
+			const s = setup();
+			for (const cmd of [
+				"ip!help listroles",
+				"ip!help channels spacing",
+				"ip!help spoiler",
+			])
+				expect(await run(s.general, s.member, cmd)).toMatchSnapshot(
+					cmd,
+				);
+		});
+	});
+
+	it("help pages list the ported commands by name", async () => {
+		const s = setup();
+		const [channels] = await run(s.general, s.member, "ip!help channels");
+		const [admin] = await run(
+			s.general,
+			s.member,
+			"ip!help administration",
+		);
+		for (const page of [channels, admin]) {
+			expect(page).not.toContain("Error :(");
+			expect(page).toContain("`ip!purge <message count>`");
+		}
+		expect(channels).toContain("`ip!send ");
+		expect(channels).toContain("`ip!spoiler ");
+	});
+
+	it("help finds a command by its old name too", async () => {
+		const s = setup();
+		const [byName] = await run(s.general, s.member, "ip!help send");
+		const [byAlias] = await run(
+			s.general,
+			s.member,
+			"ip!help channels sendmany",
+		);
+		expect(byName).toContain("== **send** ==");
+		expect(byAlias).toBe(byName);
+	});
+
+	it("registers /purge, /slowmode and /spoiler with these options", async () => {
+		await t.bot.waitForOutput(/Slash commands up to date!/);
+		for (const name of ["purge", "slowmode", "spoiler"]) {
+			const posted = t.discord.calls.find(
+				(c) =>
+					c.route === "POST /applications/:app/commands" &&
+					c.body.name === name,
+			);
+			// as the sync compares it with Discord's copy (SlashCommandManager.ts normalizeSCO)
+			const normalized = JSON.parse(
+				JSON.stringify(posted?.body),
+				(_k, v) =>
+					v == null ||
+					v === false ||
+					(Array.isArray(v) && v.length === 0)
+						? undefined
+						: v,
+			);
+			expect(normalized).toMatchSnapshot(name);
+		}
 	});
 });
+
+function attachment(url: (filename: string) => string, filename: string) {
+	return {
+		id: snowflake(),
+		filename,
+		size: PNG.length,
+		url: url(filename),
+		proxy_url: url(filename),
+		content_type: "image/png",
+	};
+}

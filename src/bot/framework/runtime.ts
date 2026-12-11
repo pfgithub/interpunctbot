@@ -2,7 +2,7 @@
 // the elements table, the old router's docs registry and the usage counters. index.ts and
 // SlashCommandManager.ts use `framework`; features never import this file.
 
-import type { APIEmoji } from "discord-api-types/v10";
+import type * as d from "discord-api-types/v10";
 import { core, guildState } from "../../../bot";
 import Database from "../../Database";
 import { globalConfig } from "../../config";
@@ -13,9 +13,11 @@ import { queueEvent } from "../../fancy/lib/TimedEventsAt2";
 import type Info from "../../Info";
 import {
 	addDocsWebPage,
+	commandDocsPath,
 	addErrorDocsPage,
 	addHelpDocsPage,
 	globalCommandHelp,
+	frameworkCommandDocsPaths,
 	globalCommandNS,
 	globalDocs,
 } from "../../NewRouter";
@@ -29,9 +31,9 @@ import { docsPath, helpData } from "./docs";
 import { ElementStore } from "./elements";
 import { textNameClashes } from "./feature";
 import { Framework } from "./framework";
-import { wireMessage } from "./message";
+import { wireView, wireViewFiles } from "./view";
 
-function guildEmoji(e: APIEmoji): GuildEmoji {
+function guildEmoji(e: d.APIEmoji): GuildEmoji {
 	return {
 		id: e.id ?? "",
 		name: e.name ?? "",
@@ -45,11 +47,19 @@ const runtime: Runtime = {
 	settings: (guildId) => new Database(guildId),
 	discord: {
 		async send(channelId, msg) {
-			const sent = await core.api.channels.createMessage(
-				channelId,
-				wireMessage(msg),
-			);
+			const sent = await core.api.channels.createMessage(channelId, {
+				...(wireView(msg) as d.RESTPostAPIChannelMessageJSONBody),
+				files: wireViewFiles(msg),
+			});
 			return { id: sent.id };
+		},
+		async edit(channelId, messageId, view) {
+			await core.api.channels.editMessage(channelId, messageId, {
+				...(wireView(view, {
+					edit: true,
+				}) as d.RESTPatchAPIChannelMessageJSONBody),
+				files: wireViewFiles(view),
+			});
 		},
 		async react(channelId, messageId, emoji) {
 			await core.api.channels.addMessageReaction(
@@ -72,6 +82,27 @@ const runtime: Runtime = {
 					{ reason },
 				),
 			),
+		async messages(channelId, limit) {
+			const list = await core.api.channels.getMessages(channelId, {
+				limit,
+			});
+			return list.map((m) => ({ id: m.id, pinned: m.pinned }));
+		},
+		async deleteMessages(channelId, messageIds) {
+			if (messageIds.length === 1)
+				await core.api.channels.deleteMessage(channelId, messageIds[0]);
+			else if (messageIds.length > 1)
+				await core.api.channels.bulkDeleteMessages(channelId, [
+					...messageIds,
+				]);
+		},
+		async setSlowmode(channelId, seconds, reason) {
+			await core.api.channels.edit(
+				channelId,
+				{ rate_limit_per_user: seconds },
+				{ reason },
+			);
+		},
 		async createChannel(guildId, c) {
 			const created = await core.api.guilds.createChannel(guildId, {
 				name: c.name,
@@ -112,12 +143,7 @@ const runtime: Runtime = {
 			return page && page.summaries;
 		},
 		body: (path) => ownGet(globalDocs, path)?.body,
-		commandPath(name) {
-			const cmd = framework.registry.text.get(name);
-			return cmd
-				? docsPath(cmd)
-				: ownGet(globalCommandNS, name)?.docsPath;
-		},
+		commandPath: commandDocsPath,
 		toDiscord(dg, { slash, prefix }) {
 			// the DG renderer reads only these from an Info
 			const info = {
@@ -163,6 +189,9 @@ for (const cmd of new Set([
 	const help = helpData(cmd);
 	addHelpDocsPage(path, { ...help, title: cmd.name });
 	globalCommandHelp[path] = { name: cmd.name, help };
+	for (const name of [cmd.name, ...cmd.textNames])
+		if (!frameworkCommandDocsPaths.has(name))
+			frameworkCommandDocsPaths.set(name, path);
 	if (cmd.slashPath && !slashFormOfTextCommand.has(cmd.name))
 		slashFormOfTextCommand.set(cmd.name, "/" + cmd.slashPath.join(" "));
 }

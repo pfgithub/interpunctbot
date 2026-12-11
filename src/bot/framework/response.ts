@@ -6,7 +6,8 @@
 // calls on the ctx inside the handler.
 
 import { UserError } from "./errors";
-import { Modal, Msg, Text, message } from "./message";
+import { Modal, Text, message } from "./message";
+import type { View } from "./view";
 
 export type Visibility = "public" | "private";
 
@@ -18,9 +19,12 @@ export type Tone = "success" | "warning";
 
 export type Response =
 	/** a new message (an interaction reply, or a reply in the channel for text commands) */
-	| { kind: "reply"; message: Msg; visibility: Visibility; tone?: Tone }
-	/** edit the message the button is on */
-	| { kind: "update"; message: Msg }
+	| { kind: "reply"; message: View; visibility: Visibility; tone?: Tone }
+	/**
+	 * edit the message the button is on; a layout may replace a legacy message, not the
+	 * other way round (Discord refuses it: an error before anything is sent)
+	 */
+	| { kind: "update"; message: View }
 	| { kind: "modal"; modal: Modal }
 	/**
 	 * answer "thinking…" now, the real answer when `later` resolves (not named `then`:
@@ -31,26 +35,26 @@ export type Response =
 			visibility: Visibility;
 			later: () => Promise<Response>;
 	  }
-	/** acknowledge a button press without answering */
+	/** acknowledge a button press without answering; a text command doesn't reply */
 	| { kind: "none" }
 	| { kind: "error"; error: UserError };
 
 export function reply(
-	content: Msg | Text | string,
+	content: View | Text | string,
 	opts: { visibility?: Visibility; tone?: Tone } = {},
 ): Extract<Response, { kind: "reply" }> {
 	return {
 		kind: "reply",
-		message: isMsg(content) ? content : message(content),
+		message: isView(content) ? content : message(content),
 		visibility: opts.visibility ?? "public",
 		tone: opts.tone,
 	};
 }
 
-export function update(content: Msg | Text | string): Response {
+export function update(content: View | Text | string): Response {
 	return {
 		kind: "update",
-		message: isMsg(content) ? content : message(content),
+		message: isView(content) ? content : message(content),
 	};
 }
 
@@ -85,6 +89,6 @@ export async function handlerResponse(
 	}
 }
 
-function isMsg(v: Msg | Text | string): v is Msg {
+function isView(v: View | Text | string): v is View {
 	return typeof v === "object" && !(v instanceof Text);
 }

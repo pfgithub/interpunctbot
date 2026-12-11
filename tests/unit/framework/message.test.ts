@@ -42,18 +42,6 @@ describe("text", () => {
 			roles: [],
 		});
 	});
-
-	it("sends embeds as they are, and no embeds field without them", () => {
-		const embed = { title: "27m:05.500s", url: "https://example.com/r" };
-		expect(wireMessage({ ...message("x"), embeds: [embed] })).toEqual({
-			content: "x",
-			allowed_mentions: { parse: [], users: [], roles: [] },
-			components: [],
-			embeds: [embed],
-		});
-		expect(wireMessage(message("x"))).not.toHaveProperty("embeds");
-		expect(wireMessage({ embeds: [] })).not.toHaveProperty("embeds");
-	});
 });
 
 describe("components", () => {

@@ -13,14 +13,8 @@ import type { Knex } from "knex";
 import type { Ctx } from "./context";
 import { checkRequires, type Requires } from "./requires";
 import { UserError } from "./errors";
-import {
-	Modal,
-	Msg,
-	Text,
-	resolveActions,
-	resolveModalAction,
-	wireMessage,
-} from "./message";
+import { Modal, Text, resolveModalAction } from "./message";
+import { resolveViewActions, wireView, type View } from "./view";
 import type { Response, Visibility } from "./response";
 
 export type Update<S, M> =
@@ -45,7 +39,8 @@ export type ElementDef<S, M> = {
 	encode(msg: M): string[];
 	/** The parts back, plus a modal's values; undefined if they make no sense. */
 	decode(parts: string[]): M | undefined;
-	render(state: S, ctx: Ctx): Msg<M>;
+	/** a legacy message or a layout; a press may change which (legacy → layout only) */
+	render(state: S, ctx: Ctx): View<M>;
 	/**
 	 * The new state and answer. Runs before the new state is stored, which can still fail
 	 * (an older stage: "no longer active"), so effects that can't be undone belong in the
@@ -108,8 +103,8 @@ function renderAt<S, M>(
 	el: ElementDef<S, M>,
 	row: At & { state: S },
 	ctx: Ctx,
-): Msg {
-	return resolveActions(el.render(row.state, ctx), (on) =>
+): View {
+	return resolveViewActions(el.render(row.state, ctx), (on) =>
 		customId(el, row, on),
 	);
 }
@@ -268,7 +263,7 @@ export async function pressElement(
 				ctx,
 			),
 		};
-		wireMessage(rendered.message);
+		wireView(rendered.message);
 		const ok = await ctx.elements.advance(
 			press.id,
 			press.stage,

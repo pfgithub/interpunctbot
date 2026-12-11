@@ -4,27 +4,61 @@
 export { arg } from "./args";
 export type { ChannelArg, Choice, EmojiArg, RoleArg, UserArg } from "./args";
 export { command, slashGroup } from "./command";
+export type { Command } from "./command";
+export type { Install, Localizations } from "./command";
 export type { Ctx, GuildEmoji } from "./context";
+export { embed } from "./embed";
+export type { Embed } from "./embed";
 export { docsError } from "./docs";
 export { element } from "./elements";
 export type { Update } from "./elements";
 export { UserError } from "./errors";
 export type { DocsPage, Feature } from "./feature";
+export type { Field, Input } from "./input";
+export {
+	container,
+	file,
+	gallery,
+	layout,
+	row,
+	section,
+	separator,
+	textBlock,
+	thumbnail,
+} from "./layout";
+export type { Block, InnerBlock, Layout, Media, Thumbnail } from "./layout";
 export {
 	button,
+	channelSelect,
 	escapeLikeOldRouter,
 	md,
 	mention,
+	mentionableSelect,
 	message,
 	modal,
 	raw,
+	roleSelect,
+	select,
 	Text,
+	userSelect,
 } from "./message";
-export type { Msg } from "./message";
+export type { Msg, Poll, Row, Select, SelectOption, Upload } from "./message";
+export {
+	checkbox,
+	checkboxGroup,
+	fileUpload,
+	labelled,
+	modalText,
+	radioGroup,
+	selectInput,
+	textInput,
+} from "./modal";
+export type { ChoiceOption, ModalInput, ModalItem } from "./modal";
 export { roleDisplay } from "./requires";
 export type { Requires } from "./requires";
 export { defer, fail, none, openModal, reply, update } from "./response";
 export type { Response } from "./response";
+export type { View } from "./view";
 export { route } from "./routes";
 export { timedEvent } from "./timers";
 export type { BackgroundCtx } from "./timers";

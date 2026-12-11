@@ -4,7 +4,6 @@ import { emojiMessages } from "./src/messages/emoji";
 import { failureMessages } from "./src/messages/failure";
 import { funMessages } from "./src/messages/fun";
 import { listsMessages } from "./src/messages/lists";
-import { channelsMessages } from "./src/messages/channels";
 
 export function raw(string: TemplateStringsArray | string): { __raw: string } {
 	return { __raw: `${string.toString()}` };
@@ -96,7 +95,6 @@ export const messages = {
 	failure: failureMessages,
 	fun: funMessages,
 	lists: listsMessages,
-	channels: channelsMessages,
 };
 
 export { plural };
