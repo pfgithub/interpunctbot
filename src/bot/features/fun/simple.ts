@@ -33,8 +33,10 @@ const ping = command({
 	docs: {
 		path: "/help/fun/ping",
 		usage: "ping",
-		description: "Play a game of ping pong against {Interpunct}.",
-		examples: [{ in: "ping", out: "@you, Pong!" }],
+		description:
+			"Check that inter·punct is answering; it replies with Pong.",
+		extendedDescription: "One time in ten it misses instead.",
+		examples: [{ in: "ping", out: "Pong!" }],
 	},
 	args: {},
 	requires: fun,
@@ -47,8 +49,9 @@ const pong = command({
 	docs: {
 		path: "/help/fun/pong",
 		usage: "pong",
-		description: "Play a game of pong ping against {Interpunct}.",
-		examples: [{ in: "pong", out: "@you, Ping!" }],
+		description: "Reply Ping!, the other way around from ping.",
+		extendedDescription: "One time in ten it misses instead.",
+		examples: [{ in: "pong", out: "Ping!" }],
 	},
 	args: {},
 	requires: fun,
@@ -61,7 +64,10 @@ const needle = command({
 	docs: {
 		path: "/help/fun/needle",
 		usage: "needle",
-		description: "Find the needle in the haystack.",
+		description:
+			"Find the one needle hidden among the spoiler-tagged haystacks.",
+		extendedDescription:
+			"Open the spoilers until you find the one that shows \\|\\|\\|\\|\\|.",
 		examples: [],
 	},
 	args: {},
@@ -86,7 +92,8 @@ const bubblewrap = command({
 	docs: {
 		path: "/help/fun/bubblewrap",
 		usage: "bubblewrap",
-		description: "Bubblewrap.",
+		description: "Post a sheet of bubble wrap to pop by opening spoilers.",
+		extendedDescription: "One of the 80 bubbles says Pöp.",
 		examples: [],
 	},
 	args: {},
@@ -122,9 +129,15 @@ const award = command({
 	slash: false,
 	docs: {
 		path: "/help/fun/award",
-		usage: "award {Required|{Atmention|who}} {Required|award text...}",
-		description: "Give someone an award.",
-		examples: [],
+		usage: "award {Required|user} {Required|award}",
+		description:
+			"Give someone a certificate-style award with your own text.",
+		examples: [
+			{
+				in: "award {Atmention|owner} best owner",
+				out: "Congratulations {Atmention|owner}, You have been granted the award: {Bold|best owner} for all your dedication and hard work!",
+			},
+		],
 	},
 	args: {
 		user: arg.user({ description: "Who gets the award" }),
@@ -155,9 +168,14 @@ function notFound(name: string, other: string) {
 		slash: false,
 		docs: {
 			path: "/help/fun/" + name,
-			usage: "botdev",
-			description: "Get help",
-			examples: [],
+			usage: name,
+			description: "Ask for a list of commands (it's a joke).",
+			examples: [
+				{
+					in: name,
+					out: `{Emoji|failure} Command {Code|${name}} not found, type {Code|ip!${other}} for a list of commands.`,
+				},
+			],
 		},
 		args: {},
 		requires: fun,
@@ -175,11 +193,16 @@ const load = command({
 	slash: false,
 	docs: {
 		path: "/help/fun/load",
-		usage: "load {Optional|final message}",
-		description: "Fetch results",
+		usage: "load {Optional|message}",
+		description:
+			"Show a fake loading message for about 30 seconds, then your message.",
+		extendedDescription:
+			"{Interpunct} deletes your command message if it can, then edits its reply a few times before showing your text.",
 		examples: [],
 	},
-	args: { text: arg.words({ description: "What to show at the end" }) },
+	args: {
+		text: arg.words({ description: "What to show when loading finishes" }),
+	},
 	requires: fun,
 	async run(ctx, { text }) {
 		const start = `<@${ctx.user.id}>, <a:loading:682804438783492139>`;
@@ -216,17 +239,22 @@ const time = command({
 	slash: false,
 	docs: {
 		path: "/help/time",
-		usage: "time {Optional|timezone}",
-		description: "time",
+		usage: "time",
+		description:
+			"Show the current date and time, in each reader's own time zone.",
+		extendedDescription:
+			"{Interpunct} replies with a Discord timestamp, which Discord shows in each reader's time zone.",
 		examples: [
-			{ in: "time", out: "Fri, 18 Dec 2020 06:33:28 GMT" },
+			{ in: "time", out: "December 11, 2026 9:00 AM" },
 			{
 				in: "time ET",
 				out: "{Emoji|failure} timezones are not implemented yet :(",
 			},
 		],
 	},
-	args: { timezone: arg.words({ description: "A time zone" }) },
+	args: {
+		timezone: arg.words({ description: "A time zone (not supported yet)" }),
+	},
 	requires: fun,
 	run: (ctx, { timezone }) =>
 		timezone.trim()
@@ -240,8 +268,13 @@ const color = command({
 	docs: {
 		path: "/help/fun/color",
 		usage: "color {Required|hex code}",
-		description: "shows an image of a hex color",
-		examples: [],
+		description: "Show a square of a color from its hex code.",
+		examples: [
+			{
+				in: "color #ff8800",
+				out: "Color #ff8800: https://dummyimage.com/300x300/%23ff8800/fff&text=%23ff8800",
+			},
+		],
 	},
 	args: { hex: arg.word({ description: "The color, like #ff8800" }) },
 	requires: fun,
@@ -263,10 +296,19 @@ const play = command({
 	docs: {
 		path: "/help/fun/play",
 		usage: "play {Required|song}",
-		description: "Plays a song in a fake music player",
-		examples: [],
+		description: "Show a fake music player for the song you name.",
+		extendedDescription:
+			"It doesn't play anything. To play games, see {LinkDocs|/help/games}.",
+		examples: [
+			{
+				in: "play never gonna give you up",
+				out: `Now playing: never gonna give you up
+0:01━━━━━━●─────── 0:02
+⇆ㅤㅤㅤ◁ㅤㅤ❚❚ㅤㅤ▷ㅤㅤㅤ↻`,
+			},
+		],
 	},
-	args: { song: arg.words({ description: "The song" }) },
+	args: { song: arg.words({ description: "The song to pretend to play" }) },
 	requires: fun,
 	async run(ctx, { song }) {
 		if (!song) return await docsUsage(ctx, "/help/fun/play");
@@ -285,8 +327,13 @@ const acceptAll = command({
 	docs: {
 		path: "/help/fun/accept-all",
 		usage: "accept all",
-		description: "You made the right choice!",
-		examples: [],
+		description: "Accept all cookies, in a manner of speaking.",
+		examples: [
+			{
+				in: "accept all",
+				out: "{Emoji|success} You made the right choice!",
+			},
+		],
 	},
 	args: {},
 	requires: fun,
@@ -322,9 +369,9 @@ const tiny = command({
 	slash: false,
 	docs: {
 		path: "/help/fun/tiny",
-		usage: "tiny {Required|text...}",
-		description: "makes your text ᵗᶦⁿʸ",
-		examples: [],
+		usage: "tiny {Required|text}",
+		description: "Rewrite your text in tiny superscript letters.",
+		examples: [{ in: "tiny Hello World", out: "ᴴᵉˡˡᵒ ᵂᵒʳˡᵈ" }],
 	},
 	args: { text: arg.words({ description: "The text to shrink" }) },
 	requires: fun,
@@ -336,9 +383,9 @@ const small = command({
 	slash: false,
 	docs: {
 		path: "/help/fun/small",
-		usage: "small {Required|text...}",
-		description: "makes your text sᴍᴀʟʟᴄᴀᴘs",
-		examples: [],
+		usage: "small {Required|text}",
+		description: "Rewrite your text in small capital letters.",
+		examples: [{ in: "small Hello World", out: "Hᴇʟʟᴏ Wᴏʀʟᴅ" }],
 	},
 	args: { text: arg.words({ description: "The text to rewrite" }) },
 	requires: fun,
@@ -363,10 +410,14 @@ const vdb = command({
 	docs: {
 		path: "/help/fun/vdb",
 		usage: "vdb {Optional|command}",
-		description: "runs a command in the vdb debugger",
+		description: "Run a command in a pretend debugger.",
 		examples: [],
 	},
-	args: { typed: arg.words({ description: "What to type" }) },
+	args: {
+		typed: arg.words({
+			description: "What to type at the debugger prompt",
+		}),
+	},
 	requires: fun,
 	async run(ctx, { typed }) {
 		const session = typed
@@ -402,7 +453,8 @@ const inspirobot = command({
 	docs: {
 		path: "/help/inspirobot",
 		usage: "inspirobot",
-		description: "get some inspiration from inspirobot",
+		description: "Post a random inspirational poster from inspirobot.me.",
+		extendedDescription: "The text form also answers to inspireme.",
 		examples: [],
 	},
 	args: {},
@@ -432,8 +484,15 @@ const cube = command({
 	docs: {
 		path: "/help/fun/cube",
 		usage: "cube",
-		description: "cube",
-		examples: [],
+		description:
+			"Post a picture of a cube, with a link to the cube tutorial.",
+		examples: [
+			{
+				in: "cube",
+				out: `https://i.imgur.com/HXoUOPN.png
+{Blockquote|For more info on making cubes, ip!tutorial cube}`,
+			},
+		],
 	},
 	args: {},
 	requires: fun,
@@ -453,8 +512,8 @@ const snek = command({
 	docs: {
 		path: "/help/fun/snek",
 		usage: "snek",
-		description: "snek",
-		examples: [],
+		description: "Post a snake.",
+		examples: [{ in: "snek", out: "two snake emoji" }],
 	},
 	args: {},
 	requires: fun,

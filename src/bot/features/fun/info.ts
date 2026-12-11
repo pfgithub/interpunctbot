@@ -25,17 +25,16 @@ const members = command({
 	slash: false,
 	docs: {
 		path: "/help/fun/members",
-		usage: "members {Optional|{Role|role}}",
+		usage: "members {Optional|role}",
 		description:
-			"get the number of members on the server and optionally filter by a specific role",
+			"Count the members of this server, or the members who have a role.",
+		extendedDescription:
+			"With a role, it also shows what share of the server has it. If several roles have that name, you get one line for each.",
 		examples: [
+			{ in: "members", out: "This server has 4 members" },
 			{
-				in: "ip!members",
-				out: "This server has 1,740 members.",
-			},
-			{
-				in: "ip!members {Role|🕐︎ SUB-3}",
-				out: "This server has 83 members with the role {Role|🕐︎ SUB-3} (4.77%)",
+				in: "members {Role|cool}",
+				out: "This server has 1 members with the role {Role|cool} (25.0%)",
 			},
 		],
 	},
@@ -81,9 +80,17 @@ const userinfo = command({
 	slash: false,
 	docs: {
 		path: "/help/fun/userinfo",
-		usage: "userinfo {Required|{Atmention|someuser}}",
-		description: "gives some user info",
-		examples: [],
+		usage: "userinfo {Required|user}",
+		description:
+			"Show when someone joined Discord and when they joined this server.",
+		examples: [
+			{
+				in: "userinfo {Atmention|owner}",
+				out: `Info about {Atmention|owner}
+Joined discord 6 years ago September 13, 2020 12:26 PM
+Joined this server 3 years ago November 14, 2023 10:13 PM`,
+			},
+		],
 	},
 	args: { user: arg.user({ description: "Who to look up" }) },
 	requires: { guild: true, fun: true },
@@ -126,13 +133,9 @@ const stats = command({
 	docs: {
 		path: "/help/fun/stats",
 		usage: "stats",
-		description: "displays various statistics about the bot",
-		examples: [
-			{
-				in: "stats",
-				out: "{Atmention|you}, Statistics:\n{Blockquote|{Bold|Servers}: 1834 servers\n{Bold|Uptime}: 39m:37.128s\nTook 8ms, handling -1 db requests per second}",
-			},
-		],
+		description:
+			"Show how many servers inter·punct is in, how long it has been running and how fast it answered.",
+		examples: [],
 	},
 	args: {},
 	requires: { fun: true },

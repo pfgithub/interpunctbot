@@ -14,35 +14,52 @@ export const funPages: DocsPage[] = [
 	page(
 		"/help/fun",
 		"Fun",
-		"fun commands",
-		`{Title|Fun}\n\n{Interpunct} has a variety of fun commands.
+		"Reminders, minesweeper and other small commands",
+		`{Title|Fun}
 
-{Heading|Configuration}
-Fun commands are enabled by default.
+{Interpunct} has small commands for your members: some useful, like reminders, and some just for fun. For games, see {LinkDocs|/help/games}.
+
+{Heading|Turning fun off}
+Fun commands and games are on by default. To turn them off for the whole server:
+1. Run {Command|fun} with disable. You need Manage Server or the bot manager role.
+2. Members who use a fun command, a game or the panel commands now get "Fun is not allowed on this server."
+3. Run {Command|fun} with enable to turn them back on.
+
 {CmdSummary|fun}
 
-{Heading|Misc}
-{CmdSummary|ping}
+{Heading|Useful}
+{CmdSummary|remindme}
+{CmdSummary|members}
+{CmdSummary|userinfo}
 {CmdSummary|time}
+{CmdSummary|calculator}
 {CmdSummary|stats}
-{CmdSummary|needle}
+
+{Heading|Messages}
 {CmdSummary|sendmsg}
 {CmdSummary|editmsg}
 {CmdSummary|viewmsgsource}
 Right-click (or tap and hold) a message, then Apps → interpunct, for a menu of these: Edit on my messages, View source on any message.
-{CmdSummary|remindme}
-{CmdSummary|calculator}
-{CmdSummary|randomword}
-{CmdSummary|inspirobot}
+
+{Heading|Just for fun}
+{CmdSummary|ping}
+{CmdSummary|needle}
 {CmdSummary|bubblewrap}
 {CmdSummary|minesweeper}
-`,
-	),
+{CmdSummary|inspirobot}
+{CmdSummary|award}
+{CmdSummary|color}
+{CmdSummary|tiny}
+{CmdSummary|small}
 
+{Heading|Common problems}
+- "Fun is not allowed on this server.": an admin turned fun off with {Command|fun}.
+- A reminder never arrived: {Interpunct} sends reminders by DM, so you need DMs from server members allowed in a server you share with {Interpunct}.`,
+	),
 	page(
 		"/help/tutorial",
-		"tutorials",
-		"tutorials",
+		"Tutorials",
+		"Tutorials",
 		`{Title|Tutorials}
 {LinkSummary|/help/tutorial/cube}`,
 	),
@@ -84,13 +101,4 @@ Congratulations, you have completed the tutorial. All that is left now is to ren
 
 Looking a bit noisy? Enable denoise in the Layer Properties tab. Taking too long? Decrease the resolution in the Output Properties tab.`,
 	),
-	{
-		path: "/help/fun/timer/too-long",
-		error: {
-			overview:
-				"That timer is too long. If you need a time longer than 1 hour, use {Command|remindme}.",
-			detail: "",
-			mainPath: "/help/fun",
-		},
-	},
 ];

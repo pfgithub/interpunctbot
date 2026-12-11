@@ -58,21 +58,33 @@ const remindme = command({
 	name: "remindme",
 	docs: {
 		path: "/help/fun/remindme",
-		usage: "remindme {Duration|when} {Optional|message}",
+		usage: "remindme {Required|time} {Optional|message}",
 		description:
-			"{Interpunct} will pm you with your reminder after the specified time runs out",
+			"Get a DM from inter·punct with your message after the time you choose.",
+		extendedDescription: `It works only in a server. You can't list or cancel your reminders. The slash form works even when fun is turned off; the text form doesn't.
+- Text form: the reminder links back to your message, and the message is optional.
+- Slash form: the reminder names the channel and the time you set it, and the confirmation is shown only to you.
+
+Reminders survive restarts. A reminder that comes due while {Interpunct} is offline is sent late, with a note saying so.
+
+{Heading|Common problems}
+- A time it can't read: use a number and a unit, like 1h 10m.
+- No DM arrived: allow DMs from server members in a server you share with {Interpunct}.`,
 		examples: [
 			{
-				in: "remindme 10 years has ipv3 released yet?",
-				out: "{Emoji|success} Reminder set for 10 years.",
+				in: "remindme 1d stretch",
+				out: "{Emoji|success} Reminder set for December 12, 2026 9:00 AM (in a day)",
 			},
 		],
 	},
 	args: {
 		when: arg.duration({
-			description: "When to remind. Example: 1hr 10min",
+			description: "How long from now, like 10m, 2h or 1d 12h",
 		}),
-		message: arg.words({ description: "Message to send to you" }),
+		message: arg.words({
+			description:
+				"What to remind you about (required in the slash form)",
+		}),
 	},
 	errorStyle: "fancy", // libfancy's `× Error:` on slash
 	text: { requires: { fun: true, textOnly: true } },

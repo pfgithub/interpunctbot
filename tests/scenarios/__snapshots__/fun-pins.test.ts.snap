@@ -4,12 +4,12 @@ exports[`fun commands: pins > argument errors 1`] = `
 {
   "accept all now": [
     "<@<user:member>>, <:error:<id>> Usage: \`ip!accept all\`
-You made the right choice!
+Accept all cookies, in a manner of speaking.
 > Command Help: <https://interpunct.info/help/fun/accept-all>
 > Error Details: <https://interpunct.info/help/fun/accept-all>",
   ],
   "award": [
-    "<@<user:member>>, <:error:<id>> Usage: \`ip!award <@who> <award text...>\`
+    "<@<user:member>>, <:error:<id>> Usage: \`ip!award <user> <award>\`
 I need a user he​re. Type @ and pick them, or use their user ID.
 
 More info\\: - Users: \`ip!help /arg/user\` — Give a user by mentioning them or by their ID.
@@ -17,10 +17,10 @@ More info\\: - Users: \`ip!help /arg/user\` — Give a user by mentioning them o
 > Error Details: <https://interpunct.info/arg/user/not-found>",
   ],
   "award <@<user:owner>>": [
-    "<@<user:member>>, <:error:<id>> Usage: \`ip!award <@who> <award text...>\` (<https://interpunct.info/help/fun/award>)",
+    "<@<user:member>>, <:error:<id>> Usage: \`ip!award <user> <award>\` (<https://interpunct.info/help/fun/award>)",
   ],
   "award nobody best": [
-    "<@<user:member>>, <:error:<id>> Usage: \`ip!award <@who> <award text...>\`
+    "<@<user:member>>, <:error:<id>> Usage: \`ip!award <user> <award>\`
 I need a user he​re. Type @ and pick them, or use their user ID.
 
 More info\\: - Users: \`ip!help /arg/user\` — Give a user by mentioning them or by their ID.
@@ -37,12 +37,12 @@ More info\\: - Words: \`ip!help /arg/word\` — Give a single word with no space
   ],
   "cube x": [
     "<@<user:member>>, <:error:<id>> Usage: \`ip!cube\`
-cube
+Post a picture of a cube, with a link to the cube tutorial.
 > Command Help: <https://interpunct.info/help/fun/cube>
 > Error Details: <https://interpunct.info/help/fun/cube>",
   ],
   "members nosuchrole": [
-    "<@<user:member>>, <:error:<id>> Usage: \`ip!members [@​role]\`
+    "<@<user:member>>, <:error:<id>> Usage: \`ip!members [role]\`
 I can\\'t find that role. Mention it, type its exact name, or use its ID.
 
 More info\\: - Roles: \`ip!help /arg/role\` — Give a role by mentioning it, by its name, or by its ID.
@@ -55,7 +55,7 @@ More info\\: - Roles: \`ip!help /arg/role\` — Give a role by mentioning it, by
   ],
   "ping now": [
     "<@<user:member>>, <:error:<id>> Usage: \`ip!ping\`
-Play a game of ping pong against <@<user:bot>>.
+Check that inter·punct is answering; it replies with Pong.
 > Command Help: <https://interpunct.info/help/fun/ping>
 > Error Details: <https://interpunct.info/help/fun/ping>",
   ],
@@ -63,7 +63,7 @@ Play a game of ping pong against <@<user:bot>>.
     "<@<user:member>>, <:error:<id>> Usage: \`ip!play <song>\` (<https://interpunct.info/help/fun/play>)",
   ],
   "remindme": [
-    "<@<user:member>>, <:error:<id>> Usage: \`ip!remindme duration eg. 10h 5min [message]\`
+    "<@<user:member>>, <:error:<id>> Usage: \`ip!remindme <time> [message]\`
 I need a length of time he​re, like 10s, 5m or 1h.
 
 More info\\: - Times: \`ip!help /arg/duration\` — Give a length of time, like 10s, 5m or 1h 30m.
@@ -71,7 +71,7 @@ More info\\: - Times: \`ip!help /arg/duration\` — Give a length of time, like 
 > Error Details: <https://interpunct.info/arg/duration/not-found>",
   ],
   "remindme soon x": [
-    "<@<user:member>>, <:error:<id>> Usage: \`ip!remindme duration eg. 10h 5min [message]\`
+    "<@<user:member>>, <:error:<id>> Usage: \`ip!remindme <time> [message]\`
 I need a length of time he​re, like 10s, 5m or 1h.
 
 More info\\: - Times: \`ip!help /arg/duration\` — Give a length of time, like 10s, 5m or 1h 30m.
@@ -83,7 +83,7 @@ More info\\: - Times: \`ip!help /arg/duration\` — Give a length of time, like 
   ],
   "stats now": [
     "<@<user:member>>, <:error:<id>> Usage: \`ip!stats\`
-displays various statistics about the bot
+Show how many servers inter·punct is in, how long it has been running and how fast it answered.
 > Command Help: <https://interpunct.info/help/fun/stats>
 > Error Details: <https://interpunct.info/help/fun/stats>",
   ],
@@ -94,7 +94,7 @@ displays various statistics about the bot
     "<@<user:member>>,  ",
   ],
   "userinfo": [
-    "<@<user:member>>, <:error:<id>> Usage: \`ip!userinfo <@someuser>\`
+    "<@<user:member>>, <:error:<id>> Usage: \`ip!userinfo <user>\`
 I need a user he​re. Type @ and pick them, or use their user ID.
 
 More info\\: - Users: \`ip!help /arg/user\` — Give a user by mentioning them or by their ID.
@@ -102,7 +102,7 @@ More info\\: - Users: \`ip!help /arg/user\` — Give a user by mentioning them o
 > Error Details: <https://interpunct.info/arg/user/not-found>",
   ],
   "userinfo nobody": [
-    "<@<user:member>>, <:error:<id>> Usage: \`ip!userinfo <@someuser>\`
+    "<@<user:member>>, <:error:<id>> Usage: \`ip!userinfo <user>\`
 I need a user he​re. Type @ and pick them, or use their user ID.
 
 More info\\: - Users: \`ip!help /arg/user\` — Give a user by mentioning them or by their ID.
@@ -326,64 +326,98 @@ Looking a bit noisy? Enable denoise in the Layer Properties tab. Taking too long
   ],
   "eval": [
     "<@<user:member>>,  == **eval** ==
-Usage\\: \`ip!eval <javascript.code>\`
+Usage\\: \`ip!eval <code>\`
 
-evaluate javascript
+Pretend to run JavaScript; it only knows a few inputs.
 
-**you**: ip!eval \`client.guilds.cache.size\`
-**inter·punct** [BOT]: @you, 1824
+It doesn\\'t run code. It answers 1 + 1, client.guilds.cache.size and a few others, and gives a syntax error for anything else.
+
+**you**: ip!eval 1 + 1
+**inter·punct** [BOT]: 2
 
 **Full Help**: <https://interpunct.info/help/fun/eval?syntax=text>",
   ],
   "fun": [
     "<@<user:member>>,  ==== **Fun** ====
 
-<@<user:bot>> has a variety of fun commands.
+<@<user:bot>> has small commands for your members\\: some useful, like reminders, and some just for fun. For games, see \`ip!help games\`.
 
-== **Configuration** ==
-Fun commands are enabled by default.
+== **Turning fun off** ==
+Fun commands and games are on by default. To turn them off for the whole server\\:
+1. Run \`ip!fun\` with disable. You need Manage Server or the bot manager role.
+2. Members who use a fun command, a game or the panel commands now get "Fun is not allowed on this server."
+3. Run \`ip!fun\` with enable to turn them back on.
+
 - \`ip!fun <enable or disable>\` — Turn fun commands and games on or off for this server.
 
-== **Misc** ==
-- \`ip!ping\` — Play a game of ping pong against <@<user:bot>>.
-- \`ip!time [timezone]\` — time
-- \`ip!stats\` — displays various statistics about the bot
-- \`ip!needle\` — Find the needle in the haystack.
+== **Useful** ==
+- \`ip!remindme <time> [message]\` — Get a DM from inter·punct with your message after the time you choose.
+- \`ip!members [role]\` — Count the members of this server, or the members who have a role.
+- \`ip!userinfo <user>\` — Show when someone joined Discord and when they joined this server.
+- \`ip!time\` — Show the current date and time, in each reader\\'s own time zone.
+- \`ip!calculator\` — calculator
+- \`ip!stats\` — Show how many servers inter·punct is in, how long it has been running and how fast it answered.
+
+== **Messages** ==
 - \`ip!sendmsg\` — Write a message in an editor, and <@<user:bot>> sends it in this channel.
 - \`ip!editmsg <message link>\` — editmsg \\[link to a message from <@<user:bot>>].
 - \`ip!viewmsgsource <message link>\` — viewmsgsource \\[link to a message]. it will give you the source markdown of the message, as a file.
 Right-click \\(or tap and hold\\) a message, then Apps → interpunct, for a menu of these\\: Edit on my messages, View source on any message.
-- \`ip!remindme duration eg. 10h 5min [message]\` — <@<user:bot>> will pm you with your reminder after the specified time runs out
-- \`ip!calculator\` — calculator
-- \`ip!randomword\` — the first person to type it wins
-- \`ip!inspirobot\` — get some inspiration from inspirobot
-- \`ip!bubblewrap\` — Bubblewrap.
-- \`ip!minesweeper\` — play minesweeper
+
+== **Just for fun** ==
+- \`ip!ping\` — Check that inter·punct is answering; it replies with Pong.
+- \`ip!needle\` — Find the one needle hidden among the spoiler-tagged haystacks.
+- \`ip!bubblewrap\` — Post a sheet of bubble wrap to pop by opening spoilers.
+- \`ip!minesweeper [options]\` — Post a minesweeper board made of spoiler tags.",
+    "- \`ip!inspirobot\` — Post a random inspirational poster from inspirobot.me.
+- \`ip!award <user> <award>\` — Give someone a certificate-style award with your own text.
+- \`ip!color <hex code>\` — Show a square of a color from its hex code.
+- \`ip!tiny <text>\` — Rewrite your text in tiny superscript letters.
+- \`ip!small <text>\` — Rewrite your text in small capital letters.
+
+== **Common problems** ==
+- "Fun is not allowed on this server."\\: an admin turned fun off with \`ip!fun\`.
+- A reminder never arrived\\: <@<user:bot>> sends reminders by DM, so you need DMs from server members allowed in a server you share with <@<user:bot>>.
 
 **Full Help**: <https://interpunct.info/help/fun?syntax=text>",
   ],
   "members": [
     "<@<user:member>>,  == **members** ==
-Usage\\: \`ip!members [@​role]\`
+Usage\\: \`ip!members [role]\`
 
-get the number of members on the server and optionally filter by a specific role
+Count the members of this server, or the members who have a role.
 
-**you**: ip!ip!members
-**inter·punct** [BOT]: This server has 1,740 members.
+With a role, it also shows what share of the server has it. If several roles have that name, you get one line for each.
 
-**you**: ip!ip!members @​🕐︎ SUB-3
-**inter·punct** [BOT]: This server has 83 members with the role @​🕐︎ SUB-3 \\(4.77%\\)
+**you**: ip!members
+**inter·punct** [BOT]: This server has 4 members
+
+**you**: ip!members @​cool
+**inter·punct** [BOT]: This server has 1 members with the role @​cool \\(25.0%\\)
 
 **Full Help**: <https://interpunct.info/help/fun/members?syntax=text>",
   ],
   "minesweeper": [
     "<@<user:member>>,  == **minesweeper** ==
-Usage\\: \`ip!minesweeper\`
+Usage\\: \`ip!minesweeper [options]\`
 
-play minesweeper
+Post a minesweeper board made of spoiler tags.
 
-**you**: ip!minesweeper
-**inter·punct** [BOT]: screenshot: <https://i.imgur.com/M0nA5Hg.png>
+Open spoilers to uncover squares; the top-left corner is uncovered for you. By default the board is 13×15, medium, with emoji. Add any of\\:
+- a difficulty\\: easy, medium, hard, veryhard, epic or ultra
+- a mine percentage, like 20%
+- a size, like 10x10 \\(at most 25x25\\)
+- a theme\\: emojis, numbers or customemojis
+- flag or group
+
+Big boards can be too long for one message and fail.
+
+**you**: ip!minesweeper 3x3 0%
+**inter·punct** [BOT]: 
+> > ⬜⬜⬜
+> > ⬜⬜⬜
+> > ⬜⬜⬜
+> **3**x**3** | theme\\: **emojis** | difficulty\\: **custom** \\(0%\\) | 0 mines
 
 **Full Help**: <https://interpunct.info/help/fun/minesweeper?syntax=text>",
   ],
@@ -391,21 +425,33 @@ play minesweeper
     "<@<user:member>>,  == **ping** ==
 Usage\\: \`ip!ping\`
 
-Play a game of ping pong against <@<user:bot>>.
+Check that inter·punct is answering; it replies with Pong.
+
+One time in ten it misses instead.
 
 **you**: ip!ping
-**inter·punct** [BOT]: @you, Pong!
+**inter·punct** [BOT]: Pong!
 
 **Full Help**: <https://interpunct.info/help/fun/ping?syntax=text>",
   ],
   "remindme": [
     "<@<user:member>>,  == **remindme** ==
-Usage\\: \`ip!remindme duration eg. 10h 5min [message]\`
+Usage\\: \`ip!remindme <time> [message]\`
 
-<@<user:bot>> will pm you with your reminder after the specified time runs out
+Get a DM from inter·punct with your message after the time you choose.
 
-**you**: ip!remindme 10 years has ipv3 released yet?
-**inter·punct** [BOT]: <:success:<id>> Reminder set for 10 years.
+It works only in a server. You can\\'t list or cancel your reminders. The slash form works even when fun is turned off; the text form doesn\\'t.
+- Text form\\: the reminder links back to your message, and the message is optional.
+- Slash form\\: the reminder names the channel and the time you set it, and the confirmation is shown only to you.
+
+Reminders survive restarts. A reminder that comes due while <@<user:bot>> is offline is sent late, with a note saying so.
+
+== **Common problems** ==
+- A time it can\\'t read\\: use a number and a unit, like 1h 10m.
+- No DM arrived\\: allow DMs from server members in a server you share with <@<user:bot>>.
+
+**you**: ip!remindme 1d stretch
+**inter·punct** [BOT]: <:success:<id>> Reminder set for December 12, 2026 9\\:00 AM \\(in a day\\)
 
 **Full Help**: <https://interpunct.info/help/fun/remindme?syntax=text>",
   ],
@@ -440,7 +486,7 @@ exports[`fun commands: pins > in DMs 1`] = `
     "<@<user:member>>,  (the answer or a miss)",
   ],
   "remindme": [
-    "<@<user:member>>, <:error:<id>> Usage: \`remindme duration eg. 10h 5min [message]\`
+    "<@<user:member>>, <:error:<id>> Usage: \`remindme <time> [message]\`
 I need a length of time he​re, like 10s, 5m or 1h.
 
 More info\\: - Times: \`help /arg/duration\` — Give a length of time, like 10s, 5m or 1h 30m.

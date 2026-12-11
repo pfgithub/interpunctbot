@@ -16,16 +16,15 @@ const evalCommand = command({
 	slash: false,
 	docs: {
 		path: "/help/fun/eval",
-		usage: "eval {Required|javascript.code}",
-		description: "evaluate javascript",
-		examples: [
-			{
-				in: "eval {Code|client.guilds.cache.size}",
-				out: "{Atmention|you}, 1824",
-			},
-		],
+		usage: "eval {Required|code}",
+		description: "Pretend to run JavaScript; it only knows a few inputs.",
+		extendedDescription:
+			"It doesn't run code. It answers 1 + 1, client.guilds.cache.size and a few others, and gives a syntax error for anything else.",
+		examples: [{ in: "eval 1 + 1", out: "2" }],
 	},
-	args: { code: arg.words({ description: "The code" }) },
+	args: {
+		code: arg.words({ description: "The JavaScript to pretend to run" }),
+	},
 	requires: { fun: true, textOnly: true },
 	run(ctx, { code: typed }) {
 		const code = typed.replace(/(^`|`$)/g, "").trim();

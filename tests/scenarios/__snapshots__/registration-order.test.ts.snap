@@ -397,7 +397,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/fun/snek",
     "/help/fun/stats",
     "/help/fun/tictactoe",
-    "/help/fun/timer/too-long",
     "/help/fun/tiny",
     "/help/fun/trivia",
     "/help/fun/ultimatetictactoe",
@@ -1625,7 +1624,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       "ping",
       {
         "default_member_permissions": null,
-        "description": "Play a game of ping pong against inter·punct.",
+        "description": "Check that inter·punct is answering; it replies with Pong.",
         "options": [],
         "type": 1,
       },
@@ -1634,17 +1633,17 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       "remindme",
       {
         "default_member_permissions": null,
-        "description": "inter·punct will pm you with your reminder after the specified time runs out",
+        "description": "Get a DM from inter·punct with your message after the time you choose.",
         "options": [
           {
             "autocomplete": true,
-            "description": "When to remind. Example: 1hr 10min",
+            "description": "How long from now, like 10m, 2h or 1d 12h",
             "name": "when",
             "required": true,
             "type": 3,
           },
           {
-            "description": "Message to send to you",
+            "description": "What to remind you about (required in the slash form)",
             "name": "message",
             "required": true,
             "type": 3,

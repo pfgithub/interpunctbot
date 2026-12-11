@@ -8,16 +8,32 @@ const minesweeper = command({
 	slash: false,
 	docs: {
 		path: "/help/fun/minesweeper",
-		usage: "minesweeper",
-		description: "play minesweeper",
+		usage: "minesweeper {Optional|options}",
+		description: "Post a minesweeper board made of spoiler tags.",
+		extendedDescription: `Open spoilers to uncover squares; the top-left corner is uncovered for you. By default the board is 13×15, medium, with emoji. Add any of:
+- a difficulty: easy, medium, hard, veryhard, epic or ultra
+- a mine percentage, like 20%
+- a size, like 10x10 (at most 25x25)
+- a theme: emojis, numbers or customemojis
+- flag or group
+
+Big boards can be too long for one message and fail.`,
 		examples: [
 			{
-				in: "minesweeper",
-				out: "{Screenshot|https://i.imgur.com/M0nA5Hg.png}",
+				in: "minesweeper 3x3 0%",
+				out: `{Blockquote|⬜⬜⬜
+⬜⬜⬜
+⬜⬜⬜}
+{Bold|3}x{Bold|3} \\| theme: {Bold|emojis} \\| difficulty: {Bold|custom} (0%) \\| 0 mines`,
 			},
 		],
 	},
-	args: { options: arg.words({ description: "Board options" }) },
+	args: {
+		options: arg.words({
+			description:
+				"Any of: a difficulty, a mine percentage like 20%, a size like 10x10, a theme, flag, group",
+		}),
+	},
 	requires: { fun: true },
 	async run(ctx, { options }) {
 		let difficulty: keyof typeof dv | undefined;
