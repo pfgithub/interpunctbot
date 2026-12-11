@@ -7,17 +7,13 @@ type Rows = { components: { custom_id?: string }[] }[];
 /**
  * The stored game the buttons of a bot response belong to, once the bot has saved the state
  * they show (`{ kind, stage, state }`). The response alone doesn't mean the row is written;
- * the buttons' custom ids (`GAME|<id>|<kind>|<stage>|<name>` or
- * `E|<kind>|<id>|<stage>|<name>`) carry the stage the row has.
+ * the buttons' custom ids (`#n#E|<kind>|<id>|<stage>|<name>`) carry the stage the row has.
  */
 export async function savedGame(bot: BotProcess, rows: Rows): Promise<any> {
 	const key = rows
 		.flatMap((r) => r.components)
 		.map((c) => {
-			const id = c.custom_id ?? "";
-			const old = /GAME\|(\w+)\|\w+\|(\d+)\|/.exec(id);
-			if (old) return { id: old[1]!, stage: old[2]! };
-			const el = /#E\|\w+\|(\w+)\|(\d+)\|/.exec(id);
+			const el = /#E\|\w+\|(\w+)\|(\d+)\|/.exec(c.custom_id ?? "");
 			return el && { id: el[1]!, stage: el[2]! };
 		})
 		.find((m) => m);
