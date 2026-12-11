@@ -71,9 +71,9 @@ Status: `todo`, `running` (session), `review`, `merged`, `blocked`.
 
 ### Test reliability
 
-| id  | task                                                                                                      | status                                                                 |
-| --- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| F1  | Fix the flaky tests (edge-shards `ip!stats`, battleship on Postgres, data-deletion rejoin) at their cause | in review (`session_01UbiTY34wnJp7iK4TJPeueo`; worker done at 3543cc5) |
+| id  | task                                                                                                      | status                 |
+| --- | --------------------------------------------------------------------------------------------------------- | ---------------------- |
+| F1  | Fix the flaky tests (edge-shards `ip!stats`, battleship on Postgres, data-deletion rejoin) at their cause | merged (review BETTER) |
 
 ### Dependency upgrades
 
@@ -100,12 +100,12 @@ Port plan details: `plans/framework.md` §3 (whole top-level commands/prefixes p
 
 ### Stage C
 
-| id                          | task                                                                                           | status                                                                                                                                                           |
-| --------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| C0                          | Mechanical split of the shared files (pure moves), `plans/framework.md` §3.2. After A3, A4, B1 | merged (review BETTER)                                                                                                                                           |
-| Wave 1 (after C0, B2.1)     | G7, G8, G11                                                                                    | G7 in review (`session_01UbiTY5G2b7MSbhJUnBjfuv`; worker done at 88c7ca8); G8 `session_01UbiTY4Zkv7roNUYYJ4P3tA`, G11 `session_01UbiTY2iDr9X7BFUdY1XWo3` running |
-| Wave 2 (after B2.2, B3, B4) | G1, G4, G5, G9, G10                                                                            | todo                                                                                                                                                             |
-| Wave 3 (after B2.3)         | G3, G6                                                                                         | todo                                                                                                                                                             |
+| id                          | task                                                                                           | status                                                                                                                                                          |
+| --------------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C0                          | Mechanical split of the shared files (pure moves), `plans/framework.md` §3.2. After A3, A4, B1 | merged (review BETTER)                                                                                                                                          |
+| Wave 1 (after C0, B2.1)     | G7, G8, G11                                                                                    | G7 merged (review BETTER after a must-fix: one guild-row query per join); G8 `session_01UbiTY4Zkv7roNUYYJ4P3tA`, G11 `session_01UbiTY2iDr9X7BFUdY1XWo3` running |
+| Wave 2 (after B2.2, B3, B4) | G1, G4, G5, G9, G10                                                                            | todo                                                                                                                                                            |
+| Wave 3 (after B2.3)         | G3, G6                                                                                         | todo                                                                                                                                                            |
 
 Every port: whole top-level commands/prefixes; its known bugs (list below); docs entries from `plans/docs-content.md` per `plans/docs-style.md`; independent review (better/same/worse).
 
@@ -154,6 +154,8 @@ Every port: whole top-level commands/prefixes; its known bugs (list below); docs
 - A 🗑️ in the owner process during the ticket delete delay can close it twice: `__IS_CLOSING` flags are per process (B2.2 review). Owner: G5. Also suggested: a specific "category full" answer.
 - `framework/runtime.ts` builds the Framework (and reads the feature list) at import time, so any old file a feature imports that statically imports the runtime makes a startup cycle (hit when merging B3 after B2.2; `ticket.ts` now imports it lazily). Build the runtime lazily or at startup. Owner: B4 or D1.
 - B3 review notes: a message in a channel discord.js hasn't cached now runs hooks and framework commands (old commands there throw and are reported); legacy.ts's "caught up" wait can run ahead of discord.js draining pre-ready packets (startup only). Owner: D2.
+- Data deletion (F1 review, also on main): a re-invite during a due check can still lose to `deleteAllData`; a failed schedule insert is only logged and never retried, so that guild's data is never deleted. Owner: a data-deletion follow-up task (privacy; schedule it before D4).
+- `Database.setAutodeletePaused` (`src/Database.ts` ~406-423) read-modify-writes the whole autodelete JSON and can lose a concurrent add/remove (F1 review). Owner: G1.
 - `src/stats.ts` `configured()` reads every `guilds` row every 15 min: done in G7.
 - `tests/scenarios/monitoring.test.ts` checks metric names only: also check dashboard label selectors against the fixture, so a label typo fails CI and not just the VM test (M1 review). Owner: U1.
 - Edge relay: the onRender collector and its intervals aren't removed on close; a callback refused later counts as `unanswered` (M1 review nits). Owner: U1.
@@ -192,7 +194,9 @@ Every known bug found so far gets fixed, each by the task that owns the code: pi
 
 - `tests/scenarios/data-deletion.test.ts` "rejoining before the delay cancels the deletion" timed out (20 s) once on Postgres under full-suite load; passed alone (B1 review). Same file as the A4 note.
 
-## Owner decisions 2026-12-11: spyfall and battleship
+## Owner decisions 2026-12-11: spyfall, battleship, vote
+
+- `vote` and `vote2` are deleted: Discord has built-in polls (task `delvote`, `session_01UbiTY3hicohxz5NAqhdMHg`). G10 no longer ports them.
 
 - **Spyfall is deleted** (done on main): the command, its data, its tests. `ip!spyfall` now gets the unknown-command reply. G10 no longer includes it.
 - **Battleship gets finished** in B2.3 (the button games port), not just ported: today only board setup works (`src/commands/fun/buttongames/battleship.ts`, written 2021, never completed). The two-player hidden-information design notes are in its history (`git log` on that file: "notes for how two player hidden information will work"). It gets its slash form once playable.
