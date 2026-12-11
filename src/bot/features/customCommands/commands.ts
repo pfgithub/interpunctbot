@@ -28,8 +28,7 @@ const success = (text: string) => reply(raw(text), { tone: "success" });
 
 /**
  * Info.tag: docs markup (`{Command|…}` shown as the slash or the text form) with the
- * values escaped for it. A value's `\`, `{`, `|` or `}` becomes a literal `\$1`, as it
- * always has.
+ * values escaped for it.
  */
 function tagged(ctx: Ctx) {
 	return async (
@@ -41,7 +40,7 @@ function tagged(ctx: Ctx) {
 				out +
 				s +
 				(i < values.length
-					? values[i].replace(/[\\{|}]/g, "\\$1")
+					? values[i].replace(/[\\{|}]/g, "\\$&")
 					: ""),
 			"",
 		);

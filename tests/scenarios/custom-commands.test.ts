@@ -400,13 +400,12 @@ describe("custom commands and quote lists", () => {
 			`);
 		});
 
-		it("KNOWN BUG: a | in the name shows as $1 in the reply", async () => {
+		it("a | in the name shows in the reply", async () => {
 			const s = setup();
-			expect(
-				await run(s.general, s.owner, "ip!command add a|b hi"),
-			).toMatchInlineSnapshot(`
+			expect(await run(s.general, s.owner, "ip!command add a|b hi"))
+				.toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:success:<id>> Command added. Try it with \`ip!a$1b\`",
+				  "<@<user:owner>>, <:success:<id>> Command added. Try it with \`ip!a|b\`",
 				]
 			`);
 			expect(await stored(s.guild.id)).toMatchInlineSnapshot(`
