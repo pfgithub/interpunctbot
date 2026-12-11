@@ -1,5 +1,5 @@
-// The names framework handlers are counted under (src/usage.ts). They are the names the
-// old code used for the same things, so counts stay comparable across a port:
+// The names framework handlers are counted under (src/usage.ts). They stay the same over
+// time, so counts stay comparable with earlier data:
 //   text command   its canonical name, aliases merged ("autodelete add channel")
 //   slash command  "/" and its words ("/autodelete add channel")
 //   element        its kind, or its usageKey (ported button games keep "GAME")

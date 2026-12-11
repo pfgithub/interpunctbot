@@ -6,8 +6,8 @@
 //
 // Discord refuses two components with the same custom_id in one message, and boards repeat
 // buttons (inert cells, two buttons for one role), so each custom_id is sent with its
-// position in the message, `#<index>#…`, as fixID() does for the old code; dispatch strips
-// that prefix (stripPosition) before looking anything up.
+// position in the message, `#<index>#…`; dispatch strips that prefix (stripPosition)
+// before looking anything up.
 
 import * as d from "discord-api-types/v10";
 

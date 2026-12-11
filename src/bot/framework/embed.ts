@@ -1,8 +1,7 @@
 // Embeds on legacy messages (Msg.embeds).
 //
 // Title, description and field texts are markdown: a string is escaped like md`…`
-// interpolation, a Text (md`…`, raw()) is sent as it is. A port moving an embed that the
-// old code sent raw uses raw() or md to keep it byte-identical. Footer text and author
+// interpolation, a Text (md`…`, raw()) is sent as it is. Footer text and author
 // name are shown without markdown, so they are plain strings, sent verbatim. Mentions in
 // embeds never notify anyone (Discord ignores embeds for pings), so their Texts' pings
 // are not added to the message's allowed_mentions.

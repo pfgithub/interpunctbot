@@ -402,7 +402,7 @@ class TextReplies {
 		if (this.msg.shouldAlert())
 			await this.runtime.discord
 				.react(this.msg.channelId, this.msg.id, fallback)
-				// as Info: a failed reaction doesn't stop the reply
+				// a failed reaction doesn't stop the reply
 				.catch((e: unknown) =>
 					log.warn("text reply: reaction failed", { err: e }),
 				);

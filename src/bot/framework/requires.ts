@@ -185,7 +185,7 @@ async function runnerDenial(
 	}
 }
 
-/** A role in a message, as messages.role(): `@name` if it's mentionable or the bot may mention everyone, else `<@&id>`. */
+/** A role in a message: `@name` if it's mentionable or the bot may mention everyone, else `<@&id>`. */
 export function roleDisplay(
 	guilds: GuildLookup,
 	guildId: string,

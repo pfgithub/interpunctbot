@@ -48,8 +48,8 @@ export type CommandDef<A extends Args> = {
 	requires?: Requires;
 	errorStyle?: ErrorStyle;
 	/**
-	 * `requires`: where the text command checks something else than the slash command today
-	 * (ports keep both until a deliberate, pinned change). `ignoreRest`: words after the
+	 * `requires`: where the text command's requirements differ from the slash command's.
+	 * `ignoreRest`: words after the
 	 * arguments are ignored instead of being a usage error.
 	 */
 	text?:
