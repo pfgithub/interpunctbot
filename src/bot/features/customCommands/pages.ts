@@ -14,7 +14,7 @@ Custom commands let you add your own text commands, like {Code|rules} or {Code|f
 
 {Heading|Set it up}
 1. Add a command: {Command|command add rules Be nice. No spam.}
-2. Anyone can now use it as a text command with your server's prefix, for example {Code|ip!rules}. Custom commands have no slash form.
+2. Anyone can now use it as a text command: your server's prefix, then {Code|rules}. Custom commands have no slash form.
 3. To change a command, remove it with {Command|command remove} and add it again.
 
 {Heading|Commands}
@@ -24,8 +24,8 @@ Custom commands let you add your own text commands, like {Code|rules} or {Code|f
 {LinkSummary|/help/customcommands/quotes}
 
 {Heading|Common problems}
-- "That command is already built into interpunct bot": pick a name that isn't one of {Interpunct}'s commands.
-- "No args.": a custom command replies only when it's used on its own, with nothing after its name.
+- "That command is already built into interpunct bot" → Pick a name that isn't one of {Interpunct}'s commands.
+- "No args." → Use the custom command on its own, with nothing after its name.
 - Mentions in the text are shown but don't ping anyone.
 `,
 	},
@@ -41,7 +41,7 @@ A quote list is a custom command that replies with a random quote from a paste o
 {Heading|Set it up}
 1. Create a paste on pastebin.com with one quote per paragraph (a blank line between quotes). To credit a quote, end it with " - " and the author: {Code|Mathematics is written for mathematicians. - Nicolaus Copernicus}. Example: {Link|https://pastebin.com/NFuKYjUN|pastebin.com/NFuKYjUN}
 2. Add it: {Command|lists add motivation https://pastebin.com/NFuKYjUN}
-3. Use it as a text command: {Code|ip!motivation} (with your server's prefix).
+3. Use it as a text command: your server's prefix, then {Code|motivation}.
 
 {Heading|Using a quote list}
 - {Code|motivation} — a random quote
