@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 
-// Game boards (`games`) aren't tied to a server: a game untouched for 90 days is deleted
-// (src/retention.ts, at startup on shard 0 and then daily). Every interaction refreshes
-// `last_used`; a button on a purged game says it no longer exists.
+// Game boards (`games`) and the framework's persistent components (`elements`) aren't tied
+// to a server: a row untouched for 90 days is deleted (src/retention.ts, at startup on
+// shard 0 and then daily). Every interaction refreshes `last_used`; a button on a purged
+// game says it no longer exists.
 const DAY = 24 * 60 * 60 * 1000;
 const OLD = 900001; // untouched for 91 days: purged at startup
 const RECENT = 900002; // untouched for 89 days: kept
@@ -23,6 +24,21 @@ describe("games retention", () => {
 					Date.now() - 91 * DAY,
 					RECENT,
 					data,
+					Date.now() - 89 * DAY,
+				],
+			);
+			await query(
+				"insert into elements (id, kind, stage, state, last_used) values (?, ?, ?, ?, ?), (?, ?, ?, ?, ?)",
+				[
+					OLD,
+					"X",
+					0,
+					"{}",
+					Date.now() - 91 * DAY,
+					RECENT,
+					"X",
+					0,
+					"{}",
 					Date.now() - 89 * DAY,
 				],
 			);
@@ -52,6 +68,16 @@ describe("games retention", () => {
 		);
 		expect(await lastUsed(OLD)).toBeUndefined();
 		expect(await lastUsed(RECENT)).toBeGreaterThan(0);
+	});
+
+	it("elements unused for 90 days are purged at startup, newer ones are kept", async () => {
+		await t.bot.waitForOutput(
+			/\[elements\] purged 1 elements unused for 90 days/,
+		);
+		const ids = await t.bot.query<{ id: string | number }>(
+			"select id from elements order by id",
+		);
+		expect(ids.map((r) => Number(r.id))).toEqual([RECENT]);
 	});
 
 	it("a button on a purged game says the game no longer exists", async () => {

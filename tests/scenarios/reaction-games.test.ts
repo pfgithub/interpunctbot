@@ -1,11 +1,10 @@
-// Games played with reactions: trivia (opentdb.com, stubbed) and spyfall
+// Games played with reactions: trivia (opentdb.com, stubbed)
 // (join with ➕, start with ✅, roles are DMed).
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { ALL_PERMISSIONS, Perm } from "../harness/fake-discord";
 
-const POST_MSG = "POST /channels/:channel_id/messages";
 const PATCH_MSG = "PATCH /channels/:channel_id/messages/:message_id";
 
 describe("reaction games", () => {
@@ -252,129 +251,6 @@ describe("reaction games", () => {
 					s.guild.id,
 				]),
 			).toEqual([]);
-		});
-	});
-
-	// ---------------------------------------------------------------- spyfall
-
-	describe("spyfall", () => {
-		async function startInvite(s: ReturnType<typeof setup>) {
-			const start = t.discord.mark();
-			t.discord.userSends(s.general, s.alice, "ip!spyfall");
-			const post = await t.discord.waitForBotMessage(s.general, {
-				after: start,
-			});
-			const invite = t.discord.botMessagesIn(s.general).at(-1)!;
-			await t.discord.waitForCall(
-				(c) =>
-					c.route.endsWith("/reactions/:emoji/@me") &&
-					c.params.emoji === "✅",
-				{ after: start },
-			);
-			return { post, invite, start };
-		}
-
-		it("join with ➕, start with ✅: everyone is DMed a role, exactly one is the spy", async () => {
-			const s = setup();
-			const { post, invite } = await startInvite(s);
-			expect(t.discord.redact(post.body.content)).toMatchInlineSnapshot(`
-				"<@<user:alice>> is looking to start a game of **Spyfall**. 3-8 players are needed to play.
-				=== **Players** (1) ===
-				<@<user:alice>>
-				==============
-				React ➕ to join. <@<user:alice>>, React ✅ to start game."
-			`);
-			expect(invite.reactions.map((r) => r.emoji)).toEqual(["➕", "✅"]);
-
-			t.discord.userReacts(invite, s.bob, "➕");
-			t.discord.userReacts(invite, s.carol, "➕");
-			await new Promise((r) => setTimeout(r, 100));
-			// only the starter's ✅ counts
-			t.discord.userReacts(invite, s.bob, "✅");
-			await new Promise((r) => setTimeout(r, 100));
-			expect(invite.deleted).toBe(false);
-			const mark = t.discord.mark();
-			t.discord.userReacts(invite, s.alice, "✅");
-
-			const done = await t.discord.waitForBotMessage(s.general, {
-				after: mark,
-				match: /Started game/,
-			});
-			expect(t.discord.redact(done.body.content)).toMatchInlineSnapshot(`
-				"<@<user:alice>>, <:success:<id>> Started game with <@<user:alice>>
-				<@<user:bob>>
-				<@<user:carol>>"
-			`);
-			expect(invite.deleted).toBe(true);
-
-			const dms = [s.alice, s.bob, s.carol].map((u) => {
-				const ch = t.discord.dmChannelFor(u);
-				return t.discord.botMessagesIn(ch).map((m) => m.content);
-			});
-			for (const d of dms) {
-				expect(d).toHaveLength(1);
-				expect(d[0]).toMatch(
-					/^=== Spyfall ===\nLocation: \*\*.+\*\* \nRole: \*.+\*$/,
-				);
-			}
-			const locations = dms.map(
-				(d) => /Location: \*\*(.+)\*\*/.exec(d[0])![1],
-			);
-			expect(locations.filter((l) => l === "Spy")).toHaveLength(1);
-			expect(new Set(locations.filter((l) => l !== "Spy")).size).toBe(1);
-		});
-
-		it("joins that arrive while the bot is still adding its own reactions count", async () => {
-			// The bot's ✅ is recorded before Discord answers it; players who react in between
-			// must not be lost (the collector used to start only after the answer).
-			t.discord.slowResponses.set(
-				"PUT /channels/:channel_id/messages/:message_id/reactions/:emoji/@me",
-				500,
-			);
-			const s = setup();
-			const { invite } = await startInvite(s);
-			t.discord.userReacts(invite, s.bob, "➕");
-			t.discord.userReacts(invite, s.carol, "➕");
-			await new Promise((r) => setTimeout(r, 700));
-			const mark = t.discord.mark();
-			t.discord.userReacts(invite, s.alice, "✅");
-			const done = await t.discord.waitForBotMessage(s.general, {
-				after: mark,
-			});
-			expect(t.discord.redact(done.body.content)).toMatch(
-				/Started game with <@<user:alice>>\n<@<user:bob>>\n<@<user:carol>>$/,
-			);
-		});
-
-		it("fewer than 3 players", async () => {
-			const s = setup();
-			const { invite } = await startInvite(s);
-			t.discord.userReacts(invite, s.bob, "➕");
-			await new Promise((r) => setTimeout(r, 100));
-			const mark = t.discord.mark();
-			t.discord.userReacts(invite, s.alice, "✅");
-			const done = await t.discord.waitForBotMessage(s.general, {
-				after: mark,
-			});
-			expect(t.discord.redact(done.body.content)).toMatchInlineSnapshot(
-				`"<@<user:alice>>, <:error:<id>> Not enough players to start game. Must have 3-8 players."`,
-			);
-			expect(t.discord.dmChannels.has(s.bob.id)).toBe(false);
-		});
-
-		it("extra words show usage", async () => {
-			const s = setup();
-			const start = t.discord.mark();
-			t.discord.userSends(s.general, s.alice, "ip!spyfall now");
-			const call = await t.discord.waitForBotMessage(s.general, {
-				after: start,
-			});
-			expect(t.discord.redact(call.body.content)).toMatchInlineSnapshot(
-				`"<@<user:alice>>, <:error:<id>> Usage: \`ip!spyfall\` (<https://interpunct.info/help/fun/spyfall>)"`,
-			);
-			expect(
-				t.discord.callsSince(start, (c) => c.route === POST_MSG),
-			).toHaveLength(1);
 		});
 	});
 });

@@ -151,21 +151,4 @@ describe("long timers (60× faster)", () => {
 			`"VOTE: cats are great (Votes: +2, 100%, Voting ended.)"`,
 		);
 	});
-
-	it("spyfall: nobody starts within 5 minutes", async () => {
-		const s = setup();
-		const start = t.discord.mark();
-		t.discord.userSends(s.channel, s.member, "ip!spyfall");
-		await t.discord.waitForBotMessage(s.channel, { after: start });
-		const invite = t.discord.botMessagesIn(s.channel).at(-1)!;
-		const done = await t.discord.waitForBotMessage(s.channel, {
-			after: start + 1,
-			match: /start/,
-			timeout: 10_000,
-		});
-		expect(t.discord.redact(done.body.content)).toMatchInlineSnapshot(
-			`"<@<user:member>>, <:error:<id>> Did not start game."`,
-		);
-		expect(invite.deleted).toBe(true);
-	});
 });

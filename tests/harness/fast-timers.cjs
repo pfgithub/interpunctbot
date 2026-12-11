@@ -1,6 +1,6 @@
 // Preloaded into the bot only when TEST_TIMER_SCALE is set (useBot({ timerScale })).
 // Divides every setTimeout / setInterval delay of 1 s or more by the scale, so
-// minute-long in-bot timers (vote, reaction ranking, spyfall joining) can be
+// minute-long in-bot timers (vote, reaction ranking) can be
 // tested in seconds. Date.now() is NOT scaled, so anything that compares
 // wall-clock times sees the real (short) elapsed time.
 //

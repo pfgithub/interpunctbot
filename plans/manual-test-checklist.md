@@ -29,7 +29,7 @@ Have the second account watch for actual notifications, not just the text.
 - [ ] Tickets: the header pings the ticket creator; the staff ping (`ticket ping @role`) pings the role;
       self-assign (📝) pings as before.
 - [ ] Ordinary command replies still mention the person who ran the command where they used to.
-- [ ] Trivia / spyfall / 2-player game joins ping the players.
+- [ ] Trivia / 2-player game joins ping the players.
 
 ## 3. After a restart (cold caches, cache limits, partials)
 
