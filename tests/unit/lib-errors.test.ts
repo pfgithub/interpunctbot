@@ -20,10 +20,9 @@ describe("ilt", () => {
 		expect(error?.message).toBe("primitive error: text");
 	});
 
-	it("KNOWN BUG: a rejection with null makes ilt itself reject", async () => {
+	it("wraps a rejection with null", async () => {
 		// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- what's tested
-		await expect(ilt(Promise.reject(null), false)).rejects.toThrow(
-			TypeError,
-		);
+		const { error } = await ilt(Promise.reject(null), false);
+		expect(error?.message).toBe("primitive error: null");
 	});
 });
