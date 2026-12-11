@@ -37,12 +37,14 @@ Pins first (`d8682b2`, `506173b`, `c5e1b72`, `1f80ff6`), then three framework co
 - **18** a speedrun time under 1 s printed "500s": the clock format dropped the seconds. Now "0.500s"; exactly zero is still "0s". `uptimeFormat` shares it (its "999 ms → 999s" case is now 0.999s).
 - **19** (G6's) fuzzy role matches said "exact same name": the rewritten `/arg/role/multiple-found` overview ("More than one role matches that") fits both, so the KNOWN BUG test in settings.test.ts passes the right way and is renamed. G6 may still route fuzzy matches to `/arg/role/multiple-found-fuzzy` (kept, same text).
 - **Custom commands could take a framework command's name** (`command add help` after help moved): `customcommands.ts` checks the framework's text names too (`46f50b4`).
-- Subcommands without an explicit route shown as text-only: G7's port fixed this generally (slash forms are keyed by the full name); every slash form left in the old table is keyed by its command's real name (checked against G7's registration snapshot), so I added no second mechanism. My pin `KNOWN BUG: /help shows a subcommand without an explicit route as text-only` (help.test.ts, on `/set prefix`) flips when G7 merges: rename it then.
+- Subcommands without an explicit route shown as text-only: G7's port fixed this generally (slash forms are keyed by the full name); every slash form left in the old table is keyed by its command's real name (checked against the registration snapshot), so I added no second mechanism. My pin (help.test.ts, `/set prefix`) passed the right way after merging G7 and is renamed "/help shows a subcommand's slash form" in the merge commit.
+
+After merging main with G7, `emoji restrict` takes G7's `arg.role({ fuzzy: true })`, as the old command did through the shared role parser (unrestrict stays exact, as before).
 
 ## Framework changes (additive, unit-tested; `plans/framework.md` updated)
 
 - `Feature.docsPages` (web and error pages) registered with the old docs; duplicates refused.
-- `ctx.docs`: `page`, `body`, `commandPath` (framework and old-router names), `toDiscord`. **G7 also added `ctx.docs`** (with `page`/`toDiscord`, for `docsError`); merging both is a union in `context.ts`/`testing.ts`.
+- `ctx.docs`: `page`, `body`, `commandPath` (framework and old-router names), `toDiscord`. G7 added `ctx.docs` too (`page`/`toDiscord`, for `docsError`); the merge of main made it one field with all four methods, and `testCtx({ docs })` takes a `DocsLookup` (G7's form).
 - `Msg.embeds` (Discord's embed JSON). Minimal, for B4 to absorb (orchestrator's B4 note); the only place G11 needs a message shape Msg didn't have.
 - `arg.number`, `arg.emoji`; GuildState keeps custom emoji ids per guild (`hasEmoji`) and exposes `shardOf`.
 - Facade: `typing`, `emoji`, `setEmojiRoles`. A text command's `defer` shows typing.
@@ -58,12 +60,12 @@ Pins first (`d8682b2`, `506173b`, `c5e1b72`, `1f80ff6`), then three framework co
 - `src/edge/policy.ts`: `GET /guilds/:guild/emojis/:emoji`; `tests/harness/fake-discord.ts`: the same route.
 - `nix/module.nix` (StateDirectory without `interpunct/logs`), `nix/tests/vm.nix` (its check), `src/paths.ts` (comment): the dead log-file code. Nothing deletes folders. `nix fmt -- --ci` passes on both files.
 - `messages.ts`: the `logging` and `speedrun` lines of the merge list.
+- `src/bot/features/settings/index.ts` (G7): `/help/configuration` moved into its `docsPages`; `src/commands/settings.ts` deleted (`index.ts` import line).
 - Tests: `error-reports.test.ts` (framework report shape), `slash-commands.test.ts`, `custom-commands` unchanged, settings/dispatcher/framework/message-tools/welcome-goodbye (docs text only).
 
 ## Follow-ups
 
 - **/ping** stays on the old route: its text command `ping` is G10's (`fun/simple.ts`), and a top-level name moves whole. `src/slash/ping.ts` goes with G10.
-- **/help/configuration** (left in `src/commands/settings.ts` by G7) can move into the settings feature's `docsPages` now.
 - The DG renderer writes "here"/"everyone" in docs text with a zero-width space (its @here guard); invisible in Discord, but it is in every reply that quotes docs (e.g. "I need a channel he​re"). Phase 5's Markdown docs or a renderer fix.
 - `src/messages/emoji.ts` (framework-owned) keeps its command texts, now unused except `success`/`failure`; prune with D1.
 - `Database.getLogEnabled/setLogEnabled` stay for log disable/reset. The docs entry suggests one notice for all four log commands (it would drop the stored flag): an owner choice.
@@ -73,4 +75,4 @@ Pins first (`d8682b2`, `506173b`, `c5e1b72`, `1f80ff6`), then three framework co
 
 ## Checks
 
-At every commit: `npm test`, `npm run lint`, `npm run knip`, `npm run format:check` (one commit was folded into the next before pushing because it didn't type-check alone; `data-deletion` failed once under load and passed on rerun, a known flake). Final, after merging `main` at `5df5280` (B3, B2.2): 632 tests on SQLite and on Postgres 16 (local server, `TEST_PG_URL`, with `INTERPUNCT_CACHE_SWEEP_S=1 INTERPUNCT_CACHE_ACTIVE_S=1` as CI).
+At every commit: `npm test`, `npm run lint`, `npm run knip`, `npm run format:check` (one commit was folded into the next before pushing because it didn't type-check alone; `data-deletion` failed once under load and passed on rerun, a known flake). After merging `main` at `5df5280` (B3, B2.2): 632 tests on SQLite and on Postgres 16. Final, after merging `main` at `5c7c06d` (G7, F1): 661 tests (1 skipped) on SQLite, 662 on Postgres 16 (local server, `TEST_PG_URL`, with `INTERPUNCT_CACHE_SWEEP_S=1 INTERPUNCT_CACHE_ACTIVE_S=1` as CI).
