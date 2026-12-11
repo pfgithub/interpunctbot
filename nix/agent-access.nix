@@ -3,9 +3,10 @@
 # Those sessions can only make outbound HTTPS connections (through a proxy that allows
 # WebSocket upgrades), so SSH is carried inside a WebSocket: Caddy serves https://DOMAIN with a
 # Let's Encrypt certificate and hands /<pathPrefix>/ to websockify, which only forwards to this
-# machine's own sshd. The session's client is scripts/agent/ws-proxycommand.mjs. Access is still SSH-key authentication, with the session's own key,
-# listed in `authorizedKeys`. To revoke it, remove it there and redeploy, or just turn the VM off:
-# NixOS rewrites /root/.ssh/authorized_keys on every switch, so edit the option, not the file.
+# machine's own sshd. The session's client is scripts/agent/ws-proxycommand.mjs. Access is
+# still SSH-key authentication, with the session's own key, listed in `authorizedKeys`. To
+# revoke it, remove it there and redeploy, or just turn the VM off: NixOS rewrites
+# /root/.ssh/authorized_keys on every switch, so edit the option, not the file.
 #
 # Root on the machine can read the bot token, and so can a session with this access: turn it
 # on only while it's needed (enable = false and redeploy removes it, key included).

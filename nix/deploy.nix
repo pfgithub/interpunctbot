@@ -4,9 +4,9 @@
 # `interpunct-deploy receive` as root (a forced command with `restrict`: no shell, no
 # port/agent/X11 forwarding, no pty; sudo allows only that command). It reads a .tar.gz of the
 # repository from stdin, builds `.#<flakeAttr>` from it, switches, waits until the bot is
-# healthy (interpunct.service and interpunct-edge.service active and every shard's heartbeat fresh) and otherwise rolls
-# back to the previous system. The log streams back over SSH. The deployed commit is in
-# /var/lib/interpunct-deploy/current-rev, every attempt in .../history.
+# healthy (interpunct.service and interpunct-edge.service active and every shard's heartbeat
+# fresh) and otherwise rolls back to the previous system. The log streams back over SSH. The
+# deployed commit is in /var/lib/interpunct-deploy/current-rev, every attempt in .../history.
 #
 # The key deploys whatever source it is given, and a NixOS configuration can do anything, so
 # it is as powerful as root in effect: keep it only in the `production` GitHub environment

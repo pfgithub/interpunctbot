@@ -30,7 +30,7 @@
         monitoring = ./nix/monitoring.nix;
       };
 
-      # The production host (runbook step 8 switches the VM to it).
+      # The production host (plans/deploy-runbook.md, "Installing a server").
       nixosConfigurations.interpunct = nixpkgs.lib.nixosSystem {
         inherit system;
         specialArgs = { inherit self; };

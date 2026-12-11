@@ -253,7 +253,7 @@ in
 
     services.grafana = {
       enable = true;
-      # Grafana 13 no longer bundles the Prometheus datasource: it is a plugin, normally
+      # Grafana 13 doesn't bundle the Prometheus datasource: it is a plugin, normally
       # downloaded at start ("preinstalled"), which is off here (plugins.preinstall_disabled).
       # Without it every panel says "Datasource prometheus was not found". The Nix-packaged
       # plugin also makes the plugin directory read-only (no installs at runtime).

@@ -84,8 +84,8 @@ buildNpmPackage {
     cp -r ${docs}/generated src/generated
     chmod -R u+w src/content/generated src/generated
   '';
-  # astro build + pagefind; then the link checker over the result (its check of the bot's
-  # source runs in CI, where ../src exists)
+  # astro build + pagefind. The link checker (website/scripts/check-links.mjs) isn't run here:
+  # it also reads the bot's source next to website/, so it runs in CI (npm run website:build).
   npmBuildScript = "build";
   env.ASTRO_TELEMETRY_DISABLED = "1";
 

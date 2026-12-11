@@ -68,8 +68,9 @@ let
     "--allow-fs-read=/var/lib/private/interpunct"
     "--allow-fs-write=/var/lib/private/interpunct"
   ] ++ cfg.extraNodeFlags;
-  # The launcher forks the bot processes; src/launcher.ts doesn't pass this flag on. The bot
-  # processes also get no eval()/new Function() (Postgres; better-sqlite3 would need it).
+  # --allow-child-process: the launcher forks the bot processes (src/launcher.ts doesn't pass
+  # it on to them). No eval()/new Function() for any of them (Postgres; better-sqlite3 would
+  # need it).
   launcherFlags = optional cfg.nodePermission "--allow-child-process"
     ++ [ "--disallow-code-generation-from-strings" ];
 
@@ -260,7 +261,7 @@ in
       type = types.nullOr types.str;
       default = null;
       example = "6G";
-      description = "systemd MemoryMax for the whole service (all shards).";
+      description = "systemd MemoryMax for the whole service (the launcher and every bot process).";
     };
 
     extraNodeFlags = mkOption {
@@ -274,7 +275,7 @@ in
       default = null;
       example = 9400;
       description = ''
-        Prometheus metrics (src/metrics.ts): shard N serves /metrics on
+        Prometheus metrics (src/metrics.ts): bot process N serves /metrics on
         127.0.0.1:(metricsPort + N). null = off. interpunct.monitoring sets it.
       '';
     };
