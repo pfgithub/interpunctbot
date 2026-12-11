@@ -106,29 +106,31 @@ function displayBoard(
 			!inBoard(x + 1, y + 1)
 		)
 			return undefined;
-		const ul = board.points[xyToPtIndex(x, y)];
-		const bl = board.points[xyToPtIndex(x, y + 1)];
-		const br = board.points[xyToPtIndex(x + 1, y + 1)];
+		// initBoard makes every point of the 11 by 14 grid, and every connection a
+		// point has
+		const ul = board.points[xyToPtIndex(x, y)]!;
+		const bl = board.points[xyToPtIndex(x, y + 1)]!;
+		const br = board.points[xyToPtIndex(x + 1, y + 1)]!;
 		const bp1 = ball[0] === x ? "l" : ball[0] === x + 1 ? "r" : "";
 		const bp2 = ball[1] === y ? "u" : ball[1] === y + 1 ? "b" : "";
 		const res: DisplayTile = {
 			up: ul.connections.cb
-				? board.connections[ul.connections.cb.active]
+				? board.connections[ul.connections.cb.active]!
 				: false,
 			left: ul.connections.bc
-				? board.connections[ul.connections.bc.active]
+				? board.connections[ul.connections.bc.active]!
 				: false,
 			diagonbr: ul.connections.cc
-				? board.connections[ul.connections.cc.active]
+				? board.connections[ul.connections.cc.active]!
 				: false,
 			diagonur: bl.connections.ca
-				? board.connections[bl.connections.ca.active]
+				? board.connections[bl.connections.ca.active]!
 				: false,
 			down: br.connections.ab
-				? board.connections[br.connections.ab.active]
+				? board.connections[br.connections.ab.active]!
 				: false,
 			right: br.connections.ba
-				? board.connections[br.connections.ba.active]
+				? board.connections[br.connections.ba.active]!
 				: false,
 			ball: (bp1 && bp2 ? bp2 + bp1 : "") as BallPosition,
 		};
@@ -156,7 +158,7 @@ function displayBoard(
 		})
 		.split("\n");
 	for (const line of [0, res.length - 1]) {
-		res[line] = res[line].substr(0, res[line].length - 3);
+		res[line] = res[line]!.substr(0, res[line]!.length - 3); // a line of the board
 	}
 	const pl = winner ? "<@" + player + "> won." : "<@" + player + ">'s turn";
 	return (
@@ -254,7 +256,7 @@ function availableConnections(
 	let connections = 0;
 	let maxConnections = 0;
 
-	const point = state.board.points[xyToPtIndex(x, y)];
+	const point = state.board.points[xyToPtIndex(x, y)]!; // the ball is on the grid
 	for (const conxn of Object.values(point.connections)) {
 		if (conxn) {
 			maxConnections += 1;
@@ -278,7 +280,7 @@ export const papersoccer = newGame<GameState>({
 	getMoves(state) {
 		const resMoves: MoveSet<GameState> = [];
 		const index = xyToPtIndex(...state.ball);
-		const point = state.board.points[index];
+		const point = state.board.points[index]!; // the ball is on the grid
 
 		for (const [dir, conxn] of Object.entries(point.connections) as [
 			Direction,
@@ -288,7 +290,7 @@ export const papersoccer = newGame<GameState>({
 			if (state.board.connections[conxn.active]) continue;
 			resMoves.push({
 				button: buttonReactions[dir],
-				player: state.players[state.turn],
+				player: state.players[state.turn]!, // turn is 0 or 1, of two players
 				apply: (state) => {
 					const [ofstx, ofsty] = directionToDiff(dir);
 					state.ball[0] += ofstx;
@@ -329,10 +331,11 @@ export const papersoccer = newGame<GameState>({
 		return [
 			"== **Paper Soccer** ==\n" +
 				"⬆️ <@" +
-				state.players[0].id +
+				// setup is given the two players
+				state.players[0]!.id +
 				">, you win by getting the ball to the **top** of the screen.\n" +
 				"⬇️ <@" +
-				state.players[1].id +
+				state.players[1]!.id +
 				">, you win by getting the ball to the **bottom** of the screen.\n" +
 				"You cannot move across a line that has already been drawn.\n" +
 				"If the location you move to already has a line, you get another turn.\n" +
@@ -341,7 +344,7 @@ export const papersoccer = newGame<GameState>({
 				state.board,
 				state.ball,
 				!!state.over,
-				state.players[state.turn].id,
+				state.players[state.turn]!.id,
 				state.turn === 1,
 			),
 		];

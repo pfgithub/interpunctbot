@@ -44,7 +44,7 @@ function happen(state: GOIState, outcomes: Outcomes): void {
 	let pick = Math.random() * weights.reduce((a, b) => a + b, 0);
 	let index = weights.findIndex((w) => (pick -= w) < 0);
 	if (index === -1) index = outcomes.length - 1;
-	const outcome = outcomes[index];
+	const outcome = outcomes[index]!; // goi.json has no empty list of outcomes
 	const msg = typeof outcome === "string" ? outcome : outcome.msg;
 	state.events.push(`${state.event_index++} - ${msg}`);
 	if (state.events.length > 5) state.events.shift();

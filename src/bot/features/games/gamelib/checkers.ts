@@ -314,7 +314,7 @@ function getMoves(state: Checkers): g.MoveSet<Checkers> {
 
 		const movablePieces = getMovablePieces(state);
 		return movablePieces.map((pc) => ({
-			button: tileset.tiles.interaction.pieces[pc.number],
+			button: tileset.tiles.interaction.pieces[pc.number]!, // pieces are numbered 0 to 11
 			player: state.players[st.turn],
 			apply: (state) => {
 				state.status = {
@@ -412,7 +412,7 @@ function getMoves(state: Checkers): g.MoveSet<Checkers> {
 			...movablePieces
 				.filter((mp) => mp.number !== curpiece)
 				.map((pc): g.Move<Checkers> => ({
-					button: tileset.tiles.interaction.pieces[pc.number],
+					button: tileset.tiles.interaction.pieces[pc.number]!, // numbered 0 to 11
 					player: state.players[st.turn],
 					apply: (state) => {
 						state.status = {
@@ -471,10 +471,11 @@ export const checkers = g.newGame<Checkers>({
 			board: g.newBoard<Piece>(8, 8, (x, y) => {
 				const base: Piece =
 					x % 2 !== y % 2 ? { bg: "black" } : { bg: "white" };
-				Object.assign(base, checkerPieces[y][x]);
+				Object.assign(base, checkerPieces[y]![x]); // checkerPieces is 8 by 8
 				return base;
 			}),
-			players: { red: players[0], black: players[1] },
+			// setup is given the two players
+			players: { red: players[0]!, black: players[1]! },
 			status: { s: "selectpiece", turn: "red" },
 		};
 
@@ -511,9 +512,10 @@ export const checkers = g.newGame<Checkers>({
 				if (tile.overlay.type === "ghost")
 					return tileset.tiles[tile.piece!.color].ghost;
 				if (tile.overlay.type === "select")
+					// pieces are numbered 0 to 11
 					return tileset.tiles[tile.piece!.color].pieces[
 						tile.piece!.number
-					];
+					]!;
 				assertNever(tile.overlay);
 			}
 			if (tile.piece) {

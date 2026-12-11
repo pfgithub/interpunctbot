@@ -143,14 +143,15 @@ export const paperSoccer = gamelibGame({
 	title: "Paper Soccer",
 	rules: (state) => [
 		"== **Paper Soccer** ==\n" +
+			// a game has two players, and turn is 0 or 1
 			(state
 				? "⬆️ <@" +
-					state.players[0].id +
+					state.players[0]!.id +
 					"> wins by getting the ball to the **top** of the screen.\n"
 				: "") +
 			(state
 				? "⬇️ <@" +
-					state.players[1].id +
+					state.players[1]!.id +
 					"> wins win by getting the ball to the **bottom** of the screen.\n"
 				: "") +
 			"You cannot move across a line that has already been drawn.\n" +
@@ -158,7 +159,7 @@ export const paperSoccer = gamelibGame({
 			"If you get the ball stuck, your opponent wins." +
 			(state?.over
 				? "\n\nThis game is over. <@" +
-					state.players[state.turn].id +
+					state.players[state.turn]!.id +
 					"> won (" +
 					state.over.reason +
 					")"
@@ -166,10 +167,11 @@ export const paperSoccer = gamelibGame({
 		[],
 	],
 	board(moves, rendered) {
-		if (!moves) return [rendered[1], [[rulesButton()]]];
+		// papersoccer's render returns the rules and the board
+		if (!moves) return [rendered[1]!, [[rulesButton()]]];
 		const ts = papersoccer.buttonReactions;
 		return [
-			rendered[1],
+			rendered[1]!,
 			[
 				[
 					move(moves, ts.aa, "↖"),
@@ -192,7 +194,8 @@ export const paperSoccer = gamelibGame({
 	},
 	giveUp(by, playing) {
 		const s = playing.state;
-		if (s.players[s.turn].id !== by) return err("It's not your turn");
+		// a game has two players, and turn is 0 or 1
+		if (s.players[s.turn]!.id !== by) return err("It's not your turn");
 		// the other player wins
 		s.turn = (s.turn + 1) % s.players.length;
 		s.over = { reason: "Other player gave up" };
@@ -212,15 +215,17 @@ export const ultimateTicTacToe = gamelibGame({
 		[moreHelp("https://interpunct.info/help/fun/ultimatetictactoe")],
 	],
 	board(moves, rendered, playing) {
-		if (!moves) return [rendered[0], [[rulesButton()]]];
+		// render returns the board
+		if (!moves) return [rendered[0]!, [[rulesButton()]]];
 		const ts = uttt.tileset.tiles;
 		const status = playing.state.status;
 		const picking = status.s === "playing" && status.board === "pick";
 		const style = picking ? "primary" : "secondary";
+		// i is 0 to 8, a square of the board
 		const n = (i: number) =>
-			move(moves, ts.buttons[i], String(i + 1), style);
+			move(moves, ts.buttons[i]!, String(i + 1), style);
 		return [
-			rendered[0],
+			rendered[0]!,
 			[
 				[n(0), n(1), n(2)],
 				[n(3), n(4), n(5)],
@@ -255,11 +260,12 @@ export const connectFour = gamelibGame({
 		[],
 	],
 	board(moves, rendered) {
-		if (!moves) return [rendered[0], [[rulesButton()]]];
+		// render returns the board; i is 0 to 6, a column
+		if (!moves) return [rendered[0]!, [[rulesButton()]]];
 		const ts = connect4.tileset.tiles;
-		const n = (i: number) => move(moves, ts.buttons[i], String(i + 1));
+		const n = (i: number) => move(moves, ts.buttons[i]!, String(i + 1));
 		return [
-			rendered[0],
+			rendered[0]!,
 			[
 				[n(0), n(1), n(2), n(3)],
 				[n(4), n(5), n(6)],
@@ -291,11 +297,12 @@ export const checkersGame = gamelibGame({
 		[moreHelp("http://www.darkfish.com/checkers/rules.html")],
 	],
 	board(moves, rendered) {
-		if (!moves) return [rendered[0], [[rulesButton()]]];
+		// render returns the board; i is 0 to 11, a piece
+		if (!moves) return [rendered[0]!, [[rulesButton()]]];
 		const ts = checkers.tileset.tiles.interaction;
-		const piece = (i: number) => move(moves, ts.pieces[i], PIECES[i]);
+		const piece = (i: number) => move(moves, ts.pieces[i]!, PIECES[i]!);
 		return [
-			rendered[0],
+			rendered[0]!,
 			[
 				[
 					move(moves, ts.arrows.ul, "↖"),

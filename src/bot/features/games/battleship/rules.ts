@@ -45,7 +45,8 @@ export function fits(
 	if (Math.abs(dx) + Math.abs(dy) !== 1 || !Number.isInteger(dx + dy))
 		return false;
 	if (!FLEET.includes(ship)) return false;
-	for (let i = 0; i < SHIPS[ship].length; i++) {
+	// ship is one of FLEET, 1 to 5
+	for (let i = 0; i < SHIPS[ship]!.length; i++) {
 		const tile = boardGet(grid, x + dx * i, y + dy * i);
 		if (!tile || (tile.ship && tile.ship !== ship)) return false;
 	}
@@ -64,7 +65,8 @@ export function place(
 	boardForEach(grid, (tile) => {
 		if (tile.ship === ship) tile.ship = 0;
 	});
-	for (let i = 0; i < SHIPS[ship].length; i++)
+	// fits checked that ship is one of FLEET
+	for (let i = 0; i < SHIPS[ship]!.length; i++)
 		boardGet(grid, x + direction[0] * i, y + direction[1] * i)!.ship = ship;
 	return true;
 }
