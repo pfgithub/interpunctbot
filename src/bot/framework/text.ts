@@ -1,9 +1,8 @@
 // Text commands (`ip!name args`): reading the prefix, finding the command (the longest
-// name that matches, over one registry of framework commands and, until D1, the old
-// router's), and running framework commands (runTextCommand). src/dispatcher.ts calls these
+// name that matches), and running it (runTextCommand). src/dispatcher.ts calls these
 // for every message.
 //
-// Answers look like the old router's (Info.ts): a reply in the channel that starts with the
+// Answers look as they always have: a reply in the channel that starts with the
 // author's mention, which pings them (and the bot reacts to their message) only when the
 // reply wouldn't be noticed otherwise; errors follow the guild's `commandErrors` setting.
 
@@ -79,14 +78,14 @@ export function parsePrefix(
 	};
 }
 
-/** A text command in the one registry: a framework command or an old router entry. */
+/** A text command in the registry. */
 export type TextEntry<M> = {
 	/** what usage is counted under (an alias counts as its command) */
 	name: string;
 	run(args: string, msg: M): Promise<UsageResult>;
 };
 
-/** Every text command by name (aliases too), framework and old router alike. */
+/** Every text command by name (aliases too). */
 export class TextRegistry<M> {
 	private readonly entries = new Map<string, TextEntry<M>>();
 	/** longest first among names that share a start: "a b" before "a" */

@@ -1,15 +1,19 @@
 import assert from "assert";
 import { messages, raw, safe, templateGenerator } from "../messages";
-import Info from "./Info";
 import { parseDG } from "./parseDGv2";
 import { permissionText, slashFormOfPlain } from "./slashforms";
 import { nullProto } from "./safekeys";
-import {
-	bot_permissions,
-	commandDocsPath,
-	globalDocs,
-	runner_permissions,
-} from "./NewRouter";
+import { commandDocsPath, globalDocs } from "./NewRouter";
+
+/** How a page is shown in Discord: in the syntax of the form help was asked in. */
+export type DiscordOpts = {
+	/** asked with a slash command: commands show their slash form where they have one */
+	slash: boolean;
+	/** the server's prefix, for text commands ("" in DMs) */
+	prefix: string;
+	/** the bot's mention */
+	atme: string;
+};
 
 const rawhtml = templateGenerator((v: string) => v);
 
@@ -40,7 +44,7 @@ type Args = { raw: string; safe: string }[];
 const commands: {
 	[cmd: string]: {
 		confirm: (args: Args) => never | void;
-		discord?: (args: Args, info: Info) => string;
+		discord?: (args: Args, o: DiscordOpts) => string;
 		md: (args: Args) => string;
 	};
 } = nullProto({
@@ -74,14 +78,12 @@ const commands: {
 		confirm: (args) => {
 			assert.ok(args.length >= 1 && args.length <= 2);
 		},
-		discord: (args, info) => {
+		discord: (args, o) => {
 			// help matches how it was asked for: /help shows the slash form where there is one
-			const slash = info.raw_interaction
-				? slashFormOfPlain(args[0].raw)
-				: undefined;
+			const slash = o.slash ? slashFormOfPlain(args[0].raw) : undefined;
 			if (slash) return "`" + slash.replace(/`/g, "'") + "`";
-			return safe`\`${info.prefix}${
-				/[a-zA-Z]$/.exec(info.prefix) ? " " : ""
+			return safe`\`${o.prefix}${
+				/[a-zA-Z]$/.exec(o.prefix) ? " " : ""
 			}${raw(args[0].safe)}\``;
 		},
 		md: (args) => {
@@ -92,7 +94,7 @@ const commands: {
 		confirm: (args) => {
 			assert.equal(args.length, 0);
 		},
-		discord: (_, info) => info.atme,
+		discord: (_, o) => o.atme,
 		md: () => `@inter·punct`,
 	},
 	Perm: {
@@ -101,17 +103,8 @@ const commands: {
 		// and …
 		confirm: (args) => {
 			assert.equal(args.length, 2);
-			const [permkind, permname] = args;
-			if (permkind.raw !== "runner" && permkind.raw !== "bot")
-				throw new Error("expected runner or bot");
-			if (permkind.raw === "runner") {
-				if (!runner_permissions.includes(permname.raw as any))
-					throw new Error("bad runner permission name");
-			}
-			if (permkind.raw === "bot") {
-				if (!bot_permissions.includes(permname.raw as any))
-					throw new Error("bad bot permission name");
-			}
+			// throws for a kind or name it has no words for
+			permissionText(args[0].raw, args[1].raw);
 		},
 		discord: ([permkind, permname]) =>
 			permissionText(permkind.raw, permname.raw),
@@ -128,12 +121,10 @@ const commands: {
 	},
 	ExampleUserMessage: {
 		confirm: (args) => assert.equal(args.length, 1),
-		discord: (args, info) => {
-			const slash = info.raw_interaction
-				? slashFormOfPlain(args[0].raw)
-				: undefined;
+		discord: (args, o) => {
+			const slash = o.slash ? slashFormOfPlain(args[0].raw) : undefined;
 			if (slash) return `**you**: \`${slash.replace(/`/g, "'")}\``;
-			return `**you**: ${inlineOrBlockQuote(safe(info.prefix) + args[0].safe)}`;
+			return `**you**: ${inlineOrBlockQuote(safe(o.prefix) + args[0].safe)}`;
 		},
 		md: (args) => `**you**: ${inlineOrBlockQuote("ip!" + args[0].safe)}`,
 	},
@@ -164,9 +155,9 @@ const commands: {
 	},
 	Reaction: {
 		confirm: (args) => assert.equal(args.length, 2),
-		discord: (args, info) =>
+		discord: (args, o) =>
 			"[" +
-			commands.Emoji.discord!([args[0]], info) +
+			commands.Emoji.discord!([args[0]], o) +
 			" " +
 			args[1].safe +
 			"] ",
@@ -228,15 +219,15 @@ const commands: {
 		confirm: (args) => {
 			assert.equal(args.length, 1);
 		},
-		discord: (args, info) => {
+		discord: (args, o) => {
 			const docsPath = commandDocsPath(args[0].raw);
 			if (docsPath === undefined)
 				return (
-					"- " + commands.Command.discord!(args, info) + " — Error :("
+					"- " + commands.Command.discord!(args, o) + " — Error :("
 				);
 			return commands.UsageSummary.discord!(
 				[{ raw: docsPath, safe: "never" }],
-				info,
+				o,
 			);
 		},
 		md: (args) => {
@@ -250,14 +241,14 @@ const commands: {
 		confirm: (args) => {
 			assert.equal(args.length, 1);
 		},
-		discord: (args, info) => {
+		discord: (args, o) => {
 			const docs = globalDocs[args[0].raw];
 			if (!docs) return "- " + args[0].safe + " — Error :(";
 			return (
 				"- " +
-				dgToDiscord(docs.summaries.usage, info) +
+				dgToDiscord(docs.summaries.usage, o) +
 				" — " +
-				dgToDiscord(docs.summaries.description, info)
+				dgToDiscord(docs.summaries.description, o)
 			);
 		},
 		md: (args) => {
@@ -280,12 +271,12 @@ const commands: {
 		confirm: (args) => {
 			assert.equal(args.length, 1);
 		},
-		discord: (args, info) => {
+		discord: (args, o) => {
 			const docs = globalDocs[args[0].raw];
 			if (!docs) return "- " + args[0].safe + " — Error :(";
 			return (
 				"- " +
-				dgToDiscord(docs.summaries.title, info) +
+				dgToDiscord(docs.summaries.title, o) +
 				": " +
 				// renderdiscord`{Command|${docs.path.split("/").join(" ")}}` would be nice
 				commands.Command.discord!(
@@ -306,10 +297,10 @@ const commands: {
 									: "help " + docs.path,
 						},
 					],
-					info,
+					o,
 				) +
 				" — " +
-				dgToDiscord(docs.summaries.description, info)
+				dgToDiscord(docs.summaries.description, o)
 			);
 		},
 		md: (args) => {
@@ -341,7 +332,7 @@ const commands: {
 		confirm: (args) => {
 			assert.equal(args.length, 1);
 		},
-		discord: (args, info) => {
+		discord: (args, o) => {
 			const docs = globalDocs[args[0].raw];
 			if (!docs) return "- " + args[0].safe + " — Error :(";
 			return (
@@ -364,7 +355,7 @@ const commands: {
 									: "help " + docs.path,
 						},
 					],
-					info,
+					o,
 				)
 			);
 		},
@@ -418,7 +409,7 @@ export function confirmDocs(text: string): void {
 	});
 }
 
-export function dgToDiscord(text: string, info: Info): string {
+export function dgToDiscord(text: string, o: DiscordOpts): string {
 	const res = parseDG(text, (fn, args) => {
 		if (!fn) return safe(args[0].raw);
 		const cmd = commands[fn];
@@ -426,7 +417,7 @@ export function dgToDiscord(text: string, info: Info): string {
 			return "Uh oh! " + messages.emoji.failure;
 		}
 		if (!cmd.discord) return cmd.md(args);
-		return cmd.discord(args, info);
+		return cmd.discord(args, o);
 	});
 	return res.safe.replace(/\n\n+/g, "\n\n");
 }

@@ -1,8 +1,4 @@
-import * as Discord from "discord.js";
-import { argumentsMessages } from "./src/messages/arguments";
 import { emojiMessages } from "./src/messages/emoji";
-import { failureMessages } from "./src/messages/failure";
-import { funMessages } from "./src/messages/fun";
 
 export function raw(string: TemplateStringsArray | string): { __raw: string } {
 	return { __raw: `${string.toString()}` };
@@ -52,12 +48,8 @@ function humanizelist(
 		.join(", ");
 }
 
-export const orlist = (items: readonly string[], empty?: string): string =>
-	humanizelist(items, "or", empty);
 export const andlist = (items: readonly string[], empty?: string): string =>
 	humanizelist(items, "and", empty);
-const plural = (text: any[] | number): string =>
-	(typeof text === "number" ? text : text.length) === 1 ? "" : "s";
 
 export const safe = templateGenerator((str: string) =>
 	str
@@ -70,14 +62,6 @@ export const safe = templateGenerator((str: string) =>
 );
 
 export const messages = {
-	role: (role: Discord.Role): string => {
-		if (
-			role.mentionable ||
-			role.guild.members.me!.permissions.has("MentionEveryone")
-		)
-			return safe`${`@${role.name}`}`;
-		return role.toString();
-	},
 	nd: (number: number): string =>
 		number +
 		(number > 10 && number < 20 // 12th, 13th, 14th
@@ -89,10 +73,5 @@ export const messages = {
 					: `${number}`.endsWith("3") // 3rd, 23rd
 						? "rd"
 						: "th"),
-	arguments: argumentsMessages,
 	emoji: emojiMessages,
-	failure: failureMessages,
-	fun: funMessages,
 };
-
-export { plural };

@@ -1,6 +1,6 @@
 // Server settings that change how the bot answers: the prefix, the bot manager role, who
 // sees errors, fun. Columns of the guild's row, read and written through Database's cached
-// row, which the framework, the old router and the dispatcher read too.
+// row, which the framework and the dispatcher read too.
 
 import Database from "../../../Database";
 

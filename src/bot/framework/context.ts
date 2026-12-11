@@ -320,7 +320,7 @@ export interface DocsLookup {
 	page(path: string): { usage: string; description: string } | undefined;
 	/** a page's whole text */
 	body(path: string): string | undefined;
-	/** the help page of a text command (framework or old router) by any of its names */
+	/** the help page of a command by its name or any of its text names */
 	commandPath(name: string): string | undefined;
 	toDiscord(dg: string, opts: { slash: boolean; prefix: string }): string;
 }
