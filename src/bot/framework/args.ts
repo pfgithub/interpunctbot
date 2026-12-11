@@ -12,7 +12,6 @@ import { comparePositions } from "./roles";
 import { ownGet } from "../../lib/safekeys";
 
 /** Why an argument didn't parse: a docs page (text) and a short message (slash). */
-/** A value the argument doesn't accept. */
 export class ArgError {
 	constructor(
 		/**
