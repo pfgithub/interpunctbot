@@ -43,10 +43,13 @@ export function helpData(cmd: Command): HelpData {
 	// the docs page describes the text command, if there is one
 	const req = cmd.textNames.length ? cmd.textRequires : cmd.requires;
 	const runner: HelpData["perms"]["runner"] = [];
-	for (const p of req.runner ?? [])
+	for (const p of req.runner ?? []) {
+		// HelpData has no guild-wide Manage Messages; nothing shows these permissions
+		if (p === "manage_messages") continue;
 		runner.push(
 			p === "manage_messages_here" ? "manage_messages_thischannel" : p,
 		);
+	}
 	const bot = req.bot ?? [];
 	return {
 		usage: cmd.docs.usage,
@@ -57,7 +60,7 @@ export function helpData(cmd: Command): HelpData {
 			fun: req.fun,
 			raw_message: req.textOnly,
 			runner,
-			bot: "in" in bot ? bot.perms : bot,
+			bot: "perms" in bot ? bot.perms : bot,
 		},
 	};
 }
