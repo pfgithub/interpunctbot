@@ -1,6 +1,7 @@
-// The guild's settings row (src/Database.ts): changes to a JSON setting (autodelete rules,
-// updateJson) made at the same time all land, and the process cache forgets a guild. Runs
-// on SQLite, or on Postgres with TEST_PG_URL (as the scenarios).
+// The guild's settings row (src/Database.ts): changes to a JSON setting (updateJson, and
+// each feature's update through it: autodelete, custom commands, quickrank, tickets,
+// pinbottom, autoban, welcome) made at the same time all land, and the process cache
+// forgets a guild. Runs on SQLite, or on Postgres with TEST_PG_URL (as the scenarios).
 
 import fs from "node:fs";
 import os from "node:os";
