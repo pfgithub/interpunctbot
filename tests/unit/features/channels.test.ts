@@ -47,6 +47,25 @@ describe("purge", () => {
 		});
 	});
 
+	it("still replies when the progress message can't be deleted", async () => {
+		const base = testCtx({
+			now: NOW,
+			messages: [{ id: idAt(NOW - 1000, 1), pinned: false }],
+		});
+		const ctx = {
+			...base,
+			discord: {
+				...base.discord,
+				deleteMessages: async (c: string, ids: readonly string[]) => {
+					if (ids.includes("1")) throw new Error("Unknown Message");
+					await base.discord.deleteMessages(c, ids);
+				},
+			},
+		};
+		const r = await purge.run(ctx, { count: 1 });
+		expect(r).toMatchObject({ kind: "reply", tone: "success" });
+	});
+
 	it("checks the count first", async () => {
 		const ctx = testCtx({ settings: { getPrefix: async () => "?" } });
 		const error = async (count: number) => {

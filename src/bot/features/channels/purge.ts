@@ -90,7 +90,12 @@ async function run(ctx: Ctx, { count }: { count: number }): Promise<Response> {
 		done = true;
 		clearTimeout(timer);
 	}
-	await ctx.discord.deleteMessages(channel, [progress.id]);
+	// the messages are gone either way: a progress message that can't be deleted is left
+	await ctx.discord
+		.deleteMessages(channel, [progress.id])
+		.catch((e) =>
+			log.warn("purge: deleting the progress message failed", { err: e }),
+		);
 	return reply(
 		raw(
 			`Succesfully deleted ${toDelete.length} messages.` +
