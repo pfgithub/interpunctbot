@@ -496,6 +496,70 @@ describe("panels on the wire", () => {
 			expect(wire(mark)).toMatchSnapshot();
 		});
 
+		it("an editor's buttons as main posted them (GAME|…|PANL|…) work", async () => {
+			const s = setup();
+			const ed = await text(s.general, s.owner, "ip!newpanel");
+			/** the button `name` with the custom_id main gave it */
+			const old = (name: string) => {
+				const m = /^(#.+?#)?E\|PANL\|(\w+)\|(\d+)\|(.*)$/.exec(
+					named(rowsOf(ed), name),
+				);
+				if (!m) throw new Error("not an element id: " + name);
+				return `${m[1] ?? ""}GAME|${m[2]}|PANL|${m[3]}|${m[4]}`;
+			};
+			// the editor's buttons by name, without the stage
+			const shown = () =>
+				buttons(rowsOf(ed)).map((b) =>
+					b.custom_id
+						? elementButton(b.custom_id).replace(/:\d+:/, ":")
+						: b.label,
+				);
+			// a text box
+			const opened = await click(ed, s.owner, old("SET_CONTENT"));
+			expect(opened.type).toBe(9);
+			const typed = await t.discord.waitForInteractionResponse(
+				t.discord.submitModal(
+					s.general,
+					s.owner,
+					opened.data.custom_id,
+					"from an old editor",
+					ed,
+				),
+			);
+			expect(typed.type).toBe(7);
+			// a screen change, then the role modal
+			expect((await click(ed, s.owner, old("EDIT_BUTTONS"))).type).toBe(
+				7,
+			);
+			await click(ed, s.owner, old("ACTION,role"));
+			const roleModal = await click(ed, s.owner, old("SET_ROLE"));
+			expect(roleModal.type).toBe(9);
+			const chosen = await t.discord.waitForInteractionResponse(
+				t.discord.submitLabelledModal(
+					s.general,
+					s.owner,
+					roleModal.data.custom_id,
+					{ role: { type: 6, values: [s.cool.id] } },
+					{ message: ed },
+				),
+			);
+			expect(chosen.type).toBe(7);
+			expect(shown()).toContain("PANL:SHOW_ROLE");
+			// someone else, and the Cancel of main's role and emoji prompts
+			const theirs = await click(ed, s.alice, old("SHOW_ROLE"));
+			expect(t.discord.redact(theirs.data.content)).toBe(
+				"<@&<role:cool>>",
+			);
+			const before = shown();
+			const cancel = await click(
+				ed,
+				s.owner,
+				old("SHOW_ROLE").replace(/SHOW_ROLE$/, "*RELOAD*"),
+			);
+			expect(cancel.type).toBe(7);
+			expect(shown()).toEqual(before);
+		});
+
 		it("editpanel and sendpanel with a panel name open or send it", async () => {
 			const s = setup();
 			const save = (
@@ -849,6 +913,91 @@ describe("panels on the wire", () => {
 			expect(
 				t.discord.callsSince(mark, (c) => c.route.includes("/roles/")),
 			).toEqual([]);
+		});
+
+		it("a role button's sender: Administrator, the owner, role order, forged ids", async () => {
+			const s = setup();
+			const other = t.discord.createGuild();
+			const theirs = other.addRole("theirs");
+			t.discord.deliverGuild(other);
+			// admins and peer share a position: the older role (admins) is the higher
+			const admins = s.guild.addRole("admins", Perm.Administrator);
+			admins.position = 7;
+			const peer = s.guild.addRole("peer");
+			peer.position = 7;
+			const low = s.guild.addRole("low");
+			low.position = 6;
+			const admin = t.discord.makeUser("admin");
+			s.guild.addMember(admin, [admins]);
+			// tell the bot the new positions
+			for (const r of [admins, peer, low])
+				s.guild.setRolePermissions(r, r.permissions);
+			await settle();
+			const msg = t.discord.userSends(s.general, s.alice, "hi");
+			const mark = t.discord.mark();
+			const answers: string[] = [];
+			for (const [role, sender] of [
+				[low, admin], // Administrator without Manage Roles of its own
+				[peer, admin], // a tie on position, below by age
+				[admins, admin], // the sender's own highest role
+				[s.high, admin], // above the sender
+				[s.high, s.owner], // the owner may, the bot can't
+				[s.mods, s.mod], // the sender's own highest role
+				[s.cool, s.alice], // no Manage Roles
+			] as const) {
+				const r = await click(
+					msg,
+					s.alice,
+					`#0#GRANTROLE|${role.id}|${sender.id}`,
+				);
+				answers.push(
+					`${role.name} by ${sender.username}: ${t.discord.redact(r.data.content)}`,
+				);
+			}
+			// forged: another server's role, @everyone, a role id with no sender part
+			for (const id of [
+				`#0#GRANTROLE|${theirs.id}|${s.owner.id}`,
+				`#0#GRANTROLE|${s.guild.id}|${s.owner.id}`,
+				`#0#GRANTROLE|${s.cool.id}|${s.owner.id}|x`,
+			]) {
+				const r = await click(msg, s.alice, id);
+				answers.push(t.discord.redact(r.data.content));
+			}
+			expect(answers).toMatchInlineSnapshot(`
+				[
+				  "low by admin: <:success:<id>> Given role <@&<role:low>>. Press the button again to undo.",
+				  "peer by admin: <:success:<id>> Given role <@&<role:peer>>. Press the button again to undo.",
+				  "admins by admin: <:failure:<id>> This button can't give <@&<role:admins>> any more: the member who posted it can no longer give that role.",
+				  "high by admin: <:failure:<id>> This button can't give <@&<role:high>> any more: the member who posted it can no longer give that role.",
+				  "high by owner: <:failure:<id>> I can't give <@&<role:high>>: I need Manage Roles, and my highest role must be above it.",
+				  "mods by mod: <:failure:<id>> This button can't give <@&<role:mods>> any more: the member who posted it can no longer give that role.",
+				  "cool by alice: <:failure:<id>> This button can't give <@&<role:cool>> any more: the member who posted it can no longer give that role.",
+				  "<:failure:<id>> There was an error giving you the role <@&<role:theirs>>",
+				  "<:failure:<id>> There was an error giving you the role <@&<guild:test guild>>",
+				  "<:error:<id>> This button is no longer active.",
+				]
+			`);
+			// one PUT per role given, no reason, nothing else
+			expect(
+				t.discord
+					.callsSince(mark, (c) => c.route.includes("/members/"))
+					.map(
+						(c) =>
+							`${c.method} ${t.discord.redact(c.path)} ${c.auditLogReason ?? "(no reason)"}`,
+					),
+			).toMatchInlineSnapshot(`
+				[
+				  "GET /guilds/<guild:test guild>/members/<user:admin> (no reason)",
+				  "PUT /guilds/<guild:test guild>/members/<user:alice>/roles/<role:low> (no reason)",
+				  "GET /guilds/<guild:test guild>/members/<user:admin> (no reason)",
+				  "PUT /guilds/<guild:test guild>/members/<user:alice>/roles/<role:peer> (no reason)",
+				  "GET /guilds/<guild:test guild>/members/<user:admin> (no reason)",
+				  "GET /guilds/<guild:test guild>/members/<user:admin> (no reason)",
+				  "GET /guilds/<guild:test guild>/members/<user:owner> (no reason)",
+				  "GET /guilds/<guild:test guild>/members/<user:mod> (no reason)",
+				  "GET /guilds/<guild:test guild>/members/<user:alice> (no reason)",
+				]
+			`);
 		});
 
 		it("role buttons posted before senders were stored keep working", async () => {
