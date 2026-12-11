@@ -360,7 +360,7 @@ describe("buttons & panels", () => {
 				    {
 				      "components": [
 				        {
-				          "custom_id": "#n#GRANTROLE|<role:cool>",
+				          "custom_id": "#n#GRANTROLE|<role:cool>|<user:owner>",
 				          "label": "Be Cool",
 				          "style": 1,
 				          "type": 2,
@@ -465,7 +465,7 @@ describe("buttons & panels", () => {
 				rows[0].components[0].custom_id!,
 			);
 			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(
-				`"<:failure:<id>> There was an error giving you the role <@&<role:cool>>"`,
+				`"<:failure:<id>> I can't give <@&<role:cool>>: I need Manage Roles, and my highest role must be above it."`,
 			);
 		});
 	});
@@ -683,7 +683,7 @@ describe("buttons & panels", () => {
 			`);
 			const grant = buttons(r.data.components)[0].custom_id!;
 			expect(t.discord.redact(grant)).toMatch(
-				/^#\w+#GRANTROLE\|<role:cool>$/,
+				/^#\w+#GRANTROLE\|<role:cool>\|<user:owner>$/,
 			);
 
 			// anyone can use the sent panel

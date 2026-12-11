@@ -89,7 +89,7 @@ const grantrolebtn = command({
 					button({
 						label: name.trim() || "​",
 						style: "primary",
-						customId: grantRole.id(role.id),
+						customId: grantRole.id(role.id, ctx.user.id),
 					}),
 				],
 			],

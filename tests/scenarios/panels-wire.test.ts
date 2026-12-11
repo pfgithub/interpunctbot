@@ -654,24 +654,67 @@ describe("panels on the wire", () => {
 			expect(wire(mark)).toMatchSnapshot();
 		});
 
-		it("KNOWN BUG: a role button still gives the role after its sender may no longer", async () => {
+		it("a role button stops giving the role once its sender may no longer", async () => {
 			const s = setup();
 			const msg = await text(
 				s.general,
 				s.mod,
 				`ip!grantrolebtn Cool <@&${s.cool.id}>`,
 			);
+			const id = buttons(rowsOf(msg))[0].custom_id!;
+			expect(t.discord.redact(id)).toMatch(
+				/^#\w+#GRANTROLE\|<role:cool>\|<user:mod>$/,
+			);
+			const given = await click(msg, s.alice, id);
+			expect(t.discord.redact(given.data.content)).toBe(
+				"<:success:<id>> Given role <@&<role:cool>>. Press the button again to undo.",
+			);
 			s.guild.setRolePermissions(s.mods, Perm.ManageGuild);
 			await settle();
-			const r = await click(
+			const refused = await click(msg, s.alice, id);
+			expect(t.discord.redact(refused.data.content)).toBe(
+				"<:failure:<id>> This button can't give <@&<role:cool>> any more: the member who posted it can no longer give that role.",
+			);
+			// taking the role away is refused too
+			expect(s.guild.members.get(s.alice.id)!.roles).toContain(s.cool.id);
+		});
+
+		it("a role button whose sender left, or that the bot can't give, says why", async () => {
+			const s = setup();
+			const msg = await text(
+				s.general,
+				s.mod,
+				`ip!grantrolebtn Cool <@&${s.cool.id}>`,
+			);
+			const id = buttons(rowsOf(msg))[0].custom_id!;
+			const mark = t.discord.mark();
+			s.guild.setRolePermissions(s.botRole, 0n);
+			await settle();
+			await click(msg, s.alice, id);
+			t.discord.memberLeaves(s.guild, s.mod);
+			await settle();
+			await click(msg, s.alice, id);
+			// a forged sender: someone who isn't a member here
+			const stranger = t.discord.makeUser("stranger");
+			await click(
 				msg,
 				s.alice,
-				buttons(rowsOf(msg))[0].custom_id!,
+				`#0#GRANTROLE|${s.cool.id}|${stranger.id}`,
 			);
-			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(
-				`"<:success:<id>> Given role <@&<role:cool>>. Press the button again to undo."`,
+			await click(msg, s.alice, `#0#GRANTROLE|${s.cool.id}|x`);
+			expect(wire(mark)).toMatchSnapshot();
+			expect(
+				t.discord.callsSince(mark, (c) => c.route.includes("/roles/")),
+			).toEqual([]);
+		});
+
+		it("role buttons posted before senders were stored keep working", async () => {
+			const s = setup();
+			const msg = t.discord.userSends(s.general, s.alice, "hi");
+			const r = await click(msg, s.alice, `#0#GRANTROLE|${s.cool.id}`);
+			expect(t.discord.redact(r.data.content)).toBe(
+				"<:success:<id>> Given role <@&<role:cool>>. Press the button again to undo.",
 			);
-			expect(s.guild.members.get(s.alice.id)!.roles).toContain(s.cool.id);
 		});
 
 		it("forged role ids, and taking a role away when the bot can't", async () => {

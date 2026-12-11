@@ -2,6 +2,7 @@
 // saved. Its role buttons are checked when it is sent (or previewed): the role must exist
 // here, and both the sender and the bot must be able to give it.
 
+import { grantRole } from "./buttons";
 import {
 	canManageRole,
 	raw,
@@ -116,7 +117,7 @@ export function panelMessage(
 				if (problem && mode === "send") return { error: problem };
 				if (problem) action = { kind: "show_error", message: problem };
 			}
-			out.push(panelButton(btn, action));
+			out.push(panelButton(btn, action, ctx.user.id));
 		}
 		rows.push(out);
 	}
@@ -125,7 +126,12 @@ export function panelMessage(
 	};
 }
 
-function panelButton(btn: PanelButton, action: ButtonAction): Button<never> {
+/** `sender`: who sends the panel, whom its role buttons check on every press */
+function panelButton(
+	btn: PanelButton,
+	action: ButtonAction,
+	sender: string,
+): Button<never> {
 	const common = {
 		type: "button" as const,
 		label: btn.label || "​",
@@ -147,7 +153,8 @@ function panelButton(btn: PanelButton, action: ButtonAction): Button<never> {
 		style: STYLES[btn.color],
 		customId:
 			action.kind === "role"
-				? "GRANTROLE|" + action.role_id
+				? // checked by roleProblem: a role of this server
+					grantRole.id(action.role_id!, sender)
 				: action.kind === "nothing"
 					? "NONE"
 					: action.kind === "show_error"
