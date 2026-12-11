@@ -38,14 +38,20 @@ function mergePings(a: Pings, b: Pings): Pings {
 }
 
 /**
- * The bot's original escaping, for texts that must stay as they were (role names in
- * permission and argument errors, docs pages). It escapes `]` only before a `"` (a typo
- * in the pattern, kept so those texts don't change) and breaks up "everyone" and "here"
- * with a zero-width space.
+ * The bot's original markdown escaping, for docs text (src/docs/dg.ts). It escapes `]`
+ * only before a `"` (a typo in the pattern, kept so those texts don't change).
+ */
+export function escapeDocsText(text: string): string {
+	return text.replace(/(\*|_|`|~|\\|<|>|\[|\]"|'|\(|\)|:)/g, "\\$1");
+}
+
+/**
+ * escapeDocsText, for texts that must stay as they were (role names in permission and
+ * argument errors, names members chose), which also breaks up "everyone" and "here" with
+ * a zero-width space.
  */
 export function escapeLikeOldRouter(text: string): string {
-	return text
-		.replace(/(\*|_|`|~|\\|<|>|\[|\]"|'|\(|\)|:)/g, "\\$1")
+	return escapeDocsText(text)
 		.replace(/everyone/g, "every\u200bone")
 		.replace(/here/g, "he\u200bre");
 }

@@ -552,19 +552,19 @@ describe("message tools & info commands", () => {
 			expect(replies).toMatchInlineSnapshot(`
 				[
 				  "<@<user:owner>>, <:error:<id>> Usage: \`ip!editmsg <message link>\`
-				I need a link to a message he​re. Right-click the message, pick Copy Message Link, and paste it.
+				I need a link to a message here. Right-click the message, pick Copy Message Link, and paste it.
 
 				More info\\: - Message links: \`ip!help /arg/message\` — Give a message by its link.
 				> Command Help: <https://interpunct.info/help/editmsg>
 				> Error Details: <https://interpunct.info/arg/message/not-found>",
 				  "<@<user:owner>>, <:error:<id>> Usage: \`ip!editmsg <message link>\`
-				I need a link to a message he​re. Right-click the message, pick Copy Message Link, and paste it.
+				I need a link to a message here. Right-click the message, pick Copy Message Link, and paste it.
 
 				More info\\: - Message links: \`ip!help /arg/message\` — Give a message by its link.
 				> Command Help: <https://interpunct.info/help/editmsg>
 				> Error Details: <https://interpunct.info/arg/message/not-found>",
 				  "<@<user:owner>>, <:error:<id>> Usage: \`ip!editmsg <message link>\`
-				I need a link to a message he​re. Right-click the message, pick Copy Message Link, and paste it.
+				I need a link to a message here. Right-click the message, pick Copy Message Link, and paste it.
 
 				More info\\: - Message links: \`ip!help /arg/message\` — Give a message by its link.
 				> Command Help: <https://interpunct.info/help/editmsg>
@@ -790,7 +790,7 @@ describe("message tools & info commands", () => {
 			expect(replies).toMatchInlineSnapshot(`
 				[
 				  "<:error:<id>> Usage: \`/msgs edit message_link:<message link>\`
-				I need a link to a message he​re. Right-click the message, pick Copy Message Link, and paste it.
+				I need a link to a message here. Right-click the message, pick Copy Message Link, and paste it.
 
 				More info\\: - Message links: \`/help command:/arg/message\` — Give a message by its link.
 				> Command Help: <https://interpunct.info/help/editmsg>

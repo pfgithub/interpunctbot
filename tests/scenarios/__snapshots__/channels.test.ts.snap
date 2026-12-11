@@ -9,7 +9,7 @@ exports[`channel management > purge: more > the count must be a whole number > i
 exports[`channel management > purge: more > the count must be a whole number > ip!purge 1`] = `
 [
   "<@<user:owner>>, <:error:<id>> Usage: \`ip!purge <message count>\`
-I need a number he​re, written with digits, like 25.
+I need a number here, written with digits, like 25.
 
 More info\\: - Numbers: \`ip!help /arg/number\` — Give a number, like 25.
 > Command Help: <https://interpunct.info/help/channels/purge>
@@ -26,7 +26,7 @@ exports[`channel management > purge: more > the count must be a whole number > i
 exports[`channel management > purge: more > the count must be a whole number > ip!purge 3 4 1`] = `
 [
   "<@<user:owner>>, <:error:<id>> Usage: \`ip!purge <message count>\`
-Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept. In the text form, your command message is one of them. Messages older than about two weeks are deleted one at a time, which is slower; <@<user:bot>> shows a progress message meanwhile. <@<user:bot>> needs Manage Messages in the channel.
+Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.
 > Command Help: <https://interpunct.info/help/channels/purge>
 > Error Details: <https://interpunct.info/help/channels/purge>",
 ]
@@ -35,7 +35,7 @@ Delete the last messages in this channel, skipping pinned ones. Pinned messages 
 exports[`channel management > purge: more > the count must be a whole number > ip!purge many 1`] = `
 [
   "<@<user:owner>>, <:error:<id>> Usage: \`ip!purge <message count>\`
-I need a number he​re, written with digits, like 25.
+I need a number here, written with digits, like 25.
 
 More info\\: - Numbers: \`ip!help /arg/number\` — Give a number, like 25.
 > Command Help: <https://interpunct.info/help/channels/purge>
@@ -146,9 +146,7 @@ exports[`channel management > removed and renamed commands > each notice > ip!se
 exports[`channel management > removed and renamed commands > each notice > ip!settings prefix ! 1`] = `
 [
   "<@<user:member>>, <:error:<id>> Usage: \`ip!settings prefix\`
-depricated
-> Command Help: <https://interpunct.info/help/depricated/settings/prefix>
-> Error Details: <https://interpunct.info/help/depricated/settings/prefix>",
+depricated",
 ]
 `;
 
@@ -163,9 +161,7 @@ exports[`channel management > removed and renamed commands > help pages > ip!hel
   "<@<user:member>>,  == **channels spacing** ==
 Usage\\: \`ip!channels spacing\`
 
-removed
-
-**Full Help**: <https://interpunct.info/help/removed/channels-spacing?syntax=text>",
+removed",
 ]
 `;
 
@@ -174,9 +170,7 @@ exports[`channel management > removed and renamed commands > help pages > ip!hel
   "<@<user:member>>,  == **listroles** ==
 Usage\\: \`ip!listroles\`
 
-removed
-
-**Full Help**: <https://interpunct.info/help/removed/listroles?syntax=text>",
+removed",
 ]
 `;
 
@@ -186,7 +180,13 @@ exports[`channel management > removed and renamed commands > help pages > ip!hel
 Usage\\: \`ip!spoiler [text]\`
 Permissions\\: inter·punct needs Manage Messages.
 
-Post an image or file as a spoiler. The slash form posts your file as a spoiler. In the text form, attach one file to your command and add text if you like\\: <@<user:bot>> deletes your message and posts "@you sent a spoiler\\:" with your text and the file both hidden as spoilers. The text form needs <@<user:bot>> to have Manage Messages in the channel.
+Post an image or file as a spoiler.
+
+- With the slash command, pick the file\\: <@<user:bot>> posts it as a spoiler.
+- In the text form, attach one file to your command and add text if you like. <@<user:bot>> deletes your message and posts "@you sent a spoiler\\:" with your text and the file, both hidden as spoilers. It needs Manage Messages in the channel for this.
+
+**you**: /spoiler image\\:cat.png
+**inter·punct** [BOT]: Spoiler \\(with the file SPOILER\\_cat.png\\)
 
 **you**: ip!spoiler secret
 **inter·punct** [BOT]: @you, <:failure:<id>> Attach an image.
@@ -198,7 +198,7 @@ Post an image or file as a spoiler. The slash form posts your file as a spoiler.
 exports[`channel management > slowmode: more > argument errors 1`] = `
 [
   "<@<user:owner>>, <:error:<id>> Usage: \`ip!slowmode set <channel> <duration>\`
-I need a length of time he​re, like 10s, 5m or 1h.
+I need a length of time here, like 10s, 5m or 1h.
 
 More info\\: - Times: \`ip!help /arg/duration\` — Give a length of time, like 10s, 5m or 1h 30m.
 > Command Help: <https://interpunct.info/help/channels/slowmode/set>
@@ -209,7 +209,7 @@ More info\\: - Times: \`ip!help /arg/duration\` — Give a length of time, like 
 exports[`channel management > slowmode: more > argument errors 2`] = `
 [
   "<@<user:owner>>, <:error:<id>> Usage: \`ip!slowmode set <channel> <duration>\`
-I need a length of time he​re, like 10s, 5m or 1h.
+I need a length of time here, like 10s, 5m or 1h.
 
 More info\\: - Times: \`ip!help /arg/duration\` — Give a length of time, like 10s, 5m or 1h 30m.
 > Command Help: <https://interpunct.info/help/channels/slowmode/set>
@@ -220,7 +220,7 @@ More info\\: - Times: \`ip!help /arg/duration\` — Give a length of time, like 
 exports[`channel management > slowmode: more > argument errors 3`] = `
 [
   "<@<user:owner>>, <:error:<id>> Usage: \`ip!slowmode set <channel> <duration>\`
-I need a channel he​re. Type # and pick the channel, or use its ID.
+I need a channel here. Type # and pick the channel, or use its ID.
 
 More info\\: - Channels: \`ip!help /arg/channel\` — Give a channel by mentioning it or by its ID.
 > Command Help: <https://interpunct.info/help/channels/slowmode/set>

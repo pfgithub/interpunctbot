@@ -81,19 +81,24 @@ const botPages = JSON.parse(
 	readFileSync(path.join(here, "../src/generated/bot-pages.json"), "utf-8"),
 );
 for (const p of botPages) check(p, "bot-pages.json");
+// hidden pages: help in Discord shows them without a link, so nothing may link to them
+const hiddenPages = JSON.parse(
+	readFileSync(
+		path.join(here, "../src/generated/hidden-pages.json"),
+		"utf-8",
+	),
+);
 
 // 4. interpunct.info URLs and docs paths written in the bot's source
 const stripComments = (s) =>
 	s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
 const sources = [
-	...walk(path.join(repo, "src")).filter(
-		(f) => /\.ts$/.test(f) && !f.includes(`${path.sep}docs${path.sep}`),
-	),
+	...walk(path.join(repo, "src")).filter((f) => /\.ts$/.test(f)),
 	path.join(repo, "index.ts"),
 ];
 // docs-path-shaped strings that aren't links, or known gaps outside the docs work (none now)
 const NOT_LINKS = new Set([]);
-const pages = new Set(botPages);
+const pages = new Set([...botPages, ...hiddenPages]);
 for (const file of sources) {
 	const src = stripComments(readFileSync(file, "utf-8"));
 	const rel = path.relative(repo, file);

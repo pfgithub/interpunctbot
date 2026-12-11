@@ -12,11 +12,15 @@ export const invitationCommand = command({
 		usage: "ticket invitation {Required|message link}",
 		description: "Set the message that members react to to open a ticket.",
 		extendedDescription:
-			'Any reaction on the invitation message opens a ticket for the member who reacted; {Interpunct} removes their reaction. If nobody has reacted yet, {Interpunct} copies the first reaction so members have one to click (and opens a ticket for whoever added it). In the invitation\'s channel {Interpunct} needs Read Message History, Add Reactions and Manage Messages; it also needs Manage Channels in the ticket category. For a button instead of a reaction, use {Command|createticketbtn}.\n\n{Heading|Common problems}\n- "I could not find the message you linked…" → Give {Interpunct} View Channel and Read Message History in that channel.\n- "In order for me to remove reactions…" → Give {Interpunct} Manage Messages in that channel.',
+			'Any reaction on the invitation message opens a ticket for the member who reacted, and {Interpunct} removes their reaction. If nobody has reacted yet, {Interpunct} copies the first reaction so members have one to click (and opens a ticket for whoever added it). For a button instead of a reaction, use {Command|createticketbtn}.\n\n{Interpunct} needs:\n- Read Message History, Add Reactions and Manage Messages in the invitation\'s channel\n- Manage Channels in the ticket category\n\n{Heading|Common problems}\n- "I could not find the message you linked…" → Give {Interpunct} View Channel and Read Message History in that channel.\n- "In order for me to remove reactions…" → Give {Interpunct} Manage Messages in that channel.\n- "In order for me to add reactions…" → Give {Interpunct} Add Reactions in that channel.\n- "In order for me to be able to open and close tickets…" → In {Interpunct}\'s overwrite on the ticket category, turn on Manage Channels.\n- "The message you linked is on a different server…" → Link a message from this server.',
 		examples: [
 			{
 				in: "ticket invitation https://discord.com/channels/…",
 				out: "{Emoji|success} The ticket invitation message is set!\nReact to the invitation message to pick the reaction. (then the next setup step)",
+			},
+			{
+				in: "ticket invitation not a link",
+				out: "{Emoji|failure} Right click/tap and hold the message you want to use as an invitation message and select Copy Message Link. Then use it {Command|ticket invitation PASTE}",
 			},
 		],
 	},

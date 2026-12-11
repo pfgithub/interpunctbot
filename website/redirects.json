@@ -21,5 +21,6 @@
 	"/logging": "/help/log/",
 	"/command-cannot-be-used-in-pms": "/errors/pms/",
 	"/command-must-use-pms": "/help/",
-	"/help/test/createticketbtn": "/help/ticket/createticketbtn/"
+	"/help/test/createticketbtn": "/help/ticket/createticketbtn/",
+	"/help/test/calculator": "/help/fun/calculator/"
 }

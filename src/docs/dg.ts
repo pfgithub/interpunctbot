@@ -1,5 +1,9 @@
 import assert from "assert";
-import { escapeLikeOldRouter as safe } from "../bot/framework/markup";
+// Docs text has no zero-width space in "everyone" and "here": every message the bot sends
+// lists who it may ping in allowed_mentions (src/bot/framework/message.ts wireMentions),
+// so "@everyone" in a docs page can't notify anyone, and the website and top.gg text
+// are never sent to Discord.
+import { escapeDocsText as safe } from "../bot/framework/markup";
 import { parseDG } from "./parseDG";
 import { permissionText, slashFormOfPlain } from "./slashforms";
 import { nullProto } from "../safekeys";
@@ -138,7 +142,7 @@ const commands: {
 	},
 	Role: {
 		confirm: (args) => assert.equal(args.length, 1),
-		md: (args) => "@​" + args[0].safe, // OK because everyone => every[ZWSP]one
+		md: (args) => "@" + args[0].safe,
 	},
 	Channel: {
 		confirm: (args) => assert.equal(args.length, 1),

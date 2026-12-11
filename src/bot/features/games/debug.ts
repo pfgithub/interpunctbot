@@ -21,6 +21,7 @@ const OLD_DOCS = (path: string, name: string) => ({
 	usage: name,
 	description: name,
 	examples: [],
+	hidden: true as const,
 });
 
 export const spooky: Command = command({

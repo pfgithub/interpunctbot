@@ -29,10 +29,10 @@ export const helpPages: DocsPage[] = [
 		"Help",
 		"Every inter·punct command, by topic",
 		`{Title|inter·punct help}
-{Interpunct} helps you run a Discord server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Just added the bot? Start with {LinkDocs|/help/start}.
+{Interpunct} helps you run a Discord server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Just added {Interpunct}? Start with {LinkDocs|/help/start}.
 
 {Heading|Set up your server}
-- {LinkDocs|/help/configuration}: the text command prefix, who can manage the bot, who sees error messages, turning fun commands off
+- {LinkDocs|/help/configuration}: the text command prefix, who can manage {Interpunct}, who sees error messages, turning fun commands off
 - {LinkDocs|/help/messages}: post a message when someone joins or leaves
 - {LinkDocs|/help/ticket}: let members open a private channel to talk to your staff
 - {LinkDocs|/help/buttons}: buttons that give members a role, and panels of buttons
@@ -56,24 +56,28 @@ export const helpPages: DocsPage[] = [
 		"Add inter·punct to your server and run your first command",
 		`{Title|Getting started}
 
-{Heading|Add the bot}
+{Heading|Add inter·punct}
 Add {Interpunct} with the invite link: {Link|https://interpunct.info/invite}. You need Manage Server on the server you add it to.
 
-The invite only asks to see channels and send messages. Some features need more: give {Interpunct} those permissions when you set the feature up (in Server Settings → Roles, or in a channel's permissions).
+The invite only asks to see channels and send messages. Some features need more. When you set up a feature, give {Interpunct} its permissions in Server Settings → Roles, or in a channel's permissions:
 - Autodelete and {Command|purge}: Manage Messages in the channel.
 - Tickets: Manage Channels, plus Add Reactions and Manage Messages in the channel with the invitation message.
 - Quickrank and role buttons: Manage Roles, and {Interpunct}'s highest role must be above the roles it gives.
 - {Command|slowmode set}: Manage Channels.
-- Autoban: Ban Members, and {Interpunct}'s highest role must be above the members it bans.
+- Autoban: Ban Members, and {Interpunct}'s highest role must be above the roles of the members it bans.
 - {Command|emoji restrict}: Manage Expressions.
 
 {Heading|Run a command}
 Type {Code|/} in a channel and pick a command from the list, for example {Command|help}.
 
-Many commands also work as text commands: type {Code|ip!} and the command, like {Code|ip!help}. Some commands only exist as text commands; their help pages say so. To change the {Code|ip!} prefix, use {Command|set prefix}. If you forget your prefix, mention the bot instead of typing it: {Code|@inter·punct set prefix ip!}
+Many commands also work as text commands: type {Code|ip!} and the command, like {Code|ip!help}. Some commands only exist as text commands; their help pages say so. To change the {Code|ip!} prefix, use {Command|set prefix}. If you forget your prefix, mention {Interpunct} instead of typing it: {Code|@inter·punct set prefix ip!}
 
 {Heading|Who can change settings}
-Commands that change the bot's settings need Manage Server, or the bot manager role ({Command|set managebotrole}). Each command's help page says what it needs.
+Commands that change {Interpunct}'s settings need Manage Server, or the bot manager role ({Command|set managebotrole}). Each command's help page says what it needs.
+
+{Heading|Get help}
+{CmdSummary|diagnose}
+Ask on the support server: {Link|https://interpunct.info/support}
 
 {Heading|Turn things off}
 - Fun commands and games are on by default. Turn them off with {Command|fun}.
@@ -243,9 +247,9 @@ Many new commands, and better versions of old ones. If something is confusing, a
 		"Permissions",
 		"Fixing missing permissions and role order",
 		`{Title|Permissions}
-Some commands need you, {Interpunct}, or both to have a permission. Server admins give permissions in Server Settings → Roles, or for one channel in the channel's settings → Permissions. Commands that change the bot's settings also work for members with the bot manager role ({Command|set managebotrole}).
+Some commands need you, {Interpunct}, or both to have a permission. Server admins give permissions in Server Settings → Roles, or for one channel in the channel's settings → Permissions. Commands that change {Interpunct}'s settings also work for members with the bot manager role ({Command|set managebotrole}).
 
-To give or remove a role, the role must also be below the highest role of whoever gives it: below your highest role for you, and below {Interpunct}'s highest role for the bot. Drag roles in Server Settings → Roles to change their order.
+To give or remove a role, the role must also be below the highest role of whoever gives it: below your highest role for you, and below {Interpunct}'s highest role for {Interpunct}. Drag roles in Server Settings → Roles to change their order.
 
 {LinkSummary|/errors/perm/manage-roles}
 {LinkSummary|/errors/theirperms/manage-roles/not-high-enough}

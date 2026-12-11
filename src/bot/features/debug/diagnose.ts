@@ -7,9 +7,17 @@ export const diagnose = command({
 	name: "diagnose",
 	text: false,
 	docs: {
-		page: false,
+		path: "/help/diagnose",
+		usage: "diagnose",
 		description:
-			"Show this server's ID and where to get help with inter·punct's setup. The reply is visible to everyone in the channel. If the server has autodelete rules or tickets, it points to where to get help with them. Anyone can use it.",
+			"Show this server's ID and where to get help with inter·punct's setup.",
+		extendedDescription:
+			"Anyone can use it, and everyone in the channel sees the reply. If the server has autodelete rules or tickets, the reply also says where to get help with them. Give the server ID when you ask for help on the support server. There is no text form.",
+		examples: [
+			{
+				custom: "{ExampleUserMessageNoPfx|/diagnose}\n{ExampleBotMessage|Diagnostics:\nServer ID: `123456789012345678` (shard id 0)\n\nTickets:\nUse `/ticket diagnose` for diagnostics\n\nSupport server:\nIf you need help with the bot, you can ask on the support server: <https://discord.gg/HVWCeXc>}",
+			},
+		],
 	},
 	errorStyle: "fancy", // `× Error:`, as its users know it
 	args: {},

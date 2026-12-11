@@ -27,7 +27,7 @@ const add = command({
 		description:
 			"Ban members who join with any of these words in their name.",
 		extendedDescription:
-			"Put each word on its own line after the command. The words are added to the list; upper and lower case don't matter, and a word matches anywhere in a name. Who can use it: Ban Members, and Manage Server or the bot manager role. {Interpunct} needs Ban Members, and its highest role must be above the member's roles.\n\n{Heading|Common problems}\n- \"Put the words on the lines after {Code|ip!autoban add}, one word per line.\": the words must start on a new line.",
+			"Put each word on its own line after the command. The words are added to the list; upper and lower case don't matter, and a word matches anywhere in a name. {Interpunct} needs Ban Members, and its highest role must be above the member's roles.\n\n{Heading|Common problems}\n- \"Put the words on the lines after {Command|autoban add}, one word per line.\" → Start the words on a new line after the command.",
 		examples: [
 			{
 				in: "autoban add\ntwitch.tv\ndiscord.gg",
@@ -78,8 +78,7 @@ const list = command({
 		path: "/help/administration/autoban/list",
 		usage: "autoban list",
 		description: "List the words that get members banned when they join.",
-		extendedDescription:
-			"Who can use it: Manage Server or the bot manager role (Ban Members isn't needed).",
+		extendedDescription: "Ban Members isn't needed to see the list.",
 		examples: [
 			{
 				in: "autoban list",
@@ -112,7 +111,7 @@ const clear = command({
 		usage: "autoban clear",
 		description: "Remove every autoban word, which turns autoban off.",
 		extendedDescription:
-			"There's no way to remove one word: clear the list and add the others again. Who can use it: Manage Server (or the bot manager role) and Ban Members.",
+			"There's no way to remove one word: clear the list and add the others again.",
 		examples: [
 			{
 				in: "autoban clear",

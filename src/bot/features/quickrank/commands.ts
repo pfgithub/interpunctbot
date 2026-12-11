@@ -115,7 +115,7 @@ const addTime = command({
 		usage: "quickrank add time {Required|<time} {Required|role}",
 		description: "Give a role a time limit so rank sub-N gives it.",
 		extendedDescription:
-			"With <10m, {Command|rank @member sub-N} gives the role when N is 10 or less. Only < works. You need Manage Server (or the bot manager role), and Manage Roles with your highest role above the role.",
+			'With <10m, {Command|rank @member sub-N} gives the role when N is 10 or less. Only < works. You need Manage Server (or the bot manager role), and Manage Roles with your highest role above the role.\n\n{Heading|Common problems}\n- "Only < times work…" → Put < before the time, like <10m.',
 		examples: [
 			{
 				in: "quickrank add time <10m {Role|SUB-10}",
@@ -204,6 +204,9 @@ const addProvides = command({
 				in: "quickrank add provides {Role|SUB-10} -> {Role|SUB-15}",
 				out: "{Emoji|success} done",
 			},
+			{
+				custom: "Again:\n{ExampleUserMessage|quickrank add provides {Role|SUB-10} -> {Role|SUB-15}}\n{ExampleBotMessage|{Emoji|failure} already provides :x: bad.}",
+			},
 		],
 	},
 	args: {
@@ -287,11 +290,14 @@ const removeRole = command({
 		description:
 			"Remove a role's names, emoji, times and provides from quickrank.",
 		extendedDescription:
-			"Other roles that provide this role keep doing so: remove those with {Command|quickrank remove role} on them. The slash command is /quickrank remove. You need Manage Server (or the bot manager role).",
+			"Other roles that provide this role keep doing so: remove those with {Command|quickrank remove role} on them. You need Manage Server (or the bot manager role).",
 		examples: [
 			{
 				in: "quickrank remove role {Role|SUB-10}",
 				out: "{Emoji|success} ok. (gone @SUB-10) (removed 2 roles.)",
+			},
+			{
+				custom: "Again:\n{ExampleUserMessage|quickrank remove role {Role|SUB-10}}\n{ExampleBotMessage|{Emoji|failure} not ok:( not gone @SUB-10 ):}",
 			},
 		],
 	},

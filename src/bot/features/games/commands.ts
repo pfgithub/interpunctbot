@@ -300,7 +300,7 @@ const goiCommand = gameCommand({
 const calculatorCommand = gameCommand({
 	name: "calculator",
 	docs: {
-		path: "/help/test/calculator",
+		path: "/help/fun/calculator",
 		usage: "calculator",
 		description:
 			"Post a calculator you use with buttons. It does + − × ÷ and powers (xʸ); ± changes the sign, ⌫ deletes a digit and AC clears. Only you can press its buttons.",
@@ -324,9 +324,9 @@ const battleshipCommand = gameCommand({
 		path: "/help/fun/battleship",
 		usage: "battleship",
 		description:
-			"Start a game of battleship against another member: sink their ships before they sink yours. After someone joins, press Your board on the game: your board shows only to you. Place your ships with a letter, a number and Place Ship, then press Ready. Then take turns firing at the other player's board: pick a letter and a number, then press Fire! The game message shows whose turn it is and what each shot hit, never where the ships are. The text form also answers to bs.",
+			"Start a game of battleship against another member: sink their ships before they sink yours. The text form also answers to bs.",
 		extendedDescription:
-			"{Heading|Common problems}\n- Your board doesn't show the other player's last shot → press ↻: only you see your board, so {Interpunct} can't update it until you press a button on it.",
+			"{Heading|How to play}\n1. After someone joins, press Your board on the game. Only you see your board.\n2. Place each ship: pick a letter and a number, then press Place Ship.\n3. Press Ready.\n4. Take turns firing at the other player's board: pick a letter and a number, then press Fire!\n\nThe game message shows whose turn it is and what each shot hit, never where the ships are.\n\n{Heading|Common problems}\n- Your board doesn't show the other player's last shot → press ↻: only you see your board, so {Interpunct} can't update it until you press a button on it.",
 		examples: [
 			{
 				in: "battleship",
@@ -371,7 +371,7 @@ const randomwordCommand = command({
 		path: "/help/fun/randomword",
 		usage: "randomword",
 		description:
-			"Post a random word as an image; the first member to type it wins a trophy. You have 10 seconds, and capitalization doesn't matter. If nobody types it in time, {Interpunct} posts the word and wins. Trophies are counted until {Interpunct} restarts. In the slash form, a member with 5 trophies can spend them to choose the word. The text form also answers to rw and random word.",
+			"Post a random word as an image; the first member to type it wins a trophy. You have 10 seconds, and capitalization doesn't matter. If nobody types it in time, {Interpunct} posts the word and wins. Trophies are counted until {Interpunct} restarts. In the slash form, a member with 5 trophies can spend them to choose the word. The text form also answers to rw, randword and random word.",
 		examples: [
 			{
 				in: "randomword",

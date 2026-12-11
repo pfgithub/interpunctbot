@@ -8949,8 +8949,8 @@ exports[`the game commands' text forms > with words after the name 1`] = `
   "ip!battleship extra words": "<board>",
   "ip!calculator extra words": "<@<user:alice>>, <:error:<id>> Usage: \`ip!calculator\`
 Post a calculator you use with buttons. It does + − × ÷ and powers \\(xʸ\\); ± changes the sign, ⌫ deletes a digit and AC clears. Only you can press its buttons.
-> Command Help: <https://interpunct.info/help/test/calculator>
-> Error Details: <https://interpunct.info/help/test/calculator>",
+> Command Help: <https://interpunct.info/help/fun/calculator>
+> Error Details: <https://interpunct.info/help/fun/calculator>",
   "ip!checkers extra words": "<board>",
   "ip!circlegame extra words": "<@<user:alice>>, <:error:<id>> Usage: \`ip!circlegame\`
 Start a circle game\\: take turns removing circles, and whoever takes the last one wins. The board has rows of 1 to 5 circles. On your turn, take circles from one row\\: the number on a button is how many you take. The text form also answers to circle game.
@@ -8962,18 +8962,14 @@ Play a text version of Getting Over It with Bennett Foddy on your own. Press the
 > Command Help: <https://interpunct.info/help/fun/goi>
 > Error Details: <https://interpunct.info/help/fun/goi>",
   "ip!help2 extra words": "<@<user:alice>>, <:error:<id>> Usage: \`ip!help2\`
-help2
-> Command Help: <https://interpunct.info/help/test/help2>
-> Error Details: <https://interpunct.info/help/test/help2>",
+help2",
   "ip!infinitetictactoe extra words": "<board>",
   "ip!papersoccer extra words": "<@<user:alice>>, <:error:<id>> Usage: \`ip!papersoccer\`
-Start a game of paper soccer against another member. Move the ball one step at a time with the arrow buttons. One player wins by reaching the top of the board, the other the bottom; the Rules button says who plays toward which end. You can\\'t move along a line that\\'s already drawn. Landing whe​re a line already is gives you another move, and getting the ball stuck loses. The text form also answers to paper football, soccer and football.
+Start a game of paper soccer against another member. Move the ball one step at a time with the arrow buttons. One player wins by reaching the top of the board, the other the bottom; the Rules button says who plays toward which end. You can\\'t move along a line that\\'s already drawn. Landing where a line already is gives you another move, and getting the ball stuck loses. The text form also answers to paper football, soccer and football.
 > Command Help: <https://interpunct.info/help/fun/papersoccer>
 > Error Details: <https://interpunct.info/help/fun/papersoccer>",
   "ip!spooky extra words": "<@<user:alice>>, <:error:<id>> Usage: \`ip!spooky\`
-spooky
-> Command Help: <https://interpunct.info/help/test/spooky>
-> Error Details: <https://interpunct.info/help/test/spooky>",
+spooky",
   "ip!tictactoe extra words": "<@<user:alice>>, <:error:<id>> Usage: \`ip!tictactoe\`
 Start a game of tic tac toe against another member. Get three in a row \\(across, down or diagonally\\) to win; a full board with no three in a row is a tie. The text form also answers to ttt and tic tac toe.
 > Command Help: <https://interpunct.info/help/fun/tictactoe>

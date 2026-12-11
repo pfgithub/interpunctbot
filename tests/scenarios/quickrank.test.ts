@@ -507,7 +507,7 @@ describe("quickrank / rank", () => {
 			expect(await addNamed(s, "__proto__", s.sub10))
 				.toMatchInlineSnapshot(`
 					"<@<user:owner>>, <:error:<id>> Usage: \`ip!quickrank add named <name> <role>\`
-					That name has a character I can\\'t use. Remove any \\* \\_ \\\` \\~ \\\\ \\< \\> \\[ \\' \\( \\) \\: and the words every​one and he​re, then try again.
+					That name has a character I can\\'t use. Remove any \\* \\_ \\\` \\~ \\\\ \\< \\> \\[ \\' \\( \\) \\: and the words everyone and here, then try again.
 
 					More info\\: - Names with spaces: \`ip!help /arg/backtick\` — Put a name that has spaces between backticks, like \\\`gold pot\\\`.
 					> Command Help: <https://interpunct.info/help/quickrank/name>
@@ -627,7 +627,7 @@ describe("quickrank / rank", () => {
 				),
 			).toMatchInlineSnapshot(`
 				"<@<user:owner>>, <:error:<id>> Usage: \`ip!quickrank add reaction <emoji> <role>\`
-				I need a custom emoji from this server he​re. Pick it from the emoji menu or use its ID.
+				I need a custom emoji from this server here. Pick it from the emoji menu or use its ID.
 
 				More info\\: - Emojis: \`ip!help /arg/emoji\` — Give one of this server\\'s custom emojis.
 				> Command Help: <https://interpunct.info/help/quickrank/reaction>
@@ -667,7 +667,7 @@ describe("quickrank / rank", () => {
 				),
 			).toMatchInlineSnapshot(`
 				"<@<user:owner>>, <:error:<id>> Usage: \`ip!quickrank add reaction <emoji> <role>\`
-				I need a custom emoji from this server he​re. Pick it from the emoji menu or use its ID.
+				I need a custom emoji from this server here. Pick it from the emoji menu or use its ID.
 
 				More info\\: - Emojis: \`ip!help /arg/emoji\` — Give one of this server\\'s custom emojis.
 				> Command Help: <https://interpunct.info/help/quickrank/reaction>
@@ -764,7 +764,7 @@ describe("quickrank / rank", () => {
 				),
 			).toMatchInlineSnapshot(`
 				"<@<user:owner>>, <:error:<id>> Usage: \`ip!quickrank add time <\\<time> <role>\`
-				I need a length of time he​re, like 10s, 5m or 1h.
+				I need a length of time here, like 10s, 5m or 1h.
 
 				More info\\: - Times: \`ip!help /arg/duration\` — Give a length of time, like 10s, 5m or 1h 30m.
 				> Command Help: <https://interpunct.info/help/quickrank/time>
@@ -884,7 +884,7 @@ describe("quickrank / rank", () => {
 			expect(await cmd(s, s.owner, "ip!rank nobody sub-5"))
 				.toMatchInlineSnapshot(`
 					"<@<user:owner>>, <:error:<id>> Usage: \`ip!rank <member> <ranks>\`
-					I need a user he​re. Type @ and pick them, or use their user ID.
+					I need a user here. Type @ and pick them, or use their user ID.
 
 					More info\\: - Users: \`ip!help /arg/user\` — Give a user by mentioning them or by their ID.
 					> Command Help: <https://interpunct.info/help/quickrank/rank>

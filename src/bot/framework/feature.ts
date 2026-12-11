@@ -17,7 +17,14 @@ import type { AnyTimedEvent } from "./timers";
  * addErrorDocsPage). Shown by help, on the website and in argument errors.
  */
 export type DocsPage =
-	| { path: string; title: string; summary: string; body: string }
+	| {
+			path: string;
+			title: string;
+			summary: string;
+			body: string;
+			/** not on the website (CommandDocs.hidden) */
+			hidden?: true;
+	  }
 	| {
 			path: string;
 			error: { overview: string; detail: string; mainPath: string };

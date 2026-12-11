@@ -48,10 +48,12 @@ describe("help", () => {
 			Usage\\: \`ip!purge <message count>\`
 			Permissions\\: You need Manage Messages in the channel.
 
-			Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept. In the text form, your command message is one of them. Messages older than about two weeks are deleted one at a time, which is slower; <@<user:bot>> shows a progress message meanwhile. <@<user:bot>> needs Manage Messages in the channel.
+			Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.
+
+			In the text form, your command message is one of them. Messages older than about two weeks are deleted one at a time, which is slower; <@<user:bot>> shows a progress message meanwhile. <@<user:bot>> needs Manage Messages in the channel.
 
 			== **Common problems** ==
-			- "…does not have some of the permissions it needs to run this command"\\: give <@<user:bot>> Manage Messages in the channel.
+			- "…does not have some of the permissions it needs to run this command" → Give <@<user:bot>> Manage Messages in the channel.
 
 			**you**: ip!purge 4
 			**inter·punct** [BOT]: @you, <:success:<id>> Succesfully deleted 3 messages. \\(Skipped 1 pinned messages\\)
@@ -71,10 +73,12 @@ describe("help", () => {
 			Usage\\: \`?purge <message count>\`
 			Permissions\\: You need Manage Messages in the channel.
 
-			Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept. In the text form, your command message is one of them. Messages older than about two weeks are deleted one at a time, which is slower; <@<user:bot>> shows a progress message meanwhile. <@<user:bot>> needs Manage Messages in the channel.
+			Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.
+
+			In the text form, your command message is one of them. Messages older than about two weeks are deleted one at a time, which is slower; <@<user:bot>> shows a progress message meanwhile. <@<user:bot>> needs Manage Messages in the channel.
 
 			== **Common problems** ==
-			- "…does not have some of the permissions it needs to run this command"\\: give <@<user:bot>> Manage Messages in the channel.
+			- "…does not have some of the permissions it needs to run this command" → Give <@<user:bot>> Manage Messages in the channel.
 
 			**you**: ?purge 4
 			**inter·punct** [BOT]: @you, <:success:<id>> Succesfully deleted 3 messages. \\(Skipped 1 pinned messages\\)
@@ -92,10 +96,12 @@ describe("help", () => {
 			Usage\\: \`/purge count:<message count>\`
 			Permissions\\: You need Manage Messages in the channel.
 
-			Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept. In the text form, your command message is one of them. Messages older than about two weeks are deleted one at a time, which is slower; <@<user:bot>> shows a progress message meanwhile. <@<user:bot>> needs Manage Messages in the channel.
+			Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.
+
+			In the text form, your command message is one of them. Messages older than about two weeks are deleted one at a time, which is slower; <@<user:bot>> shows a progress message meanwhile. <@<user:bot>> needs Manage Messages in the channel.
 
 			== **Common problems** ==
-			- "…does not have some of the permissions it needs to run this command"\\: give <@<user:bot>> Manage Messages in the channel.
+			- "…does not have some of the permissions it needs to run this command" → Give <@<user:bot>> Manage Messages in the channel.
 
 			**you**: \`/purge count:4\`
 			**inter·punct** [BOT]: @you, <:success:<id>> Succesfully deleted 3 messages. \\(Skipped 1 pinned messages\\)
@@ -117,7 +123,7 @@ describe("help", () => {
 
 			<@<user:bot>> sends a mention of the member who opened the ticket, then this message. In the message, \`{Mention}\` mentions them and \`{Name}\` is their username. If transcripts are on, the message adds that messages in the ticket are logged. Leave the message empty to remove it; tickets then say no welcome message has been set.
 
-			Roles in the message are pinged only if they\\'re mentionable or you have Mention Everyone. @every​one and @he​re need Mention Everyone.
+			Roles in the message are pinged only if they\\'re mentionable or you have Mention Everyone. @everyone and @here need Mention Everyone.
 
 			**you**: \`/ticket welcome message:Please describe your request.\`
 			**inter·punct** [BOT]: <:success:<id>> Success! Ticket welcome message set. \\(then the next setup step\\)
@@ -132,10 +138,10 @@ describe("help", () => {
 	it("/help (the overview)", async () => {
 		expect(await slash(setup())).toMatchInlineSnapshot(`
 			"==== **inter·punct help** ====
-			<@<user:bot>> helps you run a Discord server\\: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Just added the bot? Start with \`/help command:start\`.
+			<@<user:bot>> helps you run a Discord server\\: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Just added <@<user:bot>>? Start with \`/help command:start\`.
 
 			== **Set up your server** ==
-			- \`/help command:configuration\`\\: the text command prefix, who can manage the bot, who sees error messages, turning fun commands off
+			- \`/help command:configuration\`\\: the text command prefix, who can manage <@<user:bot>>, who sees error messages, turning fun commands off
 			- \`/help command:messages\`\\: post a message when someone joins or leaves
 			- \`/help command:ticket\`\\: let members open a private channel to talk to your staff
 			- \`/help command:buttons\`\\: buttons that give members a role, and panels of buttons
@@ -174,7 +180,7 @@ describe("help", () => {
 			Some values are one word\\: everything up to the next space.
 
 			== **Errors** ==
-			- not-found: \`ip!help /arg/word/not-found\` — I need a word he​re.
+			- not-found: \`ip!help /arg/word/not-found\` — I need a word here.
 
 			More info\\: - Words: \`ip!help /arg/word\` — Give a single word with no spaces.
 
@@ -199,6 +205,13 @@ describe("help", () => {
 
 			**Full Help**: <https://interpunct.info/help/invite?syntax=text>"
 		`);
+	});
+
+	it("a hidden page (removed notice, debug command) has no website link", async () => {
+		const s = setup();
+		const reply = await text(s, "ip!help vote");
+		expect(reply).toContain("removed");
+		expect(reply).not.toContain("interpunct.info");
 	});
 
 	it("topic pages list their framework commands' summaries", async () => {

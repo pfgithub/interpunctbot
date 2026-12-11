@@ -20,6 +20,8 @@ type HelpData = {
 	description: string;
 	extendedDescription?: string;
 	examples: ({ in: string; out: string } | { custom: string })[];
+	hidden?: boolean;
+	noExamples?: string;
 	perms: {
 		fun?: boolean;
 		raw_message?: boolean;
@@ -60,6 +62,10 @@ export function helpData(cmd: Command): HelpData {
 		description: cmd.docs.description,
 		extendedDescription: cmd.docs.extendedDescription,
 		examples: cmd.docs.examples,
+		...(cmd.docs.hidden && { hidden: true }),
+		...(cmd.docs.noExamples !== undefined && {
+			noExamples: cmd.docs.noExamples,
+		}),
 		perms: {
 			fun: req.fun,
 			raw_message: req.textOnly,
@@ -70,8 +76,9 @@ export function helpData(cmd: Command): HelpData {
 }
 
 /**
- * The reply to arguments that didn't parse: the usage, what
- * went wrong (the error page's summary) and links. `error` undefined: extra arguments.
+ * The reply to arguments that didn't parse: the usage, what went wrong (the error page's
+ * summary) and links (none to a hidden command page, which isn't on the website).
+ * `error` undefined: extra arguments.
  */
 export function usageErrorText(
 	cmd: Command,
@@ -91,10 +98,10 @@ export function usageErrorText(
 		docs.toDiscord(cmdPage.usage, opts) +
 		"\n" +
 		(errorPage ? docs.toDiscord(errorPage.description, opts) : errorPath) +
-		"\n> Command Help: <https://interpunct.info" +
-		path +
-		">" +
-		(errorPage
+		(cmdPage.hidden
+			? ""
+			: "\n> Command Help: <https://interpunct.info" + path + ">") +
+		(errorPage && !errorPage.hidden
 			? "\n> Error Details: <https://interpunct.info" + errorPath + ">"
 			: "")
 	);

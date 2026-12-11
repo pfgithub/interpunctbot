@@ -10,7 +10,7 @@ Accept all cookies, in a manner of speaking.
   ],
   "award": [
     "<@<user:member>>, <:error:<id>> Usage: \`ip!award <user> <award>\`
-I need a user he​re. Type @ and pick them, or use their user ID.
+I need a user here. Type @ and pick them, or use their user ID.
 
 More info\\: - Users: \`ip!help /arg/user\` — Give a user by mentioning them or by their ID.
 > Command Help: <https://interpunct.info/help/fun/award>
@@ -21,7 +21,7 @@ More info\\: - Users: \`ip!help /arg/user\` — Give a user by mentioning them o
   ],
   "award nobody best": [
     "<@<user:member>>, <:error:<id>> Usage: \`ip!award <user> <award>\`
-I need a user he​re. Type @ and pick them, or use their user ID.
+I need a user here. Type @ and pick them, or use their user ID.
 
 More info\\: - Users: \`ip!help /arg/user\` — Give a user by mentioning them or by their ID.
 > Command Help: <https://interpunct.info/help/fun/award>
@@ -29,7 +29,7 @@ More info\\: - Users: \`ip!help /arg/user\` — Give a user by mentioning them o
   ],
   "color": [
     "<@<user:member>>, <:error:<id>> Usage: \`ip!color <hex code>\`
-I need a word he​re.
+I need a word here.
 
 More info\\: - Words: \`ip!help /arg/word\` — Give a single word with no spaces.
 > Command Help: <https://interpunct.info/help/fun/color>
@@ -64,7 +64,7 @@ Check that inter·punct is answering; it replies with Pong.
   ],
   "remindme": [
     "<@<user:member>>, <:error:<id>> Usage: \`ip!remindme <time> [message]\`
-I need a length of time he​re, like 10s, 5m or 1h.
+I need a length of time here, like 10s, 5m or 1h.
 
 More info\\: - Times: \`ip!help /arg/duration\` — Give a length of time, like 10s, 5m or 1h 30m.
 > Command Help: <https://interpunct.info/help/fun/remindme>
@@ -72,7 +72,7 @@ More info\\: - Times: \`ip!help /arg/duration\` — Give a length of time, like 
   ],
   "remindme soon x": [
     "<@<user:member>>, <:error:<id>> Usage: \`ip!remindme <time> [message]\`
-I need a length of time he​re, like 10s, 5m or 1h.
+I need a length of time here, like 10s, 5m or 1h.
 
 More info\\: - Times: \`ip!help /arg/duration\` — Give a length of time, like 10s, 5m or 1h 30m.
 > Command Help: <https://interpunct.info/help/fun/remindme>
@@ -95,7 +95,7 @@ Show how many servers inter·punct is in, how long it has been running and how f
   ],
   "userinfo": [
     "<@<user:member>>, <:error:<id>> Usage: \`ip!userinfo <user>\`
-I need a user he​re. Type @ and pick them, or use their user ID.
+I need a user here. Type @ and pick them, or use their user ID.
 
 More info\\: - Users: \`ip!help /arg/user\` — Give a user by mentioning them or by their ID.
 > Command Help: <https://interpunct.info/help/fun/userinfo>
@@ -103,7 +103,7 @@ More info\\: - Users: \`ip!help /arg/user\` — Give a user by mentioning them o
   ],
   "userinfo nobody": [
     "<@<user:member>>, <:error:<id>> Usage: \`ip!userinfo <user>\`
-I need a user he​re. Type @ and pick them, or use their user ID.
+I need a user here. Type @ and pick them, or use their user ID.
 
 More info\\: - Users: \`ip!help /arg/user\` — Give a user by mentioning them or by their ID.
 > Command Help: <https://interpunct.info/help/fun/userinfo>
@@ -362,7 +362,7 @@ Fun commands and games are on by default. To turn them off for the whole server\
 - \`ip!sendmsg\` — Write a message in an editor and have inter·punct send it in this channel.
 - \`ip!editmsg <message link>\` — Edit a message inter·punct sent, in an editor.
 - \`ip!viewmsgsource <message link>\` — Get a message\\'s text with its formatting, as a file.
-Right-click \\(or tap and hold\\) a message, then Apps → interpunct, for a menu of these\\: Edit on my messages, View source on any message.
+Right-click \\(or tap and hold\\) a message, then Apps → interpunct, to edit one of <@<user:bot>>\\'s messages or view a message\\'s source.
 
 == **Just for fun** ==
 - \`ip!ping\` — Check that inter·punct is answering; it replies with Pong.
@@ -376,7 +376,7 @@ Right-click \\(or tap and hold\\) a message, then Apps → interpunct, for a men
 - \`ip!small <text>\` — Rewrite your text in small capital letters.
 
 == **Common problems** ==
-- "Fun is not allowed on this server."\\: an admin turned fun off with \`ip!fun\`.
+- "Fun is not allowed on this server." → Ask an admin to turn fun on with \`ip!fun\`.
 - A reminder never arrived\\: <@<user:bot>> sends reminders by DM, so you need DMs from server members allowed in a server you share with <@<user:bot>>.
 
 **Full Help**: <https://interpunct.info/help/fun?syntax=text>",
@@ -392,8 +392,8 @@ With a role, it also shows what share of the server has it. If several roles hav
 **you**: ip!members
 **inter·punct** [BOT]: This server has 4 members
 
-**you**: ip!members @​cool
-**inter·punct** [BOT]: This server has 1 members with the role @​cool \\(25.0%\\)
+**you**: ip!members @cool
+**inter·punct** [BOT]: This server has 1 members with the role @cool \\(25.0%\\)
 
 **Full Help**: <https://interpunct.info/help/fun/members?syntax=text>",
   ],
@@ -444,14 +444,19 @@ It works only in a server. You can\\'t list or cancel your reminders. The slash 
 - Text form\\: the reminder links back to your message, and the message is optional.
 - Slash form\\: the reminder names the channel and the time you set it, and the confirmation is shown only to you.
 
-Reminders survive restarts. A reminder that comes due while <@<user:bot>> is offline is sent late, with a note saying so.
+Reminders a minute or more ahead survive restarts. A reminder that comes due while <@<user:bot>> is offline is sent late, with a note saying so.
 
 == **Common problems** ==
-- A time it can\\'t read\\: use a number and a unit, like 1h 10m.
-- No DM arrived\\: allow DMs from server members in a server you share with <@<user:bot>>.
+- "Usage\\: …remindme \\<time\\> \\[message\\]" \\(text form\\) or "error in argument \\[missing number\\]" \\(slash\\) → Give the time as a number and a unit, like 1h 10m.
+- No DM arrived → Allow DMs from server members in a server you share with <@<user:bot>>.
 
 **you**: ip!remindme 1d stretch
 **inter·punct** [BOT]: <:success:<id>> Reminder set for December 12, 2026 9\\:00 AM \\(in a day\\)
+
+A day later, in your DMs\\:
+**inter·punct** [BOT]: 
+> Reminder\\: \\(a link to your message\\)
+> \\> stretch
 
 **Full Help**: <https://interpunct.info/help/fun/remindme?syntax=text>",
   ],
@@ -487,7 +492,7 @@ exports[`fun commands: pins > in DMs 1`] = `
   ],
   "remindme": [
     "<@<user:member>>, <:error:<id>> Usage: \`remindme <time> [message]\`
-I need a length of time he​re, like 10s, 5m or 1h.
+I need a length of time here, like 10s, 5m or 1h.
 
 More info\\: - Times: \`help /arg/duration\` — Give a length of time, like 10s, 5m or 1h 30m.
 > Command Help: <https://interpunct.info/help/fun/remindme>

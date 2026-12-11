@@ -139,7 +139,12 @@ const stats = command({
 		usage: "stats",
 		description:
 			"Show how many servers inter·punct is in, how long it has been running and how fast it answered.",
-		examples: [],
+		examples: [
+			{
+				in: "stats",
+				out: "**Statistics**:\n> **Servers**: N total, N on this shard. Serving about N users.\n> **Uptime**: (how long it has been running)\n> **Handled in**: Nms.\n(then an edit adds how long the reply took to send)",
+			},
+		],
 	},
 	args: {},
 	requires: { fun: true },

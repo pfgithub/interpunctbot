@@ -16,6 +16,10 @@ export type HelpData = {
 	examples: (
 		{ custom?: undefined; in: string; out: string } | { custom: string }
 	)[];
+	/** not on the website (src/bot/framework/command.ts CommandDocs.hidden) */
+	hidden?: boolean;
+	/** why it has no example (src/docs/exampleCheck.ts) */
+	noExamples?: string;
 	perms: {
 		fun?: boolean;
 		raw_message?: boolean;
@@ -55,6 +59,9 @@ export const globalCommandHelp: {
  */
 export const frameworkCommandDocsPaths = new Map<string, string>();
 
+/** Slash-only commands documented on another page (`docs: { page: false }`), by name. */
+export const pagelessCommands = new Set<string>();
+
 /** A command's help page by its name or an alias. */
 export function commandDocsPath(name: string): string | undefined {
 	return frameworkCommandDocsPaths.get(name.toLowerCase());
@@ -76,6 +83,11 @@ export type PageData = {
 		description: string;
 	};
 	body: string;
+	/**
+	 * Not generated on the website, so nothing links to it: help in Discord still shows
+	 * it (removed-command notices, owner and debug commands).
+	 */
+	hidden?: boolean;
 };
 
 log.debug("Loading commands...");
@@ -174,6 +186,7 @@ export function addHelpDocsPage(
 			usage: "{Command|" + help.usage + "|" + docsPath + "}",
 			description: help.description,
 		},
+		...(help.hidden && { hidden: true }),
 	});
 }
 
@@ -201,6 +214,7 @@ export function addDocsWebPage(
 	title: string,
 	summary: string,
 	body: string,
+	opts: { hidden?: boolean } = {},
 ): void {
 	addDocsPage(docsPath, {
 		body: body,
@@ -209,5 +223,6 @@ export function addDocsWebPage(
 			usage: "no usage **error**?¿",
 			description: summary,
 		},
+		...(opts.hidden && { hidden: true }),
 	});
 }

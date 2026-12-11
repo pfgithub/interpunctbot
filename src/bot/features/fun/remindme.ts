@@ -65,15 +65,18 @@ const remindme = command({
 - Text form: the reminder links back to your message, and the message is optional.
 - Slash form: the reminder names the channel and the time you set it, and the confirmation is shown only to you.
 
-Reminders survive restarts. A reminder that comes due while {Interpunct} is offline is sent late, with a note saying so.
+Reminders a minute or more ahead survive restarts. A reminder that comes due while {Interpunct} is offline is sent late, with a note saying so.
 
 {Heading|Common problems}
-- A time it can't read: use a number and a unit, like 1h 10m.
-- No DM arrived: allow DMs from server members in a server you share with {Interpunct}.`,
+- "Usage: …remindme <time> [message]" (text form) or "error in argument [missing number]" (slash) → Give the time as a number and a unit, like 1h 10m.
+- No DM arrived → Allow DMs from server members in a server you share with {Interpunct}.`,
 		examples: [
 			{
 				in: "remindme 1d stretch",
 				out: "{Emoji|success} Reminder set for December 12, 2026 9:00 AM (in a day)",
+			},
+			{
+				custom: "A day later, in your DMs:\n{ExampleBotMessage|Reminder: (a link to your message)\n> stretch}",
 			},
 		],
 	},

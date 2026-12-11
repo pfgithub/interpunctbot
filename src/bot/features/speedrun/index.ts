@@ -30,8 +30,8 @@ Category names don't depend on case, and the % at the end is optional: {Code|any
 {CmdSummary|speedrun disable}
 
 {Heading|Common problems}
-- "No games found for the abbreviation …": give the game's page address without anything after the game's name (no / or ? at the end), or just the short name from the address, like {Code|celeste}.
-- "The category … is not on the selected game": the reply lists the categories you can use.
+- "No games found for the abbreviation …" → Give the game's page address with nothing after the game's name (like ?…), or only the short name from the address, like {Code|celeste}.
+- "The category … is not on the selected game" → Use one of the categories that the reply lists.
 - Records show as plain text: {Interpunct} needs the Embed Links permission in the channel to show them as embeds.`,
 		},
 	],

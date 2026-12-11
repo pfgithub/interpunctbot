@@ -82,9 +82,57 @@ export const docsExamples: DocsExample[] = [
 		text: "help purge",
 	},
 	{
+		command: "help",
+		text: "help nonsense",
+	},
+	{
 		command: "slowmode set",
 		setup: ["You have Manage Channels."],
 		text: "slowmode set {#general} 5s",
+	},
+	{
+		command: "ticket setup",
+		slash: { name: "ticket", options: [sub("setup")] },
+	},
+	{
+		command: "ticket diagnose",
+		setup: ["You manage the server; tickets aren't set up yet."],
+		slash: { name: "ticket", options: [sub("diagnose")] },
+		text: "ticket diagnose",
+	},
+	{
+		command: "quickrank list",
+		setup: ["Quickrank isn't set up yet."],
+		slash: { name: "quickrank", options: [sub("list")] },
+		text: "quickrank list",
+	},
+	{
+		command: "autoban list",
+		setup: ["You manage the server; no words are added yet."],
+		text: "autoban list",
+	},
+	{
+		command: "set showerrors",
+		setup: ["You manage the server."],
+		slash: {
+			name: "set",
+			options: [sub("show_errors", [str("to", "admins")])],
+		},
+		text: "set showerrors admins",
+	},
+	{
+		command: "messages set welcome",
+		setup: ["You manage the server."],
+		text: "messages set welcome {#general} Welcome {Mention}! Say hi.",
+	},
+	{
+		command: "randomword",
+		setup: ["The text form takes no word."],
+		text: "randomword banana",
+	},
+	{
+		command: "vdb",
+		text: "vdb apropos word",
 	},
 	{
 		command: "command add",

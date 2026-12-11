@@ -1,8 +1,16 @@
 // src/bot/framework/docs.ts docsError: an /errors/… page's summary as the answer;
-// docsUsage: a command page's usage line.
+// docsUsage: a command page's usage line; hidden pages (CommandDocs.hidden).
 
 import { describe, expect, it } from "vitest";
-import { docsError, docsUsage } from "../../../src/bot/framework/docs";
+import { arg } from "../../../src/bot/framework/args";
+import { command } from "../../../src/bot/framework/command";
+import {
+	docsError,
+	docsUsage,
+	helpData,
+	usageErrorText,
+} from "../../../src/bot/framework/docs";
+import { reply } from "../../../src/bot/framework/response";
 import { testCtx } from "../../../src/bot/framework/testing";
 
 const docs = {
@@ -63,5 +71,46 @@ describe("docsUsage", () => {
 		expect(text.kind === "error" && text.error.text.markdown).toBe(
 			"Usage: $thing <what> (<https://interpunct.info/help/thing>)",
 		);
+	});
+});
+
+describe("hidden pages", () => {
+	const removed = command({
+		name: "vote",
+		docs: {
+			path: "/help/removed/vote",
+			usage: "vote",
+			description: "removed",
+			examples: [],
+			hidden: true,
+		},
+		args: { n: arg.number({ description: "A number" }) },
+		run: () => reply("ok"),
+	});
+	const hiddenDocs = {
+		...docs,
+		page: (path: string) =>
+			path === "/help/removed/vote"
+				? { usage: "{Command|vote}", description: "", hidden: true }
+				: docs.page(path),
+	};
+
+	it("a hidden command's help data says so", () => {
+		expect(helpData(removed).hidden).toBe(true);
+		expect(
+			helpData({
+				...removed,
+				docs: { ...removed.docs, hidden: undefined },
+			}).hidden,
+		).toBeUndefined();
+	});
+
+	it("a usage error doesn't link a hidden page (it isn't on the website)", () => {
+		const text = usageErrorText(removed, undefined, hiddenDocs, {
+			slash: false,
+			prefix: "ip!",
+		});
+		expect(text).toBe("Usage: ip!vote\n");
+		expect(text).not.toContain("interpunct.info");
 	});
 });
