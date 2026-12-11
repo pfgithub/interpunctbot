@@ -632,7 +632,7 @@ class Database {
 			(await this._get("speedrun")) || ""
 		).split(`, `);
 		// unset or malformed: no ", " to split on
-		if (!categoryID) {
+		if (gameID === undefined || !categoryID) {
 			return undefined;
 		}
 		return { gameID: gameID, categoryID: categoryID };

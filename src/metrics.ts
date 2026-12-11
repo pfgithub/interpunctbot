@@ -52,7 +52,8 @@ function labelString(
 	values: readonly string[],
 	extra = "",
 ): string {
-	const parts = names.map((n, i) => `${n}="${escapeLabel(values[i])}"`);
+	// a series has one value per label name
+	const parts = names.map((n, i) => `${n}="${escapeLabel(values[i]!)}"`);
 	if (extra) parts.push(extra);
 	return parts.length ? "{" + parts.join(",") + "}" : "";
 }
@@ -169,8 +170,10 @@ export class Histogram
 	}
 	observe(labels: Labels, v: number): void {
 		const h = this.get(labels);
-		for (let i = 0; i < this.bounds.length; i++)
-			if (v <= this.bounds[i]) h.buckets[i]++;
+		// one bucket per bound
+		this.bounds.forEach((b, i) => {
+			if (v <= b) h.buckets[i]!++;
+		});
 		h.sum += v;
 		h.count++;
 	}
@@ -398,13 +401,13 @@ const ROUTE_WORDS = new Set([
 ]);
 /** "/channels/123/messages/456" → "/channels/:id/messages/:id"; tokens → ":token". */
 export function routeTemplate(path: string): string {
+	// split always returns at least one part
 	const segs = path
-		.split("?")[0]
+		.split("?")[0]!
 		.split("/")
 		.filter((s) => s !== "");
 	const out: string[] = [];
-	for (let i = 0; i < segs.length; i++) {
-		const s = segs[i];
+	for (const s of segs) {
 		const prev = out[out.length - 2];
 		if (/^\d{1,20}$/.test(s)) out.push(":id");
 		// /webhooks/:id/<token>, /interactions/:id/<token>/callback

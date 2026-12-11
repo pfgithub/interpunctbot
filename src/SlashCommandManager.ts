@@ -442,7 +442,8 @@ async function answerUnknown(
 	if (i.guild_id === undefined || i.channel_id === undefined)
 		return await hidden("× DMs not supported.");
 	if (i.type === d.InteractionType.MessageComponent) {
-		const kind = i.data.custom_id.split("|")[0].replace(/^#.+?#/, "");
+		// split always returns at least one part
+		const kind = i.data.custom_id.split("|")[0]!.replace(/^#.+?#/, "");
 		return await hidden(ERROR + "Unsupported button kind `" + kind + "`.");
 	}
 	if (i.type === d.InteractionType.ModalSubmit)

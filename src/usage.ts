@@ -225,7 +225,8 @@ async function doFlush(): Promise<void> {
 			day: todayStr,
 			shard: shardId,
 			metric: metric + "_30d",
-			key,
+			// rid is always metric + "\0" + key
+			key: key!,
 			count: windowDays,
 			guilds: guilds.size,
 		});

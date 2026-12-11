@@ -82,7 +82,8 @@ class Histogram {
 			this.series.set(k, s);
 		}
 		this.bounds.forEach((b, i) => {
-			if (v <= b) s.buckets[i]++;
+			// one bucket per bound
+			if (v <= b) s.buckets[i]!++;
 		});
 		s.sum += v;
 		s.count++;

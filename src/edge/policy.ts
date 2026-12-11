@@ -205,19 +205,19 @@ export type MatchedRoute = { route: Route; params: Record<string, string> };
  * "/channels/1/messages"), with "@" unescaped, or undefined for a malformed path.
  */
 export function normalizePath(rawPath: string): string | undefined {
-	let p = rawPath.split("?")[0];
-	p = p
+	// split always returns at least one part
+	const p = rawPath
+		.split("?")[0]!
 		.replace(/^\/api(?=\/)/, "")
 		.replace(/^\/v\d+(?=\/)/, "")
 		.replace(/%40/gi, "@");
 	if (!p.startsWith("/")) return undefined;
 	// every segment must decode to something without "/" and must not be "." or "..":
 	// the route Discord sees has to be the route checked here
-	const segs = p.split("/");
-	for (let i = 1; i < segs.length; i++) {
+	for (const seg of p.split("/").slice(1)) {
 		let decoded: string;
 		try {
-			decoded = decodeURIComponent(segs[i]);
+			decoded = decodeURIComponent(seg);
 		} catch {
 			return undefined;
 		}
@@ -250,7 +250,8 @@ export class Policy {
 			const m = r.regex.exec(path);
 			if (!m) continue;
 			const params: Record<string, string> = {};
-			r.keys.forEach((k, i) => (params[k] = m[i + 1]));
+			// each key is a non-optional group, so it matched
+			r.keys.forEach((k, i) => (params[k] = m[i + 1]!));
 			return { route: r, params };
 		}
 		return undefined;

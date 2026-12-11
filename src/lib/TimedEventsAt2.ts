@@ -336,7 +336,8 @@ async function runBatch(batch: DBEvent[]): Promise<void> {
 	let i = 0;
 	const worker = async () => {
 		while (i < batch.length) {
-			const row = batch[i++];
+			// in bounds: checked just above, with no await in between
+			const row = batch[i++]!;
 			const time = Number(row.time);
 			metrics.timedEventStarted("db", time);
 			let content = tryParse<EventContent>(row.event, {

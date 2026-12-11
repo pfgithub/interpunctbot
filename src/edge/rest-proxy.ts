@@ -90,7 +90,8 @@ export function rewriteMultipart(
 ): Buffer | undefined {
 	const bm = /boundary=(?:"([^"]+)"|([^;]+))/i.exec(contentType);
 	if (!bm) return undefined;
-	const delim = Buffer.from("--" + (bm[1] ?? bm[2]).trim());
+	// one of the two alternatives matched
+	const delim = Buffer.from("--" + (bm[1] ?? bm[2])!.trim());
 	const parts: { start: number; end: number }[] = [];
 	let pos = body.indexOf(delim);
 	if (pos !== 0) return undefined;
@@ -163,7 +164,8 @@ export function createRestProxy(opts: RestProxyOptions): {
 		log("edge: refused " + key);
 		// a refused initial response counts as `refused`, not later as `unanswered`
 		if (typeof m !== "string" && m.route.template === CALLBACK_ROUTE)
-			opts.interactions?.refused(m.params.interaction);
+			// the callback route has an :interaction param
+			opts.interactions?.refused(m.params.interaction!);
 	};
 
 	const server = http.createServer((req, res) => {
@@ -334,7 +336,7 @@ export function createRestProxy(opts: RestProxyOptions): {
 					// not JSON: no error code
 				}
 			opts.interactions.responded(
-				m.params.interaction,
+				m.params.interaction!,
 				callbackType,
 				up.statusCode,
 				code,
