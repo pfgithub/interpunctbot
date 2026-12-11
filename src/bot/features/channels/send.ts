@@ -1,8 +1,7 @@
 // send: one message to several channels, the channels mentioned anywhere in the command.
 
 import { ChannelType } from "discord-api-types/v10";
-import { andlist, orlist } from "../../../../messages";
-import { stripMentions } from "../../../lib/text";
+import { humanList, stripMentions } from "../../../lib/text";
 import { arg, command, fail, raw, reply, type Ctx } from "../../framework";
 
 const TEXT_CHANNEL: number = ChannelType.GuildText;
@@ -86,20 +85,23 @@ ${prefix}send This is my great message! #rules #general
 					),
 					{ tone: "warning" },
 				);
-			return reply(raw(`Your message was sent to ${andlist(sent)}.`), {
-				tone: "success",
-			});
+			return reply(
+				raw(`Your message was sent to ${humanList(sent, "and")}.`),
+				{
+					tone: "success",
+				},
+			);
 		}
 		if (sent.length === 0)
 			return fail(
 				raw(
-					`Your message could not be sent to ${orlist(failed)}. ${PERMISSIONS_HELP(bot)}`,
+					`Your message could not be sent to ${humanList(failed, "or")}. ${PERMISSIONS_HELP(bot)}`,
 				),
 			);
 		return fail(
 			raw(
-				`Your message was sent to ${andlist(sent)}.
-It could not be sent to ${orlist(failed)}. ${PERMISSIONS_HELP(bot)}`,
+				`Your message was sent to ${humanList(sent, "and")}.
+It could not be sent to ${humanList(failed, "or")}. ${PERMISSIONS_HELP(bot)}`,
 			),
 		);
 	},
