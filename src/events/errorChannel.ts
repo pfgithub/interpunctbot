@@ -1,5 +1,4 @@
-import * as Discord from "discord.js";
-import client from "../../bot";
+import { core, guildState } from "../../bot";
 import { globalConfig } from "../config";
 import { log } from "../log";
 import type { ErrorWithID } from "../lib/errors";
@@ -51,10 +50,13 @@ export async function sendMessageToErrorReportingChannel(
 	}
 
 	try {
-		const channel: Discord.TextChannel = client.channels.resolve(
-			channelID,
-		)! as Discord.TextChannel;
-		await channel.send(message);
+		// only the process whose shard has the channel's guild sends
+		if (!guildState.channel(channelID))
+			throw new Error("the channel isn't on this process's shards");
+		await core.api.channels.createMessage(channelID, {
+			content: message,
+			allowed_mentions: { parse: [] },
+		});
 	} catch (e) {
 		log.warn("could not send to the error reporting channel", { err: e });
 		// process.exit(1); // if an error message failed to report, it is likely the bot can no longer reach discord or something else bad happened

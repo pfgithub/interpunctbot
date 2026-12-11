@@ -21,7 +21,6 @@ import {
 	scheduleGuildDeletion,
 	startGuildDeletionSweep,
 } from "./src/guildDeletion";
-import { Routes } from "discord.js";
 import { flushUsage, startUsage } from "./src/usage";
 import { log, setLogShard } from "./src/log";
 import * as metrics from "./src/metrics";
@@ -129,10 +128,10 @@ client.on("disconnect", () => {
 // Data of a server the bot was removed from is deleted after a delay and a check with
 // Discord (src/guildDeletion.ts). These are how that module asks Discord.
 const guildDeletionDeps: GuildDeletionDeps = {
-	inCache: (id) => client.guilds.cache.has(id),
+	inCache: (id) => guildState.has(id),
 	isBotInGuild: async (id) => {
 		try {
-			await client.rest.get(Routes.guild(id));
+			await core.rest.get(d.Routes.guild(id));
 			return true;
 		} catch (e) {
 			const code = discordErrorCode(e);
