@@ -18,8 +18,7 @@ export const stripMentions = (msg: string): string => {
 		const next = msg
 			.replace(/@(everyone|here)/g, "")
 			.replace(/<@.+?>/g, "")
-			.replace(/<#.+?>/g, "")
-		;
+			.replace(/<#.+?>/g, "");
 		if (next === msg) return next;
 		msg = next;
 	}
@@ -83,8 +82,7 @@ nr.globalCommand(
 		examples: [
 			{
 				in: "purge 1",
-				out:
-					"{Atmention|you}, {Emoji|success} Succesfully deleted 1 message.",
+				out: "{Atmention|you}, {Emoji|success} Succesfully deleted 1 message.",
 			},
 		],
 		perms: { runner: ["manage_messages_thischannel"] }, // would be neat if adding "guild" here would pass in an info with guild and db guarenteed
@@ -108,10 +106,12 @@ nr.globalCommand(
 		}
 
 		const channel = info.message.channel as TextChannel;
-		const messagesToDeleteOrig = (await channel.messages.fetch({
+		const messagesToDeleteOrig = await channel.messages.fetch({
 			limit: messageLimit,
-		}));
-		const messagesToDelete = messagesToDeleteOrig.filter(msg => !msg.pinned);
+		});
+		const messagesToDelete = messagesToDeleteOrig.filter(
+			(msg) => !msg.pinned,
+		);
 		const skip_count = messagesToDeleteOrig.size - messagesToDelete.size;
 		// const confirmationResult = await info.confirm("are you sure?");
 		// if (!confirmationResult) {
@@ -125,10 +125,10 @@ nr.globalCommand(
 		);
 		const now = new Date().getTime();
 		const toBulkDelete = messagesToDelete.filter(
-			m => m.createdAt.getTime() > now - 13 * 24 * 60 * 60 * 1000, // 13 just in case. discord limit is 14
+			(m) => m.createdAt.getTime() > now - 13 * 24 * 60 * 60 * 1000, // 13 just in case. discord limit is 14
 		);
 		const toSlowDelete = messagesToDelete.filter(
-			m => m.createdAt.getTime() <= now - 13 * 24 * 60 * 60 * 1000,
+			(m) => m.createdAt.getTime() <= now - 13 * 24 * 60 * 60 * 1000,
 		);
 		await channel.bulkDelete(toBulkDelete);
 		let deletedCount = toBulkDelete.size;
@@ -138,10 +138,10 @@ nr.globalCommand(
 			);
 			const iltres = await ilt<Discord.Message<boolean>>(
 				progressMessage.edit(
-					`Deleting messages... [\`${"X".repeat(progressPerdeci) +
-						" ".repeat(
-						    10 - progressPerdeci,
-						)}\`] (${deletedCount} / ${messagesToDelete.size})`,
+					`Deleting messages... [\`${
+						"X".repeat(progressPerdeci) +
+						" ".repeat(10 - progressPerdeci)
+					}\`] (${deletedCount} / ${messagesToDelete.size})`,
 				),
 				"purge messages progress bar",
 			);
@@ -160,7 +160,11 @@ nr.globalCommand(
 		}
 		clearInterval(updateProgressInterval);
 		await info.success(
-			messages.channels.purge.success(info, messagesToDelete.size, skip_count),
+			messages.channels.purge.success(
+				info,
+				messagesToDelete.size,
+				skip_count,
+			),
 		);
 		await progressMessage.delete();
 	},
@@ -185,15 +189,13 @@ nr.globalCommand(
 	"/help/channels/slowmode/set",
 	"slowmode set",
 	{
-		usage:
-			"slowmode set {Required|{Channel|channel}} {Required|{Duration|duration}}",
+		usage: "slowmode set {Required|{Channel|channel}} {Required|{Duration|duration}}",
 		description:
 			"Set the slowmode for a channel to values that discord does not provide (such as 1 second, 45 minutes, ...). Maximum of 6 hours, minimum of 1 second, set to 0 to disable slowmode.",
 		examples: [
 			{
 				in: "slowmode set {Channel|channel} 1 second",
-				out:
-					"{Atmention|you}, {Emoji|success} Slowmode for {Channel|channel} set to 1 second, 000ms",
+				out: "{Atmention|you}, {Emoji|success} Slowmode for {Channel|channel} set to 1 second, 000ms",
 			},
 		],
 		perms: { runner: ["manage_channels"] },
@@ -257,9 +259,9 @@ Autodelete needs inter·punct to have the Manage Messages permission in the chan
 
 export function printrule(rule: AutodeleteRule): string {
 	if (typeof rule.duration !== "number") {
-		if(rule.duration.type === "autopublish" && rule.type === "channel") {
-			return "Automatically publish messages in #"+rule.channel;
-		}else return "Other rule";
+		if (rule.duration.type === "autopublish" && rule.type === "channel") {
+			return "Automatically publish messages in #" + rule.channel;
+		} else return "Other rule";
 	}
 	if (rule.type === "prefix") {
 		return `Remove messages starting with ${
@@ -283,9 +285,7 @@ export function printrule(rule: AutodeleteRule): string {
 		}> that do not count after ${durationFormat(rule.duration)}`;
 	}
 	if (rule.type === "textonly") {
-		return `Remove text-only messages in <#${
-			rule.channel
-		}>`;
+		return `Remove text-only messages in <#${rule.channel}>`;
 	}
 	return assertNever(rule);
 }
@@ -322,18 +322,19 @@ nr.globalCommand(
 		return await info.result(
 			"Autodelete Rules:\n" +
 				autodelete.rules
-				    .map(
-				        (
-				            rule, // {Command|"+escape("autodelete remove "+rule.id)+"}
-				        ) =>
-				            "`" +
+					.map(
+						(
+							rule, // {Command|"+escape("autodelete remove "+rule.id)+"}
+						) =>
+							"`" +
 							safe(info.prefix) +
 							"autodelete remove " +
 							rule.id +
 							"` - " +
-							printrule(rule) + pausedNote(rule),
-				    )
-				    .join("\n"),
+							printrule(rule) +
+							pausedNote(rule),
+					)
+					.join("\n"),
 		);
 	},
 );
@@ -361,7 +362,11 @@ nr.globalCommand(
 		if (!ap) return;
 		const [id] = ap.result;
 		const res = await info.db.removeAutodelete(id);
-		if(!res) return await info.error("Autodelete rule not found? "+info.tag`{Command|autodelete list}`);
+		if (!res)
+			return await info.error(
+				"Autodelete rule not found? " +
+					info.tag`{Command|autodelete list}`,
+			);
 		return await info.success("Autodelete rule removed");
 	},
 );
@@ -374,8 +379,7 @@ nr.addHelpDocsPage("/help/autodelete/add/prefix", {
 	examples: [
 		{
 			in: "autodelete add 1s prefix https://tenor.com/",
-			out:
-				"{Atmention|you}, {Emoji|success} These types of messages will be automatically deleted after 1 second.\nNIY\nExample of a message that will be removed: {Code|https://tenor.com/}",
+			out: "{Atmention|you}, {Emoji|success} These types of messages will be automatically deleted after 1 second.\nNIY\nExample of a message that will be removed: {Code|https://tenor.com/}",
 		},
 	],
 	perms: autodelete_perms,
@@ -385,8 +389,7 @@ nr.addHelpDocsPage("/help/autodelete/add/prefix", {
 
 nr.addHelpDocsPage("/help/autodelete/add/channel", {
 	title: "autodelete channel",
-	usage:
-		"autodelete add {Required|{Duration}} channel {Required|{Channel|the-channel}}",
+	usage: "autodelete add {Required|{Duration}} channel {Required|{Channel|the-channel}}",
 	description:
 		"create an autodelete rule to remove all messages in a certain channel",
 	examples: [],
@@ -395,8 +398,7 @@ nr.addHelpDocsPage("/help/autodelete/add/channel", {
 
 nr.addHelpDocsPage("/help/autodelete/add/user", {
 	title: "autodelete user",
-	usage:
-		"autodelete add {Required|{Duration}} user {Required|{Atmention|the-user}}",
+	usage: "autodelete add {Required|{Duration}} user {Required|{Atmention|the-user}}",
 	description:
 		"create an autodelete rule to remove all messages from a certain user or bot",
 	examples: [],
@@ -405,8 +407,7 @@ nr.addHelpDocsPage("/help/autodelete/add/user", {
 
 nr.addHelpDocsPage("/help/autodelete/add/role", {
 	title: "autodelete role",
-	usage:
-		"autodelete add {Required|{Duration}} role {Required|{Role|the role}}",
+	usage: "autodelete add {Required|{Duration}} role {Required|{Role|the role}}",
 	description:
 		"create an autodelete rule to remove all messages from people with a certain role",
 	examples: [],
@@ -415,8 +416,7 @@ nr.addHelpDocsPage("/help/autodelete/add/role", {
 
 nr.addHelpDocsPage("/help/autodelete/add/counting", {
 	title: "autodelete counting",
-	usage:
-		"autodelete add {Required|{Duration}} counting {Required|{Channel|the channel}}",
+	usage: "autodelete add {Required|{Duration}} counting {Required|{Channel|the channel}}",
 	description:
 		"create an autodelete rule to remove all messages from people not counting sequentially",
 	examples: [],
@@ -427,8 +427,7 @@ nr.globalCommand(
 	"/help/autodelete/add",
 	"autodelete add",
 	{
-		usage:
-			"autodelete add {Required|{Duration}} {Required|{Enum|prefix|user|channel|role}}",
+		usage: "autodelete add {Required|{Duration}} {Required|{Enum|prefix|user|channel|role}}",
 		description:
 			"create an autodelete rule. autodelete rules will delete messages that match a certain rule, such as those from a specific user or in a specific channel.",
 		extendedDescription: `{UsageSummary|/help/autodelete/add/prefix}
@@ -482,7 +481,11 @@ nr.globalCommand(
 			);
 			if (!ap) return;
 			const [channel] = ap.result;
-			autodeleteInfo = { type: "textonly", channel: channel.id, duration };
+			autodeleteInfo = {
+				type: "textonly",
+				channel: channel.id,
+				duration,
+			};
 		} else if (mode === "role") {
 			const ap = await AP(
 				{ info, cmd, help: "/help/autodelete/add/role" },
@@ -500,7 +503,9 @@ nr.globalCommand(
 			return await info.error(
 				"This server has reached its autodelete limit (" +
 					autodeleteLimit +
-					").\n> List autodelete rules with /autodelete list and remove any you aren't using with /autodelete remove\n> If you really need more, ask on the support server and include your server id which is `"+info.guild?.id+"`\n> <https://discord.gg/fYFZCaG25k>",
+					").\n> List autodelete rules with /autodelete list and remove any you aren't using with /autodelete remove\n> If you really need more, ask on the support server and include your server id which is `" +
+					info.guild?.id +
+					"`\n> <https://discord.gg/fYFZCaG25k>",
 			); // !!!
 		const autodeleteID = await info.db.addAutodelete(autodeleteInfo);
 		return await info.success(
@@ -517,8 +522,7 @@ nr.globalCommand(
 	"/help/autodelete/restrict",
 	"autodelete restrict",
 	{
-		usage:
-			"autodelete restrict {Required|autodelete #} {Required|roles to restrict}",
+		usage: "autodelete restrict {Required|autodelete #} {Required|roles to restrict}",
 		description:
 			"Restrict an autodelete rule so it only applies to people with certain roles",
 		examples: [],
@@ -534,8 +538,7 @@ nr.globalCommand(
 	"/help/autodelete/bypass",
 	"autodelete bypass",
 	{
-		usage:
-			"autodelete bypass {Required|autodelete #} {Required|roles to restrict}",
+		usage: "autodelete bypass {Required|autodelete #} {Required|roles to restrict}",
 		description:
 			"Set roles to bypass a certain autodelete rule automatically.",
 		extendedDescription:
@@ -554,21 +557,21 @@ nr.globalCommand(
 	"/help/channels/send",
 	"send",
 	{
-		usage:
-			"send {Required|{Channel|list-of-channels}} {Required|message to send}",
+		usage: "send {Required|{Channel|list-of-channels}} {Required|message to send}",
 		description: "Send a message to multiple channels at once",
 		examples: [
 			{
 				in: "send {Channel|channel-one} {Channel|channel-two} hi!",
-				out:
-					"{Atmention|you}, {Emoji|success} Your message was sent to {Channel|channel-one}, {Channel|channel-two}",
+				out: "{Atmention|you}, {Emoji|success} Your message was sent to {Channel|channel-one}, {Channel|channel-two}",
 			},
 		],
 		perms: { runner: ["manage_channels"], raw_message: true },
 	},
 	nr.passthroughArgs,
 	async ([cmd], info) => {
-		const channelsToSendTo = [...info.raw_message!.mentions.channels.values()];
+		const channelsToSendTo = [
+			...info.raw_message!.mentions.channels.values(),
+		];
 
 		if (channelsToSendTo.length === 0) {
 			return await info.error(
@@ -597,8 +600,10 @@ nr.globalCommand(
 		}
 
 		if (failures.length === 0) {
-			if(info.message.content.includes("channels sendMany")) {
-				return await info.warn(info.tag`Message sent. {Command|channels sendMany} has been renamed, next time you can use {Command|send #channels …message}`);
+			if (info.message.content.includes("channels sendMany")) {
+				return await info.warn(
+					info.tag`Message sent. {Command|channels sendMany} has been renamed, next time you can use {Command|send #channels …message}`,
+				);
 			}
 			return await info.success(
 				messages.channels.send_many.succeeded_sending(info, successes),
@@ -619,13 +624,26 @@ nr.globalCommand(
 	},
 );
 
-async function cannotSendIn(channel: Discord.GuildChannel, info: Info): Promise<boolean> {
+async function cannotSendIn(
+	channel: Discord.GuildChannel,
+	info: Info,
+): Promise<boolean> {
 	if (channel.type !== Discord.ChannelType.GuildText) {
-		await info.error("Cannot send messages in a "+channel.type+" channel. Please select a text channel.");
+		await info.error(
+			"Cannot send messages in a " +
+				channel.type +
+				" channel. Please select a text channel.",
+		);
 		return true;
 	}
-	if(!channel.permissionsFor(channel.guild.members.me!)?.has("SendMessages")) {
-		await info.error("I do not have permissions to send messages in "+channel.toString()+".");
+	if (
+		!channel.permissionsFor(channel.guild.members.me!)?.has("SendMessages")
+	) {
+		await info.error(
+			"I do not have permissions to send messages in " +
+				channel.toString() +
+				".",
+		);
 		return true;
 	}
 	return false;
@@ -635,16 +653,13 @@ nr.globalCommand(
 	"/help/messages/set-goodbye",
 	"messages set goodbye",
 	{
-		usage:
-			"messages set goodbye {Required|{Channel|channel}} {Required|message...}",
+		usage: "messages set goodbye {Required|{Channel|channel}} {Required|message...}",
 		description:
 			"set a message to show when someone leaves the server. use \\{Name\\} and \\{Mention\\} to include people's usernames/mentions",
 		examples: [
 			{
-				in:
-					"messages set goodbye {Channel|welcome}\nGoodbye \\{Name\\} (\\{Mention\\}), we will miss you!",
-				out:
-					"{Atmention|you}, {Emoji|success} Goodbye message set. Here is an example of what might be sent to {Channel|welcome} when someone leaves:\n\nGoodbye person leaving ({Atmention|person leaving}), we will miss you!",
+				in: "messages set goodbye {Channel|welcome}\nGoodbye \\{Name\\} (\\{Mention\\}), we will miss you!",
+				out: "{Atmention|you}, {Emoji|success} Goodbye message set. Here is an example of what might be sent to {Channel|welcome} when someone leaves:\n\nGoodbye person leaving ({Atmention|person leaving}), we will miss you!",
 			},
 		],
 		perms: { runner: ["manage_bot"] },
@@ -654,11 +669,10 @@ nr.globalCommand(
 		if (!info.db) {
 			return await info.docs("/errors/pms", "error");
 		}
-		const theyCanMention = info.message.member!.permissions.has(
-			"MentionEveryone",
-		);
+		const theyCanMention =
+			info.message.member!.permissions.has("MentionEveryone");
 
-		if(await cannotSendIn(channel, info)) return;
+		if (await cannotSendIn(channel, info)) return;
 
 		if (!theyCanMention) {
 			const nmsg = stripMentions(message);
@@ -689,10 +703,10 @@ nr.globalCommand(
 				channel.id +
 				"> when someone leaves:\n\n" +
 				message
-				    .split("{Name}")
-				    .join("inter·punct")
-				    .split("{Mention}")
-				    .join(info.atme),
+					.split("{Name}")
+					.join("inter·punct")
+					.split("{Mention}")
+					.join(info.atme),
 		);
 	},
 );
@@ -751,16 +765,13 @@ nr.globalCommand(
 	"/help/messages/set-welcome",
 	"messages set welcome",
 	{
-		usage:
-			"messages set welcome {Required|{Channel|channel}} {Required|message...}",
+		usage: "messages set welcome {Required|{Channel|channel}} {Required|message...}",
 		description:
 			"set a message to show when someone joins the server. use \\{Name\\} and \\{Mention\\} to include people's usernames/mentions",
 		examples: [
 			{
-				in:
-					"messages set goodbye {Channel|welcome}\nWelcome to the server \\{Mention\\} (\\{Name\\})!!! Make sure to check out the {Channel|rules}!",
-				out:
-					"{Atmention|you}, {Emoji|success} Welcome message set. Here is an example of what might be sent to {Channel|welcome} when someone joins:\n\nWelcome to the server {Atmention|person joining} (person joining)!!! Make sure to check out the {Channel|rules}!",
+				in: "messages set goodbye {Channel|welcome}\nWelcome to the server \\{Mention\\} (\\{Name\\})!!! Make sure to check out the {Channel|rules}!",
+				out: "{Atmention|you}, {Emoji|success} Welcome message set. Here is an example of what might be sent to {Channel|welcome} when someone joins:\n\nWelcome to the server {Atmention|person joining} (person joining)!!! Make sure to check out the {Channel|rules}!",
 			},
 		],
 		perms: { runner: ["manage_bot"] },
@@ -770,11 +781,10 @@ nr.globalCommand(
 		if (!info.db) {
 			return await info.docs("/errors/pms", "error");
 		}
-		const theyCanMention = info.message.member!.permissions.has(
-			"MentionEveryone",
-		);
+		const theyCanMention =
+			info.message.member!.permissions.has("MentionEveryone");
 
-		if(await cannotSendIn(channel, info)) return;
+		if (await cannotSendIn(channel, info)) return;
 
 		if (!theyCanMention) {
 			const nmsg = stripMentions(message);
@@ -805,16 +815,20 @@ nr.globalCommand(
 				channel.id +
 				"> when someone joins:\n\n" +
 				message
-				    .split("{Name}")
-				    .join("inter·punct")
-				    .split("{Mention}")
-				    .join(info.atme),
+					.split("{Name}")
+					.join("inter·punct")
+					.split("{Mention}")
+					.join(info.atme),
 		);
 	},
 );
 
 const lastUpdatedTimesCache: { [key: string]: number | undefined } = {};
-export async function sendPinBottom(info: Info, chid: Discord.Snowflake, from_timeout = false): Promise<void> {
+export async function sendPinBottom(
+	info: Info,
+	chid: Discord.Snowflake,
+	from_timeout = false,
+): Promise<void> {
 	if (!info.db) return;
 	const db = info.db;
 	const client = info.message.client;
@@ -828,12 +842,12 @@ export async function sendPinBottom(info: Info, chid: Discord.Snowflake, from_ti
 	// eslint-disable-next-line local/no-proto-key-lookup -- chid is a channel snowflake
 	const lastSentTime = lastUpdatedTimesCache[chid];
 	if (lastSentTime && lastSentTime > Date.now() - 1000 * 5) {
-		if(!from_timeout) setTimeout(
-			() => {
-				sendPinBottom(info, chid, true).catch(e => console.log("sendpinbottom error", e));
-			},
-			1000 * 5,
-		);
+		if (!from_timeout)
+			setTimeout(() => {
+				sendPinBottom(info, chid, true).catch((e) =>
+					console.log("sendpinbottom error", e),
+				);
+			}, 1000 * 5);
 		return;
 	}
 	lastUpdatedTimesCache[chid] = new Date().getTime();
@@ -848,9 +862,7 @@ export async function sendPinBottom(info: Info, chid: Discord.Snowflake, from_ti
 	});
 	if (topts.lastestPinBottom) {
 		try {
-			await (
-				await chanl.messages.fetch(topts.lastestPinBottom)
-			).delete();
+			await (await chanl.messages.fetch(topts.lastestPinBottom)).delete();
 		} catch (e) {
 			// f. catch this to make sure latestPinBottom gets updated.
 		}
@@ -866,7 +878,8 @@ nr.globalCommand(
 		usage: "pinbottom {Required|{Channel|channel}} {Required|message...}",
 		description:
 			"{Interpunct} will send a message and make sure it always stays near the bottom of the channel",
-		extendedDescription: "Use {Command|pinbottom {Channel|channel}} to unpin.",
+		extendedDescription:
+			"Use {Command|pinbottom {Channel|channel}} to unpin.",
 		examples: [],
 		perms: { runner: ["manage_bot"] },
 	},
@@ -875,9 +888,8 @@ nr.globalCommand(
 		if (!info.db) {
 			return await info.docs("/errors/pms", "error");
 		}
-		const theyCanMention = info.message.member!.permissions.has(
-			"MentionEveryone",
-		);
+		const theyCanMention =
+			info.message.member!.permissions.has("MentionEveryone");
 
 		if (!theyCanMention) {
 			const nmsg = stripMentions(message);
@@ -889,7 +901,7 @@ nr.globalCommand(
 		}
 		message = message.trim();
 
-		if(await cannotSendIn(channel, info)) return;
+		if (await cannotSendIn(channel, info)) return;
 
 		// try sending once before committing to the pinbottom
 		try {
@@ -906,7 +918,10 @@ nr.globalCommand(
 		const chopts = await info.db.getChannelOptions();
 		if (!chopts[channel.id]) chopts[channel.id] = {};
 		chopts[channel.id].pinBottom = message;
-		chopts[channel.id].pinBottomMentions = mentionsSetterCanSend(message, info.message.member!);
+		chopts[channel.id].pinBottomMentions = mentionsSetterCanSend(
+			message,
+			info.message.member!,
+		);
 		chopts[channel.id].lastestPinBottom = undefined;
 		lastUpdatedTimesCache[channel.id] = undefined;
 		await info.db.setChannelOptions(chopts);

@@ -43,7 +43,7 @@ export async function handleList(
 		individual = searchString.shift() || true;
 	}
 	if (searchString.includes("quickread")) {
-		searchString = searchString.filter(ss => ss !== "quickread");
+		searchString = searchString.filter((ss) => ss !== "quickread");
 		quickread = true;
 	}
 	if (
@@ -67,12 +67,12 @@ export async function handleList(
 		.split(`\r`)
 		.join(``)
 		.split(individual ? `\n` : /\n{2,}/)
-		.filter(q => /[A-Za-z]/.exec(q));
+		.filter((q) => /[A-Za-z]/.exec(q));
 
 	// if there is a set search string, filter the quotes to only ones containing that search string
 	if (searchString) {
 		allQuotesList = allQuotesList.filter((q: any) =>
-			searchString.every(z => normalizeSearchTerm(q).includes(z)),
+			searchString.every((z) => normalizeSearchTerm(q).includes(z)),
 		);
 	}
 
@@ -105,16 +105,19 @@ export async function handleList(
 		const quoteEmbed = new EmbedBuilder();
 		quoteEmbed.setDescription(`*${quoteFull}*`);
 		if (quoteAuthor) {
-			quoteEmbed.setAuthor({name: quoteAuthor});
+			quoteEmbed.setAuthor({ name: quoteAuthor });
 		} else {
 			quoteEmbed.setTitle("Quote");
 		}
-		quoteEmbed.setFooter({text: `${line + 1}/${allQuotesList.length}`});
+		quoteEmbed.setFooter({ text: `${line + 1}/${allQuotesList.length}` });
 		quoteEmbed.setColor(3092790);
 
 		// Return the result
-		const resm = await info.result({content: "\u200b", embeds: [quoteEmbed] });
-		await new Promise(r => setTimeout(r, 1000));
+		const resm = await info.result({
+			content: "\u200b",
+			embeds: [quoteEmbed],
+		});
+		await new Promise((r) => setTimeout(r, 1000));
 		if (quickread && resm) {
 			for (const m of resm) {
 				await m.delete();
@@ -124,11 +127,11 @@ export async function handleList(
 	}
 	const resm = await info.result(`${quoteAuthor || "Quote"}
 ${quoteFull
-		.split("\n")
-		.map(l => `> *${l}*`)
-		.join("\n")}
+	.split("\n")
+	.map((l) => `> *${l}*`)
+	.join("\n")}
 ${line + 1}/${allQuotesList.length}`);
-	await new Promise(r => setTimeout(r, 1000));
+	await new Promise((r) => setTimeout(r, 1000));
 	if (quickread && resm) {
 		for (const m of resm) {
 			await m.delete();
@@ -181,8 +184,7 @@ nr.globalCommand(
 		examples: [
 			{
 				in: "list lists",
-				out:
-					"{Atmention|you}, {Bold|Lists}:\n{Blockquote|motivation: {Link|https://pastebin.com/NFuKYjUN}}",
+				out: "{Atmention|you}, {Bold|Lists}:\n{Blockquote|motivation: {Link|https://pastebin.com/NFuKYjUN}}",
 			},
 		],
 		perms: {},
@@ -233,7 +235,9 @@ async function addOrEditList(add: boolean, cmd: string, info: Info) {
 	}
 	listName = listName.toLowerCase();
 	if (isPrototypeKey(listName)) {
-		return await info.error("That name is reserved. Pick a different name.");
+		return await info.error(
+			"That name is reserved. Pick a different name.",
+		);
 	}
 
 	// Get the lists from the database
@@ -281,8 +285,7 @@ nr.globalCommand(
 	"/help/customcommands/quotes/add",
 	"lists add",
 	{
-		usage:
-			"lists add {Required|listname} {Required|https://pastebin.com/url}",
+		usage: "lists add {Required|listname} {Required|https://pastebin.com/url}",
 		description: "Add custom command list.",
 		extendedDescription: `Example list: {Link|https://pastebin.com/NFuKYjUN}
 
@@ -290,8 +293,7 @@ Each quote should be separated by two lines (quote, blank line, quote). If you w
 		examples: [
 			{
 				in: "lists add motivation {Link|https://pastebin.com/NFuKYjUN}",
-				out:
-					"{Atmention|you}, {Emoji|success} Added list motivation with pastebin URL {Link|https://pastebin.com/NFuKYjUN}\nTry it out with {Command|motivation}",
+				out: "{Atmention|you}, {Emoji|success} Added list motivation with pastebin URL {Link|https://pastebin.com/NFuKYjUN}\nTry it out with {Command|motivation}",
 			},
 		],
 		perms: { runner: ["manage_bot"] },
@@ -306,17 +308,14 @@ nr.globalCommand(
 	"/help/customcommands/quotes/edit",
 	"lists edit",
 	{
-		usage:
-			"lists edit {Required|listname} {Required|https://pastebin.com/url}",
+		usage: "lists edit {Required|listname} {Required|https://pastebin.com/url}",
 		description: "Edit custom command list.",
 		extendedDescription:
 			"Example list: {Link|https://pastebin.com/NFuKYjUN}",
 		examples: [
 			{
-				in:
-					"lists edit motivation {Link|https://pastebin.com/NFuKYjUN}",
-				out:
-					"{Atmention|you}, {Emoji|success} Updated list motivation with new pastebin URL {Link|https://pastebin.com/NFuKYjUN}\nTry it out with {Command|motivation}",
+				in: "lists edit motivation {Link|https://pastebin.com/NFuKYjUN}",
+				out: "{Atmention|you}, {Emoji|success} Updated list motivation with new pastebin URL {Link|https://pastebin.com/NFuKYjUN}\nTry it out with {Command|motivation}",
 			},
 		],
 		perms: { runner: ["manage_bot"] },

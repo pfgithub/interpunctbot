@@ -10,6 +10,7 @@ Everything is on `main`; the host config turns it on
 ## What was done
 
 ### Bot: `src/metrics.ts`
+
 - Hand-written Prometheus text exposition (counters, gauges, one histogram type), **no new
   dependency** (prom-client would add three packages for what is ~300 lines).
 - One HTTP listener per shard process on `127.0.0.1:(INTERPUNCT_METRICS_PORT + shard)`,
@@ -18,23 +19,23 @@ Everything is on `main`; the host config turns it on
   the manager is going away in Phase 6 and per-target scrapes give `up{shard=…}` for free
   (the "shard down" alert).
 - Metrics:
-  - `interpunct_gateway_events_total{type}`, `interpunct_gateway_connection_events_total{event}`
-    (ready/resumed/reconnecting/disconnected), `interpunct_gateway_ping_seconds`,
-    `interpunct_gateway_ready`
-  - `interpunct_rest_requests_total{method,route,status}` (route = template: ids → `:id`,
-    webhook/interaction tokens → `:token`, reaction emoji → `:emoji`, unknown words →
-    `:other`, from a fixed word list, so no token/id/emoji can become a label),
-    `interpunct_rest_ratelimit_waits_total{scope}`
-  - `interpunct_commands_total{kind,command,result}` (bumped from `usage.countResult`, same
-    code-defined names as `usage_daily`), `interpunct_errors_total{source}` (from
-    `reportError`), `interpunct_unhandled_rejections_total`
-  - timed events: `…_queued_total{store}`, `…_memory_pending`, `…_finished_total{kind,result}`,
-    `interpunct_timed_event_lag_seconds{store}` (histogram), `interpunct_timed_events_db_pending{state=pending|overdue}`
-    (shard 0, one cheap count a minute on the existing partial index)
-  - process: RSS, heap (used/total/external/array_buffers), CPU seconds, start time,
-    event-loop lag quantiles since the previous scrape, event-loop utilization
-  - `interpunct_proxy_refused_total{reason=route|mention}`: exported at 0 now; the Phase 6
-    edge calls `proxyRefused()`.
+    - `interpunct_gateway_events_total{type}`, `interpunct_gateway_connection_events_total{event}`
+      (ready/resumed/reconnecting/disconnected), `interpunct_gateway_ping_seconds`,
+      `interpunct_gateway_ready`
+    - `interpunct_rest_requests_total{method,route,status}` (route = template: ids → `:id`,
+      webhook/interaction tokens → `:token`, reaction emoji → `:emoji`, unknown words →
+      `:other`, from a fixed word list, so no token/id/emoji can become a label),
+      `interpunct_rest_ratelimit_waits_total{scope}`
+    - `interpunct_commands_total{kind,command,result}` (bumped from `usage.countResult`, same
+      code-defined names as `usage_daily`), `interpunct_errors_total{source}` (from
+      `reportError`), `interpunct_unhandled_rejections_total`
+    - timed events: `…_queued_total{store}`, `…_memory_pending`, `…_finished_total{kind,result}`,
+      `interpunct_timed_event_lag_seconds{store}` (histogram), `interpunct_timed_events_db_pending{state=pending|overdue}`
+      (shard 0, one cheap count a minute on the existing partial index)
+    - process: RSS, heap (used/total/external/array_buffers), CPU seconds, start time,
+      event-loop lag quantiles since the previous scrape, event-loop utilization
+    - `interpunct_proxy_refused_total{reason=route|mention}`: exported at 0 now; the Phase 6
+      edge calls `proxyRefused()`.
 - Guard rails: at most 2,000 series per metric (the rest is counted as `_other`); label
   values are validated (event types `[A-Z_]`, error sources, methods).
 - **Hook points for session 1 (transport swap):** `gatewayEvent(t)`, `gatewayConnection(e)`,
@@ -43,6 +44,7 @@ Everything is on `main`; the host config turns it on
   attached in `bot.ts` to discord.js (`raw`, `shard*`, `client.rest` `response`/`rateLimited`).
 
 ### Bot: `src/log.ts`
+
 - `log.info/warn/error/debug(msg, fields)`: one line, `key=value` fields; errors print their
   message (stack on following lines for warn/error).
 - Under systemd (`JOURNAL_STREAM` set) every line gets a syslog priority prefix (`<3>`…`<7>`,
@@ -61,6 +63,7 @@ Everything is on `main`; the host config turns it on
   `console.log`, which lands in the journal at the default priority (info). Mechanical follow-up.
 
 ### NixOS: `nix/monitoring.nix` (`interpunct.monitoring`), flake `nixosModules.monitoring`
+
 - Prometheus (127.0.0.1:9090, 30 s scrape/eval, 30 days, max 2 GB), one scrape target per
   shard generated from `services.interpunct.totalShards`, node_exporter (with the systemd
   collector limited to the units the alerts use), postgres_exporter (peer auth as
@@ -70,7 +73,7 @@ Everything is on `main`; the host config turns it on
 - **Grafana gate in Caddy:** site `bot.interpunct.pfg.pw` (shared with agent access; keeps
   working when agent access is turned off; no DNS change), path `/grafana/`.
   `?key=KEY` → `Set-Cookie: interpunct_grafana=KEY; Path=/grafana; Max-Age=1y; HttpOnly;
-  Secure; SameSite=Lax` + 303 to `/grafana/` (request excluded from the access log with
+Secure; SameSite=Lax` + 303 to `/grafana/` (request excluded from the access log with
   `log_skip`); cookie matches → `reverse_proxy` to Grafana; anything else → 404 from Caddy.
   The key comes from `EnvironmentFile=-/var/lib/interpunct-secrets/grafana-gate.env`
   (`INTERPUNCT_GRAFANA_KEY=…`), read with the runtime `{env.…}` placeholder in a CEL matcher
@@ -94,8 +97,10 @@ Everything is on `main`; the host config turns it on
 - `MemoryMax`: Prometheus 768M, Grafana 384M, Alertmanager/exporters 128M.
 
 ### Isolation for anonymous access (follow-up)
+
 Everything Prometheus holds is treated as public to whoever has the key (a Viewer can send
 any query through `/api/ds/query`); it holds no content and no user ids (see above).
+
 - **Datasources:** only Prometheus. No Postgres datasource (none is needed; usage data
   stays in the database for SQL queries by the owner).
 - **Prometheus:** admin and lifecycle APIs off (the defaults, tested); `--query.timeout=20s`,
@@ -121,12 +126,14 @@ any query through `/api/ds/query`); it holds no content and no user ids (see abo
   the Prometheus query limits bound the expensive part.
 
 ### RAM cost
+
 About **0.4–0.5 GB** for the whole stack on this box: Prometheus ~150–300 MB (~5–10k
 series: ~400–700 per shard plus node/postgres exporters), Grafana ~100–150 MB,
 Alertmanager, node_exporter and postgres_exporter ~20–40 MB each. Per shard, the metrics
 code adds well under 1 MB. Disk for 30 days: a few hundred MB.
 
 ## How it was tested
+
 - `npm test` (all green), `npm run typecheck`, `npm run lint` (`--max-warnings 0`), `npm run knip`.
 - New `tests/scenarios/metrics.test.ts`: real bot against the fake Discord with
   `INTERPUNCT_METRICS_PORT`; command/gateway/REST counters move, `gateway_ready` is 1, no
@@ -135,15 +142,17 @@ code adds well under 1 MB. Disk for 30 days: a few hundred MB.
   log line formatting.
 - `nix flake check --no-build` (all checks evaluate), and built: the alert rules check
   (`checks.monitoring-rules`: `promtool check rules` + `promtool test rules
-  nix/monitoring/alerts.test.yml`), Prometheus' checked config, Alertmanager's `amtool
-  check-config`, the Grafana/Caddy/exporter units. All dashboard queries parse (promtool).
+nix/monitoring/alerts.test.yml`), Prometheus' checked config, Alertmanager's `amtool
+check-config`, the Grafana/Caddy/exporter units. All dashboard queries parse (promtool).
 - The generated Caddyfile (merged with agent access) run with Caddy 2.11.9 locally: no key
   file, empty key, short key, wrong key, wrong cookie → 404; key URL → 303 + cookie; cookie →
   upstream; tunnel path unaffected; the key never appears in the access log.
 - VM tests (TCG; this container has no KVM): see "VM test results" below.
 
 ## VM test results
+
 Run here under TCG emulation (no KVM in this container; `--option system-features "nixos-test kvm"`).
+
 - **`checks.vm-monitoring` (new, `nix/tests/monitoring.nix`): passes.** Only Caddy and sshd
   listen on non-loopback addresses; Grafana's secrets are generated 0400 root; without the
   key file every `/grafana` request (no key, the right key, empty key/cookie) is 404; with
@@ -174,6 +183,7 @@ Run here under TCG emulation (no KVM in this container; `--option system-feature
   (migrations, token isolation, hardening, heartbeat, backup + restore).
 
 ## What's left
+
 - Phase 6 (session 1): re-attach the hooks to @discordjs/ws/rest, export
   `interpunct_proxy_refused_total` from the edge's REST proxy (call `proxyRefused`), give the
   edge its own metrics port and add it as a scrape job in `nix/monitoring.nix`; with several
@@ -183,10 +193,11 @@ Run here under TCG emulation (no KVM in this container; `--option system-feature
 - Alertmanager has no outside dead-man's switch: if the box dies, healthchecks.io is the alert.
 
 ## Owner actions (after the next deploy)
+
 1. Create `/var/lib/interpunct-secrets/grafana-gate.env` and restart Caddy (runbook,
    "Monitoring"); open `https://bot.interpunct.pfg.pw/grafana/?key=<key>` once per browser.
 2. Create a Discord webhook in a private channel, put its URL in
    `/var/lib/interpunct-secrets/alert-discord-webhook`, `systemctl start alertmanager`.
 3. Only to edit dashboards: log in at `/grafana/login` as `admin` with
    `/var/lib/interpunct-secrets/grafana-admin-password`. Viewing needs no login.
-No DNS change needed.
+   No DNS change needed.

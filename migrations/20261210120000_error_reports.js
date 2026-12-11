@@ -9,8 +9,8 @@
 // The old `errors` table is left in place: it can be very large, so it is emptied or
 // dropped as an ops step, not in a migration.
 
-exports.up = async knex => {
-	await knex.schema.createTable("error_reports", t => {
+exports.up = async (knex) => {
+	await knex.schema.createTable("error_reports", (t) => {
 		t.increments("id").notNull().primary();
 		t.string("guild", 32).notNull();
 		t.string("fingerprint", 64).notNull();
@@ -26,6 +26,6 @@ exports.up = async knex => {
 	});
 };
 
-exports.down = async knex => {
+exports.down = async (knex) => {
 	await knex.schema.dropTable("error_reports");
 };

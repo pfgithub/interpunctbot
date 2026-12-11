@@ -20,34 +20,48 @@ const SWEEP_INTERVAL_MS = 60 * 60 * 1000;
 
 export type GuildDeletionDeps = {
 	/** The guild is in this process's cache (the bot is in it). */
-	inCache: (guildId: string) => boolean,
+	inCache: (guildId: string) => boolean;
 	/**
 	 * Ask Discord, bypassing the cache: true if the bot is in the guild, false if Discord says
 	 * it isn't (403 Missing Access / 404 Unknown Guild). Throws on anything else (outage).
 	 */
-	isBotInGuild: (guildId: string) => Promise<boolean>,
+	isBotInGuild: (guildId: string) => Promise<boolean>;
 };
 
-type Row = { guild_id: string, delete_after: string | number };
+type Row = { guild_id: string; delete_after: string | number };
 const table = () => globalKnex!<Row>("guild_deletions");
 const timers = new Map<string, NodeJS.Timeout>();
 
-function arm(deps: GuildDeletionDeps, guildId: string, deleteAfter: number, ms: number): void {
+function arm(
+	deps: GuildDeletionDeps,
+	guildId: string,
+	deleteAfter: number,
+	ms: number,
+): void {
 	clearTimeout(timers.get(guildId));
 	const timer = setTimeout(() => {
 		timers.delete(guildId);
-		processGuildDeletion(deps, guildId, deleteAfter).catch(e =>
-			log.error("[guild] deletion check failed", {guild: guildId, err: e}));
+		processGuildDeletion(deps, guildId, deleteAfter).catch((e) =>
+			log.error("[guild] deletion check failed", {
+				guild: guildId,
+				err: e,
+			}),
+		);
 	}, ms);
 	timer.unref?.();
 	timers.set(guildId, timer);
 }
 
 /** The bot was removed from a guild (GUILD_DELETE without `unavailable`). */
-export async function scheduleGuildDeletion(deps: GuildDeletionDeps, guildId: string): Promise<void> {
+export async function scheduleGuildDeletion(
+	deps: GuildDeletionDeps,
+	guildId: string,
+): Promise<void> {
 	const deleteAfter = Date.now() + GUILD_DELETE_DELAY_MS;
-	await table().insert({ guild_id: guildId, delete_after: deleteAfter })
-		.onConflict("guild_id").merge();
+	await table()
+		.insert({ guild_id: guildId, delete_after: deleteAfter })
+		.onConflict("guild_id")
+		.merge();
 	arm(deps, guildId, deleteAfter, GUILD_DELETE_DELAY_MS);
 }
 
@@ -59,49 +73,66 @@ export async function cancelGuildDeletion(guildId: string): Promise<void> {
 	clearTimeout(timers.get(guildId));
 	timers.delete(guildId);
 	const n = await table().where({ guild_id: guildId }).del();
-	if (n > 0) log.info("[guild] rejoined, data deletion canceled", {guild: guildId});
+	if (n > 0)
+		log.info("[guild] rejoined, data deletion canceled", {
+			guild: guildId,
+		});
 }
 
 /**
  * Claim the pending deletion (compare-and-set on the `delete_after` the caller saw, so two
  * shards or a newer GUILD_DELETE don't process it twice), check with Discord, then delete.
  */
-async function processGuildDeletion(deps: GuildDeletionDeps, guildId: string, expected: number): Promise<void> {
+async function processGuildDeletion(
+	deps: GuildDeletionDeps,
+	guildId: string,
+	expected: number,
+): Promise<void> {
 	const retryAt = Date.now() + RETRY_MS;
-	const claimed = await table().where({ guild_id: guildId, delete_after: expected })
+	const claimed = await table()
+		.where({ guild_id: guildId, delete_after: expected })
 		.update({ delete_after: retryAt });
 	if (claimed === 0) return; // canceled, rescheduled, or another shard has it
 
 	let present: boolean;
 	try {
-		present = deps.inCache(guildId) || await deps.isBotInGuild(guildId);
+		present = deps.inCache(guildId) || (await deps.isBotInGuild(guildId));
 	} catch (e) {
 		// can't tell (Discord outage): keep the row, try again later
-		log.warn("[guild] could not check membership, retrying later", {guild: guildId, err: e});
+		log.warn("[guild] could not check membership, retrying later", {
+			guild: guildId,
+			err: e,
+		});
 		arm(deps, guildId, retryAt, RETRY_MS);
 		return;
 	}
 	if (present) {
 		await table().where({ guild_id: guildId, delete_after: retryAt }).del();
-		log.info("[guild] still a member, data deletion canceled", {guild: guildId});
+		log.info("[guild] still a member, data deletion canceled", {
+			guild: guildId,
+		});
 		return;
 	}
 	await new Database(guildId).deleteAllData();
 	await table().where({ guild_id: guildId, delete_after: retryAt }).del();
-	log.info("[guild] deleted data", {guild: guildId});
+	log.info("[guild] deleted data", { guild: guildId });
 }
 
 /**
  * Process the pending deletions that are due, one at a time; with `armFuture`, also set
  * timers for the ones that aren't due yet (at startup, for removals just before a restart).
  */
-async function sweepGuildDeletions(deps: GuildDeletionDeps, opts: { armFuture?: boolean } = {}): Promise<void> {
+async function sweepGuildDeletions(
+	deps: GuildDeletionDeps,
+	opts: { armFuture?: boolean } = {},
+): Promise<void> {
 	const now = Date.now();
 	const rows = await table().orderBy("delete_after").select("*");
 	for (const row of rows) {
 		const at = Number(row.delete_after);
 		if (at <= now) await processGuildDeletion(deps, row.guild_id, at);
-		else if (opts.armFuture && !timers.has(row.guild_id)) arm(deps, row.guild_id, at, at - now);
+		else if (opts.armFuture && !timers.has(row.guild_id))
+			arm(deps, row.guild_id, at, at - now);
 	}
 }
 
@@ -110,8 +141,9 @@ let sweepTimer: NodeJS.Timeout | undefined;
 export function startGuildDeletionSweep(deps: GuildDeletionDeps): void {
 	if (sweepTimer) return;
 	const sweep = (armFuture: boolean) => {
-		sweepGuildDeletions(deps, { armFuture }).catch(e =>
-			log.error("[guild] pending deletion sweep failed", {err: e}));
+		sweepGuildDeletions(deps, { armFuture }).catch((e) =>
+			log.error("[guild] pending deletion sweep failed", { err: e }),
+		);
 	};
 	sweep(true);
 	sweepTimer = setInterval(() => sweep(false), SWEEP_INTERVAL_MS);

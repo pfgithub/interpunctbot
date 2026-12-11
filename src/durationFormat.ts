@@ -8,15 +8,14 @@ export function durationFormat(time: number): string {
 			"y [years,] M [months,] w [weeks,] d [days,] h [hours,] m [minutes,] s [seconds,] SSS[ms]",
 		)
 		.split(", ")
-		.map(l =>
+		.map((l) =>
 			+l.trim().split(" ")[0] === 0
 				? undefined
 				: l === "000ms"
-				? undefined
-				: l,
+					? undefined
+					: l,
 		)
-		.filter(q => q)
+		.filter((q) => q)
 		.filter((q, i) => i <= 2)
-		.join(", ")
-	;
+		.join(", ");
 }

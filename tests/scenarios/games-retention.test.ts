@@ -13,16 +13,29 @@ const staleButton = (n: number) => `#0#GAME|${gameId(n)}|TTT|0|x`;
 
 describe("games retention", () => {
 	const t = useBot({
-		beforeStart: async query => {
+		beforeStart: async (query) => {
 			const data = JSON.stringify({ kind: "TTT", stage: 5, state: {} });
-			await query("insert into games (id, data, last_used) values (?, ?, ?), (?, ?, ?)",
-				[OLD, data, Date.now() - 91 * DAY, RECENT, data, Date.now() - 89 * DAY]);
+			await query(
+				"insert into games (id, data, last_used) values (?, ?, ?), (?, ?, ?)",
+				[
+					OLD,
+					data,
+					Date.now() - 91 * DAY,
+					RECENT,
+					data,
+					Date.now() - 89 * DAY,
+				],
+			);
 		},
 	});
 
 	const lastUsed = async (id: number) =>
-		(await t.bot.query<{ last_used: string | number }>("select last_used from games where id = ?", [id]))
-			.map(r => Number(r.last_used))[0];
+		(
+			await t.bot.query<{ last_used: string | number }>(
+				"select last_used from games where id = ?",
+				[id],
+			)
+		).map((r) => Number(r.last_used))[0];
 
 	function setup() {
 		const guild = t.discord.createGuild();
@@ -34,7 +47,9 @@ describe("games retention", () => {
 	}
 
 	it("games unused for 90 days are purged at startup, newer ones are kept", async () => {
-		await t.bot.waitForOutput(/\[games\] purged 1 games unused for 90 days/);
+		await t.bot.waitForOutput(
+			/\[games\] purged 1 games unused for 90 days/,
+		);
 		expect(await lastUsed(OLD)).toBeUndefined();
 		expect(await lastUsed(RECENT)).toBeGreaterThan(0);
 	});
@@ -42,16 +57,24 @@ describe("games retention", () => {
 	it("a button on a purged game says the game no longer exists", async () => {
 		const s = setup();
 		const msg = t.discord.userSends(s.general, s.member, "x");
-		const res = await t.discord.waitForInteractionResponse(t.discord.clickButton(msg, s.member, staleButton(OLD)));
-		expect(res.data.content).toBe("<:error:508841130503438356> This game no longer exists.");
+		const res = await t.discord.waitForInteractionResponse(
+			t.discord.clickButton(msg, s.member, staleButton(OLD)),
+		);
+		expect(res.data.content).toBe(
+			"<:error:508841130503438356> This game no longer exists.",
+		);
 	});
 
 	it("any interaction with a game refreshes last_used", async () => {
 		const s = setup();
 		const before = Date.now();
 		const msg = t.discord.userSends(s.general, s.member, "x");
-		const res = await t.discord.waitForInteractionResponse(t.discord.clickButton(msg, s.member, staleButton(RECENT)));
-		expect(res.data.content).toBe("<:error:508841130503438356> This button is no longer active.");
+		const res = await t.discord.waitForInteractionResponse(
+			t.discord.clickButton(msg, s.member, staleButton(RECENT)),
+		);
+		expect(res.data.content).toBe(
+			"<:error:508841130503438356> This button is no longer active.",
+		);
 		expect(await lastUsed(RECENT)).toBeGreaterThanOrEqual(before);
 	});
 
@@ -62,15 +85,31 @@ describe("games retention", () => {
 		const before = Date.now();
 		const start = t.discord.mark();
 		t.discord.userSends(s.general, s.member, "ip!connect4");
-		const call = await t.discord.waitForBotMessage(s.general, { after: start });
-		const rows = await t.bot.query<{ id: number, last_used: string | number }>("select id, last_used from games where id not in (?, ?) order by id desc limit 1", [OLD, RECENT]);
+		const call = await t.discord.waitForBotMessage(s.general, {
+			after: start,
+		});
+		const rows = await t.bot.query<{
+			id: number;
+			last_used: string | number;
+		}>(
+			"select id, last_used from games where id not in (?, ?) order by id desc limit 1",
+			[OLD, RECENT],
+		);
 		expect(Number(rows[0].last_used)).toBeGreaterThanOrEqual(before);
-		await t.bot.query("update games set last_used = ? where id = ?", [before - 50 * DAY, rows[0].id]);
+		await t.bot.query("update games set last_used = ? where id = ?", [
+			before - 50 * DAY,
+			rows[0].id,
+		]);
 
-		const join = (call.body.components as { components: { custom_id?: string }[] }[])
-			.flatMap(r => r.components).find(c => c.custom_id?.endsWith("|join"))!.custom_id!;
+		const join = (
+			call.body.components as { components: { custom_id?: string }[] }[]
+		)
+			.flatMap((r) => r.components)
+			.find((c) => c.custom_id?.endsWith("|join"))!.custom_id!;
 		const msg = t.discord.botMessagesIn(s.general).at(-1)!;
-		const res = await t.discord.waitForInteractionResponse(t.discord.clickButton(msg, opponent, join));
+		const res = await t.discord.waitForInteractionResponse(
+			t.discord.clickButton(msg, opponent, join),
+		);
 		expect(res.type).toBe(7);
 		expect(await lastUsed(rows[0].id)).toBeGreaterThanOrEqual(before);
 	});

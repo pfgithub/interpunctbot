@@ -9,19 +9,24 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
 
-type Res = { status: number, body: any, refused?: string };
+type Res = { status: number; body: any; refused?: string };
 
 async function freePort(): Promise<number> {
 	const srv = net.createServer();
-	await new Promise<void>(r => srv.listen(0, "127.0.0.1", r));
+	await new Promise<void>((r) => srv.listen(0, "127.0.0.1", r));
 	const port = (srv.address() as net.AddressInfo).port;
-	await new Promise(r => srv.close(r));
+	await new Promise((r) => srv.close(r));
 	return port;
 }
 const metricsPort = await freePort();
 
 describe("edge", () => {
-	const t = useBot({ edgeEnv: { INTERPUNCT_EDGE_MENTION_CAP: "2", INTERPUNCT_EDGE_METRICS_PORT: String(metricsPort) } });
+	const t = useBot({
+		edgeEnv: {
+			INTERPUNCT_EDGE_MENTION_CAP: "2",
+			INTERPUNCT_EDGE_METRICS_PORT: String(metricsPort),
+		},
+	});
 
 	async function scrape(): Promise<string> {
 		const res = await fetch(`http://127.0.0.1:${metricsPort}/metrics`);
@@ -29,30 +34,56 @@ describe("edge", () => {
 		return res.text();
 	}
 	const value = (text: string, series: string) => {
-		const line = text.split("\n").find(l => l.startsWith(series + " "));
+		const line = text.split("\n").find((l) => l.startsWith(series + " "));
 		return line ? Number(line.slice(series.length + 1)) : 0;
 	};
 
 	/** A request to the edge's REST socket, the way the bot would send it. */
-	function edgeRequest(method: string, route: string, body?: unknown, opts: { auth?: boolean, raw?: Buffer, contentType?: string } = {}): Promise<Res> {
-		const payload = opts.raw ?? (body === undefined ? undefined : Buffer.from(JSON.stringify(body)));
+	function edgeRequest(
+		method: string,
+		route: string,
+		body?: unknown,
+		opts: { auth?: boolean; raw?: Buffer; contentType?: string } = {},
+	): Promise<Res> {
+		const payload =
+			opts.raw ??
+			(body === undefined
+				? undefined
+				: Buffer.from(JSON.stringify(body)));
 		return new Promise((resolve, reject) => {
-			const req = http.request({
-				socketPath: path.join(t.bot.configDir, "edge", "rest.sock"),
-				method,
-				path: "/api/v10" + route,
-				headers: {
-					...(opts.auth === false ? {} : { authorization: "Bot not-the-token" }),
-					...(payload ? { "content-type": opts.contentType ?? "application/json", "content-length": payload.length } : {}),
+			const req = http.request(
+				{
+					socketPath: path.join(t.bot.configDir, "edge", "rest.sock"),
+					method,
+					path: "/api/v10" + route,
+					headers: {
+						...(opts.auth === false
+							? {}
+							: { authorization: "Bot not-the-token" }),
+						...(payload
+							? {
+									"content-type":
+										opts.contentType ?? "application/json",
+									"content-length": payload.length,
+								}
+							: {}),
+					},
 				},
-			}, res => {
-				const chunks: Buffer[] = [];
-				res.on("data", c => chunks.push(c));
-				res.on("end", () => {
-					const text = Buffer.concat(chunks).toString();
-					resolve({ status: res.statusCode!, body: text ? JSON.parse(text) : undefined, refused: res.headers["x-interpunct-edge-refused"] as string | undefined });
-				});
-			});
+				(res) => {
+					const chunks: Buffer[] = [];
+					res.on("data", (c) => chunks.push(c));
+					res.on("end", () => {
+						const text = Buffer.concat(chunks).toString();
+						resolve({
+							status: res.statusCode!,
+							body: text ? JSON.parse(text) : undefined,
+							refused: res.headers[
+								"x-interpunct-edge-refused"
+							] as string | undefined,
+						});
+					});
+				},
+			);
 			req.on("error", reject);
 			req.end(payload);
 		});
@@ -71,7 +102,9 @@ describe("edge", () => {
 		const { channel, member } = setup();
 		const start = t.discord.mark();
 		t.discord.userSends(channel, member, "ip!help");
-		const call = await t.discord.waitForBotMessage(channel, { after: start });
+		const call = await t.discord.waitForBotMessage(channel, {
+			after: start,
+		});
 		expect(call.authorization).toBe(`Bot ${t.discord.token}`);
 	});
 
@@ -82,7 +115,11 @@ describe("edge", () => {
 		for (const [method, route, body] of [
 			["PATCH", "/users/@me", { username: "pwned" }],
 			["DELETE", `/guilds/${guild.id}`],
-			["POST", `/guilds/${guild.id}/roles`, { name: "admin", permissions: "8" }],
+			[
+				"POST",
+				`/guilds/${guild.id}/roles`,
+				{ name: "admin", permissions: "8" },
+			],
 			["DELETE", `/users/@me/guilds/${guild.id}`],
 			["GET", `/channels/1/../../users/@me`],
 		] as const) {
@@ -94,8 +131,14 @@ describe("edge", () => {
 		}
 		expect(t.discord.callsSince(start)).toEqual([]);
 		// (the edge's log lines arrive on their own schedule: wait for them, so they count for this test)
-		await vi.waitFor(() => expect(t.bot.edgeOutput()).toMatch(/edge: refused route not allowed: GET \(bad path\)/));
-		expect(t.bot.edgeOutput()).toMatch(/edge: refused route not allowed: PATCH \/users\/@me/);
+		await vi.waitFor(() =>
+			expect(t.bot.edgeOutput()).toMatch(
+				/edge: refused route not allowed: GET \(bad path\)/,
+			),
+		);
+		expect(t.bot.edgeOutput()).toMatch(
+			/edge: refused route not allowed: PATCH \/users\/@me/,
+		);
 		// ids and tokens aren't logged
 		expect(t.bot.edgeOutput()).not.toContain(guild.id);
 	});
@@ -103,28 +146,69 @@ describe("edge", () => {
 	it("turns pings off on messages that don't say, and refuses parse: roles", async () => {
 		const { channel } = setup();
 		const start = t.discord.mark();
-		expect((await edgeRequest("POST", `/channels/${channel.id}/messages`, { content: "@everyone <@&1>" })).status).toBe(200);
-		const call = await t.discord.waitForBotMessage(channel, { after: start });
+		expect(
+			(
+				await edgeRequest("POST", `/channels/${channel.id}/messages`, {
+					content: "@everyone <@&1>",
+				})
+			).status,
+		).toBe(200);
+		const call = await t.discord.waitForBotMessage(channel, {
+			after: start,
+		});
 		expect(call.body.allowed_mentions).toEqual({ parse: [] });
 
 		t.bot.allowEdgeRefusals();
-		const res = await edgeRequest("POST", `/channels/${channel.id}/messages`, { content: "<@&1>", allowed_mentions: { parse: ["roles"] } });
+		const res = await edgeRequest(
+			"POST",
+			`/channels/${channel.id}/messages`,
+			{ content: "<@&1>", allowed_mentions: { parse: ["roles"] } },
+		);
 		expect(res.status).toBe(403);
 		expect(res.refused).toBe("mention");
 		expect(t.discord.callsSince(start)).toHaveLength(1);
-		await vi.waitFor(() => expect(t.bot.edgeOutput()).toMatch(/edge: refused allowed_mentions.parse roles: POST \/channels\/:channel\/messages/));
+		await vi.waitFor(() =>
+			expect(t.bot.edgeOutput()).toMatch(
+				/edge: refused allowed_mentions.parse roles: POST \/channels\/:channel\/messages/,
+			),
+		);
 	});
 
 	it("allows pings the bot asked for, up to the per-channel cap", async () => {
 		const { channel } = setup();
 		t.discord.allowPings();
 		const start = t.discord.mark();
-		const ping = { content: "@everyone hi", allowed_mentions: { parse: ["everyone"] } };
-		for (let i = 0; i < 3; i++) expect((await edgeRequest("POST", `/channels/${channel.id}/messages`, ping)).status).toBe(200);
-		const sent = t.discord.callsSince(start, c => c.route === "POST /channels/:channel_id/messages").map(c => c.body.allowed_mentions);
+		const ping = {
+			content: "@everyone hi",
+			allowed_mentions: { parse: ["everyone"] },
+		};
+		for (let i = 0; i < 3; i++)
+			expect(
+				(
+					await edgeRequest(
+						"POST",
+						`/channels/${channel.id}/messages`,
+						ping,
+					)
+				).status,
+			).toBe(200);
+		const sent = t.discord
+			.callsSince(
+				start,
+				(c) => c.route === "POST /channels/:channel_id/messages",
+			)
+			.map((c) => c.body.allowed_mentions);
 		// INTERPUNCT_EDGE_MENTION_CAP=2: the third is sent without the ping
-		expect(sent).toEqual([{ parse: ["everyone"] }, { parse: ["everyone"] }, { parse: [], roles: [] }]);
-		await vi.waitFor(() => expect(t.bot.edgeOutput()).toMatch(/edge: mention cap reached, pings dropped: POST \/channels\/:channel\/messages/));
+		expect(sent).toEqual([
+			{ parse: ["everyone"] },
+			{ parse: ["everyone"] },
+			{ parse: [], roles: [] },
+		]);
+		await vi.waitFor(() =>
+			expect(t.bot.edgeOutput()).toMatch(
+				/edge: mention cap reached, pings dropped: POST \/channels\/:channel\/messages/,
+			),
+		);
 	});
 
 	it("rewrites allowed_mentions inside file uploads", async () => {
@@ -132,33 +216,68 @@ describe("edge", () => {
 		const start = t.discord.mark();
 		const raw = Buffer.from(
 			'--b0undary\r\nContent-Disposition: form-data; name="files[0]"; filename="a.txt"\r\nContent-Type: text/plain\r\n\r\nfile text\r\n' +
-			'--b0undary\r\nContent-Disposition: form-data; name="payload_json"\r\nContent-Type: application/json\r\n\r\n{"content":"@everyone"}\r\n--b0undary--\r\n');
-		const res = await edgeRequest("POST", `/channels/${channel.id}/messages`, undefined, { raw, contentType: "multipart/form-data; boundary=b0undary" });
+				'--b0undary\r\nContent-Disposition: form-data; name="payload_json"\r\nContent-Type: application/json\r\n\r\n{"content":"@everyone"}\r\n--b0undary--\r\n',
+		);
+		const res = await edgeRequest(
+			"POST",
+			`/channels/${channel.id}/messages`,
+			undefined,
+			{ raw, contentType: "multipart/form-data; boundary=b0undary" },
+		);
 		expect(res.status).toBe(200);
-		const call = await t.discord.waitForBotMessage(channel, { after: start });
+		const call = await t.discord.waitForBotMessage(channel, {
+			after: start,
+		});
 		expect(call.body.allowed_mentions).toEqual({ parse: [] });
-		expect(call.body._files).toEqual([{ field: "files[0]", filename: "a.txt", content: "file text" }]);
+		expect(call.body._files).toEqual([
+			{ field: "files[0]", filename: "a.txt", content: "file text" },
+		]);
 	});
 
 	it("caps mass bans per guild", async () => {
 		const { guild } = setup();
 		t.bot.allowEdgeRefusals();
 		const results: number[] = [];
-		for (let i = 0; i < 32; i++) results.push((await edgeRequest("PUT", `/guilds/${guild.id}/bans/${1000 + i}`)).status);
-		expect(results.filter(s => s === 204)).toHaveLength(30);
+		for (let i = 0; i < 32; i++)
+			results.push(
+				(
+					await edgeRequest(
+						"PUT",
+						`/guilds/${guild.id}/bans/${1000 + i}`,
+					)
+				).status,
+			);
+		expect(results.filter((s) => s === 204)).toHaveLength(30);
 		expect(results.slice(30)).toEqual([403, 403]);
-		await vi.waitFor(() => expect(t.bot.edgeOutput().match(/edge: refused rate cap: PUT \/guilds\/:guild\/bans\/:user/g)).toHaveLength(2));
+		await vi.waitFor(() =>
+			expect(
+				t.bot
+					.edgeOutput()
+					.match(
+						/edge: refused rate cap: PUT \/guilds\/:guild\/bans\/:user/g,
+					),
+			).toHaveLength(2),
+		);
 	});
 
 	it("doesn't put the token on interaction routes", async () => {
 		const start = t.discord.mark();
-		const res = await edgeRequest("POST", "/webhooks/123/some-interaction-token", { content: "x" }, { auth: true });
+		const res = await edgeRequest(
+			"POST",
+			"/webhooks/123/some-interaction-token",
+			{ content: "x" },
+			{ auth: true },
+		);
 		// unknown interaction on the fake, but it got there without the bot token
-		const call = t.discord.callsSince(start).find(c => c.path.startsWith("/webhooks/"));
+		const call = t.discord
+			.callsSince(start)
+			.find((c) => c.path.startsWith("/webhooks/"));
 		expect(call?.authorization).toBeUndefined();
 		expect(res.status).not.toBe(403);
 		// the fake records the followup to an interaction it doesn't know; that's this test's doing
-		expect(t.discord.interactionErrors.splice(0).map(e => e.interaction)).toEqual(["some-interaction-token"]);
+		expect(
+			t.discord.interactionErrors.splice(0).map((e) => e.interaction),
+		).toEqual(["some-interaction-token"]);
 	});
 
 	it("serves its own metrics: refusals, forwarded calls, shard status, without ids", async () => {
@@ -166,20 +285,39 @@ describe("edge", () => {
 		const before = await scrape();
 		t.bot.allowEdgeRefusals();
 		await edgeRequest("PATCH", "/users/@me", { username: "x" });
-		await edgeRequest("POST", "/channels/1/messages", { content: "x", allowed_mentions: { parse: ["roles"] } });
+		await edgeRequest("POST", "/channels/1/messages", {
+			content: "x",
+			allowed_mentions: { parse: ["roles"] },
+		});
 		const after = await scrape();
 		const delta = (s: string) => value(after, s) - value(before, s);
 		expect(delta(`interpunct_proxy_refused_total{reason="route"}`)).toBe(1);
-		expect(delta(`interpunct_proxy_refused_total{reason="mention"}`)).toBe(1);
-		expect(value(after, `interpunct_proxy_refused_total{reason="gateway"}`)).toBe(0);
+		expect(delta(`interpunct_proxy_refused_total{reason="mention"}`)).toBe(
+			1,
+		);
+		expect(
+			value(after, `interpunct_proxy_refused_total{reason="gateway"}`),
+		).toBe(0);
 		expect(value(after, `interpunct_edge_shard_ready{shard="0"}`)).toBe(1);
 		expect(value(after, `interpunct_edge_bot_connections`)).toBe(1);
-		expect(value(after, `interpunct_edge_rest_requests_total{status="2xx"}`)).toBeGreaterThan(0);
-		expect(after).toMatch(/^interpunct_edge_backpressure_pauses_total \d+$/m);
-		expect(after).toMatch(/^interpunct_edge_shard_events_total\{shard="0",event="ready"\} 1$/m);
+		expect(
+			value(after, `interpunct_edge_rest_requests_total{status="2xx"}`),
+		).toBeGreaterThan(0);
+		expect(after).toMatch(
+			/^interpunct_edge_backpressure_pauses_total \d+$/m,
+		);
+		expect(after).toMatch(
+			/^interpunct_edge_shard_events_total\{shard="0",event="ready"\} 1$/m,
+		);
 		expect(after).not.toContain(guild.id);
 		expect(after).not.toContain(t.discord.token);
-		expect((await fetch(`http://127.0.0.1:${metricsPort}/`)).status).toBe(404);
-		await vi.waitFor(() => expect(t.bot.edgeOutput()).toMatch(/refused allowed_mentions.parse roles/));
+		expect((await fetch(`http://127.0.0.1:${metricsPort}/`)).status).toBe(
+			404,
+		);
+		await vi.waitFor(() =>
+			expect(t.bot.edgeOutput()).toMatch(
+				/refused allowed_mentions.parse roles/,
+			),
+		);
 	});
 });

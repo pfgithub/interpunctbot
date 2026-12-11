@@ -4,7 +4,7 @@ export function setEditInterval(
 	cb: () => Promise<void>,
 	ms = 3000,
 	manual = false,
-): {end: () => void, trigger: () => void} {
+): { end: () => void; trigger: () => void } {
 	let running = false;
 	let shouldQueue = false;
 	const makeTimeout = () => () => (
@@ -17,8 +17,11 @@ export function setEditInterval(
 				shouldQueue = false;
 				nextTimeout = setTimeout(makeTimeout(), ms);
 			}
-		})().catch(e => {
-			log.warn("edit message failed (this stops message editing, even manually triggered)", {err: e});
+		})().catch((e) => {
+			log.warn(
+				"edit message failed (this stops message editing, even manually triggered)",
+				{ err: e },
+			);
 			nextTimeout = undefined;
 		}),
 		undefined

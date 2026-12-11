@@ -30,14 +30,21 @@ function readToken(): string {
 		? fs.readFileSync(path.join(dir, "token"), "utf-8").trim()
 		: process.env.DISCORD_TOKEN?.trim();
 	delete process.env.DISCORD_TOKEN;
-	if (!token) throw new Error("edge: no token (the systemd credential `token`, or DISCORD_TOKEN in development)");
+	if (!token)
+		throw new Error(
+			"edge: no token (the systemd credential `token`, or DISCORD_TOKEN in development)",
+		);
 	return token;
 }
 
 /** systemd socket activation: name → fd */
 function inheritedSockets(): Map<string, number> {
 	const res = new Map<string, number>();
-	if (!process.env.LISTEN_FDS || process.env.LISTEN_PID !== String(process.pid)) return res;
+	if (
+		!process.env.LISTEN_FDS ||
+		process.env.LISTEN_PID !== String(process.pid)
+	)
+		return res;
 	const names = (process.env.LISTEN_FDNAMES ?? "").split(":");
 	const n = +process.env.LISTEN_FDS;
 	for (let i = 0; i < n; i++) res.set(names[i] ?? String(i), 3 + i);
@@ -47,7 +54,11 @@ function inheritedSockets(): Map<string, number> {
 	return res;
 }
 
-function listen(server: net.Server, name: string, fds: Map<string, number>): Promise<string> {
+function listen(
+	server: net.Server,
+	name: string,
+	fds: Map<string, number>,
+): Promise<string> {
 	return new Promise((resolve, reject) => {
 		server.once("error", reject);
 		const fd = fds.get(name);
@@ -57,7 +68,11 @@ function listen(server: net.Server, name: string, fds: Map<string, number>): Pro
 		}
 		const dir = process.env.INTERPUNCT_EDGE_SOCKET_DIR;
 		if (!dir) {
-			reject(new Error(`edge: no socket for ${name} (set INTERPUNCT_EDGE_SOCKET_DIR or use socket activation)`));
+			reject(
+				new Error(
+					`edge: no socket for ${name} (set INTERPUNCT_EDGE_SOCKET_DIR or use socket activation)`,
+				),
+			);
 			return;
 		}
 		fs.mkdirSync(dir, { recursive: true, mode: 0o750 });
@@ -69,22 +84,31 @@ function listen(server: net.Server, name: string, fds: Map<string, number>): Pro
 
 async function main(): Promise<void> {
 	const token = readToken();
-	const upstream = (process.env.DISCORD_API_URL ?? "https://discord.com/api").replace(/\/$/, "");
+	const upstream = (
+		process.env.DISCORD_API_URL ?? "https://discord.com/api"
+	).replace(/\/$/, "");
 	const policy = new Policy({
-		mentionCap: process.env.INTERPUNCT_EDGE_MENTION_CAP ? +process.env.INTERPUNCT_EDGE_MENTION_CAP : undefined,
+		mentionCap: process.env.INTERPUNCT_EDGE_MENTION_CAP
+			? +process.env.INTERPUNCT_EDGE_MENTION_CAP
+			: undefined,
 	});
 	setInterval(() => policy.sweep(), 5 * 60_000).unref();
 	const fds = inheritedSockets();
 	if (process.env.INTERPUNCT_EDGE_METRICS_PORT) {
 		startEdgeMetrics(+process.env.INTERPUNCT_EDGE_METRICS_PORT);
-		console.log(`edge: metrics on 127.0.0.1:${process.env.INTERPUNCT_EDGE_METRICS_PORT}`);
+		console.log(
+			`edge: metrics on 127.0.0.1:${process.env.INTERPUNCT_EDGE_METRICS_PORT}`,
+		);
 	}
 
 	const rest = createRestProxy({ upstream, token, policy });
 	const restAt = await listen(rest.server, "rest", fds);
 	const gateway = createGatewayRelay({
-		token, upstream,
-		totalShards: process.env.INTERPUNCT_TOTAL_SHARDS ? +process.env.INTERPUNCT_TOTAL_SHARDS : undefined,
+		token,
+		upstream,
+		totalShards: process.env.INTERPUNCT_TOTAL_SHARDS
+			? +process.env.INTERPUNCT_TOTAL_SHARDS
+			: undefined,
 	});
 	const gatewayAt = await listen(gateway.server, "gateway", fds);
 	console.log(`edge: gateway relay listening on ${gatewayAt}`);
@@ -99,7 +123,7 @@ async function main(): Promise<void> {
 	process.on("SIGINT", shutdown);
 }
 
-main().catch(e => {
+main().catch((e) => {
 	console.error(e);
 	process.exit(1);
 });

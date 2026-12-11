@@ -16,33 +16,34 @@ import { errorReported } from "../../metrics";
 
 /** Only ids and short code-defined strings. No message content, no config values. */
 export type ErrorContext = {
-	channel_id?: string,
-	message_id?: string,
-	user_id?: string,
+	channel_id?: string;
+	message_id?: string;
+	user_id?: string;
 	/** a code-defined route/kind, e.g. a command name or an event kind */
-	route?: string,
-	kind?: string,
+	route?: string;
+	kind?: string;
 	/** the code shown to the user ("Error code: `…`"), so a report can be found from it */
-	error_code?: string,
+	error_code?: string;
 };
 
 type DBErrorReport = {
-	id: number,
-	guild: string,
-	fingerprint: string,
-	source: string,
-	message: string,
-	stack: string,
-	context: string,
-	count: number,
-	first_seen: string,
-	last_seen: string,
+	id: number;
+	guild: string;
+	fingerprint: string;
+	source: string;
+	message: string;
+	stack: string;
+	context: string;
+	count: number;
+	first_seen: string;
+	last_seen: string;
 };
 
 const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 const PURGE_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
-const reportsDb = () => globalKnex!<DBErrorReport, DBErrorReport[]>("error_reports");
+const reportsDb = () =>
+	globalKnex!<DBErrorReport, DBErrorReport[]>("error_reports");
 
 /** Discord API error code (e.g. 10008 Unknown Message), if `e` is a Discord API error. */
 export function discordErrorCode(e: unknown): number | undefined {
@@ -69,7 +70,7 @@ export function isExpectedDiscordError(e: unknown): boolean {
 // "    at fn (/nix/store/…/built/src/x.js:1:2)" -> "at fn (x.js:1:2)", so the
 // fingerprint doesn't change with the install path.
 function topFrame(stack: string): string {
-	const line = stack.split("\n").find(l => /^\s*at /.test(l)) ?? "";
+	const line = stack.split("\n").find((l) => /^\s*at /.test(l)) ?? "";
 	return line.trim().replace(/(?:file:\/\/)?[^\s()]*[/\\]/g, "");
 }
 
@@ -79,14 +80,24 @@ function clip(s: string, n: number): string {
 
 function cleanContext(context: ErrorContext): string {
 	const res: Record<string, string> = {};
-	for (const key of ["channel_id", "message_id", "user_id", "route", "kind", "error_code"] as const) {
+	for (const key of [
+		"channel_id",
+		"message_id",
+		"user_id",
+		"route",
+		"kind",
+		"error_code",
+	] as const) {
 		const v = context[key];
 		if (v != null) res[key] = clip(String(v), 100);
 	}
 	return JSON.stringify(res);
 }
 
-async function saveReport(row: Omit<DBErrorReport, "id" | "count" | "first_seen" | "last_seen">, now: number): Promise<void> {
+async function saveReport(
+	row: Omit<DBErrorReport, "id" | "count" | "first_seen" | "last_seen">,
+	now: number,
+): Promise<void> {
 	const knex = globalKnex;
 	if (!knex) return;
 	// update-then-insert (works on every knex/Postgres/SQLite version). If
@@ -103,7 +114,12 @@ async function saveReport(row: Omit<DBErrorReport, "id" | "count" | "first_seen"
 			});
 		if (updated > 0) return;
 		try {
-			await reportsDb().insert({ ...row, count: 1, first_seen: `${now}`, last_seen: `${now}` });
+			await reportsDb().insert({
+				...row,
+				count: 1,
+				first_seen: `${now}`,
+				last_seen: `${now}`,
+			});
 			return;
 		} catch (e) {
 			if (attempt >= 1) throw e;
@@ -115,13 +131,32 @@ async function saveReport(row: Omit<DBErrorReport, "id" | "count" | "first_seen"
  * The dedup key of a report. Ids in the context (channel, message, user, error code) are
  * left out on purpose: they differ for every occurrence of the same bug.
  */
-export function errorFingerprint(source: string, message: string, stack: string, context: ErrorContext): string {
-	return crypto.createHash("sha256")
-		.update(JSON.stringify([source, context.route ?? null, context.kind ?? null, message, topFrame(stack)]))
+export function errorFingerprint(
+	source: string,
+	message: string,
+	stack: string,
+	context: ErrorContext,
+): string {
+	return crypto
+		.createHash("sha256")
+		.update(
+			JSON.stringify([
+				source,
+				context.route ?? null,
+				context.kind ?? null,
+				message,
+				topFrame(stack),
+			]),
+		)
 		.digest("hex");
 }
 
-export function reportError(guild_id: string, source: string, errorv: unknown, context: ErrorContext = {}): void {
+export function reportError(
+	guild_id: string,
+	source: string,
+	errorv: unknown,
+	context: ErrorContext = {},
+): void {
 	try {
 		const error = (errorv ?? {}) as Partial<Error>;
 		const message = clip(String(error.message ?? errorv), 300);
@@ -131,26 +166,40 @@ export function reportError(guild_id: string, source: string, errorv: unknown, c
 		// ilt() gives errors a random code that is shown to the user; keep it findable (the
 		// journal has every one, the report row the latest).
 		const shown = (errorv as { errorCode?: unknown } | null)?.errorCode;
-		if (typeof shown === "string" && context.error_code == null) context = { ...context, error_code: shown };
+		if (typeof shown === "string" && context.error_code == null)
+			context = { ...context, error_code: shown };
 		const ctx = cleanContext(context);
 
 		errorReported(source);
-		log.error(`[error] source=${source} guild=${guild_id}${code !== undefined ? " code=" + code : ""} message=${JSON.stringify(clip(message, 120))} ctx=${ctx}`);
+		log.error(
+			`[error] source=${source} guild=${guild_id}${code !== undefined ? " code=" + code : ""} message=${JSON.stringify(clip(message, 120))} ctx=${ctx}`,
+		);
 		if (process.env.NODE_ENV !== "production" && stack) log.info(stack);
 
-		saveReport({ guild: guild_id, fingerprint, source: clip(source, 100), message, stack, context: ctx }, Date.now())
-			.catch(err => {
-				log.error("[error] failed to save error report", {err});
-			});
+		saveReport(
+			{
+				guild: guild_id,
+				fingerprint,
+				source: clip(source, 100),
+				message,
+				stack,
+				context: ctx,
+			},
+			Date.now(),
+		).catch((err) => {
+			log.error("[error] failed to save error report", { err });
+		});
 	} catch (err) {
-		log.error("[error] failed to report error", {err});
+		log.error("[error] failed to report error", { err });
 	}
 }
 
 /** Delete reports not seen for ~30 days. */
 export async function purgeOldErrorReports(now = Date.now()): Promise<number> {
 	if (!globalKnex) return 0;
-	return await reportsDb().where("last_seen", "<", `${now - RETENTION_MS}`).delete();
+	return await reportsDb()
+		.where("last_seen", "<", `${now - RETENTION_MS}`)
+		.delete();
 }
 
 let purgeTimer: NodeJS.Timeout | undefined;
@@ -158,9 +207,15 @@ let purgeTimer: NodeJS.Timeout | undefined;
 export function startErrorReportRetention(): void {
 	if (purgeTimer) return;
 	const purge = () => {
-		purgeOldErrorReports().then(n => {
-			if (n > 0) log.info(`[error] purged ${n} old error reports`);
-		}).catch(e => log.error("[error] failed to purge old error reports", {err: e}));
+		purgeOldErrorReports()
+			.then((n) => {
+				if (n > 0) log.info(`[error] purged ${n} old error reports`);
+			})
+			.catch((e) =>
+				log.error("[error] failed to purge old error reports", {
+					err: e,
+				}),
+			);
 	};
 	purge();
 	purgeTimer = setInterval(purge, PURGE_INTERVAL_MS);

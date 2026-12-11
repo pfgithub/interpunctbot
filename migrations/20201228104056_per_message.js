@@ -1,8 +1,7 @@
-
 exports.up = (knex, Promise) => {
 	return knex.schema.createTable("messages_per", (t) => {
 		t.string("id").notNull().primary();
-        t.json("data").notNull();
+		t.json("data").notNull();
 	});
 };
 

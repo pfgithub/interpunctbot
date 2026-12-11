@@ -3,14 +3,14 @@ import Info from "../Info";
 import * as nr from "../NewRouter";
 import { statePath } from "../paths";
 
-const logging_removed_extended_reason = ""
-	+ " due to discord policy changes. Please disable logging on your server."
-	+ " If you need this functionality, please find a different bot that can"
-	+ " provide it or ask me in the support server: <https://interpunct.info/support>"
-;
+const logging_removed_extended_reason =
+	"" +
+	" due to discord policy changes. Please disable logging on your server." +
+	" If you need this functionality, please find a different bot that can" +
+	" provide it or ask me in the support server: <https://interpunct.info/support>";
 const logging_removed_message =
-	"Logging has been removed from interpunctbot" + logging_removed_extended_reason
-;
+	"Logging has been removed from interpunctbot" +
+	logging_removed_extended_reason;
 
 nr.addDocsWebPage(
 	"/help/log",
@@ -31,23 +31,20 @@ nr.globalCommand(
 		examples: [
 			{
 				in: "log download",
-				out:
-					"{Atmention|you}, Log files:\n{Screenshot|https://i.imgur.com/D9GVOoC.png}",
+				out: "{Atmention|you}, Log files:\n{Screenshot|https://i.imgur.com/D9GVOoC.png}",
 			},
 		],
 		perms: { runner: ["manage_bot"], raw_message: true },
 	},
 	nr.list(),
 	async ([], info) => {
-		return await info.error(
-			logging_removed_message,
-		);
+		return await info.error(logging_removed_message);
 	},
 );
 
 async function deleteLogs(guildID: string): Promise<void> {
 	// the bot no longer writes per-guild logs; old files may still exist
-	await fs.unlink(statePath("logs", `${guildID}.log`)).catch(e => {
+	await fs.unlink(statePath("logs", `${guildID}.log`)).catch((e) => {
 		if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
 	});
 }
@@ -88,8 +85,7 @@ nr.globalCommand(
 		examples: [
 			{
 				in: "log disable",
-				out:
-					"{Atmention|you}, {Emoji|success} Logs have been disabled and deleted.",
+				out: "{Atmention|you}, {Emoji|success} Logs have been disabled and deleted.",
 			},
 		],
 		perms: { runner: ["manage_bot"] },
@@ -126,10 +122,10 @@ nr.globalCommand(
 	},
 	nr.list(),
 	async ([], info) => {
-		if(true as false) {
+		if (true as false) {
 			return await info.error(logging_removed_message);
 		}
-		
+
 		if (!info.db || !info.guild) {
 			return await info.error("This command cannot be used in PMs");
 		}

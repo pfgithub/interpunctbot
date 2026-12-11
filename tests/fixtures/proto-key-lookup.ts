@@ -11,7 +11,12 @@ const map = new Map<string, Entry>();
 const list: string[] = [];
 const fixed = { a: 1, b: 2 };
 
-export function lookups(userText: string, user: { id: string }, which: "a" | "b", n: number): unknown[] {
+export function lookups(
+	userText: string,
+	user: { id: string },
+	which: "a" | "b",
+	n: number,
+): unknown[] {
 	const out: unknown[] = [];
 	out.push(commands[userText]); // flagged
 	out.push(record[userText.toLowerCase()]); // flagged

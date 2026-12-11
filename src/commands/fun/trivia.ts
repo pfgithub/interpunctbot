@@ -37,17 +37,17 @@ declare namespace OpenTDB {
 	type Type = "multiple" | "boolean";
 
 	type Response = {
-		response_code: 0,
-		results: Question[],
+		response_code: 0;
+		results: Question[];
 	};
 
 	type Question = {
-		category: Category,
-		type: Type,
-		difficulty: Difficulty,
-		question: string,
-		correct_answer: string,
-		incorrect_answers: string[],
+		category: Category;
+		type: Type;
+		difficulty: Difficulty;
+		question: string;
+		correct_answer: string;
+		incorrect_answers: string[];
 	};
 }
 
@@ -126,7 +126,7 @@ nr.globalCommand(
 				out: "{Screenshot|https://i.imgur.com/kejbm15.png}",
 			},
 		],
-		perms: {fun: true},
+		perms: { fun: true },
 	},
 	nr.list(),
 	async ([], info) => {
@@ -147,8 +147,12 @@ nr.globalCommand(
 		let triviaQuestion: OpenTDB.Question;
 		{
 			await info.typing();
-			const triviaResponse: OpenTDB.Response = await getURL`https://opentdb.com/api.php?amount=1`; // TODO other things
-			if (triviaResponse.response_code !== 0 || !triviaResponse.results?.[0]) {
+			const triviaResponse: OpenTDB.Response =
+				await getURL`https://opentdb.com/api.php?amount=1`; // TODO other things
+			if (
+				triviaResponse.response_code !== 0 ||
+				!triviaResponse.results?.[0]
+			) {
 				// opentdb is out of questions or rate limiting us (code 5); not a bot error
 				return await info.error(
 					"Couldn't get a trivia question right now. Try again in a few seconds.",
@@ -159,8 +163,8 @@ nr.globalCommand(
 		}
 		{
 			let triviaChoices: {
-				name: string,
-				emoji: string,
+				name: string;
+				emoji: string;
 			}[] = [];
 			{
 				const choiceNames = [
@@ -177,7 +181,7 @@ nr.globalCommand(
 				};
 				let useFirstCharacterEmoji = true;
 				const emojiToAnswerMap: { [key: string]: string } = {};
-				choiceNames.forEach(choice => {
+				choiceNames.forEach((choice) => {
 					const firstCharacterEmoji = getFirstCharacterEmoji(choice);
 					// eslint-disable-next-line local/no-proto-key-lookup -- keys are emoji from letterToEmojiMap
 					if (emojiToAnswerMap[firstCharacterEmoji])
@@ -206,15 +210,14 @@ nr.globalCommand(
 
 			const playerResponses: {
 				[id: string]: {
-					choiceName: string,
-					reactionPile: Discord.MessageReaction,
-					time: number,
-				},
+					choiceName: string;
+					reactionPile: Discord.MessageReaction;
+					time: number;
+				};
 			} = {};
 
 			let state = { state: "running" } as
-				| { state: "running" }
-				| { state: "over", winners: string[] };
+				{ state: "running" } | { state: "over"; winners: string[] };
 
 			const reactionWatcher = info.handleReactions(
 				gameMessage,
@@ -223,7 +226,7 @@ nr.globalCommand(
 						return;
 					}
 					const choice = triviaChoices.find(
-						c => c.emoji === reaction.emoji.name,
+						(c) => c.emoji === reaction.emoji.name,
 					);
 					if (!choice) {
 						await reaction.users.remove(user.id);
@@ -250,33 +253,34 @@ nr.globalCommand(
 			const updateResultMessage = () =>
 				gameMessage.edit({
 					// the winners are mentioned
-					allowedMentions: {users: state.state === "running" ? [] : state.winners},
-					content: triviaMessageHeader +
+					allowedMentions: {
+						users: state.state === "running" ? [] : state.winners,
+					},
+					content:
+						triviaMessageHeader +
 						safe`
 **Question**: ${decodeHTML(triviaQuestion.question)}
 **Answers**:
 ${raw(
-		triviaChoices
-			.map(({ name, emoji }) => {
-				return `> ${emoji} - ${safe`${decodeHTML(name)}`}`;
-			})
-			.join("\n"),
-	)}
+	triviaChoices
+		.map(({ name, emoji }) => {
+			return `> ${emoji} - ${safe`${decodeHTML(name)}`}`;
+		})
+		.join("\n"),
+)}
 ${raw(
 	state.state === "running"
 		? `**Time Left**: ${(
-		    (startTime + 20000 - new Date().getTime()) /
+				(startTime + 20000 - new Date().getTime()) /
 				1000
-		  ).toFixed(0)}s`
+			).toFixed(0)}s`
 		: `**Correct Answer**: ${
 				triviaChoices.find(
-				    cd => cd.name === triviaQuestion.correct_answer,
+					(cd) => cd.name === triviaQuestion.correct_answer,
 				)!.emoji
-		  } - ${safe`${decodeHTML(triviaQuestion.correct_answer)}`}
-**Winners**: ${
-				andlist(state.winners.map(w => `<@${w}>`))
-		  }`,
-	)}`,
+			} - ${safe`${decodeHTML(triviaQuestion.correct_answer)}`}
+**Winners**: ${andlist(state.winners.map((w) => `<@${w}>`))}`,
+)}`,
 				});
 
 			await updateResultMessage();
@@ -299,7 +303,7 @@ ${raw(
 			messageEdit.end();
 			clearTimeout(selectionEndTimer);
 
-			const winners: { id: string, time: number }[] = [];
+			const winners: { id: string; time: number }[] = [];
 			Object.entries(playerResponses).forEach(
 				([playerID, playerResponse]) => {
 					if (
@@ -317,7 +321,7 @@ ${raw(
 				state: "over",
 				winners: winners
 					.sort((wa, wb) => wa.time - wb.time)
-					.map(q => q.id),
+					.map((q) => q.id),
 			};
 			await updateResultMessage();
 		}

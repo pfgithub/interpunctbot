@@ -8,14 +8,26 @@ import { rewriteMultipart } from "../../src/edge/rest-proxy.ts";
 
 describe("normalizePath", () => {
 	it("strips the API prefix and version and unescapes @", () => {
-		expect(normalizePath("/api/v10/channels/1/messages")).toBe("/channels/1/messages");
-		expect(normalizePath("/api/v10/webhooks/1/tok/messages/%40original")).toBe("/webhooks/1/tok/messages/@original");
-		expect(normalizePath("/api/v10/channels/1/messages/2/reactions/%E2%9C%85/%40me")).toBe("/channels/1/messages/2/reactions/%E2%9C%85/@me");
+		expect(normalizePath("/api/v10/channels/1/messages")).toBe(
+			"/channels/1/messages",
+		);
+		expect(
+			normalizePath("/api/v10/webhooks/1/tok/messages/%40original"),
+		).toBe("/webhooks/1/tok/messages/@original");
+		expect(
+			normalizePath(
+				"/api/v10/channels/1/messages/2/reactions/%E2%9C%85/%40me",
+			),
+		).toBe("/channels/1/messages/2/reactions/%E2%9C%85/@me");
 	});
 	it("rejects paths that could mean another route to Discord", () => {
-		expect(normalizePath("/api/v10/channels/1/../../users/@me")).toBeUndefined();
+		expect(
+			normalizePath("/api/v10/channels/1/../../users/@me"),
+		).toBeUndefined();
 		expect(normalizePath("/api/v10/channels/1/%2e%2e/x")).toBeUndefined();
-		expect(normalizePath("/api/v10/channels/1%2F..%2Fusers/messages")).toBeUndefined();
+		expect(
+			normalizePath("/api/v10/channels/1%2F..%2Fusers/messages"),
+		).toBeUndefined();
 		expect(normalizePath("/api/v10/channels//messages")).toBeUndefined();
 		expect(normalizePath("/api/v10/channels/%zz/messages")).toBeUndefined();
 	});
@@ -24,9 +36,15 @@ describe("normalizePath", () => {
 describe("routes", () => {
 	const p = new Policy();
 	it("allows what the bot uses", () => {
-		expect(p.match("POST", "/channels/1/messages")?.route.message).toBe("body");
-		expect(p.match("PUT", "/channels/1/messages/2/reactions/%E2%9C%85/@me")).toBeDefined();
-		expect(p.match("POST", "/interactions/1/tok/callback")?.route.noAuth).toBe(true);
+		expect(p.match("POST", "/channels/1/messages")?.route.message).toBe(
+			"body",
+		);
+		expect(
+			p.match("PUT", "/channels/1/messages/2/reactions/%E2%9C%85/@me"),
+		).toBeDefined();
+		expect(
+			p.match("POST", "/interactions/1/tok/callback")?.route.noAuth,
+		).toBe(true);
 	});
 	it("refuses everything else", () => {
 		for (const [method, path] of [
@@ -41,10 +59,11 @@ describe("routes", () => {
 			["GET", "/channels/1/messages/2/../../.."],
 			["DELETE", "/guilds/1/members/2"],
 			["POST", "/channels/1/invites"],
-		]) expect(p.match(method, path), `${method} ${path}`).toBeUndefined();
+		])
+			expect(p.match(method, path), `${method} ${path}`).toBeUndefined();
 	});
 	it("has no duplicate routes", () => {
-		const keys = ROUTES.map(r => r.method + " " + r.template);
+		const keys = ROUTES.map((r) => r.method + " " + r.template);
 		expect(new Set(keys).size).toBe(keys.length);
 	});
 });
@@ -57,37 +76,71 @@ describe("mentions", () => {
 	it("turns pings off when the bot didn't say", () => {
 		const { r, body } = msg({ content: "@everyone hi" });
 		expect(r).toEqual({ changed: true });
-		expect(body).toEqual({ content: "@everyone hi", allowed_mentions: { parse: [] } });
+		expect(body).toEqual({
+			content: "@everyone hi",
+			allowed_mentions: { parse: [] },
+		});
 	});
 	it("keeps what the bot asked for", () => {
 		const am = { parse: ["everyone"], users: ["5"], roles: ["7"] };
-		const { r, body } = msg({ content: "@everyone <@&7>", allowed_mentions: am });
+		const { r, body } = msg({
+			content: "@everyone <@&7>",
+			allowed_mentions: am,
+		});
 		expect(r).toEqual({ changed: false });
 		expect((body as any).allowed_mentions).toEqual(am);
 	});
 	it("refuses parse: roles and malformed allowed_mentions", () => {
-		expect(msg({ content: "x", allowed_mentions: { parse: ["roles"] } }).r.refuse).toBeTruthy();
-		expect(msg({ content: "x", allowed_mentions: { parse: ["all"] } }).r.refuse).toBeTruthy();
-		expect(msg({ content: "x", allowed_mentions: "everyone" }).r.refuse).toBeTruthy();
-		expect(msg({ content: "x", allowed_mentions: { roles: "7" } }).r.refuse).toBeTruthy();
+		expect(
+			msg({ content: "x", allowed_mentions: { parse: ["roles"] } }).r
+				.refuse,
+		).toBeTruthy();
+		expect(
+			msg({ content: "x", allowed_mentions: { parse: ["all"] } }).r
+				.refuse,
+		).toBeTruthy();
+		expect(
+			msg({ content: "x", allowed_mentions: "everyone" }).r.refuse,
+		).toBeTruthy();
+		expect(
+			msg({ content: "x", allowed_mentions: { roles: "7" } }).r.refuse,
+		).toBeTruthy();
 	});
 	it("drops the ping past the per-channel cap, but sends the message", () => {
 		const p = new Policy({ mentionCap: 2 });
-		const send = () => msg({ content: "@here", allowed_mentions: { parse: ["everyone"] } }, p);
+		const send = () =>
+			msg(
+				{ content: "@here", allowed_mentions: { parse: ["everyone"] } },
+				p,
+			);
 		expect(send().r.capped).toBeUndefined();
 		expect(send().r.capped).toBeUndefined();
 		const third = send();
 		expect(third.r).toEqual({ changed: true, capped: true });
-		expect((third.body as any).allowed_mentions).toEqual({ parse: [], roles: [] });
+		expect((third.body as any).allowed_mentions).toEqual({
+			parse: [],
+			roles: [],
+		});
 		// messages that don't ping aren't counted or changed
-		expect(msg({ content: "no ping", allowed_mentions: { parse: ["everyone"] } }, p).r).toEqual({ changed: false });
+		expect(
+			msg(
+				{
+					content: "no ping",
+					allowed_mentions: { parse: ["everyone"] },
+				},
+				p,
+			).r,
+		).toEqual({ changed: false });
 	});
 	it("checks the message inside interaction responses", () => {
 		const p = new Policy();
 		const m = p.match("POST", "/interactions/1/tok/callback")!;
 		const body = { type: 4, data: { content: "@everyone" } };
 		expect(p.checkMessage(m, body)).toEqual({ changed: true });
-		expect(body.data).toEqual({ content: "@everyone", allowed_mentions: { parse: [] } });
+		expect(body.data).toEqual({
+			content: "@everyone",
+			allowed_mentions: { parse: [] },
+		});
 		// deferred / modal responses carry no message
 		expect(p.checkMessage(m, { type: 5 })).toEqual({ changed: false });
 	});
@@ -96,12 +149,15 @@ describe("mentions", () => {
 describe("rate caps", () => {
 	it("refuses bans past the per-guild cap", () => {
 		const p = new Policy();
-		const ban = (guild: string) => p.checkCap(p.match("PUT", `/guilds/${guild}/bans/9`)!, 1000);
+		const ban = (guild: string) =>
+			p.checkCap(p.match("PUT", `/guilds/${guild}/bans/9`)!, 1000);
 		for (let i = 0; i < 30; i++) expect(ban("1")).toBeUndefined();
 		expect(ban("1")).toBe("rate cap");
 		expect(ban("2")).toBeUndefined();
 		// a minute later it's allowed again
-		expect(p.checkCap(p.match("PUT", "/guilds/1/bans/9")!, 1000 + 60_001)).toBeUndefined();
+		expect(
+			p.checkCap(p.match("PUT", "/guilds/1/bans/9")!, 1000 + 60_001),
+		).toBeUndefined();
 	});
 });
 
@@ -109,18 +165,42 @@ describe("rewriteMultipart", () => {
 	it("replaces payload_json and leaves the files byte for byte", () => {
 		const file = Buffer.from([0, 1, 2, 255, 13, 10, 45, 45]);
 		const body = Buffer.concat([
-			Buffer.from('--XyZ\r\nContent-Disposition: form-data; name="files[0]"; filename="a.bin"\r\nContent-Type: application/octet-stream\r\n\r\n'),
+			Buffer.from(
+				'--XyZ\r\nContent-Disposition: form-data; name="files[0]"; filename="a.bin"\r\nContent-Type: application/octet-stream\r\n\r\n',
+			),
 			file,
-			Buffer.from('\r\n--XyZ\r\nContent-Disposition: form-data; name="payload_json"\r\nContent-Type: application/json\r\n\r\n{"content":"@everyone"}\r\n--XyZ--\r\n'),
+			Buffer.from(
+				'\r\n--XyZ\r\nContent-Disposition: form-data; name="payload_json"\r\nContent-Type: application/json\r\n\r\n{"content":"@everyone"}\r\n--XyZ--\r\n',
+			),
 		]);
-		const out = rewriteMultipart(body, "multipart/form-data; boundary=XyZ", p => ({ ...(p as object), allowed_mentions: { parse: [] } }))!;
+		const out = rewriteMultipart(
+			body,
+			"multipart/form-data; boundary=XyZ",
+			(p) => ({ ...(p as object), allowed_mentions: { parse: [] } }),
+		)!;
 		const text = out.toString("latin1");
-		expect(text).toContain('{"content":"@everyone","allowed_mentions":{"parse":[]}}\r\n--XyZ--');
+		expect(text).toContain(
+			'{"content":"@everyone","allowed_mentions":{"parse":[]}}\r\n--XyZ--',
+		);
 		const start = out.indexOf("\r\n\r\n") + 4;
 		expect(out.subarray(start, start + file.length)).toEqual(file);
 	});
 	it("gives up on bodies it can't parse", () => {
-		expect(rewriteMultipart(Buffer.from("garbage"), "multipart/form-data; boundary=XyZ", p => p)).toBeUndefined();
-		expect(rewriteMultipart(Buffer.from('--XyZ\r\nContent-Disposition: form-data; name="payload_json"\r\n\r\n{bad\r\n--XyZ--'), "multipart/form-data; boundary=XyZ", p => p)).toBeUndefined();
+		expect(
+			rewriteMultipart(
+				Buffer.from("garbage"),
+				"multipart/form-data; boundary=XyZ",
+				(p) => p,
+			),
+		).toBeUndefined();
+		expect(
+			rewriteMultipart(
+				Buffer.from(
+					'--XyZ\r\nContent-Disposition: form-data; name="payload_json"\r\n\r\n{bad\r\n--XyZ--',
+				),
+				"multipart/form-data; boundary=XyZ",
+				(p) => p,
+			),
+		).toBeUndefined();
 	});
 });

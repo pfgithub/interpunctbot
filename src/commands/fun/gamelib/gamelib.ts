@@ -2,16 +2,16 @@ export type Player = { id: string };
 type Tile = string;
 
 export type Move<State> = {
-	button: Tile,
-	player: Player,
-	apply: (state: State) => State,
+	button: Tile;
+	player: Player;
+	apply: (state: State) => State;
 };
 export type MoveSet<State> = Move<State>[];
 export type GameConfig<State> = {
-	setup: (player: Player[]) => State,
-	getMoves: (state: State) => MoveSet<State>,
-	render: (state: Readonly<State>) => string[],
-	checkGameOver: (state: Readonly<State>) => boolean,
+	setup: (player: Player[]) => State;
+	getMoves: (state: State) => MoveSet<State>;
+	render: (state: Readonly<State>) => string[];
+	checkGameOver: (state: Readonly<State>) => boolean;
 };
 
 export const newGame = <State>(conf: GameConfig<State>): GameConfig<State> => {
@@ -27,28 +27,43 @@ export function newTileset<T>(tiles: T): Tileset<T> {
 // TODO rename gamelib to board
 // rename all board functions to just their names directly eg get, set, render
 export type Board<TileData> = {
-	w: number,
-	h: number,
-	tiles: TileData[][],
+	w: number;
+	h: number;
+	tiles: TileData[][];
 };
-export function boardGet<T>(board: Board<T>, x: number, y: number): T | undefined {
+export function boardGet<T>(
+	board: Board<T>,
+	x: number,
+	y: number,
+): T | undefined {
 	return board.tiles[y]?.[x];
 }
-export function boardSet<T>(board: Board<T>, x: number, y: number, tile: T): void {
+export function boardSet<T>(
+	board: Board<T>,
+	x: number,
+	y: number,
+	tile: T,
+): void {
 	board.tiles[y][x] = tile;
 }
-export function boardMap<T>(board: Board<T>, tile: (tile: T, x: number, y: number) => T): Board<T> {
-	return newBoard(board.w, board.h, (x, y) => tile(boardGet(board, x, y)!, x, y));
+export function boardMap<T>(
+	board: Board<T>,
+	tile: (tile: T, x: number, y: number) => T,
+): Board<T> {
+	return newBoard(board.w, board.h, (x, y) =>
+		tile(boardGet(board, x, y)!, x, y),
+	);
 }
-export function boardRender<T>(board: Board<T>, draw: (tile: T, x: number, y: number) => string): string {
+export function boardRender<T>(
+	board: Board<T>,
+	draw: (tile: T, x: number, y: number) => string,
+): string {
 	return board.tiles
-		.map((row, y) =>
-			row.map((tile, x) => draw(tile, x, y)).join(""),
-		)
-		.join("\n")
-	;
+		.map((row, y) => row.map((tile, x) => draw(tile, x, y)).join(""))
+		.join("\n");
 }
-export function boardMegarender<T>(board: Board<T>,
+export function boardMegarender<T>(
+	board: Board<T>,
 	_w: number,
 	h: number,
 	draw: (tile: T, x: number, y: number) => string[],
@@ -67,30 +82,31 @@ export function boardMegarender<T>(board: Board<T>,
 	});
 	return res;
 }
-export function boardForEach<T>(board: Board<T>, cb: (tile: T, x: number, y: number) => void): void {
+export function boardForEach<T>(
+	board: Board<T>,
+	cb: (tile: T, x: number, y: number) => void,
+): void {
 	for (let y = 0; y < board.h; y++) {
 		for (let x = 0; x < board.w; x++) {
 			cb(boardGet(board, x, y)!, x, y);
 		}
 	}
 }
-export function boardFilter<T>(board: Board<T>,
+export function boardFilter<T>(
+	board: Board<T>,
 	filtration: (tile: T, x: number, y: number) => boolean,
-): { tile: T, x: number, y: number }[] {
-	const results: { tile: T, x: number, y: number }[] = [];
+): { tile: T; x: number; y: number }[] {
+	const results: { tile: T; x: number; y: number }[] = [];
 	boardForEach(board, (tile, x, y) => {
 		if (filtration(tile, x, y)) results.push({ tile, x, y });
 	});
 	return results;
 }
-export function boardSearch<T>(board: Board<T>,
+export function boardSearch<T>(
+	board: Board<T>,
 	startingPosition: Pos,
-	cb: (
-		tile: T,
-		x: number,
-		y: number,
-	) => Pos | "current" | "previous",
-): { x: number, y: number, distance: number } | undefined {
+	cb: (tile: T, x: number, y: number) => Pos | "current" | "previous",
+): { x: number; y: number; distance: number } | undefined {
 	let [cx, cy] = startingPosition;
 	let [x, y] = startingPosition;
 
@@ -126,5 +142,5 @@ export function newBoard<TileData>(
 			tiles[y][x] = fill(x, y);
 		}
 	}
-	return {tiles, w, h};
+	return { tiles, w, h };
 }

@@ -4,15 +4,15 @@ Session 3, 2026-12-10. Everything below is on `main`.
 
 ## What landed
 
-| commit | what |
-|---|---|
-| `22950f6` | Slash descriptions registered as plain text (`dgToPlain`, `slashPlainText`); `boot.test.ts` fails if any registered description or option description contains `{`, and snapshots all of them. `/ticket welcome` no longer says "Do {Command\|ticket welcome} to unset". |
-| `1fafa5e` | `src/docs/sitegen.ts`: generates one page per docs page / command from the bot's own registry (`globalDocs`, the new `globalCommandHelp`, the registered slash commands). Link checker `website/scripts/check-links.mjs`. Redirects (`website/redirects.json`). GitHub Pages workflow. `nix build .#website`. Fixed the dead links it found (see below). |
-| `7a74d60` | Owner decision: the old site's outline instead of a Starlight theme (plain Astro, `website/src/layouts/Shell.astro`, `website/src/styles/site.css`). |
-| `a76281a` | Recorded examples: `src/docs/examples.ts` + `tests/scenarios/docs-examples.test.ts`. |
-| `113a07a` | Owner decision: generated output is never committed; it's built by `npm run website:build`, CI, the Pages workflow and Nix. Argument placeholders as pills; light-mode command pills. |
-| `b47d608`, `2712ffa` | Help in Discord matches how it was asked (pinned first in `help.test.ts`, then changed). |
-| `3d68233` | Deleted `src/DocsGen.ts`, the DG HTML renderers in `parseDiscordDG.ts` (−205 lines) and `docgen/`. |
+| commit               | what                                                                                                                                                                                                                                                                                                                                                     |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `22950f6`            | Slash descriptions registered as plain text (`dgToPlain`, `slashPlainText`); `boot.test.ts` fails if any registered description or option description contains `{`, and snapshots all of them. `/ticket welcome` no longer says "Do {Command\|ticket welcome} to unset".                                                                                 |
+| `1fafa5e`            | `src/docs/sitegen.ts`: generates one page per docs page / command from the bot's own registry (`globalDocs`, the new `globalCommandHelp`, the registered slash commands). Link checker `website/scripts/check-links.mjs`. Redirects (`website/redirects.json`). GitHub Pages workflow. `nix build .#website`. Fixed the dead links it found (see below). |
+| `7a74d60`            | Owner decision: the old site's outline instead of a Starlight theme (plain Astro, `website/src/layouts/Shell.astro`, `website/src/styles/site.css`).                                                                                                                                                                                                     |
+| `a76281a`            | Recorded examples: `src/docs/examples.ts` + `tests/scenarios/docs-examples.test.ts`.                                                                                                                                                                                                                                                                     |
+| `113a07a`            | Owner decision: generated output is never committed; it's built by `npm run website:build`, CI, the Pages workflow and Nix. Argument placeholders as pills; light-mode command pills.                                                                                                                                                                    |
+| `b47d608`, `2712ffa` | Help in Discord matches how it was asked (pinned first in `help.test.ts`, then changed).                                                                                                                                                                                                                                                                 |
+| `3d68233`            | Deleted `src/DocsGen.ts`, the DG HTML renderers in `parseDiscordDG.ts` (−205 lines) and `docgen/`.                                                                                                                                                                                                                                                       |
 
 ### Website
 
@@ -25,12 +25,12 @@ Session 3, 2026-12-10. Everything below is on `main`.
 
 ### Before / after
 
-| before (Netlify, DocsGen) | after |
-|---|---|
-| ![](p5-docs/before-desktop-fun.webp) | ![](p5-docs/after-desktop-fun.webp) |
-| ![](p5-docs/before-desktop-purge.webp) | ![](p5-docs/after-desktop-purge.webp) |
-| ![](p5-docs/before-mobile-purge.webp) | ![](p5-docs/after-mobile-purge.webp) ![](p5-docs/after-mobile-sidebar.webp) |
-| (no light theme) | ![](p5-docs/after-light-slowmode.webp) |
+| before (Netlify, DocsGen)              | after                                                                       |
+| -------------------------------------- | --------------------------------------------------------------------------- |
+| ![](p5-docs/before-desktop-fun.webp)   | ![](p5-docs/after-desktop-fun.webp)                                         |
+| ![](p5-docs/before-desktop-purge.webp) | ![](p5-docs/after-desktop-purge.webp)                                       |
+| ![](p5-docs/before-mobile-purge.webp)  | ![](p5-docs/after-mobile-purge.webp) ![](p5-docs/after-mobile-sidebar.webp) |
+| (no light theme)                       | ![](p5-docs/after-light-slowmode.webp)                                      |
 
 ### Help in Discord
 
@@ -41,6 +41,7 @@ Session 3, 2026-12-10. Everything below is on `main`.
 ### Dead links found and fixed
 
 The link checker scans the built site, every redirect, every page the bot can link to, and every `interpunct.info` URL and docs-path literal (`"/errors/…"`, `"/arg/…"`, `"/help/…"`) in the bot's source. It found:
+
 - the 13 short URLs above (bot messages linked pages that never existed on the site) → redirects
 - `/errors/perm` (every role-permission error said `- /errors/perm — Error :(` in Discord) → new page; the error messages now link it (deliberate test diffs in `quickrank.test.ts`, `buttons-panels.test.ts`)
 - `/arg/message` → new page; `/help/fun/timer`, `/help/autodelete/add/textonly`, `{CmdSummary|timer}`, `{CmdSummary|command list}` → references removed or replaced

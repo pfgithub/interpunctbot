@@ -6,25 +6,27 @@ _2026-12-10. Tried with the Roc 0.1.0 release binary (`roc-linux_x86_64-0.1.0`, 
 
 Five pieces of the bot, ported and tested with `roc test`. All compile on 0.1.0 and all their `expect` tests pass (about 40 ms per file).
 
-| sample | ported from | what it shows |
-|---|---|---|
-| `Connect4.roc` | `src/commands/fun/gamelib/connect4.ts` | pure game rules, rendering, 4 tests |
-| `RockPaperScissors.roc` | `src/fancy/user/persistent/rock_paper_scissors.ts` | a libfancy persistent element: state, render, click handler |
-| `RemindMe.roc` | `src/fancy/user/commands/remindme.ts` | a slash command whose effects are returned as data |
-| `Quote.roc` | `src/commands/quote.ts` (`handleList`) | argument parsing and picking a quote, with randomness passed in |
-| `Ticket.roc` | `src/commands/ticket.ts` (sketch) | a handler that needs one REST result before its next call |
+| sample                  | ported from                                        | what it shows                                                   |
+| ----------------------- | -------------------------------------------------- | --------------------------------------------------------------- |
+| `Connect4.roc`          | `src/commands/fun/gamelib/connect4.ts`             | pure game rules, rendering, 4 tests                             |
+| `RockPaperScissors.roc` | `src/fancy/user/persistent/rock_paper_scissors.ts` | a libfancy persistent element: state, render, click handler     |
+| `RemindMe.roc`          | `src/fancy/user/commands/remindme.ts`              | a slash command whose effects are returned as data              |
+| `Quote.roc`             | `src/commands/quote.ts` (`handleList`)             | argument parsing and picking a quote, with randomness passed in |
+| `Ticket.roc`            | `src/commands/ticket.ts` (sketch)                  | a handler that needs one REST result before its next call       |
 
 Fixing the first drafts took about 6 compile errors, and every message was clear: no implicit `I64`→`U64` conversion, `List.set` returns a `Try`, recursive types must be nominal (`:=`), an un-annotated local closure gets a structural `[Ok, Err]` type instead of `Try`. The compiler is fast: `roc check` takes about 3 ms per file, and running a file takes about 50 ms.
 
 ## Does it make the code cleaner?
 
 **For pure logic and libfancy-style UI, yes, clearly.**
+
 - Tag unions and exhaustive `match` replace `status: {s: "playing"}` objects, string unions and `x!` assertions. `connect4.ts` has a comment, "we're pretending state is a copy (even though it isn't…), it should be mutated". In Roc the state really is immutable, so there is nothing to pretend.
 - Button handlers become data (`on_click: Pick(Rock)`) instead of closures. A tag can be written straight into a `custom_id`, so a click is routed correctly after a restart. libfancy needs a name registry plus a stored state blob to do that today.
 - Tests live next to the code and run in milliseconds without the bot. The TS suite needs the whole bot and the fake Discord (~60 s).
 - Effects as data (`RemindMe.roc`) make a command's behaviour a plain value you can compare: `remindme(ix, args) == [QueueEvent(…), Reply(…)]`.
 
 **For I/O-heavy handlers it is no better, and sometimes worse.** The biggest files are the ones that `await` the most: `ticket.ts` (118 awaits), `settings.ts` (98), `channelmanagement.ts` (80), `role.ts` (60). Roc has no async. You can either:
+
 1. call `!` effects from the platform that block. This reads like the TypeScript. Many events can still be handled at once, because the host decides how handlers run (see "Concurrency in the host" below).
 2. return effects with continuations (`Ticket.roc`). This works today (it passes its test), but every `await` becomes a nesting level or a hand-written state machine.
 
@@ -46,12 +48,14 @@ Most guild settings writes become plain synchronous calls once Phase 7 moves to 
 **Recommendation: don't migrate commands straight to Roc. Change Phase 8 so its output is "Roc-shaped" TypeScript, and keep Phase 9 as an optional, gated transliteration.**
 
 Why not combine:
+
 - Phase 8 can be incremental from day one: libfancy and the old router already live in one process, bridged by `SlashCommandManager.ts`. A Roc port can't move any feature until the platform exists, so it front-loads months of infrastructure work.
 - Phase 8 also changes behaviour on purpose (buttons over reactions, tickets on threads, bug fixes). Doing that during a language change breaks the "one risky change at a time" principle.
 
 Why the two-step cost is smaller than it looks: the expensive part of both migrations is the same restructuring. Imperative `await` chains (`await confirm(...)`, awaited button loops, channel → message → DB sequences) have to become state + messages + render + effects. Do that once in Phase 8, in TS, and a later Roc port is mostly mechanical. The samples show this: `RockPaperScissors.roc` maps almost line for line onto the libfancy version.
 
 Concretely, add to Phase 8:
+
 - Handlers are `(state, event) → {state, effects}` and don't import `client` or `globalKnex` (this is also Code quality item 6).
 - Buttons and select menus carry a serialisable message (a tagged union in the `custom_id`), not a closure.
 - Effects are data (`queueEvent`, `reply`, `rest`) run by the framework. Multi-step flows are explicit state machines.
@@ -64,7 +68,7 @@ Gate Phase 9 on: a second Roc release without breaking changes to what we use, a
 
 _Added after a follow-up question: can't the platform do Zig-style async itself?_
 
-Yes. What Roc 0.1.0 lacks is concurrency *inside the language*: an app can't say "run these two effects at the same time and give me both results". Running many handlers at once is the host's business, and nothing stops a host from doing it:
+Yes. What Roc 0.1.0 lacks is concurrency _inside the language_: an app can't say "run these two effects at the same time and give me both results". Running many handlers at once is the host's business, and nothing stops a host from doing it:
 
 - A hosted function (`Rest.post!`, `Db.get!`) is a plain C-ABI call from compiled Roc into the host. Roc doesn't care what happens inside it, including a context switch.
 - Reference counts are atomic wherever a value can be seen by the host (`design.md`, "Reference counts are atomic today because the host may share a Roc value across threads"). So running handlers on several OS threads, or on fibers spread over threads, is safe.
@@ -101,6 +105,7 @@ create_ticket! = |guild_id, creator| {
 ```
 
 Better than TypeScript:
+
 - **Sequential is the default and has no extra syntax.** There is no `await` on every call, and no floating-promise bug class (a forgotten `await` that silently drops an error).
 - **No data races by construction.** A closure passed to `async!` can't reassign the caller's `$vars` (a compile error), and values are immutable. Zig's `io.async` lets both sides share mutable state.
 - **No `io` parameter to thread through every function,** unlike Zig: effects come from the platform.
@@ -108,6 +113,7 @@ Better than TypeScript:
 - **The host can scope futures to the event.** When a handler finishes, the host cancels or drops anything it never awaited. Zig asks you to write `defer future.cancel(io)`; Roc has no `defer`, so the host doing it is the right fit.
 
 Rough edges found:
+
 - **The raw primitives can't be hidden yet.** `Future.await_raw! : U64 => Box(a)` lets the caller pick any `a`, so calling it directly with the wrong type would be memory-unsafe. Apps use the typed wrappers, but nothing found so far stops an app from importing the raw function. A lint or review rule would cover it, since there is only one app.
 - **There is no `List.map!` in 0.1.0,** so fanning out over a list is a `for` loop. A platform helper `Io.all! : List({} => a) => List(a)` hides that.
 - **`Future(a)` needs a phantom field** (`result : [Never(a), Pending]`) to mention `a`. This is a workaround; I didn't check whether a plain unused type parameter is allowed.
@@ -121,15 +127,18 @@ Verdict: the developer experience is good, arguably better than our TypeScript. 
 _Samples: `plans/roc-samples/examples/` (`roc test`), `plans/roc-samples/async/autoclose.roc` (`roc check`)._
 
 **Clearly better**
+
 - **Button keys** (`ButtonKey.roc` vs `tictactoe.ts` `parseInteractionKey`). Today the key is a `|`-joined string read back with `split`, `b as GameKind` and `+c`, then looked up as `Game<any>`. In Roc, the key is a record holding a closed union of every game's actions, written with `Json.to_str` and read with `Json.parse`. A forged or outdated key fails to parse instead of being cast. Adding a game makes every `match` that misses it a compile error. Catch: JSON is wordy (56 bytes for a tic-tac-toe move), and Discord allows 100 bytes per `custom_id`.
 - **Game state** (`Connect4.roc`): no `!` assertions, no "tile was not found but it must be" throws, no pretend copies.
 - **Commands that return effects** (`RemindMe.roc`): the whole behaviour is one value you can compare in a test.
 
 **About the same**
+
 - **Load setting → change → save → reply** (`autoclose.roc` vs `ticket.ts` `ticket autoclose`). Line for line the same shape.
 - **String parsing with split/filter** (`Quote.roc` vs `quote.ts`).
 
 **Clearly worse**
+
 - **Regex work** (`Markdown.roc` vs `quote.ts` `escapeMarkdown`). Roc 0.1.0 has no regex, so two `.replace(/…/g)` lines become a 20-line byte scan. The bot has ~100 regex uses (Discord markdown, mentions, durations, emoji).
 - **Index and number arithmetic** (`Connect4.roc`). `board.tiles[y][x] = tile` becomes `row.set(x.to_u64_wrap(), …) ?? row`, then `board.set(y.to_u64_wrap(), new_row) ?? board`. Numbers never convert implicitly (`I64`↔`U64`), and every list write returns a `Try`.
 - **Stored JSON round trips drop unknown fields.** Parse a settings blob into a record, change it, `Json.to_str` it: any field the Roc type doesn't list is gone. TS's `{...obj}` keeps it. Every stored blob needs a complete type. That's Code quality item 3 anyway, but a forgotten field is silent data loss.
@@ -139,20 +148,22 @@ _Samples: `plans/roc-samples/examples/` (`roc test`), `plans/roc-samples/async/a
 
 _Samples: `plans/roc-samples/json/`. Results on 0.1.0:_
 
-| case | result |
-|---|---|
-| unknown fields, nested arrays and objects included | skipped ✓ |
-| optional field missing (`Try(Str, [Missing])`) | `Err(Missing)` ✓ |
-| field present as `null` (Discord: `"nick": null`) | **the whole parse fails** with the built-in types |
-| a field we read changes type (`"id": 1` instead of `"1"`) | the whole parse fails |
-| new enum value (channel type 99) | fails if decoded as a tag union; fine with a custom type |
+| case                                                      | result                                                   |
+| --------------------------------------------------------- | -------------------------------------------------------- |
+| unknown fields, nested arrays and objects included        | skipped ✓                                                |
+| optional field missing (`Try(Str, [Missing])`)            | `Err(Missing)` ✓                                         |
+| field present as `null` (Discord: `"nick": null`)         | **the whole parse fails** with the built-in types        |
+| a field we read changes type (`"id": 1` instead of `"1"`) | the whole parse fails                                    |
+| new enum value (channel type 99)                          | fails if decoded as a tag union; fine with a custom type |
 
 Fixes, using custom parsers (a nominal type with `parser_for`), all tested:
+
 - **`Nullable(a)`, generic:** accepts `null` or an `a`. Discord's "optional and nullable" fields become `Try(Nullable(Str), [Missing])`.
 - **`ChannelType := [Text, Voice, …, Other(U8)]`:** unknown numbers become `Other(n)` instead of an error. Use this for every Discord enum: channel, component and interaction types.
 - **`LenientText`:** if the value doesn't parse, skip it and give `Unreadable` instead of failing the payload. I could only write it for one concrete inner type. The generic version needs the JSON skip function, which isn't part of the format-generic parser interface, and the JSON format types can't be named in user code. So it would be one small type per lenient field, or a request upstream.
 
 Rules for the bot:
+
 1. **Decode only the fields a feature reads.** Unknown fields are free, so most Discord changes don't touch us.
 2. **Every Discord enum is a custom type with `Other(n)`.**
 3. **Every field Discord documents as optional or nullable is `Try(Nullable(a), [Missing])`.** This is the main thing to get right. Built-in types reject `null`.

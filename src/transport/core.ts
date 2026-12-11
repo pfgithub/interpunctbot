@@ -17,9 +17,13 @@ import type { GatewaySendPayload } from "discord-api-types/v10";
 class DiscordJsGateway extends EventEmitter {
 	constructor(private client: Discord.Client) {
 		super();
-		client.on("raw", (packet: { op?: number, t?: string | null }, shardId: number) => {
-			if (packet.op === 0 && packet.t) this.emit("dispatch", packet, shardId);
-		});
+		client.on(
+			"raw",
+			(packet: { op?: number; t?: string | null }, shardId: number) => {
+				if (packet.op === 0 && packet.t)
+					this.emit("dispatch", packet, shardId);
+			},
+		);
 	}
 	getShardCount(): number {
 		return this.client.options.shardCount ?? 1;
@@ -34,5 +38,8 @@ export type Core = CoreClient;
 export function createCore(client: Discord.Client): Core {
 	// discord.js's REST is @discordjs/rest's REST (the same instance: same rate limits, and
 	// through the edge when the bot runs behind one)
-	return new CoreClient({ rest: client.rest, gateway: new DiscordJsGateway(client) });
+	return new CoreClient({
+		rest: client.rest,
+		gateway: new DiscordJsGateway(client),
+	});
 }

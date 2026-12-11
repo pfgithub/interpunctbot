@@ -9,10 +9,10 @@ is the Postgres database, which the nightly backups cover.
 
 Names used below:
 
-| name | meaning |
-|---|---|
-| `HOST` | the server's DNS name (`bot.interpunct.pfg.pw` in `nix/hosts/interpunct/`) |
-| `$REPO` | your checkout of this repository, on the commit you deploy |
+| name    | meaning                                                                    |
+| ------- | -------------------------------------------------------------------------- |
+| `HOST`  | the server's DNS name (`bot.interpunct.pfg.pw` in `nix/hosts/interpunct/`) |
+| `$REPO` | your checkout of this repository, on the commit you deploy                 |
 
 Everything runs from your own machine unless a step says `[HOST]` (run on the server as
 root). Nothing here needs Nix on your machine: builds can run on the server.
@@ -28,23 +28,24 @@ storage. "Checks after a deploy" below covers those.
 ## 1. Accounts and things to prepare
 
 1. **A Discord test application**, for trying changes against real Discord without the
-   production token: developer portal → New Application → Bot. Enable the *Server Members*
-   and *Message Content* privileged intents (the bot uses both). Invite it to a test server
+   production token: developer portal → New Application → Bot. Enable the _Server Members_
+   and _Message Content_ privileged intents (the bot uses both). Invite it to a test server
    with the same permissions as the real bot.
 2. **Backup storage: bunny.net Storage** (any S3-compatible storage works the same way, with
    its own endpoint). Dashboard → Storage → Add Storage Zone:
-   - name e.g. `interpunct-backups` (the zone is the S3 "bucket"; use it only for backups),
-   - **enable S3** (it can only be turned on when the zone is created),
-   - main region **away from the server**, so one site's outage can't take both. S3 is
-     offered in de, uk, se, ny, la, sg, jh (check the list shown when creating the zone).
-     Replication regions are optional.
-   - From the zone's *FTP & API Access* page note the zone name and the **password**
-     (read-write, not the read-only one). With S3 these are the access key and secret.
-   - Endpoint: `https://<region>-s3.storage.bunnycdn.com` (e.g. `se-s3.storage.bunnycdn.com`).
+    - name e.g. `interpunct-backups` (the zone is the S3 "bucket"; use it only for backups),
+    - **enable S3** (it can only be turned on when the zone is created),
+    - main region **away from the server**, so one site's outage can't take both. S3 is
+      offered in de, uk, se, ny, la, sg, jh (check the list shown when creating the zone).
+      Replication regions are optional.
+    - From the zone's _FTP & API Access_ page note the zone name and the **password**
+      (read-write, not the read-only one). With S3 these are the access key and secret.
+    - Endpoint: `https://<region>-s3.storage.bunnycdn.com` (e.g. `se-s3.storage.bunnycdn.com`).
 
-   bunny's S3 API was a *public preview* when this was written (December 2026). "Checks
-   after a deploy" tests it end to end (`restic check --read-data`); if it misbehaves, use
-   the rclone fallback in "Backups".
+    bunny's S3 API was a _public preview_ when this was written (December 2026). "Checks
+    after a deploy" tests it end to end (`restic check --read-data`); if it misbehaves, use
+    the rclone fallback in "Backups".
+
 3. **Uptime monitor**: a healthchecks.io-compatible check with period 1 minute, grace
    5 minutes, and an email/Discord-webhook integration. Copy its ping URL.
 4. A **restic password**: `openssl rand -base64 32`. **Store it in your password manager.**
@@ -61,10 +62,12 @@ host config adds zram and a 4 GB swap file.
 
 **With nixos-anywhere** (needs Nix on some machine; boots the target into a temporary
 installer over SSH, partitions with `disk-config.nix` through disko, installs):
+
 ```
 nix flake lock ./nix/install
 nix run github:nix-community/nixos-anywhere -- --flake ./nix/install#interpunct --target-host root@HOST
 ```
+
 The target can be any Linux the provider boots with your SSH key, e.g. its rescue system.
 
 **From a rescue system without Nix locally:** boot the provider's rescue system, install
@@ -94,6 +97,7 @@ In `nix/hosts/interpunct/configuration.nix` (grep for `PLACEHOLDER`):
   change it if the server moves.
 
 No secrets go in here (see the next step). Check that it evaluates:
+
 ```
 nix flake check --no-build
 ```
@@ -106,14 +110,14 @@ only the ones it needs (`LoadCredential`); the bot itself never runs as root and
 the directory. Nothing secret is in the repository, in the Nix store or in an environment
 variable.
 
-| file | content | used by | if missing |
-|---|---|---|---|
-| `token` | the Discord bot token, only the token | the edge (`interpunct-edge`) | the edge, and so the bot, doesn't start |
-| `listing/top.gg` | top.gg API token | server-count posts | no top.gg posts |
-| `listing/discord.bots.gg` | discord.bots.gg API token | server-count posts | no discord.bots.gg posts |
-| `heartbeat-url` | the uptime monitor's ping URL | uptime ping (every minute) | no ping (the timer skips) |
-| `restic-password` | the restic password | nightly backup | no backups (the timer skips) |
-| `restic-s3-env` | `AWS_ACCESS_KEY_ID=<zone name>` and `AWS_SECRET_ACCESS_KEY=<zone password>` lines | nightly backup | no backups |
+| file                      | content                                                                           | used by                      | if missing                              |
+| ------------------------- | --------------------------------------------------------------------------------- | ---------------------------- | --------------------------------------- |
+| `token`                   | the Discord bot token, only the token                                             | the edge (`interpunct-edge`) | the edge, and so the bot, doesn't start |
+| `listing/top.gg`          | top.gg API token                                                                  | server-count posts           | no top.gg posts                         |
+| `listing/discord.bots.gg` | discord.bots.gg API token                                                         | server-count posts           | no discord.bots.gg posts                |
+| `heartbeat-url`           | the uptime monitor's ping URL                                                     | uptime ping (every minute)   | no ping (the timer skips)               |
+| `restic-password`         | the restic password                                                               | nightly backup               | no backups (the timer skips)            |
+| `restic-s3-env`           | `AWS_ACCESS_KEY_ID=<zone name>` and `AWS_SECRET_ACCESS_KEY=<zone password>` lines | nightly backup               | no backups                              |
 
 The monitoring secrets are in "Monitoring" below.
 
@@ -121,6 +125,7 @@ Run on the server (`ssh root@HOST`, bash), **one line at a time** (pasting sever
 at once makes `read` swallow the next pasted line as the value). `read -rs` keeps the
 values out of the shell history, the screen and `ps`. The paths are absolute, so the
 current directory doesn't matter.
+
 ```
 install -d -m700 -o root -g root /var/lib/interpunct-secrets /var/lib/interpunct-secrets/listing
 S=/var/lib/interpunct-secrets
@@ -135,6 +140,7 @@ ls -la $S $S/listing   # all -r-------- root root
 for f in token heartbeat-url restic-password; do echo "$f: $(wc -c < $S/$f)"; done
 awk -F= '{print $1": "length(substr($0, index($0, "=") + 1))}' $S/restic-s3-env
 ```
+
 To change a secret later, run the same line again (`install` replaces the file), then
 restart the service that uses it (`systemctl restart interpunct-edge` for the token,
 `interpunct` for the listing tokens; the timers pick up the others on their next run).
@@ -152,17 +158,21 @@ below): Actions → Deploy → Run workflow. It runs the tests, builds on the se
 checks health and rolls back automatically.
 
 **By hand**, from a checkout on any machine:
+
 ```
 git archive HEAD | ssh root@HOST 'rm -rf /root/src && mkdir /root/src && tar -x -C /root/src'
 ssh root@HOST nixos-rebuild switch --flake path:/root/src#interpunct
 ```
+
 or, with Nix locally:
 `nix run nixpkgs#nixos-rebuild -- switch --flake .#interpunct --target-host root@HOST --build-host root@HOST`.
 Then `[HOST]`:
+
 ```
 systemctl status interpunct postgresql | head -30
 journalctl -u interpunct-edge -u interpunct -f   # migrations, the edge's shards, then "Ready"
 ```
+
 Tag what you deployed by hand (`git tag deployed-YYYY-MM-DD`; push it) so the next deploy
 knows what's running. Roll back a bad manual deploy with `[HOST] nixos-rebuild switch
 --rollback` (or an older generation in the boot menu); migrations aren't rolled back (see
@@ -181,16 +191,16 @@ transport change), with the test application or in production:
 - `journalctl -u interpunct` shows every shard ready; `ls /var/lib/private/interpunct/heartbeat`
   has one file per shard; the uptime check is green within a few minutes.
 - Backups, end to end (after setting up a new storage zone, do all of it):
-  ```
-  systemctl start restic-backups-interpunct-db; journalctl -u restic-backups-interpunct-db -n 30
-  restic-interpunct-db snapshots                # a snapshot tagged pg_dump
-  restic-interpunct-db check --read-data        # downloads and verifies every pack
-  systemctl start restic-backups-interpunct-db  # a second run: also exercises `forget --prune`
-  restic-interpunct-db check
-  ```
-  If any of these fail with an S3 error (e.g. `NotImplemented`, signature or ETag errors),
-  try `services.restic.backups.interpunct-db.extraOptions = [ "s3.bucket-lookup=path" ];` /
-  `AWS_DEFAULT_REGION=<region>` in `restic-s3-env`, else switch to the rclone fallback.
+    ```
+    systemctl start restic-backups-interpunct-db; journalctl -u restic-backups-interpunct-db -n 30
+    restic-interpunct-db snapshots                # a snapshot tagged pg_dump
+    restic-interpunct-db check --read-data        # downloads and verifies every pack
+    systemctl start restic-backups-interpunct-db  # a second run: also exercises `forget --prune`
+    restic-interpunct-db check
+    ```
+    If any of these fail with an S3 error (e.g. `NotImplemented`, signature or ETag errors),
+    try `services.restic.backups.interpunct-db.extraOptions = [ "s3.bucket-lookup=path" ];` /
+    `AWS_DEFAULT_REGION=<region>` in `restic-s3-env`, else switch to the rclone fallback.
 - A restore test (also monthly): "Restoring" below, into a scratch database.
 - Memory: `systemctl status interpunct` (the "Memory:" line) after an hour.
 - Recent error reports:
@@ -199,6 +209,7 @@ transport change), with the test application or in production:
 ## 7. Restoring
 
 **A restore test**, into a scratch database (the bot keeps running):
+
 ```
 restic-interpunct-db dump latest interpunct.dump > /root/restore-test.dump
 sudo -u postgres createdb restoretest
@@ -208,6 +219,7 @@ sudo -u postgres dropdb restoretest; rm /root/restore-test.dump
 ```
 
 **Replacing the bot's database** with a dump (a backup, or a `pg_dump -Fc` from elsewhere):
+
 ```
 restic-interpunct-db dump latest interpunct.dump > /root/interpunct.dump   # or copy a dump there
 systemctl stop interpunct
@@ -220,6 +232,7 @@ sudo -u postgres pg_restore -d interpunct --no-owner --no-privileges --role=inte
 rm -r /run/interpunct-restore
 systemctl start interpunct; journalctl -u interpunct -n 50
 ```
+
 `--role=interpunct` makes every restored table and sequence owned by the bot's role, which
 connects with peer auth (no password). The dump includes `knex_migrations`, so at start the
 bot runs only migrations newer than the dump. Pending timed events are in the dump too.
@@ -280,6 +293,7 @@ interpunct.info URL / docs path in the bot's source points nowhere.
 link (not in CI: slow and flaky).
 
 **One-time setup (owner, in GitHub and DNS; nothing here can do it):**
+
 1. GitHub Pages for this repository. For a private repository owned by a user account,
    Pages needs a paid plan (GitHub Pro); the published site is public either way.
 2. Settings → Pages → Build and deployment → Source: **GitHub Actions**.
@@ -292,12 +306,12 @@ link (not in CI: slow and flaky).
    Optionally verify the domain for the account (Settings → Pages → Verified domains) so nobody
    else can claim it.
 5. DNS, at the domain's DNS provider, replacing the Netlify records:
-   - apex `interpunct.info`: `A` 185.199.108.153, 185.199.109.153, 185.199.110.153,
-     185.199.111.153 and `AAAA` 2606:50c0:8000::153, 2606:50c0:8001::153, 2606:50c0:8002::153,
-     2606:50c0:8003::153 (remove Netlify's `A`/`ALIAS`/`ANAME` record)
-   - `www`: `CNAME pfgithub.github.io.`
-   - if the domain's nameservers are Netlify DNS, recreate the zone at the registrar or
-     another DNS host first (keep any MX/TXT records, e.g. for email).
+    - apex `interpunct.info`: `A` 185.199.108.153, 185.199.109.153, 185.199.110.153,
+      185.199.111.153 and `AAAA` 2606:50c0:8000::153, 2606:50c0:8001::153, 2606:50c0:8002::153,
+      2606:50c0:8003::153 (remove Netlify's `A`/`ALIAS`/`ANAME` record)
+    - `www`: `CNAME pfgithub.github.io.`
+    - if the domain's nameservers are Netlify DNS, recreate the zone at the registrar or
+      another DNS host first (keep any MX/TXT records, e.g. for email).
 6. Once the certificate is issued (can take up to an hour after DNS): Settings → Pages →
    **Enforce HTTPS**.
 7. Check: `https://interpunct.info/support/`, `/invite/`, `/privacy/`, `/tos/`,
@@ -322,7 +336,7 @@ the edge, deploy an earlier commit (or `nixos-rebuild switch --rollback`).
 
 **Deploys from GitHub Actions** (`.github/workflows/deploy.yml`, server side `nix/deploy.nix`):
 
-*How it works.* Actions → Deploy → Run workflow: pick the branch (and optionally a commit on
+_How it works._ Actions → Deploy → Run workflow: pick the branch (and optionally a commit on
 it); pushes to a `production` branch deploy too. Never pushes to `main`. The commit must be on
 `main` or `production`. The test suite (`test.yml`, SQLite and Postgres) runs on it first, then
 the `deploy` job in the GitHub environment `production`. It sends `git archive` of the commit
@@ -330,6 +344,7 @@ over SSH as the user `interpunct-deploy`, whose key can only run the deploy scri
 command, `restrict`: no shell, no forwarding; sudo allows only that script). The script, in a
 systemd unit of its own (`interpunct-deploy-run`, so a dropped connection doesn't stop it and
 two deploys can't overlap):
+
 1. unpacks the source to `/var/lib/interpunct-deploy/src/<time>/` (the newest 5 are kept),
 2. builds `.#interpunct` from it (`nix build`; the flake attribute is fixed on the server),
 3. makes it the new system generation and switches to it,
@@ -342,15 +357,16 @@ The log streams into the job and its summary. The deployed commit is in
 (time, commit, system, `ok` / `rolled-back` / `rolled-back-unhealthy` / `failed`). On the
 server: `journalctl -u interpunct-deploy-run`.
 
-*Migrations aren't rolled back.* A rollback restores the code, not the database. Migrations
+_Migrations aren't rolled back._ A rollback restores the code, not the database. Migrations
 must keep working with the previous code (add columns/tables; don't drop or rename in the
 same deploy).
 
-*The key is root in effect:* it deploys whatever source it's given, and a NixOS configuration
+_The key is root in effect:_ it deploys whatever source it's given, and a NixOS configuration
 can do anything. So it lives only in the `production` environment, which should require your
 approval.
 
-*One-time setup (owner):*
+_One-time setup (owner):_
+
 1. **Deploy key:** on your machine, `ssh-keygen -t ed25519 -N '' -C github-actions-deploy -f interpunct-deploy`.
    Put the public half (`interpunct-deploy.pub`, one line) into `interpunct.deploy.authorizedKeys`
    in `nix/hosts/interpunct/configuration.nix`.
@@ -362,10 +378,10 @@ approval.
 3. Commit both and deploy **by hand once** ("Deploying"), so the server has the
    `interpunct-deploy` user and your key.
 4. **GitHub:** Settings → Environments → New environment `production`:
-   - Required reviewers: yourself (every deploy then waits for your click).
-   - Deployment branches and tags: selected, `main` and `production`.
-   - Environment secret `DEPLOY_SSH_KEY`: the whole private key file (`interpunct-deploy`).
-   Then delete the private key from your machine (a new one is easy to make).
+    - Required reviewers: yourself (every deploy then waits for your click).
+    - Deployment branches and tags: selected, `main` and `production`.
+    - Environment secret `DEPLOY_SSH_KEY`: the whole private key file (`interpunct-deploy`).
+      Then delete the private key from your machine (a new one is easy to make).
 5. Actions → Deploy → Run workflow on `main`. Check the summary says "Deployed".
 
 To revoke: remove the key from `authorizedKeys` and deploy, and delete the secret. To turn
@@ -399,9 +415,10 @@ while `/var/lib/interpunct-secrets/restic-password` (or `restic-s3-env`) is miss
 `systemctl list-timers restic-backups-interpunct-db` and the latest snapshot's date after
 any change to the secrets.
 
-*rclone fallback* (if bunny's S3 API misbehaves with restic): restic's `rclone:` backend
+_rclone fallback_ (if bunny's S3 API misbehaves with restic): restic's `rclone:` backend
 with an rclone `s3` remote pointed at the same bunny endpoint. Put this in
 `/var/lib/interpunct-secrets/rclone.conf` (`install -m400` as in "Secrets"):
+
 ```
 [bunny]
 type = s3
@@ -411,12 +428,15 @@ access_key_id = <zone name>
 secret_access_key = <zone password>
 force_path_style = true
 ```
+
 and in `configuration.nix`:
+
 ```
 backup.repository = "rclone:bunny:<zone name>/interpunct-db";
 backup.rcloneConfigFile = "/var/lib/interpunct-secrets/rclone.conf";
 backup.environmentFile = null;
 ```
+
 bunny's FTP (plain text, and rclone has known problems with bunny's FTP server) and its
 HTTP Storage API (no restic/rclone backend) are not good options. Another S3 provider is
 the other way out: only `repository` and `restic-s3-env` change.
@@ -432,15 +452,15 @@ being down.
 `nix/monitoring.nix`, on in `nix/hosts/interpunct/configuration.nix`
 (`interpunct.monitoring`). What runs, all on 127.0.0.1 only:
 
-| service | port | what |
-|---|---|---|
-| the bot processes | 9400 + process | `/metrics` per bot process (`src/metrics.ts`) |
-| `interpunct-edge` | 9399 | `/metrics` of the edge: shards' gateway state, proxied and refused requests (`src/edge/metrics.ts`) |
-| `prometheus` | 9090 | scrapes every 30 s, keeps 30 days (max 2 GB), evaluates `nix/monitoring/alerts.yml` |
-| `prometheus-node-exporter` | 9100 | host CPU, memory, disk, network, systemd unit states |
-| `prometheus-postgres-exporter` | 9187 | Postgres (as the `postgres` user over the socket) |
-| `alertmanager` | 9093 | sends alerts to Discord (only runs with the webhook secret) |
-| `grafana` | 3000 | dashboards, behind Caddy |
+| service                        | port           | what                                                                                                |
+| ------------------------------ | -------------- | --------------------------------------------------------------------------------------------------- |
+| the bot processes              | 9400 + process | `/metrics` per bot process (`src/metrics.ts`)                                                       |
+| `interpunct-edge`              | 9399           | `/metrics` of the edge: shards' gateway state, proxied and refused requests (`src/edge/metrics.ts`) |
+| `prometheus`                   | 9090           | scrapes every 30 s, keeps 30 days (max 2 GB), evaluates `nix/monitoring/alerts.yml`                 |
+| `prometheus-node-exporter`     | 9100           | host CPU, memory, disk, network, systemd unit states                                                |
+| `prometheus-postgres-exporter` | 9187           | Postgres (as the `postgres` user over the socket)                                                   |
+| `alertmanager`                 | 9093           | sends alerts to Discord (only runs with the webhook secret)                                         |
+| `grafana`                      | 3000           | dashboards, behind Caddy                                                                            |
 
 **RAM:** about 0.4–0.5 GB for all of it (Prometheus 150–300 MB, Grafana 100–150 MB, the
 rest 20–40 MB each), with `MemoryMax` caps (Prometheus 768 MB, Grafana 384 MB, the others
@@ -448,11 +468,11 @@ rest 20–40 MB each), with `MemoryMax` caps (Prometheus 768 MB, Grafana 384 MB,
 
 **Secrets** (in `/var/lib/interpunct-secrets`, as in "Secrets"):
 
-| file | contents | without it |
-|---|---|---|
-| `grafana-gate.env` | `INTERPUNCT_GRAFANA_KEY=<key>` (32+ characters) | Grafana's URL answers 404 to everyone |
-| `alert-discord-webhook` | a Discord webhook URL (channel settings → Integrations → Webhooks) | no alert delivery (Alertmanager is skipped); alerts still show in Grafana |
-| `grafana-admin-password`, `grafana-secret-key` | generated on the first start | (created automatically) |
+| file                                           | contents                                                           | without it                                                                |
+| ---------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| `grafana-gate.env`                             | `INTERPUNCT_GRAFANA_KEY=<key>` (32+ characters)                    | Grafana's URL answers 404 to everyone                                     |
+| `alert-discord-webhook`                        | a Discord webhook URL (channel settings → Integrations → Webhooks) | no alert delivery (Alertmanager is skipped); alerts still show in Grafana |
+| `grafana-admin-password`, `grafana-secret-key` | generated on the first start                                       | (created automatically)                                                   |
 
 ```
 [HOST]

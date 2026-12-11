@@ -1,7 +1,15 @@
-# prettier is configured (.prettierrc.json) but the code base isn't
-# reformatted wholesale; format only files you're changing anyway.
 built
 docs
 node_modules
 package-lock.json
+website/package-lock.json
 words.json
+coverage
+result
+result-*
+website/src/content/generated/
+website/src/generated/
+website/dist/
+website/.astro/
+assets/
+plans/roc-samples/

@@ -26,14 +26,14 @@ async function getEmojiAndRole(
 	cmd: string,
 	info: Info,
 	{ allowJustEmoji }: { allowJustEmoji: false },
-): Promise<{ emoji: Discord.GuildEmoji, role: Discord.Role } | undefined>;
+): Promise<{ emoji: Discord.GuildEmoji; role: Discord.Role } | undefined>;
 async function getEmojiAndRole(
 	cmd: string,
 	info: Info,
 	{ allowJustEmoji }: { allowJustEmoji: true },
 ): Promise<
-	| { emoji: Discord.GuildEmoji, role: Discord.Role }
-	| { emoji: Discord.GuildEmoji, role: undefined }
+	| { emoji: Discord.GuildEmoji; role: Discord.Role }
+	| { emoji: Discord.GuildEmoji; role: undefined }
 	| undefined
 >;
 async function getEmojiAndRole(
@@ -41,8 +41,8 @@ async function getEmojiAndRole(
 	info: Info,
 	{ allowJustEmoji }: { allowJustEmoji: boolean },
 ): Promise<
-	| { emoji: Discord.GuildEmoji, role: Discord.Role }
-	| { emoji: Discord.GuildEmoji, role: undefined }
+	| { emoji: Discord.GuildEmoji; role: Discord.Role }
+	| { emoji: Discord.GuildEmoji; role: undefined }
 	| undefined
 > {
 	if (!info.guild) {
@@ -104,9 +104,9 @@ async function getEmojiAndRole(
 		}
 		role = foundRole;
 	} else {
-		const matchingRoles = [...info.guild.roles.cache
-			.values()]
-			.filter(rol => roleNameMatch(rol.name, rolename));
+		const matchingRoles = [...info.guild.roles.cache.values()].filter(
+			(rol) => roleNameMatch(rol.name, rolename),
+		);
 		if (matchingRoles.length > 1) {
 			await info.error(
 				messages.emoji.multiple_roles_found(
@@ -131,8 +131,7 @@ nr.globalCommand(
 	"/help/emoji/restrict",
 	"emoji restrict",
 	{
-		usage:
-			"emoji restrict {Required|{Emoji|emoji}} {Required|{Role|role list}}",
+		usage: "emoji restrict {Required|{Emoji|emoji}} {Required|{Role|role list}}",
 		description:
 			"restrict an emoji so only people with one of the specified roles can use it",
 		examples: [],
@@ -143,9 +142,10 @@ nr.globalCommand(
 		let newRoles = [...emoji.roles.cache.values()];
 		newRoles.push(role);
 		newRoles = [...new Set(newRoles)];
-		await emoji.edit(
-			{ roles: newRoles, reason: `@${info.message.member!.displayName}` },
-		);
+		await emoji.edit({
+			roles: newRoles,
+			reason: `@${info.message.member!.displayName}`,
+		});
 		await info.success(
 			messages.emoji.added_restriction(info, emoji, role, newRoles),
 		);
@@ -156,8 +156,7 @@ nr.globalCommand(
 	"/help/emoji/unrestrict",
 	"emoji unrestrict",
 	{
-		usage:
-			"emoji unrestrict {Optional|{Emoji|emoji}} {Optional|{Role|role}}",
+		usage: "emoji unrestrict {Optional|{Emoji|emoji}} {Optional|{Role|role}}",
 		description: "unrestrict an emoji so anyone can use it",
 		examples: [],
 		perms: { runner: ["manage_emoji"], bot: ["manage_emoji"] },
@@ -183,17 +182,19 @@ nr.globalCommand(
 		// note that emojirolestore.set() and .add() exist. this way makes it possible to set a reason and await for completion.
 
 		if (!role) {
-			await emoji.edit(
-				{ roles: [], reason: `@${info.message.member!.displayName}` },
-			);
+			await emoji.edit({
+				roles: [],
+				reason: `@${info.message.member!.displayName}`,
+			});
 			return await info.success(
 				messages.emoji.removed_all_restrictions(info, emoji),
 			);
 		}
-		newRoles = newRoles.filter(roles => roles.id !== role.id);
-		await emoji.edit(
-			{ roles: newRoles, reason: `@${info.message.member!.displayName}` },
-		);
+		newRoles = newRoles.filter((roles) => roles.id !== role.id);
+		await emoji.edit({
+			roles: newRoles,
+			reason: `@${info.message.member!.displayName}`,
+		});
 		await info.success(
 			messages.emoji.removed_restriction(info, emoji, role, newRoles),
 		);

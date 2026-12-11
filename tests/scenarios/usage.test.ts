@@ -10,17 +10,24 @@ import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { type FakeChannel, type FakeUser } from "../harness/fake-discord";
 
-type Totals = Record<string, { count: number, guilds: number }>;
+type Totals = Record<string, { count: number; guilds: number }>;
 
 describe("usage counters", () => {
 	const t = useBot({
 		env: { INTERPUNCT_USAGE_FLUSH_SECONDS: "1" },
 		async beforeStart(query) {
 			// retention: rows older than 400 days are deleted
-			const row = (day: string) => query(
-				"insert into usage_daily (day, shard, metric, key, count, guilds) values (?, 3, 'seed', 'x', 1, 1)", [day]);
+			const row = (day: string) =>
+				query(
+					"insert into usage_daily (day, shard, metric, key, count, guilds) values (?, 3, 'seed', 'x', 1, 1)",
+					[day],
+				);
 			await row("2000-01-01");
-			await row(new Date(Date.now() - 390 * 86_400_000).toISOString().slice(0, 10));
+			await row(
+				new Date(Date.now() - 390 * 86_400_000)
+					.toISOString()
+					.slice(0, 10),
+			);
 		},
 	});
 
@@ -34,17 +41,27 @@ describe("usage counters", () => {
 		return { guild, general, auto, member, owner: guild.owner };
 	}
 
-	async function run(channel: FakeChannel, user: FakeUser, text: string): Promise<string> {
+	async function run(
+		channel: FakeChannel,
+		user: FakeUser,
+		text: string,
+	): Promise<string> {
 		const start = t.discord.mark();
 		t.discord.userSends(channel, user, text);
-		const reply = await t.discord.waitForBotMessage(channel, { after: start });
+		const reply = await t.discord.waitForBotMessage(channel, {
+			after: start,
+		});
 		return t.discord.redact(reply.body.content ?? "");
 	}
 
 	/** "metric key" → count/guilds summed over days and shards (the `_30d` rows apart). */
 	async function totals(): Promise<Totals> {
-		const rows = await t.bot.query<{ metric: string, key: string, count: number, guilds: number }>(
-			"select metric, key, count, guilds from usage_daily");
+		const rows = await t.bot.query<{
+			metric: string;
+			key: string;
+			count: number;
+			guilds: number;
+		}>("select metric, key, count, guilds from usage_daily");
 		const out: Totals = {};
 		for (const r of rows) {
 			if (r.metric.endsWith("_30d")) continue;
@@ -61,20 +78,34 @@ describe("usage counters", () => {
 	 * second): take this as the baseline before the actions a test counts.
 	 */
 	async function settled(): Promise<Totals> {
-		await new Promise(r => setTimeout(r, 1500));
+		await new Promise((r) => setTimeout(r, 1500));
 		return await totals();
 	}
 
 	/** Wait until the listed totals grew by exactly these amounts (guilds: new distinct guilds). */
-	async function expectGrowth(before: Totals, expected: Totals, timeout = 8000): Promise<void> {
-		const growth = (now: Totals) => Object.fromEntries(Object.keys(expected).map(k => [k, {
-			count: (now[k]?.count ?? 0) - (before[k]?.count ?? 0),
-			guilds: (now[k]?.guilds ?? 0) - (before[k]?.guilds ?? 0),
-		}]));
+	async function expectGrowth(
+		before: Totals,
+		expected: Totals,
+		timeout = 8000,
+	): Promise<void> {
+		const growth = (now: Totals) =>
+			Object.fromEntries(
+				Object.keys(expected).map((k) => [
+					k,
+					{
+						count: (now[k]?.count ?? 0) - (before[k]?.count ?? 0),
+						guilds:
+							(now[k]?.guilds ?? 0) - (before[k]?.guilds ?? 0),
+					},
+				]),
+			);
 		const deadline = Date.now() + timeout;
 		let now = await totals();
-		while (Date.now() < deadline && JSON.stringify(growth(now)) !== JSON.stringify(expected)) {
-			await new Promise(r => setTimeout(r, 200));
+		while (
+			Date.now() < deadline &&
+			JSON.stringify(growth(now)) !== JSON.stringify(expected)
+		) {
+			await new Promise((r) => setTimeout(r, 200));
 			now = await totals();
 		}
 		expect(growth(now)).toEqual(expected);
@@ -85,7 +116,9 @@ describe("usage counters", () => {
 		const before = await settled();
 		// ping replies "Pong!" or "*misses*"
 		expect(await run(s.general, s.owner, "ip!ping")).toMatch(/Pong|misses/);
-		expect(await run(s.general, s.owner, `<@${t.discord.botUser.id}> ping`)).toMatch(/Pong|misses/);
+		expect(
+			await run(s.general, s.owner, `<@${t.discord.botUser.id}> ping`),
+		).toMatch(/Pong|misses/);
 		await run(s.general, s.owner, "ip!set prefix $");
 		expect(await run(s.general, s.owner, "$ping")).toMatch(/Pong|misses/);
 
@@ -108,11 +141,22 @@ describe("usage counters", () => {
 	it("results: denied (permissions) and unknown commands", async () => {
 		const s = setup();
 		const before = await settled();
-		expect(await run(s.general, s.member, `ip!autodelete add 1s channel <#${s.auto.id}>`)).toContain("You need permisison");
-		expect(await run(s.general, s.member, "ip!notacommandatall")).toContain("not found");
+		expect(
+			await run(
+				s.general,
+				s.member,
+				`ip!autodelete add 1s channel <#${s.auto.id}>`,
+			),
+		).toContain("You need permisison");
+		expect(await run(s.general, s.member, "ip!notacommandatall")).toContain(
+			"not found",
+		);
 
 		await expectGrowth(before, {
-			"result prefix_default|autodelete add|denied": { count: 1, guilds: 1 },
+			"result prefix_default|autodelete add|denied": {
+				count: 1,
+				guilds: 1,
+			},
 			"command prefix_default|unknown": { count: 1, guilds: 1 },
 			"result prefix_default|unknown|ok": { count: 1, guilds: 1 },
 			"unknown_command replied": { count: 1, guilds: 1 },
@@ -123,13 +167,27 @@ describe("usage counters", () => {
 		const s = setup();
 		const before = await settled();
 		const ping = t.discord.slashCommand(s.general, s.member, "ping");
-		expect((await t.discord.waitForInteractionResponse(ping)).data.content).toMatch(/Pong|misses/);
-		const setPrefix = t.discord.slashCommand(s.general, s.member, "set",
-			[{ type: 1, name: "prefix", options: [{ type: 3, name: "to", value: "!!" }] }]);
-		expect((await t.discord.waitForInteractionResponse(setPrefix)).data.content).toContain("You need permisison");
+		expect(
+			(await t.discord.waitForInteractionResponse(ping)).data.content,
+		).toMatch(/Pong|misses/);
+		const setPrefix = t.discord.slashCommand(s.general, s.member, "set", [
+			{
+				type: 1,
+				name: "prefix",
+				options: [{ type: 3, name: "to", value: "!!" }],
+			},
+		]);
+		expect(
+			(await t.discord.waitForInteractionResponse(setPrefix)).data
+				.content,
+		).toContain("You need permisison");
 		const msg = t.discord.userSends(s.general, s.member, "some message");
-		await t.discord.waitForInteractionResponse(t.discord.clickButton(msg, s.member, "#5#NONE"));
-		await t.discord.waitForInteractionResponse(t.discord.clickButton(msg, s.member, "#0#BOGUS|whatever"));
+		await t.discord.waitForInteractionResponse(
+			t.discord.clickButton(msg, s.member, "#5#NONE"),
+		);
+		await t.discord.waitForInteractionResponse(
+			t.discord.clickButton(msg, s.member, "#0#BOGUS|whatever"),
+		);
 
 		await expectGrowth(before, {
 			"kind slash": { count: 2, guilds: 1 },
@@ -159,19 +217,27 @@ describe("usage counters", () => {
 		const name = "zebra" + Math.random().toString(36).slice(2, 8);
 		await run(s.general, s.owner, `ip!command add ${name} hello there`);
 		const before = await settled();
-		expect(await run(s.general, s.member, `ip!${name}`)).toContain("hello there");
+		expect(await run(s.general, s.member, `ip!${name}`)).toContain(
+			"hello there",
+		);
 
 		await expectGrowth(before, {
 			"custom_command command": { count: 1, guilds: 1 },
 			"command prefix_default|custom_command": { count: 1, guilds: 1 },
 			"result prefix_default|custom_command|ok": { count: 1, guilds: 1 },
 		});
-		expect(JSON.stringify(await t.bot.query("select * from usage_daily"))).not.toContain(name);
+		expect(
+			JSON.stringify(await t.bot.query("select * from usage_daily")),
+		).not.toContain(name);
 	});
 
 	it("autodelete matches by rule type; content-based rules also count as Message Content use", async () => {
 		const s = setup();
-		await run(s.general, s.owner, `ip!autodelete add 1s channel <#${s.auto.id}>`);
+		await run(
+			s.general,
+			s.owner,
+			`ip!autodelete add 1s channel <#${s.auto.id}>`,
+		);
 		await run(s.general, s.owner, "ip!autodelete add 1s prefix !!");
 		const before = await settled();
 		t.discord.userSends(s.auto, s.member, "hello");
@@ -187,19 +253,28 @@ describe("usage counters", () => {
 	});
 
 	it("rows older than 400 days are deleted", async () => {
-		const rows = await t.bot.query<{ day: string }>("select day from usage_daily where metric = 'seed'");
-		expect(rows.map(r => r.day)).toEqual([new Date(Date.now() - 390 * 86_400_000).toISOString().slice(0, 10)]);
-		expect(t.bot.output()).toContain("usage: deleted 1 rows older than 400 days");
+		const rows = await t.bot.query<{ day: string }>(
+			"select day from usage_daily where metric = 'seed'",
+		);
+		expect(rows.map((r) => r.day)).toEqual([
+			new Date(Date.now() - 390 * 86_400_000).toISOString().slice(0, 10),
+		]);
+		expect(t.bot.output()).toContain(
+			"usage: deleted 1 rows older than 400 days",
+		);
 	});
 
 	it("rolling 30-day distinct guilds per invocation kind", async () => {
-		const rows = await t.bot.query<{ count: number, guilds: number }>(
-			"select count, guilds from usage_daily where metric = 'kind_30d' and key = 'prefix_default'");
+		const rows = await t.bot.query<{ count: number; guilds: number }>(
+			"select count, guilds from usage_daily where metric = 'kind_30d' and key = 'prefix_default'",
+		);
 		expect(rows.length).toBeGreaterThan(0);
 		// count: how many of the 30 days this process saw (1: it started today)
-		expect(rows.map(r => Number(r.count))).toEqual(rows.map(() => 1));
+		expect(rows.map((r) => Number(r.count))).toEqual(rows.map(() => 1));
 		// the tests above used the default prefix in 6 fresh guilds
-		expect(rows.reduce((n, r) => n + Number(r.guilds), 0)).toBeGreaterThanOrEqual(6);
+		expect(
+			rows.reduce((n, r) => n + Number(r.guilds), 0),
+		).toBeGreaterThanOrEqual(6);
 	});
 
 	it("the table holds counts and code-defined names only: no ids, no message content", async () => {
@@ -211,16 +286,30 @@ describe("usage counters", () => {
 		t.discord.userSends(s.general, s.member, secret + " message");
 		const before = await settled();
 		await run(s.general, s.member, "ip!ping");
-		await expectGrowth(before, { "result prefix_default|ping|ok": { count: 1, guilds: 1 } });
+		await expectGrowth(before, {
+			"result prefix_default|ping|ok": { count: 1, guilds: 1 },
+		});
 
-		const rows = await t.bot.query<Record<string, unknown>>("select * from usage_daily");
+		const rows = await t.bot.query<Record<string, unknown>>(
+			"select * from usage_daily",
+		);
 		const dump = JSON.stringify(rows);
 		expect(dump).not.toContain(secret);
-		for (const id of [s.guild.id, s.general.id, s.owner.id, s.member.id]) expect(dump).not.toContain(id);
-		expect(Object.keys(rows[0]).sort()).toEqual(["count", "day", "guilds", "key", "metric", "shard"]);
+		for (const id of [s.guild.id, s.general.id, s.owner.id, s.member.id])
+			expect(dump).not.toContain(id);
+		expect(Object.keys(rows[0]).sort()).toEqual([
+			"count",
+			"day",
+			"guilds",
+			"key",
+			"metric",
+			"shard",
+		]);
 		for (const r of rows) {
 			if (r.metric === "seed") continue;
-			expect(r.metric).toMatch(/^(kind|command|result|custom_command|unknown_command|autodelete|message_content)(_30d)?$/);
+			expect(r.metric).toMatch(
+				/^(kind|command|result|custom_command|unknown_command|autodelete|message_content)(_30d)?$/,
+			);
 			// command names, kinds, results, rule types, feature names: lowercase words
 			// (component handler names are upper case), spaces, `/` and `|` separators
 			expect(r.key).toMatch(/^[a-zA-Z0-9_ /|]+$/);

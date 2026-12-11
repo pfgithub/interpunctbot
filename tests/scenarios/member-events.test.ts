@@ -12,12 +12,14 @@ const LEGACY = "900000000000000101";
 describe("member join/leave", () => {
 	const t = useBot({
 		async beforeStart(query) {
-			await query("insert into guilds (id, prefix, welcome, goodbye) values (?, 'ip!', ?, ?)",
-				[LEGACY, "hi @s (%s)", "bye %s"]);
+			await query(
+				"insert into guilds (id, prefix, welcome, goodbye) values (?, 'ip!', ?, ?)",
+				[LEGACY, "hi @s (%s)", "bye %s"],
+			);
 		},
 	});
 
-	function setup(opts: { botPermissions?: bigint, id?: string } = {}) {
+	function setup(opts: { botPermissions?: bigint; id?: string } = {}) {
 		const guild = t.discord.createGuild(opts);
 		const config = guild.addChannel("config");
 		const welcome = guild.addChannel("welcome");
@@ -28,7 +30,11 @@ describe("member join/leave", () => {
 		t.discord.userSends(s.config, s.owner, text);
 		await t.discord.waitForBotMessage(s.config, { after: start });
 	}
-	const bans = (start: number) => t.discord.callsSince(start, c => c.route === "PUT /guilds/:guild_id/bans/:user_id");
+	const bans = (start: number) =>
+		t.discord.callsSince(
+			start,
+			(c) => c.route === "PUT /guilds/:guild_id/bans/:user_id",
+		);
 
 	it("autoban: a member whose name contains a screened word is banned, with the reason", async () => {
 		const s = setup();
@@ -37,13 +43,21 @@ describe("member join/leave", () => {
 		const start = t.discord.mark();
 		const spammer = t.discord.makeUser("get FREE NITRO here");
 		s.guild.addMember(spammer);
-		const ban = await t.discord.waitForCall(c => c.route === "PUT /guilds/:guild_id/bans/:user_id", { after: start });
-		expect(ban.params).toEqual({ guild_id: s.guild.id, user_id: spammer.id });
-		expect(ban.auditLogReason).toBe("Name contains dissallowed words: free nitro");
+		const ban = await t.discord.waitForCall(
+			(c) => c.route === "PUT /guilds/:guild_id/bans/:user_id",
+			{ after: start },
+		);
+		expect(ban.params).toEqual({
+			guild_id: s.guild.id,
+			user_id: spammer.id,
+		});
+		expect(ban.auditLogReason).toBe(
+			"Name contains dissallowed words: free nitro",
+		);
 		// someone else joins: nothing
 		const mark = t.discord.mark();
 		s.guild.addMember(t.discord.makeUser("regular person"));
-		await new Promise(r => setTimeout(r, 300));
+		await new Promise((r) => setTimeout(r, 300));
 		expect(bans(mark)).toEqual([]);
 	});
 
@@ -54,15 +68,18 @@ describe("member join/leave", () => {
 		await cmd(s, "ip!autoban add\nfree nitro");
 		const start = t.discord.mark();
 		s.guild.addMember(t.discord.makeUser("free nitro mod"), [high]);
-		await new Promise(r => setTimeout(r, 400));
+		await new Promise((r) => setTimeout(r, 400));
 		expect(bans(start)).toEqual([]);
 
-		const s2 = setup({ botPermissions: ALL_PERMISSIONS & ~Perm.Administrator & ~Perm.BanMembers });
+		const s2 = setup({
+			botPermissions:
+				ALL_PERMISSIONS & ~Perm.Administrator & ~Perm.BanMembers,
+		});
 		t.discord.deliverGuild(s2.guild);
 		await cmd(s2, "ip!autoban add\nfree nitro");
 		const start2 = t.discord.mark();
 		s2.guild.addMember(t.discord.makeUser("free nitro"));
-		await new Promise(r => setTimeout(r, 400));
+		await new Promise((r) => setTimeout(r, 400));
 		expect(bans(start2)).toEqual([]);
 	});
 
@@ -73,12 +90,18 @@ describe("member join/leave", () => {
 		const start = t.discord.mark();
 		const newbie = t.discord.makeUser("newbie");
 		s.guild.addMember(newbie);
-		const hi = await t.discord.waitForBotMessage(s.welcome, { after: start });
-		expect(t.discord.redact(hi.body.content)).toBe("hi <@<user:newbie>> (newbie)");
+		const hi = await t.discord.waitForBotMessage(s.welcome, {
+			after: start,
+		});
+		expect(t.discord.redact(hi.body.content)).toBe(
+			"hi <@<user:newbie>> (newbie)",
+		);
 		expect(hi.body.allowed_mentions.users).toEqual([newbie.id]);
 		const mark = t.discord.mark();
 		t.discord.memberLeaves(s.guild, newbie);
-		const bye = await t.discord.waitForBotMessage(s.welcome, { after: mark });
+		const bye = await t.discord.waitForBotMessage(s.welcome, {
+			after: mark,
+		});
 		expect(bye.body.content).toBe("bye newbie");
 	});
 
@@ -89,7 +112,9 @@ describe("member join/leave", () => {
 		await cmd(s, `ip!messages set welcome <#${voice.id}> hi {Mention}`);
 		const start = t.discord.mark();
 		s.guild.addMember(t.discord.makeUser("newbie"));
-		await new Promise(r => setTimeout(r, 400));
-		expect(t.discord.callsSince(start, c => c.method === "POST")).toEqual([]);
+		await new Promise((r) => setTimeout(r, 400));
+		expect(t.discord.callsSince(start, (c) => c.method === "POST")).toEqual(
+			[],
+		);
 	});
 });

@@ -1,4 +1,3 @@
-
 exports.up = (knex, Promise) => {
 	return knex.schema.createTable("guilds", (t) => {
 		t.string("id").notNull().primary();

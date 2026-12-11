@@ -32,7 +32,11 @@ function knexConfig(): KnexT.Config | undefined {
 	let configText: string;
 	try {
 		configText = fs.readFileSync(
-			path.join(process.env.INTERPUNCT_CONFIG_DIR ?? path.join(process.cwd(), "config"), "knexfile.json"),
+			path.join(
+				process.env.INTERPUNCT_CONFIG_DIR ??
+					path.join(process.cwd(), "config"),
+				"knexfile.json",
+			),
 			"utf-8",
 		);
 	} catch (e) {
@@ -43,4 +47,6 @@ function knexConfig(): KnexT.Config | undefined {
 }
 
 const config = knexConfig();
-export const globalKnex: KnexT<any, unknown[]> | undefined = config ? Knex(config) : undefined;
+export const globalKnex: KnexT<any, unknown[]> | undefined = config
+	? Knex(config)
+	: undefined;

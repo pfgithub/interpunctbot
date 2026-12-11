@@ -19,7 +19,9 @@ on:
     workflow_dispatch:
         inputs:
             commit:
-                description: "Commit to deploy (empty: the head of the branch picked above)"
+                description:
+                    "Commit to deploy (empty: the head of the branch picked
+                    above)"
                 type: string
                 required: false
                 default: ""
@@ -73,7 +75,8 @@ jobs:
         runs-on: ubuntu-latest
         environment:
             name: production
-            url: https://github.com/${{ github.repository }}/commit/${{ needs.resolve.outputs.sha }}
+            url: https://github.com/${{ github.repository }}/commit/${{
+                needs.resolve.outputs.sha }}
         timeout-minutes: 45
         steps:
             # the workflow's own commit, for the pinned host key

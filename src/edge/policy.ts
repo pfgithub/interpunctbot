@@ -18,15 +18,15 @@
 // This file must stay small and dependency-free: it runs in the process that has the token.
 
 export type Route = {
-	method: string,
+	method: string;
 	/** e.g. "/channels/:channel/messages/:message"; ":x" matches one path segment */
-	template: string,
+	template: string;
 	/** the message body is checked for mentions (see checkMessageBody) */
-	message?: "body" | "interaction",
+	message?: "body" | "interaction";
 	/** rate cap: at most `limit` calls per `windowMs`, per value of the `per` param (or globally) */
-	cap?: { per?: string, limit: number, windowMs: number },
+	cap?: { per?: string; limit: number; windowMs: number };
 	/** sent without the bot's Authorization header (interaction tokens) */
-	noAuth?: boolean,
+	noAuth?: boolean;
 };
 
 const MIN = 60_000;
@@ -49,17 +49,34 @@ export const ROUTES: Route[] = [
 	{ method: "DELETE", template: "/applications/:app/commands/:command" },
 	{ method: "GET", template: "/applications/:app/guilds/:guild/commands" },
 	{ method: "POST", template: "/applications/:app/guilds/:guild/commands" },
-	{ method: "PATCH", template: "/applications/:app/guilds/:guild/commands/:command" },
-	{ method: "DELETE", template: "/applications/:app/guilds/:guild/commands/:command" },
+	{
+		method: "PATCH",
+		template: "/applications/:app/guilds/:guild/commands/:command",
+	},
+	{
+		method: "DELETE",
+		template: "/applications/:app/guilds/:guild/commands/:command",
+	},
 
 	// messages
 	{ method: "GET", template: "/channels/:channel/messages" },
-	{ method: "POST", template: "/channels/:channel/messages", message: "body" },
+	{
+		method: "POST",
+		template: "/channels/:channel/messages",
+		message: "body",
+	},
 	{ method: "GET", template: "/channels/:channel/messages/:message" },
-	{ method: "PATCH", template: "/channels/:channel/messages/:message", message: "body" },
+	{
+		method: "PATCH",
+		template: "/channels/:channel/messages/:message",
+		message: "body",
+	},
 	{ method: "DELETE", template: "/channels/:channel/messages/:message" },
 	{ method: "POST", template: "/channels/:channel/messages/bulk-delete" },
-	{ method: "POST", template: "/channels/:channel/messages/:message/crosspost" },
+	{
+		method: "POST",
+		template: "/channels/:channel/messages/:message/crosspost",
+	},
 	{ method: "POST", template: "/channels/:channel/typing" },
 	{ method: "GET", template: "/channels/:channel/pins" },
 	{ method: "PUT", template: "/channels/:channel/pins/:message" },
@@ -68,19 +85,42 @@ export const ROUTES: Route[] = [
 	{ method: "PUT", template: "/channels/:channel/messages/pins/:message" },
 	{ method: "DELETE", template: "/channels/:channel/messages/pins/:message" },
 	// reactions
-	{ method: "GET", template: "/channels/:channel/messages/:message/reactions/:emoji" },
-	{ method: "PUT", template: "/channels/:channel/messages/:message/reactions/:emoji/@me" },
-	{ method: "DELETE", template: "/channels/:channel/messages/:message/reactions/:emoji/@me" },
-	{ method: "DELETE", template: "/channels/:channel/messages/:message/reactions/:emoji/:user" },
-	{ method: "DELETE", template: "/channels/:channel/messages/:message/reactions/:emoji" },
+	{
+		method: "GET",
+		template: "/channels/:channel/messages/:message/reactions/:emoji",
+	},
+	{
+		method: "PUT",
+		template: "/channels/:channel/messages/:message/reactions/:emoji/@me",
+	},
+	{
+		method: "DELETE",
+		template: "/channels/:channel/messages/:message/reactions/:emoji/@me",
+	},
+	{
+		method: "DELETE",
+		template: "/channels/:channel/messages/:message/reactions/:emoji/:user",
+	},
+	{
+		method: "DELETE",
+		template: "/channels/:channel/messages/:message/reactions/:emoji",
+	},
 
 	// channels (tickets, channel commands)
 	{ method: "GET", template: "/channels/:channel" },
 	{ method: "PATCH", template: "/channels/:channel" },
-	{ method: "DELETE", template: "/channels/:channel", cap: { limit: 60, windowMs: MIN } },
+	{
+		method: "DELETE",
+		template: "/channels/:channel",
+		cap: { limit: 60, windowMs: MIN },
+	},
 	{ method: "PUT", template: "/channels/:channel/permissions/:overwrite" },
 	{ method: "DELETE", template: "/channels/:channel/permissions/:overwrite" },
-	{ method: "POST", template: "/guilds/:guild/channels", cap: { per: "guild", limit: 30, windowMs: MIN } },
+	{
+		method: "POST",
+		template: "/guilds/:guild/channels",
+		cap: { per: "guild", limit: 30, windowMs: MIN },
+	},
 
 	// guilds, members, roles
 	{ method: "GET", template: "/guilds/:guild" },
@@ -88,38 +128,76 @@ export const ROUTES: Route[] = [
 	{ method: "PATCH", template: "/guilds/:guild/members/:user" },
 	{ method: "PUT", template: "/guilds/:guild/members/:user/roles/:role" },
 	{ method: "DELETE", template: "/guilds/:guild/members/:user/roles/:role" },
-	{ method: "PUT", template: "/guilds/:guild/bans/:user", cap: { per: "guild", limit: 30, windowMs: MIN } },
+	{
+		method: "PUT",
+		template: "/guilds/:guild/bans/:user",
+		cap: { per: "guild", limit: 30, windowMs: MIN },
+	},
 	{ method: "PATCH", template: "/guilds/:guild/emojis/:emoji" },
 
 	// users, DMs
 	{ method: "GET", template: "/users/:user" },
-	{ method: "POST", template: "/users/@me/channels", cap: { limit: 120, windowMs: MIN } },
+	{
+		method: "POST",
+		template: "/users/@me/channels",
+		cap: { limit: 120, windowMs: MIN },
+	},
 
 	// interactions: authorized by the interaction token, not the bot token
-	{ method: "POST", template: "/interactions/:interaction/:token/callback", message: "interaction", noAuth: true },
-	{ method: "GET", template: "/webhooks/:app/:token/messages/:message", noAuth: true },
-	{ method: "PATCH", template: "/webhooks/:app/:token/messages/:message", message: "body", noAuth: true },
-	{ method: "DELETE", template: "/webhooks/:app/:token/messages/:message", noAuth: true },
-	{ method: "POST", template: "/webhooks/:app/:token", message: "body", noAuth: true },
+	{
+		method: "POST",
+		template: "/interactions/:interaction/:token/callback",
+		message: "interaction",
+		noAuth: true,
+	},
+	{
+		method: "GET",
+		template: "/webhooks/:app/:token/messages/:message",
+		noAuth: true,
+	},
+	{
+		method: "PATCH",
+		template: "/webhooks/:app/:token/messages/:message",
+		message: "body",
+		noAuth: true,
+	},
+	{
+		method: "DELETE",
+		template: "/webhooks/:app/:token/messages/:message",
+		noAuth: true,
+	},
+	{
+		method: "POST",
+		template: "/webhooks/:app/:token",
+		message: "body",
+		noAuth: true,
+	},
 ];
 
-type CompiledRoute = Route & { regex: RegExp, keys: string[] };
+type CompiledRoute = Route & { regex: RegExp; keys: string[] };
 
 function compile(routes: Route[]): CompiledRoute[] {
-	return routes.map(r => {
+	return routes.map((r) => {
 		const keys: string[] = [];
-		const regex = new RegExp("^" + r.template.split("/").map(seg => {
-			if (seg.startsWith(":")) {
-				keys.push(seg.slice(1));
-				return "([^/]+)";
-			}
-			return seg.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-		}).join("/") + "$");
+		const regex = new RegExp(
+			"^" +
+				r.template
+					.split("/")
+					.map((seg) => {
+						if (seg.startsWith(":")) {
+							keys.push(seg.slice(1));
+							return "([^/]+)";
+						}
+						return seg.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+					})
+					.join("/") +
+				"$",
+		);
 		return { ...r, regex, keys };
 	});
 }
 
-export type MatchedRoute = { route: Route, params: Record<string, string> };
+export type MatchedRoute = { route: Route; params: Record<string, string> };
 
 /**
  * The path without the API prefix and version ("/api/v10/channels/1/messages" →
@@ -127,7 +205,10 @@ export type MatchedRoute = { route: Route, params: Record<string, string> };
  */
 export function normalizePath(rawPath: string): string | undefined {
 	let p = rawPath.split("?")[0];
-	p = p.replace(/^\/api(?=\/)/, "").replace(/^\/v\d+(?=\/)/, "").replace(/%40/gi, "@");
+	p = p
+		.replace(/^\/api(?=\/)/, "")
+		.replace(/^\/v\d+(?=\/)/, "")
+		.replace(/%40/gi, "@");
 	if (!p.startsWith("/")) return undefined;
 	// every segment must decode to something without "/" and must not be "." or "..":
 	// the route Discord sees has to be the route checked here
@@ -139,7 +220,14 @@ export function normalizePath(rawPath: string): string | undefined {
 		} catch {
 			return undefined;
 		}
-		if (decoded === "" || decoded === "." || decoded === ".." || decoded.includes("/") || decoded.includes("\\")) return undefined;
+		if (
+			decoded === "" ||
+			decoded === "." ||
+			decoded === ".." ||
+			decoded.includes("/") ||
+			decoded.includes("\\")
+		)
+			return undefined;
 	}
 	return p;
 }
@@ -150,7 +238,7 @@ export class Policy {
 	/** pinging messages per channel per hour before pings are dropped */
 	mentionCap: number;
 
-	constructor(opts: { routes?: Route[], mentionCap?: number } = {}) {
+	constructor(opts: { routes?: Route[]; mentionCap?: number } = {}) {
 		this.routes = compile(opts.routes ?? ROUTES);
 		this.mentionCap = opts.mentionCap ?? 60;
 	}
@@ -168,8 +256,15 @@ export class Policy {
 	}
 
 	/** Sliding-window counter; true if this hit is within `limit` per `windowMs`. */
-	private take(key: string, limit: number, windowMs: number, now: number): boolean {
-		const list = (this.hits.get(key) ?? []).filter(t => now - t < windowMs);
+	private take(
+		key: string,
+		limit: number,
+		windowMs: number,
+		now: number,
+	): boolean {
+		const list = (this.hits.get(key) ?? []).filter(
+			(t) => now - t < windowMs,
+		);
 		if (list.length >= limit) {
 			this.hits.set(key, list);
 			return false;
@@ -182,7 +277,7 @@ export class Policy {
 	/** Forget old counters (call every few minutes). */
 	sweep(now = Date.now()): void {
 		for (const [k, list] of this.hits) {
-			const fresh = list.filter(t => now - t < 60 * MIN);
+			const fresh = list.filter((t) => now - t < 60 * MIN);
 			if (fresh.length) this.hits.set(k, fresh);
 			else this.hits.delete(k);
 		}
@@ -194,18 +289,29 @@ export class Policy {
 		if (!cap) return undefined;
 		// eslint-disable-next-line local/no-proto-key-lookup -- cap.per is a parameter name from the route table
 		const key = `cap ${m.route.method} ${m.route.template} ${cap.per ? m.params[cap.per] : ""}`;
-		return this.take(key, cap.limit, cap.windowMs, now) ? undefined : "rate cap";
+		return this.take(key, cap.limit, cap.windowMs, now)
+			? undefined
+			: "rate cap";
 	}
 
 	/**
 	 * Applies the mention rules to a message body (in place). Returns a reason string if
 	 * the message must be refused, and whether pings were dropped because of the cap.
 	 */
-	checkMessage(m: MatchedRoute, body: unknown, now = Date.now()): { refuse?: string, changed: boolean, capped?: boolean } {
+	checkMessage(
+		m: MatchedRoute,
+		body: unknown,
+		now = Date.now(),
+	): { refuse?: string; changed: boolean; capped?: boolean } {
 		let msg: unknown = body;
 		if (m.route.message === "interaction") {
 			// only CHANNEL_MESSAGE_WITH_SOURCE (4) and UPDATE_MESSAGE (7) carry a message
-			if (!isObject(body) || (body.type !== 4 && body.type !== 7) || !isObject(body.data)) return { changed: false };
+			if (
+				!isObject(body) ||
+				(body.type !== 4 && body.type !== 7) ||
+				!isObject(body.data)
+			)
+				return { changed: false };
 			msg = body.data;
 		}
 		if (!isObject(msg)) return { changed: false };
@@ -214,23 +320,38 @@ export class Policy {
 			msg.allowed_mentions = { parse: [] };
 			return { changed: true };
 		}
-		if (!isObject(am)) return { refuse: "allowed_mentions is not an object", changed: false };
+		if (!isObject(am))
+			return {
+				refuse: "allowed_mentions is not an object",
+				changed: false,
+			};
 		const parse = am.parse ?? [];
-		if (!Array.isArray(parse) || !parse.every(p => p === "everyone" || p === "users" || p === "roles")) {
+		if (
+			!Array.isArray(parse) ||
+			!parse.every(
+				(p) => p === "everyone" || p === "users" || p === "roles",
+			)
+		) {
 			return { refuse: "bad allowed_mentions.parse", changed: false };
 		}
-		if (parse.includes("roles")) return { refuse: "allowed_mentions.parse roles", changed: false };
+		if (parse.includes("roles"))
+			return { refuse: "allowed_mentions.parse roles", changed: false };
 		const roles = am.roles ?? [];
-		if (!Array.isArray(roles)) return { refuse: "bad allowed_mentions.roles", changed: false };
+		if (!Array.isArray(roles))
+			return { refuse: "bad allowed_mentions.roles", changed: false };
 
 		const content = typeof msg.content === "string" ? msg.content : "";
-		const pingsEveryone = parse.includes("everyone") && /@(everyone|here)/.test(content);
-		const pingsRole = roles.some(r => typeof r === "string" && content.includes(`<@&${r}>`));
+		const pingsEveryone =
+			parse.includes("everyone") && /@(everyone|here)/.test(content);
+		const pingsRole = roles.some(
+			(r) => typeof r === "string" && content.includes(`<@&${r}>`),
+		);
 		if (!pingsEveryone && !pingsRole) return { changed: false };
 		const key = m.params.channel ?? m.params.token ?? "";
-		if (this.take("mention " + key, this.mentionCap, 60 * MIN, now)) return { changed: false };
+		if (this.take("mention " + key, this.mentionCap, 60 * MIN, now))
+			return { changed: false };
 		// over the cap: send it, without the ping
-		am.parse = parse.filter(p => p !== "everyone");
+		am.parse = parse.filter((p) => p !== "everyone");
 		am.roles = [];
 		return { changed: true, capped: true };
 	}

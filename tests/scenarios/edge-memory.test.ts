@@ -9,7 +9,9 @@ import { describe, expect, it } from "vitest";
 import { FakeDiscord } from "../harness/fake-discord";
 import { startBot } from "../harness/bot";
 
-const rssMb = (pid: number) => +/VmRSS:\s+(\d+)/.exec(fs.readFileSync(`/proc/${pid}/status`, "utf8"))![1] / 1024;
+const rssMb = (pid: number) =>
+	+/VmRSS:\s+(\d+)/.exec(fs.readFileSync(`/proc/${pid}/status`, "utf8"))![1] /
+	1024;
 
 describe("edge memory", () => {
 	it("doesn't hold the identify burst in memory", async () => {
@@ -18,7 +20,8 @@ describe("edge memory", () => {
 			const guild = discord.createGuild();
 			for (let c = 0; c < 15; c++) guild.addChannel("channel-" + c);
 			for (let r = 0; r < 15; r++) guild.addRole("role-" + r);
-			for (let m = 0; m < 25; m++) guild.addMember(discord.makeUser("user" + m));
+			for (let m = 0; m < 25; m++)
+				guild.addMember(discord.makeUser("user" + m));
 		}
 		const bot = await startBot(discord, {});
 		try {

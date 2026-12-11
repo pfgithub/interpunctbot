@@ -93,11 +93,7 @@ Server admins are responsible for the content they configure, such as welcome me
 See {LinkDocs|/privacy}.
 
 {Heading|No warranty}
-THE SERVICE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT ${""
-}LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. ${""
-}IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, ${""
-}WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE ${""
-}SERVICE OR THE USE OR OTHER DEALINGS IN THE SERVICE.
+THE SERVICE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT ${""}LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. ${""}IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, ${""}WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE ${""}SERVICE OR THE USE OR OTHER DEALINGS IN THE SERVICE.
 
 {Heading|Contact}
 ${CONTACT}
@@ -212,29 +208,28 @@ Some commands need you, {Interpunct}, or both to have a permission. Server admin
 
 nr.addErrorDocsPage("/errors/perm/manage-roles", {
 	overview: "You need permission to Manage Roles to use this command.",
-	detail:
-		"This command requires that you have the Manage Roles permission to use it.",
+	detail: "This command requires that you have the Manage Roles permission to use it.",
 	mainPath: "/errors/perm",
 });
 
 nr.addErrorDocsPage("/errors/theirperms/manage-roles/not-high-enough", {
-	overview: "You don't have permission to manage the role you are asking me to manage.",
-	detail:
-		"Your highest role needs to be higher than the role you are trying to manage.",
+	overview:
+		"You don't have permission to manage the role you are asking me to manage.",
+	detail: "Your highest role needs to be higher than the role you are trying to manage.",
 	mainPath: "/errors/perm",
 });
 
 nr.addErrorDocsPage("/errors/ourperms/manage-roles", {
-	overview: "{Interpunct} needs permission to Manage Roles to use this command.",
-	detail:
-		"This command requires that {Interpunct} has the Manage Roles permission to use it.",
+	overview:
+		"{Interpunct} needs permission to Manage Roles to use this command.",
+	detail: "This command requires that {Interpunct} has the Manage Roles permission to use it.",
 	mainPath: "/errors/perm",
 });
 
 nr.addErrorDocsPage("/errors/ourperms/manage-roles/not-high-enough", {
-	overview: "{Interpunct}'s highest role needs to be higher than the role for me to use it.",
-	detail:
-		"Increase my highest role.",
+	overview:
+		"{Interpunct}'s highest role needs to be higher than the role for me to use it.",
+	detail: "Increase my highest role.",
 	mainPath: "/errors/perm",
 });
 
@@ -268,7 +263,8 @@ nr.addErrorDocsPage("/errors/pms", {
 });
 
 nr.addErrorDocsPage("/errors/autoban/no-words", {
-	overview: "List the words after {Command|autoban add}, one per line, starting on the line after the command.",
+	overview:
+		"List the words after {Command|autoban add}, one per line, starting on the line after the command.",
 	detail: "",
 	mainPath: "/help/autoban",
 });
@@ -311,14 +307,14 @@ nr.globalCommand(
 	},
 	nr.passthroughArgs,
 	async ([cmd], info) => {
-        cmd = "" + (cmd || "");
+		cmd = "" + (cmd || "");
 		const autoResolution = "/help/" + cmd.split(" ").join("/");
 
 		const docsPage =
 			nr.globalDocs[cmd || "/help"] ||
 			nr.globalDocs[autoResolution] ||
 			nr.globalDocs[
-			    nr.globalCommandNS[cmd.toLowerCase()]?.docsPath || ""
+				nr.globalCommandNS[cmd.toLowerCase()]?.docsPath || ""
 			];
 		if (docsPage) {
 			const bodyText = dgToDiscord(docsPage.body, info);
@@ -327,7 +323,9 @@ nr.globalCommand(
 				(
 					bodyText +
 					"\n\n" +
-					"**Full Help**: <" + nr.docsURL(docsPage.path) + (info.raw_interaction ? "" : "?syntax=text") +
+					"**Full Help**: <" +
+					nr.docsURL(docsPage.path) +
+					(info.raw_interaction ? "" : "?syntax=text") +
 					">"
 				).replace(/\n\n+/g, "\n\n"),
 			);

@@ -35,22 +35,19 @@ export type InvocationKind =
 	| "dm" // a DM: no prefix needed (DMs always have content)
 	| "slash"
 	| "context_menu"
-	| "component" // buttons, select menus, modal submits
-;
+	| "component"; // buttons, select menus, modal submits
 export type UsageResult =
 	| "ok"
 	| "error" // the command threw (the user saw an internal error)
 	| "denied" // missing permissions (theirs or the bot's) or a disabled feature
-	| "usage" // the arguments didn't parse (the user was shown usage help)
-;
+	| "usage"; // the arguments didn't parse (the user was shown usage help)
 
 /** Metrics other than the command ones; the key is always a code-defined name. */
 export type EventMetric =
 	| "custom_command" // key: list | command | sendpanel (the type, never the name)
 	| "unknown_command" // key: replied | not_replied
 	| "autodelete" // key: the rule type that matched (channel, user, role, prefix, textonly, counting)
-	| "message_content" // key: a feature that only works with the Message Content intent
-;
+	| "message_content"; // key: a feature that only works with the Message Content intent
 
 const DEFAULT_FLUSH_MS = 5 * 60 * 1000;
 const TABLE = "usage_daily";
@@ -65,12 +62,12 @@ const RETENTION_DAYS = 400;
 const ROLLING = new Set(["kind", "message_content", "custom_command"]);
 
 type Entry = {
-	day: string,
-	metric: string,
-	key: string,
-	delta: number,
-	guildIds: Set<string>,
-	writtenGuilds: number,
+	day: string;
+	metric: string;
+	key: string;
+	delta: number;
+	guildIds: Set<string>;
+	writtenGuilds: number;
 };
 
 const entries = new Map<string, Entry>();
@@ -89,14 +86,25 @@ function dayString(dayNum: number): string {
 	return new Date(dayNum * 86_400_000).toISOString().slice(0, 10);
 }
 
-function record(metric: string, key: string, guildId: string | undefined): void {
+function record(
+	metric: string,
+	key: string,
+	guildId: string | undefined,
+): void {
 	if (!started) return;
 	const today = dayNumber(Date.now());
 	const day = dayString(today);
 	const id = day + "\0" + metric + "\0" + key;
 	let entry = entries.get(id);
 	if (!entry) {
-		entry = { day, metric, key, delta: 0, guildIds: new Set(), writtenGuilds: 0 };
+		entry = {
+			day,
+			metric,
+			key,
+			delta: 0,
+			guildIds: new Set(),
+			writtenGuilds: 0,
+		};
 		entries.set(id, entry);
 	}
 	entry.delta += 1;
@@ -105,25 +113,38 @@ function record(metric: string, key: string, guildId: string | undefined): void 
 		if (ROLLING.has(metric)) {
 			const rid = metric + "\0" + key;
 			let m = rolling.get(rid);
-			if (!m) rolling.set(rid, m = new Map());
+			if (!m) rolling.set(rid, (m = new Map()));
 			m.set(guildId, today);
 		}
 	}
 }
 
 /** A command was invoked (counted as soon as it is dispatched). */
-export function countInvocation(kind: InvocationKind, command: string, guildId: string | undefined): void {
+export function countInvocation(
+	kind: InvocationKind,
+	command: string,
+	guildId: string | undefined,
+): void {
 	record("kind", kind, guildId);
 	record("command", kind + "|" + command, guildId);
 }
 
 /** A command finished. `command` is the same name passed to countInvocation. */
-export function countResult(kind: InvocationKind, command: string, result: UsageResult, guildId: string | undefined): void {
+export function countResult(
+	kind: InvocationKind,
+	command: string,
+	result: UsageResult,
+	guildId: string | undefined,
+): void {
 	commandFinished(kind, command, result);
 	record("result", kind + "|" + command + "|" + result, guildId);
 }
 
-export function countEvent(metric: EventMetric, key: string, guildId: string | undefined): void {
+export function countEvent(
+	metric: EventMetric,
+	key: string,
+	guildId: string | undefined,
+): void {
 	record(metric, key, guildId);
 }
 
@@ -131,19 +152,33 @@ export function isUsageResult(v: unknown): v is UsageResult {
 	return v === "ok" || v === "error" || v === "denied" || v === "usage";
 }
 
-type Row = { day: string, shard: number, metric: string, key: string, count: number, guilds: number };
+type Row = {
+	day: string;
+	shard: number;
+	metric: string;
+	key: string;
+	count: number;
+	guilds: number;
+};
 
 async function upsert(rows: Row[], mode: "add" | "max"): Promise<void> {
 	const knex = globalKnex;
 	if (!knex || rows.length === 0) return;
 	const max = knex.client.config.client === "pg" ? "greatest" : "max"; // SQLite's 2-arg max()
-	const merged = (col: string) => knex.raw(`${max}(??, ??)`, [TABLE + "." + col, "excluded." + col]);
+	const merged = (col: string) =>
+		knex.raw(`${max}(??, ??)`, [TABLE + "." + col, "excluded." + col]);
 	for (let i = 0; i < rows.length; i += 100) {
 		await knex(TABLE)
 			.insert(rows.slice(i, i + 100))
 			.onConflict(["day", "shard", "metric", "key"])
 			.merge({
-				count: mode === "add" ? knex.raw("?? + ??", [TABLE + ".count", "excluded.count"]) : merged("count"),
+				count:
+					mode === "add"
+						? knex.raw("?? + ??", [
+								TABLE + ".count",
+								"excluded.count",
+							])
+						: merged("count"),
 				guilds: merged("guilds"),
 			});
 	}
@@ -153,21 +188,37 @@ async function doFlush(): Promise<void> {
 	const today = dayNumber(Date.now());
 	const todayStr = dayString(today);
 
-	const taken: { entry: Entry, delta: number }[] = [];
+	const taken: { entry: Entry; delta: number }[] = [];
 	const rows: Row[] = [];
 	for (const entry of entries.values()) {
-		if (entry.delta === 0 && entry.guildIds.size === entry.writtenGuilds) continue;
+		if (entry.delta === 0 && entry.guildIds.size === entry.writtenGuilds)
+			continue;
 		taken.push({ entry, delta: entry.delta });
-		rows.push({ day: entry.day, shard: shardId, metric: entry.metric, key: entry.key, count: entry.delta, guilds: entry.guildIds.size });
+		rows.push({
+			day: entry.day,
+			shard: shardId,
+			metric: entry.metric,
+			key: entry.key,
+			count: entry.delta,
+			guilds: entry.guildIds.size,
+		});
 		entry.delta = 0;
 	}
 
 	const rollingRows: Row[] = [];
 	const windowDays = Math.min(ROLLING_DAYS, today - processStartDay + 1);
 	for (const [rid, guilds] of rolling) {
-		for (const [gid, seen] of guilds) if (seen <= today - ROLLING_DAYS) guilds.delete(gid);
+		for (const [gid, seen] of guilds)
+			if (seen <= today - ROLLING_DAYS) guilds.delete(gid);
 		const [metric, key] = rid.split("\0");
-		rollingRows.push({ day: todayStr, shard: shardId, metric: metric + "_30d", key, count: windowDays, guilds: guilds.size });
+		rollingRows.push({
+			day: todayStr,
+			shard: shardId,
+			metric: metric + "_30d",
+			key,
+			count: windowDays,
+			guilds: guilds.size,
+		});
 	}
 
 	try {
@@ -178,7 +229,11 @@ async function doFlush(): Promise<void> {
 		for (const t of taken) t.entry.delta += t.delta;
 		throw e;
 	}
-	for (const t of taken) t.entry.writtenGuilds = Math.max(t.entry.writtenGuilds, t.entry.guildIds.size);
+	for (const t of taken)
+		t.entry.writtenGuilds = Math.max(
+			t.entry.writtenGuilds,
+			t.entry.guildIds.size,
+		);
 	// earlier days are complete once written: drop them and their guild id Sets
 	for (const [id, entry] of entries) {
 		if (entry.day !== todayStr && entry.delta === 0) entries.delete(id);
@@ -186,8 +241,13 @@ async function doFlush(): Promise<void> {
 
 	if (shardId === 0 && lastPurgeDay !== today && globalKnex) {
 		lastPurgeDay = today;
-		const deleted = await globalKnex(TABLE).where("day", "<", dayString(today - RETENTION_DAYS)).delete();
-		if (deleted) log.info(`usage: deleted ${deleted} rows older than ${RETENTION_DAYS} days`);
+		const deleted = await globalKnex(TABLE)
+			.where("day", "<", dayString(today - RETENTION_DAYS))
+			.delete();
+		if (deleted)
+			log.info(
+				`usage: deleted ${deleted} rows older than ${RETENTION_DAYS} days`,
+			);
 	}
 }
 
@@ -212,6 +272,6 @@ export function startUsage(shard: number): void {
 		? +process.env.INTERPUNCT_USAGE_FLUSH_SECONDS * 1000
 		: DEFAULT_FLUSH_MS;
 	setInterval(() => {
-		flushUsage().catch(e => log.error("usage flush failed", {err: e}));
+		flushUsage().catch((e) => log.error("usage flush failed", { err: e }));
 	}, flushMs).unref();
 }

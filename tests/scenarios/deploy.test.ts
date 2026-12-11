@@ -27,7 +27,11 @@ describe("production layout", () => {
 		// read at startup; a missing one would have crashed the bot before Ready
 		const state = path.join(t.bot.configDir, "state");
 		expect(fs.readdirSync(cwd)).toEqual([]);
-		await vi.waitFor(() => expect(fs.existsSync(path.join(state, "heartbeat", "shard-0"))).toBe(true));
+		await vi.waitFor(() =>
+			expect(
+				fs.existsSync(path.join(state, "heartbeat", "shard-0")),
+			).toBe(true),
+		);
 	});
 
 	it("answers a command", async () => {

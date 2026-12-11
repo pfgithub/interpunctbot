@@ -3,20 +3,22 @@ import yaml from "js-yaml";
 import * as nr from "../../NewRouter";
 import {
 	callback,
-	CreateOpts, Game, HandleInteractionResponse,
+	CreateOpts,
+	Game,
+	HandleInteractionResponse,
 	mkbtn,
 	RenderResult,
-	renderResultToHandledInteraction, renderResultToResult
+	renderResultToHandledInteraction,
+	renderResultToResult,
 } from "./buttongames/tictactoe";
 import { appPath } from "../../paths";
 
-
 type GOIState = {
-	player: string,
-	level: string,
-	start_time: number,
-	event_index: number,
-	events: string[],
+	player: string;
+	level: string;
+	start_time: number;
+	event_index: number;
+	events: string[];
 };
 
 function newRender(state: GOIState): RenderResult<GOIState> {
@@ -31,7 +33,7 @@ function newRender(state: GOIState): RenderResult<GOIState> {
 	};
 
 	const doAction = (actions: GoDirectionSpec) => {
-		const actionChances: { i: number, chance: number }[] = [];
+		const actionChances: { i: number; chance: number }[] = [];
 		let total = 0;
 		let i = 0;
 		for (const action of actions) {
@@ -52,7 +54,7 @@ function newRender(state: GOIState): RenderResult<GOIState> {
 		const pick_num = Math.random() * total;
 		const action_index = [...actionChances]
 			.reverse()
-			.filter(m => pick_num < m.chance)
+			.filter((m) => pick_num < m.chance)
 			.pop()!;
 		const action = actions[action_index.i];
 
@@ -69,35 +71,47 @@ function newRender(state: GOIState): RenderResult<GOIState> {
 ${
 	level
 		? level.text.replace(/{(.+?)}/g, (_, v) => {
-			v = v.trim();
-			if (v === "player") return ge.normalcharacter!;
-			return ge[v] || "{err`" + v + "`}";
+				v = v.trim();
+				if (v === "player") return ge.normalcharacter!;
+				return ge[v] || "{err`" + v + "`}";
 			})
 		: `404! Level \`${state.level}\` not found!`
-}${state.events.map(ev => `\n${ev}`).join("")}`;
+}${state.events.map((ev) => `\n${ev}`).join("")}`;
 	return {
 		content,
 		embeds: [],
 		components: [
 			[
-				...([["left", "←"], ["up", "↑"], ["right", "→"]] as const).map(([dir, label]) => {
+				...(
+					[
+						["left", "←"],
+						["up", "↑"],
+						["right", "→"],
+					] as const
+				).map(([dir, label]) => {
 					return mkbtn<GOIState>(
 						label,
 						"secondary",
-						{disabled: level[dir] === undefined},
-						callback("GO_"+dir, (author_id) => {
+						{ disabled: level[dir] === undefined },
+						callback("GO_" + dir, (author_id) => {
 							if (author_id !== state.player) {
-								return {kind: "error", msg: "This isn't your game - make your own."};
+								return {
+									kind: "error",
+									msg: "This isn't your game - make your own.",
+								};
 							}
 							if (!level) {
-								return {kind: "error", msg: "This level doesn't exist. Error."};
+								return {
+									kind: "error",
+									msg: "This level doesn't exist. Error.",
+								};
 							}
 							const action = level[dir];
 							if (!action) {
 								throw new Error("Expected action");
 							}
 							doAction(action);
-							return {kind: "update_state", state};
+							return { kind: "update_state", state };
 						}),
 					);
 				}),
@@ -106,15 +120,15 @@ ${
 			// or if you;re tge iwber udj
 			// you're the owner
 		],
-		allowed_mentions: {parse: []},
+		allowed_mentions: { parse: [] },
 	};
 }
 
 export const GOIGame: Game<GOIState> & {
-	init(o: CreateOpts): GOIState,
+	init(o: CreateOpts): GOIState;
 } = {
 	kind: "GOI",
-	init({author_id}) {
+	init({ author_id }) {
 		return {
 			player: author_id,
 			level: game_start_level,
@@ -132,15 +146,14 @@ export const GOIGame: Game<GOIState> & {
 };
 
 type GoDirectionSpec = (
-	| string
-	| { msg: string, goto?: string, chance?: string }
+	string | { msg: string; goto?: string; chance?: string }
 )[];
 
 type LevelSpec = {
-	text: string,
-	left: GoDirectionSpec,
-	up: GoDirectionSpec,
-	right: GoDirectionSpec,
+	text: string;
+	left: GoDirectionSpec;
+	up: GoDirectionSpec;
+	right: GoDirectionSpec;
 };
 
 let ge: { [key: string]: string | undefined };
@@ -152,10 +165,7 @@ let game_start_level: string;
 function reloadGoi(): undefined | Error {
 	try {
 		const gamedata = yaml.load(
-			fs.readFileSync(
-				appPath("src/commands/fun/goi.yaml"),
-				"utf-8",
-			),
+			fs.readFileSync(appPath("src/commands/fun/goi.yaml"), "utf-8"),
 		) as any;
 		ge = gamedata.emojis;
 		goilevels = gamedata.levels;
@@ -175,7 +185,7 @@ nr.globalCommand(
 		usage: "reloadgoi",
 		description: "reloads the goi yaml file",
 		examples: [],
-		perms: {runner: ["bot_owner"]},
+		perms: { runner: ["bot_owner"] },
 	},
 	nr.list(),
 	async ([], info) => {
@@ -188,8 +198,9 @@ nr.globalCommand(
 		}
 		const end = Date.now();
 		return await info.success(
-			info.tag`Success! Reloaded {Code|goi.yaml} in ${"" +
-				(end - start)}ms`,
+			info.tag`Success! Reloaded {Code|goi.yaml} in ${
+				"" + (end - start)
+			}ms`,
 		);
 	},
 );

@@ -3,31 +3,79 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { DEFAULT_EVERYONE, Perm, type FakeChannel, type FakeUser } from "../harness/fake-discord";
+import {
+	DEFAULT_EVERYONE,
+	Perm,
+	type FakeChannel,
+	type FakeUser,
+} from "../harness/fake-discord";
 
 const POST_MSG = "POST /channels/:channel_id/messages";
 const API = "www.speedrun.com/api/v1";
 
 const anyPct = {
-	id: "cat-any", name: "Any%", weblink: "https://www.speedrun.com/celeste#Any", type: "per-game",
-	rules: "Timing starts on file select.", players: { type: "exactly", value: 1 }, miscellaneous: false, links: [],
+	id: "cat-any",
+	name: "Any%",
+	weblink: "https://www.speedrun.com/celeste#Any",
+	type: "per-game",
+	rules: "Timing starts on file select.",
+	players: { type: "exactly", value: 1 },
+	miscellaneous: false,
+	links: [],
 };
-const allRed = { ...anyPct, id: "cat-red", name: "All Red Berries", weblink: "https://www.speedrun.com/celeste#All_Red_Berries", rules: "Collect every berry." };
+const allRed = {
+	...anyPct,
+	id: "cat-red",
+	name: "All Red Berries",
+	weblink: "https://www.speedrun.com/celeste#All_Red_Berries",
+	rules: "Collect every berry.",
+};
 const ilCat = { ...anyPct, id: "cat-il", name: "Chapter 1", type: "per-level" };
 const game = {
-	id: "game-celeste", names: { international: "Celeste" }, abbreviation: "celeste", weblink: "https://www.speedrun.com/celeste",
-	assets: { "trophy-1st": { uri: "https://www.speedrun.com/trophy1.png", width: 1, height: 1 } },
+	id: "game-celeste",
+	names: { international: "Celeste" },
+	abbreviation: "celeste",
+	weblink: "https://www.speedrun.com/celeste",
+	assets: {
+		"trophy-1st": {
+			uri: "https://www.speedrun.com/trophy1.png",
+			width: 1,
+			height: 1,
+		},
+	},
 };
 const players = [
-	{ rel: "user", id: "p1", names: { international: "Fast" }, weblink: "https://www.speedrun.com/user/Fast", location: { country: { code: "ca", names: { international: "Canada" } } } },
-	{ rel: "user", id: "p2", names: { international: "Slower" }, weblink: "https://www.speedrun.com/user/Slower" },
+	{
+		rel: "user",
+		id: "p1",
+		names: { international: "Fast" },
+		weblink: "https://www.speedrun.com/user/Fast",
+		location: {
+			country: { code: "ca", names: { international: "Canada" } },
+		},
+	},
+	{
+		rel: "user",
+		id: "p2",
+		names: { international: "Slower" },
+		weblink: "https://www.speedrun.com/user/Slower",
+	},
 ];
 const run = (place: number, player: string, seconds: number, comment = "") => ({
 	place,
 	run: {
-		id: "run" + place, weblink: "https://www.speedrun.com/celeste/run/run" + place, game: game.id, category: anyPct.id,
-		videos: { links: [] }, comment, status: { status: "verified" }, players: [{ rel: "user", id: player, uri: "" }],
-		date: "2020-01-01", times: { primary: "PT" + seconds + "S", primary_t: seconds }, system: { platform: "pc", emulated: false }, values: {},
+		id: "run" + place,
+		weblink: "https://www.speedrun.com/celeste/run/run" + place,
+		game: game.id,
+		category: anyPct.id,
+		videos: { links: [] },
+		comment,
+		status: { status: "verified" },
+		players: [{ rel: "user", id: player, uri: "" }],
+		date: "2020-01-01",
+		times: { primary: "PT" + seconds + "S", primary_t: seconds },
+		system: { platform: "pc", emulated: false },
+		values: {},
 	},
 });
 
@@ -35,20 +83,49 @@ describe("speedrun", () => {
 	const t = useBot();
 
 	function stubApi() {
-		const json = (body: unknown) => ({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
+		const json = (body: unknown) => ({
+			status: 200,
+			contentType: "application/json",
+			body: JSON.stringify(body),
+		});
 		const ext = t.discord.external;
-		ext.set(`${API}/games?abbreviation=celeste&embed=categories`, json({ data: [{ ...game, categories: { data: [anyPct, allRed, ilCat] } }] }));
-		ext.set(`${API}/games?abbreviation=nothing&embed=categories`, json({ data: [] }));
-		ext.set(`${API}/games/${game.id}/categories`, json({ data: [anyPct, allRed, ilCat] }));
+		ext.set(
+			`${API}/games?abbreviation=celeste&embed=categories`,
+			json({
+				data: [
+					{ ...game, categories: { data: [anyPct, allRed, ilCat] } },
+				],
+			}),
+		);
+		ext.set(
+			`${API}/games?abbreviation=nothing&embed=categories`,
+			json({ data: [] }),
+		);
+		ext.set(
+			`${API}/games/${game.id}/categories`,
+			json({ data: [anyPct, allRed, ilCat] }),
+		);
 		ext.set(`${API}/categories/${anyPct.id}`, json({ data: anyPct }));
 		for (const cat of [anyPct, allRed]) {
-			ext.set(`${API}/leaderboards/${game.id}/category/${cat.id}?embed=category,players,game`, json({
-				data: {
-					weblink: cat.weblink, "video-only": false, timing: "realtime", values: {}, links: [],
-					runs: [run(1, "p1", 1625.5, "gg"), run(2, "p2", 3723.25)],
-					category: { data: cat }, game: { data: game }, players: { data: players },
-				},
-			}));
+			ext.set(
+				`${API}/leaderboards/${game.id}/category/${cat.id}?embed=category,players,game`,
+				json({
+					data: {
+						weblink: cat.weblink,
+						"video-only": false,
+						timing: "realtime",
+						values: {},
+						links: [],
+						runs: [
+							run(1, "p1", 1625.5, "gg"),
+							run(2, "p2", 3723.25),
+						],
+						category: { data: cat },
+						game: { data: game },
+						players: { data: players },
+					},
+				}),
+			);
 		}
 	}
 
@@ -67,19 +144,33 @@ describe("speedrun", () => {
 		const start = t.discord.mark();
 		t.discord.userSends(channel, user, cmd);
 		await t.discord.waitForBotMessage(channel, { after: start });
-		await new Promise(r => setTimeout(r, 100));
-		return t.discord.callsSince(start, c => c.route === POST_MSG && c.params.channel_id === channel.id).map(c => {
-			const b = t.discord.redact(c.body);
-			// "Took N ms" varies
-			const fix = (s: string) => s?.replace(/Took \d+ ?ms/g, "Took N ms");
-			return b.embeds?.length
-				? { content: fix(b.content), embed: JSON.parse(fix(JSON.stringify(b.embeds[0]))) }
-				: fix(b.content);
-		});
+		await new Promise((r) => setTimeout(r, 100));
+		return t.discord
+			.callsSince(
+				start,
+				(c) =>
+					c.route === POST_MSG && c.params.channel_id === channel.id,
+			)
+			.map((c) => {
+				const b = t.discord.redact(c.body);
+				// "Took N ms" varies
+				const fix = (s: string) =>
+					s?.replace(/Took \d+ ?ms/g, "Took N ms");
+				return b.embeds?.length
+					? {
+							content: fix(b.content),
+							embed: JSON.parse(fix(JSON.stringify(b.embeds[0]))),
+						}
+					: fix(b.content);
+			});
 	}
 
 	async function setGame(s: ReturnType<typeof setup>) {
-		const [out] = await run_(s.general, s.owner, "ip!speedrun set https://www.speedrun.com/celeste Any%");
+		const [out] = await run_(
+			s.general,
+			s.owner,
+			"ip!speedrun set https://www.speedrun.com/celeste Any%",
+		);
 		expect(out).toMatch(/Default speedrun page updated/);
 	}
 
@@ -96,28 +187,55 @@ describe("speedrun", () => {
 	describe("speedrun set", () => {
 		it("sets the default game and category", async () => {
 			const s = setup();
-			expect(await run_(s.general, s.owner, "ip!speedrun set https://www.speedrun.com/celeste any%")).toMatchInlineSnapshot(`
+			expect(
+				await run_(
+					s.general,
+					s.owner,
+					"ip!speedrun set https://www.speedrun.com/celeste any%",
+				),
+			).toMatchInlineSnapshot(`
 				[
 				  "<@<user:owner>>, <:success:<id>> Default speedrun page updated to celeste\\: any% \\(ids\\: game-celeste, cat-any\\). Took N ms.",
 				]
 			`);
-			const [row] = await t.bot.query("select speedrun from guilds where id = ?", [s.guild.id]);
+			const [row] = await t.bot.query(
+				"select speedrun from guilds where id = ?",
+				[s.guild.id],
+			);
 			expect(row.speedrun).toBe(`${game.id}, ${anyPct.id}`);
 		});
 
 		it("errors", async () => {
 			const s = setup();
-			expect(await run_(s.general, s.owner, "ip!speedrun set https://www.speedrun.com/celeste")).toMatchInlineSnapshot(`
+			expect(
+				await run_(
+					s.general,
+					s.owner,
+					"ip!speedrun set https://www.speedrun.com/celeste",
+				),
+			).toMatchInlineSnapshot(`
 				[
 				  "<@<user:owner>>, <:error:<id>> Usage: \`speedrun set https://speedrun.com/mygame My Category\`",
 				]
 			`);
-			expect(await run_(s.general, s.owner, "ip!speedrun set https://www.speedrun.com/nothing Any%")).toMatchInlineSnapshot(`
+			expect(
+				await run_(
+					s.general,
+					s.owner,
+					"ip!speedrun set https://www.speedrun.com/nothing Any%",
+				),
+			).toMatchInlineSnapshot(`
 				[
 				  "<@<user:owner>>, <:error:<id>> No games found for the abbreviation \`nothing\`. Is the URL right?",
 				]
 			`);
-			expect(await run_(s.general, s.owner, "ip!speedrun set https://www.speedrun.com/celeste 100%")).toMatchInlineSnapshot(`
+			expect(
+				await run_(
+					s.general,
+					s.owner,
+					"ip!speedrun set https://www.speedrun.com/celeste 100%",
+				),
+			).toMatchInlineSnapshot(`
 				[
 				  "<@<user:owner>>, <:error:<id>> The category \`100%\` is not in the game.
 					Valid categories: Any%, All Red Berries, Chapter 1",
@@ -127,7 +245,13 @@ describe("speedrun", () => {
 
 		it("needs manage_bot", async () => {
 			const s = setup();
-			expect(await run_(s.general, s.member, "ip!speedrun set https://www.speedrun.com/celeste Any%")).toMatchInlineSnapshot(`
+			expect(
+				await run_(
+					s.general,
+					s.member,
+					"ip!speedrun set https://www.speedrun.com/celeste Any%",
+				),
+			).toMatchInlineSnapshot(`
 				[
 				  "<@<user:member>>, <:error:<id>> You need permisison to \`Manage Server\` to use this command",
 				]
@@ -137,14 +261,20 @@ describe("speedrun", () => {
 		it("speedrun disable clears the game", async () => {
 			const s = setup();
 			await setGame(s);
-			expect(await run_(s.general, s.owner, "ip!speedrun disable")).toMatchInlineSnapshot(`
+			expect(await run_(s.general, s.owner, "ip!speedrun disable"))
+				.toMatchInlineSnapshot(`
 				[
 				  "<@<user:owner>>, <:success:<id>> Speedrun commands disabled.",
 				]
 			`);
-			const [row] = await t.bot.query("select speedrun from guilds where id = ?", [s.guild.id]);
+			const [row] = await t.bot.query(
+				"select speedrun from guilds where id = ?",
+				[s.guild.id],
+			);
 			expect(row.speedrun).toBe(null);
-			expect(await run_(s.general, s.member, "ip!wr")).toEqual([expect.stringMatching(/have not been set up/)]);
+			expect(await run_(s.general, s.member, "ip!wr")).toEqual([
+				expect.stringMatching(/have not been set up/),
+			]);
 		});
 	});
 
@@ -152,7 +282,8 @@ describe("speedrun", () => {
 		it("wr (default category)", async () => {
 			const s = setup();
 			await setGame(s);
-			expect(await run_(s.general, s.member, "ip!wr")).toMatchInlineSnapshot(`
+			expect(await run_(s.general, s.member, "ip!wr"))
+				.toMatchInlineSnapshot(`
 				[
 				  {
 				    "content": "<@<user:member>>,  ​",
@@ -183,9 +314,16 @@ describe("speedrun", () => {
 		it("wr in another category, matched case-insensitively with or without %", async () => {
 			const s = setup();
 			await setGame(s);
-			const [out] = await run_(s.general, s.member, "ip!wr all red berries");
-			expect((out as any).embed.description).toMatch(/^\[All Red Berries\]/);
-			expect(await run_(s.general, s.member, "ip!wr chapter 1")).toMatchInlineSnapshot(`
+			const [out] = await run_(
+				s.general,
+				s.member,
+				"ip!wr all red berries",
+			);
+			expect((out as any).embed.description).toMatch(
+				/^\[All Red Berries\]/,
+			);
+			expect(await run_(s.general, s.member, "ip!wr chapter 1"))
+				.toMatchInlineSnapshot(`
 				[
 				  "<@<user:member>>, <:error:<id>> The category chapter 1 is not on the selected game. Valid categories are: Any%, All Red Berries.
 				> More Info: <https://interpunct.info/speedrun>",
@@ -196,7 +334,8 @@ describe("speedrun", () => {
 		it("leaderboard <place>", async () => {
 			const s = setup();
 			await setGame(s);
-			expect(await run_(s.general, s.member, "ip!leaderboard 2")).toMatchInlineSnapshot(`
+			expect(await run_(s.general, s.member, "ip!leaderboard 2"))
+				.toMatchInlineSnapshot(`
 				[
 				  {
 				    "content": "<@<user:member>>,  ​",
@@ -218,13 +357,15 @@ describe("speedrun", () => {
 				  },
 				]
 			`);
-			expect(await run_(s.general, s.member, "ip!leaderboard 5")).toMatchInlineSnapshot(`
+			expect(await run_(s.general, s.member, "ip!leaderboard 5"))
+				.toMatchInlineSnapshot(`
 				[
 				  "<@<user:member>>, <:error:<id>> No run found in 5th place.
 				> More Info: <https://interpunct.info/speedrun>",
 				]
 			`);
-			expect(await run_(s.general, s.member, "ip!leaderboard")).toMatchInlineSnapshot(`
+			expect(await run_(s.general, s.member, "ip!leaderboard"))
+				.toMatchInlineSnapshot(`
 				[
 				  "<@<user:member>>, <:error:<id>> Usage: \`ip!leaderboard [Position#] [Category%]\`
 				This command requires a number.
@@ -247,7 +388,8 @@ describe("speedrun", () => {
 				  "url": "https://www.speedrun.com/user/Fast",
 				}
 			`);
-			expect(await run_(s.general, s.member, "ip!pb nobody")).toMatchInlineSnapshot(`
+			expect(await run_(s.general, s.member, "ip!pb nobody"))
+				.toMatchInlineSnapshot(`
 				[
 				  "<@<user:member>>, <:error:<id>> No runs found for player nobody.",
 				]
@@ -255,10 +397,19 @@ describe("speedrun", () => {
 		});
 
 		it("without Embed Links the result is plain text", async () => {
-			const s = setup({ botPermissions: Perm.ViewChannel | Perm.SendMessages | Perm.ReadMessageHistory });
-			s.guild.setRolePermissions(s.guild.everyone, DEFAULT_EVERYONE & ~Perm.EmbedLinks);
+			const s = setup({
+				botPermissions:
+					Perm.ViewChannel |
+					Perm.SendMessages |
+					Perm.ReadMessageHistory,
+			});
+			s.guild.setRolePermissions(
+				s.guild.everyone,
+				DEFAULT_EVERYONE & ~Perm.EmbedLinks,
+			);
 			await setGame(s);
-			expect(await run_(s.general, s.member, "ip!wr")).toMatchInlineSnapshot(`
+			expect(await run_(s.general, s.member, "ip!wr"))
+				.toMatchInlineSnapshot(`
 				[
 				  "<@<user:member>>,  By Fast <https://www.speedrun.com/user/Fast>
 
@@ -276,7 +427,8 @@ describe("speedrun", () => {
 	it("speedrun rules", async () => {
 		const s = setup();
 		await setGame(s);
-		expect(await run_(s.general, s.member, "ip!speedrun rules")).toMatchInlineSnapshot(`
+		expect(await run_(s.general, s.member, "ip!speedrun rules"))
+			.toMatchInlineSnapshot(`
 			[
 			  {
 			    "content": "<@<user:member>>,  ​",
@@ -292,7 +444,11 @@ describe("speedrun", () => {
 			  },
 			]
 		`);
-		const [out] = await run_(s.general, s.member, "ip!speedrun rules All Red Berries%");
+		const [out] = await run_(
+			s.general,
+			s.member,
+			"ip!speedrun rules All Red Berries%",
+		);
 		expect((out as any).embed.description).toBe("Collect every berry.");
 	});
 });

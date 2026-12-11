@@ -5,18 +5,20 @@ Session 4 of the parallel work after the Nix deploy (2026-12-10).
 ## A. Deploy from GitHub Actions
 
 **Workflow** `.github/workflows/deploy.yml`:
+
 - Triggers: `workflow_dispatch` (the branch picker, plus an optional `commit` input) and pushes
   to a `production` branch. Not on pushes to `main`.
 - `resolve`: the commit must be on `main` or `production` (`merge-base --is-ancestor`).
 - `test`: reuses `test.yml` (now also `workflow_call` with a `ref` input; its checkouts use
   `inputs.ref || github.sha`), so the full suite, SQLite and Postgres, runs on the deployed commit.
 - `deploy`: environment `production` (the owner can require approval), `concurrency:
-  deploy-production` (never two at once, never canceled half-way), `git archive` of the commit
+deploy-production` (never two at once, never canceled half-way), `git archive` of the commit
   with a virtual `.deploy-rev` file, sent over SSH with the `DEPLOY_SSH_KEY` environment secret
   and `StrictHostKeyChecking=yes` against `.github/deploy/known_hosts`. Log streamed into the
   job and its summary.
 
 **Server side** `nix/deploy.nix` (`interpunct.deploy.*`) + `nix/deploy/interpunct-deploy.sh`:
+
 - User `interpunct-deploy`; each key in `authorizedKeys` gets
   `command="/run/wrappers/bin/sudo …/interpunct-deploy receive",restrict`; sudo allows only
   that command. No shell, forwarding or pty. An assertion rejects option-prefixed or
@@ -46,6 +48,7 @@ GitHub Actions" (how it works, owner setup, revoking); "Bumping nixpkgs" points 
 
 `src/guildDeletion.ts`, wired in `index.ts` (bot side; transport-agnostic: `index.ts` passes
 `inCache` and `isBotInGuild`, the latter `GET /guilds/{id}`, 50001/10004 = not a member).
+
 - `guildDelete` (not `unavailable`): a row in the new `guild_deletions` table
   (`guild_id`, `delete_after` = now + 10 min) and a timer.
 - When due: claim the row (compare-and-set on `delete_after`, so two shards or a newer
@@ -110,4 +113,4 @@ days at startup and daily, in batches of 5000.
    `main` + `production`, secret `DEPLOY_SSH_KEY`.
 5. If repository Actions permissions are read-only, the nixpkgs workflow can't push its branch:
    allow read/write for workflows (Settings → Actions → General) or run it by hand.
-Steps in the runbook, "Deploys from GitHub Actions".
+   Steps in the runbook, "Deploys from GitHub Actions".

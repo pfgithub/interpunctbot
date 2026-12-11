@@ -78,7 +78,7 @@ nr.globalCommand(
 	nr.list(),
 	async ([], info) => {
 		await info.typing();
-		await new Promise(r => setTimeout(r, 5000));
+		await new Promise((r) => setTimeout(r, 5000));
 		await info.warn(`warning`);
 	},
 );
@@ -114,9 +114,9 @@ nr.globalCommand(
 	},
 	nr.list(),
 	async ([], info) => {
-		const msg = (await info.message.channel.send(
+		const msg = await info.message.channel.send(
 			"<a:loading:682804438783492139> Restarting...",
-		));
+		);
 		await fs.writeFile(
 			statePath(".restarting"),
 			msg.channel + ":" + msg.id + ":" + new Date().getTime(),
@@ -141,7 +141,15 @@ nr.globalCommand(
 		await db_v.getOrLoadData();
 		const old_limit = await db_v.getAutodeleteLimit();
 		await db_v.setAutodeleteLimit(new_limit);
-		return await info.success("Autodelete limit for ["+guild_id+"] updated from ["+old_limit+"] to ["+new_limit+"]");
+		return await info.success(
+			"Autodelete limit for [" +
+				guild_id +
+				"] updated from [" +
+				old_limit +
+				"] to [" +
+				new_limit +
+				"]",
+		);
 	},
 );
 
@@ -162,7 +170,6 @@ nr.globalCommand(
 // 	},
 // );
 
-
 // nr.globalCommand(
 // 	"/help/owner/threadoptin",
 // 	"threadoptin",
@@ -179,7 +186,6 @@ nr.globalCommand(
 // 	}
 // );
 // ~~was checking if I could get around the member limit requirement~~
-
 
 // let stateful_handlers = {
 // 	start(...a: any[]) {},

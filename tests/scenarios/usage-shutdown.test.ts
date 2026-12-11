@@ -18,14 +18,37 @@ describe("usage counters on shutdown", () => {
 			t.discord.userSends(general, guild.owner, "ip!ping");
 			await t.discord.waitForBotMessage(general, { after: start });
 		}
-		await new Promise(r => setTimeout(r, 500));
+		await new Promise((r) => setTimeout(r, 500));
 		expect(await t.bot.query("select * from usage_daily")).toEqual([]);
 
 		expect(await t.bot.kill("SIGTERM")).toBe(0);
-		expect(t.bot.output()).toContain("SIGTERM: writing usage counters, then exiting");
-		const rows = await t.bot.query<{ metric: string, key: string, count: number, guilds: number, shard: number }>(
-			"select shard, metric, key, count, guilds from usage_daily where metric = 'command'");
-		expect(rows.map(r => ({ ...r, count: Number(r.count), guilds: Number(r.guilds), shard: Number(r.shard) })))
-			.toEqual([{ shard: 0, metric: "command", key: "prefix_default|ping", count: 3, guilds: 1 }]);
+		expect(t.bot.output()).toContain(
+			"SIGTERM: writing usage counters, then exiting",
+		);
+		const rows = await t.bot.query<{
+			metric: string;
+			key: string;
+			count: number;
+			guilds: number;
+			shard: number;
+		}>(
+			"select shard, metric, key, count, guilds from usage_daily where metric = 'command'",
+		);
+		expect(
+			rows.map((r) => ({
+				...r,
+				count: Number(r.count),
+				guilds: Number(r.guilds),
+				shard: Number(r.shard),
+			})),
+		).toEqual([
+			{
+				shard: 0,
+				metric: "command",
+				key: "prefix_default|ping",
+				count: 3,
+				guilds: 1,
+			},
+		]);
 	});
 });

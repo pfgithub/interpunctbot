@@ -7,8 +7,8 @@
 // held in memory). Each shard owns its rows, so it can keep `guilds` exact for its
 // own guilds; totals sum over shards (a guild lives on exactly one shard).
 
-exports.up = async knex => {
-	await knex.schema.createTable("usage_daily", t => {
+exports.up = async (knex) => {
+	await knex.schema.createTable("usage_daily", (t) => {
 		t.string("day", 10).notNull(); // YYYY-MM-DD, UTC
 		t.integer("shard").notNull();
 		t.string("metric", 64).notNull();
@@ -19,6 +19,6 @@ exports.up = async knex => {
 	});
 };
 
-exports.down = async knex => {
+exports.down = async (knex) => {
 	await knex.schema.dropTable("usage_daily");
 };

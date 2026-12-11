@@ -13,35 +13,35 @@
 
 import fs from "fs";
 import path from "path";
-import type {Snowflake} from "discord.js";
+import type { Snowflake } from "discord.js";
 import { log } from "./log";
 
 type Config = {
-	owners: string[],
+	owners: string[];
 	errorReporting?: {
-		server: Snowflake,
-		channel: Snowflake,
-	},
+		server: Snowflake;
+		channel: Snowflake;
+	};
 	testing: {
-		users: string[],
-	},
-	slashCommandServer?: string,
+		users: string[];
+	};
+	slashCommandServer?: string;
 };
 
 export type ListingSite = "discord.bots.gg" | "top.gg";
 
 type RawConfig = {
-	owner?: string,
-	owners?: string[],
+	owner?: string;
+	owners?: string[];
 	errorReporting?: {
-		server: Snowflake,
-		channel: Snowflake,
-	},
-	listings?: {[key in ListingSite]?: string},
+		server: Snowflake;
+		channel: Snowflake;
+	};
+	listings?: { [key in ListingSite]?: string };
 	testing?: {
-		users?: string[],
-	},
-	slashCommandServer?: string,
+		users?: string[];
+	};
+	slashCommandServer?: string;
 };
 
 let rawConfig: RawConfig = {};
@@ -49,7 +49,11 @@ let configText = "";
 try {
 	configText = fs.readFileSync(
 		process.env.INTERPUNCT_CONFIG_FILE ??
-			path.join(process.env.INTERPUNCT_CONFIG_DIR ?? path.join(process.cwd(), "config"), "config.json"),
+			path.join(
+				process.env.INTERPUNCT_CONFIG_DIR ??
+					path.join(process.cwd(), "config"),
+				"config.json",
+			),
 		"utf-8",
 	);
 } catch (e) {
@@ -64,14 +68,17 @@ if (configText) {
 configText = "";
 
 // development fallback, kept out of the exported config object
-const devListings: NonNullable<RawConfig["listings"]> = rawConfig.listings ?? {};
+const devListings: NonNullable<RawConfig["listings"]> =
+	rawConfig.listings ?? {};
 delete rawConfig.listings;
 
 function readCredential(name: string): string | undefined {
 	const dir = process.env.CREDENTIALS_DIRECTORY;
 	if (!dir) return undefined;
 	try {
-		return fs.readFileSync(path.join(dir, name), "utf-8").trim() || undefined;
+		return (
+			fs.readFileSync(path.join(dir, name), "utf-8").trim() || undefined
+		);
 	} catch (e) {
 		return undefined;
 	}

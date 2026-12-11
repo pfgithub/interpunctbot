@@ -1,19 +1,19 @@
 # inter·punct bot
 
--   [Configuration](https://interpunct.info/help/configuration): settings for
-    some parts of inter·punct
--   [Fun](https://interpunct.info/help/fun): games and other fun commands
--   [Emoji](https://interpunct.info/help/emoji): commands for managing emoji
--   [Channels](https://interpunct.info/help/channels): channel management
--   [Administration](https://interpunct.info/help/administration): commands to
-    help administration
--   [Custom Commands](https://interpunct.info/help/customcommands): custom
-    commands config
--   [Speedrun](https://interpunct.info/help/speedrun): speedrun.com integrations
--   [Quickrank](https://interpunct.info/help/quickrank): allow moderators to
-    rank people quickly
--   [Autodelete](https://interpunct.info/help/autodelete): have inter·punct
-    remove certain messages automatically
+- [Configuration](https://interpunct.info/help/configuration): settings for
+  some parts of inter·punct
+- [Fun](https://interpunct.info/help/fun): games and other fun commands
+- [Emoji](https://interpunct.info/help/emoji): commands for managing emoji
+- [Channels](https://interpunct.info/help/channels): channel management
+- [Administration](https://interpunct.info/help/administration): commands to
+  help administration
+- [Custom Commands](https://interpunct.info/help/customcommands): custom
+  commands config
+- [Speedrun](https://interpunct.info/help/speedrun): speedrun.com integrations
+- [Quickrank](https://interpunct.info/help/quickrank): allow moderators to
+  rank people quickly
+- [Autodelete](https://interpunct.info/help/autodelete): have inter·punct
+  remove certain messages automatically
 
 # running
 

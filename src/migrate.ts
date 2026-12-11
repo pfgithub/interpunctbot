@@ -10,14 +10,20 @@ import { log } from "./log";
 async function main(): Promise<void> {
 	if (!globalKnex) throw new Error("No database configured");
 	try {
-		const [batch, done] = await globalKnex.migrate.latest({ directory: appPath("migrations") }) as [number, string[]];
-		log.info(done.length ? `Migrations batch ${batch}: ${done.join(", ")}` : "Database is up to date");
+		const [batch, done] = (await globalKnex.migrate.latest({
+			directory: appPath("migrations"),
+		})) as [number, string[]];
+		log.info(
+			done.length
+				? `Migrations batch ${batch}: ${done.join(", ")}`
+				: "Database is up to date",
+		);
 	} finally {
 		await globalKnex.destroy();
 	}
 }
 
-main().catch(e => {
-	log.error("Migration failed", {err: e});
+main().catch((e) => {
+	log.error("Migration failed", { err: e });
 	process.exit(1);
 });

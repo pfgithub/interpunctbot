@@ -123,9 +123,9 @@ nr.globalCommand(
 		await info.result(
 			"Find the needle (|):\n" +
 				new Array(size)
-				    .fill("")
-				    .map((_, i) => (i === item ? "|||||" : "|| ||"))
-				    .join(""),
+					.fill("")
+					.map((_, i) => (i === item ? "|||||" : "|| ||"))
+					.join(""),
 		);
 	},
 );
@@ -183,8 +183,8 @@ nr.globalCommand(
 			`
 **=============== 🏅 =================**
 ${" ".repeat(
-		Math.max(30 - userDisplayName.length, 0),
-	)}Congratulations ${user.toString()},
+	Math.max(30 - userDisplayName.length, 0),
+)}Congratulations ${user.toString()},
                You have been granted the award:
 ${" ".repeat(Math.max(43 - award.length, 0))}**${safe(award)}**
             for all your dedication and hard work!
@@ -229,7 +229,7 @@ nr.globalCommand(
 	},
 );
 
-const ms = (mss: number) => new Promise(r => setTimeout(r, mss));
+const ms = (mss: number) => new Promise((r) => setTimeout(r, mss));
 
 nr.globalCommand(
 	"/help/fun/load",
@@ -259,7 +259,8 @@ nr.globalCommand(
 		await msg.edit(prefix + " Please wait, fetching results...");
 		await ms(12000);
 		await msg.edit({
-			content: info.message.author.toString() +
+			content:
+				info.message.author.toString() +
 				", " +
 				(messages.emoji.success + " " + finalressafe.trim() ||
 					messages.emoji.failure +
@@ -288,7 +289,7 @@ nr.globalCommand(
 	async ([cmd], info) => {
 		if (cmd.trim())
 			return await info.error("timezones are not implemented yet :(");
-		return await info.result("<t:"+Math.floor(Date.now() / 1000)+">");
+		return await info.result("<t:" + Math.floor(Date.now() / 1000) + ">");
 	},
 );
 
@@ -359,7 +360,7 @@ function initMapping(fromstr: string, tostr: string): (str: string) => string {
 	});
 
 	// eslint-disable-next-line local/no-proto-key-lookup -- single characters can't name an Object.prototype member
-	return (str: string) => [...str].map(c => res[c] || c).join("");
+	return (str: string) => [...str].map((c) => res[c] || c).join("");
 }
 
 const superscript = initMapping(
@@ -566,8 +567,7 @@ nr.globalCommand(
 			},
 			{
 				in: "ip!members {Role|🕐︎ SUB-3}",
-				out:
-					"This server has 83 members with the role {Role|🕐︎ SUB-3} (4.77%)",
+				out: "This server has 83 members with the role {Role|🕐︎ SUB-3} (4.77%)",
 			},
 		],
 		perms: { fun: true },
@@ -605,11 +605,11 @@ nr.globalCommand(
 						messages.role(role) +
 						" (" +
 						(
-						    rolemembers / info.guild.members.cache.size
+							rolemembers / info.guild.members.cache.size
 						).toLocaleString("en-US", {
-						    style: "percent",
-						    minimumSignificantDigits: 3,
-						    maximumSignificantDigits: 3,
+							style: "percent",
+							minimumSignificantDigits: 3,
+							maximumSignificantDigits: 3,
 						}) +
 						")",
 				);
@@ -678,7 +678,9 @@ nr.globalCommand(
 	nr.list(),
 	async ([], info) => {
 		await info.result(
-			"https://i.imgur.com/HXoUOPN.png\n\n> For more info on making cubes, "+info.prefix+"tutorial cube",
+			"https://i.imgur.com/HXoUOPN.png\n\n> For more info on making cubes, " +
+				info.prefix +
+				"tutorial cube",
 		);
 	},
 );
@@ -697,7 +699,10 @@ nr.globalCommand(
 		if (!cmd) {
 			return await info.docs("/help/fun/vote2", "usage");
 		}
-		await Promise.all([info.raw_message!.react("👍"), info.raw_message!.react("👎")]);
+		await Promise.all([
+			info.raw_message!.react("👍"),
+			info.raw_message!.react("👎"),
+		]);
 	},
 );
 
@@ -735,7 +740,9 @@ const MESSAGE_CONTENT_MAX = 2000;
 /** The submitter needs Manage Messages in the channel (sendmsg's runner permission). */
 async function canSendHere(info: Info): Promise<boolean> {
 	if (info.authorChannelPerms?.has("ManageMessages") ?? true) return true;
-	await info.error("You need permisison to `Manage Messages` to use this command");
+	await info.error(
+		"You need permisison to `Manage Messages` to use this command",
+	);
 	return false;
 }
 
@@ -752,18 +759,22 @@ async function openSendModal(info: Info) {
 	await info.raw_interaction!.replyModal({
 		custom_id: "SENDMSG",
 		title: "Send a message",
-		components: [{
-			type: discord.ComponentType.ActionRow,
-			components: [{
-				type: discord.ComponentType.TextInput,
-				custom_id: "value",
-				style: discord.TextInputStyle.Paragraph,
-				label: "Message",
-				min_length: 1,
-				max_length: MESSAGE_CONTENT_MAX,
-				required: true,
-			}],
-		}],
+		components: [
+			{
+				type: discord.ComponentType.ActionRow,
+				components: [
+					{
+						type: discord.ComponentType.TextInput,
+						custom_id: "value",
+						style: discord.TextInputStyle.Paragraph,
+						label: "Message",
+						min_length: 1,
+						max_length: MESSAGE_CONTENT_MAX,
+						required: true,
+					},
+				],
+			},
+		],
 	});
 }
 
@@ -773,10 +784,18 @@ nr.gmodalhandler["SENDMSG"] = {
 		if (!(await canSendHere(info))) return;
 		if (!value.trim()) return await info.error("The message is empty.");
 		if (value.length > MESSAGE_CONTENT_MAX)
-			return await info.error("A message can have at most " + MESSAGE_CONTENT_MAX + " characters (that's " + value.length + ").");
+			return await info.error(
+				"A message can have at most " +
+					MESSAGE_CONTENT_MAX +
+					" characters (that's " +
+					value.length +
+					").",
+			);
 		// as before: never pings
 		await info.channel.send({ content: value, ...Info.msgopts });
-		await info.raw_interaction!.replyHiddenHideCommand("<:success:508840840416854026> Sent!");
+		await info.raw_interaction!.replyHiddenHideCommand(
+			"<:success:508840840416854026> Sent!",
+		);
 	},
 };
 
@@ -789,23 +808,33 @@ nr.globalCommand(
 			"Write a message in an editor, and {Interpunct} sends it in this channel.",
 		examples: [],
 		// slash (/msgs send): the handler answers the interaction itself, with the modal
-		perms: { runner: ["manage_messages_thischannel"], slash_do_not_interact: true },
+		perms: {
+			runner: ["manage_messages_thischannel"],
+			slash_do_not_interact: true,
+		},
 	},
 	nr.list(...nr.a.words()),
 	async ([wrds], info) => {
 		if (info.raw_interaction) return await openSendModal(info);
 		return await info.result({
-			content: (wrds.trim() ? "Message-creator codes are no longer supported. " : "")
-				+ "Press **Write** to write your message; I'll send it in this channel.",
-			components: [{
-				type: discord.ComponentType.ActionRow,
-				components: [{
-					type: discord.ComponentType.Button,
-					style: discord.ButtonStyle.Primary,
-					label: "Write",
-					custom_id: "SENDMSG",
-				}],
-			}],
+			content:
+				(wrds.trim()
+					? "Message-creator codes are no longer supported. "
+					: "") +
+				"Press **Write** to write your message; I'll send it in this channel.",
+			components: [
+				{
+					type: discord.ComponentType.ActionRow,
+					components: [
+						{
+							type: discord.ComponentType.Button,
+							style: discord.ButtonStyle.Primary,
+							label: "Write",
+							custom_id: "SENDMSG",
+						},
+					],
+				},
+			],
 		});
 	},
 );
@@ -822,9 +851,9 @@ async function confirmEditable(
 		);
 		return false;
 	}
-	const theirPerms = (msgtoedit.channel as discord.TextChannel).permissionsFor(
-		info.message.author,
-	);
+	const theirPerms = (
+		msgtoedit.channel as discord.TextChannel
+	).permissionsFor(info.message.author);
 	if (!theirPerms || !theirPerms.has("ManageMessages")) {
 		await info.error(
 			"You need permission to Manage Messages in <#" +
@@ -841,15 +870,23 @@ async function confirmEditable(
 }
 
 /** The message an EDITMSG button or modal points at (custom_id `EDITMSG|<channel>|<message>`). */
-async function messageFromEditId(custom_id: string, info: Info): Promise<discord.Message | undefined> {
+async function messageFromEditId(
+	custom_id: string,
+	info: Info,
+): Promise<discord.Message | undefined> {
 	const [, channel_id, message_id] = custom_id.split("|");
-	const channel = channel_id ? info.message.client.channels.cache.get(channel_id) : undefined;
+	const channel = channel_id
+		? info.message.client.channels.cache.get(channel_id)
+		: undefined;
 	if (!channel || !("messages" in channel) || !message_id) {
 		await info.error("I can't find that message any more.");
 		return undefined;
 	}
 	try {
-		return await channel.messages.fetch({ message: message_id, force: true });
+		return await channel.messages.fetch({
+			message: message_id,
+			force: true,
+		});
 	} catch {
 		await info.error("I can't find that message any more.");
 		return undefined;
@@ -860,18 +897,30 @@ async function messageFromEditId(custom_id: string, info: Info): Promise<discord
  * editmsg/updatemsg: a button that opens a modal with the message's content.
  * Modals only open from an interaction, so a text command posts the button.
  */
-async function offerMessageEditor(msgtoedit: discord.Message, info: Info, note = "") {
+async function offerMessageEditor(
+	msgtoedit: discord.Message,
+	info: Info,
+	note = "",
+) {
 	return await info.result({
 		content: note + "Press **Edit** to edit " + msgtoedit.url,
-		components: [{
-			type: discord.ComponentType.ActionRow,
-			components: [{
-				type: discord.ComponentType.Button,
-				style: discord.ButtonStyle.Primary,
-				label: "Edit",
-				custom_id: "EDITMSG|" + msgtoedit.channel.id + "|" + msgtoedit.id,
-			}],
-		}],
+		components: [
+			{
+				type: discord.ComponentType.ActionRow,
+				components: [
+					{
+						type: discord.ComponentType.Button,
+						style: discord.ButtonStyle.Primary,
+						label: "Edit",
+						custom_id:
+							"EDITMSG|" +
+							msgtoedit.channel.id +
+							"|" +
+							msgtoedit.id,
+					},
+				],
+			},
+		],
 	});
 }
 
@@ -889,25 +938,35 @@ async function openEditModal(info: Info, msgtoedit: discord.Message) {
 	const custom_id = "EDITMSG|" + msgtoedit.channel.id + "|" + msgtoedit.id;
 	if (msgtoedit.content.length > MODAL_TEXT_MAX) {
 		return await info.error(
-			"That message has " + msgtoedit.content.length + " characters, more than the editor holds (" + MODAL_TEXT_MAX + ").",
+			"That message has " +
+				msgtoedit.content.length +
+				" characters, more than the editor holds (" +
+				MODAL_TEXT_MAX +
+				").",
 		);
 	}
 	await info.raw_interaction!.replyModal({
 		custom_id: custom_id,
 		title: "Edit message",
-		components: [{
-			type: discord.ComponentType.ActionRow,
-			components: [{
-				type: discord.ComponentType.TextInput,
-				custom_id: "value",
-				style: discord.TextInputStyle.Paragraph,
-				label: "Message",
-				min_length: 1,
-				max_length: MODAL_TEXT_MAX,
-				required: true,
-				...(msgtoedit.content ? { value: msgtoedit.content } : {}),
-			}],
-		}],
+		components: [
+			{
+				type: discord.ComponentType.ActionRow,
+				components: [
+					{
+						type: discord.ComponentType.TextInput,
+						custom_id: "value",
+						style: discord.TextInputStyle.Paragraph,
+						label: "Message",
+						min_length: 1,
+						max_length: MODAL_TEXT_MAX,
+						required: true,
+						...(msgtoedit.content
+							? { value: msgtoedit.content }
+							: {}),
+					},
+				],
+			},
+		],
 	});
 }
 
@@ -919,10 +978,19 @@ nr.gmodalhandler["EDITMSG"] = {
 		if (!(await confirmEditable(msgtoedit, info))) return;
 		if (value.length > MESSAGE_CONTENT_MAX)
 			return await info.error(
-				"I can't edit in more than " + MESSAGE_CONTENT_MAX + " characters (that's " + value.length + ").",
+				"I can't edit in more than " +
+					MESSAGE_CONTENT_MAX +
+					" characters (that's " +
+					value.length +
+					").",
 			);
-		await msgtoedit.edit({ content: value, allowedMentions: { parse: [] } });
-		await info.raw_interaction!.replyHiddenHideCommand("<:success:508840840416854026> Edited!");
+		await msgtoedit.edit({
+			content: value,
+			allowedMentions: { parse: [] },
+		});
+		await info.raw_interaction!.replyHiddenHideCommand(
+			"<:success:508840840416854026> Edited!",
+		);
 	},
 };
 
@@ -931,14 +999,21 @@ nr.globalCommand(
 	"updatemsg",
 	{
 		usage: "updatemsg {Required|message link}",
-		description: "Edit a message from {Interpunct}: it gives you a button that opens an editor with the message's text. Same as {Command|editmsg}.",
+		description:
+			"Edit a message from {Interpunct}: it gives you a button that opens an editor with the message's text. Same as {Command|editmsg}.",
 		examples: [],
 		perms: {}, // handled in body
 	},
 	nr.list(nr.a.message(), ...nr.a.words()),
 	async ([msgtoedit, code], info) => {
 		if (!(await confirmEditable(msgtoedit, info))) return;
-		return await offerMessageEditor(msgtoedit, info, code.trim() ? "Message-creator codes are no longer supported. " : "");
+		return await offerMessageEditor(
+			msgtoedit,
+			info,
+			code.trim()
+				? "Message-creator codes are no longer supported. "
+				: "",
+		);
 	},
 );
 
@@ -963,10 +1038,19 @@ nr.globalCommand(
 );
 /** viewmsgsource's check: the user can read that channel's history. */
 function canReadSource(msg: discord.Message, info: Info): boolean {
-	const theirPerms = (msg.channel as discord.TextChannel).permissionsFor(info.message.author);
-	return !!theirPerms && theirPerms.has("ReadMessageHistory") && theirPerms.has("ViewChannel");
+	const theirPerms = (msg.channel as discord.TextChannel).permissionsFor(
+		info.message.author,
+	);
+	return (
+		!!theirPerms &&
+		theirPerms.has("ReadMessageHistory") &&
+		theirPerms.has("ViewChannel")
+	);
 }
-async function confirmCanReadSource(msg: discord.Message, info: Info): Promise<boolean> {
+async function confirmCanReadSource(
+	msg: discord.Message,
+	info: Info,
+): Promise<boolean> {
 	if (canReadSource(msg, info)) return true;
 	await info.error(
 		"You need permission to Read Messages + Read Message History in <#" +
@@ -979,18 +1063,33 @@ async function confirmCanReadSource(msg: discord.Message, info: Info): Promise<b
 async function sendSource(msg: discord.Message, info: Info) {
 	await msg.fetch();
 	if (info.raw_interaction && !info.raw_interaction.has_ackd) {
-		return await info.raw_interaction.sendRaw({
-			type: discord.InteractionResponseType.ChannelMessageWithSource,
-			data: {
-				content: "Message source:",
-				flags: discord.MessageFlags.Ephemeral,
-				attachments: [{ id: "0", filename: "source.md" }],
+		return await info.raw_interaction.sendRaw(
+			{
+				type: discord.InteractionResponseType.ChannelMessageWithSource,
+				data: {
+					content: "Message source:",
+					flags: discord.MessageFlags.Ephemeral,
+					attachments: [{ id: "0", filename: "source.md" }],
+				},
 			},
-		}, [{ name: "source.md", key: "files[0]", data: Buffer.from(msg.content, "utf-8"), contentType: "text/markdown" }]);
+			[
+				{
+					name: "source.md",
+					key: "files[0]",
+					data: Buffer.from(msg.content, "utf-8"),
+					contentType: "text/markdown",
+				},
+			],
+		);
 	}
 	return await info.result({
 		content: "Message source:",
-		files: [{ attachment: Buffer.from(msg.content, "utf-8"), name: "source.md" }],
+		files: [
+			{
+				attachment: Buffer.from(msg.content, "utf-8"),
+				name: "source.md",
+			},
+		],
 	});
 }
 
@@ -998,8 +1097,12 @@ async function sendSource(msg: discord.Message, info: Info) {
 registerMessageAction({
 	id: "edit",
 	label: "Edit",
-	offer: (info, msg) => msg.author.id === info.message.client.user.id && msg.editable
-		&& !!(msg.channel as discord.TextChannel).permissionsFor(info.message.author)?.has("ManageMessages"),
+	offer: (info, msg) =>
+		msg.author.id === info.message.client.user.id &&
+		msg.editable &&
+		!!(msg.channel as discord.TextChannel)
+			.permissionsFor(info.message.author)
+			?.has("ManageMessages"),
 	async run(info, msg) {
 		if (!(await confirmEditable(msg, info))) return;
 		await openEditModal(info, msg);
@@ -1050,8 +1153,7 @@ nr.globalCommand(
 		examples: [
 			{
 				in: "vote pineapple on pizza is good",
-				out:
-					"VOTE: pineapple on pizza is good (Votes: +143,289, Voting ended)\n{Reaction|upvote|7,543,829}{Reaction|downvote|7,400,540}", // so in discord it can show as [^ 6543643] [v 543]
+				out: "VOTE: pineapple on pizza is good (Votes: +143,289, Voting ended)\n{Reaction|upvote|7,543,829}{Reaction|downvote|7,400,540}", // so in discord it can show as [^ 6543643] [v 543]
 			},
 		],
 		perms: { fun: true },
@@ -1087,17 +1189,17 @@ nr.globalCommand(
 				", " +
 				(upvotes + downvotes > 0
 					? (upvotes / (upvotes + downvotes)).toLocaleString(
-					    "en-US",
-					    {
-					        style: "percent",
-					        maximumSignificantDigits: 3,
-					    },
-					  )
+							"en-US",
+							{
+								style: "percent",
+								maximumSignificantDigits: 3,
+							},
+						)
 					: "No Votes") +
 				(over ? ", Voting ended." : "") +
 				")";
 			if (msg.content !== content)
-				await msg.edit({content: content, ...Info.msgopts});
+				await msg.edit({ content: content, ...Info.msgopts });
 		}
 		const msgEditInterval = setEditInterval(async () => {
 			await editMessage();
@@ -1112,7 +1214,7 @@ nr.globalCommand(
 			// if downvote && user upvoted, remove upvote
 			// if upvote && user downvoted, remove downvote
 		);
-		await new Promise<void>(resolve => (endhandler = resolve));
+		await new Promise<void>((resolve) => (endhandler = resolve));
 		msgEditInterval.end();
 		rxnh.end();
 		await editMessage(true);
@@ -1124,9 +1226,9 @@ const localtrophycount: { [key: string]: number } = {};
 // loaded on first use: the list is large and most shards never need it
 let allwords_cache: string[] | undefined;
 function allwords(): string[] {
-	return allwords_cache ??= JSON.parse(
+	return (allwords_cache ??= JSON.parse(
 		fsync.readFileSync(appPath("words.json"), "utf-8"),
-	) as string[];
+	) as string[]);
 }
 
 function trophyprint(count: number) {
@@ -1150,28 +1252,39 @@ nr.globalCommand(
 	},
 	nr.passthroughArgs,
 	async ([requested_word], info) => {
-		if(requested_word && !info.raw_interaction) {
+		if (requested_word && !info.raw_interaction) {
 			return await info.docs("/help/fun/randomword", "usage");
 		}
-		if(requested_word && info.raw_interaction) {
+		if (requested_word && info.raw_interaction) {
 			const trophy_count = localtrophycount[info.message.author.id] || 0;
-			if(trophy_count < 5) {
-				return await info.raw_interaction.replyHiddenHideCommand("You need 5 trophies to set the word.");
+			if (trophy_count < 5) {
+				return await info.raw_interaction.replyHiddenHideCommand(
+					"You need 5 trophies to set the word.",
+				);
 			}
 			localtrophycount[info.message.author.id] -= 5;
 		}
-		if(info.raw_interaction) {
-			if(requested_word) {
-				await info.raw_interaction.replyHiddenHideCommand("Sending your custom word");
-				await info.message.channel.send({content: info.message.author.toString()+" used /randomword with a custom word", ...Info.msgopts});
-			}else{
+		if (info.raw_interaction) {
+			if (requested_word) {
+				await info.raw_interaction.replyHiddenHideCommand(
+					"Sending your custom word",
+				);
+				await info.message.channel.send({
+					content:
+						info.message.author.toString() +
+						" used /randomword with a custom word",
+					...Info.msgopts,
+				});
+			} else {
 				await info.raw_interaction.accept();
 			}
 		}
 
 		const msg = info.message;
 
-		const rword = requested_word || (words => words[Math.random() * words.length >> 0])(allwords());
+		const rword =
+			requested_word ||
+			((words) => words[(Math.random() * words.length) >> 0])(allwords());
 		await msg.channel.send({
 			content: "Quick, type the word!",
 			files: [
@@ -1186,22 +1299,21 @@ nr.globalCommand(
 		const start = new Date().getTime();
 		// guesses are matched on the messages' text (Message Content intent)
 		countEvent("message_content", "word_game", info.guild?.id);
-		const collectr = new discord.MessageCollector(
-			msg.channel,
-			{
-				filter: m => m.content.toLowerCase() === rword.toLowerCase(),
-				time: 10_000
-			},
-		);
+		const collectr = new discord.MessageCollector(msg.channel, {
+			filter: (m) => m.content.toLowerCase() === rword.toLowerCase(),
+			time: 10_000,
+		});
 		let guessed = false;
 
 		const clxtrnded = async () => {
 			if (guessed) return;
 			const mytrphies = (localtrophycount["MEMEME"] || 0) + 1;
 			localtrophycount["MEMEME"] = mytrphies;
-			await msg.channel.send({content: rword, ...Info.msgopts});
+			await msg.channel.send({ content: rword, ...Info.msgopts });
 			await msg.channel.send({
-				content: "Ha! I win\nMy trophy collection: " + trophyprint(mytrphies),
+				content:
+					"Ha! I win\nMy trophy collection: " +
+					trophyprint(mytrphies),
 				...Info.msgopts,
 			});
 		};
@@ -1218,8 +1330,10 @@ nr.globalCommand(
 				(localtrophycount[finalmsg.author.id] || 0) + 1;
 			const tc = localtrophycount[finalmsg.author.id];
 			// the collector only collects from msg.channel
-			await msg.channel.send(
-				{...Info.msgopts, content: "Congrats " +
+			await msg.channel.send({
+				...Info.msgopts,
+				content:
+					"Congrats " +
 					finalmsg.author.toString() +
 					", you typed it first in " +
 					time +
@@ -1230,7 +1344,7 @@ nr.globalCommand(
 			});
 			await finalmsg.react("🏆");
 		};
-		collectr.on("collect", msg_ => {
+		collectr.on("collect", (msg_) => {
 			clxtrclxted(msg_).catch(() => {});
 		});
 		// only after the handlers are registered: a guess that arrives while
@@ -1269,8 +1383,7 @@ nr.globalCommand(
 		examples: [
 			{
 				in: "stats",
-				out:
-					"{Atmention|you}, Statistics:\n{Blockquote|{Bold|Servers}: 1834 servers\n{Bold|Uptime}: 39m:37.128s\nTook 8ms, handling -1 db requests per second}",
+				out: "{Atmention|you}, Statistics:\n{Blockquote|{Bold|Servers}: 1834 servers\n{Bold|Uptime}: 39m:37.128s\nTook 8ms, handling -1 db requests per second}",
 			},
 		],
 		perms: { fun: true },
@@ -1281,28 +1394,30 @@ nr.globalCommand(
 		const shardv = info.guild ? ` (id ${info.guild.shardId})` : "";
 
 		// every process: its shard ids and how many guilds/users it has (src/ShardHelper.ts)
-		let totalServers = -1, totalMembers = -1;
-		let values: {a: number[], b: number}[] = [];
+		let totalServers = -1,
+			totalMembers = -1;
+		let values: { a: number[]; b: number }[] = [];
 		try {
 			const stats = await allProcessStats(info.message.client);
 			totalServers = stats.reduce((t, s) => t + s.guilds, 0);
 			totalMembers = stats.reduce((t, s) => t + s.users, 0);
 			// one bot process lists no shards
-			if (stats.length > 1) values = stats.map(s => ({a: s.ids, b: s.guilds}));
-		}catch(ex){
+			if (stats.length > 1)
+				values = stats.map((s) => ({ a: s.ids, b: s.guilds }));
+		} catch (ex) {
 			console.log("failed to get shard stats", ex);
 		}
 
 		const msg = `**Statistics**:
 > **Servers**: ${totalServers.toLocaleString()} total, ${
-	info.message.client.guilds.cache.size
-} on this shard${shardv}. Serving about ${totalMembers.toLocaleString()} users.
+			info.message.client.guilds.cache.size
+		} on this shard${shardv}. Serving about ${totalMembers.toLocaleString()} users.
 > **Uptime**: ${moment
-		.duration(now - serverStartTime)
-		.format(
-			"y [years] M [months] w [weeks] d [days,] h[h]:mm[m]:s.SSS[s]",
-		)}
-> **Shards**: ${values.map(({a: ids, b: count})=>""+ids.map(c=>""+c).join(":")+": "+count).join(", ")}
+			.duration(now - serverStartTime)
+			.format(
+				"y [years] M [months] w [weeks] d [days,] h[h]:mm[m]:s.SSS[s]",
+			)}
+> **Shards**: ${values.map(({ a: ids, b: count }) => "" + ids.map((c) => "" + c).join(":") + ": " + count).join(", ")}
 > **Handled in**: ${new Date().getTime() - info.other!.startTime}ms.`;
 		const msgs = await info.result(msg);
 		if (msgs && msgs[0] && info.raw_message)
@@ -1310,7 +1425,7 @@ nr.globalCommand(
 				msg +
 					"\n> **Took**: " +
 					durationFormat(
-					    msgs[0].createdAt.getTime() -
+						msgs[0].createdAt.getTime() -
 							info.raw_message.createdAt.getTime(),
 					) +
 					" to send this message.",
@@ -1342,28 +1457,35 @@ nr.globalCommand(
 		);
 		if (!ap) return;
 		const [delay, message] = ap.result;
-		if(info.guild == null) {
+		if (info.guild == null) {
 			// timed events are tied to a guild (error reports, data deletion)
 			return await info.error("remindme is not supported in PMs");
 		}
 
-		await queueEvent({
-			for_guild: info.guild.id,
-			search: "REMINDME:"+info.message.author.id,
-			content: {
-				kind: "send_pm",
-				user_id: info.message.author.id,
-				message: `Reminder: ${info.raw_message!.url}\n${message
-					.split("\n")
-					.map(l => "> " + l)
-					.join("\n")}`,
+		await queueEvent(
+			{
+				for_guild: info.guild.id,
+				search: "REMINDME:" + info.message.author.id,
+				content: {
+					kind: "send_pm",
+					user_id: info.message.author.id,
+					message: `Reminder: ${info.raw_message!.url}\n${message
+						.split("\n")
+						.map((l) => "> " + l)
+						.join("\n")}`,
+				},
 			},
-		}, delay);
+			delay,
+		);
 
 		const restime = new Date().getTime() + delay;
 
 		await info.success(
-			"Reminder set for <t:"+Math.floor(restime / 1000)+"> (<t:"+Math.floor(restime / 1000)+":R>)",
+			"Reminder set for <t:" +
+				Math.floor(restime / 1000) +
+				"> (<t:" +
+				Math.floor(restime / 1000) +
+				":R>)",
 		);
 	},
 );
@@ -1440,7 +1562,7 @@ nr.globalCommand(
 		let height: number | undefined;
 		let flag = false;
 		let group = false;
-		const remainingWords = words.filter(word => {
+		const remainingWords = words.filter((word) => {
 			if (difficulties.includes(word as any)) {
 				difficulty = word as any;
 				return false;
@@ -1497,7 +1619,7 @@ nr.globalCommand(
 		// }
 		const splitQuotedBoard = generatedBoard.boardStr
 			.split("\n")
-			.map(l => `> ${l}`);
+			.map((l) => `> ${l}`);
 		splitQuotedBoard.push(
 			`**${width}**x**${height}** | theme: **${mode}** | difficulty: **${difficulty}** (${Math.round(
 				(dv[difficulty] === -1 ? customvalue : dv[difficulty]) * 100,
@@ -1505,7 +1627,10 @@ nr.globalCommand(
 				flag ? "flag " : ""
 			}${group ? "group" : ""}`,
 		);
-		await info.channel.send({...Info.msgopts, content: splitQuotedBoard.join("\n")}); // minesweeper is broken atm. also not splitting anymore so even more broken.
+		await info.channel.send({
+			...Info.msgopts,
+			content: splitQuotedBoard.join("\n"),
+		}); // minesweeper is broken atm. also not splitting anymore so even more broken.
 	},
 );
 
@@ -1530,7 +1655,7 @@ const difficulties: (keyof typeof dv)[] = [
 const modesl = ["numbers", "customemojis", "emojis"];
 
 const modes: {
-	[key in typeof modesl[number]]: [
+	[key in (typeof modesl)[number]]: [
 		string,
 		string,
 		string,
@@ -1590,14 +1715,14 @@ const badMinesweeperGenerator = ({
 	customvalue,
 	group,
 }: {
-	difficulty: keyof typeof dv,
-	mode: keyof typeof modes,
-	width: number,
-	height: number,
-	flag: boolean,
-	customvalue: number,
-	group: false,
-}): { boardStr: string, mineCount: number } => {
+	difficulty: keyof typeof dv;
+	mode: keyof typeof modes;
+	width: number;
+	height: number;
+	flag: boolean;
+	customvalue: number;
+	group: false;
+}): { boardStr: string; mineCount: number } => {
 	// eslint-disable-next-line local/no-proto-key-lookup -- mode was checked against modesl
 	const v = modes[mode];
 	let mineCount = 0;
@@ -1705,7 +1830,7 @@ nr.globalCommand(
 			return await info.result(
 				"" +
 					info.message.client.guilds.cache.size.toLocaleString(
-					    "en-US",
+						"en-US",
 					),
 			);
 		if (cmd === "client.token") return await info.error("no");

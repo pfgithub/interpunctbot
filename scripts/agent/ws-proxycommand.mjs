@@ -29,8 +29,17 @@ function rawSocket() {
 			return;
 		}
 		const p = new URL(proxy);
-		const req = http.request({ host: p.hostname, port: p.port, method: "CONNECT", path: `${target.hostname}:${port}` });
-		req.once("connect", (res, s) => (res.statusCode === 200 ? resolve(s) : reject(new Error(`proxy CONNECT: ${res.statusCode}`))));
+		const req = http.request({
+			host: p.hostname,
+			port: p.port,
+			method: "CONNECT",
+			path: `${target.hostname}:${port}`,
+		});
+		req.once("connect", (res, s) =>
+			res.statusCode === 200
+				? resolve(s)
+				: reject(new Error(`proxy CONNECT: ${res.statusCode}`)),
+		);
 		req.once("error", reject);
 		req.end();
 	});
@@ -39,20 +48,26 @@ function rawSocket() {
 const raw = await rawSocket();
 const sock = secure
 	? await new Promise((resolve, reject) => {
-			const t = tls.connect({ socket: raw, servername: target.hostname }, () => resolve(t));
+			const t = tls.connect(
+				{ socket: raw, servername: target.hostname },
+				() => resolve(t),
+			);
 			t.once("error", reject);
 		})
 	: raw;
 
-const ws = new WebSocket(target, ["binary"], { createConnection: () => sock, perMessageDeflate: false });
+const ws = new WebSocket(target, ["binary"], {
+	createConnection: () => sock,
+	perMessageDeflate: false,
+});
 ws.binaryType = "nodebuffer";
 ws.on("open", () => {
-	process.stdin.on("data", d => ws.send(d));
+	process.stdin.on("data", (d) => ws.send(d));
 	process.stdin.on("end", () => ws.close());
 });
-ws.on("message", d => process.stdout.write(d));
+ws.on("message", (d) => process.stdout.write(d));
 ws.on("close", () => process.exit(0));
-ws.on("error", e => {
+ws.on("error", (e) => {
 	console.error(`ws-proxycommand: ${e.message}`);
 	process.exit(1);
 });

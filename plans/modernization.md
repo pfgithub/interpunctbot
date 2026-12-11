@@ -40,6 +40,7 @@ What the code and the old deployment looked like before this work:
 The original design:
 
 **Problem.** `queueEvent` (`src/fancy/lib/TimedEventsAt2.ts`) keeps every event due in under **10 days** in a `setTimeout` only. A restart or deploy drops them: a 1-day autodelete never happens, a `remindme` for tomorrow never arrives. The 10-day threshold was a workaround for the old scheduler's cost, not a design choice:
+
 - every insert triggers `updateNextEvent`, a query with a `whereIn` of every guild on the shard just to find the next event,
 - due events are claimed and run **one per query**, so a burst of autodeletes means a burst of round trips,
 - cancellation is an in-memory `Set` that only grows (`canceled_events`),
@@ -48,6 +49,7 @@ The original design:
 **Goal.** Every event due in **≥ 60 s** is stored and survives restarts; under 60 s stays in memory (losing a few seconds of autodeletes on a restart is fine). Overhead stays small at high volume (many autodeletes a minute).
 
 **Design.**
+
 - **Insert = one row, no query.** Keep the process's next wake-up time in memory; an insert only re-arms the timer if the new event is earlier. No "find the next event" query per insert.
 - **One scheduler, batched claims.** A single loop wakes at the next known due time (and at least every ~30 s as a safety net), then claims everything due in one statement and runs it:
   `UPDATE timed_events_at2 SET completed = true, status = 'LOAD', started_at_time = … WHERE id IN (SELECT id … WHERE completed = false AND time <= now ORDER BY time LIMIT 500) RETURNING *` (Postgres, and SQLite ≥ 3.35 for Phase 7). Claim-then-run keeps today's at-most-once semantics. Run the batch with bounded concurrency so REST rate limits are respected.
@@ -74,17 +76,19 @@ See "Code quality" below (after "Repo cleanup & code reduction"). Start once the
 - Every text command has at least one test except: `load` (30 s of message edits, no logic), `warn eventually`, and the bot-owner-only `restart`, `setautodeletelimit`, `reloadgoi`. Slash-command variants are only tested where they behave differently from the text command.
 - Known-bad behaviour is pinned as `KNOWN BUG:` / `NOISY:` tests. All 21 were fixed in Phase 2; none remain. New ones go here as they are found.
 - CI: `.github/workflows/test.yml` on pushes to `main` and pull requests: the suite on SQLite and on Postgres 17, type-check (bot, tests, tools), eslint, `npm audit`, knip (advisory). The harness fails any test where the bot would ping @everyone/@here/a role without `t.discord.allowPings()`, and runs the bot with `--disable-proto=delete`.
-- Fake-Discord gap to fix when it matters: the fake refuses a role at the *same* position as the bot's highest role (real Discord does too, but the bot's own check allows it). `@original` edits after a type 4/5 response aren't stored as a message.
+- Fake-Discord gap to fix when it matters: the fake refuses a role at the _same_ position as the bot's highest role (real Discord does too, but the bot's own check allows it). `@original` edits after a type 4/5 response aren't stored as a message.
 
 ### Phase 2: security & stability fixes (done 2026-12-10; ships with the Nix deploy)
 
 **Done.** Four parallel branches, merged into `main`; details in `plans/progress/p2-security.md`, `p2-bugs.md`, `p2-build.md` (and `p3-nix.md` for config/paths). Summary:
+
 - Security: mentions off by default with explicit opt-ins (pinbottom/welcome/ticket pings kept as intended), harness enforcement; null-prototype lookups everywhere user text is a key, reserved names; `--disable-proto=delete` on every shard; error reports deduped, ids-only, 30-day retention, in a new `error_reports` table; no file logs and no message content in logs.
 - Stability: webhook role-rule crash fixed; discord.js cache limits and sweepers; lazy `words.json`; timed-events pending index and 7-day purge of completed events; Postgres race creating a new server's settings row fixed; shard count from `INTERPUNCT_TOTAL_SHARDS` (10).
 - Bugs: every pinned `KNOWN BUG`/`NOISY` fixed (incl. the `createticketbtn` handler).
 - Build: npm, Node 24, TypeScript 5.9, knex 3, discord.js 14.28, better-sqlite3 for tests, eslint 10/prettier 3 (nothing reformatted), `npm audit` clean, dead code removed, `tools/assetmanager`.
 
 **Follow-ups found during Phase 2** (not blocking the deploy):
+
 - ~~`editmsg`/`updatemsg` make short links through Google Firebase Dynamic Links~~ **Done** (2026-12-10, `plans/progress/p-interaction-fixes.md`): they edit in a Discord modal; `viewmsgsource` replies with a file; nothing goes to Google, and the privacy policy no longer lists it. `sendmsg` writes in a modal too, and the message-creator codes (`s.pfg.pw`, also Firebase) are gone (`c8b9dfb`).
 - ~~Game boards (`games` table) are kept forever and aren't tied to a server; add a retention.~~ **Done:** `games.last_used`, refreshed on every button press; games untouched for 90 days are purged daily (`src/retention.ts`; `plans/progress/p-deploy-retention.md`). Also: a removed server's data is now deleted 10 minutes later, once Discord's REST API confirms the bot isn't in it, and deploys run from GitHub Actions (`.github/workflows/deploy.yml`, `nix/deploy.nix`).
 - ~~`src/discordjs-compat.d.ts` restores `send()` typing on group-DM channels; replace with `channel.isSendable()` at call sites and delete it.~~ Done (see `plans/progress/p-cleanup.md`).
@@ -99,15 +103,15 @@ Each fix flips a pinned test or adds one. Order: security first, then the disk/C
 **2a. Security** (details and reasoning in the "Security" section below)
 
 1. Mentions: a client-level default `allowedMentions: { parse: [] }` in `bot.ts`, and explicit opt-in where a ping is intended. Fix the confirmed and suspected paths:
-   - **confirmed:** libfancy replies allow `@everyone` (`fancylib.ts:715–719`, `mtmentions()` is always true)
-   - `pinbottom` (`channelmanagement.ts:827`): strips mentions at set time unless the setter has Mention Everyone, then reposts with no `allowed_mentions`. Letting someone with Mention Everyone put pings in the pinned message is **intended** (decided 2026-12-10): with the client default turned off, pinbottom must opt in explicitly so this keeps working.
-   - same send-without-`allowed_mentions` pattern, safe today only because of a check at set time: welcome/goodbye (`index.ts:45`), ticket header/ping/self-assign sends (`ticket.ts`, e.g. `:1272`). A set-time check also keeps working after the setter loses the permission; the send should carry the decision explicitly.
+    - **confirmed:** libfancy replies allow `@everyone` (`fancylib.ts:715–719`, `mtmentions()` is always true)
+    - `pinbottom` (`channelmanagement.ts:827`): strips mentions at set time unless the setter has Mention Everyone, then reposts with no `allowed_mentions`. Letting someone with Mention Everyone put pings in the pinned message is **intended** (decided 2026-12-10): with the client default turned off, pinbottom must opt in explicitly so this keeps working.
+    - same send-without-`allowed_mentions` pattern, safe today only because of a check at set time: welcome/goodbye (`index.ts:45`), ticket header/ping/self-assign sends (`ticket.ts`, e.g. `:1272`). A set-time check also keeps working after the setter loses the permission; the send should carry the decision explicitly.
 2. Prototype keys: lookups keyed by user text use `Map`, `Object.create(null)` or `Object.hasOwn`:
-   - **confirmed crash:** `ip!help __proto__` / `ip!help constructor`
-   - **confirmed crash:** button custom_ids `#0#constructor` / `#0#__proto__` / `#0#toString` (`ginteractionhandler` lookup)
-   - **confirmed crash:** a `GAME|` button for a nonexistent game (`getGameData` doesn't check for a missing row)
-   - `Database.getCustomCommands` builds `finalres[k]` from stored JSON on a plain `{}` (a `__proto__` key would replace that object's prototype; the add-command guard blocks it today, the data path should not rely on it)
-   - No global `Object.prototype` pollution was found (probed custom commands, lists, help, buttons, confirmations). Run Node with `--disable-proto=delete` as a backstop.
+    - **confirmed crash:** `ip!help __proto__` / `ip!help constructor`
+    - **confirmed crash:** button custom_ids `#0#constructor` / `#0#__proto__` / `#0#toString` (`ginteractionhandler` lookup)
+    - **confirmed crash:** a `GAME|` button for a nonexistent game (`getGameData` doesn't check for a missing row)
+    - `Database.getCustomCommands` builds `finalres[k]` from stored JSON on a plain `{}` (a `__proto__` key would replace that object's prototype; the add-command guard blocks it today, the data path should not rely on it)
+    - No global `Object.prototype` pollution was found (probed custom commands, lists, help, buttons, confirmations). Run Node with `--disable-proto=delete` as a backstop.
 3. Debug commands: **done** (2026-12-10): `createthread` removed, `eval` moved to the fun category (see "Debug commands"). `crash`/`warn` stay.
 4. Dependencies: drop `html-minifier` (ReDoS CVE-2022-37620; minifying the ticket log isn't needed), `node-fetch` 2 → global `fetch`, knex 0.20 → 3, remove unused `async-request`/`bookshelf`, `js-yaml` 3 → 4 (`load` is safe by default in 4). Add `npm audit`/`osv-scanner` to CI.
 5. Logging hygiene: no message content and no config values in logs or the `errors` table (also needed for the intents application).
@@ -118,8 +122,8 @@ Each fix flips a pinned test or adds one. Order: security first, then the disk/C
 2. Fix the webhook / role-rule crash (`index.ts:702`, `:717`).
 3. Cheap memory wins: discord.js `makeCache` limits + `sweepers`, remove `client.on("debug", console.log)`, load `words.json` lazily.
 4. DB maintenance:
-   - the old `errors` table isn't migrated (the backups and the move leave its rows out).
-   - `timed_events_at2`: partial index `ON timed_events_at2 (time) WHERE completed = false`, then purge completed rows (keep ~7 days).
+    - the old `errors` table isn't migrated (the backups and the move leave its rows out).
+    - `timed_events_at2`: partial index `ON timed_events_at2 (time) WHERE completed = false`, then purge completed rows (keep ~7 days).
 
 **2c. User-facing bugs** (one pinned test each)
 
@@ -142,6 +146,7 @@ Each fix flips a pinned test or adds one. Order: security first, then the disk/C
 ### Phase 3: Nix deploy (done 2026-12-10)
 
 Operating it: `plans/deploy-runbook.md`; details: `plans/progress/p3-nix.md`.
+
 - `flake.nix` + `nix/`: package (`buildNpmPackage`, Node 24), NixOS module `services.interpunct`, the host `nix/hosts/interpunct/` (SSH keys only, firewall SSH-only, optional nightly auto-upgrade from a branch, zram + swap, journald limits).
 - Hardening: one hardened systemd unit (`systemd-analyze security` 1.3), Node permission model (`--permission`, read app/config/credentials, write state dir only), the token in no process's environment (each shard reads the credential file), migrations as `ExecStartPre`.
 - Secrets: plain root-only files in `/var/lib/interpunct-secrets` on the server, never in the repo; units needing an optional secret are skipped while it's missing. Only the restic password needs an off-server copy.
@@ -152,6 +157,7 @@ Operating it: `plans/deploy-runbook.md`; details: `plans/progress/p3-nix.md`.
 - The move itself: only the database dump was copied from the old server (without the `errors` rows and completed timed events), the bot token was reset, and the old server was retired.
 
 The design choices, for reference:
+
 - **What moves:** the current behaviour plus the Phase 2 fixes, still on **Postgres** (a modern version on NixOS). The database engine change is a separate step (Phase 7).
 - NixOS host: flake with the bot package, systemd units hardened as in "Token isolation" (stage 1), `services.postgresql` with peer auth over a unix socket (no DB password), firewall (nothing inbound except SSH), SSH keys only.
 - Backups from day one: nightly `pg_dump` to off-site S3-compatible object storage, kept **60 days**, with a restore test.
@@ -167,11 +173,11 @@ The design choices, for reference:
 - Structured logs to journald, replacing the file logs.
 - **Done (2026-12-10):** `src/metrics.ts` (per-shard `/metrics` on 127.0.0.1:9400+N, no dependency, hook points for Phase 6), `src/log.ts` (journald priorities, `shard=N`), `nix/monitoring.nix` (Prometheus 30 s / 30 days, node + postgres exporters, Alertmanager → Discord webhook, Grafana behind a key cookie in Caddy at `https://bot.interpunct.pfg.pw/grafana/`), rules in `nix/monitoring/alerts.yml` (tested with promtool), dashboard in `nix/monitoring/dashboards/`. Report: `plans/progress/p4-monitoring.md`; owner steps: runbook "Monitoring".
 - **Feature-usage data for product decisions** (text vs slash commands, which features to port first, what the intents application needs). Counters only, never content:
-  - command invocations by command name × invocation kind (custom prefix, default `ip!`, bot mention, slash, button/context menu) × result
-  - distinct guilds per day using each command and each invocation kind (a per-day set of guild ids, aggregated into counts and then thrown away)
-  - custom command and quote-list invocations; autodelete rule matches by rule type (prefix / text-only / user / role / channel), because content-based rules need Message Content
-  - features needing Message Content (text commands, content-based autodelete, ticket transcripts, word games), counted per guild, so the intents answers are backed by numbers
-  - unknown-command replies (are people typing prefix commands that don't exist?)
+    - command invocations by command name × invocation kind (custom prefix, default `ip!`, bot mention, slash, button/context menu) × result
+    - distinct guilds per day using each command and each invocation kind (a per-day set of guild ids, aggregated into counts and then thrown away)
+    - custom command and quote-list invocations; autodelete rule matches by rule type (prefix / text-only / user / role / channel), because content-based rules need Message Content
+    - features needing Message Content (text commands, content-based autodelete, ticket transcripts, word games), counted per guild, so the intents answers are backed by numbers
+    - unknown-command replies (are people typing prefix commands that don't exist?)
 - These counters don't need Prometheus: a daily aggregate table (`usage_daily(day, metric, key, count, guilds)`), shipped with the Phase 3 release so data accumulates from the start. Decide after ~4–8 weeks of data. **Done (Phase 3):** `usage_daily` (migration 20261210140000, `src/usage.ts`), 400-day retention; queries in `plans/usage-queries.md`.
 
 ### Monitoring: product and growth charts (not started)
@@ -179,10 +185,12 @@ The design choices, for reference:
 The Phase 4 dashboard shows whether the bot is healthy. It doesn't yet show how the bot is used or growing. Add the following as new dashboard rows (or a second dashboard, "inter·punct usage").
 
 **Where the data comes from.** Two constraints shape this. Grafana deliberately has no database access (see "Monitoring" in the runbook: no Postgres role, can't see the socket). And Prometheus keeps 30 days, too short for growth charts.
-- *Prometheus, for live and 30-day views:* gauges and counters from the bot and the edge, as today.
-- *Long-term (months, years):* the existing `usage_daily` table, plus a small daily snapshot table (`stats_daily(day, metric, key, value)`) written by the bot once a day: guild count, configured features, table sizes. Grafana reads these through a **Postgres datasource on a dedicated role that can only `SELECT` from a `stats` schema of views** over those two tables. It needs Postgres on 127.0.0.1 TCP with a scram password, kept as a Grafana credential like the admin password, and the Grafana egress firewall rule widened to 127.0.0.1:5432. Viewers can send any SQL through a datasource, so the views expose only aggregates (no ids), and the role gets a statement timeout and a connection limit. *Alternative* if that is too much exposure: a tiny exporter turning the same views into Prometheus gauges, with Prometheus retention raised (a year fits in a few GB at our cardinality).
+
+- _Prometheus, for live and 30-day views:_ gauges and counters from the bot and the edge, as today.
+- _Long-term (months, years):_ the existing `usage_daily` table, plus a small daily snapshot table (`stats_daily(day, metric, key, value)`) written by the bot once a day: guild count, configured features, table sizes. Grafana reads these through a **Postgres datasource on a dedicated role that can only `SELECT` from a `stats` schema of views** over those two tables. It needs Postgres on 127.0.0.1 TCP with a scram password, kept as a Grafana credential like the admin password, and the Grafana egress firewall rule widened to 127.0.0.1:5432. Viewers can send any SQL through a datasource, so the views expose only aggregates (no ids), and the role gets a statement timeout and a connection limit. _Alternative_ if that is too much exposure: a tiny exporter turning the same views into Prometheus gauges, with Prometheus retention raised (a year fits in a few GB at our cardinality).
 
 **Feature usage (analytics):**
+
 - Commands per day by command, and by invocation kind (prefix default/custom, mention, slash, context menu, component), from `usage_daily`. The text-vs-slash split is the input to "do text commands stay" (see `plans/usage-queries.md`).
 - Distinct guilds per day / rolling 30 days using each feature. "How many servers use autodelete / tickets / welcome / games" matters more than raw counts.
 - Games: started and finished per game type, abandoned games, median length; active boards in the `games` table; boards purged by the 90-day retention.
@@ -192,6 +200,7 @@ The Phase 4 dashboard shows whether the bot is healthy. It doesn't yet show how 
 - Unknown-command replies: what people type that doesn't exist.
 
 **Guilds:**
+
 - Guild count now: a gauge from each bot process's own guild state (`src/transport/guilds.ts`), summed, plus per shard to see the shard balance.
 - Joins and leaves per day, and net growth. Leaves split into "removed" vs "server deleted/unavailable", and the delayed data deletions that ran (`guild_deletions`).
 - Long-term guild count from `stats_daily` (one row per day), so growth is visible past 30 days.
@@ -199,6 +208,7 @@ The Phase 4 dashboard shows whether the bot is healthy. It doesn't yet show how 
 - Optional: approximate members across all guilds, from `member_count` on guild create.
 
 **Other useful charts:**
+
 - **Interaction latency:** time from receiving an interaction to its initial response (p50/p95/p99), the share of interactions deferred, and "Unknown interaction" (missed the 3 s limit) per minute. This is the number behind the UX note about button latency, and it shows regressions after deploys.
 - **Discord REST latency** by route (a histogram in the edge), not just status codes.
 - **Deploy markers:** an `interpunct_build_info{commit}` gauge and a Grafana annotation on each change, so every graph shows when a deploy happened.
@@ -218,8 +228,8 @@ Goal: good docs for every command, in Discord and on the website, generated from
 
 - **One source of truth:** each command's definition carries its name, one-line summary, description, arguments (type + description), required permissions, category and examples. Generated from it: the Discord `/help` output, slash-command option descriptions, one website page per command, and the top.gg description. Hand-written guide pages (setting up tickets, autodelete recipes, …) stay as prose.
 - **Slash first:**
-  - In Discord, help matches how it was asked for: `/help` shows slash syntax and examples; `ip!help` shows text syntax with that server's prefix.
-  - On the website, slash syntax by default, with a toggle (remembered in the browser; `?syntax=text` in links from `ip!help`) until the usage data decides whether text commands stay. Commands with no slash version yet are shown in text form, labelled "text command only"; that list is the Phase 8 porting backlog.
+    - In Discord, help matches how it was asked for: `/help` shows slash syntax and examples; `ip!help` shows text syntax with that server's prefix.
+    - On the website, slash syntax by default, with a toggle (remembered in the browser; `?syntax=text` in links from `ip!help`) until the usage data decides whether text commands stay. Commands with no slash version yet are shown in text form, labelled "text command only"; that list is the Phase 8 porting backlog.
 - **Generated examples:** an example is an input plus a small setup (e.g. "@mods has Manage Messages", then `/purge 10`). A docs build step runs every example through the test harness against the real bot and records the real reply (text, embeds, buttons), in both slash and text form where both exist. Rendered as Discord-style messages on the website (reusing the ticket log's message renderer) and as short text in `/help`. Every example is also a test: CI fails if an example errors. IDs, times and randomness are seeded/redacted like the tests do. **Owner decision 2026-12-10:** generated output (pages, recorded examples, sidebar) is never committed; it is generated in the site build (`npm run website:build`, the Pages workflow, `nix build .#website`), so there is no drift check and nobody has to regenerate before pushing.
 - **Slash descriptions are plain text:** today some carry raw DG markup into Discord (e.g. `/ticket welcome` reads "Do {Command|ticket welcome} to unset"). Generate a plain-text form of each description for slash registration, and check in CI that none contains `{`.
 - **CI checks:** every command has a summary, argument descriptions and at least one example; a link checker over the site and every URL the bot sends (fixes the "missing docs pages linked from errors" class of bug for good).
@@ -232,14 +242,15 @@ Goal: good docs for every command, in Discord and on the website, generated from
 ### Phase 6: transport swap + token-isolating edge process
 
 **Status (2026-12-10): done, except the message dispatcher, which moves to Phase 8. The edge is the only layout** (owner decision): no switch and no ShardingManager path; the bot never logs in with a token. Rolling back means deploying an earlier commit. The host config runs 2 bot processes.
+
 - **Edge** (`interpunct-edge.service`, the only process with the token): it runs the shards (count from `GET /gateway/bot`) and a REST policy, and serves its own metrics and alerts. In development it reads `DISCORD_TOKEN` (`scripts/dev.sh` starts both).
 - **Bot:** it has no token and keeps discord.js's `Client`, fed through a custom sharding strategy, with several shards per process.
 - **Adapter:** an `@discordjs/core` client and our own guild state (`src/transport/guilds.ts`: roles, channel overwrites, the bot's roles, `permissionsFor`) run these:
-  - interactions;
-  - guild join/leave and data deletion;
-  - `Info.myChannelPerms`;
-  - the autodelete rules;
-  - member join/leave (autoban, welcome, goodbye).
+    - interactions;
+    - guild join/leave and data deletion;
+    - `Info.myChannelPerms`;
+    - the autodelete rules;
+    - member join/leave (autoban, welcome, goodbye).
 - **Memory:** discord.js caches only the bot's own messages and active members/users. With 3,000 guilds and 20,000 messages, one bot process went from ~760 MB RSS / 194 MB heap to ~470 MB / 127–167 MB.
 - **Tests:** every scenario test runs the edge in front of the bot; the `vm` NixOS test checks the isolation.
 
@@ -273,10 +284,10 @@ What still reads discord.js structures: the `messageCreate` dispatcher with `Inf
 - Each ported feature declares whether it can run as a user-installed app (see "User-installable app", deferred).
 - This is where most of the code reduction happens: one command framework instead of two (see "Repo cleanup").
 - **Order of work, so sessions can run in parallel without conflicts:**
-  1. *Audit first:* go through every feature still on the old framework and list what libfancy is missing or does badly for it (components, modals, permissions, persistent state, text-command bridging, …). One document, no code changes.
-  2. *Then change libfancy:* make all the framework changes the audit found, in one series, before any feature moves. Feature ports then touch only their own files and don't fight over `fancylib.ts` / `SlashCommandManager.ts`.
-  3. *Then migrate:* port features in parallel, one session per group of unrelated features.
-- **An independent review of every port:** each ported feature is reviewed by a reviewer agent that did not write it, given the before and after code (not the author's summary). It answers one question: is the code better, the same, or worse than before? Readability, size, duplication, error handling, tests. *Worse* blocks the port: the point of libfancy is better code, so a port that makes things worse is either redone or shows that libfancy needs another change (back to step 2).
+    1. _Audit first:_ go through every feature still on the old framework and list what libfancy is missing or does badly for it (components, modals, permissions, persistent state, text-command bridging, …). One document, no code changes.
+    2. _Then change libfancy:_ make all the framework changes the audit found, in one series, before any feature moves. Feature ports then touch only their own files and don't fight over `fancylib.ts` / `SlashCommandManager.ts`.
+    3. _Then migrate:_ port features in parallel, one session per group of unrelated features.
+- **An independent review of every port:** each ported feature is reviewed by a reviewer agent that did not write it, given the before and after code (not the author's summary). It answers one question: is the code better, the same, or worse than before? Readability, size, duplication, error handling, tests. _Worse_ blocks the port: the point of libfancy is better code, so a port that makes things worse is either redone or shows that libfancy needs another change (back to step 2).
 - **The rest of Phase 6's transport port happens here:** the `messageCreate` dispatcher, `Info` and the old commands, reaction handlers and collectors move to the `@discordjs/core` adapter (`core` in `bot.ts`) and our own state (`src/transport/guilds.ts`, `permissionsFor`) as each feature is ported. Then discord.js's `Client` and its guild/channel/role caches go (~80 MB per 3,000 guilds), and the bot keeps only what `guilds.ts` holds.
 
 ### Phase 9: Roc
@@ -291,24 +302,24 @@ Goal: nobody can get the bot token, and nobody can make the bot ping `@everyone`
 
 Pinned in `tests/scenarios/security.test.ts`, except where noted.
 
-| finding | severity | status |
-|---|---|---|
-| `pinbottom` with `@everyone` (allowed when the setter has Mention Everyone) re-pings on every new message | intended behaviour | pinned test |
-| welcome/goodbye/ticket sends rely on a set-time mention check, with no `allowed_mentions` on the send | low today | pinned by existing tests |
-| libfancy replies allow `@everyone` (`mtmentions()` always true) | high | KNOWN BUG test (earlier) |
-| `ip!help __proto__` / `constructor` → internal error | low (crash only) | KNOWN BUG test |
-| button custom_id `#0#constructor` / `__proto__` / `toString` → "Something went wrong" (dispatcher calls `Object.prototype` members) | low today; the same pattern with a different lookup could call an attacker-chosen inherited function | KNOWN BUG test |
-| `GAME|` button for a nonexistent game id → internal error | low | KNOWN BUG test |
-| custom command / list names `__proto__`, `constructor` | refused (with a misleading message) | test |
-| `html-minifier` 4 ReDoS (CVE-2022-37620) on the ticket log | medium (CPU DoS) | remove dependency |
-| ticket HTML log | removed (2026-12-10): ticket logs discontinued, transcripts only | — |
-| no `eval`/`new Function`/`vm`/`child_process`, no raw SQL, no `new RegExp` from user input, no inbound HTTP server | OK | — |
-| `config.json`, `secret.json`, `knexfile.json` are git-ignored; the token never appears in the repo | OK | — |
-| errors table stores message content | privacy, not token risk | Phase 2b.1 |
+| finding                                                                                                                             | severity                                                                                             | status                   |
+| ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------ |
+| `pinbottom` with `@everyone` (allowed when the setter has Mention Everyone) re-pings on every new message                           | intended behaviour                                                                                   | pinned test              |
+| welcome/goodbye/ticket sends rely on a set-time mention check, with no `allowed_mentions` on the send                               | low today                                                                                            | pinned by existing tests |
+| libfancy replies allow `@everyone` (`mtmentions()` always true)                                                                     | high                                                                                                 | KNOWN BUG test (earlier) |
+| `ip!help __proto__` / `constructor` → internal error                                                                                | low (crash only)                                                                                     | KNOWN BUG test           |
+| button custom_id `#0#constructor` / `__proto__` / `toString` → "Something went wrong" (dispatcher calls `Object.prototype` members) | low today; the same pattern with a different lookup could call an attacker-chosen inherited function | KNOWN BUG test           |
+| `GAME                                                                                                                               | ` button for a nonexistent game id → internal error                                                  | low                      | KNOWN BUG test |
+| custom command / list names `__proto__`, `constructor`                                                                              | refused (with a misleading message)                                                                  | test                     |
+| `html-minifier` 4 ReDoS (CVE-2022-37620) on the ticket log                                                                          | medium (CPU DoS)                                                                                     | remove dependency        |
+| ticket HTML log                                                                                                                     | removed (2026-12-10): ticket logs discontinued, transcripts only                                     | —                        |
+| no `eval`/`new Function`/`vm`/`child_process`, no raw SQL, no `new RegExp` from user input, no inbound HTTP server                  | OK                                                                                                   | —                        |
+| `config.json`, `secret.json`, `knexfile.json` are git-ignored; the token never appears in the repo                                  | OK                                                                                                   | —                        |
+| errors table stores message content                                                                                                 | privacy, not token risk                                                                              | Phase 2b.1               |
 
 ### Fixes in code (Phase 2a)
 
-- **Mentions by default off.** `new Client({ allowedMentions: { parse: [] } })` covers every discord.js send, including the paths nobody remembered. Intentional pings (ticket staff ping, welcome `{Mention}`, game turn pings) opt in with `users: [id]` / `roles: [id]`. Never `parse: ["everyone"]` for content that came from a user, unless that user had Mention Everyone in that channel *when it was set* (what welcome does today; pinbottom does the same).
+- **Mentions by default off.** `new Client({ allowedMentions: { parse: [] } })` covers every discord.js send, including the paths nobody remembered. Intentional pings (ticket staff ping, welcome `{Mention}`, game turn pings) opt in with `users: [id]` / `roles: [id]`. Never `parse: ["everyone"]` for content that came from a user, unless that user had Mention Everyone in that channel _when it was set_ (what welcome does today; pinbottom does the same).
 - **The fake Discord enforces it.** Add a harness check that fails the test when a bot message has content containing `@everyone`/`@here`/`<@&…>` and `allowed_mentions` would resolve those mentions, unless the test calls `allowPings()`. This turns "did we forget allowed_mentions somewhere" into a CI failure.
 - **No prototype lookups.** Any table indexed by user-controlled text (commands, help pages, button handlers, custom commands, lists, game ids, settings keys) is a `Map` or a null-prototype object, or guarded with `Object.hasOwn`. Add an eslint rule against `obj[userKey]` on plain object literals where practical, and a test that feeds `__proto__`, `constructor`, `prototype`, `toString` into every command parser and custom_id prefix.
 - **Node flags:** `--disable-proto=delete`, `--disallow-code-generation-from-strings`, and the Node 24 permission model (`--permission` with `--allow-fs-read` limited to the app and config, `--allow-fs-write` limited to the data dir; child processes, workers and addons denied unless needed). The `sqlite3` native addon needs `--allow-addons` until it's replaced; `better-sqlite3` also needs it, so plan for that.
@@ -321,22 +332,25 @@ Pinned in `tests/scenarios/security.test.ts`, except where noted.
 The idea: the process that parses untrusted input never has the token. A bot compromise then needs a second exploit (a privilege escalation to another Unix user) to get it.
 
 **Stage 1, at the Nix deploy (Phase 3), with discord.js still in the bot:** discord.js needs the token in-process for the gateway, so this stage limits what an attacker can do with code execution but doesn't keep the token out of memory.
+
 - systemd: `DynamicUser=yes`, `LoadCredential=token:/run/agenix/discord-token` (the token is a file readable only by that unit, never an environment variable, never in the Nix store), `ProtectSystem=strict`, `ProtectHome=yes`, `PrivateTmp=yes`, `NoNewPrivileges=yes`, `CapabilityBoundingSet=`, `RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6`, `SystemCallFilter=@system-service ~@privileged ~@resources`, `ReadWritePaths=` only the data dir, `IPAddressDeny=` + allow only Discord and the stubbed third parties if practical.
 - Read the token, then drop it: read the credential file at start and don't keep the config object (with the token) reachable from command code.
 - Bot-listing tokens and the error-reporting config get separate credentials, only loaded by the code that uses them.
 
 **Stage 2, with the transport swap (Phase 6):** two services, two Unix users.
+
 - **edge** (user `ipbot-edge`, the only one with the token credential): runs the gateway shards and a REST proxy (`@discordjs/proxy`-style, or a small custom one). It forwards gateway dispatches to the bot over a unix socket, and accepts REST requests from the bot over a second unix socket, adding the `Authorization` header itself.
 - **bot** (user `ipbot`, no access to the token file or the edge's `/proc`): all command and parsing code. Its systemd unit has `IPAddressDeny=any` except for the third-party APIs it needs. It can't reach `discord.com` directly at all.
 - The edge's REST proxy is also a **policy layer** (a compromised bot still can't do everything the token allows):
-  - Route allowlist: only the routes the bot uses (messages, reactions, channel/role/member edits used by features, interactions, application commands for the startup sync). Refuse everything else, e.g. `PATCH /users/@me`, `DELETE /guilds/:id`, application edits, webhook creation outside the features that need it.
-  - Mentions: force `allowed_mentions` to `{ parse: [] }` merged with explicit `users`/`roles` ids when the bot didn't send one, and refuse `parse: ["everyone"]` unless an allowlisted feature asked for it. This is the same rule as the in-process default, enforced on the far side of the trust boundary.
-  - Rate caps: refuse bursts that no feature produces (e.g. > N bans/min per guild, > N DMs/min, mass channel deletes) and alert.
-  - Logging: refused requests go to metrics and alerts, never message content.
+    - Route allowlist: only the routes the bot uses (messages, reactions, channel/role/member edits used by features, interactions, application commands for the startup sync). Refuse everything else, e.g. `PATCH /users/@me`, `DELETE /guilds/:id`, application edits, webhook creation outside the features that need it.
+    - Mentions: force `allowed_mentions` to `{ parse: [] }` merged with explicit `users`/`roles` ids when the bot didn't send one, and refuse `parse: ["everyone"]` unless an allowlisted feature asked for it. This is the same rule as the in-process default, enforced on the far side of the trust boundary.
+    - Rate caps: refuse bursts that no feature produces (e.g. > N bans/min per guild, > N DMs/min, mass channel deletes) and alert.
+    - Logging: refused requests go to metrics and alerts, never message content.
 - The edge is small (no user-input parsing beyond JSON from the bot and Discord), so it's easy to review and has few dependencies. Interaction responses use interaction tokens (`/interactions/:id/:token/callback`, `/webhooks/:app/:token`), which work without the bot token; the edge just forwards them.
 - If the edge is ever compromised, the attacker has the token. Keep it tiny, keep its dependencies pinned and audited, and keep it off the unix socket's other side (the bot can't send it arbitrary code paths, just HTTP requests checked against the allowlist).
 
 **Operations:**
+
 - Token rotation (runbook, "Secrets"): reset in the developer portal → replace the root-only token file → restart the bot. Do it when moving servers and whenever anything looks off.
 - GitHub secret scanning is on for public repos (Discord auto-revokes leaked tokens); keep `config/` git-ignored, and add a pre-commit check for token-shaped strings.
 - The host: SSH keys only, no password login, firewall closed except SSH, automatic security updates, and no other services under the same users.
@@ -347,14 +361,16 @@ _Deferred (2026-12-10): not part of the current modernization work; pick it up a
 
 **Goal.** Let people add inter·punct to their own Discord account (user install), so they can play the button games (and other harmless fun commands) in servers where the bot isn't installed, and in DMs and group DMs.
 
-**How Discord does it.** The application gets the *User Install* installation context (developer portal → Installation; owner action), with its own install link. Each command declares `integration_types` (`0` guild install, `1` user install) and `contexts` (`0` guild, `1` bot DM, `2` private channels/group DMs). Interactions from a user install carry `authorizing_integration_owners`, `context` and `app_permissions` (what the app may do there; for a user install in a server without the bot, roughly "reply to this interaction").
+**How Discord does it.** The application gets the _User Install_ installation context (developer portal → Installation; owner action), with its own install link. Each command declares `integration_types` (`0` guild install, `1` user install) and `contexts` (`0` guild, `1` bot DM, `2` private channels/group DMs). Interactions from a user install carry `authorizing_integration_owners`, `context` and `app_permissions` (what the app may do there; for a user install in a server without the bot, roughly "reply to this interaction").
 
 **What works there and what doesn't.** In a server without the bot there is no gateway, no bot member, no guild/channel cache, no permissions and no REST access to the channel. The bot can only answer the interaction: the initial response, followups and edits of `@original` with the interaction token (valid 15 minutes), and on each button press a fresh token, so `UPDATE_MESSAGE` (type 7) can update the board indefinitely. Consequences:
+
 - **Button games fit well:** tic tac toe, connect 4, checkers, ultimate/infinite tic tac toe, paper soccer, circle game, calculator, battleship, goi, trivia, … Each move is a button press answered with type 7. Game state lives in the `games` table, which isn't tied to a server (and has the 90-day retention).
 - **Doesn't work** (and must not be offered there): anything needing the bot in the server: reactions or reaction-driven UI, timed edits after the 15-minute token window (e.g. a game timeout message edited by a timer, the vote/quickrank timers), sending to other channels, reading members or roles, guild settings, autodelete, tickets, welcome, message tools, moderation. Opponent selection must use a `user` option (resolved in the interaction), not member lookups.
 - **Per-command opt-in:** only commands explicitly marked user-installable get `integration_types: [0, 1]`; everything else stays `[0]`. A guild with both the bot and a user install keeps the normal guild behaviour.
 
 **Work.**
+
 1. Command registry: `integration_types`/`contexts` per command in the command definitions (one source of truth, Phase 5), synced with the global commands; slash descriptions as today. Start with the button games and a few stateless fun commands.
 2. Interaction handling without a guild: the handler gets a context saying "guild install" / "user install in a guild without the bot" / "DM"; anything reaching for `info.guild`, the channel cache, guild settings, prefixes or permissions in the user-install context is a bug. Per-user preferences, if any are needed, go in a user-keyed table, not `guilds`.
 3. Games: every move answered with type 7; no timers that edit the message after 15 minutes in the user-install context (a stale game simply stays as it is; buttons on a purged game answer "This game no longer exists."). Reactions-based games aren't offered there.
@@ -371,6 +387,7 @@ Fits naturally with Phase 8 (each ported feature declares whether it's user-inst
 _Deferred (2026-12-10): not part of the current modernization work; an open-ended direction to explore after Phase 8._
 
 Improve the bot's user experience across the board, not feature by feature. Ideas, none decided:
+
 - **Unified settings:** one `/settings` entry point (a settings message with select menus and buttons, opening modals for text values) instead of a separate set/unset command per feature. Every feature's settings are described once (name, type, default, permission, help) and the UI is generated from that, like the docs are (Phase 5).
 - **An admin website:** log in with Discord (OAuth2), pick a server you manage, configure the bot there (autodelete rules, tickets, welcome/goodbye, quote lists, …) with previews of what the bot will send. Needs a small authenticated API in front of the bot's data (never the token; see "Token isolation"), CSRF protection, permission checks against the server's current roles, and an audit log of who changed what. A larger attack surface than the bot itself: decide only after the unified settings model exists, since both would share it.
 - **Consistent replies:** one style for success, errors, confirmations and "what next" hints; errors that say how to fix the problem (as the autodelete pause message does); private replies for anything only the invoker needs to see.
@@ -378,7 +395,7 @@ Improve the bot's user experience across the board, not feature by feature. Idea
 - **Fewer steps:** buttons and modals instead of multi-message text prompts and reaction menus (see "Buttons over reactions").
 - **Latency shapes the feel:** every button press is a round trip through Discord, and that round trip is noticeably slow. A menu that takes several presses in a row can feel worse than one slash command with options, or a text command. Count the round trips in each flow and keep the common ones to one or two; prefer a modal (one round trip for several fields) or a select menu over chains of buttons; answer instantly where possible (type 7 updates, no extra deferral) and don't add confirmation steps that aren't needed. Try every new flow on a real client before deciding it's better.
 - **Accessibility and localisation readiness:** plain-text fallbacks for image/emoji-heavy output; all user-facing strings in one place if translation is ever wanted.
-Measure before and after with the usage counters (`usage_daily`): command errors, abandoned flows, help lookups.
+  Measure before and after with the usage counters (`usage_daily`): command errors, abandoned flows, help lookups.
 
 ## Feature ideas — deferred
 
@@ -393,17 +410,17 @@ _Deferred (2026-12-10): not part of the current modernization work. Each one is 
 
 Buttons are clearer to users, don't need the bot to add reactions first, don't need Manage Messages to clean up, and don't need the high-volume `GuildMessageReactions` events for anything but quickrank. Move when each feature is ported (Phase 8), keeping old reaction handlers for messages already posted (ticket invitations and votes live for years).
 
-| feature | today | change |
-|---|---|---|
-| ticket invitation | react 📬 | "Create ticket" button (`createticketbtn` exists but has no handler: fix and reuse it) |
-| ticket close / assign | react 🗑️ / 📝 on the header | "Close" / "Claim" buttons on the header, with the same permission checks |
-| `vote`, `vote2` | 👍 / 👎 reactions | buttons with counts in the label; one vote per user (store voters, toggle on re-click) |
-| trivia | answer reactions 🇦🇧🇨🇩 | answer buttons; ephemeral "you picked X" |
-| spyfall | ➕ join / ✅ start | Join / Start buttons, like the button games' shared join flow |
-| randomword | 🏆 on the winner's message | keep it as decoration, or drop it; no input |
-| error/warn/success on the user's message (`Info`) | ❌ ⚠ ✅ reactions | output, not input; keep as is, or drop once text commands are rare. Not a blocker. |
-| quickrank reaction ranking | react with a rank emoji on someone else's message | **keeps reactions for now.** Parallel button path: when quickrank is set up in the server, the first message of a ticket (the bot's ticket header) gets a quickrank button. Clicking it shows the ranks the clicker is allowed to give (same checks as reaction ranking), and the chosen rank goes to the ticket's creator. |
-| `helpers.getTwoPlayers` | reactions | dead code; delete |
+| feature                                           | today                                             | change                                                                                                                                                                                                                                                                                                                      |
+| ------------------------------------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ticket invitation                                 | react 📬                                          | "Create ticket" button (`createticketbtn` exists but has no handler: fix and reuse it)                                                                                                                                                                                                                                      |
+| ticket close / assign                             | react 🗑️ / 📝 on the header                       | "Close" / "Claim" buttons on the header, with the same permission checks                                                                                                                                                                                                                                                    |
+| `vote`, `vote2`                                   | 👍 / 👎 reactions                                 | buttons with counts in the label; one vote per user (store voters, toggle on re-click)                                                                                                                                                                                                                                      |
+| trivia                                            | answer reactions 🇦🇧🇨🇩                             | answer buttons; ephemeral "you picked X"                                                                                                                                                                                                                                                                                    |
+| spyfall                                           | ➕ join / ✅ start                                | Join / Start buttons, like the button games' shared join flow                                                                                                                                                                                                                                                               |
+| randomword                                        | 🏆 on the winner's message                        | keep it as decoration, or drop it; no input                                                                                                                                                                                                                                                                                 |
+| error/warn/success on the user's message (`Info`) | ❌ ⚠ ✅ reactions                                 | output, not input; keep as is, or drop once text commands are rare. Not a blocker.                                                                                                                                                                                                                                          |
+| quickrank reaction ranking                        | react with a rank emoji on someone else's message | **keeps reactions for now.** Parallel button path: when quickrank is set up in the server, the first message of a ticket (the bot's ticket header) gets a quickrank button. Clicking it shows the ranks the clicker is allowed to give (same checks as reaction ranking), and the chosen rank goes to the ticket's creator. |
+| `helpers.getTwoPlayers`                           | reactions                                         | dead code; delete                                                                                                                                                                                                                                                                                                           |
 
 ## Tickets on private threads
 
@@ -413,9 +430,9 @@ Proposed for Phase 8, replacing tickets as channels in a category. Ticket logs w
 - **Close** locks and archives the thread instead of deleting a channel. The thread stays in Discord as the record, so transcripts become optional. Keep them while some servers rely on a transcripts channel; dropping them removes one of the reasons the bot needs the Message Content intent.
 - **Buttons, not reactions:** Create, Close and Claim, with the same permission checks (see "Buttons over reactions").
 - **Why:**
-  - Setup needs no category with exact permission overwrites, and no Manage Channels or Manage Roles for the bot (the most common setup failure today).
-  - No channel clutter, and no 500-channels-per-server limit.
-  - Simpler code: no channel topics encoding the owner and state (`~`/`+`/`×`), no delete timers.
+    - Setup needs no category with exact permission overwrites, and no Manage Channels or Manage Roles for the bot (the most common setup failure today).
+    - No channel clutter, and no 500-channels-per-server limit.
+    - Simpler code: no channel topics encoding the owner and state (`~`/`+`/`×`), no delete timers.
 - **Settings that carry over:** welcome message, staff ping, autoclose (archive instead), creator-can-close, DM on close, self-assign.
 - **Migration:** existing channel tickets keep working until they're closed. A server switches by running the new setup; until then its old setup keeps working. Old invitation messages (📬 reactions) keep their handler, as planned for all reaction UIs.
 - **To check first:** private threads' availability on every server (they used to need a boost level), the bot's permissions (Create Private Threads, Send Messages in Threads, Manage Threads to lock/archive), and auto-archive timing.
@@ -423,6 +440,7 @@ Proposed for Phase 8, replacing tickets as channels in a category. Ticket logs w
 ## Repo cleanup & code reduction
 
 **Repository weight (`.git` is 111 MB):**
+
 - `.yarn/cache` (66 MB of zips) is committed. Goes away with the move to npm/pnpm (Phase 2d).
 - `assets/santorini.afdesign` (80 MB): **deleted** from the tree (2026-12-10). The rest of `assets/` stays (emoji sources, game art, `checkers.afdesign`).
 - To shrink the history as well: `git filter-repo` to drop `.yarn/cache` and `*.afdesign`, then force-push. That rewrites every commit hash, which is fine for this modernization repo but breaks forks/PR refs; alternatively, start a fresh history and keep the old repo archived.
@@ -435,20 +453,21 @@ Proposed for Phase 8, replacing tickets as channels in a category. Ticket logs w
 
 **Dependencies to drop** (each in the phase where its replacement lands; the fewer dependencies, the smaller the attack surface and the Nix closure):
 
-| dependency | replace with | when |
-|---|---|---|
-| `knex`, `pg`, `sqlite3` | `better-sqlite3` + plain SQL (see Phase 7) | Phase 7 |
-| `discord.js` | `@discordjs/core`/`ws`/`rest` (Phase 6), or the edge protocol directly | Phase 6 |
-| `bookshelf`, `async-request`, `html-minifier`, `node-fetch` | nothing / global `fetch` | Phase 2d (in progress) |
-| `deep-equal` | `node:util` `isDeepStrictEqual` | any time |
-| `moment`, `moment-duration-format` (5 files) | `Date` + `Intl.DateTimeFormat`/`Intl.RelativeTimeFormat`/`Intl.DurationFormat` (Node 24 has all three). moment is only used for duration formatting (`durationFormat.ts`, speedrun times, uptime) and `fromNow` in the command-log/error dumps that Phase 2 removes | any time, test-first (time output is snapshotted) |
-| `he` (trivia HTML entities) | request opentdb with `encode=url3986` and use `decodeURIComponent` | any time |
-| `js-yaml` (goi, spyfall data) | convert the two YAML files to JSON | any time |
-| `fuse.js` (fuzzy "did you mean" for commands) | a ~20-line edit-distance function, or keep it if the suggestions get worse | Phase 8 |
-| `discord-markdown` (ticket HTML logs) | removed with ticket logs (2026-12-10) | done |
-| `ShardingManager` | the edge + `src/launcher.ts`, several shards per process (Phase 6) | done (removed 2026-12-10) |
+| dependency                                                  | replace with                                                                                                                                                                                                                                                        | when                                              |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `knex`, `pg`, `sqlite3`                                     | `better-sqlite3` + plain SQL (see Phase 7)                                                                                                                                                                                                                          | Phase 7                                           |
+| `discord.js`                                                | `@discordjs/core`/`ws`/`rest` (Phase 6), or the edge protocol directly                                                                                                                                                                                              | Phase 6                                           |
+| `bookshelf`, `async-request`, `html-minifier`, `node-fetch` | nothing / global `fetch`                                                                                                                                                                                                                                            | Phase 2d (in progress)                            |
+| `deep-equal`                                                | `node:util` `isDeepStrictEqual`                                                                                                                                                                                                                                     | any time                                          |
+| `moment`, `moment-duration-format` (5 files)                | `Date` + `Intl.DateTimeFormat`/`Intl.RelativeTimeFormat`/`Intl.DurationFormat` (Node 24 has all three). moment is only used for duration formatting (`durationFormat.ts`, speedrun times, uptime) and `fromNow` in the command-log/error dumps that Phase 2 removes | any time, test-first (time output is snapshotted) |
+| `he` (trivia HTML entities)                                 | request opentdb with `encode=url3986` and use `decodeURIComponent`                                                                                                                                                                                                  | any time                                          |
+| `js-yaml` (goi, spyfall data)                               | convert the two YAML files to JSON                                                                                                                                                                                                                                  | any time                                          |
+| `fuse.js` (fuzzy "did you mean" for commands)               | a ~20-line edit-distance function, or keep it if the suggestions get worse                                                                                                                                                                                          | Phase 8                                           |
+| `discord-markdown` (ticket HTML logs)                       | removed with ticket logs (2026-12-10)                                                                                                                                                                                                                               | done                                              |
+| `ShardingManager`                                           | the edge + `src/launcher.ts`, several shards per process (Phase 6)                                                                                                                                                                                                  | done (removed 2026-12-10)                         |
 
 **Systems to drop or shrink:**
+
 - The `errors` table: once structured logs (journald) and metrics (Phase 4) exist, error reports go to the journal with the error code. The table only needs to exist if the support-server lookup by code is still wanted; if so, cap it hard (Phase 2b.1 dedupe + retention).
 - `TimedEventsAt2`'s in-memory/DB split: see "Next up: durable timed events" (doesn't need to wait for SQLite).
 - The old text-command framework (`Info`/`NewRouter`/`argumentparser`) once Phase 8 is done. Whether text commands stay at all is a product decision, and it is tied to the Message Content intent (see "Open questions").
@@ -456,6 +475,7 @@ Proposed for Phase 8, replacing tickets as channels in a category. Ticket logs w
 - `Dockerfile`/`docker-compose.yml`/`hosting/`: replaced by the flake (`hosting/` deleted 2026-12-10).
 
 **Duplication:**
+
 - Two command frameworks (old `Info`/`NewRouter` text commands vs libfancy slash commands) — the biggest reduction, done gradually in Phase 8.
 - Two doc-markup parsers (`parseDiscordDG.ts` and `parseDGv2.ts`): keep one.
 - **Hot reloading:** remove it, there is one way to load code: start the process. `tictactoe.ts` watches `paneleditor`, `infinite_tictactoe` and `battleship` with `fs.watchFile` outside production and swaps them via `require.cache`; the bot-owner command `reloadgoi` reloads `goi.yaml` at runtime. Load once at startup. (Dev tools such as `tsc --watch` and `vitest` watch mode are fine: they rebuild, they don't patch a running bot.)
@@ -507,32 +527,37 @@ Do the privacy fixes first so the answers are true when submitted: no message co
 
 **Server Members Intent**
 
-*Why do you need the Guild Members intent?* (draft)
+_Why do you need the Guild Members intent?_ (draft)
+
 > Server admins configure interpunct to post welcome and goodbye messages when members join or leave (`guildMemberAdd`/`guildMemberRemove`), and to auto-ban accounts whose names match a pattern the admins set, at join time, to stop raid/spam bots. Admins also use a member count by role (`/members`) and rank/role-assignment features that resolve the members being given roles. We only act on member events in servers that enabled these features.
 
 Screenshots/videos: setting a welcome message and a member joining; a goodbye message; setting an autoban rule and a matching account getting banned on join; `ip!members @role`.
 
-*Are you storing any API Data off-platform?* **Yes** (draft explanation)
+_Are you storing any API Data off-platform?_ **Yes** (draft explanation)
+
 > We store server configuration in our database: server, channel, role and user IDs that admins configure (e.g. which roles a rank grants, ticket owners and assignees, game players), and the welcome/goodbye text admins write. We don't store member lists, profiles or presence. Data for a server can be deleted on request, and is not shared with anyone.
 
 **Message Content Intent**
 
-*Why do you need the Message Content intent?* (draft)
+_Why do you need the Message Content intent?_ (draft)
+
 > 1. **Prefix commands and custom commands.** Many servers use interpunct's text commands (`ip!…` or a custom prefix) and server-defined custom commands; we are migrating to slash commands, but custom commands and many servers still rely on prefixes.
 > 2. **Autodelete rules.** Admins set rules that delete messages after a delay based on content (e.g. messages starting with another bot's prefix, or link/text-only rules in media channels).
 > 3. **Tickets.** On close, the ticket conversation is saved as a transcript to a staff channel in the same server, so the server keeps a record.
 > 4. **Games.** Word games (e.g. `randomword`) read guesses typed in chat.
-> Content is processed in memory to run these features and isn't logged.
+>    Content is processed in memory to run these features and isn't logged.
 
 Screenshots/videos: a prefix command and a custom command; an autodelete rule deleting a matching message; a ticket opened, closed, and its transcript posted in the log channel; a randomword round.
 
-*Can users opt out of having their message content tracked?* **Yes** (draft)
+_Can users opt out of having their message content tracked?_ **Yes** (draft)
+
 > We don't track message content. It's read only to run features a server admin turned on (commands with the server's prefix, autodelete rules, tickets, games). Admins can turn each feature off; users can use slash commands instead of prefix commands; ticket transcripts only include the ticket channel.
 
-*Are you storing message content off-platform?* **Yes, limited** (draft; must be true after Phase 2b.1)
+_Are you storing message content off-platform?_ **Yes, limited** (draft; must be true after Phase 2b.1)
+
 > Only content a user explicitly gives the bot to store: the text of a reminder until it's delivered, and server configuration written by admins (custom command responses, welcome/goodbye messages, ticket welcome text). We don't log or store other messages. Ticket transcripts are posted to the server's own Discord channel, not stored by us.
 
-*Will the message content data be used to train ML/AI models?* **No.**
+_Will the message content data be used to train ML/AI models?_ **No.**
 
 **Worth considering before applying:** the fewer reasons, the easier the review. If prefix commands could go entirely (Phase 8), Message Content would only be needed for autodelete-by-content, tickets and word games; mentions (`@interpunct help`) and DMs get content without the intent.
 
@@ -541,12 +566,14 @@ Screenshots/videos: a prefix command and a custom command; an autodelete rule de
 Both live on the website as Markdown pages with a "last updated" date and a change history, are linked from the Discord developer portal, and must agree with the intents answers and the code. Contacts: general `interpunct@pfg.pw`; security reports `interpunct.security@pfg.pw` (also in `/.well-known/security.txt`). Not legal advice: the owner decides governing law.
 
 **What's wrong with the current privacy policy** (`src/commands/help.ts`):
+
 - says the bot "does not collect message data". Untrue before Phase 2 (the `errors` table stored content); after Phase 2, reminder text and admin-written settings (custom commands, welcome/goodbye, ticket texts) are still stored and must be disclosed
 - no retention periods, storage location, backups, or the third-party APIs some commands call (speedrun.com, opentdb, pastebin, inspirobot)
 - "deleted when you kick the bot": `guildDelete` → `Database.deleteAllData()`; check it also covers timed events, game state and panels, and add a test
 - nested `- -` lists that don't render
 
 **Privacy policy outline:**
+
 1. Who runs the bot; contact `interpunct@pfg.pw`.
 2. What's stored and for how long: server/channel/role/user IDs needed for features; settings and text admins write; reminder text until delivered; ticket and game state; error reports without message content (30 days); aggregate usage counters (per command, not per user).
 3. What isn't: other message content. Not sold, not used to train AI.
@@ -558,6 +585,7 @@ Both live on the website as Markdown pages with a "last updated" date and a chan
 9. Changes: announced in the support server; effective date.
 
 **Terms of service outline:**
+
 1. Acceptance; Discord's Terms and minimum age apply.
 2. Acceptable use: no spam/raids through the bot, nothing illegal or against Discord's Terms, no attacking, overloading or exploiting the bot; report security issues to `interpunct.security@pfg.pw`.
 3. Server admins are responsible for content they configure (welcome messages, custom commands, pinned messages).
@@ -570,6 +598,7 @@ Both live on the website as Markdown pages with a "last updated" date and a chan
 ## Debug commands
 
 Decided 2026-12-10, done (pinned in `misc.test.ts`):
+
 - `crash` / `warn`: throw an error / show a warning, for testing error reporting. Harmless; kept, no permission requirement.
 - `eval`: a joke. It never evaluates anything; it pattern-matches a few inputs (it answers "no" to `client.token`). Kept, and moved to the fun category (`/help/fun/eval`, `src/commands/fun.ts`), so `fun disable` turns it off. It stays out of the fun help page's list. It must never become a real eval.
 - `createthread`: **removed.** It was listed under `/help/owner/` but had no owner check, and created a public `demo-thread` (7-day archive) in the current channel and pinged the caller, a leftover from testing Discord's thread API. Anyone could use it to make the bot create threads, bypassing the server's Create Public Threads permission.

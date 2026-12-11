@@ -21,16 +21,13 @@ function ratelimit(timeout: number) {
 
 type GameData = {
 	locations: {
-		title: string,
-		roles: string[],
-	}[],
+		title: string;
+		roles: string[];
+	}[];
 };
 
 const gamedata = yaml.load(
-	fs.readFileSync(
-		appPath("src/commands/fun/spyfall.yaml"),
-		"utf-8",
-	),
+	fs.readFileSync(appPath("src/commands/fun/spyfall.yaml"), "utf-8"),
 ) as GameData;
 
 nr.globalCommand(
@@ -40,7 +37,7 @@ nr.globalCommand(
 		usage: "spyfall",
 		description: "play a game of spyfall",
 		examples: [],
-		perms: {fun: true}
+		perms: { fun: true },
 	},
 	nr.list(...nr.a.words()),
 	async ([cmd], info) => {
@@ -56,11 +53,13 @@ nr.globalCommand(
 			info.message.author.toString() +
 			` is looking to start a game of **Spyfall**. 3-8 players are needed to play.
 === **Players** (${playersInGame.size}) ===
-${[...playersInGame].map(pl => "<@" + pl + ">").join("\n")}
+${[...playersInGame].map((pl) => "<@" + pl + ">").join("\n")}
 ==============
 React ➕ to join. ${info.message.author.toString()}, React ✅ to start game.`;
 		// pings the host and the players who joined
-		const inviteMentions = () => ({users: [info.message.author.id, ...playersInGame]});
+		const inviteMentions = () => ({
+			users: [info.message.author.id, ...playersInGame],
+		});
 		const inviteMessage = await info.message.channel.send({
 			content: genInviteMessage(),
 			allowedMentions: inviteMentions(),
@@ -72,12 +71,15 @@ React ➕ to join. ${info.message.author.toString()}, React ✅ to start game.`;
 		const editMessage = () =>
 			!cancelGame &&
 			ratelimitEdit.do(() =>
-			    perr(
-			        inviteMessage
-			            .edit({content: genInviteMessage(), allowedMentions: inviteMentions()})
-			            .catch(e => (cancelGame = true)),
-			        "spyfall join msg",
-			    ),
+				perr(
+					inviteMessage
+						.edit({
+							content: genInviteMessage(),
+							allowedMentions: inviteMentions(),
+						})
+						.catch((e) => (cancelGame = true)),
+					"spyfall join msg",
+				),
 			);
 
 		let startGameReq = false;
@@ -111,9 +113,12 @@ React ➕ to join. ${info.message.author.toString()}, React ✅ to start game.`;
 		}
 
 		const updateInterval = setInterval(() => editMessage(), 10 * 1000);
-		const finalTimeout = setTimeout(() => {
-			rxnh.end();
-		}, 5 * 60 * 1000); // 5 minutes for players to join
+		const finalTimeout = setTimeout(
+			() => {
+				rxnh.end();
+			},
+			5 * 60 * 1000,
+		); // 5 minutes for players to join
 
 		await rxnh.done;
 
@@ -140,7 +145,7 @@ React ➕ to join. ${info.message.author.toString()}, React ✅ to start game.`;
 
 		const location =
 			gamedata.locations[
-			    Math.floor(Math.random() * gamedata.locations.length)
+				Math.floor(Math.random() * gamedata.locations.length)
 			];
 
 		const availableRoles = [...location.roles];
@@ -148,7 +153,7 @@ React ➕ to join. ${info.message.author.toString()}, React ✅ to start game.`;
 
 		let i = 0;
 		for (const player of playersInGame) {
-			let data: { location: string, role: string };
+			let data: { location: string; role: string };
 			if (i === spy || spysonly) {
 				// player is spy
 				data = { location: "Spy", role: "Spy" };
@@ -179,7 +184,7 @@ React ➕ to join. ${info.message.author.toString()}, React ✅ to start game.`;
 
 		await info.success(
 			"Started game with " +
-				[...playersInGame].map(pl => "<@" + pl + ">").join("\n"),
+				[...playersInGame].map((pl) => "<@" + pl + ">").join("\n"),
 		);
 	},
 );

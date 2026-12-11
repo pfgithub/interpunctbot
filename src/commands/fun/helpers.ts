@@ -1,8 +1,10 @@
 import { perr } from "../../..";
 
-export function createTimer(
-	...timerSpecs: [number, () => Promise<void>][]
-): { reset: () => void, end: () => void, over: () => Promise<void> } {
+export function createTimer(...timerSpecs: [number, () => Promise<void>][]): {
+	reset: () => void;
+	end: () => void;
+	over: () => Promise<void>;
+} {
 	let overCB: (() => void) | undefined;
 	// end() can run before anyone waits on over() (quickrank: the ✅ arrives before the bot's
 	// own ✅ reaction call returns); over() must still resolve then
@@ -11,7 +13,7 @@ export function createTimer(
 	let timersCompleted = 0;
 	const endTimers = () => {
 		timersCompleted = 0;
-		timers.forEach(timer => clearTimeout(timer));
+		timers.forEach((timer) => clearTimeout(timer));
 	};
 	const updateTimers = () => {
 		endTimers();
@@ -40,7 +42,7 @@ export function createTimer(
 			overCB?.();
 		},
 		over: () =>
-			new Promise(r => {
+			new Promise((r) => {
 				if (overCB)
 					throw new Error("multiple things waiting on timer end");
 				if (ended) return r();

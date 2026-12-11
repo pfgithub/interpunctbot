@@ -4,8 +4,14 @@
 import { readFileSync } from "node:fs";
 import { defineConfig } from "astro/config";
 
-const redirectTable = JSON.parse(readFileSync(new URL("./redirects.json", import.meta.url), "utf-8"));
-const redirects = Object.fromEntries(Object.entries(redirectTable).filter(([k]) => k.startsWith("/") && !k.startsWith("//")));
+const redirectTable = JSON.parse(
+	readFileSync(new URL("./redirects.json", import.meta.url), "utf-8"),
+);
+const redirects = Object.fromEntries(
+	Object.entries(redirectTable).filter(
+		([k]) => k.startsWith("/") && !k.startsWith("//"),
+	),
+);
 
 export default defineConfig({
 	site: "https://interpunct.info",

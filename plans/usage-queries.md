@@ -13,13 +13,13 @@ Tests: `tests/scenarios/usage.test.ts`, `tests/scenarios/usage-shutdown.test.ts`
 
 Counters only. One row per (UTC day, shard, metric, key):
 
-| column | |
-|---|---|
-| `day` | `YYYY-MM-DD`, UTC |
-| `shard` | the shard that wrote the row; each shard writes only its own rows |
-| `metric`, `key` | see below; keys are built only from names in the code |
-| `count` | number of events that day |
-| `guilds` | number of distinct guilds with at least one such event that day, on that shard |
+| column          |                                                                                |
+| --------------- | ------------------------------------------------------------------------------ |
+| `day`           | `YYYY-MM-DD`, UTC                                                              |
+| `shard`         | the shard that wrote the row; each shard writes only its own rows              |
+| `metric`, `key` | see below; keys are built only from names in the code                          |
+| `count`         | number of events that day                                                      |
+| `guilds`        | number of distinct guilds with at least one such event that day, on that shard |
 
 Never stored: message content, user/guild/channel ids, option values, custom command or
 quote list names (counted as `custom_command`), button custom_id data. Guild ids are kept
@@ -37,28 +37,28 @@ a few hundred keys a day is on the order of 1–2 M rows a year; fine for Postgr
 
 ### Metrics
 
-| metric | key | what |
-|---|---|---|
-| `kind` | invocation kind | every command invocation, by how it was invoked |
-| `command` | `kind\|command` | per command and kind; `guilds` = distinct guilds using that command that way |
-| `result` | `kind\|command\|result` | how it ended (counted when the command finishes) |
-| `custom_command` | `list` / `command` / `sendpanel` | custom command and quote-list invocations, by type |
-| `unknown_command` | `replied` / `not_replied` | prefix commands that matched nothing; replied = the "command not found" message was sent (not_replied: the guild turned the message off, or it started with a non-letter like `$10`) |
-| `autodelete` | rule type: `channel`, `user`, `role`, `prefix`, `textonly`, `counting` | autodelete rule matches (after the include/exclude roles), i.e. the rule acted on the message |
-| `message_content` | feature | uses of features that only work with the Message Content intent (below) |
-| `kind_30d`, `message_content_30d`, `custom_command_30d` | as above | rolling 30-day distinct guilds (below) |
+| metric                                                  | key                                                                    | what                                                                                                                                                                                 |
+| ------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `kind`                                                  | invocation kind                                                        | every command invocation, by how it was invoked                                                                                                                                      |
+| `command`                                               | `kind\|command`                                                        | per command and kind; `guilds` = distinct guilds using that command that way                                                                                                         |
+| `result`                                                | `kind\|command\|result`                                                | how it ended (counted when the command finishes)                                                                                                                                     |
+| `custom_command`                                        | `list` / `command` / `sendpanel`                                       | custom command and quote-list invocations, by type                                                                                                                                   |
+| `unknown_command`                                       | `replied` / `not_replied`                                              | prefix commands that matched nothing; replied = the "command not found" message was sent (not_replied: the guild turned the message off, or it started with a non-letter like `$10`) |
+| `autodelete`                                            | rule type: `channel`, `user`, `role`, `prefix`, `textonly`, `counting` | autodelete rule matches (after the include/exclude roles), i.e. the rule acted on the message                                                                                        |
+| `message_content`                                       | feature                                                                | uses of features that only work with the Message Content intent (below)                                                                                                              |
+| `kind_30d`, `message_content_30d`, `custom_command_30d` | as above                                                               | rolling 30-day distinct guilds (below)                                                                                                                                               |
 
 Invocation kinds:
 
-| kind | |
-|---|---|
-| `prefix_default` | `ip!cmd` in a guild using the default prefix |
-| `prefix_custom` | a prefix the guild set (e.g. `$cmd`) |
-| `mention` | `@inter·punct cmd`. Works **without** Message Content: Discord sends the content of messages that mention the bot |
-| `dm` | a text command in a DM (DMs always come with content) |
-| `slash` | slash commands; the command is `/name sub group…` (e.g. `/set prefix`) |
-| `context_menu` | user/message context menu commands |
-| `component` | buttons and select menus (command = the handler name, e.g. `GAME`, `NONE`, `CREATETICKET`; `unknown` for one the code doesn't know), modal submits (`modal`) |
+| kind             |                                                                                                                                                              |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `prefix_default` | `ip!cmd` in a guild using the default prefix                                                                                                                 |
+| `prefix_custom`  | a prefix the guild set (e.g. `$cmd`)                                                                                                                         |
+| `mention`        | `@inter·punct cmd`. Works **without** Message Content: Discord sends the content of messages that mention the bot                                            |
+| `dm`             | a text command in a DM (DMs always come with content)                                                                                                        |
+| `slash`          | slash commands; the command is `/name sub group…` (e.g. `/set prefix`)                                                                                       |
+| `context_menu`   | user/message context menu commands                                                                                                                           |
+| `component`      | buttons and select menus (command = the handler name, e.g. `GAME`, `NONE`, `CREATETICKET`; `unknown` for one the code doesn't know), modal submits (`modal`) |
 
 Text command names are the command's own name (aliases are merged: `rw` counts as
 `randomword`). Prefix text that matched no built-in command is counted as one of
@@ -71,15 +71,15 @@ Commands that check permissions themselves, or reply with an error message, coun
 
 `message_content` keys:
 
-| key | when |
-|---|---|
-| `text_command` | a prefix command in a guild (`prefix_default`, `prefix_custom`; not mentions or DMs) |
-| `autodelete_prefix` | a `prefix` autodelete rule matched (it compares the message text) |
-| `autodelete_textonly` | a `textonly` rule matched (it checks the text for links) |
-| `autodelete_donotdelete` | `{{DoNotDelete}}` in a message stopped an autodelete |
-| `ticket_transcript` | a ticket message was copied to the transcripts channel |
-| `word_game` | a `randomword` round started (guesses are read from message text) |
-| `word_game_guess` | a correct `randomword` guess |
+| key                      | when                                                                                 |
+| ------------------------ | ------------------------------------------------------------------------------------ |
+| `text_command`           | a prefix command in a guild (`prefix_default`, `prefix_custom`; not mentions or DMs) |
+| `autodelete_prefix`      | a `prefix` autodelete rule matched (it compares the message text)                    |
+| `autodelete_textonly`    | a `textonly` rule matched (it checks the text for links)                             |
+| `autodelete_donotdelete` | `{{DoNotDelete}}` in a message stopped an autodelete                                 |
+| `ticket_transcript`      | a ticket message was copied to the transcripts channel                               |
+| `word_game`              | a `randomword` round started (guesses are read from message text)                    |
+| `word_game_guess`        | a correct `randomword` guess                                                         |
 
 Also content-dependent, but visible through their command counts: `editmsg` and
 `viewmsgsource` (read another message's text), `channels sendmany`, `vote` / `vote2`.

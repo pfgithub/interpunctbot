@@ -15,13 +15,13 @@ type Color = "r" | "y";
 type Piece = { color?: Color };
 
 export type Connect4 = {
-	board: Board<Piece>,
-	turn: Color,
-	players: { r: Player, y: Player },
+	board: Board<Piece>;
+	turn: Color;
+	players: { r: Player; y: Player };
 	status:
 		| { s: "playing" }
-		| { s: "winner", winner: Player, reason: string }
-		| { s: "tie" },
+		| { s: "winner"; winner: Player; reason: string }
+		| { s: "tie" };
 };
 
 export const tileset = newTileset({
@@ -50,7 +50,8 @@ function checkWin(gameState: Connect4, [placedX, placedY]: [number, number]) {
 	const tile = gl.boardGet(gameState.board, placedX, placedY)!;
 	if (!tile.color) throw new Error("checkWin called at invalid location");
 	for (const check of checks) {
-		const downmost = gl.boardSearch(gameState.board,
+		const downmost = gl.boardSearch(
+			gameState.board,
 			[placedX, placedY],
 			(tileh, x, y) => {
 				if (tileh.color !== tile.color) return "previous";
@@ -58,7 +59,8 @@ function checkWin(gameState: Connect4, [placedX, placedY]: [number, number]) {
 			},
 		);
 		if (!downmost) throw new Error("tile was not found but it must be");
-		const upmost = gl.boardSearch(gameState.board,
+		const upmost = gl.boardSearch(
+			gameState.board,
 			[downmost.x, downmost.y],
 			(tileh, x, y) => {
 				if (tileh.color !== tile.color) return "previous";
@@ -104,7 +106,7 @@ export const connect4 = newGame<Connect4>({
 			resmoves.push({
 				button: tileset.tiles.buttons[x],
 				player: state.players[state.turn],
-				apply: state => {
+				apply: (state) => {
 					// we're pretending state is a copy (even though it isn't because that isn't implemented yet), it should be mutated
 					gl.boardSet(state.board, x, y, { color: state.turn });
 
@@ -142,11 +144,11 @@ export const connect4 = newGame<Connect4>({
 			state.status.s === "playing"
 				? `<@${currentplayer.id}>'s turn (${playercolor})`
 				: state.status.s === "winner"
-				? `<@${state.status.winner.id}> won! (${state.status.reason})`
-				: state.status.s === "tie"
-				? `Tie`
-				: "never.";
-		const renderedBoard = gl.boardRender(state.board, tile => {
+					? `<@${state.status.winner.id}> won! (${state.status.reason})`
+					: state.status.s === "tie"
+						? `Tie`
+						: "never.";
+		const renderedBoard = gl.boardRender(state.board, (tile) => {
 			if (tile.color) return tileset.tiles[tile.color];
 			return tileset.tiles.empty;
 		});

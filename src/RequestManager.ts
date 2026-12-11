@@ -4,20 +4,23 @@ import Info from "./Info";
 import { fixID } from "./commands/fun/buttongames/tictactoe";
 import { ButtonStyle } from "discord.js";
 
-export type ResponseType = {
-    kind: "text",
-    value: string,
-} | {
-	kind: "role",
-	value: discord.Role,
-} | {
-	kind: "emoji",
-	value: {id: string},
-};
+export type ResponseType =
+	| {
+			kind: "text";
+			value: string;
+	  }
+	| {
+			kind: "role";
+			value: discord.Role;
+	  }
+	| {
+			kind: "emoji";
+			value: { id: string };
+	  };
 
 type InputRequest = {
-	response?: ResponseType,
-	cb: (res: ResponseType, info: Info) => void,
+	response?: ResponseType;
+	cb: (res: ResponseType, info: Info) => void;
 };
 
 const requests = new Map<string, InputRequest>();
@@ -25,12 +28,19 @@ const requests = new Map<string, InputRequest>();
 export function clearRequest(author_id: string): void {
 	requests.delete(author_id);
 }
-export function requestInput2(author_id: string, cb: (res: ResponseType, info: Info) => void): void {
+export function requestInput2(
+	author_id: string,
+	cb: (res: ResponseType, info: Info) => void,
+): void {
 	requests.set(author_id, {
 		cb,
 	});
 }
-async function postResponse(author_id: string, response: ResponseType, info: Info) {
+async function postResponse(
+	author_id: string,
+	response: ResponseType,
+	info: Info,
+) {
 	// if(pr) {
 	// 	return await info.error(pr.message);
 	// }else{
@@ -39,9 +49,10 @@ async function postResponse(author_id: string, response: ResponseType, info: Inf
 	// 	}else return await info.success("✓. Please click the button again.");
 	// }
 	const val = requests.get(author_id);
-	if(!val) return await info.error(
-		"A response is not needed right now. Use this command only if you are prompted.",
-	);
+	if (!val)
+		return await info.error(
+			"A response is not needed right now. Use this command only if you are prompted.",
+		);
 	val.cb(response, info);
 	requests.delete(author_id);
 	return;
@@ -54,12 +65,16 @@ nr.globalCommand(
 		usage: "givetext",
 		description: "givetext",
 		examples: [],
-		perms: {fun: true, slash_do_not_interact: true},
+		perms: { fun: true, slash_do_not_interact: true },
 	},
 	nr.list(...nr.a.words()),
 	async ([value], info) => {
-		if(!value) return await info.error("Usage: givetext {text}");
-		await postResponse(info.message.author.id, {kind: "text", value}, info);
+		if (!value) return await info.error("Usage: givetext {text}");
+		await postResponse(
+			info.message.author.id,
+			{ kind: "text", value },
+			info,
+		);
 	},
 );
 
@@ -70,11 +85,15 @@ nr.globalCommand(
 		usage: "giverole",
 		description: "giverole",
 		examples: [],
-		perms: {fun: true, slash_do_not_interact: true},
+		perms: { fun: true, slash_do_not_interact: true },
 	},
 	nr.list(...nr.a.role()),
 	async ([value], info) => {
-		await postResponse(info.message.author.id, {kind: "role", value}, info);
+		await postResponse(
+			info.message.author.id,
+			{ kind: "role", value },
+			info,
+		);
 	},
 );
 
@@ -85,14 +104,24 @@ nr.globalCommand(
 		usage: "giveemoji",
 		description: "giveemoji",
 		examples: [],
-		perms: {fun: true, slash_do_not_interact: true},
+		perms: { fun: true, slash_do_not_interact: true },
 	},
 	nr.list(...nr.a.words()),
 	async ([value], info) => {
 		const id = value.match(/[0-9]{14,32}/g);
-		if(!id || id.length < 0) return await info.error("This command needs an emoji or an emoji id.");
-		if(id.length > 1) return await info.error("This command needs an emoji or an emoji id");
-		await postResponse(info.message.author.id, {kind: "emoji", value: {id: id[0]}}, info);
+		if (!id || id.length < 0)
+			return await info.error(
+				"This command needs an emoji or an emoji id.",
+			);
+		if (id.length > 1)
+			return await info.error(
+				"This command needs an emoji or an emoji id",
+			);
+		await postResponse(
+			info.message.author.id,
+			{ kind: "emoji", value: { id: id[0] } },
+			info,
+		);
 	},
 );
 
@@ -100,26 +129,36 @@ const confirmations = new Map<string, (msg: string) => void>();
 
 let cnfrid = 0;
 
-export async function confirm(info: Info, question: string, options: {
-	destructive: string,
-	cancel: string,
-}): Promise<"cancel" | "destructive"> {
-	const confirmid = "" + (Math.random() + ++ cnfrid);
+export async function confirm(
+	info: Info,
+	question: string,
+	options: {
+		destructive: string;
+		cancel: string;
+	},
+): Promise<"cancel" | "destructive"> {
+	const confirmid = "" + (Math.random() + ++cnfrid);
 	const res = new Promise<"cancel" | "destructive">((resolve) => {
-		confirmations.set(confirmid, a => resolve(a as "cancel" | "destructive"));
+		confirmations.set(confirmid, (a) =>
+			resolve(a as "cancel" | "destructive"),
+		);
 	});
 	await info.reply(question, {
 		components: [
-			new discord.ActionRowBuilder<discord.MessageActionRowComponentBuilder>().addComponents(
-				new discord.ButtonBuilder()
-					.setCustomId(fixID("CONFIRM|"+confirmid+"|destructive"))
-					.setLabel(options.destructive)
-					.setStyle(ButtonStyle.Danger),
-				new discord.ButtonBuilder()
-					.setCustomId(fixID("CONFIRM|"+confirmid+"|cancel"))
-					.setLabel(options.cancel)
-					.setStyle(ButtonStyle.Primary),
-			).toJSON(),
+			new discord.ActionRowBuilder<discord.MessageActionRowComponentBuilder>()
+				.addComponents(
+					new discord.ButtonBuilder()
+						.setCustomId(
+							fixID("CONFIRM|" + confirmid + "|destructive"),
+						)
+						.setLabel(options.destructive)
+						.setStyle(ButtonStyle.Danger),
+					new discord.ButtonBuilder()
+						.setCustomId(fixID("CONFIRM|" + confirmid + "|cancel"))
+						.setLabel(options.cancel)
+						.setStyle(ButtonStyle.Primary),
+				)
+				.toJSON(),
 		],
 	});
 	return await res;
@@ -129,12 +168,12 @@ nr.ginteractionhandler["CONFIRM"] = {
 	async handle(info, custom_id) {
 		const [, idc, ida] = custom_id.split("|");
 		const cnfrm = confirmations.get(idc);
-		if(!cnfrm) {
+		if (!cnfrm) {
 			await info.raw_interaction!.sendRaw({
 				type: 7,
 				data: {
 					content: "This confirmation is no longer valid",
-					allowed_mentions: {parse: []},
+					allowed_mentions: { parse: [] },
 					components: [],
 				},
 			});
@@ -145,9 +184,9 @@ nr.ginteractionhandler["CONFIRM"] = {
 			type: 7,
 			data: {
 				content: ida,
-				allowed_mentions: {parse: []},
+				allowed_mentions: { parse: [] },
 				components: [],
 			},
 		});
-	}
+	},
 };

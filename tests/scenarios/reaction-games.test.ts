@@ -29,21 +29,33 @@ describe("reaction games", () => {
 	describe("trivia", () => {
 		const QUESTION = {
 			response_code: 0,
-			results: [{
-				category: "Science &amp; Nature", type: "multiple", difficulty: "easy",
-				question: "What is H&lt;sub&gt;2&lt;/sub&gt;O commonly called?",
-				correct_answer: "Water", incorrect_answers: ["Salt", "Wine", "Air"],
-			}],
+			results: [
+				{
+					category: "Science &amp; Nature",
+					type: "multiple",
+					difficulty: "easy",
+					question:
+						"What is H&lt;sub&gt;2&lt;/sub&gt;O commonly called?",
+					correct_answer: "Water",
+					incorrect_answers: ["Salt", "Wine", "Air"],
+				},
+			],
 		};
 		const stubQuestion = (q: unknown = QUESTION) =>
-			t.discord.external.set("opentdb.com/api.php?amount=1", { status: 200, contentType: "application/json", body: JSON.stringify(q) });
+			t.discord.external.set("opentdb.com/api.php?amount=1", {
+				status: 200,
+				contentType: "application/json",
+				body: JSON.stringify(q),
+			});
 
 		it("full game: question, answers, winners in answer order", async () => {
 			const s = setup();
 			stubQuestion();
 			const start = t.discord.mark();
 			t.discord.userSends(s.general, s.alice, "ip!trivia");
-			const post = await t.discord.waitForBotMessage(s.general, { after: start });
+			const post = await t.discord.waitForBotMessage(s.general, {
+				after: start,
+			});
 			expect(t.discord.redact(post.body.content)).toMatchInlineSnapshot(`
 				"Trivia questions from <https://opentdb.com/>
 				**Category**: Science & Nature
@@ -53,9 +65,22 @@ describe("reaction games", () => {
 			const game = t.discord.botMessagesIn(s.general).at(-1)!;
 
 			// answers sorted: Air Salt Water Wine; two start with W, so A/B/C/D letters are used
-			const firstEdit = await t.discord.waitForCall(c => c.route === PATCH_MSG && c.params.message_id === game.id, { after: start });
-			expect(game.reactions.map(r => r.emoji)).toEqual(["🇦", "🇧", "🇨", "🇩"]);
-			expect(firstEdit.body.content.replace(/\*\*Time Left\*\*: \d+s/, "**Time Left**: Ns")).toMatchInlineSnapshot(`
+			const firstEdit = await t.discord.waitForCall(
+				(c) => c.route === PATCH_MSG && c.params.message_id === game.id,
+				{ after: start },
+			);
+			expect(game.reactions.map((r) => r.emoji)).toEqual([
+				"🇦",
+				"🇧",
+				"🇨",
+				"🇩",
+			]);
+			expect(
+				firstEdit.body.content.replace(
+					/\*\*Time Left\*\*: \d+s/,
+					"**Time Left**: Ns",
+				),
+			).toMatchInlineSnapshot(`
 				"Trivia questions from <https://opentdb.com/>
 				**Category**: Science & Nature
 				**Difficulty**: easy
@@ -73,19 +98,38 @@ describe("reaction games", () => {
 			const mark = t.discord.mark();
 			t.discord.userReacts(game, s.carol, "🇧");
 			t.discord.userReacts(game, s.bob, "🇦");
-			await new Promise(r => setTimeout(r, 50));
+			await new Promise((r) => setTimeout(r, 50));
 			t.discord.userReacts(game, s.bob, "🇨");
-			await new Promise(r => setTimeout(r, 50));
+			await new Promise((r) => setTimeout(r, 50));
 			t.discord.userReacts(game, s.alice, "🇨");
 			t.discord.userReacts(game, s.dave, "🍕");
-			await t.discord.waitForCall(c => c.method === "DELETE" && c.params.user_id === s.dave.id, { after: mark });
-			await t.discord.waitForCall(c => c.method === "DELETE" && c.params.user_id === s.bob.id, { after: mark });
-			expect(t.discord.callsSince(mark, c => c.method === "DELETE").map(c => t.discord.redact(`${decodeURIComponent(c.params.emoji)} ${c.params.user_id}`)).sort())
-				.toEqual(["🇦 <user:bob>", "🍕 <user:dave>"]);
+			await t.discord.waitForCall(
+				(c) => c.method === "DELETE" && c.params.user_id === s.dave.id,
+				{ after: mark },
+			);
+			await t.discord.waitForCall(
+				(c) => c.method === "DELETE" && c.params.user_id === s.bob.id,
+				{ after: mark },
+			);
+			expect(
+				t.discord
+					.callsSince(mark, (c) => c.method === "DELETE")
+					.map((c) =>
+						t.discord.redact(
+							`${decodeURIComponent(c.params.emoji)} ${c.params.user_id}`,
+						),
+					)
+					.sort(),
+			).toEqual(["🇦 <user:bob>", "🍕 <user:dave>"]);
 
 			// answering closes after 20 (bot) seconds
-			const final = await t.discord.waitForCall(c => c.route === PATCH_MSG && c.params.message_id === game.id && /Winners/.test(c.body.content),
-				{ after: mark, timeout: 5_000 });
+			const final = await t.discord.waitForCall(
+				(c) =>
+					c.route === PATCH_MSG &&
+					c.params.message_id === game.id &&
+					/Winners/.test(c.body.content),
+				{ after: mark, timeout: 5_000 },
+			);
 			expect(t.discord.redact(final.body.content)).toMatchInlineSnapshot(`
 				"Trivia questions from <https://opentdb.com/>
 				**Category**: Science & Nature
@@ -102,21 +146,36 @@ describe("reaction games", () => {
 		});
 
 		it("needs Add Reactions and Manage Messages", async () => {
-			const s = setup({ botPermissions: ALL_PERMISSIONS & ~Perm.Administrator & ~Perm.ManageMessages });
+			const s = setup({
+				botPermissions:
+					ALL_PERMISSIONS &
+					~Perm.Administrator &
+					~Perm.ManageMessages,
+			});
 			stubQuestion();
 			let start = t.discord.mark();
 			t.discord.userSends(s.general, s.alice, "ip!trivia");
-			let call = await t.discord.waitForBotMessage(s.general, { after: start });
+			let call = await t.discord.waitForBotMessage(s.general, {
+				after: start,
+			});
 			expect(t.discord.redact(call.body.content)).toMatchInlineSnapshot(`
 				"<@<user:alice>>, <:error:<id>> I need permission to \`manage messages\` here to remove people's reactions in trivia
 				> https://interpunct.info/help/fun/trivia"
 			`);
 
-			const s2 = setup({ botPermissions: ALL_PERMISSIONS & ~Perm.Administrator & ~Perm.AddReactions });
-			s2.guild.setRolePermissions(s2.guild.everyone, s2.guild.everyone.permissions & ~Perm.AddReactions);
+			const s2 = setup({
+				botPermissions:
+					ALL_PERMISSIONS & ~Perm.Administrator & ~Perm.AddReactions,
+			});
+			s2.guild.setRolePermissions(
+				s2.guild.everyone,
+				s2.guild.everyone.permissions & ~Perm.AddReactions,
+			);
 			start = t.discord.mark();
 			t.discord.userSends(s2.general, s2.alice, "ip!trivia");
-			call = await t.discord.waitForBotMessage(s2.general, { after: start });
+			call = await t.discord.waitForBotMessage(s2.general, {
+				after: start,
+			});
 			expect(t.discord.redact(call.body.content)).toMatchInlineSnapshot(`
 				"<@<user:alice>>, <:error:<id>> I need permission to \`add reactions\` here to play trivia
 				> https://interpunct.info/help/fun/trivia"
@@ -128,9 +187,17 @@ describe("reaction games", () => {
 			stubQuestion({ response_code: 5, results: [] });
 			const start = t.discord.mark();
 			t.discord.userSends(s.general, s.alice, "ip!trivia");
-			const call = await t.discord.waitForBotMessage(s.general, { after: start });
-			expect(t.discord.redact(call.body.content)).toMatchInlineSnapshot(`"<@<user:alice>>, <:error:<id>> Couldn't get a trivia question right now. Try again in a few seconds."`);
-			expect(await t.bot.query("select * from errors where guild = ?", [s.guild.id])).toEqual([]);
+			const call = await t.discord.waitForBotMessage(s.general, {
+				after: start,
+			});
+			expect(t.discord.redact(call.body.content)).toMatchInlineSnapshot(
+				`"<@<user:alice>>, <:error:<id>> Couldn't get a trivia question right now. Try again in a few seconds."`,
+			);
+			expect(
+				await t.bot.query("select * from errors where guild = ?", [
+					s.guild.id,
+				]),
+			).toEqual([]);
 		});
 	});
 
@@ -140,9 +207,16 @@ describe("reaction games", () => {
 		async function startInvite(s: ReturnType<typeof setup>) {
 			const start = t.discord.mark();
 			t.discord.userSends(s.general, s.alice, "ip!spyfall");
-			const post = await t.discord.waitForBotMessage(s.general, { after: start });
+			const post = await t.discord.waitForBotMessage(s.general, {
+				after: start,
+			});
 			const invite = t.discord.botMessagesIn(s.general).at(-1)!;
-			await t.discord.waitForCall(c => c.route.endsWith("/reactions/:emoji/@me") && c.params.emoji === "✅", { after: start });
+			await t.discord.waitForCall(
+				(c) =>
+					c.route.endsWith("/reactions/:emoji/@me") &&
+					c.params.emoji === "✅",
+				{ after: start },
+			);
 			return { post, invite, start };
 		}
 
@@ -156,19 +230,22 @@ describe("reaction games", () => {
 				==============
 				React ➕ to join. <@<user:alice>>, React ✅ to start game."
 			`);
-			expect(invite.reactions.map(r => r.emoji)).toEqual(["➕", "✅"]);
+			expect(invite.reactions.map((r) => r.emoji)).toEqual(["➕", "✅"]);
 
 			t.discord.userReacts(invite, s.bob, "➕");
 			t.discord.userReacts(invite, s.carol, "➕");
-			await new Promise(r => setTimeout(r, 100));
+			await new Promise((r) => setTimeout(r, 100));
 			// only the starter's ✅ counts
 			t.discord.userReacts(invite, s.bob, "✅");
-			await new Promise(r => setTimeout(r, 100));
+			await new Promise((r) => setTimeout(r, 100));
 			expect(invite.deleted).toBe(false);
 			const mark = t.discord.mark();
 			t.discord.userReacts(invite, s.alice, "✅");
 
-			const done = await t.discord.waitForBotMessage(s.general, { after: mark, match: /Started game/ });
+			const done = await t.discord.waitForBotMessage(s.general, {
+				after: mark,
+				match: /Started game/,
+			});
 			expect(t.discord.redact(done.body.content)).toMatchInlineSnapshot(`
 				"<@<user:alice>>, <:success:<id>> Started game with <@<user:alice>>
 				<@<user:bob>>
@@ -176,43 +253,58 @@ describe("reaction games", () => {
 			`);
 			expect(invite.deleted).toBe(true);
 
-			const dms = [s.alice, s.bob, s.carol].map(u => {
+			const dms = [s.alice, s.bob, s.carol].map((u) => {
 				const ch = t.discord.dmChannelFor(u);
-				return t.discord.botMessagesIn(ch).map(m => m.content);
+				return t.discord.botMessagesIn(ch).map((m) => m.content);
 			});
 			for (const d of dms) {
 				expect(d).toHaveLength(1);
-				expect(d[0]).toMatch(/^=== Spyfall ===\nLocation: \*\*.+\*\* \nRole: \*.+\*$/);
+				expect(d[0]).toMatch(
+					/^=== Spyfall ===\nLocation: \*\*.+\*\* \nRole: \*.+\*$/,
+				);
 			}
-			const locations = dms.map(d => /Location: \*\*(.+)\*\*/.exec(d[0])![1]);
-			expect(locations.filter(l => l === "Spy")).toHaveLength(1);
-			expect(new Set(locations.filter(l => l !== "Spy")).size).toBe(1);
+			const locations = dms.map(
+				(d) => /Location: \*\*(.+)\*\*/.exec(d[0])![1],
+			);
+			expect(locations.filter((l) => l === "Spy")).toHaveLength(1);
+			expect(new Set(locations.filter((l) => l !== "Spy")).size).toBe(1);
 		});
 
 		it("joins that arrive while the bot is still adding its own reactions count", async () => {
 			// The bot's ✅ is recorded before Discord answers it; players who react in between
 			// must not be lost (the collector used to start only after the answer).
-			t.discord.slowResponses.set("PUT /channels/:channel_id/messages/:message_id/reactions/:emoji/@me", 500);
+			t.discord.slowResponses.set(
+				"PUT /channels/:channel_id/messages/:message_id/reactions/:emoji/@me",
+				500,
+			);
 			const s = setup();
 			const { invite } = await startInvite(s);
 			t.discord.userReacts(invite, s.bob, "➕");
 			t.discord.userReacts(invite, s.carol, "➕");
-			await new Promise(r => setTimeout(r, 700));
+			await new Promise((r) => setTimeout(r, 700));
 			const mark = t.discord.mark();
 			t.discord.userReacts(invite, s.alice, "✅");
-			const done = await t.discord.waitForBotMessage(s.general, { after: mark });
-			expect(t.discord.redact(done.body.content)).toMatch(/Started game with <@<user:alice>>\n<@<user:bob>>\n<@<user:carol>>$/);
+			const done = await t.discord.waitForBotMessage(s.general, {
+				after: mark,
+			});
+			expect(t.discord.redact(done.body.content)).toMatch(
+				/Started game with <@<user:alice>>\n<@<user:bob>>\n<@<user:carol>>$/,
+			);
 		});
 
 		it("fewer than 3 players", async () => {
 			const s = setup();
 			const { invite } = await startInvite(s);
 			t.discord.userReacts(invite, s.bob, "➕");
-			await new Promise(r => setTimeout(r, 100));
+			await new Promise((r) => setTimeout(r, 100));
 			const mark = t.discord.mark();
 			t.discord.userReacts(invite, s.alice, "✅");
-			const done = await t.discord.waitForBotMessage(s.general, { after: mark });
-			expect(t.discord.redact(done.body.content)).toMatchInlineSnapshot(`"<@<user:alice>>, <:error:<id>> Not enough players to start game. Must have 3-8 players."`);
+			const done = await t.discord.waitForBotMessage(s.general, {
+				after: mark,
+			});
+			expect(t.discord.redact(done.body.content)).toMatchInlineSnapshot(
+				`"<@<user:alice>>, <:error:<id>> Not enough players to start game. Must have 3-8 players."`,
+			);
 			expect(t.discord.dmChannels.has(s.bob.id)).toBe(false);
 		});
 
@@ -220,9 +312,15 @@ describe("reaction games", () => {
 			const s = setup();
 			const start = t.discord.mark();
 			t.discord.userSends(s.general, s.alice, "ip!spyfall now");
-			const call = await t.discord.waitForBotMessage(s.general, { after: start });
-			expect(t.discord.redact(call.body.content)).toMatchInlineSnapshot(`"<@<user:alice>>, <:error:<id>> Usage: \`ip!spyfall\` (<https://interpunct.info/help/fun/spyfall>)"`);
-			expect(t.discord.callsSince(start, c => c.route === POST_MSG)).toHaveLength(1);
+			const call = await t.discord.waitForBotMessage(s.general, {
+				after: start,
+			});
+			expect(t.discord.redact(call.body.content)).toMatchInlineSnapshot(
+				`"<@<user:alice>>, <:error:<id>> Usage: \`ip!spyfall\` (<https://interpunct.info/help/fun/spyfall>)"`,
+			);
+			expect(
+				t.discord.callsSince(start, (c) => c.route === POST_MSG),
+			).toHaveLength(1);
 		});
 	});
 });

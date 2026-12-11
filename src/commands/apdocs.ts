@@ -94,8 +94,7 @@ Backticks must be surrounded in \`backticks\`.
 
 nr.addErrorDocsPage("/arg/backtick/not-found", {
 	overview: "This command requires a backtick, \\`like this\\`.",
-	detail:
-		"In order to use this command, you need to provide a message surrounded in backticks.",
+	detail: "In order to use this command, you need to provide a message surrounded in backticks.",
 	mainPath: "/arg/backtick",
 });
 
@@ -147,8 +146,7 @@ nr.addErrorDocsPage("/arg/duration/not-found", {
 
 nr.addErrorDocsPage("/arg/duration/in-the-past", {
 	overview: "That time is in the past!",
-	detail:
-		"In order to use this command, you need to provide a positive duration.",
+	detail: "In order to use this command, you need to provide a positive duration.",
 	mainPath: "/arg/duration",
 });
 
@@ -198,8 +196,7 @@ Enum can be used in commands.
 nr.addErrorDocsPage("/arg/enum/not-found", {
 	overview:
 		"This command requires you to select between one of a few options.",
-	detail:
-		"In order to use this command, you need to select between the provided options.",
+	detail: "In order to use this command, you need to select between the provided options.",
 	mainPath: "/arg/enum",
 });
 
@@ -274,8 +271,7 @@ nr.addErrorDocsPage("/arg/channel/not-found", {
 });
 
 nr.addErrorDocsPage("/arg/channel/thread-not-allowed", {
-	overview:
-		"A thread channel is not allowed here.",
+	overview: "A thread channel is not allowed here.",
 	detail: "In order to use this command, you need to provide a channel. A thread channel is not allowed.",
 	mainPath: "/arg/channel",
 });
@@ -310,15 +306,13 @@ nr.addErrorDocsPage("/arg/emoji/not-found", {
 nr.addErrorDocsPage("/arg/message/not-found", {
 	overview:
 		"This command needs a link to a message. Right click/tap and hold the message you want and select Copy Message Link. Then use it.",
-	detail:
-		"In order to use this command, you need to provide a link to a message.",
+	detail: "In order to use this command, you need to provide a link to a message.",
 	mainPath: "/arg/message",
 });
 
 nr.addErrorDocsPage("/arg/message/different-server", {
 	overview:
 		"The message you linked is on a different server. Please link a message from this server.",
-	detail:
-		"The message you linked is on a different server. Please link a message from this server.",
+	detail: "The message you linked is on a different server. Please link a message from this server.",
 	mainPath: "/arg/message",
 });

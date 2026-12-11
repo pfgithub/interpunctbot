@@ -36,18 +36,18 @@ Status: **done**. Full suite 263/263 green, 3 consecutive runs after a clean
 
 - **Test harness changed** (`tests/harness/fake-discord.ts`, `bot.ts`). All are
   "behave like real Discord" fixes needed by discord.js 14.28:
-  - MESSAGE_CREATE gateway events carry `channel_type` (discord.js needs it for
-    uncached DM channels — DMs silently stopped working in tests without it);
-  - roles carry `colors: { primary_color, … }` (`displayHexColor` throws without it);
-  - `%40original` / `%40me` in paths are accepted (@discordjs/rest 2 encodes `@`);
-  - gateway echoes of REST actions (`dispatchSoon`) are flushed before any later
-    dispatch, so the event stream stays in creation order. Without this,
-    discord.js 14.28 regresses `channel.lastMessageId` to the bot's own message
-    and `Info.shouldAlert()` changes;
-  - `startBot` waits for `Slash commands up to date!` after `Ready`;
-  - `redact()` normalizes `embed/avatars/N.png` (default avatar of `#0` users is
-    now `(id >> 22) % 6`, i.e. random per run).
-  - New `TEST_PG_URL=postgres://… npm test` runs the suite on Postgres (see below).
+    - MESSAGE_CREATE gateway events carry `channel_type` (discord.js needs it for
+      uncached DM channels — DMs silently stopped working in tests without it);
+    - roles carry `colors: { primary_color, … }` (`displayHexColor` throws without it);
+    - `%40original` / `%40me` in paths are accepted (@discordjs/rest 2 encodes `@`);
+    - gateway echoes of REST actions (`dispatchSoon`) are flushed before any later
+      dispatch, so the event stream stays in creation order. Without this,
+      discord.js 14.28 regresses `channel.lastMessageId` to the bot's own message
+      and `Info.shouldAlert()` changes;
+    - `startBot` waits for `Slash commands up to date!` after `Ready`;
+    - `redact()` normalizes `embed/avatars/N.png` (default avatar of `#0` users is
+      now `(id >> 22) % 6`, i.e. random per run).
+    - New `TEST_PG_URL=postgres://… npm test` runs the suite on Postgres (see below).
 - **Test changes**: intents snapshot now lists the current names
   (`GuildModeration`, `GuildExpressions`) — same bits; ticket `setTopic` no
   longer re-sends the unchanged name; `/spoiler` "KNOWN BUG: a file the upload

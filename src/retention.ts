@@ -13,12 +13,18 @@ async function purgeOldGames(now = Date.now()): Promise<number> {
 	const cutoff = now - GAME_RETENTION_MS;
 	let total = 0;
 	for (;;) {
-		const deleted: number = await globalKnex!("games").whereIn("id",
-			globalKnex!("games").select("id").where("last_used", "<", cutoff).limit(PURGE_BATCH_SIZE),
-		).del();
+		const deleted: number = await globalKnex!("games")
+			.whereIn(
+				"id",
+				globalKnex!("games")
+					.select("id")
+					.where("last_used", "<", cutoff)
+					.limit(PURGE_BATCH_SIZE),
+			)
+			.del();
 		total += deleted;
 		if (deleted < PURGE_BATCH_SIZE) return total;
-		await new Promise(r => setTimeout(r, 100)); // let other queries in between batches
+		await new Promise((r) => setTimeout(r, 100)); // let other queries in between batches
 	}
 }
 
@@ -27,9 +33,14 @@ let purgeTimer: NodeJS.Timeout | undefined;
 export function startGameRetention(): void {
 	if (purgeTimer) return;
 	const purge = () => {
-		purgeOldGames().then(n => {
-			if (n > 0) log.info(`[games] purged ${n} games unused for 90 days`);
-		}).catch(e => log.error("[games] failed to purge old games", {err: e}));
+		purgeOldGames()
+			.then((n) => {
+				if (n > 0)
+					log.info(`[games] purged ${n} games unused for 90 days`);
+			})
+			.catch((e) =>
+				log.error("[games] failed to purge old games", { err: e }),
+			);
 	};
 	purge();
 	purgeTimer = setInterval(purge, PURGE_INTERVAL_MS);

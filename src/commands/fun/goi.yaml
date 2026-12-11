@@ -230,17 +230,14 @@ levels:
             {sky  }{bgtree}{player}{tree}
             {ocean}{sand  }{sand  }{sand}
         left:
-            - msg:
-                  "*You pogo into the water and die. You are back at the
+            - msg: "*You pogo into the water and die. You are back at the
                   beginning*"
         up:
             - msg: "*You pogo up and fall back down*"
         right:
-            - msg:
-                  "*You try to reach the first branch of the tree but fall back
+            - msg: "*You try to reach the first branch of the tree but fall back
                   down*"
-            - msg:
-                  "*You make it up to the first branch of the tree, but fall
+            - msg: "*You make it up to the first branch of the tree, but fall
                   down*"
             - msg: "*You pull yourself up over the tree*"
               goto: rock
@@ -321,18 +318,15 @@ levels:
         up:
             - "*You pogo up but miss the house*"
             - "*You pogo up and grab the house but fall back down to the log*"
-            - msg:
-                  "*You pogo up and try to grab the house but you push yourself
+            - msg: "*You pogo up and try to grab the house but you push yourself
                   down to the basin*"
               goto: basin
               chance: 0.1
-            - msg:
-                  "*You pogo up, grab the house and pull yourself onto the
+            - msg: "*You pogo up, grab the house and pull yourself onto the
                   house*"
               goto: vanrock
               chance: 1
-            - msg:
-                  "*You pogo up and try to grab the house but you accidentally
+            - msg: "*You pogo up and try to grab the house but you accidentally
                   fling yourself back to the rock*"
               goto: rock
               chance: 0.01
@@ -360,13 +354,11 @@ levels:
             - msg: "*You grab the rock and pull yourself up*"
               goto: tube
               chance: 2
-            - msg:
-                  "*You grab the rock and pull yourself up to the tube with
+            - msg: "*You grab the rock and pull yourself up to the tube with
                   great force*"
               goto: barrels
               chance: 0.2
-            - msg:
-                  "*You try grabbing the rock but accidentally fling yourself
+            - msg: "*You try grabbing the rock but accidentally fling yourself
                   back down to the log*"
               goto: house
               chance: 0.2
@@ -393,8 +385,7 @@ levels:
         up:
             - "*You try grabbing the tube but you fail*"
             - "*You grab the tube but fall back down to the van*"
-            - msg:
-                  "*You try grabbing the tube but accidentally push yourself
+            - msg: "*You try grabbing the tube but accidentally push yourself
                   back down to the house*"
               goto: vanrock
               chance: 0.2
@@ -433,21 +424,17 @@ levels:
             - msg: "*You grab the barrels and pull yourself up*"
               goto: barrelsII
               chance: 0.8
-            - msg:
-                  "*You try grabbing the barrels but fall back down to the van*"
+            - msg: "*You try grabbing the barrels but fall back down to the van*"
               goto: tube
               chance: 0.2
-            - msg:
-                  "*You try grabbing the barrels but fall back down to the
+            - msg: "*You try grabbing the barrels but fall back down to the
                   house*"
               goto: vanrock
               chance: 0.2
-            - msg:
-                  "*You try grabbing the barrels but fall back down to the log*"
+            - msg: "*You try grabbing the barrels but fall back down to the log*"
               goto: house
               chance: 0.2
-            - msg:
-                  "*You try grabbing the barrels but accidentally push yourself
+            - msg: "*You try grabbing the barrels but accidentally push yourself
                   down to the left with great force*"
               goto: basin
               chance: 0.4
@@ -533,8 +520,7 @@ levels:
             - msg: "*You pogo up and grab the rock*"
               goto: chimneygrider
               chance: 0.7
-            - msg:
-                  "*You pogo up and try grabbing the rock but fall back to the
+            - msg: "*You pogo up and try grabbing the rock but fall back to the
                   right*"
               goto: chimneystart
               chance: 0.1
@@ -575,13 +561,11 @@ levels:
         up:
             - msg: "*You try to climb up the chimney but fail.*"
               chance: 80
-            - msg:
-                  "*You climb up the chimney but accidentally jump off to the
+            - msg: "*You climb up the chimney but accidentally jump off to the
                   left.*"
               goto: basin
               chance: 5
-            - msg:
-                  "*You climb up the chimney but accidentally jump off to the
+            - msg: "*You climb up the chimney but accidentally jump off to the
                   left.*"
               goto: chimneygrider
               chance: 5
@@ -609,8 +593,7 @@ levels:
               chance: 90
             - msg: "*You jump up but miss the rock.*"
               chance: 5
-            - msg:
-                  "*You jump up but miss the rock and fall back down to the
+            - msg: "*You jump up but miss the rock and fall back down to the
                   bottom of the chimney.*"
               goto: chimney
               chance: 5
@@ -653,7 +636,8 @@ levels:
             - msg: "*You grab the electricity box and pull yourself onto it.*"
               goto: constructionbox
               chance: 80
-            - msg: "You grab the electricity box and pull yourself onto the [INSERT THING NAME HERE]"
+            - msg: "You grab the electricity box and pull yourself onto the
+                  [INSERT THING NAME HERE]"
               goto: construction2
               chance: 5
         right:
@@ -680,7 +664,8 @@ levels:
         up:
             - msg: "*You try to grab the support bracket but fail.*"
               chance: 60
-            - msg: "*You try to grab the support bracket but fall off the electricity box.*"
+            - msg: "*You try to grab the support bracket but fall off the
+                  electricity box.*"
               goto: constructionsite
               chance: 10
             - msg: "*You grab the support bracket and pull yourself onto it.*"
@@ -712,19 +697,22 @@ levels:
             - msg: "*You pogo to the left and fall down the chimney.*"
               goto: chimney
               chance: 5
-            - msg: "*You pogo to the left and fall down from chimney back to the basin.*"
+            - msg: "*You pogo to the left and fall down from chimney back to the
+                  basin.*"
               goto: basin
               chance: 5
         up:
             - msg: "*You try to grab the rock but fail.*"
               chance: 5
-            - msg: "*You try to grab the rock but fall back to the bottom of construction.*"
+            - msg: "*You try to grab the rock but fall back to the bottom of
+                  construction.*"
               goto: constructionsite
               chance: 35
             - msg: "*You grab the rock and pull yourself up.*"
               goto: construction3
               chance: 40
-            - msg: "*You grab the rock and pull yourself up to the top of construction.*"
+            - msg: "*You grab the rock and pull yourself up to the top of
+                  construction.*"
               goto: constructiontop
               chance: 15
         right:
@@ -749,7 +737,9 @@ levels:
             - msg: "*You pogo to the left and fall to the top of chimney.*"
               goto: chimneytop
               chance: 5
-            - msg: "*You pogo to the left and fall to the left of chimney back to the basin.*"
+            - msg:
+                  "*You pogo to the left and fall to the left of chimney back to
+                  the basin.*"
               goto: basin
               chance: 10
             - msg: "*You pogo to the left and fall down to chimney.*"
@@ -761,7 +751,8 @@ levels:
             - msg: "*You grab the top of construction and pull yourself up.*"
               goto: constructiontop
               chance: 90
-            - msg: "*You try to grab the top of construction but fall to the bottom of construction.*"
+            - msg: "*You try to grab the top of construction but fall to the
+                  bottom of construction.*"
               goto: constructionsite
               chance: 5
         right:
@@ -777,7 +768,8 @@ levels:
             - msg: "*You grab the rail and go to the other side.*"
               goto: slidehouse
               chance: 80
-            - msg: "*You miss the rail and fall down to the bottom of construction.*"
+            - msg: "*You miss the rail and fall down to the bottom of
+                  construction.*"
               goto: constructionsite
               chance: 10
             - msg: "*You grab the rail but fall when you reach the other side.*"
@@ -818,10 +810,12 @@ levels:
             - msg: "*You go left to the other side.*"
               goto: slide1
               chance: 36
-            - msg: "*You try to go to the left but fall off from the ladder back to chimney.*"
+            - msg: "*You try to go to the left but fall off from the ladder back
+                  to chimney.*"
               goto: chimneygrider
               chance: 10
-            - msg: "*You try to go to the left but fall off from the ladder back to the van.*"
+            - msg: "*You try to go to the left but fall off from the ladder back
+                  to the van.*"
               goto: vanrock
               chance: 4
         up:
@@ -866,10 +860,12 @@ levels:
             - msg: "*You climb onto the umbrella.*"
               goto: slideumbrella
               chance: 35
-            - msg: "*You try to climb onto the umbrella but accidentally push yourself to the ladder.*"
+            - msg: "*You try to climb onto the umbrella but accidentally push
+                  yourself to the ladder.*"
               goto: ladder
               chance: 5
-            - msg: "*You try to climb onto the umbrella but push yourself to the right all the way to the chimney.*"
+            - msg: "*You try to climb onto the umbrella but push yourself to the
+                  right all the way to the chimney.*"
               goto: chimneygrider
               chance: 5
         right:
@@ -879,7 +875,8 @@ levels:
             - msg: "*You try to go to the barbeque but fall to the ladder.*"
               goto: ladder
               chance: 35
-            - msg: "*You try to go to the barbeque but miss and fall to the chimney.*"
+            - msg: "*You try to go to the barbeque but miss and fall to the
+                  chimney.*"
               goto: chimneygrider
               chance: 15
     slideumbrella:
@@ -902,7 +899,9 @@ levels:
             - msg: "*You try to climb onto the rake but fall off to the ladder.*"
               goto: ladder
               chance: 5
-            - msg: "*You try to climb onto the rake but fall to the right all the way to chimney.*"
+            - msg:
+                  "*You try to climb onto the rake but fall to the right all the
+                  way to chimney.*"
               goto: chimneygrider
               chance: 5
         right:
@@ -915,7 +914,8 @@ levels:
             - msg: "*You try to go back to the barbeque but fall to the ladder.*"
               goto: ladder
               chance: 20
-            - msg: "*You try to go back to the barbeque but fall off the ladder to chimney.*"
+            - msg: "*You try to go back to the barbeque but fall off the ladder
+                  to chimney.*"
               goto: chimneygrider
               chance: 5
     sliderake:
@@ -935,10 +935,12 @@ levels:
             - msg: "*You try to climb onto the slide but fall back down.*"
               goto: slide1
               chance: 10
-            - msg: "*You try to climb onto the slide but fall down to the ladder.*"
+            - msg: "*You try to climb onto the slide but fall down to the
+                  ladder.*"
               goto: ladder
               chance: 3
-            - msg: "*You pull yourself from the slide to the boxes with great force.*"
+            - msg: "*You pull yourself from the slide to the boxes with great
+                  force.*"
               goto: boxes
               chance: 2
         right:
@@ -965,7 +967,8 @@ levels:
               chance: 75
             - msg: "*You try to climb onto the boxes but fall back to the slide.*"
               chance: 15
-            - msg: "*You try to climb onto the boxes but fall back down to the bottom.*"
+            - msg: "*You try to climb onto the boxes but fall back down to the
+                  bottom.*"
               goto: slide1
               chance: 10
         right:
@@ -975,7 +978,8 @@ levels:
             - msg: "*You go back to the barbeque.*"
               goto: barbeque
               chance: 40
-            - msg: "*You try to go back to the barbeque but fall down to the ladder.*"
+            - msg: "*You try to go back to the barbeque but fall down to the
+                  ladder.*"
               goto: ladder
               chance: 10
     boxestop:
@@ -1007,7 +1011,8 @@ levels:
             {skybox   }{player   }{skyblue      }{stairs1}
             {boxesbottom1}{boxesbottom2}{skyblue}{skyblue}
         left:
-            - msg: "*You try to go back up to the other boxes but fall back down to the barbeque.*"
+            - msg: "*You try to go back up to the other boxes but fall back down
+                  to the barbeque.*"
               goto: barbeque
               chance: 85
             - msg: "*You go back to the other boxes.*"
@@ -1016,7 +1021,8 @@ levels:
         up:
             - "*You hit your head on the ceiling.*"
         right:
-            - msg: "*You try to climb up the stairs but fall back down to the house.*"
+            - msg: "*You try to climb up the stairs but fall back down to the
+                  house.*"
               goto: slidehouse
               chance: 60
             - msg: "*You climb up the stairs.*"
@@ -1029,23 +1035,24 @@ levels:
             {stairswall3}{skyblue}{player      }{stairs4}
             {stairswall3}{skyblue}{stairschair2}{stairs3}
         left:
-          - msg: "*You go back down the stairs to the boxes.*"
-            goto: boxesbottom
-            chance: 35
-          - msg: "*You try to go back down to the boxes but fall back down to the house.*"
-            goto: slidehouse
-            chance: 65
+            - msg: "*You go back down the stairs to the boxes.*"
+              goto: boxesbottom
+              chance: 35
+            - msg: "*You try to go back down to the boxes but fall back down to
+                  the house.*"
+              goto: slidehouse
+              chance: 65
         up:
-          - msg: "*You try to climb up to the couch but fall back down.*"
-            chance: 65
-          - msg: "*You climb up to the couches.*"
-            goto: furnicouch
-            chance: 20
-          - msg: "*You try to climb to the couch but fall down the stairs.*"
-            goto: slidehouse
-            chance: 15
+            - msg: "*You try to climb up to the couch but fall back down.*"
+              chance: 65
+            - msg: "*You climb up to the couches.*"
+              goto: furnicouch
+              chance: 20
+            - msg: "*You try to climb to the couch but fall down the stairs.*"
+              goto: slidehouse
+              chance: 15
         right:
-          - "*You hit the stairs.*"
+            - "*You hit the stairs.*"
     furnicouch:
         text: |
             {furnibg9   }{skyblue}{skyblue    }{furnibg6}
@@ -1053,40 +1060,48 @@ levels:
             {furnibg7   }{skyblue}{player    }{furnibg10}
             {stairswall3}{skyblue}{furnicouch1}{furnibg5}
         left:
-          - msg: "*You go back down the stairs to the boxes.*"
-            goto: boxesbottom
-            chance: 25
-          - msg: "*You try to go back down to the camera but fall to the chair.*"
-            goto: furnichair
-            chance: 45
-          - msg: "*You try to get back down to the chair and fall down the stairs.*"
-            goto: slidehouse
-            chance: 30
+            - msg: "*You go back down the stairs to the boxes.*"
+              goto: boxesbottom
+              chance: 25
+            - msg: "*You try to go back down to the camera but fall to the
+                  chair.*"
+              goto: furnichair
+              chance: 45
+            - msg: "*You try to get back down to the chair and fall down the
+                  stairs.*"
+              goto: slidehouse
+              chance: 30
         up:
-          - msg: "*You grab the chair and pull yourself up to the toilet.*"
-            goto: furnitoilet
-            chance: 15
-          - msg: "*You grab the chair and slip and fall to the chair*"
-            goto: furnichair
-            chance: 25
-          - msg: "*You pogo up from the couch and fling yourself all the way down the stairs.*"
-            goto: furnihouse
-            chance: 20
-          - msg: "*You pogo up and fail to grip anything and land back on the couch.*"
-            chance: 10
-          - msg: "*You pull up and fail to grab the toilet and bounce back to the couch.*"
-            chance: 30
+            - msg: "*You grab the chair and pull yourself up to the toilet.*"
+              goto: furnitoilet
+              chance: 15
+            - msg: "*You grab the chair and slip and fall to the chair*"
+              goto: furnichair
+              chance: 25
+            - msg: "*You pogo up from the couch and fling yourself all the way
+                  down the stairs.*"
+              goto: furnihouse
+              chance: 20
+            - msg: "*You pogo up and fail to grip anything and land back on the
+                  couch.*"
+              chance: 10
+            - msg: "*You pull up and fail to grab the toilet and bounce back to
+                  the couch.*"
+              chance: 30
         right:
-          - msg: "*You smack your hammer into the couch wall and pull yourself back up to the couch.*"
-            chance: 48
-          - msg: "*You bounce off the wall and land back on the couch.*"
-            chance: 38
-          - msg: "*You bounce off the wall and slip off the couch landing on the chair below.*"
-            goto: furnichair
-            chance: 10
-          - msg: "*You bounce off the wall and fall all the way down the stairs.*"
-            goto: slidehouse
-            chance: 4
+            - msg: "*You smack your hammer into the couch wall and pull yourself
+                  back up to the couch.*"
+              chance: 48
+            - msg: "*You bounce off the wall and land back on the couch.*"
+              chance: 38
+            - msg: "*You bounce off the wall and slip off the couch landing on
+                  the chair below.*"
+              goto: furnichair
+              chance: 10
+            - msg: "*You bounce off the wall and fall all the way down the
+                  stairs.*"
+              goto: slidehouse
+              chance: 4
     furnitoilet:
         text: |
             {furnibg15}{diopainting}{skyorange  }{furnibg19}
@@ -1094,52 +1109,69 @@ levels:
             {furnibg13}{furniwindow}{furnitoilet}{furnibg17}
             {furnibg12}{skyorange  }{furnibg11  }{furnibg16}
         left:
-          - msg: "*You jump the whole way down furniture.*"
-            goto: slidehouse
-            chance: 10
-          - msg: "*You jump down to the chair and slip down to the couch.*"
-            goto: furnicouch
-            chance: 30
-          - msg: "*You push off to the left furniture wall and bounce onto the couch.*"
-            goto: furnicouch
-            chance: 30
-          - msg: "*You push off to the left and fall down to the chair below the couch.*"
-            goto: furnichair
-            chance: 30
+            - msg: "*You jump the whole way down furniture.*"
+              goto: slidehouse
+              chance: 10
+            - msg: "*You jump down to the chair and slip down to the couch.*"
+              goto: furnicouch
+              chance: 30
+            - msg: "*You push off to the left furniture wall and bounce onto the
+                  couch.*"
+              goto: furnicouch
+              chance: 30
+            - msg: "*You push off to the left and fall down to the chair below
+                  the couch.*"
+              goto: furnichair
+              chance: 30
         up:
-          - msg: "*You pogo up and fail to grip the top cabinet and fall back to the toilet.*"
-            chance: 30
-          - msg: "*You pogo up, fail to grab anything, and land safely back on the toilet.*"
-            chance: 18
-          - msg: "*You pogo up and slip off the cabinet and fall down, saving yourself at the couch.*"
-            goto: furnicouch
-            chance: 15
-          - msg: "*You pogo up and swing your hammer the wrong way, bouncing off the right wall and falling down to the chair.*"
-            goto: furnichair
-            chance: 10
-          - msg: "*You pogo up to the cabinet, grab the lamp above and pull yourself up.*"
-            goto: furnitop
-            chance: 25
-          - msg: "*You slam up to the cabinet, pull up on the chair, and make an outstanding pull on the ceiling chair landing you all the way past the top of furniture.*"
-            goto: orange1
-            chance: 2
-        right: 
-          - msg: "*You pogo to the right and hit the wall and land back on the toilet.*"
-            chance: 50
-          #- msg: "*You pull up on the right wall and find yourself in a crevice on the right wall"
-          #  goto: furniwallledge
-          #  chance: 10
-          - msg: "*You push to the right and bounce off the right wall but pull yourself back up to the toilet.*"
-            chance: 30
-          - msg: "*You pogo up to the right and bounce off the wall falling down to the couch.*"
-            goto: furnicouch
-            chance: 10
-          - msg: "*You pogo up to the right and bounce off the wall falling down the whole of furniture but pushing off the wall and landing on the bottom chair.*"
-            goto: furnichair
-            chance: 5
-          - msg: "*You pogo up to the right and bounce off the wall falling all the way down furniture leaving you at the house.*"
-            goto: slidehouse
-            chance: 5
+            - msg: "*You pogo up and fail to grip the top cabinet and fall back
+                  to the toilet.*"
+              chance: 30
+            - msg: "*You pogo up, fail to grab anything, and land safely back on
+                  the toilet.*"
+              chance: 18
+            - msg: "*You pogo up and slip off the cabinet and fall down, saving
+                  yourself at the couch.*"
+              goto: furnicouch
+              chance: 15
+            - msg: "*You pogo up and swing your hammer the wrong way, bouncing
+                  off the right wall and falling down to the chair.*"
+              goto: furnichair
+              chance: 10
+            - msg: "*You pogo up to the cabinet, grab the lamp above and pull
+                  yourself up.*"
+              goto: furnitop
+              chance: 25
+            - msg: "*You slam up to the cabinet, pull up on the chair, and make
+                  an outstanding pull on the ceiling chair landing you all the
+                  way past the top of furniture.*"
+              goto: orange1
+              chance: 2
+        right:
+            - msg: "*You pogo to the right and hit the wall and land back on the
+                  toilet.*"
+              chance: 50
+            #- msg: "*You pull up on the right wall and find yourself in a crevice on the right wall"
+            #  goto: furniwallledge
+            #  chance: 10
+            - msg:
+                  "*You push to the right and bounce off the right wall but pull
+                  yourself back up to the toilet.*"
+              chance: 30
+            - msg: "*You pogo up to the right and bounce off the wall falling
+                  down to the couch.*"
+              goto: furnicouch
+              chance: 10
+            - msg: "*You pogo up to the right and bounce off the wall falling
+                  down the whole of furniture but pushing off the wall and
+                  landing on the bottom chair.*"
+              goto: furnichair
+              chance: 5
+            - msg:
+                  "*You pogo up to the right and bounce off the wall falling all
+                  the way down furniture leaving you at the house.*"
+              goto: slidehouse
+              chance: 5
     furnitop:
         text: |
             {orangerockbg}{furnitoprock}{furnibg23}{furnibg22}
@@ -1147,45 +1179,55 @@ levels:
             {skyorange   }{skyorange}{player     }{furnichair}
             {furnicouch3 }{furnihole}{furnibg20   }{furnibg21}
         left:
-          - msg: "*You push yourself straight left leaping over the gap.*"
-            goto: orange1
-            chance: 40
-          - msg: "*You drop into the gap but pull yourself up and over the couch and to the orange table.*"
-            goto: orange1
-            chance: 30
-          #- msg: "*You fall into the gap landing you in a peculiar place below the top of furniture.*"
-          # goto: lampjump
-          # chance: 20
+            - msg: "*You push yourself straight left leaping over the gap.*"
+              goto: orange1
+              chance: 40
+            - msg: "*You drop into the gap but pull yourself up and over the
+                  couch and to the orange table.*"
+              goto: orange1
+              chance: 30
+            #- msg: "*You fall into the gap landing you in a peculiar place below the top of furniture.*"
+            # goto: lampjump
+            # chance: 20
 
-          # Placeholder fall:
-          - msg: "*You fall into the gap and slip further down to the boxes.*"
-            goto: boxestop
-            chance: 20
-          - msg: "*You drop into the gap but push yourself back to where you were.*"
-            chance: 10
+            # Placeholder fall:
+            - msg: "*You fall into the gap and slip further down to the boxes.*"
+              goto: boxestop
+              chance: 20
+            - msg: "*You drop into the gap but push yourself back to where you
+                  were.*"
+              chance: 10
         up:
-          #- msg: "*You pogo up and hit your head on a rock. Hurt and in the midst of the air, you panic and lose your sense of direction and fall down the gap.*"
-          #  goto: lampjump
-          #  chance: 20
-          - msg: "*You angled your hammer a little further to the left than you would have liked, and thread the needle straight through the gap and find yourself back at the boxes.*"
-            goto: boxestop
-            chance: 20
-          - msg: "*You pogo straight up and land back where you were.*"
-            chance: 30
-          - msg: "*You pogo up and land a little higher than you were before.*"
-            goto: furnitop2
-            chance: 30
-        right: 
-          - msg: "*You push yourself to the right and get stuck.  Frustrated, you give up on your dreams of going back to before you played this game.*"
-            chance: 40
-            # Remember to separate this one below into two separate chances for falling to lampjump and boxestop
-          - msg: "*You push yourself to the right and instead of acheiving your desired position, you clumsily fall down the hole.*"
-            goto: boxestop
-            chance: 30
-            # Remember to make another one below this for pulling yourself too far to the right and getting to the middle of the top of furni.
-          - msg: "*You push yourself up to the right and achieve your dream position.*"
-            goto: furnitop2
-            chance: 30
+            #- msg: "*You pogo up and hit your head on a rock. Hurt and in the midst of the air, you panic and lose your sense of direction and fall down the gap.*"
+            #  goto: lampjump
+            #  chance: 20
+            - msg:
+                  "*You angled your hammer a little further to the left than you
+                  would have liked, and thread the needle straight through the
+                  gap and find yourself back at the boxes.*"
+              goto: boxestop
+              chance: 20
+            - msg: "*You pogo straight up and land back where you were.*"
+              chance: 30
+            - msg: "*You pogo up and land a little higher than you were before.*"
+              goto: furnitop2
+              chance: 30
+        right:
+            - msg: "*You push yourself to the right and get stuck.  Frustrated,
+                  you give up on your dreams of going back to before you played
+                  this game.*"
+              chance: 40
+              # Remember to separate this one below into two separate chances for falling to lampjump and boxestop
+            - msg:
+                  "*You push yourself to the right and instead of acheiving your
+                  desired position, you clumsily fall down the hole.*"
+              goto: boxestop
+              chance: 30
+              # Remember to make another one below this for pulling yourself too far to the right and getting to the middle of the top of furni.
+            - msg: "*You push yourself up to the right and achieve your dream
+                  position.*"
+              goto: furnitop2
+              chance: 30
     furnitop2:
         text: |
             {orangerockbg}{furnitoprock}{furnibg23}{furnibg22}
@@ -1193,134 +1235,182 @@ levels:
             {skyorange   }{skyorange}{player     }{furnichair}
             {furnicouch3 }{furnihole}{furnibg20   }{furnibg21}
         left:
-          - msg: "*You push yourself straight left leaping over the gap.*"
-            goto: orange1
-            chance: 50
-          - msg: "*You- less gracefully than you had hoped- drop onto the couch and pull yourself to the orange table.*"
-            goto: orange1
-            chance: 20
-          - msg: "*You smoothly transition onto the couch and pull yourself over to the orange table.*"
-            goto: orange1
-            chance: 15
-          #- msg: "*You fall into the gap landing you in a peculiar place below the top of furniture.*"
-          # goto: lampjump
-          # chance: 20
+            - msg: "*You push yourself straight left leaping over the gap.*"
+              goto: orange1
+              chance: 50
+            - msg:
+                  "*You- less gracefully than you had hoped- drop onto the couch
+                  and pull yourself to the orange table.*"
+              goto: orange1
+              chance: 20
+            - msg: "*You smoothly transition onto the couch and pull yourself
+                  over to the orange table.*"
+              goto: orange1
+              chance: 15
+            #- msg: "*You fall into the gap landing you in a peculiar place below the top of furniture.*"
+            # goto: lampjump
+            # chance: 20
 
-          # Placeholder fall:
-          - msg: "*You fall into the gap and slip further down to the boxes.*"
-            goto: boxestop
-            chance: 5
-          - msg: "*You drop into the gap but push yourself back to where you were.*"
-            chance: 10
+            # Placeholder fall:
+            - msg: "*You fall into the gap and slip further down to the boxes.*"
+              goto: boxestop
+              chance: 5
+            - msg: "*You drop into the gap but push yourself back to where you
+                  were.*"
+              chance: 10
         up:
-          #- msg: "*You pogo up and hit your head on a rock. Hurt and in the midst of the air, you panic and lose your sense of direction and fall down the gap.*"
-          #  goto: lampjump
-          #  chance: 20
-          - msg: "*You angled your hammer a little straighter than you tried to have, and almost fell through the gap, but luckily, you saved yourself.*"
-            goto: furnitop
-            chance: 10
-          - msg: "*You pogo up and mistakenly land back where you were before you put in the work and the hours.*"
-            goto: furnitop
-            chance: 30
-          - msg: "*You pogo up and land back where you just were.*"
-            goto: furnitop
-            chance: 10
-        right: 
-          - msg: "*You push yourself to the right and get stuck.  Frustrated, you give up on your dreams of going back to before you played this game, but not before losing your spot of unquestionable success.*"
-            goto: furnitop
-            chance: 60
-            # Remember to make another one below this for pulling yourself not quite as far to the right and getting to the middle of the top of furni.
-          - msg: "*You go right, back to where you were.*"
-            goto: furnitoilet
-            chance: 40
+            #- msg: "*You pogo up and hit your head on a rock. Hurt and in the midst of the air, you panic and lose your sense of direction and fall down the gap.*"
+            #  goto: lampjump
+            #  chance: 20
+            - msg:
+                  "*You angled your hammer a little straighter than you tried to
+                  have, and almost fell through the gap, but luckily, you saved
+                  yourself.*"
+              goto: furnitop
+              chance: 10
+            - msg: "*You pogo up and mistakenly land back where you were before
+                  you put in the work and the hours.*"
+              goto: furnitop
+              chance: 30
+            - msg: "*You pogo up and land back where you just were.*"
+              goto: furnitop
+              chance: 10
+        right:
+            - msg: "*You push yourself to the right and get stuck.  Frustrated,
+                  you give up on your dreams of going back to before you played
+                  this game, but not before losing your spot of unquestionable
+                  success.*"
+              goto: furnitop
+              chance: 60
+              # Remember to make another one below this for pulling yourself not quite as far to the right and getting to the middle of the top of furni.
+            - msg: "*You go right, back to where you were.*"
+              goto: furnitoilet
+              chance: 40
     orange1:
         text: |
             {skyorange}{orangerock1}{orangerockbg}{furnitoprock}
             {skyorange}{skyorange      }{skyorange}{skyorange  }
             {skyorange}{orangetable    }{player   }{skyorange  }
             {skyorange}{orangetablerock}{couchrock}{furnicouch3}
-        left: 
-          - msg: "*You pull up gently onto the orange table.*"
-            goto: orangetable
-            chance: 70
-          - msg: "*You attempt to pull yourself onto the orange table, but get trolled by the orange.*"
-            chance: 10
-          - msg: "*You try to pull yourself onto the orange table, and midjudged the orange and fell down to the slide.*"
-            goto: slidetop
-            chance: 5
-          - msg: "*You try to pull yourself onto the orange table, and midjudged the orange and fell down to the boxes.*"
-            goto: boxestop
-            chance: 10
-          - msg: "*You try to pull yourself onto the orange table, and were a little too aggressive and uncalculated in your actions, now paying the ultimate price.*"
-            goto: tree
-            chance: 5
+        left:
+            - msg: "*You pull up gently onto the orange table.*"
+              goto: orangetable
+              chance: 70
+            - msg: "*You attempt to pull yourself onto the orange table, but get
+                  trolled by the orange.*"
+              chance: 10
+            - msg: "*You try to pull yourself onto the orange table, and
+                  midjudged the orange and fell down to the slide.*"
+              goto: slidetop
+              chance: 5
+            - msg: "*You try to pull yourself onto the orange table, and
+                  midjudged the orange and fell down to the boxes.*"
+              goto: boxestop
+              chance: 10
+            - msg: "*You try to pull yourself onto the orange table, and were a
+                  little too aggressive and uncalculated in your actions, now
+                  paying the ultimate price.*"
+              goto: tree
+              chance: 5
         up:
-          - msg: "*You pogo up- too scared to try anything- and land back safely where you were.*"
-            chance: 50
-          - msg: "*You pogo up and hit your head on the ceiling and conveniently land on the orange table.*"
-            goto: orangetable
-            chance: 20
-          - msg: "*You make a bold move, attempting to skip the frightening orange and it's table, and grab the top rock directly.  But fling yourself all the way to the beginning of the game.*"
-            goto: tree
-            chance: 6
-          - msg: "*You pogo up and swing your hammer onto the table, displacing the orange and slowly lowering yourself onto the table.*"
-            goto: orangetable
-            chance: 14
-          - msg: "*You pogo up and swing your hammer onto the table, slipping on the orange, panicking, and flinging yourself off the mountain.*"
-            goto: tree
-            chance: 4
-          - msg: "*You pogo up and slap your hammer onto the table, slipping on the orange, panicking, and flinging yourself down to the boxes.*"
-            goto: boxestop
-            chance: 3
-          - msg: "*You pogo up and swing your hammer onto the table, slipping on the orange, panicking, and flinging yourself down to the slide.*"
-            goto: boxestop
-            chance: 3
+            - msg: "*You pogo up- too scared to try anything- and land back
+                  safely where you were.*"
+              chance: 50
+            - msg: "*You pogo up and hit your head on the ceiling and
+                  conveniently land on the orange table.*"
+              goto: orangetable
+              chance: 20
+            - msg: "*You make a bold move, attempting to skip the frightening
+                  orange and it's table, and grab the top rock directly.  But
+                  fling yourself all the way to the beginning of the game.*"
+              goto: tree
+              chance: 6
+            - msg:
+                  "*You pogo up and swing your hammer onto the table, displacing
+                  the orange and slowly lowering yourself onto the table.*"
+              goto: orangetable
+              chance: 14
+            - msg: "*You pogo up and swing your hammer onto the table, slipping
+                  on the orange, panicking, and flinging yourself off the
+                  mountain.*"
+              goto: tree
+              chance: 4
+            - msg:
+                  "*You pogo up and slap your hammer onto the table, slipping on
+                  the orange, panicking, and flinging yourself down to the
+                  boxes.*"
+              goto: boxestop
+              chance: 3
+            - msg: "*You pogo up and swing your hammer onto the table, slipping
+                  on the orange, panicking, and flinging yourself down to the
+                  slide.*"
+              goto: boxestop
+              chance: 3
     orangetable:
         text: |
             {skyorange}{orangerock1}{orangerockbg}{furnitoprock}
             {skyorange}{player         }{skyorange}{skyorange  }
             {skyorange}{orangetable    }{skyorange}{skyorange  }
             {skyorange}{orangetablerock}{couchrock}{furnicouch3}
-        left: 
-          - msg: "*You try to look down into the abyss, but see nothing.*"
-            chance: 40
-          - msg: "*You lower yourself slowly into the void, and slip, but save yourself.*"
-            goto: orange1
-            chance: 20
-          - msg: "*You lower yourself slowly into the void, staring your worst nightmares in the face, and slip, landing yourself back at the boxes.*"
-            goto: boxestop
-            chance: 20
-          - msg: "*You lower yourself foolishly into the abyss, attempting to peer into the worst case scenario, and slip, landing yourself back at the boxes.*"
-            goto: boxestop
-            chance: 18
-          - msg: "*You jump knowingly into deaths warm embrace, laughing all the way down as you land at the beginning of the game.*"
-            goto: boxestop
-            chance: 2
+        left:
+            - msg: "*You try to look down into the abyss, but see nothing.*"
+              chance: 40
+            - msg: "*You lower yourself slowly into the void, and slip, but save
+                  yourself.*"
+              goto: orange1
+              chance: 20
+            - msg: "*You lower yourself slowly into the void, staring your worst
+                  nightmares in the face, and slip, landing yourself back at the
+                  boxes.*"
+              goto: boxestop
+              chance: 20
+            - msg: "*You lower yourself foolishly into the abyss, attempting to
+                  peer into the worst case scenario, and slip, landing yourself
+                  back at the boxes.*"
+              goto: boxestop
+              chance: 18
+            - msg: "*You jump knowingly into deaths warm embrace, laughing all
+                  the way down as you land at the beginning of the game.*"
+              goto: boxestop
+              chance: 2
         up:
-          - msg: "*You pogo up and hit your head on the rock, shifting your position a little on the table.*"
-            chance: 30
-          - msg: "*You pogo up and hit your head on the tip of the rock, falling down to the edge of the ground but grabbing the rock and flinging yourself back to safety.*"
-            goto: orange1
-            chance: 10
-          - msg: "*You pogo up and hit your head on the tip of the rock, falling down to the edge of the ground but grabbing the rock and getting ahold of yourself.*"
-            goto: orangetable
-            chance: 5
-          - msg: "*You pogo up and your amygdala immediately activates, you feel more fear than ever before in your life, the adrenaline rushes across your body, your heart beats faster, before anything even happens, you grab the right side of the table, and flinging yourself all the way back to the top of furniture.*"
-            goto: furnitop
-            chance: 5
-          - msg: "*You pogo up and grab the top of the ceiling rock and pull yourself up.*"
-            goto: orange2
-            chance: 25
+            - msg: "*You pogo up and hit your head on the rock, shifting your
+                  position a little on the table.*"
+              chance: 30
+            - msg: "*You pogo up and hit your head on the tip of the rock,
+                  falling down to the edge of the ground but grabbing the rock
+                  and flinging yourself back to safety.*"
+              goto: orange1
+              chance: 10
+            - msg: "*You pogo up and hit your head on the tip of the rock,
+                  falling down to the edge of the ground but grabbing the rock
+                  and getting ahold of yourself.*"
+              goto: orangetable
+              chance: 5
+            - msg: "*You pogo up and your amygdala immediately activates, you
+                  feel more fear than ever before in your life, the adrenaline
+                  rushes across your body, your heart beats faster, before
+                  anything even happens, you grab the right side of the table,
+                  and flinging yourself all the way back to the top of
+                  furniture.*"
+              goto: furnitop
+              chance: 5
+            - msg: "*You pogo up and grab the top of the ceiling rock and pull
+                  yourself up.*"
+              goto: orange2
+              chance: 25
         right:
-          - msg: "*You get scared and jump off the table.*"
-            goto: orange1
-            chance: 45
-          - msg: "*You jump off the table back to where you came.*"
-            goto: orange1
-            chance: 25
-          - msg: "*You weren't prepared for the inevitable, and shyed away from the challenge.*"
-            goto: orange1
-            chance: 30
+            - msg: "*You get scared and jump off the table.*"
+              goto: orange1
+              chance: 45
+            - msg: "*You jump off the table back to where you came.*"
+              goto: orange1
+              chance: 25
+            - msg:
+                  "*You weren't prepared for the inevitable, and shyed away from
+                  the challenge.*"
+              goto: orange1
+              chance: 30
     orange2:
         text: |
             {skyorange}{skyorange  }{skyorange   }{skyorange    }
@@ -1328,23 +1418,26 @@ levels:
             {skyorange}{player     }{orangerock2 }{orangerock2bg}
             {skyorange}{orangerock1}{orangerockbg}{furnitoprock }
         left:
-          - msg: "*You try to go back down to the orange table but fall down to the slide.*"
-            goto: slidetop
-            chance: 40
-          - msg: "*You go back down to the orange table.*"
-            goto: orangetable
-            chance: 60
+            - msg:
+                  "*You try to go back down to the orange table but fall down to
+                  the slide.*"
+              goto: slidetop
+              chance: 40
+            - msg: "*You go back down to the orange table.*"
+              goto: orangetable
+              chance: 60
         up:
-          - msg: "*You try to pull up to the church but fail.*"
-            chance: 30
-          - msg: "*You try to pull up to the church but fall down to the slide.*"
-            goto: slidetop
-            chance: 43
-          - msg: "*You pull up to the church.*"
-            goto: orangetop
-            chance: 27
+            - msg: "*You try to pull up to the church but fail.*"
+              chance: 30
+            - msg: "*You try to pull up to the church but fall down to the
+                  slide.*"
+              goto: slidetop
+              chance: 43
+            - msg: "*You pull up to the church.*"
+              goto: orangetop
+              chance: 27
         right:
-          - "*You hit the rock.*"
+            - "*You hit the rock.*"
     orangetop:
         text: |
             {skyorange}{skyorange    }{gargoyle    }{churchbg3    }
@@ -1358,32 +1451,37 @@ levels:
             {skypurple}{player   }{churchbell }{churchtoprock2}
             {skypurple}{churchtop}{churchtopbg}{churchtoprock1}
         left:
-          - msg: "*You go back down to the bottom of church*"
-            goto: orangetop
-            chance: 35
-          - msg: "*You go back down to the orange rock.*"
-            goto: orange2
-            chance: 15
-          - msg: "*You try to go down to the orange rock but fall back down to the slide.*"
-            goto: slidetop
-            chance: 50
+            - msg: "*You go back down to the bottom of church*"
+              goto: orangetop
+              chance: 35
+            - msg: "*You go back down to the orange rock.*"
+              goto: orange2
+              chance: 15
+            - msg: "*You try to go down to the orange rock but fall back down to
+                  the slide.*"
+              goto: slidetop
+              chance: 50
         up:
-          - msg: "*You try to pull up to the hat jump but fall back down.*"
-            chance: 20
-          - msg: "*You try to pull up to the hat jump but fall down to the orange rock.*"
-            goto: orange2
-            chance: 15
-          - msg: "*You try to pull up to the hat jump but fall down to the bottom of church.*"
-            goto: orangetop
-            chance: 35
-          - msg: "*You try to pull up to the hat jump but fall back down to the slide.*"
-            goto: slidetop
-            chance: 5
-          - msg: "*You pull up to the hat jump.*"
-            goto: hatjump
-            chance: 25
+            - msg: "*You try to pull up to the hat jump but fall back down.*"
+              chance: 20
+            - msg: "*You try to pull up to the hat jump but fall down to the
+                  orange rock.*"
+              goto: orange2
+              chance: 15
+            - msg: "*You try to pull up to the hat jump but fall down to the
+                  bottom of church.*"
+              goto: orangetop
+              chance: 35
+            - msg:
+                  "*You try to pull up to the hat jump but fall back down to the
+                  slide.*"
+              goto: slidetop
+              chance: 5
+            - msg: "*You pull up to the hat jump.*"
+              goto: hatjump
+              chance: 25
         right:
-          - "*You hit the wall.*"
+            - "*You hit the wall.*"
     hatjump:
         text: |
             {skypurple}{skypurple}{skypurple}{hatrock4  }
@@ -1391,16 +1489,16 @@ levels:
             {skypurple}{player   }{hatrock2 }{hatrockbg3}
             {skypurple}{hatrock1}{hatrockbg1}{hatrockbg2}
         left:
-          - msg: "*You go back to the church.*"
-            goto: church
+            - msg: "*You go back to the church.*"
+              goto: church
         up:
-          - msg: "*You try to pull up to the anvil jump but fall back down.*"
-            chance: 90
-          - msg: "*You pull up to the anvil jump.*"
-            goto: anviljump
-            chance: 10
+            - msg: "*You try to pull up to the anvil jump but fall back down.*"
+              chance: 90
+            - msg: "*You pull up to the anvil jump.*"
+              goto: anviljump
+              chance: 10
         right:
-          - "*You hit the rock.*"
+            - "*You hit the rock.*"
     anviljump:
         text: |
             {skypurple}{skypurple}{skypurple}{skypurple}
@@ -1408,16 +1506,16 @@ levels:
             {skypurple}{skypurple}{player   }{anvil2   }
             {skypurple}{hat      }{anvilrock}{anvil1   }
         left:
-          - msg: "*You go back to the hat jump.*"
-            goto: hatjump
+            - msg: "*You go back to the hat jump.*"
+              goto: hatjump
         up:
-          - msg: "*You try to pull up to the boulders but fail.*"
-            chance: 80
-          - msg: "*You pull up to the boulders.*"
-            goto: boulderjump
-            chance: 20
+            - msg: "*You try to pull up to the boulders but fail.*"
+              chance: 80
+            - msg: "*You pull up to the boulders.*"
+              goto: boulderjump
+              chance: 20
         right:
-          - "*You go into the hole and climb back up to anvil.*"
+            - "*You go into the hole and climb back up to anvil.*"
     boulderjump:
         text: |
             {skypurple}{skypurple}{skypurple    }{skypurple     }
@@ -1425,19 +1523,21 @@ levels:
             {boulder1 }{skypurple}{player       }{anviltoprock2 }
             {skypurple}{skypurple}{anviltoprock1}{anviltoprockbg}
         left:
-          - msg: "*You try to get to the other side of boulders but fall down to the anvil jump.*"
-            goto: anviljump
-            chance: 45
-          - msg: "*You try to get to the other side of boulders but fall down to the hat jump.*"
-            goto: hatjump
-            chance: 17
-          - msg: "*You go to the other side of boulders.*"
-            goto: bucketjump
-            chance: 38
+            - msg: "*You try to get to the other side of boulders but fall down
+                  to the anvil jump.*"
+              goto: anviljump
+              chance: 45
+            - msg: "*You try to get to the other side of boulders but fall down
+                  to the hat jump.*"
+              goto: hatjump
+              chance: 17
+            - msg: "*You go to the other side of boulders.*"
+              goto: bucketjump
+              chance: 38
         up:
-          - "*You pogo up.*"
+            - "*You pogo up.*"
         right:
-          - "*You hit the rock*"
+            - "*You hit the rock*"
     bucketjump:
         text: |
             {snakerock2 }{skypurple}{bucketrope }{skypurple  }
@@ -1445,37 +1545,39 @@ levels:
             {bucketsnake}{skypurple}{player     }{skypurple  }
             {skypurple}{bucketrock1}{bucketrock2}{bucketrock3}
         left:
-          - msg: "*You ride the snake.*"
-            goto: tree
-            chance: 90
-          - msg: "You tried to ride the snake but fell under it."
-            goto: slidetop
-            chance: 10
+            - msg: "*You ride the snake.*"
+              goto: tree
+              chance: 90
+            - msg: "You tried to ride the snake but fell under it."
+              goto: slidetop
+              chance: 10
         up:
-          - msg: "*You try to grab the bucket but fail.*"
-            chance: 65
-          - msg: "*You try to grab the bucket but fall down to the hat jump.*"
-            goto: hatjump
-            chance: 15
-          - msg: "*You try to grab the bucket but fall down the snake.*"
-            goto: tree
-            chance: 4
-          - msg: "*You try to grab the bucket but fall under the snake.*"
-            goto: slidetop
-            chance: 6
-          - msg: "You grab the bucket and pull yourself up to the ice mountain."
-            goto: icemountain1
-            chance: 10
+            - msg: "*You try to grab the bucket but fail.*"
+              chance: 65
+            - msg: "*You try to grab the bucket but fall down to the hat jump.*"
+              goto: hatjump
+              chance: 15
+            - msg: "*You try to grab the bucket but fall down the snake.*"
+              goto: tree
+              chance: 4
+            - msg: "*You try to grab the bucket but fall under the snake.*"
+              goto: slidetop
+              chance: 6
+            - msg: "You grab the bucket and pull yourself up to the ice mountain."
+              goto: icemountain1
+              chance: 10
         right:
-          - msg: "*You try to go back to the boulders but fall down to the hat jump.*"
-            goto: hatjump
-            chance: 60
-          - msg: "*You try to go back to the boulders but fall down to the anvil jump.*"
-            goto: anviljump
-            chance: 35
-          - msg: "You go back to the other side of boulders."
-            goto: boulderjump
-            chancE: 5
+            - msg: "*You try to go back to the boulders but fall down to the hat
+                  jump.*"
+              goto: hatjump
+              chance: 60
+            - msg: "*You try to go back to the boulders but fall down to the
+                  anvil jump.*"
+              goto: anviljump
+              chance: 35
+            - msg: "You go back to the other side of boulders."
+              goto: boulderjump
+              chancE: 5
     icemountain1:
         text: |
             {skypurple}{skypurple}{skypurple}{icewall3 }
@@ -1483,30 +1585,34 @@ levels:
             {skypurple}{player }{icewall1  }{icewallbg3}
             {icerock1}{icerock2}{icewallbg1}{icewallbg2}
         left:
-          - msg: "*You go back down to the bucket.*"
-            goto: bucketjump
-            chance: 94
-          - msg: "*You try to go back down to the bucket but you fall down the snake.*"
-            goto: tree
-            chance: 2
-          - msg: "*You try to go back down to the bucket but you fall under the snake.*"
-            goto: slidetop
-            chance: 4
+            - msg: "*You go back down to the bucket.*"
+              goto: bucketjump
+              chance: 94
+            - msg: "*You try to go back down to the bucket but you fall down the
+                  snake.*"
+              goto: tree
+              chance: 2
+            - msg:
+                  "*You try to go back down to the bucket but you fall under the
+                  snake.*"
+              goto: slidetop
+              chance: 4
         up:
-          - msg: "*You try to climb up the mountain but fall back down.*"
-            goto: tower
-            chance: 65
-          - msg: "*You try to climb up the mountain but fall back down to the bucket.*"
-            goto: bucketjump
-            chance: 25
-          - msg: "*You try to climb up the mountain but fall down the snake.*"
-            goto: tree
-            chance: 4
-          - msg: "*You try to climb up the mountain but fall under the snake.*"
-            goto: slidetop
-            chance: 6
+            - msg: "*You try to climb up the mountain but fall back down.*"
+              goto: tower
+              chance: 65
+            - msg: "*You try to climb up the mountain but fall back down to the
+                  bucket.*"
+              goto: bucketjump
+              chance: 25
+            - msg: "*You try to climb up the mountain but fall down the snake.*"
+              goto: tree
+              chance: 4
+            - msg: "*You try to climb up the mountain but fall under the snake.*"
+              goto: slidetop
+              chance: 6
         right:
-          - "*You hit the mountain*"
+            - "*You hit the mountain*"
     tower:
         text: |
             {skydarkblue}{skydarkblue}{skydarkblue}{tower3  }
@@ -1514,32 +1620,35 @@ levels:
             {skydarkblue}{skydarkblue}{player     }{tower1  }
             {skydarkblue}{towerrock1}{towerrock2}{towerrock2}
         left:
-          - msg: "*You go back down the ice mountain.*"
-            goto: icemountain1
-            chance: 25
-          - msg: "*You try to go back down the mountain but fall down to the bucket.*"
-            goto: bucketjump
-            chance: 50
-          - msg: "*You try to go back down the mountain but fall down the snake.*"
-            goto: tree
-            chance: 15
-          - msg: "*You try to go back down the mountain but fall under the snake.*"
-            goto: slidetop
-            chance: 10
+            - msg: "*You go back down the ice mountain.*"
+              goto: icemountain1
+              chance: 25
+            - msg: "*You try to go back down the mountain but fall down to the
+                  bucket.*"
+              goto: bucketjump
+              chance: 50
+            - msg: "*You try to go back down the mountain but fall down the
+                  snake.*"
+              goto: tree
+              chance: 15
+            - msg: "*You try to go back down the mountain but fall under the
+                  snake.*"
+              goto: slidetop
+              chance: 10
         up:
-          - msg: "*You try to go up the tower but fall back down.*"
-            chance: 85
-          # - msg: "*You try to pogo up the mountain but fall back down to the cart.*"
-          #   goto: towercart
-          #   chance: TBD
-          - msg: "*You try to go up the tower but fall back down the mountain*"
-            goto: icemountain1
-            chance: 5
-          - msg: "*You successfully go up the tower and finish the game.*"
-            goto: endscreen
-            chance: 10
+            - msg: "*You try to go up the tower but fall back down.*"
+              chance: 85
+            # - msg: "*You try to pogo up the mountain but fall back down to the cart.*"
+            #   goto: towercart
+            #   chance: TBD
+            - msg: "*You try to go up the tower but fall back down the mountain*"
+              goto: icemountain1
+              chance: 5
+            - msg: "*You successfully go up the tower and finish the game.*"
+              goto: endscreen
+              chance: 10
         right:
-          - "*You hit the tower.*"
+            - "*You hit the tower.*"
     endscreen:
         text: |
             Congratulations, you finished the game!

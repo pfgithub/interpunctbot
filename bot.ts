@@ -9,7 +9,11 @@ import * as metrics from "./src/metrics";
 import { cacheOptions, noteActivity } from "./src/transport/cache";
 import { createCore } from "./src/transport/core";
 import { GuildState } from "./src/transport/guilds";
-import { connectEdgeGateway, edgeRestOptions, isFirstProcess } from "./src/transport/edge-client";
+import {
+	connectEdgeGateway,
+	edgeRestOptions,
+	isFirstProcess,
+} from "./src/transport/edge-client";
 const client = new Discord.Client({
 	// REST goes through the edge (src/edge, INTERPUNCT_EDGE_SOCKET_DIR), which holds the token;
 	// the gateway events come from it too (below). The bot never talks to Discord directly.
@@ -61,22 +65,36 @@ if (docsGenMode) log.info("] Docs gen mode active");
 if (!docsGenMode) {
 	// The edge (src/edge) holds the token, runs the shards and adds the token to REST calls.
 	// discord.js still needs a token string: this placeholder is what the edge replaces.
-	ignorePromise((async () => {
-		const gateway = await connectEdgeGateway(client.options.intents.bitfield);
-		log.info("Gateway through the edge", {shards: gateway.shardIds.join(","), shard_count: gateway.shardCount});
-		client.options.shards = gateway.shardIds;
-		client.options.shardCount = gateway.shardCount;
-		client.options.ws = {...client.options.ws, buildStrategy: gateway.strategy};
-		await client.login("token-held-by-the-edge");
-	})().catch(e => {
-		log.error("Could not connect through the edge", {error: String(e)});
-		process.exit(1);
-	}));
+	ignorePromise(
+		(async () => {
+			const gateway = await connectEdgeGateway(
+				client.options.intents.bitfield,
+			);
+			log.info("Gateway through the edge", {
+				shards: gateway.shardIds.join(","),
+				shard_count: gateway.shardCount,
+			});
+			client.options.shards = gateway.shardIds;
+			client.options.shardCount = gateway.shardCount;
+			client.options.ws = {
+				...client.options.ws,
+				buildStrategy: gateway.strategy,
+			};
+			await client.login("token-held-by-the-edge");
+		})().catch((e) => {
+			log.error("Could not connect through the edge", {
+				error: String(e),
+			});
+			process.exit(1);
+		}),
+	);
 }
 
 // Metrics hook points (src/metrics.ts). The transport swap (Phase 6) re-attaches these
 // to @discordjs/ws / @discordjs/rest.
-client.on("raw", (packet: {t?: string | null}) => metrics.gatewayEvent(packet.t));
+client.on("raw", (packet: { t?: string | null }) =>
+	metrics.gatewayEvent(packet.t),
+);
 // before discord.js handles the packet: whose members/users the cache sweep keeps
 client.on("raw", noteActivity);
 client.on("shardReady", () => metrics.gatewayConnection("ready"));
@@ -84,19 +102,32 @@ client.on("shardResume", () => metrics.gatewayConnection("resumed"));
 client.on("shardReconnecting", () => metrics.gatewayConnection("reconnecting"));
 client.on("shardDisconnect", (ev, id) => {
 	metrics.gatewayConnection("disconnected");
-	log.warn("gateway disconnected", {shard_id: id, code: ev.code});
+	log.warn("gateway disconnected", { shard_id: id, code: ev.code });
 });
 client.rest.on("response", (req, res) => {
 	metrics.restResponse(req.method, req.path, res.status);
 	// the edge (src/edge/rest-proxy.ts) marks the requests its policy refused
 	const refused = res.headers.get("x-interpunct-edge-refused");
-	if (refused === "route" || refused === "mention" || refused === "rate" || refused === "body") metrics.proxyRefused(refused);
+	if (
+		refused === "route" ||
+		refused === "mention" ||
+		refused === "rate" ||
+		refused === "body"
+	)
+		metrics.proxyRefused(refused);
 });
-client.rest.on("rateLimited", rl => {
+client.rest.on("rateLimited", (rl) => {
 	metrics.restRateLimited(rl.global);
-	log.info("REST rate limited", {global: rl.global, route: metrics.routeTemplate(rl.route), wait_ms: rl.timeToReset});
+	log.info("REST rate limited", {
+		global: rl.global,
+		route: metrics.routeTemplate(rl.route),
+		wait_ms: rl.timeToReset,
+	});
 });
-metrics.setGatewayInfo(() => ({ping: client.ws.ping, ready: client.ws.status === Discord.Status.Ready}));
+metrics.setGatewayInfo(() => ({
+	ping: client.ws.ping,
+	ready: client.ws.status === Discord.Status.Ready,
+}));
 client.on("ready", () => {
 	(async () => {
 		const pth = statePath(".restarting");
@@ -118,17 +149,21 @@ client.on("ready", () => {
 	})().catch(() => {});
 	(async () => {
 		const pth = statePath(".restarting_interaction");
-		const {route, time} = JSON.parse(
-			await fs.readFile(pth, "utf-8")
-		) as {route: string, time: number};
+		const { route, time } = JSON.parse(await fs.readFile(pth, "utf-8")) as {
+			route: string;
+			time: number;
+		};
 		await fs.unlink(pth);
-		await (client as any).api(route).patch({data: {
-			content: "✓, Bot restarted in "+durationFormat(Date.now() - time),
-		}});
+		await (client as any).api(route).patch({
+			data: {
+				content:
+					"✓, Bot restarted in " + durationFormat(Date.now() - time),
+			},
+		});
 	})().catch(() => {});
 
 	// one scheduler for the whole timed_events_at2 table (the events are REST calls, any shard can run them)
-	initializeTimedEvents({scheduler: isFirstProcess()});
+	initializeTimedEvents({ scheduler: isFirstProcess() });
 });
 // ip!stats across bot processes behind the edge (the launcher asks every process)
 initProcessStats(client);
@@ -139,15 +174,29 @@ initProcessStats(client);
 // A systemd timer pings the external monitor only if every shard's file is fresh.
 if (process.env.INTERPUNCT_HEARTBEAT) {
 	const beat = () => {
-		const ready = client.ws.shards.filter(s => s.status === Discord.Status.Ready).map(s => s.id);
+		const ready = client.ws.shards
+			.filter((s) => s.status === Discord.Status.Ready)
+			.map((s) => s.id);
 		if (!ready.length) return;
 		const now = String(Date.now());
-		fs.mkdir(statePath("heartbeat"), {recursive: true})
-			.then(() => Promise.all([
-				...ready.map(id => fs.writeFile(statePath("heartbeat", "shard-" + id), now, "utf-8")),
-				fs.writeFile(statePath("heartbeat", "shard-count"), String(client.options.shardCount ?? 1), "utf-8"),
-			]))
-			.catch(e => log.warn("heartbeat write failed", {err: e}));
+		fs.mkdir(statePath("heartbeat"), { recursive: true })
+			.then(() =>
+				Promise.all([
+					...ready.map((id) =>
+						fs.writeFile(
+							statePath("heartbeat", "shard-" + id),
+							now,
+							"utf-8",
+						),
+					),
+					fs.writeFile(
+						statePath("heartbeat", "shard-count"),
+						String(client.options.shardCount ?? 1),
+						"utf-8",
+					),
+				]),
+			)
+			.catch((e) => log.warn("heartbeat write failed", { err: e }));
 	};
 	client.on("ready", beat);
 	setInterval(beat, 30_000).unref();

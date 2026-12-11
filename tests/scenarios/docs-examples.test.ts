@@ -8,13 +8,38 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import type { FakeChannel, FakeUser } from "../harness/fake-discord";
-import { docsExamples, type DocsExample, type SlashOption } from "../../src/docs/examples";
+import {
+	docsExamples,
+	type DocsExample,
+	type SlashOption,
+} from "../../src/docs/examples";
 
 const OUT = process.env.DOCS_EXAMPLES_OUT;
-const EMOJI: Record<string, string> = { success: "✅", failure: "❌", error: "❌", warning: "⚠️", info: "ℹ️" };
+const EMOJI: Record<string, string> = {
+	success: "✅",
+	failure: "❌",
+	error: "❌",
+	warning: "⚠️",
+	info: "ℹ️",
+};
 
-type Reply = { content: string, embeds: { title?: string, description?: string, fields?: { name: string, value: string }[] }[], buttons: string[], ephemeral: boolean };
-type Recorded = { command: string, setup: string[], form: "slash" | "text", input: string, reply: Reply };
+type Reply = {
+	content: string;
+	embeds: {
+		title?: string;
+		description?: string;
+		fields?: { name: string; value: string }[];
+	}[];
+	buttons: string[];
+	ephemeral: boolean;
+};
+type Recorded = {
+	command: string;
+	setup: string[];
+	form: "slash" | "text";
+	input: string;
+	reply: Reply;
+};
 
 /** Redacted bot output → how it looks in Discord (mentions by name, emoji, no timestamps). */
 function display(s: string): string {
@@ -22,7 +47,10 @@ function display(s: string): string {
 		.replace(/<@!?<user:([^>]+)>>/g, "@$1")
 		.replace(/<@&<role:([^>]+)>>/g, "@$1")
 		.replace(/<#<channel:([^>]+)>>/g, "#$1")
-		.replace(/<a?:(\w+):<id>>/g, (_m, name: string) => EMOJI[name] ?? `:${name}:`)
+		.replace(
+			/<a?:(\w+):<id>>/g,
+			(_m, name: string) => EMOJI[name] ?? `:${name}:`,
+		)
 		.replace(/<t:\d+(:\w)?>/g, "(time)");
 }
 
@@ -30,8 +58,10 @@ function slashText(name: string, options: SlashOption[] = []): string {
 	const parts = ["/" + name];
 	const walk = (opts: SlashOption[]) => {
 		for (const o of opts) {
-			if (o.type === 1 || o.type === 2) { parts.push(o.name); walk(o.options ?? []); }
-			else parts.push(`${o.name}:${o.value}`);
+			if (o.type === 1 || o.type === 2) {
+				parts.push(o.name);
+				walk(o.options ?? []);
+			} else parts.push(`${o.name}:${o.value}`);
 		}
 	};
 	walk(options);
@@ -45,7 +75,9 @@ describe("website examples", () => {
 	function world(ex: DocsExample) {
 		const you = t.discord.makeUser("you");
 		const member = t.discord.makeUser("member");
-		const guild = t.discord.createGuild({ owner: ex.asMember ? undefined : you });
+		const guild = t.discord.createGuild({
+			owner: ex.asMember ? undefined : you,
+		});
 		const general = guild.addChannel("general");
 		guild.addMember(member);
 		if (ex.asMember) guild.addMember(you);
@@ -59,20 +91,37 @@ describe("website examples", () => {
 			content: display(r.content ?? ""),
 			embeds: (r.embeds ?? []).map((e: any) => ({
 				...(e.title ? { title: display(e.title) } : {}),
-				...(e.description ? { description: display(e.description) } : {}),
-				...(e.fields?.length ? { fields: e.fields.map((f: any) => ({ name: display(f.name), value: display(f.value) })) } : {}),
+				...(e.description
+					? { description: display(e.description) }
+					: {}),
+				...(e.fields?.length
+					? {
+							fields: e.fields.map((f: any) => ({
+								name: display(f.name),
+								value: display(f.value),
+							})),
+						}
+					: {}),
 			})),
-			buttons: (r.components ?? []).flatMap((row: any) => row.components ?? []).map((c: any) => c.label ?? c.emoji?.name ?? "").filter(Boolean),
+			buttons: (r.components ?? [])
+				.flatMap((row: any) => row.components ?? [])
+				.map((c: any) => c.label ?? c.emoji?.name ?? "")
+				.filter(Boolean),
 			ephemeral: ((r.flags ?? 0) & (1 << 6)) !== 0,
 		};
 	}
 
-	async function prepare(ex: DocsExample, general: FakeChannel, member: FakeUser) {
+	async function prepare(
+		ex: DocsExample,
+		general: FakeChannel,
+		member: FakeUser,
+	) {
 		// the bot creates the server's settings row on its first message there
 		const start = t.discord.mark();
 		t.discord.userSends(general, member, "ip!test");
 		await t.discord.waitForBotMessage(general, { after: start });
-		for (let i = 0; i < (ex.messagesBefore ?? 0); i++) t.discord.existingMessage(general, member, "message " + (i + 1));
+		for (let i = 0; i < (ex.messagesBefore ?? 0); i++)
+			t.discord.existingMessage(general, member, "message " + (i + 1));
 	}
 
 	for (const ex of docsExamples) {
@@ -81,16 +130,35 @@ describe("website examples", () => {
 			it(`${ex.command}: ${input}`, async () => {
 				const { general, you, member } = world(ex);
 				await prepare(ex, general, member);
-				const ix = t.discord.slashCommand(general, you, ex.slash!.name, ex.slash!.options ?? []);
+				const ix = t.discord.slashCommand(
+					general,
+					you,
+					ex.slash!.name,
+					ex.slash!.options ?? [],
+				);
 				// the first response with something to show (skips defers and the "✓" placeholder)
 				let reply: Reply | undefined;
 				for (let n = 0; n < 4 && !reply; n++) {
-					const r = await t.discord.waitForInteractionResponse(ix, { nth: n, timeout: 5000 });
+					const r = await t.discord.waitForInteractionResponse(ix, {
+						nth: n,
+						timeout: 5000,
+					});
 					const data = r.data;
-					if (data && (data.content || data.embeds?.length) && data.content !== "✓") reply = toReply(data);
+					if (
+						data &&
+						(data.content || data.embeds?.length) &&
+						data.content !== "✓"
+					)
+						reply = toReply(data);
 				}
 				expect(reply, "the bot replied").toBeDefined();
-				recorded.push({ command: ex.command, setup: ex.setup ?? [], form: "slash", input, reply: reply! });
+				recorded.push({
+					command: ex.command,
+					setup: ex.setup ?? [],
+					form: "slash",
+					input,
+					reply: reply!,
+				});
 			});
 		}
 		if (ex.text) {
@@ -99,19 +167,44 @@ describe("website examples", () => {
 				const { general, you, member } = world(ex);
 				await prepare(ex, general, member);
 				const start = t.discord.mark();
-				t.discord.userSends(general, you, "ip!" + ex.text!.replace(/\{#general\}/g, `<#${general.id}>`));
-				const msg = await t.discord.waitForBotMessage(general, { after: start });
-				recorded.push({ command: ex.command, setup: ex.setup ?? [], form: "text", input, reply: toReply(msg.body) });
+				t.discord.userSends(
+					general,
+					you,
+					"ip!" +
+						ex.text!.replace(/\{#general\}/g, `<#${general.id}>`),
+				);
+				const msg = await t.discord.waitForBotMessage(general, {
+					after: start,
+				});
+				recorded.push({
+					command: ex.command,
+					setup: ex.setup ?? [],
+					form: "text",
+					input,
+					reply: toReply(msg.body),
+				});
 			});
 		}
 	}
 
 	it("records the replies for the website", () => {
-		expect(recorded.length, "every example ran").toBe(docsExamples.reduce((n, ex) => n + (ex.slash ? 1 : 0) + (ex.text ? 1 : 0), 0));
+		expect(recorded.length, "every example ran").toBe(
+			docsExamples.reduce(
+				(n, ex) => n + (ex.slash ? 1 : 0) + (ex.text ? 1 : 0),
+				0,
+			),
+		);
 		if (!OUT) return;
-		const sorted = [...recorded].sort((a, b) => a.command.localeCompare(b.command) || a.form.localeCompare(b.form) || a.input.localeCompare(b.input));
+		const sorted = [...recorded].sort(
+			(a, b) =>
+				a.command.localeCompare(b.command) ||
+				a.form.localeCompare(b.form) ||
+				a.input.localeCompare(b.input),
+		);
 		fs.mkdirSync(path.dirname(path.resolve(OUT)), { recursive: true });
-		fs.writeFileSync(path.resolve(OUT), JSON.stringify(sorted, null, "\t") + "\n");
+		fs.writeFileSync(
+			path.resolve(OUT),
+			JSON.stringify(sorted, null, "\t") + "\n",
+		);
 	});
 });
-

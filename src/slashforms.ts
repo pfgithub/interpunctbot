@@ -5,25 +5,42 @@
 
 import { ownGet } from "./safekeys";
 
-type Node = { name?: string, description?: string, type?: number, required?: boolean, options?: Node[] };
-export type SlashOption = { name: string, description: string, required: boolean, type: number };
+type Node = {
+	name?: string;
+	description?: string;
+	type?: number;
+	required?: boolean;
+	options?: Node[];
+};
+export type SlashOption = {
+	name: string;
+	description: string;
+	required: boolean;
+	type: number;
+};
 
 /** text command name (e.g. "ticket welcome") → its slash form (e.g. "/ticket welcome"), where one exists */
 export const slashFormOfTextCommand: Map<string, string> = new Map();
 
 let registered: () => { [name: string]: Node } = () => ({});
 /** Called by SlashCommandManager with what it registers with Discord. */
-export function setRegisteredSlashCommands(get: () => { [name: string]: Node }): void {
+export function setRegisteredSlashCommands(
+	get: () => { [name: string]: Node },
+): void {
 	registered = get;
 }
 
 /** A slash command's description and (non-subcommand) options, e.g. findSlash("/set prefix"). */
-export function findSlash(slashPath: string): { description: string, options: SlashOption[] } | undefined {
+export function findSlash(
+	slashPath: string,
+): { description: string; options: SlashOption[] } | undefined {
 	const [top, ...rest] = slashPath.slice(1).split(" ");
 	let node: Node | undefined = ownGet(registered(), top);
-	for (const part of rest) node = node?.options?.find(o => o.name === part);
+	for (const part of rest) node = node?.options?.find((o) => o.name === part);
 	if (!node) return undefined;
-	const options = (node.options ?? []).filter(o => o.type !== 1 && o.type !== 2) as SlashOption[];
+	const options = (node.options ?? []).filter(
+		(o) => o.type !== 1 && o.type !== 2,
+	) as SlashOption[];
 	return { description: node.description ?? "", options };
 }
 
@@ -34,7 +51,9 @@ export function findSlash(slashPath: string): { description: string, options: Sl
 export function slashFormOfPlain(textCommand: string): string | undefined {
 	const words = textCommand.trim().split(/\s+/);
 	for (let n = words.length; n > 0; n--) {
-		const slash = slashFormOfTextCommand.get(words.slice(0, n).join(" ").toLowerCase());
+		const slash = slashFormOfTextCommand.get(
+			words.slice(0, n).join(" ").toLowerCase(),
+		);
 		if (!slash) continue;
 		const rest = words.slice(n).join(" ");
 		const tokens = rest.match(/<[^>]*>|\[[^\]]*\]|\S+/g) ?? [];
@@ -67,7 +86,10 @@ const BOT_PERMS: { [key: string]: string } = {
 };
 /** A command permission ({Perm|runner|manage_bot}) in words. */
 export function permissionText(kind: string, name: string): string {
-	const t = ownGet(kind === "runner" ? RUNNER_PERMS : kind === "bot" ? BOT_PERMS : {}, name);
+	const t = ownGet(
+		kind === "runner" ? RUNNER_PERMS : kind === "bot" ? BOT_PERMS : {},
+		name,
+	);
 	if (!t) throw new Error("unknown permission " + kind + " " + name);
 	return t;
 }

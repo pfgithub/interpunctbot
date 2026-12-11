@@ -26,7 +26,7 @@ const PAUSE_AFTER_DENIALS = 5;
 const PAUSE_AFTER_MS = 5 * 60 * 1000;
 const MAX_TRACKED = 10_000;
 
-type Denials = { count: number, windowPassed: boolean, timer: NodeJS.Timeout };
+type Denials = { count: number; windowPassed: boolean; timer: NodeJS.Timeout };
 const denials = new Map<string, Denials>();
 
 function forget(key: string): void {
@@ -40,14 +40,27 @@ function forget(key: string): void {
  * Decide whether to queue the delete for a message that matched `rule` in `channelId`.
  * `canDelete`: whether the bot may delete it there now.
  */
-export async function autodeleteAllowed(db: Database, guildId: string, rule: AutodeleteRule, channelId: string, canDelete: boolean): Promise<boolean> {
+export async function autodeleteAllowed(
+	db: Database,
+	guildId: string,
+	rule: AutodeleteRule,
+	channelId: string,
+	canDelete: boolean,
+): Promise<boolean> {
 	const key = `${guildId}:${rule.id}:${channelId}`;
 	const paused = rule.paused_channels?.includes(channelId) ?? false;
 	if (canDelete) {
 		forget(key);
-		if (paused && await db.setAutodeletePaused(rule.id, channelId, false)) {
+		if (
+			paused &&
+			(await db.setAutodeletePaused(rule.id, channelId, false))
+		) {
 			metrics.autodeletePermission("resumed");
-			log.info("[autodelete] permission back, rule resumed", {guild: guildId, rule: rule.id, channel: channelId});
+			log.info("[autodelete] permission back, rule resumed", {
+				guild: guildId,
+				rule: rule.id,
+				channel: channelId,
+			});
 		}
 		return true;
 	}
@@ -57,12 +70,17 @@ export async function autodeleteAllowed(db: Database, guildId: string, rule: Aut
 	}
 	let d = denials.get(key);
 	if (!d) {
-		if (denials.size >= MAX_TRACKED) for (const k of [...denials.keys()]) forget(k);
-		const entry: Denials = { count: 0, windowPassed: false, timer: setTimeout(() => {
-			entry.windowPassed = true;
-		}, PAUSE_AFTER_MS) };
+		if (denials.size >= MAX_TRACKED)
+			for (const k of [...denials.keys()]) forget(k);
+		const entry: Denials = {
+			count: 0,
+			windowPassed: false,
+			timer: setTimeout(() => {
+				entry.windowPassed = true;
+			}, PAUSE_AFTER_MS),
+		};
 		entry.timer.unref?.();
-		denials.set(key, d = entry);
+		denials.set(key, (d = entry));
 	}
 	d.count++;
 	if (d.count < PAUSE_AFTER_DENIALS || !d.windowPassed) {
@@ -73,7 +91,12 @@ export async function autodeleteAllowed(db: Database, guildId: string, rule: Aut
 	if (await db.setAutodeletePaused(rule.id, channelId, true)) {
 		metrics.autodeletePermission("paused");
 		const canceled = await cancelDeletesInChannel(guildId, channelId);
-		log.info("[autodelete] no permission to delete, rule paused", {guild: guildId, rule: rule.id, channel: channelId, canceled});
+		log.info("[autodelete] no permission to delete, rule paused", {
+			guild: guildId,
+			rule: rule.id,
+			channel: channelId,
+			canceled,
+		});
 	}
 	return false;
 }
@@ -82,6 +105,8 @@ export async function autodeleteAllowed(db: Database, guildId: string, rule: Aut
 export function pausedNote(rule: AutodeleteRule): string {
 	const channels = rule.paused_channels ?? [];
 	if (channels.length === 0) return "";
-	return `\n  ⏸ Paused in ${channels.map(c => `<#${c}>`).join(", ")}: inter·punct needs the **Manage Messages** permission there. ` +
-		"It resumes by itself with the next matching message once it has it.";
+	return (
+		`\n  ⏸ Paused in ${channels.map((c) => `<#${c}>`).join(", ")}: inter·punct needs the **Manage Messages** permission there. ` +
+		"It resumes by itself with the next matching message once it has it."
+	);
 }

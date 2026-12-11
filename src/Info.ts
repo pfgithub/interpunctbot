@@ -28,7 +28,10 @@ export function memberCanManageRole(
 	);
 }
 
-export async function permTheyCanManageRole(role: Discord.Role, info: Info): Promise<boolean> {
+export async function permTheyCanManageRole(
+	role: Discord.Role,
+	info: Info,
+): Promise<boolean> {
 	if (!info.message.member!.permissions.has("ManageRoles")) {
 		await info.docs("/errors/perm/manage-roles", "error");
 		return false;
@@ -43,8 +46,11 @@ export async function permTheyCanManageRole(role: Discord.Role, info: Info): Pro
 	return true;
 }
 
-export async function permWeCanManageRole(role: Discord.Role, info: Info): Promise<boolean> {
-	if (!(info.myChannelPerms!).has("ManageRoles")) {
+export async function permWeCanManageRole(
+	role: Discord.Role,
+	info: Info,
+): Promise<boolean> {
+	if (!info.myChannelPerms!.has("ManageRoles")) {
 		await info.docs("/errors/ourperms/manage-roles", "error");
 		return false;
 	}
@@ -141,16 +147,18 @@ export const theirPerm = {
 		);
 		return false;
 	},
-	pm: (expected: boolean) => (info: Info): boolean => {
-		if (info.pm === expected) {
-			return true;
-		}
-		perr(
-			info.error("This command cannot be used in a PM"),
-			"pm theirperm error",
-		);
-		return false;
-	}, // I want an r.load() that calls startloading and awaits for it
+	pm:
+		(expected: boolean) =>
+		(info: Info): boolean => {
+			if (info.pm === expected) {
+				return true;
+			}
+			perr(
+				info.error("This command cannot be used in a PM"),
+				"pm theirperm error",
+			);
+			return false;
+		}, // I want an r.load() that calls startloading and awaits for it
 	owner: (info: Info): boolean => {
 		if (globalConfig.owners.includes(info.message.author.id)) {
 			return true;
@@ -229,19 +237,16 @@ export const ourPerm = {
 	},
 };
 
-export type MessageParametersType =
-	| Discord.BaseMessageOptions
-	| string
-;
+export type MessageParametersType = Discord.BaseMessageOptions | string;
 
 export type MessageLike = {
-	channel: Discord.SendableChannels,
-	guild: Discord.Message["guild"],
-	member: Discord.Message["member"],
-	author: Discord.Message["author"],
-	client: Discord.Message["client"],
-	content: Discord.Message["content"],
-	delete: () => Promise<void>,
+	channel: Discord.SendableChannels;
+	guild: Discord.Message["guild"];
+	member: Discord.Message["member"];
+	author: Discord.Message["author"];
+	client: Discord.Message["client"];
+	content: Discord.Message["content"];
+	delete: () => Promise<void>;
 };
 
 export default class Info {
@@ -251,86 +256,93 @@ export default class Info {
 	raw_message?: Discord.Message;
 	raw_interaction?: InteractionHelper;
 	other?: {
-		startTime: number,
-		infoPerSecond: number,
+		startTime: number;
+		infoPerSecond: number;
 	};
 	db?: Database;
 	member?: Discord.GuildMember | null;
 	prefix: string; // excuse me what?! this is set in the constructor but the constructor
 	// is synchronous so i guess we just kinda hope that it finishes setting in time?
 	constructor(
-	    message: MessageLike,
-	    other?: {
-			startTime: number,
-			infoPerSecond: number,
-			raw_message?: Discord.Message,
-			raw_interaction?: InteractionHelper,
+		message: MessageLike,
+		other?: {
+			startTime: number;
+			infoPerSecond: number;
+			raw_message?: Discord.Message;
+			raw_interaction?: InteractionHelper;
 		},
 	) {
-	    this.channel = message.channel;
-	    this.guild = message.guild;
-	    this.message = message;
-	    if(other?.raw_message) this.raw_message = other.raw_message;
-	    if(other?.raw_interaction) this.raw_interaction = other.raw_interaction;
+		this.channel = message.channel;
+		this.guild = message.guild;
+		this.message = message;
+		if (other?.raw_message) this.raw_message = other.raw_message;
+		if (other?.raw_interaction)
+			this.raw_interaction = other.raw_interaction;
 
-	    this.member = message.member;
-	    this.other = other;
-	    this.db = this.guild ? new Database(this.guild.id) : undefined;
-	    // start fetching prefix
-	    this.prefix = "@inter·punct ";
-	    if (this.db) {
-	        ilt(this.db.getPrefix(), "get db prefix")
-	            .then(res => {
-	                if (!res.error) {
-	                    this.prefix = res.result!; // typescript broke
-	                }
-	            })
-	            .catch(_ => _ as never);
-	    } else {
-	        this.prefix = "";
-	    }
+		this.member = message.member;
+		this.other = other;
+		this.db = this.guild ? new Database(this.guild.id) : undefined;
+		// start fetching prefix
+		this.prefix = "@inter·punct ";
+		if (this.db) {
+			ilt(this.db.getPrefix(), "get db prefix")
+				.then((res) => {
+					if (!res.error) {
+						this.prefix = res.result!; // typescript broke
+					}
+				})
+				.catch((_) => _ as never);
+		} else {
+			this.prefix = "";
+		}
 	}
 
 	static msgopts = {
-	    allowedMentions: { parse: [], roles: [], users: [] },
-	    split: false,
-	} as {allowedMentions: {parse: [], roles: [], users: []}, split: false}; // Discord.MessageOptions
+		allowedMentions: { parse: [], roles: [], users: [] },
+		split: false,
+	} as { allowedMentions: { parse: []; roles: []; users: [] }; split: false }; // Discord.MessageOptions
 	static get result(): typeof result {
-	    return result;
+		return result;
 	}
 	static get theirPerm(): typeof theirPerm {
-	    return theirPerm;
+		return theirPerm;
 	}
 	static get ourPerm(): typeof ourPerm {
-	    return ourPerm;
+		return ourPerm;
 	}
 	get atme(): string {
-	    return this.message.client.user.toString();
+		return this.message.client.user.toString();
 	}
-	get authorChannelPerms(): Readonly<Discord.PermissionsBitField> | undefined | null {
-	    if ('guild' in this.channel) {
-	        return this.channel.permissionsFor(this.member!);
-	    }
-	    return undefined;
+	get authorChannelPerms():
+		Readonly<Discord.PermissionsBitField> | undefined | null {
+		if ("guild" in this.channel) {
+			return this.channel.permissionsFor(this.member!);
+		}
+		return undefined;
 	}
-	get authorGuildPerms(): Readonly<Discord.PermissionsBitField> | undefined | null {
-	    if (this.member) {
-	        return this.member.permissions;
-	    }
-	    return undefined;
+	get authorGuildPerms():
+		Readonly<Discord.PermissionsBitField> | undefined | null {
+		if (this.member) {
+			return this.member.permissions;
+		}
+		return undefined;
 	}
-	get myChannelPerms(): Readonly<Discord.PermissionsBitField> | undefined | null {
-	    if ('guild' in this.channel) {
-	        // our own guild state (src/transport/guilds.ts): roles, overwrites, the bot's roles
-	        const bits = guildState.botPermissionsFor(this.channel.id);
-	        const mine = bits === undefined ? undefined : new Discord.PermissionsBitField(bits).freeze();
-	        // a channel it doesn't know yet (shouldn't happen once the guild is known)
-	        return mine ?? this.channel.permissionsFor(this.guild!.members.me!);
-	    }
-	    return undefined;
+	get myChannelPerms():
+		Readonly<Discord.PermissionsBitField> | undefined | null {
+		if ("guild" in this.channel) {
+			// our own guild state (src/transport/guilds.ts): roles, overwrites, the bot's roles
+			const bits = guildState.botPermissionsFor(this.channel.id);
+			const mine =
+				bits === undefined
+					? undefined
+					: new Discord.PermissionsBitField(bits).freeze();
+			// a channel it doesn't know yet (shouldn't happen once the guild is known)
+			return mine ?? this.channel.permissionsFor(this.guild!.members.me!);
+		}
+		return undefined;
 	}
 	async theyHavePermsToManageBot(): Promise<boolean> {
-		if(this.authorGuildPerms?.has("ManageGuild") ?? true) {
+		if (this.authorGuildPerms?.has("ManageGuild") ?? true) {
 			return true; // in pm or author has perm
 		}
 		const mngbotrol = await this.db!.getManageBotRole();
@@ -339,267 +351,312 @@ export default class Info {
 		}
 		return false; // does not have perm
 	}
-	get authorPerms(): {manageChannel: boolean, manageEmoji: boolean, manageMessages: boolean, banMembers: boolean} {
-	    return {
-	        manageChannel: this.authorGuildPerms
+	get authorPerms(): {
+		manageChannel: boolean;
+		manageEmoji: boolean;
+		manageMessages: boolean;
+		banMembers: boolean;
+	} {
+		return {
+			manageChannel: this.authorGuildPerms
 				? this.authorGuildPerms.has("ManageChannels")
 				: true,
-	        manageEmoji: this.authorGuildPerms
+			manageEmoji: this.authorGuildPerms
 				? this.authorGuildPerms.has("ManageEmojisAndStickers")
 				: true,
-	        manageMessages: this.authorChannelPerms
+			manageMessages: this.authorChannelPerms
 				? this.authorChannelPerms.has("ManageMessages")
 				: true,
-	        banMembers: this.authorGuildPerms
+			banMembers: this.authorGuildPerms
 				? this.authorGuildPerms.has("BanMembers")
 				: true,
-	    };
+		};
 	}
-	get myPerms(): {manageBot: boolean, manageChannel: boolean, manageEmoji: boolean, manageMessages: boolean, banMembers: boolean} {
-	    return {
-	        manageBot: this.myChannelPerms
+	get myPerms(): {
+		manageBot: boolean;
+		manageChannel: boolean;
+		manageEmoji: boolean;
+		manageMessages: boolean;
+		banMembers: boolean;
+	} {
+		return {
+			manageBot: this.myChannelPerms
 				? this.myChannelPerms.has("ManageGuild")
 				: true,
-	        manageChannel: this.myChannelPerms
+			manageChannel: this.myChannelPerms
 				? this.myChannelPerms.has("ManageChannels")
 				: true,
-	        manageEmoji: this.myChannelPerms
+			manageEmoji: this.myChannelPerms
 				? this.myChannelPerms.has("ManageEmojisAndStickers")
 				: true,
-	        manageMessages: this.myChannelPerms
+			manageMessages: this.myChannelPerms
 				? this.myChannelPerms.has("ManageMessages")
 				: true,
-	        banMembers: this.myChannelPerms
+			banMembers: this.myChannelPerms
 				? this.myChannelPerms.has("BanMembers")
 				: true,
-	    };
+		};
 	}
 	get pm(): boolean {
-	    return !this.guild;
+		return !this.guild;
 	}
 	async typing(): Promise<void> {
 		await this.channel.sendTyping();
 	}
 	shouldAlert(): boolean {
-	    if(this.raw_message) {
-	        if(Date.now() - this.raw_message.createdAt.getTime() > 3000) return true;
-	        if(this.raw_message.channel.lastMessageId !== this.raw_message.id) return true;
-	        return false;
-	    }else{
-	        return false;
-	    }
+		if (this.raw_message) {
+			if (Date.now() - this.raw_message.createdAt.getTime() > 3000)
+				return true;
+			if (this.raw_message.channel.lastMessageId !== this.raw_message.id)
+				return true;
+			return false;
+		} else {
+			return false;
+		}
 	}
 	async _tryReply(
-	    values: Discord.BaseMessageOptions
+		values: Discord.BaseMessageOptions,
 	): Promise<Discord.Message[] | undefined> {
-	    const atThem = this.message.author.toString();
-	    const shouldAlert = this.shouldAlert();
-	    const allowedMentions: Discord.MessageMentionOptions = shouldAlert
+		const atThem = this.message.author.toString();
+		const shouldAlert = this.shouldAlert();
+		const allowedMentions: Discord.MessageMentionOptions = shouldAlert
 			? { users: [this.message.author.id], roles: [], parse: [] }
 			: { users: [], roles: [], parse: [] };
 		// TODO reply
-		
-	    const msgtxt = atThem + ", " + values.content;
-	    const splitmsg = splitMessage(msgtxt);
 
-	    const resmsgs: Discord.Message[] = [];
-	    for (const [i, msgpart] of splitmsg.entries()) {
-	        const iltres = await ilt<Discord.Message>(
-	            this.message.channel.send({
-	                allowedMentions,
+		const msgtxt = atThem + ", " + values.content;
+		const splitmsg = splitMessage(msgtxt);
+
+		const resmsgs: Discord.Message[] = [];
+		for (const [i, msgpart] of splitmsg.entries()) {
+			const iltres = await ilt<Discord.Message>(
+				this.message.channel.send({
+					allowedMentions,
 					...(i === 0 ? values : {}),
 					content: msgpart,
-	            }),
-	            false,
-	        );
-	        if (iltres.error) {
-	            console.log(iltres.error);
-	            return;
-	        }
-	        resmsgs.push(iltres.result);
-	    }
-	    return resmsgs;
+				}),
+				false,
+			);
+			if (iltres.error) {
+				console.log(iltres.error);
+				return;
+			}
+			resmsgs.push(iltres.result);
+		}
+		return resmsgs;
 	}
 	async accept(): Promise<void> {
-	    if(this.raw_interaction && !this.raw_interaction.has_ackd) {
-	        await this.raw_interaction.accept();
-	    }
+		if (this.raw_interaction && !this.raw_interaction.has_ackd) {
+			await this.raw_interaction.accept();
+		}
 	}
 	async reply(
-	    resultType: string,
-	    value: MessageParametersType,
+		resultType: string,
+		value: MessageParametersType,
 	): Promise<Discord.Message[] | undefined> {
-	    if(this.raw_interaction && !this.raw_interaction.has_ackd && typeof value === "string") {
-	        try {
-	            await this.raw_interaction.reply(resultType + " " + value);
-	            return undefined;
-	        } catch(e) {console.log(e)}
-	    }
+		if (
+			this.raw_interaction &&
+			!this.raw_interaction.has_ackd &&
+			typeof value === "string"
+		) {
+			try {
+				await this.raw_interaction.reply(resultType + " " + value);
+				return undefined;
+			} catch (e) {
+				console.log(e);
+			}
+		}
 
-	    let message: Discord.BaseMessageOptions = typeof value === "string" ? {content: value} : value;
+		let message: Discord.BaseMessageOptions =
+			typeof value === "string" ? { content: value } : value;
 
-	    // Format the message with the correct result type
-		message = {...message, content: resultType + " " + (message.content ?? "")};
+		// Format the message with the correct result type
+		message = {
+			...message,
+			content: resultType + " " + (message.content ?? ""),
+		};
 
-	    // Reply to the message (or author)
-	    return await this._tryReply(message);
+		// Reply to the message (or author)
+		return await this._tryReply(message);
 	}
 	async error(msg: string): Promise<void> {
-	    if(this.raw_interaction) return await this.errorAlways(msg);
-		
-	    const unknownCommandMessages = this.db
+		if (this.raw_interaction) return await this.errorAlways(msg);
+
+		const unknownCommandMessages = this.db
 			? await this.db.getCommandErrors()
 			: "always";
-	    if (
-	        unknownCommandMessages === "always" ||
-			(unknownCommandMessages === "admins" && await this.theyHavePermsToManageBot())
-	    ) {
-	    } else {
-	        return;
-	    }
-	    return this.errorAlways(msg);
+		if (
+			unknownCommandMessages === "always" ||
+			(unknownCommandMessages === "admins" &&
+				(await this.theyHavePermsToManageBot()))
+		) {
+		} else {
+			return;
+		}
+		return this.errorAlways(msg);
 	}
 	async errorAlways(msg: string): Promise<void> {
-	    if(this.raw_interaction && !this.raw_interaction.has_ackd) {
-	        try{
-	            await this.raw_interaction.replyHiddenHideCommand("<:error:508841130503438356> "+msg);
-	            return;
-	        }catch(e) {console.log(e)}
-	    }
+		if (this.raw_interaction && !this.raw_interaction.has_ackd) {
+			try {
+				await this.raw_interaction.replyHiddenHideCommand(
+					"<:error:508841130503438356> " + msg,
+				);
+				return;
+			} catch (e) {
+				console.log(e);
+			}
+		}
 
-	    const reactOrNot = this.shouldAlert();
+		const reactOrNot = this.shouldAlert();
 
-	    if (reactOrNot && this.raw_message) {
-	        await ilt(this.raw_message.react("❌"), false);
-	    }
-	    if (
-	        !this.myChannelPerms ||
+		if (reactOrNot && this.raw_message) {
+			await ilt(this.raw_message.react("❌"), false);
+		}
+		if (
+			!this.myChannelPerms ||
 			this.myChannelPerms.has("UseExternalEmojis")
-	    ) {
-	        await this.reply("<:error:508841130503438356>", msg);
-	    } else {
-	        await this.reply("❌", msg);
-	    }
-	    return;
+		) {
+			await this.reply("<:error:508841130503438356>", msg);
+		} else {
+			await this.reply("❌", msg);
+		}
+		return;
 	}
 	async warn(msg: string): Promise<Discord.Message[] | undefined> {
-	    if(this.raw_interaction && !this.raw_interaction.has_ackd) {
-	        try{
-	            await this.raw_interaction.reply("<:warning:508842207089000468> "+msg);
+		if (this.raw_interaction && !this.raw_interaction.has_ackd) {
+			try {
+				await this.raw_interaction.reply(
+					"<:warning:508842207089000468> " + msg,
+				);
 				return;
-	        }catch(e) {console.log(e)}
-	    }
+			} catch (e) {
+				console.log(e);
+			}
+		}
 
-	    const reactOrNot = this.shouldAlert();
-	    if (reactOrNot && this.raw_message) {
-	        await ilt(this.raw_message.react("⚠"), false);
-	    }
-	    let res;
-	    if (
-	        !this.myChannelPerms ||
+		const reactOrNot = this.shouldAlert();
+		if (reactOrNot && this.raw_message) {
+			await ilt(this.raw_message.react("⚠"), false);
+		}
+		let res;
+		if (
+			!this.myChannelPerms ||
 			this.myChannelPerms.has("UseExternalEmojis")
-	    ) {
-	        res = await this.reply("<:warning:508842207089000468>", msg);
-	    } else {
-	        res = await this.reply("⚠", msg);
-	    }
-	    // res && res.forEach(r => r.delete({ timeout: 20 * 1000 }));
-	    return res;
+		) {
+			res = await this.reply("<:warning:508842207089000468>", msg);
+		} else {
+			res = await this.reply("⚠", msg);
+		}
+		// res && res.forEach(r => r.delete({ timeout: 20 * 1000 }));
+		return res;
 	}
 	async success(msg: string): Promise<Discord.Message[] | undefined> {
-	    if(this.raw_interaction && !this.raw_interaction.has_ackd) {
-	        try{
-	            await this.raw_interaction.reply("<:success:508840840416854026> "+msg);
+		if (this.raw_interaction && !this.raw_interaction.has_ackd) {
+			try {
+				await this.raw_interaction.reply(
+					"<:success:508840840416854026> " + msg,
+				);
 				return;
-	        }catch(e) {console.log(e)}
-	    }
+			} catch (e) {
+				console.log(e);
+			}
+		}
 
-	    const reactOrNot = this.shouldAlert();
-	    if (reactOrNot && this.raw_message) {
-	        await ilt(this.raw_message.react("✅"), false);
-	    }
-	    let res;
-	    if (
-	        !this.myChannelPerms ||
+		const reactOrNot = this.shouldAlert();
+		if (reactOrNot && this.raw_message) {
+			await ilt(this.raw_message.react("✅"), false);
+		}
+		let res;
+		if (
+			!this.myChannelPerms ||
 			this.myChannelPerms.has("UseExternalEmojis")
-	    ) {
-	        res = await this.reply("<:success:508840840416854026>", msg);
-	    } else {
-	        res = await this.reply("✅", msg);
-	    }
-	    // res && res.forEach(r => r.delete({ timeout: 20 * 1000 }));
-	    return res;
+		) {
+			res = await this.reply("<:success:508840840416854026>", msg);
+		} else {
+			res = await this.reply("✅", msg);
+		}
+		// res && res.forEach(r => r.delete({ timeout: 20 * 1000 }));
+		return res;
 	}
 	async docs(path: string, mode: "usage" | "error" | "full"): Promise<void> {
-	    const docsPage = globalDocs[path];
-	    if (!docsPage) {
-	        return await this.error(
-	            "Uh oh! This is an invalid message:( " +
-					safe(path) +
-					" ):",
-	        );
-	    }
-	    if (mode === "usage") {
-	        return await this.error(
-	            "Usage: " +
+		const docsPage = globalDocs[path];
+		if (!docsPage) {
+			return await this.error(
+				"Uh oh! This is an invalid message:( " + safe(path) + " ):",
+			);
+		}
+		if (mode === "usage") {
+			return await this.error(
+				"Usage: " +
 					dgToDiscord(docsPage.summaries.usage, this) +
-					" (<" + docsURL(path) +
+					" (<" +
+					docsURL(path) +
 					">)",
-	        );
-	    }
-	    if (mode === "error") {
-	        return await this.error(
-	            dgToDiscord(docsPage.summaries.description, this) +
-					"\n\n> More Info: <" + docsURL(path) +
+			);
+		}
+		if (mode === "error") {
+			return await this.error(
+				dgToDiscord(docsPage.summaries.description, this) +
+					"\n\n> More Info: <" +
+					docsURL(path) +
 					">",
-	        );
-	    }
-	    if (mode === "full") {
-	        await this.result(
-	            dgToDiscord(docsPage.body, this) +
-					"\n\n> Full Page: <" + docsURL(path) +
+			);
+		}
+		if (mode === "full") {
+			await this.result(
+				dgToDiscord(docsPage.body, this) +
+					"\n\n> Full Page: <" +
+					docsURL(path) +
 					">",
-	        );
+			);
 			return;
-	    }
-	    throw new Error("bad help :{ !! }:");
+		}
+		throw new Error("bad help :{ !! }:");
 	}
-	tag(str: TemplateStringsArray, ...values: (string | {__raw: string})[]): string {
-	    const s = templateGenerator((q: string) =>
-	        q.replace(/[\\{|}]/g, "\\$1"),
-	    );
-	    return dgToDiscord(s(str, ...values), this);
-	    // return await info.error(info.tag`{Command|test} is {Reaction|${user input}}`)
+	tag(
+		str: TemplateStringsArray,
+		...values: (string | { __raw: string })[]
+	): string {
+		const s = templateGenerator((q: string) =>
+			q.replace(/[\\{|}]/g, "\\$1"),
+		);
+		return dgToDiscord(s(str, ...values), this);
+		// return await info.error(info.tag`{Command|test} is {Reaction|${user input}}`)
 	}
-	async result(msg: MessageParametersType): Promise<Discord.Message[] | undefined> {
-	    return await this.reply(result.result, msg);
+	async result(
+		msg: MessageParametersType,
+	): Promise<Discord.Message[] | undefined> {
+		return await this.reply(result.result, msg);
 	}
 	async redirect(newcmd: string): Promise<never> {
-	    throw new Error("NOT IMPLEMENTED YET " + newcmd); // TODO for example .wr is just .speedrun leaderboard 1, so it could res.redirect("speedrun leaderboard 1 "+arguments)
+		throw new Error("NOT IMPLEMENTED YET " + newcmd); // TODO for example .wr is just .speedrun leaderboard 1, so it could res.redirect("speedrun leaderboard 1 "+arguments)
 	}
 	// async confirm(who: string): boolean{
 	//
 	// }
 	get handleReactions(): typeof handleReactions {
-	    return handleReactions;
+		return handleReactions;
 	}
 }
 
-export function splitMessage(text: string, { maxLength = 2000, char = '\n', prepend = '', append = '' } = {}): string[] {
-    if (text.length <= maxLength) return [text];
-    const splitText = text.split(char);
-    if (splitText.length === 1) throw new RangeError('SPLIT_MAX_LEN');
-    const vdsajkn = [];
-    let msg = '';
-    for (const chunk of splitText) {
-      if (msg && (msg + char + chunk + append).length > maxLength) {
-        vdsajkn.push(msg + append);
-        msg = prepend;
-      }
-      msg += (msg && msg !== prepend ? char : '') + chunk;
-    }
-    return vdsajkn.concat(msg).filter(m => m);
-  }
+export function splitMessage(
+	text: string,
+	{ maxLength = 2000, char = "\n", prepend = "", append = "" } = {},
+): string[] {
+	if (text.length <= maxLength) return [text];
+	const splitText = text.split(char);
+	if (splitText.length === 1) throw new RangeError("SPLIT_MAX_LEN");
+	const vdsajkn = [];
+	let msg = "";
+	for (const chunk of splitText) {
+		if (msg && (msg + char + chunk + append).length > maxLength) {
+			vdsajkn.push(msg + append);
+			msg = prepend;
+		}
+		msg += (msg && msg !== prepend ? char : "") + chunk;
+	}
+	return vdsajkn.concat(msg).filter((m) => m);
+}
 
 export function handleReactions(
 	msg: Discord.Message,
@@ -611,7 +668,7 @@ export function handleReactions(
 		reaction: Discord.MessageReaction,
 		user: Discord.User,
 	) => Promise<void>,
-): {end: () => void, done: Promise<void>} {
+): { end: () => void; done: Promise<void> } {
 	const reactionCollector = new Discord.ReactionCollector(msg);
 	let errCb: (error: Error) => void = (error: Error) => {
 		throw error;
@@ -621,17 +678,17 @@ export function handleReactions(
 			return;
 		}
 		ilt(cb(reaction, user), false)
-			.then(v => (v.error ? errCb(v.error) : 0))
-			.catch(_ => _ as never);
+			.then((v) => (v.error ? errCb(v.error) : 0))
+			.catch((_) => _ as never);
 	});
 	if (rxnRemove)
 		reactionCollector.on("remove", (reaction, user) => {
-		    if (user.bot) {
-		        return;
-		    }
-		    ilt(rxnRemove(reaction, user), false)
-		        .then(v => (v.error ? errCb(v.error) : 0))
-		        .catch(_ => _ as never);
+			if (user.bot) {
+				return;
+			}
+			ilt(rxnRemove(reaction, user), false)
+				.then((v) => (v.error ? errCb(v.error) : 0))
+				.catch((_) => _ as never);
 		});
 	return {
 		end: () => reactionCollector.stop(),

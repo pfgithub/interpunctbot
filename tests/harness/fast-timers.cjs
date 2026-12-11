@@ -6,7 +6,10 @@
 "use strict";
 const scale = Number(process.env.TEST_TIMER_SCALE);
 if (scale > 1) {
-	const fix = (ms) => (typeof ms === "number" && ms >= 1000 ? Math.max(1, Math.round(ms / scale)) : ms);
+	const fix = (ms) =>
+		typeof ms === "number" && ms >= 1000
+			? Math.max(1, Math.round(ms / scale))
+			: ms;
 	const origTimeout = global.setTimeout;
 	const origInterval = global.setInterval;
 	global.setTimeout = function (fn, ms, ...args) {
@@ -16,7 +19,8 @@ if (scale > 1) {
 		return origInterval.call(this, fn, fix(ms), ...args);
 	};
 	// keep util.promisify(setTimeout) etc. working
-	for (const k of Object.getOwnPropertySymbols(origTimeout)) global.setTimeout[k] = origTimeout[k];
+	for (const k of Object.getOwnPropertySymbols(origTimeout))
+		global.setTimeout[k] = origTimeout[k];
 	// discord.js (collectors etc.) takes them from node:timers
 	const timers = require("node:timers");
 	timers.setTimeout = global.setTimeout;

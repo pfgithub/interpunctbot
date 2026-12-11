@@ -16,34 +16,34 @@ const ROOT = path.resolve(__dirname, "../..");
 const require_ = createRequire(path.join(ROOT, "package.json"));
 
 export type BotProcess = {
-	proc: ChildProcess,
+	proc: ChildProcess;
 	/** The edge process (src/edge: the token, the shards, the REST policy). */
-	edge: ChildProcess,
+	edge: ChildProcess;
 	/** Everything the edge printed so far. */
-	edgeOutput(): string,
+	edgeOutput(): string;
 	/** The current test expects the edge to refuse requests (otherwise a refusal fails it). */
-	allowEdgeRefusals(): void,
-	edgeRefusalsAllowed: boolean,
-	configDir: string,
-	dbPath: string,
+	allowEdgeRefusals(): void;
+	edgeRefusalsAllowed: boolean;
+	configDir: string;
+	dbPath: string;
 	/** Everything the bot printed so far (stdout + stderr). */
-	output(): string,
+	output(): string;
 	/** Wait until the output (from character `from` on, default all of it) matches. */
-	waitForOutput(re: RegExp, timeout?: number, from?: number): Promise<void>,
+	waitForOutput(re: RegExp, timeout?: number, from?: number): Promise<void>;
 	/** Run a query against the bot's database (read-only use, please). */
-	query<T = any>(sql: string, bindings?: unknown[]): Promise<T[]>,
+	query<T = any>(sql: string, bindings?: unknown[]): Promise<T[]>;
 	/**
 	 * Send the bot a signal and wait for it to exit; returns the exit code. Unlike stop(),
 	 * the database is kept, so tests can read what the bot wrote while shutting down.
 	 */
-	kill(signal: NodeJS.Signals): Promise<number | null>,
+	kill(signal: NodeJS.Signals): Promise<number | null>;
 	/**
 	 * Stop the bot (SIGTERM) and start a new bot process against the same database and
 	 * config, as a deploy or crash restart would (`whileStopped` runs in between); resolves once the new one is ready.
 	 * `proc` is the new process afterwards. The fake Discord and the edge keep running.
 	 */
-	restart(whileStopped?: () => Promise<void>): Promise<void>,
-	stop(): Promise<void>,
+	restart(whileStopped?: () => Promise<void>): Promise<void>;
+	stop(): Promise<void>;
 };
 
 /**
@@ -59,7 +59,11 @@ function knexConfig(dbPath: string): object {
 		url.pathname = "/" + path.basename(dbPath);
 		return { client: "pg", connection: url.toString() };
 	}
-	return { client: "better-sqlite3", connection: { filename: dbPath }, useNullAsDefault: true };
+	return {
+		client: "better-sqlite3",
+		connection: { filename: dbPath },
+		useNullAsDefault: true,
+	};
 }
 
 async function pgAdmin(sql: string): Promise<void> {
@@ -83,33 +87,37 @@ async function migrate(dbPath: string): Promise<void> {
 }
 
 export type BotOptions = {
-	owners?: string[],
+	owners?: string[];
 	/** Divide the bot's timers of 1 s or more by this (see fast-timers.cjs). */
-	timerScale?: number,
+	timerScale?: number;
 	/** Run the bot from this cwd instead of the repo root (production runs it from elsewhere). */
-	cwd?: string,
+	cwd?: string;
 	/** Extra environment for the bot, applied last. Values may use {configDir}. */
-	env?: Record<string, string>,
+	env?: Record<string, string>;
 	/**
 	 * Configure the bot the way the NixOS module does: settings in a JSON file without
 	 * secrets (INTERPUNCT_CONFIG_FILE) and a systemd-style credentials directory
 	 * ($CREDENTIALS_DIRECTORY, without a token: only the edge has that).
 	 */
-	credentials?: boolean,
+	credentials?: boolean;
 	/**
 	 * Run the bot the production way: the launcher (src/launcher.ts) starting this many bot
 	 * processes.
 	 */
-	botProcesses?: number,
+	botProcesses?: number;
 	/** What the fake's GET /gateway/bot recommends (default 1). */
-	shards?: number,
+	shards?: number;
 	/** Extra environment for the edge. */
-	edgeEnv?: Record<string, string>,
+	edgeEnv?: Record<string, string>;
 	/** Runs after migrations, before the bot starts (e.g. to seed rows with `query`). */
-	beforeStart?: (query: BotProcess["query"]) => Promise<void>,
+	beforeStart?: (query: BotProcess["query"]) => Promise<void>;
 };
 
-async function queryDb(dbPath: string, sql: string, bindings: unknown[] = []): Promise<any[]> {
+async function queryDb(
+	dbPath: string,
+	sql: string,
+	bindings: unknown[] = [],
+): Promise<any[]> {
 	const Knex = require_("knex");
 	const knex = Knex(knexConfig(dbPath));
 	try {
@@ -120,35 +128,51 @@ async function queryDb(dbPath: string, sql: string, bindings: unknown[] = []): P
 	}
 }
 
-export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Promise<BotProcess> {
+export async function startBot(
+	discord: FakeDiscord,
+	opts: BotOptions = {},
+): Promise<BotProcess> {
 	const configDir = fs.mkdtempSync(path.join(os.tmpdir(), "ipbot-test-"));
 	const dbPath = PG_URL
-		? "ipbot_test_" + path.basename(configDir).replace(/\W/g, "_").toLowerCase()
+		? "ipbot_test_" +
+			path.basename(configDir).replace(/\W/g, "_").toLowerCase()
 		: path.join(configDir, "test.db");
 	// the bot gets no token: only the edge (started below) has it
-	fs.writeFileSync(path.join(configDir, "config.json"), JSON.stringify({
-		owners: opts.owners ?? [],
-		// non-production builds only sync slash commands when this is set
-		slashCommandServer: "0",
-		listings: {},
-		testing: { users: [] },
-	}));
+	fs.writeFileSync(
+		path.join(configDir, "config.json"),
+		JSON.stringify({
+			owners: opts.owners ?? [],
+			// non-production builds only sync slash commands when this is set
+			slashCommandServer: "0",
+			listings: {},
+			testing: { users: [] },
+		}),
+	);
 	if (opts.credentials) {
 		fs.mkdirSync(path.join(configDir, "credentials"));
-		fs.writeFileSync(path.join(configDir, "settings.json"), JSON.stringify({
-			owners: opts.owners ?? [],
-			slashCommandServer: "0",
-		}));
+		fs.writeFileSync(
+			path.join(configDir, "settings.json"),
+			JSON.stringify({
+				owners: opts.owners ?? [],
+				slashCommandServer: "0",
+			}),
+		);
 		fs.rmSync(path.join(configDir, "config.json"));
 	}
-	fs.writeFileSync(path.join(configDir, "knexfile.json"), JSON.stringify({
-		test: knexConfig(dbPath),
-	}));
+	fs.writeFileSync(
+		path.join(configDir, "knexfile.json"),
+		JSON.stringify({
+			test: knexConfig(dbPath),
+		}),
+	);
 	await migrate(dbPath);
 	await opts.beforeStart?.((sql, bindings) => queryDb(dbPath, sql, bindings));
 
 	const entry = path.join(ROOT, "built", "index.js");
-	if (!fs.existsSync(entry)) throw new Error("built/index.js missing: globalSetup should have run tsc");
+	if (!fs.existsSync(entry))
+		throw new Error(
+			"built/index.js missing: globalSetup should have run tsc",
+		);
 
 	// The edge, in front of the bot as in production: it has the token (its own credentials
 	// directory), runs the gateway shards against the fake and proxies the bot's REST calls.
@@ -158,23 +182,29 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 		const edgeCreds = path.join(configDir, "edge-credentials");
 		fs.mkdirSync(edgeCreds);
 		fs.writeFileSync(path.join(edgeCreds, "token"), discord.token + "\n");
-		const edgeProc = spawn(process.execPath, [
-			"--enable-source-maps", "--disable-proto=delete",
-			// as in production (nix/module.nix): no eval in the process with the token
-			"--disallow-code-generation-from-strings",
-			"-r", path.join(__dirname, "no-network.cjs"),
-			path.join(ROOT, "built", "src", "edge", "main.js"),
-		], {
-			cwd: ROOT,
-			env: {
-				...process.env,
-				CREDENTIALS_DIRECTORY: edgeCreds,
-				DISCORD_API_URL: discord.apiUrl,
-				INTERPUNCT_EDGE_SOCKET_DIR: edgeSocketDir,
-				...opts.edgeEnv,
+		const edgeProc = spawn(
+			process.execPath,
+			[
+				"--enable-source-maps",
+				"--disable-proto=delete",
+				// as in production (nix/module.nix): no eval in the process with the token
+				"--disallow-code-generation-from-strings",
+				"-r",
+				path.join(__dirname, "no-network.cjs"),
+				path.join(ROOT, "built", "src", "edge", "main.js"),
+			],
+			{
+				cwd: ROOT,
+				env: {
+					...process.env,
+					CREDENTIALS_DIRECTORY: edgeCreds,
+					DISCORD_API_URL: discord.apiUrl,
+					INTERPUNCT_EDGE_SOCKET_DIR: edgeSocketDir,
+					...opts.edgeEnv,
+				},
+				stdio: ["ignore", "pipe", "pipe"],
 			},
-			stdio: ["ignore", "pipe", "pipe"],
-		});
+		);
 		await new Promise<void>((resolve, reject) => {
 			const onData = (b: Buffer) => {
 				edgeOut += b.toString();
@@ -182,7 +212,9 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 			};
 			edgeProc.stdout!.on("data", onData);
 			edgeProc.stderr!.on("data", onData);
-			edgeProc.once("exit", code => reject(new Error(`edge exited (code ${code})\n${edgeOut}`)));
+			edgeProc.once("exit", (code) =>
+				reject(new Error(`edge exited (code ${code})\n${edgeOut}`)),
+			);
 		});
 		return edgeProc;
 	})();
@@ -191,35 +223,65 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 	const listeners = new Set<() => void>();
 	let exited: number | null | undefined;
 	const spawnBot = (): ChildProcess => {
-		const child = spawn(process.execPath, [
-			"--enable-source-maps",
-			// defence in depth (plans/modernization.md, "Security"): no __proto__ accessor,
-			// and on Postgres (production's database) no eval()/new Function(), like the
-			// bot processes (src/launcher.ts). better-sqlite3, the default test database,
-			// builds its row objects with Function(), so the SQLite runs can't use the flag.
-			"--disable-proto=delete",
-			...(PG_URL ? ["--disallow-code-generation-from-strings"] : []),
-			"-r", path.join(__dirname, "no-network.cjs"),
-			...(opts.timerScale ? ["-r", path.join(__dirname, "fast-timers.cjs")] : []),
-			opts.botProcesses ? path.join(ROOT, "built", "src", "launcher.js") : entry,
-		], {
-			cwd: opts.cwd ?? ROOT,
-			env: {
-				...process.env,
-				NODE_ENV: "test",
-				INTERPUNCT_CONFIG_DIR: configDir,
-				TEST_EXTERNAL_HTTP: discord.baseUrl,
-				...(opts.timerScale ? { TEST_TIMER_SCALE: String(opts.timerScale) } : {}),
-				INTERPUNCT_EDGE_SOCKET_DIR: edgeSocketDir,
-				...(opts.botProcesses ? { INTERPUNCT_BOT_PROCESSES: String(opts.botProcesses) } : {}),
-				...(opts.credentials ? {
-					INTERPUNCT_CONFIG_FILE: path.join(configDir, "settings.json"),
-					CREDENTIALS_DIRECTORY: path.join(configDir, "credentials"),
-				} : {}),
-				...Object.fromEntries(Object.entries(opts.env ?? {}).map(([k, v]) => [k, v.replaceAll("{configDir}", configDir)])),
+		const child = spawn(
+			process.execPath,
+			[
+				"--enable-source-maps",
+				// defence in depth (plans/modernization.md, "Security"): no __proto__ accessor,
+				// and on Postgres (production's database) no eval()/new Function(), like the
+				// bot processes (src/launcher.ts). better-sqlite3, the default test database,
+				// builds its row objects with Function(), so the SQLite runs can't use the flag.
+				"--disable-proto=delete",
+				...(PG_URL ? ["--disallow-code-generation-from-strings"] : []),
+				"-r",
+				path.join(__dirname, "no-network.cjs"),
+				...(opts.timerScale
+					? ["-r", path.join(__dirname, "fast-timers.cjs")]
+					: []),
+				opts.botProcesses
+					? path.join(ROOT, "built", "src", "launcher.js")
+					: entry,
+			],
+			{
+				cwd: opts.cwd ?? ROOT,
+				env: {
+					...process.env,
+					NODE_ENV: "test",
+					INTERPUNCT_CONFIG_DIR: configDir,
+					TEST_EXTERNAL_HTTP: discord.baseUrl,
+					...(opts.timerScale
+						? { TEST_TIMER_SCALE: String(opts.timerScale) }
+						: {}),
+					INTERPUNCT_EDGE_SOCKET_DIR: edgeSocketDir,
+					...(opts.botProcesses
+						? {
+								INTERPUNCT_BOT_PROCESSES: String(
+									opts.botProcesses,
+								),
+							}
+						: {}),
+					...(opts.credentials
+						? {
+								INTERPUNCT_CONFIG_FILE: path.join(
+									configDir,
+									"settings.json",
+								),
+								CREDENTIALS_DIRECTORY: path.join(
+									configDir,
+									"credentials",
+								),
+							}
+						: {}),
+					...Object.fromEntries(
+						Object.entries(opts.env ?? {}).map(([k, v]) => [
+							k,
+							v.replaceAll("{configDir}", configDir),
+						]),
+					),
+				},
+				stdio: ["ignore", "pipe", "pipe"],
 			},
-			stdio: ["ignore", "pipe", "pipe"],
-		});
+		);
 		exited = undefined;
 		const onData = (b: Buffer) => {
 			out += b.toString();
@@ -227,7 +289,7 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 		};
 		child.stdout!.on("data", onData);
 		child.stderr!.on("data", onData);
-		child.on("exit", code => {
+		child.on("exit", (code) => {
 			exited = code;
 			for (const l of listeners) l();
 		});
@@ -236,7 +298,7 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 	let proc = spawnBot();
 	const stopBot = async (signal: NodeJS.Signals) => {
 		if (exited === undefined) {
-			const gone = new Promise(r => proc.once("exit", r));
+			const gone = new Promise((r) => proc.once("exit", r));
 			proc.kill(signal);
 			const t = setTimeout(() => proc.kill("SIGKILL"), 3000);
 			await gone;
@@ -245,15 +307,23 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 	};
 	const waitUntilReady = async (from: number) => {
 		// every bot process prints Ready (several behind the launcher)
-		await bot.waitForOutput(new RegExp(`(^Ready$[\\s\\S]*){${opts.botProcesses ?? 1}}`, "m"), 20_000, from);
+		await bot.waitForOutput(
+			new RegExp(`(^Ready$[\\s\\S]*){${opts.botProcesses ?? 1}}`, "m"),
+			20_000,
+			from,
+		);
 		// slash command registration runs after Ready; let it finish so its REST calls
 		// don't land in the first test's window
-		await bot.waitForOutput(/^(Slash commands up to date!|Not updating slash commands)/m, 20_000, from);
+		await bot.waitForOutput(
+			/^(Slash commands up to date!|Not updating slash commands)/m,
+			20_000,
+			from,
+		);
 	};
 
 	const stopEdge = async () => {
 		if (edge && edge.exitCode === null && edge.signalCode === null) {
-			const gone = new Promise(r => edge!.once("exit", r));
+			const gone = new Promise((r) => edge!.once("exit", r));
 			edge.kill("SIGTERM");
 			await gone;
 		}
@@ -262,7 +332,9 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 		get proc() {
 			return proc;
 		},
-		edge, configDir, dbPath,
+		edge,
+		configDir,
+		dbPath,
 		output: () => out,
 		edgeOutput: () => edgeOut,
 		edgeRefusalsAllowed: false,
@@ -277,12 +349,20 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 						resolve();
 					} else if (exited !== undefined) {
 						done();
-						reject(new Error(`bot exited (code ${exited}) before printing ${re}\n--- bot output (tail) ---\n${out.slice(-4000)}`));
+						reject(
+							new Error(
+								`bot exited (code ${exited}) before printing ${re}\n--- bot output (tail) ---\n${out.slice(-4000)}`,
+							),
+						);
 					}
 				};
 				const timer = setTimeout(() => {
 					done();
-					reject(new Error(`bot did not print ${re} within ${timeout}ms\n--- bot output (tail) ---\n${out.slice(-4000)}`));
+					reject(
+						new Error(
+							`bot did not print ${re} within ${timeout}ms\n--- bot output (tail) ---\n${out.slice(-4000)}`,
+						),
+					);
 				}, timeout);
 				const done = () => {
 					clearTimeout(timer);
@@ -295,7 +375,7 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 		query: (sql, bindings) => queryDb(dbPath, sql, bindings),
 		async kill(signal) {
 			if (exited === undefined) {
-				const gone = new Promise(r => proc.once("exit", r));
+				const gone = new Promise((r) => proc.once("exit", r));
 				proc.kill(signal);
 				await gone;
 			}
@@ -312,7 +392,10 @@ export async function startBot(discord: FakeDiscord, opts: BotOptions = {}): Pro
 			await stopBot("SIGTERM");
 			await stopEdge();
 			fs.rmSync(configDir, { recursive: true, force: true });
-			if (PG_URL) await pgAdmin(`DROP DATABASE IF EXISTS "${dbPath}" WITH (FORCE)`);
+			if (PG_URL)
+				await pgAdmin(
+					`DROP DATABASE IF EXISTS "${dbPath}" WITH (FORCE)`,
+				);
 		},
 	};
 
@@ -330,8 +413,11 @@ export function dbJson<T = any>(value: unknown): T {
 	return (typeof value === "string" ? JSON.parse(value) : value) as T;
 }
 
-export function useBot(opts: BotOptions = {}): { discord: FakeDiscord, bot: BotProcess } {
-	const ctx = {} as { discord: FakeDiscord, bot: BotProcess };
+export function useBot(opts: BotOptions = {}): {
+	discord: FakeDiscord;
+	bot: BotProcess;
+} {
+	const ctx = {} as { discord: FakeDiscord; bot: BotProcess };
 	let outputMark = 0;
 	let edgeMark = 0;
 
@@ -342,19 +428,36 @@ export function useBot(opts: BotOptions = {}): { discord: FakeDiscord, bot: BotP
 		outputMark = ctx.bot.output().length;
 	}, 60_000);
 
-	afterEach(ctx_ => {
+	afterEach((ctx_) => {
 		const failed = ctx_.task.result?.state === "fail";
 		if (failed && ctx.bot) {
-			console.log(`--- bot output during "${ctx_.task.name}" ---\n` + ctx.bot.output().slice(outputMark).slice(-6000));
-			if (ctx.bot.edge) console.log("--- edge output (tail) ---\n" + ctx.bot.edgeOutput().slice(process.env.TEST_EDGE_FULL ? 0 : -3000));
+			console.log(
+				`--- bot output during "${ctx_.task.name}" ---\n` +
+					ctx.bot.output().slice(outputMark).slice(-6000),
+			);
+			if (ctx.bot.edge)
+				console.log(
+					"--- edge output (tail) ---\n" +
+						ctx.bot
+							.edgeOutput()
+							.slice(process.env.TEST_EDGE_FULL ? 0 : -3000),
+				);
 		}
 		if (ctx.bot) outputMark = ctx.bot.output().length;
 		if (ctx.bot?.edge) {
-			const refused = ctx.bot.edgeOutput().slice(edgeMark).split("\n").filter(l => l.startsWith("edge: refused"));
+			const refused = ctx.bot
+				.edgeOutput()
+				.slice(edgeMark)
+				.split("\n")
+				.filter((l) => l.startsWith("edge: refused"));
 			edgeMark = ctx.bot.edgeOutput().length;
 			const allowed = ctx.bot.edgeRefusalsAllowed;
 			ctx.bot.edgeRefusalsAllowed = false;
-			if (!allowed) expect(refused, "the edge refused requests; call t.bot.allowEdgeRefusals() if intended").toEqual([]);
+			if (!allowed)
+				expect(
+					refused,
+					"the edge refused requests; call t.bot.allowEdgeRefusals() if intended",
+				).toEqual([]);
 		}
 		if (ctx.discord) {
 			const unhandled = ctx.discord.unhandled.splice(0);
@@ -364,10 +467,19 @@ export function useBot(opts: BotOptions = {}): { discord: FakeDiscord, bot: BotP
 			ctx.discord.slowRoutes.clear();
 			ctx.discord.slowResponses.clear();
 			ctx.discord.pingsAllowed = false;
-			expect(unhandled.map(c => `${c.method} ${c.path}`), "bot called REST routes the fake Discord doesn't implement").toEqual([]);
-			expect(interactionErrors, "bot sent interaction responses Discord would reject (double ack, too late, or followup before the response)").toEqual([]);
+			expect(
+				unhandled.map((c) => `${c.method} ${c.path}`),
+				"bot called REST routes the fake Discord doesn't implement",
+			).toEqual([]);
+			expect(
+				interactionErrors,
+				"bot sent interaction responses Discord would reject (double ack, too late, or followup before the response)",
+			).toEqual([]);
 			if (!pingsAllowed) {
-				expect(ctx.discord.redact(pings), "bot sent messages that would ping @everyone/@here or a role; call t.discord.allowPings() if intended").toEqual([]);
+				expect(
+					ctx.discord.redact(pings),
+					"bot sent messages that would ping @everyone/@here or a role; call t.discord.allowPings() if intended",
+				).toEqual([]);
 			}
 		}
 	});
@@ -379,7 +491,10 @@ export function useBot(opts: BotOptions = {}): { discord: FakeDiscord, bot: BotP
 
 	return new Proxy(ctx, {
 		get(target, key: keyof typeof ctx) {
-			if (!target[key]) throw new Error(`useBot(): ${String(key)} is only available inside tests/hooks`);
+			if (!target[key])
+				throw new Error(
+					`useBot(): ${String(key)} is only available inside tests/hooks`,
+				);
 			return target[key];
 		},
 	});

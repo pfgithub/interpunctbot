@@ -51,8 +51,7 @@ nr.globalCommand(
 		examples: [
 			{
 				in: "set prefix !",
-				out:
-					"{Emoji|success} Prefix set to !\n{Blockquote|Try it out with !test}",
+				out: "{Emoji|success} Prefix set to !\n{Blockquote|Try it out with !test}",
 			},
 		],
 		perms: { runner: ["manage_bot"] },
@@ -163,8 +162,7 @@ nr.globalCommand(
 		examples: [
 			{
 				in: "autoban add\ntwitch.tv\ndiscord.dg",
-				out:
-					"{Emoji|success} Users with these words in their name (not case-sensitive) will be banned when they join the server:\n- twitch.tv\n- discord.dg",
+				out: "{Emoji|success} Users with these words in their name (not case-sensitive) will be banned when they join the server:\n- twitch.tv\n- discord.dg",
 			},
 		],
 		perms: { runner: ["ban_members", "manage_bot"], bot: ["ban_members"] },
@@ -173,8 +171,8 @@ nr.globalCommand(
 	async ([words], info) => {
 		const nlsep = words
 			.split("\n")
-			.map(w => w.trim())
-			.filter(w => w);
+			.map((w) => w.trim())
+			.filter((w) => w);
 		if (!nlsep.length) {
 			return await info.docs("/errors/autoban/no-words", "error");
 		}
@@ -189,13 +187,13 @@ nr.globalCommand(
 		await info.success(
 			"Users with these words in their name (not case-sensitive) will be banned when they join the server:\n" +
 				ad
-				    .map(
-				        q =>
-				            (nlsep.includes(q) ? "(new) " : "") +
+					.map(
+						(q) =>
+							(nlsep.includes(q) ? "(new) " : "") +
 							"- " +
 							safe(q),
-				    )
-				    .join("\n"),
+					)
+					.join("\n"),
 		);
 	},
 );
@@ -218,7 +216,7 @@ nr.globalCommand(
 		await info.result(
 			"Users with these words in their name (not case-sensitive) will be banned when they join the server:\n" +
 				(ad.length
-					? ad.map(q => "- " + safe(q)).join("\n")
+					? ad.map((q) => "- " + safe(q)).join("\n")
 					: "*Autoban is not enabled on this server*"),
 		);
 	},

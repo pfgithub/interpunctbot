@@ -1,7 +1,7 @@
 import * as Discord from "discord.js";
 
 /** What one bot process reports for ip!stats. */
-export type ProcessStats = { ids: number[], guilds: number, users: number };
+export type ProcessStats = { ids: number[]; guilds: number; users: number };
 
 function localStats(client: Discord.Client): ProcessStats {
 	return {
@@ -23,30 +23,42 @@ const pending = new Map<number, (data: ProcessStats[]) => void>();
 export function initProcessStats(client: Discord.Client): void {
 	statsClient = client;
 	if (!process.send) return;
-	process.on("message", (msg: {t?: string, id?: number, data?: ProcessStats[]}) => {
-		if (msg?.t === "stats-collect" && statsClient) {
-			process.send?.({t: "stats-reply", id: msg.id, data: localStats(statsClient)});
-		} else if (msg?.t === "stats-result" && typeof msg.id === "number") {
-			pending.get(msg.id)?.(msg.data ?? []);
-			pending.delete(msg.id);
-		}
-	});
+	process.on(
+		"message",
+		(msg: { t?: string; id?: number; data?: ProcessStats[] }) => {
+			if (msg?.t === "stats-collect" && statsClient) {
+				process.send?.({
+					t: "stats-reply",
+					id: msg.id,
+					data: localStats(statsClient),
+				});
+			} else if (
+				msg?.t === "stats-result" &&
+				typeof msg.id === "number"
+			) {
+				pending.get(msg.id)?.(msg.data ?? []);
+				pending.delete(msg.id);
+			}
+		},
+	);
 }
 
 /** Every bot process's stats (this one only if there's no way to ask the others). */
-export async function allProcessStats(client: Discord.Client): Promise<ProcessStats[]> {
+export async function allProcessStats(
+	client: Discord.Client,
+): Promise<ProcessStats[]> {
 	if (process.send && statsClient === client) {
 		const id = nextRequest++;
-		return await new Promise<ProcessStats[]>(resolve => {
+		return await new Promise<ProcessStats[]>((resolve) => {
 			const timer = setTimeout(() => {
 				pending.delete(id);
 				resolve([localStats(client)]);
 			}, 5000);
-			pending.set(id, data => {
+			pending.set(id, (data) => {
 				clearTimeout(timer);
 				resolve(data);
 			});
-			process.send!({t: "stats-request", id});
+			process.send!({ t: "stats-request", id });
 		});
 	}
 	return [localStats(client)];
@@ -54,7 +66,10 @@ export async function allProcessStats(client: Discord.Client): Promise<ProcessSt
 
 export async function getGuilds(client: Discord.Client): Promise<number> {
 	try {
-		return (await allProcessStats(client)).reduce((t, s) => t + s.guilds, 0);
+		return (await allProcessStats(client)).reduce(
+			(t, s) => t + s.guilds,
+			0,
+		);
 	} catch (e) {
 		return -1;
 	}

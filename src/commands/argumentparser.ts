@@ -9,8 +9,8 @@ import Fuse from "fuse.js";
 import { dgToDiscord } from "../parseDiscordDG";
 
 type BaseArgType<S, T> = {
-	type: S,
-	validator?: (v: T) => Promise<boolean>,
+	type: S;
+	validator?: (v: T) => Promise<boolean>;
 };
 
 /*
@@ -88,12 +88,12 @@ type ArgumentType<T> = ((
 	error: (
 		docsPage: string,
 		opts?: {
-			safeDetails?: string,
+			safeDetails?: string;
 		},
 	) => Promise<{ result: "exit" }>,
 	readavail?: "full" | "part",
 ) => ArgumentParserResult<T>) & {
-	is_words_arg_type?: undefined | boolean,
+	is_words_arg_type?: undefined | boolean;
 };
 
 export const a = {
@@ -131,9 +131,7 @@ export const a = {
 		return BacktickArgumentType();
 	},
 	manyRoles(): [ArgumentType<Discord.Role[]>] {
-		return [
-			RoleArgumentType(true) as ArgumentType<Discord.Role[]>,
-		];
+		return [RoleArgumentType(true) as ArgumentType<Discord.Role[]>];
 	},
 	// this is the dumbest code I have ever seen what
 	message(): ArgumentType<Discord.Message> {
@@ -141,12 +139,8 @@ export const a = {
 	},
 };
 
-type ArgTypeToReturnType<T> = T extends BaseArgType<any, infer Q>
-	? Q
-	: never;
-type ArgTypeArrayToReturnType<
-	T extends Readonly<ArgumentType<any>[]>
-> = {
+type ArgTypeToReturnType<T> = T extends BaseArgType<any, infer Q> ? Q : never;
+type ArgTypeArrayToReturnType<T extends Readonly<ArgumentType<any>[]>> = {
 	[key in keyof T]: T[key] extends ArgumentType<infer U> ? U : never;
 };
 
@@ -157,11 +151,16 @@ function roleNameMatch(rolename: string, message: string) {
 }
 
 type ArgumentParserResult<T> = Promise<
-	{ result: "continue", value: T, cmd: string } | { result: "exit" }
+	{ result: "continue"; value: T; cmd: string } | { result: "exit" }
 >;
 
 function ChannelArgumentType(): ArgumentType<Discord.GuildChannel> {
-	return async (info, arg, cmd, error): ArgumentParserResult<Discord.GuildChannel> => {
+	return async (
+		info,
+		arg,
+		cmd,
+		error,
+	): ArgumentParserResult<Discord.GuildChannel> => {
 		if (!cmd.trim()) {
 			return await error("/arg/channel/not-found");
 		}
@@ -268,25 +267,25 @@ function EnumArgumentType<T extends string>(options: T[]): ArgumentType<T> {
 		if (!cmd.trim()) {
 			return error("/arg/enum/not-found", {
 				safeDetails:
-					"Expected " + options.map(o => safe(o)).join(" | ") + "",
+					"Expected " + options.map((o) => safe(o)).join(" | ") + "",
 			});
 		}
 		const word = /^([\S]+)\s*([\S\s]*)/m.exec(cmd);
 		if (!word) {
 			return error("/arg/enum/not-found", {
 				safeDetails:
-					"Expected " + options.map(o => safe(o)).join(" | ") + "",
+					"Expected " + options.map((o) => safe(o)).join(" | ") + "",
 			});
 		}
 		const [, result, newCmd] = word;
 		const optionText = options.find(
-			option => result.toLowerCase() === option.toLowerCase(),
+			(option) => result.toLowerCase() === option.toLowerCase(),
 		);
 		if (!optionText) {
 			return error("/arg/enum/not-found", {
 				safeDetails:
 					"Expected " +
-					options.map(o => safe(o)).join(" | ") +
+					options.map((o) => safe(o)).join(" | ") +
 					", got " +
 					safe(result) +
 					"",
@@ -303,16 +302,16 @@ function EnumNoSpaceArgumentType<T extends string>(
 		if (!cmd.trim()) {
 			return error("/arg/enum/not-found", {
 				safeDetails:
-					"Expected " + options.map(o => safe(o)).join(" | ") + "",
+					"Expected " + options.map((o) => safe(o)).join(" | ") + "",
 			});
 		}
-		const optionText = options.find(option =>
+		const optionText = options.find((option) =>
 			cmd.toLowerCase().startsWith(option.toLowerCase()),
 		);
 		if (!optionText) {
 			return error("/arg/enum/not-found", {
 				safeDetails:
-					"Expected " + options.map(o => safe(o)).join(" | ") + "",
+					"Expected " + options.map((o) => safe(o)).join(" | ") + "",
 			});
 		}
 		return {
@@ -470,7 +469,7 @@ function BacktickArgumentType(): ArgumentType<string> {
 			return await error("/arg/backtick/not-found");
 		}
 		if (modev === "full") {
-			return {result: "continue", value: cmd, cmd: ""};
+			return { result: "continue", value: cmd, cmd: "" };
 		}
 		const rgxMatch = /^`(.+?)`(.+)$/.exec(cmd);
 		if (!rgxMatch) {
@@ -544,7 +543,12 @@ function MessageArgumentType(): ArgumentType<Discord.Message> {
 function RoleArgumentType(
 	allowMultiple: boolean,
 ): ArgumentType<Discord.Role | Discord.Role[]> {
-	return async (info, arg, cmd, error): ArgumentParserResult<Discord.Role | Discord.Role[]> => {
+	return async (
+		info,
+		arg,
+		cmd,
+		error,
+	): ArgumentParserResult<Discord.Role | Discord.Role[]> => {
 		if (!cmd.trim()) {
 			return await error("/arg/role/not-found");
 		}
@@ -570,9 +574,9 @@ function RoleArgumentType(
 			}
 			role = foundRole;
 		} else {
-			const exactMatches = [...info.guild.roles.cache
-				.values()]
-				.filter(rol => roleNameMatch(rol.name, rolename));
+			const exactMatches = [...info.guild.roles.cache.values()].filter(
+				(rol) => roleNameMatch(rol.name, rolename),
+			);
 			if (exactMatches.length > 1) {
 				if (allowMultiple) {
 					return {
@@ -589,9 +593,9 @@ function RoleArgumentType(
 				});
 			}
 			if (exactMatches.length === 0) {
-				const roleNameList = [...info.guild.roles.cache
-					.values()]
-					.sort((lhs, rhs) => rhs.comparePositionTo(lhs));
+				const roleNameList = [...info.guild.roles.cache.values()].sort(
+					(lhs, rhs) => rhs.comparePositionTo(lhs),
+				);
 				const fuse = new Fuse(roleNameList, {
 					shouldSort: false,
 					threshold: 0.2,
@@ -603,7 +607,7 @@ function RoleArgumentType(
 				});
 				const results = fuse
 					.search(rolename)
-					.map(r => ((r as any).item as Discord.Role) || r);
+					.map((r) => ((r as any).item as Discord.Role) || r);
 				if (results.length === 0) {
 					return await error("/arg/role/not-found");
 				} else if (results.length > 1) {
@@ -615,10 +619,11 @@ function RoleArgumentType(
 						};
 					}
 					return await error("/arg/role/multiple-found", {
-						safeDetails: messages.arguments.multiple_roles_found_fuzzy(
-							rolename,
-							results,
-						),
+						safeDetails:
+							messages.arguments.multiple_roles_found_fuzzy(
+								rolename,
+								results,
+							),
 					});
 				} else {
 					role = results[0];
@@ -639,9 +644,8 @@ function RoleArgumentType(
 }
 
 export type APListAny = Readonly<ArgumentType<any>[]>;
-export type Results<APList extends APListAny> = ArgTypeArrayToReturnType<
-	APList
->;
+export type Results<APList extends APListAny> =
+	ArgTypeArrayToReturnType<APList>;
 export type List<APList extends APListAny> = { list: APList };
 
 export function list<APList extends APListAny>(
@@ -650,18 +654,16 @@ export function list<APList extends APListAny>(
 	return { list: schema };
 }
 
-async function ArgumentParser<
-	ArgTypes extends Readonly<ArgumentType<any>[]>
->(
+async function ArgumentParser<ArgTypes extends Readonly<ArgumentType<any>[]>>(
 	{
 		info,
 		cmd: cmd_in,
 		help,
 		partial,
-	}: { info: Info, cmd: string | string[], help: string, partial?: boolean },
+	}: { info: Info; cmd: string | string[]; help: string; partial?: boolean },
 	...schema: ArgTypes
 ): Promise<
-	| { result: ArgTypeArrayToReturnType<ArgTypes>, remaining: string }
+	| { result: ArgTypeArrayToReturnType<ArgTypes>; remaining: string }
 	| undefined
 > {
 	const resarr: ArgTypeToReturnType<any>[] = [];
@@ -696,43 +698,49 @@ async function ArgumentParser<
 				">" +
 				(docsPage
 					? "\n> Error Details: <https://interpunct.info" +
-					  docsPage.path +
-					  ">"
+						docsPage.path +
+						">"
 					: ""),
 		);
 		return { result: "exit" };
 	};
 
 	let remaining: string;
-	if(Array.isArray(cmd_in)) {
+	if (Array.isArray(cmd_in)) {
 		const dupe = [...cmd_in];
-		for(const value of schema) {
+		for (const value of schema) {
 			let cmdv = dupe.shift();
-			if(value.is_words_arg_type ?? false) {
+			if (value.is_words_arg_type ?? false) {
 				cmdv = cmdv ?? "";
 			}
-			if(cmdv === undefined) {
+			if (cmdv === undefined) {
 				await errfn(help);
 				return undefined;
 			}
 
-			const parseResult = await value(info, undefined, cmdv, errfn, "full");
+			const parseResult = await value(
+				info,
+				undefined,
+				cmdv,
+				errfn,
+				"full",
+			);
 			if (parseResult.result === "exit") {
 				return undefined;
 			}
-			if(parseResult.cmd) {
+			if (parseResult.cmd) {
 				await errfn(help);
 				return undefined;
 			}
 			resarr.push(parseResult.value);
 		}
-		if(dupe.length && !partial) {
+		if (dupe.length && !partial) {
 			// extra arguments
 			await errfn(help);
 			return undefined;
 		}
 		remaining = dupe.join(" ").trim();
-	}else{
+	} else {
 		let cmd = cmd_in;
 		for (const value of schema) {
 			const parseResult = await value(info, undefined, cmd, errfn);
@@ -750,9 +758,9 @@ async function ArgumentParser<
 		}
 		remaining = cmd.trim();
 	}
-	
+
 	return {
-		result: (resarr as unknown) as ArgTypeArrayToReturnType<ArgTypes>,
+		result: resarr as unknown as ArgTypeArrayToReturnType<ArgTypes>,
 		remaining: remaining,
 	};
 }

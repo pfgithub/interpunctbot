@@ -15,10 +15,6 @@
 		"tests/**/*.ts",
 		"tools/**/*.ts"
 	],
-	"ignoreDependencies": [
-		"pg",
-		"better-sqlite3",
-		"prettier"
-	],
+	"ignoreDependencies": ["pg", "better-sqlite3", "prettier"],
 	"knex": false
 }

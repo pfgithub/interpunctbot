@@ -19,7 +19,9 @@ net.Socket.prototype.connect = function (...args) {
 		host = typeof args[1] === "string" ? args[1] : "localhost";
 	}
 	if (host !== undefined && !LOCAL.has(host)) {
-		const err = new Error(`[no-network] blocked outgoing connection to ${host} during tests`);
+		const err = new Error(
+			`[no-network] blocked outgoing connection to ${host} during tests`,
+		);
 		err.code = "ECONNREFUSED";
 		console.error(err.message);
 		process.nextTick(() => this.destroy(err));
@@ -38,32 +40,49 @@ if (STUB_BASE) {
 	const https = require("node:https");
 	const stub = new URL(STUB_BASE);
 	const STUB_HOSTS = new Set([
-		"pastebin.com", "www.speedrun.com", "speedrun.com", "opentdb.com",
-		"inspirobot.me", "generated.inspirobot.me", "discord.bots.gg", "top.gg",
+		"pastebin.com",
+		"www.speedrun.com",
+		"speedrun.com",
+		"opentdb.com",
+		"inspirobot.me",
+		"generated.inspirobot.me",
+		"discord.bots.gg",
+		"top.gg",
 		"dummyimage.com",
 	]);
-	const stubUrl = (url) => `${STUB_BASE}/__external/${url.hostname}${url.pathname}${url.search}`;
-	const rewrite = (orig) => function (input, options, cb) {
-		let url;
-		if (typeof input === "string" || input instanceof URL) {
-			url = new URL(input);
-			if (typeof options === "function") { cb = options; options = {}; }
-			options = { ...(options || {}) };
-		} else {
-			options = { ...input };
-			cb = typeof options === "function" ? options : cb;
-			url = new URL(`https://${options.hostname || options.host}${options.path || "/"}`);
-			if (typeof arguments[1] === "function") cb = arguments[1];
-		}
-		if (!STUB_HOSTS.has(url.hostname)) return orig.apply(this, arguments);
-		const opts = {
-			...options,
-			protocol: "http:", hostname: stub.hostname, host: stub.hostname, port: stub.port,
-			path: `/__external/${url.hostname}${url.pathname}${url.search}`,
-			agent: undefined,
+	const stubUrl = (url) =>
+		`${STUB_BASE}/__external/${url.hostname}${url.pathname}${url.search}`;
+	const rewrite = (orig) =>
+		function (input, options, cb) {
+			let url;
+			if (typeof input === "string" || input instanceof URL) {
+				url = new URL(input);
+				if (typeof options === "function") {
+					cb = options;
+					options = {};
+				}
+				options = { ...(options || {}) };
+			} else {
+				options = { ...input };
+				cb = typeof options === "function" ? options : cb;
+				url = new URL(
+					`https://${options.hostname || options.host}${options.path || "/"}`,
+				);
+				if (typeof arguments[1] === "function") cb = arguments[1];
+			}
+			if (!STUB_HOSTS.has(url.hostname))
+				return orig.apply(this, arguments);
+			const opts = {
+				...options,
+				protocol: "http:",
+				hostname: stub.hostname,
+				host: stub.hostname,
+				port: stub.port,
+				path: `/__external/${url.hostname}${url.pathname}${url.search}`,
+				agent: undefined,
+			};
+			return http.request(opts, cb);
 		};
-		return http.request(opts, cb);
-	};
 	https.request = rewrite(https.request);
 	https.get = function (...args) {
 		const req = https.request(...args);
@@ -73,13 +92,21 @@ if (STUB_BASE) {
 
 	// undici's fetch (discord.js downloads URL attachments with it) and the
 	// global fetch: patched before the bot requires them.
-	const wrapFetch = (orig) => function (input, init) {
-		const url = new URL(typeof input === "string" || input instanceof URL ? input : input.url);
-		if (!STUB_HOSTS.has(url.hostname)) return orig.call(this, input, init);
-		return orig.call(this, stubUrl(url), init);
-	};
+	const wrapFetch = (orig) =>
+		function (input, init) {
+			const url = new URL(
+				typeof input === "string" || input instanceof URL
+					? input
+					: input.url,
+			);
+			if (!STUB_HOSTS.has(url.hostname))
+				return orig.call(this, input, init);
+			return orig.call(this, stubUrl(url), init);
+		};
 	try {
-		const undici = require(require.resolve("undici", { paths: [process.cwd()] }));
+		const undici = require(
+			require.resolve("undici", { paths: [process.cwd()] }),
+		);
 		undici.fetch = wrapFetch(undici.fetch);
 	} catch {
 		// undici not installed: nothing to patch

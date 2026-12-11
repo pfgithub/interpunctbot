@@ -1,4 +1,11 @@
-import { mentionsIn, mentionsSetterCanSend, pingUsers, unpingedRoles, withUsers, type AllowedMentions } from "../mentions";
+import {
+	mentionsIn,
+	mentionsSetterCanSend,
+	pingUsers,
+	unpingedRoles,
+	withUsers,
+	type AllowedMentions,
+} from "../mentions";
 import { safe } from "../../messages";
 import * as discord from "discord.js";
 import Database, { TicketConfig, TicketMessageType } from "../Database";
@@ -141,14 +148,21 @@ function ticketSuggestions(ticketdata: TicketConfig, info: Info) {
  * (see mentionsSetterCanSend), with a warning about roles that won't be.
  * Texts stored before this was stored keep pinging what they mention.
  */
-async function decideMentions(text: string, info: Info): Promise<AllowedMentions | undefined> {
+async function decideMentions(
+	text: string,
+	info: Info,
+): Promise<AllowedMentions | undefined> {
 	if (!text) return undefined;
 	const allowed = mentionsSetterCanSend(text, info.message.member!);
 	const unpinged = unpingedRoles(text, allowed);
 	if (unpinged.length) {
-		await info.warn(unpinged.map(id => "<@&" + id + ">").join(", ") + (unpinged.length === 1 ? " isn't" : " aren't")
-			+ " mentionable and you don't have permission to MENTION_EVERYONE, so "
-			+ (unpinged.length === 1 ? "it" : "they") + " won't be pinged.");
+		await info.warn(
+			unpinged.map((id) => "<@&" + id + ">").join(", ") +
+				(unpinged.length === 1 ? " isn't" : " aren't") +
+				" mentionable and you don't have permission to MENTION_EVERYONE, so " +
+				(unpinged.length === 1 ? "it" : "they") +
+				" won't be pinged.",
+		);
 	}
 	return allowed;
 }
@@ -158,10 +172,18 @@ async function decideMentions(text: string, info: Info): Promise<AllowedMentions
  * but @everyone/@here only if the setter has Mention Everyone. Texts stored
  * before this check keep pinging what they mention.
  */
-async function stripEveryoneUnlessAllowed(text: string, info: Info, what: string): Promise<string> {
+async function stripEveryoneUnlessAllowed(
+	text: string,
+	info: Info,
+	what: string,
+): Promise<string> {
 	if (!/@(everyone|here)/.test(text)) return text;
 	if (info.message.member?.permissions.has("MentionEveryone")) return text;
-	await info.warn("To include @everyone or @here in "+what+", you must have permission to MENTION_EVERYONE.");
+	await info.warn(
+		"To include @everyone or @here in " +
+			what +
+			", you must have permission to MENTION_EVERYONE.",
+	);
 	return text.replace(/@(everyone|here)/g, "$1");
 }
 
@@ -179,7 +201,11 @@ nr.globalCommand(
 	async ([msgtxt], info) => {
 		if (!info.db || !info.guild) return await info.error("pms");
 
-		msgtxt = await stripEveryoneUnlessAllowed(msgtxt, info, "the ticket welcome message");
+		msgtxt = await stripEveryoneUnlessAllowed(
+			msgtxt,
+			info,
+			"the ticket welcome message",
+		);
 		const ticket = await info.db.getTicket();
 		ticket.main.joinmsg = msgtxt;
 		ticket.main.joinmsgMentions = await decideMentions(msgtxt, info);
@@ -190,7 +216,7 @@ nr.globalCommand(
 		await info.success(
 			"Success! Ticket welcome message " +
 				(msgtxt ? "set." : "removed.") +
-				suggestions.map(sg => "\n" + sg).join(""),
+				suggestions.map((sg) => "\n" + sg).join(""),
 		);
 	},
 );
@@ -200,8 +226,7 @@ nr.globalCommand(
 	"ticket disable",
 	{
 		usage: "ticket disable",
-		description:
-			"Disable tickets.",
+		description: "Disable tickets.",
 		examples: [],
 		perms: { runner: ["manage_bot"] },
 	},
@@ -210,18 +235,18 @@ nr.globalCommand(
 		if (!info.db || !info.guild) return await info.error("pms");
 		// I could do a button based are-you-sure confirm prompt
 
-		if((await confirm(info, "Are you sure you want to disable tickets?", {
-			destructive: "Disable Tickets",
-			cancel: "Cancel",
-		})) === "cancel") {
+		if (
+			(await confirm(info, "Are you sure you want to disable tickets?", {
+				destructive: "Disable Tickets",
+				cancel: "Cancel",
+			})) === "cancel"
+		) {
 			return;
 		}
 
 		await info.db.setTicket(undefined);
 
-		await info.success(
-			"Success! Tickets have been disabled.",
-		);
+		await info.success("Success! Tickets have been disabled.");
 	},
 );
 
@@ -243,7 +268,11 @@ nr.globalCommand(
 	async ([msgtxt], info) => {
 		if (!info.db || !info.guild) return await info.error("pms");
 
-		msgtxt = await stripEveryoneUnlessAllowed(msgtxt, info, "the ticket ping");
+		msgtxt = await stripEveryoneUnlessAllowed(
+			msgtxt,
+			info,
+			"the ticket ping",
+		);
 		const ticket = await info.db.getTicket();
 		ticket.main.ping = msgtxt;
 		ticket.main.pingMentions = await decideMentions(msgtxt, info);
@@ -254,7 +283,7 @@ nr.globalCommand(
 		await info.success(
 			"Success! Ticket ping " +
 				(msgtxt ? "set." : "removed.") +
-				suggestions.map(sg => "\n" + sg).join(""),
+				suggestions.map((sg) => "\n" + sg).join(""),
 		);
 	},
 );
@@ -284,7 +313,7 @@ nr.globalCommand(
 				(dur8n
 					? "s will be automatically closed if no one has said anything after the time period."
 					: " autoclose removed.") +
-				suggestions.map(sg => "\n" + sg).join(""),
+				suggestions.map((sg) => "\n" + sg).join(""),
 		);
 	},
 );
@@ -313,10 +342,10 @@ nr.globalCommand(
 			"Success! Ticket" +
 				(dur8n
 					? "s will deleted in " +
-					  durationFormat(dur8n) +
-					  " after closing."
+						durationFormat(dur8n) +
+						" after closing."
 					: " delete time set to default (1min).") +
-				suggestions.map(sg => "\n" + sg).join(""),
+				suggestions.map((sg) => "\n" + sg).join(""),
 		);
 	},
 );
@@ -326,8 +355,7 @@ nr.globalCommand(
 	"ticket creatorcanclose",
 	{
 		usage: "ticket creatorcanclose {Required|yes or no}",
-		description:
-			"set if the creator of the ticket can close it themself. ",
+		description: "set if the creator of the ticket can close it themself. ",
 		examples: [],
 		perms: { runner: ["manage_bot"] },
 	},
@@ -342,12 +370,11 @@ nr.globalCommand(
 		const suggestions = ticketSuggestions(ticket, info);
 
 		await info.success(
-			"Success! " + ((ticket.main.creator_cannot_close
-				? "The author of the ticket can only close it before they've sent any messages."
-				: "The author of the ticket can close it themselves"
-			) + 
-				suggestions.map(sg => "\n" + sg).join("")
-			),
+			"Success! " +
+				((ticket.main.creator_cannot_close
+					? "The author of the ticket can only close it before they've sent any messages."
+					: "The author of the ticket can close it themselves") +
+					suggestions.map((sg) => "\n" + sg).join("")),
 		);
 	},
 );
@@ -373,12 +400,11 @@ nr.globalCommand(
 		const suggestions = ticketSuggestions(ticket, info);
 
 		await info.success(
-			"Success! " + ((ticket.main.dm_on_close
-				? "The author of the ticket will be DMed when the ticket is closed."
-				: "The author of the ticket will not be DMed when the ticket is closed"
-			) + 
-				suggestions.map(sg => "\n" + sg).join("")
-			),
+			"Success! " +
+				((ticket.main.dm_on_close
+					? "The author of the ticket will be DMed when the ticket is closed."
+					: "The author of the ticket will not be DMed when the ticket is closed") +
+					suggestions.map((sg) => "\n" + sg).join("")),
 		);
 	},
 );
@@ -416,7 +442,9 @@ nr.globalCommand(
 		if (!(await Info.theirPerm.manageBot(info))) return;
 		if (!info.db || !info.guild) return await info.error("pms");
 		// make sure I have send messages perms
-		const myPerms = transcriptsChan.permissionsFor(await info.guild.members.fetchMe());
+		const myPerms = transcriptsChan.permissionsFor(
+			await info.guild.members.fetchMe(),
+		);
 		if (!myPerms.has("ViewChannel")) {
 			return await info.error(
 				"I need permission to read messages in " +
@@ -439,7 +467,7 @@ nr.globalCommand(
 		await info.success(
 			"Success! Messages people send in tickets will be copied into " +
 				transcriptsChan.toString() +
-				suggestions.map(sg => "\n" + sg).join(""),
+				suggestions.map((sg) => "\n" + sg).join(""),
 		);
 	},
 );
@@ -458,7 +486,7 @@ nr.globalCommand(
 		if (!info.db || !info.guild) return await info.error("pms");
 
 		const foundCategory = info.guild.channels.cache.find(
-			chan =>
+			(chan) =>
 				(chan.name.toUpperCase() === catnme.toUpperCase() ||
 					chan.id === catnme) &&
 				chan.type === discord.ChannelType.GuildCategory,
@@ -472,7 +500,9 @@ nr.globalCommand(
 		const everyonePerms = foundCategory.permissionOverwrites.resolve(
 			info.guild.roles.everyone.id,
 		);
-		const myPerms = foundCategory.permissionsFor(await info.guild.members.fetchMe());
+		const myPerms = foundCategory.permissionsFor(
+			await info.guild.members.fetchMe(),
+		);
 		if (!everyonePerms)
 			return await info.error(
 				"Make sure your permissions for <#" +
@@ -495,12 +525,16 @@ nr.globalCommand(
 		}
 		if (!myPerms.has("ViewChannel")) {
 			return await info.error(
-				"I need permission to View Channels in <#"+foundCategory.id+">. Check that my permissions and channel overwrites are correct.",
+				"I need permission to View Channels in <#" +
+					foundCategory.id +
+					">. Check that my permissions and channel overwrites are correct.",
 			);
 		}
 		if (!myPerms.has("ManageChannels")) {
 			return await info.error(
-				"I need permission to MANAGE CHANNELS in <#"+foundCategory.id+">. Check that my permissions and channel overwrites are correct.",
+				"I need permission to MANAGE CHANNELS in <#" +
+					foundCategory.id +
+					">. Check that my permissions and channel overwrites are correct.",
 			);
 		}
 
@@ -526,7 +560,7 @@ nr.globalCommand(
 			"Success! Tickets will be created in the <#" +
 				foundCategory.id +
 				"> channel." +
-				suggestions.map(sg => "\n" + sg).join(""),
+				suggestions.map((sg) => "\n" + sg).join(""),
 		);
 	},
 );
@@ -624,7 +658,9 @@ nr.globalCommand(
 		}
 
 		// check for the ability to remove reactions in the invitation message's channel
-		const chanperms = msgchan.permissionsFor(await info.guild.members.fetchMe());
+		const chanperms = msgchan.permissionsFor(
+			await info.guild.members.fetchMe(),
+		);
 		if (chanperms) {
 			if (!chanperms.has("ManageMessages"))
 				return await info.error(
@@ -670,7 +706,7 @@ nr.globalCommand(
 
 		return await info.success(
 			"The ticket invitation message is set!" +
-				reminders.map(rm => "\n" + rm).join(""),
+				reminders.map((rm) => "\n" + rm).join(""),
 		);
 	},
 );
@@ -684,8 +720,8 @@ function getTicketOwnerID(channel: discord.TextChannel): discord.Snowflake {
 }
 
 type TicketCtx = {
-	guild: discord.Guild,
-	ticket: TicketConfig,
+	guild: discord.Guild;
+	ticket: TicketConfig;
 };
 
 async function closeTicketMayError(
@@ -694,10 +730,16 @@ async function closeTicketMayError(
 	ctx: TicketCtx,
 	inactivity = false,
 ) {
-	if(ctx.ticket.main.creator_cannot_close && (channel.topic ?? "").includes(closer.id) && (channel.topic ?? "").startsWith("+")) {
+	if (
+		ctx.ticket.main.creator_cannot_close &&
+		(channel.topic ?? "").includes(closer.id) &&
+		(channel.topic ?? "").startsWith("+")
+	) {
 		const member = await channel.guild.members.fetch(closer.id);
-		if(!member.permissions.has("ManageChannels")) {
-			await channel.send("You cannot close your own ticket after sending messages in it.");
+		if (!member.permissions.has("ManageChannels")) {
+			await channel.send(
+				"You cannot close your own ticket after sending messages in it.",
+			);
 			return;
 		}
 	}
@@ -715,17 +757,16 @@ async function closeTicketMayError(
 
 	const forinactive = inactivity ? " for inactivity" : "";
 	const deletetime = ctx.ticket.main.deletetime || 60 * 1000;
-	await channel.send(
-		{	
-			content: "Ticket closed by " +
+	await channel.send({
+		content:
+			"Ticket closed by " +
 			closer.toString() +
 			forinactive +
 			". This channel will be deleted in " +
 			durationFormat(deletetime) +
 			".",
-			...msgopts
-		},
-	);
+		...msgopts,
+	});
 
 	await ticketLog(
 		getTicketOwnerID(channel),
@@ -734,24 +775,34 @@ async function closeTicketMayError(
 		ctx,
 	);
 
-	if(ctx.ticket.main.dm_on_close ?? false) {
+	if (ctx.ticket.main.dm_on_close ?? false) {
 		try {
 			const owner_id = getTicketOwnerID(channel);
 			// are you allowed to dm a partial user? this shouldn't be necessary if so
 			const owner_user = await ctx.guild.client.users.fetch(owner_id);
 
-			await owner_user.send({content: ""
-				+ "Your ticket in <#"+(ctx.ticket.main.invitation?.channel ?? ctx.guild.name)+"> was closed by "+closer.toString()+".",
-			allowedMentions: pingUsers(closer.id),
+			await owner_user.send({
+				content:
+					"" +
+					"Your ticket in <#" +
+					(ctx.ticket.main.invitation?.channel ?? ctx.guild.name) +
+					"> was closed by " +
+					closer.toString() +
+					".",
+				allowedMentions: pingUsers(closer.id),
 			});
-		}catch(e) {}
+		} catch (e) {}
 	}
 
-	await new Promise(r => setTimeout(r, deletetime));
+	await new Promise((r) => setTimeout(r, deletetime));
 	(channel as any).__IS_DELETED = true;
 	const iltr = await ilt(channel.delete(), "deleting channel for ticket");
-	if(iltr.error) {
-		await channel.send(":x: There was an error deleting this channel. Maybe I don't have permissions? Error code: `"+iltr.error.errorCode+"`");
+	if (iltr.error) {
+		await channel.send(
+			":x: There was an error deleting this channel. Maybe I don't have permissions? Error code: `" +
+				iltr.error.errorCode +
+				"`",
+		);
 	}
 }
 
@@ -761,10 +812,20 @@ async function closeTicket(
 	ctx: TicketCtx,
 	inactivity = false,
 ) {
-	const ires = await ilt(closeTicketMayError(channel, closer, ctx, inactivity), "close ticket");
+	const ires = await ilt(
+		closeTicketMayError(channel, closer, ctx, inactivity),
+		"close ticket",
+	);
 	(channel as any).__IS_CLOSING = false;
-	if(ires.error) {
-		await ilt(channel.send(":x: There was an error closing the ticket. Error code: `"+ires.error.errorCode+"`"), "close ticket error");
+	if (ires.error) {
+		await ilt(
+			channel.send(
+				":x: There was an error closing the ticket. Error code: `" +
+					ires.error.errorCode +
+					"`",
+			),
+			"close ticket error",
+		);
 	}
 }
 
@@ -793,10 +854,14 @@ function getMsgPayload(
 	message: TicketMessageType,
 	user: discord.User | discord.PartialUser,
 ): discord.MessageCreateOptions {
-	const template = ctx.ticket.main.messages?.[message] || default_messages[message];
+	const template =
+		ctx.ticket.main.messages?.[message] || default_messages[message];
 	return {
 		content: getMsg(ctx, message, user),
-		allowedMentions: mentionsIn(template, template.includes("{Mention}") ? [user.id] : []),
+		allowedMentions: mentionsIn(
+			template,
+			template.includes("{Mention}") ? [user.id] : [],
+		),
 	};
 }
 
@@ -809,18 +874,22 @@ async function createTicket(
 	if (!cat) return; // oop can't create a ticket if there is no ticket category…
 	if (!(cat instanceof discord.CategoryChannel)) return; // oop can't create a ticket in a text channel
 
-	const ncperms: discord.OverwriteResolvable[] = [...cat.permissionOverwrites.cache.values()];
+	const ncperms: discord.OverwriteResolvable[] = [
+		...cat.permissionOverwrites.cache.values(),
+	];
 	ncperms.push({ id: creator.id, allow: ["ViewChannel"] });
 	const channelName = "ticket-" + creator.id;
 	// todo by topic?
 	const foundch = cat.guild.channels.cache.find(
-		ch => ch.name === channelName,
+		(ch) => ch.name === channelName,
 	) as discord.TextChannel;
 	if (foundch) {
-		const dbljoin = await foundch.send(getMsgPayload(ctx, "doublejoin", creator));
+		const dbljoin = await foundch.send(
+			getMsgPayload(ctx, "doublejoin", creator),
+		);
 		try {
 			await dbljoin.react(emoji);
-		}catch(e) {}
+		} catch (e) {}
 		return foundch;
 	}
 	const cre8tedchan = await cat.guild.channels.create({
@@ -831,14 +900,20 @@ async function createTicket(
 		topic: "~ " + creator.toString() + "'s ticket",
 	});
 	const hedrmsg = await cre8tedchan.send({
-		content: creator.toString() +
+		content:
+			creator.toString() +
 			", " +
 			(ctx.ticket.main.joinmsg ||
-				"No join message has been set. Set one with `ticket welcome <Welcome message…>`"
-			) + (ctx.ticket.main.transcripts ?
-				"\n\nMessages sent in this channel will be logged and visible to moderators." : ""),
+				"No join message has been set. Set one with `ticket welcome <Welcome message…>`") +
+			(ctx.ticket.main.transcripts
+				? "\n\nMessages sent in this channel will be logged and visible to moderators."
+				: ""),
 		// the creator, plus what the welcome message's setter could ping
-		allowedMentions: withUsers(ctx.ticket.main.joinmsgMentions ?? mentionsIn(ctx.ticket.main.joinmsg ?? ""), [creator.id]),
+		allowedMentions: withUsers(
+			ctx.ticket.main.joinmsgMentions ??
+				mentionsIn(ctx.ticket.main.joinmsg ?? ""),
+			[creator.id],
+		),
 	});
 	const hndlfn = async () => {
 		if ((cre8tedchan as any).__IS_DELETED) return;
@@ -852,7 +927,7 @@ async function createTicket(
 	if (ctx.ticket.main.autoclose) {
 		// consider using a timed event for this
 		setTimeout(() => {
-			hndlfn().catch(e => console.log(e));
+			hndlfn().catch((e) => console.log(e));
 		}, ctx.ticket.main.autoclose);
 	}
 
@@ -874,14 +949,15 @@ nr.ginteractionhandler["CREATETICKET"] = {
 		const ticketData = info.db ? await info.db.getTicket() : undefined;
 		if (!ticketData?.main.category) {
 			await ri.replyHiddenHideCommand(
-				"<:error:508841130503438356> Tickets are not set up on this server. An admin can set them up with `"
-				+ "ticket category`; see <https://interpunct.info/help/ticket/setup>.",
+				"<:error:508841130503438356> Tickets are not set up on this server. An admin can set them up with `" +
+					"ticket category`; see <https://interpunct.info/help/ticket/setup>.",
 			);
 			return;
 		}
 		const ctx: TicketCtx = { guild: info.guild!, ticket: ticketData };
 		await ri.sendRaw({
-			type: discord.InteractionResponseType.DeferredChannelMessageWithSource,
+			type: discord.InteractionResponseType
+				.DeferredChannelMessageWithSource,
 			data: { flags: 1 << 6 },
 		});
 		const channel = await createTicket(info.message.author, ctx, "📬");
@@ -931,7 +1007,10 @@ async function ticketLog(
 			embeds: [logEmbed],
 		});
 	} catch (e) {
-		reportError(ctx.guild.id, "ticket", e, { route: "ticket log notice", channel_id: logsChannel.id });
+		reportError(ctx.guild.id, "ticket", e, {
+			route: "ticket log notice",
+			channel_id: logsChannel.id,
+		});
 	}
 }
 
@@ -940,7 +1019,7 @@ export async function onMessage(
 	db: Database,
 ): Promise<boolean> {
 	if (!msg.guild) return false;
-	if (!('guild' in msg.channel)) return false;
+	if (!("guild" in msg.channel)) return false;
 
 	const ticketData = await db.getTicket();
 	if (!ticketData.main.category) return false;
@@ -956,41 +1035,51 @@ export async function onMessage(
 				transcriptsChan instanceof discord.TextChannel
 			) {
 				// each message is copied with its text (Message Content intent)
-				countEvent("message_content", "ticket_transcript", msg.guild.id);
+				countEvent(
+					"message_content",
+					"ticket_transcript",
+					msg.guild.id,
+				);
 				// Best effort, like the log notices: a transcripts channel the bot can't post in
 				// must not stop the ticket from being marked active and the staff ping.
 				try {
 					await transcriptsChan.send({
-						content: "<@" +
-							getTicketOwnerID(msg.channel as discord.TextChannel) +
+						content:
+							"<@" +
+							getTicketOwnerID(
+								msg.channel as discord.TextChannel,
+							) +
 							">'s ticket: [" +
 							msg.author.toString() +
 							"]: " +
 							msg.content,
-						embeds: msg.embeds[0]
-							? [msg.embeds[0]]
-							: [],
+						embeds: msg.embeds[0] ? [msg.embeds[0]] : [],
 						...msgopts,
 					});
 					for (const atchmnt of msg.attachments.values()) {
 						await transcriptsChan.send({
 							content: "Attachment:",
-							files: [{
-								attachment: atchmnt.url,
-								name: atchmnt.name ?? "error",
-								spoiler: atchmnt.spoiler,
-							}],
+							files: [
+								{
+									attachment: atchmnt.url,
+									name: atchmnt.name ?? "error",
+									spoiler: atchmnt.spoiler,
+								},
+							],
 							...msgopts,
 						});
 					}
 				} catch (e) {
-					reportError(msg.guild.id, "ticket", e, { route: "ticket transcript", channel_id: transcriptsChan.id });
+					reportError(msg.guild.id, "ticket", e, {
+						route: "ticket transcript",
+						channel_id: transcriptsChan.id,
+					});
 				}
 			}
 		}
 		const chantopic = (msg.channel as TopicHolder).topic || "";
 		if (chantopic.startsWith("~") && chantopic.includes(msg.author.id)) {
-			if(msg.channel.type !== discord.ChannelType.GuildText) never();
+			if (msg.channel.type !== discord.ChannelType.GuildText) never();
 			await msg.channel.setTopic(
 				(msg.channel.topic || "").replace("~", "+"),
 				"active",
@@ -998,15 +1087,19 @@ export async function onMessage(
 			if (ticketData.main.ping) {
 				// the staff ping (usually a role): what its setter could ping; older
 				// configs: whoever it mentions
-				await msg.channel.send({content: ticketData.main.ping,
-					allowedMentions: ticketData.main.pingMentions ?? mentionsIn(ticketData.main.ping)});
+				await msg.channel.send({
+					content: ticketData.main.ping,
+					allowedMentions:
+						ticketData.main.pingMentions ??
+						mentionsIn(ticketData.main.ping),
+				});
 			}
 		}
 	}
 
 	return false;
 }
-type TopicHolder = {topic: string | undefined};
+type TopicHolder = { topic: string | undefined };
 function never(): never {
 	return 0 as never;
 }
@@ -1045,7 +1138,9 @@ export async function onMessageReactionAdd(
 			chaname !== "ticket-" + usr.id &&
 			!chaname.startsWith("closing-")
 		) {
-			await rxn.message.channel.send(getMsgPayload(ctx, "selfassign", usr));
+			await rxn.message.channel.send(
+				getMsgPayload(ctx, "selfassign", usr),
+			);
 			return true;
 		}
 		if (
@@ -1067,7 +1162,7 @@ export async function onMessageReactionAdd(
 					return true;
 				}
 			})(),
-			new Promise(r => setTimeout(r, 1000)),
+			new Promise((r) => setTimeout(r, 1000)),
 		]);
 		await rxn.users.remove(usr.id);
 		await createTicket(usr, ctx, rxn.emoji);

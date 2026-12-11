@@ -12,13 +12,16 @@ deploy (so cross-shard commands like `ip!stats` are exercised), and a copy of re
 (runbook, "Restoring") if you want existing configurations exercised.
 
 ## 1. Boot and registration
+
 - [ ] All shards reach ready (`journalctl -u interpunct`), heartbeat turns green.
 - [ ] Slash commands register without errors (Discord validates names, descriptions and option limits;
       the fake doesn't). Check `/` in the test server lists them.
 - [ ] `ip!stats` (cross-shard), `ip!help`, `/help`.
 
 ## 2. Pings (mentions are now off by default; intended pings opt in)
+
 Have the second account watch for actual notifications, not just the text.
+
 - [ ] A custom command whose text contains `@everyone` and a role mention: **no** ping.
 - [ ] `ip!pinbottom #channel @everyone hi` set by someone **with** Mention Everyone: the reposted
       message **does** ping. Set by someone without it: mentions stripped, with the warning.
@@ -29,13 +32,16 @@ Have the second account watch for actual notifications, not just the text.
 - [ ] Trivia / spyfall / 2-player game joins ping the players.
 
 ## 3. After a restart (cold caches, cache limits, partials)
+
 `systemctl restart interpunct`, then without posting anything new in those channels:
+
 - [ ] React 📬 on a ticket invitation posted **before** the restart (invitations can be years old).
 - [ ] Quickrank: react with a rank emoji on an old message.
 - [ ] Click buttons on old messages: a tic-tac-toe game, a panel / grantrolebtn button, a vote2 message.
 - [ ] Wait > 1 hour (message cache sweep), repeat one of the above.
 
 ## 4. Permissions and role hierarchy (real Discord enforces them)
+
 - [ ] Quickrank / `ip!rank` / grantrolebtn: give a role below the bot's top role (works) and one above it
       (clean error, no crash).
 - [ ] Ticket open: the channel is created in the category with the right overwrites (the creator and
@@ -47,11 +53,13 @@ Have the second account watch for actual notifications, not just the text.
 - [ ] Remove Manage Messages from the bot, trigger an autodelete: no crash; one deduped error report.
 
 ## 5. Uploads, components, modals
+
 - [ ] `/spoiler` with an image, a video and an unusual file type (the upload library changed).
 - [ ] Ticket transcripts with an attachment.
 - [ ] Panel editor end to end (create, add a role button, save, send, click).
 
 ## 6. Third-party services (stubbed in tests)
+
 - [ ] `ip!speedrun` commands (speedrun.com), `ip!trivia` (opentdb), a pastebin quote list
       (`ip!lists add …`, then use it), `ip!inspirobot`.
 - [ ] `ip!sendmsg`: press **Write**, fill the modal (several parts for a long message), submit:
@@ -60,16 +68,19 @@ Have the second account watch for actual notifications, not just the text.
       `ip!viewmsgsource <link>` replies with `source.md`.
 
 ## 7. Members intent features
+
 - [ ] Welcome / goodbye with the second account joining/leaving.
 - [ ] Autoban: set a word, join with an account whose name contains it → banned.
 - [ ] `ip!members @role`.
 
 ## 8. Timing (server location)
+
 - [ ] Button games feel responsive (connect4, checkers): note the click-to-update delay.
 - [ ] A ticket open (several API calls in a row) finishes comfortably inside Discord's 3-second
       interaction deadline.
 
 ## 9. Owner/ops paths
+
 - [ ] `ip!restart` (owner): the bot comes back and edits the "Restarting…" message (state dir path).
 - [ ] Kick the test bot from a server: its rows disappear (`select count(*) from guilds where id = …`).
 - [ ] `select * from error_reports` and `select * from usage_daily` after the session: no message

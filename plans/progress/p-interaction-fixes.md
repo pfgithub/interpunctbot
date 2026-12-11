@@ -2,21 +2,21 @@
 
 Three changes, each pinned by tests that fail on the code before it. Commits on `main`:
 
-| | commit |
-|---|---|
-| A. One initial response per interaction, defer before 3 s | `416f7a1` |
-| B. editmsg/updatemsg/viewmsgsource off Firebase Dynamic Links | `122d06d` |
-| C. Stored texts ping only what their setter could | `0db14fc` |
+|                                                                       | commit                        |
+| --------------------------------------------------------------------- | ----------------------------- |
+| A. One initial response per interaction, defer before 3 s             | `416f7a1`                     |
+| B. editmsg/updatemsg/viewmsgsource off Firebase Dynamic Links         | `122d06d`                     |
+| C. Stored texts ping only what their setter could                     | `0db14fc`                     |
 | D. sendmsg in a modal; message-creator codes removed (owner decision) | `c8b9dfb`, one box: see below |
-| E. `/msgs send`, `/msgs edit`, `/msgs source` | `87f7782` |
-| F. One right-click entry, "interpunct", with a menu | `48ae2d2` |
+| E. `/msgs send`, `/msgs edit`, `/msgs source`                         | `87f7782`                     |
+| F. One right-click entry, "interpunct", with a menu                   | `48ae2d2`                     |
 
 ## A. Duplicate acks and "Unknown interaction"
 
 **Causes found** (all in the shared layer, `src/SlashCommandManager.ts`):
 
-1. `InteractionHelper.sendRaw` set `has_ackd` only *after* Discord answered the POST. Old-router commands run from a slash command get an ephemeral ✓ after 200 ms unless they replied; the timer checks `has_ackd`, so a reply still in flight at 200 ms plus the ✓ made a second initial response: "Interaction has already been acknowledged" (logged under `interaction sendraw`). Same for any two responses that overlap.
-2. The error path in `on_interaction` built a *new* `InteractionHelper`, which didn't know the handler had already answered, and replied again.
+1. `InteractionHelper.sendRaw` set `has_ackd` only _after_ Discord answered the POST. Old-router commands run from a slash command get an ephemeral ✓ after 200 ms unless they replied; the timer checks `has_ackd`, so a reply still in flight at 200 ms plus the ✓ made a second initial response: "Interaction has already been acknowledged" (logged under `interaction sendraw`). Same for any two responses that overlap.
+2. The error path in `on_interaction` built a _new_ `InteractionHelper`, which didn't know the handler had already answered, and replied again.
 3. libfancy (`fancylib.ts`: slash commands, context menus, its buttons) posted interaction callbacks with `client.rest` directly, outside the helper.
 4. Nothing answered within 3 s for slow handlers (button handlers doing role edits, DB reads; libfancy commands), so their late reply got "Unknown interaction".
 

@@ -13,24 +13,33 @@ const MAX_BODY = 26 * 1024 * 1024; // Discord's upload limit is 25 MiB (non-boos
 
 // hop-by-hop and recomputed headers: not forwarded in either direction
 const DROP_HEADERS = new Set([
-	"host", "connection", "keep-alive", "transfer-encoding", "te", "trailer", "upgrade",
-	"proxy-authorization", "proxy-connection", "content-length", "authorization",
+	"host",
+	"connection",
+	"keep-alive",
+	"transfer-encoding",
+	"te",
+	"trailer",
+	"upgrade",
+	"proxy-authorization",
+	"proxy-connection",
+	"content-length",
+	"authorization",
 ]);
 
 export type RestProxyStats = {
 	/** refused requests by reason and route template (never message content) */
-	refused: Map<string, number>,
+	refused: Map<string, number>;
 	/** messages whose pings were dropped because of the mention cap */
-	mentionsCapped: number,
-	forwarded: number,
+	mentionsCapped: number;
+	forwarded: number;
 };
 
 export type RestProxyOptions = {
 	/** e.g. https://discord.com/api (no trailing slash, no version) */
-	upstream: string,
-	token: string,
-	policy: Policy,
-	log?: (line: string) => void,
+	upstream: string;
+	token: string;
+	policy: Policy;
+	log?: (line: string) => void;
 };
 
 /** The metric class of a refusal (the bot counts them: x-interpunct-edge-refused, src/metrics.ts). */
@@ -42,7 +51,10 @@ function refusalClass(reason: string): "route" | "mention" | "rate" | "body" {
 }
 
 function refuse(res: http.ServerResponse, reason: string): void {
-	const body = JSON.stringify({ message: `interpunct-edge: refused (${reason})`, code: 0 });
+	const body = JSON.stringify({
+		message: `interpunct-edge: refused (${reason})`,
+		code: 0,
+	});
 	res.writeHead(403, {
 		"content-type": "application/json",
 		"content-length": Buffer.byteLength(body),
@@ -56,18 +68,23 @@ function refuse(res: http.ServerResponse, reason: string): void {
  * parts byte for byte. Returns undefined if the body can't be parsed.
  */
 export function rewriteMultipart(
-	body: Buffer, contentType: string, edit: (payload: unknown) => unknown,
+	body: Buffer,
+	contentType: string,
+	edit: (payload: unknown) => unknown,
 ): Buffer | undefined {
 	const bm = /boundary=(?:"([^"]+)"|([^;]+))/i.exec(contentType);
 	if (!bm) return undefined;
 	const delim = Buffer.from("--" + (bm[1] ?? bm[2]).trim());
-	const parts: { start: number, end: number }[] = [];
+	const parts: { start: number; end: number }[] = [];
 	let pos = body.indexOf(delim);
 	if (pos !== 0) return undefined;
 	for (;;) {
 		const after = pos + delim.length;
 		if (body.slice(after, after + 2).toString() === "--") break; // closing delimiter
-		const next = body.indexOf(Buffer.concat([Buffer.from("\r\n"), delim]), after);
+		const next = body.indexOf(
+			Buffer.concat([Buffer.from("\r\n"), delim]),
+			after,
+		);
 		if (next < 0) return undefined;
 		parts.push({ start: after + 2, end: next }); // after the CRLF following the delimiter
 		pos = next + 2;
@@ -79,14 +96,20 @@ export function rewriteMultipart(
 		const headerEnd = body.indexOf("\r\n\r\n", p.start);
 		if (headerEnd < 0 || headerEnd > p.end) return undefined;
 		const headers = body.slice(p.start, headerEnd).toString("utf8");
-		if (!/content-disposition:[^\r\n]*\bname="payload_json"/i.test(headers)) continue;
+		if (!/content-disposition:[^\r\n]*\bname="payload_json"/i.test(headers))
+			continue;
 		let payload: unknown;
 		try {
-			payload = JSON.parse(body.slice(headerEnd + 4, p.end).toString("utf8"));
+			payload = JSON.parse(
+				body.slice(headerEnd + 4, p.end).toString("utf8"),
+			);
 		} catch {
 			return undefined;
 		}
-		out.push(body.slice(last, headerEnd + 4), Buffer.from(JSON.stringify(edit(payload)), "utf8"));
+		out.push(
+			body.slice(last, headerEnd + 4),
+			Buffer.from(JSON.stringify(edit(payload)), "utf8"),
+		);
 		last = p.end;
 		found = true;
 	}
@@ -98,10 +121,21 @@ export function rewriteMultipart(
 	return Buffer.concat(out);
 }
 
-export function createRestProxy(opts: RestProxyOptions): { server: http.Server, stats: RestProxyStats } {
-	const stats: RestProxyStats = { refused: new Map(), mentionsCapped: 0, forwarded: 0 };
-	const log = opts.log ?? (line => console.log(line));
-	const count = (reason: string, m: MatchedRoute | string, method: string) => {
+export function createRestProxy(opts: RestProxyOptions): {
+	server: http.Server;
+	stats: RestProxyStats;
+} {
+	const stats: RestProxyStats = {
+		refused: new Map(),
+		mentionsCapped: 0,
+		forwarded: 0,
+	};
+	const log = opts.log ?? ((line) => console.log(line));
+	const count = (
+		reason: string,
+		m: MatchedRoute | string,
+		method: string,
+	) => {
 		const key = `${reason}: ${method} ${typeof m === "string" ? m : m.route.template}`;
 		stats.refused.set(key, (stats.refused.get(key) ?? 0) + 1);
 		metrics.refused.inc({ reason: refusalClass(reason) });
@@ -109,26 +143,45 @@ export function createRestProxy(opts: RestProxyOptions): { server: http.Server, 
 	};
 
 	const server = http.createServer((req, res) => {
-		handle(req, res).catch(e => {
+		handle(req, res).catch((e) => {
 			log("edge: proxy error " + String(e && (e as Error).message));
 			if (!res.headersSent) {
-				const body = JSON.stringify({ message: "interpunct-edge: upstream error", code: 0 });
+				const body = JSON.stringify({
+					message: "interpunct-edge: upstream error",
+					code: 0,
+				});
 				res.writeHead(502, { "content-type": "application/json" });
 				res.end(body);
 			} else res.destroy();
 		});
 	});
 
-	async function handle(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
+	async function handle(
+		req: http.IncomingMessage,
+		res: http.ServerResponse,
+	): Promise<void> {
 		const method = (req.method ?? "GET").toUpperCase();
 		const rawUrl = req.url ?? "/";
 		const qIndex = rawUrl.indexOf("?");
 		const query = qIndex >= 0 ? rawUrl.slice(qIndex) : "";
-		const path = normalizePath(qIndex >= 0 ? rawUrl.slice(0, qIndex) : rawUrl);
-		const m = path === undefined ? undefined : opts.policy.match(method, path);
+		const path = normalizePath(
+			qIndex >= 0 ? rawUrl.slice(0, qIndex) : rawUrl,
+		);
+		const m =
+			path === undefined ? undefined : opts.policy.match(method, path);
 		if (!m || path === undefined) {
 			// ids and tokens out of the log: long or numeric segments become ":x"
-			const shown = path === undefined ? "(bad path)" : path.split("/").map(seg => /^\d+$/.test(seg) || seg.length > 20 ? ":x" : seg).join("/");
+			const shown =
+				path === undefined
+					? "(bad path)"
+					: path
+							.split("/")
+							.map((seg) =>
+								/^\d+$/.test(seg) || seg.length > 20
+									? ":x"
+									: seg,
+							)
+							.join("/");
 			count("route not allowed", shown, method);
 			req.resume();
 			return refuse(res, "route not allowed");
@@ -145,7 +198,9 @@ export function createRestProxy(opts: RestProxyOptions): { server: http.Server, 
 			}
 			chunks.push(c as Buffer);
 		}
-		let body: Buffer | undefined = chunks.length ? Buffer.concat(chunks) : undefined;
+		let body: Buffer | undefined = chunks.length
+			? Buffer.concat(chunks)
+			: undefined;
 		const contentType = String(req.headers["content-type"] ?? "");
 
 		const capReason = opts.policy.checkCap(m);
@@ -162,7 +217,9 @@ export function createRestProxy(opts: RestProxyOptions): { server: http.Server, 
 				if (r.capped) {
 					stats.mentionsCapped++;
 					metrics.mentionsCapped.inc();
-					log(`edge: mention cap reached, pings dropped: ${method} ${m.route.template}`);
+					log(
+						`edge: mention cap reached, pings dropped: ${method} ${m.route.template}`,
+					);
 				}
 				return payload;
 			};
@@ -199,11 +256,17 @@ export function createRestProxy(opts: RestProxyOptions): { server: http.Server, 
 		}
 		// the bot sends a placeholder token; requests without Authorization (interaction
 		// tokens) stay without it
-		if (req.headers.authorization && !m.route.noAuth) headers.authorization = "Bot " + opts.token;
+		if (req.headers.authorization && !m.route.noAuth)
+			headers.authorization = "Bot " + opts.token;
 		if (body) headers["content-length"] = String(body.length);
 
 		// the path as the bot sent it (normalizePath only checked it), under the upstream's /api
-		const upstreamUrl = opts.upstream + rawUrl.slice(0, qIndex >= 0 ? qIndex : undefined).replace(/^\/api(?=\/)/, "") + query;
+		const upstreamUrl =
+			opts.upstream +
+			rawUrl
+				.slice(0, qIndex >= 0 ? qIndex : undefined)
+				.replace(/^\/api(?=\/)/, "") +
+			query;
 		const up = await request(upstreamUrl, {
 			method: method as "GET",
 			headers,
@@ -212,11 +275,15 @@ export function createRestProxy(opts: RestProxyOptions): { server: http.Server, 
 			bodyTimeout: 60_000,
 		});
 		stats.forwarded++;
-		metrics.restForwarded.inc({ status: `${Math.floor(up.statusCode / 100)}xx` });
-		if (process.env.INTERPUNCT_EDGE_DEBUG) log(`edge: ${up.statusCode} ${method} ${m.route.template}`);
+		metrics.restForwarded.inc({
+			status: `${Math.floor(up.statusCode / 100)}xx`,
+		});
+		if (process.env.INTERPUNCT_EDGE_DEBUG)
+			log(`edge: ${up.statusCode} ${method} ${m.route.template}`);
 		const outHeaders: Record<string, string | string[]> = {};
 		for (const [k, v] of Object.entries(up.headers)) {
-			if (v === undefined || DROP_HEADERS.has(k) || k === "set-cookie") continue;
+			if (v === undefined || DROP_HEADERS.has(k) || k === "set-cookie")
+				continue;
 			outHeaders[k] = v;
 		}
 		const respBody = Buffer.from(await up.body.arrayBuffer());

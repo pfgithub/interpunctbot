@@ -15,15 +15,29 @@ describe("help", () => {
 		return { guild, general, member };
 	}
 
-	async function text(s: ReturnType<typeof setup>, content: string, user = s.member): Promise<string> {
+	async function text(
+		s: ReturnType<typeof setup>,
+		content: string,
+		user = s.member,
+	): Promise<string> {
 		const start = t.discord.mark();
 		t.discord.userSends(s.general, user, content);
-		const msg = await t.discord.waitForBotMessage(s.general, { after: start });
+		const msg = await t.discord.waitForBotMessage(s.general, {
+			after: start,
+		});
 		return t.discord.redact(msg.body.content);
 	}
 
-	async function slash(s: ReturnType<typeof setup>, command?: string): Promise<string> {
-		const ix = t.discord.slashCommand(s.general, s.member, "help", command ? [{ type: 3, name: "command", value: command }] : []);
+	async function slash(
+		s: ReturnType<typeof setup>,
+		command?: string,
+	): Promise<string> {
+		const ix = t.discord.slashCommand(
+			s.general,
+			s.member,
+			"help",
+			command ? [{ type: 3, name: "command", value: command }] : [],
+		);
 		const r = await t.discord.waitForInteractionResponse(ix);
 		return t.discord.redact(r.data.content);
 	}

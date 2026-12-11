@@ -61,7 +61,7 @@ export async function getURL(
 			res += encodeURIComponent(values[i]);
 		}
 	});
-	return await fetch(res).then(v => v.json());
+	return await fetch(res).then((v) => v.json());
 }
 
 function compareCatName(cat1: string, cat2: string) {
@@ -75,68 +75,69 @@ function compareCatName(cat1: string, cat2: string) {
 }
 
 type Game = {
-	id: string,
+	id: string;
 	names: {
-		international: string,
-		twitch?: string,
-		japanese?: string,
-	},
-	abbreviation: string,
-	weblink: string,
-	released: number,
-	"release-date": string,
+		international: string;
+		twitch?: string;
+		japanese?: string;
+	};
+	abbreviation: string;
+	weblink: string;
+	released: number;
+	"release-date": string;
 	ruleset: {
-		"show-miliseconds": boolean,
-		"require-verification": boolean,
-		"require-video": boolean,
-		"run-times": ("realtime" | "ingame")[],
-		"default-time": "realtime" | "ingame",
-		"emulators-allowed": boolean,
-	},
-	romhack: boolean,
-	gametypes: unknown[],
-	platforms: string[],
-	regions: unknown[],
-	genres: string[],
-	engines: string[],
-	developers: string[],
-	publishers: string[],
-	moderators: { [id: string]: "moderator" | "super-moderator" },
-	created: string,
+		"show-miliseconds": boolean;
+		"require-verification": boolean;
+		"require-video": boolean;
+		"run-times": ("realtime" | "ingame")[];
+		"default-time": "realtime" | "ingame";
+		"emulators-allowed": boolean;
+	};
+	romhack: boolean;
+	gametypes: unknown[];
+	platforms: string[];
+	regions: unknown[];
+	genres: string[];
+	engines: string[];
+	developers: string[];
+	publishers: string[];
+	moderators: { [id: string]: "moderator" | "super-moderator" };
+	created: string;
 	assets: {
-		[key: string]: { uri: string, width: number, height: number },
-	},
-	links: { rel: string, uri: string }[],
+		[key: string]: { uri: string; width: number; height: number };
+	};
+	links: { rel: string; uri: string }[];
 };
 
 async function getGamesFrom({ abbreviation }: { abbreviation: string }) {
 	const startTime = ctime();
-	const gameData = await getURL`https://www.speedrun.com/api/v1/games?abbreviation=${abbreviation}&embed=categories`;
-	log.debug("speedrun: got games", {ms: ctime() - startTime});
+	const gameData =
+		await getURL`https://www.speedrun.com/api/v1/games?abbreviation=${abbreviation}&embed=categories`;
+	log.debug("speedrun: got games", { ms: ctime() - startTime });
 	return gameData as {
-		data: (Game & { categories: { data: Category[] } })[],
+		data: (Game & { categories: { data: Category[] } })[];
 	};
 }
 
-type Link = { rel: string, url: string };
+type Link = { rel: string; url: string };
 
 type Category = {
-	id: string,
-	name: string,
-	weblink: string,
-	type: "per-game" | "per-level",
-	rules: string,
-	players: { type: "exactly", value: 1 },
-	miscellaneous: boolean,
-	links: Link[],
+	id: string;
+	name: string;
+	weblink: string;
+	type: "per-game" | "per-level";
+	rules: string;
+	players: { type: "exactly"; value: 1 };
+	miscellaneous: boolean;
+	links: Link[];
 };
 async function getCategoriesFromGameID(id: string) {
 	const startTime = ctime();
 	const res: {
-		data: Category[],
+		data: Category[];
 	} = await getURL`https://www.speedrun.com/api/v1/games/${id}/categories`;
-	log.debug("speedrun: got categories", {ms: ctime() - startTime});
-	res.data = res.data.filter(cat => cat.type === "per-game");
+	log.debug("speedrun: got categories", { ms: ctime() - startTime });
+	res.data = res.data.filter((cat) => cat.type === "per-game");
 	return res;
 }
 
@@ -149,7 +150,7 @@ async function getGameAndCategory(
 	categoryName: string,
 	info: Info,
 ): Promise<
-	| { gameID: string, categoryID: string, error: false, category: Category }
+	| { gameID: string; categoryID: string; error: false; category: Category }
 	| { error: true }
 > {
 	if (!info.db) {
@@ -169,7 +170,7 @@ async function getGameAndCategory(
 	if (categoryName) {
 		const categories = await getCategoriesFromGameID(gameID);
 
-		const categoryFilter = categories.data.filter(cat =>
+		const categoryFilter = categories.data.filter((cat) =>
 			compareCatName(cat.name, categoryName),
 		);
 		if (categoryFilter.length <= 0) {
@@ -177,7 +178,7 @@ async function getGameAndCategory(
 				messages.speedrun.invalid_category_name(
 					info,
 					categoryName,
-					categories.data.map(cat => cat.name),
+					categories.data.map((cat) => cat.name),
 				),
 			);
 			return { error: true };
@@ -194,74 +195,74 @@ async function getGameAndCategory(
 }
 
 type Run = {
-	place: number,
+	place: number;
 	run: {
-		id: string,
-		weblink: string,
-		game: string,
-		level?: unknown,
-		category: string,
-		videos: { links: { uri: string }[] },
-		comment: string,
+		id: string;
+		weblink: string;
+		game: string;
+		level?: unknown;
+		category: string;
+		videos: { links: { uri: string }[] };
+		comment: string;
 		status: {
-			status: string, // "verified", ...
-			examiner: string,
-			"verify-date": string,
-		},
-		players: { rel: string, id: string, uri: string }[],
-		date: string,
+			status: string; // "verified", ...
+			examiner: string;
+			"verify-date": string;
+		};
+		players: { rel: string; id: string; uri: string }[];
+		date: string;
 		times: {
-			primary: string,
-			primary_t: number,
-			realtime?: string,
-			realtime_t?: number,
-			realtime_noloads?: string,
-			realtime_noloads_number?: number,
-			ingame?: string,
-			ingame_t?: number,
-		},
-		system: { platform: string, emulated: boolean, region?: unknown },
-		splits?: unknown,
-		values: unknown,
-	},
+			primary: string;
+			primary_t: number;
+			realtime?: string;
+			realtime_t?: number;
+			realtime_noloads?: string;
+			realtime_noloads_number?: number;
+			ingame?: string;
+			ingame_t?: number;
+		};
+		system: { platform: string; emulated: boolean; region?: unknown };
+		splits?: unknown;
+		values: unknown;
+	};
 };
 
 type GameData = {
-	weblink: string,
-	level?: unknown,
-	platform?: unknown,
-	region?: unknown,
-	emulators?: unknown,
-	"video-only": boolean,
-	timing: string,
-	values: unknown,
-	runs: Run[],
-	links: { rel: string, uri: string }[],
+	weblink: string;
+	level?: unknown;
+	platform?: unknown;
+	region?: unknown;
+	emulators?: unknown;
+	"video-only": boolean;
+	timing: string;
+	values: unknown;
+	runs: Run[];
+	links: { rel: string; uri: string }[];
 };
 
 type Player = {
-	rel: string,
-	id: string,
+	rel: string;
+	id: string;
 	names: {
-		international: string,
-		japanese?: unknown,
-	},
-	weblink: string,
-	"name-style": unknown,
-	role: "user",
-	signup: string,
+		international: string;
+		japanese?: unknown;
+	};
+	weblink: string;
+	"name-style": unknown;
+	role: "user";
+	signup: string;
 	location?: {
 		country: {
-			code: string,
-			names: { international: string, japanese?: unknown },
-		},
-	},
-	twitch?: unknown,
-	hitbox?: unknown,
-	youtube?: { uri: string },
-	twitter?: unknown,
-	speedrunslive?: unknown,
-	links: { rel: string, uri: string }[],
+			code: string;
+			names: { international: string; japanese?: unknown };
+		};
+	};
+	twitch?: unknown;
+	hitbox?: unknown;
+	youtube?: { uri: string };
+	twitter?: unknown;
+	speedrunslive?: unknown;
+	links: { rel: string; uri: string }[];
 };
 
 async function displayLeaderboard(
@@ -279,26 +280,27 @@ async function displayLeaderboard(
 
 	const gameData: {
 		data: GameData & {
-			category: { data: Category },
-			game: { data: Game },
-			players: { data: Player[] },
-		},
-	} = await getURL`https://www.speedrun.com/api/v1/leaderboards/${gameID}/category/${categoryID}?embed=category,players,game`;
+			category: { data: Category };
+			game: { data: Game };
+			players: { data: Player[] };
+		};
+	} =
+		await getURL`https://www.speedrun.com/api/v1/leaderboards/${gameID}/category/${categoryID}?embed=category,players,game`;
 
 	const actualGameData = gameData.data.game.data;
 	const getPlayer = (player: string) =>
-		gameData.data.players.data.filter(pl => pl.id === player)[0];
+		gameData.data.players.data.filter((pl) => pl.id === player)[0];
 	const runs =
 		typeof position === "string"
 			? gameData.data.runs.filter(
-			    run =>
-			        run.run.players &&
+					(run) =>
+						run.run.players &&
 						run.run.players[0] &&
 						getPlayer(
-						    run.run.players[0].id,
+							run.run.players[0].id,
 						)?.names?.international?.toLowerCase() ===
 							position.toLowerCase(),
-			  )
+				)
 			: gameData.data.runs.filter((run: any) => run.place === place); // TODO run.place === place and have place just get the person in nth place // why isn't this .find()
 	const run_ = runs[0];
 	if (!run_) {
@@ -335,12 +337,12 @@ async function displayLeaderboard(
 	${run.comment || "No comment"}
 	`;
 	mb.footer.tag`Took ${`${ctime() - startTime}`} ms`;
-	log.debug("speedrun: loaded leaderboard", {ms: ctime() - startTime});
+	log.debug("speedrun: loaded leaderboard", { ms: ctime() - startTime });
 
 	const assetIcon =
 		// eslint-disable-next-line local/no-proto-key-lookup -- fixed trophy-* key
 		actualGameData.assets[
-		    `trophy-${["1st", "2nd", "3rd", "4th"][run_.place - 1]}`
+			`trophy-${["1st", "2nd", "3rd", "4th"][run_.place - 1]}`
 		];
 	if (assetIcon) {
 		mb.setThumbnail(assetIcon.uri);
@@ -485,8 +487,7 @@ nr.globalCommand(
 	"/help/speedrun/set",
 	"speedrun set",
 	{
-		usage:
-			"speedrun set {Required|https://speedrun.com/game%} {Required|Category%}",
+		usage: "speedrun set {Required|https://speedrun.com/game%} {Required|Category%}",
 		description: "Set the speedrun game",
 		examples: [],
 		perms: { runner: ["manage_bot"] },
@@ -518,14 +519,14 @@ nr.globalCommand(
 		// get the provided category
 		const gameID = game.id;
 		const categories = game.categories.data;
-		const category = categories.find(cat =>
+		const category = categories.find((cat) =>
 			compareCatName(cat.name, categoryName),
 		);
 		if (!category) {
 			return await info.error(
 				new TextBuilder()
 					.tag`The category \`${categoryName}\` is not in the game.
-	Valid categories: ${categories.map(cat => cat.name).join(`, `)}`.build(),
+	Valid categories: ${categories.map((cat) => cat.name).join(`, `)}`.build(),
 			);
 		}
 
@@ -536,7 +537,7 @@ nr.globalCommand(
 		return await info.success(
 			info.tag`Default speedrun page updated to ${abbreviation}: ${categoryName} (ids: ${gameID}, ${
 				category.id
-			}). Took ${`${ctime() - startTime}`} ms.`
+			}). Took ${`${ctime() - startTime}`} ms.`,
 		);
 	},
 ); // set <abbreviaton> <category> // sets the default category

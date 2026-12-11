@@ -38,14 +38,38 @@ import { getGuilds } from "./src/ShardHelper";
 import { sendPinBottom } from "./src/commands/channelmanagement";
 
 import * as SlashCommandManager from "./src/SlashCommandManager";
-import { getPanelByInfo, encodePanel, displayPanel } from "./src/commands/fun/buttongames/paneleditor";
-import { cancelAllEventsForSearch, queueEvent, stopTimedEvents } from "./src/fancy/lib/TimedEventsAt2";
+import {
+	getPanelByInfo,
+	encodePanel,
+	displayPanel,
+} from "./src/commands/fun/buttongames/paneleditor";
+import {
+	cancelAllEventsForSearch,
+	queueEvent,
+	stopTimedEvents,
+} from "./src/fancy/lib/TimedEventsAt2";
 import { autodeleteAllowed } from "./src/autodeletePause";
-import { discordErrorCode, reportError, startErrorReportRetention } from "./src/fancy/lib/report_error";
+import {
+	discordErrorCode,
+	reportError,
+	startErrorReportRetention,
+} from "./src/fancy/lib/report_error";
 import { startGameRetention } from "./src/retention";
-import { cancelGuildDeletion, type GuildDeletionDeps, scheduleGuildDeletion, startGuildDeletionSweep } from "./src/guildDeletion";
+import {
+	cancelGuildDeletion,
+	type GuildDeletionDeps,
+	scheduleGuildDeletion,
+	startGuildDeletionSweep,
+} from "./src/guildDeletion";
 import { Routes } from "discord.js";
-import { countEvent, countInvocation, countResult, flushUsage, startUsage, type InvocationKind } from "./src/usage";
+import {
+	countEvent,
+	countInvocation,
+	countResult,
+	flushUsage,
+	startUsage,
+	type InvocationKind,
+} from "./src/usage";
 import { log, setLogShard } from "./src/log";
 import * as metrics from "./src/metrics";
 import { isFirstProcess, processId } from "./src/transport/edge-client";
@@ -71,7 +95,7 @@ export async function ilt<T>(
 	v: Promise<T> /*, reason: string (added to error message)*/,
 	reason: string | false,
 ): Promise<
-	{ error: ErrorWithID, result: undefined } | { error: undefined, result: T }
+	{ error: ErrorWithID; result: undefined } | { error: undefined; result: T }
 > {
 	let result: T;
 	try {
@@ -108,25 +132,26 @@ nr.globalCommand(
 	nr.passthroughArgs,
 	async ([msgt], info) => {
 		let msg = msgt;
-		if(msg && !msg.includes("||")) {
-			msg = "||"+msg+"||";
+		if (msg && !msg.includes("||")) {
+			msg = "||" + msg + "||";
 		}
-		msg = info.message.author.toString()+" sent a spoiler: " + msg;
-		const attch = [...info.raw_message?.attachments.values() ?? []];
-		if(attch.length === 0) return info.error("Attach an image.");
-		if(attch.length > 1) return info.error("Attach only one image.");
+		msg = info.message.author.toString() + " sent a spoiler: " + msg;
+		const attch = [...(info.raw_message?.attachments.values() ?? [])];
+		if (attch.length === 0) return info.error("Attach an image.");
+		if (attch.length > 1) return info.error("Attach only one image.");
 		await info.channel.send({
 			content: msg,
-			files: [{
-				attachment: attch[0].url,
-				name: "SPOILER_" + (attch[0].name ?? "spoiler"),
-				spoiler: true,
-			}],
-	    	allowedMentions: { parse: [], roles: [], users: [] },
+			files: [
+				{
+					attachment: attch[0].url,
+					name: "SPOILER_" + (attch[0].name ?? "spoiler"),
+					spoiler: true,
+				},
+			],
+			allowedMentions: { parse: [], roles: [], users: [] },
 		});
 		perr(info.message.delete(), "Deleting original message for spoiler");
 		// if(er) send message...
-		
 	},
 );
 
@@ -259,7 +284,10 @@ depricate("settings", "help");
  * A text command that isn't a built-in one: a custom command / quote list, a help page,
  * or an unknown command. Returns which, for the usage counters (src/usage.ts).
  */
-async function unknownCommandHandler(cmd: string, info: Info): Promise<"custom_command" | "docs_page" | "unknown"> {
+async function unknownCommandHandler(
+	cmd: string,
+	info: Info,
+): Promise<"custom_command" | "docs_page" | "unknown"> {
 	const guildId = info.guild?.id;
 	if (info.db) {
 		const lists = await info.db.getCustomCommands(); // TODO info.db.lists
@@ -285,25 +313,41 @@ async function unknownCommandHandler(cmd: string, info: Info): Promise<"custom_c
 					else await info.result(ll.text);
 					return "custom_command";
 				}
-				if(ll.type === "sendpanel") {
-					if(info.guild == null) {
+				if (ll.type === "sendpanel") {
+					if (info.guild == null) {
 						await info.error("not in guid");
 						return "custom_command";
 					}
-					const panelcont = await getPanelByInfo(info.guild.id, ll.guild_command_name);
-					if(panelcont == null) {
-						await info.error("Error displaying panel, it no longer exists. Named: ["+ll.guild_command_name+"]. tell a server mod to do command /delete or something.");
+					const panelcont = await getPanelByInfo(
+						info.guild.id,
+						ll.guild_command_name,
+					);
+					if (panelcont == null) {
+						await info.error(
+							"Error displaying panel, it no longer exists. Named: [" +
+								ll.guild_command_name +
+								"]. tell a server mod to do command /delete or something.",
+						);
 						return "custom_command";
 					}
-					const display_res = displayPanel(encodePanel(panelcont.saved_state), info, "error");
-					if(display_res.result === "error") {
-						await info.error("Error displaying a panel: " + display_res.error);
+					const display_res = displayPanel(
+						encodePanel(panelcont.saved_state),
+						info,
+						"error",
+					);
+					if (display_res.result === "error") {
+						await info.error(
+							"Error displaying a panel: " + display_res.error,
+						);
 						return "custom_command";
 					}
 
-					await client.rest.post(Routes.channelMessages(info.message.channel.id), {
-						body: display_res.message,
-					});
+					await client.rest.post(
+						Routes.channelMessages(info.message.channel.id),
+						{
+							body: display_res.message,
+						},
+					);
 					return "custom_command";
 				}
 				assertNever(ll);
@@ -311,12 +355,7 @@ async function unknownCommandHandler(cmd: string, info: Info): Promise<"custom_c
 		}
 	}
 
-	const autoResolution =
-		"/" +
-		cmd
-			.trim()
-			.split(" ")
-			.join("/");
+	const autoResolution = "/" + cmd.trim().split(" ").join("/");
 	const docsPage =
 		nr.globalDocs["/help" + autoResolution] ||
 		nr.globalDocs[autoResolution];
@@ -327,7 +366,9 @@ async function unknownCommandHandler(cmd: string, info: Info): Promise<"custom_c
 			(
 				bodyText +
 				"\n\n" +
-				"**Full Help**: <" + nr.docsURL(docsPage.path) + "?syntax=text" +
+				"**Full Help**: <" +
+				nr.docsURL(docsPage.path) +
+				"?syntax=text" +
 				">"
 			).replace(/\n\n+/g, "\n\n"),
 		);
@@ -339,16 +380,16 @@ async function unknownCommandHandler(cmd: string, info: Info): Promise<"custom_c
 		: "always";
 	if (
 		unknownCommandMessages === "always" ||
-		(unknownCommandMessages === "admins" && await info.theyHavePermsToManageBot())
+		(unknownCommandMessages === "admins" &&
+			(await info.theyHavePermsToManageBot()))
 	) {
-		if (/^[^a-zA-Z]/.exec(cmd)) { // for people using different prefixes like $ so $10 doesn't trigger
+		if (/^[^a-zA-Z]/.exec(cmd)) {
+			// for people using different prefixes like $ so $10 doesn't trigger
 			countEvent("unknown_command", "not_replied", guildId);
 			return "unknown";
 		}
 		countEvent("unknown_command", "replied", guildId);
-		await info.errorAlways(
-			messages.failure.command_not_found(info, cmd),
-		);
+		await info.errorAlways(messages.failure.command_not_found(info, cmd));
 		return "unknown";
 	} // else do nothing
 	countEvent("unknown_command", "not_replied", guildId);
@@ -360,14 +401,16 @@ async function updateActivity() {
 	if (client.user) {
 		const count = await getGuilds(client);
 		client.user.setPresence({
-			activities: [{
-				name:
-					count === -1
-						? "ip!help on a bunch of servers"
-						: `ip!help on ${count} servers`,
-				type: Discord.ActivityType.Watching,
-				url: "https://interpunct.info/",
-			}],
+			activities: [
+				{
+					name:
+						count === -1
+							? "ip!help on a bunch of servers"
+							: `ip!help on ${count} servers`,
+					type: Discord.ActivityType.Watching,
+					url: "https://interpunct.info/",
+				},
+			],
 			status: production ? "online" : "idle",
 		});
 		const dbgToken = listingToken("discord.bots.gg");
@@ -391,7 +434,9 @@ async function updateActivity() {
 					// ^ or, post {guildCount: count on this shard, shardCount: count, shardId: number}
 				},
 			);
-			log.info("discord.bots.gg server count posted", {status: fres.status});
+			log.info("discord.bots.gg server count posted", {
+				status: fres.status,
+			});
 		}
 		const tggToken = listingToken("top.gg");
 		if (count !== -1 && tggToken) {
@@ -409,7 +454,7 @@ async function updateActivity() {
 					}),
 				},
 			);
-			log.info("top.gg server count posted", {status: fres.status});
+			log.info("top.gg server count posted", { status: fres.status });
 		}
 	}
 	log.debug("activity posted");
@@ -430,7 +475,7 @@ export function shouldIgnore(user: Discord.User): boolean {
 	return user.bot && !globalConfig.testing?.users?.includes(user.id);
 }
 
-client.on("warn", w => log.warn("discord.js warning", {warning: w}));
+client.on("warn", (w) => log.warn("discord.js warning", { warning: w }));
 
 client.on("ready", () => {
 	log.info("Ready");
@@ -467,19 +512,19 @@ for (const signal of ["SIGTERM", "SIGINT"] as const) {
 		// systemd's TimeoutStopSec is 30 s; don't hang on a stuck database
 		setTimeout(() => process.exit(0), 10_000).unref();
 		flushUsage()
-			.catch(e => log.error("usage flush failed", {err: e}))
+			.catch((e) => log.error("usage flush failed", { err: e }))
 			.finally(() => process.exit(0));
 	});
 }
 
 function streplace(str: string, eplace: { [key: string]: string }) {
 	const uids = new Map<string, string>();
-	Object.keys(eplace).forEach(key => {
+	Object.keys(eplace).forEach((key) => {
 		const uid = "!!!{{<>::}}" + Math.random().toString(36);
 		uids.set(key, uid);
 		str = str.split(key).join(uid);
 	});
-	Object.keys(eplace).forEach(key => {
+	Object.keys(eplace).forEach((key) => {
 		// eslint-disable-next-line local/no-proto-key-lookup -- key is one of Object.keys(eplace)
 		str = str.split(uids.get(key)!).join(eplace[key]);
 	});
@@ -487,12 +532,23 @@ function streplace(str: string, eplace: { [key: string]: string }) {
 }
 
 /** src/mentions.ts's AllowedMentions as the API type (its "everyone" is the enum's value). */
-function apiMentions(m: { parse: "everyone"[], users: string[], roles: string[] }): d.APIAllowedMentions {
-	return { parse: m.parse.map(() => d.AllowedMentionsTypes.Everyone), users: m.users, roles: m.roles };
+function apiMentions(m: {
+	parse: "everyone"[];
+	users: string[];
+	roles: string[];
+}): d.APIAllowedMentions {
+	return {
+		parse: m.parse.map(() => d.AllowedMentionsTypes.Everyone),
+		users: m.users,
+		roles: m.roles,
+	};
 }
 
 /** discord.js's member.displayName from a raw member: nickname, else global name, else username. */
-function displayName(m: { nick?: string | null, user: { username: string, global_name?: string | null } }): string {
+function displayName(m: {
+	nick?: string | null;
+	user: { username: string; global_name?: string | null };
+}): string {
 	return m.nick ?? m.user.global_name ?? m.user.username;
 }
 
@@ -502,16 +558,21 @@ async function guildMemberAdd(member: d.GatewayGuildMemberAddDispatchData) {
 	const userId = member.user.id;
 	const name = displayName(member);
 	const db = new Database(guildId);
-	const nameParts = (await db.getAutoban()).filter(screen =>
+	const nameParts = (await db.getAutoban()).filter((screen) =>
 		name.toLowerCase().includes(screen.toLowerCase()),
 	);
 	if (nameParts.length > 0) {
 		// if any part of name contiains screen. Bannable (discord.js's member.bannable): the
 		// bot outranks them and has Ban Members, from our own guild state
 		const botRoles = guildState.botRoles(guildId);
-		const botPerms = botRoles && client.user ? guildState.guildPermissions(guildId, client.user.id, botRoles) : undefined;
-		const bannable = guildState.botOutranks(guildId, userId, member.roles) === true
-			&& botPerms !== undefined && (botPerms & Discord.PermissionFlagsBits.BanMembers) !== 0n;
+		const botPerms =
+			botRoles && client.user
+				? guildState.guildPermissions(guildId, client.user.id, botRoles)
+				: undefined;
+		const bannable =
+			guildState.botOutranks(guildId, userId, member.roles) === true &&
+			botPerms !== undefined &&
+			(botPerms & Discord.PermissionFlagsBits.BanMembers) !== 0n;
 		if (bannable) {
 			await client.rest.put(Routes.guildBan(guildId, userId), {
 				body: {},
@@ -534,7 +595,7 @@ async function guildMemberAdd(member: d.GatewayGuildMemberAddDispatchData) {
 	}
 }
 
-core.on(d.GatewayDispatchEvents.GuildMemberAdd, ({data}) => {
+core.on(d.GatewayDispatchEvents.GuildMemberAdd, ({ data }) => {
 	perr(guildMemberAdd(data), "member joined");
 });
 
@@ -567,7 +628,10 @@ async function runEvent(
 			channel = systemChannel;
 		}
 		// our own guild state (src/transport/guilds.ts), not discord.js's channel cache
-		const channelType = guildState.channelGuild(channel) === guildId ? guildState.channelType(channel) : undefined;
+		const channelType =
+			guildState.channelGuild(channel) === guildId
+				? guildState.channelType(channel)
+				: undefined;
 		if (channelType === undefined) {
 			return await db.addError(
 				"/errors/ipscript/channel-id-not-found",
@@ -585,8 +649,12 @@ async function runEvent(
 			// what the setter could ping, decided when it was set (older configs:
 			// the text had its mentions stripped at set time unless the setter had
 			// Mention Everyone); {Mention} pings the member
-			allowed_mentions: apiMentions(withUsers(event.mentions ?? mentionsIn(event.message),
-				event.message.includes("{Mention}") ? [member_id] : [])),
+			allowed_mentions: apiMentions(
+				withUsers(
+					event.mentions ?? mentionsIn(event.message),
+					event.message.includes("{Mention}") ? [member_id] : [],
+				),
+			),
 		});
 		return;
 	} else {
@@ -595,7 +663,7 @@ async function runEvent(
 }
 
 /** A member left or was removed (raw GUILD_MEMBER_REMOVE): the goodbye message. */
-core.on(d.GatewayDispatchEvents.GuildMemberRemove, ({data}) => {
+core.on(d.GatewayDispatchEvents.GuildMemberRemove, ({ data }) => {
 	perr(
 		(async () => {
 			if (!guildState.has(data.guild_id)) return;
@@ -603,16 +671,23 @@ core.on(d.GatewayDispatchEvents.GuildMemberRemove, ({data}) => {
 			const events = await db.getEvents();
 			if (events.userLeave) {
 				// the event has the user, not the member: {Name} is their global name or username
-				await runEvent(events.userLeave, db, data.guild_id, data.user.id, {
-					"{Mention}": `<@${data.user.id}>`,
-					"{Name}": safe(data.user.global_name ?? data.user.username),
-				}); // should (usually) not error
+				await runEvent(
+					events.userLeave,
+					db,
+					data.guild_id,
+					data.user.id,
+					{
+						"{Mention}": `<@${data.user.id}>`,
+						"{Name}": safe(
+							data.user.global_name ?? data.user.username,
+						),
+					},
+				); // should (usually) not error
 			}
 		})(),
 		"member left.",
 	);
 });
-
 
 // async function spaceChannelIfNecessary(channel: Discord.GuildChannel) {
 // 	if (!channel.guild) return; // ???
@@ -647,10 +722,16 @@ export function logCommand(
 	author_id: string | undefined,
 	route: string,
 ): void {
-	log.info(`[cmd] guild=${guild_id || "DM"} channel=${channel_id ?? "-"} user=${author_id ?? "-"} route=${JSON.stringify(route)}`);
+	log.info(
+		`[cmd] guild=${guild_id || "DM"} channel=${channel_id ?? "-"} user=${author_id ?? "-"} route=${JSON.stringify(route)}`,
+	);
 }
 
-function countTextCommand(kind: InvocationKind, name: string, guildId: string | undefined): void {
+function countTextCommand(
+	kind: InvocationKind,
+	name: string,
+	guildId: string | undefined,
+): void {
 	countInvocation(kind, name, guildId);
 	// a prefix command in a guild is only seen with the Message Content intent
 	// (mentions of the bot and DMs come with content anyway)
@@ -673,7 +754,7 @@ async function onMessage(msg: Discord.Message | Discord.PartialMessage) {
 			),
 		);
 	}
-	
+
 	// bots never get messages from group DMs, the one channel type that isn't sendable
 	if (!msg.channel.isSendable()) return;
 
@@ -685,7 +766,7 @@ async function onMessage(msg: Discord.Message | Discord.PartialMessage) {
 		client: msg.client,
 		content: msg.content,
 		delete: async () => {
-			await new Promise(r => setTimeout(r, 10));
+			await new Promise((r) => setTimeout(r, 10));
 			await msg.delete();
 		},
 	};
@@ -727,15 +808,18 @@ async function onMessage(msg: Discord.Message | Discord.PartialMessage) {
 			...(!info.db ? ["ip!"] : ""),
 			guildPrefix,
 		];
-		const matchingPrefix = allPrefixes.find(prefix =>
+		const matchingPrefix = allPrefixes.find((prefix) =>
 			lcCutContent.startsWith(prefix),
 		);
 		if (matchingPrefix != null) {
 			commandText = msg.content.substr(matchingPrefix.length).trim();
-			kind = !msg.guild ? "dm"
-				: matchingPrefix.startsWith("<@") ? "mention"
-				: matchingPrefix === "ip!" ? "prefix_default"
-				: "prefix_custom";
+			kind = !msg.guild
+				? "dm"
+				: matchingPrefix.startsWith("<@")
+					? "mention"
+					: matchingPrefix === "ip!"
+						? "prefix_default"
+						: "prefix_custom";
 		}
 	}
 
@@ -743,10 +827,8 @@ async function onMessage(msg: Discord.Message | Discord.PartialMessage) {
 		const lcCutContent = commandText.toLowerCase();
 		const guildId = msg.guild?.id;
 
-		const allCommands = Object.keys(nr.globalCommandNS)
-			.sort()
-			.reverse(); // so "ip!a b" comes before "ip!a"
-		const matchingCommand = allCommands.find(cmd =>
+		const allCommands = Object.keys(nr.globalCommandNS).sort().reverse(); // so "ip!a b" comes before "ip!a"
+		const matchingCommand = allCommands.find((cmd) =>
 			lcCutContent.startsWith(cmd),
 		);
 
@@ -756,7 +838,12 @@ async function onMessage(msg: Discord.Message | Discord.PartialMessage) {
 				commandText.substr(matchingCommand.length) ||
 				!commandText.substr(matchingCommand.length))
 		) {
-			logCommand(msg.guild?.id, msg.channel.id, msg.author.id, matchingCommand);
+			logCommand(
+				msg.guild?.id,
+				msg.channel.id,
+				msg.author.id,
+				matchingCommand,
+			);
 			const matchingCommandData = nr.globalCommandNS[matchingCommand];
 			const matchingCommandArgs = commandText
 				.substr(matchingCommand.length)
@@ -764,20 +851,26 @@ async function onMessage(msg: Discord.Message | Discord.PartialMessage) {
 			// counted under the command's own name, so aliases (rw → randomword) add up
 			const name = matchingCommandData.command;
 			countTextCommand(kind, name, guildId);
-			matchingCommandData.handler(matchingCommandArgs, info)
-				.then(result => countResult(kind, name, result, guildId))
-				.catch(e => log.error("command handler failed", {err: e}));
+			matchingCommandData
+				.handler(matchingCommandArgs, info)
+				.then((result) => countResult(kind, name, result, guildId))
+				.catch((e) => log.error("command handler failed", { err: e }));
 		} else {
 			logCommand(msg.guild?.id, msg.channel.id, msg.author.id, "unknown");
 			ilt(unknownCommandHandler(commandText, info), "command handler")
-				.then(result => {
+				.then((result) => {
 					if (result.error) nr.reportError(result.error, info);
 					// counted once it is known which of these it was (never the name typed)
 					const name = result.result ?? "unknown";
 					countTextCommand(kind, name, guildId);
-					countResult(kind, name, result.error ? "error" : "ok", guildId);
+					countResult(
+						kind,
+						name,
+						result.error ? "error" : "ok",
+						guildId,
+					);
 				})
-				.catch(e => log.error("command handler failed", {err: e}));
+				.catch((e) => log.error("command handler failed", { err: e }));
 		}
 	}
 }
@@ -791,7 +884,9 @@ function botCanDelete(channelId: string, authorId: string): boolean {
 	if (authorId === client.user?.id) return true;
 	const perms = guildState.botPermissionsFor(channelId);
 	if (perms === undefined) return true;
-	const need = Discord.PermissionFlagsBits.ManageMessages | Discord.PermissionFlagsBits.ViewChannel;
+	const need =
+		Discord.PermissionFlagsBits.ManageMessages |
+		Discord.PermissionFlagsBits.ViewChannel;
 	return (perms & need) === need;
 }
 
@@ -800,7 +895,9 @@ function botCanDelete(channelId: string, authorId: string): boolean {
  * payload (channel, author, content, attachments, the member's roles), permissions come from
  * our own guild state. Any guild message, the bot's own and webhooks' included.
  */
-async function applyAutodelete(msg: d.GatewayMessageCreateDispatchData): Promise<void> {
+async function applyAutodelete(
+	msg: d.GatewayMessageCreateDispatchData,
+): Promise<void> {
 	const guildId = msg.guild_id;
 	if (!guildId) return;
 	const db = new Database(guildId);
@@ -812,29 +909,47 @@ async function applyAutodelete(msg: d.GatewayMessageCreateDispatchData): Promise
 		let deleteMsg = false;
 		if (rule.type === "channel" && msg.channel_id === rule.channel) {
 			deleteMsg = true;
-		} else if (rule.type === "textonly" && msg.channel_id === rule.channel) {
-			if (!msg.author.bot
-			&& msg.attachments.length === 0
-			&& (msg.components ?? []).length === 0
-			&& msg.embeds.length === 0
-			&& !(msg.content.includes("http://") || msg.content.includes("https://"))) {
+		} else if (
+			rule.type === "textonly" &&
+			msg.channel_id === rule.channel
+		) {
+			if (
+				!msg.author.bot &&
+				msg.attachments.length === 0 &&
+				(msg.components ?? []).length === 0 &&
+				msg.embeds.length === 0 &&
+				!(
+					msg.content.includes("http://") ||
+					msg.content.includes("https://")
+				)
+			) {
 				deleteMsg = true;
 			}
 		} else if (rule.type === "user" && msg.author.id === rule.user) {
 			deleteMsg = true;
-		} else if (rule.type === "prefix" && msg.content.startsWith(rule.prefix)) {
+		} else if (
+			rule.type === "prefix" &&
+			msg.content.startsWith(rule.prefix)
+		) {
 			deleteMsg = true;
 		} else if (rule.type === "role" && memberRoles?.includes(rule.role)) {
 			deleteMsg = true;
-		} else if (rule.type === "counting" && msg.channel_id === rule.channel) {
+		} else if (
+			rule.type === "counting" &&
+			msg.channel_id === rule.channel
+		) {
 			// TODO counting
 		}
 		const apply_to_only = rule.apply_roles?.include_only || [];
 		const exclude_roles = rule.apply_roles?.exclude || [];
 
 		if (deleteMsg) {
-			const has_exclude = exclude_roles.some(v => memberRoles?.includes(v));
-			const has_apto = apply_to_only.some(v => memberRoles?.includes(v));
+			const has_exclude = exclude_roles.some((v) =>
+				memberRoles?.includes(v),
+			);
+			const has_apto = apply_to_only.some((v) =>
+				memberRoles?.includes(v),
+			);
 			if (!has_apto && apply_to_only.length > 0) deleteMsg = false;
 			if (has_exclude) deleteMsg = false;
 		}
@@ -842,31 +957,62 @@ async function applyAutodelete(msg: d.GatewayMessageCreateDispatchData): Promise
 
 		countEvent("autodelete", rule.type, guildId);
 		// these rule types decide on the message's text (Message Content intent)
-		if (rule.type === "prefix") countEvent("message_content", "autodelete_prefix", guildId);
-		if (rule.type === "textonly") countEvent("message_content", "autodelete_textonly", guildId);
+		if (rule.type === "prefix")
+			countEvent("message_content", "autodelete_prefix", guildId);
+		if (rule.type === "textonly")
+			countEvent("message_content", "autodelete_textonly", guildId);
 		if (typeof rule.duration === "number") {
 			// {{DoNotDelete}} from someone with Manage Messages in the channel (webhooks: yes)
-			const authorPerms = memberRoles ? guildState.permissionsFor(msg.channel_id, msg.author.id, memberRoles) : undefined;
-			const authorManagesMessages = authorPerms === undefined || (authorPerms & Discord.PermissionFlagsBits.ManageMessages) !== 0n;
-			if (msg.content.includes("{{DoNotDelete}}") && authorManagesMessages) {
+			const authorPerms = memberRoles
+				? guildState.permissionsFor(
+						msg.channel_id,
+						msg.author.id,
+						memberRoles,
+					)
+				: undefined;
+			const authorManagesMessages =
+				authorPerms === undefined ||
+				(authorPerms & Discord.PermissionFlagsBits.ManageMessages) !==
+					0n;
+			if (
+				msg.content.includes("{{DoNotDelete}}") &&
+				authorManagesMessages
+			) {
 				// bypass rule
-				countEvent("message_content", "autodelete_donotdelete", guildId);
-			} else if (await autodeleteAllowed(db, guildId, rule, msg.channel_id, botCanDelete(msg.channel_id, msg.author.id))) {
-				await queueEvent({
-					for_guild: guildId,
-					search: "AUTODELETE:"+msg.id,
-					content: {
-						kind: "delete_message",
-						channel_id: msg.channel_id,
-						message_id: msg.id,
+				countEvent(
+					"message_content",
+					"autodelete_donotdelete",
+					guildId,
+				);
+			} else if (
+				await autodeleteAllowed(
+					db,
+					guildId,
+					rule,
+					msg.channel_id,
+					botCanDelete(msg.channel_id, msg.author.id),
+				)
+			) {
+				await queueEvent(
+					{
+						for_guild: guildId,
+						search: "AUTODELETE:" + msg.id,
+						content: {
+							kind: "delete_message",
+							channel_id: msg.channel_id,
+							message_id: msg.id,
+						},
 					},
-				}, rule.duration);
+					rule.duration,
+				);
 			}
 		} else if (rule.duration.type === "autoreact") {
 			// TODO
 		} else if (rule.duration.type === "autopublish") {
 			try {
-				await client.rest.post(Routes.channelMessageCrosspost(msg.channel_id, msg.id));
+				await client.rest.post(
+					Routes.channelMessageCrosspost(msg.channel_id, msg.id),
+				);
 			} catch (e) {
 				// 40033: someone already published it
 				if (discordErrorCode(e) !== 40033) throw e;
@@ -875,20 +1021,29 @@ async function applyAutodelete(msg: d.GatewayMessageCreateDispatchData): Promise
 	}
 }
 
-core.on(d.GatewayDispatchEvents.MessageCreate, ({data: msg}) => {
+core.on(d.GatewayDispatchEvents.MessageCreate, ({ data: msg }) => {
 	if (!msg.guild_id) return;
-	applyAutodelete(msg).catch(e =>
-		reportError(msg.guild_id ?? "0", "MessageCreate", e, {channel_id: msg.channel_id, message_id: msg.id}));
+	applyAutodelete(msg).catch((e) =>
+		reportError(msg.guild_id ?? "0", "MessageCreate", e, {
+			channel_id: msg.channel_id,
+			message_id: msg.id,
+		}),
+	);
 });
 
 // 'edit message' is also emitted when pinned messages update so we can use that instead
-core.on(d.GatewayDispatchEvents.MessageCreate, ({data: msg}) => {
-	if(msg.guild_id == null) return;
+core.on(d.GatewayDispatchEvents.MessageCreate, ({ data: msg }) => {
+	if (msg.guild_id == null) return;
 	const guild_id = msg.guild_id;
-	if(msg.type === d.MessageType.ChannelPinnedMessage) {
-		if(msg.message_reference != null) {
-			cancelAllEventsForSearch("AUTODELETE:"+msg.message_reference.message_id).catch(e => {
-				reportError(guild_id, "CancelPin", e, {channel_id: msg.channel_id, message_id: msg.message_reference?.message_id});
+	if (msg.type === d.MessageType.ChannelPinnedMessage) {
+		if (msg.message_reference != null) {
+			cancelAllEventsForSearch(
+				"AUTODELETE:" + msg.message_reference.message_id,
+			).catch((e) => {
+				reportError(guild_id, "CancelPin", e, {
+					channel_id: msg.channel_id,
+					message_id: msg.message_reference?.message_id,
+				});
 			});
 		}
 	}
@@ -904,8 +1059,8 @@ let handlingCount = 0;
 // can run for. if anything gets stuck (ie 'await
 // new Promise(r => {})'), it will refuse to accept
 // any more messages
-client.on("messageCreate", msg => {
-	if (handlingCount > Infinity) 
+client.on("messageCreate", (msg) => {
+	if (handlingCount > Infinity)
 		return log.warn("Handling too many messages, skipping one.");
 	perr(
 		(async () => {
@@ -915,7 +1070,10 @@ client.on("messageCreate", msg => {
 			try {
 				await onMessage(msg);
 			} catch (e) {
-				reportError(msg.guildId ?? "0", "MessageCreate", e, {channel_id: msg.channelId, message_id: msg.id});
+				reportError(msg.guildId ?? "0", "MessageCreate", e, {
+					channel_id: msg.channelId,
+					message_id: msg.id,
+				});
 			}
 			handlingCount--;
 			// console.log(myid + " done (handling " + handlingCount + ")");
@@ -979,7 +1137,7 @@ async function rankingMessageReactionAdd(
 		},
 	]);
 
-	if(msg.partial) msg = await msg.fetch();
+	if (msg.partial) msg = await msg.fetch();
 
 	const huser = user;
 	const rxnh = handleReactions(msg, async (gotrx, gotuser) => {
@@ -1026,7 +1184,8 @@ async function rankingMessageReactionAdd(
 	let member = await msg.guild?.members.fetch(msg.author);
 	if (!member) {
 		await channel.send({
-			content: reactor.toString() +
+			content:
+				reactor.toString() +
 				", Member " +
 				msg.author.toString() +
 				" not found. Are they still on the server?",
@@ -1034,22 +1193,27 @@ async function rankingMessageReactionAdd(
 		});
 		return true;
 	}
-	if(member.id === client.user!.id) {
+	if (member.id === client.user!.id) {
 		// oop
 		// check if in ticket
 		const ticket_info = await db.getTicket();
 
-		if((reaction.message.channel as Discord.TextChannel).parentId === ticket_info.main.category) {
-			const topic = (reaction.message.channel as Discord.TextChannel).topic;
-	
-			if(topic) {
+		if (
+			(reaction.message.channel as Discord.TextChannel).parentId ===
+			ticket_info.main.category
+		) {
+			const topic = (reaction.message.channel as Discord.TextChannel)
+				.topic;
+
+			if (topic) {
 				const ticket_user = /\d+/.exec(topic);
-				if(ticket_user) {
+				if (ticket_user) {
 					member = await msg.guild?.members.fetch(ticket_user[0]);
-	
+
 					if (!member) {
 						await channel.send({
-							content: reactor.toString() +
+							content:
+								reactor.toString() +
 								", Member " +
 								msg.author.toString() +
 								" not found. Are they still on the server?",
@@ -1060,7 +1224,6 @@ async function rankingMessageReactionAdd(
 				}
 			}
 		}
-
 	}
 
 	const rolesToGive: Discord.Role[] = [];
@@ -1084,7 +1247,8 @@ async function rankingMessageReactionAdd(
 
 		if (!memberCanManageRole(reactor, role) && !isManager) {
 			await channel.send({
-				content: reactor.toString() +
+				content:
+					reactor.toString() +
 					", :x: You do not have permission to manage " +
 					messages.role(role) +
 					".",
@@ -1095,7 +1259,8 @@ async function rankingMessageReactionAdd(
 
 		if (!memberCanManageRole(await guild.members.fetchMe(), role)) {
 			await channel.send({
-				content: reactor.toString() +
+				content:
+					reactor.toString() +
 					", :x: I do not have permission to manage " +
 					messages.role(role) +
 					".",
@@ -1119,7 +1284,7 @@ async function rankingMessageReactionAdd(
 			rolesToGive,
 			rolesAlreadyGiven,
 			roleIDs,
-		)
+		),
 	);
 
 	// if(msg.reactions.has("546938940389589002") && msg.reactions.get(546938940389589002).users.contains(user)) // incase they uncheck
@@ -1141,7 +1306,7 @@ async function onReactionAdd(
 }
 
 client.on("messageReactionAdd", (reaction, user) => {
-	if(user.bot) return;
+	if (user.bot) return;
 	perr(
 		(async () => {
 			//console.log("Got reaction: {}, {}", reaction, user);
@@ -1155,8 +1320,8 @@ client.on("messageReactionAdd", (reaction, user) => {
 // Data of a server the bot was removed from is deleted after a delay and a check with
 // Discord (src/guildDeletion.ts). These are how that module asks Discord.
 const guildDeletionDeps: GuildDeletionDeps = {
-	inCache: id => client.guilds.cache.has(id),
-	isBotInGuild: async id => {
+	inCache: (id) => client.guilds.cache.has(id),
+	isBotInGuild: async (id) => {
 		try {
 			await client.rest.get(Routes.guild(id));
 			return true;
@@ -1173,18 +1338,29 @@ const guildDeletionDeps: GuildDeletionDeps = {
 // guildCreate/guildDelete: the GUILD_CREATEs after READY and outages are neither
 guildState.events = {
 	joined(guildId, memberCount) {
-		log.info("[guild] joined", {guild: guildId, members: memberCount});
-		cancelGuildDeletion(guildId)
-			.catch(e => log.error("[guild] could not cancel data deletion", {guild: guildId, err: e}));
+		log.info("[guild] joined", { guild: guildId, members: memberCount });
+		cancelGuildDeletion(guildId).catch((e) =>
+			log.error("[guild] could not cancel data deletion", {
+				guild: guildId,
+				err: e,
+			}),
+		);
 	},
 	left(guildId) {
-		log.info("[guild] left, data deletion scheduled", {guild: guildId});
-		scheduleGuildDeletion(guildDeletionDeps, guildId)
-			.catch(e => log.error("[guild] could not schedule data deletion", {guild: guildId, err: e}));
+		log.info("[guild] left, data deletion scheduled", { guild: guildId });
+		scheduleGuildDeletion(guildDeletionDeps, guildId).catch((e) =>
+			log.error("[guild] could not schedule data deletion", {
+				guild: guildId,
+				err: e,
+			}),
+		);
 	},
 };
 
-export async function reportILTFailure(message: ErrorWithID, reason: Error): Promise<void> {
+export async function reportILTFailure(
+	message: ErrorWithID,
+	reason: Error,
+): Promise<void> {
 	// `reason` is a code-defined description like "running command help".
 	reportError("0", "ilt", message, { route: reason.message });
 }
@@ -1221,7 +1397,7 @@ ${message.stack || "errno"}
 
 process.on("unhandledRejection", (reason: any, p) => {
 	metrics.unhandledRejection();
-	log.error("unhandled rejection", {err: reason});
+	log.error("unhandled rejection", { err: reason });
 	// process.exit(1);
 	// console.log(p);
 	// console.log(reason);
@@ -1229,7 +1405,9 @@ process.on("unhandledRejection", (reason: any, p) => {
 	// ignorePromise(logError(reason)); // no error code
 });
 
-export async function sendMessageToErrorReportingChannel(message: string): Promise<void> {
+export async function sendMessageToErrorReportingChannel(
+	message: string,
+): Promise<void> {
 	// !!!! SHARDING: this does not work with sharding
 	log.error(message);
 
@@ -1237,7 +1415,9 @@ export async function sendMessageToErrorReportingChannel(message: string): Promi
 	const channelID = globalConfig.errorReporting?.channel;
 
 	if (!channelID) {
-		log.warn("error reporting channel not configured; the report above was not sent");
+		log.warn(
+			"error reporting channel not configured; the report above was not sent",
+		);
 		return;
 	}
 
@@ -1247,7 +1427,7 @@ export async function sendMessageToErrorReportingChannel(message: string): Promi
 		)! as Discord.TextChannel;
 		await channel.send(message);
 	} catch (e) {
-		log.warn("could not send to the error reporting channel", {err: e});
+		log.warn("could not send to the error reporting channel", { err: e });
 		// process.exit(1); // if an error message failed to report, it is likely the bot can no longer reach discord or something else bad happened
 	}
 }

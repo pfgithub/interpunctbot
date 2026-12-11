@@ -17,7 +17,7 @@ type OneTile = Color | null;
 type Color = "x" | "o";
 
 function checkTie(board: Board<MegaTile | OneTile>) {
-	return gl.boardFilter(board, q => typeof q !== "string").length === 0;
+	return gl.boardFilter(board, (q) => typeof q !== "string").length === 0;
 }
 
 function checkWin(
@@ -34,15 +34,23 @@ function checkWin(
 	if (tile !== "x" && tile !== "o")
 		throw new Error("checkWin called at invalid location");
 	for (const check of checks) {
-		const downmost = gl.boardSearch(board, [placedX, placedY], (tileh, x, y) => {
-			if (tileh !== tile) return "previous";
-			return [x + check[0], y + check[1]];
-		});
+		const downmost = gl.boardSearch(
+			board,
+			[placedX, placedY],
+			(tileh, x, y) => {
+				if (tileh !== tile) return "previous";
+				return [x + check[0], y + check[1]];
+			},
+		);
 		if (!downmost) throw new Error("tile was not found but it must be");
-		const upmost = gl.boardSearch(board, [downmost.x, downmost.y], (tileh, x, y) => {
-			if (tileh !== tile) return "previous";
-			return [x - check[0], y - check[1]];
-		});
+		const upmost = gl.boardSearch(
+			board,
+			[downmost.x, downmost.y],
+			(tileh, x, y) => {
+				if (tileh !== tile) return "previous";
+				return [x - check[0], y - check[1]];
+			},
+		);
 		if (!upmost) throw new Error("tile was not found but it must be 2");
 		if (upmost.distance >= 3) return true;
 	}
@@ -64,12 +72,12 @@ const megatiles = {
 };
 
 export type UltimateTicTacToe = {
-	board: MegaGrid,
-	players: { x: Player, o: Player },
+	board: MegaGrid;
+	players: { x: Player; o: Player };
 	status:
-		| { s: "playing", turn: Color, board: number | "pick", back?: boolean } // if board is full, pick which board to play on
-		| { s: "winner", winner: Player, reason: string }
-		| { s: "tie" },
+		| { s: "playing"; turn: Color; board: number | "pick"; back?: boolean } // if board is full, pick which board to play on
+		| { s: "winner"; winner: Player; reason: string }
+		| { s: "tie" };
 };
 
 function toXY(v: number): Pos {
@@ -105,7 +113,7 @@ function getMoves(state: UltimateTicTacToe): MoveSet<UltimateTicTacToe> {
 			resmoves.push({
 				button: tileset.tiles.buttons[y * 3 + x],
 				player: state.players[turn],
-				apply: state => {
+				apply: (state) => {
 					state.status = {
 						s: "playing",
 						turn,
@@ -131,7 +139,7 @@ function getMoves(state: UltimateTicTacToe): MoveSet<UltimateTicTacToe> {
 		resmoves.push({
 			button: tileset.tiles.buttons[y * 3 + x],
 			player: state.players[turn],
-			apply: state => {
+			apply: (state) => {
 				gl.boardSet(minitile, x, y, turn);
 				if (checkWin(minitile, [x, y])) {
 					gl.boardSet(state.board, tx, ty, turn);
@@ -152,8 +160,7 @@ function getMoves(state: UltimateTicTacToe): MoveSet<UltimateTicTacToe> {
 				}
 				if (state.status.s === "playing") {
 					const bv = gl.boardGet(state.board, x, y);
-					const bsel =
-						typeof bv === "string" ? "pick" : y * 3 + x;
+					const bsel = typeof bv === "string" ? "pick" : y * 3 + x;
 					state.status = {
 						s: "playing",
 						turn: turn === "x" ? "o" : "x",
@@ -168,7 +175,7 @@ function getMoves(state: UltimateTicTacToe): MoveSet<UltimateTicTacToe> {
 		resmoves.push({
 			button: tileset.tiles.backbtn,
 			player: state.players[turn],
-			apply: state => {
+			apply: (state) => {
 				state.status = { s: "playing", turn, board: "pick" };
 				return state;
 			},
@@ -196,25 +203,31 @@ function render(state: UltimateTicTacToe) {
 	}
 
 	// make tiles like
-	const renderedBoard = gl.boardMegarender(state.board, 3, 3, (tile, x, y) => {
-		if (typeof tile === "string") return megatiles[tile];
-		return gl.boardRender(tile, (tyle, tx, ty) => {
-			if (tyle) return tileset.tiles[tyle];
-			if (state.status.s === "playing") {
-				if (state.status.board === "pick")
-					return tileset.tiles.buttons[y * 3 + x];
-				if (state.status.board === y * 3 + x)
-					return tileset.tiles.buttons[ty * 3 + tx];
-			}
-			return tileset.tiles.blank;
-		})
-			.split("\n");
-	});
+	const renderedBoard = gl.boardMegarender(
+		state.board,
+		3,
+		3,
+		(tile, x, y) => {
+			if (typeof tile === "string") return megatiles[tile];
+			return gl
+				.boardRender(tile, (tyle, tx, ty) => {
+					if (tyle) return tileset.tiles[tyle];
+					if (state.status.s === "playing") {
+						if (state.status.board === "pick")
+							return tileset.tiles.buttons[y * 3 + x];
+						if (state.status.board === y * 3 + x)
+							return tileset.tiles.buttons[ty * 3 + tx];
+					}
+					return tileset.tiles.blank;
+				})
+				.split("\n");
+		},
+	);
 
 	// do some magic to outline all tiles with 1 layer of black tiles
 	const rbth: string[][][] = joinBetween(
-		renderedBoard.map(q =>
-			q.map(v => joinBetween(v, () => "⬛", "startend")),
+		renderedBoard.map((q) =>
+			q.map((v) => joinBetween(v, () => "⬛", "startend")),
 		),
 		() => [
 			[
@@ -275,7 +288,7 @@ function render(state: UltimateTicTacToe) {
 	}
 
 	const finalboard = rbth
-		.map(q => q.map(i => i.join("")).join("\n"))
+		.map((q) => q.map((i) => i.join("")).join("\n"))
 		.join("\n");
 	return [
 		`
@@ -290,12 +303,10 @@ ${finalboard}
 
 function setup(players: string[]): UltimateTicTacToe {
 	return {
-		board: newBoard<MegaTile>(3, 3, () =>
-			newBoard(3, 3, () => null),
-		),
+		board: newBoard<MegaTile>(3, 3, () => newBoard(3, 3, () => null)),
 		players: {
-			x: {id: players[0]}, // person who ran the command
-			o: {id: players[1]}, // next person to join
+			x: { id: players[0] }, // person who ran the command
+			o: { id: players[1] }, // next person to join
 		},
 		status: { s: "playing", turn: "x", board: "pick" },
 	};
@@ -307,7 +318,7 @@ function checkGameOver(state: UltimateTicTacToe): boolean {
 
 export const ultimatetictactoe = newGame<UltimateTicTacToe>({
 	setup(players) {
-		return setup(players.map(pl => pl.id));
+		return setup(players.map((pl) => pl.id));
 	},
 	// getMoves should be called before render change my mind
 	getMoves(state) {

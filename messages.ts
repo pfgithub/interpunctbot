@@ -2,13 +2,16 @@ import Info from "./src/Info";
 import * as Discord from "discord.js";
 import { CustomCommandsField } from "./src/Database";
 
-export function raw(string: TemplateStringsArray | string): {__raw: string} {
+export function raw(string: TemplateStringsArray | string): { __raw: string } {
 	return { __raw: `${string.toString()}` };
 }
 
-export function templateGenerator<InType>(helper: (str: InType) => string):
-	(strings: TemplateStringsArray | InType, ...values: (InType | string | { __raw: string })[]) =>
-string {
+export function templateGenerator<InType>(
+	helper: (str: InType) => string,
+): (
+	strings: TemplateStringsArray | InType,
+	...values: (InType | string | { __raw: string })[]
+) => string {
 	type ValueArrayType = (InType | string | { __raw: string })[];
 	return (
 		strings: TemplateStringsArray | InType,
@@ -22,7 +25,7 @@ string {
 			result.push(raw(str), values[i] || "");
 		});
 		return result
-			.map(el =>
+			.map((el) =>
 				typeof (el as { __raw: string }).__raw === "string"
 					? (el as { __raw: string }).__raw
 					: helper(el as InType),
@@ -78,12 +81,12 @@ export const messages = {
 		(number > 10 && number < 20 // 12th, 13th, 14th
 			? "th"
 			: `${number}`.endsWith("1") // 1st, 21st
-			? "st"
-			: `${number}`.endsWith("2") // 2nd, 52nd
-			? "nd"
-			: `${number}`.endsWith("3") // 3rd, 23rd
-			? "rd"
-			: "th"),
+				? "st"
+				: `${number}`.endsWith("2") // 2nd, 52nd
+					? "nd"
+					: `${number}`.endsWith("3") // 3rd, 23rd
+						? "rd"
+						: "th"),
 	arguments: {
 		channel_arg_not_provided: (
 			info: Info,
@@ -96,7 +99,7 @@ export const messages = {
 		)} argument to this command must be a channel${purpose}. Mention a channel by typing # and selecting a channel, or use the channel ID.
 > **Using Channels in Commands**: <https://interpunct.info/channel-arg>${
 			commandhelp ? `\n${commandhelp}` : ""
-}`,
+		}`,
 		emoji_arg_not_provided: (
 			info: Info,
 			cmd: string,
@@ -108,7 +111,7 @@ export const messages = {
 		)} argument to this command must be an emoji${purpose}. Use an emoji by selecting it from the emoji menu, or use the emoji's id.
 > **Using Emojis in Commands**: <https://interpunct.info/emoji-arg>${
 			commandhelp ? `\n${commandhelp}` : ""
-}`,
+		}`,
 		word_arg_not_provided: (
 			info: Info,
 			cmd: string,
@@ -120,7 +123,7 @@ export const messages = {
 		)} argument to this command must be a word.${purpose}
 > **Using Words in Commands**: <https://interpunct.info/word-arg>${
 			commandhelp ? `\n${commandhelp}` : ""
-}`,
+		}`,
 		words_arg_not_provided: (
 			info: Info,
 			cmd: string,
@@ -130,7 +133,7 @@ export const messages = {
 		): string => `The last argument to this command must be the message${purpose}
 > **Using in Commands**: <https://interpunct.info/words-arg>${
 			commandhelp ? `\n${commandhelp}` : ""
-}`,
+		}`,
 		role_arg_not_provided: (
 			info: Info,
 			cmd: string,
@@ -140,7 +143,7 @@ export const messages = {
 		): string => `The last argument to this command must be the role name, @mention, or id${purpose}
 > **Using Roles in Commands**: <https://interpunct.info/role-arg>${
 			commandhelp ? `\n${commandhelp}` : ""
-}`,
+		}`,
 		channel_not_found: (
 			info: Info,
 			channelID: string,
@@ -151,7 +154,7 @@ export const messages = {
 		)} argument to this command has a real channel on this server.
 > **Using Channels in Commands**: <https://interpunct.info/channel-arg>${
 			commandhelp ? `\n${commandhelp}` : ""
-}`,
+		}`,
 		emoji_not_found: (
 			info: Info,
 			channelID: string,
@@ -163,7 +166,7 @@ export const messages = {
 		)} argument to this command has a real emoji on this server.
 > **Using Emojis in Commands**: <https://interpunct.info/emoji-arg>${
 			commandhelp ? `\n${commandhelp}` : ""
-}`,
+		}`,
 		role_name_not_provided: (
 			info: Info,
 			roleID: string,
@@ -172,7 +175,7 @@ export const messages = {
 		): string => `The role in the last argument could not be found.
 > **Using Roles in Commands**: <https://interpunct.info/role-arg>${
 			commandhelp ? `\n${commandhelp}` : ""
-}`,
+		}`,
 		multiple_roles_found: (
 			rolename: string,
 			matchingRoles: Discord.Role[],
@@ -181,12 +184,12 @@ export const messages = {
 				matchingRoles.length
 			} roles named ${safe`${rolename}`}. Either rename the others or use a Role ID.
 > ${matchingRoles
-		.map(
-			r =>
-				messages.role(r) +
+				.map(
+					(r) =>
+						messages.role(r) +
 						(matchingRoles.length <= 4 ? " (`" + r.id + "`)" : ""),
-		)
-		.join(", ")}`,
+				)
+				.join(", ")}`,
 		multiple_roles_found_fuzzy: (
 			rolename: string,
 			matchingRoles: Discord.Role[],
@@ -194,12 +197,12 @@ export const messages = {
 			matchingRoles.length
 		} roles with names similar to ${safe`${rolename}`}. Either be more specific or use a Role ID.
 > ${matchingRoles
-		.map(
-			r =>
-				messages.role(r) +
+			.map(
+				(r) =>
+					messages.role(r) +
 					(matchingRoles.length <= 4 ? " (`" + r.id + "`)" : ""),
-		)
-		.join(", ")}`,
+			)
+			.join(", ")}`,
 		no_roles_found: (
 			info: Info,
 			rolename: string,
@@ -208,7 +211,7 @@ export const messages = {
 		): string => `I could not find any roles named ${safe`${rolename}`}. Check your spelling or directly copy and paste the name. If that doesn't work, use a Role ID.
 > **Using Roles in Commands**: <https://interpunct.info/role-arg>${
 			commandhelp ? `\n${commandhelp}` : ""
-}`,
+		}`,
 		role_this_should_never_happen: (): string => ``,
 
 		num_arg_not_provided: (
@@ -222,7 +225,7 @@ export const messages = {
 		)} argument to this command must be a number.${purpose}
 > **Using Numbers in Commands**: <https://interpunct.info/number-arg>${
 			commandhelp ? `\n${commandhelp}` : ""
-}`,
+		}`,
 
 		num_is_nan: (
 			info: Info,
@@ -235,7 +238,7 @@ export const messages = {
 		)} argument to this command.${purpose}
 > **Using Numbers in Commands**: <https://interpunct.info/number-arg>${
 			commandhelp ? `\n${commandhelp}` : ""
-}`,
+		}`,
 	},
 	emoji: {
 		failure: "<:failure_2:508841130503438356>",
@@ -263,13 +266,13 @@ export const messages = {
 		}. Use the ID of the role you meant instead. <https://interpunct.info/role>
 Found Roles:
 ${roles
-		.map(
-			r =>
-				safe`- **ID**: ${r.id}, **Name**: ${`@${r.name}`}, **Color**: ${
-					r.hexColor
-				}\n`,
-		)
-		.join("")}> **More Info**: <https://interpunct.info/emoji>`,
+	.map(
+		(r) =>
+			safe`- **ID**: ${r.id}, **Name**: ${`@${r.name}`}, **Color**: ${
+				r.hexColor
+			}\n`,
+	)
+	.join("")}> **More Info**: <https://interpunct.info/emoji>`,
 		no_roles_found: (info: Info, roleName: string): string =>
 			`No role could be found with the name ${
 				roleName.startsWith("@") ? roleName : `@${roleName}`
@@ -284,10 +287,10 @@ ${roles
 			`Role ${messages.role(
 				addedRole,
 			)} added to restrictions for ${emoji.toString()}. This emoji can now only be used by members with any of these roles:
-${fullList.map(role => `- ${role.toString()}\n`).join("")}
+${fullList.map((role) => `- ${role.toString()}\n`).join("")}
 > If this was a mistake, reset the restrictions for this emoji with \`${
-	info.prefix
-}emoji unrestrict ${emoji.id}\``,
+				info.prefix
+			}emoji unrestrict ${emoji.id}\``,
 		removed_restriction: (
 			info: Info,
 			emoji: Discord.GuildEmoji,
@@ -295,11 +298,14 @@ ${fullList.map(role => `- ${role.toString()}\n`).join("")}
 			fullList: Discord.Role[],
 		): string =>
 			`Role ${removedRole.toString()} removed from restrictions for ${emoji.toString()}. This emoji can now only be used by members with any of these roles:
-${fullList.map(role => `- ${role.toString()}\n`).join("")}
+${fullList.map((role) => `- ${role.toString()}\n`).join("")}
 > If this was a mistake, reset the restrictions for this emoji with \`${
-	info.prefix
-}emoji unrestrict ${emoji.id}\``,
-		removed_all_restrictions: (info: Info, emoji: Discord.GuildEmoji): string =>
+				info.prefix
+			}emoji unrestrict ${emoji.id}\``,
+		removed_all_restrictions: (
+			info: Info,
+			emoji: Discord.GuildEmoji,
+		): string =>
 			`Removed all restrictions for ${emoji.toString()}. Anyone can now use this emoji.`,
 		inspect: (
 			info: Info,
@@ -308,10 +314,9 @@ ${fullList.map(role => `- ${role.toString()}\n`).join("")}
 ${
 	[...emoji.roles.cache.values()].length > 0
 		? `This emoji can only be used by members with at least one of these roles:
-${[...emoji.roles.cache
-			.values()]
-			.map(role => `- ${role.toString()}\n`)
-			.join("")}`
+${[...emoji.roles.cache.values()]
+	.map((role) => `- ${role.toString()}\n`)
+	.join("")}`
 		: ""
 }**Image**: ${emoji.url}`,
 	},
@@ -329,7 +334,10 @@ ${[...emoji.roles.cache
 For help, ask on the support server with your error code \`${errorCode}\`
 > **Support Server**: <https://interpunct.info/support>
 > **Error Code**: \`${errorCode}\``,
-		missing_permissions_internal_error: (info: Info, errorCode: string): string =>
+		missing_permissions_internal_error: (
+			info: Info,
+			errorCode: string,
+		): string =>
 			`${info.atme} does not have some of the permissions it needs to run this command.
 For help, ask on the support server with your error code \`${errorCode}\`
 > **Support Server**: <https://interpunct.info/support>
@@ -379,22 +387,22 @@ ${info.prefix}space channels disable
 						unknownCommandMessages === "never"
 							? `\n> Unknown command errors are currently hidden. To show them for admins or all users, use \`${info.prefix}set showunknowncommand always\` or \`${info.prefix}set showunknowncommand admins\``
 							: ""
-				  }`
+					}`
 				: showErrors === "admins"
-				? `Bot errors will only be shown to members with the \`Manage Server\` permission.${
-						unknownCommandMessages === "always"
-							? `\n> Unknown command errors will still be shown to all users. To show them for admins or disable them entirely, use \`${info.prefix}set showunknowncommand admins\` or \`${info.prefix}set showunknowncommand never\``
-							: ""
-				  }`
-				: showErrors === "never"
-				? `Bot errors will never be shown. If a command is not working and not giving any output, try re-enabling command errors with \`${
-					info.prefix
-				  }set show errors always\`.${
-						unknownCommandMessages === "always"
-							? `\n> Unknown command errors will still be shown to all users. To show them for admins only or disable them entirely, use \`${info.prefix}set show unknown command admins\` or \`${info.prefix}set show unknown command never\``
-							: ""
-				  }`
-				: `this should never happen`,
+					? `Bot errors will only be shown to members with the \`Manage Server\` permission.${
+							unknownCommandMessages === "always"
+								? `\n> Unknown command errors will still be shown to all users. To show them for admins or disable them entirely, use \`${info.prefix}set showunknowncommand admins\` or \`${info.prefix}set showunknowncommand never\``
+								: ""
+						}`
+					: showErrors === "never"
+						? `Bot errors will never be shown. If a command is not working and not giving any output, try re-enabling command errors with \`${
+								info.prefix
+							}set show errors always\`.${
+								unknownCommandMessages === "always"
+									? `\n> Unknown command errors will still be shown to all users. To show them for admins only or disable them entirely, use \`${info.prefix}set show unknown command admins\` or \`${info.prefix}set show unknown command never\``
+									: ""
+							}`
+						: `this should never happen`,
 		no_prefix_provided: (info: Info): string =>
 			safe`The current prefix for this server is ${info.prefix}. To change it, use \`${info.prefix}set prefix new_prefix\``,
 		prefix_updated: (info: Info, newPrefix: string): string =>
@@ -408,10 +416,10 @@ ${info.prefix}space channels disable
 				showErrors === "always"
 					? "shown to all users"
 					: showErrors === "admins"
-					? "shown to members with the `Manage Server` permission"
-					: showErrors === "never"
-					? "never shown"
-					: "this should never happen"
+						? "shown to members with the `Manage Server` permission"
+						: showErrors === "never"
+							? "never shown"
+							: "this should never happen"
 			}. To change this, use \`${
 				info.prefix
 			}set show errors always|admins|never\``,
@@ -423,10 +431,10 @@ ${info.prefix}space channels disable
 			unknownCommandMessages === "always"
 				? `Unknown command messages will be shown to all users.`
 				: unknownCommandMessages === "admins"
-				? `Unknown command messages will only be shown to members with the \`Manage Server\` permission.`
-				: unknownCommandMessages === "never"
-				? `Unknown command messages will be hidden. If a command is not working and not giving any output, try re-enabling unknown command messages with \`${info.prefix}set show unknown command always\``
-				: `this should never happen`,
+					? `Unknown command messages will only be shown to members with the \`Manage Server\` permission.`
+					: unknownCommandMessages === "never"
+						? `Unknown command messages will be hidden. If a command is not working and not giving any output, try re-enabling unknown command messages with \`${info.prefix}set show unknown command always\``
+						: `this should never happen`,
 		unknown_commands_usage: (
 			info: Info,
 			unknownCommandMessages: "always" | "admins" | "never",
@@ -435,10 +443,10 @@ ${info.prefix}space channels disable
 				unknownCommandMessages === "always"
 					? "shown to all users"
 					: unknownCommandMessages === "admins"
-					? "shown to members with the `Manage Server` permission"
-					: unknownCommandMessages === "never"
-					? "never shown"
-					: "this should never happen"
+						? "shown to members with the `Manage Server` permission"
+						: unknownCommandMessages === "never"
+							? "never shown"
+							: "this should never happen"
 			}. To change this, use \`${
 				info.prefix
 			}set show unknown command always|admins|never\``,
@@ -480,20 +488,21 @@ ${info.prefix}space channels disable
 > More Info: <https://interpunct.info/speedrun>`,
 	},
 	fun: {
-		fun_disabled: (info: Info): string => `Fun is not allowed on this server.`,
+		fun_disabled: (info: Info): string =>
+			`Fun is not allowed on this server.`,
 		ping: (info: Info): string => `<a:pingpong:482012177725653003>
 > Took ${new Date().getTime() - info.other!.startTime}ms, handling ${
 			info.other!.infoPerSecond
-} db requests per second`,
+		} db requests per second`,
 		command_not_found: (info: Info): string =>
 			`Usage: \`${info.prefix} fun enable|disable\`.
 > More Info: <https://interpunct.info/fun>`,
 		fun_has_been_enabled: (info: Info): string => `Fun enabled.
 > Try it out with \`ip!${
-	["minesweeper", "connect4", "checkers", "trivia"][
-		Math.floor(Math.random() * 4)
-	]
-}\``,
+			["minesweeper", "connect4", "checkers", "trivia"][
+				Math.floor(Math.random() * 4)
+			]
+		}\``,
 		fun_has_been_disabled: (info: Info): string =>
 			`Fun is no longer allowed on this server.`,
 		minesweeper_usage: (
@@ -514,20 +523,26 @@ ${info.prefix}space channels disable
 		failed_to_get_list: (info: Info): string =>
 			`Failed to download list from pastebin.
 > More Info: <https://interpunct.info/lists>`,
-		nothing_found_for_search: (info: Info, searchString: string[]): string =>
-			`No results for ${searchString.join(" ")}.`,
+		nothing_found_for_search: (
+			info: Info,
+			searchString: string[],
+		): string => `No results for ${searchString.join(" ")}.`,
 		list_lists: (info: Info, lists: CustomCommandsField): string =>
 			`**Lists**:
-${Object.entries(lists)
+${
+	Object.entries(lists)
 		.map(([key, value]) =>
-		value.type === "list"
-			? `> ${key}: <https://pastebin.com/${value.pastebin}>`
-			: value.type === "sendpanel"
-			? `> ${key}: sendpanel ${value.guild_command_name}`
-			: `> ${key}: ${value.text.substring(0, 25).replace(/\n/g, "") +
-					(value.text.length > 25 ? "..." : "")}`,
+			value.type === "list"
+				? `> ${key}: <https://pastebin.com/${value.pastebin}>`
+				: value.type === "sendpanel"
+					? `> ${key}: sendpanel ${value.guild_command_name}`
+					: `> ${key}: ${
+							value.text.substring(0, 25).replace(/\n/g, "") +
+							(value.text.length > 25 ? "..." : "")
+						}`,
 		)
-		.join(`\n`) || "> *No lists yet. Create some with {Command|lists add}*"}`,
+		.join(`\n`) || "> *No lists yet. Create some with {Command|lists add}*"
+}`,
 		no_list_name_provided: (
 			info: Info,
 		): string => `A list name and pastebin URL is required. For example: \`${info.prefix}lists add listname pastebin.com/NFuKYjUN\`
@@ -549,13 +564,24 @@ ${Object.entries(lists)
 		invalid_pastebin_url: (info: Info, listName: string): string =>
 			`A valid pastebin URL is required as the second argument to this command. For example: \`${info.prefix}lists add ${listName} https://pastebin.com/NFuKYjUN\`.
 > More Info: <https://interpunct.info/lists>`,
-		add_successful: (info: Info, listName: string, pastebinID: string): string =>
+		add_successful: (
+			info: Info,
+			listName: string,
+			pastebinID: string,
+		): string =>
 			`Added list ${listName} with pastebin URL <https://pastebin.com/${pastebinID}>
 Try it out with \`${info.prefix}${listName}\``,
-		edit_succesful: (info: Info, listName: string, pastebinID: string): string =>
+		edit_succesful: (
+			info: Info,
+			listName: string,
+			pastebinID: string,
+		): string =>
 			`Updated list ${listName} with new pastebin URL <https://pastebin.com/${pastebinID}>
 Try it out with \`${info.prefix}${listName}\``,
-		remove_list_that_does_not_exist: (info: Info, listName: string): string =>
+		remove_list_that_does_not_exist: (
+			info: Info,
+			listName: string,
+		): string =>
 			`There is no list named ${listName}. See a list of lists using \`${info.prefix}lists list\`.
 > More Info: <https://interpunct.info/lists>`,
 		remove_list_succesful: (info: Info, listName: string): string =>
@@ -567,14 +593,21 @@ Try it out with \`${info.prefix}${listName}\``,
 				!messageLimit
 					? `A message limit must be given, such as \`${info.prefix}purge 25\``
 					: messageLimit < 1
-					? `Message limit must be positive.`
-					: messageLimit > 100
-					? `Message limit must be between 1 and 100`
-					: `Message limit must be an integer.`,
+						? `Message limit must be positive.`
+						: messageLimit > 100
+							? `Message limit must be between 1 and 100`
+							: `Message limit must be an integer.`,
 			in_progress: (info: Info, messagesToDelete: number): string =>
 				`Deleting ${messagesToDelete} messages...`,
-			success: (info: Info, messagesToDelete: number, skip_count: number): string =>
-				`Succesfully deleted ${messagesToDelete} messages.` + (skip_count != 0 ? " (Skipped "+skip_count+" pinned messages)" : ""),
+			success: (
+				info: Info,
+				messagesToDelete: number,
+				skip_count: number,
+			): string =>
+				`Succesfully deleted ${messagesToDelete} messages.` +
+				(skip_count != 0
+					? " (Skipped " + skip_count + " pinned messages)"
+					: ""),
 		},
 		spacing: {
 			no_channels_to_space: (info: Info): string =>
@@ -584,9 +617,12 @@ To add spaces to a channel, put dashes (\`-\`) where you want the spaces to go o
 ${info.prefix}space channels \`_\`
 \`\`\`
 > More Info: <https://interpunct.info/spacing-channels>`,
-			succeeded_spacing: (info: Info, channels: Discord.Channel[]): string =>
+			succeeded_spacing: (
+				info: Info,
+				channels: Discord.Channel[],
+			): string =>
 				`The channel${plural(channels)} ${andlist(
-					channels.map(c => c.toString()),
+					channels.map((c) => c.toString()),
 				)} now have spaces.`,
 			autospace_info_off: (info: Info): string =>
 				`> If you want channels to automatically have spaces in the future, use \`${info.prefix}space channels automatically\``,
@@ -598,28 +634,31 @@ ${info.prefix}space channels \`_\`
 				failedChannels: Discord.Channel[],
 			): string =>
 				`The channel${plural(channels)} ${andlist(
-					channels.map(c => c.toString()),
+					channels.map((c) => c.toString()),
 				)} now have spaces.
 The channel${plural(failedChannels)} ${andlist(
-	failedChannels.map(c => c.toString()),
-)} could not be given spaces. Maybe ${
-	info.atme
-} does not have permission to Manage Channels?
-If you wanted spaces in these channels, check the channel settings to see if ${
-	info.atme
-} has permission to manage them.
-
-> Discord Support: <https://support.discordapp.com/hc/en-us/articles/206029707-How-do-I-set-up-Permissions->
-> Command Help: <https://interpunct.info/spacing-channels>`,
-			failed_spacing: (info: Info, failedChannels: Discord.Channel[]): string =>
-				`The channel${plural(failedChannels)} ${andlist(
-					failedChannels.map(c => c.toString()),
+					failedChannels.map((c) => c.toString()),
 				)} could not be given spaces. Maybe ${
 					info.atme
 				} does not have permission to Manage Channels?
 If you wanted spaces in these channels, check the channel settings to see if ${
-	info.atme
-} has permission to manage them.
+					info.atme
+				} has permission to manage them.
+
+> Discord Support: <https://support.discordapp.com/hc/en-us/articles/206029707-How-do-I-set-up-Permissions->
+> Command Help: <https://interpunct.info/spacing-channels>`,
+			failed_spacing: (
+				info: Info,
+				failedChannels: Discord.Channel[],
+			): string =>
+				`The channel${plural(failedChannels)} ${andlist(
+					failedChannels.map((c) => c.toString()),
+				)} could not be given spaces. Maybe ${
+					info.atme
+				} does not have permission to Manage Channels?
+If you wanted spaces in these channels, check the channel settings to see if ${
+					info.atme
+				} has permission to manage them.
 > Discord Support: <https://support.discordapp.com/hc/en-us/articles/206029707-How-do-I-set-up-Permissions->
 > Command Help: <https://interpunct.info/spacing-channels>`,
 		},
@@ -631,9 +670,12 @@ To send a message to multiple channels, tag every channel you want to send the m
 ${info.prefix}send This is my great message! #rules #general
 \`\`\`
 > More Info: <https://interpunct.info/sending-messages-to-multiple-channels>`,
-			succeeded_sending: (info: Info, channels: Discord.Channel[]): string =>
+			succeeded_sending: (
+				info: Info,
+				channels: Discord.Channel[],
+			): string =>
 				`Your message was sent to ${andlist(
-					channels.map(c => c.toString()),
+					channels.map((c) => c.toString()),
 				)}.`,
 			partially_succeeded_sending: (
 				info: Info,
@@ -641,27 +683,30 @@ ${info.prefix}send This is my great message! #rules #general
 				failedChannels: Discord.Channel[],
 			): string =>
 				`Your message was sent to ${andlist(
-					channels.map(c => c.toString()),
+					channels.map((c) => c.toString()),
 				)}.
 It could not be sent to ${orlist(
-		failedChannels.map(c => c.toString()),
-	)}. Maybe ${
-	info.atme
-} does not have permission to Read and Send Messages there?
-Check the channel settings to see if ${
-	info.atme
-} has permission to read and send messages.
-> Discord Support: <https://support.discordapp.com/hc/en-us/articles/206029707-How-do-I-set-up-Permissions->
-> Command Help: <https://interpunct.info/sending-messages-to-multiple-channels>`,
-			failed_sending: (info: Info, failedChannels: Discord.Channel[]): string =>
-				`Your message could not be sent to ${orlist(
-					failedChannels.map(c => c.toString()),
+					failedChannels.map((c) => c.toString()),
 				)}. Maybe ${
 					info.atme
 				} does not have permission to Read and Send Messages there?
 Check the channel settings to see if ${
-	info.atme
-} has permission to read and send messages.
+					info.atme
+				} has permission to read and send messages.
+> Discord Support: <https://support.discordapp.com/hc/en-us/articles/206029707-How-do-I-set-up-Permissions->
+> Command Help: <https://interpunct.info/sending-messages-to-multiple-channels>`,
+			failed_sending: (
+				info: Info,
+				failedChannels: Discord.Channel[],
+			): string =>
+				`Your message could not be sent to ${orlist(
+					failedChannels.map((c) => c.toString()),
+				)}. Maybe ${
+					info.atme
+				} does not have permission to Read and Send Messages there?
+Check the channel settings to see if ${
+					info.atme
+				} has permission to read and send messages.
 > Discord Support: <https://support.discordapp.com/hc/en-us/articles/206029707-How-do-I-set-up-Permissions->
 > Command Help: <https://interpunct.info/sending-messages-to-multiple-channels>`,
 		},

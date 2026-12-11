@@ -2,5 +2,7 @@
 import topgg from "../generated/topgg.md?raw";
 
 export function GET(): Response {
-	return new Response(topgg, { headers: { "content-type": "text/markdown; charset=utf-8" } });
+	return new Response(topgg, {
+		headers: { "content-type": "text/markdown; charset=utf-8" },
+	});
 }

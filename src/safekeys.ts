@@ -8,7 +8,12 @@ export function nullProto<T extends object>(init?: T): T {
 	if (init) {
 		for (const [k, v] of Object.entries(init)) {
 			// defineProperty: a "__proto__" key stays an ordinary own property
-			Object.defineProperty(res, k, { value: v, writable: true, enumerable: true, configurable: true });
+			Object.defineProperty(res, k, {
+				value: v,
+				writable: true,
+				enumerable: true,
+				configurable: true,
+			});
 		}
 	}
 	return res;
@@ -19,13 +24,17 @@ function hasOwn(obj: object, key: PropertyKey): boolean {
 }
 
 /** obj[key] if it's an own property, else undefined. */
-export function ownGet<T>(obj: { [key: string]: T }, key: string): T | undefined {
+export function ownGet<T>(
+	obj: { [key: string]: T },
+	key: string,
+): T | undefined {
 	// eslint-disable-next-line local/no-proto-key-lookup -- guarded by hasOwn
 	return hasOwn(obj, key) ? obj[key] : undefined;
 }
 
 const PROTOTYPE_KEYS = new Set([
-	"__proto__", "prototype",
+	"__proto__",
+	"prototype",
 	// constructor, toString, valueOf, hasOwnProperty, __defineGetter__, …
 	...Object.getOwnPropertyNames(Object.prototype),
 ]);

@@ -41,31 +41,36 @@ nr.addErrorDocsPage("/errors/quickrank/invalid-member", {
 });
 
 nr.addErrorDocsPage("/errors/quickrank/invalid-sub-time", {
-	overview: "That sub- time is not a number of minutes. Use it like `sub-10` for under 10 minutes.",
+	overview:
+		"That sub- time is not a number of minutes. Use it like `sub-10` for under 10 minutes.",
 	detail: "",
 	mainPath: "/help/quickrank",
 });
 
 nr.addErrorDocsPage("/errors/quickrank/deleted-role", {
-	overview: "One of the roles that rank gives has been deleted. Remove it with {Command|quickrank remove role} and add it again.",
+	overview:
+		"One of the roles that rank gives has been deleted. Remove it with {Command|quickrank remove role} and add it again.",
 	detail: "",
 	mainPath: "/help/quickrank",
 });
 
 nr.addErrorDocsPage("/errors/quickrank/name/comma-not-allowed", {
-	overview: "Rank names can't contain commas, because {Command|rank} takes a comma separated list of names.",
+	overview:
+		"Rank names can't contain commas, because {Command|rank} takes a comma separated list of names.",
 	detail: "",
 	mainPath: "/help/quickrank",
 });
 
 nr.addErrorDocsPage("/errors/quickrank/name-already-used", {
-	overview: "That name is already used by another rank. Pick a different name, or see the existing names with {Command|quickrank list}.",
+	overview:
+		"That name is already used by another rank. Pick a different name, or see the existing names with {Command|quickrank list}.",
 	detail: "",
 	mainPath: "/help/quickrank",
 });
 
 nr.addErrorDocsPage("/errors/quickrank/emoji-already-used", {
-	overview: "That emoji is already used by another rank. Pick a different emoji, or see the existing emojis with {Command|quickrank list}.",
+	overview:
+		"That emoji is already used by another rank. Pick a different emoji, or see the existing emojis with {Command|quickrank list}.",
 	detail: "",
 	mainPath: "/help/quickrank",
 });
@@ -144,8 +149,7 @@ nr.globalCommand(
 	"/help/quickrank/name",
 	"quickrank add named",
 	{
-		usage:
-			"quickrank add named {Required|backtick surrounded name} {Required|@role}",
+		usage: "quickrank add named {Required|backtick surrounded name} {Required|@role}",
 		description: "add a rank name to be used in the {Command|rank} command",
 		examples: [
 			/*
@@ -173,7 +177,9 @@ ip!rank @user gold pot
 			);
 
 		if (isPrototypeKey(name.toLowerCase()))
-			return await info.error("That name is reserved. Pick a different name.");
+			return await info.error(
+				"That name is reserved. Pick a different name.",
+			);
 		const qr = await info.db.getQuickrank();
 		// eslint-disable-next-line local/no-proto-key-lookup -- nameAlias is null-prototype (Database.getQuickrank)
 		if (qr.nameAlias[name.toLowerCase()]) {
@@ -190,8 +196,7 @@ nr.globalCommand(
 	"/help/quickrank/time",
 	"quickrank add time",
 	{
-		usage:
-			"quickrank add time {Required|< or >}{Required|{Duration|duration}} {Required|@role}",
+		usage: "quickrank add time {Required|< or >}{Required|{Duration|duration}} {Required|@role}",
 		description:
 			"add a rank time to be unsed in the {Command|rank} command",
 		examples: [],
@@ -218,8 +223,7 @@ nr.globalCommand(
 	"/help/quickrank/reaction",
 	"quickrank add reaction",
 	{
-		usage:
-			"quickrank add reaction {Required|{Emoji|emoji}} {Required|@role}",
+		usage: "quickrank add reaction {Required|{Emoji|emoji}} {Required|@role}",
 		description:
 			"add a reaction to react to messages and click check with to rank people",
 		examples: [],
@@ -266,9 +270,9 @@ nr.globalCommand(
 		const qr = await info.db.getQuickrank();
 
 		const listOfManagableRoles = [
-			...Object.values(qr.emojiAlias).map(r => r.role),
-			...Object.values(qr.nameAlias).map(r => r.role),
-			...qr.timeAlias.map(r => r.role),
+			...Object.values(qr.emojiAlias).map((r) => r.role),
+			...Object.values(qr.nameAlias).map((r) => r.role),
+			...qr.timeAlias.map((r) => r.role),
 			...Object.keys(qr.providesAlias),
 		];
 		const setOfManagableRoles = new Set(listOfManagableRoles);
@@ -282,7 +286,7 @@ nr.globalCommand(
 		await info.db.setQuickrank(qr);
 
 		const managableRoles = [...setOfManagableRoles.values()].map(
-			q => "<@&" + q + ">",
+			(q) => "<@&" + q + ">",
 		);
 
 		await info.success(
@@ -293,7 +297,7 @@ nr.globalCommand(
 				(managableRoles.length === 0
 					? " role can give any user roles with quickrank. Quickrank is not yet configued."
 					: " role can give any user these roles with quickrank: " +
-					  andlist(managableRoles)),
+						andlist(managableRoles)),
 		);
 	},
 );
@@ -337,7 +341,7 @@ nr.globalCommand(
 				didrmve++;
 			}
 		}
-		qr.timeAlias = qr.timeAlias.filter(ta =>
+		qr.timeAlias = qr.timeAlias.filter((ta) =>
 			ta.role !== role.id ? true : (didrmve++, false),
 		);
 
@@ -363,8 +367,7 @@ nr.globalCommand(
 	"/help/quickrank/provides",
 	"quickrank add provides",
 	{
-		usage:
-			"quickrank add provides {Required|@role 1} -> {Required|@role 2}",
+		usage: "quickrank add provides {Required|@role 1} -> {Required|@role 2}",
 		description: "when ranking users with role 1, also give them role 2.",
 		examples: [],
 		perms: { runner: ["manage_bot"] },
@@ -376,9 +379,13 @@ nr.globalCommand(
 			return;
 		}
 
-		const arrowSplit = info.raw_interaction ? info.raw_interaction.options.map(opt => (
-			'value' in opt ? "" + opt.value || "" : "!!ERROR:"+opt.type+"!!"
-		)) : cmd.split("->");
+		const arrowSplit = info.raw_interaction
+			? info.raw_interaction.options.map((opt) =>
+					"value" in opt
+						? "" + opt.value || ""
+						: "!!ERROR:" + opt.type + "!!",
+				)
+			: cmd.split("->");
 		if (arrowSplit.length !== 2) {
 			await info.error("Usage: quickrank add provides @role1 -> @role2");
 			return;
@@ -408,7 +415,7 @@ nr.globalCommand(
 			qr.providesAlias[roleFrom.id] = [];
 		}
 		const prova = qr.providesAlias[roleFrom.id];
-		if (prova.find(el => el.role === roleTo.id)) {
+		if (prova.find((el) => el.role === roleTo.id)) {
 			return await info.error("already provides :x: bad.");
 		}
 
@@ -427,7 +434,7 @@ nr.globalCommand(
 		usage: "quickrank list",
 		description: "list all quickrank configuration.",
 		examples: [],
-		perms: { }, // more checked in body
+		perms: {}, // more checked in body
 	},
 	nr.list(),
 	async ([], info) => {
@@ -438,18 +445,20 @@ nr.globalCommand(
 
 		const qr = await info.db.getQuickrank();
 
-		const isManager = qr.managerRole && info.message.member!.roles.cache.has(qr.managerRole);
-		if(!isManager) {
-			if(!await Info.theirPerm.manageBot(info)) return;
+		const isManager =
+			qr.managerRole &&
+			info.message.member!.roles.cache.has(qr.managerRole);
+		if (!isManager) {
+			if (!(await Info.theirPerm.manageBot(info))) return;
 		}
 
 		const byRole: {
 			[roleID: string]: {
-				emojiMention?: string,
-				safeNameAlias?: string,
-				timeAlias?: number,
-				provides?: string[],
-			},
+				emojiMention?: string;
+				safeNameAlias?: string;
+				timeAlias?: number;
+				provides?: string[];
+			};
 		} = nullProto();
 
 		for (const [emojiID, rule] of Object.entries(qr.emojiAlias)) {
@@ -473,7 +482,7 @@ nr.globalCommand(
 		}
 		for (const [fromRoleID, rule] of Object.entries(qr.providesAlias)) {
 			if (!byRole[fromRoleID]) byRole[fromRoleID] = {}; // ??=
-			byRole[fromRoleID].provides = rule.map(v => v.role);
+			byRole[fromRoleID].provides = rule.map((v) => v.role);
 		}
 
 		if (!Object.entries(byRole).length)
@@ -506,13 +515,14 @@ nr.globalCommand(
 				);
 			if (content.timeAlias)
 				methods.push(
-					info.tag`use the command {Command|rank @user sub-${"" +
-						content.timeAlias / 60000}}`,
+					info.tag`use the command {Command|rank @user sub-${
+						"" + content.timeAlias / 60000
+					}}`,
 				);
 			const providesMsg = content.provides
 				? " This role also gives " +
-				  andlist(content.provides.map(q => "<@&" + q + ">")) +
-				  " when given with quickrank."
+					andlist(content.provides.map((q) => "<@&" + q + ">")) +
+					" when given with quickrank."
 				: "";
 			return (
 				"- <@&" + roleID + ">: " + orlist(methods) + "." + providesMsg
@@ -554,8 +564,7 @@ nr.globalCommand(
 	"/help/quickrank/rank",
 	"rank",
 	{
-		usage:
-			"rank {Required|user} {Required|comma, separated, list, of, role, names}",
+		usage: "rank {Required|user} {Required|comma, separated, list, of, role, names}",
 		description:
 			"rank someone with a given list of roles. role names must be configured with quickrank.",
 		examples: [],
@@ -580,8 +589,8 @@ nr.globalCommand(
 
 		const splitIntoCommas = words
 			.split(",")
-			.map(w => w.trim())
-			.filter(w => w);
+			.map((w) => w.trim())
+			.filter((w) => w);
 		const qr = await info.db.getQuickrank();
 		const isManager =
 			qr.managerRole &&
@@ -599,10 +608,7 @@ nr.globalCommand(
 			}
 			// if word is a sub-
 			if (word.toLowerCase().startsWith("sub")) {
-				const timeMinutes = +word
-					.substr(3)
-					.replace("-", "")
-					.trim();
+				const timeMinutes = +word.substr(3).replace("-", "").trim();
 				if (!timeMinutes) {
 					return await info.docs(
 						"/errors/quickrank/invalid-sub-time",
@@ -680,52 +686,56 @@ export function getRankSuccessMessage(
 	explicitRolesToGive: string[],
 ): Discord.BaseMessageOptions {
 	const allowedMentions: Discord.MessageMentionOptions = {
-		roles: [], users: [...new Set([giver.id, reciever.id])], repliedUser: false,
+		roles: [],
+		users: [...new Set([giver.id, reciever.id])],
+		repliedUser: false,
 	};
 	if (rolesToGive.length === 0) {
-		const explicit = explicitRolesToGive.map(
-			id => preExistingRoles.find(q => q.id === id)!,
+		const explicit = explicitRolesToGive.map((id) =>
+			preExistingRoles.find((q) => q.id === id)!,
 		);
 		return {
-			content: giver.toString() +
-			", No roles were given. " +
-			safe(reciever.displayName) +
-			" already has " +
-			andlist(
-			    explicit
-			        .sort((a, b) => b.position - a.position)
-			        .map(r => messages.role(r)),
-			),
+			content:
+				giver.toString() +
+				", No roles were given. " +
+				safe(reciever.displayName) +
+				" already has " +
+				andlist(
+					explicit
+						.sort((a, b) => b.position - a.position)
+						.map((r) => messages.role(r)),
+				),
 			allowedMentions,
 		};
 	}
-	const explicitRolesNotGiven = preExistingRoles.filter(r =>
+	const explicitRolesNotGiven = preExistingRoles.filter((r) =>
 		explicitRolesToGive.includes(r.id),
 	);
 	return {
-		content: reciever.toString() +
-		", You were given the role" +
-		(rolesToGive.length === 1 ? "" : "s") +
-		" " +
-		andlist(
-		    rolesToGive
-		        .sort((a, b) => b.position - a.position)
-		        .map(r => r.toString()),
-		) +
-		" by " +
-		giver.toString() +
-		"" +
-		(explicitRolesNotGiven.length > 0
-			? "\n> The role" +
-			  (explicitRolesNotGiven.length === 1 ? "" : "s") +
-			  " " +
-			  andlist(
-			      explicitRolesNotGiven
-			          .sort((a, b) => b.position - a.position)
-			          .map(r => r.toString()),
-			  ) +
-			  " were not given because you already have them."
-			: ""),
+		content:
+			reciever.toString() +
+			", You were given the role" +
+			(rolesToGive.length === 1 ? "" : "s") +
+			" " +
+			andlist(
+				rolesToGive
+					.sort((a, b) => b.position - a.position)
+					.map((r) => r.toString()),
+			) +
+			" by " +
+			giver.toString() +
+			"" +
+			(explicitRolesNotGiven.length > 0
+				? "\n> The role" +
+					(explicitRolesNotGiven.length === 1 ? "" : "s") +
+					" " +
+					andlist(
+						explicitRolesNotGiven
+							.sort((a, b) => b.position - a.position)
+							.map((r) => r.toString()),
+					) +
+					" were not given because you already have them."
+				: ""),
 		allowedMentions,
 	};
 }

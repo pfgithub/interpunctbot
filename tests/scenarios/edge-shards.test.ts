@@ -14,7 +14,8 @@ describe("edge with two shards", () => {
 	/** A guild whose events go to `shard`. */
 	function guildOn(shard: number) {
 		let id: string;
-		do id = snowflake(); while (shardOf(id, 2) !== shard);
+		do id = snowflake();
+		while (shardOf(id, 2) !== shard);
 		const guild = t.discord.createGuild({ id });
 		const channel = guild.addChannel("general");
 		const member = t.discord.makeUser("member");
@@ -24,11 +25,20 @@ describe("edge with two shards", () => {
 	}
 
 	it("the edge identifies both shards with the token; the bot has none", async () => {
-		const shards = t.discord.identifies.map(i => i.shard);
-		expect(shards.sort()).toEqual([[0, 2], [1, 2]]);
-		expect(t.discord.identifies.every(i => i.token === t.discord.token)).toBe(true);
-		expect(fs.readFileSync(path.join(t.bot.configDir, "config.json"), "utf-8")).not.toContain(t.discord.token);
-		expect(fs.readFileSync(`/proc/${t.bot.proc.pid}/environ`, "utf-8")).not.toContain(t.discord.token);
+		const shards = t.discord.identifies.map((i) => i.shard);
+		expect(shards.sort()).toEqual([
+			[0, 2],
+			[1, 2],
+		]);
+		expect(
+			t.discord.identifies.every((i) => i.token === t.discord.token),
+		).toBe(true);
+		expect(
+			fs.readFileSync(path.join(t.bot.configDir, "config.json"), "utf-8"),
+		).not.toContain(t.discord.token);
+		expect(
+			fs.readFileSync(`/proc/${t.bot.proc.pid}/environ`, "utf-8"),
+		).not.toContain(t.discord.token);
 		expect(t.bot.output()).not.toContain(t.discord.token);
 	});
 
@@ -43,12 +53,17 @@ describe("edge with two shards", () => {
 
 	it("joins are counted once; the GUILD_CREATEs after a restart's READY aren't joins", async () => {
 		const ids = [guildOn(0).guild.id, guildOn(1).guild.id];
-		for (const id of ids) await t.bot.waitForOutput(new RegExp(`\\[guild\\] joined guild=${id}`));
+		for (const id of ids)
+			await t.bot.waitForOutput(
+				new RegExp(`\\[guild\\] joined guild=${id}`),
+			);
 		const from = t.bot.output().length;
 		await t.bot.restart();
 		// both shards delivered every guild again, as GUILD_CREATE after READY
-		await vi.waitFor(() => expect(t.discord.identifies.length).toBe(4), { timeout: 15_000 });
-		await new Promise(r => setTimeout(r, 500));
+		await vi.waitFor(() => expect(t.discord.identifies.length).toBe(4), {
+			timeout: 15_000,
+		});
+		await new Promise((r) => setTimeout(r, 500));
 		expect(t.bot.output().slice(from)).not.toMatch(/\[guild\] joined/);
 		// and the bot answers on both shards after the restart
 		for (const shard of [0, 1]) {
@@ -57,12 +72,19 @@ describe("edge with two shards", () => {
 			t.discord.userSends(channel, member, "ip!help");
 			await t.discord.waitForBotMessage(channel, { after: start });
 		}
-		expect(t.bot.output().slice(from).match(/\[guild\] joined/g)).toHaveLength(2);
+		expect(
+			t.bot
+				.output()
+				.slice(from)
+				.match(/\[guild\] joined/g),
+		).toHaveLength(2);
 	}, 40_000);
 
 	/** A raw connection to the edge's gateway socket: what a compromised bot could send. */
 	function gatewayClient() {
-		const sock = net.connect(path.join(t.bot.configDir, "edge", "gateway.sock"));
+		const sock = net.connect(
+			path.join(t.bot.configDir, "edge", "gateway.sock"),
+		);
 		const lines: any[] = [];
 		let buf = "";
 		sock.setEncoding("utf8");
@@ -74,8 +96,13 @@ describe("edge with two shards", () => {
 				buf = buf.slice(nl + 1);
 			}
 		});
-		const closed = new Promise<void>(r => sock.on("close", () => r()));
-		return { send: (m: unknown) => sock.write(JSON.stringify(m) + "\n"), lines, closed, sock };
+		const closed = new Promise<void>((r) => sock.on("close", () => r()));
+		return {
+			send: (m: unknown) => sock.write(JSON.stringify(m) + "\n"),
+			lines,
+			closed,
+			sock,
+		};
 	}
 
 	it("refuses a second bot process for shards that have one, and intents the bot doesn't use", async () => {
@@ -83,12 +110,20 @@ describe("edge with two shards", () => {
 		a.send({ t: "hello", process: 0, processes: 1, intents: 1 });
 		await a.closed;
 		expect(a.lines).toEqual([]);
-		await vi.waitFor(() => expect(t.bot.edgeOutput()).toMatch(/gateway client error: shard\(s\) 0,1 already have a bot process/));
+		await vi.waitFor(() =>
+			expect(t.bot.edgeOutput()).toMatch(
+				/gateway client error: shard\(s\) 0,1 already have a bot process/,
+			),
+		);
 
 		const b = gatewayClient();
 		b.send({ t: "hello", process: 0, processes: 1, intents: 1 << 8 }); // GUILD_PRESENCES
 		await b.closed;
-		await vi.waitFor(() => expect(t.bot.edgeOutput()).toMatch(/gateway client error: intents not allowed/));
+		await vi.waitFor(() =>
+			expect(t.bot.edgeOutput()).toMatch(
+				/gateway client error: intents not allowed/,
+			),
+		);
 
 		// the real bot is unaffected
 		const { channel, member } = guildOn(1);
@@ -101,11 +136,17 @@ describe("edge with two shards", () => {
 describe("edge with two bot processes", () => {
 	// this bot is process 0 of 2 (shard 0); the test plays process 1 (shard 1)
 	const metricsPort = 47000 + Math.floor(Math.random() * 2000);
-	const t = useBot({ shards: 2, env: { INTERPUNCT_BOT_PROCESS: "0/2" }, edgeEnv: { INTERPUNCT_EDGE_METRICS_PORT: String(metricsPort) } });
+	const t = useBot({
+		shards: 2,
+		env: { INTERPUNCT_BOT_PROCESS: "0/2" },
+		edgeEnv: { INTERPUNCT_EDGE_METRICS_PORT: String(metricsPort) },
+	});
 
 	it("gives each process its shards, relays them, and only forwards presence and member requests", async () => {
-		expect(t.discord.identifies.map(i => i.shard)).toEqual([[0, 2]]);
-		const sock = net.connect(path.join(t.bot.configDir, "edge", "gateway.sock"));
+		expect(t.discord.identifies.map((i) => i.shard)).toEqual([[0, 2]]);
+		const sock = net.connect(
+			path.join(t.bot.configDir, "edge", "gateway.sock"),
+		);
 		const lines: any[] = [];
 		let buf = "";
 		sock.setEncoding("utf8");
@@ -119,32 +160,95 @@ describe("edge with two bot processes", () => {
 		});
 		const send = (m: unknown) => sock.write(JSON.stringify(m) + "\n");
 		send({ t: "hello", process: 1, processes: 2, intents: 1 });
-		await vi.waitFor(() => expect(lines[0]).toEqual({ t: "hello", shardCount: 2, shardIds: [1] }));
+		await vi.waitFor(() =>
+			expect(lines[0]).toEqual({
+				t: "hello",
+				shardCount: 2,
+				shardIds: [1],
+			}),
+		);
 		send({ t: "start", presence: null });
 		// one identify queue for all bot processes: max_concurrency 1 means 5 s between identifies
-		await vi.waitFor(() => expect(lines.some(l => l.t === "started")).toBe(true), { timeout: 10_000 });
-		expect(t.discord.identifies.map(i => i.shard)).toEqual([[0, 2], [1, 2]]);
-		await vi.waitFor(() => expect(lines.some(l => l.event === "ready" && l.shard === 1)).toBe(true), { timeout: 10_000 });
+		await vi.waitFor(
+			() => expect(lines.some((l) => l.t === "started")).toBe(true),
+			{ timeout: 10_000 },
+		);
+		expect(t.discord.identifies.map((i) => i.shard)).toEqual([
+			[0, 2],
+			[1, 2],
+		]);
+		await vi.waitFor(
+			() =>
+				expect(
+					lines.some((l) => l.event === "ready" && l.shard === 1),
+				).toBe(true),
+			{ timeout: 10_000 },
+		);
 
 		t.bot.allowEdgeRefusals();
 		// presence goes through; a voice state update (op 4) doesn't
-		send({ t: "send", shard: 1, d: { op: 3, d: { since: null, activities: [], status: "online", afk: false } } });
-		await vi.waitFor(() => expect((t.discord.presence as { status?: string } | null)?.status).toBe("online"));
-		send({ t: "send", shard: 1, d: { op: 4, d: { guild_id: "1", channel_id: "2", self_mute: false, self_deaf: false } } });
-		await vi.waitFor(() => expect(t.bot.edgeOutput()).toMatch(/edge: refused gateway opcode 4/));
-		const metrics = await (await fetch(`http://127.0.0.1:${metricsPort}/metrics`)).text();
-		expect(metrics).toContain(`interpunct_proxy_refused_total{reason="gateway"} 1`);
+		send({
+			t: "send",
+			shard: 1,
+			d: {
+				op: 3,
+				d: {
+					since: null,
+					activities: [],
+					status: "online",
+					afk: false,
+				},
+			},
+		});
+		await vi.waitFor(() =>
+			expect(
+				(t.discord.presence as { status?: string } | null)?.status,
+			).toBe("online"),
+		);
+		send({
+			t: "send",
+			shard: 1,
+			d: {
+				op: 4,
+				d: {
+					guild_id: "1",
+					channel_id: "2",
+					self_mute: false,
+					self_deaf: false,
+				},
+			},
+		});
+		await vi.waitFor(() =>
+			expect(t.bot.edgeOutput()).toMatch(
+				/edge: refused gateway opcode 4/,
+			),
+		);
+		const metrics = await (
+			await fetch(`http://127.0.0.1:${metricsPort}/metrics`)
+		).text();
+		expect(metrics).toContain(
+			`interpunct_proxy_refused_total{reason="gateway"} 1`,
+		);
 		expect(metrics).toContain(`interpunct_edge_shard_ready{shard="0"} 1`);
 		expect(metrics).toContain(`interpunct_edge_shard_ready{shard="1"} 1`);
 		expect(metrics).toContain(`interpunct_edge_bot_connections 2`);
 
 		// leaving closes that shard only
 		sock.destroy();
-		await vi.waitFor(() => expect(t.bot.edgeOutput()).toMatch(/bot process left, closing shard\(s\) 1/));
-		const afterLeave = await (await fetch(`http://127.0.0.1:${metricsPort}/metrics`)).text();
-		expect(afterLeave).toContain(`interpunct_edge_shard_ready{shard="1"} 0`);
+		await vi.waitFor(() =>
+			expect(t.bot.edgeOutput()).toMatch(
+				/bot process left, closing shard\(s\) 1/,
+			),
+		);
+		const afterLeave = await (
+			await fetch(`http://127.0.0.1:${metricsPort}/metrics`)
+		).text();
+		expect(afterLeave).toContain(
+			`interpunct_edge_shard_ready{shard="1"} 0`,
+		);
 		let id: string;
-		do id = snowflake(); while (shardOf(id, 2) !== 0);
+		do id = snowflake();
+		while (shardOf(id, 2) !== 0);
 		const guild = t.discord.createGuild({ id });
 		const channel = guild.addChannel("general");
 		const member = t.discord.makeUser("member");
@@ -161,10 +265,11 @@ describe("edge with the launcher and two bot processes", () => {
 	const t = useBot({ shards: 2, botProcesses: 2 });
 
 	it("ip!stats counts every bot process's servers", async () => {
-		const made: { channel: any, member: any }[] = [];
+		const made: { channel: any; member: any }[] = [];
 		for (const shard of [0, 1, 1]) {
 			let id: string;
-			do id = snowflake(); while (shardOf(id, 2) !== shard);
+			do id = snowflake();
+			while (shardOf(id, 2) !== shard);
 			const guild = t.discord.createGuild({ id });
 			const channel = guild.addChannel("general");
 			const member = t.discord.makeUser("member");
@@ -175,9 +280,14 @@ describe("edge with the launcher and two bot processes", () => {
 		const { channel, member } = made[0];
 		const start = t.discord.mark();
 		t.discord.userSends(channel, member, "ip!stats");
-		const reply = await t.discord.waitForBotMessage(channel, { after: start, match: /Statistics/ });
+		const reply = await t.discord.waitForBotMessage(channel, {
+			after: start,
+			match: /Statistics/,
+		});
 		// 1 guild on shard 0 (this process), 2 on shard 1 (the other)
-		expect(reply.body.content).toMatch(/\*\*Servers\*\*: 3 total, 1 on this shard/);
+		expect(reply.body.content).toMatch(
+			/\*\*Servers\*\*: 3 total, 1 on this shard/,
+		);
 		expect(reply.body.content).toMatch(/\*\*Shards\*\*: 0: 1, 1: 2/);
 	});
 });

@@ -17,7 +17,9 @@ on:
     workflow_dispatch:
         inputs:
             ref:
-                description: The commit the bot runs (the deployed one, not necessarily main's head)
+                description:
+                    The commit the bot runs (the deployed one, not necessarily
+                    main's head)
                 type: string
                 required: true
 permissions:

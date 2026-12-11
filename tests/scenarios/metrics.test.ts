@@ -8,9 +8,9 @@ import { useBot } from "../harness/bot";
 
 async function freePort(): Promise<number> {
 	const srv = net.createServer();
-	await new Promise<void>(r => srv.listen(0, "127.0.0.1", r));
+	await new Promise<void>((r) => srv.listen(0, "127.0.0.1", r));
 	const port = (srv.address() as net.AddressInfo).port;
-	await new Promise(r => srv.close(r));
+	await new Promise((r) => srv.close(r));
 	return port;
 }
 
@@ -22,12 +22,14 @@ describe("metrics endpoint", () => {
 	async function scrape(): Promise<string> {
 		const res = await fetch(`http://127.0.0.1:${port}/metrics`);
 		expect(res.status).toBe(200);
-		expect(res.headers.get("content-type")).toMatch(/^text\/plain; version=0\.0\.4/);
+		expect(res.headers.get("content-type")).toMatch(
+			/^text\/plain; version=0\.0\.4/,
+		);
 		return await res.text();
 	}
 	/** The value of one series, by its exact name+labels (0 if absent). */
 	function value(text: string, series: string): number {
-		const line = text.split("\n").find(l => l.startsWith(series + " "));
+		const line = text.split("\n").find((l) => l.startsWith(series + " "));
 		return line ? Number(line.slice(series.length + 1)) : 0;
 	}
 
@@ -45,19 +47,39 @@ describe("metrics endpoint", () => {
 		t.discord.userSends(general, guild.owner, "ip!nosuchcommand " + secret);
 		await t.discord.waitForBotMessage(general, { after: start });
 		// the counters are bumped right after the reply is sent
-		await new Promise(r => setTimeout(r, 200));
+		await new Promise((r) => setTimeout(r, 200));
 		const after = await scrape();
 
 		const delta = (s: string) => value(after, s) - value(before, s);
-		expect(delta(`interpunct_commands_total{kind="prefix_default",command="help",result="ok"}`)).toBe(1);
-		expect(delta(`interpunct_commands_total{kind="prefix_default",command="unknown",result="ok"}`)).toBe(1);
-		expect(delta(`interpunct_gateway_events_total{type="MESSAGE_CREATE"}`)).toBeGreaterThanOrEqual(2);
-		expect(delta(`interpunct_rest_requests_total{method="POST",route="/channels/:id/messages",status="200"}`)).toBeGreaterThanOrEqual(2);
+		expect(
+			delta(
+				`interpunct_commands_total{kind="prefix_default",command="help",result="ok"}`,
+			),
+		).toBe(1);
+		expect(
+			delta(
+				`interpunct_commands_total{kind="prefix_default",command="unknown",result="ok"}`,
+			),
+		).toBe(1);
+		expect(
+			delta(`interpunct_gateway_events_total{type="MESSAGE_CREATE"}`),
+		).toBeGreaterThanOrEqual(2);
+		expect(
+			delta(
+				`interpunct_rest_requests_total{method="POST",route="/channels/:id/messages",status="200"}`,
+			),
+		).toBeGreaterThanOrEqual(2);
 		expect(value(after, "interpunct_gateway_ready")).toBe(1);
-		expect(value(after, "process_resident_memory_bytes")).toBeGreaterThan(0);
-		expect(after).toMatch(/^nodejs_eventloop_lag_seconds\{quantile="0.99"\} /m);
+		expect(value(after, "process_resident_memory_bytes")).toBeGreaterThan(
+			0,
+		);
+		expect(after).toMatch(
+			/^nodejs_eventloop_lag_seconds\{quantile="0.99"\} /m,
+		);
 		// the edge's refusal counters exist from the start, so their alert rules have a series
-		expect(after).toContain(`interpunct_proxy_refused_total{reason="mention"} 0`);
+		expect(after).toContain(
+			`interpunct_proxy_refused_total{reason="mention"} 0`,
+		);
 
 		// no snowflakes (ids are 17–20 digits), no content
 		expect(after).not.toMatch(/(?<![\d.])\d{17,20}(?![\d.])/);
@@ -67,6 +89,12 @@ describe("metrics endpoint", () => {
 
 	it("serves nothing but GET /metrics", async () => {
 		expect((await fetch(`http://127.0.0.1:${port}/`)).status).toBe(404);
-		expect((await fetch(`http://127.0.0.1:${port}/metrics`, { method: "POST" })).status).toBe(404);
+		expect(
+			(
+				await fetch(`http://127.0.0.1:${port}/metrics`, {
+					method: "POST",
+				})
+			).status,
+		).toBe(404);
 	});
 });

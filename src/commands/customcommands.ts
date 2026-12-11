@@ -34,7 +34,7 @@ nr.globalCommand(
 	nr.list(nr.a.backtick(), ...nr.a.words()),
 	async ([safecmdname, restext], info) => {
 		if (!info.db) return await info.docs("/errors/pms", "error");
-		
+
 		const cmdname = safecmdname.toLowerCase();
 		const lists = await info.db.getCustomCommands();
 		if (Object.hasOwnProperty.call(lists, cmdname))
@@ -42,7 +42,9 @@ nr.globalCommand(
 				info.tag`That command already exists. Remove it with {Command|command remove ${safecmdname}}`,
 			);
 		if (isPrototypeKey(cmdname))
-			return await info.error("That name is reserved. Pick a different name.");
+			return await info.error(
+				"That name is reserved. Pick a different name.",
+			);
 		if (nr.globalCommandNS[cmdname])
 			return await info.error(
 				"That command is already built into interpunct bot. Pick a different name.",
@@ -52,6 +54,8 @@ nr.globalCommand(
 			text: restext.trim(),
 		};
 		await info.db.setCustomCommands(lists);
-		await info.success(info.tag`Command added. Try it with {Command|${cmdname}}`);
+		await info.success(
+			info.tag`Command added. Try it with {Command|${cmdname}}`,
+		);
 	},
 );

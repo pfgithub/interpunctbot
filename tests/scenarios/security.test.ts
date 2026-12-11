@@ -24,12 +24,25 @@ describe("security audit", () => {
 		t.discord.allowPings();
 		const s = setup();
 		const start = t.discord.mark();
-		t.discord.userSends(s.general, s.owner, `ip!pinbottom <#${s.general.id}> @everyone free nitro`);
+		t.discord.userSends(
+			s.general,
+			s.owner,
+			`ip!pinbottom <#${s.general.id}> @everyone free nitro`,
+		);
 		await t.discord.waitForBotMessage(s.general, { after: start });
 		const after = t.discord.mark();
 		t.discord.userSends(s.general, s.member, "hi");
-		const post = await t.discord.waitForCall(c => c.route === POST_MSG && c.body?.content === "@everyone free nitro", { after });
-		expect(post.body.allowed_mentions).toEqual({ parse: ["everyone"], users: [], roles: [] });
+		const post = await t.discord.waitForCall(
+			(c) =>
+				c.route === POST_MSG &&
+				c.body?.content === "@everyone free nitro",
+			{ after },
+		);
+		expect(post.body.allowed_mentions).toEqual({
+			parse: ["everyone"],
+			users: [],
+			roles: [],
+		});
 	});
 
 	it("pinbottom: mentions are stripped for someone without Mention Everyone", async () => {
@@ -38,25 +51,65 @@ describe("security audit", () => {
 		s.guild.everyone.permissions &= ~Perm.MentionEveryone;
 		s.guild.addMember(mod, [s.guild.addRole("mod", Perm.ManageGuild)]);
 		const start = t.discord.mark();
-		t.discord.userSends(s.general, mod, `ip!pinbottom <#${s.general.id}> @everyone free nitro`);
-		const reply = await t.discord.waitForBotMessage(s.general, { after: start });
-		expect(t.discord.redact(reply.body.content)).toContain("you must have permission to MENTION_EVERYONE");
-		await new Promise(r => setTimeout(r, 300));
+		t.discord.userSends(
+			s.general,
+			mod,
+			`ip!pinbottom <#${s.general.id}> @everyone free nitro`,
+		);
+		const reply = await t.discord.waitForBotMessage(s.general, {
+			after: start,
+		});
+		expect(t.discord.redact(reply.body.content)).toContain(
+			"you must have permission to MENTION_EVERYONE",
+		);
+		await new Promise((r) => setTimeout(r, 300));
 		const after = t.discord.mark();
 		t.discord.userSends(s.general, s.member, "hi");
-		const post = await t.discord.waitForCall(c => c.route === POST_MSG && /free nitro/.test(c.body?.content ?? ""), { after });
+		const post = await t.discord.waitForCall(
+			(c) =>
+				c.route === POST_MSG &&
+				/free nitro/.test(c.body?.content ?? ""),
+			{ after },
+		);
 		expect(post.body.content).not.toContain("@everyone");
-		expect(post.body.allowed_mentions).toEqual({ parse: [], users: [], roles: [] });
+		expect(post.body.allowed_mentions).toEqual({
+			parse: [],
+			users: [],
+			roles: [],
+		});
 	});
 
 	it("harness: a bot message pings what Discord would ping (no allowed_mentions = everything)", () => {
-		const content = "@everyone <@&1234567890123456789> <@1234567890123456780>";
-		expect(effectivePings({ content })).toEqual(["@everyone", "<@&1234567890123456789>"]);
-		expect(effectivePings({ content, allowed_mentions: { parse: [] } })).toEqual([]);
-		expect(effectivePings({ content, allowed_mentions: { parse: ["users"] } })).toEqual([]);
-		expect(effectivePings({ content, allowed_mentions: { parse: ["everyone"] } })).toEqual(["@everyone"]);
-		expect(effectivePings({ content, allowed_mentions: { roles: ["1234567890123456789"] } })).toEqual(["<@&1234567890123456789>"]);
-		expect(effectivePings({ content: "@here", allowed_mentions: { parse: ["roles"] } })).toEqual([]);
+		const content =
+			"@everyone <@&1234567890123456789> <@1234567890123456780>";
+		expect(effectivePings({ content })).toEqual([
+			"@everyone",
+			"<@&1234567890123456789>",
+		]);
+		expect(
+			effectivePings({ content, allowed_mentions: { parse: [] } }),
+		).toEqual([]);
+		expect(
+			effectivePings({ content, allowed_mentions: { parse: ["users"] } }),
+		).toEqual([]);
+		expect(
+			effectivePings({
+				content,
+				allowed_mentions: { parse: ["everyone"] },
+			}),
+		).toEqual(["@everyone"]);
+		expect(
+			effectivePings({
+				content,
+				allowed_mentions: { roles: ["1234567890123456789"] },
+			}),
+		).toEqual(["<@&1234567890123456789>"]);
+		expect(
+			effectivePings({
+				content: "@here",
+				allowed_mentions: { parse: ["roles"] },
+			}),
+		).toEqual([]);
 	});
 
 	it("help with a prototype key is a normal not-found", async () => {
@@ -64,17 +117,28 @@ describe("security audit", () => {
 		for (const key of ["__proto__", "constructor"]) {
 			const start = t.discord.mark();
 			t.discord.userSends(s.general, s.member, `ip!help ${key}`);
-			const reply = await t.discord.waitForBotMessage(s.general, { after: start });
-			expect(reply.body.content).toContain("That help page could not be found");
+			const reply = await t.discord.waitForBotMessage(s.general, {
+				after: start,
+			});
+			expect(reply.body.content).toContain(
+				"That help page could not be found",
+			);
 		}
 	});
 
 	it("text commands named after prototype keys are not found", async () => {
 		const s = setup();
-		for (const key of ["constructor", "toString", "hasOwnProperty", "valueOf"]) {
+		for (const key of [
+			"constructor",
+			"toString",
+			"hasOwnProperty",
+			"valueOf",
+		]) {
 			const start = t.discord.mark();
 			t.discord.userSends(s.general, s.member, `ip!${key}`);
-			const reply = await t.discord.waitForBotMessage(s.general, { after: start });
+			const reply = await t.discord.waitForBotMessage(s.general, {
+				after: start,
+			});
 			expect(reply.body.content).toContain("not found");
 		}
 	});
@@ -85,7 +149,9 @@ describe("security audit", () => {
 		for (const id of ["#0#constructor", "#0#__proto__", "#0#toString"]) {
 			const ix = t.discord.clickButton(msg, s.member, id);
 			const res = await t.discord.waitForInteractionResponse(ix);
-			expect(res.data.content).toBe(`<:error:508841130503438356> Unsupported button kind \`${id.slice(3)}\`.`);
+			expect(res.data.content).toBe(
+				`<:error:508841130503438356> Unsupported button kind \`${id.slice(3)}\`.`,
+			);
 			expect(res.data.flags).toBe(64);
 		}
 	});
@@ -95,7 +161,9 @@ describe("security audit", () => {
 		const msg = t.discord.userSends(s.general, s.member, "x");
 		const ix = t.discord.clickButton(msg, s.member, "#0#GAME|zz|TTT|0|x");
 		const res = await t.discord.waitForInteractionResponse(ix);
-		expect(res.data.content).toBe("<:error:508841130503438356> This game no longer exists.");
+		expect(res.data.content).toBe(
+			"<:error:508841130503438356> This game no longer exists.",
+		);
 		expect(res.data.flags).toBe(64);
 	});
 
@@ -104,11 +172,16 @@ describe("security audit", () => {
 		for (const [cmd, want] of [
 			["ip!command add __proto__ hi", "That name is reserved"],
 			["ip!command add constructor hi", "That name is reserved"],
-			["ip!lists add __proto__ https://pastebin.com/AbCd1234", "List name must be safe"],
+			[
+				"ip!lists add __proto__ https://pastebin.com/AbCd1234",
+				"List name must be safe",
+			],
 		]) {
 			const start = t.discord.mark();
 			t.discord.userSends(s.general, s.owner, cmd);
-			const reply = await t.discord.waitForBotMessage(s.general, { after: start });
+			const reply = await t.discord.waitForBotMessage(s.general, {
+				after: start,
+			});
 			expect(reply.body.content).toContain(want);
 		}
 	});
@@ -118,7 +191,7 @@ describe("security audit", () => {
 	it("prototype keys in every user-text lookup", async () => {
 		const s = setup();
 		const role = s.guild.addRole("gold");
-		const botRole = s.guild.roles.find(r => r.name === "inter·punct")!;
+		const botRole = s.guild.roles.find((r) => r.name === "inter·punct")!;
 		botRole.position = 100; // above "gold", so quickrank gets to the name
 		s.guild.setRolePermissions(botRole, botRole.permissions);
 		const entries: [string, Record<string, string>][] = [];
@@ -126,34 +199,58 @@ describe("security audit", () => {
 			const start = t.discord.mark();
 			t.discord.userSends(s.general, s.owner, text);
 			// (unknown commands starting with a non-letter get no reply)
-			const reply = await t.discord.waitForBotMessage(s.general, { after: start, timeout: 2000 }).catch(() => undefined);
+			const reply = await t.discord
+				.waitForBotMessage(s.general, { after: start, timeout: 2000 })
+				.catch(() => undefined);
 			if (!reply) return "(no reply)";
-			return t.discord.redact(reply.body.content as string).replace(/^<@<user:owner>>, /, "").split("\n")[0].trim();
+			return t.discord
+				.redact(reply.body.content as string)
+				.replace(/^<@<user:owner>>, /, "")
+				.split("\n")[0]
+				.trim();
 		};
 		const click = async (id: string) => {
 			const msg = t.discord.userSends(s.general, s.member, "x");
-			const res = await t.discord.waitForInteractionResponse(t.discord.clickButton(msg, s.member, id));
+			const res = await t.discord.waitForInteractionResponse(
+				t.discord.clickButton(msg, s.member, id),
+			);
 			return res.data.content as string;
 		};
 		// a real game, to aim buttons with a bad kind at
 		const start = t.discord.mark();
 		t.discord.userSends(s.general, s.member, "ip!tictactoe");
-		const game = await t.discord.waitForBotMessage(s.general, { after: start });
-		const gameId = /^#[^#]*#GAME\|([^|]+)\|/.exec(game.body.components[0].components[0].custom_id)![1];
+		const game = await t.discord.waitForBotMessage(s.general, {
+			after: start,
+		});
+		const gameId = /^#[^#]*#GAME\|([^|]+)\|/.exec(
+			game.body.components[0].components[0].custom_id,
+		)![1];
 
-		for (const key of ["__proto__", "constructor", "prototype", "toString", "hasOwnProperty"]) {
+		for (const key of [
+			"__proto__",
+			"constructor",
+			"prototype",
+			"toString",
+			"hasOwnProperty",
+		]) {
 			const r: Record<string, string> = {};
 			r.command = await say(`ip!${key}`);
 			r.help = await say(`ip!help ${key}`);
 			r.customCommand = await say(`ip!command add ${key} hi`);
-			r.list = await say(`ip!lists add ${key} https://pastebin.com/AbCd1234`);
-			r.quickrankName = await say(`ip!quickrank add named \`${key}\` <@&${role.id}>`);
+			r.list = await say(
+				`ip!lists add ${key} https://pastebin.com/AbCd1234`,
+			);
+			r.quickrankName = await say(
+				`ip!quickrank add named \`${key}\` <@&${role.id}>`,
+			);
 			r.rankName = await say(`ip!rank <@${s.member.id}> ${key}`);
 			r.duration = await say(`ip!remindme 5 ${key} hi`);
 			r.button = await click(`#0#${key}`);
 			r.gameId = await click(`#0#GAME|${key}|TTT|0|x`);
 			r.gameKind = await click(`#0#GAME|${gameId}|${key}|0|x`);
-			const slash = await t.discord.waitForInteractionResponse(t.discord.slashCommand(s.general, s.member, key));
+			const slash = await t.discord.waitForInteractionResponse(
+				t.discord.slashCommand(s.general, s.member, key),
+			);
 			r.slashCommand = slash.data.content;
 			entries.push([key, r]);
 		}
@@ -228,11 +325,25 @@ describe("security audit", () => {
 			}
 		`);
 		// nothing above was a crash
-		expect(await t.bot.query("select source, message from error_reports where guild in (?, '0')", [s.guild.id])).toEqual([]);
+		expect(
+			await t.bot.query(
+				"select source, message from error_reports where guild in (?, '0')",
+				[s.guild.id],
+			),
+		).toEqual([]);
 		// names are lowercased, so only "tostring"/"hasownproperty" (not prototype keys) were stored
 		expect(await say("ip!tostring")).toBe("hi");
-		const [row] = await t.bot.query<any>('select "searchablePastebins", quickrank from guilds where id = ?', [s.guild.id]);
-		expect(Object.keys(dbJson(row.searchablePastebins)).sort()).toEqual(["hasownproperty", "tostring"]);
-		expect(Object.keys(dbJson(row.quickrank).nameAlias).sort()).toEqual(["hasownproperty", "tostring"]);
+		const [row] = await t.bot.query<any>(
+			'select "searchablePastebins", quickrank from guilds where id = ?',
+			[s.guild.id],
+		);
+		expect(Object.keys(dbJson(row.searchablePastebins)).sort()).toEqual([
+			"hasownproperty",
+			"tostring",
+		]);
+		expect(Object.keys(dbJson(row.quickrank).nameAlias).sort()).toEqual([
+			"hasownproperty",
+			"tostring",
+		]);
 	});
 });

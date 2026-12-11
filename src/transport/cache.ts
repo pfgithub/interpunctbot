@@ -30,7 +30,7 @@ function activeRecently(id: string, now: number): boolean {
 	return t !== undefined && now - t < ACTIVE_MS;
 }
 
-type RawPacket = { t?: string | null, d?: any };
+type RawPacket = { t?: string | null; d?: any };
 
 /** Marks the users a gateway event is about as active. Call for every packet, before discord.js handles it. */
 export function noteActivity(packet: RawPacket): void {
@@ -40,8 +40,10 @@ export function noteActivity(packet: RawPacket): void {
 		case "MESSAGE_CREATE":
 		case "MESSAGE_UPDATE":
 			seen(d.author?.id);
-			if (Array.isArray(d.mentions)) for (const m of d.mentions) seen(m?.id);
-			if (d.interaction_metadata?.user?.id) seen(d.interaction_metadata.user.id);
+			if (Array.isArray(d.mentions))
+				for (const m of d.mentions) seen(m?.id);
+			if (d.interaction_metadata?.user?.id)
+				seen(d.interaction_metadata.user.id);
 			break;
 		case "MESSAGE_REACTION_ADD":
 		case "MESSAGE_REACTION_REMOVE":
@@ -49,7 +51,8 @@ export function noteActivity(packet: RawPacket): void {
 			break;
 		case "INTERACTION_CREATE":
 			seen(d.member?.user?.id ?? d.user?.id);
-			if (d.data?.resolved?.users) for (const id of Object.keys(d.data.resolved.users)) seen(id);
+			if (d.data?.resolved?.users)
+				for (const id of Object.keys(d.data.resolved.users)) seen(id);
 			break;
 		case "GUILD_MEMBER_ADD":
 		case "GUILD_MEMBER_UPDATE":
@@ -59,8 +62,12 @@ export function noteActivity(packet: RawPacket): void {
 }
 
 /** The client options for caching: pass into new Discord.Client({...cacheOptions()}). */
-export function cacheOptions(): Pick<Discord.ClientOptions, "makeCache" | "sweepers"> {
-	const isMine = (m: Discord.Message) => m.author?.id !== undefined && m.author.id === m.client.user?.id;
+export function cacheOptions(): Pick<
+	Discord.ClientOptions,
+	"makeCache" | "sweepers"
+> {
+	const isMine = (m: Discord.Message) =>
+		m.author?.id !== undefined && m.author.id === m.client.user?.id;
 	return {
 		makeCache: Discord.Options.cacheWithLimits({
 			...Discord.Options.DefaultMakeCacheSettings,
@@ -84,15 +91,20 @@ export function cacheOptions(): Pick<Discord.ClientOptions, "makeCache" | "sweep
 				interval: SWEEP_S,
 				filter: () => {
 					const now = Date.now();
-					return (member: Discord.GuildMember) => member.id !== member.client.user?.id && !activeRecently(member.id, now);
+					return (member: Discord.GuildMember) =>
+						member.id !== member.client.user?.id &&
+						!activeRecently(member.id, now);
 				},
 			},
 			users: {
 				interval: SWEEP_S,
 				filter: () => {
 					const now = Date.now();
-					for (const [id, t] of lastSeen) if (now - t >= ACTIVE_MS) lastSeen.delete(id);
-					return (user: Discord.User) => user.id !== user.client.user?.id && !activeRecently(user.id, now);
+					for (const [id, t] of lastSeen)
+						if (now - t >= ACTIVE_MS) lastSeen.delete(id);
+					return (user: Discord.User) =>
+						user.id !== user.client.user?.id &&
+						!activeRecently(user.id, now);
 				},
 			},
 		},

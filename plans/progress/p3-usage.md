@@ -15,26 +15,26 @@ server. What is counted, the limitations and the SQL to read it: **`plans/usage-
   On failure the deltas are kept for the next flush. Flushes are serialized. Past days are
   dropped from memory once written. Shard 0 deletes rows older than 400 days once a day.
 - **Hook points**
-  - `index.ts` `onMessage`: invocation kind from the matched prefix (`<@…` → `mention`,
-    `ip!` → `prefix_default`, any other guild prefix → `prefix_custom`, no guild → `dm`).
-    Built-in commands are counted at dispatch under their canonical name (aliases merged),
-    and their result when the handler resolves. Prefix text that isn't a built-in command:
-    `unknownCommandHandler` now returns `custom_command` / `docs_page` / `unknown`, which is
-    what gets counted (never the typed name). Custom commands are also counted by type
-    (`list`/`command`/`sendpanel`), unknown commands as `replied`/`not_replied`.
-  - autodelete: a match (after include/exclude roles) counts `autodelete/<rule type>`;
-    `prefix`/`textonly` matches and `{{DoNotDelete}}` bypasses also count as Message Content use.
-  - `src/NewRouter.ts`: `CommandData.handler` now returns `Promise<UsageResult>`
-    (`ok`/`error`/`denied`/`usage`) instead of `void`: `denied` for the router's permission
-    checks and disabled fun, `usage` when the argument parser rejected the input, `error`
-    when the command threw. Callers that ignored the return value are unaffected; it never rejects.
-  - `src/SlashCommandManager.ts` `on_interaction`: `usageOf(interaction)` → kind + a name
-    built only from names the code knows (slash route path incl. subcommands, context menu
-    name, component handler id, else `unknown`); result from the handler's return value.
-    Button handler errors now return `"error"` (after the same error reply as before).
-    Autocomplete isn't counted.
-  - Message Content features: `ticket.ts` (transcript copy per message, log generation),
-    `fun.ts` (`randomword` round + correct guess), text commands with a prefix.
+    - `index.ts` `onMessage`: invocation kind from the matched prefix (`<@…` → `mention`,
+      `ip!` → `prefix_default`, any other guild prefix → `prefix_custom`, no guild → `dm`).
+      Built-in commands are counted at dispatch under their canonical name (aliases merged),
+      and their result when the handler resolves. Prefix text that isn't a built-in command:
+      `unknownCommandHandler` now returns `custom_command` / `docs_page` / `unknown`, which is
+      what gets counted (never the typed name). Custom commands are also counted by type
+      (`list`/`command`/`sendpanel`), unknown commands as `replied`/`not_replied`.
+    - autodelete: a match (after include/exclude roles) counts `autodelete/<rule type>`;
+      `prefix`/`textonly` matches and `{{DoNotDelete}}` bypasses also count as Message Content use.
+    - `src/NewRouter.ts`: `CommandData.handler` now returns `Promise<UsageResult>`
+      (`ok`/`error`/`denied`/`usage`) instead of `void`: `denied` for the router's permission
+      checks and disabled fun, `usage` when the argument parser rejected the input, `error`
+      when the command threw. Callers that ignored the return value are unaffected; it never rejects.
+    - `src/SlashCommandManager.ts` `on_interaction`: `usageOf(interaction)` → kind + a name
+      built only from names the code knows (slash route path incl. subcommands, context menu
+      name, component handler id, else `unknown`); result from the handler's return value.
+      Button handler errors now return `"error"` (after the same error reply as before).
+      Autocomplete isn't counted.
+    - Message Content features: `ticket.ts` (transcript copy per message, log generation),
+      `fun.ts` (`randomword` round + correct guess), text commands with a prefix.
 - **Shutdown**: `index.ts` handles SIGTERM/SIGINT in each shard: flush, then `process.exit(0)`
   (10 s cap; `TimeoutStopSec` is 30). The NixOS unit has `KillMode=control-group`, so systemd
   sends SIGTERM to the manager and every shard at once; the manager is unchanged (it dies at

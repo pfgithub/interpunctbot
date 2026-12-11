@@ -4,174 +4,219 @@
 #
 # Labels: severity "critical" (the bot is down or about to be) or "warning".
 groups:
-  - name: interpunct-bot
-    rules:
-      - alert: ShardDown
-        # a bot process (several shards) doesn't answer the scrape (crashed, stuck, or being
-        # restarted by the launcher)
-        expr: up{job="interpunct"} == 0
-        for: 5m
-        labels: { severity: critical }
-        annotations:
-          summary: "Bot process {{ $labels.process }} is down (no metrics for 5 minutes)"
+    - name: interpunct-bot
+      rules:
+          - alert: ShardDown
+            # a bot process (several shards) doesn't answer the scrape (crashed, stuck, or being
+            # restarted by the launcher)
+            expr: up{job="interpunct"} == 0
+            for: 5m
+            labels: { severity: critical }
+            annotations:
+                summary:
+                    "Bot process {{ $labels.process }} is down (no metrics for 5
+                    minutes)"
 
-      - alert: EdgeDown
-        # the edge (interpunct-edge.service) holds the token, the shards and the REST
-        # proxy: without it the bot is offline
-        expr: up{job="interpunct-edge"} == 0
-        for: 3m
-        labels: { severity: critical }
-        annotations:
-          summary: "The edge is down (no metrics for 3 minutes): no gateway, no REST"
+          - alert: EdgeDown
+            # the edge (interpunct-edge.service) holds the token, the shards and the REST
+            # proxy: without it the bot is offline
+            expr: up{job="interpunct-edge"} == 0
+            for: 3m
+            labels: { severity: critical }
+            annotations:
+                summary:
+                    "The edge is down (no metrics for 3 minutes): no gateway, no
+                    REST"
 
-      - alert: ShardGatewayNotReady
-        # the edge runs, but a shard's gateway connection isn't ready
-        expr: interpunct_edge_shard_ready{job="interpunct-edge"} == 0
-        for: 10m
-        labels: { severity: critical }
-        annotations:
-          summary: "Shard {{ $labels.shard }}: gateway not connected for 10 minutes"
+          - alert: ShardGatewayNotReady
+            # the edge runs, but a shard's gateway connection isn't ready
+            expr: interpunct_edge_shard_ready{job="interpunct-edge"} == 0
+            for: 10m
+            labels: { severity: critical }
+            annotations:
+                summary:
+                    "Shard {{ $labels.shard }}: gateway not connected for 10
+                    minutes"
 
-      - alert: GatewayReconnectLoop
-        expr: increase(interpunct_edge_shard_events_total{job="interpunct-edge",event="closed"}[30m]) > 10
-        labels: { severity: warning }
-        annotations:
-          summary: "Shard {{ $labels.shard }} reconnected {{ $value | humanize }} times in 30 minutes"
+          - alert: GatewayReconnectLoop
+            expr:
+                increase(interpunct_edge_shard_events_total{job="interpunct-edge",event="closed"}[30m])
+                > 10
+            labels: { severity: warning }
+            annotations:
+                summary:
+                    "Shard {{ $labels.shard }} reconnected {{ $value | humanize
+                    }} times in 30 minutes"
 
-      - alert: CommandErrorRate
-        # more than 5% of commands fail, with enough traffic for that to mean something
-        expr: |
-          sum(rate(interpunct_commands_total{result="error"}[15m]))
-            / sum(rate(interpunct_commands_total[15m])) > 0.05
-          and sum(rate(interpunct_commands_total[15m])) > 0.05
-        for: 10m
-        labels: { severity: warning }
-        annotations:
-          summary: "{{ $value | humanizePercentage }} of commands are failing"
+          - alert: CommandErrorRate
+            # more than 5% of commands fail, with enough traffic for that to mean something
+            expr: |
+                sum(rate(interpunct_commands_total{result="error"}[15m]))
+                  / sum(rate(interpunct_commands_total[15m])) > 0.05
+                and sum(rate(interpunct_commands_total[15m])) > 0.05
+            for: 10m
+            labels: { severity: warning }
+            annotations:
+                summary: "{{ $value | humanizePercentage }} of commands are failing"
 
-      - alert: ErrorReportsHigh
-        # reportError() calls (all sources) above 10 a minute
-        expr: sum(rate(interpunct_errors_total[10m])) * 60 > 10
-        for: 10m
-        labels: { severity: warning }
-        annotations:
-          summary: "{{ $value | humanize }} errors a minute (see the error_reports table / journal)"
+          - alert: ErrorReportsHigh
+            # reportError() calls (all sources) above 10 a minute
+            expr: sum(rate(interpunct_errors_total[10m])) * 60 > 10
+            for: 10m
+            labels: { severity: warning }
+            annotations:
+                summary: "{{ $value | humanize }} errors a minute (see the
+                    error_reports table / journal)"
 
-      - alert: RestRateLimited
-        # Discord answering 429; sustained, this ends in a temporary Cloudflare ban
-        expr: sum(rate(interpunct_rest_requests_total{status="429"}[5m])) * 60 > 5
-        for: 10m
-        labels: { severity: warning }
-        annotations:
-          summary: "{{ $value | humanize }} REST 429s a minute"
+          - alert: RestRateLimited
+            # Discord answering 429; sustained, this ends in a temporary Cloudflare ban
+            expr:
+                sum(rate(interpunct_rest_requests_total{status="429"}[5m])) * 60
+                > 5
+            for: 10m
+            labels: { severity: warning }
+            annotations:
+                summary: "{{ $value | humanize }} REST 429s a minute"
 
-      - alert: RestInvalidRequests
-        # 401/403 (and 429) count towards Discord's 10,000-per-10-minutes invalid request limit
-        expr: sum(increase(interpunct_rest_requests_total{status=~"401|403|429"}[10m])) > 5000
-        labels: { severity: critical }
-        annotations:
-          summary: "{{ $value | humanize }} invalid REST requests in 10 minutes (Discord bans at 10,000)"
+          - alert: RestInvalidRequests
+            # 401/403 (and 429) count towards Discord's 10,000-per-10-minutes invalid request limit
+            expr:
+                sum(increase(interpunct_rest_requests_total{status=~"401|403|429"}[10m]))
+                > 5000
+            labels: { severity: critical }
+            annotations:
+                summary:
+                    "{{ $value | humanize }} invalid REST requests in 10 minutes
+                    (Discord bans at 10,000)"
 
-      - alert: EventLoopLag
-        expr: nodejs_eventloop_lag_seconds{job="interpunct",quantile="0.99"} > 0.5
-        for: 10m
-        labels: { severity: warning }
-        annotations:
-          summary: "Bot process {{ $labels.process }}: event loop p99 lag {{ $value | humanizeDuration }}"
+          - alert: EventLoopLag
+            expr:
+                nodejs_eventloop_lag_seconds{job="interpunct",quantile="0.99"} >
+                0.5
+            for: 10m
+            labels: { severity: warning }
+            annotations:
+                summary:
+                    "Bot process {{ $labels.process }}: event loop p99 lag {{
+                    $value | humanizeDuration }}"
 
-      - alert: ShardMemoryHigh
-        # the V8 heap is capped at 2 GiB per bot process (maxOldSpaceSize in the host config);
-        # RSS above 2.4 GB for a while means it's about to be killed and restarted
-        expr: process_resident_memory_bytes{job="interpunct"} > 2.4e9
-        for: 15m
-        labels: { severity: warning }
-        annotations:
-          summary: "Bot process {{ $labels.process }} uses {{ $value | humanize1024 }}B"
+          - alert: ShardMemoryHigh
+            # the V8 heap is capped at 2 GiB per bot process (maxOldSpaceSize in the host config);
+            # RSS above 2.4 GB for a while means it's about to be killed and restarted
+            expr: process_resident_memory_bytes{job="interpunct"} > 2.4e9
+            for: 15m
+            labels: { severity: warning }
+            annotations:
+                summary: "Bot process {{ $labels.process }} uses {{ $value |
+                    humanize1024 }}B"
 
-      - alert: TimedEventsBacklog
-        expr: interpunct_timed_events_db_pending{state="overdue"} > 50
-        for: 15m
-        labels: { severity: warning }
-        annotations:
-          summary: "{{ $value }} timed events (reminders, autodeletes) are more than 5 minutes overdue"
+          - alert: TimedEventsBacklog
+            expr: interpunct_timed_events_db_pending{state="overdue"} > 50
+            for: 15m
+            labels: { severity: warning }
+            annotations:
+                summary:
+                    "{{ $value }} timed events (reminders, autodeletes) are more
+                    than 5 minutes overdue"
 
-  # interpunct_proxy_refused_total comes from the edge (job interpunct-edge, the source to trust:
-  # a compromised bot could stop counting) and from the bot, which counts the refusals it gets
-  # back. Both see the same refusal, so take the larger per-job count instead of the sum.
-  # Without the edge the bot exports the counter at 0.
-  - name: interpunct-edge
-    rules:
-      - alert: ProxyRefusedRoute
-        expr: max(sum by (job) (increase(interpunct_proxy_refused_total{reason="route"}[15m]))) > 0
-        labels: { severity: critical }
-        annotations:
-          summary: "The REST proxy refused {{ $value | humanize }} requests to routes not on its allowlist (bug or compromise)"
+    # interpunct_proxy_refused_total comes from the edge (job interpunct-edge, the source to trust:
+    # a compromised bot could stop counting) and from the bot, which counts the refusals it gets
+    # back. Both see the same refusal, so take the larger per-job count instead of the sum.
+    # Without the edge the bot exports the counter at 0.
+    - name: interpunct-edge
+      rules:
+          - alert: ProxyRefusedRoute
+            expr: max(sum by (job)
+                (increase(interpunct_proxy_refused_total{reason="route"}[15m])))
+                > 0
+            labels: { severity: critical }
+            annotations:
+                summary:
+                    "The REST proxy refused {{ $value | humanize }} requests to
+                    routes not on its allowlist (bug or compromise)"
 
-      - alert: ProxyRefusedMention
-        expr: max(sum by (job) (increase(interpunct_proxy_refused_total{reason="mention"}[15m]))) > 0
-        labels: { severity: warning }
-        annotations:
-          summary: "The REST proxy refused {{ $value | humanize }} messages with mentions the bot may not send"
+          - alert: ProxyRefusedMention
+            expr: max(sum by (job)
+                (increase(interpunct_proxy_refused_total{reason="mention"}[15m])))
+                > 0
+            labels: { severity: warning }
+            annotations:
+                summary:
+                    "The REST proxy refused {{ $value | humanize }} messages
+                    with mentions the bot may not send"
 
-      - alert: ProxyRefusedGateway
-        # a bot process sent the edge a gateway message it doesn't forward (an opcode other than
-        # presence/member requests, too many member requests, intents or shards it may not have)
-        expr: sum(increase(interpunct_proxy_refused_total{job="interpunct-edge",reason="gateway"}[15m])) > 0
-        labels: { severity: warning }
-        annotations:
-          summary: "The edge refused {{ $value | humanize }} gateway messages from the bot (bug or compromise)"
+          - alert: ProxyRefusedGateway
+            # a bot process sent the edge a gateway message it doesn't forward (an opcode other than
+            # presence/member requests, too many member requests, intents or shards it may not have)
+            expr:
+                sum(increase(interpunct_proxy_refused_total{job="interpunct-edge",reason="gateway"}[15m]))
+                > 0
+            labels: { severity: warning }
+            annotations:
+                summary:
+                    "The edge refused {{ $value | humanize }} gateway messages
+                    from the bot (bug or compromise)"
 
-      - alert: ProxyRateCap
-        # mass bans, channel deletes or DMs beyond what any feature does
-        expr: max(sum by (job) (increase(interpunct_proxy_refused_total{reason="rate"}[15m]))) > 0
-        labels: { severity: warning }
-        annotations:
-          summary: "The REST proxy refused {{ $value | humanize }} requests over its rate caps (mass bans, channel deletes, DMs)"
+          - alert: ProxyRateCap
+            # mass bans, channel deletes or DMs beyond what any feature does
+            expr: max(sum by (job)
+                (increase(interpunct_proxy_refused_total{reason="rate"}[15m])))
+                > 0
+            labels: { severity: warning }
+            annotations:
+                summary:
+                    "The REST proxy refused {{ $value | humanize }} requests
+                    over its rate caps (mass bans, channel deletes, DMs)"
 
-  - name: host
-    rules:
-      - alert: HostMemoryLow
-        expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.10
-        for: 10m
-        labels: { severity: critical }
-        annotations:
-          summary: "Only {{ $value | humanizePercentage }} of RAM available"
+    - name: host
+      rules:
+          - alert: HostMemoryLow
+            expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes <
+                0.10
+            for: 10m
+            labels: { severity: critical }
+            annotations:
+                summary: "Only {{ $value | humanizePercentage }} of RAM available"
 
-      - alert: HostSwapping
-        expr: rate(node_vmstat_pswpout[5m]) > 1000
-        for: 15m
-        labels: { severity: warning }
-        annotations:
-          summary: "Swapping out {{ $value | humanize }} pages/s"
+          - alert: HostSwapping
+            expr: rate(node_vmstat_pswpout[5m]) > 1000
+            for: 15m
+            labels: { severity: warning }
+            annotations:
+                summary: "Swapping out {{ $value | humanize }} pages/s"
 
-      - alert: DiskSpaceLow
-        expr: |
-          node_filesystem_avail_bytes{fstype!~"tmpfs|ramfs|overlay|squashfs"}
-            / node_filesystem_size_bytes{fstype!~"tmpfs|ramfs|overlay|squashfs"} < 0.10
-        for: 15m
-        labels: { severity: critical }
-        annotations:
-          summary: "{{ $labels.mountpoint }} has {{ $value | humanizePercentage }} free"
+          - alert: DiskSpaceLow
+            expr: |
+                node_filesystem_avail_bytes{fstype!~"tmpfs|ramfs|overlay|squashfs"}
+                  / node_filesystem_size_bytes{fstype!~"tmpfs|ramfs|overlay|squashfs"} < 0.10
+            for: 15m
+            labels: { severity: critical }
+            annotations:
+                summary:
+                    "{{ $labels.mountpoint }} has {{ $value | humanizePercentage
+                    }} free"
 
-      - alert: ServiceFailed
-        # interpunct, postgresql, the backup, caddy, the monitoring services (see nix/monitoring.nix)
-        expr: node_systemd_unit_state{state="failed"} == 1
-        for: 5m
-        labels: { severity: warning }
-        annotations:
-          summary: "{{ $labels.name }} is in the failed state"
+          - alert: ServiceFailed
+            # interpunct, postgresql, the backup, caddy, the monitoring services (see nix/monitoring.nix)
+            expr: node_systemd_unit_state{state="failed"} == 1
+            for: 5m
+            labels: { severity: warning }
+            annotations:
+                summary: "{{ $labels.name }} is in the failed state"
 
-      - alert: PostgresDown
-        expr: pg_up == 0
-        for: 5m
-        labels: { severity: critical }
-        annotations:
-          summary: "Postgres is not answering the exporter"
+          - alert: PostgresDown
+            expr: pg_up == 0
+            for: 5m
+            labels: { severity: critical }
+            annotations:
+                summary: "Postgres is not answering the exporter"
 
-      - alert: ScrapeTargetDown
-        # an exporter (node, postgres) or Prometheus itself isn't answering
-        expr: up{job!="interpunct"} == 0
-        for: 10m
-        labels: { severity: warning }
-        annotations:
-          summary: "Metrics target {{ $labels.job }} ({{ $labels.instance }}) is down"
+          - alert: ScrapeTargetDown
+            # an exporter (node, postgres) or Prometheus itself isn't answering
+            expr: up{job!="interpunct"} == 0
+            for: 10m
+            labels: { severity: warning }
+            annotations:
+                summary:
+                    "Metrics target {{ $labels.job }} ({{ $labels.instance }})
+                    is down"

@@ -2,9 +2,9 @@
 // pings who it explicitly lists. These helpers build that list.
 
 export type AllowedMentions = {
-	parse: ("everyone")[],
-	users: string[],
-	roles: string[],
+	parse: "everyone"[];
+	users: string[];
+	roles: string[];
 };
 
 const MAX_IDS = 100; // Discord's limit per list
@@ -27,18 +27,28 @@ export function pingUsers(...ids: string[]): AllowedMentions {
  * ticket texts strip @everyone/@here). Pass the stored template, not the text
  * after substituting user names, so a name can't add a ping.
  */
-export function mentionsIn(template: string, extraUsers: string[] = []): AllowedMentions {
+export function mentionsIn(
+	template: string,
+	extraUsers: string[] = [],
+): AllowedMentions {
 	return {
 		parse: /@(everyone|here)/.test(template) ? ["everyone"] : [],
-		users: uniq([...extraUsers, ...[...template.matchAll(/<@!?(\d+)>/g)].map(m => m[1])]),
-		roles: uniq([...template.matchAll(/<@&(\d+)>/g)].map(m => m[1])),
+		users: uniq([
+			...extraUsers,
+			...[...template.matchAll(/<@!?(\d+)>/g)].map((m) => m[1]),
+		]),
+		roles: uniq([...template.matchAll(/<@&(\d+)>/g)].map((m) => m[1])),
 	};
 }
 
 /** The part of a guild member mentionsSetterCanSend() needs. */
 type Setter = {
-	permissions: { has(perm: "MentionEveryone"): boolean },
-	guild: { roles: { cache: { get(id: string): { mentionable: boolean } | undefined } } },
+	permissions: { has(perm: "MentionEveryone"): boolean };
+	guild: {
+		roles: {
+			cache: { get(id: string): { mentionable: boolean } | undefined };
+		};
+	};
 };
 
 /**
@@ -49,22 +59,37 @@ type Setter = {
  * Stored next to the text and sent as is, so the bot's own Mention Everyone
  * never pings something its setter couldn't have.
  */
-export function mentionsSetterCanSend(text: string, setter: Setter): AllowedMentions {
+export function mentionsSetterCanSend(
+	text: string,
+	setter: Setter,
+): AllowedMentions {
 	const all = mentionsIn(text);
 	if (setter.permissions.has("MentionEveryone")) return all;
 	return {
 		parse: [],
 		users: all.users,
-		roles: all.roles.filter(id => setter.guild.roles.cache.get(id)?.mentionable === true),
+		roles: all.roles.filter(
+			(id) => setter.guild.roles.cache.get(id)?.mentionable === true,
+		),
 	};
 }
 
 /** Roles `text` mentions that `allowed` won't ping (to warn the setter). */
-export function unpingedRoles(text: string, allowed: AllowedMentions): string[] {
-	return mentionsIn(text).roles.filter(id => !allowed.roles.includes(id));
+export function unpingedRoles(
+	text: string,
+	allowed: AllowedMentions,
+): string[] {
+	return mentionsIn(text).roles.filter((id) => !allowed.roles.includes(id));
 }
 
 /** `allowed` plus these users (e.g. the member a {Mention} names). */
-export function withUsers(allowed: AllowedMentions, users: string[]): AllowedMentions {
-	return { parse: allowed.parse, users: uniq([...users, ...allowed.users]), roles: allowed.roles };
+export function withUsers(
+	allowed: AllowedMentions,
+	users: string[],
+): AllowedMentions {
+	return {
+		parse: allowed.parse,
+		users: uniq([...users, ...allowed.users]),
+		roles: allowed.roles,
+	};
 }

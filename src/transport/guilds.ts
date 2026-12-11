@@ -10,37 +10,49 @@
 //     channel.permissionsFor(member) did.
 // No messages, no members except the bot's own roles.
 
-import { GatewayDispatchEvents, PermissionFlagsBits, type APIOverwrite, type APIRole } from "discord-api-types/v10";
+import {
+	GatewayDispatchEvents,
+	PermissionFlagsBits,
+	type APIOverwrite,
+	type APIRole,
+} from "discord-api-types/v10";
 import type { Core } from "./core";
 
 export type GuildEvents = {
 	/** The bot was added to a guild (a GUILD_CREATE for a guild its shard didn't have). */
-	joined(guildId: string, memberCount: number | undefined): void,
+	joined(guildId: string, memberCount: number | undefined): void;
 	/** The bot was removed from a guild (GUILD_DELETE without `unavailable`). */
-	left(guildId: string): void,
+	left(guildId: string): void;
 };
 
 const ALL = Object.values(PermissionFlagsBits).reduce((a, b) => a | b, 0n);
 
-type Role = { permissions: bigint, position: number };
-type Overwrite = { id: string, type: number, allow: bigint, deny: bigint };
+type Role = { permissions: bigint; position: number };
+type Overwrite = { id: string; type: number; allow: bigint; deny: bigint };
 type Guild = {
-	shard: number,
-	available: boolean,
-	ownerId?: string,
-	systemChannelId?: string | null,
-	roles: Map<string, Role>,
+	shard: number;
+	available: boolean;
+	ownerId?: string;
+	systemChannelId?: string | null;
+	roles: Map<string, Role>;
 	/** the bot's own roles (without @everyone) */
-	myRoles: string[],
-	channels: Set<string>,
+	myRoles: string[];
+	channels: Set<string>;
 };
-type Channel = { guildId: string, type: number, overwrites: Overwrite[] } | { guildId: string, type: number, parentId: string };
+type Channel =
+	| { guildId: string; type: number; overwrites: Overwrite[] }
+	| { guildId: string; type: number; parentId: string };
 
 function roleOf(r: APIRole): Role {
 	return { permissions: BigInt(r.permissions), position: r.position };
 }
 function overwritesOf(list: APIOverwrite[] | undefined): Overwrite[] {
-	return (list ?? []).map(o => ({ id: o.id, type: o.type, allow: BigInt(o.allow), deny: BigInt(o.deny) }));
+	return (list ?? []).map((o) => ({
+		id: o.id,
+		type: o.type,
+		allow: BigInt(o.allow),
+		deny: BigInt(o.deny),
+	}));
 }
 
 export class GuildState {
@@ -56,8 +68,10 @@ export class GuildState {
 		core.on(E.Ready, ({ data, shardId }) => {
 			this.botId = data.user.id;
 			// a fresh session: this shard's guilds are exactly READY's
-			for (const [id, g] of this.guilds) if (g.shard === shardId) this.forget(id);
-			for (const g of data.guilds) this.guilds.set(g.id, this.emptyGuild(shardId, false));
+			for (const [id, g] of this.guilds)
+				if (g.shard === shardId) this.forget(id);
+			for (const g of data.guilds)
+				this.guilds.set(g.id, this.emptyGuild(shardId, false));
 		});
 		core.on(E.GuildCreate, ({ data, shardId }) => {
 			if ((data as { unavailable?: boolean }).unavailable) return;
@@ -67,7 +81,7 @@ export class GuildState {
 			g.ownerId = data.owner_id;
 			g.systemChannelId = data.system_channel_id;
 			for (const r of data.roles) g.roles.set(r.id, roleOf(r));
-			const me = data.members?.find(m => m.user?.id === this.botId);
+			const me = data.members?.find((m) => m.user?.id === this.botId);
 			if (me) g.myRoles = me.roles;
 			this.guilds.set(data.id, g);
 			for (const c of data.channels ?? []) this.setChannel(data.id, c);
@@ -79,7 +93,7 @@ export class GuildState {
 			if (!g) return;
 			g.ownerId = data.owner_id;
 			g.systemChannelId = data.system_channel_id;
-			g.roles = new Map(data.roles.map(r => [r.id, roleOf(r)]));
+			g.roles = new Map(data.roles.map((r) => [r.id, roleOf(r)]));
 		});
 		core.on(E.GuildDelete, ({ data }) => {
 			if (data.unavailable) {
@@ -91,8 +105,16 @@ export class GuildState {
 			this.forget(data.id);
 			this.events.left(data.id);
 		});
-		core.on(E.GuildRoleCreate, ({ data }) => this.guilds.get(data.guild_id)?.roles.set(data.role.id, roleOf(data.role)));
-		core.on(E.GuildRoleUpdate, ({ data }) => this.guilds.get(data.guild_id)?.roles.set(data.role.id, roleOf(data.role)));
+		core.on(E.GuildRoleCreate, ({ data }) =>
+			this.guilds
+				.get(data.guild_id)
+				?.roles.set(data.role.id, roleOf(data.role)),
+		);
+		core.on(E.GuildRoleUpdate, ({ data }) =>
+			this.guilds
+				.get(data.guild_id)
+				?.roles.set(data.role.id, roleOf(data.role)),
+		);
 		core.on(E.GuildRoleDelete, ({ data }) => {
 			this.guilds.get(data.guild_id)?.roles.delete(data.role_id);
 		});
@@ -101,7 +123,17 @@ export class GuildState {
 			const g = this.guilds.get(data.guild_id);
 			if (g) g.myRoles = data.roles;
 		});
-		const setFromEvent = ({ data }: { data: { id: string, guild_id?: string, type: number, parent_id?: string | null, permission_overwrites?: APIOverwrite[] } }) => {
+		const setFromEvent = ({
+			data,
+		}: {
+			data: {
+				id: string;
+				guild_id?: string;
+				type: number;
+				parent_id?: string | null;
+				permission_overwrites?: APIOverwrite[];
+			};
+		}) => {
 			if (data.guild_id) this.setChannel(data.guild_id, data);
 		};
 		core.on(E.ChannelCreate, setFromEvent);
@@ -116,7 +148,13 @@ export class GuildState {
 	}
 
 	private emptyGuild(shard: number, available: boolean): Guild {
-		return { shard, available, roles: new Map(), myRoles: [], channels: new Set() };
+		return {
+			shard,
+			available,
+			roles: new Map(),
+			myRoles: [],
+			channels: new Set(),
+		};
 	}
 
 	private forget(guildId: string): void {
@@ -126,14 +164,29 @@ export class GuildState {
 		this.guilds.delete(guildId);
 	}
 
-	private setChannel(guildId: string, c: { id: string, type: number, parent_id?: string | null, permission_overwrites?: APIOverwrite[] }): void {
+	private setChannel(
+		guildId: string,
+		c: {
+			id: string;
+			type: number;
+			parent_id?: string | null;
+			permission_overwrites?: APIOverwrite[];
+		},
+	): void {
 		const g = this.guilds.get(guildId);
 		if (!g) return;
 		// threads (10, 11, 12) have no overwrites of their own: their parent's apply
 		const isThread = c.type === 10 || c.type === 11 || c.type === 12;
-		this.channels.set(c.id, isThread && c.parent_id
-			? { guildId, type: c.type, parentId: c.parent_id }
-			: { guildId, type: c.type, overwrites: overwritesOf(c.permission_overwrites) });
+		this.channels.set(
+			c.id,
+			isThread && c.parent_id
+				? { guildId, type: c.type, parentId: c.parent_id }
+				: {
+						guildId,
+						type: c.type,
+						overwrites: overwritesOf(c.permission_overwrites),
+					},
+		);
 		g.channels.add(c.id);
 	}
 
@@ -174,7 +227,11 @@ export class GuildState {
 	}
 
 	/** Guild-wide permissions (no channel overwrites). undefined: guild unknown. */
-	guildPermissions(guildId: string, userId: string, roles: readonly string[]): bigint | undefined {
+	guildPermissions(
+		guildId: string,
+		userId: string,
+		roles: readonly string[],
+	): bigint | undefined {
 		const g = this.guilds.get(guildId);
 		if (!g || !g.available) return undefined;
 		if (userId === g.ownerId) return ALL;
@@ -189,15 +246,20 @@ export class GuildState {
 	 * @everyone, role and member overwrites; a thread uses its parent's). undefined: the
 	 * channel or guild isn't known.
 	 */
-	permissionsFor(channelId: string, userId: string, roles: readonly string[]): bigint | undefined {
+	permissionsFor(
+		channelId: string,
+		userId: string,
+		roles: readonly string[],
+	): bigint | undefined {
 		let c = this.channels.get(channelId);
 		if (c && "parentId" in c) c = this.channels.get(c.parentId);
 		if (!c || "parentId" in c) return undefined;
 		let perms = this.guildPermissions(c.guildId, userId, roles);
 		if (perms === undefined || perms === ALL) return perms;
-		const everyone = c.overwrites.find(o => o.id === c.guildId);
+		const everyone = c.overwrites.find((o) => o.id === c.guildId);
 		if (everyone) perms = (perms & ~everyone.deny) | everyone.allow;
-		let allow = 0n, deny = 0n;
+		let allow = 0n,
+			deny = 0n;
 		for (const o of c.overwrites) {
 			if (o.type === 0 && o.id !== c.guildId && roles.includes(o.id)) {
 				allow |= o.allow;
@@ -205,7 +267,9 @@ export class GuildState {
 			}
 		}
 		perms = (perms & ~deny) | allow;
-		const member = c.overwrites.find(o => o.type === 1 && o.id === userId);
+		const member = c.overwrites.find(
+			(o) => o.type === 1 && o.id === userId,
+		);
 		if (member) perms = (perms & ~member.deny) | member.allow;
 		return perms;
 	}
@@ -224,22 +288,36 @@ export class GuildState {
 	 * not the owner, not the bot, and the bot's highest role is above theirs (ties go to the
 	 * lower id, as Discord sorts them).
 	 */
-	botOutranks(guildId: string, userId: string, roles: readonly string[]): boolean | undefined {
+	botOutranks(
+		guildId: string,
+		userId: string,
+		roles: readonly string[],
+	): boolean | undefined {
 		const g = this.guilds.get(guildId);
 		if (!g || !g.available || !this.botId) return undefined;
 		if (userId === g.ownerId || userId === this.botId) return false;
 		if (this.botId === g.ownerId) return true;
 		const highest = (ids: readonly string[]) => {
-			let best: { id: string, position: number } = { id: guildId, position: g.roles.get(guildId)?.position ?? 0 };
+			let best: { id: string; position: number } = {
+				id: guildId,
+				position: g.roles.get(guildId)?.position ?? 0,
+			};
 			for (const id of ids) {
 				const r = g.roles.get(id);
 				if (!r) continue;
-				if (r.position > best.position || (r.position === best.position && BigInt(id) < BigInt(best.id))) best = { id, position: r.position };
+				if (
+					r.position > best.position ||
+					(r.position === best.position &&
+						BigInt(id) < BigInt(best.id))
+				)
+					best = { id, position: r.position };
 			}
 			return best;
 		};
-		const mine = highest(g.myRoles), theirs = highest(roles);
-		if (mine.position !== theirs.position) return mine.position > theirs.position;
+		const mine = highest(g.myRoles),
+			theirs = highest(roles);
+		if (mine.position !== theirs.position)
+			return mine.position > theirs.position;
 		return BigInt(mine.id) < BigInt(theirs.id);
 	}
 }

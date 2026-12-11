@@ -1,4 +1,3 @@
-
 exports.up = (knex, Promise) => {
 	return knex.schema.createTable("panels", (t) => {
 		t.string("owner_id", 60).notNull(); // guild or user id;

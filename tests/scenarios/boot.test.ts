@@ -14,8 +14,16 @@ describe("boot", () => {
 		// (GuildBans = GuildModeration) after the current name, plus None = 0
 		const seen = new Set<number>();
 		const names = Object.entries(GatewayIntentBits)
-			.filter(([k, v]) => typeof v === "number" && v !== 0 && isNaN(Number(k)) && (intents & v) === v)
-			.filter(([, v]) => !seen.has(v as number) && !!seen.add(v as number))
+			.filter(
+				([k, v]) =>
+					typeof v === "number" &&
+					v !== 0 &&
+					isNaN(Number(k)) &&
+					(intents & v) === v,
+			)
+			.filter(
+				([, v]) => !seen.has(v as number) && !!seen.add(v as number),
+			)
 			.map(([k]) => k)
 			.sort();
 		expect(names).toMatchInlineSnapshot(`
@@ -36,7 +44,12 @@ describe("boot", () => {
 	it("sets its presence", async () => {
 		await vi.waitFor(() => expect(t.discord.presence).not.toBeNull());
 		expect(t.discord.presence).toMatchObject({
-			activities: [{ name: expect.stringMatching(/^ip!help on \d+ servers$/), type: 3 }],
+			activities: [
+				{
+					name: expect.stringMatching(/^ip!help on \d+ servers$/),
+					type: 3,
+				},
+			],
 			status: "idle", // non-production
 		});
 	});
@@ -44,8 +57,8 @@ describe("boot", () => {
 	it("registers its global slash commands", async () => {
 		await t.bot.waitForOutput(/Slash commands up to date!/);
 		const posted = t.discord.calls
-			.filter(c => c.route === "POST /applications/:app/commands")
-			.map(c => c.body.name)
+			.filter((c) => c.route === "POST /applications/:app/commands")
+			.map((c) => c.body.name)
 			.sort();
 		expect(posted.length).toBeGreaterThan(0);
 		expect(posted).toMatchSnapshot();
@@ -54,13 +67,21 @@ describe("boot", () => {
 	it("registers slash descriptions as plain text (no docs markup)", async () => {
 		await t.bot.waitForOutput(/Slash commands up to date!/);
 		const descriptions: string[] = [];
-		const walk = (path: string, node: { name: string, description?: string, options?: unknown[] }) => {
+		const walk = (
+			path: string,
+			node: { name: string; description?: string; options?: unknown[] },
+		) => {
 			const here = path ? path + " " + node.name : "/" + node.name;
-			if (node.description) descriptions.push(here + ": " + node.description);
-			for (const o of (node.options ?? []) as typeof node[]) walk(here, o);
+			if (node.description)
+				descriptions.push(here + ": " + node.description);
+			for (const o of (node.options ?? []) as (typeof node)[])
+				walk(here, o);
 		};
-		for (const c of t.discord.calls.filter(c => c.route === "POST /applications/:app/commands")) walk("", c.body);
-		expect(descriptions.filter(d => d.includes("{"))).toEqual([]);
+		for (const c of t.discord.calls.filter(
+			(c) => c.route === "POST /applications/:app/commands",
+		))
+			walk("", c.body);
+		expect(descriptions.filter((d) => d.includes("{"))).toEqual([]);
 		expect(descriptions.sort()).toMatchSnapshot();
 	});
 });

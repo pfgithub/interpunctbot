@@ -23,16 +23,22 @@ const timer = setTimeout(() => {
 
 const discord = await FakeDiscord.start(+port);
 fs.writeFileSync(tokenFile, discord.token + "\n");
-console.log(`smoke: fake Discord on ${discord.apiUrl}, waiting for the bot to identify`);
+console.log(
+	`smoke: fake Discord on ${discord.apiUrl}, waiting for the bot to identify`,
+);
 
-await new Promise<void>(resolve => {
+await new Promise<void>((resolve) => {
 	if (discord.lastIdentify) resolve();
 	else discord.once("identify", () => resolve());
 });
-console.log("smoke: bot identified, shard", JSON.stringify(discord.lastIdentify.shard ?? null));
+console.log(
+	"smoke: bot identified, shard",
+	JSON.stringify(discord.lastIdentify.shard ?? null),
+);
 // with several shards, wait for all of them (identifies are 5 s apart)
 const shardCount: number = discord.lastIdentify.shard?.[1] ?? 1;
-while (discord.identifies.length < shardCount) await new Promise(r => discord.once("identify", r));
+while (discord.identifies.length < shardCount)
+	await new Promise((r) => discord.once("identify", r));
 console.log(`smoke: all ${shardCount} shard(s) identified`);
 
 const guild = discord.createGuild();
@@ -41,12 +47,18 @@ const member = discord.makeUser("member");
 guild.addMember(member);
 discord.deliverGuild(guild);
 // give the bot a moment to process GUILD_CREATE
-await new Promise(r => setTimeout(r, 1000));
+await new Promise((r) => setTimeout(r, 1000));
 
 const start = discord.mark();
 discord.userSends(general, member, "ip!help");
-const reply = await discord.waitForBotMessage(general, { after: start, timeout: +timeoutS * 1000 });
-console.log("smoke: bot answered ip!help:", JSON.stringify(discord.redact(reply.body?.content ?? "")).slice(0, 200));
+const reply = await discord.waitForBotMessage(general, {
+	after: start,
+	timeout: +timeoutS * 1000,
+});
+console.log(
+	"smoke: bot answered ip!help:",
+	JSON.stringify(discord.redact(reply.body?.content ?? "")).slice(0, 200),
+);
 clearTimeout(timer);
 await discord.stop();
 process.exit(0);

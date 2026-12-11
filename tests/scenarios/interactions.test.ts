@@ -19,7 +19,7 @@ describe("interaction responses", () => {
 		const general = guild.addChannel("general");
 		const alice = t.discord.makeUser("alice");
 		guild.addMember(alice);
-		const botRole = guild.roles.find(r => r.name === "inter·punct")!;
+		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
 		const cool = guild.addRole("cool");
 		botRole.position = 10;
 		t.discord.deliverGuild(guild);
@@ -27,28 +27,44 @@ describe("interaction responses", () => {
 	}
 
 	async function waitResponses(ix: { id: string }, n: number, settle = 300) {
-		await t.discord.waitForInteractionResponse(ix, { nth: n - 1, timeout: 8_000 });
-		await new Promise(r => setTimeout(r, settle));
+		await t.discord.waitForInteractionResponse(ix, {
+			nth: n - 1,
+			timeout: 8_000,
+		});
+		await new Promise((r) => setTimeout(r, settle));
 		return t.discord.interactionResponses.get(ix.id)!;
 	}
 
-	async function grantRoleButton(s: ReturnType<typeof setup>): Promise<FakeMessage> {
+	async function grantRoleButton(
+		s: ReturnType<typeof setup>,
+	): Promise<FakeMessage> {
 		const start = t.discord.mark();
-		t.discord.userSends(s.general, s.owner, `ip!grantrolebtn Cool <@&${s.cool.id}>`);
+		t.discord.userSends(
+			s.general,
+			s.owner,
+			`ip!grantrolebtn Cool <@&${s.cool.id}>`,
+		);
 		await t.discord.waitForBotMessage(s.general, { after: start });
 		return t.discord.botMessagesIn(s.general).at(-1)!;
 	}
-	const customId = (msg: FakeMessage) => (msg.components as any[])[0].components[0].custom_id as string;
+	const customId = (msg: FakeMessage) =>
+		(msg.components as any[])[0].components[0].custom_id as string;
 
 	it("the fake rejects a second initial response, like Discord", async () => {
 		const s = setup();
 		const ix = t.discord.slashCommand(s.general, s.alice, "test");
 		await waitResponses(ix, 1);
 		const url = `${t.discord.apiUrl}/v10/interactions/${ix.id}/${ix.token}/callback`;
-		const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ type: 6 }) });
+		const res = await fetch(url, {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: JSON.stringify({ type: 6 }),
+		});
 		expect(res.status).toBe(400);
 		expect(((await res.json()) as any).code).toBe(40060);
-		expect(t.discord.interactionErrors.splice(0).map(e => e.code)).toEqual([40060]);
+		expect(
+			t.discord.interactionErrors.splice(0).map((e) => e.code),
+		).toEqual([40060]);
 	});
 
 	it("the fake rejects an initial response after 3 s, like Discord", async () => {
@@ -56,9 +72,14 @@ describe("interaction responses", () => {
 		t.discord.interactionDeadlineMs = 0;
 		try {
 			const ix = t.discord.slashCommand(s.general, s.alice, "test");
-			await t.discord.waitForCall(c => c.route === CALLBACK && c.params.interaction_id === ix.id);
-			await new Promise(r => setTimeout(r, 300));
-			expect(t.discord.interactionErrors.splice(0).map(e => e.code)).toContain(10062);
+			await t.discord.waitForCall(
+				(c) =>
+					c.route === CALLBACK && c.params.interaction_id === ix.id,
+			);
+			await new Promise((r) => setTimeout(r, 300));
+			expect(
+				t.discord.interactionErrors.splice(0).map((e) => e.code),
+			).toContain(10062);
 		} finally {
 			t.discord.interactionDeadlineMs = 3000;
 		}
@@ -72,19 +93,31 @@ describe("interaction responses", () => {
 		t.discord.slowRoutes.set(CALLBACK, 400);
 		const ix = t.discord.slashCommand(s.general, s.alice, "test");
 		const responses = await waitResponses(ix, 1, 800);
-		expect(responses.map(r => [r.kind, r.type])).toEqual([["callback", 4]]);
-		expect(t.discord.redact(responses[0].data.content)).toBe("<:success:<id>> it works! This is the default webpage for this web server.");
+		expect(responses.map((r) => [r.kind, r.type])).toEqual([
+			["callback", 4],
+		]);
+		expect(t.discord.redact(responses[0].data.content)).toBe(
+			"<:success:<id>> it works! This is the default webpage for this web server.",
+		);
 	});
 
 	it("a button handler slower than 3 s is deferred in time, then answered with a followup", async () => {
 		const s = setup();
 		const msg = await grantRoleButton(s);
-		t.discord.slowRoutes.set("PUT /guilds/:guild_id/members/:user_id/roles/:role_id", 3200);
+		t.discord.slowRoutes.set(
+			"PUT /guilds/:guild_id/members/:user_id/roles/:role_id",
+			3200,
+		);
 		const ix = t.discord.clickButton(msg, s.alice, customId(msg));
 		const responses = await waitResponses(ix, 2);
-		expect(responses.map(r => [r.kind, r.type])).toEqual([["callback", 6], ["followup", undefined]]);
+		expect(responses.map((r) => [r.kind, r.type])).toEqual([
+			["callback", 6],
+			["followup", undefined],
+		]);
 		expect(responses[1].data.flags & EPHEMERAL).toBe(EPHEMERAL);
-		expect(t.discord.redact(responses[1].data.content)).toBe("<:success:<id>> Given role <@&<role:cool>>. Press the button again to undo.");
+		expect(t.discord.redact(responses[1].data.content)).toBe(
+			"<:success:<id>> Given role <@&<role:cool>>. Press the button again to undo.",
+		);
 		expect(s.guild.members.get(s.alice.id)!.roles).toContain(s.cool.id);
 	});
 
@@ -93,7 +126,8 @@ describe("interaction responses", () => {
 		const msg = await grantRoleButton(s);
 		const ix = t.discord.clickButton(msg, s.alice, customId(msg));
 		const responses = await waitResponses(ix, 1, 2500);
-		expect(responses.map(r => [r.kind, r.type])).toEqual([["callback", 4]]);
+		expect(responses.map((r) => [r.kind, r.type])).toEqual([
+			["callback", 4],
+		]);
 	});
 });
-
