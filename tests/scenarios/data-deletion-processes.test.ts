@@ -175,6 +175,9 @@ describe("data deletion with two bot processes", () => {
 				c.params.channel_id === channel.id,
 		);
 		expect(replies).toHaveLength(1);
+		// the answer to "ip!help": help names the prefix in use ("`!help start`" if the
+		// cached "!" had answered, and then "ip!help" wouldn't have been)
+		expect(replies[0].body.content).toContain("`ip!help start`");
 	}, 90_000);
 
 	it("a re-invite while process 0 checks a pending deletion after a restart keeps the data", async () => {
