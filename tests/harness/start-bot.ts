@@ -106,18 +106,23 @@ async function pgAdmin(sql: string): Promise<void> {
 	}
 }
 
-async function migrate(dbPath: string): Promise<void> {
+async function migrate(dbPath: string, root: string): Promise<void> {
 	if (PG_URL) await pgAdmin(`CREATE DATABASE "${path.basename(dbPath)}"`);
 	const Knex = require_("knex");
 	const knex = Knex(knexConfig(dbPath));
 	try {
-		await knex.migrate.latest({ directory: path.join(ROOT, "migrations") });
+		await knex.migrate.latest({ directory: path.join(root, "migrations") });
 	} finally {
 		await knex.destroy();
 	}
 }
 
 export type BotOptions = {
+	/**
+	 * The checkout whose build (built/) and migrations to run, e.g. a git worktree of
+	 * another commit (the demo's before/after); default this one.
+	 */
+	root?: string;
 	owners?: string[];
 	/** Bot users the bot answers anyway (config `testing.users`). */
 	testingUsers?: string[];
@@ -198,10 +203,11 @@ export async function startBot(
 			test: knexConfig(dbPath),
 		}),
 	);
-	await migrate(dbPath);
+	const root = opts.root ?? ROOT;
+	await migrate(dbPath, root);
 	await opts.beforeStart?.((sql, bindings) => queryDb(dbPath, sql, bindings));
 
-	const entry = path.join(ROOT, "built", "index.js");
+	const entry = path.join(root, "built", "index.js");
 	if (!fs.existsSync(entry))
 		throw new Error(
 			"built/index.js missing: globalSetup should have run tsc",
@@ -224,10 +230,10 @@ export async function startBot(
 				"--disallow-code-generation-from-strings",
 				"-r",
 				path.join(HARNESS, "no-network.cjs"),
-				path.join(ROOT, "built", "src", "edge", "main.js"),
+				path.join(root, "built", "src", "edge", "main.js"),
 			],
 			{
-				cwd: ROOT,
+				cwd: root,
 				env: {
 					...process.env,
 					CREDENTIALS_DIRECTORY: edgeCreds,
@@ -275,11 +281,11 @@ export async function startBot(
 					? ["-r", path.join(HARNESS, "fast-timers.cjs")]
 					: []),
 				opts.botProcesses
-					? path.join(ROOT, "built", "src", "launcher.js")
+					? path.join(root, "built", "src", "launcher.js")
 					: entry,
 			],
 			{
-				cwd: opts.cwd ?? ROOT,
+				cwd: opts.cwd ?? root,
 				env: {
 					...process.env,
 					NODE_ENV: "test",
