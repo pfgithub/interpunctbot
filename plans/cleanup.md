@@ -73,11 +73,11 @@ Dependabot opens one PR per major npm update; these are the majors it found on 2
 
 ### Stage B (after A2)
 
-| id  | task                                                                                                                                                                                                                                                                                                                                      | status                                                                               |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| B1  | Build the framework from `plans/framework.md` under `src/bot/framework/`, next to the old two                                                                                                                                                                                                                                             | running (`session_01UbiTY3ZfBj8mtRCr4LZL8V`): applying `plans/progress/review-A2.md` |
-| B2  | Proving ports, each a whole group (owner decision 2026-12-11: no partial ports; a slash command group or custom_id prefix moves in one task): rock-paper-scissors, all of `/autodelete`, all button games (`GAME`), ticket creation; each with a test that a button still works after a bot restart. Exact groups in `plans/framework.md` | todo                                                                                 |
-| B3  | Dispatcher: `messageCreate`, reactions and collectors on the `@discordjs/core` adapter                                                                                                                                                                                                                                                    | todo                                                                                 |
+| id  | task                                                                                                                                                                                                                                                                                                                                      | status                                      |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| B1  | Build the framework from `plans/framework.md` under `src/bot/framework/`, next to the old two                                                                                                                                                                                                                                             | review (`session_01UbiTY3ZCQ3vTXd4D85cpQG`) |
+| B2  | Proving ports, each a whole group (owner decision 2026-12-11: no partial ports; a slash command group or custom_id prefix moves in one task): rock-paper-scissors, all of `/autodelete`, all button games (`GAME`), ticket creation; each with a test that a button still works after a bot restart. Exact groups in `plans/framework.md` | todo                                        |
+| B3  | Dispatcher: `messageCreate`, reactions and collectors on the `@discordjs/core` adapter                                                                                                                                                                                                                                                    | todo                                        |
 
 ### Stage C (after B; groups come from A2)
 
@@ -109,3 +109,32 @@ C0 (the mechanical split of shared files, `plans/framework.md` 3.2) runs after A
 - KNOWN BUG tests from A4, each a small fix for the group that owns the code: `1mo`/`1y` durations print as "1 month, 10 hours, 29 minutes" / "1 year, 5 hours, 49 minutes"; just under 11 months prints "-1 weeks"; a speedrun time under 1 s prints "500s"; several fuzzy role matches also show the "exact same name" docs text (A4).
 - `tests/scenarios/data-deletion.test.ts` is timing-sensitive (failed once under CPU load) (A4).
 - `tests/scenarios/edge-shards.test.ts` "ip!stats counts every bot process's servers" is flaky (failed once on CI, `main` c310856; passed before and after).
+- `tests/scenarios/button-games.test.ts` "battleship … place the carrier" is flaky on Postgres (failed once on CI, `main` fb93f3d; passed on rerun): the first cell reads `false`, likely a click racing the board write.
+
+## Known bugs: owner decision 2026-12-11, fix all
+
+Every known bug found so far gets fixed, each by the task that owns the code: pinned by a `KNOWN BUG:` test first (if it isn't already), then fixed in its own commit, with the test renamed to describe the right behaviour.
+
+1. Role-grant buttons re-check nothing when pressed (fix as decided: new buttons carry the sender) — G3
+2. Confirmation buttons accept a click from anyone — the group porting `CONFIRM` (G5)
+3. `/autodelete remove` suggestions skip the permission check — B2.1
+4. `ticket invitation` checks Manage Channels in the wrong channel — G5
+5. Calculator has no player check — B2.3
+6. Ticket auto-close and delete timers are lost on restart — G5
+7. Panel-editor text-input handlers are never cleared — G3
+8. `createTimer`'s timer list grows forever — C0 moves it to `src/lib`; fixed by its first port (G6/G10)
+9. `RequestManager`'s confirmations map never removes entries — G3
+10. `ip!restart`'s "Bot restarted" follow-up never arrives — G11
+11. `quickrank add time >` is stored but ignored — G6
+12. `rank` only finds cached members — G6
+13. `userinfo` crashes on an uncached user — G10
+14. Panel buttons `ERROR_PERMS`/`UNSUPPORTED` have no handler — G3
+15. Purge progress ratio can exceed 100% — G8
+16. "1 month"/"1 year" durations print stray hours — the framework's duration formatting (first port that touches `src/durationFormat.ts`, or B2.1)
+17. Just under 11 months prints "-1 weeks" — same as 16
+18. A speedrun time under 1 s prints "500s" — G11
+19. Some fuzzy role matches also show the "exact same name" help text — the group owning role arguments (G6)
+20. Text argument "2 days 3 things" drops the 3 — framework (B2.1 or a framework task)
+21. Duration suggestions for "1h 2" drop the "1h" — B2.1
+22. `Database.addError` is a no-op called four times: remove — C0 (index.ts split) or D1
+- `tests/scenarios/data-deletion.test.ts` "rejoining before the delay cancels the deletion" timed out (20 s) once on Postgres under full-suite load; passed alone (B1 review). Same file as the A4 note.
