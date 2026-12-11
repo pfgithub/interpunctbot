@@ -90,15 +90,9 @@ const sources = [
 		(f) => /\.ts$/.test(f) && !f.includes(`${path.sep}docs${path.sep}`),
 	),
 	path.join(repo, "index.ts"),
-	path.join(repo, "messages.ts"),
 ];
-// docs-path-shaped strings that aren't links, or known gaps outside the docs work
-const NOT_LINKS = new Set([
-	"/errors/ipscript/system-channel-not-set",
-	"/errors/ipscript/channel-id-not-found", // db.addError codes (index.ts)
-	"/errors/ipscript/channel-not-text-channel",
-	"/help/postmsg", // KNOWN: src/RequestManager.ts shows its usage page, which doesn't exist (postmsg is unused)
-]);
+// docs-path-shaped strings that aren't links, or known gaps outside the docs work (none now)
+const NOT_LINKS = new Set([]);
 const pages = new Set(botPages);
 for (const file of sources) {
 	const src = stripComments(readFileSync(file, "utf-8"));
