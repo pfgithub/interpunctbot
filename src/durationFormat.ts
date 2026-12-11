@@ -1,4 +1,7 @@
 import moment from "moment";
+import mdf from "moment-duration-format";
+
+mdf(moment as any);
 
 export function durationFormat(time: number): string {
 	const duration = moment.duration(time, "ms");
@@ -18,4 +21,20 @@ export function durationFormat(time: number): string {
 		.filter((q) => q)
 		.filter((q, i) => i <= 2)
 		.join(", ");
+}
+
+/** A speedrun.com run time (seconds), e.g. "1h:02m:03.250s". */
+export function speedrunTimeFormat(seconds: number): string {
+	return moment
+		.duration(seconds, "seconds")
+		.format(
+			"y [years] M [months] w [weeks] d [days,] h[h]:mm[m]:ss.SSS[s]",
+		);
+}
+
+/** The bot's uptime (ms), e.g. "2 days, 3h:04m:5.000s". */
+export function uptimeFormat(time: number): string {
+	return moment
+		.duration(time)
+		.format("y [years] M [months] w [weeks] d [days,] h[h]:mm[m]:s.SSS[s]");
 }
