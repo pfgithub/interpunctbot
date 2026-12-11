@@ -109,14 +109,29 @@ Port plan details: `plans/framework.md` §3 (whole top-level commands/prefixes p
 
 Every port: whole top-level commands/prefixes; its known bugs (list below); docs entries from `plans/docs-content.md` per `plans/docs-style.md`; independent review (better/same/worse).
 
+### Repository basics
+
+| id  | task                                             | status |
+| --- | ------------------------------------------------ | ------ |
+| R1  | Repository basics (owner, 2026-12-11), see below | todo   |
+
+R1: the project-level files the code tasks skipped. First an audit of every file outside `src/` and `tests/` (list each finding in the report), then fixes:
+
+- `package.json`: name `interpunctbot`, `"private": true`, description, repository, a real version policy; scripts named for what they do (`start`/`dev` in place of `run-built`, `test-watch`), each one used and documented, none POSIX-only where a cross-platform form is easy (`docs:examples`' inline `VAR=`).
+- `tsconfig.json`: `target`/`lib` for Node 24 (today es2020/es2019), and whether `module` stays CommonJS (say why either way; ESM is a separate task if wanted).
+- `.gitignore`, `.prettierignore`, `knip.json`, `eslint.config.mjs`: entries for files that no longer exist (`logs`, `.restarting_interaction`, `secret.json`, …).
+- `scripts/` (`agent/`, `guildstate-memory.mjs`), `tools/`, `assets/` (names with spaces, design files, generated output): keep, move, document or delete, each with its reason.
+- `LICENSE`, `README.md`, `.github/` (dependabot, workflows), `.nvmrc`, `flake.nix` metadata: names, years, Node version all agree.
+- Not in R1: moving the root `index.ts`, `bot.ts`, `messages.ts`, `words.json` (every port edits them; D1 and D4 do it).
+
 ### Stage D
 
-| id  | task                                                                                     | status |
-| --- | ---------------------------------------------------------------------------------------- | ------ |
-| D1  | Delete the old router, libfancy v1, the DG parsers, `SlashCommandManager.ts`'s bridge    | todo   |
-| D2  | Drop discord.js's `Client` and caches                                                    | todo   |
-| D3  | Strict lint rules and `noUncheckedIndexedAccess`, folder by folder                       | todo   |
-| D4  | Final review of the whole repository; modernization plan, README and `CLAUDE.md` updated | todo   |
+| id  | task                                                                                                                                                                                                                                    | status |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| D1  | Delete the old router, libfancy v1, the DG parsers, `SlashCommandManager.ts`'s bridge                                                                                                                                                   | todo   |
+| D2  | Drop discord.js's `Client` and caches                                                                                                                                                                                                   | todo   |
+| D3  | Strict lint rules and `noUncheckedIndexedAccess`, folder by folder                                                                                                                                                                      | todo   |
+| D4  | Final review of the whole repository, every file including project files (R1's audit list as the checklist); root `index.ts`/`bot.ts`/`messages.ts`/`words.json` moved under `src/`; modernization plan, README and `CLAUDE.md` updated | todo   |
 
 ### Demo site (prep for the owner's UX run)
 
@@ -131,7 +146,7 @@ X1: a local server the owner starts with one npm script (`npm run demo`), which 
 - **Latency model.** Configurable delays for REST calls and gateway events, with realistic defaults (about 150 ms per REST call, 50 ms per gateway event, documented), applied in the fake.
 - **Flows as data.** A flow format (world setup plus steps: user sends, clicks, submits, waits for the bot) that runs in the demo UI and in vitest; convert a few scenario tests to show it works.
 - **Before/after.** Run two bot builds side by side, each from a git ref (built in a worktree), each against its own fake with the same world, and play one flow on both. Showing a visual diff is a later step; side by side is enough here.
-- Dependencies for the UI are dev-only. Document it in `tests/README.md` or a short `demo/README.md`, including how to run it on Windows.
+- Dependencies for the UI are dev-only. Document it in `tests/README.md` or a short `demo/README.md`. Linux and WSL only; no native Windows support (owner, 2026-12-11).
 
 ## Follow-ups found by tasks
 
