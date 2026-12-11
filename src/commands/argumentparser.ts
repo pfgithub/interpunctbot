@@ -601,13 +601,10 @@ function RoleArgumentType(
 					threshold: 0.2,
 					location: 0,
 					distance: 100,
-					maxPatternLength: 32,
 					minMatchCharLength: 1,
 					keys: ["name"],
 				});
-				const results = fuse
-					.search(rolename)
-					.map((r) => ((r as any).item as Discord.Role) || r);
+				const results = fuse.search(rolename).map((r) => r.item);
 				if (results.length === 0) {
 					return await error("/arg/role/not-found");
 				} else if (results.length > 1) {

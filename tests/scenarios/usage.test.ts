@@ -9,6 +9,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { type FakeChannel, type FakeUser } from "../harness/fake-discord";
+import { ownGet } from "../../src/safekeys";
 
 type Totals = Record<string, { count: number; guilds: number }>;
 
@@ -62,15 +63,16 @@ describe("usage counters", () => {
 			count: number;
 			guilds: number;
 		}>("select metric, key, count, guilds from usage_daily");
-		const out: Totals = {};
+		const out = new Map<string, { count: number; guilds: number }>();
 		for (const r of rows) {
 			if (r.metric.endsWith("_30d")) continue;
 			const k = r.metric + " " + r.key;
-			out[k] ??= { count: 0, guilds: 0 };
-			out[k].count += Number(r.count);
-			out[k].guilds += Number(r.guilds);
+			const total = out.get(k) ?? { count: 0, guilds: 0 };
+			total.count += Number(r.count);
+			total.guilds += Number(r.guilds);
+			out.set(k, total);
 		}
-		return out;
+		return Object.fromEntries(out);
 	}
 
 	/**
@@ -93,9 +95,12 @@ describe("usage counters", () => {
 				Object.keys(expected).map((k) => [
 					k,
 					{
-						count: (now[k]?.count ?? 0) - (before[k]?.count ?? 0),
+						count:
+							(ownGet(now, k)?.count ?? 0) -
+							(ownGet(before, k)?.count ?? 0),
 						guilds:
-							(now[k]?.guilds ?? 0) - (before[k]?.guilds ?? 0),
+							(ownGet(now, k)?.guilds ?? 0) -
+							(ownGet(before, k)?.guilds ?? 0),
 					},
 				]),
 			);

@@ -26,7 +26,7 @@ describe("edge memory", () => {
 		const bot = await startBot(discord, {});
 		try {
 			// Ready comes after every GUILD_CREATE, so the burst has gone through
-			expect(rssMb(bot.edge!.pid!)).toBeLessThan(170);
+			expect(rssMb(bot.edge.pid!)).toBeLessThan(170);
 		} finally {
 			await bot.stop();
 			await discord.stop();

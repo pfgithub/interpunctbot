@@ -7,6 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { ownGet } from "../../src/safekeys";
 import type { FakeChannel, FakeUser } from "../harness/fake-discord";
 import {
 	docsExamples,
@@ -49,7 +50,7 @@ function display(s: string): string {
 		.replace(/<#<channel:([^>]+)>>/g, "#$1")
 		.replace(
 			/<a?:(\w+):<id>>/g,
-			(_m, name: string) => EMOJI[name] ?? `:${name}:`,
+			(_m, name: string) => ownGet(EMOJI, name) ?? `:${name}:`,
 		)
 		.replace(/<t:\d+(:\w)?>/g, "(time)");
 }

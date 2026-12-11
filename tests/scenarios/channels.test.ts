@@ -20,7 +20,7 @@ describe("channel management", () => {
 	/** Run a command and return everything the bot posted in that channel within `settle` ms. */
 	async function run(
 		channel: ReturnType<typeof setup>["general"],
-		user: { id: string } & any,
+		user: any,
 		cmd: string,
 		settle = 150,
 	) {

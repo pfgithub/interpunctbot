@@ -127,6 +127,99 @@ describe("settings", () => {
 		});
 	});
 
+	describe("role arguments by name", () => {
+		function roleSetup() {
+			const s = setup();
+			for (const name of [
+				"Gold Pot",
+				"Golden",
+				"Moderator",
+				"Mod",
+				"Verified",
+				"Unverified",
+				"sub-10",
+				"sub-15",
+				"Administrator",
+				"Event Pings",
+				"Supporters of the Very Long Role Name Club",
+			])
+				s.guild.addRole(name);
+			return s;
+		}
+
+		it("an exact name (any case, optional @) wins; otherwise a fuzzy match, nearest the start of the name", async () => {
+			const s = roleSetup();
+			const results: string[] = [];
+			for (const query of [
+				"mod",
+				"@golden",
+				"moderater",
+				"modrator",
+				"gold",
+				"verif",
+				"unverifed",
+				"sub10",
+				"sub-1",
+				"admin",
+				"admn",
+				"pings",
+				"evnt",
+				"xyz",
+				"an extremely long role name over thirty-two characters",
+				"very long role",
+				"supporters of the very long role name clob",
+				// 32+ characters, not from the start: fuse.js 5.0 beta found nothing
+				"ers of the very long role name club",
+			]) {
+				const reply = await cmd(
+					s,
+					s.owner,
+					`ip!set managebotrole ${query}`,
+				);
+				const similar = /names similar to .*\n> (.*)/.exec(reply);
+				results.push(
+					query +
+						" → " +
+						(/set (@.*)/.exec(reply)?.[1] ??
+							(similar
+								? "several: " + similar[1]
+								: /arg\/role\/not-found/.test(reply)
+									? "not found"
+									: reply)),
+				);
+			}
+			expect(results).toMatchInlineSnapshot(`
+				[
+				  "mod → @Mod",
+				  "@golden → @Golden",
+				  "moderater → @Moderator",
+				  "modrator → @Moderator",
+				  "gold → several: @Golden (\`<role:Golden>\`), @Gold Pot (\`<role:Gold Pot>\`)",
+				  "verif → several: @Unverified (\`<role:Unverified>\`), @Verified (\`<role:Verified>\`)",
+				  "unverifed → @Unverified",
+				  "sub10 → @sub-10",
+				  "sub-1 → several: @sub-15 (\`<role:sub-15>\`), @sub-10 (\`<role:sub-10>\`)",
+				  "admin → @Administrator",
+				  "admn → not found",
+				  "pings → @Event Pings",
+				  "evnt → not found",
+				  "xyz → not found",
+				  "an extremely long role name over thirty-two characters → not found",
+				  "very long role → @Supporters of the Very Long Role Name Club",
+				  "supporters of the very long role name clob → @Supporters of the Very Long Role Name Club",
+				  "ers of the very long role name club → @Supporters of the Very Long Role Name Club",
+				]
+			`);
+		});
+
+		it("KNOWN BUG: several fuzzy matches also say there are roles with the exact same name", async () => {
+			const s = roleSetup();
+			expect(await cmd(s, s.owner, "ip!set managebotrole gold")).toMatch(
+				/similar to gold[\s\S]*multiple roles with the exact same name/,
+			);
+		});
+	});
+
 	describe("show errors", () => {
 		it("set showerrors confirms with a hint; bad value shows usage", async () => {
 			const s = setup();
@@ -309,7 +402,7 @@ describe("settings", () => {
 			const vip = s.guild.addRole("vip");
 			const mods = s.guild.addRole("mods");
 
-			let start = t.discord.mark();
+			const start = t.discord.mark();
 			expect(
 				await cmd(
 					s,
@@ -353,7 +446,6 @@ describe("settings", () => {
 				**Image**: https://cdn.discordapp.com/emojis/<emoji:pog>.png"
 			`);
 
-			start = t.discord.mark();
 			expect(
 				await cmd(
 					s,

@@ -13,7 +13,9 @@ describe("boot", () => {
 		// one name per bit: newer discord-api-types keep deprecated aliases
 		// (GuildBans = GuildModeration) after the current name, plus None = 0
 		const seen = new Set<number>();
-		const names = Object.entries(GatewayIntentBits)
+		const names = Object.entries(
+			GatewayIntentBits as Record<string, string | number>,
+		)
 			.filter(
 				([k, v]) =>
 					typeof v === "number" &&
@@ -77,11 +79,39 @@ describe("boot", () => {
 			for (const o of (node.options ?? []) as (typeof node)[])
 				walk(here, o);
 		};
-		for (const c of t.discord.calls.filter(
+		for (const call of t.discord.calls.filter(
 			(c) => c.route === "POST /applications/:app/commands",
 		))
-			walk("", c.body);
+			walk("", call.body);
 		expect(descriptions.filter((d) => d.includes("{"))).toEqual([]);
 		expect(descriptions.sort()).toMatchSnapshot();
+	});
+	it("after a restart, re-posts only the commands whose options differ from Discord's copy", async () => {
+		await t.bot.waitForOutput(/Slash commands up to date!/);
+		const byName = (name: string) =>
+			[...t.discord.registeredCommands.values()].find(
+				(c) => c.name === name,
+			);
+		const before = t.discord.mark();
+		await t.bot.restart(async () => {
+			// differences the comparison ignores: padding whitespace, `false`, empty arrays
+			const ping = byName("ping");
+			ping.options = [...(ping.options ?? [])];
+			const autodelete = byName("autodelete");
+			autodelete.options = structuredClone(autodelete.options);
+			autodelete.options[0].description =
+				"  " + autodelete.options[0].description + " ";
+			autodelete.options[0].required = false;
+			autodelete.options[0].choices = [];
+			// a difference that counts: an option's description changed
+			const slowmode = byName("slowmode");
+			slowmode.options = structuredClone(slowmode.options);
+			slowmode.options[0].description += " (old)";
+		});
+		const reposted = t.discord.calls
+			.slice(before)
+			.filter((c) => c.route === "POST /applications/:app/commands")
+			.map((c) => c.body.name);
+		expect(reposted).toEqual(["slowmode"]);
 	});
 });

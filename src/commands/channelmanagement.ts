@@ -223,7 +223,7 @@ nr.globalCommand(
 		return await info.success(
 			`Slowmode for ${channel.toString()} set to ${durationFormat(
 				finalTimeMS,
-			)}.`, // should use moment formatting
+			)}.`,
 		);
 	},
 );

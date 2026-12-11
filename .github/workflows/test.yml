@@ -16,10 +16,10 @@ jobs:
     test:
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v7
               with:
                   ref: ${{ inputs.ref || github.sha }}
-            - uses: actions/setup-node@v4
+            - uses: actions/setup-node@v7
               with:
                   node-version-file: ".nvmrc"
                   cache: npm
@@ -29,8 +29,8 @@ jobs:
               run: npm test
             - name: Type-check (bot + tests + tools)
               run: npm run typecheck
-            - name: Lint
-              run: npx eslint --max-warnings 0 index.ts bot.ts src
+            - name: Lint (bot + tests + tools)
+              run: npm run lint:eslint
             - name: Formatting (prettier)
               run: npm run format:check
             - name: Audit dependencies
@@ -42,6 +42,18 @@ jobs:
             - name: Unused exports (knip, advisory)
               run: npx knip --include exports,types
               continue-on-error: true
+    nix:
+        # the package a deploy builds (nix/package.nix), and the flake's evaluation (host, checks)
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  ref: ${{ inputs.ref || github.sha }}
+            - uses: cachix/install-nix-action@v32
+            - name: Evaluate the flake
+              run: nix flake check --no-build
+            - name: Build the bot package
+              run: nix build .#default --no-link -L
     test-postgres:
         # production runs Postgres; the default suite runs on SQLite
         runs-on: ubuntu-latest
@@ -55,10 +67,10 @@ jobs:
                     --health-cmd pg_isready --health-interval 2s
                     --health-timeout 5s --health-retries 15
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v7
               with:
                   ref: ${{ inputs.ref || github.sha }}
-            - uses: actions/setup-node@v4
+            - uses: actions/setup-node@v7
               with:
                   node-version-file: ".nvmrc"
                   cache: npm
@@ -79,8 +91,8 @@ jobs:
         # interpunct.info URLs and docs paths in the bot's source). Generated output isn't committed.
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@v4
-            - uses: actions/setup-node@v4
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
               with:
                   node-version-file: ".nvmrc"
                   cache: npm
@@ -93,3 +105,15 @@ jobs:
               run: npm run website:build
               env:
                   ASTRO_TELEMETRY_DISABLED: "1"
+            # the same upload step as pages.yml, under another name, so every push exercises it
+            # (pages.yml itself only runs in a deploy); nothing deploys this artifact
+            - uses: actions/upload-pages-artifact@v5
+              with:
+                  path: website/dist
+                  include-hidden-files: true
+                  name: pages-check
+                  retention-days: 1
+            - name: The artifact keeps the dotfiles the site needs
+              run: |
+                  tar -tf "$RUNNER_TEMP/artifact.tar" | grep -q '\./\.well-known/security\.txt$'
+                  tar -tf "$RUNNER_TEMP/artifact.tar" | grep -q '\./\.nojekyll$'

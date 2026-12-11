@@ -26,8 +26,8 @@ import Info from "../Info";
 import { messages } from "../../messages";
 import * as nr from "../NewRouter";
 
-import moment from "moment";
 import { log } from "../log";
+import { speedrunTimeFormat } from "../durationFormat";
 
 const ctime = () => Date.now();
 
@@ -316,12 +316,7 @@ async function displayLeaderboard(
 
 	const mb = MB();
 	mb.url.putRaw(run.weblink);
-	const duration = moment.duration(run.times.primary_t, "seconds");
-	mb.title.put(
-		duration.format(
-			"y [years] M [months] w [weeks] d [days,] h[h]:mm[m]:ss.SSS[s]",
-		),
-	);
+	mb.title.put(speedrunTimeFormat(run.times.primary_t));
 
 	const runPlayer = getPlayer(run.players[0].id);
 	mb.setAuthor(
