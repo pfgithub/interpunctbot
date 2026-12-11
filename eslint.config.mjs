@@ -14,7 +14,7 @@ export default tseslint.config(
 		],
 	},
 	js.configs.recommended,
-	...tseslint.configs.recommendedTypeChecked,
+	...tseslint.configs.strictTypeChecked,
 	{
 		files: ["**/*.ts"],
 		languageOptions: {
@@ -85,8 +85,46 @@ export default tseslint.config(
 			"@typescript-eslint/no-empty-function": "off",
 			// async functions without await implement async interfaces (handlers, stores)
 			"@typescript-eslint/require-await": "off",
-			// .match and .exec read the same here; no bug either way
-			"@typescript-eslint/prefer-regexp-exec": "off",
+
+			// strictTypeChecked's options ban numbers and booleans in "x" + n and `${n}`:
+			// taste here, so the rules' default options instead
+			"@typescript-eslint/restrict-plus-operands": [
+				"error",
+				{
+					allowAny: true,
+					allowBoolean: true,
+					allowNullish: true,
+					allowNumberAndString: true,
+					allowRegExp: true,
+				},
+			],
+			"@typescript-eslint/restrict-template-expressions": [
+				"error",
+				{
+					allowAny: true,
+					allowBoolean: true,
+					allowNullish: true,
+					allowNumber: true,
+					allowRegExp: true,
+				},
+			],
+			// its hits are defensive checks on data from Discord, the database and other
+			// processes, whose types can be wrong, and exhaustive else-ifs: no dead code to remove
+			"@typescript-eslint/no-unnecessary-condition": "off",
+			// numbers from Discord's payloads go into discord-api-types' enum fields
+			"@typescript-eslint/no-unsafe-enum-assignment": "off",
+			// stored settings are JSON objects; a key is deleted by name to edit them
+			"@typescript-eslint/no-dynamic-delete": "off",
+			// [...text] splits into code points on purpose (text toys, game boards); graphemes
+			// would change the output
+			"@typescript-eslint/no-misused-spread": "off",
+			// style only: prettier and review own it
+			"@typescript-eslint/no-confusing-void-expression": "off",
+			"@typescript-eslint/no-unnecessary-type-parameters": "off",
+			"@typescript-eslint/no-unnecessary-type-conversion": "off",
+			"@typescript-eslint/no-unnecessary-template-expression": "off",
+			"@typescript-eslint/no-unnecessary-type-arguments": "off",
+			"@typescript-eslint/no-meaningless-void-operator": "off",
 		},
 		linterOptions: { reportUnusedDisableDirectives: "error" },
 	},
