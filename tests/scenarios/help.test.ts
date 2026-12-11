@@ -138,10 +138,10 @@ describe("help", () => {
 	it("/help (the overview)", async () => {
 		expect(await slash(setup())).toMatchInlineSnapshot(`
 			"==== **inter·punct help** ====
-			<@<user:bot>> helps you run a Discord server\\: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Just added the bot? Start with \`/help command:start\`.
+			<@<user:bot>> helps you run a Discord server\\: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Just added <@<user:bot>>? Start with \`/help command:start\`.
 
 			== **Set up your server** ==
-			- \`/help command:configuration\`\\: the text command prefix, who can manage the bot, who sees error messages, turning fun commands off
+			- \`/help command:configuration\`\\: the text command prefix, who can manage <@<user:bot>>, who sees error messages, turning fun commands off
 			- \`/help command:messages\`\\: post a message when someone joins or leaves
 			- \`/help command:ticket\`\\: let members open a private channel to talk to your staff
 			- \`/help command:buttons\`\\: buttons that give members a role, and panels of buttons

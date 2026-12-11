@@ -82,6 +82,10 @@ export const docsExamples: DocsExample[] = [
 		text: "help purge",
 	},
 	{
+		command: "help",
+		text: "help nonsense",
+	},
+	{
 		command: "slowmode set",
 		setup: ["You have Manage Channels."],
 		text: "slowmode set {#general} 5s",
