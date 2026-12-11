@@ -9,7 +9,7 @@ import { globalConfig } from "../../config";
 import { globalKnex } from "../../db";
 import { setFeatureEventRunner } from "../../fancy/lib/event_eval";
 import { discordErrorCode, reportError } from "../../fancy/lib/report_error";
-import { queueEvent } from "../../fancy/lib/TimedEventsAt2";
+import { isEventScheduled, queueEvent } from "../../fancy/lib/TimedEventsAt2";
 import type Info from "../../Info";
 import {
 	addHelpDocsPage,
@@ -84,6 +84,76 @@ const runtime: Runtime = {
 				throw e;
 			}
 		},
+		async editChannel(channelId, edit, reason) {
+			await core.api.channels.edit(channelId, edit, { reason });
+		},
+		async deleteChannel(channelId, reason) {
+			await core.api.channels.delete(channelId, { reason });
+		},
+		async dm(userId, view) {
+			const dm = await core.api.users.createDM(userId);
+			await core.api.channels.createMessage(dm.id, {
+				...(wireView(view) as d.RESTPostAPIChannelMessageJSONBody),
+				files: wireViewFiles(view),
+			});
+		},
+		async fetchMessage(channelId, messageId) {
+			try {
+				const m = await core.api.channels.getMessage(
+					channelId,
+					messageId,
+				);
+				return {
+					id: m.id,
+					reactions: (m.reactions ?? []).map((r) => ({
+						emoji: r.emoji.id
+							? `${r.emoji.name ?? ""}:${r.emoji.id}`
+							: (r.emoji.name ?? ""),
+						count: r.count,
+					})),
+				};
+			} catch (e) {
+				const code = discordErrorCode(e);
+				// Unknown Message / Channel, Missing Access
+				if (code === 10008 || code === 10003 || code === 50001)
+					return undefined;
+				throw e;
+			}
+		},
+		async reactionUsers(channelId, messageId, emoji, limit) {
+			const users = await core.api.channels.getMessageReactions(
+				channelId,
+				messageId,
+				emoji,
+				{ limit },
+			);
+			return users.map((u) => u.id);
+		},
+		async removeReaction(channelId, messageId, emoji, userId) {
+			await core.api.channels.deleteUserMessageReaction(
+				channelId,
+				messageId,
+				emoji,
+				userId,
+			);
+		},
+		async user(userId) {
+			const u = await core.api.users.get(userId);
+			const cdn = core.rest.cdn;
+			return {
+				id: u.id,
+				username: u.username,
+				discriminator: u.discriminator,
+				// as discord.js's displayAvatarURL
+				avatarUrl: u.avatar
+					? cdn.avatar(u.id, u.avatar)
+					: cdn.defaultAvatar(
+							u.discriminator === "0"
+								? Number((BigInt(u.id) >> 22n) % 6n)
+								: Number(u.discriminator) % 5,
+						),
+			};
+		},
 	},
 	elements: new ElementStore(() => {
 		if (!globalKnex) throw new Error("no database configured");
@@ -116,6 +186,7 @@ const runtime: Runtime = {
 			},
 			opts.in,
 		),
+	isScheduled: isEventScheduled,
 	now: () => Date.now(),
 };
 

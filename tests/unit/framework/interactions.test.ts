@@ -101,6 +101,7 @@ async function setup() {
 				counted.push(`${kind}|${name}|${result}`),
 		},
 		schedule: async () => {},
+		isScheduled: async () => false,
 		now: () => 0,
 	};
 	const fw = new Framework([feature], runtime);

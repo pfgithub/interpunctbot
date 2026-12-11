@@ -19,7 +19,7 @@ import type { Ctx, Runtime } from "./context";
  */
 export type BackgroundCtx = Pick<
 	Ctx,
-	"guilds" | "discord" | "schedule" | "now"
+	"guilds" | "discord" | "schedule" | "isScheduled" | "now"
 > & {
 	readonly guild: NonNullable<Ctx["guild"]>;
 };
@@ -73,6 +73,7 @@ export function makeBackgroundCtx(
 		discord: runtime.discord,
 		schedule: (event, payload, opts) =>
 			schedule(runtime, guildId, event, payload, opts),
+		isScheduled: (search) => runtime.isScheduled(search),
 		now: () => runtime.now(),
 	};
 }

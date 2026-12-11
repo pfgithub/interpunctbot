@@ -37,6 +37,19 @@ export type TestCtx = Ctx & {
 	/** created channels get ids "c1", "c2", … */
 	createdChannels: { guildId: string; channel: NewChannel }[];
 	scheduled: { kind: string; payload: unknown; in: number; search: string }[];
+	editedChannels: {
+		channelId: string;
+		edit: { name?: string; topic?: string };
+		reason?: string;
+	}[];
+	deletedChannels: string[];
+	dms: { userId: string; msg: View }[];
+	removedReactions: {
+		channelId: string;
+		messageId: string;
+		emoji: string;
+		userId: string;
+	}[];
 };
 
 export function testCtx(
@@ -68,6 +81,13 @@ export function testCtx(
 	const reactions: TestCtx["reactions"] = [];
 	const createdChannels: TestCtx["createdChannels"] = [];
 	const scheduled: TestCtx["scheduled"] = [];
+	const editedChannels: TestCtx["editedChannels"] = [];
+	const deletedChannels: TestCtx["deletedChannels"] = [];
+	const dms: TestCtx["dms"] = [];
+	const removedReactions: TestCtx["removedReactions"] = [];
+	const notFaked = (what: string) => async () => {
+		throw new Error(`testCtx: ${what} isn't faked`);
+	};
 	const guildId = "guildId" in opts ? opts.guildId : "1";
 	return {
 		surface: opts.surface ?? "slash",
@@ -94,9 +114,22 @@ export function testCtx(
 				createdChannels.push({ guildId: inGuild, channel });
 				return { id: "c" + createdChannels.length };
 			},
-			async fetchChannel() {
-				throw new Error("testCtx: fetchChannel isn't faked");
+			fetchChannel: notFaked("fetchChannel"),
+			async editChannel(channelId, edit, reason) {
+				editedChannels.push({ channelId, edit, reason });
 			},
+			async deleteChannel(channelId) {
+				deletedChannels.push(channelId);
+			},
+			async dm(userId, msg) {
+				dms.push({ userId, msg });
+			},
+			fetchMessage: notFaked("fetchMessage"),
+			reactionUsers: notFaked("reactionUsers"),
+			async removeReaction(channelId, messageId, emoji, userId) {
+				removedReactions.push({ channelId, messageId, emoji, userId });
+			},
+			user: notFaked("user"),
 		},
 		elements:
 			opts.elements ??
@@ -109,6 +142,8 @@ export function testCtx(
 			if (guildId == null) throw new Error("schedule: not in a guild");
 			scheduled.push({ kind: event.kind, payload, ...o });
 		},
+		isScheduled: async (search) =>
+			scheduled.some((e) => e.search === search),
 		docs: opts.docs ?? { page: () => undefined, toDiscord: (dg) => dg },
 		now: () => opts.now ?? 0,
 		sent,
@@ -116,5 +151,9 @@ export function testCtx(
 		reactions,
 		createdChannels,
 		scheduled,
+		editedChannels,
+		deletedChannels,
+		dms,
+		removedReactions,
 	};
 }

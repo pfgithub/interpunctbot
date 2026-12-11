@@ -113,6 +113,7 @@ async function setup() {
 		ownerIds: [],
 		usage: { invocation: () => {}, result: () => {} },
 		schedule: async () => {},
+		isScheduled: async () => false,
 		now: () => 0,
 	};
 	const fw = new Framework([autodelete, frameworkTest], runtime);

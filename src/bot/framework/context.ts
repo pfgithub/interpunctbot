@@ -76,7 +76,53 @@ export interface DiscordFacade {
 	): Promise<{ id: string }>;
 	/** undefined if the channel doesn't exist (any more) */
 	fetchChannel(channelId: string): Promise<FetchedChannel | undefined>;
+	/** `reason` goes to the server's audit log */
+	editChannel(
+		channelId: string,
+		edit: { name?: string; topic?: string },
+		reason?: string,
+	): Promise<void>;
+	deleteChannel(channelId: string, reason?: string): Promise<void>;
+	/** A DM to the user (Discord refuses it if they don't take DMs from the server). */
+	dm(userId: string, view: View): Promise<void>;
+	/** undefined if the message doesn't exist (any more) or the bot can't read it */
+	fetchMessage(
+		channelId: string,
+		messageId: string,
+	): Promise<FetchedMessage | undefined>;
+	/** the first `limit` (at most 100) users who reacted with `emoji` */
+	reactionUsers(
+		channelId: string,
+		messageId: string,
+		emoji: string,
+		limit: number,
+	): Promise<string[]>;
+	/** takes away `userId`'s reaction (the bot needs Manage Messages for others') */
+	removeReaction(
+		channelId: string,
+		messageId: string,
+		emoji: string,
+		userId: string,
+	): Promise<void>;
+	user(userId: string): Promise<FetchedUser>;
 }
+
+/** A message as Discord has it now (GET /channels/:channel/messages/:message). */
+export type FetchedMessage = {
+	id: string;
+	/** each reaction's emoji (unicode, or `name:id`) and how many reacted with it */
+	reactions: { emoji: string; count: number }[];
+};
+
+/** A user's profile (GET /users/:user). */
+export type FetchedUser = {
+	id: string;
+	username: string;
+	/** "0" for users with a unique username */
+	discriminator: string;
+	/** their avatar, or the default one, on Discord's CDN */
+	avatarUrl: string;
+};
 
 export interface Ctx {
 	readonly surface: Surface;
@@ -105,6 +151,8 @@ export interface Ctx {
 		payload: P,
 		opts: ScheduleOpts,
 	): Promise<void>;
+	/** Whether an event with this `search` is waiting to run (timers.ts). */
+	isScheduled(search: string): Promise<boolean>;
 	/** Docs pages, for answers that quote one (docsError) */
 	readonly docs: DocsLookup;
 	now(): number;
@@ -144,6 +192,11 @@ export interface Runtime {
 		data: unknown,
 		opts: ScheduleOpts,
 	): Promise<void>;
+	/**
+	 * Whether a stored event or one of this process's timers with this search is waiting
+	 * (another process's timers aren't seen).
+	 */
+	isScheduled(search: string): Promise<boolean>;
 	now(): number;
 }
 
@@ -173,6 +226,7 @@ export function makeCtx(
 		...(at.input && { input: at.input }),
 		schedule: (event, payload, opts) =>
 			schedule(runtime, at.guildId, event, payload, opts),
+		isScheduled: (search) => runtime.isScheduled(search),
 		docs: runtime.docs,
 		now: () => runtime.now(),
 	};

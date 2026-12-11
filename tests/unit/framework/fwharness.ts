@@ -53,6 +53,7 @@ export async function fwHarness(features: Feature[]) {
 		ownerIds: [],
 		usage: { invocation: () => {}, result: () => {} },
 		schedule: async () => {},
+		isScheduled: async () => false,
 		now: () => 0,
 	};
 	const fw = new Framework(features, runtime);
