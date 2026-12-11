@@ -140,7 +140,7 @@ describe("tickets", () => {
 		const header = await t.discord.waitForBotMessage(channel, {
 			after: start,
 		});
-		// header gets 🗑️ then the invitation emoji
+		// header gets the invitation emoji
 		await t.discord.waitForCall(
 			(c) =>
 				c.route.startsWith(
@@ -488,7 +488,7 @@ describe("tickets", () => {
 			`DELETE /channels/<channel:rank-requests>/messages/<id>/reactions/${encodeURIComponent("📬")}/<user:member>`,
 		);
 
-		// header message gets 🗑️ and the invitation emoji
+		// header message gets the invitation emoji (and a Close button)
 		const headerReacts = t.discord
 			.callsSince(
 				start,
@@ -498,7 +498,7 @@ describe("tickets", () => {
 						"PUT /channels/:channel_id/messages/:message_id/reactions/:emoji/@me",
 			)
 			.map((c) => c.params.emoji);
-		expect(headerReacts).toEqual(["🗑️", "📬"]);
+		expect(headerReacts).toEqual(["📬"]);
 	});
 
 	it("a second request while a ticket is open points at the existing ticket", async () => {
@@ -644,10 +644,13 @@ describe("tickets", () => {
 	it("transcripts: messages sent in a ticket are copied to the transcripts channel", async () => {
 		const s = setup();
 		await configure(s, `ip!ticket transcripts <#${s.transcripts.id}>`);
+		const opened = t.discord.mark();
 		const { channel, header } = await openTicket(s);
 		expect(t.discord.redact(header.body.content)).toBe(
 			"<@<user:member>>, Please describe your request.\n\nMessages sent in this channel will be logged and visible to moderators.",
 		);
+		// the header itself is copied first
+		await t.discord.waitForBotMessage(s.transcripts, { after: opened });
 		const start = t.discord.mark();
 		t.discord.userSends(channel, s.member, "my request");
 		const copy = await t.discord.waitForBotMessage(s.transcripts, {
@@ -792,7 +795,8 @@ describe("tickets", () => {
 						"PUT /channels/:channel_id/messages/:message_id/reactions/:emoji/@me",
 			)
 			.map((c) => c.params.emoji);
-		expect(headerReacts).toEqual(["🗑️", "📝", "📬"]);
+		// the header has buttons; 📝 on any message of the ticket still claims it
+		expect(headerReacts).toEqual(["📬"]);
 
 		// the creator can't assign their own ticket
 		let mark = t.discord.mark();

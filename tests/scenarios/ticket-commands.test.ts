@@ -172,6 +172,14 @@ describe("ticket commands", () => {
 		return t.discord.redact(all);
 	}
 
+	/** The custom_id of a button on a ticket's first message. */
+	function headerButton(channel: FakeChannel, n: number): string {
+		const rows = t.discord.botMessagesIn(channel)[0].components as {
+			components: { custom_id: string }[];
+		}[];
+		return rows[0].components[n].custom_id;
+	}
+
 	async function openTicket(s: Setup, user: FakeUser = s.member) {
 		const start = t.discord.mark();
 		t.discord.userReacts(s.invitation, user, "📬");
@@ -726,6 +734,105 @@ describe("ticket commands", () => {
 				[Date.now() - 1000, search],
 			);
 		});
+		await t.discord.waitForCall(
+			(c) =>
+				c.route === DELETE_CHANNEL &&
+				c.params.channel_id === channel.id,
+			{ after: start },
+		);
+	});
+
+	it("the header's Close button closes the ticket, with the 🗑️ checks", async () => {
+		const s = setup();
+		await configure(
+			s,
+			"ip!ticket creatorcanclose no",
+			"ip!ticket deletetime 5min",
+		);
+		const { channel, header } = await openTicket(s);
+		const closeId = headerButton(channel, 0);
+		const press = async (user: FakeUser) => {
+			const click = t.discord.clickButton(header, user, closeId);
+			return t.discord.redact(
+				await t.discord.waitForInteractionResponse(click),
+			);
+		};
+		// the creator, after writing in it
+		t.discord.userSends(channel, s.member, "hello");
+		await t.discord.waitForCall(
+			(c) =>
+				c.route === EDIT_CHANNEL && c.params.channel_id === channel.id,
+		);
+		await sleep(200);
+		expect((await press(s.member)).data).toMatchObject({
+			content:
+				"<:error:<id>> You cannot close your own ticket after sending messages in it.",
+			flags: 64,
+		});
+		// staff
+		const start = t.discord.mark();
+		expect(await press(s.owner)).toMatchObject({ type: 6 });
+		const notice = await t.discord.waitForBotMessage(channel, {
+			after: start,
+			match: /^Ticket closed/,
+		});
+		expect(t.discord.redact(notice.body.content)).toBe(
+			"Ticket closed by <@<user:owner>>. This channel will be deleted in 5 minutes.",
+		);
+		await sleep(300);
+		expect((await press(s.owner)).data).toMatchObject({
+			content: "<:error:<id>> This ticket is already closing.",
+		});
+	});
+
+	it("the header's Claim button (self-assign on): anyone but the creator", async () => {
+		const s = setup();
+		await configure(s);
+		const [row] = await t.bot.query<{ ticket: string }>(
+			"select ticket from guilds where id = ?",
+			[s.guild.id],
+		);
+		const ticket = JSON.parse(row.ticket);
+		ticket.main.enable_assignment = true;
+		await t.bot.query("update guilds set ticket = ? where id = ?", [
+			JSON.stringify(ticket),
+			s.guild.id,
+		]);
+		await t.bot.restart();
+		const helper = t.discord.makeUser("helper");
+		s.guild.addMember(helper);
+		const { channel, header } = await openTicket(s);
+		const claimId = headerButton(channel, 1);
+		let click = t.discord.clickButton(header, s.member, claimId);
+		expect(
+			t.discord.redact(await t.discord.waitForInteractionResponse(click))
+				.data,
+		).toMatchObject({
+			content: "<:error:<id>> You can't claim your own ticket.",
+			flags: 64,
+		});
+		const start = t.discord.mark();
+		click = t.discord.clickButton(header, helper, claimId);
+		expect(await t.discord.waitForInteractionResponse(click)).toMatchObject(
+			{ type: 6 },
+		);
+		const claimed = await t.discord.waitForBotMessage(channel, {
+			after: start,
+		});
+		expect(t.discord.redact(claimed.body)).toMatchObject({
+			content: "This ticket has been assigned to <@<user:helper>>.",
+			allowed_mentions: { users: ["<user:helper>"] },
+		});
+	});
+
+	it("a header button posted before a restart still works after it", async () => {
+		const s = setup();
+		await configure(s);
+		const { channel, header } = await openTicket(s);
+		const closeId = headerButton(channel, 0);
+		await t.bot.restart();
+		const start = t.discord.mark();
+		t.discord.clickButton(header, s.owner, closeId);
 		await t.discord.waitForCall(
 			(c) =>
 				c.route === DELETE_CHANNEL &&

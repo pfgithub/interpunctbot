@@ -70,6 +70,16 @@ export const ticketDelete = timedEvent<{ channel: string }>({
 });
 
 /**
+ * How a close went: closed (or closed again after its delete was lost), refused (the
+ * creator may not close it, `ticket creatorcanclose`), already closing, or the channel is
+ * gone.
+ */
+export type Closed = "closed" | "refused" | "closing" | "gone";
+
+export const CREATOR_CANT_CLOSE =
+	"You cannot close your own ticket after sending messages in it.";
+
+/**
  * Closes the ticket in `channelId` as `closer` (`roles`: theirs, for the creator check).
  * `inactivity`: closed by the autoclose, in the creator's name.
  */
@@ -78,11 +88,11 @@ export async function closeTicket(
 	channelId: string,
 	closer: { id: string; roles: readonly string[] },
 	inactivity = false,
-): Promise<void> {
-	if (closing.has(channelId)) return;
+): Promise<Closed> {
+	if (closing.has(channelId)) return "closing";
 	closing.add(channelId);
 	try {
-		await close(ctx, channelId, closer, inactivity);
+		return await close(ctx, channelId, closer, inactivity);
 	} catch (e) {
 		await ctx.discord
 			.send(
@@ -101,10 +111,10 @@ async function close(
 	channelId: string,
 	closer: { id: string; roles: readonly string[] },
 	inactivity: boolean,
-): Promise<void> {
+): Promise<Closed> {
 	const config = await ticketConfig(ctx.guild.id);
 	const channel = await ctx.discord.fetchChannel(channelId);
-	if (!channel) return;
+	if (!channel) return "gone";
 	const topic = channel.topic ?? "";
 	if (
 		config.main.creator_cannot_close &&
@@ -116,17 +126,8 @@ async function close(
 			closer.id,
 			closer.roles,
 		);
-		if (!(perms !== undefined && perms & P.ManageChannels)) {
-			await ctx.discord.send(
-				channelId,
-				message(
-					raw(
-						"You cannot close your own ticket after sending messages in it.",
-					),
-				),
-			);
-			return;
-		}
+		if (!(perms !== undefined && perms & P.ManageChannels))
+			return "refused";
 	}
 
 	const forInactivity = inactivity ? " for inactivity" : "";
@@ -146,10 +147,10 @@ async function close(
 	if (topic.startsWith("×") || (channel.name ?? "").startsWith("closing-")) {
 		// closing already: its delete is on the way, unless it was lost (a delete under a
 		// minute is a timer, gone after a restart), and then this closes it again
-		if (await ctx.isScheduled(deleteSearch(channelId))) return;
+		if (await ctx.isScheduled(deleteSearch(channelId))) return "closing";
 		await ctx.discord.send(channelId, notice);
 		await scheduleDelete();
-		return;
+		return "closed";
 	}
 
 	await ctx.discord.editChannel(
@@ -190,4 +191,5 @@ async function close(
 				log.debug("ticket: could not DM the creator", { err: e }),
 			);
 	}
+	return "closed";
 }

@@ -2,7 +2,8 @@
 // - a message in a channel of the ticket category is copied to the transcripts channel
 //   (the bot's own too); the creator's first message marks the ticket active (topic ~ → +)
 //   and sends the staff ping;
-// - 🗑️ on a message in a ticket closes it, 📝 claims it (self-assign);
+// - 🗑️ on a message in a ticket closes it, 📝 claims it (self-assign): the reactions on
+//   tickets opened before the buttons (controls.ts), which work on any ticket;
 // - any reaction on the invitation message opens a ticket for whoever reacted.
 
 import type * as d from "discord-api-types/v10";
@@ -20,9 +21,10 @@ import {
 	type Upload,
 } from "../../framework";
 
-import { closeTicket, topicOwner } from "./close";
+import { CREATOR_CANT_CLOSE, closeTicket, topicOwner } from "./close";
+import { claimTicket } from "./controls";
 import { createTicket } from "./create";
-import { storedText, ticketMessage } from "./messages";
+import { storedText } from "./messages";
 import { ticketConfig } from "./storage";
 
 /** A received embed as the framework sends one: its text as it was (no escaping). */
@@ -154,25 +156,22 @@ export async function onTicketReaction(
 			name !== "ticket-" + r.user_id &&
 			!name.startsWith("closing-")
 		) {
-			const { content, allowed } = ticketMessage(
-				config,
-				"selfassign",
-				user,
-			);
-			await ctx.discord.send(
-				r.channel_id,
-				message(storedText(content, allowed)),
-			);
+			await claimTicket(ctx, r.channel_id, config, user);
 			return true;
 		}
 		if (
 			r.emoji.name === "🗑️" &&
 			(name.startsWith("ticket-") || name.startsWith("closing-"))
 		) {
-			await closeTicket(ctx, r.channel_id, {
+			const closed = await closeTicket(ctx, r.channel_id, {
 				id: r.user_id,
 				roles: r.member?.roles ?? [],
 			});
+			if (closed === "refused")
+				await ctx.discord.send(
+					r.channel_id,
+					message(raw(CREATOR_CANT_CLOSE)),
+				);
 			return true;
 		}
 	}

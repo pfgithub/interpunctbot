@@ -213,8 +213,13 @@ describe("ticket creation: the CREATETICKET button", () => {
 				roles: [],
 			},
 		});
-		// 🗑️ then the button's emoji, all before the answer
-		expect(reactionsOn(start, channel)).toEqual(["🗑️", "📬"]);
+		// the Close button, then the button's emoji as a reaction, all before the answer
+		expect(
+			header.body.components[0].components.map(
+				(b: { label: string; style: number }) => [b.label, b.style],
+			),
+		).toEqual([["Close", 4]]);
+		expect(reactionsOn(start, channel)).toEqual(["📬"]);
 		// nothing else: no staff ping until the creator writes
 		expect(
 			t.discord
@@ -225,12 +230,11 @@ describe("ticket creation: the CREATETICKET button", () => {
 			CREATE_CHANNEL,
 			POST_MSG,
 			PUT_REACTION,
-			PUT_REACTION,
 			"PATCH /webhooks/:app/:token/messages/@original",
 		]);
 	});
 
-	it("with assignment on, the header gets 🗑️, 📝 and 📬", async () => {
+	it("with assignment on, the header has Close and Claim buttons, and 📬", async () => {
 		const s = await setup({
 			ticket: (ids) => ({
 				main: {
@@ -241,7 +245,17 @@ describe("ticket creation: the CREATETICKET button", () => {
 			}),
 		});
 		const { start } = await press(s);
-		expect(reactionsOn(start, ticketOf(s))).toEqual(["🗑️", "📝", "📬"]);
+		const channel = ticketOf(s);
+		const [header] = t.discord.callsSince(
+			start,
+			(c) => c.route === POST_MSG && c.params.channel_id === channel.id,
+		);
+		expect(
+			header.body.components[0].components.map(
+				(b: { label: string }) => b.label,
+			),
+		).toEqual(["Close", "Claim"]);
+		expect(reactionsOn(start, channel)).toEqual(["📬"]);
 	});
 
 	it("anyone can press it; the presser's permissions aren't checked", async () => {

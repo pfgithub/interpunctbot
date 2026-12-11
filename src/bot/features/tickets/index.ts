@@ -8,6 +8,7 @@ import { autoclose } from "./autoclose";
 import { createTicketButtonCommand } from "./button";
 import * as settings from "./commands";
 import { ticketDelete } from "./close";
+import { claimButton, closeButton } from "./controls";
 import { createTicketButton } from "./create";
 import { disableCommand, disableElements } from "./disable";
 import { docsPages } from "./docs";
@@ -39,7 +40,7 @@ export const tickets: Feature = {
 	],
 	slashGroups: [slashGroup("ticket", "Configure tickets")],
 	elements: disableElements,
-	routes: [createTicketButton],
+	routes: [createTicketButton, closeButton, claimButton],
 	timedEvents: [autoclose, ticketDelete],
 	docsPages,
 	events: {

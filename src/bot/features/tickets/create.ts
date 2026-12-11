@@ -1,6 +1,6 @@
 // Opening a ticket: a channel in the ticket category that only the creator and whoever
-// the category lets in can see, with the welcome message, its reactions (🗑️ closes, 📝
-// assigns, the emoji the ticket was asked for with) and the autoclose. The CREATETICKET
+// the category lets in can see, with the welcome message, its buttons (Close, and Claim
+// with self-assign on), the emoji the ticket was asked for with, and the autoclose. The CREATETICKET
 // button (posted by `ip!createticketbtn`) opens one here; so does a reaction on the
 // invitation message (hooks.ts).
 
@@ -10,6 +10,7 @@ import { countEvent } from "../../../usage";
 import { defer, fail, message, raw, reply, route } from "../../framework";
 import { autoclose, autocloseSearch } from "./autoclose";
 import type { TicketCtx } from "./close";
+import { controlsRow } from "./controls";
 import { logNotice } from "./logs";
 import { storedText, ticketMessage, welcomeMessage } from "./messages";
 import { ticketConfig } from "./storage";
@@ -134,7 +135,7 @@ async function openTicket(
 	countEvent("ticket", "opened", guildId);
 	const header = await ctx.discord.send(
 		channel.id,
-		message(welcomeMessage(config, creator)),
+		message(welcomeMessage(config, creator), [controlsRow(config)]),
 	);
 	const after = config.main.autoclose;
 	if (after)
@@ -144,12 +145,8 @@ async function openTicket(
 			{ in: after, search: autocloseSearch(channel.id) },
 		);
 	await Promise.all([
-		(async () => {
-			await ctx.discord.react(channel.id, header.id, "🗑️");
-			if (config.main.enable_assignment)
-				await ctx.discord.react(channel.id, header.id, "📝");
-			await ctx.discord.react(channel.id, header.id, emoji);
-		})(),
+		// the emoji the ticket was asked for with
+		ctx.discord.react(channel.id, header.id, emoji),
 		logNotice(ctx, config, creator.id, "Created ticket", "green"),
 	]);
 	return { channel: channel.id };
