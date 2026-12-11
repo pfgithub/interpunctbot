@@ -26,7 +26,7 @@ Pins first (`d8682b2`, `506173b`, `c5e1b72`, `1f80ff6`), then three framework co
 - **Framework interaction JSON** for `/test`, `/diagnose`: explicit `allowed_mentions` lists, `components: []`, no `"flags": 0`.
 - **emoji unrestrict parses like every command**: missing/unknown emoji, unknown role and duplicate role names give the usual usage-and-error reply instead of unrestrict's own texts (one said "Could not find emoji with the ID ." with an empty id).
 - **Guild-only commands in DMs** (emoji, wr, leaderboard, pb, speedrun rules) answer "This command cannot be used in a PM", not the longer PM error.
-- **emoji audit log reason** is `@<user id>` instead of `@<display name>` (no member fetch).
+- The emoji audit log reason stays `@<display name>`: the review (`263a969`) put back main's behaviour with `ctx.user.displayName` from the message, no fetch.
 - **/diagnose** names `/ticket diagnose` as text instead of a mention with one bot's hard-coded command id.
 - **ip!restart** edits its "Restarting..." message instead of sending a new one and deleting the old (part of the fix below).
 - **Docs** (`510010b`): every G11 entry of `plans/docs-content.md`: command texts, usage, argument descriptions, examples, common problems; the `/about`, `/help/emoji`, `/help/log`, `/help/speedrun` and all `/arg` pages and error overviews. The `/arg` overviews are quoted in every argument error, so expected texts changed in other groups' tests (dispatcher, framework, message-tools, settings, welcome-goodbye): docs text only.
@@ -45,8 +45,8 @@ After merging main with G7, `emoji restrict` takes G7's `arg.role({ fuzzy: true 
 
 - `Feature.docsPages` (web and error pages) registered with the old docs; duplicates refused.
 - `ctx.docs`: `page`, `body`, `commandPath` (framework and old-router names), `toDiscord`. G7 added `ctx.docs` too (`page`/`toDiscord`, for `docsError`); the merge of main made it one field with all four methods, and `testCtx({ docs })` takes a `DocsLookup` (G7's form).
-- `Msg.embeds` (Discord's embed JSON). Minimal, for B4 to absorb (orchestrator's B4 note); the only place G11 needs a message shape Msg didn't have.
-- `arg.number`, `arg.emoji`; GuildState keeps custom emoji ids per guild (`hasEmoji`) and exposes `shardOf`.
+- Speedrun's embeds use B4's `embed()` (merged after B4; title and description `raw()`, byte-identical). G11's interim `Msg.embeds` was dropped in that merge.
+- `arg.emoji` (`arg.number` is G8's, merged; G11's copy was the same parsing and was dropped); GuildState keeps custom emoji ids per guild (`hasEmoji`) and exposes `shardOf`.
 - Facade: `typing`, `emoji`, `setEmojiRoles`. A text command's `defer` shows typing.
 - Cherry-picked G7's `bd09df9` (exports `roleDisplay`, `escapeLikeOldRouter`) so both branches carry the same change.
 
@@ -76,3 +76,9 @@ After merging main with G7, `emoji restrict` takes G7's `arg.role({ fuzzy: true 
 ## Checks
 
 At every commit: `npm test`, `npm run lint`, `npm run knip`, `npm run format:check` (one commit was folded into the next before pushing because it didn't type-check alone; `data-deletion` failed once under load and passed on rerun, a known flake). After merging `main` at `5df5280` (B3, B2.2): 632 tests on SQLite and on Postgres 16. After merging `main` at `5c7c06d` (G7, F1): 661 tests (1 skipped) on SQLite, 662 on Postgres 16. Final, after merging `main` at `c029639` (vote deleted): 656 tests (1 skipped) on SQLite; that merge changed only texts (vote out of the help overview) and the registration snapshot (local server, `TEST_PG_URL`, with `INTERPUNCT_CACHE_SWEEP_S=1 INTERPUNCT_CACHE_ACTIVE_S=1` as CI).
+
+### Reconcile with B4, G8 and the review (`9f8c3c4`)
+
+Merged `claude/cleanup-G11-review` (`6bc6168`: the audit-log display name, and G8's alias-aware `commandDocsPath` for `{CmdSummary|…}` and the website) and `main` (B4, G8). Speedrun on B4's `embed()`, one `arg.number` (G8's), the facade/`testCtx`/`text.ts` as a union, `ctx.docs.commandPath` is main's `commandDocsPath`. Checks at `9f8c3c4`: `npm test` 733 passed + 1 skipped on SQLite, 734 on Postgres 16; lint, knip, format:check; `npm run website:build` (248 pages, links OK).
+
+`plans/framework.md` on main has three lines starting with `\0SPLIT\0` or `\uFFFDSPLIT\uFFFD` (around §2.4, §2.7): left as main has them, for whoever wrote them.
