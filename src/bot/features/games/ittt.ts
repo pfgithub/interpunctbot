@@ -158,7 +158,7 @@ function build(state: ITTTState): DeclarativeBoard<ITTTState> {
 			state.over.reason +
 			"). Players: X: <@" +
 			state.players.X +
-			">, Y: <@" +
+			">, O: <@" +
 			state.players.O +
 			">"
 		: "<@" + state.players[state.turn] + ">'s turn (" + state.turn + ")";

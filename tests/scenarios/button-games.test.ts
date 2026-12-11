@@ -577,7 +577,7 @@ describe("button games", () => {
 	});
 
 	describe("infinite tic tac toe: the end", () => {
-		it("KNOWN BUG: the game-over line calls the O player Y", async () => {
+		it("the game-over line names the X and O players", async () => {
 			const s = setup();
 			const g = await command(s.general, s.alice, "ip!infinitetictactoe");
 			const joined = await click(
@@ -601,7 +601,7 @@ describe("button games", () => {
 				content = t.discord.redact(r.data.content);
 			}
 			expect(content.split("\n")[0]).toMatchInlineSnapshot(
-				`"Winner: <@<user:alice>> (three in a row). Players: X: <@<user:alice>>, Y: <@<user:bob>>"`,
+				`"Winner: <@<user:alice>> (three in a row). Players: X: <@<user:alice>>, O: <@<user:bob>>"`,
 			);
 		});
 	});
