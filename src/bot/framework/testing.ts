@@ -3,9 +3,10 @@
 
 import { GuildState } from "../../transport/guilds";
 import type { Core } from "../../transport/core";
-import type { Ctx, GuildSettings, Surface } from "./context";
+import type { Ctx, DocsLookup, GuildSettings, Surface } from "./context";
 import type { ElementStore } from "./elements";
 import type { Msg } from "./message";
+import { ownGet } from "../../safekeys";
 
 /** A GuildState fed with a READY for `botId` and one GUILD_CREATE per payload. */
 export function fakeGuildState(botId: string, guilds: unknown[]): GuildState {
@@ -40,6 +41,16 @@ export function testCtx(
 		guilds?: GuildState;
 		settings?: Partial<GuildSettings>;
 		elements?: ElementStore;
+		/** docs pages by path: body, and the usage and description summaries */
+		docs?: {
+			[path: string]: {
+				body: string;
+				usage?: string;
+				description?: string;
+			};
+		};
+		/** text command name → its help page */
+		commands?: { [name: string]: string };
 		now?: number;
 	} = {},
 ): TestCtx {
@@ -75,8 +86,30 @@ export function testCtx(
 					throw new Error("testCtx: pass `elements` to use elements");
 				},
 			}),
+		docs: docsLookup(opts.docs ?? {}, opts.commands ?? {}),
 		now: () => opts.now ?? 0,
 		sent,
 		reactions,
+	};
+}
+
+/** Docs from a table of pages; DG markup is shown as it is. */
+function docsLookup(
+	pages: {
+		[path: string]: { body: string; usage?: string; description?: string };
+	},
+	commands: { [name: string]: string },
+): DocsLookup {
+	const get = (path: string) => ownGet(pages, path);
+	return {
+		page(path) {
+			const p = get(path);
+			return (
+				p && { usage: p.usage ?? "", description: p.description ?? "" }
+			);
+		},
+		body: (path) => get(path)?.body,
+		commandPath: (name) => ownGet(commands, name),
+		toDiscord: (dg) => dg,
 	};
 }

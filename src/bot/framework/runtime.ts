@@ -10,6 +10,8 @@ import { globalKnex } from "../../db";
 import { reportError } from "../../fancy/lib/report_error";
 import type Info from "../../Info";
 import {
+	addDocsWebPage,
+	addErrorDocsPage,
 	addHelpDocsPage,
 	globalCommandHelp,
 	globalCommandNS,
@@ -56,6 +58,13 @@ const runtime: Runtime = {
 			const page = ownGet(globalDocs, path);
 			return page && page.summaries;
 		},
+		body: (path) => ownGet(globalDocs, path)?.body,
+		commandPath(name) {
+			const cmd = framework.registry.text.get(name);
+			return cmd
+				? docsPath(cmd)
+				: ownGet(globalCommandNS, name)?.docsPath;
+		},
 		toDiscord(dg, { slash, prefix }) {
 			// the DG renderer reads only these from an Info
 			const info = {
@@ -74,7 +83,12 @@ const runtime: Runtime = {
 
 export const framework = new Framework(features, runtime);
 
-// help pages, the website's command pages and the slash forms shown in help
+// pages that aren't commands', then help pages, the website's command pages and the slash
+// forms shown in help
+for (const page of framework.registry.docsPages.values()) {
+	if ("error" in page) addErrorDocsPage(page.path, page.error);
+	else addDocsWebPage(page.path, page.title, page.summary, page.body);
+}
 for (const cmd of new Set([
 	...framework.registry.text.values(),
 	...framework.registry.slash.values(),

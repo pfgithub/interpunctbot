@@ -1,10 +1,22 @@
-// A feature is everything one part of the bot adds: commands, persistent elements and
-// stateless routes. The registry indexes the list of features (src/bot/features/index.ts)
+// A feature is everything one part of the bot adds: commands, persistent elements,
+// stateless routes and docs pages that aren't a command's. The registry indexes the list of features (src/bot/features/index.ts)
 // for dispatch and refuses duplicates when the bot starts.
 
 import type { Command, SlashGroup } from "./command";
 import type { AnyElement } from "./elements";
 import type { AnyRoute } from "./routes";
+
+/**
+ * A docs page that isn't a command's (DG markup until Phase 5): a guide or topic page, or
+ * an error page whose overview is what the bot replies with (NewRouter.ts addDocsWebPage,
+ * addErrorDocsPage). Shown by help, on the website and in argument errors.
+ */
+export type DocsPage =
+	| { path: string; title: string; summary: string; body: string }
+	| {
+			path: string;
+			error: { overview: string; detail: string; mainPath: string };
+	  };
 
 export type Feature = {
 	name: string;
@@ -13,6 +25,7 @@ export type Feature = {
 	slashGroups?: SlashGroup[];
 	elements?: AnyElement[];
 	routes?: AnyRoute[];
+	docsPages?: DocsPage[];
 };
 
 /** The element custom_id prefix (elements.ts); no route may take it. */
@@ -31,6 +44,8 @@ export class Registry {
 	readonly slashGroups = new Map<string, string>();
 	readonly elements = new Map<string, AnyElement>();
 	readonly routes = new Map<string, AnyRoute>();
+	/** docs path → page */
+	readonly docsPages = new Map<string, DocsPage>();
 
 	constructor(features: readonly Feature[]) {
 		for (const f of features) {
@@ -54,6 +69,8 @@ export class Registry {
 					throw new Error(`the route prefix ${r.prefix} is taken`);
 				add(this.routes, r.prefix, r, "routes");
 			}
+			for (const p of f.docsPages ?? [])
+				add(this.docsPages, p.path, p, "docs pages");
 		}
 		for (const path of this.slash.keys()) {
 			const words = path.split(" ");

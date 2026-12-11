@@ -56,12 +56,19 @@ export interface Ctx {
 	readonly discord: DiscordFacade;
 	/** Persistent elements' storage, used by `element.create`. */
 	readonly elements: ElementStore;
+	/** The docs pages, for help. */
+	readonly docs: DocsLookup;
 	now(): number;
 }
 
-/** Docs pages (DG markup until Phase 5), for argument errors. */
+/** Docs pages (DG markup until Phase 5), for argument errors and help. */
 export interface DocsLookup {
+	/** a page's summaries */
 	page(path: string): { usage: string; description: string } | undefined;
+	/** a page's whole text */
+	body(path: string): string | undefined;
+	/** the help page of a text command (framework or old router) by any of its names */
+	commandPath(name: string): string | undefined;
 	toDiscord(dg: string, opts: { slash: boolean; prefix: string }): string;
 }
 
@@ -110,6 +117,7 @@ export function makeCtx(
 		guilds: runtime.guilds,
 		discord: runtime.discord,
 		elements: runtime.elements,
+		docs: runtime.docs,
 		now: () => runtime.now(),
 	};
 }

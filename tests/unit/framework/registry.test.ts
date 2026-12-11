@@ -108,6 +108,28 @@ describe("commands", () => {
 			/taken/,
 		);
 	});
+
+	it("indexes docs pages by path and refuses two at one path", () => {
+		const page = { path: "/help/x", title: "X", summary: "X.", body: "x" };
+		const error = {
+			path: "/errors/x",
+			error: { overview: "No.", detail: "", mainPath: "/help/x" },
+		};
+		const registry = new Registry([
+			{ name: "f", docsPages: [page, error] },
+		]);
+		expect([...registry.docsPages.keys()]).toEqual([
+			"/help/x",
+			"/errors/x",
+		]);
+		expect(
+			() =>
+				new Registry([
+					{ name: "f", docsPages: [page] },
+					{ name: "g", docsPages: [{ ...page, title: "Y" }] },
+				]),
+		).toThrow(/two docs pages named "\/help\/x"/);
+	});
 });
 
 describe("text names next to the old router's", () => {
