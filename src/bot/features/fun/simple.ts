@@ -15,6 +15,7 @@ import {
 	type Ctx,
 	type Requires,
 } from "../../framework";
+import { displayName } from "./names";
 
 const fun: Requires = { fun: true };
 
@@ -111,18 +112,6 @@ const bubblewrap = command({
 		return reply(raw("​\n" + rows.join("\n")));
 	},
 });
-
-/** The name the server shows for someone: their nickname, display name or username. */
-async function displayName(
-	ctx: Ctx,
-	guildId: string,
-	userId: string,
-): Promise<string> {
-	const member = await ctx.discord.member(guildId, userId);
-	if (member)
-		return member.nick ?? member.user.globalName ?? member.user.username;
-	return (await ctx.discord.user(userId))?.username ?? "";
-}
 
 const award = command({
 	name: "award",
