@@ -220,6 +220,9 @@ class TextReplies {
 				return await this.send(await handlerResponse(r.later));
 			case "none":
 				return; // the command's effects were its answer
+			case "answerFirst":
+				await this.send(r.answer);
+				return await r.rest();
 			case "update":
 			case "modal":
 				throw new Error(`a text command can't answer with "${r.kind}"`);

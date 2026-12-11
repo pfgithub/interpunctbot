@@ -37,7 +37,13 @@ export type Response =
 	  }
 	/** acknowledge a button press without answering; a text command doesn't reply */
 	| { kind: "none" }
-	| { kind: "error"; error: UserError };
+	| { kind: "error"; error: UserError }
+	/**
+	 * send `answer` now, then do `rest` (work the user shouldn't wait for, like a game
+	 * played in the channel after /play is answered); an error in `rest` is answered and
+	 * reported as one in the handler would be
+	 */
+	| { kind: "answerFirst"; answer: Response; rest: () => Promise<void> };
 
 export function reply(
 	content: View | Text | string,
@@ -70,6 +76,13 @@ export function defer(
 }
 
 export const none: Response = { kind: "none" };
+
+export function answerFirst(
+	answer: Response,
+	rest: () => Promise<void>,
+): Response {
+	return { kind: "answerFirst", answer, rest };
+}
 
 export function fail(
 	text: string | Text,

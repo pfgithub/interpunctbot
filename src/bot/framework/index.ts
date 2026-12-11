@@ -63,7 +63,15 @@ export {
 export type { ChoiceOption, ModalInput, ModalItem } from "./modal";
 export { roleDisplay } from "./requires";
 export type { Requires } from "./requires";
-export { defer, fail, none, openModal, reply, update } from "./response";
+export {
+	answerFirst,
+	defer,
+	fail,
+	none,
+	openModal,
+	reply,
+	update,
+} from "./response";
 export type { Response } from "./response";
 export type { View } from "./view";
 export { elementRoute, route } from "./routes";

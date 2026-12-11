@@ -500,6 +500,9 @@ async function sendResponse(
 		case "none":
 			if (!onMessage) throw new Error("none: only for buttons");
 			return await responder.sendRaw({ type: T.DeferredMessageUpdate });
+		case "answerFirst":
+			await sendResponse(responder, r.answer, style, surface, i);
+			return await r.rest();
 		case "error":
 			return await responder.sendRaw({
 				type: T.ChannelMessageWithSource,

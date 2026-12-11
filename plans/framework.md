@@ -380,6 +380,7 @@ type Response =
 ```
 
 - `later`, not `then`: a value with a `then` method is a thenable, and `await`ing it would call it.
+- `answerFirst(answer, rest)` (B2.3): sends `answer`, then runs `rest`, work the user shouldn't wait for (`/play trivia` answers ✓ and the game is played in the channel, as the old slash bridge answered ✓ before the game). An error in `rest` is reported and answered like one in the handler (an interaction gets the internal-error followup).
 - Each response is sent per surface: slash/component → interaction callback through `InteractionHelper` (one ack, auto-defer after ~2 s, visibility swap after a defer, followups after the first answer); text → a channel message in today's reply style (author mention prefix, ❌ reaction on the user's message and a ping when `shouldAlert`, emoji fallback without Use External Emojis, the guild's `commandErrors` setting; `Info.ts:417-580`). `visibility: "private"` on text is a normal reply. `update`, `modal` and `none` on text are programming errors.
 - **Messages** (`message.ts`): `md` tagged template escapes interpolated strings by default; `raw(text)` for trusted markdown; `mention({user | role, ping})` decides `allowed_mentions`; nothing pings unless asked (review #9). No `u()`.
 - **Effects beyond the response** go through `ctx` (2.7) and are awaited in `run`: messages to other channels, DB writes, timers. This is the "await-style effect runner" option from the review: one style everywhere, no continuations.
