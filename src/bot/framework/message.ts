@@ -178,6 +178,8 @@ export function channelSelect<M = never>(
 
 type ModalField = {
 	label: string;
+	/** the text input's custom_id (default `f<index>`); submits are read in field order */
+	key?: string;
 	style?: "short" | "paragraph";
 	value?: string;
 	placeholder?: string;
@@ -502,7 +504,7 @@ export function wireModal(m: Modal): d.APIModalInteractionResponseCallbackData {
 			components: [
 				{
 					type: d.ComponentType.TextInput,
-					custom_id: "f" + i,
+					custom_id: checkCustomId(f.key ?? "f" + i),
 					label: f.label,
 					style:
 						f.style === "paragraph"
