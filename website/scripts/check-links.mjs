@@ -93,9 +93,7 @@ const hiddenPages = JSON.parse(
 const stripComments = (s) =>
 	s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
 const sources = [
-	...walk(path.join(repo, "src")).filter(
-		(f) => /\.ts$/.test(f) && !f.includes(`${path.sep}docs${path.sep}`),
-	),
+	...walk(path.join(repo, "src")).filter((f) => /\.ts$/.test(f)),
 	path.join(repo, "index.ts"),
 ];
 // docs-path-shaped strings that aren't links, or known gaps outside the docs work (none now)
