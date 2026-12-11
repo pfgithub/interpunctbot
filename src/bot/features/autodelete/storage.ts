@@ -17,8 +17,13 @@ export async function addRule(
 ): Promise<{ id: number } | { limit: number }> {
 	const db = new Database(guildId);
 	const limit = await db.getAutodeleteLimit();
-	if ((await db.getAutodelete()).rules.length >= limit) return { limit };
-	return { id: await db.addAutodelete(rule) };
+	// checked in the same transaction as the write, so two adds at once can't pass the limit
+	return await db.updateAutodelete((field) => {
+		if (field.rules.length >= limit) return { limit };
+		const id = field.nextID++;
+		field.rules.push({ ...rule, id });
+		return { id };
+	});
 }
 
 /** false if there was no such rule */

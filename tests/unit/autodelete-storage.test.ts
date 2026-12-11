@@ -28,6 +28,7 @@ const config = PG_URL
 		};
 
 let Database: typeof DatabaseT;
+let addRule: typeof import("../../src/bot/features/autodelete/storage").addRule;
 let knex: KnexT;
 
 beforeAll(async () => {
@@ -47,6 +48,7 @@ beforeAll(async () => {
 	process.env.INTERPUNCT_CONFIG_DIR = dir;
 	process.env.NODE_ENV = "test";
 	Database = (await import("../../src/Database")).default;
+	({ addRule } = await import("../../src/bot/features/autodelete/storage"));
 });
 
 afterAll(async () => {
@@ -103,5 +105,22 @@ describe("autodelete rules", () => {
 		expect(await stored(guild)).toEqual(expected);
 		// and what the process reads next (its cache)
 		expect(await new Database(guild).getAutodelete()).toEqual(expected);
+	});
+
+	it("two rules added at once can't pass the server's limit", async () => {
+		const guild = "400000000000000002";
+		await knex("guilds").insert({
+			id: guild,
+			prefix: "ip!",
+			autodelete_limit: 2,
+		});
+		await addRule(guild, { type: "prefix", prefix: "a", duration: 1 });
+		const results = await Promise.all(
+			["b", "c"].map((prefix) =>
+				addRule(guild, { type: "prefix", prefix, duration: 1 }),
+			),
+		);
+		expect(results).toEqual([{ id: 2 }, { limit: 2 }]);
+		expect((await stored(guild)).rules).toHaveLength(2);
 	});
 });
