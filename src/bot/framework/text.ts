@@ -208,10 +208,16 @@ class TextReplies {
 
 	async send(r: Response): Promise<void> {
 		switch (r.kind) {
-			case "reply":
-				return r.tone
+			case "reply": {
+				const id = r.tone
 					? await this.marked(r.tone, r.message)
 					: await this.reply("", r.message);
+				await r.onSent?.({
+					channelId: this.msg.channelId,
+					messageId: id,
+				});
+				return;
+			}
 			case "error":
 				return await this.error(r.error.text);
 			case "defer":
@@ -226,8 +232,9 @@ class TextReplies {
 	/**
 	 * Info.reply: `<@author>, <marker> text`, split at newlines when it's too long. A layout
 	 * gets the same prefix in its first text block and isn't split (its text is limited).
+	 * Returns the (first) message's id.
 	 */
-	private async reply(marker: string, m: View): Promise<void> {
+	private async reply(marker: string, m: View): Promise<string> {
 		const alert = this.msg.shouldAlert();
 		if (isLayout(m)) {
 			const prefix = new Text(`<@${this.msg.authorId}>, ${marker} `, {
@@ -235,11 +242,11 @@ class TextReplies {
 				roles: [],
 				everyone: false,
 			});
-			await this.runtime.discord.send(
+			const sent = await this.runtime.discord.send(
 				this.msg.channelId,
 				prefixView(m, prefix),
 			);
-			return;
+			return sent.id;
 		}
 		const text = m.text ?? new Text("");
 		const pings = {
@@ -251,14 +258,18 @@ class TextReplies {
 		const parts = splitAtNewlines(
 			`<@${this.msg.authorId}>, ${marker} ${text.markdown}`,
 		);
-		for (const [i, part] of parts.entries())
+		let first: string | undefined;
+		for (const [i, part] of parts.entries()) {
 			// embeds, files and the rest go with the first part
-			await this.runtime.discord.send(
+			const sent = await this.runtime.discord.send(
 				this.msg.channelId,
 				i === 0
 					? { ...m, text: new Text(part, pings) }
 					: { text: new Text(part, pings), silent: m.silent },
 			);
+			first ??= sent.id;
+		}
+		return first!;
 	}
 
 	/** Info.error: honours the guild's `commandErrors` setting; ❌ on the message when alerting. */
@@ -283,7 +294,10 @@ class TextReplies {
 	 * Info.success / warn / errorAlways: the marker's reaction on the user's message when
 	 * alerting, then the reply with the marker (its fallback without Use External Emojis).
 	 */
-	private async marked(marker: keyof typeof MARKERS, m: View): Promise<void> {
+	private async marked(
+		marker: keyof typeof MARKERS,
+		m: View,
+	): Promise<string> {
 		const [emoji, fallback] = MARKERS[marker];
 		if (this.msg.shouldAlert())
 			await this.runtime.discord
@@ -298,6 +312,6 @@ class TextReplies {
 		const externalEmoji =
 			perms === undefined ||
 			(perms & P.UseExternalEmojis) === P.UseExternalEmojis;
-		await this.reply(externalEmoji ? emoji : fallback, m);
+		return await this.reply(externalEmoji ? emoji : fallback, m);
 	}
 }

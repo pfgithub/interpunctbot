@@ -128,6 +128,11 @@ export type Msg<M = never> = {
 	poll?: Poll;
 	/** posted without notifying anyone (SUPPRESS_NOTIFICATIONS); pings are still shown */
 	silent?: boolean;
+	/**
+	 * a reply to this message of the same channel (Discord's message_reference; it fails if
+	 * the message is gone). Only for messages sent to a channel, not interaction answers.
+	 */
+	replyTo?: string;
 	/** a Layout (layout.ts) is not a Msg, though every Msg field is optional */
 	layout?: never;
 };
@@ -396,6 +401,7 @@ export type WireMessage = {
 	attachments?: { id: number; filename: string; description?: string }[];
 	poll?: d.RESTAPIPoll;
 	flags?: number;
+	message_reference?: { message_id: string; fail_if_not_exists: boolean };
 };
 
 /** The file name an upload is sent with (Discord's convention for spoilers). */
@@ -431,6 +437,11 @@ export function wireMessage(msg: Msg): WireMessage {
 	if (msg.files) json.attachments = wireAttachments(msg.files);
 	if (msg.poll) json.poll = wirePoll(msg.poll);
 	if (msg.silent) json.flags = d.MessageFlags.SuppressNotifications;
+	if (msg.replyTo)
+		json.message_reference = {
+			message_id: msg.replyTo,
+			fail_if_not_exists: true,
+		};
 	return json;
 }
 
