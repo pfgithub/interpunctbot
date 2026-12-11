@@ -226,9 +226,9 @@ describe("help", () => {
 		);
 	});
 
-	it("KNOWN BUG: the getting started page has the Get help heading twice", async () => {
+	it("the getting started page has one Get help heading", async () => {
 		const reply = await text(setup(), "ip!help start");
-		expect(reply.split("Get help")).toHaveLength(3);
+		expect(reply.split("Get help")).toHaveLength(2);
 	});
 
 	it("topic pages list their framework commands' summaries", async () => {
