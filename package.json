@@ -12,19 +12,19 @@
 	"license": "MIT",
 	"main": "built/index.js",
 	"scripts": {
-		"build": "node node_modules/typescript-7/bin/tsc",
-		"dev": "node node_modules/typescript-7/bin/tsc && bash scripts/dev.sh",
+		"build": "tsc",
+		"dev": "tsc && bash scripts/dev.sh",
 		"demo": "node --experimental-transform-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON demo/main.ts",
 		"test": "vitest run",
 		"coverage": "BOT_COVERAGE_DIR=coverage/bot vitest run --coverage && node tools/coverage-report/report.ts",
 		"lint": "npm run lint:eslint && npm run typecheck",
 		"lint:eslint": "eslint --max-warnings 0 index.ts bot.ts src tests tools demo",
-		"typecheck": "node node_modules/typescript-7/bin/tsc --noEmit -p . && node node_modules/typescript-7/bin/tsc -p tests && node node_modules/typescript-7/bin/tsc -p tools/coverage-report && node node_modules/typescript-7/bin/tsc -p demo",
+		"typecheck": "tsc --noEmit -p . && tsc -p tests && tsc -p tools/coverage-report && tsc -p demo",
 		"knip": "knip --include files,dependencies,unlisted,unresolved,binaries",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
 		"docs:examples": "DOCS_EXAMPLES_OUT=website/src/generated/examples.json vitest run tests/scenarios/docs-examples.test.ts",
-		"docs:gen": "node node_modules/typescript-7/bin/tsc && node built --gen-docs website",
+		"docs:gen": "tsc && node built --gen-docs website",
 		"website:build": "npm run docs:examples && npm run docs:gen && npm --prefix website ci && npm --prefix website run build && npm --prefix website run check-links"
 	},
 	"dependencies": {
@@ -55,7 +55,6 @@
 		"knip": "^6.55.0",
 		"prettier": "^3.10.2",
 		"typescript": "^5.9.3",
-		"typescript-7": "npm:typescript@^7.0.2",
 		"typescript-eslint": "^8.75.0",
 		"vitest": "^5.1.2",
 		"ws": "^8.23.2"

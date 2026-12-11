@@ -26,21 +26,14 @@ function git(repo: string, args: string[]): string {
 	}).trim();
 }
 
-/**
- * Run tsc for the checkout at `root` (with its own typescript): the compiler is the
- * `typescript-7` package where the checkout has one (`typescript` is then the 5.x JS API for
- * eslint), else `typescript`.
- */
+/** Run tsc for the checkout at `root` (with its own typescript). */
 export function build(root: string, log: (s: string) => void): void {
 	log(`building ${root}`);
-	const ts7 = path.join(root, "node_modules/typescript-7/bin/tsc");
-	const tsc = fs.existsSync(ts7)
-		? ts7
-		: path.join(root, "node_modules/typescript/bin/tsc");
-	execFileSync(process.execPath, [tsc, "-p", root], {
-		cwd: root,
-		stdio: "inherit",
-	});
+	execFileSync(
+		process.execPath,
+		[path.join(root, "node_modules/typescript/bin/tsc"), "-p", root],
+		{ cwd: root, stdio: "inherit" },
+	);
 }
 
 /**
