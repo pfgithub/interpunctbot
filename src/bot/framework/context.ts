@@ -96,6 +96,8 @@ export type CollectOpts<T> = {
 	/** instead of `time`: ends once nothing has arrived for this many ms */
 	idle?: number;
 	on: (event: T) => void | Promise<void>;
+	/** runs once when the collector has ended (by time or by hand); errors are reported */
+	end?: () => void | Promise<void>;
 };
 
 /**
@@ -236,23 +238,33 @@ export function collectFor(
 				report(e);
 			}
 		};
+	const withEnd = (c: Collector, end?: () => void | Promise<void>) => {
+		if (end) void c.done.then(() => safely(end)(undefined));
+		return c;
+	};
 	return {
 		reactions: (messageId, o) =>
-			runtime.collectors.collect({
-				guildId,
-				channelId,
-				messageId,
-				time: o.time,
-				idle: o.idle,
-				onReaction: safely(o.on),
-			}),
+			withEnd(
+				runtime.collectors.collect({
+					guildId,
+					channelId,
+					messageId,
+					time: o.time,
+					idle: o.idle,
+					onReaction: safely(o.on),
+				}),
+				o.end,
+			),
 		messages: (o) =>
-			runtime.collectors.collect({
-				guildId,
-				channelId,
-				time: o.time,
-				idle: o.idle,
-				onMessage: safely(o.on),
-			}),
+			withEnd(
+				runtime.collectors.collect({
+					guildId,
+					channelId,
+					time: o.time,
+					idle: o.idle,
+					onMessage: safely(o.on),
+				}),
+				o.end,
+			),
 	};
 }

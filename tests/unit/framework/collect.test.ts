@@ -73,4 +73,24 @@ describe("ctx.collect", () => {
 		await c.done;
 		expect(ctx.collectors.size).toBe(0);
 	});
+
+	it("`end` runs once the collector has ended; its errors are reported", async () => {
+		const ctx = testCtx();
+		const order: string[] = [];
+		const c = ctx.collect.messages({
+			on: () => void order.push("on"),
+			end: () => {
+				order.push("end");
+				throw new Error("end boom");
+			},
+		});
+		ctx.collectors.messageCreated(message("hi"));
+		c.end();
+		await c.done;
+		await new Promise((r) => setTimeout(r, 0));
+		expect(order).toEqual(["on", "end"]);
+		expect(ctx.collectErrors.map((e) => (e as Error).message)).toEqual([
+			"end boom",
+		]);
+	});
 });
