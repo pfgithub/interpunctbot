@@ -164,6 +164,7 @@ class TextReplies {
 			await this.runtime.discord.send(this.msg.channelId, {
 				text: new Text(part, pings),
 				rows: i === 0 ? m.rows : undefined,
+				embeds: i === 0 ? m.embeds : undefined,
 			});
 	}
 

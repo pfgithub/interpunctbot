@@ -113,10 +113,14 @@ export type Button<M> = {
 
 type Component<M> = Button<M>;
 
-/** A message: text and up to five rows of buttons. `M` is what an element's buttons carry. */
+/**
+ * A message: text, up to five rows of buttons and embeds. `M` is what an element's buttons
+ * carry. Embeds are Discord's JSON; their text is not escaped and they never ping.
+ */
 export type Msg<M = never> = {
 	text?: Text;
 	rows?: Component<M>[][];
+	embeds?: d.APIEmbed[];
 };
 
 export function message(
@@ -229,11 +233,12 @@ function wireComponent(
 	};
 }
 
-/** The message as Discord's JSON (content, allowed_mentions, components). */
+/** The message as Discord's JSON (content, allowed_mentions, components, embeds). */
 export function wireMessage(msg: Msg): {
 	content: string;
 	allowed_mentions: d.APIAllowedMentions;
 	components: d.APIActionRowComponent<d.APIComponentInMessageActionRow>[];
+	embeds?: d.APIEmbed[];
 } {
 	const text = msg.text ?? new Text("");
 	const rows = msg.rows ?? [];
@@ -250,6 +255,7 @@ export function wireMessage(msg: Msg): {
 			type: d.ComponentType.ActionRow,
 			components: row.map((c) => wireComponent(c, index++)),
 		})),
+		...(msg.embeds?.length ? { embeds: msg.embeds } : {}),
 	};
 }
 
