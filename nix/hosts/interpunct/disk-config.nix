@@ -9,14 +9,20 @@
     content = {
       type = "gpt";
       partitions = {
-        bios = { size = "1M"; type = "EF02"; };
+        bios = {
+          size = "1M";
+          type = "EF02";
+        };
         ESP = {
           size = "512M";
           type = "EF00";
           content = {
             type = "filesystem";
             format = "vfat";
-            extraArgs = [ "-n" "ESP" ];
+            extraArgs = [
+              "-n"
+              "ESP"
+            ];
             mountpoint = "/boot";
             mountOptions = [ "umask=0077" ];
           };
@@ -26,7 +32,10 @@
           content = {
             type = "filesystem";
             format = "ext4";
-            extraArgs = [ "-L" "nixos" ];
+            extraArgs = [
+              "-L"
+              "nixos"
+            ];
             mountpoint = "/";
           };
         };

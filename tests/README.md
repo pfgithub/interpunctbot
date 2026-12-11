@@ -128,3 +128,17 @@ that read the database directly must not assume one dialect: read JSON columns
 with `dbJson()` from `tests/harness/bot.ts` (SQLite returns text, `pg` returns
 the parsed value), compare booleans with `Boolean(…)` (SQLite returns `0`/`1`),
 and double-quote camelCase column names (`"searchablePastebins"`).
+
+## Coverage
+
+```
+npm run coverage
+```
+
+runs the whole suite with coverage of both the code the tests import directly (vitest's v8
+provider) and the bot and edge processes they start: `tests/harness/bot.ts` gives those
+`NODE_V8_COVERAGE` when `BOT_COVERAGE_DIR` is set and keeps the part about `built/` when the
+bot stops. `tools/coverage-report/report.ts` maps that back to the TypeScript through tsc's inline
+source maps, merges the two, and writes `coverage/index.html` and `coverage/summary.md` (lines
+covered per file under `src/`, worst first). Files nothing loaded count as uncovered. A bot
+killed with SIGKILL writes no coverage, and plain `npm test` doesn't collect any.

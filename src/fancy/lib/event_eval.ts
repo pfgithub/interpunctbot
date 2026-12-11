@@ -20,12 +20,9 @@ export type EventContent =
 export async function callEventInternal(
 	event: TimedEventExclSearch,
 ): Promise<void> {
-	// console.log("[EEat2] Evaluating event", event);
 	const { content } = event;
 	if (content.kind === "send_pm") {
-		// have to make a dm channel to use the api directly
-		// ah: we call '/users/@me/channels' https://discord.com/developers/docs/resources/user#create-dm
-		// that returns an object that it makes sense to cache
+		// discord.js opens (and caches) the DM channel: POST /users/@me/channels
 		const user = await client.users.fetch(content.user_id);
 		await user.send({
 			content: content.message,

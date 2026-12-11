@@ -1,9 +1,3 @@
-/*
-
-await db.getPrefix(guild.id, prefix)
-
-*/
-
 import { globalKnex } from "./db";
 import { nullProto } from "./safekeys";
 import { logError } from "..";
@@ -121,12 +115,13 @@ const cache: Map<string, GuildData> = new Map();
 /** guild id → its row being loaded (getOrLoadData) */
 const loading = new Map<string, Promise<Fields>>();
 
-const shouldCache: { [ey: string]: boolean | undefined } = {
+/** Fields kept in the process-wide cache once read; the others come from the row each instance loads. */
+const shouldCache: { [field: string]: boolean | undefined } = {
 	prefix: true,
 	logging: true,
 	rankmojiChannel: true,
 	autodelete: true,
-	quickrank: true, // why can't we just cache everything for now
+	quickrank: true,
 	managebotrole: true,
 	channeloptions: true,
 	ticket: true,
@@ -136,9 +131,8 @@ export function tryParse<T>(json: string | undefined, defaultValue: T): T {
 	if (!json) {
 		return defaultValue;
 	}
-	if (typeof json !== "string") return json; // ? not sure why this is needed
-	// the answer, from you in the future: it turns out that knex sqlite returns strings
-	// but knex postgres returns json-decoded data… uuh
+	// knex's SQLite driver returns json columns as strings, its Postgres driver already decoded
+	if (typeof json !== "string") return json;
 	try {
 		return JSON.parse(json);
 	} catch (e) {
@@ -162,7 +156,6 @@ type Fields = {
 	speedrun?: string; // "gameID, categoryID"
 	welcome?: string;
 	goodbye?: string;
-	// pmonfailure?: string;
 	funEnabled?: string;
 	rankmojiChannel: string;
 	autodelete?: string;
@@ -197,11 +190,11 @@ type ChannelOptions = {
 	pinBottom?: string;
 	/** What `pinBottom` may ping, decided when it was set (mentionsSetterCanSend). Unset for older configs. */
 	pinBottomMentions?: AllowedMentions;
+	/** The last pinbottom message sent (the misspelling is the stored JSON key). */
 	lastestPinBottom?: Snowflake;
 };
-// type SpeedrunField = { gameID: string; categoryID: string };
 
-// database should be initialized with every Info
+/** One guild's settings: its row in `guilds`, with a process-wide cache of the `shouldCache` fields. */
 class Database {
 	guild: string;
 	_data?: Fields;
@@ -230,8 +223,8 @@ class Database {
 			await trx("channeloptions").where({ guildID: guild }).del();
 		});
 	}
+	/** The guild's row, loaded once per instance (and created if it doesn't exist yet). */
 	async getOrLoadData(): Promise<Fields> {
-		// loads data into the this.data.
 		if (this._data) {
 			return this._data;
 		}
@@ -269,19 +262,17 @@ class Database {
 		return data;
 	}
 	async _get<Name extends keyof Fields>(name: Name): Promise<Fields[Name]> {
-		// returns a string
-		// if (shouldCache[name]) {
 		if (
 			cache.has(this.guild) &&
 			cache.get(this.guild)![name] !== undefined
 		) {
 			return cache.get(this.guild)![name]!;
 		}
-		// }
 		const data = await this.getOrLoadData();
 		if (shouldCache[name]) {
+			// two concurrent reads both write the same value here
 			//eslint-disable-next-line require-atomic-updates
-			cache.get(this.guild)![name] = data[name]; // if two of these happen at once, the cache could get written to twice at a time. that is (probably) fine
+			cache.get(this.guild)![name] = data[name];
 		}
 		return data[name];
 	}
@@ -289,7 +280,6 @@ class Database {
 		name: Name,
 		value: Fields[Name],
 	): Promise<void> {
-		// value is a string // we need an updateMany function
 		const update = () =>
 			globalKnex!("guilds")
 				.where({ id: this.guild })
@@ -303,7 +293,7 @@ class Database {
 			cache.get(this.guild)![name] = value;
 		}
 		if (this._data) {
-			// it doesn't really matter if we update data or not because we will probably be forgotten about immediately after this, but whatever makes it so you can .setPrefix() then .getPrefix() and print the new result
+			// so a get on this instance after a set returns the new value
 			this._data[name] = value;
 		}
 	}
@@ -353,10 +343,11 @@ class Database {
 	}
 	async getCustomCommands(): Promise<CustomCommandsField> {
 		const quoteList = await this._get(`quotes`);
-		const otherLists = await this._getJson("searchablePastebins", {}); // here is where we could actually update the database to store everything in searchablepastebins instead of quotes... maybe later
+		const otherLists = await this._getJson("searchablePastebins", {});
+		// the `quotes` column is the `quote` list unless searchablePastebins has its own
 		if (quoteList && !otherLists.quote) {
 			otherLists.quote = quoteList;
-		} // otherlists.quote OVERRIDES QUOTE!!!
+		}
 		// null-prototype: names are user-chosen and looked up by user text
 		const finalres: CustomCommandsField = nullProto<CustomCommandsField>();
 		for (const [k, v] of Object.entries(otherLists)) {
@@ -369,7 +360,8 @@ class Database {
 		return finalres;
 	}
 	async setCustomCommands(newLists: CustomCommandsField): Promise<void> {
-		await this._setJson("searchablePastebins", newLists); // otherlists.quote overrides quote therefore we don't need to parse out and set quote
+		// a `quote` list here takes precedence over the `quotes` column, which stays as it is
+		await this._setJson("searchablePastebins", newLists);
 	}
 	async getAutoban(): Promise<NameScreeningField> {
 		const existingNameScreening = await this._getJson("nameScreening", []);
@@ -381,8 +373,8 @@ class Database {
 	async getManageBotRole(): Promise<{ role: Snowflake }> {
 		return await this._getJson("managebotrole", { role: "" });
 	}
-	async setManageBotRole(nmbr: Snowflake): Promise<void> {
-		await this._setJson("managebotrole", { role: nmbr });
+	async setManageBotRole(roleId: Snowflake): Promise<void> {
+		await this._setJson("managebotrole", { role: roleId });
 	}
 	async getAutodeleteLimit(): Promise<number> {
 		return (await this._get("autodelete_limit")) || 30;
@@ -450,16 +442,14 @@ class Database {
 		res.providesAlias = nullProto(res.providesAlias);
 		return res;
 	}
-	async setQuickrank(nv: QuickrankField): Promise<void> {
-		return await this._setJson("quickrank", nv);
+	async setQuickrank(quickrank: QuickrankField): Promise<void> {
+		return await this._setJson("quickrank", quickrank);
 	}
-	// BOOL, these could probably be condensed
 	async getLogEnabled(): Promise<boolean> {
-		// cached
-		return await this._getBool("logging", /*default:*/ false);
+		return await this._getBool("logging", false);
 	}
-	async setLogEnabled(bool: boolean): Promise<void> {
-		return await this._set("logging", bool.toString());
+	async setLogEnabled(enabled: boolean): Promise<void> {
+		return await this._set("logging", enabled.toString());
 	}
 	async ticketConfigured(): Promise<boolean> {
 		const v = await this._get("ticket");
@@ -472,8 +462,8 @@ class Database {
 			},
 		});
 	}
-	async setTicket(nt: TicketConfig | undefined): Promise<void> {
-		return await this._setJson("ticket", nt);
+	async setTicket(ticket: TicketConfig | undefined): Promise<void> {
+		return await this._setJson("ticket", ticket);
 	}
 	async getUnknownCommandMessages(): Promise<"always" | "admins" | "never"> {
 		const value = await this._get("unknownCommandMessages");
@@ -489,15 +479,15 @@ class Database {
 		return "always"; // default
 	}
 	async setUnknownCommandMessages(
-		bool: "always" | "admins" | "never",
+		when: "always" | "admins" | "never",
 	): Promise<void> {
-		if (bool === "always") {
+		if (when === "always") {
 			return await this._set("unknownCommandMessages", "true");
 		}
-		if (bool === "admins") {
+		if (when === "admins") {
 			return await this._set("unknownCommandMessages", "admins");
 		}
-		if (bool === "never") {
+		if (when === "never") {
 			return await this._set("unknownCommandMessages", "false");
 		}
 	}
@@ -514,46 +504,22 @@ class Database {
 		}
 		return "always"; // default
 	}
-	async setCommandErrors(bool: "always" | "admins" | "never"): Promise<void> {
-		if (bool === "always") {
+	async setCommandErrors(when: "always" | "admins" | "never"): Promise<void> {
+		if (when === "always") {
 			return await this._set("failedPrecheckMessages", "true");
 		}
-		if (bool === "admins") {
+		if (when === "admins") {
 			return await this._set("failedPrecheckMessages", "false");
 		}
-		if (bool === "never") {
+		if (when === "never") {
 			return await this._set("failedPrecheckMessages", "noone");
 		}
 	}
-	// async getPMOnFailure(): Promise<"always" | "admins" | "never"> {
-	// 	const value = await this._get("pmonfailure");
-	// 	if (value === "true") {
-	// 		return "always";
-	// 	}
-	// 	if (value === "false") {
-	// 		return "admins";
-	// 	}
-	// 	if (value === "noone") {
-	// 		return "never";
-	// 	}
-	// 	return "never"; // default
-	// }
-	// async setPMOnFailure(bool: "always" | "admins" | "never") {
-	// 	if (bool === "always") {
-	// 		return await this._set("pmonfailure", "true");
-	// 	}
-	// 	if (bool === "admins") {
-	// 		return await this._set("pmonfailure", "false");
-	// 	}
-	// 	if (bool === "never") {
-	// 		return await this._set("pmonfailure", "noone");
-	// 	}
-	// }
 	async getAutospaceChannels(): Promise<boolean> {
 		return await this._getBool("channel_spacing", false);
 	}
-	async setAutospaceChannels(bool: boolean): Promise<void> {
-		return await this._set("channel_spacing", bool.toString());
+	async setAutospaceChannels(enabled: boolean): Promise<void> {
+		return await this._set("channel_spacing", enabled.toString());
 	}
 	async getEvents(): Promise<Events> {
 		const events = await this._getJson("events", {
@@ -574,7 +540,8 @@ class Database {
 					channel: "{SystemMessagesChannel}",
 				};
 			} else {
-				events.userLeave = { action: "none" }; // to prevent future refetching after events is re-saved.
+				// stored with the next setEvents, so the goodbye column isn't read again
+				events.userLeave = { action: "none" };
 			}
 		}
 		if (!events.userJoin) {
@@ -605,18 +572,16 @@ class Database {
 	async setFunEnabled(value: boolean): Promise<void> {
 		return await this._setBool("funEnabled", value);
 	}
-	// async getSpeedrun() {
-	// 	return await this._getJson("speedrunv2");
-	// }
 	async getSpeedrunDefault(): Promise<
 		{ gameID: string; categoryID: string } | undefined
 	> {
 		const [gameID, categoryID] = (
 			(await this._get("speedrun")) || ""
 		).split(`, `);
+		// unset or malformed: no ", " to split on
 		if (!categoryID) {
 			return undefined;
-		} // category id will be undefined because [1] of .split will be undefined.
+		}
 		return { gameID: gameID, categoryID: categoryID };
 	}
 	async setSpeedrunDefault(
@@ -628,33 +593,11 @@ class Database {
 	async disableSpeedrun(): Promise<void> {
 		return await this._set("speedrun", null as unknown as undefined);
 	}
+	/** Does nothing: nothing stores or shows these errors. index.ts still calls it. */
 	async addError(error: string, settingCause: string): Promise<void> {
-		// log for the ip!error log
 		void error;
 		void settingCause;
 	}
 }
 
 export default Database;
-
-/*
-
-	return{
-get/setPrefix			prefix = guild.prefix;
-get/setLists			allPastebin = tryParse(guild.searchablePastebins) || allPastebin;
-replaced			if(guild.quotes) allPastebin.quote = guild.quotes;
-			speedrun = guild.speedrun;
-unused			disabledCommands = tryParse(guild.disabledCommands) || disabledCommands;
-			rankmojis = tryParse(guild.rankmojis) || rankmojis;
-			rankmojiChannel = guild.rankmojiChannel;
-get/setAutoban			nameScreening = tryParse(guild.nameScreening) || nameScreening;
-			permReplacements = tryParse(guild.permreplacements) || permReplacements;
-get/setLogEnabled			logging = guild.logging === "true" ? true : false;
-get/setUnknownCommandMessages			unknownCommandMessages = guild.unknownCommandMessages === "true" || !guild.unknownCommandMessages ? true : false;
-get/setFailedPrecheckMessages			failedPrecheckMessages = guild.failedPrecheckMessages === "true" || !guild.failedPrecheckMessages ? true : false;
-			channelSpacing = guild.channel_spacing === "true" ? true : false;
-			events.welcome = guild.welcome || events.welcome;
-			events.goodbye = guild.goodbye || events.goodbye;
-	};
-
-*/

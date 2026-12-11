@@ -10,8 +10,8 @@ export default tseslint.config(
 			"node_modules/**",
 			"docs/**",
 			"migrations/**",
-			"tests/**",
-			"tools/**",
+			// deliberately breaks local/no-proto-key-lookup (tests/unit/eslint-proto-key.test.ts)
+			"tests/fixtures/**",
 		],
 	},
 	js.configs.recommended,
@@ -20,7 +20,13 @@ export default tseslint.config(
 		files: ["**/*.ts"],
 		languageOptions: {
 			parserOptions: {
-				project: "./tsconfig.json",
+				// the bot, the tests and the tools each have their own tsconfig
+				project: [
+					"./tsconfig.json",
+					"./tests/tsconfig.json",
+					"./tools/assetmanager/tsconfig.json",
+					"./tools/coverage-report/tsconfig.json",
+				],
 				tsconfigRootDir: import.meta.dirname,
 			},
 		},
@@ -31,7 +37,11 @@ export default tseslint.config(
 			"@typescript-eslint/ban-ts-comment": "off",
 			"@typescript-eslint/no-unused-vars": [
 				"warn",
-				{ args: "none", caughtErrors: "none" },
+				{
+					args: "none",
+					caughtErrors: "none",
+					ignoreRestSiblings: true,
+				},
 			],
 			"@typescript-eslint/no-namespace": [
 				"error",
@@ -83,5 +93,26 @@ export default tseslint.config(
 			"prefer-const": "warn",
 		},
 		linterOptions: { reportUnusedDisableDirectives: "off" },
+	},
+	{
+		// expected Discord output contains zero-width spaces (in snapshots and regexes)
+		files: ["tests/**"],
+		rules: {
+			"no-irregular-whitespace": [
+				"error",
+				{ skipTemplates: true, skipRegExps: true },
+			],
+		},
+	},
+	{
+		// plain CommonJS (the test harness's node -r preloads): no type information
+		files: ["**/*.cjs"],
+		...tseslint.configs.disableTypeChecked,
+		languageOptions: { sourceType: "commonjs" },
+		rules: {
+			...tseslint.configs.disableTypeChecked.rules,
+			"no-undef": "off",
+			"@typescript-eslint/no-require-imports": "off",
+		},
 	},
 );

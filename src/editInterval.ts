@@ -1,5 +1,10 @@
 import { log } from "./log";
 
+/**
+ * Runs `cb` now and then every `ms` after it finishes (with `manual`, only when `trigger`
+ * is called), never two at once: a trigger while it runs queues one more run. Used for
+ * messages that are edited as something changes, within Discord's edit rate limits.
+ */
 export function setEditInterval(
 	cb: () => Promise<void>,
 	ms = 3000,

@@ -4,19 +4,29 @@
 # `interpunct-deploy receive` as root (a forced command with `restrict`: no shell, no
 # port/agent/X11 forwarding, no pty; sudo allows only that command). It reads a .tar.gz of the
 # repository from stdin, builds `.#<flakeAttr>` from it, switches, waits until the bot is
-# healthy (interpunct.service and interpunct-edge.service active and every shard's heartbeat fresh) and otherwise rolls
-# back to the previous system. The log streams back over SSH. The deployed commit is in
-# /var/lib/interpunct-deploy/current-rev, every attempt in .../history.
+# healthy (interpunct.service and interpunct-edge.service active and every shard's heartbeat
+# fresh) and otherwise rolls back to the previous system. The log streams back over SSH. The
+# deployed commit is in /var/lib/interpunct-deploy/current-rev, every attempt in .../history.
 #
 # The key deploys whatever source it is given, and a NixOS configuration can do anything, so
 # it is as powerful as root in effect: keep it only in the `production` GitHub environment
 # (approval required), never on a machine. It just can't do anything *else* (no shell to
 # poke around, no forwarding), and every use leaves a trace in the journal and the history.
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   cfg = config.interpunct.deploy;
-  inherit (lib) mkOption mkEnableOption mkIf types;
+  inherit (lib)
+    mkOption
+    mkEnableOption
+    mkIf
+    types
+    ;
 
   defaultBuild = pkgs.writeShellScript "interpunct-deploy-build" ''
     set -euo pipefail
@@ -27,7 +37,15 @@ let
 
   script = pkgs.writeShellApplication {
     name = "interpunct-deploy";
-    runtimeInputs = with pkgs; [ coreutils findutils gnutar gzip gnused systemd config.nix.package ];
+    runtimeInputs = with pkgs; [
+      coreutils
+      findutils
+      gnutar
+      gzip
+      gnused
+      systemd
+      config.nix.package
+    ];
     # settings first: the forced command runs through sudo, which clears the environment,
     # and the transient deploy unit doesn't inherit it either
     text = ''
@@ -39,7 +57,8 @@ let
       INTERPUNCT_DEPLOY_HEALTH_CHECK=${if config.services.interpunct.enable or false then "1" else "0"}
       INTERPUNCT_DEPLOY_MAX_BYTES=${toString cfg.maxUploadBytes}
       INTERPUNCT_DEPLOY_KEEP=${toString cfg.keepSources}
-    '' + builtins.readFile ./deploy/interpunct-deploy.sh;
+    ''
+    + builtins.readFile ./deploy/interpunct-deploy.sh;
   };
   forcedCommand = "/run/wrappers/bin/sudo ${script}/bin/interpunct-deploy receive";
 in
@@ -82,7 +101,10 @@ in
       description = "How many unpacked source trees to keep.";
     };
     switchAction = mkOption {
-      type = types.enum [ "switch" "test" ];
+      type = types.enum [
+        "switch"
+        "test"
+      ];
       default = "switch";
       description = "switch-to-configuration action (`test` only for the VM test, which has no boot loader).";
     };
@@ -102,21 +124,31 @@ in
       # sshd runs the forced command through the login shell
       shell = pkgs.bashInteractive;
       home = "/var/empty";
-      openssh.authorizedKeys.keys = map (k: ''command="${forcedCommand}",restrict ${lib.trim k}'') cfg.authorizedKeys;
+      openssh.authorizedKeys.keys = map (
+        k: ''command="${forcedCommand}",restrict ${lib.trim k}''
+      ) cfg.authorizedKeys;
     };
     users.groups.interpunct-deploy = { };
 
-    security.sudo.extraRules = [{
-      users = [ "interpunct-deploy" ];
-      commands = [{ command = "${script}/bin/interpunct-deploy receive"; options = [ "NOPASSWD" ]; }];
-    }];
+    security.sudo.extraRules = [
+      {
+        users = [ "interpunct-deploy" ];
+        commands = [
+          {
+            command = "${script}/bin/interpunct-deploy receive";
+            options = [ "NOPASSWD" ];
+          }
+        ];
+      }
+    ];
 
     systemd.tmpfiles.rules = [ "d ${cfg.stateDir} 0700 root root -" ];
     environment.systemPackages = [ script ];
 
     assertions = map (k: {
       # a key line, not options (those would replace the forced command) or several lines
-      assertion = builtins.match "(ssh|ecdsa|sk)-[a-z0-9@.-]+ [A-Za-z0-9+/=]+( [^\n]*)?" (lib.trim k) != null;
+      assertion =
+        builtins.match "(ssh|ecdsa|sk)-[a-z0-9@.-]+ [A-Za-z0-9+/=]+( [^\n]*)?" (lib.trim k) != null;
       message = "interpunct.deploy.authorizedKeys: give the plain public key line (ssh-ed25519 AAAA… comment), one per entry; the forced command is added by nix/deploy.nix.";
     }) cfg.authorizedKeys;
   };

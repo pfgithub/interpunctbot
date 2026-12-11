@@ -3,8 +3,7 @@
 // of removing the rule; every delete would fail. So, per rule and channel:
 //
 // - The caller checks the bot's permissions in the channel before queueing a delete (from
-//   the gateway cache: the guild's roles, the channel's overwrites and the bot's own member;
-//   Phase 6 keeps roles/permissions in its minimal cache).
+//   the gateway cache: the guild's roles, the channel's overwrites and the bot's own member).
 // - Denied, not paused yet: the delete is still queued (permission may be back by the time it
 //   is due; if not, the failure is an expected result, counted in metrics, not an error
 //   report). After PAUSE_AFTER_DENIALS denials in a row spanning at least PAUSE_AFTER_MS,

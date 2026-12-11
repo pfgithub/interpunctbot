@@ -1,4 +1,5 @@
 import * as Discord from "discord.js";
+import { log } from "./log";
 
 /** What one bot process reports for ip!stats. */
 export type ProcessStats = { ids: number[]; guilds: number; users: number };
@@ -71,6 +72,7 @@ export async function getGuilds(client: Discord.Client): Promise<number> {
 			0,
 		);
 	} catch (e) {
+		log.warn("could not collect process stats", { err: e });
 		return -1;
 	}
 }
@@ -79,6 +81,7 @@ export async function getMembers(client: Discord.Client): Promise<number> {
 	try {
 		return (await allProcessStats(client)).reduce((t, s) => t + s.users, 0);
 	} catch (e) {
+		log.warn("could not collect process stats", { err: e });
 		return -1;
 	}
 }
