@@ -40,7 +40,7 @@ exports[`misc commands > help (top level) 1`] = `
 
 == **Have fun** ==
 - \`ip!help games\`\\: tic tac toe, connect 4, checkers, trivia and other games to play with buttons
-- \`ip!help fun\`\\: reminders, votes, minesweeper and other small commands
+- \`ip!help fun\`\\: reminders, minesweeper and other small commands
 
 **Full Help**: <https://interpunct.info/help?syntax=text>",
 ]

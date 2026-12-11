@@ -25,7 +25,7 @@ nr.addDocsWebPage(
 
 {Heading|Have fun}
 - {LinkDocs|/help/games}: tic tac toe, connect 4, checkers, trivia and other games to play with buttons
-- {LinkDocs|/help/fun}: reminders, votes, minesweeper and other small commands`,
+- {LinkDocs|/help/fun}: reminders, minesweeper and other small commands`,
 );
 
 nr.addDocsWebPage(
@@ -214,7 +214,6 @@ Many new commands, and better versions of old ones. If something is confusing, a
 {CmdSummary|remindme}
 {CmdSummary|trivia}
 {CmdSummary|minesweeper}
-{CmdSummary|vote}
 {CmdSummary|members}
 {CmdSummary|slowmode set}
 {CmdSummary|wr}

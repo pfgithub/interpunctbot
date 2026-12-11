@@ -1,6 +1,6 @@
 // What discord.js caches (Phase 6 "cache diet"; measured in plans/progress/p6-transport.md).
 //
-// - Messages: only the bot's own (games and votes read the reactions on them), swept an
+// - Messages: only the bot's own (games read the reactions on them), swept an
 //   hour after their last change. Other messages arrive as events; reactions on them arrive
 //   as partials and handlers fetch what they need (Partials.Message).
 // - Members and users: kept while the user was active in the last ACTIVE_MS (sent or was

@@ -90,35 +90,6 @@ describe("fun commands", () => {
 		`);
 	});
 
-	it("vote posts the statement, reacts 👍/👎 on its own message, then edits it", async () => {
-		const s = setup();
-		const start = t.discord.mark();
-		t.discord.userSends(
-			s.general,
-			s.member,
-			"ip!vote pineapple belongs on pizza",
-		);
-		await t.discord.waitForCall(
-			(c) =>
-				c.route ===
-				"PUT /channels/:channel_id/messages/:message_id/reactions/:emoji/@me",
-			{ after: start },
-		);
-		await new Promise((r) => setTimeout(r, 300));
-		expect(
-			t.discord
-				.callsSince(start, (c) => c.method !== "GET")
-				.map((c) => `${c.method} ${t.discord.redact(c.path)}`),
-		).toMatchInlineSnapshot(`
-				[
-				  "POST /channels/<channel:general>/messages",
-				  "PUT /channels/<channel:general>/messages/<id>/reactions/%F0%9F%91%8D/@me",
-				  "PUT /channels/<channel:general>/messages/<id>/reactions/%F0%9F%91%8E/@me",
-				  "PATCH /channels/<channel:general>/messages/<id>",
-				]
-			`);
-	});
-
 	it("cube / snek / botdev / play / accept all", async () => {
 		const s = setup();
 		expect(await run(s.general, s.member, "ip!cube")).toMatchSnapshot();

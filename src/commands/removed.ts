@@ -62,6 +62,17 @@ remove(
 	"settings permreplacements",
 	"Permreplacements were never tested and probably didn't work.",
 );
+remove(
+	"vote",
+	"Discord has built-in polls now: use the + button next to the message box, then Create Poll.",
+	"2026-12-11",
+);
+remove(
+	"vote2",
+	"Discord has built-in polls now: use the + button next to the message box, then Create Poll.",
+	"2026-12-11",
+);
+remove("spyfall", "Spyfall was removed.", "2026-12-11");
 depricate("settings speedrun", "speedrun <add/remove/default>");
 depricate("settings nameScreening", "autoban");
 depricate("settings logging", "log <enable/disable>");

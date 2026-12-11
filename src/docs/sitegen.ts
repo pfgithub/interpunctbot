@@ -185,8 +185,6 @@ const EMOJI: { [key: string]: string } = {
 	success: "✅",
 	failure: "❌",
 	warning: "⚠️",
-	upvote: "⬆️",
-	downvote: "⬇️",
 	admins: "⚙️",
 	emoji: "🙂",
 };

@@ -7,8 +7,8 @@
 //   only the hooks that ask for those.
 // - Reaction hooks run for reactions people add in guilds, in feature-list order, until
 //   one returns true (handled).
-// - Collectors watch one message's reactions or one channel's messages for a while (vote,
-//   trivia, randomword, quickrank's confirmation). They live in memory in the process that
+// - Collectors watch one message's reactions or one channel's messages for a while (trivia,
+//   randomword, quickrank's confirmation). They live in memory in the process that
 //   started them and end after at most 15 minutes, or, with `idle`, once nothing has
 //   arrived for that long; a restart loses them. The edge shards
 //   by guild, so a guild's events reach the process that holds its collectors.
@@ -70,7 +70,7 @@ export type CollectOptions = {
 	time?: number;
 	/**
 	 * instead of `time`: ends once nothing has arrived for this many ms, however long it
-	 * has run (a vote lasts while people keep voting)
+	 * has run
 	 */
 	idle?: number;
 };
