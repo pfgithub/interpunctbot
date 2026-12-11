@@ -157,7 +157,7 @@ const showErrors = command({
 		usage: "set showerrors {Required|always, admins or never}",
 		description: "Choose who sees error messages from text commands.",
 		extendedDescription:
-			"- always (Everyone in the slash form): everyone sees errors. This is the default.\n- admins: only members with Manage Server or the bot manager role see them.\n- never (Hidden): nobody sees them.\n\n With never, a text command that fails does nothing visible. Slash commands always show their errors, privately, to the person who used them. The text form also works as {Command|set show errors}.",
+			"- always (Everyone in the slash form): everyone sees errors. This is the default.\n- admins: only members with Manage Server or the bot manager role see them.\n- never (Hidden): nobody sees them.\n\nWith never, a text command that fails does nothing visible. Slash commands always show their errors, privately, to the person who used them. The text form also works as {Command|set show errors}.",
 		examples: [
 			{
 				in: "set showerrors admins",
