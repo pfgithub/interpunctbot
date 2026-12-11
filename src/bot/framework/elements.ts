@@ -40,12 +40,6 @@ export type ElementDef<S, M> = {
 	requires?: Requires;
 	/** how its errors look (errors.ts); default "router" */
 	errorStyle?: ErrorStyle;
-	/**
-	 * Whether the presser may see the current state, for a press that can't act and
-	 * redraws it (default: whoever meets `requires`). An element shown to one person (a
-	 * private board) says who, so a custom_id pressed by someone else shows nothing.
-	 */
-	canSee?(state: S, ctx: Ctx): boolean | Promise<boolean>;
 	/** A message as custom_id parts (no `|` or `,` in them). */
 	encode(msg: M): string[];
 	/**
@@ -264,7 +258,7 @@ export type PressResult = {
 	/** the presser didn't meet `requires` */
 	denied: boolean;
 	stale?: Stale;
-	/** a stored state that failed to render (or `canSee` failed): report it */
+	/** a stored state that failed to render: report it */
 	error?: unknown;
 };
 
@@ -303,8 +297,6 @@ export async function pressElement(
 			};
 		let view: View;
 		try {
-			if (el.canSee && !(await el.canSee(row.state, ctx)))
-				return refused();
 			view = renderAt(
 				el,
 				{ stage: row.stage, state: row.state, id: press.id },
@@ -332,7 +324,7 @@ export async function pressElement(
 		) {
 			// any press on a stored element keeps it alive, an older render's too
 			await ctx.elements.touch(press.id, ctx.now());
-			// a row of another kind: a forged id, never shown
+			// a row of another kind under this id: nothing of it is drawn
 			return row.kind === el.kind ? await redraw(row) : refused();
 		}
 		const denied = await checkRequires(el.requires ?? {}, ctx, opts);

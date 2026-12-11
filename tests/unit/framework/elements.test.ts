@@ -132,11 +132,13 @@ describe("pressing", () => {
 		expect(errorOf((await press("E|TESTCOUNT|1|0|a,1")).responses[0])).toBe(
 			"This game no longer exists.",
 		);
-		// a row of another kind under this id: a forged custom_id, never shown
+		// a row of another kind under this id: nothing of it is drawn
 		const other = await elements.insert("OTHER", {}, 0);
-		const forged = await press(`E|TESTCOUNT|${other.toString(36)}|0|a,1`);
-		expect(forged.stale).toBe("refused");
-		expect(errorOf(forged.responses[0])).toBe(
+		const otherKind = await press(
+			`E|TESTCOUNT|${other.toString(36)}|0|a,1`,
+		);
+		expect(otherKind.stale).toBe("refused");
+		expect(errorOf(otherKind.responses[0])).toBe(
 			"This button is no longer active.",
 		);
 	});
@@ -186,34 +188,6 @@ describe("pressing", () => {
 		);
 		expect(r.stale).toBe("refused");
 		expect(errorOf(r.responses[0])).toBe(
-			"This button is no longer active.",
-		);
-	});
-
-	it("canSee: who may see a redraw", async () => {
-		const elements = await memoryElements();
-		const own = {
-			...counter,
-			canSee: (_: unknown, c: { user: { id: string } }) =>
-				c.user.id === "owner",
-		};
-		const id = await elements.insert("TESTCOUNT", { count: 3 }, 0);
-		await elements.advance(id, 0, { count: 4 }, 0);
-		const press = (userId: string) =>
-			pressElement(
-				own,
-				{ id, stage: 0, parts: ["a", "1"] },
-				[],
-				testCtx({ elements, userId }),
-				{
-					ownerIds: [],
-					message: { layout: false },
-				},
-			);
-		expect((await press("owner")).stale).toBe("redrawn");
-		const other = await press("someone");
-		expect(other.stale).toBe("refused");
-		expect(errorOf(other.responses[0])).toBe(
 			"This button is no longer active.",
 		);
 	});

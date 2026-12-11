@@ -314,24 +314,6 @@ describe("battleship", () => {
 		);
 	});
 
-	it("an older render of someone else's board shows nothing of it", async () => {
-		const s = setup();
-		const game = await start(s.general, s.alice);
-		await press(game, s.bob, "join");
-		const aliceBoard = await openBoard(s.general, game, s.alice);
-		const old = named(aliceBoard, "num,x,0");
-		await placeFleet(aliceBoard, s.alice, { ready: false });
-		// bob presses a custom_id of alice's board from before her ships
-		const r = await t.discord.waitForInteractionResponse(
-			t.discord.clickButton(aliceBoard, s.bob, old),
-		);
-		expect(r.type).toBe(4);
-		expect(t.discord.redact(r.data.content)).toBe(
-			"<:error:<id>> This button is no longer active.",
-		);
-		expect(JSON.stringify(r.data)).not.toMatch(SHIP_COLORS);
-	});
-
 	it("/play battleship posts the game in the channel", async () => {
 		const s = setup();
 		const mark = t.discord.mark();
