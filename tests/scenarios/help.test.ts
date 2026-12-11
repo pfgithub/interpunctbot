@@ -214,7 +214,7 @@ describe("help", () => {
 		expect(reply).not.toContain("interpunct.info");
 	});
 
-	it("KNOWN BUG: {Emoji|warning} shows the failure emoji's id", async () => {
+	it("{Emoji|warning} shows the warning emoji", async () => {
 		const s = setup();
 		const start = t.discord.mark();
 		t.discord.userSends(s.general, s.member, "ip!help warn");
@@ -222,7 +222,7 @@ describe("help", () => {
 			after: start,
 		});
 		expect(msg.body.content).toContain(
-			"<:warning:508841130503438356> warn",
+			"<:warning:508842207089000468> warn",
 		);
 	});
 

@@ -25,7 +25,7 @@ export type DiscordOpts = {
 const emoji: { [key: string]: [string, string, string?] } = nullProto({
 	success: [":success:", "508840840416854026"],
 	failure: [":failure:", "508841130503438356"],
-	warning: [":warning:", "508841130503438356"],
+	warning: [":warning:", "508842207089000468"],
 	emoji: [":emoji:", "685668888842993833", "surround"],
 	admins: [":gear~1:", "646624018643943425"],
 	sub10: [":sub10:", "443555771972845568"],
