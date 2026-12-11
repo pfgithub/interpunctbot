@@ -2,15 +2,15 @@
 
 exports[`/autodelete > registers /autodelete with these options 1`] = `
 {
-  "description": "Automatically delete messages",
+  "description": "Delete messages automatically by channel, user, role or prefix.",
   "name": "autodelete",
   "options": [
     {
-      "description": "Add an autodelete rule",
+      "description": "Add a rule that deletes certain messages a set time after they're sent.",
       "name": "add",
       "options": [
         {
-          "description": "Automatically remove messages in a channel after a certain time period",
+          "description": "Delete every message in a channel a set time after it's sent.",
           "name": "channel",
           "options": [
             {
@@ -18,14 +18,14 @@ exports[`/autodelete > registers /autodelete with these options 1`] = `
                 0,
                 2,
               ],
-              "description": "Channel to delete messages in",
+              "description": "The channel to delete messages in (a text channel or a voice channel's chat)",
               "name": "channel",
               "required": true,
               "type": 7,
             },
             {
               "autocomplete": true,
-              "description": "How long until the message gets removed?",
+              "description": "How long after a message is sent to delete it, like 10s, 5m or 1h",
               "name": "time",
               "required": true,
               "type": 3,
@@ -34,18 +34,18 @@ exports[`/autodelete > registers /autodelete with these options 1`] = `
           "type": 1,
         },
         {
-          "description": "Automatically remove messages starting with a certain prefix after a certain time period",
+          "description": "Delete messages that start with certain text, in every channel, after a set time.",
           "name": "prefix",
           "options": [
             {
-              "description": "Prefix to remove messages starting with",
+              "description": "The text the messages start with, like https://tenor.com/ (upper and lower case must match)",
               "name": "prefix",
               "required": true,
               "type": 3,
             },
             {
               "autocomplete": true,
-              "description": "How long until the message gets removed?",
+              "description": "How long after a message is sent to delete it, like 10s, 5m or 1h",
               "name": "time",
               "required": true,
               "type": 3,
@@ -54,18 +54,18 @@ exports[`/autodelete > registers /autodelete with these options 1`] = `
           "type": 1,
         },
         {
-          "description": "Automatically remove messages from anyone with a certian role after a certain time period",
+          "description": "Delete every message from members with a role, in every channel, after a set time.",
           "name": "role",
           "options": [
             {
-              "description": "Role to delete messages from people who have",
+              "description": "The role whose members' messages to delete",
               "name": "role",
               "required": true,
               "type": 8,
             },
             {
               "autocomplete": true,
-              "description": "How long until the message gets removed?",
+              "description": "How long after a message is sent to delete it, like 10s, 5m or 1h",
               "name": "time",
               "required": true,
               "type": 3,
@@ -74,18 +74,18 @@ exports[`/autodelete > registers /autodelete with these options 1`] = `
           "type": 1,
         },
         {
-          "description": "Automatically remove messages from a certain user after a certain time period",
+          "description": "Delete every message from one user or bot, in every channel, after a set time.",
           "name": "user",
           "options": [
             {
-              "description": "User to delete messages from",
+              "description": "The user or bot whose messages to delete",
               "name": "user",
               "required": true,
               "type": 6,
             },
             {
               "autocomplete": true,
-              "description": "How long until the message gets removed?",
+              "description": "How long after a message is sent to delete it, like 10s, 5m or 1h",
               "name": "time",
               "required": true,
               "type": 3,
@@ -94,7 +94,7 @@ exports[`/autodelete > registers /autodelete with these options 1`] = `
           "type": 1,
         },
         {
-          "description": "Automatically remove messages in a channel that do not have any attachments or links",
+          "description": "Delete messages without links, files or embeds in a channel after a set time.",
           "name": "textonly",
           "options": [
             {
@@ -102,14 +102,14 @@ exports[`/autodelete > registers /autodelete with these options 1`] = `
                 0,
                 2,
               ],
-              "description": "Channel to delete messages in",
+              "description": "The channel to delete text-only messages in",
               "name": "channel",
               "required": true,
               "type": 7,
             },
             {
               "autocomplete": true,
-              "description": "How long until the message gets removed?",
+              "description": "How long after a message is sent to delete it, like 10s, 5m or 1h",
               "name": "time",
               "required": true,
               "type": 3,
@@ -121,12 +121,12 @@ exports[`/autodelete > registers /autodelete with these options 1`] = `
       "type": 2,
     },
     {
-      "description": "Remove an autodelete rule",
+      "description": "Remove an autodelete or autopublish rule by its number.",
       "name": "remove",
       "options": [
         {
           "autocomplete": true,
-          "description": "Which rule?",
+          "description": "The rule's number from autodelete list",
           "name": "rule",
           "required": true,
           "type": 3,
@@ -135,7 +135,7 @@ exports[`/autodelete > registers /autodelete with these options 1`] = `
       "type": 1,
     },
     {
-      "description": "List autodelete rules",
+      "description": "List this server's autodelete and autopublish rules, with their numbers.",
       "name": "list",
       "type": 1,
     },

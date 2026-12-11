@@ -8,7 +8,13 @@ export const autodelete: Feature = {
 	name: "autodelete",
 	commands,
 	slashGroups: [
-		slashGroup("autodelete", "Automatically delete messages"),
-		slashGroup("autodelete add", "Add an autodelete rule"),
+		slashGroup(
+			"autodelete",
+			"Delete messages automatically by channel, user, role or prefix.",
+		),
+		slashGroup(
+			"autodelete add",
+			"Add a rule that deletes certain messages a set time after they're sent.",
+		),
 	],
 };

@@ -29,10 +29,13 @@ const slashOnly = (description: string) =>
 	}) as const;
 
 const timeArg = () =>
-	arg.duration({ description: "How long until the message gets removed?" });
-const ruleChannel = () =>
+	arg.duration({
+		description:
+			"How long after a message is sent to delete it, like 10s, 5m or 1h",
+	});
+const ruleChannel = (description: string) =>
 	arg.channel({
-		description: "Channel to delete messages in",
+		description,
 		types: [ChannelType.GuildText, ChannelType.GuildVoice],
 	});
 
@@ -77,9 +80,14 @@ async function add(
 const addChannel = command({
 	name: "autodelete add channel",
 	...slashOnly(
-		"Automatically remove messages in a channel after a certain time period",
+		"Delete every message in a channel a set time after it's sent.",
 	),
-	args: { channel: ruleChannel(), time: timeArg() },
+	args: {
+		channel: ruleChannel(
+			"The channel to delete messages in (a text channel or a voice channel's chat)",
+		),
+		time: timeArg(),
+	},
 	requires: inTheChannel,
 	run: (ctx, { channel, time }) =>
 		add(ctx, { type: "channel", channel: channel.id, duration: time }),
@@ -88,11 +96,12 @@ const addChannel = command({
 const addPrefix = command({
 	name: "autodelete add prefix",
 	...slashOnly(
-		"Automatically remove messages starting with a certain prefix after a certain time period",
+		"Delete messages that start with certain text, in every channel, after a set time.",
 	),
 	args: {
 		prefix: arg.words({
-			description: "Prefix to remove messages starting with",
+			description:
+				"The text the messages start with, like https://tenor.com/ (upper and lower case must match)",
 		}),
 		time: timeArg(),
 	},
@@ -104,11 +113,11 @@ const addPrefix = command({
 const addRole = command({
 	name: "autodelete add role",
 	...slashOnly(
-		"Automatically remove messages from anyone with a certian role after a certain time period",
+		"Delete every message from members with a role, in every channel, after a set time.",
 	),
 	args: {
 		role: arg.role({
-			description: "Role to delete messages from people who have",
+			description: "The role whose members' messages to delete",
 		}),
 		time: timeArg(),
 	},
@@ -120,10 +129,12 @@ const addRole = command({
 const addUser = command({
 	name: "autodelete add user",
 	...slashOnly(
-		"Automatically remove messages from a certain user after a certain time period",
+		"Delete every message from one user or bot, in every channel, after a set time.",
 	),
 	args: {
-		user: arg.user({ description: "User to delete messages from" }),
+		user: arg.user({
+			description: "The user or bot whose messages to delete",
+		}),
 		time: timeArg(),
 	},
 	requires: inTheServer,
@@ -134,9 +145,12 @@ const addUser = command({
 const addTextOnly = command({
 	name: "autodelete add textonly",
 	...slashOnly(
-		"Automatically remove messages in a channel that do not have any attachments or links",
+		"Delete messages without links, files or embeds in a channel after a set time.",
 	),
-	args: { channel: ruleChannel(), time: timeArg() },
+	args: {
+		channel: ruleChannel("The channel to delete text-only messages in"),
+		time: timeArg(),
+	},
 	requires: inTheChannel,
 	run: (ctx, { channel, time }) =>
 		add(ctx, { type: "textonly", channel: channel.id, duration: time }),
@@ -176,11 +190,11 @@ async function suggestRules(typed: string, ctx: Ctx): Promise<Choice[]> {
 
 const remove = command({
 	name: "autodelete remove",
-	...slashOnly("Remove an autodelete rule"),
+	...slashOnly("Remove an autodelete or autopublish rule by its number."),
 	args: {
 		rule: arg.refine(
 			arg.word({
-				description: "Which rule?",
+				description: "The rule's number from autodelete list",
 				autocomplete: suggestRules,
 			}),
 			{
@@ -202,7 +216,9 @@ const remove = command({
 
 const list = command({
 	name: "autodelete list",
-	...slashOnly("List autodelete rules"),
+	...slashOnly(
+		"List this server's autodelete and autopublish rules, with their numbers.",
+	),
 	args: {},
 	requires: manageBot,
 	async run(ctx) {
