@@ -449,7 +449,7 @@
 						"uid": "prometheus"
 					},
 					"refId": "A",
-					"expr": "sum by (event) (increase(interpunct_edge_guild_events_total[$__interval]))",
+					"expr": "sum by (event) (increase(interpunct_edge_guild_events_total[1h]))",
 					"legendFormat": "{{event}}"
 				},
 				{
@@ -458,7 +458,7 @@
 						"uid": "prometheus"
 					},
 					"refId": "B",
-					"expr": "sum(increase(interpunct_edge_guild_events_total{event=\"joined\"}[$__interval])) - sum(increase(interpunct_edge_guild_events_total{event=\"removed\"}[$__interval]))",
+					"expr": "sum(increase(interpunct_edge_guild_events_total{event=\"joined\"}[1h])) - sum(increase(interpunct_edge_guild_events_total{event=\"removed\"}[1h]))",
 					"legendFormat": "net"
 				},
 				{
@@ -467,7 +467,7 @@
 						"uid": "prometheus"
 					},
 					"refId": "C",
-					"expr": "sum by (result) (increase(interpunct_guild_data_deletions_total[$__interval]))",
+					"expr": "sum by (result) (increase(interpunct_guild_data_deletions_total[1h]))",
 					"legendFormat": "data deletion: {{result}}"
 				}
 			],
