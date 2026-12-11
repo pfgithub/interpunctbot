@@ -20,10 +20,11 @@ New tests:
 
 How each swap was checked:
 
-- **moment:** the new code was compared with moment on about 540k inputs (whole ms up to 3 years, around every month boundary, multiples of each duration-argument unit, speedrun times) and none differed. The one deliberate change: the input is rounded to the millisecond first. Moment printed "1,000ms" / "1.1,000s" when a fraction of a millisecond rounded up to a whole second; no caller passes such values.
-- **fuse.js 7.5:** compared with the beta on about 240k random role lists and queries. Results are identical for every query under 32 characters. From 32 characters on, 7.5 finds matches the beta missed, including exact substrings.
+- **moment:** the new code was compared with moment on about 540k inputs (whole ms up to 3 years, around every month boundary, multiples of each duration-argument unit, speedrun times) and none differed. After review, it also restores moment's thousands separators ("1,000 years"; the duration argument has no upper limit), "∞" for Infinity, the sign of negative durations ("-1 day, 1 hour, 1 minute", and "0ms" for one that rounds to 0) and NaN as "0ms". A second comparison on 180k inputs, including huge, negative, NaN and infinite ones, found no difference; these cases are pinned in the duration test.
+    - Remaining differences, none reachable: the input is rounded to the millisecond first, where moment printed "1,000ms" / "1.1,000s" when a fraction of a millisecond rounded up to a whole second (e.g. 999.6 ms). Near 1e20 ms, the seconds differ through float precision.
+- **fuse.js 7.5:** compared with the beta on about 240k random role lists and queries. Results are identical for every query under 32 characters. From 32 characters on, 7.5 finds matches the beta missed, including exact substrings; the role test pins one ("ers of the very long role name club").
 - **deep-equal:** the comparison goes from loose to strict. Because the values come from JSON with nulls stripped, the only difference is that `"1"` vs `1` now counts as a change, so that command gets re-posted.
-- **trivia:** answers are still sorted and given letter emoji by their encoded text, as before. A leading quote or accented letter was `&…` and is now `%…`, and both give the `*` emoji.
+- **trivia:** every field is decoded right after the fetch, so answers are sorted and given letter emoji by their decoded text (test: "100", "1000", "10:30", "2 o'clock" keep the order they had with HTML entities; sorting the percent-encoded text would have put "10:30" first). This differs from the old entity-encoded sort only when answers contain `& < > " '` or non-ASCII letters, which opentdb sent as entities: those used to sort as `&` and now sort as themselves (e.g. `"A"` before `&B`-style names; `É` after the ASCII letters). A leading accented letter or quote still gets the `*` emoji.
 
 ## Found
 
@@ -36,9 +37,8 @@ KNOWN BUG tests (each should become its own task):
 
 For other tasks:
 
-- **`nix/package.nix` `npmDepsHash` was already stale on main** (A0 changed the lockfile without updating it), so the Nix build/deploy was broken. I updated the hash in each commit that changed the lockfile (a one-line change in a file owned by A6). To recompute it: `nix shell nixpkgs#prefetch-npm-deps -c prefetch-npm-deps package-lock.json`. A CI check that the hash matches the lockfile would catch this next time (A6).
+- `nix/package.nix` `npmDepsHash`: updated in each commit that changed the lockfile, and again after merging main (main now checks it in CI).
 - `goi.yaml`'s comments (commented-out level options and notes) are gone with the JSON conversion; git has them. `reloadgoi` now reloads `goi.json`. Removing it is A5's job.
-- The `OpenTDB.Category` type in `trivia.ts` still lists HTML-encoded names (`&amp;`). It is unused for logic; left alone because the command will be rewritten.
 - `plans/modernization.md`'s "Dependencies to drop" table can mark these rows done (`fuse.js` was kept and upgraded rather than replaced). I didn't edit the plan.
 - `tests/scenarios/data-deletion.test.ts` ("removing the bot deletes the server's data…") failed once while a CPU-heavy script ran next to the suite (`expected 0 to be 1` on the pending-deletion count). It passed on reruns, but it is timing-sensitive under load.
 
