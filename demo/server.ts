@@ -39,7 +39,7 @@ import type {
 } from "./protocol.ts";
 
 const DEMO = path.dirname(fileURLToPath(import.meta.url));
-export const FLOWS_DIR = path.join(DEMO, "flows");
+const FLOWS_DIR = path.join(DEMO, "flows");
 const LOG_MAX = 300;
 /** between steps when playing a flow, so it can be followed */
 const AUTOPLAY_GAP_MS = 600;
@@ -84,7 +84,7 @@ class Side {
 			if (c.status >= 400)
 				this.add(
 					"error",
-					`${c.route}: ${JSON.stringify((c as { body?: unknown }).body ?? "").slice(0, 200)} → ${c.status}`,
+					`${c.route}: ${JSON.stringify(c.body ?? "").slice(0, 200)} → ${c.status}`,
 				);
 		});
 	}
@@ -208,17 +208,32 @@ export function listFlows(): (FlowInfo & { flow: Flow })[] {
 		.readdirSync(FLOWS_DIR)
 		.filter((f) => f.endsWith(".json"))
 		.sort()
-		.map((file) => {
-			const flow = parseFlow(
-				JSON.parse(fs.readFileSync(path.join(FLOWS_DIR, file), "utf8")),
-				file,
-			);
-			return {
-				file,
-				name: flow.name,
-				...(flow.description ? { description: flow.description } : {}),
-				flow,
-			};
+		.flatMap((file) => {
+			let flow: Flow;
+			try {
+				flow = parseFlow(
+					JSON.parse(
+						fs.readFileSync(path.join(FLOWS_DIR, file), "utf8"),
+					),
+					file,
+				);
+			} catch (e) {
+				// a file saved half-edited while the demo runs: leave it out of the list
+				console.error(
+					`demo: skipping ${file}: ${(e as Error).message}`,
+				);
+				return [];
+			}
+			return [
+				{
+					file,
+					name: flow.name,
+					...(flow.description
+						? { description: flow.description }
+						: {}),
+					flow,
+				},
+			];
 		});
 }
 
@@ -242,7 +257,7 @@ export class Demo {
 
 	/** Start each side's fake Discord and bot. */
 	async start(): Promise<void> {
-		await Promise.all(
+		const started = await Promise.allSettled(
 			this.opts.sides.map(async (o) => {
 				const discord = await FakeDiscord.start();
 				discord.latency.set(this.latency);
@@ -266,6 +281,9 @@ export class Demo {
 				}
 			}),
 		);
+		// every side has settled, so stop() reaches each one that did start
+		const failed = started.find((r) => r.status === "rejected");
+		if (failed) throw failed.reason;
 		// sides in the order given, whatever order they started in
 		this.sides.sort(
 			(a, b) =>
@@ -524,9 +542,11 @@ export class Demo {
 			ws.send(JSON.stringify({ type: "state", state: this.state() }));
 		});
 		this.server = server;
-		return new Promise((resolve) =>
-			server.listen(port, host, () => resolve(`http://${host}:${port}/`)),
-		);
+		return new Promise((resolve, reject) => {
+			// the WebSocketServer re-emits the HTTP server's errors (EADDRINUSE)
+			wss.once("error", reject);
+			server.listen(port, host, () => resolve(`http://${host}:${port}/`));
+		});
 	}
 }
 

@@ -1,5 +1,5 @@
 {
-	"//": "Replaces Netlify's docgen/doc/public/_redirects, plus short URLs that bot messages (messages.ts) link to. A path/* rule (support, invite) also redirects everything below it: public/syntax.js, on the 404 page.",
+	"//": "Short URLs that the bot's messages link to, and the old pages' URLs. A path/* rule (support, invite) also redirects everything below it: public/syntax.js, on the 404 page.",
 	"/support": "https://discord.gg/e7BmyqD",
 	"/invite": "https://discord.com/oauth2/authorize?client_id=433078185555656705&permissions=3072&scope=bot%20applications.commands",
 	"/invite_no_slash": "https://discord.com/oauth2/authorize?client_id=433078185555656705&permissions=3072&scope=bot",

@@ -10,9 +10,11 @@ import { Framework } from "../../../src/bot/framework/framework";
 import { wireMessage } from "../../../src/bot/framework/message";
 import type { TextMessage } from "../../../src/bot/framework/text";
 import { fakeGuildState, testCtx } from "../../../src/bot/framework/testing";
-import type { Feature } from "../../../src/bot/framework/feature";
 import { guildPayload, memoryElements, role } from "./helpers";
 import { Collectors } from "../../../src/bot/framework/events";
+import { settings } from "../../../src/bot/features/settings";
+import { autoban } from "../../../src/bot/features/autoban";
+import { tickets } from "../../../src/bot/features/tickets";
 
 // the guild's row, in memory: what the three features read and write through Database
 const rows = new Map<string, Record<string, unknown>>();
@@ -67,18 +69,6 @@ vi.mock("../../../src/bot/features/tickets/legacy", () => ({
 	closeForInactivity: async () => {},
 	logTicketEvent: async () => {},
 }));
-
-// Imported by a path the type checker doesn't follow, as wire-snapshot.test.ts does
-const FEATURES = "../../../src/bot/features/";
-const { settings } = (await import(FEATURES + "settings")) as {
-	settings: Feature;
-};
-const { autoban } = (await import(FEATURES + "autoban")) as {
-	autoban: Feature;
-};
-const { tickets } = (await import(FEATURES + "tickets")) as {
-	tickets: Feature;
-};
 
 const GUILD = "10";
 const OWNER = "30";

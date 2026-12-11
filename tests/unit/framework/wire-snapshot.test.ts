@@ -22,8 +22,8 @@ import {
 import type { TextMessage } from "../../../src/bot/framework/text";
 import { wireView } from "../../../src/bot/framework/view";
 import { fakeGuildState, testCtx } from "../../../src/bot/framework/testing";
-import type { Feature } from "../../../src/bot/framework/feature";
 import { frameworkTest } from "../../../src/bot/features/fwtest";
+import { autodelete } from "../../../src/bot/features/autodelete";
 import { guildPayload, memoryElements, role } from "./helpers";
 import { Collectors } from "../../../src/bot/framework/events";
 
@@ -48,11 +48,6 @@ vi.mock("../../../src/bot/features/autodelete/storage", () => ({
 vi.mock("../../../src/lib/TimedEventsAt2", () => ({
 	cancelDeletesInChannel: () => {},
 }));
-
-// Imported by a path the type checker doesn't follow: autodelete reaches src/fancy, whose
-// deep discord-api-types import only resolves with the bot's own module settings.
-const AUTODELETE = "../../../src/bot/features/autodelete";
-const { autodelete } = (await import(AUTODELETE)) as { autodelete: Feature };
 
 const GUILD = "10";
 const OWNER = "30";

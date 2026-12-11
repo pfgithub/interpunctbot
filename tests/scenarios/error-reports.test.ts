@@ -91,7 +91,7 @@ describe("error reports", () => {
 		const s = setup();
 		const secret = "zebra-secret-" + Math.random().toString(36).slice(2);
 		// an unknown command, a known one, a crashing command, and a webhook message
-		// through a role autodelete rule (that used to crash MessageCreate; fixed in p2-bugs)
+		// through a role autodelete rule (webhook messages have no member)
 		const role = s.guild.addRole("some role");
 		for (const text of [
 			`ip!${secret}`,

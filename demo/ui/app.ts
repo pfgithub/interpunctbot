@@ -867,8 +867,10 @@ document.addEventListener("click", (ev) => {
 			});
 			break;
 		case "copy-flow":
-			void navigator.clipboard.writeText(recordedFlow());
-			el.textContent = "Copied";
+			navigator.clipboard.writeText(recordedFlow()).then(
+				() => (el.textContent = "Copied"),
+				() => (el.textContent = "Copy failed"),
+			);
 			break;
 		case "download-flow": {
 			const a = document.createElement("a");
@@ -877,6 +879,9 @@ document.addEventListener("click", (ev) => {
 			);
 			a.download = "recorded.json";
 			a.click();
+			// not right away: a browser may still be starting the download after click()
+			const href = a.href;
+			setTimeout(() => URL.revokeObjectURL(href), 10_000);
 			break;
 		}
 		case "log-side":

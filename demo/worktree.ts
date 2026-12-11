@@ -27,7 +27,7 @@ function git(repo: string, args: string[]): string {
 }
 
 /** Run tsc for the checkout at `root` (with its own typescript). */
-export function build(root: string, log: (s: string) => void): void {
+function build(root: string, log: (s: string) => void): void {
 	log(`building ${root}`);
 	execFileSync(
 		process.execPath,
@@ -83,10 +83,16 @@ export function prepareRef(
 				fs.symlinkSync(path.join(repo, "node_modules"), modules, "dir");
 			} else {
 				log(`npm ci in ${root}`);
-				execFileSync("npm", ["ci"], {
-					cwd: root,
-					stdio: "inherit",
-				});
+				try {
+					execFileSync("npm", ["ci"], {
+						cwd: root,
+						stdio: "inherit",
+					});
+				} catch (e) {
+					// a half-installed node_modules would be taken as done next time
+					fs.rmSync(modules, { recursive: true, force: true });
+					throw e;
+				}
 			}
 		}
 		build(root, log);

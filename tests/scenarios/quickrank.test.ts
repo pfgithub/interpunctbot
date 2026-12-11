@@ -439,8 +439,7 @@ describe("quickrank / rank", () => {
 		// the bot adds ✅ for the ranker to confirm
 		const check = await t.discord.waitForCall(
 			(c) =>
-				c.route ===
-					"PUT /channels/:channel_id/messages/:message_id/reactions/:emoji/@me" &&
+				c.route === PUT_MY_REACTION &&
 				c.params.message_id === target.id,
 			{ after: start },
 		);
@@ -855,7 +854,7 @@ describe("quickrank / rank", () => {
 			`);
 		});
 
-		it("rank: a bad sub time, no matching time, a deleted role, nobody, no names", async () => {
+		it("rank: a bad sub time, no matching time, no names, nobody", async () => {
 			const s = setup();
 			deliver(s);
 			await cmd(

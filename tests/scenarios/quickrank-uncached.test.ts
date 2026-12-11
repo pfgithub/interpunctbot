@@ -22,8 +22,6 @@ describe("rank: members the bot hasn't cached", () => {
 			`ip!quickrank add named sub-10 <@&${sub10.id}>`,
 		);
 		await t.discord.waitForBotMessage(channel, { after: start });
-		// swept after a second of not being seen
-		await new Promise((r) => setTimeout(r, 2500));
 		start = t.discord.mark();
 		t.discord.userSends(channel, guild.owner, `ip!rank ${quiet.id} sub-10`);
 		const reply = await t.discord.waitForBotMessage(channel, {

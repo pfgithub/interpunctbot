@@ -30,15 +30,12 @@ net.Socket.prototype.connect = function (...args) {
 	return origConnect.apply(this, args);
 };
 
-// External HTTP stubs: https requests to the hosts below are rewritten to plain
-// http requests against the fake Discord server's /__external/<host><path>,
-// where tests register responses with discord.external.set(...).
-// (Covers node-fetch v2, which picks https.request at call time.)
+// External HTTP stubs: the bot's fetch() calls to the hosts below go to the fake
+// Discord server's /__external/<host><path> instead, where tests register responses
+// with discord.external.set(...). The bot uses the global fetch only; anything else
+// (https.request, undici's own fetch) reaches the connect() check above and is refused.
 const STUB_BASE = process.env.TEST_EXTERNAL_HTTP;
 if (STUB_BASE) {
-	const http = require("node:http");
-	const https = require("node:https");
-	const stub = new URL(STUB_BASE);
 	const STUB_HOSTS = new Set([
 		"pastebin.com",
 		"www.speedrun.com",
@@ -50,67 +47,19 @@ if (STUB_BASE) {
 		"top.gg",
 		"dummyimage.com",
 	]);
-	const stubUrl = (url) =>
-		`${STUB_BASE}/__external/${url.hostname}${url.pathname}${url.search}`;
-	const rewrite = (orig) =>
-		function (input, options, cb) {
-			let url;
-			if (typeof input === "string" || input instanceof URL) {
-				url = new URL(input);
-				if (typeof options === "function") {
-					cb = options;
-					options = {};
-				}
-				options = { ...(options || {}) };
-			} else {
-				options = { ...input };
-				cb = typeof options === "function" ? options : cb;
-				url = new URL(
-					`https://${options.hostname || options.host}${options.path || "/"}`,
-				);
-				if (typeof arguments[1] === "function") cb = arguments[1];
-			}
-			if (!STUB_HOSTS.has(url.hostname))
-				return orig.apply(this, arguments);
-			const opts = {
-				...options,
-				protocol: "http:",
-				hostname: stub.hostname,
-				host: stub.hostname,
-				port: stub.port,
-				path: `/__external/${url.hostname}${url.pathname}${url.search}`,
-				agent: undefined,
-			};
-			return http.request(opts, cb);
-		};
-	https.request = rewrite(https.request);
-	https.get = function (...args) {
-		const req = https.request(...args);
-		req.end();
-		return req;
+	const origFetch = globalThis.fetch;
+	globalThis.fetch = function (input, init) {
+		const url = new URL(
+			typeof input === "string" || input instanceof URL
+				? input
+				: input.url,
+		);
+		if (!STUB_HOSTS.has(url.hostname))
+			return origFetch.call(this, input, init);
+		return origFetch.call(
+			this,
+			`${STUB_BASE}/__external/${url.hostname}${url.pathname}${url.search}`,
+			init,
+		);
 	};
-
-	// undici's fetch and the global fetch: patched before the bot requires them.
-	const wrapFetch = (orig) =>
-		function (input, init) {
-			const url = new URL(
-				typeof input === "string" || input instanceof URL
-					? input
-					: input.url,
-			);
-			if (!STUB_HOSTS.has(url.hostname))
-				return orig.call(this, input, init);
-			return orig.call(this, stubUrl(url), init);
-		};
-	let undiciPath;
-	try {
-		undiciPath = require.resolve("undici", { paths: [process.cwd()] });
-	} catch {
-		// not installed: nothing to patch
-	}
-	if (undiciPath) {
-		const undici = require(undiciPath);
-		undici.fetch = wrapFetch(undici.fetch);
-	}
-	if (globalThis.fetch) globalThis.fetch = wrapFetch(globalThis.fetch);
 }

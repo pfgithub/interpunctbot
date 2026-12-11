@@ -909,7 +909,7 @@ describe("custom commands and quote lists", () => {
 			const sent = await t.discord.waitForBotMessage(s.general, {
 				after: start,
 			});
-			// (the position prefix comes from a process-wide counter)
+			// (each custom_id starts with its position in the message: #<n>#)
 			const body = JSON.stringify(t.discord.redact(sent.body)).replace(
 				/"#[0-9a-z]+#/g,
 				'"#n#',

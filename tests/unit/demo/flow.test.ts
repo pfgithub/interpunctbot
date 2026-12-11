@@ -462,8 +462,11 @@ describe("waitForBot", () => {
 		const d = discord;
 		const mark = d.mark();
 		const timer = setInterval(() => void get(d), 30);
-		const r = await waitForBot(d, mark, { quietMs: 100, maxMs: 300 });
-		clearInterval(timer);
-		expect(r.timedOut).toBe(true);
+		try {
+			const r = await waitForBot(d, mark, { quietMs: 100, maxMs: 300 });
+			expect(r.timedOut).toBe(true);
+		} finally {
+			clearInterval(timer);
+		}
 	});
 });

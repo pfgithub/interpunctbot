@@ -217,7 +217,7 @@ describe("/autopublish", () => {
 	});
 
 	it("a message that's already published is not reported as an error", async () => {
-		// "This message has already been crossposted." (40033) used to be reported as an error.
+		// "This message has already been crossposted." (40033) is expected, not an error.
 		const s = setup();
 		await run(s.general, s.owner, s.news);
 		const msg = t.discord.userSends(s.news, s.member, "already out", {

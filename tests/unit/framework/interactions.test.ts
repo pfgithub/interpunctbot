@@ -225,7 +225,7 @@ describe("interaction dispatch", () => {
 		expect(await handle(click("E|GONE|1|0|x"))).toBe(true);
 	});
 
-	it("answers, and counts under the old names with the result", async () => {
+	it("answers, and counts each invocation and its result", async () => {
 		const { handle, sent, counted } = await setup();
 		await handle(slash("ok"));
 		await handle(slash("no"));

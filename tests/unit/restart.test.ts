@@ -1,16 +1,24 @@
 // src/bot/features/debug/restart.ts: ip!restart's marker and the "Bot restarted" edit.
 
-import { mkdtempSync, existsSync } from "node:fs";
+import { mkdtempSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
 	reportRestart,
 	writeRestartMarker,
 } from "../../src/bot/features/debug/restart";
 
-const markerFile = () =>
-	path.join(mkdtempSync(path.join(tmpdir(), "restart-")), ".restarting");
+const dirs: string[] = [];
+const markerFile = () => {
+	const dir = mkdtempSync(path.join(tmpdir(), "restart-"));
+	dirs.push(dir);
+	return path.join(dir, ".restarting");
+};
+afterEach(() => {
+	for (const dir of dirs.splice(0))
+		rmSync(dir, { recursive: true, force: true });
+});
 
 describe("the restart report", () => {
 	it("edits the Restarting... message once, from the first process to read the marker", async () => {

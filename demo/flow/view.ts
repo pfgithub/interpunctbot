@@ -120,7 +120,7 @@ export const COMPONENT = {
 	CHECKBOX: 23,
 } as const;
 
-export const SELECTS: readonly number[] = [3, 5, 6, 7, 8];
+const SELECTS: readonly number[] = [3, 5, 6, 7, 8];
 
 /** Names for ids: kind "user", "channel", "role" or "emoji". */
 export type Names = Record<string, { kind: string; name: string }>;
@@ -198,7 +198,7 @@ export function plainText(text: string, names: Names): string {
 }
 
 /** The text a message shows: content, embeds, layout texts, files, poll; one string per part. */
-export function messageParts(m: ViewMessage, names: Names): string[] {
+function messageParts(m: ViewMessage, names: Names): string[] {
 	const t = (s: string | undefined) => (s ? plainText(s, names) : "");
 	const parts: string[] = [];
 	if (m.flags & FLAG.LOADING) parts.push("(thinking…)");

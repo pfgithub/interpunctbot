@@ -1,5 +1,5 @@
-// withWarnings: warnings before the answer, each its own message (Info.warn, then the
-// answer), on text commands and interactions.
+// withWarnings: warnings before the answer, each its own message, on text commands and
+// interactions.
 
 import { describe, expect, it } from "vitest";
 import { command } from "../../../src/bot/framework/command";

@@ -9,8 +9,7 @@ import { useBot } from "../harness/bot";
 const GUILD = "900000000000000001";
 const LOGS = "900000000000000002";
 const UPLOADS = "900000000000000003";
-// a second server whose old logs channel the bot can no longer see (the notice used to
-// fail and abort the whole close)
+// a second server whose old logs channel the bot can no longer see
 const GUILD_HIDDEN = "900000000000000011";
 const LOGS_HIDDEN = "900000000000000012";
 

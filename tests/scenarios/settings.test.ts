@@ -260,7 +260,7 @@ describe("settings", () => {
 				"an extremely long role name over thirty-two characters",
 				"very long role",
 				"supporters of the very long role name clob",
-				// 32+ characters, not from the start: fuse.js 5.0 beta found nothing
+				// 32+ characters, not from the start
 				"ers of the very long role name club",
 			]) {
 				const reply = await cmd(

@@ -135,7 +135,7 @@ describe("EdgeGateway", () => {
 		const { gateway, log, send } = await connect([0]);
 		await send(ready(0, ["a", "b"]), guildCreate(0, "a"));
 		expect(gateway.ready).toBe(false);
-		// an unavailable guild counts as come (discord.js's WaitingForGuildEvents)
+		// an unavailable guild counts as come: it may stay away for an outage
 		await send(guildDelete(0, "b"));
 		expect(log).toEqual([
 			"dispatch READY 0",
@@ -195,7 +195,7 @@ describe("EdgeGateway", () => {
 
 		await send({ shard: 0, event: "closed", code: 1006 });
 		expect(gateway.readyShards()).toEqual([]);
-		// stays ready for the metrics gauge (discord.js's manager status did)
+		// stays ready once ready (the metrics gauge reads it)
 		expect(gateway.ready).toBe(true);
 		await send(
 			{ shard: 0, event: "hello" },
@@ -260,10 +260,10 @@ describe("EdgeGateway", () => {
 		const { gateway, send } = await connect([0, 1]);
 		expect(gateway.ping).toBe(-1);
 		await send({ shard: 0, event: "heartbeat", latency: 41 });
-		// discord.js averaged over every shard, counting -1 for one without a heartbeat
-		expect(gateway.ping).toBe(20);
+		// averaged over every shard, a shard without a heartbeat counting -1
+		await vi.waitFor(() => expect(gateway.ping).toBe(20));
 		await send({ shard: 1, event: "heartbeat", latency: 59 });
-		expect(gateway.ping).toBe(50);
+		await vi.waitFor(() => expect(gateway.ping).toBe(50));
 	});
 
 	it("sends gateway payloads to the edge for a shard", async () => {

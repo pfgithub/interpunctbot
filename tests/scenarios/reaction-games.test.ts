@@ -1,5 +1,5 @@
-// Games played with reactions: trivia (opentdb.com, stubbed)
-// (join with ➕, start with ✅, roles are DMed).
+// Games played with reactions: trivia (opentdb.com, stubbed): answers are reactions,
+// scored when the time runs out.
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
@@ -279,9 +279,10 @@ describe("reaction games", () => {
 				`"<@<user:alice>>, <:error:<id>> Couldn't get a trivia question right now. Try again in a few seconds."`,
 			);
 			expect(
-				await t.bot.query("select * from errors where guild = ?", [
-					s.guild.id,
-				]),
+				await t.bot.query(
+					"select id from error_reports where guild = ?",
+					[s.guild.id],
+				),
 			).toEqual([]);
 		});
 	});

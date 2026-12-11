@@ -141,7 +141,7 @@ describe("battleship", () => {
 			9️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦
 			0️⃣🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦"
 		`);
-		// someone else pressing alice's board (its custom_ids aren't secret)
+		// someone else pressing alice's board
 		const forged = await press(aliceBoard, s.bob, "num,x,0");
 		expect(forged.data.content).toMatch(/This isn't your board\.$/);
 

@@ -150,8 +150,7 @@ describe("/rank and /quickrank", () => {
 			]),
 		]);
 		const start = t.discord.mark();
-		// as the old slash bridge answered: ✓ privately, then the text form's announcement
-		// in the channel
+		// ✓ privately, then the text form's announcement in the channel
 		expect(
 			await run(s, s.owner, "rank", [
 				userOpt("who", s.member.id),

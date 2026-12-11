@@ -719,7 +719,7 @@ describe("tickets", () => {
 
 	// ---------------------------------------------------------------- slash commands & buttons
 
-	it("/ticket subcommands route to the text commands", async () => {
+	it("/ticket deletetime answers as its text form", async () => {
 		const s = setup();
 		await configure(s);
 		const i = t.discord.slashCommand(s.config, s.owner, "ticket", [
@@ -942,8 +942,6 @@ describe("tickets", () => {
 		const s = setup();
 		await configure(s);
 		let start = t.discord.mark();
-		// (a backticked last argument, e.g. `Open a ticket`, gets a usage error: the
-		// backtick parser only matches when something follows the closing backtick)
 		t.discord.userSends(s.config, s.owner, "ip!createticketbtn Ticket");
 		const posted = await t.discord.waitForBotMessage(s.config, {
 			after: start,

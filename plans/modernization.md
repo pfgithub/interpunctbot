@@ -2,6 +2,8 @@
 
 _Written 2026-12-09, reprioritised 2026-12-10. Living document: update it as phases finish._
 
+**Status (2026-12-11):** Phases 1–6 and 8 are done, and the repository-wide cleanup that finished Phase 8 is done (`plans/cleanup.md`: its queue, the follow-ups it found, and a report per task in `plans/progress/`). Open: Phase 5's DG markup → Markdown and recorded examples in `/help`, Phase 7 (SQLite + Litestream), Phase 9 (Roc), "Tickets on private threads", the rest of "Buttons over reactions", and the deferred sections. Sections below that describe the code before the cleanup (paths under `src/commands/`, `src/fancy/`, `index.ts`, `bot.ts`) are the record of what was planned; the code now has the layout in `README.md`.
+
 **Priority order:** test suite → security & stability fixes → Nix deploy, then monitoring, docs, the transport swap and the rest.
 
 ## Starting point
@@ -166,7 +168,7 @@ The design choices, for reference:
 - **Only one instance may hold the token at a time**, or every command gets answered twice: stop the old bot before the new one starts.
 - **Reset the bot token** when moving servers: treat a token that lived on an old machine as exposed.
 
-### Phase 4: monitoring
+### Phase 4: monitoring (done 2026-12-10)
 
 - Prometheus metrics from the bot: events/sec by type, commands by name and result, REST calls by route/status (including 429s), gateway ping and reconnects, event-loop lag, heap/RSS, TimedEvents queue depth and lag.
 - node_exporter + postgres exporter, Grafana dashboard, alerts (shard down, error rate, memory, disk, **unexpected REST routes or mention attempts refused by the proxy**).
@@ -222,11 +224,11 @@ The Phase 4 dashboard shows whether the bot is healthy. It doesn't yet show how 
 
 **Tests:** extend the monitoring VM test so each new panel's query returns data through Grafana (as the Prometheus plugin check does), and the stats role can read the views but nothing else.
 
-### Phase 5: docs & website
+### Phase 5: docs & website (done, apart from the markup)
 
 Goal: good docs for every command, in Discord and on the website, generated from the code, slash-command first.
 
-**Status (2026-12-10, report `plans/progress/p5-docs.md`):** done: plain-text slash descriptions with a CI check, the website generated from the code at build time (old outline, slash/text toggle, argument pills, recorded examples, Pagefind search), help in Discord matching how it was asked, redirects, the link checker, the Pages workflow and `nix build .#website`, `DocsGen.ts`/HTML builders/`docgen/` deleted. Left: rewriting the DG markup in the command files as Markdown (then deleting `parseDiscordDG.ts`/`parseDGv2.ts`), the "every command has an example" check, recorded examples in `/help`. Owner: enable Pages, domain, DNS, HTTPS (runbook "Website").
+**Status (2026-12-10, report `plans/progress/p5-docs.md`):** done: plain-text slash descriptions with a CI check, the website generated from the code at build time (old outline, slash/text toggle, argument pills, recorded examples, Pagefind search), help in Discord matching how it was asked, redirects, the link checker, the Pages workflow and `nix build .#website`, `DocsGen.ts`/HTML builders/`docgen/` deleted. Left: rewriting the DG markup in the command files as Markdown (then deleting `parseDiscordDG.ts`/`parseDGv2.ts`), the "every command has an example" check, recorded examples in `/help`. Owner: enable Pages, domain, DNS, HTTPS (runbook "Website"). Since then (cleanup): the two DG parsers are one (`src/docs/parseDG.ts`), and the build checks that every command has an example (`src/docs/exampleCheck.ts`). The DG markup itself is still there (`src/docs/`).
 
 - **One source of truth:** each command's definition carries its name, one-line summary, description, arguments (type + description), required permissions, category and examples. Generated from it: the Discord `/help` output, slash-command option descriptions, one website page per command, and the top.gg description. Hand-written guide pages (setting up tickets, autodelete recipes, …) stay as prose.
 - **Slash first:**
@@ -241,9 +243,9 @@ Goal: good docs for every command, in Discord and on the website, generated from
 - **Redirects:** GitHub Pages ignores the Netlify-style `docgen/doc/public/_redirects`, so those redirects (e.g. `/support`, `/invite`, which the bot links to) become generated redirect pages (`website/redirects.json` → Astro `redirects`), covered by the link checker.
 - Deployed after the Phase 3 bot deploy (except the privacy policy and terms, which go live with it).
 
-### Phase 6: transport swap + token-isolating edge process
+### Phase 6: transport swap + token-isolating edge process (done)
 
-**Status (2026-12-10): done, except the message dispatcher, which moves to Phase 8. The edge is the only layout** (owner decision): no switch and no ShardingManager path; the bot never logs in with a token. Rolling back means deploying an earlier commit. The host config runs 2 bot processes.
+**Status: done** (the message dispatcher moved to `@discordjs/core` in Phase 8, `src/dispatcher.ts`). **The edge is the only layout** (owner decision): no switch and no ShardingManager path; the bot never logs in with a token. Rolling back means deploying an earlier commit. The host config runs 2 bot processes.
 
 - **Edge** (`interpunct-edge.service`, the only process with the token): it runs the shards (count from `GET /gateway/bot`) and a REST policy, and serves its own metrics and alerts. In development it reads `DISCORD_TOKEN` (`scripts/dev.sh` starts both).
 - **Bot:** it has no token. Since cleanup D2 it has no discord.js either: `@discordjs/core` takes the edge's gateway events (`EdgeGateway`, `src/transport/edge-client.ts`) and `@discordjs/rest` goes through the edge's socket, with several shards per process.
@@ -276,7 +278,9 @@ The rest of the port (the `messageCreate` dispatcher, `Info` and the old command
 - Drop `pg` with it, and the nightly `pg_dump` once Litestream restores have been tested.
 - **No-eval flag vs better-sqlite3** (found in Phase 6): `better-sqlite3` builds its row objects with `new Function` (`lib/database.js`, `rowFactory`). A bot on SQLite can't run with `--disallow-code-generation-from-strings`, which production uses on Postgres (the launcher passes it to every bot process; the test harness adds it only on Postgres). Before the switch, pick one: read rows with `.raw()` and build objects ourselves (the typed data layer above can do this), patch the row factory, or accept losing the flag. Losing it weakens Phase 2's defence in depth, so prefer the first.
 
-### Phase 8: finish the libfancy / slash-command migration, buttons over reactions
+### Phase 8: finish the libfancy / slash-command migration, buttons over reactions (done 2026-12-11)
+
+**Done** by the cleanup (`plans/cleanup.md`, stages A–D). The audit and design became `plans/framework.md`; instead of extending libfancy, a new framework (`src/bot/framework/`) replaced both libfancy and the old router, and every feature moved to `src/bot/features/`, text and slash forms from one definition. Games, panels and role buttons are persistent elements (buttons); ticket close/claim and the quickrank button on ticket headers are buttons; trivia, reaction ranking and old ticket invitations still use reactions (see "Buttons over reactions"). Tickets on private threads were not done. The plan as written:
 
 - Port feature by feature to libfancy; text commands keep working.
 - Move reaction-driven UI to buttons as each feature is ported (see "Buttons over reactions").
@@ -454,6 +458,8 @@ Proposed for Phase 8, replacing tickets as channels in a category. Ticket logs w
 
 ## Repo cleanup & code reduction
 
+**Status: done** by the cleanup (`plans/cleanup.md`), except what waits for Phase 7 (knex, `pg`) and `fuse.js` (kept). `deep-equal`, `moment`, `he`, `js-yaml`, `discord.js` and the hot reloading are gone; the layout below is reached (`src/edge/`, `src/bot/{main.ts,framework,features}`, `src/transport/`, `src/lib/`), with storage still at the top of `src/`. Kept as the record of what was planned.
+
 **Repository weight (`.git` is 111 MB):**
 
 - `.yarn/cache` (66 MB of zips) is committed. Goes away with the move to npm/pnpm (Phase 2d).
@@ -520,6 +526,8 @@ plans/
 ```
 
 ## Code quality
+
+**Status: done** by the cleanup (`plans/cleanup.md`): prettier with a CI check, strict lint and `noUncheckedIndexedAccess` (D3), the file splits and one framework (stages B–D), unit tests and coverage (`npm run coverage`), Dependabot, `CLAUDE.md` as the contributor guide. Not done: schemas for stored JSON (item 3). Kept as the record of what was planned.
 
 Measured on `main`, 2026-12-10. Already handled by the cleanup work (`plans/progress/p-cleanup.md`): eslint warnings at 0 with `--max-warnings 0` in CI, knip blocking, `discordjs-compat.d.ts` → `isSendable()`, a lint rule against `obj[userKey]`. Phase 5 deletes the DG parsers; Phase 6 removes discord.js (~25 files import it).
 

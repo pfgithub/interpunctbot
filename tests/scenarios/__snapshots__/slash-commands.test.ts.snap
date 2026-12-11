@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`slash commands > commands routed to the text-command handlers > /help <command> shows that command's help 1`] = `
+exports[`slash commands > commands with text and slash forms > /help <command> shows that command's help 1`] = `
 "==== **Autodelete** ====
 Autodelete rules make <@<user:bot>> delete messages a set time after they\\'re sent. Use them for a channel that clears itself, to tidy up another bot\\'s replies, or to keep a media channel free of chatter. A rule covers one of these\\:
 - every message in a channel
@@ -40,7 +40,7 @@ Their messages disappear after the time, with no notice. Members with Manage Mes
 **Full Help**: <https://interpunct.info/help/autodelete>"
 `;
 
-exports[`slash commands > commands routed to the text-command handlers > /help with no argument 1`] = `
+exports[`slash commands > commands with text and slash forms > /help with no argument 1`] = `
 "==== **inter·punct help** ====
 <@<user:bot>> helps you run a Discord server\\: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Just added <@<user:bot>>? Start with \`/help command:start\`.
 

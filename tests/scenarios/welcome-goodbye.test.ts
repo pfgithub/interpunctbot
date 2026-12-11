@@ -141,8 +141,8 @@ describe("welcome / goodbye messages", () => {
 	});
 
 	it("welcome/goodbye: nested mentions can't slip past the strip and ping", async () => {
-		// stripping "@everyone" out of "@@everyoneeveryone" used to leave "@everyone", and
-		// "<<@1>@&role>" a role mention; the bot (with Mention Everyone) then pinged them
+		// stripping must not turn "@@everyoneeveryone" into "@everyone", nor "<<@1>@&role>"
+		// into a role mention (the bot has Mention Everyone)
 		const s = setup();
 		const role = s.guild.addRole("staff");
 		const mod = t.discord.makeUser("mod");

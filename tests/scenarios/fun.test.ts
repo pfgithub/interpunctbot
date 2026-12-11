@@ -1,5 +1,5 @@
-// Deterministic fun commands. Random ones (needle, bubblewrap, randomword,
-// minesweeper boards) are only checked for shape.
+// Deterministic fun commands. Random ones (needle, bubblewrap, minesweeper boards) are only
+// checked for shape.
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 

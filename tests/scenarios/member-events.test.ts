@@ -1,6 +1,6 @@
 // What the bot does when members join or leave: name-screening autoban, welcome and goodbye
 // messages (ip!messages) incl. {SystemMessagesChannel}. These run on the raw member events
-// and the bot's own guild state (src/transport/guilds.ts) since Phase 6.
+// and the bot's own guild state (src/transport/guilds.ts).
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";

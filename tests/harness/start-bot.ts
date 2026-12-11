@@ -456,7 +456,13 @@ export async function startBot(
 		},
 	};
 
-	await waitUntilReady(0);
+	try {
+		await waitUntilReady(0);
+	} catch (e) {
+		// don't leave the edge (and a bot that's still starting) running behind a failed start
+		await bot.stop();
+		throw e;
+	}
 	return bot;
 }
 

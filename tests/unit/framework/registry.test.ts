@@ -202,7 +202,7 @@ describe("slash registrations", () => {
 });
 
 describe("usage counter names", () => {
-	it("are the old code's", () => {
+	it("are the metric names: text name, /slash path, element usage key or kind, route prefix", () => {
 		expect(usageName.text(addChannel)).toBe("autodelete add channel");
 		expect(usageName.slash(addChannel.slashPath!)).toBe(
 			"/autodelete add channel",
@@ -227,7 +227,7 @@ describe("usage counter names", () => {
 });
 
 describe("docs", () => {
-	it("the old router's help data, permissions included", () => {
+	it("help data for the docs pages, permissions included", () => {
 		expect(docsPath(addChannel)).toBe("/help/autodelete/add/channel");
 		expect(helpData(addChannel).perms).toEqual({
 			fun: undefined,

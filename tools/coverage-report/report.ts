@@ -4,7 +4,7 @@
 // - coverage/vitest/coverage-final.json: the code the tests import directly (vitest's v8
 //   provider; a few files: tests/unit, tests/edge)
 // - coverage/bot/*.json: V8 coverage of built/ from every bot and edge process
-//   (tests/harness/bot.ts), mapped back to the TypeScript through the inline source maps
+//   (tests/harness/start-bot.ts), mapped back to the TypeScript through the inline source maps
 //   with the converter and parser vitest's provider uses
 //
 // Files neither loaded count as entirely uncovered. The two halves see different
@@ -92,8 +92,8 @@ for (const entry of fs.readdirSync(path.join(ROOT, "built"), {
 
 const rel = (file: string) =>
 	path.relative(ROOT, file).split(path.sep).join("/");
-// the repository's own TypeScript, not the tests or the build output
-map.filter((file) => /^(src\/|[^/]+\.ts$)/.test(rel(file)));
+// the bot's own TypeScript (src/), not the tests or the build output
+map.filter((file) => rel(file).startsWith("src/"));
 
 fs.writeFileSync(
 	path.join(OUT, "coverage-final.json"),

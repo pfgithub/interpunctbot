@@ -86,7 +86,7 @@ describe("command framework", () => {
 		option: { type: 7, name: "channel", value: c.id },
 	});
 
-	it("registers its slash commands next to the old ones", () => {
+	it("registers its slash commands with the other features'", () => {
 		const fwtest = [...t.discord.registeredCommands.values()].find(
 			(c) => c.name === "fwtest",
 		);
@@ -130,7 +130,7 @@ describe("command framework", () => {
 				},
 			],
 		});
-		// an old command is still there
+		// the other features' commands are still registered
 		expect(
 			[...t.discord.registeredCommands.values()].some(
 				(c) => c.name === "ping",
@@ -159,7 +159,7 @@ describe("command framework", () => {
 		expect(res.data.flags).toBeUndefined();
 	});
 
-	it("text argument errors show the usage, as the old router does", async () => {
+	it("text argument errors show the usage", async () => {
 		const s = setup();
 		expect(await text(s.general, s.member, "ip!fwtest echo"))
 			.toMatchInlineSnapshot(`
@@ -177,7 +177,7 @@ describe("command framework", () => {
 			> Command Help: <https://interpunct.info/help/fwtest/echo>
 			> Error Details: <https://interpunct.info/help/fwtest/echo>"
 		`);
-		// the same as an old router command's (slowmode set is a framework command now)
+		// the same as another feature's command (slowmode set)
 		expect(await text(s.general, s.owner, "ip!pinbottom nowhere hi"))
 			.toMatchInlineSnapshot(`
 				"<@<user:owner>>, <:error:<id>> Usage: \`ip!pinbottom <channel> [message]\`
@@ -555,7 +555,7 @@ describe("command framework", () => {
 		});
 	});
 
-	it("counts usage under the old code's names", async () => {
+	it("counts usage under its stable metric names", async () => {
 		const s = setup();
 		await text(s.general, s.member, "ip!fwtest say x");
 		await slash(

@@ -1,12 +1,12 @@
 // A minimal fake Discord: REST over HTTP + gateway over WebSocket.
 //
-// The bot under test runs as a real child process with DISCORD_API_URL pointed
-// here. Tests drive it by dispatching gateway events and assert on the REST
-// calls it makes. Nothing here knows about discord.js, so the same tests keep
-// working when the bot moves to @discordjs/core / libfancy.
+// The bot under test runs as a real child process behind the edge, whose
+// DISCORD_API_URL points here. Tests drive it by dispatching gateway events and
+// assert on the REST calls it makes. Nothing here knows which Discord library the
+// bot uses: only the protocol.
 //
 // Any REST route that isn't implemented is answered with an error AND recorded
-// in `unhandled`; `startBot` fails the test file if any are left at the end.
+// in `unhandled`; `useBot` fails the test if any are left at its end.
 // Implement routes as the bot turns out to need them.
 
 import { EventEmitter } from "node:events";
@@ -660,7 +660,8 @@ export class FakeDiscord extends EventEmitter {
 
 	async stop(): Promise<void> {
 		this.latency.clear();
-		for (const ws of this.sockets.keys()) ws.terminate();
+		// every connection, identified or not: server.close() waits for them
+		for (const ws of this.wss.clients) ws.terminate();
 		this.wss.close();
 		await new Promise<void>((r) => this.server.close(() => r()));
 	}
@@ -1131,7 +1132,7 @@ export class FakeDiscord extends EventEmitter {
 		});
 	}
 
-	// ==== feature helpers (append below this line) ====
+	// ---------------------------------------------------------------- feature helpers
 
 	/**
 	 * demo: any interaction, with `data` as Discord sends it (a modal of any components, a
@@ -1577,7 +1578,7 @@ export class FakeDiscord extends EventEmitter {
 					this.emit("presence", msg.d);
 					break;
 				case 8: {
-					// request guild members: everything in one chunk (guild.members.fetch())
+					// request guild members (op 8): everything in one chunk
 					const guild = this.guilds.get(msg.d.guild_id);
 					if (!guild) break;
 					const ids: string[] | undefined =
@@ -2186,7 +2187,7 @@ export class FakeDiscord extends EventEmitter {
 				return { status: 204 };
 			},
 		);
-		// remove every reaction with this emoji (MessageReaction.remove())
+		// remove every reaction with this emoji
 		this.route(
 			"DELETE",
 			"/channels/:channel_id/messages/:message_id/reactions/:emoji",
@@ -2724,7 +2725,7 @@ export class FakeDiscord extends EventEmitter {
 			},
 		);
 
-		// ==== feature routes (append below this line) ====
+		// feature routes
 
 		// test commands: start a thread without a message (public thread, type 11)
 		this.route(
@@ -2829,7 +2830,7 @@ export class FakeDiscord extends EventEmitter {
 				return { status: 200, body: users.slice(0, limit) };
 			},
 		);
-		// tickets: user lookup (users.fetch)
+		// a user by id
 		this.route("GET", "/users/:user_id", ({ params }) => {
 			if (params.user_id === this.botUser.id)
 				return { status: 200, body: this.botUser };

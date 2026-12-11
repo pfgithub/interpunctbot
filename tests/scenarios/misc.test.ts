@@ -56,8 +56,8 @@ describe("misc commands", () => {
 	});
 
 	it("every docs page linked from an error exists", async () => {
-		// paths passed to info.docs(...), docsError(ctx, ...) and docsUsage(ctx, ...) in the
-		// source; a missing one used to show "Uh oh! This is an invalid message:( /path ):"
+		// paths passed to docsError(ctx, ...) and docsUsage(ctx, ...) in the source; a missing
+		// one would show "Uh oh! This is an invalid message:( /path ):"
 		const files = readdirSync("src", {
 			recursive: true,
 			encoding: "utf8",
@@ -65,7 +65,7 @@ describe("misc commands", () => {
 		const paths = new Set<string>();
 		for (const f of files) {
 			for (const m of readFileSync(join("src", f), "utf8").matchAll(
-				/(?:\.docs|docsError|docsUsage)\(\s*(?:ctx,\s*)?"([^"]+)"/g,
+				/(?:docsError|docsUsage)\(\s*(?:ctx,\s*)?"([^"]+)"/g,
 			))
 				paths.add(m[1]!);
 		}

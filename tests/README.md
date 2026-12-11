@@ -18,12 +18,12 @@ the gateway protocol. Tests:
 2. make things happen: `discord.userSends(channel, user, "ip!test")`, `webhookSends`, `userPins`, `userDeletes`, …
 3. assert on what the bot did over REST: `discord.waitForBotMessage(channel, { after })`, `discord.waitForCall(pred)`, `discord.callsSince(mark)`
 
-Because the tests only see the Discord protocol, they kept working unchanged
-when the bot moved from discord.js to `@discordjs/core`.
+Because the tests only see the Discord protocol, they don't depend on which
+Discord library the bot uses or how its code is arranged.
 
 `useBot()` (in `tests/harness/bot.ts`) gives each test **file** its own fake
-Discord, temp config dir (`INTERPUNCT_CONFIG_DIR`), fresh migrated SQLite database and
-bot process. Tests in a file share the bot, so **each test creates its own guild**.
+Discord, temp config dir (`INTERPUNCT_CONFIG_DIR`), fresh migrated database (SQLite, or
+Postgres with `TEST_PG_URL`) and bot process. Tests in a file share the bot, so **each test creates its own guild**.
 
 ### Things to know
 
@@ -40,8 +40,8 @@ bot process. Tests in a file share the bot, so **each test creates its own guild
   stable names like `<user:member>` and `<channel:auto>`.
 - **No network:** `tests/harness/no-network.cjs` is preloaded into the bot and refuses
   any non-localhost connection.
-- **Third-party HTTP:** requests to the hosts listed in `no-network.cjs` (node-fetch,
-  `https.request`, undici and global `fetch`) go to the fake instead. Register responses with
+- **Third-party HTTP:** the bot's `fetch()` requests to the hosts listed in `no-network.cjs`
+  go to the fake instead. Register responses with
   `discord.external.set("host/path?query", { status, body, contentType, headers })`; a key ending
   in `*` matches by prefix. `discord.externalCalls` records every request. A request without a
   stub fails the test.
@@ -93,9 +93,12 @@ modernization doesn't change behaviour by accident. Behaviour we know is wrong i
 - `KNOWN BUG: …`: wrong behaviour. Fixing the bug means flipping the assertion.
 - `NOISY: …`: correct for users, but it logs errors that shouldn't be logged.
 
-The only code changes made for testability are two env vars, both no-ops when unset:
-`DISCORD_API_URL` (the edge's upstream, `src/edge/main.ts`) and `INTERPUNCT_CONFIG_DIR`
-(`src/config.ts`, `src/db.ts`).
+The bot's code has a few hooks for the tests, each a no-op when its env var is unset:
+`DISCORD_API_URL` (the edge's upstream, `src/edge/main.ts`), `INTERPUNCT_CONFIG_DIR`
+(`src/config.ts`, `src/db.ts`), `INTERPUNCT_TEST_FEATURE=1` (registers the framework's test
+features, `src/bot/features/fwtest/`), `INTERPUNCT_STATS_SECONDS` and
+`INTERPUNCT_USAGE_FLUSH_SECONDS` (shorter stats and usage intervals), and `NODE_ENV=test`
+(test-only assertions, e.g. `src/bot/framework/collectors.ts`, which `useBot` fails a test on).
 
 `tests/scenarios/deploy.test.ts` runs the bot with the production layout used by the NixOS
 module (`useBot({ cwd, credentials: true, env })`): another cwd, `INTERPUNCT_STATE_DIR`,
@@ -153,7 +156,7 @@ npm run coverage
 ```
 
 runs the whole suite with coverage of both the code the tests import directly (vitest's v8
-provider) and the bot and edge processes they start: `tests/harness/bot.ts` gives those
+provider) and the bot and edge processes they start: `tests/harness/start-bot.ts` gives those
 `NODE_V8_COVERAGE` when `BOT_COVERAGE_DIR` is set and keeps the part about `built/` when the
 bot stops. `tools/coverage-report/report.ts` maps that back to the TypeScript through tsc's inline
 source maps, merges the two, and writes `coverage/index.html` and `coverage/summary.md` (lines
