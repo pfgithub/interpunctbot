@@ -21,6 +21,7 @@ export type GuildLookup = Pick<
 	| "botUserId"
 	| "botRoles"
 	| "guildName"
+	| "memberCount"
 	| "role"
 	| "roles"
 	| "channel"

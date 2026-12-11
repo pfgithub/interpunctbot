@@ -45,6 +45,28 @@ function setup() {
 	return { state, emit };
 }
 
+describe("GuildState member counts", () => {
+	it("starts from GUILD_CREATE's count and follows joins and leaves", () => {
+		const { state, emit } = setup();
+		expect(state.memberCount("1")).toBeUndefined();
+		emit("GUILD_CREATE", {
+			id: "2",
+			name: "Other",
+			owner_id: "2",
+			member_count: 5,
+			roles: [role("2", "@everyone", 0)],
+		});
+		expect(state.memberCount("2")).toBe(5);
+		emit("GUILD_MEMBER_ADD", { guild_id: "2", user: { id: "7" } });
+		emit("GUILD_MEMBER_ADD", { guild_id: "2", user: { id: "8" } });
+		emit("GUILD_MEMBER_REMOVE", { guild_id: "2", user: { id: "7" } });
+		expect(state.memberCount("2")).toBe(6);
+		// a guild without a count stays unknown
+		emit("GUILD_MEMBER_ADD", { guild_id: "1", user: { id: "7" } });
+		expect(state.memberCount("1")).toBeUndefined();
+	});
+});
+
 describe("GuildState names and topics", () => {
 	it("keeps guild, role and channel names, topics and the bot's id", () => {
 		const { state } = setup();
