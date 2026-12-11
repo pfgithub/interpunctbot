@@ -258,7 +258,6 @@ const calculatorCommand = gameCommand({
 		description: "calculator",
 		examples: [],
 	},
-	slash: false,
 	game: calculator,
 	start: (ctx) => newCalculator(ctx.user.id),
 });

@@ -1,6 +1,6 @@
-// The slash forms of trivia and randomword (`/play trivia`, `/play randomword`), and what
-// trivia's last edit may ping. Their text forms are in reaction-games.test.ts and
-// message-tools.test.ts.
+// The slash forms of trivia, randomword and the calculator (`/play trivia`, `/play
+// randomword`, `/play calculator`), and what trivia's last edit may ping. Their text
+// forms are in reaction-games.test.ts, message-tools.test.ts and button-games.test.ts.
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
@@ -146,5 +146,35 @@ describe("trivia and randomword from /play", () => {
 		);
 		expect(shown(posted[1]).allowed_mentions).toEqual({ parse: [] });
 		expect(shown(posted[2]).allowed_mentions).toEqual({ parse: [] });
+	});
+
+	it("/play calculator posts a calculator only its player can press", async () => {
+		const s = setup();
+		const mark = t.discord.mark();
+		const ix = t.discord.slashCommand(s.general, s.alice, "play", [
+			{ type: 1, name: "calculator", options: [] },
+		]);
+		const answer = await t.discord.waitForInteractionResponse(ix);
+		expect(shown(answer.data)).toEqual({
+			allowed_mentions: { parse: [] },
+			content: "✓",
+			flags: 64,
+		});
+		const post = await t.discord.waitForBotMessage(s.general, {
+			after: mark,
+		});
+		expect(post.body.content).toBe("```\n0\n```");
+		const msg = t.discord.botMessagesIn(s.general).at(-1)!;
+		const seven = (post.body.components as any[])
+			.flatMap((r) => r.components)
+			.find((b) => b.label === "7").custom_id;
+		const bob = await t.discord.waitForInteractionResponse(
+			t.discord.clickButton(msg, s.bob, seven),
+		);
+		expect(bob.data.content).toMatch(/This isn't your calculator/);
+		const alice = await t.discord.waitForInteractionResponse(
+			t.discord.clickButton(msg, s.alice, seven),
+		);
+		expect(alice.data.content).toBe("```\n7\n```");
 	});
 });

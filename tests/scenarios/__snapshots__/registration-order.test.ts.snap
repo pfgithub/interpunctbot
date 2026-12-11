@@ -1635,6 +1635,12 @@ exports[`registration order > registers commands, docs and slash payloads in a f
             "options": [],
             "type": 1,
           },
+          {
+            "description": "calculator",
+            "name": "calculator",
+            "options": [],
+            "type": 1,
+          },
         ],
         "type": 1,
       },
@@ -1716,6 +1722,10 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     [
       "goi",
       "/play goi",
+    ],
+    [
+      "calculator",
+      "/play calculator",
     ],
     [
       "ping",
