@@ -59,15 +59,26 @@ export const rank = command({
 	name: "rank",
 	docs: {
 		path: "/help/quickrank/rank",
-		usage: "rank {Required|user} {Required|comma, separated, list, of, role, names}",
-		description:
-			"rank someone with a given list of roles. role names must be configured with quickrank.",
-		examples: [],
+		usage: "rank {Required|member} {Required|ranks}",
+		description: "Give a member one or more quickrank roles by name.",
+		extendedDescription:
+			"Each name gives its role plus every role it provides. sub-N (or subN) gives every time rank of N minutes or more. Roles the member already has are skipped. You need Manage Roles with your highest role above each role given, or the quickrank role. {Interpunct} needs Manage Roles and a role above them.\n\n{Heading|Common problems}\n- A usage error after sub-N → no time rank matches N. See the times with {Command|quickrank list}.",
+		examples: [
+			{
+				in: "rank {Atmention|member} gold pot",
+				out: "{Atmention|member}, You were given the role {Role|SUB-10} by {Atmention|you}",
+			},
+			{
+				in: "rank {Atmention|member} sub-10",
+				out: "{Atmention|member}, You were given the roles {Role|SUB-10}, {Role|SUB-15}, and {Role|SUB-20} by {Atmention|you}",
+			},
+		],
 	},
 	args: {
-		who: arg.user({ description: "Who to rank" }),
+		who: arg.user({ description: "The member to rank" }),
 		ranks: arg.words({
-			description: "What ranks to give. Comma separated list.",
+			description:
+				"Rank names, separated by commas, like sub-10, gold pot",
 		}),
 	},
 	requires: { guild: true },

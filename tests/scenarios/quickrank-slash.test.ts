@@ -225,12 +225,12 @@ describe("/rank and /quickrank", () => {
 			More info\\: - Permissions: \`/help command:/errors/perm\` — Fixing missing permissions and role order
 
 			> More Info: <https://interpunct.info/errors/perm/manage-roles> | pings {"parse":[],"users":[],"roles":[]}",
-			  "[4 flags 64] <:error:<id>> Rank names can\\'t contain commas, because \`/rank\` takes a comma separated list of names.
+			  "[4 flags 64] <:error:<id>> Rank names can\\'t contain commas\\: \`/rank\` uses commas to separate names.
 
-			More info\\: - Quickrank: \`/help command:quickrank\` — allow moderators to rank people quickly
+			More info\\: - Quickrank: \`/help command:quickrank\` — Let moderators give ranks with one command or a reaction.
 
 			> More Info: <https://interpunct.info/errors/quickrank/name/comma-not-allowed> | pings {"parse":[],"users":[],"roles":[]}",
-			  "[4 flags 64] <:error:<id>> Usage: \`/quickrank add reaction reaction:<'<:emoji:<id>> role:'> <@role>\`
+			  "[4 flags 64] <:error:<id>> Usage: \`/quickrank add reaction reaction:<emoji> role:<role>\`
 			I need a custom emoji from this server he​re. Pick it from the emoji menu or use its ID.
 
 			More info\\: - Emojis: \`/help command:/arg/emoji\` — Give one of this server\\'s custom emojis.
@@ -241,9 +241,9 @@ describe("/rank and /quickrank", () => {
 			More info\\: - Permissions: \`/help command:/errors/perm\` — Fixing missing permissions and role order
 
 			> More Info: <https://interpunct.info/errors/perm/manage-roles> | pings {"parse":[],"users":[],"roles":[]}",
-			  "[4 flags 64] <:error:<id>> I could not find that role. Make sure you spelled it right, and that it is configured with \`/help command:quickrank\` .
+			  "[4 flags 64] <:error:<id>> I don\\'t know that rank. See the rank names with \`/quickrank list\`.
 
-			More info\\: - Quickrank: \`/help command:quickrank\` — allow moderators to rank people quickly
+			More info\\: - Quickrank: \`/help command:quickrank\` — Let moderators give ranks with one command or a reaction.
 
 			> More Info: <https://interpunct.info/errors/quickrank/invalid-role> | pings {"parse":[],"users":[],"roles":[]}",
 			]

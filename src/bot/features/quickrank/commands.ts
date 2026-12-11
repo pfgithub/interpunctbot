@@ -49,13 +49,22 @@ const addNamed = command({
 	name: "quickrank add named",
 	docs: {
 		path: "/help/quickrank/name",
-		usage: "quickrank add named {Required|backtick surrounded name} {Required|@role}",
-		description: "add a rank name to be used in the {Command|rank} command",
-		examples: [],
+		usage: "quickrank add named {Required|name} {Required|role}",
+		description: "Give a role a name to use with the rank command.",
+		extendedDescription:
+			"Names aren't case sensitive and can't contain commas. Each name gives one role. In the text form, put a name with spaces in backticks, like {Code|`gold pot`}. You need Manage Server (or the bot manager role), and Manage Roles with your highest role above the role.",
+		examples: [
+			{
+				in: "quickrank add named sub-10 {Role|SUB-10}",
+				out: "{Emoji|success} Done!",
+			},
+		],
 	},
 	args: {
-		name: arg.backtick({ description: "The name for /rank" }),
-		role: roleArg("Role to give"),
+		name: arg.backtick({
+			description: "The name to type after rank, like sub-10 (no commas)",
+		}),
+		role: roleArg("The role the name gives"),
 	},
 	requires: manageBot,
 	async run(ctx, { name, role }) {
@@ -85,19 +94,25 @@ const addTime = command({
 	slash: false,
 	docs: {
 		path: "/help/quickrank/time",
-		usage: "quickrank add time {Required|< or >}{Required|{Duration|duration}} {Required|@role}",
-		description:
-			"add a rank time to be unsed in the {Command|rank} command",
-		examples: [],
+		usage: "quickrank add time {Required|<time} {Required|role}",
+		description: "Give a role a time limit so rank sub-N gives it.",
+		extendedDescription:
+			"With <10m, {Command|rank @member sub-N} gives the role when N is 10 or less. Only < works. You need Manage Server (or the bot manager role), and Manage Roles with your highest role above the role.",
+		examples: [
+			{
+				in: "quickrank add time <10m {Role|SUB-10}",
+				out: "{Emoji|success} Done!",
+			},
+		],
 	},
 	args: {
 		compare: arg.oneOf({
-			description: "< or >",
+			description: "<, with no space before the time",
 			values: { "<": "<", ">": ">" },
 			noSpace: true,
 		}),
-		time: arg.duration({ description: "The time" }),
-		role: roleArg("Role to give"),
+		time: arg.duration({ description: "A time, like 10m" }),
+		role: roleArg("The role to give"),
 	},
 	requires: manageBot,
 	async run(ctx, { compare, time, role }) {
@@ -122,14 +137,23 @@ const addReaction = command({
 	name: "quickrank add reaction",
 	docs: {
 		path: "/help/quickrank/reaction",
-		usage: "quickrank add reaction {Required|{Emoji|emoji}} {Required|@role}",
+		usage: "quickrank add reaction {Required|emoji} {Required|role}",
 		description:
-			"add a reaction to react to messages and click check with to rank people",
-		examples: [],
+			"Give a role an emoji that moderators react with to rank someone.",
+		extendedDescription:
+			"Use a custom emoji from this server. To rank, react with the emoji on the member's message, then click the ✅ {Interpunct} adds within a minute. You need Manage Server (or the bot manager role), and Manage Roles with your highest role above the role.",
+		examples: [
+			{
+				in: "quickrank add reaction {Emoji|sub10} {Role|SUB-10}",
+				out: "{Emoji|success} Done!",
+			},
+		],
 	},
 	args: {
-		reaction: arg.emoji({ description: "An emoji from your server" }),
-		role: roleArg("Role to give"),
+		reaction: arg.emoji({
+			description: "A custom emoji from this server",
+		}),
+		role: roleArg("The role the emoji gives"),
 	},
 	requires: manageBot,
 	async run(ctx, { reaction, role }) {
@@ -149,15 +173,22 @@ const addProvides = command({
 	name: "quickrank add provides",
 	docs: {
 		path: "/help/quickrank/provides",
-		usage: "quickrank add provides {Required|@role 1} -> {Required|@role 2}",
-		description: "when ranking users with role 1, also give them role 2.",
-		examples: [],
+		usage: "quickrank add provides {Required|role} -> {Required|role given with it}",
+		description: "Make one quickrank role also give another role.",
+		extendedDescription:
+			"Chains work: if SUB-10 gives SUB-15 and SUB-15 gives SUB-20, ranking SUB-10 gives all three. This also applies to reaction ranking. You need Manage Server (or the bot manager role), and Manage Roles with your highest role above the second role.",
+		examples: [
+			{
+				in: "quickrank add provides {Role|SUB-10} -> {Role|SUB-15}",
+				out: "{Emoji|success} done",
+			},
+		],
 	},
 	args: {
-		role1: arg.before("->", roleArg("Role"), {
+		role1: arg.before("->", roleArg("The role that gives another one"), {
 			page: "/help/quickrank/provides",
 		}),
-		role2: roleArg("Role to give automatically when role1 is given"),
+		role2: roleArg("The role given along with the first"),
 	},
 	requires: manageBot,
 	async run(ctx, { role1, role2 }) {
@@ -183,10 +214,19 @@ const setRole = command({
 		path: "/help/quickrank/role",
 		usage: "quickrank set role {Required|role}",
 		description:
-			"set a role that allows members to quickrank even if they do not have permissions to manage roles. Keep in mind that this will allow people with this role to give people any of the roles configured in quickrank. If you don't want them giving away admin roles, make sure not to put those in quickrank.",
-		examples: [],
+			"Let members with a role give quickrank roles without Manage Roles.",
+		extendedDescription:
+			"Members with this role can give every quickrank role to anyone, so don't add admin roles to quickrank. There's one quickrank role: setting another replaces it, and it can't be removed. You need Manage Server (or the bot manager role), and you must be able to give every role quickrank gives.",
+		examples: [
+			{
+				in: "quickrank set role {Role|Verifiers}",
+				out: "{Emoji|success} Quickrank role set to {Role|Verifiers}! Members with the {Role|Verifiers} role can give any user these roles with quickrank: {Role|SUB-10}",
+			},
+		],
 	},
-	args: { role: roleArg("Role of people who can bypass quickrank") },
+	args: {
+		role: roleArg("Members with this role can rank without Manage Roles"),
+	},
 	requires: manageBot,
 	async run(ctx, { role }) {
 		const guild = guildOf(ctx);
@@ -219,12 +259,19 @@ const removeRole = command({
 	slash: { name: "quickrank remove" },
 	docs: {
 		path: "/help/quickrank/remove/role",
-		usage: "quickrank remove role {Required|@role}",
+		usage: "quickrank remove role {Required|role}",
 		description:
-			"Remove a role from quickrank entirely (reaction, named, time, provides)",
-		examples: [],
+			"Remove a role's names, emoji, times and provides from quickrank.",
+		extendedDescription:
+			"Other roles that provide this role keep doing so: remove those with {Command|quickrank remove role} on them. The slash command is /quickrank remove. You need Manage Server (or the bot manager role).",
+		examples: [
+			{
+				in: "quickrank remove role {Role|SUB-10}",
+				out: "{Emoji|success} ok. (gone @SUB-10) (removed 2 roles.)",
+			},
+		],
 	},
-	args: { role: roleArg("Role to remove from quickrank") },
+	args: { role: roleArg("The role to remove from quickrank") },
 	requires: manageBot,
 	async run(ctx, { role }) {
 		const guild = guildOf(ctx);
@@ -264,8 +311,15 @@ const listCommand = command({
 	docs: {
 		path: "/help/quickrank/list",
 		usage: "quickrank list",
-		description: "list all quickrank configuration.",
-		examples: [],
+		description: "Show every quickrank role and how to give it.",
+		extendedDescription:
+			"You need Manage Server, the bot manager role, or the quickrank role.",
+		examples: [
+			{
+				in: "quickrank list",
+				out: "Users with permission to manage roles are allowed to use quickrank\n- {Role|SUB-10}: react with {Emoji|sub10}✅ or use the command {Command|rank @user sub-10}. This role also gives {Role|SUB-15} when given with quickrank.\n- {Role|SUB-15}: use the command {Command|rank @user sub-15}.",
+			},
+		],
 	},
 	args: {},
 	requires: { guild: true },

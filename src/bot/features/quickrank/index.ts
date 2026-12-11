@@ -12,9 +12,15 @@ export const quickrank: Feature = {
 	name: "quickrank",
 	commands: [rank, ...setupCommands],
 	slashGroups: [
-		slashGroup("quickrank", "Quickrank config"),
-		slashGroup("quickrank add", "add quickrank"),
-		slashGroup("quickrank set", "set quickrank"),
+		slashGroup(
+			"quickrank",
+			"Set up rank names, emojis and chains for the rank command.",
+		),
+		slashGroup(
+			"quickrank add",
+			"Give a role a rank name, an emoji or another role to give with it.",
+		),
+		slashGroup("quickrank set", "Set who can rank without Manage Roles."),
 	],
 	routes: [rankButton, rankPicker],
 	docsPages,

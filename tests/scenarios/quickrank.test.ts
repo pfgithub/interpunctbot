@@ -169,12 +169,12 @@ describe("quickrank / rank", () => {
 		await addNamed(s, "sub-10", s.sub10);
 		expect(await cmd(s, s.owner, `ip!rank <@${s.member.id}> nonsense`))
 			.toMatchInlineSnapshot(`
-			"<@<user:owner>>, <:error:<id>> I could not find that role. Make sure you spelled it right, and that it is configured with \`ip!help quickrank\` .
+				"<@<user:owner>>, <:error:<id>> I don\\'t know that rank. See the rank names with \`ip!quickrank list\`.
 
-			More info\\: - Quickrank: \`ip!help quickrank\` — allow moderators to rank people quickly
+				More info\\: - Quickrank: \`ip!help quickrank\` — Let moderators give ranks with one command or a reaction.
 
-			> More Info: <https://interpunct.info/errors/quickrank/invalid-role>"
-		`);
+				> More Info: <https://interpunct.info/errors/quickrank/invalid-role>"
+			`);
 	});
 
 	it("rank refused for someone without Manage Roles", async () => {
@@ -341,7 +341,7 @@ describe("quickrank / rank", () => {
 		expect(
 			await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-10`),
 		).toMatchInlineSnapshot(
-			`"<@<user:owner>>, <:error:<id>> Usage: \`ip!rank <user> <comma, separated, list, of, role, names>\` (<https://interpunct.info/help/quickrank/rank>)"`,
+			`"<@<user:owner>>, <:error:<id>> Usage: \`ip!rank <member> <ranks>\` (<https://interpunct.info/help/quickrank/rank>)"`,
 		);
 	});
 
@@ -352,7 +352,7 @@ describe("quickrank / rank", () => {
 		expect(await addNamed(s, "SUB-10", s.sub15)).toMatchInlineSnapshot(`
 			"<@<user:owner>>, <:error:<id>> That name is already used by another rank. Pick a different name, or see the existing names with \`ip!quickrank list\`.
 
-			More info\\: - Quickrank: \`ip!help quickrank\` — allow moderators to rank people quickly
+			More info\\: - Quickrank: \`ip!help quickrank\` — Let moderators give ranks with one command or a reaction.
 
 			> More Info: <https://interpunct.info/errors/quickrank/name-already-used>"
 		`);
@@ -452,25 +452,25 @@ describe("quickrank / rank", () => {
 			const s = setup();
 			deliver(s);
 			expect(await addNamed(s, "a, b", s.sub10)).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Rank names can\\'t contain commas, because \`ip!rank\` takes a comma separated list of names.
+				"<@<user:owner>>, <:error:<id>> Rank names can\\'t contain commas\\: \`ip!rank\` uses commas to separate names.
 
-				More info\\: - Quickrank: \`ip!help quickrank\` — allow moderators to rank people quickly
+				More info\\: - Quickrank: \`ip!help quickrank\` — Let moderators give ranks with one command or a reaction.
 
 				> More Info: <https://interpunct.info/errors/quickrank/name/comma-not-allowed>"
 			`);
 			expect(await addNamed(s, "__proto__", s.sub10))
 				.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!quickrank add named <backtick surrounded name> <@role>\`
-				That name has a character I can\\'t use. Remove any \\* \\_ \\\` \\~ \\\\ \\< \\> \\[ \\' \\( \\) \\: and the words every​one and he​re, then try again.
+					"<@<user:owner>>, <:error:<id>> Usage: \`ip!quickrank add named <name> <role>\`
+					That name has a character I can\\'t use. Remove any \\* \\_ \\\` \\~ \\\\ \\< \\> \\[ \\' \\( \\) \\: and the words every​one and he​re, then try again.
 
-				More info\\: - Names with spaces: \`ip!help /arg/backtick\` — Put a name that has spaces between backticks, like \\\`gold pot\\\`.
-				> Command Help: <https://interpunct.info/help/quickrank/name>
-				> Error Details: <https://interpunct.info/arg/backtick/unsafe>"
-			`);
+					More info\\: - Names with spaces: \`ip!help /arg/backtick\` — Put a name that has spaces between backticks, like \\\`gold pot\\\`.
+					> Command Help: <https://interpunct.info/help/quickrank/name>
+					> Error Details: <https://interpunct.info/arg/backtick/unsafe>"
+				`);
 			expect(
 				await cmd(s, s.owner, "ip!quickrank add named `x` nonexistent"),
 			).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!quickrank add named <backtick surrounded name> <@role>\`
+				"<@<user:owner>>, <:error:<id>> Usage: \`ip!quickrank add named <name> <role>\`
 				I can\\'t find that role. Mention it, type its exact name, or use its ID.
 
 				More info\\: - Roles: \`ip!help /arg/role\` — Give a role by mentioning it, by its name, or by its ID.
@@ -484,26 +484,26 @@ describe("quickrank / rank", () => {
 			deliver(s);
 			expect(await cmd(s, s.owner, "ip!quickrank add named `ten` sub-1O"))
 				.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> There are 2 roles with names similar to sub-1O. Either be more specific or use a Role ID.
-				> @SUB-10 (\`<role:SUB-10>\`), @SUB-15 (\`<role:SUB-15>\`)
-				Usage: \`ip!quickrank add named <backtick surrounded name> <@role>\`
-				More than one role matches that. Mention the role or use its ID.
+					"<@<user:owner>>, <:error:<id>> There are 2 roles with names similar to sub-1O. Either be more specific or use a Role ID.
+					> @SUB-10 (\`<role:SUB-10>\`), @SUB-15 (\`<role:SUB-15>\`)
+					Usage: \`ip!quickrank add named <name> <role>\`
+					More than one role matches that. Mention the role or use its ID.
 
-				More info\\: - Roles: \`ip!help /arg/role\` — Give a role by mentioning it, by its name, or by its ID.
-				> Command Help: <https://interpunct.info/help/quickrank/name>
-				> Error Details: <https://interpunct.info/arg/role/multiple-found>"
-			`);
+					More info\\: - Roles: \`ip!help /arg/role\` — Give a role by mentioning it, by its name, or by its ID.
+					> Command Help: <https://interpunct.info/help/quickrank/name>
+					> Error Details: <https://interpunct.info/arg/role/multiple-found>"
+				`);
 			expect(await cmd(s, s.owner, "ip!quickrank add named `any` sub"))
 				.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> There are 3 roles with names similar to sub. Either be more specific or use a Role ID.
-				> @SUB-10 (\`<role:SUB-10>\`), @SUB-15 (\`<role:SUB-15>\`), @SUB-20 (\`<role:SUB-20>\`)
-				Usage: \`ip!quickrank add named <backtick surrounded name> <@role>\`
-				More than one role matches that. Mention the role or use its ID.
+					"<@<user:owner>>, <:error:<id>> There are 3 roles with names similar to sub. Either be more specific or use a Role ID.
+					> @SUB-10 (\`<role:SUB-10>\`), @SUB-15 (\`<role:SUB-15>\`), @SUB-20 (\`<role:SUB-20>\`)
+					Usage: \`ip!quickrank add named <name> <role>\`
+					More than one role matches that. Mention the role or use its ID.
 
-				More info\\: - Roles: \`ip!help /arg/role\` — Give a role by mentioning it, by its name, or by its ID.
-				> Command Help: <https://interpunct.info/help/quickrank/name>
-				> Error Details: <https://interpunct.info/arg/role/multiple-found>"
-			`);
+					More info\\: - Roles: \`ip!help /arg/role\` — Give a role by mentioning it, by its name, or by its ID.
+					> Command Help: <https://interpunct.info/help/quickrank/name>
+					> Error Details: <https://interpunct.info/arg/role/multiple-found>"
+				`);
 		});
 
 		it("add named: a single word needs no backticks; a newline in backticks is a quirk", async () => {
@@ -543,7 +543,7 @@ describe("quickrank / rank", () => {
 					`ip!quickrank add reaction 🙂 <@&${s.sub10.id}>`,
 				),
 			).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!quickrank add reaction <\`<:emoji:<id>>\`> <@role>\`
+				"<@<user:owner>>, <:error:<id>> Usage: \`ip!quickrank add reaction <emoji> <role>\`
 				I need a custom emoji from this server he​re. Pick it from the emoji menu or use its ID.
 
 				More info\\: - Emojis: \`ip!help /arg/emoji\` — Give one of this server\\'s custom emojis.
@@ -564,7 +564,7 @@ describe("quickrank / rank", () => {
 			).toMatchInlineSnapshot(`
 				"<@<user:owner>>, <:error:<id>> That emoji is already used by another rank. Pick a different emoji, or see the existing emojis with \`ip!quickrank list\`.
 
-				More info\\: - Quickrank: \`ip!help quickrank\` — allow moderators to rank people quickly
+				More info\\: - Quickrank: \`ip!help quickrank\` — Let moderators give ranks with one command or a reaction.
 
 				> More Info: <https://interpunct.info/errors/quickrank/emoji-already-used>"
 			`);
@@ -583,7 +583,7 @@ describe("quickrank / rank", () => {
 					`ip!quickrank add reaction <:elsewhere:${foreign.id}> <@&${s.sub10.id}>`,
 				),
 			).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!quickrank add reaction <\`<:emoji:<id>>\`> <@role>\`
+				"<@<user:owner>>, <:error:<id>> Usage: \`ip!quickrank add reaction <emoji> <role>\`
 				I need a custom emoji from this server he​re. Pick it from the emoji menu or use its ID.
 
 				More info\\: - Emojis: \`ip!help /arg/emoji\` — Give one of this server\\'s custom emojis.
@@ -666,7 +666,7 @@ describe("quickrank / rank", () => {
 				),
 			).toMatchInlineSnapshot(`
 				"<@<user:owner>>, <:error:<id>> Expected \\< | \\>
-				Usage: \`ip!quickrank add time <\\< or \\>><duration eg. 10h 5min> <@role>\`
+				Usage: \`ip!quickrank add time <\\<time> <role>\`
 				Pick one of the options listed above.
 
 				More info\\: - Choices: \`ip!help /arg/enum\` — Pick one of a command\\'s listed options.
@@ -680,7 +680,7 @@ describe("quickrank / rank", () => {
 					`ip!quickrank add time <soon <@&${s.sub10.id}>`,
 				),
 			).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!quickrank add time <\\< or \\>><duration eg. 10h 5min> <@role>\`
+				"<@<user:owner>>, <:error:<id>> Usage: \`ip!quickrank add time <\\<time> <role>\`
 				I need a length of time he​re, like 10s, 5m or 1h.
 
 				More info\\: - Times: \`ip!help /arg/duration\` — Give a length of time, like 10s, 5m or 1h 30m.
@@ -702,8 +702,8 @@ describe("quickrank / rank", () => {
 				),
 			).toMatchInlineSnapshot(
 				`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!quickrank add provides <@role 1> -\\> <@role 2>\`
-				when ranking users with role 1, also give them role 2.
+				"<@<user:owner>>, <:error:<id>> Usage: \`ip!quickrank add provides <role> -\\> <role given with it>\`
+				Make one quickrank role also give another role.
 				> Command Help: <https://interpunct.info/help/quickrank/provides>
 				> Error Details: <https://interpunct.info/help/quickrank/provides>"
 			`,
@@ -715,7 +715,7 @@ describe("quickrank / rank", () => {
 					`ip!quickrank add provides nonexistent -> <@&${s.sub15.id}>`,
 				),
 			).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!quickrank add provides <@role 1> -\\> <@role 2>\`
+				"<@<user:owner>>, <:error:<id>> Usage: \`ip!quickrank add provides <role> -\\> <role given with it>\`
 				I can\\'t find that role. Mention it, type its exact name, or use its ID.
 
 				More info\\: - Roles: \`ip!help /arg/role\` — Give a role by mentioning it, by its name, or by its ID.
@@ -782,31 +782,31 @@ describe("quickrank / rank", () => {
 			);
 			expect(await cmd(s, s.owner, `ip!rank <@${s.member.id}> subway`))
 				.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> That sub- time is not a number of minutes. Use it like \\\`sub-10\\\` for under 10 minutes.
+					"<@<user:owner>>, <:error:<id>> I need a number of minutes after sub, like sub-10.
 
-				More info\\: - Quickrank: \`ip!help quickrank\` — allow moderators to rank people quickly
+					More info\\: - Quickrank: \`ip!help quickrank\` — Let moderators give ranks with one command or a reaction.
 
-				> More Info: <https://interpunct.info/errors/quickrank/invalid-sub-time>"
-			`);
+					> More Info: <https://interpunct.info/errors/quickrank/invalid-sub-time>"
+				`);
 			expect(
 				await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-30`),
 			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:error:<id>> Usage: \`ip!rank <user> <comma, separated, list, of, role, names>\` (<https://interpunct.info/help/quickrank/rank>)"`,
+				`"<@<user:owner>>, <:error:<id>> Usage: \`ip!rank <member> <ranks>\` (<https://interpunct.info/help/quickrank/rank>)"`,
 			);
 			expect(
 				await cmd(s, s.owner, `ip!rank <@${s.member.id}>`),
 			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:error:<id>> Usage: \`ip!rank <user> <comma, separated, list, of, role, names>\` (<https://interpunct.info/help/quickrank/rank>)"`,
+				`"<@<user:owner>>, <:error:<id>> Usage: \`ip!rank <member> <ranks>\` (<https://interpunct.info/help/quickrank/rank>)"`,
 			);
 			expect(await cmd(s, s.owner, "ip!rank nobody sub-5"))
 				.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!rank <user> <comma, separated, list, of, role, names>\`
-				I need a user he​re. Type @ and pick them, or use their user ID.
+					"<@<user:owner>>, <:error:<id>> Usage: \`ip!rank <member> <ranks>\`
+					I need a user he​re. Type @ and pick them, or use their user ID.
 
-				More info\\: - Users: \`ip!help /arg/user\` — Give a user by mentioning them or by their ID.
-				> Command Help: <https://interpunct.info/help/quickrank/rank>
-				> Error Details: <https://interpunct.info/arg/user/not-found>"
-			`);
+					More info\\: - Users: \`ip!help /arg/user\` — Give a user by mentioning them or by their ID.
+					> Command Help: <https://interpunct.info/help/quickrank/rank>
+					> Error Details: <https://interpunct.info/arg/user/not-found>"
+				`);
 		});
 
 		it("rank: a role that was deleted", async () => {
@@ -821,12 +821,12 @@ describe("quickrank / rank", () => {
 			s.guild.roles.splice(s.guild.roles.indexOf(gone), 1);
 			expect(await cmd(s, s.owner, `ip!rank <@${s.member.id}> gone`))
 				.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> One of the roles that rank gives has been deleted. Remove it with \`ip!quickrank remove role\` and add it again.
+					"<@<user:owner>>, <:error:<id>> One of the roles that rank gives was deleted. Remove it with \`ip!quickrank remove role\` and add the new role again.
 
-				More info\\: - Quickrank: \`ip!help quickrank\` — allow moderators to rank people quickly
+					More info\\: - Quickrank: \`ip!help quickrank\` — Let moderators give ranks with one command or a reaction.
 
-				> More Info: <https://interpunct.info/errors/quickrank/deleted-role>"
-			`);
+					> More Info: <https://interpunct.info/errors/quickrank/deleted-role>"
+				`);
 		});
 
 		it("rank: a user of another server", async () => {
@@ -840,12 +840,12 @@ describe("quickrank / rank", () => {
 			const start = t.discord.mark();
 			expect(await cmd(s, s.owner, `ip!rank <@${stranger.id}> sub-10`))
 				.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> I could not find that member on this server.
+					"<@<user:owner>>, <:error:<id>> I could not find that member on this server.
 
-				More info\\: - Quickrank: \`ip!help quickrank\` — allow moderators to rank people quickly
+					More info\\: - Quickrank: \`ip!help quickrank\` — Let moderators give ranks with one command or a reaction.
 
-				> More Info: <https://interpunct.info/errors/quickrank/invalid-member>"
-			`);
+					> More Info: <https://interpunct.info/errors/quickrank/invalid-member>"
+				`);
 			expect(
 				t.discord.callsSince(start, (c) => c.route === PATCH_MEMBER),
 			).toEqual([]);
@@ -858,7 +858,7 @@ describe("quickrank / rank", () => {
 			t.discord.deliverGuild(other);
 			deliver(s);
 			expect(await addNamed(s, "x", foreign)).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!quickrank add named <backtick surrounded name> <@role>\`
+				"<@<user:owner>>, <:error:<id>> Usage: \`ip!quickrank add named <name> <role>\`
 				I can\\'t find that role. Mention it, type its exact name, or use its ID.
 
 				More info\\: - Roles: \`ip!help /arg/role\` — Give a role by mentioning it, by its name, or by its ID.
@@ -872,7 +872,7 @@ describe("quickrank / rank", () => {
 					`ip!quickrank remove role <@&${foreign.id}>`,
 				),
 			).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!quickrank remove role <@role>\`
+				"<@<user:owner>>, <:error:<id>> Usage: \`ip!quickrank remove role <role>\`
 				I can\\'t find that role. Mention it, type its exact name, or use its ID.
 
 				More info\\: - Roles: \`ip!help /arg/role\` — Give a role by mentioning it, by its name, or by its ID.
