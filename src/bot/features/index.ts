@@ -4,6 +4,7 @@
 import type { Feature } from "../framework";
 import { autodelete } from "./autodelete";
 import { frameworkTest } from "./fwtest";
+import { discordFeaturesTest } from "./fwtest/discord";
 import { tickets } from "./tickets";
 import { pinbottomHooks, quickrankHooks, ticketHooks } from "./unported";
 
@@ -16,5 +17,7 @@ export const features: Feature[] = [
 	pinbottomHooks,
 	quickrankHooks,
 	// only for the framework's scenario tests
-	...(process.env.INTERPUNCT_TEST_FEATURE === "1" ? [frameworkTest] : []),
+	...(process.env.INTERPUNCT_TEST_FEATURE === "1"
+		? [frameworkTest, discordFeaturesTest]
+		: []),
 ];
