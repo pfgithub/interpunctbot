@@ -5,7 +5,6 @@ import { stripMentions } from "../../../lib/text";
 import {
 	arg,
 	command,
-	fail,
 	hasMentionEveryone,
 	raw,
 	reply,
@@ -14,7 +13,7 @@ import {
 	type Ctx,
 } from "../../framework";
 import { cannotSendIn } from "../welcome/channel";
-import { forgetLastPost, repost } from "./repost";
+import { forgetLastPost } from "./repost";
 import { updatePinbottom } from "./storage";
 
 /** requires.guild */
@@ -50,30 +49,21 @@ export const pinbottom = command({
 			message = stripped;
 		}
 		message = message.trim();
-		const answer = async () => {
-			const refused = cannotSendIn(ctx, channel);
-			if (refused) return refused;
-			// try sending once before committing to the pinbottom
-			try {
-				await repost({ ...ctx, guild: guildOf(ctx) }, channel.id);
-			} catch {
-				return fail(
-					raw(
-						`I don't have permission to send messages in <#${channel.id}> :(`,
-					),
-				);
-			}
-			await updatePinbottom(guildOf(ctx).id, channel.id, (p) => {
-				p.pinBottom = message;
-				p.pinBottomMentions = setterMentions(ctx, message);
-				p.lastestPinBottom = undefined;
-			});
-			forgetLastPost(channel.id);
-			return reply(raw("Success!"), { tone: "success" });
-		};
+		const refused = cannotSendIn(ctx, channel);
+		if (refused)
+			return withWarnings(
+				warnings.map((w) => raw(w)),
+				refused,
+			);
+		// the copy posted last stays known, so the next copy replaces it
+		await updatePinbottom(guildOf(ctx).id, channel.id, (p) => {
+			p.pinBottom = message;
+			p.pinBottomMentions = setterMentions(ctx, message);
+		});
+		forgetLastPost(channel.id);
 		return withWarnings(
 			warnings.map((w) => raw(w)),
-			await answer(),
+			reply(raw("Success!"), { tone: "success" }),
 		);
 	},
 });

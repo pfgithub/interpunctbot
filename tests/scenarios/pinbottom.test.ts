@@ -105,9 +105,10 @@ describe("pinbottom", () => {
 		`);
 	});
 
-	it("KNOWN BUG: setting it again posts the old message at once, and that copy is never deleted", async () => {
+	it("setting it again: the next message posts the new text in place of the old copy", async () => {
 		const s = setup();
 		await run(s, `ip!pinbottom <#${s.other.id}> first`);
+		expect(await chat(s, s.other)).toEqual(["post: first"]);
 		const start = t.discord.mark();
 		expect(await run(s, `ip!pinbottom <#${s.other.id}> second`))
 			.toMatchInlineSnapshot(`
@@ -115,30 +116,26 @@ describe("pinbottom", () => {
 			  "<@<user:owner>>, <:success:<id>> Success!",
 			]
 		`);
-		expect(botActivity(start, s.other)).toMatchInlineSnapshot(`
-			[
-			  "post: first",
-			]
-		`);
-		// 5 s after that copy, the next message posts the new text and deletes nothing
-		await new Promise((r) => setTimeout(r, 5200));
+		// nothing is posted until the next message, which needn't wait 5 s
+		expect(botActivity(start, s.other)).toEqual([]);
 		expect(await chat(s, s.other)).toMatchInlineSnapshot(`
 			[
 			  "post: second",
+			  "delete",
 			]
 		`);
 		expect(t.discord.botMessagesIn(s.other).map((m) => m.content))
 			.toMatchInlineSnapshot(`
 			[
-			  "first",
 			  "second",
 			]
 		`);
-	}, 15_000);
+	});
 
-	it("no message stops it (after posting the old message once more)", async () => {
+	it("no message stops it; the last copy stays", async () => {
 		const s = setup();
 		await run(s, `ip!pinbottom <#${s.other.id}> rules`);
+		expect(await chat(s, s.other)).toEqual(["post: rules"]);
 		const start = t.discord.mark();
 		expect(await run(s, `ip!pinbottom <#${s.other.id}>`))
 			.toMatchInlineSnapshot(`
@@ -146,13 +143,12 @@ describe("pinbottom", () => {
 			  "<@<user:owner>>, <:success:<id>> Success!",
 			]
 		`);
-		expect(botActivity(start, s.other)).toMatchInlineSnapshot(`
-			[
-			  "post: rules",
-			]
-		`);
+		expect(botActivity(start, s.other)).toEqual([]);
 		await new Promise((r) => setTimeout(r, 5200));
 		expect(await chat(s, s.other)).toEqual([]);
+		expect(t.discord.botMessagesIn(s.other).map((m) => m.content)).toEqual([
+			"rules",
+		]);
 	}, 15_000);
 
 	it("messages from bots and webhooks don't move it", async () => {
