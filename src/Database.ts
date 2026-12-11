@@ -306,8 +306,9 @@ export type NotPromise<R> = R extends PromiseLike<unknown> ? never : R;
  * A handler still running when the guild's data is deleted (at least 10 minutes after the
  * bot was removed, src/guildDeletion.ts) can write into a row that is gone: `_set` on an
  * instance that hadn't loaded the row creates it again with that one field (until the next
- * removal deletes it), on one that had, changes nothing; `updateAutodelete` throws, and its
- * caller's error report is an `error_reports` row (ids only, purged after 30 days).
+ * removal deletes it), on one that had, changes nothing; `updateJson` (and the update
+ * methods over it) throws, and its caller's error report is an `error_reports` row (ids
+ * only, purged after 30 days).
  */
 class Database {
 	guild: string;
