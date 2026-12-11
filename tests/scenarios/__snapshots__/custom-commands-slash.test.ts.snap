@@ -1,0 +1,48 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`/command > registers /command with these options 1`] = `
+{
+  "description": "manage custom commands",
+  "name": "command",
+  "options": [
+    {
+      "description": "add a custom command",
+      "name": "add",
+      "options": [
+        {
+          "description": "Command name",
+          "name": "name",
+          "required": true,
+          "type": 3,
+        },
+        {
+          "description": "What to say when the command is used",
+          "name": "message",
+          "required": true,
+          "type": 3,
+        },
+      ],
+      "type": 1,
+    },
+    {
+      "description": "Remove a command",
+      "name": "remove",
+      "options": [
+        {
+          "description": "Command name",
+          "name": "name",
+          "required": true,
+          "type": 3,
+        },
+      ],
+      "type": 1,
+    },
+    {
+      "description": "list all quote lists on the server",
+      "name": "list",
+      "type": 1,
+    },
+  ],
+  "type": 1,
+}
+`;
