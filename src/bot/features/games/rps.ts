@@ -85,7 +85,7 @@ function render(state: RPSState) {
 
 export const rockPaperScissors = element<RPSState, Choice>({
 	kind: "RPS",
-	errorStyle: "fancy",
+	errorStyle: "cross",
 	encode: (c) => [c],
 	decode: ([c]) => CHOICES.find((x) => x === c),
 	render,

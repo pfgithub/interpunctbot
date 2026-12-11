@@ -10,7 +10,7 @@ import { durationFormat } from "../../../lib/durationFormat";
 import {
 	arg,
 	command,
-	escapeLikeOldRouter,
+	escapeNoPings,
 	fail,
 	raw,
 	reply,
@@ -26,7 +26,7 @@ const slashOnly = (description: string) =>
 	({
 		text: false,
 		docs: { page: false, description },
-		errorStyle: "fancy", // `× Error:`, as its users know it
+		errorStyle: "cross", // `× Error:`, as its users know it
 	}) as const;
 
 const timeArg = () =>
@@ -328,7 +328,7 @@ Manage Server or the bot manager role. The text form also needs Manage Channels.
 			},
 		],
 	},
-	errorStyle: "fancy", // `× Error:` on slash, as its users know it
+	errorStyle: "cross", // `× Error:` on slash, as its users know it
 	args: {
 		rule: arg.refine(
 			arg.word({
@@ -386,7 +386,7 @@ Manage Server or the bot manager role. The text form also needs Manage Channels.
 			},
 		],
 	},
-	errorStyle: "fancy", // `× Error:` on slash, as its users know it
+	errorStyle: "cross", // `× Error:` on slash, as its users know it
 	args: {},
 	requires: manageBot,
 	text: { requires: textRequires },
@@ -404,7 +404,7 @@ Manage Server or the bot manager role. The text form also needs Manage Channels.
 							.join("\n"),
 				),
 			);
-		const prefix = escapeLikeOldRouter(await prefixOf(ctx));
+		const prefix = escapeNoPings(await prefixOf(ctx));
 		return reply(
 			raw(
 				"Autodelete Rules:\n" +

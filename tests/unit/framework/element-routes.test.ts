@@ -26,7 +26,7 @@ const counter = element<{ count: number }, string>({
 });
 const fancy = element<object, string>({
 	kind: "LFANCY",
-	errorStyle: "fancy",
+	errorStyle: "cross",
 	encode: (m) => [m],
 	decode: ([m]) => m,
 	render: () => ({ text: undefined, rows: [] }),

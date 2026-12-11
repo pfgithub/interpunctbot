@@ -1,6 +1,6 @@
 import * as d from "discord-api-types/v10";
 
-import { core, gateway, guildState } from "./connection";
+import { core, docsGenMode, gateway, guildState } from "./connection";
 // messages and reactions (src/dispatcher.ts)
 import "../dispatcher";
 import Database from "../Database";
@@ -27,11 +27,25 @@ import * as metrics from "../metrics";
 import { isFirstProcess, processId } from "../transport/edge-client";
 import { markServerStart, perr } from "../lib/errors";
 import { updateActivity } from "../events/activity";
-import { autobanOnJoin } from "../events/autoban";
 import {
 	applyAutodelete,
 	cancelAutodeleteOnPin,
 } from "./features/autodelete/handler";
+
+// --gen-docs [dir]: write the website's pages (default dir: website) and exit. The docs
+// pages are registered by now (importing the framework's runtime does it).
+if (docsGenMode) {
+	log.info("Generating docs now");
+	const arg = process.argv[process.argv.indexOf("--gen-docs") + 1];
+	const out = arg && !arg.startsWith("-") ? arg : "website";
+	import("../docs/sitegen")
+		.then((m) => m.generateSite(out))
+		.then(() => process.exit(0))
+		.catch((e: unknown) => {
+			log.error("docs generation failed", { err: e });
+			process.exit(1);
+		});
+}
 
 gateway.on("ready", () => {
 	log.info("Ready");
@@ -79,21 +93,9 @@ for (const signal of ["SIGTERM", "SIGINT"] as const) {
 	});
 }
 
-/**
- * A member joined (raw GUILD_MEMBER_ADD): name-screening autoban, then the features'
- * member hooks (the welcome message).
- */
-async function guildMemberAdd(member: d.GatewayGuildMemberAddDispatchData) {
-	const guildId = member.guild_id;
-	const userId = member.user.id;
-	// Discord's display name: nickname, else global name, else username
-	const name = member.nick ?? member.user.global_name ?? member.user.username;
-	await autobanOnJoin(member, new Database(guildId), guildId, userId, name);
-	await framework.memberAdded(member);
-}
-
 core.on(d.GatewayDispatchEvents.GuildMemberAdd, ({ data }) => {
-	perr(guildMemberAdd(data), "member joined");
+	// the features' member hooks: autoban's ban, then the welcome message
+	perr(framework.memberAdded(data), "member joined");
 });
 
 core.on(d.GatewayDispatchEvents.GuildMemberRemove, ({ data }) => {

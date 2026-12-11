@@ -38,7 +38,7 @@ export type ElementDef<S, M> = {
 	usageKey?: string;
 	/** checked on every press, against the presser */
 	requires?: Requires;
-	/** how its errors look (errors.ts); default "router" */
+	/** how its errors look (errors.ts); default "emoji" */
 	errorStyle?: ErrorStyle;
 	/** A message as custom_id parts (no `|` or `,` in them). */
 	encode(msg: M): string[];

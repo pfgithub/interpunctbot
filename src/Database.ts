@@ -207,18 +207,108 @@ type ChannelOptions = {
 	lastestPinBottom?: Snowflake;
 };
 
+/** The custom commands from the `quotes` column and the `searchablePastebins` JSON. */
+function customCommandsFrom(
+	quoteList: string | undefined,
+	otherLists: CustomCommandsFieldRaw,
+): CustomCommandsField {
+	// the `quotes` column is the `quote` list unless searchablePastebins has its own
+	if (quoteList && !otherLists.quote) {
+		otherLists.quote = quoteList;
+	}
+	// null-prototype: names are user-chosen and looked up by user text
+	const finalres: CustomCommandsField = nullProto<CustomCommandsField>();
+	for (const [k, v] of Object.entries(otherLists)) {
+		if (typeof v === "string") {
+			finalres[k] = { type: "list", pastebin: v };
+		} else {
+			finalres[k] = v;
+		}
+	}
+	return finalres;
+}
+
+/** The quickrank settings of a server that hasn't set any. */
+function quickrankDefault(): QuickrankField {
+	return { nameAlias: {}, timeAlias: [], emojiAlias: {}, providesAlias: {} };
+}
+/** The stored quickrank settings, with what older ones lack filled in. */
+function quickrankFrom(res: QuickrankField): QuickrankField {
+	if (!res.providesAlias) res.providesAlias = {};
+	// null-prototype: nameAlias is looked up by user text (`ip!rank name`)
+	res.nameAlias = nullProto(res.nameAlias);
+	res.emojiAlias = nullProto(res.emojiAlias);
+	res.providesAlias = nullProto(res.providesAlias);
+	return res;
+}
+
+/** The ticket settings of a server that hasn't set any. */
+function ticketDefault(): TicketConfig {
+	return {
+		main: {
+			dm_on_close: true, // defaults to true if tickets haven't been configured
+		},
+	};
+}
+
+/**
+ * The welcome and goodbye messages: the `events` JSON, or for a server set up by the old
+ * bot, its `welcome` and `goodbye` columns as messages for the system messages channel.
+ */
+function eventsFrom(
+	events: Events,
+	welcomeMessage: string | undefined,
+	goodbyeMessage: string | undefined,
+): Events {
+	if (!events.userLeave) {
+		if (goodbyeMessage) {
+			const updmessage = goodbyeMessage
+				.split("%s")
+				.join("{Name}")
+				.split("@s")
+				.join("{Mention}");
+			events.userLeave = {
+				action: "message",
+				message: updmessage,
+				channel: "{SystemMessagesChannel}",
+			};
+		} else {
+			// stored with the next change, so the goodbye column isn't read again
+			events.userLeave = { action: "none" };
+		}
+	}
+	if (!events.userJoin) {
+		if (welcomeMessage) {
+			const updmessage = welcomeMessage
+				.split("%s")
+				.join("{Name}")
+				.split("@s")
+				.join("{Mention}");
+			events.userJoin = {
+				action: "message",
+				message: updmessage,
+				channel: "{SystemMessagesChannel}",
+			};
+		} else {
+			events.userJoin = { action: "none" };
+		}
+	}
+	return events;
+}
+
 /** R, unless it's a promise (then never: the callback must not be async). */
-type NotPromise<R> = R extends PromiseLike<unknown> ? never : R;
+export type NotPromise<R> = R extends PromiseLike<unknown> ? never : R;
 
 /**
  * One guild's settings: its row in `guilds`, with a process-wide cache of the `shouldCache`
  * fields. An instance lives for one handler; it loads the row once (`_data`).
  *
  * A handler still running when the guild's data is deleted (at least 10 minutes after the
- * bot was removed, src/guildDeletion.ts) can write into a row that is gone: `_set` on an
- * instance that hadn't loaded the row creates it again with that one field (until the next
- * removal deletes it), on one that had, changes nothing; `updateAutodelete` throws, and its
- * caller's error report is an `error_reports` row (ids only, purged after 30 days).
+ * bot was removed, src/guildDeletion.ts) can write into a row that is gone. On an instance
+ * that hadn't loaded the row, `_set` and `updateJson` (and the update methods over it)
+ * create it again with that one field (until the next removal deletes it). On one that
+ * had, `_set` changes nothing, and `updateJson` throws: its caller's error report is an
+ * `error_reports` row (ids only, purged after 30 days).
  */
 class Database {
 	guild: string;
@@ -392,30 +482,49 @@ class Database {
 		await this._set("prefix", newPrefix);
 	}
 	async getCustomCommands(): Promise<CustomCommandsField> {
-		const quoteList = await this._get(`quotes`);
-		const otherLists = await this._getJson("searchablePastebins", {});
-		// the `quotes` column is the `quote` list unless searchablePastebins has its own
-		if (quoteList && !otherLists.quote) {
-			otherLists.quote = quoteList;
-		}
-		// null-prototype: names are user-chosen and looked up by user text
-		const finalres: CustomCommandsField = nullProto<CustomCommandsField>();
-		for (const [k, v] of Object.entries(otherLists)) {
-			if (typeof v === "string") {
-				finalres[k] = { type: "list", pastebin: v };
-			} else {
-				finalres[k] = v;
-			}
-		}
-		return finalres;
+		return customCommandsFrom(
+			await this._get(`quotes`),
+			await this._getJson("searchablePastebins", {}),
+		);
 	}
-	async setCustomCommands(newLists: CustomCommandsField): Promise<void> {
-		// a `quote` list here takes precedence over the `quotes` column, which stays as it is
-		await this._setJson("searchablePastebins", newLists);
+	/**
+	 * updateJson for the custom commands, as getCustomCommands reads them. What's written
+	 * has every entry in today's shape; a `quote` list in it takes precedence over the
+	 * `quotes` column, which stays as it is.
+	 */
+	updateCustomCommands<R>(
+		change: (commands: CustomCommandsField) => NotPromise<R>,
+	): Promise<R> {
+		return this.updateJsonFrom(
+			"searchablePastebins",
+			(row) =>
+				customCommandsFrom(
+					row.quotes,
+					tryParse<CustomCommandsFieldRaw>(
+						row.searchablePastebins,
+						{},
+					),
+				),
+			change,
+		);
 	}
 	async getAutoban(): Promise<NameScreeningField> {
 		const existingNameScreening = await this._getJson("nameScreening", []);
 		return await this._getJson("nameScreening2", existingNameScreening);
+	}
+	/** updateJson for the autoban words, as getAutoban reads them. */
+	updateAutoban<R>(
+		change: (words: NameScreeningField) => NotPromise<R>,
+	): Promise<R> {
+		return this.updateJsonFrom(
+			"nameScreening2",
+			(row) =>
+				tryParse<NameScreeningField>(
+					row.nameScreening2,
+					tryParse<NameScreeningField>(row.nameScreening, []),
+				),
+			change,
+		);
 	}
 	async setAutoban(newAutoban: NameScreeningField): Promise<void> {
 		return await this._setJson("nameScreening2", newAutoban);
@@ -435,46 +544,64 @@ class Database {
 	async getChannelOptions(): Promise<{ [key: string]: ChannelOptions }> {
 		return await this._getJson("channeloptions", {});
 	}
-	async setChannelOptions(newOpts: {
-		[key: string]: ChannelOptions;
-	}): Promise<void> {
-		return await this._setJson("channeloptions", newOpts);
-	}
 	async getAutodelete(): Promise<AutodeleteField> {
 		return await this._getJson("autodelete", { rules: [], nextID: 1 });
 	}
 	/**
 	 * Change a JSON setting: read, `change` and write in one transaction that holds the row
 	 * (Postgres) or the database (SQLite), so changes made at the same time all land, unlike
-	 * a `_getJson` then `_setJson`. `change` edits the value in place and returns what the
-	 * caller gets; it runs inside the transaction, so it can't be async. Throws if the
-	 * guild's row is gone (its data was deleted since it was loaded): nothing is written then.
+	 * a `_getJson` then `_setJson`. `change` edits the value (a copy of `defaultValue` if the
+	 * setting is unset) in place and returns what the caller gets; it runs inside the
+	 * transaction, so it can't be async. A change that leaves the value as it was writes
+	 * nothing (a refused command stores nothing). Throws if the guild's row is gone (its data
+	 * was deleted since it was loaded): nothing is written then.
 	 */
-	async updateJson<Name extends keyof JSONFields, R>(
+	updateJson<Name extends keyof JSONFields, R>(
 		name: Name,
 		defaultValue: JSONFields[Name],
 		change: (value: JSONFields[Name]) => NotPromise<R>,
+	): Promise<R> {
+		return this.updateJsonFrom(
+			name,
+			// a copy: `change` edits the value, and the default is the caller's object
+			(row) => tryParse(row[name], structuredClone(defaultValue)),
+			change,
+		);
+	}
+	/**
+	 * updateJson for a setting whose value `read` makes from the row: one that also reads
+	 * older columns or fills in missing parts, as its getter does. What `change` leaves is
+	 * written to `name`.
+	 */
+	private async updateJsonFrom<T, R>(
+		name: keyof JSONFields,
+		read: (row: Fields) => T,
+		change: (value: T) => NotPromise<R>,
 	): Promise<R> {
 		await this.getOrLoadData(); // the row exists
 		const written = await globalKnex!.transaction(async (trx) => {
 			const row = (await trx("guilds")
 				.where({ id: this.guild })
 				.forUpdate()
-				.first(name)) as Partial<Record<Name, string>> | undefined;
+				.first()) as Fields | undefined;
 			if (!row)
 				throw new Error(
 					`guild ${this.guild}: no settings row (its data was deleted)`,
 				);
-			const value = tryParse<JSONFields[Name]>(row[name], defaultValue);
+			const value = read(row);
+			const before = JSON.stringify(value);
 			const result = change(value);
 			const text = JSON.stringify(value);
+			if (text === before) return { result };
 			await trx("guilds")
 				.where({ id: this.guild })
 				.update({ [name]: text });
 			return { text, result };
 		});
-		if (shouldCache[name]) this.cached[name] = written.text;
-		if (this._data) this._data[name] = written.text;
+		if (written.text !== undefined) {
+			if (shouldCache[name]) this.cached[name] = written.text;
+			if (this._data) this._data[name] = written.text;
+		}
 		return written.result;
 	}
 	/** updateJson for the autodelete rules. */
@@ -521,21 +648,19 @@ class Database {
 		});
 	}
 	async getQuickrank(): Promise<QuickrankField> {
-		const res = await this._getJson("quickrank", {
-			nameAlias: {},
-			timeAlias: [],
-			emojiAlias: {},
-			providesAlias: {},
-		});
-		if (!res.providesAlias) res.providesAlias = {};
-		// null-prototype: nameAlias is looked up by user text (`ip!rank name`)
-		res.nameAlias = nullProto(res.nameAlias);
-		res.emojiAlias = nullProto(res.emojiAlias);
-		res.providesAlias = nullProto(res.providesAlias);
-		return res;
+		return quickrankFrom(
+			await this._getJson("quickrank", quickrankDefault()),
+		);
 	}
-	async setQuickrank(quickrank: QuickrankField): Promise<void> {
-		return await this._setJson("quickrank", quickrank);
+	/** updateJson for the quickrank settings, as getQuickrank reads them. */
+	updateQuickrank<R>(
+		change: (quickrank: QuickrankField) => NotPromise<R>,
+	): Promise<R> {
+		return this.updateJsonFrom(
+			"quickrank",
+			(row) => quickrankFrom(tryParse(row.quickrank, quickrankDefault())),
+			change,
+		);
 	}
 	async getLogEnabled(): Promise<boolean> {
 		return await this._getBool("logging", false);
@@ -548,11 +673,13 @@ class Database {
 		return v != null;
 	}
 	async getTicket(): Promise<TicketConfig> {
-		return await this._getJson("ticket", {
-			main: {
-				dm_on_close: true, // defaults to true if tickets haven't been configured
-			},
-		});
+		return await this._getJson("ticket", ticketDefault());
+	}
+	/** updateJson for the ticket settings. */
+	updateTicket<R>(
+		change: (ticket: TicketConfig) => NotPromise<R>,
+	): Promise<R> {
+		return this.updateJson("ticket", ticketDefault(), change);
 	}
 	async setTicket(ticket: TicketConfig | undefined): Promise<void> {
 		return await this._setJson("ticket", ticket);
@@ -612,45 +739,24 @@ class Database {
 			userJoin: undefined,
 			userLeave: undefined,
 		});
-		if (!events.userLeave) {
-			const goodbyeMessage = await this._get("goodbye");
-			if (goodbyeMessage) {
-				const updmessage = goodbyeMessage
-					.split("%s")
-					.join("{Name}")
-					.split("@s")
-					.join("{Mention}");
-				events.userLeave = {
-					action: "message",
-					message: updmessage,
-					channel: "{SystemMessagesChannel}",
-				};
-			} else {
-				// stored with the next setEvents, so the goodbye column isn't read again
-				events.userLeave = { action: "none" };
-			}
-		}
-		if (!events.userJoin) {
-			const welcomeMessage = await this._get("welcome");
-			if (welcomeMessage) {
-				const updmessage = welcomeMessage
-					.split("%s")
-					.join("{Name}")
-					.split("@s")
-					.join("{Mention}");
-				events.userJoin = {
-					action: "message",
-					message: updmessage,
-					channel: "{SystemMessagesChannel}",
-				};
-			} else {
-				events.userJoin = { action: "none" };
-			}
-		}
-		return events;
+		return eventsFrom(
+			events,
+			events.userJoin ? undefined : await this._get("welcome"),
+			events.userLeave ? undefined : await this._get("goodbye"),
+		);
 	}
-	async setEvents(newEvents: Events): Promise<void> {
-		return await this._setJson("events", newEvents);
+	/** updateJson for the welcome and goodbye messages, as getEvents reads them. */
+	updateEvents<R>(change: (events: Events) => NotPromise<R>): Promise<R> {
+		return this.updateJsonFrom(
+			"events",
+			(row) =>
+				eventsFrom(
+					tryParse<Events>(row.events, {}),
+					row.welcome,
+					row.goodbye,
+				),
+			change,
+		);
 	}
 	async getFunEnabled(): Promise<boolean> {
 		return await this._getBool("funEnabled", true);

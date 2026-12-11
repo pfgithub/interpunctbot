@@ -42,7 +42,8 @@ export function messageCommandPayload(): MessageCommandPayload {
 	return { type: 3, description: "", default_member_permissions: null };
 }
 
-function messageUrl(ctx: Ctx, m: FetchedMessage): string {
+/** The message's link (Copy Message Link), in the ctx's guild or a DM. */
+export function messageUrl(ctx: Ctx, m: FetchedMessage): string {
 	return `https://discord.com/channels/${ctx.guild?.id ?? "@me"}/${m.channelId}/${m.id}`;
 }
 

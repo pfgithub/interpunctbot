@@ -649,11 +649,13 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "Uh oh! Something went wrong while handling this interaction",
-				"flags": 64,
+				"content": "<:success:508840840416854026> Success! Ticket welcome message set.\nThe next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (slash, ip!)",
 				"allowed_mentions": {
-					"parse": []
-				}
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": []
 			}
 		}
 	},
@@ -662,11 +664,13 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "Uh oh! Something went wrong while handling this interaction",
-				"flags": 64,
+				"content": "<:success:508840840416854026> Success! Ticket welcome message removed.\nThe next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (slash, ip!)",
 				"allowed_mentions": {
-					"parse": []
-				}
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": []
 			}
 		}
 	},
@@ -691,11 +695,13 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "Uh oh! Something went wrong while handling this interaction",
-				"flags": 64,
+				"content": "<:success:508840840416854026> Success! Messages people send in tickets will be copied into <#21>\nThe next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (slash, ip!)",
 				"allowed_mentions": {
-					"parse": []
-				}
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": []
 			}
 		}
 	},
@@ -736,11 +742,13 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "Uh oh! Something went wrong while handling this interaction",
-				"flags": 64,
+				"content": "<:success:508840840416854026> Success! Ticket ping set.\nThe next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (slash, ip!)",
 				"allowed_mentions": {
-					"parse": []
-				}
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": []
 			}
 		}
 	},
@@ -749,11 +757,13 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "Uh oh! Something went wrong while handling this interaction",
-				"flags": 64,
+				"content": "<:success:508840840416854026> Success! Ticket ping removed.\nThe next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (slash, ip!)",
 				"allowed_mentions": {
-					"parse": []
-				}
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": []
 			}
 		}
 	},
@@ -778,11 +788,13 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "Uh oh! Something went wrong while handling this interaction",
-				"flags": 64,
+				"content": "<:success:508840840416854026> Success! Tickets will be automatically closed if no one has said anything after the time period.\nThe next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (slash, ip!)",
 				"allowed_mentions": {
-					"parse": []
-				}
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": []
 			}
 		}
 	},
@@ -823,11 +835,13 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "Uh oh! Something went wrong while handling this interaction",
-				"flags": 64,
+				"content": "<:success:508840840416854026> Success! Tickets will deleted in 1 hour, 30 minutes after closing.\nThe next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (slash, ip!)",
 				"allowed_mentions": {
-					"parse": []
-				}
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": []
 			}
 		}
 	},
@@ -1803,7 +1817,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> An internal error occured while running this command.\nFor help, ask on the support server with your error code `CODE`\n> **Support Server**: <https://interpunct.info/support>\n> **Error Code**: `CODE`",
+			"content": "<@30>, <:success:508840840416854026> Success! Ticket welcome message set.\nThe next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (text, ip!)",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1817,13 +1831,13 @@
 		"react": [
 			"20",
 			"50",
-			"❌"
+			"✅"
 		]
 	},
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> An internal error occured while running this command.\nFor help, ask on the support server with your error code `CODE`\n> **Support Server**: <https://interpunct.info/support>\n> **Error Code**: `CODE`",
+			"content": "<@30>, <:success:508840840416854026> Success! Ticket welcome message set.\nThe next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (text, ip!)",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1838,7 +1852,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> An internal error occured while running this command.\nFor help, ask on the support server with your error code `CODE`\n> **Support Server**: <https://interpunct.info/support>\n> **Error Code**: `CODE`",
+			"content": "<@30>, <:success:508840840416854026> Success! Ticket welcome message removed.\nThe next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (text, ip!)",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1925,7 +1939,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> An internal error occured while running this command.\nFor help, ask on the support server with your error code `CODE`\n> **Support Server**: <https://interpunct.info/support>\n> **Error Code**: `CODE`",
+			"content": "<@30>, <:success:508840840416854026> Success! Ticket ping set.\nThe next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (text, ip!)",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1939,13 +1953,13 @@
 		"react": [
 			"20",
 			"50",
-			"❌"
+			"✅"
 		]
 	},
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> An internal error occured while running this command.\nFor help, ask on the support server with your error code `CODE`\n> **Support Server**: <https://interpunct.info/support>\n> **Error Code**: `CODE`",
+			"content": "<@30>, <:success:508840840416854026> Success! Ticket ping set.\nThe next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (text, ip!)",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1960,7 +1974,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> An internal error occured while running this command.\nFor help, ask on the support server with your error code `CODE`\n> **Support Server**: <https://interpunct.info/support>\n> **Error Code**: `CODE`",
+			"content": "<@30>, <:success:508840840416854026> Success! Ticket ping removed.\nThe next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (text, ip!)",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1986,7 +2000,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> An internal error occured while running this command.\nFor help, ask on the support server with your error code `CODE`\n> **Support Server**: <https://interpunct.info/support>\n> **Error Code**: `CODE`",
+			"content": "<@30>, <:success:508840840416854026> Success! Tickets will be automatically closed if no one has said anything after the time period.\nThe next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (text, ip!)",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -2000,13 +2014,13 @@
 		"react": [
 			"20",
 			"50",
-			"❌"
+			"✅"
 		]
 	},
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> An internal error occured while running this command.\nFor help, ask on the support server with your error code `CODE`\n> **Support Server**: <https://interpunct.info/support>\n> **Error Code**: `CODE`",
+			"content": "<@30>, <:success:508840840416854026> Success! Tickets will be automatically closed if no one has said anything after the time period.\nThe next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (text, ip!)",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -2047,7 +2061,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> An internal error occured while running this command.\nFor help, ask on the support server with your error code `CODE`\n> **Support Server**: <https://interpunct.info/support>\n> **Error Code**: `CODE`",
+			"content": "<@30>, <:success:508840840416854026> Success! Tickets will deleted in 1 hour, 30 minutes after closing.\nThe next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (text, ip!)",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -2061,13 +2075,13 @@
 		"react": [
 			"20",
 			"50",
-			"❌"
+			"✅"
 		]
 	},
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> An internal error occured while running this command.\nFor help, ask on the support server with your error code `CODE`\n> **Support Server**: <https://interpunct.info/support>\n> **Error Code**: `CODE`",
+			"content": "<@30>, <:success:508840840416854026> Success! Tickets will deleted in 1 hour, 30 minutes after closing.\nThe next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (text, ip!)",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [

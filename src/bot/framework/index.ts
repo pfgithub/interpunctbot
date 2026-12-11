@@ -15,7 +15,7 @@ export type {
 } from "./context";
 export { embed } from "./embed";
 export type { Embed } from "./embed";
-export { docsError, docsUsage } from "./docs";
+export { docsError, docsURL, docsUsage, renderDocs } from "./docs";
 export { element } from "./elements";
 export type { Element, Update } from "./elements";
 export { UserError } from "./errors";
@@ -36,7 +36,7 @@ export type { Block, InnerBlock, Layout, Media, Thumbnail } from "./layout";
 export {
 	button,
 	channelSelect,
-	escapeLikeOldRouter,
+	escapeNoPings,
 	md,
 	mention,
 	mentionableSelect,
@@ -69,7 +69,7 @@ export {
 } from "./modal";
 export type { ChoiceOption, ModalInput, ModalItem } from "./modal";
 export { denial, roleDisplay } from "./requires";
-export { canManageRole, manageRoleError } from "./roles";
+export { canManageRole, cantGiveRole, manageRoleError } from "./roles";
 export type { RoleRefusal } from "./roles";
 export type { Requires } from "./requires";
 export type { TextFallback } from "./text";
@@ -90,7 +90,7 @@ export {
 	setterMentions,
 	textWithMentions,
 } from "./mentions";
-export { messageAction } from "./menu";
+export { messageAction, messageUrl } from "./menu";
 export type { MessageAction } from "./menu";
 export { elementRoute, route } from "./routes";
 export type { ElementPress } from "./routes";

@@ -17,13 +17,16 @@ export async function setTicketConfig(
 	await new Database(guildId).setTicket(config);
 }
 
-/** Changes the main settings, keeping the rest. */
+/**
+ * Changes the main settings, keeping the rest, in one locked change (Database.updateJson);
+ * returns every setting after it.
+ */
 export async function updateTicketConfig(
 	guildId: string,
 	change: (main: TicketConfig["main"]) => void,
 ): Promise<TicketConfig> {
-	const config = await ticketConfig(guildId);
-	change(config.main);
-	await setTicketConfig(guildId, config);
-	return config;
+	return await new Database(guildId).updateTicket((config) => {
+		change(config.main);
+		return config;
+	});
 }

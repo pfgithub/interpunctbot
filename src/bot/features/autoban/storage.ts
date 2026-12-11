@@ -3,26 +3,19 @@
 
 import Database from "../../../Database";
 
-/** The words. `db`: an instance the caller already has. */
-export async function autobanWords(
-	guildId: string,
-	db: Database = new Database(guildId),
-): Promise<string[]> {
-	return await db.getAutoban();
+export async function autobanWords(guildId: string): Promise<string[]> {
+	return await new Database(guildId).getAutoban();
 }
 
-/**
- * Adds the words (duplicates included) and returns the whole list. A read, then a write
- * of the whole list: two adds at the same moment can lose one of them.
- */
+/** Adds the words (duplicates included), in one locked change; returns the whole list. */
 export async function addAutobanWords(
 	guildId: string,
 	words: string[],
 ): Promise<string[]> {
-	const db = new Database(guildId);
-	const all = [...(await db.getAutoban()), ...words];
-	await db.setAutoban(all);
-	return all;
+	return await new Database(guildId).updateAutoban((all) => {
+		all.push(...words);
+		return [...all];
+	});
 }
 
 export async function clearAutobanWords(guildId: string): Promise<void> {

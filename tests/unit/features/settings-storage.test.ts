@@ -1,6 +1,7 @@
-// The guild's settings row (src/Database.ts): changes to a JSON setting (autodelete rules,
-// updateJson) made at the same time all land, and the process cache forgets a guild. Runs
-// on SQLite, or on Postgres with TEST_PG_URL (as the scenarios).
+// The guild's settings row (src/Database.ts): changes to a JSON setting (updateJson, and
+// each feature's update through it: autodelete, custom commands, quickrank, tickets,
+// pinbottom, autoban, welcome) made at the same time all land, and the process cache
+// forgets a guild. Runs on SQLite, or on Postgres with TEST_PG_URL (as the scenarios).
 
 import fs from "node:fs";
 import os from "node:os";
@@ -149,6 +150,24 @@ describe("autodelete rules", () => {
 		expect(await knex("guilds").where({ id: guild })).toEqual([]);
 	});
 
+	it("an update on an instance made after the deletion makes the row again, as _set does", async () => {
+		const guild = "400000000000000004";
+		await new Database(guild).getOrLoadData();
+		await new Database(guild).deleteAllData();
+		// a handler that starts after the deletion: its instance loads (so creates) the row
+		await new Database(guild).addAutodelete({
+			type: "channel",
+			channel: "1",
+			duration: 1,
+		});
+		const rows = (await knex("guilds").where({ id: guild })) as {
+			prefix: string;
+			autodelete: unknown;
+		}[];
+		expect(rows.map((r) => r.prefix)).toEqual(["ip!"]);
+		expect(rows[0]!.autodelete).toBeTruthy();
+	});
+
 	it("an async change is a type error (it runs inside the transaction)", () => {
 		const check = () =>
 			// @ts-expect-error -- the change must not be async
@@ -171,6 +190,153 @@ describe("updateJson", () => {
 		expect(
 			Object.keys(await new Database(guild).getChannelOptions()).sort(),
 		).toEqual(["1", "2", "3", "4", "5"]);
+	});
+
+	it("a change that leaves the value as it was writes nothing", async () => {
+		const guild = "400000000000000005";
+		const result = await new Database(guild).updateJson(
+			"channeloptions",
+			{},
+			(all) => Object.keys(all).length,
+		);
+		expect(result).toBe(0);
+		const [row] = await knex("guilds").where({ id: guild });
+		expect(row.channeloptions).toBeNull();
+	});
+
+	it("an unset setting's change leaves the caller's default value as it was", async () => {
+		const guild = "400000000000000004";
+		const shared: { [key: string]: { pinBottom?: string } } = {};
+		await new Database(guild).updateJson(
+			"channeloptions",
+			shared,
+			(all) => {
+				all["1"] = { pinBottom: "hi" };
+			},
+		);
+		expect(shared).toEqual({});
+		expect(
+			Object.keys(await new Database(guild).getChannelOptions()),
+		).toEqual(["1"]);
+	});
+});
+
+// Each feature's change to its settings: two at the same moment (two commands, or a
+// command and a pinbottom repost) must both land.
+describe("feature settings changed at the same time", () => {
+	async function newGuild(id: string) {
+		await new Database(id).getOrLoadData();
+		return id;
+	}
+
+	it("custom commands: two adds both land", async () => {
+		const g = await newGuild("500000000000000001");
+		const cc =
+			await import("../../../src/bot/features/customCommands/storage");
+		await Promise.all(
+			["a", "b"].map((name) =>
+				cc.updateCustomCommands(g, (all) => {
+					all[name] = { type: "command", text: name };
+				}),
+			),
+		);
+		expect(Object.keys(await cc.customCommands(g)).sort()).toEqual([
+			"a",
+			"b",
+		]);
+	});
+
+	it("quickrank: two adds both land", async () => {
+		const g = await newGuild("500000000000000002");
+		const qr = await import("../../../src/bot/features/quickrank/storage");
+		await Promise.all(
+			["1", "2"].map((role) =>
+				qr.updateQuickrankConfig(g, (qrc) => {
+					qrc.timeAlias.push({ ms: 1, ltgt: "<", role });
+				}),
+			),
+		);
+		expect(
+			(await qr.quickrankConfig(g)).timeAlias.map((t) => t.role).sort(),
+		).toEqual(["1", "2"]);
+	});
+
+	it("tickets: two settings changed, both land", async () => {
+		const g = await newGuild("500000000000000003");
+		const tk = await import("../../../src/bot/features/tickets/storage");
+		await Promise.all([
+			tk.updateTicketConfig(g, (main) => {
+				main.category = "1";
+			}),
+			tk.updateTicketConfig(g, (main) => {
+				main.autoclose = 60000;
+			}),
+		]);
+		const { main } = await tk.ticketConfig(g);
+		expect([main.category, main.autoclose]).toEqual(["1", 60000]);
+	});
+
+	it("pinbottom: two channels changed, both land", async () => {
+		const g = await newGuild("500000000000000004");
+		const pb = await import("../../../src/bot/features/pinbottom/storage");
+		await Promise.all(
+			["1", "2"].map((channel) =>
+				pb.updatePinbottom(g, channel, (p) => {
+					p.pinBottom = "hi";
+				}),
+			),
+		);
+		const set = await Promise.all(
+			["1", "2"].map(
+				async (c) => (await pb.pinbottomOf(g, c))?.pinBottom,
+			),
+		);
+		expect(set).toEqual(["hi", "hi"]);
+	});
+
+	it("autoban: two adds both land", async () => {
+		const g = await newGuild("500000000000000005");
+		const ab = await import("../../../src/bot/features/autoban/storage");
+		await Promise.all([
+			ab.addAutobanWords(g, ["a"]),
+			ab.addAutobanWords(g, ["b"]),
+		]);
+		expect((await ab.autobanWords(g)).sort()).toEqual(["a", "b"]);
+	});
+
+	it("welcome: setting one on a server set up by the old bot keeps the other's old message", async () => {
+		const g = "500000000000000007";
+		await knex("guilds").insert({
+			id: g,
+			prefix: "ip!",
+			goodbye: "bye %s",
+		});
+		const wl = await import("../../../src/bot/features/welcome/storage");
+		await wl.setMemberMessage(g, "welcome", { action: "none" });
+		expect(await wl.memberMessage(g, "goodbye")).toEqual({
+			action: "message",
+			message: "bye {Name}",
+			channel: "{SystemMessagesChannel}",
+		});
+	});
+
+	it("welcome: welcome and goodbye set together, both land", async () => {
+		const g = await newGuild("500000000000000006");
+		const wl = await import("../../../src/bot/features/welcome/storage");
+		const message = {
+			action: "message",
+			message: "hi",
+			channel: "1",
+		} as const;
+		await Promise.all([
+			wl.setMemberMessage(g, "welcome", message),
+			wl.setMemberMessage(g, "goodbye", message),
+		]);
+		const set = await Promise.all([
+			wl.memberMessage(g, "welcome"),
+			wl.memberMessage(g, "goodbye"),
+		]);
+		expect(set).toEqual([message, message]);
 	});
 });
 

@@ -16,10 +16,10 @@ export class UserError extends Error {
 }
 
 /**
- * How errors look on interactions: "router" is `<:error:…> text`, "fancy" is
+ * How errors look on interactions: "emoji" is `<:error:…> text`, "cross" is
  * `× Error: text`. Each command keeps the one its users know.
  */
-export type ErrorStyle = "router" | "fancy";
+export type ErrorStyle = "emoji" | "cross";
 
 /** Reply markers: [custom emoji, fallback without Use External Emojis]. */
 export const MARKERS = {
@@ -30,7 +30,7 @@ export const MARKERS = {
 
 export function interactionErrorText(style: ErrorStyle, text: Text): Text {
 	return new Text(
-		(style === "fancy" ? "× Error: " : MARKERS.error[0] + " ") +
+		(style === "cross" ? "× Error: " : MARKERS.error[0] + " ") +
 			text.markdown,
 		text.pings,
 	);

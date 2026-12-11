@@ -47,11 +47,12 @@ export function escapeDocsText(text: string): string {
 }
 
 /**
- * escapeDocsText, for texts that must stay as they were (role names in permission and
- * argument errors, names members chose), which also breaks up "everyone" and "here" with
- * a zero-width space.
+ * escapeDocsText that also breaks up "everyone" and "here" with a zero-width space, so
+ * the text can't ping (`<` is escaped too, so a mention stays text). For user text in
+ * texts that must stay as they were: role names in permission and argument errors, names
+ * members chose.
  */
-export function escapeLikeOldRouter(text: string): string {
+export function escapeNoPings(text: string): string {
 	return escapeDocsText(text)
 		.replace(/everyone/g, "every\u200bone")
 		.replace(/here/g, "he\u200bre");

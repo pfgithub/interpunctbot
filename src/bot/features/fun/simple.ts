@@ -6,7 +6,7 @@ import {
 	arg,
 	command,
 	docsUsage,
-	escapeLikeOldRouter,
+	escapeNoPings,
 	fail,
 	none,
 	raw,
@@ -151,7 +151,7 @@ const award = command({
 **=============== 🏅 =================**
 ${" ".repeat(Math.max(30 - name.length, 0))}Congratulations <@${user.id}>,
                You have been granted the award:
-${" ".repeat(Math.max(43 - text.length, 0))}**${escapeLikeOldRouter(text)}**
+${" ".repeat(Math.max(43 - text.length, 0))}**${escapeNoPings(text)}**
             for all your dedication and hard work!
 **===================================**`,
 			),
@@ -284,7 +284,7 @@ const color = command({
 	run(_ctx, { hex }) {
 		const code = hex.replace("#", "");
 		const url = encodeURIComponent("#" + code);
-		const e = escapeLikeOldRouter;
+		const e = escapeNoPings;
 		return reply(
 			raw(
 				`Color #${e(code)}: https://dummyimage.com/300x300/${e(url)}/fff&text=${e(url)}`,
@@ -316,7 +316,7 @@ const play = command({
 	async run(ctx, { song }) {
 		if (!song) return await docsUsage(ctx, "/help/fun/play");
 		await ctx.discord.send(ctx.channelId, {
-			text: raw(`Now playing: ${escapeLikeOldRouter(song)}
+			text: raw(`Now playing: ${escapeNoPings(song)}
 󠀀󠀀󠀀0:01━━━━━━●─────── 0:02
 󠀀󠀀󠀀⇆ㅤㅤㅤ◁ㅤㅤ❚❚ㅤㅤ▷ㅤㅤㅤ↻`),
 		});
@@ -378,7 +378,7 @@ const tiny = command({
 	},
 	args: { text: arg.words({ description: "The text to shrink" }) },
 	requires: fun,
-	run: (_ctx, { text }) => reply(raw(superscript(escapeLikeOldRouter(text)))),
+	run: (_ctx, { text }) => reply(raw(superscript(escapeNoPings(text)))),
 });
 
 const small = command({
@@ -392,7 +392,7 @@ const small = command({
 	},
 	args: { text: arg.words({ description: "The text to rewrite" }) },
 	requires: fun,
-	run: (_ctx, { text }) => reply(raw(smallcaps(escapeLikeOldRouter(text)))),
+	run: (_ctx, { text }) => reply(raw(smallcaps(escapeNoPings(text)))),
 });
 
 /** What the pretend debugger answers. */
@@ -404,7 +404,7 @@ function vdbAnswer(typed: string): string {
 while -- Execute nested commands WHILE the conditional expression is non zero.
 x -- Examine memory: x/FMT ADDRESS.`;
 	if (typed === "quit") return "";
-	return `Undefined command: "${escapeLikeOldRouter(typed)}". Try "help".`;
+	return `Undefined command: "${escapeNoPings(typed)}". Try "help".`;
 }
 
 const vdb = command({
@@ -424,7 +424,7 @@ const vdb = command({
 	requires: fun,
 	async run(ctx, { typed }) {
 		const session = typed
-			? `${escapeLikeOldRouter(typed)}\n${vdbAnswer(typed)}\n(vdb) quit`
+			? `${escapeNoPings(typed)}\n${vdbAnswer(typed)}\n(vdb) quit`
 			: "|";
 		await ctx.discord.send(ctx.channelId, {
 			text: raw(`\`\`\`

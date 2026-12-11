@@ -6,8 +6,8 @@
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import {
 	canManageRole,
+	cantGiveRole,
 	fail,
-	manageRoleError,
 	md,
 	mention,
 	message,
@@ -97,12 +97,12 @@ export const rankPicker = route({
 		for (const role of ranked) {
 			if (role.deleted) return fail("One of those roles was deleted.");
 			if (role.has) continue;
-			for (const who of r.isManager
-				? (["bot"] as const)
-				: (["runner", "bot"] as const)) {
-				const can = canManageRole(ctx, role.id, who);
-				if (can !== true) return await manageRoleError(ctx, who, can);
-			}
+			const refused = await cantGiveRole(
+				ctx,
+				role.id,
+				r.isManager ? ["bot"] : ["runner", "bot"],
+			);
+			if (refused) return refused;
 		}
 		const roles = split(ranked);
 		await giveRoles(ctx, r.guildId, member, roles.give, {

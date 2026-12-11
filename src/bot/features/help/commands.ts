@@ -5,25 +5,16 @@
 import {
 	arg,
 	command,
+	docsURL,
 	fail,
 	raw,
+	renderDocs,
 	reply,
 	type Ctx,
 	type Response,
 } from "../../framework";
 
 const NOT_FOUND = "/errors/help-path-not-found";
-
-/** src/docs/registry.ts docsURL */
-const docsURL = (path: string) =>
-	"https://interpunct.info" + path.replace(/ /g, "-");
-
-async function render(ctx: Ctx, dg: string): Promise<string> {
-	return ctx.docs.toDiscord(dg, {
-		slash: ctx.surface !== "text",
-		prefix: ctx.guild ? await ctx.guild.settings.getPrefix() : "",
-	});
-}
 
 /** The docs page for what was asked; undefined if there is none. */
 function findPage(ctx: Ctx, asked: string): string | undefined {
@@ -43,7 +34,7 @@ async function pageReply(
 	path: string,
 	footer: string,
 ): Promise<Response> {
-	const body = await render(ctx, ctx.docs.body(path) ?? "");
+	const body = await renderDocs(ctx, ctx.docs.body(path) ?? "");
 	return reply(raw(body + "\n\n" + footer + "<" + docsURL(path) + ">"));
 }
 
@@ -77,14 +68,14 @@ const help = command({
 			const summary = ctx.docs.page(NOT_FOUND)?.description ?? "";
 			return fail(
 				raw(
-					(await render(ctx, summary)) +
+					(await renderDocs(ctx, summary)) +
 						"\n\n> More Info: <" +
 						docsURL(NOT_FOUND) +
 						">",
 				),
 			);
 		}
-		const body = await render(ctx, ctx.docs.body(path) ?? "");
+		const body = await renderDocs(ctx, ctx.docs.body(path) ?? "");
 		// a hidden page isn't on the website
 		const link = ctx.docs.page(path)?.hidden
 			? ""
