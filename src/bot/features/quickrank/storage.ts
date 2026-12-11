@@ -29,6 +29,15 @@ export function quickrankRoles(config: QuickrankConfig): Set<string> {
 	]);
 }
 
+/** The roles a rank gives directly: by emoji, name or (<) time; not the provided ones. */
+export function rankRoles(config: QuickrankConfig): Set<string> {
+	return new Set([
+		...Object.values(config.emojiAlias).map((r) => r.role),
+		...Object.values(config.nameAlias).map((r) => r.role),
+		...config.timeAlias.filter((t) => t.ltgt === "<").map((r) => r.role),
+	]);
+}
+
 /** `roleIds` and every role they provide, following chains. */
 export function withProvidedRoles(
 	roleIds: readonly string[],

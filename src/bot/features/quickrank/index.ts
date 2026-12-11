@@ -6,6 +6,7 @@ import { setupCommands } from "./commands";
 import { docsPages } from "./docs";
 import { rank } from "./rank";
 import { onRankReaction } from "./reactions";
+import { rankButton, rankPicker } from "./ticket";
 
 export const quickrank: Feature = {
 	name: "quickrank",
@@ -15,6 +16,7 @@ export const quickrank: Feature = {
 		slashGroup("quickrank add", "add quickrank"),
 		slashGroup("quickrank set", "set quickrank"),
 	],
+	routes: [rankButton, rankPicker],
 	docsPages,
 	events: { reactionAdd: onRankReaction },
 };

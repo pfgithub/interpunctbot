@@ -18,6 +18,7 @@ import {
 } from "../../framework";
 import { autoclose, autocloseSearch } from "./autoclose";
 import type { TicketCtx } from "./close";
+import { ticketRankButton } from "../quickrank/ticketButton";
 import { controlsRow } from "./controls";
 import { logNotice } from "./logs";
 import { ticketMessage, welcomeMessage } from "./messages";
@@ -141,9 +142,12 @@ async function openTicket(
 		if (created.get(key) === channel.id) created.delete(key);
 	}, CREATED_FOR_MS).unref();
 	countEvent("ticket", "opened", guildId);
+	const rank = await ticketRankButton(guildId);
 	const header = await ctx.discord.send(
 		channel.id,
-		message(welcomeMessage(config, creator), [controlsRow(config)]),
+		message(welcomeMessage(config, creator), [
+			controlsRow(config, rank ? [rank] : []),
+		]),
 	);
 	const after = config.main.autoclose;
 	if (after)
