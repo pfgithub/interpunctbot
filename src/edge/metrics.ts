@@ -158,6 +158,10 @@ export const refusedRoutes = new Family(
 	"REST requests the proxy refused, by reason class, method and route template (`_unmatched`: not on the allowlist).",
 	"counter",
 );
+refusedRoutes.inc(
+	{ reason: "route", method: "_unmatched", route: "_unmatched" },
+	0,
+);
 export const restDuration = new Histogram(
 	"interpunct_edge_rest_duration_seconds",
 	"Time from forwarding a REST request until Discord's response headers, by method and route template.",

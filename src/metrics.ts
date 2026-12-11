@@ -430,6 +430,9 @@ export function restResponse(
 		status: String(status | 0),
 	});
 }
+// exported at 0 from the start, so graphs and rate() have a series before the first event
+restRateLimits.inc({ scope: "global" }, 0);
+restRateLimits.inc({ scope: "route" }, 0);
 export function restRateLimited(global: boolean): void {
 	restRateLimits.inc({ scope: global ? "global" : "route" });
 }
@@ -471,6 +474,7 @@ const unhandled = new Counter(
 	"interpunct_unhandled_rejections_total",
 	"Unhandled promise rejections.",
 );
+unhandled.inc({}, 0);
 export function unhandledRejection(): void {
 	unhandled.inc();
 }
@@ -503,6 +507,7 @@ const timedDb = new Gauge(
 	["state"],
 );
 
+timedMemoryPending.set({}, 0);
 export function timedEventQueued(store: "memory" | "db", kind: string): void {
 	timedQueued.inc({
 		store,
@@ -534,6 +539,8 @@ const autodeletePerm = new Counter(
 	"Autodelete matches in a channel where the bot lacks Manage Messages (src/autodeletePause.ts): `denied` (queued anyway, the rule isn't paused yet), `skipped` (the rule is paused there), and the transitions `paused` / `resumed`.",
 	["state"],
 );
+for (const state of ["denied", "skipped", "paused", "resumed"])
+	autodeletePerm.inc({ state }, 0);
 export function autodeletePermission(
 	state: "denied" | "skipped" | "paused" | "resumed",
 ): void {
@@ -548,22 +555,24 @@ export function setTimedEventsDb(pending: number, overdue: number): void {
 
 const retentionRows = new Counter(
 	"interpunct_retention_deleted_total",
-	"Rows deleted by the retention jobs: games (unused 90 days), error_reports (unseen 30 days), usage_daily (older than 400 days), guild_data (servers whose data was deleted after the bot was removed).",
-	["job"],
+	"Rows deleted by the retention jobs, by what they delete (not `job`: Prometheus sets that label): games (unused 90 days), error_reports (unseen 30 days), usage_daily (older than 400 days), guild_data (servers whose data was deleted after the bot was removed).",
+	["data"],
 );
-for (const job of ["games", "error_reports", "usage_daily", "guild_data"])
-	retentionRows.inc({ job }, 0);
+for (const data of ["games", "error_reports", "usage_daily", "guild_data"])
+	retentionRows.inc({ data }, 0);
 export function retentionDeleted(
-	job: "games" | "error_reports" | "usage_daily" | "guild_data",
+	data: "games" | "error_reports" | "usage_daily" | "guild_data",
 	rows: number,
 ): void {
-	retentionRows.inc({ job }, rows);
+	retentionRows.inc({ data }, rows);
 }
 const guildDeletions = new Counter(
 	"interpunct_guild_data_deletions_total",
 	"Delayed data deletions of servers the bot was removed from (src/guildDeletion.ts): `deleted`, `still_member` (canceled: the bot is in the server), `retry` (Discord couldn't tell).",
 	["result"],
 );
+for (const result of ["deleted", "still_member", "retry"])
+	guildDeletions.inc({ result }, 0);
 export function guildDataDeletion(
 	result: "deleted" | "still_member" | "retry",
 ): void {

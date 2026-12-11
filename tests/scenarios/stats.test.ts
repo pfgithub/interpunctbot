@@ -111,7 +111,7 @@ describe("stats", () => {
 		);
 		expect(value(text, "interpunct_guild_deletions_pending")).toBe(0);
 		expect(
-			value(text, `interpunct_retention_deleted_total{job="games"}`),
+			value(text, `interpunct_retention_deleted_total{data="games"}`),
 		).toBe(0);
 		// no ids
 		expect(text).not.toMatch(/(?<![\d.])\d{17,20}(?![\d.])/);
