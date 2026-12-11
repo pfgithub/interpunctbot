@@ -4,7 +4,6 @@ import client, { core, guildState } from "./bot";
 import "./src/commands/channelmanagement";
 import "./src/commands/fun";
 import "./src/commands/quote";
-import "./src/commands/settings";
 import "./src/commands/role";
 import "./src/commands/customcommands";
 // messages and reactions (src/dispatcher.ts); it loads the ticket commands at this point
