@@ -164,9 +164,8 @@ exports[`fun commands: pins > eval message.reply: replies to the message, then e
         "roles": [],
         "users": [],
       },
+      "components": [],
       "content": "<@<user:member>>,  <a:loading:<id>> Promise { <state>: "pending" }",
-      "enforce_nonce": false,
-      "tts": false,
     },
     "refersToCommand": false,
     "route": "POST /channels/:channel_id/messages",
@@ -178,13 +177,12 @@ exports[`fun commands: pins > eval message.reply: replies to the message, then e
         "roles": [],
         "users": [],
       },
+      "components": [],
       "content": "hi  ",
-      "enforce_nonce": false,
       "message_reference": {
         "fail_if_not_exists": true,
         "message_id": "<id>",
       },
-      "tts": false,
     },
     "refersToCommand": true,
     "route": "POST /channels/:channel_id/messages",
@@ -193,10 +191,11 @@ exports[`fun commands: pins > eval message.reply: replies to the message, then e
     "body": {
       "allowed_mentions": {
         "parse": [],
+        "roles": [],
+        "users": [],
       },
+      "components": [],
       "content": "Message { author: <@<user:bot>>, content: "hi  ", createdAt: DATE, ...30 more }",
-      "enforce_nonce": false,
-      "tts": false,
     },
     "refersToCommand": false,
     "route": "PATCH /channels/:channel_id/messages/:message_id",
@@ -416,9 +415,7 @@ Usage\\: \`ip!remindme duration eg. 10h 5min [message]\`
 exports[`fun commands: pins > in DMs 1`] = `
 {
   "award <@<user:owner>> best": [
-    "<@<user:member>>, <:error:<id>> This command cannot be used in PMs!
-> **Support Server**: <https://interpunct.info/support>
-> **About this Error**: <https://interpunct.info/command-cannot-be-used-in-pms>",
+    "<@<user:member>>, <:error:<id>> This command cannot be used in a PM",
   ],
   "botdev": [
     "<@<user:member>>, <:error:<id>> Command \`botdev\` not found, type \`notdev\` for a list of commands.",
@@ -429,7 +426,7 @@ exports[`fun commands: pins > in DMs 1`] = `
 > For more info on making cubes, tutorial cube",
   ],
   "members": [
-    "<@<user:member>>, <:error:<id>> something something pms",
+    "<@<user:member>>, <:error:<id>> This command cannot be used in a PM",
   ],
   "minesweeper 2x2": [
     "> ⬜⬜
@@ -437,10 +434,10 @@ exports[`fun commands: pins > in DMs 1`] = `
 **2**x**2** | theme: **emojis** | difficulty: **medium** (15%) | 0 mines ",
   ],
   "ping": [
-    "<@<user:member>>,  Pong!",
+    "<@<user:member>>,  (the answer or a miss)",
   ],
   "pong": [
-    "<@<user:member>>,  Ping!",
+    "<@<user:member>>,  (the answer or a miss)",
   ],
   "remindme": [
     "<@<user:member>>, <:error:<id>> Usage: \`remindme duration eg. 10h 5min [message]\`
@@ -460,9 +457,7 @@ More info\\: - Duration Arg: \`help /arg/duration\` — Using Durations in Comma
     "<@<user:member>>,  ᵃ",
   ],
   "userinfo <@<user:owner>>": [
-    "<@<user:member>>, <:error:<id>> This command cannot be used in PMs!
-> **Support Server**: <https://interpunct.info/support>
-> **About this Error**: <https://interpunct.info/command-cannot-be-used-in-pms>",
+    "<@<user:member>>, <:error:<id>> This command cannot be used in a PM",
   ],
 }
 `;
@@ -524,6 +519,7 @@ exports[`fun commands: pins > what the raw sends allow to ping 4`] = `
       "roles": [],
       "users": [],
     },
+    "components": [],
     "content": "<@<user:member>>,  
 **=============== 🏅 =================**
                          Congratulations <@<user:owner>>,
@@ -531,8 +527,6 @@ exports[`fun commands: pins > what the raw sends allow to ping 4`] = `
                                         **you**
             for all your dedication and hard work!
 **===================================**",
-    "enforce_nonce": false,
-    "tts": false,
   },
 ]
 `;

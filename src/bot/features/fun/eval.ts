@@ -1,0 +1,72 @@
+// eval: a joke. It never evaluates anything; it knows a few inputs and pretends.
+
+import { stripMentions } from "../../../lib/text";
+import {
+	arg,
+	command,
+	escapeLikeOldRouter,
+	fail,
+	raw,
+	reply,
+} from "../../framework";
+import { createdAt } from "./snowflake";
+
+const evalCommand = command({
+	name: "eval",
+	slash: false,
+	docs: {
+		path: "/help/fun/eval",
+		usage: "eval {Required|javascript.code}",
+		description: "evaluate javascript",
+		examples: [
+			{
+				in: "eval {Code|client.guilds.cache.size}",
+				out: "{Atmention|you}, 1824",
+			},
+		],
+	},
+	args: { code: arg.words({ description: "The code" }) },
+	requires: { fun: true, textOnly: true },
+	run(ctx, { code: typed }) {
+		const code = typed.replace(/(^`|`$)/g, "").trim();
+		if (code === "1 + 1") return reply(raw("2"));
+		if (code === "client.guilds.cache.size")
+			return reply(raw(ctx.guilds.size.toLocaleString("en-US")));
+		if (code === "client.token") return fail("no");
+		if (code.startsWith('message.reply("') && code.endsWith('")'))
+			return reply(
+				raw(
+					'<a:loading:682804438783492139> Promise { <state>: "pending" }',
+				),
+				{
+					// "resolves": reply to the command, then show the "Message" it made
+					async onSent(sent) {
+						const content = stripMentions(
+							code.substring(15, code.length - 2),
+						);
+						const answer = await ctx.discord.send(ctx.channelId, {
+							text: raw(content),
+							replyTo: ctx.textMessage?.id,
+						});
+						await ctx.discord.edit(sent.channelId, sent.messageId, {
+							text: raw(
+								`Message { author: <@${ctx.guilds.botUserId ?? ""}>, content: "` +
+									escapeLikeOldRouter(
+										content.substring(0, 50),
+									) +
+									'", createdAt: ' +
+									new Date(createdAt(answer.id)).toString() +
+									// as many as discord.js's Message had
+									", ...30 more }",
+							),
+						});
+					},
+				},
+			);
+		return fail(
+			raw("```diff\n- SyntaxError: expected expression, got ')'\n```"),
+		);
+	},
+});
+
+export const evalCommands = [evalCommand];

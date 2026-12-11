@@ -135,7 +135,7 @@ exports[`boot > registers slash descriptions as plain text (no docs markup) 1`] 
   "/rank: rank someone with a given list of roles. role names must be configured with quickrank.",
   "/remindme message: Message to send to you",
   "/remindme when: When to remind. Example: 1hr 10min",
-  "/remindme: A message to yourself in the future. It's almost like time travel.",
+  "/remindme: inter·punct will pm you with your reminder after the specified time runs out",
   "/set fun to: Enable turns fun on, disable turns it off",
   "/set fun: Turn fun commands and games on or off for this server.",
   "/set manage_bot_role to: The role whose members can manage inter·punct",

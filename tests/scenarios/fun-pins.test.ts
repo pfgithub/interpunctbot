@@ -97,7 +97,10 @@ describe("fun commands: pins", () => {
 			{
 			  "allowed_mentions": {
 			    "parse": [],
+			    "roles": [],
+			    "users": [],
 			  },
+			  "components": [],
 			  "content": "<:error:<id>> Fun is not allowed on this server.",
 			  "flags": 64,
 			}
@@ -135,7 +138,10 @@ describe("fun commands: pins", () => {
 				await run(dm, s.member, "ip!" + cmd)
 			).map((r) =>
 				// ping and pong miss one time in ten
-				stableTimes(r).replace("\\*misses\\*", "(Pong! or Ping!)"),
+				stableTimes(r).replace(
+					/Pong!|Ping!|\\\*misses\\\*/,
+					"(the answer or a miss)",
+				),
 			);
 		expect(replies).toMatchSnapshot();
 		const [stats] = await run(dm, s.member, "ip!stats", 400);
@@ -194,6 +200,8 @@ describe("fun commands: pins", () => {
 			[
 			  {
 			    "parse": [],
+			    "roles": [],
+			    "users": [],
 			  },
 			]
 		`);
@@ -205,6 +213,8 @@ describe("fun commands: pins", () => {
 			[
 			  {
 			    "parse": [],
+			    "roles": [],
+			    "users": [],
 			  },
 			]
 		`);
@@ -422,7 +432,11 @@ describe("fun commands: pins", () => {
 			> drink water
 			> and stretch"
 		`);
-		expect(sent.body.allowed_mentions).toEqual({ parse: [] });
+		expect(sent.body.allowed_mentions).toEqual({
+			parse: [],
+			users: [],
+			roles: [],
+		});
 
 		// without a message
 		const start2 = t.discord.mark();

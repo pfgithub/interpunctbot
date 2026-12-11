@@ -1,11 +1,13 @@
-import { messages } from "../../../messages";
-import Info from "../../Info";
-import * as nr from "../../NewRouter";
+// minesweeper: a board of spoiler tags, the top-left corner uncovered. Options in any
+// order: a difficulty, a mine percentage, a size (at most 25x25), a theme, flag, group.
 
-nr.globalCommand(
-	"/help/fun/minesweeper",
-	"minesweeper",
-	{
+import { arg, command, fail, none, raw } from "../../framework";
+
+const minesweeper = command({
+	name: "minesweeper",
+	slash: false,
+	docs: {
+		path: "/help/fun/minesweeper",
 		usage: "minesweeper",
 		description: "play minesweeper",
 		examples: [
@@ -14,14 +16,10 @@ nr.globalCommand(
 				out: "{Screenshot|https://i.imgur.com/M0nA5Hg.png}",
 			},
 		],
-		perms: { fun: true },
 	},
-	nr.passthroughArgs,
-	async ([cmd], info) => {
-		if (info.db ? !(await info.db.getFunEnabled()) : false) {
-			return await info.error(messages.fun.fun_disabled(info));
-		}
-		const words = cmd.split(" ");
+	args: { options: arg.words({ description: "Board options" }) },
+	requires: { fun: true },
+	async run(ctx, { options }) {
 		let difficulty: keyof typeof dv | undefined;
 		let customvalue = 0;
 		let mode: string | undefined;
@@ -29,9 +27,9 @@ nr.globalCommand(
 		let height: number | undefined;
 		let flag = false;
 		let group = false;
-		const remainingWords = words.filter((word) => {
-			if (difficulties.includes(word as any)) {
-				difficulty = word as any;
+		const remainingWords = options.split(" ").filter((word) => {
+			if ((difficulties as string[]).includes(word)) {
+				difficulty = word as keyof typeof dv;
 				return false;
 			}
 			if (modesl.includes(word)) {
@@ -66,8 +64,16 @@ nr.globalCommand(
 		width = width || 13;
 		height = height || 15;
 		if (remainingWords.join(" ").trim().length > 0) {
-			return await info.error(
-				messages.fun.minesweeper_usage(info, difficulties, modesl),
+			const prefix = ctx.guild
+				? await ctx.guild.settings.getPrefix()
+				: "";
+			return fail(
+				raw(`Usage: \`${prefix}minesweeper [optional ${difficulties.join(
+					"|",
+				)} = medium] [optional ${modesl.join(
+					"|",
+				)} = customemojis] [optional WIDTHxHEIGHT = 10x10] [optional difficulty% = 15%]\`
+> More Info: <https://interpunct.info/minesweeper>`),
 			);
 		}
 
@@ -81,25 +87,21 @@ nr.globalCommand(
 			group,
 		});
 
-		// if (info.myChannelPerms ? info.myChannelPerms.has("EMBED_LINKS") : true) {
-		// ...
-		// }
-		const splitQuotedBoard = generatedBoard.boardStr
-			.split("\n")
-			.map((l) => `> ${l}`);
-		splitQuotedBoard.push(
+		const lines = generatedBoard.boardStr.split("\n").map((l) => `> ${l}`);
+		lines.push(
 			`**${width}**x**${height}** | theme: **${mode}** | difficulty: **${difficulty}** (${Math.round(
 				(dv[difficulty] === -1 ? customvalue : dv[difficulty]) * 100,
 			)}%) | ${generatedBoard.mineCount + " mines "}${
 				flag ? "flag " : ""
 			}${group ? "group" : ""}`,
 		);
-		await info.channel.send({
-			...Info.msgopts,
-			content: splitQuotedBoard.join("\n"),
-		}); // minesweeper is broken atm. also not splitting anymore so even more broken.
+		// a big board is longer than a message can be, and fails
+		await ctx.discord.send(ctx.channelId, { text: raw(lines.join("\n")) });
+		return none;
 	},
-);
+});
+
+export const minesweeperCommands = [minesweeper];
 
 const dv = {
 	easy: 0.05,
@@ -188,15 +190,12 @@ const badMinesweeperGenerator = ({
 	height: number;
 	flag: boolean;
 	customvalue: number;
-	group: false;
+	group: boolean;
 }): { boardStr: string; mineCount: number } => {
 	// eslint-disable-next-line local/no-proto-key-lookup -- mode was checked against modesl
 	const v = modes[mode];
 	let mineCount = 0;
 	const vals = v;
-	// if(v === "custom") {vals =
-	// [0,1,2,3,4,5,6,7,8,9].map(i=>document.getElementById(i).value)} else
-	// vals = JSON.parse(v);
 	const w = width;
 	const h = height;
 	const b = dv[difficulty] === -1 ? customvalue : dv[difficulty];

@@ -19,6 +19,8 @@ exports[`long timers (60× faster) > load > deletes the command, then edits its 
   {
     "allowed_mentions": {
       "parse": [],
+      "roles": [],
+      "users": [],
     },
     "content": "<@<user:member>>, <a:loading:<id>> Just one moment...",
     "route": "PATCH /channels/:channel_id/messages/:message_id",
@@ -26,6 +28,8 @@ exports[`long timers (60× faster) > load > deletes the command, then edits its 
   {
     "allowed_mentions": {
       "parse": [],
+      "roles": [],
+      "users": [],
     },
     "content": "<@<user:member>>, <a:loading:<id>> This is taking a bit longer than expected...",
     "route": "PATCH /channels/:channel_id/messages/:message_id",
@@ -33,6 +37,8 @@ exports[`long timers (60× faster) > load > deletes the command, then edits its 
   {
     "allowed_mentions": {
       "parse": [],
+      "roles": [],
+      "users": [],
     },
     "content": "<@<user:member>>, <a:loading:<id>> Please wait, fetching results...",
     "route": "PATCH /channels/:channel_id/messages/:message_id",
