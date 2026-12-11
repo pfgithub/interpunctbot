@@ -84,6 +84,14 @@ All additive, unit-tested, in their own commits; `plans/framework.md` updated (Â
 - At the branch head (`main` merged at `d466e0d`, with G8 and G11): `npm test` on SQLite, 78 files, 765 passed and 1 skipped; on Postgres 16 (`TEST_PG_URL`, local server, `INTERPUNCT_CACHE_SWEEP_S=1 INTERPUNCT_CACHE_ACTIVE_S=1` as CI), 78 files, 767 passed (the migration test runs on both there). `npm run lint`, `npm run knip`, `npm run format:check` pass.
 - The full suite also ran after the pins, after merging G8, at the port commit and after merging G11; the framework and fix commits ran their affected tests, unit tests and lint. One run failed only on a ping miss recorded into a DM snapshot; the port commit fixed that pin.
 
+## After the review
+
+The review (`plans/progress/review-G10.md`, verdict BETTER) fixed two things on its branch, merged here: members with @everyone counts every member again, as on main, and inspirobot downloads only an https image on inspirobot.me, with limits. Its three report-only notes:
+
+- **remindme's new slash form shows in help and on the website**: the command page now describes both forms (text and /remindme), where before /remindme had no page. Intended (one command, both forms).
+- **A failed reminder's error report lost `user_id`**: the scheduler's error context for a feature event has only its kind (it never reads a feature's data, which for reminders is the message). Left as is: a report still names the guild and the kind; adding ids per feature would need a hook in timers.ts.
+- **award's member fetch failed on a Discord 5xx**, where main read discord.js's cache: fixed after the review. A failed lookup (member or user) is logged and the award is padded as for an empty name (`src/bot/features/fun/names.ts`, unit-tested).
+
 ## Follow-ups
 
 - **`members` on a huge server** reads the gateway's member count, which needs the guild's GUILD_CREATE `member_count` (always sent) and the members intent (the bot has it) to stay right.
