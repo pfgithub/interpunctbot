@@ -1,7 +1,5 @@
 import { mentionsIn, pingUsers, withUsers } from "./src/mentions";
 import * as Discord from "discord.js";
-import moment from "moment";
-import mdf from "moment-duration-format";
 import * as d from "discord-api-types/v10";
 
 import client, { core, guildState } from "./bot";
@@ -73,8 +71,6 @@ import {
 import { log, setLogShard } from "./src/log";
 import * as metrics from "./src/metrics";
 import { isFirstProcess, processId } from "./src/transport/edge-client";
-
-mdf(moment as any);
 
 export let serverStartTime = 0;
 

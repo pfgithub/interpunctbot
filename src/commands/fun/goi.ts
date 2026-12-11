@@ -1,5 +1,4 @@
 import fs from "fs";
-import yaml from "js-yaml";
 import {
 	callback,
 	CreateOpts,
@@ -162,9 +161,9 @@ let goilevels: { [key: string]: LevelSpec };
 let game_start_level: string;
 
 function loadGoi(): void {
-	const gamedata = yaml.load(
-		fs.readFileSync(appPath("src/commands/fun/goi.yaml"), "utf-8"),
-	) as any;
+	const gamedata = JSON.parse(
+		fs.readFileSync(appPath("src/commands/fun/goi.json"), "utf-8"),
+	);
 	ge = gamedata.emojis;
 	goilevels = gamedata.levels;
 	game_start_level = gamedata.start;

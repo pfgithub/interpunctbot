@@ -27,26 +27,36 @@ describe("reaction games", () => {
 	// ---------------------------------------------------------------- trivia
 
 	describe("trivia", () => {
+		// opentdb's encode=url3986: every string is percent-encoded (RFC 3986)
+		const url3986 = (s: string) =>
+			encodeURIComponent(s).replace(
+				/[!'()*]/g,
+				(c) => "%" + c.charCodeAt(0).toString(16).toUpperCase(),
+			);
 		const QUESTION = {
 			response_code: 0,
 			results: [
 				{
-					category: "Science &amp; Nature",
+					category: url3986("Science & Nature"),
 					type: "multiple",
 					difficulty: "easy",
-					question:
-						"What is H&lt;sub&gt;2&lt;/sub&gt;O commonly called?",
+					question: url3986(
+						"What is H<sub>2</sub>O commonly called?",
+					),
 					correct_answer: "Water",
 					incorrect_answers: ["Salt", "Wine", "Air"],
 				},
 			],
 		};
 		const stubQuestion = (q: unknown = QUESTION) =>
-			t.discord.external.set("opentdb.com/api.php?amount=1", {
-				status: 200,
-				contentType: "application/json",
-				body: JSON.stringify(q),
-			});
+			t.discord.external.set(
+				"opentdb.com/api.php?amount=1&encode=url3986",
+				{
+					status: 200,
+					contentType: "application/json",
+					body: JSON.stringify(q),
+				},
+			);
 
 		it("full game: question, answers, winners in answer order", async () => {
 			const s = setup();
@@ -142,6 +152,50 @@ describe("reaction games", () => {
 				> 🇩 - Wine
 				**Correct Answer**: 🇨 - Water
 				**Winners**: <@<user:bob>> and <@<user:alice>>"
+			`);
+		});
+
+		it("answers are decoded, then sorted", async () => {
+			const s = setup();
+			stubQuestion({
+				response_code: 0,
+				results: [
+					{
+						category: url3986("General Knowledge"),
+						type: "multiple",
+						difficulty: "medium",
+						question: url3986('When\'s "tea time"?'),
+						correct_answer: url3986("2 o'clock"),
+						incorrect_answers: ["100", "1000", "10:30"].map(
+							url3986,
+						),
+					},
+				],
+			});
+			const start = t.discord.mark();
+			t.discord.userSends(s.general, s.alice, "ip!trivia");
+			await t.discord.waitForBotMessage(s.general, { after: start });
+			const game = t.discord.botMessagesIn(s.general).at(-1)!;
+			const firstEdit = await t.discord.waitForCall(
+				(c) => c.route === PATCH_MSG && c.params.message_id === game.id,
+				{ after: start },
+			);
+			expect(
+				firstEdit.body.content.replace(
+					/\*\*Time Left\*\*: \d+s/,
+					"**Time Left**: Ns",
+				),
+			).toMatchInlineSnapshot(`
+				"Trivia questions from <https://opentdb.com/>
+				**Category**: General Knowledge
+				**Difficulty**: medium
+				**Question**: When\\'s "tea time"?
+				**Answers**:
+				> 🇦 - 100
+				> 🇧 - 1000
+				> 🇨 - 10\\:30
+				> 🇩 - 2 o\\'clock
+				**Time Left**: Ns"
 			`);
 		});
 

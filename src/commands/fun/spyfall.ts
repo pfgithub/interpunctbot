@@ -1,5 +1,4 @@
 import fs from "fs";
-import yaml from "js-yaml";
 import * as nr from "../../NewRouter";
 import { perr } from "../../..";
 import type { Snowflake } from "discord.js";
@@ -26,8 +25,8 @@ type GameData = {
 	}[];
 };
 
-const gamedata = yaml.load(
-	fs.readFileSync(appPath("src/commands/fun/spyfall.yaml"), "utf-8"),
+const gamedata = JSON.parse(
+	fs.readFileSync(appPath("src/commands/fun/spyfall.json"), "utf-8"),
 ) as GameData;
 
 nr.globalCommand(
