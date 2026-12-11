@@ -2,16 +2,18 @@
 
 import { describe, expect, it } from "vitest";
 import { arg } from "../../../src/bot/framework/args";
-import { command, slashGroup } from "../../../src/bot/framework/command";
+import {
+	command,
+	runCommand,
+	slashGroup,
+} from "../../../src/bot/framework/command";
+import { testCtx } from "../../../src/bot/framework/testing";
 import { docsPath, helpData } from "../../../src/bot/framework/docs";
 import { element } from "../../../src/bot/framework/elements";
 import { Registry } from "../../../src/bot/framework/feature";
 import { reply } from "../../../src/bot/framework/response";
 import { route } from "../../../src/bot/framework/routes";
-import {
-	mergeSlashCommand,
-	slashPayloads,
-} from "../../../src/bot/framework/slash";
+import { slashPayloads } from "../../../src/bot/framework/slash";
 import { usageName } from "../../../src/bot/framework/usage";
 
 const docs = { usage: "x", description: "Does {Bold|x}.", examples: [] };
@@ -26,7 +28,7 @@ const addChannel = command({
 	},
 	requires: {
 		guild: true,
-		runner: ["manage_bot", "manage_messages"],
+		runner: ["manage_bot", "manage_messages_here"],
 		bot: { in: "channel", perms: ["manage_messages"] },
 	},
 	text: { aliases: ["ad add channel"] },
@@ -95,6 +97,27 @@ describe("commands", () => {
 	});
 });
 
+describe("requires per surface", () => {
+	it("text.requires replaces requires for the text command only", async () => {
+		const cmd = command({
+			name: "x",
+			docs,
+			args: {},
+			requires: { runner: ["manage_bot"] },
+			text: { requires: {} },
+			run,
+		});
+		const kind = async (surface: "text" | "slash") =>
+			(
+				await runCommand(cmd, testCtx({ surface }), [], () => ({
+					args: {},
+				}))
+			).kind;
+		expect(await kind("text")).toBe("response");
+		expect(await kind("slash")).toBe("denied");
+	});
+});
+
 describe("slash registrations", () => {
 	const registry = new Registry([
 		{ name: "f", commands: [addChannel], slashGroups: groups },
@@ -140,44 +163,6 @@ describe("slash registrations", () => {
 				},
 			],
 		});
-	});
-
-	it("merge into an old group of the same name", () => {
-		const ours = slashPayloads(registry, (dg) => dg).get("autodelete")!;
-		const old = {
-			description: "Old description",
-			options: [
-				{ type: 1, name: "list", description: "List" },
-				{
-					type: 2,
-					name: "add",
-					description: "Add",
-					options: [
-						{ type: 1, name: "prefix", description: "Prefix" },
-					],
-				},
-			],
-		} as {
-			description: string;
-			options: Parameters<typeof mergeSlashCommand>[1]["options"];
-		};
-		const merged = mergeSlashCommand("autodelete", old, ours);
-		expect(merged.description).toBe("Old description");
-		expect(
-			merged.options!.map((o) => [
-				o.name,
-				"options" in o ? o.options?.map((x) => x.name) : undefined,
-			]),
-		).toEqual([
-			["list", undefined],
-			["add", ["prefix", "channel"]],
-		]);
-		expect(() => mergeSlashCommand("autodelete", merged, ours)).toThrow(
-			/defined twice/,
-		);
-		expect(() => mergeSlashCommand("x", { options: [] }, ours)).toThrow(
-			/defined twice/,
-		);
 	});
 });
 

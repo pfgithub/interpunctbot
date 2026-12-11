@@ -21,7 +21,14 @@ import {
 	type ErrorStyle,
 } from "./errors";
 import type { Registry } from "./feature";
-import { Text, message, raw, wireMessage, wireModal } from "./message";
+import {
+	Text,
+	message,
+	raw,
+	stripPosition,
+	wireMessage,
+	wireModal,
+} from "./message";
 import { checkRequires } from "./requires";
 import { handlerResponse, type Response } from "./response";
 import type { AnyRoute } from "./routes";
@@ -91,7 +98,7 @@ export function findTarget(
 		i.type !== d.InteractionType.ModalSubmit
 	)
 		return undefined;
-	const customId = i.data.custom_id;
+	const customId = stripPosition(i.data.custom_id);
 	const press = parseCustomId(customId);
 	if (press) {
 		const element = registry.elements.get(press.kind);
@@ -104,10 +111,8 @@ export function findTarget(
 	return route && { kind: "route", route, parts };
 }
 
-/** A select's values, or a modal's fields in order. */
+/** A modal's fields, in order. */
 function inputsOf(i: d.APIInteraction): string[] {
-	if (i.type === d.InteractionType.MessageComponent)
-		return "values" in i.data ? i.data.values : [];
 	if (i.type !== d.InteractionType.ModalSubmit) return [];
 	return i.data.components.flatMap((row) =>
 		"components" in row

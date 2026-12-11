@@ -15,7 +15,6 @@ import {
 	modal,
 	reply,
 	route,
-	select,
 	slashGroup,
 	type Feature,
 } from "../../framework";
@@ -59,15 +58,16 @@ type CounterMsg =
 	| { t: "peek" }
 	| { t: "rename" }
 	| { t: "name"; value: string }
-	| { t: "step"; value: number };
+	| { t: "step"; value: number }
+	| { t: "none" };
 
-const STEPS = ["1", "5", "10"];
+const STEPS = ["1", "5"];
 
 const counter = element<CounterState, CounterMsg>({
 	kind: "FWCOUNT",
 	encode(msg) {
 		if (msg.t === "name") return ["m"]; // the modal's field is appended
-		if (msg.t === "step") return ["s"]; // the selected value is appended
+		if (msg.t === "step") return ["s", String(msg.value)];
 		return [msg.t[0]];
 	},
 	decode([tag, value]) {
@@ -77,6 +77,7 @@ const counter = element<CounterState, CounterMsg>({
 		if (tag === "m" && value !== undefined) return { t: "name", value };
 		if (tag === "s" && STEPS.includes(value))
 			return { t: "step", value: +value };
+		if (tag === "n") return { t: "none" };
 		return undefined;
 	},
 	render: (state) => ({
@@ -92,11 +93,15 @@ const counter = element<CounterState, CounterMsg>({
 				}),
 			],
 			[
-				select({
-					options: STEPS.map((s) => ({ label: s, value: s })),
-					placeholder: "Step",
-					on: { t: "step", value: 0 },
-				}),
+				...STEPS.map((s) =>
+					button<CounterMsg>({
+						label: "Step " + s,
+						on: { t: "step", value: +s },
+					}),
+				),
+				// the same message twice: Discord still gets distinct custom_ids
+				button({ label: "·", on: { t: "none" } }),
+				button({ label: "·", on: { t: "none" } }),
 			],
 		],
 	}),
@@ -125,6 +130,8 @@ const counter = element<CounterState, CounterMsg>({
 				};
 			case "step":
 				return { state: { ...state, step: msg.value } };
+			case "none":
+				return {};
 		}
 	},
 });
@@ -138,7 +145,7 @@ const counterCommand = command({
 
 const post = route({
 	prefix: "FWPOST",
-	requires: { guild: true, runner: ["manage_messages"] },
+	requires: { guild: true, runner: ["manage_messages_here"] },
 	parse: ([channelId]) =>
 		channelId && /^\d+$/.test(channelId) ? { channelId } : undefined,
 	async handle(ctx, { channelId }) {

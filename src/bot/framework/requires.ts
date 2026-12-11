@@ -2,10 +2,10 @@
 // every press of a component, against whoever pressed it and the guild as it is now).
 //
 // The checks and their texts are the old router's (NewRouter.ts globalCommand, Info.ts
-// theirPerm/ourPerm), in its order: text only, fun, guild/DM, the runner's permissions in
-// the declared order, the bot's. Permissions come from our own guild state with the
-// member's roles: guild-wide like Info.authorGuildPerms, except Manage Messages, which is
-// checked in the channel; the bot's are its permissions in the channel.
+// theirPerm/ourPerm), in its order: text only, fun, guild, the runner's permissions in the
+// declared order, the bot's. Permissions come from our own guild state with the member's
+// roles: guild-wide like Info.authorGuildPerms, except `manage_messages_here`, checked in
+// the channel; the bot's are its permissions in the channel (or the channel argument).
 
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { ownGet } from "../../safekeys";
@@ -16,7 +16,7 @@ export type RunnerPerm =
 	| "manage_bot" // Manage Server, or the role set with `set manage bot role`
 	| "manage_channels"
 	| "manage_emoji"
-	| "manage_messages" // in this channel
+	| "manage_messages_here" // Manage Messages in this channel
 	| "ban_members"
 	| "bot_owner";
 export type BotPerm =
@@ -25,8 +25,6 @@ export type BotPerm =
 export type Requires = {
 	/** not in DMs */
 	guild?: true;
-	/** only in DMs */
-	dm?: true;
 	/** the guild hasn't turned fun off */
 	fun?: true;
 	runner?: readonly RunnerPerm[];
@@ -60,7 +58,6 @@ export async function checkRequires(
 	if (req.fun && guild && !(await guild.settings.getFunEnabled()))
 		return raw("Fun is not allowed on this server.");
 	if (req.guild && !guild) return NOT_IN_PM;
-	if (req.dm && guild) return NOT_IN_PM;
 
 	for (const perm of req.runner ?? []) {
 		if (perm === "bot_owner") {
@@ -135,7 +132,7 @@ async function runnerDenial(
 			return has(guildWide, P.BanMembers)
 				? undefined
 				: need("Ban Members");
-		case "manage_messages":
+		case "manage_messages_here":
 			return has(
 				ctx.guilds.permissionsFor(ctx.channelId, id, roles),
 				P.ManageMessages,

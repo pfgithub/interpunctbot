@@ -1,8 +1,8 @@
 // Persistent elements: interactive messages whose state is stored (table `elements`), so
 // their buttons keep working across restarts and deploys.
 //
-// An element renders its state to a message whose buttons, selects and modals carry
-// element messages (`on`). The custom_id is `E|<kind>|<id, base 36>|<stage>|<message>`,
+// An element renders its state to a message whose buttons and modals carry element
+// messages (`on`). The custom_id is `E|<kind>|<id, base 36>|<stage>|<message>`,
 // the message encoded by the element as comma-separated parts. A press loads the row,
 // checks the kind and the stage (an older render's buttons are no longer active), checks
 // `requires` against the presser, runs `update`, and stores the new state with
@@ -41,9 +41,14 @@ export type ElementDef<S, M> = {
 	requires?: Requires;
 	/** A message as custom_id parts (no `|` or `,` in them). */
 	encode(msg: M): string[];
-	/** The parts back, plus the values of a select or modal; undefined if they make no sense. */
+	/** The parts back, plus a modal's values; undefined if they make no sense. */
 	decode(parts: string[]): M | undefined;
 	render(state: S, ctx: Ctx): Msg<M>;
+	/**
+	 * The new state and answer. Runs before the new state is stored, which can still fail
+	 * (an older stage: "no longer active"), so effects that can't be undone belong in the
+	 * response, not here. A modal submitted from an older render is refused the same way.
+	 */
 	update(state: S, msg: M, ctx: Ctx): Update<S, M> | Promise<Update<S, M>>;
 };
 
@@ -142,12 +147,7 @@ export class ElementStore {
 		return Number(rows[0].id);
 	}
 
-	/** The row, and keeps it from expiring for another 90 days (src/retention.ts). */
-	async load(id: number, now: number): Promise<Row | undefined> {
-		const touched = await this.knex()("elements")
-			.where({ id })
-			.update({ last_used: now });
-		if (touched === 0) return undefined;
+	async load(id: number): Promise<Row | undefined> {
 		const [row]: { kind: string; stage: number; state: unknown }[] =
 			await this.knex()("elements")
 				.where({ id })
@@ -160,7 +160,16 @@ export class ElementStore {
 		return { kind: row.kind, stage: Number(row.stage), state };
 	}
 
-	/** Stores the state at `stage + 1` if the row is still at `stage`; false if it isn't. */
+	/** Keeps the row from expiring for another 90 days (src/retention.ts). */
+	async touch(id: number, now: number): Promise<void> {
+		await this.knex()("elements").where({ id }).update({ last_used: now });
+	}
+
+	/**
+	 * Stores the state at `stage + 1` if the row is still at `stage` (and touches it); false
+	 * if it isn't. The per-element lock (withLock) already serialises presses in this
+	 * process, and each guild's presses come to one process; this check is the backstop.
+	 */
 	async advance(
 		id: number,
 		stage: number,
@@ -209,8 +218,8 @@ export const inactive = (): Response =>
 	userError("This button is no longer active.");
 
 /**
- * A press on an element's button or select, or the submit of its modal. `inputs` are the
- * select's values or the modal's fields. The answers are sent in order; `denied`: the
+ * A press on an element's button, or the submit of its modal (`inputs`: the modal's
+ * fields). The answers are sent in order; `denied`: the
  * presser didn't meet `requires`.
  */
 export async function pressElement(
@@ -227,22 +236,26 @@ export async function pressElement(
 	const msg: unknown = el.decode([...press.parts, ...inputs]);
 	if (msg === undefined) return answers(inactive());
 	return await withLock(press.id, async () => {
-		const row = await ctx.elements.load(press.id, ctx.now());
+		const row = await ctx.elements.load(press.id);
 		if (!row) return answers(gone());
 		if (row.kind !== el.kind || row.stage !== press.stage)
 			return answers(inactive());
 		const denied = await checkRequires(el.requires ?? {}, ctx, opts);
 		if (denied) return { responses: [userError(denied)], denied: true };
 		const result = await el.update(row.state, msg, ctx);
-		if ("modal" in result)
+		if ("modal" in result) {
+			await ctx.elements.touch(press.id, ctx.now());
 			return answers({
 				kind: "modal",
 				modal: resolveModalAction(result.modal, (on) =>
 					customId(el, press, on),
 				),
 			});
-		if (result.state === undefined)
+		}
+		if (result.state === undefined) {
+			await ctx.elements.touch(press.id, ctx.now());
 			return answers(result.response ?? { kind: "none" });
+		}
 		const ok = await ctx.elements.advance(
 			press.id,
 			press.stage,

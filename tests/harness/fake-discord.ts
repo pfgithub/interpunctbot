@@ -1017,24 +1017,6 @@ export class FakeDiscord extends EventEmitter {
 		return interaction;
 	}
 
-	// framework: a user picks `values` in a select menu on `message`.
-	chooseSelect(
-		message: FakeMessage,
-		user: FakeUser,
-		customId: string,
-		values: string[],
-	) {
-		const channel = this.channels.get(message.channel_id)!;
-		const interaction = {
-			...this.interactionBase(3, channel, user),
-			message: this.messageToApi(message, false),
-			data: { custom_id: customId, component_type: 3, values },
-		};
-		this.interactionMessages.set(interaction.id, message);
-		this.dispatch("INTERACTION_CREATE", interaction);
-		return interaction;
-	}
-
 	// framework: a user types in an autocompleted option of a slash command (type 4). `options`
 	// as for slashCommand(), the option being typed with `focused: true`.
 	autocomplete(

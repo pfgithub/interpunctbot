@@ -31,7 +31,11 @@ export type CommandDef<A extends Args> = {
 	args: A;
 	requires?: Requires;
 	errorStyle?: ErrorStyle;
-	text?: false | { aliases?: string[] };
+	/**
+	 * `requires`: where the text command checks something else than the slash command today
+	 * (ports keep both until a deliberate, pinned change)
+	 */
+	text?: false | { aliases?: string[]; requires?: Requires };
 	/** `name`: where the slash command's words differ from the text command's */
 	slash?: false | { name?: string };
 	run(ctx: Ctx, args: ArgValues<A>): Response | Promise<Response>;
@@ -41,6 +45,8 @@ export type Command = Required<
 	Pick<CommandDef<Args>, "name" | "docs" | "args" | "requires" | "errorStyle">
 > & {
 	textNames: string[];
+	/** what the text command requires: `requires` unless `text.requires` says otherwise */
+	textRequires: Requires;
 	/** the slash command's words, or undefined without a slash form */
 	slashPath: string[] | undefined;
 	run(
@@ -54,8 +60,12 @@ const NAME = /^[a-z0-9_-]+( [a-z0-9_-]+)*$/;
 export function command<A extends Args>(def: CommandDef<A>): Command {
 	if (!NAME.test(def.name)) throw new Error("bad command name: " + def.name);
 	const requires = def.requires ?? {};
+	const textRequires = (def.text && def.text.requires) || requires;
 	const argList = Object.entries(def.args);
-	if (!requires.guild && argList.some(([, a]) => a.inGuild))
+	if (
+		(!requires.guild || !textRequires.guild) &&
+		argList.some(([, a]) => a.inGuild)
+	)
 		throw new Error(`${def.name}: its arguments need requires.guild`);
 	argList.forEach(([name, a], i) => {
 		if (a.kind === "words" && i !== argList.length - 1)
@@ -79,6 +89,7 @@ export function command<A extends Args>(def: CommandDef<A>): Command {
 		docs: def.docs,
 		args: def.args,
 		requires,
+		textRequires,
 		errorStyle: def.errorStyle ?? "router",
 		textNames:
 			def.text === false ? [] : [def.name, ...(def.text?.aliases ?? [])],
@@ -105,9 +116,10 @@ export async function runCommand(
 	readArgs: () =>
 		{ args: { [name: string]: unknown } } | { error: ArgError | undefined },
 ): Promise<Outcome> {
-	const { bot, ...beforeArgs } = cmd.requires;
+	const requires = ctx.surface === "text" ? cmd.textRequires : cmd.requires;
+	const { bot, ...beforeArgs } = requires;
 	const inArg = bot && "in" in bot ? { bot } : undefined;
-	const early = await checkRequires(inArg ? beforeArgs : cmd.requires, ctx, {
+	const early = await checkRequires(inArg ? beforeArgs : requires, ctx, {
 		ownerIds,
 	});
 	if (early) return { kind: "denied", text: early };

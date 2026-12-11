@@ -1,6 +1,6 @@
-// Slash command registrations for framework commands. SlashCommandManager.ts merges them
-// into the commands it syncs with Discord, so a group like /autodelete can hold old and
-// framework subcommands while features are ported one at a time.
+// Slash command registrations for framework commands. SlashCommandManager.ts adds them to
+// the commands it syncs with Discord; a top-level command (with all its subcommands) is
+// either the framework's or the old code's, never both.
 
 import * as d from "discord-api-types/v10";
 import type { Command } from "./command";
@@ -83,46 +83,4 @@ export function slashPayloads(
 		});
 	}
 	return top;
-}
-
-type WithOptions = { options?: d.APIApplicationCommandOption[] };
-
-/**
- * Merges framework subcommands into an old command with the same name (both must be
- * groups); the old command's description stays.
- */
-export function mergeSlashCommand<T extends WithOptions>(
-	name: string,
-	old: T,
-	ours: SlashPayload,
-): T {
-	const isGroup = (o: WithOptions) =>
-		(o.options ?? []).every(
-			(x) =>
-				x.type === d.ApplicationCommandOptionType.Subcommand ||
-				x.type === d.ApplicationCommandOptionType.SubcommandGroup,
-		);
-	if (!old.options?.length || !isGroup(old) || !isGroup(ours))
-		throw new Error(`/${name} is defined twice`);
-	const options = [...old.options];
-	for (const o of ours.options) {
-		const i = options.findIndex((x) => x.name === o.name);
-		if (i === -1) {
-			options.push(o);
-			continue;
-		}
-		const existing = options[i];
-		if (
-			existing.type !== d.ApplicationCommandOptionType.SubcommandGroup ||
-			o.type !== d.ApplicationCommandOptionType.SubcommandGroup
-		)
-			throw new Error(`/${name} ${o.name} is defined twice`);
-		const merged = [...(existing.options ?? []), ...(o.options ?? [])];
-		if (new Set(merged.map((x) => x.name)).size !== merged.length)
-			throw new Error(
-				`/${name} ${o.name}: a subcommand is defined twice`,
-			);
-		options[i] = { ...existing, options: merged };
-	}
-	return { ...old, options };
 }

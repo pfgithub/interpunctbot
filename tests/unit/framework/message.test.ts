@@ -9,7 +9,7 @@ import {
 	message,
 	raw,
 	resolveActions,
-	select,
+	stripPosition,
 	wireMessage,
 	type Msg,
 } from "../../../src/bot/framework/message";
@@ -57,22 +57,17 @@ describe("components", () => {
 				}),
 				button({ label: "Site", url: "https://interpunct.info" }),
 			],
-			[
-				select({
-					options: [{ label: "One", value: "1" }],
-					customId: "X|3",
-				}),
-			],
+			[button({ label: "C", customId: "X|1" })],
 		]);
 		expect(wireMessage(msg).components).toEqual([
 			{
 				type: 1,
 				components: [
-					{ type: 2, style: 2, custom_id: "X|1", label: "A" },
+					{ type: 2, style: 2, custom_id: "#0#X|1", label: "A" },
 					{
 						type: 2,
 						style: 4,
-						custom_id: "X|2",
+						custom_id: "#1#X|2",
 						label: "B",
 						emoji: { id: "123", name: "e", animated: false },
 					},
@@ -86,28 +81,23 @@ describe("components", () => {
 			},
 			{
 				type: 1,
+				// the same custom_id again: its position keeps it distinct
 				components: [
-					{
-						type: 3,
-						custom_id: "X|3",
-						options: [{ label: "One", value: "1" }],
-					},
+					{ type: 2, style: 2, custom_id: "#3#X|1", label: "C" },
 				],
 			},
 		]);
 	});
 
-	it("refuse custom_ids that are too long or used twice", () => {
+	it("refuse custom_ids that are too long with their position", () => {
 		expect(() =>
-			wireMessage(message("", [[button({ customId: "x".repeat(101) })]])),
+			wireMessage(message("", [[button({ customId: "x".repeat(98) })]])),
 		).toThrow(/longer than 100/);
-		expect(() =>
-			wireMessage(
-				message("", [
-					[button({ customId: "a" }), button({ customId: "a" })],
-				]),
-			),
-		).toThrow(/two components/);
+		expect(
+			wireMessage(message("", [[button({ customId: "x".repeat(97) })]])),
+		).toBeTruthy();
+		expect(stripPosition("#a#GRANTROLE|1")).toBe("GRANTROLE|1");
+		expect(stripPosition("GRANTROLE|1")).toBe("GRANTROLE|1");
 	});
 
 	it("an element's messages become custom_ids when it renders", () => {
@@ -121,6 +111,6 @@ describe("components", () => {
 			wireMessage(resolved).components[0].components.map((c) =>
 				"custom_id" in c ? c.custom_id : undefined,
 			),
-		).toEqual(["E|K|1|0|1", "E|K|1|0|2"]);
+		).toEqual(["#0#E|K|1|0|1", "#1#E|K|1|0|2"]);
 	});
 });

@@ -170,17 +170,24 @@ describe("pressing", () => {
 		// two processes read stage 0; the second write loses
 		expect(await elements.advance(id, 0, { count: 1 }, 0)).toBe(true);
 		expect(await elements.advance(id, 0, { count: 5 }, 0)).toBe(false);
-		expect(await elements.load(id, 0)).toEqual({
+		expect(await elements.load(id)).toEqual({
 			kind: "TESTCOUNT",
 			stage: 1,
 			state: { count: 1 },
 		});
 	});
 
-	it("loading keeps the row alive (last_used)", async () => {
+	it("every press keeps the row alive (last_used)", async () => {
 		const { knex, elements } = await memoryDb();
-		const id = await elements.insert("K", { a: 1 }, 5);
-		await elements.load(id, 99);
+		const ctx = testCtx({ elements, now: 99 });
+		const created = await counter.create(testCtx({ elements, now: 5 }), {
+			count: 0,
+		});
+		const { id } = parseCustomId(customIdOf(created))!;
+		const say = `E|TESTCOUNT|${id.toString(36)}|0|s`;
+		await pressElement(counter, parseCustomId(say)!, ["x"], ctx, {
+			ownerIds: [],
+		});
 		const row: { last_used: number } = await knex("elements")
 			.where({ id })
 			.first();

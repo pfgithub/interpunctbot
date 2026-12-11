@@ -9,16 +9,7 @@ export { element } from "./elements";
 export type { Update } from "./elements";
 export { UserError } from "./errors";
 export type { Feature } from "./feature";
-export {
-	button,
-	md,
-	mention,
-	message,
-	modal,
-	raw,
-	select,
-	Text,
-} from "./message";
+export { button, md, mention, message, modal, raw, Text } from "./message";
 export type { Msg } from "./message";
 export type { Requires } from "./requires";
 export { defer, fail, none, openModal, reply, update } from "./response";

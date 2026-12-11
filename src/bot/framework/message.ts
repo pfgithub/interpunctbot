@@ -2,9 +2,14 @@
 //
 // Text is markdown plus the pings it allows. Interpolated strings are escaped, so user text
 // can't format or link anything; trusted markdown goes through raw(), and only mention()
-// with `ping: true` lets Discord notify anyone. Buttons and selects carry either a
-// custom_id (routes, see routes.ts) or `on`: an element's message, encoded by the element
-// when it renders (elements.ts).
+// with `ping: true` lets Discord notify anyone. Buttons carry either a custom_id (routes,
+// see routes.ts) or `on`: an element's message, encoded by the element when it renders
+// (elements.ts). Select menus come with the first feature that uses one.
+//
+// Discord refuses two components with the same custom_id in one message, and boards repeat
+// buttons (inert cells, two buttons for one role), so each custom_id is sent with its
+// position in the message, `#<index>#…`, as fixID() does for the old code; dispatch strips
+// that prefix (stripPosition) before looking anything up.
 
 import * as d from "discord-api-types/v10";
 
@@ -106,25 +111,9 @@ export type Button<M> = {
 	disabled?: boolean;
 } & (({ style?: ButtonStyle } & Action<M>) | { url: string });
 
-export type SelectOption = {
-	label: string;
-	value: string;
-	description?: string;
-	default?: boolean;
-};
-/** A string select. The chosen values are appended to its message (elements) or custom_id parts (routes). */
-export type Select<M> = {
-	type: "select";
-	options: SelectOption[];
-	placeholder?: string;
-	min?: number;
-	max?: number;
-	disabled?: boolean;
-} & Action<M>;
+type Component<M> = Button<M>;
 
-type Component<M> = Button<M> | Select<M>;
-
-/** A message: text and up to five rows of components. `M` is what an element's buttons carry. */
+/** A message: text and up to five rows of buttons. `M` is what an element's buttons carry. */
 export type Msg<M = never> = {
 	text?: Text;
 	rows?: Component<M>[][];
@@ -143,10 +132,6 @@ export function button<M = never>(spec: WithoutType<Button<M>>): Button<M> {
 	return { type: "button", ...spec } as unknown as Button<M>;
 }
 
-export function select<M = never>(spec: WithoutType<Select<M>>): Select<M> {
-	return { type: "select", ...spec } as unknown as Select<M>;
-}
-
 type ModalField = {
 	label: string;
 	style?: "short" | "paragraph";
@@ -156,7 +141,7 @@ type ModalField = {
 	minLength?: number;
 	maxLength?: number;
 };
-/** A modal. The submitted values, in field order, are appended like a select's. */
+/** A modal. The submitted values, in field order, are appended to its message or route parts. */
 export type Modal<M = never> = {
 	title: string;
 	fields: ModalField[];
@@ -168,10 +153,10 @@ export function modal<M = never>(spec: Modal<M>): Modal<M> {
 
 /** Replaces each `on` with the custom_id `encode` gives it. */
 export function resolveActions<M>(msg: Msg<M>, encode: (on: M) => string): Msg {
-	const resolve = <C extends Component<M>>(c: C): Component<never> => {
+	const resolve = (c: Component<M>): Component<never> => {
 		if (!("on" in c)) return c;
 		const { on, ...rest } = c;
-		return { ...rest, customId: encode(on) } as Component<never>;
+		return { ...rest, customId: encode(on) };
 	};
 	return { ...msg, rows: msg.rows?.map((row) => row.map(resolve)) };
 }
@@ -210,17 +195,20 @@ const STYLE: {
 	danger: d.ButtonStyle.Danger,
 };
 
-function wireComponent(c: Component<never>): d.APIComponentInMessageActionRow {
-	if (c.type === "select")
-		return {
-			type: d.ComponentType.StringSelect,
-			custom_id: checkCustomId(c.customId),
-			options: c.options,
-			placeholder: c.placeholder,
-			min_values: c.min,
-			max_values: c.max,
-			disabled: c.disabled,
-		};
+/** A custom_id as sent: with the component's position in the message. */
+function positioned(index: number, id: string): string {
+	return checkCustomId(`#${index.toString(36)}#${id}`);
+}
+
+/** A received custom_id without its position prefix (`#…#`, on every bot component). */
+export function stripPosition(customId: string): string {
+	return customId.replace(/^#.+?#/, "");
+}
+
+function wireComponent(
+	c: Component<never>,
+	index: number,
+): d.APIComponentInMessageActionRow {
 	const common = {
 		label: c.label,
 		emoji: c.emoji === undefined ? undefined : wireEmoji(c.emoji),
@@ -236,7 +224,7 @@ function wireComponent(c: Component<never>): d.APIComponentInMessageActionRow {
 	return {
 		type: d.ComponentType.Button,
 		style: STYLE[c.style ?? "secondary"],
-		custom_id: checkCustomId(c.customId),
+		custom_id: positioned(index, c.customId),
 		...common,
 	};
 }
@@ -250,12 +238,7 @@ export function wireMessage(msg: Msg): {
 	const text = msg.text ?? new Text("");
 	const rows = msg.rows ?? [];
 	if (rows.length > 5) throw new Error("more than 5 component rows");
-	const ids = rows
-		.flat()
-		.flatMap((c) => ("customId" in c ? [c.customId] : []));
-	const duplicate = ids.find((id, i) => ids.indexOf(id) !== i);
-	if (duplicate !== undefined)
-		throw new Error("two components with the custom_id " + duplicate);
+	let index = 0;
 	return {
 		content: text.markdown,
 		allowed_mentions: {
@@ -265,7 +248,7 @@ export function wireMessage(msg: Msg): {
 		},
 		components: rows.map((row) => ({
 			type: d.ComponentType.ActionRow,
-			components: row.map(wireComponent),
+			components: row.map((c) => wireComponent(c, index++)),
 		})),
 	};
 }

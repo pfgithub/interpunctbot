@@ -91,16 +91,16 @@ describe("requires", () => {
 		);
 	});
 
-	it("manage_messages is checked in the channel; the others guild-wide", async () => {
+	it("manage_messages_here is checked in the channel; the others guild-wide", async () => {
 		expect(
 			await check(
-				{ runner: ["manage_messages"] },
+				{ runner: ["manage_messages_here"] },
 				{ roles: ["11"], channelId: "21" },
 			),
 		).toBe("allowed");
 		expect(
 			await check(
-				{ runner: ["manage_messages"] },
+				{ runner: ["manage_messages_here"] },
 				{ roles: ["11"], channelId: "20" },
 			),
 		).toBe("You need permisison to `Manage Messages` to use this command");
@@ -146,7 +146,7 @@ describe("requires", () => {
 		);
 	});
 
-	it("text only, fun, guild or DM, bot owner; in the old router's order", async () => {
+	it("text only, fun, guild, bot owner; in the old router's order", async () => {
 		expect(await check({ textOnly: true }, { surface: "slash" })).toBe(
 			"This command cannot be used as a slash command :(",
 		);
@@ -165,10 +165,6 @@ describe("requires", () => {
 			"This command cannot be used in a PM",
 		);
 		expect(await check({ runner: ["manage_bot"] }, { guildId: null })).toBe(
-			"This command cannot be used in a PM",
-		);
-		// dm_only had the same text
-		expect(await check({ dm: true })).toBe(
 			"This command cannot be used in a PM",
 		);
 		expect(await check({ runner: ["bot_owner"] })).toBe(

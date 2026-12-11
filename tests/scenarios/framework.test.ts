@@ -300,14 +300,23 @@ describe("command framework", () => {
 		});
 	});
 
-	it("a persistent element: buttons, a select and a modal update its stored state", async () => {
+	it("a persistent element: buttons and a modal update its stored state", async () => {
 		const s = setup();
 		expect(await text(s.general, s.member, "ip!fwtest counter")).toBe(
 			"<@<user:member>>,  **Count**: 0",
 		);
 		const msg = t.discord.botMessagesIn(s.general).at(-1)!;
 		const first = idOf(msg, "+1");
-		expect(first).toMatch(/^E\|FWCOUNT\|[0-9a-z]+\|0\|a$/);
+		// each custom_id starts with its position in the message
+		expect(first).toMatch(/^#0#E\|FWCOUNT\|[0-9a-z]+\|0\|a$/);
+		const inert = componentsOf(msg)
+			.filter((c) => c.label === "·")
+			.map((c) => c.custom_id!);
+		expect(inert).toHaveLength(2);
+		expect(inert[0]).not.toBe(inert[1]);
+		expect(inert[0].replace(/^#.+?#/, "")).toBe(
+			inert[1].replace(/^#.+?#/, ""),
+		);
 
 		const click = async (user: FakeUser, id: string) =>
 			await t.discord.waitForInteractionResponse(
@@ -326,11 +335,14 @@ describe("command framework", () => {
 				flags: 64,
 			},
 		});
-		const step = componentsOf(msg).find((c) => c.type === 3)!.custom_id!;
-		await t.discord.waitForInteractionResponse(
-			t.discord.chooseSelect(msg, s.member, step, ["5"]),
-		);
-		expect(msg.content).toBe("**Count**: 1");
+		// a press that changes nothing is only acknowledged
+		expect(await click(s.member, idOf(msg, "·"))).toMatchObject({
+			type: 6,
+		});
+		expect(await click(s.member, idOf(msg, "Step 5"))).toMatchObject({
+			type: 7,
+			data: { content: "**Count**: 1" },
+		});
 		expect(await click(s.owner, idOf(msg, "+5"))).toMatchObject({
 			data: { content: "**Count**: 6" },
 		});
@@ -396,7 +408,7 @@ describe("command framework", () => {
 		await text(s.general, s.member, "ip!fwtest counter");
 		const msg = t.discord.botMessagesIn(s.general).at(-1)!;
 		const id = idOf(msg, "+1");
-		const rowId = parseInt(id.split("|")[2], 36);
+		const rowId = parseInt(id.replace(/^#.+?#/, "").split("|")[2], 36);
 		await t.bot.query("delete from elements where id = ?", [rowId]);
 		const res = await t.discord.waitForInteractionResponse(
 			t.discord.clickButton(msg, s.member, id),
@@ -411,7 +423,7 @@ describe("command framework", () => {
 		await text(s.general, s.member, `ip!fwtest post <#${s.other.id}>`);
 		const msg = t.discord.botMessagesIn(s.general).at(-1)!;
 		const id = idOf(msg, "Post");
-		expect(t.discord.redact(id)).toBe("FWPOST|<channel:other>");
+		expect(t.discord.redact(id)).toBe("#0#FWPOST|<channel:other>");
 
 		const denied = await t.discord.waitForInteractionResponse(
 			t.discord.clickButton(msg, s.member, id),

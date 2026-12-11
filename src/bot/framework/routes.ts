@@ -1,4 +1,4 @@
-// Stateless component routes: buttons, selects and modals whose data is all in the
+// Stateless component routes: buttons and modals whose data is all in the
 // custom_id, `<PREFIX>|<part>|<part>…`. Existing prefixes (GRANTROLE, CREATETICKET, …)
 // keep their exact format, since messages with those buttons live for years.
 
@@ -12,7 +12,7 @@ export type RouteDef<A> = {
 	/** checked on every press, against the presser */
 	requires?: Requires;
 	/**
-	 * The custom_id's parts after the prefix, plus the values of a select or modal;
+	 * The custom_id's parts after the prefix, plus a modal's values;
 	 * undefined if they make no sense.
 	 */
 	parse(parts: string[]): A | undefined;

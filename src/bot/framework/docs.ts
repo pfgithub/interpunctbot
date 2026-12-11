@@ -40,12 +40,12 @@ type HelpData = {
 
 /** The old router's HelpData for this command (its docs page lists the permissions). */
 export function helpData(cmd: Command): HelpData {
-	const req = cmd.requires;
+	// the docs page describes the text command, if there is one
+	const req = cmd.textNames.length ? cmd.textRequires : cmd.requires;
 	const runner: HelpData["perms"]["runner"] = [];
-	if (req.dm) runner.push("dm_only");
 	for (const p of req.runner ?? [])
 		runner.push(
-			p === "manage_messages" ? "manage_messages_thischannel" : p,
+			p === "manage_messages_here" ? "manage_messages_thischannel" : p,
 		);
 	const bot = req.bot ?? [];
 	return {

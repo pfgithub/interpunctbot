@@ -13,7 +13,8 @@ exports.up = async (knex) => {
 		t.bigIncrements("id");
 		t.string("kind", 20).notNull();
 		t.integer("stage").notNull();
-		t.json("state").notNull();
+		// JSON as text: the same on SQLite and Postgres
+		t.text("state").notNull();
 		t.bigInteger("last_used").notNull();
 		t.index(["last_used"], "idx_elements_last_used");
 	});

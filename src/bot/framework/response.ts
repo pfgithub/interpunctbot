@@ -13,7 +13,7 @@ export type Visibility = "public" | "private";
 export type Response =
 	/** a new message (an interaction reply, or a reply in the channel for text commands) */
 	| { kind: "reply"; message: Msg; visibility: Visibility }
-	/** edit the message the button or select is on */
+	/** edit the message the button is on */
 	| { kind: "update"; message: Msg }
 	| { kind: "modal"; modal: Modal }
 	/**
