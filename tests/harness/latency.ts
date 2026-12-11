@@ -65,11 +65,11 @@ export class Latency {
 			() => {
 				this.timer = undefined;
 				const now = Date.now();
-				while (this.queue.length && this.queue[0].at <= now)
+				while (this.queue.length && this.queue[0]!.at <= now)
 					this.queue.shift()!.fn();
 				this.schedule();
 			},
-			Math.max(0, this.queue[0].at - Date.now()),
+			Math.max(0, this.queue[0]!.at - Date.now()),
 		);
 	}
 

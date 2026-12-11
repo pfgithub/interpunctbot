@@ -129,8 +129,15 @@ export type RecordedCall = {
 };
 
 type RouteResult = { status: number; body?: unknown };
-type RouteHandler = (ctx: {
-	params: Record<string, string>;
+/** The `:name` segments of a route template, as an object of strings. */
+type RouteParams<T extends string> =
+	T extends `${string}:${infer K}/${infer Rest}`
+		? { [k in K]: string } & RouteParams<Rest>
+		: T extends `${string}:${infer K}`
+			? { [k in K]: string }
+			: unknown;
+type RouteHandler<P = Record<string, string>> = (ctx: {
+	params: P;
 	query: Record<string, string>;
 	body: any;
 }) => RouteResult | Promise<RouteResult>;
@@ -222,7 +229,8 @@ export class FakeGuild {
 	}
 
 	get everyone(): FakeRole {
-		return this.roles[0];
+		// pushed by the constructor
+		return this.roles[0]!;
 	}
 
 	addRole(name: string, permissions: bigint = 0n): FakeRole {
@@ -727,7 +735,9 @@ export class FakeDiscord extends EventEmitter {
 			? m.mentions
 			: [
 					...new Set(
-						[...m.content.matchAll(/<@!?(\d+)>/g)].map((x) => x[1]),
+						[...m.content.matchAll(/<@!?(\d+)>/g)].map(
+							(x) => x[1]!,
+						),
 					),
 				]
 					.map((id) => guild?.members.get(id))
@@ -1576,10 +1586,10 @@ export class FakeDiscord extends EventEmitter {
 
 	// ---------------------------------------------------------------- REST
 
-	private route(
+	private route<T extends string>(
 		method: string,
-		template: string,
-		handler: RouteHandler,
+		template: T,
+		handler: RouteHandler<RouteParams<T>>,
 	): void {
 		const keys: string[] = [];
 		const regex = new RegExp(
@@ -1590,7 +1600,14 @@ export class FakeDiscord extends EventEmitter {
 				}) +
 				"$",
 		);
-		this.routes.push({ method, template, regex, keys, handler });
+		// the regex captures exactly the template's keys, so params has them all
+		this.routes.push({
+			method,
+			template,
+			regex,
+			keys,
+			handler: handler as RouteHandler,
+		});
 	}
 
 	private async onHttp(
@@ -1726,7 +1743,7 @@ export class FakeDiscord extends EventEmitter {
 		} else {
 			const m = match.regex.exec(path)!;
 			match.keys.forEach(
-				(k, i) => (call.params[k] = decodeURIComponent(m[i + 1])),
+				(k, i) => (call.params[k] = decodeURIComponent(m[i + 1]!)),
 			);
 			call.route = `${method} ${match.template}`;
 			const delay =
@@ -2187,14 +2204,11 @@ export class FakeDiscord extends EventEmitter {
 							!this.ephemeralFor.has(m.id),
 					)
 					.sort((a, b) => (BigInt(b.id) > BigInt(a.id) ? 1 : -1)); // newest first
-				if (query.before)
-					list = list.filter(
-						(m) => BigInt(m.id) < BigInt(query.before),
-					);
-				if (query.after)
-					list = list.filter(
-						(m) => BigInt(m.id) > BigInt(query.after),
-					);
+				const { before, after } = query;
+				if (before)
+					list = list.filter((m) => BigInt(m.id) < BigInt(before));
+				if (after)
+					list = list.filter((m) => BigInt(m.id) > BigInt(after));
 				const limit = Math.min(Number(query.limit ?? 50), 100);
 				return {
 					status: 200,
@@ -2451,7 +2465,11 @@ export class FakeDiscord extends EventEmitter {
 		);
 		const roleChange =
 			(add: boolean) =>
-			({ params }: { params: Record<string, string> }) => {
+			({
+				params,
+			}: {
+				params: RouteParams<"/guilds/:guild_id/members/:user_id/roles/:role_id">;
+			}) => {
 				const guild = this.guildOr404(params.guild_id);
 				const m = guild.members.get(params.user_id);
 				if (!m) throw new DiscordError(404, 10007, "Unknown Member");
