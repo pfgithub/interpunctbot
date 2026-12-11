@@ -1,5 +1,5 @@
 // Docs for framework commands: the same help page, website entry and slash description the
-// old router makes from its HelpData (NewRouter.ts addHelpDocsPage, globalCommandHelp), so
+// old router makes from its HelpData (src/docs/registry.ts addHelpDocsPage, globalCommandHelp), so
 // help, the website and slashforms don't change when a command is ported. The text is DG
 // markup until Phase 5 replaces it.
 
@@ -15,7 +15,7 @@ export function docsPath(cmd: Command): string | undefined {
 	return cmd.docs.path ?? "/help/" + cmd.name.replace(/ /g, "/");
 }
 
-/** NewRouter.ts HelpData: what the old router's docs page and the website are made from. */
+/** src/docs/registry.ts HelpData: what the old router's docs page and the website are made from. */
 type HelpData = {
 	usage: string;
 	description: string;

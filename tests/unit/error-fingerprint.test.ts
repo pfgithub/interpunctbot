@@ -1,8 +1,8 @@
-// Error-report dedup keys (src/fancy/lib/report_error.ts): the same error from different
+// Error-report dedup keys (src/lib/report_error.ts): the same error from different
 // routes (or timed-event kinds) is a separate report; ids don't split a report.
 
 import { describe, expect, it } from "vitest";
-import { errorFingerprint } from "../../src/fancy/lib/report_error";
+import { errorFingerprint } from "../../src/lib/report_error";
 
 const STACK =
 	"DiscordAPIError[50013]: Missing Permissions\n    at handleErrors (/nix/store/abc/built/node_modules/@discordjs/rest/dist/index.js:1:2)";

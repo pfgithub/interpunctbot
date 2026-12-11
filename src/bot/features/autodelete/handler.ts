@@ -9,8 +9,8 @@ import { autodeleteAllowed } from "./pause";
 import {
 	cancelAllEventsForSearch,
 	queueEvent,
-} from "../../../fancy/lib/TimedEventsAt2";
-import { discordErrorCode, reportError } from "../../../fancy/lib/report_error";
+} from "../../../lib/TimedEventsAt2";
+import { discordErrorCode, reportError } from "../../../lib/report_error";
 import { countEvent } from "../../../usage";
 import type { GuildLookup } from "../../framework";
 

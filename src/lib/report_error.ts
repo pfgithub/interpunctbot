@@ -1,7 +1,7 @@
 import crypto from "crypto";
-import { globalKnex } from "../../db";
-import { log } from "../../log";
-import { errorReported, retentionDeleted } from "../../metrics";
+import { globalKnex } from "../db";
+import { log } from "../log";
+import { errorReported, retentionDeleted } from "../metrics";
 
 // Error reports go to the `error_reports` table, deduplicated per guild by a
 // fingerprint of (source, route/kind from the context, error message, top stack

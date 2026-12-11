@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
 
-// Error reports (src/fancy/lib/report_error.ts): deduplicated per guild by
+// Error reports (src/lib/report_error.ts): deduplicated per guild by
 // fingerprint, ids-only context, purged after ~30 days, and never any message
 // content (plans/modernization.md, Phase 2a.5 / 2b.1).
 const DAY = 24 * 60 * 60 * 1000;

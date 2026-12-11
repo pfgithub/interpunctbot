@@ -8,12 +8,12 @@ import Database from "./src/Database";
 
 import * as SlashCommandManager from "./src/SlashCommandManager";
 import { framework } from "./src/bot/framework/runtime";
-import { stopTimedEvents } from "./src/fancy/lib/TimedEventsAt2";
+import { stopTimedEvents } from "./src/lib/TimedEventsAt2";
 import {
 	discordErrorCode,
 	reportError,
 	startErrorReportRetention,
-} from "./src/fancy/lib/report_error";
+} from "./src/lib/report_error";
 import { startGameRetention } from "./src/retention";
 import { startStats } from "./src/stats";
 import {

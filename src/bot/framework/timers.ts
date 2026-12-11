@@ -1,5 +1,5 @@
 // Timed events: work a feature schedules for later (ctx.schedule), run by the timed events
-// scheduler (src/fancy/lib/TimedEventsAt2.ts). An event due in a minute or more is a row
+// scheduler (src/lib/TimedEventsAt2.ts). An event due in a minute or more is a row
 // in the database and survives restarts; a sooner one is a timer in the process that
 // scheduled it, as the scheduler keeps them.
 //

@@ -9,11 +9,11 @@ import { globalConfig } from "./config";
 import { isDeepStrictEqual } from "node:util";
 import * as d from "discord-api-types/v10";
 import { Routes } from "discord-api-types/v10";
-import { dgToPlain } from "./parseDiscordDG";
+import { dgToPlain } from "./docs/dg";
 import {
 	setRegisteredSlashCommands,
 	slashFormOfTextCommand,
-} from "./slashforms";
+} from "./docs/slashforms";
 import type { RawFile } from "discord.js";
 import { countInvocation, countResult, type InvocationKind } from "./usage";
 import { log } from "./log";

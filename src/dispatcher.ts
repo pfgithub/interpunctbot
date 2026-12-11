@@ -18,7 +18,7 @@ import { collectors } from "./collectors";
 import { globalConfig } from "./config";
 import Database from "./Database";
 import { unknownCommandFallbacks } from "./events/unknownCommand";
-import { reportError } from "./fancy/lib/report_error";
+import { reportError } from "./lib/report_error";
 import { logCommand, perr } from "./lib/errors";
 import { log } from "./log";
 import {

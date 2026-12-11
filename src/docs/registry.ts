@@ -3,10 +3,10 @@
 // errors and the website (src/docs/sitegen.ts) read them. On the first tick registration
 // closes and, with --gen-docs, the website's pages are generated.
 
-import { nullProto } from "./safekeys";
-import { confirmDocs } from "./parseDiscordDG";
-import { docsGenMode } from "../bot";
-import { log } from "./log";
+import { nullProto } from "../safekeys";
+import { confirmDocs } from "./dg";
+import { docsGenMode } from "../../bot";
+import { log } from "../log";
 
 /** A command's help page, from its docs (src/bot/framework/docs.ts helpData). */
 export type HelpData = {
@@ -23,7 +23,7 @@ export type HelpData = {
 		bot?: readonly BotPermission[];
 	};
 };
-/** {Perm|runner|…}: what the person using the command needs (src/slashforms.ts words them) */
+/** {Perm|runner|…}: what the person using the command needs (src/docs/slashforms.ts words them) */
 type RunnerPermission =
 	| "manage_channels"
 	| "manage_bot"
@@ -89,7 +89,7 @@ setTimeout(() => {
 		log.info("Generating docs now");
 		const arg = process.argv[process.argv.indexOf("--gen-docs") + 1];
 		const out = arg && !arg.startsWith("-") ? arg : "website";
-		import("./docs/sitegen")
+		import("./sitegen")
 			.then((m) => m.generateSite(out))
 			.catch((e) => {
 				log.error("docs generation failed", { err: e });

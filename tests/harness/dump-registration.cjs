@@ -10,9 +10,9 @@ const path = require("node:path");
 const built = path.join(__dirname, "..", "..", "built");
 setTimeout(() => {
 	setTimeout(() => {
-		const docs = require(path.join(built, "src", "NewRouter.js"));
+		const docs = require(path.join(built, "src", "docs", "registry.js"));
 		const scm = require(path.join(built, "src", "SlashCommandManager.js"));
-		const sf = require(path.join(built, "src", "slashforms.js"));
+		const sf = require(path.join(built, "src", "docs", "slashforms.js"));
 		const fw = require(
 			path.join(built, "src", "bot", "framework", "runtime.js"),
 		).framework;

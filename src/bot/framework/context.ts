@@ -321,7 +321,7 @@ export interface Runtime {
 	discord: DiscordFacade;
 	elements: ElementStore;
 	docs: DocsLookup;
-	/** src/fancy/lib/report_error.ts */
+	/** src/lib/report_error.ts */
 	reportError(
 		guildId: string,
 		source: string,
@@ -338,7 +338,7 @@ export interface Runtime {
 	usage: UsageCounter;
 	/** this process's transient collectors (src/collectors.ts) */
 	collectors: Collectors;
-	/** Queues a timed event (src/fancy/lib/TimedEventsAt2.ts); `data` is stored as JSON. */
+	/** Queues a timed event (src/lib/TimedEventsAt2.ts); `data` is stored as JSON. */
 	schedule(
 		guildId: string,
 		kind: string,

@@ -1,9 +1,9 @@
 import assert from "assert";
-import { escapeLikeOldRouter as safe } from "./bot/framework/markup";
-import { parseDG } from "./parseDGv2";
+import { escapeLikeOldRouter as safe } from "../bot/framework/markup";
+import { parseDG } from "./parseDG";
 import { permissionText, slashFormOfPlain } from "./slashforms";
-import { nullProto } from "./safekeys";
-import { commandDocsPath, globalDocs } from "./NewRouter";
+import { nullProto } from "../safekeys";
+import { commandDocsPath, globalDocs } from "./registry";
 
 const FAILURE = "<:failure_2:508841130503438356>";
 

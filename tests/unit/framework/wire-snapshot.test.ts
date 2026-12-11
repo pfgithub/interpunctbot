@@ -45,7 +45,7 @@ vi.mock("../../../src/bot/features/autodelete/storage", () => ({
 }));
 
 // autodelete's pause notes reach the timer scheduler, which starts the bot
-vi.mock("../../../src/fancy/lib/TimedEventsAt2", () => ({
+vi.mock("../../../src/lib/TimedEventsAt2", () => ({
 	cancelDeletesInChannel: () => {},
 }));
 

@@ -1,5 +1,5 @@
-import { tryParse } from "../../Database";
-import { globalKnex } from "../../db";
+import { tryParse } from "../Database";
+import { globalKnex } from "../db";
 import type { Knex } from "knex";
 import { callEventInternal, EventContent, eventKind } from "./event_eval";
 import {
@@ -7,8 +7,8 @@ import {
 	isExpectedDiscordError,
 	reportError,
 } from "./report_error";
-import { log } from "../../log";
-import * as metrics from "../../metrics";
+import { log } from "../log";
+import * as metrics from "../metrics";
 
 /*
 Timed events: autodeletes, and framework features' timed events (reminders, ticket autoclose).

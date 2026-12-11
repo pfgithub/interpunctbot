@@ -11,7 +11,7 @@ import {
 	reply,
 	type TextFallback,
 } from "../bot/framework";
-import { docsURL } from "../NewRouter";
+import { docsURL } from "../docs/registry";
 import { countEvent } from "../usage";
 
 /** `ip!help purge` without the `help`: the page at /help/<words> or /<words>. */

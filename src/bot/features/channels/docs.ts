@@ -1,4 +1,4 @@
-import * as nr from "../NewRouter";
+import * as nr from "../../../docs/registry";
 
 nr.addDocsWebPage(
 	"/help/channels",

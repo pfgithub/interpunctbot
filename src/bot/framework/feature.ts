@@ -13,7 +13,7 @@ import type { AnyTimedEvent } from "./timers";
 
 /**
  * A docs page that isn't a command's (DG markup until Phase 5): a guide or topic page, or
- * an error page whose overview is what the bot replies with (NewRouter.ts addDocsWebPage,
+ * an error page whose overview is what the bot replies with (src/docs/registry.ts addDocsWebPage,
  * addErrorDocsPage). Shown by help, on the website and in argument errors.
  */
 export type DocsPage =

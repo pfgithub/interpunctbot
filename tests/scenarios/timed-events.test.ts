@@ -1,4 +1,4 @@
-// timed_events_at2 (src/fancy/lib/TimedEventsAt2.ts): events due in 60 s or more are
+// timed_events_at2 (src/lib/TimedEventsAt2.ts): events due in 60 s or more are
 // stored and survive a restart; the scheduler claims due events in batches; cancellation;
 // the pending-events partial index and the periodic purge of completed rows.
 // Timers run 60× faster (the purge first runs 5 bot-minutes after startup, so 5 s here;

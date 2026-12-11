@@ -1,7 +1,7 @@
 // The buttons panels and grantrolebtn post (their messages live for years, so the
 // custom_ids keep their format), and the confirmation buttons the old code posted.
 
-import { discordErrorCode } from "../../../fancy/lib/report_error";
+import { discordErrorCode } from "../../../lib/report_error";
 import {
 	canManageRole,
 	fail,

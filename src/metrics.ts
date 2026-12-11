@@ -12,7 +12,7 @@
 //   commandFinished(kind, name, result) called by src/usage.ts countResult()
 //   errorReported(source)              called by reportError()
 //   usageEvent(metric, key)            called by src/usage.ts countEvent()
-//   timedEvent*                        src/fancy/lib/TimedEventsAt2.ts
+//   timedEvent*                        src/lib/TimedEventsAt2.ts
 //   retentionDeleted(job, rows)        a retention job deleted rows
 //   guildDataDeletion(result)          src/guildDeletion.ts processed a removed guild
 //   proxyRefused(reason)               the edge's REST proxy refused a request (reasons:
@@ -479,7 +479,7 @@ export function unhandledRejection(): void {
 	unhandled.inc();
 }
 
-// ---- timed events (src/fancy/lib/TimedEventsAt2.ts) ----------------------------------
+// ---- timed events (src/lib/TimedEventsAt2.ts) ----------------------------------
 
 const timedQueued = new Counter(
 	"interpunct_timed_events_queued_total",

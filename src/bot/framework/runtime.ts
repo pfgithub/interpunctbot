@@ -1,5 +1,5 @@
 // The framework wired to the running bot: guild state, settings, REST through @discordjs/core,
-// the elements table, the docs registry (src/NewRouter.ts) and the usage counters. index.ts and
+// the elements table, the docs registry (src/docs/registry.ts) and the usage counters. index.ts and
 // SlashCommandManager.ts use `framework`; features never import this file.
 
 import type * as d from "discord-api-types/v10";
@@ -8,9 +8,9 @@ import { collectors } from "../../collectors";
 import Database from "../../Database";
 import { globalConfig } from "../../config";
 import { globalKnex } from "../../db";
-import { setFeatureEventRunner } from "../../fancy/lib/event_eval";
-import { discordErrorCode, reportError } from "../../fancy/lib/report_error";
-import { isEventScheduled, queueEvent } from "../../fancy/lib/TimedEventsAt2";
+import { setFeatureEventRunner } from "../../lib/event_eval";
+import { discordErrorCode, reportError } from "../../lib/report_error";
+import { isEventScheduled, queueEvent } from "../../lib/TimedEventsAt2";
 import {
 	addDocsWebPage,
 	commandDocsPath,
@@ -19,10 +19,10 @@ import {
 	globalCommandHelp,
 	frameworkCommandDocsPaths,
 	globalDocs,
-} from "../../NewRouter";
-import { dgToDiscord } from "../../parseDiscordDG";
+} from "../../docs/registry";
+import { dgToDiscord } from "../../docs/dg";
 import { ownGet } from "../../safekeys";
-import { slashFormOfTextCommand } from "../../slashforms";
+import { slashFormOfTextCommand } from "../../docs/slashforms";
 import { countInvocation, countResult } from "../../usage";
 import { features } from "../features";
 import type { DiscordUser, GuildEmoji, Runtime } from "./context";
