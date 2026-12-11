@@ -1293,20 +1293,20 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       "panel",
       {
         "default_member_permissions": null,
-        "description": "create button panels",
+        "description": "Build, change and send panels of buttons.",
         "options": [
           {
-            "description": "Create a new button panel",
+            "description": "Build a message with buttons that give roles or open links.",
             "name": "new",
             "options": [],
             "type": 1,
           },
           {
-            "description": "edit a button panel",
+            "description": "Open a saved panel in the editor to change it.",
             "name": "edit",
             "options": [
               {
-                "description": "Panel name",
+                "description": "The saved panel to open (leave empty to choose from a list)",
                 "name": "name",
                 "required": false,
                 "type": 3,
@@ -1315,11 +1315,11 @@ exports[`registration order > registers commands, docs and slash payloads in a f
             "type": 1,
           },
           {
-            "description": "Send a button panel",
+            "description": "Send one of your saved panels in this channel.",
             "name": "send",
             "options": [
               {
-                "description": "Panel name",
+                "description": "The saved panel to send (leave empty to choose from a list)",
                 "name": "name",
                 "required": false,
                 "type": 3,
@@ -1335,20 +1335,20 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       "button",
       {
         "default_member_permissions": null,
-        "description": "create buttons",
+        "description": "Post buttons that give members a role.",
         "options": [
           {
-            "description": "Create a button that, when clicked, gives people a role.",
+            "description": "Post a button that gives members a role, and removes it when they press it again.",
             "name": "role",
             "options": [
               {
-                "description": "Button text",
+                "description": "The text on the button",
                 "name": "name",
                 "required": true,
                 "type": 3,
               },
               {
-                "description": "Role to give",
+                "description": "The role the button gives and takes away",
                 "name": "role",
                 "required": true,
                 "type": 8,

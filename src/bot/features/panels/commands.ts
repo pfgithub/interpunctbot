@@ -55,6 +55,9 @@ function editorCommand(opts: {
 	mode: "edit" | "send";
 	usage: string;
 	description: string;
+	extendedDescription: string;
+	examples: { in: string; out: string }[];
+	argument: string;
 	/** with a panel name: the answer */
 	named(
 		ctx: Ctx,
@@ -69,10 +72,11 @@ function editorCommand(opts: {
 			path: "/help/buttons/" + opts.name,
 			usage: opts.usage,
 			description: opts.description,
-			examples: [],
+			extendedDescription: opts.extendedDescription,
+			examples: opts.examples,
 		},
 		args: {
-			name: arg.optional(arg.words({ description: "Panel name" })),
+			name: arg.optional(arg.words({ description: opts.argument })),
 		},
 		requires: { guild: true, fun: true },
 		async run(ctx, { name }) {
@@ -95,8 +99,21 @@ const newpanel = command({
 	docs: {
 		path: "/help/buttons/newpanel",
 		usage: "newpanel",
-		description: "Create a new button panel",
-		examples: [],
+		description:
+			"Build a message with buttons that give roles or open links.",
+		extendedDescription: `{Interpunct} posts an editor that only you can use. Set the message text (up to 2000 characters), then add buttons, each with text, an optional emoji, a color, and an action: Nothing, Role or Link. Preview shows the panel to you alone. Save it to the server (needs Manage Server or the bot manager role) or to your own account, with a name of up to 60 characters. Send then turns the editor message into the panel. After saving to the server, Add server command makes a custom command that sends the panel.
+
+Role buttons are checked when you send: you need Manage Roles, and your highest role must be above each role. After that, each press checks that you still can.`,
+		examples: [
+			{
+				in: "newpanel",
+				out: "an editor with Content: 🖉 Edit, Buttons: 🖉 Edit, 🖫 Save Panel and 👁 Preview",
+			},
+			{
+				in: "(someone else presses an editor button)",
+				out: "{Emoji|failure} This is not your panel.",
+			},
+		],
 	},
 	args: {},
 	requires: { guild: true, fun: true },
@@ -111,19 +128,31 @@ const grantrolebtn = command({
 	slash: { name: "button role" },
 	docs: {
 		path: "/help/buttons/grantrolebtn",
-		usage: "grantrolebtn {Required|ButtonText} {Required|role}",
-		description: "Create a button that, when clicked, gives people a role.",
-		extendedDescription: "Edit the text with {Command|editmsg}.",
+		usage: "grantrolebtn {Required|button text} {Required|role}",
+		description:
+			"Post a button that gives members a role, and removes it when they press it again.",
+		extendedDescription: `The message holding the button has no text; add some with {Command|editmsg}. As well as Manage Server or the bot manager role, you need Manage Roles, and your highest role must be above the role. {Interpunct} needs Manage Roles, and its highest role must be above the role too. Each press checks that you still can give the role. In the text form, the button text is one word, or several words in backticks (\`Get notified\`); backticked text can't contain characters like * _ ~ < > ( ) : ' ".
+
+{Heading|Common problems}
+- "I can't give that role: it isn't below my highest role." → move {Interpunct}'s role above it.
+- "This button can't give @role any more" → you left, or can no longer give the role: post the button again.`,
 		examples: [
 			{
-				in: "{ExampleUserMessageNoPfx|/button role name: Become Bad role: @bad}",
-				out: "{Screenshot|https://i.imgur.com/y56NMZH.png}",
+				in: "grantrolebtn `Be Cool` @cool",
+				out: 'a message with a "Be Cool" button; pressing it shows "Given role @cool. Press the button again to undo."',
+			},
+			{
+				in: "grantrolebtn Cool @cool",
+				out: "{Emoji|failure} You need permisison to `Manage Server` to use this command",
 			},
 		],
 	},
 	args: {
-		name: arg.backtick({ description: "Button text" }),
-		role: arg.role({ description: "Role to give", fuzzy: true }),
+		name: arg.backtick({ description: "The text on the button" }),
+		role: arg.role({
+			description: "The role the button gives and takes away",
+			fuzzy: true,
+		}),
 	},
 	requires: { guild: true, runner: ["manage_bot"] },
 	async run(ctx, { name, role }) {
@@ -159,7 +188,16 @@ export const commands = [
 		slash: "panel edit",
 		mode: "edit",
 		usage: "editpanel {Optional|panel name}",
-		description: "edit a button panel",
+		description: "Open a saved panel in the editor to change it.",
+		extendedDescription:
+			"Give a panel's name to open it, or leave it out to choose from the 10 most recently saved panels of this server (only if you have Manage Server or the bot manager role) and 10 of your own. If you save over an existing name, {Interpunct} asks before overwriting.",
+		argument: "The saved panel to open (leave empty to choose from a list)",
+		examples: [
+			{
+				in: "editpanel roles",
+				out: "the editor, with the panel roles open",
+			},
+		],
 		async named(ctx, name, found) {
 			await panelEditor.post(
 				ctx,
@@ -173,7 +211,16 @@ export const commands = [
 		slash: "panel send",
 		mode: "send",
 		usage: "sendpanel {Optional|panel name}",
-		description: "Send a button panel",
+		description: "Send one of your saved panels in this channel.",
+		extendedDescription:
+			"Give a panel's name to send it, or leave it out to choose from a list (as {Command|editpanel} shows it): the list message then turns into the panel. A name finds the server's panel first if you have Manage Server or the bot manager role, then your own. Role buttons are checked against you: you need Manage Roles, and your highest role must be above each role.",
+		argument: "The saved panel to send (leave empty to choose from a list)",
+		examples: [
+			{
+				in: "sendpanel roles",
+				out: 'the panel, for example "Pick a role!" with a Get Cool button',
+			},
+		],
 		async named(ctx, _name, found) {
 			const shown = panelMessage(ctx, found.panel, "send");
 			if ("error" in shown) return fail(raw(shown.error));
@@ -188,6 +235,6 @@ export const commands = [
 ];
 
 export const slashGroups = [
-	slashGroup("panel", "create button panels"),
-	slashGroup("button", "create buttons"),
+	slashGroup("panel", "Build, change and send panels of buttons."),
+	slashGroup("button", "Post buttons that give members a role."),
 ];

@@ -276,7 +276,7 @@ More info\\: - Permissions: \`ip!help /errors/perm\` — Fixing missing permissi
       "allowed_mentions": {
         "parse": [],
       },
-      "content": "<@<user:owner>>, <:error:<id>> Usage: \`ip!grantrolebtn <ButtonText> <role>\`
+      "content": "<@<user:owner>>, <:error:<id>> Usage: \`ip!grantrolebtn <button text> <role>\`
 I can\\'t find that role. Mention it, type its exact name, or use its ID.
 
 More info\\: - Roles: \`ip!help /arg/role\` — Give a role by mentioning it, by its name, or by its ID.
@@ -290,7 +290,7 @@ More info\\: - Roles: \`ip!help /arg/role\` — Give a role by mentioning it, by
       "allowed_mentions": {
         "parse": [],
       },
-      "content": "<@<user:owner>>, <:error:<id>> Usage: \`ip!grantrolebtn <ButtonText> <role>\`
+      "content": "<@<user:owner>>, <:error:<id>> Usage: \`ip!grantrolebtn <button text> <role>\`
 I can\\'t find that role. Mention it, type its exact name, or use its ID.
 
 More info\\: - Roles: \`ip!help /arg/role\` — Give a role by mentioning it, by its name, or by its ID.
