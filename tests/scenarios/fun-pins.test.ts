@@ -466,25 +466,23 @@ describe("fun commands: pins", () => {
 		`);
 	});
 
-	it("KNOWN BUG: minesweeper one square high is an internal error, one wide has two columns", async () => {
+	it("minesweeper one square high or wide", async () => {
 		const s = setup();
 		const [high] = await run(
 			s.general,
 			s.member,
 			"ip!minesweeper 30x1 0% numbers",
 		);
-		expect(high.replace(/`\w+`/g, "`CODE`")).toMatchInlineSnapshot(`
-			"<@<user:member>>, <:error:<id>> An internal error occured while running this command.
-			For help, ask on the support server with your error code \`CODE\`
-			> **Support Server**: <https://interpunct.info/support>
-			> **Error Code**: \`CODE\`"
+		expect(high).toMatchInlineSnapshot(`
+			">  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \`  \` \` 
+			**25**x**1** | theme: **numbers** | difficulty: **custom** (0%) | 0 mines "
 		`);
 		expect(
 			await run(s.general, s.member, "ip!minesweeper 1x2 0% numbers"),
 		).toMatchInlineSnapshot(`
 			[
-			  ">  \` \` || \` \` ||
-			>  \` \` || \` \` ||
+			  ">  \` \` 
+			>  \` \` 
 			**1**x**2** | theme: **numbers** | difficulty: **custom** (0%) | 0 mines ",
 			]
 		`);

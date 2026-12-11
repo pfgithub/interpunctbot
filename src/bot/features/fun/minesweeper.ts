@@ -209,10 +209,9 @@ const badMinesweeperGenerator = ({
 			revealed[y][x] = false;
 		}
 	}
-	arr[0][0] = 0;
-	arr[1][0] = 0;
-	arr[1][1] = 0;
-	arr[0][1] = 0;
+	// no mine in the top-left corner (the squares of it the board has)
+	for (let y = 0; y < Math.min(h, 2); y++)
+		for (let x = 0; x < Math.min(w, 2); x++) arr[y][x] = 0;
 	for (let y = 0; y < h; y++) {
 		for (let x = 0; x < w; x++) {
 			const vta = arr[y][x] >= 9 ? 1 : 0;
