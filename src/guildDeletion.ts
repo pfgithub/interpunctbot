@@ -1,8 +1,7 @@
 // Deleting a server's data after the bot is removed from it (privacy policy, /privacy).
 //
-// Not right away: at startup Discord sends a GUILD_DELETE for every server that removed the
-// bot while it was offline, and a GUILD_DELETE can also be wrong (or followed by a quick
-// re-invite). So a removal is recorded in `guild_deletions`, and after GUILD_DELETE_DELAY_MS
+// Not right away: a GUILD_DELETE can be wrong (or followed by a quick re-invite). So a
+// removal is recorded in `guild_deletions`, and after GUILD_DELETE_DELAY_MS
 // the bot asks Discord's REST API whether it really isn't in the server, and only then
 // deletes the data (Database.deleteAllData). A rejoin (GUILD_CREATE) cancels it, also while
 // that check is running: the data is deleted in one transaction with the pending row, and
@@ -10,10 +9,13 @@
 //
 // A removal the database couldn't record (an outage) is retried until it is recorded or the
 // bot rejoins: until then nothing would delete the data. The retry is in memory, so it is
-// lost if the process stops before the database is back.
+// lost if the process stops before the database is back. Nor is a removal while the bot is
+// down recorded: Discord sends no GUILD_DELETE for it, the server is just missing from READY
+// (a known bug, pinned in tests/scenarios/data-deletion.test.ts).
 //
-// The pending deletions are in the database, so they survive a restart: on startup one
-// shard (startGuildDeletionSweep) processes those that are due, and checks hourly.
+// The pending deletions are in the database, so they survive a restart: on startup the
+// first bot process (startGuildDeletionSweep) processes those that are due, and checks
+// hourly.
 // Transport-agnostic: the caller passes how to ask Discord (`GuildDeletionDeps`).
 import { globalKnex } from "./db";
 import Database from "./Database";
@@ -147,7 +149,7 @@ export function cancelGuildDeletion(guildId: string): Promise<void> {
 
 /**
  * Claim the pending deletion (compare-and-set on the `delete_after` the caller saw, so two
- * shards or a newer GUILD_DELETE don't process it twice), check with Discord, then delete.
+ * processes or a newer GUILD_DELETE don't process it twice), check with Discord, then delete.
  */
 async function processGuildDeletion(
 	deps: GuildDeletionDeps,
@@ -158,7 +160,7 @@ async function processGuildDeletion(
 	const claimed = await table()
 		.where({ guild_id: guildId, delete_after: expected })
 		.update({ delete_after: retryAt });
-	if (claimed === 0) return; // canceled, rescheduled, or another shard has it
+	if (claimed === 0) return; // canceled, rescheduled, or another process has it
 
 	let present: boolean;
 	try {
@@ -223,7 +225,7 @@ async function sweepGuildDeletions(
 }
 
 let sweepTimer: NodeJS.Timeout | undefined;
-/** Pending deletions from before a restart: now, then hourly. Call this on one shard. */
+/** Pending deletions from before a restart: now, then hourly. Call this in one bot process. */
 export function startGuildDeletionSweep(deps: GuildDeletionDeps): void {
 	if (sweepTimer) return;
 	const sweep = (armFuture: boolean) => {
