@@ -521,7 +521,7 @@ Several features live in shared files. One session splits them with **pure moves
 
 ### 3.3 Stage C groups
 
-Usage data: the Phase 4 counters exist (`plans/usage-queries.md`) but no numbers are in the repository yet. **Before Stage C starts, the orchestrator (or owner) runs the "per command and kind" and "autodelete by rule type" queries on production** and may reorder waves; the default order below uses what is known: autodelete runs on every message in every guild that configured it and is half-ported already; games and tickets are the biggest interactive features; welcome/quickrank run on events in configured guilds; fun one-offs are many small, low-risk commands.
+Order: the owner decided (2026-12-11) not to wait for usage data; the waves below are ordered by risk and dependencies only: autodelete runs on every message in every guild that configured it and is half-ported already; games and tickets are the biggest interactive features; welcome/quickrank run on events in configured guilds; fun one-offs are many small, low-risk commands.
 
 | group                             | owns (files after C0)                                                                                                                                                                                                                                         | contents                                                                                                                                                                                                                                                                                            | risk                                           | needs                                                                     | tests                                                 |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------- |
@@ -558,6 +558,7 @@ Then D1 (delete the old router, libfancy v1, the DG parsers' old users, the SCM 
 - Effects are awaited calls on `ctx`, not data.
 - Private-thread tickets, the panel revocation list, user install and the currency are not part of the ports.
 - Transient collectors remain in memory and are lost on restart, as today.
+- (Owner, 2026-12-11) No usage queries before Stage C; the waves run in the order given here.
 - (Owner, 2026-12-11) G2 fixes the calculator's missing player check and adds slash forms for battleship and calculator.
 - (Owner, 2026-12-11) Role buttons posted from now on re-check on press that their sender may still grant the role (2.5); existing buttons don't change.
 
@@ -568,6 +569,4 @@ Then D1 (delete the old router, libfancy v1, the DG parsers' old users, the SCM 
 - Routing transient collectors and the in-process lock assume one process per guild (the edge's shard routing). If that changes, collectors break silently: B3 adds a test-only assertion in the dispatcher.
 - Usage keys must not change across ports, or the text-vs-slash decision loses continuity: the framework's usage module has a test that pins today's keys.
 
-**Open questions for the owner:**
-
-1. Run the Phase 4 usage queries before Stage C and send the top commands by guilds: they set the wave order (and whether rarely used text-only commands like `speedrun`, `emoji`, `vdb` get slash forms at all).
+**Open questions for the owner:** none left (answered 2026-12-11: no usage queries; the calculator and battleship fixes; role-button sender checks).
