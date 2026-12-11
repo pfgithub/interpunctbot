@@ -201,7 +201,7 @@ The Phase 4 dashboard shows whether the bot is healthy. It doesn't yet show how 
 **Other useful charts:**
 - **Interaction latency:** time from receiving an interaction to its initial response (p50/p95/p99), the share of interactions deferred, and "Unknown interaction" (missed the 3 s limit) per minute. This is the number behind the UX note about button latency, and it shows regressions after deploys.
 - **Discord REST latency** by route (a histogram in the edge), not just status codes.
-- **Deploy markers:** a `interpunct_build_info{commit}` gauge and a Grafana annotation on each change, so every graph shows when a deploy happened.
+- **Deploy markers:** an `interpunct_build_info{commit}` gauge and a Grafana annotation on each change, so every graph shows when a deploy happened.
 - **Gateway session budget:** `session_start_limit.remaining` from `/gateway/bot` (identifies left today); alert when low, since restart loops can exhaust it and then the bot can't connect for up to a day.
 - **Backups and uptime:** age of the last successful restic backup and of the last heartbeat ping (node exporter's systemd timer states, or a textfile metric), with an alert past ~26 h.
 - **Database:** row counts and sizes for the big tables (`games`, `timed_events_at2`, `error_reports`, `usage_daily`, the old `errors` table until it is dropped), from postgres_exporter custom queries; retention jobs' deleted rows per run.
