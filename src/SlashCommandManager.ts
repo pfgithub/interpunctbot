@@ -30,21 +30,6 @@ type UnsubmittedAPIApplicationCommand = Omit<
 	"id" | "application_id" | "version"
 >;
 
-function enterSafeMode(
-	emsg: string,
-	value: d.APIInteractionResponse | d.APIModalInteractionResponse,
-): d.APIInteractionResponse {
-	// if it says something like ""
-	// components[1].components[0] we know exactly which one to fix
-	// but that might allow for like double errors and stuff
-	// so for now I'll just get rid of all of them
-	return JSON.parse(
-		JSON.stringify(value, (k, v) => {
-			return v;
-		}),
-	);
-}
-
 // Interaction responses are raw REST calls, which have no allowed_mentions default:
 // default to no pings. A response that should ping sets its own.
 function withNoPingsDefault<T>(body: T): T {
@@ -158,12 +143,10 @@ class InteractionHelper {
 						"interaction sendraw",
 					);
 					if (String(e).includes("Invalid Form Body")) {
-						// Not acknowledged: try once more, and let the handler see the error.
+						// Not acknowledged: try once more (the same body), and let the
+						// handler see the error.
 						try {
-							await core.rest.post(route, {
-								body: enterSafeMode(String(e), value),
-								files,
-							});
+							await core.rest.post(route, { body: value, files });
 							return true;
 						} catch (e2) {
 							retry_error =
