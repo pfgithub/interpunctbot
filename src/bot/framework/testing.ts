@@ -27,6 +27,8 @@ export function fakeGuildState(botId: string, guilds: unknown[]): GuildState {
 export type TestCtx = Ctx & {
 	sent: { channelId: string; msg: Msg }[];
 	reactions: { channelId: string; messageId: string; emoji: string }[];
+	/** the other Discord calls, in order: method name and arguments */
+	calls: [string, ...unknown[]][];
 };
 
 export function testCtx(
@@ -41,6 +43,8 @@ export function testCtx(
 		settings?: Partial<GuildSettings>;
 		elements?: ElementStore;
 		now?: number;
+		/** what `discord.messages` answers, newest first */
+		messages?: { id: string; pinned: boolean }[];
 	} = {},
 ): TestCtx {
 	const settings: GuildSettings = {
@@ -52,6 +56,7 @@ export function testCtx(
 	};
 	const sent: TestCtx["sent"] = [];
 	const reactions: TestCtx["reactions"] = [];
+	const calls: TestCtx["calls"] = [];
 	const guildId = "guildId" in opts ? opts.guildId : "1";
 	return {
 		surface: opts.surface ?? "slash",
@@ -67,6 +72,19 @@ export function testCtx(
 			async react(channelId, messageId, emoji) {
 				reactions.push({ channelId, messageId, emoji });
 			},
+			async messages(channelId, limit) {
+				calls.push(["messages", channelId, limit]);
+				return (opts.messages ?? []).slice(0, limit);
+			},
+			async deleteMessages(channelId, messageIds) {
+				calls.push(["deleteMessages", channelId, [...messageIds]]);
+			},
+			async edit(channelId, messageId, msg) {
+				calls.push(["edit", channelId, messageId, msg]);
+			},
+			async setSlowmode(channelId, seconds, reason) {
+				calls.push(["setSlowmode", channelId, seconds, reason]);
+			},
 		},
 		elements:
 			opts.elements ??
@@ -78,5 +96,6 @@ export function testCtx(
 		now: () => opts.now ?? 0,
 		sent,
 		reactions,
+		calls,
 	};
 }

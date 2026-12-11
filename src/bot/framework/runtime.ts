@@ -46,6 +46,34 @@ const runtime: Runtime = {
 				emoji,
 			);
 		},
+		async messages(channelId, limit) {
+			const list = await core.api.channels.getMessages(channelId, {
+				limit,
+			});
+			return list.map((m) => ({ id: m.id, pinned: m.pinned }));
+		},
+		async deleteMessages(channelId, messageIds) {
+			if (messageIds.length === 1)
+				await core.api.channels.deleteMessage(channelId, messageIds[0]);
+			else if (messageIds.length > 1)
+				await core.api.channels.bulkDeleteMessages(channelId, [
+					...messageIds,
+				]);
+		},
+		async edit(channelId, messageId, msg) {
+			await core.api.channels.editMessage(
+				channelId,
+				messageId,
+				wireMessage(msg),
+			);
+		},
+		async setSlowmode(channelId, seconds, reason) {
+			await core.api.channels.edit(
+				channelId,
+				{ rate_limit_per_user: seconds },
+				{ reason },
+			);
+		},
 	},
 	elements: new ElementStore(() => {
 		if (!globalKnex) throw new Error("no database configured");

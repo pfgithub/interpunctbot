@@ -42,6 +42,26 @@ export interface GuildSettings {
 export interface DiscordFacade {
 	send(channelId: string, msg: Msg): Promise<{ id: string }>;
 	react(channelId: string, messageId: string, emoji: string): Promise<void>;
+	/** the channel's latest messages, newest first (`limit` at most 100) */
+	messages(
+		channelId: string,
+		limit: number,
+	): Promise<{ id: string; pinned: boolean }[]>;
+	/**
+	 * Several in one bulk delete (Discord refuses messages older than two weeks there),
+	 * one on its own, none without a call.
+	 */
+	deleteMessages(
+		channelId: string,
+		messageIds: readonly string[],
+	): Promise<void>;
+	edit(channelId: string, messageId: string, msg: Msg): Promise<void>;
+	/** `reason` goes to the server's audit log */
+	setSlowmode(
+		channelId: string,
+		seconds: number,
+		reason: string,
+	): Promise<void>;
 }
 
 export interface Ctx {
