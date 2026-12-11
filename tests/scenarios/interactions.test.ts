@@ -92,7 +92,8 @@ describe("interaction responses", () => {
 		const s = setup();
 		t.discord.slowRoutes.set(CALLBACK, 2500);
 		const ix = t.discord.slashCommand(s.general, s.alice, "test");
-		const responses = await waitResponses(ix, 1, 800);
+		// the reply lands at ~2.5 s; a defer sent at ~2 s would land at ~4.5 s, so wait past that
+		const responses = await waitResponses(ix, 1, 3000);
 		expect(responses.map((r) => [r.kind, r.type])).toEqual([
 			["callback", 4],
 		]);
