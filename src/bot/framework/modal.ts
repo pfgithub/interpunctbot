@@ -1,10 +1,10 @@
 // Modals with Discord's current components: labelled inputs (text, select menus, file
 // uploads, radio groups, checkbox groups, checkboxes) and text blocks.
 //
-// The old modals (`modal({ title, fields })`, action rows of text inputs) keep their exact
+// The legacy modals (`modal({ title, fields })`, action rows of text inputs) keep their exact
 // payload; `modal({ title, items })` builds a new one. Each labelled input has a key: its
 // custom_id in the modal, and its name in `ctx.input` on submit. Text inputs' values are
-// also appended to the custom_id's parts in order, as the old modals' are.
+// also appended to the custom_id's parts in order, as the legacy modals' are.
 
 import * as d from "discord-api-types/v10";
 import { toText, type Text } from "./markup";
@@ -201,7 +201,7 @@ function wireInput(input: ModalInput, key: string): d.APIComponentInLabel {
 	}
 }
 
-/** A modal as Discord's JSON: the old action rows of text inputs, or labels and text. */
+/** A modal as Discord's JSON: the legacy action rows of text inputs, or labels and text. */
 export function wireAnyModal(
 	m: Modal,
 ): d.APIModalInteractionResponseCallbackData {

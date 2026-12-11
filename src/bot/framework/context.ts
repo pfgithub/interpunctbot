@@ -101,7 +101,7 @@ export type DiscordUser = {
 	globalName: string | undefined;
 	/** "0" for users with a unique username (set by the runtime; fakes may leave it out) */
 	discriminator?: string;
-	/** their avatar, or the default one, on Discord's CDN (as discord.js's displayAvatarURL) */
+	/** their avatar, or the default one (from their id, or a legacy discriminator), on Discord's CDN */
 	avatarUrl?: string;
 };
 

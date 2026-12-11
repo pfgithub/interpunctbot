@@ -58,8 +58,12 @@ describe("parsePrefix", () => {
 		});
 	});
 
-	it("KNOWN BUG: a prefix with capitals never matches", () => {
-		expect(guild("Q!test", "Q!")).toBeUndefined();
+	it("matches a prefix with capitals in any case", () => {
+		for (const text of ["Q!test", "q!test"])
+			expect(guild(text, "Q!")).toEqual({
+				commandText: "test",
+				kind: "prefix_custom",
+			});
 	});
 
 	it("needs no prefix in DMs", () => {
@@ -105,8 +109,12 @@ describe("TextRegistry", () => {
 		expect(match("nothing")).toBeUndefined();
 	});
 
-	it("KNOWN BUG: a longer name that fails the word check hides the shorter one", () => {
-		expect(match("warn eventuallyx")).toBeUndefined();
+	it("falls back to a shorter name when a longer one doesn't end at a space", () => {
+		expect(match("warn eventuallyx")).toEqual({
+			name: "warn",
+			entry: "warn",
+			args: "eventuallyx",
+		});
 	});
 
 	it("refuses a name twice", () => {

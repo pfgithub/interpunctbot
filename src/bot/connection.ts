@@ -41,7 +41,7 @@ export const gateway = new EdgeGateway();
 export const docsGenMode = process.argv.includes("--gen-docs");
 
 log.info("Starting inter·punct bot");
-if (docsGenMode) log.info("] Docs gen mode active");
+if (docsGenMode) log.info("Docs gen mode active");
 if (!docsGenMode) {
 	gateway
 		.connect(intents)
@@ -110,7 +110,7 @@ gateway.on("ready", () => {
 		log.warn("could not report the restart", { err: e }),
 	);
 
-	// one scheduler for the whole timed_events_at2 table (the events are REST calls, any shard can run them)
+	// one scheduler for the whole timed_events_at2 table (the events are REST calls, any process can run them)
 	initializeTimedEvents({ scheduler: isFirstProcess() });
 });
 // ip!stats across bot processes behind the edge (the launcher asks every process)

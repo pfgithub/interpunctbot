@@ -4,7 +4,7 @@
 // refuses duplicates when the bot starts.
 
 import type { Command, SlashGroup } from "./command";
-import type { AnyElement } from "./elements";
+import { ELEMENT_PREFIX, type AnyElement } from "./elements";
 import type { FeatureEvents } from "./events";
 import { MESSAGE_ACTION_PREFIX, type MessageAction } from "./menu";
 import type { AnyRoute } from "./routes";
@@ -47,9 +47,6 @@ export type Feature = {
 	textFallback?: TextFallback;
 	docsPages?: DocsPage[];
 };
-
-/** The element custom_id prefix (elements.ts); no route may take it. */
-const ELEMENT_PREFIX = "E";
 
 function add<T>(map: Map<string, T>, key: string, value: T, what: string) {
 	if (map.has(key)) throw new Error(`two ${what} named "${key}"`);

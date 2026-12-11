@@ -2,7 +2,8 @@
 // product decisions"). They answer: do text/prefix commands need to stay, and which
 // Message Content features are used, and by how many guilds.
 //
-// Counters only. What is stored: a UTC day, this shard's id, a metric name, a key made
+// Counters only. What is stored: a UTC day, this bot process's index (the `shard` column),
+// a metric name, a key made
 // of code-defined names (command names, invocation kinds, rule types, results) and two
 // numbers. Never message content, user ids, guild ids, channel ids or names users chose
 // (custom command names are counted as `custom_command`).
@@ -16,7 +17,7 @@
 // Table `usage_daily` (migrations/20261210140000_usage_daily.js), one row per
 // (day, shard, metric, key):
 //   count  += the number of events since the last flush
-//   guilds  = greatest(stored, size of this process's Set): exact per shard while the
+//   guilds  = greatest(stored, size of this process's Set): exact per process while the
 //             process runs; after a restart mid-day it is a lower bound (max of the
 //             two processes' counts), because the earlier ids are gone.
 // Rolling 30-day distinct guilds (metrics ending in `_30d`): see ROLLING below.
@@ -55,7 +56,7 @@ export type EventMetric =
 const DEFAULT_FLUSH_MS = 5 * 60 * 1000;
 const TABLE = "usage_daily";
 const ROLLING_DAYS = 30;
-// Rows older than this are deleted (by shard 0, once a day): a bit over a year, so a
+// Rows older than this are deleted (by bot process 0, once a day): a bit over a year, so a
 // month can still be compared with the same month a year earlier.
 const RETENTION_DAYS = 400;
 // Metrics that also keep a rolling 30-day set of guild ids (cheap: a few keys each, one
@@ -84,7 +85,7 @@ type Entry = {
 const entries = new Map<string, Entry>();
 /** `${metric}\0${key}` → guild id → day number (days since epoch) it was last seen */
 const rolling = new Map<string, Map<string, number>>();
-let shardId = 0;
+let processIndex = 0;
 let started = false;
 let processStartDay = dayNumber(Date.now());
 let flushChain: Promise<void> = Promise.resolve();
@@ -206,7 +207,7 @@ async function doFlush(): Promise<void> {
 		taken.push({ entry, delta: entry.delta });
 		rows.push({
 			day: entry.day,
-			shard: shardId,
+			shard: processIndex,
 			metric: entry.metric,
 			key: entry.key,
 			count: entry.delta,
@@ -223,7 +224,7 @@ async function doFlush(): Promise<void> {
 		const [metric, key] = rid.split("\0");
 		rollingRows.push({
 			day: todayStr,
-			shard: shardId,
+			shard: processIndex,
 			metric: metric + "_30d",
 			// rid is always metric + "\0" + key
 			key: key!,
@@ -250,7 +251,7 @@ async function doFlush(): Promise<void> {
 		if (entry.day !== todayStr && entry.delta === 0) entries.delete(id);
 	}
 
-	if (shardId === 0 && lastPurgeDay !== today && globalKnex) {
+	if (processIndex === 0 && lastPurgeDay !== today && globalKnex) {
 		lastPurgeDay = today;
 		const deleted = await globalKnex(TABLE)
 			.where("day", "<", dayString(today - RETENTION_DAYS))
@@ -273,13 +274,14 @@ export function flushUsage(): Promise<void> {
 }
 
 /**
- * Start counting. `shard` is this process's shard id (each shard owns its rows).
+ * Start counting. `index` is this bot process's index, stored as `shard` (each process
+ * owns its rows).
  * INTERPUNCT_USAGE_FLUSH_SECONDS overrides the 5-minute flush interval (tests).
  */
-export function startUsage(shard: number): void {
+export function startUsage(index: number): void {
 	if (started) return;
 	started = true;
-	shardId = shard;
+	processIndex = index;
 	processStartDay = dayNumber(Date.now());
 	const flushMs = process.env.INTERPUNCT_USAGE_FLUSH_SECONDS
 		? +process.env.INTERPUNCT_USAGE_FLUSH_SECONDS * 1000

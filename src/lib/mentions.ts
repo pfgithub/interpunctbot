@@ -1,5 +1,5 @@
-// The client default is `allowedMentions: { parse: [] }` (src/bot/connection.ts): a send only
-// pings who it explicitly lists. These helpers build that list.
+// A send only pings who it explicitly lists (the edge adds `allowed_mentions: { parse: [] }`
+// to a message without one, src/edge/policy.ts). These helpers build that list.
 
 export type AllowedMentions = {
 	parse: "everyone"[];
@@ -42,16 +42,6 @@ export function mentionsIn(
 	};
 }
 
-/** The part of a guild member mentionsSetterCanSend() needs. */
-type Setter = {
-	permissions: { has(perm: "MentionEveryone"): boolean };
-	guild: {
-		roles: {
-			cache: { get(id: string): { mentionable: boolean } | undefined };
-		};
-	};
-};
-
 /**
  * What a stored text (welcome/goodbye, pinbottom, the ticket ping and welcome)
  * may ping when the bot sends it later, decided when it is set, from what the
@@ -62,16 +52,18 @@ type Setter = {
  */
 export function mentionsSetterCanSend(
 	text: string,
-	setter: Setter,
+	setter: {
+		mentionEveryone: boolean;
+		/** whether anyone may mention the role (false for a role not in the guild) */
+		isMentionable(roleId: string): boolean;
+	},
 ): AllowedMentions {
 	const all = mentionsIn(text);
-	if (setter.permissions.has("MentionEveryone")) return all;
+	if (setter.mentionEveryone) return all;
 	return {
 		parse: [],
 		users: all.users,
-		roles: all.roles.filter(
-			(id) => setter.guild.roles.cache.get(id)?.mentionable === true,
-		),
+		roles: all.roles.filter((id) => setter.isMentionable(id)),
 	};
 }
 

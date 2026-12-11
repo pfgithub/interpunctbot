@@ -1,6 +1,5 @@
 // Slash command registrations for framework commands. SlashCommandManager.ts adds them to
-// the commands it syncs with Discord; a top-level command (with all its subcommands) is
-// either the framework's or the old code's, never both.
+// the commands it syncs with Discord.
 
 import * as d from "discord-api-types/v10";
 import type { Command } from "./command";

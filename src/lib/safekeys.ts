@@ -19,17 +19,13 @@ export function nullProto<T extends object>(init?: T): T {
 	return res;
 }
 
-function hasOwn(obj: object, key: PropertyKey): boolean {
-	return Object.prototype.hasOwnProperty.call(obj, key);
-}
-
 /** obj[key] if it's an own property, else undefined. */
 export function ownGet<T>(
 	obj: { [key: string]: T },
 	key: string,
 ): T | undefined {
 	// eslint-disable-next-line local/no-proto-key-lookup -- guarded by hasOwn
-	return hasOwn(obj, key) ? obj[key] : undefined;
+	return Object.hasOwn(obj, key) ? obj[key] : undefined;
 }
 
 const PROTOTYPE_KEYS = new Set([

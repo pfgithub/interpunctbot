@@ -1,6 +1,6 @@
 // The framework as the rest of the bot sees it: built once from the feature list and the
-// runtime (runtime.ts), asked by main.ts for text commands and by SlashCommandManager.ts
-// for interactions and slash registrations.
+// runtime (runtime.ts), asked by dispatcher.ts for text commands and hooks, by main.ts for
+// member hooks and by SlashCommandManager.ts for interactions and slash registrations.
 
 import type * as d from "discord-api-types/v10";
 import type { UsageResult } from "../../usage";
@@ -78,11 +78,6 @@ export class Framework {
 		);
 	}
 
-	/** Every text command name (aliases too). */
-	textCommandNames(): string[] {
-		return [...this.registry.text.keys()];
-	}
-
 	textCommand(name: string): Command | undefined {
 		return this.registry.text.get(name);
 	}
@@ -152,7 +147,7 @@ export class Framework {
 		);
 	}
 
-	/** A ctx for old code that calls into a feature (until its caller is ported). */
+	/** A ctx for code that runs outside a command in a guild: the hooks (and tests). */
 	backgroundCtx(guildId: string): BackgroundCtx {
 		return makeBackgroundCtx(this.runtime, guildId);
 	}

@@ -8,13 +8,20 @@ import type { Ctx, FetchedMessage, GuildLookup } from "./context";
 import { durationFromSlash, durationFromText } from "./duration";
 import { escapeLikeOldRouter } from "./message";
 import { roleDisplay } from "./requires";
+import { comparePositions } from "./roles";
 import { ownGet } from "../../lib/safekeys";
 
 /** Why an argument didn't parse: a docs page (text) and a short message (slash). */
 export class ArgError {
 	constructor(
+		/**
+		 * The docs page that explains the error (`/arg/…`), shown with the usage. A text that
+		 * isn't a page path is shown as it is, without an "Error Details" link (usageErrorText).
+		 */
 		readonly page: string,
+		/** the short reason (a "fancy" error style shows it instead of the usage) */
 		readonly message: string,
+		/** shown before the usage */
 		readonly details?: string,
 	) {}
 }
@@ -324,25 +331,12 @@ function roleOption(description: string) {
 	});
 }
 
-/**
- * Roles whose names are similar to `name`, highest first (as discord.js orders roles:
- * by position, then the older role), by fuse.js.
- */
+/** Roles whose names are similar to `name`, highest first (comparePositions), by fuse.js. */
 function similarRoles<R extends { id: string; name: string; position: number }>(
 	candidates: R[],
 	name: string,
 ): R[] {
-	const ordered = [...candidates].sort((a, b) =>
-		a.position !== b.position
-			? b.position - a.position
-			: a.id.length !== b.id.length
-				? a.id.length - b.id.length
-				: a.id < b.id
-					? -1
-					: a.id > b.id
-						? 1
-						: 0,
-	);
+	const ordered = [...candidates].sort((a, b) => comparePositions(b, a));
 	const fuse = new Fuse(ordered, {
 		shouldSort: false,
 		threshold: 0.2,
@@ -797,7 +791,7 @@ const MESSAGE_LINK_IDS = /[0-9]{5,}/g;
 
 /**
  * A message by its link (Copy Message Link), fetched when the command runs: a link to
- * another server, or to a channel or message the bot can't see, is an argument error
+ * another server, or to a channel or message the bot can't see, is an argument error.
  * In text it is one word.
  */
 function messageLink(opts: {
@@ -828,6 +822,8 @@ function messageLink(opts: {
 	return {
 		kind: "message",
 		description: opts.description,
+		// the link names its server and parse checks it (outside a server it never matches),
+		// so the commands that take one don't need to require a guild
 		inGuild: false,
 		option: stringOption(opts.description),
 		fromSlash: (value, _resolved, scope) =>

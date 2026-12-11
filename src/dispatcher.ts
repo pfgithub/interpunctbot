@@ -20,6 +20,7 @@ import Database from "./Database";
 import { unknownCommandFallbacks } from "./events/unknownCommand";
 import { reportError } from "./lib/report_error";
 import { logCommand, perr } from "./lib/errors";
+import { snowflakeTime } from "./lib/snowflake";
 import { log } from "./log";
 import {
 	countEvent,
@@ -60,10 +61,6 @@ function textRegistry(): TextRegistry<Incoming> {
  */
 const newest = new Map<string, { id: string; dispatching: number }>();
 
-function snowflakeTime(id: string): number {
-	return Number(BigInt(id) >> 22n) + 1420070400000;
-}
-
 function textMessageOf(raw: d.GatewayMessageCreateDispatchData): TextMessage {
 	return {
 		id: raw.id,
@@ -71,7 +68,7 @@ function textMessageOf(raw: d.GatewayMessageCreateDispatchData): TextMessage {
 		guildId: raw.guild_id,
 		authorId: raw.author.id,
 		roles: raw.member?.roles ?? [],
-		// discord.js's GuildMember.displayName
+		// Discord's display name: nickname, else global name, else username
 		displayName:
 			raw.member?.nick ?? raw.author.global_name ?? raw.author.username,
 		content: raw.content,

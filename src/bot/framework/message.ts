@@ -6,8 +6,8 @@
 //
 // Discord refuses two components with the same custom_id in one message, and boards repeat
 // buttons (inert cells, two buttons for one role), so each custom_id is sent with its
-// position in the message, `#<index>#…`, as fixID() does for the old code; dispatch strips
-// that prefix (stripPosition) before looking anything up.
+// position in the message, `#<index>#…`; dispatch strips that prefix (stripPosition)
+// before looking anything up.
 
 import * as d from "discord-api-types/v10";
 
@@ -193,7 +193,7 @@ type ModalField = {
 	maxLength?: number;
 };
 /**
- * A modal: the old kind with `fields` (action rows of text inputs: the submitted values,
+ * A modal: the legacy kind with `fields` (action rows of text inputs: the submitted values,
  * in field order, are appended to its message or route parts), or with `items`
  * (modal.ts: labelled inputs and text; text inputs are appended the same way, everything
  * is on ctx.input).

@@ -27,7 +27,8 @@ export function escapeMarkdown(text: string): string {
 		.replace(/^([#>+-]|\d+\.)/gm, "\\$1");
 }
 
-function mergePings(a: Pings, b: Pings): Pings {
+/** Whom either may ping. */
+export function mergePings(a: Pings, b: Pings): Pings {
 	if (b === NO_PINGS) return a;
 	if (a === NO_PINGS) return b;
 	return {

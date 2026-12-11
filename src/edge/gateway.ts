@@ -118,20 +118,11 @@ type GatewayBot = {
 	};
 };
 
-export type GatewayRelayStats = {
-	connections: number;
-	refusedSends: Map<string, number>;
-};
-
 export function createGatewayRelay(opts: GatewayRelayOptions): {
 	server: net.Server;
-	stats: GatewayRelayStats;
 } {
 	const log = opts.log ?? ((line) => logger.info(line));
-	const stats: GatewayRelayStats = {
-		connections: 0,
-		refusedSends: new Map(),
-	};
+	let connections = 0;
 	const rest = new REST({ api: opts.upstream }).setToken(opts.token);
 	const interactions = opts.interactions ?? new InteractionTracker();
 	const guilds = new GuildCounter();
@@ -160,8 +151,9 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 		setInterval(() => interactions.sweep(), 60_000).unref(),
 	];
 	let shardCount: Promise<number> | undefined;
-	const getShardCount = () =>
-		(shardCount ??= (async () => {
+	const getShardCount = (): Promise<number> => {
+		if (shardCount) return shardCount;
+		const asked = (async () => {
 			if (opts.totalShards) {
 				refreshSessionBudget();
 				return opts.totalShards;
@@ -169,7 +161,13 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 			const info = await fetchGatewayBot();
 			log(`edge: Discord recommends ${info.shards} shard(s)`);
 			return info.shards;
-		})());
+		})();
+		// a failed answer isn't kept: the next hello asks Discord again
+		asked.catch(() => {
+			if (shardCount === asked) shardCount = undefined;
+		});
+		return (shardCount = asked);
+	};
 	// one identify queue for every bot process (max_concurrency is per bot, not per connection)
 	let throttler: Promise<IIdentifyThrottler> | undefined;
 	const getThrottler = (manager: WebSocketManager) =>
@@ -185,17 +183,13 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 	const memberRequests = new Map<string, number[]>();
 
 	const refuse = (reason: string) => {
-		stats.refusedSends.set(
-			reason,
-			(stats.refusedSends.get(reason) ?? 0) + 1,
-		);
 		log("edge: refused gateway " + reason);
 		metrics.refused.inc({ reason: "gateway" });
 	};
 
 	const server = net.createServer((sock) => {
-		stats.connections++;
-		metrics.botConnections.set({}, stats.connections);
+		connections++;
+		metrics.botConnections.set({}, connections);
 		let manager: WebSocketManager | undefined;
 		let shardIds: number[] = [];
 		let intents = 0;
@@ -246,8 +240,8 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 		sock.on("error", () => sock.destroy());
 		sock.on("close", () => {
 			closed = true;
-			stats.connections--;
-			metrics.botConnections.set({}, stats.connections);
+			connections--;
+			metrics.botConnections.set({}, connections);
 			for (const id of shardIds) {
 				metrics.shardReady.set({ shard: String(id) }, 0);
 				guilds.forgetShard(id);
@@ -289,6 +283,8 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 					throw new Error("intents not allowed");
 				intents = msg.intents;
 				const count = await getShardCount();
+				// the process may have left while Discord answered; it must not claim shards then
+				if (closed) return;
 				const ids = [...Array(count).keys()].filter(
 					(id) => id % n === i,
 				);
@@ -453,5 +449,5 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 		for (const t of timers) clearInterval(t);
 		guilds.close();
 	});
-	return { server, stats };
+	return { server };
 }

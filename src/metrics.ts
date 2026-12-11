@@ -506,7 +506,7 @@ const timedLag = new Histogram(
 );
 const timedDb = new Gauge(
 	"interpunct_timed_events_db_pending",
-	"Uncompleted timed events in the database (all shards; exported by shard 0): `pending` all, `overdue` more than 5 minutes past their time.",
+	"Uncompleted timed events in the database (all processes; exported by process 0): `pending` all, `overdue` more than 5 minutes past their time.",
 	["state"],
 );
 

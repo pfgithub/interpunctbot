@@ -52,7 +52,7 @@ export function discordErrorCode(e: unknown): number | undefined {
 }
 
 /** Discord errors that are expected in timed events and not worth reporting. */
-export const EXPECTED_DISCORD_CODES: ReadonlySet<number> = new Set([
+const EXPECTED_DISCORD_CODES: ReadonlySet<number> = new Set([
 	10003, // Unknown Channel: the channel was deleted
 	10008, // Unknown Message: the message is already gone
 	10013, // Unknown User: a reminder for a deleted account

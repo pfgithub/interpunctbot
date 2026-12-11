@@ -12,7 +12,7 @@
 // a message it posted as a legacy one.
 
 import * as d from "discord-api-types/v10";
-import { Text, toText } from "./markup";
+import { mergePings, Text, toText } from "./markup";
 import {
 	resolveAction,
 	wireAttachments,
@@ -172,22 +172,10 @@ export function prefixLayout(l: Layout, prefix: Text): Layout {
 			layout: [
 				{
 					type: "text",
-					text: new Text(prefix.markdown + first.text.markdown, {
-						users: [
-							...new Set([
-								...prefix.pings.users,
-								...first.text.pings.users,
-							]),
-						],
-						roles: [
-							...new Set([
-								...prefix.pings.roles,
-								...first.text.pings.roles,
-							]),
-						],
-						everyone:
-							prefix.pings.everyone || first.text.pings.everyone,
-					}),
+					text: new Text(
+						prefix.markdown + first.text.markdown,
+						mergePings(prefix.pings, first.text.pings),
+					),
 				},
 				...rest,
 			],

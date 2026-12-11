@@ -19,7 +19,7 @@ export async function autobanOnJoin(
 		name.toLowerCase().includes(screen.toLowerCase()),
 	);
 	if (nameParts.length === 0) return;
-	// discord.js's member.bannable, from our own guild state
+	// the bot may ban them: it outranks them and has Ban Members
 	const botRoles = guildState.botRoles(guildId);
 	const botId = guildState.botUserId;
 	const botPerms =

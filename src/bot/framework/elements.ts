@@ -84,7 +84,8 @@ export type Element<S, M> = ElementDef<S, M> & {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the registry holds elements of every state type
 export type AnyElement = Element<any, any>;
 
-const PREFIX = "E";
+/** The custom_id prefix of every element's buttons; no route may take it (feature.ts). */
+export const ELEMENT_PREFIX = "E";
 const KIND = /^\w{1,20}$/;
 
 export function element<S, M>(def: ElementDef<S, M>): Element<S, M> {
@@ -127,7 +128,7 @@ function customId<M>(el: ElementDef<unknown, M>, at: At, msg: M): string {
 				`element ${el.kind}: "${p}" can't be in a custom_id`,
 			);
 	return [
-		PREFIX,
+		ELEMENT_PREFIX,
 		el.kind,
 		at.id.toString(36),
 		at.stage,
@@ -151,7 +152,7 @@ export function parseCustomId(
 ): { kind: string; id: number; stage: number; parts: string[] } | undefined {
 	const [prefix, kind, id, stage, msg, ...extra] = value.split("|");
 	if (
-		prefix !== PREFIX ||
+		prefix !== ELEMENT_PREFIX ||
 		kind === undefined ||
 		id === undefined ||
 		stage === undefined ||

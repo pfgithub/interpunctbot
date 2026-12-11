@@ -5,6 +5,8 @@
 
 import { core, guildState } from "./bot/connection";
 import { ilt, logCommand, production } from "./lib/errors";
+import { discordErrorCode } from "./lib/report_error";
+import { snowflakeTime } from "./lib/snowflake";
 import { globalConfig } from "./config";
 import { isDeepStrictEqual } from "node:util";
 import * as d from "discord-api-types/v10";
@@ -68,20 +70,12 @@ type InitialResponse = {
 const AUTO_DEFER_AFTER_RECEIVED_MS = 2000;
 const AUTO_DEFER_AFTER_CREATED_MS = 2500;
 
-function snowflakeTime(id: string): number {
-	return Number(BigInt(id) >> 22n) + 1420070400000;
-}
 function isEphemeralResponse(value: InteractionResponse): boolean {
 	const data =
 		"data" in value
 			? (value.data as { flags?: number } | undefined)
 			: undefined;
 	return ((data?.flags ?? 0) & d.MessageFlags.Ephemeral) !== 0;
-}
-function errorCode(e: unknown): unknown {
-	return e != null && typeof e === "object" && "code" in e
-		? e.code
-		: undefined;
 }
 
 /**
@@ -137,7 +131,7 @@ class InteractionHelper {
 					await core.rest.post(route, { body: value, files });
 					return true;
 				} catch (e) {
-					if (errorCode(e) === 40060) return true; // someone (a REST retry) already did
+					if (discordErrorCode(e) === 40060) return true; // someone (a REST retry) already did
 					await ilt(
 						Promise.reject(e as Error),
 						"interaction sendraw",
@@ -336,7 +330,7 @@ class InteractionHelper {
 			type: d.InteractionResponseType.ChannelMessageWithSource,
 			data: {
 				content: message,
-				flags: 1 << 6,
+				flags: d.MessageFlags.Ephemeral,
 				allowed_mentions: { parse: [] },
 			},
 		});
@@ -490,17 +484,17 @@ setRegisteredSlashCommands(registeredSlashCommands);
 if (Object.entries(globalSlashCommands).length > 100)
 	throw new Error("Max 100 slash commands");
 
-// one process syncs the global commands: the one with shard 0
-function firstShard() {
-	return isFirstProcess();
-}
-
+/**
+ * Whether this process syncs the (global) slash commands: in production the first bot
+ * process; in development only when the config sets `slashCommandServer`, which turns the
+ * sync on and names no server any more.
+ */
 function shouldUpdateCommandsHere() {
-	if (production) return firstShard();
-	return !!devCommandGuild;
+	if (production) return isFirstProcess();
+	return !!syncInDevelopment;
 }
 
-const devCommandGuild = globalConfig.slashCommandServer;
+const syncInDevelopment = globalConfig.slashCommandServer;
 /** The application whose commands these are: READY's, so only after a shard is ready. */
 function appId(): string {
 	const id = guildState.applicationId;
@@ -511,7 +505,6 @@ function appId(): string {
 async function getCommands(): Promise<d.APIApplicationCommand[]> {
 	if (!shouldUpdateCommandsHere())
 		throw new Error("Not supposed to update commands here");
-	// always global commands (a per-guild dev command set used to live here)
 	const res = await core.rest.get(Routes.applicationCommands(appId()));
 	return res as d.APIApplicationCommand[];
 }
@@ -584,27 +577,18 @@ function compareCommands(
 }
 
 export async function start(): Promise<void> {
-	// get list of global slash commands
-	// update to match
-
 	core.on(d.GatewayDispatchEvents.InteractionCreate, ({ data }) =>
 		onInteraction(data),
 	);
 
-	// NOTE that this only has to be done on shard 0
 	if (!shouldUpdateCommandsHere()) {
-		log.info("Not updating slash commands on this shard/config");
+		log.info("Not updating slash commands in this process/config");
 		return;
 	}
 
-	// https://discord.com/developers/docs/interactions/application-commands#bulk-overwrite-global-application-commands
-	// we can just use this now
-	// > Commands that do not already exist will count toward daily application command create limits
-
+	// Compare the registered global commands with ours and send only the ones that differ
+	// (removed, changed or new), one call each.
 	const currentSlashCommands = await getCommands();
-
-	// console.log("Current slash commands: ",currentSlashCommands);
-	// update slash commands to match global slash commands
 
 	for (const remote of currentSlashCommands) {
 		// eslint-disable-next-line local/no-proto-key-lookup -- names come from Discord: the commands we registered

@@ -13,6 +13,7 @@
 //   INTERPUNCT_EDGE_METRICS_PORT Prometheus metrics on 127.0.0.1:<port> (./metrics.ts); off without
 //   INTERPUNCT_TOTAL_SHARDS      shard count (default: Discord's recommendation, GET /gateway/bot)
 //   INTERPUNCT_EDGE_MENTION_CAP  pinging messages per channel per hour (default 60)
+//   INTERPUNCT_EDGE_DEBUG        log every forwarded REST call's status and route (./rest-proxy.ts)
 //
 // Keep this process small: no bot code, no user-input parsing beyond JSON from the bot.
 

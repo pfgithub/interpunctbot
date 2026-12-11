@@ -93,7 +93,9 @@ const start = (index: number) => {
 		if (live.get(index) === child) live.delete(index);
 		if (stopping) return;
 		log.error("bot process exited", { process: index, code });
-		setTimeout(() => start(index), 5000);
+		setTimeout(() => {
+			if (!stopping) start(index);
+		}, 5000);
 	});
 };
 for (let i = 0; i < count; i++) start(i);

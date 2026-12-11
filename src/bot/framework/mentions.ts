@@ -29,17 +29,10 @@ export function hasMentionEveryone(ctx: Ctx): boolean {
 export function setterMentions(ctx: Ctx, text: string): AllowedMentions {
 	const guildId = ctx.guild?.id;
 	return mentionsSetterCanSend(text, {
-		permissions: { has: () => hasMentionEveryone(ctx) },
-		guild: {
-			roles: {
-				cache: {
-					get: (id) =>
-						guildId === undefined
-							? undefined
-							: ctx.guilds.role(guildId, id),
-				},
-			},
-		},
+		mentionEveryone: hasMentionEveryone(ctx),
+		isMentionable: (id) =>
+			guildId !== undefined &&
+			ctx.guilds.role(guildId, id)?.mentionable === true,
 	});
 }
 

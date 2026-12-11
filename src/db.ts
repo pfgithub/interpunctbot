@@ -26,7 +26,7 @@ function knexConfig(): KnexT.Config | undefined {
 				database: process.env.INTERPUNCT_PG_DATABASE ?? "interpunct",
 				user: process.env.INTERPUNCT_PG_USER ?? os.userInfo().username,
 			},
-			// one pool per shard process: 10 shards × 5 stays well under max_connections
+			// one pool per bot process: 10 processes × 5 stays well under max_connections
 			pool: { min: 0, max: 5 },
 		};
 	}

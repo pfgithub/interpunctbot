@@ -5,10 +5,11 @@ export let serverStartTime = 0;
 
 export const production = process.env.NODE_ENV === "production";
 
+/** An error with a random code, which a user can quote and the logs can be searched for. */
 export type ErrorWithID = Error & { errorCode: string };
 
-export function wrapErrorAddID(error: Error): ErrorWithID {
-	if (typeof error !== "object")
+function wrapErrorAddID(error: Error): ErrorWithID {
+	if (error == null || typeof error !== "object")
 		error = new Error("primitive error: " + String(error));
 	(error as ErrorWithID).errorCode = Math.floor(
 		Math.random() * 1000000000000000,
@@ -16,8 +17,12 @@ export function wrapErrorAddID(error: Error): ErrorWithID {
 	return error as ErrorWithID;
 }
 
+/**
+ * Awaits `v` and returns its result or its error (with an id) instead of throwing. With a
+ * `reason` (a code-defined description like "activity update"), an error is also reported.
+ */
 export async function ilt<T>(
-	v: Promise<T> /*, reason: string (added to error message)*/,
+	v: Promise<T>,
 	reason: string | false,
 ): Promise<
 	{ error: ErrorWithID; result: undefined } | { error: undefined; result: T }
@@ -28,17 +33,15 @@ export async function ilt<T>(
 	} catch (error) {
 		const ewid = wrapErrorAddID(error as Error);
 		if (typeof reason === "string") {
-			void reportILTFailure(ewid, new Error(reason));
+			reportILTFailure(ewid, reason);
 		}
 		return { error: ewid, result: undefined };
 	}
 	return { result, error: undefined };
 }
 
-export function perr(
-	v: Promise<unknown> /*, reason: string (added to error message)*/,
-	reason: string | false,
-): void {
+/** Runs `v` in the background: as ilt, without waiting for it. */
+export function perr(v: Promise<unknown>, reason: string | false): void {
 	void ilt(v, reason);
 }
 
@@ -61,12 +64,8 @@ export function logCommand(
 	);
 }
 
-export async function reportILTFailure(
-	message: ErrorWithID,
-	reason: Error,
-): Promise<void> {
-	// `reason` is a code-defined description like "running command help".
-	reportError("0", "ilt", message, { route: reason.message });
+function reportILTFailure(error: ErrorWithID, reason: string): void {
+	reportError("0", "ilt", error, { route: reason });
 }
 
 /** Records when the bot became ready (the uptime in `ip!stats`). */
