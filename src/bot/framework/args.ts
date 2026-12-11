@@ -266,8 +266,15 @@ function number(opts: { description: string; integer?: true }): Arg<number> {
 	};
 }
 
-/** A duration in milliseconds ("1h 30min"); suggests completions on slash. */
-function duration(opts: { description: string }): Arg<number> {
+/**
+ * A duration in milliseconds ("1h 30min"); suggests completions on slash unless
+ * `autocomplete: false` (a slash option registered without them).
+ */
+function duration(opts: {
+	description: string;
+	autocomplete?: false;
+}): Arg<number> {
+	const suggest = opts.autocomplete !== false;
 	return {
 		kind: "duration",
 		description: opts.description,
@@ -276,7 +283,7 @@ function duration(opts: { description: string }): Arg<number> {
 			type: d.ApplicationCommandOptionType.String,
 			description: opts.description,
 			required: true,
-			autocomplete: true,
+			autocomplete: suggest,
 		}),
 		fromSlash(value) {
 			const r = durationFromSlash(slashString(value) ?? "");
@@ -294,11 +301,13 @@ function duration(opts: { description: string }): Arg<number> {
 				return new ArgError("/arg/duration/" + r.error, r.error);
 			return { value: r.ms, rest: r.rest };
 		},
-		autocomplete: (typed) =>
-			durationFromSlash(typed).suggestions.map((s) => ({
-				name: s,
-				value: s,
-			})),
+		autocomplete: suggest
+			? (typed) =>
+					durationFromSlash(typed).suggestions.map((s) => ({
+						name: s,
+						value: s,
+					}))
+			: undefined,
 	};
 }
 

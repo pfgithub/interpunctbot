@@ -128,6 +128,16 @@ describe("text arguments", () => {
 		);
 	});
 
+	it("duration: autocomplete: false registers the option without suggestions", () => {
+		const quiet = arg.duration({ description: "d", autocomplete: false });
+		expect(quiet.option()).toMatchObject({ autocomplete: false });
+		expect(quiet.autocomplete).toBeUndefined();
+		expect(text(quiet, "5s rest")).toEqual({ value: 5000, rest: "rest" });
+		expect(arg.duration({ description: "d" }).option()).toMatchObject({
+			autocomplete: true,
+		});
+	});
+
 	it("refine: parses the inner argument's value further, on both surfaces", () => {
 		const leadingNumber = arg.refine(arg.word({ description: "" }), {
 			parse: (w) => (/^[0-9]+/.exec(w) ? parseInt(w, 10) : undefined),
