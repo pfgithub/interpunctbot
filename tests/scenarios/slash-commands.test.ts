@@ -768,7 +768,7 @@ describe("slash commands", () => {
 				Server ID: \`<guild:test guild>\` (shard id 0)
 
 				Support server:
-				If you need help with the bot, you can ask on the support server: <https://discord.gg/HVWCeXc>",
+				If you need help with the bot, you can ask on the support server: <https://interpunct.info/support>",
 				  },
 				  "kind": "callback",
 				  "type": 4,
@@ -792,7 +792,7 @@ describe("slash commands", () => {
 				Diagnostics for autodelete are not implemented yet. If you are having trouble with autodelete, you can ask for help on the support server
 
 				Support server:
-				If you need help with the bot, you can ask on the support server: <https://discord.gg/HVWCeXc>"
+				If you need help with the bot, you can ask on the support server: <https://interpunct.info/support>"
 			`);
 		});
 	});

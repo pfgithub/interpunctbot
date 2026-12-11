@@ -197,7 +197,7 @@ describe("autodelete (text)", () => {
 				"<@<user:owner>>, <:error:<id>> This server has reached its autodelete limit (1).
 				> List autodelete rules with /autodelete list and remove any you aren't using with /autodelete remove
 				> If you really need more, ask on the support server and include your server id which is \`<guild:test guild>\`
-				> <https://discord.gg/fYFZCaG25k>"
+				> <https://interpunct.info/support>"
 			`);
 			expect(await storedRules(s.guild.id)).toHaveLength(1);
 		});

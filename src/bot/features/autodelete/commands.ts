@@ -75,11 +75,11 @@ async function add(
 					? `This server has reached its autodelete limit (${added.limit}).\n` +
 							"> List autodelete rules with /autodelete list and remove any you aren't using with /autodelete remove\n" +
 							`> If you really need more, ask on the support server and include your server id which is \`${guildId}\`\n` +
-							"> <https://discord.gg/fYFZCaG25k>"
+							"> <https://interpunct.info/support>"
 					: `This server has reached its autodelete limit (${added.limit}).\n` +
 							"> To increase this limit, ask on the support server\n" +
 							`> Make sure to include your server id which is \`${guildId}\`\n` +
-							"> https://discord.gg/fYFZCaG25k",
+							"> https://interpunct.info/support",
 			),
 		);
 	return reply(

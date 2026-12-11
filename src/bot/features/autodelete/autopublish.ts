@@ -46,7 +46,7 @@ Manage Server (or the bot manager role) and Manage Messages. {Interpunct} needs 
 					`This server has reached its autodelete limit (${added.limit}).\n` +
 						"> To increase this limit, ask on the support server\n" +
 						`> Make sure to include your server id which is \`${guildId}\`\n` +
-						"> https://discord.gg/fYFZCaG25k",
+						"> https://interpunct.info/support",
 				),
 			);
 		return reply(
