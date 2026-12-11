@@ -2,6 +2,12 @@
 
 exports[`fun commands: pins > argument errors 1`] = `
 {
+  "accept all now": [
+    "<@<user:member>>, <:error:<id>> Usage: \`ip!accept all\`
+You made the right choice!
+> Command Help: <https://interpunct.info/help/fun/accept-all>
+> Error Details: <https://interpunct.info/help/fun/accept-all>",
+  ],
   "award": [
     "<@<user:member>>, <:error:<id>> Usage: \`ip!award <@who> <award text...>\`
 This command requires a user. Mention a user by typing @ and selecting the user, or use the user\\'s ID.
@@ -29,6 +35,12 @@ More info\\: - Word Arg: \`ip!help /arg/word\` — Using Word in Commands
 > Command Help: <https://interpunct.info/help/fun/color>
 > Error Details: <https://interpunct.info/arg/word/not-found>",
   ],
+  "cube x": [
+    "<@<user:member>>, <:error:<id>> Usage: \`ip!cube\`
+cube
+> Command Help: <https://interpunct.info/help/fun/cube>
+> Error Details: <https://interpunct.info/help/fun/cube>",
+  ],
   "members nosuchrole": [
     "<@<user:member>>, <:error:<id>> Usage: \`ip!members [@​role]\`
 This command requires a role. Give a role by @mentioning it or by giving the role ID.
@@ -40,6 +52,12 @@ More info\\: - Role Arg: \`ip!help /arg/role\` — Using Roles in Commands
   "minesweeper huge": [
     "<@<user:member>>, <:error:<id>> Usage: \`ip!minesweeper [optional easy|medium|hard|veryhard|epic|ultra = medium] [optional numbers|customemojis|emojis = customemojis] [optional WIDTHxHEIGHT = 10x10] [optional difficulty% = 15%]\`
 > More Info: <https://interpunct.info/minesweeper>",
+  ],
+  "ping now": [
+    "<@<user:member>>, <:error:<id>> Usage: \`ip!ping\`
+Play a game of ping pong against <@<user:bot>>.
+> Command Help: <https://interpunct.info/help/fun/ping>
+> Error Details: <https://interpunct.info/help/fun/ping>",
   ],
   "play": [
     "<@<user:member>>, <:error:<id>> Usage: \`ip!play <song>\` (<https://interpunct.info/help/fun/play>)",
@@ -62,6 +80,12 @@ More info\\: - Duration Arg: \`ip!help /arg/duration\` — Using Durations in Co
   ],
   "small": [
     "<@<user:member>>,  ",
+  ],
+  "stats now": [
+    "<@<user:member>>, <:error:<id>> Usage: \`ip!stats\`
+displays various statistics about the bot
+> Command Help: <https://interpunct.info/help/fun/stats>
+> Error Details: <https://interpunct.info/help/fun/stats>",
   ],
   "time ET": [
     "<@<user:member>>, <:error:<id>> timezones are not implemented yet :(",

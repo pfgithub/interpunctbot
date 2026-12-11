@@ -169,6 +169,11 @@ describe("fun commands: pins", () => {
 			"remindme",
 			"remindme soon x",
 			"time ET",
+			// words after a command that takes none
+			"ping now",
+			"cube x",
+			"stats now",
+			"accept all now",
 		])
 			replies[t.discord.redact(cmd)] = await run(
 				s.general,
