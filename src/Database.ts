@@ -267,7 +267,6 @@ class Database {
 			});
 			loading.set(this.guild, (pending = load));
 		}
-		//eslint-disable-next-line require-atomic-updates
 		this._data = await pending;
 		return this._data;
 	}
@@ -303,7 +302,6 @@ class Database {
 		const data = await this.getOrLoadData();
 		if (shouldCache[name]) {
 			// two concurrent reads both write the same value here
-			//eslint-disable-next-line require-atomic-updates
 			this.cached[name] = data[name];
 		}
 		return data[name];
