@@ -267,10 +267,38 @@ describe("data deletion when the bot leaves a server", () => {
 		expect(await pending(a.guild.id)).toBe(0);
 	}, 30_000);
 
-	it("KNOWN BUG: a removal during a gateway gap that ends in a fresh READY is never recorded", async () => {
+	it("a removal during a gateway gap that ends in a fresh READY is recorded and deleted", async () => {
+		const a = await seed();
+		const from = t.bot.output().length;
+		// Discord sends no GUILD_DELETE for it: the shard's new READY just lacks the guild
+		t.discord.botRemovedDuringGap(a.guild);
+		await t.bot.waitForOutput(
+			new RegExp(
+				`\\[guild\\] left, data deletion scheduled guild=${a.guild.id}`,
+			),
+			15_000,
+			from,
+		);
+		await t.bot.waitForOutput(
+			new RegExp(`\\[guild\\] deleted data guild=${a.guild.id}`),
+			15_000,
+			from,
+		);
+		expect(await counts(a.guild.id, a.member.id)).toEqual({
+			guilds: 0,
+			serverPanels: 0,
+			personalPanels: 1,
+			timedEvents: 0,
+			errorReports: 0,
+		});
+		expect(await pending(a.guild.id)).toBe(0);
+	}, 30_000);
+
+	it("a guild unavailable across a gateway gap is still a member", async () => {
 		const a = await seed();
 		const from = t.discord.identifies.length;
-		t.discord.botRemovedDuringGap(a.guild);
+		t.discord.guildOutage(a.guild);
+		t.discord.dropGateway();
 		await vi.waitFor(
 			() => expect(t.discord.identifies.length).toBeGreaterThan(from),
 			{ timeout: 15_000 },
@@ -278,6 +306,9 @@ describe("data deletion when the bot leaves a server", () => {
 		await sleep(DELAY_MS * 1.5);
 		expect(await counts(a.guild.id, a.member.id)).toEqual(ALL);
 		expect(await pending(a.guild.id)).toBe(0);
+		expect(t.bot.output()).not.toContain(
+			`left, data deletion scheduled guild=${a.guild.id}`,
+		);
 	}, 30_000);
 
 	it("a Discord outage (guild unavailable) deletes nothing", async () => {

@@ -12,8 +12,8 @@ function fakeCore() {
 			handlers.set(event, [...(handlers.get(event) ?? []), fn]);
 		},
 	};
-	const emit = (event: string, data: unknown) => {
-		for (const fn of handlers.get(event) ?? []) fn({ data, shardId: 0 });
+	const emit = (event: string, data: unknown, shardId = 0) => {
+		for (const fn of handlers.get(event) ?? []) fn({ data, shardId });
 	};
 	return { core: core as unknown as Core, emit };
 }
@@ -267,14 +267,44 @@ describe("GuildState joins and removals", () => {
 		expect(state.has("2")).toBe(false);
 	});
 
-	it("KNOWN BUG: a guild missing from a fresh READY is dropped without a removal", () => {
-		const { state, events, ready, create } = withEvents();
-		ready(["1", "2"]);
+	it("a guild missing from a fresh READY is a removal; an unavailable one in READY isn't", () => {
+		const { state, emit, events, ready, create } = withEvents();
+		ready(["1", "2", "3"]);
 		create("1");
 		create("2");
-		// a new session (re-identify): guild 2 removed the bot meanwhile
-		ready(["1"]);
-		expect(events).toEqual([]);
+		create("3");
+		emit("GUILD_DELETE", { id: "3", unavailable: true });
+		// a new session (re-identify): guild 2 removed the bot meanwhile; guild 3 is still
+		// unavailable, and listed
+		ready(["1", "3"]);
+		expect(events).toEqual(["left 2"]);
 		expect(state.has("2")).toBe(false);
+		expect(state.has("3")).toBe(true);
+		// the GUILD_CREATEs after it aren't joins
+		create("1");
+		create("3");
+		expect(events).toEqual(["left 2"]);
+	});
+
+	it("a fresh READY on one shard leaves the other shard's guilds alone", () => {
+		const { core, emit } = fakeCore();
+		const state = new GuildState(core);
+		const left: string[] = [];
+		state.events = { joined: () => {}, left: (id) => left.push(id) };
+		const ready = (shard: number, ids: string[]) =>
+			emit(
+				"READY",
+				{
+					user: { id: "100" },
+					application: { id: "100" },
+					guilds: ids.map((id) => ({ id, unavailable: true })),
+				},
+				shard,
+			);
+		ready(0, ["1"]);
+		ready(1, ["2"]);
+		ready(0, []);
+		expect(left).toEqual(["1"]);
+		expect(state.shardOf("2")).toBe(1);
 	});
 });

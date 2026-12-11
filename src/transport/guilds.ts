@@ -2,7 +2,8 @@
 // @discordjs/core (./core.ts); the bot's only cache of Discord's guilds:
 //   - which guilds each shard has and whether they're available (READY / GUILD_CREATE /
 //     GUILD_DELETE): a join is a GUILD_CREATE for a guild its shard didn't have, not the
-//     GUILD_CREATEs after READY or a guild back from an outage;
+//     GUILD_CREATEs after READY or a guild back from an outage; a removal is a GUILD_DELETE
+//     without `unavailable`, or a guild the shard had that a fresh READY lacks;
 //   - per guild: its name, the owner, the system channel, the member count (GUILD_CREATE's,
 //     then counted on joins and leaves), the roles (name, permissions, position,
 //     mentionable), the bot's own roles and the ids of its custom emojis; per channel: its
@@ -21,7 +22,10 @@ import type { Core } from "./core";
 export type GuildEvents = {
 	/** The bot was added to a guild (a GUILD_CREATE for a guild its shard didn't have). */
 	joined(guildId: string, memberCount: number | undefined): void;
-	/** The bot was removed from a guild (GUILD_DELETE without `unavailable`). */
+	/**
+	 * The bot was removed from a guild: GUILD_DELETE without `unavailable`, or a guild its
+	 * shard had that a fresh READY lacks.
+	 */
 	left(guildId: string): void;
 };
 
@@ -134,11 +138,19 @@ export class GuildState {
 		core.on(E.Ready, ({ data, shardId }) => {
 			this.botId = data.user.id;
 			this.appId = data.application.id;
-			// a fresh session: this shard's guilds are exactly READY's
+			// a fresh session: this shard's guilds are exactly READY's. One the shard had that
+			// READY lacks removed the bot while the old session couldn't see it (Discord sends no
+			// GUILD_DELETE for that): a removal. READY lists unavailable guilds too.
+			const listed = new Set(data.guilds.map((g) => g.id));
+			const gone: string[] = [];
 			for (const [id, g] of this.guilds)
-				if (g.shard === shardId) this.forget(id);
+				if (g.shard === shardId) {
+					this.forget(id);
+					if (!listed.has(id)) gone.push(id);
+				}
 			for (const g of data.guilds)
 				this.guilds.set(g.id, this.emptyGuild(shardId, false));
+			for (const id of gone) this.events.left(id);
 		});
 		core.on(E.GuildCreate, ({ data, shardId }) => {
 			if ((data as { unavailable?: boolean }).unavailable) return;
