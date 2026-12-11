@@ -38,16 +38,24 @@ describe("canManageRole", () => {
 		expect(can("10", "runner", { roles: ["11"] })).toBe(true);
 	});
 
-	it("the role must be at or below the runner's highest role", () => {
-		expect(can("11", "runner", { roles: ["11"] })).toBe(true);
+	it("the role must be below the runner's highest role", () => {
 		// same position: the older role (lower id) is higher
 		expect(can("12", "runner", { roles: ["11"] })).toBe(true);
 		expect(can("14", "runner", { roles: ["11"] })).toBe("position");
 	});
 
-	it("Administrator and the owner may give any role", () => {
-		expect(can("14", "runner", { roles: ["13"] })).toBe(true);
+	it("KNOWN BUG: the runner's own highest role counts as below it", () => {
+		// Discord only lets a member give roles strictly below their highest role
+		expect(can("11", "runner", { roles: ["11"] })).toBe(true);
+	});
+
+	it("the owner may give any role", () => {
 		expect(can("16", "runner", { userId: "9" })).toBe(true);
+	});
+
+	it("KNOWN BUG: Administrator may give roles above their highest role", () => {
+		// Discord keeps the role order for Administrator too (only the owner is exempt)
+		expect(can("14", "runner", { roles: ["13"] })).toBe(true);
 	});
 
 	it("a role the guild doesn't have can't be given", () => {
