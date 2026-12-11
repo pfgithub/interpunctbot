@@ -449,8 +449,8 @@ export class GuildState {
 
 	/**
 	 * Whether the bot outranks a member with these roles (may kick, ban or rename them, given
-	 * the permission): not the owner, not the bot, and the bot's highest role is above theirs (ties go to the
-	 * lower id, as Discord sorts them).
+	 * the permission): not the owner, not the bot, and the bot's highest role is above theirs
+	 * (ties go to the lower id, as Discord sorts them).
 	 */
 	botOutranks(
 		guildId: string,
