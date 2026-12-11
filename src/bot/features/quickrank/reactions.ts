@@ -41,7 +41,33 @@ export async function onRankReaction(
 	const guildId = ctx.guild.id;
 	const key = `${guildId}|${reaction.message_id}|${reaction.user_id}`;
 	if (waiting.has(key)) return false;
+	// taken before the first await: a second rank emoji added at once must not start a
+	// second ranking (two PATCHes of the member's roles, the second without the first's)
+	waiting.add(key);
+	let collecting = false;
+	try {
+		collecting = await startRanking(reaction, ctx, {
+			emojiId,
+			ranker,
+			key,
+		});
+		return collecting;
+	} finally {
+		if (!collecting) waiting.delete(key);
+	}
+}
 
+/** Waits for the ranker's ✅ if they may rank with this emoji; whether it does. */
+async function startRanking(
+	reaction: d.GatewayMessageReactionAddDispatchData,
+	ctx: ReactionCtx,
+	{
+		emojiId,
+		ranker,
+		key,
+	}: { emojiId: string; ranker: d.APIGuildMember; key: string },
+): Promise<boolean> {
+	const guildId = ctx.guild.id;
 	const config = await quickrankConfig(guildId);
 	const isManager = isQuickrankManager(config, ranker.roles);
 	const perms = ctx.guilds.guildPermissions(
@@ -58,7 +84,6 @@ export async function onRankReaction(
 	const target = await targetOf(reaction, ctx);
 	if (!target) return false;
 
-	waiting.add(key);
 	const roleIds = [first.role];
 	let confirmed = false;
 	const collector = ctx.collect.reactions(reaction.message_id, {

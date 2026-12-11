@@ -1286,5 +1286,38 @@ describe("quickrank / rank", () => {
 			);
 			expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10", "SUB-15"]);
 		});
+
+		it("two rank emojis at once start one ranking", async () => {
+			const s = setup();
+			deliver(s);
+			const e10 = await withEmoji(s, s.sub10);
+			const e15 = await withEmoji(s, s.sub15);
+			const target = t.discord.userSends(s.channel, s.member, "my run");
+			const start = t.discord.mark();
+			// the second comes before the bot has added its ✅
+			t.discord.userReacts(target, s.owner, e10);
+			t.discord.userReacts(target, s.owner, e15);
+			await t.discord.waitForCall((c) => c.route === PUT_MY_REACTION, {
+				after: start,
+			});
+			await new Promise((r) => setTimeout(r, 200));
+			t.discord.userReacts(target, s.owner, "✅");
+			const answer = await t.discord.waitForBotMessage(s.channel, {
+				after: start,
+			});
+			await new Promise((r) => setTimeout(r, 500));
+			expect(
+				t.discord.callsSince(start, (c) => c.route === PATCH_MEMBER),
+			).toHaveLength(1);
+			expect(
+				t.discord.callsSince(
+					start,
+					(c) => c.route === "POST /channels/:channel_id/messages",
+				),
+			).toHaveLength(1);
+			// whatever it announced is what the member has
+			expect(t.discord.redact(answer.body.content)).toContain("SUB-10");
+			expect(rolesOf(s.guild, s.member)).toContain("SUB-10");
+		});
 	});
 });
