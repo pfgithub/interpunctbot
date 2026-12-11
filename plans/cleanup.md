@@ -109,3 +109,4 @@ C0 (the mechanical split of shared files, `plans/framework.md` 3.2) runs after A
 - KNOWN BUG tests from A4, each a small fix for the group that owns the code: `1mo`/`1y` durations print as "1 month, 10 hours, 29 minutes" / "1 year, 5 hours, 49 minutes"; just under 11 months prints "-1 weeks"; a speedrun time under 1 s prints "500s"; several fuzzy role matches also show the "exact same name" docs text (A4).
 - `tests/scenarios/data-deletion.test.ts` is timing-sensitive (failed once under CPU load) (A4).
 - `tests/scenarios/edge-shards.test.ts` "ip!stats counts every bot process's servers" is flaky (failed once on CI, `main` c310856; passed before and after).
+- `tests/scenarios/button-games.test.ts` "battleship … place the carrier" is flaky on Postgres (failed once on CI, `main` fb93f3d; passed on rerun): the first cell reads `false`, likely a click racing the board write.
