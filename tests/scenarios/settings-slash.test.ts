@@ -43,7 +43,7 @@ describe("/set", () => {
 	}
 	async function column(s: S, name: string): Promise<unknown> {
 		const rows = await t.bot.query<Record<string, unknown>>(
-			`select ${name} as v from guilds where id = ?`,
+			`select "${name}" as v from guilds where id = ?`,
 			[s.guild.id],
 		);
 		return rows[0]?.v;

@@ -210,7 +210,7 @@ describe("settings", () => {
 			await cmd(s, s.owner, `ip!set managebotrole <@&${a.id}>`);
 			await cmd(s, s.owner, "ip!set managebotrole second");
 			const [row] = await t.bot.query<{ managebotrole: string }>(
-				"select managebotrole from guilds where id = ?",
+				`select "managebotrole" from guilds where id = ?`,
 				[s.guild.id],
 			);
 			expect(dbJson(row.managebotrole)).toEqual({ role: b.id });
@@ -338,7 +338,7 @@ describe("settings", () => {
 				replies.push(await cmd(s, s.owner, `ip!set showerrors ${v}`));
 				const [row] = await t.bot.query<{
 					failedPrecheckMessages: string;
-				}>("select failedPrecheckMessages from guilds where id = ?", [
+				}>(`select "failedPrecheckMessages" from guilds where id = ?`, [
 					s.guild.id,
 				]);
 				stored.push(row.failedPrecheckMessages);
@@ -441,7 +441,7 @@ describe("settings", () => {
 				);
 				const [row] = await t.bot.query<{
 					unknownCommandMessages: string;
-				}>("select unknownCommandMessages from guilds where id = ?", [
+				}>(`select "unknownCommandMessages" from guilds where id = ?`, [
 					s.guild.id,
 				]);
 				stored.push(row.unknownCommandMessages);
@@ -625,7 +625,7 @@ describe("settings", () => {
 				(new) - twitch.tv"
 			`);
 			const [row] = await t.bot.query<{ nameScreening2: string }>(
-				"select nameScreening2 from guilds where id = ?",
+				`select "nameScreening2" from guilds where id = ?`,
 				[s.guild.id],
 			);
 			expect(dbJson(row.nameScreening2)).toEqual([
@@ -766,7 +766,7 @@ describe("settings", () => {
 			const s = setup();
 			await cmd(s, s.owner, "ip!fun disable");
 			const [row] = await t.bot.query<{ funEnabled: string }>(
-				"select funEnabled from guilds where id = ?",
+				`select "funEnabled" from guilds where id = ?`,
 				[s.guild.id],
 			);
 			expect(row.funEnabled).toBe("false");
