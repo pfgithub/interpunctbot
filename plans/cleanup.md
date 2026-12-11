@@ -100,12 +100,12 @@ Port plan details: `plans/framework.md` §3 (whole top-level commands/prefixes p
 
 ### Stage C
 
-| id                          | task                                                                                           | status                                                                                                                        |
-| --------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| C0                          | Mechanical split of the shared files (pure moves), `plans/framework.md` §3.2. After A3, A4, B1 | merged (review BETTER)                                                                                                        |
-| Wave 1 (after C0, B2.1)     | G7, G8, G11                                                                                    | running: G7 `session_01UbiTY3NB7ZTfuwcCuDBVt2`, G8 `session_01UbiTY4Zkv7roNUYYJ4P3tA`, G11 `session_01UbiTY2iDr9X7BFUdY1XWo3` |
-| Wave 2 (after B2.2, B3, B4) | G1, G4, G5, G9, G10                                                                            | todo                                                                                                                          |
-| Wave 3 (after B2.3)         | G3, G6                                                                                         | todo                                                                                                                          |
+| id                          | task                                                                                           | status                                                                                                                                                           |
+| --------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C0                          | Mechanical split of the shared files (pure moves), `plans/framework.md` §3.2. After A3, A4, B1 | merged (review BETTER)                                                                                                                                           |
+| Wave 1 (after C0, B2.1)     | G7, G8, G11                                                                                    | G7 in review (`session_01UbiTY5G2b7MSbhJUnBjfuv`; worker done at 88c7ca8); G8 `session_01UbiTY4Zkv7roNUYYJ4P3tA`, G11 `session_01UbiTY2iDr9X7BFUdY1XWo3` running |
+| Wave 2 (after B2.2, B3, B4) | G1, G4, G5, G9, G10                                                                            | todo                                                                                                                                                             |
+| Wave 3 (after B2.3)         | G3, G6                                                                                         | todo                                                                                                                                                             |
 
 Every port: whole top-level commands/prefixes; its known bugs (list below); docs entries from `plans/docs-content.md` per `plans/docs-style.md`; independent review (better/same/worse).
 
@@ -147,7 +147,10 @@ Every port: whole top-level commands/prefixes; its known bugs (list below); docs
 - Two very fast ticket-button presses can create two channels (old race, B2.2). Owner: G5.
 - KNOWN BUG (pinned by B3): a custom prefix with capitals never matches. Owner: G7 (prefix setting) or the dispatcher owner.
 - KNOWN BUG (pinned by B3): a longer command name that fails the word check hides the shorter one (`ip!warn eventuallyx` → "not found"). Owner: dispatcher (a framework follow-up after B3).
-- `src/stats.ts` `configured()` reads every `guilds` row every 15 min (~300 ms, ~70 MB heap at 300k rows): filter default rows in SQL (M1 review). Owner: G7 (settings).
+- Old-router slash replies that print `info.prefix` can race its async set (G7 fixed `/set prefix`). Owner: D1 (goes with the old router).
+- `fun enable`'s reply hard-codes `ip!` and a text command, also on slash (G7). Owner: G10.
+- Move `/help/configuration` into the settings feature once G11's docsPages exists; move the autoban listener onto B3's hooks (G7). Owner: G11 / a follow-up after B3.
+- `src/stats.ts` `configured()` reads every `guilds` row every 15 min: done in G7.
 - `tests/scenarios/monitoring.test.ts` checks metric names only: also check dashboard label selectors against the fixture, so a label typo fails CI and not just the VM test (M1 review). Owner: U1.
 - Edge relay: the onRender collector and its intervals aren't removed on close; a callback refused later counts as `unanswered` (M1 review nits). Owner: U1.
 - `src/edge/gateway.ts` ~347-356 puts precise types on unchecked data forwarded from the bot: keep `d` as `unknown` and cast only at `manager.send` (A3 review; M1 owns the edge). Done in M1.
