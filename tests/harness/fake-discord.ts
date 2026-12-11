@@ -1940,7 +1940,9 @@ export class FakeDiscord extends EventEmitter {
 		if (!source) return undefined;
 		const interacted = this.interactionMessages.get(interactionId);
 		const original = this.replyMessages.get(interactionId);
-		const flags = (data?.flags ?? 0) & (EPHEMERAL | (1 << 15) | (1 << 12));
+		// EPHEMERAL, IS_COMPONENTS_V2, SUPPRESS_NOTIFICATIONS, SUPPRESS_EMBEDS
+		const flags =
+			(data?.flags ?? 0) & (EPHEMERAL | (1 << 15) | (1 << 12) | (1 << 2));
 		const msg = this.createMessage(
 			source.channel,
 			this.botUser,
@@ -2083,8 +2085,11 @@ export class FakeDiscord extends EventEmitter {
 						embeds: body?.embeds ?? [],
 						components: body?.components ?? [],
 						attachments,
-						// the flags a message is created with that it keeps
-						flags: (body?.flags ?? 0) & ((1 << 15) | (1 << 12)),
+						// the flags a message is created with that it keeps (IS_COMPONENTS_V2,
+						// SUPPRESS_NOTIFICATIONS, SUPPRESS_EMBEDS)
+						flags:
+							(body?.flags ?? 0) &
+							((1 << 15) | (1 << 12) | (1 << 2)),
 						...(body?.poll ? { poll: body.poll } : {}),
 					},
 				);

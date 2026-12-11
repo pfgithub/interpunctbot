@@ -129,11 +129,15 @@ export type Msg<M = never> = {
 	poll?: Poll;
 	/** posted without notifying anyone (SUPPRESS_NOTIFICATIONS); pings are still shown */
 	silent?: boolean;
+	/** links in the text get no previews (SUPPRESS_EMBEDS) */
+	suppressEmbeds?: boolean;
 	/**
 	 * a reply to this message of the same channel (Discord's message_reference; it fails if
 	 * the message is gone). Only for messages sent to a channel, not interaction answers.
 	 */
 	replyTo?: string;
+	/** with `replyTo`: the reply notifies the replied message's author (replied_user) */
+	replyPing?: boolean;
 	/** a Layout (layout.ts) is not a Msg, though every Msg field is optional */
 	layout?: never;
 };
@@ -442,12 +446,17 @@ export function wireMessage(msg: Msg): WireMessage {
 	if (msg.embeds) json.embeds = wireEmbeds(msg.embeds);
 	if (msg.files) json.attachments = wireAttachments(msg.files);
 	if (msg.poll) json.poll = wirePoll(msg.poll);
-	if (msg.silent) json.flags = d.MessageFlags.SuppressNotifications;
-	if (msg.replyTo)
+	const flags =
+		(msg.silent ? d.MessageFlags.SuppressNotifications : 0) |
+		(msg.suppressEmbeds ? d.MessageFlags.SuppressEmbeds : 0);
+	if (flags) json.flags = flags;
+	if (msg.replyTo) {
 		json.message_reference = {
 			message_id: msg.replyTo,
 			fail_if_not_exists: true,
 		};
+		if (msg.replyPing) json.allowed_mentions.replied_user = true;
+	}
 	return json;
 }
 
