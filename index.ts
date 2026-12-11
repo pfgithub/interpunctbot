@@ -39,7 +39,7 @@ import {
 import {
 	applyAutodelete,
 	cancelAutodeleteOnPin,
-} from "./src/events/autodelete";
+} from "./src/bot/features/autodelete/handler";
 // last: registers the old names after every command they point to
 import "./src/commands/removed";
 
@@ -134,7 +134,12 @@ core.on(d.GatewayDispatchEvents.GuildMemberRemove, ({ data }) => {
 
 core.on(d.GatewayDispatchEvents.MessageCreate, ({ data: msg }) => {
 	if (!msg.guild_id) return;
-	applyAutodelete(msg).catch((e) =>
+	applyAutodelete(msg, {
+		guilds: guildState,
+		crosspost: async (channelId, messageId) => {
+			await core.api.channels.crosspostMessage(channelId, messageId);
+		},
+	}).catch((e) =>
 		reportError(msg.guild_id ?? "0", "MessageCreate", e, {
 			channel_id: msg.channel_id,
 			message_id: msg.id,
