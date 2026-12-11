@@ -71,7 +71,7 @@ exports[`boot > registers slash descriptions as plain text (no docs markup) 1`] 
   "/give text: givetext",
   "/give: only use these when prompted",
   "/help command: Command/page to get help for",
-  "/help: Bot help",
+  "/help: Show help for a command or topic, or the list of topics.",
   "/msgs edit message_link: Link to one of my messages (Copy Message Link)",
   "/msgs edit: Edit one of my messages in an editor",
   "/msgs pinbottom channel: Channel to pin the message in",

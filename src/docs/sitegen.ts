@@ -659,22 +659,24 @@ export async function generateSite(outDir: string): Promise<void> {
 		["/tos"],
 	];
 	const categories: [string, string?][] = [
+		// in the order of the /help overview (src/commands/help.ts)
 		["/help/configuration"],
-		["/help/games"],
-		["/help/buttons"],
-		["/help/ticket"],
-		["/help/emoji"],
 		["/help/messages"],
-		["/help/channels"],
-		["/help/administration"],
+		["/help/ticket"],
+		["/help/buttons"],
+		["/help/quickrank"],
 		["/help/customcommands", "custom commands"],
 		["/help/speedrun", "speedrun.com"],
-		["/help/fun"],
-		["/help/quickrank"],
 		["/help/autodelete"],
+		["/help/channels"],
+		["/help/administration"],
+		["/help/emoji"],
+		["/help/games"],
+		["/help/fun"],
 	];
 	const used = new Set<string>([
 		"/help",
+		"/help/start",
 		...top.map((t) => t[0]),
 		...categories.map((c) => c[0]),
 	]);
@@ -684,6 +686,7 @@ export async function generateSite(outDir: string): Promise<void> {
 	});
 	const helpItems: Item[] = [
 		{ label: "overview", link: "/help/" },
+		{ label: "getting started", link: "/help/start/" },
 		{ label: "all slash commands", link: "/help/slash-commands/" },
 	];
 	for (const c of categories.filter((cat) => globalDocs[cat[0]])) {
