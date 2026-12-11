@@ -16,6 +16,7 @@ A Discord bot: welcome and goodbye messages, autodelete, tickets, quickrank, emo
 | `src/fancy/`                   | commands on libfancy, the newer framework                                                                                                            |
 | `src/docs/`                    | generates the website's command pages from the command definitions                                                                                   |
 | `tests/`                       | scenario tests: the real bot against a fake Discord ([`tests/README.md`](tests/README.md))                                                           |
+| `demo/`                        | `npm run demo`: the bot in a Discord-like page, scripted flows, before/after ([`demo/README.md`](demo/README.md))                                    |
 | `website/`                     | the Astro site at interpunct.info ([`website/README.md`](website/README.md))                                                                         |
 | `nix/`, `flake.nix`            | the Nix package, NixOS module, monitoring and the production host ([`plans/deploy-runbook.md`](plans/deploy-runbook.md))                             |
 | `plans/`                       | where the project is going ([`plans/modernization.md`](plans/modernization.md)) and the cleanup in progress ([`plans/cleanup.md`](plans/cleanup.md)) |
@@ -80,9 +81,10 @@ npm run format:check                              # prettier (npm run format fix
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `build`                     | compile with tsc into `built/`                                                                                                              |
 | `dev`                       | build, then run the edge and one bot process (`scripts/dev.sh`; needs `DISCORD_TOKEN`)                                                      |
+| `demo`                      | the bot against a fake Discord in a Discord-like page, flows, two builds side by side ([`demo/README.md`](demo/README.md))                  |
 | `test`                      | the whole test suite (it builds first)                                                                                                      |
 | `coverage`                  | the suite with coverage of the test code and the bot processes, merged into `coverage/` ([`tests/README.md`](tests/README.md#coverage))     |
-| `lint`                      | `lint:eslint` (eslint, no warnings allowed) and `typecheck` (tsc over the bot, the tests and the tools)                                     |
+| `lint`                      | `lint:eslint` (eslint, no warnings allowed) and `typecheck` (tsc over the bot, the tests, the tools and the demo)                           |
 | `knip`                      | unused files and dependencies                                                                                                               |
 | `format`, `format:check`    | prettier: rewrite, or only check                                                                                                            |
 | `docs:examples`, `docs:gen` | the website's generated parts: run the docs examples against the bot, generate the command pages ([`website/README.md`](website/README.md)) |

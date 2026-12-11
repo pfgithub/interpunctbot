@@ -1,0 +1,228 @@
+// Discord's markdown as HTML, for the demo UI: code blocks, quotes, headers, subtext,
+// lists, bold, italics, underline, strikethrough, spoilers, links, mentions, custom emoji,
+// timestamps and command mentions. Plain functions (tests/unit/demo/render.test.ts).
+
+import { nameOf, type Names } from "../flow/view.ts";
+
+export type MdContext = {
+	names: Names;
+	/** the viewing user's id: mentions of them are highlighted */
+	me?: string;
+	/** for relative timestamps; default Date.now() */
+	now?: number;
+};
+
+export function escapeHtml(s: string): string {
+	return s
+		.replace(/&/g, "&amp;")
+		.replace(/</g, "&lt;")
+		.replace(/>/g, "&gt;")
+		.replace(/"/g, "&quot;")
+		.replace(/'/g, "&#39;");
+}
+
+export function emojiUrl(id: string, animated = false): string {
+	return `https://cdn.discordapp.com/emojis/${id}.${animated ? "gif" : "webp"}?size=48`;
+}
+
+const DATE_STYLES = new Map<string, Intl.DateTimeFormatOptions>([
+	["t", { timeStyle: "short" }],
+	["T", { timeStyle: "medium" }],
+	["d", { dateStyle: "short" }],
+	["D", { dateStyle: "long" }],
+	["f", { dateStyle: "long", timeStyle: "short" }],
+	["F", { dateStyle: "full", timeStyle: "short" }],
+]);
+
+function timestamp(seconds: number, style: string, now: number): string {
+	const d = new Date(seconds * 1000);
+	if (style === "R") {
+		const diff = Math.round((d.getTime() - now) / 1000);
+		const abs = Math.abs(diff);
+		const [n, unit] =
+			abs < 60
+				? [abs, "second"]
+				: abs < 3600
+					? [Math.round(abs / 60), "minute"]
+					: abs < 86400
+						? [Math.round(abs / 3600), "hour"]
+						: [Math.round(abs / 86400), "day"];
+		const amount = `${n} ${unit}${n === 1 ? "" : "s"}`;
+		return diff >= 0 ? `in ${amount}` : `${amount} ago`;
+	}
+	return d.toLocaleString(
+		"en-US",
+		DATE_STYLES.get(style) ?? DATE_STYLES.get("f"),
+	);
+}
+
+type Rule = {
+	re: RegExp;
+	render: (m: RegExpExecArray, ctx: MdContext) => string;
+};
+
+const link = (url: string, text: string) =>
+	`<a href="${escapeHtml(url)}" target="_blank" rel="noreferrer">${text}</a>`;
+
+/** Inline rules, in priority order when two match at the same place. */
+const RULES: Rule[] = [
+	{ re: /\\([^\w\s])/, render: (m) => escapeHtml(m[1]) },
+	{
+		re: /``([\s\S]+?)``|`([^`\n]+?)`/,
+		render: (m) => `<code>${escapeHtml(m[1] ?? m[2])}</code>`,
+	},
+	{
+		re: /<@!?(\d+)>/,
+		render: (m, ctx) =>
+			`<span class="mention${m[1] === ctx.me ? " me" : ""}">@${escapeHtml(nameOf(ctx.names, m[1]) ?? "unknown-user")}</span>`,
+	},
+	{
+		re: /<@&(\d+)>/,
+		render: (m, ctx) =>
+			`<span class="mention role">@${escapeHtml(nameOf(ctx.names, m[1]) ?? "deleted-role")}</span>`,
+	},
+	{
+		re: /<#(\d+)>/,
+		render: (m, ctx) =>
+			`<span class="mention channel" data-channel="${m[1]}">#${escapeHtml(nameOf(ctx.names, m[1]) ?? "unknown")}</span>`,
+	},
+	{
+		re: /<(a?):(\w+):(\d+)>/,
+		render: (m) =>
+			`<img class="emoji" src="${emojiUrl(m[3], m[1] === "a")}" alt=":${m[2]}:" title=":${m[2]}:">`,
+	},
+	{
+		re: /<t:(-?\d+)(?::([tTdDfFR]))?>/,
+		render: (m, ctx) =>
+			`<span class="timestamp">${escapeHtml(timestamp(Number(m[1]), m[2] ?? "f", ctx.now ?? Date.now()))}</span>`,
+	},
+	{
+		re: /<\/([\w -]+):(\d+)>/,
+		render: (m) => `<span class="mention">/${escapeHtml(m[1])}</span>`,
+	},
+	{
+		re: /\[([^\]\n]+)\]\(<?(https?:\/\/[^\s)>]+)>?\)/,
+		render: (m, ctx) => link(m[2], inline(m[1], ctx)),
+	},
+	{
+		re: /<(https?:\/\/[^\s>]+)>/,
+		render: (m) => link(m[1], escapeHtml(m[1])),
+	},
+	{
+		re: /https?:\/\/[^\s<]*[^\s<.,:;"')\]]/,
+		render: (m) => link(m[0], escapeHtml(m[0])),
+	},
+	{
+		re: /\*\*([\s\S]+?)\*\*(?!\*)/,
+		render: (m, ctx) => `<strong>${inline(m[1], ctx)}</strong>`,
+	},
+	{
+		re: /__([\s\S]+?)__(?!_)/,
+		render: (m, ctx) => `<u>${inline(m[1], ctx)}</u>`,
+	},
+	{
+		re: /\*([^*\s](?:[\s\S]*?[^*\s])?)\*(?!\*)/,
+		render: (m, ctx) => `<em>${inline(m[1], ctx)}</em>`,
+	},
+	{
+		re: /(?<!\w)_([^_\n]+?)_(?!\w)/,
+		render: (m, ctx) => `<em>${inline(m[1], ctx)}</em>`,
+	},
+	{
+		re: /~~([\s\S]+?)~~/,
+		render: (m, ctx) => `<s>${inline(m[1], ctx)}</s>`,
+	},
+	{
+		re: /\|\|([\s\S]+?)\|\|/,
+		render: (m, ctx) =>
+			`<span class="spoiler" data-act="spoiler">${inline(m[1], ctx)}</span>`,
+	},
+];
+
+/** One line (or a few) of inline markdown. */
+export function inline(text: string, ctx: MdContext): string {
+	let out = "";
+	let rest = text;
+	while (rest) {
+		let best: { m: RegExpExecArray; rule: Rule } | undefined;
+		for (const rule of RULES) {
+			const m = rule.re.exec(rest);
+			if (m && (!best || m.index < best.m.index)) best = { m, rule };
+		}
+		if (!best) {
+			out += escapeHtml(rest);
+			break;
+		}
+		out += escapeHtml(rest.slice(0, best.m.index));
+		out += best.rule.render(best.m, ctx);
+		rest = rest.slice(best.m.index + best.m[0].length);
+	}
+	return out;
+}
+
+/** Lines without code blocks: quotes, headers, subtext, lists and paragraphs. */
+function blocks(lines: string[], ctx: MdContext): string {
+	const out: string[] = [];
+	let para: string[] = [];
+	const flush = () => {
+		if (para.length) out.push(para.map((l) => inline(l, ctx)).join("<br>"));
+		para = [];
+	};
+	for (let i = 0; i < lines.length; i++) {
+		const line = lines[i];
+		let m: RegExpExecArray | null;
+		if ((m = /^>>> ?(.*)$/.exec(line))) {
+			flush();
+			out.push(
+				`<blockquote>${blocks([m[1], ...lines.slice(i + 1)], ctx)}</blockquote>`,
+			);
+			return out.join("");
+		}
+		if (/^> ?/.test(line)) {
+			flush();
+			const quoted: string[] = [];
+			while (i < lines.length && /^> ?/.test(lines[i]))
+				quoted.push(lines[i++].replace(/^> ?/, ""));
+			i--;
+			out.push(`<blockquote>${blocks(quoted, ctx)}</blockquote>`);
+		} else if ((m = /^(#{1,3}) (.+)$/.exec(line))) {
+			flush();
+			const n = m[1].length;
+			out.push(`<h${n}>${inline(m[2], ctx)}</h${n}>`);
+		} else if ((m = /^-# (.+)$/.exec(line))) {
+			flush();
+			out.push(`<div class="subtext">${inline(m[1], ctx)}</div>`);
+		} else if (/^\s*([-*]|\d+\.) .+$/.test(line)) {
+			flush();
+			const ordered = /^\s*\d+\./.test(line);
+			const items: string[] = [];
+			while (i < lines.length && /^\s*([-*]|\d+\.) .+$/.test(lines[i]))
+				items.push(lines[i++].replace(/^\s*([-*]|\d+\.) /, ""));
+			i--;
+			const tag = ordered ? "ol" : "ul";
+			out.push(
+				`<${tag}>${items.map((x) => `<li>${inline(x, ctx)}</li>`).join("")}</${tag}>`,
+			);
+		} else para.push(line);
+	}
+	flush();
+	return out.join("");
+}
+
+/** A message's (or embed's, or text display's) markdown as HTML. */
+export function renderMarkdown(text: string, ctx: MdContext): string {
+	const out: string[] = [];
+	const fence = /```(?:([\w+-]*)\n)?([\s\S]*?)```/g;
+	let last = 0;
+	for (const m of text.matchAll(fence)) {
+		const before = text.slice(last, m.index).replace(/\n$/, "");
+		if (before) out.push(blocks(before.split("\n"), ctx));
+		out.push(
+			`<pre class="codeblock"><code>${escapeHtml(m[2].replace(/\n$/, ""))}</code></pre>`,
+		);
+		last = m.index + m[0].length;
+	}
+	const after = text.slice(last).replace(/^\n/, "");
+	if (after) out.push(blocks(after.split("\n"), ctx));
+	return out.join("");
+}

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>inter·punct demo</title>
+		<link rel="stylesheet" href="/ui/style.css" />
+		<script type="module" src="/ui/app.ts"></script>
+	</head>
+	<body>
+		<div id="app">
+			<nav id="servers">
+				<div class="server-icon" title="the demo server">i·</div>
+			</nav>
+			<aside id="sidebar">
+				<header id="guild-name"></header>
+				<div id="channels"></div>
+				<div id="users-title">Act as</div>
+				<div id="users"></div>
+			</aside>
+			<main id="main">
+				<header id="channel-header"></header>
+				<div id="panes"></div>
+				<div id="composer-area">
+					<div id="suggestions" hidden></div>
+					<div id="slash-form" hidden></div>
+					<form id="composer" autocomplete="off">
+						<input id="composer-input" />
+					</form>
+				</div>
+			</main>
+			<aside id="side-panel">
+				<div id="status">connecting…</div>
+				<h2>Flow</h2>
+				<div id="flow"></div>
+				<h2>Log</h2>
+				<div id="log-head"></div>
+				<div id="log-list"></div>
+			</aside>
+		</div>
+		<div id="popover" hidden></div>
+		<div id="modal" hidden></div>
+	</body>
+</html>

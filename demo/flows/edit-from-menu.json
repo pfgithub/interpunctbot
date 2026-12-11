@@ -1,0 +1,29 @@
+{
+	"name": "Edit a message from the Apps menu",
+	"description": "A message context-menu command: owner posts a cube, opens Apps → interpunct on it, presses Edit, and changes the text in the form.",
+	"steps": [
+		{ "as": "owner", "in": "general", "send": "ip!cube" },
+		{ "menu": "interpunct", "on": { "from": "bot" } },
+		{
+			"expect": {
+				"last": {
+					"ephemeral": true,
+					"buttons": ["Edit", "View source"]
+				}
+			}
+		},
+		{ "click": "Edit" },
+		{ "submit": { "Message": "edited from the menu" } },
+		{
+			"expect": {
+				"last": { "ephemeral": true, "contains": ":success: Edited!" }
+			}
+		},
+		{
+			"as": "member",
+			"expect": {
+				"last": { "from": "bot", "contains": "edited from the menu" }
+			}
+		}
+	]
+}

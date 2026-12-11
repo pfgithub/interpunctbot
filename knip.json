@@ -5,9 +5,11 @@
 		"src/migrate.ts",
 		"src/edge/main.ts",
 		"migrations/*.js",
-		"tests/**/*.ts"
+		"tests/**/*.ts",
+		"demo/ui/app.ts"
 	],
 	"project": [
+		"demo/**/*.ts",
 		"bot.ts",
 		"messages.ts",
 		"src/**/*.ts",

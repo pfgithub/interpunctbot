@@ -1,0 +1,126 @@
+// `npm run demo`: the demo server (demo/README.md). Builds the bot (this checkout, or one
+// or two git refs in worktrees), starts each against its own fake Discord with a world,
+// and serves the UI. Local only: it listens on 127.0.0.1 and talks to nothing else.
+
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+import { DEMO_LATENCY } from "../tests/harness/latency.ts";
+import { Demo, listFlows, type SideOptions } from "./server.ts";
+import { defaultCacheDir, prepareRef, WORKING_TREE } from "./worktree.ts";
+
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+const HELP = `npm run demo -- [options]
+
+Runs the real bot against a fake Discord and serves a Discord-like UI to use it in.
+
+  --flow <name>        start with demo/flows/<name>.json (default: playground)
+  --before <ref>       compare two builds side by side: this git ref …
+  --after <ref>        … and this one (default: the working tree, ".")
+  --rest-ms <ms>       delay of each REST call (default ${DEMO_LATENCY.restMs})
+  --gateway-ms <ms>    delay of each gateway event (default ${DEMO_LATENCY.gatewayMs})
+  --timer-scale <n>    make the bot's timers of 1 s or more n times shorter
+  --test-features      also load the test-only commands (fwtest, fwnew: every component)
+  --port <port>        default 4321
+  --cache-dir <dir>    where the worktrees of --before/--after go
+                       (default ~/.cache/interpunctbot-demo)
+
+Linux and WSL only.`;
+
+const { values: args } = parseArgs({
+	options: {
+		flow: { type: "string" },
+		before: { type: "string" },
+		after: { type: "string" },
+		"rest-ms": { type: "string" },
+		"gateway-ms": { type: "string" },
+		"timer-scale": { type: "string" },
+		"test-features": { type: "boolean" },
+		port: { type: "string" },
+		"cache-dir": { type: "string" },
+		help: { type: "boolean", short: "h" },
+	},
+});
+if (args.help) {
+	console.log(HELP);
+	process.exit(0);
+}
+if (process.platform === "win32") {
+	console.error("The demo runs on Linux or WSL, not on Windows itself.");
+	process.exit(1);
+}
+const num = (v: string | undefined, def: number, what: string) => {
+	if (v === undefined) return def;
+	const n = Number(v);
+	if (!Number.isFinite(n) || n < 0) {
+		console.error(`--${what}: not a number: ${v}`);
+		process.exit(2);
+	}
+	return n;
+};
+
+const flows = listFlows();
+const flowName = args.flow ?? "playground";
+const start = flows.find(
+	(f) => f.file === flowName || f.file === `${flowName}.json`,
+);
+if (!start) {
+	console.error(
+		`no flow ${flowName} (there are ${flows.map((f) => f.file.replace(/\.json$/, "")).join(", ")})`,
+	);
+	process.exit(2);
+}
+
+const log = (s: string) => console.log(`demo: ${s}`);
+const cacheDir = args["cache-dir"] ?? defaultCacheDir();
+const refs =
+	args.before !== undefined || args.after !== undefined
+		? [
+				["before", args.before ?? WORKING_TREE],
+				["after", args.after ?? WORKING_TREE],
+			]
+		: [["bot", WORKING_TREE]];
+const sides: SideOptions[] = [];
+for (const [label, ref] of refs) {
+	let prepared: { root: string; commit: string };
+	try {
+		prepared = prepareRef(REPO, ref, cacheDir, log);
+	} catch (e) {
+		// a bad ref or a failed build: its message (tsc and npm printed their own output)
+		console.error(`demo: ${(e as Error).message}`);
+		process.exit(1);
+	}
+	const { root, commit } = prepared;
+	sides.push({
+		label,
+		ref: ref === WORKING_TREE ? commit : `${ref} (${commit})`,
+		root,
+	});
+}
+
+const demo = new Demo({
+	sides,
+	restMs: num(args["rest-ms"], DEMO_LATENCY.restMs, "rest-ms"),
+	gatewayMs: num(args["gateway-ms"], DEMO_LATENCY.gatewayMs, "gateway-ms"),
+	...(args["timer-scale"]
+		? { timerScale: num(args["timer-scale"], 1, "timer-scale") }
+		: {}),
+	testFeatures: args["test-features"] ?? false,
+});
+let stopping = false;
+const stop = async () => {
+	if (stopping) return;
+	stopping = true;
+	log("stopping");
+	await demo.stop();
+	process.exit(0);
+};
+process.on("SIGINT", () => void stop());
+process.on("SIGTERM", () => void stop());
+
+log(`starting ${sides.map((s) => `${s.label}: ${s.ref}`).join(", ")}`);
+await demo.start();
+await demo.load(start.flow, start.file);
+const url = await demo.listen(num(args.port, 4321, "port"), "127.0.0.1");
+log(`open ${url}  (Ctrl+C stops it)`);

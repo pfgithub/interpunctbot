@@ -1,0 +1,281 @@
+// What the demo shows of a message, and its text. Plain functions without node or DOM
+// imports: the flow runner (node) and the demo UI (the browser, demo/ui/) both use them.
+
+/** A component as Discord sends it (only the fields the demo reads). */
+export type Component = {
+	type: number;
+	id?: number;
+	custom_id?: string;
+	label?: string;
+	style?: number;
+	url?: string;
+	disabled?: boolean;
+	emoji?: { id?: string | null; name?: string | null; animated?: boolean };
+	placeholder?: string;
+	min_values?: number;
+	max_values?: number;
+	options?: {
+		label: string;
+		value: string;
+		description?: string;
+		emoji?: Component["emoji"];
+		default?: boolean;
+	}[];
+	default_values?: { id: string; type: string }[];
+	channel_types?: number[];
+	components?: Component[];
+	component?: Component;
+	accessory?: Component;
+	content?: string;
+	description?: string;
+	media?: { url: string };
+	items?: {
+		media: { url: string };
+		description?: string;
+		spoiler?: boolean;
+	}[];
+	file?: { url: string };
+	spacing?: number;
+	divider?: boolean;
+	accent_color?: number | null;
+	spoiler?: boolean;
+	value?: string | boolean;
+	required?: boolean;
+	min_length?: number;
+	max_length?: number;
+	file_types?: string[];
+};
+
+export type Embed = {
+	title?: string;
+	description?: string;
+	url?: string;
+	color?: number;
+	fields?: { name: string; value: string; inline?: boolean }[];
+	footer?: { text: string };
+	author?: { name: string };
+	image?: { url: string };
+	thumbnail?: { url: string };
+	timestamp?: string;
+};
+
+export type Poll = {
+	question: { text?: string };
+	answers: {
+		answer_id?: number;
+		poll_media: { text?: string; emoji?: Component["emoji"] };
+	}[];
+	allow_multiselect?: boolean;
+	duration?: number;
+};
+
+export type ViewMessage = {
+	id: string;
+	channelId: string;
+	author: { id: string; name: string; bot: boolean };
+	content: string;
+	embeds: Embed[];
+	components: Component[];
+	attachments: { id: string; filename: string; url: string; size?: number }[];
+	poll?: Poll;
+	flags: number;
+	reactions: { emoji: string; count: number; users: string[] }[];
+	edited: boolean;
+	/** only this user sees it */
+	ephemeralFor?: string;
+	/** "member used /ticket" */
+	interaction?: { user: string; name?: string };
+	timestamp: string;
+	/** a message replied to / referenced */
+	type: number;
+};
+
+export const FLAG = {
+	EPHEMERAL: 1 << 6,
+	LOADING: 1 << 7,
+	SUPPRESS_NOTIFICATIONS: 1 << 12,
+	V2: 1 << 15,
+} as const;
+
+export const COMPONENT = {
+	ROW: 1,
+	BUTTON: 2,
+	STRING_SELECT: 3,
+	TEXT_INPUT: 4,
+	USER_SELECT: 5,
+	ROLE_SELECT: 6,
+	MENTIONABLE_SELECT: 7,
+	CHANNEL_SELECT: 8,
+	SECTION: 9,
+	TEXT_DISPLAY: 10,
+	THUMBNAIL: 11,
+	MEDIA_GALLERY: 12,
+	FILE: 13,
+	SEPARATOR: 14,
+	CONTAINER: 17,
+	LABEL: 18,
+	FILE_UPLOAD: 19,
+	RADIO_GROUP: 21,
+	CHECKBOX_GROUP: 22,
+	CHECKBOX: 23,
+} as const;
+
+export const SELECTS: readonly number[] = [3, 5, 6, 7, 8];
+
+/** Names for ids: kind "user", "channel", "role" or "emoji". */
+export type Names = Record<string, { kind: string; name: string }>;
+
+/** The name for an id, if `names` has one (ids come from messages: Object.hasOwn first). */
+export function nameOf(names: Names, id: string): string | undefined {
+	// eslint-disable-next-line local/no-proto-key-lookup -- an own key (Object.hasOwn)
+	return Object.hasOwn(names, id) ? names[id].name : undefined;
+}
+
+/** Every component, nested ones (rows, sections' accessories, labels) included. */
+export function allComponents(list: Component[]): Component[] {
+	return list.flatMap((c) => [
+		c,
+		...allComponents(c.components ?? []),
+		...(c.accessory ? allComponents([c.accessory]) : []),
+		...(c.component ? allComponents([c.component]) : []),
+	]);
+}
+
+/** A button's text: its label, or its emoji. */
+export function buttonText(b: Component): string {
+	const emoji = b.emoji
+		? b.emoji.id
+			? `:${b.emoji.name}:`
+			: (b.emoji.name ?? "")
+		: "";
+	return [emoji, b.label ?? ""].filter((x) => x).join(" ");
+}
+
+/** The button `text` names: by label, emoji, label with emoji, or custom_id. */
+export function findButton(
+	m: { components: Component[] },
+	text: string,
+): Component | undefined {
+	const buttons = allComponents(m.components).filter(
+		(c) => c.type === COMPONENT.BUTTON,
+	);
+	return (
+		buttons.find((b) => b.label === text) ??
+		buttons.find((b) => buttonText(b) === text) ??
+		buttons.find(
+			(b) => b.emoji?.name === text || `:${b.emoji?.name}:` === text,
+		) ??
+		buttons.find((b) => b.custom_id === text)
+	);
+}
+
+/** A select menu, the first one or the one with this placeholder. */
+export function findSelect(
+	m: { components: Component[] },
+	placeholder?: string,
+): Component | undefined {
+	return allComponents(m.components).find(
+		(c) =>
+			SELECTS.includes(c.type) &&
+			(placeholder === undefined ||
+				c.placeholder === placeholder ||
+				c.custom_id === placeholder),
+	);
+}
+
+/** Discord markup with mentions, custom emoji and timestamps as text (for transcripts). */
+export function plainText(text: string, names: Names): string {
+	const name = (id: string, fallback: string) =>
+		nameOf(names, id) ?? fallback;
+	return text
+		.replace(/<@!?(\d+)>/g, (_, id: string) => "@" + name(id, "unknown"))
+		.replace(/<@&(\d+)>/g, (_, id: string) => "@" + name(id, "role"))
+		.replace(/<#(\d+)>/g, (_, id: string) => "#" + name(id, "channel"))
+		.replace(/<a?:(\w+):\d+>/g, ":$1:")
+		.replace(/<t:(-?\d+)(?::\w)?>/g, (_, s: string) =>
+			new Date(Number(s) * 1000).toISOString(),
+		)
+		.replace(/<\/([\w -]+):\d+>/g, (_, cmd: string) => "/" + cmd);
+}
+
+/** The text a message shows: content, embeds, layout texts, files, poll; one string per part. */
+export function messageParts(m: ViewMessage, names: Names): string[] {
+	const t = (s: string | undefined) => (s ? plainText(s, names) : "");
+	const parts: string[] = [];
+	if (m.flags & FLAG.LOADING) parts.push("(thinking…)");
+	if (m.content) parts.push(t(m.content));
+	for (const e of m.embeds) {
+		const lines = [
+			e.author?.name,
+			e.title && `**${t(e.title)}**`,
+			t(e.description),
+			...(e.fields ?? []).map((f) => `${t(f.name)}: ${t(f.value)}`),
+			e.footer?.text,
+		].filter((x) => x);
+		parts.push("> " + lines.join("\n> "));
+	}
+	for (const c of allComponents(m.components)) {
+		if (c.type === COMPONENT.TEXT_DISPLAY) parts.push(t(c.content));
+		else if (c.type === COMPONENT.FILE)
+			parts.push(`[file ${c.file?.url ?? ""}]`);
+		else if (c.type === COMPONENT.MEDIA_GALLERY)
+			parts.push(
+				`[gallery: ${(c.items ?? []).map((i) => i.media.url).join(", ")}]`,
+			);
+	}
+	for (const a of m.attachments) parts.push(`[attachment ${a.filename}]`);
+	if (m.poll)
+		parts.push(
+			`[poll] ${m.poll.question.text ?? ""}: ${m.poll.answers
+				.map((a) => a.poll_media.text ?? "")
+				.join(" / ")}`,
+		);
+	return parts;
+}
+
+/** The interactive parts of a message as text: "[Join] [Rules]", "⟨select: Roles⟩". */
+export function controlsText(m: ViewMessage): string[] {
+	const lines: string[] = [];
+	const walk = (list: Component[]) => {
+		for (const c of list) {
+			if (c.type === COMPONENT.ROW) {
+				const items = (c.components ?? []).map((x) =>
+					x.type === COMPONENT.BUTTON
+						? `[${buttonText(x)}]${x.disabled ? "(off)" : ""}`
+						: `⟨select: ${x.placeholder ?? x.custom_id ?? ""}⟩`,
+				);
+				if (items.length) lines.push(items.join(" "));
+			} else {
+				if (c.accessory?.type === COMPONENT.BUTTON)
+					lines.push(`[${buttonText(c.accessory)}]`);
+				if (c.components) walk(c.components);
+			}
+		}
+	};
+	walk(m.components);
+	return lines;
+}
+
+/** A message as a few lines of text, for snapshots of a flow and the demo's "copy". */
+export function messageTranscript(m: ViewMessage, names: Names): string {
+	const tags = [
+		m.ephemeralFor
+			? `only ${nameOf(names, m.ephemeralFor) ?? "someone"}`
+			: "",
+		m.edited ? "edited" : "",
+		m.interaction
+			? `${m.interaction.user} used ${m.interaction.name ? "/" + m.interaction.name : "a component"}`
+			: "",
+	].filter((x) => x);
+	const head = `${m.author.name}${tags.length ? ` (${tags.join(", ")})` : ""}:`;
+	const body = [
+		...messageParts(m, names),
+		...controlsText(m),
+		...(m.reactions.length
+			? [m.reactions.map((r) => `${r.emoji} ${r.count}`).join("  ")]
+			: []),
+	];
+	return [head, ...body.flatMap((b) => b.split("\n").map((l) => "  " + l))]
+		.join("\n")
+		.replace(/\s+$/gm, "");
+}
