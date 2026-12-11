@@ -27,18 +27,22 @@ export const send = command({
 	name: "send",
 	docs: {
 		path: "/help/channels/send",
-		usage: "send {Required|{Channel|list-of-channels}} {Required|message to send}",
-		description: "Send a message to multiple channels at once",
+		usage: "send {Required|channels} {Required|message}",
+		description:
+			"Send the same message to several channels at once. Mention every channel to send to; the mentions can go anywhere in the command. All mentions (channels, members, roles, @everyone and @here) are removed from the message that's sent. Only text channels work. You need Manage Channels. The old name {Command|channels sendMany} still works.",
+		extendedDescription:
+			'{Heading|Common problems}\n- "It could not be sent to #channel. Maybe inter·punct does not have permission to Read and Send Messages there?": give {Interpunct} View Channel and Send Messages there.',
 		examples: [
 			{
-				in: "send {Channel|channel-one} {Channel|channel-two} hi!",
-				out: "{Atmention|you}, {Emoji|success} Your message was sent to {Channel|channel-one}, {Channel|channel-two}",
+				in: "send {Channel|other} {Channel|third} hello",
+				out: "{Atmention|you}, {Emoji|success} Your message was sent to {Channel|other} and {Channel|third}.",
 			},
 		],
 	},
 	args: {
 		message: arg.words({
-			description: "The channels to send to and the message",
+			description:
+				"The channels to send to, as mentions, and the text to send",
 		}),
 	},
 	requires: { textOnly: true, runner: ["manage_channels"] },

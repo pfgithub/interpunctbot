@@ -873,7 +873,7 @@ describe("channel management", () => {
 				      "users": [],
 				    },
 				    "components": [],
-				    "content": "<:error:<id>> Usage: \`/slowmode set channel:<#channel> duration:<duration eg. 10h 5min>\`
+				    "content": "<:error:<id>> Usage: \`/slowmode set channel:<channel> duration:<duration>\`
 				This command requires a duration, like 10 seconds or 1 hour.
 
 				More info\\: - Duration Arg: \`/help command:/arg/duration\` — Using Durations in Commands
@@ -1055,6 +1055,7 @@ describe("channel management", () => {
 			expect(page).toContain("`ip!purge <message count>`");
 		}
 		expect(channels).toContain("`ip!send ");
+		expect(channels).toContain("`ip!spoiler ");
 	});
 
 	it("registers /purge, /slowmode and /spoiler with these options", async () => {

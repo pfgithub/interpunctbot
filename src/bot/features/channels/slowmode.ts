@@ -10,20 +10,29 @@ export const slowmodeSet = command({
 	name: "slowmode set",
 	docs: {
 		path: "/help/channels/slowmode/set",
-		usage: "slowmode set {Required|{Channel|channel}} {Required|{Duration|duration}}",
+		usage: "slowmode set {Required|channel} {Required|duration}",
 		description:
-			"Set the slowmode for a channel to values that discord does not provide (such as 1 second, 45 minutes, ...). Maximum of 6 hours, minimum of 1 second, set to 0 to disable slowmode.",
+			"Set a channel's slowmode to any time up to 6 hours, like 5s or 45m. Discord's menu only offers a few values; this takes any time, rounded up to whole seconds. Set it to 0s to turn slowmode off. It works on text channels only. {Interpunct} needs Manage Channels.",
+		extendedDescription:
+			'{Heading|Common problems}\n- "Slowmode can only be set on text channels.": pick a text channel (not announcement, voice or forum).',
 		examples: [
 			{
-				in: "slowmode set {Channel|channel} 1 second",
-				out: "{Atmention|you}, {Emoji|success} Slowmode for {Channel|channel} set to 1 second, 000ms",
+				in: "slowmode set {Channel|other} 45 minutes",
+				out: "{Atmention|you}, {Emoji|success} Slowmode for {Channel|other} set to 45 minutes.",
+			},
+			{
+				in: "slowmode set {Channel|other} 1500ms",
+				out: "{Atmention|you}, {Emoji|success} Slowmode for {Channel|other} set to 2 seconds.",
 			},
 		],
 	},
 	args: {
-		channel: arg.channel({ description: "Channel to set slowmode in" }),
+		channel: arg.channel({
+			description: "The text channel to set slowmode in",
+		}),
 		duration: arg.duration({
-			description: "How long to set slowmode. Min: 1s, Max: 6h",
+			description:
+				"How long members wait between messages, like 5s or 45m, up to 6h (0s turns it off)",
 			autocomplete: false,
 		}),
 	},

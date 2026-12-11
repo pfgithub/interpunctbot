@@ -105,17 +105,24 @@ export const purge = command({
 	docs: {
 		path: "/help/channels/purge",
 		usage: "purge {Required|message count}",
-		description: "Purge messages in a channel. Skips pinned messages.",
+		description:
+			"Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept. In the text form, your command message is one of them. Messages older than about two weeks are deleted one at a time, which is slower; {Interpunct} shows a progress message meanwhile. {Interpunct} needs Manage Messages in the channel.",
+		extendedDescription:
+			'{Heading|Common problems}\n- "…does not have some of the permissions it needs to run this command": give {Interpunct} Manage Messages in the channel.',
 		examples: [
 			{
-				in: "purge 1",
-				out: "{Atmention|you}, {Emoji|success} Succesfully deleted 1 message.",
+				in: "purge 4",
+				out: "{Atmention|you}, {Emoji|success} Succesfully deleted 3 messages. (Skipped 1 pinned messages)",
+			},
+			{
+				in: "purge 101",
+				out: "{Atmention|you}, {Emoji|failure} Message limit must be between 1 and 100",
 			},
 		],
 	},
 	args: {
 		count: arg.number({
-			description: "Number of messages to purge",
+			description: "How many messages to delete, from 1 to 100",
 			integer: true,
 		}),
 	},

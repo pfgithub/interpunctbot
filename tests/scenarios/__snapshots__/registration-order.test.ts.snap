@@ -20,6 +20,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/channels/purge",
     "/help/channels/send",
     "/help/channels/slowmode/set",
+    "/help/channels/spoiler",
     "/help/customcommands/add",
     "/help/customcommands/quotes/add",
     "/help/customcommands/quotes/edit",
@@ -38,7 +39,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/depricated/settings/speedrun",
     "/help/depricated/settings/unknowncommandmessages",
     "/help/depricated/spacechannels",
-    "/help/depricated/spoiler",
     "/help/editmsg",
     "/help/emoji/inspect",
     "/help/emoji/restrict",
@@ -403,6 +403,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/channels/purge",
     "/help/channels/send",
     "/help/channels/slowmode/set",
+    "/help/channels/spoiler",
     "/help/configuration",
     "/help/customcommands",
     "/help/customcommands/add",
@@ -424,7 +425,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/depricated/settings/speedrun",
     "/help/depricated/settings/unknowncommandmessages",
     "/help/depricated/spacechannels",
-    "/help/depricated/spoiler",
     "/help/editmsg",
     "/help/emoji",
     "/help/emoji/inspect",
@@ -1669,10 +1669,10 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       "purge",
       {
         "default_member_permissions": null,
-        "description": "Purge messages in a channel. Skips pinned messages.",
+        "description": "Delete the last messages in this channel, skipping pinned ones.",
         "options": [
           {
-            "description": "Number of messages to purge",
+            "description": "How many messages to delete, from 1 to 100",
             "name": "count",
             "required": true,
             "type": 4,
@@ -1688,18 +1688,18 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         "description": "Configure slowmode",
         "options": [
           {
-            "description": "Set the slowmode for a channel to values that discord does not provide (such as 1 second, 45 minute…",
+            "description": "Set a channel's slowmode to any time up to 6 hours, like 5s or 45m.",
             "name": "set",
             "options": [
               {
-                "description": "Channel to set slowmode in",
+                "description": "The text channel to set slowmode in",
                 "name": "channel",
                 "required": true,
                 "type": 7,
               },
               {
                 "autocomplete": false,
-                "description": "How long to set slowmode. Min: 1s, Max: 6h",
+                "description": "How long members wait between messages, like 5s or 45m, up to 6h (0s turns it off)",
                 "name": "duration",
                 "required": true,
                 "type": 3,
@@ -1715,10 +1715,10 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       "spoiler",
       {
         "default_member_permissions": null,
-        "description": "Send an image as a spoiler, helpful for discord mobile users",
+        "description": "Post an image or file as a spoiler.",
         "options": [
           {
-            "description": "The image will be uploaded as a spoiler",
+            "description": "The image or file to post as a spoiler",
             "name": "image",
             "required": true,
             "type": 11,

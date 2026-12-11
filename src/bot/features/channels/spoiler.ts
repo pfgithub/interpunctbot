@@ -14,12 +14,20 @@ async function download(url: string): Promise<Uint8Array> {
 const spoilerText = command({
 	name: "spoiler",
 	docs: {
-		path: "/help/depricated/spoiler",
-		usage: "spoiler {Required|message}",
-		description: "send a spoiler",
-		examples: [],
+		path: "/help/channels/spoiler",
+		usage: "spoiler {Optional|text}",
+		description:
+			'Post an image or file as a spoiler. The slash form posts your file as a spoiler. In the text form, attach one file to your command and add text if you like: {Interpunct} deletes your message and posts "@you sent a spoiler:" with your text and the file both hidden as spoilers. The text form needs {Interpunct} to have Manage Messages in the channel.',
+		examples: [
+			{
+				in: "spoiler secret",
+				out: "{Atmention|you}, {Emoji|failure} Attach an image.",
+			},
+		],
 	},
-	args: { text: arg.words({ description: "Text to hide with the file" }) },
+	args: {
+		text: arg.words({ description: "Text to post hidden with the file" }),
+	},
 	requires: { textOnly: true, bot: ["manage_messages"] },
 	slash: false,
 	async run(ctx, { text }) {
@@ -53,13 +61,12 @@ const spoilerSlash = command({
 	text: false,
 	docs: {
 		page: false,
-		description:
-			"Send an image as a spoiler, helpful for discord mobile users",
+		description: "Post an image or file as a spoiler.",
 	},
 	errorStyle: "fancy",
 	args: {
 		image: arg.attachment({
-			description: "The image will be uploaded as a spoiler",
+			description: "The image or file to post as a spoiler",
 		}),
 	},
 	run: (_ctx, { image }) =>
