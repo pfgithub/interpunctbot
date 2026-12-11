@@ -1011,6 +1011,44 @@ describe("ticket commands", () => {
 		);
 	});
 
+	it("a transcripts or old logs channel in another server gets nothing", async () => {
+		const s = setup();
+		await configure(s);
+		const other = t.discord.createGuild();
+		const elsewhere = other.addChannel("elsewhere");
+		t.discord.deliverGuild(other);
+		// only possible in the database: the commands take channels of this server
+		const [row] = await t.bot.query<{ ticket: string }>(
+			"select ticket from guilds where id = ?",
+			[s.guild.id],
+		);
+		const ticket = dbJson(row.ticket);
+		ticket.main.transcripts = elsewhere.id;
+		ticket.main.logs = { pretty: elsewhere.id, uploads: elsewhere.id };
+		await t.bot.query("update guilds set ticket = ? where id = ?", [
+			JSON.stringify(ticket),
+			s.guild.id,
+		]);
+		await t.bot.restart();
+		const start = t.discord.mark();
+		const { channel } = await openTicket(s);
+		t.discord.userSends(channel, s.member, "hello");
+		await t.discord.waitForCall(
+			(c) =>
+				c.route === EDIT_CHANNEL && c.params.channel_id === channel.id,
+			{ after: start },
+		);
+		await sleep(300);
+		expect(
+			t.discord.callsSince(
+				start,
+				(c) =>
+					c.route === POST_MSG &&
+					c.params.channel_id === elsewhere.id,
+			),
+		).toEqual([]);
+	});
+
 	it("the welcome message fills in {Mention} and {Name}", async () => {
 		const s = setup();
 		await configure(s, "ip!ticket welcome Hi {Mention} ({Name})!");

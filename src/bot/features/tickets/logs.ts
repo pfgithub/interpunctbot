@@ -11,7 +11,7 @@ const COLORS = { green: 3066993, red: 15158332 };
 
 /** Best effort: a logs channel the bot can't post in must not stop a ticket opening or closing. */
 export async function logNotice(
-	ctx: Pick<BackgroundCtx, "guilds" | "discord">,
+	ctx: Pick<BackgroundCtx, "guild" | "guilds" | "discord">,
 	config: TicketConfig,
 	ticketOwnerId: string,
 	text: string,
@@ -24,7 +24,12 @@ export async function logNotice(
 		const channel =
 			ctx.guilds.channel(logsId) ??
 			(await ctx.discord.fetchChannel(logsId));
-		if (channel?.type !== ChannelType.GuildText) return;
+		// a channel of this server only, whatever the setting holds
+		if (
+			channel?.guildId !== ctx.guild.id ||
+			channel.type !== (ChannelType.GuildText as number)
+		)
+			return;
 		const user = await ctx.discord
 			.user(ticketOwnerId)
 			.catch(() => undefined);

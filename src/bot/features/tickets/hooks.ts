@@ -70,7 +70,13 @@ async function transcribe(
 	transcriptsId: string,
 	topic: string | undefined,
 ): Promise<void> {
-	if (ctx.guilds.channel(transcriptsId)?.type !== ChannelType.GuildText)
+	const target = ctx.guilds.channel(transcriptsId);
+	// a channel of this server only, whatever the setting holds
+	if (
+		!target ||
+		target.guildId !== msg.guild_id ||
+		target.type !== (ChannelType.GuildText as number)
+	)
 		return;
 	// each message is copied with its text (Message Content intent)
 	countEvent("message_content", "ticket_transcript", msg.guild_id);

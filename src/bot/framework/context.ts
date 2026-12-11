@@ -68,6 +68,8 @@ export type NewChannel = {
 /** A channel as Discord has it now (GET /channels/:channel). */
 export type FetchedChannel = {
 	id: string;
+	/** undefined for a DM */
+	guildId: string | undefined;
 	type: number;
 	name: string | undefined;
 	topic: string | undefined;

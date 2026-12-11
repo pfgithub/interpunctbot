@@ -140,6 +140,7 @@ const runtime: Runtime = {
 				const c = await core.api.channels.get(channelId);
 				return {
 					id: c.id,
+					guildId: ("guild_id" in c && c.guild_id) || undefined,
 					type: c.type,
 					name: c.name ?? undefined,
 					topic: ("topic" in c && c.topic) || undefined,
