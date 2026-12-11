@@ -4,6 +4,7 @@
 // caches). Text errors name an /arg/… docs page, as today.
 
 import * as d from "discord-api-types/v10";
+import Fuse from "fuse.js";
 import type { Ctx, GuildLookup } from "./context";
 import { durationFromSlash, durationFromText } from "./duration";
 import { escapeLikeOldRouter } from "./message";
@@ -110,8 +111,13 @@ function channel(opts: {
 	};
 }
 
-/** A role by mention, id or exact name. In text it takes the rest of the message. */
-function role(opts: { description: string }): Arg<RoleArg> {
+/**
+ * A role by mention, id or exact name. In text it takes the rest of the message. With
+ * `fuzzy`, a name that matches no role exactly is looked up as argumentparser.ts does: the
+ * roles whose names are similar (fuse.js, highest role first); one is the role, several
+ * an error that lists them.
+ */
+function role(opts: { description: string; fuzzy?: true }): Arg<RoleArg> {
 	return {
 		kind: "role",
 		description: opts.description,
@@ -148,23 +154,68 @@ function role(opts: { description: string }): Arg<RoleArg> {
 					value: { id: matches[0].id, name: matches[0].name },
 					rest: "",
 				};
-			if (matches.length === 0) return notFound("role");
+			const listed = (ids: string[]) =>
+				"\n> " +
+				ids
+					.map(
+						(roleId) =>
+							roleDisplay(scope.guilds, guildId, roleId) +
+							(ids.length <= 4 ? " (`" + roleId + "`)" : ""),
+					)
+					.join(", ");
+			if (matches.length > 1)
+				return new ArgError(
+					"/arg/role/multiple-found",
+					"several roles have this name",
+					`There are ${matches.length} roles named ${escapeLikeOldRouter(name)}. Either rename the others or use a Role ID.` +
+						listed(matches.map((r) => r.id)),
+				);
+			if (!opts.fuzzy) return notFound("role");
+			const similar = similarRoles(scope.guilds.roles(guildId), name);
+			if (similar.length === 1)
+				return {
+					value: { id: similar[0].id, name: similar[0].name },
+					rest: "",
+				};
+			if (similar.length === 0) return notFound("role");
 			return new ArgError(
 				"/arg/role/multiple-found",
-				"several roles have this name",
-				`There are ${matches.length} roles named ${escapeLikeOldRouter(name)}. Either rename the others or use a Role ID.\n> ` +
-					matches
-						.map(
-							(r) =>
-								roleDisplay(scope.guilds, guildId, r.id) +
-								(matches.length <= 4
-									? " (`" + r.id + "`)"
-									: ""),
-						)
-						.join(", "),
+				"several roles have similar names",
+				`There are ${similar.length} roles with names similar to ${escapeLikeOldRouter(name)}. Either be more specific or use a Role ID.` +
+					listed(similar.map((r) => r.id)),
 			);
 		},
 	};
+}
+
+/**
+ * Roles whose names are similar to `name`, highest first (as discord.js orders roles:
+ * by position, then the older role), with argumentparser.ts's fuse.js options.
+ */
+function similarRoles<R extends { id: string; name: string; position: number }>(
+	roles: R[],
+	name: string,
+): R[] {
+	const ordered = [...roles].sort((a, b) =>
+		a.position !== b.position
+			? b.position - a.position
+			: a.id.length !== b.id.length
+				? a.id.length - b.id.length
+				: a.id < b.id
+					? -1
+					: a.id > b.id
+						? 1
+						: 0,
+	);
+	const fuse = new Fuse(ordered, {
+		shouldSort: false,
+		threshold: 0.2,
+		location: 0,
+		distance: 100,
+		minMatchCharLength: 1,
+		keys: ["name"],
+	});
+	return fuse.search(name).map((r) => r.item);
 }
 
 /** A user by mention or id. */
@@ -236,6 +287,49 @@ function words(opts: { description: string }): Arg<string> {
 		option: stringOption(opts.description),
 		fromSlash: (value) => slashString(value) ?? "",
 		fromText: (text) => ({ value: text.trim(), rest: "" }),
+	};
+}
+
+/**
+ * One of a few words, in any case on text. `values` maps each value to its name in the
+ * slash command's choices.
+ */
+function oneOf<T extends string>(opts: {
+	description: string;
+	values: { readonly [value in T]: string };
+}): Arg<T> {
+	const values = Object.keys(opts.values) as T[];
+	const find = (typed: string) =>
+		values.find((v) => v.toLowerCase() === typed.toLowerCase());
+	const expected = (got?: string) =>
+		new ArgError(
+			"/arg/enum/not-found",
+			"expected " + values.join(" | "),
+			"Expected " +
+				values.map(escapeLikeOldRouter).join(" | ") +
+				(got === undefined ? "" : ", got " + escapeLikeOldRouter(got)),
+		);
+	return {
+		kind: "enum",
+		description: opts.description,
+		inGuild: false,
+		option: () => ({
+			...stringOption(opts.description)(),
+			choices: values.map((value) => ({
+				name: opts.values[value],
+				value,
+			})),
+		}),
+		fromSlash(value) {
+			const v = slashString(value);
+			return (v !== undefined && find(v)) || expected(v);
+		},
+		fromText(text) {
+			const match = WORD.exec(text);
+			if (!match) return expected();
+			const v = find(match[1]);
+			return v ? { value: v, rest: match[2] } : expected(match[1]);
+		},
 	};
 }
 
@@ -322,6 +416,7 @@ export const arg = {
 	user,
 	word,
 	words,
+	oneOf,
 	duration,
 	optional,
 	refine,
