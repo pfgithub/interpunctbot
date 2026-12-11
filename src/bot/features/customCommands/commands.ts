@@ -21,6 +21,9 @@ const manageBot: Requires = { guild: true, runner: ["manage_bot"] };
 /** requires.guild */
 const guildOf = (ctx: Ctx) => ctx.guild!;
 
+const builtIn =
+	"That command is already built into interpunct bot. Pick a different name.";
+
 const success = (text: string) => reply(raw(text), { tone: "success" });
 
 /**
@@ -79,11 +82,7 @@ const add = command({
 		if (isPrototypeKey(cmdname))
 			return fail(raw("That name is reserved. Pick a different name."));
 		if (ctx.docs.commandPath(cmdname) !== undefined)
-			return fail(
-				raw(
-					"That command is already built into interpunct bot. Pick a different name.",
-				),
-			);
+			return fail(raw(builtIn));
 		lists[cmdname] = { type: "command", text: message.trim() };
 		await setCustomCommands(guildId, lists);
 		return success(
@@ -176,6 +175,8 @@ async function addOrEditList(ctx: Ctx, mode: "add" | "edit", argText: string) {
 	const listName = first.toLowerCase();
 	if (isPrototypeKey(listName))
 		return fail(raw("That name is reserved. Pick a different name."));
+	if (mode === "add" && ctx.docs.commandPath(listName) !== undefined)
+		return fail(raw(builtIn));
 
 	const lists = await customCommands(guild.id);
 	if ((ownGet(lists, listName) !== undefined) === (mode === "add"))

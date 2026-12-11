@@ -604,7 +604,7 @@ describe("custom commands and quote lists", () => {
 			`);
 		});
 
-		it("KNOWN BUG: lists add accepts a built-in command's name, which then never runs", async () => {
+		it("lists add refuses a built-in command's name", async () => {
 			const s = setup();
 			expect(
 				await run(
@@ -614,8 +614,7 @@ describe("custom commands and quote lists", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:success:<id>> Added list about with pastebin URL <https://pastebin.com/AbCd1234>
-				Try it out with \`ip!about\`",
+				  "<@<user:owner>>, <:error:<id>> That command is already built into interpunct bot. Pick a different name.",
 				]
 			`);
 		});
