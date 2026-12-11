@@ -13,10 +13,8 @@
 	"main": "built/index.js",
 	"scripts": {
 		"build": "tsc",
-		"build:watch": "tsc --watch",
 		"dev": "tsc && bash scripts/dev.sh",
 		"test": "vitest run",
-		"test:watch": "vitest",
 		"coverage": "BOT_COVERAGE_DIR=coverage/bot vitest run --coverage && node tools/coverage-report/report.ts",
 		"lint": "npm run lint:eslint && npm run typecheck",
 		"lint:eslint": "eslint --max-warnings 0 index.ts bot.ts messages.ts src tests tools",

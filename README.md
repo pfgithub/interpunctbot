@@ -78,9 +78,9 @@ npm run format:check                              # prettier (npm run format fix
 
 | script                      | what                                                                                                                                        |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `build`, `build:watch`      | compile with tsc into `built/` (once, or on every change)                                                                                   |
+| `build`                     | compile with tsc into `built/`                                                                                                              |
 | `dev`                       | build, then run the edge and one bot process (`scripts/dev.sh`; needs `DISCORD_TOKEN`)                                                      |
-| `test`, `test:watch`        | the whole test suite (it builds first), or vitest in watch mode                                                                             |
+| `test`                      | the whole test suite (it builds first)                                                                                                      |
 | `coverage`                  | the suite with coverage of the test code and the bot processes, merged into `coverage/` ([`tests/README.md`](tests/README.md#coverage))     |
 | `lint`                      | `lint:eslint` (eslint, no warnings allowed) and `typecheck` (tsc over the bot, the tests and the tools)                                     |
 | `knip`                      | unused files and dependencies                                                                                                               |
