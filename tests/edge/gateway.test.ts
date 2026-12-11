@@ -5,7 +5,10 @@ import * as http from "node:http";
 import * as net from "node:net";
 import type { AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
-import { createGatewayRelay } from "../../src/edge/gateway.ts";
+import {
+	createGatewayRelay,
+	sharedIdentifyThrottler,
+} from "../../src/edge/gateway.ts";
 
 /** A Discord whose GET /gateway/bot answers only once `release` is called. */
 async function slowDiscord() {
@@ -149,5 +152,49 @@ describe("gateway relay, Discord failing once", () => {
 		await new Promise((r) => server.close(r));
 		discord.server.closeAllConnections();
 		await new Promise((r) => discord.server.close(r));
+	});
+});
+
+describe("the shared identify throttler", () => {
+	/** A manager whose first GET /gateway/bot fails, then answers. */
+	function flakyManager() {
+		let calls = 0;
+		return {
+			get calls() {
+				return calls;
+			},
+			fetchGatewayInformation: async () => {
+				if (calls++ === 0) throw new Error("Discord didn't answer");
+				return {
+					url: "wss://unused",
+					shards: 1,
+					session_start_limit: {
+						total: 1000,
+						remaining: 1000,
+						reset_after: 0,
+						max_concurrency: 1,
+					},
+				};
+			},
+		};
+	}
+
+	it("asks Discord again after a failed first fetch", async () => {
+		const get = sharedIdentifyThrottler();
+		const manager = flakyManager();
+		await expect(get(manager)).rejects.toThrow("Discord didn't answer");
+		// the next identify asks again, and keeps the answer
+		const throttler = await get(manager);
+		expect(manager.calls).toBe(2);
+		expect(await get(manager)).toBe(throttler);
+		expect(manager.calls).toBe(2);
+	});
+
+	it("is one throttler for every manager", async () => {
+		const get = sharedIdentifyThrottler();
+		const a = flakyManager();
+		await a.fetchGatewayInformation().catch(() => {});
+		const first = await get(a);
+		expect(await get(flakyManager())).toBe(first);
 	});
 });

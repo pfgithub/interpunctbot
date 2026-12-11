@@ -118,6 +118,30 @@ type GatewayBot = {
 	};
 };
 
+/**
+ * The identify throttler for WebSocketManager's `buildIdentifyThrottler`, one for every
+ * manager it is given to, made from the first manager's gateway information.
+ */
+export function sharedIdentifyThrottler(): (
+	manager: Pick<WebSocketManager, "fetchGatewayInformation">,
+) => Promise<IIdentifyThrottler> {
+	let throttler: Promise<IIdentifyThrottler> | undefined;
+	return (manager) => {
+		if (throttler) return throttler;
+		const made = (async () => {
+			const info = await manager.fetchGatewayInformation();
+			return new SimpleIdentifyThrottler(
+				info.session_start_limit.max_concurrency,
+			);
+		})();
+		// a failed answer isn't kept: the next identify asks Discord again
+		made.catch(() => {
+			if (throttler === made) throttler = undefined;
+		});
+		return (throttler = made);
+	};
+}
+
 export function createGatewayRelay(opts: GatewayRelayOptions): {
 	server: net.Server;
 } {
@@ -169,14 +193,7 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 		return (shardCount = asked);
 	};
 	// one identify queue for every bot process (max_concurrency is per bot, not per connection)
-	let throttler: Promise<IIdentifyThrottler> | undefined;
-	const getThrottler = (manager: WebSocketManager) =>
-		(throttler ??= (async () => {
-			const info = await manager.fetchGatewayInformation();
-			return new SimpleIdentifyThrottler(
-				info.session_start_limit.max_concurrency,
-			);
-		})());
+	const getThrottler = sharedIdentifyThrottler();
 	/** shard ids that a connected bot owns */
 	const owned = new Set<number>();
 	// member requests (op 8) per guild per minute

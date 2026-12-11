@@ -15,6 +15,7 @@
 //   timedEvent*                        src/lib/TimedEventsAt2.ts
 //   retentionDeleted(job, rows)        a retention job deleted rows
 //   guildDataDeletion(result)          src/guildDeletion.ts processed a removed guild
+//   guildReconciled(result, n)         its startup reconciliation found removed guilds
 //   proxyRefused(reason)               the edge's REST proxy refused a request (reasons:
 //                                      see proxyRefusals below); alert rules watch it
 // src/stats.ts adds gauges read from the database (guilds per feature, table sizes, usage).
@@ -639,6 +640,20 @@ export function guildDataDeletion(
 	result: "deleted" | "still_member" | "retry",
 ): void {
 	guildDeletions.inc({ result });
+}
+
+const guildReconciliations = new Counter(
+	"interpunct_guild_reconciled_total",
+	"Servers the startup reconciliation (src/guildDeletion.ts) found with stored data but not in READY: `scheduled` (a pending deletion added) or `dry_run` (only logged).",
+	["result"],
+);
+for (const result of ["scheduled", "dry_run"])
+	guildReconciliations.inc({ result }, 0);
+export function guildReconciled(
+	result: "scheduled" | "dry_run",
+	n: number,
+): void {
+	guildReconciliations.inc({ result }, n);
 }
 
 // ---- edge / REST proxy --------------------------------------------------------------

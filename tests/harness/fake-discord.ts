@@ -203,6 +203,8 @@ export class FakeGuild {
 	readonly members = new Map<string, FakeMember>();
 	/** Set once the bot has been sent GUILD_CREATE; later changes are sent as events. */
 	delivered = false;
+	/** In an outage (guildOutage): a new session's READY lists it, but no GUILD_CREATE follows. */
+	unavailable = false;
 
 	constructor(
 		readonly discord: FakeDiscord,
@@ -665,6 +667,9 @@ export class FakeDiscord extends EventEmitter {
 		this.wss.close();
 		await new Promise<void>((r) => this.server.close(() => r()));
 	}
+
+	/** Shards whose identify gets no READY (the session never starts); for tests that need it. */
+	withholdReady = new Set<number>();
 
 	/** Drops every gateway connection, as a network failure would; the shards reconnect. */
 	dropGateway(): void {
@@ -1361,6 +1366,16 @@ export class FakeDiscord extends EventEmitter {
 		this.dispatch("GUILD_DELETE", { id: guild.id });
 	}
 
+	/**
+	 * The bot is removed from a guild while its sessions can't see it, then every gateway
+	 * connection drops: the shards reconnect, can't resume and identify afresh, and the new
+	 * READY just lacks the guild (Discord replays nothing for a session it didn't resume).
+	 */
+	botRemovedDuringGap(guild: FakeGuild): void {
+		this.guilds.delete(guild.id);
+		this.dropGateway();
+	}
+
 	/** The bot is invited back to a guild it was removed from (botRemovedFromGuild): GUILD_CREATE. */
 	botRejoinsGuild(guild: FakeGuild): void {
 		this.guilds.set(guild.id, guild);
@@ -1377,6 +1392,7 @@ export class FakeDiscord extends EventEmitter {
 
 	/** A Discord outage makes a guild unavailable: GUILD_DELETE with `unavailable: true`. */
 	guildOutage(guild: FakeGuild): void {
+		guild.unavailable = true;
 		this.dispatch("GUILD_DELETE", { id: guild.id, unavailable: true });
 	}
 
@@ -1554,6 +1570,7 @@ export class FakeDiscord extends EventEmitter {
 					);
 					this.emit("identify", msg.d);
 					this.flushDispatches();
+					if (this.withholdReady.has(shard)) break;
 					this.dispatchTo(ws, "READY", {
 						v: 10,
 						user: this.botUser,
@@ -1568,6 +1585,7 @@ export class FakeDiscord extends EventEmitter {
 						application: { id: this.applicationId, flags: 0 },
 					});
 					for (const g of mine) {
+						if (g.unavailable) continue;
 						g.delivered = true;
 						this.dispatch("GUILD_CREATE", g.toGatewayPayload());
 					}

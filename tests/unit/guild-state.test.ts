@@ -12,8 +12,8 @@ function fakeCore() {
 			handlers.set(event, [...(handlers.get(event) ?? []), fn]);
 		},
 	};
-	const emit = (event: string, data: unknown) => {
-		for (const fn of handlers.get(event) ?? []) fn({ data, shardId: 0 });
+	const emit = (event: string, data: unknown, shardId = 0) => {
+		for (const fn of handlers.get(event) ?? []) fn({ data, shardId });
 	};
 	return { core: core as unknown as Core, emit };
 }
@@ -226,5 +226,85 @@ describe("GuildState permissions", () => {
 		// the guild's owner too: owners own their guild only
 		expect(state.permissionsFor("1", "22", "9", [])).toBe(0n);
 		expect(state.permissionsFor("1", "unknown", "5", [])).toBeUndefined();
+	});
+});
+
+describe("GuildState joins and removals", () => {
+	function withEvents() {
+		const { core, emit } = fakeCore();
+		const state = new GuildState(core);
+		const events: string[] = [];
+		state.events = {
+			joined: (id) => events.push("joined " + id),
+			left: (id) => events.push("left " + id),
+		};
+		const ready = (ids: string[]) =>
+			emit("READY", {
+				user: { id: "100" },
+				application: { id: "100" },
+				guilds: ids.map((id) => ({ id, unavailable: true })),
+			});
+		const create = (id: string) =>
+			emit("GUILD_CREATE", {
+				id,
+				name: "G" + id,
+				owner_id: "2",
+				roles: [role(id, "@everyone", 0)],
+			});
+		return { state, emit, events, ready, create };
+	}
+
+	it("a GUILD_DELETE is a removal, an unavailable one isn't; a later GUILD_CREATE is a join", () => {
+		const { state, emit, events, ready, create } = withEvents();
+		ready(["1", "2"]);
+		create("1");
+		create("2");
+		create("3");
+		emit("GUILD_DELETE", { id: "1", unavailable: true });
+		emit("GUILD_DELETE", { id: "2" });
+		expect(events).toEqual(["joined 3", "left 2"]);
+		expect(state.has("1")).toBe(true);
+		expect(state.has("2")).toBe(false);
+	});
+
+	it("a guild missing from a fresh READY is a removal; an unavailable one in READY isn't", () => {
+		const { state, emit, events, ready, create } = withEvents();
+		ready(["1", "2", "3"]);
+		create("1");
+		create("2");
+		create("3");
+		emit("GUILD_DELETE", { id: "3", unavailable: true });
+		// a new session (re-identify): guild 2 removed the bot meanwhile; guild 3 is still
+		// unavailable, and listed
+		ready(["1", "3"]);
+		expect(events).toEqual(["left 2"]);
+		expect(state.has("2")).toBe(false);
+		expect(state.has("3")).toBe(true);
+		// the GUILD_CREATEs after it aren't joins
+		create("1");
+		create("3");
+		expect(events).toEqual(["left 2"]);
+	});
+
+	it("a fresh READY on one shard leaves the other shard's guilds alone", () => {
+		const { core, emit } = fakeCore();
+		const state = new GuildState(core);
+		const left: string[] = [];
+		state.events = { joined: () => {}, left: (id) => left.push(id) };
+		const ready = (shard: number, ids: string[]) =>
+			emit(
+				"READY",
+				{
+					user: { id: "100" },
+					application: { id: "100" },
+					guilds: ids.map((id) => ({ id, unavailable: true })),
+				},
+				shard,
+			);
+		ready(0, ["1"]);
+		ready(1, ["2"]);
+		ready(0, []);
+		expect(left).toEqual(["1"]);
+		expect(state.shardOf("2")).toBe(1);
 	});
 });

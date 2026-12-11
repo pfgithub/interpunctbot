@@ -72,8 +72,13 @@ export type BotProcess = {
 	 * Stop the bot (SIGTERM) and start a new bot process against the same database and
 	 * config, as a deploy or crash restart would (`whileStopped` runs in between); resolves once the new one is ready.
 	 * `proc` is the new process afterwards. The fake Discord and the edge keep running.
+	 * With `ready: false`, resolves once one bot process is ready instead (for a test whose
+	 * shard never gets READY: its process never is).
 	 */
-	restart(whileStopped?: () => Promise<void>): Promise<void>;
+	restart(
+		whileStopped?: () => Promise<void>,
+		opts?: { ready?: boolean },
+	): Promise<void>;
 	stop(): Promise<void>;
 };
 
@@ -147,6 +152,8 @@ export type BotOptions = {
 	shards?: number;
 	/** Extra environment for the edge. */
 	edgeEnv?: Record<string, string>;
+	/** Extra settings for the bot's config.json. */
+	config?: Record<string, unknown>;
 	/** Runs after migrations, before the bot starts (e.g. to seed rows with `query`). */
 	beforeStart?: (query: BotProcess["query"]) => Promise<void>;
 };
@@ -184,6 +191,7 @@ export async function startBot(
 			slashCommandServer: "0",
 			listings: {},
 			testing: { users: opts.testingUsers ?? [] },
+			...opts.config,
 		}),
 	);
 	if (opts.credentials) {
@@ -434,12 +442,14 @@ export async function startBot(
 			}
 			return exited ?? null;
 		},
-		async restart(whileStopped) {
+		async restart(whileStopped, restartOpts) {
 			await stopBot("SIGTERM");
 			await whileStopped?.();
 			const from = out.length;
 			proc = spawnBot();
-			await waitUntilReady(from);
+			if (restartOpts?.ready === false)
+				await bot.waitForOutput(/^Ready$/m, 20_000, from);
+			else await waitUntilReady(from);
 		},
 		async stop() {
 			await stopBot("SIGTERM");

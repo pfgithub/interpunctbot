@@ -58,6 +58,7 @@ let
       {
         owners = cfg.owners;
         testing.users = cfg.testingUsers;
+        reconcileRemovedGuilds = cfg.reconcileRemovedGuilds;
       }
       // lib.optionalAttrs (cfg.errorReporting != null) {
         errorReporting = { inherit (cfg.errorReporting) server channel; };
@@ -223,6 +224,19 @@ in
       );
       default = null;
       description = "Where the bot posts internal errors.";
+    };
+
+    reconcileRemovedGuilds = mkOption {
+      type = types.enum [
+        "on"
+        "dry-run"
+        "off"
+      ];
+      default = "on";
+      description = ''
+        At startup, schedule the data deletion of servers the bot was removed from while it was
+        down (src/guildDeletion.ts): "on", "dry-run" (only log what it would schedule) or "off".
+      '';
     };
 
     slashCommandServer = mkOption {
