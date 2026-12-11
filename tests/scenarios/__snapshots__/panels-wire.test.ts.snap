@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`panels on the wire > role buttons > KNOWN BUG: the panel buttons ERROR_PERMS and UNSUPPORTED have no handler 1`] = `
+exports[`panels on the wire > role buttons > a preview's role buttons say why their role can't be given; UNSUPPORTED says so 1`] = `
 [
   {
     "body": {
@@ -8,7 +8,7 @@ exports[`panels on the wire > role buttons > KNOWN BUG: the panel buttons ERROR_
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:<id>> Unsupported button kind \`ERROR_PERMS\`.",
+        "content": "<:error:<id>> This button can't give its role here: the role doesn't exist, or you or I can't give it.",
         "flags": 64,
       },
       "type": 4,
@@ -21,7 +21,72 @@ exports[`panels on the wire > role buttons > KNOWN BUG: the panel buttons ERROR_
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:<id>> Unsupported button kind \`UNSUPPORTED\`.",
+        "content": "<:error:<id>> You do not have permission to give people <@&<role:high>>. You must have permission to Manage Roles and your highest role must be higher than the role you are trying to give.",
+        "flags": 64,
+      },
+      "type": 4,
+    },
+    "route": "POST /interactions callback",
+  },
+  {
+    "body": {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:error:<id>> I do not have permission to give people <@&<role:high>>. I must have permission to Manage Roles and my highest role must be higher than the role I am trying to give.",
+        "flags": 64,
+      },
+      "type": 4,
+    },
+    "route": "POST /interactions callback",
+  },
+  {
+    "body": {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:error:<id>> Role <@&1234567890123456> does not exist on this server.",
+        "flags": 64,
+      },
+      "type": 4,
+    },
+    "route": "POST /interactions callback",
+  },
+  {
+    "body": {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:error:<id>> This button is no longer active.",
+        "flags": 64,
+      },
+      "type": 4,
+    },
+    "route": "POST /interactions callback",
+  },
+  {
+    "body": {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:error:<id>> This button is no longer active.",
+        "flags": 64,
+      },
+      "type": 4,
+    },
+    "route": "POST /interactions callback",
+  },
+  {
+    "body": {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:error:<id>> This button doesn't do anything yet.",
         "flags": 64,
       },
       "type": 4,
@@ -8015,7 +8080,7 @@ exports[`panels on the wire > the panel editor > every editing screen 1`] = `
           {
             "components": [
               {
-                "custom_id": "ERROR_PERMS",
+                "custom_id": "ERROR_PERMS|missing|0",
                 "disabled": false,
                 "label": "First",
                 "style": 1,
@@ -8349,21 +8414,21 @@ exports[`panels on the wire > the panel editor > previews and sends with roles t
           {
             "components": [
               {
-                "custom_id": "ERROR_PERMS",
+                "custom_id": "ERROR_PERMS|missing|1234567890123456",
                 "disabled": false,
                 "label": "gone",
                 "style": 1,
                 "type": 2,
               },
               {
-                "custom_id": "ERROR_PERMS",
+                "custom_id": "ERROR_PERMS|runner|<role:high>",
                 "disabled": false,
                 "label": "high",
                 "style": 1,
                 "type": 2,
               },
               {
-                "custom_id": "ERROR_PERMS",
+                "custom_id": "ERROR_PERMS|runner|<role:cool>",
                 "disabled": false,
                 "label": "cool",
                 "style": 1,
@@ -8875,7 +8940,7 @@ exports[`panels on the wire > the panel editor > previews and sends with roles t
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:<id>> Unsupported button kind \`ERROR_PERMS\`.",
+        "content": "<:error:<id>> Role <@&1234567890123456> does not exist on this server.",
         "flags": 64,
       },
       "type": 4,
@@ -8888,7 +8953,7 @@ exports[`panels on the wire > the panel editor > previews and sends with roles t
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:<id>> Unsupported button kind \`ERROR_PERMS\`.",
+        "content": "<:error:<id>> You do not have permission to give people <@&<role:high>>. You must have permission to Manage Roles and your highest role must be higher than the role you are trying to give.",
         "flags": 64,
       },
       "type": 4,
@@ -8901,7 +8966,7 @@ exports[`panels on the wire > the panel editor > previews and sends with roles t
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:<id>> Unsupported button kind \`ERROR_PERMS\`.",
+        "content": "<:error:<id>> You do not have permission to give people <@&<role:cool>>. You must have permission to Manage Roles and your highest role must be higher than the role you are trying to give.",
         "flags": 64,
       },
       "type": 4,
@@ -8914,7 +8979,7 @@ exports[`panels on the wire > the panel editor > previews and sends with roles t
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:<id>> Unsupported button kind \`UNSUPPORTED\`.",
+        "content": "<:error:<id>> This button doesn't do anything yet.",
         "flags": 64,
       },
       "type": 4,

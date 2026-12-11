@@ -754,11 +754,20 @@ describe("panels on the wire", () => {
 			expect(wire(mark)).toMatchSnapshot();
 		});
 
-		it("KNOWN BUG: the panel buttons ERROR_PERMS and UNSUPPORTED have no handler", async () => {
+		it("a preview's role buttons say why their role can't be given; UNSUPPORTED says so", async () => {
 			const s = setup();
 			const msg = t.discord.userSends(s.general, s.alice, "hi");
 			const mark = t.discord.mark();
-			for (const id of ["#2#ERROR_PERMS", "#3#UNSUPPORTED"])
+			for (const id of [
+				"#2#ERROR_PERMS",
+				`#2#ERROR_PERMS|runner|${s.high.id}`,
+				`#2#ERROR_PERMS|bot|${s.high.id}`,
+				`#2#ERROR_PERMS|missing|1234567890123456`,
+				// forged
+				`#2#ERROR_PERMS|admin|${s.high.id}`,
+				"#2#ERROR_PERMS|bot|<@&1>",
+				"#3#UNSUPPORTED",
+			])
 				await click(msg, s.alice, id);
 			expect(wire(mark)).toMatchSnapshot();
 		});

@@ -3,7 +3,7 @@
 // buttons they post.
 
 import type { Feature } from "../../framework";
-import { expiredConfirm, grantRole } from "./buttons";
+import { expiredConfirm, grantRole, roleError, unsupported } from "./buttons";
 import { commands, slashGroups } from "./commands";
 import { buttonsPage } from "./docs";
 import { panelEditor } from "./editor";
@@ -13,6 +13,6 @@ export const panels: Feature = {
 	commands,
 	slashGroups,
 	elements: [panelEditor],
-	routes: [grantRole, expiredConfirm],
+	routes: [grantRole, roleError, unsupported, expiredConfirm],
 	docsPages: [buttonsPage],
 };

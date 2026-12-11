@@ -4,6 +4,7 @@
 import { discordErrorCode } from "../../../fancy/lib/report_error";
 import {
 	canManageRole,
+	fail,
 	raw,
 	reply,
 	route,
@@ -84,6 +85,62 @@ async function senderRefusal(
 		return `<:failure:508841130503438356> I can't give <@&${role}>: I need Manage Roles, and my highest role must be above it.`;
 	return undefined;
 }
+
+/** Why a panel's role button can't give its role here. */
+export type RoleProblem = "missing" | "runner" | "bot";
+const ROLE_PROBLEMS: ReadonlySet<string> = new Set<RoleProblem>([
+	"missing",
+	"runner",
+	"bot",
+]);
+
+/** `role`: how to show the role, `<@&id>` (and its name when known) */
+export function roleProblemText(problem: RoleProblem, role: string): string {
+	switch (problem) {
+		case "missing":
+			return `Role ${role} does not exist on this server.`;
+		case "runner":
+			return `You do not have permission to give people ${role}. You must have permission to Manage Roles and your highest role must be higher than the role you are trying to give.`;
+		case "bot":
+			return `I do not have permission to give people ${role}. I must have permission to Manage Roles and my highest role must be higher than the role I am trying to give.`;
+	}
+}
+
+/**
+ * `ERROR_PERMS|<problem>|<role>`: a role button in a panel's preview whose role can't be
+ * given; pressing it says why. Previews before the problem was stored had a bare
+ * `ERROR_PERMS`.
+ */
+export const roleError = route({
+	prefix: "ERROR_PERMS",
+	parse([problem, role, ...rest]) {
+		if (problem === undefined)
+			return { problem: undefined, role: undefined };
+		if (
+			rest.length ||
+			!ROLE_PROBLEMS.has(problem) ||
+			!role ||
+			!SNOWFLAKE.test(role)
+		)
+			return undefined;
+		return { problem: problem as RoleProblem, role };
+	},
+	handle: (_ctx, { problem, role }) =>
+		fail(
+			raw(
+				problem && role
+					? roleProblemText(problem, `<@&${role}>`)
+					: "This button can't give its role here: the role doesn't exist, or you or I can't give it.",
+			),
+		),
+});
+
+/** `UNSUPPORTED`: a panel button whose action inter·punct can't do. */
+export const unsupported = route({
+	prefix: "UNSUPPORTED",
+	parse: () => ({}),
+	handle: () => fail("This button doesn't do anything yet."),
+});
 
 /**
  * `CONFIRM|…`: the old yes/no buttons (`ticket disable` and the panel editor asked with

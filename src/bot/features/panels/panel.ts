@@ -2,7 +2,13 @@
 // saved. Its role buttons are checked when it is sent (or previewed): the role must exist
 // here, and both the sender and the bot must be able to give it.
 
-import { grantRole } from "./buttons";
+import {
+	grantRole,
+	roleError,
+	roleProblemText,
+	unsupported,
+	type RoleProblem,
+} from "./buttons";
 import {
 	canManageRole,
 	raw,
@@ -24,8 +30,6 @@ export type ButtonAction =
 	| { kind: "nothing" }
 	| { kind: "role"; role_id?: string; role_name?: string }
 	| { kind: "link"; url?: string }
-	/** a role button that can't give its role here (previews only) */
-	| { kind: "show_error"; message: string }
 	// planned, never offered by the editor: shown, and say they aren't supported
 	| { kind: "show_panel"; panel?: { owner: string; name: string } }
 	| { kind: "open_ticket" }
@@ -69,22 +73,18 @@ export function invalidLabel(label: string): string | undefined {
 /** Why the ctx's user (the sender) can't send a button giving this role here. */
 function roleProblem(
 	ctx: Ctx,
-	action: { role_id?: string; role_name?: string },
-): string | undefined {
+	id: string | undefined,
+): RoleProblem | undefined {
 	const guildId = ctx.guild?.id;
-	const id = action.role_id;
-	const mention = `<@&${id}> (@${action.role_name})`;
 	if (
 		guildId === undefined ||
 		id === undefined ||
 		id === guildId ||
 		!ctx.guilds.role(guildId, id)
 	)
-		return `Role ${mention} does not exist on this server.`;
-	if (canManageRole(ctx, id, "runner") !== true)
-		return `You do not have permission to give people ${mention}. You must have permission to Manage Roles and your highest role must be higher than the role you are trying to give.`;
-	if (canManageRole(ctx, id, "bot") !== true)
-		return `I do not have permission to give people ${mention}. I must have permission to Manage Roles and my highest role must be higher than the role I am trying to give.`;
+		return "missing";
+	if (canManageRole(ctx, id, "runner") !== true) return "runner";
+	if (canManageRole(ctx, id, "bot") !== true) return "bot";
 	return undefined;
 }
 
@@ -111,13 +111,28 @@ export function panelMessage(
 	for (const row of panel.rows) {
 		const out: Button<never>[] = [];
 		for (const btn of row) {
-			let action = btn.action;
-			if (action.kind === "role") {
-				const problem = roleProblem(ctx, action);
-				if (problem && mode === "send") return { error: problem };
-				if (problem) action = { kind: "show_error", message: problem };
-			}
-			out.push(panelButton(btn, action, ctx.user.id));
+			const action = btn.action;
+			const problem =
+				action.kind === "role"
+					? roleProblem(ctx, action.role_id)
+					: undefined;
+			if (problem && action.kind === "role" && mode === "send")
+				return {
+					error: roleProblemText(
+						problem,
+						`<@&${action.role_id}> (@${action.role_name})`,
+					),
+				};
+			out.push(
+				panelButton(
+					btn,
+					ctx.user.id,
+					problem && {
+						problem,
+						role: (action.kind === "role" && action.role_id) || "0",
+					},
+				),
+			);
 		}
 		rows.push(out);
 	}
@@ -126,12 +141,16 @@ export function panelMessage(
 	};
 }
 
-/** `sender`: who sends the panel, whom its role buttons check on every press */
+/**
+ * `sender`: who sends the panel, whom its role buttons check on every press; `problem`:
+ * why its role can't be given (a preview's button then says so)
+ */
 function panelButton(
 	btn: PanelButton,
-	action: ButtonAction,
 	sender: string,
+	problem: { problem: RoleProblem; role: string } | undefined,
 ): Button<never> {
+	const action = btn.action;
 	const common = {
 		type: "button" as const,
 		label: btn.label || "​",
@@ -151,14 +170,13 @@ function panelButton(
 	return {
 		...common,
 		style: STYLES[btn.color],
-		customId:
-			action.kind === "role"
-				? // checked by roleProblem: a role of this server
+		customId: problem
+			? roleError.id(problem.problem, problem.role)
+			: action.kind === "role"
+				? // roleProblem found it: a role of this server
 					grantRole.id(action.role_id!, sender)
 				: action.kind === "nothing"
 					? "NONE"
-					: action.kind === "show_error"
-						? "ERROR_PERMS"
-						: "UNSUPPORTED",
+					: unsupported.id(),
 	};
 }
