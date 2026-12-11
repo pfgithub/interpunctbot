@@ -8,6 +8,7 @@
 import type { GuildState, Overwrite } from "../../transport/guilds";
 import type { ElementStore } from "./elements";
 import type { Input } from "./input";
+import type { Text } from "./markup";
 import type { View } from "./view";
 import { schedule, type ScheduleOpts, type TimedEvent } from "./timers";
 import type { UsageCounter } from "./usage";
@@ -60,6 +61,14 @@ export type FetchedChannel = {
 	topic: string | undefined;
 };
 
+/** A message as Discord has it now (GET /channels/:channel/messages/:message). */
+export type FetchedMessage = {
+	id: string;
+	channelId: string;
+	authorId: string;
+	content: string;
+};
+
 /** The Discord calls handlers may make. Every call goes through the edge's policy. */
 export interface DiscordFacade {
 	send(channelId: string, view: View): Promise<{ id: string }>;
@@ -68,6 +77,21 @@ export interface DiscordFacade {
 	 * embeds are cleared); a legacy message can't replace a layout (Discord refuses it).
 	 */
 	edit(channelId: string, messageId: string, view: View): Promise<void>;
+	/** Edits only a message's text: its embeds, attachments and components stay. */
+	editText(channelId: string, messageId: string, text: Text): Promise<void>;
+	/** undefined if it doesn't exist (any more) or the bot can't read it */
+	fetchMessage(
+		channelId: string,
+		messageId: string,
+	): Promise<FetchedMessage | undefined>;
+	/**
+	 * Several in one bulk delete (Discord refuses messages older than two weeks there),
+	 * one on its own, none without a call.
+	 */
+	deleteMessages(
+		channelId: string,
+		messageIds: readonly string[],
+	): Promise<void>;
 	/** `emoji`: a unicode emoji or a custom one as `name:id` */
 	react(channelId: string, messageId: string, emoji: string): Promise<void>;
 	createChannel(

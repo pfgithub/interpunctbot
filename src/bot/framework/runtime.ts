@@ -27,6 +27,7 @@ import { docsPath, helpData } from "./docs";
 import { ElementStore } from "./elements";
 import { textNameClashes } from "./feature";
 import { Framework } from "./framework";
+import { wireMentions } from "./message";
 import { wireView, wireViewFiles } from "./view";
 
 const runtime: Runtime = {
@@ -47,6 +48,39 @@ const runtime: Runtime = {
 				}) as d.RESTPatchAPIChannelMessageJSONBody),
 				files: wireViewFiles(view),
 			});
+		},
+		async editText(channelId, messageId, text) {
+			await core.api.channels.editMessage(channelId, messageId, {
+				content: text.markdown,
+				allowed_mentions: wireMentions(text.pings),
+			});
+		},
+		async fetchMessage(channelId, messageId) {
+			try {
+				const m = await core.api.channels.getMessage(
+					channelId,
+					messageId,
+				);
+				return {
+					id: m.id,
+					channelId: m.channel_id,
+					authorId: m.author.id,
+					content: m.content,
+				};
+			} catch (e) {
+				// Unknown Channel, Unknown Message, Missing Access
+				if ([10003, 10008, 50001].includes(discordErrorCode(e) ?? 0))
+					return undefined;
+				throw e;
+			}
+		},
+		async deleteMessages(channelId, messageIds) {
+			if (messageIds.length === 1)
+				await core.api.channels.deleteMessage(channelId, messageIds[0]);
+			else if (messageIds.length > 1)
+				await core.api.channels.bulkDeleteMessages(channelId, [
+					...messageIds,
+				]);
 		},
 		async react(channelId, messageId, emoji) {
 			await core.api.channels.addMessageReaction(

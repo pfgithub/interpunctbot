@@ -6,11 +6,13 @@ import type { Core } from "../../transport/core";
 import type {
 	Ctx,
 	DocsLookup,
+	FetchedMessage,
 	GuildSettings,
 	NewChannel,
 	Surface,
 } from "./context";
 import type { ElementStore } from "./elements";
+import type { Text } from "./markup";
 import type { View } from "./view";
 
 /** A GuildState fed with a READY for `botId` and one GUILD_CREATE per payload. */
@@ -32,7 +34,8 @@ export function fakeGuildState(botId: string, guilds: unknown[]): GuildState {
 
 export type TestCtx = Ctx & {
 	sent: { channelId: string; msg: View }[];
-	edited: { channelId: string; messageId: string; msg: View }[];
+	edited: { channelId: string; messageId: string; msg: View | Text }[];
+	deleted: { channelId: string; messageIds: string[] }[];
 	reactions: { channelId: string; messageId: string; emoji: string }[];
 	/** created channels get ids "c1", "c2", … */
 	createdChannels: { guildId: string; channel: NewChannel }[];
@@ -54,6 +57,8 @@ export function testCtx(
 		/** default: no pages */
 		docs?: DocsLookup;
 		now?: number;
+		/** what discord.fetchMessage finds, by message id */
+		messages?: FetchedMessage[];
 	} = {},
 ): TestCtx {
 	const settings: GuildSettings = {
@@ -65,6 +70,7 @@ export function testCtx(
 	};
 	const sent: TestCtx["sent"] = [];
 	const edited: TestCtx["edited"] = [];
+	const deleted: TestCtx["deleted"] = [];
 	const reactions: TestCtx["reactions"] = [];
 	const createdChannels: TestCtx["createdChannels"] = [];
 	const scheduled: TestCtx["scheduled"] = [];
@@ -86,6 +92,17 @@ export function testCtx(
 			},
 			async edit(channelId, messageId, msg) {
 				edited.push({ channelId, messageId, msg });
+			},
+			async editText(channelId, messageId, msg) {
+				edited.push({ channelId, messageId, msg });
+			},
+			async fetchMessage(channelId, messageId) {
+				return opts.messages?.find(
+					(m) => m.id === messageId && m.channelId === channelId,
+				);
+			},
+			async deleteMessages(channelId, messageIds) {
+				deleted.push({ channelId, messageIds: [...messageIds] });
 			},
 			async react(channelId, messageId, emoji) {
 				reactions.push({ channelId, messageId, emoji });
@@ -113,6 +130,7 @@ export function testCtx(
 		now: () => opts.now ?? 0,
 		sent,
 		edited,
+		deleted,
 		reactions,
 		createdChannels,
 		scheduled,
