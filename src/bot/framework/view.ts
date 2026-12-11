@@ -2,7 +2,7 @@
 // embeds, action rows) or a components v2 layout (Layout). Both carry the same Text,
 // buttons and selects; this file sends either.
 
-import { Text } from "./markup";
+import { mergePings, Text } from "./markup";
 import {
 	prefixLayout,
 	resolveLayoutActions,
@@ -56,6 +56,9 @@ export function prefixView(v: View, prefix: Text): View {
 	const text = v.text ?? new Text("");
 	return {
 		...v,
-		text: new Text(prefix.markdown + text.markdown, text.pings),
+		text: new Text(
+			prefix.markdown + text.markdown,
+			mergePings(prefix.pings, text.pings),
+		),
 	};
 }

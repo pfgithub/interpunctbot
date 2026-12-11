@@ -63,8 +63,11 @@ export function manageRoleError(
 
 type Positioned = { id: string; position: number };
 
-/** discord.js's Role.comparePositions: by position, then the older role (lower id) is higher. */
-function comparePositions(a: Positioned, b: Positioned): number {
+/**
+ * How Discord orders roles: positive if `a` is higher. By position, then the older role
+ * (lower id) is higher.
+ */
+export function comparePositions(a: Positioned, b: Positioned): number {
 	if (a.position !== b.position) return a.position - b.position;
 	const [x, y] = [BigInt(a.id), BigInt(b.id)];
 	return x === y ? 0 : x < y ? 1 : -1;
