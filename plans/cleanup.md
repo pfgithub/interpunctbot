@@ -126,9 +126,9 @@ R1: the project-level files the code tasks skipped. First an audit of every file
 
 ### Elements: redraw on stale (owner, 2026-12-11)
 
-| id  | task                                                                                 | status                   |
-| --- | ------------------------------------------------------------------------------------ | ------------------------ |
-| E1  | Element buttons keep working across updates and restarts: redraw on stale by default | in review (head ee87bf6) |
+| id  | task                                                                                 | status                 |
+| --- | ------------------------------------------------------------------------------------ | ---------------------- |
+| E1  | Element buttons keep working across updates and restarts: redraw on stale by default | merged (review BETTER) |
 
 Owner decision: it is the command library's job that a clickable button keeps working across updates and restarts. A press that can't act (an older render, or a button whose action the current code no longer knows) redraws the element's current state instead of "This button is no longer active."; pressing again then acts. This is a deliberate user-facing change, done now rather than in the UX run.
 
@@ -162,7 +162,6 @@ X1: a local server the owner starts with one npm script (`npm run demo`), which 
 - Demo (review X1): a failed mirrored step shows only in that side's log tab; the WebSocket has no Origin check (any page in the browser can drive the demo); interaction payloads send `authorizing_integration_owners: {}` where Discord sends `{"0": guild_id}` (also in the tests' fake); `interaction_metadata` lacks target fields; `useBot` doesn't reset latency/storeInteractionReplies between tests; stale symlinked `node_modules` for cached refs. Owner: owner's UX run (demo).
 - Rank roles stored before G6 that are managed or @everyone still fail when given (G6). Owner: owner's UX run.
 - Quickrank: setMemberRoles (one atomic PATCH, as main) vs G3's per-role addRole/removeRole (no lost concurrent roles, but a rank can end half given); decide, name the wire change, then drop the unused one (reviews G6, G3). Owner: D1.
-- Battleship Ready pressed by both players at once makes one get "try again" (review B2.3). Owner: owner's UX run.
 - `arg.tagged` doesn't forward or refuse G9's `resolve`; whichever of G1/G9 merges second makes tagged refuse a resolving kind (review G1). Owner: G9 reconcile.
 - `updateAutodelete` accepts an async change silently; a row deleted mid-update misbehaves, as in `_set` (review G1). Owner: D3.
 - The unreachable "error in argument [x]: x" text repeats itself (review G1). Owner: framework follow-up.
