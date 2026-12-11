@@ -33,6 +33,7 @@ import {
 	type Msg,
 	type WireFile,
 } from "./message";
+import { readInput } from "./input";
 import { checkRequires } from "./requires";
 import { handlerResponse, type Response } from "./response";
 import type { AnyRoute } from "./routes";
@@ -116,16 +117,6 @@ export function findTarget(
 	return route && { kind: "route", route, parts };
 }
 
-/** A modal's fields, in order. */
-function inputsOf(i: d.APIInteraction): string[] {
-	if (i.type !== d.InteractionType.ModalSubmit) return [];
-	return i.data.components.flatMap((row) =>
-		"components" in row
-			? row.components.flatMap((c) => ("value" in c ? [c.value] : []))
-			: [],
-	);
-}
-
 export async function handleInteraction(
 	runtime: Runtime,
 	i: d.APIInteraction,
@@ -184,14 +175,23 @@ export async function handleInteraction(
 			await responder.sendRaw(ephemeral("× DMs not supported."));
 			result = "ok";
 		} else {
+			const read = readInput(i);
 			const ctx = makeCtx(runtime, {
 				surface,
 				guildId,
 				channelId,
 				userId,
 				roles: i.member?.roles ?? [],
+				input: read?.input,
 			});
-			result = await run(runtime, i, target, ctx, send);
+			result = await run(
+				runtime,
+				i,
+				target,
+				ctx,
+				send,
+				read?.parts ?? [],
+			);
 		}
 	} catch (e) {
 		const code = newErrorCode();
@@ -235,6 +235,8 @@ async function run(
 	target: Target,
 	ctx: Ctx,
 	send: (r: Response, style?: ErrorStyle) => Promise<void>,
+	/** a select's values or a modal's text inputs, appended to the custom_id's parts */
+	inputs: string[],
 ): Promise<UsageResult> {
 	const opts = { ownerIds: runtime.ownerIds };
 	if (target.kind === "stale") {
@@ -246,7 +248,7 @@ async function run(
 		const { responses, denied } = await pressElement(
 			target.element,
 			press,
-			inputsOf(i),
+			inputs,
 			ctx,
 			opts,
 		);
@@ -255,7 +257,7 @@ async function run(
 	}
 	if (target.kind === "route") {
 		const route = target.route;
-		const args: unknown = route.parse([...target.parts, ...inputsOf(i)]);
+		const args: unknown = route.parse([...target.parts, ...inputs]);
 		if (args === undefined) {
 			await send(inactive());
 			return "ok";

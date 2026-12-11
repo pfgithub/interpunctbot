@@ -7,6 +7,7 @@
 
 import type { GuildState } from "../../transport/guilds";
 import type { ElementStore } from "./elements";
+import type { Input } from "./input";
 import type { Msg } from "./message";
 import type { UsageCounter } from "./usage";
 
@@ -56,6 +57,8 @@ export interface Ctx {
 	readonly discord: DiscordFacade;
 	/** Persistent elements' storage, used by `element.create`. */
 	readonly elements: ElementStore;
+	/** what a select press or modal submit carries; undefined on other surfaces */
+	readonly input?: Input;
 	now(): number;
 }
 
@@ -97,6 +100,7 @@ export function makeCtx(
 		channelId: string;
 		userId: string;
 		roles: readonly string[];
+		input?: Input;
 	},
 ): Ctx {
 	return {
@@ -110,6 +114,7 @@ export function makeCtx(
 		guilds: runtime.guilds,
 		discord: runtime.discord,
 		elements: runtime.elements,
+		...(at.input && { input: at.input }),
 		now: () => runtime.now(),
 	};
 }

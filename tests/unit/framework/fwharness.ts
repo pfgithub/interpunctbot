@@ -1,0 +1,117 @@
+// A framework with a fake runtime, for unit tests of what it sends: interaction
+// responses (with their files), text command replies and messages handlers send.
+
+import type * as d from "discord-api-types/v10";
+import type { Runtime } from "../../../src/bot/framework/context";
+import type { Feature } from "../../../src/bot/framework/feature";
+import { Framework } from "../../../src/bot/framework/framework";
+import {
+	wireFiles,
+	wireMessage,
+	type WireFile,
+} from "../../../src/bot/framework/message";
+import { fakeGuildState, testCtx } from "../../../src/bot/framework/testing";
+import { memoryElements } from "./helpers";
+
+export type Sent =
+	| { respond: d.APIInteractionResponse; files?: WireFile[] }
+	| { send: string; body: unknown; files: WireFile[] }
+	| { react: string };
+
+export async function fwHarness(features: Feature[]) {
+	const sent: Sent[] = [];
+	const reports: unknown[][] = [];
+	const ctx = testCtx({ elements: await memoryElements() });
+	const runtime: Runtime = {
+		guilds: fakeGuildState("100", []),
+		settings: () => ctx.guild!.settings,
+		discord: {
+			async send(channelId, view) {
+				sent.push({
+					send: channelId,
+					body: wireMessage(view),
+					files: wireFiles(view),
+				});
+				return { id: "999" };
+			},
+			async react(_channelId, _messageId, emoji) {
+				sent.push({ react: emoji });
+			},
+		},
+		elements: ctx.elements,
+		docs: {
+			page: () => ({ usage: "t", description: "T" }),
+			toDiscord: (dg) => dg,
+		},
+		reportError: (...args) => reports.push(args),
+		ownerIds: [],
+		usage: { invocation: () => {}, result: () => {} },
+		now: () => 0,
+	};
+	const fw = new Framework(features, runtime);
+	const responder = () => ({
+		sendRaw: async (v: d.APIInteractionResponse, files?: WireFile[]) => {
+			sent.push(files ? { respond: v, files } : { respond: v });
+		},
+		startAutoDefer: () => {},
+		finish: async () => {},
+	});
+	const handle = async (i: object) => {
+		const r = fw.handleInteraction(i as d.APIInteraction, responder);
+		if (r === false) throw new Error("not the framework's interaction");
+		await r;
+	};
+	const text = async (name: string, argText = "") => {
+		await fw.runText(
+			fw.textCommand(name)!,
+			argText,
+			{
+				id: "50",
+				channelId: "20",
+				guildId: "10",
+				authorId: "30",
+				roles: [],
+				shouldAlert: () => false,
+			},
+			"ip!",
+		);
+	};
+	return { fw, sent, reports, handle, text };
+}
+
+export const base = {
+	id: "1",
+	application_id: "2",
+	token: "t",
+	version: 1,
+	guild_id: "10",
+	channel: { id: "20", type: 0 },
+	member: { user: { id: "30" }, roles: [], permissions: "0" },
+};
+
+export const slash = (name: string, options: object[] = []) => ({
+	...base,
+	type: 2,
+	data: { type: 1, name, options },
+});
+
+/** A press on a component of a message; `flags`: the message's (32768: components v2). */
+export const press = (
+	customId: string,
+	opts: {
+		values?: string[];
+		resolved?: object;
+		flags?: number;
+		type?: number;
+	} = {},
+) => ({
+	...base,
+	type: 3,
+	message: { id: "40", flags: opts.flags ?? 0 },
+	data: {
+		custom_id: customId,
+		component_type: opts.type ?? (opts.values ? 3 : 2),
+		...(opts.values ? { values: opts.values } : {}),
+		...(opts.resolved ? { resolved: opts.resolved } : {}),
+	},
+});
