@@ -216,6 +216,25 @@ describe("quickrank / rank", () => {
 		expect(rolesOf(s.guild, s.member)).toEqual([]);
 	});
 
+	it("an Administrator can't rank a role above their highest role", async () => {
+		const s = setup();
+		const admin = t.discord.makeUser("admin");
+		const admins = s.guild.addRole("admins", Perm.Administrator);
+		admins.position = 1; // below the SUB roles
+		s.guild.addMember(admin, [admins]);
+		deliver(s);
+		await addNamed(s, "sub-10", s.sub10);
+		expect(await cmd(s, admin, `ip!rank <@${s.member.id}> sub-10`))
+			.toMatchInlineSnapshot(`
+			"<@<user:admin>>, <:error:<id>> You can\\'t give that role\\: it isn\\'t below your highest role.
+
+			More info\\: - Permissions: \`ip!help /errors/perm\` — Fixing missing permissions and role order
+
+			> More Info: <https://interpunct.info/errors/theirperms/manage-roles/not-high-enough>"
+		`);
+		expect(rolesOf(s.guild, s.member)).toEqual([]);
+	});
+
 	it("the quickrank manager role can rank without Manage Roles", async () => {
 		const s = setup();
 		const verifier = t.discord.makeUser("verifier");

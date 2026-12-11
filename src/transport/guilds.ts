@@ -284,6 +284,12 @@ export class GuildState {
 	}
 
 	/** How many members the guild has, as the gateway counts them; undefined if not known. */
+	/** The server's owner; undefined if the guild isn't known. */
+	ownerId(guildId: string): string | undefined {
+		const g = this.guilds.get(guildId);
+		return g && g.available ? g.ownerId : undefined;
+	}
+
 	memberCount(guildId: string): number | undefined {
 		return this.guilds.get(guildId)?.memberCount;
 	}

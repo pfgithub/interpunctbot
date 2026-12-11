@@ -53,9 +53,10 @@ describe("canManageRole", () => {
 		expect(can("16", "runner", { userId: "9" })).toBe(true);
 	});
 
-	it("KNOWN BUG: Administrator may give roles above their highest role", () => {
+	it("Administrator may give only roles below their highest role", () => {
 		// Discord keeps the role order for Administrator too (only the owner is exempt)
-		expect(can("14", "runner", { roles: ["13"] })).toBe(true);
+		expect(can("14", "runner", { roles: ["13"] })).toBe("position");
+		expect(can("10", "runner", { roles: ["13"] })).toBe(true);
 	});
 
 	it("a role the guild doesn't have can't be given", () => {
