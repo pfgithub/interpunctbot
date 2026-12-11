@@ -1428,33 +1428,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       },
     ],
     [
-      "autopublish",
-      {
-        "default_member_permissions": null,
-        "description": "Automatically publish announcements",
-        "options": [
-          {
-            "default_member_permissions": null,
-            "description": "Automatically publish messages in an announcements channel",
-            "name": "add",
-            "options": [
-              {
-                "channel_types": [
-                  5,
-                ],
-                "description": "Channel to delete messages in",
-                "name": "channel",
-                "required": true,
-                "type": 7,
-              },
-            ],
-            "type": 1,
-          },
-        ],
-        "type": 1,
-      },
-    ],
-    [
       "interpunct",
       {
         "default_member_permissions": null,
@@ -1601,6 +1574,32 @@ exports[`registration order > registers commands, docs and slash payloads in a f
             "description": "List this server's autodelete and autopublish rules, with their numbers.",
             "name": "list",
             "options": [],
+            "type": 1,
+          },
+        ],
+        "type": 1,
+      },
+    ],
+    [
+      "autopublish",
+      {
+        "default_member_permissions": null,
+        "description": "Automatically publish announcements",
+        "options": [
+          {
+            "description": "Automatically publish messages in an announcements channel",
+            "name": "add",
+            "options": [
+              {
+                "channel_types": [
+                  5,
+                ],
+                "description": "Channel to delete messages in",
+                "name": "channel",
+                "required": true,
+                "type": 7,
+              },
+            ],
             "type": 1,
           },
         ],

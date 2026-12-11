@@ -143,6 +143,29 @@
 					}
 				]
 			},
+			"autopublish": {
+				"type": 1,
+				"description": "Automatically publish announcements",
+				"default_member_permissions": null,
+				"options": [
+					{
+						"type": 1,
+						"name": "add",
+						"description": "Automatically publish messages in an announcements channel",
+						"options": [
+							{
+								"type": 7,
+								"description": "Channel to delete messages in",
+								"required": true,
+								"channel_types": [
+									5
+								],
+								"name": "channel"
+							}
+						]
+					}
+				]
+			},
 			"fwtest": {
 				"type": 1,
 				"description": "Framework test commands",
@@ -556,6 +579,54 @@
 		}
 	},
 	"/autodelete list (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "× Error: You need permisison to `Manage Server` to use this command",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/autopublish add",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "× Error: error in argument [this kind of channel can't be used here]: this kind of channel can't be used here",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/autopublish add (no options)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "× Error: error in argument [no channel given]: no channel given",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/autopublish add (as a member)",
 	{
 		"respond": {
 			"type": 4,

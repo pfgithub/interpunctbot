@@ -118,7 +118,7 @@ describe("/autopublish", () => {
 			"select autodelete from guilds where id = ?",
 			[guildId],
 		);
-		return row.autodelete == null
+		return row?.autodelete == null
 			? []
 			: dbJson<{ rules: unknown[] }>(row.autodelete).rules;
 	}
@@ -176,7 +176,7 @@ describe("/autopublish", () => {
 		const s = setup();
 		const r = await run(s.general, s.owner, s.general);
 		expect(r.data.content).toMatchInlineSnapshot(
-			`"× Error: The selected channel is not an announcements channel"`,
+			`"× Error: error in argument [this kind of channel can't be used here]: this kind of channel can't be used here"`,
 		);
 	});
 
@@ -194,7 +194,6 @@ describe("/autopublish", () => {
 			    "components": [],
 			    "content": "These types of messages will be automatically published .
 			> To remove this rule, \`ip!autodelete remove 1\`",
-			    "flags": 0,
 			  },
 			  "kind": "callback",
 			  "type": 4,
@@ -274,16 +273,16 @@ describe("/autopublish", () => {
 		it("Manage Server, or the manage-bot role, and also Manage Messages", async () => {
 			const s = setup();
 			expect(await says(s.general, s.mod, s.news)).toMatchInlineSnapshot(
-				`"× Error: You need permission to MANAGE_GUILD or have <@&> to use this command."`,
+				`"× Error: You need permisison to \`Manage Server\` to use this command"`,
 			);
 			await setManagerRole(s);
 			expect(await says(s.general, s.mod, s.news)).toMatchInlineSnapshot(
-				`"× Error: You need permission to MANAGE_GUILD or have <@&<role:bot managers>> to use this command."`,
+				`"× Error: You need permisison to \`Manage Server\` or the role @bot managers to use this command"`,
 			);
 			expect(
 				await says(s.general, s.manager, s.news),
 			).toMatchInlineSnapshot(
-				`"× Error: You need permission to MANAGE_MESSAGES to use this command."`,
+				`"× Error: You need permisison to \`Manage Messages\` to use this command"`,
 			);
 			expect(await says(s.general, s.managerMod, s.news)).toContain(
 				"automatically published",
@@ -292,12 +291,11 @@ describe("/autopublish", () => {
 
 		it("the bot needs Manage Messages in the channel", async () => {
 			const s = setup({ denyBotInNews: true });
-			expect(await says(s.general, s.owner, s.news))
-				.toMatchInlineSnapshot(`
-				"× Error: Interpunct needs permission to MANAGE_MESSAGES in <#<channel:news>> to use this command. Check:
-				- Interpunct has permission to manage messages
-				- No channel override permissions are set in the channel settings to block this"
-			`);
+			expect(
+				await says(s.general, s.owner, s.news),
+			).toMatchInlineSnapshot(
+				`"× Error: <@<user:bot>> needs permission to \`Manage Messages\` in <#<channel:news>> to use this command."`,
+			);
 			const lacking = setup({
 				botPermissions:
 					ALL_PERMISSIONS &
@@ -306,7 +304,7 @@ describe("/autopublish", () => {
 			});
 			expect(
 				await says(lacking.general, lacking.owner, lacking.news),
-			).toContain("needs permission to MANAGE_MESSAGES in");
+			).toContain("needs permission to `Manage Messages` in");
 			expect(await storedRules(s.guild.id)).toEqual([]);
 		});
 
@@ -315,7 +313,7 @@ describe("/autopublish", () => {
 			expect(
 				await says(s.general, s.member, s.general),
 			).toMatchInlineSnapshot(
-				`"× Error: You need permission to MANAGE_GUILD or have <@&> to use this command."`,
+				`"× Error: You need permisison to \`Manage Server\` to use this command"`,
 			);
 		});
 	});

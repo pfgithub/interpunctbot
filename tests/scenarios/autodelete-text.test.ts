@@ -118,7 +118,7 @@ describe("autodelete (text)", () => {
 			"select autodelete from guilds where id = ?",
 			[guildId],
 		);
-		return row.autodelete == null
+		return row?.autodelete == null
 			? []
 			: dbJson<{ rules: unknown[] }>(row.autodelete).rules;
 	}
