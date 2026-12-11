@@ -27,7 +27,6 @@ import * as metrics from "../metrics";
 import { isFirstProcess, processId } from "../transport/edge-client";
 import { markServerStart, perr } from "../lib/errors";
 import { updateActivity } from "../events/activity";
-import { autobanOnJoin } from "./features/autoban/join";
 import {
 	applyAutodelete,
 	cancelAutodeleteOnPin,
@@ -79,21 +78,9 @@ for (const signal of ["SIGTERM", "SIGINT"] as const) {
 	});
 }
 
-/**
- * A member joined (raw GUILD_MEMBER_ADD): name-screening autoban, then the features'
- * member hooks (the welcome message).
- */
-async function guildMemberAdd(member: d.GatewayGuildMemberAddDispatchData) {
-	const guildId = member.guild_id;
-	const userId = member.user.id;
-	// Discord's display name: nickname, else global name, else username
-	const name = member.nick ?? member.user.global_name ?? member.user.username;
-	await autobanOnJoin(member, new Database(guildId), guildId, userId, name);
-	await framework.memberAdded(member);
-}
-
 core.on(d.GatewayDispatchEvents.GuildMemberAdd, ({ data }) => {
-	perr(guildMemberAdd(data), "member joined");
+	// the features' member hooks: autoban's ban, then the welcome message
+	perr(framework.memberAdded(data), "member joined");
 });
 
 core.on(d.GatewayDispatchEvents.GuildMemberRemove, ({ data }) => {

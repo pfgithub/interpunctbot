@@ -3,12 +3,8 @@
 
 import Database from "../../../Database";
 
-/** The words. `db`: an instance the caller already has. */
-export async function autobanWords(
-	guildId: string,
-	db: Database = new Database(guildId),
-): Promise<string[]> {
-	return await db.getAutoban();
+export async function autobanWords(guildId: string): Promise<string[]> {
+	return await new Database(guildId).getAutoban();
 }
 
 /** Adds the words (duplicates included), in one locked change; returns the whole list. */

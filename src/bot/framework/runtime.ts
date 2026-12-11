@@ -258,6 +258,9 @@ const runtime: Runtime = {
 			const counts = await core.api.guilds.getRoleMemberCounts(guildId);
 			return new Map(Object.entries(counts));
 		},
+		async ban(guildId, userId, reason) {
+			await core.api.guilds.banUser(guildId, userId, {}, { reason });
+		},
 	},
 	elements: new ElementStore(() => {
 		if (!globalKnex) throw new Error("no database configured");

@@ -32,6 +32,7 @@ export const features: Feature[] = [
 	speedrun,
 	channels,
 	settings,
+	// member-add hooks run in this order: autoban's ban, then welcome's message
 	autoban,
 	tickets,
 	customCommands,

@@ -1,5 +1,5 @@
 // `ip!autoban add|list|clear` (text only): the words that get a member banned when they
-// join with one in their name. The ban itself is src/events/autoban.ts.
+// join with one in their name. The ban itself is join.ts.
 
 import {
 	arg,
