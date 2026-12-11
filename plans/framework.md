@@ -301,7 +301,7 @@ const addChannel = command({
 	docs: {
 		page: false,
 		description:
-			"Automatically remove messages in a channel after a certain time period",
+			"Delete every message in a channel a set time after it's sent.",
 	},
 	errorStyle: "fancy", // `× Error:` as libfancy answered
 	args: { channel: ruleChannel(), time: timeArg() },
