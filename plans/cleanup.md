@@ -100,12 +100,12 @@ Port plan details: `plans/framework.md` §3 (whole top-level commands/prefixes p
 
 ### Stage C
 
-| id                          | task                                                                                           | status                                                                                                                                                          |
-| --------------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| C0                          | Mechanical split of the shared files (pure moves), `plans/framework.md` §3.2. After A3, A4, B1 | merged (review BETTER)                                                                                                                                          |
-| Wave 1 (after C0, B2.1)     | G7, G8, G11                                                                                    | G7 merged (review BETTER after a must-fix: one guild-row query per join); G8 `session_01UbiTY4Zkv7roNUYYJ4P3tA`, G11 `session_01UbiTY2iDr9X7BFUdY1XWo3` running |
-| Wave 2 (after B2.2, B3, B4) | G1, G4, G5, G9, G10                                                                            | todo                                                                                                                                                            |
-| Wave 3 (after B2.3)         | G3, G6                                                                                         | todo                                                                                                                                                            |
+| id                          | task                                                                                           | status                                                                                                                                                                   |
+| --------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| C0                          | Mechanical split of the shared files (pure moves), `plans/framework.md` §3.2. After A3, A4, B1 | merged (review BETTER)                                                                                                                                                   |
+| Wave 1 (after C0, B2.1)     | G7, G8, G11                                                                                    | G7 merged; G8 in review (`session_01UbiTY26wozXAzEyNUMTvjD`; worker done at 8ffdee1, reconciles with B4 after B4 merges); G11 `session_01UbiTY2iDr9X7BFUdY1XWo3` running |
+| Wave 2 (after B2.2, B3, B4) | G1, G4, G5, G9, G10                                                                            | todo                                                                                                                                                                     |
+| Wave 3 (after B2.3)         | G3, G6                                                                                         | todo                                                                                                                                                                     |
 
 Every port: whole top-level commands/prefixes; its known bugs (list below); docs entries from `plans/docs-content.md` per `plans/docs-style.md`; independent review (better/same/worse).
 
@@ -157,6 +157,10 @@ Every port: whole top-level commands/prefixes; its known bugs (list below); docs
 - Data deletion (F1 review, also on main): a re-invite during a due check can still lose to `deleteAllData`; a failed schedule insert is only logged and never retried, so that guild's data is never deleted. Owner: a data-deletion follow-up task (privacy; schedule it before D4).
 - `Database.setAutodeletePaused` (`src/Database.ts` ~406-423) read-modify-writes the whole autodelete JSON and can lose a concurrent add/remove (F1 review). Owner: G1.
 - edge-shards.test.ts hit EADDRINUSE on the edge metrics port once more (B4's Postgres run), after F1's freePort fix: check that every port the harness opens goes through `freePort()`. Owner: a test-harness follow-up.
+- The `settings …` removed notices stay on the old router because G9's aliases `settings events welcome/goodbye` share their first words (G8). Owner: G9 (drop or port those aliases, then move the notices).
+- Removed notices need a docs `hidden` flag; `page: false` commands don't set `slashFormOfTextCommand` (so /help/channels/spoiler shows no slash form); help lookup by framework alias (`ip!help channels sendmany`) (G8). Owner: G11 / framework.
+- `messages.ts` andlist/orlist should use `src/lib/text.ts` humanList (G8). Owner: D1.
+- Flake: timed-events "purges completed events older than 7 days" failed once under load (G8). Owner: test-harness follow-up.
 - `src/stats.ts` `configured()` reads every `guilds` row every 15 min: done in G7.
 - `tests/scenarios/monitoring.test.ts` checks metric names only: also check dashboard label selectors against the fixture, so a label typo fails CI and not just the VM test (M1 review). Owner: U1.
 - Edge relay: the onRender collector and its intervals aren't removed on close; a callback refused later counts as `unanswered` (M1 review nits). Owner: U1.
