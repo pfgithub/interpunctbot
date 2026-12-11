@@ -83,7 +83,7 @@ Dependabot opens one PR per major npm update; these are the majors it found on 2
 | id  | task                                                                                                                           | status                                                                |
 | --- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
 | U1  | `@discordjs/ws` 1 → 2 and `undici` 6 → 8 (the edge and transport); after M1 merges                                             | merged (review BETTER)                                                |
-| U2  | TypeScript 5.9 → 7 and vitest/`@vitest/coverage-v8` 4 → 5; in Stage D, when few sessions run                                   | todo                                                                  |
+| U2  | TypeScript 5.9 → 7 and vitest/`@vitest/coverage-v8` 4 → 5; in Stage D, when few sessions run                                   | running                                                               |
 | U3  | `actions/upload-pages-artifact` 3 → 5 and `actions/deploy-pages` 4 → 5, with a manual Pages run (only a deploy exercises them) | done (upload with include-hidden-files; CI exercises the upload step) |
 
 ### Stage B (after A2)
@@ -139,7 +139,7 @@ Owner decision: it is the command library's job that a clickable button keeps wo
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
 | D1  | Delete the old router, libfancy v1, the DG parsers, `SlashCommandManager.ts`'s bridge                                                                                                                                                   | merged (review BETTER after a must-fix)   |
 | D2  | Drop discord.js's `Client` and caches                                                                                                                                                                                                   | merged (review: BETTER; 1 must-fix fixed) |
-| D3  | Strict lint rules and `noUncheckedIndexedAccess`, folder by folder                                                                                                                                                                      | in review (head 3a8edfb8)                 |
+| D3  | Strict lint rules and `noUncheckedIndexedAccess`, folder by folder                                                                                                                                                                      | merged (review: BETTER, no must-fix)      |
 | D4  | Final review of the whole repository, every file including project files (R1's audit list as the checklist); root `index.ts`/`bot.ts`/`messages.ts`/`words.json` moved under `src/`; modernization plan, README and `CLAUDE.md` updated | todo                                      |
 
 ### Demo site (prep for the owner's UX run)
@@ -158,6 +158,9 @@ X1: a local server the owner starts with one npm script (`npm run demo`), which 
 - Dependencies for the UI are dev-only. Document it in `tests/README.md` or a short `demo/README.md`. Linux and WSL only; no native Windows support (owner, 2026-12-11).
 
 ## Follow-ups found by tasks
+
+- D4: review-D3 nits: Database.ts NotPromise type sits between the class JSDoc and `class Database`; a thrown updateAutodelete after deleteAllData writes an error_reports row (ids only, 30-day purge), note it beside the `_set` deleted-row follow-up; CmdSummary fallback text changed but unreachable.
+- Owner choice (D3 report): drop SlashCommandManager's Invalid Form Body retry?
 
 - Owner questions from DOC2 (cleanup-DOC2.md "For the owner"): support link mismatch; CmdSummary full description vs first sentence; page:false slash forms; ip! in slash replies; "here"/"everyone" substring refusal; slash group descriptions.
 
