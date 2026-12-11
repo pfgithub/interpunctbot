@@ -1,5 +1,5 @@
 import Info from "./Info";
-import { nullProto } from "./safekeys";
+import { nullProto, ownGet } from "./safekeys";
 import * as Discord from "discord.js";
 import {
 	Results,
@@ -61,6 +61,18 @@ export const globalDocs: { [key: string]: PageData & { path: string } } =
 export const globalCommandHelp: {
 	[docsPath: string]: { name: string; help: HelpData };
 } = nullProto();
+
+/**
+ * A command's help page by its name: an old router command's, or a framework command's
+ * (src/bot/framework/runtime.ts registers those in globalCommandHelp).
+ */
+export function commandDocsPath(name: string): string | undefined {
+	const lower = name.toLowerCase();
+	return (
+		ownGet(globalCommandNS, lower)?.docsPath ??
+		Object.entries(globalCommandHelp).find(([, c]) => c.name === lower)?.[0]
+	);
+}
 
 /** A docs page's path on interpunct.info ("/help/removed/channels spacing" → "/help/removed/channels-spacing"). */
 export function docsURLPath(docsPath: string): string {
