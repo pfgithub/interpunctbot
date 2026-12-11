@@ -1,9 +1,14 @@
 import assert from "assert";
 import { escapeDocsText as safe } from "../bot/framework/markup";
 import { parseDG } from "./parseDG";
-import { permissionText, slashFormOfPlain } from "./slashforms";
+import {
+	permissionText,
+	slashFormOfPlain,
+	slashFormOfTextCommand,
+} from "./slashforms";
 import { nullProto } from "../lib/safekeys";
-import { commandDocsPath, globalDocs } from "./registry";
+import { commandDocsPath, docsURL, globalDocs } from "./registry";
+import { slashMentionMarkdown, slashPathWords } from "../lib/slashMentions";
 
 // Docs text has no zero-width space in "everyone" and "here": every message the bot sends
 // lists who it may ping in allowed_mentions (src/bot/framework/message.ts wireMentions),
@@ -118,6 +123,32 @@ const emojiCmd = {
 	},
 } satisfies DGCommand;
 
+/** The docs page of the text command whose slash form is `/path`, if there is one. */
+function slashDocsPath(path: string): string | undefined {
+	const slash = "/" + path;
+	for (const [text, form] of slashFormOfTextCommand)
+		if (form === slash) return commandDocsPath(text);
+	return undefined;
+}
+
+// {SlashMention|ticket welcome}: a slash command (top-level name and up to two more words,
+// no options). Discord shows it as a clickable mention (plain code style while the
+// command's id isn't known); the website as the command in code style, linked to its page.
+const slashMentionCmd = {
+	confirm: (args) => {
+		assert.equal(args.length, 1);
+		if (!slashPathWords(arg(args, 0).raw))
+			throw new Error("not a slash command: " + arg(args, 0).raw);
+	},
+	discord: (args) => slashMentionMarkdown(arg(args, 0).raw),
+	md: (args) => {
+		const path = slashPathWords(arg(args, 0).raw)?.join(" ") ?? "";
+		const page = slashDocsPath(path);
+		const code = "`/" + safe(path) + "`";
+		return page === undefined ? code : `[${code}](${docsURL(page)})`;
+	},
+} satisfies DGCommand;
+
 const blockquoteCmd = {
 	confirm: (args) => assert.equal(args.length, 1),
 	md: (args) =>
@@ -155,6 +186,7 @@ const commands: { [cmd: string]: DGCommand } = nullProto({
 		md: (args) => `# ${arg(args, 0).safe}`,
 	},
 	Command: commandCmd,
+	SlashMention: slashMentionCmd,
 	Interpunct: {
 		confirm: (args) => {
 			assert.equal(args.length, 0);
@@ -452,6 +484,8 @@ export function dgToPlain(
 			case "Command":
 			case "CmdSummary":
 				return command(a(0));
+			case "SlashMention":
+				return "/" + (slashPathWords(a(0))?.join(" ") ?? a(0));
 			case "Interpunct":
 				return "inter·punct";
 			case "Optional":
