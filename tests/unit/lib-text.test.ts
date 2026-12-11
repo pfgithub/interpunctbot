@@ -35,11 +35,13 @@ describe("ordinal", () => {
 			"101st",
 		]);
 	});
-	it("KNOWN BUG: 111 to 113 (and 211…) get st, nd, rd", () => {
-		expect([111, 112, 113].map(ordinal)).toEqual([
-			"111st",
-			"112nd",
-			"113rd",
+	it("uses th for 111 to 113 (and 211…)", () => {
+		expect([111, 112, 113, 211, 121].map(ordinal)).toEqual([
+			"111th",
+			"112th",
+			"113th",
+			"211th",
+			"121st",
 		]);
 	});
 });

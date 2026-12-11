@@ -25,16 +25,18 @@ export function humanList(
 		.join(", ");
 }
 
-/** 1st, 2nd, 3rd, 4th, 11th, 21st… */
+/** 1st, 2nd, 3rd, 4th, 11th, 21st, 111th… */
 export function ordinal(n: number): string {
+	const lastTwo = n % 100;
+	const last = n % 10;
 	const suffix =
-		n > 10 && n < 20 // 11th, 12th, 13th
+		lastTwo > 10 && lastTwo < 20 // 11th, 12th, 13th
 			? "th"
-			: `${n}`.endsWith("1")
+			: last === 1
 				? "st"
-				: `${n}`.endsWith("2")
+				: last === 2
 					? "nd"
-					: `${n}`.endsWith("3")
+					: last === 3
 						? "rd"
 						: "th";
 	return n + suffix;
