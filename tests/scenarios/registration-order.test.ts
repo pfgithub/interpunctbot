@@ -60,7 +60,7 @@ describe("registration order", () => {
 			.sort();
 		fs.rmSync(dir, { recursive: true, force: true });
 		// the old router's commands, fewer with each port: only a check that the dump worked
-		expect(reg.commands.length).toBeGreaterThan(10);
+		expect(reg.commands.length).toBeGreaterThan(0);
 		expect(reg.slash.length).toBeGreaterThan(10);
 		expect(reg).toMatchSnapshot();
 	});

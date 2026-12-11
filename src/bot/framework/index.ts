@@ -6,7 +6,13 @@ export type { ChannelArg, Choice, EmojiArg, RoleArg, UserArg } from "./args";
 export { command, slashGroup } from "./command";
 export type { Command, CommandDocs } from "./command";
 export type { Install, Localizations } from "./command";
-export type { Ctx, FetchedMessage, GuildEmoji, GuildLookup } from "./context";
+export type {
+	Ctx,
+	FetchedMessage,
+	GuildEmoji,
+	GuildLookup,
+	GuildMember,
+} from "./context";
 export { embed } from "./embed";
 export type { Embed } from "./embed";
 export { docsError, docsUsage } from "./docs";
@@ -88,5 +94,6 @@ export { messageAction } from "./menu";
 export type { MessageAction } from "./menu";
 export { elementRoute, route } from "./routes";
 export type { ElementPress } from "./routes";
+export type { ReactionCtx } from "./events";
 export { timedEvent } from "./timers";
 export type { BackgroundCtx } from "./timers";

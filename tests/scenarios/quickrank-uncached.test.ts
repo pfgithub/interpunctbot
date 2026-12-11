@@ -9,7 +9,7 @@ describe("rank: members the bot hasn't cached", () => {
 		env: { INTERPUNCT_CACHE_SWEEP_S: "1", INTERPUNCT_CACHE_ACTIVE_S: "1" },
 	});
 
-	it("KNOWN BUG: rank by id finds only members the bot has cached", async () => {
+	it("rank by id finds a member the bot hasn't cached", async () => {
 		const guild = t.discord.createGuild();
 		const channel = guild.addChannel("general");
 		const quiet = t.discord.makeUser("quiet");
@@ -31,14 +31,9 @@ describe("rank: members the bot hasn't cached", () => {
 		const reply = await t.discord.waitForBotMessage(channel, {
 			after: start,
 		});
-		expect(t.discord.redact(reply.body.content)).toMatchInlineSnapshot(`
-			"<@<user:owner>>, <:error:<id>> Usage: \`ip!rank <user> <comma, separated, list, of, role, names>\`
-			I need a user he​re. Type @ and pick them, or use their user ID.
-
-			More info\\: - Users: \`ip!help /arg/user\` — Give a user by mentioning them or by their ID.
-			> Command Help: <https://interpunct.info/help/quickrank/rank>
-			> Error Details: <https://interpunct.info/arg/user/not-found>"
-		`);
-		expect(guild.members.get(quiet.id)!.roles).toEqual([]);
+		expect(t.discord.redact(reply.body.content)).toMatchInlineSnapshot(
+			`"<@<user:owner>>,  <@<user:quiet>>, You were given the role <@&<role:SUB-10>> by <@<user:owner>>"`,
+		);
+		expect(guild.members.get(quiet.id)!.roles).toEqual([sub10.id]);
 	});
 });

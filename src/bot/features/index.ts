@@ -14,12 +14,12 @@ import { discordFeaturesTest } from "./fwtest/discord";
 import { games } from "./games";
 import { msgtools } from "./msgtools";
 import { pinbottom } from "./pinbottom";
+import { quickrank } from "./quickrank";
 import { help } from "./help";
 import { logging } from "./logging";
 import { speedrun } from "./speedrun";
 import { settings } from "./settings";
 import { tickets } from "./tickets";
-import { quickrankHooks } from "./unported";
 import { welcome } from "./welcome";
 
 export const features: Feature[] = [
@@ -42,7 +42,7 @@ export const features: Feature[] = [
 	// hooks: tickets, then quickrank
 	pinbottom,
 	msgtools,
-	quickrankHooks,
+	quickrank,
 	// only for the framework's scenario tests
 	...(process.env.INTERPUNCT_TEST_FEATURE === "1"
 		? [frameworkTest, discordFeaturesTest]

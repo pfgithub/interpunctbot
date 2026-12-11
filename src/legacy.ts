@@ -1,9 +1,7 @@
 // discord.js structures built from @discordjs/core's raw payloads, for the code that still
-// takes them: old router commands (through Info) and the hooks of features that aren't
-// ported yet (src/bot/features/unported.ts). Goes away with discord.js's Client (D2).
+// takes them: old router commands (through Info). Goes away with discord.js's Client (D2).
 //
-// Nothing here calls Discord: a reaction's message is a partial built from the payload
-// (its author from message_author_id), not fetched.
+// Nothing here calls Discord.
 //
 // core's events arrive just before discord.js applies the same packet to its caches
 // (src/transport/core.ts); these wait for that (it happens synchronously after the event,
@@ -66,68 +64,4 @@ export function legacyMessage(
 		messages.set(raw, msg);
 	}
 	return msg;
-}
-
-type LegacyReaction = { reaction: Discord.MessageReaction; user: Discord.User };
-const reactions = new WeakMap<object, Promise<LegacyReaction | undefined>>();
-
-/**
- * The reaction and who added it, as discord.js structures (built once per payload). The
- * message is `message` if given, the cached one if discord.js keeps it (the bot's own), or
- * a partial with the author from the payload.
- */
-export function legacyReaction(
-	raw: d.GatewayMessageReactionAddDispatchData,
-	message?: Discord.Message,
-): Promise<LegacyReaction | undefined> {
-	const key = message ? undefined : raw;
-	let r = key && reactions.get(key);
-	if (!r) {
-		r = (async () => {
-			await caughtUp();
-			const channel = channelOf(raw.channel_id, raw.guild_id, undefined);
-			if (!channel) return undefined;
-			const guild = raw.guild_id
-				? client.guilds.cache.get(raw.guild_id)
-				: undefined;
-			if (raw.member && guild)
-				add<Discord.GuildMember>(guild.members, raw.member);
-			const user =
-				client.users.cache.get(raw.user_id) ??
-				add<Discord.User>(
-					client.users,
-					raw.member?.user ?? { id: raw.user_id },
-				);
-			const msg =
-				message ??
-				channel.messages.cache.get(raw.message_id) ??
-				add<Discord.Message>(
-					channel.messages,
-					{
-						id: raw.message_id,
-						channel_id: raw.channel_id,
-						guild_id: raw.guild_id,
-						...(raw.message_author_id
-							? { author: { id: raw.message_author_id } }
-							: {}),
-					},
-					false,
-				);
-			const reaction =
-				msg.reactions.cache.get(raw.emoji.id ?? raw.emoji.name ?? "") ??
-				add<Discord.MessageReaction>(msg.reactions, {
-					emoji: raw.emoji,
-					count: msg.partial ? null : 0,
-					me: user.id === client.user?.id,
-				});
-			// discord.js has already counted the user on a message it keeps
-			if (!reaction.users.cache.has(user.id))
-				(
-					reaction as unknown as { _add(user: Discord.User): void }
-				)._add(user);
-			return { reaction, user };
-		})();
-		if (key) reactions.set(key, r);
-	}
-	return r;
 }

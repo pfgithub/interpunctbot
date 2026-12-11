@@ -3,7 +3,6 @@ import * as d from "discord-api-types/v10";
 import client, { core, guildState } from "./bot";
 import "./src/commands/channelmanagement";
 import "./src/commands/fun";
-import "./src/commands/role";
 // messages and reactions (src/dispatcher.ts)
 import "./src/dispatcher";
 import Database from "./src/Database";

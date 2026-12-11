@@ -30,8 +30,6 @@ import {
 import { log } from "./log";
 import { isFirstProcess } from "./transport/edge-client";
 import { framework } from "./bot/framework/runtime";
-import { rank } from "./slash/rank";
-import { quickrank } from "./slash/quickrank";
 import { button } from "./slash/button";
 import { panel } from "./slash/panel";
 import { give } from "./slash/give";
@@ -999,8 +997,6 @@ const slash_command_router: SlashCommandRouter = {
 	//         },
 	//     }
 	// },
-	rank,
-	quickrank,
 	button,
 	panel,
 	give,

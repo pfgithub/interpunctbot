@@ -102,7 +102,7 @@ describe("quickrank / rank", () => {
 				}),
 			),
 		).toMatchInlineSnapshot(
-			`"{"body":{"roles":["<role:SUB-10>","<guild:test guild>"]},"reason":"Given by <@<user:owner>> (owner)"}"`,
+			`"{"body":{"roles":["<role:SUB-10>"]},"reason":"Given by <@<user:owner>> (owner)"}"`,
 		);
 		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
 	});
@@ -417,7 +417,7 @@ describe("quickrank / rank", () => {
 				}),
 			),
 		).toMatchInlineSnapshot(
-			`"{"body":{"roles":["<role:SUB-10>","<guild:test guild>"]},"reason":"Given by <@<user:owner>> (owner)"}"`,
+			`"{"body":{"roles":["<role:SUB-10>"]},"reason":"Given by <@<user:owner>> (owner)"}"`,
 		);
 		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
 	});
@@ -701,7 +701,12 @@ describe("quickrank / rank", () => {
 					`ip!quickrank add provides <@&${s.sub10.id}> <@&${s.sub15.id}>`,
 				),
 			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:error:<id>> Usage: quickrank add provides @role1 -> @role2"`,
+				`
+				"<@<user:owner>>, <:error:<id>> Usage: \`ip!quickrank add provides <@role 1> -\\> <@role 2>\`
+				when ranking users with role 1, also give them role 2.
+				> Command Help: <https://interpunct.info/help/quickrank/provides>
+				> Error Details: <https://interpunct.info/help/quickrank/provides>"
+			`,
 			);
 			expect(
 				await cmd(
@@ -940,11 +945,9 @@ describe("quickrank / rank", () => {
 			const reply = await t.discord.waitForBotMessage(dm, {
 				after: start,
 			});
-			expect(t.discord.redact(reply.body.content)).toMatchInlineSnapshot(`
-				"<@<user:dmuser>>, <:error:<id>> This command cannot be used in PMs!
-				> **Support Server**: <https://interpunct.info/support>
-				> **About this Error**: <https://interpunct.info/command-cannot-be-used-in-pms>"
-			`);
+			expect(t.discord.redact(reply.body.content)).toMatchInlineSnapshot(
+				`"<@<user:dmuser>>, <:error:<id>> This command cannot be used in a PM"`,
+			);
 		});
 	});
 
@@ -993,7 +996,7 @@ describe("quickrank / rank", () => {
 			expect(
 				await rankByReaction(s, target, s.owner, emoji),
 			).toMatchInlineSnapshot(
-				`"<@<user:member>>, You were given the role <@&<role:SUB-10>> by <@<user:owner>> | pings {"roles":[],"users":["<user:owner>","<user:member>"],"replied_user":false}"`,
+				`"<@<user:member>>, You were given the role <@&<role:SUB-10>> by <@<user:owner>> | pings {"parse":[],"users":["<user:owner>","<user:member>"],"roles":[]}"`,
 			);
 		});
 
@@ -1080,7 +1083,7 @@ describe("quickrank / rank", () => {
 			expect(
 				await rankByReaction(s, target, verifier, emoji),
 			).toMatchInlineSnapshot(
-				`"<@<user:member>>, You were given the role <@&<role:SUB-10>> by <@<user:verifier>> | pings {"roles":[],"users":["<user:verifier>","<user:member>"],"replied_user":false}"`,
+				`"<@<user:member>>, You were given the role <@&<role:SUB-10>> by <@<user:verifier>> | pings {"parse":[],"users":["<user:verifier>","<user:member>"],"roles":[]}"`,
 			);
 			expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
 		});
@@ -1094,7 +1097,7 @@ describe("quickrank / rank", () => {
 			expect(
 				await rankByReaction(s, target, s.owner, emoji),
 			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, No roles were given. member already has @SUB-10 | pings {"roles":[],"users":["<user:owner>","<user:member>"],"replied_user":false}"`,
+				`"<@<user:owner>>, No roles were given. member already has @SUB-10 | pings {"parse":[],"users":["<user:owner>","<user:member>"],"roles":[]}"`,
 			);
 		});
 

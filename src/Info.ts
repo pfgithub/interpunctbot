@@ -1,13 +1,11 @@
 import * as Discord from "discord.js";
 import { guildState } from "../bot";
-import { collectors } from "./collectors";
 import Database from "./Database";
 import { ilt, perr } from "./lib/errors";
 import { safe, messages, templateGenerator } from "../messages";
 import { globalConfig } from "./config";
 import { docsURL, globalDocs } from "./NewRouter";
 import { dgToDiscord } from "./parseDiscordDG";
-import { legacyReaction } from "./legacy";
 import { InteractionHelper } from "./SlashCommandManager";
 
 const result = {
@@ -647,9 +645,6 @@ export default class Info {
 	// async confirm(who: string): boolean{
 	//
 	// }
-	get handleReactions(): typeof handleReactions {
-		return handleReactions;
-	}
 }
 
 export function splitMessage(
@@ -669,63 +664,4 @@ export function splitMessage(
 		msg += (msg && msg !== prepend ? char : "") + chunk;
 	}
 	return vdsajkn.concat(msg).filter((m) => m);
-}
-
-/**
- * A collector's handle for the old code: `done` resolves when it ends and rejects with the
- * first error a callback throws, as discord.js's collectors did. `run` calls a callback
- * with what it collected unless the collector has ended meanwhile (building the
- * discord.js structure takes a tick).
- */
-function legacyHandle(
-	collect: (
-		run: <T>(
-			value: Promise<T | undefined>,
-			cb: (value: T) => Promise<void>,
-		) => void,
-	) => ReturnType<typeof collectors.collect>,
-): { end: () => void; done: Promise<void> } {
-	let ended = false;
-	let fail!: (e: unknown) => void;
-	const failed = new Promise<never>((_, reject) => (fail = reject));
-	const collector = collect((value, cb) => {
-		value
-			.then((v) => (v === undefined || ended ? undefined : cb(v)))
-			.catch(fail);
-	});
-	void collector.done.then(() => (ended = true));
-	return {
-		end: () => {
-			ended = true;
-			collector.end();
-		},
-		done: Promise.race([collector.done, failed]),
-	};
-}
-
-/**
- * Calls `cb` for each reaction a person (not a bot) adds to `msg`, until `end()`, or 15
- * minutes, or with `idle` once no reaction has come for that long
- * (src/bot/framework/events.ts).
- */
-export function handleReactions(
-	msg: Discord.Message,
-	cb: (
-		reaction: Discord.MessageReaction,
-		user: Discord.User,
-	) => Promise<void>,
-	o: { idle?: number } = {},
-): { end: () => void; done: Promise<void> } {
-	return legacyHandle((run) =>
-		collectors.collect({
-			guildId: msg.guildId ?? undefined,
-			channelId: msg.channelId,
-			messageId: msg.id,
-			idle: o.idle,
-			onReaction: (raw) =>
-				run(legacyReaction(raw, msg), async (r) => {
-					if (!r.user.bot) await cb(r.reaction, r.user);
-				}),
-		}),
-	);
 }

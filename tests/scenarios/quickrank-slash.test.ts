@@ -101,11 +101,11 @@ describe("/rank and /quickrank", () => {
 		];
 		expect(replies).toMatchInlineSnapshot(`
 			[
-			  "[4] <:success:<id>> Done! | pings {"parse":[]}",
-			  "[4] <:success:<id>> Done! | pings {"parse":[]}",
-			  "[4] <:success:<id>> Quickrank role set to <@&<role:verifiers>>! Members with the <@&<role:verifiers>> role can give any user these roles with quickrank: <@&<role:SUB-10>> | pings {"parse":[]}",
-			  "[4]  Users with permission to manage roles or users with the role <@&<role:verifiers>> are allowed to use quickrank
-			- <@&<role:SUB-10>>: react with <:sub10:<emoji:sub10>>✅ or use the command \`/rank who:@user ranks:gold pot\`. | pings {"parse":[]}",
+			  "[4] <:success:<id>> Done! | pings {"parse":[],"users":[],"roles":[]}",
+			  "[4] <:success:<id>> Done! | pings {"parse":[],"users":[],"roles":[]}",
+			  "[4] <:success:<id>> Quickrank role set to <@&<role:verifiers>>! Members with the <@&<role:verifiers>> role can give any user these roles with quickrank: <@&<role:SUB-10>> | pings {"parse":[],"users":[],"roles":[]}",
+			  "[4] Users with permission to manage roles or users with the role <@&<role:verifiers>> are allowed to use quickrank
+			- <@&<role:SUB-10>>: react with <:sub10:<emoji:sub10>>✅ or use the command \`/rank who:@user ranks:gold pot\`. | pings {"parse":[],"users":[],"roles":[]}",
 			]
 		`);
 		expect(await stored(s)).toMatchInlineSnapshot(
@@ -116,11 +116,11 @@ describe("/rank and /quickrank", () => {
 				sub("remove", [roleOpt("role", s.sub10.id)]),
 			]),
 		).toMatchInlineSnapshot(
-			`"[4] <:success:<id>> ok. (gone @SUB-10) (removed 2 roles.) | pings {"parse":[]}"`,
+			`"[4] <:success:<id>> ok. (gone @SUB-10) (removed 2 roles.) | pings {"parse":[],"users":[],"roles":[]}"`,
 		);
 	});
 
-	it("KNOWN BUG: /quickrank add provides always answers with its usage", async () => {
+	it("/quickrank add provides", async () => {
 		const s = setup();
 		expect(
 			await quickrank(s, s.owner, [
@@ -131,13 +131,12 @@ describe("/rank and /quickrank", () => {
 					]),
 				]),
 			]),
-		).toMatchInlineSnapshot(`
-			"[4 flags 64] <:error:<id>> Usage: \`/quickrank add provides role1:<@role 1> role2:-> <@role 2>\`
-			when ranking users with role 1, also give them role 2.
-			> Command Help: <https://interpunct.info/help/quickrank/provides>
-			> Error Details: <https://interpunct.info/help/quickrank/provides> | pings {"parse":[]}"
-		`);
-		expect(await stored(s)).toMatchInlineSnapshot(`"null"`);
+		).toMatchInlineSnapshot(
+			`"[4] <:success:<id>> done | pings {"parse":[],"users":[],"roles":[]}"`,
+		);
+		expect(await stored(s)).toMatchInlineSnapshot(
+			`"{"nameAlias":{},"timeAlias":[],"emojiAlias":{},"providesAlias":{"<role:SUB-10>":[{"role":"<role:SUB-15>"}]}}"`,
+		);
 	});
 
 	it("/rank gives the roles and announces it", async () => {
@@ -156,18 +155,8 @@ describe("/rank and /quickrank", () => {
 				userOpt("who", s.member.id),
 				str("ranks", "sub-10"),
 			]),
-		).toMatchInlineSnapshot(`"[4 flags 64] ✓ | pings {"parse":[]}"`);
-		const announce = await t.discord.waitForBotMessage(s.channel, {
-			after: start,
-		});
-		expect(
-			t.discord.redact(
-				announce.body.content +
-					" | pings " +
-					JSON.stringify(announce.body.allowed_mentions),
-			),
 		).toMatchInlineSnapshot(
-			`"<@<user:owner>>,  <@<user:member>>, You were given the role <@&<role:SUB-10>> by <@<user:owner>> | pings {"roles":[],"users":["<user:owner>","<user:member>"],"replied_user":false}"`,
+			`"[4] <@<user:member>>, You were given the role <@&<role:SUB-10>> by <@<user:owner>> | pings {"parse":[],"users":["<user:owner>","<user:member>"],"roles":[]}"`,
 		);
 		const patch = t.discord.callsSince(
 			start,
@@ -230,33 +219,33 @@ describe("/rank and /quickrank", () => {
 		];
 		expect(replies).toMatchInlineSnapshot(`
 			[
-			  "[4 flags 64] <:error:<id>> You need permisison to \`Manage Server\` to use this command | pings {"parse":[]}",
+			  "[4 flags 64] <:error:<id>> You need permisison to \`Manage Server\` to use this command | pings {"parse":[],"users":[],"roles":[]}",
 			  "[4 flags 64] <:error:<id>> You need the Manage Roles permission to use this command.
 
 			More info\\: - Permissions: \`/help command:/errors/perm\` — Fixing missing permissions and role order
 
-			> More Info: <https://interpunct.info/errors/perm/manage-roles> | pings {"parse":[]}",
+			> More Info: <https://interpunct.info/errors/perm/manage-roles> | pings {"parse":[],"users":[],"roles":[]}",
 			  "[4 flags 64] <:error:<id>> Rank names can\\'t contain commas, because \`/rank\` takes a comma separated list of names.
 
 			More info\\: - Quickrank: \`/help command:quickrank\` — allow moderators to rank people quickly
 
-			> More Info: <https://interpunct.info/errors/quickrank/name/comma-not-allowed> | pings {"parse":[]}",
+			> More Info: <https://interpunct.info/errors/quickrank/name/comma-not-allowed> | pings {"parse":[],"users":[],"roles":[]}",
 			  "[4 flags 64] <:error:<id>> Usage: \`/quickrank add reaction reaction:<'<:emoji:<id>> role:'> <@role>\`
 			I need a custom emoji from this server he​re. Pick it from the emoji menu or use its ID.
 
 			More info\\: - Emojis: \`/help command:/arg/emoji\` — Give one of this server\\'s custom emojis.
 			> Command Help: <https://interpunct.info/help/quickrank/reaction>
-			> Error Details: <https://interpunct.info/arg/emoji/not-found> | pings {"parse":[]}",
+			> Error Details: <https://interpunct.info/arg/emoji/not-found> | pings {"parse":[],"users":[],"roles":[]}",
 			  "[4 flags 64] <:error:<id>> You need the Manage Roles permission to use this command.
 
 			More info\\: - Permissions: \`/help command:/errors/perm\` — Fixing missing permissions and role order
 
-			> More Info: <https://interpunct.info/errors/perm/manage-roles> | pings {"parse":[]}",
+			> More Info: <https://interpunct.info/errors/perm/manage-roles> | pings {"parse":[],"users":[],"roles":[]}",
 			  "[4 flags 64] <:error:<id>> I could not find that role. Make sure you spelled it right, and that it is configured with \`/help command:quickrank\` .
 
 			More info\\: - Quickrank: \`/help command:quickrank\` — allow moderators to rank people quickly
 
-			> More Info: <https://interpunct.info/errors/quickrank/invalid-role> | pings {"parse":[]}",
+			> More Info: <https://interpunct.info/errors/quickrank/invalid-role> | pings {"parse":[],"users":[],"roles":[]}",
 			]
 		`);
 	});

@@ -85,14 +85,16 @@ describe("long timers (60× faster)", () => {
 				{ after: start, timeout: 5000 },
 			);
 			expect(t.discord.redact(`${removed.method} ${removed.route}`)).toBe(
-				"DELETE DELETE /channels/:channel_id/messages/:message_id/reactions/:emoji",
+				"DELETE DELETE /channels/:channel_id/messages/:message_id/reactions/:emoji/@me",
 			);
 			expect(removed.params.emoji).toBe("✅");
 			// ~60 bot-seconds
 			expect(removed.at - check.at).toBeGreaterThanOrEqual(
 				60_000 / SCALE - 100,
 			);
-			expect(target.reactions.map((r) => r.emoji)).not.toContain("✅");
+			expect(
+				target.reactions.find((r) => r.emoji === "✅")?.user_ids,
+			).not.toContain(t.discord.botUser.id);
 			expect(rolesOf(s.guild, s.member)).toEqual([]);
 			expect(
 				t.discord.callsSince(start, (c) => c.route === POST_MSG),
