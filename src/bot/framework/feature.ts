@@ -7,6 +7,7 @@ import type { Command, SlashGroup } from "./command";
 import type { AnyElement } from "./elements";
 import type { FeatureEvents } from "./events";
 import type { AnyRoute } from "./routes";
+import type { TextFallback } from "./text";
 import type { AnyTimedEvent } from "./timers";
 
 /**
@@ -32,6 +33,8 @@ export type Feature = {
 	timedEvents?: AnyTimedEvent[];
 	/** run in feature-list order (events.ts) */
 	events?: FeatureEvents;
+	/** text commands that no command name matched (text.ts), in feature-list order */
+	textFallback?: TextFallback;
 	docsPages?: DocsPage[];
 };
 
@@ -52,6 +55,7 @@ export class Registry {
 	readonly elements = new Map<string, AnyElement>();
 	readonly routes = new Map<string, AnyRoute>();
 	readonly timedEvents = new Map<string, AnyTimedEvent>();
+	readonly textFallbacks: TextFallback[] = [];
 	/** docs path → page */
 	readonly docsPages = new Map<string, DocsPage>();
 
@@ -79,6 +83,7 @@ export class Registry {
 			}
 			for (const e of f.timedEvents ?? [])
 				add(this.timedEvents, e.kind, e, "timed events");
+			if (f.textFallback) this.textFallbacks.push(f.textFallback);
 			for (const p of f.docsPages ?? [])
 				add(this.docsPages, p.path, p, "docs pages");
 		}

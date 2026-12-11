@@ -1,0 +1,126 @@
+// The autodelete rules in the guild's settings row (src/Database.ts): changes made at the
+// same time all land. Runs on SQLite, or on Postgres with TEST_PG_URL (as the scenarios).
+
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { knex as Knex, type Knex as KnexT } from "knex";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import type DatabaseT from "../../src/Database";
+
+// Database reports parse errors to the bot's error channel, which needs the bot
+vi.mock("../../src/events/errorChannel", () => ({ logError: () => {} }));
+
+const PG_URL = process.env.TEST_PG_URL;
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ipbot-unit-"));
+const dbName = "ipbot_unit_" + path.basename(dir).replace(/\W/g, "_");
+const config = PG_URL
+	? {
+			client: "pg",
+			connection: Object.assign(new URL(PG_URL), {
+				pathname: "/" + dbName.toLowerCase(),
+			}).toString(),
+		}
+	: {
+			client: "better-sqlite3",
+			connection: { filename: path.join(dir, "test.db") },
+			useNullAsDefault: true,
+		};
+
+let Database: typeof DatabaseT;
+let addRule: typeof import("../../src/bot/features/autodelete/storage").addRule;
+let knex: KnexT;
+
+beforeAll(async () => {
+	if (PG_URL) {
+		const admin = Knex({ client: "pg", connection: PG_URL });
+		await admin.raw(`CREATE DATABASE "${dbName.toLowerCase()}"`);
+		await admin.destroy();
+	}
+	knex = Knex(config);
+	await knex.migrate.latest({
+		directory: path.join(__dirname, "../../migrations"),
+	});
+	fs.writeFileSync(
+		path.join(dir, "knexfile.json"),
+		JSON.stringify({ test: config }),
+	);
+	process.env.INTERPUNCT_CONFIG_DIR = dir;
+	process.env.NODE_ENV = "test";
+	Database = (await import("../../src/Database")).default;
+	({ addRule } = await import("../../src/bot/features/autodelete/storage"));
+});
+
+afterAll(async () => {
+	await (await import("../../src/db")).globalKnex?.destroy();
+	await knex.destroy();
+	if (PG_URL) {
+		const admin = Knex({ client: "pg", connection: PG_URL });
+		await admin.raw(`DROP DATABASE IF EXISTS "${dbName.toLowerCase()}"`);
+		await admin.destroy();
+	}
+	fs.rmSync(dir, { recursive: true, force: true });
+});
+
+async function stored(guild: string) {
+	const [row] = await knex("guilds").where({ id: guild });
+	const value: unknown = row.autodelete;
+	// SQLite returns the text, Postgres the parsed value
+	return (typeof value === "string" ? JSON.parse(value) : value) as {
+		rules: { id: number; paused_channels?: string[] }[];
+		nextID: number;
+	};
+}
+
+describe("autodelete rules", () => {
+	it("pausing a rule while another is added and one removed: every change lands", async () => {
+		const guild = "400000000000000001";
+		const db = new Database(guild);
+		await db.addAutodelete({ type: "channel", channel: "1", duration: 1 });
+		await db.addAutodelete({ type: "channel", channel: "2", duration: 1 });
+		await db.getAutodelete(); // cached, as the handler finds it
+		const results = await Promise.all([
+			db.setAutodeletePaused(1, "1", true),
+			new Database(guild).addAutodelete({
+				type: "prefix",
+				prefix: "!",
+				duration: 1,
+			}),
+			new Database(guild).removeAutodelete(2),
+		]);
+		expect(results).toEqual([true, 3, true]);
+		const expected = {
+			rules: [
+				{
+					type: "channel",
+					channel: "1",
+					duration: 1,
+					id: 1,
+					paused_channels: ["1"],
+				},
+				{ type: "prefix", prefix: "!", duration: 1, id: 3 },
+			],
+			nextID: 4,
+		};
+		expect(await stored(guild)).toEqual(expected);
+		// and what the process reads next (its cache)
+		expect(await new Database(guild).getAutodelete()).toEqual(expected);
+	});
+
+	it("two rules added at once can't pass the server's limit", async () => {
+		const guild = "400000000000000002";
+		await knex("guilds").insert({
+			id: guild,
+			prefix: "ip!",
+			autodelete_limit: 2,
+		});
+		await addRule(guild, { type: "prefix", prefix: "a", duration: 1 });
+		const results = await Promise.all(
+			["b", "c"].map((prefix) =>
+				addRule(guild, { type: "prefix", prefix, duration: 1 }),
+			),
+		);
+		expect(results).toEqual([{ id: 2 }, { limit: 2 }]);
+		expect((await stored(guild)).rules).toHaveLength(2);
+	});
+});

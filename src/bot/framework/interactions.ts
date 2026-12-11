@@ -438,6 +438,8 @@ async function sendResponse(
 		(surface === "modal" && "message" in i && i.message !== undefined);
 	switch (r.kind) {
 		case "reply": {
+			if (r.deleteAfter !== undefined)
+				throw new Error("deleteAfter is for text command replies");
 			// a tone puts its marker before the text, as Info.success / warn did
 			const shown = r.tone
 				? prefixView(r.message, raw(MARKERS[r.tone][0] + " "))

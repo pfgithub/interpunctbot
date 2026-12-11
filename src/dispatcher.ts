@@ -20,7 +20,7 @@ import {
 import { collectors } from "./collectors";
 import { globalConfig } from "./config";
 import Database from "./Database";
-import { unknownCommandHandler } from "./events/customCommands";
+import { unknownCommandHandler } from "./events/unknownCommand";
 import { reportError } from "./fancy/lib/report_error";
 import Info from "./Info";
 import { legacyMessage } from "./legacy";
@@ -202,6 +202,13 @@ async function onMessage(raw: d.GatewayMessageCreateDispatchData) {
 	}
 
 	logCommand(guildId, raw.channel_id, raw.author.id, "unknown");
+	// custom commands (a feature's text fallback), then help pages and the unknown reply
+	const answered = await framework.runTextFallback(commandText, text);
+	if (answered) {
+		countTextCommand(kind, answered.name, guildId);
+		countResult(kind, answered.name, answered.result, guildId);
+		return;
+	}
 	const res = await ilt(
 		unknownCommandHandler(commandText, await incoming.info()),
 		"command handler",

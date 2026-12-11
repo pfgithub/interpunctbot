@@ -109,7 +109,7 @@ interpunct_timed_event_lag_seconds_count{store="memory"} 2
 # TYPE interpunct_timed_events_db_pending gauge
 interpunct_timed_events_db_pending{state="pending"} 0
 interpunct_timed_events_db_pending{state="overdue"} 0
-# HELP interpunct_autodelete_permission_total Autodelete matches in a channel where the bot lacks Manage Messages (src/autodeletePause.ts): `denied` (queued anyway, the rule isn't paused yet), `skipped` (the rule is paused there), and the transitions `paused` / `resumed`.
+# HELP interpunct_autodelete_permission_total Autodelete matches in a channel where the bot lacks Manage Messages (src/bot/features/autodelete/pause.ts): `denied` (queued anyway, the rule isn't paused yet), `skipped` (the rule is paused there), and the transitions `paused` / `resumed`.
 # TYPE interpunct_autodelete_permission_total counter
 interpunct_autodelete_permission_total{state="denied"} 0
 interpunct_autodelete_permission_total{state="skipped"} 0

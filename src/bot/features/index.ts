@@ -5,6 +5,7 @@ import type { Feature } from "../framework";
 import { autoban } from "./autoban";
 import { autodelete } from "./autodelete";
 import { channels } from "./channels";
+import { customCommands } from "./customCommands";
 import { debug } from "./debug";
 import { emoji } from "./emoji";
 import { frameworkTest } from "./fwtest";
@@ -27,6 +28,7 @@ export const features: Feature[] = [
 	settings,
 	autoban,
 	tickets,
+	customCommands,
 	// the event hooks of features not ported yet, after the tickets' as before: pinbottom
 	// (messages) and quickrank (reactions)
 	pinbottomHooks,

@@ -19,7 +19,17 @@ export type Tone = "success" | "warning";
 
 export type Response =
 	/** a new message (an interaction reply, or a reply in the channel for text commands) */
-	| { kind: "reply"; message: View; visibility: Visibility; tone?: Tone }
+	| {
+			kind: "reply";
+			message: View;
+			visibility: Visibility;
+			tone?: Tone;
+			/**
+			 * text commands only: the reply is deleted this many ms after it's sent (for a
+			 * quick look, as quote lists' `quickread`)
+			 */
+			deleteAfter?: number;
+	  }
 	/**
 	 * edit the message the button is on; a layout may replace a legacy message, not the
 	 * other way round (Discord refuses it: an error before anything is sent)
@@ -49,13 +59,16 @@ type Message = Extract<Response, { kind: "reply" | "error" }>;
 
 export function reply(
 	content: View | Text | string,
-	opts: { visibility?: Visibility; tone?: Tone } = {},
+	opts: { visibility?: Visibility; tone?: Tone; deleteAfter?: number } = {},
 ): Extract<Response, { kind: "reply" }> {
 	return {
 		kind: "reply",
 		message: isView(content) ? content : message(content),
 		visibility: opts.visibility ?? "public",
 		tone: opts.tone,
+		...(opts.deleteAfter !== undefined && {
+			deleteAfter: opts.deleteAfter,
+		}),
 	};
 }
 

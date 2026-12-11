@@ -1,0 +1,38 @@
+// How `autodelete list` describes a rule.
+
+import type { AutodeleteRule } from "../../../Database";
+import { durationFormat } from "../../../durationFormat";
+import { assertNever } from "../../../lib/errors";
+
+export function printrule(rule: AutodeleteRule): string {
+	if (typeof rule.duration !== "number") {
+		if (rule.duration.type === "autopublish" && rule.type === "channel") {
+			return "Automatically publish messages in #" + rule.channel;
+		} else return "Other rule";
+	}
+	if (rule.type === "prefix") {
+		return `Remove messages starting with ${
+			rule.prefix
+		} after ${durationFormat(rule.duration)}`;
+	}
+	if (rule.type === "channel") {
+		return `Remove messages in <#${
+			rule.channel
+		}> after ${durationFormat(rule.duration)}`;
+	}
+	if (rule.type === "user") {
+		return `Remove messages from user <@${rule.user}> after ${durationFormat(rule.duration)}`;
+	}
+	if (rule.type === "role") {
+		return `Remove messages from user <@&${rule.role}> after ${durationFormat(rule.duration)}`;
+	}
+	if (rule.type === "counting") {
+		return `Remove messages in <#${
+			rule.channel
+		}> that do not count after ${durationFormat(rule.duration)}`;
+	}
+	if (rule.type === "textonly") {
+		return `Remove text-only messages in <#${rule.channel}>`;
+	}
+	return assertNever(rule);
+}
