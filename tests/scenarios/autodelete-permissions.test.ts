@@ -3,7 +3,7 @@
 // calls, pending deletes canceled), `autodelete list` says so, and it resumes by itself once
 // the permission is back. Timers run 60× faster: the 5-minute window takes 5 s.
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
 import {
 	ALL_PERMISSIONS,
@@ -190,7 +190,16 @@ describe("autodelete without permission", () => {
 					[s.guild.id],
 				)
 			).map((r) => r.status);
-		expect(await pending()).toEqual(["NEW", "NEW", "NEW", "NEW", "NEW"]);
+		// each message's delete is queued (written) after the bot has read it
+		await vi.waitFor(async () =>
+			expect(await pending()).toEqual([
+				"NEW",
+				"NEW",
+				"NEW",
+				"NEW",
+				"NEW",
+			]),
+		);
 		await sleep(WINDOW_MS + 500);
 		const mark = t.bot.output().length;
 		t.discord.userSends(s.auto, s.member, "trips it");

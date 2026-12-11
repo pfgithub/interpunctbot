@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { useBot } from "../harness/bot";
+import { describe, expect, it, vi } from "vitest";
+import { openDb, useBot } from "../harness/bot";
 
 // Privacy policy promise: when the bot is removed from a server, that server's data is
 // deleted (Database.deleteAllData). Not right away (src/guildDeletion.ts): after 10
@@ -59,7 +59,7 @@ describe("data deletion when the bot leaves a server", () => {
 			"insert into error_reports (guild, fingerprint, source, message, stack, context, count, first_seen, last_seen) values (?, 'f', 's', 'm', '', '{}', 1, ?, ?)",
 			[guild.id, Date.now(), Date.now()],
 		);
-		return { guild, member };
+		return { guild, member, channel: general };
 	}
 
 	async function counts(guildId: string, memberId: string) {
@@ -170,6 +170,52 @@ describe("data deletion when the bot leaves a server", () => {
 			`deleted data guild=${a.guild.id}`,
 		);
 	}, 30_000);
+
+	// Postgres only: the bot's insert of the removal waits on a row lock (another transaction
+	// has an uncommitted row for the same guild) while its other queries run on other
+	// connections. SQLite runs the bot's queries one at a time, in order.
+	it.skipIf(!process.env.TEST_PG_URL)(
+		"a rejoin while the removal is still being recorded cancels it",
+		async () => {
+			const a = await seed();
+			const db = openDb(t.bot);
+			try {
+				const trx = await db.transaction();
+				await trx("guild_deletions").insert({
+					guild_id: a.guild.id,
+					delete_after: 0,
+				});
+				t.discord.botRemovedFromGuild(a.guild);
+				// the bot's insert is waiting for this transaction
+				await vi.waitFor(async () => {
+					const [row] = await t.bot.query<{ n: number | string }>(
+						"select count(*) as n from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'",
+					);
+					expect(Number(row.n)).toBe(1);
+				});
+				t.discord.botRejoinsGuild(a.guild);
+				// a command on the guild's shard: the GUILD_CREATE before it has been handled
+				const start = t.discord.mark();
+				t.discord.userSends(a.channel, a.member, "!help");
+				await t.discord.waitForBotMessage(a.channel, { after: start });
+				await trx.rollback();
+			} finally {
+				await db.destroy();
+			}
+			await t.bot.waitForOutput(
+				new RegExp(
+					`\\[guild\\] rejoined, data deletion canceled guild=${a.guild.id}`,
+				),
+			);
+			expect(await pending(a.guild.id)).toBe(0);
+			await sleep(DELAY_MS * 1.5);
+			expect(t.bot.output()).not.toContain(
+				`still a member, data deletion canceled guild=${a.guild.id}`,
+			);
+			expect(await counts(a.guild.id, a.member.id)).toEqual(ALL);
+		},
+		30_000,
+	);
 
 	it("a removal Discord's REST API doesn't confirm deletes nothing", async () => {
 		const a = await seed();

@@ -4,20 +4,12 @@
 // the fake Discord.
 
 import http from "node:http";
-import net from "node:net";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { useBot } from "../harness/bot";
+import { freePort, useBot } from "../harness/bot";
 
 type Res = { status: number; body: any; refused?: string };
 
-async function freePort(): Promise<number> {
-	const srv = net.createServer();
-	await new Promise<void>((r) => srv.listen(0, "127.0.0.1", r));
-	const port = (srv.address() as net.AddressInfo).port;
-	await new Promise((r) => srv.close(r));
-	return port;
-}
 const metricsPort = await freePort();
 
 describe("edge", () => {

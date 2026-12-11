@@ -4,7 +4,7 @@
 // across a restart), a stateless route, errors, a deferred answer, pings and the usage
 // counters' names.
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
 import {
 	Perm,
@@ -479,14 +479,18 @@ describe("command framework", () => {
 			> **Support Server**: <https://interpunct.info/support>
 			> **Error Code**: \`<code>\`"
 		`);
-		const reports = await t.bot.query<{ source: string; guild: string }>(
-			"select source, guild from error_reports where guild = ?",
-			[s.guild.id],
-		);
-		// one report per surface (the stacks differ)
-		expect(new Set(reports.map((r) => r.source))).toEqual(
-			new Set(["cmd:fwtest crash"]),
-		);
+		// one report per surface (the stacks differ), written after the reply
+		await vi.waitFor(async () => {
+			const reports = await t.bot.query<{
+				source: string;
+				guild: string;
+			}>("select source, guild from error_reports where guild = ?", [
+				s.guild.id,
+			]);
+			expect(new Set(reports.map((r) => r.source))).toEqual(
+				new Set(["cmd:fwtest crash"]),
+			);
+		});
 	});
 
 	it("text errors follow the guild's commandErrors setting", async () => {

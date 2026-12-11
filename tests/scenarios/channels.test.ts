@@ -17,17 +17,21 @@ describe("channel management", () => {
 		return { guild, general, other, member, owner: guild.owner };
 	}
 
-	/** Run a command and return everything the bot posted in that channel within `settle` ms. */
+	/** Run a command and return everything the bot posted in that channel. */
 	async function run(
 		channel: ReturnType<typeof setup>["general"],
 		user: any,
 		cmd: string,
-		settle = 150,
 	) {
 		const start = t.discord.mark();
 		t.discord.userSends(channel, user, cmd);
-		await t.discord.waitForBotMessage(channel, { after: start });
-		await new Promise((r) => setTimeout(r, settle));
+		// warnings come first; the command ends with its success or error reply
+		await t.discord.waitForBotMessage(channel, {
+			after: start,
+			match: /^(?!<@\d+>, <:warning:)/,
+		});
+		// and nothing after it
+		await new Promise((r) => setTimeout(r, 150));
 		return t.discord
 			.callsSince(
 				start,

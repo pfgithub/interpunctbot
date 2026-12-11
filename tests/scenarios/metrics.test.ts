@@ -2,17 +2,8 @@
 // /metrics on 127.0.0.1 (port + shard id; 0 here). Checks the counters move and that the
 // output carries no ids and no content (plans/modernization.md, Phase 4).
 
-import net from "node:net";
 import { describe, expect, it } from "vitest";
-import { useBot } from "../harness/bot";
-
-async function freePort(): Promise<number> {
-	const srv = net.createServer();
-	await new Promise<void>((r) => srv.listen(0, "127.0.0.1", r));
-	const port = (srv.address() as net.AddressInfo).port;
-	await new Promise((r) => srv.close(r));
-	return port;
-}
+import { freePort, useBot } from "../harness/bot";
 
 const port = await freePort();
 
