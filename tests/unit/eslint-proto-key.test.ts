@@ -32,7 +32,7 @@ describe("eslint rule local/no-proto-key-lookup", () => {
 				},
 			],
 		});
-		const [result] = await eslint.lintFiles([fixture]);
+		const result = (await eslint.lintFiles([fixture]))[0]!;
 		expect(
 			result.messages.filter(
 				(m) => m.ruleId !== "local/no-proto-key-lookup",

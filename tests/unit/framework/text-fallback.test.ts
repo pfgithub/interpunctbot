@@ -94,7 +94,7 @@ describe("text fallbacks", () => {
 		expect(texts[1]).toMatch(/^<@30>, <:error:\d+> thrown$/);
 		expect(texts[2]).toMatch(/Something went wrong|error/i);
 		expect(h.reports).toHaveLength(1);
-		expect(h.reports[0].slice(0, 2)).toEqual(["10", "fallback:failing"]);
+		expect(h.reports[0]!.slice(0, 2)).toEqual(["10", "fallback:failing"]);
 	});
 
 	it("none: the feature's own messages were the answer", async () => {

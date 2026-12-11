@@ -310,8 +310,8 @@ describe("interaction dispatch", () => {
 			"Uh oh! Something went wrong while handling this interaction",
 		]);
 		expect(reports).toHaveLength(1);
-		expect(reports[0].slice(0, 2)).toEqual(["10", "cmd:t boom"]);
-		expect(reports[0][3]).toMatchObject({
+		expect(reports[0]!.slice(0, 2)).toEqual(["10", "cmd:t boom"]);
+		expect(reports[0]![3]).toMatchObject({
 			channel_id: "20",
 			user_id: "30",
 			route: "/t boom",
@@ -348,8 +348,8 @@ describe("interaction dispatch", () => {
 		expect(sent.at(-1)).toEqual({ type: 8, data: { choices: [] } });
 		await handle(typing("broken"));
 		expect(sent).toHaveLength(2);
-		expect(reports[0].slice(0, 2)).toEqual(["10", "cmd:t broken"]);
-		expect(reports[0][3]).toMatchObject({
+		expect(reports[0]!.slice(0, 2)).toEqual(["10", "cmd:t broken"]);
+		expect(reports[0]![3]).toMatchObject({
 			route: "autocomplete /t broken",
 		});
 	});

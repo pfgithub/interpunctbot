@@ -39,8 +39,9 @@ const old = elementRoute({
 		if (kind === undefined) return undefined;
 		return {
 			kind,
-			id: parseInt(id, 36),
-			stage: /^\d+$/.test(stage) ? +stage : undefined,
+			id: parseInt(id!, 36),
+			stage:
+				stage !== undefined && /^\d+$/.test(stage) ? +stage : undefined,
 			parts: name?.split(",") ?? [],
 		};
 	},

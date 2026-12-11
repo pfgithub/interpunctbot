@@ -78,7 +78,7 @@ describe("latency model", () => {
 		while (got.length < 5) await new Promise((r) => setTimeout(r, 5));
 		ws.close();
 		expect(got.slice(1).map((g) => g.t)).toEqual(["A", "B", "C", "D"]);
-		expect(got[1].at - sent).toBeGreaterThanOrEqual(70);
+		expect(got[1]!.at - sent).toBeGreaterThanOrEqual(70);
 	});
 });
 
