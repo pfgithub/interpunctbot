@@ -58,13 +58,17 @@ bot process. Tests in a file share the bot, so **each test creates its own guild
   a gateway event (it was there before the bot joined). To start a guild with settings that no
   command can set, insert its `guilds` row with `bot.query(...)` before `deliverGuild()`; the bot
   caches settings after the first read.
-- **Long timers:** `useBot({ timerScale: 60 })` runs the bot with every timer of 1 s or more 60×
-  shorter (`tests/harness/fast-timers.cjs`), so a 60 s timeout takes 1 s. `Date.now()` isn't
-  scaled. It applies to the whole file, so keep such tests in their own file (`long-timers.test.ts`).
+- **Long timers:** `useBot({ timerScale: 60 })` makes every timer of 1 s or more that the bot's own
+  code (or a discord.js collector it starts) sets 60× shorter (`tests/harness/fast-timers.cjs`),
+  so a 60 s timeout takes 1 s. Libraries' safety timeouts (database pool, REST requests, gateway)
+  keep their length. `Date.now()` isn't scaled. It applies to the whole file, so keep such tests in their own file (`long-timers.test.ts`).
 - **Database:** `bot.query(sql, bindings)` reads the bot's SQLite database. For example, the
   `error_reports` table shows what the bot would have reported in production (one row per
   guild + fingerprint, with a `count`). To seed rows before the bot starts, pass
-  `useBot({ beforeStart: async query => { ... } })`.
+  `useBot({ beforeStart: async query => { ... } })`. `openDb(bot)` gives a test its own
+  connection pool, e.g. to hold a transaction open while the bot works. Some writes come after
+  the bot's reply (a button game's row: `savedGame()` in `tests/harness/games.ts`), so wait for
+  the row rather than reading it right after the reply.
 - **Pings:** the fake works out what each bot message (REST send/edit or interaction response)
   would ping, the way Discord does: no `allowed_mentions` means everything in the content.
   A test fails if a bot message would ping `@everyone`/`@here` or a role, unless it calls
