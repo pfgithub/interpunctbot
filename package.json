@@ -24,7 +24,7 @@
 		"@discordjs/collection": "^2.1.1",
 		"@discordjs/core": "^2.7.0",
 		"@discordjs/rest": "^2.6.3",
-		"@discordjs/ws": "^1.2.3",
+		"@discordjs/ws": "^2.0.4",
 		"better-sqlite3": "^13.2.0",
 		"discord-api-types": "^0.38.62",
 		"discord.js": "^14.28.1",
