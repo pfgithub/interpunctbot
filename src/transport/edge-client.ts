@@ -3,31 +3,29 @@
 // come from the edge's shards. The bot process never has the token.
 
 import path from "path";
-import { Agent, Dispatcher1Wrapper, FormData, type Dispatcher } from "undici";
 import net from "net";
-import { Collection } from "@discordjs/collection";
-import type * as Discord from "discord.js";
-import type {
-	GatewayDispatchPayload,
-	GatewayReadyDispatchData,
-	GatewaySendPayload,
+import { EventEmitter } from "events";
+import { Agent, Dispatcher1Wrapper, FormData, type Dispatcher } from "undici";
+import { REST, type RESTOptions } from "@discordjs/rest";
+import {
+	GatewayCloseCodes,
+	GatewayDispatchEvents,
+	PresenceUpdateStatus,
+	type GatewayDispatchPayload,
+	type GatewayPresenceUpdateData,
+	type GatewaySendPayload,
 } from "discord-api-types/v10";
 import { log } from "../log";
 
-export function edgeSocketDir(): string | undefined {
+function edgeSocketDir(): string | undefined {
 	return process.env.INTERPUNCT_EDGE_SOCKET_DIR || undefined;
 }
 
-/** The `agent` option of discord.js's REST client (@discordjs/rest, on undici 6). */
-type RestAgent = NonNullable<
-	NonNullable<Discord.ClientOptions["rest"]>["agent"]
->;
-
 /**
- * An undici 8 dispatcher for an undici 6 caller (discord.js's @discordjs/rest). The wrapper
- * translates undici 6's handler API; this also drops the `dispatcher` option that undici 6's
- * request() leaves in the options it dispatches, and copies a multipart body from Node's
- * FormData (which @discordjs/rest builds) into undici 8's: undici 8 refuses both.
+ * An undici 8 dispatcher for an undici 6 caller (@discordjs/rest). The wrapper translates
+ * undici 6's handler API; this also drops the `dispatcher` option that undici 6's request()
+ * leaves in the options it dispatches, and copies a multipart body from Node's FormData
+ * (which @discordjs/rest builds) into undici 8's: undici 8 refuses both.
  */
 class Undici6Dispatcher extends Dispatcher1Wrapper {
 	dispatch(
@@ -46,70 +44,36 @@ class Undici6Dispatcher extends Dispatcher1Wrapper {
 }
 
 /**
- * discord.js client options for REST through the edge. Without INTERPUNCT_EDGE_SOCKET_DIR
- * (only `--gen-docs`, which doesn't connect) there's nothing to set; connectEdgeGateway()
- * refuses to start then.
+ * The REST client, through the edge. Without INTERPUNCT_EDGE_SOCKET_DIR (only `--gen-docs`,
+ * which makes no calls) it has no edge to go to; EdgeGateway.connect() refuses to start then.
  */
-export function edgeRestOptions():
-	{ rest: { api: string; agent: RestAgent } } | undefined {
+export function createRest(): REST {
 	const dir = edgeSocketDir();
-	if (!dir) return undefined;
-	return {
-		rest: {
-			// the host is ignored: the agent connects to the socket
-			api: "http://interpunct-edge/api",
-			// discord.js's @discordjs/rest calls it through its own undici 6 (so it is an
-			// undici 6 Dispatcher to the type checker)
-			agent: new Undici6Dispatcher(
-				new Agent({
-					connect: { socketPath: path.join(dir, "rest.sock") },
-				}),
-			) as unknown as RestAgent,
-		},
-	};
+	const rest = new REST({
+		version: "10",
+		...(dir
+			? {
+					// the host is ignored: the agent connects to the socket
+					api: "http://interpunct-edge/api",
+					// @discordjs/rest calls it through its own undici 6 (so it is an undici 6
+					// Dispatcher to the type checker)
+					agent: new Undici6Dispatcher(
+						new Agent({
+							connect: {
+								socketPath: path.join(dir, "rest.sock"),
+							},
+						}),
+					) as unknown as RESTOptions["agent"],
+				}
+			: {}),
+	});
+	// @discordjs/rest refuses to send without a token: the edge replaces this one
+	return rest.setToken("token-held-by-the-edge");
 }
 
 // ---- gateway ------------------------------------------------------------------------
 //
-// The edge runs the shards (src/edge/gateway.ts) and relays their events here. discord.js
-// gets them through a sharding strategy (ws.buildStrategy), so the Client, its caches and
-// every handler work as if it ran the shards itself.
-
-// discord.js 14 runs its own @discordjs/ws 1, whose manager the strategy gets, so the types
-// come from discord.js rather than from the @discordjs/ws this package depends on (2).
-type BuildStrategy = NonNullable<
-	NonNullable<Discord.ClientOptions["ws"]>["buildStrategy"]
->;
-type WebSocketManager = Parameters<BuildStrategy>[0];
-type IShardingStrategy = ReturnType<BuildStrategy>;
-type ShardStatus =
-	Awaited<ReturnType<IShardingStrategy["fetchStatus"]>> extends Collection<
-		number,
-		infer S
-	>
-		? S
-		: never;
-/** @discordjs/ws's WebSocketShardStatus values. */
-const Status = { Idle: 0, Connecting: 1, Ready: 3 } as const;
-
-/**
- * The events discord.js's WebSocketManager listens for, with @discordjs/ws 1's payloads:
- * one object that carries the shard id.
- */
-type ManagerEvents = {
-	dispatch: { data: GatewayDispatchPayload; shardId: number };
-	ready: { data: GatewayReadyDispatchData; shardId: number };
-	hello: { shardId: number };
-	resumed: { shardId: number };
-	closed: { code: number; shardId: number };
-	heartbeat: {
-		latency: number;
-		heartbeatAt: number;
-		ackAt: number;
-		shardId: number;
-	};
-	error: { error: Error; shardId: number };
-};
+// The edge runs the shards (src/edge/gateway.ts) and relays their events here.
 
 /** What the edge sends (the protocol: src/edge/gateway.ts). */
 type EdgeMessage =
@@ -118,196 +82,237 @@ type EdgeMessage =
 	| ({ t: "event"; shard: number } & ShardEvent);
 type ShardEvent =
 	| { event: "dispatch"; data: GatewayDispatchPayload }
-	| { event: "ready"; data: GatewayReadyDispatchData }
+	| { event: "ready" }
 	| { event: "hello" }
 	| { event: "resumed" }
 	| { event: "closed"; code: number }
-	| {
-			event: "heartbeat";
-			latency: number;
-			heartbeatAt: number;
-			ackAt: number;
-	  }
+	| { event: "heartbeat"; latency: number }
 	| { event: "error"; message: string };
 
-export type EdgeGateway = {
-	shardCount: number;
-	shardIds: number[];
-	strategy: (manager: WebSocketManager) => IShardingStrategy;
+/** The presence the shards identify with; the "ip!help on N servers" activity follows once ready (src/events/activity.ts). */
+const INITIAL_PRESENCE: GatewayPresenceUpdateData = {
+	activities: [],
+	afk: false,
+	since: null,
+	status: PresenceUpdateStatus.Online,
+};
+
+/** After READY, a shard waits this long for each of its guilds' GUILD_CREATE before it's ready anyway. */
+const WAIT_GUILD_MS = 15_000;
+
+/** Close codes after which a shard doesn't reconnect. */
+const UNRECOVERABLE = new Set<number>([
+	GatewayCloseCodes.AuthenticationFailed,
+	GatewayCloseCodes.InvalidShard,
+	GatewayCloseCodes.ShardingRequired,
+	GatewayCloseCodes.InvalidAPIVersion,
+	GatewayCloseCodes.InvalidIntents,
+	GatewayCloseCodes.DisallowedIntents,
+]);
+
+type Shard = {
+	ready: boolean;
+	/** the latency of its last heartbeat (ms), -1 before the first */
+	ping: number;
+	/** after READY: the guilds whose GUILD_CREATE (or GUILD_DELETE) hasn't come yet */
+	waitingFor?: Set<string>;
+	timer?: NodeJS.Timeout;
 };
 
 /** This bot process's index and the number of bot processes: INTERPUNCT_BOT_PROCESS="i/n". */
-export function botProcess(): { index: number; count: number } {
+function botProcess(): { index: number; count: number } {
 	const m = /^(\d+)\/(\d+)$/.exec(process.env.INTERPUNCT_BOT_PROCESS ?? "");
 	if (!m) return { index: 0, count: 1 };
 	return { index: +m[1], count: +m[2] };
 }
 
+export type EdgeGatewayEvents = {
+	/** a gateway event; @discordjs/core's Client listens to this */
+	dispatch: [data: GatewayDispatchPayload, shardId: number];
+	/** a shard has its guilds after READY (or stopped waiting for them) */
+	shardReady: [shardId: number];
+	/** the first time every shard of this process is ready */
+	ready: [];
+	resumed: [shardId: number];
+	reconnecting: [shardId: number];
+	/** closed with a code after which it doesn't reconnect */
+	disconnected: [shardId: number, code: number];
+};
+
 /**
- * Connects to the edge's gateway socket and learns which shards this process gets.
- * If the edge goes away, the bot process exits (systemd restarts it; the edge closes the
- * shards of a bot that left, so the next one identifies afresh).
+ * The gateway as @discordjs/core's Client takes it (getShardCount, send and "dispatch"
+ * events), for this process's shards. It also follows each shard's connection: a shard is
+ * ready once, after READY, the GUILD_CREATEs of the guilds READY listed have come, so the
+ * "ready" handlers see every guild.
  */
-export function connectEdgeGateway(intents: number): Promise<EdgeGateway> {
-	const dir = edgeSocketDir();
-	if (!dir)
-		throw new Error(
-			"INTERPUNCT_EDGE_SOCKET_DIR is not set: the bot only connects through the edge (src/edge)",
-		);
-	const sock = net.connect(path.join(dir, "gateway.sock"));
-	sock.setEncoding("utf8");
-	const send = (msg: unknown) => sock.write(JSON.stringify(msg) + "\n");
-	let onMessage: (msg: EdgeMessage) => void = () => {};
-	let buf = "";
-	sock.on("data", (chunk: string) => {
-		buf += chunk;
-		let nl: number;
-		while ((nl = buf.indexOf("\n")) >= 0) {
-			const line = buf.slice(0, nl);
-			buf = buf.slice(nl + 1);
-			onMessage(JSON.parse(line) as EdgeMessage);
-		}
-	});
+export class EdgeGateway extends EventEmitter<EdgeGatewayEvents> {
+	/** the bot's total shard count; this process has shardIds of them */
+	shardCount = 1;
+	shardIds: number[] = [];
+	private shards = new Map<number, Shard>();
+	private sendRaw?: (msg: unknown) => void;
+	private allReady = false;
 
-	return new Promise((resolve, reject) => {
-		let connected = false;
-		sock.once("error", (e) => {
-			if (!connected) reject(e);
-		});
-		sock.on("close", () => {
-			if (!connected)
-				return reject(
-					new Error("the edge closed the gateway connection"),
-				);
-			log.info(
-				"The edge's gateway connection closed; exiting so the bot restarts with it.",
-			);
-			process.exit(1);
-		});
-		const { index, count } = botProcess();
-		send({ t: "hello", process: index, processes: count, intents });
-		onMessage = (msg) => {
-			if (msg.t !== "hello")
-				return reject(new Error("unexpected message from the edge"));
-			connected = true;
-			resolve({
-				shardCount: msg.shardCount,
-				shardIds: msg.shardIds,
-				strategy: (manager) =>
-					new EdgeStrategy(manager, send, (h) => (onMessage = h)),
-			});
-		};
-	});
-}
-
-class EdgeStrategy implements IShardingStrategy {
-	private status = new Collection<number, ShardStatus>();
-	private started?: () => void;
-
-	constructor(
-		private manager: WebSocketManager,
-		private sendRaw: (msg: unknown) => void,
-		setHandler: (h: (msg: EdgeMessage) => void) => void,
-	) {
-		setHandler((msg) => {
-			try {
-				this.onMessage(msg);
-			} catch (e) {
-				// discord.js's handlers throw now and then (e.g. on a payload missing a field).
-				// With its own shards that ends up as an unhandled rejection, not a crash: same here.
-				void Promise.reject(
-					e instanceof Error ? e : new Error(String(e)),
-				);
-			}
-		});
-	}
-
-	private onMessage(msg: EdgeMessage): void {
-		if (msg.t === "started") {
-			this.started?.();
-			return;
-		}
-		if (msg.t !== "event") return;
-		const shardId: number = msg.shard;
-		switch (msg.event) {
-			case "dispatch":
-				this.emit("dispatch", {
-					data: msg.data,
-					shardId,
-				});
-				break;
-			case "ready":
-				this.status.set(shardId, Status.Ready);
-				this.emit("ready", { data: msg.data, shardId });
-				break;
-			case "hello":
-				this.status.set(shardId, Status.Connecting);
-				this.emit("hello", { shardId });
-				break;
-			case "resumed":
-				this.status.set(shardId, Status.Ready);
-				this.emit("resumed", { shardId });
-				break;
-			case "closed":
-				this.status.set(shardId, Status.Connecting);
-				this.emit("closed", {
-					code: msg.code,
-					shardId,
-				});
-				break;
-			case "heartbeat":
-				this.emit("heartbeat", {
-					latency: msg.latency,
-					heartbeatAt: msg.heartbeatAt,
-					ackAt: msg.ackAt,
-					shardId,
-				});
-				break;
-			case "error":
-				this.emit("error", {
-					error: new Error(msg.message),
-					shardId,
-				});
-				break;
-		}
-	}
-
-	private emit<K extends keyof ManagerEvents>(
-		event: K,
-		payload: ManagerEvents[K],
-	): void {
-		(
-			this.manager as unknown as {
-				emit(event: string, payload: unknown): unknown;
-			}
-		).emit(event, payload);
-	}
-
-	spawn(shardIds: number[]): void {
-		for (const id of shardIds) this.status.set(id, Status.Idle);
-	}
-
-	connect(): Promise<void> {
-		return new Promise((resolve) => {
-			this.started = resolve;
-			this.sendRaw({
-				t: "start",
-				presence: this.manager.options.initialPresence,
-			});
-		});
-	}
-
-	destroy(): void {
-		// the edge closes the shards when this process's connection goes away
-		for (const id of this.status.keys()) this.status.set(id, Status.Idle);
+	getShardCount(): number {
+		return this.shardCount;
 	}
 
 	send(shardId: number, payload: GatewaySendPayload): void {
-		this.sendRaw({ t: "send", shard: shardId, d: payload });
+		this.sendRaw?.({ t: "send", shard: shardId, d: payload });
 	}
 
-	fetchStatus(): Collection<number, ShardStatus> {
-		return this.status.clone();
+	/** whether every shard has been ready at least once */
+	get ready(): boolean {
+		return this.allReady;
+	}
+
+	/** the shards whose connection is ready now */
+	readyShards(): number[] {
+		return [...this.shards].filter(([, s]) => s.ready).map(([id]) => id);
+	}
+
+	/** the average heartbeat latency of the shards (ms); -1 before any */
+	get ping(): number {
+		const pings = [...this.shards.values()].map((s) => s.ping);
+		return pings.length
+			? pings.reduce((a, b) => a + b, 0) / pings.length
+			: -1;
+	}
+
+	/**
+	 * Connects to the edge's gateway socket, learns which shards this process gets and starts
+	 * them. If the edge goes away, the bot process exits (systemd restarts it; the edge closes
+	 * the shards of a bot that left, so the next one identifies afresh).
+	 */
+	connect(intents: number): Promise<void> {
+		const dir = edgeSocketDir();
+		if (!dir)
+			throw new Error(
+				"INTERPUNCT_EDGE_SOCKET_DIR is not set: the bot only connects through the edge (src/edge)",
+			);
+		const sock = net.connect(path.join(dir, "gateway.sock"));
+		sock.setEncoding("utf8");
+		const send = (msg: unknown) => sock.write(JSON.stringify(msg) + "\n");
+		let onMessage: (msg: EdgeMessage) => void = () => {};
+		let buf = "";
+		sock.on("data", (chunk: string) => {
+			buf += chunk;
+			let nl: number;
+			while ((nl = buf.indexOf("\n")) >= 0) {
+				const line = buf.slice(0, nl);
+				buf = buf.slice(nl + 1);
+				onMessage(JSON.parse(line) as EdgeMessage);
+			}
+		});
+
+		return new Promise((resolve, reject) => {
+			let connected = false;
+			sock.once("error", (e) => {
+				if (!connected) reject(e);
+			});
+			sock.on("close", () => {
+				if (!connected)
+					return reject(
+						new Error("the edge closed the gateway connection"),
+					);
+				log.info(
+					"The edge's gateway connection closed; exiting so the bot restarts with it.",
+				);
+				process.exit(1);
+			});
+			const { index, count } = botProcess();
+			send({ t: "hello", process: index, processes: count, intents });
+			onMessage = (msg) => {
+				if (msg.t !== "hello")
+					return reject(
+						new Error("unexpected message from the edge"),
+					);
+				connected = true;
+				this.shardCount = msg.shardCount;
+				this.shardIds = msg.shardIds;
+				for (const id of msg.shardIds)
+					this.shards.set(id, { ready: false, ping: -1 });
+				this.sendRaw = send;
+				onMessage = (m) => {
+					if (m.t === "started") return resolve();
+					if (m.t !== "event") return;
+					try {
+						this.onShardEvent(m.shard, m);
+					} catch (e) {
+						// a handler threw: an unhandled rejection (logged, counted), not a crash
+						void Promise.reject(
+							e instanceof Error ? e : new Error(String(e)),
+						);
+					}
+				};
+				send({ t: "start", presence: INITIAL_PRESENCE });
+			};
+		});
+	}
+
+	private onShardEvent(id: number, ev: ShardEvent): void {
+		const shard = this.shards.get(id);
+		if (!shard) return;
+		switch (ev.event) {
+			case "dispatch": {
+				// handlers first, so a "ready" after the last GUILD_CREATE sees that guild
+				this.emit("dispatch", ev.data, id);
+				const { t, d } = ev.data;
+				if (t === GatewayDispatchEvents.Ready) {
+					shard.ready = false;
+					shard.waitingFor = new Set(d.guilds.map((g) => g.id));
+					this.checkGuilds(id, shard);
+				} else if (
+					shard.waitingFor &&
+					(t === GatewayDispatchEvents.GuildCreate ||
+						t === GatewayDispatchEvents.GuildDelete)
+				) {
+					shard.waitingFor.delete(d.id);
+					this.checkGuilds(id, shard);
+				}
+				break;
+			}
+			case "hello":
+				shard.ready = false;
+				break;
+			case "resumed":
+				shard.ready = true;
+				this.emit("resumed", id);
+				break;
+			case "closed":
+				shard.ready = false;
+				clearTimeout(shard.timer);
+				shard.waitingFor = undefined;
+				if (UNRECOVERABLE.has(ev.code))
+					this.emit("disconnected", id, ev.code);
+				else this.emit("reconnecting", id);
+				break;
+			case "heartbeat":
+				shard.ping = ev.latency;
+				break;
+			// "ready" (READY comes as a dispatch too) and "error" (the edge logs it)
+		}
+	}
+
+	/** Ready once no guild is missing, or WAIT_GUILD_MS after the last one came. */
+	private checkGuilds(id: number, shard: Shard): void {
+		clearTimeout(shard.timer);
+		if (shard.waitingFor?.size)
+			shard.timer = setTimeout(
+				() => this.shardReady(id, shard),
+				WAIT_GUILD_MS,
+			);
+		else this.shardReady(id, shard);
+	}
+
+	private shardReady(id: number, shard: Shard): void {
+		shard.waitingFor = undefined;
+		shard.ready = true;
+		this.emit("shardReady", id);
+		if (this.allReady || this.readyShards().length < this.shards.size)
+			return;
+		this.allReady = true;
+		this.emit("ready");
 	}
 }
 

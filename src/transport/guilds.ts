@@ -1,6 +1,5 @@
-// Our own minimal guild state (Phase 6, stage 3), from the gateway events through the
-// @discordjs/core adapter (./core.ts). Handlers that moved off discord.js read this, not
-// discord.js's caches:
+// Our own minimal guild state (Phase 6, stage 3), from the gateway events through
+// @discordjs/core (./core.ts); the bot's only cache of Discord's guilds:
 //   - which guilds each shard has and whether they're available (READY / GUILD_CREATE /
 //     GUILD_DELETE): a join is a GUILD_CREATE for a guild its shard didn't have, not the
 //     GUILD_CREATEs after READY or a guild back from an outage;

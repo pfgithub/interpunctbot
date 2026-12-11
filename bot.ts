@@ -1,96 +1,78 @@
-import * as Discord from "discord.js";
 import { promises as fs } from "fs";
+import { GatewayIntentBits } from "discord-api-types/v10";
 import { reportRestart } from "./src/bot/features/debug/restart";
 import { initProcessStats } from "./src/ShardHelper";
 import { initializeTimedEvents } from "./src/lib/TimedEventsAt2";
 import { statePath } from "./src/paths";
 import { log } from "./src/log";
 import * as metrics from "./src/metrics";
-import { cacheOptions, noteActivity } from "./src/transport/cache";
+import {
+	activeUserCount,
+	noteActivity,
+	startActiveUserPruning,
+} from "./src/transport/active-users";
 import { createCore } from "./src/transport/core";
 import { GuildState } from "./src/transport/guilds";
 import {
-	connectEdgeGateway,
-	edgeRestOptions,
+	EdgeGateway,
+	createRest,
 	isFirstProcess,
 } from "./src/transport/edge-client";
-const client = new Discord.Client({
-	// REST goes through the edge (src/edge, INTERPUNCT_EDGE_SOCKET_DIR), which holds the token;
-	// the gateway events come from it too (below). The bot never talks to Discord directly.
-	...edgeRestOptions(),
-	// Memory: what's cached and for how long (src/transport/cache.ts)
-	...cacheOptions(),
-	// Mentions are off unless a send opts in with users/roles (or, for text an
-	// admin with Mention Everyone set, parse). Raw REST sends (client.rest,
-	// interaction responses) don't get this default: they set allowed_mentions
-	// themselves. See plans/modernization.md, "Security".
-	allowedMentions: { parse: [] },
-	partials: [
-		Discord.Partials.User,
-		// reactions on, and deletes of, messages that aren't cached
-		Discord.Partials.Message,
-		Discord.Partials.Channel,
-		Discord.Partials.GuildMember,
-		Discord.Partials.Reaction,
-	],
-	// only what the bot uses; the edge refuses anything outside ALLOWED_INTENTS (src/edge/gateway.ts)
-	intents: [
-		"Guilds",
-		"GuildMembers", // privileged
-		"GuildBans",
-		"GuildEmojisAndStickers",
-		"GuildMessages",
-		"GuildMessageReactions",
-		"DirectMessages",
-		"DirectMessageReactions",
-		"MessageContent", // privileged
-	],
-});
+
+// only what the bot uses; the edge refuses anything outside ALLOWED_INTENTS (src/edge/gateway.ts)
+const intents =
+	GatewayIntentBits.Guilds |
+	GatewayIntentBits.GuildMembers | // privileged
+	GatewayIntentBits.GuildModeration |
+	GatewayIntentBits.GuildExpressions |
+	GatewayIntentBits.GuildMessages |
+	GatewayIntentBits.GuildMessageReactions |
+	GatewayIntentBits.DirectMessages |
+	GatewayIntentBits.DirectMessageReactions |
+	GatewayIntentBits.MessageContent; // privileged
+
+// REST goes through the edge (src/edge, INTERPUNCT_EDGE_SOCKET_DIR), which holds the token;
+// the gateway events come from it too. The bot never talks to Discord directly. REST calls
+// set their own allowed_mentions: a send that should ping says whom (plans/modernization.md,
+// "Security").
+const rest = createRest();
+export const gateway = new EdgeGateway();
 
 export const docsGenMode = process.argv.includes("--gen-docs");
 
 log.info("Starting inter·punct bot");
 if (docsGenMode) log.info("] Docs gen mode active");
 if (!docsGenMode) {
-	// The edge (src/edge) holds the token, runs the shards and adds the token to REST calls.
-	// discord.js still needs a token string: this placeholder is what the edge replaces.
-	void (async () => {
-		const gateway = await connectEdgeGateway(
-			client.options.intents.bitfield,
-		);
-		log.info("Gateway through the edge", {
-			shards: gateway.shardIds.join(","),
-			shard_count: gateway.shardCount,
+	gateway
+		.connect(intents)
+		.then(() =>
+			log.info("Gateway through the edge", {
+				shards: gateway.shardIds.join(","),
+				shard_count: gateway.shardCount,
+			}),
+		)
+		.catch((e) => {
+			log.error("Could not connect through the edge", {
+				error: String(e),
+			});
+			process.exit(1);
 		});
-		client.options.shards = gateway.shardIds;
-		client.options.shardCount = gateway.shardCount;
-		client.options.ws = {
-			...client.options.ws,
-			buildStrategy: gateway.strategy,
-		};
-		await client.login("token-held-by-the-edge");
-	})().catch((e) => {
-		log.error("Could not connect through the edge", {
-			error: String(e),
-		});
-		process.exit(1);
-	});
 }
 
 // Metrics hook points (src/metrics.ts)
-client.on("raw", (packet: { t?: string | null }) =>
-	metrics.gatewayEvent(packet.t),
-);
-// before discord.js handles the packet: whose members/users the cache sweep keeps
-client.on("raw", noteActivity);
-client.on("shardReady", () => metrics.gatewayConnection("ready"));
-client.on("shardResume", () => metrics.gatewayConnection("resumed"));
-client.on("shardReconnecting", () => metrics.gatewayConnection("reconnecting"));
-client.on("shardDisconnect", (ev, id) => {
-	metrics.gatewayConnection("disconnected");
-	log.warn("gateway disconnected", { shard_id: id, code: ev.code });
+gateway.on("dispatch", (packet) => {
+	metrics.gatewayEvent(packet.t);
+	noteActivity(packet);
 });
-client.rest.on("response", (req, res) => {
+startActiveUserPruning();
+gateway.on("shardReady", () => metrics.gatewayConnection("ready"));
+gateway.on("resumed", () => metrics.gatewayConnection("resumed"));
+gateway.on("reconnecting", () => metrics.gatewayConnection("reconnecting"));
+gateway.on("disconnected", (id, code) => {
+	metrics.gatewayConnection("disconnected");
+	log.warn("gateway disconnected", { shard_id: id, code });
+});
+rest.on("response", (req, res) => {
 	metrics.restResponse(req.method, req.path, res.status);
 	// the edge (src/edge/rest-proxy.ts) marks the requests its policy refused
 	const refused = res.headers.get("x-interpunct-edge-refused");
@@ -102,7 +84,7 @@ client.rest.on("response", (req, res) => {
 	)
 		metrics.proxyRefused(refused);
 });
-client.rest.on("rateLimited", (rl) => {
+rest.on("rateLimited", (rl) => {
 	metrics.restRateLimited(rl.global);
 	log.info("REST rate limited", {
 		global: rl.global,
@@ -110,11 +92,14 @@ client.rest.on("rateLimited", (rl) => {
 		wait_ms: rl.timeToReset,
 	});
 });
-metrics.setGatewayInfo(() => ({
-	ping: client.ws.ping,
-	ready: client.ws.status === Discord.Status.Ready,
-}));
-client.on("ready", () => {
+metrics.setGatewayInfo(() => ({ ping: gateway.ping, ready: gateway.ready }));
+
+// @discordjs/core over the edge's events and REST (src/transport/core.ts)
+export const core = createCore(rest, gateway);
+/** Our own guild/channel/role state (src/transport/guilds.ts), from the same events. */
+export const guildState = new GuildState(core);
+
+gateway.on("ready", () => {
 	reportRestart(
 		statePath(".restarting"),
 		async (channel, message, content) => {
@@ -129,7 +114,11 @@ client.on("ready", () => {
 	initializeTimedEvents({ scheduler: isFirstProcess() });
 });
 // ip!stats across bot processes behind the edge (the launcher asks every process)
-initProcessStats(client);
+initProcessStats(() => ({
+	ids: [...gateway.shardIds],
+	guilds: guildState.size,
+	users: activeUserCount(guildState.botUserId),
+}));
 
 // Liveness for the host's uptime check (NixOS module, INTERPUNCT_HEARTBEAT=1): every 30 s,
 // touch $STATE/heartbeat/shard-<id> for each of this process's shards whose gateway
@@ -137,9 +126,7 @@ initProcessStats(client);
 // A systemd timer pings the external monitor only if every shard's file is fresh.
 if (process.env.INTERPUNCT_HEARTBEAT) {
 	const beat = () => {
-		const ready = client.ws.shards
-			.filter((s) => s.status === Discord.Status.Ready)
-			.map((s) => s.id);
+		const ready = gateway.readyShards();
 		if (!ready.length) return;
 		const now = String(Date.now());
 		fs.mkdir(statePath("heartbeat"), { recursive: true })
@@ -154,21 +141,13 @@ if (process.env.INTERPUNCT_HEARTBEAT) {
 					),
 					fs.writeFile(
 						statePath("heartbeat", "shard-count"),
-						String(client.options.shardCount ?? 1),
+						String(gateway.shardCount),
 						"utf-8",
 					),
 				]),
 			)
 			.catch((e) => log.warn("heartbeat write failed", { err: e }));
 	};
-	client.on("ready", beat);
+	gateway.on("ready", beat);
 	setInterval(beat, 30_000).unref();
 }
-
-// @discordjs/core over the same events and REST (src/transport/core.ts): handlers that
-// have moved off discord.js's structures listen here
-export const core = createCore(client);
-/** Our own guild/channel/role state (src/transport/guilds.ts), from the same events. */
-export const guildState = new GuildState(core);
-
-export default client;

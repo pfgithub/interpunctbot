@@ -1,5 +1,9 @@
-import * as Discord from "discord.js";
-import client from "../../bot";
+import {
+	ActivityType,
+	GatewayOpcodes,
+	PresenceUpdateStatus,
+} from "discord-api-types/v10";
+import { gateway, guildState } from "../../bot";
 import { listingToken } from "../config";
 import { getGuilds } from "../ShardHelper";
 import { log } from "../log";
@@ -7,27 +11,34 @@ import { production } from "../lib/errors";
 
 async function updateActivity() {
 	log.debug("posting activity");
-	if (client.user) {
-		const count = await getGuilds(client);
-		client.user.setPresence({
-			activities: [
-				{
-					name:
-						count === -1
-							? "ip!help on a bunch of servers"
-							: `ip!help on ${count} servers`,
-					type: Discord.ActivityType.Watching,
-					url: "https://interpunct.info/",
+	const botId = guildState.botUserId;
+	if (botId) {
+		const count = await getGuilds();
+		for (const shard of gateway.shardIds)
+			gateway.send(shard, {
+				op: GatewayOpcodes.PresenceUpdate,
+				d: {
+					activities: [
+						{
+							type: ActivityType.Watching,
+							name:
+								count === -1
+									? "ip!help on a bunch of servers"
+									: `ip!help on ${count} servers`,
+							url: "https://interpunct.info/",
+						},
+					],
+					afk: false,
+					since: null,
+					status: production
+						? PresenceUpdateStatus.Online
+						: PresenceUpdateStatus.Idle,
 				},
-			],
-			status: production ? "online" : "idle",
-		});
+			});
 		const dbgToken = listingToken("discord.bots.gg");
 		if (count !== -1 && dbgToken) {
 			const fres = await fetch(
-				"https://discord.bots.gg/api/v1/bots/" +
-					client.user.id +
-					"/stats",
+				"https://discord.bots.gg/api/v1/bots/" + botId + "/stats",
 				{
 					method: "POST",
 					headers: {
@@ -50,7 +61,7 @@ async function updateActivity() {
 		const tggToken = listingToken("top.gg");
 		if (count !== -1 && tggToken) {
 			const fres = await fetch(
-				"https://top.gg/api/bots/" + client.user.id + "/stats",
+				"https://top.gg/api/bots/" + botId + "/stats",
 				{
 					method: "POST",
 					headers: {

@@ -1,37 +1,28 @@
-import * as Discord from "discord.js";
 import { log } from "./log";
 
 /** What one bot process reports for ip!stats. */
 export type ProcessStats = { ids: number[]; guilds: number; users: number };
 
-function localStats(client: Discord.Client): ProcessStats {
-	return {
-		ids: [...client.ws.shards.keys()],
-		guilds: client.guilds.cache.size,
-		users: client.users.cache.size,
-	};
-}
-
 // The launcher (src/launcher.ts) collects these over its IPC channel:
 //   bot → launcher  {t: "stats-request", id}
 //   launcher → every bot  {t: "stats-collect", id};  bot → launcher  {t: "stats-reply", id, data}
 //   launcher → asking bot  {t: "stats-result", id, data: ProcessStats[]}
-let statsClient: Discord.Client | undefined;
+let localStats: (() => ProcessStats) | undefined;
 let nextRequest = 0;
 const pending = new Map<number, (data: ProcessStats[]) => void>();
 
-/** Answers the launcher's stats requests (call once, behind the edge). */
-export function initProcessStats(client: Discord.Client): void {
-	statsClient = client;
+/** Answers the launcher's stats requests with this process's numbers (call once). */
+export function initProcessStats(stats: () => ProcessStats): void {
+	localStats = stats;
 	if (!process.send) return;
 	process.on(
 		"message",
 		(msg: { t?: string; id?: number; data?: ProcessStats[] }) => {
-			if (msg?.t === "stats-collect" && statsClient) {
+			if (msg?.t === "stats-collect") {
 				process.send?.({
 					t: "stats-reply",
 					id: msg.id,
-					data: localStats(statsClient),
+					data: stats(),
 				});
 			} else if (
 				msg?.t === "stats-result" &&
@@ -44,39 +35,29 @@ export function initProcessStats(client: Discord.Client): void {
 	);
 }
 
-/** Every bot process's stats (this one only if there's no way to ask the others). */
-export async function allProcessStats(
-	client: Discord.Client,
-): Promise<ProcessStats[]> {
-	if (process.send && statsClient === client) {
-		const id = nextRequest++;
-		return await new Promise<ProcessStats[]>((resolve) => {
-			const timer = setTimeout(() => {
-				pending.delete(id);
-				resolve([localStats(client)]);
-			}, 5000);
-			pending.set(id, (data) => {
-				clearTimeout(timer);
-				resolve(data);
-			});
-			process.send!({ t: "stats-request", id });
-		});
-	}
-	return [localStats(client)];
-}
-
-/** allProcessStats for code without the client (framework features); after initProcessStats. */
+/** Every bot process's stats (this one only if there's no way to ask the others); after initProcessStats. */
 export async function processStats(): Promise<ProcessStats[]> {
-	if (!statsClient) throw new Error("process stats aren't set up");
-	return await allProcessStats(statsClient);
+	const stats = localStats;
+	if (!stats) throw new Error("process stats aren't set up");
+	if (!process.send) return [stats()];
+	const id = nextRequest++;
+	return await new Promise<ProcessStats[]>((resolve) => {
+		const timer = setTimeout(() => {
+			pending.delete(id);
+			resolve([stats()]);
+		}, 5000);
+		pending.set(id, (data) => {
+			clearTimeout(timer);
+			resolve(data);
+		});
+		process.send!({ t: "stats-request", id });
+	});
 }
 
-export async function getGuilds(client: Discord.Client): Promise<number> {
+/** The number of servers across every bot process; -1 if it can't be counted. */
+export async function getGuilds(): Promise<number> {
 	try {
-		return (await allProcessStats(client)).reduce(
-			(t, s) => t + s.guilds,
-			0,
-		);
+		return (await processStats()).reduce((t, s) => t + s.guilds, 0);
 	} catch (e) {
 		log.warn("could not collect process stats", { err: e });
 		return -1;
