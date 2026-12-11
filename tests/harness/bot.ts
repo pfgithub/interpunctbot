@@ -489,7 +489,16 @@ export function useBot(opts: BotOptions = {}): {
 							.slice(process.env.TEST_EDGE_FULL ? 0 : -3000),
 				);
 		}
-		if (ctx.bot) outputMark = ctx.bot.output().length;
+		if (ctx.bot) {
+			const output = ctx.bot.output();
+			const assertions = output
+				.slice(outputMark)
+				.split("\n")
+				.filter((l) => l.includes("assertion failed"));
+			outputMark = output.length;
+			// test-only checks in the bot (e.g. src/collectors.ts)
+			expect(assertions, "the bot failed an assertion").toEqual([]);
+		}
 		if (ctx.bot?.edge) {
 			const refused = ctx.bot
 				.edgeOutput()

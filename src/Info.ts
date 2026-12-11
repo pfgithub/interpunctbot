@@ -1,11 +1,13 @@
 import * as Discord from "discord.js";
 import { guildState } from "../bot";
+import { collectors } from "./collectors";
 import Database from "./Database";
 import { ilt, perr } from "./lib/errors";
 import { safe, messages, templateGenerator } from "../messages";
 import { globalConfig } from "./config";
 import { docsURL, globalDocs } from "./NewRouter";
 import { dgToDiscord } from "./parseDiscordDG";
+import { legacyMessage, legacyReaction } from "./legacy";
 import { InteractionHelper } from "./SlashCommandManager";
 
 const result = {
@@ -261,8 +263,9 @@ export default class Info {
 	};
 	db?: Database;
 	member?: Discord.GuildMember | null;
-	prefix: string; // excuse me what?! this is set in the constructor but the constructor
-	// is synchronous so i guess we just kinda hope that it finishes setting in time?
+	/** the guild's prefix; "" in DMs */
+	prefix: string;
+	private readonly alert?: () => boolean;
 	constructor(
 		message: MessageLike,
 		other?: {
@@ -270,6 +273,10 @@ export default class Info {
 			infoPerSecond: number;
 			raw_message?: Discord.Message;
 			raw_interaction?: InteractionHelper;
+			/** the guild's prefix, if the caller has it (else it is loaded) */
+			prefix?: string;
+			/** whether a reply should ping and react (see shouldAlert) */
+			shouldAlert?: () => boolean;
 		},
 	) {
 		this.channel = message.channel;
@@ -278,13 +285,16 @@ export default class Info {
 		if (other?.raw_message) this.raw_message = other.raw_message;
 		if (other?.raw_interaction)
 			this.raw_interaction = other.raw_interaction;
+		this.alert = other?.shouldAlert;
 
 		this.member = message.member;
 		this.other = other;
 		this.db = this.guild ? new Database(this.guild.id) : undefined;
-		// start fetching prefix
-		this.prefix = "@inter·punct ";
-		if (this.db) {
+		if (other?.prefix !== undefined || !this.db) {
+			this.prefix = other?.prefix ?? "";
+		} else {
+			// shown until the prefix has loaded (an interaction's replies rarely show it)
+			this.prefix = "@inter·punct ";
 			ilt(this.db.getPrefix(), "get db prefix")
 				.then((res) => {
 					if (!res.error) {
@@ -292,8 +302,6 @@ export default class Info {
 					}
 				})
 				.catch((_) => _ as never);
-		} else {
-			this.prefix = "";
 		}
 	}
 
@@ -403,7 +411,12 @@ export default class Info {
 	async typing(): Promise<void> {
 		await this.channel.sendTyping();
 	}
+	/**
+	 * Whether a reply should ping the author and react to their message: when it wouldn't be
+	 * noticed otherwise (the message is older than 3 s, or isn't the channel's latest).
+	 */
 	shouldAlert(): boolean {
+		if (this.alert) return this.alert();
 		if (this.raw_message) {
 			if (Date.now() - this.raw_message.createdAt.getTime() > 3000)
 				return true;
@@ -658,43 +671,77 @@ export function splitMessage(
 	return vdsajkn.concat(msg).filter((m) => m);
 }
 
+/**
+ * A collector's handle for the old code: `done` resolves when it ends and rejects with the
+ * first error a callback throws, as discord.js's collectors did. `run` calls a callback
+ * with what it collected unless the collector has ended meanwhile (building the
+ * discord.js structure takes a tick).
+ */
+function legacyHandle(
+	collect: (
+		run: <T>(
+			value: Promise<T | undefined>,
+			cb: (value: T) => Promise<void>,
+		) => void,
+	) => ReturnType<typeof collectors.collect>,
+): { end: () => void; done: Promise<void> } {
+	let ended = false;
+	let fail!: (e: unknown) => void;
+	const failed = new Promise<never>((_, reject) => (fail = reject));
+	const collector = collect((value, cb) => {
+		value
+			.then((v) => (v === undefined || ended ? undefined : cb(v)))
+			.catch(fail);
+	});
+	void collector.done.then(() => (ended = true));
+	return {
+		end: () => {
+			ended = true;
+			collector.end();
+		},
+		done: Promise.race([collector.done, failed]),
+	};
+}
+
+/**
+ * Calls `cb` for each reaction a person (not a bot) adds to `msg`, until `end()` or 15
+ * minutes (src/bot/framework/events.ts).
+ */
 export function handleReactions(
 	msg: Discord.Message,
 	cb: (
 		reaction: Discord.MessageReaction,
 		user: Discord.User,
 	) => Promise<void>,
-	rxnRemove?: (
-		reaction: Discord.MessageReaction,
-		user: Discord.User,
-	) => Promise<void>,
 ): { end: () => void; done: Promise<void> } {
-	const reactionCollector = new Discord.ReactionCollector(msg);
-	let errCb: (error: Error) => void = (error: Error) => {
-		throw error;
-	};
-	reactionCollector.on("collect", (reaction, user) => {
-		if (user.bot) {
-			return;
-		}
-		ilt(cb(reaction, user), false)
-			.then((v) => (v.error ? errCb(v.error) : 0))
-			.catch((_) => _ as never);
-	});
-	if (rxnRemove)
-		reactionCollector.on("remove", (reaction, user) => {
-			if (user.bot) {
-				return;
-			}
-			ilt(rxnRemove(reaction, user), false)
-				.then((v) => (v.error ? errCb(v.error) : 0))
-				.catch((_) => _ as never);
-		});
-	return {
-		end: () => reactionCollector.stop(),
-		done: new Promise<void>((resolve, reject) => {
-			errCb = reject;
-			reactionCollector.on("end", () => resolve());
+	return legacyHandle((run) =>
+		collectors.collect({
+			guildId: msg.guildId ?? undefined,
+			channelId: msg.channelId,
+			messageId: msg.id,
+			onReaction: (raw) =>
+				run(legacyReaction(raw, msg), async (r) => {
+					if (!r.user.bot) await cb(r.reaction, r.user);
+				}),
 		}),
-	};
+	);
+}
+
+/** Calls `cb` for each message sent in `channel` that passes `filter`, for `time` ms or until `end()`. */
+export function handleMessages(
+	channel: Discord.TextBasedChannel,
+	o: { filter: (msg: Discord.Message) => boolean; time: number },
+	cb: (msg: Discord.Message) => Promise<void>,
+): { end: () => void; done: Promise<void> } {
+	return legacyHandle((run) =>
+		collectors.collect({
+			guildId: "guildId" in channel ? channel.guildId : undefined,
+			channelId: channel.id,
+			time: o.time,
+			onMessage: (raw) =>
+				run(legacyMessage(raw), async (msg) => {
+					if (o.filter(msg)) await cb(msg);
+				}),
+		}),
+	);
 }

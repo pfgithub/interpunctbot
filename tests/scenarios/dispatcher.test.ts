@@ -410,10 +410,10 @@ describe("dispatcher", () => {
 			return start;
 		}
 
-		it("a reaction on a message: the bot fetches that message", async () => {
+		it("a reaction on a message is handled without fetching the message", async () => {
 			const s = setup();
 			const start = await react(s.general, s.member, s.owner, "👍");
-			expect(messageFetches(start)).toMatchInlineSnapshot(`1`);
+			expect(messageFetches(start)).toBe(0);
 			expect(
 				t.discord.callsSince(start, (c) => c.method !== "GET"),
 			).toEqual([]);
@@ -462,7 +462,7 @@ describe("dispatcher", () => {
 			const s = setup();
 			const dm = t.discord.dmChannelFor(s.member);
 			const start = await react(dm, s.member, s.member, "👍");
-			expect(messageFetches(start)).toMatchInlineSnapshot(`1`);
+			expect(messageFetches(start)).toBe(0);
 			expect(
 				t.discord.callsSince(start, (c) => c.method !== "GET"),
 			).toEqual([]);
