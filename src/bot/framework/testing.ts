@@ -5,7 +5,7 @@ import { GuildState } from "../../transport/guilds";
 import type { Core } from "../../transport/core";
 import type { Ctx, GuildSettings, Surface } from "./context";
 import type { ElementStore } from "./elements";
-import type { Msg } from "./message";
+import type { View } from "./view";
 
 /** A GuildState fed with a READY for `botId` and one GUILD_CREATE per payload. */
 export function fakeGuildState(botId: string, guilds: unknown[]): GuildState {
@@ -25,7 +25,8 @@ export function fakeGuildState(botId: string, guilds: unknown[]): GuildState {
 }
 
 export type TestCtx = Ctx & {
-	sent: { channelId: string; msg: Msg }[];
+	sent: { channelId: string; msg: View }[];
+	edited: { channelId: string; messageId: string; msg: View }[];
 	reactions: { channelId: string; messageId: string; emoji: string }[];
 };
 
@@ -51,6 +52,7 @@ export function testCtx(
 		...opts.settings,
 	};
 	const sent: TestCtx["sent"] = [];
+	const edited: TestCtx["edited"] = [];
 	const reactions: TestCtx["reactions"] = [];
 	const guildId = "guildId" in opts ? opts.guildId : "1";
 	return {
@@ -63,6 +65,9 @@ export function testCtx(
 			async send(channelId, msg) {
 				sent.push({ channelId, msg });
 				return { id: String(sent.length) };
+			},
+			async edit(channelId, messageId, msg) {
+				edited.push({ channelId, messageId, msg });
 			},
 			async react(channelId, messageId, emoji) {
 				reactions.push({ channelId, messageId, emoji });
@@ -77,6 +82,7 @@ export function testCtx(
 			}),
 		now: () => opts.now ?? 0,
 		sent,
+		edited,
 		reactions,
 	};
 }

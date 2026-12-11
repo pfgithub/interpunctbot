@@ -13,6 +13,18 @@ export { UserError } from "./errors";
 export type { Feature } from "./feature";
 export type { Field, Input } from "./input";
 export {
+	container,
+	file,
+	gallery,
+	layout,
+	row,
+	section,
+	separator,
+	textBlock,
+	thumbnail,
+} from "./layout";
+export type { Block, InnerBlock, Layout, Media, Thumbnail } from "./layout";
+export {
 	button,
 	channelSelect,
 	md,
@@ -30,4 +42,5 @@ export type { Msg, Poll, Row, Select, SelectOption, Upload } from "./message";
 export type { Requires } from "./requires";
 export { defer, fail, none, openModal, reply, update } from "./response";
 export type { Response } from "./response";
+export type { View } from "./view";
 export { route } from "./routes";

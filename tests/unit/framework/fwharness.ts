@@ -5,17 +5,15 @@ import type * as d from "discord-api-types/v10";
 import type { Runtime } from "../../../src/bot/framework/context";
 import type { Feature } from "../../../src/bot/framework/feature";
 import { Framework } from "../../../src/bot/framework/framework";
-import {
-	wireFiles,
-	wireMessage,
-	type WireFile,
-} from "../../../src/bot/framework/message";
+import type { WireFile } from "../../../src/bot/framework/message";
+import { wireView, wireViewFiles } from "../../../src/bot/framework/view";
 import { fakeGuildState, testCtx } from "../../../src/bot/framework/testing";
 import { memoryElements } from "./helpers";
 
 export type Sent =
 	| { respond: d.APIInteractionResponse; files?: WireFile[] }
 	| { send: string; body: unknown; files: WireFile[] }
+	| { edit: [string, string]; body: unknown; files: WireFile[] }
 	| { react: string };
 
 export async function fwHarness(features: Feature[]) {
@@ -29,10 +27,17 @@ export async function fwHarness(features: Feature[]) {
 			async send(channelId, view) {
 				sent.push({
 					send: channelId,
-					body: wireMessage(view),
-					files: wireFiles(view),
+					body: wireView(view),
+					files: wireViewFiles(view),
 				});
 				return { id: "999" };
+			},
+			async edit(channelId, messageId, view) {
+				sent.push({
+					edit: [channelId, messageId],
+					body: wireView(view, { edit: true }),
+					files: wireViewFiles(view),
+				});
 			},
 			async react(_channelId, _messageId, emoji) {
 				sent.push({ react: emoji });

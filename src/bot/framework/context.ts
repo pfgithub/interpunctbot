@@ -8,7 +8,7 @@
 import type { GuildState } from "../../transport/guilds";
 import type { ElementStore } from "./elements";
 import type { Input } from "./input";
-import type { Msg } from "./message";
+import type { View } from "./view";
 import type { UsageCounter } from "./usage";
 
 /** How the handler was reached. */
@@ -41,7 +41,12 @@ export interface GuildSettings {
 
 /** The Discord calls handlers may make. Every call goes through the edge's policy. */
 export interface DiscordFacade {
-	send(channelId: string, msg: Msg): Promise<{ id: string }>;
+	send(channelId: string, view: View): Promise<{ id: string }>;
+	/**
+	 * Edits a message the bot sent. A layout replaces a legacy message (its content and
+	 * embeds are cleared); a legacy message can't replace a layout (Discord refuses it).
+	 */
+	edit(channelId: string, messageId: string, view: View): Promise<void>;
 	react(channelId: string, messageId: string, emoji: string): Promise<void>;
 }
 

@@ -20,6 +20,7 @@ import {
 	wireModal,
 } from "../../../src/bot/framework/message";
 import type { TextMessage } from "../../../src/bot/framework/text";
+import { wireView } from "../../../src/bot/framework/view";
 import { fakeGuildState, testCtx } from "../../../src/bot/framework/testing";
 import type { Feature } from "../../../src/bot/framework/feature";
 import { frameworkTest } from "../../../src/bot/features/fwtest";
@@ -88,8 +89,14 @@ async function setup() {
 		settings: () => ctx.guild!.settings,
 		discord: {
 			async send(channelId, msg) {
-				log.push({ send: channelId, body: wireMessage(msg) });
+				log.push({ send: channelId, body: wireView(msg) });
 				return { id: "999" };
+			},
+			async edit(channelId, messageId, msg) {
+				log.push({
+					edit: [channelId, messageId],
+					body: wireView(msg, { edit: true }),
+				});
 			},
 			async react(channelId, messageId, emoji) {
 				log.push({ react: [channelId, messageId, emoji] });

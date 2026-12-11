@@ -127,6 +127,8 @@ export type Msg<M = never> = {
 	poll?: Poll;
 	/** posted without notifying anyone (SUPPRESS_NOTIFICATIONS); pings are still shown */
 	silent?: boolean;
+	/** a Layout (layout.ts) is not a Msg, though every Msg field is optional */
+	layout?: never;
 };
 
 export function message(
@@ -419,17 +421,21 @@ export function wireMessage(msg: Msg): WireMessage {
 		})),
 	};
 	if (msg.embeds) json.embeds = wireEmbeds(msg.embeds);
-	if (msg.files)
-		json.attachments = msg.files.map((f, id) => ({
-			id,
-			filename: uploadName(f),
-			...(f.description === undefined
-				? {}
-				: { description: f.description }),
-		}));
+	if (msg.files) json.attachments = wireAttachments(msg.files);
 	if (msg.poll) json.poll = wirePoll(msg.poll);
 	if (msg.silent) json.flags = d.MessageFlags.SuppressNotifications;
 	return json;
+}
+
+/** The uploads as the JSON's `attachments` (ids: their index among the files). */
+export function wireAttachments(
+	files: readonly Upload[],
+): NonNullable<WireMessage["attachments"]> {
+	return files.map((f, id) => ({
+		id,
+		filename: uploadName(f),
+		...(f.description === undefined ? {} : { description: f.description }),
+	}));
 }
 
 export function wireMentions(pings: Text["pings"]): d.APIAllowedMentions {

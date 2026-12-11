@@ -27,12 +27,17 @@ import {
 	message,
 	raw,
 	stripPosition,
-	wireFiles,
 	wireMessage,
 	wireModal,
-	type Msg,
 	type WireFile,
 } from "./message";
+import {
+	isLayout,
+	prefixView,
+	wireView,
+	wireViewFiles,
+	type View,
+} from "./view";
 import { readInput } from "./input";
 import { checkRequires } from "./requires";
 import { handlerResponse, type Response } from "./response";
@@ -349,16 +354,38 @@ function ephemeral(content: string): d.APIInteractionResponse {
 	};
 }
 
-/** A message's JSON with `extraFlags` (ephemeral) added to its own. */
-function messageData(m: Msg, extraFlags?: number) {
-	const json = wireMessage(m);
+/**
+ * A view's JSON with `extraFlags` (ephemeral) added to its own; `edit`: it replaces a
+ * message (a layout then clears a legacy message's content and embeds).
+ */
+function messageData(v: View, extraFlags?: number, edit = false) {
+	const json = wireView(v, { edit });
 	const flags = (json.flags ?? 0) | (extraFlags ?? 0);
-	return { ...json, flags: flags || undefined };
+	return {
+		...json,
+		flags: flags || undefined,
+	} as d.APIInteractionResponseCallbackData;
 }
 
-function filesOf(m: Msg): WireFile[] | undefined {
-	const files = wireFiles(m);
+function filesOf(v: View): WireFile[] | undefined {
+	const files = wireViewFiles(v);
 	return files.length ? files : undefined;
+}
+
+/**
+ * Whether updating the interaction's message with `v` turns a legacy message into a
+ * layout (the update then clears its content and embeds, as Discord requires). A layout
+ * can never become a legacy message again, so an update that tries throws before
+ * anything is sent.
+ */
+function upgradesMessage(i: d.APIInteraction, v: View): boolean {
+	const flags = "message" in i && i.message ? (i.message.flags ?? 0) : 0;
+	const v2 = (flags & d.MessageFlags.IsComponentsV2) !== 0;
+	if (v2 && !isLayout(v))
+		throw new Error(
+			"update: a components v2 message can't become a legacy message (Discord refuses it); render a layout",
+		);
+	return !v2 && isLayout(v);
 }
 
 async function sendResponse(
@@ -377,15 +404,8 @@ async function sendResponse(
 	switch (r.kind) {
 		case "reply": {
 			// a tone puts its marker before the text, as Info.success / warn did
-			const text = r.message.text ?? new Text("");
 			const shown = r.tone
-				? {
-						...r.message,
-						text: new Text(
-							MARKERS[r.tone][0] + " " + text.markdown,
-							text.pings,
-						),
-					}
+				? prefixView(r.message, raw(MARKERS[r.tone][0] + " "))
 				: r.message;
 			return await responder.sendRaw(
 				{
@@ -398,7 +418,14 @@ async function sendResponse(
 		case "update":
 			if (!onMessage) throw new Error("update: not from a message");
 			return await responder.sendRaw(
-				{ type: T.UpdateMessage, data: messageData(r.message) },
+				{
+					type: T.UpdateMessage,
+					data: messageData(
+						r.message,
+						undefined,
+						upgradesMessage(i, r.message),
+					),
+				},
 				filesOf(r.message),
 			);
 		case "modal":
