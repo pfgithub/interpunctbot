@@ -7,7 +7,6 @@ import { loggingMessages } from "./src/messages/logging";
 import { speedrunMessages } from "./src/messages/speedrun";
 import { funMessages } from "./src/messages/fun";
 import { listsMessages } from "./src/messages/lists";
-import { channelsMessages } from "./src/messages/channels";
 
 export function raw(string: TemplateStringsArray | string): { __raw: string } {
 	return { __raw: `${string.toString()}` };
@@ -102,7 +101,6 @@ export const messages = {
 	speedrun: speedrunMessages,
 	fun: funMessages,
 	lists: listsMessages,
-	channels: channelsMessages,
 };
 
 export { plural };

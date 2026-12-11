@@ -168,8 +168,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "bs → battleship /help/fun/battleship",
     "bubblewrap → bubblewrap /help/fun/bubblewrap",
     "calculator → calculator /help/test/calculator",
-    "channels sendmany → send /help/channels/send",
-    "channels spacing → channels spacing /help/removed/channels spacing",
     "checkers → checkers /help/fun/checkers",
     "circle game → circlegame /help/fun/circlegame",
     "circlegame → circlegame /help/fun/circlegame",
@@ -212,7 +210,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "leaderboard → leaderboard /help/speedrun/leaderboard",
     "list lists → lists list /help/customcommands/quotes/list",
     "list remove → command remove /help/customcommands/quotes/remove",
-    "listroles → listroles /help/removed/listroles",
     "lists add → lists add /help/customcommands/quotes/add",
     "lists edit → lists edit /help/customcommands/quotes/edit",
     "lists list → lists list /help/customcommands/quotes/list",
@@ -241,7 +238,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "play → play /help/fun/play",
     "pong → pong /help/fun/pong",
     "prefix → set prefix /help/settings/prefix",
-    "purge → purge /help/channels/purge",
     "quickrank add named → quickrank add named /help/quickrank/name",
     "quickrank add provides → quickrank add provides /help/quickrank/provides",
     "quickrank add reaction → quickrank add reaction /help/quickrank/reaction",
@@ -257,7 +253,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "resetlog → log reset /help/log/reset",
     "restart → restart /help/owner/restart",
     "rw → randomword /help/fun/randomword",
-    "send → send /help/channels/send",
     "sendmsg → sendmsg /help/sendmsg",
     "sendpanel → sendpanel /help/buttons/sendpanel",
     "set managebotrole → set managebotrole /help/settings/managebotrole",
@@ -283,15 +278,12 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "settings speedrun → settings speedrun /help/depricated/settings/speedrun",
     "settings unknowncommandmessages → settings unknowncommandmessages /help/depricated/settings/unknowncommandmessages",
     "settings → settings /help/depricated/settings",
-    "slowmode set → slowmode set /help/channels/slowmode/set",
     "small → small /help/fun/small",
     "snek → snek /help/fun/snek",
     "soccer → papersoccer /help/fun/papersoccer",
-    "spacechannels → spacechannels /help/depricated/spacechannels",
     "speedrun disable → speedrun disable /help/speedrun/disable",
     "speedrun rules → speedrun rules /help/speedrun/rules",
     "speedrun set → speedrun set /help/speedrun/set",
-    "spoiler → spoiler /help/depricated/spoiler",
     "spooky → spooky /help/test/spooky",
     "stats → stats /help/fun/stats",
     "success → success /help/test/success",
@@ -962,53 +954,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       },
     ],
     [
-      "slowmode",
-      {
-        "default_member_permissions": null,
-        "description": "Configure slowmode",
-        "options": [
-          {
-            "default_member_permissions": null,
-            "description": "Set the slowmode for a channel to values that discord does not provide (such as 1 second, 45 minute…",
-            "name": "set",
-            "options": [
-              {
-                "description": "Channel to set slowmode in",
-                "name": "channel",
-                "required": true,
-                "type": 7,
-              },
-              {
-                "description": "How long to set slowmode. Min: 1s, Max: 6h",
-                "name": "duration",
-                "required": true,
-                "type": 3,
-              },
-            ],
-            "type": 1,
-          },
-        ],
-        "type": 1,
-      },
-    ],
-    [
-      "purge",
-      {
-        "default_member_permissions": null,
-        "description": "Purge messages in a channel. Skips pinned messages.",
-        "name": "purge",
-        "options": [
-          {
-            "description": "Number of messages to purge",
-            "name": "count",
-            "required": true,
-            "type": 4,
-          },
-        ],
-        "type": 1,
-      },
-    ],
-    [
       "ticket",
       {
         "default_member_permissions": null,
@@ -1506,23 +1451,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       },
     ],
     [
-      "spoiler",
-      {
-        "default_member_permissions": null,
-        "description": "Send an image as a spoiler, helpful for discord mobile users",
-        "name": "spoiler",
-        "options": [
-          {
-            "description": "The image will be uploaded as a spoiler",
-            "name": "image",
-            "required": true,
-            "type": 11,
-          },
-        ],
-        "type": 1,
-      },
-    ],
-    [
       "remindme",
       {
         "default_member_permissions": null,
@@ -1737,8 +1665,78 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         "type": 1,
       },
     ],
+    [
+      "purge",
+      {
+        "default_member_permissions": null,
+        "description": "Purge messages in a channel. Skips pinned messages.",
+        "options": [
+          {
+            "description": "Number of messages to purge",
+            "name": "count",
+            "required": true,
+            "type": 4,
+          },
+        ],
+        "type": 1,
+      },
+    ],
+    [
+      "slowmode",
+      {
+        "default_member_permissions": null,
+        "description": "Configure slowmode",
+        "options": [
+          {
+            "description": "Set the slowmode for a channel to values that discord does not provide (such as 1 second, 45 minute…",
+            "name": "set",
+            "options": [
+              {
+                "description": "Channel to set slowmode in",
+                "name": "channel",
+                "required": true,
+                "type": 7,
+              },
+              {
+                "autocomplete": false,
+                "description": "How long to set slowmode. Min: 1s, Max: 6h",
+                "name": "duration",
+                "required": true,
+                "type": 3,
+              },
+            ],
+            "type": 1,
+          },
+        ],
+        "type": 1,
+      },
+    ],
+    [
+      "spoiler",
+      {
+        "default_member_permissions": null,
+        "description": "Send an image as a spoiler, helpful for discord mobile users",
+        "options": [
+          {
+            "description": "The image will be uploaded as a spoiler",
+            "name": "image",
+            "required": true,
+            "type": 11,
+          },
+        ],
+        "type": 1,
+      },
+    ],
   ],
   "slashForms": [
+    [
+      "purge",
+      "/purge",
+    ],
+    [
+      "slowmode set",
+      "/slowmode set",
+    ],
     [
       "test",
       "/test",
@@ -1842,14 +1840,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     [
       "viewmsgsource",
       "/msgs source",
-    ],
-    [
-      "slowmode set",
-      "/slowmode set",
-    ],
-    [
-      "purge",
-      "/purge",
     ],
     [
       "ticket category",

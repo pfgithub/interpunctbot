@@ -4,6 +4,7 @@
 export { arg } from "./args";
 export type { ChannelArg, Choice, RoleArg, UserArg } from "./args";
 export { command, slashGroup } from "./command";
+export type { Command } from "./command";
 export type { Ctx } from "./context";
 export { element } from "./elements";
 export type { Update } from "./elements";

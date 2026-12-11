@@ -503,6 +503,10 @@ describe("channel management", () => {
 				    "DELETE /channels/:channel_id/messages/:message_id",
 				    true,
 				  ],
+				  [
+				    "DELETE /channels/:channel_id/messages/:message_id",
+				    false,
+				  ],
 				]
 			`);
 		});
@@ -639,7 +643,10 @@ describe("channel management", () => {
 				  "data": {
 				    "allowed_mentions": {
 				      "parse": [],
+				      "roles": [],
+				      "users": [],
 				    },
+				    "components": [],
 				    "content": "<:success:<id>> Succesfully deleted 2 messages.",
 				  },
 				  "kind": "callback",
@@ -675,8 +682,11 @@ describe("channel management", () => {
 				  "data": {
 				    "allowed_mentions": {
 				      "parse": [],
+				      "roles": [],
+				      "users": [],
 				    },
-				    "content": "<:error:<id>> A message limit must be given, such as \`@inter·punct purge 25\`",
+				    "components": [],
+				    "content": "<:error:<id>> A message limit must be given, such as \`ip!purge 25\`",
 				    "flags": 64,
 				  },
 				  "kind": "callback",
@@ -688,7 +698,10 @@ describe("channel management", () => {
 				  "data": {
 				    "allowed_mentions": {
 				      "parse": [],
+				      "roles": [],
+				      "users": [],
 				    },
+				    "components": [],
 				    "content": "<:error:<id>> Message limit must be positive.",
 				    "flags": 64,
 				  },
@@ -701,7 +714,10 @@ describe("channel management", () => {
 				  "data": {
 				    "allowed_mentions": {
 				      "parse": [],
+				      "roles": [],
+				      "users": [],
 				    },
+				    "components": [],
 				    "content": "<:error:<id>> Message limit must be between 1 and 100",
 				    "flags": 64,
 				  },
@@ -714,7 +730,10 @@ describe("channel management", () => {
 				  "data": {
 				    "allowed_mentions": {
 				      "parse": [],
+				      "roles": [],
+				      "users": [],
 				    },
+				    "components": [],
 				    "content": "<:error:<id>> You need permisison to \`Manage Messages\` to use this command",
 				    "flags": 64,
 				  },
@@ -808,7 +827,10 @@ describe("channel management", () => {
 				  "data": {
 				    "allowed_mentions": {
 				      "parse": [],
+				      "roles": [],
+				      "users": [],
 				    },
+				    "components": [],
 				    "content": "<:success:<id>> Slowmode for <#<channel:other>> set to 45 minutes.",
 				  },
 				  "kind": "callback",
@@ -847,7 +869,10 @@ describe("channel management", () => {
 				  "data": {
 				    "allowed_mentions": {
 				      "parse": [],
+				      "roles": [],
+				      "users": [],
 				    },
+				    "components": [],
 				    "content": "<:error:<id>> Usage: \`/slowmode set channel:<#channel> duration:<duration eg. 10h 5min>\`
 				This command requires a duration, like 10 seconds or 1 hour.
 
@@ -870,7 +895,10 @@ describe("channel management", () => {
 				  "data": {
 				    "allowed_mentions": {
 				      "parse": [],
+				      "roles": [],
+				      "users": [],
 				    },
+				    "components": [],
 				    "content": "<:error:<id>> You need permisison to \`Manage Channels\` to use this command",
 				    "flags": 64,
 				  },

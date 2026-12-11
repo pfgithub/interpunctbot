@@ -37,8 +37,6 @@ import { help } from "./slash/help";
 import { play } from "./slash/play";
 import { set } from "./slash/set";
 import { msgs } from "./slash/msgs";
-import { slowmode } from "./slash/slowmode";
-import { purge } from "./slash/purge";
 import { ticket } from "./slash/ticket";
 import { rank } from "./slash/rank";
 import { quickrank } from "./slash/quickrank";
@@ -998,8 +996,6 @@ const slash_command_router: SlashCommandRouter = {
 	play,
 	set,
 	msgs,
-	slowmode,
-	purge,
 	ticket,
 	// // this will require a rework of autodelete
 	// autodelete: {

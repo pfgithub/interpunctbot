@@ -342,6 +342,12 @@ nr.globalCommand(
 			nr.globalDocs[autoResolution] ||
 			nr.globalDocs[
 				nr.globalCommandNS[cmd.toLowerCase()]?.docsPath || ""
+			] ||
+			// framework commands (src/bot/framework) register their help by path
+			nr.globalDocs[
+				Object.entries(nr.globalCommandHelp).find(
+					([, c]) => c.name === cmd.toLowerCase(),
+				)?.[0] ?? ""
 			];
 		if (docsPage) {
 			const bodyText = dgToDiscord(docsPage.body, info);
