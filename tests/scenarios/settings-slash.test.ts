@@ -197,13 +197,13 @@ describe("/set", () => {
 		expect(replies.every((r) => r.flags === EPHEMERAL)).toBe(true);
 	});
 
-	it("KNOWN BUG: prefix: spaces only is refused, naming the bot's mention as the current prefix before the server's settings are loaded", async () => {
+	it("prefix: spaces only is refused, naming the server's prefix", async () => {
 		const s = setup();
 		expect(
 			await run(s.general, s.owner, [sub("prefix", [str("to", "   ")])]),
 		).toMatchInlineSnapshot(`
 			{
-			  "content": "<:error:<id>> The current prefix for this server is @inter·punct . To change it, use \`@inter·punct set prefix new_prefix\`",
+			  "content": "<:error:<id>> The current prefix for this server is ip!. To change it, use \`ip!set prefix new_prefix\`",
 			  "flags": 64,
 			  "type": 4,
 			}

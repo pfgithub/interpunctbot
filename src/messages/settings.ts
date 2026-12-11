@@ -35,8 +35,8 @@ ${info.prefix}space channels disable
 								: ""
 						}`
 					: `this should never happen`,
-	no_prefix_provided: (info: Info): string =>
-		safe`The current prefix for this server is ${info.prefix}. To change it, use \`${info.prefix}set prefix new_prefix\``,
+	no_prefix_provided: (prefix: string): string =>
+		safe`The current prefix for this server is ${prefix}. To change it, use \`${prefix}set prefix new_prefix\``,
 	prefix_updated: (info: Info, newPrefix: string): string =>
 		// a prefix ending in a letter or digit (`hey bot`) needs a space before the command
 		safe`Prefix changed to ${newPrefix}.\n> Try it out with \`${/[\p{L}\p{N}]$/u.test(newPrefix) ? newPrefix + " " : newPrefix}test\`.`,

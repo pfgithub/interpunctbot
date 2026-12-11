@@ -66,7 +66,10 @@ nr.globalCommand(
 		const newPrefix = cmd.trim();
 		if (!newPrefix) {
 			// !"" === true
-			return await info.error(messages.settings.no_prefix_provided(info));
+			// the server's prefix, also on slash commands (where info.prefix may still be loading)
+			return await info.error(
+				messages.settings.no_prefix_provided(await info.db.getPrefix()),
+			);
 		}
 		await info.db.setPrefix(newPrefix);
 		return await info.success(
