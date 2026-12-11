@@ -554,6 +554,34 @@ describe("quickrank / rank", () => {
 			);
 		});
 
+		it("KNOWN BUG: @everyone and an integration's role are accepted as ranks", async () => {
+			const s = setup();
+			const booster = s.guild.addRole("Server Booster");
+			booster.managed = true;
+			deliver(s);
+			expect(
+				await cmd(
+					s,
+					s.owner,
+					`ip!quickrank add named everyone <@&${s.guild.id}>`,
+				),
+			).toMatchInlineSnapshot(`"<@<user:owner>>, <:success:<id>> Done!"`);
+			expect(
+				await cmd(
+					s,
+					s.owner,
+					`ip!quickrank add named boost <@&${booster.id}>`,
+				),
+			).toMatchInlineSnapshot(`"<@<user:owner>>, <:success:<id>> Done!"`);
+			expect(
+				await cmd(
+					s,
+					s.owner,
+					`ip!quickrank add provides <@&${s.sub10.id}> -> <@&${booster.id}>`,
+				),
+			).toMatchInlineSnapshot(`"<@<user:owner>>, <:success:<id>> done"`);
+		});
+
 		it("add reaction: a unicode emoji, an emoji already used", async () => {
 			const s = setup();
 			deliver(s);
