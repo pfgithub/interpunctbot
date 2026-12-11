@@ -556,6 +556,11 @@ export class FakeDiscord extends EventEmitter {
 	 */
 	readonly slowRoutes = new Map<string, number>();
 	/**
+	 * Refused calls: route template -> how many of the next calls to it Discord refuses with
+	 * 400 Invalid Form Body (code 50035), as for a body it doesn't take. useBot() clears it.
+	 */
+	readonly refuseRoutes = new Map<string, number>();
+	/**
 	 * Slow answers: route template -> milliseconds between handling the request (it's recorded
 	 * and visible to the test) and sending the HTTP response to the bot. Lets a test act while
 	 * the bot is still waiting for Discord's answer. useBot() clears it after each test.
@@ -1793,6 +1798,15 @@ export class FakeDiscord extends EventEmitter {
 				this.latency.rest(call.route);
 			if (delay) await new Promise((r) => setTimeout(r, delay));
 			try {
+				const refuse = this.refuseRoutes.get(call.route) ?? 0;
+				if (refuse > 0) {
+					this.refuseRoutes.set(call.route, refuse - 1);
+					throw new DiscordError(
+						400,
+						50035,
+						"Invalid Form Body: refused by the test",
+					);
+				}
 				if (MESSAGE_ROUTES.has(call.route)) {
 					// interaction callbacks carry the message in `data` (types 4 and 7)
 					const msgBody = call.route.endsWith("/callback")
