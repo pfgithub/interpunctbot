@@ -267,6 +267,7 @@ describe("edge with the launcher and two bot processes", () => {
 
 	it("ip!stats counts every bot process's servers", async () => {
 		const made: { channel: any; member: any }[] = [];
+		let members = 0;
 		for (const shard of [0, 1, 1]) {
 			let id: string;
 			do id = snowflake();
@@ -276,6 +277,7 @@ describe("edge with the launcher and two bot processes", () => {
 			const member = t.discord.makeUser("member");
 			guild.addMember(member);
 			t.discord.deliverGuild(guild);
+			members += guild.members.size;
 			made.push({ channel, member });
 			// each process has its own gateway connection, so the other process can still be
 			// reading its GUILD_CREATEs when this one gets the ip!stats MESSAGE_CREATE; the
@@ -296,5 +298,7 @@ describe("edge with the launcher and two bot processes", () => {
 			/\*\*Servers\*\*: 3 total, 1 on this shard/,
 		);
 		expect(reply.body.content).toMatch(/\*\*Shards\*\*: 0: 1, 1: 2/);
+		// users: every guild's member count (GUILD_CREATE's member_count), both processes'
+		expect(reply.body.content).toContain(`Serving about ${members} users.`);
 	});
 });

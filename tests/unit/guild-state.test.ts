@@ -75,6 +75,41 @@ describe("GuildState member counts", () => {
 	});
 });
 
+describe("GuildState total member count (ip!stats)", () => {
+	it("sums every guild's count; an unavailable guild keeps its last count", () => {
+		const { state, emit } = setup();
+		// guild "1" has no count: it adds nothing
+		expect(state.totalMemberCount()).toBe(0);
+		emit("GUILD_CREATE", {
+			id: "2",
+			name: "Two",
+			owner_id: "2",
+			member_count: 5,
+			roles: [role("2", "@everyone", 0)],
+		});
+		emit("GUILD_CREATE", {
+			id: "3",
+			name: "Three",
+			owner_id: "2",
+			member_count: 7,
+			roles: [role("3", "@everyone", 0)],
+		});
+		emit("GUILD_MEMBER_ADD", { guild_id: "3", user: { id: "7" } });
+		expect(state.totalMemberCount()).toBe(13);
+		emit("GUILD_DELETE", { id: "3", unavailable: true });
+		expect(state.totalMemberCount()).toBe(13);
+		emit("GUILD_DELETE", { id: "2" });
+		expect(state.totalMemberCount()).toBe(8);
+		// a fresh READY lists "3" as unavailable: no count until its GUILD_CREATE
+		emit("READY", {
+			user: { id: "100" },
+			application: { id: "100" },
+			guilds: [{ id: "3", unavailable: true }],
+		});
+		expect(state.totalMemberCount()).toBe(0);
+	});
+});
+
 describe("GuildState names and topics", () => {
 	it("keeps guild, role and channel names, topics and the bot's id", () => {
 		const { state } = setup();

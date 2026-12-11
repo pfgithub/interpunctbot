@@ -316,6 +316,17 @@ export class GuildState {
 		return this.guilds.get(guildId)?.memberCount;
 	}
 
+	/**
+	 * Every guild's member count, summed: what ip!stats calls its users. An unavailable
+	 * guild counts with its last known count; one never seen since READY has none.
+	 */
+	totalMemberCount(): number {
+		let total = 0;
+		for (const g of this.guilds.values())
+			total += Math.max(0, g.memberCount ?? 0);
+		return total;
+	}
+
 	/** A role of a guild, or undefined if either isn't known. */
 	role(guildId: string, roleId: string): RoleView | undefined {
 		const r = this.guilds.get(guildId)?.roles.get(roleId);

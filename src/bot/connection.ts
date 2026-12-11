@@ -7,7 +7,6 @@ import { statePath } from "../paths";
 import { log } from "../log";
 import * as metrics from "../metrics";
 import {
-	activeUserCount,
 	noteActivity,
 	startActiveUserPruning,
 } from "../transport/active-users";
@@ -117,7 +116,7 @@ gateway.on("ready", () => {
 initProcessStats(() => ({
 	ids: [...gateway.shardIds],
 	guilds: guildState.size,
-	users: activeUserCount(guildState.botUserId),
+	users: guildState.totalMemberCount(),
 }));
 
 // Liveness for the host's uptime check (NixOS module, INTERPUNCT_HEARTBEAT=1): every 30 s,
