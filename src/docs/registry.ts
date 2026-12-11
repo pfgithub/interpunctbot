@@ -140,8 +140,6 @@ function addDocsPage(docsPath: string, page: PageData): void {
 	}
 
 	globalDocs[docsPath] = { ...page, path: docsPath };
-
-	// process.stdout.write("  Loaded docs: " + docsPath + "");
 }
 
 export function addHelpDocsPage(

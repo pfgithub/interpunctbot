@@ -246,7 +246,7 @@ const badMinesweeperGenerator = ({
 			}
 		}
 	}
-	// pre reveal some times
+	// reveal some tiles at the start
 	{
 		const floodfillNext: [number, number][] = [[0, 0]];
 		while (floodfillNext.length) {

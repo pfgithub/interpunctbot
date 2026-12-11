@@ -1,7 +1,7 @@
 // Which text commands have a slash form, and what they look like: for help in Discord
 // (src/docs/dg.ts: /help shows slash syntax) and the website (src/docs/sitegen.ts).
-// No imports from the bot: SlashCommandManager fills this in when it loads (importing it
-// from the DG renderer would be circular).
+// No imports from the bot: the framework's runtime fills this in when it registers the
+// commands (importing the bot from the DG renderer would be circular).
 
 import { ownGet } from "../lib/safekeys";
 

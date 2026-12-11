@@ -8,8 +8,6 @@ import {
 } from "./gamelib";
 import * as gl from "./gamelib";
 
-//
-
 type Color = "r" | "y";
 
 type Piece = { color?: Color };
@@ -108,7 +106,7 @@ export const connect4 = newGame<Connect4>({
 				button: tileset.tiles.buttons[x]!, // a column, 0 to 6
 				player: state.players[state.turn],
 				apply: (state) => {
-					// we're pretending state is a copy (even though it isn't because that isn't implemented yet), it should be mutated
+					// changes `state` in place
 					gl.boardSet(state.board, x, y, { color: state.turn });
 
 					if (checkWin(state, [x, y])) {
@@ -125,12 +123,6 @@ export const connect4 = newGame<Connect4>({
 					return state;
 				},
 			});
-		}
-		if (resmoves.length === 0) {
-			///// set lose
-			//// how?
-			/// lose needs to be set in state and this doesn't modify state
-			// also this doesn't get called until after lose should be run
 		}
 		return resmoves;
 	},

@@ -20,7 +20,7 @@ const BULK_MAX_AGE = 13 * DAY;
 const PROGRESS_EVERY = 3000;
 const DISCORD_EPOCH = 1420070400000;
 
-/** When a message was sent, from its id (as discord.js's createdTimestamp). */
+/** When a message was sent, in ms since 1970, from its id (a snowflake). */
 const sentAt = (id: string) => Number(BigInt(id) >> 22n) + DISCORD_EPOCH;
 
 async function countError(

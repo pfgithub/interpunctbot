@@ -8,20 +8,6 @@ const emojis = JSON.parse(
 	fs.readFileSync(appPath("config/emojis/papersoccer.json"), "utf-8"),
 ) as Record<string, string>;
 
-//
-
-// type PaperSoccer = {
-// 	board: Board<OutOfBounds | PlayTile>;
-// 	connections: boolean[];
-// };
-//
-// function initSoccer(): PaperSoccer {
-// 	// create a board:
-// 	// center is 8x9
-// 	// + a 2 wide goal on top/bottom
-// 	// + borders on all edges
-// }
-
 // a: -1, b: 0, c: 1
 export type Direction = "aa" | "ab" | "ac" | "ba" | "bc" | "ca" | "cb" | "cc";
 type Connection = { to: number; active: number };
@@ -205,8 +191,6 @@ function initBoard(): Board {
 		}
 	};
 	// connections are links between two points
-	// getting the pt index is easy but connection index is a bit more difficult
-	// nvm ez
 
 	for (let y = 0; y < 14; y++) {
 		for (let x = 0; x < 11; x++) {
@@ -230,8 +214,6 @@ function initBoard(): Board {
 
 	return res;
 }
-
-// console.log(displayBoard(initBoard(), [5, 7], "341076015663153153"));
 
 export const buttonReactions: { [key in Direction]: string } = {
 	aa: "↖️",

@@ -668,7 +668,7 @@ export async function generateSite(outDir: string): Promise<void> {
 		["/tos"],
 	];
 	const categories: [string, string?][] = [
-		// in the order of the /help overview (src/commands/help.ts)
+		// in the order of the /help overview (src/bot/features/help/pages.ts)
 		["/help/configuration"],
 		["/help/messages"],
 		["/help/ticket"],

@@ -1,13 +1,14 @@
 import assert from "assert";
-// Docs text has no zero-width space in "everyone" and "here": every message the bot sends
-// lists who it may ping in allowed_mentions (src/bot/framework/message.ts wireMentions),
-// so "@everyone" in a docs page can't notify anyone, and the website and top.gg text
-// are never sent to Discord.
 import { escapeDocsText as safe } from "../bot/framework/markup";
 import { parseDG } from "./parseDG";
 import { permissionText, slashFormOfPlain } from "./slashforms";
 import { nullProto } from "../lib/safekeys";
 import { commandDocsPath, globalDocs } from "./registry";
+
+// Docs text has no zero-width space in "everyone" and "here": every message the bot sends
+// lists who it may ping in allowed_mentions (src/bot/framework/message.ts wireMentions),
+// so "@everyone" in a docs page can't notify anyone, and the website and top.gg text
+// are never sent to Discord.
 
 const FAILURE = "<:failure_2:508841130503438356>";
 
@@ -172,9 +173,6 @@ const commands: { [cmd: string]: DGCommand } = nullProto({
 		md: () => `@inter·punct`,
 	},
 	Perm: {
-		// TODO I want little permission icons or emojis on discord or something
-		// and like "manage_bot" should link to a page that tells you how to add a manage bot role
-		// and …
 		confirm: (args) => {
 			assert.equal(args.length, 2);
 			// throws for a kind or name it has no words for
@@ -298,7 +296,6 @@ const commands: { [cmd: string]: DGCommand } = nullProto({
 				"- " +
 				dgToDiscord(docs.summaries.title, o) +
 				": " +
-				// renderdiscord`{Command|${docs.path.split("/").join(" ")}}` would be nice
 				commandCmd.discord(
 					[
 						{
@@ -352,28 +349,20 @@ const commands: { [cmd: string]: DGCommand } = nullProto({
 		discord: (args, o) => {
 			const docs = globalDocs[arg(args, 0).raw];
 			if (!docs) return "- " + arg(args, 0).safe + " — Error :(";
-			return (
-				// renderdiscord`{Command|${docs.path.split("/").join(" ")}}` would be nice
-				commandCmd.discord(
-					[
-						{
-							safe:
-								docs.path.split("/")[1] === "help"
-									? safe(
-											docs.path
-												.slice(1)
-												.split("/")
-												.join(" "),
-										)
-									: "help " + safe(docs.path),
-							raw:
-								docs.path.split("/")[1] === "help"
-									? docs.path.slice(1).split("/").join(" ")
-									: "help " + docs.path,
-						},
-					],
-					o,
-				)
+			return commandCmd.discord(
+				[
+					{
+						safe:
+							docs.path.split("/")[1] === "help"
+								? safe(docs.path.slice(1).split("/").join(" "))
+								: "help " + safe(docs.path),
+						raw:
+							docs.path.split("/")[1] === "help"
+								? docs.path.slice(1).split("/").join(" ")
+								: "help " + docs.path,
+					},
+				],
+				o,
 			);
 		},
 		md: (args) => {

@@ -126,8 +126,8 @@ export const rank = command({
 			explicit,
 		);
 		if (ctx.surface === "text") return reply(message(announcement));
-		// as the old slash bridge answered: ✓ privately, then the announcement in the
-		// channel, written as the text command's reply
+		// on slash: ✓ privately, then the announcement in the channel, written as the text
+		// command's reply
 		return answerFirst(reply("✓", { visibility: "private" }), async () => {
 			await ctx.discord.send(
 				ctx.channelId,

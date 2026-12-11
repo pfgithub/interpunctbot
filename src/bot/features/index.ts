@@ -1,5 +1,5 @@
-// Every feature on the command framework (src/bot/framework). Ported features are added
-// here, one line each.
+// Every feature on the command framework (src/bot/framework), one line each. The order
+// matters where the comments below say so.
 
 import type { Feature } from "../framework";
 import { autoban } from "./autoban";

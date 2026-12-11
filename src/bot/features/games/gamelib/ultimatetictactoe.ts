@@ -321,7 +321,6 @@ export const ultimatetictactoe = newGame<UltimateTicTacToe>({
 	setup(players) {
 		return setup(players.map((pl) => pl.id));
 	},
-	// getMoves should be called before render change my mind
 	getMoves(state) {
 		return getMoves(state);
 	},

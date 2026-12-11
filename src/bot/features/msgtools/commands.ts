@@ -49,7 +49,7 @@ function writer(): Response {
 
 /**
  * The Write button and modal (`SENDMSG`); the modal's text comes after. Both need Manage
- * Messages in the channel, checked again on the modal: anyone can send one by hand.
+ * Messages in the channel, checked again on the modal: permissions may have changed.
  */
 export const sendRoute = route({
 	prefix: "SENDMSG",
