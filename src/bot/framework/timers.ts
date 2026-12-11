@@ -3,13 +3,20 @@
 // in the database and survives restarts; a sooner one is a timer in the process that
 // scheduled it, as the scheduler keeps them.
 //
+// A stored event runs in the scheduler's process (the first bot process), which need not
+// be the one that holds the guild: its ctx.guilds may not know the guild, so `run` reads
+// what it needs from Discord (ctx.discord) and the database, not from the gateway cache.
+//
 // A feature declares each kind once (`timedEvent`) and lists it in its `timedEvents`.
 // The stored data is the payload as JSON, read back with the kind's `parse`: rows outlive
 // the code that wrote them, so a payload that no longer makes sense is refused there.
 
 import type { Ctx, Runtime } from "./context";
 
-/** What a timed event's handler gets: the guild and Discord, no user or channel. */
+/**
+ * What a timed event's handler gets: the guild and Discord, no user or channel. `guilds`
+ * may not know the guild (a stored event runs in the scheduler's process).
+ */
 export type BackgroundCtx = Pick<
 	Ctx,
 	"guilds" | "discord" | "schedule" | "now"
