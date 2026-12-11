@@ -334,12 +334,12 @@ describe("settings", () => {
 			const s = setup();
 			expect(await cmd(s, s.owner, "ip!autoban add"))
 				.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> List the words after \`ip!autoban add\`, one per line, starting on the line after the command.
+					"<@<user:owner>>, <:error:<id>> Put the words on the lines after \`ip!autoban add\`, one word per line.
 
-				More info\\: - Autoban: \`ip!help autoban\` — commands to automatically ban users
+					More info\\: - Autoban: \`ip!help autoban\` — Ban members whose names contain certain words, when they join
 
-				> More Info: <https://interpunct.info/errors/autoban/no-words>"
-			`);
+					> More Info: <https://interpunct.info/errors/autoban/no-words>"
+				`);
 		});
 
 		it("needs Ban Members", async () => {
