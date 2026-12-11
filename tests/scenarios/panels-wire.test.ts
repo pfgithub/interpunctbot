@@ -1,0 +1,713 @@
+// The panel editor, role buttons and the old panel prompts on the wire: every editor
+// screen, prompt and answer, the slash forms, and what the role buttons do when pressed.
+// Written before the panels moved to the command framework, so the move can be checked
+// against it: the snapshot only changes in commits that name the change.
+//
+// Normalised as tests/harness/wire.ts says; also a modal's custom_id (an in-memory key
+// before the port), the "… ms ago" of the overwrite question and its button's color, and
+// internal error codes.
+
+import { describe, expect, it } from "vitest";
+import { useBot } from "../harness/bot";
+import { Perm, type FakeMessage, type FakeUser } from "../harness/fake-discord";
+import { elementButton, wireSince } from "../harness/wire";
+
+type Button = { custom_id?: string; label?: string; disabled?: boolean };
+type Row = { components: Button[] };
+
+describe("panels on the wire", () => {
+	const t = useBot();
+
+	function setup() {
+		const guild = t.discord.createGuild();
+		const general = guild.addChannel("general");
+		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
+		botRole.position = 10;
+		const cool = guild.addRole("cool");
+		const high = guild.addRole("high");
+		high.position = 20;
+		const mods = guild.addRole("mods", Perm.ManageGuild | Perm.ManageRoles);
+		mods.position = 5;
+		const managers = guild.addRole("managers", Perm.ManageGuild);
+		const alice = t.discord.makeUser("alice");
+		const bob = t.discord.makeUser("bob");
+		const mod = t.discord.makeUser("mod");
+		const manager = t.discord.makeUser("manager");
+		guild.addMember(alice);
+		guild.addMember(bob);
+		guild.addMember(mod, [mods]);
+		guild.addMember(manager, [managers]);
+		t.discord.deliverGuild(guild);
+		return {
+			guild,
+			general,
+			botRole,
+			cool,
+			high,
+			mods,
+			alice,
+			bob,
+			mod,
+			manager,
+			owner: guild.owner,
+		};
+	}
+
+	/** What changes from run to run (or only by the port's internals) made stable. */
+	function stable(value: unknown): unknown {
+		if (typeof value === "string")
+			return value
+				.replace(/\d+ ms ago/g, "<n> ms ago")
+				.replace(/(rror [Cc]ode(?:\*\*: | ))`\w+`/g, "$1`<code>`");
+		if (Array.isArray(value)) return value.map(stable);
+		if (!value || typeof value !== "object") return value;
+		const out: Record<string, unknown> = {};
+		for (const [k, v] of Object.entries(value)) out[k] = stable(v);
+		// green if the save stored the same time it remembers; the old code read the
+		// clock twice, so a millisecond apart made it red
+		if (out.label === "Overwrite") out.style = "3 or 4";
+		// a modal's custom_id: an in-memory key before the port, an element's after
+		if (out.type === 9 && out.data && typeof out.data === "object")
+			out.data = { ...out.data, custom_id: "<modal>" };
+		return out;
+	}
+
+	function wire(mark: number): unknown[] {
+		return wireSince(t.discord, mark).map(stable);
+	}
+
+	async function text(channel: { id: string }, user: FakeUser, cmd: string) {
+		const ch = t.discord.channels.get(channel.id)!;
+		const mark = t.discord.mark();
+		t.discord.userSends(ch, user, cmd);
+		await t.discord.waitForBotMessage(ch, { after: mark });
+		return t.discord.botMessagesIn(ch).at(-1)!;
+	}
+
+	/** Every answer to a text command (a command that posts one message, then replies). */
+	async function settle() {
+		await new Promise((r) => setTimeout(r, 300));
+	}
+
+	async function click(msg: FakeMessage, user: FakeUser, customId: string) {
+		const ix = t.discord.clickButton(msg, user, customId);
+		return await t.discord.waitForInteractionResponse(ix);
+	}
+
+	const rowsOf = (msg: FakeMessage) => msg.components as unknown as Row[];
+	const buttons = (rows: Row[]) => rows.flatMap((r) => r.components);
+	function named(rows: Row[], name: string): string {
+		const b = buttons(rows).find(
+			(c) =>
+				c.custom_id && elementButton(c.custom_id).endsWith(":" + name),
+		);
+		if (!b)
+			throw new Error(
+				`no button ${name} in ${buttons(rows)
+					.map((c) => c.custom_id && elementButton(c.custom_id))
+					.join(", ")}`,
+			);
+		return b.custom_id!;
+	}
+	const press = (msg: FakeMessage, user: FakeUser, name: string) =>
+		click(msg, user, named(rowsOf(msg), name));
+
+	/** Opens the modal behind `name` and submits `value`; returns the submit's answer. */
+	async function typeIn(
+		msg: FakeMessage,
+		user: FakeUser,
+		name: string,
+		value: string,
+	) {
+		const opened = await press(msg, user, name);
+		expect(opened.type).toBe(9);
+		const ix = t.discord.submitModal(
+			t.discord.channels.get(msg.channel_id)!,
+			user,
+			opened.data.custom_id,
+			value,
+			msg,
+		);
+		return await t.discord.waitForInteractionResponse(ix);
+	}
+
+	describe("the panel editor", () => {
+		it("every editing screen", async () => {
+			const s = setup();
+			const mark = t.discord.mark();
+			const ed = await text(s.general, s.owner, "ip!newpanel");
+			await press(ed, s.owner, "PREVIEW");
+			await typeIn(ed, s.owner, "SET_CONTENT", "Hello **panel**");
+			await press(ed, s.owner, "show_content");
+			// the first button: straight to its screen
+			await press(ed, s.owner, "EDIT_BUTTONS");
+			await press(ed, s.owner, "PREVIEW_CLICK");
+			await typeIn(ed, s.owner, "SET_TEXT", "x".repeat(81));
+			await typeIn(ed, s.owner, "SET_TEXT", "First");
+			await press(ed, s.owner, "CLR_TEXT");
+			await typeIn(ed, s.owner, "SET_TEXT", "First");
+			await press(ed, s.owner, "SETCOL,deny");
+			await press(ed, s.owner, "SETCOL,primary");
+			await typeIn(ed, s.owner, "ACTION,link", "ftp://example.com");
+			await typeIn(ed, s.owner, "ACTION,link", "https://example.com/");
+			await press(ed, s.owner, "ACTION,nothing");
+			await press(ed, s.owner, "ACTION_more");
+			// the action screen
+			await press(ed, s.owner, "ACTION,role");
+			await press(ed, s.owner, "ACTION,link");
+			await press(ed, s.owner, "ACTION,nothing");
+			await press(ed, s.owner, "ACTION,role");
+			await press(ed, s.owner, "BACK");
+			await press(ed, s.owner, "SAVE");
+			// rows and buttons
+			await typeIn(ed, s.owner, "ADDBTN,0", "Second");
+			await press(ed, s.owner, "DELETE");
+			for (let i = 0; i < 4; i++) {
+				await typeIn(ed, s.owner, "ADDBTN,0", "B" + i);
+				await press(ed, s.owner, "SAVE");
+			}
+			for (let i = 0; i < 4; i++) {
+				await typeIn(ed, s.owner, "ADDROW", "R" + i);
+				await press(ed, s.owner, "SAVE");
+			}
+			await press(ed, s.owner, "SHOWLAST");
+			await press(ed, s.owner, "EDITBTN,4,0");
+			await press(ed, s.owner, "DELETE");
+			await press(ed, s.owner, "EDITBTN,0,1");
+			await press(ed, s.owner, "SAVE");
+			await press(ed, s.owner, "ROOT");
+			// home, with buttons: their count is an inert button
+			await press(ed, s.owner, "PREVIEW");
+			await click(ed, s.owner, named(rowsOf(ed), "show_content"));
+			// a button name the editor doesn't have draws it again
+			await click(
+				ed,
+				s.owner,
+				named(rowsOf(ed), "PREVIEW").replace(/PREVIEW$/, "NOPE"),
+			);
+			// someone else
+			await press(ed, s.alice, "SET_CONTENT");
+			expect(wire(mark)).toMatchSnapshot();
+		});
+
+		it("role and emoji prompts (giverole, giveemoji)", async () => {
+			const s = setup();
+			const ed = await text(s.general, s.owner, "ip!newpanel");
+			await press(ed, s.owner, "EDIT_BUTTONS");
+			const mark = t.discord.mark();
+			await press(ed, s.owner, "SET_EMOJI");
+			await text(s.general, s.owner, "ip!giveemoji nope");
+			await text(
+				s.general,
+				s.owner,
+				"ip!giveemoji <:a:123456789012345678>",
+			);
+			await settle();
+			await press(ed, s.owner, "CLR_EMOJI");
+			await press(ed, s.owner, "ACTION,role");
+			await press(ed, s.owner, "SET_ROLE");
+			// a role the bot can't give
+			await text(s.general, s.owner, "ip!giverole high");
+			await settle();
+			await press(ed, s.owner, "*RELOAD*");
+			await press(ed, s.owner, "SET_ROLE");
+			await text(s.general, s.owner, "ip!giverole cool");
+			await settle();
+			// anyone may see which role it is
+			await press(ed, s.alice, "SHOW_ROLE");
+			// the role of a member who can't give it
+			const mod = await text(s.general, s.mod, "ip!newpanel");
+			await press(mod, s.mod, "EDIT_BUTTONS");
+			await press(mod, s.mod, "ACTION,role");
+			await press(mod, s.mod, "SET_ROLE");
+			await text(s.general, s.mod, "ip!giverole high");
+			await settle();
+			// no prompt waiting
+			await text(s.general, s.owner, "ip!giverole cool");
+			await text(s.general, s.owner, "ip!givetext hi");
+			await text(s.general, s.owner, "ip!givetext");
+			await text(
+				s.general,
+				s.owner,
+				"ip!giveemoji <:a:123456789012345678>",
+			);
+			await text(
+				s.general,
+				s.owner,
+				"ip!giveemoji <:a:123456789012345678> <:b:123456789012345679>",
+			);
+			expect(wire(mark)).toMatchSnapshot();
+		});
+
+		it("saving: yourself, the server, overwriting, a server command", async () => {
+			const s = setup();
+			const ed = await text(s.general, s.owner, "ip!newpanel");
+			await typeIn(ed, s.owner, "SET_CONTENT", "Saved panel");
+			const mark = t.discord.mark();
+			await press(ed, s.owner, "SAVE");
+			await press(ed, s.owner, "BACK");
+			await press(ed, s.owner, "SAVE");
+			await typeIn(ed, s.owner, "SAVE_YOU", "n".repeat(61));
+			await typeIn(ed, s.owner, "SAVE_YOU", "mine");
+			await press(ed, s.owner, "CONTINUE");
+			await press(ed, s.owner, "SAVE");
+			await press(ed, s.owner, "SAVE_AUTO");
+			await press(ed, s.owner, "CONTINUE");
+			await press(ed, s.owner, "SAVE");
+			// saving over a listed panel asks first
+			await press(ed, s.owner, "SAVEu,0");
+			await press(ed, s.owner, "PREVIEW_THIS");
+			await press(ed, s.owner, "PREVIEW_OTHER");
+			await press(ed, s.owner, "CLOSE");
+			await press(ed, s.owner, "SAVEu,0");
+			await press(ed, s.owner, "OVERWRITE");
+			await press(ed, s.owner, "CONTINUE");
+			await press(ed, s.owner, "SAVE");
+			// saving under a name that exists asks too
+			await typeIn(ed, s.owner, "SAVE_YOU", "mine");
+			await press(ed, s.owner, "OVERWRITE");
+			await press(ed, s.owner, "CONTINUE");
+			await press(ed, s.owner, "SAVE");
+			await typeIn(ed, s.owner, "SAVE_SERVER", "roles");
+			await typeIn(ed, s.owner, "ADDSERVERCMD", " ");
+			await typeIn(ed, s.owner, "ADDSERVERCMD", "__proto__");
+			await typeIn(ed, s.owner, "ADDSERVERCMD", "RolesPanel");
+			await typeIn(ed, s.owner, "ADDSERVERCMD", "rolespanel");
+			await text(s.general, s.alice, "ip!rolespanel");
+			await press(ed, s.owner, "SEND");
+			expect(wire(mark)).toMatchSnapshot();
+			const saved = await t.bot.query<{
+				owner_id: string;
+				name: string;
+				created_by: string;
+				data: string;
+			}>(
+				"select owner_id, name, created_by, data from panels order by name",
+			);
+			expect(t.discord.redact(saved)).toMatchSnapshot();
+		});
+
+		it("closing, and saving to the server without permission", async () => {
+			const s = setup();
+			const mark = t.discord.mark();
+			const ed = await text(s.general, s.owner, "ip!newpanel");
+			await press(ed, s.owner, "SAVE");
+			await typeIn(ed, s.owner, "SAVE_YOU", "x");
+			await press(ed, s.owner, "CLOSE");
+			const mine = await text(s.general, s.manager, "ip!newpanel");
+			await press(mine, s.manager, "SAVE");
+			const alices = await text(s.general, s.alice, "ip!newpanel");
+			await press(alices, s.alice, "SAVE");
+			expect(wire(mark)).toMatchSnapshot();
+		});
+
+		it("editpanel and sendpanel: the lists, loading, sending", async () => {
+			const s = setup();
+			const panel = (n: string, content: string) =>
+				JSON.stringify({
+					content,
+					rows: [
+						[
+							{
+								color: "accept",
+								label: "Get " + n,
+								action: {
+									kind: "role",
+									role_id: s.cool.id,
+									role_name: "cool",
+								},
+							},
+						],
+					],
+				});
+			for (let i = 0; i < 9; i++) {
+				await t.bot.query(
+					"insert into panels (owner_id, name, created_by, last_updated, data) values (?, ?, ?, ?, ?)",
+					[
+						s.guild.id,
+						"g" + i,
+						s.owner.id,
+						i,
+						panel("g" + i, "server " + i),
+					],
+				);
+				await t.bot.query(
+					"insert into panels (owner_id, name, created_by, last_updated, data) values (?, ?, ?, ?, ?)",
+					[
+						s.owner.id,
+						"u" + i,
+						s.owner.id,
+						i,
+						panel("u" + i, "own " + i),
+					],
+				);
+			}
+			const mark = t.discord.mark();
+			const edit = await text(s.general, s.owner, "ip!editpanel");
+			await press(edit, s.owner, "SAVEg_more");
+			await press(edit, s.owner, "SAVEg,1");
+			await press(edit, s.owner, "SAVE");
+			await press(edit, s.owner, "SAVEg,0");
+			await press(edit, s.owner, "CLOSE");
+			const send = await text(s.general, s.owner, "ip!sendpanel");
+			await t.bot.query("delete from panels where name = ?", ["g8"]);
+			await press(send, s.owner, "SAVEg,0");
+			await press(send, s.owner, "NEW");
+			const send2 = await text(s.general, s.owner, "ip!sendpanel");
+			await press(send2, s.owner, "SAVEu,0");
+			// a member who can't give the panel's role
+			const send3 = await text(s.general, s.manager, "ip!sendpanel");
+			await press(send3, s.manager, "SAVEg,0");
+			const edit2 = await text(s.general, s.alice, "ip!editpanel");
+			await press(edit2, s.alice, "NEW");
+			expect(wire(mark)).toMatchSnapshot();
+		});
+
+		it("previews and sends with roles that can't be given", async () => {
+			const s = setup();
+			const content = (role: string, name: string) => ({
+				color: "primary",
+				label: name,
+				action: { kind: "role", role_id: role, role_name: name },
+			});
+			await t.bot.query(
+				"insert into panels (owner_id, name, created_by, last_updated, data) values (?, ?, ?, ?, ?)",
+				[
+					s.guild.id,
+					"bad",
+					s.owner.id,
+					1,
+					JSON.stringify({
+						rows: [
+							[
+								content("1234567890123456", "gone"),
+								content(s.high.id, "high"),
+								content(s.cool.id, "cool"),
+								{
+									color: "secondary",
+									label: "",
+									emoji: "123456789012345678",
+									action: { kind: "link", url: "ftp://nope" },
+								},
+								{
+									color: "deny",
+									label: "Soon",
+									action: { kind: "open_ticket" },
+								},
+							],
+						],
+					}),
+				],
+			);
+			const mark = t.discord.mark();
+			const ed = await text(s.general, s.manager, "ip!editpanel");
+			await press(ed, s.manager, "SAVEg,0");
+			const preview = await press(ed, s.manager, "PREVIEW");
+			await press(ed, s.manager, "SAVE");
+			await press(ed, s.manager, "BACK");
+			await press(ed, s.manager, "EDIT_BUTTONS");
+			await press(ed, s.manager, "EDITBTN,0,4");
+			const send = await text(s.general, s.owner, "ip!sendpanel");
+			await press(send, s.owner, "SAVEg,0");
+			const previewed = buttons(preview.data.components);
+			expect(wire(mark)).toMatchSnapshot();
+			// the preview's buttons
+			const msg = t.discord.userSends(s.general, s.alice, "hi");
+			const answers = [];
+			for (const b of previewed)
+				if (b.custom_id)
+					answers.push(await click(msg, s.alice, b.custom_id));
+			expect(t.discord.redact(answers)).toMatchSnapshot();
+		});
+
+		it("text commands in DMs and with fun turned off", async () => {
+			const s = setup();
+			const dm = t.discord.dmChannelFor(s.alice);
+			const mark = t.discord.mark();
+			for (const cmd of [
+				"ip!newpanel",
+				"ip!editpanel",
+				"ip!sendpanel",
+				"ip!grantrolebtn x <@&1>",
+				"ip!giverole x",
+			])
+				await text(dm, s.alice, cmd);
+			await settle();
+			await text(s.general, s.owner, "ip!fun disable");
+			for (const cmd of [
+				"ip!newpanel",
+				"ip!editpanel",
+				"ip!sendpanel",
+				"ip!giverole cool",
+				"ip!giveemoji <:a:123456789012345678>",
+				"ip!givetext hi",
+			])
+				await text(s.general, s.owner, cmd);
+			expect(wire(mark)).toMatchSnapshot();
+		});
+
+		it("KNOWN BUG: a text box opened before a restart has expired (the editor's buttons work)", async () => {
+			const s = setup();
+			const ed = await text(s.general, s.owner, "ip!newpanel");
+			const opened = await press(ed, s.owner, "SET_CONTENT");
+			await t.bot.restart();
+			const mark = t.discord.mark();
+			const ix = t.discord.submitModal(
+				s.general,
+				s.owner,
+				opened.data.custom_id,
+				"after the restart",
+				ed,
+			);
+			await t.discord.waitForInteractionResponse(ix);
+			await typeIn(ed, s.owner, "SET_CONTENT", "after the restart");
+			expect(wire(mark)).toMatchSnapshot();
+		});
+
+		it("KNOWN BUG: editpanel and sendpanel ignore the panel name", async () => {
+			const s = setup();
+			await t.bot.query(
+				"insert into panels (owner_id, name, created_by, last_updated, data) values (?, ?, ?, ?, ?)",
+				[
+					s.guild.id,
+					"roles",
+					s.owner.id,
+					1,
+					JSON.stringify({ content: "Pick", rows: [] }),
+				],
+			);
+			const mark = t.discord.mark();
+			await text(s.general, s.owner, "ip!sendpanel roles");
+			await text(s.general, s.owner, "ip!editpanel roles");
+			await text(s.general, s.owner, "ip!sendpanel nothing");
+			expect(wire(mark)).toMatchSnapshot();
+		});
+
+		it("KNOWN BUG: a server command can take the name of a framework command", async () => {
+			const s = setup();
+			const ed = await text(s.general, s.owner, "ip!newpanel");
+			await press(ed, s.owner, "SAVE");
+			await typeIn(ed, s.owner, "SAVE_SERVER", "p");
+			const r = await typeIn(ed, s.owner, "ADDSERVERCMD", "help");
+			expect(t.discord.redact(r.data.content)).toContain(
+				"Command created",
+			);
+		});
+	});
+
+	describe("slash forms", () => {
+		it("/panel new, edit, send; /button role; /give", async () => {
+			const s = setup();
+			const mark = t.discord.mark();
+			const run = async (
+				user: FakeUser,
+				name: string,
+				options: unknown[],
+			) => {
+				const ix = t.discord.slashCommand(
+					s.general,
+					user,
+					name,
+					options,
+				);
+				await t.discord.waitForInteractionResponse(ix);
+				await settle();
+			};
+			await run(s.owner, "panel", [
+				{ type: 1, name: "new", options: [] },
+			]);
+			await run(s.owner, "panel", [
+				{
+					type: 1,
+					name: "edit",
+					options: [{ type: 3, name: "name", value: "x" }],
+				},
+			]);
+			await run(s.owner, "panel", [
+				{ type: 1, name: "send", options: [] },
+			]);
+			await run(s.owner, "button", [
+				{
+					type: 1,
+					name: "role",
+					options: [
+						{ type: 3, name: "name", value: "Be Cool" },
+						{ type: 8, name: "role", value: s.cool.id },
+					],
+				},
+			]);
+			await run(s.alice, "button", [
+				{
+					type: 1,
+					name: "role",
+					options: [
+						{ type: 3, name: "name", value: "Be Cool" },
+						{ type: 8, name: "role", value: s.cool.id },
+					],
+				},
+			]);
+			await run(s.owner, "give", [
+				{
+					type: 1,
+					name: "role",
+					options: [{ type: 8, name: "role", value: s.cool.id }],
+				},
+			]);
+			await run(s.owner, "give", [
+				{
+					type: 1,
+					name: "emoji",
+					options: [{ type: 3, name: "emoji", value: "nope" }],
+				},
+			]);
+			await run(s.owner, "give", [
+				{
+					type: 1,
+					name: "text",
+					options: [{ type: 3, name: "text", value: "hi" }],
+				},
+			]);
+			expect(wire(mark)).toMatchSnapshot();
+		});
+
+		it("a prompt answered with /give role", async () => {
+			const s = setup();
+			const ed = await text(s.general, s.owner, "ip!newpanel");
+			await press(ed, s.owner, "EDIT_BUTTONS");
+			await press(ed, s.owner, "ACTION,role");
+			await press(ed, s.owner, "SET_ROLE");
+			const mark = t.discord.mark();
+			const ix = t.discord.slashCommand(s.general, s.owner, "give", [
+				{
+					type: 1,
+					name: "role",
+					options: [{ type: 8, name: "role", value: s.cool.id }],
+				},
+			]);
+			await t.discord.waitForInteractionResponse(ix);
+			await settle();
+			expect(wire(mark)).toMatchSnapshot();
+		});
+	});
+
+	describe("role buttons", () => {
+		it("grantrolebtn's checks", async () => {
+			const s = setup();
+			const mark = t.discord.mark();
+			// Manage Server without Manage Roles
+			await text(
+				s.general,
+				s.manager,
+				`ip!grantrolebtn x <@&${s.cool.id}>`,
+			);
+			// Manage Roles, but the role is above theirs
+			await text(s.general, s.mod, `ip!grantrolebtn x <@&${s.high.id}>`);
+			await text(s.general, s.owner, "ip!grantrolebtn x");
+			await text(s.general, s.owner, "ip!grantrolebtn `x");
+			// the bot without Manage Roles in this channel only
+			const overwrite = (deny: bigint) => {
+				s.general.permission_overwrites = [
+					{ id: s.botRole.id, type: 0, allow: 0n, deny },
+				];
+				t.discord.dispatch("CHANNEL_UPDATE", {
+					id: s.general.id,
+					guild_id: s.guild.id,
+					type: 0,
+					name: s.general.name,
+					permission_overwrites: [
+						{
+							id: s.botRole.id,
+							type: 0,
+							allow: "0",
+							deny: String(deny),
+						},
+					],
+				});
+			};
+			overwrite(Perm.ManageRoles);
+			await settle();
+			await text(
+				s.general,
+				s.owner,
+				`ip!grantrolebtn x <@&${s.cool.id}>`,
+			);
+			overwrite(0n);
+			// the bot without Manage Roles at all
+			s.guild.setRolePermissions(s.botRole, 0n);
+			await settle();
+			await text(
+				s.general,
+				s.owner,
+				`ip!grantrolebtn x <@&${s.cool.id}>`,
+			);
+			expect(wire(mark)).toMatchSnapshot();
+		});
+
+		it("KNOWN BUG: a role button still gives the role after its sender may no longer", async () => {
+			const s = setup();
+			const msg = await text(
+				s.general,
+				s.mod,
+				`ip!grantrolebtn Cool <@&${s.cool.id}>`,
+			);
+			s.guild.setRolePermissions(s.mods, Perm.ManageGuild);
+			await settle();
+			const r = await click(
+				msg,
+				s.alice,
+				buttons(rowsOf(msg))[0].custom_id!,
+			);
+			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(
+				`"<:success:<id>> Given role <@&<role:cool>>. Press the button again to undo."`,
+			);
+			expect(s.guild.members.get(s.alice.id)!.roles).toContain(s.cool.id);
+		});
+
+		it("forged role ids, and taking a role away when the bot can't", async () => {
+			const s = setup();
+			const other = t.discord.createGuild();
+			const theirs = other.addRole("theirs");
+			t.discord.deliverGuild(other);
+			const msg = t.discord.userSends(s.general, s.alice, "hi");
+			const mark = t.discord.mark();
+			const answers = [];
+			for (const id of [
+				`#0#GRANTROLE|${theirs.id}`,
+				`#0#GRANTROLE|${s.guild.id}`,
+				`#0#GRANTROLE|${s.high.id}`,
+				"#0#GRANTROLE|nope",
+				"#0#GRANTROLE",
+			])
+				answers.push(await click(msg, s.alice, id));
+			s.guild.members.get(s.bob.id)!.roles.push(s.high.id);
+			answers.push(await click(msg, s.bob, `#0#GRANTROLE|${s.high.id}`));
+			expect(t.discord.redact(answers)).toMatchSnapshot();
+			expect(
+				t.discord
+					.callsSince(mark, (c) => c.route.includes("/roles/"))
+					.map((c) => t.discord.redact(c.path)),
+			).toMatchSnapshot();
+		});
+
+		it("old confirmation buttons have expired", async () => {
+			const s = setup();
+			const msg = t.discord.userSends(s.general, s.alice, "hi");
+			const answers = [];
+			for (const id of [
+				"#0#CONFIRM|0.123|destructive",
+				"#1#CONFIRM|0.123|cancel",
+			])
+				answers.push(await click(msg, s.alice, id));
+			expect(t.discord.redact(answers)).toMatchSnapshot();
+		});
+
+		it("KNOWN BUG: the panel buttons ERROR_PERMS and UNSUPPORTED have no handler", async () => {
+			const s = setup();
+			const msg = t.discord.userSends(s.general, s.alice, "hi");
+			const answers = [];
+			for (const id of ["#2#ERROR_PERMS", "#3#UNSUPPORTED"])
+				answers.push(await click(msg, s.alice, id));
+			expect(t.discord.redact(answers)).toMatchSnapshot();
+		});
+	});
+});
