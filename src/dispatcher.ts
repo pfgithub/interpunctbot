@@ -158,7 +158,7 @@ core.on(d.GatewayDispatchEvents.MessageCreate, ({ data }) => {
 		latest.dispatching++;
 	} else newest.set(data.channel_id, { id: data.id, dispatching: 1 });
 	onMessage(data)
-		.catch((e) =>
+		.catch((e: unknown) =>
 			reportError(data.guild_id ?? "0", "MessageCreate", e, {
 				channel_id: data.channel_id,
 				message_id: data.id,

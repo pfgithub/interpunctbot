@@ -137,7 +137,7 @@ export function tryParse<T>(json: string | undefined, defaultValue: T): T {
 	// knex's SQLite driver returns json columns as strings, its Postgres driver already decoded
 	if (typeof json !== "string") return json;
 	try {
-		return JSON.parse(json);
+		return JSON.parse(json) as T;
 	} catch (e) {
 		// don't log the value: it's server configuration
 		log.error("JSON parse failed", { chars: json.length });
@@ -198,6 +198,9 @@ type ChannelOptions = {
 };
 
 /** One guild's settings: its row in `guilds`, with a process-wide cache of the `shouldCache` fields. */
+/** R, unless it's a promise (then never: the callback must not be async). */
+type NotPromise<R> = R extends PromiseLike<unknown> ? never : R;
+
 class Database {
 	guild: string;
 	_data?: Fields;
@@ -267,7 +270,6 @@ class Database {
 			});
 			loading.set(this.guild, (pending = load));
 		}
-		//eslint-disable-next-line require-atomic-updates
 		this._data = await pending;
 		return this._data;
 	}
@@ -303,7 +305,6 @@ class Database {
 		const data = await this.getOrLoadData();
 		if (shouldCache[name]) {
 			// two concurrent reads both write the same value here
-			//eslint-disable-next-line require-atomic-updates
 			this.cached[name] = data[name];
 		}
 		return data[name];
@@ -422,10 +423,12 @@ class Database {
 	/**
 	 * Change the autodelete rules: read, `change` and write in one transaction that holds
 	 * the row (Postgres) or the database (SQLite), so changes made at the same time all
-	 * land. `change` edits the field in place and returns what the caller gets.
+	 * land. `change` edits the field in place and returns what the caller gets; it runs
+	 * inside the transaction, so it can't be async. Throws if the guild's row is gone
+	 * (its data was deleted since it was loaded): nothing is written then.
 	 */
 	async updateAutodelete<R>(
-		change: (field: AutodeleteField) => R,
+		change: (field: AutodeleteField) => NotPromise<R>,
 	): Promise<R> {
 		await this.getOrLoadData(); // the row exists
 		const written = await globalKnex!.transaction(async (trx) => {
@@ -435,7 +438,11 @@ class Database {
 				.where({ id: this.guild })
 				.forUpdate()
 				.first("autodelete");
-			const field = tryParse<AutodeleteField>(row?.autodelete, {
+			if (!row)
+				throw new Error(
+					`guild ${this.guild}: no settings row (its data was deleted)`,
+				);
+			const field = tryParse<AutodeleteField>(row.autodelete, {
 				rules: [],
 				nextID: 1,
 			});
@@ -632,7 +639,7 @@ class Database {
 			(await this._get("speedrun")) || ""
 		).split(`, `);
 		// unset or malformed: no ", " to split on
-		if (!categoryID) {
+		if (gameID === undefined || !categoryID) {
 			return undefined;
 		}
 		return { gameID: gameID, categoryID: categoryID };

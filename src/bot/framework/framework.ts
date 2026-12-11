@@ -132,7 +132,7 @@ export class Framework {
 	messageCommands(): Map<string, MessageCommandPayload> {
 		return this.registry.messageActions.size
 			? new Map([[MESSAGE_MENU_NAME, messageCommandPayload()]])
-			: new Map();
+			: new Map<string, MessageCommandPayload>();
 	}
 
 	/** Runs a timed event the scheduler took from the database or a timer. */

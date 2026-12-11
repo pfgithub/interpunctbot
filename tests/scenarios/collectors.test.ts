@@ -39,7 +39,7 @@ describe("collectors with two bot processes", () => {
 			const img = t.discord.externalCalls
 				.slice(before)
 				.find((c) => c.url.includes("dummyimage.com"))!;
-			const word = decodeURIComponent(img.url.split("&text=")[1]);
+			const word = decodeURIComponent(img.url.split("&text=")[1]!);
 
 			start = t.discord.mark();
 			t.discord.userSends(channel, member, word);

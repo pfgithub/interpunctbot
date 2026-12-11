@@ -49,7 +49,7 @@ describe("error reports", () => {
 			});
 			expect(reply.body.content).toContain("An internal error occured");
 			codes.push(
-				/Error Code\*\*: `([0-9a-z]+)`/.exec(reply.body.content)![1],
+				/Error Code\*\*: `([0-9a-z]+)`/.exec(reply.body.content)![1]!,
 			);
 		}
 		// the report is written after the reply
@@ -81,7 +81,10 @@ describe("error reports", () => {
 				},
 			},
 		]);
-		for (const code of codes) expect(t.bot.output()).toContain(code);
+		// the log line comes through the bot's stdout, which can arrive after the row
+		await vi.waitFor(() => {
+			for (const code of codes) expect(t.bot.output()).toContain(code);
+		});
 	});
 
 	it("message content never reaches the database or the log output", async () => {

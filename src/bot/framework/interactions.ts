@@ -100,6 +100,7 @@ function slashLeaf(data: d.APIChatInputApplicationCommandInteractionData): {
 	for (;;) {
 		const [first] = options;
 		if (
+			first === undefined ||
 			options.length !== 1 ||
 			(first.type !== d.ApplicationCommandOptionType.Subcommand &&
 				first.type !== d.ApplicationCommandOptionType.SubcommandGroup)
@@ -150,7 +151,8 @@ export function findTarget(
 			? { kind: "element", element, press }
 			: { kind: "stale" };
 	}
-	const [prefix, ...parts] = customId.split("|");
+	// split always returns at least one part, so the default is never used
+	const [prefix = "", ...parts] = customId.split("|");
 	if (prefix === MESSAGE_ACTION_PREFIX && registry.messageActions.size)
 		return { kind: "action", parts, actions: registry.messageActions };
 	const route = registry.routes.get(prefix);
@@ -178,7 +180,7 @@ export async function handleInteraction(
 	const displayName = i.member
 		? (i.member.nick ?? i.member.user.global_name ?? i.member.user.username)
 		: undefined;
-	const channelId = i.channel?.id ?? i.channel_id;
+	const channelId = interactionChannelId(i);
 	if (i.type === d.InteractionType.ApplicationCommandAutocomplete) {
 		if (target.kind !== "slash") return; // no answer, as for the old commands
 		const ctx = makeCtx(runtime, {
@@ -437,7 +439,7 @@ async function run(
 		const args: { [name: string]: unknown } = {};
 		for (const [name, a] of Object.entries(cmd.args)) {
 			const value = target.options.find((o) => o.name === name);
-			const parsed = a.fromSlash(
+			const parsed: unknown = a.fromSlash(
 				value && "value" in value ? value : undefined,
 				resolved,
 				scope,
@@ -648,4 +650,10 @@ async function autocomplete(
 		type: d.InteractionResponseType.ApplicationCommandAutocompleteResult,
 		data: { choices },
 	});
+}
+
+/** The interaction's channel: `channel.id`, else the older `channel_id` (the same id). */
+export function interactionChannelId(i: d.APIInteraction): string | undefined {
+	// eslint-disable-next-line @typescript-eslint/no-deprecated -- the fallback for a payload without `channel`
+	return i.channel?.id ?? i.channel_id;
 }

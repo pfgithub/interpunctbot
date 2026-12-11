@@ -224,6 +224,7 @@ export function testCtx(
 		},
 		elements:
 			opts.elements ??
+			// eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- a stand-in that throws on use
 			new Proxy({} as ElementStore, {
 				get() {
 					throw new Error("testCtx: pass `elements` to use elements");

@@ -44,7 +44,7 @@ describe("autodeleteAllowed", () => {
 		await vi.waitFor(() => expect(writes).toHaveLength(1));
 		// the rule read for this message doesn't say paused yet: the write hasn't landed
 		expect(await allowed(false)).toBe(false);
-		writes[0].done(true);
+		writes[0]!.done(true);
 		expect(await pausing).toBe(false);
 		// nor after it landed, for a message matched against the rule read before
 		expect(await allowed(false)).toBe(false);

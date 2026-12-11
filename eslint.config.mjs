@@ -14,7 +14,7 @@ export default tseslint.config(
 		],
 	},
 	js.configs.recommended,
-	...tseslint.configs.recommendedTypeChecked,
+	...tseslint.configs.strictTypeChecked,
 	{
 		files: ["**/*.ts"],
 		languageOptions: {
@@ -31,11 +31,10 @@ export default tseslint.config(
 		},
 		plugins: { local },
 		rules: {
-			// loosening default rules
+			// TypeScript checks names itself
 			"no-undef": "off",
-			"@typescript-eslint/ban-ts-comment": "off",
 			"@typescript-eslint/no-unused-vars": [
-				"warn",
+				"error",
 				{
 					args: "none",
 					caughtErrors: "none",
@@ -46,51 +45,101 @@ export default tseslint.config(
 				"error",
 				{ allowDeclarations: true },
 			],
-			"@typescript-eslint/no-non-null-assertion": "off",
-			"no-constant-condition": ["warn", { checkLoops: false }],
-			"@typescript-eslint/no-empty-function": "off",
-			"no-empty": "off",
-			"@typescript-eslint/no-var-requires": "off",
-			"@typescript-eslint/no-require-imports": "off",
-
-			// stricter linting rules:
-			"@typescript-eslint/no-shadow": ["warn", { allow: ["state", "_"] }],
-			eqeqeq: ["warn", "always", { null: "never" }],
-
-			// looser type-checked rules:
-			"@typescript-eslint/restrict-plus-operands": "off", // "" + number is used frequently
-			"@typescript-eslint/require-await": "off",
-			"@typescript-eslint/prefer-regexp-exec": "off", // imo more confusing
-			"@typescript-eslint/no-unsafe-assignment": "off", // too much to fix
-			"@typescript-eslint/no-explicit-any": "off",
-			"@typescript-eslint/no-unsafe-member-access": "off", // required for 'any' usage
-			"@typescript-eslint/no-unsafe-call": "off", // required for 'any' usage
-			"@typescript-eslint/no-unsafe-return": "off", // required for 'any' usage
-			"@typescript-eslint/no-unsafe-argument": "off", // new since v4; required for 'any' usage
-
-			// stricter linting rules:
-			"@typescript-eslint/no-floating-promises": "warn",
+			"no-constant-condition": ["error", { checkLoops: false }],
+			"@typescript-eslint/no-shadow": [
+				"error",
+				{ allow: ["state", "_"] },
+			],
+			eqeqeq: ["error", "always", { null: "never" }],
+			"@typescript-eslint/no-floating-promises": "error",
 			// obj[userKey] on plain objects reaches Object.prototype (see the rule file)
-			"local/no-proto-key-lookup": "warn",
-
-			// rules added since eslint 7 / typescript-eslint 4 that the code
-			// base hasn't been cleaned up for yet: warn, fix gradually
-			"@typescript-eslint/no-unnecessary-type-assertion": "warn",
-			"@typescript-eslint/no-redundant-type-constituents": "warn",
+			"local/no-proto-key-lookup": "error",
+			"@typescript-eslint/no-unnecessary-type-assertion": "error",
+			"@typescript-eslint/no-redundant-type-constituents": "error",
 			// tagged templates are builder calls here (mb.description.tag`...`)
 			"@typescript-eslint/no-unused-expressions": [
-				"warn",
+				"error",
 				{ allowTaggedTemplates: true },
 			],
-			"@typescript-eslint/no-unsafe-enum-comparison": "warn",
-			"@typescript-eslint/prefer-promise-reject-errors": "warn",
-			"no-useless-assignment": "warn",
-			"preserve-caught-error": "warn",
-			"no-constant-binary-expression": "warn",
-			"no-unsafe-finally": "warn",
-			"prefer-const": "warn",
+			"@typescript-eslint/no-unsafe-enum-comparison": "error",
+			"@typescript-eslint/prefer-promise-reject-errors": "error",
+			"no-useless-assignment": "error",
+			"preserve-caught-error": "error",
+			"no-constant-binary-expression": "error",
+			"no-unsafe-finally": "error",
+			"prefer-const": "error",
+			"@typescript-eslint/no-deprecated": "error",
+			"@typescript-eslint/use-unknown-in-catch-callback-variable":
+				"error",
+			// only the half that changes behaviour: `return promise` inside try/catch
+			// skips the catch; elsewhere `return await` or not is taste
+			"@typescript-eslint/return-await": [
+				"error",
+				"error-handling-correctness-only",
+			],
+
+			// with noUncheckedIndexedAccess, a `!` marks an invariant and says why in a
+			// comment; banning it would only move that comment into a disable directive
+			"@typescript-eslint/no-non-null-assertion": "off",
+			// no-op callbacks (`() => {}`) are deliberate: ignoring a result, a default handler
+			"@typescript-eslint/no-empty-function": "off",
+			// async functions without await implement async interfaces (handlers, stores)
+			"@typescript-eslint/require-await": "off",
+
+			// strictTypeChecked's options ban numbers and booleans in "x" + n and `${n}`:
+			// taste here, so the rules' default options instead
+			"@typescript-eslint/restrict-plus-operands": [
+				"error",
+				{
+					allowAny: true,
+					allowBoolean: true,
+					allowNullish: true,
+					allowNumberAndString: true,
+					allowRegExp: true,
+				},
+			],
+			"@typescript-eslint/restrict-template-expressions": [
+				"error",
+				{
+					allowAny: true,
+					allowBoolean: true,
+					allowNullish: true,
+					allowNumber: true,
+					allowRegExp: true,
+				},
+			],
+			// its hits are defensive checks on data from Discord, the database and other
+			// processes, whose types can be wrong, and exhaustive else-ifs: no dead code to remove
+			"@typescript-eslint/no-unnecessary-condition": "off",
+			// numbers from Discord's payloads go into discord-api-types' enum fields
+			"@typescript-eslint/no-unsafe-enum-assignment": "off",
+			// stored settings are JSON objects; a key is deleted by name to edit them
+			"@typescript-eslint/no-dynamic-delete": "off",
+			// [...text] splits into code points on purpose (text toys, game boards); graphemes
+			// would change the output
+			"@typescript-eslint/no-misused-spread": "off",
+			// style only: prettier and review own it
+			"@typescript-eslint/no-confusing-void-expression": "off",
+			"@typescript-eslint/no-unnecessary-type-parameters": "off",
+			"@typescript-eslint/no-unnecessary-type-conversion": "off",
+			"@typescript-eslint/no-unnecessary-template-expression": "off",
+			"@typescript-eslint/no-unnecessary-type-arguments": "off",
+			"@typescript-eslint/no-meaningless-void-operator": "off",
 		},
-		linterOptions: { reportUnusedDisableDirectives: "off" },
+		linterOptions: { reportUnusedDisableDirectives: "error" },
+	},
+	{
+		// the fake Discord's REST bodies, the payloads tests read back and the demo's flow
+		// steps are loosely typed JSON (`any`); typing them is a task of its own
+		files: ["tests/**", "demo/**"],
+		rules: {
+			"@typescript-eslint/no-explicit-any": "off",
+			"@typescript-eslint/no-unsafe-assignment": "off",
+			"@typescript-eslint/no-unsafe-member-access": "off",
+			"@typescript-eslint/no-unsafe-call": "off",
+			"@typescript-eslint/no-unsafe-return": "off",
+			"@typescript-eslint/no-unsafe-argument": "off",
+		},
 	},
 	{
 		// expected Discord output contains zero-width spaces (in snapshots and regexes)

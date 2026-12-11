@@ -64,8 +64,9 @@ async function convertBuilt(
 	return astV8ToIstanbul({
 		code,
 		sourceMap: JSON.parse(
-			Buffer.from(inline[1], "base64").toString(),
+			Buffer.from(inline[1]!, "base64").toString(),
 		) as Parameters<typeof astV8ToIstanbul>[0]["sourceMap"],
+		// eslint-disable-next-line @typescript-eslint/no-deprecated -- vitest/node exports no replacement
 		ast: parseAstAsync(code),
 		coverage: { url: pathToFileURL(file).href, functions },
 	});

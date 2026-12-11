@@ -287,7 +287,8 @@ class TextReplies {
 					: await this.reply("", r.message);
 				await r.onSent?.({
 					channelId: this.msg.channelId,
-					messageId: sent[0],
+					// reply always sends at least the `<@author>,` part
+					messageId: sent[0]!,
 				});
 				if (r.deleteAfter !== undefined) {
 					await new Promise((done) =>
@@ -309,7 +310,7 @@ class TextReplies {
 				// the text form of "thinking…"
 				await this.runtime.discord
 					.typing(this.msg.channelId)
-					.catch((e) =>
+					.catch((e: unknown) =>
 						log.warn("text reply: typing failed", { err: e }),
 					);
 				return await this.send(await handlerResponse(r.later));
@@ -402,7 +403,7 @@ class TextReplies {
 			await this.runtime.discord
 				.react(this.msg.channelId, this.msg.id, fallback)
 				// as Info: a failed reaction doesn't stop the reply
-				.catch((e) =>
+				.catch((e: unknown) =>
 					log.warn("text reply: reaction failed", { err: e }),
 				);
 		const perms = this.ctx.guild

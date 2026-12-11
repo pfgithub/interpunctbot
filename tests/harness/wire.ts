@@ -79,7 +79,8 @@ export function wireSince(discord: FakeDiscord, mark: number): unknown[] {
 				c.route.includes("reactions")
 					? {
 							route,
-							emoji: decodeURIComponent(c.params.emoji),
+							// every reactions route has an :emoji param
+							emoji: decodeURIComponent(c.params.emoji!),
 						}
 					: { route, body },
 			);

@@ -5,7 +5,7 @@ import {
 } from "discord-api-types/v10";
 import { gateway, guildState } from "../../bot";
 import { listingToken } from "../config";
-import { getGuilds } from "../ShardHelper";
+import { getGuilds } from "../processStats";
 import { log } from "../log";
 import { production } from "../lib/errors";
 
@@ -46,12 +46,8 @@ async function updateActivity() {
 						"Content-Type": "application/json",
 						Authorization: dbgToken,
 					},
-					body: JSON.stringify({
-						guildCount: count, //client.guilds.cache.size,
-						// shardCount: client.shard ? client.shard.count : 1,
-						// shardId: client.shard ? client.shard.ids[0] : 1,
-					}),
-					// ^ or, post {guildCount: count on this shard, shardCount: count, shardId: number}
+					// the total across every bot process (getGuilds)
+					body: JSON.stringify({ guildCount: count }),
 				},
 			);
 			log.info("discord.bots.gg server count posted", {
@@ -78,17 +74,6 @@ async function updateActivity() {
 		}
 	}
 	log.debug("activity posted");
-	// if(process.env.NODE_ENV !== "production") return; // only production should post
-	// let options = {
-	// 	url: `https://bots.discord.pw/api/bots/${config.bdpid}/stats`,
-	// 	headers: {
-	// 		Authorization: config["bots.discord.pw"]
-	// 	},
-	// 	json: {
-	// 		server_count: count // eslint-disable-line camelcase
-	// 	}
-	// };
-	// request.post(options, (er, res) => {});
 }
 
 export { updateActivity };

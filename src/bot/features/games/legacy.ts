@@ -13,7 +13,7 @@ export const legacyGame = elementRoute({
 	prefix: "GAME",
 	parse([id, kind, stage, name]) {
 		if (kind === undefined) return undefined;
-		const n = parseInt(id, 36);
+		const n = parseInt(id!, 36); // the id comes before the kind, which is set
 		return {
 			kind,
 			// an id no row has: "This game no longer exists.", as before

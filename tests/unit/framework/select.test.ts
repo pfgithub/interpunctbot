@@ -108,7 +108,7 @@ describe("select menus", () => {
 						}),
 					],
 				]),
-			).components[0].components[0],
+			).components[0]!.components[0],
 		).toEqual({
 			type: d.ComponentType.ChannelSelect,
 			custom_id: "#0#C",
@@ -205,7 +205,7 @@ describe("a select's values", () => {
 		};
 		const row = first.respond.data
 			.components![0] as d.APIActionRowComponent<d.APIRoleSelectComponent>;
-		const id = row.components[0].custom_id;
+		const id = row.components[0]!.custom_id;
 		expect(id).toMatch(/^#0#E\|PICK\|\w+\|0\|p$/);
 		await handle(
 			press(id, {
@@ -232,7 +232,7 @@ describe("a select's values", () => {
 		);
 		const again = update.respond.data
 			.components![0] as d.APIActionRowComponent<d.APIRoleSelectComponent>;
-		expect(again.components[0].default_values).toEqual([
+		expect(again.components[0]!.default_values).toEqual([
 			{ id: "7", type: "role" },
 			{ id: "8", type: "role" },
 		]);

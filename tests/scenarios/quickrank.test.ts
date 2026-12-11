@@ -90,12 +90,12 @@ describe("quickrank / rank", () => {
 		);
 		const put = t.discord.callsSince(start, (c) => c.route === PUT_ROLE);
 		expect(put).toHaveLength(1);
-		expect(put[0].params.user_id).toBe(s.member.id);
+		expect(put[0]!.params.user_id).toBe(s.member.id);
 		expect(
 			t.discord.redact(
 				JSON.stringify({
-					role: put[0].params.role_id,
-					reason: put[0].auditLogReason,
+					role: put[0]!.params.role_id,
+					reason: put[0]!.auditLogReason,
 				}),
 			),
 		).toMatchInlineSnapshot(
@@ -458,8 +458,8 @@ describe("quickrank / rank", () => {
 		expect(
 			t.discord.redact(
 				JSON.stringify({
-					role: put[0].params.role_id,
-					reason: put[0].auditLogReason,
+					role: put[0]!.params.role_id,
+					reason: put[0]!.auditLogReason,
 				}),
 			),
 		).toMatchInlineSnapshot(
@@ -575,7 +575,7 @@ describe("quickrank / rank", () => {
 			);
 			// a JSON column: text on SQLite, an object on Postgres
 			expect(
-				t.discord.redact(JSON.stringify(dbJson(rows[0].quickrank))),
+				t.discord.redact(JSON.stringify(dbJson(rows[0]!.quickrank))),
 			).toMatchInlineSnapshot(
 				`"{"nameAlias":{"ten":{"name":"ten","role":"<role:SUB-10>"},"\`two":{"name":"\`two","role":"<role:SUB-15>"}},"timeAlias":[],"emojiAlias":{},"providesAlias":{}}"`,
 			);
@@ -1400,7 +1400,7 @@ describe("quickrank / rank", () => {
 			).toHaveLength(1);
 			const given = t.discord
 				.callsSince(start, (c) => c.route === PUT_ROLE)
-				.map((c) => t.discord.redact(c.params.role_id));
+				.map((c) => t.discord.redact(c.params.role_id!));
 			expect(given[0]).toBe("<role:SUB-10>");
 			expect(new Set(given).size).toBe(given.length);
 			// whatever it announced is what the member has

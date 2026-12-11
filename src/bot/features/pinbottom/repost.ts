@@ -32,7 +32,7 @@ export async function repost(
 	if (last !== undefined && last > ctx.now() - THROTTLE_MS) {
 		if (!fromTimer)
 			setTimeout(() => {
-				repost(ctx, channelId, true).catch((e) =>
+				repost(ctx, channelId, true).catch((e: unknown) =>
 					log.warn("pinbottom failed", { err: e }),
 				);
 			}, THROTTLE_MS);
@@ -51,7 +51,7 @@ export async function repost(
 		await ctx.discord
 			.deleteMessages(channelId, [p.lastestPinBottom])
 			// deleted already, or no permission: the new copy is remembered all the same
-			.catch((e) =>
+			.catch((e: unknown) =>
 				log.warn("pinbottom: the previous copy wasn't deleted", {
 					err: e,
 				}),

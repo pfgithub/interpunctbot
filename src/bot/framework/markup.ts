@@ -66,11 +66,12 @@ export function md(
 	strings: TemplateStringsArray,
 	...values: (string | number | Text)[]
 ): Text {
-	let markdown = strings[0];
+	// a template has one more string than values, so at least one
+	let markdown = strings[0]!;
 	let pings = NO_PINGS;
 	values.forEach((v, i) => {
 		const t = toText(typeof v === "number" ? String(v) : v);
-		markdown += t.markdown + strings[i + 1];
+		markdown += t.markdown + strings[i + 1]!;
 		pings = mergePings(pings, t.pings);
 	});
 	return new Text(markdown, pings);

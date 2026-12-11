@@ -89,8 +89,9 @@ export const connect4 = newGame<Connect4>({
 			board: newBoard(7, 6, () => ({})),
 			turn: "r",
 			players: {
-				r: players[0], // person who ran the command
-				y: players[1], // next person to join
+				// setup is given the two players
+				r: players[0]!, // person who ran the command
+				y: players[1]!, // next person to join
 			},
 			status: { s: "playing" },
 		};
@@ -104,7 +105,7 @@ export const connect4 = newGame<Connect4>({
 			if (!found) continue;
 			const [x, y] = [found.x, found.y];
 			resmoves.push({
-				button: tileset.tiles.buttons[x],
+				button: tileset.tiles.buttons[x]!, // a column, 0 to 6
 				player: state.players[state.turn],
 				apply: (state) => {
 					// we're pretending state is a copy (even though it isn't because that isn't implemented yet), it should be mutated

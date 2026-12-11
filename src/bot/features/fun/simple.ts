@@ -351,7 +351,7 @@ function initMapping(fromstr: string, tostr: string): (str: string) => string {
 
 	const res: { [key: string]: string } = {};
 	from.forEach((q, i) => {
-		res[q] = to[i];
+		res[q] = to[i]!; // from and to have the same length, checked above
 	});
 
 	// eslint-disable-next-line local/no-proto-key-lookup -- single characters can't name an Object.prototype member
@@ -478,7 +478,7 @@ async function inspirobotImage(url: string): Promise<Uint8Array> {
 		throw new Error("inspirobot image: too large");
 	const chunks: Uint8Array[] = [];
 	let size = 0;
-	for await (const chunk of image.body ?? []) {
+	for await (const chunk of (image.body ?? []) as AsyncIterable<Uint8Array>) {
 		size += chunk.byteLength;
 		// leaving the loop cancels the download
 		if (size > INSPIROBOT_MAX_BYTES)

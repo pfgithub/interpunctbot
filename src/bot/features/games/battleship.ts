@@ -58,7 +58,8 @@ function placeShip(
 	[dx, dy]: [number, number],
 	ship: number,
 ): boolean {
-	for (let i = 0; i < SHIPS[ship].length; i++) {
+	// ship numbers are 1 to 5, the ships of SHIPS
+	for (let i = 0; i < SHIPS[ship]!.length; i++) {
 		const tile = boardGet(board, x, y);
 		if (!tile || tile.ship) return false;
 		tile.ship = ship;
@@ -106,15 +107,16 @@ function build(state: BattleshipState): DeclarativeBoard<BattleshipState> {
 			const onX = x - 1 === crosshair.x;
 			const onY = y - 1 === crosshair.y;
 			if (state.who === "your_board") {
-				if (tile.attacked) return [..."🔄❎"][+!!tile.ship];
+				// a 0 or 1 index into two emoji
+				if (tile.attacked) return [..."🔄❎"][+!!tile.ship]!;
 				if (tile.ship && state.placing_ship?.ship !== tile.ship)
-					return SHIPS[tile.ship].color;
+					return SHIPS[tile.ship]!.color; // a placed ship's number, 1 to 5
 				if (state.placing_ship) {
 					if (onX && onY) return "🔳";
 				} else if (onX !== onY) return "⬛";
 				return "🟦";
 			}
-			if (tile.attacked) return [..."🟦🟥"][+!!tile.ship];
+			if (tile.attacked) return [..."🟦🟥"][+!!tile.ship]!; // a 0 or 1 index
 			if (onX !== onY) return "🟧";
 			return "⬛";
 		});
@@ -131,7 +133,8 @@ function build(state: BattleshipState): DeclarativeBoard<BattleshipState> {
 				],
 				range(1, 5, (ship) =>
 					mine(
-						SHIPS[ship].color.repeat(SHIPS[ship].length),
+						// ship is 1 to 5
+						SHIPS[ship]!.color.repeat(SHIPS[ship]!.length),
 						placing.ship === ship
 							? "accept"
 							: state.ships[ship]

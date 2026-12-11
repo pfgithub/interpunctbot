@@ -23,7 +23,7 @@
 //
 // Queries: plans/usage-queries.md.
 
-import { globalKnex } from "./db";
+import { globalKnex, isPostgres } from "./db";
 import { log } from "./log";
 import { commandFinished, retentionDeleted, usageEvent } from "./metrics";
 
@@ -124,7 +124,7 @@ function record(
 		if (ROLLING.has(metric)) {
 			const rid = metric + "\0" + key;
 			let m = rolling.get(rid);
-			if (!m) rolling.set(rid, (m = new Map()));
+			if (!m) rolling.set(rid, (m = new Map<string, number>()));
 			m.set(guildId, today);
 		}
 	}
@@ -174,7 +174,7 @@ type Row = {
 async function upsert(rows: Row[], mode: "add" | "max"): Promise<void> {
 	const knex = globalKnex;
 	if (!knex || rows.length === 0) return;
-	const max = knex.client.config.client === "pg" ? "greatest" : "max"; // SQLite's 2-arg max()
+	const max = isPostgres(knex) ? "greatest" : "max"; // SQLite's 2-arg max()
 	const merged = (col: string) =>
 		knex.raw(`${max}(??, ??)`, [TABLE + "." + col, "excluded." + col]);
 	for (let i = 0; i < rows.length; i += 100) {
@@ -225,7 +225,8 @@ async function doFlush(): Promise<void> {
 			day: todayStr,
 			shard: shardId,
 			metric: metric + "_30d",
-			key,
+			// rid is always metric + "\0" + key
+			key: key!,
 			count: windowDays,
 			guilds: guilds.size,
 		});
@@ -284,6 +285,8 @@ export function startUsage(shard: number): void {
 		? +process.env.INTERPUNCT_USAGE_FLUSH_SECONDS * 1000
 		: DEFAULT_FLUSH_MS;
 	setInterval(() => {
-		flushUsage().catch((e) => log.error("usage flush failed", { err: e }));
+		flushUsage().catch((e: unknown) =>
+			log.error("usage flush failed", { err: e }),
+		);
 	}, flushMs).unref();
 }

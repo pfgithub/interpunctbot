@@ -68,7 +68,7 @@ const flip = element<FlipState, FlipMsg>({
 		if (tag === "r") return { t: "roles", values: rest };
 		if (tag === "f") return { t: "form" };
 		if (tag === "n" && rest.length === 1)
-			return { t: "note", note: rest[0] };
+			return { t: "note", note: rest[0]! }; // rest has one element
 		return undefined;
 	},
 	render(state): View<FlipMsg> {

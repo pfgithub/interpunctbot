@@ -48,7 +48,7 @@ describe("timed events maintenance", () => {
 					"select sql from sqlite_master where type = 'index' and name = 'idx_timed_events_at2_pending'",
 				);
 		expect(rows).toHaveLength(1);
-		expect(rows[0].sql).toMatch(
+		expect(rows[0]!.sql).toMatch(
 			/ON (public\.)?timed_events_at2 .*\(("time"|time)\) WHERE \(?completed = false\)?$/,
 		);
 	});
@@ -64,10 +64,12 @@ describe("timed events maintenance", () => {
 				"GUILD_ID_TEST",
 			],
 		);
-		const [row] = await t.bot.query<{ for_guild: unknown }>(
-			"select for_guild from timed_events_at2 where search = ?",
-			["GUILD_ID_TEST"],
-		);
+		const row = (
+			await t.bot.query<{ for_guild: unknown }>(
+				"select for_guild from timed_events_at2 where search = ?",
+				["GUILD_ID_TEST"],
+			)
+		)[0]!;
 		expect(row.for_guild).toBe("1234567890123456789");
 		await t.bot.query("delete from timed_events_at2 where search = ?", [
 			"GUILD_ID_TEST",
@@ -131,7 +133,7 @@ describe("timed events maintenance", () => {
 		const deadline = Date.now() + 5000;
 		for (;;) {
 			const rows = await rowsFor(search);
-			if (rows.length > 0) return rows[0];
+			if (rows.length > 0) return rows[0]!;
 			if (Date.now() > deadline)
 				throw new Error("no timed event stored for " + search);
 			await sleep(50);
@@ -252,11 +254,11 @@ describe("timed events maintenance", () => {
 		t.discord.userPins(msg, s.owner);
 		const deadline = Date.now() + 5000;
 		while (
-			(await rowsFor("AUTODELETE:" + msg.id))[0].status !== "CANCELED" &&
+			(await rowsFor("AUTODELETE:" + msg.id))[0]!.status !== "CANCELED" &&
 			Date.now() < deadline
 		)
 			await sleep(50);
-		expect((await rowsFor("AUTODELETE:" + msg.id))[0].status).toBe(
+		expect((await rowsFor("AUTODELETE:" + msg.id))[0]!.status).toBe(
 			"CANCELED",
 		);
 		// now due: the scheduler skips it
@@ -315,9 +317,11 @@ describe("timed events maintenance", () => {
 				c.route === DELETE_ROUTE && c.params.channel_id === s.auto.id,
 		);
 		expect(deletes).toHaveLength(N);
-		const [left] = await t.bot.query<{ n: number | string }>(
-			"select count(*) as n from timed_events_at2 where search like 'BURST:%'",
-		);
+		const left = (
+			await t.bot.query<{ n: number | string }>(
+				"select count(*) as n from timed_events_at2 where search like 'BURST:%'",
+			)
+		)[0]!;
 		expect(Number(left.n)).toBe(0);
 		// none reported as errors (the message being gone is expected)
 		expect(

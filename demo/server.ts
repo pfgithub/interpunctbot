@@ -358,7 +358,7 @@ export class Demo {
 			const index = this.position++;
 			const outcomes = await this.runEverywhere(step);
 			outcomes.forEach((o, i) => {
-				if (o) this.sides[i].results[index] = o;
+				if (o) this.sides[i]!.results[index] = o;
 			});
 			return outcomes.every((o) => !o || o.ok);
 		});
@@ -513,8 +513,12 @@ export class Demo {
 				} catch {
 					return;
 				}
-				this.onMessage(ws, m).catch((e: Error) => {
-					for (const s of this.sides) s.add("error", e.message);
+				this.onMessage(ws, m).catch((e: unknown) => {
+					for (const s of this.sides)
+						s.add(
+							"error",
+							e instanceof Error ? e.message : String(e),
+						);
 				});
 			});
 			ws.send(JSON.stringify({ type: "state", state: this.state() }));

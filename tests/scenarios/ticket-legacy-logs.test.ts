@@ -106,7 +106,7 @@ describe("tickets: servers with the old ticket logs", () => {
 		// close: the notice, without a log link; nothing posted to the uploads channel
 		start = t.discord.mark();
 		t.discord.userReacts(
-			t.discord.botMessagesIn(channel)[0],
+			t.discord.botMessagesIn(channel)[0]!,
 			guild.owner,
 			"🗑️",
 		);
@@ -196,7 +196,7 @@ describe("tickets: servers with the old ticket logs", () => {
 		// close: the channel is still deleted, and no error is shown in the ticket
 		start = t.discord.mark();
 		t.discord.userReacts(
-			t.discord.botMessagesIn(channel)[0],
+			t.discord.botMessagesIn(channel)[0]!,
 			guild.owner,
 			"🗑️",
 		);

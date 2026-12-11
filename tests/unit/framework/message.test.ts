@@ -108,7 +108,7 @@ describe("components", () => {
 		};
 		const resolved = resolveActions(msg, (n) => "E|K|1|0|" + n);
 		expect(
-			wireMessage(resolved).components[0].components.map((c) =>
+			wireMessage(resolved).components[0]!.components.map((c) =>
 				"custom_id" in c ? c.custom_id : undefined,
 			),
 		).toEqual(["#0#E|K|1|0|1", "#1#E|K|1|0|2"]);
@@ -125,7 +125,7 @@ describe("button emoji", () => {
 		].map(
 			(emoji) =>
 				wireMessage(message("x", [[button({ emoji, customId: "X" })]]))
-					.components[0].components[0],
+					.components[0]!.components[0]!,
 		);
 		expect(emojis.map((b) => ("emoji" in b ? b.emoji : undefined))).toEqual(
 			[

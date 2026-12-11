@@ -90,8 +90,7 @@ if (STUB_BASE) {
 		return req;
 	};
 
-	// undici's fetch (discord.js downloads URL attachments with it) and the
-	// global fetch: patched before the bot requires them.
+	// undici's fetch and the global fetch: patched before the bot requires them.
 	const wrapFetch = (orig) =>
 		function (input, init) {
 			const url = new URL(
@@ -103,22 +102,14 @@ if (STUB_BASE) {
 				return orig.call(this, input, init);
 			return orig.call(this, stubUrl(url), init);
 		};
-	// discord.js has its own copy when its undici major differs from the bot's
-	const resolveFrom = (name, dir) => {
-		try {
-			return require.resolve(name, { paths: [dir] });
-		} catch {
-			return undefined; // not installed: nothing to patch
-		}
-	};
-	const discordJs = resolveFrom("discord.js", process.cwd());
-	const undicis = new Set([
-		resolveFrom("undici", process.cwd()),
-		discordJs && resolveFrom("undici", require("path").dirname(discordJs)),
-	]);
-	for (const p of undicis) {
-		if (!p) continue;
-		const undici = require(p);
+	let undiciPath;
+	try {
+		undiciPath = require.resolve("undici", { paths: [process.cwd()] });
+	} catch {
+		// not installed: nothing to patch
+	}
+	if (undiciPath) {
+		const undici = require(undiciPath);
 		undici.fetch = wrapFetch(undici.fetch);
 	}
 	if (globalThis.fetch) globalThis.fetch = wrapFetch(globalThis.fetch);

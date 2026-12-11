@@ -72,7 +72,7 @@ describe("command framework", () => {
 		const ix = t.discord.slashCommand(
 			channel,
 			user,
-			path[0],
+			path[0]!,
 			opts,
 			resolved,
 		);
@@ -315,8 +315,8 @@ describe("command framework", () => {
 			.map((c) => c.custom_id!);
 		expect(inert).toHaveLength(2);
 		expect(inert[0]).not.toBe(inert[1]);
-		expect(inert[0].replace(/^#.+?#/, "")).toBe(
-			inert[1].replace(/^#.+?#/, ""),
+		expect(inert[0]!.replace(/^#.+?#/, "")).toBe(
+			inert[1]!.replace(/^#.+?#/, ""),
 		);
 
 		const click = async (user: FakeUser, id: string) =>
@@ -383,7 +383,7 @@ describe("command framework", () => {
 			"select kind, stage from elements order by id desc limit 1",
 		);
 		expect(rows[0]).toMatchObject({ kind: "FWCOUNT" });
-		expect(Number(rows[0].stage)).toBe(4);
+		expect(Number(rows[0]!.stage)).toBe(4);
 	});
 
 	it("an element's buttons still work after a restart", async () => {
@@ -405,7 +405,7 @@ describe("command framework", () => {
 		await text(s.general, s.member, "ip!fwtest counter");
 		const msg = t.discord.botMessagesIn(s.general).at(-1)!;
 		const id = idOf(msg, "+1");
-		const rowId = parseInt(id.replace(/^#.+?#/, "").split("|")[2], 36);
+		const rowId = parseInt(id.replace(/^#.+?#/, "").split("|")[2]!, 36);
 		await t.bot.query("delete from elements where id = ?", [rowId]);
 		const res = await t.discord.waitForInteractionResponse(
 			t.discord.clickButton(msg, s.member, id),
@@ -581,7 +581,7 @@ describe("command framework", () => {
 			"component|FWCOUNT",
 		]) {
 			await expect
-				.poll(async () => Number((await key(k))[0].count), {
+				.poll(async () => Number((await key(k))[0]!.count), {
 					timeout: 5000,
 				})
 				.toBeGreaterThan(0);

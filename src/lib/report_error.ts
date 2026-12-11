@@ -186,7 +186,7 @@ export function reportError(
 				context: ctx,
 			},
 			Date.now(),
-		).catch((err) => {
+		).catch((err: unknown) => {
 			log.error("[error] failed to save error report", { err });
 		});
 	} catch (err) {
@@ -213,7 +213,7 @@ export function startErrorReportRetention(): void {
 			.then((n) => {
 				if (n > 0) log.info(`[error] purged ${n} old error reports`);
 			})
-			.catch((e) =>
+			.catch((e: unknown) =>
 				log.error("[error] failed to purge old error reports", {
 					err: e,
 				}),

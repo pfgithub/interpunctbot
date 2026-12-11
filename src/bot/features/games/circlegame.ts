@@ -114,10 +114,11 @@ export const circleGame = element<CirclegameState, string>({
 			return err("It's not your turn");
 		}
 		if (name.startsWith("C,")) {
+			// the C buttons' custom_ids are "C,<take>,<line>", for a line of the game
 			const [, take, y] = name.split(",").map(Number);
-			const line = state.lines[y];
+			const line = state.lines[y!]!;
 			const end = line.lastIndexOf(" ") + 1;
-			for (let i = Math.max(0, end - take); i < end; i++)
+			for (let i = Math.max(0, end - take!); i < end; i++)
 				line[i] = state.player;
 			if (state.lines.every((l) => l.lastIndexOf(" ") === -1))
 				return {

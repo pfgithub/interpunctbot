@@ -17,7 +17,8 @@ const counter = element<{ count: number }, Msg>({
 	kind: "TESTCOUNT",
 	encode: (m) => (m.t === "add" ? ["a", String(m.n)] : ["s"]),
 	decode([tag, value]) {
-		if (tag === "a" && /^\d+$/.test(value)) return { t: "add", n: +value };
+		if (tag === "a" && value !== undefined && /^\d+$/.test(value))
+			return { t: "add", n: +value };
 		if (tag === "s" && value !== undefined)
 			return { t: "say", text: value };
 		return undefined;
@@ -38,7 +39,7 @@ const counter = element<{ count: number }, Msg>({
 
 const customIdOf = (r: Response) => {
 	if (r.kind !== "reply" && r.kind !== "update") throw new Error(r.kind);
-	const b = r.message.rows![0][0];
+	const b = r.message.rows![0]![0];
 	if (!("customId" in b)) throw new Error("no custom_id");
 	return b.customId;
 };
@@ -104,13 +105,13 @@ describe("pressing", () => {
 		const first = await press(customIdOf(created));
 		expect(first.denied).toBe(false);
 		expect(first.responses).toHaveLength(1);
-		const next = customIdOf(first.responses[0]);
-		expect(first.responses[0].kind).toBe("update");
+		const next = customIdOf(first.responses[0]!);
+		expect(first.responses[0]!.kind).toBe("update");
 		expect(parseCustomId(next)!.stage).toBe(1);
 		const second = await press(next);
-		const rendered = second.responses[0];
+		const rendered = second.responses[0]!;
 		if (rendered.kind !== "update") throw new Error(rendered.kind);
-		expect(rendered.message.rows![0][0]).toMatchObject({ label: "2" });
+		expect(rendered.message.rows![0]![0]).toMatchObject({ label: "2" });
 	});
 
 	it("an older render redraws the current state and does nothing else; a missing row no longer exists", async () => {
@@ -121,24 +122,24 @@ describe("pressing", () => {
 		const stale = await press(id);
 		expect(stale).toMatchObject({ denied: false, stale: "redrawn" });
 		expect(stale.responses).toHaveLength(1);
-		const r = stale.responses[0];
+		const r = stale.responses[0]!;
 		if (r.kind !== "update") throw new Error(r.kind);
-		expect(r.message.rows![0][0]).toMatchObject({ label: "1" });
+		expect(r.message.rows![0]![0]).toMatchObject({ label: "1" });
 		expect(parseCustomId(customIdOf(r))).toMatchObject({ stage: 1 });
 		expect((await elements.load(row))!.stage).toBe(1);
 		// its buttons act again
 		expect((await press(customIdOf(r))).stale).toBeUndefined();
 		expect((await elements.load(row))!.stage).toBe(2);
-		expect(errorOf((await press("E|TESTCOUNT|1|0|a,1")).responses[0])).toBe(
-			"This game no longer exists.",
-		);
+		expect(
+			errorOf((await press("E|TESTCOUNT|1|0|a,1")).responses[0]!),
+		).toBe("This game no longer exists.");
 		// a row of another kind under this id: nothing of it is drawn
 		const other = await elements.insert("OTHER", {}, 0);
 		const otherKind = await press(
 			`E|TESTCOUNT|${other.toString(36)}|0|a,1`,
 		);
 		expect(otherKind.stale).toBe("refused");
-		expect(errorOf(otherKind.responses[0])).toBe(
+		expect(errorOf(otherKind.responses[0]!)).toBe(
 			"This button is no longer active.",
 		);
 	});
@@ -162,7 +163,7 @@ describe("pressing", () => {
 		const r = await press(id);
 		expect(r.stale).toBe("refused");
 		expect(r.error).toBeInstanceOf(TypeError);
-		expect(errorOf(r.responses[0])).toBe(
+		expect(errorOf(r.responses[0]!)).toBe(
 			"This button is no longer active.",
 		);
 	});
@@ -187,7 +188,7 @@ describe("pressing", () => {
 			},
 		);
 		expect(r.stale).toBe("refused");
-		expect(errorOf(r.responses[0])).toBe(
+		expect(errorOf(r.responses[0]!)).toBe(
 			"This button is no longer active.",
 		);
 	});
@@ -215,7 +216,7 @@ describe("pressing", () => {
 		const dm = testCtx({ elements, guildId: null });
 		const r = await press(customIdOf(created), [], dm);
 		expect(r.denied).toBe(true);
-		expect(errorOf(r.responses[0])).toBe(
+		expect(errorOf(r.responses[0]!)).toBe(
 			"This command cannot be used in a PM",
 		);
 	});
@@ -226,7 +227,7 @@ describe("pressing", () => {
 		const say = `E|TESTCOUNT|${at0.id.toString(36)}|0|s`;
 		const r = await press(say, ["hello"]);
 		expect(r.responses.map((x) => x.kind)).toEqual(["reply"]);
-		expect((await press(customIdOf(created))).responses[0].kind).toBe(
+		expect((await press(customIdOf(created))).responses[0]!.kind).toBe(
 			"update",
 		);
 	});
@@ -269,7 +270,7 @@ describe("pressing", () => {
 		const id = customIdOf(created);
 		const results = await Promise.all([press(id), press(id)]);
 		expect(results.map((r) => r.stale)).toEqual([undefined, "redrawn"]);
-		expect(results.map((r) => r.responses[0].kind)).toEqual([
+		expect(results.map((r) => r.responses[0]!.kind)).toEqual([
 			"update",
 			"update",
 		]);
@@ -303,9 +304,9 @@ describe("pressing", () => {
 			},
 		);
 		expect(r.stale).toBe("redrawn");
-		const u = r.responses[0];
+		const u = r.responses[0]!;
 		if (u.kind !== "update") throw new Error(u.kind);
-		expect(u.message.rows![0][0]).toMatchObject({ label: "10" });
+		expect(u.message.rows![0]![0]).toMatchObject({ label: "10" });
 		expect((await elements.load(row))!.state).toEqual({ count: 10 });
 	});
 
@@ -387,9 +388,9 @@ describe("creating", () => {
 				ownerIds: [],
 			},
 		);
-		const rendered = pressed.responses[0];
+		const rendered = pressed.responses[0]!;
 		if (rendered.kind !== "update") throw new Error(rendered.kind);
-		expect(rendered.message.rows![0][0]).toMatchObject({ label: "9" });
+		expect(rendered.message.rows![0]![0]).toMatchObject({ label: "9" });
 	});
 
 	it("post: a plain message in the ctx's channel or another", async () => {
@@ -398,7 +399,7 @@ describe("creating", () => {
 		expect(await counter.post(ctx, { count: 1 })).toEqual({ id: "1" });
 		await counter.post(ctx, { count: 2 }, "88");
 		expect(ctx.sent.map((s) => s.channelId)).toEqual(["77", "88"]);
-		const b = ctx.sent[0].msg.rows![0][0];
+		const b = ctx.sent[0]!.msg.rows![0]![0];
 		expect(b).toMatchObject({ label: "1" });
 		if (!("customId" in b)) throw new Error("no custom_id");
 		const at = parseCustomId(b.customId)!;
@@ -417,7 +418,7 @@ describe("an element changed from elsewhere", () => {
 		const id = await elements.insert("TESTCOUNT", { count: 1 }, 0);
 		expect(await elements.advance(id, 0, { count: 5 }, 0)).toBe(true);
 		const view = counter.viewAt(ctx, { id, stage: 1, state: { count: 5 } });
-		const b = view.rows![0][0];
+		const b = view.rows![0]![0];
 		expect(b).toMatchObject({ label: "5" });
 		if (!("customId" in b)) throw new Error("no custom_id");
 		expect(parseCustomId(b.customId)).toMatchObject({ id, stage: 1 });
@@ -439,9 +440,9 @@ describe("an element changed from elsewhere", () => {
 			);
 		const { responses } = await press(0);
 		expect(responses).toHaveLength(1);
-		const r = responses[0];
+		const r = responses[0]!;
 		if (r.kind !== "update") throw new Error(r.kind);
-		expect(r.message.rows![0][0]).toMatchObject({ label: "5" });
+		expect(r.message.rows![0]![0]).toMatchObject({ label: "5" });
 		expect(parseCustomId(customIdOf(r))).toMatchObject({ id, stage: 1 });
 		// nothing changed: the press only redrew the message
 		expect((await elements.load(id))!.stage).toBe(1);

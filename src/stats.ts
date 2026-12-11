@@ -13,7 +13,7 @@
 // usage metric and key). Never ids, names or content.
 
 import type { Knex } from "knex";
-import { globalKnex } from "./db";
+import { globalKnex, isPostgres } from "./db";
 import { log } from "./log";
 import { Gauge } from "./metrics";
 
@@ -121,7 +121,7 @@ async function configured(): Promise<{
 	const setText = (col: string) => (q: Knex.QueryBuilder) => {
 		void q.whereNotNull(col).andWhere(col, "<>", "");
 	};
-	const rows: Record<string, unknown>[] = await globalKnex!("guilds")
+	const rows = (await globalKnex!("guilds")
 		.select(
 			"prefix",
 			"autodelete",
@@ -144,7 +144,7 @@ async function configured(): Promise<{
 				.orWhere(setText("welcome"))
 				.orWhere(setText("goodbye"))
 				.orWhere(setText("quotes"));
-		});
+		})) as Record<string, unknown>[];
 	const features = new Map<string, number>(
 		[
 			"prefix",
@@ -221,7 +221,7 @@ async function tableSizes(): Promise<{
 	const knex = globalKnex!;
 	const rows = new Map<string, number>();
 	const bytes = new Map<string, number>();
-	if (knex.client.config.client === "pg") {
+	if (isPostgres(knex)) {
 		const res: { table: string; rows: string; bytes: string }[] =
 			await knex("pg_class as c")
 				.join("pg_namespace as n", "n.oid", "c.relnamespace")
@@ -395,7 +395,9 @@ export function startStats(opts: StatsOptions): void {
 		}
 	};
 	const tick = () => {
-		run().catch((e) => log.warn("stats: update failed", { err: e }));
+		run().catch((e: unknown) =>
+			log.warn("stats: update failed", { err: e }),
+		);
 	};
 	setTimeout(tick, Math.min(intervalMs, 30_000)).unref();
 	setInterval(tick, intervalMs).unref();

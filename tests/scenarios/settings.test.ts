@@ -209,10 +209,12 @@ describe("settings", () => {
 			const b = s.guild.addRole("second");
 			await cmd(s, s.owner, `ip!set managebotrole <@&${a.id}>`);
 			await cmd(s, s.owner, "ip!set managebotrole second");
-			const [row] = await t.bot.query<{ managebotrole: string }>(
-				`select "managebotrole" from guilds where id = ?`,
-				[s.guild.id],
-			);
+			const row = (
+				await t.bot.query<{ managebotrole: string }>(
+					`select "managebotrole" from guilds where id = ?`,
+					[s.guild.id],
+				)
+			)[0]!;
 			expect(dbJson(row.managebotrole)).toEqual({ role: b.id });
 		});
 	});
@@ -338,11 +340,14 @@ describe("settings", () => {
 			const stored: unknown[] = [];
 			for (const v of ["never", "always", "admins", "always"]) {
 				replies.push(await cmd(s, s.owner, `ip!set showerrors ${v}`));
-				const [row] = await t.bot.query<{
-					failedPrecheckMessages: string;
-				}>(`select "failedPrecheckMessages" from guilds where id = ?`, [
-					s.guild.id,
-				]);
+				const row = (
+					await t.bot.query<{
+						failedPrecheckMessages: string;
+					}>(
+						`select "failedPrecheckMessages" from guilds where id = ?`,
+						[s.guild.id],
+					)
+				)[0]!;
 				stored.push(row.failedPrecheckMessages);
 			}
 			await cmd(s, s.owner, "ip!set showunknowncommand never");
@@ -441,11 +446,14 @@ describe("settings", () => {
 				replies.push(
 					await cmd(s, s.owner, `ip!set showunknowncommand ${v}`),
 				);
-				const [row] = await t.bot.query<{
-					unknownCommandMessages: string;
-				}>(`select "unknownCommandMessages" from guilds where id = ?`, [
-					s.guild.id,
-				]);
+				const row = (
+					await t.bot.query<{
+						unknownCommandMessages: string;
+					}>(
+						`select "unknownCommandMessages" from guilds where id = ?`,
+						[s.guild.id],
+					)
+				)[0]!;
 				stored.push(row.unknownCommandMessages);
 			}
 			replies.push(
@@ -626,10 +634,12 @@ describe("settings", () => {
 				(new) - \\*bold\\*
 				(new) - twitch.tv"
 			`);
-			const [row] = await t.bot.query<{ nameScreening2: string }>(
-				`select "nameScreening2" from guilds where id = ?`,
-				[s.guild.id],
-			);
+			const row = (
+				await t.bot.query<{ nameScreening2: string }>(
+					`select "nameScreening2" from guilds where id = ?`,
+					[s.guild.id],
+				)
+			)[0]!;
 			expect(dbJson(row.nameScreening2)).toEqual([
 				"twitch.tv",
 				"*bold*",
@@ -767,10 +777,12 @@ describe("settings", () => {
 		it("stores the setting", async () => {
 			const s = setup();
 			await cmd(s, s.owner, "ip!fun disable");
-			const [row] = await t.bot.query<{ funEnabled: string }>(
-				`select "funEnabled" from guilds where id = ?`,
-				[s.guild.id],
-			);
+			const row = (
+				await t.bot.query<{ funEnabled: string }>(
+					`select "funEnabled" from guilds where id = ?`,
+					[s.guild.id],
+				)
+			)[0]!;
 			expect(row.funEnabled).toBe("false");
 		});
 	});

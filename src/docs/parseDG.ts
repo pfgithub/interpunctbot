@@ -57,6 +57,14 @@ export function parseDG(
 	}[] = [
 		{ type: "callaction", action: "__HOME", args: [{ raw: "", safe: "" }] },
 	];
+	// the innermost open call; __HOME is never popped
+	const top = () => state[state.length - 1]!;
+	// its last argument: __HOME starts with one, and a call takes text or a nested
+	// call only after an argseparator (its lbracket checks what follows the name)
+	const lastArg = () => {
+		const args = top().args;
+		return args[args.length - 1]!;
+	};
 
 	while (tokens.length) {
 		// while(tokens.shift()) |token| // zig
@@ -89,30 +97,29 @@ export function parseDG(
 			// exit scope
 			const topState = state.pop()!;
 			const text = callFunction(topState.action, topState.args);
-			const stateItem = state[state.length - 1];
-			stateItem.args[stateItem.args.length - 1].raw += text;
-			stateItem.args[stateItem.args.length - 1].safe += text;
+			lastArg().raw += text;
+			lastArg().safe += text;
 		} else if (token.type === "argseparator") {
-			const stateItem = state[state.length - 1];
+			const stateItem = top();
 			if (stateItem.action === "__HOME")
 				throw new Error(
 					"Found [argseparator] in invalid position home",
 				);
 			stateItem.args.push({ raw: "", safe: "" });
 		} else if (token.type === "text") {
-			const stateItem = state[state.length - 1];
-			stateItem.args[stateItem.args.length - 1].safe += callFunction("", [
+			lastArg().safe += callFunction("", [
 				{
 					raw: token.text,
 					safe: "[[ERR: safe text used in text cleaning]]",
 				},
 			]);
-			stateItem.args[stateItem.args.length - 1].raw += token.text;
+			lastArg().raw += token.text;
 		} else {
 			throw new Error("never");
 		}
 	}
 	if (state.length !== 1)
 		throw new Error("Not all brackets exited before eof.");
-	return state[0].args[0];
+	// __HOME's only argument (an argseparator there throws)
+	return lastArg();
 }

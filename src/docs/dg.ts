@@ -44,22 +44,107 @@ const inlineOrBlockQuote = (text: string) =>
 				.join("\n")
 		: text;
 
-type Args = { raw: string; safe: string }[];
-const commands: {
-	[cmd: string]: {
-		confirm: (args: Args) => never | void;
-		discord?: (args: Args, o: DiscordOpts) => string;
-		md: (args: Args) => string;
-	};
-} = nullProto({
+type Arg = { raw: string; safe: string };
+type Args = Arg[];
+/** Argument `i`, which the command's `confirm` checked is there. */
+function arg(args: Args, i: number): Arg {
+	const a = args[i];
+	if (!a) throw new Error(`dg: missing argument ${i}`);
+	return a;
+}
+type DocsPage = NonNullable<(typeof globalDocs)[string]>;
+type DGCommand = {
+	confirm: (args: Args) => never | void;
+	discord?: (args: Args, o: DiscordOpts) => string;
+	md: (args: Args) => string;
+};
+
+/** A docs page's usage and description, as a list item. */
+function usageLineDiscord(docs: DocsPage, o: DiscordOpts): string {
+	return (
+		"- " +
+		dgToDiscord(docs.summaries.usage, o) +
+		" — " +
+		dgToDiscord(docs.summaries.description, o)
+	);
+}
+function usageLineMD(docs: DocsPage): string {
+	return (
+		"- " +
+		dgToMD(docs.summaries.usage) +
+		" — " +
+		"[" +
+		dgToMD(docs.summaries.description) +
+		"](" +
+		"https://interpunct.info" +
+		docs.path +
+		")"
+	);
+}
+
+const commandCmd = {
+	confirm: (args) => {
+		assert.ok(args.length >= 1 && args.length <= 2);
+	},
+	discord: (args, o) => {
+		// help matches how it was asked for: /help shows the slash form where there is one
+		const slash = o.slash ? slashFormOfPlain(arg(args, 0).raw) : undefined;
+		if (slash) return "`" + slash.replace(/`/g, "'") + "`";
+		const space = /[a-zA-Z]$/.exec(o.prefix) ? " " : "";
+		return "`" + safe(o.prefix) + space + arg(args, 0).safe + "`";
+	},
+	md: (args) => {
+		return "`ip!" + arg(args, 0).safe + "`";
+	},
+} satisfies DGCommand;
+
+const emojiCmd = {
+	confirm: (args) => {
+		assert.equal(args.length, 1);
+		if (!emoji[arg(args, 0).raw]) {
+			throw new Error("Invalid emoji " + arg(args, 0).raw);
+		}
+	},
+	discord: (args) => {
+		const [emojiname, emojiid, surround] = emoji[arg(args, 0).raw] || [
+			":err_no_emoji:",
+			"err_no_emoji",
+		];
+		if (surround) {
+			return `\`<${emojiname}${emojiid}>\``;
+		}
+		return `<${emojiname}${emojiid}>`;
+	},
+	md: (args) => {
+		const [emojiname, emojiid, surround] = emoji[arg(args, 0).raw] || [
+			":err_no_emoji:",
+			"err_no_emoji",
+		];
+		if (surround) {
+			return `\`![${emojiname}](${emojiid})\``;
+		}
+		return `![${emojiname}](${emojiid})`;
+	},
+} satisfies DGCommand;
+
+const blockquoteCmd = {
+	confirm: (args) => assert.equal(args.length, 1),
+	md: (args) =>
+		arg(args, 0)
+			.safe.split("\n")
+			.map((l) => "> " + l)
+			.join("\n"),
+} satisfies DGCommand;
+
+const commands: { [cmd: string]: DGCommand } = nullProto({
 	Heading: {
 		confirm: (args) => {
 			assert.equal(args.length, 1);
 		},
 		discord: (args) => {
-			return `== **${args[0].safe}** ==`;
+			return `== **${arg(args, 0).safe}** ==`;
 		},
-		md: (args) => `## ${args[0].safe}`,
+		md: (args) => `## ${arg(args, 0).safe}`,
 	},
 	// {List|first item|second item|…}: a bulleted list (one argument per item)
 	List: {
@@ -74,25 +159,11 @@ const commands: {
 			assert.equal(args.length, 1);
 		},
 		discord: (args) => {
-			return `==== **${args[0].safe}** ====`;
+			return `==== **${arg(args, 0).safe}** ====`;
 		},
-		md: (args) => `# ${args[0].safe}`,
+		md: (args) => `# ${arg(args, 0).safe}`,
 	},
-	Command: {
-		confirm: (args) => {
-			assert.ok(args.length >= 1 && args.length <= 2);
-		},
-		discord: (args, o) => {
-			// help matches how it was asked for: /help shows the slash form where there is one
-			const slash = o.slash ? slashFormOfPlain(args[0].raw) : undefined;
-			if (slash) return "`" + slash.replace(/`/g, "'") + "`";
-			const space = /[a-zA-Z]$/.exec(o.prefix) ? " " : "";
-			return "`" + safe(o.prefix) + space + args[0].safe + "`";
-		},
-		md: (args) => {
-			return "`ip!" + args[0].safe + "`";
-		},
-	},
+	Command: commandCmd,
 	Interpunct: {
 		confirm: (args) => {
 			assert.equal(args.length, 0);
@@ -107,46 +178,47 @@ const commands: {
 		confirm: (args) => {
 			assert.equal(args.length, 2);
 			// throws for a kind or name it has no words for
-			permissionText(args[0].raw, args[1].raw);
+			permissionText(arg(args, 0).raw, arg(args, 1).raw);
 		},
-		discord: ([permkind, permname]) =>
-			permissionText(permkind.raw, permname.raw),
-		md: ([permkind, permname]) =>
-			permissionText(permkind.raw, permname.raw),
+		discord: (args) => permissionText(arg(args, 0).raw, arg(args, 1).raw),
+		md: (args) => permissionText(arg(args, 0).raw, arg(args, 1).raw),
 	},
 	Optional: {
 		confirm: (args) => assert.equal(args.length, 1),
-		md: (args) => "[" + args[0].safe + "]",
+		md: (args) => "[" + arg(args, 0).safe + "]",
 	},
 	Required: {
 		confirm: (args) => assert.equal(args.length, 1),
-		md: (args) => "<" + args[0].safe + ">",
+		md: (args) => "<" + arg(args, 0).safe + ">",
 	},
 	ExampleUserMessage: {
 		confirm: (args) => assert.equal(args.length, 1),
 		discord: (args, o) => {
-			const slash = o.slash ? slashFormOfPlain(args[0].raw) : undefined;
+			const slash = o.slash
+				? slashFormOfPlain(arg(args, 0).raw)
+				: undefined;
 			if (slash) return `**you**: \`${slash.replace(/`/g, "'")}\``;
-			return `**you**: ${inlineOrBlockQuote(safe(o.prefix) + args[0].safe)}`;
+			return `**you**: ${inlineOrBlockQuote(safe(o.prefix) + arg(args, 0).safe)}`;
 		},
-		md: (args) => `**you**: ${inlineOrBlockQuote("ip!" + args[0].safe)}`,
+		md: (args) =>
+			`**you**: ${inlineOrBlockQuote("ip!" + arg(args, 0).safe)}`,
 	},
 	ExampleUserMessageNoPfx: {
 		confirm: (args) => assert.equal(args.length, 1),
-		md: (args) => `**you**: ${inlineOrBlockQuote(args[0].safe)}`,
+		md: (args) => `**you**: ${inlineOrBlockQuote(arg(args, 0).safe)}`,
 	},
 	ExampleBotMessage: {
 		confirm: (args) => assert.equal(args.length, 1),
 		md: (args) =>
-			`**inter·punct** [BOT]: ${inlineOrBlockQuote(args[0].safe)}`,
+			`**inter·punct** [BOT]: ${inlineOrBlockQuote(arg(args, 0).safe)}`,
 	},
 	Role: {
 		confirm: (args) => assert.equal(args.length, 1),
-		md: (args) => "@" + args[0].safe,
+		md: (args) => "@" + arg(args, 0).safe,
 	},
 	Channel: {
 		confirm: (args) => assert.equal(args.length, 1),
-		md: (args) => "#" + args[0].safe,
+		md: (args) => "#" + arg(args, 0).safe,
 	},
 	Duration: {
 		confirm: () => {},
@@ -154,90 +226,50 @@ const commands: {
 	},
 	Bold: {
 		confirm: (args) => assert.equal(args.length, 1),
-		md: (args) => "**" + (args[0].safe || "\u200B") + "**",
+		md: (args) => "**" + (arg(args, 0).safe || "\u200B") + "**",
 	},
 	Reaction: {
 		confirm: (args) => assert.equal(args.length, 2),
 		discord: (args, o) =>
 			"[" +
-			commands.Emoji.discord!([args[0]], o) +
+			emojiCmd.discord([arg(args, 0)]) +
 			" " +
-			args[1].safe +
+			arg(args, 1).safe +
 			"] ",
 		md: (args) =>
-			"[" + commands.Emoji.md([args[0]]) + " " + args[1].safe + "] ",
+			"[" + emojiCmd.md([arg(args, 0)]) + " " + arg(args, 1).safe + "] ",
 	},
 	Atmention: {
 		confirm: (args) => assert.equal(args.length, 1),
-		md: (args) => "@" + args[0].safe,
+		md: (args) => "@" + arg(args, 0).safe,
 	},
 	Screenshot: {
 		confirm: (args) => assert.equal(args.length, 1),
-		discord: (args) => `screenshot: <${encodeURI(args[0].raw)}>`,
-		md: (args) => `![screenshot](${encodeURI(args[0].raw)})`,
+		discord: (args) => `screenshot: <${encodeURI(arg(args, 0).raw)}>`,
+		md: (args) => `![screenshot](${encodeURI(arg(args, 0).raw)})`,
 	},
-	Emoji: {
-		confirm: (args) => {
-			assert.equal(args.length, 1);
-			if (!emoji[args[0].raw]) {
-				throw new Error("Invalid emoji " + args[0].raw);
-			}
-		},
-		discord: (args) => {
-			const [emojiname, emojiid, surround] = emoji[args[0].raw] || [
-				":err_no_emoji:",
-				"err_no_emoji",
-			];
-			if (surround) {
-				return `\`<${emojiname}${emojiid}>\``;
-			}
-			return `<${emojiname}${emojiid}>`;
-		},
-		md: (args) => {
-			const [emojiname, emojiid, surround] = emoji[args[0].raw] || [
-				":err_no_emoji:",
-				"err_no_emoji",
-			];
-			if (surround) {
-				return `\`![${emojiname}](${emojiid})\``;
-			}
-			return `![${emojiname}](${emojiid})`;
-		},
-	},
+	Emoji: emojiCmd,
 	Code: {
 		confirm: (args) => {
 			assert.equal(args.length, 1);
 		},
-		md: (args) => "`" + (args[0].safe || "\u200B") + "`",
+		md: (args) => "`" + (arg(args, 0).safe || "\u200B") + "`",
 	},
-	Blockquote: {
-		confirm: (args) => assert.equal(args.length, 1),
-		md: (args) =>
-			args[0].safe
-				.split("\n")
-				.map((l) => "> " + l)
-				.join("\n"),
-	},
+	Blockquote: blockquoteCmd,
 	CmdSummary: {
 		confirm: (args) => {
 			assert.equal(args.length, 1);
 		},
 		discord: (args, o) => {
-			const docsPath = commandDocsPath(args[0].raw);
-			if (docsPath === undefined)
-				return (
-					"- " + commands.Command.discord!(args, o) + " — Error :("
-				);
-			return commands.UsageSummary.discord!(
-				[{ raw: docsPath, safe: "never" }],
-				o,
-			);
+			const docs = commandDocs(arg(args, 0).raw);
+			if (!docs)
+				return "- " + commandCmd.discord(args, o) + " — Error :(";
+			return usageLineDiscord(docs, o);
 		},
 		md: (args) => {
-			const docsPath = commandDocsPath(args[0].raw);
-			if (docsPath === undefined)
-				return "- " + commands.Command.md(args) + " — Error :(";
-			return commands.UsageSummary.md([{ raw: docsPath, safe: "never" }]);
+			const docs = commandDocs(arg(args, 0).raw);
+			if (!docs) return "- " + commandCmd.md(args) + " — Error :(";
+			return usageLineMD(docs);
 		},
 	},
 	UsageSummary: {
@@ -245,29 +277,14 @@ const commands: {
 			assert.equal(args.length, 1);
 		},
 		discord: (args, o) => {
-			const docs = globalDocs[args[0].raw];
-			if (!docs) return "- " + args[0].safe + " — Error :(";
-			return (
-				"- " +
-				dgToDiscord(docs.summaries.usage, o) +
-				" — " +
-				dgToDiscord(docs.summaries.description, o)
-			);
+			const docs = globalDocs[arg(args, 0).raw];
+			if (!docs) return "- " + arg(args, 0).safe + " — Error :(";
+			return usageLineDiscord(docs, o);
 		},
 		md: (args) => {
-			const docs = globalDocs[args[0].raw];
-			if (!docs) return "- " + args[0].safe + " — Error :(";
-			return (
-				"- " +
-				dgToMD(docs.summaries.usage) +
-				" — " +
-				"[" +
-				dgToMD(docs.summaries.description) +
-				"](" +
-				"https://interpunct.info" +
-				docs.path +
-				")"
-			);
+			const docs = globalDocs[arg(args, 0).raw];
+			if (!docs) return "- " + arg(args, 0).safe + " — Error :(";
+			return usageLineMD(docs);
 		},
 	},
 	LinkSummary: {
@@ -275,14 +292,14 @@ const commands: {
 			assert.equal(args.length, 1);
 		},
 		discord: (args, o) => {
-			const docs = globalDocs[args[0].raw];
-			if (!docs) return "- " + args[0].safe + " — Error :(";
+			const docs = globalDocs[arg(args, 0).raw];
+			if (!docs) return "- " + arg(args, 0).safe + " — Error :(";
 			return (
 				"- " +
 				dgToDiscord(docs.summaries.title, o) +
 				": " +
 				// renderdiscord`{Command|${docs.path.split("/").join(" ")}}` would be nice
-				commands.Command.discord!(
+				commandCmd.discord(
 					[
 						{
 							safe:
@@ -307,9 +324,9 @@ const commands: {
 			);
 		},
 		md: (args) => {
-			const pageURL = args[0].raw;
+			const pageURL = arg(args, 0).raw;
 			const docs = globalDocs[pageURL];
-			if (!docs) return "- " + args[0].safe + " — Error :(";
+			if (!docs) return "- " + arg(args, 0).safe + " — Error :(";
 			if (globalSummaryDepth >= 1)
 				return (
 					"- [" +
@@ -322,9 +339,8 @@ const commands: {
 				);
 			globalSummaryDepth++;
 			const result =
-				commands.Blockquote.md([
-					{ raw: "no", safe: dgToMD(docs.body) },
-				]) + "\n";
+				blockquoteCmd.md([{ raw: "no", safe: dgToMD(docs.body) }]) +
+				"\n";
 			globalSummaryDepth--;
 			return result;
 		},
@@ -334,11 +350,11 @@ const commands: {
 			assert.equal(args.length, 1);
 		},
 		discord: (args, o) => {
-			const docs = globalDocs[args[0].raw];
-			if (!docs) return "- " + args[0].safe + " — Error :(";
+			const docs = globalDocs[arg(args, 0).raw];
+			if (!docs) return "- " + arg(args, 0).safe + " — Error :(";
 			return (
 				// renderdiscord`{Command|${docs.path.split("/").join(" ")}}` would be nice
-				commands.Command.discord!(
+				commandCmd.discord(
 					[
 						{
 							safe:
@@ -361,7 +377,7 @@ const commands: {
 			);
 		},
 		md: (args) => {
-			const docs = globalDocs[args[0].raw];
+			const docs = globalDocs[arg(args, 0).raw];
 			if (!docs) return "Error :(";
 
 			return `[${dgToMD(docs.summaries.title)}](https://interpunct.info${
@@ -375,18 +391,18 @@ const commands: {
 	},
 	Divider: {
 		confirm: (args) => assert.equal(args.length, 1),
-		md: (args) => "--- " + args[0].safe + " ---",
+		md: (args) => "--- " + arg(args, 0).safe + " ---",
 	},
 	Link: {
 		confirm: (args) => {
 			assert.ok(args.length === 1 || args.length === 2);
 		},
-		discord: (args) => "<" + encodeURI(args[0].raw) + ">",
+		discord: (args) => "<" + encodeURI(arg(args, 0).raw) + ">",
 		md: (args) =>
 			"[" +
-			(args[1]?.safe || args[0].safe) +
+			(args[1]?.safe || arg(args, 0).safe) +
 			"](" +
-			encodeURI(args[0].safe) +
+			encodeURI(arg(args, 0).safe) +
 			")",
 	},
 	Nothing: {
@@ -398,21 +414,27 @@ const commands: {
 		md: () => "",
 	},
 });
+/** A command's docs page (every framework command's path has one). */
+const commandDocs = (name: string): DocsPage | undefined => {
+	const path = commandDocsPath(name);
+	return path === undefined ? undefined : globalDocs[path];
+};
 
 export function confirmDocs(text: string): void {
 	parseDG(text, (fn, args) => {
 		if (!fn) return "[[ConfirmClean]]";
-		if (!commands[fn]) {
+		const cmd = commands[fn];
+		if (!cmd) {
 			throw new Error("dg function {" + fn + "} not found");
 		}
-		commands[fn].confirm(args);
+		cmd.confirm(args);
 		return "[[Confirm{" + fn + "}]]";
 	});
 }
 
 export function dgToDiscord(text: string, o: DiscordOpts): string {
 	const res = parseDG(text, (fn, args) => {
-		if (!fn) return safe(args[0].raw);
+		if (!fn) return safe(arg(args, 0).raw);
 		const cmd = commands[fn];
 		if (!cmd) {
 			return "Uh oh! " + FAILURE;
@@ -425,7 +447,7 @@ export function dgToDiscord(text: string, o: DiscordOpts): string {
 
 export function dgToMD(text: string): string {
 	const res = parseDG(text, (fn, args) => {
-		if (!fn) return safe(args[0].raw);
+		if (!fn) return safe(arg(args, 0).raw);
 		const cmd = commands[fn];
 		if (!cmd) {
 			return "Uh oh! " + FAILURE;

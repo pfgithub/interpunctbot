@@ -23,7 +23,7 @@ async function main(): Promise<void> {
 	}
 }
 
-main().catch((e) => {
+main().catch((e: unknown) => {
 	log.error("Migration failed", { err: e });
 	process.exit(1);
 });

@@ -18,11 +18,11 @@ export type PanelListing = {
 
 /** The owner's ten most recently saved panels, newest first. */
 export async function recentPanels(ownerId: string): Promise<PanelListing[]> {
-	const rows: PanelListing[] = await panels()
+	const rows = (await panels()
 		.select(["name", "last_updated", "created_by"])
 		.where({ owner_id: ownerId })
 		.orderBy("last_updated", "desc")
-		.limit(10);
+		.limit(10)) as PanelListing[];
 	return rows.map((r) => ({ ...r, last_updated: Number(r.last_updated) }));
 }
 
@@ -31,9 +31,9 @@ export async function panelListing(
 	ownerId: string,
 	name: string,
 ): Promise<PanelListing | undefined> {
-	const [row]: Omit<PanelListing, "name">[] = await panels()
+	const [row] = (await panels()
 		.select(["last_updated", "created_by"])
-		.where({ owner_id: ownerId, name });
+		.where({ owner_id: ownerId, name })) as Omit<PanelListing, "name">[];
 	return row && { ...row, name, last_updated: Number(row.last_updated) };
 }
 
@@ -41,12 +41,12 @@ export async function loadPanel(
 	ownerId: string,
 	name: string,
 ): Promise<{ panel: SavedPanel; lastUpdated: number } | undefined> {
-	const [row]: {
+	const [row] = (await panels()
+		.select(["last_updated", "data"])
+		.where({ owner_id: ownerId, name })) as {
 		last_updated: number;
 		data: string | SavedPanel;
-	}[] = await panels()
-		.select(["last_updated", "data"])
-		.where({ owner_id: ownerId, name });
+	}[];
 	if (!row) return undefined;
 	return {
 		// Postgres returns the json column parsed, SQLite as text

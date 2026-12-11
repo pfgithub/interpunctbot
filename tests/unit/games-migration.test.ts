@@ -99,7 +99,7 @@ describe("games → elements", () => {
 		for (let i = 0; i < games.length; i += 200)
 			await knex("games").insert(games.slice(i, i + 200));
 		await copy.up(knex);
-		const [{ n }] = await knex("elements").count({ n: "*" });
+		const { n } = (await knex("elements").count({ n: "*" }))[0]!;
 		expect(Number(n)).toBe(1234);
 		expect(await new ElementStore(() => knex).load(1234)).toEqual({
 			kind: "C4",

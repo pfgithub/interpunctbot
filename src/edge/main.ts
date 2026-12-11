@@ -128,7 +128,7 @@ async function main(): Promise<void> {
 	process.on("SIGINT", shutdown);
 }
 
-main().catch((e) => {
+main().catch((e: unknown) => {
 	log.error("edge: could not start", { err: e });
 	process.exit(1);
 });

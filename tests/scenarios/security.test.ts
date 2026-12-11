@@ -176,7 +176,7 @@ describe("security audit", () => {
 				"ip!lists add __proto__ https://pastebin.com/AbCd1234",
 				"List name must be safe",
 			],
-		]) {
+		] as [string, string][]) {
 			const start = t.discord.mark();
 			t.discord.userSends(s.general, s.owner, cmd);
 			const reply = await t.discord.waitForBotMessage(s.general, {
@@ -206,7 +206,7 @@ describe("security audit", () => {
 			return t.discord
 				.redact(reply.body.content as string)
 				.replace(/^<@<user:owner>>, /, "")
-				.split("\n")[0]
+				.split("\n")[0]!
 				.trim();
 		};
 		const click = async (id: string) => {

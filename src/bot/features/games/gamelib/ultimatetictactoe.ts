@@ -111,7 +111,7 @@ function getMoves(state: UltimateTicTacToe): MoveSet<UltimateTicTacToe> {
 		gl.boardForEach(state.board, (tile, x, y) => {
 			if (typeof tile === "string") return;
 			resmoves.push({
-				button: tileset.tiles.buttons[y * 3 + x],
+				button: tileset.tiles.buttons[y * 3 + x]!, // a square of the 3 by 3 board
 				player: state.players[turn],
 				apply: (state) => {
 					state.status = {
@@ -137,7 +137,7 @@ function getMoves(state: UltimateTicTacToe): MoveSet<UltimateTicTacToe> {
 	gl.boardForEach(minitile, (tile, x, y) => {
 		if (tile === "x" || tile === "o") return; // invalid move
 		resmoves.push({
-			button: tileset.tiles.buttons[y * 3 + x],
+			button: tileset.tiles.buttons[y * 3 + x]!, // a square of the 3 by 3 board
 			player: state.players[turn],
 			apply: (state) => {
 				gl.boardSet(minitile, x, y, turn);
@@ -214,9 +214,9 @@ function render(state: UltimateTicTacToe) {
 					if (tyle) return tileset.tiles[tyle];
 					if (state.status.s === "playing") {
 						if (state.status.board === "pick")
-							return tileset.tiles.buttons[y * 3 + x];
+							return tileset.tiles.buttons[y * 3 + x]!; // squares of 3 by 3 boards
 						if (state.status.board === y * 3 + x)
-							return tileset.tiles.buttons[ty * 3 + tx];
+							return tileset.tiles.buttons[ty * 3 + tx]!;
 					}
 					return tileset.tiles.blank;
 				})
@@ -268,7 +268,7 @@ function render(state: UltimateTicTacToe) {
 					let lim = [0, 6];
 					if (yv === 0 || yv === 6) lim = [0, 1, 2, 3, 4, 5, 6];
 					for (const i of lim) {
-						fq[i] = fq[i].split("⬛").join("🟨");
+						fq[i] = fq[i]!.split("⬛").join("🟨"); // each line has 7 parts
 					}
 				}
 			});
@@ -280,7 +280,7 @@ function render(state: UltimateTicTacToe) {
 			for (const fixlinel of fixlines) {
 				for (const fixline of fixlinel) {
 					for (let i = rx - 1; i < rx + 2; i++) {
-						fixline[i] = fixline[i].split("⬛").join("🟨");
+						fixline[i] = fixline[i]!.split("⬛").join("🟨"); // each line has 7 parts
 					}
 				}
 			}
@@ -305,8 +305,9 @@ function setup(players: string[]): UltimateTicTacToe {
 	return {
 		board: newBoard<MegaTile>(3, 3, () => newBoard(3, 3, () => null)),
 		players: {
-			x: { id: players[0] }, // person who ran the command
-			o: { id: players[1] }, // next person to join
+			// setup is given the two players
+			x: { id: players[0]! }, // person who ran the command
+			o: { id: players[1]! }, // next person to join
 		},
 		status: { s: "playing", turn: "x", board: "pick" },
 	};

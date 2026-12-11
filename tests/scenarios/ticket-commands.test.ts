@@ -174,10 +174,10 @@ describe("ticket commands", () => {
 
 	/** The custom_id of a button on a ticket's first message. */
 	function headerButton(channel: FakeChannel, n: number): string {
-		const rows = t.discord.botMessagesIn(channel)[0].components as {
+		const rows = t.discord.botMessagesIn(channel)[0]!.components as {
 			components: { custom_id: string }[];
 		}[];
-		return rows[0].components[n].custom_id;
+		return rows[0]!.components[n]!.custom_id;
 	}
 
 	async function openTicket(s: Setup, user: FakeUser = s.member) {
@@ -194,7 +194,7 @@ describe("ticket commands", () => {
 				c.params.emoji === "📬",
 			{ after: start },
 		);
-		return { start, channel, header: t.discord.botMessagesIn(channel)[0] };
+		return { start, channel, header: t.discord.botMessagesIn(channel)[0]! };
 	}
 
 	// ---------------------------------------------------------------- registration
@@ -788,10 +788,12 @@ describe("ticket commands", () => {
 	it("the header's Claim button (self-assign on): anyone but the creator", async () => {
 		const s = setup();
 		await configure(s);
-		const [row] = await t.bot.query<{ ticket: string }>(
-			"select ticket from guilds where id = ?",
-			[s.guild.id],
-		);
+		const row = (
+			await t.bot.query<{ ticket: string }>(
+				"select ticket from guilds where id = ?",
+				[s.guild.id],
+			)
+		)[0]!;
 		const ticket = dbJson(row.ticket);
 		ticket.main.enable_assignment = true;
 		await t.bot.query("update guilds set ticket = ? where id = ?", [
@@ -976,10 +978,12 @@ describe("ticket commands", () => {
 		// a ticket from before; the server then dropped the invitation (only possible in
 		// the database: no command unsets it)
 		const { channel, header } = await openTicket(s);
-		const [row] = await t.bot.query<{ ticket: string }>(
-			"select ticket from guilds where id = ?",
-			[s.guild.id],
-		);
+		const row = (
+			await t.bot.query<{ ticket: string }>(
+				"select ticket from guilds where id = ?",
+				[s.guild.id],
+			)
+		)[0]!;
 		const ticket = dbJson(row.ticket);
 		delete ticket.main.invitation;
 		await t.bot.query("update guilds set ticket = ? where id = ?", [
@@ -1018,10 +1022,12 @@ describe("ticket commands", () => {
 		const elsewhere = other.addChannel("elsewhere");
 		t.discord.deliverGuild(other);
 		// only possible in the database: the commands take channels of this server
-		const [row] = await t.bot.query<{ ticket: string }>(
-			"select ticket from guilds where id = ?",
-			[s.guild.id],
-		);
+		const row = (
+			await t.bot.query<{ ticket: string }>(
+				"select ticket from guilds where id = ?",
+				[s.guild.id],
+			)
+		)[0]!;
 		const ticket = dbJson(row.ticket);
 		ticket.main.transcripts = elsewhere.id;
 		ticket.main.logs = { pretty: elsewhere.id, uploads: elsewhere.id };
@@ -1136,7 +1142,7 @@ describe("ticket close with two bot processes", () => {
 		});
 		const channel = t.discord.channelNamed(guild, "ticket-" + member.id)!;
 		await t.discord.waitForBotMessage(channel, { after: start });
-		const header = t.discord.botMessagesIn(channel)[0];
+		const header = t.discord.botMessagesIn(channel)[0]!;
 
 		// the ten minutes pass: process 0 closes the ticket
 		const search = "TICKET_AUTOCLOSE:" + channel.id;

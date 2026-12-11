@@ -90,7 +90,7 @@ function seen(game: Started, seat: Seat): Seen {
 		phase: game.phase,
 		mine: game.grids[seat],
 		theirs: newBoard(SIZE, SIZE, (x, y) => {
-			const t = theirs.tiles[y][x];
+			const t = theirs.tiles[y]![x]!; // both grids are SIZE by SIZE
 			return { attacked: t.attacked, hit: t.attacked && t.ship !== 0 };
 		}),
 		ready: [game.ready[seat], game.ready[other(seat)]],
@@ -262,15 +262,16 @@ function drawGrid(s: BattleshipBoardState): string {
 		if (y === -1)
 			return onX ? "🟦" : String.fromCodePoint(0x1f1e6 + x) + "​";
 		if (x === -1) return onY ? "🟦" : ((y + 1) % 10) + "️⃣";
+		// x and y are 0 to SIZE - 1 here, inside the grids
 		if (s.view === "mine") {
-			const tile = s.seen.mine.tiles[y][x];
+			const tile = s.seen.mine.tiles[y]![x]!;
 			if (tile.attacked) return tile.ship ? "❎" : "🔄";
 			if (tile.ship && placingShip !== tile.ship)
-				return SHIPS[tile.ship].color;
+				return SHIPS[tile.ship]!.color; // a placed ship is 1 to 5
 			if (s.placing) return onX && onY ? "🔳" : "🟦";
 			return onX !== onY ? "⬛" : "🟦";
 		}
-		const tile = s.seen.theirs.tiles[y][x];
+		const tile = s.seen.theirs.tiles[y]![x]!;
 		if (tile.attacked) return tile.hit ? "🟥" : "🟦";
 		return onX !== onY ? "🟧" : "⬛";
 	});
@@ -289,7 +290,7 @@ function status(s: BattleshipBoardState): string {
 		const left = FLEET.filter((ship) => !placed(v.mine).has(ship));
 		return left.length
 			? "Place your ships: pick a letter and a number, then Place Ship. Left: " +
-					left.map((ship) => SHIPS[ship].name).join(", ")
+					left.map((ship) => SHIPS[ship]!.name).join(", ") // FLEET is 1 to 5
 			: "Every ship is placed: press Ready.";
 	}
 	if (!v.myTurn) return `Waiting for ${opponent} to fire.`;
@@ -312,7 +313,7 @@ function renderBoard(s: BattleshipBoardState) {
 			FLEET.map((n) =>
 				btn(
 					"ship," + n,
-					SHIPS[n].color.repeat(SHIPS[n].length),
+					SHIPS[n]!.color.repeat(SHIPS[n]!.length), // FLEET is 1 to 5
 					ship === n
 						? "accept"
 						: placed(s.seen.mine).has(n)
@@ -363,7 +364,8 @@ function renderBoard(s: BattleshipBoardState) {
 				disabled:
 					!v.myTurn ||
 					!aimed ||
-					v.theirs.tiles[crosshair.y!][crosshair.x!].attacked,
+					// aimed: both are set, by the 0 to 9 buttons
+					v.theirs.tiles[crosshair.y!]![crosshair.x!]!.attacked,
 			}),
 		);
 	actions.push(btn("refresh", "↻", "secondary"));
@@ -399,7 +401,8 @@ function move(game: Started, s: BattleshipBoardState, name: string): Move {
 		if (
 			x === undefined ||
 			y === undefined ||
-			!place(mine, x, y, [dx, dy], s.placing.ship)
+			// the put buttons' custom_ids carry both, and place checks them
+			!place(mine, x, y, [dx!, dy!], s.placing.ship)
 		)
 			return { error: "That ship doesn't fit there." };
 		return game;
@@ -422,18 +425,19 @@ function move(game: Started, s: BattleshipBoardState, name: string): Move {
 		if (x === undefined || y === undefined)
 			return { error: "Pick a letter and a number first." };
 		const target = game.grids[other(seat)];
-		if (target.tiles[y][x].attacked)
+		// the crosshair is set by the 0 to 9 buttons, inside the grid
+		if (target.tiles[y]![x]!.attacked)
 			return { error: "You already fired there." };
 		const shot = fire(target, x, y);
 		const at = `<@${game.players[seat]}> fired at ${square(x, y)}: `;
 		if (shot.result === "miss") game.last = at + "miss.";
 		else if (shot.result === "hit") game.last = at + "hit!";
 		else if (shot.result === "sunk")
-			game.last = at + `hit and sank the ${SHIPS[shot.ship].name}!`;
+			game.last = at + `hit and sank the ${SHIPS[shot.ship]!.name}!`; // a ship of FLEET
 		else {
 			game.last =
 				at +
-				`hit and sank the ${SHIPS[shot.ship].name}, the last ship!`;
+				`hit and sank the ${SHIPS[shot.ship]!.name}, the last ship!`;
 			game.phase = "over";
 			game.winner = { seat, reason: "Sank every ship" };
 			return game;
@@ -454,19 +458,20 @@ function look(s: BattleshipBoardState, name: string): BattleshipBoardState {
 			placing: undefined,
 		};
 	if (name.startsWith("num,")) {
+		// the num buttons' custom_ids are "num,<x or y>,<n>"
 		const [, mode, n] = name.split(",");
 		const axis = mode === "x" ? "x" : "y";
 		return {
 			...s,
 			crosshair: {
 				...s.crosshair,
-				[axis]: s.crosshair[axis] === +n ? undefined : +n,
+				[axis]: s.crosshair[axis] === +n! ? undefined : +n!,
 			},
 		};
 	}
 	if (name === "ships") return { ...s, placing: { ship: 0 } };
 	if (name.startsWith("ship,"))
-		return { ...s, placing: { ship: +name.split(",")[1] } };
+		return { ...s, placing: { ship: +name.split(",")[1]! } }; // starts with "ship,"
 	if (name === "back") return { ...s, placing: undefined };
 	if (name.startsWith("put,"))
 		return { ...s, placing: undefined, crosshair: {} };
@@ -484,7 +489,7 @@ async function editGameMessage(
 	await ctx.discord
 		.edit(m.channel, m.id, battleshipGame.viewAt(ctx, row))
 		// the public message may have been deleted; the boards still play
-		.catch((e) =>
+		.catch((e: unknown) =>
 			log.warn("battleship: editing the game failed", { err: e }),
 		);
 }

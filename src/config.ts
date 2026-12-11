@@ -61,7 +61,7 @@ try {
 }
 
 if (configText) {
-	rawConfig = JSON.parse(configText);
+	rawConfig = JSON.parse(configText) as RawConfig;
 }
 // drop the reference to the raw config text (it may hold listing tokens)
 // eslint-disable-next-line no-useless-assignment -- deliberate scrub, see above

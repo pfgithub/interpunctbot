@@ -107,13 +107,15 @@ describe("button games", () => {
 	}
 
 	async function lastGame(kind: string) {
-		const [row] = await t.bot.query<{
-			stage: number | string;
-			state: string;
-		}>(
-			"select stage, state from elements where kind = ? order by id desc limit 1",
-			[kind],
-		);
+		const row = (
+			await t.bot.query<{
+				stage: number | string;
+				state: string;
+			}>(
+				"select stage, state from elements where kind = ? order by id desc limit 1",
+				[kind],
+			)
+		)[0]!;
 		return { stage: Number(row.stage), state: dbJson(row.state) };
 	}
 
@@ -825,8 +827,8 @@ describe("button games", () => {
 			const g = await command(s.general, s.alice, "ip!calculator");
 			const id = parseInt(
 				/#E\|CALC\|(\w+)\|/.exec(
-					g.rows[0].components[0].custom_id!,
-				)![1],
+					g.rows[0]!.components[0]!.custom_id!,
+				)![1]!,
 				36,
 			);
 			await t.bot.query("update elements set state = ? where id = ?", [
@@ -930,9 +932,11 @@ describe("button games", () => {
 				"insert into elements (kind, stage, state, last_used) values ('BTTL', 0, ?, ?)",
 				[state, Date.now()],
 			);
-			const [{ id }] = await t.bot.query<{ id: number | string }>(
-				"select max(id) as id from elements where kind = 'BTTL'",
-			);
+			const { id } = (
+				await t.bot.query<{ id: number | string }>(
+					"select max(id) as id from elements where kind = 'BTTL'",
+				)
+			)[0]!;
 			const msg = t.discord.existingMessage(
 				s.general,
 				t.discord.botUser,

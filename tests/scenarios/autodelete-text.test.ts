@@ -329,21 +329,21 @@ describe("autodelete (text)", () => {
 			}
 			await setManagerRole(s);
 			expect(
-				await say(s.config, s.managerMessageMod, commands(s)[1]),
+				await say(s.config, s.managerMessageMod, commands(s)[1]!),
 			).toContain("You need permisison to `Manage Channels`");
 			expect(
-				await say(s.config, s.channelMod, commands(s)[1]),
+				await say(s.config, s.channelMod, commands(s)[1]!),
 			).toMatchInlineSnapshot(
 				`"<@<user:channel-mod>>, <:error:<id>> You need permisison to \`Manage Server\` or the role @bot managers to use this command"`,
 			);
 			expect(
-				await say(s.config, s.managerChannelMod, commands(s)[1]),
+				await say(s.config, s.managerChannelMod, commands(s)[1]!),
 			).toContain("Autodelete Rules:");
 			expect(
-				await say(s.config, s.managerChannelMod, commands(s)[0]),
+				await say(s.config, s.managerChannelMod, commands(s)[0]!),
 			).toContain("automatically deleted after 1 second");
 			expect(
-				await say(s.config, s.managerChannelMod, commands(s)[2]),
+				await say(s.config, s.managerChannelMod, commands(s)[2]!),
 			).toContain("Autodelete rule removed");
 		});
 

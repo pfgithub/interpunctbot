@@ -33,14 +33,14 @@ function gridSearch(
 ): { x: number; y: number; distance: number } | undefined {
 	let [cx, cy] = start;
 	let [x, y] = start;
-	const w = grid[0].length;
+	const w = grid[0]!.length; // the grid is 3 by 3
 	const h = grid.length;
 	for (let i = 0; ; i++) {
 		if (i > 1000) throw new Error("gridSearch: no end after 1000 steps");
 		const next =
 			cx >= w || cx < 0 || cy >= h || cy < 0
 				? "previous" // off the board
-				: step(grid[cy][cx], cx, cy);
+				: step(grid[cy]![cx]!, cx, cy); // inside, checked above
 		if (next === "previous")
 			return i === 0 ? undefined : { x, y, distance: i };
 		[x, y] = [cx, cy];
@@ -50,7 +50,7 @@ function gridSearch(
 
 /** Whether the tile just placed at (x, y) makes three in a row. */
 function threeInARow(grid: Grid, placedX: number, placedY: number): boolean {
-	const tile = grid[placedY][placedX];
+	const tile = grid[placedY]![placedX]!; // the tile just placed
 	if (tile === " ") throw new Error("threeInARow: an empty tile");
 	const directions: [number, number][] = [
 		[-1, -1],
@@ -162,11 +162,12 @@ export const ticTacToe = element<TicTacToeState, string>({
 			return err("It's not your turn");
 		}
 		if (name.startsWith("T,")) {
+			// the T buttons' custom_ids are "T,<x>,<y>", a tile of the 3 by 3 grid
 			const [, tx, ty] = name.split(",").map(Number);
-			if (state.board.grid[ty][tx] !== " ")
+			if (state.board.grid[ty!]![tx!] !== " ")
 				return err("You must click an empty tile");
-			state.board.grid[ty][tx] = state.player;
-			if (threeInARow(state.board.grid, tx, ty))
+			state.board.grid[ty!]![tx!] = state.player;
+			if (threeInARow(state.board.grid, tx!, ty!))
 				return {
 					state: {
 						...state,

@@ -123,7 +123,8 @@ type Shard = {
 function botProcess(): { index: number; count: number } {
 	const m = /^(\d+)\/(\d+)$/.exec(process.env.INTERPUNCT_BOT_PROCESS ?? "");
 	if (!m) return { index: 0, count: 1 };
-	return { index: +m[1], count: +m[2] };
+	// both groups are non-optional
+	return { index: +m[1]!, count: +m[2]! };
 }
 
 export type EdgeGatewayEvents = {

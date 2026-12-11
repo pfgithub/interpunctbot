@@ -66,47 +66,47 @@ const link = (url: string, text: string) =>
 
 /** Inline rules, in priority order when two match at the same place. */
 const RULES: Rule[] = [
-	{ re: /\\([^\w\s])/, render: (m) => escapeHtml(m[1]) },
+	{ re: /\\([^\w\s])/, render: (m) => escapeHtml(m[1]!) },
 	{
 		re: /``([\s\S]+?)``|`([^`\n]+?)`/,
-		render: (m) => `<code>${escapeHtml(m[1] ?? m[2])}</code>`,
+		render: (m) => `<code>${escapeHtml(m[1] ?? m[2]!)}</code>`,
 	},
 	{
 		re: /<@!?(\d+)>/,
 		render: (m, ctx) =>
-			`<span class="mention${m[1] === ctx.me ? " me" : ""}">@${escapeHtml(nameOf(ctx.names, m[1]) ?? "unknown-user")}</span>`,
+			`<span class="mention${m[1] === ctx.me ? " me" : ""}">@${escapeHtml(nameOf(ctx.names, m[1]!) ?? "unknown-user")}</span>`,
 	},
 	{
 		re: /<@&(\d+)>/,
 		render: (m, ctx) =>
-			`<span class="mention role">@${escapeHtml(nameOf(ctx.names, m[1]) ?? "deleted-role")}</span>`,
+			`<span class="mention role">@${escapeHtml(nameOf(ctx.names, m[1]!) ?? "deleted-role")}</span>`,
 	},
 	{
 		re: /<#(\d+)>/,
 		render: (m, ctx) =>
-			`<span class="mention channel" data-channel="${m[1]}">#${escapeHtml(nameOf(ctx.names, m[1]) ?? "unknown")}</span>`,
+			`<span class="mention channel" data-channel="${m[1]}">#${escapeHtml(nameOf(ctx.names, m[1]!) ?? "unknown")}</span>`,
 	},
 	{
 		re: /<(a?):(\w+):(\d+)>/,
 		render: (m) =>
-			`<img class="emoji" src="${emojiUrl(m[3], m[1] === "a")}" alt=":${m[2]}:" title=":${m[2]}:">`,
+			`<img class="emoji" src="${emojiUrl(m[3]!, m[1] === "a")}" alt=":${m[2]}:" title=":${m[2]}:">`,
 	},
 	{
 		re: /<t:(-?\d+)(?::([tTdDfFR]))?>/,
 		render: (m, ctx) =>
-			`<span class="timestamp">${escapeHtml(timestamp(Number(m[1]), m[2] ?? "f", ctx.now ?? Date.now()))}</span>`,
+			`<span class="timestamp">${escapeHtml(timestamp(Number(m[1]!), m[2] ?? "f", ctx.now ?? Date.now()))}</span>`,
 	},
 	{
 		re: /<\/([\w -]+):(\d+)>/,
-		render: (m) => `<span class="mention">/${escapeHtml(m[1])}</span>`,
+		render: (m) => `<span class="mention">/${escapeHtml(m[1]!)}</span>`,
 	},
 	{
 		re: /\[([^\]\n]+)\]\(<?(https?:\/\/[^\s)>]+)>?\)/,
-		render: (m, ctx) => link(m[2], inline(m[1], ctx)),
+		render: (m, ctx) => link(m[2]!, inline(m[1]!, ctx)),
 	},
 	{
 		re: /<(https?:\/\/[^\s>]+)>/,
-		render: (m) => link(m[1], escapeHtml(m[1])),
+		render: (m) => link(m[1]!, escapeHtml(m[1]!)),
 	},
 	{
 		re: /https?:\/\/[^\s<]*[^\s<.,:;"')\]]/,
@@ -114,28 +114,28 @@ const RULES: Rule[] = [
 	},
 	{
 		re: /\*\*([\s\S]+?)\*\*(?!\*)/,
-		render: (m, ctx) => `<strong>${inline(m[1], ctx)}</strong>`,
+		render: (m, ctx) => `<strong>${inline(m[1]!, ctx)}</strong>`,
 	},
 	{
 		re: /__([\s\S]+?)__(?!_)/,
-		render: (m, ctx) => `<u>${inline(m[1], ctx)}</u>`,
+		render: (m, ctx) => `<u>${inline(m[1]!, ctx)}</u>`,
 	},
 	{
 		re: /\*([^*\s](?:[\s\S]*?[^*\s])?)\*(?!\*)/,
-		render: (m, ctx) => `<em>${inline(m[1], ctx)}</em>`,
+		render: (m, ctx) => `<em>${inline(m[1]!, ctx)}</em>`,
 	},
 	{
 		re: /(?<!\w)_([^_\n]+?)_(?!\w)/,
-		render: (m, ctx) => `<em>${inline(m[1], ctx)}</em>`,
+		render: (m, ctx) => `<em>${inline(m[1]!, ctx)}</em>`,
 	},
 	{
 		re: /~~([\s\S]+?)~~/,
-		render: (m, ctx) => `<s>${inline(m[1], ctx)}</s>`,
+		render: (m, ctx) => `<s>${inline(m[1]!, ctx)}</s>`,
 	},
 	{
 		re: /\|\|([\s\S]+?)\|\|/,
 		render: (m, ctx) =>
-			`<span class="spoiler" data-act="spoiler">${inline(m[1], ctx)}</span>`,
+			`<span class="spoiler" data-act="spoiler">${inline(m[1]!, ctx)}</span>`,
 	},
 ];
 
@@ -169,35 +169,35 @@ function blocks(lines: string[], ctx: MdContext): string {
 		para = [];
 	};
 	for (let i = 0; i < lines.length; i++) {
-		const line = lines[i];
+		const line = lines[i]!;
 		let m: RegExpExecArray | null;
 		if ((m = /^>>> ?(.*)$/.exec(line))) {
 			flush();
 			out.push(
-				`<blockquote>${blocks([m[1], ...lines.slice(i + 1)], ctx)}</blockquote>`,
+				`<blockquote>${blocks([m[1]!, ...lines.slice(i + 1)], ctx)}</blockquote>`,
 			);
 			return out.join("");
 		}
 		if (/^> ?/.test(line)) {
 			flush();
 			const quoted: string[] = [];
-			while (i < lines.length && /^> ?/.test(lines[i]))
-				quoted.push(lines[i++].replace(/^> ?/, ""));
+			while (i < lines.length && /^> ?/.test(lines[i]!))
+				quoted.push(lines[i++]!.replace(/^> ?/, ""));
 			i--;
 			out.push(`<blockquote>${blocks(quoted, ctx)}</blockquote>`);
 		} else if ((m = /^(#{1,3}) (.+)$/.exec(line))) {
 			flush();
-			const n = m[1].length;
-			out.push(`<h${n}>${inline(m[2], ctx)}</h${n}>`);
+			const n = m[1]!.length;
+			out.push(`<h${n}>${inline(m[2]!, ctx)}</h${n}>`);
 		} else if ((m = /^-# (.+)$/.exec(line))) {
 			flush();
-			out.push(`<div class="subtext">${inline(m[1], ctx)}</div>`);
+			out.push(`<div class="subtext">${inline(m[1]!, ctx)}</div>`);
 		} else if (/^\s*([-*]|\d+\.) .+$/.test(line)) {
 			flush();
 			const ordered = /^\s*\d+\./.test(line);
 			const items: string[] = [];
-			while (i < lines.length && /^\s*([-*]|\d+\.) .+$/.test(lines[i]))
-				items.push(lines[i++].replace(/^\s*([-*]|\d+\.) /, ""));
+			while (i < lines.length && /^\s*([-*]|\d+\.) .+$/.test(lines[i]!))
+				items.push(lines[i++]!.replace(/^\s*([-*]|\d+\.) /, ""));
 			i--;
 			const tag = ordered ? "ol" : "ul";
 			out.push(
@@ -218,7 +218,7 @@ export function renderMarkdown(text: string, ctx: MdContext): string {
 		const before = text.slice(last, m.index).replace(/\n$/, "");
 		if (before) out.push(blocks(before.split("\n"), ctx));
 		out.push(
-			`<pre class="codeblock"><code>${escapeHtml(m[2].replace(/\n$/, ""))}</code></pre>`,
+			`<pre class="codeblock"><code>${escapeHtml(m[2]!.replace(/\n$/, ""))}</code></pre>`,
 		);
 		last = m.index + m[0].length;
 	}

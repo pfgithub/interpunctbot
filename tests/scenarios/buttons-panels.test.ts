@@ -221,7 +221,7 @@ describe("buttons & panels", () => {
 				"It's your turn <@<user:alice>>, You are X",
 			);
 			expect(
-				(r.data.components as Row[])[0].components[0].custom_id,
+				(r.data.components as Row[])[0]!.components[0]!.custom_id,
 			).toMatch(/^#0#E\|TTT\|[0-9a-z]+\|1\|/);
 		});
 
@@ -370,7 +370,7 @@ describe("buttons & panels", () => {
 			let { r } = await click(
 				msg,
 				s.alice,
-				rows[0].components[0].custom_id!,
+				rows[0]!.components[0]!.custom_id!,
 			);
 			expect(t.discord.redact(r)).toMatchInlineSnapshot(`
 				{
@@ -400,7 +400,7 @@ describe("buttons & panels", () => {
 			({ r } = await click(
 				msg,
 				s.alice,
-				rows[0].components[0].custom_id!,
+				rows[0]!.components[0]!.custom_id!,
 			));
 			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(
 				`"<:info:<id>> Removed role <@&<role:cool>>. Press the button again to undo."`,
@@ -454,7 +454,7 @@ describe("buttons & panels", () => {
 			const { r } = await click(
 				msg,
 				s.alice,
-				rows[0].components[0].custom_id!,
+				rows[0]!.components[0]!.custom_id!,
 			);
 			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(
 				`"<:failure:<id>> I can't give <@&<role:cool>>: I need Manage Roles, and my highest role must be above it."`,
@@ -614,7 +614,7 @@ describe("buttons & panels", () => {
 				[name, guild.id],
 			);
 			expect(saved).toHaveLength(1);
-			expect(t.discord.redact(dbJson(saved[0].data)))
+			expect(t.discord.redact(dbJson(saved[0]!.data)))
 				.toMatchInlineSnapshot(`
 				{
 				  "content": "Pick a role!",
@@ -673,7 +673,7 @@ describe("buttons & panels", () => {
 				  "embeds": [],
 				}
 			`);
-			const grant = buttons(r.data.components)[0].custom_id!;
+			const grant = buttons(r.data.components)[0]!.custom_id!;
 			expect(t.discord.redact(grant)).toMatch(
 				/^#\w+#GRANTROLE\|<role:cool>\|<user:owner>$/,
 			);

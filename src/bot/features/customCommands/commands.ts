@@ -40,7 +40,7 @@ export function tagged(ctx: Ctx) {
 				out +
 				s +
 				(i < values.length
-					? values[i].replace(/[\\{|}]/g, "\\$&")
+					? values[i]!.replace(/[\\{|}]/g, "\\$&")
 					: ""),
 			"",
 		);

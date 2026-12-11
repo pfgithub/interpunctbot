@@ -35,7 +35,7 @@ function randomWord(): string {
 	words ??= JSON.parse(
 		fs.readFileSync(appPath("words.json"), "utf-8"),
 	) as string[];
-	return words[(Math.random() * words.length) >> 0];
+	return words[(Math.random() * words.length) >> 0]!; // words.json isn't empty
 }
 
 /** An image of the word, so it can't be copied: dummyimage.com draws it. */

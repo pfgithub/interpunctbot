@@ -148,7 +148,7 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 		return info;
 	};
 	const refreshSessionBudget = () => {
-		fetchGatewayBot().catch((e) =>
+		fetchGatewayBot().catch((e: unknown) =>
 			log(
 				"edge: could not read the identify budget: " +
 					String(e && (e as Error).message),
@@ -238,7 +238,7 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 				} catch {
 					return fail("bad json");
 				}
-				handle(msg).catch((e) =>
+				handle(msg).catch((e: unknown) =>
 					fail(String(e && (e as Error).message)),
 				);
 			}
@@ -262,7 +262,7 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 						code: 1000,
 						reason: "bot process disconnected",
 					}),
-				).catch((e) =>
+				).catch((e: unknown) =>
 					log(
 						"edge: closing the shards failed: " +
 							String(e && (e as Error).message),

@@ -102,7 +102,8 @@ async function showRun(
 				)
 			: fail(raw(`No run found in ${ordinal(which)} place.` + MORE_INFO));
 	const run = found.run;
-	const runner = player(run.players[0].id)!;
+	// a speedrun.com run always has at least one player
+	const runner = player(run.players[0]!.id)!;
 	const boardCategory = board.category.data;
 	const trophy = ownGet(
 		board.game.data.assets,
@@ -326,7 +327,7 @@ const set = command({
 						`Too many games were found for the abbreviation \`${escape(abbreviation)}\`. This should never happen, submit a bug report on the support server (\`about\`).`,
 					),
 				);
-			const [game] = games;
+			const game = games[0]!; // exactly one, checked above
 			const categories = game.categories.data;
 			const category = categories.find((c) =>
 				sameCategory(c.name, categoryName),

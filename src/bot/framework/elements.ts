@@ -150,7 +150,14 @@ export function parseCustomId(
 	value: string,
 ): { kind: string; id: number; stage: number; parts: string[] } | undefined {
 	const [prefix, kind, id, stage, msg, ...extra] = value.split("|");
-	if (prefix !== PREFIX || msg === undefined || extra.length)
+	if (
+		prefix !== PREFIX ||
+		kind === undefined ||
+		id === undefined ||
+		stage === undefined ||
+		msg === undefined ||
+		extra.length
+	)
 		return undefined;
 	const n = parseInt(id, 36);
 	if (!Number.isSafeInteger(n) || n < 1 || !/^\d+$/.test(stage))
@@ -176,8 +183,8 @@ export class ElementStore {
 				last_used: now,
 			})
 			.returning("id");
-		// Postgres returns a bigint as a string
-		return Number(rows[0].id);
+		// one row inserted, one returned; Postgres returns a bigint as a string
+		return Number(rows[0]!.id);
 	}
 
 	async load(id: number): Promise<Row | undefined> {

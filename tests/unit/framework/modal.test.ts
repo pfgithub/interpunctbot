@@ -231,8 +231,8 @@ describe("modals with items", () => {
 		expect(
 			wired.components.map(
 				(r) =>
-					(r as { components: { custom_id: string }[] }).components[0]
-						.custom_id,
+					(r as { components: { custom_id: string }[] })
+						.components[0]!.custom_id,
 			),
 		).toEqual(["value", "f1"]);
 	});

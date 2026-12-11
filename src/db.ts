@@ -15,6 +15,7 @@ import os from "os";
 import path from "path";
 import { knex as Knex, type Knex as KnexT } from "knex";
 import { log } from "./log";
+import { ownGet } from "./safekeys";
 
 function knexConfig(): KnexT.Config | undefined {
 	if (process.env.INTERPUNCT_PG_SOCKET_DIR) {
@@ -43,8 +44,14 @@ function knexConfig(): KnexT.Config | undefined {
 		log.warn("No knexfile found. The bot will not be able to run.");
 		return undefined;
 	}
-	return JSON.parse(configText)[process.env.NODE_ENV || "development"];
+	const configs = JSON.parse(configText) as Record<string, KnexT.Config>;
+	return ownGet(configs, process.env.NODE_ENV || "development");
 }
 
 const config = knexConfig();
 export const globalKnex: KnexT | undefined = config ? Knex(config) : undefined;
+
+/** Whether the connection is Postgres (else SQLite). */
+export function isPostgres(knex: KnexT): boolean {
+	return (knex.client as KnexT.Client).config.client === "pg";
+}

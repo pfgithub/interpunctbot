@@ -255,7 +255,7 @@ describe("updates keep Discord's format rule", () => {
 		expect(created.flags).toBeUndefined();
 		const id = (
 			created.components as { components: { custom_id: string }[] }[]
-		)[0].components[0].custom_id;
+		)[0]!.components[0]!.custom_id;
 		await handle(press(id, { flags: 0 }));
 		const update = (sent[1] as Respond).respond;
 		expect(update.type).toBe(d.InteractionResponseType.UpdateMessage);
@@ -273,14 +273,14 @@ describe("updates keep Discord's format rule", () => {
 		const first = (sent[0] as Respond).respond.data;
 		const id = (
 			first.components as { components: { custom_id: string }[] }[]
-		)[0].components[0].custom_id;
+		)[0]!.components[0]!.custom_id;
 		await handle(press(id, { flags: 0 }));
 		const layoutIds = (
 			(sent[1] as Respond).respond.data.components as {
 				components?: { custom_id: string }[];
 			}[]
-		)[1].components!.map((c) => c.custom_id);
-		await handle(press(layoutIds[0], { flags: V2 }));
+		)[1]!.components!.map((c) => c.custom_id);
+		await handle(press(layoutIds[0]!, { flags: V2 }));
 		const again = (sent[2] as Respond).respond.data;
 		expect("content" in again).toBe(false);
 		expect(again.flags).toBe(V2);
@@ -292,16 +292,16 @@ describe("updates keep Discord's format rule", () => {
 		const first = (sent[0] as Respond).respond.data;
 		const id = (
 			first.components as { components: { custom_id: string }[] }[]
-		)[0].components[0].custom_id;
+		)[0]!.components[0]!.custom_id;
 		await handle(press(id, { flags: 0 }));
 		const layoutIds = (
 			(sent[1] as Respond).respond.data.components as {
 				components?: { custom_id: string }[];
 			}[]
-		)[1].components!.map((c) => c.custom_id);
-		await handle(press(layoutIds[1], { flags: V2 }));
+		)[1]!.components!.map((c) => c.custom_id);
+		await handle(press(layoutIds[1]!, { flags: V2 }));
 		expect(reports).toHaveLength(1);
-		expect(String(reports[0][2])).toContain(
+		expect(String(reports[0]![2])).toContain(
 			"a components v2 message can't become a legacy message",
 		);
 		// only the internal-error reply went out, no update
@@ -350,7 +350,7 @@ describe("layout replies", () => {
 		await text("shown");
 		expect(
 			(sent[1] as { body: { components: { content: string }[] } }).body
-				.components[0].content,
+				.components[0]!.content,
 		).toBe("<@30>, <:success:508840840416854026> shown <@9>");
 	});
 

@@ -64,7 +64,9 @@ describe("data deletion when the bot leaves a server", () => {
 
 	async function counts(guildId: string, memberId: string) {
 		const n = async (sql: string, id: string) =>
-			Number((await t.bot.query<{ n: number | string }>(sql, [id]))[0].n);
+			Number(
+				(await t.bot.query<{ n: number | string }>(sql, [id]))[0]!.n,
+			);
 		return {
 			guilds: await n(
 				"select count(*) as n from guilds where id = ?",
@@ -96,7 +98,7 @@ describe("data deletion when the bot leaves a server", () => {
 					"select count(*) as n from guild_deletions where guild_id = ?",
 					[guildId],
 				)
-			)[0].n,
+			)[0]!.n,
 		);
 	const ALL = {
 		guilds: 1,
@@ -159,11 +161,7 @@ describe("data deletion when the bot leaves a server", () => {
 		);
 		// Under load the bot may handle the rejoin only after the 5 s delay. Its check then
 		// waits for this answer, so the rejoin still finds the pending row and cancels it.
-		let answer!: () => void;
-		t.discord.heldResponses.set(
-			"GET /guilds/:guild_id",
-			new Promise<void>((r) => (answer = r)),
-		);
+		const answer = t.discord.heldResponses.hold("GET /guilds/:guild_id");
 		t.discord.botRejoinsGuild(a.guild);
 		await t.bot.waitForOutput(
 			new RegExp(
@@ -196,9 +194,11 @@ describe("data deletion when the bot leaves a server", () => {
 				t.discord.botRemovedFromGuild(a.guild);
 				// the bot's insert is waiting for this transaction
 				await vi.waitFor(async () => {
-					const [row] = await t.bot.query<{ n: number | string }>(
-						"select count(*) as n from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'",
-					);
+					const row = (
+						await t.bot.query<{ n: number | string }>(
+							"select count(*) as n from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'",
+						)
+					)[0]!;
 					expect(Number(row.n)).toBe(1);
 				});
 				t.discord.botRejoinsGuild(a.guild);

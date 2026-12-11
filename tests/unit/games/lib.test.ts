@@ -43,7 +43,7 @@ describe("game buttons", () => {
 			]),
 		);
 		expect(json.embeds).toEqual([]);
-		expect(json.components[0].components).toEqual([
+		expect(json.components[0]!.components).toEqual([
 			{ type: 2, style: 3, custom_id: "#0#X|a", label: "​" },
 			{
 				type: 2,
@@ -104,7 +104,7 @@ describe("declarative boards", () => {
 		const ctx = testCtx({ elements, userId: "7" });
 		const created = await counter.create(ctx, { n: 1 });
 		if (created.kind !== "reply") throw new Error(created.kind);
-		const first = created.message.rows![0][0];
+		const first = created.message.rows![0]![0];
 		if (!("customId" in first)) throw new Error("no custom_id");
 		const r = await pressElement(
 			counter,
@@ -115,7 +115,7 @@ describe("declarative boards", () => {
 				ownerIds: [],
 			},
 		);
-		const rendered = r.responses[0];
+		const rendered = r.responses[0]!;
 		if (rendered.kind !== "update") throw new Error(rendered.kind);
 		expect(rendered.message.text?.markdown).toBe("n=2");
 		const id = parseCustomId(first.customId)!.id;
@@ -139,15 +139,15 @@ describe("declarative boards", () => {
 				},
 			);
 		const redraw = await press("join_anyway", 0);
-		expect(redraw.responses[0].kind).toBe("update");
+		expect(redraw.responses[0]!.kind).toBe("update");
 		const copy = await press("COPY", 1);
-		const offer = copy.responses[0];
+		const offer = copy.responses[0]!;
 		if (offer.kind !== "reply") throw new Error(offer.kind);
 		expect(offer.visibility).toBe("private");
 		expect(offer.message.text?.markdown).toBe(
 			"You are already in the game.",
 		);
-		const join = offer.message.rows![0][0];
+		const join = offer.message.rows![0]![0];
 		if (!("customId" in join)) throw new Error("no custom_id");
 		const at = parseCustomId(join.customId)!;
 		expect([at.kind, at.stage, at.parts]).toEqual([

@@ -15,7 +15,7 @@ describe("battleship rules", () => {
 	it("places a ship where it fits, and moves it", () => {
 		const g = emptyGrid();
 		expect(place(g, 0, 0, [1, 0], 1)).toBe(true);
-		expect(g.tiles[0].slice(0, 6).map((t) => t.ship)).toEqual([
+		expect(g.tiles[0]!.slice(0, 6).map((t) => t.ship)).toEqual([
 			1, 1, 1, 1, 1, 0,
 		]);
 		// off the board, or over another ship
@@ -23,7 +23,7 @@ describe("battleship rules", () => {
 		expect(place(g, 2, 0, [0, 1], 2)).toBe(false);
 		// a ship may move over where it is now
 		expect(place(g, 1, 0, [1, 0], 1)).toBe(true);
-		expect(g.tiles[0][0].ship).toBe(0);
+		expect(g.tiles[0]![0]!.ship).toBe(0);
 		expect([...placed(g)]).toEqual([1]);
 	});
 
@@ -49,7 +49,7 @@ describe("battleship rules", () => {
 		// `put,0,0`: the whole carrier on one square
 		expect(fits(g, 0, 0, [0, 0], 1)).toBe(false);
 		expect(place(g, 0, 0, [0, 0], 1)).toBe(false);
-		expect(g.tiles[0].slice(0, 2).map((t) => t.ship)).toEqual([0, 0]);
+		expect(g.tiles[0]!.slice(0, 2).map((t) => t.ship)).toEqual([0, 0]);
 		// `put,2,0`: a carrier with gaps; `put,0.5,0.5`
 		expect(fits(g, 0, 1, [2, 0], 2)).toBe(false);
 		expect(fits(g, 0, 1, [0.5, 0.5], 2)).toBe(false);

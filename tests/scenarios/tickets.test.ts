@@ -150,7 +150,7 @@ describe("tickets", () => {
 				c.params.emoji === "📬",
 			{ after: start },
 		);
-		const headerMsg = t.discord.botMessagesIn(channel)[0];
+		const headerMsg = t.discord.botMessagesIn(channel)[0]!;
 		return { start, created, channel, header, headerMsg };
 	}
 

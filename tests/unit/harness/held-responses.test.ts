@@ -1,0 +1,43 @@
+// The fake Discord's held answers (FakeDiscord.heldResponses): a held route waits until
+// it's released, and clearing releases what is still waiting.
+
+import { describe, expect, it } from "vitest";
+import { HeldResponses } from "../../harness/fake-discord";
+
+const settled = async (p: Promise<void>) => {
+	let done = false;
+	void p.then(() => (done = true));
+	await new Promise((r) => setTimeout(r, 10));
+	return done;
+};
+
+describe("held responses", () => {
+	it("waits until the route is released", async () => {
+		const held = new HeldResponses();
+		const release = held.hold("GET /x");
+		const waiting = held.wait("GET /x");
+		expect(await settled(waiting)).toBe(false);
+		expect(await settled(held.wait("GET /y"))).toBe(true);
+		release();
+		expect(await settled(waiting)).toBe(true);
+	});
+	it("releases a waiting answer when cleared", async () => {
+		const held = new HeldResponses();
+		held.hold("GET /x");
+		const waiting = held.wait("GET /x");
+		held.clear();
+		expect(await settled(waiting)).toBe(true);
+		expect(await settled(held.wait("GET /x"))).toBe(true);
+	});
+	it("releases the previous hold when a route is held again", async () => {
+		const held = new HeldResponses();
+		held.hold("GET /x");
+		const first = held.wait("GET /x");
+		const release = held.hold("GET /x");
+		expect(await settled(first)).toBe(true);
+		const second = held.wait("GET /x");
+		expect(await settled(second)).toBe(false);
+		release();
+		expect(await settled(second)).toBe(true);
+	});
+});

@@ -129,8 +129,15 @@ export type RecordedCall = {
 };
 
 type RouteResult = { status: number; body?: unknown };
-type RouteHandler = (ctx: {
-	params: Record<string, string>;
+/** The `:name` segments of a route template, as an object of strings. */
+type RouteParams<T extends string> =
+	T extends `${string}:${infer K}/${infer Rest}`
+		? { [k in K]: string } & RouteParams<Rest>
+		: T extends `${string}:${infer K}`
+			? { [k in K]: string }
+			: unknown;
+type RouteHandler<P = Record<string, string>> = (ctx: {
+	params: P;
 	query: Record<string, string>;
 	body: any;
 }) => RouteResult | Promise<RouteResult>;
@@ -222,7 +229,8 @@ export class FakeGuild {
 	}
 
 	get everyone(): FakeRole {
-		return this.roles[0];
+		// pushed by the constructor
+		return this.roles[0]!;
 	}
 
 	addRole(name: string, permissions: bigint = 0n): FakeRole {
@@ -487,6 +495,28 @@ function channelToApi(
 	};
 }
 
+/** Routes whose answers wait until released (FakeDiscord.heldResponses). */
+export class HeldResponses {
+	private held = new Map<string, { done: Promise<void>; release(): void }>();
+	/** Holds the route's answers until the returned function runs (or clear()). */
+	hold(route: string): () => void {
+		this.held.get(route)?.release();
+		let release!: () => void;
+		const done = new Promise<void>((r) => (release = r));
+		this.held.set(route, { done, release });
+		return release;
+	}
+	/** Waits while the route is held. */
+	async wait(route: string): Promise<void> {
+		await this.held.get(route)?.done;
+	}
+	/** Releases every held route. */
+	clear(): void {
+		for (const h of this.held.values()) h.release();
+		this.held.clear();
+	}
+}
+
 export class FakeDiscord extends EventEmitter {
 	readonly applicationId = snowflake();
 	readonly botUser: FakeUser;
@@ -530,11 +560,11 @@ export class FakeDiscord extends EventEmitter {
 	 */
 	readonly slowResponses = new Map<string, number>();
 	/**
-	 * Held answers: route template -> the HTTP response is sent once this promise settles
-	 * (the request is handled and recorded first, as with slowResponses). useBot() clears it
-	 * after each test.
+	 * Held answers, by route template: the HTTP response is sent once the route is released
+	 * (the request is handled and recorded first, as with slowResponses). useBot() clears
+	 * them after each test, which releases what's still held.
 	 */
-	readonly heldResponses = new Map<string, Promise<unknown>>();
+	readonly heldResponses = new HeldResponses();
 	/**
 	 * Delays for every REST call and gateway event (latency.ts); none unless set, e.g.
 	 * `discord.latency.set(DEMO_LATENCY)`. A slowRoutes delay comes on top.
@@ -722,12 +752,14 @@ export class FakeDiscord extends EventEmitter {
 			guild && !m.webhook_id ? guild.members.get(m.author.id) : undefined;
 		const { deleted: _d, reactions, ...rest } = m;
 		// like Discord: the users the content mentions (with their member, in a guild) and the
-		// roles; discord.js caches the mentioned users/members from these
+		// roles
 		const mentions = m.mentions.length
 			? m.mentions
 			: [
 					...new Set(
-						[...m.content.matchAll(/<@!?(\d+)>/g)].map((x) => x[1]),
+						[...m.content.matchAll(/<@!?(\d+)>/g)].map(
+							(x) => x[1]!,
+						),
 					),
 				]
 					.map((id) => guild?.members.get(id))
@@ -1576,10 +1608,10 @@ export class FakeDiscord extends EventEmitter {
 
 	// ---------------------------------------------------------------- REST
 
-	private route(
+	private route<T extends string>(
 		method: string,
-		template: string,
-		handler: RouteHandler,
+		template: T,
+		handler: RouteHandler<RouteParams<T>>,
 	): void {
 		const keys: string[] = [];
 		const regex = new RegExp(
@@ -1590,7 +1622,14 @@ export class FakeDiscord extends EventEmitter {
 				}) +
 				"$",
 		);
-		this.routes.push({ method, template, regex, keys, handler });
+		// the regex captures exactly the template's keys, so params has them all
+		this.routes.push({
+			method,
+			template,
+			regex,
+			keys,
+			handler: handler as RouteHandler,
+		});
 	}
 
 	private async onHttp(
@@ -1623,6 +1662,7 @@ export class FakeDiscord extends EventEmitter {
 				// file uploads: payload_json + files[n]. Files are kept as text in body._files.
 				const form = await new Response(rawBuf, {
 					headers: { "content-type": ct },
+					// eslint-disable-next-line @typescript-eslint/no-deprecated -- enough for the fake's uploads
 				}).formData();
 				const payload = form.get("payload_json");
 				body = JSON.parse(typeof payload === "string" ? payload : "{}");
@@ -1726,7 +1766,7 @@ export class FakeDiscord extends EventEmitter {
 		} else {
 			const m = match.regex.exec(path)!;
 			match.keys.forEach(
-				(k, i) => (call.params[k] = decodeURIComponent(m[i + 1])),
+				(k, i) => (call.params[k] = decodeURIComponent(m[i + 1]!)),
 			);
 			call.route = `${method} ${match.template}`;
 			const delay =
@@ -1774,7 +1814,7 @@ export class FakeDiscord extends EventEmitter {
 		this.emit("call", call);
 		const answerDelay = this.slowResponses.get(call.route);
 		if (answerDelay) await new Promise((r) => setTimeout(r, answerDelay));
-		await this.heldResponses.get(call.route)?.catch(() => {});
+		await this.heldResponses.wait(call.route);
 		const json =
 			result.body === undefined ? "" : JSON.stringify(result.body);
 		res.writeHead(result.status, {
@@ -2187,14 +2227,11 @@ export class FakeDiscord extends EventEmitter {
 							!this.ephemeralFor.has(m.id),
 					)
 					.sort((a, b) => (BigInt(b.id) > BigInt(a.id) ? 1 : -1)); // newest first
-				if (query.before)
-					list = list.filter(
-						(m) => BigInt(m.id) < BigInt(query.before),
-					);
-				if (query.after)
-					list = list.filter(
-						(m) => BigInt(m.id) > BigInt(query.after),
-					);
+				const { before, after } = query;
+				if (before)
+					list = list.filter((m) => BigInt(m.id) < BigInt(before));
+				if (after)
+					list = list.filter((m) => BigInt(m.id) > BigInt(after));
 				const limit = Math.min(Number(query.limit ?? 50), 100);
 				return {
 					status: 200,
@@ -2451,7 +2488,11 @@ export class FakeDiscord extends EventEmitter {
 		);
 		const roleChange =
 			(add: boolean) =>
-			({ params }: { params: Record<string, string> }) => {
+			({
+				params,
+			}: {
+				params: RouteParams<"/guilds/:guild_id/members/:user_id/roles/:role_id">;
+			}) => {
 				const guild = this.guildOr404(params.guild_id);
 				const m = guild.members.get(params.user_id);
 				if (!m) throw new DiscordError(404, 10007, "Unknown Member");
@@ -2685,59 +2726,6 @@ export class FakeDiscord extends EventEmitter {
 
 		// ==== feature routes (append below this line) ====
 
-		// quickrank: discord.js GuildMemberRoleManager.add/remove/set send the whole role list.
-		this.route(
-			"PATCH",
-			"/guilds/:guild_id/members/:user_id",
-			({ params, body }) => {
-				const guild = this.guildOr404(params.guild_id);
-				const m = guild.members.get(params.user_id);
-				if (!m) throw new DiscordError(404, 10007, "Unknown Member");
-				if (body.roles !== undefined) {
-					if (
-						!(guild.permissionsFor(this.botUser.id) & P.ManageRoles)
-					)
-						throw new DiscordError(
-							403,
-							50013,
-							"Missing Permissions",
-						);
-					const next: string[] = [
-						...new Set<string>(body.roles),
-					].filter((r) => r !== guild.id);
-					const changed = [
-						...next.filter((r) => !m.roles.includes(r)),
-						...m.roles.filter((r) => !next.includes(r)),
-					];
-					for (const rid of changed) {
-						const role = guild.roles.find((r) => r.id === rid);
-						if (!role)
-							throw new DiscordError(
-								400,
-								50035,
-								"Invalid Form Body",
-							);
-						if (
-							role.position >=
-							guild.highestRolePosition(this.botUser.id)
-						)
-							throw new DiscordError(
-								403,
-								50013,
-								"Missing Permissions",
-							);
-					}
-					m.roles = next;
-				}
-				if (body.nick !== undefined) m.nick = body.nick ?? undefined;
-				this.dispatchSoon("GUILD_MEMBER_UPDATE", {
-					guild_id: guild.id,
-					...memberToApi(m),
-				});
-				return { status: 200, body: memberToApi(m) };
-			},
-		);
-
 		// test commands: start a thread without a message (public thread, type 11)
 		this.route(
 			"POST",
@@ -2807,7 +2795,7 @@ export class FakeDiscord extends EventEmitter {
 				if (
 					!(
 						guild.permissionsFor(this.botUser.id) &
-						P.ManageEmojisAndStickers
+						P.ManageGuildExpressions
 					)
 				)
 					throw new DiscordError(403, 50013, "Missing Permissions");

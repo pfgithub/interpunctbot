@@ -305,9 +305,9 @@ describe("games on the wire", () => {
 		const s = setup();
 		const mark = t.discord.mark();
 		const spooky = await text(s.general, s.alice, "ip!spooky");
-		await click(spooky, s.bob, buttons(rowsOf(spooky))[0].custom_id!);
+		await click(spooky, s.bob, buttons(rowsOf(spooky))[0]!.custom_id!);
 		const help2 = await text(s.general, s.alice, "ip!help2");
-		await click(help2, s.bob, buttons(rowsOf(help2))[0].custom_id!);
+		await click(help2, s.bob, buttons(rowsOf(help2))[0]!.custom_id!);
 		const plain = t.discord.userSends(s.general, s.alice, "a message");
 		const safe = await click(plain, s.bob, "#0#TESTSAFEMODE|error");
 		expect(safe.type).toBe(7);
@@ -331,7 +331,7 @@ describe("games on the wire", () => {
 		const msg = t.discord.existingMessage(s.general, t.discord.botUser, "");
 		msg.components = first.data.components;
 		await t.bot.restart();
-		const r = await click(msg, s.bob, buttons(rowsOf(msg))[0].custom_id!);
+		const r = await click(msg, s.bob, buttons(rowsOf(msg))[0]!.custom_id!);
 		expect(r.type).toBe(7);
 		// rock paper scissors under libfancy kept its state in memory
 		const old = await click(

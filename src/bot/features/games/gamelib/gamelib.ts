@@ -44,7 +44,7 @@ export function boardSet<T>(
 	y: number,
 	tile: T,
 ): void {
-	board.tiles[y][x] = tile;
+	board.tiles[y]![x] = tile; // callers set a square of the board
 }
 export function boardMap<T>(
 	board: Board<T>,
@@ -76,7 +76,7 @@ export function boardMegarender<T>(
 			const drawn = draw(tile, x, y);
 			drawn.forEach((line, i) => {
 				const ty = i;
-				rly[ty].push(line);
+				rly[ty]!.push(line); // draw returns h lines
 			});
 		});
 	});
@@ -115,7 +115,7 @@ export function boardSearch<T>(
 		const result =
 			cx >= board.w || cx < 0 || cy >= board.h || cy < 0
 				? "previous" // search will now automatically return prev when off board
-				: cb(board.tiles[cy][cx], cx, cy);
+				: cb(board.tiles[cy]![cx]!, cx, cy); // inside, checked above
 		if (result === "previous")
 			if (i === 0) return undefined;
 			else return { x, y, distance: i };
@@ -139,7 +139,7 @@ export function newBoard<TileData>(
 	for (let y = 0; y < h; y++) {
 		tiles[y] = [];
 		for (let x = 0; x < w; x++) {
-			tiles[y][x] = fill(x, y);
+			tiles[y]![x] = fill(x, y); // the row was just made
 		}
 	}
 	return { tiles, w, h };

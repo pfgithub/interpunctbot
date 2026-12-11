@@ -105,8 +105,8 @@ describe("channel management", () => {
 			);
 			expect(bulk).toHaveLength(1);
 			// the 4 newest are: command, three, pinned, two → pinned is skipped
-			expect(bulk[0].body.messages).toHaveLength(3);
-			expect(bulk[0].body.messages).toEqual(
+			expect(bulk[0]!.body.messages).toHaveLength(3);
+			expect(bulk[0]!.body.messages).toEqual(
 				expect.arrayContaining([m3.id, m2.id]),
 			);
 			expect(m1.deleted).toBe(false);
@@ -192,7 +192,7 @@ describe("channel management", () => {
 				t.discord.callsSince(
 					start,
 					(c) => c.route === "PATCH /channels/:channel_id",
-				)[0].body.rate_limit_per_user,
+				)[0]!.body.rate_limit_per_user,
 			).toBe(2700);
 		});
 
@@ -546,8 +546,8 @@ describe("channel management", () => {
 				start,
 				(c) => c.route === DELETE_MSG || c.route === BULK_DELETE,
 			);
-			expect(deletes[0].route).toBe(BULK_DELETE);
-			expect(deletes[0].body.messages).toContain(recent.id);
+			expect(deletes[0]!.route).toBe(BULK_DELETE);
+			expect(deletes[0]!.body.messages).toContain(recent.id);
 			expect(
 				deletes
 					.slice(1, 3)
@@ -662,7 +662,7 @@ describe("channel management", () => {
 				(c) => c.route === BULK_DELETE,
 			);
 			expect(bulk.map((c) => c.body.messages.sort())).toEqual([
-				[msgs[1].id, msgs[2].id].sort(),
+				[msgs[1]!.id, msgs[2]!.id].sort(),
 			]);
 			expect(
 				t.discord

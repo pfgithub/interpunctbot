@@ -59,8 +59,12 @@ describe("routes", () => {
 			["PATCH", "/applications/@me"],
 			["GET", "/channels/1/messages/2/../../.."],
 			["DELETE", "/guilds/1/members/2"],
+			// roles are given one at a time (PUT/DELETE .../roles/:role)
+			["PATCH", "/guilds/1/members/2"],
+			// the edge reads it itself; bot processes get shards from the edge's hello
+			["GET", "/gateway/bot"],
 			["POST", "/channels/1/invites"],
-		])
+		] as [string, string][])
 			expect(p.match(method, path), `${method} ${path}`).toBeUndefined();
 	});
 	it("has no duplicate routes", () => {

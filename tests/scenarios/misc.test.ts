@@ -67,7 +67,7 @@ describe("misc commands", () => {
 			for (const m of readFileSync(join("src", f), "utf8").matchAll(
 				/(?:\.docs|docsError|docsUsage)\(\s*(?:ctx,\s*)?"([^"]+)"/g,
 			))
-				paths.add(m[1]);
+				paths.add(m[1]!);
 		}
 		expect(paths.size).toBeGreaterThan(5);
 		const s = setup();
@@ -250,7 +250,7 @@ describe("misc commands", () => {
 
 		it("crash / warn / eval (the eval is fake)", async () => {
 			const s = setup();
-			const [crash] = await run(s.general, s.member, "ip!crash");
+			const crash = (await run(s.general, s.member, "ip!crash"))[0]!;
 			expect(crash.replace(/`\w+`/g, "`CODE`")).toMatchInlineSnapshot(`
 				"<@<user:member>>, <:error:<id>> An internal error occured while running this command.
 				For help, ask on the support server with your error code \`CODE\`

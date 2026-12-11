@@ -86,6 +86,15 @@ const notFound = (kind: string) =>
 
 const ID_FIRST = /^[\S\s]*?([0-9]{14,})[^\s]*\s*([\S\s]*)$/;
 const WORD = /^([\S]+)\s*([\S\s]*)/m;
+/** A two-group pattern's match (ID_FIRST, WORD and others) as [first, rest]. */
+function firstAndRest(
+	pattern: RegExp,
+	text: string,
+): [string, string] | undefined {
+	const match = pattern.exec(text);
+	// neither group is optional, so a match sets both
+	return match ? [match[1]!, match[2]!] : undefined;
+}
 const THREAD_TYPES: readonly number[] = [
 	d.ChannelType.AnnouncementThread,
 	d.ChannelType.PublicThread,
@@ -127,8 +136,8 @@ function channel(opts: {
 			return { id: c.id, type: c.type, name: c.name ?? undefined };
 		},
 		fromText(text, scope) {
-			const match = ID_FIRST.exec(text);
-			const c = match && scope.guilds.channel(match[1]);
+			const match = firstAndRest(ID_FIRST, text);
+			const c = match && scope.guilds.channel(match[0]);
 			if (!c || c.guildId !== scope.guildId) return notFound("channel");
 			if (THREAD_TYPES.includes(c.type))
 				return new ArgError(
@@ -138,7 +147,7 @@ function channel(opts: {
 			if (!allowed(c.type)) return wrongType;
 			return {
 				value: { id: c.id, type: c.type, name: c.name },
-				rest: match[2],
+				rest: match[1],
 			};
 		},
 	};
@@ -256,7 +265,8 @@ function role(opts: { description: string; fuzzy?: true }): Arg<RoleArg> {
 				scope,
 				!!opts.fuzzy,
 			);
-			if (found.length === 1) return { value: found[0], rest: "" };
+			const [only] = found;
+			if (only && found.length === 1) return { value: only, rest: "" };
 			if (found.length === 0 || scope.guildId === undefined)
 				return notFound("role");
 			const guildId = scope.guildId;
@@ -360,9 +370,9 @@ function user(opts: { description: string }): Arg<UserArg> {
 			return typeof id === "string" ? { id } : notFound("user");
 		},
 		fromText(text) {
-			const match = ID_FIRST.exec(text);
+			const match = firstAndRest(ID_FIRST, text);
 			return match
-				? { value: { id: match[1] }, rest: match[2] }
+				? { value: { id: match[0] }, rest: match[1] }
 				: notFound("user");
 		},
 	};
@@ -396,9 +406,9 @@ function word(opts: {
 		autocomplete: opts.autocomplete,
 		fromSlash: (value) => slashString(value) ?? notFound("word"),
 		fromText(text) {
-			const match = WORD.exec(text);
+			const match = firstAndRest(WORD, text);
 			return match
-				? { value: match[1], rest: match[2] }
+				? { value: match[0], rest: match[1] }
 				: notFound("word");
 		},
 	};
@@ -421,14 +431,14 @@ function backtick(opts: { description: string }): Arg<string> {
 		},
 		fromText(text) {
 			if (!text.trim()) return notFound("backtick");
-			const quoted = /^`(.+?)`(.+)$/.exec(text);
+			const quoted = firstAndRest(/^`(.+?)`(.+)$/, text);
 			if (!quoted) {
-				const match = WORD.exec(text);
+				const match = firstAndRest(WORD, text);
 				return match
-					? { value: match[1], rest: match[2] }
+					? { value: match[0], rest: match[1] }
 					: notFound("backtick");
 			}
-			const [, inside, rest] = quoted;
+			const [inside, rest] = quoted;
 			if (escapeLikeOldRouter(inside) !== inside)
 				return new ArgError(
 					"/arg/backtick/unsafe",
@@ -497,10 +507,10 @@ function oneOf<T extends string>(opts: {
 					? { value: v, rest: typed.slice(v.length).trim() }
 					: expected();
 			}
-			const match = WORD.exec(text);
+			const match = firstAndRest(WORD, text);
 			if (!match) return expected();
-			const v = find(match[1]);
-			return v ? { value: v, rest: match[2] } : expected(match[1]);
+			const v = find(match[0]);
+			return v ? { value: v, rest: match[1] } : expected(match[0]);
 		},
 	};
 }
@@ -588,16 +598,17 @@ function tagged<K extends { [tag: string]: Arg<unknown> }>(opts: {
  */
 function emoji(opts: { description: string }): Arg<EmojiArg> {
 	const parse = (text: string, scope: ArgScope) => {
-		const match = /^[\S\s]*?([0-9]{14,})[^\s]*?(?:\s+|$)([\S\s]*)$/.exec(
+		const match = firstAndRest(
+			/^[\S\s]*?([0-9]{14,})[^\s]*?(?:\s+|$)([\S\s]*)$/,
 			text,
 		);
 		if (
 			!match ||
 			scope.guildId === undefined ||
-			!scope.guilds.hasEmoji(scope.guildId, match[1])
+			!scope.guilds.hasEmoji(scope.guildId, match[0])
 		)
 			return notFound("emoji");
-		return { value: { id: match[1] }, rest: match[2] };
+		return { value: { id: match[0] }, rest: match[1] };
 	};
 	return {
 		kind: "emoji",
@@ -632,9 +643,9 @@ function number(opts: { description: string; integer?: true }): Arg<number> {
 		fromSlash: (value) =>
 			typeof value?.value === "number" ? value.value : notFound("number"),
 		fromText(text) {
-			const match = WORD.exec(text);
-			if (!match || Number.isNaN(+match[1])) return notFound("number");
-			return { value: +match[1], rest: match[2] };
+			const match = firstAndRest(WORD, text);
+			if (!match || Number.isNaN(+match[0])) return notFound("number");
+			return { value: +match[0], rest: match[1] };
 		},
 	};
 }
@@ -793,9 +804,15 @@ function messageLink(opts: {
 	description: string;
 }): Arg<FetchedMessage, { channelId: string; messageId: string }> {
 	const parse = (link: string, scope: ArgScope) => {
-		const ids = link.match(MESSAGE_LINK_IDS);
-		if (!ids || ids.length !== 3) return notFound("message");
-		const [guildId, channelId, messageId] = ids;
+		const [guildId, channelId, messageId, extra] =
+			link.match(MESSAGE_LINK_IDS) ?? [];
+		if (
+			guildId === undefined ||
+			channelId === undefined ||
+			messageId === undefined ||
+			extra !== undefined
+		)
+			return notFound("message");
 		if (scope.guildId === undefined || scope.guildId !== guildId)
 			return new ArgError(
 				"/arg/message/different-server",
@@ -816,10 +833,10 @@ function messageLink(opts: {
 		fromSlash: (value, _resolved, scope) =>
 			parse(slashString(value) ?? "", scope),
 		fromText(text, scope) {
-			const match = WORD.exec(text.trim());
+			const match = firstAndRest(WORD, text.trim());
 			if (!match) return notFound("message");
-			const p = parse(match[1], scope);
-			return p instanceof ArgError ? p : { value: p, rest: match[2] };
+			const p = parse(match[0], scope);
+			return p instanceof ArgError ? p : { value: p, rest: match[1] };
 		},
 		async resolve({ channelId, messageId }, ctx) {
 			return (

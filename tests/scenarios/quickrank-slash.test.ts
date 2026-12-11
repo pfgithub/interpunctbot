@@ -175,7 +175,7 @@ describe("/rank and /quickrank", () => {
 		const put = t.discord.callsSince(start, (c) => c.route === PUT_ROLE);
 		expect(put).toHaveLength(1);
 		expect(
-			t.discord.redact(String(put[0].auditLogReason)),
+			t.discord.redact(String(put[0]!.auditLogReason)),
 		).toMatchInlineSnapshot(`"Given by <@<user:owner>> (owner)"`);
 		expect(s.guild.members.get(s.member.id)!.roles).toEqual([s.sub10.id]);
 	});

@@ -312,14 +312,14 @@ describe("what the framework sends", () => {
 		const latest = () =>
 			customIds(log.filter((e) => customIds(e).length).at(-1));
 		for (let n = 0; n < customIds(created).length; n++) {
-			const id = latest()[n];
+			const id = latest()[n]!;
 			await interact("press " + id, click(id));
 		}
 		const rename = latest().find((id) => id.endsWith("|r"))!;
 		await interact("rename", click(rename));
 		const modalId = (log.at(-1) as Resp).respond!.data!.custom_id as string;
 		await interact("submit rename", submit(modalId, ["Renamed"], true));
-		await interact("stale press", click(customIds(created)[0]));
+		await interact("stale press", click(customIds(created)[0]!));
 		await interact("gone", click("E|FWCOUNT|zzz|0|a"));
 		await interact("old kind", click("E|NOPE|1|0|a"));
 		await interact("bad message", click("E|FWCOUNT|1|0|q"));

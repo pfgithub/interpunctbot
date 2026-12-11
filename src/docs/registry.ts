@@ -28,7 +28,7 @@ export type HelpData = {
 	};
 };
 /** {Perm|runner|…}: what the person using the command needs (src/docs/slashforms.ts words them) */
-type RunnerPermission =
+export type RunnerPermission =
 	| "manage_channels"
 	| "manage_bot"
 	| "manage_emoji"
@@ -103,14 +103,16 @@ setTimeout(() => {
 		const out = arg && !arg.startsWith("-") ? arg : "website";
 		import("./sitegen")
 			.then((m) => m.generateSite(out))
-			.catch((e) => {
+			.catch((e: unknown) => {
 				log.error("docs generation failed", { err: e });
 				process.exit(1);
 			})
 			.then(() => {
 				process.exit(0);
 			})
-			.catch((e) => log.error("docs generation failed", { err: e }));
+			.catch((e: unknown) =>
+				log.error("docs generation failed", { err: e }),
+			);
 	}
 }, 0);
 
@@ -182,7 +184,7 @@ export function addHelpDocsPage(
 				)
 				.join("\n{Nothing}\n"),
 		summaries: {
-			title: docsPath.substr(docsPath.lastIndexOf("/") + 1),
+			title: docsPath.slice(docsPath.lastIndexOf("/") + 1),
 			usage: "{Command|" + help.usage + "|" + docsPath + "}",
 			description: help.description,
 		},
@@ -198,7 +200,7 @@ export function addErrorDocsPage(docsPath: string, error: ErrorData): void {
 			error.mainPath +
 			"}",
 		summaries: {
-			title: docsPath.substr(docsPath.lastIndexOf("/") + 1),
+			title: docsPath.slice(docsPath.lastIndexOf("/") + 1),
 			usage: "no usage **error**?¿",
 			description:
 				error.overview.trim() +

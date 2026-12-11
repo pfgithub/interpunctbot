@@ -7,6 +7,7 @@ import type { ArgError } from "./args";
 import type { Ctx, DocsLookup } from "./context";
 import { raw } from "./message";
 import { fail, type Response } from "./response";
+import type { HelpData, RunnerPermission } from "../../docs/registry";
 
 /** The command's help page; undefined if it has none. */
 export function docsPath(cmd: Command): string | undefined {
@@ -14,41 +15,12 @@ export function docsPath(cmd: Command): string | undefined {
 	return cmd.docs.path ?? "/help/" + cmd.name.replace(/ /g, "/");
 }
 
-/** src/docs/registry.ts HelpData: what a command's docs page and website entry are made from. */
-type HelpData = {
-	usage: string;
-	description: string;
-	extendedDescription?: string;
-	examples: ({ in: string; out: string } | { custom: string })[];
-	hidden?: boolean;
-	noExamples?: string;
-	perms: {
-		fun?: boolean;
-		raw_message?: boolean;
-		runner: (
-			| "manage_channels"
-			| "manage_bot"
-			| "manage_emoji"
-			| "manage_messages_thischannel"
-			| "ban_members"
-			| "dm_only"
-			| "bot_owner"
-		)[];
-		bot: readonly (
-			| "manage_channels"
-			| "manage_emoji"
-			| "manage_messages"
-			| "ban_members"
-		)[];
-	};
-};
-
 /** The HelpData for this command (its docs page lists the permissions). */
 export function helpData(cmd: Command): HelpData {
 	if ("page" in cmd.docs) throw new Error(cmd.name + " has no help page");
 	// the docs page describes the text command, if there is one
 	const req = cmd.textNames.length ? cmd.textRequires : cmd.requires;
-	const runner: HelpData["perms"]["runner"] = [];
+	const runner: RunnerPermission[] = [];
 	for (const p of req.runner ?? []) {
 		// HelpData has no guild-wide Manage Messages; nothing shows these permissions
 		if (p === "manage_messages") continue;

@@ -125,7 +125,7 @@ describe("reaction games", () => {
 					.callsSince(mark, (c) => c.method === "DELETE")
 					.map((c) =>
 						t.discord.redact(
-							`${decodeURIComponent(c.params.emoji)} ${c.params.user_id}`,
+							`${decodeURIComponent(c.params.emoji!)} ${c.params.user_id}`,
 						),
 					)
 					.sort(),

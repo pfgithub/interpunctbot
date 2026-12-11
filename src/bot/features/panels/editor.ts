@@ -877,7 +877,8 @@ function editedButton(
 	state: EditorState,
 	at: { btn_row: number; btn_col: number },
 ): PanelButton {
-	return state.rows[at.btn_row][at.btn_col];
+	// edit_mode only points at an existing button: removing one leaves that mode
+	return state.rows[at.btn_row]![at.btn_col]!;
 }
 
 const ACTIONS = [
@@ -1030,7 +1031,8 @@ function editButton(
 					return { state };
 				}),
 				btn("🗑 Delete", "deny", "DELETE", () => {
-					const row = state.rows[at.btn_row];
+					// edit_mode only points at an existing button
+					const row = state.rows[at.btn_row]!;
 					row.splice(at.btn_col, 1);
 					if (row.length === 0) state.rows.splice(at.btn_row, 1);
 					state.edit_mode = { kind: "root" };

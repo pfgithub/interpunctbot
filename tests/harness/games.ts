@@ -16,9 +16,9 @@ export async function savedGame(bot: BotProcess, rows: Rows): Promise<any> {
 		.map((c) => {
 			const id = c.custom_id ?? "";
 			const old = /GAME\|(\w+)\|\w+\|(\d+)\|/.exec(id);
-			if (old) return { id: old[1], stage: old[2] };
+			if (old) return { id: old[1]!, stage: old[2]! };
 			const el = /#E\|\w+\|(\w+)\|(\d+)\|/.exec(id);
-			return el && { id: el[1], stage: el[2] };
+			return el && { id: el[1]!, stage: el[2]! };
 		})
 		.find((m) => m);
 	if (!key) throw new Error("no game buttons in the response");
@@ -31,6 +31,7 @@ export async function savedGame(bot: BotProcess, rows: Rows): Promise<any> {
 				stage: number | string;
 				state: string;
 			}>("select kind, stage, state from elements where id = ?", [id]);
+			if (!row) throw new Error(`no elements row for game ${key.id}`);
 			expect(Number(row.stage)).toBe(stage);
 			return {
 				kind: row.kind,

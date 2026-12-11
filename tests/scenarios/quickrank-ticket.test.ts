@@ -111,7 +111,7 @@ describe("quickrank: the Rank button on ticket headers", () => {
 			"ticket-" + s.member.id,
 		)!;
 		await t.discord.waitForBotMessage(channel, { after: start });
-		return { channel, header: t.discord.botMessagesIn(channel)[0] };
+		return { channel, header: t.discord.botMessagesIn(channel)[0]! };
 	}
 
 	const buttonsOf = (m: FakeMessage) =>

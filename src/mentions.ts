@@ -35,9 +35,10 @@ export function mentionsIn(
 		parse: /@(everyone|here)/.test(template) ? ["everyone"] : [],
 		users: uniq([
 			...extraUsers,
-			...[...template.matchAll(/<@!?(\d+)>/g)].map((m) => m[1]),
+			...[...template.matchAll(/<@!?(\d+)>/g)].map((m) => m[1]!),
 		]),
-		roles: uniq([...template.matchAll(/<@&(\d+)>/g)].map((m) => m[1])),
+		// each pattern's group isn't optional, so it's set in every match
+		roles: uniq([...template.matchAll(/<@&(\d+)>/g)].map((m) => m[1]!)),
 	};
 }
 
