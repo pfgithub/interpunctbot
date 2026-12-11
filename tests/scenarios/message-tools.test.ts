@@ -646,6 +646,44 @@ describe("message tools & info commands", () => {
 		});
 	});
 
+	it("the message tools in DMs", async () => {
+		const s = setup();
+		t.discord.deliverGuild(s.guild);
+		const msg = t.discord.userSends(s.general, s.owner, "hi");
+		const dm = t.discord.dmChannelFor(s.owner);
+		const replies: string[] = [];
+		for (const cmd of [
+			"ip!sendmsg",
+			`ip!editmsg ${linkTo(s.guild, msg)}`,
+			`ip!updatemsg ${linkTo(s.guild, msg)}`,
+			`ip!viewmsgsource ${linkTo(s.guild, msg)}`,
+		])
+			replies.push(...(await run(dm, s.owner, cmd)));
+		expect(replies).toMatchInlineSnapshot(`
+			[
+			  "<@<user:owner>>, <:error:<id>> This command cannot be used in a PM",
+			  "<@<user:owner>>, <:error:<id>> Usage: \`editmsg <message link>\`
+			The message you linked is on a different server. Please link a message from this server.
+
+			More info\\: - Message Arg: \`help /arg/message\` — Using Message Links in Commands
+			> Command Help: <https://interpunct.info/help/editmsg>
+			> Error Details: <https://interpunct.info/arg/message/different-server>",
+			  "<@<user:owner>>, <:error:<id>> Usage: \`updatemsg <message link>\`
+			The message you linked is on a different server. Please link a message from this server.
+
+			More info\\: - Message Arg: \`help /arg/message\` — Using Message Links in Commands
+			> Command Help: <https://interpunct.info/help/updatemsg>
+			> Error Details: <https://interpunct.info/arg/message/different-server>",
+			  "<@<user:owner>>, <:error:<id>> Usage: \`viewmsgsource <message link>\`
+			The message you linked is on a different server. Please link a message from this server.
+
+			More info\\: - Message Arg: \`help /arg/message\` — Using Message Links in Commands
+			> Command Help: <https://interpunct.info/help/viewmsgsource>
+			> Error Details: <https://interpunct.info/arg/message/different-server>",
+			]
+		`);
+	});
+
 	describe("/msgs send | edit | source", () => {
 		const sub = (name: string, options: unknown[] = []) => [
 			{ type: 1, name, options },
