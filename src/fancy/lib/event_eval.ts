@@ -17,7 +17,7 @@ export type EventContent =
 			// a framework feature's timed event (src/bot/framework/timers.ts)
 			kind: "feature";
 			event: string;
-			/** for_guild, which SQLite reads back as a number that can't hold a snowflake */
+			/** the guild, also in for_guild (rows from before for_guild was text need this one) */
 			guild: string;
 			data: unknown;
 	  }
