@@ -11,3 +11,14 @@ export const stripMentions = (msg: string): string => {
 		msg = next;
 	}
 };
+
+/** "a", "a and b", "a, b, and c" (`joiner` "or": "a, b, or c"). */
+export function humanList(
+	items: readonly string[],
+	joiner: "and" | "or",
+): string {
+	if (items.length <= 2) return items.join(` ${joiner} `);
+	return items
+		.map((a, i) => (i === items.length - 1 ? joiner + " " : "") + a)
+		.join(", ");
+}

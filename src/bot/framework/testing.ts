@@ -9,6 +9,7 @@ import type {
 	GuildSettings,
 	NewChannel,
 	Surface,
+	TextCommandMessage,
 } from "./context";
 import type { ElementStore } from "./elements";
 import type { View } from "./view";
@@ -58,6 +59,9 @@ export function testCtx(
 		/** default: no pages */
 		docs?: DocsLookup;
 		now?: number;
+		textMessage?: TextCommandMessage;
+		/** what `discord.messages` answers, newest first */
+		messages?: { id: string; pinned: boolean }[];
 	} = {},
 ): TestCtx {
 	const settings: GuildSettings = {
@@ -99,8 +103,15 @@ export function testCtx(
 			async typing(channelId) {
 				typing.push(channelId);
 			},
+			async messages(channelId, limit) {
+				calls.push(["messages", channelId, limit]);
+				return (opts.messages ?? []).slice(0, limit);
+			},
 			async deleteMessages(channelId, messageIds) {
 				calls.push(["deleteMessages", channelId, [...messageIds]]);
+			},
+			async setSlowmode(channelId, seconds, reason) {
+				calls.push(["setSlowmode", channelId, seconds, reason]);
 			},
 			async createChannel(inGuild, channel) {
 				createdChannels.push({ guildId: inGuild, channel });
@@ -117,6 +128,7 @@ export function testCtx(
 					throw new Error("testCtx: pass `elements` to use elements");
 				},
 			}),
+		textMessage: opts.textMessage,
 		async schedule(event, payload, o) {
 			if (guildId == null) throw new Error("schedule: not in a guild");
 			scheduled.push({ kind: event.kind, payload, ...o });

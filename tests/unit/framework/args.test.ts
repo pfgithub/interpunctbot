@@ -192,6 +192,37 @@ describe("text arguments", () => {
 		expect(opt.option().required).toBe(false);
 	});
 
+	it("number: any number as the old router read it; an integer or number option", () => {
+		const n = arg.number({ description: "how many", integer: true });
+		expect(text(n, "1.5 x")).toEqual({ value: 1.5, rest: "x" });
+		expect(text(n, "-3")).toEqual({ value: -3, rest: "" });
+		expect(text(n, "1e2")).toEqual({ value: 100, rest: "" });
+		expect(page(text(n, "many"))).toBe("/arg/number/not-found");
+		expect(page(text(n, ""))).toBe("/arg/number/not-found");
+		expect(n.option()).toEqual({
+			type: 4,
+			description: "how many",
+			required: true,
+		});
+		expect(arg.number({ description: "" }).option().type).toBe(10);
+		expect(
+			n.fromSlash({ type: 4, name: "n", value: 7 }, undefined, scope),
+		).toBe(7);
+		expect(page(n.fromSlash(undefined, undefined, scope))).toBe(
+			"/arg/number/not-found",
+		);
+	});
+
+	it("duration: autocomplete: false registers the option without suggestions", () => {
+		const quiet = arg.duration({ description: "d", autocomplete: false });
+		expect(quiet.option()).toMatchObject({ autocomplete: false });
+		expect(quiet.autocomplete).toBeUndefined();
+		expect(text(quiet, "5s rest")).toEqual({ value: 5000, rest: "rest" });
+		expect(arg.duration({ description: "d" }).option()).toMatchObject({
+			autocomplete: true,
+		});
+	});
+
 	it("refine: parses the inner argument's value further, on both surfaces", () => {
 		const leadingNumber = arg.refine(arg.word({ description: "" }), {
 			parse: (w) => (/^[0-9]+/.exec(w) ? parseInt(w, 10) : undefined),

@@ -369,8 +369,42 @@ function oneOf<T extends string>(opts: {
 	};
 }
 
-/** A duration in milliseconds ("1h 30min"); suggests completions on slash. */
-function duration(opts: { description: string }): Arg<number> {
+/**
+ * A number, read from text as the old router read it (`+word`: "1.5", "-3" and "1e2" are
+ * numbers). `integer`: the slash option takes whole numbers only; the text form still
+ * reads any number, so the command can say what's wrong with it.
+ */
+function number(opts: { description: string; integer?: true }): Arg<number> {
+	return {
+		kind: "number",
+		description: opts.description,
+		inGuild: false,
+		option: () => ({
+			type: opts.integer
+				? d.ApplicationCommandOptionType.Integer
+				: d.ApplicationCommandOptionType.Number,
+			description: opts.description,
+			required: true,
+		}),
+		fromSlash: (value) =>
+			typeof value?.value === "number" ? value.value : notFound("number"),
+		fromText(text) {
+			const match = WORD.exec(text);
+			if (!match || Number.isNaN(+match[1])) return notFound("number");
+			return { value: +match[1], rest: match[2] };
+		},
+	};
+}
+
+/**
+ * A duration in milliseconds ("1h 30min"); suggests completions on slash unless
+ * `autocomplete: false` (a slash option registered without them).
+ */
+function duration(opts: {
+	description: string;
+	autocomplete?: false;
+}): Arg<number> {
+	const suggest = opts.autocomplete !== false;
 	return {
 		kind: "duration",
 		description: opts.description,
@@ -379,7 +413,7 @@ function duration(opts: { description: string }): Arg<number> {
 			type: d.ApplicationCommandOptionType.String,
 			description: opts.description,
 			required: true,
-			autocomplete: true,
+			autocomplete: suggest,
 		}),
 		fromSlash(value) {
 			const r = durationFromSlash(slashString(value) ?? "");
@@ -397,11 +431,13 @@ function duration(opts: { description: string }): Arg<number> {
 				return new ArgError("/arg/duration/" + r.error, r.error);
 			return { value: r.ms, rest: r.rest };
 		},
-		autocomplete: (typed) =>
-			durationFromSlash(typed).suggestions.map((s) => ({
-				name: s,
-				value: s,
-			})),
+		autocomplete: suggest
+			? (typed) =>
+					durationFromSlash(typed).suggestions.map((s) => ({
+						name: s,
+						value: s,
+					}))
+			: undefined,
 	};
 }
 
@@ -485,6 +521,7 @@ export const arg = {
 	word,
 	words,
 	oneOf,
+	number,
 	duration,
 	optional,
 	refine,

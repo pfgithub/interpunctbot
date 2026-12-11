@@ -90,6 +90,12 @@ function textMessageOf(raw: d.GatewayMessageCreateDispatchData): TextMessage {
 		guildId: raw.guild_id,
 		authorId: raw.author.id,
 		roles: raw.member?.roles ?? [],
+		content: raw.content,
+		attachments: raw.attachments.map((a) => ({
+			url: a.url,
+			filename: a.filename,
+			contentType: a.content_type,
+		})),
 		shouldAlert: () => {
 			const latest = newest.get(raw.channel_id);
 			return (
