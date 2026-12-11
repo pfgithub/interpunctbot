@@ -172,6 +172,23 @@ export async function newEditor(
 	};
 }
 
+/** The editor with the saved panel `name` of `owner` (the server, or the ctx's user) open. */
+export function openedEditor(
+	ctx: Ctx,
+	initiator: string,
+	owner: string,
+	name: string,
+	found: { panel: SavedPanel; lastUpdated: number },
+): EditorState {
+	return {
+		...found.panel,
+		initiator,
+		last_saved: found.lastUpdated,
+		last_saved_as: { to: owner === ctx.user.id ? "user" : "guild", name },
+		edit_mode: { kind: "home" },
+	};
+}
+
 /** The saved panels a member may open: the server's (if they manage the bot) and their own. */
 async function listScreen(
 	ctx: Ctx,
@@ -479,16 +496,13 @@ function saveScreen(
 			const owner = ownerId(ctx);
 			const found = await loadPanel(owner, name);
 			if (!found) return err("not found? name:[" + name + "]");
-			const opened: EditorState = {
-				...found.panel,
-				initiator: state.initiator,
-				last_saved: found.lastUpdated,
-				last_saved_as: {
-					to: owner === ctx.user.id ? "user" : "guild",
-					name,
-				},
-				edit_mode: { kind: "home" },
-			};
+			const opened = openedEditor(
+				ctx,
+				state.initiator,
+				owner,
+				name,
+				found,
+			);
 			if (mode === "load") return { state: opened };
 			const shown = panelMessage(ctx, savedPanel(opened), "send");
 			return "error" in shown

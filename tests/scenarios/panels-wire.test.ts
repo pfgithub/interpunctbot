@@ -492,22 +492,66 @@ describe("panels on the wire", () => {
 			expect(wire(mark)).toMatchSnapshot();
 		});
 
-		it("KNOWN BUG: editpanel and sendpanel ignore the panel name", async () => {
+		it("editpanel and sendpanel with a panel name open or send it", async () => {
 			const s = setup();
-			await t.bot.query(
-				"insert into panels (owner_id, name, created_by, last_updated, data) values (?, ?, ?, ?, ?)",
-				[
-					s.guild.id,
-					"roles",
-					s.owner.id,
-					1,
-					JSON.stringify({ content: "Pick", rows: [] }),
-				],
-			);
+			const save = (
+				owner: string,
+				name: string,
+				content: string,
+				withRole = true,
+			) =>
+				t.bot.query(
+					"insert into panels (owner_id, name, created_by, last_updated, data) values (?, ?, ?, ?, ?)",
+					[
+						owner,
+						name,
+						s.owner.id,
+						1,
+						JSON.stringify({
+							content,
+							rows: withRole
+								? [
+										[
+											{
+												color: "accept",
+												label: "Get Cool",
+												action: {
+													kind: "role",
+													role_id: s.cool.id,
+													role_name: "cool",
+												},
+											},
+										],
+									]
+								: [],
+						}),
+					],
+				);
+			await save(s.guild.id, "roles", "Server roles");
+			await save(s.mod.id, "roles", "Mod's own");
+			await save(s.alice.id, "mine", "Alice's own", false);
+			await save(s.alice.id, "role", "Alice's role panel");
 			const mark = t.discord.mark();
 			await text(s.general, s.owner, "ip!sendpanel roles");
-			await text(s.general, s.owner, "ip!editpanel roles");
+			const ed = await text(s.general, s.owner, "ip!editpanel roles");
+			await press(ed, s.owner, "SAVE");
 			await text(s.general, s.owner, "ip!sendpanel nothing");
+			// the server's panel comes first for those who manage the bot
+			await text(s.general, s.mod, "ip!sendpanel roles");
+			// others find only their own
+			await text(s.general, s.alice, "ip!sendpanel mine");
+			await text(s.general, s.alice, "ip!editpanel roles");
+			// someone who can't give the role
+			await text(s.general, s.alice, "ip!sendpanel role");
+			const ix = t.discord.slashCommand(s.general, s.owner, "panel", [
+				{
+					type: 1,
+					name: "send",
+					options: [{ type: 3, name: "name", value: "roles" }],
+				},
+			]);
+			await t.discord.waitForInteractionResponse(ix);
+			await settle();
 			expect(wire(mark)).toMatchSnapshot();
 		});
 
