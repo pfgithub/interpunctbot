@@ -135,12 +135,12 @@ Owner decision: it is the command library's job that a clickable button keeps wo
 
 ### Stage D
 
-| id  | task                                                                                                                                                                                                                                    | status                                     |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| D1  | Delete the old router, libfancy v1, the DG parsers, `SlashCommandManager.ts`'s bridge                                                                                                                                                   | merged (review BETTER after a must-fix)    |
-| D2  | Drop discord.js's `Client` and caches                                                                                                                                                                                                   | merged (review: BETTER; 1 must-fix fixed)  |
-| D3  | Strict lint rules and `noUncheckedIndexedAccess`, folder by folder                                                                                                                                                                      | running (session_01UbiTY3wEiKf1YkAxyCe3qx) |
-| D4  | Final review of the whole repository, every file including project files (R1's audit list as the checklist); root `index.ts`/`bot.ts`/`messages.ts`/`words.json` moved under `src/`; modernization plan, README and `CLAUDE.md` updated | todo                                       |
+| id  | task                                                                                                                                                                                                                                    | status                                    |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| D1  | Delete the old router, libfancy v1, the DG parsers, `SlashCommandManager.ts`'s bridge                                                                                                                                                   | merged (review BETTER after a must-fix)   |
+| D2  | Drop discord.js's `Client` and caches                                                                                                                                                                                                   | merged (review: BETTER; 1 must-fix fixed) |
+| D3  | Strict lint rules and `noUncheckedIndexedAccess`, folder by folder                                                                                                                                                                      | in review (head 3a8edfb8)                 |
+| D4  | Final review of the whole repository, every file including project files (R1's audit list as the checklist); root `index.ts`/`bot.ts`/`messages.ts`/`words.json` moved under `src/`; modernization plan, README and `CLAUDE.md` updated | todo                                      |
 
 ### Demo site (prep for the owner's UX run)
 
