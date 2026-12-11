@@ -40,7 +40,7 @@ buildNpmPackage {
 
   nodejs = nodejs_24;
   # Update after package-lock.json changes: set to lib.fakeHash, build, copy the hash from the error.
-  npmDepsHash = "sha256-KjwdqnuRpD+Cu98OAMc0At3YBs/QadYtXb8vcyx6XOU=";
+  npmDepsHash = "sha256-OgOoQ94cOJIAjnT43BCauPl7VUCARRaoabmeknK1HZ8=";
 
   # node-gyp needs python; better-sqlite3 is compiled from source (see postBuild)
   nativeBuildInputs = [ python3 makeWrapper ];

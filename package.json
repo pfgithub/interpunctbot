@@ -29,14 +29,11 @@
 		"discord.js": "^14.28.1",
 		"fuse.js": "^7.5.0",
 		"knex": "^3.3.0",
-		"moment": "^2.24.0",
-		"moment-duration-format": "^2.3.2",
 		"pg": "^8.23.1",
 		"undici": "^6.29.2"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
-		"@types/moment-duration-format": "^2.2.2",
 		"@types/node": "^24.19.4",
 		"@types/ws": "^8.18.2",
 		"eslint": "^10.16.0",
