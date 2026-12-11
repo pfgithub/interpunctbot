@@ -356,9 +356,29 @@ No rule: private threads instead of channels for tickets is a product change (ow
 - **Polls:** a question for members to vote on uses Discord's poll (`poll` on `Msg`), never reactions (the vote commands were removed for this reason).
 - **Interaction callback `with_response`:** when an element must know its message id, the framework can read it from the callback response instead of making a second request. This is framework work for F0 if a feature needs it.
 
-## 12. Checklist for phase 2
+## 12. Usability first (owner, 2026-12-11)
 
-Run this against every command, button and message of the feature. Each line names the rules it checks.
+The UX pass is about **making tasks easier**, not reskinning replies. Sections 1–11 say how a reply looks and reads; this section says what each phase 2 task must do before any of that: look at what members and admins actually try to do with the feature and make those tasks quicker, clearer and harder to get wrong. A phase 2 task that only applies sections 1–11 is not finished.
+
+- **U1. Start from the jobs.** For each feature, list the tasks people use it for (from the docs, the usage numbers and the commands' history), the common ones first: "set up autodelete for a busy channel", "add rules for several bots", "find the rule that deletes my messages", "turn one rule off for a while". For each, count the steps today (commands typed, arguments to remember, ids to look up, round trips) and say what makes it slow or error-prone.
+- **U2. Redesign the common tasks**, not only the replies. Allowed and expected, as product changes the owner approves per feature:
+    - **panels and editors** instead of one command per change (a message with buttons, selects and modals where a member sets up or manages the whole feature);
+    - **bulk actions** (add several rules at once; pick several items to remove);
+    - **filtering, sorting and search** in lists ("rules for this channel", "rules for bots", "rules that apply to me");
+    - **useful defaults and presets** (the common setups one press away);
+    - **discoverability**: the next step offered as a button or a slash mention; empty states that start the setup; errors that offer the fix;
+    - **safety**: preview what a change will do, undo where it's cheap, clear state ("paused because I lost a permission");
+    - **merging or splitting commands**, renaming confusing ones (with the old names kept working where people type them), and new commands where a task has none.
+- **U3. Check each item is useful.** Every setting, rule type, command and option either serves a task from U1 or is proposed for removal (with usage numbers; removed text commands get a removed notice). A list shows what a member needs to act on each item (what it does, where, since when, whether it's active), not internal ids.
+- **U4. Show it.** Each task's report gives, per common task, the steps before and after, and the demo has a flow for each (`npm run demo -- --before origin/main`), so the owner reviews real usage, not screenshots. The owner approves the feature's proposal (U1–U3) before the worker builds it.
+
+Example, autodelete (owner): today, `autodelete list` is a numbered list and every rule is its own `autodelete add …` command. Better: an autodelete panel that lists the rules (filterable by channel, by who they apply to, by type), adds rules quickly (pick channels and roles or users from selects, a duration from presets, several at once), and edits, pauses or removes a rule from its row. The paged list sample in this guide shows the look, not this redesign.
+
+## 13. Checklist for phase 2
+
+Run this against every command, button and message of the feature. Each line names the rules it checks. Line 0 comes first.
+
+0. Usability (section 12): the feature's tasks listed with their steps today; the common ones redesigned (panels, bulk actions, filters, defaults, discoverability); each setting, rule type and command useful or proposed for removal; before/after steps and demo flows in the report; the owner approved the proposal before building? (U1–U4)
 
 1. Does every reply say the result, error or information in plain sentences, with "I" for the bot? (T1–T10)
 2. One marker at most, through `tone`, none on information? (T11–T13)

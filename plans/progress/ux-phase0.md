@@ -185,7 +185,7 @@ Choices made in the samples (conservative):
 
 Each phase 2 task:
 
-- runs the guide's checklist (section 12) on every command it owns;
+- starts with the usability proposal (guide section 12, U1–U4; owner approval before building), then runs the guide's checklist (section 13) on every command it owns;
 - for any reply it changes, first pins today's reply, then changes the test with the reason in the commit message, per `CLAUDE.md`;
 - removes a sample once its feature lands (the samples' four commands are in W1, W2 and W3).
 
