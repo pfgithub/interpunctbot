@@ -110,10 +110,13 @@ let
     "--allow-fs-read=${app}"
     "--allow-fs-read=%d"
   ];
-  edgeSockets = [
-    "interpunct-edge-rest.socket"
-    "interpunct-edge-gateway.socket"
+  # interpunct-edge-<name>.socket listens on ${edgeSocketDir}/<name>.sock; the edge finds
+  # each by its FileDescriptorName
+  edgeSocketNames = [
+    "rest"
+    "gateway"
   ];
+  edgeSockets = map (name: "interpunct-edge-${name}.socket") edgeSocketNames;
 
   backupSecrets = [
     cfg.backup.passwordFile
@@ -509,19 +512,24 @@ in
       {
         users.groups.interpunct-edge-clients = { };
 
-        systemd.sockets = lib.genAttrs [ "interpunct-edge-rest" "interpunct-edge-gateway" ] (name: {
-          description = "inter·punct edge socket (${lib.removePrefix "interpunct-edge-" name})";
-          wantedBy = [ "sockets.target" ];
-          listenStreams = [ "${edgeSocketDir}/${lib.removePrefix "interpunct-edge-" name}.sock" ];
-          socketConfig = {
-            Service = "interpunct-edge.service";
-            FileDescriptorName = lib.removePrefix "interpunct-edge-" name;
-            SocketUser = "root";
-            SocketGroup = "interpunct-edge-clients";
-            SocketMode = "0660";
-            DirectoryMode = "0755";
-          };
-        });
+        systemd.sockets = lib.listToAttrs (
+          map (
+            name:
+            lib.nameValuePair "interpunct-edge-${name}" {
+              description = "inter·punct edge socket (${name})";
+              wantedBy = [ "sockets.target" ];
+              listenStreams = [ "${edgeSocketDir}/${name}.sock" ];
+              socketConfig = {
+                Service = "interpunct-edge.service";
+                FileDescriptorName = name;
+                SocketUser = "root";
+                SocketGroup = "interpunct-edge-clients";
+                SocketMode = "0660";
+                DirectoryMode = "0755";
+              };
+            }
+          ) edgeSocketNames
+        );
 
         systemd.services.interpunct-edge = {
           description = "inter·punct edge: the token, the gateway shards and the REST policy";
