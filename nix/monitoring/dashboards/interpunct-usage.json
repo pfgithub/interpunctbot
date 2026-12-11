@@ -1,7 +1,7 @@
 {
 	"uid": "interpunct-usage",
 	"title": "inter·punct usage",
-	"description": "How the bot is used and growing (plans/modernization.md, \"Monitoring: product and growth charts\"). Panels marked (1 year) read the long-term Prometheus.",
+	"description": "How the bot is used and growing. Panels marked (1 year) read the long-term Prometheus.",
 	"tags": ["interpunct"],
 	"timezone": "utc",
 	"schemaVersion": 39,

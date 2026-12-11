@@ -29,7 +29,7 @@
 #   restic-password backup (ConditionPathExists: skipped without it), plus the storage
 #   + credentials   credentials (backup.* options)
 #
-# Token isolation (plans/modernization.md): the processes that parse user input (the bot)
+# Token isolation (plans/security.md): the processes that parse user input (the bot)
 # never have the token; getting it takes a second exploit, into the edge's user.
 {
   config,

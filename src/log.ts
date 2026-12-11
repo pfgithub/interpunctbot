@@ -1,4 +1,4 @@
-// Logging (plans/modernization.md, Phase 4 "structured logs to journald").
+// Logging: structured logs to journald.
 //
 //   log.info("left guild", {guild: id})   →   "left guild guild=123"
 //

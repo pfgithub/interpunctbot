@@ -4,7 +4,7 @@ import { Perm, effectivePings } from "../harness/fake-discord";
 
 const POST_MSG = "POST /channels/:channel_id/messages";
 
-// Pins the fixes for the security audit's findings (plans/modernization.md, "Security").
+// Pins the fixes for the security audit's findings (plans/security.md).
 describe("security audit", () => {
 	const t = useBot();
 

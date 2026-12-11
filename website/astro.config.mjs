@@ -1,6 +1,6 @@
 // The interpunct.info website. Pages in src/content/generated are generated from the bot's
 // code (npm run docs:gen in the repository root); the layout (src/layouts/Shell.astro) keeps the
-// old site's Discord-like outline. See plans/modernization.md, Phase 5.
+// old site's Discord-like outline.
 import { readFileSync } from "node:fs";
 import { defineConfig } from "astro/config";
 

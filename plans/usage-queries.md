@@ -1,7 +1,7 @@
 # Feature-usage data: what is collected and how to read it
 
 The bot counts feature usage so that two decisions can be made from data after ~4–8 weeks
-on the new server (plans/modernization.md, Phase 4):
+on the new server:
 
 1. do text/prefix commands stay long term, or slash only?
 2. which Message Content intent reasons do we keep?

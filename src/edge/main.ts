@@ -1,5 +1,5 @@
-// interpunct-edge: the only process that holds the bot token (plans/modernization.md,
-// "Token isolation", stage 2). It serves the bot over unix sockets:
+// interpunct-edge: the only process that holds the bot token (plans/security.md,
+// "Token isolation"). It serves the bot over unix sockets:
 //   rest.sock:    a REST proxy that adds the token to the bot's calls if the policy allows
 //                 them (./rest-proxy.ts, ./policy.ts)
 //   gateway.sock: the gateway shards, relayed to the bot processes (./gateway.ts)

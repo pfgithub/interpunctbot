@@ -281,7 +281,7 @@ export async function startBot(
 			process.execPath,
 			[
 				"--enable-source-maps",
-				// defence in depth (plans/modernization.md, "Security"): no __proto__ accessor,
+				// defence in depth (plans/security.md): no __proto__ accessor,
 				// and on Postgres (production's database) no eval()/new Function(), like the
 				// bot processes (src/launcher.ts). better-sqlite3, the default test database,
 				// builds its row objects with Function(), so the SQLite runs can't use the flag.

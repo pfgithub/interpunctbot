@@ -10,5 +10,4 @@ website/src/content/generated/
 website/src/generated/
 website/dist/
 website/.astro/
-plans/roc-samples/
 tests/unit/framework/__snapshots__/
