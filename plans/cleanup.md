@@ -118,6 +118,21 @@ Every port: whole top-level commands/prefixes; its known bugs (list below); docs
 | D3  | Strict lint rules and `noUncheckedIndexedAccess`, folder by folder                       | todo   |
 | D4  | Final review of the whole repository; modernization plan, README and `CLAUDE.md` updated | todo   |
 
+### Demo site (prep for the owner's UX run)
+
+| id  | task                                                | status                                                                              |
+| --- | --------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| X1  | Demo site foundation (owner, 2026-12-11), see below | todo (after wave 2 merges, to keep `tests/harness/fake-discord.ts` conflicts small) |
+
+X1: a local server the owner starts with one npm script (`npm run demo`), which runs the real bot as a server process against the fake Discord (`tests/harness/fake-discord.ts`) and serves a browser UI. It is the base for a later UX run that compares before and after builds; X1 itself makes no user-facing bot changes.
+
+- **Real bot, protocol level.** The demo drives bots only through the Discord API the fake speaks, never through `testCtx` or other internal APIs, so it works for any two commits. No hosting, no Pages, nothing in `website/`.
+- **Simulated Discord UI.** Renders what the fake holds: channels, messages with content, embeds, attachments, polls, buttons, selects, components v2 layouts, ephemeral replies, edits and deletes, reactions, modals (all B4 modal components). The user can type text and slash commands (with autocomplete), click buttons, pick in selects, fill modals and react, as any of a few demo users with different permissions.
+- **Latency model.** Configurable delays for REST calls and gateway events, with realistic defaults (about 150 ms per REST call, 50 ms per gateway event, documented), applied in the fake.
+- **Flows as data.** A flow format (world setup plus steps: user sends, clicks, submits, waits for the bot) that runs in the demo UI and in vitest; convert a few scenario tests to show it works.
+- **Before/after.** Run two bot builds side by side, each from a git ref (built in a worktree), each against its own fake with the same world, and play one flow on both. Showing a visual diff is a later step; side by side is enough here.
+- Dependencies for the UI are dev-only. Document it in `tests/README.md` or a short `demo/README.md`, including how to run it on Windows.
+
 ## Follow-ups found by tasks
 
 - `config/config.example.json` uses placeholder sentences as values; copied as-is, the bot gets a bogus error-reporting channel (A5).
