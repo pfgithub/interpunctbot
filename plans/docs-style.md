@@ -1,0 +1,88 @@
+# Docs style guide
+
+How to write inter·punct's docs: command summaries and descriptions, argument descriptions, examples, guide pages and error pages. The same text shows in Discord (`/help`, `ip!help`, slash command descriptions, error replies) and on interpunct.info, so write it once, for both.
+
+## Audience
+
+Server admins setting a feature up, and members using it. Not developers: no "guild", "enum", "arg", "string", "shard", "DB", "interaction", "custom_id". Assume they know Discord (roles, channels, permissions, Copy Message Link) and nothing about the bot.
+
+## Voice
+
+- Second person, present tense, active voice: "inter·punct deletes the message", not "the message will be deleted".
+- In docs, the bot is "inter·punct" (`{Interpunct}` in markup). In the bot's own replies and in error pages (which are replies too), it says "I": "I need the Manage Roles permission to do that."
+- Plain words, short sentences. Say what happens, not how clever it is. No "simply", "just", "easily", "stuff", jokes or in-jokes on serious features (a fun command can be playful).
+- Discord's names, spelled as Discord's settings spell them: Manage Messages, Manage Server, Server Settings → Roles, Copy Message Link, slowmode, DMs.
+- "Turn on / turn off" in prose; "enable"/"disable" only as a command or option value.
+- US spelling (the commands are `color`, `ticket category`).
+
+## Slash first
+
+- Write about the command, not one of its forms. `{Command|purge}` renders as `/purge` or `ip!purge` (with the server's prefix) depending on how help was asked for, so never write `/purge` or `ip!purge` literally in docs.
+- Where the text form differs (other arguments, other permissions, only one form exists), say so in one sentence on the command page. Text-only commands are labelled automatically; don't add "(text command only)".
+
+## Summary (one line)
+
+The first sentence of the description. It becomes the slash command's description in Discord's command picker (Discord's limit: 100 characters) and the line next to the command in every list.
+
+- At most 100 characters, ending with a period.
+- Plain text: no markup, links, mentions or emoji, because Discord shows slash descriptions as plain text.
+- Starts with a verb, says what the user gets: "Delete the last messages in this channel." Not "Purge command", "Bot help", "depricated", "calculator".
+- Doesn't repeat the command name or say "This command…".
+
+## Description
+
+After the summary, the command page answers, in this order, only what applies:
+
+1. **What it does**, in a sentence or two more: limits, defaults, what changes for members.
+2. **Who can use it**: generated from the command's permissions ("You need Manage Messages in the channel."); write it out only when there's more to it (a role that also works, a check on the target).
+3. **Arguments**: in the argument descriptions, not the prose.
+4. **Examples**: 1–3.
+5. **Common problems**: what goes wrong and how to fix it ("Nothing happens: inter·punct needs Manage Messages in that channel."). Goes in `extendedDescription`.
+
+## Arguments
+
+Each argument description is at most 100 characters, plain text, no trailing period, and says what to give plus any format, limits or default:
+
+- "How many messages to delete, from 1 to 100"
+- "How long after a message is sent to delete it, like 10s, 5m or 1h"
+- "The role to give (leave empty to remove the setting)"
+
+Usage placeholders are short lowercase nouns: `{Required|message count}`, `{Optional|role}`, not `{Required|Time eg 15min}` or `{Required|@Who to ping}`.
+
+## Examples
+
+- 1–3 per command, the common case first. Each is a realistic input and what the user sees.
+- Prefer recorded examples (`src/docs/examples.ts`): the docs build runs them against the real bot, so the reply is never wrong. A hand-written `out` must match the bot's real reply (check the command's scenario test).
+- Use example names that read naturally: `#general`, `@Moderators`, `@Mee6`, `10m`. No real user IDs, no invented statistics.
+
+## Guide and category pages
+
+- A category page (`/help/ticket`, `/help/autodelete`) starts with what the feature is for in one or two sentences, then **how to set it up** as numbered steps with the commands in order, then the command list (`{CmdSummary|…}`), then common problems.
+- A page links to the commands it mentions (`{Command|…}`) and to related pages (`{LinkDocs|…}`). Bare interpunct.info URLs only for the invite and support links.
+- Say what it looks like for members, not only for admins.
+
+## Error pages
+
+The overview is what the bot replies with, so it reads as a reply: one or two sentences, what went wrong and how to fix it, in the first person. The detail (website only) can say more. "I can't give that role: it isn't below my highest role." Not "Error: role hierarchy".
+
+## Markup
+
+Docs are DG markup until Phase 5 moves them to Markdown: `{Command|…}`, `{CmdSummary|…}`, `{LinkDocs|…}`, `{LinkSummary|…}`, `{Interpunct}`, `{Required|…}`/`{Optional|…}`, `{Channel|…}`/`{Role|…}`/`{Atmention|…}`, `{Heading|…}`, `{Bold|…}`, `{Code|…}`, `{Link|url|text}`, `{ExampleUserMessage|…}`/`{ExampleBotMessage|…}`. Lists are plain `- ` lines. Don't use `{Screenshot|…}` for something an example can show.
+
+## Before and after
+
+`/ticket autoclose` before:
+
+> **Summary:** automatically close a ticket if no one has sent anything it after the specified period. do {Command|ticket autoclose 0s} to unset.
+> **Usage:** `ticket autoclose {Required|Time eg 15min}`
+> **Argument:** How long until the ticket is auto closed. Eg: 15 min. Use 0s to disable.
+
+After:
+
+> **Summary:** Close new tickets that nobody has written in after a set time.
+> **Description:** A ticket where someone has sent a message is never closed automatically. To turn this off, set the time to 0s.
+> **Usage:** `ticket autoclose {Required|time}`
+> **Argument:** How long a ticket can stay empty before it's closed, like 15m (0s turns it off)
+> **Example:** `ticket autoclose 15m` → "Success! Tickets will be automatically closed if no one has said anything after the time period." (the real reply)
+
+What changed: the summary fits Discord's 100 characters and has no markup; "how to turn it off" moved out of the summary; the placeholder is a noun; the argument says the format and the off value; the example shows the reply.
