@@ -448,7 +448,7 @@ describe("fun commands: pins", () => {
 		expect(sent2.body.content).toMatch(/^Reminder: \S+\n> $/);
 	});
 
-	it("KNOWN BUG: userinfo on someone who isn't in the server is an internal error", async () => {
+	it("userinfo on someone who isn't in the server: no join date", async () => {
 		const s = setup();
 		const elsewhere = t.discord.createGuild();
 		const outsider = t.discord.makeUser("outsider");
@@ -459,11 +459,11 @@ describe("fun commands: pins", () => {
 			s.member,
 			`ip!userinfo <@${outsider.id}>`,
 		);
-		expect(reply.replace(/`\w+`/g, "`CODE`")).toMatchInlineSnapshot(`
-			"<@<user:member>>, <:error:<id>> An internal error occured while running this command.
-			For help, ask on the support server with your error code \`CODE\`
-			> **Support Server**: <https://interpunct.info/support>
-			> **Error Code**: \`CODE\`"
+		expect(
+			reply.replace(/<t:\d+(:R)?>/g, "<t:…$1>"),
+		).toMatchInlineSnapshot(`
+			"<@<user:member>>,  Info about <@<user:outsider>>
+			Joined discord <t:…:R> <t:…>"
 		`);
 	});
 

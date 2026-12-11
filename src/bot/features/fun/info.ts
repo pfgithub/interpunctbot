@@ -89,11 +89,13 @@ const userinfo = command({
 	requires: { guild: true, fun: true },
 	async run(ctx, { user }) {
 		const member = await ctx.discord.member(ctx.guild!.id, user.id); // requires.guild
-		if (!member) throw new Error("userinfo: not a member"); // KNOWN BUG 13
 		return reply(
 			raw(
 				`Info about <@${user.id}>\nJoined discord ${when(createdAt(user.id))}` +
-					`\nJoined this server ${when(member.joinedAt)}`,
+					// someone who isn't in the server has no join date
+					(member
+						? `\nJoined this server ${when(member.joinedAt)}`
+						: ""),
 			),
 		);
 	},
