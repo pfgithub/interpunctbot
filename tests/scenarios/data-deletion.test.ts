@@ -175,7 +175,7 @@ describe("data deletion when the bot leaves a server", () => {
 	// has an uncommitted row for the same guild) while its other queries run on other
 	// connections. SQLite runs the bot's queries one at a time, in order.
 	it.skipIf(!process.env.TEST_PG_URL)(
-		"KNOWN BUG: a rejoin while the removal is still being recorded doesn't cancel it (only the check after the delay does)",
+		"a rejoin while the removal is still being recorded cancels it",
 		async () => {
 			const a = await seed();
 			const db = openDb(t.bot);
@@ -204,15 +204,15 @@ describe("data deletion when the bot leaves a server", () => {
 			}
 			await t.bot.waitForOutput(
 				new RegExp(
-					`\\[guild\\] still a member, data deletion canceled guild=${a.guild.id}`,
+					`\\[guild\\] rejoined, data deletion canceled guild=${a.guild.id}`,
 				),
-				15_000,
 			);
+			expect(await pending(a.guild.id)).toBe(0);
+			await sleep(DELAY_MS * 1.5);
 			expect(t.bot.output()).not.toContain(
-				`rejoined, data deletion canceled guild=${a.guild.id}`,
+				`still a member, data deletion canceled guild=${a.guild.id}`,
 			);
 			expect(await counts(a.guild.id, a.member.id)).toEqual(ALL);
-			expect(await pending(a.guild.id)).toBe(0);
 		},
 		30_000,
 	);

@@ -52,31 +52,54 @@ function arm(
 	timers.set(guildId, timer);
 }
 
+/**
+ * Schedules and cancels for one guild run one after another, in the order its events came
+ * (one shard, in order): a rejoin right after a removal must find the row the removal is
+ * still inserting, but the two queries would otherwise run on separate pool connections.
+ */
+const queues = new Map<string, Promise<void>>();
+function inOrder(guildId: string, fn: () => Promise<void>): Promise<void> {
+	const run = (queues.get(guildId) ?? Promise.resolve())
+		.catch(() => {}) // the previous caller handles its own failure
+		.then(fn);
+	queues.set(guildId, run);
+	const done = () => {
+		if (queues.get(guildId) === run) queues.delete(guildId);
+	};
+	run.then(done, done);
+	return run;
+}
+
 /** The bot was removed from a guild (GUILD_DELETE without `unavailable`). */
-export async function scheduleGuildDeletion(
+export function scheduleGuildDeletion(
 	deps: GuildDeletionDeps,
 	guildId: string,
 ): Promise<void> {
-	const deleteAfter = Date.now() + GUILD_DELETE_DELAY_MS;
-	await table()
-		.insert({ guild_id: guildId, delete_after: deleteAfter })
-		.onConflict("guild_id")
-		.merge();
-	arm(deps, guildId, deleteAfter, GUILD_DELETE_DELAY_MS);
+	return inOrder(guildId, async () => {
+		const deleteAfter = Date.now() + GUILD_DELETE_DELAY_MS;
+		await table()
+			.insert({ guild_id: guildId, delete_after: deleteAfter })
+			.onConflict("guild_id")
+			.merge();
+		arm(deps, guildId, deleteAfter, GUILD_DELETE_DELAY_MS);
+		log.info("[guild] left, data deletion scheduled", { guild: guildId });
+	});
 }
 
 /**
  * The bot joined a guild (a GUILD_CREATE after startup, not the initial ones for every
  * guild): a pending deletion for it is canceled.
  */
-export async function cancelGuildDeletion(guildId: string): Promise<void> {
-	clearTimeout(timers.get(guildId));
-	timers.delete(guildId);
-	const n = await table().where({ guild_id: guildId }).del();
-	if (n > 0)
-		log.info("[guild] rejoined, data deletion canceled", {
-			guild: guildId,
-		});
+export function cancelGuildDeletion(guildId: string): Promise<void> {
+	return inOrder(guildId, async () => {
+		clearTimeout(timers.get(guildId));
+		timers.delete(guildId);
+		const n = await table().where({ guild_id: guildId }).del();
+		if (n > 0)
+			log.info("[guild] rejoined, data deletion canceled", {
+				guild: guildId,
+			});
+	});
 }
 
 /**
