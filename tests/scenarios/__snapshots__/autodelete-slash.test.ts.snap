@@ -2,7 +2,6 @@
 
 exports[`/autodelete > registers /autodelete with these options 1`] = `
 {
-  "default_member_permissions": null,
   "description": "Automatically delete messages",
   "name": "autodelete",
   "options": [
@@ -11,7 +10,6 @@ exports[`/autodelete > registers /autodelete with these options 1`] = `
       "name": "add",
       "options": [
         {
-          "default_member_permissions": null,
           "description": "Automatically remove messages in a channel after a certain time period",
           "name": "channel",
           "options": [
@@ -36,12 +34,10 @@ exports[`/autodelete > registers /autodelete with these options 1`] = `
           "type": 1,
         },
         {
-          "default_member_permissions": null,
           "description": "Automatically remove messages starting with a certain prefix after a certain time period",
           "name": "prefix",
           "options": [
             {
-              "autocomplete": false,
               "description": "Prefix to remove messages starting with",
               "name": "prefix",
               "required": true,
@@ -58,7 +54,6 @@ exports[`/autodelete > registers /autodelete with these options 1`] = `
           "type": 1,
         },
         {
-          "default_member_permissions": null,
           "description": "Automatically remove messages from anyone with a certian role after a certain time period",
           "name": "role",
           "options": [
@@ -79,7 +74,6 @@ exports[`/autodelete > registers /autodelete with these options 1`] = `
           "type": 1,
         },
         {
-          "default_member_permissions": null,
           "description": "Automatically remove messages from a certain user after a certain time period",
           "name": "user",
           "options": [
@@ -100,7 +94,6 @@ exports[`/autodelete > registers /autodelete with these options 1`] = `
           "type": 1,
         },
         {
-          "default_member_permissions": null,
           "description": "Automatically remove messages in a channel that do not have any attachments or links",
           "name": "textonly",
           "options": [
@@ -128,7 +121,6 @@ exports[`/autodelete > registers /autodelete with these options 1`] = `
       "type": 2,
     },
     {
-      "default_member_permissions": null,
       "description": "Remove an autodelete rule",
       "name": "remove",
       "options": [
@@ -143,10 +135,8 @@ exports[`/autodelete > registers /autodelete with these options 1`] = `
       "type": 1,
     },
     {
-      "default_member_permissions": null,
       "description": "List autodelete rules",
       "name": "list",
-      "options": [],
       "type": 1,
     },
   ],
