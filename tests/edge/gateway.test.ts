@@ -1,0 +1,90 @@
+// Unit tests for the edge's gateway relay (src/edge/gateway.ts): which bot process gets which
+// shards. The end-to-end checks against the fake Discord are in tests/scenarios/edge*.test.ts.
+
+import * as http from "node:http";
+import * as net from "node:net";
+import type { AddressInfo } from "node:net";
+import { describe, expect, it } from "vitest";
+import { createGatewayRelay } from "../../src/edge/gateway.ts";
+
+/** A Discord whose GET /gateway/bot answers only once `release` is called. */
+async function slowDiscord() {
+	let release!: () => void;
+	const released = new Promise<void>((r) => (release = r));
+	const server = http.createServer((req, res) => {
+		void released.then(() => {
+			res.setHeader("content-type", "application/json");
+			res.end(
+				JSON.stringify({
+					url: "wss://unused",
+					shards: 1,
+					session_start_limit: {
+						total: 1000,
+						remaining: 1000,
+						reset_after: 0,
+						max_concurrency: 1,
+					},
+				}),
+			);
+		});
+	});
+	await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+	const port = (server.address() as AddressInfo).port;
+	return { upstream: `http://127.0.0.1:${port}/api`, release, server };
+}
+
+/** Connects a bot process and sends its hello; resolves with its first reply, or "closed". */
+function hello(port: number): {
+	sock: net.Socket;
+	reply: Promise<unknown>;
+	connected: Promise<void>;
+} {
+	const sock = net.connect(port, "127.0.0.1");
+	const connected = new Promise<void>((r) => sock.once("connect", r));
+	sock.write(
+		JSON.stringify({ t: "hello", processes: 1, process: 0, intents: 1 }) +
+			"\n",
+	);
+	let buf = "";
+	sock.setEncoding("utf8");
+	const reply = new Promise<unknown>((resolve) => {
+		sock.on("data", (chunk: string) => {
+			buf += chunk;
+			const nl = buf.indexOf("\n");
+			if (nl >= 0) resolve(JSON.parse(buf.slice(0, nl)));
+		});
+		sock.on("close", () => resolve("closed"));
+	});
+	return { sock, reply, connected };
+}
+
+describe("gateway relay", () => {
+	it("KNOWN BUG: a bot process that leaves during its hello keeps its shards", async () => {
+		const discord = await slowDiscord();
+		const { server } = createGatewayRelay({
+			token: "unused",
+			upstream: discord.upstream,
+			log: () => {},
+		});
+		await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+		const port = (server.address() as AddressInfo).port;
+
+		// the first process says hello and leaves while the edge asks Discord for the shard count
+		const first = hello(port);
+		await first.connected;
+		await new Promise((r) => setTimeout(r, 50));
+		first.sock.destroy();
+		await new Promise((r) => setTimeout(r, 50));
+		discord.release();
+		await new Promise((r) => setTimeout(r, 50));
+
+		// the shard it never got is refused to the next process with that index
+		const second = hello(port);
+		expect(await second.reply).toBe("closed");
+
+		second.sock.destroy();
+		await new Promise((r) => server.close(r));
+		discord.server.closeAllConnections();
+		await new Promise((r) => discord.server.close(r));
+	});
+});
