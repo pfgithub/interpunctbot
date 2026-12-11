@@ -6,6 +6,7 @@
 import type { Command, SlashGroup } from "./command";
 import type { AnyElement } from "./elements";
 import type { FeatureEvents } from "./events";
+import { MESSAGE_ACTION_PREFIX, type MessageAction } from "./menu";
 import type { AnyRoute } from "./routes";
 import type { AnyTimedEvent } from "./timers";
 
@@ -20,6 +21,8 @@ export type Feature = {
 	timedEvents?: AnyTimedEvent[];
 	/** run in feature-list order (events.ts) */
 	events?: FeatureEvents;
+	/** offered in the message context menu, in feature-list order (menu.ts) */
+	messageActions?: MessageAction[];
 };
 
 /** The element custom_id prefix (elements.ts); no route may take it. */
@@ -39,6 +42,7 @@ export class Registry {
 	readonly elements = new Map<string, AnyElement>();
 	readonly routes = new Map<string, AnyRoute>();
 	readonly timedEvents = new Map<string, AnyTimedEvent>();
+	readonly messageActions = new Map<string, MessageAction>();
 
 	constructor(features: readonly Feature[]) {
 		for (const f of features) {
@@ -58,12 +62,17 @@ export class Registry {
 			for (const e of f.elements ?? [])
 				add(this.elements, e.kind, e, "elements");
 			for (const r of f.routes ?? []) {
-				if (r.prefix === ELEMENT_PREFIX)
+				if (
+					r.prefix === ELEMENT_PREFIX ||
+					r.prefix === MESSAGE_ACTION_PREFIX
+				)
 					throw new Error(`the route prefix ${r.prefix} is taken`);
 				add(this.routes, r.prefix, r, "routes");
 			}
 			for (const e of f.timedEvents ?? [])
 				add(this.timedEvents, e.kind, e, "timed events");
+			for (const a of f.messageActions ?? [])
+				add(this.messageActions, a.id, a, "message actions");
 		}
 		for (const path of this.slash.keys()) {
 			const words = path.split(" ");

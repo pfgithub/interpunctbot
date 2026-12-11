@@ -2,7 +2,10 @@
 // responses (with their files), text command replies and messages handlers send.
 
 import type * as d from "discord-api-types/v10";
-import type { Runtime } from "../../../src/bot/framework/context";
+import type {
+	FetchedMessage,
+	Runtime,
+} from "../../../src/bot/framework/context";
 import type { Feature } from "../../../src/bot/framework/feature";
 import { Framework } from "../../../src/bot/framework/framework";
 import type { WireFile } from "../../../src/bot/framework/message";
@@ -16,10 +19,15 @@ export type Sent =
 	| { edit: [string, string]; body: unknown; files: WireFile[] }
 	| { react: string };
 
-export async function fwHarness(features: Feature[]) {
+export async function fwHarness(
+	features: Feature[],
+	/** what discord.fetchMessage finds */
+	messages: FetchedMessage[] = [],
+) {
 	const sent: Sent[] = [];
 	const reports: unknown[][] = [];
-	const ctx = testCtx({ elements: await memoryElements() });
+	const usage: string[] = [];
+	const ctx = testCtx({ elements: await memoryElements(), messages });
 	const runtime: Runtime = {
 		guilds: fakeGuildState("100", []),
 		settings: () => ctx.guild!.settings,
@@ -51,7 +59,11 @@ export async function fwHarness(features: Feature[]) {
 		},
 		reportError: (...args) => reports.push(args),
 		ownerIds: [],
-		usage: { invocation: () => {}, result: () => {} },
+		usage: {
+			invocation: () => {},
+			result: (kind, name, result) =>
+				usage.push(`${kind}|${name}|${result}`),
+		},
 		schedule: async () => {},
 		now: () => 0,
 	};
@@ -83,7 +95,7 @@ export async function fwHarness(features: Feature[]) {
 			"ip!",
 		);
 	};
-	return { fw, sent, reports, handle, text };
+	return { fw, sent, reports, usage, handle, text };
 }
 
 export const base = {

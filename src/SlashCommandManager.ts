@@ -1202,7 +1202,10 @@ for (const [cmdname] of Object.entries(context_menu_command_router.message)) {
 }
 
 // framework commands: a top-level command moves to the framework whole
-for (const [name, payload] of framework.slashCommands(slashPlainText)) {
+for (const [name, payload] of [
+	...framework.slashCommands(slashPlainText),
+	...framework.messageCommands(),
+]) {
 	if (ownGet(global_slash_commands, name))
 		throw new Error(`/${name} is both an old and a framework command`);
 	global_slash_commands[name] = payload;

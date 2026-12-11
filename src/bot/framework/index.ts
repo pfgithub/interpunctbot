@@ -66,6 +66,8 @@ export {
 } from "./response";
 export type { Response } from "./response";
 export type { View } from "./view";
+export { messageAction } from "./menu";
+export type { MessageAction } from "./menu";
 export { route } from "./routes";
 export { timedEvent } from "./timers";
 export type { BackgroundCtx } from "./timers";

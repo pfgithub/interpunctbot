@@ -23,6 +23,13 @@ import {
 } from "./errors";
 import type { Registry } from "./feature";
 import {
+	MESSAGE_ACTION_PREFIX,
+	MESSAGE_MENU_NAME,
+	runMessageAction,
+	showMessageMenu,
+	type MessageAction,
+} from "./menu";
+import {
 	Text,
 	message,
 	raw,
@@ -60,11 +67,16 @@ export interface Responder {
 }
 
 type Option = d.APIApplicationCommandInteractionDataOption;
+type Actions = ReadonlyMap<string, MessageAction>;
 
 type Target =
 	| { kind: "slash"; command: Command; path: string[]; options: Option[] }
 	| { kind: "element"; element: AnyElement; customId: string }
 	| { kind: "route"; route: AnyRoute; parts: string[] }
+	/** the message context menu (menu.ts), on the message `messageId` */
+	| { kind: "menu"; messageId: string; actions: Actions }
+	/** a button of the menu */
+	| { kind: "action"; parts: string[]; actions: Actions }
 	/** an element custom_id of a kind that no longer exists */
 	| { kind: "stale" };
 
@@ -105,6 +117,17 @@ export function findTarget(
 		return command && { kind: "slash", command, path, options };
 	}
 	if (
+		i.type === d.InteractionType.ApplicationCommand &&
+		i.data.type === d.ApplicationCommandType.Message
+	)
+		return i.data.name === MESSAGE_MENU_NAME && registry.messageActions.size
+			? {
+					kind: "menu",
+					messageId: i.data.target_id,
+					actions: registry.messageActions,
+				}
+			: undefined;
+	if (
 		i.type !== d.InteractionType.MessageComponent &&
 		i.type !== d.InteractionType.ModalSubmit
 	)
@@ -118,6 +141,8 @@ export function findTarget(
 			: { kind: "stale" };
 	}
 	const [prefix, ...parts] = customId.split("|");
+	if (prefix === MESSAGE_ACTION_PREFIX && registry.messageActions.size)
+		return { kind: "action", parts, actions: registry.messageActions };
 	const route = registry.routes.get(prefix);
 	return route && { kind: "route", route, parts };
 }
@@ -161,7 +186,7 @@ export async function handleInteraction(
 		return;
 	}
 	const surface: Surface =
-		target.kind === "slash"
+		target.kind === "slash" || target.kind === "menu"
 			? "slash"
 			: i.type === d.InteractionType.ModalSubmit
 				? "modal"
@@ -252,9 +277,11 @@ function handlerGuildId(
 function usageOf(
 	target: Target,
 	surface: Surface,
-): ["slash" | "component", string] {
+): ["slash" | "component" | "context_menu", string] {
 	if (target.kind === "slash") return ["slash", usageName.slash(target.path)];
+	if (target.kind === "menu") return ["context_menu", MESSAGE_MENU_NAME];
 	if (surface === "modal") return ["component", usageName.modal];
+	if (target.kind === "action") return ["component", MESSAGE_ACTION_PREFIX];
 	if (target.kind === "element")
 		return ["component", usageName.element(target.element)];
 	if (target.kind === "route")
@@ -266,6 +293,8 @@ function sourceOf(target: Target): string {
 	if (target.kind === "slash") return "cmd:" + target.command.name;
 	if (target.kind === "element") return "el:" + target.element.kind;
 	if (target.kind === "route") return "route:" + target.route.prefix;
+	if (target.kind === "menu") return "menu:" + MESSAGE_MENU_NAME;
+	if (target.kind === "action") return "route:" + MESSAGE_ACTION_PREFIX;
 	return "el:unknown";
 }
 
@@ -311,9 +340,17 @@ async function run(
 		return "ok";
 	}
 
-	const cmd = target.command;
-	const style = cmd.errorStyle;
+	if (target.kind === "action") {
+		await send(
+			await handlerResponse(() =>
+				runMessageAction(target.actions, ctx, target.parts),
+			),
+		);
+		return "ok";
+	}
 	if (i.type !== d.InteractionType.ApplicationCommand) return "ok";
+	const style =
+		target.kind === "slash" ? target.command.errorStyle : "router";
 	const botPerms = runtime.guilds.botPermissionsFor(ctx.channelId);
 	if (
 		botPerms !== undefined &&
@@ -333,6 +370,20 @@ async function run(
 		);
 		return "ok"; // counted as the old dispatcher counted it
 	}
+	if (target.kind === "menu") {
+		await send(
+			await handlerResponse(() =>
+				showMessageMenu(
+					target.actions.values(),
+					ctx,
+					ctx.channelId,
+					target.messageId,
+				),
+			),
+		);
+		return "ok";
+	}
+	const cmd = target.command;
 	const resolved = (i.data as d.APIChatInputApplicationCommandInteractionData)
 		.resolved;
 	const outcome = await runCommand(cmd, ctx, runtime.ownerIds, () => {

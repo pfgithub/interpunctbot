@@ -12,6 +12,11 @@ import {
 	runMessageHooks,
 } from "./events";
 import { Registry, type Feature } from "./feature";
+import {
+	MESSAGE_MENU_NAME,
+	messageCommandPayload,
+	type MessageCommandPayload,
+} from "./menu";
 import { findTarget, handleInteraction, type Responder } from "./interactions";
 import { slashPayloads, type SlashPayload } from "./slash";
 import { runTextCommand, type TextMessage } from "./text";
@@ -86,6 +91,13 @@ export class Framework {
 
 	slashCommands(describe: (dg: string) => string): Map<string, SlashPayload> {
 		return slashPayloads(this.registry, describe);
+	}
+
+	/** The message context menu's registration, by name, if a feature offers actions. */
+	messageCommands(): Map<string, MessageCommandPayload> {
+		return this.registry.messageActions.size
+			? new Map([[MESSAGE_MENU_NAME, messageCommandPayload()]])
+			: new Map();
 	}
 
 	/** Runs a timed event the scheduler took from the database or a timer. */
