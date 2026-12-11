@@ -4,7 +4,7 @@
 // (`GAME|<id>|<kind>|<stage>|<name>`) find their game there. `elements` ids start at 2^31,
 // above anything `games` (an int4 serial) holds, so the copied ids never meet the
 // sequence (and on Postgres, explicit ids don't advance it). Nothing writes `games` after
-// this; it is dropped later (D1).
+// this; its rows age out (src/retention.ts), and the table can be dropped later.
 //
 // A row whose JSON has no kind or stage could never be played (every click answered "This
 // game no longer exists." or failed), so it isn't copied.

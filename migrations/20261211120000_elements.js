@@ -1,6 +1,6 @@
 // Persistent components of the command framework (src/bot/framework/elements.ts): one row
 // per interactive message, its state as JSON, and `stage`, which goes up on every update
-// so a click on an older render is refused. `last_used` (ms since the epoch) is bumped on
+// so a click on an older render is recognised (it redraws the current state). `last_used` (ms since the epoch) is bumped on
 // every click; src/retention.ts deletes rows unused for 90 days.
 //
 // The button games' `games` rows are copied here under the same ids
