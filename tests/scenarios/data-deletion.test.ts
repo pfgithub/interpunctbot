@@ -255,6 +255,18 @@ describe("data deletion when the bot leaves a server", () => {
 		}
 	}, 30_000);
 
+	it("KNOWN BUG: a removal while the bot is down is never recorded, so nothing is deleted", async () => {
+		const a = await seed();
+		// Discord sends no GUILD_DELETE for it after the restart: the guild is just missing
+		// from READY
+		await t.bot.restart(async () => {
+			t.discord.botRemovedFromGuild(a.guild);
+		});
+		await sleep(DELAY_MS * 1.5);
+		expect(await counts(a.guild.id, a.member.id)).toEqual(ALL);
+		expect(await pending(a.guild.id)).toBe(0);
+	}, 30_000);
+
 	it("a Discord outage (guild unavailable) deletes nothing", async () => {
 		const a = await seed();
 		t.discord.guildOutage(a.guild);
