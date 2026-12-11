@@ -6,10 +6,9 @@
 // Postgres (TEST_PG_URL) so the Postgres-only series are in it.
 
 import fs from "node:fs";
-import net from "node:net";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { useBot } from "../harness/bot";
+import { freePort, useBot } from "../harness/bot";
 
 const ROOT = path.resolve(__dirname, "../..");
 const MONITORING = path.join(ROOT, "nix/monitoring");
@@ -23,13 +22,6 @@ const TEXTFILE = [
 	"interpunct_heartbeat_last_success_timestamp_seconds",
 ];
 
-async function freePort(): Promise<number> {
-	const srv = net.createServer();
-	await new Promise<void>((r) => srv.listen(0, "127.0.0.1", r));
-	const port = (srv.address() as net.AddressInfo).port;
-	await new Promise((r) => srv.close(r));
-	return port;
-}
 const botPort = await freePort();
 const edgePort = await freePort();
 

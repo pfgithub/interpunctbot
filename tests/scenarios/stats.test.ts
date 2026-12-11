@@ -2,17 +2,9 @@
 // exports them as gauges on /metrics and writes them to stats_daily. Here they are read
 // every second (INTERPUNCT_STATS_SECONDS=1; 15 minutes in production).
 
-import net from "node:net";
 import { describe, expect, it, vi } from "vitest";
-import { useBot } from "../harness/bot";
+import { freePort, useBot } from "../harness/bot";
 
-async function freePort(): Promise<number> {
-	const srv = net.createServer();
-	await new Promise<void>((r) => srv.listen(0, "127.0.0.1", r));
-	const port = (srv.address() as net.AddressInfo).port;
-	await new Promise((r) => srv.close(r));
-	return port;
-}
 const port = await freePort();
 
 describe("stats", () => {
