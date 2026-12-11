@@ -29,6 +29,32 @@ describe("timed events maintenance", () => {
 		);
 	});
 
+	it("KNOWN BUG: SQLite reads a stored event's guild back as a number that can't hold it", async () => {
+		await t.bot.query(
+			"insert into timed_events_at2 (for_guild, time, event, completed, search) values (?, ?, ?, ?, ?)",
+			[
+				"1234567890123456789",
+				String(Date.now() + DAY),
+				"{}",
+				false,
+				"GUILD_ID_TEST",
+			],
+		);
+		const [row] = await t.bot.query<{ for_guild: unknown }>(
+			"select for_guild from timed_events_at2 where search = ?",
+			["GUILD_ID_TEST"],
+		);
+		// Postgres reads bigints as strings
+		expect(row.for_guild).toBe(
+			process.env.TEST_PG_URL
+				? "1234567890123456789"
+				: 1234567890123456800,
+		);
+		await t.bot.query("delete from timed_events_at2 where search = ?", [
+			"GUILD_ID_TEST",
+		]);
+	});
+
 	it("purges completed events older than 7 days, keeps the rest", async () => {
 		const now = Date.now();
 		const ins = (search: string, time: number, completed: boolean) =>
