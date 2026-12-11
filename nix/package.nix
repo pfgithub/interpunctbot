@@ -44,13 +44,8 @@ buildNpmPackage {
   # Dependencies come straight from package-lock.json (each package fetched by its integrity
   # hash), so a lockfile change needs no hash update here.
   npmDeps = importNpmLock {
-    npmRoot = fs.toSource {
-      inherit root;
-      fileset = fs.unions [
-        ../package.json
-        ../package-lock.json
-      ];
-    };
+    package = lib.importJSON ../package.json;
+    packageLock = lib.importJSON ../package-lock.json;
   };
   npmConfigHook = importNpmLock.npmConfigHook;
 
