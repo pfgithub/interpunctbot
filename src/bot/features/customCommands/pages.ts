@@ -1,13 +1,14 @@
-import * as nr from "../NewRouter";
+// The custom commands' help pages that aren't a command's.
 
-// The custom commands' help pages; their commands are the customCommands feature's
-// (src/bot/features/customCommands).
+import type { DocsPage } from "../../framework";
 
-nr.addDocsWebPage(
-	"/help/customcommands",
-	"Custom commands",
-	"Add your own commands that reply with a text or a random quote.",
-	`{Title|Custom commands}
+export const pages: DocsPage[] = [
+	{
+		path: "/help/customcommands",
+		title: "Custom commands",
+		summary:
+			"Add your own commands that reply with a text or a random quote.",
+		body: `{Title|Custom commands}
 
 Custom commands let you add your own text commands, like {Code|rules} or {Code|faq}, that reply with a text you write. Quote lists are custom commands that reply with a random quote from a list on pastebin.com.
 
@@ -27,13 +28,13 @@ Custom commands let you add your own text commands, like {Code|rules} or {Code|f
 - "No args.": a custom command replies only when it's used on its own, with nothing after its name.
 - Mentions in the text are shown but don't ping anyone.
 `,
-);
-
-nr.addDocsWebPage(
-	"/help/customcommands/quotes",
-	"Quote lists",
-	"Make a command that replies with a random quote from a pastebin list.",
-	`{Title|Quote lists}
+	},
+	{
+		path: "/help/customcommands/quotes",
+		title: "Quote lists",
+		summary:
+			"Make a command that replies with a random quote from a pastebin list.",
+		body: `{Title|Quote lists}
 
 A quote list is a custom command that replies with a random quote from a paste on pastebin.com, for example a list of motivational quotes.
 
@@ -55,4 +56,5 @@ A quote list is a custom command that replies with a random quote from a paste o
 {CmdSummary|lists list}
 {CmdSummary|command remove}
 `,
-);
+	},
+];
