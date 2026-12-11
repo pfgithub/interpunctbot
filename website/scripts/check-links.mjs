@@ -106,8 +106,6 @@ for (const p of botPages) check(p, "bot-pages.json");
 const stripComments = (s) =>
 	s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
 const sources = walk(path.join(repo, "src")).filter((f) => /\.ts$/.test(f));
-// docs-path-shaped strings that aren't links, or known gaps outside the docs work (none now)
-const NOT_LINKS = new Set([]);
 const pages = new Set([...botPages, ...hiddenPages]);
 for (const file of sources) {
 	const src = stripComments(readFileSync(file, "utf-8"));
@@ -122,11 +120,11 @@ for (const file of sources) {
 		if (/^["'`]\s*\+/.test(after)) continue; // "https://interpunct.info" + docsPage.path: covered by 3.
 		check(m[0], rel);
 	}
-	// string literals that are docs paths (info.docs("/errors/..."), error("/arg/..."), mainPath: ...)
+	// string literals that are docs paths (docsError(ctx, "/errors/..."), mainPath: ...)
 	for (const m of src.matchAll(
 		/["'`](\/(?:help|errors|arg)(?:\/[a-z0-9_-]+)*)["'`]/g,
 	)) {
-		if (!NOT_LINKS.has(m[1]) && !pages.has(m[1].replace(/ /g, "-") + "/"))
+		if (!pages.has(m[1].replace(/ /g, "-") + "/"))
 			problems.push(`${rel}: docs path ${m[1]} has no page`);
 	}
 }

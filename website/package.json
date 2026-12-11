@@ -5,7 +5,6 @@
 	"scripts": {
 		"dev": "astro dev",
 		"build": "astro build && pagefind --site dist",
-		"preview": "astro preview",
 		"check-links": "node scripts/check-links.mjs dist"
 	},
 	"dependencies": {
