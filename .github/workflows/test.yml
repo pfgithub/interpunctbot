@@ -16,10 +16,10 @@ jobs:
     test:
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v7
               with:
                   ref: ${{ inputs.ref || github.sha }}
-            - uses: actions/setup-node@v4
+            - uses: actions/setup-node@v7
               with:
                   node-version-file: ".nvmrc"
                   cache: npm
@@ -46,10 +46,10 @@ jobs:
         # the package a deploy builds (nix/package.nix), and the flake's evaluation (host, checks)
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v7
               with:
                   ref: ${{ inputs.ref || github.sha }}
-            - uses: cachix/install-nix-action@v31
+            - uses: cachix/install-nix-action@v32
             - name: Evaluate the flake
               run: nix flake check --no-build
             - name: Build the bot package
@@ -67,10 +67,10 @@ jobs:
                     --health-cmd pg_isready --health-interval 2s
                     --health-timeout 5s --health-retries 15
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v7
               with:
                   ref: ${{ inputs.ref || github.sha }}
-            - uses: actions/setup-node@v4
+            - uses: actions/setup-node@v7
               with:
                   node-version-file: ".nvmrc"
                   cache: npm
@@ -91,8 +91,8 @@ jobs:
         # interpunct.info URLs and docs paths in the bot's source). Generated output isn't committed.
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@v4
-            - uses: actions/setup-node@v4
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
               with:
                   node-version-file: ".nvmrc"
                   cache: npm
