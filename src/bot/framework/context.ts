@@ -30,6 +30,7 @@ export type GuildLookup = Pick<
 	| "guildPermissions"
 	| "permissionsFor"
 	| "botPermissionsFor"
+	| "size"
 >;
 
 /**

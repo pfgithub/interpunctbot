@@ -65,6 +65,12 @@ export async function allProcessStats(
 	return [localStats(client)];
 }
 
+/** allProcessStats for code without the client (framework features); after initProcessStats. */
+export async function processStats(): Promise<ProcessStats[]> {
+	if (!statsClient) throw new Error("process stats aren't set up");
+	return await allProcessStats(statsClient);
+}
+
 export async function getGuilds(client: Discord.Client): Promise<number> {
 	try {
 		return (await allProcessStats(client)).reduce(
