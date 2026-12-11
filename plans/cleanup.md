@@ -84,7 +84,6 @@ C0 (the mechanical split of shared files, `plans/framework.md` 3.2) runs after A
 
 ## Follow-ups found by tasks
 
-- `prettier` in knip's `ignoreDependencies` is probably no longer needed (A5).
 - `config/config.example.json` uses placeholder sentences as values; copied as-is, the bot gets a bogus error-reporting channel (A5).
 - `words.json` → the randomword feature as `words.txt`, one word per line (also `nix/package.nix`, `src/paths.ts`, `tests/scenarios/deploy.test.ts`); `messages.ts` helpers → `src/bot/lib/text.ts` early in Stage C, strings into each feature, the router part with D1 (A5).
 - `nix/package.nix`: `$out/bin/interpunct` (`mainProgram`) wraps `built/src/shardmanager.js`, which no longer exists, so `nix run` is broken. Fix it (point at `src/launcher.js`); any code change already changes the package's store path, so this costs nothing extra on the next deploy (A6).

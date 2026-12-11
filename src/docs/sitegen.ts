@@ -241,8 +241,8 @@ export function dgToSite(text: string): string {
 				return "`" + md(0) + "`";
 			case "Reaction":
 				return "[" + md(0) + " " + md(1) + "]";
-			// eslint-disable-next-line local/no-proto-key-lookup -- build-time docs generator; names come from the repo's docs
 			case "Emoji":
+				// eslint-disable-next-line local/no-proto-key-lookup -- build-time docs generator; names come from the repo's docs
 				return EMOJI[raw(0)] ?? "";
 			case "Screenshot":
 				return `![screenshot](${encodeURI(raw(0))})`;
@@ -479,8 +479,8 @@ function dgToSiteRaw(dg: string): string {
 				return "@" + raw(0);
 			case "Channel":
 				return "#" + raw(0);
-			// eslint-disable-next-line local/no-proto-key-lookup -- build-time docs generator; names come from the repo's docs
 			case "Emoji":
+				// eslint-disable-next-line local/no-proto-key-lookup -- build-time docs generator; names come from the repo's docs
 				return EMOJI[raw(0)] ?? "";
 			case "Bold":
 				return "**" + raw(0) + "**";
