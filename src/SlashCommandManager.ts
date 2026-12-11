@@ -61,7 +61,7 @@ type InitialResponse = {
 	/** Resolves to whether Discord took it. */
 	done: Promise<boolean>;
 	/** A deferred reply (type 5) whose "thinking…" message was since replaced (edited or deleted). */
-	original_filled: boolean;
+	originalFilled: boolean;
 };
 
 /** Defer an unanswered interaction this long after we got it (Discord's limit is 3 s from its creation). */
@@ -93,16 +93,16 @@ function errorCode(e: unknown): unknown {
  * deferred/original message. So no handler, error path or timer can ack twice.
  */
 class InteractionHelper {
-	raw_interaction: d.APIInteraction | d.APIModalSubmitInteraction;
+	rawInteraction: d.APIInteraction | d.APIModalSubmitInteraction;
 	private initial: InitialResponse | null = null;
 	/** A handler has responded (the safeguard's defer doesn't count). */
 	private answered = false;
-	private auto_defer_timer: NodeJS.Timeout | undefined;
+	private autoDeferTimer: NodeJS.Timeout | undefined;
 
 	constructor(
-		raw_interaction: d.APIInteraction | d.APIModalSubmitInteraction,
+		rawInteraction: d.APIInteraction | d.APIModalSubmitInteraction,
 	) {
-		this.raw_interaction = raw_interaction;
+		this.rawInteraction = rawInteraction;
 	}
 
 	async sendRaw(
@@ -124,10 +124,10 @@ class InteractionHelper {
 	): Promise<void> {
 		value = responseWithNoPingsDefault(value);
 		const route = Routes.interactionCallback(
-			this.raw_interaction.id,
-			this.raw_interaction.token,
+			this.rawInteraction.id,
+			this.rawInteraction.token,
 		);
-		let retry_error: Error | undefined;
+		let retryError: Error | undefined;
 		const initial: InitialResponse = {
 			type: value.type,
 			ephemeral: isEphemeralResponse(value),
@@ -149,7 +149,7 @@ class InteractionHelper {
 							await core.rest.post(route, { body: value, files });
 							return true;
 						} catch (e2) {
-							retry_error =
+							retryError =
 								e2 instanceof Error
 									? e2
 									: new Error(String(e2));
@@ -158,15 +158,15 @@ class InteractionHelper {
 					return false;
 				}
 			})(),
-			original_filled: false,
+			originalFilled: false,
 		};
 		this.initial = initial;
 		const ok = await initial.done;
-		if (!ok && retry_error !== undefined) {
+		if (!ok && retryError !== undefined) {
 			// Discord rejected the body, so the interaction is still unanswered.
 			this.initial = null;
 			this.answered = false;
-			throw retry_error;
+			throw retryError;
 		}
 	}
 
@@ -180,8 +180,8 @@ class InteractionHelper {
 			throw new Error(
 				"This interaction's initial response failed; can't respond to it any more.",
 			);
-		const app = this.raw_interaction.application_id;
-		const token = this.raw_interaction.token;
+		const app = this.rawInteraction.application_id;
+		const token = this.rawInteraction.token;
 		switch (value.type) {
 			case d.InteractionResponseType.DeferredChannelMessageWithSource:
 			case d.InteractionResponseType.DeferredMessageUpdate:
@@ -191,7 +191,7 @@ class InteractionHelper {
 					initial.type ===
 					d.InteractionResponseType.DeferredChannelMessageWithSource
 				)
-					initial.original_filled = true;
+					initial.originalFilled = true;
 				await core.rest.patch(
 					Routes.webhookMessage(app, token, "@original"),
 					{ body: withNoPingsDefault(value.data ?? {}), files },
@@ -204,9 +204,9 @@ class InteractionHelper {
 					initial.type ===
 						d.InteractionResponseType
 							.DeferredChannelMessageWithSource &&
-					!initial.original_filled
+					!initial.originalFilled
 				) {
-					initial.original_filled = true;
+					initial.originalFilled = true;
 					if (isEphemeralResponse(value) === initial.ephemeral) {
 						// the "thinking…" message becomes the reply; its edit takes only
 						// IS_COMPONENTS_V2 of the flags (a layout reply sets it here)
@@ -264,25 +264,24 @@ class InteractionHelper {
 		const received = Date.now();
 		const deadline = Math.min(
 			received + AUTO_DEFER_AFTER_RECEIVED_MS,
-			snowflakeTime(this.raw_interaction.id) +
-				AUTO_DEFER_AFTER_CREATED_MS,
+			snowflakeTime(this.rawInteraction.id) + AUTO_DEFER_AFTER_CREATED_MS,
 		);
 		const tick = () => {
-			this.auto_defer_timer = undefined;
+			this.autoDeferTimer = undefined;
 			if (this.initial) return;
 			const left = deadline - Date.now();
 			// short steps: under 1 s, so test harness timer scaling leaves them alone
 			if (left > 0) {
-				this.auto_defer_timer = setTimeout(tick, Math.min(left, 500));
+				this.autoDeferTimer = setTimeout(tick, Math.min(left, 500));
 				return;
 			}
-			const i = this.raw_interaction;
-			const updates_message =
+			const i = this.rawInteraction;
+			const updatesMessage =
 				i.type === d.InteractionType.MessageComponent ||
 				(i.type === d.InteractionType.ModalSubmit && i.message != null);
 			this.sendInitial(
 				{
-					type: updates_message
+					type: updatesMessage
 						? d.InteractionResponseType.DeferredMessageUpdate
 						: d.InteractionResponseType
 								.DeferredChannelMessageWithSource,
@@ -298,18 +297,18 @@ class InteractionHelper {
 
 	/** The handler is done: stop the safeguard, and remove a "thinking…" message nobody filled in. */
 	async finish(): Promise<void> {
-		if (this.auto_defer_timer) clearTimeout(this.auto_defer_timer);
-		this.auto_defer_timer = undefined;
+		if (this.autoDeferTimer) clearTimeout(this.autoDeferTimer);
+		this.autoDeferTimer = undefined;
 		const initial = this.initial;
 		if (!initial || !initial.auto || this.answered) return;
 		if (
 			initial.type !==
 				d.InteractionResponseType.DeferredChannelMessageWithSource ||
-			initial.original_filled
+			initial.originalFilled
 		)
 			return;
 		if (!(await initial.done)) return;
-		initial.original_filled = true;
+		initial.originalFilled = true;
 		await this.delete();
 	}
 
@@ -322,11 +321,11 @@ class InteractionHelper {
 			initial.type ===
 			d.InteractionResponseType.DeferredChannelMessageWithSource
 		)
-			initial.original_filled = true;
+			initial.originalFilled = true;
 		await core.rest.delete(
 			Routes.webhookMessage(
-				this.raw_interaction.application_id,
-				this.raw_interaction.token,
+				this.rawInteraction.application_id,
+				this.rawInteraction.token,
 				"@original",
 			),
 		);
@@ -365,7 +364,7 @@ function unknownUsage(
 	}
 }
 
-function on_interaction(interaction: d.APIInteraction) {
+function onInteraction(interaction: d.APIInteraction) {
 	// commands and components on the framework (src/bot/framework) handle themselves
 	const handled = framework.handleInteraction(
 		interaction,
@@ -474,7 +473,7 @@ export function slashPlainText(dg: string): string {
 }
 
 // the framework's slash commands, then the message context menu, in this order
-const global_slash_commands: { [key: string]: NamelessAPIApplicationCommand } =
+const globalSlashCommands: { [key: string]: NamelessAPIApplicationCommand } =
 	Object.fromEntries<NamelessAPIApplicationCommand>([
 		...framework.slashCommands(slashPlainText),
 		...framework.messageCommands(),
@@ -484,11 +483,11 @@ const global_slash_commands: { [key: string]: NamelessAPIApplicationCommand } =
 export function registeredSlashCommands(): {
 	[key: string]: NamelessAPIApplicationCommand;
 } {
-	return global_slash_commands;
+	return globalSlashCommands;
 }
 setRegisteredSlashCommands(registeredSlashCommands);
 
-if (Object.entries(global_slash_commands).length > 100)
+if (Object.entries(globalSlashCommands).length > 100)
 	throw new Error("Max 100 slash commands");
 
 // one process syncs the global commands: the one with shard 0
@@ -518,20 +517,20 @@ async function getCommands(): Promise<d.APIApplicationCommand[]> {
 }
 
 async function addCommand(
-	command_data: UnsubmittedAPIApplicationCommand,
+	commandData: UnsubmittedAPIApplicationCommand,
 ): Promise<d.APIApplicationCommand> {
 	if (!shouldUpdateCommandsHere())
 		throw new Error("Not supposed to update commands here");
 	const res = await core.rest.post(Routes.applicationCommands(appId()), {
-		body: command_data,
+		body: commandData,
 	});
 	return res as d.APIApplicationCommand;
 }
 
-async function removeCommand(command_id: string): Promise<void> {
+async function removeCommand(commandId: string): Promise<void> {
 	if (!shouldUpdateCommandsHere())
 		throw new Error("Not supposed to update commands here");
-	await core.rest.delete(Routes.applicationCommand(appId(), command_id));
+	await core.rest.delete(Routes.applicationCommand(appId(), commandId));
 }
 
 function normalizeSCO(
@@ -589,7 +588,7 @@ export async function start(): Promise<void> {
 	// update to match
 
 	core.on(d.GatewayDispatchEvents.InteractionCreate, ({ data }) =>
-		on_interaction(data),
+		onInteraction(data),
 	);
 
 	// NOTE that this only has to be done on shard 0
@@ -602,15 +601,15 @@ export async function start(): Promise<void> {
 	// we can just use this now
 	// > Commands that do not already exist will count toward daily application command create limits
 
-	const current_slash_commands = await getCommands();
+	const currentSlashCommands = await getCommands();
 
-	// console.log("Current slash commands: ",current_slash_commands);
+	// console.log("Current slash commands: ",currentSlashCommands);
 	// update slash commands to match global slash commands
 
-	for (const remote of current_slash_commands) {
+	for (const remote of currentSlashCommands) {
 		// eslint-disable-next-line local/no-proto-key-lookup -- names come from Discord: the commands we registered
-		const local_user = global_slash_commands[remote.name];
-		if (!local_user) {
+		const localUser = globalSlashCommands[remote.name];
+		if (!localUser) {
 			log.info("slash commands: removing", {
 				command: remote.name,
 				id: remote.id,
@@ -618,7 +617,7 @@ export async function start(): Promise<void> {
 			await removeCommand(remote.id);
 			continue;
 		}
-		const local = { ...local_user, name: remote.name };
+		const local = { ...localUser, name: remote.name };
 		if (remote.type !== local.type) {
 			log.info("slash commands: re-adding", {
 				command: remote.name,
@@ -637,16 +636,14 @@ export async function start(): Promise<void> {
 			continue;
 		}
 	}
-	for (const [cmd_name, new_command] of Object.entries(
-		global_slash_commands,
-	)) {
-		const cmd_full: UnsubmittedAPIApplicationCommand = {
-			...new_command,
-			name: cmd_name,
+	for (const [cmdName, newCommand] of Object.entries(globalSlashCommands)) {
+		const cmdFull: UnsubmittedAPIApplicationCommand = {
+			...newCommand,
+			name: cmdName,
 		};
-		if (!current_slash_commands.find((csc) => csc.name === cmd_name)) {
-			log.info("slash commands: adding", { command: cmd_name });
-			await addCommand(cmd_full);
+		if (!currentSlashCommands.find((csc) => csc.name === cmdName)) {
+			log.info("slash commands: adding", { command: cmdName });
+			await addCommand(cmdFull);
 		}
 	}
 	log.info("Slash commands up to date!");
