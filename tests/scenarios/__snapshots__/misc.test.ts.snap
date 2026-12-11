@@ -2,16 +2,16 @@
 
 exports[`misc commands > about / invite 1`] = `
 [
-  "<@<user:member>>,  inter·punct is a discord bot created by pfg#4865 that does a few things. For more information, see help\\: \`ip!help\`
+  "<@<user:member>>,  <@<user:bot>> is a Discord bot that helps you run a server\\: tickets, autodelete rules, role buttons, welcome messages, and games for your members. To see everything it can do, use \`ip!help\`.
 
-== **invite to your server** ==
+== **Add it to your server** ==
 <https://interpunct.info/invite>
-Not all commands require all permissions. Pick and choose only the permissions you need.
+The invite asks only for the permissions most servers need. Some features need more\\: \`ip!help start\` lists them.
 
-== **support server** ==
-<https://interpunct.info/support>
+== **Get help** ==
+Ask on the support server\\: <https://interpunct.info/support>
 
-== **source code** ==
+== **Source code** ==
 <https://github.com/pfgithub/interpunctbot>
 
 > Full Page: <https://interpunct.info/about>",

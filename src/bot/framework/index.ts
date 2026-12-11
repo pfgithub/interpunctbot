@@ -2,18 +2,18 @@
 // never import (so they and their tests don't start a bot).
 
 export { arg } from "./args";
-export type { ChannelArg, Choice, RoleArg, UserArg } from "./args";
+export type { ChannelArg, Choice, EmojiArg, RoleArg, UserArg } from "./args";
 export { command, slashGroup } from "./command";
 export type { Command } from "./command";
 export type { Install, Localizations } from "./command";
-export type { Ctx } from "./context";
+export type { Ctx, GuildEmoji } from "./context";
 export { embed } from "./embed";
 export type { Embed } from "./embed";
 export { docsError, docsUsage } from "./docs";
 export { element } from "./elements";
 export type { Update } from "./elements";
 export { UserError } from "./errors";
-export type { Feature } from "./feature";
+export type { DocsPage, Feature } from "./feature";
 export type { Field, Input } from "./input";
 export {
 	container,

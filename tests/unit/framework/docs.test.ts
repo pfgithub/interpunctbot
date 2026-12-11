@@ -12,6 +12,8 @@ const docs = {
 			: path === "/help/thing"
 				? { usage: "{Command|thing} <what>", description: "" }
 				: undefined,
+	body: () => undefined,
+	commandPath: () => undefined,
 	toDiscord: (dg: string, opts: { slash: boolean; prefix: string }) =>
 		dg.replace(
 			/\{Command\|(.*?)\}/g,

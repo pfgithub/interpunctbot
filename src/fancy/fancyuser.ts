@@ -16,9 +16,6 @@ export function app(): App {
 					).default(),
 				],
 			}),
-			(
-				require("./user/commands/diagnose") as typeof import("./user/commands/diagnose")
-			).default(),
 
 			SlashCommandGroup({
 				label: u("autopublish"),

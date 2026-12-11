@@ -12,6 +12,9 @@ import { discordErrorCode, reportError } from "../../fancy/lib/report_error";
 import { queueEvent } from "../../fancy/lib/TimedEventsAt2";
 import type Info from "../../Info";
 import {
+	addDocsWebPage,
+	commandDocsPath,
+	addErrorDocsPage,
 	addHelpDocsPage,
 	globalCommandHelp,
 	frameworkCommandDocsPaths,
@@ -23,7 +26,7 @@ import { ownGet } from "../../safekeys";
 import { slashFormOfTextCommand } from "../../slashforms";
 import { countInvocation, countResult } from "../../usage";
 import { features } from "../features";
-import type { DiscordUser, Runtime } from "./context";
+import type { DiscordUser, GuildEmoji, Runtime } from "./context";
 import { docsPath, helpData } from "./docs";
 import { ElementStore } from "./elements";
 import { textNameClashes } from "./feature";
@@ -35,6 +38,15 @@ function userOf(u: d.APIUser): DiscordUser {
 		id: u.id,
 		username: u.username,
 		globalName: u.global_name ?? undefined,
+	};
+}
+
+function guildEmoji(e: d.APIEmoji): GuildEmoji {
+	return {
+		id: e.id ?? "",
+		name: e.name ?? "",
+		animated: e.animated ?? false,
+		roles: e.roles ?? [],
 	};
 }
 
@@ -64,6 +76,20 @@ const runtime: Runtime = {
 				emoji,
 			);
 		},
+		async typing(channelId) {
+			await core.api.channels.showTyping(channelId);
+		},
+		emoji: async (guildId, emojiId) =>
+			guildEmoji(await core.api.guilds.getEmoji(guildId, emojiId)),
+		setEmojiRoles: async (guildId, emojiId, roles, reason) =>
+			guildEmoji(
+				await core.api.guilds.editEmoji(
+					guildId,
+					emojiId,
+					{ roles: [...roles] },
+					{ reason },
+				),
+			),
 		async messages(channelId, limit) {
 			const list = await core.api.channels.getMessages(channelId, {
 				limit,
@@ -153,6 +179,8 @@ const runtime: Runtime = {
 			const page = ownGet(globalDocs, path);
 			return page && page.summaries;
 		},
+		body: (path) => ownGet(globalDocs, path)?.body,
+		commandPath: commandDocsPath,
 		toDiscord(dg, { slash, prefix }) {
 			// the DG renderer reads only these from an Info
 			const info = {
@@ -183,7 +211,12 @@ setFeatureEventRunner((guildId, kind, data, due) =>
 	framework.runTimedEvent(guildId, kind, data, due),
 );
 
-// help pages, the website's command pages and the slash forms shown in help
+// pages that aren't commands', then help pages, the website's command pages and the slash
+// forms shown in help
+for (const page of framework.registry.docsPages.values()) {
+	if ("error" in page) addErrorDocsPage(page.path, page.error);
+	else addDocsWebPage(page.path, page.title, page.summary, page.body);
+}
 for (const cmd of new Set([
 	...framework.registry.text.values(),
 	...framework.registry.slash.values(),

@@ -10,9 +10,9 @@ You made the right choice!
   ],
   "award": [
     "<@<user:member>>, <:error:<id>> Usage: \`ip!award <@who> <award text...>\`
-This command requires a user. Mention a user by typing @ and selecting the user, or use the user\\'s ID.
+I need a user he​re. Type @ and pick them, or use their user ID.
 
-More info\\: - User Arg: \`ip!help /arg/user\` — Using Users in Commands
+More info\\: - Users: \`ip!help /arg/user\` — Give a user by mentioning them or by their ID.
 > Command Help: <https://interpunct.info/help/fun/award>
 > Error Details: <https://interpunct.info/arg/user/not-found>",
   ],
@@ -21,17 +21,17 @@ More info\\: - User Arg: \`ip!help /arg/user\` — Using Users in Commands
   ],
   "award nobody best": [
     "<@<user:member>>, <:error:<id>> Usage: \`ip!award <@who> <award text...>\`
-This command requires a user. Mention a user by typing @ and selecting the user, or use the user\\'s ID.
+I need a user he​re. Type @ and pick them, or use their user ID.
 
-More info\\: - User Arg: \`ip!help /arg/user\` — Using Users in Commands
+More info\\: - Users: \`ip!help /arg/user\` — Give a user by mentioning them or by their ID.
 > Command Help: <https://interpunct.info/help/fun/award>
 > Error Details: <https://interpunct.info/arg/user/not-found>",
   ],
   "color": [
     "<@<user:member>>, <:error:<id>> Usage: \`ip!color <hex code>\`
-This command requires a word. Add a word.
+I need a word he​re.
 
-More info\\: - Word Arg: \`ip!help /arg/word\` — Using Word in Commands
+More info\\: - Words: \`ip!help /arg/word\` — Give a single word with no spaces.
 > Command Help: <https://interpunct.info/help/fun/color>
 > Error Details: <https://interpunct.info/arg/word/not-found>",
   ],
@@ -43,9 +43,9 @@ cube
   ],
   "members nosuchrole": [
     "<@<user:member>>, <:error:<id>> Usage: \`ip!members [@​role]\`
-This command requires a role. Give a role by @mentioning it or by giving the role ID.
+I can\\'t find that role. Mention it, type its exact name, or use its ID.
 
-More info\\: - Role Arg: \`ip!help /arg/role\` — Using Roles in Commands
+More info\\: - Roles: \`ip!help /arg/role\` — Give a role by mentioning it, by its name, or by its ID.
 > Command Help: <https://interpunct.info/help/fun/members>
 > Error Details: <https://interpunct.info/arg/role/not-found>",
   ],
@@ -64,17 +64,17 @@ Play a game of ping pong against <@<user:bot>>.
   ],
   "remindme": [
     "<@<user:member>>, <:error:<id>> Usage: \`ip!remindme duration eg. 10h 5min [message]\`
-This command requires a duration, like 10 seconds or 1 hour.
+I need a length of time he​re, like 10s, 5m or 1h.
 
-More info\\: - Duration Arg: \`ip!help /arg/duration\` — Using Durations in Commands
+More info\\: - Times: \`ip!help /arg/duration\` — Give a length of time, like 10s, 5m or 1h 30m.
 > Command Help: <https://interpunct.info/help/fun/remindme>
 > Error Details: <https://interpunct.info/arg/duration/not-found>",
   ],
   "remindme soon x": [
     "<@<user:member>>, <:error:<id>> Usage: \`ip!remindme duration eg. 10h 5min [message]\`
-This command requires a duration, like 10 seconds or 1 hour.
+I need a length of time he​re, like 10s, 5m or 1h.
 
-More info\\: - Duration Arg: \`ip!help /arg/duration\` — Using Durations in Commands
+More info\\: - Times: \`ip!help /arg/duration\` — Give a length of time, like 10s, 5m or 1h 30m.
 > Command Help: <https://interpunct.info/help/fun/remindme>
 > Error Details: <https://interpunct.info/arg/duration/not-found>",
   ],
@@ -95,17 +95,17 @@ displays various statistics about the bot
   ],
   "userinfo": [
     "<@<user:member>>, <:error:<id>> Usage: \`ip!userinfo <@someuser>\`
-This command requires a user. Mention a user by typing @ and selecting the user, or use the user\\'s ID.
+I need a user he​re. Type @ and pick them, or use their user ID.
 
-More info\\: - User Arg: \`ip!help /arg/user\` — Using Users in Commands
+More info\\: - Users: \`ip!help /arg/user\` — Give a user by mentioning them or by their ID.
 > Command Help: <https://interpunct.info/help/fun/userinfo>
 > Error Details: <https://interpunct.info/arg/user/not-found>",
   ],
   "userinfo nobody": [
     "<@<user:member>>, <:error:<id>> Usage: \`ip!userinfo <@someuser>\`
-This command requires a user. Mention a user by typing @ and selecting the user, or use the user\\'s ID.
+I need a user he​re. Type @ and pick them, or use their user ID.
 
-More info\\: - User Arg: \`ip!help /arg/user\` — Using Users in Commands
+More info\\: - Users: \`ip!help /arg/user\` — Give a user by mentioning them or by their ID.
 > Command Help: <https://interpunct.info/help/fun/userinfo>
 > Error Details: <https://interpunct.info/arg/user/not-found>",
   ],
@@ -441,9 +441,9 @@ exports[`fun commands: pins > in DMs 1`] = `
   ],
   "remindme": [
     "<@<user:member>>, <:error:<id>> Usage: \`remindme duration eg. 10h 5min [message]\`
-This command requires a duration, like 10 seconds or 1 hour.
+I need a length of time he​re, like 10s, 5m or 1h.
 
-More info\\: - Duration Arg: \`help /arg/duration\` — Using Durations in Commands
+More info\\: - Times: \`help /arg/duration\` — Give a length of time, like 10s, 5m or 1h 30m.
 > Command Help: <https://interpunct.info/help/fun/remindme>
 > Error Details: <https://interpunct.info/arg/duration/not-found>",
   ],
