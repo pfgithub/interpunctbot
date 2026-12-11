@@ -28,7 +28,7 @@ export type HelpData = {
 	};
 };
 /** {Perm|runner|…}: what the person using the command needs (src/docs/slashforms.ts words them) */
-type RunnerPermission =
+export type RunnerPermission =
 	| "manage_channels"
 	| "manage_bot"
 	| "manage_emoji"
