@@ -71,9 +71,9 @@ Status: `todo`, `running` (session), `review`, `merged`, `blocked`.
 
 ### Test reliability
 
-| id  | task                                                                                                      | status                                       |
-| --- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| F1  | Fix the flaky tests (edge-shards `ip!stats`, battleship on Postgres, data-deletion rejoin) at their cause | running (`session_01UbiTY1eDiMPuvBJ3V9hBdc`) |
+| id  | task                                                                                                      | status                                                                 |
+| --- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| F1  | Fix the flaky tests (edge-shards `ip!stats`, battleship on Postgres, data-deletion rejoin) at their cause | in review (`session_01UbiTY34wnJp7iK4TJPeueo`; worker done at 3543cc5) |
 
 ### Dependency upgrades
 
@@ -139,6 +139,7 @@ Every port: whole top-level commands/prefixes; its known bugs (list below); docs
 - Old per-server message log files (DOC1): not a gap. Production is a new VM and nothing writes log files any more (owner, 2026-12-11). G11 removes the dead log-file code (`logging.ts` unlink, the `statePath("logs")` comment, the `interpunct/logs` StateDirectory entry). No code that deletes folders.
 - Not in C0's ownership table: `fancy/user/commands/play/rock_paper_scissors.ts`, `fancy/user/persistent/rock_paper_scissors.ts`, `fun/goi.json` → B2.3. `fun/scp.md` is unreferenced → D1 deletes it (C0 review).
 - Registration pin test doesn't pin the game registry: add `Object.keys(games)` to `dump-registration.cjs` (C0 review). Owner: B2.3.
+- `src/autodeletePause.ts`: on the pausing denial the count is forgotten before `setAutodeletePaused` lands, so a message in that window still queues a 403 delete (F1). Owner: G1.
 - `src/stats.ts` `configured()` reads every `guilds` row every 15 min (~300 ms, ~70 MB heap at 300k rows): filter default rows in SQL (M1 review). Owner: G7 (settings).
 - `tests/scenarios/monitoring.test.ts` checks metric names only: also check dashboard label selectors against the fixture, so a label typo fails CI and not just the VM test (M1 review). Owner: U1.
 - Edge relay: the onRender collector and its intervals aren't removed on close; a callback refused later counts as `unanswered` (M1 review nits). Owner: U1.
