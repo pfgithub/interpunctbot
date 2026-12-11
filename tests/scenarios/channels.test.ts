@@ -1042,6 +1042,21 @@ describe("channel management", () => {
 		});
 	});
 
+	it("help pages list the ported commands by name", async () => {
+		const s = setup();
+		const [channels] = await run(s.general, s.member, "ip!help channels");
+		const [admin] = await run(
+			s.general,
+			s.member,
+			"ip!help administration",
+		);
+		for (const page of [channels, admin]) {
+			expect(page).not.toContain("Error :(");
+			expect(page).toContain("`ip!purge <message count>`");
+		}
+		expect(channels).toContain("`ip!send ");
+	});
+
 	it("registers /purge, /slowmode and /spoiler with these options", async () => {
 		await t.bot.waitForOutput(/Slash commands up to date!/);
 		for (const name of ["purge", "slowmode", "spoiler"]) {

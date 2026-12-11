@@ -8,7 +8,7 @@ import * as d from "discord-api-types/v10";
 import {
 	docsURLPath,
 	globalCommandHelp,
-	globalCommandNS,
+	commandDocsPath,
 	globalDocs,
 	type HelpData,
 } from "../NewRouter";
@@ -267,12 +267,12 @@ export function dgToSite(text: string): string {
 			}
 			case "CmdSummary": {
 				const name = raw(0).toLowerCase();
-				const command = globalCommandNS[name];
-				if (!command) {
+				const docsPath = commandDocsPath(name);
+				if (docsPath === undefined) {
 					missingPages.add("command " + name);
 					return "";
 				}
-				return summaryLine(command.docsPath);
+				return summaryLine(docsPath);
 			}
 			case "UsageSummary":
 			case "LinkSummary":

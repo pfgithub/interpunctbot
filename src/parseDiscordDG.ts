@@ -6,7 +6,7 @@ import { permissionText, slashFormOfPlain } from "./slashforms";
 import { nullProto } from "./safekeys";
 import {
 	bot_permissions,
-	globalCommandNS,
+	commandDocsPath,
 	globalDocs,
 	runner_permissions,
 } from "./NewRouter";
@@ -231,23 +231,21 @@ const commands: {
 			assert.equal(args.length, 1);
 		},
 		discord: (args, info) => {
-			const command = globalCommandNS[args[0].raw.toLowerCase()];
-			if (!command)
+			const docsPath = commandDocsPath(args[0].raw);
+			if (docsPath === undefined)
 				return (
 					"- " + commands.Command.discord!(args, info) + " — Error :("
 				);
 			return commands.UsageSummary.discord!(
-				[{ raw: command.docsPath, safe: "never" }],
+				[{ raw: docsPath, safe: "never" }],
 				info,
 			);
 		},
 		md: (args) => {
-			const command = globalCommandNS[args[0].raw.toLowerCase()];
-			if (!command)
+			const docsPath = commandDocsPath(args[0].raw);
+			if (docsPath === undefined)
 				return "- " + commands.Command.md(args) + " — Error :(";
-			return commands.UsageSummary.md([
-				{ raw: command.docsPath, safe: "never" },
-			]);
+			return commands.UsageSummary.md([{ raw: docsPath, safe: "never" }]);
 		},
 	},
 	UsageSummary: {

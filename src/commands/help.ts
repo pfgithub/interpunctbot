@@ -340,15 +340,7 @@ nr.globalCommand(
 		const docsPage =
 			nr.globalDocs[cmd || "/help"] ||
 			nr.globalDocs[autoResolution] ||
-			nr.globalDocs[
-				nr.globalCommandNS[cmd.toLowerCase()]?.docsPath || ""
-			] ||
-			// framework commands (src/bot/framework) register their help by path
-			nr.globalDocs[
-				Object.entries(nr.globalCommandHelp).find(
-					([, c]) => c.name === cmd.toLowerCase(),
-				)?.[0] ?? ""
-			];
+			nr.globalDocs[nr.commandDocsPath(cmd) ?? ""];
 		if (docsPage) {
 			const bodyText = dgToDiscord(docsPage.body, info);
 			await info.result(
