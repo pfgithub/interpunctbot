@@ -3,8 +3,15 @@
 
 import Database from "../../../Database";
 
-export async function autobanWords(guildId: string): Promise<string[]> {
-	return await new Database(guildId).getAutoban();
+/**
+ * The words. `db` is for the member listener, which shares its instance with the welcome
+ * message so that a join loads the guild's row once.
+ */
+export async function autobanWords(
+	guildId: string,
+	db: Database = new Database(guildId),
+): Promise<string[]> {
+	return await db.getAutoban();
 }
 
 /**

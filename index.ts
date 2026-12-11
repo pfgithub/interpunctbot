@@ -129,7 +129,7 @@ async function guildMemberAdd(member: d.GatewayGuildMemberAddDispatchData) {
 	const userId = member.user.id;
 	const name = displayName(member);
 	const db = new Database(guildId);
-	await autobanOnJoin(member, guildId, userId, name);
+	await autobanOnJoin(member, db, guildId, userId, name);
 	await welcomeOnJoin(db, guildId, userId, name);
 }
 

@@ -3,19 +3,21 @@ import { Routes } from "discord.js";
 import * as d from "discord-api-types/v10";
 import client, { guildState } from "../../bot";
 import { autobanWords } from "../bot/features/autoban/storage";
+import type Database from "../Database";
 
 /**
  * Autoban (`ip!autoban`): bans a member who joined with one of the server's words in
  * their name. Nothing happens if the bot can't ban them (it doesn't outrank them or lacks
- * Ban Members).
+ * Ban Members). `db` is the instance the welcome message reads next (one row load per join).
  */
 export async function autobanOnJoin(
 	member: d.GatewayGuildMemberAddDispatchData,
+	db: Database,
 	guildId: string,
 	userId: string,
 	name: string,
 ): Promise<void> {
-	const nameParts = (await autobanWords(guildId)).filter((screen) =>
+	const nameParts = (await autobanWords(guildId, db)).filter((screen) =>
 		name.toLowerCase().includes(screen.toLowerCase()),
 	);
 	if (nameParts.length === 0) return;
