@@ -15,21 +15,29 @@ type Parts = {
 	milliseconds: number;
 };
 
+/** The average month of the Gregorian calendar (146097 days in 4800 months), as the duration argument reads "1 month". */
+const MONTH = (146097 * DAY) / 4800;
+
 /**
- * Splits a duration (rounded to the millisecond) into units. Whole months are
- * counted with the average month (146097 days per 4800 months), but take away a
- * whole number of days (30 for one month, 335 for eleven); the rest is split
- * exactly. Just under a whole number of months, that rounding leaves a negative
- * remainder ("-1 weeks"; pinned as a known bug in the tests).
+ * Splits a duration (rounded to the millisecond) into whole average months (12 to a year)
+ * and the rest. The months can take away exactly that many average months, or the nearest
+ * whole number of days (30 for one month, 335 for eleven): whichever leaves fewer non-zero
+ * units, days when it's a tie, never a negative rest. So a duration typed in months prints
+ * in months ("1 month", not "1 month, 10 hours, 29 minutes") and one typed in days in days
+ * ("31 days" is "1 month, 1 day").
  */
 function split(time: number): Parts {
 	const ms = Math.round(time);
-	const totalMonths = Math.floor(((ms / DAY) * 4800) / 146097);
+	const totalMonths = Math.floor(ms / MONTH);
+	const exact = splitRest(totalMonths, ms - totalMonths * MONTH);
+	const daysRest = ms - Math.round((totalMonths * MONTH) / DAY) * DAY;
+	if (daysRest < 0) return exact;
+	const days = splitRest(totalMonths, daysRest);
+	return nonZero(exact) < nonZero(days) ? exact : days;
+}
+
+function splitRest(totalMonths: number, rest: number): Parts {
 	const years = Math.floor(totalMonths / 12);
-	const months = totalMonths - years * 12;
-	// halves round toward fewer days
-	const monthDays = -Math.round((-totalMonths * 146097) / 4800);
-	let rest = ms - monthDays * DAY;
 	const take = (unit: number) => {
 		const n = Math.floor(rest / unit);
 		rest -= n * unit;
@@ -37,7 +45,7 @@ function split(time: number): Parts {
 	};
 	return {
 		years,
-		months,
+		months: totalMonths - years * 12,
 		weeks: take(WEEK),
 		days: take(DAY),
 		hours: take(HOUR),
@@ -46,6 +54,9 @@ function split(time: number): Parts {
 		milliseconds: rest,
 	};
 }
+
+/** how many units are not zero */
+const nonZero = (p: Parts) => Object.values(p).filter((n) => n !== 0).length;
 
 const plural = (n: number, unit: string) => (n === 1 ? unit : unit + "s");
 // thousands separators ("1,000 years"); Infinity prints as "∞"

@@ -524,12 +524,12 @@ describe("/autodelete", () => {
 				.toMatchInlineSnapshot(`
 				[
 				  "1 - #auto after 1 second",
-				  "2 - prefix after 1 month, 10 hours, 29 minutes",
+				  "2 - prefix after 1 month",
 				  "3 - role after 1 hour",
 				  "4 - user after 1 hour",
 				  "5 - textonly after 10 seconds",
 				  "6 - #auto after 1 second",
-				  "7 - prefix after 1 month, 10 hours, 29 minutes",
+				  "7 - prefix after 1 month",
 				  "8 - role after 1 hour",
 				  "9 - user after 1 hour",
 				  "10 - textonly after 10 seconds",
