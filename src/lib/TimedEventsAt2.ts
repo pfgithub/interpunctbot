@@ -1,7 +1,7 @@
 import { tryParse } from "../Database";
 import { globalKnex } from "../db";
 import type { Knex } from "knex";
-import { callEventInternal, EventContent, eventKind } from "./event_eval";
+import { callEventInternal, type EventContent, eventKind } from "./event_eval";
 import {
 	ErrorContext,
 	isExpectedDiscordError,
@@ -17,8 +17,8 @@ Timed events: autodeletes, and framework features' timed events (reminders, tick
   restart (a few seconds of autodeletes, acceptable).
 - Otherwise a row in `timed_events_at2`, which survives restarts. Queueing is one INSERT.
 
-One scheduler (initializeTimedEvents({scheduler: true}), on shard 0 today) owns the whole
-table: the events only make REST calls, which work from any shard. It sleeps until the next
+One scheduler (initializeTimedEvents({scheduler: true}), in the first bot process) owns the
+whole table: the events only make REST calls, which work from any process. It sleeps until the next
 known due time (at most POLL_MS, so rows other processes insert are seen in time), then claims
 everything due in batches with one statement per batch
     UPDATE … SET completed = true, status = 'LOAD' WHERE id IN (SELECT id … due LIMIT n) RETURNING *
@@ -34,7 +34,7 @@ and clears matching in-memory timers.
 
 /** Events due sooner than this stay in memory only. */
 const MEMORY_THRESHOLD_MS = 60 * 1000;
-/** The scheduler checks the table at least this often (for rows other shards inserted). */
+/** The scheduler checks the table at least this often (for rows other processes inserted). */
 const POLL_MS = 30 * 1000;
 const CLAIM_BATCH = 500;
 /** Events of a batch run at once; @discordjs/rest queues requests per rate-limit bucket on top. */
@@ -428,9 +428,9 @@ export function stopTimedEvents(): void {
 // Completed rows are only kept for diagnostics; without a purge the table grows forever
 // (one row per autodelete). Delete completed events whose time is
 // more than a week ago, in batches so a large backlog doesn't hold a long lock.
-export const PURGE_COMPLETED_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
+const PURGE_COMPLETED_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 const PURGE_BATCH_SIZE = 5000;
-export async function purgeCompletedEvents(now = Date.now()): Promise<number> {
+async function purgeCompletedEvents(now = Date.now()): Promise<number> {
 	const cutoff = `${now - PURGE_COMPLETED_AFTER_MS}`;
 	let total = 0;
 	for (;;) {
@@ -478,8 +478,8 @@ function startPurgingCompletedEvents(): void {
 	}
 }
 
-/** Uncompleted events in the table (all shards), and those more than 5 minutes overdue. */
-export async function countPendingEvents(
+/** Uncompleted events in the table (every process's), and those more than 5 minutes overdue. */
+async function countPendingEvents(
 	now = Date.now(),
 ): Promise<{ pending: number; overdue: number }> {
 	// both use the partial index on (time) where completed = false
