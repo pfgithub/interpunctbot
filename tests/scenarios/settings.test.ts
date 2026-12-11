@@ -506,8 +506,12 @@ describe("settings", () => {
 					`ip!emoji unrestrict <:pog:${emoji.id}> no such role`,
 				),
 			).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> No role could be found with the name @no such role. Try using the role ID instead: <https://interpunct.info/role>
-				> **More Info**: <https://interpunct.info/emoji>"
+				"<@<user:owner>>, <:error:<id>> Usage: \`ip!emoji unrestrict [\`<:emoji:<id>>\`] [@​role]\`
+				This command requires a role. Give a role by @mentioning it or by giving the role ID.
+
+				More info\\: - Role Arg: \`ip!help /arg/role\` — Using Roles in Commands
+				> Command Help: <https://interpunct.info/help/emoji/unrestrict>
+				> Error Details: <https://interpunct.info/arg/role/not-found>"
 			`);
 		});
 	});

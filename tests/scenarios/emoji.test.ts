@@ -77,15 +77,22 @@ describe("emoji", () => {
 		s.guild.addRole("twin");
 		expect(await cmd(s.channel, s.owner, "ip!emoji unrestrict"))
 			.toMatchInlineSnapshot(`
-			"<@<user:owner>>, <:error:<id>> Usage: \`ip!emoji restrict\`<:emoji:<id>>\` Role\`
-			> Role can be a role name, id, or mention.
-			> **More Info**: <https://interpunct.info/emoji>"
-		`);
+				"<@<user:owner>>, <:error:<id>> Usage: \`ip!emoji unrestrict [\`<:emoji:<id>>\`] [@​role]\`
+				This command requires an emoji! Use an emoji by selecting it from the emoji menu, or using the emoji\\'s id.
+
+				More info\\: - Emoji Arg: \`ip!help /arg/emoji\` — Using Emojis in Commands
+				> Command Help: <https://interpunct.info/help/emoji/unrestrict>
+				> Error Details: <https://interpunct.info/arg/emoji/not-found>"
+			`);
 		expect(await cmd(s.channel, s.owner, "ip!emoji unrestrict :pog:"))
 			.toMatchInlineSnapshot(`
-			"<@<user:owner>>, <:error:<id>> Could not find emoji with the ID .
-			> **More Info**: <https://interpunct.info/emoji>"
-		`);
+				"<@<user:owner>>, <:error:<id>> Usage: \`ip!emoji unrestrict [\`<:emoji:<id>>\`] [@​role]\`
+				This command requires an emoji! Use an emoji by selecting it from the emoji menu, or using the emoji\\'s id.
+
+				More info\\: - Emoji Arg: \`ip!help /arg/emoji\` — Using Emojis in Commands
+				> Command Help: <https://interpunct.info/help/emoji/unrestrict>
+				> Error Details: <https://interpunct.info/arg/emoji/not-found>"
+			`);
 		expect(
 			await cmd(
 				s.channel,
@@ -93,8 +100,12 @@ describe("emoji", () => {
 				"ip!emoji unrestrict <:nope:123456789012345678>",
 			),
 		).toMatchInlineSnapshot(`
-			"<@<user:owner>>, <:error:<id>> Could not find emoji with the ID <id>.
-			> **More Info**: <https://interpunct.info/emoji>"
+			"<@<user:owner>>, <:error:<id>> Usage: \`ip!emoji unrestrict [\`<:emoji:<id>>\`] [@​role]\`
+			This command requires an emoji! Use an emoji by selecting it from the emoji menu, or using the emoji\\'s id.
+
+			More info\\: - Emoji Arg: \`ip!help /arg/emoji\` — Using Emojis in Commands
+			> Command Help: <https://interpunct.info/help/emoji/unrestrict>
+			> Error Details: <https://interpunct.info/arg/emoji/not-found>"
 		`);
 		expect(
 			await cmd(
@@ -103,11 +114,14 @@ describe("emoji", () => {
 				`ip!emoji unrestrict <:pog:${s.emoji.id}> twin`,
 			),
 		).toMatchInlineSnapshot(`
-			"<@<user:owner>>, <:error:<id>> There are multiple roles named @twin. Use the ID of the role you meant instead. <https://interpunct.info/role>
-			Found Roles:
-			- \\*\\*ID\\*\\*\\: <role:twin>, \\*\\*Name\\*\\*\\: @twin, \\*\\*Color\\*\\*\\: #000000
-			- \\*\\*ID\\*\\*\\: <role:twin>, \\*\\*Name\\*\\*\\: @twin, \\*\\*Color\\*\\*\\: #000000
-			> **More Info**: <https://interpunct.info/emoji>"
+			"<@<user:owner>>, <:error:<id>> There are 2 roles named twin. Either rename the others or use a Role ID.
+			> @twin (\`<role:twin>\`), @twin (\`<role:twin>\`)
+			Usage: \`ip!emoji unrestrict [\`<:emoji:<id>>\`] [@​role]\`
+			The​re are multiple roles with the exact same name! Either rename one of them or use the role ID.
+
+			More info\\: - Role Arg: \`ip!help /arg/role\` — Using Roles in Commands
+			> Command Help: <https://interpunct.info/help/emoji/unrestrict>
+			> Error Details: <https://interpunct.info/arg/role/multiple-found>"
 		`);
 		expect(
 			await cmd(s.channel, s.member, `ip!emoji unrestrict ${s.emoji.id}`),
@@ -119,11 +133,10 @@ describe("emoji", () => {
 	it("in DMs", async () => {
 		const s = setup();
 		const dm = t.discord.dmChannelFor(s.member);
-		expect(await cmd(dm, s.member, `ip!emoji inspect ${s.emoji.id}`))
-			.toMatchInlineSnapshot(`
-			"<@<user:member>>, <:error:<id>> This command cannot be used in PMs!
-			> **Support Server**: <https://interpunct.info/support>
-			> **About this Error**: <https://interpunct.info/command-cannot-be-used-in-pms>"
-		`);
+		expect(
+			await cmd(dm, s.member, `ip!emoji inspect ${s.emoji.id}`),
+		).toMatchInlineSnapshot(
+			`"<@<user:member>>, <:error:<id>> This command cannot be used in a PM"`,
+		);
 	});
 });

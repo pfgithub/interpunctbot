@@ -3,7 +3,6 @@ import * as d from "discord-api-types/v10";
 
 import client, { core, guildState } from "./bot";
 import "./src/commands/channelmanagement";
-import "./src/commands/emoji";
 import "./src/commands/fun";
 import "./src/commands/quote";
 import "./src/commands/settings";

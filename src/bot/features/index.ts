@@ -4,6 +4,7 @@
 import type { Feature } from "../framework";
 import { autodelete } from "./autodelete";
 import { debug } from "./debug";
+import { emoji } from "./emoji";
 import { frameworkTest } from "./fwtest";
 import { help } from "./help";
 import { logging } from "./logging";
@@ -11,6 +12,7 @@ import { logging } from "./logging";
 export const features: Feature[] = [
 	autodelete,
 	debug,
+	emoji,
 	help,
 	logging,
 	// only for the framework's scenario tests
