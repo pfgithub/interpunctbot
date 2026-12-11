@@ -555,6 +555,51 @@ describe("panels on the wire", () => {
 			expect(wire(mark)).toMatchSnapshot();
 		});
 
+		it("KNOWN BUG: an open overwrite question saves without re-checking who may save there", async () => {
+			const s = setup();
+			const stored = async () =>
+				(
+					await t.bot.query<{ data: string }>(
+						"select data from panels where owner_id = ? and name = ?",
+						[s.guild.id, "p"],
+					)
+				)[0].data;
+			const ed = await text(s.general, s.mod, "ip!newpanel");
+			await press(ed, s.mod, "SAVE");
+			await typeIn(ed, s.mod, "SAVE_SERVER", "p");
+			const askOverwrite = async (content: string) => {
+				await press(ed, s.mod, "CONTINUE");
+				await typeIn(ed, s.mod, "SET_CONTENT", content);
+				await press(ed, s.mod, "SAVE");
+				await press(ed, s.mod, "SAVEg,0");
+			};
+			// here, after losing Manage Server
+			await askOverwrite("after losing Manage Server");
+			s.guild.setRolePermissions(s.mods, Perm.ManageRoles);
+			await settle();
+			expect((await press(ed, s.mod, "OVERWRITE")).type).toBe(7);
+			expect(await stored()).toContain("after losing Manage Server");
+			// from another server, where the mod is a member without permissions
+			s.guild.setRolePermissions(
+				s.mods,
+				Perm.ManageGuild | Perm.ManageRoles,
+			);
+			await settle();
+			await askOverwrite("from another server");
+			const other = t.discord.createGuild();
+			const otherChannel = other.addChannel("general");
+			other.addMember(s.mod);
+			t.discord.deliverGuild(other);
+			const there = t.discord.userSends(otherChannel, s.mod, "hi");
+			const forged = await click(
+				there,
+				s.mod,
+				named(rowsOf(ed), "OVERWRITE"),
+			);
+			expect(forged.type).toBe(7);
+			expect(await stored()).toContain("from another server");
+		});
+
 		it("a server command can't take the name of any built-in command", async () => {
 			const s = setup();
 			const ed = await text(s.general, s.owner, "ip!newpanel");
