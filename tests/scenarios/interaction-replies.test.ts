@@ -107,7 +107,7 @@ describe("interaction replies stored as messages", () => {
 		expect(t.discord.replyMessages.has(ix.id)).toBe(false);
 	});
 
-	it("discord.js reads the echoed replies without errors", async () => {
+	it("the bot reads the echoed replies without errors", async () => {
 		const s = setup();
 		const from = t.bot.output().length;
 		const ix = t.discord.slashCommand(

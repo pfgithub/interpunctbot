@@ -730,7 +730,7 @@ export class FakeDiscord extends EventEmitter {
 			guild && !m.webhook_id ? guild.members.get(m.author.id) : undefined;
 		const { deleted: _d, reactions, ...rest } = m;
 		// like Discord: the users the content mentions (with their member, in a guild) and the
-		// roles; discord.js caches the mentioned users/members from these
+		// roles
 		const mentions = m.mentions.length
 			? m.mentions
 			: [
@@ -2703,59 +2703,6 @@ export class FakeDiscord extends EventEmitter {
 		);
 
 		// ==== feature routes (append below this line) ====
-
-		// quickrank: discord.js GuildMemberRoleManager.add/remove/set send the whole role list.
-		this.route(
-			"PATCH",
-			"/guilds/:guild_id/members/:user_id",
-			({ params, body }) => {
-				const guild = this.guildOr404(params.guild_id);
-				const m = guild.members.get(params.user_id);
-				if (!m) throw new DiscordError(404, 10007, "Unknown Member");
-				if (body.roles !== undefined) {
-					if (
-						!(guild.permissionsFor(this.botUser.id) & P.ManageRoles)
-					)
-						throw new DiscordError(
-							403,
-							50013,
-							"Missing Permissions",
-						);
-					const next: string[] = [
-						...new Set<string>(body.roles),
-					].filter((r) => r !== guild.id);
-					const changed = [
-						...next.filter((r) => !m.roles.includes(r)),
-						...m.roles.filter((r) => !next.includes(r)),
-					];
-					for (const rid of changed) {
-						const role = guild.roles.find((r) => r.id === rid);
-						if (!role)
-							throw new DiscordError(
-								400,
-								50035,
-								"Invalid Form Body",
-							);
-						if (
-							role.position >=
-							guild.highestRolePosition(this.botUser.id)
-						)
-							throw new DiscordError(
-								403,
-								50013,
-								"Missing Permissions",
-							);
-					}
-					m.roles = next;
-				}
-				if (body.nick !== undefined) m.nick = body.nick ?? undefined;
-				this.dispatchSoon("GUILD_MEMBER_UPDATE", {
-					guild_id: guild.id,
-					...memberToApi(m),
-				});
-				return { status: 200, body: memberToApi(m) };
-			},
-		);
 
 		// test commands: start a thread without a message (public thread, type 11)
 		this.route(
