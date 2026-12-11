@@ -6,8 +6,8 @@
 // - an element's custom_id becomes `<kind>:<stage>:<name>`, whether it is an old
 //   `GAME|…` id or a framework element's `E|…` id (the stage and the name are what a press
 //   reads); other custom_ids lose their `#n#` position prefix;
-// - empty `users`/`roles` allow-lists, `flags: 0` and a new message's empty `components`
-//   are dropped (Discord reads them as absent).
+// - empty `users`/`roles` allow-lists, `flags: 0`, `tts: false`, `enforce_nonce: false` and
+//   a new message's empty `components` are dropped (Discord reads them as absent).
 
 import type { FakeDiscord, RecordedCall } from "./fake-discord";
 
@@ -41,6 +41,7 @@ export function normalise(value: unknown, isNew: boolean): unknown {
 			continue;
 		}
 		if (k === "flags" && v === 0) continue;
+		if ((k === "tts" || k === "enforce_nonce") && v === false) continue;
 		if (k === "components" && isNew && Array.isArray(v) && !v.length)
 			continue;
 		if ((k === "users" || k === "roles") && Array.isArray(v) && !v.length)

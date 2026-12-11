@@ -3,26 +3,30 @@
 exports[`panels on the wire > role buttons > KNOWN BUG: the panel buttons ERROR_PERMS and UNSUPPORTED have no handler 1`] = `
 [
   {
-    "data": {
-      "allowed_mentions": {
-        "parse": [],
+    "body": {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:error:<id>> Unsupported button kind \`ERROR_PERMS\`.",
+        "flags": 64,
       },
-      "content": "<:error:<id>> Unsupported button kind \`ERROR_PERMS\`.",
-      "flags": 64,
+      "type": 4,
     },
-    "kind": "callback",
-    "type": 4,
+    "route": "POST /interactions callback",
   },
   {
-    "data": {
-      "allowed_mentions": {
-        "parse": [],
+    "body": {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:error:<id>> Unsupported button kind \`UNSUPPORTED\`.",
+        "flags": 64,
       },
-      "content": "<:error:<id>> Unsupported button kind \`UNSUPPORTED\`.",
-      "flags": 64,
+      "type": 4,
     },
-    "kind": "callback",
-    "type": 4,
+    "route": "POST /interactions callback",
   },
 ]
 `;
@@ -30,70 +34,82 @@ exports[`panels on the wire > role buttons > KNOWN BUG: the panel buttons ERROR_
 exports[`panels on the wire > role buttons > forged role ids, and taking a role away when the bot can't 1`] = `
 [
   {
-    "data": {
-      "allowed_mentions": {
-        "parse": [],
+    "body": {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:failure:<id>> There was an error giving you the role <@&<role:theirs>>",
+        "flags": 64,
       },
-      "content": "<:failure:<id>> There was an error giving you the role <@&<role:theirs>>",
-      "flags": 64,
+      "type": 4,
     },
-    "kind": "callback",
-    "type": 4,
+    "route": "POST /interactions callback",
   },
   {
-    "data": {
-      "allowed_mentions": {
-        "parse": [],
+    "body": {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:info:<id>> Removed role <@&<guild:test guild>>. Press the button again to undo.",
+        "flags": 64,
       },
-      "content": "<:info:<id>> Removed role <@&<guild:test guild>>. Press the button again to undo.",
-      "flags": 64,
+      "type": 4,
     },
-    "kind": "callback",
-    "type": 4,
+    "route": "POST /interactions callback",
   },
   {
-    "data": {
-      "allowed_mentions": {
-        "parse": [],
+    "body": {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:failure:<id>> There was an error giving you the role <@&<role:high>>",
+        "flags": 64,
       },
-      "content": "<:failure:<id>> There was an error giving you the role <@&<role:high>>",
-      "flags": 64,
+      "type": 4,
     },
-    "kind": "callback",
-    "type": 4,
+    "route": "POST /interactions callback",
   },
   {
-    "data": {
-      "allowed_mentions": {
-        "parse": [],
+    "body": {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:failure:<id>> There was an error giving you the role <@&nope>",
+        "flags": 64,
       },
-      "content": "<:failure:<id>> There was an error giving you the role <@&nope>",
-      "flags": 64,
+      "type": 4,
     },
-    "kind": "callback",
-    "type": 4,
+    "route": "POST /interactions callback",
   },
   {
-    "data": {
-      "allowed_mentions": {
-        "parse": [],
+    "body": {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:failure:<id>> There was an error giving you the role <@&undefined>",
+        "flags": 64,
       },
-      "content": "<:failure:<id>> There was an error giving you the role <@&undefined>",
-      "flags": 64,
+      "type": 4,
     },
-    "kind": "callback",
-    "type": 4,
+    "route": "POST /interactions callback",
   },
   {
-    "data": {
-      "allowed_mentions": {
-        "parse": [],
+    "body": {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:failure:<id>> There was an error removing the role <@&<role:high>>",
+        "flags": 64,
       },
-      "content": "<:failure:<id>> There was an error removing the role <@&<role:high>>",
-      "flags": 64,
+      "type": 4,
     },
-    "kind": "callback",
-    "type": 4,
+    "route": "POST /interactions callback",
   },
 ]
 `;
@@ -120,8 +136,6 @@ exports[`panels on the wire > role buttons > grantrolebtn's checks 1`] = `
 More info\\: - Permissions: \`ip!help /errors/perm\` — Fixing missing permissions and role order
 
 > More Info: <https://interpunct.info/errors/perm/manage-roles>",
-      "enforce_nonce": false,
-      "tts": false,
     },
     "route": "POST /channels/:channel_id/messages",
   },
@@ -135,8 +149,6 @@ More info\\: - Permissions: \`ip!help /errors/perm\` — Fixing missing permissi
 More info\\: - Permissions: \`ip!help /errors/perm\` — Fixing missing permissions and role order
 
 > More Info: <https://interpunct.info/errors/theirperms/manage-roles/not-high-enough>",
-      "enforce_nonce": false,
-      "tts": false,
     },
     "route": "POST /channels/:channel_id/messages",
   },
@@ -151,8 +163,6 @@ I can\\'t find that role. Mention it, type its exact name, or use its ID.
 More info\\: - Roles: \`ip!help /arg/role\` — Give a role by mentioning it, by its name, or by its ID.
 > Command Help: <https://interpunct.info/help/buttons/grantrolebtn>
 > Error Details: <https://interpunct.info/arg/role/not-found>",
-      "enforce_nonce": false,
-      "tts": false,
     },
     "route": "POST /channels/:channel_id/messages",
   },
@@ -167,8 +177,6 @@ I can\\'t find that role. Mention it, type its exact name, or use its ID.
 More info\\: - Roles: \`ip!help /arg/role\` — Give a role by mentioning it, by its name, or by its ID.
 > Command Help: <https://interpunct.info/help/buttons/grantrolebtn>
 > Error Details: <https://interpunct.info/arg/role/not-found>",
-      "enforce_nonce": false,
-      "tts": false,
     },
     "route": "POST /channels/:channel_id/messages",
   },
@@ -182,8 +190,6 @@ More info\\: - Roles: \`ip!help /arg/role\` — Give a role by mentioning it, by
 More info\\: - Permissions: \`ip!help /errors/perm\` — Fixing missing permissions and role order
 
 > More Info: <https://interpunct.info/errors/ourperms/manage-roles>",
-      "enforce_nonce": false,
-      "tts": false,
     },
     "route": "POST /channels/:channel_id/messages",
   },
@@ -197,8 +203,6 @@ More info\\: - Permissions: \`ip!help /errors/perm\` — Fixing missing permissi
 More info\\: - Permissions: \`ip!help /errors/perm\` — Fixing missing permissions and role order
 
 > More Info: <https://interpunct.info/errors/ourperms/manage-roles>",
-      "enforce_nonce": false,
-      "tts": false,
     },
     "route": "POST /channels/:channel_id/messages",
   },
@@ -208,26 +212,30 @@ More info\\: - Permissions: \`ip!help /errors/perm\` — Fixing missing permissi
 exports[`panels on the wire > role buttons > old confirmation buttons have expired 1`] = `
 [
   {
-    "data": {
-      "allowed_mentions": {
-        "parse": [],
+    "body": {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "components": [],
+        "content": "This confirmation is no longer valid",
       },
-      "components": [],
-      "content": "This confirmation is no longer valid",
+      "type": 7,
     },
-    "kind": "callback",
-    "type": 7,
+    "route": "POST /interactions callback",
   },
   {
-    "data": {
-      "allowed_mentions": {
-        "parse": [],
+    "body": {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "components": [],
+        "content": "This confirmation is no longer valid",
       },
-      "components": [],
-      "content": "This confirmation is no longer valid",
+      "type": 7,
     },
-    "kind": "callback",
-    "type": 7,
+    "route": "POST /interactions callback",
   },
 ]
 `;
@@ -8825,48 +8833,56 @@ exports[`panels on the wire > the panel editor > previews and sends with roles t
 exports[`panels on the wire > the panel editor > previews and sends with roles that can't be given 2`] = `
 [
   {
-    "data": {
-      "allowed_mentions": {
-        "parse": [],
+    "body": {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:error:<id>> Unsupported button kind \`ERROR_PERMS\`.",
+        "flags": 64,
       },
-      "content": "<:error:<id>> Unsupported button kind \`ERROR_PERMS\`.",
-      "flags": 64,
+      "type": 4,
     },
-    "kind": "callback",
-    "type": 4,
+    "route": "POST /interactions callback",
   },
   {
-    "data": {
-      "allowed_mentions": {
-        "parse": [],
+    "body": {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:error:<id>> Unsupported button kind \`ERROR_PERMS\`.",
+        "flags": 64,
       },
-      "content": "<:error:<id>> Unsupported button kind \`ERROR_PERMS\`.",
-      "flags": 64,
+      "type": 4,
     },
-    "kind": "callback",
-    "type": 4,
+    "route": "POST /interactions callback",
   },
   {
-    "data": {
-      "allowed_mentions": {
-        "parse": [],
+    "body": {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:error:<id>> Unsupported button kind \`ERROR_PERMS\`.",
+        "flags": 64,
       },
-      "content": "<:error:<id>> Unsupported button kind \`ERROR_PERMS\`.",
-      "flags": 64,
+      "type": 4,
     },
-    "kind": "callback",
-    "type": 4,
+    "route": "POST /interactions callback",
   },
   {
-    "data": {
-      "allowed_mentions": {
-        "parse": [],
+    "body": {
+      "data": {
+        "allowed_mentions": {
+          "parse": [],
+        },
+        "content": "<:error:<id>> Unsupported button kind \`UNSUPPORTED\`.",
+        "flags": 64,
       },
-      "content": "<:error:<id>> Unsupported button kind \`UNSUPPORTED\`.",
-      "flags": 64,
+      "type": 4,
     },
-    "kind": "callback",
-    "type": 4,
+    "route": "POST /interactions callback",
   },
 ]
 `;
@@ -8905,8 +8921,6 @@ exports[`panels on the wire > the panel editor > role and emoji prompts (giverol
         "parse": [],
       },
       "content": "<@<user:owner>>, <:error:<id>> This command needs an emoji or an emoji id.",
-      "enforce_nonce": false,
-      "tts": false,
     },
     "route": "POST /channels/:channel_id/messages",
   },
@@ -9078,8 +9092,6 @@ exports[`panels on the wire > the panel editor > role and emoji prompts (giverol
       },
       "content": "<@<user:owner>>, <:success:<id>> ✓ Set.
 <:info:<id>> The emoji will only display when you preview or send this panel due to Discord API issues.",
-      "enforce_nonce": false,
-      "tts": false,
     },
     "route": "POST /channels/:channel_id/messages",
   },
@@ -9337,8 +9349,6 @@ exports[`panels on the wire > the panel editor > role and emoji prompts (giverol
       },
       "content": "<@<user:owner>>, <:error:<id>> I do not have permission to give people <@&<role:high>>.
 I need permission to Manage Roles and my highest role must be above <@&<role:high>>.",
-      "enforce_nonce": false,
-      "tts": false,
     },
     "route": "POST /channels/:channel_id/messages",
   },
@@ -9513,8 +9523,6 @@ I need permission to Manage Roles and my highest role must be above <@&<role:hig
         "parse": [],
       },
       "content": "<@<user:owner>>, <:success:<id>> ✓ Set.",
-      "enforce_nonce": false,
-      "tts": false,
     },
     "route": "POST /channels/:channel_id/messages",
   },
@@ -9851,8 +9859,6 @@ I need permission to Manage Roles and my highest role must be above <@&<role:hig
       },
       "content": "<@<user:mod>>, <:error:<id>> You do not have permission to give people <@&<role:high>>.
 You need permission to Manage Roles and your highest role must be above <@&<role:high>>.",
-      "enforce_nonce": false,
-      "tts": false,
     },
     "route": "POST /channels/:channel_id/messages",
   },
@@ -9862,8 +9868,6 @@ You need permission to Manage Roles and your highest role must be above <@&<role
         "parse": [],
       },
       "content": "<@<user:owner>>, <:error:<id>> A response is not needed right now. Use this command only if you are prompted.",
-      "enforce_nonce": false,
-      "tts": false,
     },
     "route": "POST /channels/:channel_id/messages",
   },
@@ -9873,8 +9877,6 @@ You need permission to Manage Roles and your highest role must be above <@&<role
         "parse": [],
       },
       "content": "<@<user:owner>>, <:error:<id>> A response is not needed right now. Use this command only if you are prompted.",
-      "enforce_nonce": false,
-      "tts": false,
     },
     "route": "POST /channels/:channel_id/messages",
   },
@@ -9884,8 +9886,6 @@ You need permission to Manage Roles and your highest role must be above <@&<role
         "parse": [],
       },
       "content": "<@<user:owner>>, <:error:<id>> Usage: givetext {text}",
-      "enforce_nonce": false,
-      "tts": false,
     },
     "route": "POST /channels/:channel_id/messages",
   },
@@ -9895,8 +9895,6 @@ You need permission to Manage Roles and your highest role must be above <@&<role
         "parse": [],
       },
       "content": "<@<user:owner>>, <:error:<id>> A response is not needed right now. Use this command only if you are prompted.",
-      "enforce_nonce": false,
-      "tts": false,
     },
     "route": "POST /channels/:channel_id/messages",
   },
@@ -9906,8 +9904,6 @@ You need permission to Manage Roles and your highest role must be above <@&<role
         "parse": [],
       },
       "content": "<@<user:owner>>, <:error:<id>> This command needs an emoji or an emoji id",
-      "enforce_nonce": false,
-      "tts": false,
     },
     "route": "POST /channels/:channel_id/messages",
   },
@@ -11809,8 +11805,6 @@ exports[`panels on the wire > the panel editor > text commands in DMs and with f
 For help, ask on the support server with your error code \`<code>\`
 > **Support Server**: <https://interpunct.info/support>
 > **Error Code**: \`<code>\`",
-      "enforce_nonce": false,
-      "tts": false,
     },
     "route": "POST /channels/:channel_id/messages",
   },
@@ -11823,8 +11817,6 @@ For help, ask on the support server with your error code \`<code>\`
 For help, ask on the support server with your error code \`<code>\`
 > **Support Server**: <https://interpunct.info/support>
 > **Error Code**: \`<code>\`",
-      "enforce_nonce": false,
-      "tts": false,
     },
     "route": "POST /channels/:channel_id/messages",
   },
@@ -11834,8 +11826,6 @@ For help, ask on the support server with your error code \`<code>\`
         "parse": [],
       },
       "content": "<@<user:alice>>, <:error:<id>> This command cannot be used in a PM",
-      "enforce_nonce": false,
-      "tts": false,
     },
     "route": "POST /channels/:channel_id/messages",
   },
@@ -11847,8 +11837,6 @@ For help, ask on the support server with your error code \`<code>\`
       "content": "<@<user:alice>>, <:error:<id>> This command cannot be used in PMs!
 > **Support Server**: <https://interpunct.info/support>
 > **About this Error**: <https://interpunct.info/command-cannot-be-used-in-pms>",
-      "enforce_nonce": false,
-      "tts": false,
     },
     "route": "POST /channels/:channel_id/messages",
   },
@@ -11867,8 +11855,6 @@ For help, ask on the support server with your error code \`<code>\`
         "parse": [],
       },
       "content": "<@<user:owner>>, <:error:<id>> Fun is not allowed on this server.",
-      "enforce_nonce": false,
-      "tts": false,
     },
     "route": "POST /channels/:channel_id/messages",
   },
@@ -11878,8 +11864,6 @@ For help, ask on the support server with your error code \`<code>\`
         "parse": [],
       },
       "content": "<@<user:owner>>, <:error:<id>> Fun is not allowed on this server.",
-      "enforce_nonce": false,
-      "tts": false,
     },
     "route": "POST /channels/:channel_id/messages",
   },
@@ -11889,8 +11873,6 @@ For help, ask on the support server with your error code \`<code>\`
         "parse": [],
       },
       "content": "<@<user:owner>>, <:error:<id>> Fun is not allowed on this server.",
-      "enforce_nonce": false,
-      "tts": false,
     },
     "route": "POST /channels/:channel_id/messages",
   },
@@ -11900,8 +11882,6 @@ For help, ask on the support server with your error code \`<code>\`
         "parse": [],
       },
       "content": "<@<user:owner>>, <:error:<id>> Fun is not allowed on this server.",
-      "enforce_nonce": false,
-      "tts": false,
     },
     "route": "POST /channels/:channel_id/messages",
   },
@@ -11911,8 +11891,6 @@ For help, ask on the support server with your error code \`<code>\`
         "parse": [],
       },
       "content": "<@<user:owner>>, <:error:<id>> Fun is not allowed on this server.",
-      "enforce_nonce": false,
-      "tts": false,
     },
     "route": "POST /channels/:channel_id/messages",
   },
@@ -11922,8 +11900,6 @@ For help, ask on the support server with your error code \`<code>\`
         "parse": [],
       },
       "content": "<@<user:owner>>, <:error:<id>> Fun is not allowed on this server.",
-      "enforce_nonce": false,
-      "tts": false,
     },
     "route": "POST /channels/:channel_id/messages",
   },

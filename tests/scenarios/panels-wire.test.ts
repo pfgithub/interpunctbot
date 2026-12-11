@@ -413,11 +413,10 @@ describe("panels on the wire", () => {
 			expect(wire(mark)).toMatchSnapshot();
 			// the preview's buttons
 			const msg = t.discord.userSends(s.general, s.alice, "hi");
-			const answers = [];
+			const pressed = t.discord.mark();
 			for (const b of previewed)
-				if (b.custom_id)
-					answers.push(await click(msg, s.alice, b.custom_id));
-			expect(t.discord.redact(answers)).toMatchSnapshot();
+				if (b.custom_id) await click(msg, s.alice, b.custom_id);
+			expect(wire(pressed)).toMatchSnapshot();
 		});
 
 		it("text commands in DMs and with fun turned off", async () => {
@@ -672,7 +671,6 @@ describe("panels on the wire", () => {
 			t.discord.deliverGuild(other);
 			const msg = t.discord.userSends(s.general, s.alice, "hi");
 			const mark = t.discord.mark();
-			const answers = [];
 			for (const id of [
 				`#0#GRANTROLE|${theirs.id}`,
 				`#0#GRANTROLE|${s.guild.id}`,
@@ -680,10 +678,10 @@ describe("panels on the wire", () => {
 				"#0#GRANTROLE|nope",
 				"#0#GRANTROLE",
 			])
-				answers.push(await click(msg, s.alice, id));
+				await click(msg, s.alice, id);
 			s.guild.members.get(s.bob.id)!.roles.push(s.high.id);
-			answers.push(await click(msg, s.bob, `#0#GRANTROLE|${s.high.id}`));
-			expect(t.discord.redact(answers)).toMatchSnapshot();
+			await click(msg, s.bob, `#0#GRANTROLE|${s.high.id}`);
+			expect(wire(mark)).toMatchSnapshot();
 			expect(
 				t.discord
 					.callsSince(mark, (c) => c.route.includes("/roles/"))
@@ -694,22 +692,22 @@ describe("panels on the wire", () => {
 		it("old confirmation buttons have expired", async () => {
 			const s = setup();
 			const msg = t.discord.userSends(s.general, s.alice, "hi");
-			const answers = [];
+			const mark = t.discord.mark();
 			for (const id of [
 				"#0#CONFIRM|0.123|destructive",
 				"#1#CONFIRM|0.123|cancel",
 			])
-				answers.push(await click(msg, s.alice, id));
-			expect(t.discord.redact(answers)).toMatchSnapshot();
+				await click(msg, s.alice, id);
+			expect(wire(mark)).toMatchSnapshot();
 		});
 
 		it("KNOWN BUG: the panel buttons ERROR_PERMS and UNSUPPORTED have no handler", async () => {
 			const s = setup();
 			const msg = t.discord.userSends(s.general, s.alice, "hi");
-			const answers = [];
+			const mark = t.discord.mark();
 			for (const id of ["#2#ERROR_PERMS", "#3#UNSUPPORTED"])
-				answers.push(await click(msg, s.alice, id));
-			expect(t.discord.redact(answers)).toMatchSnapshot();
+				await click(msg, s.alice, id);
+			expect(wire(mark)).toMatchSnapshot();
 		});
 	});
 });
