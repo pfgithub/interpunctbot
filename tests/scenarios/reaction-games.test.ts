@@ -155,6 +155,50 @@ describe("reaction games", () => {
 			`);
 		});
 
+		it("answers are decoded, then sorted", async () => {
+			const s = setup();
+			stubQuestion({
+				response_code: 0,
+				results: [
+					{
+						category: url3986("General Knowledge"),
+						type: "multiple",
+						difficulty: "medium",
+						question: url3986('When\'s "tea time"?'),
+						correct_answer: url3986("2 o'clock"),
+						incorrect_answers: ["100", "1000", "10:30"].map(
+							url3986,
+						),
+					},
+				],
+			});
+			const start = t.discord.mark();
+			t.discord.userSends(s.general, s.alice, "ip!trivia");
+			await t.discord.waitForBotMessage(s.general, { after: start });
+			const game = t.discord.botMessagesIn(s.general).at(-1)!;
+			const firstEdit = await t.discord.waitForCall(
+				(c) => c.route === PATCH_MSG && c.params.message_id === game.id,
+				{ after: start },
+			);
+			expect(
+				firstEdit.body.content.replace(
+					/\*\*Time Left\*\*: \d+s/,
+					"**Time Left**: Ns",
+				),
+			).toMatchInlineSnapshot(`
+				"Trivia questions from <https://opentdb.com/>
+				**Category**: General Knowledge
+				**Difficulty**: medium
+				**Question**: When\\'s "tea time"?
+				**Answers**:
+				> 🇦 - 100
+				> 🇧 - 1000
+				> 🇨 - 10\\:30
+				> 🇩 - 2 o\\'clock
+				**Time Left**: Ns"
+			`);
+		});
+
 		it("needs Add Reactions and Manage Messages", async () => {
 			const s = setup({
 				botPermissions:

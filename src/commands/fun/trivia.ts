@@ -12,11 +12,11 @@ declare namespace OpenTDB {
 		| "Entertainment: Books"
 		| "Entertainment: Film"
 		| "Entertainment: Music"
-		| "Entertainment: Musicals &amp; Theatres"
+		| "Entertainment: Musicals & Theatres"
 		| "Entertainment: Television"
 		| "Entertainment: Video Games"
 		| "Entertainment: Board Games"
-		| "Science &amp; Nature"
+		| "Science & Nature"
 		| "Science: Computers"
 		| "Science: Mathematics"
 		| "Mythology"
@@ -30,8 +30,8 @@ declare namespace OpenTDB {
 		| "Vehicles"
 		| "Entertainment: Comics"
 		| "Science: Gadgets"
-		| "Entertainment: Japanese Anime &amp; Manga"
-		| "Entertainment: Cartoon &amp; Animations";
+		| "Entertainment: Japanese Anime & Manga"
+		| "Entertainment: Cartoon & Animations";
 
 	type Type = "multiple" | "boolean";
 
@@ -153,7 +153,21 @@ nr.globalCommand(
 					"Couldn't get a trivia question right now. Try again in a few seconds.",
 				);
 			}
-			triviaQuestion = triviaResponse.results[0];
+			// encode=url3986: every string is percent-encoded
+			const q = triviaResponse.results[0];
+			triviaQuestion = {
+				...q,
+				category: decodeURIComponent(q.category) as OpenTDB.Category,
+				type: decodeURIComponent(q.type) as OpenTDB.Type,
+				difficulty: decodeURIComponent(
+					q.difficulty,
+				) as OpenTDB.Difficulty,
+				question: decodeURIComponent(q.question),
+				correct_answer: decodeURIComponent(q.correct_answer),
+				incorrect_answers: q.incorrect_answers.map((a) =>
+					decodeURIComponent(a),
+				),
+			};
 			// await fetchProgressMessage.delete();
 		}
 		{
@@ -196,8 +210,8 @@ nr.globalCommand(
 				}
 			}
 			const triviaMessageHeader = safe`Trivia questions from <https://opentdb.com/>
-**Category**: ${decodeURIComponent(triviaQuestion.category)}
-**Difficulty**: ${decodeURIComponent(triviaQuestion.difficulty)}`;
+**Category**: ${triviaQuestion.category}
+**Difficulty**: ${triviaQuestion.difficulty}`;
 			const gameMessage = await info.channel.send(
 				`${triviaMessageHeader}
 > When the question appears, react with the correct answer before the time runs out.`,
@@ -254,12 +268,12 @@ nr.globalCommand(
 					content:
 						triviaMessageHeader +
 						safe`
-**Question**: ${decodeURIComponent(triviaQuestion.question)}
+**Question**: ${triviaQuestion.question}
 **Answers**:
 ${raw(
 	triviaChoices
 		.map(({ name, emoji }) => {
-			return `> ${emoji} - ${safe`${decodeURIComponent(name)}`}`;
+			return `> ${emoji} - ${safe`${name}`}`;
 		})
 		.join("\n"),
 )}
@@ -273,7 +287,7 @@ ${raw(
 				triviaChoices.find(
 					(cd) => cd.name === triviaQuestion.correct_answer,
 				)!.emoji
-			} - ${safe`${decodeURIComponent(triviaQuestion.correct_answer)}`}
+			} - ${safe`${triviaQuestion.correct_answer}`}
 **Winners**: ${andlist(state.winners.map((w) => `<@${w}>`))}`,
 )}`,
 				});
