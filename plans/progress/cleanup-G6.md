@@ -31,17 +31,26 @@ Each named in its commit; tests changed only there.
 1. `quickrank add time >` is refused ("Only < times work: …") and `quickrank list` no longer shows `>` rules stored before (bug 11).
 2. Reaction ranking on the bot's own message outside a ticket is ignored (no ✅); it gave the roles to the bot. Inside a ticket it ranks the ticket's member, as before.
 3. Reaction ranking when the author has left: the ranker gets "Member @x not found. Are they still on the server?" (the fetch threw; nothing was said, the error was reported).
-4. `/rank` answers in public with the announcement (pinging ranker and member) instead of an ephemeral ✓ plus a channel message with the text form's "@ranker, " prefix.
+4. ~~`/rank` answers in public with the announcement~~: reverted after review (`5766f15f`). `/rank` answers as on main, an ephemeral ✓ and then the text form's announcement in the channel (`answerFirst`); the UX run can revisit it.
 5. `/quickrank add provides` works (it always answered its usage: the slash bridge handed the handler the option group).
 6. `rank` finds members the bot hasn't cached (bug 12); the framework has no member cache, so the port fixes it (the old user argument itself refused them).
 7. The role grant PATCH lists the member's roles without @everyone (discord.js added it).
 8. An unconfirmed ranking takes back only the bot's own ✅ (Delete Own Reaction), not every ✅ (which needed Manage Messages).
 9. `quickrank add provides` without `->`: the framework's usage error (usage line, summary, links) instead of "Usage: quickrank add provides @role1 -> @role2". In a DM: "This command cannot be used in a PM", as every framework command.
 10. The bot's Manage Roles is checked server-wide (the setup commands checked it in the channel); Discord itself checks it server-wide.
-11. Slash answers send `allowed_mentions` in full (`{"parse":[],"users":[],"roles":[]}`), the same pings; `/quickrank list` lost a double space after the empty marker.
-12. New: the Rank button on new ticket headers when quickrank has ranks (next to Close/Claim).
-13. Docs: new summaries, descriptions, usage, argument descriptions, examples, guide and error pages (`plans/docs-content.md`); replies that are page summaries changed with them (invalid-role, invalid-sub-time, deleted-role, comma-not-allowed). `/rank` and `/quickrank` are re-posted once on deploy (descriptions only; option names, types and order are unchanged).
-14. Not visible in tests: usage results count denials as `denied` and bad arguments as `usage`.
+11. The registration: main sent `"default_member_permissions": null` on the 8 subcommand and group options of `/quickrank`; the framework sends it only on top-level commands. Discord reads it only there, so nothing changes; it is part of the one re-post on deploy (with the descriptions, item 14).
+12. Slash answers send `allowed_mentions` in full (`{"parse":[],"users":[],"roles":[]}`), the same pings; `/quickrank list` lost a double space after the empty marker.
+13. New: the Rank button on new ticket headers when quickrank has ranks (next to Close/Claim).
+14. Docs: new summaries, descriptions, usage, argument descriptions, examples, guide and error pages (`plans/docs-content.md`); replies that are page summaries changed with them (invalid-role, invalid-sub-time, deleted-role, comma-not-allowed). `/rank` and `/quickrank` are re-posted once on deploy (descriptions, and item 11; option names, types and order are unchanged).
+15. Not visible in tests: usage results count denials as `denied` and bad arguments as `usage`.
+
+## After review (`plans/progress/review-G6.md`, verdict BETTER after one must-fix)
+
+- Merged `claude/cleanup-G6-review`: the must-fix (two rank emojis added before the ✅ started two rankings, whose two role PATCHes lost a role; `7538076e` takes the waiting key before the first await) and its pins.
+- `canManageRole`'s two KNOWN BUGs, each fixed in its own commit that flips its unit test: the role must be strictly below the highest role, so nobody gives their own highest role (`0d41517c`); only the server's owner skips the role order, Administrator doesn't (`0cb9466f`, with `GuildState.ownerId` and a scenario test for rank). Both are stricter than main's `memberCanManageRole` and match Discord; G3's role buttons use the same helper.
+- `/rank` answers as on main again (item 4).
+- @everyone and managed roles (a bot's own, the Server Booster role) are refused as ranks by every add command (`4038177e` GuildState keeps `managed`, `55968f38` pin, `dab444ac` fix).
+- Item 11 names the `default_member_permissions` difference.
 
 ## Known bugs
 
@@ -79,6 +88,7 @@ All additive, unit-tested, each in its own commit; `plans/framework.md` §2.4, �
 
 - At `d15d6a5c` (main has no newer commits): `npm test` 106 files, 1032 passed and 1 skipped (SQLite); Postgres 16 with the cache swept every second (as CI): 1033 passed after the last commit's fix (the first run found the one pin reading the JSON column as text); `npm run lint`, `npm run knip`, `npm run format:check` clean; `npm run website:build` builds, links OK (250 pages).
 - Two pushed commits weren't green on their own: the Rank button commit (`85b4e5d6`) failed `wire-snapshot-features` and `registration-order` until the two test commits after it (`1d8c922f`, `f7221ec1`); found by the full run before the docs commit. Every other commit passed lint, typecheck, knip, format and the quickrank tests; the full suite ran after the pins, the port, the button and the docs.
+- After review, with `claude/cleanup-G6-review` and main merged, at the commit that adds this line: `npm test` 106 files, 1038 passed and 1 skipped (SQLite); Postgres 16 with the cache swept every second: 1040 passed; lint, knip, format:check clean; `npm run website:build` OK (links OK, 250 pages).
 
 ## Follow-ups
 
@@ -89,3 +99,5 @@ All additive, unit-tested, each in its own commit; `plans/framework.md` §2.4, �
 - `/arg/role/multiple-found-fuzzy` is still unused (same text as `/arg/role/multiple-found`). Owner: DOC2 or D1.
 - The backtick newline quirk (`` `two\nlines` `` stores the name `` `two ``) is pinned, unchanged, shared with G4's lists. Owner: owner's UX run, one decision for both.
 - Headers of tickets opened before the port have no Rank button; their rank reactions keep working.
+- Ranks stored before `dab444ac` with @everyone or a managed role still fail when given (an internal error, as on main); `quickrank remove role` clears them. Giving could skip or name them instead. Owner: a later quickrank change.
+- G3's `ctx.discord.addRole`/`removeRole` (one PUT/DELETE per role) overlap `setMemberRoles`; whichever of G3/G6 merges second moves quickrank onto `addRole` (no read-modify-write) and drops `setMemberRoles`. Likewise G6's `denial` and G3's `hasManageBot`.
