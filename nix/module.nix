@@ -9,8 +9,8 @@
 #   - interpunct.service: migrations (ExecStartPre), then the launcher (src/launcher.ts), which
 #     starts edge.botProcesses bot processes, each with its share of the shards. DynamicUser
 #     interpunct, in group interpunct-edge-clients, no token; state in /var/lib/interpunct,
-#     hardened (see "Hardening" below). It can't read the token file or the edge's /proc
-#     (another user, ProtectProc=invisible).
+#     hardened (commonHardening and botHardening below). It can't read the token file or the
+#     edge's /proc (another user, ProtectProc=invisible).
 #   - Postgres (database.createLocally): database + role `interpunct`, peer auth over the
 #     unix socket, no password anywhere.
 #   - interpunct-heartbeat.timer (heartbeat.enable): pings an external uptime monitor
@@ -130,7 +130,8 @@ let
   ]
   ++ backupSecrets;
 
-  hardening = commonHardening // {
+  # interpunct.service: its dynamic user and state directory on top of commonHardening
+  botHardening = commonHardening // {
     DynamicUser = true;
     User = "interpunct";
     Group = "interpunct";
@@ -488,7 +489,7 @@ in
           // cfg.environment;
 
           serviceConfig =
-            hardening
+            botHardening
             // {
               Type = "exec";
               LoadCredential = credentials;
