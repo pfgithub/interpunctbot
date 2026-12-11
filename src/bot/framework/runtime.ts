@@ -12,6 +12,7 @@ import type Info from "../../Info";
 import {
 	addHelpDocsPage,
 	globalCommandHelp,
+	globalCommandNS,
 	globalDocs,
 } from "../../NewRouter";
 import { dgToDiscord } from "../../parseDiscordDG";
@@ -22,6 +23,7 @@ import { features } from "../features";
 import type { Runtime } from "./context";
 import { docsPath, helpData } from "./docs";
 import { ElementStore } from "./elements";
+import { textNameClashes } from "./feature";
 import { Framework } from "./framework";
 import { wireMessage } from "./message";
 import type { TextMessage } from "./text";
@@ -84,6 +86,18 @@ for (const cmd of new Set([
 	if (cmd.slashPath && !slashFormOfTextCommand.has(cmd.name))
 		slashFormOfTextCommand.set(cmd.name, "/" + cmd.slashPath.join(" "));
 }
+
+// Old commands register while modules load (index.ts's own included), so their names are
+// all known on the first tick, when NewRouter also stops taking registrations. A clash
+// throws there and stops the bot from starting.
+setTimeout(() => {
+	const clashes = textNameClashes(
+		framework.registry.text.keys(),
+		Object.keys(globalCommandNS),
+	);
+	if (clashes.length)
+		throw new Error("text commands defined twice: " + clashes.join(", "));
+}, 0);
 
 /** A text command's message, for runTextCommand (until B3 moves messageCreate to core). */
 export function textMessageOf(msg: Discord.Message): TextMessage {

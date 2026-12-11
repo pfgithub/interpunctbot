@@ -67,3 +67,20 @@ export class Registry {
 		}
 	}
 }
+
+/**
+ * Framework text names that would take commands from the old router's: the same name, or
+ * one a word-prefix of the other (a framework `x y` would take `ip!x y …` from an old `x`
+ * that reads `y` as an argument, and the reverse). Top-level names move whole (2.2).
+ */
+export function textNameClashes(
+	ours: Iterable<string>,
+	old: readonly string[],
+): string[] {
+	const clashes: string[] = [];
+	for (const f of ours)
+		for (const o of old)
+			if (f === o || f.startsWith(o + " ") || o.startsWith(f + " "))
+				clashes.push(`ip!${f} (framework) and ip!${o} (old router)`);
+	return clashes;
+}
