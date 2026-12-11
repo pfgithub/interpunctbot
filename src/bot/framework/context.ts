@@ -23,6 +23,7 @@ export type GuildLookup = Pick<
 	| "botUserId"
 	| "botRoles"
 	| "guildName"
+	| "memberCount"
 	| "role"
 	| "roles"
 	| "channel"
@@ -33,6 +34,7 @@ export type GuildLookup = Pick<
 	| "botPermissionsFor"
 	| "hasEmoji"
 	| "shardOf"
+	| "size"
 >;
 
 /** A custom emoji of a guild, as Discord has it now. */
@@ -71,6 +73,23 @@ export type FetchedChannel = {
 	type: number;
 	name: string | undefined;
 	topic: string | undefined;
+};
+
+/** A Discord user as Discord has them now (GET /users/:user). */
+export type DiscordUser = {
+	id: string;
+	username: string;
+	/** the display name they chose; undefined if they have none */
+	globalName: string | undefined;
+};
+
+/** A guild member as Discord has them now (GET /guilds/:guild/members/:user). */
+export type GuildMember = {
+	user: DiscordUser;
+	/** their nickname in this server */
+	nick: string | undefined;
+	/** when they joined the server (ms) */
+	joinedAt: number;
 };
 
 /** The Discord calls handlers may make. Every call goes through the edge's policy. */
@@ -125,6 +144,14 @@ export interface DiscordFacade {
 	): Promise<{ id: string }>;
 	/** undefined if the channel doesn't exist (any more) */
 	fetchChannel(channelId: string): Promise<FetchedChannel | undefined>;
+	/** Sends a DM (opening the DM channel first). */
+	dm(userId: string, view: View): Promise<{ id: string }>;
+	/** undefined if the user isn't a member of the guild */
+	member(guildId: string, userId: string): Promise<GuildMember | undefined>;
+	/** undefined if Discord has no such user */
+	user(userId: string): Promise<DiscordUser | undefined>;
+	/** how many members have each role (roles nobody has may be missing) */
+	roleMemberCounts(guildId: string): Promise<ReadonlyMap<string, number>>;
 }
 
 /** What a collector calls with each reaction or message; an error it throws is reported. */

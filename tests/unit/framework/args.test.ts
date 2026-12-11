@@ -129,6 +129,47 @@ describe("text arguments", () => {
 		).toBe("/arg/role/not-found");
 	});
 
+	it("roles: every role with the name, or one by id", () => {
+		const r = arg.roles({ description: "" });
+		expect(text(r, "twins")).toEqual({
+			value: [
+				{ id: "22222222222222222", name: "Twins" },
+				{ id: "33333333333333333", name: "twins" },
+			],
+			rest: "",
+		});
+		expect(text(r, "<@&33333333333333333>")).toEqual({
+			value: [{ id: "33333333333333333", name: "twins" }],
+			rest: "",
+		});
+		expect(page(text(r, "twin"))).toBe("/arg/role/not-found");
+		expect(page(text(r, ""))).toBe("/arg/role/not-found");
+		// fuzzy: every similar name
+		expect(
+			text(arg.roles({ description: "", fuzzy: true }), "twin"),
+		).toEqual({
+			value: [
+				{ id: "33333333333333333", name: "twins" },
+				{ id: "22222222222222222", name: "Twins" },
+			],
+			rest: "",
+		});
+		expect(
+			r.fromSlash(
+				{ name: "role", type: 8, value: "11111111111111111" },
+				{
+					roles: {
+						"11111111111111111": {
+							id: "11111111111111111",
+							name: "Mods",
+						},
+					},
+				} as never,
+				scope,
+			),
+		).toEqual([{ id: "11111111111111111", name: "Mods" }]);
+	});
+
 	it("oneOf: one of the values in any case, then the rest", () => {
 		const o = arg.oneOf({
 			description: "",
@@ -168,6 +209,42 @@ describe("text arguments", () => {
 				),
 			),
 		).toBe("/arg/enum/not-found");
+	});
+
+	it("tagged: a keyword in any case, then the argument it selects", () => {
+		const t = arg.tagged({
+			description: "",
+			kinds: {
+				channel: arg.channel({ description: "" }),
+				prefix: arg.words({ description: "" }),
+			},
+		});
+		expect(text(t, "Channel <#20000000000000001> rest")).toEqual({
+			value: {
+				tag: "channel",
+				value: { id: "20000000000000001", type: 0, name: "general" },
+			},
+			rest: "rest",
+		});
+		expect(text(t, "prefix !! two")).toEqual({
+			value: { tag: "prefix", value: "!! two" },
+			rest: "",
+		});
+		// the keyword's errors are oneOf's, the argument's its own
+		expect((text(t, "user x") as ArgError).details).toBe(
+			"Expected channel | prefix, got user",
+		);
+		expect(page(text(t, "channel nowhere"))).toBe("/arg/channel/not-found");
+		expect(t.inGuild).toBe(true);
+		expect(
+			page(
+				t.fromSlash(
+					{ type: 3, name: "t", value: "x" },
+					undefined,
+					scope,
+				),
+			),
+		).toBe("/arg/tagged/not-found");
 	});
 
 	it("user: the first id; word; words; optional", () => {
@@ -272,6 +349,44 @@ describe("text arguments", () => {
 		expect((slash("a rule") as ArgError).message).toBe("no number");
 		expect(leadingNumber.option()).toEqual(
 			arg.word({ description: "" }).option(),
+		);
+		const withPage = arg.refine(arg.word({ description: "" }), {
+			parse: () => undefined,
+			error: "no number",
+			page: "/arg/number/not-found",
+		});
+		expect(page(text(withPage, "abc"))).toBe("/arg/number/not-found");
+		expect(page(text(withPage, ""))).toBe("/arg/number/not-found");
+	});
+});
+
+describe("backtick", () => {
+	const b = arg.backtick({ description: "" });
+
+	it("text: backticked text with something after it, else one word", () => {
+		expect(text(b, "`Hello World ` hi there")).toEqual({
+			value: "Hello World",
+			rest: "hi there",
+		});
+		expect(text(b, "faq read the faq")).toEqual({
+			value: "faq",
+			rest: "read the faq",
+		});
+		// nothing after the backticks, or a newline after them: the first word
+		expect(text(b, "`faq`")).toEqual({ value: "`faq`", rest: "" });
+		expect(text(b, "`my cmd`\nhi")).toEqual({
+			value: "`my",
+			rest: "cmd`\nhi",
+		});
+		expect(page(text(b, "  "))).toBe("/arg/backtick/not-found");
+		expect(page(text(b, "`he*llo` hi"))).toBe("/arg/backtick/unsafe");
+	});
+
+	it("slash: the option as typed, not trimmed; empty is missing", () => {
+		const opt = (value: string) => ({ name: "n", type: 3, value });
+		expect(b.fromSlash(opt(" `A b` "), undefined, scope)).toBe(" `A b` ");
+		expect(page(b.fromSlash(opt(" "), undefined, scope))).toBe(
+			"/arg/backtick/not-found",
 		);
 	});
 });

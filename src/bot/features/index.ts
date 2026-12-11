@@ -5,8 +5,10 @@ import type { Feature } from "../framework";
 import { autoban } from "./autoban";
 import { autodelete } from "./autodelete";
 import { channels } from "./channels";
+import { customCommands } from "./customCommands";
 import { debug } from "./debug";
 import { emoji } from "./emoji";
+import { fun } from "./fun";
 import { frameworkTest } from "./fwtest";
 import { discordFeaturesTest } from "./fwtest/discord";
 import { games } from "./games";
@@ -28,6 +30,8 @@ export const features: Feature[] = [
 	settings,
 	autoban,
 	tickets,
+	customCommands,
+	fun,
 	games,
 	// the event hooks of features not ported yet, in today's order: tickets, then
 	// pinbottom (messages) and quickrank (reactions)

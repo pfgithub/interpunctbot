@@ -536,7 +536,7 @@ export function timedEventFinished(
 }
 const autodeletePerm = new Counter(
 	"interpunct_autodelete_permission_total",
-	"Autodelete matches in a channel where the bot lacks Manage Messages (src/autodeletePause.ts): `denied` (queued anyway, the rule isn't paused yet), `skipped` (the rule is paused there), and the transitions `paused` / `resumed`.",
+	"Autodelete matches in a channel where the bot lacks Manage Messages (src/bot/features/autodelete/pause.ts): `denied` (queued anyway, the rule isn't paused yet), `skipped` (the rule is paused there), and the transitions `paused` / `resumed`.",
 	["state"],
 );
 for (const state of ["denied", "skipped", "paused", "resumed"])

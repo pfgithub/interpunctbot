@@ -1,0 +1,179 @@
+// members, userinfo and stats: counts and dates about the server, someone, and the bot.
+
+import { durationFormat, uptimeFormat } from "../../../durationFormat";
+import { serverStartTime } from "../../../lib/errors";
+import { log } from "../../../log";
+import { processStats, type ProcessStats } from "../../../ShardHelper";
+import {
+	arg,
+	command,
+	raw,
+	reply,
+	roleDisplay,
+	type Ctx,
+} from "../../framework";
+import { createdAt } from "./snowflake";
+
+/** `<t:…:R> <t:…>`: a time as Discord shows it to each reader, relative and absolute. */
+const when = (ms: number) => {
+	const s = Math.floor(ms / 1000);
+	return `<t:${s}:R> <t:${s}>`;
+};
+
+const members = command({
+	name: "members",
+	slash: false,
+	docs: {
+		path: "/help/fun/members",
+		usage: "members {Optional|role}",
+		description:
+			"Count the members of this server, or the members who have a role.",
+		extendedDescription:
+			"With a role, it also shows what share of the server has it. If several roles have that name, you get one line for each.",
+		examples: [
+			{ in: "members", out: "This server has 4 members" },
+			{
+				in: "members {Role|cool}",
+				out: "This server has 1 members with the role {Role|cool} (25.0%)",
+			},
+		],
+	},
+	args: {
+		roles: arg.optional(
+			arg.roles({
+				description: "Count only members with this role",
+				fuzzy: true,
+			}),
+		),
+	},
+	requires: { guild: true, fun: true },
+	async run(ctx, { roles }) {
+		const guildId = ctx.guild!.id; // requires.guild
+		const total = ctx.guilds.memberCount(guildId);
+		if (total === undefined)
+			throw new Error("members: the member count isn't known");
+		if (!roles)
+			return reply(
+				raw(`This server has ${total.toLocaleString("en-US")} members`),
+			);
+		const counts = await ctx.discord.roleMemberCounts(guildId);
+		return reply(
+			raw(
+				roles
+					.map((role) => {
+						// Discord's counts leave out @everyone (its id is the guild's): everyone has it
+						const n =
+							role.id === guildId
+								? total
+								: (counts.get(role.id) ?? 0);
+						const share = (n / total).toLocaleString("en-US", {
+							style: "percent",
+							minimumSignificantDigits: 3,
+							maximumSignificantDigits: 3,
+						});
+						return `This server has ${n.toLocaleString("en-US")} members with the role ${roleDisplay(ctx.guilds, guildId, role.id)} (${share})`;
+					})
+					.join("\n"),
+			),
+		);
+	},
+});
+
+const userinfo = command({
+	name: "userinfo",
+	slash: false,
+	docs: {
+		path: "/help/fun/userinfo",
+		usage: "userinfo {Required|user}",
+		description:
+			"Show when someone joined Discord and when they joined this server.",
+		examples: [
+			{
+				in: "userinfo {Atmention|owner}",
+				out: `Info about {Atmention|owner}
+Joined discord 6 years ago September 13, 2020 12:26 PM
+Joined this server 3 years ago November 14, 2023 10:13 PM`,
+			},
+		],
+	},
+	args: { user: arg.user({ description: "Who to look up" }) },
+	requires: { guild: true, fun: true },
+	async run(ctx, { user }) {
+		const member = await ctx.discord.member(ctx.guild!.id, user.id); // requires.guild
+		return reply(
+			raw(
+				`Info about <@${user.id}>\nJoined discord ${when(createdAt(user.id))}` +
+					// someone who isn't in the server has no join date
+					(member
+						? `\nJoined this server ${when(member.joinedAt)}`
+						: ""),
+			),
+		);
+	},
+});
+
+/** Every bot process's numbers; unknown (-1) if the launcher doesn't answer. */
+async function totals(): Promise<{
+	servers: number;
+	users: number;
+	processes: ProcessStats[];
+}> {
+	try {
+		const stats = await processStats();
+		return {
+			servers: stats.reduce((t, s) => t + s.guilds, 0),
+			users: stats.reduce((t, s) => t + s.users, 0),
+			processes: stats,
+		};
+	} catch (e) {
+		log.warn("stats: could not collect process stats", { err: e });
+		return { servers: -1, users: -1, processes: [] };
+	}
+}
+
+const stats = command({
+	name: "stats",
+	slash: false,
+	docs: {
+		path: "/help/fun/stats",
+		usage: "stats",
+		description:
+			"Show how many servers inter·punct is in, how long it has been running and how fast it answered.",
+		examples: [],
+	},
+	args: {},
+	requires: { fun: true },
+	async run(ctx: Ctx) {
+		const shard = ctx.guild && ctx.guilds.shardOf(ctx.guild.id);
+		const { servers, users, processes } = await totals();
+		// one bot process lists no shards
+		const shards =
+			processes.length > 1
+				? processes
+						.map((p) => p.ids.join(":") + ": " + p.guilds)
+						.join(", ")
+				: "";
+		const asked = ctx.textMessage
+			? createdAt(ctx.textMessage.id)
+			: ctx.now();
+		const text = `**Statistics**:
+> **Servers**: ${servers.toLocaleString()} total, ${ctx.guilds.size} on this shard${shard === undefined ? "" : ` (id ${shard})`}. Serving about ${users.toLocaleString()} users.
+> **Uptime**: ${uptimeFormat(ctx.now() - serverStartTime)}
+> **Shards**: ${shards}
+> **Handled in**: ${ctx.now() - asked}ms.`;
+		return reply(raw(text), {
+			// then how long Discord took to show it
+			onSent: async (sent) =>
+				await ctx.discord.edit(sent.channelId, sent.messageId, {
+					text: raw(
+						text +
+							"\n> **Took**: " +
+							durationFormat(createdAt(sent.messageId) - asked) +
+							" to send this message.",
+					),
+				}),
+		});
+	},
+});
+
+export const infoCommands = [members, userinfo, stats];

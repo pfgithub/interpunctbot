@@ -5,8 +5,10 @@ import { GuildState } from "../../transport/guilds";
 import type { Core } from "../../transport/core";
 import type {
 	Ctx,
+	DiscordUser,
 	DocsLookup,
 	GuildEmoji,
+	GuildMember,
 	GuildSettings,
 	NewChannel,
 	Surface,
@@ -50,6 +52,7 @@ export type TestCtx = Ctx & {
 	calls: [string, ...unknown[]][];
 	/** created channels get ids "c1", "c2", … */
 	createdChannels: { guildId: string; channel: NewChannel }[];
+	dms: { userId: string; msg: View }[];
 	scheduled: { kind: string; payload: unknown; in: number; search: string }[];
 };
 
@@ -70,6 +73,11 @@ export function testCtx(
 		/** default: no pages */
 		docs?: DocsLookup;
 		now?: number;
+		/** what `discord.user` and `discord.member` find, by user id and guild id + user id */
+		users?: { [id: string]: DiscordUser };
+		members?: { [guildAndUser: `${string}/${string}`]: GuildMember };
+		/** what `discord.roleMemberCounts` answers, by role id */
+		roleMemberCounts?: { [roleId: string]: number };
 		textMessage?: TextCommandMessage;
 		/** what `discord.messages` answers, newest first */
 		messages?: { id: string; pinned: boolean }[];
@@ -94,6 +102,7 @@ export function testCtx(
 	};
 	const calls: TestCtx["calls"] = [];
 	const createdChannels: TestCtx["createdChannels"] = [];
+	const dms: TestCtx["dms"] = [];
 	const scheduled: TestCtx["scheduled"] = [];
 	const collectors = new Collectors();
 	const collectErrors: unknown[] = [];
@@ -149,6 +158,21 @@ export function testCtx(
 			async fetchChannel() {
 				throw new Error("testCtx: fetchChannel isn't faked");
 			},
+			async dm(userId, msg) {
+				dms.push({ userId, msg });
+				return { id: "dm" + dms.length };
+			},
+			async member(inGuild, userId) {
+				return new Map(Object.entries(opts.members ?? {})).get(
+					`${inGuild}/${userId}`,
+				);
+			},
+			async user(userId) {
+				return new Map(Object.entries(opts.users ?? {})).get(userId);
+			},
+			async roleMemberCounts() {
+				return new Map(Object.entries(opts.roleMemberCounts ?? {}));
+			},
 		},
 		elements:
 			opts.elements ??
@@ -186,6 +210,7 @@ export function testCtx(
 		emojis,
 		calls,
 		createdChannels,
+		dms,
 		scheduled,
 	};
 }

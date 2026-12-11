@@ -1,4 +1,5 @@
-// src/bot/framework/docs.ts docsError and docsUsage: a page's summary or usage as the answer.
+// src/bot/framework/docs.ts docsError: an /errors/… page's summary as the answer;
+// docsUsage: a command page's usage line.
 
 import { describe, expect, it } from "vitest";
 import { docsError, docsUsage } from "../../../src/bot/framework/docs";
@@ -8,8 +9,8 @@ const docs = {
 	page: (path: string) =>
 		path === "/errors/thing broke"
 			? { usage: "", description: "Try {Command|thing}." }
-			: path === "/help/fun/thing"
-				? { usage: "{Command|thing}", description: "" }
+			: path === "/help/thing"
+				? { usage: "{Command|thing} <what>", description: "" }
 				: undefined,
 	body: () => undefined,
 	commandPath: () => undefined,
@@ -50,17 +51,17 @@ describe("docsError", () => {
 });
 
 describe("docsUsage", () => {
-	it("the command's usage and a link", async () => {
-		const r = await docsUsage(
+	it("the page's usage for the surface, with a link", async () => {
+		const text = await docsUsage(
 			testCtx({
 				surface: "text",
 				docs,
-				settings: { getPrefix: async () => "ip!" },
+				settings: { getPrefix: async () => "$" },
 			}),
-			"/help/fun/thing",
+			"/help/thing",
 		);
-		expect(r.kind === "error" && r.error.text.markdown).toBe(
-			"Usage: ip!thing (<https://interpunct.info/help/fun/thing>)",
+		expect(text.kind === "error" && text.error.text.markdown).toBe(
+			"Usage: $thing <what> (<https://interpunct.info/help/thing>)",
 		);
 	});
 });

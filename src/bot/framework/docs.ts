@@ -106,37 +106,29 @@ export function usageErrorText(
  * page, written as the reply), with a link to the page.
  */
 export async function docsError(ctx: Ctx, path: string): Promise<Response> {
-	const page = ctx.docs.page(path);
-	if (!page) throw new Error("no docs page " + path);
-	return fail(
-		raw(
-			(await pageText(ctx, page.description)) +
-				"\n\n> More Info: <https://interpunct.info" +
-				path.replace(/ /g, "-") +
-				">",
-		),
-	);
+	const { render, link } = await pageFor(ctx, path);
+	return fail(raw(render("description") + "\n\n> More Info: " + link));
 }
 
 /**
- * Info.docs(path, "usage"): an error answer that is a command page's usage line, with a
- * link to the page (randomword's text form given a word).
+ * Info.docs(path, "usage"): a command page's usage line as the error answer, with a link
+ * to the page, for a command that finds its arguments incomplete itself.
  */
 export async function docsUsage(ctx: Ctx, path: string): Promise<Response> {
-	const page = ctx.docs.page(path);
-	if (!page) throw new Error("no docs page " + path);
-	return fail(
-		raw(
-			"Usage: " +
-				(await pageText(ctx, page.usage)) +
-				" (<https://interpunct.info" +
-				path.replace(/ /g, "-") +
-				">)",
-		),
-	);
+	const { render, link } = await pageFor(ctx, path);
+	return fail(raw("Usage: " + render("usage") + " (" + link + ")"));
 }
 
-async function pageText(ctx: Ctx, dg: string): Promise<string> {
+async function pageFor(ctx: Ctx, path: string) {
+	const page = ctx.docs.page(path);
+	if (!page) throw new Error("no docs page " + path);
 	const prefix = ctx.guild ? await ctx.guild.settings.getPrefix() : "";
-	return ctx.docs.toDiscord(dg, { slash: ctx.surface !== "text", prefix });
+	return {
+		render: (part: "usage" | "description") =>
+			ctx.docs.toDiscord(page[part], {
+				slash: ctx.surface !== "text",
+				prefix,
+			}),
+		link: "<https://interpunct.info" + path.replace(/ /g, "-") + ">",
+	};
 }

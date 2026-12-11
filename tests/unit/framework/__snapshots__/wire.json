@@ -124,7 +124,7 @@
 					{
 						"type": 1,
 						"name": "remove",
-						"description": "Remove an autodelete or autopublish rule by its number.",
+						"description": "Remove an autodelete or autopublish rule by its number. Find the number with {Command|autodelete li…",
 						"options": [
 							{
 								"type": 3,
@@ -138,8 +138,31 @@
 					{
 						"type": 1,
 						"name": "list",
-						"description": "List this server's autodelete and autopublish rules, with their numbers.",
+						"description": "List this server's autodelete and autopublish rules, with their numbers. Each line shows the rule's…",
 						"options": []
+					}
+				]
+			},
+			"autopublish": {
+				"type": 1,
+				"description": "Automatically publish announcements",
+				"default_member_permissions": null,
+				"options": [
+					{
+						"type": 1,
+						"name": "add",
+						"description": "Publish every new message in an announcement channel automatically. {Interpunct} publishes each new…",
+						"options": [
+							{
+								"type": 7,
+								"description": "The announcement channel to publish messages from",
+								"required": true,
+								"channel_types": [
+									5
+								],
+								"name": "channel"
+							}
+						]
 					}
 				]
 			},
@@ -545,7 +568,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "Autodelete Rules:\n(Remove with /autodelete remove)\n2 - rule {\"type\":\"prefix\",\"prefix\":\"1\",\"duration\":5400000,\"id\":2}",
+				"content": "Autodelete Rules:\n(Remove with /autodelete remove)\n2 - Remove messages starting with 1 after 1 hour, 30 minutes",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],
@@ -556,6 +579,54 @@
 		}
 	},
 	"/autodelete list (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "× Error: You need permisison to `Manage Server` to use this command",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/autopublish add",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "× Error: error in argument [this kind of channel can't be used here]: this kind of channel can't be used here",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/autopublish add (no options)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "× Error: error in argument [no channel given]: no channel given",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/autopublish add (as a member)",
 	{
 		"respond": {
 			"type": 4,
@@ -1086,6 +1157,291 @@
 				},
 				"components": []
 			}
+		}
+	},
+	"ip!autodelete add 1h 30min channel <#21>",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/autodelete/add (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/autodelete/add>\n> Error Details: <https://interpunct.info/arg/channel/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autodelete add (alerting)",
+	{
+		"react": [
+			"20",
+			"50",
+			"❌"
+		]
+	},
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/autodelete/add (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/autodelete/add>\n> Error Details: <https://interpunct.info/arg/channel/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autodelete add (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/autodelete/add (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/autodelete/add>\n> Error Details: <https://interpunct.info/arg/duration/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autodelete add (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Channels` to use this command",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autodelete remove 1",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Autodelete rule not found? {Command|autodelete list} (text, ip!)",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autodelete remove (alerting)",
+	{
+		"react": [
+			"20",
+			"50",
+			"❌"
+		]
+	},
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Autodelete rule not found? {Command|autodelete list} (text, ip!)",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autodelete remove (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/autodelete/remove (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/autodelete/remove>\n> Error Details: <https://interpunct.info/arg/number/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autodelete remove (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Channels` to use this command",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autodelete list ",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>,  Autodelete Rules:\n`ip!autodelete remove 2` - Remove messages starting with 1 after 1 hour, 30 minutes",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autodelete list (alerting)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>,  Autodelete Rules:\n`ip!autodelete remove 2` - Remove messages starting with 1 after 1 hour, 30 minutes",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autodelete list (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Channels` to use this command",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autodelete restrict 1",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> The command `ip!autodelete restrict` has been removed.\n\nIt was never finished. To delete the messages of members with a role, add a role rule with `autodelete add`.\t\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autodelete restrict (alerting)",
+	{
+		"react": [
+			"20",
+			"50",
+			"❌"
+		]
+	},
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> The command `ip!autodelete restrict` has been removed.\n\nIt was never finished. To delete the messages of members with a role, add a role rule with `autodelete add`.\t\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autodelete restrict (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> The command `ip!autodelete restrict` has been removed.\n\nIt was never finished. To delete the messages of members with a role, add a role rule with `autodelete add`.\t\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autodelete restrict (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> The command `ip!autodelete restrict` has been removed.\n\nIt was never finished. To delete the messages of members with a role, add a role rule with `autodelete add`.\t\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autodelete bypass 1",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> The command `ip!autodelete bypass` has been removed.\n\nIt was never finished. Members with Manage Messages in a channel can keep a message by putting `{{DoNotDelete}}` in it.\t\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autodelete bypass (alerting)",
+	{
+		"react": [
+			"20",
+			"50",
+			"❌"
+		]
+	},
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> The command `ip!autodelete bypass` has been removed.\n\nIt was never finished. Members with Manage Messages in a channel can keep a message by putting `{{DoNotDelete}}` in it.\t\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autodelete bypass (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> The command `ip!autodelete bypass` has been removed.\n\nIt was never finished. Members with Manage Messages in a channel can keep a message by putting `{{DoNotDelete}}` in it.\t\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autodelete bypass (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> The command `ip!autodelete bypass` has been removed.\n\nIt was never finished. Members with Manage Messages in a channel can keep a message by putting `{{DoNotDelete}}` in it.\t\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
 		}
 	},
 	"ip!fwtest echo 1",

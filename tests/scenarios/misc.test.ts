@@ -333,33 +333,6 @@ describe("misc commands", () => {
 			`);
 		});
 
-		it("autodelete restrict / bypass are not implemented", async () => {
-			const s = setup();
-			const role = s.guild.addRole("vip");
-			expect(
-				await run(
-					s.general,
-					s.owner,
-					`ip!autodelete restrict 1 <@&${role.id}>`,
-				),
-			).toMatchInlineSnapshot(`
-				[
-				  "<@<user:owner>>, <:error:<id>> Not implemented yet",
-				]
-			`);
-			expect(
-				await run(
-					s.general,
-					s.owner,
-					`ip!autodelete bypass 1 <@&${role.id}>`,
-				),
-			).toMatchInlineSnapshot(`
-				[
-				  "<@<user:owner>>, <:error:<id>> Not implemented yet",
-				]
-			`);
-		});
-
 		it("log enable / disable / reset", async () => {
 			const s = setup();
 			expect(await run(s.general, s.owner, "ip!log enable"))

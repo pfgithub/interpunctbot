@@ -1010,4 +1010,58 @@ describe("message tools & info commands", () => {
 			call.body._files.map((f: any) => [f.filename, f.content]),
 		).toEqual([["inspiration.png", "JPEG"]]);
 	});
+
+	// The API's answer is a URL the bot downloads: only an https URL on inspirobot.me, not
+	// redirected, and not too large.
+	it.each([
+		[
+			"a URL off inspirobot.me",
+			"https://pastebin.com/raw/secret",
+			undefined,
+		],
+		["plain http", "http://generated.inspirobot.me/a/abc.jpg", undefined],
+		["not a URL", "/etc/passwd", undefined],
+		[
+			"a redirect",
+			"https://generated.inspirobot.me/a/abc.jpg",
+			{
+				status: 302,
+				body: "",
+				headers: { location: "https://pastebin.com/raw/secret" },
+			},
+		],
+		[
+			"an image over 8 MiB",
+			"https://generated.inspirobot.me/a/abc.jpg",
+			{ status: 200, body: "x".repeat(8 * 1024 * 1024 + 1) },
+		],
+	])("inspirobot refuses %s", async (_case, url, image) => {
+		const s = setup();
+		t.discord.deliverGuild(s.guild);
+		t.discord.external.set("inspirobot.me/api?generate=true", {
+			status: 200,
+			body: url,
+		});
+		// a host the tests stub, so a download of it would be seen
+		t.discord.external.set("pastebin.com/raw/secret", {
+			status: 200,
+			body: "SECRET",
+		});
+		if (image)
+			t.discord.external.set("generated.inspirobot.me/a/abc.jpg", image);
+		const calls = t.discord.externalCalls.length;
+		const start = t.discord.mark();
+		t.discord.userSends(s.general, s.member, "ip!inspirobot");
+		const call = await t.discord.waitForBotMessage(s.general, {
+			after: start,
+		});
+		expect(call.body.content).toContain("An internal error occured");
+		expect(call.body._files ?? []).toEqual([]);
+		expect(
+			t.discord.externalCalls
+				.slice(calls)
+				.map((c) => c.url)
+				.filter((u) => !u.includes("inspirobot.me")),
+		).toEqual([]);
+	});
 });
