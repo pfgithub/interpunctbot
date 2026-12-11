@@ -150,13 +150,27 @@ describe("/rank and /quickrank", () => {
 			]),
 		]);
 		const start = t.discord.mark();
+		// as the old slash bridge answered: ✓ privately, then the text form's announcement
+		// in the channel
 		expect(
 			await run(s, s.owner, "rank", [
 				userOpt("who", s.member.id),
 				str("ranks", "sub-10"),
 			]),
 		).toMatchInlineSnapshot(
-			`"[4] <@<user:member>>, You were given the role <@&<role:SUB-10>> by <@<user:owner>> | pings {"parse":[],"users":["<user:owner>","<user:member>"],"roles":[]}"`,
+			`"[4 flags 64] ✓ | pings {"parse":[],"users":[],"roles":[]}"`,
+		);
+		const announce = await t.discord.waitForBotMessage(s.channel, {
+			after: start,
+		});
+		expect(
+			t.discord.redact(
+				announce.body.content +
+					" | pings " +
+					JSON.stringify(announce.body.allowed_mentions),
+			),
+		).toMatchInlineSnapshot(
+			`"<@<user:owner>>,  <@<user:member>>, You were given the role <@&<role:SUB-10>> by <@<user:owner>> | pings {"parse":[],"users":["<user:owner>","<user:member>"],"roles":[]}"`,
 		);
 		const patch = t.discord.callsSince(
 			start,
