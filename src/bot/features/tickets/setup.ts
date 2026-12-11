@@ -1,7 +1,6 @@
 // /ticket setup: the setup guide, as help shows it.
 
-import { command, raw, reply } from "../../framework";
-import { dg } from "./dg";
+import { command, raw, reply, renderDocs } from "../../framework";
 
 const PAGE = "/help/ticket/setup";
 
@@ -15,7 +14,7 @@ export const setupCommand = command({
 	},
 	args: {},
 	async run(ctx) {
-		const body = await dg(ctx, ctx.docs.body(PAGE) ?? "");
+		const body = await renderDocs(ctx, ctx.docs.body(PAGE) ?? "");
 		return reply(
 			raw(
 				(

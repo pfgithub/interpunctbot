@@ -9,6 +9,7 @@ import {
 	escapeNoPings,
 	fail,
 	raw,
+	renderDocs,
 	reply,
 	type Ctx,
 	type Requires,
@@ -44,10 +45,7 @@ export function tagged(ctx: Ctx) {
 					: ""),
 			"",
 		);
-		return ctx.docs.toDiscord(dg, {
-			slash: ctx.surface !== "text",
-			prefix: await guildOf(ctx).settings.getPrefix(),
-		});
+		return renderDocs(ctx, dg);
 	};
 }
 

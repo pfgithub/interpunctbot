@@ -1,9 +1,9 @@
 // `ticket invitation`: the message members react to to open a ticket (hooks.ts).
 
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
-import { arg, command, fail, raw, reply } from "../../framework";
+import { arg, command, fail, raw, reply, renderDocs } from "../../framework";
 import { withSuggestions } from "./commands";
-import { botPermissionsIn, dg, guildOf } from "./dg";
+import { botPermissionsIn, guildOf } from "./dg";
 import { ticketConfig, updateTicketConfig } from "./storage";
 
 export const invitationCommand = command({
@@ -37,7 +37,7 @@ export const invitationCommand = command({
 		if (!ids || ids.length !== 3)
 			return fail(
 				raw(
-					await dg(
+					await renderDocs(
 						ctx,
 						"Right click/tap and hold the message you want to use as an invitation message and select Copy Message Link. Then use it {Command|ticket invitation PASTE}",
 					),
@@ -51,7 +51,7 @@ export const invitationCommand = command({
 		if (linkGuild !== guildId)
 			return fail(
 				raw(
-					await dg(
+					await renderDocs(
 						ctx,
 						"The message you linked is on a different server. Please select a message from this server to be the ticket invitation.",
 					),

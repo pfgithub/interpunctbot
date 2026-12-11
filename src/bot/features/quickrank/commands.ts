@@ -5,6 +5,7 @@ import { isPrototypeKey } from "../../../lib/safekeys";
 import {
 	arg,
 	canManageRole,
+	cantGiveRole,
 	command,
 	denial,
 	docsError,
@@ -33,22 +34,6 @@ const guildOf = (ctx: Ctx) => ctx.guild!;
 const done = (text: string) => reply(raw(text), { tone: "success" });
 
 const roleArg = (description: string) => arg.role({ description, fuzzy: true });
-
-/**
- * The checks every add command makes on the role it gives: that the runner and the bot may
- * give it. undefined if they may.
- */
-async function cantGive(
-	ctx: Ctx,
-	roleId: string,
-	who: readonly ("runner" | "bot")[] = ["runner", "bot"],
-): Promise<Response | undefined> {
-	for (const w of who) {
-		const can = canManageRole(ctx, roleId, w);
-		if (can !== true) return await manageRoleError(ctx, w, can);
-	}
-	return undefined;
-}
 
 /**
  * Roles nobody can give: @everyone (everyone has it) and an integration's own roles (a
@@ -92,7 +77,7 @@ const addNamed = command({
 		const guild = guildOf(ctx);
 		const unusable = notARank(ctx, [role.id]);
 		if (unusable) return unusable;
-		const refused = await cantGive(ctx, role.id);
+		const refused = await cantGiveRole(ctx, role.id);
 		if (refused) return refused;
 		if (name.includes(","))
 			return await docsError(
@@ -151,7 +136,7 @@ const addTime = command({
 			);
 		const unusable = notARank(ctx, [role.id]);
 		if (unusable) return unusable;
-		const refused = await cantGive(ctx, role.id);
+		const refused = await cantGiveRole(ctx, role.id);
 		if (refused) return refused;
 		await updateQuickrankConfig(guild.id, (config) => {
 			config.timeAlias.push({ ms: time, ltgt: compare, role: role.id });
@@ -187,7 +172,7 @@ const addReaction = command({
 		const guild = guildOf(ctx);
 		const unusable = notARank(ctx, [role.id]);
 		if (unusable) return unusable;
-		const refused = await cantGive(ctx, role.id);
+		const refused = await cantGiveRole(ctx, role.id);
 		if (refused) return refused;
 		const added = await updateQuickrankConfig(guild.id, (config) => {
 			if (config.emojiAlias[reaction.id]) return false;
@@ -230,9 +215,9 @@ const addProvides = command({
 		const unusable = notARank(ctx, [role1.id, role2.id]);
 		if (unusable) return unusable;
 		const refused =
-			(await cantGive(ctx, role2.id, ["runner"])) ??
-			(await cantGive(ctx, role1.id, ["bot"])) ??
-			(await cantGive(ctx, role2.id, ["bot"]));
+			(await cantGiveRole(ctx, role2.id, ["runner"])) ??
+			(await cantGiveRole(ctx, role1.id, ["bot"])) ??
+			(await cantGiveRole(ctx, role2.id, ["bot"]));
 		if (refused) return refused;
 		const added = await updateQuickrankConfig(guild.id, (config) => {
 			const provides = (config.providesAlias[role1.id] ??= []);

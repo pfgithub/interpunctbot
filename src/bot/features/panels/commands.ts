@@ -5,10 +5,9 @@
 import {
 	arg,
 	button,
-	canManageRole,
+	cantGiveRole,
 	command,
 	fail,
-	manageRoleError,
 	md,
 	none,
 	raw,
@@ -164,11 +163,8 @@ const grantrolebtn = command({
 	},
 	requires: { guild: true, runner: ["manage_bot"] },
 	async run(ctx, { name, role }) {
-		for (const who of ["runner", "bot"] as const) {
-			const refused = canManageRole(ctx, role.id, who);
-			if (refused !== true)
-				return await manageRoleError(ctx, who, refused);
-		}
+		const refused = await cantGiveRole(ctx, role.id);
+		if (refused) return refused;
 		await ctx.discord.send(ctx.channelId, {
 			text: raw("​"),
 			embeds: [],

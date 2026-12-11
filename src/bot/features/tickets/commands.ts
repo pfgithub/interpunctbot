@@ -17,8 +17,9 @@ import {
 	hasMentionEveryone,
 	setterMentions,
 	withWarnings,
+	renderDocs,
 } from "../../framework";
-import { botPermissionsIn, dg, guildOf } from "./dg";
+import { botPermissionsIn, guildOf } from "./dg";
 import { ticketConfig, updateTicketConfig, type TicketConfig } from "./storage";
 
 const manageBot: Requires = { guild: true, runner: ["manage_bot"] };
@@ -31,32 +32,32 @@ async function suggestions(ctx: Ctx, config: TicketConfig): Promise<string[]> {
 	const main = config.main;
 	if (!main.category)
 		return [
-			await dg(
+			await renderDocs(
 				ctx,
 				"The next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup}",
 			),
 		];
 	if (!main.invitation)
 		return [
-			await dg(
+			await renderDocs(
 				ctx,
 				"The next step is to create an invitation message.\n{CmdSummary|ticket invitation}\nMore info in {LinkDocs|/help/ticket/setup}",
 			),
 		];
 	if (!main.joinmsg)
 		return [
-			await dg(
+			await renderDocs(
 				ctx,
 				"The next step is to set a join message. {Interpunct} will send it when a new ticket is created.\n{CmdSummary|ticket welcome}\nMore info in {LinkDocs|/help/ticket/setup}",
 			),
 		];
 	return [
 		"Ticketing is all set up! For more settings, check the docs: " +
-			(await dg(ctx, "{LinkDocs|/help/ticket}")),
+			(await renderDocs(ctx, "{LinkDocs|/help/ticket}")),
 		...(main.transcripts
 			? []
 			: [
-					await dg(
+					await renderDocs(
 						ctx,
 						"To keep a record of what is said in tickets, set a transcripts channel.\n{CmdSummary|ticket transcripts}",
 					),
@@ -390,7 +391,7 @@ const logs = command({
 	async run(ctx) {
 		return fail(
 			raw(
-				await dg(
+				await renderDocs(
 					ctx,
 					"Ticket logs are discontinued: Discord now expires attachment links, so the log viewer couldn't open them. Use {Command|ticket transcripts} instead: it copies every message (and attachment) sent in a ticket into a channel.",
 				),

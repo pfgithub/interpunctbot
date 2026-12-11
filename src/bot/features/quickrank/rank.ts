@@ -3,15 +3,13 @@
 import {
 	answerFirst,
 	arg,
-	canManageRole,
+	cantGiveRole,
 	command,
 	docsError,
 	docsUsage,
-	manageRoleError,
 	message,
 	reply,
 	Text,
-	type Ctx,
 	type Response,
 } from "../../framework";
 import {
@@ -109,7 +107,12 @@ export const rank = command({
 		for (const role of ranked) {
 			if (role.deleted)
 				return await docsError(ctx, "/errors/quickrank/deleted-role");
-			const refused = await cantGive(ctx, role.id, isManager);
+			// the runner needn't be able to if they have the quickrank role
+			const refused = await cantGiveRole(
+				ctx,
+				role.id,
+				isManager ? ["bot"] : ["runner", "bot"],
+			);
 			if (refused) return refused;
 		}
 		const roles = split(ranked);
@@ -141,18 +144,3 @@ export const rank = command({
 		});
 	},
 });
-
-/** Whether the runner (unless they have the quickrank role) and the bot may give the role. */
-async function cantGive(
-	ctx: Ctx,
-	roleId: string,
-	isManager: boolean,
-): Promise<Response | undefined> {
-	for (const who of isManager
-		? (["bot"] as const)
-		: (["runner", "bot"] as const)) {
-		const can = canManageRole(ctx, roleId, who);
-		if (can !== true) return await manageRoleError(ctx, who, can);
-	}
-	return undefined;
-}
