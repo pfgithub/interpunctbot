@@ -33,6 +33,7 @@ describe("demo flows", () => {
 					JSON.parse(fs.readFileSync(path.join(DIR, file), "utf8")),
 					file,
 				);
+				const from = t.bot.output().length;
 				const { session, results, failed } = await runFlow(
 					t.discord,
 					flow,
@@ -42,6 +43,9 @@ describe("demo flows", () => {
 					"a step failed",
 				).toBeUndefined();
 				expect(results.filter((r) => r.timedOut)).toEqual([]);
+				expect(t.bot.output().slice(from)).not.toMatch(
+					/unhandled rejection/,
+				);
 				const channels = [...t.discord.channels.values()]
 					.filter(
 						(c) => c.guild_id === session.guild.id && c.type !== 4,

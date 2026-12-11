@@ -107,6 +107,27 @@ describe("interaction replies stored as messages", () => {
 		expect(t.discord.replyMessages.has(ix.id)).toBe(false);
 	});
 
+	it("discord.js reads the echoed replies without errors", async () => {
+		const s = setup();
+		const from = t.bot.output().length;
+		const ix = t.discord.slashCommand(
+			s.general,
+			s.owner,
+			"fwnew",
+			sub("card"),
+		);
+		await t.discord.waitForInteractionResponse(ix);
+		const msg = t.discord.replyMessages.get(ix.id)!;
+		expect(msg.interaction_metadata).toMatchObject({
+			authorizing_integration_owners: { "0": s.guild.id },
+		});
+		// the bot gets the MESSAGE_CREATE for its reply (a ping proves it handled it first)
+		const start = t.discord.mark();
+		t.discord.userSends(s.general, s.owner, "ip!ping");
+		await t.discord.waitForBotMessage(s.general, { after: start });
+		expect(t.bot.output().slice(from)).not.toMatch(/unhandled|TypeError/);
+	});
+
 	it("off by default: replies are only in interactionResponses", async () => {
 		const s = setup();
 		t.discord.storeInteractionReplies = false;

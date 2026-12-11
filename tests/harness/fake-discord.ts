@@ -1866,6 +1866,8 @@ export class FakeDiscord extends EventEmitter {
 	private storeReply(interactionId: string, data: any, loading = false) {
 		const source = this.interactionSources.get(interactionId);
 		if (!source) return undefined;
+		const interacted = this.interactionMessages.get(interactionId);
+		const original = this.replyMessages.get(interactionId);
 		const flags = (data?.flags ?? 0) & (EPHEMERAL | (1 << 15) | (1 << 12));
 		const msg = this.createMessage(
 			source.channel,
@@ -1879,11 +1881,22 @@ export class FakeDiscord extends EventEmitter {
 					data?._files ?? [],
 				),
 				flags: flags | (loading ? LOADING : 0),
+				// Discord's MessageInteractionMetadata: installed in the guild ("0"), the
+				// message a component was on, the reply a followup follows
 				interaction_metadata: {
 					id: interactionId,
 					type: source.type,
 					user: source.user,
+					authorizing_integration_owners: {
+						"0": source.channel.guild_id,
+					},
 					...(source.name ? { name: source.name } : {}),
+					...(interacted
+						? { interacted_message_id: interacted.id }
+						: {}),
+					...(original
+						? { original_response_message_id: original.id }
+						: {}),
 				},
 				...(data?.poll ? { poll: data.poll } : {}),
 			},
