@@ -5,10 +5,11 @@
 import { slashGroup, type Feature } from "../../framework";
 import { autopublishCommands } from "./autopublish";
 import { commands } from "./commands";
+import { removedCommands } from "./removed";
 
 export const autodelete: Feature = {
 	name: "autodelete",
-	commands: [...commands, ...autopublishCommands],
+	commands: [...commands, ...autopublishCommands, ...removedCommands],
 	slashGroups: [
 		slashGroup(
 			"autodelete",

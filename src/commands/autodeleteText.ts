@@ -85,38 +85,3 @@ nr.addHelpDocsPage("/help/autodelete/add/counting", {
 	examples: [],
 	perms: autodelete_perms,
 });
-
-nr.globalCommand(
-	"/help/autodelete/restrict",
-	"autodelete restrict",
-	{
-		usage: "autodelete restrict {Required|autodelete #} {Required|roles to restrict}",
-		description:
-			"Restrict an autodelete rule so it only applies to people with certain roles",
-		examples: [],
-		perms: { runner: autodelete_perms.runner },
-	},
-	nr.list(nr.a.number(), ...nr.a.role()),
-	async ([number, role], info) => {
-		return info.error("Not implemented yet");
-	},
-);
-
-nr.globalCommand(
-	"/help/autodelete/bypass",
-	"autodelete bypass",
-	{
-		usage: "autodelete bypass {Required|autodelete #} {Required|roles to restrict}",
-		description:
-			"Set roles to bypass a certain autodelete rule automatically.",
-		extendedDescription:
-			"People with manage messages perms can always use \\{\\{DoNotDelete\\}\\} in their" +
-			"messages to manually bypass autodelete even if no bypass roles are set for that rule",
-		examples: [],
-		perms: { runner: autodelete_perms.runner },
-	},
-	nr.list(nr.a.number(), ...nr.a.role()),
-	async ([number, role], info) => {
-		return info.error("Not implemented yet");
-	},
-);
