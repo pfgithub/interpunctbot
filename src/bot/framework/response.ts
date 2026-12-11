@@ -48,7 +48,7 @@ export type Response =
 			visibility: Visibility;
 			later: () => Promise<Response>;
 	  }
-	/** acknowledge a button press without answering */
+	/** acknowledge a button press without answering; a text command doesn't reply */
 	| { kind: "none" }
 	| { kind: "error"; error: UserError };
 

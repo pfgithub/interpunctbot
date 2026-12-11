@@ -89,6 +89,25 @@ export interface DiscordFacade {
 	edit(channelId: string, messageId: string, view: View): Promise<void>;
 	/** `emoji`: a unicode emoji or a custom one as `name:id` */
 	react(channelId: string, messageId: string, emoji: string): Promise<void>;
+	/** the channel's latest messages, newest first (`limit` at most 100) */
+	messages(
+		channelId: string,
+		limit: number,
+	): Promise<{ id: string; pinned: boolean }[]>;
+	/**
+	 * Several in one bulk delete (Discord refuses messages older than two weeks there),
+	 * one on its own, none without a call.
+	 */
+	deleteMessages(
+		channelId: string,
+		messageIds: readonly string[],
+	): Promise<void>;
+	/** `reason` goes to the server's audit log */
+	setSlowmode(
+		channelId: string,
+		seconds: number,
+		reason: string,
+	): Promise<void>;
 	createChannel(
 		guildId: string,
 		channel: NewChannel,
@@ -104,6 +123,21 @@ export interface DiscordFacade {
 	/** how many members have each role (roles nobody has may be missing) */
 	roleMemberCounts(guildId: string): Promise<ReadonlyMap<string, number>>;
 }
+
+/** A file attached to a message. */
+export type Attachment = {
+	readonly url: string;
+	readonly filename: string;
+	readonly contentType: string | undefined;
+};
+
+/** A text command's own message, for what a command reads beyond its arguments. */
+export type TextCommandMessage = {
+	readonly id: string;
+	/** the whole message, prefix and command name included */
+	readonly content: string;
+	readonly attachments: readonly Attachment[];
+};
 
 export interface Ctx {
 	readonly surface: Surface;
@@ -124,6 +158,8 @@ export interface Ctx {
 	readonly discord: DiscordFacade;
 	/** Persistent elements' storage, used by `element.create`. */
 	readonly elements: ElementStore;
+	/** the command's message, on the text surface only */
+	readonly textMessage?: TextCommandMessage;
 	/** what a select press or modal submit carries; undefined on other surfaces */
 	readonly input?: Input;
 	/** Runs `event` later with `payload` (timers.ts); only in a guild. */
@@ -182,6 +218,7 @@ export function makeCtx(
 		channelId: string;
 		userId: string;
 		roles: readonly string[];
+		textMessage?: TextCommandMessage;
 		input?: Input;
 		userName?: string;
 	},
@@ -197,6 +234,7 @@ export function makeCtx(
 		guilds: runtime.guilds,
 		discord: runtime.discord,
 		elements: runtime.elements,
+		textMessage: at.textMessage,
 		...(at.input && { input: at.input }),
 		schedule: (event, payload, opts) =>
 			schedule(runtime, at.guildId, event, payload, opts),

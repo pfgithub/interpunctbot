@@ -10,7 +10,7 @@
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { ArgError } from "./args";
 import { runCommand, type Command } from "./command";
-import { makeCtx, type Ctx, type Runtime } from "./context";
+import { makeCtx, type Attachment, type Ctx, type Runtime } from "./context";
 import { usageErrorText } from "./docs";
 import {
 	MARKERS,
@@ -32,6 +32,9 @@ export type TextMessage = {
 	authorId: string;
 	/** the author's roles; empty in DMs */
 	roles: readonly string[];
+	/** the whole message; "" and no attachments where a caller leaves them out */
+	content?: string;
+	attachments?: readonly Attachment[];
 	/**
 	 * Whether a reply should ping and react (Info.shouldAlert): the message is older than
 	 * 3 s, or isn't the channel's latest any more.
@@ -126,6 +129,11 @@ export async function runTextCommand(
 		channelId: msg.channelId,
 		userId: msg.authorId,
 		roles: msg.roles,
+		textMessage: {
+			id: msg.id,
+			content: msg.content ?? "",
+			attachments: msg.attachments ?? [],
+		},
 	});
 	const out = new TextReplies(runtime, ctx, msg);
 	try {
@@ -222,9 +230,10 @@ class TextReplies {
 				return await this.error(r.error.text);
 			case "defer":
 				return await this.send(await handlerResponse(r.later));
+			case "none":
+				return; // the command's effects were its answer
 			case "update":
 			case "modal":
-			case "none":
 				throw new Error(`a text command can't answer with "${r.kind}"`);
 		}
 	}
