@@ -3,24 +3,12 @@ import { globalConfig } from "../config";
 import { log } from "../log";
 import type { ErrorWithID } from "../lib/errors";
 
-export function logError(
-	message: Error,
-	_atEveryone = true,
-	additionalDetails?: Error,
-): void {
-	void (async () => {
-		const finalMsg = `ERROR CODE: \`${
-			(message as ErrorWithID).errorCode
-		}\`!!. ${
-			additionalDetails
-				? `Details: ${additionalDetails.toString()}
-
-**Stacktrace**:
-\`\`\`
-${additionalDetails.stack || "errno"}
-\`\`\``
-				: ""
-		}
+/**
+ * Logs an error and posts it with its stack to the error reporting channel (config
+ * `errorReporting.channel`), from the bot process whose shards have that channel.
+ */
+export function logError(message: Error): void {
+	const finalMsg = `ERROR CODE: \`${(message as ErrorWithID).errorCode}\`!!. 
 
 There was an error
 
@@ -29,17 +17,14 @@ There was an error
 ${message.stack || "errno"}
 \`\`\`
 `;
-		await sendMessageToErrorReportingChannel(finalMsg);
-	})();
+	void sendMessageToErrorReportingChannel(finalMsg);
 }
 
-export async function sendMessageToErrorReportingChannel(
+async function sendMessageToErrorReportingChannel(
 	message: string,
 ): Promise<void> {
-	// !!!! SHARDING: this does not work with sharding
 	log.error(message);
 
-	// const serverID = globalConfig.errorReporting?.server; // this could be used to make sure this is the right shard. right now error reporting will not yet work across shards. or it could just be unused and channelid could be used for shards.
 	const channelID = globalConfig.errorReporting?.channel;
 
 	if (!channelID) {
@@ -59,6 +44,5 @@ export async function sendMessageToErrorReportingChannel(
 		});
 	} catch (e) {
 		log.warn("could not send to the error reporting channel", { err: e });
-		// process.exit(1); // if an error message failed to report, it is likely the bot can no longer reach discord or something else bad happened
 	}
 }
