@@ -269,7 +269,7 @@ describe("command framework", () => {
 
 	it("suggests durations while one is typed", async () => {
 		const s = setup();
-		const ix = t.discord.autocomplete(s.general, s.member, "fwtest", [
+		const ix = t.discord.autocomplete(s.general, s.owner, "fwtest", [
 			{
 				type: 2,
 				name: "perms",

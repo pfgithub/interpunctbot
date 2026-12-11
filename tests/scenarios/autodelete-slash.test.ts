@@ -522,14 +522,16 @@ describe("/autodelete", () => {
 			]);
 		});
 
-		it("KNOWN BUG: suggestions list the rules to anyone, without the permission check", async () => {
+		it("suggestions only for those who may remove rules", async () => {
 			const s = setup();
 			await run(
 				s.general,
 				s.owner,
 				add("prefix", [str("prefix", "secret"), str("time", "1s")]),
 			);
-			expect(await suggest(s.general, s.member, "")).toEqual([
+			expect(await suggest(s.general, s.member, "")).toEqual([]);
+			await setManagerRole(s);
+			expect(await suggest(s.general, s.manager, "")).toEqual([
 				"1 - prefix after 1 second",
 			]);
 		});
