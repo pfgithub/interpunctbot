@@ -360,14 +360,25 @@ describe("dispatcher", () => {
 			});
 			await new Promise((r) => setTimeout(r, 300));
 			const posts = postsSince(start, s);
-			// the member's message is copied, the pinned message sent again, then the reply
-			expect(posts.slice(0, 3)).toEqual([
-				"transcripts",
-				"ticket",
-				"ticket",
-			]);
-			// and the bot's two messages are copied too
-			expect(posts.slice(3)).toEqual(["transcripts", "transcripts"]);
+			// the member's message is copied first, then the pinned message is sent again,
+			// then the command answers
+			expect(posts[0]).toBe("transcripts");
+			expect(
+				t.discord
+					.callsSince(
+						start,
+						(c) =>
+							c.route === POST_MSG &&
+							c.params.channel_id === s.ticket.id,
+					)
+					.map((c) =>
+						/it works!/.test(c.body.content)
+							? "reply"
+							: c.body.content,
+					),
+			).toEqual(["pinned text", "reply"]);
+			// and the bot's two messages are copied too (in either order with the reply)
+			expect(posts.filter((p) => p === "transcripts")).toHaveLength(3);
 		});
 
 		it("messages from bots are copied to transcripts but don't move the pinned message", async () => {
