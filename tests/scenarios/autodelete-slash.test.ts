@@ -305,18 +305,18 @@ describe("/autodelete", () => {
 			expect(
 				await says(s.general, s.mod, addPrefix),
 			).toMatchInlineSnapshot(
-				`"× Error: You need permission to MANAGE_GUILD or have <@&> to use this command."`,
+				`"× Error: You need permisison to \`Manage Server\` to use this command"`,
 			);
 			await setManagerRole(s);
 			expect(
 				await says(s.general, s.mod, addPrefix),
 			).toMatchInlineSnapshot(
-				`"× Error: You need permission to MANAGE_GUILD or have <@&<role:bot managers>> to use this command."`,
+				`"× Error: You need permisison to \`Manage Server\` or the role @bot managers to use this command"`,
 			);
 			expect(
 				await says(s.general, s.manager, addPrefix),
 			).toMatchInlineSnapshot(
-				`"× Error: You need permission to MANAGE_MESSAGES to use this command."`,
+				`"× Error: You need permisison to \`Manage Messages\` to use this command"`,
 			);
 			expect(await says(s.general, s.managerMod, addPrefix)).toContain(
 				"These types of messages will be automatically deleted",
@@ -329,10 +329,10 @@ describe("/autodelete", () => {
 			const list = [sub("list")];
 			const remove = [sub("remove", [str("rule", "1")])];
 			expect(await says(s.general, s.mod, list)).toMatchInlineSnapshot(
-				`"× Error: You need permission to MANAGE_GUILD or have <@&> to use this command."`,
+				`"× Error: You need permisison to \`Manage Server\` to use this command"`,
 			);
 			expect(await says(s.general, s.mod, remove)).toMatchInlineSnapshot(
-				`"× Error: You need permission to MANAGE_GUILD or have <@&> to use this command."`,
+				`"× Error: You need permisison to \`Manage Server\` to use this command"`,
 			);
 			await setManagerRole(s);
 			expect(await says(s.general, s.manager, list)).toContain(
@@ -350,11 +350,11 @@ describe("/autodelete", () => {
 					~Perm.Administrator &
 					~Perm.ManageMessages,
 			});
-			expect(await says(lacking.general, lacking.owner, addPrefix))
-				.toMatchInlineSnapshot(`
-				"× Error: Interpunct needs permission to MANAGE_MESSAGES to use this command. Check:
-				- Interpunct has permission to manage messages"
-			`);
+			expect(
+				await says(lacking.general, lacking.owner, addPrefix),
+			).toMatchInlineSnapshot(
+				`"× Error: <@<user:bot>> needs permisison to \`Manage Messages\` to use this command."`,
+			);
 			for (const options of [
 				add("role", [
 					roleOpt("role", lacking.muted.id),
@@ -367,7 +367,9 @@ describe("/autodelete", () => {
 			])
 				expect(
 					await says(lacking.general, lacking.owner, options),
-				).toContain("Interpunct needs permission to MANAGE_MESSAGES");
+				).toContain(
+					"needs permisison to `Manage Messages` to use this command.",
+				);
 
 			const deniedHere = setup({ denyBotIn: ["general"] });
 			expect(
@@ -389,11 +391,9 @@ describe("/autodelete", () => {
 							str("time", "1s"),
 						]),
 					),
-				).toMatchInlineSnapshot(`
-					"× Error: Interpunct needs permission to MANAGE_MESSAGES in <#<channel:auto>> to use this command. Check:
-					- Interpunct has permission to manage messages
-					- No channel override permissions are set in the channel settings to block this"
-				`);
+				).toMatchInlineSnapshot(
+					`"× Error: <@<user:bot>> needs permission to \`Manage Messages\` in <#<channel:auto>> to use this command."`,
+				);
 			expect(
 				await says(
 					s.auto,

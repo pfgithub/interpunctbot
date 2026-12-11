@@ -1,4 +1,5 @@
-import client from "../../../../../../bot";
+import client, { guildState } from "../../../../../../bot";
+import { roleDisplay } from "../../../../../../src/bot/framework/requires";
 import Database, { AutodeleteRuleNoID } from "../../../../../Database";
 import { durationFormat } from "../../../../../durationFormat";
 import {
@@ -51,11 +52,18 @@ export default function Command(): SlashCommandElement {
 					mng_bot_role.role === "" ||
 					!ev.interaction.member.roles.includes(mng_bot_role.role)
 				) {
+					const named = mng_bot_role.role
+						? roleDisplay(
+								guildState,
+								ev.interaction.guild_id,
+								mng_bot_role.role,
+							)
+						: "";
 					return renderError(
 						u(
-							"You need permission to MANAGE_GUILD or have <@&" +
-								mng_bot_role.role +
-								"> to use this command.",
+							"You need permisison to `Manage Server`" +
+								(named && " or the role " + named) +
+								" to use this command",
 						),
 					);
 				}
@@ -63,7 +71,7 @@ export default function Command(): SlashCommandElement {
 			if (!sender.permissions.has("ManageMessages")) {
 				return renderError(
 					u(
-						"You need permission to MANAGE_MESSAGES to use this command.",
+						"You need permisison to `Manage Messages` to use this command",
 					),
 				);
 			}
@@ -74,7 +82,9 @@ export default function Command(): SlashCommandElement {
 			) {
 				return renderError(
 					u(
-						"Interpunct needs permission to MANAGE_MESSAGES to use this command. Check:\n- Interpunct has permission to manage messages",
+						"<@" +
+							guildState.botUserId +
+							"> needs permisison to `Manage Messages` to use this command.",
 					),
 				);
 			}
