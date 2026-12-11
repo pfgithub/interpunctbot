@@ -34,8 +34,8 @@ export type CommandDocs =
 	  }
 	/**
 	 * No help page, only the slash description: for a slash-only command whose help is
-	 * another page (its text form's). Needs `text: false` and
-	 * `errorStyle: "cross"` (the "emoji" style's argument errors link the page).
+	 * another page (its text form's). Needs `text: false` and `errorStyle: "cross"` (the
+	 * "emoji" style's argument errors link the page).
 	 */
 	| { page: false; description: string };
 
