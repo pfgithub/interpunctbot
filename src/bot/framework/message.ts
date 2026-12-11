@@ -240,7 +240,8 @@ export function checkCustomId(id: string): string {
 function wireEmoji(emoji: string): d.APIMessageComponentEmoji {
 	// Discord finds a custom emoji by its id alone (no unicode emoji is only digits)
 	if (/^\d+$/.test(emoji)) return { id: emoji };
-	const custom = /^<(a?):(\w+):(\d+)>$/.exec(emoji);
+	// the id is passed on as it is (Discord's are digits; a test button sends a bad one)
+	const custom = /^<(a?):(\w+):(\w+)>$/.exec(emoji);
 	if (!custom) return { name: emoji };
 	return { id: custom[3], name: custom[2], animated: custom[1] === "a" };
 }

@@ -117,7 +117,12 @@ describe("components", () => {
 
 describe("button emoji", () => {
 	it("unicode, <:name:id>, or a custom emoji's bare id", () => {
-		const emojis = ["👍", "<a:spin:456>", "476514294075490306"].map(
+		const emojis = [
+			"👍",
+			"<a:spin:456>",
+			"476514294075490306",
+			"<:x:bad>",
+		].map(
 			(emoji) =>
 				wireMessage(message("x", [[button({ emoji, customId: "X" })]]))
 					.components[0].components[0],
@@ -127,6 +132,7 @@ describe("button emoji", () => {
 				{ name: "👍" },
 				{ id: "456", name: "spin", animated: true },
 				{ id: "476514294075490306" },
+				{ id: "bad", name: "x", animated: false },
 			],
 		);
 	});
