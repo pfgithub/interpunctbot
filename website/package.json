@@ -10,5 +10,8 @@
 	"dependencies": {
 		"astro": "7.4.14",
 		"pagefind": "1.6.0"
+	},
+	"engines": {
+		"npm": ">=11.11.0"
 	}
 }

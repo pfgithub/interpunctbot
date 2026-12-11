@@ -26,13 +26,15 @@ Contributor rules (tests first, small commits, formatting) are in [`CLAUDE.md`](
 
 ## Setup
 
-Requires Node 24 (`.nvmrc`; `nix develop` gives you one).
+Requires Node 24 (`.nvmrc`; `nix develop` gives you one) with npm 11.11 or newer (Node 24.14.1 and later ship it).
 
 ```bash
 git clone https://github.com/pfgithub/interpunctbot
 cd interpunctbot
 npm ci
 ```
+
+Install with `npm ci`, which installs exactly what `package-lock.json` lists and never changes it. Use `npm install` only to add, remove or update a dependency, and then with npm 11.11 or newer: older npm (npm 10, and npm 11 before 11.11) drops the `"libc"` fields of the platform packages from the lockfile.
 
 ## Tests
 
