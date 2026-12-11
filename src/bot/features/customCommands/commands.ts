@@ -149,7 +149,12 @@ const listCommands = command({
 	async run(ctx) {
 		if (!ctx.guild) return fail(raw(listTexts.cannotBeUsedInPms));
 		return reply(
-			raw(listTexts.listLists(await customCommands(ctx.guild.id))),
+			raw(
+				listTexts.listLists(
+					await customCommands(ctx.guild.id),
+					await tagged(ctx)`{Command|lists add}`,
+				),
+			),
 		);
 	},
 });

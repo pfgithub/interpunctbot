@@ -9,7 +9,8 @@ export const listTexts = {
 		`The list ${listName} does not exist.` + moreInfo,
 	nothingFoundForSearch: (search: string[]): string =>
 		`No results for ${search.join(" ")}.`,
-	listLists: (lists: CustomCommands): string =>
+	/** `addCommand`: how to run lists add, as help shows it */
+	listLists: (lists: CustomCommands, addCommand: string): string =>
 		`**Lists**:\n` +
 		(Object.entries(lists)
 			.map(([name, c]) =>
@@ -22,8 +23,7 @@ export const listTexts = {
 								(c.text.length > 25 ? "..." : "")
 							}`,
 			)
-			.join(`\n`) ||
-			"> *No lists yet. Create some with {Command|lists add}*"),
+			.join(`\n`) || `> *No lists yet. Create some with ${addCommand}*`),
 	noListNameProvided: (prefix: string): string =>
 		`A list name and pastebin URL is required. For example: \`${prefix}lists add listname pastebin.com/NFuKYjUN\`` +
 		moreInfo,

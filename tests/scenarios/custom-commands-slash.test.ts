@@ -178,13 +178,13 @@ describe("/command", () => {
 		`);
 		expect(await run(s.general, s.member, [sub("list")]))
 			.toMatchInlineSnapshot(`
-			{
-			  "content": "**Lists**:
-			> *No lists yet. Create some with {Command|lists add}*",
-			  "flags": undefined,
-			  "type": 4,
-			}
-		`);
+				{
+				  "content": "**Lists**:
+				> *No lists yet. Create some with \`ip!lists add\`*",
+				  "flags": undefined,
+				  "type": 4,
+				}
+			`);
 	});
 
 	it("remove and list", async () => {

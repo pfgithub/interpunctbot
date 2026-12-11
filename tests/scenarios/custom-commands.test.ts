@@ -544,15 +544,15 @@ describe("custom commands and quote lists", () => {
 			);
 		});
 
-		it("KNOWN BUG: with none, the reply shows the markup {Command|lists add}", async () => {
+		it("with none, the reply says how to add one", async () => {
 			const s = setup();
 			expect(await run(s.general, s.member, "ip!lists list"))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>,  **Lists**:
-				> *No lists yet. Create some with {Command|lists add}*",
-				]
-			`);
+					[
+					  "<@<user:member>>,  **Lists**:
+					> *No lists yet. Create some with \`ip!lists add\`*",
+					]
+				`);
 		});
 	});
 
