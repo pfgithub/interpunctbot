@@ -124,6 +124,14 @@ R1: the project-level files the code tasks skipped. First an audit of every file
 - `LICENSE`, `README.md`, `.github/` (dependabot, workflows), `.nvmrc`, `flake.nix` metadata: names, years, Node version all agree.
 - Not in R1: moving the root `index.ts`, `bot.ts`, `messages.ts`, `words.json` (every port edits them; D1 and D4 do it).
 
+### Elements: redraw on stale (owner, 2026-12-11)
+
+| id  | task                                                                                 | status |
+| --- | ------------------------------------------------------------------------------------ | ------ |
+| E1  | Element buttons keep working across updates and restarts: redraw on stale by default | todo   |
+
+Owner decision: it is the command library's job that a clickable button keeps working across updates and restarts. A press that can't act (an older render, or a button whose action the current code no longer knows) redraws the element's current state instead of "This button is no longer active."; pressing again then acts. This is a deliberate user-facing change, done now rather than in the UX run.
+
 ### Stage D
 
 | id  | task                                                                                                                                                                                                                                    | status |
