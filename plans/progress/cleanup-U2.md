@@ -83,7 +83,7 @@ At each upgrade commit (`75ac37a` for TypeScript, `011056c` for vitest), on Node
 - The registration dump (`tests/harness/dump-registration.cjs` on the built bot, as `registration-order.test.ts` runs it) is byte-identical to `main`'s.
 - `built/`: every `.js` file is byte-identical to the TS 5.9 build of `main` once the `//# sourceMappingURL=` line is removed (209 files). Only the inline source maps differ, as described above.
 - `npm run coverage` works with the TS 7 build on both vitest 4 and vitest 5. The figures differ from `main` only by the source-map change described above.
-- `nix build .#default` passed at `75ac37a`, with the TS 7 binary running in the sandbox. `nix flake check --no-build` and `nix build .#default .#website` at the head: see the final message. The package uses `importNpmLock`, so there is no `npmDepsHash` to update. `website.nix` has no hash either.
+- `nix build .#default` passed at `75ac37a`, with the TS 7 binary running in the sandbox. At the head (`011056c`), `nix flake check --no-build` passes and `nix build .#default .#website` builds. The nix website output is byte-identical to `main`'s `website/dist`. The package uses `importNpmLock`, so there is no `npmDepsHash` to update. `website.nix` has no hash either.
 
 `83ada51` changes only a noEmit type-check setting. With TS 5.9 I checked it against the type-check, eslint and prettier, but didn't run the test suite separately at that commit.
 
