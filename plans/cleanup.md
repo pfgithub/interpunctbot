@@ -145,3 +145,8 @@ Every known bug found so far gets fixed, each by the task that owns the code: pi
 22. `Database.addError` is a no-op called four times: remove — C0 (index.ts split) or D1
 
 - `tests/scenarios/data-deletion.test.ts` "rejoining before the delay cancels the deletion" timed out (20 s) once on Postgres under full-suite load; passed alone (B1 review). Same file as the A4 note.
+
+## Owner decisions 2026-12-11: spyfall and battleship
+
+- **Spyfall is deleted** (done on main): the command, its data, its tests. `ip!spyfall` now gets the unknown-command reply. G10 no longer includes it.
+- **Battleship gets finished** in B2.3 (the button games port), not just ported: today only board setup works (`src/commands/fun/buttongames/battleship.ts`, written 2021, never completed). The two-player hidden-information design notes are in its history (`git log` on that file: "notes for how two player hidden information will work"). It gets its slash form once playable.

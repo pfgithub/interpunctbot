@@ -23,7 +23,7 @@ describe("production layout", () => {
 	afterAll(() => fs.rmSync(cwd, { recursive: true, force: true }));
 
 	it("boots from another cwd, with its settings file and credentials directory", async () => {
-		// bundled files (words.json, goi/spyfall data, ticket log template, emojis) are
+		// bundled files (words.json, goi data, ticket log template, emojis) are
 		// read at startup; a missing one would have crashed the bot before Ready
 		const state = path.join(t.bot.configDir, "state");
 		expect(fs.readdirSync(cwd)).toEqual([]);

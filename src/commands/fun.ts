@@ -11,7 +11,6 @@ import "./fun/gamelibgames";
 import "./fun/goi";
 import { createTimer } from "./fun/helpers";
 import "./fun/trivia";
-import "./fun/spyfall";
 import { allProcessStats } from "../ShardHelper";
 import * as fsync from "fs";
 import { queueEvent } from "../fancy/lib/TimedEventsAt2";
