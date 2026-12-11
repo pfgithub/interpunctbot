@@ -144,9 +144,9 @@ These are all in test or demo tooling. None is in the bot, so no KNOWN BUG tests
 | check                                                  | result                                                                                                     |
 | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
 | `npm test` (SQLite)                                    | pass (122 files: 1182 passed, 1 skipped); `vitest list` gives the same 1,089 tests as `main`, only renamed |
-| `npm test` on Postgres 16 (local; CI uses 17)          | RESULT_PG                                                                                                  |
+| `npm test` on Postgres 16 (local; CI uses 17)          | pass (121 files + 1 skipped: 1183 passed, 1 skipped)                                                       |
 | `npm run lint`, `npm run knip`, `npm run format:check` | pass                                                                                                       |
-| `npm run website:build`                                | RESULT_WEB                                                                                                 |
+| `npm run website:build`                                | 252 pages, links OK; `website/dist` byte-identical to `main`'s (`diff -r` against a `main` worktree build) |
 | `npm run demo`                                         | starts and serves the UI; a busy port exits 1 with no processes left                                       |
 
 ## Assessment
