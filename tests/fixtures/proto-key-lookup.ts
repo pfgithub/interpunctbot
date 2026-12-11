@@ -22,7 +22,7 @@ export function lookups(
 	out.push(record[userText.toLowerCase()]); // flagged
 	out.push(commands[`${userText}!`]); // flagged
 	if (commands[userText]) out.push(1); // flagged
-	record[userText] += 1; // flagged
+	record[userText]! += 1; // flagged
 	record[userText] ||= 1; // flagged
 
 	// not flagged
