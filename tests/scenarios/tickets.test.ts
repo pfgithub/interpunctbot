@@ -393,7 +393,7 @@ describe("tickets", () => {
 		});
 		expect(t.discord.redact(prompt.body)).toMatchObject({
 			content:
-				"<@<user:owner>>, Are you sure you want to disable tickets? ", // sic: trailing space
+				"<@<user:owner>>,  Are you sure you want to disable tickets?",
 			components: [
 				{
 					type: 1,
@@ -408,22 +408,17 @@ describe("tickets", () => {
 		const destructiveId: string =
 			prompt.body.components[0].components[0].custom_id;
 		const click = t.discord.clickButton(promptMsg, s.owner, destructiveId);
-		expect(await t.discord.waitForInteractionResponse(click)).toEqual({
+		expect(
+			t.discord.redact(await t.discord.waitForInteractionResponse(click)),
+		).toEqual({
 			kind: "callback",
 			type: 7,
 			data: {
-				content: "destructive",
-				allowed_mentions: { parse: [] },
+				content: "<:success:<id>> Success! Tickets have been disabled.",
+				allowed_mentions: { parse: [], users: [], roles: [] },
 				components: [],
 			},
 		});
-		const done = await t.discord.waitForBotMessage(s.config, {
-			after: start,
-			match: /disabled/,
-		});
-		expect(t.discord.redact(done.body.content)).toMatchInlineSnapshot(
-			`"<@<user:owner>>, <:success:<id>> Success! Tickets have been disabled."`,
-		);
 
 		// reacting on the old invitation does nothing now
 		const after = t.discord.mark();
@@ -735,7 +730,10 @@ describe("tickets", () => {
 			  "data": {
 			    "allowed_mentions": {
 			      "parse": [],
+			      "roles": [],
+			      "users": [],
 			    },
+			    "components": [],
 			    "content": "<:success:<id>> Success! Tickets will deleted in 5 seconds after closing.
 			Ticketing is all set up! For more settings, check the docs: \`/help command:ticket\`
 			To keep a record of what is said in tickets, set a transcripts channel.

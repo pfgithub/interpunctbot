@@ -69,4 +69,4 @@ export type { Response } from "./response";
 export type { View } from "./view";
 export { route } from "./routes";
 export { timedEvent } from "./timers";
-export type { BackgroundCtx } from "./timers";
+export type { BackgroundCtx, EventCtx } from "./timers";

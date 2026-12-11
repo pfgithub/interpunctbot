@@ -2,29 +2,17 @@
 // the category lets in can see, with the welcome message, its reactions (🗑️ closes, 📝
 // assigns, the emoji the ticket was asked for with) and the autoclose. The CREATETICKET
 // button (posted by `ip!createticketbtn`) opens one here; so does a reaction on the
-// invitation message (src/commands/ticket.ts, until G5).
+// invitation message (hooks.ts).
 
 import { ChannelType, PermissionFlagsBits } from "discord-api-types/v10";
 import { log } from "../../../log";
 import { countEvent } from "../../../usage";
-import {
-	defer,
-	fail,
-	message,
-	raw,
-	reply,
-	route,
-	type BackgroundCtx,
-} from "../../framework";
+import { defer, fail, message, raw, reply, route } from "../../framework";
 import { autoclose, autocloseSearch } from "./autoclose";
-import { logTicketEvent } from "./legacy";
+import type { TicketCtx } from "./close";
+import { logNotice } from "./logs";
 import { storedText, ticketMessage, welcomeMessage } from "./messages";
 import { ticketConfig } from "./storage";
-
-export type TicketCtx = Pick<
-	BackgroundCtx,
-	"guild" | "guilds" | "discord" | "schedule"
->;
 
 /**
  * Opens a ticket for `creator`, or points them at the one they have open (a channel
@@ -104,8 +92,7 @@ export async function createTicket(
 				await ctx.discord.react(channel.id, header.id, "📝");
 			await ctx.discord.react(channel.id, header.id, emoji);
 		})(),
-		config.main.logs &&
-			logTicketEvent(guildId, creator.id, "Created ticket", "green"),
+		logNotice(ctx, config, creator.id, "Created ticket", "green"),
 	]);
 	return channel.id;
 }

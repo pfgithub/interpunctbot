@@ -36,7 +36,6 @@ import { ping } from "./slash/ping";
 import { help } from "./slash/help";
 import { play } from "./slash/play";
 import { msgs } from "./slash/msgs";
-import { ticket } from "./slash/ticket";
 import { rank } from "./slash/rank";
 import { quickrank } from "./slash/quickrank";
 import { command } from "./slash/command";
@@ -997,7 +996,6 @@ const slash_command_router: SlashCommandRouter = {
 	help,
 	play,
 	msgs,
-	ticket,
 	// // this will require a rework of autodelete
 	// autodelete: {
 	//     description: "Configure autodelete",

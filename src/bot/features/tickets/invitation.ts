@@ -1,0 +1,115 @@
+// `ticket invitation`: the message members react to to open a ticket (hooks.ts).
+
+import { PermissionFlagsBits as P } from "discord-api-types/v10";
+import { arg, command, fail, raw, reply } from "../../framework";
+import { withSuggestions } from "./commands";
+import { dg, guildOf } from "./dg";
+import { updateTicketConfig } from "./storage";
+
+export const invitationCommand = command({
+	name: "ticket invitation",
+	docs: {
+		usage: "ticket invitation {Required|invitation message link}",
+		description:
+			"Set the invitation message. Reacting to the invitation message will create a ticket.",
+		examples: [],
+	},
+	args: {
+		message_link: arg.words({
+			description: "Link to the invitation message",
+		}),
+	},
+	requires: { guild: true, runner: ["manage_bot"] },
+	async run(ctx, { message_link: link }) {
+		const guildId = guildOf(ctx).id;
+		const ids = link.match(/[0-9]{5,}/g);
+		if (!ids || ids.length !== 3)
+			return fail(
+				raw(
+					await dg(
+						ctx,
+						"Right click/tap and hold the message you want to use as an invitation message and select Copy Message Link. Then use it {Command|ticket invitation PASTE}",
+					),
+				),
+			);
+		const [linkGuild, channelId, messageId] = ids as [
+			string,
+			string,
+			string,
+		];
+		if (linkGuild !== guildId)
+			return fail(
+				raw(
+					await dg(
+						ctx,
+						"The message you linked is on a different server. Please select a message from this server to be the ticket invitation.",
+					),
+				),
+			);
+		if (ctx.guilds.channel(channelId)?.guildId !== guildId)
+			return fail(
+				raw(
+					"I could not find the channel <#" +
+						channelId +
+						">. Maybe I don't have permission to view it?",
+				),
+			);
+		const invitation = await ctx.discord
+			.fetchMessage(channelId, messageId)
+			.catch(() => undefined);
+		if (!invitation)
+			return fail(
+				raw(
+					"I could not find the message you linked in <#" +
+						channelId +
+						">. Maybe I don't have permission to view it? Make sure I have permission to Read Messages and View Message History.",
+				),
+			);
+
+		// the bot removes members' reactions and adds the first one
+		const there = ctx.guilds.botPermissionsFor(channelId);
+		if (there !== undefined && !(there & P.ManageMessages))
+			return fail(
+				raw(
+					"In order for me to remove reactions, I need permission to Manage Messages in <#" +
+						channelId +
+						">.",
+				),
+			);
+		if (there !== undefined && !(there & P.AddReactions))
+			return fail(
+				raw(
+					"In order for me to add reactions, I need permission to Add Reactions in <#" +
+						channelId +
+						">.",
+				),
+			);
+		const here = ctx.guilds.botPermissionsFor(ctx.channelId);
+		if (here !== undefined && !(here & P.ManageChannels))
+			return fail(
+				raw(
+					await dg(
+						ctx,
+						"In order for me to be able to open and close tickets, I need permission to Manage Channels.",
+					),
+				),
+			);
+
+		const config = await updateTicketConfig(guildId, (main) => {
+			main.invitation = { channel: channelId, message: invitation.id };
+		});
+		return reply(
+			raw(
+				await withSuggestions(
+					ctx,
+					"The ticket invitation message is set!" +
+						(invitation.reactions.length === 0
+							? "\nReact to the invitation message to pick the reaction."
+							: ""),
+					config,
+				),
+			),
+			{ tone: "success" },
+		);
+	},
+});

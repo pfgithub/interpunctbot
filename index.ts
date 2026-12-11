@@ -14,7 +14,9 @@ import "./src/commands/test";
 import "./src/commands/role";
 import "./src/commands/apdocs";
 import "./src/commands/customcommands";
-// messages and reactions (src/dispatcher.ts); it loads the ticket commands at this point
+// the ticket guide pages (the tickets feature's, once features have docs pages)
+import "./src/commands/ticket";
+// messages and reactions (src/dispatcher.ts)
 import "./src/dispatcher";
 import Database from "./src/Database";
 

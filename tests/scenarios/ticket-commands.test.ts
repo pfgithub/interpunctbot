@@ -247,7 +247,7 @@ describe("ticket commands", () => {
 		const [r] = (await slash(s, "setup")) as any[];
 		expect(r.type).toBe(4);
 		expect(r.data.content.split("\n")[0]).toMatchInlineSnapshot(
-			`" ==== **Ticket Setup** ===="`,
+			`"==== **Ticket Setup** ===="`,
 		);
 		expect(r.data.content).toMatch(
 			/\*\*Full Help\*\*: <https:\/\/interpunct\.info\/help\/ticket\/setup>$/,
@@ -301,9 +301,29 @@ describe("ticket commands", () => {
 			    "data": {
 			      "allowed_mentions": {
 			        "parse": [],
+			        "roles": [],
+			        "users": [],
 			      },
-			      "content": "✓",
-			      "flags": 64,
+			      "components": [
+			        {
+			          "components": [
+			            {
+			              "custom_id": "#0#E|TICKET_DISABLE|zik0zk|0|disable",
+			              "label": "Disable Tickets",
+			              "style": 4,
+			              "type": 2,
+			            },
+			            {
+			              "custom_id": "#1#E|TICKET_DISABLE|zik0zk|0|cancel",
+			              "label": "Cancel",
+			              "style": 1,
+			              "type": 2,
+			            },
+			          ],
+			          "type": 1,
+			        },
+			      ],
+			      "content": "Are you sure you want to disable tickets?",
 			    },
 			    "kind": "callback",
 			    "type": 4,
@@ -483,15 +503,21 @@ describe("ticket commands", () => {
 		);
 	});
 
-	it("createticketbtn: a backticked label of several words is a usage error", async () => {
+	it("createticketbtn: the label is the rest of the message, backticked or not", async () => {
 		const s = setup();
-		expect(await cmd(s, "ip!createticketbtn `Open a ticket`"))
-			.toMatchInlineSnapshot(`
-			"<@<user:owner>>, <:error:<id>> Usage: \`ip!createticketbtn\`
-			createticketbtn \\\`Ticket message\\\`
-			> Command Help: <https://interpunct.info/help/test/createticketbtn>
-			> Error Details: <https://interpunct.info/help/test/createticketbtn>"
-		`);
+		const labels: string[] = [];
+		for (const c of [
+			"ip!createticketbtn `Open a ticket`",
+			"ip!createticketbtn Open a ticket",
+		]) {
+			const start = t.discord.mark();
+			t.discord.userSends(s.config, s.owner, c);
+			const posted = await t.discord.waitForBotMessage(s.config, {
+				after: start,
+			});
+			labels.push(posted.body.components[0].components[0].label);
+		}
+		expect(labels).toEqual(["Open a ticket", "Open a ticket"]);
 	});
 
 	// ---------------------------------------------------------------- disable
@@ -512,18 +538,20 @@ describe("ticket commands", () => {
 		);
 		expect(await t.discord.waitForInteractionResponse(click))
 			.toMatchInlineSnapshot(`
-			{
-			  "data": {
-			    "allowed_mentions": {
-			      "parse": [],
-			    },
-			    "components": [],
-			    "content": "cancel",
-			  },
-			  "kind": "callback",
-			  "type": 7,
-			}
-		`);
+				{
+				  "data": {
+				    "allowed_mentions": {
+				      "parse": [],
+				      "roles": [],
+				      "users": [],
+				    },
+				    "components": [],
+				    "content": "Canceled. Tickets are still on.",
+				  },
+				  "kind": "callback",
+				  "type": 7,
+				}
+			`);
 		await sleep(300);
 		expect(
 			t.discord
@@ -531,7 +559,7 @@ describe("ticket commands", () => {
 				.map((c) => t.discord.redact(c.body.content)),
 		).toMatchInlineSnapshot(`
 			[
-			  "<@<user:owner>>, Are you sure you want to disable tickets? ",
+			  "<@<user:owner>>,  Are you sure you want to disable tickets?",
 			]
 		`);
 		const [row] = await t.bot.query<{ ticket: string | null }>(
@@ -556,15 +584,16 @@ describe("ticket commands", () => {
 			prompt.body.components[0].components[0].custom_id,
 		);
 		expect(
-			(await t.discord.waitForInteractionResponse(click)).data.content,
-		).toBe("destructive");
-		const done = await t.discord.waitForBotMessage(s.config, {
-			after: start,
-			match: /disabled/,
-		});
-		expect(t.discord.redact(done.body.content)).toBe(
-			"<@<user:owner>>, <:success:<id>> Success! Tickets have been disabled.",
+			t.discord.redact(
+				(await t.discord.waitForInteractionResponse(click)).data
+					.content,
+			),
+		).toBe("<:success:<id>> Success! Tickets have been disabled.");
+		const [row] = await t.bot.query<{ ticket: string | null }>(
+			"select ticket from guilds where id = ?",
+			[s.guild.id],
 		);
+		expect(row?.ticket).toBeNull();
 	});
 
 	// ---------------------------------------------------------------- the controls
@@ -696,6 +725,7 @@ describe("ticket commands", () => {
 
 	it("transcripts: a message's first embed is copied, and each attachment is uploaded again", async () => {
 		t.discord.external.set("dummyimage.com/a.png", {
+			status: 200,
 			body: "PNGDATA",
 			contentType: "image/png",
 		});

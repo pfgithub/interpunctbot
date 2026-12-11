@@ -110,6 +110,173 @@
 						]
 					}
 				]
+			},
+			"ticket": {
+				"type": 1,
+				"description": "Configure tickets",
+				"default_member_permissions": null,
+				"options": [
+					{
+						"type": 1,
+						"name": "setup",
+						"description": "Get help setting up tickets",
+						"options": []
+					},
+					{
+						"type": 1,
+						"name": "category",
+						"description": "Active tickets will be put into the category you set. It must be empty and with the right permissio…",
+						"options": [
+							{
+								"type": 7,
+								"description": "Category to use tickets in",
+								"required": true,
+								"channel_types": [
+									4
+								],
+								"name": "category"
+							}
+						]
+					},
+					{
+						"type": 1,
+						"name": "invitation",
+						"description": "Set the invitation message. Reacting to the invitation message will create a ticket.",
+						"options": [
+							{
+								"type": 3,
+								"description": "Link to the invitation message",
+								"required": true,
+								"name": "message_link"
+							}
+						]
+					},
+					{
+						"type": 1,
+						"name": "welcome",
+						"description": "Set the message to be sent to users when they create a ticket. Do {Command|ticket welcome} to unset.",
+						"options": [
+							{
+								"type": 3,
+								"description": "The message (Mention and Name in curly brackets work). Leave empty to unset.",
+								"required": false,
+								"name": "message"
+							}
+						]
+					},
+					{
+						"type": 1,
+						"name": "logs_transcripts",
+						"description": "Log all messages sent in a ticket to {Channel|ticket-transcripts}. Does not log edits.",
+						"options": [
+							{
+								"type": 7,
+								"description": "Channel for immediate transcripts of every message sent in a ticket",
+								"required": true,
+								"name": "log_channel"
+							}
+						]
+					},
+					{
+						"type": 1,
+						"name": "ping",
+						"description": "Set a person/role to @ after someone says something in a new ticket. do {Command|ticket ping} to un…",
+						"options": [
+							{
+								"type": 3,
+								"description": "Who to ping after someone says something in their ticket",
+								"required": true,
+								"name": "who"
+							}
+						]
+					},
+					{
+						"type": 1,
+						"name": "autoclose",
+						"description": "automatically close a ticket if no one has sent anything it after the specified period. do {Command…",
+						"options": [
+							{
+								"type": 3,
+								"description": "How long until the ticket is auto closed. Eg: 15 min. Use 0s to disable.",
+								"required": true,
+								"autocomplete": false,
+								"name": "time"
+							}
+						]
+					},
+					{
+						"type": 1,
+						"name": "deletetime",
+						"description": "set how long to wait after closing a ticket before deleting the channel. messages sent in this time…",
+						"options": [
+							{
+								"type": 3,
+								"description": "How long from trash can to gone ticket. Default: 1 min",
+								"required": true,
+								"autocomplete": false,
+								"name": "time"
+							}
+						]
+					},
+					{
+						"type": 1,
+						"name": "diagnose",
+						"description": "Use this command if tickets aren't working",
+						"options": []
+					},
+					{
+						"type": 1,
+						"name": "creatorcanclose",
+						"description": "set if the creator of the ticket can close it themself. ",
+						"options": [
+							{
+								"type": 3,
+								"description": "Can close?",
+								"required": true,
+								"choices": [
+									{
+										"name": "Yes",
+										"value": "yes"
+									},
+									{
+										"name": "No",
+										"value": "no"
+									}
+								],
+								"name": "can"
+							}
+						]
+					},
+					{
+						"type": 1,
+						"name": "dmonclose",
+						"description": "set if the creator of the ticket should be dm'd when the ticket is closed.",
+						"options": [
+							{
+								"type": 3,
+								"description": "DM creator on close?",
+								"required": true,
+								"choices": [
+									{
+										"name": "Yes",
+										"value": "yes"
+									},
+									{
+										"name": "No",
+										"value": "no"
+									}
+								],
+								"name": "dm"
+							}
+						]
+					},
+					{
+						"type": 1,
+						"name": "disable",
+						"description": "Disable tickets.",
+						"options": []
+					}
+				]
 			}
 		}
 	},
@@ -336,6 +503,527 @@
 		}
 	},
 	"/set manage_bot_role (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/ticket setup",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": " (slash, ip!)\n\n**Full Help**: <https://interpunct.info/help/ticket/setup>",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": []
+			}
+		}
+	},
+	"/ticket setup (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": " (slash, ip!)\n\n**Full Help**: <https://interpunct.info/help/ticket/setup>",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": []
+			}
+		}
+	},
+	"/ticket category",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> I could not find a category with that name. Make sure you have made a category and its permissions look like this: https://i.imgur.com/IgmAku7.png",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/ticket category (no options)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> I could not find a category with that name. Make sure you have made a category and its permissions look like this: https://i.imgur.com/IgmAku7.png",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/ticket category (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/ticket invitation",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> Right click/tap and hold the message you want to use as an invitation message and select Copy Message Link. Then use it {Command|ticket invitation PASTE} (slash, ip!)",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/ticket invitation (no options)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> Right click/tap and hold the message you want to use as an invitation message and select Copy Message Link. Then use it {Command|ticket invitation PASTE} (slash, ip!)",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/ticket invitation (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/ticket welcome",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "Uh oh! Something went wrong while handling this interaction",
+				"flags": 64,
+				"allowed_mentions": {
+					"parse": []
+				}
+			}
+		}
+	},
+	"/ticket welcome (no options)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "Uh oh! Something went wrong while handling this interaction",
+				"flags": 64,
+				"allowed_mentions": {
+					"parse": []
+				}
+			}
+		}
+	},
+	"/ticket welcome (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/ticket logs_transcripts",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "Uh oh! Something went wrong while handling this interaction",
+				"flags": 64,
+				"allowed_mentions": {
+					"parse": []
+				}
+			}
+		}
+	},
+	"/ticket logs_transcripts (no options)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> Usage: usage of /help/ticket/transcripts (slash, ip!)\nD (slash, ip!)\n> Command Help: <https://interpunct.info/help/ticket/transcripts>\n> Error Details: <https://interpunct.info/arg/channel/not-found>",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/ticket logs_transcripts (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/ticket ping",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "Uh oh! Something went wrong while handling this interaction",
+				"flags": 64,
+				"allowed_mentions": {
+					"parse": []
+				}
+			}
+		}
+	},
+	"/ticket ping (no options)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "Uh oh! Something went wrong while handling this interaction",
+				"flags": 64,
+				"allowed_mentions": {
+					"parse": []
+				}
+			}
+		}
+	},
+	"/ticket ping (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/ticket autoclose",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "Uh oh! Something went wrong while handling this interaction",
+				"flags": 64,
+				"allowed_mentions": {
+					"parse": []
+				}
+			}
+		}
+	},
+	"/ticket autoclose (no options)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> Usage: usage of /help/ticket/autoclose (slash, ip!)\nD (slash, ip!)\n> Command Help: <https://interpunct.info/help/ticket/autoclose>\n> Error Details: <https://interpunct.info/arg/duration/not-found>",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/ticket autoclose (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/ticket deletetime",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "Uh oh! Something went wrong while handling this interaction",
+				"flags": 64,
+				"allowed_mentions": {
+					"parse": []
+				}
+			}
+		}
+	},
+	"/ticket deletetime (no options)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> Usage: usage of /help/ticket/deletetime (slash, ip!)\nD (slash, ip!)\n> Command Help: <https://interpunct.info/help/ticket/deletetime>\n> Error Details: <https://interpunct.info/arg/duration/not-found>",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/ticket deletetime (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/ticket diagnose",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "TODO    The next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (slash, ip!)",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": []
+			}
+		}
+	},
+	"/ticket diagnose (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/ticket creatorcanclose",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> Expected yes | no, got 1\nUsage: usage of /help/ticket/creatorcanclose (slash, ip!)\nD (slash, ip!)\n> Command Help: <https://interpunct.info/help/ticket/creatorcanclose>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/ticket creatorcanclose (no options)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> Expected yes | no\nUsage: usage of /help/ticket/creatorcanclose (slash, ip!)\nD (slash, ip!)\n> Command Help: <https://interpunct.info/help/ticket/creatorcanclose>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/ticket creatorcanclose (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/ticket dmonclose",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> Expected yes | no, got 1\nUsage: usage of /help/ticket/dmonclose (slash, ip!)\nD (slash, ip!)\n> Command Help: <https://interpunct.info/help/ticket/dmonclose>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/ticket dmonclose (no options)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> Expected yes | no\nUsage: usage of /help/ticket/dmonclose (slash, ip!)\nD (slash, ip!)\n> Command Help: <https://interpunct.info/help/ticket/dmonclose>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/ticket dmonclose (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "<:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [],
+				"flags": 64
+			}
+		}
+	},
+	"/ticket disable",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "Are you sure you want to disable tickets?",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [
+					{
+						"type": 1,
+						"components": [
+							{
+								"type": 2,
+								"style": 4,
+								"custom_id": "#0#E|TICKET_DISABLE|zik0zk|0|disable",
+								"label": "Disable Tickets"
+							},
+							{
+								"type": 2,
+								"style": 1,
+								"custom_id": "#1#E|TICKET_DISABLE|zik0zk|0|cancel",
+								"label": "Cancel"
+							}
+						]
+					}
+				]
+			}
+		}
+	},
+	"/ticket disable (as a member)",
 	{
 		"respond": {
 			"type": 4,
@@ -977,6 +1665,851 @@
 		}
 	},
 	"ip!autoban clear (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket category 1",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> I could not find a category with that name. Make sure you have made a category and its permissions look like this: https://i.imgur.com/IgmAku7.png",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket category (alerting)",
+	{
+		"react": [
+			"20",
+			"50",
+			"❌"
+		]
+	},
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> I could not find a category with that name. Make sure you have made a category and its permissions look like this: https://i.imgur.com/IgmAku7.png",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket category (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> I could not find a category with that name. Make sure you have made a category and its permissions look like this: https://i.imgur.com/IgmAku7.png",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket category (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket invitation 1",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Right click/tap and hold the message you want to use as an invitation message and select Copy Message Link. Then use it {Command|ticket invitation PASTE} (text, ip!)",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket invitation (alerting)",
+	{
+		"react": [
+			"20",
+			"50",
+			"❌"
+		]
+	},
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Right click/tap and hold the message you want to use as an invitation message and select Copy Message Link. Then use it {Command|ticket invitation PASTE} (text, ip!)",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket invitation (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Right click/tap and hold the message you want to use as an invitation message and select Copy Message Link. Then use it {Command|ticket invitation PASTE} (text, ip!)",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket invitation (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket welcome 1",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> An internal error occured while running this command.\nFor help, ask on the support server with your error code `CODE`\n> **Support Server**: <https://interpunct.info/support>\n> **Error Code**: `CODE`",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket welcome (alerting)",
+	{
+		"react": [
+			"20",
+			"50",
+			"❌"
+		]
+	},
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> An internal error occured while running this command.\nFor help, ask on the support server with your error code `CODE`\n> **Support Server**: <https://interpunct.info/support>\n> **Error Code**: `CODE`",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket welcome (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> An internal error occured while running this command.\nFor help, ask on the support server with your error code `CODE`\n> **Support Server**: <https://interpunct.info/support>\n> **Error Code**: `CODE`",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket welcome (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket transcripts <#21>",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/ticket/transcripts (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/ticket/transcripts>\n> Error Details: <https://interpunct.info/arg/channel/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket transcripts (alerting)",
+	{
+		"react": [
+			"20",
+			"50",
+			"❌"
+		]
+	},
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/ticket/transcripts (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/ticket/transcripts>\n> Error Details: <https://interpunct.info/arg/channel/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket transcripts (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/ticket/transcripts (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/ticket/transcripts>\n> Error Details: <https://interpunct.info/arg/channel/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket transcripts (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket ping 1",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> An internal error occured while running this command.\nFor help, ask on the support server with your error code `CODE`\n> **Support Server**: <https://interpunct.info/support>\n> **Error Code**: `CODE`",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket ping (alerting)",
+	{
+		"react": [
+			"20",
+			"50",
+			"❌"
+		]
+	},
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> An internal error occured while running this command.\nFor help, ask on the support server with your error code `CODE`\n> **Support Server**: <https://interpunct.info/support>\n> **Error Code**: `CODE`",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket ping (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> An internal error occured while running this command.\nFor help, ask on the support server with your error code `CODE`\n> **Support Server**: <https://interpunct.info/support>\n> **Error Code**: `CODE`",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket ping (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket autoclose 1h 30min",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> An internal error occured while running this command.\nFor help, ask on the support server with your error code `CODE`\n> **Support Server**: <https://interpunct.info/support>\n> **Error Code**: `CODE`",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket autoclose (alerting)",
+	{
+		"react": [
+			"20",
+			"50",
+			"❌"
+		]
+	},
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> An internal error occured while running this command.\nFor help, ask on the support server with your error code `CODE`\n> **Support Server**: <https://interpunct.info/support>\n> **Error Code**: `CODE`",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket autoclose (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/ticket/autoclose (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/ticket/autoclose>\n> Error Details: <https://interpunct.info/arg/duration/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket autoclose (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket deletetime 1h 30min",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> An internal error occured while running this command.\nFor help, ask on the support server with your error code `CODE`\n> **Support Server**: <https://interpunct.info/support>\n> **Error Code**: `CODE`",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket deletetime (alerting)",
+	{
+		"react": [
+			"20",
+			"50",
+			"❌"
+		]
+	},
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> An internal error occured while running this command.\nFor help, ask on the support server with your error code `CODE`\n> **Support Server**: <https://interpunct.info/support>\n> **Error Code**: `CODE`",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket deletetime (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/ticket/deletetime (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/ticket/deletetime>\n> Error Details: <https://interpunct.info/arg/duration/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket deletetime (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket diagnose ",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>,  TODO    The next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (text, ip!)",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket diagnose (alerting)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>,  TODO    The next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (text, ip!)",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket diagnose (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket creatorcanclose 1",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Expected yes | no, got 1\nUsage: usage of /help/ticket/creatorcanclose (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/ticket/creatorcanclose>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket creatorcanclose (alerting)",
+	{
+		"react": [
+			"20",
+			"50",
+			"❌"
+		]
+	},
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Expected yes | no, got 1\nUsage: usage of /help/ticket/creatorcanclose (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/ticket/creatorcanclose>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket creatorcanclose (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Expected yes | no\nUsage: usage of /help/ticket/creatorcanclose (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/ticket/creatorcanclose>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket creatorcanclose (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket dmonclose 1",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Expected yes | no, got 1\nUsage: usage of /help/ticket/dmonclose (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/ticket/dmonclose>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket dmonclose (alerting)",
+	{
+		"react": [
+			"20",
+			"50",
+			"❌"
+		]
+	},
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Expected yes | no, got 1\nUsage: usage of /help/ticket/dmonclose (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/ticket/dmonclose>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket dmonclose (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Expected yes | no\nUsage: usage of /help/ticket/dmonclose (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/ticket/dmonclose>\n> Error Details: <https://interpunct.info/arg/enum/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket dmonclose (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket disable ",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>,  Are you sure you want to disable tickets?",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": [
+				{
+					"type": 1,
+					"components": [
+						{
+							"type": 2,
+							"style": 4,
+							"custom_id": "#0#E|TICKET_DISABLE|zik0zl|0|disable",
+							"label": "Disable Tickets"
+						},
+						{
+							"type": 2,
+							"style": 1,
+							"custom_id": "#1#E|TICKET_DISABLE|zik0zl|0|cancel",
+							"label": "Cancel"
+						}
+					]
+				}
+			]
+		}
+	},
+	"ip!ticket disable (alerting)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>,  Are you sure you want to disable tickets?",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": [
+				{
+					"type": 1,
+					"components": [
+						{
+							"type": 2,
+							"style": 4,
+							"custom_id": "#0#E|TICKET_DISABLE|zik0zm|0|disable",
+							"label": "Disable Tickets"
+						},
+						{
+							"type": 2,
+							"style": 1,
+							"custom_id": "#1#E|TICKET_DISABLE|zik0zm|0|cancel",
+							"label": "Cancel"
+						}
+					]
+				}
+			]
+		}
+	},
+	"ip!ticket disable (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket logs 1",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Ticket logs are discontinued: Discord now expires attachment links, so the log viewer couldn't open them. Use {Command|ticket transcripts} instead: it copies every message (and attachment) sent in a ticket into a channel. (text, ip!)",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket logs (alerting)",
+	{
+		"react": [
+			"20",
+			"50",
+			"❌"
+		]
+	},
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Ticket logs are discontinued: Discord now expires attachment links, so the log viewer couldn't open them. Use {Command|ticket transcripts} instead: it copies every message (and attachment) sent in a ticket into a channel. (text, ip!)",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket logs (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Ticket logs are discontinued: Discord now expires attachment links, so the log viewer couldn't open them. Use {Command|ticket transcripts} instead: it copies every message (and attachment) sent in a ticket into a channel. (text, ip!)",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket logs (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> Ticket logs are discontinued: Discord now expires attachment links, so the log viewer couldn't open them. Use {Command|ticket transcripts} instead: it copies every message (and attachment) sent in a ticket into a channel. (text, ip!)",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket info ",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>,  ```json\n{\"dm_on_close\":true,\"joinmsg\":\"\",\"transcripts\":\"21\",\"ping\":\"\",\"autoclose\":5400000,\"deletetime\":5400000}\n```",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket info (alerting)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>,  ```json\n{\"dm_on_close\":true,\"joinmsg\":\"\",\"transcripts\":\"21\",\"ping\":\"\",\"autoclose\":5400000,\"deletetime\":5400000}\n```",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!ticket info (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!createticketbtn 1",
+	{
+		"send": "20",
+		"body": {
+			"content": "​",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": [
+				{
+					"type": 1,
+					"components": [
+						{
+							"type": 2,
+							"style": 1,
+							"custom_id": "#0#CREATETICKET",
+							"label": "1"
+						}
+					]
+				}
+			]
+		}
+	},
+	"ip!createticketbtn (alerting)",
+	{
+		"send": "20",
+		"body": {
+			"content": "​",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": [
+				{
+					"type": 1,
+					"components": [
+						{
+							"type": 2,
+							"style": 1,
+							"custom_id": "#0#CREATETICKET",
+							"label": "1"
+						}
+					]
+				}
+			]
+		}
+	},
+	"ip!createticketbtn (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> The button needs a label.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!createticketbtn (as a member)",
 	{
 		"send": "20",
 		"body": {

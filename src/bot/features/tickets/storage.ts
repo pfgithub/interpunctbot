@@ -1,6 +1,5 @@
 // The ticket settings: one JSON value in the guild's settings row (the `ticket` column),
-// written by the `ticket …` commands (src/commands/ticket.ts) and read through Database's
-// cached row.
+// read and written through Database's cached row.
 
 import Database, { type TicketConfig } from "../../../Database";
 
@@ -8,4 +7,23 @@ export type { TicketConfig };
 
 export async function ticketConfig(guildId: string): Promise<TicketConfig> {
 	return await new Database(guildId).getTicket();
+}
+
+/** undefined removes every ticket setting (`ticket disable`). */
+export async function setTicketConfig(
+	guildId: string,
+	config: TicketConfig | undefined,
+): Promise<void> {
+	await new Database(guildId).setTicket(config);
+}
+
+/** Changes the main settings, keeping the rest. */
+export async function updateTicketConfig(
+	guildId: string,
+	change: (main: TicketConfig["main"]) => void,
+): Promise<TicketConfig> {
+	const config = await ticketConfig(guildId);
+	change(config.main);
+	await setTicketConfig(guildId, config);
+	return config;
 }

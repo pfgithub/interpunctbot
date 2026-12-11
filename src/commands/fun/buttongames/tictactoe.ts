@@ -2,6 +2,5 @@
 import "./debug";
 import "./core";
 import "../../buttonroles";
-import "../../ticketbutton";
 import "./commands";
 import "../../panels";
