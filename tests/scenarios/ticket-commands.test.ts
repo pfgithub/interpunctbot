@@ -569,7 +569,7 @@ describe("ticket commands", () => {
 		expect(row?.ticket).toBeTruthy();
 	});
 
-	it("KNOWN BUG: ticket disable: anyone can press Disable Tickets", async () => {
+	it("ticket disable: only who asked can press the buttons", async () => {
 		const s = setup();
 		await configure(s);
 		const start = t.discord.mark();
@@ -578,22 +578,50 @@ describe("ticket commands", () => {
 			after: start,
 		});
 		const msg = t.discord.botMessagesIn(s.config).at(-1)!;
-		const click = t.discord.clickButton(
-			msg,
-			s.member,
-			prompt.body.components[0].components[0].custom_id,
-		);
+		const disableId = prompt.body.components[0].components[0].custom_id;
+		const stored = async () =>
+			(
+				await t.bot.query<{ ticket: string | null }>(
+					"select ticket from guilds where id = ?",
+					[s.guild.id],
+				)
+			)[0]?.ticket;
+
+		// a member with Manage Server who didn't ask
+		const admin = t.discord.makeUser("admin");
+		s.guild.addMember(admin, [s.guild.addRole("admins", Perm.ManageGuild)]);
+		let click = t.discord.clickButton(msg, admin, disableId);
+		expect(
+			t.discord.redact(await t.discord.waitForInteractionResponse(click)),
+		).toMatchObject({
+			type: 4,
+			data: {
+				content: "<:error:<id>> Only <@<user:owner>> can answer this.",
+				flags: 64,
+			},
+		});
+		// a member without it
+		click = t.discord.clickButton(msg, s.member, disableId);
+		expect(
+			t.discord.redact(await t.discord.waitForInteractionResponse(click)),
+		).toMatchObject({
+			type: 4,
+			data: {
+				content:
+					"<:error:<id>> You need permisison to `Manage Server` to use this command",
+				flags: 64,
+			},
+		});
+		expect(await stored()).toBeTruthy();
+
+		click = t.discord.clickButton(msg, s.owner, disableId);
 		expect(
 			t.discord.redact(
 				(await t.discord.waitForInteractionResponse(click)).data
 					.content,
 			),
 		).toBe("<:success:<id>> Success! Tickets have been disabled.");
-		const [row] = await t.bot.query<{ ticket: string | null }>(
-			"select ticket from guilds where id = ?",
-			[s.guild.id],
-		);
-		expect(row?.ticket).toBeNull();
+		expect(await stored()).toBeNull();
 	});
 
 	// ---------------------------------------------------------------- the controls

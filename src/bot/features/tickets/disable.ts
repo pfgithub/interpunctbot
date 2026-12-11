@@ -1,7 +1,14 @@
 // `ticket disable`: removes every ticket setting, after a confirmation with buttons.
 
-import { button, command, raw, type Msg } from "../../framework";
-import { element } from "../../framework";
+import {
+	button,
+	command,
+	element,
+	fail,
+	raw,
+	type Msg,
+	type Requires,
+} from "../../framework";
 import { guildOf } from "./dg";
 import { setTicketConfig } from "./storage";
 
@@ -12,8 +19,12 @@ type State = {
 };
 type Answer = "disable" | "cancel";
 
+const manageBot: Requires = { guild: true, runner: ["manage_bot"] };
+
 const confirmation = element<State, Answer>({
 	kind: "TICKET_DISABLE",
+	// checked again on the press: they may have lost the permission since
+	requires: manageBot,
 	encode: (msg) => [msg],
 	decode: ([msg]) =>
 		msg === "disable" || msg === "cancel" ? msg : undefined,
@@ -43,6 +54,10 @@ const confirmation = element<State, Answer>({
 	},
 	async update(state, msg, ctx) {
 		if (state.answer) return {};
+		if (ctx.user.id !== state.by)
+			return {
+				response: fail(raw(`Only <@${state.by}> can answer this.`)),
+			};
 		if (msg === "cancel")
 			return { state: { ...state, answer: "canceled" } };
 		await setTicketConfig(guildOf(ctx).id, undefined);
@@ -60,6 +75,6 @@ export const disableCommand = command({
 		examples: [],
 	},
 	args: {},
-	requires: { guild: true, runner: ["manage_bot"] },
+	requires: manageBot,
 	run: (ctx) => confirmation.create(ctx, { by: ctx.user.id }),
 });
