@@ -34,7 +34,8 @@ export function setRegisteredSlashCommands(
 export function findSlash(
 	slashPath: string,
 ): { description: string; options: SlashOption[] } | undefined {
-	const [top, ...rest] = slashPath.slice(1).split(" ");
+	// split always returns at least one part, so the default is never used
+	const [top = "", ...rest] = slashPath.slice(1).split(" ");
 	let node: Node | undefined = ownGet(registered(), top);
 	for (const part of rest) node = node?.options?.find((o) => o.name === part);
 	if (!node) return undefined;

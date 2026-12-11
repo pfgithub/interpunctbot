@@ -129,12 +129,13 @@ function slashParts(textCommand: string): SlashForm | undefined {
 		const args: SlashForm["args"] = [];
 		tokens.forEach((tok, i) => {
 			const opt = options[i];
+			const last = args[args.length - 1];
 			if (opt)
 				args.push({
 					name: opt.name,
 					value: tok.replace(/^\[(.*)\]$/, "$1"),
 				});
-			else if (args.length) args[args.length - 1].value += " " + tok;
+			else if (last) last.value += " " + tok;
 			else args.push({ value: tok });
 		});
 		return { command: slash, args };
@@ -203,7 +204,8 @@ export function dgToSite(text: string): string {
 		const md = (i: number) => args[i]?.safe ?? "";
 		switch (fn) {
 			case "":
-				return args[0].raw.replace(/</g, LT).replace(/>/g, GT);
+				// parseDG calls "" with exactly one argument
+				return args[0]!.raw.replace(/</g, LT).replace(/>/g, GT);
 			case "Title":
 				return "\n## " + md(0) + "\n";
 			case "Heading":
@@ -357,8 +359,9 @@ function exampleInputHTML(ex: RecordedExample): string {
 		.split(" ")
 		.map((w) => {
 			const m = /^(\w+):(.*)$/.exec(w);
+			// both groups are non-optional
 			return m
-				? `<span class="ip-opt"><span class="ip-opt-name">${escapeHTML(m[1])}</span><span class="ip-opt-value">${escapeHTML(m[2])}</span></span>`
+				? `<span class="ip-opt"><span class="ip-opt-name">${escapeHTML(m[1]!)}</span><span class="ip-opt-value">${escapeHTML(m[2]!)}</span></span>`
 				: escapeHTML(w);
 		})
 		.join(" ")}</span>`;
@@ -558,7 +561,7 @@ function hardBreaks(md: string): string {
 	const lines = md.split("\n");
 	return lines
 		.map((l, i) =>
-			plain(l) && i + 1 < lines.length && plain(lines[i + 1])
+			plain(l) && i + 1 < lines.length && plain(lines[i + 1]!)
 				? l + "\\"
 				: l,
 		)
@@ -595,7 +598,8 @@ export async function generateSite(outDir: string): Promise<void> {
 		.sort();
 	const pages: Page[] = [];
 	for (const docsPath of paths) {
-		const page = globalDocs[docsPath];
+		// a key of globalDocs
+		const page = globalDocs[docsPath]!;
 		const cmd = globalCommandHelp[docsPath];
 		const title = cmd ? cmd.name : plainTitle(page.summaries.title);
 		const description = plainTitle(page.summaries.description);
@@ -647,7 +651,8 @@ export async function generateSite(outDir: string): Promise<void> {
 	const label = (docsPath: string) =>
 		(
 			globalCommandHelp[docsPath]?.name ??
-			plainTitle(globalDocs[docsPath].summaries.title)
+			// every page the index lists exists (a missing one fails the build)
+			plainTitle(globalDocs[docsPath]!.summaries.title)
 		).toLowerCase();
 	const top: [string, string?][] = [
 		["/index", "home"],
@@ -715,7 +720,8 @@ export async function generateSite(outDir: string): Promise<void> {
 	);
 
 	// top.gg description
-	const topgg = dgToMD(globalDocs["/help"].body);
+	// /help always exists (a missing one fails the build)
+	const topgg = dgToMD(globalDocs["/help"]!.body);
 	if (topgg.length < 300)
 		throw new Error(
 			"Top.gg text must be at least 300 characters in length",
