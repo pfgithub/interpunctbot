@@ -7,6 +7,7 @@ import type { Command, SlashGroup } from "./command";
 import type { AnyElement } from "./elements";
 import type { FeatureEvents } from "./events";
 import type { AnyRoute } from "./routes";
+import type { TextFallback } from "./text";
 import type { AnyTimedEvent } from "./timers";
 
 export type Feature = {
@@ -20,6 +21,8 @@ export type Feature = {
 	timedEvents?: AnyTimedEvent[];
 	/** run in feature-list order (events.ts) */
 	events?: FeatureEvents;
+	/** text commands that no command name matched (text.ts), in feature-list order */
+	textFallback?: TextFallback;
 };
 
 /** The element custom_id prefix (elements.ts); no route may take it. */
@@ -39,6 +42,7 @@ export class Registry {
 	readonly elements = new Map<string, AnyElement>();
 	readonly routes = new Map<string, AnyRoute>();
 	readonly timedEvents = new Map<string, AnyTimedEvent>();
+	readonly textFallbacks: TextFallback[] = [];
 
 	constructor(features: readonly Feature[]) {
 		for (const f of features) {
@@ -64,6 +68,7 @@ export class Registry {
 			}
 			for (const e of f.timedEvents ?? [])
 				add(this.timedEvents, e.kind, e, "timed events");
+			if (f.textFallback) this.textFallbacks.push(f.textFallback);
 		}
 		for (const path of this.slash.keys()) {
 			const words = path.split(" ");

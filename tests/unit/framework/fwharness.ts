@@ -68,22 +68,21 @@ export async function fwHarness(features: Feature[]) {
 		if (r === false) throw new Error("not the framework's interaction");
 		await r;
 	};
-	const text = async (name: string, argText = "") => {
-		await fw.runText(
-			fw.textCommand(name)!,
-			argText,
-			{
-				id: "50",
-				channelId: "20",
-				guildId: "10",
-				authorId: "30",
-				roles: [],
-				shouldAlert: () => false,
-			},
-			"ip!",
-		);
+	const message = {
+		id: "50",
+		channelId: "20",
+		guildId: "10",
+		authorId: "30",
+		roles: [],
+		shouldAlert: () => false,
 	};
-	return { fw, sent, reports, handle, text };
+	const text = async (name: string, argText = "") => {
+		await fw.runText(fw.textCommand(name)!, argText, message, "ip!");
+	};
+	/** text no command matched, for the features' text fallbacks */
+	const fallback = (commandText: string) =>
+		fw.runTextFallback(commandText, message);
+	return { fw, sent, reports, handle, text, fallback };
 }
 
 export const base = {

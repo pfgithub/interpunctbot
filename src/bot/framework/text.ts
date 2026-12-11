@@ -22,7 +22,7 @@ import { log } from "../../log";
 import { Text, raw } from "./markup";
 import { isLayout, prefixView, type View } from "./view";
 import { checkRequires } from "./requires";
-import { handlerResponse, type Response } from "./response";
+import { handlerResponse, none, type Response } from "./response";
 import type { InvocationKind, UsageResult } from "../../usage";
 
 export type TextMessage = {
@@ -160,24 +160,86 @@ export async function runTextCommand(
 				return "ok";
 		}
 	} catch (e) {
-		const code = newErrorCode();
-		runtime.reportError(msg.guildId ?? "0", "cmd:" + cmd.name, e, {
-			channel_id: msg.channelId,
-			user_id: msg.authorId,
-			route: cmd.name,
-			error_code: code,
-		});
-		const discordError =
-			typeof (e as { code?: unknown })?.code === "number";
-		await out.error(
-			raw(
-				discordError
-					? textMissingPermissionsText(runtime.guilds.botUserId, code)
-					: textInternalErrorText(code),
-			),
-		);
+		await internalError(runtime, out, msg, "cmd:" + cmd.name, cmd.name, e);
 		return "error";
 	}
+}
+
+/**
+ * What a feature answers to a text command that no command matched (after the prefix):
+ * custom commands. Asked in feature-list order, after the command names and before help
+ * pages and the unknown-command reply (src/dispatcher.ts).
+ */
+export type TextFallback = {
+	/** what usage counts it under, never the text typed (src/usage.ts) */
+	usageName: string;
+	/** undefined: not this feature's; the next is asked */
+	run(
+		ctx: Ctx,
+		commandText: string,
+	): Response | undefined | Promise<Response | undefined>;
+};
+
+/** Asks each fallback in turn; the first that answers is sent as a text command's answer. */
+export async function runTextFallbacks(
+	runtime: Runtime,
+	fallbacks: readonly TextFallback[],
+	commandText: string,
+	msg: TextMessage,
+): Promise<{ name: string; result: UsageResult } | undefined> {
+	const ctx = makeCtx(runtime, {
+		surface: "text",
+		guildId: msg.guildId,
+		channelId: msg.channelId,
+		userId: msg.authorId,
+		roles: msg.roles,
+	});
+	const out = new TextReplies(runtime, ctx, msg);
+	for (const f of fallbacks) {
+		try {
+			let mine = true;
+			// (a thrown UserError is an answer too)
+			const response = await handlerResponse(async () => {
+				const r = await f.run(ctx, commandText);
+				if (r === undefined) mine = false;
+				return r ?? none;
+			});
+			if (!mine) continue;
+			await out.send(response);
+			return { name: f.usageName, result: "ok" };
+		} catch (e) {
+			const source = "fallback:" + f.usageName;
+			await internalError(runtime, out, msg, source, f.usageName, e);
+			return { name: f.usageName, result: "error" };
+		}
+	}
+	return undefined;
+}
+
+/** A handler failed: reported, and the user gets the old router's text with the error code. */
+async function internalError(
+	runtime: Runtime,
+	out: TextReplies,
+	msg: TextMessage,
+	source: string,
+	route: string,
+	e: unknown,
+): Promise<void> {
+	const code = newErrorCode();
+	runtime.reportError(msg.guildId ?? "0", source, e, {
+		channel_id: msg.channelId,
+		user_id: msg.authorId,
+		route,
+		error_code: code,
+	});
+	const discordError = typeof (e as { code?: unknown })?.code === "number";
+	await out.error(
+		raw(
+			discordError
+				? textMissingPermissionsText(runtime.guilds.botUserId, code)
+				: textInternalErrorText(code),
+		),
+	);
 }
 
 const MAX_LENGTH = 2000;
@@ -216,9 +278,10 @@ class TextReplies {
 				return await this.error(r.error.text);
 			case "defer":
 				return await this.send(await handlerResponse(r.later));
+			case "none":
+				return; // the command's effects were its answer
 			case "update":
 			case "modal":
-			case "none":
 				throw new Error(`a text command can't answer with "${r.kind}"`);
 		}
 	}
