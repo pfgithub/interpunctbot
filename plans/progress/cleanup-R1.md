@@ -18,8 +18,8 @@ Each finding: **file**: problem → **fix** (done in R1), **keep** (why), or **D
 - **`tsconfig.json`**: `target: es2020`, `lib: ["es2019"]` for a Node 24 app (the lib even lags the target) → **fix**: `es2024` for both, with `useDefineForClassFields: false` so class fields keep their emitted semantics (see "tsconfig" below).
 - **`tsconfig.json` `module: commonjs`** → **keep**, see "ESM" below.
 - **`tests/tsconfig.json`**: overrides `target es2022`/`lib es2023`, older than the root after the change → **fix**: inherits the root's.
-- **`.gitignore`**: `config.json` and `knexfile.json` are unanchored (they ignore the real files only because they match `config/config.json` by basename); `logs`, `.restarting_interaction`, `secret.json`-era leftovers nothing writes; `coverage` unanchored (A1 follow-up); `assets/*/inter/`, `res/`, `Makefile`, `assets/token` belong to the asset tool (deleted below); `heartbeat/` (written by `bot.ts` into the cwd in development) missing; `built` listed twice → **fix**.
-- **`.prettierignore`**: `secret.json`, `/docs` (no such files); `assets/` (no text files left after the tool goes) → **fix**. `package-lock.json`, `words.json`, generated website folders, `plans/roc-samples/`, snapshots → **keep**.
+- **`.gitignore`**: `config.json` and `knexfile.json` are unanchored (they ignore the real files only because they match `config/config.json` by basename); `logs`, `.restarting_interaction` and `secret.json` are files nothing writes or reads any more; `coverage` unanchored (A1 follow-up); `assets/*/inter/`, `res/`, `Makefile`, `assets/token` belong to the asset tool (deleted below); `heartbeat/` (written by `bot.ts` into the cwd in development) missing → **fix**.
+- **`.prettierignore`**: `/docs` (no such folder); `assets/` (no text files left after the tool goes) → **fix**. `package-lock.json`, `words.json`, generated website folders, `plans/roc-samples/`, snapshots → **keep**.
 - **`eslint.config.mjs`**: ignores `docs/**` (gone); project list names `tools/assetmanager/tsconfig.json` (deleted below) → **fix**. The rule set itself (the `warn`s, the `any` rules off) → **D3** (strict lint ratchet, already queued).
 - **`package.json` `lint:eslint`**: lints `index.ts bot.ts src tests tools` but not `messages.ts` (root file, part of the bot) → **fix**: added; it already passes with 0 warnings.
 - **`knip.json`**: entry `tools/assetmanager/assetmanager.ts` (deleted below) → **fix**. The rest matches the tree → **keep**.
@@ -86,8 +86,30 @@ Each finding: **file**: problem → **fix** (done in R1), **keep** (why), or **D
 - The rest is syntax the old target lowered: `??=`/`||=`, numeric separators, class static blocks, `#private` fields (none used), now emitted as written. Same behaviour.
 - `lib` goes from es2019 to es2024: types only (`Array.prototype.at`, `Object.hasOwn`, `structuredClone` typings, `Error` `cause`, …).
 
-Measured by compiling `main` and the branch and diffing `built/`: see the commit message of the tsconfig commit for the result.
+Measured by compiling before and after (with `useDefineForClassFields: false`) and diffing `built/` without source maps: 17 of the emitted files differ, and only in `??=`/`||=` and numeric separators (`10_000`) now emitted as written, and `Info.msgopts` emitted as a static block instead of an assignment after the class. All equivalent.
+
+`tests/tsconfig.json` sets `useDefineForClassFields: true` explicitly: the tests were compiled with the ES2022 default before, and would otherwise inherit the root's `false`.
 
 ## ESM
 
 Not done (by rule). Worth doing later, not now: the code uses `require()` lazy loads (`src/fancy`, `ticket.ts`) to break import cycles and `__dirname` (`src/paths.ts`); the harness preloads `.cjs` files with `node -r`. ESM would need each of those reworked, and buys little at runtime for a server app. After D1/D2 delete the old router and discord.js's `Client` (the main users of the lazy `require`s), it's a much smaller change; a candidate for after Stage D.
+
+## Done
+
+Commits on `claude/cleanup-R1`, each passing `npm test`, `npm run lint`, `npm run knip`, `npm run format:check` and `npm run website:build`; `nix build .#default .#website` built with the `package.json`/Nix version change.
+
+1. This audit.
+2. `package.json` metadata; the version policy in the README; the Nix packages take the version from `package.json`.
+3. Scripts: `dev` (was `run-built`, now builds first), `build:watch`, `test:watch`; `lint:eslint` covers `messages.ts`; README lists every script and `scripts/`.
+4. `tsconfig.json`: es2024.
+5. `tools/assetmanager` deleted.
+6. `assets/paper soccer` → `assets/paper-soccer` (a move only).
+7. Ignore files; `assets/README.md`.
+
+## Left for D4 / the owner
+
+- `LICENSE` year (2024; the project dates from 2018): the owner's call.
+- `assets/emojis/emoji.png`: unreferenced; ask the owner what it was.
+- `config/config.example.json` placeholder values (existing A5 follow-up).
+- Moving `index.ts`, `bot.ts`, `messages.ts`, `words.json` under `src/` (D4 by rule).
+- ESM: worth it after D1/D2, not before (above).
