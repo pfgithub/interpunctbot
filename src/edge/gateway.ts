@@ -341,7 +341,8 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 					throw new Error("send to a shard this bot doesn't have");
 				if (typeof msg.d !== "object" || msg.d == null)
 					throw new Error("bad payload");
-				// only op is checked; d goes to Discord as the bot sent it
+				// only op (and a member request's guild_id, for the cap) is checked; d goes to
+				// Discord as the bot sent it, so it stays `unknown` until the send
 				const payload = msg.d as { op?: unknown; d?: unknown };
 				if (payload.op === GatewayOpcodes.PresenceUpdate) {
 					await manager.send(shard, {
@@ -349,7 +350,7 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 						d: payload.d as GatewayPresenceUpdateData,
 					});
 				} else if (payload.op === GatewayOpcodes.RequestGuildMembers) {
-					const d = payload.d as GatewayRequestGuildMembersData;
+					const d = payload.d;
 					const guild = String(
 						(d as { guild_id?: unknown } | null | undefined)
 							?.guild_id,
@@ -364,7 +365,7 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 					if (memberRequests.size > 10_000) memberRequests.clear();
 					await manager.send(shard, {
 						op: GatewayOpcodes.RequestGuildMembers,
-						d,
+						d: d as GatewayRequestGuildMembersData,
 					});
 				} else {
 					refuse("opcode " + Number(payload.op));
