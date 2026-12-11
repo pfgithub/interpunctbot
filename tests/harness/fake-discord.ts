@@ -2241,6 +2241,20 @@ export class FakeDiscord extends EventEmitter {
 		// members & roles
 		this.route(
 			"GET",
+			"/guilds/:guild_id/roles/member-counts",
+			({ params }) => {
+				const guild = this.guildOr404(params.guild_id);
+				const counts: Record<string, number> = {};
+				for (const r of guild.roles)
+					if (r.id !== guild.id)
+						counts[r.id] = [...guild.members.values()].filter((m) =>
+							m.roles.includes(r.id),
+						).length;
+				return { status: 200, body: counts };
+			},
+		);
+		this.route(
+			"GET",
 			"/guilds/:guild_id/members/:user_id",
 			({ params }) => {
 				const guild = this.guildOr404(params.guild_id);

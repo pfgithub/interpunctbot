@@ -125,6 +125,7 @@ export const ROUTES: Route[] = [
 	// guilds, members, roles
 	{ method: "GET", template: "/guilds/:guild" },
 	{ method: "GET", template: "/guilds/:guild/members/:user" },
+	{ method: "GET", template: "/guilds/:guild/roles/member-counts" },
 	{ method: "PATCH", template: "/guilds/:guild/members/:user" },
 	{ method: "PUT", template: "/guilds/:guild/members/:user/roles/:role" },
 	{ method: "DELETE", template: "/guilds/:guild/members/:user/roles/:role" },

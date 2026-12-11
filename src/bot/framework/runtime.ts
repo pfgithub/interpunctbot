@@ -22,12 +22,20 @@ import { ownGet } from "../../safekeys";
 import { slashFormOfTextCommand } from "../../slashforms";
 import { countInvocation, countResult } from "../../usage";
 import { features } from "../features";
-import type { Runtime } from "./context";
+import type { DiscordUser, Runtime } from "./context";
 import { docsPath, helpData } from "./docs";
 import { ElementStore } from "./elements";
 import { textNameClashes } from "./feature";
 import { Framework } from "./framework";
 import { wireView, wireViewFiles } from "./view";
+
+function userOf(u: d.APIUser): DiscordUser {
+	return {
+		id: u.id,
+		username: u.username,
+		globalName: u.global_name ?? undefined,
+	};
+}
 
 const runtime: Runtime = {
 	guilds: guildState,
@@ -83,6 +91,35 @@ const runtime: Runtime = {
 				if (discordErrorCode(e) === 10003) return undefined; // Unknown Channel
 				throw e;
 			}
+		},
+		async dm(userId, view) {
+			const channel = await core.api.users.createDM(userId);
+			return await runtime.discord.send(channel.id, view);
+		},
+		async member(guildId, userId) {
+			try {
+				const m = await core.api.guilds.getMember(guildId, userId);
+				return {
+					user: userOf(m.user),
+					nick: m.nick ?? undefined,
+					joinedAt: Date.parse(m.joined_at ?? ""),
+				};
+			} catch (e) {
+				if (discordErrorCode(e) === 10007) return undefined; // Unknown Member
+				throw e;
+			}
+		},
+		async user(userId) {
+			try {
+				return userOf(await core.api.users.get(userId));
+			} catch (e) {
+				if (discordErrorCode(e) === 10013) return undefined; // Unknown User
+				throw e;
+			}
+		},
+		async roleMemberCounts(guildId) {
+			const counts = await core.api.guilds.getRoleMemberCounts(guildId);
+			return new Map(Object.entries(counts));
 		},
 	},
 	elements: new ElementStore(() => {
