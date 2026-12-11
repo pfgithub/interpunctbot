@@ -20,19 +20,15 @@ export async function pinbottomOf(
 	return ownGet(await new Database(guildId).getChannelOptions(), channelId);
 }
 
-/**
- * Changes the channel's settings. A read, then a write of every channel's: a change at
- * the same moment (a copy posted while the command sets it) can lose one.
- */
+/** Changes the channel's settings, in one locked change (Database.updateJson). */
 export async function updatePinbottom(
 	guildId: string,
 	channelId: string,
 	change: (p: Pinbottom) => void,
 ): Promise<void> {
-	const db = new Database(guildId);
-	const all = await db.getChannelOptions();
-	const p = ownGet(all, channelId) ?? {};
-	change(p);
-	all[channelId] = p;
-	await db.setChannelOptions(all);
+	await new Database(guildId).updateJson("channeloptions", {}, (all) => {
+		const p = ownGet(all, channelId) ?? {};
+		change(p);
+		all[channelId] = p;
+	});
 }

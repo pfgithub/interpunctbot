@@ -484,11 +484,6 @@ class Database {
 	async getChannelOptions(): Promise<{ [key: string]: ChannelOptions }> {
 		return await this._getJson("channeloptions", {});
 	}
-	async setChannelOptions(newOpts: {
-		[key: string]: ChannelOptions;
-	}): Promise<void> {
-		return await this._setJson("channeloptions", newOpts);
-	}
 	async getAutodelete(): Promise<AutodeleteField> {
 		return await this._getJson("autodelete", { rules: [], nextID: 1 });
 	}

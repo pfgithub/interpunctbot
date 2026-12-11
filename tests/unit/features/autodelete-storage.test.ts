@@ -257,7 +257,7 @@ describe("feature settings changed at the same time", () => {
 		expect([main.category, main.autoclose]).toEqual(["1", 60000]);
 	});
 
-	it("KNOWN BUG: pinbottom: two channels changed, one is lost", async () => {
+	it("pinbottom: two channels changed, both land", async () => {
 		const g = await newGuild("500000000000000004");
 		const pb = await import("../../../src/bot/features/pinbottom/storage");
 		await Promise.all(
@@ -272,7 +272,7 @@ describe("feature settings changed at the same time", () => {
 				async (c) => (await pb.pinbottomOf(g, c))?.pinBottom,
 			),
 		);
-		expect(set.filter(Boolean)).toHaveLength(1);
+		expect(set).toEqual(["hi", "hi"]);
 	});
 
 	it("KNOWN BUG: autoban: two adds, one is lost", async () => {
