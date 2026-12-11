@@ -291,4 +291,38 @@ function optional<T>(inner: Arg<T>): Arg<T | undefined> {
 	};
 }
 
-export const arg = { channel, role, user, word, words, duration, optional };
+/**
+ * `inner`, then `parse` on its value: undefined refuses it as an argument error with the
+ * message `error` (e.g. a number at the start of a word).
+ */
+function refine<T, U>(
+	inner: Arg<T>,
+	opts: { parse: (value: T) => U | undefined; error: string },
+): Arg<U> {
+	const invalid = new ArgError(`/arg/${inner.kind}/not-found`, opts.error);
+	const parse = (value: T) => opts.parse(value) ?? invalid;
+	return {
+		...inner,
+		fromSlash(value, resolved, scope) {
+			const v = inner.fromSlash(value, resolved, scope);
+			return v instanceof ArgError ? v : parse(v);
+		},
+		fromText(text, scope) {
+			const r = inner.fromText(text, scope);
+			if (r instanceof ArgError) return r;
+			const v = parse(r.value);
+			return v instanceof ArgError ? v : { value: v, rest: r.rest };
+		},
+	};
+}
+
+export const arg = {
+	channel,
+	role,
+	user,
+	word,
+	words,
+	duration,
+	optional,
+	refine,
+};

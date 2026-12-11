@@ -1557,159 +1557,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       },
     ],
     [
-      "autodelete",
-      {
-        "default_member_permissions": null,
-        "description": "Automatically delete messages",
-        "options": [
-          {
-            "description": "Add an autodelete rule",
-            "name": "add",
-            "options": [
-              {
-                "default_member_permissions": null,
-                "description": "Automatically remove messages in a channel after a certain time period",
-                "name": "channel",
-                "options": [
-                  {
-                    "channel_types": [
-                      0,
-                      2,
-                    ],
-                    "description": "Channel to delete messages in",
-                    "name": "channel",
-                    "required": true,
-                    "type": 7,
-                  },
-                  {
-                    "autocomplete": true,
-                    "description": "How long until the message gets removed?",
-                    "name": "time",
-                    "required": true,
-                    "type": 3,
-                  },
-                ],
-                "type": 1,
-              },
-              {
-                "default_member_permissions": null,
-                "description": "Automatically remove messages starting with a certain prefix after a certain time period",
-                "name": "prefix",
-                "options": [
-                  {
-                    "autocomplete": false,
-                    "description": "Prefix to remove messages starting with",
-                    "name": "prefix",
-                    "required": true,
-                    "type": 3,
-                  },
-                  {
-                    "autocomplete": true,
-                    "description": "How long until the message gets removed?",
-                    "name": "time",
-                    "required": true,
-                    "type": 3,
-                  },
-                ],
-                "type": 1,
-              },
-              {
-                "default_member_permissions": null,
-                "description": "Automatically remove messages from anyone with a certian role after a certain time period",
-                "name": "role",
-                "options": [
-                  {
-                    "description": "Role to delete messages from people who have",
-                    "name": "role",
-                    "required": true,
-                    "type": 8,
-                  },
-                  {
-                    "autocomplete": true,
-                    "description": "How long until the message gets removed?",
-                    "name": "time",
-                    "required": true,
-                    "type": 3,
-                  },
-                ],
-                "type": 1,
-              },
-              {
-                "default_member_permissions": null,
-                "description": "Automatically remove messages from a certain user after a certain time period",
-                "name": "user",
-                "options": [
-                  {
-                    "description": "User to delete messages from",
-                    "name": "user",
-                    "required": true,
-                    "type": 6,
-                  },
-                  {
-                    "autocomplete": true,
-                    "description": "How long until the message gets removed?",
-                    "name": "time",
-                    "required": true,
-                    "type": 3,
-                  },
-                ],
-                "type": 1,
-              },
-              {
-                "default_member_permissions": null,
-                "description": "Automatically remove messages in a channel that do not have any attachments or links",
-                "name": "textonly",
-                "options": [
-                  {
-                    "channel_types": [
-                      0,
-                      2,
-                    ],
-                    "description": "Channel to delete messages in",
-                    "name": "channel",
-                    "required": true,
-                    "type": 7,
-                  },
-                  {
-                    "autocomplete": true,
-                    "description": "How long until the message gets removed?",
-                    "name": "time",
-                    "required": true,
-                    "type": 3,
-                  },
-                ],
-                "type": 1,
-              },
-            ],
-            "type": 2,
-          },
-          {
-            "default_member_permissions": null,
-            "description": "Remove an autodelete rule",
-            "name": "remove",
-            "options": [
-              {
-                "autocomplete": true,
-                "description": "Which rule?",
-                "name": "rule",
-                "required": true,
-                "type": 3,
-              },
-            ],
-            "type": 1,
-          },
-          {
-            "default_member_permissions": null,
-            "description": "List autodelete rules",
-            "name": "list",
-            "options": [],
-            "type": 1,
-          },
-        ],
-        "type": 1,
-      },
-    ],
-    [
       "autopublish",
       {
         "default_member_permissions": null,
@@ -1742,6 +1589,151 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         "default_member_permissions": null,
         "description": "",
         "type": 3,
+      },
+    ],
+    [
+      "autodelete",
+      {
+        "default_member_permissions": null,
+        "description": "Delete messages automatically by channel, user, role or prefix.",
+        "options": [
+          {
+            "description": "Add a rule that deletes certain messages a set time after they're sent.",
+            "name": "add",
+            "options": [
+              {
+                "description": "Delete every message in a channel a set time after it's sent.",
+                "name": "channel",
+                "options": [
+                  {
+                    "channel_types": [
+                      0,
+                      2,
+                    ],
+                    "description": "The channel to delete messages in (a text channel or a voice channel's chat)",
+                    "name": "channel",
+                    "required": true,
+                    "type": 7,
+                  },
+                  {
+                    "autocomplete": true,
+                    "description": "How long after a message is sent to delete it, like 10s, 5m or 1h",
+                    "name": "time",
+                    "required": true,
+                    "type": 3,
+                  },
+                ],
+                "type": 1,
+              },
+              {
+                "description": "Delete messages that start with certain text, in every channel, after a set time.",
+                "name": "prefix",
+                "options": [
+                  {
+                    "description": "The text the messages start with, like https://tenor.com/ (upper and lower case must match)",
+                    "name": "prefix",
+                    "required": true,
+                    "type": 3,
+                  },
+                  {
+                    "autocomplete": true,
+                    "description": "How long after a message is sent to delete it, like 10s, 5m or 1h",
+                    "name": "time",
+                    "required": true,
+                    "type": 3,
+                  },
+                ],
+                "type": 1,
+              },
+              {
+                "description": "Delete every message from members with a role, in every channel, after a set time.",
+                "name": "role",
+                "options": [
+                  {
+                    "description": "The role whose members' messages to delete",
+                    "name": "role",
+                    "required": true,
+                    "type": 8,
+                  },
+                  {
+                    "autocomplete": true,
+                    "description": "How long after a message is sent to delete it, like 10s, 5m or 1h",
+                    "name": "time",
+                    "required": true,
+                    "type": 3,
+                  },
+                ],
+                "type": 1,
+              },
+              {
+                "description": "Delete every message from one user or bot, in every channel, after a set time.",
+                "name": "user",
+                "options": [
+                  {
+                    "description": "The user or bot whose messages to delete",
+                    "name": "user",
+                    "required": true,
+                    "type": 6,
+                  },
+                  {
+                    "autocomplete": true,
+                    "description": "How long after a message is sent to delete it, like 10s, 5m or 1h",
+                    "name": "time",
+                    "required": true,
+                    "type": 3,
+                  },
+                ],
+                "type": 1,
+              },
+              {
+                "description": "Delete messages without links, files or embeds in a channel after a set time.",
+                "name": "textonly",
+                "options": [
+                  {
+                    "channel_types": [
+                      0,
+                      2,
+                    ],
+                    "description": "The channel to delete text-only messages in",
+                    "name": "channel",
+                    "required": true,
+                    "type": 7,
+                  },
+                  {
+                    "autocomplete": true,
+                    "description": "How long after a message is sent to delete it, like 10s, 5m or 1h",
+                    "name": "time",
+                    "required": true,
+                    "type": 3,
+                  },
+                ],
+                "type": 1,
+              },
+            ],
+            "type": 2,
+          },
+          {
+            "description": "Remove an autodelete or autopublish rule by its number.",
+            "name": "remove",
+            "options": [
+              {
+                "autocomplete": true,
+                "description": "The rule's number from autodelete list",
+                "name": "rule",
+                "required": true,
+                "type": 3,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "description": "List this server's autodelete and autopublish rules, with their numbers.",
+            "name": "list",
+            "options": [],
+            "type": 1,
+          },
+        ],
+        "type": 1,
       },
     ],
   ],

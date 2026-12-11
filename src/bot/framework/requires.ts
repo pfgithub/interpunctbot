@@ -5,7 +5,8 @@
 // theirPerm/ourPerm), in its order: text only, fun, guild, the runner's permissions in the
 // declared order, the bot's. Permissions come from our own guild state with the member's
 // roles: guild-wide like Info.authorGuildPerms, except `manage_messages_here`, checked in
-// the channel; the bot's are its permissions in the channel (or the channel argument).
+// the channel; the bot's are its permissions in the channel (or the channel argument, or
+// guild-wide).
 
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { ownGet } from "../../safekeys";
@@ -16,6 +17,7 @@ export type RunnerPerm =
 	| "manage_bot" // Manage Server, or the role set with `set manage bot role`
 	| "manage_channels"
 	| "manage_emoji"
+	| "manage_messages" // Manage Messages in the server (for commands that act on all channels)
 	| "manage_messages_here" // Manage Messages in this channel
 	| "ban_members"
 	| "bot_owner";
@@ -28,8 +30,14 @@ export type Requires = {
 	/** the guild hasn't turned fun off */
 	fun?: true;
 	runner?: readonly RunnerPerm[];
-	/** the bot's permissions here, or in the channel given as the argument `in` */
-	bot?: readonly BotPerm[] | { in: string; perms: readonly BotPerm[] };
+	/**
+	 * the bot's permissions here, in the channel given as the argument `in`, or in the
+	 * server (`guildWide`: for commands whose effects reach every channel)
+	 */
+	bot?:
+		| readonly BotPerm[]
+		| { in: string; perms: readonly BotPerm[] }
+		| { guildWide: true; perms: readonly BotPerm[] };
 	/** not as a slash command */
 	textOnly?: true;
 };
@@ -74,10 +82,17 @@ export async function checkRequires(
 
 	const bot = req.bot ?? [];
 	const [perms, channelId] =
-		"in" in bot ? [bot.perms, channelArg(opts.args, bot.in)] : [bot];
+		"in" in bot
+			? [bot.perms, channelArg(opts.args, bot.in)]
+			: "perms" in bot
+				? [bot.perms]
+				: [bot];
 	for (const perm of perms) {
 		if (!guild) return NOT_IN_PM;
-		const have = ctx.guilds.botPermissionsFor(channelId ?? ctx.channelId);
+		const have =
+			"guildWide" in bot
+				? botGuildPermissions(ctx.guilds, guild.id)
+				: ctx.guilds.botPermissionsFor(channelId ?? ctx.channelId);
 		const [bit, name] = BOT_BITS[perm];
 		// unknown: let Discord decide, as Info.myPerms did
 		if (have === undefined || (have & bit) === bit) continue;
@@ -89,6 +104,17 @@ export async function checkRequires(
 				);
 	}
 	return undefined;
+}
+
+function botGuildPermissions(
+	guilds: GuildLookup,
+	guildId: string,
+): bigint | undefined {
+	const botId = guilds.botUserId;
+	const roles = guilds.botRoles(guildId);
+	return botId === undefined || roles === undefined
+		? undefined
+		: guilds.guildPermissions(guildId, botId, roles);
 }
 
 function channelArg(
@@ -120,6 +146,10 @@ async function runnerDenial(
 			const named = role ? roleDisplay(ctx.guilds, guild.id, role) : "";
 			return md`You need permisison to \`Manage Server\`${raw(named && " or the role " + named)} to use this command`;
 		}
+		case "manage_messages":
+			return has(guildWide, P.ManageMessages)
+				? undefined
+				: need("Manage Messages");
 		case "manage_channels":
 			return has(guildWide, P.ManageChannels)
 				? undefined
@@ -150,15 +180,7 @@ export function roleDisplay(
 ): string {
 	const role = guilds.role(guildId, roleId);
 	if (!role) return "";
-	const botId = guilds.botUserId;
-	const botPerms =
-		botId === undefined
-			? undefined
-			: guilds.guildPermissions(
-					guildId,
-					botId,
-					guilds.botRoles(guildId) ?? [],
-				);
+	const botPerms = botGuildPermissions(guilds, guildId);
 	const canMentionEveryone =
 		botPerms !== undefined &&
 		(botPerms & P.MentionEveryone) === P.MentionEveryone;

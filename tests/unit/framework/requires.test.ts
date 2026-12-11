@@ -118,6 +118,16 @@ describe("requires", () => {
 		);
 	});
 
+	it("manage_messages is checked guild-wide", async () => {
+		const req: Requires = { runner: ["manage_messages"] };
+		// Manage Messages in #21 only
+		expect(await check(req, { roles: ["11"], channelId: "21" })).toBe(
+			"You need permisison to `Manage Messages` to use this command",
+		);
+		expect(await check(req, { roles: ["13"] })).toBe("allowed");
+		expect(await check(req, { userId: "9" })).toBe("allowed");
+	});
+
 	it("the bot's permissions: here, or in a channel argument", async () => {
 		expect(
 			await check({ bot: ["manage_messages"] }, { channelId: "20" }),
@@ -143,6 +153,39 @@ describe("requires", () => {
 			}),
 		).toBe(
 			"<@100> needs permission to `Manage Messages` in <#22> to use this command.",
+		);
+	});
+
+	it("the bot's permissions guild-wide", async () => {
+		const req: Requires = {
+			bot: { guildWide: true, perms: ["manage_messages"] },
+		};
+		// denied in #22 by an overwrite, allowed in the server
+		expect(await check(req, { channelId: "22" })).toBe("allowed");
+		const lacking = fakeGuildState("100", [
+			guildPayload({
+				id: "1",
+				ownerId: "9",
+				botRoles: ["15"],
+				roles: [
+					role("1", "@everyone", 0, 0n),
+					role(
+						"15",
+						"inter·punct",
+						1,
+						ALL & ~P.Administrator & ~P.ManageMessages,
+					),
+				],
+				channels: [
+					{
+						id: "20",
+						permission_overwrites: [ow("15", P.ManageMessages, 0n)],
+					},
+				],
+			}),
+		]);
+		expect(await check(req, { guilds: lacking, channelId: "20" })).toBe(
+			"<@100> needs permisison to `Manage Messages` to use this command.",
 		);
 	});
 

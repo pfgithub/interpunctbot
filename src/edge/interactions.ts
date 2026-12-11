@@ -83,6 +83,14 @@ export class InteractionTracker {
 			);
 	}
 
+	/** The policy refused the initial response for interaction `id` (it never reached Discord). */
+	refused(id: string): void {
+		const p = this.pending.get(id);
+		if (!p) return;
+		this.pending.delete(id);
+		metrics.interactions.inc({ type: p.kind, result: "refused" });
+	}
+
 	/** Interactions nobody answered within 15 minutes are counted and forgotten. */
 	sweep(): void {
 		const cutoff = this.now() - MAX_AGE_MS;

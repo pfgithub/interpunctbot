@@ -106,6 +106,32 @@ describe("text arguments", () => {
 		expect(text(opt, "w")).toEqual({ value: "w", rest: "" });
 		expect(opt.option().required).toBe(false);
 	});
+
+	it("refine: parses the inner argument's value further, on both surfaces", () => {
+		const leadingNumber = arg.refine(arg.word({ description: "" }), {
+			parse: (w) => (/^[0-9]+/.exec(w) ? parseInt(w, 10) : undefined),
+			error: "no number",
+		});
+		expect(text(leadingNumber, "12abc rest")).toEqual({
+			value: 12,
+			rest: "rest",
+		});
+		const bad = text(leadingNumber, "abc");
+		expect(bad).toBeInstanceOf(ArgError);
+		expect((bad as ArgError).message).toBe("no number");
+		expect(page(text(leadingNumber, ""))).toBe("/arg/word/not-found");
+		const slash = (value: string) =>
+			leadingNumber.fromSlash(
+				{ type: 3, name: "n", value },
+				undefined,
+				scope,
+			);
+		expect(slash("3 - a rule")).toBe(3);
+		expect((slash("a rule") as ArgError).message).toBe("no number");
+		expect(leadingNumber.option()).toEqual(
+			arg.word({ description: "" }).option(),
+		);
+	});
 });
 
 describe("durations", () => {
@@ -130,19 +156,25 @@ describe("durations", () => {
 		expect(durationFromText(input)).toEqual({ error });
 	});
 
-	it('KNOWN BUG: text "2 days 3 things" drops the 3', () => {
+	it('text "2 days 3 things": the duration ends before "3 things"', () => {
 		expect(durationFromText("2 days 3 things")).toEqual({
 			ms: 172800000,
-			rest: "things",
+			rest: "3 things",
 		});
 	});
 
-	it('KNOWN BUG: slash suggestions for "1h 2" drop the "1h"', () => {
+	it('slash suggestions for "1h 2" keep the "1h"', () => {
 		expect(durationFromSlash("1h 2")).toEqual({
 			ms: undefined,
-			suggestions: ["1h ", "2sec", "2min", "2hr"],
+			suggestions: ["1h ", "1h 2sec", "1h 2min", "1h 2hr"],
 			error: "missing unit",
 		});
+		expect(durationFromSlash("1h 2 parsecs").suggestions).toEqual([
+			"1h ",
+			"1h 2 sec",
+			"1h 2 min",
+			"1h 2 hr",
+		]);
 	});
 
 	it("slash: the whole value, with suggestions while typing", () => {
