@@ -173,6 +173,18 @@ describe("updateJson", () => {
 		).toEqual(["1", "2", "3", "4", "5"]);
 	});
 
+	it("a change that leaves the value as it was writes nothing", async () => {
+		const guild = "400000000000000005";
+		const result = await new Database(guild).updateJson(
+			"channeloptions",
+			{},
+			(all) => Object.keys(all).length,
+		);
+		expect(result).toBe(0);
+		const [row] = await knex("guilds").where({ id: guild });
+		expect(row.channeloptions).toBeNull();
+	});
+
 	it("an unset setting's change leaves the caller's default value as it was", async () => {
 		const guild = "400000000000000004";
 		const shared: { [key: string]: { pinBottom?: string } } = {};

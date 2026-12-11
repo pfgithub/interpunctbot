@@ -448,38 +448,56 @@ class Database {
 	 * (Postgres) or the database (SQLite), so changes made at the same time all land, unlike
 	 * a `_getJson` then `_setJson`. `change` edits the value (a copy of `defaultValue` if the
 	 * setting is unset) in place and returns what the caller gets; it runs inside the
-	 * transaction, so it can't be async. Throws if the guild's row is gone (its data was
-	 * deleted since it was loaded): nothing is written then.
+	 * transaction, so it can't be async. A change that leaves the value as it was writes
+	 * nothing (a refused command stores nothing). Throws if the guild's row is gone (its data
+	 * was deleted since it was loaded): nothing is written then.
 	 */
-	async updateJson<Name extends keyof JSONFields, R>(
+	updateJson<Name extends keyof JSONFields, R>(
 		name: Name,
 		defaultValue: JSONFields[Name],
 		change: (value: JSONFields[Name]) => NotPromise<R>,
+	): Promise<R> {
+		return this.updateJsonFrom(
+			name,
+			// a copy: `change` edits the value, and the default is the caller's object
+			(row) => tryParse(row[name], structuredClone(defaultValue)),
+			change,
+		);
+	}
+	/**
+	 * updateJson for a setting whose value `read` makes from the row: one that also reads
+	 * older columns or fills in missing parts, as its getter does. What `change` leaves is
+	 * written to `name`.
+	 */
+	private async updateJsonFrom<T, R>(
+		name: keyof JSONFields,
+		read: (row: Fields) => T,
+		change: (value: T) => NotPromise<R>,
 	): Promise<R> {
 		await this.getOrLoadData(); // the row exists
 		const written = await globalKnex!.transaction(async (trx) => {
 			const row = (await trx("guilds")
 				.where({ id: this.guild })
 				.forUpdate()
-				.first(name)) as Partial<Record<Name, string>> | undefined;
+				.first()) as Fields | undefined;
 			if (!row)
 				throw new Error(
 					`guild ${this.guild}: no settings row (its data was deleted)`,
 				);
-			// a copy: `change` edits the value, and the default is the caller's object
-			const value = tryParse<JSONFields[Name]>(
-				row[name],
-				structuredClone(defaultValue),
-			);
+			const value = read(row);
+			const before = JSON.stringify(value);
 			const result = change(value);
 			const text = JSON.stringify(value);
+			if (text === before) return { result };
 			await trx("guilds")
 				.where({ id: this.guild })
 				.update({ [name]: text });
 			return { text, result };
 		});
-		if (shouldCache[name]) this.cached[name] = written.text;
-		if (this._data) this._data[name] = written.text;
+		if (written.text !== undefined) {
+			if (shouldCache[name]) this.cached[name] = written.text;
+			if (this._data) this._data[name] = written.text;
+		}
 		return written.result;
 	}
 	/** updateJson for the autodelete rules. */
