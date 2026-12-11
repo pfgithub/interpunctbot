@@ -913,7 +913,7 @@ describe("ticket commands", () => {
 		);
 	});
 
-	it("KNOWN BUG: two quick presses of the ticket button create two channels", async () => {
+	it("two quick presses of the ticket button create one channel", async () => {
 		const s = setup();
 		await configure(s);
 		let start = t.discord.mark();
@@ -926,11 +926,14 @@ describe("ticket commands", () => {
 		start = t.discord.mark();
 		const a = t.discord.clickButton(button, s.member, id);
 		const b = t.discord.clickButton(button, s.member, id);
-		await t.discord.waitForInteractionResponse(a, { nth: 1 });
-		await t.discord.waitForInteractionResponse(b, { nth: 1 });
+		const first = await t.discord.waitForInteractionResponse(a, { nth: 1 });
+		const second = await t.discord.waitForInteractionResponse(b, {
+			nth: 1,
+		});
 		expect(
 			t.discord.callsSince(start, (c) => c.route === CREATE_CHANNEL),
-		).toHaveLength(2);
+		).toHaveLength(1);
+		expect(second.data.content).toBe(first.data.content);
 	});
 });
 

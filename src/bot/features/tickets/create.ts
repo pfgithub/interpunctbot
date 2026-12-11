@@ -24,6 +24,51 @@ export async function createTicket(
 	creator: { id: string; name?: string },
 	emoji: string,
 ): Promise<string | undefined> {
+	// one request per member at a time: a second press waits for the first and finds its
+	// ticket (a guild's presses and reactions all come to the process that holds it)
+	const key = ctx.guild.id + ":" + creator.id;
+	const run = (opening.get(key) ?? Promise.resolve())
+		.catch(() => {})
+		.then(() => openTicket(ctx, creator, emoji, key));
+	opening.set(key, run);
+	try {
+		return await run;
+	} finally {
+		if (opening.get(key) === run) opening.delete(key);
+	}
+}
+
+/** Requests being handled, by guild and member. */
+const opening = new Map<string, Promise<string | undefined>>();
+/**
+ * Tickets this process just created, by guild and member, until the gateway tells guild
+ * state about them.
+ */
+const created = new Map<string, string>();
+const CREATED_FOR_MS = 30_000;
+
+/** The member's open ticket: a channel named ticket-<their id>, or one just created. */
+function openTicketOf(
+	ctx: TicketCtx,
+	name: string,
+	key: string,
+): string | undefined {
+	const known = ctx.guilds
+		.guildChannels(ctx.guild.id)
+		.find((c) => c.name === name);
+	if (known) return known.id;
+	const id = created.get(key);
+	return id !== undefined && ctx.guilds.channel(id) === undefined
+		? id
+		: undefined;
+}
+
+async function openTicket(
+	ctx: TicketCtx,
+	creator: { id: string; name?: string },
+	emoji: string,
+	key: string,
+): Promise<string | undefined> {
 	const guildId = ctx.guild.id;
 	const config = await ticketConfig(guildId);
 	const categoryId = config.main.category;
@@ -36,26 +81,26 @@ export async function createTicket(
 		return undefined;
 
 	const name = "ticket-" + creator.id;
-	const open = ctx.guilds.guildChannels(guildId).find((c) => c.name === name);
-	if (open) {
+	const open = openTicketOf(ctx, name, key);
+	if (open !== undefined) {
 		const { content, allowed } = ticketMessage(
 			config,
 			"doublejoin",
 			creator,
 		);
 		const sent = await ctx.discord.send(
-			open.id,
+			open,
 			message(storedText(content, allowed)),
 		);
 		try {
-			await ctx.discord.react(open.id, sent.id, emoji);
+			await ctx.discord.react(open, sent.id, emoji);
 		} catch (e) {
 			// e.g. a custom emoji the bot can't use: the message says it all
 			log.debug("ticket: could not react to the second request", {
 				err: e,
 			});
 		}
-		return open.id;
+		return open;
 	}
 
 	const channel = await ctx.discord.createChannel(guildId, {
@@ -73,6 +118,10 @@ export async function createTicket(
 			},
 		],
 	});
+	created.set(key, channel.id);
+	setTimeout(() => {
+		if (created.get(key) === channel.id) created.delete(key);
+	}, CREATED_FOR_MS).unref();
 	countEvent("ticket", "opened", guildId);
 	const header = await ctx.discord.send(
 		channel.id,
