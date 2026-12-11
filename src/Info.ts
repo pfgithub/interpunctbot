@@ -704,8 +704,9 @@ function legacyHandle(
 }
 
 /**
- * Calls `cb` for each reaction a person (not a bot) adds to `msg`, until `end()` or 15
- * minutes (src/bot/framework/events.ts).
+ * Calls `cb` for each reaction a person (not a bot) adds to `msg`, until `end()`, or 15
+ * minutes, or with `idle` once no reaction has come for that long
+ * (src/bot/framework/events.ts).
  */
 export function handleReactions(
 	msg: Discord.Message,
@@ -713,12 +714,14 @@ export function handleReactions(
 		reaction: Discord.MessageReaction,
 		user: Discord.User,
 	) => Promise<void>,
+	o: { idle?: number } = {},
 ): { end: () => void; done: Promise<void> } {
 	return legacyHandle((run) =>
 		collectors.collect({
 			guildId: msg.guildId ?? undefined,
 			channelId: msg.channelId,
 			messageId: msg.id,
+			idle: o.idle,
 			onReaction: (raw) =>
 				run(legacyReaction(raw, msg), async (r) => {
 					if (!r.user.bot) await cb(r.reaction, r.user);

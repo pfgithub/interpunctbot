@@ -151,4 +151,42 @@ describe("long timers (60× faster)", () => {
 			`"VOTE: cats are great (Votes: +2, 100%, Voting ended.)"`,
 		);
 	});
+
+	it("vote: keeps going past 15 minutes while people keep voting", async () => {
+		const s = setup();
+		const start = t.discord.mark();
+		t.discord.userSends(s.channel, s.member, "ip!vote dogs are great");
+		await t.discord.waitForCall(
+			(c) => c.route === PUT_MY_REACTION && c.params.emoji === "👎",
+			{ after: start },
+		);
+		const vote = t.discord.botMessagesIn(s.channel).at(-1)!;
+		const ended = () =>
+			t.discord
+				.callsSince(start)
+				.some(
+					(c) =>
+						c.method === "PATCH" &&
+						c.params.message_id === vote.id &&
+						/Voting ended/.test(c.body.content),
+				);
+		// a new voter every 18 bot-seconds for 17 bot-minutes
+		for (let i = 0; i < 57; i++) {
+			const voter = t.discord.makeUser(`voter${i}`);
+			s.guild.addMember(voter);
+			t.discord.userReacts(vote, voter, "👍");
+			await new Promise((r) => setTimeout(r, 300));
+			expect(ended()).toBe(false);
+		}
+		const end = await t.discord.waitForCall(
+			(c) =>
+				c.method === "PATCH" &&
+				c.params.message_id === vote.id &&
+				/Voting ended/.test(c.body.content),
+			{ after: start, timeout: 5000 },
+		);
+		expect(end.body.content).toMatchInlineSnapshot(
+			`"VOTE: dogs are great (Votes: +57, 100%, Voting ended.)"`,
+		);
+	}, 40_000);
 });

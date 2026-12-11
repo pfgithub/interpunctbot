@@ -230,6 +230,29 @@ describe("Collectors", () => {
 		}
 	});
 
+	it("with idle, ends once nothing has arrived for that long, however long it runs", () => {
+		vi.useFakeTimers();
+		try {
+			const collectors = new Collectors();
+			collectors.collect({
+				guildId: "g",
+				channelId: "c",
+				messageId: "m",
+				onReaction: () => {},
+				idle: 60_000,
+			});
+			for (let i = 0; i < 20; i++) {
+				vi.advanceTimersByTime(59_000);
+				collectors.reactionAdded(reaction);
+			}
+			expect(collectors.size).toBe(1); // past MAX_COLLECTOR_MS
+			vi.advanceTimersByTime(60_000);
+			expect(collectors.size).toBe(0);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it("refuses a guild's collector in a process that doesn't get the guild's events", () => {
 		const collectors = new Collectors({ ownsGuild: (id) => id === "mine" });
 		const watch = (guildId: string | undefined) =>

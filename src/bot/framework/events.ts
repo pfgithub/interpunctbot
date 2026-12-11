@@ -9,7 +9,8 @@
 //   one returns true (handled).
 // - Collectors watch one message's reactions or one channel's messages for a while (vote,
 //   trivia, randomword, quickrank's confirmation). They live in memory in the process that
-//   started them and end after at most 15 minutes; a restart loses them. The edge shards
+//   started them and end after at most 15 minutes, or, with `idle`, once nothing has
+//   arrived for that long; a restart loses them. The edge shards
 //   by guild, so a guild's events reach the process that holds its collectors.
 
 import type * as d from "discord-api-types/v10";
@@ -67,6 +68,11 @@ export type CollectOptions = {
 	onMessage?(msg: d.GatewayMessageCreateDispatchData): void;
 	/** ends after this many ms; at most (and by default) MAX_COLLECTOR_MS */
 	time?: number;
+	/**
+	 * instead of `time`: ends once nothing has arrived for this many ms, however long it
+	 * has run (a vote lasts while people keep voting)
+	 */
+	idle?: number;
 };
 
 export type Collector = {
@@ -75,7 +81,7 @@ export type Collector = {
 	readonly done: Promise<void>;
 };
 
-type Entry = CollectOptions & { stop: () => void };
+type Entry = CollectOptions & { stop: () => void; seen: () => void };
 
 /** Every running collector of this process, by the message and channel it watches. */
 export class Collectors {
@@ -103,8 +109,15 @@ export class Collectors {
 		if (o.messageId && o.onReaction)
 			keys.push([this.byMessage, o.messageId]);
 		if (o.onMessage) keys.push([this.byChannel, o.channelId]);
+		const lifetime =
+			o.idle ?? Math.min(o.time ?? MAX_COLLECTOR_MS, MAX_COLLECTOR_MS);
 		const entry: Entry = {
 			...o,
+			seen: () => {
+				if (o.idle === undefined) return;
+				clearTimeout(timer);
+				timer = setTimeout(entry.stop, lifetime);
+			},
 			stop: () => {
 				clearTimeout(timer);
 				for (const [map, key] of keys) {
@@ -120,21 +133,22 @@ export class Collectors {
 			if (!set) map.set(key, (set = new Set()));
 			set.add(entry);
 		}
-		const timer = setTimeout(
-			entry.stop,
-			Math.min(o.time ?? MAX_COLLECTOR_MS, MAX_COLLECTOR_MS),
-		);
+		let timer = setTimeout(entry.stop, lifetime);
 		return { end: entry.stop, done };
 	}
 
 	reactionAdded(reaction: d.GatewayMessageReactionAddDispatchData): void {
-		for (const e of [...(this.byMessage.get(reaction.message_id) ?? [])])
+		for (const e of [...(this.byMessage.get(reaction.message_id) ?? [])]) {
+			e.seen();
 			e.onReaction?.(reaction);
+		}
 	}
 
 	messageCreated(msg: d.GatewayMessageCreateDispatchData): void {
-		for (const e of [...(this.byChannel.get(msg.channel_id) ?? [])])
+		for (const e of [...(this.byChannel.get(msg.channel_id) ?? [])]) {
+			e.seen();
 			e.onMessage?.(msg);
+		}
 	}
 
 	/** how many messages and channels are watched (for tests) */
