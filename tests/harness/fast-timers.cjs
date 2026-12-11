@@ -4,7 +4,7 @@
 // tested in seconds. Date.now() is NOT scaled, so anything that compares
 // wall-clock times sees the real (short) elapsed time.
 //
-// Only the bot's own timers and the discord.js collectors it starts are scaled.
+// Only the bot's own timers are scaled.
 // Libraries' safety timeouts keep their length: the knex pool's 60 s acquire and
 // 30 s connect timeouts, @discordjs/rest's 15 s request timeout and the gateway's
 // 15 s timeouts would be a fraction of a second at 120x, and a busy machine trips
@@ -22,11 +22,7 @@ if (scale > 1) {
 	const fix = (ms) => {
 		if (typeof ms !== "number" || ms < 1000) return ms;
 		const at = caller();
-		const ours =
-			!/[\\/]node_modules[\\/]/.test(at) ||
-			/[\\/]discord\.js[\\/]src[\\/]structures[\\/]interfaces[\\/]Collector\.js/.test(
-				at,
-			);
+		const ours = !/[\\/]node_modules[\\/]/.test(at);
 		return ours ? Math.max(1, Math.round(ms / scale)) : ms;
 	};
 	const origTimeout = global.setTimeout;
@@ -40,7 +36,7 @@ if (scale > 1) {
 	// keep util.promisify(setTimeout) etc. working
 	for (const k of Object.getOwnPropertySymbols(origTimeout))
 		global.setTimeout[k] = origTimeout[k];
-	// discord.js (collectors etc.) takes them from node:timers
+	// for code that takes them from node:timers
 	const timers = require("node:timers");
 	timers.setTimeout = global.setTimeout;
 	timers.setInterval = global.setInterval;

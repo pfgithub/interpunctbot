@@ -33,7 +33,11 @@ export function fakeGuildState(botId: string, guilds: unknown[]): GuildState {
 	const emit = (event: string, data: unknown) => {
 		for (const fn of handlers.get(event) ?? []) fn({ data, shardId: 0 });
 	};
-	emit("READY", { user: { id: botId }, guilds: [] });
+	emit("READY", {
+		user: { id: botId },
+		application: { id: botId },
+		guilds: [],
+	});
 	for (const g of guilds) emit("GUILD_CREATE", g);
 	return state;
 }

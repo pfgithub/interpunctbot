@@ -1,13 +1,11 @@
-// rank finds members the bot hasn't seen lately: the bot keeps members only while they're
-// active (src/transport/cache.ts), swept every second here.
+// rank finds members the bot hasn't seen: the bot keeps no members (src/transport/guilds.ts
+// has only its own roles), so it fetches the ones it needs.
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 
 describe("rank: members the bot hasn't cached", () => {
-	const t = useBot({
-		env: { INTERPUNCT_CACHE_SWEEP_S: "1", INTERPUNCT_CACHE_ACTIVE_S: "1" },
-	});
+	const t = useBot();
 
 	it("rank by id finds a member the bot hasn't cached", async () => {
 		const guild = t.discord.createGuild();

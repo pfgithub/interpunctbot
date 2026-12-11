@@ -1,6 +1,6 @@
 import * as d from "discord-api-types/v10";
 
-import client, { core, guildState } from "./bot";
+import { core, gateway, guildState } from "./bot";
 // messages and reactions (src/dispatcher.ts)
 import "./src/dispatcher";
 import Database from "./src/Database";
@@ -21,7 +21,6 @@ import {
 	scheduleGuildDeletion,
 	startGuildDeletionSweep,
 } from "./src/guildDeletion";
-import { Routes } from "discord.js";
 import { flushUsage, startUsage } from "./src/usage";
 import { log, setLogShard } from "./src/log";
 import * as metrics from "./src/metrics";
@@ -34,9 +33,7 @@ import {
 	cancelAutodeleteOnPin,
 } from "./src/bot/features/autodelete/handler";
 
-client.on("warn", (w) => log.warn("discord.js warning", { warning: w }));
-
-client.on("ready", () => {
+gateway.on("ready", () => {
 	log.info("Ready");
 	markServerStart();
 	perr(updateActivity(), "activity update");
@@ -122,17 +119,13 @@ core.on(d.GatewayDispatchEvents.MessageCreate, ({ data: msg }) => {
 	cancelAutodeleteOnPin(msg);
 });
 
-client.on("disconnect", () => {
-	log.warn("Bot disconnected!");
-});
-
 // Data of a server the bot was removed from is deleted after a delay and a check with
 // Discord (src/guildDeletion.ts). These are how that module asks Discord.
 const guildDeletionDeps: GuildDeletionDeps = {
-	inCache: (id) => client.guilds.cache.has(id),
+	inCache: (id) => guildState.has(id),
 	isBotInGuild: async (id) => {
 		try {
-			await client.rest.get(Routes.guild(id));
+			await core.rest.get(d.Routes.guild(id));
 			return true;
 		} catch (e) {
 			const code = discordErrorCode(e);

@@ -1,7 +1,7 @@
 // Prometheus metrics (plans/modernization.md, Phase 4 "monitoring").
 //
-// One module with small hook points, so the transport (bot.ts: discord.js's events and REST
-// client, fed by the edge) only has to call a handful of functions:
+// One module with small hook points, so the transport (bot.ts: the edge's gateway events and
+// the REST client) only has to call a handful of functions:
 //
 //   gatewayEvent(type)                 a gateway dispatch arrived (type = "MESSAGE_CREATE", …)
 //   gatewayConnection(what)            ready / resumed / reconnecting / disconnected

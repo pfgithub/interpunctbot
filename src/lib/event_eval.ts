@@ -1,5 +1,5 @@
 import * as d from "discord-api-types/v10";
-import client from "../../bot";
+import { core } from "../../bot";
 import { TimedEventExclSearch } from "./TimedEventsAt2";
 
 export type EventContent =
@@ -46,7 +46,7 @@ export async function callEventInternal(
 ): Promise<void> {
 	const { content } = event;
 	if (content.kind === "delete_message") {
-		await client.rest.delete(
+		await core.rest.delete(
 			d.Routes.channelMessage(content.channel_id, content.message_id),
 		);
 	} else if (content.kind === "feature") {

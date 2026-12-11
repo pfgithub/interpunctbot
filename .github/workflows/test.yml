@@ -76,15 +76,10 @@ jobs:
                   cache: npm
             - name: Install
               run: npm ci
-            - name: Test on Postgres, with the member/user cache swept every
-                  second
+            - name: Test on Postgres
               run: npm test
               env:
                   TEST_PG_URL: postgres://postgres@127.0.0.1:5432/postgres
-                  # src/transport/cache.ts: production sweeps every 10 minutes, so the
-                  # default run never does; this one sweeps all the time
-                  INTERPUNCT_CACHE_SWEEP_S: "1"
-                  INTERPUNCT_CACHE_ACTIVE_S: "1"
     docs:
         # build the website the way the Pages workflow does: run the docs examples against the
         # real bot, generate the pages from the code, build, and check every link (site, redirects,

@@ -13,7 +13,7 @@
 
 import fs from "fs";
 import path from "path";
-import type { Snowflake } from "discord.js";
+import type { Snowflake } from "discord-api-types/v10";
 import { log } from "./log";
 
 type Config = {

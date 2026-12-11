@@ -635,6 +635,11 @@ export class FakeDiscord extends EventEmitter {
 		await new Promise<void>((r) => this.server.close(() => r()));
 	}
 
+	/** Drops every gateway connection, as a network failure would; the shards reconnect. */
+	dropGateway(): void {
+		for (const ws of this.sockets.keys()) ws.terminate();
+	}
+
 	// ---------------------------------------------------------------- world
 
 	makeUser(username: string, opts: { bot?: boolean } = {}): FakeUser {

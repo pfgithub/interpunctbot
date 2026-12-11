@@ -1,7 +1,5 @@
-import * as Discord from "discord.js";
-import { Routes } from "discord.js";
 import * as d from "discord-api-types/v10";
-import client, { guildState } from "../../bot";
+import { core, guildState } from "../../bot";
 import { autobanWords } from "../bot/features/autoban/storage";
 import type Database from "../Database";
 
@@ -23,16 +21,17 @@ export async function autobanOnJoin(
 	if (nameParts.length === 0) return;
 	// discord.js's member.bannable, from our own guild state
 	const botRoles = guildState.botRoles(guildId);
+	const botId = guildState.botUserId;
 	const botPerms =
-		botRoles && client.user
-			? guildState.guildPermissions(guildId, client.user.id, botRoles)
+		botRoles && botId
+			? guildState.guildPermissions(guildId, botId, botRoles)
 			: undefined;
 	const bannable =
 		guildState.botOutranks(guildId, userId, member.roles) === true &&
 		botPerms !== undefined &&
-		(botPerms & Discord.PermissionFlagsBits.BanMembers) !== 0n;
+		(botPerms & d.PermissionFlagsBits.BanMembers) !== 0n;
 	if (!bannable) return;
-	await client.rest.put(Routes.guildBan(guildId, userId), {
+	await core.rest.put(d.Routes.guildBan(guildId, userId), {
 		body: {},
 		reason: `Name contains dissallowed words: ${nameParts.join(`, `)}`,
 	});

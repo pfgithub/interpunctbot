@@ -246,17 +246,17 @@ Goal: good docs for every command, in Discord and on the website, generated from
 **Status (2026-12-10): done, except the message dispatcher, which moves to Phase 8. The edge is the only layout** (owner decision): no switch and no ShardingManager path; the bot never logs in with a token. Rolling back means deploying an earlier commit. The host config runs 2 bot processes.
 
 - **Edge** (`interpunct-edge.service`, the only process with the token): it runs the shards (count from `GET /gateway/bot`) and a REST policy, and serves its own metrics and alerts. In development it reads `DISCORD_TOKEN` (`scripts/dev.sh` starts both).
-- **Bot:** it has no token and keeps discord.js's `Client`, fed through a custom sharding strategy, with several shards per process.
+- **Bot:** it has no token. Since cleanup D2 it has no discord.js either: `@discordjs/core` takes the edge's gateway events (`EdgeGateway`, `src/transport/edge-client.ts`) and `@discordjs/rest` goes through the edge's socket, with several shards per process.
 - **Adapter:** an `@discordjs/core` client and our own guild state (`src/transport/guilds.ts`: roles, channel overwrites, the bot's roles, `permissionsFor`) run these:
     - interactions;
     - guild join/leave and data deletion;
     - `Info.myChannelPerms`;
     - the autodelete rules;
     - member join/leave (autoban, welcome, goodbye).
-- **Memory:** discord.js caches only the bot's own messages and active members/users. With 3,000 guilds and 20,000 messages, one bot process went from ~760 MB RSS / 194 MB heap to ~470 MB / 127–167 MB.
+- **Memory:** discord.js caches only the bot's own messages and active members/users. With 3,000 guilds and 20,000 messages, one bot process went from ~760 MB RSS / 194 MB heap to ~470 MB / 127–167 MB. Without discord.js (D2), 3,000 guilds take ~7 KB of heap each instead of ~32–45 KB (`plans/progress/cleanup-D2.md`).
 - **Tests:** every scenario test runs the edge in front of the bot; the `vm` NixOS test checks the isolation.
 
-What still reads discord.js structures: the `messageCreate` dispatcher with `Info` and the old commands, reaction handlers/collectors, and slash command helpers. **That port is Phase 8's** (see there). discord.js's guild caches (guilds, channels, roles, emojis) stay until it's done. Details: `plans/progress/p6-transport.md`.
+The rest of the port (the `messageCreate` dispatcher, `Info` and the old commands, reaction handlers/collectors, slash command helpers) was Phase 8's; the `Client` and its caches went in cleanup D2. Details: `plans/progress/p6-transport.md`, `plans/progress/cleanup-D2.md`.
 
 - discord.js `Client` → `@discordjs/core` + `@discordjs/ws` + `@discordjs/rest`, behind an adapter so old handlers keep working during the transition.
 - Split into two services (stage 2 of "Token isolation"): an **edge** service that holds the token, runs the gateway shards (`@discordjs/ws`) and a REST proxy, and an unprivileged **bot** service that gets events and makes REST calls over a unix socket.
@@ -290,7 +290,7 @@ What still reads discord.js structures: the `messageCreate` dispatcher with `Inf
     2. _Then change libfancy:_ make all the framework changes the audit found, in one series, before any feature moves. Feature ports then touch only their own files and don't fight over `fancylib.ts` / `SlashCommandManager.ts`.
     3. _Then migrate:_ port features in parallel, one session per group of unrelated features.
 - **An independent review of every port:** each ported feature is reviewed by a reviewer agent that did not write it, given the before and after code (not the author's summary). It answers one question: is the code better, the same, or worse than before? Readability, size, duplication, error handling, tests. _Worse_ blocks the port: the point of libfancy is better code, so a port that makes things worse is either redone or shows that libfancy needs another change (back to step 2).
-- **The rest of Phase 6's transport port happens here:** the `messageCreate` dispatcher, `Info` and the old commands, reaction handlers and collectors move to the `@discordjs/core` adapter (`core` in `bot.ts`) and our own state (`src/transport/guilds.ts`, `permissionsFor`) as each feature is ported. Then discord.js's `Client` and its guild/channel/role caches go (~80 MB per 3,000 guilds), and the bot keeps only what `guilds.ts` holds.
+- **The rest of Phase 6's transport port happens here:** the `messageCreate` dispatcher, `Info` and the old commands, reaction handlers and collectors move to the `@discordjs/core` adapter (`core` in `bot.ts`) and our own state (`src/transport/guilds.ts`, `permissionsFor`) as each feature is ported. Then discord.js's `Client` and its guild/channel/role caches go (~80 MB per 3,000 guilds), and the bot keeps only what `guilds.ts` holds. **Done** in cleanup D2.
 
 ### Phase 9: Roc
 

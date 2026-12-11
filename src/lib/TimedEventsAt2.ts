@@ -37,7 +37,7 @@ const MEMORY_THRESHOLD_MS = 60 * 1000;
 /** The scheduler checks the table at least this often (for rows other shards inserted). */
 const POLL_MS = 30 * 1000;
 const CLAIM_BATCH = 500;
-/** Events of a batch run at once; discord.js queues requests per rate-limit bucket on top. */
+/** Events of a batch run at once; @discordjs/rest queues requests per rate-limit bucket on top. */
 const RUN_CONCURRENCY = 10;
 
 const ourk = (): Knex.QueryBuilder<DBEvent, DBEvent[]> =>

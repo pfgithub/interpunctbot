@@ -24,7 +24,11 @@ const emit = (event, data) => {
 	for (const fn of handlers.get(event) ?? []) fn({ data, shardId: 0 });
 };
 const state = new GuildState(core);
-emit("READY", { user: { id: "100000000000000001" }, guilds: [] });
+emit("READY", {
+	user: { id: "100000000000000001" },
+	application: { id: "100000000000000001" },
+	guilds: [],
+});
 
 let next = 200000000000000000n;
 const id = () => String(next++);

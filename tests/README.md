@@ -9,7 +9,7 @@ Needs Node 24 or newer.
 
 ## How it works
 
-The scenario tests don't mock discord.js. They run the **real bot** (`built/index.js`,
+The scenario tests don't mock the bot's Discord libraries. They run the **real bot** (`built/index.js`,
 compiled by `tests/harness/global-setup.ts`) as a child process against a **fake
 Discord** (`tests/harness/fake-discord.ts`). The fake speaks the actual REST API and
 the gateway protocol. Tests:
@@ -18,8 +18,8 @@ the gateway protocol. Tests:
 2. make things happen: `discord.userSends(channel, user, "ip!test")`, `webhookSends`, `userPins`, `userDeletes`, …
 3. assert on what the bot did over REST: `discord.waitForBotMessage(channel, { after })`, `discord.waitForCall(pred)`, `discord.callsSince(mark)`
 
-Because the tests only see the Discord protocol, they keep working unchanged
-when the bot moves from discord.js to `@discordjs/core` / libfancy.
+Because the tests only see the Discord protocol, they kept working unchanged
+when the bot moved from discord.js to `@discordjs/core`.
 
 `useBot()` (in `tests/harness/bot.ts`) gives each test **file** its own fake
 Discord, temp config dir (`INTERPUNCT_CONFIG_DIR`), fresh migrated SQLite database and
@@ -35,7 +35,7 @@ bot process. Tests in a file share the bot, so **each test creates its own guild
   Permissions, …).
 - **Changes after delivery are events.** Once a guild is delivered, `addRole`, `addMember`,
   `addChannel` and `setRolePermissions` dispatch the matching gateway events (`GUILD_MEMBER_ADD`
-  etc.), the same as real Discord. A second `GUILD_CREATE` is ignored by discord.js.
+  etc.), the same as real Discord. A second `GUILD_CREATE` replaces the bot's state of that guild (it isn't a join).
 - **Snapshots:** pass bot output through `discord.redact()`, which replaces snowflakes with
   stable names like `<user:member>` and `<channel:auto>`.
 - **No network:** `tests/harness/no-network.cjs` is preloaded into the bot and refuses
@@ -67,7 +67,7 @@ bot process. Tests in a file share the bot, so **each test creates its own guild
   command can set, insert its `guilds` row with `bot.query(...)` before `deliverGuild()`; the bot
   caches settings after the first read.
 - **Long timers:** `useBot({ timerScale: 60 })` makes every timer of 1 s or more that the bot's own
-  code (or a discord.js collector it starts) sets 60× shorter (`tests/harness/fast-timers.cjs`),
+  code sets 60× shorter (`tests/harness/fast-timers.cjs`),
   so a 60 s timeout takes 1 s. Libraries' safety timeouts (database pool, REST requests, gateway)
   keep their length. `Date.now()` isn't scaled. It applies to the whole file, so keep such tests in their own file (`long-timers.test.ts`).
 - **Database:** `bot.query(sql, bindings)` reads the bot's SQLite database. For example, the
@@ -113,10 +113,8 @@ shards. A test fails if the edge refused anything, unless it calls
 `tests/scenarios/edge.test.ts` plays a compromised bot against the edge's socket;
 `tests/edge/policy.test.ts` unit-tests the policy.
 
-The bot keeps members and users only while they're active (`src/transport/cache.ts`, swept
-every 10 minutes). To check nothing depends on a member staying cached, run with
-`INTERPUNCT_CACHE_SWEEP_S=1 INTERPUNCT_CACHE_ACTIVE_S=1` (CI's Postgres job does).
-Like Discord, the fake puts mentioned users (with their member) in `mentions` and answers
+The bot keeps no members or users (`src/transport/guilds.ts` has guilds, channels, roles and
+the bot's own roles); it fetches the ones it needs. Like Discord, the fake puts mentioned users (with their member) in `mentions` and answers
 gateway member requests (op 8) with one `GUILD_MEMBERS_CHUNK`.
 
 ## Flows
