@@ -1,7 +1,7 @@
 import { tryParse } from "../../Database";
 import { globalKnex } from "../../db";
 import type { Knex } from "knex";
-import { callEventInternal, EventContent } from "./event_eval";
+import { callEventInternal, EventContent, eventKind } from "./event_eval";
 import {
 	ErrorContext,
 	isExpectedDiscordError,
@@ -11,7 +11,7 @@ import { log } from "../../log";
 import * as metrics from "../../metrics";
 
 /*
-Timed events: autodeletes, reminders.
+Timed events: autodeletes, reminders, and framework features' timed events (ticket autoclose).
 
 - Due in less than MEMORY_THRESHOLD_MS: a setTimeout in the process that queued it. Lost on a
   restart (a few seconds of autodeletes, acceptable).
@@ -84,7 +84,7 @@ const memory_events = new Map<string, Map<NodeJS.Timeout, TimedEvent>>();
 
 function queueMemoryEvent(event: TimedEvent, from_now_ms: number): void {
 	const at = Date.now() + from_now_ms;
-	metrics.timedEventQueued("memory", event.content.kind);
+	metrics.timedEventQueued("memory", eventKind(event.content));
 	const timer = setTimeout(() => {
 		forgetMemoryEvent(event.search, timer);
 		metrics.timedEventStarted("memory", at);
@@ -194,7 +194,7 @@ export async function queueEvent(
 		search: event.search,
 	};
 	await ourk().insert(insert_data);
-	metrics.timedEventQueued("db", event.content.kind);
+	metrics.timedEventQueued("db", eventKind(event.content));
 	// the scheduler in this process wakes earlier if needed; one in another process sees
 	// the row on its next poll (at most POLL_MS later, and the event is MEMORY_THRESHOLD_MS away)
 	noteEventAt(time);
@@ -376,20 +376,20 @@ function eventErrorContext(event: TimedEvent): ErrorContext {
 			message_id: c.message_id,
 		};
 	if (c.kind === "send_pm") return { kind: c.kind, user_id: c.user_id };
-	return { kind: c.kind };
+	return { kind: eventKind(c) };
 }
 
 /** Run one event; never throws. True if it worked or failed in an expected way (target already gone). */
 async function runEvent(event: TimedEvent): Promise<boolean> {
 	try {
 		await callEventInternal(event);
-		metrics.timedEventFinished(event.content.kind, "ok");
+		metrics.timedEventFinished(eventKind(event.content), "ok");
 		return true;
 	} catch (e) {
 		// the target message/channel being gone already is expected, not an error
 		const expected = isExpectedDiscordError(e);
 		metrics.timedEventFinished(
-			event.content.kind,
+			eventKind(event.content),
 			expected ? "expected_error" : "error",
 		);
 		if (!expected)
