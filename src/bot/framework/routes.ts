@@ -24,8 +24,40 @@ export type Route<A> = RouteDef<A> & {
 	id(...parts: string[]): string;
 };
 
+/** Which element row an old custom_id presses, at which stage, with which message parts. */
+export type ElementPress = {
+	kind: string;
+	id: number;
+	stage: number;
+	parts: string[];
+};
+
+/**
+ * An old custom_id format whose buttons now press persistent elements (elements.ts): the
+ * button games' `GAME|…` ids, whose rows were copied into `elements` with the same ids.
+ * `parse` names the element kind, the row, the stage and the element message's parts; the
+ * press then goes the element's way (lock, stage check, `requires`, `update`) and the
+ * message is rendered again with the element's own custom_ids. Parts that don't parse are
+ * no longer active. A kind that isn't a registered element isn't the framework's: the
+ * old code that still has such kinds answers it.
+ */
+export type ElementRoute = {
+	prefix: string;
+	parse(parts: string[]): ElementPress | undefined;
+};
+
+export function elementRoute(def: ElementRoute): ElementRoute {
+	if (!/^\w+$/.test(def.prefix))
+		throw new Error("bad route prefix: " + def.prefix);
+	return { ...def };
+}
+
+export function isElementRoute(r: AnyRoute): r is ElementRoute {
+	return !("handle" in r);
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the registry holds routes of every argument type
-export type AnyRoute = Route<any>;
+export type AnyRoute = Route<any> | ElementRoute;
 
 export function route<A>(def: RouteDef<A>): Route<A> {
 	if (!/^\w+$/.test(def.prefix))

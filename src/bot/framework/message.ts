@@ -33,7 +33,7 @@ type Action<M> = [M] extends [never]
 export type Button<M> = {
 	type: "button";
 	label?: string;
-	/** a unicode emoji or a custom one as `<:name:id>` */
+	/** a unicode emoji, a custom one as `<:name:id>`, or a custom one's bare id */
 	emoji?: string;
 	disabled?: boolean;
 } & (
@@ -238,6 +238,8 @@ export function checkCustomId(id: string): string {
 }
 
 function wireEmoji(emoji: string): d.APIMessageComponentEmoji {
+	// Discord finds a custom emoji by its id alone (no unicode emoji is only digits)
+	if (/^\d+$/.test(emoji)) return { id: emoji };
 	const custom = /^<(a?):(\w+):(\d+)>$/.exec(emoji);
 	if (!custom) return { name: emoji };
 	return { id: custom[3], name: custom[2], animated: custom[1] === "a" };

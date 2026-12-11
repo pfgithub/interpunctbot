@@ -5,8 +5,10 @@
 // them a fake (testing.ts). The runtime is what the framework itself needs on top: the
 // real one is wired in runtime.ts.
 
+import type * as d from "discord-api-types/v10";
 import type { GuildState, Overwrite } from "../../transport/guilds";
 import type { ElementStore } from "./elements";
+import type { Collector, Collectors } from "./events";
 import type { Input } from "./input";
 import type { View } from "./view";
 import { schedule, type ScheduleOpts, type TimedEvent } from "./timers";
@@ -70,12 +72,44 @@ export interface DiscordFacade {
 	edit(channelId: string, messageId: string, view: View): Promise<void>;
 	/** `emoji`: a unicode emoji or a custom one as `name:id` */
 	react(channelId: string, messageId: string, emoji: string): Promise<void>;
+	/** takes away someone's reaction (`emoji` as for `react`) */
+	removeReaction(
+		channelId: string,
+		messageId: string,
+		emoji: string,
+		userId: string,
+	): Promise<void>;
+	/** "inter·punct is typing…" in the channel, for about ten seconds */
+	typing(channelId: string): Promise<void>;
 	createChannel(
 		guildId: string,
 		channel: NewChannel,
 	): Promise<{ id: string }>;
 	/** undefined if the channel doesn't exist (any more) */
 	fetchChannel(channelId: string): Promise<FetchedChannel | undefined>;
+}
+
+/** What a collector calls with each reaction or message; an error it throws is reported. */
+export type CollectOpts<T> = {
+	/** ends after this many ms (at most 15 minutes, the default) */
+	time?: number;
+	/** instead of `time`: ends once nothing has arrived for this many ms */
+	idle?: number;
+	on: (event: T) => void | Promise<void>;
+};
+
+/**
+ * Transient collectors (events.ts) on the ctx's channel: in memory in this process, which
+ * gets the guild's events, and lost on restart.
+ */
+export interface Collect {
+	/** the reactions added to one message (people's and bots') */
+	reactions(
+		messageId: string,
+		opts: CollectOpts<d.GatewayMessageReactionAddDispatchData>,
+	): Collector;
+	/** the messages sent in the channel (people's and bots') */
+	messages(opts: CollectOpts<d.GatewayMessageCreateDispatchData>): Collector;
 }
 
 export interface Ctx {
@@ -107,6 +141,7 @@ export interface Ctx {
 	): Promise<void>;
 	/** Docs pages, for answers that quote one (docsError) */
 	readonly docs: DocsLookup;
+	readonly collect: Collect;
 	now(): number;
 }
 
@@ -137,6 +172,8 @@ export interface Runtime {
 	/** bot_owner: the hosters (config `owners`) */
 	ownerIds: readonly string[];
 	usage: UsageCounter;
+	/** this process's transient collectors (src/collectors.ts) */
+	collectors: Collectors;
 	/** Queues a timed event (src/fancy/lib/TimedEventsAt2.ts); `data` is stored as JSON. */
 	schedule(
 		guildId: string,
@@ -174,6 +211,48 @@ export function makeCtx(
 		schedule: (event, payload, opts) =>
 			schedule(runtime, at.guildId, event, payload, opts),
 		docs: runtime.docs,
+		collect: collectFor(runtime, at.guildId, at.channelId),
 		now: () => runtime.now(),
+	};
+}
+
+/** ctx.collect over the runtime's collectors; callback errors go to reportError. */
+export function collectFor(
+	runtime: Pick<Runtime, "collectors" | "reportError">,
+	guildId: string | undefined,
+	channelId: string,
+): Collect {
+	const safely =
+		<T>(on: (event: T) => void | Promise<void>) =>
+		(event: T): void => {
+			const report = (e: unknown) =>
+				runtime.reportError(guildId ?? "0", "collect", e, {
+					channel_id: channelId,
+				});
+			try {
+				const result = on(event);
+				if (result) result.catch(report);
+			} catch (e) {
+				report(e);
+			}
+		};
+	return {
+		reactions: (messageId, o) =>
+			runtime.collectors.collect({
+				guildId,
+				channelId,
+				messageId,
+				time: o.time,
+				idle: o.idle,
+				onReaction: safely(o.on),
+			}),
+		messages: (o) =>
+			runtime.collectors.collect({
+				guildId,
+				channelId,
+				time: o.time,
+				idle: o.idle,
+				onMessage: safely(o.on),
+			}),
 	};
 }

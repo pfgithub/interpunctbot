@@ -10,7 +10,9 @@ import type {
 	NewChannel,
 	Surface,
 } from "./context";
+import { collectFor } from "./context";
 import type { ElementStore } from "./elements";
+import { Collectors } from "./events";
 import type { View } from "./view";
 
 /** A GuildState fed with a READY for `botId` and one GUILD_CREATE per payload. */
@@ -32,6 +34,12 @@ export function fakeGuildState(botId: string, guilds: unknown[]): GuildState {
 
 export type TestCtx = Ctx & {
 	sent: { channelId: string; msg: View }[];
+	/** the other Discord calls, in order: method name and arguments */
+	calls: [string, ...unknown[]][];
+	/** where ctx.collect collects: feed it reactionAdded / messageCreated */
+	collectors: Collectors;
+	/** what collector callbacks threw */
+	collectErrors: unknown[];
 	edited: { channelId: string; messageId: string; msg: View }[];
 	reactions: { channelId: string; messageId: string; emoji: string }[];
 	/** created channels get ids "c1", "c2", … */
@@ -68,10 +76,14 @@ export function testCtx(
 	const reactions: TestCtx["reactions"] = [];
 	const createdChannels: TestCtx["createdChannels"] = [];
 	const scheduled: TestCtx["scheduled"] = [];
+	const calls: TestCtx["calls"] = [];
+	const collectors = new Collectors();
+	const collectErrors: unknown[] = [];
 	const guildId = "guildId" in opts ? opts.guildId : "1";
+	const ctxChannel = opts.channelId ?? "2";
 	return {
 		surface: opts.surface ?? "slash",
-		channelId: opts.channelId ?? "2",
+		channelId: ctxChannel,
 		user: {
 			id: opts.userId ?? "3",
 			roles: opts.roles ?? [],
@@ -89,6 +101,12 @@ export function testCtx(
 			},
 			async react(channelId, messageId, emoji) {
 				reactions.push({ channelId, messageId, emoji });
+			},
+			async removeReaction(...args) {
+				calls.push(["removeReaction", ...args]);
+			},
+			async typing(...args) {
+				calls.push(["typing", ...args]);
 			},
 			async createChannel(inGuild, channel) {
 				createdChannels.push({ guildId: inGuild, channel });
@@ -110,8 +128,19 @@ export function testCtx(
 			scheduled.push({ kind: event.kind, payload, ...o });
 		},
 		docs: opts.docs ?? { page: () => undefined, toDiscord: (dg) => dg },
+		collect: collectFor(
+			{
+				collectors,
+				reportError: (_guild, _source, e) => collectErrors.push(e),
+			},
+			guildId ?? undefined,
+			ctxChannel,
+		),
 		now: () => opts.now ?? 0,
 		sent,
+		calls,
+		collectors,
+		collectErrors,
 		edited,
 		reactions,
 		createdChannels,

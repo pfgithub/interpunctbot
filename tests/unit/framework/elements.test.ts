@@ -227,3 +227,60 @@ describe("pressing", () => {
 		expect(Number(row.last_used)).toBe(99);
 	});
 });
+
+describe("creating", () => {
+	it("`first`: another first message whose buttons are the new element's", async () => {
+		const elements = await memoryElements();
+		const ctx = testCtx({ elements });
+		const r = await counter.create(
+			ctx,
+			{ count: 7 },
+			{
+				visibility: "private",
+				first: (s) => ({
+					text: undefined,
+					rows: [
+						[
+							button({
+								label: `open ${s.count}`,
+								on: { t: "add", n: 2 },
+							}),
+						],
+					],
+				}),
+			},
+		);
+		expect(r).toMatchObject({ kind: "reply", visibility: "private" });
+		const id = customIdOf(r);
+		expect(id).toMatch(/^E\|TESTCOUNT\|[0-9a-z]+\|0\|a,2$/);
+		const pressed = await pressElement(
+			counter,
+			parseCustomId(id)!,
+			[],
+			ctx,
+			{
+				ownerIds: [],
+			},
+		);
+		const rendered = pressed.responses[0];
+		if (rendered.kind !== "update") throw new Error(rendered.kind);
+		expect(rendered.message.rows![0][0]).toMatchObject({ label: "9" });
+	});
+
+	it("post: a plain message in the ctx's channel or another", async () => {
+		const elements = await memoryElements();
+		const ctx = testCtx({ elements, channelId: "77" });
+		expect(await counter.post(ctx, { count: 1 })).toEqual({ id: "1" });
+		await counter.post(ctx, { count: 2 }, "88");
+		expect(ctx.sent.map((s) => s.channelId)).toEqual(["77", "88"]);
+		const b = ctx.sent[0].msg.rows![0][0];
+		expect(b).toMatchObject({ label: "1" });
+		if (!("customId" in b)) throw new Error("no custom_id");
+		const at = parseCustomId(b.customId)!;
+		expect(at.stage).toBe(0);
+		expect(await elements.load(at.id)).toMatchObject({
+			kind: "TESTCOUNT",
+			state: { count: 1 },
+		});
+	});
+});

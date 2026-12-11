@@ -12,7 +12,7 @@
 import type { Knex } from "knex";
 import type { Ctx } from "./context";
 import { checkRequires, type Requires } from "./requires";
-import { UserError } from "./errors";
+import { UserError, type ErrorStyle } from "./errors";
 import { Modal, Text, resolveModalAction } from "./message";
 import { resolveViewActions, wireView, type View } from "./view";
 import type { Response, Visibility } from "./response";
@@ -35,6 +35,8 @@ export type ElementDef<S, M> = {
 	usageKey?: string;
 	/** checked on every press, against the presser */
 	requires?: Requires;
+	/** how its errors look (errors.ts); default "router" */
+	errorStyle?: ErrorStyle;
 	/** A message as custom_id parts (no `|` or `,` in them). */
 	encode(msg: M): string[];
 	/** The parts back, plus a modal's values; undefined if they make no sense. */
@@ -50,12 +52,20 @@ export type ElementDef<S, M> = {
 };
 
 export type Element<S, M> = ElementDef<S, M> & {
-	/** Stores a new element and answers with its first render. */
+	/**
+	 * Stores a new element and answers with its first render, or with `first`: another
+	 * message whose buttons are already the new element's (e.g. an offer to open it).
+	 */
 	create(
 		ctx: Ctx,
 		state: S,
-		opts?: { visibility?: Visibility },
+		opts?: { visibility?: Visibility; first?: (state: S) => View<M> },
 	): Promise<Response>;
+	/**
+	 * Stores a new element and posts its first render in a channel (default: the ctx's) as
+	 * a plain message, not as an answer; returns the message's id.
+	 */
+	post(ctx: Ctx, state: S, channelId?: string): Promise<{ id: string }>;
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the registry holds elements of every state type
@@ -70,11 +80,23 @@ export function element<S, M>(def: ElementDef<S, M>): Element<S, M> {
 		...def,
 		async create(ctx, state, opts = {}) {
 			const id = await ctx.elements.insert(def.kind, state, ctx.now());
+			const at = { id, stage: 0 };
 			return {
 				kind: "reply",
-				message: renderAt(el, { id, stage: 0, state }, ctx),
+				message: opts.first
+					? resolveViewActions(opts.first(state), (on) =>
+							customId(el, at, on),
+						)
+					: renderAt(el, { ...at, state }, ctx),
 				visibility: opts.visibility ?? "public",
 			};
+		},
+		async post(ctx, state, channelId = ctx.channelId) {
+			const id = await ctx.elements.insert(def.kind, state, ctx.now());
+			return await ctx.discord.send(
+				channelId,
+				renderAt(el, { id, stage: 0, state }, ctx),
+			);
 		},
 	};
 	return el;

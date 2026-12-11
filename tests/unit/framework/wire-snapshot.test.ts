@@ -25,6 +25,7 @@ import { fakeGuildState, testCtx } from "../../../src/bot/framework/testing";
 import type { Feature } from "../../../src/bot/framework/feature";
 import { frameworkTest } from "../../../src/bot/features/fwtest";
 import { guildPayload, memoryElements, role } from "./helpers";
+import { Collectors } from "../../../src/bot/framework/events";
 
 const rules: AutodeleteRule[] = [];
 vi.mock("../../../src/bot/features/autodelete/storage", () => ({
@@ -112,6 +113,7 @@ async function setup() {
 		reportError: () => {},
 		ownerIds: [],
 		usage: { invocation: () => {}, result: () => {} },
+		collectors: new Collectors(),
 		schedule: async () => {},
 		now: () => 0,
 	};

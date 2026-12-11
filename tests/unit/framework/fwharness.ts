@@ -9,6 +9,7 @@ import type { WireFile } from "../../../src/bot/framework/message";
 import { wireView, wireViewFiles } from "../../../src/bot/framework/view";
 import { fakeGuildState, testCtx } from "../../../src/bot/framework/testing";
 import { memoryElements } from "./helpers";
+import { Collectors } from "../../../src/bot/framework/events";
 
 export type Sent =
 	| { respond: d.APIInteractionResponse; files?: WireFile[] }
@@ -52,6 +53,7 @@ export async function fwHarness(features: Feature[]) {
 		reportError: (...args) => reports.push(args),
 		ownerIds: [],
 		usage: { invocation: () => {}, result: () => {} },
+		collectors: new Collectors(),
 		schedule: async () => {},
 		now: () => 0,
 	};
@@ -83,7 +85,7 @@ export async function fwHarness(features: Feature[]) {
 			"ip!",
 		);
 	};
-	return { fw, sent, reports, handle, text };
+	return { fw, sent, reports, handle, text, elements: ctx.elements };
 }
 
 export const base = {

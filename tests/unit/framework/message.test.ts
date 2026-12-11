@@ -114,3 +114,20 @@ describe("components", () => {
 		).toEqual(["#0#E|K|1|0|1", "#1#E|K|1|0|2"]);
 	});
 });
+
+describe("button emoji", () => {
+	it("unicode, <:name:id>, or a custom emoji's bare id", () => {
+		const emojis = ["👍", "<a:spin:456>", "476514294075490306"].map(
+			(emoji) =>
+				wireMessage(message("x", [[button({ emoji, customId: "X" })]]))
+					.components[0].components[0],
+		);
+		expect(emojis.map((b) => ("emoji" in b ? b.emoji : undefined))).toEqual(
+			[
+				{ name: "👍" },
+				{ id: "456", name: "spin", animated: true },
+				{ id: "476514294075490306" },
+			],
+		);
+	});
+});

@@ -58,6 +58,7 @@ export type { Requires } from "./requires";
 export { defer, fail, none, openModal, reply, update } from "./response";
 export type { Response } from "./response";
 export type { View } from "./view";
-export { route } from "./routes";
+export { elementRoute, route } from "./routes";
+export type { ElementPress } from "./routes";
 export { timedEvent } from "./timers";
 export type { BackgroundCtx } from "./timers";

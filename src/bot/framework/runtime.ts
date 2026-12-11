@@ -4,6 +4,7 @@
 
 import type * as d from "discord-api-types/v10";
 import { core, guildState } from "../../../bot";
+import { collectors } from "../../collectors";
 import Database from "../../Database";
 import { globalConfig } from "../../config";
 import { globalKnex } from "../../db";
@@ -54,6 +55,17 @@ const runtime: Runtime = {
 				messageId,
 				emoji,
 			);
+		},
+		async removeReaction(channelId, messageId, emoji, userId) {
+			await core.api.channels.deleteUserMessageReaction(
+				channelId,
+				messageId,
+				emoji,
+				userId,
+			);
+		},
+		async typing(channelId) {
+			await core.api.channels.showTyping(channelId);
 		},
 		async createChannel(guildId, c) {
 			const created = await core.api.guilds.createChannel(guildId, {
@@ -107,6 +119,7 @@ const runtime: Runtime = {
 	reportError,
 	ownerIds: globalConfig.owners,
 	usage: { invocation: countInvocation, result: countResult },
+	collectors,
 	schedule: (guildId, kind, data, opts) =>
 		queueEvent(
 			{
