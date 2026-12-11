@@ -163,12 +163,18 @@ describe("durations", () => {
 		});
 	});
 
-	it('KNOWN BUG: slash suggestions for "1h 2" drop the "1h"', () => {
+	it('slash suggestions for "1h 2" keep the "1h"', () => {
 		expect(durationFromSlash("1h 2")).toEqual({
 			ms: undefined,
-			suggestions: ["1h ", "2sec", "2min", "2hr"],
+			suggestions: ["1h ", "1h 2sec", "1h 2min", "1h 2hr"],
 			error: "missing unit",
 		});
+		expect(durationFromSlash("1h 2 parsecs").suggestions).toEqual([
+			"1h ",
+			"1h 2 sec",
+			"1h 2 min",
+			"1h 2 hr",
+		]);
 	});
 
 	it("slash: the whole value, with suggestions while typing", () => {

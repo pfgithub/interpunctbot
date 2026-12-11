@@ -430,6 +430,25 @@ describe("/autodelete", () => {
 		});
 	});
 
+	it("add: suggests durations while the time is typed", async () => {
+		const s = setup();
+		const ix = t.discord.autocomplete(s.general, s.owner, "autodelete", [
+			group("add", [
+				sub("prefix", [
+					str("prefix", "!!"),
+					{ type: 3, name: "time", value: "1h 2", focused: true },
+				]),
+			]),
+		]);
+		const r = await t.discord.waitForInteractionResponse(ix);
+		expect(r.data.choices.map((c: { value: string }) => c.value)).toEqual([
+			"1h ",
+			"1h 2sec",
+			"1h 2min",
+			"1h 2hr",
+		]);
+	});
+
 	describe("remove", () => {
 		it("a rule that isn't a number", async () => {
 			const s = setup();

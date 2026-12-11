@@ -113,7 +113,9 @@ export function durationFromSlash(value: string): {
 				...EXAMPLES.map((e) => typed + " " + e),
 			]);
 		const afterNum = rest.substring(num[0].length).trim();
-		const withNumber = start.substring(0, start.length - afterNum.length);
+		// everything typed up to this number: "1h 2" → "1h 2" + sec, min, hr
+		const withNumber =
+			typed + start.substring(0, start.length - afterNum.length);
 		const unitSuggestions = [
 			typed,
 			...["sec", "min", "hr"].map((u) => withNumber + u),
