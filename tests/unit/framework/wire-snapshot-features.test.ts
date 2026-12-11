@@ -12,6 +12,7 @@ import type { TextMessage } from "../../../src/bot/framework/text";
 import { fakeGuildState, testCtx } from "../../../src/bot/framework/testing";
 import type { Feature } from "../../../src/bot/framework/feature";
 import { guildPayload, memoryElements, role } from "./helpers";
+import { Collectors } from "../../../src/bot/framework/events";
 
 // the guild's row, in memory: what the three features read and write through Database
 const rows = new Map<string, Record<string, unknown>>();
@@ -126,6 +127,7 @@ async function setup() {
 		reportError: () => {},
 		ownerIds: [],
 		usage: { invocation: () => {}, result: () => {} },
+		collectors: new Collectors(),
 		schedule: async (...a) => {
 			log.push({ schedule: a });
 		},

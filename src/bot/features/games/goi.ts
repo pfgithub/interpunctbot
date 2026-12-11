@@ -1,0 +1,111 @@
+// A text version of Getting Over It with Bennett Foddy, for one player: each arrow has
+// random outcomes (goi.json), and the last five things that happened show on the board.
+
+import fs from "node:fs";
+import { element } from "../../framework";
+import { appPath } from "../../../paths";
+import { ownGet } from "../../../safekeys";
+import {
+	GAME_USAGE,
+	declarative,
+	err,
+	names,
+	type BoardButton,
+	type DeclarativeBoard,
+	type Game,
+} from "./lib";
+
+export type GOIState = {
+	player: string;
+	level: string;
+	start_time: number;
+	event_index: number;
+	events: string[];
+};
+
+/** What can happen on a move: a message, or one with a chance and a level to go to. */
+type Outcomes = (string | { msg: string; goto?: string; chance?: string })[];
+type Level = { text: string; left?: Outcomes; up?: Outcomes; right?: Outcomes };
+type GoiData = {
+	emojis: { [name: string]: string };
+	levels: { [name: string]: Level };
+	start: string;
+};
+
+const data = JSON.parse(
+	fs.readFileSync(appPath("src/bot/features/games/goi.json"), "utf-8"),
+) as GoiData;
+
+/** Picks an outcome by its chance (default 1) and adds it to the state. */
+function happen(state: GOIState, outcomes: Outcomes): void {
+	const weights = outcomes.map((o) =>
+		typeof o === "string" || o.chance === undefined ? 1 : +o.chance,
+	);
+	let pick = Math.random() * weights.reduce((a, b) => a + b, 0);
+	let index = weights.findIndex((w) => (pick -= w) < 0);
+	if (index === -1) index = outcomes.length - 1;
+	const outcome = outcomes[index];
+	const msg = typeof outcome === "string" ? outcome : outcome.msg;
+	state.events.push(`${state.event_index++} - ${msg}`);
+	if (state.events.length > 5) state.events.shift();
+	if (typeof outcome !== "string" && outcome.goto) state.level = outcome.goto;
+}
+
+const DIRECTIONS = [
+	["left", "←"],
+	["up", "↑"],
+	["right", "→"],
+] as const;
+
+function build(state: GOIState): DeclarativeBoard<GOIState> {
+	const level = ownGet(data.levels, state.level);
+	const scene = level
+		? level.text.replace(/{(.+?)}/g, (_, name: string) => {
+				const v = name.trim();
+				return (
+					ownGet(
+						data.emojis,
+						v === "player" ? "normalcharacter" : v,
+					) ?? "{err`" + v + "`}"
+				);
+			})
+		: `404! Level \`${state.level}\` not found!`;
+	return {
+		content:
+			"**Getting Over It with Bennett Foddy**\n" +
+			scene +
+			state.events.map((e) => `\n${e}`).join(""),
+		rows: [
+			DIRECTIONS.map(([dir, label]): BoardButton<GOIState> => ({
+				label,
+				style: "secondary",
+				disabled: level?.[dir] === undefined,
+				name: "GO_" + dir,
+				press(ctx) {
+					if (ctx.user.id !== state.player)
+						return err("This isn't your game - make your own.");
+					const outcomes = level?.[dir];
+					if (!outcomes)
+						return err("This level doesn't exist. Error.");
+					happen(state, outcomes);
+					return { state };
+				},
+			})),
+		],
+	};
+}
+
+export const goi: Game<GOIState> = element<GOIState, string>({
+	kind: "GOI",
+	usageKey: GAME_USAGE,
+	...names,
+	...declarative(build),
+});
+
+export const newGoi = (author: string, now: number): GOIState => ({
+	player: author,
+	level: data.start,
+	start_time: now,
+	event_index: 1,
+	events: [],
+});

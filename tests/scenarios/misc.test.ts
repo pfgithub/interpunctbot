@@ -291,12 +291,14 @@ describe("misc commands", () => {
 				  "data": {
 				    "allowed_mentions": {
 				      "parse": [],
+				      "roles": [],
+				      "users": [],
 				    },
 				    "components": [
 				      {
 				        "components": [
 				          {
-				            "custom_id": "dropdown",
+				            "custom_id": "#0#dropdown",
 				            "max_values": 3,
 				            "min_values": 1,
 				            "options": [

@@ -1,7 +1,8 @@
-// Button games other than tic tac toe (which lives in buttons-panels.test.ts):
-// connect4, checkers, ultimate / infinite tic tac toe, paper soccer, circle
-// game, calculator, battleship. All of them store their state in the `games`
-// table and redraw the message with an UPDATE_MESSAGE (type 7) response.
+// Button games other than tic tac toe (which lives in buttons-panels.test.ts) and
+// battleship (battleship.test.ts): connect4, checkers, ultimate / infinite tic tac toe,
+// paper soccer, circle game, calculator, and battleship's old setup-only boards. All of
+// them store their state in the `elements` table and redraw the message with an
+// UPDATE_MESSAGE (type 7) response.
 
 import { describe, expect, it } from "vitest";
 import { useBot, dbJson } from "../harness/bot";
@@ -106,10 +107,14 @@ describe("button games", () => {
 	}
 
 	async function lastGame(kind: string) {
-		const rows = await t.bot.query<{ data: string }>(
-			"select data from games order by id desc",
+		const [row] = await t.bot.query<{
+			stage: number | string;
+			state: string;
+		}>(
+			"select stage, state from elements where kind = ? order by id desc limit 1",
+			[kind],
 		);
-		return rows.map((r) => dbJson(r.data)).find((d) => d.kind === kind);
+		return { stage: Number(row.stage), state: dbJson(row.state) };
 	}
 
 	// ---------------------------------------------------------------- shared joining flow
@@ -777,8 +782,7 @@ describe("button games", () => {
 			await press("1");
 			expect(await press("2")).toBe("```\n12\n```");
 			expect(await press("+")).toBe("```\n12 + 0\n```");
-			// anyone can press the buttons
-			expect(await press("3", s.bob)).toBe("```\n12 + 3\n```");
+			expect(await press("3")).toBe("```\n12 + 3\n```");
 			expect(await press("=")).toBe("```\n+ 3 = 15\n```");
 			expect(await press("xʸ")).toMatchInlineSnapshot(`
 				"\`\`\`
@@ -801,6 +805,36 @@ describe("button games", () => {
 				\`\`\`"
 			`);
 			expect(await press("AC")).toBe("```\n0\n```");
+		});
+
+		it("only the player can press their calculator", async () => {
+			const s = setup();
+			const g = await command(s.general, s.alice, "ip!calculator");
+			const r = await click(g.msg, s.bob, byLabel(g.rows, "7"));
+			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(
+				`"<:error:<id>> This isn't your calculator - make your own."`,
+			);
+			expect(r.data.flags).toBe(EPHEMERAL);
+			// the player still can
+			const mine = await click(g.msg, s.alice, byLabel(g.rows, "7"));
+			expect(mine.data.content).toBe("```\n7\n```");
+		});
+
+		it("a calculator posted before the check (no player stored) still answers anyone", async () => {
+			const s = setup();
+			const g = await command(s.general, s.alice, "ip!calculator");
+			const id = parseInt(
+				/#E\|CALC\|(\w+)\|/.exec(
+					g.rows[0].components[0].custom_id!,
+				)![1],
+				36,
+			);
+			await t.bot.query("update elements set state = ? where id = ?", [
+				JSON.stringify({ current: "" }),
+				id,
+			]);
+			const r = await click(g.msg, s.bob, byLabel(g.rows, "7"));
+			expect(r.data.content).toBe("```\n7\n```");
 		});
 
 		it("= with nothing to calculate is disabled; clicking it anyway errors", async () => {
@@ -871,10 +905,56 @@ describe("button games", () => {
 
 	// ---------------------------------------------------------------- battleship
 
-	describe("battleship (board setup only; the game itself is unfinished)", () => {
+	describe("battleship boards from before the game was finished (board setup only)", () => {
+		/** A setup board as ip!battleship posted it then, drawn by a press on it. */
+		async function legacyBoard(s: ReturnType<typeof setup>) {
+			const board = () => ({
+				w: 10,
+				h: 10,
+				tiles: Array.from({ length: 10 }, () =>
+					Array.from({ length: 10 }, () => ({
+						ship: 0,
+						attacked: false,
+					})),
+				),
+			});
+			const state = JSON.stringify({
+				your_board: board(),
+				their_board: board(),
+				initiator: s.alice.id,
+				crosshair: {},
+				who: "your_board",
+				ships: [false, true, true, true, true, true],
+			});
+			await t.bot.query(
+				"insert into elements (kind, stage, state, last_used) values ('BTTL', 0, ?, ?)",
+				[state, Date.now()],
+			);
+			const [{ id }] = await t.bot.query<{ id: number | string }>(
+				"select max(id) as id from elements where kind = 'BTTL'",
+			);
+			const msg = t.discord.existingMessage(
+				s.general,
+				t.discord.botUser,
+				"",
+			);
+			// a button the board doesn't have: it draws itself again
+			const r = await click(
+				msg,
+				s.alice,
+				`#0#GAME|${Number(id).toString(36)}|BTTL|0|redraw`,
+			);
+			expect(r.type).toBe(7);
+			return {
+				msg,
+				content: r.data.content as string,
+				rows: r.data.components as Row[],
+			};
+		}
+
 		it("place the carrier", async () => {
 			const s = setup();
-			const g = await command(s.general, s.alice, "ip!battleship");
+			const g = await legacyBoard(s);
 			expect(layout(g.rows)).toMatchInlineSnapshot(`
 				[
 				  "Go to their board | Place Ship(off) | Ready(off)",
@@ -932,7 +1012,7 @@ describe("button games", () => {
 
 		it("other users can't touch your board", async () => {
 			const s = setup();
-			const g = await command(s.general, s.alice, "ip!battleship");
+			const g = await legacyBoard(s);
 			const r = await click(g.msg, s.bob, idFor(g.rows, "NUM,x,0"));
 			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(
 				`"<:error:<id>> This isn't your game"`,

@@ -1,0 +1,208 @@
+// Trivia: a multiple-choice question from opentdb.com; the channel answers with reactions
+// for 20 seconds, and the message then shows the correct answer and who got it, fastest
+// first.
+
+import type * as d from "discord-api-types/v10";
+import { PermissionFlagsBits as P } from "discord-api-types/v10";
+import {
+	answerFirst,
+	escapeLikeOldRouter as safe,
+	fail,
+	none,
+	raw,
+	reply,
+	Text,
+	type Ctx,
+	type Response,
+} from "../../framework";
+import { setEditInterval } from "../../../editInterval";
+import { andlist } from "../../../../messages";
+import { gameEnded, gameStarted } from "../../../metrics";
+
+type Question = {
+	category: string;
+	type: string;
+	difficulty: string;
+	question: string;
+	correct_answer: string;
+	incorrect_answers: string[];
+};
+
+const ANSWER_MS = 20_000;
+/** the "Time Left" edits stop after this, if the answers haven't closed by then */
+const EDIT_FOR_MS = 30_000;
+
+const LETTERS = "abcdefghijklmnopqrstuvwxyz";
+/** An answer's emoji: its first letter or digit, or *️⃣. */
+function firstCharacterEmoji(answer: string): string {
+	const c = answer.charAt(0).toLowerCase();
+	if (/^[0-9]$/.test(c)) return c + "️⃣";
+	const i = LETTERS.indexOf(c);
+	if (c && i !== -1) return String.fromCodePoint(0x1f1e6 + i);
+	return "*️⃣";
+}
+/** 🇦 🇧 🇨 …, when two answers start with the same character */
+const inOrder = (i: number) => String.fromCodePoint(0x1f1e6 + i);
+
+async function fetchQuestion(): Promise<Question | undefined> {
+	const res = (await (
+		await fetch("https://opentdb.com/api.php?amount=1&encode=url3986")
+	).json()) as { response_code: number; results?: Question[] };
+	const q = res.results?.[0];
+	// out of questions, or rate limited (code 5): not a bot error
+	if (res.response_code !== 0 || !q) return undefined;
+	// encode=url3986: every string is percent-encoded
+	const decode = decodeURIComponent;
+	return {
+		category: decode(q.category),
+		type: decode(q.type),
+		difficulty: decode(q.difficulty),
+		question: decode(q.question),
+		correct_answer: decode(q.correct_answer),
+		incorrect_answers: q.incorrect_answers.map(decode),
+	};
+}
+
+const emojiOf = (e: d.APIPartialEmoji) =>
+	e.id ? `${e.name}:${e.id}` : e.name!;
+
+export async function trivia(ctx: Ctx): Promise<Response> {
+	const perms = ctx.guild
+		? ctx.guilds.botPermissionsFor(ctx.channelId)
+		: undefined;
+	if (perms !== undefined && !(perms & P.AddReactions))
+		return fail(
+			raw(
+				"I need permission to `add reactions` here to play trivia\n> https://interpunct.info/help/fun/trivia",
+			),
+		);
+	if (perms !== undefined && !(perms & P.ManageMessages))
+		return fail(
+			raw(
+				"I need permission to `manage messages` here to remove people's reactions in trivia\n> https://interpunct.info/help/fun/trivia",
+			),
+		);
+	await ctx.discord.typing(ctx.channelId);
+	const question = await fetchQuestion();
+	if (!question)
+		return fail(
+			raw(
+				"Couldn't get a trivia question right now. Try again in a few seconds.",
+			),
+		);
+
+	const answers = [question.correct_answer, ...question.incorrect_answers]
+		.sort()
+		.map((name) => ({ name, emoji: firstCharacterEmoji(name) }));
+	if (new Set(answers.map((a) => a.emoji)).size !== answers.length)
+		answers.forEach((a, i) => (a.emoji = inOrder(i)));
+
+	// the game is played in the channel after the answer
+	const answer =
+		ctx.surface === "text" ? none : reply("✓", { visibility: "private" });
+	return answerFirst(answer, () => play(ctx, question, answers));
+}
+
+/** Posts the question, collects the answers for 20 seconds and shows the winners. */
+async function play(
+	ctx: Ctx,
+	question: Question,
+	answers: { name: string; emoji: string }[],
+): Promise<void> {
+	const header = `Trivia questions from <https://opentdb.com/>
+**Category**: ${safe(question.category)}
+**Difficulty**: ${safe(question.difficulty)}`;
+	const channel = ctx.channelId;
+	gameStarted("trivia");
+	const game = await ctx.discord.send(channel, {
+		text: raw(
+			header +
+				"\n> When the question appears, react with the correct answer before the time runs out.",
+		),
+	});
+
+	const picks = new Map<
+		string,
+		{ name: string; emoji: string; time: number }
+	>();
+	/** set once answering has closed */
+	let winners: string[] | undefined;
+	let start = ctx.now();
+	let edits: { end(): void } | undefined = undefined;
+	const show = () => {
+		const list = answers
+			.map(({ name, emoji }) => `> ${emoji} - ${safe(name)}`)
+			.join("\n");
+		const correct = answers.find(
+			(a) => a.name === question.correct_answer,
+		)!;
+		const footer = winners
+			? `**Correct Answer**: ${correct.emoji} - ${safe(correct.name)}
+**Winners**: ${andlist(winners.map((w) => `<@${w}>`))}`
+			: `**Time Left**: ${((start + ANSWER_MS - ctx.now()) / 1000).toFixed(0)}s`;
+		return ctx.discord.edit(channel, game.id, {
+			// the winners are pinged
+			text: new Text(
+				header +
+					`
+**Question**: ${safe(question.question)}
+**Answers**:
+${list}
+${footer}`,
+				{ users: winners ?? [], roles: [], everyone: false },
+			),
+		});
+	};
+
+	const botId = ctx.guilds.botUserId;
+	// answering closes ANSWER_MS after the question appears (below)
+	const answering = ctx.collect.reactions(game.id, {
+		async on(r) {
+			if (winners || r.user_id === botId || r.member?.user.bot) return;
+			const emoji = emojiOf(r.emoji);
+			const picked = answers.find((a) => a.emoji === r.emoji.name);
+			if (!picked) {
+				await ctx.discord.removeReaction(
+					channel,
+					game.id,
+					emoji,
+					r.user_id,
+				);
+				return;
+			}
+			const previous = picks.get(r.user_id);
+			picks.set(r.user_id, { name: picked.name, emoji, time: ctx.now() });
+			if (previous)
+				await ctx.discord.removeReaction(
+					channel,
+					game.id,
+					previous.emoji,
+					r.user_id,
+				);
+		},
+		async end() {
+			edits?.end();
+			winners = [...picks]
+				.filter(([, p]) => p.name === question.correct_answer)
+				.sort(([, a], [, b]) => a.time - b.time)
+				.map(([id]) => id);
+			gameEnded("trivia", winners.length ? "won" : "nobody");
+			await show();
+		},
+	});
+	try {
+		for (const a of answers)
+			await ctx.discord.react(channel, game.id, a.emoji);
+		start = ctx.now();
+		await show();
+	} finally {
+		// the time starts once the answers' reactions are there and the question shows
+		setTimeout(() => answering.end(), ANSWER_MS);
+	}
+	const interval = setEditInterval(async () => {
+		if (winners) return;
+		await show();
+		if (start + EDIT_FOR_MS - ctx.now() < 0) interval.end();
+	});
+	edits = interval;
+}

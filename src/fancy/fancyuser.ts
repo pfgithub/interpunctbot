@@ -1,22 +1,9 @@
-import { App, SlashCommandElement, SlashCommandGroup, u } from "./fancylib";
-
-// todo: this shouldn't register global state, instead it should go in app
-require("./user/persistent/rock_paper_scissors") as typeof import("./user/persistent/rock_paper_scissors");
+import { App, SlashCommandElement } from "./fancylib";
 
 export function app(): App {
 	return {
 		message_context_menu: [],
-		slash_commands: [
-			SlashCommandGroup({
-				label: u("play"),
-				description: u("Play a game"),
-				children: [
-					(
-						require("./user/commands/play/rock_paper_scissors") as typeof import("./user/commands/play/rock_paper_scissors")
-					).default(),
-				],
-			}),
-		],
+		slash_commands: [],
 		guildSlashCommands: async (
 			guild_id: string,
 		): Promise<SlashCommandElement[]> => [],

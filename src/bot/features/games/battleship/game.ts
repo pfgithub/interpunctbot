@@ -1,0 +1,535 @@
+// Battleship for two players, with hidden boards. The game is a public message in the
+// channel: who plays, whose turn it is and what the last shot hit, never where the ships
+// are. Each player sees their own board in a message only they see (Your board): they
+// place their ships there, then fire at the other player's board. A board press changes
+// the game's row and edits the public message.
+//
+// The private messages can't be edited by the bot later, so a board shows the game as it
+// was at its last press; ↻ (or any button) brings it up to date. If editing the public
+// message fails, a press on it redraws it first.
+
+import { element, type Ctx, type Row } from "../../../framework";
+import { log } from "../../../../log";
+import { gameEnded } from "../../../../metrics";
+import { boardRender, newBoard, type Board } from "../gamelib/gamelib";
+import {
+	GAME_USAGE,
+	RULES_EMOJI,
+	board,
+	btn,
+	err,
+	hidden,
+	names,
+	type Game,
+	type GameUpdate,
+} from "../lib";
+import {
+	FLEET,
+	SHIPS,
+	SIZE,
+	emptyGrid,
+	fire,
+	fits,
+	place,
+	placed,
+	shipsLeft,
+	square,
+	type Grid,
+} from "./rules";
+
+type Seat = 0 | 1;
+
+export type BattleshipGameState =
+	| { phase: "joining"; initiator: string }
+	| { phase: "canceled" }
+	| {
+			phase: "placing" | "playing" | "over";
+			players: [string, string];
+			grids: [Grid, Grid];
+			ready: [boolean, boolean];
+			/** whose turn it is to fire */
+			turn: Seat;
+			/** the last thing that happened, for everyone */
+			last?: string;
+			winner?: { seat: Seat; reason: string };
+			/** the public message, edited when a player acts on their board */
+			message?: { channel: string; id: string };
+	  };
+type Started = Extract<BattleshipGameState, { players: unknown }>;
+
+/** What a board shows of the game: your grid, and your shots at theirs. */
+type Seen = {
+	phase: Started["phase"];
+	mine: Grid;
+	/** only the squares you fired at: whether they hit */
+	theirs: Board<{ attacked: boolean; hit: boolean }>;
+	ready: [mine: boolean, theirs: boolean];
+	myTurn: boolean;
+	opponent: string;
+	last?: string;
+	won?: boolean;
+	reason?: string;
+};
+
+export type BattleshipBoardState = {
+	/** the game's row */
+	game: number;
+	seat: Seat;
+	view: "mine" | "theirs";
+	crosshair: { x?: number; y?: number };
+	/** choosing ship `ship` (0: none yet) and which way it goes from the crosshair */
+	placing?: { ship: number };
+	seen: Seen;
+};
+
+const other = (seat: Seat): Seat => (seat === 0 ? 1 : 0);
+
+function seen(game: Started, seat: Seat): Seen {
+	const theirs = game.grids[other(seat)];
+	return {
+		phase: game.phase,
+		mine: game.grids[seat],
+		theirs: newBoard(SIZE, SIZE, (x, y) => {
+			const t = theirs.tiles[y][x];
+			return { attacked: t.attacked, hit: t.attacked && t.ship !== 0 };
+		}),
+		ready: [game.ready[seat], game.ready[other(seat)]],
+		myTurn: game.phase === "playing" && game.turn === seat,
+		opponent: game.players[other(seat)],
+		last: game.last,
+		won: game.winner && game.winner.seat === seat,
+		reason: game.winner?.reason,
+	};
+}
+
+const RULES =
+	"Each player places five ships on their own board, which only they see, then presses Ready.\n" +
+	"Then you take turns firing at the other player's board: pick a letter and a number, then press Fire!\n" +
+	"Hit every square of a ship to sink it. Sink all five ships to win.";
+
+const rulesButton = () =>
+	btn("rules", "Rules", "secondary", { emoji: RULES_EMOJI });
+
+/** The public message: never where the ships are. */
+function renderGame(state: BattleshipGameState) {
+	if (state.phase === "joining")
+		return board(
+			"<@" + state.initiator + "> is starting a game of Battleship",
+			[
+				[
+					btn("join", "Join Game", "accept"),
+					btn("end", "Cancel", "deny"),
+					rulesButton(),
+				],
+			],
+		);
+	if (state.phase === "canceled") return board("Canceled game.", []);
+	const [a, b] = state.players;
+	const lines = ["**Battleship**"];
+	if (state.phase === "over") {
+		const w = state.winner!;
+		lines.push(
+			`<@${state.players[w.seat]}> won! (${w.reason}). Players: <@${a}>, <@${b}>`,
+		);
+	} else lines.push(`<@${a}> vs <@${b}>`);
+	if (state.last) lines.push(state.last);
+	if (state.phase === "placing") {
+		for (const seat of [0, 1] as const)
+			lines.push(
+				`<@${state.players[seat]}>: ${state.ready[seat] ? "ready" : "placing ships"}`,
+			);
+		lines.push(
+			"Press Your board to place your ships. Only you see your board.",
+		);
+	}
+	if (state.phase === "playing")
+		lines.push(
+			`Ships left: <@${a}> ${shipsLeft(state.grids[0])}, <@${b}> ${shipsLeft(state.grids[1])}`,
+			`It's <@${state.players[state.turn]}>'s turn: press Your board to fire.`,
+		);
+	return board(lines.join("\n"), [
+		[
+			btn("board", "Your board", "primary"),
+			rulesButton(),
+			...(state.phase === "over"
+				? []
+				: [btn("give_up", "Give Up", "deny")]),
+		],
+	]);
+}
+
+export const battleshipGame: Game<BattleshipGameState> = element<
+	BattleshipGameState,
+	string
+>({
+	kind: "BSG",
+	usageKey: GAME_USAGE,
+	...names,
+	// a board press changes this row and edits the public message, which can fail; a
+	// press on the message then redraws it, so its buttons work again
+	onStale: "rerender",
+	render: renderGame,
+	async update(state, name, ctx): Promise<GameUpdate<BattleshipGameState>> {
+		const by = ctx.user.id;
+		if (name === "rules") return hidden(RULES);
+		if (state.phase === "joining") {
+			if (name === "join") {
+				if (by === state.initiator)
+					return err(
+						"Wait for someone else to join: battleship is for two.",
+					);
+				return {
+					state: {
+						phase: "placing",
+						players: [state.initiator, by],
+						grids: [emptyGrid(), emptyGrid()],
+						ready: [false, false],
+						turn: 0,
+						message: ctx.message && {
+							channel: ctx.channelId,
+							id: ctx.message.id,
+						},
+					},
+				};
+			}
+			if (name === "end") {
+				if (by !== state.initiator)
+					return err("Only <@" + state.initiator + "> can cancel.");
+				return { state: { phase: "canceled" } };
+			}
+			return err("Error! Unsupported " + name);
+		}
+		if (state.phase === "canceled")
+			return err("This game was not started.");
+		const seat = state.players.indexOf(by);
+		if (seat === -1) return err("You're not in this game");
+		if (name === "board")
+			return {
+				response: await battleshipBoard.create(
+					ctx,
+					{
+						game: ctx.element!.id,
+						seat: seat as Seat,
+						view: state.phase === "playing" ? "theirs" : "mine",
+						crosshair: {},
+						seen: seen(state, seat as Seat),
+					},
+					{ visibility: "private" },
+				),
+			};
+		if (name === "give_up") {
+			if (state.phase === "over") return err("The game is over.");
+			return {
+				state: {
+					...state,
+					phase: "over",
+					winner: {
+						seat: other(seat as Seat),
+						reason: "Other player gave up",
+					},
+				},
+			};
+		}
+		return err("Error! Unsupported " + name);
+	},
+});
+
+export const newBattleshipGame = (author: string): BattleshipGameState => ({
+	phase: "joining",
+	initiator: author,
+});
+
+// ---------------------------------------------------------------- a player's board
+
+const DIRECTIONS = [
+	[-1, 0, "←"],
+	[0, 1, "↓"],
+	[0, -1, "↑"],
+	[1, 0, "→"],
+] as const;
+
+/** The grid with its letters and numbers, in the colours of the board setup. */
+function drawGrid(s: BattleshipBoardState): string {
+	const { crosshair } = s;
+	const placingShip = s.placing?.ship;
+	const grid = newBoard(SIZE + 1, SIZE + 1, (x, y) => ({
+		x: x - 1,
+		y: y - 1,
+	}));
+	return boardRender(grid, ({ x, y }) => {
+		if (x === -1 && y === -1) return "🟦";
+		const onX = x === crosshair.x;
+		const onY = y === crosshair.y;
+		if (y === -1)
+			return onX ? "🟦" : String.fromCodePoint(0x1f1e6 + x) + "​";
+		if (x === -1) return onY ? "🟦" : ((y + 1) % 10) + "️⃣";
+		if (s.view === "mine") {
+			const tile = s.seen.mine.tiles[y][x];
+			if (tile.attacked) return tile.ship ? "❎" : "🔄";
+			if (tile.ship && placingShip !== tile.ship)
+				return SHIPS[tile.ship].color;
+			if (s.placing) return onX && onY ? "🔳" : "🟦";
+			return onX !== onY ? "⬛" : "🟦";
+		}
+		const tile = s.seen.theirs.tiles[y][x];
+		if (tile.attacked) return tile.hit ? "🟥" : "🟦";
+		return onX !== onY ? "🟧" : "⬛";
+	});
+}
+
+function status(s: BattleshipBoardState): string {
+	const v = s.seen;
+	const opponent = `<@${v.opponent}>`;
+	if (v.phase === "over")
+		return v.won
+			? `You won! (${v.reason})`
+			: `${opponent} won. (${v.reason})`;
+	if (v.phase === "placing") {
+		if (v.ready[0])
+			return `Ready. Waiting for ${opponent} to place their ships.`;
+		const left = FLEET.filter((ship) => !placed(v.mine).has(ship));
+		return left.length
+			? "Place your ships: pick a letter and a number, then Place Ship. Left: " +
+					left.map((ship) => SHIPS[ship].name).join(", ")
+			: "Every ship is placed: press Ready.";
+	}
+	if (!v.myTurn) return `Waiting for ${opponent} to fire.`;
+	return s.view === "theirs"
+		? "Your turn: pick a letter and a number on their board, then Fire!"
+		: "Your turn: go to their board to fire.";
+}
+
+function renderBoard(s: BattleshipBoardState) {
+	const title = s.view === "mine" ? "**Your board**" : "**Their board**";
+	const content = [title, status(s), ...(s.seen.last ? [s.seen.last] : [])]
+		.join("\n")
+		.concat("\n", drawGrid(s));
+	const { crosshair } = s;
+	const aimed = crosshair.x !== undefined && crosshair.y !== undefined;
+	if (s.placing) {
+		const ship = s.placing.ship;
+		return board(content, [
+			[btn("back", "< Back", "secondary")],
+			FLEET.map((n) =>
+				btn(
+					"ship," + n,
+					SHIPS[n].color.repeat(SHIPS[n].length),
+					ship === n
+						? "accept"
+						: placed(s.seen.mine).has(n)
+							? "secondary"
+							: "primary",
+					{ disabled: ship === n },
+				),
+			),
+			DIRECTIONS.map(([dx, dy, label]) =>
+				btn(
+					"put," + dx + "," + dy,
+					label,
+					ship ? "primary" : "secondary",
+					{
+						disabled:
+							!ship ||
+							!aimed ||
+							!fits(
+								s.seen.mine,
+								crosshair.x!,
+								crosshair.y!,
+								[dx, dy],
+								ship,
+							),
+					},
+				),
+			),
+		]);
+	}
+	const v = s.seen;
+	const actions: Row<string> = [
+		btn(
+			"view",
+			"Go to " + (s.view === "mine" ? "their" : "your") + " board",
+			"secondary",
+		),
+	];
+	if (s.view === "mine" && v.phase === "placing" && !v.ready[0])
+		actions.push(
+			btn("ships", "Place Ship", "primary", { disabled: !aimed }),
+			btn("ready", "Ready", "accept", {
+				disabled: placed(v.mine).size !== FLEET.length,
+			}),
+		);
+	if (s.view === "theirs" && v.phase === "playing")
+		actions.push(
+			btn("fire", "Fire!", "deny", {
+				disabled:
+					!v.myTurn ||
+					!aimed ||
+					v.theirs.tiles[crosshair.y!][crosshair.x!].attacked,
+			}),
+		);
+	actions.push(btn("refresh", "↻", "secondary"));
+	const axis = (mode: "x" | "y", n: number) =>
+		btn(
+			"num," + mode + "," + n,
+			mode === "x" ? String.fromCharCode(0x41 + n) : String((n + 1) % 10),
+			crosshair[mode] === n ? "primary" : "secondary",
+		);
+	const five = (mode: "x" | "y", from: number) =>
+		[0, 1, 2, 3, 4].map((i) => axis(mode, from + i));
+	return board(content, [
+		actions,
+		five("x", 0),
+		five("x", 5),
+		five("y", 0),
+		five("y", 5),
+	]);
+}
+
+/** A change to the game, or an answer instead; undefined: the game doesn't change. */
+type Move = Started | { error: string } | undefined;
+
+/** What a press on board `s` does to `game` (a copy, free to change). */
+function move(game: Started, s: BattleshipBoardState, name: string): Move {
+	const seat = s.seat;
+	const mine = game.grids[seat];
+	const { x, y } = s.crosshair;
+	if (name.startsWith("put,")) {
+		if (game.phase !== "placing" || game.ready[seat] || !s.placing?.ship)
+			return { error: "You can't move your ships now." };
+		const [, dx, dy] = name.split(",").map(Number);
+		if (
+			x === undefined ||
+			y === undefined ||
+			!place(mine, x, y, [dx, dy], s.placing.ship)
+		)
+			return { error: "That ship doesn't fit there." };
+		return game;
+	}
+	if (name === "ready") {
+		if (game.phase !== "placing" || game.ready[seat]) return undefined;
+		if (placed(mine).size !== FLEET.length)
+			return { error: "Place all five ships first." };
+		game.ready[seat] = true;
+		if (game.ready[other(seat)]) {
+			game.phase = "playing";
+			game.turn = 0;
+			game.last = "Both players are ready.";
+		}
+		return game;
+	}
+	if (name === "fire") {
+		if (game.phase !== "playing") return { error: "You can't fire now." };
+		if (game.turn !== seat) return { error: "It's not your turn." };
+		if (x === undefined || y === undefined)
+			return { error: "Pick a letter and a number first." };
+		const target = game.grids[other(seat)];
+		if (target.tiles[y][x].attacked)
+			return { error: "You already fired there." };
+		const shot = fire(target, x, y);
+		const at = `<@${game.players[seat]}> fired at ${square(x, y)}: `;
+		if (shot.result === "miss") game.last = at + "miss.";
+		else if (shot.result === "hit") game.last = at + "hit!";
+		else if (shot.result === "sunk")
+			game.last = at + `hit and sank the ${SHIPS[shot.ship].name}!`;
+		else {
+			game.last =
+				at +
+				`hit and sank the ${SHIPS[shot.ship].name}, the last ship!`;
+			game.phase = "over";
+			game.winner = { seat, reason: "Sank every ship" };
+			return game;
+		}
+		game.turn = other(seat);
+		return game;
+	}
+	return undefined;
+}
+
+/** The board's own changes: the view, the crosshair, which ship is being placed. */
+function look(s: BattleshipBoardState, name: string): BattleshipBoardState {
+	if (name === "view")
+		return {
+			...s,
+			view: s.view === "mine" ? "theirs" : "mine",
+			crosshair: {},
+			placing: undefined,
+		};
+	if (name.startsWith("num,")) {
+		const [, mode, n] = name.split(",");
+		const axis = mode === "x" ? "x" : "y";
+		return {
+			...s,
+			crosshair: {
+				...s.crosshair,
+				[axis]: s.crosshair[axis] === +n ? undefined : +n,
+			},
+		};
+	}
+	if (name === "ships") return { ...s, placing: { ship: 0 } };
+	if (name.startsWith("ship,"))
+		return { ...s, placing: { ship: +name.split(",")[1] } };
+	if (name === "back") return { ...s, placing: undefined };
+	if (name.startsWith("put,"))
+		return { ...s, placing: undefined, crosshair: {} };
+	if (name === "fire") return { ...s, crosshair: {} };
+	return s;
+}
+
+/** Shows the game's new state on its public message. */
+async function editGameMessage(
+	ctx: Ctx,
+	row: { id: number; stage: number; state: Started },
+): Promise<void> {
+	const m = row.state.message;
+	if (!m) return;
+	await ctx.discord
+		.edit(m.channel, m.id, battleshipGame.viewAt(ctx, row))
+		// the public message may have been deleted; the boards still play
+		.catch((e) =>
+			log.warn("battleship: editing the game failed", { err: e }),
+		);
+}
+
+export const battleshipBoard: Game<BattleshipBoardState> = element<
+	BattleshipBoardState,
+	string
+>({
+	kind: "BSB",
+	usageKey: GAME_USAGE,
+	...names,
+	render: renderBoard,
+	async update(s, name, ctx): Promise<GameUpdate<BattleshipBoardState>> {
+		const row = await ctx.elements.load(s.game);
+		if (!row || row.kind !== battleshipGame.kind)
+			return err("This game no longer exists.");
+		const game = row.state as BattleshipGameState;
+		if (!("players" in game)) return err("This game no longer exists.");
+		if (ctx.user.id !== game.players[s.seat])
+			return err("This isn't your board.");
+		const changed = move(structuredClone(game), s, name);
+		if (changed && "error" in changed) return err(changed.error);
+		let now: Started = game;
+		if (changed) {
+			const ok = await ctx.elements.advance(
+				s.game,
+				row.stage,
+				changed,
+				ctx.now(),
+			);
+			if (!ok)
+				return err("The game changed while you pressed: try again.");
+			now = changed;
+			// a game that ends from a board (the last ship sunk); Give Up is counted with
+			// the game's own presses (metrics.ts)
+			if (changed.phase === "over" && game.phase !== "over")
+				gameEnded("battleship", "won", row.stage + 1);
+			await editGameMessage(ctx, {
+				id: s.game,
+				stage: row.stage + 1,
+				state: changed,
+			});
+		}
+		const next = look(s, name);
+		return { state: { ...next, seen: seen(now, s.seat) } };
+	},
+});

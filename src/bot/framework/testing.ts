@@ -15,7 +15,9 @@ import type {
 	Surface,
 	TextCommandMessage,
 } from "./context";
+import { collectFor } from "./context";
 import type { ElementStore } from "./elements";
+import { Collectors } from "./events";
 import type { Text } from "./markup";
 import type { View } from "./view";
 
@@ -38,6 +40,10 @@ export function fakeGuildState(botId: string, guilds: unknown[]): GuildState {
 
 export type TestCtx = Ctx & {
 	sent: { channelId: string; msg: View }[];
+	/** where ctx.collect collects: feed it reactionAdded / messageCreated */
+	collectors: Collectors;
+	/** what collector callbacks threw */
+	collectErrors: unknown[];
 	edited: { channelId: string; messageId: string; msg: View | Text }[];
 	reactions: { channelId: string; messageId: string; emoji: string }[];
 	/** channels where typing was shown */
@@ -114,6 +120,8 @@ export function testCtx(
 	const createdChannels: TestCtx["createdChannels"] = [];
 	const dms: TestCtx["dms"] = [];
 	const scheduled: TestCtx["scheduled"] = [];
+	const collectors = new Collectors();
+	const collectErrors: unknown[] = [];
 	const editedChannels: TestCtx["editedChannels"] = [];
 	const deletedChannels: TestCtx["deletedChannels"] = [];
 	const removedReactions: TestCtx["removedReactions"] = [];
@@ -121,9 +129,10 @@ export function testCtx(
 		throw new Error(`testCtx: ${what} isn't faked`);
 	};
 	const guildId = "guildId" in opts ? opts.guildId : "1";
+	const ctxChannel = opts.channelId ?? "2";
 	return {
 		surface: opts.surface ?? "slash",
-		channelId: opts.channelId ?? "2",
+		channelId: ctxChannel,
 		user: {
 			id: opts.userId ?? "3",
 			roles: opts.roles ?? [],
@@ -220,8 +229,18 @@ export function testCtx(
 			commandPath: () => undefined,
 			toDiscord: (dg) => dg,
 		},
+		collect: collectFor(
+			{
+				collectors,
+				reportError: (_guild, _source, e) => collectErrors.push(e),
+			},
+			guildId ?? undefined,
+			ctxChannel,
+		),
 		now: () => opts.now ?? 0,
 		sent,
+		collectors,
+		collectErrors,
 		edited,
 		reactions,
 		typing,

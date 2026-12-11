@@ -222,7 +222,8 @@ describe("security audit", () => {
 		const game = await t.discord.waitForBotMessage(s.general, {
 			after: start,
 		});
-		const gameId = /^#[^#]*#GAME\|([^|]+)\|/.exec(
+		// the game's id (base 36), from its first button: E|<kind>|<id>|<stage>|<name>
+		const gameId = /^#[^#]*#E\|\w+\|([^|]+)\|/.exec(
 			game.body.components[0].components[0].custom_id,
 		)![1];
 

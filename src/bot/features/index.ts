@@ -11,6 +11,7 @@ import { emoji } from "./emoji";
 import { fun } from "./fun";
 import { frameworkTest } from "./fwtest";
 import { discordFeaturesTest } from "./fwtest/discord";
+import { games } from "./games";
 import { msgtools } from "./msgtools";
 import { pinbottom } from "./pinbottom";
 import { help } from "./help";
@@ -34,6 +35,7 @@ export const features: Feature[] = [
 	tickets,
 	customCommands,
 	fun,
+	games,
 	// /msgs is welcome's, pinbottom's and msgtools' commands, in this order
 	welcome,
 	// message hooks run in this order: tickets (transcripts), then pinbottom; reaction

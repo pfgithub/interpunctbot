@@ -4,6 +4,7 @@
 
 import type * as d from "discord-api-types/v10";
 import { core, guildState } from "../../../bot";
+import { collectors } from "../../collectors";
 import Database from "../../Database";
 import { globalConfig } from "../../config";
 import { globalKnex } from "../../db";
@@ -259,6 +260,7 @@ const runtime: Runtime = {
 	reportError,
 	ownerIds: globalConfig.owners,
 	usage: { invocation: countInvocation, result: countResult },
+	collectors,
 	schedule: (guildId, kind, data, opts) =>
 		queueEvent(
 			{

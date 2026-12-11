@@ -155,7 +155,9 @@ export async function runTextCommand(
 				args[name] = parsed.value;
 				rest = parsed.rest;
 			}
-			return rest.trim() ? { error: undefined } : { args };
+			return rest.trim() && !cmd.textIgnoresRest
+				? { error: undefined }
+				: { args };
 		});
 		switch (outcome.kind) {
 			case "denied":
@@ -318,6 +320,9 @@ class TextReplies {
 				return await this.send(r.response);
 			case "none":
 				return; // the command's effects were its answer
+			case "answerFirst":
+				await this.send(r.answer);
+				return await r.rest();
 			case "update":
 			case "modal":
 				throw new Error(`a text command can't answer with "${r.kind}"`);

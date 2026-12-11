@@ -154,6 +154,38 @@ describe("reaction games", () => {
 			`);
 		});
 
+		it("the 20 seconds start once the answer reactions are there", async () => {
+			const s = setup();
+			stubQuestion();
+			// each of the four reactions takes 0.6 s: longer than the 2 s window together
+			t.discord.slowRoutes.set(
+				"PUT /channels/:channel_id/messages/:message_id/reactions/:emoji/@me",
+				600,
+			);
+			const start = t.discord.mark();
+			t.discord.userSends(s.general, s.alice, "ip!trivia");
+			await t.discord.waitForBotMessage(s.general, { after: start });
+			const game = t.discord.botMessagesIn(s.general).at(-1)!;
+			// the first edit, once the reactions are there, shows the question
+			const firstEdit = await t.discord.waitForCall(
+				(c) => c.route === PATCH_MSG && c.params.message_id === game.id,
+				{ after: start, timeout: 5_000 },
+			);
+			// alice answers right away, and is right
+			t.discord.userReacts(game, s.alice, "🇨");
+			const final = await t.discord.waitForCall(
+				(c) =>
+					c.route === PATCH_MSG &&
+					c.params.message_id === game.id &&
+					/Winners/.test(c.body.content),
+				{ after: start, timeout: 5_000 },
+			);
+			expect(firstEdit.body.content).toMatch(/\*\*Time Left\*\*: 20s$/);
+			expect(t.discord.redact(final.body.content)).toMatch(
+				/\*\*Winners\*\*: <@<user:alice>>$/,
+			);
+		});
+
 		it("answers are decoded, then sorted", async () => {
 			const s = setup();
 			stubQuestion({

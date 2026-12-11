@@ -16,6 +16,7 @@ import type { Runtime } from "../../../src/bot/framework/context";
 import { Framework } from "../../../src/bot/framework/framework";
 import { fakeGuildState, testCtx } from "../../../src/bot/framework/testing";
 import { memoryElements } from "./helpers";
+import { Collectors } from "../../../src/bot/framework/events";
 
 const docs = { usage: "t", description: "T", examples: [] };
 const feature = {
@@ -118,6 +119,7 @@ async function setup() {
 			result: (kind, name, result) =>
 				counted.push(`${kind}|${name}|${result}`),
 		},
+		collectors: new Collectors(),
 		schedule: async () => {},
 		isScheduled: async () => false,
 		now: () => 0,

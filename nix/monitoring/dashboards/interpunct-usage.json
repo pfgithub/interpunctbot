@@ -1218,7 +1218,7 @@
 			"id": 24,
 			"type": "timeseries",
 			"title": "Games",
-			"description": "Board counts from the games table; button presses per component handler. Started/finished per game type needs a hook in the game code (left for the button-game port).",
+			"description": "Game boards used (the elements table's last_used, all persistent components) and purged after 90 days unused; button presses per component handler (game presses count as GAME).",
 			"datasource": {
 				"type": "prometheus",
 				"uid": "prometheus"
@@ -1394,6 +1394,125 @@
 			"interval": "1d"
 		},
 		{
+			"id": 57,
+			"type": "timeseries",
+			"title": "Games started, ended and abandoned per day",
+			"description": "Per game (src/bot/features/games): started; ended, by how (won, tie, gave up, canceled before anyone joined, nobody won); abandoned: never ended and deleted after 90 days without a press. Started minus ended is the games still going or left unfinished.",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 0,
+				"y": 78
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 10,
+						"stacking": {
+							"mode": "none"
+						}
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "sum by (game) (increase(interpunct_games_started_total[1d]))",
+					"legendFormat": "started: {{game}}"
+				},
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "B",
+					"expr": "sum by (game, how) (increase(interpunct_games_ended_total[1d]))",
+					"legendFormat": "ended ({{how}}): {{game}}"
+				},
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "C",
+					"expr": "sum by (game) (increase(interpunct_games_abandoned_total[1d]))",
+					"legendFormat": "abandoned: {{game}}"
+				}
+			],
+			"interval": "1d"
+		},
+		{
+			"id": 58,
+			"type": "timeseries",
+			"title": "Game length: median moves",
+			"description": "The median number of presses that changed the board, over the button games that ended in the last 7 days, per game.",
+			"datasource": {
+				"type": "prometheus",
+				"uid": "prometheus"
+			},
+			"gridPos": {
+				"h": 8,
+				"w": 12,
+				"x": 12,
+				"y": 78
+			},
+			"fieldConfig": {
+				"defaults": {
+					"unit": "short",
+					"custom": {
+						"lineWidth": 1,
+						"fillOpacity": 10,
+						"stacking": {
+							"mode": "none"
+						}
+					}
+				},
+				"overrides": []
+			},
+			"options": {
+				"legend": {
+					"displayMode": "list",
+					"placement": "bottom"
+				},
+				"tooltip": {
+					"mode": "multi",
+					"sort": "desc"
+				}
+			},
+			"targets": [
+				{
+					"datasource": {
+						"type": "prometheus",
+						"uid": "prometheus"
+					},
+					"refId": "A",
+					"expr": "histogram_quantile(0.5, sum by (game, le) (increase(interpunct_game_moves_bucket[7d])))",
+					"legendFormat": "{{game}}"
+				}
+			]
+		},
+		{
 			"id": 27,
 			"type": "row",
 			"title": "Interactions and Discord REST",
@@ -1402,7 +1521,7 @@
 				"h": 1,
 				"w": 24,
 				"x": 0,
-				"y": 78
+				"y": 86
 			},
 			"panels": []
 		},
@@ -1419,7 +1538,7 @@
 				"h": 8,
 				"w": 12,
 				"x": 0,
-				"y": 79
+				"y": 87
 			},
 			"fieldConfig": {
 				"defaults": {
@@ -1487,7 +1606,7 @@
 				"h": 8,
 				"w": 12,
 				"x": 12,
-				"y": 79
+				"y": 87
 			},
 			"fieldConfig": {
 				"defaults": {
@@ -1537,7 +1656,7 @@
 				"h": 8,
 				"w": 12,
 				"x": 0,
-				"y": 87
+				"y": 95
 			},
 			"fieldConfig": {
 				"defaults": {
@@ -1587,7 +1706,7 @@
 				"h": 8,
 				"w": 12,
 				"x": 12,
-				"y": 87
+				"y": 95
 			},
 			"fieldConfig": {
 				"defaults": {
@@ -1637,7 +1756,7 @@
 				"h": 8,
 				"w": 12,
 				"x": 0,
-				"y": 95
+				"y": 103
 			},
 			"fieldConfig": {
 				"defaults": {
@@ -1687,7 +1806,7 @@
 				"h": 8,
 				"w": 12,
 				"x": 12,
-				"y": 95
+				"y": 103
 			},
 			"fieldConfig": {
 				"defaults": {
@@ -1746,7 +1865,7 @@
 				"h": 8,
 				"w": 12,
 				"x": 0,
-				"y": 103
+				"y": 111
 			},
 			"fieldConfig": {
 				"defaults": {
@@ -1807,7 +1926,7 @@
 				"h": 8,
 				"w": 12,
 				"x": 12,
-				"y": 103
+				"y": 111
 			},
 			"fieldConfig": {
 				"defaults": {
@@ -1856,7 +1975,7 @@
 				"h": 1,
 				"w": 24,
 				"x": 0,
-				"y": 111
+				"y": 119
 			},
 			"panels": []
 		},
@@ -1873,7 +1992,7 @@
 				"h": 4,
 				"w": 6,
 				"x": 0,
-				"y": 112
+				"y": 120
 			},
 			"fieldConfig": {
 				"defaults": {
@@ -1923,7 +2042,7 @@
 				"h": 4,
 				"w": 6,
 				"x": 6,
-				"y": 112
+				"y": 120
 			},
 			"fieldConfig": {
 				"defaults": {
@@ -1979,7 +2098,7 @@
 				"h": 4,
 				"w": 6,
 				"x": 12,
-				"y": 112
+				"y": 120
 			},
 			"fieldConfig": {
 				"defaults": {
@@ -2031,7 +2150,7 @@
 				"h": 4,
 				"w": 6,
 				"x": 18,
-				"y": 112
+				"y": 120
 			},
 			"fieldConfig": {
 				"defaults": {
@@ -2083,7 +2202,7 @@
 				"h": 8,
 				"w": 12,
 				"x": 0,
-				"y": 116
+				"y": 124
 			},
 			"fieldConfig": {
 				"defaults": {
@@ -2142,7 +2261,7 @@
 				"h": 8,
 				"w": 12,
 				"x": 12,
-				"y": 116
+				"y": 124
 			},
 			"fieldConfig": {
 				"defaults": {
@@ -2190,7 +2309,7 @@
 				"h": 1,
 				"w": 24,
 				"x": 0,
-				"y": 124
+				"y": 132
 			},
 			"panels": []
 		},
@@ -2207,7 +2326,7 @@
 				"h": 8,
 				"w": 12,
 				"x": 0,
-				"y": 125
+				"y": 133
 			},
 			"fieldConfig": {
 				"defaults": {
@@ -2257,7 +2376,7 @@
 				"h": 8,
 				"w": 12,
 				"x": 12,
-				"y": 125
+				"y": 133
 			},
 			"fieldConfig": {
 				"defaults": {
@@ -2316,7 +2435,7 @@
 				"h": 8,
 				"w": 12,
 				"x": 0,
-				"y": 133
+				"y": 141
 			},
 			"fieldConfig": {
 				"defaults": {
@@ -2368,7 +2487,7 @@
 				"h": 8,
 				"w": 12,
 				"x": 12,
-				"y": 133
+				"y": 141
 			},
 			"fieldConfig": {
 				"defaults": {
@@ -2416,7 +2535,7 @@
 				"h": 1,
 				"w": 24,
 				"x": 0,
-				"y": 141
+				"y": 149
 			},
 			"panels": []
 		},
@@ -2433,7 +2552,7 @@
 				"h": 8,
 				"w": 12,
 				"x": 0,
-				"y": 142
+				"y": 150
 			},
 			"fieldConfig": {
 				"defaults": {
@@ -2483,7 +2602,7 @@
 				"h": 8,
 				"w": 12,
 				"x": 12,
-				"y": 142
+				"y": 150
 			},
 			"fieldConfig": {
 				"defaults": {
@@ -2535,7 +2654,7 @@
 				"h": 8,
 				"w": 12,
 				"x": 0,
-				"y": 150
+				"y": 158
 			},
 			"fieldConfig": {
 				"defaults": {
@@ -2593,7 +2712,7 @@
 				"h": 1,
 				"w": 24,
 				"x": 0,
-				"y": 158
+				"y": 166
 			},
 			"panels": []
 		},
@@ -2610,7 +2729,7 @@
 				"h": 8,
 				"w": 12,
 				"x": 0,
-				"y": 159
+				"y": 167
 			},
 			"fieldConfig": {
 				"defaults": {
@@ -2660,7 +2779,7 @@
 				"h": 8,
 				"w": 12,
 				"x": 12,
-				"y": 159
+				"y": 167
 			},
 			"fieldConfig": {
 				"defaults": {
@@ -2710,7 +2829,7 @@
 				"h": 8,
 				"w": 12,
 				"x": 0,
-				"y": 167
+				"y": 175
 			},
 			"fieldConfig": {
 				"defaults": {
@@ -2760,7 +2879,7 @@
 				"h": 8,
 				"w": 12,
 				"x": 12,
-				"y": 167
+				"y": 175
 			},
 			"fieldConfig": {
 				"defaults": {

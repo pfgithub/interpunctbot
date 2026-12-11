@@ -210,7 +210,7 @@ describe("pressing", () => {
 		});
 	});
 
-	it("every press keeps the row alive (last_used)", async () => {
+	it("every press keeps the row alive (last_used), a stale one too", async () => {
 		const { knex, elements } = await memoryDb();
 		const ctx = testCtx({ elements, now: 99 });
 		const created = await counter.create(testCtx({ elements, now: 5 }), {
@@ -221,9 +221,125 @@ describe("pressing", () => {
 		await pressElement(counter, parseCustomId(say)!, ["x"], ctx, {
 			ownerIds: [],
 		});
-		const row: { last_used: number } = await knex("elements")
-			.where({ id })
-			.first();
-		expect(Number(row.last_used)).toBe(99);
+		const lastUsed = async () => {
+			const row: { last_used: number } = await knex("elements")
+				.where({ id })
+				.first();
+			return Number(row.last_used);
+		};
+		expect(await lastUsed()).toBe(99);
+		// a press on an older render, which is no longer active, too
+		const stale = `E|TESTCOUNT|${id.toString(36)}|7|a,1`;
+		await pressElement(
+			counter,
+			parseCustomId(stale)!,
+			[],
+			testCtx({ elements, now: 150 }),
+			{ ownerIds: [] },
+		);
+		expect(await lastUsed()).toBe(150);
+	});
+});
+
+describe("creating", () => {
+	it("`first`: another first message whose buttons are the new element's", async () => {
+		const elements = await memoryElements();
+		const ctx = testCtx({ elements });
+		const r = await counter.create(
+			ctx,
+			{ count: 7 },
+			{
+				visibility: "private",
+				first: (s) => ({
+					text: undefined,
+					rows: [
+						[
+							button({
+								label: `open ${s.count}`,
+								on: { t: "add", n: 2 },
+							}),
+						],
+					],
+				}),
+			},
+		);
+		expect(r).toMatchObject({ kind: "reply", visibility: "private" });
+		const id = customIdOf(r);
+		expect(id).toMatch(/^E\|TESTCOUNT\|[0-9a-z]+\|0\|a,2$/);
+		const pressed = await pressElement(
+			counter,
+			parseCustomId(id)!,
+			[],
+			ctx,
+			{
+				ownerIds: [],
+			},
+		);
+		const rendered = pressed.responses[0];
+		if (rendered.kind !== "update") throw new Error(rendered.kind);
+		expect(rendered.message.rows![0][0]).toMatchObject({ label: "9" });
+	});
+
+	it("post: a plain message in the ctx's channel or another", async () => {
+		const elements = await memoryElements();
+		const ctx = testCtx({ elements, channelId: "77" });
+		expect(await counter.post(ctx, { count: 1 })).toEqual({ id: "1" });
+		await counter.post(ctx, { count: 2 }, "88");
+		expect(ctx.sent.map((s) => s.channelId)).toEqual(["77", "88"]);
+		const b = ctx.sent[0].msg.rows![0][0];
+		expect(b).toMatchObject({ label: "1" });
+		if (!("customId" in b)) throw new Error("no custom_id");
+		const at = parseCustomId(b.customId)!;
+		expect(at.stage).toBe(0);
+		expect(await elements.load(at.id)).toMatchObject({
+			kind: "TESTCOUNT",
+			state: { count: 1 },
+		});
+	});
+});
+
+describe("an element changed from elsewhere", () => {
+	it("viewAt renders a stored row with its custom_ids, at its stage", async () => {
+		const elements = await memoryElements();
+		const ctx = testCtx({ elements });
+		const id = await elements.insert("TESTCOUNT", { count: 1 }, 0);
+		expect(await elements.advance(id, 0, { count: 5 }, 0)).toBe(true);
+		const view = counter.viewAt(ctx, { id, stage: 1, state: { count: 5 } });
+		const b = view.rows![0][0];
+		expect(b).toMatchObject({ label: "5" });
+		if (!("customId" in b)) throw new Error("no custom_id");
+		expect(parseCustomId(b.customId)).toMatchObject({ id, stage: 1 });
+	});
+
+	it('onStale "rerender": a press on an older render shows the current state', async () => {
+		const elements = await memoryElements();
+		const ctx = testCtx({ elements, now: 1000 });
+		const rerendering = { ...counter, onStale: "rerender" as const };
+		const id = await elements.insert("TESTCOUNT", { count: 1 }, 0);
+		// changed from elsewhere; the message still shows stage 0
+		expect(await elements.advance(id, 0, { count: 5 }, 0)).toBe(true);
+		const press = (stage: number, inputs: string[] = []) =>
+			pressElement(
+				rerendering,
+				{ id, stage, parts: ["a", "1"] },
+				inputs,
+				ctx,
+				{ ownerIds: [] },
+			);
+		const { responses } = await press(0);
+		expect(responses).toHaveLength(1);
+		const r = responses[0];
+		if (r.kind !== "update") throw new Error(r.kind);
+		expect(r.message.rows![0][0]).toMatchObject({ label: "5" });
+		expect(parseCustomId(customIdOf(r))).toMatchObject({ id, stage: 1 });
+		// nothing changed: the press only redrew the message
+		expect((await elements.load(id))!.stage).toBe(1);
+		// its buttons work again
+		const next = await press(1);
+		expect(next.responses[0]).toMatchObject({ kind: "update" });
+		// a submit with inputs (a select, a modal) is still refused
+		expect(errorOf((await press(0, ["x"])).responses[0])).toBe(
+			"This button is no longer active.",
+		);
 	});
 });

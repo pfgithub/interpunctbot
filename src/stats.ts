@@ -36,6 +36,7 @@ const USAGE_METRICS = [
 const TABLES = [
 	"guilds",
 	"games",
+	"elements",
 	"timed_events_at2",
 	"error_reports",
 	"errors",
@@ -77,7 +78,7 @@ const dbBytes = new Gauge(
 );
 const gamesActive = new Gauge(
 	"interpunct_games_active",
-	"Game boards used in the last `1d` / `7d` (the games table's last_used).",
+	"Game boards and other persistent components used in the last `1d` / `7d` (the elements table's last_used).",
 	["window"],
 );
 const errorFingerprints = new Gauge(
@@ -306,7 +307,7 @@ async function collect(now: number): Promise<StatRow[]> {
 		["7d", 7 * 86_400_000],
 	] as const) {
 		const n = await count(
-			knex("games")
+			knex("elements")
 				.where("last_used", ">=", now - ms)
 				.count({ n: "*" }),
 		);

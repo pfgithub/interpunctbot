@@ -57,6 +57,12 @@ export type Response =
 	| { kind: "none" }
 	| { kind: "error"; error: UserError }
 	/**
+	 * send `answer` now, then do `rest` (work the user shouldn't wait for, like a game
+	 * played in the channel after /play is answered); an error in `rest` is answered and
+	 * reported as one in the handler would be
+	 */
+	| { kind: "answerFirst"; answer: Response; rest: () => Promise<void> }
+	/**
 	 * warnings, each its own message with the warning marker, then the answer (Info.warn
 	 * before Info.success); on interactions the answer is a followup
 	 */
@@ -102,6 +108,13 @@ export function defer(
 }
 
 export const none: Response = { kind: "none" };
+
+export function answerFirst(
+	answer: Response,
+	rest: () => Promise<void>,
+): Response {
+	return { kind: "answerFirst", answer, rest };
+}
 
 /** `response`, after a message for each warning; without warnings, `response` itself. */
 export function withWarnings(

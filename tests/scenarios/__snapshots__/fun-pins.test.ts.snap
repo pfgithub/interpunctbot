@@ -355,7 +355,7 @@ Fun commands and games are on by default. To turn them off for the whole server\
 - \`ip!members [role]\` — Count the members of this server, or the members who have a role.
 - \`ip!userinfo <user>\` — Show when someone joined Discord and when they joined this server.
 - \`ip!time\` — Show the current date and time, in each reader\\'s own time zone.
-- \`ip!calculator\` — calculator
+- \`ip!calculator\` — Post a calculator you use with buttons. It does + − × ÷ and powers \\(xʸ\\); ± changes the sign, ⌫ deletes a digit and AC clears. Only you can press its buttons.
 - \`ip!stats\` — Show how many servers inter·punct is in, how long it has been running and how fast it answered.
 
 == **Messages** ==
@@ -367,10 +367,10 @@ Right-click \\(or tap and hold\\) a message, then Apps → interpunct, for a men
 == **Just for fun** ==
 - \`ip!ping\` — Check that inter·punct is answering; it replies with Pong.
 - \`ip!needle\` — Find the one needle hidden among the spoiler-tagged haystacks.
-- \`ip!bubblewrap\` — Post a sheet of bubble wrap to pop by opening spoilers.
-- \`ip!minesweeper [options]\` — Post a minesweeper board made of spoiler tags.
-- \`ip!inspirobot\` — Post a random inspirational poster from inspirobot.me.",
-    "- \`ip!award <user> <award>\` — Give someone a certificate-style award with your own text.
+- \`ip!bubblewrap\` — Post a sheet of bubble wrap to pop by opening spoilers.",
+    "- \`ip!minesweeper [options]\` — Post a minesweeper board made of spoiler tags.
+- \`ip!inspirobot\` — Post a random inspirational poster from inspirobot.me.
+- \`ip!award <user> <award>\` — Give someone a certificate-style award with your own text.
 - \`ip!color <hex code>\` — Show a square of a color from its hex code.
 - \`ip!tiny <text>\` — Rewrite your text in tiny superscript letters.
 - \`ip!small <text>\` — Rewrite your text in small capital letters.

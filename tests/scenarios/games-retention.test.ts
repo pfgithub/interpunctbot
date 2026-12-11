@@ -1,15 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 
-// Game boards (`games`) and the framework's persistent components (`elements`) aren't tied
-// to a server: a row untouched for 90 days is deleted (src/retention.ts, at startup on
-// shard 0 and then daily). Every interaction refreshes `last_used`; a button on a purged
-// game says it no longer exists.
+// Game boards and the framework's other persistent components (`elements`) aren't tied to a
+// server: a row untouched for 90 days is deleted (src/retention.ts, at startup on shard 0
+// and then daily). Every interaction refreshes `last_used`; a button on a purged game says
+// it no longer exists. The `games` table, which the games were copied out of, is purged
+// the same way until it is dropped.
 const DAY = 24 * 60 * 60 * 1000;
 const OLD = 900001; // untouched for 91 days: purged at startup
 const RECENT = 900002; // untouched for 89 days: kept
 const gameId = (n: number) => n.toString(36).padStart(7, "0");
-// a stale stage: an existing game answers "no longer active" without needing a real board
+// the stored row is of another kind: an existing game answers "no longer active" without
+// needing a real board
 const staleButton = (n: number) => `#0#GAME|${gameId(n)}|TTT|0|x`;
 
 describe("games retention", () => {
@@ -45,10 +47,10 @@ describe("games retention", () => {
 		},
 	});
 
-	const lastUsed = async (id: number) =>
+	const lastUsed = async (id: number, table = "elements") =>
 		(
 			await t.bot.query<{ last_used: string | number }>(
-				"select last_used from games where id = ?",
+				`select last_used from ${table} where id = ?`,
 				[id],
 			)
 		).map((r) => Number(r.last_used))[0];
@@ -66,8 +68,8 @@ describe("games retention", () => {
 		await t.bot.waitForOutput(
 			/\[games\] purged 1 games unused for 90 days/,
 		);
-		expect(await lastUsed(OLD)).toBeUndefined();
-		expect(await lastUsed(RECENT)).toBeGreaterThan(0);
+		expect(await lastUsed(OLD, "games")).toBeUndefined();
+		expect(await lastUsed(RECENT, "games")).toBeGreaterThan(0);
 	});
 
 	it("elements unused for 90 days are purged at startup, newer ones are kept", async () => {
@@ -118,11 +120,11 @@ describe("games retention", () => {
 			id: number;
 			last_used: string | number;
 		}>(
-			"select id, last_used from games where id not in (?, ?) order by id desc limit 1",
+			"select id, last_used from elements where id not in (?, ?) order by id desc limit 1",
 			[OLD, RECENT],
 		);
 		expect(Number(rows[0].last_used)).toBeGreaterThanOrEqual(before);
-		await t.bot.query("update games set last_used = ? where id = ?", [
+		await t.bot.query("update elements set last_used = ? where id = ?", [
 			before - 50 * DAY,
 			rows[0].id,
 		]);

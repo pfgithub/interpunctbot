@@ -12,7 +12,7 @@
 import type { Knex } from "knex";
 import type { Ctx } from "./context";
 import { checkRequires, type Requires } from "./requires";
-import { UserError } from "./errors";
+import { UserError, type ErrorStyle } from "./errors";
 import { Modal, Text, resolveModalAction } from "./message";
 import { resolveViewActions, wireView, type View } from "./view";
 import type { Response, Visibility } from "./response";
@@ -35,6 +35,16 @@ export type ElementDef<S, M> = {
 	usageKey?: string;
 	/** checked on every press, against the presser */
 	requires?: Requires;
+	/** how its errors look (errors.ts); default "router" */
+	errorStyle?: ErrorStyle;
+	/**
+	 * A press on an older render: "inactive" (default) answers "This button is no longer
+	 * active."; "rerender" updates the pressed message to the current state, so its
+	 * buttons work again, for an element whose row changes from elsewhere and whose
+	 * message the bot may fail to edit then (viewAt). Only for buttons: a select's or a
+	 * modal's submit from an older render is refused either way.
+	 */
+	onStale?: "inactive" | "rerender";
 	/** A message as custom_id parts (no `|` or `,` in them). */
 	encode(msg: M): string[];
 	/** The parts back, plus a modal's values; undefined if they make no sense. */
@@ -50,12 +60,26 @@ export type ElementDef<S, M> = {
 };
 
 export type Element<S, M> = ElementDef<S, M> & {
-	/** Stores a new element and answers with its first render. */
+	/**
+	 * Stores a new element and answers with its first render, or with `first`: another
+	 * message whose buttons are already the new element's (e.g. an offer to open it).
+	 */
 	create(
 		ctx: Ctx,
 		state: S,
-		opts?: { visibility?: Visibility },
+		opts?: { visibility?: Visibility; first?: (state: S) => View<M> },
 	): Promise<Response>;
+	/**
+	 * Stores a new element and posts its first render in a channel (default: the ctx's) as
+	 * a plain message, not as an answer; returns the message's id.
+	 */
+	post(ctx: Ctx, state: S, channelId?: string): Promise<{ id: string }>;
+	/**
+	 * The render of a stored row, with its custom_ids: to edit the element's message after
+	 * changing its row from elsewhere (ctx.elements.advance), e.g. a game's public message
+	 * when a player acts in a private one.
+	 */
+	viewAt(ctx: Ctx, row: { id: number; stage: number; state: S }): View;
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the registry holds elements of every state type
@@ -70,11 +94,24 @@ export function element<S, M>(def: ElementDef<S, M>): Element<S, M> {
 		...def,
 		async create(ctx, state, opts = {}) {
 			const id = await ctx.elements.insert(def.kind, state, ctx.now());
+			const at = { id, stage: 0 };
 			return {
 				kind: "reply",
-				message: renderAt(el, { id, stage: 0, state }, ctx),
+				message: opts.first
+					? resolveViewActions(opts.first(state), (on) =>
+							customId(el, at, on),
+						)
+					: renderAt(el, { ...at, state }, ctx),
 				visibility: opts.visibility ?? "public",
 			};
+		},
+		viewAt: (ctx, row) => renderAt(el, row, ctx),
+		async post(ctx, state, channelId = ctx.channelId) {
+			const id = await ctx.elements.insert(def.kind, state, ctx.now());
+			return await ctx.discord.send(
+				channelId,
+				renderAt(el, { id, stage: 0, state }, ctx),
+			);
 		},
 	};
 	return el;
@@ -235,8 +272,24 @@ export async function pressElement(
 	return await withLock(press.id, async () => {
 		const row = await ctx.elements.load(press.id);
 		if (!row) return answers(gone());
-		if (row.kind !== el.kind || row.stage !== press.stage)
+		if (row.kind !== el.kind || row.stage !== press.stage) {
+			// any press on a stored element keeps it alive, an older render's too
+			await ctx.elements.touch(press.id, ctx.now());
+			if (
+				row.kind === el.kind &&
+				row.stage > press.stage &&
+				el.onStale === "rerender" &&
+				inputs.length === 0
+			) {
+				const current: Response = {
+					kind: "update",
+					message: renderAt(el, { ...row, id: press.id }, ctx),
+				};
+				wireView(current.message);
+				return answers(current);
+			}
 			return answers(inactive());
+		}
 		const denied = await checkRequires(el.requires ?? {}, ctx, opts);
 		if (denied) return { responses: [userError(denied)], denied: true };
 		const result = await el.update(row.state, msg, ctx);

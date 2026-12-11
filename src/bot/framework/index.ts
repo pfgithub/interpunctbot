@@ -11,7 +11,7 @@ export { embed } from "./embed";
 export type { Embed } from "./embed";
 export { docsError, docsUsage } from "./docs";
 export { element } from "./elements";
-export type { Update } from "./elements";
+export type { Element, Update } from "./elements";
 export { UserError } from "./errors";
 export type { DocsPage, Feature } from "./feature";
 export type { Field, Input } from "./input";
@@ -42,7 +42,15 @@ export {
 	Text,
 	userSelect,
 } from "./message";
-export type { Msg, Poll, Row, Select, SelectOption, Upload } from "./message";
+export type {
+	Button,
+	Msg,
+	Poll,
+	Row,
+	Select,
+	SelectOption,
+	Upload,
+} from "./message";
 export {
 	checkbox,
 	checkboxGroup,
@@ -58,6 +66,7 @@ export { roleDisplay } from "./requires";
 export type { Requires } from "./requires";
 export type { TextFallback } from "./text";
 export {
+	answerFirst,
 	defer,
 	fail,
 	none,
@@ -75,6 +84,7 @@ export {
 } from "./mentions";
 export { messageAction } from "./menu";
 export type { MessageAction } from "./menu";
-export { route } from "./routes";
+export { elementRoute, route } from "./routes";
+export type { ElementPress } from "./routes";
 export { timedEvent } from "./timers";
 export type { BackgroundCtx } from "./timers";

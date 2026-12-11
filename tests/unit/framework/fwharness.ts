@@ -12,6 +12,7 @@ import type { WireFile } from "../../../src/bot/framework/message";
 import { wireView, wireViewFiles } from "../../../src/bot/framework/view";
 import { fakeGuildState, testCtx } from "../../../src/bot/framework/testing";
 import { memoryElements } from "./helpers";
+import { Collectors } from "../../../src/bot/framework/events";
 
 export type Sent =
 	| { respond: d.APIInteractionResponse; files?: WireFile[] }
@@ -77,6 +78,7 @@ export async function fwHarness(
 			result: (kind, name, result) =>
 				usage.push(`${kind}|${name}|${result}`),
 		},
+		collectors: new Collectors(),
 		schedule: async () => {},
 		isScheduled: async () => false,
 		now: () => 0,
@@ -108,7 +110,16 @@ export async function fwHarness(
 	/** text no command matched, for the features' text fallbacks */
 	const fallback = (commandText: string) =>
 		fw.runTextFallback(commandText, message);
-	return { fw, sent, reports, usage, handle, text, fallback };
+	return {
+		fw,
+		sent,
+		reports,
+		usage,
+		handle,
+		text,
+		fallback,
+		elements: ctx.elements,
+	};
 }
 
 export const base = {

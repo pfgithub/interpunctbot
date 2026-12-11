@@ -48,7 +48,7 @@ import { readInput } from "./input";
 import { wireAnyModal } from "./modal";
 import { checkRequires } from "./requires";
 import { handlerResponse, reply, type Response } from "./response";
-import type { AnyRoute } from "./routes";
+import { isElementRoute, type Route } from "./routes";
 import { usageName } from "./usage";
 import type { UsageResult } from "../../usage";
 import { log } from "../../log";
@@ -71,14 +71,24 @@ type Actions = ReadonlyMap<string, MessageAction>;
 
 type Target =
 	| { kind: "slash"; command: Command; path: string[]; options: Option[] }
-	| { kind: "element"; element: AnyElement; customId: string }
-	| { kind: "route"; route: AnyRoute; parts: string[] }
+	| {
+			kind: "element";
+			element: AnyElement;
+			press: { id: number; stage: number; parts: string[] };
+			/** the usage name, for a press through an element route (its prefix) */
+			usage?: string;
+	  }
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- routes of any argument type
+	| { kind: "route"; route: Route<any>; parts: string[] }
 	/** the message context menu (menu.ts), on the message `messageId` */
 	| { kind: "menu"; messageId: string; actions: Actions }
 	/** a button of the menu */
 	| { kind: "action"; parts: string[]; actions: Actions }
-	/** an element custom_id of a kind that no longer exists */
-	| { kind: "stale" };
+	/**
+	 * an element custom_id of a kind that no longer exists, or an element route's that
+	 * doesn't parse (`usage`: its prefix)
+	 */
+	| { kind: "stale"; usage?: string };
 
 /** A slash command's words and the options of the subcommand that was used. */
 function slashLeaf(data: d.APIChatInputApplicationCommandInteractionData): {
@@ -137,14 +147,20 @@ export function findTarget(
 	if (press) {
 		const element = registry.elements.get(press.kind);
 		return element
-			? { kind: "element", element, customId }
+			? { kind: "element", element, press }
 			: { kind: "stale" };
 	}
 	const [prefix, ...parts] = customId.split("|");
 	if (prefix === MESSAGE_ACTION_PREFIX && registry.messageActions.size)
 		return { kind: "action", parts, actions: registry.messageActions };
 	const route = registry.routes.get(prefix);
-	return route && { kind: "route", route, parts };
+	if (!route) return undefined;
+	if (!isElementRoute(route)) return { kind: "route", route, parts };
+	const old = route.parse(parts);
+	if (!old) return { kind: "stale", usage: prefix };
+	const element = registry.elements.get(old.kind);
+	// a kind the old code still has: its handler answers
+	return element && { kind: "element", element, press: old, usage: prefix };
 }
 
 export async function handleInteraction(
@@ -219,6 +235,8 @@ export async function handleInteraction(
 				userName,
 				roles: i.member?.roles ?? [],
 				input: read?.input,
+				messageId:
+					"message" in i && i.message ? i.message.id : undefined,
 			});
 			result = await run(
 				runtime,
@@ -283,10 +301,10 @@ function usageOf(
 	if (surface === "modal") return ["component", usageName.modal];
 	if (target.kind === "action") return ["component", MESSAGE_ACTION_PREFIX];
 	if (target.kind === "element")
-		return ["component", usageName.element(target.element)];
+		return ["component", target.usage ?? usageName.element(target.element)];
 	if (target.kind === "route")
 		return ["component", usageName.route(target.route)];
-	return ["component", "unknown"];
+	return ["component", target.usage ?? "unknown"];
 }
 
 function sourceOf(target: Target): string {
@@ -313,15 +331,17 @@ async function run(
 		return "ok";
 	}
 	if (target.kind === "element") {
-		const press = parseCustomId(target.customId)!;
 		const { responses, denied } = await pressElement(
 			target.element,
-			press,
+			target.press,
 			inputs,
-			ctx,
+			{
+				...ctx,
+				element: { id: target.press.id, stage: target.press.stage },
+			},
 			opts,
 		);
-		for (const r of responses) await send(r);
+		for (const r of responses) await send(r, target.element.errorStyle);
 		return denied ? "denied" : "ok";
 	}
 	if (target.kind === "route") {
@@ -554,6 +574,9 @@ async function sendResponse(
 		case "none":
 			if (!onMessage) throw new Error("none: only for buttons");
 			return await responder.sendRaw({ type: T.DeferredMessageUpdate });
+		case "answerFirst":
+			await sendResponse(responder, r.answer, style, surface, i);
+			return await r.rest();
 		case "error":
 			return await responder.sendRaw({
 				type: T.ChannelMessageWithSource,
