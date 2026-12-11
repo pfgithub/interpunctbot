@@ -18,7 +18,11 @@ import {
 	type Response,
 } from "../../framework";
 import { humanList } from "../../../lib/text";
-import { quickrankConfig, quickrankRoles, setQuickrankConfig } from "./storage";
+import {
+	quickrankConfig,
+	quickrankRoles,
+	updateQuickrankConfig,
+} from "./storage";
 import { isQuickrankManager } from "./grant";
 
 const manageBot: Requires = { guild: true, runner: ["manage_bot"] };
@@ -98,12 +102,14 @@ const addNamed = command({
 		const key = name.toLowerCase();
 		if (isPrototypeKey(key))
 			return fail("That name is reserved. Pick a different name.");
-		const config = await quickrankConfig(guild.id);
-		// eslint-disable-next-line local/no-proto-key-lookup -- nameAlias is null-prototype (Database.getQuickrank)
-		if (config.nameAlias[key])
+		const added = await updateQuickrankConfig(guild.id, (config) => {
+			// eslint-disable-next-line local/no-proto-key-lookup -- nameAlias is null-prototype (Database.getQuickrank)
+			if (config.nameAlias[key]) return false;
+			config.nameAlias[key] = { name, role: role.id };
+			return true;
+		});
+		if (!added)
 			return await docsError(ctx, "/errors/quickrank/name-already-used");
-		config.nameAlias[key] = { name, role: role.id };
-		await setQuickrankConfig(guild.id, config);
 		return done("Done!");
 	},
 });
@@ -147,9 +153,9 @@ const addTime = command({
 		if (unusable) return unusable;
 		const refused = await cantGive(ctx, role.id);
 		if (refused) return refused;
-		const config = await quickrankConfig(guild.id);
-		config.timeAlias.push({ ms: time, ltgt: compare, role: role.id });
-		await setQuickrankConfig(guild.id, config);
+		await updateQuickrankConfig(guild.id, (config) => {
+			config.timeAlias.push({ ms: time, ltgt: compare, role: role.id });
+		});
 		return done("Done!");
 	},
 });
@@ -183,11 +189,13 @@ const addReaction = command({
 		if (unusable) return unusable;
 		const refused = await cantGive(ctx, role.id);
 		if (refused) return refused;
-		const config = await quickrankConfig(guild.id);
-		if (config.emojiAlias[reaction.id])
+		const added = await updateQuickrankConfig(guild.id, (config) => {
+			if (config.emojiAlias[reaction.id]) return false;
+			config.emojiAlias[reaction.id] = { role: role.id };
+			return true;
+		});
+		if (!added)
 			return await docsError(ctx, "/errors/quickrank/emoji-already-used");
-		config.emojiAlias[reaction.id] = { role: role.id };
-		await setQuickrankConfig(guild.id, config);
 		return done("Done!");
 	},
 });
@@ -226,12 +234,13 @@ const addProvides = command({
 			(await cantGive(ctx, role1.id, ["bot"])) ??
 			(await cantGive(ctx, role2.id, ["bot"]));
 		if (refused) return refused;
-		const config = await quickrankConfig(guild.id);
-		const provides = (config.providesAlias[role1.id] ??= []);
-		if (provides.some((p) => p.role === role2.id))
-			return fail("already provides :x: bad.");
-		provides.push({ role: role2.id });
-		await setQuickrankConfig(guild.id, config);
+		const added = await updateQuickrankConfig(guild.id, (config) => {
+			const provides = (config.providesAlias[role1.id] ??= []);
+			if (provides.some((p) => p.role === role2.id)) return false;
+			provides.push({ role: role2.id });
+			return true;
+		});
+		if (!added) return fail("already provides :x: bad.");
 		return done("done");
 	},
 });
@@ -258,16 +267,20 @@ const setRole = command({
 	requires: manageBot,
 	async run(ctx, { role }) {
 		const guild = guildOf(ctx);
-		const config = await quickrankConfig(guild.id);
-		const given = [...quickrankRoles(config)];
-		// whoever sets the role must be able to give every role it lets others give
-		for (const id of given) {
-			if (!ctx.guilds.role(guild.id, id)) continue;
-			const can = canManageRole(ctx, id, "runner");
-			if (can !== true) return await manageRoleError(ctx, "runner", can);
-		}
-		config.managerRole = role.id;
-		await setQuickrankConfig(guild.id, config);
+		const outcome = await updateQuickrankConfig(guild.id, (config) => {
+			const given = [...quickrankRoles(config)];
+			// whoever sets the role must be able to give every role it lets others give
+			for (const id of given) {
+				if (!ctx.guilds.role(guild.id, id)) continue;
+				const can = canManageRole(ctx, id, "runner");
+				if (can !== true) return { refused: can };
+			}
+			config.managerRole = role.id;
+			return { given };
+		});
+		if (outcome.refused)
+			return await manageRoleError(ctx, "runner", outcome.refused);
+		const { given } = outcome;
 		const mention = `<@&${role.id}>`;
 		return done(
 			`Quickrank role set to ${mention}! Members with the ${mention} role can give any user ` +
@@ -306,29 +319,32 @@ const removeRole = command({
 	requires: manageBot,
 	async run(ctx, { role }) {
 		const guild = guildOf(ctx);
-		const config = await quickrankConfig(guild.id);
-		let removed = 0;
-		for (const [emoji, rule] of Object.entries(config.emojiAlias))
-			if (rule.role === role.id) {
-				delete config.emojiAlias[emoji];
-				removed++;
+		const removed = await updateQuickrankConfig(guild.id, (config) => {
+			let count = 0;
+			for (const [emoji, rule] of Object.entries(config.emojiAlias))
+				if (rule.role === role.id) {
+					delete config.emojiAlias[emoji];
+					count++;
+				}
+			for (const [name, rule] of Object.entries(config.nameAlias))
+				if (rule.role === role.id) {
+					delete config.nameAlias[name];
+					count++;
+				}
+			if (config.providesAlias[role.id]) {
+				delete config.providesAlias[role.id];
+				count++;
 			}
-		for (const [name, rule] of Object.entries(config.nameAlias))
-			if (rule.role === role.id) {
-				delete config.nameAlias[name];
-				removed++;
-			}
-		if (config.providesAlias[role.id]) {
-			delete config.providesAlias[role.id];
-			removed++;
-		}
-		const times = config.timeAlias.length;
-		config.timeAlias = config.timeAlias.filter((t) => t.role !== role.id);
-		removed += times - config.timeAlias.length;
+			const times = config.timeAlias.length;
+			config.timeAlias = config.timeAlias.filter(
+				(t) => t.role !== role.id,
+			);
+			count += times - config.timeAlias.length;
+			return count;
+		});
 
 		const shown = roleDisplay(ctx.guilds, guild.id, role.id);
 		if (!removed) return fail(raw(`not ok:( not gone ${shown} ):`));
-		await setQuickrankConfig(guild.id, config);
 		return done(`ok. (gone ${shown}) (removed ${removed} roles.)`);
 	},
 });

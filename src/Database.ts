@@ -208,7 +208,7 @@ type ChannelOptions = {
 };
 
 /** R, unless it's a promise (then never: the callback must not be async). */
-type NotPromise<R> = R extends PromiseLike<unknown> ? never : R;
+export type NotPromise<R> = R extends PromiseLike<unknown> ? never : R;
 
 /**
  * One guild's settings: its row in `guilds`, with a process-wide cache of the `shouldCache`

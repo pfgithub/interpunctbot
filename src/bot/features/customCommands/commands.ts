@@ -13,7 +13,7 @@ import {
 	type Ctx,
 	type Requires,
 } from "../../framework";
-import { customCommands, setCustomCommands } from "./storage";
+import { customCommands, updateCustomCommands } from "./storage";
 import { listTexts } from "./texts";
 
 const manageBot: Requires = { guild: true, runner: ["manage_bot"] };
@@ -82,8 +82,14 @@ const add = command({
 	async run(ctx, { name, message }) {
 		const guildId = guildOf(ctx).id;
 		const cmdname = name.toLowerCase();
-		const lists = await customCommands(guildId);
-		if (ownGet(lists, cmdname) !== undefined)
+		const outcome = await updateCustomCommands(guildId, (lists) => {
+			if (ownGet(lists, cmdname) !== undefined) return "exists";
+			if (isPrototypeKey(cmdname)) return "reserved";
+			if (ctx.docs.commandPath(cmdname) !== undefined) return "built in";
+			lists[cmdname] = { type: "command", text: message.trim() };
+			return "added";
+		});
+		if (outcome === "exists")
 			return fail(
 				raw(
 					await tagged(
@@ -91,12 +97,9 @@ const add = command({
 					)`That command already exists. Remove it with {Command|command remove ${name}}`,
 				),
 			);
-		if (isPrototypeKey(cmdname))
+		if (outcome === "reserved")
 			return fail(raw("That name is reserved. Pick a different name."));
-		if (ctx.docs.commandPath(cmdname) !== undefined)
-			return fail(raw(builtIn));
-		lists[cmdname] = { type: "command", text: message.trim() };
-		await setCustomCommands(guildId, lists);
+		if (outcome === "built in") return fail(raw(builtIn));
 		return success(
 			await tagged(ctx)`Command added. Try it with {Command|${cmdname}}`,
 		);
@@ -126,11 +129,17 @@ const remove = command({
 	async run(ctx, { name }) {
 		const guild = guildOf(ctx);
 		const typed = name.trim();
-		const lists = await customCommands(guild.id);
-		// names are stored lower case (an exact match first, for any stored otherwise)
-		const listName =
-			ownGet(lists, typed) === undefined ? typed.toLowerCase() : typed;
-		if (ownGet(lists, listName) === undefined)
+		const removed = await updateCustomCommands(guild.id, (lists) => {
+			// names are stored lower case (an exact match first, for any stored otherwise)
+			const listName =
+				ownGet(lists, typed) === undefined
+					? typed.toLowerCase()
+					: typed;
+			if (ownGet(lists, listName) === undefined) return undefined;
+			delete lists[listName];
+			return listName;
+		});
+		if (removed === undefined)
 			return fail(
 				raw(
 					listTexts.removeListThatDoesNotExist(
@@ -139,9 +148,7 @@ const remove = command({
 					),
 				),
 			);
-		delete lists[listName];
-		await setCustomCommands(guild.id, lists);
-		return success(listTexts.removeListSuccessful(listName));
+		return success(listTexts.removeListSuccessful(removed));
 	},
 });
 
@@ -196,20 +203,22 @@ async function addOrEditList(ctx: Ctx, mode: "add" | "edit", argText: string) {
 	if (mode === "add" && ctx.docs.commandPath(listName) !== undefined)
 		return fail(raw(builtIn));
 
-	const lists = await customCommands(guild.id);
-	if ((ownGet(lists, listName) !== undefined) === (mode === "add"))
-		return fail(
-			raw(
-				mode === "add"
-					? listTexts.listAlreadyExists(prefix, listName, pastebinUrl)
-					: listTexts.listDoesNotExist(listName, pastebinUrl),
-			),
-		);
 	const id = pastebinId(pastebinUrl);
-	if (!id) return fail(raw(listTexts.invalidPastebinUrl(prefix, listName)));
-
-	lists[listName] = { type: "list", pastebin: id };
-	await setCustomCommands(guild.id, lists);
+	const outcome = await updateCustomCommands(guild.id, (lists) => {
+		if ((ownGet(lists, listName) !== undefined) === (mode === "add"))
+			return mode === "add" ? "exists" : "missing";
+		if (!id) return "invalid url";
+		lists[listName] = { type: "list", pastebin: id };
+		return "stored";
+	});
+	if (outcome === "exists")
+		return fail(
+			raw(listTexts.listAlreadyExists(prefix, listName, pastebinUrl)),
+		);
+	if (outcome === "missing")
+		return fail(raw(listTexts.listDoesNotExist(listName, pastebinUrl)));
+	if (outcome === "invalid url" || !id)
+		return fail(raw(listTexts.invalidPastebinUrl(prefix, listName)));
 	return success(
 		mode === "add"
 			? listTexts.addSuccessful(prefix, listName, id)

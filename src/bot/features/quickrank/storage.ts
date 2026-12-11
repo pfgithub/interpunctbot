@@ -2,7 +2,10 @@
 // column), read and written through Database's cached row. Its maps are null-prototype:
 // names are looked up by user text.
 
-import Database, { type QuickrankField } from "../../../Database";
+import Database, {
+	type NotPromise,
+	type QuickrankField,
+} from "../../../Database";
 
 export type QuickrankConfig = QuickrankField;
 
@@ -12,11 +15,21 @@ export async function quickrankConfig(
 	return await new Database(guildId).getQuickrank();
 }
 
-export async function setQuickrankConfig(
+/**
+ * Changes the settings: `change` edits them in place and returns what the caller gets. A
+ * change that changes nothing stores nothing. A read, then a write of every setting: two
+ * changes at the same moment can lose one.
+ */
+export async function updateQuickrankConfig<R>(
 	guildId: string,
-	config: QuickrankConfig,
-): Promise<void> {
-	await new Database(guildId).setQuickrank(config);
+	change: (config: QuickrankConfig) => NotPromise<R>,
+): Promise<R> {
+	const db = new Database(guildId);
+	const config = await db.getQuickrank();
+	const before = JSON.stringify(config);
+	const result = change(config);
+	if (JSON.stringify(config) !== before) await db.setQuickrank(config);
+	return result;
 }
 
 /** Every role quickrank gives: by emoji, name, time or as a provided role's source. */
