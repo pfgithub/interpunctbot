@@ -3,7 +3,7 @@
 // no handler for, gives it the InteractionHelper that responds to one, and keeps the
 // commands registered with Discord in sync with the framework's.
 
-import client, { core, guildState } from "../bot";
+import { core, guildState } from "../bot";
 import { ilt, logCommand, production } from "./lib/errors";
 import { globalConfig } from "./config";
 import { isDeepStrictEqual } from "node:util";
@@ -14,7 +14,7 @@ import {
 	setRegisteredSlashCommands,
 	slashFormOfTextCommand,
 } from "./docs/slashforms";
-import type { RawFile } from "discord.js";
+import type { RawFile } from "@discordjs/rest";
 import { countInvocation, countResult, type InvocationKind } from "./usage";
 import { log } from "./log";
 import { isFirstProcess } from "./transport/edge-client";
@@ -44,8 +44,8 @@ function enterSafeMode(
 	);
 }
 
-// Raw REST sends don't get the client's allowedMentions default (bot.ts), so
-// default to no pings here too. A response that should ping sets its own.
+// Interaction responses are raw REST calls, which have no allowed_mentions default:
+// default to no pings. A response that should ping sets its own.
 function withNoPingsDefault<T>(body: T): T {
 	if (body == null || typeof body !== "object") return body;
 	if ("allowed_mentions" in body) return body;
@@ -148,7 +148,7 @@ class InteractionHelper {
 			auto,
 			done: (async () => {
 				try {
-					await client.rest.post(route, { body: value, files });
+					await core.rest.post(route, { body: value, files });
 					return true;
 				} catch (e) {
 					if (errorCode(e) === 40060) return true; // someone (a REST retry) already did
@@ -159,7 +159,7 @@ class InteractionHelper {
 					if (String(e).includes("Invalid Form Body")) {
 						// Not acknowledged: try once more, and let the handler see the error.
 						try {
-							await client.rest.post(route, {
+							await core.rest.post(route, {
 								body: enterSafeMode(String(e), value),
 								files,
 							});
@@ -208,7 +208,7 @@ class InteractionHelper {
 					d.InteractionResponseType.DeferredChannelMessageWithSource
 				)
 					initial.original_filled = true;
-				await client.rest.patch(
+				await core.rest.patch(
 					Routes.webhookMessage(app, token, "@original"),
 					{ body: withNoPingsDefault(value.data ?? {}), files },
 				);
@@ -230,18 +230,18 @@ class InteractionHelper {
 						if ((rest.flags ?? 0) & d.MessageFlags.IsComponentsV2)
 							rest.flags = d.MessageFlags.IsComponentsV2;
 						else delete rest.flags;
-						await client.rest.patch(
+						await core.rest.patch(
 							Routes.webhookMessage(app, token, "@original"),
 							{ body: rest, files },
 						);
 						return;
 					}
 					// visibility can't change after deferring: replace it
-					await client.rest.delete(
+					await core.rest.delete(
 						Routes.webhookMessage(app, token, "@original"),
 					);
 				}
-				await client.rest.post(Routes.webhook(app, token), {
+				await core.rest.post(Routes.webhook(app, token), {
 					body: data,
 					files,
 				});
@@ -250,7 +250,7 @@ class InteractionHelper {
 			case d.InteractionResponseType.Modal:
 				if (initial.auto) {
 					// Too slow to open the modal in time; it has to be the first response.
-					await client.rest.post(Routes.webhook(app, token), {
+					await core.rest.post(Routes.webhook(app, token), {
 						body: {
 							content: "× That took too long. Please try again.",
 							flags: d.MessageFlags.Ephemeral,
@@ -339,7 +339,7 @@ class InteractionHelper {
 			d.InteractionResponseType.DeferredChannelMessageWithSource
 		)
 			initial.original_filled = true;
-		await client.rest.delete(
+		await core.rest.delete(
 			Routes.webhookMessage(
 				this.raw_interaction.application_id,
 				this.raw_interaction.token,
@@ -516,13 +516,18 @@ function shouldUpdateCommandsHere() {
 }
 
 const devCommandGuild = globalConfig.slashCommandServer;
+/** The application whose commands these are: READY's, so only after a shard is ready. */
+function appId(): string {
+	const id = guildState.applicationId;
+	if (id === undefined)
+		throw new Error("no READY yet: application id unknown");
+	return id;
+}
 async function getCommands(): Promise<d.APIApplicationCommand[]> {
 	if (!shouldUpdateCommandsHere())
 		throw new Error("Not supposed to update commands here");
 	// always global commands (a per-guild dev command set used to live here)
-	const res = await client.rest.get(
-		Routes.applicationCommands(client.user!.id),
-	);
+	const res = await core.rest.get(Routes.applicationCommands(appId()));
 	return res as d.APIApplicationCommand[];
 }
 
@@ -531,21 +536,16 @@ async function addCommand(
 ): Promise<d.APIApplicationCommand> {
 	if (!shouldUpdateCommandsHere())
 		throw new Error("Not supposed to update commands here");
-	const res = await client.rest.post(
-		Routes.applicationCommands(client.user!.id),
-		{
-			body: command_data,
-		},
-	);
+	const res = await core.rest.post(Routes.applicationCommands(appId()), {
+		body: command_data,
+	});
 	return res as d.APIApplicationCommand;
 }
 
 async function removeCommand(command_id: string): Promise<void> {
 	if (!shouldUpdateCommandsHere())
 		throw new Error("Not supposed to update commands here");
-	await client.rest.delete(
-		Routes.applicationCommand(client.user!.id, command_id),
-	);
+	await core.rest.delete(Routes.applicationCommand(appId(), command_id));
 }
 
 function normalizeSCO(

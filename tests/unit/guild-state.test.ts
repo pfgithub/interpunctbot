@@ -29,7 +29,11 @@ const role = (id: string, name: string, position: number) => ({
 function setup() {
 	const { core, emit } = fakeCore();
 	const state = new GuildState(core);
-	emit("READY", { user: { id: "100" }, guilds: [] });
+	emit("READY", {
+		user: { id: "100" },
+		application: { id: "100" },
+		guilds: [],
+	});
 	emit("GUILD_CREATE", {
 		id: "1",
 		name: "Guild",
@@ -197,7 +201,11 @@ describe("GuildState permissions", () => {
 	it("a channel of another guild gives a member no permissions there", () => {
 		const { core, emit } = fakeCore();
 		const state = new GuildState(core);
-		emit("READY", { user: { id: "100" }, guilds: [] });
+		emit("READY", {
+			user: { id: "100" },
+			application: { id: "100" },
+			guilds: [],
+		});
 		const guild = (id: string, channel: string, everyone: bigint) => ({
 			id,
 			name: "G" + id,

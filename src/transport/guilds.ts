@@ -126,6 +126,7 @@ export class GuildState {
 	private guilds = new Map<string, Guild>();
 	private channels = new Map<string, Channel>();
 	private botId?: string;
+	private appId?: string;
 
 	/** What joins and removals trigger (set by index.ts; nothing until then). */
 	events: GuildEvents = { joined: () => {}, left: () => {} };
@@ -134,6 +135,7 @@ export class GuildState {
 		const E = GatewayDispatchEvents;
 		core.on(E.Ready, ({ data, shardId }) => {
 			this.botId = data.user.id;
+			this.appId = data.application.id;
 			// a fresh session: this shard's guilds are exactly READY's
 			for (const [id, g] of this.guilds)
 				if (g.shard === shardId) this.forget(id);
@@ -281,6 +283,11 @@ export class GuildState {
 	/** The bot's own user id, once a shard is ready. */
 	get botUserId(): string | undefined {
 		return this.botId;
+	}
+
+	/** The bot's application id (READY's), once a shard is ready. */
+	get applicationId(): string | undefined {
+		return this.appId;
 	}
 
 	/** The guild's name, if the guild is known. */
