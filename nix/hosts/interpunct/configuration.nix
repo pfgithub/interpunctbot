@@ -1,18 +1,13 @@
-# The production host: the Hetzner Cloud VM at bot.interpunct.pfg.pw (hardware in
-# hardware-configuration.nix / networking.nix).
+# The production host: the Hetzner Cloud VM at bot.interpunct.pfg.pw. Its hardware is in
+# hardware-configuration.nix (with networking.nix), which flake.nix adds next to this file.
 # Placeholders are marked PLACEHOLDER; the runbook (plans/deploy-runbook.md) says how to fill them in.
-{ config, lib, pkgs, modulesPath, ... }:
+{ config, pkgs, ... }:
 
 let
   # A Claude Code cloud session's key (nix/agent-access.nix).
   agentKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFFLz7tHkkHJZbIk4YTgsSLqYcpNVk7afP/o1n8VqMzi claude-cloud-session-interpunct-test";
 in
 {
-  imports = [
-    (modulesPath + "/profiles/qemu-guest.nix")
-    # ./hardware-configuration.nix is added in flake.nix
-  ];
-
   networking.hostName = "interpunct";
   time.timeZone = "UTC";
   system.stateVersion = "26.11"; # the release the host was installed with; never change it

@@ -7,7 +7,7 @@
 # Needs KVM, or --option system-features "nixos-test kvm" for slow TCG emulation.
 { self }:
 
-{ pkgs, lib, ... }:
+{ pkgs, ... }:
 
 let
   key = "0123456789abcdef0123456789abcdef-test-key";

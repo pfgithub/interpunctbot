@@ -34,7 +34,7 @@
 { config, lib, pkgs, ... }:
 
 let
-  inherit (lib) mkOption mkEnableOption mkIf types optional optionals optionalString;
+  inherit (lib) mkOption mkEnableOption mkIf types optional optionals;
   cfg = config.services.interpunct;
 
   app = "${cfg.package}/lib/interpunct";
@@ -141,12 +141,6 @@ let
   };
 in
 {
-  imports = [
-    (lib.mkRemovedOptionModule [ "services" "interpunct" "shards" ] "Use services.interpunct.edge.totalShards (null: Discord's recommendation).")
-    (lib.mkRemovedOptionModule [ "services" "interpunct" "totalShards" ] "Use services.interpunct.edge.totalShards (null: Discord's recommendation).")
-    (lib.mkRemovedOptionModule [ "services" "interpunct" "edge" "enable" ] "The edge is the only layout; to go back, deploy an earlier commit.")
-  ];
-
   options.services.interpunct = {
     enable = mkEnableOption "the inter·punct Discord bot";
 

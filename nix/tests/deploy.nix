@@ -17,11 +17,7 @@
 
 let
   pkg = self.packages.${pkgs.stdenv.hostPlatform.system}.interpunct;
-  fakeDiscord = pkgs.runCommand "interpunct-fake-discord" { } ''
-    mkdir -p $out
-    cp -r ${self}/tests/harness $out/harness
-    ln -s ${pkg}/lib/interpunct/node_modules $out/node_modules
-  '';
+  fakeDiscord = import ./fake-discord.nix { inherit pkgs self; };
   port = 47000;
   sshKeys = import (pkgs.path + "/nixos/tests/ssh-keys.nix") pkgs;
   # the stub build: the source tree's `toplevel` file names the system to switch to
@@ -33,7 +29,7 @@ in
 {
   name = "interpunct-deploy";
 
-  nodes.machine = { config, ... }: {
+  nodes.machine = {
     imports = [ self.nixosModules.interpunct ../deploy.nix ];
 
     virtualisation.memorySize = 2048;

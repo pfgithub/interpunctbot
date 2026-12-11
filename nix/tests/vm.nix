@@ -16,12 +16,7 @@
 
 let
   pkg = self.packages.${pkgs.stdenv.hostPlatform.system}.interpunct;
-  # the harness next to a node_modules, so its ESM imports (ws, discord-api-types) resolve
-  fakeDiscord = pkgs.runCommand "interpunct-fake-discord" { } ''
-    mkdir -p $out
-    cp -r ${self}/tests/harness $out/harness
-    ln -s ${pkg}/lib/interpunct/node_modules $out/node_modules
-  '';
+  fakeDiscord = import ./fake-discord.nix { inherit pkgs self; };
   port = 47000;
   # exits 0 if the token (file argv[2]) is anywhere in process argv[1]'s readable memory
   scanMemory = pkgs.writeText "scan-memory.py" ''
