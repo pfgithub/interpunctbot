@@ -126,13 +126,20 @@ export function sharedIdentifyThrottler(): (
 	manager: Pick<WebSocketManager, "fetchGatewayInformation">,
 ) => Promise<IIdentifyThrottler> {
 	let throttler: Promise<IIdentifyThrottler> | undefined;
-	return (manager) =>
-		(throttler ??= (async () => {
+	return (manager) => {
+		if (throttler) return throttler;
+		const made = (async () => {
 			const info = await manager.fetchGatewayInformation();
 			return new SimpleIdentifyThrottler(
 				info.session_start_limit.max_concurrency,
 			);
-		})());
+		})();
+		// a failed answer isn't kept: the next identify asks Discord again
+		made.catch(() => {
+			if (throttler === made) throttler = undefined;
+		});
+		return (throttler = made);
+	};
 }
 
 export function createGatewayRelay(opts: GatewayRelayOptions): {

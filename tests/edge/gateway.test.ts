@@ -179,13 +179,15 @@ describe("the shared identify throttler", () => {
 		};
 	}
 
-	it("KNOWN BUG: a failed first fetch fails every later identify", async () => {
+	it("asks Discord again after a failed first fetch", async () => {
 		const get = sharedIdentifyThrottler();
 		const manager = flakyManager();
 		await expect(get(manager)).rejects.toThrow("Discord didn't answer");
-		// the rejection is kept: Discord isn't asked again
-		await expect(get(manager)).rejects.toThrow("Discord didn't answer");
-		expect(manager.calls).toBe(1);
+		// the next identify asks again, and keeps the answer
+		const throttler = await get(manager);
+		expect(manager.calls).toBe(2);
+		expect(await get(manager)).toBe(throttler);
+		expect(manager.calls).toBe(2);
 	});
 
 	it("is one throttler for every manager", async () => {
