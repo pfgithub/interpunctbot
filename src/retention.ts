@@ -26,9 +26,11 @@ async function purgeOld(
 	const cutoff = now - GAME_RETENTION_MS;
 	let total = 0;
 	for (;;) {
+		// ordered, so the select for the hook and the delete pick the same rows
 		const batch = globalKnex!(table)
 			.select("id")
 			.where("last_used", "<", cutoff)
+			.orderBy("id")
 			.limit(PURGE_BATCH_SIZE);
 		if (table === "elements")
 			onElementsPurged(
