@@ -1,58 +1,78 @@
-import { messages } from "../../messages";
-import type Info from "../Info";
-import * as nr from "../NewRouter";
-import { dgToDiscord } from "../parseDiscordDG";
+// A text command that is neither a command nor a custom command (the customCommands
+// feature answers those first): a help page by its words, or the unknown-command reply.
+// src/dispatcher.ts asks these after every feature's text fallback.
+
+import Database from "../Database";
+import {
+	denial,
+	escapeLikeOldRouter,
+	none,
+	raw,
+	reply,
+	type TextFallback,
+} from "../bot/framework";
+import { docsURL } from "../NewRouter";
 import { countEvent } from "../usage";
 
-/**
- * A text command that is neither a command nor a custom command (the customCommands
- * feature answers those first): a help page, or an unknown command. Returns which, for the
- * usage counters (src/usage.ts).
- */
-async function unknownCommandHandler(
-	cmd: string,
-	info: Info,
-): Promise<"docs_page" | "unknown"> {
-	const guildId = info.guild?.id;
-	const autoResolution = "/" + cmd.trim().split(" ").join("/");
-	const docsPage =
-		nr.globalDocs["/help" + autoResolution] ||
-		nr.globalDocs[autoResolution];
-	if (docsPage) {
-		const bodyText = dgToDiscord(docsPage.body, info);
-		await info.result(
-			// dgToDiscord(`{Var|bodyText}\n\n{Bold|Full Help}: {Link|${url}}`) // concept
-			(
-				bodyText +
-				"\n\n" +
-				"**Full Help**: <" +
-				nr.docsURL(docsPage.path) +
-				"?syntax=text" +
-				">"
-			).replace(/\n\n+/g, "\n\n"),
+/** `ip!help purge` without the `help`: the page at /help/<words> or /<words>. */
+const docsPage: TextFallback = {
+	usageName: "docs_page",
+	async run(ctx, cmd) {
+		const words = "/" + cmd.trim().split(" ").join("/");
+		const path = [`/help${words}`, words].find(
+			(p) => ctx.docs.body(p) !== undefined,
 		);
-		return "docs_page";
-	}
+		if (path === undefined) return undefined;
+		const prefix = ctx.guild ? await ctx.guild.settings.getPrefix() : "";
+		const body = ctx.docs.toDiscord(ctx.docs.body(path) ?? "", {
+			slash: false,
+			prefix,
+		});
+		return reply(
+			raw(
+				(
+					body +
+					"\n\n**Full Help**: <" +
+					docsURL(path) +
+					"?syntax=text>"
+				).replace(/\n\n+/g, "\n\n"),
+			),
+		);
+	},
+};
 
-	const unknownCommandMessages = info.db
-		? await info.db.getUnknownCommandMessages()
-		: "always";
-	if (
-		unknownCommandMessages === "always" ||
-		(unknownCommandMessages === "admins" &&
-			(await info.theyHavePermsToManageBot()))
-	) {
-		if (/^[^a-zA-Z]/.exec(cmd)) {
-			// for people using different prefixes like $ so $10 doesn't trigger
+/**
+ * "Command `x` not found", unless the server turned it off (`set unknowncommandmessages`)
+ * or the text starts with something other than a letter ($10 with another bot's `$`).
+ * It ignores the server's `commandErrors` setting.
+ */
+const unknownCommand: TextFallback = {
+	usageName: "unknown",
+	async run(ctx, cmd) {
+		const guildId = ctx.guild?.id;
+		const setting = guildId
+			? await new Database(guildId).getUnknownCommandMessages()
+			: "always";
+		const shown =
+			setting === "always" ||
+			(setting === "admins" &&
+				!(await denial(ctx, { runner: ["manage_bot"] })));
+		if (!shown || /^[^a-zA-Z]/.exec(cmd)) {
 			countEvent("unknown_command", "not_replied", guildId);
-			return "unknown";
+			return none;
 		}
 		countEvent("unknown_command", "replied", guildId);
-		await info.errorAlways(messages.failure.command_not_found(info, cmd));
-		return "unknown";
-	} // else do nothing
-	countEvent("unknown_command", "not_replied", guildId);
-	return "unknown";
-}
+		const prefix = ctx.guild ? await ctx.guild.settings.getPrefix() : "";
+		return reply(
+			raw(
+				`Command \`${escapeLikeOldRouter(prefix)}${escapeLikeOldRouter(cmd)}\` not found. Type \`${prefix}help\` for a list of commands.`,
+			),
+			{ tone: "error" },
+		);
+	},
+};
 
-export { unknownCommandHandler };
+export const unknownCommandFallbacks: readonly TextFallback[] = [
+	docsPage,
+	unknownCommand,
+];

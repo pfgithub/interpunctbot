@@ -1,9 +1,8 @@
 // Messages and reactions, on @discordjs/core (plans/framework.md 2.10, 2.11).
 //
 // A message: the collectors watching its channel, then every feature's message hook, then
-// (unless it is from a bot) the prefix, the longest command name over one registry of
-// framework commands and the old router's, and failing that custom commands, help pages
-// and the unknown-command reply. A reaction: the collectors watching its message, then
+// (unless it is from a bot) the prefix, the longest command name over the framework's text
+// commands, and failing that custom commands, help pages and the unknown-command reply. A reaction: the collectors watching its message, then
 // (for people's reactions in guilds) the features' reaction hooks.
 
 import * as d from "discord-api-types/v10";
@@ -18,13 +17,10 @@ import {
 import { collectors } from "./collectors";
 import { globalConfig } from "./config";
 import Database from "./Database";
-import { unknownCommandHandler } from "./events/unknownCommand";
+import { unknownCommandFallbacks } from "./events/unknownCommand";
 import { reportError } from "./fancy/lib/report_error";
-import Info from "./Info";
-import { legacyMessage } from "./legacy";
-import { ilt, logCommand, perr } from "./lib/errors";
+import { logCommand, perr } from "./lib/errors";
 import { log } from "./log";
-import * as nr from "./NewRouter";
 import {
 	countEvent,
 	countInvocation,
@@ -37,12 +33,8 @@ function shouldIgnore(author: d.APIUser): boolean {
 	return !!author.bot && !globalConfig.testing.users.includes(author.id);
 }
 
-/** What a text command gets: the message, and the old code's Info built on first use. */
-type Incoming = {
-	text: TextMessage;
-	prefix: string;
-	info(): Promise<Info>;
-};
+/** What a text command gets: the message and the guild's prefix ("" in DMs). */
+type Incoming = { text: TextMessage; prefix: string };
 
 function* textEntries(): Generator<[string, TextEntry<Incoming>]> {
 	for (const [name, cmd] of framework.registry.text)
@@ -54,19 +46,10 @@ function* textEntries(): Generator<[string, TextEntry<Incoming>]> {
 					framework.runText(cmd, args, m.text, m.prefix),
 			},
 		];
-	// until D1: the old router's commands, through an Info
-	for (const [name, c] of Object.entries(nr.globalCommandNS))
-		yield [
-			name,
-			{
-				name: c.command,
-				run: async (args, m) => c.handler(args, await m.info()),
-			},
-		];
 }
 
 let registry: TextRegistry<Incoming> | undefined;
-/** Built on the first message: the old router takes registrations until the first tick. */
+/** Built on the first message. */
 function textRegistry(): TextRegistry<Incoming> {
 	return (registry ??= new TextRegistry(textEntries()));
 }
@@ -107,39 +90,6 @@ function textMessageOf(raw: d.GatewayMessageCreateDispatchData): TextMessage {
 	};
 }
 
-async function infoOf(
-	raw: d.GatewayMessageCreateDispatchData,
-	text: TextMessage,
-	prefix: string,
-	received: number,
-): Promise<Info> {
-	const msg = await legacyMessage(raw);
-	// bots never get messages from group DMs, the one channel type that isn't sendable
-	if (!msg?.channel.isSendable())
-		throw new Error("a message in a channel discord.js doesn't know");
-	return new Info(
-		{
-			channel: msg.channel,
-			guild: msg.guild,
-			member: msg.member,
-			author: msg.author,
-			client: msg.client,
-			content: msg.content,
-			delete: async () => {
-				await new Promise((r) => setTimeout(r, 10));
-				await msg.delete();
-			},
-		},
-		{
-			startTime: received,
-			infoPerSecond: -1,
-			raw_message: msg,
-			prefix,
-			shouldAlert: () => text.shouldAlert(),
-		},
-	);
-}
-
 function countTextCommand(
 	kind: InvocationKind,
 	name: string,
@@ -154,7 +104,6 @@ function countTextCommand(
 }
 
 async function onMessage(raw: d.GatewayMessageCreateDispatchData) {
-	const received = Date.now();
 	const ignored = shouldIgnore(raw.author);
 	await framework.messageHooks(raw, ignored);
 	if (ignored) return;
@@ -171,13 +120,7 @@ async function onMessage(raw: d.GatewayMessageCreateDispatchData) {
 	const { commandText, kind } = parsed;
 
 	const text = textMessageOf(raw);
-	const prefix = guildPrefix ?? "";
-	let info: Promise<Info> | undefined;
-	const incoming: Incoming = {
-		text,
-		prefix,
-		info: () => (info ??= infoOf(raw, text, prefix, received)),
-	};
+	const incoming: Incoming = { text, prefix: guildPrefix ?? "" };
 
 	const found = textRegistry().match(commandText);
 	if (found) {
@@ -195,22 +138,16 @@ async function onMessage(raw: d.GatewayMessageCreateDispatchData) {
 	}
 
 	logCommand(guildId, raw.channel_id, raw.author.id, "unknown");
-	// custom commands (a feature's text fallback), then help pages and the unknown reply
-	const answered = await framework.runTextFallback(commandText, text);
-	if (answered) {
-		countTextCommand(kind, answered.name, guildId);
-		countResult(kind, answered.name, answered.result, guildId);
-		return;
-	}
-	const res = await ilt(
-		unknownCommandHandler(commandText, await incoming.info()),
-		"command handler",
-	);
-	if (res.error) nr.reportError(res.error, await incoming.info());
+	// custom commands (a feature's text fallback), then help pages and the unknown reply,
 	// counted once it is known which of these it was (never the name typed)
-	const name = res.result ?? "unknown";
-	countTextCommand(kind, name, guildId);
-	countResult(kind, name, res.error ? "error" : "ok", guildId);
+	const answered = await framework.runTextFallback(
+		commandText,
+		text,
+		unknownCommandFallbacks,
+	);
+	if (!answered) return;
+	countTextCommand(kind, answered.name, guildId);
+	countResult(kind, answered.name, answered.result, guildId);
 }
 
 core.on(d.GatewayDispatchEvents.MessageCreate, ({ data }) => {

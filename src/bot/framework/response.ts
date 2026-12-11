@@ -12,10 +12,11 @@ import type { View } from "./view";
 export type Visibility = "public" | "private";
 
 /**
- * A reply's marker, as the old router's Info.success / Info.warn: the emoji before the
- * text, and on text commands the reaction on the user's message when the reply alerts.
+ * A reply's marker, as the old router's Info.success / Info.warn / Info.errorAlways: the
+ * emoji before the text, and on text commands the reaction on the user's message when the
+ * reply alerts. Unlike `fail`, an "error" reply ignores the server's `commandErrors`.
  */
-export type Tone = "success" | "warning";
+export type Tone = "success" | "warning" | "error";
 
 /** Where a reply was posted. */
 export type Sent = { channelId: string; messageId: string };

@@ -20,7 +20,12 @@ import {
 } from "./menu";
 import { findTarget, handleInteraction, type Responder } from "./interactions";
 import { slashPayloads, type SlashPayload } from "./slash";
-import { runTextCommand, runTextFallbacks, type TextMessage } from "./text";
+import {
+	runTextCommand,
+	runTextFallbacks,
+	type TextFallback,
+	type TextMessage,
+} from "./text";
 import { makeBackgroundCtx, runTimedEvent, type BackgroundCtx } from "./timers";
 
 export class Framework {
@@ -93,16 +98,17 @@ export class Framework {
 	}
 
 	/**
-	 * Asks the features' text fallbacks (custom commands) about text no command matched;
-	 * undefined if none answered. `name` is what usage counts it under.
+	 * Asks the features' text fallbacks (custom commands), then `after`, about text no
+	 * command matched; undefined if none answered. `name` is what usage counts it under.
 	 */
 	runTextFallback(
 		commandText: string,
 		msg: TextMessage,
+		after: readonly TextFallback[] = [],
 	): Promise<{ name: string; result: UsageResult } | undefined> {
 		return runTextFallbacks(
 			this.runtime,
-			this.registry.textFallbacks,
+			[...this.registry.textFallbacks, ...after],
 			commandText,
 			msg,
 		);
