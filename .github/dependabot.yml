@@ -1,5 +1,6 @@
 # Weekly, grouped so a week brings a few PRs instead of one per package:
-# per ecosystem, one PR for all minor/patch updates and one for the majors.
+# root npm: one PR for all minor/patch updates and one for the majors; website/ npm and
+# github-actions: one PR each for everything.
 # Security updates are grouped the same way and arrive as soon as they're published.
 version: 2
 updates:
