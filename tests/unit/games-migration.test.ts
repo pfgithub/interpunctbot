@@ -1,4 +1,4 @@
-// migrations/20261211160000_games_to_elements.js on SQLite: every readable `games` row is
+// migrations/20261211160100_games_to_elements.js on SQLite: every readable `games` row is
 // copied into `elements` under its id, and new elements still get ids from 2^31.
 // (The scenario test games-migration.test.ts plays copied games, on Postgres too in CI.)
 
@@ -20,7 +20,7 @@ const before = [
 	"20261211100000_games_last_used.js",
 	"20261211120000_elements.js",
 ].map(migration);
-const copy = migration("20261211160000_games_to_elements.js");
+const copy = migration("20261211160100_games_to_elements.js");
 
 async function db() {
 	const knex = knexFactory({

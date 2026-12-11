@@ -1,5 +1,5 @@
 // Games posted before the button games moved to the framework's `elements` table: their
-// `games` rows are copied over by migrations/20261211160000_games_to_elements.js (run
+// `games` rows are copied over by migrations/20261211160100_games_to_elements.js (run
 // before the bot starts, as a deploy's ExecStartPre does), and their old buttons
 // (`GAME|<id>|<kind>|<stage>|<name>`) keep working after the move and a restart. The
 // states are what the old code stored.
@@ -13,7 +13,7 @@ const require_ = createRequire(import.meta.url);
 const copyGames = require_(
 	path.resolve(
 		__dirname,
-		"../../migrations/20261211160000_games_to_elements.js",
+		"../../migrations/20261211160100_games_to_elements.js",
 	),
 ) as { up(knex: unknown): Promise<void> };
 
