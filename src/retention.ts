@@ -4,6 +4,7 @@
 // button on a purged game answers "This game no longer exists."
 import { globalKnex } from "./db";
 import { log } from "./log";
+import { retentionDeleted } from "./metrics";
 
 const GAME_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 const PURGE_BATCH_SIZE = 5000;
@@ -23,6 +24,7 @@ async function purgeOldGames(now = Date.now()): Promise<number> {
 			)
 			.del();
 		total += deleted;
+		retentionDeleted("games", deleted);
 		if (deleted < PURGE_BATCH_SIZE) return total;
 		await new Promise((r) => setTimeout(r, 100)); // let other queries in between batches
 	}

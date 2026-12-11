@@ -11,19 +11,23 @@
 //   restRateLimited(global)            the REST client waited for a rate limit
 //   commandFinished(kind, name, result) called by src/usage.ts countResult()
 //   errorReported(source)              called by reportError()
+//   usageEvent(metric, key)            called by src/usage.ts countEvent()
 //   timedEvent*                        src/fancy/lib/TimedEventsAt2.ts
+//   retentionDeleted(job, rows)        a retention job deleted rows
+//   guildDataDeletion(result)          src/guildDeletion.ts processed a removed guild
 //   proxyRefused(reason)               the edge's REST proxy refused a request (reasons:
 //                                      see proxyRefusals below); alert rules watch it
+// src/stats.ts adds gauges read from the database (guilds per feature, table sizes, usage).
 //
 // What a metric may carry: code-defined names only (event types, command names, results,
 // route templates, HTTP status codes). Never message content, user/guild/channel ids or
 // names users chose. Every label value goes through a per-metric series limit, so a bug that
 // passes something unbounded can't blow up memory or Prometheus.
 //
-// Exposition: startMetrics(shard) listens on 127.0.0.1:(INTERPUNCT_METRICS_PORT + shard) and
-// serves GET /metrics in the Prometheus text format. One port per shard process, scraped
-// individually (nix/monitoring.nix generates the targets from totalShards). Not started
-// without INTERPUNCT_METRICS_PORT (tests, development).
+// Exposition: startMetrics(i) listens on 127.0.0.1:(INTERPUNCT_METRICS_PORT + i) and serves
+// GET /metrics in the Prometheus text format. One port per bot process (each runs several
+// shards), scraped individually (nix/monitoring.nix generates the targets from the number of
+// bot processes). Not started without INTERPUNCT_METRICS_PORT (tests, development).
 //
 // No dependency (prom-client): counters, gauges and one histogram type are all we need.
 
@@ -89,6 +93,10 @@ class Labeled<V> {
 			if (!s) this.series.set(key, (s = { values, v: this.init() }));
 		}
 		return s.v;
+	}
+	/** Removes every series (for gauges rebuilt from a fresh read). */
+	clear(): void {
+		this.series.clear();
 	}
 	protected header(out: string[]): void {
 		out.push(
@@ -447,6 +455,15 @@ export function commandFinished(
 ): void {
 	commands.inc({ kind, command: name.slice(0, 64), result });
 }
+const usageEvents = new Counter(
+	"interpunct_usage_events_total",
+	"Feature events counted by src/usage.ts countEvent(): metric and its code-defined key (autodelete rule type, message-content feature, custom command type, ticket opened/closed, …).",
+	["metric", "key"],
+);
+/** `metric` and `key` are code-defined names (src/usage.ts EventMetric). */
+export function usageEvent(metric: string, key: string): void {
+	usageEvents.inc({ metric, key: key.slice(0, 64) });
+}
 export function errorReported(source: string): void {
 	errors.inc({ source: /^[\w .:-]{1,40}$/.test(source) ? source : "_other" });
 }
@@ -462,8 +479,8 @@ export function unhandledRejection(): void {
 
 const timedQueued = new Counter(
 	"interpunct_timed_events_queued_total",
-	"Timed events queued: `memory` (less than 60 s ahead, a setTimeout) or `db`.",
-	["store"],
+	"Timed events queued, by store (`memory`: less than 60 s ahead, a setTimeout; `db`) and kind (send_pm: reminders, delete_message: autodelete).",
+	["store", "kind"],
 );
 const timedMemoryPending = new Gauge(
 	"interpunct_timed_events_memory_pending",
@@ -486,8 +503,11 @@ const timedDb = new Gauge(
 	["state"],
 );
 
-export function timedEventQueued(store: "memory" | "db"): void {
-	timedQueued.inc({ store });
+export function timedEventQueued(store: "memory" | "db", kind: string): void {
+	timedQueued.inc({
+		store,
+		kind: /^[a-z_]{1,32}$/.test(kind) ? kind : "_other",
+	});
 	if (store === "memory") timedMemoryPending.inc({}, 1);
 }
 /** An in-memory event's timer fired (also when it was canceled meanwhile). */
@@ -522,6 +542,32 @@ export function autodeletePermission(
 export function setTimedEventsDb(pending: number, overdue: number): void {
 	timedDb.set({ state: "pending" }, pending);
 	timedDb.set({ state: "overdue" }, overdue);
+}
+
+// ---- retention and data deletion -----------------------------------------------------
+
+const retentionRows = new Counter(
+	"interpunct_retention_deleted_total",
+	"Rows deleted by the retention jobs: games (unused 90 days), error_reports (unseen 30 days), usage_daily (older than 400 days), guild_data (servers whose data was deleted after the bot was removed).",
+	["job"],
+);
+for (const job of ["games", "error_reports", "usage_daily", "guild_data"])
+	retentionRows.inc({ job }, 0);
+export function retentionDeleted(
+	job: "games" | "error_reports" | "usage_daily" | "guild_data",
+	rows: number,
+): void {
+	retentionRows.inc({ job }, rows);
+}
+const guildDeletions = new Counter(
+	"interpunct_guild_data_deletions_total",
+	"Delayed data deletions of servers the bot was removed from (src/guildDeletion.ts): `deleted`, `still_member` (canceled: the bot is in the server), `retry` (Discord couldn't tell).",
+	["result"],
+);
+export function guildDataDeletion(
+	result: "deleted" | "still_member" | "retry",
+): void {
+	guildDeletions.inc({ result });
 }
 
 // ---- edge / REST proxy --------------------------------------------------------------
