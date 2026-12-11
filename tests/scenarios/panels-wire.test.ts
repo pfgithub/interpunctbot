@@ -607,6 +607,27 @@ describe("panels on the wire", () => {
 			expect(await stored()).toContain("after losing Manage Server");
 		});
 
+		it("KNOWN BUG: a list of server panels opens them after its member may no longer", async () => {
+			const s = setup();
+			await t.bot.query(
+				"insert into panels (owner_id, name, created_by, last_updated, data) values (?, ?, ?, ?, ?)",
+				[
+					s.guild.id,
+					"secret",
+					s.owner.id,
+					1,
+					JSON.stringify({ content: "not sent yet", rows: [] }),
+				],
+			);
+			const list = await text(s.general, s.mod, "ip!editpanel");
+			s.guild.setRolePermissions(s.mods, Perm.ManageRoles);
+			await settle();
+			const opened = await press(list, s.mod, "SAVEg,0");
+			expect(opened.type).toBe(7);
+			const shown = await press(list, s.mod, "show_content");
+			expect(shown.data.content).toBe("not sent yet");
+		});
+
 		it("a server command can't take the name of any built-in command", async () => {
 			const s = setup();
 			const ed = await text(s.general, s.owner, "ip!newpanel");
