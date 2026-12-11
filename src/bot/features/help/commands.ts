@@ -51,13 +51,24 @@ const help = command({
 	name: "help",
 	docs: {
 		path: "/help/help/help",
-		usage: "help {Optional|command}",
-		description: "Show help for a command or topic, or the list of topics.",
-		examples: [],
+		usage: "help {Optional|command or topic}",
+		description:
+			"Show help for a command or topic, or the list of topics. Give a command name, like {Code|purge} or {Code|ticket welcome}, or a topic, like {Code|autodelete}. With nothing, it shows the list of topics.",
+		extendedDescription:
+			'{Heading|Common problems}\n- "That help page could not be found": type the command without the prefix or slash, in lowercase: {Code|help purge}, not {Code|help /purge} or {Code|help Purge}.',
+		examples: [
+			{
+				in: "help purge",
+				out: "The help page for {Command|purge}, with a link to it on the website",
+			},
+		],
 	},
 	args: {
 		command: arg.optional(
-			arg.words({ description: "Command/page to get help for" }),
+			arg.words({
+				description:
+					"A command or topic, like purge or ticket welcome (leave empty for the list)",
+			}),
 		),
 	},
 	async run(ctx, { command: asked = "" }) {
@@ -92,8 +103,14 @@ const about = command({
 	slash: false,
 	docs: {
 		usage: "about",
-		description: "displays information about the bot",
-		examples: [],
+		description:
+			"Show who runs inter·punct, the invite link and the support server.",
+		examples: [
+			{
+				in: "about",
+				out: "The about page, ending with a link to {Link|https://interpunct.info/about}",
+			},
+		],
 	},
 	args: {},
 	run: (ctx) => pageReply(ctx, "/about", "> Full Page: "),
@@ -104,8 +121,13 @@ const invite = command({
 	slash: false,
 	docs: {
 		usage: "invite",
-		description: "displays the invite link",
-		examples: [],
+		description: "Get the link to add inter·punct to a server.",
+		examples: [
+			{
+				in: "invite",
+				out: "Invite: {Link|https://interpunct.info/invite}",
+			},
+		],
 	},
 	args: {},
 	run: () => reply(raw("Invite: <https://interpunct.info/invite>")),

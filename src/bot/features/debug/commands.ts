@@ -14,7 +14,18 @@ const docs = (path: string, usage: string, description: string) => ({
 
 const test = command({
 	name: "test",
-	docs: docs("/help/test/test", "test", "Test the bot"),
+	docs: {
+		path: "/help/test/test",
+		usage: "test",
+		description:
+			"Check that inter·punct is online and can reply. Works in DMs too.",
+		examples: [
+			{
+				in: "test",
+				out: "{Emoji|success} it works! This is the default webpage for this web server.",
+			},
+		],
+	},
 	args: {},
 	run: () =>
 		reply(

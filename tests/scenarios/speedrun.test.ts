@@ -366,15 +366,15 @@ describe("speedrun", () => {
 			`);
 			expect(await run_(s.general, s.member, "ip!leaderboard"))
 				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:member>>, <:error:<id>> Usage: \`ip!leaderboard [Position#] [Category%]\`
-				This command requires a number.
+					[
+					  "<@<user:member>>, <:error:<id>> Usage: \`ip!leaderboard <place> [category]\`
+					I need a number he​re, written with digits, like 25.
 
-				More info\\: - Number Arg: \`ip!help /arg/number\` — Using Numbers in Commands
-				> Command Help: <https://interpunct.info/help/speedrun/leaderboard>
-				> Error Details: <https://interpunct.info/arg/number/not-found>",
-				]
-			`);
+					More info\\: - Numbers: \`ip!help /arg/number\` — Give a number, like 25.
+					> Command Help: <https://interpunct.info/help/speedrun/leaderboard>
+					> Error Details: <https://interpunct.info/arg/number/not-found>",
+					]
+				`);
 		});
 
 		it("pb <player>", async () => {

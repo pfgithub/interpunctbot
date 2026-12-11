@@ -49,10 +49,10 @@ describe("emoji", () => {
 				`ip!emoji restrict <:pog:${s.emoji.id}>`,
 			),
 		).toMatchInlineSnapshot(`
-			"<@<user:owner>>, <:error:<id>> Usage: \`ip!emoji restrict <\`<:emoji:<id>>\`> <@​role list>\`
-			This command requires a role. Give a role by @mentioning it or by giving the role ID.
+			"<@<user:owner>>, <:error:<id>> Usage: \`ip!emoji restrict <emoji> <role>\`
+			I can\\'t find that role. Mention it, type its exact name, or use its ID.
 
-			More info\\: - Role Arg: \`ip!help /arg/role\` — Using Roles in Commands
+			More info\\: - Roles: \`ip!help /arg/role\` — Give a role by mentioning it, by its name, or by its ID.
 			> Command Help: <https://interpunct.info/help/emoji/restrict>
 			> Error Details: <https://interpunct.info/arg/role/not-found>"
 		`);
@@ -77,19 +77,19 @@ describe("emoji", () => {
 		s.guild.addRole("twin");
 		expect(await cmd(s.channel, s.owner, "ip!emoji unrestrict"))
 			.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!emoji unrestrict [\`<:emoji:<id>>\`] [@​role]\`
-				This command requires an emoji! Use an emoji by selecting it from the emoji menu, or using the emoji\\'s id.
+				"<@<user:owner>>, <:error:<id>> Usage: \`ip!emoji unrestrict <emoji> [role]\`
+				I need a custom emoji from this server he​re. Pick it from the emoji menu or use its ID.
 
-				More info\\: - Emoji Arg: \`ip!help /arg/emoji\` — Using Emojis in Commands
+				More info\\: - Emojis: \`ip!help /arg/emoji\` — Give one of this server\\'s custom emojis.
 				> Command Help: <https://interpunct.info/help/emoji/unrestrict>
 				> Error Details: <https://interpunct.info/arg/emoji/not-found>"
 			`);
 		expect(await cmd(s.channel, s.owner, "ip!emoji unrestrict :pog:"))
 			.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!emoji unrestrict [\`<:emoji:<id>>\`] [@​role]\`
-				This command requires an emoji! Use an emoji by selecting it from the emoji menu, or using the emoji\\'s id.
+				"<@<user:owner>>, <:error:<id>> Usage: \`ip!emoji unrestrict <emoji> [role]\`
+				I need a custom emoji from this server he​re. Pick it from the emoji menu or use its ID.
 
-				More info\\: - Emoji Arg: \`ip!help /arg/emoji\` — Using Emojis in Commands
+				More info\\: - Emojis: \`ip!help /arg/emoji\` — Give one of this server\\'s custom emojis.
 				> Command Help: <https://interpunct.info/help/emoji/unrestrict>
 				> Error Details: <https://interpunct.info/arg/emoji/not-found>"
 			`);
@@ -100,10 +100,10 @@ describe("emoji", () => {
 				"ip!emoji unrestrict <:nope:123456789012345678>",
 			),
 		).toMatchInlineSnapshot(`
-			"<@<user:owner>>, <:error:<id>> Usage: \`ip!emoji unrestrict [\`<:emoji:<id>>\`] [@​role]\`
-			This command requires an emoji! Use an emoji by selecting it from the emoji menu, or using the emoji\\'s id.
+			"<@<user:owner>>, <:error:<id>> Usage: \`ip!emoji unrestrict <emoji> [role]\`
+			I need a custom emoji from this server he​re. Pick it from the emoji menu or use its ID.
 
-			More info\\: - Emoji Arg: \`ip!help /arg/emoji\` — Using Emojis in Commands
+			More info\\: - Emojis: \`ip!help /arg/emoji\` — Give one of this server\\'s custom emojis.
 			> Command Help: <https://interpunct.info/help/emoji/unrestrict>
 			> Error Details: <https://interpunct.info/arg/emoji/not-found>"
 		`);
@@ -116,10 +116,10 @@ describe("emoji", () => {
 		).toMatchInlineSnapshot(`
 			"<@<user:owner>>, <:error:<id>> There are 2 roles named twin. Either rename the others or use a Role ID.
 			> @twin (\`<role:twin>\`), @twin (\`<role:twin>\`)
-			Usage: \`ip!emoji unrestrict [\`<:emoji:<id>>\`] [@​role]\`
-			The​re are multiple roles with the exact same name! Either rename one of them or use the role ID.
+			Usage: \`ip!emoji unrestrict <emoji> [role]\`
+			More than one role matches that. Mention the role or use its ID.
 
-			More info\\: - Role Arg: \`ip!help /arg/role\` — Using Roles in Commands
+			More info\\: - Roles: \`ip!help /arg/role\` — Give a role by mentioning it, by its name, or by its ID.
 			> Command Help: <https://interpunct.info/help/emoji/unrestrict>
 			> Error Details: <https://interpunct.info/arg/role/multiple-found>"
 		`);

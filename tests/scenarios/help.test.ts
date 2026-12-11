@@ -133,7 +133,7 @@ describe("help", () => {
 		expect(await text(setup(), "ip!help nonsense")).toMatchInlineSnapshot(`
 			"<@<user:member>>, <:error:<id>> That help page could not be found. To see every topic, use \`ip!help\`.
 
-			More info\\: - help: \`ip!help help help\` — Show help for a command or topic, or the list of topics.
+			More info\\: - help: \`ip!help help help\` — Show help for a command or topic, or the list of topics. Give a command name, like \`purge\` or \`ticket welcome\`, or a topic, like \`autodelete\`. With nothing, it shows the list of topics.
 
 			> More Info: <https://interpunct.info/errors/help-path-not-found>"
 		`);
@@ -142,20 +142,21 @@ describe("help", () => {
 	it("ip!help finds docs paths, topics, and commands in any case", async () => {
 		const s = setup();
 		expect(await text(s, "ip!help /arg/word")).toMatchInlineSnapshot(`
-			"<@<user:member>>,  ==== **Using Word in Commands** ====
-			Word can be used in commands.
+			"<@<user:member>>,  ==== **Words** ====
+			Some values are one word\\: everything up to the next space.
 
 			== **Errors** ==
-			- not-found: \`ip!help /arg/word/not-found\` — This command requires a word. Add a word.
+			- not-found: \`ip!help /arg/word/not-found\` — I need a word he​re.
 
-			More info\\: - Word Arg: \`ip!help /arg/word\` — Using Word in Commands
+			More info\\: - Words: \`ip!help /arg/word\` — Give a single word with no spaces.
 
 			**Full Help**: <https://interpunct.info/arg/word?syntax=text>"
 		`);
 		expect(await text(s, "ip!help log")).toMatchInlineSnapshot(`
-			"<@<user:member>>,  ==== **Logging** ====
+			"<@<user:member>>,  ==== **Logging \\(removed\\)** ====
+			<@<user:bot>> no longer keeps a log of your server\\'s messages. Logging was removed because of changes to Discord\\'s policies. If you need a message log, use another bot.
 
-			Logging functionality has been removed from <@<user:bot>>
+			Questions? Ask on the support server\\: <https://interpunct.info/support>
 
 			**Full Help**: <https://interpunct.info/help/log?syntax=text>"
 		`);
@@ -163,7 +164,10 @@ describe("help", () => {
 			"<@<user:member>>,  == **invite** ==
 			Usage\\: \`ip!invite\`
 
-			displays the invite link
+			Get the link to add inter·punct to a server.
+
+			**you**: ip!invite
+			**inter·punct** [BOT]: Invite\\: <https://interpunct.info/invite>
 
 			**Full Help**: <https://interpunct.info/help/invite?syntax=text>"
 		`);
@@ -179,7 +183,10 @@ describe("help", () => {
 			"<@<user:member>>,  == **invite** ==
 			Usage\\: \`invite\`
 
-			displays the invite link
+			Get the link to add inter·punct to a server.
+
+			**you**: invite
+			**inter·punct** [BOT]: Invite\\: <https://interpunct.info/invite>
 
 			**Full Help**: <https://interpunct.info/help/invite?syntax=text>"
 		`);
@@ -189,7 +196,7 @@ describe("help", () => {
 		expect(await slash(setup(), "nonsense")).toMatchInlineSnapshot(`
 			"<:error:<id>> That help page could not be found. To see every topic, use \`/help\`.
 
-			More info\\: - help: \`/help command:help help\` — Show help for a command or topic, or the list of topics.
+			More info\\: - help: \`/help command:help help\` — Show help for a command or topic, or the list of topics. Give a command name, like \`purge\` or \`ticket welcome\`, or a topic, like \`autodelete\`. With nothing, it shows the list of topics.
 
 			> More Info: <https://interpunct.info/errors/help-path-not-found>"
 		`);

@@ -23,14 +23,13 @@ import { clearDefault, getDefault, setDefault } from "./storage";
 
 const MORE_INFO = "\n> More Info: <https://interpunct.info/speedrun>";
 
-const docs = (path: string, usage: string, description: string) => ({
-	path,
-	usage,
-	description,
-	examples: [],
-});
 const categoryArg = () =>
-	arg.optional(arg.words({ description: "A full-game category, like Any%" }));
+	arg.optional(
+		arg.words({
+			description:
+				"A full-game category, like Any% (leave empty for the default category)",
+		}),
+	);
 
 /** Category names match without case, with or without a % at the end. */
 function sameCategory(a: string, b: string): boolean {
@@ -136,11 +135,22 @@ async function showRun(
 
 const wr = command({
 	name: "wr",
-	docs: docs(
-		"/help/speedrun/wr",
-		"wr {Optional|Category%}",
-		"Get the current speedrun world record holder",
-	),
+	docs: {
+		path: "/help/speedrun/wr",
+		usage: "wr {Optional|category}",
+		description:
+			"Show the world record in the server's speedrun game. Shows the run in first place: time, runner, category and the runner's comment, linked to speedrun.com. Without a category, uses the server's default category.",
+		examples: [
+			{
+				in: "wr",
+				out: "An embed: {Bold|27m:05.500s} by Fast, Any%, with the runner's comment",
+			},
+			{
+				in: "wr chapter 1",
+				out: "{Emoji|failure} The category chapter 1 is not on the selected game. Valid categories are: Any%, All Red Berries.",
+			},
+		],
+	},
 	slash: false,
 	args: { category: categoryArg() },
 	requires: { guild: true },
@@ -156,15 +166,29 @@ function isPlace(n: number): boolean {
 
 const leaderboard = command({
 	name: "leaderboard",
-	docs: docs(
-		"/help/speedrun/leaderboard",
-		"leaderboard {Optional|Position#} {Optional|Category%}",
-		"Show the speedrun leaderboard, optionally in a specific category / including a person in #th place",
-	),
+	docs: {
+		path: "/help/speedrun/leaderboard",
+		usage: "leaderboard {Required|place} {Optional|category}",
+		description:
+			"Show the run in a given place on the server's speedrun leaderboard. Shows one run: time, runner, category and comment. Without a category, uses the server's default category.",
+		extendedDescription:
+			'{Heading|Common problems}\n- "I need a number here": write the place as digits, without # or "nd": {Code|leaderboard 2}, not {Code|leaderboard #2}.',
+		examples: [
+			{
+				in: "leaderboard 2",
+				out: "An embed: {Bold|1h:02m:03.250s} by Slower, Any%",
+			},
+			{
+				in: "leaderboard 5",
+				out: "{Emoji|failure} No run found in 5th place.",
+			},
+		],
+	},
 	slash: false,
 	args: {
 		place: arg.number({
-			description: "The place on the leaderboard, like 2",
+			description:
+				"The place on the leaderboard, like 2 for second place",
 		}),
 		category: categoryArg(),
 	},
@@ -184,11 +208,19 @@ const leaderboard = command({
 
 const pb = command({
 	name: "pb",
-	docs: docs(
-		"/help/speedrun/pb",
-		"pb {Required|username} {Optional|Category%}",
-		"Get the pb for a specific speedrun person",
-	),
+	docs: {
+		path: "/help/speedrun/pb",
+		usage: "pb {Required|username} {Optional|category}",
+		description:
+			"Show a runner's best time in the server's speedrun game. Give the runner's speedrun.com username (not their Discord name); case doesn't matter. Without a category, uses the server's default category.",
+		examples: [
+			{ in: "pb fast", out: "An embed: the run by Fast" },
+			{
+				in: "pb nobody",
+				out: "{Emoji|failure} No runs found for player nobody.",
+			},
+		],
+	},
 	slash: false,
 	args: {
 		username: arg.word({
@@ -203,11 +235,18 @@ const pb = command({
 
 const rules = command({
 	name: "speedrun rules",
-	docs: docs(
-		"/help/speedrun/rules",
-		"speedrun rules {Optional|Category%}",
-		"Get the speedrun rules",
-	),
+	docs: {
+		path: "/help/speedrun/rules",
+		usage: "speedrun rules {Optional|category}",
+		description:
+			"Show a category's rules from speedrun.com. Without a category, shows the rules of the server's default category.",
+		examples: [
+			{
+				in: "speedrun rules",
+				out: "An embed: {Bold|Any%}, Timing starts on file select.",
+			},
+		],
+	},
 	slash: false,
 	args: { category: categoryArg() },
 	requires: { guild: true },
@@ -226,11 +265,18 @@ const rules = command({
 
 const disable = command({
 	name: "speedrun disable",
-	docs: docs(
-		"/help/speedrun/disable",
-		"speedrun disable",
-		"disable speedrun commands",
-	),
+	docs: {
+		path: "/help/speedrun/disable",
+		usage: "speedrun disable",
+		description:
+			"Turn off the speedrun commands and forget the game. Set a game again with {Command|speedrun set}.",
+		examples: [
+			{
+				in: "speedrun disable",
+				out: "{Emoji|success} Speedrun commands disabled.",
+			},
+		],
+	},
 	slash: false,
 	args: {},
 	requires: { guild: true, runner: ["manage_bot"] },
@@ -242,15 +288,25 @@ const disable = command({
 
 const set = command({
 	name: "speedrun set",
-	docs: docs(
-		"/help/speedrun/set",
-		"speedrun set {Required|https://speedrun.com/game%} {Required|Category%}",
-		"Set the speedrun game",
-	),
+	docs: {
+		path: "/help/speedrun/set",
+		usage: "speedrun set {Required|game link} {Required|category}",
+		description:
+			"Choose the speedrun.com game and default category for the speedrun commands. Replaces the game set before. Category names don't depend on case and the % is optional.",
+		extendedDescription:
+			'{Heading|Common problems}\n- "No games found for the abbreviation …": remove anything after the game\'s name in the link (a trailing / or ?…).',
+		examples: [
+			{
+				in: "speedrun set https://www.speedrun.com/celeste any%",
+				out: "{Emoji|success} Default speedrun page updated to celeste: any% (ids: game-celeste, cat-any). Took 250 ms.",
+			},
+		],
+	},
 	slash: false,
 	args: {
 		page: arg.word({
-			description: "The game's speedrun.com page, or its short name",
+			description:
+				"The game's speedrun.com page, like https://www.speedrun.com/celeste, or its short name",
 		}),
 		category: categoryArg(),
 	},

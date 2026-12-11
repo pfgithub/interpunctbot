@@ -18,12 +18,11 @@ const download = command({
 	docs: {
 		path: "/help/log/download",
 		usage: "log download",
-		description:
-			"Upload the log file to the channel you sent this in. {Bold|Anyone will be able to download it in that channel}.",
+		description: "Say that message logging was removed.",
 		examples: [
 			{
 				in: "log download",
-				out: "{Atmention|you}, Log files:\n{Screenshot|https://i.imgur.com/D9GVOoC.png}",
+				out: "{Emoji|failure} Logging has been removed from interpunctbot due to discord policy changes. Please disable logging on your server. If you need this functionality, please find a different bot that can provide it or ask me in the support server: {Link|https://interpunct.info/support}",
 			},
 		],
 	},
@@ -39,11 +38,11 @@ const reset = command({
 	docs: {
 		path: "/help/log/reset",
 		usage: "log reset",
-		description: "reset the log file on the server and start a new one",
+		description: "Say that message logging was removed.",
 		examples: [
 			{
 				in: "log reset",
-				out: "{Atmention|you}, {Emoji|success} Logs have been reset.",
+				out: "{Emoji|failure} Logging is not enabled on your server",
 			},
 		],
 	},
@@ -62,11 +61,11 @@ const disable = command({
 	docs: {
 		path: "/help/log/disable",
 		usage: "log disable",
-		description: "disable message logging and delete any existing logs",
+		description: "Say that message logging was removed.",
 		examples: [
 			{
 				in: "log disable",
-				out: "{Atmention|you}, {Emoji|success} Logs have been disabled and deleted.",
+				out: "{Emoji|failure} Logs are already disabled.",
 			},
 		],
 	},
@@ -89,12 +88,11 @@ const enable = command({
 	docs: {
 		path: "/help/log/enable",
 		usage: "log enable",
-		description:
-			"enable logging messages on the server. {Interpunct} can only log messages from channels it has access to. Message edits will be logged too.",
+		description: "Say that message logging was removed.",
 		examples: [
 			{
 				in: "log enable",
-				out: "{Atmention|you}, {Emoji|success} Logs have been enabled.",
+				out: "{Emoji|failure} Logging has been removed from interpunctbot due to discord policy changes. Please disable logging on your server. If you need this functionality, please find a different bot that can provide it or ask me in the support server: {Link|https://interpunct.info/support}",
 			},
 		],
 	},
@@ -109,10 +107,12 @@ export const logging: Feature = {
 	docsPages: [
 		{
 			path: "/help/log",
-			title: "Logging",
-			summary:
-				"commands to manage a server message log (disabled by default)",
-			body: "{Title|Logging}\n\nLogging functionality has been removed from {Interpunct}",
+			title: "Logging (removed)",
+			summary: "Message logging was removed from inter·punct.",
+			body: `{Title|Logging (removed)}
+{Interpunct} no longer keeps a log of your server's messages. Logging was removed because of changes to Discord's policies. If you need a message log, use another bot.
+
+Questions? Ask on the support server: {Link|https://interpunct.info/support}`,
 		},
 	],
 };

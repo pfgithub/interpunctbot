@@ -163,13 +163,13 @@ describe("command framework", () => {
 		const s = setup();
 		expect(await text(s.general, s.member, "ip!fwtest echo"))
 			.toMatchInlineSnapshot(`
-			"<@<user:member>>, <:error:<id>> Usage: \`ip!fwtest echo <word>\`
-			This command requires a word. Add a word.
+				"<@<user:member>>, <:error:<id>> Usage: \`ip!fwtest echo <word>\`
+				I need a word he​re.
 
-			More info\\: - Word Arg: \`ip!help /arg/word\` — Using Word in Commands
-			> Command Help: <https://interpunct.info/help/fwtest/echo>
-			> Error Details: <https://interpunct.info/arg/word/not-found>"
-		`);
+				More info\\: - Words: \`ip!help /arg/word\` — Give a single word with no spaces.
+				> Command Help: <https://interpunct.info/help/fwtest/echo>
+				> Error Details: <https://interpunct.info/arg/word/not-found>"
+			`);
 		expect(await text(s.general, s.member, "ip!fwtest echo a b"))
 			.toMatchInlineSnapshot(`
 			"<@<user:member>>, <:error:<id>> Usage: \`ip!fwtest echo <word>\`
@@ -180,22 +180,22 @@ describe("command framework", () => {
 		// the same as an old router command's
 		expect(await text(s.general, s.owner, "ip!slowmode set nowhere 1h"))
 			.toMatchInlineSnapshot(`
-			"<@<user:owner>>, <:error:<id>> Usage: \`ip!slowmode set <#channel> <duration eg. 10h 5min>\`
-			This command requires a channel. Mention a channel by typing # and selecting a channel, or use the channel ID.
+				"<@<user:owner>>, <:error:<id>> Usage: \`ip!slowmode set <#channel> <duration eg. 10h 5min>\`
+				I need a channel he​re. Type # and pick the channel, or use its ID.
 
-			More info\\: - Channel Arg: \`ip!help /arg/channel\` — Using Channels in Commands
-			> Command Help: <https://interpunct.info/help/channels/slowmode/set>
-			> Error Details: <https://interpunct.info/arg/channel/not-found>"
-		`);
+				More info\\: - Channels: \`ip!help /arg/channel\` — Give a channel by mentioning it or by its ID.
+				> Command Help: <https://interpunct.info/help/channels/slowmode/set>
+				> Error Details: <https://interpunct.info/arg/channel/not-found>"
+			`);
 		expect(await text(s.general, s.owner, "ip!fwtest channel nowhere 1h"))
 			.toMatchInlineSnapshot(`
-			"<@<user:owner>>, <:error:<id>> Usage: \`ip!fwtest channel <#channel> <duration eg. 10h 5min>\`
-			This command requires a channel. Mention a channel by typing # and selecting a channel, or use the channel ID.
+				"<@<user:owner>>, <:error:<id>> Usage: \`ip!fwtest channel <#channel> <duration eg. 10h 5min>\`
+				I need a channel he​re. Type # and pick the channel, or use its ID.
 
-			More info\\: - Channel Arg: \`ip!help /arg/channel\` — Using Channels in Commands
-			> Command Help: <https://interpunct.info/help/fwtest/channel>
-			> Error Details: <https://interpunct.info/arg/channel/not-found>"
-		`);
+				More info\\: - Channels: \`ip!help /arg/channel\` — Give a channel by mentioning it or by its ID.
+				> Command Help: <https://interpunct.info/help/fwtest/channel>
+				> Error Details: <https://interpunct.info/arg/channel/not-found>"
+			`);
 		expect(
 			await text(
 				s.general,
@@ -204,9 +204,9 @@ describe("command framework", () => {
 			),
 		).toMatchInlineSnapshot(`
 			"<@<user:owner>>, <:error:<id>> Usage: \`ip!fwtest channel <#channel> <duration eg. 10h 5min>\`
-			The unit in your duration could not be found.
+			I don\\'t know that unit. Use s, m, h, d, w, mo or y, like 10m.
 
-			More info\\: - Duration Arg: \`ip!help /arg/duration\` — Using Durations in Commands
+			More info\\: - Times: \`ip!help /arg/duration\` — Give a length of time, like 10s, 5m or 1h 30m.
 			> Command Help: <https://interpunct.info/help/fwtest/channel>
 			> Error Details: <https://interpunct.info/arg/duration/bad-unit>"
 		`);

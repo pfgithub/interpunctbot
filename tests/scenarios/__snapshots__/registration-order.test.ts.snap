@@ -1677,7 +1677,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       "test",
       {
         "default_member_permissions": null,
-        "description": "Test the bot",
+        "description": "Check that inter·punct is online and can reply. Works in DMs too.",
         "options": [],
         "type": 1,
       },
@@ -1686,7 +1686,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       "diagnose",
       {
         "default_member_permissions": null,
-        "description": "Try to diagnose issues in interpunct setup",
+        "description": "Show this server's ID and where to get help with inter·punct's setup.",
         "options": [],
         "type": 1,
       },
@@ -1698,7 +1698,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         "description": "Show help for a command or topic, or the list of topics.",
         "options": [
           {
-            "description": "Command/page to get help for",
+            "description": "A command or topic, like purge or ticket welcome (leave empty for the list)",
             "name": "command",
             "required": false,
             "type": 3,

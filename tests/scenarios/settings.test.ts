@@ -212,11 +212,13 @@ describe("settings", () => {
 			`);
 		});
 
-		it("KNOWN BUG: several fuzzy matches also say there are roles with the exact same name", async () => {
+		it("several fuzzy matches say that more than one role matches", async () => {
 			const s = roleSetup();
-			expect(await cmd(s, s.owner, "ip!set managebotrole gold")).toMatch(
-				/similar to gold[\s\S]*multiple roles with the exact same name/,
+			const reply = await cmd(s, s.owner, "ip!set managebotrole gold");
+			expect(reply).toMatch(
+				/similar to gold[\s\S]*More than one role matches that/,
 			);
+			expect(reply).not.toMatch(/exact same name/);
 		});
 	});
 
@@ -230,14 +232,14 @@ describe("settings", () => {
 			`);
 			expect(await cmd(s, s.owner, "ip!set show errors sometimes"))
 				.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Expected always | admins | never, got sometimes
-				Usage: \`ip!set ShowErrors <always|admins|never>\`
-				This command requires you to select between one of a few options.
+					"<@<user:owner>>, <:error:<id>> Expected always | admins | never, got sometimes
+					Usage: \`ip!set ShowErrors <always|admins|never>\`
+					Pick one of the options listed above.
 
-				More info\\: - Enum Arg: \`ip!help /arg/enum\` — Using Enum in Commands
-				> Command Help: <https://interpunct.info/help/settings/show-errors>
-				> Error Details: <https://interpunct.info/arg/enum/not-found>"
-			`);
+					More info\\: - Choices: \`ip!help /arg/enum\` — Pick one of a command\\'s listed options.
+					> Command Help: <https://interpunct.info/help/settings/show-errors>
+					> Error Details: <https://interpunct.info/arg/enum/not-found>"
+				`);
 		});
 
 		it("never: command errors are not shown to anyone", async () => {
@@ -492,10 +494,10 @@ describe("settings", () => {
 					"ip!emoji inspect <:nope:123456789012345678>",
 				),
 			).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!emoji inspect <\`<:emoji:<id>>\`>\`
-				This command requires an emoji! Use an emoji by selecting it from the emoji menu, or using the emoji\\'s id.
+				"<@<user:owner>>, <:error:<id>> Usage: \`ip!emoji inspect <emoji>\`
+				I need a custom emoji from this server he​re. Pick it from the emoji menu or use its ID.
 
-				More info\\: - Emoji Arg: \`ip!help /arg/emoji\` — Using Emojis in Commands
+				More info\\: - Emojis: \`ip!help /arg/emoji\` — Give one of this server\\'s custom emojis.
 				> Command Help: <https://interpunct.info/help/emoji/inspect>
 				> Error Details: <https://interpunct.info/arg/emoji/not-found>"
 			`);
@@ -506,10 +508,10 @@ describe("settings", () => {
 					`ip!emoji unrestrict <:pog:${emoji.id}> no such role`,
 				),
 			).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!emoji unrestrict [\`<:emoji:<id>>\`] [@​role]\`
-				This command requires a role. Give a role by @mentioning it or by giving the role ID.
+				"<@<user:owner>>, <:error:<id>> Usage: \`ip!emoji unrestrict <emoji> [role]\`
+				I can\\'t find that role. Mention it, type its exact name, or use its ID.
 
-				More info\\: - Role Arg: \`ip!help /arg/role\` — Using Roles in Commands
+				More info\\: - Roles: \`ip!help /arg/role\` — Give a role by mentioning it, by its name, or by its ID.
 				> Command Help: <https://interpunct.info/help/emoji/unrestrict>
 				> Error Details: <https://interpunct.info/arg/role/not-found>"
 			`);

@@ -322,18 +322,18 @@ discord.gg}`,
 
 	page(
 		"/about",
-		"about inter·punct",
-		"inter·punct is a discord bot created by pfg#4865",
-		`inter·punct is a discord bot created by pfg#4865 that does a few things. For more information, see help: {LinkDocs|/help}
+		"About inter·punct",
+		"Who runs inter·punct, how to add it to your server, and where to get help.",
+		`{Interpunct} is a Discord bot that helps you run a server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. To see everything it can do, use {Command|help}.
 
-{Heading|invite to your server}
+{Heading|Add it to your server}
 {Link|https://interpunct.info/invite}
-Not all commands require all permissions. Pick and choose only the permissions you need.
+The invite asks only for the permissions most servers need. Some features need more: {LinkDocs|/help/start} lists them.
 
-{Heading|support server}
-{Link|https://interpunct.info/support}
+{Heading|Get help}
+Ask on the support server: {Link|https://interpunct.info/support}
 
-{Heading|source code}
+{Heading|Source code}
 {Link|https://github.com/pfgithub/interpunctbot}`,
 	),
 ];

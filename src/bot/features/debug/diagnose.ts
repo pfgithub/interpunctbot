@@ -8,7 +8,8 @@ export const diagnose = command({
 	text: false,
 	docs: {
 		page: false,
-		description: "Try to diagnose issues in interpunct setup",
+		description:
+			"Show this server's ID and where to get help with inter·punct's setup. The reply is visible to everyone in the channel. If the server has autodelete rules or tickets, it points to where to get help with them. Anyone can use it.",
 	},
 	errorStyle: "fancy", // libfancy's `× Error:`
 	args: {},

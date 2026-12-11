@@ -39,14 +39,25 @@ const restrict = command({
 	slash: false,
 	docs: {
 		path: "/help/emoji/restrict",
-		usage: "emoji restrict {Required|{Emoji|emoji}} {Required|{Role|role list}}",
+		usage: "emoji restrict {Required|emoji} {Required|role}",
 		description:
-			"restrict an emoji so only people with one of the specified roles can use it",
-		examples: [],
+			"Let only members with a role use one of this server's emojis. Adds one role each time; run it again to add more. Members with any of the emoji's roles can use it. Undo with {Command|emoji unrestrict}.",
+		extendedDescription: `{Heading|Common problems}
+- Only the first role was added: the command adds one role each time.
+- "You need permission to Manage Emojis": you and {Interpunct} both need Manage Expressions.`,
+		examples: [
+			{
+				in: "emoji restrict :pog: {Atmention|vip}",
+				out: "{Emoji|success} Role @vip added to restrictions for :pog:. This emoji can now only be used by members with any of these roles:\n- {Atmention|vip}",
+			},
+		],
 	},
 	args: {
 		emoji: emojiArg(),
-		role: arg.role({ description: "The role that can use the emoji" }),
+		role: arg.role({
+			description:
+				"The role that can use the emoji (mention, name or ID)",
+		}),
 	},
 	requires: MANAGE_EMOJI,
 	async run(ctx, { emoji, role }) {
@@ -76,9 +87,15 @@ const unrestrict = command({
 	slash: false,
 	docs: {
 		path: "/help/emoji/unrestrict",
-		usage: "emoji unrestrict {Optional|{Emoji|emoji}} {Optional|{Role|role}}",
-		description: "unrestrict an emoji so anyone can use it",
-		examples: [],
+		usage: "emoji unrestrict {Required|emoji} {Optional|role}",
+		description:
+			"Remove a role from an emoji's limit, or let everyone use the emoji again. With a role, removes only that role. Without one, removes every limit and anyone can use the emoji.",
+		examples: [
+			{
+				in: "emoji unrestrict :pog:",
+				out: "{Emoji|success} Removed all restrictions for :pog:. Anyone can now use this emoji.",
+			},
+		],
 	},
 	args: {
 		emoji: emojiArg(),
@@ -131,9 +148,15 @@ const inspect = command({
 	slash: false,
 	docs: {
 		path: "/help/emoji/inspect",
-		usage: "emoji inspect {Required|{Emoji|emoji}}",
-		description: "get information about an emoji",
-		examples: [],
+		usage: "emoji inspect {Required|emoji}",
+		description:
+			"Show which roles can use an emoji, and its image link. Anyone can use it.",
+		examples: [
+			{
+				in: "emoji inspect :pog:",
+				out: "{Bold|Emoji :pog:}:\nThis emoji can only be used by members with at least one of these roles:\n- {Atmention|vip}\n{Bold|Image}: https://cdn.discordapp.com/emojis/….png",
+			},
+		],
 	},
 	args: { emoji: emojiArg() },
 	requires: { guild: true },
@@ -160,14 +183,25 @@ export const emoji: Feature = {
 		{
 			path: "/help/emoji",
 			title: "Emoji",
-			summary: "commands for managing emoji",
+			summary:
+				"Limit one of your server's emojis to members with certain roles.",
 			body: `{Title|Emoji}
+{Interpunct} can limit a custom emoji from your server so only members with certain roles can use it. Members without one of those roles can't use the emoji.
 
-{Interpunct} has the ability to restrict emojis so only people with certain roles can use them.
+{Heading|Set it up}
+1. Give {Interpunct} the Manage Expressions permission (Server Settings → Roles).
+2. Add a role to the emoji with {Command|emoji restrict}. Run it again to add another role: members with any of the roles can use the emoji.
+3. Check which roles can use it with {Command|emoji inspect}.
+4. To remove one role, or every limit, use {Command|emoji unrestrict}.
 
 {CmdSummary|emoji restrict}
 {CmdSummary|emoji unrestrict}
-{CmdSummary|emoji inspect}`,
+{CmdSummary|emoji inspect}
+
+{Heading|Common problems}
+- "I need a custom emoji from this server here": the emoji has to be a custom emoji from this server. Emojis from other servers and Discord's built-in emojis can't be limited.
+- Only the first role was added: {Command|emoji restrict} adds one role each time. Run it once per role.
+- "More than one role matches that": two roles have that name. Mention the role instead of typing its name.`,
 		},
 	],
 };
