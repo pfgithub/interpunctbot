@@ -1,0 +1,94 @@
+// Commands. One definition gives the text command, the slash command, the docs page and
+// the usage counter's names; `run` serves both forms.
+
+import type { Arg } from "./args";
+import type { Ctx } from "./context";
+import type { ErrorStyle } from "./errors";
+import type { Requires } from "./requires";
+import type { Response } from "./response";
+
+type Args = { [name: string]: Arg<unknown> };
+type ArgValues<A extends Args> = {
+	[K in keyof A]: A[K] extends Arg<infer T> ? T : never;
+};
+
+export type CommandDocs = {
+	/** default: /help/ and the name with / for spaces */
+	path?: string;
+	/** DG markup, e.g. "autodelete add channel {Channel} {Duration}" */
+	usage: string;
+	description: string;
+	extendedDescription?: string;
+	examples: ({ in: string; out: string } | { custom: string })[];
+};
+
+export type CommandDef<A extends Args> = {
+	/** Lowercase words: `ip!<name>` and /<name> (up to three words for slash). */
+	name: string;
+	docs: CommandDocs;
+	/** In text order: text commands take them positionally. */
+	args: A;
+	requires?: Requires;
+	errorStyle?: ErrorStyle;
+	text?: false | { aliases?: string[] };
+	/** `name`: where the slash command's words differ from the text command's */
+	slash?: false | { name?: string };
+	run(ctx: Ctx, args: ArgValues<A>): Response | Promise<Response>;
+};
+
+export type Command = Required<
+	Pick<CommandDef<Args>, "name" | "docs" | "args" | "requires" | "errorStyle">
+> & {
+	textNames: string[];
+	/** the slash command's words, or undefined without a slash form */
+	slashPath: string[] | undefined;
+	run(
+		ctx: Ctx,
+		args: { [name: string]: unknown },
+	): Response | Promise<Response>;
+};
+
+const NAME = /^[a-z0-9_-]+( [a-z0-9_-]+)*$/;
+
+export function command<A extends Args>(def: CommandDef<A>): Command {
+	if (!NAME.test(def.name)) throw new Error("bad command name: " + def.name);
+	const requires = def.requires ?? {};
+	const argList = Object.entries(def.args);
+	if (!requires.guild && argList.some(([, a]) => a.inGuild))
+		throw new Error(`${def.name}: its arguments need requires.guild`);
+	argList.forEach(([name, a], i) => {
+		if (a.kind === "words" && i !== argList.length - 1)
+			throw new Error(`${def.name}: ${name} (words) must be last`);
+		const optionalBefore = argList
+			.slice(0, i)
+			.some(([, b]) => !b.option().required);
+		if (optionalBefore && a.option().required)
+			throw new Error(
+				`${def.name}: ${name} comes after an optional argument`,
+			);
+	});
+	const slashPath =
+		def.slash === false
+			? undefined
+			: (def.slash?.name ?? def.name).split(" ");
+	if (slashPath && slashPath.length > 3)
+		throw new Error(`${def.name}: a slash command has at most three words`);
+	return {
+		name: def.name,
+		docs: def.docs,
+		args: def.args,
+		requires,
+		errorStyle: def.errorStyle ?? "router",
+		textNames:
+			def.text === false ? [] : [def.name, ...(def.text?.aliases ?? [])],
+		slashPath,
+		run: (ctx, args) => def.run(ctx, args as ArgValues<A>),
+	};
+}
+
+/** A description for a slash command group (`/<name> …`), which Discord requires. */
+export type SlashGroup = { slashGroup: string; description: string };
+
+export function slashGroup(name: string, description: string): SlashGroup {
+	return { slashGroup: name, description };
+}

@@ -1,0 +1,69 @@
+// What a command, route or element answers with. The framework sends it the way the
+// surface needs (interactions.ts for slash commands, buttons and modals; text.ts for text
+// commands); handlers never send their own answer.
+//
+// Effects other than the answer (messages to other channels, database writes) are awaited
+// calls on the ctx inside the handler.
+
+import { UserError } from "./errors";
+import { Modal, Msg, Text, message } from "./message";
+
+export type Visibility = "public" | "private";
+
+export type Response =
+	/** a new message (an interaction reply, or a reply in the channel for text commands) */
+	| { kind: "reply"; message: Msg; visibility: Visibility }
+	/** edit the message the button or select is on */
+	| { kind: "update"; message: Msg }
+	| { kind: "modal"; modal: Modal }
+	/**
+	 * answer "thinking…" now, the real answer when `later` resolves (not named `then`:
+	 * a Response must not look like a promise to `await`)
+	 */
+	| {
+			kind: "defer";
+			visibility: Visibility;
+			later: () => Promise<Response>;
+	  }
+	/** acknowledge a button press without answering */
+	| { kind: "none" }
+	| { kind: "error"; error: UserError };
+
+export function reply(
+	content: Msg | Text | string,
+	opts: { visibility?: Visibility } = {},
+): Response {
+	return {
+		kind: "reply",
+		message: isMsg(content) ? content : message(content),
+		visibility: opts.visibility ?? "public",
+	};
+}
+
+export function update(content: Msg | Text | string): Response {
+	return {
+		kind: "update",
+		message: isMsg(content) ? content : message(content),
+	};
+}
+
+export function openModal(modal: Modal): Response {
+	return { kind: "modal", modal };
+}
+
+export function defer(
+	visibility: Visibility,
+	later: () => Promise<Response>,
+): Response {
+	return { kind: "defer", visibility, later };
+}
+
+export const none: Response = { kind: "none" };
+
+export function fail(text: string | Text): Response {
+	return { kind: "error", error: new UserError(text) };
+}
+
+function isMsg(v: Msg | Text | string): v is Msg {
+	return typeof v === "object" && !(v instanceof Text);
+}

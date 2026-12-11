@@ -1,0 +1,183 @@
+// src/bot/framework/args.ts and duration.ts: text parsing as argumentparser.ts did it,
+// slash values and duration suggestions as libfancy did them.
+
+import { describe, expect, it } from "vitest";
+import { ArgError, arg } from "../../../src/bot/framework/args";
+import {
+	durationFromSlash,
+	durationFromText,
+} from "../../../src/bot/framework/duration";
+import { fakeGuildState } from "../../../src/bot/framework/testing";
+import { guildPayload, role } from "./helpers";
+
+const guilds = fakeGuildState("100", [
+	guildPayload({
+		id: "1",
+		ownerId: "9",
+		roles: [
+			role("1", "@everyone", 0, 0n),
+			role("11111111111111111", "Mods", 1, 0n),
+			role("22222222222222222", "Twins", 2, 0n, true),
+			role("33333333333333333", "twins", 3, 0n),
+		],
+		channels: [
+			{ id: "20000000000000001", name: "general" },
+			{ id: "20000000000000002", name: "voice", type: 2 },
+			{
+				id: "20000000000000003",
+				name: "thread",
+				type: 11,
+				parent_id: "20000000000000001",
+			},
+		],
+	}),
+	guildPayload({
+		id: "2",
+		ownerId: "9",
+		roles: [role("2", "@everyone", 0, 0n)],
+		channels: [{ id: "20000000000000009", name: "elsewhere" }],
+	}),
+]);
+const scope = { guildId: "1", guilds };
+const text = <T>(a: ReturnType<typeof arg.word> | unknown, input: string) =>
+	(a as { fromText(t: string, s: typeof scope): T }).fromText(input, scope);
+
+const page = (r: unknown) => (r instanceof ArgError ? r.page : r);
+
+describe("text arguments", () => {
+	it("channel: the first id in the text, of this guild, not a thread", () => {
+		const channel = arg.channel({ description: "" });
+		expect(text(channel, "<#20000000000000001> rest")).toEqual({
+			value: { id: "20000000000000001", type: 0, name: "general" },
+			rest: "rest",
+		});
+		expect(page(text(channel, ""))).toBe("/arg/channel/not-found");
+		expect(page(text(channel, "#general"))).toBe("/arg/channel/not-found");
+		expect(page(text(channel, "<#20000000000000009>"))).toBe(
+			"/arg/channel/not-found",
+		);
+		expect(page(text(channel, "<#20000000000000003>"))).toBe(
+			"/arg/channel/thread-not-allowed",
+		);
+		const textOnly = arg.channel({ description: "", types: [0] });
+		expect(page(text(textOnly, "20000000000000002"))).toBe(
+			"/arg/channel/not-found",
+		);
+	});
+
+	it("role: by id or exact name (any case, optional @), taking the rest of the text", () => {
+		const r = arg.role({ description: "" });
+		expect(text(r, "<@&11111111111111111>")).toEqual({
+			value: { id: "11111111111111111", name: "Mods" },
+			rest: "",
+		});
+		expect(text(r, " @mods ")).toEqual({
+			value: { id: "11111111111111111", name: "Mods" },
+			rest: "",
+		});
+		expect(page(text(r, "mod"))).toBe("/arg/role/not-found");
+		const twins = text(r, "twins");
+		expect(twins).toBeInstanceOf(ArgError);
+		expect((twins as ArgError).page).toBe("/arg/role/multiple-found");
+		expect((twins as ArgError).details).toBe(
+			"There are 2 roles named twins. Either rename the others or use a Role ID.\n> @Twins (`22222222222222222`), <@&33333333333333333> (`33333333333333333`)",
+		);
+	});
+
+	it("user: the first id; word; words; optional", () => {
+		expect(
+			text(arg.user({ description: "" }), "<@!12345678901234567> x"),
+		).toEqual({ value: { id: "12345678901234567" }, rest: "x" });
+		expect(page(text(arg.user({ description: "" }), "someone"))).toBe(
+			"/arg/user/not-found",
+		);
+		expect(text(arg.word({ description: "" }), "one  two three")).toEqual({
+			value: "one",
+			rest: "two three",
+		});
+		expect(page(text(arg.word({ description: "" }), ""))).toBe(
+			"/arg/word/not-found",
+		);
+		expect(text(arg.words({ description: "" }), "  all of it ")).toEqual({
+			value: "all of it",
+			rest: "",
+		});
+		const opt = arg.optional(arg.word({ description: "" }));
+		expect(text(opt, " ")).toEqual({ value: undefined, rest: "" });
+		expect(text(opt, "w")).toEqual({ value: "w", rest: "" });
+		expect(opt.option().required).toBe(false);
+	});
+});
+
+describe("durations", () => {
+	it.each([
+		["1h", 3600000, ""],
+		["1h 30min do it", 5400000, "do it"],
+		["2 days, 3 hours, thing", 183600000, "thing"],
+		["1.5s", 1500, ""],
+		["5 secs", 5000, ""],
+		["2 days 3", 172800000, "3"],
+	])("text %j", (input, ms, rest) => {
+		expect(durationFromText(input)).toEqual({ ms, rest });
+	});
+
+	it.each([
+		["", "not-found"],
+		["soon", "not-found"],
+		["5", "bad-unit"],
+		["5 parsecs", "bad-unit"],
+		["-5min", "in-the-past"],
+	])("text %j fails: %s", (input, error) => {
+		expect(durationFromText(input)).toEqual({ error });
+	});
+
+	it('KNOWN BUG: text "2 days 3 things" drops the 3', () => {
+		expect(durationFromText("2 days 3 things")).toEqual({
+			ms: 172800000,
+			rest: "things",
+		});
+	});
+
+	it('KNOWN BUG: slash suggestions for "1h 2" drop the "1h"', () => {
+		expect(durationFromSlash("1h 2")).toEqual({
+			ms: undefined,
+			suggestions: ["1h ", "2sec", "2min", "2hr"],
+			error: "missing unit",
+		});
+	});
+
+	it("slash: the whole value, with suggestions while typing", () => {
+		expect(durationFromSlash("")).toEqual({
+			ms: undefined,
+			suggestions: ["10sec", "3min", "2hr"],
+			error: "missing duration",
+		});
+		expect(durationFromSlash("5")).toEqual({
+			ms: undefined,
+			suggestions: ["", "5sec", "5min", "5hr"],
+			error: "missing unit",
+		});
+		expect(durationFromSlash("3 parsecs").error).toBe(
+			"unsupported unit: parsecs",
+		);
+		expect(durationFromSlash("1h x")).toEqual({
+			ms: undefined,
+			// libfancy's suggestions keep the space typed after "1h"
+			suggestions: ["1h ", "1h  10sec", "1h  3min", "1h  2hr"],
+			error: "missing number",
+		});
+		expect(durationFromSlash("1h 30min")).toEqual({
+			ms: 5400000,
+			suggestions: [
+				"1h 30min",
+				"1h 30min 10sec",
+				"1h 30min 3min",
+				"1h 30min 2hr",
+			],
+			error: undefined,
+		});
+		expect(durationFromSlash("-1h").error).toBe(
+			"the time cannot be in the past.",
+		);
+	});
+});

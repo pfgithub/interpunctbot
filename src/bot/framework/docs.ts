@@ -1,0 +1,93 @@
+// Docs for framework commands: the same help page, website entry and slash description the
+// old router makes from its HelpData (NewRouter.ts addHelpDocsPage, globalCommandHelp), so
+// help, the website and slashforms don't change when a command is ported. The text is DG
+// markup until Phase 5 replaces it.
+
+import type { Command } from "./command";
+import type { ArgError } from "./args";
+import type { DocsLookup } from "./context";
+
+export function docsPath(cmd: Command): string {
+	return cmd.docs.path ?? "/help/" + cmd.name.replace(/ /g, "/");
+}
+
+/** NewRouter.ts HelpData: what the old router's docs page and the website are made from. */
+type HelpData = {
+	usage: string;
+	description: string;
+	extendedDescription?: string;
+	examples: ({ in: string; out: string } | { custom: string })[];
+	perms: {
+		fun?: boolean;
+		raw_message?: boolean;
+		runner: (
+			| "manage_channels"
+			| "manage_bot"
+			| "manage_emoji"
+			| "manage_messages_thischannel"
+			| "ban_members"
+			| "dm_only"
+			| "bot_owner"
+		)[];
+		bot: readonly (
+			| "manage_channels"
+			| "manage_emoji"
+			| "manage_messages"
+			| "ban_members"
+		)[];
+	};
+};
+
+/** The old router's HelpData for this command (its docs page lists the permissions). */
+export function helpData(cmd: Command): HelpData {
+	const req = cmd.requires;
+	const runner: HelpData["perms"]["runner"] = [];
+	if (req.dm) runner.push("dm_only");
+	for (const p of req.runner ?? [])
+		runner.push(
+			p === "manage_messages" ? "manage_messages_thischannel" : p,
+		);
+	const bot = req.bot ?? [];
+	return {
+		usage: cmd.docs.usage,
+		description: cmd.docs.description,
+		extendedDescription: cmd.docs.extendedDescription,
+		examples: cmd.docs.examples,
+		perms: {
+			fun: req.fun,
+			raw_message: req.textOnly,
+			runner,
+			bot: "in" in bot ? bot.perms : bot,
+		},
+	};
+}
+
+/**
+ * The reply to arguments that didn't parse, as argumentparser.ts words it: the usage, what
+ * went wrong (the error page's summary) and links. `error` undefined: extra arguments.
+ */
+export function usageErrorText(
+	cmd: Command,
+	error: ArgError | undefined,
+	docs: DocsLookup,
+	opts: { slash: boolean; prefix: string },
+): string {
+	const path = docsPath(cmd);
+	const cmdPage = docs.page(path);
+	if (!cmdPage) throw new Error("no docs page " + path);
+	const errorPath = error?.page ?? path;
+	const errorPage = docs.page(errorPath);
+	return (
+		(error?.details ? error.details + "\n" : "") +
+		"Usage: " +
+		docs.toDiscord(cmdPage.usage, opts) +
+		"\n" +
+		(errorPage ? docs.toDiscord(errorPage.description, opts) : errorPath) +
+		"\n> Command Help: <https://interpunct.info" +
+		path +
+		">" +
+		(errorPage
+			? "\n> Error Details: <https://interpunct.info" + errorPath + ">"
+			: "")
+	);
+}

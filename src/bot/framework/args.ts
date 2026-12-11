@@ -1,0 +1,278 @@
+// Argument kinds. Each one gives the slash option it registers, reads that option's value,
+// and parses itself from the start of a text command's remaining words (the old router's
+// rules, argumentparser.ts, resolved against our own guild state instead of discord.js's
+// caches). Text errors name an /arg/… docs page, as today.
+
+import * as d from "discord-api-types/v10";
+import type { GuildLookup } from "./context";
+import { durationFromSlash, durationFromText } from "./duration";
+import { escapeLikeOldRouter } from "./message";
+import { roleDisplay } from "./requires";
+
+/** Why an argument didn't parse: a docs page (text) and a short message (slash). */
+export class ArgError {
+	constructor(
+		readonly page: string,
+		readonly message: string,
+		readonly details?: string,
+	) {}
+}
+
+/** Where arguments resolve: the guild the command runs in. */
+export type ArgScope = { guildId: string | undefined; guilds: GuildLookup };
+
+type SlashValue = d.APIApplicationCommandInteractionDataBasicOption;
+type Resolved = d.APIInteractionDataResolved | undefined;
+
+export type Arg<T> = {
+	readonly kind: string;
+	readonly description: string;
+	/** needs a guild to resolve (the command must require one) */
+	readonly inGuild: boolean;
+	option(): Omit<d.APIApplicationCommandBasicOption, "name">;
+	fromSlash(
+		value: SlashValue | undefined,
+		resolved: Resolved,
+		scope: ArgScope,
+	): T | ArgError;
+	/** Parses from the start of `text`; `rest` is what's left for the next argument. */
+	fromText(
+		text: string,
+		scope: ArgScope,
+	): { value: T; rest: string } | ArgError;
+	/** suggestions while a slash option is typed */
+	autocomplete?(typed: string): string[];
+};
+
+const notFound = (kind: string) =>
+	new ArgError(`/arg/${kind}/not-found`, `no ${kind} given`);
+
+const ID_FIRST = /^[\S\s]*?([0-9]{14,})[^\s]*\s*([\S\s]*)$/;
+const WORD = /^([\S]+)\s*([\S\s]*)/m;
+const THREAD_TYPES: readonly number[] = [
+	d.ChannelType.AnnouncementThread,
+	d.ChannelType.PublicThread,
+	d.ChannelType.PrivateThread,
+];
+
+export type ChannelArg = { id: string; type: number; name: string | undefined };
+export type RoleArg = { id: string; name: string };
+export type UserArg = { id: string };
+
+function channel(opts: {
+	description: string;
+	/** allowed channel types (default: any channel that isn't a thread) */
+	types?: readonly d.ChannelType[];
+}): Arg<ChannelArg> {
+	const allowed = (type: number) =>
+		opts.types ? opts.types.includes(type) : !THREAD_TYPES.includes(type);
+	const wrongType = new ArgError(
+		"/arg/channel/not-found",
+		"this kind of channel can't be used here",
+	);
+	return {
+		kind: "channel",
+		description: opts.description,
+		inGuild: true,
+		option: () => ({
+			type: d.ApplicationCommandOptionType.Channel,
+			description: opts.description,
+			required: true,
+			channel_types: opts.types ? [...opts.types] : undefined,
+		}),
+		fromSlash(value, resolved) {
+			const id = value?.value;
+			const c =
+				typeof id === "string" ? resolved?.channels?.[id] : undefined;
+			if (!c) return notFound("channel");
+			if (!allowed(c.type)) return wrongType;
+			return { id: c.id, type: c.type, name: c.name ?? undefined };
+		},
+		fromText(text, scope) {
+			const match = ID_FIRST.exec(text);
+			const c = match && scope.guilds.channel(match[1]);
+			if (!c || c.guildId !== scope.guildId) return notFound("channel");
+			if (THREAD_TYPES.includes(c.type))
+				return new ArgError(
+					"/arg/channel/thread-not-allowed",
+					"threads can't be used here",
+				);
+			if (!allowed(c.type)) return wrongType;
+			return {
+				value: { id: c.id, type: c.type, name: c.name },
+				rest: match[2],
+			};
+		},
+	};
+}
+
+/** A role by mention, id or exact name. In text it takes the rest of the message. */
+function role(opts: { description: string }): Arg<RoleArg> {
+	return {
+		kind: "role",
+		description: opts.description,
+		inGuild: true,
+		option: () => ({
+			type: d.ApplicationCommandOptionType.Role,
+			description: opts.description,
+			required: true,
+		}),
+		fromSlash(value, resolved) {
+			const id = value?.value;
+			const r =
+				typeof id === "string" ? resolved?.roles?.[id] : undefined;
+			return r ? { id: r.id, name: r.name } : notFound("role");
+		},
+		fromText(text, scope) {
+			const name = text.trim();
+			const guildId = scope.guildId;
+			if (!name || guildId === undefined) return notFound("role");
+			const id = /^[\S\s]*?([0-9]{16,})[\S\s]*$/.exec(name)?.[1];
+			if (id) {
+				const r = scope.guilds.role(guildId, id);
+				return r
+					? { value: { id: r.id, name: r.name }, rest: "" }
+					: notFound("role");
+			}
+			const lower = name.toLowerCase();
+			const matches = scope.guilds.roles(guildId).filter((r) => {
+				const n = r.name.trim().toLowerCase();
+				return n === lower || "@" + n === lower;
+			});
+			if (matches.length === 1)
+				return {
+					value: { id: matches[0].id, name: matches[0].name },
+					rest: "",
+				};
+			if (matches.length === 0) return notFound("role");
+			return new ArgError(
+				"/arg/role/multiple-found",
+				"several roles have this name",
+				`There are ${matches.length} roles named ${escapeLikeOldRouter(name)}. Either rename the others or use a Role ID.\n> ` +
+					matches
+						.map(
+							(r) =>
+								roleDisplay(scope.guilds, guildId, r.id) +
+								(matches.length <= 4
+									? " (`" + r.id + "`)"
+									: ""),
+						)
+						.join(", "),
+			);
+		},
+	};
+}
+
+/** A user by mention or id. */
+function user(opts: { description: string }): Arg<UserArg> {
+	return {
+		kind: "user",
+		description: opts.description,
+		inGuild: true,
+		option: () => ({
+			type: d.ApplicationCommandOptionType.User,
+			description: opts.description,
+			required: true,
+		}),
+		fromSlash(value) {
+			const id = value?.value;
+			return typeof id === "string" ? { id } : notFound("user");
+		},
+		fromText(text) {
+			const match = ID_FIRST.exec(text);
+			return match
+				? { value: { id: match[1] }, rest: match[2] }
+				: notFound("user");
+		},
+	};
+}
+
+function stringOption(description: string) {
+	return () => ({
+		type: d.ApplicationCommandOptionType.String as const,
+		description,
+		required: true,
+	});
+}
+function slashString(value: SlashValue | undefined): string | undefined {
+	return typeof value?.value === "string" ? value.value : undefined;
+}
+
+/** One word (the whole option value on slash). */
+function word(opts: { description: string }): Arg<string> {
+	return {
+		kind: "word",
+		description: opts.description,
+		inGuild: false,
+		option: stringOption(opts.description),
+		fromSlash: (value) => slashString(value) ?? notFound("word"),
+		fromText(text) {
+			const match = WORD.exec(text);
+			return match
+				? { value: match[1], rest: match[2] }
+				: notFound("word");
+		},
+	};
+}
+
+/** The rest of the message: must be the last argument. */
+function words(opts: { description: string }): Arg<string> {
+	return {
+		kind: "words",
+		description: opts.description,
+		inGuild: false,
+		option: stringOption(opts.description),
+		fromSlash: (value) => slashString(value) ?? "",
+		fromText: (text) => ({ value: text.trim(), rest: "" }),
+	};
+}
+
+/** A duration in milliseconds ("1h 30min"); suggests completions on slash. */
+function duration(opts: { description: string }): Arg<number> {
+	return {
+		kind: "duration",
+		description: opts.description,
+		inGuild: false,
+		option: () => ({
+			type: d.ApplicationCommandOptionType.String,
+			description: opts.description,
+			required: true,
+			autocomplete: true,
+		}),
+		fromSlash(value) {
+			const r = durationFromSlash(slashString(value) ?? "");
+			return (
+				r.ms ??
+				new ArgError(
+					"/arg/duration/not-found",
+					r.error ?? "no duration",
+				)
+			);
+		},
+		fromText(text) {
+			const r = durationFromText(text);
+			if ("error" in r)
+				return new ArgError("/arg/duration/" + r.error, r.error);
+			return { value: r.ms, rest: r.rest };
+		},
+		autocomplete: (typed) => durationFromSlash(typed).suggestions,
+	};
+}
+
+/** The argument may be left out: `undefined` then. */
+function optional<T>(inner: Arg<T>): Arg<T | undefined> {
+	return {
+		...inner,
+		option: () => ({ ...inner.option(), required: false }),
+		fromSlash: (value, resolved, scope) =>
+			value === undefined
+				? undefined
+				: inner.fromSlash(value, resolved, scope),
+		fromText: (text, scope) =>
+			text.trim()
+				? inner.fromText(text, scope)
+				: { value: undefined, rest: "" },
+	};
+}
+
+export const arg = { channel, role, user, word, words, duration, optional };

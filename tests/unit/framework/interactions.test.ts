@@ -1,0 +1,169 @@
+// src/bot/framework/{framework,interactions}.ts with a fake runtime: which interactions the
+// framework takes, and what it answers and counts when things go wrong.
+
+import * as d from "discord-api-types/v10";
+import { describe, expect, it } from "vitest";
+import {
+	command,
+	fail,
+	reply,
+	route,
+	slashGroup,
+} from "../../../src/bot/framework";
+import type { Runtime } from "../../../src/bot/framework/context";
+import { Framework } from "../../../src/bot/framework/framework";
+import { fakeGuildState, testCtx } from "../../../src/bot/framework/testing";
+import { memoryElements } from "./helpers";
+
+const docs = { usage: "t", description: "T", examples: [] };
+const feature = {
+	name: "t",
+	commands: [
+		command({ name: "t ok", docs, args: {}, run: () => reply("fine") }),
+		command({ name: "t no", docs, args: {}, run: () => fail("nope") }),
+		command({
+			name: "t boom",
+			docs,
+			args: {},
+			run: () => {
+				throw new Error("boom");
+			},
+		}),
+	],
+	slashGroups: [slashGroup("t", "T")],
+	routes: [
+		route({
+			prefix: "TR",
+			parse: ([n]) => (n === "1" ? { n } : undefined),
+			handle: () => reply("routed"),
+		}),
+	],
+};
+
+async function setup() {
+	const reports: unknown[][] = [];
+	const counted: string[] = [];
+	const ctx = testCtx({ elements: await memoryElements() });
+	const runtime: Runtime = {
+		guilds: fakeGuildState("100", []),
+		settings: () => ctx.guild!.settings,
+		discord: ctx.discord,
+		elements: ctx.elements,
+		docs: {
+			page: () => ({ usage: "t", description: "T" }),
+			toDiscord: (dg) => dg,
+		},
+		reportError: (...args) => reports.push(args),
+		ownerIds: [],
+		usage: {
+			invocation: (kind, name) => counted.push(`${kind}|${name}`),
+			result: (kind, name, result) =>
+				counted.push(`${kind}|${name}|${result}`),
+		},
+		now: () => 0,
+	};
+	const fw = new Framework([feature], runtime);
+	const sent: d.APIInteractionResponse[] = [];
+	const responder = () => ({
+		sendRaw: async (v: d.APIInteractionResponse) => {
+			sent.push(v);
+		},
+		startAutoDefer: () => {},
+		finish: async () => {},
+	});
+	const handle = async (i: object) => {
+		const r = fw.handleInteraction(i as d.APIInteraction, responder);
+		if (r) await r;
+		return r !== false;
+	};
+	return { fw, sent, reports, counted, handle };
+}
+
+const base = {
+	id: "1",
+	application_id: "2",
+	token: "t",
+	version: 1,
+	guild_id: "10",
+	channel: { id: "20", type: 0 },
+	member: { user: { id: "30" }, roles: [], permissions: "0" },
+};
+const slash = (sub: string) => ({
+	...base,
+	type: d.InteractionType.ApplicationCommand,
+	data: {
+		type: 1,
+		name: "t",
+		options: [{ type: 1, name: sub, options: [] }],
+	},
+});
+const click = (customId: string) => ({
+	...base,
+	type: d.InteractionType.MessageComponent,
+	message: { id: "40" },
+	data: { custom_id: customId, component_type: 2 },
+});
+const content = (r: d.APIInteractionResponse) =>
+	"data" in r ? (r.data as { content?: string }).content : undefined;
+
+describe("interaction dispatch", () => {
+	it("takes only its own commands and custom_ids", async () => {
+		const { handle } = await setup();
+		expect(await handle(slash("ok"))).toBe(true);
+		expect(
+			await handle({ ...slash("ok"), data: { type: 1, name: "ping" } }),
+		).toBe(false);
+		expect(await handle(click("TR|1"))).toBe(true);
+		expect(await handle(click("GAME|1|TTT|0|x"))).toBe(false);
+		expect(await handle(click("E|GONE|1|0|x"))).toBe(true);
+	});
+
+	it("answers, and counts under the old names with the result", async () => {
+		const { handle, sent, counted } = await setup();
+		await handle(slash("ok"));
+		await handle(slash("no"));
+		await handle(click("TR|1"));
+		expect(sent.map(content)).toEqual([
+			"fine",
+			"<:error:508841130503438356> nope",
+			"routed",
+		]);
+		expect(counted).toEqual([
+			"slash|/t ok",
+			"slash|/t ok|ok",
+			"slash|/t no",
+			"slash|/t no|ok",
+			"component|TR",
+			"component|TR|ok",
+		]);
+	});
+
+	it("reports what it didn't expect, with a code", async () => {
+		const { handle, sent, reports, counted } = await setup();
+		await handle(slash("boom"));
+		expect(sent.map(content)).toEqual([
+			"Uh oh! Something went wrong while handling this interaction",
+		]);
+		expect(reports).toHaveLength(1);
+		expect(reports[0].slice(0, 2)).toEqual(["10", "cmd:t boom"]);
+		expect(reports[0][3]).toMatchObject({
+			channel_id: "20",
+			user_id: "30",
+			route: "/t boom",
+			error_code: expect.stringMatching(/^[0-9a-z]+$/),
+		});
+		expect(counted.at(-1)).toBe("slash|/t boom|error");
+	});
+
+	it("stale and unknown custom_ids are no longer active; DMs aren't supported", async () => {
+		const { handle, sent } = await setup();
+		await handle(click("TR|2"));
+		await handle(click("E|GONE|1|0|x"));
+		await handle({ ...slash("ok"), guild_id: undefined });
+		expect(sent.map(content)).toEqual([
+			"<:error:508841130503438356> This button is no longer active.",
+			"<:error:508841130503438356> This button is no longer active.",
+			"× DMs not supported.",
+		]);
+	});
+});
