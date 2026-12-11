@@ -93,6 +93,24 @@ describe("debug commands", () => {
 	});
 });
 
+describe("log aliases", () => {
+	const t = useBot();
+	const { setup, run } = harness(t);
+
+	it("downloadLog and resetLog are log download and log reset", async () => {
+		const s = setup();
+		expect(await run(s.general, s.owner, "ip!downloadLog")).toEqual([
+			"<@<user:owner>>, <:error:<id>> Logging has been removed from interpunctbot due to discord policy changes. Please disable logging on your server. If you need this functionality, please find a different bot that can provide it or ask me in the support server: <https://interpunct.info/support>",
+		]);
+		expect(await run(s.general, s.owner, "ip!resetlog")).toEqual([
+			"<@<user:owner>>, <:error:<id>> Logging is not enabled on your server",
+		]);
+		expect(await run(s.general, s.member, "ip!log reset")).toEqual([
+			"<@<user:member>>, <:error:<id>> You need permisison to `Manage Server` to use this command",
+		]);
+	});
+});
+
 describe("warn eventually", () => {
 	const t = useBot({ timerScale: 50 });
 	const { setup, run } = harness(t);
