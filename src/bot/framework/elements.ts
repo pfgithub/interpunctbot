@@ -19,16 +19,18 @@ import {
 	Text,
 	resolveActions,
 	resolveModalAction,
+	wireMessage,
 } from "./message";
 import type { Response, Visibility } from "./response";
 
 export type Update<S, M> =
-	| {
-			/** the new state; the message is rendered again (left out: unchanged) */
-			state?: S;
-			/** the answer; after a state change it follows the re-rendered message */
-			response?: Response;
-	  }
+	/** no new state: the answer (default: acknowledge) */
+	| { state?: undefined; response?: Response }
+	/**
+	 * a new state: the message is rendered again, then `response` follows it, so it can
+	 * only be a message (a modal or a second update can't come after the first answer)
+	 */
+	| { state: S; response?: Extract<Response, { kind: "reply" | "error" }> }
 	/** open a modal whose submit comes back to `update` as an element message */
 	| { modal: Modal<M> };
 
@@ -256,13 +258,8 @@ export async function pressElement(
 			await ctx.elements.touch(press.id, ctx.now());
 			return answers(result.response ?? { kind: "none" });
 		}
-		const ok = await ctx.elements.advance(
-			press.id,
-			press.stage,
-			result.state,
-			ctx.now(),
-		);
-		if (!ok) return answers(inactive());
+		// rendered and checked before the write: a render that fails after it would leave
+		// the row a stage ahead of the buttons on screen, and the element dead
 		const rendered: Response = {
 			kind: "update",
 			message: renderAt(
@@ -271,6 +268,14 @@ export async function pressElement(
 				ctx,
 			),
 		};
+		wireMessage(rendered.message);
+		const ok = await ctx.elements.advance(
+			press.id,
+			press.stage,
+			result.state,
+			ctx.now(),
+		);
+		if (!ok) return answers(inactive());
 		return result.response
 			? answers(rendered, result.response)
 			: answers(rendered);

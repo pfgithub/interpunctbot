@@ -32,7 +32,7 @@ export type Response =
 export function reply(
 	content: Msg | Text | string,
 	opts: { visibility?: Visibility } = {},
-): Response {
+): Extract<Response, { kind: "reply" }> {
 	return {
 		kind: "reply",
 		message: isMsg(content) ? content : message(content),
@@ -60,7 +60,9 @@ export function defer(
 
 export const none: Response = { kind: "none" };
 
-export function fail(text: string | Text): Response {
+export function fail(
+	text: string | Text,
+): Extract<Response, { kind: "error" }> {
 	return { kind: "error", error: new UserError(text) };
 }
 

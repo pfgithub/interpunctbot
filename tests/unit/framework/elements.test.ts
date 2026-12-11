@@ -154,6 +154,39 @@ describe("pressing", () => {
 		);
 	});
 
+	it("a render that fails after the update stores nothing", async () => {
+		// renders fine at 0; from 1 on, a custom_id is too long for Discord
+		const fragile = element<{ count: number }, string>({
+			kind: "FRAGILE",
+			encode: (m) => [m],
+			decode: ([m]) => m,
+			render: (s) => ({
+				rows: [
+					[
+						button({
+							label: "+",
+							on: s.count ? "x".repeat(100) : "a",
+						}),
+					],
+				],
+			}),
+			update: (s) => ({ state: { count: s.count + 1 } }),
+		});
+		const elements = await memoryElements();
+		const ctx = testCtx({ elements });
+		const id = customIdOf(await fragile.create(ctx, { count: 0 }));
+		await expect(
+			pressElement(fragile, parseCustomId(id)!, [], ctx, {
+				ownerIds: [],
+			}),
+		).rejects.toThrow(/longer than 100/);
+		// still at stage 0: the buttons on screen keep working
+		expect(await elements.load(parseCustomId(id)!.id)).toMatchObject({
+			stage: 0,
+			state: { count: 0 },
+		});
+	});
+
 	it("two presses at once: only one applies", async () => {
 		const { created, press } = await setup();
 		const id = customIdOf(created);
