@@ -174,8 +174,9 @@ in
         # the recording rules, and the long-term instance that copies them (and nothing else)
         wait_for_result('interpunct:guilds:sum > 0')
         machine.wait_until_succeeds("curl -sG --data-urlencode 'query=interpunct:usage_today' http://127.0.0.1:9091/api/v1/query | grep -q '\"result\":\\[{'", timeout=120)
-        out = json.loads(machine.succeed("curl -sG --data-urlencode 'query=count({__name__!~\"interpunct:.+\"})' http://127.0.0.1:9091/api/v1/query"))
-        assert out["data"]["result"] == [], out
+        # (besides the series Prometheus adds for its own scrape: up, scrape_*)
+        out = json.loads(machine.succeed("curl -sG --data-urlencode 'query=group by (__name__) ({__name__=~\".+\", __name__!~\"interpunct:.+|up|scrape_.+\"})' http://127.0.0.1:9091/api/v1/query"))
+        assert out["status"] == "success" and out["data"]["result"] == [], out
         # rate() needs a few scrapes of the growing counters
         machine.wait_until_succeeds("python3 ${fixtures}/check-dashboard.py interpunct-usage ${key} >&2", timeout=300)
 
