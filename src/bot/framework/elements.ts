@@ -4,17 +4,20 @@
 // An element renders its state to a message whose buttons and modals carry element
 // messages (`on`). The custom_id is `E|<kind>|<id, base 36>|<stage>|<message>`,
 // the message encoded by the element as comma-separated parts. A press loads the row,
-// checks the kind and the stage (an older render's buttons are no longer active), checks
-// `requires` against the presser, runs `update`, and stores the new state with
-// `stage + 1` only if the stage is still the one it read: two presses at once can't both
-// apply, in this process or another.
+// checks the kind and the stage, checks `requires` against the presser, runs `update`,
+// and stores the new state with `stage + 1` only if the stage is still the one it read:
+// two presses at once can't both apply, in this process or another.
+//
+// A press that can't act (an older render, a message the element can't decode, the
+// loser of two presses at once) redraws the element's current state into the pressed
+// message and does nothing else, so its buttons work again after any update or deploy.
 
 import type { Knex } from "knex";
 import type { Ctx } from "./context";
 import { checkRequires, type Requires } from "./requires";
 import { UserError, type ErrorStyle } from "./errors";
 import { Modal, Text, resolveModalAction } from "./message";
-import { resolveViewActions, wireView, type View } from "./view";
+import { isLayout, resolveViewActions, wireView, type View } from "./view";
 import type { Response, Visibility } from "./response";
 
 export type Update<S, M> =
@@ -37,24 +40,20 @@ export type ElementDef<S, M> = {
 	requires?: Requires;
 	/** how its errors look (errors.ts); default "router" */
 	errorStyle?: ErrorStyle;
-	/**
-	 * A press on an older render: "inactive" (default) answers "This button is no longer
-	 * active."; "rerender" updates the pressed message to the current state, so its
-	 * buttons work again, for an element whose row changes from elsewhere and whose
-	 * message the bot may fail to edit then (viewAt). Only for buttons: a select's or a
-	 * modal's submit from an older render is refused either way.
-	 */
-	onStale?: "inactive" | "rerender";
 	/** A message as custom_id parts (no `|` or `,` in them). */
 	encode(msg: M): string[];
-	/** The parts back, plus a modal's values; undefined if they make no sense. */
+	/**
+	 * The parts back, plus a select's or a modal's values; undefined if they make no sense
+	 * (the press then only redraws the message).
+	 */
 	decode(parts: string[]): M | undefined;
 	/** a legacy message or a layout; a press may change which (legacy → layout only) */
 	render(state: S, ctx: Ctx): View<M>;
 	/**
 	 * The new state and answer. Runs before the new state is stored, which can still fail
-	 * (an older stage: "no longer active"), so effects that can't be undone belong in the
-	 * response, not here. A modal submitted from an older render is refused the same way.
+	 * (another press stored first: the message is redrawn instead), so effects that can't
+	 * be undone belong in the response, not here. A modal submitted from an older render
+	 * only redraws the message too.
 	 */
 	update(state: S, msg: M, ctx: Ctx): Update<S, M> | Promise<Update<S, M>>;
 };
@@ -251,44 +250,82 @@ const gone = () => userError("This game no longer exists.");
 export const inactive = (): Response =>
 	userError("This button is no longer active.");
 
+/** What a press that couldn't act did: redrew the message, or answered without it. */
+export type Stale = "redrawn" | "refused";
+
+export type PressResult = {
+	responses: Response[];
+	/** the presser didn't meet `requires` */
+	denied: boolean;
+	stale?: Stale;
+	/** a stored state that failed to render: report it */
+	error?: unknown;
+};
+
 /**
- * A press on an element's button, or the submit of its modal (`inputs`: the modal's
- * fields). The answers are sent in order; `denied`: the
- * presser didn't meet `requires`.
+ * A press on an element's button or select, or the submit of its modal (`inputs`: the
+ * select's values or the modal's fields). The answers are sent in order.
+ * `message`: the message the press was on (a modal opened from a button has one), and
+ * whether it is a layout; a press that can't act updates it to the current state.
  */
 export async function pressElement(
 	el: AnyElement,
 	press: { id: number; stage: number; parts: string[] },
 	inputs: string[],
 	ctx: Ctx,
-	opts: { ownerIds: readonly string[] },
-): Promise<{ responses: Response[]; denied: boolean }> {
-	const answers = (...responses: Response[]) => ({
+	opts: { ownerIds: readonly string[]; message?: { layout: boolean } },
+): Promise<PressResult> {
+	const answers = (...responses: Response[]): PressResult => ({
 		responses,
 		denied: false,
 	});
+	const refused = (error?: unknown): PressResult => ({
+		responses: [inactive()],
+		denied: false,
+		stale: "refused",
+		error,
+	});
+	/** the current state, instead of acting: never runs `update` */
+	const redraw = async (row: Row): Promise<PressResult> => {
+		if (!opts.message) return refused();
+		const denied = await checkRequires(el.requires ?? {}, ctx, opts);
+		if (denied)
+			return {
+				responses: [userError(denied)],
+				denied: true,
+				stale: "refused",
+			};
+		let view: View;
+		try {
+			view = renderAt(
+				el,
+				{ stage: row.stage, state: row.state, id: press.id },
+				ctx,
+			);
+			wireView(view);
+		} catch (e) {
+			return refused(e);
+		}
+		// a layout can't become a legacy message again (interactions.ts)
+		if (opts.message.layout && !isLayout(view)) return refused();
+		return {
+			...answers({ kind: "update", message: view }),
+			stale: "redrawn",
+		};
+	};
 	const msg: unknown = el.decode([...press.parts, ...inputs]);
-	if (msg === undefined) return answers(inactive());
 	return await withLock(press.id, async () => {
 		const row = await ctx.elements.load(press.id);
 		if (!row) return answers(gone());
-		if (row.kind !== el.kind || row.stage !== press.stage) {
+		if (
+			row.kind !== el.kind ||
+			row.stage !== press.stage ||
+			msg === undefined
+		) {
 			// any press on a stored element keeps it alive, an older render's too
 			await ctx.elements.touch(press.id, ctx.now());
-			if (
-				row.kind === el.kind &&
-				row.stage > press.stage &&
-				el.onStale === "rerender" &&
-				inputs.length === 0
-			) {
-				const current: Response = {
-					kind: "update",
-					message: renderAt(el, { ...row, id: press.id }, ctx),
-				};
-				wireView(current.message);
-				return answers(current);
-			}
-			return answers(inactive());
+			// a row of another kind under this id: nothing of it is drawn
+			return row.kind === el.kind ? await redraw(row) : refused();
 		}
 		const denied = await checkRequires(el.requires ?? {}, ctx, opts);
 		if (denied) return { responses: [userError(denied)], denied: true };
@@ -307,7 +344,7 @@ export async function pressElement(
 			return answers(result.response ?? { kind: "none" });
 		}
 		// rendered and checked before the write: a render that fails after it would leave
-		// the row a stage ahead of the buttons on screen, and the element dead
+		// the row a stage ahead of the buttons on screen
 		const rendered: Response = {
 			kind: "update",
 			message: renderAt(
@@ -323,7 +360,12 @@ export async function pressElement(
 			result.state,
 			ctx.now(),
 		);
-		if (!ok) return answers(inactive());
+		if (!ok) {
+			// another process stored first: show what it stored
+			const now = await ctx.elements.load(press.id);
+			if (!now) return answers(gone());
+			return now.kind === el.kind ? await redraw(now) : refused();
+		}
 		return result.response
 			? answers(rendered, result.response)
 			: answers(rendered);

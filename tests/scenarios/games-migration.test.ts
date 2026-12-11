@@ -128,12 +128,15 @@ describe("games posted before the move to elements", () => {
 			shown[kind] =
 				r.type + " " + t.discord.redact(r.data.content).split("\n")[0];
 			if (r.type !== 7) continue;
-			// the same button again: the game has moved on
+			// the same button again: the game has moved on, so it only redraws the
+			// game as stored, with the element's own custom_ids at the new stage
 			const stale = await t.discord.waitForInteractionResponse(
 				t.discord.clickButton(msg, who, button),
 			);
-			expect(stale.data.content).toMatch(
-				/This button is no longer active\.$/,
+			expect(stale.type).toBe(7);
+			expect(stale.data.content).toBe(r.data.content);
+			expect(JSON.stringify(stale.data.components)).toBe(
+				JSON.stringify(r.data.components),
 			);
 		}
 		expect(shown).toMatchInlineSnapshot(`

@@ -135,7 +135,7 @@ async function setup() {
 		},
 		reportError: () => {},
 		ownerIds: [],
-		usage: { invocation: () => {}, result: () => {} },
+		usage: { invocation: () => {}, result: () => {}, event: () => {} },
 		collectors: new Collectors(),
 		schedule: async (...a) => {
 			log.push({ schedule: a });

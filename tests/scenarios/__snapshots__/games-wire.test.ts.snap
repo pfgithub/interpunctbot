@@ -4174,10 +4174,38 @@ exports[`games on the wire > checkers 1`] = `
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:<id>> This button is no longer active.",
-        "flags": 64,
+        "components": [
+          {
+            "components": [
+              {
+                "custom_id": "CHK:3:rules",
+                "emoji": {
+                  "animated": false,
+                  "id": "<id>",
+                  "name": "rules",
+                },
+                "label": "Rules",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+        ],
+        "content": "**Checkers**
+=== <@<user:bob>> won! (Other p. gave up) ===
+<:et:<id>><:rt:<id>><:et:<id>><:et:<id>><:et:<id>><:bt:<id>><:et:<id>><:bt:<id>>
+<:rt:<id>><:et:<id>><:rt:<id>><:et:<id>><:et:<id>><:et:<id>><:bt:<id>><:et:<id>>
+<:et:<id>><:rt:<id>><:et:<id>><:et:<id>><:et:<id>><:bt:<id>><:et:<id>><:bt:<id>>
+<:rt:<id>><:et:<id>><:rt:<id>><:et:<id>><:et:<id>><:et:<id>><:bt:<id>><:et:<id>>
+<:et:<id>><:rt:<id>><:et:<id>><:et:<id>><:et:<id>><:bt:<id>><:et:<id>><:bt:<id>>
+<:rt:<id>><:et:<id>><:rt:<id>><:et:<id>><:et:<id>><:et:<id>><:bt:<id>><:et:<id>>
+<:et:<id>><:rt:<id>><:et:<id>><:et:<id>><:et:<id>><:bt:<id>><:et:<id>><:bt:<id>>
+<:rt:<id>><:et:<id>><:rt:<id>><:et:<id>><:et:<id>><:et:<id>><:bt:<id>><:et:<id>>
+=== <@<user:bob>> won! (Other p. gave up) ===",
+        "embeds": [],
       },
-      "type": 4,
+      "type": 7,
     },
     "route": "POST /interactions callback",
   },
@@ -4187,10 +4215,38 @@ exports[`games on the wire > checkers 1`] = `
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:<id>> This button is no longer active.",
-        "flags": 64,
+        "components": [
+          {
+            "components": [
+              {
+                "custom_id": "CHK:3:rules",
+                "emoji": {
+                  "animated": false,
+                  "id": "<id>",
+                  "name": "rules",
+                },
+                "label": "Rules",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+        ],
+        "content": "**Checkers**
+=== <@<user:bob>> won! (Other p. gave up) ===
+<:et:<id>><:rt:<id>><:et:<id>><:et:<id>><:et:<id>><:bt:<id>><:et:<id>><:bt:<id>>
+<:rt:<id>><:et:<id>><:rt:<id>><:et:<id>><:et:<id>><:et:<id>><:bt:<id>><:et:<id>>
+<:et:<id>><:rt:<id>><:et:<id>><:et:<id>><:et:<id>><:bt:<id>><:et:<id>><:bt:<id>>
+<:rt:<id>><:et:<id>><:rt:<id>><:et:<id>><:et:<id>><:et:<id>><:bt:<id>><:et:<id>>
+<:et:<id>><:rt:<id>><:et:<id>><:et:<id>><:et:<id>><:bt:<id>><:et:<id>><:bt:<id>>
+<:rt:<id>><:et:<id>><:rt:<id>><:et:<id>><:et:<id>><:et:<id>><:bt:<id>><:et:<id>>
+<:et:<id>><:rt:<id>><:et:<id>><:et:<id>><:et:<id>><:bt:<id>><:et:<id>><:bt:<id>>
+<:rt:<id>><:et:<id>><:rt:<id>><:et:<id>><:et:<id>><:et:<id>><:bt:<id>><:et:<id>>
+=== <@<user:bob>> won! (Other p. gave up) ===",
+        "embeds": [],
       },
-      "type": 4,
+      "type": 7,
     },
     "route": "POST /interactions callback",
   },
@@ -4901,10 +4957,142 @@ Try to be the last player to take a circle.",
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:<id>> This button is no longer active.",
-        "flags": 64,
+        "components": [
+          {
+            "components": [
+              {
+                "custom_id": "CG:3:C,1,0",
+                "disabled": false,
+                "label": "​1",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "components": [
+              {
+                "custom_id": "CG:3:C,2,1",
+                "disabled": false,
+                "label": "​2",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "CG:3:C,1,1",
+                "disabled": false,
+                "label": "​1",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "components": [
+              {
+                "custom_id": "CG:3:C,3,2",
+                "disabled": false,
+                "label": "​3",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "CG:3:C,2,2",
+                "disabled": false,
+                "label": "​2",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "CG:3:C,1,2",
+                "disabled": false,
+                "label": "​1",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "components": [
+              {
+                "custom_id": "CG:3:C,4,3",
+                "disabled": false,
+                "label": "​4",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "CG:3:C,3,3",
+                "disabled": false,
+                "label": "​3",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "CG:3:C,2,3",
+                "disabled": false,
+                "label": "​2",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "CG:3:C,1,3",
+                "disabled": false,
+                "label": "​1",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "components": [
+              {
+                "custom_id": "CG:3:C,4,4",
+                "disabled": false,
+                "label": "​4",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "CG:3:C,3,4",
+                "disabled": false,
+                "label": "​3",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "CG:3:C,2,4",
+                "disabled": false,
+                "label": "​2",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "CG:3:C,1,4",
+                "disabled": false,
+                "label": "​1",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "CG:3:C,0,4",
+                "disabled": true,
+                "label": "​",
+                "style": 1,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+        ],
+        "content": "<@<user:alice>> won! (Other player gave up.). Players: <@<user:alice>>, <@<user:bob>>",
+        "embeds": [],
       },
-      "type": 4,
+      "type": 7,
     },
     "route": "POST /interactions callback",
   },
@@ -5406,10 +5594,40 @@ Try to get 4 in a row in any direction, including diagonal.",
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:<id>> This button is no longer active.",
-        "flags": 64,
+        "components": [
+          {
+            "components": [
+              {
+                "custom_id": "C4:3:rules",
+                "emoji": {
+                  "animated": false,
+                  "id": "<id>",
+                  "name": "rules",
+                },
+                "label": "Rules",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+        ],
+        "content": "
+**Connect 4**
+<@<user:alice>> won! (Other player gave up)
+==============
+<:number1:<id>><:number2:<id>><:number3:<id>><:number4:<id>><:number5:<id>><:number6:<id>><:number7:<id>>
+<:w:<id>><:w:<id>><:w:<id>><:w:<id>><:w:<id>><:w:<id>><:w:<id>>
+<:w:<id>><:w:<id>><:w:<id>><:w:<id>><:w:<id>><:w:<id>><:w:<id>>
+<:w:<id>><:w:<id>><:w:<id>><:w:<id>><:w:<id>><:w:<id>><:w:<id>>
+<:w:<id>><:w:<id>><:w:<id>><:w:<id>><:w:<id>><:w:<id>><:w:<id>>
+<:w:<id>><:w:<id>><:w:<id>><:w:<id>><:w:<id>><:w:<id>><:w:<id>>
+<:w:<id>><:w:<id>><:w:<id>><:r:<id>><:w:<id>><:w:<id>><:w:<id>>
+==============
+Try to get 4 in a row in any direction, including diagonal.",
+        "embeds": [],
       },
-      "type": 4,
+      "type": 7,
     },
     "route": "POST /interactions callback",
   },
@@ -6575,10 +6793,223 @@ exports[`games on the wire > infinite tic tac toe 1`] = `
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:<id>> This button is no longer active.",
-        "flags": 64,
+        "components": [
+          {
+            "components": [
+              {
+                "custom_id": "ITTT:2:TILE,-2,-2",
+                "disabled": true,
+                "label": "​",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "ITTT:2:TILE,-1,-2",
+                "disabled": true,
+                "label": "​",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "ITTT:2:TILE,0,-2",
+                "disabled": true,
+                "label": "​",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "ITTT:2:TILE,1,-2",
+                "disabled": true,
+                "label": "​",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "ITTT:2:TILE,2,-2",
+                "disabled": true,
+                "label": "​",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "components": [
+              {
+                "custom_id": "ITTT:2:TILE,-2,-1",
+                "disabled": true,
+                "label": "​",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "ITTT:2:TILE,-1,-1",
+                "disabled": false,
+                "label": "​",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "ITTT:2:TILE,0,-1",
+                "disabled": false,
+                "label": "​",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "ITTT:2:TILE,1,-1",
+                "disabled": false,
+                "label": "​",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "ITTT:2:TILE,2,-1",
+                "disabled": true,
+                "label": "​",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "components": [
+              {
+                "custom_id": "ITTT:2:TILE,-2,0",
+                "disabled": true,
+                "label": "​",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "ITTT:2:TILE,-1,0",
+                "disabled": false,
+                "label": "​",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "ITTT:2:TILE,0,0",
+                "disabled": false,
+                "label": "X",
+                "style": 3,
+                "type": 2,
+              },
+              {
+                "custom_id": "ITTT:2:TILE,1,0",
+                "disabled": false,
+                "label": "​",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "ITTT:2:TILE,2,0",
+                "disabled": true,
+                "label": "​",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "components": [
+              {
+                "custom_id": "ITTT:2:TILE,-2,1",
+                "disabled": true,
+                "label": "​",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "ITTT:2:TILE,-1,1",
+                "disabled": false,
+                "label": "​",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "ITTT:2:TILE,0,1",
+                "disabled": false,
+                "label": "​",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "ITTT:2:TILE,1,1",
+                "disabled": false,
+                "label": "​",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "ITTT:2:TILE,2,1",
+                "disabled": true,
+                "label": "​",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "components": [
+              {
+                "custom_id": "ITTT:2:TILE,-2,2",
+                "disabled": true,
+                "label": "​",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "ITTT:2:TILE,-1,2",
+                "disabled": true,
+                "label": "​",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "ITTT:2:TILE,0,2",
+                "disabled": true,
+                "label": "​",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "ITTT:2:TILE,1,2",
+                "disabled": true,
+                "label": "​",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "ITTT:2:TILE,2,2",
+                "disabled": true,
+                "label": "​",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+        ],
+        "content": "<@<user:bob>>'s turn (O)
+⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛
+⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛
+⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛
+⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛
+⬛⬛⬛⬛⬜⬜⬜⬛⬛⬛⬛
+⬛⬛⬛⬛⬜❎⬜⬛⬛⬛⬛
+⬛⬛⬛⬛⬜⬜⬜⬛⬛⬛⬛
+⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛
+⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛
+⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛
+⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛",
+        "embeds": [],
       },
-      "type": 4,
+      "type": 7,
     },
     "route": "POST /interactions callback",
   },
@@ -7148,10 +7579,42 @@ If you get the ball stuck, your opponent wins.",
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:<id>> This button is no longer active.",
-        "flags": 64,
+        "components": [
+          {
+            "components": [
+              {
+                "custom_id": "PS2:3:rules",
+                "emoji": {
+                  "animated": false,
+                  "id": "<id>",
+                  "name": "rules",
+                },
+                "label": "Rules",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+        ],
+        "content": "-
+<@<user:alice>> won.
+⬛⬛⬛<:v:<id>><:v:<id>>
+<:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>>
+<:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>>
+<:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>>
+<:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>>
+<:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>>
+<:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>>
+<:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>>
+<:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>>
+<:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>>
+<:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>><:v:<id>>
+⬛⬛⬛<:v:<id>><:v:<id>>
+-",
+        "embeds": [],
       },
-      "type": 4,
+      "type": 7,
     },
     "route": "POST /interactions callback",
   },
@@ -7659,10 +8122,81 @@ exports[`games on the wire > tic tac toe 1`] = `
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:<id>> This button is no longer active.",
-        "flags": 64,
+        "components": [
+          {
+            "components": [
+              {
+                "custom_id": "TTT:3:T,0,0",
+                "label": "​",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "TTT:3:T,1,0",
+                "label": "​",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "TTT:3:T,2,0",
+                "label": "​",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "components": [
+              {
+                "custom_id": "TTT:3:T,0,1",
+                "label": "​",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "TTT:3:T,1,1",
+                "label": "X",
+                "style": 1,
+                "type": 2,
+              },
+              {
+                "custom_id": "TTT:3:T,2,1",
+                "label": "​",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "components": [
+              {
+                "custom_id": "TTT:3:T,0,2",
+                "label": "​",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "TTT:3:T,1,2",
+                "label": "​",
+                "style": 2,
+                "type": 2,
+              },
+              {
+                "custom_id": "TTT:3:T,2,2",
+                "label": "​",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+        ],
+        "content": "<@<user:alice>> won! (Other player gave up.). Players: X <@<user:alice>>, O: <@<user:bob>>",
+        "embeds": [],
       },
-      "type": 4,
+      "type": 7,
     },
     "route": "POST /interactions callback",
   },
@@ -8270,10 +8804,46 @@ exports[`games on the wire > ultimate tic tac toe 1`] = `
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:<id>> This button is no longer active.",
-        "flags": 64,
+        "components": [
+          {
+            "components": [
+              {
+                "custom_id": "UTTT:3:rules",
+                "emoji": {
+                  "animated": false,
+                  "id": "<id>",
+                  "name": "rules",
+                },
+                "label": "Rules",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+        ],
+        "content": "
+**Ultimate Tic Tac Toe**
+<@<user:bob>> won! (Other player gave up)
+==============
+⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛
+⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛
+⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛
+⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛
+⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛
+⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛
+⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛
+⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛
+⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛
+⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛
+⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛
+⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛
+⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛
+==============
+",
+        "embeds": [],
       },
-      "type": 4,
+      "type": 7,
     },
     "route": "POST /interactions callback",
   },
@@ -8283,10 +8853,46 @@ exports[`games on the wire > ultimate tic tac toe 1`] = `
         "allowed_mentions": {
           "parse": [],
         },
-        "content": "<:error:<id>> This button is no longer active.",
-        "flags": 64,
+        "components": [
+          {
+            "components": [
+              {
+                "custom_id": "UTTT:3:rules",
+                "emoji": {
+                  "animated": false,
+                  "id": "<id>",
+                  "name": "rules",
+                },
+                "label": "Rules",
+                "style": 2,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+        ],
+        "content": "
+**Ultimate Tic Tac Toe**
+<@<user:bob>> won! (Other player gave up)
+==============
+⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛
+⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛
+⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛
+⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛
+⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛
+⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛
+⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛
+⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛
+⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛
+⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛
+⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛
+⬛⬜⬜⬜⬛⬜⬜⬜⬛⬜⬜⬜⬛
+⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛⬛
+==============
+",
+        "embeds": [],
       },
-      "type": 4,
+      "type": 7,
     },
     "route": "POST /interactions callback",
   },

@@ -130,7 +130,7 @@ describe("games after a restart", () => {
 		`);
 	});
 
-	it("an answer Discord refused still moved the game on: the old buttons are no longer active", async () => {
+	it("an answer Discord refused still moved the game on: the next press redraws it, and the one after acts", async () => {
 		const s = setup();
 		const mark = t.discord.mark();
 		t.discord.userSends(s.general, s.alice, "ip!tictactoe");
@@ -152,10 +152,18 @@ describe("games after a restart", () => {
 			// the refusal this test is about
 			t.discord.interactionErrors.splice(0);
 		}
-		// the state was stored before the answer: the message still shows stage 0
+		// the state was stored before the answer: the message still shows stage 0, so the
+		// press redraws the game as stored
 		const r = await click(msg, s.bob, join);
+		expect(r.type).toBe(7);
 		expect(t.discord.redact(r.data.content)).toBe(
-			"<:error:<id>> This button is no longer active.",
+			"It's your turn <@<user:alice>>, You are X",
+		);
+		// and its buttons act
+		const moved = await click(msg, s.alice, buttons(msg)[0].custom_id!);
+		expect(moved.type).toBe(7);
+		expect(t.discord.redact(moved.data.content)).toBe(
+			"It's your turn <@<user:bob>>, You are O",
 		);
 	});
 });

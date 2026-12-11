@@ -77,6 +77,7 @@ export async function fwHarness(
 			invocation: () => {},
 			result: (kind, name, result) =>
 				usage.push(`${kind}|${name}|${result}`),
+			event: (metric, key) => usage.push(`${metric}|${key}`),
 		},
 		collectors: new Collectors(),
 		schedule: async () => {},

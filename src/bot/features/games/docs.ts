@@ -41,7 +41,7 @@ A game keeps working for 90 days after its last button press. After that, its bu
 Games are on by default. {Command|fun} turns games and fun commands off for the whole server.
 
 {Heading|Common problems}
-- "This button is no longer active.": the game has moved on since those buttons were drawn. Use the buttons on the game's current message.
+- A button only redraws the game: the game had moved on since its buttons were drawn. Check the game, then press again.
 - "It's not your turn" or "You can't do that.": wait for the other player to move.
 - "Fun is not allowed on this server.": an admin turned games off with {Command|fun}.
 - Trivia needs Add Reactions and Manage Messages in the channel, and goi needs Use External Emojis.`,

@@ -28,7 +28,8 @@ export type Route<A> = RouteDef<A> & {
 export type ElementPress = {
 	kind: string;
 	id: number;
-	stage: number;
+	/** undefined: the id's stage can't be read (the press then only redraws the message) */
+	stage: number | undefined;
 	parts: string[];
 };
 
@@ -37,8 +38,9 @@ export type ElementPress = {
  * button games' `GAME|…` ids, whose rows were copied into `elements` with the same ids.
  * `parse` names the element kind, the row, the stage and the element message's parts; the
  * press then goes the element's way (lock, stage check, `requires`, `update`) and the
- * message is rendered again with the element's own custom_ids. Parts that don't parse, or
- * a kind that isn't a registered element, are no longer active.
+ * message is rendered again with the element's own custom_ids. An id whose row and kind
+ * can be read but not the rest redraws the element, as any press that can't act does.
+ * Parts `parse` rejects, or a kind that isn't a registered element, are no longer active.
  */
 export type ElementRoute = {
 	prefix: string;

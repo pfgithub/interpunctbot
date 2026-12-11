@@ -2602,16 +2602,68 @@
 	"stale press",
 	{
 		"respond": {
-			"type": 4,
+			"type": 7,
 			"data": {
-				"content": "<:error:508841130503438356> This button is no longer active.",
+				"content": "**Renamed**: 1",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],
 					"roles": []
 				},
-				"components": [],
-				"flags": 64
+				"components": [
+					{
+						"type": 1,
+						"components": [
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#0#E|FWCOUNT|zik0zp|4|a",
+								"label": "+5"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#1#E|FWCOUNT|zik0zp|4|p",
+								"label": "Peek"
+							},
+							{
+								"type": 2,
+								"style": 1,
+								"custom_id": "#2#E|FWCOUNT|zik0zp|4|r",
+								"label": "Rename"
+							}
+						]
+					},
+					{
+						"type": 1,
+						"components": [
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#3#E|FWCOUNT|zik0zp|4|s,1",
+								"label": "Step 1"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#4#E|FWCOUNT|zik0zp|4|s,5",
+								"label": "Step 5"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#5#E|FWCOUNT|zik0zp|4|n",
+								"label": "·"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#6#E|FWCOUNT|zik0zp|4|n",
+								"label": "·"
+							}
+						]
+					}
+				]
 			}
 		}
 	},
@@ -2652,7 +2704,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "<:error:508841130503438356> This button is no longer active.",
+				"content": "<:error:508841130503438356> This game no longer exists.",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],

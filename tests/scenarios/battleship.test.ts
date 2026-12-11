@@ -70,7 +70,11 @@ describe("battleship", () => {
 	}
 
 	/** Ship n from (0, n - 1) to the right: the fleet in the top left corner. */
-	async function placeFleet(board: FakeMessage, user: FakeUser) {
+	async function placeFleet(
+		board: FakeMessage,
+		user: FakeUser,
+		{ ready = true } = {},
+	) {
 		for (const ship of [1, 2, 3, 4, 5]) {
 			await press(board, user, "num,x,0");
 			await press(board, user, `num,y,${ship - 1}`);
@@ -79,6 +83,7 @@ describe("battleship", () => {
 			const r = await press(board, user, "put,1,0");
 			expect(r.type).toBe(7);
 		}
+		if (!ready) return;
 		const r = await press(board, user, "ready");
 		expect(r.type).toBe(7);
 		return r;
@@ -274,6 +279,38 @@ describe("battleship", () => {
 		expect(gaveUp.type).toBe(7);
 		expect(t.discord.redact(game.content).split("\n")[1]).toBe(
 			"<@<user:alice>> won! (Other player gave up). Players: <@<user:alice>>, <@<user:bob>>",
+		);
+	});
+
+	it("both players press Ready at once", async () => {
+		const s = setup();
+		const game = await start(s.general, s.alice);
+		await press(game, s.bob, "join");
+		const aliceBoard = await openBoard(s.general, game, s.alice);
+		const bobBoard = await openBoard(s.general, game, s.bob);
+		await placeFleet(aliceBoard, s.alice, { ready: false });
+		await placeFleet(bobBoard, s.bob, { ready: false });
+		const answers = await Promise.all([
+			t.discord.waitForInteractionResponse(
+				t.discord.clickButton(
+					aliceBoard,
+					s.alice,
+					named(aliceBoard, "ready"),
+				),
+			),
+			t.discord.waitForInteractionResponse(
+				t.discord.clickButton(
+					bobBoard,
+					s.bob,
+					named(bobBoard, "ready"),
+				),
+			),
+		]);
+		// (one process takes them one at a time: the race itself is in
+		// tests/unit/games/battleship-race.test.ts)
+		expect(answers.map((r) => r.type)).toEqual([7, 7]);
+		expect(t.discord.redact(game.content).split("\n")[2]).toBe(
+			"Both players are ready.",
 		);
 	});
 
