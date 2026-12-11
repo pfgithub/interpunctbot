@@ -83,6 +83,7 @@ export function useBot(opts: BotOptions = {}): {
 			const pingsAllowed = ctx.discord.pingsAllowed;
 			const interactionErrors = ctx.discord.interactionErrors.splice(0);
 			ctx.discord.slowRoutes.clear();
+			ctx.discord.refuseRoutes.clear();
 			ctx.discord.slowResponses.clear();
 			ctx.discord.heldResponses.clear();
 			ctx.discord.pingsAllowed = false;

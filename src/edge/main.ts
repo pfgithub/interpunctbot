@@ -26,6 +26,7 @@ import { createGatewayRelay } from "./gateway";
 import { InteractionTracker } from "./interactions";
 import { startEdgeMetrics } from "./metrics";
 import { log } from "../log";
+import { edgeSocketPath } from "./socket-path";
 
 function readToken(): string {
 	const dir = process.env.CREDENTIALS_DIRECTORY;
@@ -79,8 +80,9 @@ function listen(
 			return;
 		}
 		fs.mkdirSync(dir, { recursive: true, mode: 0o750 });
-		const p = path.join(dir, name + ".sock");
-		fs.rmSync(p, { force: true });
+		const p = edgeSocketPath(dir, name);
+		// a socket file left by an edge that didn't exit cleanly (a pipe has no file)
+		if (process.platform !== "win32") fs.rmSync(p, { force: true });
 		server.listen(p, () => resolve(p));
 	});
 }

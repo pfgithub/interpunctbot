@@ -26,13 +26,22 @@ Contributor rules (tests first, small commits, formatting) are in [`CLAUDE.md`](
 
 ## Setup
 
-Requires Node 24 (`.nvmrc`; `nix develop` gives you one).
+Requires Node 24 (`.nvmrc`; `nix develop` gives you one) with npm 11.11 or newer (Node 24.14.1 and later ship it).
 
 ```bash
 git clone https://github.com/pfgithub/interpunctbot
 cd interpunctbot
 npm ci
 ```
+
+Install with `npm ci`, which installs exactly what `package-lock.json` lists and never changes it. Use `npm install` only to add, remove or update a dependency, and then with npm 11.11 or newer: older npm (npm 10, and npm 11 before 11.11) drops the `"libc"` fields of the platform packages from the lockfile.
+
+**On Windows**, pick one side per clone and stay on it:
+
+- **WSL:** work from a WSL shell (Windows Terminal → Ubuntu, or VS Code "Connect to WSL") with Linux Node 24 (`node -p process.platform` prints `linux`; nvm or fnm read `.nvmrc`), with the clone in the Linux filesystem. Everything works there, the bot included.
+- **Native Windows:** the clone on a Windows drive, from cmd or PowerShell. Only for the tests and the docs/website workflow; the bot itself runs on Linux/WSL only.
+
+Don't mix them on one folder: `npm ci` from a Windows shell in a `\\wsl.localhost\…` folder runs Windows npm, which can't build there and leaves Windows binaries in `node_modules`. If that happened, delete `node_modules` and run `npm ci` again from the side you use.
 
 ## Tests
 
@@ -98,7 +107,7 @@ npm run format:check                              # prettier (npm run format fix
 | `docs:examples`, `docs:gen` | the website's generated parts: run the docs examples against the bot, generate the command pages ([`website/README.md`](website/README.md)) |
 | `website:build`             | both, then the whole site into `website/dist` and a link check                                                                              |
 
-`docs:examples` and `coverage` set an environment variable inline (`VAR=value command`), so the scripts need a POSIX shell: Linux, macOS or WSL, like `scripts/dev.sh`.
+Every script works on Windows (cmd or PowerShell) as well as Linux, macOS and WSL, except `dev`: it runs `scripts/dev.sh`, so running the bot itself needs Linux or WSL. `docs:examples` and `coverage` set their environment variable through `scripts/vitest-with-env.mjs`, since cmd has no `VAR=value command`.
 
 ## Other scripts
 
@@ -109,12 +118,18 @@ npm run format:check                              # prettier (npm run format fix
 | `scripts/agent/`                | lets a Claude Code cloud session reach a server over SSH through its HTTPS proxy and deploy a test VM; the server side is `nix/agent-access.nix` (runbook: "Agent access") |
 | `tools/coverage-report/`        | the second half of `npm run coverage`                                                                                                                                      |
 
-## Website
+## Preview the docs
+
+These commands work the same on Windows (cmd or PowerShell) and on Linux or WSL, from the repository root after `npm ci`:
 
 ```bash
-npm run website:build                            # the full build → website/dist
-npm run docs:gen && npm --prefix website run dev # live preview at localhost:4321
+npm run website:build        # the full build → website/dist (also installs the website's packages)
+npm run docs:gen             # after changing a command or docs page: regenerate the pages
+npm run docs:examples        # after changing what a docs example's command replies
+npm --prefix website run dev # live preview at http://localhost:4321 (search needs a build)
 ```
+
+`docs:examples` runs the examples against the real bot and a fake Discord, like the tests; it needs no Discord account.
 
 ## Deploying
 

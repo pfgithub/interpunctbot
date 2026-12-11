@@ -41,3 +41,8 @@ export function ordinal(n: number): string {
 						: "th";
 	return n + suffix;
 }
+
+/** `text` cut to at most `max` characters, ending in "…" when it was cut. */
+export function truncate(text: string, max: number): string {
+	return text.length > max ? text.substring(0, max - 1) + "…" : text;
+}

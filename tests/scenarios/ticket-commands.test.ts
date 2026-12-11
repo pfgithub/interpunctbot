@@ -252,12 +252,14 @@ describe("ticket commands", () => {
 
 	it("/ticket setup shows the setup guide", async () => {
 		const s = setup();
-		const [r] = (await slash(s, "setup")) as any[];
+		const [r, rest] = (await slash(s, "setup")) as any[];
 		expect(r.type).toBe(4);
 		expect(r.data.content.split("\n")[0]).toMatchInlineSnapshot(
 			`"==== **Ticket setup** ===="`,
 		);
-		expect(r.data.content).toMatch(
+		// longer than a message takes: the rest follows in a followup
+		expect(rest.kind).toBe("followup");
+		expect(rest.data.content).toMatch(
 			/\*\*Full Help\*\*: <https:\/\/interpunct\.info\/help\/ticket\/setup>$/,
 		);
 	});

@@ -31,6 +31,8 @@ const chan = (name: string, value: string) => ({ type: 7, name, value });
 const stableTimes = (s: string) =>
 	s.replace(/<t:\d+(:\w)?>/g, (_m, f) => `<t:TIME${f ?? ""}>`);
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 describe("slash commands", () => {
 	const t = useBot();
 
@@ -129,11 +131,33 @@ describe("slash commands", () => {
 
 		it("/help <command> shows that command's help", async () => {
 			const s = setup();
-			const r = await run(s.general, s.member, "help", [
+			const ix = t.discord.slashCommand(s.general, s.member, "help", [
 				str("command", "autodelete"),
 			]);
+			const r = await t.discord.waitForInteractionResponse(ix);
 			expect(r.type).toBe(4);
-			expect(t.discord.redact(r.data.content)).toMatchSnapshot();
+			// longer than a message takes: the rest follows in followups, split at newlines
+			const parts = [r];
+			await sleep(300);
+			for (;;) {
+				const next = await t.discord
+					.waitForInteractionResponse(ix, {
+						nth: parts.length,
+						timeout: 50,
+					})
+					.catch(() => undefined);
+				if (!next) break;
+				expect(next.kind).toBe("followup");
+				parts.push(next);
+			}
+			expect(parts.length).toBeGreaterThan(1);
+			for (const p of parts)
+				expect(p.data.content.length).toBeLessThanOrEqual(2000);
+			expect(
+				t.discord.redact(
+					parts.map((p) => p.data.content as string).join("\n"),
+				),
+			).toMatchSnapshot();
 		});
 
 		it("/set prefix needs Manage Server: error is ephemeral", async () => {
@@ -768,7 +792,7 @@ describe("slash commands", () => {
 				Server ID: \`<guild:test guild>\` (shard id 0)
 
 				Support server:
-				If you need help with the bot, you can ask on the support server: <https://discord.gg/HVWCeXc>",
+				If you need help with the bot, you can ask on the support server: <https://interpunct.info/support>",
 				  },
 				  "kind": "callback",
 				  "type": 4,
@@ -792,7 +816,7 @@ describe("slash commands", () => {
 				Diagnostics for autodelete are not implemented yet. If you are having trouble with autodelete, you can ask for help on the support server
 
 				Support server:
-				If you need help with the bot, you can ask on the support server: <https://discord.gg/HVWCeXc>"
+				If you need help with the bot, you can ask on the support server: <https://interpunct.info/support>"
 			`);
 		});
 	});

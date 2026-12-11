@@ -7,6 +7,7 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { freePort, useBot } from "../harness/bot";
 import { shardOf, snowflake } from "../harness/fake-discord";
+import { edgeSocketPath } from "../../src/edge/socket-path";
 
 describe("edge with two shards", () => {
 	const t = useBot({ shards: 2 });
@@ -83,7 +84,7 @@ describe("edge with two shards", () => {
 	/** A raw connection to the edge's gateway socket: what a compromised bot could send. */
 	function gatewayClient() {
 		const sock = net.connect(
-			path.join(t.bot.configDir, "edge", "gateway.sock"),
+			edgeSocketPath(path.join(t.bot.configDir, "edge"), "gateway"),
 		);
 		const lines: any[] = [];
 		let buf = "";
@@ -146,7 +147,7 @@ describe("edge with two bot processes", () => {
 	it("gives each process its shards, relays them, and only forwards presence and member requests", async () => {
 		expect(t.discord.identifies.map((i) => i.shard)).toEqual([[0, 2]]);
 		const sock = net.connect(
-			path.join(t.bot.configDir, "edge", "gateway.sock"),
+			edgeSocketPath(path.join(t.bot.configDir, "edge"), "gateway"),
 		);
 		const lines: any[] = [];
 		let buf = "";
@@ -267,6 +268,7 @@ describe("edge with the launcher and two bot processes", () => {
 
 	it("ip!stats counts every bot process's servers", async () => {
 		const made: { channel: any; member: any }[] = [];
+		let members = 0;
 		for (const shard of [0, 1, 1]) {
 			let id: string;
 			do id = snowflake();
@@ -276,6 +278,7 @@ describe("edge with the launcher and two bot processes", () => {
 			const member = t.discord.makeUser("member");
 			guild.addMember(member);
 			t.discord.deliverGuild(guild);
+			members += guild.members.size;
 			made.push({ channel, member });
 			// each process has its own gateway connection, so the other process can still be
 			// reading its GUILD_CREATEs when this one gets the ip!stats MESSAGE_CREATE; the
@@ -296,5 +299,7 @@ describe("edge with the launcher and two bot processes", () => {
 			/\*\*Servers\*\*: 3 total, 1 on this shard/,
 		);
 		expect(reply.body.content).toMatch(/\*\*Shards\*\*: 0: 1, 1: 2/);
+		// users: every guild's member count (GUILD_CREATE's member_count), both processes'
+		expect(reply.body.content).toContain(`Serving about ${members} users.`);
 	});
 });

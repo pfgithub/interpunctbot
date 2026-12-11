@@ -129,10 +129,9 @@ export type DeclarativeBoard<S> = {
 	rows: BoardButton<S>[][];
 };
 
-/** A label as the declarative boards draw it: trimmed, at most 80 characters. */
+/** A label as the declarative boards draw it: trimmed (the framework cuts it to 80 characters). */
 function boardLabel(label: string): string {
-	const l = label.trim() || "​";
-	return l.length > 80 ? l.substring(0, 79) + "…" : l;
+	return label.trim() || "​";
 }
 
 /** An element's render and update from a declarative board. */

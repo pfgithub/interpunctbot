@@ -298,7 +298,7 @@ describe("/autodelete", () => {
 			"× Error: This server has reached its autodelete limit (1).
 			> To increase this limit, ask on the support server
 			> Make sure to include your server id which is \`<guild:test guild>\`
-			> https://discord.gg/fYFZCaG25k"
+			> https://interpunct.info/support"
 		`);
 		expect(await storedRules(s.guild.id)).toHaveLength(1);
 	});

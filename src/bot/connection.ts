@@ -6,11 +6,6 @@ import { initializeTimedEvents } from "../lib/TimedEventsAt2";
 import { statePath } from "../paths";
 import { log } from "../log";
 import * as metrics from "../metrics";
-import {
-	activeUserCount,
-	noteActivity,
-	startActiveUserPruning,
-} from "../transport/active-users";
 import { createCore } from "../transport/core";
 import { GuildState } from "../transport/guilds";
 import {
@@ -61,9 +56,7 @@ if (!docsGenMode) {
 // Metrics hook points (src/metrics.ts)
 gateway.on("dispatch", (packet) => {
 	metrics.gatewayEvent(packet.t);
-	noteActivity(packet);
 });
-startActiveUserPruning();
 gateway.on("shardReady", () => metrics.gatewayConnection("ready"));
 gateway.on("resumed", () => metrics.gatewayConnection("resumed"));
 gateway.on("reconnecting", () => metrics.gatewayConnection("reconnecting"));
@@ -116,7 +109,7 @@ gateway.on("ready", () => {
 initProcessStats(() => ({
 	ids: [...gateway.shardIds],
 	guilds: guildState.size,
-	users: activeUserCount(guildState.botUserId),
+	users: guildState.totalMemberCount(),
 }));
 
 // Liveness for the host's uptime check (NixOS module, INTERPUNCT_HEARTBEAT=1): every 30 s,

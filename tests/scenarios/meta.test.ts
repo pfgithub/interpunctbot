@@ -148,7 +148,7 @@ describe("/diagnose", () => {
 			Use \`/ticket diagnose\` for diagnostics
 
 			Support server:
-			If you need help with the bot, you can ask on the support server: <https://discord.gg/HVWCeXc>"
+			If you need help with the bot, you can ask on the support server: <https://interpunct.info/support>"
 		`);
 	});
 });

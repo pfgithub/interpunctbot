@@ -306,7 +306,10 @@ describe("help", () => {
 				  "",
 				]
 			`);
-		expect(r.data.content).toMatch(
+		// longer than a message takes: the rest follows in a followup
+		const rest = await t.discord.waitForInteractionResponse(ix, { nth: 1 });
+		expect(rest.kind).toBe("followup");
+		expect(rest.data.content).toMatch(
 			/\*\*Full Help\*\*: <https:\/\/interpunct.info\/help\/ticket\/setup>$/,
 		);
 	});

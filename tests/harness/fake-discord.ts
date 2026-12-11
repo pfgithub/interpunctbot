@@ -556,6 +556,11 @@ export class FakeDiscord extends EventEmitter {
 	 */
 	readonly slowRoutes = new Map<string, number>();
 	/**
+	 * Refused calls: route template -> how many of the next calls to it Discord refuses with
+	 * 400 Invalid Form Body (code 50035), as for a body it doesn't take. useBot() clears it.
+	 */
+	readonly refuseRoutes = new Map<string, number>();
+	/**
 	 * Slow answers: route template -> milliseconds between handling the request (it's recorded
 	 * and visible to the test) and sending the HTTP response to the bot. Lets a test act while
 	 * the bot is still waiting for Discord's answer. useBot() clears it after each test.
@@ -1793,6 +1798,15 @@ export class FakeDiscord extends EventEmitter {
 				this.latency.rest(call.route);
 			if (delay) await new Promise((r) => setTimeout(r, delay));
 			try {
+				const refuse = this.refuseRoutes.get(call.route) ?? 0;
+				if (refuse > 0) {
+					this.refuseRoutes.set(call.route, refuse - 1);
+					throw new DiscordError(
+						400,
+						50035,
+						"Invalid Form Body: refused by the test",
+					);
+				}
 				if (MESSAGE_ROUTES.has(call.route)) {
 					// interaction callbacks carry the message in `data` (types 4 and 7)
 					const msgBody = call.route.endsWith("/callback")
@@ -1851,7 +1865,7 @@ export class FakeDiscord extends EventEmitter {
 	 */
 	private checkMessageBody(body: any, existing?: FakeMessage) {
 		const V2 = 1 << 15;
-		const invalid = (why: string) => {
+		const invalid = (why: string): never => {
 			throw new DiscordError(400, 50035, "Invalid Form Body: " + why);
 		};
 		const hasContent = body?.content != null && body.content !== "";
@@ -1872,6 +1886,7 @@ export class FakeDiscord extends EventEmitter {
 			if (existing.embeds.length > 0 && !Array.isArray(body.embeds))
 				invalid("setting IS_COMPONENTS_V2 needs embeds: []");
 		}
+		this.checkLimits(body, invalid);
 		const components: any[] | undefined = body?.components;
 		if (!components) return;
 		if (!v2 && components.length > 5) invalid("more than 5 action rows");
@@ -1887,6 +1902,109 @@ export class FakeDiscord extends EventEmitter {
 		if (v2 && count(components) > 40) invalid("more than 40 components");
 		if (!v2 && components.some((c) => c.type !== 1))
 			invalid("components v2 types need IS_COMPONENTS_V2");
+	}
+
+	/**
+	 * Discord's length and count limits on a message body (resources/message.mdx "Embed
+	 * Limits", components/reference.mdx): content, embeds, and every button and select
+	 * however deep (action rows, sections, containers).
+	 */
+	private checkLimits(body: any, invalid: (why: string) => never) {
+		const over = (what: string, value: unknown, max: number) => {
+			if (typeof value === "string" && value.length > max)
+				invalid(`${what}: Must be ${max} or fewer in length.`);
+		};
+		over("content", body?.content, 2000);
+		const embeds: any[] = Array.isArray(body?.embeds) ? body.embeds : [];
+		if (embeds.length > 10) invalid("embeds: more than 10");
+		let total = 0;
+		const count = (what: string, value: unknown, max: number) => {
+			over(what, value, max);
+			if (typeof value === "string") total += value.length;
+		};
+		for (const e of embeds) {
+			count("embed title", e.title, 256);
+			count("embed description", e.description, 4096);
+			count("embed footer", e.footer?.text, 2048);
+			count("embed author", e.author?.name, 256);
+			if ((e.fields?.length ?? 0) > 25)
+				invalid("embed: more than 25 fields");
+			for (const f of e.fields ?? []) {
+				count("embed field name", f.name, 256);
+				count("embed field value", f.value, 1024);
+			}
+		}
+		if (total > 6000) invalid("embeds: more than 6000 characters in all");
+		const walk = (list: any[] | undefined) => {
+			for (const c of list ?? []) {
+				over("custom_id", c.custom_id, 100);
+				if (c.type === 1) {
+					const n = c.components?.length ?? 0;
+					if (n > 5) invalid("action row: more than 5 components");
+					if (n > 1 && c.components.some((x: any) => x.type !== 2))
+						invalid(
+							"action row: a select menu is alone in its row",
+						);
+				}
+				if (c.type === 2) over("button label", c.label, 80);
+				if (c.type >= 3 && c.type <= 8) {
+					over("select placeholder", c.placeholder, 150);
+					if ((c.options?.length ?? 0) > 25)
+						invalid("select: more than 25 options");
+					for (const o of c.options ?? []) {
+						over("select option label", o.label, 100);
+						over("select option value", o.value, 100);
+						over("select option description", o.description, 100);
+					}
+				}
+				walk(c.components);
+				if (c.accessory) walk([c.accessory]);
+			}
+		};
+		walk(body?.components);
+	}
+
+	/** Discord's limits on a modal (type 9 callback): title, custom_id, labels. */
+	private checkModal(data: any) {
+		const invalid = (why: string): never => {
+			throw new DiscordError(400, 50035, "Invalid Form Body: " + why);
+		};
+		const over = (what: string, value: unknown, max: number) => {
+			if (typeof value === "string" && value.length > max)
+				invalid(`${what}: Must be ${max} or fewer in length.`);
+		};
+		over("modal title", data?.title, 45);
+		over("modal custom_id", data?.custom_id, 100);
+		const walk = (list: any[] | undefined) => {
+			for (const c of list ?? []) {
+				over("custom_id", c.custom_id, 100);
+				over("label", c.label, 45);
+				over("placeholder", c.placeholder, c.type === 4 ? 100 : 150);
+				if (c.type === 4) over("value", c.value, 4000);
+				walk(c.components);
+				if (c.component) walk([c.component]);
+			}
+		};
+		walk(data?.components);
+	}
+
+	/** Discord's limits on autocomplete choices (type 8 callback). */
+	private checkChoices(data: any) {
+		const choices: any[] = data?.choices ?? [];
+		const invalid = (why: string): never => {
+			throw new DiscordError(400, 50035, "Invalid Form Body: " + why);
+		};
+		if (choices.length > 25) invalid("choices: more than 25");
+		for (const c of choices) {
+			if (
+				typeof c.name !== "string" ||
+				c.name.length < 1 ||
+				c.name.length > 100
+			)
+				invalid("choice name: Must be between 1 and 100 in length.");
+			if (typeof c.value === "string" && c.value.length > 100)
+				invalid("choice value: Must be 100 or fewer in length.");
+		}
 	}
 
 	/** Edit a stored message (REST edit or interaction update) and send MESSAGE_UPDATE. */
@@ -2625,6 +2743,8 @@ export class FakeDiscord extends EventEmitter {
 					params.interaction_id,
 				);
 				if (body?.type === 4) this.checkMessageBody(body.data);
+				if (body?.type === 8) this.checkChoices(body.data);
+				if (body?.type === 9) this.checkModal(body.data);
 				if (body?.type === 7 && source)
 					this.checkMessageBody(body.data ?? {}, source);
 				recordResponse(params.interaction_id, {

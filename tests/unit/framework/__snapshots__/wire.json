@@ -377,7 +377,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "× Error: This server has reached its autodelete limit (2).\n> To increase this limit, ask on the support server\n> Make sure to include your server id which is `10`\n> https://discord.gg/fYFZCaG25k",
+				"content": "× Error: This server has reached its autodelete limit (2).\n> To increase this limit, ask on the support server\n> Make sure to include your server id which is `10`\n> https://interpunct.info/support",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],
@@ -425,7 +425,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "× Error: This server has reached its autodelete limit (2).\n> To increase this limit, ask on the support server\n> Make sure to include your server id which is `10`\n> https://discord.gg/fYFZCaG25k",
+				"content": "× Error: This server has reached its autodelete limit (2).\n> To increase this limit, ask on the support server\n> Make sure to include your server id which is `10`\n> https://interpunct.info/support",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],
@@ -473,7 +473,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "× Error: This server has reached its autodelete limit (2).\n> To increase this limit, ask on the support server\n> Make sure to include your server id which is `10`\n> https://discord.gg/fYFZCaG25k",
+				"content": "× Error: This server has reached its autodelete limit (2).\n> To increase this limit, ask on the support server\n> Make sure to include your server id which is `10`\n> https://interpunct.info/support",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],

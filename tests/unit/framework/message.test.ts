@@ -137,3 +137,21 @@ describe("button emoji", () => {
 		);
 	});
 });
+
+describe("Discord's length limits", () => {
+	it("content longer than 2000 characters is cut", () => {
+		// a render of user text, e.g. a game's or a reminder's: Discord would refuse it
+		const json = wireMessage({ text: raw("x".repeat(2001)) });
+		expect(json.content).toBe("x".repeat(1999) + "…");
+	});
+
+	it("a button label longer than 80 characters is cut", () => {
+		// a label typed by a user: Discord would refuse it
+		const json = wireMessage({
+			rows: [[button({ label: "x".repeat(81), customId: "X" })]],
+		});
+		expect(
+			(json.components[0]!.components[0] as { label: string }).label,
+		).toBe("x".repeat(79) + "…");
+	});
+});
