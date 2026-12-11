@@ -1,0 +1,56 @@
+// The framework as the rest of the bot sees it: built once from the feature list and the
+// runtime (runtime.ts), asked by index.ts for text commands and by SlashCommandManager.ts
+// for interactions and slash registrations, next to the old router and libfancy.
+
+import type * as d from "discord-api-types/v10";
+import type { UsageResult } from "../../usage";
+import type { Command } from "./command";
+import type { Runtime } from "./context";
+import { Registry, type Feature } from "./feature";
+import { findTarget, handleInteraction, type Responder } from "./interactions";
+import { slashPayloads, type SlashPayload } from "./slash";
+import { runTextCommand, type TextMessage } from "./text";
+
+export class Framework {
+	readonly registry: Registry;
+
+	constructor(
+		features: readonly Feature[],
+		private readonly runtime: Runtime,
+	) {
+		this.registry = new Registry(features);
+	}
+
+	/** Every text command name (aliases too). */
+	textCommandNames(): string[] {
+		return [...this.registry.text.keys()];
+	}
+
+	textCommand(name: string): Command | undefined {
+		return this.registry.text.get(name);
+	}
+
+	/** Runs a text command; `argText` is the message after the command's name. */
+	runText(
+		cmd: Command,
+		argText: string,
+		msg: TextMessage,
+		prefix: string,
+	): Promise<UsageResult> {
+		return runTextCommand(this.runtime, cmd, argText, msg, prefix);
+	}
+
+	/** Handles the interaction if it's for a framework handler; false if it isn't. */
+	handleInteraction(
+		i: d.APIInteraction,
+		responder: () => Responder,
+	): false | Promise<void> {
+		const target = findTarget(this.registry, i);
+		if (!target) return false;
+		return handleInteraction(this.runtime, i, target, responder());
+	}
+
+	slashCommands(describe: (dg: string) => string): Map<string, SlashPayload> {
+		return slashPayloads(this.registry, describe);
+	}
+}

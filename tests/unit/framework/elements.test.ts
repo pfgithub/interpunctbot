@@ -1,0 +1,229 @@
+// src/bot/framework/elements.ts: the custom_id codec and the press path against a real
+// (in-memory SQLite) `elements` table.
+
+import { describe, expect, it } from "vitest";
+import {
+	element,
+	parseCustomId,
+	pressElement,
+} from "../../../src/bot/framework/elements";
+import { button } from "../../../src/bot/framework/message";
+import type { Response } from "../../../src/bot/framework/response";
+import { testCtx } from "../../../src/bot/framework/testing";
+import { memoryDb, memoryElements } from "./helpers";
+
+type Msg = { t: "add"; n: number } | { t: "say"; text: string };
+const counter = element<{ count: number }, Msg>({
+	kind: "TESTCOUNT",
+	encode: (m) => (m.t === "add" ? ["a", String(m.n)] : ["s"]),
+	decode([tag, value]) {
+		if (tag === "a" && /^\d+$/.test(value)) return { t: "add", n: +value };
+		if (tag === "s" && value !== undefined)
+			return { t: "say", text: value };
+		return undefined;
+	},
+	requires: { guild: true },
+	render: (s) => ({
+		text: undefined,
+		rows: [[button({ label: String(s.count), on: { t: "add", n: 1 } })]],
+	}),
+	update(s, m) {
+		if (m.t === "say")
+			return {
+				response: { kind: "reply", visibility: "private", message: {} },
+			};
+		return { state: { count: s.count + m.n } };
+	},
+});
+
+const customIdOf = (r: Response) => {
+	if (r.kind !== "reply" && r.kind !== "update") throw new Error(r.kind);
+	const b = r.message.rows![0][0];
+	if (!("customId" in b)) throw new Error("no custom_id");
+	return b.customId;
+};
+const errorOf = (r: Response) =>
+	r.kind === "error" ? r.error.text.markdown : r.kind;
+
+async function setup() {
+	const elements = await memoryElements();
+	const ctx = testCtx({ elements, now: 1000 });
+	const created = await counter.create(ctx, { count: 0 });
+	const press = (id: string, inputs: string[] = [], c = ctx) =>
+		pressElement(counter, parseCustomId(id)!, inputs, c, { ownerIds: [] });
+	return { elements, ctx, created, press };
+}
+
+describe("custom_ids", () => {
+	it("E|kind|id base 36|stage|parts", async () => {
+		const { created } = await setup();
+		const id = customIdOf(created);
+		expect(id).toMatch(/^E\|TESTCOUNT\|[0-9a-z]+\|0\|a,1$/);
+		// ids start above what `games` can hold, so copied games keep theirs
+		expect(parseCustomId(id)!.id).toBe(2 ** 31);
+		expect(parseCustomId("E|K|zz|3|a,b")).toEqual({
+			kind: "K",
+			id: 36 * 35 + 35,
+			stage: 3,
+			parts: ["a", "b"],
+		});
+		expect(parseCustomId("E|K|zz|3|")!.parts).toEqual([]);
+		for (const bad of [
+			"GAME|1|TTT|0|x",
+			"E|K|0|1|x",
+			"E|K|1|x|a",
+			"E|K|1|1",
+			"E|K|1|1|a|b",
+		])
+			expect(parseCustomId(bad)).toBeUndefined();
+	});
+
+	it("refuses parts that would break the format, and bad kinds", async () => {
+		const bad = element<null, string>({
+			kind: "BAD",
+			encode: (m) => [m],
+			decode: ([m]) => m,
+			render: () => ({ rows: [[button({ label: "x", on: "a,b" })]] }),
+			update: () => ({}),
+		});
+		const elements = await memoryElements();
+		await expect(bad.create(testCtx({ elements }), null)).rejects.toThrow(
+			/can't be in a custom_id/,
+		);
+		expect(() => element({ ...bad, kind: "has space" })).toThrow(/kind/);
+	});
+});
+
+describe("pressing", () => {
+	it("updates the stored state and re-renders at the next stage", async () => {
+		const { created, press } = await setup();
+		const first = await press(customIdOf(created));
+		expect(first.denied).toBe(false);
+		expect(first.responses).toHaveLength(1);
+		const next = customIdOf(first.responses[0]);
+		expect(first.responses[0].kind).toBe("update");
+		expect(parseCustomId(next)!.stage).toBe(1);
+		const second = await press(next);
+		const rendered = second.responses[0];
+		if (rendered.kind !== "update") throw new Error(rendered.kind);
+		expect(rendered.message.rows![0][0]).toMatchObject({ label: "2" });
+	});
+
+	it("an older render's buttons are no longer active; a missing row no longer exists", async () => {
+		const { created, press, elements } = await setup();
+		const id = customIdOf(created);
+		await press(id);
+		expect(errorOf((await press(id)).responses[0])).toBe(
+			"This button is no longer active.",
+		);
+		expect(errorOf((await press("E|TESTCOUNT|1|0|a,1")).responses[0])).toBe(
+			"This game no longer exists.",
+		);
+		// a row of another kind under this id
+		const other = await elements.insert("OTHER", {}, 0);
+		expect(
+			errorOf(
+				(await press(`E|TESTCOUNT|${other.toString(36)}|0|a,1`))
+					.responses[0],
+			),
+		).toBe("This button is no longer active.");
+		// parts the element doesn't understand
+		expect(
+			errorOf((await press(id.replace(/a,1$/, "zz"))).responses[0]),
+		).toBe("This button is no longer active.");
+	});
+
+	it("checks requires against the presser", async () => {
+		const { created, press, elements } = await setup();
+		const dm = testCtx({ elements, guildId: null });
+		const r = await press(customIdOf(created), [], dm);
+		expect(r.denied).toBe(true);
+		expect(errorOf(r.responses[0])).toBe(
+			"This command cannot be used in a PM",
+		);
+	});
+
+	it("an answer without a state change leaves the stage; inputs are appended", async () => {
+		const { created, press } = await setup();
+		const at0 = parseCustomId(customIdOf(created))!;
+		const say = `E|TESTCOUNT|${at0.id.toString(36)}|0|s`;
+		const r = await press(say, ["hello"]);
+		expect(r.responses.map((x) => x.kind)).toEqual(["reply"]);
+		expect((await press(customIdOf(created))).responses[0].kind).toBe(
+			"update",
+		);
+	});
+
+	it("a render that fails after the update stores nothing", async () => {
+		// renders fine at 0; from 1 on, a custom_id is too long for Discord
+		const fragile = element<{ count: number }, string>({
+			kind: "FRAGILE",
+			encode: (m) => [m],
+			decode: ([m]) => m,
+			render: (s) => ({
+				rows: [
+					[
+						button({
+							label: "+",
+							on: s.count ? "x".repeat(100) : "a",
+						}),
+					],
+				],
+			}),
+			update: (s) => ({ state: { count: s.count + 1 } }),
+		});
+		const elements = await memoryElements();
+		const ctx = testCtx({ elements });
+		const id = customIdOf(await fragile.create(ctx, { count: 0 }));
+		await expect(
+			pressElement(fragile, parseCustomId(id)!, [], ctx, {
+				ownerIds: [],
+			}),
+		).rejects.toThrow(/longer than 100/);
+		// still at stage 0: the buttons on screen keep working
+		expect(await elements.load(parseCustomId(id)!.id)).toMatchObject({
+			stage: 0,
+			state: { count: 0 },
+		});
+	});
+
+	it("two presses at once: only one applies", async () => {
+		const { created, press } = await setup();
+		const id = customIdOf(created);
+		const results = await Promise.all([press(id), press(id)]);
+		expect(results.map((r) => r.responses[0].kind).sort()).toEqual([
+			"error",
+			"update",
+		]);
+	});
+
+	it("the stored stage check holds across processes", async () => {
+		const { created, elements } = await setup();
+		const { id } = parseCustomId(customIdOf(created))!;
+		// two processes read stage 0; the second write loses
+		expect(await elements.advance(id, 0, { count: 1 }, 0)).toBe(true);
+		expect(await elements.advance(id, 0, { count: 5 }, 0)).toBe(false);
+		expect(await elements.load(id)).toEqual({
+			kind: "TESTCOUNT",
+			stage: 1,
+			state: { count: 1 },
+		});
+	});
+
+	it("every press keeps the row alive (last_used)", async () => {
+		const { knex, elements } = await memoryDb();
+		const ctx = testCtx({ elements, now: 99 });
+		const created = await counter.create(testCtx({ elements, now: 5 }), {
+			count: 0,
+		});
+		const { id } = parseCustomId(customIdOf(created))!;
+		const say = `E|TESTCOUNT|${id.toString(36)}|0|s`;
+		await pressElement(counter, parseCustomId(say)!, ["x"], ctx, {
+			ownerIds: [],
+		});
+		const row: { last_used: number } = await knex("elements")
+			.where({ id })
+			.first();
+		expect(Number(row.last_used)).toBe(99);
+	});
+});
