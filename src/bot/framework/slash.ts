@@ -78,10 +78,12 @@ function clamp(text: string): string {
 }
 
 function argOptions(cmd: Command): d.APIApplicationCommandBasicOption[] {
-	return Object.entries(cmd.args).map(
-		([name, a]) =>
-			({ ...a.option(), name }) as d.APIApplicationCommandBasicOption,
-	);
+	return Object.entries(cmd.args)
+		.filter(([, a]) => !a.textOnly)
+		.map(
+			([name, a]) =>
+				({ ...a.option(), name }) as d.APIApplicationCommandBasicOption,
+		);
 }
 
 /**

@@ -51,6 +51,8 @@ export type Arg<T, P = T> = {
 		text: string,
 		scope: ArgScope,
 	): { value: P; rest: string } | ArgError;
+	/** only in the text command: the slash command has no such option */
+	readonly textOnly?: true;
 	/** the parsed value as the argument's value; without it, the parsed value is */
 	resolve?(parsed: P, ctx: Ctx): Promise<T | ArgError>;
 	/** suggestions while a slash option is typed */
@@ -455,6 +457,15 @@ function optional<T, P>(inner: Arg<T, P>): Arg<T | undefined, P | undefined> {
 }
 
 /**
+ * An argument only the text command takes (`undefined` in the slash command, which has no
+ * such option), e.g. words that old text commands accepted and now ignore.
+ */
+function textOnly<T, P>(inner: Arg<T, P>): Arg<T | undefined, P | undefined> {
+	const o = optional(inner);
+	return { ...o, textOnly: true, fromSlash: () => undefined };
+}
+
+/**
  * `inner`, then `parse` on its value: undefined refuses it as an argument error with the
  * message `error` (e.g. a number at the start of a word).
  */
@@ -578,4 +589,5 @@ export const arg = {
 	duration,
 	optional,
 	refine,
+	textOnly,
 };

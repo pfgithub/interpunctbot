@@ -287,3 +287,31 @@ describe("opting into user install or DMs", () => {
 		]);
 	});
 });
+
+describe("text-only arguments", () => {
+	const write = command({
+		name: "write",
+		docs,
+		args: {
+			code: arg.textOnly(arg.words({ description: "an old code" })),
+		},
+		run: (_ctx, { code }) => reply(raw(code === undefined ? "none" : code)),
+	});
+
+	it("aren't slash options; the slash command runs without them", async () => {
+		const { fw, sent, handle, text } = await fwHarness([
+			{ name: "t", commands: [write] },
+		]);
+		expect(fw.slashCommands((dg) => dg).get("write")?.options).toEqual([]);
+		await handle({ ...base, type: 2, data: { type: 1, name: "write" } });
+		await text("write", "abc def");
+		await text("write");
+		expect(
+			sent.map((s) =>
+				"respond" in s
+					? (s.respond as { data: { content: string } }).data.content
+					: (s as { body: { content: string } }).body.content,
+			),
+		).toEqual(["none", "<@30>,  abc def", "<@30>,  none"]);
+	});
+});
