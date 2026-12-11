@@ -46,9 +46,8 @@ const ourk = (): Knex.QueryBuilder<DBEvent, DBEvent[]> =>
 	globalKnex!<DBEvent, DBEvent[]>("timed_events_at2");
 
 export interface TimedEvent extends TimedEventExclSearch {
-	// search can be used to for instance:
-	// - find all my upcoming remindme s to cancel a specific one
-	// - find a delete request for a specified message and cancel it
+	// for cancelAllEventsForSearch, e.g. a user's pending reminders, or the pending
+	// autodelete of one message
 	search: string;
 }
 export type TimedEventExclSearch = {
@@ -179,7 +178,6 @@ export async function queueEvent(
 	}
 
 	if (event.search.length > 100) throw new Error("search string too long"); // postgres counts codepoints
-	// *! consider hashing the search string to remove the 100 character limit.
 
 	const time = Date.now() + from_now_ms;
 	const insert_data: Omit<DBEvent, "id"> = {
