@@ -1,0 +1,245 @@
+// src/bot/framework/{text,events}.ts: reading prefixes, matching text commands, feature
+// event hooks and transient collectors.
+
+import type * as d from "discord-api-types/v10";
+import { describe, expect, it, vi } from "vitest";
+import {
+	Collectors,
+	MAX_COLLECTOR_MS,
+	runMessageHooks,
+	runReactionHooks,
+} from "../../../src/bot/framework/events";
+import type { Feature } from "../../../src/bot/framework/feature";
+import {
+	parsePrefix,
+	TextRegistry,
+	type TextEntry,
+} from "../../../src/bot/framework/text";
+
+const BOT = "100";
+
+describe("parsePrefix", () => {
+	const guild = (content: string, guildPrefix = "ip!") =>
+		parsePrefix(content, { botUserId: BOT, guildPrefix });
+	const dm = (content: string) =>
+		parsePrefix(content, { botUserId: BOT, guildPrefix: undefined });
+
+	it("reads the guild's prefix, the mention and nothing else in guilds", () => {
+		expect(guild("ip!test x")).toEqual({
+			commandText: "test x",
+			kind: "prefix_default",
+		});
+		expect(guild("IP!  test ")).toEqual({
+			commandText: "test",
+			kind: "prefix_default",
+		});
+		expect(guild("$test", "$")).toEqual({
+			commandText: "test",
+			kind: "prefix_custom",
+		});
+		expect(guild("ip!test", "$")).toBeUndefined();
+		expect(guild(`<@${BOT}> test`)).toEqual({
+			commandText: "test",
+			kind: "mention",
+		});
+		expect(guild(`<@!${BOT}>test`)).toEqual({
+			commandText: "test",
+			kind: "mention",
+		});
+		expect(guild("hello")).toBeUndefined();
+		expect(guild("ip!")).toEqual({
+			commandText: "",
+			kind: "prefix_default",
+		});
+	});
+
+	it("KNOWN BUG: a prefix with capitals never matches", () => {
+		expect(guild("Q!test", "Q!")).toBeUndefined();
+	});
+
+	it("needs no prefix in DMs", () => {
+		for (const text of ["test", "ip!test", `<@${BOT}> test`])
+			expect(dm(text)).toEqual({ commandText: "test", kind: "dm" });
+	});
+});
+
+describe("TextRegistry", () => {
+	const entry = (name: string): TextEntry<void> => ({
+		name,
+		run: () => Promise.resolve("ok"),
+	});
+	const registry = new TextRegistry<void>([
+		["warn", entry("warn")],
+		["warn eventually", entry("warn eventually")],
+		["rw", entry("randomword")],
+		["test", entry("test")],
+	]);
+	const match = (text: string) => {
+		const m = registry.match(text);
+		return m && { name: m.name, entry: m.entry.name, args: m.args };
+	};
+
+	it("takes the longest name that ends at a space or the end", () => {
+		expect(match("warn")).toEqual({
+			name: "warn",
+			entry: "warn",
+			args: "",
+		});
+		expect(match("WARN Eventually  now ")).toEqual({
+			name: "warn eventually",
+			entry: "warn eventually",
+			args: "now",
+		});
+		expect(match("warn  x")).toEqual({
+			name: "warn",
+			entry: "warn",
+			args: "x",
+		});
+		expect(match("rw")?.entry).toBe("randomword");
+		expect(match("testing")).toBeUndefined();
+		expect(match("nothing")).toBeUndefined();
+	});
+
+	it("KNOWN BUG: a longer name that fails the word check hides the shorter one", () => {
+		expect(match("warn eventuallyx")).toBeUndefined();
+	});
+
+	it("refuses a name twice", () => {
+		expect(
+			() =>
+				new TextRegistry<void>([
+					["a", entry("a")],
+					["a", entry("b")],
+				]),
+		).toThrow('two text commands named "a"');
+	});
+});
+
+const message = {
+	id: "1",
+	channel_id: "c",
+} as d.GatewayMessageCreateDispatchData;
+const reaction = {
+	message_id: "m",
+	channel_id: "c",
+	user_id: "u",
+} as d.GatewayMessageReactionAddDispatchData;
+
+describe("feature event hooks", () => {
+	it("runs every message hook in order; ignored messages only reach the hooks that ask", async () => {
+		const ran: string[] = [];
+		const hook = (name: string, ignored?: boolean): Feature => ({
+			name,
+			events: {
+				message: {
+					ignored,
+					run: () => {
+						ran.push(name);
+						return Promise.resolve();
+					},
+				},
+			},
+		});
+		const features = [hook("a", true), { name: "none" }, hook("b")];
+		await runMessageHooks(features, message, false);
+		expect(ran).toEqual(["a", "b"]);
+		ran.length = 0;
+		await runMessageHooks(features, message, true);
+		expect(ran).toEqual(["a"]);
+	});
+
+	it("runs reaction hooks in order until one handles the reaction", async () => {
+		const ran: string[] = [];
+		const hook = (name: string, handled: boolean): Feature => ({
+			name,
+			events: {
+				reactionAdd: () => {
+					ran.push(name);
+					return Promise.resolve(handled);
+				},
+			},
+		});
+		expect(
+			await runReactionHooks(
+				[hook("a", false), hook("b", true), hook("c", true)],
+				reaction,
+			),
+		).toBe(true);
+		expect(ran).toEqual(["a", "b"]);
+		expect(await runReactionHooks([hook("d", false)], reaction)).toBe(
+			false,
+		);
+	});
+});
+
+describe("Collectors", () => {
+	it("delivers a message's reactions and a channel's messages until ended", async () => {
+		const collectors = new Collectors();
+		const got: string[] = [];
+		const r = collectors.collect({
+			guildId: "g",
+			channelId: "c",
+			messageId: "m",
+			onReaction: (x) => got.push("reaction " + x.user_id),
+		});
+		const m = collectors.collect({
+			guildId: "g",
+			channelId: "c",
+			onMessage: (x) => got.push("message " + x.id),
+		});
+		collectors.reactionAdded(reaction);
+		collectors.reactionAdded({ ...reaction, message_id: "other" });
+		collectors.messageCreated(message);
+		collectors.messageCreated({ ...message, channel_id: "other" });
+		expect(got).toEqual(["reaction u", "message 1"]);
+		expect(collectors.size).toBe(2);
+
+		r.end();
+		m.end();
+		await r.done;
+		await m.done;
+		collectors.reactionAdded(reaction);
+		collectors.messageCreated(message);
+		expect(got).toHaveLength(2);
+		expect(collectors.size).toBe(0);
+	});
+
+	it("ends after its time, and after 15 minutes at most", () => {
+		vi.useFakeTimers();
+		try {
+			const collectors = new Collectors();
+			const ended: string[] = [];
+			const watch = (name: string, time?: number) =>
+				void collectors
+					.collect({
+						guildId: undefined,
+						channelId: name,
+						onMessage: () => {},
+						time,
+					})
+					.done.then(() => ended.push(name));
+			watch("ten seconds", 10_000);
+			watch("default");
+			watch("an hour", 60 * 60 * 1000);
+			vi.advanceTimersByTime(10_000);
+			expect(collectors.size).toBe(2);
+			vi.advanceTimersByTime(MAX_COLLECTOR_MS);
+			expect(collectors.size).toBe(0);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it("refuses a guild's collector in a process that doesn't get the guild's events", () => {
+		const collectors = new Collectors({ ownsGuild: (id) => id === "mine" });
+		const watch = (guildId: string | undefined) =>
+			collectors
+				.collect({ guildId, channelId: "c", onMessage: () => {} })
+				.end();
+		expect(() => watch("mine")).not.toThrow();
+		expect(() => watch(undefined)).not.toThrow(); // DMs
+		expect(() => watch("theirs")).toThrow(
+			"assertion failed: a collector for guild theirs in a process that doesn't get its events",
+		);
+	});
+});

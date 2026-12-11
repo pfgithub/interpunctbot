@@ -1,6 +1,7 @@
-// Text commands (`ip!name args`) for framework commands. index.ts finds the command (the
-// longest name that matches, over these and the old router's) and calls runTextCommand
-// with the rest of the message.
+// Text commands (`ip!name args`): reading the prefix, finding the command (the longest
+// name that matches, over one registry of framework commands and, until D1, the old
+// router's), and running framework commands (runTextCommand). src/dispatcher.ts calls these
+// for every message.
 //
 // Answers look like the old router's (Info.ts): a reply in the channel that starts with the
 // author's mention, which pings them (and the bot reacts to their message) only when the
@@ -21,7 +22,7 @@ import { log } from "../../log";
 import { Msg, Text, raw } from "./message";
 import { checkRequires } from "./requires";
 import { handlerResponse, type Response } from "./response";
-import type { UsageResult } from "../../usage";
+import type { InvocationKind, UsageResult } from "../../usage";
 
 export type TextMessage = {
 	id: string;
@@ -36,6 +37,80 @@ export type TextMessage = {
 	 */
 	shouldAlert(): boolean;
 };
+
+/**
+ * The command text of a message, if it starts with a prefix: the bot's mention (`<@id>` or
+ * `<@!id>`), then in DMs `ip!` or nothing at all, in guilds the guild's prefix. The message
+ * is lowercased before the comparison, the prefix isn't (so a prefix with capitals never
+ * matches: a known bug, pinned in tests/scenarios/dispatcher.test.ts).
+ */
+export function parsePrefix(
+	content: string,
+	o: {
+		botUserId: string | undefined;
+		/** the guild's prefix; undefined in DMs */
+		guildPrefix: string | undefined;
+	},
+): { commandText: string; kind: InvocationKind } | undefined {
+	const dm = o.guildPrefix === undefined;
+	const prefixes = [
+		...(o.botUserId ? [`<@${o.botUserId}>`, `<@!${o.botUserId}>`] : []),
+		...(dm ? ["ip!"] : []),
+		o.guildPrefix ?? "",
+	];
+	const lc = content.toLowerCase();
+	const prefix = prefixes.find((p) => lc.startsWith(p));
+	if (prefix === undefined) return undefined;
+	return {
+		commandText: content.slice(prefix.length).trim(),
+		kind: dm
+			? "dm"
+			: prefix.startsWith("<@")
+				? "mention"
+				: prefix === "ip!"
+					? "prefix_default"
+					: "prefix_custom",
+	};
+}
+
+/** A text command in the one registry: a framework command or an old router entry. */
+export type TextEntry<M> = {
+	/** what usage is counted under (an alias counts as its command) */
+	name: string;
+	run(args: string, msg: M): Promise<UsageResult>;
+};
+
+/** Every text command by name (aliases too), framework and old router alike. */
+export class TextRegistry<M> {
+	private readonly entries = new Map<string, TextEntry<M>>();
+	/** longest first among names that share a start: "a b" before "a" */
+	private readonly names: string[];
+
+	constructor(entries: Iterable<[string, TextEntry<M>]>) {
+		for (const [name, entry] of entries) {
+			if (this.entries.has(name))
+				throw new Error(`two text commands named "${name}"`);
+			this.entries.set(name, entry);
+		}
+		this.names = [...this.entries.keys()].sort().reverse();
+	}
+
+	/**
+	 * The command `commandText` starts with, and the rest as its arguments. Only the first
+	 * name the text starts with is tried, and it must end at a space or the end of the text;
+	 * a shorter name isn't tried after that (a known bug, pinned in dispatcher.test.ts).
+	 */
+	match(
+		commandText: string,
+	): { name: string; entry: TextEntry<M>; args: string } | undefined {
+		const lc = commandText.toLowerCase();
+		const name = this.names.find((n) => lc.startsWith(n));
+		if (name === undefined) return undefined;
+		const rest = commandText.slice(name.length);
+		if (rest && rest.trim() === rest) return undefined;
+		return { name, entry: this.entries.get(name)!, args: rest.trim() };
+	}
+}
 
 export async function runTextCommand(
 	runtime: Runtime,
