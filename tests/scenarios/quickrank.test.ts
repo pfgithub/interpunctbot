@@ -527,19 +527,9 @@ describe("quickrank / rank", () => {
 				"select quickrank from guilds where id = ?",
 				[s.guild.id],
 			);
-			expect(JSON.parse(rows[0].quickrank).nameAlias)
-				.toMatchInlineSnapshot(`
-					{
-					  "\`two": {
-					    "name": "\`two",
-					    "role": "1580870989888225592",
-					  },
-					  "ten": {
-					    "name": "ten",
-					    "role": "1580870989888225593",
-					  },
-					}
-				`);
+			expect(t.discord.redact(rows[0].quickrank)).toMatchInlineSnapshot(
+				`"{"nameAlias":{"ten":{"name":"ten","role":"<role:SUB-10>"},"\`two":{"name":"\`two","role":"<role:SUB-15>"}},"timeAlias":[],"emojiAlias":{},"providesAlias":{}}"`,
+			);
 		});
 
 		it("add reaction: a unicode emoji, an emoji already used", async () => {
