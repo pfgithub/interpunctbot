@@ -375,10 +375,13 @@ export class GuildState {
 
 	/**
 	 * A member's permissions in a channel, by Discord's rules (owner, Administrator, then the
-	 * @everyone, role and member overwrites; a thread uses its parent's). undefined: the
-	 * channel or guild isn't known.
+	 * @everyone, role and member overwrites; a thread uses its parent's). `guildId` is the
+	 * guild `roles` are from: a channel of another guild gives no permissions (a member of
+	 * one server isn't one of another, whatever a custom_id names). undefined: the channel
+	 * or guild isn't known.
 	 */
 	permissionsFor(
+		guildId: string,
 		channelId: string,
 		userId: string,
 		roles: readonly string[],
@@ -386,6 +389,7 @@ export class GuildState {
 		let c = this.channels.get(channelId);
 		if (c && "parentId" in c) c = this.channels.get(c.parentId);
 		if (!c || "parentId" in c) return undefined;
+		if (c.guildId !== guildId) return 0n;
 		let perms = this.guildPermissions(c.guildId, userId, roles);
 		if (perms === undefined || perms === ALL) return perms;
 		const everyone = c.overwrites.find((o) => o.id === c.guildId);
@@ -412,7 +416,7 @@ export class GuildState {
 		if (!guildId || !this.botId) return undefined;
 		const roles = this.botRoles(guildId);
 		if (!roles) return undefined;
-		return this.permissionsFor(channelId, this.botId, roles);
+		return this.permissionsFor(guildId, channelId, this.botId, roles);
 	}
 
 	/**

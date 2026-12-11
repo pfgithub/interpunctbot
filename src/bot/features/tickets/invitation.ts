@@ -3,7 +3,7 @@
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { arg, command, fail, raw, reply } from "../../framework";
 import { withSuggestions } from "./commands";
-import { dg, guildOf } from "./dg";
+import { botPermissionsIn, dg, guildOf } from "./dg";
 import { ticketConfig, updateTicketConfig } from "./storage";
 
 export const invitationCommand = command({
@@ -74,7 +74,7 @@ export const invitationCommand = command({
 			);
 
 		// the bot removes members' reactions and adds the first one
-		const there = ctx.guilds.botPermissionsFor(channelId);
+		const there = botPermissionsIn(ctx, channelId);
 		if (there !== undefined && !(there & P.ManageMessages))
 			return fail(
 				raw(
@@ -96,7 +96,7 @@ export const invitationCommand = command({
 		const inCategory =
 			category === undefined
 				? undefined
-				: ctx.guilds.botPermissionsFor(category);
+				: botPermissionsIn(ctx, category);
 		if (inCategory !== undefined && !(inCategory & P.ManageChannels))
 			return fail(
 				raw(
@@ -111,7 +111,7 @@ export const invitationCommand = command({
 				await withSuggestions(
 					ctx,
 					"The ticket invitation message is set!" +
-						(invitation.reactions.length === 0
+						((invitation.reactions ?? []).length === 0
 							? "\nReact to the invitation message to pick the reaction."
 							: ""),
 					config,

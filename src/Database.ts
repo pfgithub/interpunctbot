@@ -125,6 +125,8 @@ const shouldCache: { [field: string]: boolean | undefined } = {
 	managebotrole: true,
 	channeloptions: true,
 	ticket: true,
+	// the welcome and goodbye messages, read on every member join and leave
+	events: true,
 };
 
 export function tryParse<T>(json: string | undefined, defaultValue: T): T {
@@ -625,11 +627,6 @@ class Database {
 	}
 	async disableSpeedrun(): Promise<void> {
 		return await this._set("speedrun", null as unknown as undefined);
-	}
-	/** Does nothing: nothing stores or shows these errors. index.ts still calls it. */
-	async addError(error: string, settingCause: string): Promise<void> {
-		void error;
-		void settingCause;
 	}
 }
 

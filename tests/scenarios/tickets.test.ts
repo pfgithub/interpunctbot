@@ -653,8 +653,10 @@ describe("tickets", () => {
 		await t.discord.waitForBotMessage(s.transcripts, { after: opened });
 		const start = t.discord.mark();
 		t.discord.userSends(channel, s.member, "my request");
+		// (the header's own copy can still be in flight: wait for this message's)
 		const copy = await t.discord.waitForBotMessage(s.transcripts, {
 			after: start,
+			match: /: my request$/,
 		});
 		expect(t.discord.redact(copy.body)).toMatchObject({
 			content:

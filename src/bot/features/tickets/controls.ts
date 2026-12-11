@@ -10,9 +10,10 @@ import {
 	route,
 	type Ctx,
 	type Row,
+	textWithMentions,
 } from "../../framework";
 import { CREATOR_CANT_CLOSE, closeTicket } from "./close";
-import { storedText, ticketMessage } from "./messages";
+import { ticketMessage } from "./messages";
 import { ticketConfig, type TicketConfig } from "./storage";
 
 /** The ticket in this channel: in the ticket category, named ticket-… or closing-…. */
@@ -56,7 +57,10 @@ export async function claimTicket(
 	user: { id: string; name?: string },
 ): Promise<void> {
 	const { content, allowed } = ticketMessage(config, "selfassign", user);
-	await ctx.discord.send(channelId, message(storedText(content, allowed)));
+	await ctx.discord.send(
+		channelId,
+		message(textWithMentions(content, allowed)),
+	);
 }
 
 export const claimButton = route({

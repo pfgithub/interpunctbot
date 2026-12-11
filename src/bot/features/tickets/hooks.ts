@@ -17,14 +17,14 @@ import {
 	raw,
 	type BackgroundCtx,
 	type Embed,
-	type EventCtx,
 	type Upload,
+	textWithMentions,
 } from "../../framework";
 
 import { CREATOR_CANT_CLOSE, closeTicket, topicOwner } from "./close";
 import { claimTicket } from "./controls";
 import { createTicket } from "./create";
-import { storedText } from "./messages";
+
 import { ticketConfig } from "./storage";
 
 /** A received embed as the framework sends one: its text as it was (no escaping). */
@@ -65,7 +65,7 @@ async function download(a: d.APIAttachment): Promise<Upload> {
 
 /** Copies a message sent in a ticket into the transcripts channel (best effort). */
 async function transcribe(
-	ctx: EventCtx,
+	ctx: BackgroundCtx,
 	msg: d.GatewayMessageCreateDispatchData,
 	transcriptsId: string,
 	topic: string | undefined,
@@ -104,9 +104,9 @@ async function transcribe(
 
 export async function onTicketMessage(
 	msg: d.GatewayMessageCreateDispatchData,
-	ctx: EventCtx,
+	ctx: BackgroundCtx | undefined,
 ): Promise<void> {
-	if (!ctx.guild) return;
+	if (!ctx) return; // a DM
 	const config = await ticketConfig(ctx.guild.id);
 	const { category, transcripts, ping } = config.main;
 	if (!category) return;
@@ -126,7 +126,7 @@ export async function onTicketMessage(
 			await ctx.discord.send(
 				msg.channel_id,
 				message(
-					storedText(
+					textWithMentions(
 						ping,
 						config.main.pingMentions ?? mentionsIn(ping),
 					),

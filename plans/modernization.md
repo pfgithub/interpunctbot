@@ -85,7 +85,7 @@ See "Code quality" below (after "Repo cleanup & code reduction"). Start once the
 - Security: mentions off by default with explicit opt-ins (pinbottom/welcome/ticket pings kept as intended), harness enforcement; null-prototype lookups everywhere user text is a key, reserved names; `--disable-proto=delete` on every shard; error reports deduped, ids-only, 30-day retention, in a new `error_reports` table; no file logs and no message content in logs.
 - Stability: webhook role-rule crash fixed; discord.js cache limits and sweepers; lazy `words.json`; timed-events pending index and 7-day purge of completed events; Postgres race creating a new server's settings row fixed; shard count from `INTERPUNCT_TOTAL_SHARDS` (10).
 - Bugs: every pinned `KNOWN BUG`/`NOISY` fixed (incl. the `createticketbtn` handler).
-- Build: npm, Node 24, TypeScript 5.9, knex 3, discord.js 14.28, better-sqlite3 for tests, eslint 10/prettier 3 (nothing reformatted), `npm audit` clean, dead code removed, `tools/assetmanager`.
+- Build: npm, Node 24, TypeScript 5.9, knex 3, discord.js 14.28, better-sqlite3 for tests, eslint 10/prettier 3 (nothing reformatted), `npm audit` clean, dead code removed (`tools/assetmanager` was kept then and deleted by R1).
 
 **Follow-ups found during Phase 2** (not blocking the deploy):
 
@@ -462,7 +462,7 @@ Proposed for Phase 8, replacing tickets as channels in a category. Ticket logs w
 - Delete committed junk: `.DS_Store`, `yarn-error.log`, `.nycrc.json`, and fold or delete `NOTES.md`/`todo.md`/`CHANGELOG.txt`/`DOCUMENTATION.txt` (move anything still true into `plans/` or the docs). **Done** (cleanup A5, `plans/progress/cleanup-A5.md`).
 - `hosting/` and the Grafana stuff in `src/`: replaced by the Nix flake and Phase 4. Both **deleted**.
 
-**Asset tooling:** `assets/assetmanager.ts` isn't imported by the bot, but it's the tool that rendered the emoji images and set up the emojis on the emoji servers. Keep it, and move it to `tools/` outside the bot's `tsconfig` include: today `assets/**/*` is compiled into `built/`, so a script that runs `child_process` ships with the bot. Give it its own small README and run command.
+**Asset tooling:** `assets/assetmanager.ts` isn't imported by the bot, but it's the tool that rendered the emoji images and set up the emojis on the emoji servers. Keep it, and move it to `tools/` outside the bot's `tsconfig` include: today `assets/**/*` is compiled into `built/`, so a script that runs `child_process` ships with the bot. Give it its own small README and run command. **Moved, then deleted** (cleanup R1): with paper soccer's emojis final it synced an empty list, so a run deleted every emoji on its servers; the ids it produced are in `config/emojis/papersoccer.json`, the art stays in `assets/`.
 
 **Dead code (unimported):** `src/ChannelDatabase.ts`, `src/CommandRouter.ts`, `src/commands/fun/cardgamerules.ts`, `egyptianwar.ts`, `gamelib/2048.ts`, `inkspill.ts`, `santorini.ts`, `src/commands/ipscript.ts`, `src/commands/web.ts`, `src/fancy/user/actions/bookmark.ts`, `components/ActionEditor.ts`, the unused libfancy permission files (`has_role.ts`, `manage_bot.ts`, `manage_messages.ts`), `helpers.getTwoPlayers`. (`src/shardmanager.ts`, now `src/launcher.ts`, is an entry point, not dead.) Delete them in one commit; the tests prove nothing reachable changed. Add `knip` (or `ts-prune`) to CI so it stays that way.
 

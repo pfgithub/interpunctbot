@@ -57,13 +57,10 @@ export type Response =
 	| { kind: "none" }
 	| { kind: "error"; error: UserError }
 	/**
-	 * several messages in order, e.g. warnings before a confirmation: on interactions the
-	 * first answers and the others are followups; on text, each is a reply
+	 * warnings, each its own message with the warning marker, then the answer (Info.warn
+	 * before Info.success); on interactions the answer is a followup
 	 */
-	| { kind: "replies"; replies: readonly Message[] };
-
-/** A response that is one message. */
-type Message = Extract<Response, { kind: "reply" | "error" }>;
+	| { kind: "warned"; warnings: readonly Text[]; response: Response };
 
 export function reply(
 	content: View | Text | string,
@@ -106,12 +103,19 @@ export function defer(
 
 export const none: Response = { kind: "none" };
 
-/** `messages` in order (none: an error). */
-export function replies(...messages: Message[]): Response {
-	if (messages.length === 0) throw new Error("replies: no messages");
-	return messages.length === 1
-		? messages[0]
-		: { kind: "replies", replies: messages };
+/** `response`, after a message for each warning; without warnings, `response` itself. */
+export function withWarnings(
+	warnings: readonly (Text | string)[],
+	response: Response,
+): Response {
+	if (!warnings.length) return response;
+	return {
+		kind: "warned",
+		warnings: warnings.map((w) =>
+			w instanceof Text ? w : message(w).text!,
+		),
+		response,
+	};
 }
 
 export function fail(

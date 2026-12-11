@@ -7,6 +7,7 @@ import type {
 	Ctx,
 	DiscordUser,
 	DocsLookup,
+	FetchedMessage,
 	GuildEmoji,
 	GuildMember,
 	GuildSettings,
@@ -15,6 +16,7 @@ import type {
 	TextCommandMessage,
 } from "./context";
 import type { ElementStore } from "./elements";
+import type { Text } from "./markup";
 import type { View } from "./view";
 
 /** A GuildState fed with a READY for `botId` and one GUILD_CREATE per payload. */
@@ -36,7 +38,7 @@ export function fakeGuildState(botId: string, guilds: unknown[]): GuildState {
 
 export type TestCtx = Ctx & {
 	sent: { channelId: string; msg: View }[];
-	edited: { channelId: string; messageId: string; msg: View }[];
+	edited: { channelId: string; messageId: string; msg: View | Text }[];
 	reactions: { channelId: string; messageId: string; emoji: string }[];
 	/** channels where typing was shown */
 	typing: string[];
@@ -87,6 +89,8 @@ export function testCtx(
 		textMessage?: TextCommandMessage;
 		/** what `discord.messages` answers, newest first */
 		messages?: { id: string; pinned: boolean }[];
+		/** what discord.fetchMessage finds */
+		fetchable?: FetchedMessage[];
 	} = {},
 ): TestCtx {
 	const settings: GuildSettings = {
@@ -135,6 +139,14 @@ export function testCtx(
 			async edit(channelId, messageId, msg) {
 				edited.push({ channelId, messageId, msg });
 			},
+			async editText(channelId, messageId, msg) {
+				edited.push({ channelId, messageId, msg });
+			},
+			async fetchMessage(channelId, messageId) {
+				return opts.fetchable?.find(
+					(m) => m.id === messageId && m.channelId === channelId,
+				);
+			},
 			async react(channelId, messageId, emoji) {
 				reactions.push({ channelId, messageId, emoji });
 			},
@@ -168,7 +180,6 @@ export function testCtx(
 			async deleteChannel(channelId) {
 				deletedChannels.push(channelId);
 			},
-			fetchMessage: notFaked("fetchMessage"),
 			reactionUsers: notFaked("reactionUsers"),
 			async removeReaction(channelId, messageId, emoji, userId) {
 				removedReactions.push({ channelId, messageId, emoji, userId });

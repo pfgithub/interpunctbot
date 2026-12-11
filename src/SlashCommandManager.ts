@@ -21,7 +21,6 @@ import {
 	slashFormOfTextCommand,
 } from "./slashforms";
 import type { RawFile } from "discord.js";
-import { MESSAGE_MENU_NAME, showMessageMenu } from "./messageActions";
 import {
 	countInvocation,
 	countResult,
@@ -32,7 +31,6 @@ import { log } from "./log";
 import { isFirstProcess } from "./transport/edge-client";
 import { framework } from "./bot/framework/runtime";
 import { play } from "./slash/play";
-import { msgs } from "./slash/msgs";
 import { rank } from "./slash/rank";
 import { quickrank } from "./slash/quickrank";
 import { button } from "./slash/button";
@@ -988,7 +986,6 @@ export type SlashCommandRouter = { [key: string]: SlashCommandRoute };
 
 const slash_command_router: SlashCommandRouter = {
 	play,
-	msgs,
 	// // this will require a rework of autodelete
 	// autodelete: {
 	//     description: "Configure autodelete",
@@ -1033,13 +1030,8 @@ export type ContextMenuCommandRouter = {
 
 const context_menu_command_router: ContextMenuCommandRouter = {
 	user: {},
-	message: {
-		// the only message command: a menu of what applies (src/messageActions.ts)
-		[MESSAGE_MENU_NAME]: {
-			handler: async (info, { message }) =>
-				await showMessageMenu(info, message),
-		},
-	},
+	// the message command "interpunct" is the framework's (src/bot/framework/menu.ts)
+	message: {},
 };
 
 registerFancylib(context_menu_command_router, slash_command_router);
@@ -1188,7 +1180,10 @@ for (const [cmdname] of Object.entries(context_menu_command_router.message)) {
 }
 
 // framework commands: a top-level command moves to the framework whole
-for (const [name, payload] of framework.slashCommands(slashPlainText)) {
+for (const [name, payload] of [
+	...framework.slashCommands(slashPlainText),
+	...framework.messageCommands(),
+]) {
 	if (ownGet(global_slash_commands, name))
 		throw new Error(`/${name} is both an old and a framework command`);
 	global_slash_commands[name] = payload;

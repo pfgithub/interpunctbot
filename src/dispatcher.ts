@@ -8,8 +8,6 @@
 
 import * as d from "discord-api-types/v10";
 import { core, guildState } from "../bot";
-import { features } from "./bot/features";
-import { runMessageHooks, runReactionHooks } from "./bot/framework/events";
 import { framework } from "./bot/framework/runtime";
 import {
 	parsePrefix,
@@ -158,12 +156,7 @@ function countTextCommand(
 async function onMessage(raw: d.GatewayMessageCreateDispatchData) {
 	const received = Date.now();
 	const ignored = shouldIgnore(raw.author);
-	await runMessageHooks(
-		features,
-		raw,
-		ignored,
-		framework.eventCtx(raw.guild_id),
-	);
+	await framework.messageHooks(raw, ignored);
 	if (ignored) return;
 
 	const guildId = raw.guild_id;
@@ -245,12 +238,5 @@ core.on(d.GatewayDispatchEvents.MessageReactionAdd, ({ data }) => {
 	collectors.reactionAdded(data);
 	// people's reactions in guilds (the bot's own and other bots' aren't)
 	if (!data.guild_id || data.member?.user.bot) return;
-	perr(
-		runReactionHooks(
-			features,
-			data,
-			framework.backgroundCtx(data.guild_id),
-		),
-		"handle reactions",
-	);
+	perr(framework.reactionHooks(data, data.guild_id), "handle reactions");
 });

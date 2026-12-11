@@ -219,6 +219,23 @@ describe("modals with items", () => {
 			],
 		});
 	});
+
+	it("a field's key is its text input's custom_id", () => {
+		const wired = wireAnyModal(
+			modal({
+				title: "T",
+				customId: "M",
+				fields: [{ label: "L", key: "value" }, { label: "K" }],
+			}),
+		);
+		expect(
+			wired.components.map(
+				(r) =>
+					(r as { components: { custom_id: string }[] }).components[0]
+						.custom_id,
+			),
+		).toEqual(["value", "f1"]);
+	});
 });
 
 const seen: { parts: string[]; input?: Input }[] = [];

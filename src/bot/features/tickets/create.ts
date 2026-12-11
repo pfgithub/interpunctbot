@@ -7,12 +7,20 @@
 import { ChannelType, PermissionFlagsBits } from "discord-api-types/v10";
 import { log } from "../../../log";
 import { countEvent } from "../../../usage";
-import { defer, fail, message, raw, reply, route } from "../../framework";
+import {
+	defer,
+	fail,
+	message,
+	raw,
+	reply,
+	route,
+	textWithMentions,
+} from "../../framework";
 import { autoclose, autocloseSearch } from "./autoclose";
 import type { TicketCtx } from "./close";
 import { controlsRow } from "./controls";
 import { logNotice } from "./logs";
-import { storedText, ticketMessage, welcomeMessage } from "./messages";
+import { ticketMessage, welcomeMessage } from "./messages";
 import { ticketConfig } from "./storage";
 
 /**
@@ -96,7 +104,7 @@ async function openTicket(
 		);
 		const sent = await ctx.discord.send(
 			open,
-			message(storedText(content, allowed)),
+			message(textWithMentions(content, allowed)),
 		);
 		try {
 			await ctx.discord.react(open, sent.id, emoji);

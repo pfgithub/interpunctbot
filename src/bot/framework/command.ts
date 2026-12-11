@@ -2,16 +2,17 @@
 // the usage counter's names; `run` serves both forms.
 
 import type * as d from "discord-api-types/v10";
-import type { Arg, ArgError } from "./args";
+import { ArgError, resolveArgs, type AnyArg, type Arg } from "./args";
 import type { Ctx } from "./context";
 import type { ErrorStyle } from "./errors";
 import type { Text } from "./message";
 import { checkRequires, type Requires } from "./requires";
 import { handlerResponse, type Response } from "./response";
 
-type Args = { [name: string]: Arg<unknown> };
+type Args = { [name: string]: AnyArg };
 type ArgValues<A extends Args> = {
-	[K in keyof A]: A[K] extends Arg<infer T> ? T : never;
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any -- any parsed type
+	[K in keyof A]: A[K] extends Arg<infer T, any> ? T : never;
 };
 
 export type CommandDocs =
@@ -207,16 +208,18 @@ export async function runCommand(
 	if (early) return { kind: "denied", text: early };
 	const read = readArgs();
 	if ("error" in read) return { kind: "usage", error: read.error };
+	const args = await resolveArgs(cmd.args, read.args, ctx);
+	if (args instanceof ArgError) return { kind: "usage", error: args };
 	if (inArg) {
 		const late = await checkRequires(inArg, ctx, {
 			ownerIds,
-			args: read.args,
+			args,
 		});
 		if (late) return { kind: "denied", text: late };
 	}
 	return {
 		kind: "response",
-		response: await handlerResponse(() => cmd.run(ctx, read.args)),
+		response: await handlerResponse(() => cmd.run(ctx, args)),
 	};
 }
 

@@ -18,9 +18,10 @@ import {
 	raw,
 	timedEvent,
 	type BackgroundCtx,
+	textWithMentions,
 } from "../../framework";
 import { logNotice } from "./logs";
-import { storedText } from "./messages";
+
 import { ticketConfig } from "./storage";
 
 export type TicketCtx = Pick<
@@ -181,7 +182,7 @@ async function close(
 			.dm(
 				owner,
 				message(
-					storedText(
+					textWithMentions(
 						`Your ticket in ${where} was closed by <@${closer.id}>.`,
 						pingUsers(closer.id),
 					),

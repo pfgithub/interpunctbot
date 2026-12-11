@@ -2,12 +2,17 @@
 // slash values and duration suggestions as libfancy did them.
 
 import { describe, expect, it } from "vitest";
-import { ArgError, arg, type Arg } from "../../../src/bot/framework/args";
+import {
+	ArgError,
+	arg,
+	resolveArgs,
+	type Arg,
+} from "../../../src/bot/framework/args";
 import {
 	durationFromSlash,
 	durationFromText,
 } from "../../../src/bot/framework/duration";
-import { fakeGuildState } from "../../../src/bot/framework/testing";
+import { fakeGuildState, testCtx } from "../../../src/bot/framework/testing";
 import { guildPayload, role } from "./helpers";
 
 const guilds = fakeGuildState("100", [
@@ -497,5 +502,146 @@ describe("durations", () => {
 		expect(durationFromSlash("-1h").error).toBe(
 			"the time cannot be in the past.",
 		);
+	});
+});
+
+describe("message links", () => {
+	const message = arg.message({ description: "" });
+	// ids in links have at least 5 digits
+	const G = "10000000000000001";
+	const linkGuilds = fakeGuildState("100", [
+		guildPayload({
+			id: G,
+			ownerId: "9",
+			roles: [role(G, "@everyone", 0, 0n)],
+			channels: [{ id: "20000000000000001", name: "general" }],
+		}),
+	]);
+	const here = { guildId: G, guilds: linkGuilds };
+	const link = (g: string, c: string, m: string) =>
+		`https://discord.com/channels/${g}/${c}/${m}`;
+
+	it("parse to a channel and message of this guild", () => {
+		expect(
+			message.fromText(
+				link(G, "20000000000000001", "30000000000000001") + " rest",
+				here,
+			),
+		).toEqual({
+			value: {
+				channelId: "20000000000000001",
+				messageId: "30000000000000001",
+			},
+			rest: "rest",
+		});
+		expect(page(message.fromText("", here))).toBe("/arg/message/not-found");
+		expect(page(message.fromText("nonsense", here))).toBe(
+			"/arg/message/not-found",
+		);
+		expect(
+			page(
+				message.fromText(
+					link("20000000000000002", "20000000000000009", "3"),
+					here,
+				),
+			),
+		).toBe("/arg/message/not-found"); // "3" is too short for an id
+		expect(
+			page(
+				message.fromText(
+					link(
+						"20000000000000002",
+						"20000000000000009",
+						"30000000000000001",
+					),
+					here,
+				),
+			),
+		).toBe("/arg/message/different-server");
+		// in a DM there's no server it could be on
+		expect(
+			page(
+				message.fromText(
+					link(G, "20000000000000001", "30000000000000001"),
+					{ guildId: undefined, guilds: linkGuilds },
+				),
+			),
+		).toBe("/arg/message/different-server");
+		expect(
+			page(
+				message.fromSlash(
+					{
+						type: 3,
+						name: "m",
+						value: link(
+							G,
+							"29999999999999999",
+							"30000000000000001",
+						),
+					},
+					undefined,
+					here,
+				),
+			),
+		).toBe(
+			"I could not find the channel <#29999999999999999>. Maybe I don't have permission to view it?",
+		);
+	});
+
+	it("resolve to the message, fetched; a message the bot can't fetch is an argument error", async () => {
+		const found = {
+			id: "30000000000000001",
+			channelId: "20000000000000001",
+			authorId: "9",
+			content: "hi",
+		};
+		const ctx = testCtx({ fetchable: [found] });
+		const parsed = {
+			m: {
+				channelId: "20000000000000001",
+				messageId: "30000000000000001",
+			},
+			n: undefined,
+			w: "word",
+		};
+		const args = {
+			m: message,
+			n: arg.optional(message),
+			w: arg.word({ description: "" }),
+		};
+		expect(await resolveArgs(args, parsed, ctx)).toEqual({
+			m: found,
+			n: undefined,
+			w: "word",
+		});
+		expect(
+			page(
+				await resolveArgs(
+					args,
+					{ ...parsed, n: { ...parsed.m, messageId: "4" } },
+					ctx,
+				),
+			),
+		).toBe(
+			"I could not find the message you linked in <#20000000000000001>. Maybe I don't have permission to view it? Make sure I have permission to Read Messages and View Message History.",
+		);
+	});
+
+	it("can't be tagged", () => {
+		expect(() =>
+			arg.tagged({
+				description: "",
+				kinds: {
+					message: message as never,
+					word: arg.word({ description: "" }),
+				},
+			}),
+		).toThrow("tagged: message (message) resolves after parsing");
+	});
+
+	it("can't be refined", () => {
+		expect(() =>
+			arg.refine(message as never, { parse: () => 1, error: "" }),
+		).toThrow("message resolves after parsing");
 	});
 });

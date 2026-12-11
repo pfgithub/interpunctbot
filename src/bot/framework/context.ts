@@ -8,6 +8,7 @@
 import type { GuildState, Overwrite } from "../../transport/guilds";
 import type { ElementStore } from "./elements";
 import type { Input } from "./input";
+import type { Text } from "./markup";
 import type { View } from "./view";
 import { schedule, type ScheduleOpts, type TimedEvent } from "./timers";
 import type { UsageCounter } from "./usage";
@@ -30,6 +31,7 @@ export type GuildLookup = Pick<
 	| "guildPermissions"
 	| "permissionsFor"
 	| "botPermissionsFor"
+	| "systemChannel"
 	| "hasEmoji"
 	| "shardOf"
 	| "size"
@@ -75,6 +77,19 @@ export type FetchedChannel = {
 	topic: string | undefined;
 };
 
+/** A message as Discord has it now (GET /channels/:channel/messages/:message). */
+export type FetchedMessage = {
+	id: string;
+	channelId: string;
+	authorId: string;
+	content: string;
+	/**
+	 * each reaction's emoji (unicode, or `name:id`) and how many reacted with it (set by
+	 * the runtime; fakes may leave it out)
+	 */
+	reactions?: { emoji: string; count: number }[];
+};
+
 /** A Discord user as Discord has them now (GET /users/:user). */
 export type DiscordUser = {
 	id: string;
@@ -104,6 +119,13 @@ export interface DiscordFacade {
 	 * embeds are cleared); a legacy message can't replace a layout (Discord refuses it).
 	 */
 	edit(channelId: string, messageId: string, view: View): Promise<void>;
+	/** Edits only a message's text: its embeds, attachments and components stay. */
+	editText(channelId: string, messageId: string, text: Text): Promise<void>;
+	/** undefined if it doesn't exist (any more) or the bot can't read it */
+	fetchMessage(
+		channelId: string,
+		messageId: string,
+	): Promise<FetchedMessage | undefined>;
 	/** `emoji`: a unicode emoji or a custom one as `name:id` */
 	react(channelId: string, messageId: string, emoji: string): Promise<void>;
 	/** "inter·punct is typing…" in the channel, for about ten seconds */
@@ -148,11 +170,6 @@ export interface DiscordFacade {
 		reason?: string,
 	): Promise<void>;
 	deleteChannel(channelId: string, reason?: string): Promise<void>;
-	/** undefined if the message doesn't exist (any more) or the bot can't read it */
-	fetchMessage(
-		channelId: string,
-		messageId: string,
-	): Promise<FetchedMessage | undefined>;
 	/** the first `limit` (at most 100) users who reacted with `emoji` */
 	reactionUsers(
 		channelId: string,
@@ -176,13 +193,6 @@ export interface DiscordFacade {
 	/** how many members have each role (roles nobody has may be missing) */
 	roleMemberCounts(guildId: string): Promise<ReadonlyMap<string, number>>;
 }
-
-/** A message as Discord has it now (GET /channels/:channel/messages/:message). */
-export type FetchedMessage = {
-	id: string;
-	/** each reaction's emoji (unicode, or `name:id`) and how many reacted with it */
-	reactions: { emoji: string; count: number }[];
-};
 
 /** A file attached to a message. */
 export type Attachment = {

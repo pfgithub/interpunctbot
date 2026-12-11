@@ -4,23 +4,21 @@
 
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
 import { durationFormat } from "../../../durationFormat";
-import {
-	mentionsSetterCanSend,
-	unpingedRoles,
-	type AllowedMentions,
-} from "../../../mentions";
+import { unpingedRoles, type AllowedMentions } from "../../../mentions";
 import {
 	arg,
 	command,
 	fail,
 	raw,
-	replies,
 	reply,
 	type Ctx,
 	type Requires,
 	type Response,
+	hasMentionEveryone,
+	setterMentions,
+	withWarnings,
 } from "../../framework";
-import { dg, guildOf } from "./dg";
+import { botPermissionsIn, dg, guildOf } from "./dg";
 import { ticketConfig, updateTicketConfig, type TicketConfig } from "./storage";
 
 const manageBot: Requires = { guild: true, runner: ["manage_bot"] };
@@ -77,7 +75,6 @@ async function withSuggestions(
 }
 
 const success = (text: string) => reply(raw(text), { tone: "success" });
-const warning = (text: string) => reply(raw(text), { tone: "warning" });
 
 /**
  * A stored ticket text and what it may ping: @everyone and @here only if its setter has
@@ -90,12 +87,8 @@ function vetText(
 	text: string,
 	what: string,
 ): { text: string; mentions: AllowedMentions | undefined; warnings: string[] } {
-	const guildId = guildOf(ctx).id;
-	const perms =
-		ctx.guilds.guildPermissions(guildId, ctx.user.id, ctx.user.roles) ?? 0n;
-	const mentionEveryone = (perms & P.MentionEveryone) !== 0n;
 	const warnings: string[] = [];
-	if (/@(everyone|here)/.test(text) && !mentionEveryone) {
+	if (/@(everyone|here)/.test(text) && !hasMentionEveryone(ctx)) {
 		warnings.push(
 			"To include @everyone or @here in " +
 				what +
@@ -104,14 +97,7 @@ function vetText(
 		text = text.replace(/@(everyone|here)/g, "$1");
 	}
 	if (!text) return { text, mentions: undefined, warnings };
-	const mentions = mentionsSetterCanSend(text, {
-		permissions: { has: () => mentionEveryone },
-		guild: {
-			roles: {
-				cache: { get: (id) => ctx.guilds.role(guildId, id) },
-			},
-		},
-	});
+	const mentions = setterMentions(ctx, text);
 	const unpinged = unpingedRoles(text, mentions);
 	if (unpinged.length)
 		warnings.push(
@@ -157,8 +143,8 @@ const welcome = command({
 			main.joinmsg = vetted.text;
 			main.joinmsgMentions = vetted.mentions;
 		});
-		return replies(
-			...vetted.warnings.map(warning),
+		return withWarnings(
+			vetted.warnings.map((w) => raw(w)),
 			success(
 				await withSuggestions(
 					ctx,
@@ -205,8 +191,8 @@ const ping = command({
 			main.ping = vetted.text;
 			main.pingMentions = vetted.mentions;
 		});
-		return replies(
-			...vetted.warnings.map(warning),
+		return withWarnings(
+			vetted.warnings.map((w) => raw(w)),
 			success(
 				await withSuggestions(
 					ctx,
@@ -430,7 +416,7 @@ const transcripts = command({
 	},
 	requires: manageBot,
 	async run(ctx, { log_channel: channel }) {
-		const perms = ctx.guilds.botPermissionsFor(channel.id);
+		const perms = botPermissionsIn(ctx, channel.id);
 		if (perms !== undefined && !(perms & P.ViewChannel))
 			return fail(
 				raw(
@@ -520,7 +506,7 @@ const category = command({
 					`@everyone needs to be allowed to send messages in ${at}. https://i.imgur.com/UkAp4ZW.png`,
 				),
 			);
-		const perms = ctx.guilds.botPermissionsFor(found.id) ?? 0n;
+		const perms = botPermissionsIn(ctx, found.id) ?? 0n;
 		if (!(perms & P.ViewChannel))
 			return fail(
 				raw(

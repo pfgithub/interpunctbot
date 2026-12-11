@@ -1,10 +1,13 @@
-// Gateway events for features: per-message hooks, reaction hooks and transient collectors.
-// src/dispatcher.ts feeds them from @discordjs/core's MESSAGE_CREATE and
-// MESSAGE_REACTION_ADD, with the raw payloads.
+// Gateway events for features: per-message hooks, reaction hooks, member hooks and
+// transient collectors. src/dispatcher.ts feeds them from @discordjs/core's MESSAGE_CREATE
+// and MESSAGE_REACTION_ADD, index.ts from GUILD_MEMBER_ADD and GUILD_MEMBER_REMOVE, with
+// the raw payloads.
 //
 // - Message hooks run for every message, before it is read as a command, one after another
 //   in feature-list order. Every hook runs; a message the bot ignores (from a bot) reaches
-//   only the hooks that ask for those.
+//   only the hooks that ask for those. In a guild they get a BackgroundCtx for it.
+// - Member hooks run when someone joins or leaves a guild (or is kicked or banned), every
+//   one in feature-list order, with a BackgroundCtx for the guild.
 // - Reaction hooks run for reactions people add in guilds, in feature-list order, until
 //   one returns true (handled).
 // - Collectors watch one message's reactions or one channel's messages for a while (trivia,
@@ -15,10 +18,14 @@
 
 import type * as d from "discord-api-types/v10";
 import type { Feature } from "./feature";
-import type { BackgroundCtx, EventCtx } from "./timers";
+import type { BackgroundCtx } from "./timers";
 
 export type MessageHook = {
-	run(msg: d.GatewayMessageCreateDispatchData, ctx: EventCtx): Promise<void>;
+	/** `ctx`: the message's guild; undefined in DMs */
+	run(
+		msg: d.GatewayMessageCreateDispatchData,
+		ctx: BackgroundCtx | undefined,
+	): Promise<void>;
 	/** also run for messages the bot ignores as commands (from bots and webhooks) */
 	ignored?: boolean;
 };
@@ -29,9 +36,22 @@ export type ReactionHook = (
 	ctx: BackgroundCtx,
 ) => Promise<boolean>;
 
+export type MemberAddHook = (
+	member: d.GatewayGuildMemberAddDispatchData,
+	ctx: BackgroundCtx,
+) => Promise<void>;
+
+/** `data.user`: the user, not the member (they're gone) */
+export type MemberRemoveHook = (
+	data: d.GatewayGuildMemberRemoveDispatchData,
+	ctx: BackgroundCtx,
+) => Promise<void>;
+
 export type FeatureEvents = {
 	message?: MessageHook;
 	reactionAdd?: ReactionHook;
+	memberAdd?: MemberAddHook;
+	memberRemove?: MemberRemoveHook;
 };
 
 /** Runs every feature's message hook, in order. An error stops the rest. */
@@ -39,12 +59,31 @@ export async function runMessageHooks(
 	features: readonly Feature[],
 	msg: d.GatewayMessageCreateDispatchData,
 	ignored: boolean,
-	ctx: EventCtx,
+	ctxFor?: (guildId: string) => BackgroundCtx,
 ): Promise<void> {
+	const ctx = msg.guild_id && ctxFor ? ctxFor(msg.guild_id) : undefined;
 	for (const f of features) {
 		const hook = f.events?.message;
 		if (hook && (hook.ignored || !ignored)) await hook.run(msg, ctx);
 	}
+}
+
+/** Runs every feature's member-join hook, in order. An error stops the rest. */
+export async function runMemberAddHooks(
+	features: readonly Feature[],
+	member: d.GatewayGuildMemberAddDispatchData,
+	ctx: BackgroundCtx,
+): Promise<void> {
+	for (const f of features) await f.events?.memberAdd?.(member, ctx);
+}
+
+/** Runs every feature's member-leave hook, in order. An error stops the rest. */
+export async function runMemberRemoveHooks(
+	features: readonly Feature[],
+	data: d.GatewayGuildMemberRemoveDispatchData,
+	ctx: BackgroundCtx,
+): Promise<void> {
+	for (const f of features) await f.events?.memberRemove?.(data, ctx);
 }
 
 /** Runs the features' reaction hooks in order until one handles the reaction. */

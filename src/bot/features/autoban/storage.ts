@@ -3,10 +3,7 @@
 
 import Database from "../../../Database";
 
-/**
- * The words. `db` is for the member listener, which shares its instance with the welcome
- * message so that a join loads the guild's row once.
- */
+/** The words. `db`: an instance the caller already has. */
 export async function autobanWords(
 	guildId: string,
 	db: Database = new Database(guildId),

@@ -4,9 +4,9 @@
 export { arg } from "./args";
 export type { ChannelArg, Choice, EmojiArg, RoleArg, UserArg } from "./args";
 export { command, slashGroup } from "./command";
-export type { Command } from "./command";
+export type { Command, CommandDocs } from "./command";
 export type { Install, Localizations } from "./command";
-export type { Ctx, GuildEmoji, GuildLookup } from "./context";
+export type { Ctx, FetchedMessage, GuildEmoji, GuildLookup } from "./context";
 export { embed } from "./embed";
 export type { Embed } from "./embed";
 export { docsError, docsUsage } from "./docs";
@@ -62,12 +62,19 @@ export {
 	fail,
 	none,
 	openModal,
-	replies,
 	reply,
 	update,
+	withWarnings,
 } from "./response";
 export type { Response } from "./response";
 export type { View } from "./view";
+export {
+	hasMentionEveryone,
+	setterMentions,
+	textWithMentions,
+} from "./mentions";
+export { messageAction } from "./menu";
+export type { MessageAction } from "./menu";
 export { route } from "./routes";
 export { timedEvent } from "./timers";
-export type { BackgroundCtx, EventCtx } from "./timers";
+export type { BackgroundCtx } from "./timers";

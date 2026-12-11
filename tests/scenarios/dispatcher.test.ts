@@ -257,7 +257,7 @@ describe("dispatcher", () => {
 			expect(await run(s.general, s.owner, "ip!settings events welcome"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, <:error:<id>> Usage: \`ip!messages set welcome <#channel> <message...>\`
+					  "<@<user:owner>>, <:error:<id>> Usage: \`ip!messages set welcome <channel> <message>\`
 					I need a channel he​re. Type # and pick the channel, or use its ID.
 
 					More info\\: - Channels: \`ip!help /arg/channel\` — Give a channel by mentioning it or by its ID.

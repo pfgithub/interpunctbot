@@ -6,26 +6,71 @@ import type * as d from "discord-api-types/v10";
 import type { UsageResult } from "../../usage";
 import type { Command } from "./command";
 import type { Runtime } from "./context";
+import {
+	runMemberAddHooks,
+	runMemberRemoveHooks,
+	runMessageHooks,
+	runReactionHooks,
+} from "./events";
 import { Registry, type Feature } from "./feature";
+import {
+	MESSAGE_MENU_NAME,
+	messageCommandPayload,
+	type MessageCommandPayload,
+} from "./menu";
 import { findTarget, handleInteraction, type Responder } from "./interactions";
 import { slashPayloads, type SlashPayload } from "./slash";
 import { runTextCommand, runTextFallbacks, type TextMessage } from "./text";
-import {
-	makeBackgroundCtx,
-	makeEventCtx,
-	runTimedEvent,
-	type BackgroundCtx,
-	type EventCtx,
-} from "./timers";
+import { makeBackgroundCtx, runTimedEvent, type BackgroundCtx } from "./timers";
 
 export class Framework {
 	readonly registry: Registry;
 
 	constructor(
-		features: readonly Feature[],
+		private readonly features: readonly Feature[],
 		private readonly runtime: Runtime,
 	) {
 		this.registry = new Registry(features);
+	}
+
+	/** Every feature's message hook (events.ts), before the message is read as a command. */
+	messageHooks(
+		msg: d.GatewayMessageCreateDispatchData,
+		ignored: boolean,
+	): Promise<void> {
+		return runMessageHooks(this.features, msg, ignored, (guildId) =>
+			this.backgroundCtx(guildId),
+		);
+	}
+
+	/** A person's reaction in a guild: the features' reaction hooks until one handles it. */
+	reactionHooks(
+		reaction: d.GatewayMessageReactionAddDispatchData,
+		guildId: string,
+	): Promise<boolean> {
+		return runReactionHooks(
+			this.features,
+			reaction,
+			this.backgroundCtx(guildId),
+		);
+	}
+
+	/** Someone joined a guild: every feature's member-join hook. */
+	memberAdded(member: d.GatewayGuildMemberAddDispatchData): Promise<void> {
+		return runMemberAddHooks(
+			this.features,
+			member,
+			this.backgroundCtx(member.guild_id),
+		);
+	}
+
+	/** Someone left a guild, or was kicked or banned: every feature's member-leave hook. */
+	memberRemoved(data: d.GatewayGuildMemberRemoveDispatchData): Promise<void> {
+		return runMemberRemoveHooks(
+			this.features,
+			data,
+			this.backgroundCtx(data.guild_id),
+		);
 	}
 
 	/** Every text command name (aliases too). */
@@ -77,6 +122,13 @@ export class Framework {
 		return slashPayloads(this.registry, describe);
 	}
 
+	/** The message context menu's registration, by name, if a feature offers actions. */
+	messageCommands(): Map<string, MessageCommandPayload> {
+		return this.registry.messageActions.size
+			? new Map([[MESSAGE_MENU_NAME, messageCommandPayload()]])
+			: new Map();
+	}
+
 	/** Runs a timed event the scheduler took from the database or a timer. */
 	runTimedEvent(
 		guildId: string,
@@ -97,10 +149,5 @@ export class Framework {
 	/** A ctx for old code that calls into a feature (until its caller is ported). */
 	backgroundCtx(guildId: string): BackgroundCtx {
 		return makeBackgroundCtx(this.runtime, guildId);
-	}
-
-	/** The ctx for the event hooks of a gateway event in a guild, or in DMs (events.ts). */
-	eventCtx(guildId: string | undefined): EventCtx {
-		return makeEventCtx(this.runtime, guildId);
 	}
 }

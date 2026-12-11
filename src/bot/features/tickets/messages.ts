@@ -2,17 +2,12 @@
 // was set (src/mentions.ts), so these build a Text with exactly those pings.
 
 import type { TicketConfig, TicketMessageType } from "../../../Database";
-import { escapeLikeOldRouter, Text } from "../../framework";
+import {
+	escapeLikeOldRouter,
+	textWithMentions,
+	type Text,
+} from "../../framework";
 import { mentionsIn, withUsers, type AllowedMentions } from "../../../mentions";
-
-/** `content` that pings exactly what `allowed` lists. */
-export function storedText(content: string, allowed: AllowedMentions): Text {
-	return new Text(content, {
-		users: allowed.users,
-		roles: allowed.roles,
-		everyone: allowed.parse.includes("everyone"),
-	});
-}
 
 const DEFAULT_MESSAGES: { [key in TicketMessageType]: string } = {
 	doublejoin: "{Mention}, Your ticket is here.",
@@ -58,7 +53,7 @@ export function welcomeMessage(
 	creator: { id: string; name?: string },
 ): Text {
 	const { joinmsg, joinmsgMentions, transcripts } = config.main;
-	return storedText(
+	return textWithMentions(
 		`<@${creator.id}>, ` +
 			(joinmsg
 				? fillIn(joinmsg, creator)

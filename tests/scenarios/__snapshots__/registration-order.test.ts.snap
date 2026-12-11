@@ -163,7 +163,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "conn4 → connect4 /help/fun/connect4",
     "connect 4 → connect4 /help/fun/connect4",
     "connect4 → connect4 /help/fun/connect4",
-    "editmsg → editmsg /help/editmsg",
     "editpanel → editpanel /help/buttons/editpanel",
     "football → papersoccer /help/fun/papersoccer",
     "giveemoji → giveemoji /help/test/giveemoji",
@@ -178,16 +177,11 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "ittt → infinitetictactoe /help/fun/infinitetictactoe",
     "knots and crosses → tictactoe /help/fun/tictactoe",
     "knotsandcrosses → tictactoe /help/fun/tictactoe",
-    "messages remove goodbye → messages remove goodbye /help/messages/remove-goodbye",
-    "messages remove welcome → messages remove welcome /help/messages/remove-welcome",
-    "messages set goodbye → messages set goodbye /help/messages/set-goodbye",
-    "messages set welcome → messages set welcome /help/messages/set-welcome",
     "newpanel → newpanel /help/buttons/newpanel",
     "paper football → papersoccer /help/fun/papersoccer",
     "paper soccer → papersoccer /help/fun/papersoccer",
     "paperfootball → papersoccer /help/fun/papersoccer",
     "papersoccer → papersoccer /help/fun/papersoccer",
-    "pinbottom → pinbottom /help/channels/pinbottom",
     "quickrank add named → quickrank add named /help/quickrank/name",
     "quickrank add provides → quickrank add provides /help/quickrank/provides",
     "quickrank add reaction → quickrank add reaction /help/quickrank/reaction",
@@ -200,24 +194,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "randword → randomword /help/fun/randomword",
     "rank → rank /help/quickrank/rank",
     "rw → randomword /help/fun/randomword",
-    "sendmsg → sendmsg /help/sendmsg",
     "sendpanel → sendpanel /help/buttons/sendpanel",
-    "settings autospacechannels → settings autospacechannels /help/depricated/settings/autospacechannels",
-    "settings commandfailuremessages → settings commandfailuremessages /help/depricated/settings/commandfailuremessages",
-    "settings discmoji → settings discmoji /help/depricated/settings/discmoji",
-    "settings events goodbye → messages set goodbye /help/messages/set-goodbye",
-    "settings events welcome → messages set welcome /help/messages/set-welcome",
-    "settings events → settings events /help/depricated/settings/events",
-    "settings listroles → settings listroles /help/removed/settings listroles",
-    "settings lists → settings lists /help/depricated/settings/lists",
-    "settings logging → settings logging /help/depricated/settings/logging",
-    "settings namescreening → settings namescreening /help/depricated/settings/namescreening",
-    "settings permreplacements → settings permreplacements /help/removed/settings permreplacements",
-    "settings prefix → settings prefix /help/depricated/settings/prefix",
-    "settings rankmoji → settings rankmoji /help/depricated/settings/rankmoji",
-    "settings speedrun → settings speedrun /help/depricated/settings/speedrun",
-    "settings unknowncommandmessages → settings unknowncommandmessages /help/depricated/settings/unknowncommandmessages",
-    "settings → settings /help/depricated/settings",
     "soccer → papersoccer /help/fun/papersoccer",
     "spooky → spooky /help/test/spooky",
     "tic tac toe → tictactoe /help/fun/tictactoe",
@@ -233,9 +210,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "ultimate tictactoe → ultimatetictactoe /help/fun/ultimatetictactoe",
     "ultimateknotsandcrosses → ultimatetictactoe /help/fun/ultimatetictactoe",
     "ultimatetictactoe → ultimatetictactoe /help/fun/ultimatetictactoe",
-    "updatemsg → updatemsg /help/updatemsg",
     "uttt → ultimatetictactoe /help/fun/ultimatetictactoe",
-    "viewmsgsource → viewmsgsource /help/viewmsgsource",
   ],
   "docs": [
     "/404",
@@ -471,15 +446,9 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "TESTSAFEMODE",
     "GAME",
     "GRANTROLE",
-    "MSGACT",
-    "SENDMSG",
-    "EDITMSG",
     "fancylib",
   ],
-  "modalHandlers": [
-    "SENDMSG",
-    "EDITMSG",
-  ],
+  "modalHandlers": [],
   "slash": [
     [
       "play",
@@ -569,139 +538,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
             "description": "Play a game of rock paper scissors",
             "name": "rock_paper_scissors",
             "options": [],
-            "type": 1,
-          },
-        ],
-        "type": 1,
-      },
-    ],
-    [
-      "msgs",
-      {
-        "default_member_permissions": null,
-        "description": "Configure messages",
-        "options": [
-          {
-            "description": "Set/remove join message",
-            "name": "user_join",
-            "options": [
-              {
-                "default_member_permissions": null,
-                "description": "set a message to show when someone joins the server.",
-                "name": "set",
-                "options": [
-                  {
-                    "description": "Channel to send join messages in",
-                    "name": "channel",
-                    "required": true,
-                    "type": 7,
-                  },
-                  {
-                    "description": "Join message. Mention or Name in curly brackets is replaced by the joiner.",
-                    "name": "message",
-                    "required": true,
-                    "type": 3,
-                  },
-                ],
-                "type": 1,
-              },
-              {
-                "default_member_permissions": null,
-                "description": "disable the welcome message",
-                "name": "off",
-                "options": [],
-                "type": 1,
-              },
-            ],
-            "type": 2,
-          },
-          {
-            "description": "Set/remove leave message",
-            "name": "user_leave",
-            "options": [
-              {
-                "default_member_permissions": null,
-                "description": "set a message to show when someone leaves the server.",
-                "name": "set",
-                "options": [
-                  {
-                    "description": "Channel to send leave messages in",
-                    "name": "channel",
-                    "required": true,
-                    "type": 7,
-                  },
-                  {
-                    "description": "Leave message. Mention or Name in curly brackets is replaced by the leaver.",
-                    "name": "message",
-                    "required": true,
-                    "type": 3,
-                  },
-                ],
-                "type": 1,
-              },
-              {
-                "default_member_permissions": null,
-                "description": "disable the goodbye message",
-                "name": "off",
-                "options": [],
-                "type": 1,
-              },
-            ],
-            "type": 2,
-          },
-          {
-            "default_member_permissions": null,
-            "description": "inter·punct will send a message and make sure it always stays near the bottom of the channel",
-            "name": "pinbottom",
-            "options": [
-              {
-                "description": "Channel to pin the message in",
-                "name": "channel",
-                "required": true,
-                "type": 7,
-              },
-              {
-                "description": "Message to pin",
-                "name": "message",
-                "required": false,
-                "type": 3,
-              },
-            ],
-            "type": 1,
-          },
-          {
-            "default_member_permissions": null,
-            "description": "Write a message in an editor; I send it in this channel",
-            "name": "send",
-            "options": [],
-            "type": 1,
-          },
-          {
-            "default_member_permissions": null,
-            "description": "Edit one of my messages in an editor",
-            "name": "edit",
-            "options": [
-              {
-                "description": "Link to one of my messages (Copy Message Link)",
-                "name": "message_link",
-                "required": true,
-                "type": 3,
-              },
-            ],
-            "type": 1,
-          },
-          {
-            "default_member_permissions": null,
-            "description": "Get a message's source markdown, as a file only you see",
-            "name": "source",
-            "options": [
-              {
-                "description": "Link to the message (Copy Message Link)",
-                "name": "message_link",
-                "required": true,
-                "type": 3,
-              },
-            ],
             "type": 1,
           },
         ],
@@ -975,14 +811,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
           },
         ],
         "type": 1,
-      },
-    ],
-    [
-      "interpunct",
-      {
-        "default_member_permissions": null,
-        "description": "",
-        "type": 3,
       },
     ],
     [
@@ -1615,6 +1443,139 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         "type": 1,
       },
     ],
+    [
+      "msgs",
+      {
+        "default_member_permissions": null,
+        "description": "Configure messages",
+        "options": [
+          {
+            "description": "Set/remove join message",
+            "name": "user_join",
+            "options": [
+              {
+                "description": "Post a message in a channel when someone joins the server.",
+                "name": "set",
+                "options": [
+                  {
+                    "description": "The text channel to post the welcome message in",
+                    "name": "channel",
+                    "required": true,
+                    "type": 7,
+                  },
+                  {
+                    "description": "The message; Mention or Name in curly brackets becomes the new member's mention or name",
+                    "name": "message",
+                    "required": true,
+                    "type": 3,
+                  },
+                ],
+                "type": 1,
+              },
+              {
+                "description": "Stop posting a message when someone joins.",
+                "name": "off",
+                "options": [],
+                "type": 1,
+              },
+            ],
+            "type": 2,
+          },
+          {
+            "description": "Set/remove leave message",
+            "name": "user_leave",
+            "options": [
+              {
+                "description": "Post a message in a channel when someone leaves the server.",
+                "name": "set",
+                "options": [
+                  {
+                    "description": "The text channel to post the goodbye message in",
+                    "name": "channel",
+                    "required": true,
+                    "type": 7,
+                  },
+                  {
+                    "description": "The message; Mention or Name in curly brackets becomes the leaving member's mention or name",
+                    "name": "message",
+                    "required": true,
+                    "type": 3,
+                  },
+                ],
+                "type": 1,
+              },
+              {
+                "description": "Stop posting a message when someone leaves.",
+                "name": "off",
+                "options": [],
+                "type": 1,
+              },
+            ],
+            "type": 2,
+          },
+          {
+            "description": "Keep a message at the bottom of a channel by reposting it after new messages.",
+            "name": "pinbottom",
+            "options": [
+              {
+                "description": "The channel to keep the message in",
+                "name": "channel",
+                "required": true,
+                "type": 7,
+              },
+              {
+                "description": "The message to keep at the bottom (leave empty to stop)",
+                "name": "message",
+                "required": false,
+                "type": 3,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "description": "Write a message in an editor and have inter·punct send it in this channel.",
+            "name": "send",
+            "options": [],
+            "type": 1,
+          },
+          {
+            "description": "Edit a message inter·punct sent, in an editor.",
+            "name": "edit",
+            "options": [
+              {
+                "description": "A link to the message (Copy Message Link); it must be one inter·punct sent",
+                "name": "message_link",
+                "required": true,
+                "type": 3,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "description": "Get a message's text with its formatting, as a file.",
+            "name": "source",
+            "options": [
+              {
+                "description": "A link to the message (Copy Message Link)",
+                "name": "message_link",
+                "required": true,
+                "type": 3,
+              },
+            ],
+            "type": 1,
+          },
+        ],
+        "type": 1,
+      },
+    ],
+    [
+      "interpunct",
+      {
+        "default_member_permissions": null,
+        "description": "",
+        "type": 3,
+      },
+    ],
   ],
   "slashForms": [
     [
@@ -1726,6 +1687,38 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       "/remindme",
     ],
     [
+      "messages set welcome",
+      "/msgs user_join set",
+    ],
+    [
+      "messages remove welcome",
+      "/msgs user_join off",
+    ],
+    [
+      "messages set goodbye",
+      "/msgs user_leave set",
+    ],
+    [
+      "messages remove goodbye",
+      "/msgs user_leave off",
+    ],
+    [
+      "pinbottom",
+      "/msgs pinbottom",
+    ],
+    [
+      "sendmsg",
+      "/msgs send",
+    ],
+    [
+      "editmsg",
+      "/msgs edit",
+    ],
+    [
+      "viewmsgsource",
+      "/msgs source",
+    ],
+    [
       "autopublish add",
       "/autopublish add",
     ],
@@ -1768,38 +1761,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     [
       "goi",
       "/play goi",
-    ],
-    [
-      "messages set welcome",
-      "/msgs user_join set",
-    ],
-    [
-      "messages remove welcome",
-      "/msgs user_join off",
-    ],
-    [
-      "messages set goodbye",
-      "/msgs user_leave set",
-    ],
-    [
-      "messages remove goodbye",
-      "/msgs user_leave off",
-    ],
-    [
-      "pinbottom",
-      "/msgs pinbottom",
-    ],
-    [
-      "sendmsg",
-      "/msgs send",
-    ],
-    [
-      "editmsg",
-      "/msgs edit",
-    ],
-    [
-      "viewmsgsource",
-      "/msgs source",
     ],
     [
       "rank",
