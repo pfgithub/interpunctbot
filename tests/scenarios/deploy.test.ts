@@ -23,8 +23,8 @@ describe("production layout", () => {
 	afterAll(() => fs.rmSync(cwd, { recursive: true, force: true }));
 
 	it("boots from another cwd, with its settings file and credentials directory", async () => {
-		// bundled files (words.json, goi data, ticket log template, emojis) are
-		// read at startup; a missing one would have crashed the bot before Ready
+		// bundled files read at startup (goi.json, the paper soccer emojis) are found from
+		// another cwd; a missing one would crash the bot before Ready
 		const state = path.join(t.bot.configDir, "state");
 		expect(fs.readdirSync(cwd)).toEqual([]);
 		await vi.waitFor(() =>

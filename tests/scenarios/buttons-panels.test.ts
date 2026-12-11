@@ -28,8 +28,8 @@ function buttons(rows: Row[]) {
 	return rows.flatMap((r) => r.components);
 }
 /**
- * custom_id of the button whose id ends with `|<name>` (game/panel keys are
- * `#n#GAME|<id>|<kind>|<stage>|<name>`).
+ * custom_id of the button whose id ends with `|<name>` (element ids are
+ * `#n#E|<kind>|<id>|<stage>|<name>`).
  */
 function idFor(rows: Row[], name: string): string {
 	const b = buttons(rows).find((c) => c.custom_id?.endsWith("|" + name));
@@ -333,7 +333,7 @@ describe("buttons & panels", () => {
 				s.owner,
 				`ip!grantrolebtn \`Be Cool\` <@&${s.cool.id}>`,
 			);
-			// fixID() prefixes a process-global counter: #<n>#
+			// each custom_id starts with its position in the message: #<n>#
 			expect(
 				JSON.parse(
 					JSON.stringify(t.discord.redact(call.body)).replace(

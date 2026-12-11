@@ -4,7 +4,7 @@
 // channels.test.ts and security.test.ts; this file has the rest.
 
 import { describe, expect, it } from "vitest";
-import { useBot } from "../harness/bot";
+import { dbJson, useBot } from "../harness/bot";
 import { Perm, type FakeChannel, type FakeUser } from "../harness/fake-discord";
 
 const POST_MSG = "POST /channels/:channel_id/messages";
@@ -174,7 +174,7 @@ describe("pinbottom", () => {
 		const start = t.discord.mark();
 		t.discord.userSends(general, member, "chat");
 		await new Promise((r) => setTimeout(r, 400));
-		// (deleting the gone copy fails quietly; main fetched it first, this deletes it)
+		// (deleting the gone copy fails quietly)
 		const posts = t.discord.callsSince(
 			start,
 			(c) => c.route === POST_MSG && c.params.channel_id === general.id,
@@ -198,12 +198,9 @@ describe("pinbottom", () => {
 			)
 		)[0]!;
 		const posted = t.discord.botMessagesIn(general).at(-1)!;
-		// a string on SQLite, parsed already on Postgres (a json column)
-		const options = (
-			typeof row.channeloptions === "string"
-				? JSON.parse(row.channeloptions)
-				: row.channeloptions
-		) as Record<string, { lastestPinBottom?: string }>;
+		const options = dbJson<Record<string, { lastestPinBottom?: string }>>(
+			row.channeloptions,
+		);
 		expect(options[general.id]!.lastestPinBottom).toBe(posted.id);
 	});
 
@@ -277,7 +274,6 @@ describe("pinbottom", () => {
 				]
 			`);
 			expect(await chat(s, s.other)).toEqual(["post: rules"]);
-			await new Promise((r) => setTimeout(r, 5200));
 			expect(await slash(s, s.owner, [channel(s.other.id)]))
 				.toMatchInlineSnapshot(`
 				[
@@ -289,6 +285,8 @@ describe("pinbottom", () => {
 				  },
 				]
 			`);
+			await new Promise((r) => setTimeout(r, 5200));
+			expect(await chat(s, s.other)).toEqual([]);
 		}, 15_000);
 
 		it("warns about removed mentions; needs Manage Server", async () => {

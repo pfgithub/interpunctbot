@@ -89,9 +89,9 @@ describe("slash commands", () => {
 		).toEqual([]);
 	}
 
-	// ---------------------------------------------------------------- old-router commands via slash
+	// ---------------------------------------------------------------- commands shared by text and slash
 
-	describe("commands routed to the text-command handlers", () => {
+	describe("commands with text and slash forms", () => {
 		it("/test replies publicly through the interaction", async () => {
 			const s = setup();
 			const r = await run(s.general, s.member, "test");
@@ -182,8 +182,6 @@ describe("slash commands", () => {
 		});
 
 		it("/set prefix on a guild with no settings row yet creates the row", async () => {
-			// Database._set() used to be a bare UPDATE, which hit 0 rows here (the
-			// interaction path never read the prefix first, which is what inserts the row).
 			const s = setup();
 			const r = await run(s.general, s.owner, "set", [
 				sub("prefix", [str("to", "!!")]),
@@ -203,7 +201,7 @@ describe("slash commands", () => {
 		});
 	});
 
-	// ---------------------------------------------------------------- guards in do_handle_interaction
+	// ---------------------------------------------------------------- guards (src/bot/framework/interactions.ts, SlashCommandManager.ts)
 
 	describe("guards", () => {
 		it("rejects interactions in DMs", async () => {
@@ -363,7 +361,7 @@ describe("slash commands", () => {
 		});
 	});
 
-	// ---------------------------------------------------------------- libfancy: /autodelete
+	// ---------------------------------------------------------------- /autodelete
 
 	describe("/autodelete", () => {
 		it("add channel: public confirmation, then deletes messages in the channel", async () => {
@@ -505,8 +503,7 @@ describe("slash commands", () => {
 			await expectNotDeleted(msg, 1800);
 		});
 
-		it("libfancy replies don't ping @everyone when echoing user text", async () => {
-			// fancylib mtmentions() used to allow @everyone on every message.
+		it("replies don't ping @everyone when echoing user text", async () => {
 			const s = setup();
 			await run(s.general, s.owner, "autodelete", [
 				group("add", [
@@ -567,9 +564,9 @@ describe("slash commands", () => {
 		});
 	});
 
-	// ---------------------------------------------------------------- libfancy: /remindme
+	// ---------------------------------------------------------------- /remindme
 
-	describe("/remindme (libfancy)", () => {
+	describe("/remindme", () => {
 		it("short reminders: ephemeral confirmation, then a DM after the duration", async () => {
 			const s = setup();
 			const start = t.discord.mark();
@@ -666,7 +663,7 @@ describe("slash commands", () => {
 		});
 	});
 
-	// ---------------------------------------------------------------- libfancy: /spoiler, /diagnose
+	// ---------------------------------------------------------------- /spoiler, /diagnose
 
 	describe("/spoiler", () => {
 		/** Serve `body` from a local "CDN" and run /spoiler with it attached. */
@@ -713,7 +710,7 @@ describe("slash commands", () => {
 				"base64",
 			);
 			const { first, second } = await spoilerWith(png, "cat.png");
-			// public: no flags (libfancy sent "flags": 0, which Discord reads the same)
+			// public: no flags
 			expect(first).toEqual({ kind: "callback", type: 5, data: {} });
 			expect(second.kind).toBe("edit_original");
 			// sent as multipart/form-data (payload_json + files[0]) because of the file
@@ -727,9 +724,8 @@ describe("slash commands", () => {
 		});
 
 		it("a file the upload library can't sniff (truncated image) is still re-uploaded", async () => {
-			// was KNOWN BUG: @discordjs/rest 1 threw while sniffing an 8-byte PNG header and
-			// fancylib replied with a generic error. Fixed by the @discordjs/rest 2 upgrade;
-			// fancylib also passes the attachment's content type, so nothing is sniffed.
+			// an 8-byte PNG header: the attachment's content type is passed on, so nothing is
+			// sniffed
 			const { second } = await spoilerWith(
 				Buffer.from("89504e470d0a1a0a", "hex"),
 				"broken.png",
@@ -755,7 +751,7 @@ describe("slash commands", () => {
 		});
 	});
 
-	describe("/diagnose (libfancy)", () => {
+	describe("/diagnose", () => {
 		it("basic server info", async () => {
 			const s = setup();
 			const r = await run(s.general, s.member, "diagnose");

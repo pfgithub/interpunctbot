@@ -1,7 +1,6 @@
 // What the games send Discord, as JSON: every game's messages and every answer to its
-// buttons, for the text and the slash forms. Written before the games moved to the command
-// framework, so the move can be checked against it: the snapshot only changes in commits
-// that name the change.
+// buttons, for the text and the slash forms. The snapshot only changes in commits that
+// name the change.
 //
 // Normalised as tests/harness/wire.ts says: only what Discord would show differently counts.
 
@@ -272,7 +271,7 @@ describe("games on the wire", () => {
 		await pick(s.carol, "rock");
 		await pick(s.bob, "paper");
 		await pick(s.alice, "rock");
-		// custom_ids are libfancy's in-memory hashes: compare without them
+		// compare without the custom_ids
 		const shown = JSON.parse(
 			JSON.stringify(wire(mark)).replace(
 				/"custom_id":"[^"]*"/g,

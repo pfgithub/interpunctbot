@@ -72,7 +72,7 @@ describe("autodelete without permission", () => {
 			[guild.id],
 		);
 	}
-	/** Send `n` messages in `channel`, waiting for the bot to handle each. */
+	/** Send `n` messages in `channel`, 60 ms apart. */
 	async function sendMany(
 		channel: FakeChannel,
 		user: FakeUser,

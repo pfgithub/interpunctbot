@@ -1,4 +1,4 @@
-// G11's small commands that misc.test.ts doesn't cover: the test/debug replies, the bot
+// Small commands that misc.test.ts doesn't cover: the test/debug replies, the bot
 // owner's commands and /diagnose's ticket hint.
 
 import { describe, expect, it } from "vitest";

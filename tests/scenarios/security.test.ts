@@ -4,8 +4,7 @@ import { Perm, effectivePings } from "../harness/fake-discord";
 
 const POST_MSG = "POST /channels/:channel_id/messages";
 
-// Pins findings from the Phase 3 security audit (see plans/modernization.md,
-// "Security"). Each KNOWN BUG here should flip when the fix lands.
+// Pins the fixes for the security audit's findings (plans/modernization.md, "Security").
 describe("security audit", () => {
 	const t = useBot();
 

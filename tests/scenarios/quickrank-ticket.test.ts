@@ -337,7 +337,7 @@ describe("quickrank: the Rank button on ticket headers", () => {
 
 	it("forged: the button or the menu outside a ticket ranks nobody", async () => {
 		const s = await setup();
-		const { channel, header } = await openTicket(s);
+		const { header } = await openTicket(s);
 		const menu = await pressRank(header, s.owner);
 		// the same custom_ids on a message in another channel
 		const elsewhere = t.discord.existingMessage(
@@ -403,6 +403,5 @@ describe("quickrank: the Rank button on ticket headers", () => {
 		expect(
 			t.discord.callsSince(start, (c) => c.route === PUT_ROLE),
 		).toEqual([]);
-		void channel;
 	});
 });

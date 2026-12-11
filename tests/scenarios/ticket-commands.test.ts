@@ -289,7 +289,7 @@ describe("ticket commands", () => {
 			[str("who", "@here <@&123456789012345678> new ticket")],
 			mod,
 		);
-		// after the first answer, the old router posts in the channel
+		// the warnings and the confirmation are followups; nothing is posted in the channel
 		const posted = t.discord
 			.callsSince(
 				start,
@@ -502,7 +502,7 @@ describe("ticket commands", () => {
 			`);
 	});
 
-	it("ticket info and ticket logs have no slash form; createticketbtn needs Manage Server", async () => {
+	it("createticketbtn needs Manage Server", async () => {
 		const s = setup();
 		expect(
 			await cmd(s, "ip!createticketbtn Ticket", s.member),

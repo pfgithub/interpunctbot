@@ -1,11 +1,9 @@
 // The panel editor, role buttons and the old panel prompts on the wire: every editor
 // screen, prompt and answer, the slash forms, and what the role buttons do when pressed.
-// Written before the panels moved to the command framework, so the move can be checked
-// against it: the snapshot only changes in commits that name the change.
+// The snapshot only changes in commits that name the change.
 //
-// Normalised as tests/harness/wire.ts says; also a modal's custom_id (an in-memory key
-// before the port), the "… ms ago" of the overwrite question and its button's color, and
-// internal error codes.
+// Normalised as tests/harness/wire.ts says; also a modal's custom_id, the "… ms ago" of the
+// overwrite question and its button's color, and internal error codes.
 
 import { describe, expect, it } from "vitest";
 import { dbJson, useBot } from "../harness/bot";
@@ -63,10 +61,9 @@ describe("panels on the wire", () => {
 		if (!value || typeof value !== "object") return value;
 		const out: Record<string, unknown> = {};
 		for (const [k, v] of Object.entries(value)) out[k] = stable(v);
-		// green if the save stored the same time it remembers; the old code read the
-		// clock twice, so a millisecond apart made it red
+		// green if the save stored the same time it remembers, red otherwise
 		if (out.label === "Overwrite") out.style = "3 or 4";
-		// a modal's custom_id: an in-memory key before the port, an element's after
+		// a modal's custom_id: an element's, with its id
 		if (out.type === 9 && out.data && typeof out.data === "object")
 			out.data = { ...out.data, custom_id: "<modal>" };
 		return out;
@@ -84,7 +81,7 @@ describe("panels on the wire", () => {
 		return t.discord.botMessagesIn(ch).at(-1)!;
 	}
 
-	/** Every answer to a text command (a command that posts one message, then replies). */
+	/** Waits 300 ms: for a command's later messages, or for the bot to apply a gateway update. */
 	async function settle() {
 		await new Promise((r) => setTimeout(r, 300));
 	}

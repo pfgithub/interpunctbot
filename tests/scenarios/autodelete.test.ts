@@ -239,8 +239,7 @@ describe("autodelete", () => {
 		await expectNotDeleted(msg, 1800);
 	});
 
-	// ---- behaviour that used to be wrong or noisy ----
-	// The fixes are in; these keep them fixed.
+	// ---- webhooks and expected Discord errors ----
 
 	it("channel rule: deletes webhook messages too (PluralKit, crossposts, integrations)", async () => {
 		const s = setup();
@@ -254,8 +253,7 @@ describe("autodelete", () => {
 	});
 
 	it("a role rule doesn't break rule processing for webhook messages (no member)", async () => {
-		// Used to throw "Cannot read properties of null (reading 'roles')": the role rule
-		// read msg.member!.roles for every message; webhooks have no member.
+		// Webhook messages have no member: the role rule must not read one.
 		const s = setup();
 		const someRole = s.guild.addRole("some role");
 		await addRule(s, `1s role <@&${someRole.id}>`);

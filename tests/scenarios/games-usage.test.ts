@@ -1,7 +1,6 @@
 // The usage counters the games add to (src/usage.ts): which names their commands and
-// buttons are counted under. These names must not change when the games move to the
-// command framework, or the counts before and after aren't comparable
-// (plans/framework.md §2.10).
+// buttons are counted under. These names must stay the same, or the counts from before and
+// after the games' move to the framework aren't comparable (plans/framework.md §2.10).
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";

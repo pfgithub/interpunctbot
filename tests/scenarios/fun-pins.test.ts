@@ -404,7 +404,7 @@ describe("fun commands: pins", () => {
 	it("remindme (text): confirmation, then a DM linking the message", async () => {
 		const s = setup();
 		const start = t.discord.mark();
-		const msg = t.discord.userSends(
+		t.discord.userSends(
 			s.general,
 			s.member,
 			"ip!remindme 1s drink water\nand stretch",
@@ -422,12 +422,7 @@ describe("fun commands: pins", () => {
 			after: start,
 			timeout: 5000,
 		});
-		expect(
-			t.discord
-				.redact(sent.body.content)
-				.replace(msg.id, "<message>")
-				.replace(s.guild.id, "<guild>"),
-		).toMatchInlineSnapshot(`
+		expect(t.discord.redact(sent.body.content)).toMatchInlineSnapshot(`
 			"Reminder: https://discord.com/channels/<guild:test guild>/<channel:general>/<id>
 			> drink water
 			> and stretch"

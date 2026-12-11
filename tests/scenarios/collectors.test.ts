@@ -1,6 +1,6 @@
 // Transient collectors (src/bot/framework/events.ts) with two bot processes behind the
 // edge: each guild's collector runs in the process that gets the guild's events, which
-// the bot asserts in tests (src/bot/framework/collectors.ts; tests/harness/bot.ts fails a test whose
+// the bot asserts in tests (src/bot/framework/events.ts; tests/harness/bot.ts fails a test whose
 // bot printed a failed assertion).
 
 import { describe, expect, it } from "vitest";

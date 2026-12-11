@@ -141,12 +141,11 @@ describe("games after a restart", () => {
 		t.discord.interactionDeadlineMs = -1;
 		try {
 			t.bot.allowEdgeRefusals();
-			const ix = t.discord.clickButton(msg, s.bob, join);
+			t.discord.clickButton(msg, s.bob, join);
 			await t.bot.waitForOutput(
 				/framework interaction failed|10062/,
 				5000,
 			);
-			void ix;
 		} finally {
 			t.discord.interactionDeadlineMs = 3000;
 			// the refusal this test is about

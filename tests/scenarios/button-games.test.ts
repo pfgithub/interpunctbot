@@ -26,7 +26,7 @@ type Button = {
 type Row = { type: 1; components: Button[] };
 
 const buttons = (rows: Row[]) => rows.flatMap((r) => r.components);
-/** custom_id of the button whose id ends with `|<name>` (`#n#GAME|<id>|<kind>|<stage>|<name>`). */
+/** custom_id of the button whose id ends with `|<name>` (`#n#E|<kind>|<id>|<stage>|<name>`). */
 function idFor(rows: Row[], name: string): string {
 	const b = buttons(rows).find((c) => c.custom_id?.endsWith("|" + name));
 	if (!b)

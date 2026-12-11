@@ -28,7 +28,7 @@ function shown(data: any): any {
 	};
 }
 
-describe("trivia and randomword from /play", () => {
+describe("trivia, randomword and calculator from /play", () => {
 	// bot timers 10× faster: trivia's 20 s answer window is 2 s, randomword's 10 s is 1 s
 	const t = useBot({ timerScale: 10 });
 

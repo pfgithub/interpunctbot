@@ -1078,8 +1078,6 @@ describe("message tools & info commands", () => {
 		});
 	});
 
-	// ---------------------------------------------------------------- members / userinfo / stats
-
 	// ---------------------------------------------------------------- old buttons, other servers
 
 	describe("buttons and modals posted before the port", () => {
