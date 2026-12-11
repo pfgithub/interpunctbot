@@ -130,7 +130,7 @@ describe("data deletion with two bot processes", () => {
 		);
 	}, 30_000);
 
-	it("KNOWN BUG: after process 0 deletes a guild's data, process 1 still uses its cached settings on a re-invite", async () => {
+	it("after process 0 deletes a guild's data, a re-invite starts from the default settings in process 1", async () => {
 		const guild = await seed(); // prefix "!", cached by process 1
 		const channel = guild.channels[0];
 		const member = guild.owner;
@@ -161,10 +161,20 @@ describe("data deletion with two bot processes", () => {
 			20_000,
 			from,
 		);
+		// process 1 dropped its cache: the deleted prefix "!" is gone, the default works.
+		// The shard's messages are handled in order, so a reply to "!help" would come first.
 		start = t.discord.mark();
 		t.discord.userSends(channel, member, "!help");
-		// KNOWN BUG: the deleted prefix still works, from process 1's cache
+		t.discord.userSends(channel, member, "ip!help");
 		await t.discord.waitForBotMessage(channel, { after: start });
+		await new Promise((r) => setTimeout(r, 300));
+		const replies = t.discord.callsSince(
+			start,
+			(c) =>
+				c.route === "POST /channels/:channel_id/messages" &&
+				c.params.channel_id === channel.id,
+		);
+		expect(replies).toHaveLength(1);
 	}, 90_000);
 
 	it("a re-invite while process 0 checks a pending deletion after a restart keeps the data", async () => {
