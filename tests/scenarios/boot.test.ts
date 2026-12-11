@@ -13,7 +13,9 @@ describe("boot", () => {
 		// one name per bit: newer discord-api-types keep deprecated aliases
 		// (GuildBans = GuildModeration) after the current name, plus None = 0
 		const seen = new Set<number>();
-		const names = Object.entries(GatewayIntentBits)
+		const names = Object.entries(
+			GatewayIntentBits as Record<string, string | number>,
+		)
 			.filter(
 				([k, v]) =>
 					typeof v === "number" &&
@@ -77,10 +79,10 @@ describe("boot", () => {
 			for (const o of (node.options ?? []) as (typeof node)[])
 				walk(here, o);
 		};
-		for (const c of t.discord.calls.filter(
+		for (const call of t.discord.calls.filter(
 			(c) => c.route === "POST /applications/:app/commands",
 		))
-			walk("", c.body);
+			walk("", call.body);
 		expect(descriptions.filter((d) => d.includes("{"))).toEqual([]);
 		expect(descriptions.sort()).toMatchSnapshot();
 	});

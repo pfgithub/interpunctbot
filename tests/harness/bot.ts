@@ -210,8 +210,8 @@ export async function startBot(
 				edgeOut += b.toString();
 				if (/REST proxy listening/.test(edgeOut)) resolve();
 			};
-			edgeProc.stdout!.on("data", onData);
-			edgeProc.stderr!.on("data", onData);
+			edgeProc.stdout.on("data", onData);
+			edgeProc.stderr.on("data", onData);
 			edgeProc.once("exit", (code) =>
 				reject(new Error(`edge exited (code ${code})\n${edgeOut}`)),
 			);
@@ -287,8 +287,8 @@ export async function startBot(
 			out += b.toString();
 			for (const l of listeners) l();
 		};
-		child.stdout!.on("data", onData);
-		child.stderr!.on("data", onData);
+		child.stdout.on("data", onData);
+		child.stderr.on("data", onData);
 		child.on("exit", (code) => {
 			exited = code;
 			for (const l of listeners) l();
@@ -322,8 +322,8 @@ export async function startBot(
 	};
 
 	const stopEdge = async () => {
-		if (edge && edge.exitCode === null && edge.signalCode === null) {
-			const gone = new Promise((r) => edge!.once("exit", r));
+		if (edge.exitCode == null && edge.signalCode == null) {
+			const gone = new Promise((r) => edge.once("exit", r));
 			edge.kill("SIGTERM");
 			await gone;
 		}

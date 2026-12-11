@@ -154,12 +154,14 @@ export function effectivePings(body: any): string[] {
 	return res;
 }
 
-class DiscordError {
+class DiscordError extends Error {
 	constructor(
 		public status: number,
 		public code: number,
-		public message: string,
-	) {}
+		message: string,
+	) {
+		super(message);
+	}
 }
 
 /** Routes that create or edit a message as the bot (checked by checkPings). */
@@ -1260,7 +1262,8 @@ export class FakeDiscord extends EventEmitter {
 		}) => ws.send(JSON.stringify({ t: null, s: null, ...p }));
 		send({ op: 10, d: { heartbeat_interval: 41250 } });
 		ws.on("message", (raw) => {
-			const msg = JSON.parse(raw.toString());
+			// text frames arrive as one Buffer
+			const msg = JSON.parse((raw as Buffer).toString());
 			switch (msg.op) {
 				case 1: // heartbeat
 					send({ op: 11, d: null });
@@ -1373,7 +1376,8 @@ export class FakeDiscord extends EventEmitter {
 				const form = await new Response(rawBuf, {
 					headers: { "content-type": ct },
 				}).formData();
-				body = JSON.parse(String(form.get("payload_json") ?? "{}"));
+				const payload = form.get("payload_json");
+				body = JSON.parse(typeof payload === "string" ? payload : "{}");
 				body._files = [];
 				for (const [field, value] of form.entries()) {
 					if (field === "payload_json" || typeof value === "string")
