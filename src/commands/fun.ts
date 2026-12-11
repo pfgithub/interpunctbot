@@ -1,5 +1,4 @@
 import "./fun/gamelibgames";
-import "./fun/gamesDocs";
 import "./fun/simple";
 import "./fun/remindme";
 import "./fun/members";

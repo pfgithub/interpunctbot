@@ -40,7 +40,7 @@ type Docs = {
 	usage: string;
 	description: string;
 	extendedDescription?: string;
-	examples: { in: string; out: string }[];
+	examples: ({ in: string; out: string } | { custom: string })[];
 };
 
 /** Posts the game; slash gets an ephemeral ✓ (the game itself isn't the answer). */
@@ -79,19 +79,22 @@ function gameCommand<S>(opts: {
 	});
 }
 
-const screenshot = (cmd: string, url: string) => ({
-	in: cmd,
-	out: `{Screenshot|${url}}`,
-});
-
 const tictactoe = gameCommand({
 	name: "tictactoe",
 	docs: {
 		path: "/help/fun/tictactoe",
 		usage: "tictactoe",
-		description: "Play a game of tic tac toe.",
-		extendedDescription: `To play tic tac toe, try to make 3 in a row on your turn.`,
-		examples: [screenshot("tictactoe", "https://i.imgur.com/VL8fihL.png")],
+		description:
+			"Start a game of tic tac toe against another member. Get three in a row (across, down or diagonally) to win; a full board with no three in a row is a tie. The text form also answers to ttt and tic tac toe.",
+		examples: [
+			{
+				in: "tictactoe",
+				out: "{Atmention|alice} is starting a game of Tic Tac Toe (with Join Game and Cancel buttons)",
+			},
+			{
+				custom: "After a win:\n{ExampleBotMessage|{Atmention|alice} won! (Three in a row). Players: X {Atmention|alice}, O: {Atmention|bob}}",
+			},
+		],
 	},
 	aliases: [
 		"knots and crosses",
@@ -111,10 +114,16 @@ const checkers = gameCommand({
 	docs: {
 		path: "/help/fun/checkers",
 		usage: "checkers",
-		description: "Play a game of checkers.",
-		extendedDescription:
-			"To play checkers, try to take all your opponents' pieces. For more help, look up the rules online. {Link|http://www.darkfish.com/checkers/rules.html}",
-		examples: [screenshot("checkers", "https://i.imgur.com/Nx3tVMB.png")],
+		description:
+			"Start a game of checkers against another member. Capture all your opponent's pieces to win. On your turn, press the number of the piece to move, then an arrow for the direction. The Rules button links to the full rules.",
+		examples: [
+			{
+				custom: "After joining:\n{ExampleBotMessage|{Bold|Checkers}\n=== {Atmention|alice}'s turn === (the board, numbered piece buttons and arrow buttons)}",
+			},
+			{
+				custom: "Give Up:\n{ExampleBotMessage|=== {Atmention|alice} won! (Other p. gave up) ===}",
+			},
+		],
 	},
 	ignoreRest: true,
 	game: checkersGame,
@@ -126,8 +135,20 @@ const circlegame = gameCommand({
 	docs: {
 		path: "/help/fun/circlegame",
 		usage: "circlegame",
-		description: "Play a game of circlegame.",
-		examples: [screenshot("circlegame", "https://i.imgur.com/HW7Pxh6.png")],
+		description:
+			"Start a circle game: take turns removing circles, and whoever takes the last one wins. The board has rows of 1 to 5 circles. On your turn, take circles from one row: the number on a button is how many you take. The text form also answers to circle game.",
+		examples: [
+			{
+				in: "circlegame",
+				out: "{Atmention|alice} is starting a circle game",
+			},
+			{
+				custom: "After joining:\n{ExampleBotMessage|It's your turn {Atmention|alice}\nTry to be the last player to take a circle.}",
+			},
+			{
+				custom: "A win:\n{ExampleBotMessage|{Atmention|alice} won! (Took the last circle). Players: {Atmention|alice}, {Atmention|bob}}",
+			},
+		],
 	},
 	aliases: ["circle game"],
 	game: circleGame,
@@ -139,14 +160,15 @@ const papersoccer = gameCommand({
 	docs: {
 		path: "/help/fun/papersoccer",
 		usage: "papersoccer",
-		description: "Play a game of paper soccer.",
-		extendedDescription: `To play paper soccer, try to get the ball into the opponent's goal.
-You cannot move in a line that has already been drawn.
-If you move somewhere that already has lines going from it, you get to move again.
-
-Alternative spellings are accepted, including {Command|paper football}`,
+		description:
+			"Start a game of paper soccer against another member. Move the ball one step at a time with the arrow buttons. One player wins by reaching the top of the board, the other the bottom; the Rules button says who plays toward which end. You can't move along a line that's already drawn. Landing where a line already is gives you another move, and getting the ball stuck loses. The text form also answers to paper football, soccer and football.",
 		examples: [
-			screenshot("papersoccer", "https://i.imgur.com/FNnudZ6.png"),
+			{
+				custom: "After joining:\n{ExampleBotMessage|{Atmention|alice}'s turn (with arrow buttons, Rules and Give Up)}",
+			},
+			{
+				custom: "Bob presses Give Up:\n{ExampleBotMessage|{Atmention|alice} won.}",
+			},
 		],
 	},
 	aliases: [
@@ -165,19 +187,15 @@ const ultimatetictactoe = gameCommand({
 	docs: {
 		path: "/help/fun/ultimatetictactoe",
 		usage: "ultimatetictactoe",
-		description: "Play a game of ultimate tic tac toe.",
-		extendedDescription: `Instructions:
-For better instructions, read {Link|https://mathwithbaddrawings.com/2013/06/16/ultimate-tic-tac-toe/}
-- On your turn, select which board to play on (if you have a choice) and then play your x/o.
-- When you get 3 in a row on a small board, you win that board.
-- To win the game, get 3 small boards in a row (up/down, left/right, or diagonal)
-- The square you play on determines which square your opponent must play on.
-
-{Screenshot|https://i.imgur.com/m0CGIb5.png}
-
-`,
+		description:
+			"Start a game of ultimate tic tac toe: nine small boards inside one big one. On your turn, pick a board (if you have a choice), then a square on it. Three in a row on a small board wins that board, and three won boards in a row win the game. The square you play on decides which board your opponent plays on next. The text form also answers to uttt and ultimate tic tac toe. {Link|https://mathwithbaddrawings.com/2013/06/16/ultimate-tic-tac-toe/|Full rules with pictures}",
 		examples: [
-			screenshot("ultimate tictactoe", "https://i.imgur.com/SsjvYYm.png"),
+			{
+				custom: "After joining:\n{ExampleBotMessage|{Bold|Ultimate Tic Tac Toe}\n{Atmention|alice}'s turn (❎) (with board buttons 1–9)}",
+			},
+			{
+				custom: "Rules:\n{ExampleBotMessage|The four rules and a More Help link button to this page}",
+			},
 		],
 	},
 	aliases: [
@@ -203,9 +221,17 @@ const infinitetictactoe = gameCommand({
 	docs: {
 		path: "/help/fun/infinitetictactoe",
 		usage: "infinitetictactoe",
-		description: "Play a game of infinitetictactoe.",
-		extendedDescription: "To play infinitetictactoe, try to win.",
-		examples: [],
+		description:
+			"Start a game of tic tac toe on an endless board against another member. Get three in a row to win. You can only play in the 3×3 area around the last move, and the square you play on becomes the center for the next turn. There is no Give Up button. The text form also answers to ittt.",
+		examples: [
+			{
+				in: "infinitetictactoe",
+				out: "{Atmention|alice} is starting a game of ∞ {Bold|Infinite Tic Tac Toe} (with Join Game, Cancel and Rules buttons)",
+			},
+			{
+				custom: "Rules:\n{ExampleBotMessage|Try to get three in a row. The place you go becomes the center for next turn.}",
+			},
+		],
 	},
 	aliases: ["ittt", "infinite tictactoe", "infinite tic tac toe"],
 	ignoreRest: true,
@@ -218,10 +244,17 @@ const connect4 = gameCommand({
 	docs: {
 		path: "/help/fun/connect4",
 		usage: "connect4",
-		description: "Play a game of connect 4.",
-		extendedDescription:
-			"To play connect4, select where to drop your tile and try to make a sequence of 4 in any direction including diagonal.",
-		examples: [screenshot("connect4", "https://i.imgur.com/3YjxBXi.png")],
+		description:
+			"Start a game of connect 4 against another member. Press a column number to drop your piece. Get 4 in a row in any direction, including diagonally, to win.",
+		examples: [
+			{
+				in: "connect4",
+				out: "{Atmention|alice} is starting a game of Connect 4 (with Join Game, Cancel and Rules buttons)",
+			},
+			{
+				custom: "Rules:\n{ExampleBotMessage|Try to get 4 in a row in any direction, including diagonal. (only you see it)}",
+			},
+		],
 	},
 	aliases: ["connect 4", "conn4"],
 	ignoreRest: true,
@@ -234,8 +267,19 @@ const goiCommand = gameCommand({
 	docs: {
 		path: "/help/fun/goi",
 		usage: "goi",
-		description: "Play a game of Getting Over It with Bennett Foddy",
-		examples: [],
+		description:
+			"Play a text version of Getting Over It with Bennett Foddy on your own. Press the arrows to climb. Each move has a random outcome, and the last five things that happened show on the message. Only the member who started the game can press its buttons. {Interpunct} needs Use External Emojis in the channel.",
+		extendedDescription:
+			'{Heading|Common problems}\n- "I need permission to `use external emojis` here to play goi" → give {Interpunct} Use External Emojis in that channel.',
+		examples: [
+			{
+				in: "goi",
+				out: "{Bold|Getting Over It with Bennett Foddy} (the first level, with ← ↑ → buttons)",
+			},
+			{
+				custom: "Someone else presses a button:\n{ExampleBotMessage|This isn't your game - make your own. (only they see it)}",
+			},
+		],
 	},
 	game: goi,
 	start: (ctx) => newGoi(ctx.user.id, ctx.now()),
@@ -258,8 +302,17 @@ const calculatorCommand = gameCommand({
 	docs: {
 		path: "/help/test/calculator",
 		usage: "calculator",
-		description: "calculator",
-		examples: [],
+		description:
+			"Post a calculator you use with buttons. It does + − × ÷ and powers (xʸ); ± changes the sign, ⌫ deletes a digit and AC clears. Only you can press its buttons.",
+		examples: [
+			{
+				in: "calculator",
+				out: "A 0 display with number and operator buttons; pressing 1 2 + 3 = shows 12 + 3, then + 3 = 15",
+			},
+			{
+				custom: "1 ÷ 0 =:\n{ExampleBotMessage|÷ 0 = Infinity}",
+			},
+		],
 	},
 	game: calculator,
 	start: (ctx) => newCalculator(ctx.user.id),
@@ -270,9 +323,19 @@ const battleshipCommand = gameCommand({
 	docs: {
 		path: "/help/fun/battleship",
 		usage: "battleship",
-		description: "Play a game of battleship.",
-		extendedDescription: "To play battleship, try to win.",
-		examples: [],
+		description:
+			"Start a game of battleship against another member: sink their ships before they sink yours. After someone joins, press Your board on the game: your board shows only to you. Place your ships with a letter, a number and Place Ship, then press Ready. Then take turns firing at the other player's board: pick a letter and a number, then press Fire! The game message shows whose turn it is and what each shot hit, never where the ships are. The text form also answers to bs.",
+		extendedDescription:
+			"{Heading|Common problems}\n- Your board doesn't show the other player's last shot → press ↻: only you see your board, so {Interpunct} can't update it until you press a button on it.",
+		examples: [
+			{
+				in: "battleship",
+				out: "{Atmention|alice} is starting a game of Battleship (with Join Game, Cancel and Rules buttons)",
+			},
+			{
+				custom: "A shot:\n{ExampleBotMessage|{Atmention|alice} fired at B4: hit and sank the Destroyer!}",
+			},
+		],
 	},
 	aliases: ["bs"],
 	ignoreRest: true,
@@ -285,8 +348,16 @@ const triviaCommand = command({
 	docs: {
 		path: "/help/fun/trivia",
 		usage: "trivia",
-		description: "play a game of trivia",
-		examples: [screenshot("trivia", "https://i.imgur.com/kejbm15.png")],
+		description:
+			"Ask a multiple-choice trivia question; answer with a reaction within 20 seconds. Questions come from opentdb.com. Anyone in the channel can answer by reacting with the answer's letter; reacting again changes your answer. After 20 seconds, {Interpunct} shows the correct answer and mentions everyone who got it right, fastest first. {Interpunct} needs Add Reactions and Manage Messages in the channel.",
+		extendedDescription:
+			'{Heading|Common problems}\n- "I need permission to `add reactions` here to play trivia" or "…`manage messages` here to remove people\'s reactions in trivia" → give {Interpunct} those permissions in the channel.\n- "Couldn\'t get a trivia question right now. Try again in a few seconds." → wait a few seconds: opentdb.com limits how often it answers.',
+		examples: [
+			{
+				in: "trivia",
+				out: "Trivia questions from <https://opentdb.com/>\n{Bold|Category}: Science & Nature\n{Bold|Difficulty}: easy\n(then the question and the answers; at the end)\n{Bold|Correct Answer}: 🇨 - Water\n{Bold|Winners}: {Atmention|bob} and {Atmention|alice}",
+			},
+		],
 	},
 	args: {},
 	requires: { fun: true },
@@ -299,12 +370,24 @@ const randomwordCommand = command({
 	docs: {
 		path: "/help/fun/randomword",
 		usage: "randomword",
-		description: "the first person to type it wins",
-		examples: [screenshot("randomword", "https://i.imgur.com/dWOoTBM.png")],
+		description:
+			"Post a random word as an image; the first member to type it wins a trophy. You have 10 seconds, and capitalization doesn't matter. If nobody types it in time, {Interpunct} posts the word and wins. Trophies are counted until {Interpunct} restarts. In the slash form, a member with 5 trophies can spend them to choose the word. The text form also answers to rw and random word.",
+		examples: [
+			{
+				in: "randomword",
+				out: "Quick, type the word! (with an image of the word; the first correct answer gets) Congrats {Atmention|owner}, you typed it first in 812ms. Here is your prize: 🏆",
+			},
+			{
+				custom: "Nobody types it:\n{ExampleBotMessage|The word, then: Ha! I win\nMy trophy collection: 🏆}",
+			},
+		],
 	},
 	args: {
 		custom_word: arg.optional(
-			arg.words({ description: "A custom word. Costs 5 trophies." }),
+			arg.words({
+				description:
+					"Your own word instead of a random one, for 5 trophies (slash form only)",
+			}),
 		),
 	},
 	requires: { fun: true },
@@ -315,7 +398,20 @@ const randomwordCommand = command({
 
 const rockPaperScissorsCommand = command({
 	name: "rock_paper_scissors",
-	docs: { page: false, description: "Play a game of rock paper scissors" },
+	docs: {
+		path: "/help/fun/rock_paper_scissors",
+		usage: "rock_paper_scissors",
+		description:
+			"Start a game of rock paper scissors; the first member to press a button plays against you. Both players pick rock, paper or scissors with the buttons. Picks stay hidden (the message shows only Ready or Not Ready) until both players have picked, and you can't change yours. You need a second member: you can't play against yourself, and the game can't be canceled. It works even when fun is turned off with {Command|fun}.",
+		examples: [
+			{
+				custom: "{ExampleUserMessage|/play rock_paper_scissors}\n{ExampleBotMessage|{Bold|Rock Paper Scissors}\nPlayer p1: {Atmention|you}, *Not Ready*\nPlayer p2: *Press a button below to join*}",
+			},
+			{
+				custom: "Both picked:\n{ExampleBotMessage|{Atmention|bob}'s rock smashes {Atmention|alice}'s scissors to bits. {Atmention|bob} wins.}",
+			},
+		],
+	},
 	args: {},
 	errorStyle: "fancy",
 	text: false,
@@ -345,4 +441,4 @@ export const commands: Command[] = [
 	help2,
 ];
 
-export const playGroup = slashGroup("play", "Play a game");
+export const playGroup = slashGroup("play", "Play a game in this channel.");

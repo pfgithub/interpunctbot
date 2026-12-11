@@ -9,6 +9,7 @@ import { calculator } from "./calculator";
 import { circleGame } from "./circlegame";
 import { commands, playGroup } from "./commands";
 import { booButton, noneButton, testSafeMode } from "./debug";
+import { gamesPage } from "./docs";
 import {
 	checkersGame,
 	connectFour,
@@ -43,4 +44,5 @@ export const games: Feature = {
 		counted(rockPaperScissors),
 	],
 	routes: [legacyGame, expiredFancylib, noneButton, booButton, testSafeMode],
+	docsPages: [gamesPage],
 };

@@ -232,7 +232,7 @@ describe("battleship", () => {
 		expect(rules.data.flags & EPHEMERAL).toBe(EPHEMERAL);
 		expect(rules.data.content).toMatchInlineSnapshot(`
 			"Each player places five ships on their own board, which only they see, then presses Ready.
-			Then you take turns firing at the other player's board: pick a letter and a number, then press Fire!.
+			Then you take turns firing at the other player's board: pick a letter and a number, then press Fire!
 			Hit every square of a ship to sink it. Sink all five ships to win."
 		`);
 		await press(game, s.bob, "join");
