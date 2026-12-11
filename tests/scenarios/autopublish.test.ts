@@ -232,7 +232,7 @@ describe("/autopublish", () => {
 		expect(await errorsFor(s.guild.id)).toEqual([]);
 	});
 
-	it("KNOWN BUG: is listed by autodelete list with #<id>, not a channel mention", async () => {
+	it("is listed by autodelete list", async () => {
 		const s = setup();
 		await run(s.general, s.owner, s.news);
 		const ix = t.discord.slashCommand(s.general, s.owner, "autodelete", [
@@ -242,7 +242,7 @@ describe("/autopublish", () => {
 		expect(t.discord.redact(list.data.content)).toMatchInlineSnapshot(`
 			"Autodelete Rules:
 			(Remove with /autodelete remove)
-			1 - Automatically publish messages in #<channel:news>"
+			1 - Automatically publish messages in <#<channel:news>>"
 		`);
 		const start = t.discord.mark();
 		t.discord.userSends(s.general, s.owner, "ip!autodelete list");
@@ -251,7 +251,7 @@ describe("/autopublish", () => {
 		});
 		expect(t.discord.redact(text.body.content)).toMatchInlineSnapshot(`
 			"<@<user:owner>>,  Autodelete Rules:
-			\`ip!autodelete remove 1\` - Automatically publish messages in #<channel:news>"
+			\`ip!autodelete remove 1\` - Automatically publish messages in <#<channel:news>>"
 		`);
 	});
 
