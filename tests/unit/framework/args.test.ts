@@ -106,6 +106,32 @@ describe("text arguments", () => {
 		expect(text(opt, "w")).toEqual({ value: "w", rest: "" });
 		expect(opt.option().required).toBe(false);
 	});
+
+	it("refine: parses the inner argument's value further, on both surfaces", () => {
+		const leadingNumber = arg.refine(arg.word({ description: "" }), {
+			parse: (w) => (/^[0-9]+/.exec(w) ? parseInt(w, 10) : undefined),
+			error: "no number",
+		});
+		expect(text(leadingNumber, "12abc rest")).toEqual({
+			value: 12,
+			rest: "rest",
+		});
+		const bad = text(leadingNumber, "abc");
+		expect(bad).toBeInstanceOf(ArgError);
+		expect((bad as ArgError).message).toBe("no number");
+		expect(page(text(leadingNumber, ""))).toBe("/arg/word/not-found");
+		const slash = (value: string) =>
+			leadingNumber.fromSlash(
+				{ type: 3, name: "n", value },
+				undefined,
+				scope,
+			);
+		expect(slash("3 - a rule")).toBe(3);
+		expect((slash("a rule") as ArgError).message).toBe("no number");
+		expect(leadingNumber.option()).toEqual(
+			arg.word({ description: "" }).option(),
+		);
+	});
 });
 
 describe("durations", () => {
