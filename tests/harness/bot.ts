@@ -84,6 +84,7 @@ export function useBot(opts: BotOptions = {}): {
 			const interactionErrors = ctx.discord.interactionErrors.splice(0);
 			ctx.discord.slowRoutes.clear();
 			ctx.discord.slowResponses.clear();
+			ctx.discord.heldResponses.clear();
 			ctx.discord.pingsAllowed = false;
 			expect(
 				unhandled.map((c) => `${c.method} ${c.path}`),
