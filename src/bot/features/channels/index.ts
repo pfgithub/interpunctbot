@@ -1,6 +1,8 @@
-// Channel tools: purge, slowmode, send, spoiler, and the notices for removed commands.
+// Channel tools: purge, slowmode, send, spoiler, the notices for removed commands, and
+// the channels topic page.
 
 import { slashGroup, type Feature } from "../../framework";
+import { channelsPage } from "./docs";
 import { purge } from "./purge";
 import { removedCommands } from "./removed";
 import { send } from "./send";
@@ -11,4 +13,5 @@ export const channels: Feature = {
 	name: "channels",
 	commands: [purge, slowmodeSet, send, ...spoiler, ...removedCommands],
 	slashGroups: [slashGroup("slowmode", "Configure slowmode")],
+	docsPages: [channelsPage],
 };

@@ -1,10 +1,13 @@
-import * as nr from "../../../docs/registry";
+// The channels topic page (DG markup until Phase 5).
 
-nr.addDocsWebPage(
-	"/help/channels",
-	"Channels",
-	"Purge messages, set any slowmode, send to several channels, keep a message at the bottom",
-	`{Title|Channels}
+import type { DocsPage } from "../../framework";
+
+export const channelsPage: DocsPage = {
+	path: "/help/channels",
+	title: "Channels",
+	summary:
+		"Purge messages, set any slowmode, send to several channels, keep a message at the bottom",
+	body: `{Title|Channels}
 Tools for keeping channels tidy: delete a batch of messages, set a slowmode Discord's menu doesn't offer, post one message in several channels, and keep a message at the bottom of a channel.
 
 {Heading|Commands}
@@ -22,4 +25,4 @@ Tools for keeping channels tidy: delete a batch of messages, set a slowmode Disc
 - {Command|purge} does nothing or fails: {Interpunct} needs Manage Messages in the channel.
 - {Command|slowmode set} fails: {Interpunct} needs Manage Channels, and the slowmode can be at most 6 hours.
 - {Command|send} or {Command|pinbottom} skips a channel: {Interpunct} needs to see the channel and send messages in it.`,
-);
+};
