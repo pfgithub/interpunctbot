@@ -258,9 +258,9 @@ describe("dispatcher", () => {
 				.toMatchInlineSnapshot(`
 					[
 					  "<@<user:owner>>, <:error:<id>> Usage: \`ip!messages set welcome <channel> <message>\`
-					This command requires a channel. Mention a channel by typing # and selecting a channel, or use the channel ID.
+					I need a channel he​re. Type # and pick the channel, or use its ID.
 
-					More info\\: - Channel Arg: \`ip!help /arg/channel\` — Using Channels in Commands
+					More info\\: - Channels: \`ip!help /arg/channel\` — Give a channel by mentioning it or by its ID.
 					> Command Help: <https://interpunct.info/help/messages/set-welcome>
 					> Error Details: <https://interpunct.info/arg/channel/not-found>",
 					]

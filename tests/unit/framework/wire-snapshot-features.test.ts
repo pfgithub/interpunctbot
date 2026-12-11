@@ -118,6 +118,8 @@ async function setup() {
 		elements: ctx.elements,
 		docs: {
 			page: (path) => ({ usage: "usage of " + path, description: "D" }),
+			body: () => undefined,
+			commandPath: () => undefined,
 			toDiscord: (dg, { slash, prefix }) =>
 				`${dg} (${slash ? "slash" : "text"}, ${prefix})`,
 		},

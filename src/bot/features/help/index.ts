@@ -1,0 +1,12 @@
+// Help: the help, about and invite commands and the docs pages that aren't a command's.
+
+import type { Feature } from "../../framework";
+import { argPages } from "./argPages";
+import { helpCommands } from "./commands";
+import { helpPages } from "./pages";
+
+export const help: Feature = {
+	name: "help",
+	commands: helpCommands,
+	docsPages: [...helpPages, ...argPages],
+};

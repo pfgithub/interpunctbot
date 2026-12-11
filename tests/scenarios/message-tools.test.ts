@@ -552,27 +552,27 @@ describe("message tools & info commands", () => {
 			expect(replies).toMatchInlineSnapshot(`
 				[
 				  "<@<user:owner>>, <:error:<id>> Usage: \`ip!editmsg <message link>\`
-				This command needs a link to a message. Right click/tap and hold the message you want and select Copy Message Link. Then use it.
+				I need a link to a message he​re. Right-click the message, pick Copy Message Link, and paste it.
 
-				More info\\: - Message Arg: \`ip!help /arg/message\` — Using Message Links in Commands
+				More info\\: - Message links: \`ip!help /arg/message\` — Give a message by its link.
 				> Command Help: <https://interpunct.info/help/editmsg>
 				> Error Details: <https://interpunct.info/arg/message/not-found>",
 				  "<@<user:owner>>, <:error:<id>> Usage: \`ip!editmsg <message link>\`
-				This command needs a link to a message. Right click/tap and hold the message you want and select Copy Message Link. Then use it.
+				I need a link to a message he​re. Right-click the message, pick Copy Message Link, and paste it.
 
-				More info\\: - Message Arg: \`ip!help /arg/message\` — Using Message Links in Commands
+				More info\\: - Message links: \`ip!help /arg/message\` — Give a message by its link.
 				> Command Help: <https://interpunct.info/help/editmsg>
 				> Error Details: <https://interpunct.info/arg/message/not-found>",
 				  "<@<user:owner>>, <:error:<id>> Usage: \`ip!editmsg <message link>\`
-				This command needs a link to a message. Right click/tap and hold the message you want and select Copy Message Link. Then use it.
+				I need a link to a message he​re. Right-click the message, pick Copy Message Link, and paste it.
 
-				More info\\: - Message Arg: \`ip!help /arg/message\` — Using Message Links in Commands
+				More info\\: - Message links: \`ip!help /arg/message\` — Give a message by its link.
 				> Command Help: <https://interpunct.info/help/editmsg>
 				> Error Details: <https://interpunct.info/arg/message/not-found>",
 				  "<@<user:owner>>, <:error:<id>> Usage: \`ip!editmsg <message link>\`
-				The message you linked is on a different server. Please link a message from this server.
+				That message is on another server. Link a message from this server.
 
-				More info\\: - Message Arg: \`ip!help /arg/message\` — Using Message Links in Commands
+				More info\\: - Message links: \`ip!help /arg/message\` — Give a message by its link.
 				> Command Help: <https://interpunct.info/help/editmsg>
 				> Error Details: <https://interpunct.info/arg/message/different-server>",
 				  "<@<user:owner>>, <:error:<id>> Usage: \`ip!editmsg <message link>\`
@@ -672,21 +672,21 @@ describe("message tools & info commands", () => {
 			[
 			  "<@<user:owner>>, <:error:<id>> This command cannot be used in a PM",
 			  "<@<user:owner>>, <:error:<id>> Usage: \`editmsg <message link>\`
-			The message you linked is on a different server. Please link a message from this server.
+			That message is on another server. Link a message from this server.
 
-			More info\\: - Message Arg: \`help /arg/message\` — Using Message Links in Commands
+			More info\\: - Message links: \`help /arg/message\` — Give a message by its link.
 			> Command Help: <https://interpunct.info/help/editmsg>
 			> Error Details: <https://interpunct.info/arg/message/different-server>",
 			  "<@<user:owner>>, <:error:<id>> Usage: \`updatemsg <message link>\`
-			The message you linked is on a different server. Please link a message from this server.
+			That message is on another server. Link a message from this server.
 
-			More info\\: - Message Arg: \`help /arg/message\` — Using Message Links in Commands
+			More info\\: - Message links: \`help /arg/message\` — Give a message by its link.
 			> Command Help: <https://interpunct.info/help/updatemsg>
 			> Error Details: <https://interpunct.info/arg/message/different-server>",
 			  "<@<user:owner>>, <:error:<id>> Usage: \`viewmsgsource <message link>\`
-			The message you linked is on a different server. Please link a message from this server.
+			That message is on another server. Link a message from this server.
 
-			More info\\: - Message Arg: \`help /arg/message\` — Using Message Links in Commands
+			More info\\: - Message links: \`help /arg/message\` — Give a message by its link.
 			> Command Help: <https://interpunct.info/help/viewmsgsource>
 			> Error Details: <https://interpunct.info/arg/message/different-server>",
 			]
@@ -790,9 +790,9 @@ describe("message tools & info commands", () => {
 			expect(replies).toMatchInlineSnapshot(`
 				[
 				  "<:error:<id>> Usage: \`/msgs edit message_link:<message link>\`
-				This command needs a link to a message. Right click/tap and hold the message you want and select Copy Message Link. Then use it.
+				I need a link to a message he​re. Right-click the message, pick Copy Message Link, and paste it.
 
-				More info\\: - Message Arg: \`/help command:/arg/message\` — Using Message Links in Commands
+				More info\\: - Message links: \`/help command:/arg/message\` — Give a message by its link.
 				> Command Help: <https://interpunct.info/help/editmsg>
 				> Error Details: <https://interpunct.info/arg/message/not-found>",
 				  "<:error:<id>> The message you linked was sent by <@<user:member>>, but I can only edit my own messages.",

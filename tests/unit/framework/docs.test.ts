@@ -9,6 +9,8 @@ const docs = {
 		path === "/errors/thing broke"
 			? { usage: "", description: "Try {Command|thing}." }
 			: undefined,
+	body: () => undefined,
+	commandPath: () => undefined,
 	toDiscord: (dg: string, opts: { slash: boolean; prefix: string }) =>
 		dg.replace(
 			/\{Command\|(.*?)\}/g,

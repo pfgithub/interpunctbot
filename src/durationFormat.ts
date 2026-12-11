@@ -95,7 +95,8 @@ function largestUnits(p: Parts): string {
 }
 
 /**
- * "1 week 2 days, 3h:04m:05.006s", leaving out the leading units that are zero.
+ * "1 week 2 days, 3h:04m:05.006s", leaving out the leading units that are zero (down to
+ * the seconds).
  * The first unit shown is not zero-padded.
  */
 function clockFormat(p: Parts, secondsLength: number): string {
@@ -109,8 +110,11 @@ function clockFormat(p: Parts, secondsLength: number): string {
 		[p.seconds, secondsLength, "."],
 		[p.milliseconds, 3, "s"],
 	];
+	const seconds = units.length - 2;
+	// milliseconds alone still show the seconds ("0.500s"); nothing at all is "0s"
 	let first = units.findIndex(([n]) => n !== 0);
 	if (first === -1) first = units.length - 1;
+	else if (first > seconds) first = seconds;
 	return units
 		.slice(first)
 		.map(

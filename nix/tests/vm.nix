@@ -149,7 +149,6 @@ in
         machine.succeed("journalctl -u interpunct.service | grep -q 'Ready shard=0'")
 
     with subtest("state is written only to the state directory"):
-        machine.succeed("test -d /var/lib/private/interpunct/logs")
         machine.wait_until_succeeds("test -f /var/lib/private/interpunct/heartbeat/shard-0", timeout=120)
         machine.wait_until_succeeds("test -f /var/lib/private/interpunct/heartbeat/shard-1", timeout=120)
         machine.succeed("grep -x 2 /var/lib/private/interpunct/heartbeat/shard-count")

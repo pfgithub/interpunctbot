@@ -135,10 +135,7 @@ let
     DynamicUser = true;
     User = "interpunct";
     Group = "interpunct";
-    StateDirectory = [
-      "interpunct"
-      "interpunct/logs"
-    ];
+    StateDirectory = "interpunct";
     StateDirectoryMode = "0700";
     WorkingDirectory = stateDir;
   };
