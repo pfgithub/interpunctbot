@@ -21,6 +21,7 @@ A Discord bot (TypeScript, Node 24). Read `plans/modernization.md` for where the
 - Docs text (command summaries, descriptions, arguments, examples, help pages) follows `plans/docs-style.md`.
 - Removing a text command: add a removed-command notice for its name (and aliases) saying why or what to use instead.
 - No new runtime dependency without a reason in the commit message; removing one is welcome.
+- npm scripts are for what agents, CI or deploys run; no watch-mode or one-off convenience scripts.
 - Code comments say what the code does and why, not its history ("changed from…", "used to…"); history belongs in commit messages.
 - User text used as an object key goes through a `Map`, `Object.hasOwn` or a null-prototype object (`src/safekeys.ts`, lint rule `local/no-proto-key-lookup`).
 - Pushes to `main` don't deploy; the `production` branch and the manual Deploy workflow do. Never push to `production`.
