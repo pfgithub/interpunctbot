@@ -2743,55 +2743,12 @@ nr.globalCommand(
 	},
 );
 
-let paneleditor = require("./paneleditor") as typeof import("./paneleditor");
-let itttgame =
-	require("./infinite_tictactoe") as typeof import("./infinite_tictactoe");
-let battleshipgame = require("./battleship") as typeof import("./battleship");
+import * as paneleditor from "./paneleditor";
+import * as itttgame from "./infinite_tictactoe";
+import * as battleshipgame from "./battleship";
 
-import * as fs from "fs";
 import { GOIGame } from "../goi";
 import { Routes } from "discord-api-types/v10";
-if (process.env.NODE_ENV !== "production") {
-	fs.watchFile(require.resolve("./paneleditor"), (curr, prev) => {
-		try {
-			const start_time = Date.now();
-			delete require.cache[require.resolve("./paneleditor")];
-			paneleditor = require("./paneleditor");
-			games["PANL"] = paneleditor.PanelEditor;
-			console.log(
-				"Panel editor updated in " + (Date.now() - start_time) + " ms.",
-			);
-		} catch (e) {
-			console.log("Panel editor update failed", e);
-		}
-	});
-	fs.watchFile(require.resolve("./infinite_tictactoe"), (curr, prev) => {
-		try {
-			const start_time = Date.now();
-			delete require.cache[require.resolve("./infinite_tictactoe")];
-			itttgame = require("./infinite_tictactoe");
-			games["ITTT"] = itttgame.ITTTGame;
-			console.log(
-				"ITTTGame updated in " + (Date.now() - start_time) + " ms.",
-			);
-		} catch (e) {
-			console.log("ITTTGame update failed", e);
-		}
-	});
-	fs.watchFile(require.resolve("./battleship"), (curr, prev) => {
-		try {
-			const start_time = Date.now();
-			delete require.cache[require.resolve("./battleship")];
-			battleshipgame = require("./battleship");
-			games["BTTL"] = battleshipgame.BattleshipGame;
-			console.log(
-				"BTTL updated in " + (Date.now() - start_time) + " ms.",
-			);
-		} catch (e) {
-			console.log("BTTL update failed", e);
-		}
-	});
-}
 
 export function mkbtn<T>(
 	label: string,
