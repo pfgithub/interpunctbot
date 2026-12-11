@@ -438,7 +438,10 @@ function refine<T, U>(
 	opts: {
 		parse: (value: T) => U | undefined;
 		error: string;
-		/** the text error's docs page (default: the inner kind's not-found page) */
+		/**
+		 * the docs page of every text error, the inner argument's included (default: the
+		 * inner kind's not-found page for this error, the inner argument's own pages)
+		 */
 		page?: string;
 	},
 ): Arg<U> {
@@ -455,7 +458,7 @@ function refine<T, U>(
 		},
 		fromText(text, scope) {
 			const r = inner.fromText(text, scope);
-			if (r instanceof ArgError) return r;
+			if (r instanceof ArgError) return opts.page ? invalid : r;
 			const v = parse(r.value);
 			return v instanceof ArgError ? v : { value: v, rest: r.rest };
 		},

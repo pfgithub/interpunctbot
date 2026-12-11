@@ -258,6 +258,7 @@ describe("text arguments", () => {
 			page: "/arg/number/not-found",
 		});
 		expect(page(text(withPage, "abc"))).toBe("/arg/number/not-found");
+		expect(page(text(withPage, ""))).toBe("/arg/number/not-found");
 	});
 });
 
