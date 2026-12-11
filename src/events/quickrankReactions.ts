@@ -52,6 +52,20 @@ async function rankingMessageReactionAdd(
 		return false;
 	}
 
+	if (msg.partial) msg = await msg.fetch();
+
+	// The bot's own message ranks the member of the ticket it's in (the ticket's header);
+	// elsewhere it ranks nobody.
+	let targetId = msg.author.id;
+	if (targetId === client.user!.id) {
+		const ticketMember = await ticketMemberOf(msg, db);
+		if (!ticketMember) {
+			ignoreReactionsOnFrom.delete(irfKey);
+			return false;
+		}
+		targetId = ticketMember;
+	}
+
 	const roleIDs = [hndlr.role];
 	let rank = false;
 
@@ -61,8 +75,6 @@ async function rankingMessageReactionAdd(
 			// timer over.
 		},
 	]);
-
-	if (msg.partial) msg = await msg.fetch();
 
 	const huser = user;
 	const rxnh = handleReactions(msg, async (gotrx, gotuser) => {
@@ -106,49 +118,17 @@ async function rankingMessageReactionAdd(
 		return true;
 	}
 
-	let member = await msg.guild?.members.fetch(msg.author);
+	const member = await guild.members.fetch(targetId).catch(() => undefined);
 	if (!member) {
 		await channel.send({
 			content:
 				reactor.toString() +
-				", Member " +
-				msg.author.toString() +
-				" not found. Are they still on the server?",
+				", Member <@" +
+				targetId +
+				"> not found. Are they still on the server?",
 			allowedMentions: pingUsers(reactor.id),
 		});
 		return true;
-	}
-	if (member.id === client.user!.id) {
-		// oop
-		// check if in ticket
-		const ticket_info = await db.getTicket();
-
-		if (
-			(reaction.message.channel as Discord.TextChannel).parentId ===
-			ticket_info.main.category
-		) {
-			const topic = (reaction.message.channel as Discord.TextChannel)
-				.topic;
-
-			if (topic) {
-				const ticket_user = /\d+/.exec(topic);
-				if (ticket_user) {
-					member = await msg.guild?.members.fetch(ticket_user[0]);
-
-					if (!member) {
-						await channel.send({
-							content:
-								reactor.toString() +
-								", Member " +
-								msg.author.toString() +
-								" not found. Are they still on the server?",
-							allowedMentions: pingUsers(reactor.id),
-						});
-						return true;
-					}
-				}
-			}
-		}
 	}
 
 	const rolesToGive: Discord.Role[] = [];
@@ -214,6 +194,18 @@ async function rankingMessageReactionAdd(
 
 	// if(msg.reactions.has("546938940389589002") && msg.reactions.get(546938940389589002).users.contains(user)) // incase they uncheck
 	return true;
+}
+
+/** The member whose ticket the message is in: the first number in the ticket's topic. */
+async function ticketMemberOf(
+	msg: Discord.Message,
+	db: Database,
+): Promise<string | undefined> {
+	const ticket = await db.getTicket();
+	const channel = msg.channel as Discord.TextChannel;
+	if (channel.parentId !== ticket.main.category || !channel.topic)
+		return undefined;
+	return /\d+/.exec(channel.topic)?.[0];
 }
 
 export { rankingMessageReactionAdd };

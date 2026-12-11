@@ -532,11 +532,11 @@ describe("quickrank / rank", () => {
 					{
 					  "\`two": {
 					    "name": "\`two",
-					    "role": "1580870370561491256",
+					    "role": "1580870989888225592",
 					  },
 					  "ten": {
 					    "name": "ten",
-					    "role": "1580870370561491257",
+					    "role": "1580870989888225593",
 					  },
 					}
 				`);
@@ -1148,7 +1148,7 @@ describe("quickrank / rank", () => {
 			expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
 		});
 
-		it("KNOWN BUG: on the bot's message outside a ticket, the bot ranks itself", async () => {
+		it("the bot's own message outside a ticket is ignored", async () => {
 			const s = setup();
 			deliver(s);
 			const emoji = await withEmoji(s);
@@ -1157,44 +1157,32 @@ describe("quickrank / rank", () => {
 				t.discord.botUser,
 				"hello",
 			);
+			const start = t.discord.mark();
+			t.discord.userReacts(own, s.owner, emoji);
+			t.discord.userSends(s.channel, s.member, "ip!test");
+			await t.discord.waitForBotMessage(s.channel, { after: start });
+			await new Promise((r) => setTimeout(r, 300));
 			expect(
-				await rankByReaction(s, own, s.owner, emoji),
-			).toMatchInlineSnapshot(
-				`"<@<user:bot>>, You were given the role <@&<role:SUB-10>> by <@<user:owner>> | pings {"roles":[],"users":["<user:owner>","<user:bot>"],"replied_user":false}"`,
-			);
-			expect(rolesOf(s.guild, t.discord.botUser)).toMatchInlineSnapshot(`
-				[
-				  "SUB-10",
-				  "inter·punct",
-				]
-			`);
+				t.discord
+					.callsSince(start, (c) => c.method !== "GET")
+					.map((c) => c.route),
+			).toEqual(["POST /channels/:channel_id/messages"]);
+			expect(rolesOf(s.guild, t.discord.botUser)).toEqual([
+				"inter·punct",
+			]);
 		});
 
-		it("KNOWN BUG: the author left the server: the ranker is told nothing", async () => {
+		it("the author left the server: the ranker is told", async () => {
 			const s = setup();
 			deliver(s);
 			const emoji = await withEmoji(s);
 			const target = t.discord.userSends(s.channel, s.member, "my run");
 			t.discord.memberLeaves(s.guild, s.member);
-			const start = t.discord.mark();
-			t.discord.userReacts(target, s.owner, emoji);
-			await t.discord.waitForCall(
-				(c) =>
-					c.route === PUT_MY_REACTION &&
-					c.params.message_id === target.id,
-				{ after: start },
-			);
-			t.discord.userReacts(target, s.owner, "✅");
-			await new Promise((r) => setTimeout(r, 500));
 			expect(
-				t.discord
-					.callsSince(start, (c) => c.method !== "GET")
-					.map((c) => c.method + " " + c.route),
-			).toMatchInlineSnapshot(`
-				[
-				  "PUT PUT /channels/:channel_id/messages/:message_id/reactions/:emoji/@me",
-				]
-			`);
+				await rankByReaction(s, target, s.owner, emoji),
+			).toMatchInlineSnapshot(
+				`"<@<user:owner>>, Member <@<user:member>> not found. Are they still on the server? | pings {"parse":[],"users":["<user:owner>"],"roles":[]}"`,
+			);
 		});
 
 		it("unicode emojis and emojis that aren't ranks are ignored", async () => {
