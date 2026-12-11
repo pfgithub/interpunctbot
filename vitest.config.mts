@@ -9,7 +9,7 @@ export default defineConfig({
 		testTimeout: 20_000,
 		hookTimeout: 60_000,
 		// npm run coverage: this covers the code the tests import directly; the bot
-		// processes' coverage comes from tests/harness/bot.ts, and
+		// processes' coverage comes from tests/harness/start-bot.ts, and
 		// tools/coverage-report/report.ts merges both
 		coverage: {
 			provider: "v8",

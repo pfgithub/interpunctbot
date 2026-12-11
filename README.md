@@ -58,7 +58,15 @@ npm run format:check                              # prettier (npm run format fix
     cp config/config.example.json config/config.json
     ```
 
-    In `config/config.json`, put your Discord user id in `owners` (owner-only commands such as `ip!restart`) and remove the placeholder entries you don't need. Slash commands are only registered from a development bot when `slashCommandServer` is set. Note that they are then registered globally on that application, so use a separate test application.
+    `config/config.json` (read by `src/config.ts`) works as copied. The keys:
+
+    | key                                 | what                                                                                                                                                                |
+    | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+    | `owners`                            | Discord user ids allowed to run owner-only commands such as `ip!restart`; put yours here                                                                            |
+    | `testing.users`                     | bot user ids whose messages the bot answers anyway (it ignores bots otherwise)                                                                                      |
+    | `slashCommandServer`                | optional; a development bot registers slash commands only when this is set (to any server id), and then registers them globally, so use a separate test application |
+    | `errorReporting.server`, `.channel` | optional; the server and channel the bot posts error reports to                                                                                                     |
+    | `listings`                          | optional; `{"top.gg": "token", "discord.bots.gg": "token"}` to publish server counts to bot lists (production reads them from systemd credentials instead)          |
 
 3. **Build and create the database.**
 

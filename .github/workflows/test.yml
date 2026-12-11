@@ -27,9 +27,9 @@ jobs:
               run: npm ci
             - name: Test
               run: npm test
-            - name: Type-check (bot + tests + tools)
+            - name: Type-check (bot, tests, tools, demo)
               run: npm run typecheck
-            - name: Lint (bot + tests + tools)
+            - name: Lint (bot, tests, tools, demo)
               run: npm run lint:eslint
             - name: Formatting (prettier)
               run: npm run format:check
@@ -37,8 +37,8 @@ jobs:
               run: npm audit --audit-level=high
             - name: Unused files and dependencies (knip)
               run: npm run knip
-            # export analysis can't see through the `require() as typeof import()`
-            # lazy loads in src/fancy, so it reports false positives: advisory
+            # lists every export nothing imports, including the parts of the framework's
+            # API (src/bot/framework/index.ts) no feature uses yet: advisory
             - name: Unused exports (knip, advisory)
               run: npx knip --include exports,types
               continue-on-error: true
