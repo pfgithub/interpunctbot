@@ -42,7 +42,7 @@ export async function onRankReaction(
 	const key = `${guildId}|${reaction.message_id}|${reaction.user_id}`;
 	if (waiting.has(key)) return false;
 	// taken before the first await: a second rank emoji added at once must not start a
-	// second ranking (two PATCHes of the member's roles, the second without the first's)
+	// second ranking (both would give roles and announce them)
 	waiting.add(key);
 	let collecting = false;
 	try {

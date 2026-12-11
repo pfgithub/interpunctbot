@@ -8,7 +8,7 @@ import {
 	type FakeUser,
 } from "../harness/fake-discord";
 
-const PATCH_MEMBER = "PATCH /guilds/:guild_id/members/:user_id";
+const PUT_ROLE = "PUT /guilds/:guild_id/members/:user_id/roles/:role_id";
 const PUT_MY_REACTION =
 	"PUT /channels/:channel_id/messages/:message_id/reactions/:emoji/@me";
 
@@ -88,21 +88,18 @@ describe("quickrank / rank", () => {
 		).toMatchInlineSnapshot(
 			`"<@<user:owner>>,  <@<user:member>>, You were given the role <@&<role:SUB-10>> by <@<user:owner>>"`,
 		);
-		const patch = t.discord.callsSince(
-			start,
-			(c) => c.route === PATCH_MEMBER,
-		);
-		expect(patch).toHaveLength(1);
-		expect(patch[0].params.user_id).toBe(s.member.id);
+		const put = t.discord.callsSince(start, (c) => c.route === PUT_ROLE);
+		expect(put).toHaveLength(1);
+		expect(put[0].params.user_id).toBe(s.member.id);
 		expect(
 			t.discord.redact(
 				JSON.stringify({
-					body: patch[0].body,
-					reason: patch[0].auditLogReason,
+					role: put[0].params.role_id,
+					reason: put[0].auditLogReason,
 				}),
 			),
 		).toMatchInlineSnapshot(
-			`"{"body":{"roles":["<role:SUB-10>"]},"reason":"Given by <@<user:owner>> (owner)"}"`,
+			`"{"role":"<role:SUB-10>","reason":"Given by <@<user:owner>> (owner)"}"`,
 		);
 		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
 	});
@@ -193,7 +190,7 @@ describe("quickrank / rank", () => {
 				> More Info: <https://interpunct.info/errors/perm/manage-roles>"
 			`);
 		expect(
-			t.discord.callsSince(start, (c) => c.route === PATCH_MEMBER),
+			t.discord.callsSince(start, (c) => c.route === PUT_ROLE),
 		).toEqual([]);
 	});
 
@@ -424,19 +421,16 @@ describe("quickrank / rank", () => {
 		expect(t.discord.redact(announce.body.content)).toMatchInlineSnapshot(
 			`"<@<user:member>>, You were given the role <@&<role:SUB-10>> by <@<user:owner>>"`,
 		);
-		const patch = t.discord.callsSince(
-			start,
-			(c) => c.route === PATCH_MEMBER,
-		);
+		const put = t.discord.callsSince(start, (c) => c.route === PUT_ROLE);
 		expect(
 			t.discord.redact(
 				JSON.stringify({
-					body: patch[0].body,
-					reason: patch[0].auditLogReason,
+					role: put[0].params.role_id,
+					reason: put[0].auditLogReason,
 				}),
 			),
 		).toMatchInlineSnapshot(
-			`"{"body":{"roles":["<role:SUB-10>"]},"reason":"Given by <@<user:owner>> (owner)"}"`,
+			`"{"role":"<role:SUB-10>","reason":"Given by <@<user:owner>> (owner)"}"`,
 		);
 		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
 	});
@@ -903,7 +897,7 @@ describe("quickrank / rank", () => {
 					> More Info: <https://interpunct.info/errors/quickrank/invalid-member>"
 				`);
 			expect(
-				t.discord.callsSince(start, (c) => c.route === PATCH_MEMBER),
+				t.discord.callsSince(start, (c) => c.route === PUT_ROLE),
 			).toEqual([]);
 		});
 
@@ -1295,7 +1289,7 @@ describe("quickrank / rank", () => {
 				`"<@<user:owner>>, Member <@<user:stranger>> not found. Are they still on the server?"`,
 			);
 			expect(
-				t.discord.callsSince(start, (c) => c.route === PATCH_MEMBER),
+				t.discord.callsSince(start, (c) => c.route === PUT_ROLE),
 			).toEqual([]);
 		});
 
@@ -1360,7 +1354,7 @@ describe("quickrank / rank", () => {
 			});
 			await new Promise((r) => setTimeout(r, 500));
 			expect(
-				t.discord.callsSince(start, (c) => c.route === PATCH_MEMBER),
+				t.discord.callsSince(start, (c) => c.route === PUT_ROLE),
 			).toHaveLength(1);
 			expect(
 				t.discord.callsSince(

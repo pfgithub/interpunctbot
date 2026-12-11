@@ -228,14 +228,6 @@ const runtime: Runtime = {
 				throw e;
 			}
 		},
-		async setMemberRoles(guildId, userId, roles, reason) {
-			await core.api.guilds.editMember(
-				guildId,
-				userId,
-				{ roles: [...roles] },
-				{ reason },
-			);
-		},
 		async user(userId) {
 			try {
 				return userOf(await core.api.users.get(userId));

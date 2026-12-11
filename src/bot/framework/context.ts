@@ -198,16 +198,6 @@ export interface DiscordFacade {
 	dm(userId: string, view: View): Promise<{ id: string }>;
 	/** undefined if the user isn't a member of the guild */
 	member(guildId: string, userId: string): Promise<GuildMember | undefined>;
-	/**
-	 * Sets a member's roles to exactly `roles` (not @everyone): the roles they have plus
-	 * new ones gives those. `reason` goes to the server's audit log.
-	 */
-	setMemberRoles(
-		guildId: string,
-		userId: string,
-		roles: readonly string[],
-		reason: string,
-	): Promise<void>;
 	/** undefined if Discord has no such user */
 	user(userId: string): Promise<DiscordUser | undefined>;
 	/**
