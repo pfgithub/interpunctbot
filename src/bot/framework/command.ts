@@ -82,6 +82,8 @@ export function command<A extends Args>(def: CommandDef<A>): Command {
 	)
 		throw new Error(`${def.name}: its arguments need requires.guild`);
 	argList.forEach(([name, a], i) => {
+		if (a.kind === "attachment" && def.text !== false)
+			throw new Error(`${def.name}: ${name} (attachment) is slash only`);
 		// text takes arguments in order and `words` takes the rest; slash names each one
 		if (
 			a.kind === "words" &&

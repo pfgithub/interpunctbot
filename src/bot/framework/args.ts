@@ -4,7 +4,7 @@
 // caches). Text errors name an /arg/… docs page, as today.
 
 import * as d from "discord-api-types/v10";
-import type { Ctx, GuildLookup } from "./context";
+import type { Attachment, Ctx, GuildLookup } from "./context";
 import { durationFromSlash, durationFromText } from "./duration";
 import { escapeLikeOldRouter } from "./message";
 import { roleDisplay } from "./requires";
@@ -311,6 +311,38 @@ function duration(opts: {
 	};
 }
 
+/**
+ * An uploaded file: slash only (a text command reads its message's attachments from
+ * `ctx.textMessage`), so its command needs `text: false`.
+ */
+function attachment(opts: { description: string }): Arg<Attachment> {
+	return {
+		kind: "attachment",
+		description: opts.description,
+		inGuild: false,
+		option: () => ({
+			type: d.ApplicationCommandOptionType.Attachment,
+			description: opts.description,
+			required: true,
+		}),
+		fromSlash(value, resolved) {
+			const id = value?.value;
+			const a =
+				typeof id === "string"
+					? resolved?.attachments?.[id]
+					: undefined;
+			if (!a) return notFound("attachment");
+			return {
+				url: a.url,
+				filename: a.filename,
+				contentType: a.content_type,
+				description: a.description,
+			};
+		},
+		fromText: () => notFound("attachment"),
+	};
+}
+
 /** The argument may be left out: `undefined` then. */
 function optional<T>(inner: Arg<T>): Arg<T | undefined> {
 	return {
@@ -360,6 +392,7 @@ export const arg = {
 	words,
 	number,
 	duration,
+	attachment,
 	optional,
 	refine,
 };

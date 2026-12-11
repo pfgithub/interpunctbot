@@ -69,6 +69,8 @@ export type Attachment = {
 	readonly url: string;
 	readonly filename: string;
 	readonly contentType: string | undefined;
+	/** its alt text */
+	readonly description?: string;
 };
 
 /** A text command's own message, for what a command reads beyond its arguments. */
