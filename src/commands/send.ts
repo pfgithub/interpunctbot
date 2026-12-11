@@ -20,9 +20,10 @@ nr.globalCommand(
 	},
 	nr.passthroughArgs,
 	async ([cmd], info) => {
+		// mentions of channels in other servers don't count
 		const channelsToSendTo = [
 			...info.raw_message!.mentions.channels.values(),
-		];
+		].filter((c) => "guildId" in c && c.guildId === info.guild?.id);
 
 		if (channelsToSendTo.length === 0) {
 			return await info.error(

@@ -956,7 +956,7 @@ describe("channel management", () => {
 			`);
 		});
 
-		it("KNOWN BUG: sends to a channel of another server", async () => {
+		it("only to channels of this server", async () => {
 			const s = setup();
 			const elsewhere = t.discord.createGuild({ name: "elsewhere" });
 			const theirs = elsewhere.addChannel("theirs");
@@ -965,7 +965,12 @@ describe("channel management", () => {
 			expect(await run(s.general, s.owner, `ip!send <#${theirs.id}> hi`))
 				.toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:success:<id>> Your message was sent to <#<channel:theirs>>.",
+				  "<@<user:owner>>, <:error:<id>> **No channels were tagged!**
+				To send a message to multiple channels, tag every channel you want to send the message to, like this:
+				\`\`\`
+				ip!send This is my great message! #rules #general
+				\`\`\`
+				> More Info: <https://interpunct.info/sending-messages-to-multiple-channels>",
 				]
 			`);
 			expect(
@@ -975,7 +980,7 @@ describe("channel management", () => {
 						c.route === POST_MSG &&
 						c.params.channel_id === theirs.id,
 				),
-			).toHaveLength(1);
+			).toHaveLength(0);
 		});
 	});
 
