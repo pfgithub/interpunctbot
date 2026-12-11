@@ -79,11 +79,11 @@ Status: `todo`, `running` (session), `review`, `merged`, `blocked`.
 
 Dependabot opens one PR per major npm update; these are the majors it found on 2026-12-11 that need real work, each a task:
 
-| id  | task                                                                                                                           | status                                                                 |
-| --- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
-| U1  | `@discordjs/ws` 1 → 2 and `undici` 6 → 8 (the edge and transport); after M1 merges                                             | in review (`session_01UbiTY2xmTB5hZuykKnJxvm`; worker done at 02e7dd3) |
-| U2  | TypeScript 5.9 → 7 and vitest/`@vitest/coverage-v8` 4 → 5; in Stage D, when few sessions run                                   | todo                                                                   |
-| U3  | `actions/upload-pages-artifact` 3 → 5 and `actions/deploy-pages` 4 → 5, with a manual Pages run (only a deploy exercises them) | done (upload with include-hidden-files; CI exercises the upload step)  |
+| id  | task                                                                                                                           | status                                                                |
+| --- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| U1  | `@discordjs/ws` 1 → 2 and `undici` 6 → 8 (the edge and transport); after M1 merges                                             | merged (review BETTER)                                                |
+| U2  | TypeScript 5.9 → 7 and vitest/`@vitest/coverage-v8` 4 → 5; in Stage D, when few sessions run                                   | todo                                                                  |
+| U3  | `actions/upload-pages-artifact` 3 → 5 and `actions/deploy-pages` 4 → 5, with a manual Pages run (only a deploy exercises them) | done (upload with include-hidden-files; CI exercises the upload step) |
 
 ### Stage B (after A2)
 
@@ -140,6 +140,7 @@ Every port: whole top-level commands/prefixes; its known bugs (list below); docs
 - Not in C0's ownership table: `fancy/user/commands/play/rock_paper_scissors.ts`, `fancy/user/persistent/rock_paper_scissors.ts`, `fun/goi.json` → B2.3. `fun/scp.md` is unreferenced → D1 deletes it (C0 review).
 - Registration pin test doesn't pin the game registry: add `Object.keys(games)` to `dump-registration.cjs` (C0 review). Owner: B2.3.
 - `src/autodeletePause.ts`: on the pausing denial the count is forgotten before `setAutodeletePaused` lands, so a message in that window still queues a 403 delete (F1). Owner: G1.
+- monitoring.test selector check misses typos inside regex alternations (`a|b`) and skips `or vector(0)` expressions entirely (U1 review). Owner: any later monitoring touch (low priority).
 - `src/stats.ts` `configured()` reads every `guilds` row every 15 min (~300 ms, ~70 MB heap at 300k rows): filter default rows in SQL (M1 review). Owner: G7 (settings).
 - `tests/scenarios/monitoring.test.ts` checks metric names only: also check dashboard label selectors against the fixture, so a label typo fails CI and not just the VM test (M1 review). Owner: U1.
 - Edge relay: the onRender collector and its intervals aren't removed on close; a callback refused later counts as `unanswered` (M1 review nits). Owner: U1.
