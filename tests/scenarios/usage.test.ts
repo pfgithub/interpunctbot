@@ -143,6 +143,26 @@ describe("usage counters", () => {
 		});
 	});
 
+	it("text commands in DMs: kind dm, no guild, no Message Content use", async () => {
+		const s = setup();
+		const dm = t.discord.dmChannelFor(s.member);
+		const before = await settled();
+		expect(await run(dm, s.member, "ping")).toMatch(/Pong|misses/);
+		expect(await run(dm, s.member, "ip!ping")).toMatch(/Pong|misses/);
+		expect(await run(dm, s.member, "notacommandatall")).toContain(
+			"not found",
+		);
+
+		await expectGrowth(before, {
+			"kind dm": { count: 3, guilds: 0 },
+			"command dm|ping": { count: 2, guilds: 0 },
+			"result dm|ping|ok": { count: 2, guilds: 0 },
+			"command dm|unknown": { count: 1, guilds: 0 },
+			"result dm|unknown|ok": { count: 1, guilds: 0 },
+			"message_content text_command": { count: 0, guilds: 0 },
+		});
+	});
+
 	it("results: denied (permissions) and unknown commands", async () => {
 		const s = setup();
 		const before = await settled();

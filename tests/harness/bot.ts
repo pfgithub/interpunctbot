@@ -118,6 +118,8 @@ async function migrate(dbPath: string): Promise<void> {
 
 export type BotOptions = {
 	owners?: string[];
+	/** Bot users the bot answers anyway (config `testing.users`). */
+	testingUsers?: string[];
 	/** Divide the bot's timers of 1 s or more by this (see fast-timers.cjs). */
 	timerScale?: number;
 	/** Run the bot from this cwd instead of the repo root (production runs it from elsewhere). */
@@ -175,7 +177,7 @@ export async function startBot(
 			// non-production builds only sync slash commands when this is set
 			slashCommandServer: "0",
 			listings: {},
-			testing: { users: [] },
+			testing: { users: opts.testingUsers ?? [] },
 		}),
 	);
 	if (opts.credentials) {
