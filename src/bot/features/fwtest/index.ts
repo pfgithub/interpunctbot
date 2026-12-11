@@ -68,14 +68,14 @@ const counter = element<CounterState, CounterMsg>({
 	encode(msg) {
 		if (msg.t === "name") return ["m"]; // the modal's field is appended
 		if (msg.t === "step") return ["s", String(msg.value)];
-		return [msg.t[0]];
+		return [msg.t[0]!]; // every tag is a non-empty string
 	},
 	decode([tag, value]) {
 		if (tag === "a") return { t: "add" };
 		if (tag === "p") return { t: "peek" };
 		if (tag === "r") return { t: "rename" };
 		if (tag === "m" && value !== undefined) return { t: "name", value };
-		if (tag === "s" && STEPS.includes(value))
+		if (tag === "s" && value !== undefined && STEPS.includes(value))
 			return { t: "step", value: +value };
 		if (tag === "n") return { t: "none" };
 		return undefined;

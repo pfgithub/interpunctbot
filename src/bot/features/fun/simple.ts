@@ -336,7 +336,7 @@ function initMapping(fromstr: string, tostr: string): (str: string) => string {
 
 	const res: { [key: string]: string } = {};
 	from.forEach((q, i) => {
-		res[q] = to[i];
+		res[q] = to[i]!; // from and to have the same length, checked above
 	});
 
 	// eslint-disable-next-line local/no-proto-key-lookup -- single characters can't name an Object.prototype member

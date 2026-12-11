@@ -62,15 +62,17 @@ Big boards can be too long for one message and fail.`,
 			}
 			const sizeMatch = /^([0-9]+)x([0-9]+)$/.exec(word);
 			if (sizeMatch) {
-				width = Math.min(+sizeMatch[1], 25);
-				height = Math.min(+sizeMatch[2], 25);
+				// the pattern has two groups
+				width = Math.min(+sizeMatch[1]!, 25);
+				height = Math.min(+sizeMatch[2]!, 25);
 				return false;
 			}
 			const percentMatch = /^([0-9]+)%$/.exec(word);
 			if (percentMatch) {
 				difficulty = "custom";
 				customvalue =
-					Math.min(Math.max(+percentMatch[1], 0), 100) / 100;
+					// the pattern has one group
+					Math.min(Math.max(+percentMatch[1]!, 0), 100) / 100;
 				return false;
 			}
 			return true;
@@ -209,7 +211,7 @@ const badMinesweeperGenerator = ({
 	group: boolean;
 }): { boardStr: string; mineCount: number } => {
 	// eslint-disable-next-line local/no-proto-key-lookup -- mode was checked against modesl
-	const v = modes[mode];
+	const v = modes[mode]!;
 	let mineCount = 0;
 	const vals = v;
 	const w = width;
@@ -217,20 +219,21 @@ const badMinesweeperGenerator = ({
 	const b = dv[difficulty] === -1 ? customvalue : dv[difficulty];
 	const arr: number[][] = [];
 	const revealed: boolean[][] = [];
+	// the indexes below are inside the board (y < h, x < w), which these loops fill
 	for (let y = 0; y < h; y++) {
 		arr[y] = [];
 		revealed[y] = [];
 		for (let x = 0; x < w; x++) {
-			arr[y][x] = Math.random() > b ? 0 : 9;
-			revealed[y][x] = false;
+			arr[y]![x] = Math.random() > b ? 0 : 9;
+			revealed[y]![x] = false;
 		}
 	}
 	// no mine in the top-left corner (the squares of it the board has)
 	for (let y = 0; y < Math.min(h, 2); y++)
-		for (let x = 0; x < Math.min(w, 2); x++) arr[y][x] = 0;
+		for (let x = 0; x < Math.min(w, 2); x++) arr[y]![x] = 0;
 	for (let y = 0; y < h; y++) {
 		for (let x = 0; x < w; x++) {
-			const vta = arr[y][x] >= 9 ? 1 : 0;
+			const vta = arr[y]![x]! >= 9 ? 1 : 0;
 			if (vta) mineCount++;
 			for (let t = Math.max(y - 1, 0); t <= Math.min(y + 1, h - 1); t++) {
 				for (
@@ -238,7 +241,7 @@ const badMinesweeperGenerator = ({
 					s <= Math.min(x + 1, w - 1);
 					s++
 				) {
-					arr[t][s] += vta;
+					arr[t]![s]! += vta;
 				}
 			}
 		}
@@ -250,9 +253,9 @@ const badMinesweeperGenerator = ({
 			let [y, x] = floodfillNext.shift()!;
 			y = Math.max(Math.min(y, h - 1), 0);
 			x = Math.max(Math.min(x, w - 1), 0);
-			if (!revealed[y][x]) {
-				revealed[y][x] = true;
-				if (arr[y][x] === 0) {
+			if (!revealed[y]![x]) {
+				revealed[y]![x] = true;
+				if (arr[y]![x] === 0) {
 					floodfillNext.push([y + 1, x - 1]);
 					floodfillNext.push([y + 1, x]);
 					floodfillNext.push([y + 1, x + 1]);
@@ -269,15 +272,16 @@ const badMinesweeperGenerator = ({
 		.map((el, y) =>
 			el
 				.map((e, x) => {
-					const hide = revealed[y][x] ? "" : "||";
+					const hide = revealed[y]![x] ? "" : "||";
 					const glimit = e === 0 ? 1 : 0;
+					// x + 1 and x - 1 are inside the row when the bound check passes
 					const groupNext =
-						arr[y][x + 1] < glimit ? (x < w - 1 ? "" : "||") : "||";
-					const groupPrev =
-						arr[y][x - 1] < glimit ? (x > 0 ? "" : "||") : "||";
+						x < w - 1 && el[x + 1]! < glimit ? "" : "||";
+					const groupPrev = x > 0 && el[x - 1]! < glimit ? "" : "||";
 					return (
 						(group ? groupPrev && hide : hide) +
-						vals[Math.min(e, 9)] +
+						// e is at least 0, and capped at 9, the last of the ten
+						vals[Math.min(e, 9)]! +
 						(group ? groupNext && hide : hide) +
 						(flag ? "||;||" : "")
 					);
