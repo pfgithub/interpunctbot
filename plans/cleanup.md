@@ -87,15 +87,26 @@ Dependabot opens one PR per major npm update; these are the majors it found on 2
 
 ### Stage B (after A2)
 
-| id  | task                                                                                                                                                                                                                                                                                                                                      | status                                      |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| B1  | Build the framework from `plans/framework.md` under `src/bot/framework/`, next to the old two                                                                                                                                                                                                                                             | review (`session_01UbiTY3ZCQ3vTXd4D85cpQG`) |
-| B2  | Proving ports, each a whole group (owner decision 2026-12-11: no partial ports; a slash command group or custom_id prefix moves in one task): rock-paper-scissors, all of `/autodelete`, all button games (`GAME`), ticket creation; each with a test that a button still works after a bot restart. Exact groups in `plans/framework.md` | todo                                        |
-| B3  | Dispatcher: `messageCreate`, reactions and collectors on the `@discordjs/core` adapter                                                                                                                                                                                                                                                    | todo                                        |
+Port plan details: `plans/framework.md` §3 (whole top-level commands/prefixes per task).
 
-### Stage C (after B; groups come from A2)
+| id   | task                                                                                                                                                                                                                        | status                               |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| B1   | Build the framework under `src/bot/framework/`                                                                                                                                                                              | merged (review: better, after fixes) |
+| B2.1 | All of `/autodelete` (slash; `text: false`, the text forms go to G1), with its known bugs (3, 16, 17, 20, 21)                                                                                                               | todo                                 |
+| B3   | Dispatcher: `messageCreate`, reactions, transient collectors on the `@discordjs/core` adapter. After C0                                                                                                                     | todo                                 |
+| B2.2 | Ticket creation (`CREATETICKET`). After C0                                                                                                                                                                                  | todo                                 |
+| B2.3 | All of `/play` and the game prefixes (`GAME`, `NONE`, `boo_btn`, `TESTSAFEMODE`, `fancylib`): every button game, RPS, trivia, randomword, goi; games → `elements`; calculator player check; **finish battleship**. After B3 | todo                                 |
 
-C0 (the mechanical split of shared files, `plans/framework.md` 3.2) runs after A3 and A4 merge. Then groups G1–G11 in three waves (`plans/framework.md` 3.3). Owner questions are in `plans/framework.md` section 4.
+### Stage C
+
+| id                      | task                                                                                           | status |
+| ----------------------- | ---------------------------------------------------------------------------------------------- | ------ |
+| C0                      | Mechanical split of the shared files (pure moves), `plans/framework.md` §3.2. After A3, A4, B1 | todo   |
+| Wave 1 (after C0, B2.1) | G7, G8, G11                                                                                    | todo   |
+| Wave 2 (after B2.2, B3) | G1, G4, G5, G9, G10                                                                            | todo   |
+| Wave 3 (after B2.3)     | G3, G6                                                                                         | todo   |
+
+Every port: whole top-level commands/prefixes; its known bugs (list below); docs entries from `plans/docs-content.md` per `plans/docs-style.md`; independent review (better/same/worse).
 
 ### Stage D
 
