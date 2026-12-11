@@ -193,6 +193,8 @@ function textValue(kind: string): string {
 			return `<@${MEMBER}>`;
 		case "duration":
 			return "1h 30min";
+		case "tagged": // autodelete add's kind of rule
+			return `channel <#${OTHER}>`;
 		default:
 			return "1";
 	}

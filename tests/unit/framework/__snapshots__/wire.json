@@ -1088,6 +1088,169 @@
 			}
 		}
 	},
+	"ip!autodelete add 1h 30min channel <#21>",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/autodelete/add (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/autodelete/add>\n> Error Details: <https://interpunct.info/arg/channel/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autodelete add (alerting)",
+	{
+		"react": [
+			"20",
+			"50",
+			"❌"
+		]
+	},
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/autodelete/add (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/autodelete/add>\n> Error Details: <https://interpunct.info/arg/channel/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autodelete add (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/autodelete/add (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/autodelete/add>\n> Error Details: <https://interpunct.info/arg/duration/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autodelete add (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Channels` to use this command",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autodelete remove 1",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Autodelete rule not found? {Command|autodelete list} (text, ip!)",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autodelete remove (alerting)",
+	{
+		"react": [
+			"20",
+			"50",
+			"❌"
+		]
+	},
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Autodelete rule not found? {Command|autodelete list} (text, ip!)",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autodelete remove (no args)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/autodelete/remove (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/autodelete/remove>\n> Error Details: <https://interpunct.info/arg/number/not-found>",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autodelete remove (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Channels` to use this command",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autodelete list ",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>,  Autodelete Rules:\n`ip!autodelete remove 2` - Remove messages starting with 1 after 1 hour, 30 minutes",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autodelete list (alerting)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>,  Autodelete Rules:\n`ip!autodelete remove 2` - Remove messages starting with 1 after 1 hour, 30 minutes",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autodelete list (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Channels` to use this command",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
 	"ip!fwtest echo 1",
 	{
 		"send": "20",

@@ -224,35 +224,35 @@ describe("autodelete (text)", () => {
 				> Error Details: <https://interpunct.info/arg/enum/not-found>"
 			`);
 			expect(await add("1s channel")).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete add <duration eg. 10h 5min> channel <#the-channel>\`
+				"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete add <duration eg. 10h 5min> <prefix|user|channel|role>\`
 				This command requires a channel. Mention a channel by typing # and selecting a channel, or use the channel ID.
 
 				More info\\: - Channel Arg: \`ip!help /arg/channel\` — Using Channels in Commands
-				> Command Help: <https://interpunct.info/help/autodelete/add/channel>
+				> Command Help: <https://interpunct.info/help/autodelete/add>
 				> Error Details: <https://interpunct.info/arg/channel/not-found>"
 			`);
 			expect(await add("1s textonly nowhere")).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete add <duration eg. 10h 5min> channel <#the-channel>\`
+				"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete add <duration eg. 10h 5min> <prefix|user|channel|role>\`
 				This command requires a channel. Mention a channel by typing # and selecting a channel, or use the channel ID.
 
 				More info\\: - Channel Arg: \`ip!help /arg/channel\` — Using Channels in Commands
-				> Command Help: <https://interpunct.info/help/autodelete/add/channel>
+				> Command Help: <https://interpunct.info/help/autodelete/add>
 				> Error Details: <https://interpunct.info/arg/channel/not-found>"
 			`);
 			expect(await add("1s user")).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete add <duration eg. 10h 5min> user <@the-user>\`
+				"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete add <duration eg. 10h 5min> <prefix|user|channel|role>\`
 				This command requires a user. Mention a user by typing @ and selecting the user, or use the user\\'s ID.
 
 				More info\\: - User Arg: \`ip!help /arg/user\` — Using Users in Commands
-				> Command Help: <https://interpunct.info/help/autodelete/add/user>
+				> Command Help: <https://interpunct.info/help/autodelete/add>
 				> Error Details: <https://interpunct.info/arg/user/not-found>"
 			`);
 			expect(await add("1s role nobody here")).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete add <duration eg. 10h 5min> role <@​the role>\`
+				"<@<user:owner>>, <:error:<id>> Usage: \`ip!autodelete add <duration eg. 10h 5min> <prefix|user|channel|role>\`
 				This command requires a role. Give a role by @mentioning it or by giving the role ID.
 
 				More info\\: - Role Arg: \`ip!help /arg/role\` — Using Roles in Commands
-				> Command Help: <https://interpunct.info/help/autodelete/add/role>
+				> Command Help: <https://interpunct.info/help/autodelete/add>
 				> Error Details: <https://interpunct.info/arg/role/not-found>"
 			`);
 			expect(await add("1s prefix")).toMatchInlineSnapshot(
@@ -261,7 +261,7 @@ describe("autodelete (text)", () => {
 			expect(await storedRules(s.guild.id)).toEqual([]);
 		});
 
-		it("KNOWN BUG: a number after the duration is dropped (known bug 20)", async () => {
+		it("a number after the duration is not dropped (known bug 20)", async () => {
 			const s = setup();
 			expect(
 				await say(
@@ -269,15 +269,16 @@ describe("autodelete (text)", () => {
 					s.owner,
 					`ip!autodelete add 2 days 3 channel <#${s.auto.id}>`,
 				),
-			).toContain("automatically deleted after 2 days.");
-			expect(await storedRules(s.guild.id)).toEqual([
-				{
-					type: "channel",
-					channel: s.auto.id,
-					duration: 2 * 86400000,
-					id: 1,
-				},
-			]);
+			).toMatchInlineSnapshot(`
+				"<@<user:owner>>, <:error:<id>> Expected prefix | user | channel | role | textonly, got 3
+				Usage: \`ip!autodelete add <duration eg. 10h 5min> <prefix|user|channel|role>\`
+				This command requires you to select between one of a few options.
+
+				More info\\: - Enum Arg: \`ip!help /arg/enum\` — Using Enum in Commands
+				> Command Help: <https://interpunct.info/help/autodelete/add>
+				> Error Details: <https://interpunct.info/arg/enum/not-found>"
+			`);
+			expect(await storedRules(s.guild.id)).toEqual([]);
 		});
 
 		it("the confirmation says ip! whatever the server's prefix", async () => {

@@ -23,8 +23,8 @@ Autodelete needs inter·punct to have the Manage Messages permission in the chan
 
 == **Commands** ==
 - \`ip!autodelete add <duration eg. 10h 5min> <prefix|user|channel|role>\` — create an autodelete rule. autodelete rules will delete messages that match a certain rule, such as those from a specific user or in a specific channel.
-- \`ip!autodelete list\` — list all autodelete rules on this server
-- \`ip!autodelete remove #\` — remove an autodelete rule. use \`ip!autodelete list\` to list.
+- \`ip!autodelete list\` — List this server\\'s autodelete and autopublish rules, with their numbers.
+- \`ip!autodelete remove #\` — Remove an autodelete or autopublish rule by its number.
 
 **Full Help**: <https://interpunct.info/help/autodelete?syntax=text>",
 ]

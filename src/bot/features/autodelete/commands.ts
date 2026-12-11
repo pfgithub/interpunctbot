@@ -1,7 +1,7 @@
-// /autodelete: add, list and remove rules. Slash only: `ip!autodelete …` is a different
-// command (other syntax and permissions) that stays on the old router until it is ported
-// onto these (plans/framework.md, G1). Its help pages are at the paths these would take,
-// so these have none.
+// autodelete: add, list and remove rules. On slash, adding is one subcommand per kind of
+// rule (/autodelete add channel …); on text it is one command that takes the duration first
+// and then the kind (`autodelete add 10s channel #general`). The text and slash forms check
+// different permissions (`text.requires`), as they did before they shared these commands.
 
 import { ChannelType } from "discord-api-types/v10";
 import { pausedNote } from "../../../autodeletePause";
@@ -10,6 +10,7 @@ import { durationFormat } from "../../../durationFormat";
 import {
 	arg,
 	command,
+	escapeLikeOldRouter,
 	fail,
 	raw,
 	reply,
@@ -54,19 +55,31 @@ const inTheServer = addRequires({
 	perms: ["manage_messages"],
 });
 
+/** The text commands: Manage Channels and Manage Server (or the manage-bot role). */
+const textRequires: Requires = {
+	guild: true,
+	runner: ["manage_channels", "manage_bot"],
+};
+
 async function add(
 	ctx: Ctx,
 	rule: AutodeleteRuleNoID & { duration: number },
 ): Promise<Response> {
 	const guildId = ctx.guild!.id; // requires.guild
+	const text = ctx.surface === "text";
 	const added = await addRule(guildId, rule);
 	if ("limit" in added)
 		return fail(
 			raw(
-				`This server has reached its autodelete limit (${added.limit}).\n` +
-					"> To increase this limit, ask on the support server\n" +
-					`> Make sure to include your server id which is \`${guildId}\`\n` +
-					"> https://discord.gg/fYFZCaG25k",
+				text
+					? `This server has reached its autodelete limit (${added.limit}).\n` +
+							"> List autodelete rules with /autodelete list and remove any you aren't using with /autodelete remove\n" +
+							`> If you really need more, ask on the support server and include your server id which is \`${guildId}\`\n` +
+							"> <https://discord.gg/fYFZCaG25k>"
+					: `This server has reached its autodelete limit (${added.limit}).\n` +
+							"> To increase this limit, ask on the support server\n" +
+							`> Make sure to include your server id which is \`${guildId}\`\n` +
+							"> https://discord.gg/fYFZCaG25k",
 			),
 		);
 	return reply(
@@ -74,8 +87,76 @@ async function add(
 			`These types of messages will be automatically deleted after ${durationFormat(rule.duration)}.\n` +
 				`> To remove this rule, \`ip!autodelete remove ${added.id}\``,
 		),
+		{ tone: text ? "success" : undefined },
 	);
 }
+
+const addText = command({
+	name: "autodelete add",
+	slash: false, // one subcommand per kind of rule, below
+	docs: {
+		usage: "autodelete add {Required|{Duration}} {Required|{Enum|prefix|user|channel|role}}",
+		description:
+			"create an autodelete rule. autodelete rules will delete messages that match a certain rule, such as those from a specific user or in a specific channel.",
+		extendedDescription: `{UsageSummary|/help/autodelete/add/prefix}
+{UsageSummary|/help/autodelete/add/user}
+{UsageSummary|/help/autodelete/add/channel}
+{UsageSummary|/help/autodelete/add/role}`,
+		examples: [],
+	},
+	args: {
+		time: arg.duration({
+			description: "How long until the message gets removed",
+		}),
+		rule: arg.tagged({
+			description: "What to delete",
+			kinds: {
+				prefix: arg.words({ description: "The prefix" }),
+				user: arg.user({ description: "The user" }),
+				channel: arg.channel({ description: "The channel" }),
+				role: arg.role({ description: "The role", fuzzy: true }),
+				textonly: arg.channel({ description: "The channel" }),
+			},
+		}),
+	},
+	requires: { ...textRequires, bot: ["manage_messages"] },
+	run(ctx, { time, rule }) {
+		const duration = time;
+		switch (rule.tag) {
+			case "prefix":
+				if (!rule.value) return fail("Expected prefix bad");
+				return add(ctx, {
+					type: "prefix",
+					prefix: rule.value,
+					duration,
+				});
+			case "user":
+				return add(ctx, {
+					type: "user",
+					user: rule.value.id,
+					duration,
+				});
+			case "channel":
+				return add(ctx, {
+					type: "channel",
+					channel: rule.value.id,
+					duration,
+				});
+			case "role":
+				return add(ctx, {
+					type: "role",
+					role: rule.value.id,
+					duration,
+				});
+			case "textonly":
+				return add(ctx, {
+					type: "textonly",
+					channel: rule.value.id,
+					duration,
+				});
+		}
+	},
+});
 
 const addChannel = command({
 	name: "autodelete add channel",
@@ -188,9 +269,20 @@ async function suggestRules(typed: string, ctx: Ctx): Promise<Choice[]> {
 		.map((s) => ({ name: s, value: s }));
 }
 
+/** `ip!` or the server's prefix, for the text replies' command names */
+async function prefixOf(ctx: Ctx): Promise<string> {
+	return await ctx.guild!.settings.getPrefix();
+}
+
 const remove = command({
 	name: "autodelete remove",
-	...slashOnly("Remove an autodelete or autopublish rule by its number."),
+	docs: {
+		usage: "autodelete remove #",
+		// the slash description; the rest of the page comes with the docs
+		description: "Remove an autodelete or autopublish rule by its number.",
+		examples: [],
+	},
+	errorStyle: "fancy", // libfancy's `× Error:` on slash
 	args: {
 		rule: arg.refine(
 			arg.word({
@@ -198,36 +290,73 @@ const remove = command({
 				autocomplete: suggestRules,
 			}),
 			{
+				// the slash suggestions are "1 - #auto after 1 second": the number comes first
 				parse: (w) => {
 					const number = /^[0-9]+/.exec(w)?.[0];
 					return number === undefined ? undefined : Number(number);
 				},
 				error: "no rule specified",
+				page: "/arg/number/not-found",
 			},
 		),
 	},
 	requires: manageBot,
+	text: { requires: textRequires },
 	async run(ctx, { rule }) {
-		return (await removeRule(ctx.guild!.id, rule))
-			? reply(raw("✓ Removed rule"))
-			: fail(raw(`Could not find rule ${rule}?`));
+		const removed = await removeRule(ctx.guild!.id, rule);
+		if (ctx.surface !== "text")
+			return removed
+				? reply(raw("✓ Removed rule"))
+				: fail(raw(`Could not find rule ${rule}?`));
+		if (removed)
+			return reply("Autodelete rule removed", { tone: "success" });
+		return fail(
+			raw(
+				"Autodelete rule not found? " +
+					ctx.docs.toDiscord("{Command|autodelete list}", {
+						slash: false,
+						prefix: await prefixOf(ctx),
+					}),
+			),
+		);
 	},
 });
 
 const list = command({
 	name: "autodelete list",
-	...slashOnly(
-		"List this server's autodelete and autopublish rules, with their numbers.",
-	),
+	docs: {
+		usage: "autodelete list",
+		description:
+			"List this server's autodelete and autopublish rules, with their numbers.",
+		examples: [],
+	},
+	errorStyle: "fancy", // libfancy's `× Error:` on slash
 	args: {},
 	requires: manageBot,
+	text: { requires: textRequires },
 	async run(ctx) {
 		const rules = await listRules(ctx.guild!.id);
+		if (ctx.surface !== "text")
+			return reply(
+				raw(
+					"Autodelete Rules:\n(Remove with /autodelete remove)\n" +
+						rules
+							.map(
+								(r) =>
+									`${r.id} - ${printrule(r)}${pausedNote(r)}`,
+							)
+							.join("\n"),
+				),
+			);
+		const prefix = escapeLikeOldRouter(await prefixOf(ctx));
 		return reply(
 			raw(
-				"Autodelete Rules:\n(Remove with /autodelete remove)\n" +
+				"Autodelete Rules:\n" +
 					rules
-						.map((r) => `${r.id} - ${printrule(r)}${pausedNote(r)}`)
+						.map(
+							(r) =>
+								`\`${prefix}autodelete remove ${r.id}\` - ${printrule(r)}${pausedNote(r)}`,
+						)
 						.join("\n"),
 			),
 		);
@@ -235,6 +364,7 @@ const list = command({
 });
 
 export const commands = [
+	addText,
 	addChannel,
 	addPrefix,
 	addRole,

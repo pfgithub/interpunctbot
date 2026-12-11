@@ -149,10 +149,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
   "commands": [
     "about → about /help/about",
     "accept all → accept all /help/fun/accept-all",
-    "autodelete add → autodelete add /help/autodelete/add",
     "autodelete bypass → autodelete bypass /help/autodelete/bypass",
-    "autodelete list → autodelete list /help/autodelete/list",
-    "autodelete remove → autodelete remove /help/autodelete/remove",
     "autodelete restrict → autodelete restrict /help/autodelete/restrict",
     "award → award /help/fun/award",
     "battleship → battleship /help/fun/battleship",
@@ -1725,6 +1722,14 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     ],
   ],
   "slashForms": [
+    [
+      "autodelete remove",
+      "/autodelete remove",
+    ],
+    [
+      "autodelete list",
+      "/autodelete list",
+    ],
     [
       "set prefix",
       "/set prefix",

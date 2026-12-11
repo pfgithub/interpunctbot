@@ -1,5 +1,5 @@
-// Autodelete: rules that delete matching messages after a while. The slash commands are
-// here; the text commands and the handler that deletes are still the old code's.
+// Autodelete: rules that delete matching messages after a while. The commands are here;
+// the handler that deletes is still the old code's.
 
 import { slashGroup, type Feature } from "../../framework";
 import { commands } from "./commands";
