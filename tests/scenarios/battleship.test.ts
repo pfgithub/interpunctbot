@@ -243,6 +243,29 @@ describe("battleship", () => {
 		);
 	});
 
+	it("KNOWN BUG: after a failed edit of the game's message, its buttons are dead", async () => {
+		const s = setup();
+		const game = await start(s.general, s.alice);
+		await press(game, s.bob, "join");
+		const aliceBoard = await openBoard(s.general, game, s.alice);
+		// alice places a ship while editing the game's message fails (gone for a moment,
+		// as a 5xx Discord gives up on would leave it)
+		game.deleted = true;
+		await press(aliceBoard, s.alice, "num,x,0");
+		await press(aliceBoard, s.alice, "num,y,0");
+		await press(aliceBoard, s.alice, "ships");
+		await press(aliceBoard, s.alice, "ship,5");
+		expect((await press(aliceBoard, s.alice, "put,1,0")).type).toBe(7);
+		game.deleted = false;
+		// the message still shows the game before alice's ship: its buttons are a stage behind
+		const r = await press(game, s.bob, "give_up");
+		expect(r.data.content).toMatch(/This button is no longer active\.$/);
+		const board = await press(game, s.bob, "board");
+		expect(board.data.content).toMatch(
+			/This button is no longer active\.$/,
+		);
+	});
+
 	it("/play battleship posts the game in the channel", async () => {
 		const s = setup();
 		const mark = t.discord.mark();
