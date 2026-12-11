@@ -368,7 +368,7 @@ describe("speedrun", () => {
 				.toMatchInlineSnapshot(`
 					[
 					  "<@<user:member>>, <:error:<id>> Usage: \`ip!leaderboard <place> [category]\`
-					I need a number he​re, written with digits, like 25.
+					I need a number here, written with digits, like 25.
 
 					More info\\: - Numbers: \`ip!help /arg/number\` — Give a number, like 25.
 					> Command Help: <https://interpunct.info/help/speedrun/leaderboard>

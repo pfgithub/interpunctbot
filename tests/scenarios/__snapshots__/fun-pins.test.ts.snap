@@ -10,7 +10,7 @@ Accept all cookies, in a manner of speaking.
   ],
   "award": [
     "<@<user:member>>, <:error:<id>> Usage: \`ip!award <user> <award>\`
-I need a user he​re. Type @ and pick them, or use their user ID.
+I need a user here. Type @ and pick them, or use their user ID.
 
 More info\\: - Users: \`ip!help /arg/user\` — Give a user by mentioning them or by their ID.
 > Command Help: <https://interpunct.info/help/fun/award>
@@ -21,7 +21,7 @@ More info\\: - Users: \`ip!help /arg/user\` — Give a user by mentioning them o
   ],
   "award nobody best": [
     "<@<user:member>>, <:error:<id>> Usage: \`ip!award <user> <award>\`
-I need a user he​re. Type @ and pick them, or use their user ID.
+I need a user here. Type @ and pick them, or use their user ID.
 
 More info\\: - Users: \`ip!help /arg/user\` — Give a user by mentioning them or by their ID.
 > Command Help: <https://interpunct.info/help/fun/award>
@@ -29,7 +29,7 @@ More info\\: - Users: \`ip!help /arg/user\` — Give a user by mentioning them o
   ],
   "color": [
     "<@<user:member>>, <:error:<id>> Usage: \`ip!color <hex code>\`
-I need a word he​re.
+I need a word here.
 
 More info\\: - Words: \`ip!help /arg/word\` — Give a single word with no spaces.
 > Command Help: <https://interpunct.info/help/fun/color>
@@ -64,7 +64,7 @@ Check that inter·punct is answering; it replies with Pong.
   ],
   "remindme": [
     "<@<user:member>>, <:error:<id>> Usage: \`ip!remindme <time> [message]\`
-I need a length of time he​re, like 10s, 5m or 1h.
+I need a length of time here, like 10s, 5m or 1h.
 
 More info\\: - Times: \`ip!help /arg/duration\` — Give a length of time, like 10s, 5m or 1h 30m.
 > Command Help: <https://interpunct.info/help/fun/remindme>
@@ -72,7 +72,7 @@ More info\\: - Times: \`ip!help /arg/duration\` — Give a length of time, like 
   ],
   "remindme soon x": [
     "<@<user:member>>, <:error:<id>> Usage: \`ip!remindme <time> [message]\`
-I need a length of time he​re, like 10s, 5m or 1h.
+I need a length of time here, like 10s, 5m or 1h.
 
 More info\\: - Times: \`ip!help /arg/duration\` — Give a length of time, like 10s, 5m or 1h 30m.
 > Command Help: <https://interpunct.info/help/fun/remindme>
@@ -95,7 +95,7 @@ Show how many servers inter·punct is in, how long it has been running and how f
   ],
   "userinfo": [
     "<@<user:member>>, <:error:<id>> Usage: \`ip!userinfo <user>\`
-I need a user he​re. Type @ and pick them, or use their user ID.
+I need a user here. Type @ and pick them, or use their user ID.
 
 More info\\: - Users: \`ip!help /arg/user\` — Give a user by mentioning them or by their ID.
 > Command Help: <https://interpunct.info/help/fun/userinfo>
@@ -103,7 +103,7 @@ More info\\: - Users: \`ip!help /arg/user\` — Give a user by mentioning them o
   ],
   "userinfo nobody": [
     "<@<user:member>>, <:error:<id>> Usage: \`ip!userinfo <user>\`
-I need a user he​re. Type @ and pick them, or use their user ID.
+I need a user here. Type @ and pick them, or use their user ID.
 
 More info\\: - Users: \`ip!help /arg/user\` — Give a user by mentioning them or by their ID.
 > Command Help: <https://interpunct.info/help/fun/userinfo>
@@ -392,8 +392,8 @@ With a role, it also shows what share of the server has it. If several roles hav
 **you**: ip!members
 **inter·punct** [BOT]: This server has 4 members
 
-**you**: ip!members @​cool
-**inter·punct** [BOT]: This server has 1 members with the role @​cool \\(25.0%\\)
+**you**: ip!members @cool
+**inter·punct** [BOT]: This server has 1 members with the role @cool \\(25.0%\\)
 
 **Full Help**: <https://interpunct.info/help/fun/members?syntax=text>",
   ],
@@ -487,7 +487,7 @@ exports[`fun commands: pins > in DMs 1`] = `
   ],
   "remindme": [
     "<@<user:member>>, <:error:<id>> Usage: \`remindme <time> [message]\`
-I need a length of time he​re, like 10s, 5m or 1h.
+I need a length of time here, like 10s, 5m or 1h.
 
 More info\\: - Times: \`help /arg/duration\` — Give a length of time, like 10s, 5m or 1h 30m.
 > Command Help: <https://interpunct.info/help/fun/remindme>

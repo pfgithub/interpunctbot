@@ -117,7 +117,7 @@ describe("help", () => {
 
 			<@<user:bot>> sends a mention of the member who opened the ticket, then this message. In the message, \`{Mention}\` mentions them and \`{Name}\` is their username. If transcripts are on, the message adds that messages in the ticket are logged. Leave the message empty to remove it; tickets then say no welcome message has been set.
 
-			Roles in the message are pinged only if they\\'re mentionable or you have Mention Everyone. @every​one and @he​re need Mention Everyone.
+			Roles in the message are pinged only if they\\'re mentionable or you have Mention Everyone. @everyone and @here need Mention Everyone.
 
 			**you**: \`/ticket welcome message:Please describe your request.\`
 			**inter·punct** [BOT]: <:success:<id>> Success! Ticket welcome message set. \\(then the next setup step\\)
@@ -174,7 +174,7 @@ describe("help", () => {
 			Some values are one word\\: everything up to the next space.
 
 			== **Errors** ==
-			- not-found: \`ip!help /arg/word/not-found\` — I need a word he​re.
+			- not-found: \`ip!help /arg/word/not-found\` — I need a word here.
 
 			More info\\: - Words: \`ip!help /arg/word\` — Give a single word with no spaces.
 

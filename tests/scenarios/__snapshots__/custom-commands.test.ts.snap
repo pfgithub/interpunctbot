@@ -27,7 +27,7 @@ Their messages disappear after the time, with no notice. Members with Manage Mes
   "- autodelete add role: \`ip!help autodelete add role\` — Delete every message from members with a role, in every channel, after a set time
 - autodelete add prefix: \`ip!help autodelete add prefix\` — Delete messages that start with certain text, in every channel, after a set time
 - autodelete add textonly: \`ip!help autodelete add textonly\` — Delete messages without links, files or embeds in a channel after a set time
-- \`ip!autodelete list\` — List this server\\'s autodelete and autopublish rules, with their numbers. Each line shows the rule\\'s number \\(for \`ip!autodelete remove\`\\), what it deletes, and the channels whe​re it\\'s paused because <@<user:bot>> lacks Manage Messages. The list is posted in the channel for every​one to see.
+- \`ip!autodelete list\` — List this server\\'s autodelete and autopublish rules, with their numbers. Each line shows the rule\\'s number \\(for \`ip!autodelete remove\`\\), what it deletes, and the channels where it\\'s paused because <@<user:bot>> lacks Manage Messages. The list is posted in the channel for everyone to see.
 - \`ip!autodelete remove <rule number>\` — Remove an autodelete or autopublish rule by its number. Find the number with \`ip!autodelete list\`; the slash form also suggests your rules as you type. Messages already waiting to be deleted are still deleted.
 - \`ip!autopublish add <channel>\` — Publish every new message in an announcement channel automatically. <@<user:bot>> publishes each new message in the channel to the servers that follow it; messages someone already published are skipped. The rule shows in \`ip!autodelete list\`; stop it with \`ip!autodelete remove\`.
 

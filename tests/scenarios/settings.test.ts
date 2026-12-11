@@ -873,7 +873,7 @@ describe("settings", () => {
 				),
 			).toMatchInlineSnapshot(`
 				"<@<user:owner>>, <:error:<id>> Usage: \`ip!emoji inspect <emoji>\`
-				I need a custom emoji from this server he​re. Pick it from the emoji menu or use its ID.
+				I need a custom emoji from this server here. Pick it from the emoji menu or use its ID.
 
 				More info\\: - Emojis: \`ip!help /arg/emoji\` — Give one of this server\\'s custom emojis.
 				> Command Help: <https://interpunct.info/help/emoji/inspect>

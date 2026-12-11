@@ -364,7 +364,7 @@ describe("custom commands and quote lists", () => {
 				.toMatchInlineSnapshot(`
 					[
 					  "<@<user:owner>>, <:error:<id>> Usage: \`ip!command add <name> <text>\`
-					I need a name he​re. If it has spaces, put it between backticks, like \\\`gold pot\\\`.
+					I need a name here. If it has spaces, put it between backticks, like \\\`gold pot\\\`.
 
 					More info\\: - Names with spaces: \`ip!help /arg/backtick\` — Put a name that has spaces between backticks, like \\\`gold pot\\\`.
 					> Command Help: <https://interpunct.info/help/customcommands/add>
@@ -375,7 +375,7 @@ describe("custom commands and quote lists", () => {
 				.toMatchInlineSnapshot(`
 					[
 					  "<@<user:owner>>, <:error:<id>> Usage: \`ip!command add <name> <text>\`
-					That name has a character I can\\'t use. Remove any \\* \\_ \\\` \\~ \\\\ \\< \\> \\[ \\' \\( \\) \\: and the words every​one and he​re, then try again.
+					That name has a character I can\\'t use. Remove any \\* \\_ \\\` \\~ \\\\ \\< \\> \\[ \\' \\( \\) \\: and the words everyone and here, then try again.
 
 					More info\\: - Names with spaces: \`ip!help /arg/backtick\` — Put a name that has spaces between backticks, like \\\`gold pot\\\`.
 					> Command Help: <https://interpunct.info/help/customcommands/add>

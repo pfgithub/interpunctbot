@@ -655,7 +655,7 @@ describe("welcome / goodbye messages", () => {
 			.toMatchInlineSnapshot(`
 				[
 				  "<@<user:owner>>, <:error:<id>> Usage: \`ip!messages set welcome <channel> <message>\`
-				I need a channel he​re. Type # and pick the channel, or use its ID.
+				I need a channel here. Type # and pick the channel, or use its ID.
 
 				More info\\: - Channels: \`ip!help /arg/channel\` — Give a channel by mentioning it or by its ID.
 				> Command Help: <https://interpunct.info/help/messages/set-welcome>
