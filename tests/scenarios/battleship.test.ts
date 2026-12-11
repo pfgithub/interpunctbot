@@ -243,7 +243,7 @@ describe("battleship", () => {
 		);
 	});
 
-	it("KNOWN BUG: after a failed edit of the game's message, its buttons are dead", async () => {
+	it("after a failed edit of the game's message, a press redraws it", async () => {
 		const s = setup();
 		const game = await start(s.general, s.alice);
 		await press(game, s.bob, "join");
@@ -257,12 +257,23 @@ describe("battleship", () => {
 		await press(aliceBoard, s.alice, "ship,5");
 		expect((await press(aliceBoard, s.alice, "put,1,0")).type).toBe(7);
 		game.deleted = false;
-		// the message still shows the game before alice's ship: its buttons are a stage behind
+		// the message's buttons are a stage behind: the first press brings it up to date
 		const r = await press(game, s.bob, "give_up");
-		expect(r.data.content).toMatch(/This button is no longer active\.$/);
+		expect(r.type).toBe(7);
+		expect(t.discord.redact(game.content)).toMatchInlineSnapshot(`
+			"**Battleship**
+			<@<user:alice>> vs <@<user:bob>>
+			<@<user:alice>>: placing ships
+			<@<user:bob>>: placing ships
+			Press Your board to place your ships. Only you see your board."
+		`);
+		// and its buttons work again
 		const board = await press(game, s.bob, "board");
-		expect(board.data.content).toMatch(
-			/This button is no longer active\.$/,
+		expect(board.type).toBe(4);
+		const gaveUp = await press(game, s.bob, "give_up");
+		expect(gaveUp.type).toBe(7);
+		expect(t.discord.redact(game.content).split("\n")[1]).toBe(
+			"<@<user:alice>> won! (Other player gave up). Players: <@<user:alice>>, <@<user:bob>>",
 		);
 	});
 

@@ -5,7 +5,8 @@
 // the game's row and edits the public message.
 //
 // The private messages can't be edited by the bot later, so a board shows the game as it
-// was at its last press; ↻ (or any button) brings it up to date.
+// was at its last press; ↻ (or any button) brings it up to date. If editing the public
+// message fails, a press on it redraws it first.
 
 import { element, type Ctx, type Row } from "../../../framework";
 import { log } from "../../../../log";
@@ -164,6 +165,9 @@ export const battleshipGame: Game<BattleshipGameState> = element<
 	kind: "BSG",
 	usageKey: GAME_USAGE,
 	...names,
+	// a board press changes this row and edits the public message, which can fail; a
+	// press on the message then redraws it, so its buttons work again
+	onStale: "rerender",
 	render: renderGame,
 	async update(state, name, ctx): Promise<GameUpdate<BattleshipGameState>> {
 		const by = ctx.user.id;
