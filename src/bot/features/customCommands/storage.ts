@@ -17,19 +17,12 @@ export async function customCommands(guildId: string): Promise<CustomCommands> {
 }
 
 /**
- * Changes the commands: `change` edits them in place and returns what the caller gets. A
- * change that changes nothing stores nothing. A read, then a write of every command: two
- * changes at the same moment can lose one.
+ * Changes the commands in one locked change (Database.updateJson): `change` edits them in
+ * place and returns what the caller gets. A change that changes nothing stores nothing.
  */
 export async function updateCustomCommands<R>(
 	guildId: string,
 	change: (commands: CustomCommands) => NotPromise<R>,
 ): Promise<R> {
-	const db = new Database(guildId);
-	const commands = await db.getCustomCommands();
-	const before = JSON.stringify(commands);
-	const result = change(commands);
-	if (JSON.stringify(commands) !== before)
-		await db.setCustomCommands(commands);
-	return result;
+	return await new Database(guildId).updateCustomCommands(change);
 }

@@ -219,7 +219,7 @@ describe("feature settings changed at the same time", () => {
 		return id;
 	}
 
-	it("KNOWN BUG: custom commands: two adds, one is lost", async () => {
+	it("custom commands: two adds both land", async () => {
 		const g = await newGuild("500000000000000001");
 		const cc = await feature<CC>("customCommands/storage");
 		await Promise.all(
@@ -229,7 +229,10 @@ describe("feature settings changed at the same time", () => {
 				}),
 			),
 		);
-		expect(Object.keys(await cc.customCommands(g))).toHaveLength(1);
+		expect(Object.keys(await cc.customCommands(g)).sort()).toEqual([
+			"a",
+			"b",
+		]);
 	});
 
 	it("KNOWN BUG: quickrank: two adds, one is lost", async () => {

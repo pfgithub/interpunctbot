@@ -207,6 +207,27 @@ type ChannelOptions = {
 	lastestPinBottom?: Snowflake;
 };
 
+/** The custom commands from the `quotes` column and the `searchablePastebins` JSON. */
+function customCommandsFrom(
+	quoteList: string | undefined,
+	otherLists: CustomCommandsFieldRaw,
+): CustomCommandsField {
+	// the `quotes` column is the `quote` list unless searchablePastebins has its own
+	if (quoteList && !otherLists.quote) {
+		otherLists.quote = quoteList;
+	}
+	// null-prototype: names are user-chosen and looked up by user text
+	const finalres: CustomCommandsField = nullProto<CustomCommandsField>();
+	for (const [k, v] of Object.entries(otherLists)) {
+		if (typeof v === "string") {
+			finalres[k] = { type: "list", pastebin: v };
+		} else {
+			finalres[k] = v;
+		}
+	}
+	return finalres;
+}
+
 /** R, unless it's a promise (then never: the callback must not be async). */
 export type NotPromise<R> = R extends PromiseLike<unknown> ? never : R;
 
@@ -392,26 +413,31 @@ class Database {
 		await this._set("prefix", newPrefix);
 	}
 	async getCustomCommands(): Promise<CustomCommandsField> {
-		const quoteList = await this._get(`quotes`);
-		const otherLists = await this._getJson("searchablePastebins", {});
-		// the `quotes` column is the `quote` list unless searchablePastebins has its own
-		if (quoteList && !otherLists.quote) {
-			otherLists.quote = quoteList;
-		}
-		// null-prototype: names are user-chosen and looked up by user text
-		const finalres: CustomCommandsField = nullProto<CustomCommandsField>();
-		for (const [k, v] of Object.entries(otherLists)) {
-			if (typeof v === "string") {
-				finalres[k] = { type: "list", pastebin: v };
-			} else {
-				finalres[k] = v;
-			}
-		}
-		return finalres;
+		return customCommandsFrom(
+			await this._get(`quotes`),
+			await this._getJson("searchablePastebins", {}),
+		);
 	}
-	async setCustomCommands(newLists: CustomCommandsField): Promise<void> {
-		// a `quote` list here takes precedence over the `quotes` column, which stays as it is
-		await this._setJson("searchablePastebins", newLists);
+	/**
+	 * updateJson for the custom commands, as getCustomCommands reads them. What's written
+	 * has every entry in today's shape; a `quote` list in it takes precedence over the
+	 * `quotes` column, which stays as it is.
+	 */
+	updateCustomCommands<R>(
+		change: (commands: CustomCommandsField) => NotPromise<R>,
+	): Promise<R> {
+		return this.updateJsonFrom(
+			"searchablePastebins",
+			(row) =>
+				customCommandsFrom(
+					row.quotes,
+					tryParse<CustomCommandsFieldRaw>(
+						row.searchablePastebins,
+						{},
+					),
+				),
+			change,
+		);
 	}
 	async getAutoban(): Promise<NameScreeningField> {
 		const existingNameScreening = await this._getJson("nameScreening", []);
