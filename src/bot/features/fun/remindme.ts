@@ -86,7 +86,7 @@ Reminders survive restarts. A reminder that comes due while {Interpunct} is offl
 				"What to remind you about (required in the slash form)",
 		}),
 	},
-	errorStyle: "fancy", // libfancy's `× Error:` on slash
+	errorStyle: "fancy", // `× Error:` on slash, as its users know it
 	text: { requires: { fun: true, textOnly: true } },
 	async run(ctx, { when, message }) {
 		// timed events belong to a guild (error reports, data deletion); slash commands

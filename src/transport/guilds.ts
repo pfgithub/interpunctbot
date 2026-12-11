@@ -421,7 +421,7 @@ export class GuildState {
 		return perms;
 	}
 
-	/** The bot's own permissions in a channel (Info.myChannelPerms). */
+	/** The bot's own permissions in a channel. */
 	botPermissionsFor(channelId: string): bigint | undefined {
 		const guildId = this.channelGuild(channelId);
 		if (!guildId || !this.botId) return undefined;

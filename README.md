@@ -12,9 +12,9 @@ A Discord bot: welcome and goodbye messages, autodelete, tickets, quickrank, emo
 | `index.ts`, `bot.ts`, `src/`   | the bot (TypeScript, Node 24): discord.js fed by the edge, plus an `@discordjs/core` adapter in `src/transport/`                                     |
 | `src/launcher.ts`              | production entry: starts the bot processes and restarts any that exits                                                                               |
 | `src/db.ts`, `src/Database.ts` | knex over Postgres (production) or SQLite (development and tests); migrations in `migrations/`                                                       |
-| `src/commands/`, `messages.ts` | commands on the old text/slash router (`src/NewRouter.ts`)                                                                                           |
-| `src/fancy/`                   | commands on libfancy, the newer framework                                                                                                            |
-| `src/docs/`                    | generates the website's command pages from the command definitions                                                                                   |
+| `src/bot/framework/`           | the command framework ([`plans/framework.md`](plans/framework.md))                                                                                   |
+| `src/bot/features/`            | every feature: its commands, buttons, timers and docs                                                                                                |
+| `src/docs/`                    | the docs pages registry and DG markup; generates the website's command pages from the command definitions                                            |
 | `tests/`                       | scenario tests: the real bot against a fake Discord ([`tests/README.md`](tests/README.md))                                                           |
 | `demo/`                        | `npm run demo`: the bot in a Discord-like page, scripted flows, before/after ([`demo/README.md`](demo/README.md))                                    |
 | `website/`                     | the Astro site at interpunct.info ([`website/README.md`](website/README.md))                                                                         |

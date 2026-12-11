@@ -12,7 +12,7 @@ const S = 1000;
 const M = 60 * S;
 const H = 60 * M;
 const D = 24 * H;
-// the duration argument's units (src/fancy/fancylib.ts, src/commands/argumentparser.ts)
+// the duration argument's units (src/bot/framework/duration.ts)
 const MONTH = 2629746000;
 const YEAR = 31556952000;
 

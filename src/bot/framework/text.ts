@@ -37,7 +37,7 @@ export type TextMessage = {
 	content?: string;
 	attachments?: readonly Attachment[];
 	/**
-	 * Whether a reply should ping and react (Info.shouldAlert): the message is older than
+	 * Whether a reply should ping and react: the message is older than
 	 * 3 s, or isn't the channel's latest any more.
 	 */
 	shouldAlert(): boolean;
@@ -227,7 +227,7 @@ export async function runTextFallbacks(
 	return undefined;
 }
 
-/** A handler failed: reported, and the user gets the old router's text with the error code. */
+/** A handler failed: reported, and the user gets the internal-error text with its code. */
 async function internalError(
 	runtime: Runtime,
 	out: TextReplies,
@@ -255,7 +255,7 @@ async function internalError(
 
 const MAX_LENGTH = 2000;
 
-/** Info.ts splitMessage: at newlines, each part at most 2000 characters. */
+/** Split at newlines, each part at most 2000 characters. */
 function splitAtNewlines(text: string): string[] {
 	if (text.length <= MAX_LENGTH) return [text];
 	const lines = text.split("\n");
@@ -306,7 +306,7 @@ class TextReplies {
 			case "error":
 				return await this.error(r.error.text);
 			case "defer":
-				// the text form of "thinking…", as Info.typing() was
+				// the text form of "thinking…"
 				await this.runtime.discord
 					.typing(this.msg.channelId)
 					.catch((e) =>
@@ -329,7 +329,7 @@ class TextReplies {
 	}
 
 	/**
-	 * Info.reply: `<@author>, <marker> text`, split at newlines when it's too long. A layout
+	 * `<@author>, <marker> text`, split at newlines when it's too long. A layout
 	 * gets the same prefix in its first text block and isn't split (its text is limited).
 	 * Returns the (first) message's id.
 	 */
@@ -371,7 +371,7 @@ class TextReplies {
 		return ids;
 	}
 
-	/** Info.error: honours the guild's `commandErrors` setting; ❌ on the message when alerting. */
+	/** An error: honours the guild's `commandErrors` setting; ❌ on the message when alerting. */
 	async error(text: Text): Promise<void> {
 		const guild = this.ctx.guild;
 		const setting = guild
@@ -390,7 +390,7 @@ class TextReplies {
 	}
 
 	/**
-	 * Info.success / warn / errorAlways: the marker's reaction on the user's message when
+	 * A reply with a marker: the marker's reaction on the user's message when
 	 * alerting, then the reply with the marker (its fallback without Use External Emojis).
 	 */
 	private async marked(

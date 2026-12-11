@@ -16,12 +16,12 @@ export class UserError extends Error {
 }
 
 /**
- * How errors look on interactions. "router": the old router's `<:error:…> text`; "fancy":
- * libfancy's `× Error: text`. Ported commands keep the one their users know.
+ * How errors look on interactions: "router" is `<:error:…> text`, "fancy" is
+ * `× Error: text`. Each command keeps the one its users know.
  */
 export type ErrorStyle = "router" | "fancy";
 
-/** The old router's marker emoji: [custom emoji, fallback without Use External Emojis]. */
+/** Reply markers: [custom emoji, fallback without Use External Emojis]. */
 export const MARKERS = {
 	success: ["<:success:508840840416854026>", "✅"],
 	warning: ["<:warning:508842207089000468>", "⚠"],

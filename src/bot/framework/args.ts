@@ -1,7 +1,6 @@
 // Argument kinds. Each one gives the slash option it registers, reads that option's value,
-// and parses itself from the start of a text command's remaining words (the old router's
-// rules, argumentparser.ts, resolved against our own guild state instead of discord.js's
-// caches). Text errors name an /arg/… docs page, as today.
+// and parses itself from the start of a text command's remaining words, resolved against
+// our own guild state. Text errors name an /arg/… docs page.
 
 import * as d from "discord-api-types/v10";
 import Fuse from "fuse.js";
@@ -202,7 +201,7 @@ function channelByName(opts: {
 /**
  * The roles the text names: by mention or id (one), by exact name (any case, an optional
  * @; every role with that name), or with `fuzzy`, when no name is exact, by similar names
- * as argumentparser.ts looks them up (fuse.js, highest role first). Empty: none found.
+ * (fuse.js, highest role first). Empty: none found.
  */
 function rolesNamed(
 	text: string,
@@ -234,7 +233,7 @@ function rolesNamed(
 
 /**
  * A role by mention, id or exact name. In text it takes the rest of the message. With
- * `fuzzy`, a name that matches no role exactly is looked up as argumentparser.ts does: the
+ * `fuzzy`, a name that matches no role exactly is looked up by similarity: the
  * roles whose names are similar (fuse.js, highest role first); one is the role, several
  * an error that lists them.
  */
@@ -285,7 +284,7 @@ function role(opts: { description: string; fuzzy?: true }): Arg<RoleArg> {
 }
 
 /**
- * Every role the text names (argumentparser.ts's manyRoles): as `role`, but several roles
+ * Every role the text names: as `role`, but several roles
  * with the name, or with `fuzzy` several similar names, are all taken. On slash, one role.
  */
 function roles(opts: { description: string; fuzzy?: true }): Arg<RoleArg[]> {
@@ -317,7 +316,7 @@ function roleOption(description: string) {
 
 /**
  * Roles whose names are similar to `name`, highest first (as discord.js orders roles:
- * by position, then the older role), with argumentparser.ts's fuse.js options.
+ * by position, then the older role), by fuse.js.
  */
 function similarRoles<R extends { id: string; name: string; position: number }>(
 	candidates: R[],
@@ -406,8 +405,8 @@ function word(opts: {
 }
 
 /**
- * A name that may have spaces: text in backticks (`` `my command` ``), or else one word. As
- * the old router: the backticks count only when text follows them on the same line, and
+ * A name that may have spaces: text in backticks (`` `my command` ``), or else one word.
+ * The backticks count only when text follows them on the same line, and
  * text in them that markdown would change is refused. On slash, the option as typed.
  */
 function backtick(opts: { description: string }): Arg<string> {
@@ -455,7 +454,7 @@ function words(opts: { description: string }): Arg<string> {
 /**
  * One of a few words, in any case on text. `values` maps each value to its name in the
  * slash command's choices. `noSpace`: in text, the value may run into what follows (`<10m`
- * is `<`, then `10m`), as argumentparser.ts's enumNoSpace.
+ * is `<`, then `10m`).
  */
 function oneOf<T extends string>(opts: {
 	description: string;
@@ -614,7 +613,7 @@ function emoji(opts: { description: string }): Arg<EmojiArg> {
 }
 
 /**
- * A number, read from text as the old router read it (`+word`: "1.5", "-3" and "1e2" are
+ * A number, read from text as JavaScript reads `+word` ("1.5", "-3" and "1e2" are
  * numbers). `integer`: the slash option takes whole numbers only; the text form still
  * reads any number, so the command can say what's wrong with it.
  */
@@ -788,7 +787,7 @@ const MESSAGE_LINK_IDS = /[0-9]{5,}/g;
 /**
  * A message by its link (Copy Message Link), fetched when the command runs: a link to
  * another server, or to a channel or message the bot can't see, is an argument error
- * (argumentparser.ts's message argument). In text it is one word.
+ * In text it is one word.
  */
 function messageLink(opts: {
 	description: string;

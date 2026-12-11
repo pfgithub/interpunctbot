@@ -12,8 +12,7 @@ import type { View } from "./view";
 export type Visibility = "public" | "private";
 
 /**
- * A reply's marker, as the old router's Info.success / Info.warn / Info.errorAlways: the
- * emoji before the text, and on text commands the reaction on the user's message when the
+ * A reply's marker: the emoji before the text, and on text commands the reaction on the user's message when the
  * reply alerts. Unlike `fail`, an "error" reply ignores the server's `commandErrors`.
  */
 export type Tone = "success" | "warning" | "error";
@@ -64,8 +63,8 @@ export type Response =
 	 */
 	| { kind: "answerFirst"; answer: Response; rest: () => Promise<void> }
 	/**
-	 * warnings, each its own message with the warning marker, then the answer (Info.warn
-	 * before Info.success); on interactions the answer is a followup
+	 * warnings, each its own message with the warning marker, then the answer; on
+	 * interactions the answer is a followup
 	 */
 	| { kind: "warned"; warnings: readonly Text[]; response: Response };
 

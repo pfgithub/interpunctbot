@@ -26,7 +26,7 @@ const slashOnly = (description: string) =>
 	({
 		text: false,
 		docs: { page: false, description },
-		errorStyle: "fancy", // libfancy's `× Error:`
+		errorStyle: "fancy", // `× Error:`, as its users know it
 	}) as const;
 
 const timeArg = () =>
@@ -324,7 +324,7 @@ Manage Server or the bot manager role. The text form also needs Manage Channels.
 			},
 		],
 	},
-	errorStyle: "fancy", // libfancy's `× Error:` on slash
+	errorStyle: "fancy", // `× Error:` on slash, as its users know it
 	args: {
 		rule: arg.refine(
 			arg.word({
@@ -379,7 +379,7 @@ Manage Server or the bot manager role. The text form also needs Manage Channels.
 			},
 		],
 	},
-	errorStyle: "fancy", // libfancy's `× Error:` on slash
+	errorStyle: "fancy", // `× Error:` on slash, as its users know it
 	args: {},
 	requires: manageBot,
 	text: { requires: textRequires },
