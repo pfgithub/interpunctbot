@@ -103,6 +103,7 @@ describe("command framework", () => {
 				"perms",
 				"ping",
 				"post",
+				"save",
 				"slow",
 			].sort(),
 		);
@@ -507,6 +508,15 @@ describe("command framework", () => {
 		expect(t.discord.redact(reply.body.content)).toBe(
 			"<@<user:member>>,  after, said text",
 		);
+	});
+
+	it("a success tone looks like Info.success on both surfaces", async () => {
+		const s = setup();
+		expect(await text(s.general, s.member, "ip!fwtest save")).toBe(
+			"<@<user:member>>, <:success:<id>> Saved.",
+		);
+		const res = await slash(s.general, s.member, ["fwtest", "save"]);
+		expect(res.data.content).toBe("<:success:508840840416854026> Saved.");
 	});
 
 	it("a deferred answer replaces the thinking message", async () => {

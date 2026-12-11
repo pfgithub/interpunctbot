@@ -199,6 +199,13 @@ const crash = command({
 	},
 });
 
+const save = command({
+	name: "fwtest save",
+	docs: docs("fwtest save", "Answers with a success marker."),
+	args: {},
+	run: () => reply("Saved.", { tone: "success" }),
+});
+
 const slow = command({
 	name: "fwtest slow",
 	docs: docs("fwtest slow", "Answers after thinking."),
@@ -230,6 +237,7 @@ export const frameworkTest: Feature = {
 		fancyFail,
 		crash,
 		slow,
+		save,
 		ping,
 	],
 	slashGroups: [

@@ -15,6 +15,7 @@ import {
 } from "./elements";
 import {
 	INTERACTION_INTERNAL_ERROR,
+	MARKERS,
 	UserError,
 	interactionErrorText,
 	newErrorCode,
@@ -278,7 +279,7 @@ async function run(
 			},
 			style,
 		);
-		return "denied";
+		return "ok"; // counted as the old dispatcher counted it
 	}
 	const resolved = (i.data as d.APIChatInputApplicationCommandInteractionData)
 		.resolved;
@@ -350,11 +351,23 @@ async function sendResponse(
 		surface === "component" ||
 		(surface === "modal" && "message" in i && i.message !== undefined);
 	switch (r.kind) {
-		case "reply":
+		case "reply": {
+			// a tone puts its marker before the text, as Info.success / warn did
+			const text = r.message.text ?? new Text("");
+			const shown = r.tone
+				? {
+						...r.message,
+						text: new Text(
+							MARKERS[r.tone][0] + " " + text.markdown,
+							text.pings,
+						),
+					}
+				: r.message;
 			return await responder.sendRaw({
 				type: T.ChannelMessageWithSource,
-				data: { ...wireMessage(r.message), flags: flags(r.visibility) },
+				data: { ...wireMessage(shown), flags: flags(r.visibility) },
 			});
+		}
 		case "update":
 			if (!onMessage) throw new Error("update: not from a message");
 			return await responder.sendRaw({

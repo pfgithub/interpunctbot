@@ -10,9 +10,15 @@ import { Modal, Msg, Text, message } from "./message";
 
 export type Visibility = "public" | "private";
 
+/**
+ * A reply's marker, as the old router's Info.success / Info.warn: the emoji before the
+ * text, and on text commands the reaction on the user's message when the reply alerts.
+ */
+export type Tone = "success" | "warning";
+
 export type Response =
 	/** a new message (an interaction reply, or a reply in the channel for text commands) */
-	| { kind: "reply"; message: Msg; visibility: Visibility }
+	| { kind: "reply"; message: Msg; visibility: Visibility; tone?: Tone }
 	/** edit the message the button is on */
 	| { kind: "update"; message: Msg }
 	| { kind: "modal"; modal: Modal }
@@ -31,12 +37,13 @@ export type Response =
 
 export function reply(
 	content: Msg | Text | string,
-	opts: { visibility?: Visibility } = {},
+	opts: { visibility?: Visibility; tone?: Tone } = {},
 ): Extract<Response, { kind: "reply" }> {
 	return {
 		kind: "reply",
 		message: isMsg(content) ? content : message(content),
 		visibility: opts.visibility ?? "public",
+		tone: opts.tone,
 	};
 }
 

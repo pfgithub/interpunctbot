@@ -21,9 +21,16 @@ export class UserError extends Error {
  */
 export type ErrorStyle = "router" | "fancy";
 
+/** The old router's marker emoji: [custom emoji, fallback without Use External Emojis]. */
+export const MARKERS = {
+	success: ["<:success:508840840416854026>", "✅"],
+	warning: ["<:warning:508842207089000468>", "⚠"],
+	error: ["<:error:508841130503438356>", "❌"],
+} as const;
+
 export function interactionErrorText(style: ErrorStyle, text: Text): Text {
 	return new Text(
-		(style === "fancy" ? "× Error: " : "<:error:508841130503438356> ") +
+		(style === "fancy" ? "× Error: " : MARKERS.error[0] + " ") +
 			text.markdown,
 		text.pings,
 	);

@@ -12,6 +12,7 @@ import { runCommand, type Command } from "./command";
 import { makeCtx, type Ctx, type Runtime } from "./context";
 import { usageErrorText } from "./docs";
 import {
+	MARKERS,
 	newErrorCode,
 	textInternalErrorText,
 	textMissingPermissionsText,
@@ -132,7 +133,9 @@ class TextReplies {
 	async send(r: Response): Promise<void> {
 		switch (r.kind) {
 			case "reply":
-				return await this.reply("", r.message);
+				return r.tone
+					? await this.marked(r.tone, r.message)
+					: await this.reply("", r.message);
 			case "error":
 				return await this.error(r.error.text);
 			case "defer":
@@ -179,21 +182,28 @@ class TextReplies {
 			);
 			if (notAdmin) return;
 		}
+		await this.marked("error", { text });
+	}
+
+	/**
+	 * Info.success / warn / errorAlways: the marker's reaction on the user's message when
+	 * alerting, then the reply with the marker (its fallback without Use External Emojis).
+	 */
+	private async marked(marker: keyof typeof MARKERS, m: Msg): Promise<void> {
+		const [emoji, fallback] = MARKERS[marker];
 		if (this.msg.shouldAlert())
 			await this.runtime.discord
-				.react(this.msg.channelId, this.msg.id, "❌")
+				.react(this.msg.channelId, this.msg.id, fallback)
 				// as Info: a failed reaction doesn't stop the reply
 				.catch((e) =>
 					log.warn("text reply: reaction failed", { err: e }),
 				);
-		const perms = guild
+		const perms = this.ctx.guild
 			? this.runtime.guilds.botPermissionsFor(this.msg.channelId)
 			: undefined;
 		const externalEmoji =
 			perms === undefined ||
 			(perms & P.UseExternalEmojis) === P.UseExternalEmojis;
-		await this.reply(externalEmoji ? "<:error:508841130503438356>" : "❌", {
-			text,
-		});
+		await this.reply(externalEmoji ? emoji : fallback, m);
 	}
 }
