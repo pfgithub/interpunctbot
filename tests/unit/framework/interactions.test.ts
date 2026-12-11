@@ -16,9 +16,13 @@ import type { Runtime } from "../../../src/bot/framework/context";
 import { Framework } from "../../../src/bot/framework/framework";
 import { fakeGuildState, testCtx } from "../../../src/bot/framework/testing";
 import { memoryElements } from "./helpers";
-import { Collectors } from "../../../src/bot/framework/events";
+import {
+	Collectors,
+	type ReactionCtx,
+} from "../../../src/bot/framework/events";
 
 const docs = { usage: "t", description: "T", examples: [] };
+const hooked: string[] = [];
 const feature = {
 	name: "t",
 	commands: [
@@ -97,6 +101,19 @@ const feature = {
 		}),
 	],
 	slashGroups: [slashGroup("t", "T")],
+	events: {
+		// collects the message's next reactions in the reaction's channel
+		async reactionAdd(
+			r: d.GatewayMessageReactionAddDispatchData,
+			ctx: ReactionCtx,
+		) {
+			hooked.push(`hook in ${ctx.channelId}`);
+			ctx.collect.reactions(r.message_id, {
+				on: (e) => void hooked.push(`then ${e.emoji.name ?? ""}`),
+			});
+			return true;
+		},
+	},
 	routes: [
 		route({
 			prefix: "TR",
@@ -149,6 +166,7 @@ async function setup() {
 	};
 	return {
 		fw,
+		runtime,
 		sent,
 		sentMessages: ctx.sent,
 		reports,
@@ -224,6 +242,24 @@ describe("interaction dispatch", () => {
 			"component|TR",
 			"component|TR|ok",
 		]);
+	});
+
+	it("a reaction hook collects in the reaction's channel", async () => {
+		const { fw, runtime } = await setup();
+		const r = {
+			user_id: "30",
+			channel_id: "20",
+			message_id: "40",
+			guild_id: "10",
+			emoji: { id: null, name: "🅰" },
+		} as d.GatewayMessageReactionAddDispatchData;
+		expect(await fw.reactionHooks(r, "10")).toBe(true);
+		runtime.collectors.reactionAdded({
+			...r,
+			emoji: { id: null, name: "✅" },
+		});
+		runtime.collectors.reactionAdded({ ...r, message_id: "41" });
+		expect(hooked).toEqual(["hook in 20", "then ✅"]);
 	});
 
 	it("the user's name and the name the server shows them as", async () => {

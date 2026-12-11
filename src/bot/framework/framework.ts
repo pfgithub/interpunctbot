@@ -5,7 +5,7 @@
 import type * as d from "discord-api-types/v10";
 import type { UsageResult } from "../../usage";
 import type { Command } from "./command";
-import type { Runtime } from "./context";
+import { collectFor, type Runtime } from "./context";
 import {
 	runMemberAddHooks,
 	runMemberRemoveHooks,
@@ -48,11 +48,11 @@ export class Framework {
 		reaction: d.GatewayMessageReactionAddDispatchData,
 		guildId: string,
 	): Promise<boolean> {
-		return runReactionHooks(
-			this.features,
-			reaction,
-			this.backgroundCtx(guildId),
-		);
+		return runReactionHooks(this.features, reaction, {
+			...this.backgroundCtx(guildId),
+			channelId: reaction.channel_id,
+			collect: collectFor(this.runtime, guildId, reaction.channel_id),
+		});
 	}
 
 	/** Someone joined a guild: every feature's member-join hook. */
