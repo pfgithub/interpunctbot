@@ -99,12 +99,12 @@ Port plan details: `plans/framework.md` §3 (whole top-level commands/prefixes p
 
 ### Stage C
 
-| id                      | task                                                                                           | status                                       |
-| ----------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| C0                      | Mechanical split of the shared files (pure moves), `plans/framework.md` §3.2. After A3, A4, B1 | running (`session_01UbiTY2SfDx5cVuhj3jwj92`) |
-| Wave 1 (after C0, B2.1) | G7, G8, G11                                                                                    | todo                                         |
-| Wave 2 (after B2.2, B3) | G1, G4, G5, G9, G10                                                                            | todo                                         |
-| Wave 3 (after B2.3)     | G3, G6                                                                                         | todo                                         |
+| id                      | task                                                                                           | status                                                                 |
+| ----------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| C0                      | Mechanical split of the shared files (pure moves), `plans/framework.md` §3.2. After A3, A4, B1 | in review (`session_01UbiTXzoEf9EEJkKYK6aXsW`; worker done at b721715) |
+| Wave 1 (after C0, B2.1) | G7, G8, G11                                                                                    | todo                                                                   |
+| Wave 2 (after B2.2, B3) | G1, G4, G5, G9, G10                                                                            | todo                                                                   |
+| Wave 3 (after B2.3)     | G3, G6                                                                                         | todo                                                                   |
 
 Every port: whole top-level commands/prefixes; its known bugs (list below); docs entries from `plans/docs-content.md` per `plans/docs-style.md`; independent review (better/same/worse).
 
