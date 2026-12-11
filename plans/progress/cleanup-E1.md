@@ -70,6 +70,9 @@ Run on the head after the merge (`4b50a6d`):
 
 - `npm test` (SQLite): 116 files, 1135 passed, 1 skipped
 - `TEST_PG_URL=… npm test` (Postgres 16): 116 files, 1137 passed
+
+Then, after the PANL test and the second merge (`13c46bb`, the owner's threat-model rule), at `9058a74` (canSee removed): SQLite 1133 passed, 1 skipped, and 1 failure in `timed-events.test.ts` ("purges completed events…", a log line not seen in time under load). It passed 3 of 3 when run alone and touches nothing here. Lint, knip and format:check are ok. Postgres was not re-run: nothing since touches the database.
+
 - `npm run lint`, `npm run knip`, `npm run format:check`: ok
 - `npm run website:build`: ok (250 pages, links OK)
 
