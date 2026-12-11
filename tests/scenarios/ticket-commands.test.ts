@@ -694,6 +694,82 @@ describe("ticket commands", () => {
 		`);
 	});
 
+	it("transcripts: a message's first embed is copied, and each attachment is uploaded again", async () => {
+		t.discord.external.set("dummyimage.com/a.png", {
+			body: "PNGDATA",
+			contentType: "image/png",
+		});
+		const s = setup();
+		await configure(s, `ip!ticket transcripts <#${s.transcripts.id}>`);
+		const { channel } = await openTicket(s);
+		await sleep(300);
+		const start = t.discord.mark();
+		t.discord.userSends(channel, s.member, "see this", {
+			embeds: [{ title: "first" }, { title: "second" }],
+			attachments: [
+				{
+					id: "1",
+					filename: "a.png",
+					size: 7,
+					url: "https://dummyimage.com/a.png",
+					proxy_url: "https://dummyimage.com/a.png",
+				},
+			],
+		});
+		await t.discord.waitForBotMessage(s.transcripts, {
+			after: start,
+			match: /^Attachment:/,
+		});
+		expect(
+			t.discord
+				.callsSince(
+					start,
+					(c) =>
+						c.route === POST_MSG &&
+						c.params.channel_id === s.transcripts.id,
+				)
+				.map((c) =>
+					t.discord.redact({
+						content: c.body.content,
+						embeds: c.body.embeds,
+						files: c.body._files,
+						allowed_mentions: c.body.allowed_mentions,
+					}),
+				),
+		).toMatchInlineSnapshot(`
+			[
+			  {
+			    "allowed_mentions": {
+			      "parse": [],
+			      "roles": [],
+			      "users": [],
+			    },
+			    "content": "<@<user:member>>'s ticket: [<@<user:member>>]: see this",
+			    "embeds": [
+			      {
+			        "title": "first",
+			      },
+			    ],
+			  },
+			  {
+			    "allowed_mentions": {
+			      "parse": [],
+			      "roles": [],
+			      "users": [],
+			    },
+			    "content": "Attachment:",
+			    "files": [
+			      {
+			        "content": "PNGDATA",
+			        "field": "files[0]",
+			        "filename": "a.png",
+			      },
+			    ],
+			  },
+			]
+		`);
+	});
+
 	it("KNOWN BUG: without an invitation set, 🗑️ and transcripts do nothing in a ticket", async () => {
 		const s = setup();
 		await configure(s, `ip!ticket transcripts <#${s.transcripts.id}>`);
