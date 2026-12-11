@@ -1264,5 +1264,27 @@ describe("quickrank / rank", () => {
 					.map((c) => c.route),
 			).toEqual(["POST /channels/:channel_id/messages"]);
 		});
+
+		it("a second rank emoji before ✅ adds its role to the same ranking", async () => {
+			const s = setup();
+			deliver(s);
+			const e10 = await withEmoji(s, s.sub10);
+			const e15 = await withEmoji(s, s.sub15);
+			const target = t.discord.userSends(s.channel, s.member, "my run");
+			const start = t.discord.mark();
+			t.discord.userReacts(target, s.owner, e10);
+			await t.discord.waitForCall((c) => c.route === PUT_MY_REACTION, {
+				after: start,
+			});
+			t.discord.userReacts(target, s.owner, e15);
+			t.discord.userReacts(target, s.owner, "✅");
+			const answer = await t.discord.waitForBotMessage(s.channel, {
+				after: start,
+			});
+			expect(t.discord.redact(answer.body.content)).toMatchInlineSnapshot(
+				`"<@<user:member>>, You were given the roles <@&<role:SUB-10>> and <@&<role:SUB-15>> by <@<user:owner>>"`,
+			);
+			expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10", "SUB-15"]);
+		});
 	});
 });
