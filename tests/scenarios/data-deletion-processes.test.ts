@@ -9,12 +9,10 @@ import { shardOf, snowflake } from "../harness/fake-discord";
 //
 // Timers run 120× faster: the 10-minute delay takes 5 s.
 const SCALE = 120;
-const DELAY_MS = (10 * 60 * 1000) / SCALE;
 const CHECK = "GET /guilds/:guild_id";
 
 describe("data deletion with two bot processes", () => {
 	const t = useBot({ shards: 2, botProcesses: 2, timerScale: SCALE });
-	const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 	const line = (text: string, id: string) =>
 		new RegExp(
 			`${text.replace(/[[\]]/g, "\\$&")}[^\\n]* guild=${id}(\\s|$)`,
@@ -81,7 +79,7 @@ describe("data deletion with two bot processes", () => {
 		);
 	}
 
-	it("KNOWN BUG: a removal the database couldn't record is never retried", async () => {
+	it("a removal the database couldn't record is retried until it is", async () => {
 		const guild = await seed();
 		await t.bot.query(
 			"alter table guild_deletions rename to guild_deletions_away",
@@ -96,15 +94,19 @@ describe("data deletion with two bot processes", () => {
 				"alter table guild_deletions_away rename to guild_deletions",
 			);
 		}
-		// KNOWN BUG: the removal is only logged; the data is never deleted
-		await sleep(DELAY_MS * 2);
-		expect(await stored(guild.id)).toEqual(KEPT);
-		expect(t.bot.output()).not.toMatch(
-			line("[guild] deleted data", guild.id),
+		// retried (every 1 bot-minute at first), then deleted after the delay as usual
+		await t.bot.waitForOutput(
+			line("[guild] left, data deletion scheduled", guild.id),
 		);
+		await t.bot.waitForOutput(line("[guild] deleted data", guild.id));
+		expect(await stored(guild.id)).toEqual({
+			settings: 0,
+			events: 0,
+			pending: 0,
+		});
 	}, 30_000);
 
-	it("KNOWN BUG: a re-invite while the delayed check asks Discord still deletes the data", async () => {
+	it("a re-invite while the delayed check asks Discord keeps the data", async () => {
 		const guild = await seed();
 		t.discord.botRemovedFromGuild(guild);
 		await t.bot.waitForOutput(
@@ -118,16 +120,17 @@ describe("data deletion with two bot processes", () => {
 			line("[guild] rejoined, data deletion canceled", guild.id),
 		);
 		release();
-		// KNOWN BUG: the check goes on with its answer and deletes the data of a guild the bot is in
-		await t.bot.waitForOutput(line("[guild] deleted data", guild.id));
-		expect(await stored(guild.id)).toEqual({
-			settings: 0,
-			events: 0,
-			pending: 0,
-		});
+		// the check's answer is stale: nothing is deleted
+		await t.bot.waitForOutput(
+			line("[guild] canceled or rescheduled during the check", guild.id),
+		);
+		expect(await stored(guild.id)).toEqual(KEPT);
+		expect(t.bot.output()).not.toMatch(
+			line("[guild] deleted data", guild.id),
+		);
 	}, 30_000);
 
-	it("KNOWN BUG: a re-invite while process 0 checks a pending deletion after a restart still deletes the data", async () => {
+	it("a re-invite while process 0 checks a pending deletion after a restart keeps the data", async () => {
 		const guild = await seed();
 		t.discord.botRemovedFromGuild(guild);
 		await t.bot.waitForOutput(
@@ -142,12 +145,13 @@ describe("data deletion with two bot processes", () => {
 			line("[guild] rejoined, data deletion canceled", guild.id),
 		);
 		release();
-		// KNOWN BUG: as above, from process 0
-		await t.bot.waitForOutput(line("[guild] deleted data", guild.id));
-		expect(await stored(guild.id)).toEqual({
-			settings: 0,
-			events: 0,
-			pending: 0,
-		});
+		// the check's answer is stale: nothing is deleted
+		await t.bot.waitForOutput(
+			line("[guild] canceled or rescheduled during the check", guild.id),
+		);
+		expect(await stored(guild.id)).toEqual(KEPT);
+		expect(t.bot.output()).not.toMatch(
+			line("[guild] deleted data", guild.id),
+		);
 	}, 60_000);
 });
