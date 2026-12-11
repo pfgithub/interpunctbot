@@ -40,7 +40,7 @@ import {
 import { readInput } from "./input";
 import { wireAnyModal } from "./modal";
 import { checkRequires } from "./requires";
-import { handlerResponse, type Response } from "./response";
+import { handlerResponse, reply, type Response } from "./response";
 import type { AnyRoute } from "./routes";
 import { usageName } from "./usage";
 import type { UsageResult } from "../../usage";
@@ -482,6 +482,16 @@ async function sendResponse(
 				surface,
 				i,
 			);
+		case "warned":
+			for (const w of r.warnings)
+				await sendResponse(
+					responder,
+					reply(message(w), { tone: "warning" }),
+					style,
+					surface,
+					i,
+				);
+			return await sendResponse(responder, r.response, style, surface, i);
 		case "none":
 			if (!onMessage) throw new Error("none: only for buttons");
 			return await responder.sendRaw({ type: T.DeferredMessageUpdate });

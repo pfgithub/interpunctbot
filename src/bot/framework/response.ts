@@ -37,7 +37,12 @@ export type Response =
 	  }
 	/** acknowledge a button press without answering */
 	| { kind: "none" }
-	| { kind: "error"; error: UserError };
+	| { kind: "error"; error: UserError }
+	/**
+	 * warnings, each its own message with the warning marker, then the answer (Info.warn
+	 * before Info.success); on interactions the answer is a followup
+	 */
+	| { kind: "warned"; warnings: readonly Text[]; response: Response };
 
 export function reply(
 	content: View | Text | string,
@@ -70,6 +75,21 @@ export function defer(
 }
 
 export const none: Response = { kind: "none" };
+
+/** `response`, after a message for each warning; without warnings, `response` itself. */
+export function withWarnings(
+	warnings: readonly (Text | string)[],
+	response: Response,
+): Response {
+	if (!warnings.length) return response;
+	return {
+		kind: "warned",
+		warnings: warnings.map((w) =>
+			w instanceof Text ? w : message(w).text!,
+		),
+		response,
+	};
+}
 
 export function fail(
 	text: string | Text,

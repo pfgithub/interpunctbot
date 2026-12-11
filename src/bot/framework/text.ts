@@ -216,6 +216,10 @@ class TextReplies {
 				return await this.error(r.error.text);
 			case "defer":
 				return await this.send(await handlerResponse(r.later));
+			case "warned":
+				for (const w of r.warnings)
+					await this.marked("warning", { text: w });
+				return await this.send(r.response);
 			case "update":
 			case "modal":
 			case "none":
