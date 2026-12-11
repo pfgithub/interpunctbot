@@ -130,6 +130,43 @@ describe("data deletion with two bot processes", () => {
 		);
 	}, 30_000);
 
+	it("KNOWN BUG: after process 0 deletes a guild's data, process 1 still uses its cached settings on a re-invite", async () => {
+		const guild = await seed(); // prefix "!", cached by process 1
+		const channel = guild.channels[0];
+		const member = guild.owner;
+		let start = t.discord.mark();
+		t.discord.userSends(channel, member, "!help");
+		await t.discord.waitForBotMessage(channel, { after: start });
+
+		t.discord.botRemovedFromGuild(guild);
+		await t.bot.waitForOutput(
+			line("[guild] left, data deletion scheduled", guild.id),
+		);
+		// process 1's own check won't match the row any more; process 0's sweep (every
+		// 30 s here) processes it, as it does a pending deletion whose check failed before
+		await t.bot.query(
+			"update guild_deletions set delete_after = ? where guild_id = ?",
+			[Date.now() - 1000, guild.id],
+		);
+		await t.bot.waitForOutput(
+			line("[guild] deleted data", guild.id),
+			45_000,
+		);
+		expect((await stored(guild.id)).settings).toBe(0);
+
+		const from = t.bot.output().length;
+		t.discord.botRejoinsGuild(guild);
+		await t.bot.waitForOutput(
+			line("[guild] joined", guild.id),
+			20_000,
+			from,
+		);
+		start = t.discord.mark();
+		t.discord.userSends(channel, member, "!help");
+		// KNOWN BUG: the deleted prefix still works, from process 1's cache
+		await t.discord.waitForBotMessage(channel, { after: start });
+	}, 90_000);
+
 	it("a re-invite while process 0 checks a pending deletion after a restart keeps the data", async () => {
 		const guild = await seed();
 		t.discord.botRemovedFromGuild(guild);
