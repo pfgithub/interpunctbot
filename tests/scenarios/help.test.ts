@@ -173,6 +173,23 @@ describe("help", () => {
 		`);
 	});
 
+	it("topic pages list their framework commands' summaries", async () => {
+		const s = setup();
+		// one {CmdSummary|…} line per command; "— Error :(" when the command isn't found
+		const summaries = async (topic: string) =>
+			(await text(s, "ip!help " + topic))
+				.split("\n")
+				.filter((l) => l.startsWith("- `ip!"));
+		for (const [topic, count] of [
+			["emoji", 3],
+			["speedrun", 6],
+		] as const) {
+			const lines = await summaries(topic);
+			expect(lines).toHaveLength(count);
+			for (const l of lines) expect(l).not.toContain("Error :(");
+		}
+	});
+
 	it("ip!help in DMs", async () => {
 		const s = setup();
 		const dm = t.discord.dmChannelFor(s.member);
