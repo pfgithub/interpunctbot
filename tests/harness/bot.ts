@@ -9,11 +9,41 @@ import { createRequire } from "node:module";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { afterAll, afterEach, beforeAll, expect } from "vitest";
 import { FakeDiscord } from "./fake-discord";
 
 const ROOT = path.resolve(__dirname, "../..");
 const require_ = createRequire(path.join(ROOT, "package.json"));
+
+/**
+ * `npm run coverage` sets BOT_COVERAGE_DIR: the bot and edge processes then write V8
+ * coverage (NODE_V8_COVERAGE) into their config dir, and stop() keeps the part about
+ * built/ in BOT_COVERAGE_DIR for tools/coverage-report/report.ts.
+ */
+const COVERAGE_DIR = process.env.BOT_COVERAGE_DIR
+	? path.resolve(ROOT, process.env.BOT_COVERAGE_DIR)
+	: undefined;
+const BUILT_URL = pathToFileURL(path.join(ROOT, "built")).href + "/";
+
+/** Copy the coverage of built/ from `rawDir` into COVERAGE_DIR (the rest is node_modules and node internals, most of the size). */
+function keepBuiltCoverage(rawDir: string, prefix: string): void {
+	if (!COVERAGE_DIR || !fs.existsSync(rawDir)) return;
+	for (const file of fs.readdirSync(rawDir)) {
+		const raw = JSON.parse(
+			fs.readFileSync(path.join(rawDir, file), "utf8"),
+		) as {
+			result: { url: string }[];
+			"source-map-cache"?: Record<string, unknown>;
+		};
+		const result = raw.result.filter((s) => s.url.startsWith(BUILT_URL));
+		if (!result.length) continue;
+		fs.writeFileSync(
+			path.join(COVERAGE_DIR, `${prefix}-${file}`),
+			JSON.stringify({ result }),
+		);
+	}
+}
 
 export type BotProcess = {
 	proc: ChildProcess;
@@ -200,6 +230,9 @@ export async function startBot(
 					CREDENTIALS_DIRECTORY: edgeCreds,
 					DISCORD_API_URL: discord.apiUrl,
 					INTERPUNCT_EDGE_SOCKET_DIR: edgeSocketDir,
+					...(COVERAGE_DIR
+						? { NODE_V8_COVERAGE: path.join(configDir, "coverage") }
+						: {}),
 					...opts.edgeEnv,
 				},
 				stdio: ["ignore", "pipe", "pipe"],
@@ -249,6 +282,9 @@ export async function startBot(
 					NODE_ENV: "test",
 					INTERPUNCT_CONFIG_DIR: configDir,
 					TEST_EXTERNAL_HTTP: discord.baseUrl,
+					...(COVERAGE_DIR
+						? { NODE_V8_COVERAGE: path.join(configDir, "coverage") }
+						: {}),
 					...(opts.timerScale
 						? { TEST_TIMER_SCALE: String(opts.timerScale) }
 						: {}),
@@ -300,7 +336,11 @@ export async function startBot(
 		if (exited === undefined) {
 			const gone = new Promise((r) => proc.once("exit", r));
 			proc.kill(signal);
-			const t = setTimeout(() => proc.kill("SIGKILL"), 3000);
+			// writing V8 coverage on exit takes a while
+			const t = setTimeout(
+				() => proc.kill("SIGKILL"),
+				COVERAGE_DIR ? 30_000 : 3000,
+			);
 			await gone;
 			clearTimeout(t);
 		}
@@ -391,6 +431,10 @@ export async function startBot(
 		async stop() {
 			await stopBot("SIGTERM");
 			await stopEdge();
+			keepBuiltCoverage(
+				path.join(configDir, "coverage"),
+				path.basename(configDir),
+			);
 			fs.rmSync(configDir, { recursive: true, force: true });
 			if (PG_URL)
 				await pgAdmin(
