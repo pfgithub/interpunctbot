@@ -38,6 +38,7 @@ import { getGuilds } from "./src/ShardHelper";
 import { sendPinBottom } from "./src/commands/channelmanagement";
 
 import * as SlashCommandManager from "./src/SlashCommandManager";
+import { framework, textMessageOf } from "./src/bot/framework/runtime";
 import {
 	getPanelByInfo,
 	encodePanel,
@@ -827,7 +828,12 @@ async function onMessage(msg: Discord.Message | Discord.PartialMessage) {
 		const lcCutContent = commandText.toLowerCase();
 		const guildId = msg.guild?.id;
 
-		const allCommands = Object.keys(nr.globalCommandNS).sort().reverse(); // so "ip!a b" comes before "ip!a"
+		const allCommands = [
+			...Object.keys(nr.globalCommandNS),
+			...framework.textCommandNames(),
+		]
+			.sort()
+			.reverse(); // so "ip!a b" comes before "ip!a"
 		const matchingCommand = allCommands.find((cmd) =>
 			lcCutContent.startsWith(cmd),
 		);
@@ -844,15 +850,24 @@ async function onMessage(msg: Discord.Message | Discord.PartialMessage) {
 				msg.author.id,
 				matchingCommand,
 			);
+			// the framework's commands first (src/bot/framework), then the old router's
+			const fwCommand = framework.textCommand(matchingCommand);
 			const matchingCommandData = nr.globalCommandNS[matchingCommand];
 			const matchingCommandArgs = commandText
 				.substr(matchingCommand.length)
 				.trim();
 			// counted under the command's own name, so aliases (rw → randomword) add up
-			const name = matchingCommandData.command;
+			const name = fwCommand?.name ?? matchingCommandData.command;
 			countTextCommand(kind, name, guildId);
-			matchingCommandData
-				.handler(matchingCommandArgs, info)
+			(fwCommand
+				? framework.runText(
+						fwCommand,
+						matchingCommandArgs,
+						textMessageOf(msg),
+						info.prefix,
+					)
+				: matchingCommandData.handler(matchingCommandArgs, info)
+			)
 				.then((result) => countResult(kind, name, result, guildId))
 				.catch((e) => log.error("command handler failed", { err: e }));
 		} else {
