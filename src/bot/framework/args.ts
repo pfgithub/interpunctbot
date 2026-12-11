@@ -5,7 +5,7 @@
 
 import * as d from "discord-api-types/v10";
 import Fuse from "fuse.js";
-import type { Ctx, GuildLookup } from "./context";
+import type { Ctx, FetchedMessage, GuildLookup } from "./context";
 import { durationFromSlash, durationFromText } from "./duration";
 import { escapeLikeOldRouter } from "./message";
 import { roleDisplay } from "./requires";
@@ -30,7 +30,12 @@ type Resolved = d.APIInteractionDataResolved | undefined;
 export type Choice = { name: string; value: string };
 type Autocomplete = (typed: string, ctx: Ctx) => Choice[] | Promise<Choice[]>;
 
-export type Arg<T> = {
+/**
+ * An argument kind. `P` is what parsing gives; it is the value unless the kind has a
+ * `resolve` step, which turns it into the value with a call to Discord (a message link
+ * becomes the message). Resolving runs after every argument has parsed.
+ */
+export type Arg<T, P = T> = {
 	readonly kind: string;
 	readonly description: string;
 	/** needs a guild to resolve (the command must require one) */
@@ -40,15 +45,40 @@ export type Arg<T> = {
 		value: SlashValue | undefined,
 		resolved: Resolved,
 		scope: ArgScope,
-	): T | ArgError;
+	): P | ArgError;
 	/** Parses from the start of `text`; `rest` is what's left for the next argument. */
 	fromText(
 		text: string,
 		scope: ArgScope,
-	): { value: T; rest: string } | ArgError;
+	): { value: P; rest: string } | ArgError;
+	/** the parsed value as the argument's value; without it, the parsed value is */
+	resolve?(parsed: P, ctx: Ctx): Promise<T | ArgError>;
 	/** suggestions while a slash option is typed */
 	autocomplete?: Autocomplete;
 };
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- a command holds arguments of every parsed type
+export type AnyArg = Arg<unknown, any>;
+
+/**
+ * Each argument's value: its `resolve` step on the parsed value where it has one (in
+ * order; the first error stops). An argument left out (undefined) isn't resolved.
+ */
+export async function resolveArgs(
+	args: { readonly [name: string]: AnyArg },
+	parsed: { [name: string]: unknown },
+	ctx: Ctx,
+): Promise<{ [name: string]: unknown } | ArgError> {
+	const out = { ...parsed };
+	for (const [name, a] of Object.entries(args)) {
+		const value = ownGet(parsed, name);
+		if (!a.resolve || value === undefined) continue;
+		const r = await a.resolve(value, ctx);
+		if (r instanceof ArgError) return r;
+		out[name] = r;
+	}
+	return out;
+}
 
 const notFound = (kind: string) =>
 	new ArgError(`/arg/${kind}/not-found`, `no ${kind} given`);
@@ -371,9 +401,11 @@ function duration(opts: { description: string }): Arg<number> {
 }
 
 /** The argument may be left out: `undefined` then. */
-function optional<T>(inner: Arg<T>): Arg<T | undefined> {
+function optional<T, P>(inner: Arg<T, P>): Arg<T | undefined, P | undefined> {
 	return {
 		...inner,
+		resolve:
+			inner.resolve && ((parsed, ctx) => inner.resolve!(parsed!, ctx)),
 		option: () => ({ ...inner.option(), required: false }),
 		fromSlash: (value, resolved, scope) =>
 			value === undefined
@@ -394,10 +426,14 @@ function refine<T, U>(
 	inner: Arg<T>,
 	opts: { parse: (value: T) => U | undefined; error: string },
 ): Arg<U> {
+	if (inner.resolve)
+		throw new Error(`refine: ${inner.kind} resolves after parsing`);
 	const invalid = new ArgError(`/arg/${inner.kind}/not-found`, opts.error);
 	const parse = (value: T) => opts.parse(value) ?? invalid;
 	return {
 		...inner,
+		// refines what parsing gives; a kind that resolves isn't refined
+		resolve: undefined,
 		fromSlash(value, resolved, scope) {
 			const v = inner.fromSlash(value, resolved, scope);
 			return v instanceof ArgError ? v : parse(v);
@@ -441,8 +477,61 @@ function attachment(opts: {
 	};
 }
 
+/** Where a message link points: guild, channel and message ids. */
+const MESSAGE_LINK_IDS = /[0-9]{5,}/g;
+
+/**
+ * A message by its link (Copy Message Link), fetched when the command runs: a link to
+ * another server, or to a channel or message the bot can't see, is an argument error
+ * (argumentparser.ts's message argument). In text it is one word.
+ */
+function messageLink(opts: {
+	description: string;
+}): Arg<FetchedMessage, { channelId: string; messageId: string }> {
+	const parse = (link: string, scope: ArgScope) => {
+		const ids = link.match(MESSAGE_LINK_IDS);
+		if (!ids || ids.length !== 3) return notFound("message");
+		const [guildId, channelId, messageId] = ids;
+		if (scope.guildId === undefined || scope.guildId !== guildId)
+			return new ArgError(
+				"/arg/message/different-server",
+				"that message is on a different server",
+			);
+		if (scope.guilds.channel(channelId)?.guildId !== guildId)
+			return new ArgError(
+				`I could not find the channel <#${channelId}>. Maybe I don't have permission to view it?`,
+				"channel not found",
+			);
+		return { channelId, messageId };
+	};
+	return {
+		kind: "message",
+		description: opts.description,
+		inGuild: false,
+		option: stringOption(opts.description),
+		fromSlash: (value, _resolved, scope) =>
+			parse(slashString(value) ?? "", scope),
+		fromText(text, scope) {
+			const match = WORD.exec(text.trim());
+			if (!match) return notFound("message");
+			const p = parse(match[1], scope);
+			return p instanceof ArgError ? p : { value: p, rest: match[2] };
+		},
+		async resolve({ channelId, messageId }, ctx) {
+			return (
+				(await ctx.discord.fetchMessage(channelId, messageId)) ??
+				new ArgError(
+					`I could not find the message you linked in <#${channelId}>. Maybe I don't have permission to view it? Make sure I have permission to Read Messages and View Message History.`,
+					"message not found",
+				)
+			);
+		},
+	};
+}
+
 export const arg = {
 	attachment,
+	message: messageLink,
 	channel,
 	role,
 	user,
