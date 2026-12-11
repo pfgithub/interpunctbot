@@ -269,7 +269,7 @@ runtime.ts       the real runtime (core, GuildState, Database, knex, NewRouter d
 testing.ts       testCtx() and fakeGuildState() for unit tests
 ```
 
-Added later, by the task that needs them: `events.ts` (message/reaction/member hooks, transient collectors: B3), the message context menu (G9), timed event kinds and `ctx.schedule` (B2.2 ticket autoclose), select menus (the first feature with one).
+Added by B2.2: `timers.ts` (timed event kinds, `ctx.schedule`). Added later, by the task that needs them: `events.ts` (message/reaction/member hooks, transient collectors: B3), the message context menu (G9), select menus (the first feature with one).
 
 A feature is a folder `src/bot/features/<name>/` that exports a `Feature`:
 
@@ -280,7 +280,8 @@ export type Feature = {
 	slashGroups?: SlashGroup[]; // descriptions of /<group> and /<group> <subgroup>
 	elements?: AnyElement[];
 	routes?: AnyRoute[]; // stateless and legacy custom_id prefixes
-	// added with their first users: events (B3), contextMenu (G9), timedEvents (B2.2), docsPages (G11)
+	timedEvents?: AnyTimedEvent[]; // B2.2 (timers.ts)
+	// added with their first users: events (B3), contextMenu (G9), docsPages (G11)
 };
 ```
 
@@ -391,7 +392,7 @@ interface Ctx {
 }
 ```
 
-`DiscordFacade` is a small, typed wrapper over `core.api`; B1 has `send` and `react`, and it grows with each port (edit, delete, bulk delete, create/edit channel, roles, ban, fetch message/member, DM: whatever the port needs, no more). It is the one place that talks to Discord, so the edge refusal metric and the fake Discord see every call. `GuildSettings` has what the framework reads (prefix, manage-bot role, fun, command errors); a feature reads and writes its own settings through its `storage.ts`. No feature imports `client`, `core`, `globalKnex` or `Database` directly. `followUp`, `schedule`/`cancel` and a logger come with their first users.
+`DiscordFacade` is a small, typed wrapper over `core.api`; B1 has `send` and `react`, B2.2 added `createChannel` and `fetchChannel`, and it grows with each port (edit, delete, bulk delete, create/edit channel, roles, ban, fetch message/member, DM: whatever the port needs, no more). It is the one place that talks to Discord, so the edge refusal metric and the fake Discord see every call. `GuildSettings` has what the framework reads (prefix, manage-bot role, fun, command errors); a feature reads and writes its own settings through its `storage.ts`. No feature imports `client`, `core`, `globalKnex` or `Database` directly. `ctx.schedule` (B2.2) queues a timed event; `ctx.user.name` is the username on interactions. `followUp`, cancelling timed events and a logger come with their first users.
 
 ### 2.8 Components and their state
 
@@ -450,7 +451,7 @@ Existing prefixes stay byte-for-byte (`GRANTROLE`, `CREATETICKET`, `EDITMSG`, `S
 
 - **Reactions** on legacy messages are feature events: `onReactionAdd(ctx, reaction)` (tickets: invitation, 🗑️, 📝; quickrank). The framework moves the listener to `core` `MessageReactionAdd`, with the reaction's raw payload; no discord.js partials.
 - **Transient collectors** (`ctx.collect({channel, message?, reactions | messages, until, idle})`): in memory, per process, bounded (max 15 minutes), lost on restart, which matches today. For vote, trivia, randomword and quickrank's 60 s window until each moves to buttons, and for `requestInput2` until the panel editor uses modals for roles/emoji. Messages are routed to the process that holds the collector because the edge shards by guild (same assumption as `withGameLock`).
-- **Durable timers:** features register timed event kinds (`timedEvents`), run by the existing scheduler (`TimedEventsAt2`): today's `send_pm`, `delete_message`, plus `ticket_autoclose` and `ticket_delete` when tickets are ported (fixes the bare `setTimeout`s, `ticket.ts:797`, `:929`).
+- **Durable timers** (`timers.ts`, B2.2): a feature declares `timedEvent({ kind, parse, run })` and lists it in `timedEvents`; `ctx.schedule(event, payload, { in, search })` queues it on the existing scheduler (`TimedEventsAt2`) as content `{ kind: "feature", event, guild, data }` (the guild is in the content because SQLite reads `for_guild` back as a lossy number). An event a minute or more ahead is a row and survives restarts; a sooner one is an in-memory timer, as for autodeletes. `run(ctx, payload)` gets a `BackgroundCtx` (guild, guilds, discord, schedule, now: no user or channel); a stored event runs in the scheduler's process (the first bot process), which may not hold the guild, so `run` must not rely on `ctx.guilds` or the discord.js cache knowing it; `parse` validates the stored JSON, since rows outlive code. `framework.backgroundCtx(guildId)` lets old code call a ported feature. `ticket_autoclose` is the first kind; `ticket_delete` comes with G5 (the bare `setTimeout` in `closeTicketMayError`).
 - **Reactions use the gateway payload:** `message_author_id` from `MESSAGE_REACTION_ADD`, not a REST fetch per reaction. Quickrank today resolves an emoji from any guild in the process (`role.ts:467`): pin that before changing it; emoji state is ids only.
 
 ### 2.12 Storage

@@ -27,6 +27,7 @@ export type { Block, InnerBlock, Layout, Media, Thumbnail } from "./layout";
 export {
 	button,
 	channelSelect,
+	escapeLikeOldRouter,
 	md,
 	mention,
 	mentionableSelect,
@@ -55,3 +56,5 @@ export { defer, fail, none, openModal, reply, update } from "./response";
 export type { Response } from "./response";
 export type { View } from "./view";
 export { route } from "./routes";
+export { timedEvent } from "./timers";
+export type { BackgroundCtx } from "./timers";

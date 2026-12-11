@@ -8,7 +8,9 @@ import { core, guildState } from "../../../bot";
 import Database from "../../Database";
 import { globalConfig } from "../../config";
 import { globalKnex } from "../../db";
-import { reportError } from "../../fancy/lib/report_error";
+import { setFeatureEventRunner } from "../../fancy/lib/event_eval";
+import { discordErrorCode, reportError } from "../../fancy/lib/report_error";
+import { queueEvent } from "../../fancy/lib/TimedEventsAt2";
 import type Info from "../../Info";
 import {
 	addHelpDocsPage,
@@ -55,6 +57,35 @@ const runtime: Runtime = {
 				emoji,
 			);
 		},
+		async createChannel(guildId, c) {
+			const created = await core.api.guilds.createChannel(guildId, {
+				name: c.name,
+				type: c.type,
+				parent_id: c.parentId,
+				topic: c.topic,
+				permission_overwrites: c.overwrites?.map((o) => ({
+					id: o.id,
+					type: o.type,
+					allow: String(o.allow),
+					deny: String(o.deny),
+				})),
+			});
+			return { id: created.id };
+		},
+		async fetchChannel(channelId) {
+			try {
+				const c = await core.api.channels.get(channelId);
+				return {
+					id: c.id,
+					type: c.type,
+					name: c.name ?? undefined,
+					topic: ("topic" in c && c.topic) || undefined,
+				};
+			} catch (e) {
+				if (discordErrorCode(e) === 10003) return undefined; // Unknown Channel
+				throw e;
+			}
+		},
 	},
 	elements: new ElementStore(() => {
 		if (!globalKnex) throw new Error("no database configured");
@@ -78,10 +109,22 @@ const runtime: Runtime = {
 	reportError,
 	ownerIds: globalConfig.owners,
 	usage: { invocation: countInvocation, result: countResult },
+	schedule: (guildId, kind, data, opts) =>
+		queueEvent(
+			{
+				for_guild: guildId,
+				search: opts.search,
+				content: { kind: "feature", event: kind, guild: guildId, data },
+			},
+			opts.in,
+		),
 	now: () => Date.now(),
 };
 
 export const framework = new Framework(features, runtime);
+setFeatureEventRunner((guildId, kind, data) =>
+	framework.runTimedEvent(guildId, kind, data),
+);
 
 // help pages, the website's command pages and the slash forms shown in help
 for (const cmd of new Set([

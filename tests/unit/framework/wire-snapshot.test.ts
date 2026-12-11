@@ -88,6 +88,7 @@ async function setup() {
 		guilds,
 		settings: () => ctx.guild!.settings,
 		discord: {
+			...ctx.discord,
 			async send(channelId, msg) {
 				log.push({ send: channelId, body: wireView(msg) });
 				return { id: "999" };
@@ -111,6 +112,7 @@ async function setup() {
 		reportError: () => {},
 		ownerIds: [],
 		usage: { invocation: () => {}, result: () => {} },
+		schedule: async () => {},
 		now: () => 0,
 	};
 	const fw = new Framework([autodelete, frameworkTest], runtime);

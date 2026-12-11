@@ -3,20 +3,20 @@ import {
 	mentionsSetterCanSend,
 	pingUsers,
 	unpingedRoles,
-	withUsers,
 	type AllowedMentions,
 } from "../mentions";
-import { safe } from "../../messages";
 import * as discord from "discord.js";
-import Database, { TicketConfig, TicketMessageType } from "../Database";
+import client from "../../bot";
+import Database, { TicketConfig } from "../Database";
 import Info from "../Info";
 import * as nr from "../NewRouter";
 import { durationFormat } from "../durationFormat";
 import { ilt } from "../lib/errors";
 import { confirm } from "../RequestManager";
-import { ChannelType } from "discord.js";
 import { countEvent } from "../usage";
 import { reportError } from "../fancy/lib/report_error";
+import { createTicket, ticketMessage } from "../bot/features/tickets";
+import { framework } from "../bot/framework/runtime";
 
 const msgopts: discord.BaseMessageOptions = {
 	allowedMentions: { parse: [], roles: [], users: [] },
@@ -832,145 +832,40 @@ async function closeTicket(
 
 const colors = { green: 3066993, red: 15158332 };
 
-const default_messages: { [key in TicketMessageType]: string } = {
-	doublejoin: "{Mention}, Your ticket is here.",
-	selfassign: "This ticket has been assigned to {Mention}.",
-};
-
-function getMsg(
-	ctx: TicketCtx,
-	message: TicketMessageType,
-	user: discord.User | discord.PartialUser,
-): string {
-	return (ctx.ticket.main.messages?.[message] || default_messages[message])
-		.split("{Mention}")
-		.join(user.toString())
-		.split("{Name}")
-		.join(safe(user.username || "") || user.toString());
+/**
+ * Closes a ticket for inactivity, as its creator: the tickets feature's autoclose
+ * (src/bot/features/tickets/autoclose.ts).
+ */
+export async function closeForInactivity(
+	guildId: string,
+	channelId: string,
+	creatorId: string,
+): Promise<void> {
+	// The scheduler runs in the first bot process, which may not hold this guild: then
+	// over REST, without adding it to this process's cache (ip!stats, guild deletion and
+	// others take the cache as "this process has the guild").
+	const guild =
+		client.guilds.cache.get(guildId) ??
+		(await client.guilds.fetch({ guild: guildId, cache: false }));
+	const channel = await guild.channels.fetch(channelId, { cache: false });
+	if (!(channel instanceof discord.TextChannel)) return;
+	const creator = await client.users.fetch(creatorId);
+	const ticket = await new Database(guildId).getTicket();
+	await closeTicket(channel, creator, { guild, ticket }, true);
 }
 
-/** getMsg, pinging {Mention} and whatever the stored template mentions. */
-function getMsgPayload(
-	ctx: TicketCtx,
-	message: TicketMessageType,
-	user: discord.User | discord.PartialUser,
-): discord.MessageCreateOptions {
-	const template =
-		ctx.ticket.main.messages?.[message] || default_messages[message];
-	return {
-		content: getMsg(ctx, message, user),
-		allowedMentions: mentionsIn(
-			template,
-			template.includes("{Mention}") ? [user.id] : [],
-		),
-	};
+/** ticketLog for the tickets feature (src/bot/features/tickets/create.ts). */
+export async function logTicketEvent(
+	guildId: string,
+	actionerID: string,
+	message: string,
+	color: keyof typeof colors,
+): Promise<void> {
+	const guild = client.guilds.cache.get(guildId);
+	if (!guild) return;
+	const ticket = await new Database(guildId).getTicket();
+	await ticketLog(actionerID, message, color, { guild, ticket });
 }
-
-async function createTicket(
-	creator: discord.User | discord.PartialUser,
-	ctx: TicketCtx,
-	emoji: discord.EmojiIdentifierResolvable,
-): Promise<discord.TextChannel | undefined> {
-	const cat = ctx.guild.channels.resolve(ctx.ticket.main.category!);
-	if (!cat) return; // oop can't create a ticket if there is no ticket category…
-	if (!(cat instanceof discord.CategoryChannel)) return; // oop can't create a ticket in a text channel
-
-	const ncperms: discord.OverwriteResolvable[] = [
-		...cat.permissionOverwrites.cache.values(),
-	];
-	ncperms.push({ id: creator.id, allow: ["ViewChannel"] });
-	const channelName = "ticket-" + creator.id;
-	// todo by topic?
-	const foundch = cat.guild.channels.cache.find(
-		(ch) => ch.name === channelName,
-	) as discord.TextChannel;
-	if (foundch) {
-		const dbljoin = await foundch.send(
-			getMsgPayload(ctx, "doublejoin", creator),
-		);
-		try {
-			await dbljoin.react(emoji);
-		} catch (e) {}
-		return foundch;
-	}
-	const cre8tedchan = await cat.guild.channels.create({
-		name: channelName,
-		type: ChannelType.GuildText,
-		parent: cat,
-		permissionOverwrites: ncperms,
-		topic: "~ " + creator.toString() + "'s ticket",
-	});
-	countEvent("ticket", "opened", cat.guild.id);
-	const hedrmsg = await cre8tedchan.send({
-		content:
-			creator.toString() +
-			", " +
-			(ctx.ticket.main.joinmsg ||
-				"No join message has been set. Set one with `ticket welcome <Welcome message…>`") +
-			(ctx.ticket.main.transcripts
-				? "\n\nMessages sent in this channel will be logged and visible to moderators."
-				: ""),
-		// the creator, plus what the welcome message's setter could ping
-		allowedMentions: withUsers(
-			ctx.ticket.main.joinmsgMentions ??
-				mentionsIn(ctx.ticket.main.joinmsg ?? ""),
-			[creator.id],
-		),
-	});
-	const hndlfn = async () => {
-		if ((cre8tedchan as any).__IS_DELETED) return;
-		if ((cre8tedchan.topic || "").startsWith("~")) {
-			await cre8tedchan.send(
-				durationFormat(ctx.ticket.main.autoclose || 0) + " inactivity",
-			);
-			await closeTicket(cre8tedchan, creator, ctx, true);
-		}
-	};
-	if (ctx.ticket.main.autoclose) {
-		// consider using a timed event for this
-		setTimeout(() => {
-			hndlfn().catch((e) => console.log(e));
-		}, ctx.ticket.main.autoclose);
-	}
-
-	await Promise.all([
-		(async () => {
-			await hedrmsg.react("🗑️");
-			if (ctx.ticket.main.enable_assignment) await hedrmsg.react("📝");
-			await hedrmsg.react(emoji);
-		})(),
-		ticketLog(creator.id, "Created ticket", "green", ctx),
-	]);
-	return cre8tedchan;
-}
-
-// the button posted by `createticketbtn`: opens a ticket, like reacting to the invitation message
-nr.ginteractionhandler["CREATETICKET"] = {
-	async handle(info) {
-		const ri = info.raw_interaction!;
-		const ticketData = info.db ? await info.db.getTicket() : undefined;
-		if (!ticketData?.main.category) {
-			await ri.replyHiddenHideCommand(
-				"<:error:508841130503438356> Tickets are not set up on this server. An admin can set them up with `" +
-					"ticket category`; see <https://interpunct.info/help/ticket/setup>.",
-			);
-			return;
-		}
-		const ctx: TicketCtx = { guild: info.guild!, ticket: ticketData };
-		await ri.sendRaw({
-			type: discord.InteractionResponseType
-				.DeferredChannelMessageWithSource,
-			data: { flags: 1 << 6 },
-		});
-		const channel = await createTicket(info.message.author, ctx, "📬");
-		await ri.editOriginal({
-			content: channel
-				? "Your ticket: " + channel.toString()
-				: "<:error:508841130503438356> The ticket category is missing. Ask an admin to set it again with `ticket category`.",
-			allowed_mentions: { parse: [] },
-		});
-	},
-};
 
 async function ticketLog(
 	actionerID: discord.Snowflake,
@@ -984,7 +879,15 @@ async function ticketLog(
 
 	const rylActioner = ctx.guild.client.users.resolve(actionerID);
 
-	const logsChannel = ctx.guild.channels.resolve(ctx.ticket.main.logs.pretty);
+	const logsId = ctx.ticket.main.logs.pretty;
+	const logsChannel =
+		ctx.guild.channels.resolve(logsId) ??
+		// a guild this process doesn't hold (closeForInactivity): over REST
+		(ctx.guild.client.guilds.cache.has(ctx.guild.id)
+			? null
+			: await ctx.guild.channels
+					.fetch(logsId, { cache: false })
+					.catch(() => null));
 	if (!logsChannel) return;
 	if (!(logsChannel instanceof discord.TextChannel)) return;
 
@@ -1140,9 +1043,15 @@ export async function onMessageReactionAdd(
 			chaname !== "ticket-" + usr.id &&
 			!chaname.startsWith("closing-")
 		) {
-			await rxn.message.channel.send(
-				getMsgPayload(ctx, "selfassign", usr),
+			const { content, allowed } = ticketMessage(
+				ticketData,
+				"selfassign",
+				{ id: usr.id, name: usr.username ?? undefined },
 			);
+			await rxn.message.channel.send({
+				content,
+				allowedMentions: allowed,
+			});
 			return true;
 		}
 		if (
@@ -1167,7 +1076,11 @@ export async function onMessageReactionAdd(
 			new Promise((r) => setTimeout(r, 1000)),
 		]);
 		await rxn.users.remove(usr.id);
-		await createTicket(usr, ctx, rxn.emoji);
+		await createTicket(
+			framework.backgroundCtx(ctx.guild.id),
+			{ id: usr.id, name: usr.username ?? undefined },
+			rxn.emoji.id ? rxn.emoji.identifier : (rxn.emoji.name ?? ""),
+		);
 		return true;
 	}
 	// console.log(rxn, usr);

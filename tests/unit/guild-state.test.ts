@@ -111,4 +111,35 @@ describe("GuildState names and topics", () => {
 		expect(state.guildName("1")).toBeUndefined();
 		expect(state.roles("1")).toEqual([]);
 	});
+
+	it("lists a guild's channels and gives a channel's overwrites", () => {
+		const { state, emit } = setup();
+		expect(state.guildChannels("1").map((c) => c.name)).toEqual([
+			"general",
+			"voice",
+			"thread",
+		]);
+		expect(state.guildChannels("9")).toEqual([]);
+		const overwrites = [
+			{ id: "1", type: 0, allow: "0", deny: "1024" },
+			{ id: "2", type: 1, allow: "1024", deny: "0" },
+		];
+		emit("CHANNEL_CREATE", {
+			id: "22",
+			guild_id: "1",
+			type: 4,
+			name: "TICKETS",
+			permission_overwrites: overwrites,
+		});
+		expect(state.overwrites("22")).toEqual([
+			{ id: "1", type: 0, allow: 0n, deny: 1024n },
+			{ id: "2", type: 1, allow: 1024n, deny: 0n },
+		]);
+		expect(state.guildChannels("1").map((c) => c.id)).toContain("22");
+		expect(state.overwrites("20")).toEqual([]);
+		expect(state.overwrites("30")).toBeUndefined(); // a thread
+		expect(state.overwrites("99")).toBeUndefined();
+		emit("CHANNEL_DELETE", { id: "22", guild_id: "1", type: 4 });
+		expect(state.guildChannels("1").map((c) => c.id)).not.toContain("22");
+	});
 });

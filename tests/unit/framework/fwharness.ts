@@ -24,6 +24,7 @@ export async function fwHarness(features: Feature[]) {
 		guilds: fakeGuildState("100", []),
 		settings: () => ctx.guild!.settings,
 		discord: {
+			...ctx.discord,
 			async send(channelId, view) {
 				sent.push({
 					send: channelId,
@@ -51,6 +52,7 @@ export async function fwHarness(features: Feature[]) {
 		reportError: (...args) => reports.push(args),
 		ownerIds: [],
 		usage: { invocation: () => {}, result: () => {} },
+		schedule: async () => {},
 		now: () => 0,
 	};
 	const fw = new Framework(features, runtime);
