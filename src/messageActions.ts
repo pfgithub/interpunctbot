@@ -51,6 +51,7 @@ async function fetchMessage(
 			force: true,
 		});
 	} catch {
+		// deleted, or the bot can't see it: the callers say they can't find it
 		return undefined;
 	}
 }

@@ -56,7 +56,7 @@ try {
 			),
 		"utf-8",
 	);
-} catch (e) {
+} catch {
 	log.warn("No config file found. The bot will not be able to run.");
 }
 
@@ -79,7 +79,8 @@ function readCredential(name: string): string | undefined {
 		return (
 			fs.readFileSync(path.join(dir, name), "utf-8").trim() || undefined
 		);
-	} catch (e) {
+	} catch {
+		// no such credential: not configured
 		return undefined;
 	}
 }

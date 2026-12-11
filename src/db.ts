@@ -39,7 +39,7 @@ function knexConfig(): KnexT.Config | undefined {
 			),
 			"utf-8",
 		);
-	} catch (e) {
+	} catch {
 		log.warn("No knexfile found. The bot will not be able to run.");
 		return undefined;
 	}
@@ -47,6 +47,4 @@ function knexConfig(): KnexT.Config | undefined {
 }
 
 const config = knexConfig();
-export const globalKnex: KnexT<any, unknown[]> | undefined = config
-	? Knex(config)
-	: undefined;
+export const globalKnex: KnexT | undefined = config ? Knex(config) : undefined;

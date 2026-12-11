@@ -40,22 +40,14 @@ async function postResponse(
 	author_id: string,
 	response: ResponseType,
 	info: Info,
-) {
-	// if(pr) {
-	// 	return await info.error(pr.message);
-	// }else{
-	// 	if(info.raw_interaction) {
-	// 		return await info.raw_interaction.replyHiddenHideCommand("✓. Please click the button again.");
-	// 	}else return await info.success("✓. Please click the button again.");
-	// }
-	const val = requests.get(author_id);
-	if (!val)
+): Promise<void> {
+	const request = requests.get(author_id);
+	if (!request)
 		return await info.error(
 			"A response is not needed right now. Use this command only if you are prompted.",
 		);
-	val.cb(response, info);
+	request.cb(response, info);
 	requests.delete(author_id);
-	return;
 }
 
 nr.globalCommand(
@@ -109,7 +101,7 @@ nr.globalCommand(
 	nr.list(...nr.a.words()),
 	async ([value], info) => {
 		const id = value.match(/[0-9]{14,32}/g);
-		if (!id || id.length < 0)
+		if (!id)
 			return await info.error(
 				"This command needs an emoji or an emoji id.",
 			);
@@ -127,7 +119,7 @@ nr.globalCommand(
 
 const confirmations = new Map<string, (msg: string) => void>();
 
-let cnfrid = 0;
+let confirmationCount = 0;
 
 export async function confirm(
 	info: Info,
@@ -137,10 +129,10 @@ export async function confirm(
 		cancel: string;
 	},
 ): Promise<"cancel" | "destructive"> {
-	const confirmid = "" + (Math.random() + ++cnfrid);
+	const confirmId = "" + (Math.random() + ++confirmationCount);
 	const res = new Promise<"cancel" | "destructive">((resolve) => {
-		confirmations.set(confirmid, (a) =>
-			resolve(a as "cancel" | "destructive"),
+		confirmations.set(confirmId, (choice) =>
+			resolve(choice as "cancel" | "destructive"),
 		);
 	});
 	await info.reply(question, {
@@ -149,12 +141,12 @@ export async function confirm(
 				.addComponents(
 					new discord.ButtonBuilder()
 						.setCustomId(
-							fixID("CONFIRM|" + confirmid + "|destructive"),
+							fixID("CONFIRM|" + confirmId + "|destructive"),
 						)
 						.setLabel(options.destructive)
 						.setStyle(ButtonStyle.Danger),
 					new discord.ButtonBuilder()
-						.setCustomId(fixID("CONFIRM|" + confirmid + "|cancel"))
+						.setCustomId(fixID("CONFIRM|" + confirmId + "|cancel"))
 						.setLabel(options.cancel)
 						.setStyle(ButtonStyle.Primary),
 				)
@@ -166,9 +158,9 @@ export async function confirm(
 
 nr.ginteractionhandler["CONFIRM"] = {
 	async handle(info, custom_id) {
-		const [, idc, ida] = custom_id.split("|");
-		const cnfrm = confirmations.get(idc);
-		if (!cnfrm) {
+		const [, confirmId, choice] = custom_id.split("|");
+		const resolve = confirmations.get(confirmId);
+		if (!resolve) {
 			await info.raw_interaction!.sendRaw({
 				type: 7,
 				data: {
@@ -179,11 +171,11 @@ nr.ginteractionhandler["CONFIRM"] = {
 			});
 			return;
 		}
-		cnfrm(ida);
+		resolve(choice);
 		await info.raw_interaction!.sendRaw({
 			type: 7,
 			data: {
-				content: ida,
+				content: choice,
 				allowed_mentions: { parse: [] },
 				components: [],
 			},

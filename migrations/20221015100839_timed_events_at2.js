@@ -1,16 +1,5 @@
-/*
-timed_events_at2 changes:
-- you can only create timed events for your current guild
-- other shards will not create timed events for you
-
-on launch:
-- find all non-completed timed events for your guild
-- first: mark them as completed
-- second: complete them
-- while this may cause missing events, it will not get stuck in a loop
-- also, consider deleting completed events
-  - either after 30 days or immediately
-*/
+// Durable timed events (autodeletes, reminders); how they're scheduled and run:
+// src/fancy/lib/TimedEventsAt2.ts.
 exports.up = (knex, Promise) => {
 	return knex.schema.createTable("timed_events_at2", (t) => {
 		t.increments("id").notNull().primary();
