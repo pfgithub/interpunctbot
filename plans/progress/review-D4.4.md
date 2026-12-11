@@ -20,6 +20,10 @@ The harness, demo and docs changes are correct and make things better. One claim
 3. **Demo: `URL.revokeObjectURL` right after `a.click()`** (`13d86f4`). Some browsers can cancel the download that way. It now revokes after 10 s.
 4. **`modernization.md` status line** (`a0315fb`). It said "Phases 1–6 and 8 are done" without listing Phase 5's open items (DG markup → Markdown, recorded examples in `/help`), which its own Phase 5 section keeps. Recorded examples are still used only by `sitegen.ts`.
 
+5. **From D4.2's notes** (`bdcc0e2`):
+    - `nix/module.nix` described `slashCommandServer` as a guild for development commands, and `nodeEnv` as syncing only to it. In fact (`SlashCommandManager.ts` `shouldUpdateCommandsHere`), a non-production bot syncs its commands globally, and only when the option is set. Both descriptions now say that. `config.example.json` no longer has the key, and the README's table already had it right.
+    - `plans/framework.md` section 2 had a few present-tense equations with removed code ("`docsError` is `Info.docs(…)`", "in the order `NewRouter.ts` uses", "DG markup until Phase 5 replaces it"). They now say the old code's behaviour is what was kept. Section 1's audit and the port plan keep their old file names on purpose, per the preamble.
+
 ## What I checked
 
 **1. Tests didn't get weaker**
