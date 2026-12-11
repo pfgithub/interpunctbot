@@ -100,12 +100,12 @@ Port plan details: `plans/framework.md` §3 (whole top-level commands/prefixes p
 
 ### Stage C
 
-| id                          | task                                                                                           | status                                                                            |
-| --------------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| C0                          | Mechanical split of the shared files (pure moves), `plans/framework.md` §3.2. After A3, A4, B1 | merged (review BETTER)                                                            |
-| Wave 1 (after C0, B2.1)     | G7, G8, G11                                                                                    | merged (G7, G8, G11; reviews BETTER)                                              |
-| Wave 2 (after B2.2, B3, B4) | G1, G4, G5, G9, G10                                                                            | merged (G1, G4, G5, G9, G10; reviews BETTER)                                      |
-| Wave 3 (after B2.3)         | G3, G6                                                                                         | running: G3 in review (head ebb6c17e), G6 merged (review BETTER after a must-fix) |
+| id                          | task                                                                                           | status                                       |
+| --------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| C0                          | Mechanical split of the shared files (pure moves), `plans/framework.md` §3.2. After A3, A4, B1 | merged (review BETTER)                       |
+| Wave 1 (after C0, B2.1)     | G7, G8, G11                                                                                    | merged (G7, G8, G11; reviews BETTER)         |
+| Wave 2 (after B2.2, B3, B4) | G1, G4, G5, G9, G10                                                                            | merged (G1, G4, G5, G9, G10; reviews BETTER) |
+| Wave 3 (after B2.3)         | G3, G6                                                                                         | merged (G3, G6; reviews BETTER)              |
 
 Every port: whole top-level commands/prefixes; its known bugs (list below); docs entries from `plans/docs-content.md` per `plans/docs-style.md`; independent review (better/same/worse).
 
@@ -158,9 +158,10 @@ X1: a local server the owner starts with one npm script (`npm run demo`), which 
 
 ## Follow-ups found by tasks
 
+- Role buttons (review G3): each press makes a REST GET for the sender (could near the 3 s limit under a 429; consider a cache); a role can't be removed once the sender can't give it; a role button with no role set previews as `ERROR_PERMS|missing|0`; an editor open across the deploy shows a red Overwrite once. Owner: owner's UX run.
 - Demo (review X1): a failed mirrored step shows only in that side's log tab; the WebSocket has no Origin check (any page in the browser can drive the demo); interaction payloads send `authorizing_integration_owners: {}` where Discord sends `{"0": guild_id}` (also in the tests' fake); `interaction_metadata` lacks target fields; `useBot` doesn't reset latency/storeInteractionReplies between tests; stale symlinked `node_modules` for cached refs. Owner: owner's UX run (demo).
 - Rank roles stored before G6 that are managed or @everyone still fail when given (G6). Owner: owner's UX run.
-- Quickrank should move from setMemberRoles (full-list PATCH) to G3's per-role addRole/removeRole once G3 lands (review G6). Owner: G3 merge.
+- Quickrank: setMemberRoles (one atomic PATCH, as main) vs G3's per-role addRole/removeRole (no lost concurrent roles, but a rank can end half given); decide, name the wire change, then drop the unused one (reviews G6, G3). Owner: D1.
 - Element ids aren't bound to a guild (nor were main's GAME ids); store the guild on new element rows and check it on press (review B2.3). Owner: framework follow-up.
 - Battleship Ready pressed by both players at once makes one get "try again" (review B2.3). Owner: owner's UX run.
 - `arg.tagged` doesn't forward or refuse G9's `resolve`; whichever of G1/G9 merges second makes tagged refuse a resolving kind (review G1). Owner: G9 reconcile.
