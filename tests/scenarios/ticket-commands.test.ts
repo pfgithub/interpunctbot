@@ -434,8 +434,8 @@ describe("ticket commands", () => {
 		);
 	});
 
-	it("KNOWN BUG: ticket invitation checks Manage Channels in the channel it's used in, not the ticket category", async () => {
-		// Manage Channels taken away in #config only: refused, though the category is fine
+	it("ticket invitation checks Manage Channels in the ticket category, not the channel it's used in", async () => {
+		// Manage Channels taken away in #config only: accepted, the category is fine
 		const inConfig = setup({
 			botPermissions: ALL_PERMISSIONS & ~Perm.Administrator,
 			configOverwrites: (bot) => [
@@ -445,10 +445,8 @@ describe("ticket commands", () => {
 		await cmd(inConfig, "ip!ticket category TICKETS");
 		expect(
 			await cmd(inConfig, "ip!ticket invitation " + inviteLink(inConfig)),
-		).toMatchInlineSnapshot(
-			`"<@<user:owner>>, <:error:<id>> In order for me to be able to open and close tickets, I need permission to Manage Channels."`,
-		);
-		// taken away in the category only: accepted
+		).toMatch(/The ticket invitation message is set!/);
+		// taken away in the category only: refused
 		const inCategory = setup({
 			botPermissions: ALL_PERMISSIONS & ~Perm.Administrator,
 		});
@@ -477,7 +475,9 @@ describe("ticket commands", () => {
 				inCategory,
 				"ip!ticket invitation " + inviteLink(inCategory),
 			),
-		).toMatch(/The ticket invitation message is set!/);
+		).toBe(
+			"<@<user:owner>>, <:error:<id>> In order for me to be able to open and close tickets, I need permission to Manage Channels in <#<channel:TICKETS>>.",
+		);
 	});
 
 	it("ticket invitation: no reminder to react when the message has reactions", async () => {

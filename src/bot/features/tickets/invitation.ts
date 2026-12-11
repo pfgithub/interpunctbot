@@ -4,7 +4,7 @@ import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { arg, command, fail, raw, reply } from "../../framework";
 import { withSuggestions } from "./commands";
 import { dg, guildOf } from "./dg";
-import { updateTicketConfig } from "./storage";
+import { ticketConfig, updateTicketConfig } from "./storage";
 
 export const invitationCommand = command({
 	name: "ticket invitation",
@@ -84,17 +84,18 @@ export const invitationCommand = command({
 						">.",
 				),
 			);
-		const here = ctx.guilds.botPermissionsFor(ctx.channelId);
-		if (here !== undefined && !(here & P.ManageChannels))
+		// tickets open and close in the category (`ticket category` checks it there too)
+		const { category } = (await ticketConfig(guildId)).main;
+		const inCategory =
+			category === undefined
+				? undefined
+				: ctx.guilds.botPermissionsFor(category);
+		if (inCategory !== undefined && !(inCategory & P.ManageChannels))
 			return fail(
 				raw(
-					await dg(
-						ctx,
-						"In order for me to be able to open and close tickets, I need permission to Manage Channels.",
-					),
+					`In order for me to be able to open and close tickets, I need permission to Manage Channels in <#${category}>.`,
 				),
 			);
-
 		const config = await updateTicketConfig(guildId, (main) => {
 			main.invitation = { channel: channelId, message: invitation.id };
 		});
