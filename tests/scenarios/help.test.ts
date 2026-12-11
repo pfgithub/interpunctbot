@@ -212,4 +212,22 @@ describe("help", () => {
 			**Full Help**: <https://interpunct.info/help/settings/prefix>"
 		`);
 	});
+
+	it("/ticket setup shows the ticket setup page", async () => {
+		const s = setup();
+		const ix = t.discord.slashCommand(s.general, s.member, "ticket", [
+			{ type: 1, name: "setup", options: [] },
+		]);
+		const r = await t.discord.waitForInteractionResponse(ix);
+		expect(t.discord.redact(r.data.content).split("\n").slice(0, 2))
+			.toMatchInlineSnapshot(`
+				[
+				  " ==== **Ticket Setup** ====",
+				  "	",
+				]
+			`);
+		expect(r.data.content).toMatch(
+			/\*\*Full Help\*\*: <https:\/\/interpunct.info\/help\/ticket\/setup>$/,
+		);
+	});
 });
