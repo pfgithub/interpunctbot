@@ -57,11 +57,11 @@ Status: `todo`, `running` (session), `review`, `merged`, `blocked`.
 
 ### Stage B (after A2)
 
-| id  | task                                                                                                                                                           | status                                       |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| B1  | Build the framework from `plans/framework.md` under `src/bot/framework/`, next to the old two                                                                  | running (`session_01UbiTY3ZfBj8mtRCr4LZL8V`) |
-| B2  | Proving ports: rock-paper-scissors, `autodelete add channel`, one button game, ticket creation; each with a test that a button still works after a bot restart | todo                                         |
-| B3  | Dispatcher: `messageCreate`, reactions and collectors on the `@discordjs/core` adapter                                                                         | todo                                         |
+| id  | task                                                                                                                                                                                                                                                                                                                                      | status                                       |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| B1  | Build the framework from `plans/framework.md` under `src/bot/framework/`, next to the old two                                                                                                                                                                                                                                             | running (`session_01UbiTY3ZfBj8mtRCr4LZL8V`) |
+| B2  | Proving ports, each a whole group (owner decision 2026-12-11: no partial ports; a slash command group or custom_id prefix moves in one task): rock-paper-scissors, all of `/autodelete`, all button games (`GAME`), ticket creation; each with a test that a button still works after a bot restart. Exact groups in `plans/framework.md` | todo                                         |
+| B3  | Dispatcher: `messageCreate`, reactions and collectors on the `@discordjs/core` adapter                                                                                                                                                                                                                                                    | todo                                         |
 
 ### Stage C (after B; groups come from A2)
 
