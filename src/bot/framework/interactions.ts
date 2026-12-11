@@ -225,7 +225,7 @@ export async function handleInteraction(
 		target.kind === "slash" ? "/" + target.path.join(" ") : "@" + i.type,
 	);
 	responder.startAutoDefer();
-	const send = (r: Response, style: ErrorStyle = "router") =>
+	const send = (r: Response, style: ErrorStyle = "emoji") =>
 		sendResponse(responder, r, style, surface, i);
 	let result: UsageResult;
 	try {
@@ -405,8 +405,7 @@ async function run(
 		return "ok";
 	}
 	if (i.type !== d.InteractionType.ApplicationCommand) return "ok";
-	const style =
-		target.kind === "slash" ? target.command.errorStyle : "router";
+	const style = target.kind === "slash" ? target.command.errorStyle : "emoji";
 	const botPerms = runtime.guilds.botPermissionsFor(ctx.channelId);
 	if (
 		botPerms !== undefined &&
@@ -468,7 +467,7 @@ async function run(
 		case "usage": {
 			const error = outcome.error!; // every option is read: none left over
 			const text =
-				style === "fancy"
+				style === "cross"
 					? `error in argument [${error.message}]: ${error.message}`
 					: usageErrorText(cmd, error, runtime.docs, {
 							slash: true,

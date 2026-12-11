@@ -19,7 +19,7 @@ export class ArgError {
 		 * isn't a page path is shown as it is, without an "Error Details" link (usageErrorText).
 		 */
 		readonly page: string,
-		/** the short reason (a "fancy" error style shows it instead of the usage) */
+		/** the short reason (a "cross" error style shows it instead of the usage) */
 		readonly message: string,
 		/** shown before the usage */
 		readonly details?: string,

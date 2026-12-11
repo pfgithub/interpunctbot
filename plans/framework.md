@@ -321,7 +321,7 @@ const addChannel = command({
 		description:
 			"Delete every message in a channel a set time after it's sent.",
 	},
-	errorStyle: "fancy", // `× Error:` as libfancy answered
+	errorStyle: "cross", // `× Error:` as libfancy answered
 	args: { channel: ruleChannel(), time: timeArg() },
 	requires: {
 		guild: true,
@@ -339,7 +339,7 @@ const addChannel = command({
 - `run(ctx, args)` returns a `Response` (2.6). `fail(text)` is a `UserError` response (2.9).
 - The text path parses args positionally from the message; the slash path reads options by name. The same `run` serves both, through `runCommand`.
 - `requires` replaces both `perms` and every hand-copied check. The five add variants share their requirement and their answer (`add(ctx, rule)`); each is a short `command()`.
-- `docs: { page: false, description }`: a slash-only command whose help is another page (needs `text: false` and `errorStyle: "fancy"`, whose argument errors don't link a page).
+- `docs: { page: false, description }`: a slash-only command whose help is another page (needs `text: false` and `errorStyle: "cross"`, whose argument errors don't link a page).
 
 ### 2.4 Arguments
 
@@ -352,7 +352,7 @@ Each kind in `args.ts` has: the slash option it produces (type, `channel_types`,
 Ports add what they need: `member` (user + roles: interaction data or a REST fetch), `integer`.
 
 - Per-command validation (`purge` 1-100, `slowmode` range) is `fail()` in `run`, or a `postprocess` option on the kind when a second command needs the same.
-- Text parse errors keep today's message: usage line, the arg error page's summary, "Command Help" and "Error Details" links (`argumentparser.ts:670-700`; a B1 scenario test pins an old-router error next to a framework one); result `usage`. Slash errors: the same text for "router" style, libfancy's `error in argument [m]: m` for "fancy".
+- Text parse errors keep today's message: usage line, the arg error page's summary, "Command Help" and "Error Details" links (`argumentparser.ts:670-700`; a B1 scenario test pins an old-router error next to a framework one); result `usage`. Slash errors: the same text for the "emoji" style, libfancy's `error in argument [m]: m` for "cross".
 - **`GuildState` (B1):** guild names, role names and `mentionable`, channel names, topics and categories (the category since G5), the bot's user id. Members are never cached: `member` args fetch over REST. Custom emoji ids per guild (G11, `hasEmoji`) for `arg.emoji`; the emoji's name and roles are fetched with `ctx.discord.emoji`. `shardOf(guild)` for /diagnose and stats; `memberCount(guild)` (GUILD_CREATE's count, followed on joins and leaves) and `size` (the guilds of this process) for members, stats and the eval joke (G10).
 - Commands that parse passthrough text by hand today (`members`, `remindme`, `minesweeper`, `quickrank add provides`, `autoban add`) declare real args when ported, keeping their text syntax (pinned by tests first).
 
@@ -464,7 +464,7 @@ const ticTacToe = element<TttState, TttMsg>({
 - **Element routes** (`elementRoute({ prefix, parse })`, B2.3): an old custom_id format whose buttons press elements. `parse(parts)` gives the element kind, the row id, the stage and the element message's parts; the press then goes the element's way (lock, stage check, `requires`, `update`) and the message is rendered again with `E|…` ids. An id whose row and kind parse but whose stage doesn't gives `stage: undefined` and redraws; parts `parse` rejects are "no longer active"; so is a kind that isn't a registered element (since G3 no old code has such kinds; the panel editor's `PANL` was the last). The games' `GAME|<id>|<KIND>|<stage>|<name>` is one: their element messages are the old button names (`name.split(",")`), so an old button and an element button with the same name do the same thing. Usage is counted under the route's prefix. `fancylib` custom_ids answer "Component has expired." as they already did after any restart.
 - **Plain messages:** `element.post(ctx, state, channelId?)` stores a new element and posts its first render as a plain channel message (the old game commands post the board without a reply); the command then answers `none` on text (no reply) or whatever it answers on slash.
 - **Ephemeral copies** (play against yourself): `create(ctx, state, { visibility: "private", first })`, same table; `first(state)` is another first message whose buttons are already the new element's ("You are already in the game." with a Play against yourself button).
-- **Error style:** an element's `errorStyle` (default "router") is how its errors look, as for commands (2.9); RPS keeps libfancy's `× Error:`.
+- **Error style:** an element's `errorStyle` (default "emoji") is how its errors look, as for commands (2.9); RPS keeps libfancy's `× Error:`.
 - **Redraw on stale** (owner, E1): a press that can't act (an older render's button or select, a modal opened from one, a custom_id whose message the current code can't decode, the loser of two presses at once) updates the pressed message to the element's current state (type 7) and does nothing else: `update` doesn't run, a select's values and a modal's fields are dropped. Pressing again then acts, so buttons keep working across deploys that change an element's messages, a refused or failed edit (battleship's public message, a 10062), and restarts. Discord allows type 7 for every component interaction and for a modal submit that carries the message it was opened from; a modal without one is refused. The redraw checks `requires` against the presser (a denial answers as a press would); who sees it is whoever sees the message (an ephemeral board only its player), as custom_ids can't be forged (CLAUDE.md). It is refused with "This button is no longer active." when there is nothing to redraw into: a kind mismatch, no message, a layout message whose current render is a legacy message, or a stored state whose render throws (that error is reported, source `el:<kind>`). Counted as the usage event `element_stale` (`redrawn` / `refused`).
 - **One game, several messages** (B2.3, battleship): a press knows the message it was on (`ctx.message.id`) and the pressed element's row (`ctx.element`: id and stage), so an element can store its public message and hand its id to the elements it opens; another element (a player's private board) changes that row with `ctx.elements.load`/`advance` and edits the public message with `element.viewAt(ctx, row)`, the render of a stored row with its custom_ids.
 - **DMs:** components and commands in DMs answer "× DMs not supported." as today (`SlashCommandManager.ts:701`), except a command whose `install` offers it in DMs (2.16); user install will be used deliberately.

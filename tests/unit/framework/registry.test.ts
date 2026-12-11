@@ -244,7 +244,7 @@ describe("docs", () => {
 			docs: noPage,
 			args: {},
 			text: false,
-			errorStyle: "fancy",
+			errorStyle: "cross",
 			run,
 		});
 		expect(docsPath(list)).toBeUndefined();
@@ -264,7 +264,7 @@ describe("docs", () => {
 				name: "x",
 				docs: noPage,
 				args: {},
-				errorStyle: "fancy",
+				errorStyle: "cross",
 				run,
 			}),
 		).toThrow(/without a help page/);

@@ -19,7 +19,7 @@ export const diagnose = command({
 			},
 		],
 	},
-	errorStyle: "fancy", // `× Error:`, as its users know it
+	errorStyle: "cross", // `× Error:`, as its users know it
 	args: {},
 	requires: { guild: true },
 	async run(ctx) {

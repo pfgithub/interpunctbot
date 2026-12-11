@@ -68,7 +68,7 @@ const spoilerSlash = command({
 		page: false,
 		description: "Post an image or file as a spoiler.",
 	},
-	errorStyle: "fancy",
+	errorStyle: "cross",
 	args: {
 		image: arg.attachment({
 			description: "The image or file to post as a spoiler",

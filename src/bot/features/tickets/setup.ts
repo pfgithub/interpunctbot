@@ -8,7 +8,7 @@ const PAGE = "/help/ticket/setup";
 export const setupCommand = command({
 	name: "ticket setup",
 	text: false,
-	errorStyle: "fancy",
+	errorStyle: "cross",
 	docs: {
 		page: false,
 		description: "Show the step-by-step guide to setting up tickets.",
