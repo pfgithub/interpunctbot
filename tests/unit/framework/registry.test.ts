@@ -63,6 +63,19 @@ describe("commands", () => {
 				run,
 			}),
 		).toThrow(/must be last/);
+		// only text reads arguments in order
+		expect(() =>
+			command({
+				name: "x",
+				docs,
+				args: {
+					rest: arg.words({ description: "" }),
+					w: arg.word({ description: "" }),
+				},
+				text: false,
+				run,
+			}),
+		).not.toThrow();
 		expect(() =>
 			command({
 				name: "x",

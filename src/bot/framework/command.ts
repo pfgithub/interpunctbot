@@ -82,7 +82,12 @@ export function command<A extends Args>(def: CommandDef<A>): Command {
 	)
 		throw new Error(`${def.name}: its arguments need requires.guild`);
 	argList.forEach(([name, a], i) => {
-		if (a.kind === "words" && i !== argList.length - 1)
+		// text takes arguments in order and `words` takes the rest; slash names each one
+		if (
+			a.kind === "words" &&
+			i !== argList.length - 1 &&
+			def.text !== false
+		)
 			throw new Error(`${def.name}: ${name} (words) must be last`);
 		const optionalBefore = argList
 			.slice(0, i)
