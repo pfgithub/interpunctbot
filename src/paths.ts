@@ -4,8 +4,8 @@
 // config/emojis/. Found from this file's location, so the bot works
 // from any cwd (in production it lives read-only in the Nix store).
 //
-// stateDir: where the bot writes (.restarting, logs/). INTERPUNCT_STATE_DIR in
-// production (systemd StateDirectory); the cwd in development, as before.
+// stateDir: where the bot writes (.restarting, heartbeat/). INTERPUNCT_STATE_DIR in
+// production (systemd StateDirectory); the cwd in development.
 
 import fs from "fs";
 import path from "path";
