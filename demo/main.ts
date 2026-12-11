@@ -83,7 +83,15 @@ const refs =
 		: [["bot", WORKING_TREE]];
 const sides: SideOptions[] = [];
 for (const [label, ref] of refs) {
-	const { root, commit } = prepareRef(REPO, ref, cacheDir, log);
+	let prepared: { root: string; commit: string };
+	try {
+		prepared = prepareRef(REPO, ref, cacheDir, log);
+	} catch (e) {
+		// a bad ref or a failed build: its message (tsc and npm printed their own output)
+		console.error(`demo: ${(e as Error).message}`);
+		process.exit(1);
+	}
+	const { root, commit } = prepared;
 	sides.push({
 		label,
 		ref: ref === WORKING_TREE ? commit : `${ref} (${commit})`,

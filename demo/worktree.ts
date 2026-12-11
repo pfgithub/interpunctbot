@@ -18,7 +18,12 @@ export function defaultCacheDir(): string {
 }
 
 function git(repo: string, args: string[]): string {
-	return execFileSync("git", args, { cwd: repo, encoding: "utf8" }).trim();
+	// stderr is captured: a failure's message carries it
+	return execFileSync("git", args, {
+		cwd: repo,
+		encoding: "utf8",
+		stdio: "pipe",
+	}).trim();
 }
 
 /** Run tsc for the checkout at `root` (with its own typescript). */
@@ -51,6 +56,14 @@ export function prepareRef(
 	} catch {
 		throw new Error(`not a commit: ${ref} (try git fetch?)`);
 	}
+	// checked before any worktree, npm ci or build, which take minutes and disk for nothing
+	try {
+		git(repo, ["cat-file", "-e", `${commit}:src/edge/main.ts`]);
+	} catch {
+		throw new Error(
+			`${ref} has no edge (src/edge): the demo runs commits from after the edge was added`,
+		);
+	}
 	const root = path.join(cacheDir, commit.slice(0, 12));
 	if (!fs.existsSync(path.join(root, "package.json"))) {
 		fs.mkdirSync(cacheDir, { recursive: true });
@@ -77,10 +90,6 @@ export function prepareRef(
 			}
 		}
 		build(root, log);
-		if (!fs.existsSync(path.join(root, "built/src/edge/main.js")))
-			throw new Error(
-				`${ref} has no edge (src/edge): the demo runs commits from after the edge was added`,
-			);
 		fs.writeFileSync(marker, commit + "\n");
 	}
 	return { root, commit: commit.slice(0, 12) };
