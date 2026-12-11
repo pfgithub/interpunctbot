@@ -88,7 +88,7 @@ const fun = command({
 		usage: "fun {Required|enable or disable}",
 		description: "Turn fun commands and games on or off for this server.",
 		extendedDescription:
-			"Turning fun off also turns off the panel commands ({Command|newpanel}, {Command|editpanel}, {Command|sendpanel}) and {Command|giverole} and {Command|giveemoji}. Games already posted keep working, and the slash forms of reminders and rock paper scissors aren't affected.",
+			"Turning fun off also turns off the panel commands ({Command|newpanel}, {Command|editpanel}, {Command|sendpanel}). Games already posted keep working, and the slash forms of reminders and rock paper scissors aren't affected.",
 		examples: [
 			{
 				in: "fun enable",

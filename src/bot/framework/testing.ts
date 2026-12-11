@@ -217,6 +217,12 @@ export function testCtx(
 			async user(userId) {
 				return new Map(Object.entries(opts.users ?? {})).get(userId);
 			},
+			async addRole(inGuild, userId, roleId, reason) {
+				calls.push(["addRole", inGuild, userId, roleId, reason]);
+			},
+			async removeRole(inGuild, userId, roleId, reason) {
+				calls.push(["removeRole", inGuild, userId, roleId, reason]);
+			},
 			async roleMemberCounts() {
 				return new Map(Object.entries(opts.roleMemberCounts ?? {}));
 			},

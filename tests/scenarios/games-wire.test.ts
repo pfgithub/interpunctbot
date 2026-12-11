@@ -3,12 +3,7 @@
 // framework, so the move can be checked against it: the snapshot only changes in commits
 // that name the change.
 //
-// Normalised so that only what Discord would show differently counts:
-// - snowflakes are redacted;
-// - a game button's custom_id becomes `<kind>:<stage>:<name>`, whether it is a `GAME|…` id
-//   or a framework element's `E|…` id (the stage and the name are what a press reads);
-// - empty `users`/`roles` allow-lists, `flags: 0` and a new message's empty `components`
-//   are dropped (Discord reads them as absent).
+// Normalised as tests/harness/wire.ts says: only what Discord would show differently counts.
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
@@ -16,54 +11,11 @@ import {
 	type FakeChannel,
 	type FakeMessage,
 	type FakeUser,
-	type RecordedCall,
 } from "../harness/fake-discord";
+import { elementButton as gameButton, wireSince } from "../harness/wire";
 
 type Button = { custom_id?: string; label?: string; disabled?: boolean };
 type Row = { components: Button[] };
-
-const WIRE_ROUTES = new Set([
-	"POST /channels/:channel_id/messages",
-	"PATCH /channels/:channel_id/messages/:message_id",
-	"POST /interactions/:interaction_id/:token/callback",
-	"PATCH /webhooks/:app/:token/messages/@original",
-	"DELETE /webhooks/:app/:token/messages/@original",
-	"POST /webhooks/:app/:token",
-	"PUT /channels/:channel_id/messages/:message_id/reactions/:emoji/@me",
-]);
-
-/** `#n#GAME|<id>|<kind>|<stage>|<name>` or `#n#E|<kind>|<id>|<stage>|<name>` → kind:stage:name */
-function gameButton(customId: string): string {
-	const id = customId.replace(/^#.+?#/, "");
-	const old = /^GAME\|\w+\|(\w+)\|(\d+)\|(.*)$/.exec(id);
-	if (old) return `${old[1]}:${old[2]}:${old[3]}`;
-	const el = /^E\|(\w+)\|\w+\|(\d+)\|(.*)$/.exec(id);
-	if (el) return `${el[1]}:${el[2]}:${el[3]}`;
-	return id;
-}
-
-function normalise(value: unknown, isNew: boolean): unknown {
-	if (Array.isArray(value)) return value.map((v) => normalise(v, false));
-	if (!value || typeof value !== "object") return value;
-	const out: Record<string, unknown> = {};
-	for (const [k, v] of Object.entries(value)) {
-		if (k === "custom_id" && typeof v === "string") {
-			out[k] = gameButton(v);
-			continue;
-		}
-		if (k === "flags" && v === 0) continue;
-		if (k === "components" && isNew && Array.isArray(v) && !v.length)
-			continue;
-		if ((k === "users" || k === "roles") && Array.isArray(v) && !v.length)
-			continue;
-		if (k === "_files") {
-			out.files = (v as { filename: string }[]).map((f) => f.filename);
-			continue;
-		}
-		out[k] = normalise(v, false);
-	}
-	return out;
-}
 
 describe("games on the wire", () => {
 	const t = useBot();
@@ -80,35 +32,7 @@ describe("games on the wire", () => {
 	}
 
 	/** Everything sent since `mark`, normalised. */
-	function wire(mark: number): unknown[] {
-		return t.discord
-			.callsSince(mark, (c) => WIRE_ROUTES.has(c.route))
-			.map((c: RecordedCall) => {
-				const route = c.route
-					.replace("/:interaction_id/:token/callback", " callback")
-					.replace("/:app/:token/messages/@original", " @original")
-					.replace("/:app/:token", " followup");
-				const isNew =
-					c.route === "POST /channels/:channel_id/messages" ||
-					c.route === "POST /webhooks/:app/:token" ||
-					c.body?.type === 4;
-				const body =
-					c.body && "type" in c.body
-						? {
-								type: c.body.type,
-								data: normalise(c.body.data, isNew),
-							}
-						: normalise(c.body, isNew);
-				return t.discord.redact(
-					c.route.includes("reactions")
-						? {
-								route,
-								emoji: decodeURIComponent(c.params.emoji),
-							}
-						: { route, body },
-				);
-			});
-	}
+	const wire = (mark: number) => wireSince(t.discord, mark);
 
 	async function text(channel: FakeChannel, user: FakeUser, cmd: string) {
 		const mark = t.discord.mark();

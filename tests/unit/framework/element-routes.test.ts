@@ -77,13 +77,12 @@ describe("element routes", () => {
 		expect((await h.elements.load(id))!.stage).toBe(1);
 	});
 
-	it("a kind that isn't an element is left to the old code; bad parts redraw, or no longer exist", async () => {
+	it("a kind that isn't an element is no longer active; bad parts redraw, or no longer exist", async () => {
 		const h = await setup();
-		expect(
-			h.fw.handleInteraction(press("OLD|1|PANL|0|x") as never, () => {
-				throw new Error("not asked");
-			}),
-		).toBe(false);
+		await h.handle(press("OLD|1|PANL|0|x"));
+		expect(lastContent(h)).toBe(
+			"<:error:508841130503438356> This button is no longer active.",
+		);
 		const id = await h.elements.insert("LCOUNT", { count: 4 }, 0);
 		await h.handle(press(`OLD|${id.toString(36)}|LCOUNT|x|x`));
 		expect(

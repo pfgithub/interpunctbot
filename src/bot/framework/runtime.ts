@@ -247,6 +247,21 @@ const runtime: Runtime = {
 				throw e;
 			}
 		},
+		async addRole(guildId, userId, roleId, reason) {
+			await core.api.guilds.addRoleToMember(guildId, userId, roleId, {
+				reason,
+			});
+		},
+		async removeRole(guildId, userId, roleId, reason) {
+			await core.api.guilds.removeRoleFromMember(
+				guildId,
+				userId,
+				roleId,
+				{
+					reason,
+				},
+			);
+		},
 		async roleMemberCounts(guildId) {
 			const counts = await core.api.guilds.getRoleMemberCounts(guildId);
 			return new Map(Object.entries(counts));

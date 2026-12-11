@@ -39,9 +39,8 @@ export type ElementPress = {
  * `parse` names the element kind, the row, the stage and the element message's parts; the
  * press then goes the element's way (lock, stage check, `requires`, `update`) and the
  * message is rendered again with the element's own custom_ids. An id whose row and kind
- * can be read but not the rest redraws the element, as any press that can't act does;
- * one `parse` rejects is no longer active. A kind that isn't a registered
- * element isn't the framework's: the old code that still has such kinds answers it.
+ * can be read but not the rest redraws the element, as any press that can't act does.
+ * Parts `parse` rejects, or a kind that isn't a registered element, are no longer active.
  */
 export type ElementRoute = {
 	prefix: string;

@@ -345,12 +345,14 @@ describe("buttons & panels", () => {
 				{
 				  "allowed_mentions": {
 				    "parse": [],
+				    "roles": [],
+				    "users": [],
 				  },
 				  "components": [
 				    {
 				      "components": [
 				        {
-				          "custom_id": "#n#GRANTROLE|<role:cool>",
+				          "custom_id": "#n#GRANTROLE|<role:cool>|<user:owner>",
 				          "label": "Be Cool",
 				          "style": 1,
 				          "type": 2,
@@ -375,7 +377,10 @@ describe("buttons & panels", () => {
 				  "data": {
 				    "allowed_mentions": {
 				      "parse": [],
+				      "roles": [],
+				      "users": [],
 				    },
+				    "components": [],
 				    "content": "<:success:<id>> Given role <@&<role:cool>>. Press the button again to undo.",
 				    "flags": 64,
 				  },
@@ -452,7 +457,7 @@ describe("buttons & panels", () => {
 				rows[0].components[0].custom_id!,
 			);
 			expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(
-				`"<:failure:<id>> There was an error giving you the role <@&<role:cool>>"`,
+				`"<:failure:<id>> I can't give <@&<role:cool>>: I need Manage Roles, and my highest role must be above it."`,
 			);
 		});
 	});
@@ -539,7 +544,7 @@ describe("buttons & panels", () => {
 			({ rows } = await modal(s.general, s.owner, msg, r, "Get Cool"));
 			({ rows } = await step(msg, s.owner, rows, "SETCOL,accept"));
 
-			// action: role → edit_action → set role via `ip!giverole`
+			// action: role → edit_action → choose the role in a modal
 			({ rows } = await step(msg, s.owner, rows, "ACTION,role"));
 			expect(layout(rows)).toMatchInlineSnapshot(`
 				[
@@ -548,19 +553,17 @@ describe("buttons & panels", () => {
 				]
 			`);
 			const setRole = await step(msg, s.owner, rows, "SET_ROLE");
-			expect(setRole.r.type).toBe(7);
-			expect(
-				t.discord.redact(setRole.r.data.content),
-			).toMatchInlineSnapshot(
-				`"Please type <:slash:<id>>\`/give role\` or \`ip!giverole {Role name or id}\`"`,
+			expect(setRole.r.type).toBe(9);
+			expect(setRole.r.data.title).toBe("Button role");
+			const chosen = t.discord.submitLabelledModal(
+				s.general,
+				s.owner,
+				setRole.r.data.custom_id,
+				{ role: { type: 6, values: [s.cool.id] } },
+				{ message: msg },
 			);
-			const before = t.discord.mark();
-			t.discord.userSends(s.general, s.owner, "ip!giverole cool");
-			const edited = await t.discord.waitForInteractionResponse(
-				setRole.ix,
-				{ nth: 1 },
-			);
-			expect(edited.kind).toBe("edit_original");
+			const edited = await t.discord.waitForInteractionResponse(chosen);
+			expect(edited.type).toBe(7);
 			rows = edited.data.components;
 			expect(layout(rows)).toMatchInlineSnapshot(`
 				[
@@ -568,12 +571,6 @@ describe("buttons & panels", () => {
 				  "Role:(off) | @cool | 🖉 Edit",
 				]
 			`);
-			const ack = await t.discord.waitForBotMessage(s.general, {
-				after: before,
-			});
-			expect(t.discord.redact(ack.body.content)).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:success:<id>> ✓ Set."`,
-			);
 
 			// back out to home: edit_action -BACK-> edit_button -SAVE-> root -ROOT-> home
 			({ rows } = await step(msg, s.owner, rows, "BACK"));
@@ -666,6 +663,8 @@ describe("buttons & panels", () => {
 				{
 				  "allowed_mentions": {
 				    "parse": [],
+				    "roles": [],
+				    "users": [],
 				  },
 				  "components": [
 				    "Get Cool",
@@ -676,7 +675,7 @@ describe("buttons & panels", () => {
 			`);
 			const grant = buttons(r.data.components)[0].custom_id!;
 			expect(t.discord.redact(grant)).toMatch(
-				/^#\w+#GRANTROLE\|<role:cool>$/,
+				/^#\w+#GRANTROLE\|<role:cool>\|<user:owner>$/,
 			);
 
 			// anyone can use the sent panel

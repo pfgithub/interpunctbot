@@ -6,7 +6,7 @@
 import { assertNever } from "../../../lib/errors";
 import { countEvent } from "../../../usage";
 import { fail, raw, reply, type TextFallback } from "../../framework";
-import { sendPanel } from "../../../commands/fun/buttongames/sendPanel";
+import { sendPanel } from "../panels/send";
 import { runQuoteList } from "./lists";
 import { customCommands } from "./storage";
 
