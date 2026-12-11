@@ -1,11 +1,12 @@
 // Commands. One definition gives the text command, the slash command, the docs page and
 // the usage counter's names; `run` serves both forms.
 
-import type { Arg } from "./args";
+import type { Arg, ArgError } from "./args";
 import type { Ctx } from "./context";
 import type { ErrorStyle } from "./errors";
-import type { Requires } from "./requires";
-import type { Response } from "./response";
+import type { Text } from "./message";
+import { checkRequires, type Requires } from "./requires";
+import { handlerResponse, type Response } from "./response";
 
 type Args = { [name: string]: Arg<unknown> };
 type ArgValues<A extends Args> = {
@@ -83,6 +84,45 @@ export function command<A extends Args>(def: CommandDef<A>): Command {
 			def.text === false ? [] : [def.name, ...(def.text?.aliases ?? [])],
 		slashPath,
 		run: (ctx, args) => def.run(ctx, args as ArgValues<A>),
+	};
+}
+
+/** How running a command went, for the surface to answer. */
+type Outcome =
+	| { kind: "denied"; text: Text }
+	/** `error` undefined: words left over after the last argument */
+	| { kind: "usage"; error: ArgError | undefined }
+	| { kind: "response"; response: Response };
+
+/**
+ * The same on every surface: `requires` (the old router checks them before the arguments),
+ * the arguments, the bot's permissions in a channel argument, then `run`.
+ */
+export async function runCommand(
+	cmd: Command,
+	ctx: Ctx,
+	ownerIds: readonly string[],
+	readArgs: () =>
+		{ args: { [name: string]: unknown } } | { error: ArgError | undefined },
+): Promise<Outcome> {
+	const { bot, ...beforeArgs } = cmd.requires;
+	const inArg = bot && "in" in bot ? { bot } : undefined;
+	const early = await checkRequires(inArg ? beforeArgs : cmd.requires, ctx, {
+		ownerIds,
+	});
+	if (early) return { kind: "denied", text: early };
+	const read = readArgs();
+	if ("error" in read) return { kind: "usage", error: read.error };
+	if (inArg) {
+		const late = await checkRequires(inArg, ctx, {
+			ownerIds,
+			args: read.args,
+		});
+		if (late) return { kind: "denied", text: late };
+	}
+	return {
+		kind: "response",
+		response: await handlerResponse(() => cmd.run(ctx, read.args)),
 	};
 }
 

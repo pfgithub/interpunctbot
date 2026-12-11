@@ -4,7 +4,7 @@
 
 import * as d from "discord-api-types/v10";
 import { ArgError } from "./args";
-import type { Command } from "./command";
+import { runCommand, type Command } from "./command";
 import { makeCtx, type Ctx, type Runtime, type Surface } from "./context";
 import { usageErrorText } from "./docs";
 import {
@@ -23,7 +23,7 @@ import {
 import type { Registry } from "./feature";
 import { Text, message, raw, wireMessage, wireModal } from "./message";
 import { checkRequires } from "./requires";
-import type { Response } from "./response";
+import { handlerResponse, type Response } from "./response";
 import type { AnyRoute } from "./routes";
 import { usageName } from "./usage";
 import type { UsageResult } from "../../usage";
@@ -117,7 +117,6 @@ function inputsOf(i: d.APIInteraction): string[] {
 }
 
 export async function handleInteraction(
-	registry: Registry,
 	runtime: Runtime,
 	i: d.APIInteraction,
 	target: Target,
@@ -135,22 +134,7 @@ export async function handleInteraction(
 			: i.type === d.InteractionType.ModalSubmit
 				? "modal"
 				: "component";
-	const [kind, name] =
-		target.kind === "slash"
-			? (["slash", usageName.slash(target.path)] as const)
-			: surface === "modal"
-				? (["component", usageName.modal] as const)
-				: target.kind === "element"
-					? ([
-							"component",
-							usageName.element(target.element),
-						] as const)
-					: target.kind === "route"
-						? ([
-								"component",
-								usageName.route(target.route),
-							] as const)
-						: (["component", "unknown"] as const);
+	const [kind, name] = usageOf(target, surface);
 	const userId = i.member?.user.id ?? i.user?.id ?? "";
 	runtime.usage.invocation(kind, name, guildId);
 	const channelId = i.channel?.id;
@@ -175,7 +159,7 @@ export async function handleInteraction(
 				userId,
 				roles: i.member?.roles ?? [],
 			});
-			result = await run(registry, runtime, i, target, ctx, send);
+			result = await run(runtime, i, target, ctx, send);
 		}
 	} catch (e) {
 		const code = newErrorCode();
@@ -192,6 +176,20 @@ export async function handleInteraction(
 	await responder.finish();
 }
 
+/** The usage counters' kind and name (usage.ts). */
+function usageOf(
+	target: Target,
+	surface: Surface,
+): ["slash" | "component", string] {
+	if (target.kind === "slash") return ["slash", usageName.slash(target.path)];
+	if (surface === "modal") return ["component", usageName.modal];
+	if (target.kind === "element")
+		return ["component", usageName.element(target.element)];
+	if (target.kind === "route")
+		return ["component", usageName.route(target.route)];
+	return ["component", "unknown"];
+}
+
 function sourceOf(target: Target): string {
 	if (target.kind === "slash") return "cmd:" + target.command.name;
 	if (target.kind === "element") return "el:" + target.element.kind;
@@ -200,7 +198,6 @@ function sourceOf(target: Target): string {
 }
 
 async function run(
-	registry: Registry,
 	runtime: Runtime,
 	i: d.APIInteraction,
 	target: Target,
@@ -236,7 +233,7 @@ async function run(
 			await send({ kind: "error", error: new UserError(denied) });
 			return "denied";
 		}
-		await send(await answer(() => route.handle(ctx, args)));
+		await send(await handlerResponse(() => route.handle(ctx, args)));
 		return "ok";
 	}
 
@@ -262,66 +259,48 @@ async function run(
 		);
 		return "denied";
 	}
-	const { bot, ...beforeArgs } = cmd.requires;
-	const deny = async (text: Text) => {
-		await send({ kind: "error", error: new UserError(text) }, style);
-		return "denied" as const;
-	};
-	const early = await checkRequires(
-		{ ...beforeArgs, bot: bot && "in" in bot ? undefined : bot },
-		ctx,
-		opts,
-	);
-	if (early) return await deny(early);
-
 	const resolved = (i.data as d.APIChatInputApplicationCommandInteractionData)
 		.resolved;
-	const scope = { guildId: ctx.guild?.id, guilds: runtime.guilds };
-	const args: { [name: string]: unknown } = {};
-	for (const [name, a] of Object.entries(cmd.args)) {
-		const value = target.options.find((o) => o.name === name);
-		const parsed = a.fromSlash(
-			value && "value" in value ? value : undefined,
-			resolved,
-			scope,
-		);
-		if (parsed instanceof ArgError) {
+	const outcome = await runCommand(cmd, ctx, runtime.ownerIds, () => {
+		const scope = { guildId: ctx.guild?.id, guilds: runtime.guilds };
+		const args: { [name: string]: unknown } = {};
+		for (const [name, a] of Object.entries(cmd.args)) {
+			const value = target.options.find((o) => o.name === name);
+			const parsed = a.fromSlash(
+				value && "value" in value ? value : undefined,
+				resolved,
+				scope,
+			);
+			if (parsed instanceof ArgError) return { error: parsed };
+			args[name] = parsed;
+		}
+		return { args };
+	});
+	const userError = (text: Text) => ({
+		kind: "error" as const,
+		error: new UserError(text),
+	});
+	switch (outcome.kind) {
+		case "denied":
+			await send(userError(outcome.text), style);
+			return "denied";
+		case "usage": {
+			const error = outcome.error!; // every option is read: none left over
 			const text =
 				style === "fancy"
-					? `error in argument [${parsed.message}]: ${parsed.message}`
-					: usageErrorText(cmd, parsed, runtime.docs, {
+					? `error in argument [${error.message}]: ${error.message}`
+					: usageErrorText(cmd, error, runtime.docs, {
 							slash: true,
-							prefix: await prefixOf(ctx),
+							prefix: ctx.guild
+								? await ctx.guild.settings.getPrefix()
+								: "",
 						});
-			await send(
-				{ kind: "error", error: new UserError(raw(text)) },
-				style,
-			);
+			await send(userError(raw(text)), style);
 			return "usage";
 		}
-		args[name] = parsed;
-	}
-	if (bot && "in" in bot) {
-		const late = await checkRequires({ bot }, ctx, { ...opts, args });
-		if (late) return await deny(late);
-	}
-	await send(await answer(() => cmd.run(ctx, args)), style);
-	return "ok";
-}
-
-async function prefixOf(ctx: Ctx): Promise<string> {
-	return ctx.guild ? await ctx.guild.settings.getPrefix() : "";
-}
-
-/** The handler's Response; a thrown UserError is an error response. */
-export async function answer(
-	fn: () => Response | Promise<Response>,
-): Promise<Response> {
-	try {
-		return await fn();
-	} catch (e) {
-		if (e instanceof UserError) return { kind: "error", error: e };
-		throw e;
+		case "response":
+			await send(outcome.response, style);
+			return "ok";
 	}
 }
 
@@ -375,7 +354,7 @@ async function sendResponse(
 			});
 			return await sendResponse(
 				responder,
-				await answer(r.later),
+				await handlerResponse(r.later),
 				style,
 				surface,
 				i,

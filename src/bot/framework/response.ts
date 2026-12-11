@@ -64,6 +64,18 @@ export function fail(text: string | Text): Response {
 	return { kind: "error", error: new UserError(text) };
 }
 
+/** What a handler answered; a thrown UserError is an error response. */
+export async function handlerResponse(
+	fn: () => Response | Promise<Response>,
+): Promise<Response> {
+	try {
+		return await fn();
+	} catch (e) {
+		if (e instanceof UserError) return { kind: "error", error: e };
+		throw e;
+	}
+}
+
 function isMsg(v: Msg | Text | string): v is Msg {
 	return typeof v === "object" && !(v instanceof Text);
 }

@@ -8,7 +8,7 @@
 
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { ArgError } from "./args";
-import type { Command } from "./command";
+import { runCommand, type Command } from "./command";
 import { makeCtx, type Ctx, type Runtime } from "./context";
 import { usageErrorText } from "./docs";
 import {
@@ -17,10 +17,9 @@ import {
 	textMissingPermissionsText,
 } from "./errors";
 import { log } from "../../log";
-import { answer } from "./interactions";
 import { Msg, Text, raw } from "./message";
 import { checkRequires } from "./requires";
-import type { Response } from "./response";
+import { handlerResponse, type Response } from "./response";
 import type { UsageResult } from "../../usage";
 
 export type TextMessage = {
@@ -52,43 +51,37 @@ export async function runTextCommand(
 		roles: msg.roles,
 	});
 	const out = new TextReplies(runtime, ctx, msg);
-	const opts = { ownerIds: runtime.ownerIds };
 	try {
-		const { bot, ...beforeArgs } = cmd.requires;
-		const early = await checkRequires(
-			{ ...beforeArgs, bot: bot && "in" in bot ? undefined : bot },
-			ctx,
-			opts,
-		);
-		if (early) {
-			await out.error(early);
-			return "denied";
-		}
-		const scope = { guildId: msg.guildId, guilds: runtime.guilds };
-		const args: { [name: string]: unknown } = {};
-		let rest = argText;
-		for (const [name, a] of Object.entries(cmd.args)) {
-			const parsed = a.fromText(rest, scope);
-			if (parsed instanceof ArgError) {
-				await out.usage(cmd, parsed, prefix);
-				return "usage";
+		const outcome = await runCommand(cmd, ctx, runtime.ownerIds, () => {
+			const scope = { guildId: msg.guildId, guilds: runtime.guilds };
+			const args: { [name: string]: unknown } = {};
+			let rest = argText;
+			for (const [name, a] of Object.entries(cmd.args)) {
+				const parsed = a.fromText(rest, scope);
+				if (parsed instanceof ArgError) return { error: parsed };
+				args[name] = parsed.value;
+				rest = parsed.rest;
 			}
-			args[name] = parsed.value;
-			rest = parsed.rest;
-		}
-		if (rest.trim()) {
-			await out.usage(cmd, undefined, prefix);
-			return "usage";
-		}
-		if (bot && "in" in bot) {
-			const late = await checkRequires({ bot }, ctx, { ...opts, args });
-			if (late) {
-				await out.error(late);
+			return rest.trim() ? { error: undefined } : { args };
+		});
+		switch (outcome.kind) {
+			case "denied":
+				await out.error(outcome.text);
 				return "denied";
-			}
+			case "usage":
+				await out.error(
+					raw(
+						usageErrorText(cmd, outcome.error, runtime.docs, {
+							slash: false,
+							prefix,
+						}),
+					),
+				);
+				return "usage";
+			case "response":
+				await out.send(outcome.response);
+				return "ok";
 		}
-		await out.send(await answer(() => cmd.run(ctx, args)));
-		return "ok";
 	} catch (e) {
 		const code = newErrorCode();
 		runtime.reportError(msg.guildId ?? "0", "cmd:" + cmd.name, e, {
@@ -143,7 +136,7 @@ class TextReplies {
 			case "error":
 				return await this.error(r.error.text);
 			case "defer":
-				return await this.send(await answer(r.later));
+				return await this.send(await handlerResponse(r.later));
 			case "update":
 			case "modal":
 			case "none":
@@ -202,16 +195,5 @@ class TextReplies {
 		await this.reply(externalEmoji ? "<:error:508841130503438356>" : "❌", {
 			text,
 		});
-	}
-
-	async usage(cmd: Command, error: ArgError | undefined, prefix: string) {
-		await this.error(
-			raw(
-				usageErrorText(cmd, error, this.runtime.docs, {
-					slash: false,
-					prefix,
-				}),
-			),
-		);
 	}
 }

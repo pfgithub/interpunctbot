@@ -47,13 +47,7 @@ export class Framework {
 	): false | Promise<void> {
 		const target = findTarget(this.registry, i);
 		if (!target) return false;
-		return handleInteraction(
-			this.registry,
-			this.runtime,
-			i,
-			target,
-			responder(),
-		);
+		return handleInteraction(this.runtime, i, target, responder());
 	}
 
 	slashCommands(describe: (dg: string) => string): Map<string, SlashPayload> {
