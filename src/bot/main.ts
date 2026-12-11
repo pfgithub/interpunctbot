@@ -27,7 +27,7 @@ import * as metrics from "../metrics";
 import { isFirstProcess, processId } from "../transport/edge-client";
 import { markServerStart, perr } from "../lib/errors";
 import { updateActivity } from "../events/activity";
-import { autobanOnJoin } from "../events/autoban";
+import { autobanOnJoin } from "./features/autoban/join";
 import {
 	applyAutodelete,
 	cancelAutodeleteOnPin,

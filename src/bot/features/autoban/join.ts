@@ -1,7 +1,7 @@
 import * as d from "discord-api-types/v10";
-import { core, guildState } from "../bot/connection";
-import { autobanWords } from "../bot/features/autoban/storage";
-import type Database from "../Database";
+import { core, guildState } from "../../connection";
+import { autobanWords } from "./storage";
+import type Database from "../../../Database";
 
 /**
  * Autoban (`ip!autoban`): bans a member who joined with one of the server's words in
