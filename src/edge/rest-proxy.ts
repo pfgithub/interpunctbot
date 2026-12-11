@@ -8,6 +8,7 @@ import http from "http";
 import { request } from "undici";
 import { Policy, normalizePath, type MatchedRoute } from "./policy";
 import * as metrics from "./metrics";
+import { log as logger } from "../log";
 
 const MAX_BODY = 26 * 1024 * 1024; // Discord's upload limit is 25 MiB (non-boosted: less)
 
@@ -130,7 +131,7 @@ export function createRestProxy(opts: RestProxyOptions): {
 		mentionsCapped: 0,
 		forwarded: 0,
 	};
-	const log = opts.log ?? ((line) => console.log(line));
+	const log = opts.log ?? ((line) => logger.info(line));
 	const count = (
 		reason: string,
 		m: MatchedRoute | string,

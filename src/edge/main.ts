@@ -23,6 +23,7 @@ import { Policy } from "./policy";
 import { createRestProxy } from "./rest-proxy";
 import { createGatewayRelay } from "./gateway";
 import { startEdgeMetrics } from "./metrics";
+import { log } from "../log";
 
 function readToken(): string {
 	const dir = process.env.CREDENTIALS_DIRECTORY;
@@ -96,7 +97,7 @@ async function main(): Promise<void> {
 	const fds = inheritedSockets();
 	if (process.env.INTERPUNCT_EDGE_METRICS_PORT) {
 		startEdgeMetrics(+process.env.INTERPUNCT_EDGE_METRICS_PORT);
-		console.log(
+		log.info(
 			`edge: metrics on 127.0.0.1:${process.env.INTERPUNCT_EDGE_METRICS_PORT}`,
 		);
 	}
@@ -111,8 +112,8 @@ async function main(): Promise<void> {
 			: undefined,
 	});
 	const gatewayAt = await listen(gateway.server, "gateway", fds);
-	console.log(`edge: gateway relay listening on ${gatewayAt}`);
-	console.log(`edge: REST proxy listening on ${restAt}`);
+	log.info(`edge: gateway relay listening on ${gatewayAt}`);
+	log.info(`edge: REST proxy listening on ${restAt}`);
 
 	const shutdown = () => {
 		rest.server.close();
@@ -124,6 +125,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((e) => {
-	console.error(e);
+	log.error("edge: could not start", { err: e });
 	process.exit(1);
 });
