@@ -1,13 +1,21 @@
-// The fun feature's docs pages that aren't a command's, on the old router until features
-// can declare docs pages.
+// The fun feature's docs pages that aren't a command's: the fun overview and the cube
+// tutorial behind the cube command. DG markup until Phase 5.
 
-import * as nr from "../../NewRouter";
+import type { DocsPage } from "../../framework";
 
-nr.addDocsWebPage(
-	"/help/fun",
-	"Fun",
-	"fun commands",
-	`{Title|Fun}\n\n{Interpunct} has a variety of fun commands.
+const page = (
+	path: string,
+	title: string,
+	summary: string,
+	body: string,
+): DocsPage => ({ path, title, summary, body });
+
+export const funPages: DocsPage[] = [
+	page(
+		"/help/fun",
+		"Fun",
+		"fun commands",
+		`{Title|Fun}\n\n{Interpunct} has a variety of fun commands.
 
 {Heading|Configuration}
 Fun commands are enabled by default.
@@ -29,21 +37,21 @@ Right-click (or tap and hold) a message, then Apps → interpunct, for a menu of
 {CmdSummary|bubblewrap}
 {CmdSummary|minesweeper}
 `,
-);
+	),
 
-nr.addDocsWebPage(
-	"/help/tutorial",
-	"tutorials",
-	"tutorials",
-	`{Title|Tutorials}
+	page(
+		"/help/tutorial",
+		"tutorials",
+		"tutorials",
+		`{Title|Tutorials}
 {LinkSummary|/help/tutorial/cube}`,
-);
+	),
 
-nr.addDocsWebPage(
-	"/help/tutorial/cube",
-	"cube",
-	"making a cube in blender",
-	`{Title|Making a cube in blender}
+	page(
+		"/help/tutorial/cube",
+		"cube",
+		"making a cube in blender",
+		`{Title|Making a cube in blender}
 Making cubes in blender is easy and fun!
 
 {Screenshot|https://i.imgur.com/HXoUOPN.png}
@@ -75,11 +83,14 @@ Congratulations, you have completed the tutorial. All that is left now is to ren
 {Screenshot|https://i.imgur.com/KnYCPJW.png}
 
 Looking a bit noisy? Enable denoise in the Layer Properties tab. Taking too long? Decrease the resolution in the Output Properties tab.`,
-);
-
-nr.addErrorDocsPage("/help/fun/timer/too-long", {
-	overview:
-		"That timer is too long. If you need a time longer than 1 hour, use {Command|remindme}.",
-	detail: "",
-	mainPath: "/help/fun",
-});
+	),
+	{
+		path: "/help/fun/timer/too-long",
+		error: {
+			overview:
+				"That timer is too long. If you need a time longer than 1 hour, use {Command|remindme}.",
+			detail: "",
+			mainPath: "/help/fun",
+		},
+	},
+];
