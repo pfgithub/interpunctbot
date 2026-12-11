@@ -3,9 +3,9 @@
 // so a click on an older render is refused. `last_used` (ms since the epoch) is bumped on
 // every click; src/retention.ts deletes rows unused for 90 days.
 //
-// Button games still live in `games` until each one is ported. A ported game copies its
-// `games` row here under the same id the first time an old `GAME|<id>|…` button is
-// clicked, so ids here start above anything `games` (an int4 serial) can hold.
+// The button games' `games` rows are copied here under the same ids
+// (20261211150000_games_to_elements.js), so ids here start above anything `games` (an
+// int4 serial) can hold.
 const FIRST_ID = 2 ** 31;
 
 exports.up = async (knex) => {

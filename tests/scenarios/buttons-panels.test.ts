@@ -203,7 +203,7 @@ describe("buttons & panels", () => {
 				]
 			`);
 
-			// the game is stored in the games table
+			// the game is stored in the elements table
 			const game = await savedGame(t.bot, rows);
 			expect(game.kind).toBe("TTT");
 			expect(game.state.mode).toBe("won");

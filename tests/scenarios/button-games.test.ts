@@ -1,6 +1,6 @@
 // Button games other than tic tac toe (which lives in buttons-panels.test.ts):
 // connect4, checkers, ultimate / infinite tic tac toe, paper soccer, circle
-// game, calculator, battleship. All of them store their state in the `games`
+// game, calculator, battleship. All of them store their state in the `elements`
 // table and redraw the message with an UPDATE_MESSAGE (type 7) response.
 
 import { describe, expect, it } from "vitest";
@@ -106,10 +106,14 @@ describe("button games", () => {
 	}
 
 	async function lastGame(kind: string) {
-		const rows = await t.bot.query<{ data: string }>(
-			"select data from games order by id desc",
+		const [row] = await t.bot.query<{
+			stage: number | string;
+			state: string;
+		}>(
+			"select stage, state from elements where kind = ? order by id desc limit 1",
+			[kind],
 		);
-		return rows.map((r) => dbJson(r.data)).find((d) => d.kind === kind);
+		return { stage: Number(row.stage), state: dbJson(row.state) };
 	}
 
 	// ---------------------------------------------------------------- shared joining flow

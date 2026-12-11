@@ -89,47 +89,53 @@ function parseInteractionKey(key: InteractionKey): {
 	};
 }
 
-async function createGame<T>(game: Game<T>, state: T) {
-	const gd: GameData = {
-		kind: game.kind,
-		state: state,
-		stage: 0,
-	};
-	const [{ id }] = (await globalKnex!("games")
+// Games are rows of the command framework's `elements` table (kind, stage, state as JSON
+// text, last_used), where the `games` rows were copied with their ids
+// (migrations/20261211150000_games_to_elements.js).
+async function insertGame(kind: GameKind, state: unknown): Promise<GameID> {
+	const [{ id }] = (await globalKnex!("elements")
 		.insert({
-			id: undefined,
-			data: JSON.stringify(gd),
+			kind,
+			stage: 0,
+			state: JSON.stringify(state),
 			last_used: Date.now(),
 		})
-		.returning("id")) as [{ id: number }];
-
-	return numToGameID(id);
+		.returning("id")) as [{ id: number | string }];
+	// Postgres returns a bigint as a string
+	return numToGameID(Number(id));
+}
+async function createGame<T>(game: Game<T>, state: T) {
+	return await insertGame(game.kind, state);
+}
+async function readGame(id: number): Promise<GameData | undefined> {
+	const [row]: {
+		kind: GameKind;
+		stage: number | string;
+		state: string;
+	}[] = await globalKnex!("elements")
+		.where({ id })
+		.select("kind", "stage", "state");
+	if (!row) return undefined;
+	return {
+		kind: row.kind,
+		stage: Number(row.stage),
+		state: JSON.parse(row.state) as unknown,
+	};
 }
 async function findGameData(game_id: GameID): Promise<GameData | undefined> {
 	const id = gameIDToNum(game_id);
-	// ids come from a serial (int4) column; anything else is a forged or stale id
-	if (!Number.isSafeInteger(id) || id < 1 || id > 2147483647)
-		return undefined;
+	if (!Number.isSafeInteger(id) || id < 1) return undefined;
 	// every interaction keeps the game alive for another 90 days (src/retention.ts)
-	const touched = await globalKnex!("games")
+	const touched = await globalKnex!("elements")
 		.where({ id })
 		.update({ last_used: Date.now() });
 	if (touched === 0) return undefined;
-	const res = (await globalKnex!("games").where({ id })) as {
-		data: string | GameData;
-	}[];
-	if (res.length === 0) return undefined;
-	const rd = res[0].data;
-	if (typeof rd !== "string") return rd;
-	return JSON.parse(rd) as GameData;
+	return await readGame(id);
 }
 async function getGameData(game_id: GameID): Promise<GameData> {
-	const res = (await globalKnex!("games").where({
-		id: gameIDToNum(game_id),
-	})) as [{ data: string | GameData }];
-	const rd = res[0].data;
-	if (typeof rd !== "string") return rd;
-	return JSON.parse(rd) as GameData;
+	const game = await readGame(gameIDToNum(game_id));
+	if (!game) throw new Error("no game " + game_id);
+	return game;
 }
 
 async function renderGame(info: Info, game_id: GameID) {
@@ -198,9 +204,13 @@ async function updateGameState<T>(
 	// await info.accept();
 	// TODO use interactions rather than info.accept()
 	// 3: update in db
-	await globalKnex!("games")
+	await globalKnex!("elements")
 		.where({ id: gameIDToNum(ikey.game_id) })
-		.update({ data: JSON.stringify(upd_game_data), last_used: Date.now() });
+		.update({
+			stage: upd_game_data.stage,
+			state: JSON.stringify(upd_game_data.state),
+			last_used: Date.now(),
+		});
 	// return handle token
 	return { __interaction_handled: true as unknown as T };
 }
@@ -300,20 +310,7 @@ async function handleGameClick(
 }
 
 async function duplicateGame<T>(game: Game<T>, game_state: T) {
-	const gd: GameData = {
-		kind: game.kind,
-		state: game_state,
-		stage: 0,
-	};
-	const [{ id }] = (await globalKnex!("games")
-		.insert({
-			id: undefined,
-			data: JSON.stringify(gd),
-			last_used: Date.now(),
-		})
-		.returning("id")) as [{ id: number }];
-
-	return numToGameID(id);
+	return await insertGame(game.kind, game_state);
 }
 
 export function showPlayAgainstYourselfMenu<T>(
