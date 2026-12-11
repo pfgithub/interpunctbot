@@ -2,9 +2,9 @@
 // panel's text, add buttons (text, emoji, color, and what pressing does: nothing, give a
 // role, open a link), preview it, save it for themselves or the server, and send it.
 //
-// It is a persistent element (kind PANL, its rows were the button games' `games` rows) whose
-// buttons are named as they always were ("SET_CONTENT", "EDITBTN,0,1"), so buttons posted
-// before the editor moved here press the same thing (the games' GAME route). Each screen
+// It is a persistent element (kind PANL, stored in `elements`). Its button names
+// ("SET_CONTENT", "EDITBTN,0,1") are on editor messages already posted, so they keep this
+// format; such messages' GAME custom_ids reach it through the games' legacy route. Each screen
 // lists its buttons with what pressing them does; a press draws the screen of the stored
 // state again and runs the pressed button. A button whose name the screen doesn't have
 // draws the editor again.
@@ -73,7 +73,7 @@ type Mode =
 	| { kind: "edit_action"; btn_row: number; btn_col: number }
 	| { kind: "close" };
 
-/** The stored state (unchanged from the old editor's, so its rows still load). */
+/** The stored state. Rows already stored must keep loading: don't rename or remove fields. */
 export type EditorState = SavedPanel & {
 	initiator: string;
 	last_saved: number;
@@ -89,7 +89,7 @@ type Handler = (ctx: Ctx) => EditorUpdate | Promise<EditorUpdate>;
 /** What pressing an editor button does. */
 type Act =
 	| { press: Handler }
-	/** asks for a text (the old editor's text box), then `submit` */
+	/** asks for a text in a modal, then `submit` */
 	| {
 			text: {
 				value: string;
@@ -206,7 +206,7 @@ async function listScreen(
 	};
 }
 
-/** A text box as the old editor showed one. */
+/** The modal that asks for a text: one box, prefilled with `value`. */
 function textModal(value: string, long: boolean, on: EditorMsg) {
 	return modal({
 		title: "Text Input",
@@ -605,7 +605,7 @@ function saveScreen(
 						]
 					: [inert("You do not have permission", "deny", true)]),
 			],
-			// the old editor's quirk: "…" follows any second row of server panels
+			// "…" follows any second row of server panels
 			...(guildPanels.length > 0
 				? [[...guildPanels.splice(0, 4), more("SAVEg_more")]]
 				: []),
@@ -1043,7 +1043,7 @@ function editButton(
 	};
 }
 
-/** Changes a button's action kind, keeping the other fields (as the old editor did). */
+/** Changes a button's action kind, keeping the other fields (switching back restores them). */
 function switchAction(b: PanelButton, kind: "nothing" | "role" | "link") {
 	b.action = { ...b.action, kind };
 }
@@ -1054,7 +1054,6 @@ function editAction(
 ): Screen {
 	const b = editedButton(state, at);
 	const action = b.action;
-	// (only a role or link button gets here; the editor sets no other kinds)
 	let config: EditorButton[][];
 	if (action.kind === "link") config = [[inert("never", "secondary", true)]];
 	else if (action.kind === "role")

@@ -81,10 +81,7 @@ Ask on the support server: {Link|https://interpunct.info/support}
 
 {Heading|Turn things off}
 - Fun commands and games are on by default. Turn them off with {Command|fun}.
-- To hide text command error messages from members, use {Command|set showerrors}.
-
-{Heading|Get help}
-Ask on the support server: {Link|https://interpunct.info/support}`,
+- To hide text command error messages from members, use {Command|set showerrors}.`,
 	),
 	page(
 		"/index",

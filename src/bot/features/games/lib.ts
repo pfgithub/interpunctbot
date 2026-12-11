@@ -58,8 +58,12 @@ export function btn(
 	});
 }
 
-/** The games' rules button, with the support server's rules emoji. */
+/** The support server's rules emoji, on the games' rules buttons. */
 export const RULES_EMOJI = "<:rules:476514294075490306>";
+
+/** The games' Rules button (pressing it is the game's `rules` button). */
+export const rulesButton = () =>
+	btn("rules", "Rules", "secondary", { emoji: RULES_EMOJI });
 
 /** A board message: markdown the game builds itself; `embeds: []` clears any embeds. */
 export function board(content: string, rows: Row<string>[]): Msg<string> {

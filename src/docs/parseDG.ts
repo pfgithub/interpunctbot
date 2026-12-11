@@ -2,7 +2,7 @@ type DgToken =
 	| { type: "text"; text: string }
 	| { type: "lbracket" }
 	| { type: "rbracket" }
-	| { type: "argseparator" }; // union(enun) {char: u8, lbracket: void, rbracket: void, argseparator: void} // switch(token) {.char => |c| c, .lbracket => '{'}
+	| { type: "argseparator" };
 
 function tokenizeDG(dg: string): DgToken[] {
 	const restokens: DgToken[] = [];
@@ -10,7 +10,6 @@ function tokenizeDG(dg: string): DgToken[] {
 	let escape = false;
 	const pushtoken = () => currentToken && restokens.push(currentToken);
 	for (let i = 0; i < dg.length; i++) {
-		// this could use a slice
 		const char = dg.charAt(i);
 		if (escape) {
 			if (currentToken?.type === "text") currentToken.text += char;
@@ -67,7 +66,6 @@ export function parseDG(
 	};
 
 	while (tokens.length) {
-		// while(tokens.shift()) |token| // zig
 		const token = tokens.shift()!;
 		if (token.type === "lbracket") {
 			const name = tokens.shift();

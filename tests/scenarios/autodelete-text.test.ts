@@ -425,7 +425,7 @@ describe("autodelete (text)", () => {
 				\`ip!autodelete remove 1\` - Remove messages in <#<channel:auto>> after 1 second
 				\`ip!autodelete remove 2\` - Remove messages starting with !! after 2 minutes
 				\`ip!autodelete remove 3\` - Remove messages from user <@<user:member>> after 3 hours
-				\`ip!autodelete remove 4\` - Remove messages from user <@&<role:muted>> after 4 days
+				\`ip!autodelete remove 4\` - Remove messages from role <@&<role:muted>> after 4 days
 				\`ip!autodelete remove 5\` - Remove text-only messages in <#<channel:auto>>"
 			`);
 		});

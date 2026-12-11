@@ -1,7 +1,7 @@
 // autodelete: add, list and remove rules. On slash, adding is one subcommand per kind of
 // rule (/autodelete add channel …); on text it is one command that takes the duration first
 // and then the kind (`autodelete add 10s channel #general`). The text and slash forms check
-// different permissions (`text.requires`), as they did before they shared these commands.
+// different permissions (`text.requires`).
 
 import { ChannelType } from "discord-api-types/v10";
 import { pausedNote } from "./pause";

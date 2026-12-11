@@ -1,4 +1,4 @@
-// The Rank button on a ticket's first message ("Buttons over reactions"): it shows the
+// The Rank button on a ticket's first message: it shows the
 // presser the ranks they may give, and the ranks they pick go to the ticket's member, with
 // the checks of reaction ranking. Rank emojis on ticket headers posted before keep working
 // (reactions.ts).

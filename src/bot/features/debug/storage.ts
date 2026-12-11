@@ -2,7 +2,7 @@
 
 import Database from "../../../Database";
 
-/** The guild's autodelete rule limit before and after setting it. */
+/** Sets the guild's autodelete rule limit; returns the limit it had before. */
 export async function setAutodeleteLimit(
 	guildId: string,
 	limit: number,

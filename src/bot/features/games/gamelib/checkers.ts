@@ -1,6 +1,8 @@
 import * as g from "./gamelib";
+import { assertNever } from "../../../../lib/errors";
 
-// TODO: tie
+// A player with pieces left but no legal move gets no buttons: the game has no tie or
+// no-move loss rule, so only Give Up ends it.
 
 type Color = "red" | "black";
 
@@ -111,21 +113,6 @@ export const tileset = g.newTileset({
 	},
 });
 
-// export type GameConfig<State> = {
-// 	setup: (player: Player[]) => State;
-// 	getMoves: (state: State) => MoveSet<State>;
-// 	renderSetup: () => { type: "once"; actions: Tile[] }[];
-// 	render: (state: Readonly<State>) => string[];
-// 	timers: {
-// 		time: number & { __unit: "ms" };
-// 		message?: (v: Readonly<State>) => string;
-// 		update?: (v: State) => State;
-// 	}[];
-// 	checkGameOver: (state: Readonly<State>) => boolean;
-// 	help: string;
-// 	title: string;
-// };
-
 type MoveType = {
 	number: number;
 	from: [number, number];
@@ -177,7 +164,7 @@ function getMovablePieces(
 	const movelistmap = (jm: [number, number] | undefined, i: number) =>
 		jm ? [{ position: jm, number: i }] : [];
 
-	// don't worry it's an inverse pyramid model
+	// a piece that can jump must jump
 	const mlmJumpMoves = jumpMoves.flatMap(movelistmap);
 	if (mlmJumpMoves.length > 0) return mlmJumpMoves;
 	return normalMoves.flatMap(movelistmap);
@@ -263,7 +250,7 @@ function getAvailableMoves(
 	return moveDirections.moves;
 }
 
-// this could be called by render or something. it won't be, but it could.
+/** Marks the tiles the player to move can pick (pieces, or a selected piece's moves). */
 export function updateOverlay(state: Checkers): void {
 	g.boardForEach(state.board, (tile) => {
 		tile.overlay = undefined;
@@ -306,7 +293,7 @@ export function updateOverlay(state: Checkers): void {
 
 function getMoves(state: Checkers): g.MoveSet<Checkers> {
 	if (state.status.s === "winner" || state.status.s === "tie") {
-		return []; // never hopefully
+		return []; // the game is over
 	}
 
 	if (state.status.s === "selectpiece") {
@@ -349,7 +336,7 @@ function getMoves(state: Checkers): g.MoveSet<Checkers> {
 					g.boardGet(state.board, ...move.take)!.piece = undefined;
 					// prettier-ignore
 					if(g.boardFilter(state.board, t => t.piece ? t.piece.color !== st.turn : false).length === 0) {
-					    state.status = {s: "winner", winner: state.players[st.turn], reason: ""};
+					    state.status = {s: "winner", winner: state.players[st.turn], reason: "Captured every piece"};
 					    updateOverlay(state);
 					    return state;
 					}
@@ -381,8 +368,6 @@ function getMoves(state: Checkers): g.MoveSet<Checkers> {
 						s: "selectpiece",
 						turn: st.turn === "red" ? "black" : "red",
 					};
-				} else {
-					// already set
 				}
 
 				updateOverlay(state);
@@ -442,10 +427,6 @@ function directionToDirectionString(
 	return "dr";
 }
 
-function assertNever(a: never): never {
-	throw new Error("never: " + String(a));
-}
-
 export const checkers = g.newGame<Checkers>({
 	setup(players) {
 		const u___ = {};
@@ -484,7 +465,6 @@ export const checkers = g.newGame<Checkers>({
 	},
 	render(state) {
 		const mode = state.status;
-		// in zig this could be an inline switch on a tagged union. formatting would be a bit harder though (would have to heap allocate a string probably and format to it and then defer free).
 		const status1 =
 			mode.s === "selectpiece"
 				? `<@${state.players[mode.turn].id}>'s turn (${

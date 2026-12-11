@@ -26,9 +26,8 @@ export function messageUrl(ctx: Ctx, m: FetchedMessage): string {
 }
 
 /**
- * The user's permissions in `m`'s channel; none if it isn't a channel of this server (a
- * button or modal's custom_id can name any channel, and the user's roles are this server's:
- * permissionsFor gives nothing for another server's channel).
+ * The user's permissions in `m`'s channel; none if it isn't a channel of this server
+ * (permissionsFor gives nothing for another server's channel).
  */
 function permsIn(ctx: Ctx, m: FetchedMessage): bigint {
 	const guildId = ctx.guild?.id;
@@ -106,7 +105,7 @@ export function source(ctx: Ctx, m: FetchedMessage): Response {
 /**
  * The Edit button and modal (`EDITMSG|<channel>|<message>`); the modal's text comes after.
  * Permissions are checked on the message when the button is pressed and again when the
- * modal is sent (they may have changed, and anyone can send a modal by hand).
+ * modal is sent (they may have changed).
  */
 export const editRoute = route({
 	prefix: "EDITMSG",

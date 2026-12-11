@@ -214,6 +214,23 @@ describe("help", () => {
 		expect(reply).not.toContain("interpunct.info");
 	});
 
+	it("{Emoji|warning} shows the warning emoji", async () => {
+		const s = setup();
+		const start = t.discord.mark();
+		t.discord.userSends(s.general, s.member, "ip!help warn");
+		const msg = await t.discord.waitForBotMessage(s.general, {
+			after: start,
+		});
+		expect(msg.body.content).toContain(
+			"<:warning:508842207089000468> warn",
+		);
+	});
+
+	it("the getting started page has one Get help heading", async () => {
+		const reply = await text(setup(), "ip!help start");
+		expect(reply.split("Get help")).toHaveLength(2);
+	});
+
 	it("topic pages list their framework commands' summaries", async () => {
 		const s = setup();
 		// one {CmdSummary|…} line per command; "— Error :(" when the command isn't found

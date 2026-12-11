@@ -10,7 +10,7 @@ import * as papersoccer from "./gamelib/papersoccer";
 import * as uttt from "./gamelib/ultimatetictactoe";
 import {
 	GAME_USAGE,
-	RULES_EMOJI,
+	rulesButton,
 	board,
 	btn,
 	err,
@@ -27,8 +27,6 @@ export type GamelibState<T> =
 	| { mode: "canceled" };
 type Playing<T> = { mode: "playing"; state: T };
 
-const rulesButton = () =>
-	btn("rules", "Rules", "secondary", { emoji: RULES_EMOJI });
 const moreHelp = (url: string): Row<never> => [
 	button({ label: "More Help", url, disabled: false }),
 ];
@@ -152,7 +150,7 @@ export const paperSoccer = gamelibGame({
 			(state
 				? "⬇️ <@" +
 					state.players[1]!.id +
-					"> wins win by getting the ball to the **bottom** of the screen.\n"
+					"> wins by getting the ball to the **bottom** of the screen.\n"
 				: "") +
 			"You cannot move across a line that has already been drawn.\n" +
 			"If the location you move to already has a line, you get to keep going.\n" +

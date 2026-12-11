@@ -7,7 +7,7 @@ import { assertNever } from "../../../lib/errors";
 export function printrule(rule: AutodeleteRule): string {
 	if (typeof rule.duration !== "number") {
 		if (rule.duration.type === "autopublish" && rule.type === "channel") {
-			return "Automatically publish messages in #" + rule.channel;
+			return "Automatically publish messages in <#" + rule.channel + ">";
 		} else return "Other rule";
 	}
 	if (rule.type === "prefix") {
@@ -24,7 +24,7 @@ export function printrule(rule: AutodeleteRule): string {
 		return `Remove messages from user <@${rule.user}> after ${durationFormat(rule.duration)}`;
 	}
 	if (rule.type === "role") {
-		return `Remove messages from user <@&${rule.role}> after ${durationFormat(rule.duration)}`;
+		return `Remove messages from role <@&${rule.role}> after ${durationFormat(rule.duration)}`;
 	}
 	if (rule.type === "counting") {
 		return `Remove messages in <#${

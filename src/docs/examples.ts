@@ -13,7 +13,7 @@ export type SlashOption = {
 };
 
 export type DocsExample = {
-	/** the text command's name, as in globalCommand() */
+	/** the text command's name (the command definition's `name`) */
 	command: string;
 	/** what the example assumes, shown above it */
 	setup?: string[];

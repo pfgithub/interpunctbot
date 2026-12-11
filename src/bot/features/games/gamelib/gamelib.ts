@@ -20,12 +20,9 @@ export const newGame = <State>(conf: GameConfig<State>): GameConfig<State> => {
 
 export type Tileset<T> = { tiles: T };
 export function newTileset<T>(tiles: T): Tileset<T> {
-	return { tiles }; // 10/10 function
-	// TODO: create tilesets from png images and have this automatically manage emojis in a set list of emoji servers provided by id in the config
+	return { tiles };
 }
 
-// TODO rename gamelib to board
-// rename all board functions to just their names directly eg get, set, render
 export type Board<TileData> = {
 	w: number;
 	h: number;
@@ -129,11 +126,10 @@ export function boardSearch<T>(
 
 export type Pos = [number, number];
 
-// this should just be a class instead of this function thing
 export function newBoard<TileData>(
 	w: number,
 	h: number,
-	fill: (x: number, y: number) => TileData, // to make copies, x and y are unnecessary but why not
+	fill: (x: number, y: number) => TileData,
 ): Board<TileData> {
 	const tiles: TileData[][] = [];
 	for (let y = 0; y < h; y++) {

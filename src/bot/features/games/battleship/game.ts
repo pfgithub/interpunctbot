@@ -14,7 +14,7 @@ import { gameEnded } from "../../../../metrics";
 import { boardRender, newBoard, type Board } from "../gamelib/gamelib";
 import {
 	GAME_USAGE,
-	RULES_EMOJI,
+	rulesButton,
 	board,
 	btn,
 	err,
@@ -106,9 +106,6 @@ const RULES =
 	"Each player places five ships on their own board, which only they see, then presses Ready.\n" +
 	"Then you take turns firing at the other player's board: pick a letter and a number, then press Fire!\n" +
 	"Hit every square of a ship to sink it. Sink all five ships to win.";
-
-const rulesButton = () =>
-	btn("rules", "Rules", "secondary", { emoji: RULES_EMOJI });
 
 /** The public message: never where the ships are. */
 function renderGame(state: BattleshipGameState) {
