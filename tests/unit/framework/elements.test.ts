@@ -133,6 +133,16 @@ describe("pressing", () => {
 		).toBe("This button is no longer active.");
 	});
 
+	it("an older render whose stored state no longer renders", async () => {
+		const { created, press, elements } = await setup();
+		const id = customIdOf(created);
+		const { id: row } = parseCustomId(id)!;
+		await elements.advance(row, 0, null, 0);
+		expect(errorOf((await press(id)).responses[0])).toBe(
+			"This button is no longer active.",
+		);
+	});
+
 	it("checks requires against the presser", async () => {
 		const { created, press, elements } = await setup();
 		const dm = testCtx({ elements, guildId: null });
