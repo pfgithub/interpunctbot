@@ -131,19 +131,26 @@ describe("autodelete rules", () => {
 		]);
 	});
 
-	it("KNOWN BUG: a rule added after the guild's row was deleted reports an id but isn't stored", async () => {
+	it("a rule added after the guild's row was deleted fails and stores nothing", async () => {
 		const guild = "400000000000000003";
 		const db = new Database(guild);
 		await db.getAutodelete(); // the row exists, and this instance has loaded it
 		// the bot leaves: its data deletion runs before the add's transaction
 		await new Database(guild).deleteAllData();
-		expect(
-			await db.addAutodelete({
+		await expect(
+			db.addAutodelete({
 				type: "channel",
 				channel: "1",
 				duration: 1,
 			}),
-		).toBe(1);
+		).rejects.toThrow("no settings row");
 		expect(await knex("guilds").where({ id: guild })).toEqual([]);
+	});
+
+	it("an async change is a type error (it runs inside the transaction)", () => {
+		const check = () =>
+			// @ts-expect-error -- the change must not be async
+			new Database("1").updateAutodelete(async (field) => field.nextID);
+		expect(typeof check).toBe("function");
 	});
 });
