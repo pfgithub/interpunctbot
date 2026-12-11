@@ -405,6 +405,21 @@ _Deferred (2026-12-10): not part of the current modernization work. Each one is 
 - **A list of panels with privileged buttons, so admins can revoke them:** today a panel with a button that grants a role (`grantrolebtn`, panels from the panel editor) stores everything in the posted message's `custom_id`; nothing in the database records that it exists. Once posted, the only way to stop it is to find and delete the message. Record each such panel when it is sent (server, channel, message, who sent it, what the button does), show the list in the server's settings (see "UX overhaul"), and let admins revoke an entry: the button then answers "This button was disabled by a server admin" and the bot edits the message to disable it. Also re-check on each press that the sender's permission still allows the action (e.g. that the role is still below the sender's highest role), as ticket pings and welcome messages now do.
 - **A persistent currency for competitive games:** winning competitive games (randomword, trivia, the two-player button games, …) earns points that persist, per user (globally, or per server; decide). Show balances and a leaderboard. Decide what the currency is for before building it (nothing, cosmetic, server-configured rewards such as roles) and how to keep it from being farmed (no reward for playing yourself, per-day caps, minimum game length). Data: a user-keyed table, covered in the privacy policy and in data deletion.
 - **Rock paper scissors against yourself:** RPS (`src/fancy/user/persistent/rock_paper_scissors.ts`) needs a "play against yourself" option, like the button games' "Join anyway" (`join_anyway` in `tictactoe.ts`), so a lone player can try it out. A self-played game earns no currency.
+- **Older ideas** (from the old `NOTES.md`, `todo.md` and `CHANGELOG.txt`, 2019–2022; none is implemented, none is decided):
+    - Slash commands: use command mentions in replies (e.g. the panel editor tells you to send a panel by clicking a `/panel send` mention), autocomplete for arguments, and register a server's custom commands as that server's slash commands.
+    - Message context-menu commands (right click → Apps): "View message source" (the raw Markdown of a message) and "Edit message" (for messages the bot sent, e.g. panels).
+    - Sticky message: re-post a chosen message at the bottom of a channel after each new message.
+    - Write-only channels: messages are deleted at once and reposted in a staff channel (a "suggestions" or "report" box).
+    - `send #channel` with an embed, optionally through a webhook with a custom name (needs Manage Server and Manage Webhooks checks).
+    - Portals: mirror messages from one channel to another (possibly in another server), including edits and deletes, one-way or two-way; the sender needs Manage Server on both sides.
+    - Command aliases: a server-defined alias for any command.
+    - List commands that grow by reaction: react to a message to add it (optionally with author and link) to a custom list command.
+    - A web page for editing a server's channels and roles in bulk (rename, reorder, create, delete; warns before deleting busy channels). Large; it needs the same authenticated web client as "Games in voice calls".
+    - Invite tracking: who joined through which invite (named invites), optionally in welcome messages. Needs the Guild Invites intent and tolerates ambiguity when several people join at once.
+    - A channel whose name shows a live count (e.g. online members). Channel renames are rate-limited to two per ten minutes.
+    - When a command message is deleted, delete the bot's reply too (store command message id → reply id for a short time).
+    - Speedrun commands (`wr` and others): cache speedrun.com responses for about ten minutes; when the cache is stale, answer from it at once and edit the reply when fresh data arrives.
+    - randomword: render the word with Unicode characters instead of an image, for lower latency (check that it stays hard to copy-paste, the reason it is an image).
 
 ## Buttons over reactions
 
