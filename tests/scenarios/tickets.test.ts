@@ -968,7 +968,8 @@ describe("tickets", () => {
 			kind: "edit_original",
 			data: {
 				content: `Your ticket: <#${channel.id}>`,
-				allowed_mentions: { parse: [] },
+				allowed_mentions: { parse: [], users: [], roles: [] },
+				components: [],
 			},
 		});
 		const header = await t.discord.waitForBotMessage(channel, {
@@ -1010,7 +1011,10 @@ describe("tickets", () => {
 			  "data": {
 			    "allowed_mentions": {
 			      "parse": [],
+			      "roles": [],
+			      "users": [],
 			    },
+			    "components": [],
 			    "content": "<:error:<id>> Tickets are not set up on this server. An admin can set them up with \`ticket category\`; see <https://interpunct.info/help/ticket/setup>.",
 			    "flags": 64,
 			  },

@@ -3,12 +3,13 @@
 // SlashCommandManager.ts use `framework`; features never import this file.
 
 import type { APIEmoji } from "discord-api-types/v10";
-import type * as Discord from "discord.js";
 import { core, guildState } from "../../../bot";
 import Database from "../../Database";
 import { globalConfig } from "../../config";
 import { globalKnex } from "../../db";
-import { reportError } from "../../fancy/lib/report_error";
+import { setFeatureEventRunner } from "../../fancy/lib/event_eval";
+import { discordErrorCode, reportError } from "../../fancy/lib/report_error";
+import { queueEvent } from "../../fancy/lib/TimedEventsAt2";
 import type Info from "../../Info";
 import {
 	addDocsWebPage,
@@ -29,7 +30,6 @@ import { ElementStore } from "./elements";
 import { textNameClashes } from "./feature";
 import { Framework } from "./framework";
 import { wireMessage } from "./message";
-import type { TextMessage } from "./text";
 
 function guildEmoji(e: APIEmoji): GuildEmoji {
 	return {
@@ -72,6 +72,35 @@ const runtime: Runtime = {
 					{ reason },
 				),
 			),
+		async createChannel(guildId, c) {
+			const created = await core.api.guilds.createChannel(guildId, {
+				name: c.name,
+				type: c.type,
+				parent_id: c.parentId,
+				topic: c.topic,
+				permission_overwrites: c.overwrites?.map((o) => ({
+					id: o.id,
+					type: o.type,
+					allow: String(o.allow),
+					deny: String(o.deny),
+				})),
+			});
+			return { id: created.id };
+		},
+		async fetchChannel(channelId) {
+			try {
+				const c = await core.api.channels.get(channelId);
+				return {
+					id: c.id,
+					type: c.type,
+					name: c.name ?? undefined,
+					topic: ("topic" in c && c.topic) || undefined,
+				};
+			} catch (e) {
+				if (discordErrorCode(e) === 10003) return undefined; // Unknown Channel
+				throw e;
+			}
+		},
 	},
 	elements: new ElementStore(() => {
 		if (!globalKnex) throw new Error("no database configured");
@@ -102,10 +131,22 @@ const runtime: Runtime = {
 	reportError,
 	ownerIds: globalConfig.owners,
 	usage: { invocation: countInvocation, result: countResult },
+	schedule: (guildId, kind, data, opts) =>
+		queueEvent(
+			{
+				for_guild: guildId,
+				search: opts.search,
+				content: { kind: "feature", event: kind, guild: guildId, data },
+			},
+			opts.in,
+		),
 	now: () => Date.now(),
 };
 
 export const framework = new Framework(features, runtime);
+setFeatureEventRunner((guildId, kind, data) =>
+	framework.runTimedEvent(guildId, kind, data),
+);
 
 // pages that aren't commands', then help pages, the website's command pages and the slash
 // forms shown in help
@@ -137,20 +178,3 @@ setTimeout(() => {
 	if (clashes.length)
 		throw new Error("text commands defined twice: " + clashes.join(", "));
 }, 0);
-
-/** A text command's message, for runTextCommand (until B3 moves messageCreate to core). */
-export function textMessageOf(msg: Discord.Message): TextMessage {
-	return {
-		id: msg.id,
-		channelId: msg.channel.id,
-		guildId: msg.guild?.id,
-		authorId: msg.author.id,
-		roles:
-			msg.member?.roles.cache
-				.filter((r) => r.id !== msg.guild?.id)
-				.map((r) => r.id) ?? [],
-		shouldAlert: () =>
-			Date.now() - msg.createdTimestamp > 3000 ||
-			msg.channel.lastMessageId !== msg.id,
-	};
-}

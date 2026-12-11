@@ -10,6 +10,7 @@ import { Registry, type Feature } from "./feature";
 import { findTarget, handleInteraction, type Responder } from "./interactions";
 import { slashPayloads, type SlashPayload } from "./slash";
 import { runTextCommand, type TextMessage } from "./text";
+import { makeBackgroundCtx, runTimedEvent, type BackgroundCtx } from "./timers";
 
 export class Framework {
 	readonly registry: Registry;
@@ -52,5 +53,21 @@ export class Framework {
 
 	slashCommands(describe: (dg: string) => string): Map<string, SlashPayload> {
 		return slashPayloads(this.registry, describe);
+	}
+
+	/** Runs a timed event the scheduler took from the database or a timer. */
+	runTimedEvent(guildId: string, kind: string, data: unknown): Promise<void> {
+		return runTimedEvent(
+			this.runtime,
+			this.registry.timedEvents,
+			guildId,
+			kind,
+			data,
+		);
+	}
+
+	/** A ctx for old code that calls into a feature (until its caller is ported). */
+	backgroundCtx(guildId: string): BackgroundCtx {
+		return makeBackgroundCtx(this.runtime, guildId);
 	}
 }

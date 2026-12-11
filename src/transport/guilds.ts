@@ -33,7 +33,13 @@ type Role = {
 	position: number;
 	mentionable: boolean;
 };
-type Overwrite = { id: string; type: number; allow: bigint; deny: bigint };
+/** A permission overwrite: type 0 a role, 1 a member. */
+export type Overwrite = {
+	id: string;
+	type: number;
+	allow: bigint;
+	deny: bigint;
+};
 type Guild = {
 	shard: number;
 	available: boolean;
@@ -296,6 +302,18 @@ export class GuildState {
 			topic: c.topic,
 			parentId: "parentId" in c ? c.parentId : undefined,
 		};
+	}
+
+	/** A guild's channels and threads; empty if the guild isn't known. */
+	guildChannels(guildId: string): ChannelView[] {
+		const g = this.guilds.get(guildId);
+		return g ? [...g.channels].flatMap((id) => this.channel(id) ?? []) : [];
+	}
+
+	/** A channel's permission overwrites in Discord's order; undefined for a thread or an unknown channel. */
+	overwrites(channelId: string): readonly Overwrite[] | undefined {
+		const c = this.channels.get(channelId);
+		return c && "overwrites" in c ? c.overwrites : undefined;
 	}
 
 	/** The guild's system channel (welcome messages' {SystemMessagesChannel}), if any. */
