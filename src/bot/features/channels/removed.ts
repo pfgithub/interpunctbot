@@ -59,4 +59,16 @@ export const removedCommands: Command[] = [
 	),
 	// as registered: "3.0" is its reason
 	removed("listRoles", "3.0"),
+	// removed during the cleanup: the removal date stands in for a version
+	removed(
+		"vote",
+		"Discord has built-in polls now: use the + button next to the message box, then Create Poll.",
+		"2026-12-11",
+	),
+	removed(
+		"vote2",
+		"Discord has built-in polls now: use the + button next to the message box, then Create Poll.",
+		"2026-12-11",
+	),
+	removed("spyfall", "Spyfall was removed.", "2026-12-11"),
 ];

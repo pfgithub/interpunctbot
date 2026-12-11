@@ -23,7 +23,7 @@ _Branch `claude/cleanup-G8`. `plans/framework.md` §3.3, group G8: `/purge`, `/s
 - **purge** (`purge.ts`, 140 lines): one `run` for both forms. The progress refresher is a `done` flag and one timeout, so a refresh in flight when the deletes finish can't schedule another (the old code could, and then edited a deleted message). Errors of the refresh are logged, not swallowed.
 - **send** resolves channel mentions against `GuildState`, this guild only; no discord.js `mentions.channels`.
 - **spoiler** is two definitions of one name (`slash: false` / `text: false`): the forms take different arguments and do different things today (text: your text hidden too, deletes the command; slash: only the file). Unifying them is a product change, not done.
-- **Removed notices**: `spaceChannels`, `channels spacing`, `listRoles` moved. The `settings …` notices **stay on the old router**: `src/commands/removed.ts` also holds G9's aliases `settings events welcome`/`goodbye`, and the framework refuses a name that shares its first words with an old router name (`settings` vs `settings events welcome`). Once G9 drops or ports those aliases, the rest can move (follow-up).
+- **Removed notices**: `spaceChannels`, `channels spacing`, `listRoles` moved, and `vote`, `vote2`, `spyfall` (added on `main` during the task) after the last merge. The `settings …` notices **stay on the old router**: `src/commands/removed.ts` also holds G9's aliases `settings events welcome`/`goodbye`, and the framework refuses a name that shares its first words with an old router name (`settings` vs `settings events welcome`). Once G9 drops or ports those aliases, the rest can move (follow-up).
 - No `any`, no `@ts-expect-error`, no commented-out code in the feature (the old files had a commented-out `purge until` and a dead `@CommandDocumentation` block).
 
 ## Behaviour changes (each named in its commit)
@@ -65,7 +65,7 @@ _Branch `claude/cleanup-G8`. `plans/framework.md` §3.3, group G8: `/purge`, `/s
 
 ## Checks
 
-- `npm test`: 671 passed on SQLite and on Postgres 16 (`TEST_PG_URL`, local server, `INTERPUNCT_CACHE_SWEEP_S=1 INTERPUNCT_CACHE_ACTIVE_S=1`), after merging `main` at `b213799` (B2.2, B3, G7, F1). One SQLite run before the last fixes had `timed-events.test.ts` "purges completed events older than 7 days" fail once under load; it passed alone twice and in the next full runs.
+- `npm test`: 671 passed on SQLite and on Postgres 16 (`TEST_PG_URL`, local server, `INTERPUNCT_CACHE_SWEEP_S=1 INTERPUNCT_CACHE_ACTIVE_S=1`), after merging `main` at `b213799` (B2.2, B3, G7, F1); 665 on SQLite after merging `4be977b` (vote/spyfall notices) and moving those notices. One SQLite run before the last fixes had `timed-events.test.ts` "purges completed events older than 7 days" fail once under load; it passed alone twice and in the next full runs.
 - Every port and fix commit ran the full suite; framework-only commits (unused code until the port) ran the unit tests and the type-check. The help-lookup commit was checked in a separate worktree.
 - `npm run lint`, `npm run knip`, `npm run format:check`: clean.
 - `node built --gen-docs`: 224+ pages, no missing links (it failed after the port commit until `9530aa6`).
