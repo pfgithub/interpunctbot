@@ -82,6 +82,11 @@ type StepBase = {
 	note?: string;
 	/** wait for the bot to answer and go quiet afterwards (default true) */
 	wait?: boolean;
+	/**
+	 * a click, select, react or menu whose message may not be there (a button only one of
+	 * two builds shows): then the step is skipped, not failed
+	 */
+	optional?: boolean;
 };
 
 /** Expected state after the step before it. */
@@ -188,7 +193,9 @@ export function parseFlow(value: unknown, source = "flow"): Flow {
 
 /** A one-line description of a step, for the demo's step list and errors. */
 export function describeStep(step: Step): string {
-	const who = step.as ? `${step.as}: ` : "";
+	const who =
+		(step.optional ? "(if there is one) " : "") +
+		(step.as ? `${step.as}: ` : "");
 	const where = step.in ? ` (#${step.in})` : "";
 	const s = step as Record<string, any>;
 	switch (stepKind(step)) {

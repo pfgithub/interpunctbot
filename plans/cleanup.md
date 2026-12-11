@@ -157,7 +157,45 @@ X1: a local server the owner starts with one npm script (`npm run demo`), which 
 - **Before/after.** Run two bot builds side by side, each from a git ref (built in a worktree), each against its own fake with the same world, and play one flow on both. Showing a visual diff is a later step; side by side is enough here.
 - Dependencies for the UI are dev-only. Document it in `tests/README.md` or a short `demo/README.md`. Linux and WSL only; no native Windows support (owner, 2026-12-11).
 
+### Planned, not started (owner 2026-12-11: start only when the owner asks)
+
+| id   | task                                                          | status                       |
+| ---- | ------------------------------------------------------------- | ---------------------------- |
+| E3   | Log messages, alerts, per-user rate limit (below)             | planned: wait for the owner  |
+| E4   | Coverage in CI (below)                                        | planned: wait for the owner  |
+| UX-R | UX pass release prep: versioning and a user changelog (below) | planned: part of the UX pass |
+
+**E3: log messages, alerts, rate limit.**
+
+- Log messages. The bot logs only through `src/log.ts` (journald priorities, key=value fields); the only `console.*` in `src/` is the logger itself (demo, tests and scripts are CLIs and keep `console`). The ~107 messages are inconsistent: three prefix styles (`[guild] …`, `edge: …`, `speedrun: …`) and none; capitalisation; values interpolated into the text instead of fields (`Launched bot process ${index}/${count}`, `[${table}] failed to purge`); some levels (speedrun "got games" at info). Do: one component field (or one prefix style), a fixed message with values as fields, a level review, a logging rule in `CLAUDE.md`, and a list of the lines an operator acts on, each with its alert or runbook entry.
+- Alerts. `nix/monitoring/alerts.yml` predates the metrics added since (e.g. D5.1's `interpunct_guild_reconciled_total`). Review every metric in `src/metrics.ts` and the edge's; add alert rules where an operator must act, with `alerts.test.yml` cases.
+- Per-user rate limit. Nothing stops one user from spending a guild's (or the bot's) Discord rate limit with a command flood. Add a framework-level per-user limit (and per-guild for expensive commands, joining E2's `ip!members` limit), with a reply that says when to try again (UX style guide wording); pinned with tests. User-facing: the limits and the reply go to the owner for approval in the report.
+
+**E5: limits audit** (owner 2026-12-11: "should you really be able to add an autodelete rule for 1000 years?"). Today the `duration` argument (`src/bot/framework/args.ts`) has no maximum, and most limits that exist are ad hoc (autodelete's 30 rules per guild). Do:
+
+1. Inventory every user-controlled quantity and its current bound (or none), as a table in the report:
+    - durations: autodelete, remindme, slowmode, ticket autoclose/deletetime, giveaways or games if any;
+    - counts per guild: autodelete/autopublish rules, custom commands and lists, quotes, quickrank entries, panels and their buttons, ticket categories, pending reminders (per user too), welcome/goodbye texts;
+    - lengths: names, labels, texts that are stored or sent (custom command bodies, panel labels, welcome messages), against Discord's limits (E2 covers what reaches Discord; this covers what gets stored and how much);
+    - numbers: purge count, game sizes, dice/random ranges, anything parsed as a number (huge, negative, NaN, Infinity, fractional);
+    - expensive actions: purge, member fetches, emoji uploads, transcripts.
+2. Propose a limit for each (with the reason: Discord's own limit, storage, abuse, timers such as `setTimeout`'s 24.8-day maximum where code arms one directly), and the reply when it's hit (UX style guide wording, with the docs page updated). The table goes to the owner for approval before anything changes: the values are product decisions.
+3. After approval: enforce at the right layer (argument types in the framework for durations and numbers: a `max`/`min` option; storage helpers for per-guild counts, in the same transaction as the write, as autodelete's limit does), each pinned first, with docs updated. Existing stored data over a new limit keeps working (no deletion), and that is tested.
+4. Includes E3's per-user command rate limit if E3 hasn't done it; coordinate if both run.
+
+**E4: coverage in CI.** `npm run coverage` exists but CI doesn't run it. Run it in CI (one job; no threshold at first, or a low floor), publish the report as an artifact, and note the TS 7 source-map caveat for U4 (review-U2).
+
+**UX-R: release prep (part of the UX pass).** `package.json` is fixed at 1.0.0 and there are no release notes. Before the UX pass ships: a versioning scheme, a user-facing changelog (website page and/or a short Discord "what's new"), and the release steps in the README (deploy stays the owner's).
+
+Also in the UX pass: the user-visible "TODO" errors in `panels/editor.ts` (5) and the games' "TODO support" paths (`gamelibgames.ts`, `calculator.ts`).
+
+Owner question, open: a data-access request path (the privacy page covers deletion only).
+
 ## Follow-ups found by tasks
+
+- E2 (running, session_01UbiTY2fF1Y2yYgFyMgWteP; owner decisions 2026-12-11): one support link (interpunct.info/support); validate outgoing messages then drop the Invalid Form Body retry; ip!stats = sum of guild member counts; no member-list caching beyond on-demand, rate-limited use; LICENSE 2018-2026; website docs scripts work on native Windows; lockfile churn (`npm ci`, npm version). Owner: keep emoji.png; the dispatcher prefix change is accepted. One worker at a time from now on (owner).
+- UX phase 0 (owner, 2026-12-11): merged (guide is a proposal until the owner approves it; decisions 1-10 in plans/progress/ux-phase0.md). Was: plans/ux-style.md (incl. slash command mentions, with an opt-in framework mechanism using per-application command ids), 3–4 before/after samples in the demo site, a phase 2 split. Owner approves before phase 2.
+- UX pass (owner, later): the DOC2 wording items (list lines, /spoiler slash form, `ip!` in slash replies, the here/everyone refusal, slash group descriptions); no need to batch registration changes.
 
 - D5: done. D5.1 merged (review BETTER), D5.2 merged (review BETTER):
     - D5.1 Privacy: a guild that removes the bot while it is down, or during any re-identify gap, never gets its data deleted (no GUILD_DELETE; absent from READY; GuildState's READY handler drops it silently). Pinned KNOWN BUG in data-deletion.test.ts. Fix: guilds known on a shard but missing from a fresh READY fire `left`; a startup reconciliation after READY on all the process's shards, batched and rate-limited (the first run schedules every guild ever left: tell the owner). See cleanup-D4.2.md and review-D4.2.md. Also: the edge's getThrottler caches a rejected promise like getShardCount did (review-D4.2).

@@ -39,6 +39,7 @@ export {
 	escapeNoPings,
 	md,
 	mention,
+	slashMention,
 	mentionableSelect,
 	message,
 	modal,

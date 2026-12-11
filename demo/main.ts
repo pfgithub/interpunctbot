@@ -22,6 +22,8 @@ Runs the real bot against a fake Discord and serves a Discord-like UI to use it 
   --gateway-ms <ms>    delay of each gateway event (default ${DEMO_LATENCY.gatewayMs})
   --timer-scale <n>    make the bot's timers of 1 s or more n times shorter
   --test-features      also load the test-only commands (fwtest, fwnew: every component)
+  --ux-samples         this checkout twice: as it is on the left, with the UX style
+                       guide's samples on the right (plans/ux-style.md)
   --port <port>        default 4321
   --cache-dir <dir>    where the worktrees of --before/--after go
                        (default ~/.cache/interpunctbot-demo)
@@ -37,6 +39,7 @@ const { values: args } = parseArgs({
 		"gateway-ms": { type: "string" },
 		"timer-scale": { type: "string" },
 		"test-features": { type: "boolean" },
+		"ux-samples": { type: "boolean" },
 		port: { type: "string" },
 		"cache-dir": { type: "string" },
 		help: { type: "boolean", short: "h" },
@@ -74,8 +77,16 @@ if (!start) {
 
 const log = (s: string) => console.log(`demo: ${s}`);
 const cacheDir = args["cache-dir"] ?? defaultCacheDir();
-const refs: [string, string][] =
-	args.before !== undefined || args.after !== undefined
+const uxSamples = args["ux-samples"] ?? false;
+if (uxSamples && (args.before !== undefined || args.after !== undefined)) {
+	console.error(
+		"--ux-samples compares this checkout with itself: no --before or --after",
+	);
+	process.exit(2);
+}
+const refs: [string, string][] = uxSamples
+	? [["bot", WORKING_TREE]]
+	: args.before !== undefined || args.after !== undefined
 		? [
 				["before", args.before ?? WORKING_TREE],
 				["after", args.after ?? WORKING_TREE],
@@ -92,11 +103,19 @@ for (const [label, ref] of refs) {
 		process.exit(1);
 	}
 	const { root, commit } = prepared;
-	sides.push({
-		label,
-		ref: ref === WORKING_TREE ? commit : `${ref} (${commit})`,
-		root,
-	});
+	const shown = ref === WORKING_TREE ? commit : `${ref} (${commit})`;
+	if (uxSamples) {
+		// one build, two bots: the samples are switched on by the environment
+		sides.push({ label: "before", ref: shown, root });
+		sides.push({
+			label: "after",
+			ref: `${shown}, UX samples`,
+			root,
+			env: { INTERPUNCT_UX_SAMPLES: "1" },
+		});
+		continue;
+	}
+	sides.push({ label, ref: shown, root });
 }
 
 const demo = new Demo({

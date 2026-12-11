@@ -21,6 +21,7 @@ import { countInvocation, countResult, type InvocationKind } from "./usage";
 import { log } from "./log";
 import { isFirstProcess } from "./transport/edge-client";
 import { framework } from "./bot/framework/runtime";
+import { setCommandIdRefresh, setCommandIds } from "./lib/slashMentions";
 import { interactionChannelId } from "./bot/framework/interactions";
 
 type NamelessAPIApplicationCommand = Omit<
@@ -516,6 +517,23 @@ async function removeCommand(commandId: string): Promise<void> {
 	await core.rest.delete(Routes.applicationCommand(appId(), commandId));
 }
 
+/**
+ * Learn the registered commands' ids, for slash command mentions (src/lib/slashMentions.ts).
+ * Every process reads them; a failure leaves mentions in code style.
+ */
+async function loadCommandIds(): Promise<void> {
+	try {
+		const res = (await core.rest.get(
+			Routes.applicationCommands(appId()),
+		)) as d.APIApplicationCommand[];
+		setCommandIds(res);
+		log.info("slash commands: ids read", { count: res.length });
+	} catch (e) {
+		log.warn("slash commands: reading the command ids failed", { err: e });
+	}
+	setCommandIdRefresh(loadCommandIds, Date.now());
+}
+
 function normalizeSCO(
 	inv: d.APIApplicationCommandOption[],
 ): d.APIApplicationCommandOption[] {
@@ -573,6 +591,7 @@ export async function start(): Promise<void> {
 
 	if (!shouldUpdateCommandsHere()) {
 		log.info("Not updating slash commands in this process/config");
+		await loadCommandIds();
 		return;
 	}
 
@@ -621,4 +640,5 @@ export async function start(): Promise<void> {
 		}
 	}
 	log.info("Slash commands up to date!");
+	await loadCommandIds();
 }

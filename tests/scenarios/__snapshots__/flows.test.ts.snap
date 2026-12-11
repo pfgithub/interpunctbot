@@ -120,3 +120,150 @@ inter·punct:
   [🗑️ Close]
   📬 1"
 `;
+
+exports[`demo flows: the UX samples > ux-autodelete-list.json 1`] = `
+"#general
+inter·punct (only admin, admin used /autodelete):
+  **Autodelete rules**
+  This server has no autodelete rules. To delete messages in a channel after a time, use /autodelete add channel.
+owner:
+  ip!autodelete add 1h prefix !cmd1
+inter·punct:
+  @owner, :success: These types of messages will be automatically deleted after 1 hour.
+  > To remove this rule, \`ip!autodelete remove 1\`
+owner:
+  ip!autodelete add 2h prefix !cmd2
+inter·punct:
+  @owner, :success: These types of messages will be automatically deleted after 2 hours.
+  > To remove this rule, \`ip!autodelete remove 2\`
+owner:
+  ip!autodelete add 3h prefix !cmd3
+inter·punct:
+  @owner, :success: These types of messages will be automatically deleted after 3 hours.
+  > To remove this rule, \`ip!autodelete remove 3\`
+owner:
+  ip!autodelete add 4h prefix !cmd4
+inter·punct:
+  @owner, :success: These types of messages will be automatically deleted after 4 hours.
+  > To remove this rule, \`ip!autodelete remove 4\`
+owner:
+  ip!autodelete add 5h prefix !cmd5
+inter·punct:
+  @owner, :success: These types of messages will be automatically deleted after 5 hours.
+  > To remove this rule, \`ip!autodelete remove 5\`
+owner:
+  ip!autodelete add 6h prefix !cmd6
+inter·punct:
+  @owner, :success: These types of messages will be automatically deleted after 6 hours.
+  > To remove this rule, \`ip!autodelete remove 6\`
+owner:
+  ip!autodelete add 7h prefix !cmd7
+inter·punct:
+  @owner, :success: These types of messages will be automatically deleted after 7 hours.
+  > To remove this rule, \`ip!autodelete remove 7\`
+owner:
+  ip!autodelete add 8h prefix !cmd8
+inter·punct:
+  @owner, :success: These types of messages will be automatically deleted after 8 hours.
+  > To remove this rule, \`ip!autodelete remove 8\`
+owner:
+  ip!autodelete add 9h prefix !cmd9
+inter·punct:
+  @owner, :success: These types of messages will be automatically deleted after 9 hours.
+  > To remove this rule, \`ip!autodelete remove 9\`
+owner:
+  ip!autodelete add 10h prefix !cmd10
+inter·punct:
+  @owner, :success: These types of messages will be automatically deleted after 10 hours.
+  > To remove this rule, \`ip!autodelete remove 10\`
+owner:
+  ip!autodelete add 11h prefix !cmd11
+inter·punct:
+  @owner, :success: These types of messages will be automatically deleted after 11 hours.
+  > To remove this rule, \`ip!autodelete remove 11\`
+owner:
+  ip!autodelete add 12h prefix !cmd12
+inter·punct:
+  @owner, :success: These types of messages will be automatically deleted after 12 hours.
+  > To remove this rule, \`ip!autodelete remove 12\`
+inter·punct (only admin, edited, admin used /autodelete):
+  **Autodelete rules** · 12 rules
+  **1.** Remove messages starting with !cmd1 after 1 hour
+  **2.** Remove messages starting with !cmd2 after 2 hours
+  **3.** Remove messages starting with !cmd3 after 3 hours
+  **4.** Remove messages starting with !cmd4 after 4 hours
+  **5.** Remove messages starting with !cmd5 after 5 hours
+  **6.** Remove messages starting with !cmd6 after 6 hours
+  **7.** Remove messages starting with !cmd7 after 7 hours
+  **8.** Remove messages starting with !cmd8 after 8 hours
+  **9.** Remove messages starting with !cmd9 after 9 hours
+  **10.** Remove messages starting with !cmd10 after 10 hours
+  To remove a rule, use /autodelete remove with its number. To add a rule, use /autodelete add channel.
+  [◀️ Previous](off) [Page 1 of 2](off) [▶️ Next]
+admin:
+  ip!autodelete list
+inter·punct:
+  @admin,
+  **Autodelete rules** · 12 rules
+  **1.** Remove messages starting with !cmd1 after 1 hour
+  **2.** Remove messages starting with !cmd2 after 2 hours
+  **3.** Remove messages starting with !cmd3 after 3 hours
+  **4.** Remove messages starting with !cmd4 after 4 hours
+  **5.** Remove messages starting with !cmd5 after 5 hours
+  **6.** Remove messages starting with !cmd6 after 6 hours
+  **7.** Remove messages starting with !cmd7 after 7 hours
+  **8.** Remove messages starting with !cmd8 after 8 hours
+  **9.** Remove messages starting with !cmd9 after 9 hours
+  **10.** Remove messages starting with !cmd10 after 10 hours
+  To remove a rule, use \`ip!autodelete remove\` with its number. To add a rule, use \`ip!autodelete add channel\`.
+  [◀️ Previous](off) [Page 1 of 2](off) [▶️ Next]"
+`;
+
+exports[`demo flows: the UX samples > ux-purge.json 1`] = `
+"#general
+member:
+  first message
+member:
+  second message
+member:
+  third message
+inter·punct (only admin, admin used /purge):
+  :error: Give the number of messages to delete, from 1 to 100. For example: /purge with \`count: 25\`
+inter·punct (only admin, edited, admin used /purge):
+  :success: Deleted 2 messages in this channel.
+admin:
+  ip!purge 2
+inter·punct (edited):
+  Canceled. Nothing was deleted.
+inter·punct (only member, member used a component):
+  Only @admin can answer this. To delete messages yourself, use /purge."
+`;
+
+exports[`demo flows: the UX samples > ux-rps.json 1`] = `
+"#general
+inter·punct (edited, admin used /play):
+  **Rock paper scissors**
+  @admin wins: paper beats rock.
+  @admin picked paper. @member picked rock.
+inter·punct (only member, member used a component):
+  You already picked rock. Picks can't be changed.
+inter·punct (only bystander, bystander used a component):
+  This game already has two players. To start your own, use /play rock_paper_scissors."
+`;
+
+exports[`demo flows: the UX samples > ux-settings.json 1`] = `
+"#general
+inter·punct (only member, member used /set):
+  :error: You need the **Manage Server** permission to change the prefix.
+admin:
+  ip!set prefix
+inter·punct:
+  @admin,  The prefix for text commands on this server is \`ip!\`. To change it, type \`ip!set prefix\` and the new prefix, for example \`ip!set prefix !\`.
+inter·punct (only admin, admin used /set):
+  :success: The prefix for text commands is now \`!\`. Try it: \`!help\`
+  Slash commands like /help don't use a prefix.
+admin:
+  !set prefix ip!
+inter·punct:
+  @admin, :success: The prefix is now \`ip!\`. Try it: \`ip!help\`"
+`;
