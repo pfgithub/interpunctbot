@@ -7,7 +7,6 @@ import "./src/commands/emoji";
 import "./src/commands/fun";
 import "./src/commands/help";
 import "./src/commands/logging";
-import "./src/commands/quote";
 import "./src/commands/settings";
 import "./src/commands/speedrun";
 import "./src/commands/test";

@@ -1,12 +1,7 @@
-import { isPrototypeKey } from "../safekeys";
 import * as nr from "../NewRouter";
 
-/*
-
-ip!customcommand add `command name`
-command text
-
-*/
+// The custom commands' help pages; their commands are the customCommands feature's
+// (src/bot/features/customCommands).
 
 nr.addDocsWebPage(
 	"/help/customcommands",
@@ -22,40 +17,13 @@ inter·punct has the ability to create custom commands and quote lists.
 `,
 );
 
-nr.globalCommand(
-	"/help/customcommands/add",
-	"command add",
-	{
-		usage: "command add {Required|commandname} {Required|text...}",
-		description: "add a custom command",
-		examples: [],
-		perms: { runner: ["manage_bot"] },
-	},
-	nr.list(nr.a.backtick(), ...nr.a.words()),
-	async ([safecmdname, restext], info) => {
-		if (!info.db) return await info.docs("/errors/pms", "error");
-
-		const cmdname = safecmdname.toLowerCase();
-		const lists = await info.db.getCustomCommands();
-		if (Object.hasOwnProperty.call(lists, cmdname))
-			return await info.error(
-				info.tag`That command already exists. Remove it with {Command|command remove ${safecmdname}}`,
-			);
-		if (isPrototypeKey(cmdname))
-			return await info.error(
-				"That name is reserved. Pick a different name.",
-			);
-		if (nr.globalCommandNS[cmdname])
-			return await info.error(
-				"That command is already built into interpunct bot. Pick a different name.",
-			);
-		lists[cmdname] = {
-			type: "command",
-			text: restext.trim(),
-		};
-		await info.db.setCustomCommands(lists);
-		await info.success(
-			info.tag`Command added. Try it with {Command|${cmdname}}`,
-		);
-	},
+nr.addDocsWebPage(
+	"/help/customcommands/quotes",
+	"Quote Lists",
+	"create custom commands with a list of quotes",
+	`{Title|Quote Lists}
+{CmdSummary|lists list}
+{CmdSummary|lists add}
+{CmdSummary|lists edit}
+{CmdSummary|command remove}`,
 );

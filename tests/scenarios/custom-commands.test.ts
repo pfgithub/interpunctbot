@@ -343,7 +343,9 @@ describe("custom commands and quote lists", () => {
 			const reply = await t.discord.waitForBotMessage(s.general, {
 				after: start,
 			});
-			expect(t.discord.redact(reply.body)).toMatchInlineSnapshot(`
+			const { content, allowed_mentions } = reply.body;
+			expect(t.discord.redact({ content, allowed_mentions }))
+				.toMatchInlineSnapshot(`
 				{
 				  "allowed_mentions": {
 				    "parse": [],
@@ -352,8 +354,6 @@ describe("custom commands and quote lists", () => {
 				  },
 				  "content": "<@<user:member>>,  line one
 				line two <@<user:member>> @everyone",
-				  "enforce_nonce": false,
-				  "tts": false,
 				}
 			`);
 		});

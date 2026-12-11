@@ -179,7 +179,7 @@ describe("/command", () => {
 		expect(await run(s.general, s.member, [sub("list")]))
 			.toMatchInlineSnapshot(`
 			{
-			  "content": " **Lists**:
+			  "content": "**Lists**:
 			> *No lists yet. Create some with {Command|lists add}*",
 			  "flags": undefined,
 			  "type": 4,
@@ -195,7 +195,7 @@ describe("/command", () => {
 		expect(await run(s.general, s.member, [sub("list")]))
 			.toMatchInlineSnapshot(`
 			{
-			  "content": " **Lists**:
+			  "content": "**Lists**:
 			> faq: read it",
 			  "flags": undefined,
 			  "type": 4,

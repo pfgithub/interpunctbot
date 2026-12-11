@@ -1,93 +1,19 @@
-import { Routes } from "discord.js";
-import client from "../../bot";
 import { messages } from "../../messages";
 import type Info from "../Info";
 import * as nr from "../NewRouter";
 import { dgToDiscord } from "../parseDiscordDG";
-import { handleList } from "../commands/quote";
-import {
-	getPanelByInfo,
-	encodePanel,
-	displayPanel,
-} from "../commands/fun/buttongames/paneleditor";
 import { countEvent } from "../usage";
-import { assertNever } from "../lib/errors";
 
 /**
- * A text command that isn't a built-in one: a custom command / quote list, a help page,
- * or an unknown command. Returns which, for the usage counters (src/usage.ts).
+ * A text command that is neither a command nor a custom command (the customCommands
+ * feature answers those first): a help page, or an unknown command. Returns which, for the
+ * usage counters (src/usage.ts).
  */
 async function unknownCommandHandler(
 	cmd: string,
 	info: Info,
-): Promise<"custom_command" | "docs_page" | "unknown"> {
+): Promise<"docs_page" | "unknown"> {
 	const guildId = info.guild?.id;
-	if (info.db) {
-		const lists = await info.db.getCustomCommands(); // TODO info.db.lists
-		const listNames = Object.keys(lists);
-		for (const listName of listNames) {
-			if (
-				cmd.toLowerCase().startsWith(listName.toLowerCase()) &&
-				(cmd.substr(listName.length).trim() !==
-					cmd.substr(listName.length) ||
-					!cmd.substr(listName.length))
-			) {
-				const args = cmd.substr(listName.length).trim();
-				// eslint-disable-next-line local/no-proto-key-lookup -- listName is one of Object.keys(lists)
-				const ll = lists[listName];
-				// the type only: the name is user content
-				countEvent("custom_command", ll.type, guildId);
-				if (ll.type === "list") {
-					await handleList(listName, ll.pastebin, args, info);
-					return "custom_command";
-				}
-				if (ll.type === "command") {
-					if (args) await info.error("No args.");
-					else await info.result(ll.text);
-					return "custom_command";
-				}
-				if (ll.type === "sendpanel") {
-					if (info.guild == null) {
-						await info.error("not in guid");
-						return "custom_command";
-					}
-					const panelcont = await getPanelByInfo(
-						info.guild.id,
-						ll.guild_command_name,
-					);
-					if (panelcont == null) {
-						await info.error(
-							"Error displaying panel, it no longer exists. Named: [" +
-								ll.guild_command_name +
-								"]. tell a server mod to do command /delete or something.",
-						);
-						return "custom_command";
-					}
-					const display_res = displayPanel(
-						encodePanel(panelcont.saved_state),
-						info,
-						"error",
-					);
-					if (display_res.result === "error") {
-						await info.error(
-							"Error displaying a panel: " + display_res.error,
-						);
-						return "custom_command";
-					}
-
-					await client.rest.post(
-						Routes.channelMessages(info.message.channel.id),
-						{
-							body: display_res.message,
-						},
-					);
-					return "custom_command";
-				}
-				assertNever(ll);
-			}
-		}
-	}
-
 	const autoResolution = "/" + cmd.trim().split(" ").join("/");
 	const docsPage =
 		nr.globalDocs["/help" + autoResolution] ||

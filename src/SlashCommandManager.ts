@@ -41,7 +41,6 @@ import { purge } from "./slash/purge";
 import { ticket } from "./slash/ticket";
 import { rank } from "./slash/rank";
 import { quickrank } from "./slash/quickrank";
-import { command } from "./slash/command";
 import { button } from "./slash/button";
 import { panel } from "./slash/panel";
 import { give } from "./slash/give";
@@ -1019,7 +1018,6 @@ const slash_command_router: SlashCommandRouter = {
 	// },
 	rank,
 	quickrank,
-	command,
 	button,
 	panel,
 	give,

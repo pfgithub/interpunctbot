@@ -188,7 +188,7 @@ export function encodePanel(state: PanelState): SavedState {
 
 export function displayPanel(
 	saved_in: SavedState,
-	info: Info,
+	info: Pick<Info, "guild"> & { message: Pick<Info["message"], "member"> },
 	mode: "error" | "preview_error",
 ):
 	| { result: "success"; message: SampleMessage }
