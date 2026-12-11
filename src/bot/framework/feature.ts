@@ -5,6 +5,7 @@
 import type { Command, SlashGroup } from "./command";
 import type { AnyElement } from "./elements";
 import type { AnyRoute } from "./routes";
+import type { AnyTimedEvent } from "./timers";
 
 export type Feature = {
 	name: string;
@@ -13,6 +14,8 @@ export type Feature = {
 	slashGroups?: SlashGroup[];
 	elements?: AnyElement[];
 	routes?: AnyRoute[];
+	/** kinds of work it schedules for later (timers.ts) */
+	timedEvents?: AnyTimedEvent[];
 };
 
 /** The element custom_id prefix (elements.ts); no route may take it. */
@@ -31,6 +34,7 @@ export class Registry {
 	readonly slashGroups = new Map<string, string>();
 	readonly elements = new Map<string, AnyElement>();
 	readonly routes = new Map<string, AnyRoute>();
+	readonly timedEvents = new Map<string, AnyTimedEvent>();
 
 	constructor(features: readonly Feature[]) {
 		for (const f of features) {
@@ -54,6 +58,8 @@ export class Registry {
 					throw new Error(`the route prefix ${r.prefix} is taken`);
 				add(this.routes, r.prefix, r, "routes");
 			}
+			for (const e of f.timedEvents ?? [])
+				add(this.timedEvents, e.kind, e, "timed events");
 		}
 		for (const path of this.slash.keys()) {
 			const words = path.split(" ");

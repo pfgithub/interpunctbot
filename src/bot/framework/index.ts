@@ -15,3 +15,5 @@ export type { Requires } from "./requires";
 export { defer, fail, none, openModal, reply, update } from "./response";
 export type { Response } from "./response";
 export { route } from "./routes";
+export { timedEvent } from "./timers";
+export type { BackgroundCtx } from "./timers";
