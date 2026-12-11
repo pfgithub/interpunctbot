@@ -1,5 +1,7 @@
-// Retention for game boards (the `games` table, button games) and the command framework's
-// persistent components (`elements`, src/bot/framework/elements.ts). They aren't tied to a
+// Retention for the command framework's persistent components (`elements`,
+// src/bot/framework/elements.ts: game boards and other buttons) and the rows left in the
+// old `games` table (nothing writes it; its rows were copied to `elements`, and age out
+// here). Both count as "games" in the retention metric. They aren't tied to a
 // server, so nothing else ever deletes them: a row nobody has touched for 90 days is
 // deleted. `last_used` is set on create and on every button press; a button on a purged
 // game answers "This game no longer exists."
@@ -49,7 +51,7 @@ async function purgeOld(
 }
 
 let purgeTimer: NodeJS.Timeout | undefined;
-/** Purge now, then daily. The table is shared by all shards: call this on one of them. */
+/** Purge now, then daily. The tables are shared by all bot processes: call this in one. */
 export function startGameRetention(): void {
 	if (purgeTimer) return;
 	const purge = () => {

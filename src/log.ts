@@ -11,7 +11,7 @@
 // stdout is a pipe, e.g. the test harness on a systemd-run CI runner) each line starts
 // with a syslog priority prefix (`<3>` error, `<4>` warning, `<6>` info, `<7>` debug), which
 // journald stores as PRIORITY (`journalctl -u interpunct -p warning`), and carries the
-// shard as `shard=N`. Elsewhere (tests, development) the line is printed as it is, to stdout
+// process as `shard=N` (the bot process index, or "manager" for the launcher). Elsewhere (tests, development) the line is printed as it is, to stdout
 // (errors to stderr).
 
 import { fstatSync } from "node:fs";
@@ -40,7 +40,10 @@ function stdoutIsJournal(): boolean {
 const journal = stdoutIsJournal();
 let shardTag = "";
 
-/** Tag every line with this shard (only under systemd, where all shards share one journal). */
+/**
+ * Tag every line with this process: the bot process index, or "manager" (only under
+ * systemd, where all processes share one journal). The field keeps the name `shard`.
+ */
 export function setLogShard(shard: number | string): void {
 	shardTag = String(shard);
 }
