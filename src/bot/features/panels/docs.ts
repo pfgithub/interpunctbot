@@ -36,7 +36,8 @@ A role button keeps checking the member who posted it: it works only while they 
 {Heading|Common problems}
 - "I can't give that role: it isn't below my highest role." → move {Interpunct}'s role above that role in Server Settings → Roles.
 - A member presses the button and gets "This button can't give @role any more" → the member who posted it left or can no longer give the role. Post the button or panel again.
-- A member presses the button and gets "There was an error giving you the role" → {Interpunct} has lost Manage Roles, or the role is now above {Interpunct}'s highest role.
+- A member presses the button and gets "I can't give @role: I need Manage Roles, and my highest role must be above it." → Give {Interpunct} Manage Roles, and move its role above that role in Server Settings → Roles.
+- A member presses an older button and gets "There was an error giving you the role" → {Interpunct} has lost Manage Roles, or the role is now above {Interpunct}'s highest role.
 - Sending a panel says "You do not have permission to give people @role" → you need Manage Roles, and your highest role must be above every role the panel gives.
 - "Fun is not allowed on this server." → the panel commands are off because fun is turned off. An admin can turn it back on with {Command|fun}.
 - To take a button or panel down, delete its message. Saved panels can't be deleted yet.
