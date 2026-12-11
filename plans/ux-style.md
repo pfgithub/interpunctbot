@@ -183,40 +183,162 @@ Discord waits 3 seconds for the first response; the framework defers by itself a
 
 ## 11. Discord features to use
 
-What Discord offers that makes a command easier to find, fill in and trust. Each feature has a rule (**DF1**, **DF2**, …; DF for Discord feature) and where the code uses it today. The framework's support for each is in `plans/framework.md` 2.16. A feature that is a product change (a new command, user install, threads, application emojis) waits for the owner's decision (`plans/progress/ux-phase0.md`, open questions).
+Discord features that make a command easier to find, fill in and trust. For each one, the section gives:
 
-- **DF1. Default member permissions.** A slash command that only admins can use is hidden from members in Discord's command picker: register it with `default_member_permissions` from its `requires` (Manage Server for `manage_bot`, Manage Messages for `manage_messages_here`, and so on). The bot still checks `requires` on every use: server admins can change these permissions in Server Settings → Integrations. The manage-bot role can't be expressed in Discord's permissions, so a command that the role also allows stays visible to everyone (`null`), or the server adds the role in Integrations (owner question 6).
-  _Today:_ every command registers `default_member_permissions: null` (`src/bot/framework/slash.ts`, `menu.ts`); members see admin commands and get a denial.
-- **DF2. Contexts and integration types.** A command declares where it works: `install.contexts` and `install.integrationTypes` on `command()`. A command that needs a server is offered in servers only (`contexts: ["guild"]`), so Discord doesn't show it in DMs (owner question 7). User install is a product change (owner question 8).
-  _Today:_ the `install` option exists (B4); no command sets it, so every command shows in DMs and answers "× DMs not supported."
-- **DF3. Autocomplete for existing things.** An option that names something the server already has in the bot (a rule, a panel, a quote list, a custom command, a reminder, a quickrank) suggests the existing ones as the user types, with a readable name: "3 · #memes after 1 hour". The handler still checks the value it gets, because autocomplete doesn't stop free text.
-  _Today:_ `autodelete remove` (rules), `slowmode` and `ticket` options (durations); not panels, quote lists, custom commands, quickranks or reminders.
-- **DF4. Typed options with limits and choices.** A number option has `min_value`/`max_value` (purge: 1–100), a text option `min_length`/`max_length` where there is a limit, and a fixed set of values is `choices`, not free text. Discord then refuses a wrong value before the bot sees it, so the bot's usage error (E4) is a fallback.
-  _Today:_ `arg.oneOf` gives choices (settings, tickets, quickrank); `arg.number` has no minimum or maximum (`src/bot/framework/args.ts`): purge, speedrun and the debug limit check by hand. Framework work: F0.
-- **DF5. Selects instead of typing.** Choosing roles, channels or users from what exists is a role, channel or user select, not a typed name. A select that edits a setting shows the current value with `default_values`.
-  _Today:_ string selects in `quickrank/ticket.ts` and `games/debug.ts`; entity selects and `default_values` only in the test feature (`fwtest/discord.ts`). Candidates: panel editor roles, welcome and ticket channels, autodelete targets.
-- **DF6. Newer modal components.** New modals use labels (I8), and a choice inside a modal is a select, radio group or checkbox, not a text field the user types "yes" into; files come in through a file upload.
-  _Today:_ the panel editor uses `labelled()`; radio groups, checkboxes and file uploads only in the test feature.
-- **DF7. Context-menu commands.** An action on a message goes in the one message command, "interpunct" (Apps → interpunct), as a message action (`messageAction()`); an action on a member would go in a user command. No new top-level context-menu commands without the owner (Discord allows 5 of each kind).
-  _Today:_ the message menu with msgtools' Edit and View source (`msgtools/index.ts`); no user commands.
-- **DF8. Timestamps.** A moment is a Discord timestamp, `<t:unix:R>` (relative) or `<t:unix:f>` (date and time), which each reader sees in their own time zone (T9). Never a date written in the bot's time zone, never "in 3600 seconds".
-  _Today:_ `fun/info.ts`, `fun/remindme.ts`, `fun/simple.ts`; the panel editor's "N ms ago" and ticket texts don't.
-- **DF9. Silent and suppressed embeds.** A message that informs but needs no attention now (an autodelete or log notice, a reminder in a busy channel, a bulk notice) is sent `silent` (no notification; pings still show). A reply with a link that isn't the point has the link in `<…>` or the message sent with suppressed embeds.
-  _Today:_ `silent` exists on `Msg` and layouts; no feature uses it. Suppress-embeds isn't on `Msg` yet (framework work: F0); links are wrapped in `<…>` by hand.
-- **DF10. Application emojis.** The markers and any other custom emoji the bot shows are the application's own emojis, which work in every server and in interaction replies whatever @everyone's Use External Emojis says (owner question 5).
-  _Today:_ the markers are the support server's emojis (`MARKERS` in `src/bot/framework/errors.ts`, `src/docs/dg.ts`), with unicode fallbacks only on text commands.
-- **DF11. Components v2 media.** An image that is part of the answer (a speedrun's game cover, a panel's picture) is a thumbnail in a section or a media gallery, with alt text (M8), not an embed image.
-  _Today:_ embeds only (speedrun, quote lists, ticket logs); thumbnails and galleries only in the framework (`layout.ts`).
-- **DF12. Threads for tickets.** A private thread per ticket in a ticket channel would need no category, no channel limit (50 per category) and no overwrites. It is a product change (owner question 9); until then tickets stay channels.
-  _Today:_ tickets are channels in a category; threads appear only as an argument error ("threads can't be used here").
-- **DF13. Localization.** Command names and descriptions stay in English until there are translations; `command()`'s `localizations` is the place for them. Reply text is written so it can be translated later: whole sentences in one string, no words built from pieces.
-  _Today:_ the option exists (B4); nothing uses it.
-- **DF14. Link buttons to docs.** Where a reply's next step is reading a page (help, a complex error, a game's rules), a link button ("Help: tickets") can replace the masked link (E7). At most one link button per message, last in its row.
-  _Today:_ game rules ("More Help", `games/gamelibgames.ts`), debug; the test feature.
-- **DF15. Typing indicator.** A text command whose answer takes more than a second shows typing (`defer` on text does it, W2).
-  _Today:_ `defer` on text (speedrun, quote lists), trivia and randomword.
-- **DF16. Buttons instead of reactions.** New controls are buttons, never reactions to press (`plans/framework.md` 2.15). Reactions stay only where they are the content (a reaction poll someone else made) or for messages posted before the feature had buttons.
-  _Today:_ reactions remain in tickets (🗑️, 📝, the invitation), quickrank (rank emojis and ✅), trivia and randomword (✅/❌ marks on answers).
+- **What** it is.
+- **Today**: where the code uses it.
+- **Rule**: what a phase 2 worker does. Each rule has an id (**DF1**, **DF2**, …; DF for Discord feature).
+- **Owner-visible**: whether it changes registration or permissions.
+
+Product changes (new commands, user install, threads, application emojis) are not rules here. They are owner questions in `plans/progress/ux-phase0.md`, each with a recommendation. The framework's support for each feature is in `plans/framework.md` 2.16; work still to do is listed under F0 in the report.
+
+### DF1. Default member permissions
+
+- **What:** the permissions a member needs to see a slash command in the picker. Server admins can change it per command in Server Settings → Integrations. The bot still checks its own `requires` on every use.
+- **Today:** every command is registered with `null` (`src/bot/framework/slash.ts`, `menu.ts`), so members see admin commands and get a denial when they run them.
+- **Rule:** the framework derives it from `requires.runner`:
+    - `manage_messages_here` → Manage Messages
+    - `manage_channels` → Manage Channels
+    - `manage_emoji` → Manage Expressions
+    - `ban_members` → Ban Members
+    - Several permissions → all of them.
+    - A command that `manage_bot` also allows stays `null`. The bot manager role (a stored role that gives access without Manage Server) can't be expressed in Discord's permissions, so hiding these commands would hide them from the role's members.
+    - A worker never sets the value by hand.
+- **Owner-visible:** yes, it changes registration and what members see (owner question 6).
+
+### DF2. Contexts and integration types
+
+- **What:** where Discord offers a command: in servers, in the bot's DM, in other DMs; installed on a server or by a user.
+- **Today:** the `install` option exists (B4), but no command sets it. Every command shows in DMs and answers "× DMs not supported."
+- **Rule:** a command with `requires.guild` (nearly all of them) gets `contexts: ["guild"]`, set once by the framework for all such commands. Where a user-install rule check exists (`plans/framework.md` 2.16), a worker doesn't work around it.
+- **Owner-visible:** yes, registration changes (owner question 7). User install for games, fun commands and the calculator is owner question 8.
+
+### DF3. Autocomplete
+
+- **What:** suggestions while an option is typed. The handler still checks the value, because the user can type anything.
+- **Today:**
+    - `autodelete remove` suggests the server's rules ("1 - #auto after 1 second").
+    - Duration options suggest completions (`slowmode`, `ticket autoclose`, `autodelete add`).
+- **Rule:** every option that names something the server already has in the bot suggests the existing ones, as "name · what it is", at most 25, and none to a member the command would refuse (the framework already does that). Candidates:
+    - custom command names (`command remove`, list commands)
+    - quickrank names
+    - autodelete rule numbers (done)
+    - ticket categories (prefer a channel option, DF4)
+    - panel names (`/panel edit`, `/panel send`)
+    - quote lists
+    - reminders, once they can be listed
+    - the server's emoji: an emoji option suggests them
+- **Owner-visible:** no (registration gains `autocomplete: true`, which is invisible).
+
+### DF4. Typed options
+
+- **What:** options of type user, role, channel (with `channel_types`) and mentionable, `choices` for fixed sets, and `min_value`/`max_value` and `min_length`/`max_length`. Discord checks the value before the bot sees it.
+- **Today:**
+    - `arg.user`/`role`/`channel` are used in about 15 commands (autodelete, quickrank, emoji, settings, tickets, welcome, pinbottom, panels, info).
+    - `channel_types` is supported (`src/bot/framework/args.ts`).
+    - `arg.oneOf` gives choices (settings, tickets, quickrank).
+    - `arg.number` has no minimum or maximum: purge (1–100), speedrun's place and the debug limit check by hand.
+- **Rule:**
+    - An option that is a member, role or channel is that type, never a name typed as text. A channel option sets `channel_types` to the kinds the command can use (text, announcement, category).
+    - A fixed set of values is `choices`.
+    - A number or text with limits declares them, and the bot's own check stays as a fallback for the text form (E4).
+- **Owner-visible:** registration changes (option types and limits); members see better pickers. No question needed.
+
+### DF5. Auto-populated selects
+
+- **What:** user, role, channel and mentionable selects, with `default_values` showing what is chosen now.
+- **Today:**
+    - The panel editor has a role select inside a modal (`panels/editor.ts`).
+    - String selects are in `quickrank/ticket.ts` and `games/debug.ts`.
+    - `default_values` is used only by the test feature.
+- **Rule:**
+    - Any message UI that picks roles, channels or members uses the matching select, never "type the name".
+    - A select that edits a setting shows the current value with `default_values`, and the message updates in place when a choice is made (I7).
+    - Candidates: the panel editor (roles of a role button), role-button setup, the welcome and goodbye channels, the ticket category and log channel, quickrank roles.
+- **Owner-visible:** no.
+
+### DF6. Modals
+
+- **What:** labels (with a description), text displays, string and entity selects, radio groups, checkbox groups, checkboxes and file uploads in modals. Discord supports all of these now. `discord-api-types` 0.38.62 has their types (component types 18 to 23), and the framework builds them (`modal({ items })`, `ctx.input`; B4). `@discordjs/core` only passes the payload through, so it needs no support of its own.
+- **Today:** the panel editor uses labels and a role select (`labelled()`, `selectInput()`). The welcome, ticket and msgs editors use text inputs. Everything else is only in the test feature.
+- **Rule:**
+    - An edit of several fields of one thing is one modal, not several commands or several messages: a ticket's welcome text and options, a panel's text and buttons, a welcome message and its channel.
+    - A field with a fixed set of values is a select or a radio group, not text.
+    - Yes/no is a checkbox.
+    - A file the bot imports (quotes, panels) is a file upload.
+    - New modals use labels (I8).
+- **Owner-visible:** no.
+
+### DF7. Context-menu commands
+
+- **What:** right-click (or long-press) → Apps on a message or a member. Discord allows 5 message commands and 5 user commands per application.
+- **Today:** one message command, "interpunct", which opens a menu of actions (msgtools' Edit and View source). There are no user commands.
+- **Rule:**
+    - A new action on a message is an action in the "interpunct" menu (`messageAction()`), not a new message command. Candidates: "Spoiler" (repost with spoilers), "Create ticket from this message", "Add to a quote list".
+    - New top-level commands, message or user, are owner question 10. My recommendation there: one user command, "inter·punct", with info and quickrank.
+- **Owner-visible:** a new action in the menu, no; a new top-level command, yes.
+
+### DF8. Timestamps
+
+- **What:** `<t:unix:R>` ("in 5 minutes") and `<t:unix:F>` (date and time), which each reader sees in their own time zone and which count down.
+- **Today:** `fun/info.ts`, `fun/remindme.ts` and `fun/simple.ts`. Ticket autoclose and delete notices, the panel editor ("N ms ago"), autodelete and speedrun write lengths or dates as text.
+- **Rule:**
+    - Every moment (when a reminder fires, when a ticket closes or is deleted, when something was last edited, a speedrun's date) is a timestamp: `R` when it is soon or recent, `F` (or `D` for a day) otherwise.
+    - A length that is a setting stays as words ("after 1 hour", T9).
+    - In docs markup, a `{Timestamp|…}` command (F0) lets help text use them too.
+- **Owner-visible:** no.
+
+### DF9. Silent messages and suppressed embeds
+
+- **What:** `SUPPRESS_NOTIFICATIONS` sends without a notification (pings still show); `SUPPRESS_EMBEDS` sends without link previews.
+- **Today:** `silent` exists on `Msg` and layouts but no feature uses it. Suppress-embeds isn't in the framework yet, so links are wrapped in `<…>` by hand.
+- **Rule:**
+    - A message that the bot sends on its own and that nobody needs to read now is `silent`: pinbottom reposts, autodelete and autopublish notices, ticket log entries, game board posts after a move.
+    - Replies to a member's command are not silent.
+    - A reply with several links that aren't the point (help, lists) suppresses embeds.
+- **Owner-visible:** no.
+
+### DF10. Application emojis
+
+- **What:** emojis uploaded to the application in the Developer Portal. They work in every server and in every interaction reply, whatever @everyone's Use External Emojis permission is. Like command ids, they are per application, so the development and production bots have different ids.
+- **Today:**
+    - The markers (`MARKERS` in `src/bot/framework/errors.ts`, `{Emoji|…}` in `src/docs/dg.ts`) and the paper soccer pieces (`config/emojis/papersoccer.json`) are emojis on helper servers.
+    - Interaction replies use them without a fallback.
+- **Rule:** none yet; this is a product change (owner question 5). If approved, the framework reads the application's emojis at startup, as it reads command ids, and looks them up by name, with today's unicode fallbacks. Phase 0 doesn't migrate them.
+- **Owner-visible:** yes, the owner uploads the emojis to both applications.
+
+### DF11. Components v2 media
+
+- **What:** a thumbnail beside a section's text, a media gallery (1–10 images), and a file component (an uploaded file shown in the message).
+- **Today:** embeds only (speedrun, quote lists, ticket logs). `emoji info` prints the image URL as text. Thumbnails and galleries exist only in `layout.ts`.
+- **Rule:**
+    - An image that belongs to the answer is a thumbnail or a gallery item with alt text (M8), never a bare URL.
+    - Candidates: `emoji info` (the emoji as a thumbnail), speedrun (game cover, run videos as links), help and onboarding (one screenshot where words are not enough), ticket transcripts (a file component).
+- **Owner-visible:** no.
+
+### DF12. Threads
+
+No rule: private threads instead of channels for tickets is a product change (owner question 9). Tickets stay channels until then.
+
+### DF13. Localization
+
+- **What:** `name_localizations` and `description_localizations` on commands, and the interaction's `locale`.
+- **Decision:** out of scope for phase 2. There are no translations and nobody to keep them current, and every reply would need a translation layer, which the framework deliberately doesn't have (`plans/framework.md` 2.15).
+- **Rule:** reply text is written so a later translation is possible: whole sentences in one string, no words built from pieces.
+- **Owner-visible:** no.
+
+### DF14. Smaller items
+
+- **Typing indicator:** a text command whose answer can take more than a second calls `defer`, which shows typing (W2). Today: speedrun, quote lists, trivia, randomword.
+- **Link buttons to docs:** where the next step is reading a page (help, a complex error, a game's rules), use one link button ("Help: tickets"), last in its row, instead of a bare URL. Today: game rules ("More Help") and debug. Help's "Full Help: <url>" line is a candidate.
+- **Ephemeral "Dismiss":** Discord gives every private message its own "Dismiss message" link, so don't add a Close or Dismiss button to a private reply. A finished private confirmation becomes its result (D5); nothing deletes it.
+- **Buttons instead of reactions:**
+    - New controls are buttons, never reactions to press (`plans/framework.md` 2.15).
+    - Today reactions remain in tickets (🗑️, 📝, the invitation ✅), quickrank (rank emojis and ✅), trivia and randomword (✅/❌ on answers), and the ❌ on a failed text command.
+    - Phase 2 replaces the ticket and quickrank reactions with buttons on new messages. Messages already posted keep their reactions.
+    - The ❌ on a failed text command stays: it is a marker, not a control.
+- **Polls:** a question for members to vote on uses Discord's poll (`poll` on `Msg`), never reactions (the vote commands were removed for this reason).
+- **Interaction callback `with_response`:** when an element must know its message id, the framework can read it from the callback response instead of making a second request. This is framework work for F0 if a feature needs it.
 
 ## 12. Checklist for phase 2
 
@@ -238,7 +360,7 @@ Run this against every command, button and message of the feature. Each line nam
 14. Lists: count in the heading, 10 per page, an empty state that says how to add one? (L1–L5)
 15. Anything over a second defers at once; over 5 seconds shows progress in words? (W1–W5)
 16. No meaning only in emoji or colour; labels short; no ASCII art; alt text; no unneeded pings? (A1–A7)
-17. Discord features: admin commands hidden from members, server-only contexts, autocomplete for existing things, typed options with limits, selects with defaults, timestamps, silent notices, buttons not reactions? (DF1–DF16)
+17. Discord features: typed options with limits and channel types, autocomplete for existing things, selects with defaults, one modal for a multi-field edit, timestamps for moments, silent bot-initiated posts, buttons not reactions? (DF3–DF9, DF11, DF14)
 18. Docs text follows `plans/docs-style.md`, and the docs examples show the new replies (recorded examples where possible).
 
 ## Samples
