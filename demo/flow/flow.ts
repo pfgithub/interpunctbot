@@ -109,7 +109,11 @@ export type Step = StepBase &
 				slash: string;
 				options?: Record<string, string | number | boolean>;
 		  }
-		| { click: string; on?: MessageRef }
+		| {
+				/** a button's label (or emoji, or "emoji label"), or its position: 1 = the message's first button */
+				click: string | number;
+				on?: MessageRef;
+		  }
 		| {
 				/** option labels or values; users', roles' or channels' names for those selects */
 				select: string[];
@@ -197,7 +201,9 @@ export function describeStep(step: Step): string {
 			return `${who}/${s.slash}${opts}${where}`;
 		}
 		case "click":
-			return `${who}clicks [${s.click}]${where}`;
+			return typeof s.click === "number"
+				? `${who}clicks button ${s.click}${where}`
+				: `${who}clicks [${s.click}]${where}`;
 		case "select":
 			return `${who}chooses ${(s.select as string[]).join(", ")}${where}`;
 		case "submit":

@@ -6,6 +6,7 @@
 import {
 	ALL_PERMISSIONS,
 	Perm,
+	snowflake,
 	type FakeChannel,
 	type FakeDiscord,
 	type FakeGuild,
@@ -23,6 +24,7 @@ import {
 	type World,
 } from "./flow.ts";
 import {
+	allComponents,
 	COMPONENT,
 	findButton,
 	findSelect,
@@ -44,6 +46,30 @@ export const DEFAULT_WORLD: World = {
 		{ name: "member" },
 	],
 };
+
+export type EntityKind = "user" | "channel" | "role" | "mentionable";
+
+/** What a slash option of this type names (6 user, 7 channel, 8 role, 9 mentionable). */
+export function optionKind(type: number): EntityKind {
+	return type === 7
+		? "channel"
+		: type === 8
+			? "role"
+			: type === 9
+				? "mentionable"
+				: "user";
+}
+
+/** What a select of this component type chooses (5 user, 6 role, 7 mentionable, 8 channel). */
+function selectKind(type: number): EntityKind {
+	return type === COMPONENT.CHANNEL_SELECT
+		? "channel"
+		: type === COMPONENT.ROLE_SELECT
+			? "role"
+			: type === COMPONENT.MENTIONABLE_SELECT
+				? "mentionable"
+				: "user";
+}
 
 export type StepResult = {
 	step: Step;
@@ -495,20 +521,26 @@ export class FlowSession {
 						cmd,
 						path,
 						s.options ?? {},
-						(type, value) => this.entity(type, value),
+						(type, value) => this.entity(optionKind(type), value),
 					),
 				);
 				break;
 			}
 			case "click": {
+				const button = (v: ViewMessage) =>
+					typeof s.click === "number"
+						? allComponents(v.components).filter(
+								(c) => c.type === COMPONENT.BUTTON,
+							)[s.click - 1]
+						: findButton(v, s.click);
 				source = this.pick(
 					channel,
 					user,
 					s.on,
-					(v) => !!findButton(v, s.click),
+					(v) => !!button(v),
 					`a button "${s.click}"`,
 				);
-				const b = findButton(this.view(source), s.click)!;
+				const b = button(this.view(source))!;
 				if (b.url) throw new Error(`[${s.click}] is a link (${b.url})`);
 				if (b.disabled) throw new Error(`[${s.click}] is disabled`);
 				interaction = d.clickButton(source, user, b.custom_id!);
@@ -537,16 +569,47 @@ export class FlowSession {
 				const modal = this.modals.get(as);
 				if (!modal) throw new Error(`no form is open for ${as}`);
 				this.modals.delete(as);
+				// Discord sends what selects chose and the uploaded files in `resolved`
+				const attachments: Record<string, unknown> = {};
+				const chosen: { type: number; value: string }[] = [];
+				const components = modalAnswers(
+					modal.data.components,
+					s.submit,
+					{
+						attach: (filename) => {
+							const id = snowflake();
+							const url = `https://cdn.discordapp.com/ephemeral-attachments/${channel.id}/${id}/${filename}`;
+							attachments[id] = {
+								id,
+								filename,
+								size: 1024,
+								url,
+								proxy_url: url,
+							};
+							return id;
+						},
+						entity: (type, name) => {
+							const id = this.entity(selectKind(type), name);
+							chosen.push({
+								type: this.optionType(id),
+								value: id,
+							});
+							return id;
+						},
+					},
+				);
+				const resolved = {
+					...((d.resolvedFor(this.guild, chosen) as object) ?? {}),
+					...(Object.keys(attachments).length ? { attachments } : {}),
+				};
 				interaction = d.interact(
 					5,
 					modal.channel,
 					user,
 					{
 						custom_id: modal.data.custom_id,
-						components: modalAnswers(
-							modal.data.components,
-							s.submit,
-						),
+						components,
+						...(Object.keys(resolved).length ? { resolved } : {}),
 					},
 					modal.message ? { message: modal.message } : {},
 				);
@@ -610,14 +673,12 @@ export class FlowSession {
 	}
 
 	/** An id for an option or select value naming a user, channel or role. */
-	private entity(type: number, value: string): string {
+	entity(kind: EntityKind, value: string): string {
 		if (/^\d{17,20}$/.test(value)) return value;
 		const name = value.replace(/^[@#]/, "");
-		if (type === 7 || type === COMPONENT.CHANNEL_SELECT)
-			return this.channel(name).id;
-		if (type === 8 || type === COMPONENT.ROLE_SELECT)
-			return this.role(name).id;
-		if (type === 9 || type === COMPONENT.MENTIONABLE_SELECT)
+		if (kind === "channel") return this.channel(name).id;
+		if (kind === "role") return this.role(name).id;
+		if (kind === "mentionable")
 			return this.users.has(name)
 				? this.user(name).id
 				: this.role(name).id;
@@ -639,19 +700,22 @@ export class FlowSession {
 			});
 			return { values, resolved: undefined };
 		}
-		const values = chosen.map((c) => this.entity(sel.type, c));
+		const values = chosen.map((c) => this.entity(selectKind(sel.type), c));
 		// Discord's `resolved` has the same shape as for slash command options
-		const optionType = (id: string) =>
-			this.discord.channels.has(id)
-				? 7
-				: this.guild.roles.some((r) => r.id === id)
-					? 8
-					: 6;
 		const resolved = this.discord.resolvedFor(
 			this.guild,
-			values.map((v) => ({ type: optionType(v), value: v })),
+			values.map((v) => ({ type: this.optionType(v), value: v })),
 		);
 		return { values, resolved };
+	}
+
+	/** The slash option type (user 6, channel 7, role 8) of an id, for `resolved`. */
+	private optionType(id: string): number {
+		return this.discord.channels.has(id)
+			? 7
+			: this.guild.roles.some((r) => r.id === id)
+				? 8
+				: 6;
 	}
 
 	private check(e: Expectation, channel: FakeChannel, user: FakeUser) {
@@ -696,7 +760,15 @@ export class FlowSession {
 export function modalAnswers(
 	components: Component[],
 	answers: Record<string, string | boolean | string[]>,
+	hooks: {
+		/** an upload field's file: returns the attachment's id */
+		attach?: (filename: string) => string;
+		/** a user's, role's or channel's name in an entity select: returns its id */
+		entity?: (type: number, name: string) => string;
+	} = {},
 ): unknown[] {
+	const attach = hooks.attach ?? ((f: string) => f);
+	const entity = hooks.entity ?? ((_t: number, n: string) => n);
 	const used = new Set<string>();
 	const answer = (input: Component, label: string | undefined) => {
 		const key = [label, input.custom_id].find(
@@ -721,6 +793,10 @@ export function modalAnswers(
 							? !!input.value
 							: a === true || a === "true",
 				};
+			case COMPONENT.FILE_UPLOAD: {
+				const files = a === undefined ? [] : [a].flat().map(String);
+				return { ...base, values: files.map(attach) };
+			}
 			case COMPONENT.RADIO_GROUP: {
 				const o = (input.options ?? []).find(
 					(x) => x.label === a || x.value === a,
@@ -736,7 +812,7 @@ export function modalAnswers(
 									(x) => x.label === c || x.value === c,
 								)?.value ?? c,
 						)
-					: chosen;
+					: chosen.map((c) => entity(input.type, c));
 				return { ...base, values };
 			}
 		}
