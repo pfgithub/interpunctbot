@@ -216,6 +216,9 @@ class TextReplies {
 				return await this.error(r.error.text);
 			case "defer":
 				return await this.send(await handlerResponse(r.later));
+			case "replies":
+				for (const m of r.replies) await this.send(m);
+				return;
 			case "update":
 			case "modal":
 			case "none":

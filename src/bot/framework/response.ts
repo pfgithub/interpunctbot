@@ -37,7 +37,15 @@ export type Response =
 	  }
 	/** acknowledge a button press without answering */
 	| { kind: "none" }
-	| { kind: "error"; error: UserError };
+	| { kind: "error"; error: UserError }
+	/**
+	 * several messages in order, e.g. warnings before a confirmation: on interactions the
+	 * first answers and the others are followups; on text, each is a reply
+	 */
+	| { kind: "replies"; replies: readonly Message[] };
+
+/** A response that is one message. */
+type Message = Extract<Response, { kind: "reply" | "error" }>;
 
 export function reply(
 	content: View | Text | string,
@@ -70,6 +78,14 @@ export function defer(
 }
 
 export const none: Response = { kind: "none" };
+
+/** `messages` in order (none: an error). */
+export function replies(...messages: Message[]): Response {
+	if (messages.length === 0) throw new Error("replies: no messages");
+	return messages.length === 1
+		? messages[0]
+		: { kind: "replies", replies: messages };
+}
 
 export function fail(
 	text: string | Text,

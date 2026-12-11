@@ -482,6 +482,11 @@ async function sendResponse(
 				surface,
 				i,
 			);
+		case "replies":
+			// the responder sends the ones after the first as followups
+			for (const m of r.replies)
+				await sendResponse(responder, m, style, surface, i);
+			return;
 		case "none":
 			if (!onMessage) throw new Error("none: only for buttons");
 			return await responder.sendRaw({ type: T.DeferredMessageUpdate });
