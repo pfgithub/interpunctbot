@@ -49,8 +49,12 @@ async function setup() {
 	const elements = await memoryElements();
 	const ctx = testCtx({ elements, now: 1000 });
 	const created = await counter.create(ctx, { count: 0 });
+	// pressed on a (legacy) message, which a press that can't act redraws
 	const press = (id: string, inputs: string[] = [], c = ctx) =>
-		pressElement(counter, parseCustomId(id)!, inputs, c, { ownerIds: [] });
+		pressElement(counter, parseCustomId(id)!, inputs, c, {
+			ownerIds: [],
+			message: { layout: false },
+		});
 	return { elements, ctx, created, press };
 }
 
@@ -109,38 +113,127 @@ describe("pressing", () => {
 		expect(rendered.message.rows![0][0]).toMatchObject({ label: "2" });
 	});
 
-	it("an older render's buttons are no longer active; a missing row no longer exists", async () => {
+	it("an older render redraws the current state and does nothing else; a missing row no longer exists", async () => {
 		const { created, press, elements } = await setup();
 		const id = customIdOf(created);
+		const { id: row } = parseCustomId(id)!;
 		await press(id);
-		expect(errorOf((await press(id)).responses[0])).toBe(
-			"This button is no longer active.",
-		);
+		const stale = await press(id);
+		expect(stale).toMatchObject({ denied: false, stale: "redrawn" });
+		expect(stale.responses).toHaveLength(1);
+		const r = stale.responses[0];
+		if (r.kind !== "update") throw new Error(r.kind);
+		expect(r.message.rows![0][0]).toMatchObject({ label: "1" });
+		expect(parseCustomId(customIdOf(r))).toMatchObject({ stage: 1 });
+		expect((await elements.load(row))!.stage).toBe(1);
+		// its buttons act again
+		expect((await press(customIdOf(r))).stale).toBeUndefined();
+		expect((await elements.load(row))!.stage).toBe(2);
 		expect(errorOf((await press("E|TESTCOUNT|1|0|a,1")).responses[0])).toBe(
 			"This game no longer exists.",
 		);
-		// a row of another kind under this id
+		// a row of another kind under this id: a forged custom_id, never shown
 		const other = await elements.insert("OTHER", {}, 0);
-		expect(
-			errorOf(
-				(await press(`E|TESTCOUNT|${other.toString(36)}|0|a,1`))
-					.responses[0],
-			),
-		).toBe("This button is no longer active.");
-		// parts the element doesn't understand
-		expect(
-			errorOf((await press(id.replace(/a,1$/, "zz"))).responses[0]),
-		).toBe("This button is no longer active.");
+		const forged = await press(`E|TESTCOUNT|${other.toString(36)}|0|a,1`);
+		expect(forged.stale).toBe("refused");
+		expect(errorOf(forged.responses[0])).toBe(
+			"This button is no longer active.",
+		);
 	});
 
-	it("an older render whose stored state no longer renders", async () => {
+	it("parts the element doesn't understand redraw too, at the current stage", async () => {
+		const { created, press, elements } = await setup();
+		const id = customIdOf(created);
+		const r = await press(id.replace(/a,1$/, "zz"));
+		expect(r).toMatchObject({
+			stale: "redrawn",
+			responses: [{ kind: "update" }],
+		});
+		expect((await elements.load(parseCustomId(id)!.id))!.stage).toBe(0);
+	});
+
+	it("an older render whose stored state no longer renders: no longer active, and the error is returned to report", async () => {
 		const { created, press, elements } = await setup();
 		const id = customIdOf(created);
 		const { id: row } = parseCustomId(id)!;
 		await elements.advance(row, 0, null, 0);
-		expect(errorOf((await press(id)).responses[0])).toBe(
+		const r = await press(id);
+		expect(r.stale).toBe("refused");
+		expect(r.error).toBeInstanceOf(TypeError);
+		expect(errorOf(r.responses[0])).toBe(
 			"This button is no longer active.",
 		);
+	});
+
+	it("a redraw checks requires; without a message to update it is refused", async () => {
+		const { created, press, elements } = await setup();
+		const id = customIdOf(created);
+		await press(id);
+		const dm = testCtx({ elements, guildId: null });
+		expect(await press(id, [], dm)).toMatchObject({
+			denied: true,
+			stale: "refused",
+		});
+		// a modal opened from a slash command: no message
+		const r = await pressElement(
+			counter,
+			parseCustomId(id)!,
+			[],
+			testCtx({ elements }),
+			{
+				ownerIds: [],
+			},
+		);
+		expect(r.stale).toBe("refused");
+		expect(errorOf(r.responses[0])).toBe(
+			"This button is no longer active.",
+		);
+	});
+
+	it("canSee: who may see a redraw", async () => {
+		const elements = await memoryElements();
+		const own = {
+			...counter,
+			canSee: (_: unknown, c: { user: { id: string } }) =>
+				c.user.id === "owner",
+		};
+		const id = await elements.insert("TESTCOUNT", { count: 3 }, 0);
+		await elements.advance(id, 0, { count: 4 }, 0);
+		const press = (userId: string) =>
+			pressElement(
+				own,
+				{ id, stage: 0, parts: ["a", "1"] },
+				[],
+				testCtx({ elements, userId }),
+				{
+					ownerIds: [],
+					message: { layout: false },
+				},
+			);
+		expect((await press("owner")).stale).toBe("redrawn");
+		const other = await press("someone");
+		expect(other.stale).toBe("refused");
+		expect(errorOf(other.responses[0])).toBe(
+			"This button is no longer active.",
+		);
+	});
+
+	it("a layout message isn't redrawn as a legacy message", async () => {
+		const { created, elements } = await setup();
+		const id = customIdOf(created);
+		const { id: row } = parseCustomId(id)!;
+		await elements.advance(row, 0, { count: 2 }, 0);
+		const r = await pressElement(
+			counter,
+			parseCustomId(id)!,
+			[],
+			testCtx({ elements }),
+			{
+				ownerIds: [],
+				message: { layout: true },
+			},
+		);
+		expect(r.stale).toBe("refused");
 	});
 
 	it("checks requires against the presser", async () => {
@@ -197,14 +290,49 @@ describe("pressing", () => {
 		});
 	});
 
-	it("two presses at once: only one applies", async () => {
-		const { created, press } = await setup();
+	it("two presses at once: only one applies, the other redraws", async () => {
+		const { created, press, elements } = await setup();
 		const id = customIdOf(created);
 		const results = await Promise.all([press(id), press(id)]);
-		expect(results.map((r) => r.responses[0].kind).sort()).toEqual([
-			"error",
+		expect(results.map((r) => r.stale)).toEqual([undefined, "redrawn"]);
+		expect(results.map((r) => r.responses[0].kind)).toEqual([
+			"update",
 			"update",
 		]);
+		expect((await elements.load(parseCustomId(id)!.id))!.state).toEqual({
+			count: 1,
+		});
+	});
+
+	it("the loser of the stored stage check (another process) redraws what the winner stored", async () => {
+		const { created, elements } = await setup();
+		const id = customIdOf(created);
+		const { id: row } = parseCustomId(id)!;
+		// another process stores stage 1 between this press's read and its write
+		const racing = Object.assign(
+			Object.create(elements) as typeof elements,
+			{
+				async advance(...args: Parameters<typeof elements.advance>) {
+					await elements.advance(row, 0, { count: 10 }, 0);
+					return await elements.advance(...args);
+				},
+			},
+		);
+		const r = await pressElement(
+			counter,
+			parseCustomId(id)!,
+			[],
+			testCtx({ elements: racing }),
+			{
+				ownerIds: [],
+				message: { layout: false },
+			},
+		);
+		expect(r.stale).toBe("redrawn");
+		const u = r.responses[0];
+		if (u.kind !== "update") throw new Error(u.kind);
+		expect(u.message.rows![0][0]).toMatchObject({ label: "10" });
+		expect((await elements.load(row))!.state).toEqual({ count: 10 });
 	});
 
 	it("the stored stage check holds across processes", async () => {
@@ -321,20 +449,19 @@ describe("an element changed from elsewhere", () => {
 		expect(parseCustomId(b.customId)).toMatchObject({ id, stage: 1 });
 	});
 
-	it('onStale "rerender": a press on an older render shows the current state', async () => {
+	it("a press on an older render shows the current state, and its buttons work again", async () => {
 		const elements = await memoryElements();
 		const ctx = testCtx({ elements, now: 1000 });
-		const rerendering = { ...counter, onStale: "rerender" as const };
 		const id = await elements.insert("TESTCOUNT", { count: 1 }, 0);
 		// changed from elsewhere; the message still shows stage 0
 		expect(await elements.advance(id, 0, { count: 5 }, 0)).toBe(true);
 		const press = (stage: number, inputs: string[] = []) =>
 			pressElement(
-				rerendering,
-				{ id, stage, parts: ["a", "1"] },
+				counter,
+				{ id, stage, parts: inputs.length ? ["s"] : ["a", "1"] },
 				inputs,
 				ctx,
-				{ ownerIds: [] },
+				{ ownerIds: [], message: { layout: false } },
 			);
 		const { responses } = await press(0);
 		expect(responses).toHaveLength(1);
@@ -344,12 +471,14 @@ describe("an element changed from elsewhere", () => {
 		expect(parseCustomId(customIdOf(r))).toMatchObject({ id, stage: 1 });
 		// nothing changed: the press only redrew the message
 		expect((await elements.load(id))!.stage).toBe(1);
+		// a select's or a modal's submit from an older render redraws too, ignoring its values
+		expect(await press(0, ["x"])).toMatchObject({
+			stale: "redrawn",
+			responses: [{ kind: "update" }],
+		});
 		// its buttons work again
 		const next = await press(1);
 		expect(next.responses[0]).toMatchObject({ kind: "update" });
-		// a submit with inputs (a select, a modal) is still refused
-		expect(errorOf((await press(0, ["x"])).responses[0])).toBe(
-			"This button is no longer active.",
-		);
+		expect((await elements.load(id))!.stage).toBe(2);
 	});
 });

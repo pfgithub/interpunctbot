@@ -166,8 +166,7 @@ export const battleshipGame: Game<BattleshipGameState> = element<
 	usageKey: GAME_USAGE,
 	...names,
 	// a board press changes this row and edits the public message, which can fail; a
-	// press on the message then redraws it, so its buttons work again
-	onStale: "rerender",
+	// press on the message then redraws it (elements.ts), so its buttons work again
 	render: renderGame,
 	async update(state, name, ctx): Promise<GameUpdate<BattleshipGameState>> {
 		const by = ctx.user.id;
@@ -497,6 +496,17 @@ export const battleshipBoard: Game<BattleshipBoardState> = element<
 	kind: "BSB",
 	usageKey: GAME_USAGE,
 	...names,
+	// a board shows its player's ships: only they see it redrawn
+	async canSee(s, ctx) {
+		const row = await ctx.elements.load(s.game);
+		const game = row?.state as BattleshipGameState | undefined;
+		return (
+			row?.kind === battleshipGame.kind &&
+			game !== undefined &&
+			"players" in game &&
+			game.players[s.seat] === ctx.user.id
+		);
+	},
 	render: renderBoard,
 	async update(s, name, ctx): Promise<GameUpdate<BattleshipBoardState>> {
 		const row = await ctx.elements.load(s.game);

@@ -213,24 +213,16 @@ describe("buttons & panels", () => {
 			const s = setup();
 			const g = await start(s);
 			await click(g.msg, s.bob, idFor(g.rows, "join"));
-			// g.rows are stage-0 buttons; the game is at stage 1 now
+			// g.rows are stage-0 buttons; the game is at stage 1 now: the press only
+			// redraws the game as it is
 			const { r } = await click(g.msg, s.carol, idFor(g.rows, "join"));
-			expect(t.discord.redact(r)).toMatchInlineSnapshot(`
-				{
-				  "data": {
-				    "allowed_mentions": {
-				      "parse": [],
-				      "roles": [],
-				      "users": [],
-				    },
-				    "components": [],
-				    "content": "<:error:<id>> This button is no longer active.",
-				    "flags": 64,
-				  },
-				  "kind": "callback",
-				  "type": 4,
-				}
-			`);
+			expect(r.type).toBe(7);
+			expect(t.discord.redact(r.data.content)).toBe(
+				"It's your turn <@<user:alice>>, You are X",
+			);
+			expect(
+				(r.data.components as Row[])[0].components[0].custom_id,
+			).toMatch(/^#0#E\|TTT\|[0-9a-z]+\|1\|/);
 		});
 
 		it("the other player clicking out of turn is told it's not their turn", async () => {

@@ -160,7 +160,9 @@ export function findTarget(
 	if (!old) return { kind: "stale", usage: prefix };
 	const element = registry.elements.get(old.kind);
 	// a kind the old code still has: its handler answers
-	return element && { kind: "element", element, press: old, usage: prefix };
+	// an unreadable stage matches no row's: the press redraws
+	const at = { ...old, stage: old.stage ?? -1 };
+	return element && { kind: "element", element, press: at, usage: prefix };
 }
 
 export async function handleInteraction(
@@ -332,11 +334,13 @@ async function run(
 ): Promise<UsageResult> {
 	const opts = { ownerIds: runtime.ownerIds };
 	if (target.kind === "stale") {
+		runtime.usage.event("element_stale", "refused", i.guild_id);
 		await send(inactive());
 		return "ok";
 	}
 	if (target.kind === "element") {
-		const { responses, denied } = await pressElement(
+		const pressed = "message" in i ? i.message : undefined;
+		const { responses, denied, stale, error } = await pressElement(
 			target.element,
 			target.press,
 			inputs,
@@ -344,8 +348,25 @@ async function run(
 				...ctx,
 				element: { id: target.press.id, stage: target.press.stage },
 			},
-			opts,
+			{
+				...opts,
+				message: pressed && {
+					layout:
+						((pressed.flags ?? 0) &
+							d.MessageFlags.IsComponentsV2) !==
+						0,
+				},
+			},
 		);
+		if (stale) runtime.usage.event("element_stale", stale, i.guild_id);
+		// a stored state the element can't render: the presser was told it's no longer
+		// active, and the error goes to the reports
+		if (error !== undefined)
+			runtime.reportError(i.guild_id ?? "0", sourceOf(target), error, {
+				channel_id: ctx.channelId,
+				user_id: ctx.user.id,
+				route: usageOf(target, ctx.surface)[1],
+			});
 		for (const r of responses) await send(r, target.element.errorStyle);
 		return denied ? "denied" : "ok";
 	}

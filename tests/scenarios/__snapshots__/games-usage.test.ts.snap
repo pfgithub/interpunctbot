@@ -10,6 +10,7 @@ exports[`games' usage counters > game commands, slash forms and buttons 1`] = `
   "command prefix_default|tictactoe": 1,
   "command slash|/play connect4": 1,
   "command slash|/play rock_paper_scissors": 1,
+  "element_stale redrawn": 1,
   "kind component": 4,
   "kind prefix_default": 2,
   "kind slash": 2,

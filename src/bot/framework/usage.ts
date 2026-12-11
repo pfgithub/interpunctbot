@@ -6,7 +6,7 @@
 //   route          its custom_id prefix ("GRANTROLE")
 //   modal submit   "modal", whoever handles it
 
-import type { InvocationKind, UsageResult } from "../../usage";
+import type { EventMetric, InvocationKind, UsageResult } from "../../usage";
 import type { Command } from "./command";
 import type { AnyElement } from "./elements";
 import type { AnyRoute } from "./routes";
@@ -23,6 +23,8 @@ export type UsageCounter = {
 		result: UsageResult,
 		guildId: string | undefined,
 	): void;
+	/** a feature event (src/usage.ts countEvent) */
+	event(metric: EventMetric, key: string, guildId: string | undefined): void;
 };
 
 export const usageName = {

@@ -25,7 +25,7 @@ import {
 import { dgToDiscord } from "../../parseDiscordDG";
 import { ownGet } from "../../safekeys";
 import { slashFormOfTextCommand } from "../../slashforms";
-import { countInvocation, countResult } from "../../usage";
+import { countEvent, countInvocation, countResult } from "../../usage";
 import { features } from "../features";
 import type { DiscordUser, GuildEmoji, Runtime } from "./context";
 import { docsPath, helpData } from "./docs";
@@ -275,7 +275,11 @@ const runtime: Runtime = {
 	},
 	reportError,
 	ownerIds: globalConfig.owners,
-	usage: { invocation: countInvocation, result: countResult },
+	usage: {
+		invocation: countInvocation,
+		result: countResult,
+		event: countEvent,
+	},
 	collectors,
 	schedule: (guildId, kind, data, opts) =>
 		queueEvent(

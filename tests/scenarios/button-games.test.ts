@@ -294,9 +294,10 @@ describe("button games", () => {
 			);
 			// rules still work on a finished game
 			expect(r.type).toBe(4);
-			// a stale move button
+			// a stale move button redraws the finished game
 			const stale = await click(g.msg, s.bob, byLabel(g.rows, "3"));
-			expect(stale.data.content).toMatch(/no longer active/);
+			expect(stale.type).toBe(7);
+			expect(stale.data.content).toBe(over.data.content);
 		});
 	});
 
@@ -598,7 +599,7 @@ describe("button games", () => {
 			);
 		});
 
-		it("a double click on two moves: the first counts, the second is told the buttons changed", async () => {
+		it("a double click on two moves: the first counts, the second redraws the board", async () => {
 			const s = setup();
 			const g = await startAndJoin(s, "ip!papersoccer");
 			t.discord.slowResponses.set(
@@ -621,9 +622,8 @@ describe("button games", () => {
 				t.discord.waitForInteractionResponse(second),
 			]);
 			expect(r1.type).toBe(7);
-			expect(t.discord.redact(r2.data.content)).toMatchInlineSnapshot(
-				`"<:error:<id>> This button is no longer active."`,
-			);
+			expect(r2.type).toBe(7);
+			expect(r2.data.content).toBe(r1.data.content);
 			// one move was saved, not two over each other
 			const game = await lastGame("PS2");
 			expect(game.stage).toBe(2); // joined (1), alice's ↑ (2)

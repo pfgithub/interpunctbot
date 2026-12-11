@@ -327,14 +327,10 @@ describe("command framework", () => {
 			type: 7,
 			data: { content: "**Count**: 1" },
 		});
-		// the old render's buttons are no longer active
+		// the old render's buttons redraw the current state, and change nothing
 		expect(await click(s.owner, first)).toMatchObject({
-			type: 4,
-			data: {
-				content:
-					"<:error:508841130503438356> This button is no longer active.",
-				flags: 64,
-			},
+			type: 7,
+			data: { content: "**Count**: 1" },
 		});
 		// a press that changes nothing is only acknowledged
 		expect(await click(s.member, idOf(msg, "·"))).toMatchObject({

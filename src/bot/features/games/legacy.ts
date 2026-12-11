@@ -13,14 +13,16 @@ import { elementRoute, raw, reply, route } from "../../framework";
 export const legacyGame = elementRoute({
 	prefix: "GAME",
 	parse([id, kind, stage, name]) {
-		if (name === undefined || !/^\d+$/.test(stage)) return undefined;
+		if (kind === undefined) return undefined;
 		const n = parseInt(id, 36);
 		return {
 			kind,
 			// an id no row has: "This game no longer exists.", as before
 			id: Number.isSafeInteger(n) && n >= 1 ? n : 0,
-			stage: +stage,
-			parts: name.split(","),
+			// a stage or name that can't be read: the press redraws the game
+			stage:
+				stage !== undefined && /^\d+$/.test(stage) ? +stage : undefined,
+			parts: name?.split(",") ?? [],
 		};
 	},
 });

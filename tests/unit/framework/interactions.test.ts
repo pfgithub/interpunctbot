@@ -144,6 +144,7 @@ async function setup() {
 			invocation: (kind, name) => counted.push(`${kind}|${name}`),
 			result: (kind, name, result) =>
 				counted.push(`${kind}|${name}|${result}`),
+			event: (metric, key) => counted.push(`${metric}|${key}`),
 		},
 		collectors: new Collectors(),
 		schedule: async () => {},

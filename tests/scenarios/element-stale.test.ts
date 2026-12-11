@@ -1,7 +1,10 @@
 // A press on a persistent element that can't act (src/bot/framework/elements.ts): a
 // button, select or modal from an older render, a custom_id whose message the element
 // can't decode, a row that is gone, two presses at once, a game after a restart, and the
-// games' old GAME|… ids.
+// games' old GAME|… ids. Such a press redraws the element's current state into the
+// pressed message and does nothing else, so pressing again acts; it is refused only when
+// there is nothing to redraw (the row is gone, the kind unknown, the state unreadable, or
+// a modal not opened from a message).
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
@@ -59,14 +62,16 @@ describe("a press on an element that can't act", () => {
 		const msg = await post(s.general, s.alice, "ip!fwtest counter");
 		const add = idOf(msg, "+1");
 		expect(shown(await click(msg, s.alice, add))).toBe("7 **Count**: 1");
-		expect(shown(await click(msg, s.bob, add))).toBe(
-			"4 <:error:<id>> This button is no longer active.",
-		);
+		expect(shown(await click(msg, s.bob, add))).toBe("7 **Count**: 1");
 		const [row] = await t.bot.query<{ stage: number }>(
 			"select stage from elements where id = ?",
 			[rowOf(add)],
 		);
 		expect(Number(row.stage)).toBe(1);
+		// the redrawn buttons act
+		expect(shown(await click(msg, s.bob, idOf(msg, "+1")))).toBe(
+			"7 **Count**: 2",
+		);
 	});
 
 	it("a custom_id whose message the element doesn't know", async () => {
@@ -74,7 +79,7 @@ describe("a press on an element that can't act", () => {
 		const msg = await post(s.general, s.alice, "ip!fwtest counter");
 		const unknown = idOf(msg, "+1").replace(/\|a$/, "|zz");
 		expect(shown(await click(msg, s.alice, unknown))).toBe(
-			"4 <:error:<id>> This button is no longer active.",
+			"7 **Count**: 0",
 		);
 	});
 
@@ -92,7 +97,7 @@ describe("a press on an element that can't act", () => {
 		);
 	});
 
-	it("a stored state the element can't render", async () => {
+	it("a stored state the element can't render: refused and reported", async () => {
 		const s = setup();
 		const msg = await post(s.general, s.alice, "ip!fwtest counter");
 		const add = idOf(msg, "+1");
@@ -103,6 +108,11 @@ describe("a press on an element that can't act", () => {
 		expect(shown(await click(msg, s.alice, add))).toBe(
 			"4 <:error:<id>> This button is no longer active.",
 		);
+		const reports = await t.bot.query<{ source: string }>(
+			"select source from error_reports where guild = ?",
+			[s.guild.id],
+		);
+		expect(reports.map((r) => r.source)).toEqual(["el:FWCOUNT"]);
 	});
 
 	it("two presses at once", async () => {
@@ -117,8 +127,9 @@ describe("a press on an element that can't act", () => {
 				t.discord.clickButton(msg, s.bob, add),
 			),
 		]);
-		expect([shown(a), shown(b)].sort()).toEqual([
-			"4 <:error:<id>> This button is no longer active.",
+		// one acts, the other redraws what it stored
+		expect([shown(a), shown(b)]).toEqual([
+			"7 **Count**: 1",
 			"7 **Count**: 1",
 		]);
 	});
@@ -138,8 +149,9 @@ describe("a press on an element that can't act", () => {
 		expect(shown(await choose(["40"]))).toBe(
 			"7 Legacy card: roles 40, note none",
 		);
+		// the choice is dropped: the select shows the stored roles again
 		expect(shown(await choose(["41"]))).toBe(
-			"4 <:error:<id>> This button is no longer active.",
+			"7 Legacy card: roles 40, note none",
 		);
 	});
 
@@ -159,13 +171,12 @@ describe("a press on an element that can't act", () => {
 					message,
 				),
 			);
-		expect(shown(await submit(msg))).toBe(
-			"4 <:error:<id>> This button is no longer active.",
-		);
 		// not opened from a message: nothing to update
 		expect(shown(await submit())).toBe(
 			"4 <:error:<id>> This button is no longer active.",
 		);
+		// the typed name is dropped: the message shows the stored state again
+		expect(shown(await submit(msg))).toBe("7 **Count**: 1");
 		expect(t.discord.redact(msg.content)).toBe("**Count**: 1");
 	});
 
@@ -175,9 +186,14 @@ describe("a press on an element that can't act", () => {
 		const join = idOf(msg, "Join Game");
 		expect((await click(msg, s.bob, join)).type).toBe(7);
 		await t.bot.restart();
-		expect(shown(await click(msg, s.bob, join))).toBe(
-			"4 <:error:<id>> This button is no longer active.",
+		const r = await click(msg, s.bob, join);
+		expect(shown(r).split("\n")[0]).toBe(
+			"7 It's your turn <@<user:alice>>, You are X",
 		);
+		// the redrawn buttons act after the restart
+		expect(
+			(await click(msg, s.alice, componentsOf(msg)[1].custom_id!)).type,
+		).toBe(7);
 	});
 
 	it("an old GAME|… id from an older render", async () => {
@@ -187,8 +203,11 @@ describe("a press on an element that can't act", () => {
 		const row = rowOf(join);
 		expect((await click(msg, s.bob, join)).type).toBe(7);
 		const legacy = `#0#GAME|${row.toString(36).padStart(7, "0")}|TTT|0|join`;
-		expect(shown(await click(msg, s.bob, legacy))).toBe(
-			"4 <:error:<id>> This button is no longer active.",
+		expect(shown(await click(msg, s.bob, legacy)).split("\n")[0]).toBe(
+			"7 It's your turn <@<user:alice>>, You are X",
 		);
+		// a stage that isn't a number redraws too
+		const odd = `#0#GAME|${row.toString(36).padStart(7, "0")}|TTT|x`;
+		expect((await click(msg, s.bob, odd)).type).toBe(7);
 	});
 });
