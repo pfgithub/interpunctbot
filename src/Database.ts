@@ -446,9 +446,10 @@ class Database {
 	/**
 	 * Change a JSON setting: read, `change` and write in one transaction that holds the row
 	 * (Postgres) or the database (SQLite), so changes made at the same time all land, unlike
-	 * a `_getJson` then `_setJson`. `change` edits the value in place and returns what the
-	 * caller gets; it runs inside the transaction, so it can't be async. Throws if the
-	 * guild's row is gone (its data was deleted since it was loaded): nothing is written then.
+	 * a `_getJson` then `_setJson`. `change` edits the value (a copy of `defaultValue` if the
+	 * setting is unset) in place and returns what the caller gets; it runs inside the
+	 * transaction, so it can't be async. Throws if the guild's row is gone (its data was
+	 * deleted since it was loaded): nothing is written then.
 	 */
 	async updateJson<Name extends keyof JSONFields, R>(
 		name: Name,
@@ -465,7 +466,11 @@ class Database {
 				throw new Error(
 					`guild ${this.guild}: no settings row (its data was deleted)`,
 				);
-			const value = tryParse<JSONFields[Name]>(row[name], defaultValue);
+			// a copy: `change` edits the value, and the default is the caller's object
+			const value = tryParse<JSONFields[Name]>(
+				row[name],
+				structuredClone(defaultValue),
+			);
 			const result = change(value);
 			const text = JSON.stringify(value);
 			await trx("guilds")
