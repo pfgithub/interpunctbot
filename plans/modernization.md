@@ -2,7 +2,7 @@
 
 _Written 2026-12-09, reprioritised 2026-12-10. Living document: update it as phases finish._
 
-**Status (2026-12-11):** Phases 1–6 and 8 are done, and the repository-wide cleanup that finished Phase 8 is done (`plans/cleanup.md`: its queue, the follow-ups it found, and a report per task in `plans/progress/`). Open: Phase 7 (SQLite + Litestream), Phase 9 (Roc), "Tickets on private threads", the rest of "Buttons over reactions", and the deferred sections. Sections below that describe the code before the cleanup (paths under `src/commands/`, `src/fancy/`, `index.ts`, `bot.ts`) are the record of what was planned; the code now has the layout in `README.md`.
+**Status (2026-12-11):** Phases 1–6 and 8 are done, and the repository-wide cleanup that finished Phase 8 is done (`plans/cleanup.md`: its queue, the follow-ups it found, and a report per task in `plans/progress/`). Open: Phase 5's DG markup → Markdown and recorded examples in `/help`, Phase 7 (SQLite + Litestream), Phase 9 (Roc), "Tickets on private threads", the rest of "Buttons over reactions", and the deferred sections. Sections below that describe the code before the cleanup (paths under `src/commands/`, `src/fancy/`, `index.ts`, `bot.ts`) are the record of what was planned; the code now has the layout in `README.md`.
 
 **Priority order:** test suite → security & stability fixes → Nix deploy, then monitoring, docs, the transport swap and the rest.
 
