@@ -61,6 +61,16 @@ Status: `todo`, `running` (session), `review`, `merged`, `blocked`.
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
 | M1  | Product and growth charts: everything in `plans/modernization.md` "Monitoring: product and growth charts" (feature usage, guilds, interaction latency, REST latency, deploy markers, gateway session budget, backups/uptime, database sizes, errors, edge), with the VM test extended so every new panel's query returns data. Starts after A3 merges (A3 owns `src/metrics.ts`, `src/usage.ts`, `src/edge/`) | `src/metrics.ts`, `src/usage.ts`, `src/edge/**`, a new stats module, a migration for `stats_daily`, `nix/monitoring*`, `nix/tests/monitoring.nix`, `plans/deploy-runbook.md` | running (`session_01UbiTY4UVQFQre2iqb2yWZQ`) |
 
+### Dependency upgrades
+
+Dependabot opens one PR per major npm update; these are the majors it found on 2026-12-11 that need real work, each a task:
+
+| id  | task                                                                                                                           | status       |
+| --- | ------------------------------------------------------------------------------------------------------------------------------ | ------------ |
+| U1  | `@discordjs/ws` 1 → 2 and `undici` 6 → 8 (the edge and transport); after M1 merges                                             | todo         |
+| U2  | TypeScript 5.9 → 7 and vitest/`@vitest/coverage-v8` 4 → 5; in Stage D, when few sessions run                                   | todo         |
+| U3  | `actions/upload-pages-artifact` 3 → 5 and `actions/deploy-pages` 4 → 5, with a manual Pages run (only a deploy exercises them) | todo (owner) |
+
 ### Stage B (after A2)
 
 | id  | task                                                                                                                                                                                                                                                                                                                                      | status                                       |
