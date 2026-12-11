@@ -257,6 +257,34 @@ describe("usage counters", () => {
 		});
 	});
 
+	it("welcome and goodbye messages sent, and guilds using any command", async () => {
+		const s = setup();
+		const before = await settled();
+		await run(
+			s.general,
+			s.owner,
+			`ip!messages set welcome <#${s.general.id}> hi {Mention}`,
+		);
+		await run(
+			s.general,
+			s.owner,
+			`ip!messages set goodbye <#${s.general.id}> bye {Name}`,
+		);
+		const newbie = t.discord.makeUser("newbie");
+		let start = t.discord.mark();
+		s.guild.addMember(newbie);
+		await t.discord.waitForBotMessage(s.general, { after: start });
+		start = t.discord.mark();
+		t.discord.memberLeaves(s.guild, newbie);
+		await t.discord.waitForBotMessage(s.general, { after: start });
+		await expectGrowth(before, {
+			"member_message welcome": { count: 1, guilds: 1 },
+			"member_message goodbye": { count: 1, guilds: 1 },
+			// two commands, one guild (`kind` rows count a guild once per kind)
+			"active any": { count: 2, guilds: 1 },
+		});
+	});
+
 	it("rows older than 400 days are deleted", async () => {
 		const rows = await t.bot.query<{ day: string }>(
 			"select day from usage_daily where metric = 'seed'",
@@ -313,7 +341,7 @@ describe("usage counters", () => {
 		for (const r of rows) {
 			if (r.metric === "seed") continue;
 			expect(r.metric).toMatch(
-				/^(kind|command|result|custom_command|unknown_command|autodelete|message_content)(_30d)?$/,
+				/^(kind|command|result|active|custom_command|unknown_command|autodelete|message_content|ticket|member_message)(_30d)?$/,
 			);
 			// command names, kinds, results, rule types, feature names: lowercase words
 			// (component handler names are upper case), spaces, `/` and `|` separators

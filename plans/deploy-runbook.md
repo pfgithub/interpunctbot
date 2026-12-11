@@ -452,19 +452,50 @@ being down.
 `nix/monitoring.nix`, on in `nix/hosts/interpunct/configuration.nix`
 (`interpunct.monitoring`). What runs, all on 127.0.0.1 only:
 
-| service                        | port           | what                                                                                                |
-| ------------------------------ | -------------- | --------------------------------------------------------------------------------------------------- |
-| the bot processes              | 9400 + process | `/metrics` per bot process (`src/metrics.ts`)                                                       |
-| `interpunct-edge`              | 9399           | `/metrics` of the edge: shards' gateway state, proxied and refused requests (`src/edge/metrics.ts`) |
-| `prometheus`                   | 9090           | scrapes every 30 s, keeps 30 days (max 2 GB), evaluates `nix/monitoring/alerts.yml`                 |
-| `prometheus-node-exporter`     | 9100           | host CPU, memory, disk, network, systemd unit states                                                |
-| `prometheus-postgres-exporter` | 9187           | Postgres (as the `postgres` user over the socket)                                                   |
-| `alertmanager`                 | 9093           | sends alerts to Discord (only runs with the webhook secret)                                         |
-| `grafana`                      | 3000           | dashboards, behind Caddy                                                                            |
+| service                        | port           | what                                                                                                    |
+| ------------------------------ | -------------- | ------------------------------------------------------------------------------------------------------- |
+| the bot processes              | 9400 + process | `/metrics` per bot process (`src/metrics.ts`)                                                           |
+| `interpunct-edge`              | 9399           | `/metrics` of the edge: shards' gateway state, proxied and refused requests (`src/edge/metrics.ts`)     |
+| `prometheus`                   | 9090           | scrapes every 30 s, keeps 30 days (max 2 GB), evaluates `nix/monitoring/alerts.yml` and `recording.yml` |
+| `prometheus-longterm`          | 9091           | copies only the `interpunct:*` aggregates from 9090 every 5 min, keeps them 2 years (max 1 GB)          |
+| `prometheus-node-exporter`     | 9100           | host CPU, memory, disk, network, systemd unit states, and the textfile metrics below                    |
+| `prometheus-postgres-exporter` | 9187           | Postgres (as the `postgres` user over the socket)                                                       |
+| `alertmanager`                 | 9093           | sends alerts to Discord (only runs with the webhook secret)                                             |
+| `grafana`                      | 3000           | dashboards, behind Caddy                                                                                |
 
-**RAM:** about 0.4–0.5 GB for all of it (Prometheus 150–300 MB, Grafana 100–150 MB, the
-rest 20–40 MB each), with `MemoryMax` caps (Prometheus 768 MB, Grafana 384 MB, the others
-128 MB) so it can't take memory from the bot. Disk: well under 1 GB for 30 days.
+**RAM:** about 0.5 GB for all of it (Prometheus 150–300 MB, Grafana 100–150 MB, the
+long-term Prometheus ~50 MB, the rest 20–40 MB each), with `MemoryMax` caps (Prometheus
+768 MB, Grafana 384 MB, the long-term Prometheus 256 MB, the others 128 MB) so it can't take
+memory from the bot. Disk: well under 1 GB for 30 days, plus a few hundred MB for two years
+of aggregates in `/var/lib/private/prometheus-longterm`.
+
+**Dashboards:** "inter·punct" (health: shards, gateway, commands, REST, processes, timed
+events, host) and "inter·punct usage" (product and growth: guilds, joins and removals,
+active guilds, feature usage and configured features, interaction and REST latency, deploys,
+the gateway identify budget, backups, database sizes, error fingerprints, the edge). Panels
+marked "(1 year)" read the long-term Prometheus; the rest read the main one. Every graph
+shows deploys as annotations (`interpunct_build_info`, from the deploy's `current-rev`).
+
+Where the usage numbers come from: the edge measures what it relays (guilds per shard,
+joins/removals, interaction response times and Discord's REST latency per route, the identify
+budget from `GET /gateway/bot`); the first bot process reads the database every 15 minutes
+(`src/stats.ts`: today's `usage_daily` totals, guilds per configured feature, rows per table,
+error fingerprints) and also writes those numbers to the `stats_daily` table, so they are in
+the database backups too. Labels are code-defined names only: no ids, no content. What people
+type as unknown commands is not recorded, only how many.
+
+**Textfile metrics** (node_exporter reads `/var/lib/interpunct-metrics/*.prom`):
+`build-info.prom` (the deployed commit, rewritten when `/var/lib/interpunct-deploy/current-rev`
+changes), `backup.prom` and `heartbeat.prom` (the time of the last successful backup and
+heartbeat, written after each successful run; 0 until the first one, so a backup that never
+ran alerts). On the first deploy with monitoring, `BackupStale` fires even when backups are
+set up, until the first nightly run; `systemctl start restic-backups-interpunct-db` once
+clears it.
+
+**History before this:** the long-term Prometheus starts empty on its first deploy. Older
+usage is in `usage_daily` (400 days; `plans/usage-queries.md`); nothing needs to be done for
+it. Nothing to back up either: everything in it can be recomputed from the main Prometheus
+for the last 30 days and is otherwise in `stats_daily`/`usage_daily`.
 
 **Secrets** (in `/var/lib/interpunct-secrets`, as in "Secrets"):
 
@@ -502,9 +533,11 @@ tunnel (Caddy keeps serving it after `interpunct.agentAccess` is turned off).
 
 **Isolation:** Grafana runs as its own `grafana` user with `ProtectSystem=strict`; the
 secrets directory, the bot's state, `/var/lib/private` and the Postgres socket directory are
-invisible to it; it has no Postgres role and no Postgres datasource; it may reach only
-loopback (`IPAddressAllow`), and a firewall rule lets the `grafana` user open new connections
-only to Prometheus (127.0.0.1:9090), not to the bot's or the edge's metrics ports or the exporters.
+invisible to it; it has no Postgres role and no Postgres datasource (the long-term charts
+come from the second Prometheus, not the database); it may reach only loopback
+(`IPAddressAllow`), and a firewall rule lets the `grafana` user open new connections only to
+the two Prometheus instances (127.0.0.1:9090 and :9091), not to the bot's or the edge's
+metrics ports or the exporters.
 Prometheus runs without its admin and lifecycle APIs, and with a 20 s timeout, 5M samples
 and 4 concurrent queries per query, so a viewer can't exhaust its memory. The postgres
 exporter uses its own role `postgres-exporter` with only `pg_monitor` (read-only, 3
@@ -522,7 +555,10 @@ shard down or its gateway not ready, reconnect loops, command error rate over 5%
 reports over 10/min, REST 429s, invalid requests near Discord's 10,000/10 min ban,
 event-loop lag, shard memory, overdue timed events, host memory/swap/disk, failed systemd
 units (bot, Postgres, backup, Caddy, the monitoring services), Postgres down, an exporter
-down; the edge down, and REST requests or mentions refused by its proxy. A critical
+down; the edge down, and REST requests or mentions refused by its proxy; the gateway identify
+budget below 25% (warning) or 5% (critical: a restart loop can lock the bot out for up to a
+day); no successful backup for 26 h; no heartbeat sent for 1 h. The backup alert also fires
+while backups aren't set up yet (no `restic-password`): that is on purpose. A critical
 alert silences the warnings for the same bot process. Alerts repeat every 6 h while firing and
 post again when resolved. Check: `systemctl status alertmanager`; a test alert:
 `curl -XPOST -H 'Content-Type: application/json' localhost:9093/api/v2/alerts -d '[{"labels":{"alertname":"Test"}}]'`.

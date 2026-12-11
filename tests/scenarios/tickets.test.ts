@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { useBot, dbJson } from "../harness/bot";
 import {
 	ALL_PERMISSIONS,
@@ -14,7 +14,8 @@ const EDIT_CHANNEL = "PATCH /channels/:channel_id";
 const DELETE_CHANNEL = "DELETE /channels/:channel_id";
 
 describe("tickets", () => {
-	const t = useBot();
+	// usage counters (tickets opened/closed) written every second
+	const t = useBot({ env: { INTERPUNCT_USAGE_FLUSH_SECONDS: "1" } });
 
 	type Setup = {
 		guild: FakeGuild;
@@ -586,6 +587,21 @@ describe("tickets", () => {
 		);
 		expect(del.status).toBe(200);
 		expect(del.at - closed.at).toBeGreaterThanOrEqual(900);
+		// counted for the usage charts (src/usage.ts)
+		const counted = async (key: string) => {
+			const [row] = await t.bot.query<{ n: number | null }>(
+				"select sum(count) as n from usage_daily where metric = 'ticket' and key = ?",
+				[key],
+			);
+			return Number(row?.n ?? 0);
+		};
+		await vi.waitFor(
+			async () => {
+				expect(await counted("opened")).toBeGreaterThanOrEqual(1);
+				expect(await counted("closed")).toBeGreaterThanOrEqual(1);
+			},
+			{ timeout: 5000 },
+		);
 	});
 
 	it("the creator can close their own ticket by default", async () => {

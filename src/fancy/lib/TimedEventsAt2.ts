@@ -84,7 +84,7 @@ const memory_events = new Map<string, Map<NodeJS.Timeout, TimedEvent>>();
 
 function queueMemoryEvent(event: TimedEvent, from_now_ms: number): void {
 	const at = Date.now() + from_now_ms;
-	metrics.timedEventQueued("memory");
+	metrics.timedEventQueued("memory", event.content.kind);
 	const timer = setTimeout(() => {
 		forgetMemoryEvent(event.search, timer);
 		metrics.timedEventStarted("memory", at);
@@ -194,7 +194,7 @@ export async function queueEvent(
 		search: event.search,
 	};
 	await ourk().insert(insert_data);
-	metrics.timedEventQueued("db");
+	metrics.timedEventQueued("db", event.content.kind);
 	// the scheduler in this process wakes earlier if needed; one in another process sees
 	// the row on its next poll (at most POLL_MS later, and the event is MEMORY_THRESHOLD_MS away)
 	noteEventAt(time);

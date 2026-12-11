@@ -1,0 +1,224 @@
+# HELP process_start_time_seconds Start time of the process (Unix seconds).
+# TYPE process_start_time_seconds gauge
+process_start_time_seconds 1796955684.175
+# HELP process_resident_memory_bytes Resident set size.
+# TYPE process_resident_memory_bytes gauge
+process_resident_memory_bytes 131837952
+# HELP nodejs_heap_bytes V8 heap and other memory, from process.memoryUsage().
+# TYPE nodejs_heap_bytes gauge
+nodejs_heap_bytes{kind="used"} 44820216
+nodejs_heap_bytes{kind="total"} 68898816
+nodejs_heap_bytes{kind="external"} 4044848
+nodejs_heap_bytes{kind="array_buffers"} 304498
+# HELP process_cpu_seconds_total User + system CPU time.
+# TYPE process_cpu_seconds_total counter
+process_cpu_seconds_total 0.479105
+# HELP nodejs_eventloop_lag_seconds Event-loop delay since the previous scrape.
+# TYPE nodejs_eventloop_lag_seconds gauge
+nodejs_eventloop_lag_seconds{quantile="0.5"} 0.020185087
+nodejs_eventloop_lag_seconds{quantile="0.9"} 0.020348927
+nodejs_eventloop_lag_seconds{quantile="0.99"} 0.021102591
+nodejs_eventloop_lag_seconds{quantile="1"} 0.021102591
+# HELP nodejs_eventloop_utilization Fraction of time the event loop was busy since the previous scrape.
+# TYPE nodejs_eventloop_utilization gauge
+nodejs_eventloop_utilization 0.036615133271453375
+# HELP interpunct_gateway_events_total Gateway dispatches received, by type.
+# TYPE interpunct_gateway_events_total counter
+interpunct_gateway_events_total{type="READY"} 1
+interpunct_gateway_events_total{type="GUILD_CREATE"} 2
+interpunct_gateway_events_total{type="MESSAGE_CREATE"} 17
+interpunct_gateway_events_total{type="MESSAGE_DELETE"} 1
+interpunct_gateway_events_total{type="INTERACTION_CREATE"} 2
+interpunct_gateway_events_total{type="GUILD_MEMBER_UPDATE"} 1
+interpunct_gateway_events_total{type="GUILD_MEMBER_ADD"} 2
+interpunct_gateway_events_total{type="GUILD_DELETE"} 1
+# HELP interpunct_gateway_connection_events_total Gateway connection changes: ready, resumed, reconnecting, disconnected.
+# TYPE interpunct_gateway_connection_events_total counter
+interpunct_gateway_connection_events_total{event="ready"} 1
+# HELP interpunct_gateway_ping_seconds Last heartbeat round trip to the gateway.
+# TYPE interpunct_gateway_ping_seconds gauge
+interpunct_gateway_ping_seconds 0.001
+# HELP interpunct_gateway_ready 1 while the gateway connection is ready.
+# TYPE interpunct_gateway_ready gauge
+interpunct_gateway_ready 1
+# HELP interpunct_rest_requests_total Discord REST responses by method, route template and status (429 = rate limited).
+# TYPE interpunct_rest_requests_total counter
+interpunct_rest_requests_total{method="GET",route="/gateway/bot",status="200"} 1
+interpunct_rest_requests_total{method="GET",route="/applications/:id/commands",status="200"} 1
+interpunct_rest_requests_total{method="POST",route="/applications/:id/commands",status="201"} 21
+interpunct_rest_requests_total{method="POST",route="/channels/:id/messages",status="200"} 9
+interpunct_rest_requests_total{method="DELETE",route="/channels/:id/messages/:id",status="204"} 1
+interpunct_rest_requests_total{method="PUT",route="/guilds/:id/members/:id/roles/:id",status="204"} 1
+interpunct_rest_requests_total{method="POST",route="/interactions/:id/:token/callback",status="204"} 2
+interpunct_rest_requests_total{method="POST",route="/users/@me/channels",status="200"} 1
+# HELP interpunct_rest_ratelimit_waits_total Times the REST client waited for a rate limit before sending.
+# TYPE interpunct_rest_ratelimit_waits_total counter
+interpunct_rest_ratelimit_waits_total{scope="global"} 0
+interpunct_rest_ratelimit_waits_total{scope="route"} 0
+# HELP interpunct_commands_total Finished commands by invocation kind, command name and result (src/usage.ts).
+# TYPE interpunct_commands_total counter
+interpunct_commands_total{kind="prefix_default",command="help",result="ok"} 1
+interpunct_commands_total{kind="prefix_default",command="unknown",result="ok"} 1
+interpunct_commands_total{kind="prefix_default",command="crash",result="error"} 1
+interpunct_commands_total{kind="prefix_default",command="autodelete add",result="ok"} 1
+interpunct_commands_total{kind="prefix_default",command="messages set welcome",result="ok"} 1
+interpunct_commands_total{kind="prefix_default",command="remindme",result="ok"} 1
+interpunct_commands_total{kind="prefix_default",command="grantrolebtn",result="ok"} 1
+interpunct_commands_total{kind="component",command="GRANTROLE",result="ok"} 1
+interpunct_commands_total{kind="slash",command="/test",result="ok"} 1
+# HELP interpunct_errors_total Errors passed to reportError(), by source.
+# TYPE interpunct_errors_total counter
+interpunct_errors_total{source="ilt"} 1
+# HELP interpunct_usage_events_total Feature events counted by src/usage.ts countEvent(): metric and its code-defined key (autodelete rule type, message-content feature, custom command type, ticket opened/closed, …).
+# TYPE interpunct_usage_events_total counter
+interpunct_usage_events_total{metric="message_content",key="text_command"} 7
+interpunct_usage_events_total{metric="unknown_command",key="replied"} 1
+interpunct_usage_events_total{metric="autodelete",key="channel"} 1
+interpunct_usage_events_total{metric="member_message",key="welcome"} 1
+# HELP interpunct_unhandled_rejections_total Unhandled promise rejections.
+# TYPE interpunct_unhandled_rejections_total counter
+interpunct_unhandled_rejections_total 0
+# HELP interpunct_timed_events_queued_total Timed events queued, by store (`memory`: less than 60 s ahead, a setTimeout; `db`) and kind (send_pm: reminders, delete_message: autodelete).
+# TYPE interpunct_timed_events_queued_total counter
+interpunct_timed_events_queued_total{store="memory",kind="delete_message"} 1
+interpunct_timed_events_queued_total{store="memory",kind="send_pm"} 1
+# HELP interpunct_timed_events_memory_pending Timed events waiting in this process's memory (lost on restart).
+# TYPE interpunct_timed_events_memory_pending gauge
+interpunct_timed_events_memory_pending 0
+# HELP interpunct_timed_events_finished_total Timed events run, by kind and result.
+# TYPE interpunct_timed_events_finished_total counter
+interpunct_timed_events_finished_total{kind="delete_message",result="ok"} 1
+interpunct_timed_events_finished_total{kind="send_pm",result="ok"} 1
+# HELP interpunct_timed_event_lag_seconds How late a timed event started compared to its scheduled time.
+# TYPE interpunct_timed_event_lag_seconds histogram
+interpunct_timed_event_lag_seconds_bucket{store="memory",le="0.1"} 2
+interpunct_timed_event_lag_seconds_bucket{store="memory",le="0.5"} 2
+interpunct_timed_event_lag_seconds_bucket{store="memory",le="1"} 2
+interpunct_timed_event_lag_seconds_bucket{store="memory",le="5"} 2
+interpunct_timed_event_lag_seconds_bucket{store="memory",le="15"} 2
+interpunct_timed_event_lag_seconds_bucket{store="memory",le="60"} 2
+interpunct_timed_event_lag_seconds_bucket{store="memory",le="300"} 2
+interpunct_timed_event_lag_seconds_bucket{store="memory",le="1800"} 2
+interpunct_timed_event_lag_seconds_bucket{store="memory",le="3600"} 2
+interpunct_timed_event_lag_seconds_bucket{store="memory",le="21600"} 2
+interpunct_timed_event_lag_seconds_bucket{store="memory",le="86400"} 2
+interpunct_timed_event_lag_seconds_bucket{store="memory",le="+Inf"} 2
+interpunct_timed_event_lag_seconds_sum{store="memory"} 0.001
+interpunct_timed_event_lag_seconds_count{store="memory"} 2
+# HELP interpunct_timed_events_db_pending Uncompleted timed events in the database (all shards; exported by shard 0): `pending` all, `overdue` more than 5 minutes past their time.
+# TYPE interpunct_timed_events_db_pending gauge
+interpunct_timed_events_db_pending{state="pending"} 0
+interpunct_timed_events_db_pending{state="overdue"} 0
+# HELP interpunct_autodelete_permission_total Autodelete matches in a channel where the bot lacks Manage Messages (src/autodeletePause.ts): `denied` (queued anyway, the rule isn't paused yet), `skipped` (the rule is paused there), and the transitions `paused` / `resumed`.
+# TYPE interpunct_autodelete_permission_total counter
+interpunct_autodelete_permission_total{state="denied"} 0
+interpunct_autodelete_permission_total{state="skipped"} 0
+interpunct_autodelete_permission_total{state="paused"} 0
+interpunct_autodelete_permission_total{state="resumed"} 0
+# HELP interpunct_retention_deleted_total Rows deleted by the retention jobs, by what they delete (not `job`: Prometheus sets that label): games (unused 90 days), error_reports (unseen 30 days), usage_daily (older than 400 days), guild_data (servers whose data was deleted after the bot was removed).
+# TYPE interpunct_retention_deleted_total counter
+interpunct_retention_deleted_total{data="games"} 0
+interpunct_retention_deleted_total{data="error_reports"} 0
+interpunct_retention_deleted_total{data="usage_daily"} 0
+interpunct_retention_deleted_total{data="guild_data"} 0
+# HELP interpunct_guild_data_deletions_total Delayed data deletions of servers the bot was removed from (src/guildDeletion.ts): `deleted`, `still_member` (canceled: the bot is in the server), `retry` (Discord couldn't tell).
+# TYPE interpunct_guild_data_deletions_total counter
+interpunct_guild_data_deletions_total{result="deleted"} 0
+interpunct_guild_data_deletions_total{result="still_member"} 0
+interpunct_guild_data_deletions_total{result="retry"} 0
+# HELP interpunct_proxy_refused_total Requests the edge's REST proxy refused: `route` (not on the allowlist), `mention` (a mention the bot may not send), `rate` (a rate cap: mass bans, channel deletes, DMs) or `body` (malformed or too large).
+# TYPE interpunct_proxy_refused_total counter
+interpunct_proxy_refused_total{reason="route"} 0
+interpunct_proxy_refused_total{reason="mention"} 0
+interpunct_proxy_refused_total{reason="rate"} 0
+interpunct_proxy_refused_total{reason="body"} 0
+# HELP interpunct_usage_today Today's (UTC) count so far per usage_daily metric and key, all bot processes (written every 5 minutes, read every 15).
+# TYPE interpunct_usage_today gauge
+interpunct_usage_today{metric="active",key="any"} 9
+interpunct_usage_today{metric="autodelete",key="channel"} 1
+interpunct_usage_today{metric="command",key="component|GRANTROLE"} 1
+interpunct_usage_today{metric="command",key="prefix_default|autodelete add"} 1
+interpunct_usage_today{metric="command",key="prefix_default|crash"} 1
+interpunct_usage_today{metric="command",key="prefix_default|grantrolebtn"} 1
+interpunct_usage_today{metric="command",key="prefix_default|help"} 1
+interpunct_usage_today{metric="command",key="prefix_default|messages set welcome"} 1
+interpunct_usage_today{metric="command",key="prefix_default|remindme"} 1
+interpunct_usage_today{metric="command",key="prefix_default|unknown"} 1
+interpunct_usage_today{metric="command",key="slash|/test"} 1
+interpunct_usage_today{metric="kind",key="component"} 1
+interpunct_usage_today{metric="kind",key="prefix_default"} 7
+interpunct_usage_today{metric="kind",key="slash"} 1
+interpunct_usage_today{metric="member_message",key="welcome"} 1
+interpunct_usage_today{metric="message_content",key="text_command"} 7
+interpunct_usage_today{metric="unknown_command",key="replied"} 1
+# HELP interpunct_usage_guilds Distinct guilds per usage_daily metric and key: today (UTC) so far, or over the last 30 days for `<metric>_30d`.
+# TYPE interpunct_usage_guilds gauge
+interpunct_usage_guilds{metric="active",key="any"} 1
+interpunct_usage_guilds{metric="active_30d",key="any"} 1
+interpunct_usage_guilds{metric="autodelete",key="channel"} 1
+interpunct_usage_guilds{metric="autodelete_30d",key="channel"} 1
+interpunct_usage_guilds{metric="command",key="component|GRANTROLE"} 1
+interpunct_usage_guilds{metric="command",key="prefix_default|autodelete add"} 1
+interpunct_usage_guilds{metric="command",key="prefix_default|crash"} 1
+interpunct_usage_guilds{metric="command",key="prefix_default|grantrolebtn"} 1
+interpunct_usage_guilds{metric="command",key="prefix_default|help"} 1
+interpunct_usage_guilds{metric="command",key="prefix_default|messages set welcome"} 1
+interpunct_usage_guilds{metric="command",key="prefix_default|remindme"} 1
+interpunct_usage_guilds{metric="command",key="prefix_default|unknown"} 1
+interpunct_usage_guilds{metric="command",key="slash|/test"} 1
+interpunct_usage_guilds{metric="kind",key="component"} 1
+interpunct_usage_guilds{metric="kind",key="prefix_default"} 1
+interpunct_usage_guilds{metric="kind",key="slash"} 1
+interpunct_usage_guilds{metric="kind_30d",key="component"} 1
+interpunct_usage_guilds{metric="kind_30d",key="prefix_default"} 1
+interpunct_usage_guilds{metric="kind_30d",key="slash"} 1
+interpunct_usage_guilds{metric="member_message",key="welcome"} 1
+interpunct_usage_guilds{metric="member_message_30d",key="welcome"} 1
+interpunct_usage_guilds{metric="message_content",key="text_command"} 1
+interpunct_usage_guilds{metric="message_content_30d",key="text_command"} 1
+interpunct_usage_guilds{metric="unknown_command",key="replied"} 1
+# HELP interpunct_configured_guilds Guilds that configured a feature (the guilds table).
+# TYPE interpunct_configured_guilds gauge
+interpunct_configured_guilds{feature="prefix"} 0
+interpunct_configured_guilds{feature="autodelete"} 1
+interpunct_configured_guilds{feature="ticket"} 0
+interpunct_configured_guilds{feature="welcome"} 1
+interpunct_configured_guilds{feature="goodbye"} 0
+interpunct_configured_guilds{feature="custom_commands"} 0
+interpunct_configured_guilds{feature="autoban"} 0
+# HELP interpunct_autodelete_rules Autodelete rules of all guilds, by type.
+# TYPE interpunct_autodelete_rules gauge
+interpunct_autodelete_rules{type="channel"} 1
+# HELP interpunct_db_rows Rows per table (Postgres: the planner's estimate, pg_class.reltuples).
+# TYPE interpunct_db_rows gauge
+interpunct_db_rows{table="guilds"} 2
+interpunct_db_rows{table="panels"} 0
+interpunct_db_rows{table="timed_events_at2"} 0
+interpunct_db_rows{table="errors"} 0
+interpunct_db_rows{table="error_reports"} 1
+interpunct_db_rows{table="usage_daily"} 33
+interpunct_db_rows{table="games"} 0
+interpunct_db_rows{table="guild_deletions"} 1
+interpunct_db_rows{table="stats_daily"} 31
+# HELP interpunct_db_table_bytes Size of each table with its indexes and TOAST data (Postgres only).
+# TYPE interpunct_db_table_bytes gauge
+interpunct_db_table_bytes{table="guilds"} 32768
+interpunct_db_table_bytes{table="panels"} 16384
+interpunct_db_table_bytes{table="timed_events_at2"} 106496
+interpunct_db_table_bytes{table="errors"} 16384
+interpunct_db_table_bytes{table="error_reports"} 65536
+interpunct_db_table_bytes{table="usage_daily"} 24576
+interpunct_db_table_bytes{table="games"} 24576
+interpunct_db_table_bytes{table="guild_deletions"} 24576
+interpunct_db_table_bytes{table="stats_daily"} 24576
+# HELP interpunct_games_active Game boards used in the last `1d` / `7d` (the games table's last_used).
+# TYPE interpunct_games_active gauge
+interpunct_games_active{window="1d"} 0
+interpunct_games_active{window="7d"} 0
+# HELP interpunct_error_fingerprints Distinct error fingerprints seen today (UTC): `new` (first seen today: a new bug) or `repeat`.
+# TYPE interpunct_error_fingerprints gauge
+interpunct_error_fingerprints{state="new"} 1
+interpunct_error_fingerprints{state="repeat"} 0
+# HELP interpunct_guild_deletions_pending Servers the bot was removed from whose data deletion is still pending (guild_deletions).
+# TYPE interpunct_guild_deletions_pending gauge
+interpunct_guild_deletions_pending 1
