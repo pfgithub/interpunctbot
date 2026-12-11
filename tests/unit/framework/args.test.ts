@@ -64,6 +64,36 @@ describe("text arguments", () => {
 		);
 	});
 
+	it("channelByName: a channel of the types by mention, id or name in any case; else undefined", () => {
+		const c = arg.channelByName({ description: "", types: [0] });
+		const general = { id: "20000000000000001", type: 0, name: "general" };
+		for (const input of [
+			"<#20000000000000001>",
+			"20000000000000001",
+			"GENERAL",
+			" general ",
+		])
+			expect(text(c, input), input).toEqual({ value: general, rest: "" });
+		for (const input of ["", "voice", "elsewhere", "20000000000000009"])
+			expect(text(c, input), input).toEqual({
+				value: undefined,
+				rest: "",
+			});
+		expect(c.option()).toMatchObject({ type: 7, channel_types: [0] });
+		const resolved = {
+			channels: {
+				"20000000000000002": { id: "20000000000000002", type: 2 },
+			},
+		} as never;
+		expect(
+			c.fromSlash(
+				{ name: "c", type: 7, value: "20000000000000002" },
+				resolved,
+				scope,
+			),
+		).toBeUndefined();
+	});
+
 	it("role: by id or exact name (any case, optional @), taking the rest of the text", () => {
 		const r = arg.role({ description: "" });
 		expect(text(r, "<@&11111111111111111>")).toEqual({

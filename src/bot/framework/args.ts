@@ -113,6 +113,60 @@ function channel(opts: {
 }
 
 /**
+ * A channel of `types` by mention, id or name in any case; in text it takes the rest of the
+ * message (so it comes last, like `words`). None found is `undefined`, for the command to
+ * answer in its own words (`ticket category` names the category it couldn't find).
+ */
+function channelByName(opts: {
+	description: string;
+	types: readonly d.ChannelType[];
+}): Arg<ChannelArg | undefined> {
+	const allowed = (type: number) => opts.types.includes(type);
+	return {
+		kind: "words", // takes the rest of the text
+		description: opts.description,
+		inGuild: true,
+		option: () => ({
+			type: d.ApplicationCommandOptionType.Channel,
+			description: opts.description,
+			required: true,
+			channel_types: [...opts.types],
+		}),
+		fromSlash(value, resolved) {
+			const id = value?.value;
+			const c =
+				typeof id === "string" ? resolved?.channels?.[id] : undefined;
+			return c && allowed(c.type)
+				? { id: c.id, type: c.type, name: c.name ?? undefined }
+				: undefined;
+		},
+		fromText(text, scope) {
+			const asked = text.trim();
+			const id = /^<#(\d+)>$/.exec(asked)?.[1] ?? asked;
+			const found = scope.guildId
+				? scope.guilds
+						.guildChannels(scope.guildId)
+						.find(
+							(c) =>
+								allowed(c.type) &&
+								(c.id === id ||
+									c.name?.toUpperCase() ===
+										asked.toUpperCase()),
+						)
+				: undefined;
+			return {
+				value: found && {
+					id: found.id,
+					type: found.type,
+					name: found.name,
+				},
+				rest: "",
+			};
+		},
+	};
+}
+
+/**
  * A role by mention, id or exact name. In text it takes the rest of the message. With
  * `fuzzy`, a name that matches no role exactly is looked up as argumentparser.ts does: the
  * roles whose names are similar (fuse.js, highest role first); one is the role, several
@@ -444,6 +498,7 @@ function attachment(opts: {
 export const arg = {
 	attachment,
 	channel,
+	channelByName,
 	role,
 	user,
 	word,
