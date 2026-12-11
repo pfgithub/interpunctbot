@@ -2,7 +2,7 @@
 
 ```
 npm test           # build (tsc) + run everything
-npm run test-watch # vitest watch mode
+npm run test:watch # vitest watch mode
 npx vitest run tests/scenarios/autodelete.test.ts
 ```
 

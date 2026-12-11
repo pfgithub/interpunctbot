@@ -19,10 +19,12 @@
 let
   fs = lib.fileset;
   root = ../.;
+  packageJson = lib.importJSON ../package.json;
 in
 buildNpmPackage {
   pname = "interpunct";
-  version = "1.0.0";
+  # package.json's version, which isn't bumped: a deploy is identified by its commit
+  inherit (packageJson) version;
 
   src = fs.toSource {
     inherit root;
@@ -44,7 +46,7 @@ buildNpmPackage {
   # Dependencies come straight from package-lock.json (each package fetched by its integrity
   # hash), so a lockfile change needs no hash update here.
   npmDeps = importNpmLock {
-    package = lib.importJSON ../package.json;
+    package = packageJson;
     packageLock = lib.importJSON ../package-lock.json;
   };
   npmConfigHook = importNpmLock.npmConfigHook;

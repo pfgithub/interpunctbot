@@ -19,7 +19,7 @@ let
 
   docs = buildNpmPackage {
     pname = "interpunct-website-docs";
-    version = "1.0.0";
+    inherit (interpunct) version;
     src = fs.toSource {
       root = ../.;
       fileset = fs.unions [
@@ -69,7 +69,7 @@ let
 in
 buildNpmPackage {
   pname = "interpunct-website";
-  version = "1.0.0";
+  inherit (interpunct) version;
 
   src = fs.toSource {
     root = ../website;
