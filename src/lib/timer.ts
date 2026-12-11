@@ -14,6 +14,7 @@ export function createTimer(...timerSpecs: [number, () => Promise<void>][]): {
 	const endTimers = () => {
 		timersCompleted = 0;
 		timers.forEach((timer) => clearTimeout(timer));
+		timers.length = 0;
 	};
 	const updateTimers = () => {
 		endTimers();

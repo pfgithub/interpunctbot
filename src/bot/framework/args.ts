@@ -114,6 +114,39 @@ function channel(opts: {
 }
 
 /**
+ * The roles the text names: by mention or id (one), by exact name (any case, an optional
+ * @; every role with that name), or with `fuzzy`, when no name is exact, by similar names
+ * as argumentparser.ts looks them up (fuse.js, highest role first). Empty: none found.
+ */
+function rolesNamed(
+	text: string,
+	scope: ArgScope,
+	fuzzy: boolean,
+): { roles: RoleArg[]; similar: boolean } {
+	const name = text.trim();
+	const guildId = scope.guildId;
+	if (!name || guildId === undefined) return { roles: [], similar: false };
+	const id = /^[\S\s]*?([0-9]{16,})[\S\s]*$/.exec(name)?.[1];
+	if (id) {
+		const r = scope.guilds.role(guildId, id);
+		return { roles: r ? [{ id: r.id, name: r.name }] : [], similar: false };
+	}
+	const lower = name.toLowerCase();
+	const exact = scope.guilds.roles(guildId).filter((r) => {
+		const n = r.name.trim().toLowerCase();
+		return n === lower || "@" + n === lower;
+	});
+	const found =
+		exact.length || !fuzzy
+			? exact
+			: similarRoles(scope.guilds.roles(guildId), name);
+	return {
+		roles: found.map((r) => ({ id: r.id, name: r.name })),
+		similar: exact.length === 0,
+	};
+}
+
+/**
  * A role by mention, id or exact name. In text it takes the rest of the message. With
  * `fuzzy`, a name that matches no role exactly is looked up as argumentparser.ts does: the
  * roles whose names are similar (fuse.js, highest role first); one is the role, several
@@ -124,11 +157,7 @@ function role(opts: { description: string; fuzzy?: true }): Arg<RoleArg> {
 		kind: "role",
 		description: opts.description,
 		inGuild: true,
-		option: () => ({
-			type: d.ApplicationCommandOptionType.Role,
-			description: opts.description,
-			required: true,
-		}),
+		option: roleOption(opts.description),
 		fromSlash(value, resolved) {
 			const id = value?.value;
 			const r =
@@ -137,57 +166,67 @@ function role(opts: { description: string; fuzzy?: true }): Arg<RoleArg> {
 		},
 		fromText(text, scope) {
 			const name = text.trim();
+			const { roles: found, similar } = rolesNamed(
+				name,
+				scope,
+				!!opts.fuzzy,
+			);
+			if (found.length === 1) return { value: found[0], rest: "" };
+			if (found.length === 0 || scope.guildId === undefined)
+				return notFound("role");
 			const guildId = scope.guildId;
-			if (!name || guildId === undefined) return notFound("role");
-			const id = /^[\S\s]*?([0-9]{16,})[\S\s]*$/.exec(name)?.[1];
-			if (id) {
-				const r = scope.guilds.role(guildId, id);
-				return r
-					? { value: { id: r.id, name: r.name }, rest: "" }
-					: notFound("role");
-			}
-			const lower = name.toLowerCase();
-			const matches = scope.guilds.roles(guildId).filter((r) => {
-				const n = r.name.trim().toLowerCase();
-				return n === lower || "@" + n === lower;
-			});
-			if (matches.length === 1)
-				return {
-					value: { id: matches[0].id, name: matches[0].name },
-					rest: "",
-				};
-			const listed = (ids: string[]) =>
+			const listed =
 				"\n> " +
-				ids
+				found
 					.map(
-						(roleId) =>
-							roleDisplay(scope.guilds, guildId, roleId) +
-							(ids.length <= 4 ? " (`" + roleId + "`)" : ""),
+						(r) =>
+							roleDisplay(scope.guilds, guildId, r.id) +
+							(found.length <= 4 ? " (`" + r.id + "`)" : ""),
 					)
 					.join(", ");
-			if (matches.length > 1)
-				return new ArgError(
-					"/arg/role/multiple-found",
-					"several roles have this name",
-					`There are ${matches.length} roles named ${escapeLikeOldRouter(name)}. Either rename the others or use a Role ID.` +
-						listed(matches.map((r) => r.id)),
-				);
-			if (!opts.fuzzy) return notFound("role");
-			const similar = similarRoles(scope.guilds.roles(guildId), name);
-			if (similar.length === 1)
-				return {
-					value: { id: similar[0].id, name: similar[0].name },
-					rest: "",
-				};
-			if (similar.length === 0) return notFound("role");
 			return new ArgError(
 				"/arg/role/multiple-found",
-				"several roles have similar names",
-				`There are ${similar.length} roles with names similar to ${escapeLikeOldRouter(name)}. Either be more specific or use a Role ID.` +
-					listed(similar.map((r) => r.id)),
+				similar
+					? "several roles have similar names"
+					: "several roles have this name",
+				(similar
+					? `There are ${found.length} roles with names similar to ${escapeLikeOldRouter(name)}. Either be more specific or use a Role ID.`
+					: `There are ${found.length} roles named ${escapeLikeOldRouter(name)}. Either rename the others or use a Role ID.`) +
+					listed,
 			);
 		},
 	};
+}
+
+/**
+ * Every role the text names (argumentparser.ts's manyRoles): as `role`, but several roles
+ * with the name, or with `fuzzy` several similar names, are all taken. On slash, one role.
+ */
+function roles(opts: { description: string; fuzzy?: true }): Arg<RoleArg[]> {
+	return {
+		kind: "role",
+		description: opts.description,
+		inGuild: true,
+		option: roleOption(opts.description),
+		fromSlash(value, resolved) {
+			const id = value?.value;
+			const r =
+				typeof id === "string" ? resolved?.roles?.[id] : undefined;
+			return r ? [{ id: r.id, name: r.name }] : notFound("role");
+		},
+		fromText(text, scope) {
+			const found = rolesNamed(text, scope, !!opts.fuzzy).roles;
+			return found.length ? { value: found, rest: "" } : notFound("role");
+		},
+	};
+}
+
+function roleOption(description: string) {
+	return () => ({
+		type: d.ApplicationCommandOptionType.Role as const,
+		description,
+		required: true,
+	});
 }
 
 /**
@@ -195,10 +234,10 @@ function role(opts: { description: string; fuzzy?: true }): Arg<RoleArg> {
  * by position, then the older role), with argumentparser.ts's fuse.js options.
  */
 function similarRoles<R extends { id: string; name: string; position: number }>(
-	roles: R[],
+	candidates: R[],
 	name: string,
 ): R[] {
-	const ordered = [...roles].sort((a, b) =>
+	const ordered = [...candidates].sort((a, b) =>
 		a.position !== b.position
 			? b.position - a.position
 			: a.id.length !== b.id.length
@@ -602,6 +641,7 @@ export const arg = {
 	backtick,
 	channel,
 	role,
+	roles,
 	user,
 	word,
 	words,

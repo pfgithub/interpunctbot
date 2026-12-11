@@ -284,6 +284,10 @@ class TextReplies {
 				const sent = r.tone
 					? await this.marked(r.tone, r.message)
 					: await this.reply("", r.message);
+				await r.onSent?.({
+					channelId: this.msg.channelId,
+					messageId: sent[0],
+				});
 				if (r.deleteAfter !== undefined) {
 					await new Promise((done) =>
 						setTimeout(done, r.deleteAfter),
@@ -319,6 +323,7 @@ class TextReplies {
 	/**
 	 * Info.reply: `<@author>, <marker> text`, split at newlines when it's too long. A layout
 	 * gets the same prefix in its first text block and isn't split (its text is limited).
+	 * Returns the (first) message's id.
 	 */
 	private async reply(marker: string, m: View): Promise<string[]> {
 		const alert = this.msg.shouldAlert();

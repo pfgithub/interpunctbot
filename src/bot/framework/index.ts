@@ -9,7 +9,7 @@ export type { Install, Localizations } from "./command";
 export type { Ctx, GuildEmoji, GuildLookup } from "./context";
 export { embed } from "./embed";
 export type { Embed } from "./embed";
-export { docsError } from "./docs";
+export { docsError, docsUsage } from "./docs";
 export { element } from "./elements";
 export type { Update } from "./elements";
 export { UserError } from "./errors";

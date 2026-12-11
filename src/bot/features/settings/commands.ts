@@ -30,6 +30,10 @@ const guildOf = (ctx: Ctx) => ctx.guild!;
 
 const success = (text: string) => reply(raw(text), { tone: "success" });
 
+/** The prefix as it goes before a command: one ending in a letter or digit (`hey bot`) needs a space. */
+const beforeCommand = (prefix: string) =>
+	/[\p{L}\p{N}]$/u.test(prefix) ? prefix + " " : prefix;
+
 const audience = (description: string) =>
 	arg.oneOf({
 		description,
@@ -70,12 +74,8 @@ const prefix = command({
 			);
 		}
 		await setPrefix(guild.id, newPrefix);
-		// a prefix ending in a letter or digit (`hey bot`) needs a space before the command
-		const tryIt = /[\p{L}\p{N}]$/u.test(newPrefix)
-			? newPrefix + " "
-			: newPrefix;
 		return success(
-			`Prefix changed to ${escapeLikeOldRouter(newPrefix)}.\n> Try it out with \`${escapeLikeOldRouter(tryIt)}test\`.`,
+			`Prefix changed to ${escapeLikeOldRouter(newPrefix)}.\n> Try it out with \`${escapeLikeOldRouter(beforeCommand(newPrefix))}test\`.`,
 		);
 	},
 });
@@ -110,7 +110,10 @@ const fun = command({
 		const game = ["minesweeper", "connect4", "checkers", "trivia"][
 			Math.floor(Math.random() * 4)
 		];
-		return success(`Fun enabled.\n> Try it out with \`ip!${game}\``);
+		const p = await guildOf(ctx).settings.getPrefix();
+		return success(
+			`Fun enabled.\n> Try it out with \`${escapeLikeOldRouter(beforeCommand(p))}${game}\``,
+		);
 	},
 });
 
