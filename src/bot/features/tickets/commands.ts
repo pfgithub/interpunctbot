@@ -127,16 +127,26 @@ function vetText(
 const welcome = command({
 	name: "ticket welcome",
 	docs: {
-		usage: "ticket welcome {Required|Welcome Message...}",
-		description:
-			"Set the message to be sent to users when they create a ticket. Do {Command|ticket welcome} to unset.",
-		examples: [],
+		usage: "ticket welcome {Optional|message}",
+		description: "Set the message sent at the top of every new ticket.",
+		extendedDescription:
+			"{Interpunct} sends a mention of the member who opened the ticket, then this message. In the message, {Code|\\{Mention\\}} mentions them and {Code|\\{Name\\}} is their username. If transcripts are on, the message adds that messages in the ticket are logged. Leave the message empty to remove it; tickets then say no welcome message has been set.\n\nRoles in the message are pinged only if they're mentionable or you have Mention Everyone. @everyone and @here need Mention Everyone.",
+		examples: [
+			{
+				in: "ticket welcome Please describe your request.",
+				out: "{Emoji|success} Success! Ticket welcome message set. (then the next setup step)",
+			},
+			{
+				in: "ticket welcome",
+				out: "{Emoji|success} Success! Ticket welcome message removed. (then the next setup step)",
+			},
+		],
 	},
 	args: {
 		message: arg.optional(
 			arg.words({
 				description:
-					"The message (Mention and Name in curly brackets work). Leave empty to unset.",
+					"What to say in new tickets (leave empty to remove it)",
 			}),
 		),
 	},
@@ -164,19 +174,32 @@ const welcome = command({
 const ping = command({
 	name: "ticket ping",
 	docs: {
-		usage: "ticket ping {Required|@Who to ping}",
+		usage: "ticket ping {Optional|message}",
 		description:
-			"Set a person/role to @ after someone says something in a new ticket. do {Command|ticket ping} to unset.",
-		examples: [],
+			"Mention your staff when a member writes their first message in their ticket.",
+		extendedDescription:
+			"Sent once per ticket, when the member who opened it first writes there. Staff messages don't trigger it. The text can be any message with mentions. Leave it empty to turn the ping off.\n\nRoles are pinged only if they're mentionable or you have Mention Everyone. @everyone and @here need Mention Everyone.",
+		examples: [
+			{
+				in: "ticket ping @Moderators new ticket",
+				out: "{Emoji|success} Success! Ticket ping set. (then the next setup step)",
+			},
+			{
+				in: "ticket ping",
+				out: "{Emoji|success} Success! Ticket ping removed. (then the next setup step)",
+			},
+		],
 	},
 	args: {
-		who: arg.words({
-			description:
-				"Who to ping after someone says something in their ticket",
-		}),
+		who: arg.optional(
+			arg.words({
+				description:
+					"Who to mention, like @Moderators, with any text (leave empty to turn it off)",
+			}),
+		),
 	},
 	requires: manageBot,
-	async run(ctx, { who }) {
+	async run(ctx, { who = "" }) {
 		const vetted = vetText(ctx, who, "the ticket ping");
 		const config = await updateTicketConfig(guildOf(ctx).id, (main) => {
 			main.ping = vetted.text;
@@ -199,15 +222,26 @@ const ping = command({
 const autoclose = command({
 	name: "ticket autoclose",
 	docs: {
-		usage: "ticket autoclose {Required|Time eg 15min}",
+		usage: "ticket autoclose {Required|time}",
 		description:
-			"automatically close a ticket if no one has sent anything it after the specified period. do {Command|ticket autoclose 0s} to unset.",
-		examples: [],
+			"Close new tickets that the member who opened them never writes in.",
+		extendedDescription:
+			"A ticket where its member has sent a message is never closed automatically; staff messages don't count. {Interpunct} posts \"(time) inactivity\" and closes the ticket in its member's name. The setting applies to tickets opened after you change it. To turn it off, set the time to 0s. A time under a minute is lost if {Interpunct} restarts.",
+		examples: [
+			{
+				in: "ticket autoclose 15m",
+				out: "{Emoji|success} Success! Tickets will be automatically closed if no one has said anything after the time period. (then the next setup step)",
+			},
+			{
+				in: "ticket autoclose 0s",
+				out: "{Emoji|success} Success! Ticket autoclose removed. (then the next setup step)",
+			},
+		],
 	},
 	args: {
 		time: arg.duration({
 			description:
-				"How long until the ticket is auto closed. Eg: 15 min. Use 0s to disable.",
+				"How long a ticket can stay without a message from its member, like 15m (0s turns it off)",
 			autocomplete: false,
 		}),
 	},
@@ -232,15 +266,26 @@ const autoclose = command({
 const deletetime = command({
 	name: "ticket deletetime",
 	docs: {
-		usage: "ticket deletetime {Required|Time eg 1min}",
+		usage: "ticket deletetime {Required|time}",
 		description:
-			"set how long to wait after closing a ticket before deleting the channel. messages sent in this time still show up in transcripts. default is 1 minute.",
-		examples: [],
+			"Set how long a closed ticket stays before its channel is deleted.",
+		extendedDescription:
+			"The default is 1 minute; 0s sets it back to the default. Messages sent in this time are still copied to transcripts. A delete time under a minute is lost if {Interpunct} restarts: then press Close or react 🗑️ again.",
+		examples: [
+			{
+				in: "ticket deletetime 2m",
+				out: "{Emoji|success} Success! Tickets will deleted in 2 minutes after closing. (then the next setup step)",
+			},
+			{
+				in: "ticket deletetime 0s",
+				out: "{Emoji|success} Success! Ticket delete time set to default (1min). (then the next setup step)",
+			},
+		],
 	},
 	args: {
 		time: arg.duration({
 			description:
-				"How long from trash can to gone ticket. Default: 1 min",
+				"How long to wait after closing, like 1m (0s sets the default, 1 minute)",
 			autocomplete: false,
 		}),
 	},
@@ -271,10 +316,20 @@ const creatorCanClose = command({
 	name: "ticket creatorcanclose",
 	docs: {
 		usage: "ticket creatorcanclose {Required|yes or no}",
-		description: "set if the creator of the ticket can close it themself. ",
-		examples: [],
+		description:
+			"Choose whether members can close their own ticket after writing in it.",
+		extendedDescription:
+			"On (yes) by default. With no, a member can still close their ticket before writing in it, and members with Manage Channels can always close it. Anyone else who can see the ticket can close it either way.",
+		examples: [
+			{
+				in: "ticket creatorcanclose no",
+				out: "{Emoji|success} Success! The author of the ticket can only close it before they've sent any messages. (then the next setup step)",
+			},
+		],
 	},
-	args: { can: yesNo("Can close?") },
+	args: {
+		can: yesNo("Yes lets members close their own ticket at any time"),
+	},
 	requires: manageBot,
 	async run(ctx, { can }) {
 		const config = await updateTicketConfig(guildOf(ctx).id, (main) => {
@@ -298,10 +353,19 @@ const dmOnClose = command({
 	docs: {
 		usage: "ticket dmonclose {Required|yes or no}",
 		description:
-			"set if the creator of the ticket should be dm'd when the ticket is closed.",
-		examples: [],
+			"Choose whether members get a DM when their ticket is closed.",
+		extendedDescription:
+			"On by default. The DM says who closed the ticket and links the invitation's channel. Members who don't accept DMs from the server don't get it.",
+		examples: [
+			{
+				in: "ticket dmonclose yes",
+				out: "{Emoji|success} Success! The author of the ticket will be DMed when the ticket is closed. (then the next setup step)",
+			},
+		],
 	},
-	args: { dm: yesNo("DM creator on close?") },
+	args: {
+		dm: yesNo("Yes sends the member a DM when their ticket is closed"),
+	},
 	requires: manageBot,
 	async run(ctx, { dm }) {
 		const config = await updateTicketConfig(guildOf(ctx).id, (main) => {
@@ -325,8 +389,9 @@ const logs = command({
 	slash: false,
 	docs: {
 		usage: "ticket logs",
-		description:
-			"Discontinued: use {Command|ticket transcripts} to save what is said in tickets.",
+		description: "Explain what replaced the discontinued ticket logs.",
+		extendedDescription:
+			"Ticket logs are discontinued. Use {Command|ticket transcripts} to save what is said in tickets.",
 		examples: [],
 	},
 	// whatever was given (the old command took two channels) is ignored
@@ -347,15 +412,20 @@ const transcripts = command({
 	name: "ticket transcripts",
 	slash: { name: "ticket logs_transcripts" },
 	docs: {
-		usage: "ticket transcripts {Channel|ticket-transcripts}",
-		description:
-			"Log all messages sent in a ticket to {Channel|ticket-transcripts}. Does not log edits.",
-		examples: [],
+		usage: "ticket transcripts {Required|channel}",
+		description: "Copy every message sent in tickets into a channel.",
+		extendedDescription:
+			"Each message is copied as \"@member's ticket: [@author]: message\", with its first embed and its attachments uploaded again. Edits and deletions aren't copied. Members see a note in new tickets that their messages are logged. {Interpunct} needs View Channel and Send Messages in the transcripts channel. There's no way to turn transcripts off except {Command|ticket disable}.",
+		examples: [
+			{
+				in: "ticket transcripts #transcripts",
+				out: "{Emoji|success} Success! Messages people send in tickets will be copied into {Channel|transcripts} (then the next setup step)",
+			},
+		],
 	},
 	args: {
 		log_channel: arg.channel({
-			description:
-				"Channel for immediate transcripts of every message sent in a ticket",
+			description: "The channel to copy ticket messages into",
 		}),
 	},
 	requires: manageBot,
@@ -397,14 +467,24 @@ const SETUP_SCREENSHOT = "https://i.imgur.com/IgmAku7.png";
 const category = command({
 	name: "ticket category",
 	docs: {
-		usage: "ticket category {Required|CATEGORY NAME}",
-		description:
-			"Active tickets will be put into the category you set. It must be empty and with the right permissions.",
-		examples: [],
+		usage: "ticket category {Required|category}",
+		description: "Set the category that new tickets are created in.",
+		extendedDescription:
+			'{Interpunct} checks the category\'s permissions before saving:\n- @everyone must have an overwrite that doesn\'t allow View Channel and doesn\'t deny Send Messages.\n- {Interpunct} needs View Channel and Manage Channels there.\nSee {LinkDocs|/help/ticket/setup} for the permissions to set. The category doesn\'t have to be empty. In the text form, give the category\'s name (any capitalization), mention or ID.\n\n{Heading|Common problems}\n- "@everyone must not be allowed to Read Text Channels…" → Turn off View Channel for @everyone on the category.\n- "Make sure your permissions for #… are set up like this" → The category has no overwrite for @everyone. Add one, and turn off View Channel in it.\n- "I need permission to View Channels" → Add an overwrite for {Interpunct}\'s role on the category, and turn on View Channel in it.\n- "I need permission to MANAGE CHANNELS" → In {Interpunct}\'s overwrite on the category, turn on Manage Channels.',
+		examples: [
+			{
+				in: "ticket category TICKETS",
+				out: "{Emoji|success} Success! Tickets will be created in the {Channel|TICKETS} channel. (then the next setup step)",
+			},
+			{
+				in: "ticket category NOPE",
+				out: "{Emoji|failure} I could not find a category with that name. Make sure you have made a category and its permissions look like this: https://i.imgur.com/IgmAku7.png",
+			},
+		],
 	},
 	args: {
 		category: arg.channelByName({
-			description: "Category to use tickets in",
+			description: "The category for ticket channels",
 			types: [ChannelType.GuildCategory],
 		}),
 	},
@@ -471,7 +551,7 @@ const info = command({
 	slash: false,
 	docs: {
 		usage: "ticket info",
-		description: "debug command",
+		description: "Show the ticket settings as raw JSON, for debugging.",
 		examples: [],
 	},
 	args: {},
@@ -486,15 +566,22 @@ const diagnose = command({
 	name: "ticket diagnose",
 	docs: {
 		usage: "ticket diagnose",
-		description: "Use this command if tickets aren't working",
-		examples: [],
+		description: "Show the next missing step of your ticket setup.",
+		extendedDescription:
+			"It doesn't check permissions yet; for permission problems see {LinkDocs|/help/ticket}.",
+		examples: [
+			{
+				in: "ticket diagnose",
+				out: "Ticketing is all set up! For more settings, check the docs: {Command|help ticket}",
+			},
+		],
 	},
 	args: {},
 	requires: manageBot,
 	async run(ctx): Promise<Response> {
 		const config = await ticketConfig(guildOf(ctx).id);
 		const next = await suggestions(ctx, config);
-		return reply(raw("TODO    " + next.join("\n")));
+		return reply(raw(next.join("\n")));
 	},
 });
 

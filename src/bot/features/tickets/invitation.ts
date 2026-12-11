@@ -9,14 +9,21 @@ import { ticketConfig, updateTicketConfig } from "./storage";
 export const invitationCommand = command({
 	name: "ticket invitation",
 	docs: {
-		usage: "ticket invitation {Required|invitation message link}",
-		description:
-			"Set the invitation message. Reacting to the invitation message will create a ticket.",
-		examples: [],
+		usage: "ticket invitation {Required|message link}",
+		description: "Set the message that members react to to open a ticket.",
+		extendedDescription:
+			'Any reaction on the invitation message opens a ticket for the member who reacted; {Interpunct} removes their reaction. If nobody has reacted yet, {Interpunct} copies the first reaction so members have one to click (and opens a ticket for whoever added it). In the invitation\'s channel {Interpunct} needs Read Message History, Add Reactions and Manage Messages; it also needs Manage Channels in the ticket category. For a button instead of a reaction, use {Command|createticketbtn}.\n\n{Heading|Common problems}\n- "I could not find the message you linked…" → Give {Interpunct} View Channel and Read Message History in that channel.\n- "In order for me to remove reactions…" → Give {Interpunct} Manage Messages in that channel.',
+		examples: [
+			{
+				in: "ticket invitation https://discord.com/channels/…",
+				out: "{Emoji|success} The ticket invitation message is set!\nReact to the invitation message to pick the reaction. (then the next setup step)",
+			},
+		],
 	},
 	args: {
 		message_link: arg.words({
-			description: "Link to the invitation message",
+			description:
+				"The invitation message's link (right click it and select Copy Message Link)",
 		}),
 	},
 	requires: { guild: true, runner: ["manage_bot"] },

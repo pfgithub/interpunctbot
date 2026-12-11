@@ -71,8 +71,15 @@ export const disableCommand = command({
 	name: "ticket disable",
 	docs: {
 		usage: "ticket disable",
-		description: "Disable tickets.",
-		examples: [],
+		description: "Turn tickets off and remove all ticket settings.",
+		extendedDescription:
+			"{Interpunct} asks you to confirm with a button; only you can press it. Every ticket setting is removed, so you start again from {Command|ticket category} to turn tickets back on. Open ticket channels stay, but Close and 🗑️ no longer close them: delete them yourself.",
+		examples: [
+			{
+				in: "ticket disable",
+				out: "Are you sure you want to disable tickets? (with Disable Tickets and Cancel buttons)",
+			},
+		],
 	},
 	args: {},
 	requires: manageBot,

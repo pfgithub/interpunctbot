@@ -119,17 +119,17 @@
 					{
 						"type": 1,
 						"name": "setup",
-						"description": "Get help setting up tickets",
+						"description": "Show the step-by-step guide to setting up tickets.",
 						"options": []
 					},
 					{
 						"type": 1,
 						"name": "category",
-						"description": "Active tickets will be put into the category you set. It must be empty and with the right permissio…",
+						"description": "Set the category that new tickets are created in.",
 						"options": [
 							{
 								"type": 7,
-								"description": "Category to use tickets in",
+								"description": "The category for ticket channels",
 								"required": true,
 								"channel_types": [
 									4
@@ -141,11 +141,11 @@
 					{
 						"type": 1,
 						"name": "invitation",
-						"description": "Set the invitation message. Reacting to the invitation message will create a ticket.",
+						"description": "Set the message that members react to to open a ticket.",
 						"options": [
 							{
 								"type": 3,
-								"description": "Link to the invitation message",
+								"description": "The invitation message's link (right click it and select Copy Message Link)",
 								"required": true,
 								"name": "message_link"
 							}
@@ -154,11 +154,11 @@
 					{
 						"type": 1,
 						"name": "welcome",
-						"description": "Set the message to be sent to users when they create a ticket. Do {Command|ticket welcome} to unset.",
+						"description": "Set the message sent at the top of every new ticket.",
 						"options": [
 							{
 								"type": 3,
-								"description": "The message (Mention and Name in curly brackets work). Leave empty to unset.",
+								"description": "What to say in new tickets (leave empty to remove it)",
 								"required": false,
 								"name": "message"
 							}
@@ -167,11 +167,11 @@
 					{
 						"type": 1,
 						"name": "logs_transcripts",
-						"description": "Log all messages sent in a ticket to {Channel|ticket-transcripts}. Does not log edits.",
+						"description": "Copy every message sent in tickets into a channel.",
 						"options": [
 							{
 								"type": 7,
-								"description": "Channel for immediate transcripts of every message sent in a ticket",
+								"description": "The channel to copy ticket messages into",
 								"required": true,
 								"name": "log_channel"
 							}
@@ -180,12 +180,12 @@
 					{
 						"type": 1,
 						"name": "ping",
-						"description": "Set a person/role to @ after someone says something in a new ticket. do {Command|ticket ping} to un…",
+						"description": "Mention your staff when a member writes their first message in their ticket.",
 						"options": [
 							{
 								"type": 3,
-								"description": "Who to ping after someone says something in their ticket",
-								"required": true,
+								"description": "Who to mention, like @Moderators, with any text (leave empty to turn it off)",
+								"required": false,
 								"name": "who"
 							}
 						]
@@ -193,11 +193,11 @@
 					{
 						"type": 1,
 						"name": "autoclose",
-						"description": "automatically close a ticket if no one has sent anything it after the specified period. do {Command…",
+						"description": "Close new tickets that the member who opened them never writes in.",
 						"options": [
 							{
 								"type": 3,
-								"description": "How long until the ticket is auto closed. Eg: 15 min. Use 0s to disable.",
+								"description": "How long a ticket can stay without a message from its member, like 15m (0s turns it off)",
 								"required": true,
 								"autocomplete": false,
 								"name": "time"
@@ -207,11 +207,11 @@
 					{
 						"type": 1,
 						"name": "deletetime",
-						"description": "set how long to wait after closing a ticket before deleting the channel. messages sent in this time…",
+						"description": "Set how long a closed ticket stays before its channel is deleted.",
 						"options": [
 							{
 								"type": 3,
-								"description": "How long from trash can to gone ticket. Default: 1 min",
+								"description": "How long to wait after closing, like 1m (0s sets the default, 1 minute)",
 								"required": true,
 								"autocomplete": false,
 								"name": "time"
@@ -221,17 +221,17 @@
 					{
 						"type": 1,
 						"name": "diagnose",
-						"description": "Use this command if tickets aren't working",
+						"description": "Show the next missing step of your ticket setup.",
 						"options": []
 					},
 					{
 						"type": 1,
 						"name": "creatorcanclose",
-						"description": "set if the creator of the ticket can close it themself. ",
+						"description": "Choose whether members can close their own ticket after writing in it.",
 						"options": [
 							{
 								"type": 3,
-								"description": "Can close?",
+								"description": "Yes lets members close their own ticket at any time",
 								"required": true,
 								"choices": [
 									{
@@ -250,11 +250,11 @@
 					{
 						"type": 1,
 						"name": "dmonclose",
-						"description": "set if the creator of the ticket should be dm'd when the ticket is closed.",
+						"description": "Choose whether members get a DM when their ticket is closed.",
 						"options": [
 							{
 								"type": 3,
-								"description": "DM creator on close?",
+								"description": "Yes sends the member a DM when their ticket is closed",
 								"required": true,
 								"choices": [
 									{
@@ -273,7 +273,7 @@
 					{
 						"type": 1,
 						"name": "disable",
-						"description": "Disable tickets.",
+						"description": "Turn tickets off and remove all ticket settings.",
 						"options": []
 					}
 				]
@@ -868,7 +868,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "TODO    The next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (slash, ip!)",
+				"content": "The next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (slash, ip!)",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],
@@ -2108,7 +2108,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>,  TODO    The next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (text, ip!)",
+			"content": "<@30>,  The next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (text, ip!)",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -2121,7 +2121,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>,  TODO    The next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (text, ip!)",
+			"content": "<@30>,  The next step is to set the category for tickets to be added to with.\n{CmdSummary|ticket category}\nMore info in {LinkDocs|/help/ticket/setup} (text, ip!)",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [

@@ -255,7 +255,7 @@ describe("ticket commands", () => {
 		const [r] = (await slash(s, "setup")) as any[];
 		expect(r.type).toBe(4);
 		expect(r.data.content.split("\n")[0]).toMatchInlineSnapshot(
-			`"==== **Ticket Setup** ===="`,
+			`"==== **Ticket setup** ===="`,
 		);
 		expect(r.data.content).toMatch(
 			/\*\*Full Help\*\*: <https:\/\/interpunct\.info\/help\/ticket\/setup>$/,
@@ -367,18 +367,18 @@ describe("ticket commands", () => {
 		const s = setup();
 		expect(await cmd(s, `ip!ticket category ${s.category.id}`))
 			.toMatchInlineSnapshot(`
-			"<@<user:owner>>, <:success:<id>> Success! Tickets will be created in the <#<channel:TICKETS>> channel.
-			The next step is to create an invitation message.
-			- \`ip!ticket invitation <invitation message link>\` — Set the invitation message. Reacting to the invitation message will create a ticket.
-			More info in \`ip!help ticket setup\`"
-		`);
+				"<@<user:owner>>, <:success:<id>> Success! Tickets will be created in the <#<channel:TICKETS>> channel.
+				The next step is to create an invitation message.
+				- \`ip!ticket invitation <message link>\` — Set the message that members react to to open a ticket.
+				More info in \`ip!help ticket setup\`"
+			`);
 		expect(await cmd(s, `ip!ticket category tickets`))
 			.toMatchInlineSnapshot(`
-			"<@<user:owner>>, <:success:<id>> Success! Tickets will be created in the <#<channel:TICKETS>> channel.
-			The next step is to create an invitation message.
-			- \`ip!ticket invitation <invitation message link>\` — Set the invitation message. Reacting to the invitation message will create a ticket.
-			More info in \`ip!help ticket setup\`"
-		`);
+				"<@<user:owner>>, <:success:<id>> Success! Tickets will be created in the <#<channel:TICKETS>> channel.
+				The next step is to create an invitation message.
+				- \`ip!ticket invitation <message link>\` — Set the message that members react to to open a ticket.
+				More info in \`ip!help ticket setup\`"
+			`);
 	});
 
 	it("ticket transcripts: the bot must be able to see and post in the channel", async () => {
@@ -497,7 +497,7 @@ describe("ticket commands", () => {
 			.toMatchInlineSnapshot(`
 				"<@<user:owner>>, <:success:<id>> The ticket invitation message is set!
 				The next step is to set a join message. <@<user:bot>> will send it when a new ticket is created.
-				- \`ip!ticket welcome <Welcome Message...>\` — Set the message to be sent to users when they create a ticket. Do \`ip!ticket welcome\` to unset.
+				- \`ip!ticket welcome [message]\` — Set the message sent at the top of every new ticket.
 				More info in \`ip!help ticket setup\`"
 			`);
 	});

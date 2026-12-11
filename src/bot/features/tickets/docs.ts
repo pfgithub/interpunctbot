@@ -5,53 +5,56 @@ import type { DocsPage } from "../../framework";
 export const docsPages: DocsPage[] = [
 	{
 		path: "/help/ticket/setup",
-		title: "Ticket Setup",
-		summary: "ticket setup tutorial thing",
-		body: `{Title|Ticket Setup}
-	
-{Heading|Basic Setup}
-To set up tickets, you need 1 empty category and optionally 1-3 channels for logging. Something like this:
-{Screenshot|https://i.imgur.com/FZ9zOrP.png}
+		title: "Ticket setup",
+		summary:
+			"Set up tickets step by step, from the category to the first test ticket.",
+		body: `{Title|Ticket setup}
 
-Configure the permissions of the category to not allow @everyone to view. Make sure {Interpunct} still has permission to view it though. Like this:
-{Screenshot|https://i.imgur.com/IgmAku7.png}
-You can also add in any additional permissions you need, for example if you want {Atmention|✅︎ Score Verifiers} to be allowed to help with tickets, also set:
-{Screenshot|https://i.imgur.com/sVMfxgF.png}
+This guide sets up tickets from nothing. You need Manage Server (or the bot manager role) to run the ticket commands.
 
-Once you have the category set up, tell Interpunct about it.
-{ExampleUserMessage|ticket category RANK REQUESTS}
-If anything is wrong, {Interpunct} will tell you what needs changing.
+{Heading|1. Create the ticket category}
+Create a category for tickets, for example TICKETS. {Interpunct} creates every ticket channel inside it. Set its permissions in the category's Edit Category → Permissions:
+- @everyone: turn off View Channel. Don't turn off Send Messages: members need it in their ticket.
+- {Interpunct} (its own role): turn on View Channel and Manage Channels.
+- Your staff role, for example {Role|Moderators}: turn on View Channel, so staff see every ticket.
+Each ticket copies these permissions when it's created and adds one for the member who opened it. {Interpunct} must itself have every permission these overwrites turn on, or Discord refuses to create the ticket; giving {Interpunct} Administrator avoids this.
 
-Now, create an invitation message. Users will react to this message to create a ticket. Something like this:
-{ExampleUserMessageNoPfx|{Blockquote|React {Emoji|📬} to request a rank.}
-{Reaction|📬|1}}
-Right click or Tap and Hold on the invitation message and select "Copy Message Link". Desktop screenshot:
-{Screenshot|https://i.imgur.com/IXXmWvX.png}
+{Heading|2. Tell inter·punct about the category}
+{ExampleUserMessage|ticket category TICKETS}
+Give the category's name (any capitalization) or its ID; with the slash command, pick the category. {Interpunct} checks the permissions from step 1 and tells you what to change if something is wrong.
 
-Paste it like this:
-{ExampleUserMessage|ticket invitation (paste)https://discordapp.com/channels/407693624374067201/413910491484913675/737920767559335976}
-If anything is wrong, {Interpunct} will tell you what needs changing.
+{Heading|3. Post the invitation}
+In the channel where members should open tickets, for example {Channel|support}, post a button:
+{ExampleUserMessage|createticketbtn Open a ticket}
+Members click it, and {Interpunct} answers them privately with a link to their new ticket. With the button, skip to step 6.
 
-Next, set a welcome message:
-{ExampleUserMessage|ticket welcome Send messages here}
+Or use a message that members react to. Post it, for example:
+{ExampleUserMessageNoPfx|React 📬 to open a ticket.}
+In that channel, {Interpunct} needs View Channel, Read Message History, Add Reactions and Manage Messages (to remove members' reactions).
 
-Tickets are set up. To try it out, click the reaction on your invitation message. If you haven't added one yet, add one and then click it after {Interpunct} replaces it.
+{Heading|4. Set the invitation message}
+Right click (or tap and hold) the invitation message, select Copy Message Link, and paste it:
+{ExampleUserMessage|ticket invitation https://discord.com/channels/…}
 
-{Heading|Transcripts}
-{Blockquote|To keep a record of tickets, set a transcripts channel. Every message sent in a ticket, with its attachments, is copied there:
-{Screenshot|https://i.imgur.com/LtH2SvF.png}
-{ExampleUserMessage|ticket transcripts {Channel|ticket-transcripts}}}
+{Heading|5. Pick the reaction}
+React to the invitation message with the emoji you want, for example 📬. Because yours is the first reaction, {Interpunct} adds the same reaction, removes yours and opens a ticket for you: that's your test ticket. Any reaction on the invitation message opens a ticket, so members only need to click the one that's there.
 
-{Heading|Additional configuration}
+{Heading|6. Set the welcome message}
+{ExampleUserMessage|ticket welcome Please describe your request. A moderator will be with you soon.}
+{Interpunct} sends it at the top of every new ticket, after a mention of the member who opened it.
 
-{Heading|Automatically close blank tickets}
-{Blockquote|If someone makes a ticket but never sends anything, you can configure {Interpunct} to delete it automatically.
-{ExampleUserMessage|ticket autoclose 15min}
-Tickets where someone has sent a message will never be closed automatically.}
+Tickets are ready. Close your test ticket with the Close button on its first message.
 
-{Heading|Ping after someone types in a ticket}
-{Blockquote|{ExampleUserMessage|ticket ping {Atmention|✅︎ Score Verifiers}}
-{Screenshot|https://i.imgur.com/T1OTfUc.png}}
+{Heading|Optional settings}
+- Keep a copy of every message sent in tickets: {Command|ticket transcripts}
+- Mention your staff when the member writes their first message: {Command|ticket ping}
+- Close tickets the member never wrote in: {Command|ticket autoclose}
+- Change how long a closed ticket stays before it's deleted (1 minute by default): {Command|ticket deletetime}
+- Stop members from closing their own ticket once they've written in it: {Command|ticket creatorcanclose}
+- Stop DMing members when their ticket is closed (on by default): {Command|ticket dmonclose}
+
+{Heading|Check your setup}
+{Command|ticket diagnose} tells you the next step that's missing.
 
 {Heading|Multiple ticket types}
 Not yet. If you want this, ask in the {Link|https://interpunct.info/support|support server}.
@@ -60,23 +63,26 @@ Not yet. If you want this, ask in the {Link|https://interpunct.info/support|supp
 	{
 		path: "/help/ticket",
 		title: "Tickets",
-		summary: "creating tickets and stuff",
+		summary: "Let members open a private channel to talk to your staff.",
 		body: `{Title|Tickets}
 
-{Interpunct} can tickets.
+Tickets give each member who asks for help their own private channel, which only they and your staff can see. A member clicks a button (or reacts to an invitation message), {Interpunct} creates a channel for them in a category you choose, and when you're done, anyone in the ticket can close it.
 
-{Heading|Notable Features}
+{Heading|What members see}
+- They click the button, or react to the invitation message. {Interpunct} opens a channel named ticket-(their user ID); with a reaction, it removes their reaction.
+- The ticket starts with a mention of them and your welcome message, with a Close button under it.
+- Asking again while their ticket is open doesn't open a second one: {Interpunct} mentions them in the ticket they already have.
+- When someone presses Close (or reacts 🗑️), {Interpunct} renames the channel to closing-…, says who closed it, and deletes the channel after the delete time (1 minute unless you change it).
 
-- In-discord transcripts
-- Reaction controls (One reaction to create a ticket, one to close and save the transcript.)
-- Automatic Ping (ping after someone sends a message)
-- Automatic Close (close if no one sends anything)
-
-{Heading|Setup}
-{LinkDocs|/help/ticket/setup}
+{Heading|Set it up}
+Follow the step-by-step guide: {LinkDocs|/help/ticket/setup}. In short:
+1. Create a category that @everyone can't see and {Interpunct} can, and run {Command|ticket category}.
+2. Post a button with {Command|createticketbtn}, or post an invitation message and run {Command|ticket invitation} with its link.
+3. Set the welcome message with {Command|ticket welcome}.
 
 {Heading|Commands}
 {CmdSummary|ticket category}
+{CmdSummary|createticketbtn}
 {CmdSummary|ticket invitation}
 {CmdSummary|ticket welcome}
 {CmdSummary|ticket transcripts}
@@ -85,9 +91,17 @@ Not yet. If you want this, ask in the {Link|https://interpunct.info/support|supp
 {CmdSummary|ticket deletetime}
 {CmdSummary|ticket creatorcanclose}
 {CmdSummary|ticket dmonclose}
+{CmdSummary|ticket diagnose}
 {CmdSummary|ticket disable}
 
-To disable tickets, delete the invitation message and the ticket category.
+{Heading|Common problems}
+- Nothing happens when a member clicks the button or reacts: {Interpunct} couldn't create the channel. Check that it has View Channel and Manage Channels in the ticket category, and that it has every permission the category's overwrites allow (Discord doesn't let a bot copy an overwrite for a permission it doesn't have).
+- "The ticket category is full" → Discord allows 50 channels in a category. Delete old tickets, or set another category with {Command|ticket category}.
+- Your staff can't see new tickets: allow View Channel for the staff role on the category. A ticket copies the category's permissions when it's created, so tickets opened before the change keep the old ones.
+- The ticket says "No join message has been set": set one with {Command|ticket welcome}.
+- A ticket stays as closing-…: press Close or react 🗑️ again.
+- Close or 🗑️ does nothing: they only work in channels of the ticket category whose names start with ticket- or closing-, and only while tickets are set up.
+- To turn tickets off, use {Command|ticket disable}.
 `,
 	},
 ];

@@ -118,7 +118,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/speedrun/wr",
     "/help/test/calculator",
     "/help/test/crash",
-    "/help/test/createticketbtn",
     "/help/test/error",
     "/help/test/giveemoji",
     "/help/test/giverole",
@@ -131,6 +130,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/test/warn/eventually",
     "/help/ticket/autoclose",
     "/help/ticket/category",
+    "/help/ticket/createticketbtn",
     "/help/ticket/creatorcanclose",
     "/help/ticket/deletetime",
     "/help/ticket/diagnose",
@@ -462,7 +462,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/start",
     "/help/test/calculator",
     "/help/test/crash",
-    "/help/test/createticketbtn",
     "/help/test/error",
     "/help/test/giveemoji",
     "/help/test/giverole",
@@ -476,6 +475,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/ticket",
     "/help/ticket/autoclose",
     "/help/ticket/category",
+    "/help/ticket/createticketbtn",
     "/help/ticket/creatorcanclose",
     "/help/ticket/deletetime",
     "/help/ticket/diagnose",
@@ -1497,20 +1497,20 @@ exports[`registration order > registers commands, docs and slash payloads in a f
         "description": "Configure tickets",
         "options": [
           {
-            "description": "Get help setting up tickets",
+            "description": "Show the step-by-step guide to setting up tickets.",
             "name": "setup",
             "options": [],
             "type": 1,
           },
           {
-            "description": "Active tickets will be put into the category you set.",
+            "description": "Set the category that new tickets are created in.",
             "name": "category",
             "options": [
               {
                 "channel_types": [
                   4,
                 ],
-                "description": "Category to use tickets in",
+                "description": "The category for ticket channels",
                 "name": "category",
                 "required": true,
                 "type": 7,
@@ -1519,11 +1519,11 @@ exports[`registration order > registers commands, docs and slash payloads in a f
             "type": 1,
           },
           {
-            "description": "Set the invitation message. Reacting to the invitation message will create a ticket.",
+            "description": "Set the message that members react to to open a ticket.",
             "name": "invitation",
             "options": [
               {
-                "description": "Link to the invitation message",
+                "description": "The invitation message's link (right click it and select Copy Message Link)",
                 "name": "message_link",
                 "required": true,
                 "type": 3,
@@ -1532,11 +1532,11 @@ exports[`registration order > registers commands, docs and slash payloads in a f
             "type": 1,
           },
           {
-            "description": "Set the message to be sent to users when they create a ticket. Do /ticket welcome to unset.",
+            "description": "Set the message sent at the top of every new ticket.",
             "name": "welcome",
             "options": [
               {
-                "description": "The message (Mention and Name in curly brackets work). Leave empty to unset.",
+                "description": "What to say in new tickets (leave empty to remove it)",
                 "name": "message",
                 "required": false,
                 "type": 3,
@@ -1545,11 +1545,11 @@ exports[`registration order > registers commands, docs and slash payloads in a f
             "type": 1,
           },
           {
-            "description": "Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.",
+            "description": "Copy every message sent in tickets into a channel.",
             "name": "logs_transcripts",
             "options": [
               {
-                "description": "Channel for immediate transcripts of every message sent in a ticket",
+                "description": "The channel to copy ticket messages into",
                 "name": "log_channel",
                 "required": true,
                 "type": 7,
@@ -1558,25 +1558,25 @@ exports[`registration order > registers commands, docs and slash payloads in a f
             "type": 1,
           },
           {
-            "description": "Set a person/role to @ after someone says something in a new ticket. do /ticket ping to unset.",
+            "description": "Mention your staff when a member writes their first message in their ticket.",
             "name": "ping",
             "options": [
               {
-                "description": "Who to ping after someone says something in their ticket",
+                "description": "Who to mention, like @Moderators, with any text (leave empty to turn it off)",
                 "name": "who",
-                "required": true,
+                "required": false,
                 "type": 3,
               },
             ],
             "type": 1,
           },
           {
-            "description": "automatically close a ticket if no one has sent anything it after the specified period.",
+            "description": "Close new tickets that the member who opened them never writes in.",
             "name": "autoclose",
             "options": [
               {
                 "autocomplete": false,
-                "description": "How long until the ticket is auto closed. Eg: 15 min. Use 0s to disable.",
+                "description": "How long a ticket can stay without a message from its member, like 15m (0s turns it off)",
                 "name": "time",
                 "required": true,
                 "type": 3,
@@ -1585,12 +1585,12 @@ exports[`registration order > registers commands, docs and slash payloads in a f
             "type": 1,
           },
           {
-            "description": "set how long to wait after closing a ticket before deleting the channel.",
+            "description": "Set how long a closed ticket stays before its channel is deleted.",
             "name": "deletetime",
             "options": [
               {
                 "autocomplete": false,
-                "description": "How long from trash can to gone ticket. Default: 1 min",
+                "description": "How long to wait after closing, like 1m (0s sets the default, 1 minute)",
                 "name": "time",
                 "required": true,
                 "type": 3,
@@ -1599,13 +1599,13 @@ exports[`registration order > registers commands, docs and slash payloads in a f
             "type": 1,
           },
           {
-            "description": "Use this command if tickets aren't working",
+            "description": "Show the next missing step of your ticket setup.",
             "name": "diagnose",
             "options": [],
             "type": 1,
           },
           {
-            "description": "set if the creator of the ticket can close it themself.",
+            "description": "Choose whether members can close their own ticket after writing in it.",
             "name": "creatorcanclose",
             "options": [
               {
@@ -1619,7 +1619,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
                     "value": "no",
                   },
                 ],
-                "description": "Can close?",
+                "description": "Yes lets members close their own ticket at any time",
                 "name": "can",
                 "required": true,
                 "type": 3,
@@ -1628,7 +1628,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
             "type": 1,
           },
           {
-            "description": "set if the creator of the ticket should be dm'd when the ticket is closed.",
+            "description": "Choose whether members get a DM when their ticket is closed.",
             "name": "dmonclose",
             "options": [
               {
@@ -1642,7 +1642,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
                     "value": "no",
                   },
                 ],
-                "description": "DM creator on close?",
+                "description": "Yes sends the member a DM when their ticket is closed",
                 "name": "dm",
                 "required": true,
                 "type": 3,
@@ -1651,7 +1651,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
             "type": 1,
           },
           {
-            "description": "Disable tickets.",
+            "description": "Turn tickets off and remove all ticket settings.",
             "name": "disable",
             "options": [],
             "type": 1,

@@ -9,7 +9,10 @@ export const setupCommand = command({
 	name: "ticket setup",
 	text: false,
 	errorStyle: "fancy",
-	docs: { page: false, description: "Get help setting up tickets" },
+	docs: {
+		page: false,
+		description: "Show the step-by-step guide to setting up tickets.",
+	},
 	args: {},
 	async run(ctx) {
 		const body = await dg(ctx, ctx.docs.body(PAGE) ?? "");

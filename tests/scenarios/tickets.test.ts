@@ -199,26 +199,26 @@ describe("tickets", () => {
 		const s = setup();
 		expect(await cmd(s, "ip!ticket welcome Hi there"))
 			.toMatchInlineSnapshot(`
-			"<@<user:owner>>, <:success:<id>> Success! Ticket welcome message set.
-			The next step is to set the category for tickets to be added to with.
-			- \`ip!ticket category <CATEGORY NAME>\` — Active tickets will be put into the category you set. It must be empty and with the right permissions.
-			More info in \`ip!help ticket setup\`"
-		`);
+				"<@<user:owner>>, <:success:<id>> Success! Ticket welcome message set.
+				The next step is to set the category for tickets to be added to with.
+				- \`ip!ticket category <category>\` — Set the category that new tickets are created in.
+				More info in \`ip!help ticket setup\`"
+			`);
 		expect(await cmd(s, "ip!ticket category TICKETS"))
 			.toMatchInlineSnapshot(`
-			"<@<user:owner>>, <:success:<id>> Success! Tickets will be created in the <#<channel:TICKETS>> channel.
-			The next step is to create an invitation message.
-			- \`ip!ticket invitation <invitation message link>\` — Set the invitation message. Reacting to the invitation message will create a ticket.
-			More info in \`ip!help ticket setup\`"
-		`);
+				"<@<user:owner>>, <:success:<id>> Success! Tickets will be created in the <#<channel:TICKETS>> channel.
+				The next step is to create an invitation message.
+				- \`ip!ticket invitation <message link>\` — Set the message that members react to to open a ticket.
+				More info in \`ip!help ticket setup\`"
+			`);
 		expect(await cmd(s, "ip!ticket invitation " + inviteLink(s)))
 			.toMatchInlineSnapshot(`
-			"<@<user:owner>>, <:success:<id>> The ticket invitation message is set!
-			React to the invitation message to pick the reaction.
-			Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
-			To keep a record of what is said in tickets, set a transcripts channel.
-			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits."
-		`);
+				"<@<user:owner>>, <:success:<id>> The ticket invitation message is set!
+				React to the invitation message to pick the reaction.
+				Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
+				To keep a record of what is said in tickets, set a transcripts channel.
+				- \`ip!ticket transcripts <channel>\` — Copy every message sent in tickets into a channel."
+			`);
 		// note: dm_on_close defaults to true before `ticket dmonclose` is ever used
 		expect(await cmd(s, "ip!ticket info")).toMatchInlineSnapshot(`
 			"<@<user:owner>>,  \`\`\`json
@@ -226,9 +226,9 @@ describe("tickets", () => {
 			\`\`\`"
 		`);
 		expect(await cmd(s, "ip!ticket diagnose")).toMatchInlineSnapshot(`
-			"<@<user:owner>>,  TODO    Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
+			"<@<user:owner>>,  Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
 			To keep a record of what is said in tickets, set a transcripts channel.
-			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits."
+			- \`ip!ticket transcripts <channel>\` — Copy every message sent in tickets into a channel."
 		`);
 	});
 
@@ -261,61 +261,61 @@ describe("tickets", () => {
 			  → <@<user:owner>>, <:success:<id>> Success! Ticket ping set.
 			Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
 			To keep a record of what is said in tickets, set a transcripts channel.
-			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.
+			- \`ip!ticket transcripts <channel>\` — Copy every message sent in tickets into a channel.
 			ip!ticket ping
 			  → <@<user:owner>>, <:success:<id>> Success! Ticket ping removed.
 			Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
 			To keep a record of what is said in tickets, set a transcripts channel.
-			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.
+			- \`ip!ticket transcripts <channel>\` — Copy every message sent in tickets into a channel.
 			ip!ticket autoclose 15min
 			  → <@<user:owner>>, <:success:<id>> Success! Tickets will be automatically closed if no one has said anything after the time period.
 			Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
 			To keep a record of what is said in tickets, set a transcripts channel.
-			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.
+			- \`ip!ticket transcripts <channel>\` — Copy every message sent in tickets into a channel.
 			ip!ticket autoclose 0s
 			  → <@<user:owner>>, <:success:<id>> Success! Ticket autoclose removed.
 			Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
 			To keep a record of what is said in tickets, set a transcripts channel.
-			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.
+			- \`ip!ticket transcripts <channel>\` — Copy every message sent in tickets into a channel.
 			ip!ticket deletetime 2min
 			  → <@<user:owner>>, <:success:<id>> Success! Tickets will deleted in 2 minutes after closing.
 			Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
 			To keep a record of what is said in tickets, set a transcripts channel.
-			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.
+			- \`ip!ticket transcripts <channel>\` — Copy every message sent in tickets into a channel.
 			ip!ticket deletetime 0s
 			  → <@<user:owner>>, <:success:<id>> Success! Ticket delete time set to default (1min).
 			Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
 			To keep a record of what is said in tickets, set a transcripts channel.
-			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.
+			- \`ip!ticket transcripts <channel>\` — Copy every message sent in tickets into a channel.
 			ip!ticket creatorcanclose no
 			  → <@<user:owner>>, <:success:<id>> Success! The author of the ticket can only close it before they've sent any messages.
 			Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
 			To keep a record of what is said in tickets, set a transcripts channel.
-			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.
+			- \`ip!ticket transcripts <channel>\` — Copy every message sent in tickets into a channel.
 			ip!ticket creatorcanclose yes
 			  → <@<user:owner>>, <:success:<id>> Success! The author of the ticket can close it themselves
 			Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
 			To keep a record of what is said in tickets, set a transcripts channel.
-			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.
+			- \`ip!ticket transcripts <channel>\` — Copy every message sent in tickets into a channel.
 			ip!ticket dmonclose yes
 			  → <@<user:owner>>, <:success:<id>> Success! The author of the ticket will be DMed when the ticket is closed.
 			Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
 			To keep a record of what is said in tickets, set a transcripts channel.
-			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.
+			- \`ip!ticket transcripts <channel>\` — Copy every message sent in tickets into a channel.
 			ip!ticket dmonclose no
 			  → <@<user:owner>>, <:success:<id>> Success! The author of the ticket will not be DMed when the ticket is closed
 			Ticketing is all set up! For more settings, check the docs: \`ip!help ticket\`
 			To keep a record of what is said in tickets, set a transcripts channel.
-			- \`ip!ticket transcripts #ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.
+			- \`ip!ticket transcripts <channel>\` — Copy every message sent in tickets into a channel.
 			ip!ticket welcome
 			  → <@<user:owner>>, <:success:<id>> Success! Ticket welcome message removed.
 			The next step is to set a join message. <@<user:bot>> will send it when a new ticket is created.
-			- \`ip!ticket welcome <Welcome Message...>\` — Set the message to be sent to users when they create a ticket. Do \`ip!ticket welcome\` to unset.
+			- \`ip!ticket welcome [message]\` — Set the message sent at the top of every new ticket.
 			More info in \`ip!help ticket setup\`
 			ip!ticket transcripts <#<channel:transcripts>>
 			  → <@<user:owner>>, <:success:<id>> Success! Messages people send in tickets will be copied into <#<channel:transcripts>>
 			The next step is to set a join message. <@<user:bot>> will send it when a new ticket is created.
-			- \`ip!ticket welcome <Welcome Message...>\` — Set the message to be sent to users when they create a ticket. Do \`ip!ticket welcome\` to unset.
+			- \`ip!ticket welcome [message]\` — Set the message sent at the top of every new ticket.
 			More info in \`ip!help ticket setup\`
 			ip!ticket logs <#<channel:ticket-logs>> <#<channel:uploads>>
 			  → <@<user:owner>>, <:error:<id>> Ticket logs are discontinued\\: Discord now expires attachment links, so the log viewer couldn\\'t open them. Use \`ip!ticket transcripts\` instead\\: it copies every message \\(and attachment\\) sent in a ticket into a channel."
@@ -740,7 +740,7 @@ describe("tickets", () => {
 			    "content": "<:success:<id>> Success! Tickets will deleted in 5 seconds after closing.
 			Ticketing is all set up! For more settings, check the docs: \`/help command:ticket\`
 			To keep a record of what is said in tickets, set a transcripts channel.
-			- \`/ticket logs_transcripts log_channel:#ticket-transcripts\` — Log all messages sent in a ticket to #ticket-transcripts. Does not log edits.",
+			- \`/ticket logs_transcripts log_channel:<channel>\` — Copy every message sent in tickets into a channel.",
 			  },
 			  "kind": "callback",
 			  "type": 4,
