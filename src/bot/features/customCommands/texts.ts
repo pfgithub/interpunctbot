@@ -32,7 +32,7 @@ export const listTexts = {
 		listName: string,
 		pastebinUrl: string,
 	): string =>
-		`Command ${listName} already exists, edit it with \`${prefix}lists edit ${listName} ${pastebinUrl}\` or delete it with \`${prefix}lists delete ${listName}\`` +
+		`Command ${listName} already exists, edit it with \`${prefix}lists edit ${listName} ${pastebinUrl}\` or delete it with \`${prefix}command remove ${listName}\`` +
 		moreInfo,
 	listDoesNotExist: (listName: string, pastebinUrl: string): string =>
 		`List ${listName} does not exist, add it with \`lists add ${listName} ${pastebinUrl}\`` +

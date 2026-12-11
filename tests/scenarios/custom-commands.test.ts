@@ -608,7 +608,7 @@ describe("custom commands and quote lists", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:<id>> Command maths already exists, edit it with \`ip!lists edit maths https://pastebin.com/ZzZz9999\` or delete it with \`ip!lists delete maths\`
+				  "<@<user:owner>>, <:error:<id>> Command maths already exists, edit it with \`ip!lists edit maths https://pastebin.com/ZzZz9999\` or delete it with \`ip!command remove maths\`
 				> More Info: <https://interpunct.info/lists>",
 				]
 			`);
