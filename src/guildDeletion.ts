@@ -4,7 +4,13 @@
 // bot while it was offline, and a GUILD_DELETE can also be wrong (or followed by a quick
 // re-invite). So a removal is recorded in `guild_deletions`, and after GUILD_DELETE_DELAY_MS
 // the bot asks Discord's REST API whether it really isn't in the server, and only then
-// deletes the data (Database.deleteAllData). A rejoin (GUILD_CREATE) cancels it.
+// deletes the data (Database.deleteAllData). A rejoin (GUILD_CREATE) cancels it, also while
+// that check is running: the data is deleted in one transaction with the pending row, and
+// only if the row is still the one the check claimed.
+//
+// A removal the database couldn't record (an outage) is retried until it is recorded or the
+// bot rejoins: until then nothing would delete the data. The retry is in memory, so it is
+// lost if the process stops before the database is back.
 //
 // The pending deletions are in the database, so they survive a restart: on startup one
 // shard (startGuildDeletionSweep) processes those that are due, and checks hourly.
@@ -17,6 +23,8 @@ import { guildDataDeletion, retentionDeleted } from "./metrics";
 const GUILD_DELETE_DELAY_MS = 10 * 60 * 1000;
 /** After a failed check (Discord or the database unreachable), try again this much later. */
 const RETRY_MS = 60 * 60 * 1000;
+/** After a failed insert of a removal, try again this much later, doubling up to RETRY_MS. */
+const SCHEDULE_RETRY_MS = 60 * 1000;
 const SWEEP_INTERVAL_MS = 60 * 60 * 1000;
 
 export type GuildDeletionDeps = {
@@ -31,7 +39,18 @@ export type GuildDeletionDeps = {
 
 type Row = { guild_id: string; delete_after: string | number };
 const table = () => globalKnex!<Row>("guild_deletions");
+/** Per guild: its delayed check, or the retry of a removal not recorded yet. */
 const timers = new Map<string, NodeJS.Timeout>();
+
+function setGuildTimer(guildId: string, ms: number, fn: () => void): void {
+	clearTimeout(timers.get(guildId));
+	const timer = setTimeout(() => {
+		timers.delete(guildId);
+		fn();
+	}, ms);
+	timer.unref?.();
+	timers.set(guildId, timer);
+}
 
 function arm(
 	deps: GuildDeletionDeps,
@@ -39,18 +58,14 @@ function arm(
 	deleteAfter: number,
 	ms: number,
 ): void {
-	clearTimeout(timers.get(guildId));
-	const timer = setTimeout(() => {
-		timers.delete(guildId);
+	setGuildTimer(guildId, ms, () => {
 		processGuildDeletion(deps, guildId, deleteAfter).catch((e) =>
 			log.error("[guild] deletion check failed", {
 				guild: guildId,
 				err: e,
 			}),
 		);
-	}, ms);
-	timer.unref?.();
-	timers.set(guildId, timer);
+	});
 }
 
 /**
@@ -75,13 +90,36 @@ function inOrder(guildId: string, fn: () => Promise<void>): Promise<void> {
 export function scheduleGuildDeletion(
 	deps: GuildDeletionDeps,
 	guildId: string,
+	retryMs = SCHEDULE_RETRY_MS,
 ): Promise<void> {
 	return inOrder(guildId, async () => {
 		const deleteAfter = Date.now() + GUILD_DELETE_DELAY_MS;
-		await table()
-			.insert({ guild_id: guildId, delete_after: deleteAfter })
-			.onConflict("guild_id")
-			.merge();
+		try {
+			await table()
+				.insert({ guild_id: guildId, delete_after: deleteAfter })
+				.onConflict("guild_id")
+				.merge();
+		} catch (e) {
+			log.error("[guild] could not schedule data deletion, retrying", {
+				guild: guildId,
+				retry_s: retryMs / 1000,
+				err: e,
+			});
+			// a rejoin (cancelGuildDeletion) or a newer removal clears this timer
+			setGuildTimer(guildId, retryMs, () => {
+				scheduleGuildDeletion(
+					deps,
+					guildId,
+					Math.min(retryMs * 2, RETRY_MS),
+				).catch((e2) =>
+					log.error("[guild] could not schedule data deletion", {
+						guild: guildId,
+						err: e2,
+					}),
+				);
+			});
+			return;
+		}
 		arm(deps, guildId, deleteAfter, GUILD_DELETE_DELAY_MS);
 		log.info("[guild] left, data deletion scheduled", { guild: guildId });
 	});
@@ -92,6 +130,10 @@ export function scheduleGuildDeletion(
  * guild): a pending deletion for it is canceled.
  */
 export function cancelGuildDeletion(guildId: string): Promise<void> {
+	// now and in turn: a retry of the removal must not fire while this waits in the queue,
+	// and a removal ahead of it in the queue arms a new timer
+	clearTimeout(timers.get(guildId));
+	timers.delete(guildId);
 	return inOrder(guildId, async () => {
 		clearTimeout(timers.get(guildId));
 		timers.delete(guildId);
@@ -139,10 +181,26 @@ async function processGuildDeletion(
 		});
 		return;
 	}
-	await new Database(guildId).deleteAllData();
+	// The answer may be stale by now: a rejoin while Discord was asked deletes the row
+	// (cancelGuildDeletion), a newer removal changes it. So the data goes only together with
+	// the row this check claimed, in one transaction; a cancel waits for it or wins.
+	const deleted = await new Database(guildId).deleteAllData(
+		async (trx) =>
+			(await trx<Row>("guild_deletions")
+				.where({ guild_id: guildId, delete_after: retryAt })
+				.del()) > 0,
+	);
+	if (!deleted) {
+		log.info(
+			"[guild] canceled or rescheduled during the check, data kept",
+			{
+				guild: guildId,
+			},
+		);
+		return;
+	}
 	guildDataDeletion("deleted");
 	retentionDeleted("guild_data", 1);
-	await table().where({ guild_id: guildId, delete_after: retryAt }).del();
 	log.info("[guild] deleted data", { guild: guildId });
 }
 

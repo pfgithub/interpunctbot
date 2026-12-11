@@ -120,7 +120,14 @@ describe("autodelete rules", () => {
 				addRule(guild, { type: "prefix", prefix, duration: 1 }),
 			),
 		);
-		expect(results).toEqual([{ id: 2 }, { limit: 2 }]);
-		expect((await stored(guild)).rules).toHaveLength(2);
+		// either add can take the row first (on Postgres they run on separate connections):
+		// one gets id 2, the other the limit
+		const winner = results.findIndex((r) => "id" in r);
+		expect(results[winner]).toEqual({ id: 2 });
+		expect(results[1 - winner]).toEqual({ limit: 2 });
+		expect((await stored(guild)).rules).toEqual([
+			{ type: "prefix", prefix: "a", duration: 1, id: 1 },
+			{ type: "prefix", prefix: ["b", "c"][winner], duration: 1, id: 2 },
+		]);
 	});
 });

@@ -157,12 +157,20 @@ describe("data deletion when the bot leaves a server", () => {
 				`\\[guild\\] left, data deletion scheduled guild=${a.guild.id}`,
 			),
 		);
+		// Under load the bot may handle the rejoin only after the 5 s delay. Its check then
+		// waits for this answer, so the rejoin still finds the pending row and cancels it.
+		let answer!: () => void;
+		t.discord.heldResponses.set(
+			"GET /guilds/:guild_id",
+			new Promise<void>((r) => (answer = r)),
+		);
 		t.discord.botRejoinsGuild(a.guild);
 		await t.bot.waitForOutput(
 			new RegExp(
 				`\\[guild\\] rejoined, data deletion canceled guild=${a.guild.id}`,
 			),
 		);
+		answer();
 		expect(await pending(a.guild.id)).toBe(0);
 		await sleep(DELAY_MS * 1.5);
 		expect(await counts(a.guild.id, a.member.id)).toEqual(ALL);
