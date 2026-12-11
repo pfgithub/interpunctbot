@@ -75,9 +75,7 @@ export default tseslint.config(
 
 			// rules added since eslint 7 / typescript-eslint 4 that the code
 			// base hasn't been cleaned up for yet: warn, fix gradually
-			// off while noUncheckedIndexedAccess is fixed folder by folder: the `!` those
-			// fixes add are "unnecessary" until the flag is on
-			"@typescript-eslint/no-unnecessary-type-assertion": "off",
+			"@typescript-eslint/no-unnecessary-type-assertion": "warn",
 			"@typescript-eslint/no-redundant-type-constituents": "warn",
 			// tagged templates are builder calls here (mb.description.tag`...`)
 			"@typescript-eslint/no-unused-expressions": [

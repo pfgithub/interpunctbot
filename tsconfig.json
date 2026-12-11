@@ -9,6 +9,7 @@
 		"resolveJsonModule": true,
 		"declaration": false,
 		"strict": true,
+		"noUncheckedIndexedAccess": true,
 		"esModuleInterop": true,
 		"inlineSourceMap": true,
 		"skipLibCheck": true
