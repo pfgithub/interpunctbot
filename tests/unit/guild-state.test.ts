@@ -228,3 +228,53 @@ describe("GuildState permissions", () => {
 		expect(state.permissionsFor("1", "unknown", "5", [])).toBeUndefined();
 	});
 });
+
+describe("GuildState joins and removals", () => {
+	function withEvents() {
+		const { core, emit } = fakeCore();
+		const state = new GuildState(core);
+		const events: string[] = [];
+		state.events = {
+			joined: (id) => events.push("joined " + id),
+			left: (id) => events.push("left " + id),
+		};
+		const ready = (ids: string[]) =>
+			emit("READY", {
+				user: { id: "100" },
+				application: { id: "100" },
+				guilds: ids.map((id) => ({ id, unavailable: true })),
+			});
+		const create = (id: string) =>
+			emit("GUILD_CREATE", {
+				id,
+				name: "G" + id,
+				owner_id: "2",
+				roles: [role(id, "@everyone", 0)],
+			});
+		return { state, emit, events, ready, create };
+	}
+
+	it("a GUILD_DELETE is a removal, an unavailable one isn't; a later GUILD_CREATE is a join", () => {
+		const { state, emit, events, ready, create } = withEvents();
+		ready(["1", "2"]);
+		create("1");
+		create("2");
+		create("3");
+		emit("GUILD_DELETE", { id: "1", unavailable: true });
+		emit("GUILD_DELETE", { id: "2" });
+		expect(events).toEqual(["joined 3", "left 2"]);
+		expect(state.has("1")).toBe(true);
+		expect(state.has("2")).toBe(false);
+	});
+
+	it("KNOWN BUG: a guild missing from a fresh READY is dropped without a removal", () => {
+		const { state, events, ready, create } = withEvents();
+		ready(["1", "2"]);
+		create("1");
+		create("2");
+		// a new session (re-identify): guild 2 removed the bot meanwhile
+		ready(["1"]);
+		expect(events).toEqual([]);
+		expect(state.has("2")).toBe(false);
+	});
+});

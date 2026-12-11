@@ -1361,6 +1361,16 @@ export class FakeDiscord extends EventEmitter {
 		this.dispatch("GUILD_DELETE", { id: guild.id });
 	}
 
+	/**
+	 * The bot is removed from a guild while its sessions can't see it, then every gateway
+	 * connection drops: the shards reconnect, can't resume and identify afresh, and the new
+	 * READY just lacks the guild (Discord replays nothing for a session it didn't resume).
+	 */
+	botRemovedDuringGap(guild: FakeGuild): void {
+		this.guilds.delete(guild.id);
+		this.dropGateway();
+	}
+
 	/** The bot is invited back to a guild it was removed from (botRemovedFromGuild): GUILD_CREATE. */
 	botRejoinsGuild(guild: FakeGuild): void {
 		this.guilds.set(guild.id, guild);

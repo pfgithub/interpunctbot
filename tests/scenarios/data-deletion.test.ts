@@ -267,6 +267,19 @@ describe("data deletion when the bot leaves a server", () => {
 		expect(await pending(a.guild.id)).toBe(0);
 	}, 30_000);
 
+	it("KNOWN BUG: a removal during a gateway gap that ends in a fresh READY is never recorded", async () => {
+		const a = await seed();
+		const from = t.discord.identifies.length;
+		t.discord.botRemovedDuringGap(a.guild);
+		await vi.waitFor(
+			() => expect(t.discord.identifies.length).toBeGreaterThan(from),
+			{ timeout: 15_000 },
+		);
+		await sleep(DELAY_MS * 1.5);
+		expect(await counts(a.guild.id, a.member.id)).toEqual(ALL);
+		expect(await pending(a.guild.id)).toBe(0);
+	}, 30_000);
+
 	it("a Discord outage (guild unavailable) deletes nothing", async () => {
 		const a = await seed();
 		t.discord.guildOutage(a.guild);
