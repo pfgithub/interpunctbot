@@ -2,7 +2,6 @@
 // unix socket in INTERPUNCT_EDGE_SOCKET_DIR (the edge adds the token), and the gateway events
 // come from the edge's shards. The bot process never has the token.
 
-import path from "path";
 import net from "net";
 import { EventEmitter } from "events";
 import { Agent, Dispatcher1Wrapper, FormData, type Dispatcher } from "undici";
@@ -16,6 +15,7 @@ import {
 	type GatewaySendPayload,
 } from "discord-api-types/v10";
 import { log } from "../log";
+import { edgeSocketPath } from "../edge/socket-path";
 
 function edgeSocketDir(): string | undefined {
 	return process.env.INTERPUNCT_EDGE_SOCKET_DIR || undefined;
@@ -60,7 +60,7 @@ export function createRest(): REST {
 					agent: new Undici6Dispatcher(
 						new Agent({
 							connect: {
-								socketPath: path.join(dir, "rest.sock"),
+								socketPath: edgeSocketPath(dir, "rest"),
 							},
 						}),
 					) as unknown as RESTOptions["agent"],
@@ -191,7 +191,7 @@ export class EdgeGateway extends EventEmitter<EdgeGatewayEvents> {
 			throw new Error(
 				"INTERPUNCT_EDGE_SOCKET_DIR is not set: the bot only connects through the edge (src/edge)",
 			);
-		const sock = net.connect(path.join(dir, "gateway.sock"));
+		const sock = net.connect(edgeSocketPath(dir, "gateway"));
 		sock.setEncoding("utf8");
 		const send = (msg: unknown) => sock.write(JSON.stringify(msg) + "\n");
 		let onMessage: (msg: EdgeMessage) => void = () => {};

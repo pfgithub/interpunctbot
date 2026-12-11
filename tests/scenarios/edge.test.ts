@@ -7,6 +7,7 @@ import http from "node:http";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { freePort, useBot } from "../harness/bot";
+import { edgeSocketPath } from "../../src/edge/socket-path";
 
 type Res = { status: number; body: any; refused?: string };
 
@@ -45,7 +46,10 @@ describe("edge", () => {
 		return new Promise((resolve, reject) => {
 			const req = http.request(
 				{
-					socketPath: path.join(t.bot.configDir, "edge", "rest.sock"),
+					socketPath: edgeSocketPath(
+						path.join(t.bot.configDir, "edge"),
+						"rest",
+					),
 					method,
 					path: "/api/v10" + route,
 					headers: {

@@ -7,6 +7,7 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { freePort, useBot } from "../harness/bot";
 import { shardOf, snowflake } from "../harness/fake-discord";
+import { edgeSocketPath } from "../../src/edge/socket-path";
 
 describe("edge with two shards", () => {
 	const t = useBot({ shards: 2 });
@@ -83,7 +84,7 @@ describe("edge with two shards", () => {
 	/** A raw connection to the edge's gateway socket: what a compromised bot could send. */
 	function gatewayClient() {
 		const sock = net.connect(
-			path.join(t.bot.configDir, "edge", "gateway.sock"),
+			edgeSocketPath(path.join(t.bot.configDir, "edge"), "gateway"),
 		);
 		const lines: any[] = [];
 		let buf = "";
@@ -146,7 +147,7 @@ describe("edge with two bot processes", () => {
 	it("gives each process its shards, relays them, and only forwards presence and member requests", async () => {
 		expect(t.discord.identifies.map((i) => i.shard)).toEqual([[0, 2]]);
 		const sock = net.connect(
-			path.join(t.bot.configDir, "edge", "gateway.sock"),
+			edgeSocketPath(path.join(t.bot.configDir, "edge"), "gateway"),
 		);
 		const lines: any[] = [];
 		let buf = "";

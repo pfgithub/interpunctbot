@@ -7,6 +7,7 @@ import os from "os";
 import path from "path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EdgeGateway } from "../../src/transport/edge-client";
+import { edgeSocketPath } from "../../src/edge/socket-path";
 
 type Sent = Record<string, unknown>;
 
@@ -58,7 +59,7 @@ async function connect(shardIds: number[], shardCount = shardIds.length) {
 		});
 	});
 	await new Promise<void>((r) =>
-		server.listen(path.join(dir, "gateway.sock"), r),
+		server.listen(edgeSocketPath(dir, "gateway"), r),
 	);
 	const gateway = new EdgeGateway();
 	const log: string[] = [];
