@@ -159,7 +159,7 @@ X1: a local server the owner starts with one npm script (`npm run demo`), which 
 
 ## Follow-ups found by tasks
 
-- D5: D5.1 running (session_01UbiTY47oxGchFwpedtMdB9), D5.2 in review (head 633fb995):
+- D5: D5.1 running (session_01UbiTY47oxGchFwpedtMdB9), D5.2 merged (review BETTER):
     - D5.1 Privacy: a guild that removes the bot while it is down, or during any re-identify gap, never gets its data deleted (no GUILD_DELETE; absent from READY; GuildState's READY handler drops it silently). Pinned KNOWN BUG in data-deletion.test.ts. Fix: guilds known on a shard but missing from a fresh READY fire `left`; a startup reconciliation after READY on all the process's shards, batched and rate-limited (the first run schedules every guild ever left: tell the owner). See cleanup-D4.2.md and review-D4.2.md. Also: the edge's getThrottler caches a rejected promise like getShardCount did (review-D4.2).
     - D5.2 Settings JSON read-modify-write without a lock in customCommands, tickets, quickrank, pinbottom, autoban, welcome: a concurrent write can be lost; switch each to `Database.updateJson` (added by D4.2); updateJson should clone its defaultValue (review-D4.2 nit).
     - Docs: plans/framework.md §2.10 still lists the capital-prefix bug that D4.2 fixes (update after D4.2 merges).
