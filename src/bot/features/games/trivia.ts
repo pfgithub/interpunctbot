@@ -6,7 +6,7 @@ import type * as d from "discord-api-types/v10";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import {
 	answerFirst,
-	escapeLikeOldRouter as safe,
+	escapeNoPings as safe,
 	fail,
 	none,
 	raw,

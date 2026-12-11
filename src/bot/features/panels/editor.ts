@@ -31,7 +31,7 @@ import {
 	type Update,
 } from "../../framework";
 import { tagged } from "../customCommands/commands";
-import { customCommands, setCustomCommands } from "../customCommands/storage";
+import { updateCustomCommands } from "../customCommands/storage";
 import {
 	STYLES,
 	invalidLabel,
@@ -776,19 +776,23 @@ async function addServerCommand(
 	if (!name.trim()) return err("no command name");
 	if (!(await managesBot(ctx))) return err("you don't have permission");
 	const tag = tagged(ctx);
-	const commands = await customCommands(ctx.guild!.id);
-	if (ownGet(commands, name) !== undefined)
+	const outcome = await updateCustomCommands(ctx.guild!.id, (commands) => {
+		if (ownGet(commands, name) !== undefined) return "exists";
+		if (isPrototypeKey(name)) return "reserved";
+		if (ctx.docs.commandPath(name) !== undefined) return "built in";
+		commands[name] = { type: "sendpanel", guild_command_name: panelName };
+		return "added";
+	});
+	if (outcome === "exists")
 		return err(
 			await tag`That command already exists. Remove it with {Command|command remove ${name}}`,
 		);
-	if (isPrototypeKey(name))
+	if (outcome === "reserved")
 		return err("That name is reserved. Pick a different name.");
-	if (ctx.docs.commandPath(name) !== undefined)
+	if (outcome === "built in")
 		return err(
 			"That command is already built into interpunct bot. Pick a different name.",
 		);
-	commands[name] = { type: "sendpanel", guild_command_name: panelName };
-	await setCustomCommands(ctx.guild!.id, commands);
 	return hidden(
 		plain(
 			await tag`✓ Command created {Command|${name}}\n\nDelete it with {Command|command remove ${name}}`,

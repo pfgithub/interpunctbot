@@ -2,7 +2,7 @@
 // announcement once they're given. Shared by rank, reaction ranking and the ticket button.
 
 import {
-	escapeLikeOldRouter,
+	escapeNoPings,
 	roleDisplay,
 	Text,
 	type Ctx,
@@ -102,7 +102,7 @@ export function rankedMessage(
 			explicit.flatMap((id) => roles.has.filter((r) => r.id === id)),
 		).map((r) => roleDisplay(ctx.guilds, guildId, r.id));
 		return new Text(
-			`<@${giverId}>, No roles were given. ${escapeLikeOldRouter(displayName(member))} already has ${humanList(had, "and")}`,
+			`<@${giverId}>, No roles were given. ${escapeNoPings(displayName(member))} already has ${humanList(had, "and")}`,
 			pings,
 		);
 	}

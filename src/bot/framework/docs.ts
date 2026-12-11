@@ -7,7 +7,11 @@ import type { ArgError } from "./args";
 import type { Ctx, DocsLookup } from "./context";
 import { raw } from "./message";
 import { fail, type Response } from "./response";
-import type { HelpData, RunnerPermission } from "../../docs/registry";
+import {
+	docsURL,
+	type HelpData,
+	type RunnerPermission,
+} from "../../docs/registry";
 
 /** The command's help page; undefined if it has none. */
 export function docsPath(cmd: Command): string | undefined {
@@ -97,6 +101,20 @@ export async function docsUsage(ctx: Ctx, path: string): Promise<Response> {
 	return fail(raw("Usage: " + render("usage") + " (" + link + ")"));
 }
 
+/** A docs page's full URL on interpunct.info. */
+export { docsURL };
+
+/**
+ * Docs markup (DG) as the surface shows it: commands in the slash form on slash and
+ * components, else as text commands with the server's prefix.
+ */
+export async function renderDocs(ctx: Ctx, dg: string): Promise<string> {
+	return ctx.docs.toDiscord(dg, {
+		slash: ctx.surface !== "text",
+		prefix: ctx.guild ? await ctx.guild.settings.getPrefix() : "",
+	});
+}
+
 async function pageFor(ctx: Ctx, path: string) {
 	const page = ctx.docs.page(path);
 	if (!page) throw new Error("no docs page " + path);
@@ -107,6 +125,6 @@ async function pageFor(ctx: Ctx, path: string) {
 				slash: ctx.surface !== "text",
 				prefix,
 			}),
-		link: "<https://interpunct.info" + path.replace(/ /g, "-") + ">",
+		link: "<" + docsURL(path) + ">",
 	};
 }

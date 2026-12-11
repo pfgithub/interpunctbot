@@ -1,7 +1,12 @@
-// Autoban: ban members who join with certain words in their name. The commands are here;
-// the ban on join is src/events/autoban.ts, which src/bot/main.ts runs on every member join.
+// Autoban: ban members who join with certain words in their name: the commands, and the
+// ban on join (a member-add hook, which runs before welcome's: see features/index.ts).
 
 import type { Feature } from "../../framework";
 import { commands } from "./commands";
+import { autobanOnJoin } from "./join";
 
-export const autoban: Feature = { name: "autoban", commands };
+export const autoban: Feature = {
+	name: "autoban",
+	commands,
+	events: { memberAdd: autobanOnJoin },
+};

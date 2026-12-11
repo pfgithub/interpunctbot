@@ -6,6 +6,7 @@ import {
 	button,
 	fail,
 	message,
+	messageUrl,
 	modal,
 	openModal,
 	raw,
@@ -20,10 +21,6 @@ import {
 export const MODAL_TEXT_MAX = 4000;
 /** Discord's limit for a message's content. */
 export const MESSAGE_CONTENT_MAX = 2000;
-
-export function messageUrl(ctx: Ctx, m: FetchedMessage): string {
-	return `https://discord.com/channels/${ctx.guild?.id ?? "@me"}/${m.channelId}/${m.id}`;
-}
 
 /**
  * The user's permissions in `m`'s channel; none if it isn't a channel of this server

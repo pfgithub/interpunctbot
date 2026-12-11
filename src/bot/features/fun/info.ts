@@ -12,7 +12,7 @@ import {
 	roleDisplay,
 	type Ctx,
 } from "../../framework";
-import { createdAt } from "./snowflake";
+import { snowflakeTime } from "../../../lib/snowflake";
 
 /** `<t:…:R> <t:…>`: a time as Discord shows it to each reader, relative and absolute. */
 const when = (ms: number) => {
@@ -102,7 +102,7 @@ Joined this server 3 years ago November 14, 2023 10:13 PM`,
 		const member = await ctx.discord.member(ctx.guild!.id, user.id); // requires.guild
 		return reply(
 			raw(
-				`Info about <@${user.id}>\nJoined discord ${when(createdAt(user.id))}` +
+				`Info about <@${user.id}>\nJoined discord ${when(snowflakeTime(user.id))}` +
 					// someone who isn't in the server has no join date
 					(member
 						? `\nJoined this server ${when(member.joinedAt)}`
@@ -159,7 +159,7 @@ const stats = command({
 						.join(", ")
 				: "";
 		const asked = ctx.textMessage
-			? createdAt(ctx.textMessage.id)
+			? snowflakeTime(ctx.textMessage.id)
 			: ctx.now();
 		const text = `**Statistics**:
 > **Servers**: ${servers.toLocaleString()} total, ${ctx.guilds.size} on this shard${shard === undefined ? "" : ` (id ${shard})`}. Serving about ${users.toLocaleString()} users.
@@ -173,7 +173,9 @@ const stats = command({
 					text: raw(
 						text +
 							"\n> **Took**: " +
-							durationFormat(createdAt(sent.messageId) - asked) +
+							durationFormat(
+								snowflakeTime(sent.messageId) - asked,
+							) +
 							" to send this message.",
 					),
 				}),

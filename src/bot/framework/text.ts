@@ -44,6 +44,23 @@ export type TextMessage = {
 };
 
 /**
+ * How much of `content` the prefix (matched ignoring case) takes: usually its length, but
+ * a letter whose lower case has another length (İ is "i" and a combining dot) makes them
+ * differ. The shortest start of `content` that lower-cases to the prefix's lower case.
+ */
+function prefixLength(content: string, prefix: string): number {
+	const want = prefix.toLowerCase();
+	if (content.slice(0, prefix.length).toLowerCase() === want)
+		return prefix.length;
+	for (let i = 1; i <= content.length; i++) {
+		const got = content.slice(0, i).toLowerCase();
+		if (got === want) return i;
+		if (got.length > want.length) break;
+	}
+	return prefix.length;
+}
+
+/**
  * The command text of a message, if it starts with a prefix: the bot's mention (`<@id>` or
  * `<@!id>`), then in DMs `ip!` or nothing at all, in guilds the guild's prefix. The
  * comparison ignores case.
@@ -66,7 +83,7 @@ export function parsePrefix(
 	const prefix = prefixes.find((p) => lc.startsWith(p.toLowerCase()));
 	if (prefix === undefined) return undefined;
 	return {
-		commandText: content.slice(prefix.length).trim(),
+		commandText: content.slice(prefixLength(content, prefix)).trim(),
 		kind: dm
 			? "dm"
 			: prefix.startsWith("<@")

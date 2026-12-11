@@ -18,9 +18,9 @@ Timed events: autodeletes, and framework features' timed events (reminders, tick
 - Otherwise a row in `timed_events_at2`, which survives restarts. Queueing is one INSERT.
 
 One scheduler (initializeTimedEvents({scheduler: true}), in the first bot process) owns the
-whole table: the events only make REST calls, which work from any process. It sleeps until the next
-known due time (at most POLL_MS, so rows other processes insert are seen in time), then claims
-everything due in batches with one statement per batch
+whole table: the events only make REST calls, which work from any process. It sleeps until
+the next known due time (at most POLL_MS, so rows other processes insert are seen in time),
+then claims everything due in batches with one statement per batch
     UPDATE … SET completed = true, status = 'LOAD' WHERE id IN (SELECT id … due LIMIT n) RETURNING *
 and runs each batch with bounded concurrency before claiming the next. Claim-then-run is
 at-most-once: an event claimed by a process that dies before running it is not retried

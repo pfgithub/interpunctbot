@@ -52,6 +52,22 @@ const REFUSAL_PAGES = {
 	},
 } as const;
 
+/**
+ * Whether the runner and the bot (or only those in `who`, checked in that order) may give
+ * the role: undefined if they may, else the answer to the first refusal (manageRoleError).
+ */
+export async function cantGiveRole(
+	ctx: Ctx,
+	roleId: string,
+	who: readonly ("runner" | "bot")[] = ["runner", "bot"],
+): Promise<Response | undefined> {
+	for (const w of who) {
+		const can = canManageRole(ctx, roleId, w);
+		if (can !== true) return await manageRoleError(ctx, w, can);
+	}
+	return undefined;
+}
+
 /** The answer to a refusal: the error page's summary, with a link. */
 export function manageRoleError(
 	ctx: Ctx,

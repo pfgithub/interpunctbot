@@ -83,6 +83,29 @@ describe("member join/leave", () => {
 		expect(bans(start2)).toEqual([]);
 	});
 
+	it("autoban and a welcome message: the ban comes first, then the welcome is still sent", async () => {
+		const s = setup();
+		t.discord.deliverGuild(s.guild);
+		await cmd(s, "ip!autoban add\nfree nitro");
+		await cmd(s, `ip!messages set welcome <#${s.welcome.id}> hi {Name}`);
+		const start = t.discord.mark();
+		s.guild.addMember(t.discord.makeUser("free nitro"));
+		await t.discord.waitForBotMessage(s.welcome, { after: start });
+		expect(
+			t.discord
+				.callsSince(
+					start,
+					(c) =>
+						c.route === "PUT /guilds/:guild_id/bans/:user_id" ||
+						c.route === "POST /channels/:channel_id/messages",
+				)
+				.map((c) => c.route),
+		).toEqual([
+			"PUT /guilds/:guild_id/bans/:user_id",
+			"POST /channels/:channel_id/messages",
+		]);
+	});
+
 	it("old configs: welcome and goodbye in the system channel, with the user's name", async () => {
 		const s = setup({ id: LEGACY });
 		s.guild.systemChannelId = s.welcome.id;

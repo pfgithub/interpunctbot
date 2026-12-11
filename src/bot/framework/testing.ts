@@ -218,6 +218,9 @@ export function testCtx(
 			async removeRole(inGuild, userId, roleId, reason) {
 				calls.push(["removeRole", inGuild, userId, roleId, reason]);
 			},
+			async ban(inGuild, userId, reason) {
+				calls.push(["ban", inGuild, userId, reason]);
+			},
 			async roleMemberCounts() {
 				return new Map(Object.entries(opts.roleMemberCounts ?? {}));
 			},

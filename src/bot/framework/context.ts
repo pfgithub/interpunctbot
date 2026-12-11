@@ -34,6 +34,7 @@ export type GuildLookup = Pick<
 	| "guildPermissions"
 	| "permissionsFor"
 	| "botPermissionsFor"
+	| "botOutranks"
 	| "systemChannel"
 	| "hasEmoji"
 	| "shardOf"
@@ -218,6 +219,8 @@ export interface DiscordFacade {
 	): Promise<void>;
 	/** how many members have each role (roles nobody has may be missing) */
 	roleMemberCounts(guildId: string): Promise<ReadonlyMap<string, number>>;
+	/** Bans a member (`reason` goes to the server's audit log). */
+	ban(guildId: string, userId: string, reason: string): Promise<void>;
 }
 
 /** What a collector calls with each reaction or message; an error it throws is reported. */

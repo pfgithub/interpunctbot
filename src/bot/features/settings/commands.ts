@@ -5,7 +5,7 @@
 import {
 	arg,
 	command,
-	escapeLikeOldRouter,
+	escapeNoPings,
 	fail,
 	raw,
 	reply,
@@ -69,13 +69,13 @@ const prefix = command({
 			const current = await guild.settings.getPrefix();
 			return fail(
 				raw(
-					`The current prefix for this server is ${escapeLikeOldRouter(current)}. To change it, use \`${escapeLikeOldRouter(current)}set prefix new_prefix\``,
+					`The current prefix for this server is ${escapeNoPings(current)}. To change it, use \`${escapeNoPings(current)}set prefix new_prefix\``,
 				),
 			);
 		}
 		await setPrefix(guild.id, newPrefix);
 		return success(
-			`Prefix changed to ${escapeLikeOldRouter(newPrefix)}.\n> Try it out with \`${escapeLikeOldRouter(beforeCommand(newPrefix))}test\`.`,
+			`Prefix changed to ${escapeNoPings(newPrefix)}.\n> Try it out with \`${escapeNoPings(beforeCommand(newPrefix))}test\`.`,
 		);
 	},
 });
@@ -112,7 +112,7 @@ const fun = command({
 		];
 		const p = await guildOf(ctx).settings.getPrefix();
 		return success(
-			`Fun enabled.\n> Try it out with \`${escapeLikeOldRouter(beforeCommand(p))}${game}\``,
+			`Fun enabled.\n> Try it out with \`${escapeNoPings(beforeCommand(p))}${game}\``,
 		);
 	},
 });

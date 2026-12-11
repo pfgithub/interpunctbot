@@ -1,11 +1,11 @@
 // `ip!autoban add|list|clear` (text only): the words that get a member banned when they
-// join with one in their name. The ban itself is src/events/autoban.ts.
+// join with one in their name. The ban itself is join.ts.
 
 import {
 	arg,
 	command,
 	docsError,
-	escapeLikeOldRouter,
+	escapeNoPings,
 	raw,
 	reply,
 	type Ctx,
@@ -62,7 +62,7 @@ const add = command({
 							(w) =>
 								(added.includes(w) ? "(new) " : "") +
 								"- " +
-								escapeLikeOldRouter(w),
+								escapeNoPings(w),
 						)
 						.join("\n"),
 			),
@@ -94,9 +94,7 @@ const list = command({
 			raw(
 				HEADER +
 					(words.length
-						? words
-								.map((w) => "- " + escapeLikeOldRouter(w))
-								.join("\n")
+						? words.map((w) => "- " + escapeNoPings(w)).join("\n")
 						: "*Autoban is not enabled on this server*"),
 			),
 		);

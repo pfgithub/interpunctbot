@@ -8,7 +8,7 @@ import type { Event } from "../../../Database";
 import { mentionsIn, withUsers } from "../../../lib/mentions";
 import { countEvent } from "../../../usage";
 import {
-	escapeLikeOldRouter,
+	escapeNoPings,
 	textWithMentions,
 	type BackgroundCtx,
 } from "../../framework";
@@ -49,7 +49,7 @@ async function post(
 		text: textWithMentions(
 			replaceAll(event.message, [
 				["{Mention}", `<@${userId}>`],
-				["{Name}", escapeLikeOldRouter(name)],
+				["{Name}", escapeNoPings(name)],
 			]),
 			// what the setter could ping, decided when it was set (older configs: the
 			// text had its mentions stripped at set time unless the setter had Mention

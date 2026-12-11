@@ -34,8 +34,8 @@ export type CommandDocs =
 	  }
 	/**
 	 * No help page, only the slash description: for a slash-only command whose help is
-	 * another page (its text form's). Needs `text: false` and
-	 * `errorStyle: "fancy"` (the "router" style's argument errors link the page).
+	 * another page (its text form's). Needs `text: false` and `errorStyle: "cross"` (the
+	 * "emoji" style's argument errors link the page).
 	 */
 	| { page: false; description: string };
 
@@ -103,10 +103,10 @@ export function command<A extends Args>(def: CommandDef<A>): Command {
 	if (!NAME.test(def.name)) throw new Error("bad command name: " + def.name);
 	if (
 		"page" in def.docs &&
-		(def.text !== false || def.errorStyle !== "fancy")
+		(def.text !== false || def.errorStyle !== "cross")
 	)
 		throw new Error(
-			`${def.name}: a command without a help page needs text: false and errorStyle: "fancy"`,
+			`${def.name}: a command without a help page needs text: false and errorStyle: "cross"`,
 		);
 	const requires = def.requires ?? {};
 	const textRequires = (def.text && def.text.requires) || requires;
@@ -151,7 +151,7 @@ export function command<A extends Args>(def: CommandDef<A>): Command {
 		args: def.args,
 		requires,
 		textRequires,
-		errorStyle: def.errorStyle ?? "router",
+		errorStyle: def.errorStyle ?? "emoji",
 		textNames:
 			def.text === false ? [] : [def.name, ...(def.text?.aliases ?? [])],
 		textIgnoresRest: (def.text && def.text.ignoreRest) ?? false,
