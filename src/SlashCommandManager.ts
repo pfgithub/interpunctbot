@@ -475,7 +475,7 @@ export function slashPlainText(dg: string): string {
 
 // the framework's slash commands, then the message context menu, in this order
 const global_slash_commands: { [key: string]: NamelessAPIApplicationCommand } =
-	Object.fromEntries([
+	Object.fromEntries<NamelessAPIApplicationCommand>([
 		...framework.slashCommands(slashPlainText),
 		...framework.messageCommands(),
 	]);
@@ -537,17 +537,18 @@ async function removeCommand(command_id: string): Promise<void> {
 function normalizeSCO(
 	inv: d.APIApplicationCommandOption[],
 ): d.APIApplicationCommandOption[] {
-	return JSON.parse(JSON.stringify(inv), (key, value) => {
+	return JSON.parse(JSON.stringify(inv), (key, value: unknown) => {
 		if (typeof value === "object" && value != null) {
-			for (const [k, v] of Object.entries(value)) {
-				if (Array.isArray(v) && v.length === 0) delete value[k];
-				if (v === false) delete value[k];
-				if (v == null) delete value[k];
-				if (typeof v === "string") value[k] = v.trim();
+			const fields = value as Record<string, unknown>;
+			for (const [k, v] of Object.entries(fields)) {
+				if (Array.isArray(v) && v.length === 0) delete fields[k];
+				if (v === false) delete fields[k];
+				if (v == null) delete fields[k];
+				if (typeof v === "string") fields[k] = v.trim();
 			}
 		}
 		return value;
-	});
+	}) as d.APIApplicationCommandOption[];
 }
 
 function compareOptions(

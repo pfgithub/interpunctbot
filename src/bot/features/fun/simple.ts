@@ -463,7 +463,7 @@ async function inspirobotImage(url: string): Promise<Uint8Array> {
 		throw new Error("inspirobot image: too large");
 	const chunks: Uint8Array[] = [];
 	let size = 0;
-	for await (const chunk of image.body ?? []) {
+	for await (const chunk of (image.body ?? []) as AsyncIterable<Uint8Array>) {
 		size += chunk.byteLength;
 		// leaving the loop cancels the download
 		if (size > INSPIROBOT_MAX_BYTES)

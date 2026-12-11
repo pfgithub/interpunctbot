@@ -137,7 +137,7 @@ export function tryParse<T>(json: string | undefined, defaultValue: T): T {
 	// knex's SQLite driver returns json columns as strings, its Postgres driver already decoded
 	if (typeof json !== "string") return json;
 	try {
-		return JSON.parse(json);
+		return JSON.parse(json) as T;
 	} catch (e) {
 		// don't log the value: it's server configuration
 		log.error("JSON parse failed", { chars: json.length });

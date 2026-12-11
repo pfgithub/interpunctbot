@@ -585,7 +585,7 @@ export async function generateSite(outDir: string): Promise<void> {
 				path.join(generatedDir, "examples.json"),
 				"utf-8",
 			),
-		);
+		) as RecordedExample[];
 	} catch (e) {
 		if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
 	}

@@ -61,7 +61,7 @@ describe("element routes", () => {
 		const h = await setup();
 		const id = await h.elements.insert("LCOUNT", { count: 4 }, 0);
 		await h.handle(press(`#3#OLD|${id.toString(36)}|LCOUNT|0|add,1`));
-		const r = h.sent.at(-1) as { respond: any }; // eslint-disable-line @typescript-eslint/no-explicit-any -- the JSON sent
+		const r = h.sent.at(-1) as { respond: any };
 		expect(r.respond.type).toBe(7);
 		const b = r.respond.data.components[0].components[0];
 		expect(b.label).toBe("5");
@@ -69,7 +69,7 @@ describe("element routes", () => {
 		expect(b.custom_id).toBe(`#0#E|LCOUNT|${id.toString(36)}|1|add,1`);
 		// the old button is an older stage now: it redraws the current state
 		await h.handle(press(`#3#OLD|${id.toString(36)}|LCOUNT|0|add,1`));
-		const again = h.sent.at(-1) as { respond: any }; // eslint-disable-line @typescript-eslint/no-explicit-any -- the JSON sent
+		const again = h.sent.at(-1) as { respond: any };
 		expect(again.respond.type).toBe(7);
 		expect(again.respond.data.components[0].components[0]).toMatchObject({
 			label: "5",

@@ -87,15 +87,21 @@ export default tseslint.config(
 			"@typescript-eslint/require-await": "off",
 			// .match and .exec read the same here; no bug either way
 			"@typescript-eslint/prefer-regexp-exec": "off",
-
-			"@typescript-eslint/no-unsafe-assignment": "off", // too much to fix
-			"@typescript-eslint/no-explicit-any": "off",
-			"@typescript-eslint/no-unsafe-member-access": "off", // required for 'any' usage
-			"@typescript-eslint/no-unsafe-call": "off", // required for 'any' usage
-			"@typescript-eslint/no-unsafe-return": "off", // required for 'any' usage
-			"@typescript-eslint/no-unsafe-argument": "off", // new since v4; required for 'any' usage
 		},
-		linterOptions: { reportUnusedDisableDirectives: "off" },
+		linterOptions: { reportUnusedDisableDirectives: "error" },
+	},
+	{
+		// the fake Discord's REST bodies, the payloads tests read back and the demo's flow
+		// steps are loosely typed JSON (`any`); typing them is a task of its own
+		files: ["tests/**", "demo/**"],
+		rules: {
+			"@typescript-eslint/no-explicit-any": "off",
+			"@typescript-eslint/no-unsafe-assignment": "off",
+			"@typescript-eslint/no-unsafe-member-access": "off",
+			"@typescript-eslint/no-unsafe-call": "off",
+			"@typescript-eslint/no-unsafe-return": "off",
+			"@typescript-eslint/no-unsafe-argument": "off",
+		},
 	},
 	{
 		// expected Discord output contains zero-width spaces (in snapshots and regexes)

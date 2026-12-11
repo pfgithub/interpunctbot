@@ -2,10 +2,11 @@ import { newBoard, Player, newGame, MoveSet } from "./gamelib";
 import * as gl from "./gamelib";
 import * as fs from "fs";
 import { appPath } from "../../../../paths";
+import { ownGet } from "../../../../safekeys";
 
 const emojis = JSON.parse(
 	fs.readFileSync(appPath("config/emojis/papersoccer.json"), "utf-8"),
-);
+) as Record<string, string>;
 
 //
 
@@ -151,7 +152,7 @@ function displayBoard(
 				ballPositions.indexOf(tile.ball),
 			];
 
-			const match = emojis["papersoccer-" + JSON.stringify(mode)];
+			const match = ownGet(emojis, "papersoccer-" + JSON.stringify(mode));
 			if (!match)
 				throw new Error("Bad tile match " + JSON.stringify(mode));
 			return match;
@@ -174,7 +175,10 @@ function displayBoard(
 
 function initBoard(): Board {
 	const res: Board = {
-		points: new Array(10 * 13).fill(undefined),
+		// every point is set below
+		points: new Array<Point | undefined>(10 * 13).fill(
+			undefined,
+		) as Point[],
 		connections: [],
 	};
 	const getOrMakeConnection = (

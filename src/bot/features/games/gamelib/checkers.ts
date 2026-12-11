@@ -140,10 +140,10 @@ type MoveType = {
 function getMovablePieces(
 	state: Checkers,
 ): { position: [number, number]; number: number }[] {
-	const jumpMoves: ([number, number] | undefined)[] = new Array(12).fill(
+	const jumpMoves = new Array<[number, number] | undefined>(12).fill(
 		undefined,
 	);
-	const normalMoves: ([number, number] | undefined)[] = new Array(12).fill(
+	const normalMoves = new Array<[number, number] | undefined>(12).fill(
 		undefined,
 	);
 

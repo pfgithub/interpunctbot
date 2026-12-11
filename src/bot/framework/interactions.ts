@@ -439,7 +439,7 @@ async function run(
 		const args: { [name: string]: unknown } = {};
 		for (const [name, a] of Object.entries(cmd.args)) {
 			const value = target.options.find((o) => o.name === name);
-			const parsed = a.fromSlash(
+			const parsed: unknown = a.fromSlash(
 				value && "value" in value ? value : undefined,
 				resolved,
 				scope,

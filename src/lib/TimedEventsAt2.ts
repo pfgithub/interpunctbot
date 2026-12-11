@@ -91,7 +91,11 @@ function queueMemoryEvent(event: TimedEvent, from_now_ms: number): void {
 		});
 	}, from_now_ms);
 	let timers = memory_events.get(event.search);
-	if (!timers) memory_events.set(event.search, (timers = new Map()));
+	if (!timers)
+		memory_events.set(
+			event.search,
+			(timers = new Map<NodeJS.Timeout, TimedEvent>()),
+		);
 	timers.set(timer, event);
 }
 
