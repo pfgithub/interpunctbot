@@ -25,6 +25,7 @@ describe("displayName", () => {
 					user: { id: "5", username: "u", globalName: "G" },
 					nick: undefined,
 					joinedAt: 0,
+					roles: [],
 				},
 			},
 			users: { "6": { id: "6", username: "six", globalName: undefined } },
