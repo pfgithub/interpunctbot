@@ -180,7 +180,9 @@ The design choices, for reference:
     - unknown-command replies (are people typing prefix commands that don't exist?)
 - These counters don't need Prometheus: a daily aggregate table (`usage_daily(day, metric, key, count, guilds)`), shipped with the Phase 3 release so data accumulates from the start. Decide after ~4–8 weeks of data. **Done (Phase 3):** `usage_daily` (migration 20261210140000, `src/usage.ts`), 400-day retention; queries in `plans/usage-queries.md`.
 
-### Monitoring: product and growth charts (not started)
+### Monitoring: product and growth charts (done)
+
+**Status (2026-12-11, report `plans/progress/cleanup-M1.md`):** done as a second dashboard, "inter·punct usage", with deploy annotations on both. Long-term data went the _alternative_ way below, without a Postgres datasource: the first bot process exports the database aggregates as gauges (`src/stats.ts`, also written to `stats_daily`), recording rules aggregate them (`nix/monitoring/recording.yml`), and a second Prometheus keeps only those `interpunct:*` series for two years. Raising the main instance's retention would have kept all ~10k series at 30 s (several GB a year), and a Postgres datasource stops working when Phase 7 moves to SQLite. Interaction and REST latency, guild counts and the identify budget are measured in the edge, so the command frameworks didn't change. Left: games started/finished per type, abandoned games and median length need a hook in the game code (the button-game port); "what people type that doesn't exist" isn't recorded (content), only how often.
 
 The Phase 4 dashboard shows whether the bot is healthy. It doesn't yet show how the bot is used or growing. Add the following as new dashboard rows (or a second dashboard, "inter·punct usage").
 

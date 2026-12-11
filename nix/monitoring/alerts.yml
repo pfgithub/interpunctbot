@@ -220,3 +220,45 @@ groups:
                 summary:
                     "Metrics target {{ $labels.job }} ({{ $labels.instance }})
                     is down"
+
+    - name: operations
+      rules:
+          - alert: GatewaySessionBudgetLow
+            # identifies left today (GET /gateway/bot, read by the edge). A restart loop uses
+            # them up, and then no shard can connect until the budget resets (up to a day)
+            expr: min(interpunct_edge_session_start_remaining) /
+                max(interpunct_edge_session_start_total) < 0.25
+            labels: { severity: warning }
+            annotations:
+                summary: "Only {{ $value | humanizePercentage }} of the gateway
+                    identify budget is left (restart loop?)"
+
+          - alert: GatewaySessionBudgetExhausted
+            expr: min(interpunct_edge_session_start_remaining) /
+                max(interpunct_edge_session_start_total) < 0.05
+            labels: { severity: critical }
+            annotations:
+                summary:
+                    "{{ $value | humanizePercentage }} of the gateway identify
+                    budget is left: the bot can't reconnect until it resets"
+
+          - alert: BackupStale
+            # the nightly restic backup (nix/monitoring.nix writes the timestamp after a
+            # successful run; 0 until the first one)
+            expr: time() - interpunct_backup_last_success_timestamp_seconds > 26 * 3600
+            for: 10m
+            labels: { severity: warning }
+            annotations:
+                summary: "No successful database backup for {{ $value |
+                    humanizeDuration }}"
+
+          - alert: HeartbeatStale
+            # the uptime ping runs every minute; this catches it being broken or unconfigured
+            # (the external monitor catches the bot being down)
+            expr: time() - interpunct_heartbeat_last_success_timestamp_seconds > 3600
+            for: 10m
+            labels: { severity: warning }
+            annotations:
+                summary:
+                    "No uptime heartbeat sent for {{ $value | humanizeDuration
+                    }}"

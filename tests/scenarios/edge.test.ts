@@ -290,6 +290,17 @@ describe("edge", () => {
 		expect(
 			value(after, `interpunct_proxy_refused_total{reason="gateway"}`),
 		).toBe(0);
+		// by route template; a route off the allowlist has none (its path isn't a label)
+		expect(
+			delta(
+				`interpunct_edge_refused_requests_total{reason="route",method="_unmatched",route="_unmatched"}`,
+			),
+		).toBe(1);
+		expect(
+			delta(
+				`interpunct_edge_refused_requests_total{reason="mention",method="POST",route="/channels/:channel/messages"}`,
+			),
+		).toBe(1);
 		expect(value(after, `interpunct_edge_shard_ready{shard="0"}`)).toBe(1);
 		expect(value(after, `interpunct_edge_bot_connections`)).toBe(1);
 		expect(
@@ -311,5 +322,89 @@ describe("edge", () => {
 				/refused allowed_mentions.parse roles/,
 			),
 		);
+	});
+
+	it("measures interactions, guilds, REST latency and the identify budget", async () => {
+		const { guild, channel, member } = setup();
+		const before = await scrape();
+
+		// an interaction answered in time, and one answered after Discord's 3 s limit
+		const ix = t.discord.slashCommand(channel, member, "test");
+		await t.discord.waitForInteractionResponse(ix, { timeout: 8_000 });
+		t.discord.interactionDeadlineMs = 0;
+		try {
+			t.discord.slashCommand(channel, member, "test");
+			await vi.waitFor(
+				() =>
+					expect(
+						t.discord.interactionErrors.map((e) => e.code),
+					).toContain(10062),
+				{ timeout: 8_000 },
+			);
+		} finally {
+			t.discord.interactionDeadlineMs = 3000;
+		}
+		t.discord.interactionErrors.splice(0);
+
+		// a join, a member joining, an outage, a removal
+		const other = t.discord.createGuild();
+		other.addChannel("general");
+		t.discord.deliverGuild(other);
+		other.addMember(t.discord.makeUser("bob"));
+		t.discord.guildOutage(guild);
+		t.discord.botRemovedFromGuild(other);
+		await new Promise((r) => setTimeout(r, 300));
+		const after = await scrape();
+		const delta = (s: string) => value(after, s) - value(before, s);
+
+		expect(
+			delta(
+				`interpunct_edge_interactions_total{type="slash",result="ok"}`,
+			),
+		).toBe(1);
+		expect(
+			delta(
+				`interpunct_edge_interactions_total{type="slash",result="unknown_interaction"}`,
+			),
+		).toBe(1);
+		// labelled by the callback's response type (this command replies at once)
+		expect(after).toMatch(
+			/^interpunct_edge_interaction_response_seconds_bucket\{type="slash",response="message",le="3"\} [1-9]/m,
+		);
+
+		expect(
+			delta(`interpunct_edge_guild_events_total{event="joined"}`),
+		).toBe(1);
+		expect(
+			delta(`interpunct_edge_guild_events_total{event="unavailable"}`),
+		).toBe(1);
+		expect(
+			delta(`interpunct_edge_guild_events_total{event="removed"}`),
+		).toBe(1);
+		// `guild` is still installed (unavailable), `other` is gone
+		expect(delta(`interpunct_edge_guilds{shard="0"}`)).toBe(0);
+		expect(
+			value(after, `interpunct_edge_guilds_unavailable{shard="0"}`),
+		).toBeGreaterThanOrEqual(1);
+		expect(value(after, "interpunct_edge_guild_members")).toBeGreaterThan(
+			0,
+		);
+
+		expect(after).toMatch(
+			/^interpunct_edge_rest_duration_seconds_count\{method="POST",route="\/interactions\/:interaction\/:token\/callback"\} [1-9]/m,
+		);
+		// the fake's GET /gateway/bot: 1000 identifies a day, none used
+		expect(value(after, "interpunct_edge_session_start_remaining")).toBe(
+			1000,
+		);
+		expect(value(after, "interpunct_edge_session_start_total")).toBe(1000);
+		expect(
+			value(
+				after,
+				"interpunct_edge_session_start_reset_timestamp_seconds",
+			),
+		).toBeGreaterThan(1.7e9);
+
+		expect(after).not.toMatch(/(?<![\d.])\d{17,20}(?![\d.])/);
 	});
 });

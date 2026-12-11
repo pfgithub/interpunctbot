@@ -432,9 +432,9 @@ describe("buttons & panels", () => {
 				`ip!grantrolebtn Cool <@&${high.id}>`,
 			);
 			expect(t.discord.redact(call.body.content)).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> <@<user:bot>>\\'s highest role needs to be higher than the role for me to use it.
+				"<@<user:owner>>, <:error:<id>> I can\\'t give that role\\: it isn\\'t below my highest role.
 
-				More info\\: - Permissions: \`ip!help /errors/perm\` — Permission errors
+				More info\\: - Permissions: \`ip!help /errors/perm\` — Fixing missing permissions and role order
 
 				> More Info: <https://interpunct.info/errors/ourperms/manage-roles/not-high-enough>"
 			`);

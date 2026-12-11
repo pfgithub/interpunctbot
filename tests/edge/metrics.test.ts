@@ -1,0 +1,114 @@
+// Unit tests for what the edge measures from the traffic it relays: interaction latency
+// (src/edge/interactions.ts) and guild counts (src/edge/guilds.ts). The end-to-end check
+// against the fake Discord is in tests/scenarios/edge.test.ts.
+
+import { describe, expect, it } from "vitest";
+import { GuildCounter } from "../../src/edge/guilds.ts";
+import {
+	InteractionTracker,
+	interactionKind,
+} from "../../src/edge/interactions.ts";
+import { render } from "../../src/edge/metrics.ts";
+
+function value(series: string): number {
+	const line = render()
+		.split("\n")
+		.find((l) => l.startsWith(series + " "));
+	return line ? Number(line.slice(series.length + 1)) : 0;
+}
+
+describe("interaction tracker", () => {
+	it("labels interactions by type", () => {
+		expect(interactionKind({ type: 2, data: { type: 1 } })).toBe("slash");
+		expect(interactionKind({ type: 2, data: { type: 3 } })).toBe(
+			"context_menu",
+		);
+		expect(interactionKind({ type: 3 })).toBe("component");
+		expect(interactionKind({ type: 4 })).toBe("autocomplete");
+		expect(interactionKind({ type: 5 })).toBe("modal");
+		expect(interactionKind(null)).toBe("other");
+	});
+
+	it("times the response, and counts unanswered interactions after 15 minutes", () => {
+		let now = 0;
+		const tracker = new InteractionTracker(() => now);
+		const okSeries = `interpunct_edge_interactions_total{type="component",result="ok"}`;
+		const lateSeries = `interpunct_edge_interactions_total{type="modal",result="unanswered"}`;
+		const ok0 = value(okSeries);
+		const late0 = value(lateSeries);
+		const count0 = value(
+			`interpunct_edge_interaction_response_seconds_count{type="component",response="deferred_update"}`,
+		);
+
+		tracker.received({ id: "1", type: 3 });
+		tracker.received({ id: "2", type: 5 });
+		now = 1200;
+		tracker.responded("1", 6, 204, undefined);
+		// a second response, or one for an interaction never seen, isn't counted
+		tracker.responded("1", 6, 400, 40060);
+		tracker.responded("3", 4, 200, undefined);
+		expect(value(okSeries) - ok0).toBe(1);
+		expect(
+			value(
+				`interpunct_edge_interaction_response_seconds_count{type="component",response="deferred_update"}`,
+			) - count0,
+		).toBe(1);
+		expect(
+			value(
+				`interpunct_edge_interaction_response_seconds_bucket{type="component",response="deferred_update",le="1"}`,
+			),
+		).toBe(0);
+
+		now = 14 * 60_000;
+		tracker.sweep();
+		expect(value(lateSeries) - late0).toBe(0);
+		now = 16 * 60_000;
+		tracker.sweep();
+		expect(value(lateSeries) - late0).toBe(1);
+		tracker.responded("2", 4, 200, undefined); // forgotten
+		expect(value(lateSeries) - late0).toBe(1);
+	});
+});
+
+describe("guild counter", () => {
+	it("counts READY's guilds, joins, outages and removals per shard", () => {
+		const g = new GuildCounter();
+		const joined0 = value(
+			`interpunct_edge_guild_events_total{event="joined"}`,
+		);
+		const removed0 = value(
+			`interpunct_edge_guild_events_total{event="removed"}`,
+		);
+		g.dispatch(7, "READY", { guilds: [{ id: "a" }, { id: "b" }] });
+		expect(value(`interpunct_edge_guilds{shard="7"}`)).toBe(2);
+		expect(value(`interpunct_edge_guilds_unavailable{shard="7"}`)).toBe(2);
+		// the GUILD_CREATEs after READY aren't joins
+		g.dispatch(7, "GUILD_CREATE", { id: "a", member_count: 10 });
+		g.dispatch(7, "GUILD_CREATE", { id: "b", member_count: 5 });
+		expect(value(`interpunct_edge_guilds_unavailable{shard="7"}`)).toBe(0);
+		g.dispatch(7, "GUILD_CREATE", { id: "c", member_count: 1 });
+		g.dispatch(7, "GUILD_MEMBER_ADD", { guild_id: "c" });
+		expect(
+			value(`interpunct_edge_guild_events_total{event="joined"}`) -
+				joined0,
+		).toBe(1);
+		expect(value(`interpunct_edge_guilds{shard="7"}`)).toBe(3);
+		// an outage keeps the guild; back from it, it isn't a join
+		g.dispatch(7, "GUILD_DELETE", { id: "a", unavailable: true });
+		expect(value(`interpunct_edge_guilds_unavailable{shard="7"}`)).toBe(1);
+		g.dispatch(7, "GUILD_CREATE", { id: "a", member_count: 10 });
+		g.dispatch(7, "GUILD_DELETE", { id: "b" });
+		expect(
+			value(`interpunct_edge_guild_events_total{event="joined"}`) -
+				joined0,
+		).toBe(1);
+		expect(
+			value(`interpunct_edge_guild_events_total{event="removed"}`) -
+				removed0,
+		).toBe(1);
+		expect(value(`interpunct_edge_guilds{shard="7"}`)).toBe(2);
+		// the shard's bot process left
+		g.forgetShard(7);
+		expect(value(`interpunct_edge_guilds{shard="7"}`)).toBe(0);
+	});
+});

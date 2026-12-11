@@ -12,6 +12,7 @@
 import { globalKnex } from "./db";
 import Database from "./Database";
 import { log } from "./log";
+import { guildDataDeletion, retentionDeleted } from "./metrics";
 
 const GUILD_DELETE_DELAY_MS = 10 * 60 * 1000;
 /** After a failed check (Discord or the database unreachable), try again this much later. */
@@ -126,10 +127,12 @@ async function processGuildDeletion(
 			guild: guildId,
 			err: e,
 		});
+		guildDataDeletion("retry");
 		arm(deps, guildId, retryAt, RETRY_MS);
 		return;
 	}
 	if (present) {
+		guildDataDeletion("still_member");
 		await table().where({ guild_id: guildId, delete_after: retryAt }).del();
 		log.info("[guild] still a member, data deletion canceled", {
 			guild: guildId,
@@ -137,6 +140,8 @@ async function processGuildDeletion(
 		return;
 	}
 	await new Database(guildId).deleteAllData();
+	guildDataDeletion("deleted");
+	retentionDeleted("guild_data", 1);
 	await table().where({ guild_id: guildId, delete_after: retryAt }).del();
 	log.info("[guild] deleted data", { guild: guildId });
 }

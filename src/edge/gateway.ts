@@ -12,7 +12,10 @@
 //                                                              and member requests (op 8)
 // When the bot disconnects, its shards are closed (the next bot identifies afresh, like a
 // restart today). The shard count comes from GET /gateway/bot once per edge process
-// (INTERPUNCT_TOTAL_SHARDS overrides), so every bot process gets the same one.
+// (INTERPUNCT_TOTAL_SHARDS overrides), so every bot process gets the same one; the same call,
+// every 10 minutes and after shards connect, gives the identify budget for the metrics.
+// The relayed dispatches also feed the guild counts (./guilds.ts) and, for interactions,
+// the latency tracker (./interactions.ts).
 
 import net from "net";
 import { REST } from "@discordjs/rest";
@@ -23,8 +26,11 @@ import {
 	type IIdentifyThrottler,
 } from "@discordjs/ws";
 import * as metrics from "./metrics";
+import { GuildCounter } from "./guilds";
+import { InteractionTracker } from "./interactions";
 import { log as logger } from "../log";
 import {
+	GatewayDispatchEvents,
 	GatewayIntentBits,
 	GatewayOpcodes,
 	type GatewayPresenceUpdateData,
@@ -87,6 +93,21 @@ export type GatewayRelayOptions = {
 	upstream: string;
 	totalShards?: number;
 	log?: (line: string) => void;
+	/** Shared with the REST proxy, which sees the responses (interaction latency). */
+	interactions?: InteractionTracker;
+};
+
+/** How often the identify budget (session_start_limit) is read from GET /gateway/bot. */
+const SESSION_BUDGET_REFRESH_MS = 10 * 60_000;
+
+type GatewayBot = {
+	shards: number;
+	session_start_limit: {
+		total: number;
+		remaining: number;
+		reset_after: number;
+		max_concurrency: number;
+	};
 };
 
 export type GatewayRelayStats = {
@@ -104,14 +125,38 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 		refusedSends: new Map(),
 	};
 	const rest = new REST({ api: opts.upstream }).setToken(opts.token);
+	const interactions = opts.interactions ?? new InteractionTracker();
+	const guilds = new GuildCounter();
+	/** GET /gateway/bot, recording the identify budget for the metrics (and its alert). */
+	const fetchGatewayBot = async (): Promise<GatewayBot> => {
+		const info = (await rest.get("/gateway/bot")) as GatewayBot;
+		const limit = info.session_start_limit;
+		metrics.sessionStartRemaining.set({}, limit.remaining);
+		metrics.sessionStartTotal.set({}, limit.total);
+		metrics.sessionStartReset.set(
+			{},
+			Math.round((Date.now() + limit.reset_after) / 1000),
+		);
+		return info;
+	};
+	const refreshSessionBudget = () => {
+		fetchGatewayBot().catch((e) =>
+			log(
+				"edge: could not read the identify budget: " +
+					String(e && (e as Error).message),
+			),
+		);
+	};
+	setInterval(refreshSessionBudget, SESSION_BUDGET_REFRESH_MS).unref();
+	setInterval(() => interactions.sweep(), 60_000).unref();
 	let shardCount: Promise<number> | undefined;
 	const getShardCount = () =>
 		(shardCount ??= (async () => {
-			if (opts.totalShards) return opts.totalShards;
-			const info = (await rest.get("/gateway/bot")) as {
-				shards: number;
-				session_start_limit: { max_concurrency: number };
-			};
+			if (opts.totalShards) {
+				refreshSessionBudget();
+				return opts.totalShards;
+			}
+			const info = await fetchGatewayBot();
 			log(`edge: Discord recommends ${info.shards} shard(s)`);
 			return info.shards;
 		})());
@@ -193,9 +238,11 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 			closed = true;
 			stats.connections--;
 			metrics.botConnections.set({}, stats.connections);
-			for (const id of shardIds)
+			for (const id of shardIds) {
 				metrics.shardReady.set({ shard: String(id) }, 0);
-			for (const id of shardIds) owned.delete(id);
+				guilds.forgetShard(id);
+				owned.delete(id);
+			}
 			if (manager) {
 				log(
 					`edge: bot process left, closing shard(s) ${shardIds.join(",")}`,
@@ -261,14 +308,17 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 					buildIdentifyThrottler: getThrottler,
 				});
 				manager = m;
-				m.on(WebSocketShardEvents.Dispatch, ({ data, shardId }) =>
+				m.on(WebSocketShardEvents.Dispatch, ({ data, shardId }) => {
+					guilds.dispatch(shardId, data.t, data.d);
+					if (data.t === GatewayDispatchEvents.InteractionCreate)
+						interactions.received(data.d);
 					write({
 						t: "event",
 						event: "dispatch",
 						shard: shardId,
 						data,
-					}),
-				);
+					});
+				});
 				m.on(WebSocketShardEvents.Ready, ({ data, shardId }) => {
 					metrics.shardReady.set({ shard: String(shardId) }, 1);
 					metrics.shardEvents.inc({
@@ -332,6 +382,8 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 					`edge: starting shard(s) ${shardIds.join(",")} of ${count}`,
 				);
 				await m.connect();
+				// the identifies just used come off the budget
+				refreshSessionBudget();
 				write({ t: "started" });
 				return;
 			}
@@ -341,7 +393,8 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 					throw new Error("send to a shard this bot doesn't have");
 				if (typeof msg.d !== "object" || msg.d == null)
 					throw new Error("bad payload");
-				// only op is checked; d goes to Discord as the bot sent it
+				// only op (and a member request's guild_id, for the cap) is checked; d goes to
+				// Discord as the bot sent it, so it stays `unknown` until the send
 				const payload = msg.d as { op?: unknown; d?: unknown };
 				if (payload.op === GatewayOpcodes.PresenceUpdate) {
 					await manager.send(shard, {
@@ -349,7 +402,7 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 						d: payload.d as GatewayPresenceUpdateData,
 					});
 				} else if (payload.op === GatewayOpcodes.RequestGuildMembers) {
-					const d = payload.d as GatewayRequestGuildMembersData;
+					const d = payload.d;
 					const guild = String(
 						(d as { guild_id?: unknown } | null | undefined)
 							?.guild_id,
@@ -364,7 +417,7 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 					if (memberRequests.size > 10_000) memberRequests.clear();
 					await manager.send(shard, {
 						op: GatewayOpcodes.RequestGuildMembers,
-						d,
+						d: d as GatewayRequestGuildMembersData,
 					});
 				} else {
 					refuse("opcode " + Number(payload.op));
