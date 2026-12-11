@@ -37,8 +37,7 @@ const MIN = 60_000;
  * scenario tests that run through the edge).
  */
 export const ROUTES: Route[] = [
-	// startup
-	{ method: "GET", template: "/gateway/bot" },
+	// startup (the shard count and gateway come from the edge's hello, not GET /gateway/bot)
 	{ method: "GET", template: "/users/@me" },
 	{ method: "GET", template: "/oauth2/applications/@me" },
 	{ method: "GET", template: "/applications/@me" },
