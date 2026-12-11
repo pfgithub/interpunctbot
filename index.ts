@@ -43,11 +43,6 @@ import { markServerStart, perr } from "./src/lib/errors";
 import { updateActivity } from "./src/events/activity";
 import { autobanOnJoin } from "./src/events/autoban";
 import {
-	displayName,
-	goodbyeOnLeave,
-	welcomeOnJoin,
-} from "./src/events/welcome";
-import {
 	applyAutodelete,
 	cancelAutodeleteOnPin,
 } from "./src/events/autodelete";
@@ -102,14 +97,16 @@ for (const signal of ["SIGTERM", "SIGINT"] as const) {
 	});
 }
 
-/** A member joined (raw GUILD_MEMBER_ADD): name-screening autoban, then the welcome message. */
+/**
+ * A member joined (raw GUILD_MEMBER_ADD): name-screening autoban, then the features'
+ * member hooks (the welcome message).
+ */
 async function guildMemberAdd(member: d.GatewayGuildMemberAddDispatchData) {
 	const guildId = member.guild_id;
 	const userId = member.user.id;
-	const name = displayName(member);
-	const db = new Database(guildId);
-	await autobanOnJoin(member, db, guildId, userId, name);
-	await welcomeOnJoin(db, guildId, userId, name);
+	// discord.js's member.displayName: nickname, else global name, else username
+	const name = member.nick ?? member.user.global_name ?? member.user.username;
+	await autobanOnJoin(member, new Database(guildId), guildId, userId, name);
 	await framework.memberAdded(member);
 }
 
@@ -118,7 +115,6 @@ core.on(d.GatewayDispatchEvents.GuildMemberAdd, ({ data }) => {
 });
 
 core.on(d.GatewayDispatchEvents.GuildMemberRemove, ({ data }) => {
-	perr(goodbyeOnLeave(data), "member left.");
 	perr(framework.memberRemoved(data), "member left.");
 });
 

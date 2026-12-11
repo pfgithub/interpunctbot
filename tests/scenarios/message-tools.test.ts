@@ -104,7 +104,7 @@ describe("message tools & info commands", () => {
 				type: 2,
 				style: 1,
 				label: "Write",
-				custom_id: "SENDMSG",
+				custom_id: "#0#SENDMSG",
 			});
 
 			const ix = t.discord.clickButton(msg, s.owner, "SENDMSG");
@@ -192,7 +192,7 @@ describe("message tools & info commands", () => {
 			expect(out).toEqual([
 				"<@<user:owner>>,  Message-creator codes are no longer supported. Press **Write** to write your message; I'll send it in this channel.",
 			]);
-			expect(button.custom_id).toBe("SENDMSG");
+			expect(button.custom_id).toBe("#0#SENDMSG");
 			expect(t.discord.externalCalls.slice(before)).toEqual([]);
 		});
 	});
@@ -223,7 +223,9 @@ describe("message tools & info commands", () => {
 			const button = (
 				t.discord.botMessagesIn(s.general).at(-1)!.components as any[]
 			)[0].components[0];
-			expect(button.custom_id).toBe(`EDITMSG|${s.general.id}|${msg.id}`);
+			expect(button.custom_id).toBe(
+				`#0#EDITMSG|${s.general.id}|${msg.id}`,
+			);
 			expect(t.discord.externalCalls.slice(before)).toEqual([]);
 		});
 
@@ -324,12 +326,15 @@ describe("message tools & info commands", () => {
 				type: 2,
 				style: 1,
 				label: "Edit",
-				custom_id: `EDITMSG|${s.general.id}|${msg.id}`,
+				custom_id: `#0#EDITMSG|${s.general.id}|${msg.id}`,
 			});
 
 			const modal = await pressEdit(prompt, s.owner, button.custom_id);
 			expect(modal.type).toBe(9);
-			expect(modal.data.custom_id).toBe(button.custom_id);
+			// the modal's custom_id is the button's without its position (#0#)
+			expect(modal.data.custom_id).toBe(
+				`EDITMSG|${s.general.id}|${msg.id}`,
+			);
 			expect(modal.data.title).toBe("Edit message");
 			const input = modal.data.components[0].components[0];
 			expect(input).toMatchObject({
@@ -359,7 +364,11 @@ describe("message tools & info commands", () => {
 				(c) => c.route === EDIT_ROUTE && c.params.message_id === msg.id,
 			);
 			expect(edit).toHaveLength(1);
-			expect(edit[0].body.allowed_mentions).toEqual({ parse: [] });
+			expect(edit[0].body.allowed_mentions).toEqual({
+				parse: [],
+				users: [],
+				roles: [],
+			});
 			// only the text: the message keeps its embeds and buttons
 			expect(edit[0].body).not.toHaveProperty("components");
 			expect(edit[0].body).not.toHaveProperty("embeds");
@@ -370,7 +379,7 @@ describe("message tools & info commands", () => {
 		it("updatemsg without a code does the same", async () => {
 			const s = setup();
 			const { button } = await editPrompt(s, "updatemsg");
-			expect(button.custom_id).toMatch(/^EDITMSG\|/);
+			expect(button.custom_id).toMatch(/^#0#EDITMSG\|/);
 		});
 
 		it("editmsg refuses messages from other users and users without Manage Messages", async () => {
@@ -998,13 +1007,13 @@ describe("message tools & info commands", () => {
 				r.type,
 				r.data.flags,
 				t.discord.redact(r.data.content),
-				r.data.components,
+				r.data.components ?? [],
 			]).toMatchInlineSnapshot(`
 				[
 				  4,
 				  64,
 				  "There's nothing I can do with this message.",
-				  undefined,
+				  [],
 				]
 			`);
 		});

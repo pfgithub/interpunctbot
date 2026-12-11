@@ -258,8 +258,10 @@ describe("pinbottom", () => {
 				    "type": 4,
 				  },
 				  {
-				    "content": "<@<user:mod>>, <:success:<id>> Success!",
-				    "kind": "channel message",
+				    "content": "<:success:<id>> Success!",
+				    "flags": undefined,
+				    "kind": "followup",
+				    "type": undefined,
 				  },
 				]
 			`);

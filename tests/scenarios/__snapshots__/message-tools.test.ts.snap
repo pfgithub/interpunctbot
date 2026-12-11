@@ -86,12 +86,12 @@ exports[`message tools & info commands > /msgs send | edit | source > registers 
       "type": 1,
     },
     {
-      "description": "Write a message in an editor; I send it in this channel",
+      "description": "Write a message in an editor, and inter·punct sends it in this channel.",
       "name": "send",
       "type": 1,
     },
     {
-      "description": "Edit one of my messages in an editor",
+      "description": "editmsg [link to a message from inter·punct].",
       "name": "edit",
       "options": [
         {
@@ -104,7 +104,7 @@ exports[`message tools & info commands > /msgs send | edit | source > registers 
       "type": 1,
     },
     {
-      "description": "Get a message's source markdown, as a file only you see",
+      "description": "viewmsgsource [link to a message]. it will give you the source markdown of the message, as a file.",
       "name": "source",
       "options": [
         {

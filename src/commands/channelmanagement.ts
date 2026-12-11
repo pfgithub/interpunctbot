@@ -2,7 +2,5 @@
 import "./channelsDocs";
 import "./messagesDocs";
 import "./autodeleteText";
-import "./welcome";
-import "./pinbottom";
 
 export { printrule } from "./autodeleteText";

@@ -5,7 +5,6 @@ import "./fun/gamesDocs";
 import "./fun/simple";
 import "./fun/remindme";
 import "./fun/members";
-import "./fun/msgtools";
 import "./fun/randomword";
 import "./fun/minesweeper";
 import "./fun/eval";

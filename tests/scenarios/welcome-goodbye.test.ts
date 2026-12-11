@@ -546,10 +546,12 @@ describe("welcome / goodbye messages", () => {
 				    "type": 4,
 				  },
 				  {
-				    "content": "<@<user:owner>>, <:success:<id>> Goodbye message set. Here is an example of what might be sent to <#<channel:welcome>> when someone leaves:
+				    "content": "<:success:<id>> Goodbye message set. Here is an example of what might be sent to <#<channel:welcome>> when someone leaves:
 
 				someone left",
-				    "kind": "channel message",
+				    "flags": undefined,
+				    "kind": "followup",
+				    "type": undefined,
 				  },
 				]
 			`);
