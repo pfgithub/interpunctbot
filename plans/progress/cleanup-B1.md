@@ -88,7 +88,7 @@ Not done, as the review left to judgment: a post-commit hook for element effects
 
 ## Checks
 
-- `npm test`: 454 tests in 49 files pass on SQLite and on Postgres 16 (`TEST_PG_URL`, a local server), after merging `main` at `0e3c3f4`.
+- `npm test`: 512 tests pass on SQLite and on Postgres 16 (`TEST_PG_URL`, a local server), after merging `main` at `0cc06d3`.
 - `npm run lint` (now including `tests/`), `npm run knip`, `npm run format:check`: clean. The wiring commit's report file wasn't prettier-formatted; the next commit formats it.
 - Memory: `GuildState` with 3,000 guilds × 15 roles × 15 channels (a third with topics): 6.76 → 8.34 KB per guild (+23 %, budget +30 %). Measured with a script feeding GUILD_CREATE payloads to the old and new `guilds.ts` (heap after `gc()`).
 
