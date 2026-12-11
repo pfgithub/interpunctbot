@@ -8,6 +8,7 @@
 {
   lib,
   buildNpmPackage,
+  importNpmLock,
   nodejs_24,
   python3,
   interpunct,
@@ -38,7 +39,7 @@ let
     };
     nodejs = nodejs_24;
     # the bot's own dependencies (same package-lock.json), dev dependencies included
-    inherit (interpunct) npmDeps;
+    inherit (interpunct) npmDeps npmConfigHook;
     nativeBuildInputs = [ python3 ];
     dontNpmBuild = true;
 
@@ -84,8 +85,18 @@ buildNpmPackage {
   };
 
   nodejs = nodejs_24;
-  # Update after website/package-lock.json changes: set to lib.fakeHash, build, copy the hash from the error.
-  npmDepsHash = "sha256-9VMXb/juT/+PZ0v51ZV1YxUKW8D2Qppo8ZF+BwC/vWU=";
+  # Dependencies come straight from website/package-lock.json (each package fetched by its
+  # integrity hash), so a lockfile change needs no hash update here.
+  npmDeps = importNpmLock {
+    npmRoot = fs.toSource {
+      root = ../website;
+      fileset = fs.unions [
+        ../website/package.json
+        ../website/package-lock.json
+      ];
+    };
+  };
+  npmConfigHook = importNpmLock.npmConfigHook;
 
   preBuild = ''
     cp -r ${docs}/content src/content/generated

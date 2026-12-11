@@ -42,23 +42,18 @@ jobs:
             - name: Unused exports (knip, advisory)
               run: npx knip --include exports,types
               continue-on-error: true
-    npm-deps-hash:
-        # nix/package.nix pins a hash of the npm dependencies; a lockfile change without a matching
-        # hash builds fine everywhere except the Nix package, i.e. the deploy. Check it on every push.
+    nix:
+        # the package a deploy builds (nix/package.nix), and the flake's evaluation (host, checks)
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v4
               with:
                   ref: ${{ inputs.ref || github.sha }}
             - uses: cachix/install-nix-action@v31
-            - name: npmDepsHash in nix/package.nix matches package-lock.json
-              run: |
-                  want=$(nix shell nixpkgs#prefetch-npm-deps -c prefetch-npm-deps package-lock.json)
-                  have=$(sed -n 's/.*npmDepsHash = "\(.*\)";.*/\1/p' nix/package.nix)
-                  if [ "$want" != "$have" ]; then
-                      echo "::error file=nix/package.nix::npmDepsHash is $have, package-lock.json needs $want"
-                      exit 1
-                  fi
+            - name: Evaluate the flake
+              run: nix flake check --no-build
+            - name: Build the bot package
+              run: nix build .#default --no-link -L
     test-postgres:
         # production runs Postgres; the default suite runs on SQLite
         runs-on: ubuntu-latest
