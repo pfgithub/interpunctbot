@@ -117,8 +117,7 @@ describe("slash commands", () => {
 			const r = await run(s.general, s.member, "ping");
 			expect(r.kind).toBe("callback");
 			expect(r.type).toBe(4);
-			// info.result() prefixes an empty result emoji, hence the leading space
-			expect([" Pong!", " \\*misses\\*"]).toContain(r.data.content);
+			expect(["Pong!", "\\*misses\\*"]).toContain(r.data.content);
 		});
 
 		it("/help with no argument", async () => {
@@ -533,7 +532,11 @@ describe("slash commands", () => {
 				> drink water
 				> and stretch"
 			`);
-			expect(sent.body.allowed_mentions).toEqual({ parse: [] });
+			expect(sent.body.allowed_mentions).toEqual({
+				parse: [],
+				users: [],
+				roles: [],
+			});
 		});
 
 		it("reminders under 60 s are kept in memory only (nothing in timed_events_at2)", async () => {
@@ -572,13 +575,20 @@ describe("slash commands", () => {
 			);
 			const ev = dbJson(row.event);
 			expect(
-				t.discord.redact({ ...ev, message: stableTimes(ev.message) }),
+				t.discord.redact({
+					...ev,
+					data: { ...ev.data, message: stableTimes(ev.data.message) },
+				}),
 			).toMatchInlineSnapshot(`
 				{
-				  "kind": "send_pm",
-				  "message": "Reminder in <#<channel:general>> from <t:TIME>:
+				  "data": {
+				    "message": "Reminder in <#<channel:general>> from <t:TIME>:
 				> far future",
-				  "user_id": "<user:member>",
+				    "user_id": "<user:member>",
+				  },
+				  "event": "send_pm",
+				  "guild": "<guild:test guild>",
+				  "kind": "feature",
 				}
 			`);
 		});

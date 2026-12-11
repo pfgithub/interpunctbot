@@ -21,6 +21,7 @@ export type GuildLookup = Pick<
 	| "botUserId"
 	| "botRoles"
 	| "guildName"
+	| "memberCount"
 	| "role"
 	| "roles"
 	| "channel"
@@ -31,6 +32,7 @@ export type GuildLookup = Pick<
 	| "botPermissionsFor"
 	| "hasEmoji"
 	| "shardOf"
+	| "size"
 >;
 
 /** A custom emoji of a guild, as Discord has it now. */
@@ -69,6 +71,27 @@ export type FetchedChannel = {
 	type: number;
 	name: string | undefined;
 	topic: string | undefined;
+};
+
+/** A Discord user as Discord has them now (GET /users/:user). */
+export type DiscordUser = {
+	id: string;
+	username: string;
+	/** the display name they chose; undefined if they have none */
+	globalName: string | undefined;
+	/** "0" for users with a unique username (set by the runtime; fakes may leave it out) */
+	discriminator?: string;
+	/** their avatar, or the default one, on Discord's CDN (as discord.js's displayAvatarURL) */
+	avatarUrl?: string;
+};
+
+/** A guild member as Discord has them now (GET /guilds/:guild/members/:user). */
+export type GuildMember = {
+	user: DiscordUser;
+	/** their nickname in this server */
+	nick: string | undefined;
+	/** when they joined the server (ms) */
+	joinedAt: number;
 };
 
 /** The Discord calls handlers may make. Every call goes through the edge's policy. */
@@ -123,8 +146,6 @@ export interface DiscordFacade {
 		reason?: string,
 	): Promise<void>;
 	deleteChannel(channelId: string, reason?: string): Promise<void>;
-	/** A DM to the user (Discord refuses it if they don't take DMs from the server). */
-	dm(userId: string, view: View): Promise<void>;
 	/** undefined if the message doesn't exist (any more) or the bot can't read it */
 	fetchMessage(
 		channelId: string,
@@ -144,7 +165,14 @@ export interface DiscordFacade {
 		emoji: string,
 		userId: string,
 	): Promise<void>;
-	user(userId: string): Promise<FetchedUser>;
+	/** Sends a DM (opening the DM channel first). */
+	dm(userId: string, view: View): Promise<{ id: string }>;
+	/** undefined if the user isn't a member of the guild */
+	member(guildId: string, userId: string): Promise<GuildMember | undefined>;
+	/** undefined if Discord has no such user */
+	user(userId: string): Promise<DiscordUser | undefined>;
+	/** how many members have each role (roles nobody has may be missing) */
+	roleMemberCounts(guildId: string): Promise<ReadonlyMap<string, number>>;
 }
 
 /** A message as Discord has it now (GET /channels/:channel/messages/:message). */
@@ -152,16 +180,6 @@ export type FetchedMessage = {
 	id: string;
 	/** each reaction's emoji (unicode, or `name:id`) and how many reacted with it */
 	reactions: { emoji: string; count: number }[];
-};
-
-/** A user's profile (GET /users/:user). */
-export type FetchedUser = {
-	id: string;
-	username: string;
-	/** "0" for users with a unique username */
-	discriminator: string;
-	/** their avatar, or the default one, on Discord's CDN */
-	avatarUrl: string;
 };
 
 /** A file attached to a message. */

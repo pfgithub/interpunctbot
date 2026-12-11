@@ -29,7 +29,12 @@ export type TimedEvent<P> = {
 	kind: string;
 	/** The stored data as the payload; undefined if it makes no sense. */
 	parse(data: unknown): P | undefined;
-	run(ctx: BackgroundCtx, payload: P): Promise<void>;
+	/** `event.due`: when it was due (ms); later if the bot was offline then */
+	run(
+		ctx: BackgroundCtx,
+		payload: P,
+		event: { readonly due: number },
+	): Promise<void>;
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the registry holds kinds of every payload type
@@ -111,11 +116,12 @@ export async function runTimedEvent(
 	guildId: string,
 	kind: string,
 	data: unknown,
+	due: number,
 ): Promise<void> {
 	const event = events.get(kind);
 	if (!event) throw new Error("unknown timed event kind: " + kind);
 	const payload: unknown = event.parse(data);
 	if (payload === undefined)
 		throw new Error(`timed event ${kind}: data doesn't parse`);
-	await event.run(makeBackgroundCtx(runtime, guildId), payload);
+	await event.run(makeBackgroundCtx(runtime, guildId), payload, { due });
 }

@@ -25,13 +25,15 @@ export async function logNotice(
 			ctx.guilds.channel(logsId) ??
 			(await ctx.discord.fetchChannel(logsId));
 		if (channel?.type !== ChannelType.GuildText) return;
-		const author = await ctx.discord.user(ticketOwnerId).then(
-			(u) => ({
-				name: u.username + "#" + u.discriminator,
-				iconUrl: u.avatarUrl + "?size=32",
-			}),
-			() => ({ name: "id: " + ticketOwnerId }),
-		);
+		const user = await ctx.discord
+			.user(ticketOwnerId)
+			.catch(() => undefined);
+		const author = user
+			? {
+					name: user.username + "#" + (user.discriminator ?? "0"),
+					iconUrl: user.avatarUrl && user.avatarUrl + "?size=32",
+				}
+			: { name: "id: " + ticketOwnerId };
 		await ctx.discord.send(logsId, {
 			...message(raw(`<@${ticketOwnerId}>'s ticket`)),
 			embeds: [

@@ -1,59 +1,79 @@
-// replies(): several messages in order, on interactions and on text.
+// A text reply's onSent (the posted message's id, to edit it later) and replyTo (a reply
+// to a message): text commands only; on an interaction answer they're programming errors.
 
 import { describe, expect, it } from "vitest";
-import { command, fail, raw, replies, reply } from "../../../src/bot/framework";
+import { command } from "../../../src/bot/framework/command";
+import { raw } from "../../../src/bot/framework/message";
+import { reply } from "../../../src/bot/framework/response";
 import { fwHarness, slash } from "./fwharness";
 
-const warnThenSave = command({
-	name: "save",
-	docs: { usage: "save", description: "Saves.", examples: [] },
-	args: {},
-	run: () =>
-		replies(
-			reply(raw("careful"), { tone: "warning" }),
-			fail("not quite"),
-			reply(raw("saved"), { tone: "success" }),
-		),
-});
+const docs = { usage: "x", description: "X", examples: [] };
 
-describe("replies", () => {
-	it("on an interaction: the first answers, the others follow, in order", async () => {
-		const h = await fwHarness([{ name: "t", commands: [warnThenSave] }]);
-		await h.handle(slash("save"));
-		expect(
-			h.sent.map((s) =>
-				"respond" in s
-					? [
-							s.respond.type,
-							(s.respond as { data?: { content?: string } }).data
-								?.content,
-						]
-					: s,
-			),
-		).toEqual([
-			[4, "<:warning:508842207089000468> careful"],
-			[4, "<:error:508841130503438356> not quite"],
-			[4, "<:success:508840840416854026> saved"],
+describe("onSent and replyTo", () => {
+	const edited = command({
+		name: "edited",
+		docs,
+		args: {},
+		run: (ctx) =>
+			reply(raw("first"), {
+				tone: "success",
+				onSent: async (sent) => {
+					await ctx.discord.edit(sent.channelId, sent.messageId, {
+						text: raw("second"),
+					});
+				},
+			}),
+	});
+	const answer = command({
+		name: "answer",
+		docs,
+		args: {},
+		run: () => reply({ text: raw("hi"), replyTo: "50" }),
+	});
+	const feature = { name: "f", commands: [edited, answer] };
+
+	it("onSent gets the text reply's channel and message", async () => {
+		const h = await fwHarness([feature]);
+		await h.text("edited");
+		expect(h.sent).toEqual([
+			{
+				send: "20",
+				body: expect.objectContaining({
+					content: "<@30>, <:success:508840840416854026> first",
+				}),
+				files: [],
+			},
+			{
+				edit: ["20", "999"],
+				body: expect.objectContaining({ content: "second" }),
+				files: [],
+			},
 		]);
 	});
 
-	it("on text: one reply each, in order", async () => {
-		const h = await fwHarness([{ name: "t", commands: [warnThenSave] }]);
-		await h.text("save");
-		expect(
-			h.sent.flatMap((s) =>
-				"send" in s ? [(s.body as { content: string }).content] : [],
-			),
-		).toEqual([
-			"<@30>, <:warning:508842207089000468> careful",
-			"<@30>, <:error:508841130503438356> not quite",
-			"<@30>, <:success:508840840416854026> saved",
+	it("replyTo sends a message_reference", async () => {
+		const h = await fwHarness([feature]);
+		await h.text("answer");
+		expect(h.sent).toMatchObject([
+			{
+				body: {
+					content: "<@30>,  hi",
+					message_reference: {
+						message_id: "50",
+						fail_if_not_exists: true,
+					},
+				},
+			},
 		]);
 	});
 
-	it("one message is that message; none is a mistake", () => {
-		const one = reply(raw("x"));
-		expect(replies(one)).toBe(one);
-		expect(() => replies()).toThrow("no messages");
+	it("an interaction answer can't have either", async () => {
+		const h = await fwHarness([feature]);
+		await h.handle(slash("edited"));
+		await h.handle(slash("answer"));
+		expect(h.reports.map((r) => String(r[2]))).toEqual([
+			"Error: onSent: only text command replies have it",
+			"Error: replyTo: an interaction answer can't reply to a message",
+		]);
 	});
 });

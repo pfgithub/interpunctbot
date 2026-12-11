@@ -4,11 +4,6 @@ import { TimedEventExclSearch } from "./TimedEventsAt2";
 
 export type EventContent =
 	| {
-			kind: "send_pm";
-			user_id: string;
-			message: string;
-	  }
-	| {
 			kind: "delete_message";
 			channel_id: string;
 			message_id: string;
@@ -34,6 +29,8 @@ type FeatureEventRunner = (
 	guildId: string,
 	kind: string,
 	data: unknown,
+	/** when it was due (ms) */
+	due: number,
 ) => Promise<void>;
 let runFeatureEvent: FeatureEventRunner | undefined;
 
@@ -42,24 +39,19 @@ export function setFeatureEventRunner(run: FeatureEventRunner): void {
 	runFeatureEvent = run;
 }
 
+/** `due`: when the event was due (ms). */
 export async function callEventInternal(
 	event: TimedEventExclSearch,
+	due: number,
 ): Promise<void> {
 	const { content } = event;
-	if (content.kind === "send_pm") {
-		// discord.js opens (and caches) the DM channel: POST /users/@me/channels
-		const user = await client.users.fetch(content.user_id);
-		await user.send({
-			content: content.message,
-			allowedMentions: { parse: [] },
-		});
-	} else if (content.kind === "delete_message") {
+	if (content.kind === "delete_message") {
 		await client.rest.delete(
 			d.Routes.channelMessage(content.channel_id, content.message_id),
 		);
 	} else if (content.kind === "feature") {
 		if (!runFeatureEvent) throw new Error("the framework isn't loaded");
-		await runFeatureEvent(content.guild, content.event, content.data);
+		await runFeatureEvent(content.guild, content.event, content.data, due);
 	} else {
 		throw new Error("unsupported content kind: " + content.kind);
 	}

@@ -8,6 +8,7 @@ import { channels } from "./channels";
 import { customCommands } from "./customCommands";
 import { debug } from "./debug";
 import { emoji } from "./emoji";
+import { fun } from "./fun";
 import { frameworkTest } from "./fwtest";
 import { discordFeaturesTest } from "./fwtest/discord";
 import { help } from "./help";
@@ -29,6 +30,7 @@ export const features: Feature[] = [
 	autoban,
 	tickets,
 	customCommands,
+	fun,
 	// the event hooks of features not ported yet, after the tickets' as before: pinbottom
 	// (messages) and quickrank (reactions)
 	pinbottomHooks,

@@ -394,6 +394,10 @@ function ephemeral(content: string): d.APIInteractionResponse {
  * message (a layout then clears a legacy message's content and embeds).
  */
 function messageData(v: View, extraFlags?: number, edit = false) {
+	if (!isLayout(v) && v.replyTo)
+		throw new Error(
+			"replyTo: an interaction answer can't reply to a message",
+		);
 	const json = wireView(v, { edit });
 	const flags = (json.flags ?? 0) | (extraFlags ?? 0);
 	return {
@@ -438,6 +442,8 @@ async function sendResponse(
 		(surface === "modal" && "message" in i && i.message !== undefined);
 	switch (r.kind) {
 		case "reply": {
+			if (r.onSent)
+				throw new Error("onSent: only text command replies have it");
 			if (r.deleteAfter !== undefined)
 				throw new Error("deleteAfter is for text command replies");
 			// a tone puts its marker before the text, as Info.success / warn did

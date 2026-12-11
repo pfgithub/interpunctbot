@@ -16,9 +16,6 @@ export function app(): App {
 					).default(),
 				],
 			}),
-			(
-				require("./user/commands/remindme") as typeof import("./user/commands/remindme")
-			).default(),
 		],
 		guildSlashCommands: async (
 			guild_id: string,

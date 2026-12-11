@@ -52,7 +52,7 @@ Deleted: `src/commands/ticket.ts` (1,090 lines), `src/commands/ticketbutton.ts`,
 - `arg.channelByName({ types })`.
 - `ctx.docs.body` (G11's shape; G11's version won in the merge).
 - `GuildState`: `ChannelView.categoryId` (a channel's category; `parentId` stays a thread's parent).
-- Migration `20261211150000_timed_events_for_guild_text`: `timed_events_at2.for_guild` becomes varchar(32), so SQLite reads it back exactly (checked with a row on both databases, up and down; its index is kept).
+- Migration `20261211160000_timed_events_for_guild_text`: `timed_events_at2.for_guild` becomes varchar(32), so SQLite reads it back exactly (checked with a row on both databases, up and down; its index is kept).
 - Not done, by decision: routing stored timed events to the guild's process. The ticket events read Discord over REST and the database only, and the one cross-process case (🗑️ during process 0's delete) uses `isScheduled`. `plans/framework.md` §2.11 says so.
 
 ## Files outside the group's

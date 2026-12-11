@@ -26,12 +26,29 @@ import { ownGet } from "../../safekeys";
 import { slashFormOfTextCommand } from "../../slashforms";
 import { countInvocation, countResult } from "../../usage";
 import { features } from "../features";
-import type { GuildEmoji, Runtime } from "./context";
+import type { DiscordUser, GuildEmoji, Runtime } from "./context";
 import { docsPath, helpData } from "./docs";
 import { ElementStore } from "./elements";
 import { textNameClashes } from "./feature";
 import { Framework } from "./framework";
 import { wireView, wireViewFiles } from "./view";
+
+function userOf(u: d.APIUser): DiscordUser {
+	const cdn = core.rest.cdn;
+	return {
+		id: u.id,
+		username: u.username,
+		globalName: u.global_name ?? undefined,
+		discriminator: u.discriminator,
+		avatarUrl: u.avatar
+			? cdn.avatar(u.id, u.avatar)
+			: cdn.defaultAvatar(
+					u.discriminator === "0"
+						? Number((BigInt(u.id) >> 22n) % 6n)
+						: Number(u.discriminator) % 5,
+				),
+	};
+}
 
 function guildEmoji(e: d.APIEmoji): GuildEmoji {
 	return {
@@ -138,13 +155,6 @@ const runtime: Runtime = {
 		async deleteChannel(channelId, reason) {
 			await core.api.channels.delete(channelId, { reason });
 		},
-		async dm(userId, view) {
-			const dm = await core.api.users.createDM(userId);
-			await core.api.channels.createMessage(dm.id, {
-				...(wireView(view) as d.RESTPostAPIChannelMessageJSONBody),
-				files: wireViewFiles(view),
-			});
-		},
 		async fetchMessage(channelId, messageId) {
 			try {
 				const m = await core.api.channels.getMessage(
@@ -185,22 +195,34 @@ const runtime: Runtime = {
 				userId,
 			);
 		},
+		async dm(userId, view) {
+			const channel = await core.api.users.createDM(userId);
+			return await runtime.discord.send(channel.id, view);
+		},
+		async member(guildId, userId) {
+			try {
+				const m = await core.api.guilds.getMember(guildId, userId);
+				return {
+					user: userOf(m.user),
+					nick: m.nick ?? undefined,
+					joinedAt: Date.parse(m.joined_at ?? ""),
+				};
+			} catch (e) {
+				if (discordErrorCode(e) === 10007) return undefined; // Unknown Member
+				throw e;
+			}
+		},
 		async user(userId) {
-			const u = await core.api.users.get(userId);
-			const cdn = core.rest.cdn;
-			return {
-				id: u.id,
-				username: u.username,
-				discriminator: u.discriminator,
-				// as discord.js's displayAvatarURL
-				avatarUrl: u.avatar
-					? cdn.avatar(u.id, u.avatar)
-					: cdn.defaultAvatar(
-							u.discriminator === "0"
-								? Number((BigInt(u.id) >> 22n) % 6n)
-								: Number(u.discriminator) % 5,
-						),
-			};
+			try {
+				return userOf(await core.api.users.get(userId));
+			} catch (e) {
+				if (discordErrorCode(e) === 10013) return undefined; // Unknown User
+				throw e;
+			}
+		},
+		async roleMemberCounts(guildId) {
+			const counts = await core.api.guilds.getRoleMemberCounts(guildId);
+			return new Map(Object.entries(counts));
 		},
 	},
 	elements: new ElementStore(() => {
@@ -241,8 +263,8 @@ const runtime: Runtime = {
 };
 
 export const framework = new Framework(features, runtime);
-setFeatureEventRunner((guildId, kind, data) =>
-	framework.runTimedEvent(guildId, kind, data),
+setFeatureEventRunner((guildId, kind, data, due) =>
+	framework.runTimedEvent(guildId, kind, data, due),
 );
 
 // pages that aren't commands', then help pages, the website's command pages and the slash

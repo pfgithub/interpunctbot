@@ -59,7 +59,7 @@ describe("registration order", () => {
 			.filter((l) => l.includes("Sub-command does not have a command"))
 			.sort();
 		fs.rmSync(dir, { recursive: true, force: true });
-		expect(reg.commands.length).toBeGreaterThan(100);
+		expect(reg.commands.length).toBeGreaterThan(50);
 		expect(reg.slash.length).toBeGreaterThan(10);
 		expect(reg).toMatchSnapshot();
 	});

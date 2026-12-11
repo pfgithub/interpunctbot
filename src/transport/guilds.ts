@@ -4,10 +4,12 @@
 //   - which guilds each shard has and whether they're available (READY / GUILD_CREATE /
 //     GUILD_DELETE): a join is a GUILD_CREATE for a guild its shard didn't have, not the
 //     GUILD_CREATEs after READY or a guild back from an outage;
-//   - per guild: its name, the owner, the system channel, the roles (name, permissions,
-//     position, mentionable), the bot's own roles and the ids of its custom emojis; per channel: its guild, type, name,
-//     topic, parent and permission overwrites (threads take their parent's), so
-//     permissionsFor() answers what discord.js's channel.permissionsFor(member) did.
+//   - per guild: its name, the owner, the system channel, the member count (GUILD_CREATE's,
+//     then counted on joins and leaves), the roles (name, permissions, position,
+//     mentionable), the bot's own roles and the ids of its custom emojis; per channel: its
+//     guild, type, name, topic, parent and permission overwrites (threads take their
+//     parent's), so permissionsFor() answers what discord.js's channel.permissionsFor(member)
+//     did.
 // No messages, no members except the bot's own roles.
 
 import {
@@ -46,6 +48,7 @@ type Guild = {
 	name?: string;
 	ownerId?: string;
 	systemChannelId?: string | null;
+	memberCount?: number;
 	roles: Map<string, Role>;
 	/** the bot's own roles (without @everyone) */
 	myRoles: string[];
@@ -140,6 +143,7 @@ export class GuildState {
 			g.name = data.name;
 			g.ownerId = data.owner_id;
 			g.systemChannelId = data.system_channel_id;
+			g.memberCount = data.member_count;
 			for (const r of data.roles) g.roles.set(r.id, roleOf(r));
 			g.emojis = emojiIds(data.emojis);
 			const me = data.members?.find((m) => m.user?.id === this.botId);
@@ -183,6 +187,14 @@ export class GuildState {
 		);
 		core.on(E.GuildRoleDelete, ({ data }) => {
 			this.guilds.get(data.guild_id)?.roles.delete(data.role_id);
+		});
+		core.on(E.GuildMemberAdd, ({ data }) => {
+			const g = this.guilds.get(data.guild_id);
+			if (g?.memberCount !== undefined) g.memberCount++;
+		});
+		core.on(E.GuildMemberRemove, ({ data }) => {
+			const g = this.guilds.get(data.guild_id);
+			if (g?.memberCount !== undefined) g.memberCount--;
 		});
 		core.on(E.GuildMemberUpdate, ({ data }) => {
 			if (data.user.id !== this.botId) return;
@@ -269,6 +281,11 @@ export class GuildState {
 	/** The guild's name, if the guild is known. */
 	guildName(guildId: string): string | undefined {
 		return this.guilds.get(guildId)?.name;
+	}
+
+	/** How many members the guild has, as the gateway counts them; undefined if not known. */
+	memberCount(guildId: string): number | undefined {
+		return this.guilds.get(guildId)?.memberCount;
 	}
 
 	/** A role of a guild, or undefined if either isn't known. */

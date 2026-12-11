@@ -31,7 +31,6 @@ import {
 import { log } from "./log";
 import { isFirstProcess } from "./transport/edge-client";
 import { framework } from "./bot/framework/runtime";
-import { ping } from "./slash/ping";
 import { play } from "./slash/play";
 import { msgs } from "./slash/msgs";
 import { rank } from "./slash/rank";
@@ -988,7 +987,6 @@ type SlashCommandRoute =
 export type SlashCommandRouter = { [key: string]: SlashCommandRoute };
 
 const slash_command_router: SlashCommandRouter = {
-	ping,
 	play,
 	msgs,
 	// // this will require a rework of autodelete

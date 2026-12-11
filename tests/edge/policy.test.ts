@@ -45,6 +45,7 @@ describe("routes", () => {
 		expect(
 			p.match("POST", "/interactions/1/tok/callback")?.route.noAuth,
 		).toBe(true);
+		expect(p.match("GET", "/guilds/1/roles/member-counts")).toBeDefined();
 	});
 	it("refuses everything else", () => {
 		for (const [method, path] of [
