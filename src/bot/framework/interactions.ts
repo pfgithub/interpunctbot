@@ -28,7 +28,6 @@ import {
 	raw,
 	stripPosition,
 	wireMessage,
-	wireModal,
 	type WireFile,
 } from "./message";
 import {
@@ -39,6 +38,7 @@ import {
 	type View,
 } from "./view";
 import { readInput } from "./input";
+import { wireAnyModal } from "./modal";
 import { checkRequires } from "./requires";
 import { handlerResponse, type Response } from "./response";
 import type { AnyRoute } from "./routes";
@@ -433,7 +433,7 @@ async function sendResponse(
 				throw new Error("a modal can't open a modal");
 			return await responder.sendRaw({
 				type: T.Modal,
-				data: wireModal(r.modal),
+				data: wireAnyModal(r.modal),
 			});
 		case "defer":
 			await responder.sendRaw({

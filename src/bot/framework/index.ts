@@ -39,6 +39,17 @@ export {
 	userSelect,
 } from "./message";
 export type { Msg, Poll, Row, Select, SelectOption, Upload } from "./message";
+export {
+	checkbox,
+	checkboxGroup,
+	fileUpload,
+	labelled,
+	modalText,
+	radioGroup,
+	selectInput,
+	textInput,
+} from "./modal";
+export type { ChoiceOption, ModalInput, ModalItem } from "./modal";
 export type { Requires } from "./requires";
 export { defer, fail, none, openModal, reply, update } from "./response";
 export type { Response } from "./response";

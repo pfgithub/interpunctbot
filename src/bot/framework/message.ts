@@ -21,6 +21,7 @@ export {
 	toText,
 } from "./markup";
 import { wireEmbeds, type Embed } from "./embed";
+import type { ModalItem } from "./modal";
 import { Text, toText } from "./markup";
 
 type ButtonStyle = "primary" | "secondary" | "success" | "danger";
@@ -184,11 +185,17 @@ type ModalField = {
 	minLength?: number;
 	maxLength?: number;
 };
-/** A modal. The submitted values, in field order, are appended to its message or route parts. */
-export type Modal<M = never> = {
-	title: string;
-	fields: ModalField[];
-} & Action<M>;
+/**
+ * A modal: the old kind with `fields` (action rows of text inputs: the submitted values,
+ * in field order, are appended to its message or route parts), or with `items`
+ * (modal.ts: labelled inputs and text; text inputs are appended the same way, everything
+ * is on ctx.input).
+ */
+export type Modal<M = never> = { title: string } & (
+	| { fields: ModalField[]; items?: never }
+	| { items: ModalItem[]; fields?: never }
+) &
+	Action<M>;
 
 export function modal<M = never>(spec: Modal<M>): Modal<M> {
 	return spec;
@@ -224,7 +231,7 @@ export function resolveModalAction<M>(
 }
 
 const MAX_CUSTOM_ID = 100;
-function checkCustomId(id: string): string {
+export function checkCustomId(id: string): string {
 	if (id.length > MAX_CUSTOM_ID)
 		throw new Error(`custom_id longer than ${MAX_CUSTOM_ID}: ${id}`);
 	return id;
@@ -485,11 +492,12 @@ export function wireFiles(msg: { files?: readonly Upload[] }): WireFile[] {
 	}));
 }
 
+/** An old modal (`fields`) as Discord's JSON; modal.ts wireAnyModal sends both kinds. */
 export function wireModal(m: Modal): d.APIModalInteractionResponseCallbackData {
 	return {
 		custom_id: checkCustomId(m.customId),
 		title: m.title,
-		components: m.fields.map((f, i) => ({
+		components: (m.fields ?? []).map((f, i) => ({
 			type: d.ComponentType.ActionRow,
 			components: [
 				{
