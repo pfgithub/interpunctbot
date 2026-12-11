@@ -444,41 +444,44 @@ class Database {
 		return await this._getJson("autodelete", { rules: [], nextID: 1 });
 	}
 	/**
-	 * Change the autodelete rules: read, `change` and write in one transaction that holds
-	 * the row (Postgres) or the database (SQLite), so changes made at the same time all
-	 * land. `change` edits the field in place and returns what the caller gets; it runs
-	 * inside the transaction, so it can't be async. Throws if the guild's row is gone
-	 * (its data was deleted since it was loaded): nothing is written then.
+	 * Change a JSON setting: read, `change` and write in one transaction that holds the row
+	 * (Postgres) or the database (SQLite), so changes made at the same time all land, unlike
+	 * a `_getJson` then `_setJson`. `change` edits the value in place and returns what the
+	 * caller gets; it runs inside the transaction, so it can't be async. Throws if the
+	 * guild's row is gone (its data was deleted since it was loaded): nothing is written then.
 	 */
-	async updateAutodelete<R>(
-		change: (field: AutodeleteField) => NotPromise<R>,
+	async updateJson<Name extends keyof JSONFields, R>(
+		name: Name,
+		defaultValue: JSONFields[Name],
+		change: (value: JSONFields[Name]) => NotPromise<R>,
 	): Promise<R> {
 		await this.getOrLoadData(); // the row exists
 		const written = await globalKnex!.transaction(async (trx) => {
-			const row: Pick<Fields, "autodelete"> | undefined = await trx(
-				"guilds",
-			)
+			const row = (await trx("guilds")
 				.where({ id: this.guild })
 				.forUpdate()
-				.first("autodelete");
+				.first(name)) as Partial<Record<Name, string>> | undefined;
 			if (!row)
 				throw new Error(
 					`guild ${this.guild}: no settings row (its data was deleted)`,
 				);
-			const field = tryParse<AutodeleteField>(row.autodelete, {
-				rules: [],
-				nextID: 1,
-			});
-			const result = change(field);
-			const text = JSON.stringify(field);
+			const value = tryParse<JSONFields[Name]>(row[name], defaultValue);
+			const result = change(value);
+			const text = JSON.stringify(value);
 			await trx("guilds")
 				.where({ id: this.guild })
-				.update({ autodelete: text });
+				.update({ [name]: text });
 			return { text, result };
 		});
-		this.cached.autodelete = written.text;
-		if (this._data) this._data.autodelete = written.text;
+		if (shouldCache[name]) this.cached[name] = written.text;
+		if (this._data) this._data[name] = written.text;
 		return written.result;
+	}
+	/** updateJson for the autodelete rules. */
+	updateAutodelete<R>(
+		change: (field: AutodeleteField) => NotPromise<R>,
+	): Promise<R> {
+		return this.updateJson("autodelete", { rules: [], nextID: 1 }, change);
 	}
 	async addAutodelete(
 		rule: AutodeleteRuleNoID | AutodeleteRule,

@@ -1,6 +1,6 @@
-// The guild's settings row (src/Database.ts): autodelete changes made at the same time all
-// land, and the process cache forgets a guild. Runs on SQLite, or on Postgres with
-// TEST_PG_URL (as the scenarios).
+// The guild's settings row (src/Database.ts): changes to a JSON setting (autodelete rules,
+// updateJson) made at the same time all land, and the process cache forgets a guild. Runs
+// on SQLite, or on Postgres with TEST_PG_URL (as the scenarios).
 
 import fs from "node:fs";
 import os from "node:os";
@@ -153,6 +153,23 @@ describe("autodelete rules", () => {
 			// @ts-expect-error -- the change must not be async
 			new Database("1").updateAutodelete(async (field) => field.nextID);
 		expect(typeof check).toBe("function");
+	});
+});
+
+describe("updateJson", () => {
+	it("changes made at the same time to another JSON setting all land", async () => {
+		const guild = "400000000000000002";
+		await new Database(guild).getOrLoadData();
+		await Promise.all(
+			["1", "2", "3", "4", "5"].map((channel) =>
+				new Database(guild).updateJson("channeloptions", {}, (all) => {
+					all[channel] = { pinBottom: "hi " + channel };
+				}),
+			),
+		);
+		expect(
+			Object.keys(await new Database(guild).getChannelOptions()).sort(),
+		).toEqual(["1", "2", "3", "4", "5"]);
 	});
 });
 
