@@ -1,0 +1,77 @@
+# Cleanup: every file, and Phase 8
+
+_Started 2026-12-11. Living document; the orchestrating session keeps the queue below current._
+
+Goal: clean code across the whole repository, including Phase 8 of `plans/modernization.md` (one command framework, buttons over reactions, the rest of the transport port), which is where most of the old code goes away. It builds on the "Code quality" and "Repo cleanup & code reduction" sections of the modernization plan.
+
+## How the work runs
+
+- One orchestrating session keeps this queue. Each task runs in its own cloud session, on its own branch `claude/cleanup-<task id>` cut from `main`. When it finishes, it messages the orchestrator with the branch and a summary.
+- Every task that changes code gets an **independent review**: a separate session that didn't write it gets the diff (not the author's summary) and answers _is the code better, the same, or worse than before?_ (readability, size, duplication, error handling, tests). _Worse_ sends the task back. For framework ports, _worse_ can also mean the framework needs another change.
+- The orchestrator merges reviewed branches into `main`, runs the full checks, and pushes. CI runs on `main` (SQLite, Postgres, docs build). Pushes to `main` never deploy.
+- Rules for every task: `CLAUDE.md`. In short: no behaviour change by accident (pin first), moves and edits in separate commits, every commit green.
+- A task that finds a bug pins it as a `KNOWN BUG:` test and reports it; it becomes its own task.
+- Each finished task leaves a short report in `plans/progress/cleanup-<task id>.md`: what changed, what was found, what was left.
+
+## Target layout
+
+From the modernization plan, reached during the ports (one feature per task):
+
+```
+src/
+  edge/          gateway + REST proxy (token holder)
+  bot/
+    main.ts      entry
+    transport/   @discordjs/core adapter, own guild state
+    framework/   the one command framework: routing, interactions, permissions, persistent components, docs
+    features/    one folder per feature: commands, handlers, storage
+    storage/     database access
+    lib/         small shared helpers
+```
+
+## Stages
+
+**Stage A: in parallel, no file moves.** Tooling, the Phase 8 framework audit, hygiene of the infrastructure files, dependency removals, repo tidy-up. Command files under `src/commands/` and `src/fancy/user/` get only what a task below names: they are rewritten in Stage C anyway.
+
+**Stage B: the framework (one session at a time).** Build the one command framework from the audit (libfancy v2: `plans/libfancy-review.md`), prove it with the four ports the modernization plan names (rock-paper-scissors, `autodelete add channel`, one button game, ticket creation), and move the `messageCreate` dispatcher, reactions and collectors to the `@discordjs/core` adapter.
+
+**Stage C: ports, in parallel, one feature group per session.** Each port moves the feature into `src/bot/features/<name>/`, onto the new framework, with buttons over reactions where the plan says so, and cleans it fully: no `any`, no commented-out code, no stray TODOs, errors through `reportError`/the logger. Text commands keep working. Independent review of every port.
+
+**Stage D: removal and ratchet.** Delete the old router, libfancy v1, the DG parsers and discord.js's `Client`; turn on the strict lint rules (`no-unsafe-*`, `no-explicit-any`, `ban-ts-comment`, every `warn` → `error`, `noUncheckedIndexedAccess`) for each folder once it's clean; final whole-repository review; update the modernization plan and README.
+
+## Queue
+
+Status: `todo`, `running` (session), `review`, `merged`, `blocked`.
+
+### Stage A
+
+| id  | task                                                                                                                                                                                                                                                                                                                                                                        | files                                                                                                                                                                                                                                                                                                       | status |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| A0  | Prettier over everything, format check in CI, eslint style rules removed, `CLAUDE.md`, this plan                                                                                                                                                                                                                                                                            | everything                                                                                                                                                                                                                                                                                                  | merged |
+| A1  | Tooling: coverage for the bot process (`NODE_V8_COVERAGE` in the harness + `@vitest/coverage-v8`), a coverage report per file written to `plans/progress/cleanup-A1.md`; lint `tests/` and `tools/` with the bot's rules and fix them; Dependabot with grouped weekly updates                                                                                               | `package.json`, `vitest.config.mts`, `tests/**`, `tools/**`, `eslint.config.mjs`, `.github/`                                                                                                                                                                                                                | todo   |
+| A2  | Phase 8 audit (no code changes): every feature on the old router and on libfancy, what the one framework must do for each (text + slash, permissions, docs, persistent components with stored state, modals, selects, collectors/reactions, usage counting, error style). Ends in a design for the framework and a port order with feature groups whose files don't overlap | reads everything; writes `plans/framework.md`                                                                                                                                                                                                                                                               | todo   |
+| A3  | Hygiene of the infrastructure files: `console.*` → `src/log.ts`, swallowed errors → logged/`reportError`, `require` → `import` where possible, `@ts-ignore` → fixed or `@ts-expect-error` with a reason, `any` → real types, unclear names, commented-out code, TODO triage (fix, move to a plan, or delete)                                                                | `src/{Database,db,config,log,metrics,usage,retention,guildDeletion,launcher,migrate,paths,safekeys,mentions,messageActions,editInterval,autodeletePause,RequestManager,ShardHelper}.ts`, `src/transport/`, `src/edge/`, `src/fancy/lib/`, `src/docs/`, `bot.ts`, `migrations/`, `eslint-rules/`, `scripts/` | todo   |
+| A4  | Drop dependencies: `deep-equal` → `util.isDeepStrictEqual`, `he` → opentdb `encode=url3986`, `js-yaml` → JSON data files, `moment`/`moment-duration-format` → `Intl` (pinned first: time output is snapshotted), `fuse.js` beta → stable or a small edit distance                                                                                                           | `src/durationFormat.ts`, files using those packages, `package.json`                                                                                                                                                                                                                                         | todo   |
+| A5  | Repo tidy: fold `NOTES.md`, `todo.md`, `CHANGELOG.txt`, `DOCUMENTATION.txt` into `plans/` or the docs; README for developers; `src/grafana stuff`; remove hot reloading (`tictactoe.ts` `fs.watchFile`/`require.cache`, `reloadgoi`); `words.json` and `messages.ts` placement (decide, and move only if nothing in Stage B/C depends on it)                                | root files, `src/grafana stuff`, the hot-reload code                                                                                                                                                                                                                                                        | todo   |
+| A6  | Nix, CI and website hygiene: dead options, comments, duplication in `nix/`, `.github/workflows/`, `website/`                                                                                                                                                                                                                                                                | `nix/`, `flake.nix`, `.github/workflows/`, `website/`                                                                                                                                                                                                                                                       | todo   |
+
+### Stage B (after A2)
+
+| id  | task                                                                                                                                                           | status |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| B1  | Build the framework from `plans/framework.md` under `src/bot/framework/`, next to the old two                                                                  | todo   |
+| B2  | Proving ports: rock-paper-scissors, `autodelete add channel`, one button game, ticket creation; each with a test that a button still works after a bot restart | todo   |
+| B3  | Dispatcher: `messageCreate`, reactions and collectors on the `@discordjs/core` adapter                                                                         | todo   |
+
+### Stage C (after B; groups come from A2)
+
+Filled in from `plans/framework.md`.
+
+### Stage D
+
+| id  | task                                                                                     | status |
+| --- | ---------------------------------------------------------------------------------------- | ------ |
+| D1  | Delete the old router, libfancy v1, the DG parsers, `SlashCommandManager.ts`'s bridge    | todo   |
+| D2  | Drop discord.js's `Client` and caches                                                    | todo   |
+| D3  | Strict lint rules and `noUncheckedIndexedAccess`, folder by folder                       | todo   |
+| D4  | Final review of the whole repository; modernization plan, README and `CLAUDE.md` updated | todo   |

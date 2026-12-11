@@ -1,0 +1,35 @@
+# Working on interpunctbot
+
+A Discord bot (TypeScript, Node 24). Read `plans/modernization.md` for where the project is going, and `plans/cleanup.md` for the cleanup that is in progress (task queue, rules, layout).
+
+## Layout today
+
+- `src/edge/`: the only process that holds the bot token: gateway shards and a REST proxy with a policy.
+- `bot.ts`, `index.ts`, `src/launcher.ts`: the bot processes behind the edge (discord.js `Client` fed by the edge, plus an `@discordjs/core` adapter in `src/transport/`).
+- Two command frameworks: the old text/slash router (`src/NewRouter.ts`, `src/commands/argumentparser.ts`, `src/Info.ts`, `messages.ts`, bridged to slash commands by `src/SlashCommandManager.ts`) and libfancy (`src/fancy/`). Phase 8 replaces both with one.
+- `src/Database.ts`, `src/db.ts`: knex over Postgres (production) and SQLite (tests).
+- `tests/`: scenario tests run the real bot against a fake Discord (`tests/README.md`).
+
+## Rules
+
+- **Behaviour doesn't change by accident.** Before refactoring code, make sure a test covers what it does; if none does, add one first (pinning today's behaviour, even if wrong). A known-wrong behaviour you find is pinned as a `KNOWN BUG:` test and reported, not silently fixed inside a refactor. Never edit a test's expected output to make a refactor pass; if a test must change, say why in the commit message.
+- **Moving a file and editing it are separate commits**, so `git log --follow` and review keep working.
+- **Commits are small and each one passes** `npm test`, `npm run lint`, `npm run knip`, `npm run format:check`.
+- Run the suite on Postgres too when you touch the database layer: `TEST_PG_URL=postgres://… npm test` (CI runs both).
+- Tests: each test creates its own guild; use `discord.mark()` for ordering; a bot ping of @everyone/@here/a role fails the test unless the test calls `t.discord.allowPings()`; minute-long timers use `useBot({ timerScale })`.
+- Formatting is prettier's (`npm run format`); eslint has no style rules.
+- No new runtime dependency without a reason in the commit message; removing one is welcome.
+- Code comments say what the code does and why, not its history ("changed from…", "used to…"); history belongs in commit messages.
+- User text used as an object key goes through a `Map`, `Object.hasOwn` or a null-prototype object (`src/safekeys.ts`, lint rule `local/no-proto-key-lookup`).
+- Pushes to `main` don't deploy; the `production` branch and the manual Deploy workflow do. Never push to `production`.
+
+## Commands
+
+```bash
+npm ci
+npm test                 # builds, then runs every test (~2 min on 4 cores)
+npx vitest run tests/scenarios/autodelete.test.ts
+npm run lint             # eslint (0 warnings allowed) + type-check of bot, tests and tools
+npm run knip
+npm run format:check
+```
