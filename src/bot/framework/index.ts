@@ -6,7 +6,7 @@ export type { ChannelArg, Choice, RoleArg, UserArg } from "./args";
 export { command, slashGroup } from "./command";
 export type { Command } from "./command";
 export type { Install, Localizations } from "./command";
-export type { Ctx } from "./context";
+export type { Ctx, GuildLookup } from "./context";
 export { embed } from "./embed";
 export type { Embed } from "./embed";
 export { docsError } from "./docs";
