@@ -20,7 +20,7 @@ For example, to make #3s-delete clear itself, add a channel rule for #3s-delete 
 Their messages disappear after the time, with no notice. Members with Manage Messages in the channel can keep a message by putting \`{{DoNotDelete}}\` in it. A message that is pinned before its time is up is kept.
 
 == **Commands** ==
-- \`ip!autodelete add <duration> <channel, user, role, prefix or textonly> <target>\` — Add a rule that deletes certain messages a set time after they\\'re sent. Pick what the rule covers\\: every message in a channel, from a user, from members with a role, starting with some text, or without links or files in a channel. A server can have 30 rules. The text form takes the time first, then the kind of rule\\: \`ip!autodelete add\` 10s channel #general.
+- \`ip!autodelete add <duration> <channel, user, role, prefix or textonly> <target>\` — Add a rule that deletes certain messages a set time after they\\'re sent. A server can have 30 rules. The text form takes the time first, then the kind of rule\\: \`ip!autodelete add\` 10s channel #general.
 - autodelete add channel: \`/help command:autodelete add channel\` — Delete every message in a channel a set time after it\\'s sent
 - autodelete add user: \`/help command:autodelete add user\` — Delete every message from one user or bot, in every channel, after a set time
 - autodelete add role: \`/help command:autodelete add role\` — Delete every message from members with a role, in every channel, after a set time

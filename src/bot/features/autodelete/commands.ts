@@ -97,8 +97,9 @@ const addText = command({
 	docs: {
 		usage: "autodelete add {Required|duration} {Required|channel, user, role, prefix or textonly} {Required|target}",
 		description:
-			"Add a rule that deletes certain messages a set time after they're sent. Pick what the rule covers: every message in a channel, from a user, from members with a role, starting with some text, or without links or files in a channel. A server can have 30 rules. The text form takes the time first, then the kind of rule: {Command|autodelete add} 10s channel {Channel|general}.",
+			"Add a rule that deletes certain messages a set time after they're sent. A server can have 30 rules. The text form takes the time first, then the kind of rule: {Command|autodelete add} 10s channel {Channel|general}.",
 		extendedDescription: `{Heading|Kinds of rule}
+A rule covers one of these:
 {LinkSummary|/help/autodelete/add/channel}
 {LinkSummary|/help/autodelete/add/user}
 {LinkSummary|/help/autodelete/add/role}
@@ -322,6 +323,9 @@ Manage Server or the bot manager role. The text form also needs Manage Channels.
 				in: "autodelete remove 1",
 				out: "{Atmention|you}, {Emoji|success} Autodelete rule removed",
 			},
+			{
+				custom: "{ExampleUserMessageNoPfx|/autodelete remove rule:2}\n{ExampleBotMessage|✓ Removed rule}\n{ExampleUserMessageNoPfx|/autodelete remove rule:2}\n{ExampleBotMessage|× Error: Could not find rule 2?}",
+			},
 		],
 	},
 	errorStyle: "fancy", // `× Error:` on slash, as its users know it
@@ -376,6 +380,9 @@ Manage Server or the bot manager role. The text form also needs Manage Channels.
 			{
 				in: "autodelete list",
 				out: "{Atmention|you}, Autodelete Rules:\n`ip!autodelete remove 1` - Remove messages in {Channel|auto} after 1 second\n`ip!autodelete remove 2` - Remove messages starting with !! after 5 minutes",
+			},
+			{
+				custom: "A rule that is paused because {Interpunct} lost Manage Messages:\n{ExampleUserMessageNoPfx|/autodelete list}\n{ExampleBotMessage|Autodelete Rules:\n(Remove with /autodelete remove)\n1 - Remove messages in {Channel|auto} after 1 second\n  ⏸ Paused in {Channel|auto}: inter·punct needs the **Manage Messages** permission there. It resumes by itself with the next matching message once it has it.}",
 			},
 		],
 	},

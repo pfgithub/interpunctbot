@@ -20,11 +20,13 @@ function kindPage(opts: {
 		body: `{Title|autodelete add ${opts.kind}}
 ${opts.summary}. ${opts.description}
 
-Add one with {Command|autodelete add}: the time, then {Code|${opts.kind}}, then what it covers.
+- With the slash command, use {Code|/autodelete add ${opts.kind}} and fill in its options.
+- In the text form, use {Command|autodelete add}: the time, then {Code|${opts.kind}}, then what it covers.
 
 {Heading|Example}
 {ExampleUserMessage|${opts.example}}
-{ExampleBotMessage|{Atmention|you}, {Emoji|success} These types of messages will be automatically deleted after 1 second.}${
+{ExampleBotMessage|{Atmention|you}, {Emoji|success} These types of messages will be automatically deleted after 1 second.
+> To remove this rule, \`ip!autodelete remove 1\`}${
 			opts.problems
 				? `
 
@@ -84,7 +86,7 @@ Their messages disappear after the time, with no notice. Members with Manage Mes
 			"This includes messages from bots, webhooks and {Interpunct} itself. The channel can be a text channel or a voice channel's chat. {Interpunct} needs Manage Messages in that channel.",
 		example: "autodelete add 1s channel #auto",
 		problems:
-			'- "needs permission to `Manage Messages` in #channel" → give {Interpunct} Manage Messages in that channel, and check the channel\'s overwrites.',
+			'- "needs permission to `Manage Messages` in #channel" → Give {Interpunct} Manage Messages in that channel, and check the channel\'s overwrites.',
 	}),
 	kindPage({
 		kind: "user",
@@ -115,7 +117,7 @@ Their messages disappear after the time, with no notice. Members with Manage Mes
 		summary:
 			"Delete messages without links, files or embeds in a channel after a set time",
 		description:
-			"Use it to keep a media channel for media: a message is kept if it has an attachment, an embed or a button, or contains http:// or https://. Messages from bots are never deleted by this rule. {Interpunct} needs Manage Messages in that channel.",
+			"Use it to keep a media channel for media. A message is kept if it has any of these:\n- an attachment, an embed or a button\n- a link (http:// or https://)\n\nMessages from bots are never deleted by this rule. {Interpunct} needs Manage Messages in that channel.",
 		example: "autodelete add 1s textonly #media",
 	}),
 ];
