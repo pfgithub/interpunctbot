@@ -10,6 +10,7 @@ import * as settings from "./commands";
 import { ticketDelete } from "./close";
 import { createTicketButton } from "./create";
 import { disableCommand, disableElements } from "./disable";
+import { docsPages } from "./docs";
 import { onTicketMessage, onTicketReaction } from "./hooks";
 import { invitationCommand } from "./invitation";
 import { setupCommand } from "./setup";
@@ -40,6 +41,7 @@ export const tickets: Feature = {
 	elements: disableElements,
 	routes: [createTicketButton],
 	timedEvents: [autoclose, ticketDelete],
+	docsPages,
 	events: {
 		// transcripts copy the bots' messages too
 		message: { ignored: true, run: onTicketMessage },

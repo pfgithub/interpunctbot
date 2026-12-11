@@ -6,8 +6,6 @@ import "./src/commands/fun";
 import "./src/commands/quote";
 import "./src/commands/role";
 import "./src/commands/customcommands";
-// the ticket guide pages (the tickets feature's, once features have docs pages)
-import "./src/commands/ticket";
 // messages and reactions (src/dispatcher.ts)
 import "./src/dispatcher";
 import Database from "./src/Database";

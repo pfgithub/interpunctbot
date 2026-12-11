@@ -1,13 +1,13 @@
-// The ticket guide pages. The commands are the tickets feature's
-// (src/bot/features/tickets); these move there with docsPages (G11).
+// The ticket guide pages: the topic page and the step-by-step setup.
 
-import * as nr from "../NewRouter";
+import type { DocsPage } from "../../framework";
 
-nr.addDocsWebPage(
-	"/help/ticket/setup",
-	"Ticket Setup",
-	"ticket setup tutorial thing",
-	`{Title|Ticket Setup}
+export const docsPages: DocsPage[] = [
+	{
+		path: "/help/ticket/setup",
+		title: "Ticket Setup",
+		summary: "ticket setup tutorial thing",
+		body: `{Title|Ticket Setup}
 	
 {Heading|Basic Setup}
 To set up tickets, you need 1 empty category and optionally 1-3 channels for logging. Something like this:
@@ -56,13 +56,12 @@ Tickets where someone has sent a message will never be closed automatically.}
 {Heading|Multiple ticket types}
 Not yet. If you want this, ask in the {Link|https://interpunct.info/support|support server}.
 `,
-);
-
-nr.addDocsWebPage(
-	"/help/ticket",
-	"Tickets",
-	"creating tickets and stuff",
-	`{Title|Tickets}
+	},
+	{
+		path: "/help/ticket",
+		title: "Tickets",
+		summary: "creating tickets and stuff",
+		body: `{Title|Tickets}
 
 {Interpunct} can tickets.
 
@@ -90,4 +89,5 @@ nr.addDocsWebPage(
 
 To disable tickets, delete the invitation message and the ticket category.
 `,
-);
+	},
+];
