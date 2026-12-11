@@ -116,14 +116,9 @@ export class TextRegistry<M> {
 	}
 }
 
-export async function runTextCommand(
-	runtime: Runtime,
-	cmd: Command,
-	argText: string,
-	msg: TextMessage,
-	prefix: string,
-): Promise<UsageResult> {
-	const ctx = makeCtx(runtime, {
+/** The ctx of a text command's message. */
+function textCtx(runtime: Runtime, msg: TextMessage): Ctx {
+	return makeCtx(runtime, {
 		surface: "text",
 		guildId: msg.guildId,
 		channelId: msg.channelId,
@@ -135,6 +130,16 @@ export async function runTextCommand(
 			attachments: msg.attachments ?? [],
 		},
 	});
+}
+
+export async function runTextCommand(
+	runtime: Runtime,
+	cmd: Command,
+	argText: string,
+	msg: TextMessage,
+	prefix: string,
+): Promise<UsageResult> {
+	const ctx = textCtx(runtime, msg);
 	const out = new TextReplies(runtime, ctx, msg);
 	try {
 		const outcome = await runCommand(cmd, ctx, runtime.ownerIds, () => {
@@ -195,13 +200,7 @@ export async function runTextFallbacks(
 	commandText: string,
 	msg: TextMessage,
 ): Promise<{ name: string; result: UsageResult } | undefined> {
-	const ctx = makeCtx(runtime, {
-		surface: "text",
-		guildId: msg.guildId,
-		channelId: msg.channelId,
-		userId: msg.authorId,
-		roles: msg.roles,
-	});
+	const ctx = textCtx(runtime, msg);
 	const out = new TextReplies(runtime, ctx, msg);
 	for (const f of fallbacks) {
 		try {
