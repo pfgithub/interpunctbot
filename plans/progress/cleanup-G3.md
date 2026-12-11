@@ -93,4 +93,4 @@ All small, unit-tested, and in `plans/framework.md`:
 
 ## Checks
 
-At the head: see the summary message to the orchestrator.
+After merging `main` at `513ee7d6` (X1): `npm test` on SQLite 1113 passed, 1 skipped; on Postgres 16 (`TEST_PG_URL`, with `INTERPUNCT_CACHE_SWEEP_S=1 INTERPUNCT_CACHE_ACTIVE_S=1`) 1115 passed; `npm run lint`, `npm run knip`, `npm run format:check` clean; `npm run website:build` builds, and its link check passes (250 pages). Every commit passed lint, knip, format and the full SQLite suite, except `0dddd3be` (a lint warning, fixed in `b6581e9f`). The known-bug pin commits and `9ebd867d` ran the tests they touch, plus lint and type checks. `panels-wire.test.ts` ran 5 times in a row with the same snapshot.
