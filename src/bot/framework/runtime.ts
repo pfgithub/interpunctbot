@@ -263,7 +263,7 @@ const runtime: Runtime = {
 	docs: {
 		page(path) {
 			const page = ownGet(globalDocs, path);
-			return page && page.summaries;
+			return page && { ...page.summaries, hidden: page.hidden };
 		},
 		body: (path) => ownGet(globalDocs, path)?.body,
 		commandPath: commandDocsPath,
@@ -304,7 +304,10 @@ setFeatureEventRunner((guildId, kind, data, due) =>
 // forms shown in help
 for (const page of framework.registry.docsPages.values()) {
 	if ("error" in page) addErrorDocsPage(page.path, page.error);
-	else addDocsWebPage(page.path, page.title, page.summary, page.body);
+	else
+		addDocsWebPage(page.path, page.title, page.summary, page.body, {
+			hidden: page.hidden,
+		});
 }
 for (const cmd of new Set([
 	...framework.registry.text.values(),

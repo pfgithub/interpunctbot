@@ -24,6 +24,11 @@ export type CommandDocs =
 			description: string;
 			extendedDescription?: string;
 			examples: ({ in: string; out: string } | { custom: string })[];
+			/**
+			 * Not on the website, in its search or in its lists: removed-command notices and
+			 * owner or debug commands. `help` still shows the page in Discord, without a link.
+			 */
+			hidden?: true;
 	  }
 	/**
 	 * No help page, only the slash description: for a slash-only command whose help is

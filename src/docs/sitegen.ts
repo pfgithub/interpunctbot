@@ -590,8 +590,10 @@ export async function generateSite(outDir: string): Promise<void> {
 	// the previous output
 	await fs.rm(contentDir, { recursive: true, force: true });
 
+	// hidden pages (removed-command notices, owner and debug commands) are only for help
+	// in Discord: a link to one from a page that is generated is a broken link
 	const paths = Object.keys(globalDocs)
-		.filter((p) => !SKIP.has(p))
+		.filter((p) => !SKIP.has(p) && !globalDocs[p].hidden)
 		.sort();
 	const pages: Page[] = [];
 	for (const docsPath of paths) {
@@ -707,10 +709,23 @@ export async function generateSite(outDir: string): Promise<void> {
 		"utf-8",
 	);
 
-	// every page the bot links to (help "Full Help" links, error docs): for the link checker
+	// every page the bot links to (help "Full Help" links, error docs), and the hidden pages
+	// the bot shows without a link: for the link checker
 	await fs.writeFile(
 		path.join(generatedDir, "bot-pages.json"),
 		JSON.stringify(paths.map(siteURL), null, "\t") + "\n",
+		"utf-8",
+	);
+	await fs.writeFile(
+		path.join(generatedDir, "hidden-pages.json"),
+		JSON.stringify(
+			Object.keys(globalDocs)
+				.filter((p) => globalDocs[p].hidden)
+				.sort()
+				.map(siteURL),
+			null,
+			"\t",
+		) + "\n",
 		"utf-8",
 	);
 

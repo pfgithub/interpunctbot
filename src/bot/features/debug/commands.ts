@@ -5,11 +5,13 @@ import { arg, command, defer, fail, raw, reply } from "../../framework";
 import { writeRestartMarker } from "./restart";
 import { setAutodeleteLimit } from "./storage";
 
+/** owner and debug commands: help in Discord only */
 const docs = (path: string, usage: string, description: string) => ({
 	path,
 	usage,
 	description,
 	examples: [],
+	hidden: true as const,
 });
 
 const test = command({
@@ -85,12 +87,8 @@ const crash = command({
 		path: "/help/test/crash",
 		usage: "crash",
 		description: "Crash the bot",
-		examples: [
-			{
-				in: `ip!crash`,
-				out: `@you, {Emoji|failure} An internal error occured while running this command. Error code: {Code|8oywx5uxsi}`,
-			},
-		],
+		examples: [],
+		hidden: true,
 	},
 	args: {},
 	run: () => {

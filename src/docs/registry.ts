@@ -16,6 +16,8 @@ export type HelpData = {
 	examples: (
 		{ custom?: undefined; in: string; out: string } | { custom: string }
 	)[];
+	/** not on the website (src/bot/framework/command.ts CommandDocs.hidden) */
+	hidden?: boolean;
 	perms: {
 		fun?: boolean;
 		raw_message?: boolean;
@@ -76,6 +78,11 @@ export type PageData = {
 		description: string;
 	};
 	body: string;
+	/**
+	 * Not generated on the website, so nothing links to it: help in Discord still shows
+	 * it (removed-command notices, owner and debug commands).
+	 */
+	hidden?: boolean;
 };
 
 log.debug("Loading commands...");
@@ -174,6 +181,7 @@ export function addHelpDocsPage(
 			usage: "{Command|" + help.usage + "|" + docsPath + "}",
 			description: help.description,
 		},
+		...(help.hidden && { hidden: true }),
 	});
 }
 
@@ -201,6 +209,7 @@ export function addDocsWebPage(
 	title: string,
 	summary: string,
 	body: string,
+	opts: { hidden?: boolean } = {},
 ): void {
 	addDocsPage(docsPath, {
 		body: body,
@@ -209,5 +218,6 @@ export function addDocsWebPage(
 			usage: "no usage **error**?¿",
 			description: summary,
 		},
+		...(opts.hidden && { hidden: true }),
 	});
 }

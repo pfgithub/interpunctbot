@@ -306,8 +306,10 @@ export interface Ctx {
 
 /** Docs pages (DG markup until Phase 5), for argument errors, help and docsError. */
 export interface DocsLookup {
-	/** a page's summaries */
-	page(path: string): { usage: string; description: string } | undefined;
+	/** a page's summaries; `hidden`: not on the website (registry.ts PageData) */
+	page(
+		path: string,
+	): { usage: string; description: string; hidden?: boolean } | undefined;
 	/** a page's whole text */
 	body(path: string): string | undefined;
 	/** the help page of a command by its name or any of its text names */

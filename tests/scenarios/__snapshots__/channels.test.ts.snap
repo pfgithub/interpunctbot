@@ -146,9 +146,7 @@ exports[`channel management > removed and renamed commands > each notice > ip!se
 exports[`channel management > removed and renamed commands > each notice > ip!settings prefix ! 1`] = `
 [
   "<@<user:member>>, <:error:<id>> Usage: \`ip!settings prefix\`
-depricated
-> Command Help: <https://interpunct.info/help/depricated/settings/prefix>
-> Error Details: <https://interpunct.info/help/depricated/settings/prefix>",
+depricated",
 ]
 `;
 
@@ -163,9 +161,7 @@ exports[`channel management > removed and renamed commands > help pages > ip!hel
   "<@<user:member>>,  == **channels spacing** ==
 Usage\\: \`ip!channels spacing\`
 
-removed
-
-**Full Help**: <https://interpunct.info/help/removed/channels-spacing?syntax=text>",
+removed",
 ]
 `;
 
@@ -174,9 +170,7 @@ exports[`channel management > removed and renamed commands > help pages > ip!hel
   "<@<user:member>>,  == **listroles** ==
 Usage\\: \`ip!listroles\`
 
-removed
-
-**Full Help**: <https://interpunct.info/help/removed/listroles?syntax=text>",
+removed",
 ]
 `;
 

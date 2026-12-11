@@ -379,6 +379,7 @@ const logs = command({
 		extendedDescription:
 			"Ticket logs are discontinued. Use {Command|ticket transcripts} to save what is said in tickets.",
 		examples: [],
+		hidden: true,
 	},
 	// whatever was given (the old command took two channels) is ignored
 	args: { ignored: arg.optional(arg.words({ description: "ignored" })) },
@@ -539,6 +540,7 @@ const info = command({
 		usage: "ticket info",
 		description: "Show the ticket settings as raw JSON, for debugging.",
 		examples: [],
+		hidden: true,
 	},
 	args: {},
 	requires: manageBot,

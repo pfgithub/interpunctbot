@@ -85,16 +85,14 @@ const help = command({
 			);
 		}
 		const body = await render(ctx, ctx.docs.body(path) ?? "");
-		const link =
-			docsURL(path) + (ctx.surface === "text" ? "?syntax=text" : "");
-		return reply(
-			raw(
-				(body + "\n\n**Full Help**: <" + link + ">").replace(
-					/\n\n+/g,
-					"\n\n",
-				),
-			),
-		);
+		// a hidden page isn't on the website
+		const link = ctx.docs.page(path)?.hidden
+			? ""
+			: "\n\n**Full Help**: <" +
+				docsURL(path) +
+				(ctx.surface === "text" ? "?syntax=text" : "") +
+				">";
+		return reply(raw((body + link).replace(/\n\n+/g, "\n\n").trimEnd()));
 	},
 });
 

@@ -201,6 +201,13 @@ describe("help", () => {
 		`);
 	});
 
+	it("a hidden page (removed notice, debug command) has no website link", async () => {
+		const s = setup();
+		const reply = await text(s, "ip!help vote");
+		expect(reply).toContain("removed");
+		expect(reply).not.toContain("interpunct.info");
+	});
+
 	it("topic pages list their framework commands' summaries", async () => {
 		const s = setup();
 		// one {CmdSummary|…} line per command; "— Error :(" when the command isn't found
