@@ -1,13 +1,25 @@
 import { opt } from "./opt";
 import type { SlashCommandRoute } from "../SlashCommandManager";
+import { docsURL, globalDocs } from "../NewRouter";
+import { dgToDiscord } from "../parseDiscordDG";
 
 export const ticket: SlashCommandRoute = {
 	description: "Configure tickets",
 	subcommands: {
 		setup: {
-			route: "help",
-			preload: "ticket setup",
 			description: "Get help setting up tickets",
+			// the setup page, as /help shows it (help is a framework command)
+			handler: async (info) => {
+				const page = globalDocs["/help/ticket/setup"];
+				await info.result(
+					(
+						dgToDiscord(page.body, info) +
+						"\n\n**Full Help**: <" +
+						docsURL(page.path) +
+						">"
+					).replace(/\n\n+/g, "\n\n"),
+				);
+			},
 		},
 		category: {
 			route: "ticket category",

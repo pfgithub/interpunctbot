@@ -364,9 +364,9 @@ describe("custom commands and quote lists", () => {
 				.toMatchInlineSnapshot(`
 					[
 					  "<@<user:owner>>, <:error:<id>> Usage: \`ip!command add <name> <text>\`
-					This command requires a backtick, \\\`like this\\\`.
+					I need a name he​re. If it has spaces, put it between backticks, like \\\`gold pot\\\`.
 
-					More info\\: - Backtick Arg: \`ip!help /arg/backtick\` — Using Backticks in Commands
+					More info\\: - Names with spaces: \`ip!help /arg/backtick\` — Put a name that has spaces between backticks, like \\\`gold pot\\\`.
 					> Command Help: <https://interpunct.info/help/customcommands/add>
 					> Error Details: <https://interpunct.info/arg/backtick/not-found>",
 					]
@@ -375,9 +375,9 @@ describe("custom commands and quote lists", () => {
 				.toMatchInlineSnapshot(`
 					[
 					  "<@<user:owner>>, <:error:<id>> Usage: \`ip!command add <name> <text>\`
-					The backtick quoted message you provided is invalid. Remove any \\*, \\_, \\\`, \\~, , \\<, \\>, \\[, \\]", \\', \\(, \\), \\: from it and try again.
+					That name has a character I can\\'t use. Remove any \\* \\_ \\\` \\~ \\\\ \\< \\> \\[ \\' \\( \\) \\: and the words every​one and he​re, then try again.
 
-					More info\\: - Backtick Arg: \`ip!help /arg/backtick\` — Using Backticks in Commands
+					More info\\: - Names with spaces: \`ip!help /arg/backtick\` — Put a name that has spaces between backticks, like \\\`gold pot\\\`.
 					> Command Help: <https://interpunct.info/help/customcommands/add>
 					> Error Details: <https://interpunct.info/arg/backtick/unsafe>",
 					]

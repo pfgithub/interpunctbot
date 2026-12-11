@@ -32,6 +32,8 @@ export type TextMessage = {
 	authorId: string;
 	/** the author's roles; empty in DMs */
 	roles: readonly string[];
+	/** the author's nickname, else display name, else username */
+	displayName?: string;
 	/** the whole message; "" and no attachments where a caller leaves them out */
 	content?: string;
 	attachments?: readonly Attachment[];
@@ -124,6 +126,7 @@ function textCtx(runtime: Runtime, msg: TextMessage): Ctx {
 		channelId: msg.channelId,
 		userId: msg.authorId,
 		roles: msg.roles,
+		displayName: msg.displayName,
 		textMessage: {
 			id: msg.id,
 			content: msg.content ?? "",

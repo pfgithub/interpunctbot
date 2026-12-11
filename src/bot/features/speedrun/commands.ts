@@ -1,0 +1,362 @@
+// Speedrun: one speedrun.com game per server (speedrun set), and its world record, a place
+// on the leaderboard, a runner's best time, and a category's rules.
+
+import { PermissionFlagsBits as P } from "discord-api-types/v10";
+import { messages } from "../../../../messages";
+import { speedrunTimeFormat } from "../../../durationFormat";
+import { ownGet } from "../../../safekeys";
+import {
+	arg,
+	command,
+	defer,
+	escapeLikeOldRouter,
+	fail,
+	raw,
+	reply,
+	UserError,
+	type Ctx,
+	type Response,
+} from "../../framework";
+import * as api from "./api";
+import { cardMessage, escape, type Card } from "./render";
+import { clearDefault, getDefault, setDefault } from "./storage";
+
+const MORE_INFO = "\n> More Info: <https://interpunct.info/speedrun>";
+
+const categoryArg = () =>
+	arg.optional(
+		arg.words({
+			description:
+				"A full-game category, like Any% (leave empty for the default category)",
+		}),
+	);
+
+/** Category names match without case, with or without a % at the end. */
+function sameCategory(a: string, b: string): boolean {
+	const norm = (s: string) => (s.endsWith("%") ? s : s + "%").toLowerCase();
+	return norm(a) === norm(b);
+}
+
+const prefix = (ctx: Ctx) => ctx.guild!.settings.getPrefix(); // requires.guild
+
+/** The server's game and the category asked for (its default category if none). */
+async function gameAndCategory(
+	ctx: Ctx,
+	categoryName: string,
+): Promise<{ gameID: string; category: api.Category }> {
+	const set = await getDefault(ctx.guild!.id); // requires.guild
+	if (!set)
+		throw new UserError(
+			raw(
+				`Speedrun commands have not been set up on this server. Set them up with \`${await prefix(ctx)}speedrun set https://speedrun.com/game Category Name\`.` +
+					MORE_INFO,
+			),
+		);
+	if (!categoryName)
+		return {
+			gameID: set.gameID,
+			category: await api.category(set.categoryID),
+		};
+	const categories = await api.gameCategories(set.gameID);
+	const category = categories.find((c) => sameCategory(c.name, categoryName));
+	if (!category)
+		throw new UserError(
+			raw(
+				`The category ${escapeLikeOldRouter(categoryName)} is not on the selected game. Valid categories are: ${escapeLikeOldRouter(categories.map((c) => c.name).join(", "))}.` +
+					MORE_INFO,
+			),
+		);
+	return { gameID: set.gameID, category };
+}
+
+/** The bot can embed links in the channel (unknown: it tries). */
+function canEmbed(ctx: Ctx): boolean {
+	const perms = ctx.guilds.botPermissionsFor(ctx.channelId);
+	return perms === undefined || (perms & P.EmbedLinks) === P.EmbedLinks;
+}
+
+const card = (ctx: Ctx, c: Card): Response =>
+	reply(cardMessage(c, canEmbed(ctx)));
+
+/** The run in a place, or a runner's run (by speedrun.com username). */
+async function showRun(
+	ctx: Ctx,
+	which: number | string,
+	categoryName: string,
+): Promise<Response> {
+	const start = ctx.now();
+	const { gameID, category } = await gameAndCategory(ctx, categoryName);
+	const board = await api.leaderboard(gameID, category.id);
+	const player = (id: string) => board.players.data.find((p) => p.id === id);
+	const found = board.runs.find((r) =>
+		typeof which === "string"
+			? player(
+					r.run.players[0]?.id ?? "",
+				)?.names.international.toLowerCase() === which.toLowerCase()
+			: r.place === which,
+	);
+	if (!found)
+		return typeof which === "string"
+			? fail(
+					raw(
+						escapeLikeOldRouter(
+							`No runs found for player ${which}.`,
+						),
+					),
+				)
+			: fail(
+					raw(
+						`No run found in ${messages.nd(which)} place.` +
+							MORE_INFO,
+					),
+				);
+	const run = found.run;
+	const runner = player(run.players[0].id)!;
+	const boardCategory = board.category.data;
+	const trophy = ownGet(
+		board.game.data.assets,
+		"trophy-" + ["1st", "2nd", "3rd", "4th"][found.place - 1],
+	);
+	return card(ctx, {
+		url: run.weblink,
+		title: escape(speedrunTimeFormat(run.times.primary_t)),
+		author: {
+			name: runner.names.international,
+			icon_url: runner.location
+				? `https://www.speedrun.com/images/flags/${runner.location.country.code}.png`
+				: undefined,
+			url: runner.weblink,
+		},
+		description: `[${escape(boardCategory.name)}](${boardCategory.weblink})\n\t${escape(run.comment || "No comment")}\n\t`,
+		footer: `Took ${ctx.now() - start} ms`,
+		thumbnail: trophy?.uri,
+	});
+}
+
+const wr = command({
+	name: "wr",
+	docs: {
+		path: "/help/speedrun/wr",
+		usage: "wr {Optional|category}",
+		description:
+			"Show the world record in the server's speedrun game. Shows the run in first place: time, runner, category and the runner's comment, linked to speedrun.com. Without a category, uses the server's default category.",
+		examples: [
+			{
+				in: "wr",
+				out: "An embed: {Bold|27m:05.500s} by Fast, Any%, with the runner's comment",
+			},
+			{
+				in: "wr chapter 1",
+				out: "{Emoji|failure} The category chapter 1 is not on the selected game. Valid categories are: Any%, All Red Berries.",
+			},
+		],
+	},
+	slash: false,
+	args: { category: categoryArg() },
+	requires: { guild: true },
+	run: (ctx, { category = "" }) =>
+		defer("public", () => showRun(ctx, 1, category)),
+});
+
+/** A whole number above 0, written as one ("2", not "2.0" or "+2"). */
+function isPlace(n: number): boolean {
+	const whole = Math.floor(n);
+	return whole !== Infinity && String(whole) === String(n) && whole > 0;
+}
+
+const leaderboard = command({
+	name: "leaderboard",
+	docs: {
+		path: "/help/speedrun/leaderboard",
+		usage: "leaderboard {Required|place} {Optional|category}",
+		description:
+			"Show the run in a given place on the server's speedrun leaderboard. Shows one run: time, runner, category and comment. Without a category, uses the server's default category.",
+		extendedDescription:
+			'{Heading|Common problems}\n- "I need a number here": write the place as digits, without # or "nd": {Code|leaderboard 2}, not {Code|leaderboard #2}.',
+		examples: [
+			{
+				in: "leaderboard 2",
+				out: "An embed: {Bold|1h:02m:03.250s} by Slower, Any%",
+			},
+			{
+				in: "leaderboard 5",
+				out: "{Emoji|failure} No run found in 5th place.",
+			},
+		],
+	},
+	slash: false,
+	args: {
+		place: arg.number({
+			description:
+				"The place on the leaderboard, like 2 for second place",
+		}),
+		category: categoryArg(),
+	},
+	requires: { guild: true },
+	run: (ctx, { place, category = "" }) =>
+		defer("public", async () => {
+			if (!isPlace(place))
+				return fail(
+					raw(
+						`A position is required, such as \`${await prefix(ctx)}speedrun leaderboard 26\`` +
+							MORE_INFO,
+					),
+				);
+			return await showRun(ctx, place, category);
+		}),
+});
+
+const pb = command({
+	name: "pb",
+	docs: {
+		path: "/help/speedrun/pb",
+		usage: "pb {Required|username} {Optional|category}",
+		description:
+			"Show a runner's best time in the server's speedrun game. Give the runner's speedrun.com username (not their Discord name); case doesn't matter. Without a category, uses the server's default category.",
+		examples: [
+			{ in: "pb fast", out: "An embed: the run by Fast" },
+			{
+				in: "pb nobody",
+				out: "{Emoji|failure} No runs found for player nobody.",
+			},
+		],
+	},
+	slash: false,
+	args: {
+		username: arg.word({
+			description: "The runner's speedrun.com username",
+		}),
+		category: categoryArg(),
+	},
+	requires: { guild: true },
+	run: (ctx, { username, category = "" }) =>
+		defer("public", () => showRun(ctx, username, category)),
+});
+
+const rules = command({
+	name: "speedrun rules",
+	docs: {
+		path: "/help/speedrun/rules",
+		usage: "speedrun rules {Optional|category}",
+		description:
+			"Show a category's rules from speedrun.com. Without a category, shows the rules of the server's default category.",
+		examples: [
+			{
+				in: "speedrun rules",
+				out: "An embed: {Bold|Any%}, Timing starts on file select.",
+			},
+		],
+	},
+	slash: false,
+	args: { category: categoryArg() },
+	requires: { guild: true },
+	run: (ctx, { category: name = "" }) =>
+		defer("public", async () => {
+			const start = ctx.now();
+			const { category } = await gameAndCategory(ctx, name);
+			return card(ctx, {
+				url: category.weblink,
+				title: escape(category.name),
+				description: escape(category.rules),
+				footer: `Took ${ctx.now() - start} ms`,
+			});
+		}),
+});
+
+const disable = command({
+	name: "speedrun disable",
+	docs: {
+		path: "/help/speedrun/disable",
+		usage: "speedrun disable",
+		description:
+			"Turn off the speedrun commands and forget the game. Set a game again with {Command|speedrun set}.",
+		examples: [
+			{
+				in: "speedrun disable",
+				out: "{Emoji|success} Speedrun commands disabled.",
+			},
+		],
+	},
+	slash: false,
+	args: {},
+	requires: { guild: true, runner: ["manage_bot"] },
+	async run(ctx) {
+		await clearDefault(ctx.guild!.id); // requires.guild
+		return reply(raw("Speedrun commands disabled."), { tone: "success" });
+	},
+});
+
+const set = command({
+	name: "speedrun set",
+	docs: {
+		path: "/help/speedrun/set",
+		usage: "speedrun set {Required|game link} {Required|category}",
+		description:
+			"Choose the speedrun.com game and default category for the speedrun commands. Replaces the game set before. Category names don't depend on case and the % is optional.",
+		extendedDescription:
+			'{Heading|Common problems}\n- "No games found for the abbreviation …": remove anything after the game\'s name in the link (a trailing / or ?…).',
+		examples: [
+			{
+				in: "speedrun set https://www.speedrun.com/celeste any%",
+				out: "{Emoji|success} Default speedrun page updated to celeste: any% (ids: game-celeste, cat-any). Took 250 ms.",
+			},
+		],
+	},
+	slash: false,
+	args: {
+		page: arg.word({
+			description:
+				"The game's speedrun.com page, like https://www.speedrun.com/celeste, or its short name",
+		}),
+		category: categoryArg(),
+	},
+	requires: { guild: true, runner: ["manage_bot"] },
+	async run(ctx, { page, category: categoryName = "" }) {
+		const start = ctx.now();
+		// the game's abbreviation is the end of its page's address
+		const abbreviation = /[A-Za-z0-9_]+$/.exec(page)?.[0];
+		if (!abbreviation || !categoryName)
+			return fail(
+				raw(
+					"Usage: `speedrun set https://speedrun.com/mygame My Category`",
+				),
+			);
+		return defer("public", async () => {
+			const games = await api.gamesByAbbreviation(abbreviation);
+			if (games.length < 1)
+				return fail(
+					raw(
+						`No games found for the abbreviation \`${escape(abbreviation)}\`. Is the URL right?`,
+					),
+				);
+			if (games.length > 1)
+				return fail(
+					raw(
+						`Too many games were found for the abbreviation \`${escape(abbreviation)}\`. This should never happen, submit a bug report on the support server (\`about\`).`,
+					),
+				);
+			const [game] = games;
+			const categories = game.categories.data;
+			const category = categories.find((c) =>
+				sameCategory(c.name, categoryName),
+			);
+			if (!category)
+				return fail(
+					raw(
+						`The category \`${escape(categoryName)}\` is not in the game.\n\tValid categories: ${escape(categories.map((c) => c.name).join(", "))}`,
+					),
+				);
+			await setDefault(ctx.guild!.id, game.id, category.id); // requires.guild
+			return reply(
+				raw(
+					escapeLikeOldRouter(
+						`Default speedrun page updated to ${abbreviation}: ${categoryName} (ids: ${game.id}, ${category.id}). Took ${ctx.now() - start} ms.`,
+					),
+				),
+				{ tone: "success" },
+			);
+		});
+	},
+});
+
+export const speedrunCommands = [wr, leaderboard, pb, rules, disable, set];

@@ -107,6 +107,7 @@ async function setup() {
 		elements: ctx.elements,
 		docs: {
 			page: () => ({ usage: "t", description: "T" }),
+			body: () => undefined,
 			commandPath: () => undefined,
 			toDiscord: (dg) => dg,
 		},

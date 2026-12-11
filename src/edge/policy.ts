@@ -133,6 +133,7 @@ export const ROUTES: Route[] = [
 		template: "/guilds/:guild/bans/:user",
 		cap: { per: "guild", limit: 30, windowMs: MIN },
 	},
+	{ method: "GET", template: "/guilds/:guild/emojis/:emoji" },
 	{ method: "PATCH", template: "/guilds/:guild/emojis/:emoji" },
 
 	// users, DMs

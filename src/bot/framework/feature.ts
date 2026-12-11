@@ -1,7 +1,7 @@
 // A feature is everything one part of the bot adds: commands, persistent elements,
-// stateless routes and gateway event hooks (events.ts). The registry indexes the list of
-// features (src/bot/features/index.ts) for dispatch and refuses duplicates when the bot
-// starts.
+// stateless routes, gateway event hooks (events.ts) and docs pages that aren't a command's.
+// The registry indexes the list of features (src/bot/features/index.ts) for dispatch and
+// refuses duplicates when the bot starts.
 
 import type { Command, SlashGroup } from "./command";
 import type { AnyElement } from "./elements";
@@ -9,6 +9,18 @@ import type { FeatureEvents } from "./events";
 import type { AnyRoute } from "./routes";
 import type { TextFallback } from "./text";
 import type { AnyTimedEvent } from "./timers";
+
+/**
+ * A docs page that isn't a command's (DG markup until Phase 5): a guide or topic page, or
+ * an error page whose overview is what the bot replies with (NewRouter.ts addDocsWebPage,
+ * addErrorDocsPage). Shown by help, on the website and in argument errors.
+ */
+export type DocsPage =
+	| { path: string; title: string; summary: string; body: string }
+	| {
+			path: string;
+			error: { overview: string; detail: string; mainPath: string };
+	  };
 
 export type Feature = {
 	name: string;
@@ -23,6 +35,7 @@ export type Feature = {
 	events?: FeatureEvents;
 	/** text commands that no command name matched (text.ts), in feature-list order */
 	textFallback?: TextFallback;
+	docsPages?: DocsPage[];
 };
 
 /** The element custom_id prefix (elements.ts); no route may take it. */
@@ -43,6 +56,8 @@ export class Registry {
 	readonly routes = new Map<string, AnyRoute>();
 	readonly timedEvents = new Map<string, AnyTimedEvent>();
 	readonly textFallbacks: TextFallback[] = [];
+	/** docs path → page */
+	readonly docsPages = new Map<string, DocsPage>();
 
 	constructor(features: readonly Feature[]) {
 		for (const f of features) {
@@ -69,6 +84,8 @@ export class Registry {
 			for (const e of f.timedEvents ?? [])
 				add(this.timedEvents, e.kind, e, "timed events");
 			if (f.textFallback) this.textFallbacks.push(f.textFallback);
+			for (const p of f.docsPages ?? [])
+				add(this.docsPages, p.path, p, "docs pages");
 		}
 		for (const path of this.slash.keys()) {
 			const words = path.split(" ");

@@ -29,7 +29,18 @@ export type GuildLookup = Pick<
 	| "guildPermissions"
 	| "permissionsFor"
 	| "botPermissionsFor"
+	| "hasEmoji"
+	| "shardOf"
 >;
+
+/** A custom emoji of a guild, as Discord has it now. */
+export type GuildEmoji = {
+	id: string;
+	name: string;
+	animated: boolean;
+	/** the roles that may use it; empty: everyone */
+	roles: string[];
+};
 
 /**
  * A guild's settings (src/Database.ts: cached per guild). The framework reads these; a
@@ -72,6 +83,14 @@ export interface DiscordFacade {
 	react(channelId: string, messageId: string, emoji: string): Promise<void>;
 	/** "inter·punct is typing…" in the channel, for about ten seconds */
 	typing(channelId: string): Promise<void>;
+	emoji(guildId: string, emojiId: string): Promise<GuildEmoji>;
+	/** `reason` shows in the server's audit log */
+	setEmojiRoles(
+		guildId: string,
+		emojiId: string,
+		roles: readonly string[],
+		reason: string,
+	): Promise<GuildEmoji>;
 	/** the channel's latest messages, newest first (`limit` at most 100) */
 	messages(
 		channelId: string,
@@ -119,12 +138,14 @@ export interface Ctx {
 	readonly channelId: string;
 	/**
 	 * Who ran the command or pressed the button; `roles` is empty outside guilds, `name`
-	 * (their username) is known on interactions.
+	 * (their username) is known on interactions, `displayName` (the name the server shows:
+	 * nickname, else display name, else username) on text commands.
 	 */
 	readonly user: {
 		readonly id: string;
 		readonly roles: readonly string[];
 		readonly name?: string;
+		readonly displayName?: string;
 	};
 	/** The guild and its settings; undefined in DMs. */
 	readonly guild:
@@ -143,14 +164,17 @@ export interface Ctx {
 		payload: P,
 		opts: ScheduleOpts,
 	): Promise<void>;
-	/** Docs pages, for answers that quote one (docsError) */
+	/** The docs pages, for help and for answers that quote one (docsError) */
 	readonly docs: DocsLookup;
 	now(): number;
 }
 
-/** Docs pages (DG markup until Phase 5), for argument errors and docsError. */
+/** Docs pages (DG markup until Phase 5), for argument errors, help and docsError. */
 export interface DocsLookup {
+	/** a page's summaries */
 	page(path: string): { usage: string; description: string } | undefined;
+	/** a page's whole text */
+	body(path: string): string | undefined;
 	/** the help page of a text command (framework or old router) by any of its names */
 	commandPath(name: string): string | undefined;
 	toDiscord(dg: string, opts: { slash: boolean; prefix: string }): string;
@@ -198,12 +222,18 @@ export function makeCtx(
 		textMessage?: TextCommandMessage;
 		input?: Input;
 		userName?: string;
+		displayName?: string;
 	},
 ): Ctx {
 	return {
 		surface: at.surface,
 		channelId: at.channelId,
-		user: { id: at.userId, roles: at.roles, name: at.userName },
+		user: {
+			id: at.userId,
+			roles: at.roles,
+			name: at.userName,
+			displayName: at.displayName,
+		},
 		guild:
 			at.guildId === undefined
 				? undefined

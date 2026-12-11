@@ -2,7 +2,7 @@ import * as Discord from "discord.js";
 import { andlist, raw, safe } from "../../../messages";
 import { setEditInterval } from "../../editInterval";
 import * as nr from "../../NewRouter";
-import { getURL } from "../speedrun";
+import { getURL } from "../../lib/getURL";
 
 declare namespace OpenTDB {
 	type Difficulty = "easy" | "medium" | "hard";
