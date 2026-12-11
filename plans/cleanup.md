@@ -162,7 +162,6 @@ X1: a local server the owner starts with one npm script (`npm run demo`), which 
 - Demo (review X1): a failed mirrored step shows only in that side's log tab; the WebSocket has no Origin check (any page in the browser can drive the demo); interaction payloads send `authorizing_integration_owners: {}` where Discord sends `{"0": guild_id}` (also in the tests' fake); `interaction_metadata` lacks target fields; `useBot` doesn't reset latency/storeInteractionReplies between tests; stale symlinked `node_modules` for cached refs. Owner: owner's UX run (demo).
 - Rank roles stored before G6 that are managed or @everyone still fail when given (G6). Owner: owner's UX run.
 - Quickrank: setMemberRoles (one atomic PATCH, as main) vs G3's per-role addRole/removeRole (no lost concurrent roles, but a rank can end half given); decide, name the wire change, then drop the unused one (reviews G6, G3). Owner: D1.
-- Element ids aren't bound to a guild (nor were main's GAME ids); store the guild on new element rows and check it on press (review B2.3). Owner: framework follow-up.
 - Battleship Ready pressed by both players at once makes one get "try again" (review B2.3). Owner: owner's UX run.
 - `arg.tagged` doesn't forward or refuse G9's `resolve`; whichever of G1/G9 merges second makes tagged refuse a resolving kind (review G1). Owner: G9 reconcile.
 - `updateAutodelete` accepts an async change silently; a row deleted mid-update misbehaves, as in `_set` (review G1). Owner: D3.
