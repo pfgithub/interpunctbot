@@ -18,7 +18,7 @@ Manage Server (or the bot manager role) and Manage Messages. {Interpunct} needs 
 		examples: [
 			{
 				in: "autopublish add channel:#news",
-				out: "These types of messages will be automatically published .\n> To remove this rule, `ip!autodelete remove 1`",
+				out: "These types of messages will be automatically published.\n> To remove this rule, `ip!autodelete remove 1`",
 			},
 		],
 	},
@@ -44,7 +44,7 @@ Manage Server (or the bot manager role) and Manage Messages. {Interpunct} needs 
 		if ("limit" in added)
 			return fail(
 				raw(
-					`This server has reached its autoact limit (${added.limit}).\n` +
+					`This server has reached its autodelete limit (${added.limit}).\n` +
 						"> To increase this limit, ask on the support server\n" +
 						`> Make sure to include your server id which is \`${guildId}\`\n` +
 						"> https://discord.gg/fYFZCaG25k",
@@ -52,7 +52,7 @@ Manage Server (or the bot manager role) and Manage Messages. {Interpunct} needs 
 			);
 		return reply(
 			raw(
-				"These types of messages will be automatically published .\n" +
+				"These types of messages will be automatically published.\n" +
 					`> To remove this rule, \`ip!autodelete remove ${added.id}\``,
 			),
 		);

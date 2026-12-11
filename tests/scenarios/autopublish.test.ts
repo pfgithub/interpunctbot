@@ -192,7 +192,7 @@ describe("/autopublish", () => {
 			      "users": [],
 			    },
 			    "components": [],
-			    "content": "These types of messages will be automatically published .
+			    "content": "These types of messages will be automatically published.
 			> To remove this rule, \`ip!autodelete remove 1\`",
 			  },
 			  "kind": "callback",
@@ -261,7 +261,7 @@ describe("/autopublish", () => {
 		const r = await run(s.general, s.owner, s.news);
 		expect(r.data.flags).toBe(EPHEMERAL);
 		expect(t.discord.redact(r.data.content)).toMatchInlineSnapshot(`
-			"× Error: This server has reached its autoact limit (1).
+			"× Error: This server has reached its autodelete limit (1).
 			> To increase this limit, ask on the support server
 			> Make sure to include your server id which is \`<guild:test guild>\`
 			> https://discord.gg/fYFZCaG25k"
