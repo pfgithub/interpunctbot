@@ -91,14 +91,16 @@ setTimeout(() => {
 		const out = arg && !arg.startsWith("-") ? arg : "website";
 		import("./sitegen")
 			.then((m) => m.generateSite(out))
-			.catch((e) => {
+			.catch((e: unknown) => {
 				log.error("docs generation failed", { err: e });
 				process.exit(1);
 			})
 			.then(() => {
 				process.exit(0);
 			})
-			.catch((e) => log.error("docs generation failed", { err: e }));
+			.catch((e: unknown) =>
+				log.error("docs generation failed", { err: e }),
+			);
 	}
 }, 0);
 

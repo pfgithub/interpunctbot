@@ -256,7 +256,7 @@ function tick(): void {
 		const first = await nextPendingTime();
 		if (first != null) next = Math.min(next, first);
 	})()
-		.catch((e) => {
+		.catch((e: unknown) => {
 			reportError("0", "TEat2", e, { kind: "scheduler" });
 		})
 		.finally(() => {
@@ -453,7 +453,7 @@ function startPurgingCompletedEvents(): void {
 				if (n > 0)
 					log.info("[TEat2] purged " + n + " completed timed events");
 			})
-			.catch((e) => {
+			.catch((e: unknown) => {
 				reportError("0", "TEat2", e, { kind: "purge" });
 			});
 	};
@@ -463,7 +463,7 @@ function startPurgingCompletedEvents(): void {
 		const count = (): void => {
 			countPendingEvents()
 				.then((c) => metrics.setTimedEventsDb(c.pending, c.overdue))
-				.catch((e) => {
+				.catch((e: unknown) => {
 					log.warn("[TEat2] could not count pending events", {
 						err: e,
 					});

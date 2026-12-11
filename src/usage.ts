@@ -285,6 +285,8 @@ export function startUsage(shard: number): void {
 		? +process.env.INTERPUNCT_USAGE_FLUSH_SECONDS * 1000
 		: DEFAULT_FLUSH_MS;
 	setInterval(() => {
-		flushUsage().catch((e) => log.error("usage flush failed", { err: e }));
+		flushUsage().catch((e: unknown) =>
+			log.error("usage flush failed", { err: e }),
+		);
 	}, flushMs).unref();
 }

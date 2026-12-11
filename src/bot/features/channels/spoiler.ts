@@ -50,7 +50,7 @@ const spoilerText = command({
 		});
 		await ctx.discord
 			.deleteMessages(ctx.channelId, [msg.id])
-			.catch((e) =>
+			.catch((e: unknown) =>
 				log.warn("spoiler: deleting the command failed", { err: e }),
 			);
 		return none;

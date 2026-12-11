@@ -169,7 +169,7 @@ export function createRestProxy(opts: RestProxyOptions): {
 	};
 
 	const server = http.createServer((req, res) => {
-		handle(req, res).catch((e) => {
+		handle(req, res).catch((e: unknown) => {
 			log("edge: proxy error " + String(e && (e as Error).message));
 			if (!res.headersSent) {
 				const body = JSON.stringify({

@@ -74,7 +74,7 @@ for (const signal of ["SIGTERM", "SIGINT"] as const) {
 		// systemd's TimeoutStopSec is 30 s; don't hang on a stuck database
 		setTimeout(() => process.exit(0), 10_000).unref();
 		flushUsage()
-			.catch((e) => log.error("usage flush failed", { err: e }))
+			.catch((e: unknown) => log.error("usage flush failed", { err: e }))
 			.finally(() => process.exit(0));
 	});
 }
@@ -107,7 +107,7 @@ core.on(d.GatewayDispatchEvents.MessageCreate, ({ data: msg }) => {
 		crosspost: async (channelId, messageId) => {
 			await core.api.channels.crosspostMessage(channelId, messageId);
 		},
-	}).catch((e) =>
+	}).catch((e: unknown) =>
 		reportError(msg.guild_id ?? "0", "MessageCreate", e, {
 			channel_id: msg.channel_id,
 			message_id: msg.id,
@@ -143,7 +143,7 @@ guildState.events = {
 		log.info("[guild] joined", { guild: guildId, members: memberCount });
 		// settings cached before a removal may have been deleted since (by any process)
 		Database.forget(guildId);
-		cancelGuildDeletion(guildId).catch((e) =>
+		cancelGuildDeletion(guildId).catch((e: unknown) =>
 			log.error("[guild] could not cancel data deletion", {
 				guild: guildId,
 				err: e,
@@ -152,7 +152,7 @@ guildState.events = {
 	},
 	left(guildId) {
 		Database.forget(guildId);
-		scheduleGuildDeletion(guildDeletionDeps, guildId).catch((e) =>
+		scheduleGuildDeletion(guildDeletionDeps, guildId).catch((e: unknown) =>
 			log.error("[guild] could not schedule data deletion", {
 				guild: guildId,
 				err: e,

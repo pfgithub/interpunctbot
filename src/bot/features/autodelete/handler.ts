@@ -172,7 +172,7 @@ export function cancelAutodeleteOnPin(
 		if (msg.message_reference != null) {
 			cancelAllEventsForSearch(
 				"AUTODELETE:" + msg.message_reference.message_id,
-			).catch((e) => {
+			).catch((e: unknown) => {
 				reportError(guild_id, "CancelPin", e, {
 					channel_id: msg.channel_id,
 					message_id: msg.message_reference?.message_id,

@@ -395,7 +395,9 @@ export function startStats(opts: StatsOptions): void {
 		}
 	};
 	const tick = () => {
-		run().catch((e) => log.warn("stats: update failed", { err: e }));
+		run().catch((e: unknown) =>
+			log.warn("stats: update failed", { err: e }),
+		);
 	};
 	setTimeout(tick, Math.min(intervalMs, 30_000)).unref();
 	setInterval(tick, intervalMs).unref();

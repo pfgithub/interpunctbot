@@ -51,7 +51,7 @@ if (!docsGenMode) {
 				shard_count: gateway.shardCount,
 			}),
 		)
-		.catch((e) => {
+		.catch((e: unknown) => {
 			log.error("Could not connect through the edge", {
 				error: String(e),
 			});
@@ -146,7 +146,9 @@ if (process.env.INTERPUNCT_HEARTBEAT) {
 					),
 				]),
 			)
-			.catch((e) => log.warn("heartbeat write failed", { err: e }));
+			.catch((e: unknown) =>
+				log.warn("heartbeat write failed", { err: e }),
+			);
 	};
 	gateway.on("ready", beat);
 	setInterval(beat, 30_000).unref();

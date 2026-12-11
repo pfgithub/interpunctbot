@@ -69,6 +69,8 @@ export default tseslint.config(
 			"no-unsafe-finally": "error",
 			"prefer-const": "error",
 			"@typescript-eslint/no-deprecated": "error",
+			"@typescript-eslint/use-unknown-in-catch-callback-variable":
+				"error",
 			// only the half that changes behaviour: `return promise` inside try/catch
 			// skips the catch; elsewhere `return await` or not is taste
 			"@typescript-eslint/return-await": [

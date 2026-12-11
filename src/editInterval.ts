@@ -22,7 +22,7 @@ export function setEditInterval(
 				shouldQueue = false;
 				nextTimeout = setTimeout(makeTimeout(), ms);
 			}
-		})().catch((e) => {
+		})().catch((e: unknown) => {
 			log.warn(
 				"edit message failed (this stops message editing, even manually triggered)",
 				{ err: e },

@@ -489,7 +489,7 @@ async function editGameMessage(
 	await ctx.discord
 		.edit(m.channel, m.id, battleshipGame.viewAt(ctx, row))
 		// the public message may have been deleted; the boards still play
-		.catch((e) =>
+		.catch((e: unknown) =>
 			log.warn("battleship: editing the game failed", { err: e }),
 		);
 }

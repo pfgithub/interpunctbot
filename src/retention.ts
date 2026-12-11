@@ -61,7 +61,7 @@ export function startGameRetention(): void {
 							`[${table}] purged ${n} ${table} unused for 90 days`,
 						);
 				})
-				.catch((e) =>
+				.catch((e: unknown) =>
 					log.error(`[${table}] failed to purge old ${table}`, {
 						err: e,
 					}),

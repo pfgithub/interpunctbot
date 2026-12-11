@@ -59,7 +59,7 @@ function arm(
 	ms: number,
 ): void {
 	setGuildTimer(guildId, ms, () => {
-		processGuildDeletion(deps, guildId, deleteAfter).catch((e) =>
+		processGuildDeletion(deps, guildId, deleteAfter).catch((e: unknown) =>
 			log.error("[guild] deletion check failed", {
 				guild: guildId,
 				err: e,
@@ -111,7 +111,7 @@ export function scheduleGuildDeletion(
 					deps,
 					guildId,
 					Math.min(retryMs * 2, RETRY_MS),
-				).catch((e2) =>
+				).catch((e2: unknown) =>
 					log.error("[guild] could not schedule data deletion", {
 						guild: guildId,
 						err: e2,
@@ -227,7 +227,7 @@ let sweepTimer: NodeJS.Timeout | undefined;
 export function startGuildDeletionSweep(deps: GuildDeletionDeps): void {
 	if (sweepTimer) return;
 	const sweep = (armFuture: boolean) => {
-		sweepGuildDeletions(deps, { armFuture }).catch((e) =>
+		sweepGuildDeletions(deps, { armFuture }).catch((e: unknown) =>
 			log.error("[guild] pending deletion sweep failed", { err: e }),
 		);
 	};

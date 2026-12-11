@@ -306,7 +306,7 @@ class InteractionHelper {
 				},
 				undefined,
 				true,
-			).catch((e) =>
+			).catch((e: unknown) =>
 				log.error("interaction auto-defer failed", { err: e }),
 			);
 		};
@@ -389,7 +389,7 @@ function on_interaction(interaction: d.APIInteraction) {
 		() => new InteractionHelper(interaction),
 	);
 	if (handled) {
-		handled.catch((e) =>
+		handled.catch((e: unknown) =>
 			log.error("framework interaction failed", { err: e }),
 		);
 		return;
@@ -427,7 +427,7 @@ function on_interaction(interaction: d.APIInteraction) {
 			}
 			await helper.finish();
 		})
-		.catch((e) =>
+		.catch((e: unknown) =>
 			log.error("handle interaction: error reply failed", { err: e }),
 		);
 }
