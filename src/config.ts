@@ -28,6 +28,11 @@ type Config = {
 	};
 	/** Development: any non-empty string syncs the global slash commands at startup. */
 	slashCommandServer?: string;
+	/**
+	 * The startup reconciliation of servers removed while the bot was down
+	 * (src/guildDeletion.ts): "on" (default), "dry-run" (log only) or "off".
+	 */
+	reconcileRemovedGuilds: "on" | "dry-run" | "off";
 };
 
 export type ListingSite = "discord.bots.gg" | "top.gg";
@@ -44,6 +49,7 @@ type RawConfig = {
 		users?: string[];
 	};
 	slashCommandServer?: string;
+	reconcileRemovedGuilds?: string;
 };
 
 let rawConfig: RawConfig = {};
@@ -102,4 +108,17 @@ export const globalConfig: Config = {
 		users: rawConfig.testing?.users || [],
 	},
 	slashCommandServer: rawConfig.slashCommandServer,
+	reconcileRemovedGuilds: reconcileMode(rawConfig.reconcileRemovedGuilds),
 };
+
+function reconcileMode(
+	v: string | undefined,
+): Config["reconcileRemovedGuilds"] {
+	if (v === undefined || v === "on") return "on";
+	if (v === "dry-run" || v === "off") return v;
+	// a typo must not switch a privacy job on or off silently: the safe middle
+	log.warn(
+		`config reconcileRemovedGuilds: unknown value ${JSON.stringify(v)}, using "dry-run"`,
+	);
+	return "dry-run";
+}

@@ -18,9 +18,11 @@ import { startStats } from "../stats";
 import {
 	cancelGuildDeletion,
 	type GuildDeletionDeps,
+	guildReconciler,
 	scheduleGuildDeletion,
 	startGuildDeletionSweep,
 } from "../guildDeletion";
+import { globalConfig } from "../config";
 import { flushUsage, startUsage } from "../usage";
 import { log, setLogShard } from "../log";
 import * as metrics from "../metrics";
@@ -164,6 +166,18 @@ guildState.events = {
 		);
 	},
 };
+
+// Servers removed while this process wasn't connected (no GUILD_DELETE, not in READY): each
+// shard, after its first READY, reconciles the servers with stored data on it
+// (src/guildDeletion.ts). shardReady comes after the shard's READY, which GuildState has
+// applied by then.
+const reconcile = guildReconciler({
+	deps: guildDeletionDeps,
+	mode: globalConfig.reconcileRemovedGuilds,
+	shardCount: () => gateway.shardCount,
+	present: (id) => guildState.has(id),
+});
+gateway.on("shardReady", reconcile);
 
 process.on("unhandledRejection", (reason: unknown) => {
 	metrics.unhandledRejection();
