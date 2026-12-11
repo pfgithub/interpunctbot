@@ -6,6 +6,7 @@
 import type { Command, SlashGroup } from "./command";
 import type { AnyElement } from "./elements";
 import type { FeatureEvents } from "./events";
+import { MESSAGE_ACTION_PREFIX, type MessageAction } from "./menu";
 import type { AnyRoute } from "./routes";
 import type { TextFallback } from "./text";
 import type { AnyTimedEvent } from "./timers";
@@ -33,6 +34,8 @@ export type Feature = {
 	timedEvents?: AnyTimedEvent[];
 	/** run in feature-list order (events.ts) */
 	events?: FeatureEvents;
+	/** offered in the message context menu, in feature-list order (menu.ts) */
+	messageActions?: MessageAction[];
 	/** text commands that no command name matched (text.ts), in feature-list order */
 	textFallback?: TextFallback;
 	docsPages?: DocsPage[];
@@ -55,6 +58,7 @@ export class Registry {
 	readonly elements = new Map<string, AnyElement>();
 	readonly routes = new Map<string, AnyRoute>();
 	readonly timedEvents = new Map<string, AnyTimedEvent>();
+	readonly messageActions = new Map<string, MessageAction>();
 	readonly textFallbacks: TextFallback[] = [];
 	/** docs path → page */
 	readonly docsPages = new Map<string, DocsPage>();
@@ -77,12 +81,17 @@ export class Registry {
 			for (const e of f.elements ?? [])
 				add(this.elements, e.kind, e, "elements");
 			for (const r of f.routes ?? []) {
-				if (r.prefix === ELEMENT_PREFIX)
+				if (
+					r.prefix === ELEMENT_PREFIX ||
+					r.prefix === MESSAGE_ACTION_PREFIX
+				)
 					throw new Error(`the route prefix ${r.prefix} is taken`);
 				add(this.routes, r.prefix, r, "routes");
 			}
 			for (const e of f.timedEvents ?? [])
 				add(this.timedEvents, e.kind, e, "timed events");
+			for (const a of f.messageActions ?? [])
+				add(this.messageActions, a.id, a, "message actions");
 			if (f.textFallback) this.textFallbacks.push(f.textFallback);
 			for (const p of f.docsPages ?? [])
 				add(this.docsPages, p.path, p, "docs pages");

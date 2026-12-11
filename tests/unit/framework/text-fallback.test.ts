@@ -118,7 +118,8 @@ describe("text fallbacks", () => {
 		]);
 		const start = Date.now();
 		await h.fallback("x");
-		expect(Date.now() - start).toBeGreaterThanOrEqual(20);
+		// a 20 ms timer can measure 19 ms by Date.now (its clock rounds differently)
+		expect(Date.now() - start).toBeGreaterThanOrEqual(19);
 		expect(h.sent.map((s) => Object.keys(s)[0])).toEqual([
 			"typing",
 			"send",

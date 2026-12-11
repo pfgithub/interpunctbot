@@ -305,6 +305,41 @@ describe("usage counters", () => {
 		});
 	});
 
+	it("message tools: the right-click menu, its buttons, the Write button and modals", async () => {
+		const s = setup();
+		await run(s.general, s.owner, "ip!sendmsg");
+		const prompt = t.discord.botMessagesIn(s.general).at(-1)!;
+		const before = await settled();
+		const menu = t.discord.messageCommand(prompt, s.owner, "interpunct");
+		const buttons = (
+			(await t.discord.waitForInteractionResponse(menu)).data
+				.components as { components: { custom_id: string }[] }[]
+		).flatMap((r) => r.components);
+		await t.discord.waitForInteractionResponse(
+			t.discord.clickButton(prompt, s.owner, buttons[0].custom_id),
+		);
+		await t.discord.waitForInteractionResponse(
+			t.discord.clickButton(prompt, s.owner, "SENDMSG"),
+		);
+		await t.discord.waitForInteractionResponse(
+			t.discord.submitModal(s.general, s.owner, "SENDMSG", "hi", prompt),
+		);
+		await t.discord.waitForInteractionResponse(
+			t.discord.slashCommand(s.general, s.owner, "msgs", [
+				{ type: 1, name: "send", options: [] },
+			]),
+		);
+
+		await expectGrowth(before, {
+			"kind context_menu": { count: 1, guilds: 1 },
+			"result context_menu|interpunct|ok": { count: 1, guilds: 1 },
+			"result component|MSGACT|ok": { count: 1, guilds: 1 },
+			"result component|SENDMSG|ok": { count: 1, guilds: 1 },
+			"result component|modal|ok": { count: 1, guilds: 1 },
+			"result slash|/msgs send|ok": { count: 1, guilds: 1 },
+		});
+	});
+
 	it("rows older than 400 days are deleted", async () => {
 		const rows = await t.bot.query<{ day: string }>(
 			"select day from usage_daily where metric = 'seed'",

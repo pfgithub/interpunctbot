@@ -61,7 +61,12 @@ export type Response =
 	 * played in the channel after /play is answered); an error in `rest` is answered and
 	 * reported as one in the handler would be
 	 */
-	| { kind: "answerFirst"; answer: Response; rest: () => Promise<void> };
+	| { kind: "answerFirst"; answer: Response; rest: () => Promise<void> }
+	/**
+	 * warnings, each its own message with the warning marker, then the answer (Info.warn
+	 * before Info.success); on interactions the answer is a followup
+	 */
+	| { kind: "warned"; warnings: readonly Text[]; response: Response };
 
 export function reply(
 	content: View | Text | string,
@@ -109,6 +114,21 @@ export function answerFirst(
 	rest: () => Promise<void>,
 ): Response {
 	return { kind: "answerFirst", answer, rest };
+}
+
+/** `response`, after a message for each warning; without warnings, `response` itself. */
+export function withWarnings(
+	warnings: readonly (Text | string)[],
+	response: Response,
+): Response {
+	if (!warnings.length) return response;
+	return {
+		kind: "warned",
+		warnings: warnings.map((w) =>
+			w instanceof Text ? w : message(w).text!,
+		),
+		response,
+	};
 }
 
 export function fail(

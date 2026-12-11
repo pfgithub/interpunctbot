@@ -8,7 +8,6 @@ export default tseslint.config(
 		ignores: [
 			"built/**",
 			"node_modules/**",
-			"docs/**",
 			"migrations/**",
 			// deliberately breaks local/no-proto-key-lookup (tests/unit/eslint-proto-key.test.ts)
 			"tests/fixtures/**",
@@ -24,7 +23,6 @@ export default tseslint.config(
 				project: [
 					"./tsconfig.json",
 					"./tests/tsconfig.json",
-					"./tools/assetmanager/tsconfig.json",
 					"./tools/coverage-report/tsconfig.json",
 				],
 				tsconfigRootDir: import.meta.dirname,

@@ -359,16 +359,16 @@ Fun commands and games are on by default. To turn them off for the whole server\
 - \`ip!stats\` — Show how many servers inter·punct is in, how long it has been running and how fast it answered.
 
 == **Messages** ==
-- \`ip!sendmsg\` — Write a message in an editor, and <@<user:bot>> sends it in this channel.
-- \`ip!editmsg <message link>\` — editmsg \\[link to a message from <@<user:bot>>].
-- \`ip!viewmsgsource <message link>\` — viewmsgsource \\[link to a message]. it will give you the source markdown of the message, as a file.
+- \`ip!sendmsg\` — Write a message in an editor and have inter·punct send it in this channel.
+- \`ip!editmsg <message link>\` — Edit a message inter·punct sent, in an editor.
+- \`ip!viewmsgsource <message link>\` — Get a message\\'s text with its formatting, as a file.
 Right-click \\(or tap and hold\\) a message, then Apps → interpunct, for a menu of these\\: Edit on my messages, View source on any message.
 
 == **Just for fun** ==
 - \`ip!ping\` — Check that inter·punct is answering; it replies with Pong.
-- \`ip!needle\` — Find the one needle hidden among the spoiler-tagged haystacks.",
-    "- \`ip!bubblewrap\` — Post a sheet of bubble wrap to pop by opening spoilers.
-- \`ip!minesweeper [options]\` — Post a minesweeper board made of spoiler tags.
+- \`ip!needle\` — Find the one needle hidden among the spoiler-tagged haystacks.
+- \`ip!bubblewrap\` — Post a sheet of bubble wrap to pop by opening spoilers.",
+    "- \`ip!minesweeper [options]\` — Post a minesweeper board made of spoiler tags.
 - \`ip!inspirobot\` — Post a random inspirational poster from inspirobot.me.
 - \`ip!award <user> <award>\` — Give someone a certificate-style award with your own text.
 - \`ip!color <hex code>\` — Show a square of a color from its hex code.

@@ -5,8 +5,9 @@
 		"allowImportingTsExtensions": true,
 		"module": "preserve",
 		"moduleResolution": "bundler",
-		"target": "es2022",
-		"lib": ["es2023"],
+		// the root turns it off to keep the bot's emitted class fields as they were; the tests
+		// (compiled by vitest) always had the ES2022 default
+		"useDefineForClassFields": true,
 		"types": ["node"]
 	},
 	"include": ["./**/*.ts", "../vitest.config.mts"]

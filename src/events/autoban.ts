@@ -8,7 +8,7 @@ import type Database from "../Database";
 /**
  * Autoban (`ip!autoban`): bans a member who joined with one of the server's words in
  * their name. Nothing happens if the bot can't ban them (it doesn't outrank them or lacks
- * Ban Members). `db` is the instance the welcome message reads next (one row load per join).
+ * Ban Members).
  */
 export async function autobanOnJoin(
 	member: d.GatewayGuildMemberAddDispatchData,

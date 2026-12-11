@@ -59,8 +59,8 @@ describe("registration order", () => {
 			.filter((l) => l.includes("Sub-command does not have a command"))
 			.sort();
 		fs.rmSync(dir, { recursive: true, force: true });
-		// only that registration ran: the old router shrinks as features move to the framework
-		expect(reg.commands.length).toBeGreaterThan(50);
+		// the old router's commands, fewer with each port: only a check that the dump worked
+		expect(reg.commands.length).toBeGreaterThan(20);
 		expect(reg.slash.length).toBeGreaterThan(10);
 		expect(reg).toMatchSnapshot();
 	});

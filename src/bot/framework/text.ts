@@ -314,6 +314,10 @@ class TextReplies {
 						log.warn("text reply: typing failed", { err: e }),
 					);
 				return await this.send(await handlerResponse(r.later));
+			case "warned":
+				for (const w of r.warnings)
+					await this.marked("warning", { text: w });
+				return await this.send(r.response);
 			case "none":
 				return; // the command's effects were its answer
 			case "answerFirst":

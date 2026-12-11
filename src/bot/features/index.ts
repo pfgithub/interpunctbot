@@ -12,12 +12,15 @@ import { fun } from "./fun";
 import { frameworkTest } from "./fwtest";
 import { discordFeaturesTest } from "./fwtest/discord";
 import { games } from "./games";
+import { msgtools } from "./msgtools";
+import { pinbottom } from "./pinbottom";
 import { help } from "./help";
 import { logging } from "./logging";
 import { speedrun } from "./speedrun";
 import { settings } from "./settings";
 import { tickets } from "./tickets";
-import { pinbottomHooks, quickrankHooks, ticketHooks } from "./unported";
+import { quickrankHooks, ticketHooks } from "./unported";
+import { welcome } from "./welcome";
 
 export const features: Feature[] = [
 	autodelete,
@@ -33,10 +36,13 @@ export const features: Feature[] = [
 	customCommands,
 	fun,
 	games,
-	// the event hooks of features not ported yet, in today's order: tickets, then
-	// pinbottom (messages) and quickrank (reactions)
+	// /msgs is welcome's, pinbottom's and msgtools' commands, in this order
+	welcome,
+	// message hooks run in this order: ticket transcripts, then pinbottom; reaction hooks:
+	// tickets, then quickrank
 	ticketHooks,
-	pinbottomHooks,
+	pinbottom,
+	msgtools,
 	quickrankHooks,
 	// only for the framework's scenario tests
 	...(process.env.INTERPUNCT_TEST_FEATURE === "1"

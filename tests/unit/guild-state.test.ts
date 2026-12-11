@@ -184,3 +184,31 @@ describe("GuildState emojis and shards", () => {
 		expect(state.shardOf("2")).toBe(undefined);
 	});
 });
+
+describe("GuildState permissions", () => {
+	it("a channel of another guild gives a member no permissions there", () => {
+		const { core, emit } = fakeCore();
+		const state = new GuildState(core);
+		emit("READY", { user: { id: "100" }, guilds: [] });
+		const guild = (id: string, channel: string, everyone: bigint) => ({
+			id,
+			name: "G" + id,
+			owner_id: "9",
+			roles: [
+				{ ...role(id, "@everyone", 0), permissions: String(everyone) },
+			],
+			members: [{ user: { id: "100" }, roles: [] }],
+			channels: [{ id: channel, type: 0, name: "general" }],
+		});
+		const MANAGE = 1n << 13n; // Manage Messages
+		emit("GUILD_CREATE", guild("1", "21", 0n));
+		// in guild 2 everyone has Manage Messages
+		emit("GUILD_CREATE", guild("2", "22", MANAGE));
+		expect(state.permissionsFor("2", "22", "5", [])).toBe(MANAGE);
+		// a member of guild 1 (roles from guild 1) asking about guild 2's channel: none
+		expect(state.permissionsFor("1", "22", "5", [])).toBe(0n);
+		// the guild's owner too: owners own their guild only
+		expect(state.permissionsFor("1", "22", "9", [])).toBe(0n);
+		expect(state.permissionsFor("1", "unknown", "5", [])).toBeUndefined();
+	});
+});

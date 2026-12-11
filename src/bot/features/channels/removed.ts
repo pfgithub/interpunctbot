@@ -1,7 +1,6 @@
 // Notices for commands that were renamed or removed long ago: typing one says what
-// replaced it, or why it's gone. The `settings …` notices stay on the old router
-// (src/commands/removed.ts) while the old aliases `settings events welcome`/`goodbye`
-// are there: a framework name can't share its first words with an old one.
+// replaced it, or why it's gone. `settings events welcome` and `goodbye` aren't notices:
+// they're aliases of `messages set welcome` and `goodbye` (the welcome feature's).
 
 import { arg, command, fail, raw, type Command } from "../../framework";
 
@@ -75,4 +74,33 @@ export const removedCommands: Command[] = [
 		"Discord has built-in polls now: use the + button next to the message box, then Create Poll.",
 	),
 	removed("spyfall", "It hadn't worked for a long time."),
+	// the old `settings` command and its subcommands
+	removed(
+		"settings listroles",
+		"Discord now has a builtin way for you to get the ID of roles by right clicking a role in the Roles section of settings. Also, most interpunct commands will now accept a role name instead of ID.",
+		"3.0",
+	),
+	renamed("settings prefix", "set prefix [new prefix]"),
+	renamed("settings lists", "lists [add/edit/remove]"),
+	renamed("settings discmoji", "emoji"),
+	renamed("settings rankmoji", "emoji"),
+	removed(
+		"settings permreplacements",
+		"Permreplacements were never tested and probably didn't work.",
+		"3.0",
+	),
+	renamed("settings speedrun", "speedrun <add/remove/default>"),
+	renamed("settings nameScreening", "autoban"),
+	renamed("settings logging", "log <enable/disable>"),
+	renamed("settings events", "messages"),
+	renamed(
+		"settings unknownCommandMessages",
+		"set show unknown command [always/admins/never]",
+	),
+	renamed(
+		"settings commandFailureMessages",
+		"set show errors [always/admins/never]",
+	),
+	renamed("settings autospaceChannels", "space channels automatically"),
+	renamed("settings", "help"),
 ];
