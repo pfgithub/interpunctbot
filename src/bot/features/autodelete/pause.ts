@@ -15,17 +15,26 @@
 //
 // The denial counts are per process, in memory (the guild's messages are handled by one
 // shard); a restart starts them over, the pause itself is stored.
-import type Database from "./Database";
-import type { AutodeleteRule } from "./Database";
-import { cancelDeletesInChannel } from "./fancy/lib/TimedEventsAt2";
-import { log } from "./log";
-import * as metrics from "./metrics";
+import type Database from "../../../Database";
+import type { AutodeleteRule } from "../../../Database";
+import { cancelDeletesInChannel } from "../../../fancy/lib/TimedEventsAt2";
+import { log } from "../../../log";
+import * as metrics from "../../../metrics";
 
 const PAUSE_AFTER_DENIALS = 5;
 const PAUSE_AFTER_MS = 5 * 60 * 1000;
 const MAX_TRACKED = 10_000;
 
-type Denials = { count: number; windowPassed: boolean; timer: NodeJS.Timeout };
+type Denials = {
+	count: number;
+	windowPassed: boolean;
+	timer: NodeJS.Timeout;
+	/**
+	 * the rule is being paused, or was, in this channel: the rule a message is matched
+	 * against may have been read before the pause was stored
+	 */
+	pausing?: true;
+};
 const denials = new Map<string, Denials>();
 
 function forget(key: string): void {
@@ -63,11 +72,11 @@ export async function autodeleteAllowed(
 		}
 		return true;
 	}
-	if (paused) {
+	let d = denials.get(key);
+	if (paused || d?.pausing) {
 		metrics.autodeletePermission("skipped");
 		return false;
 	}
-	let d = denials.get(key);
 	if (!d) {
 		if (denials.size >= MAX_TRACKED)
 			for (const k of [...denials.keys()]) forget(k);
@@ -86,8 +95,18 @@ export async function autodeleteAllowed(
 		metrics.autodeletePermission("denied");
 		return true;
 	}
-	forget(key);
-	if (await db.setAutodeletePaused(rule.id, channelId, true)) {
+	// kept, marked, until the permission is back (forget above), so the matches that come
+	// before the pause is stored, or are checked against a rule read before it, skip too
+	d.pausing = true;
+	clearTimeout(d.timer);
+	let stored: boolean;
+	try {
+		stored = await db.setAutodeletePaused(rule.id, channelId, true);
+	} catch (e) {
+		forget(key);
+		throw e;
+	}
+	if (stored) {
 		metrics.autodeletePermission("paused");
 		const canceled = await cancelDeletesInChannel(guildId, channelId);
 		log.info("[autodelete] no permission to delete, rule paused", {

@@ -8,10 +8,9 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/administration/autoban/clear",
     "/help/administration/autoban/list",
     "/help/autodelete/add",
-    "/help/autodelete/bypass",
     "/help/autodelete/list",
     "/help/autodelete/remove",
-    "/help/autodelete/restrict",
+    "/help/autopublish/add",
     "/help/buttons/editpanel",
     "/help/buttons/grantrolebtn",
     "/help/buttons/newpanel",
@@ -98,6 +97,8 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/quickrank/remove/role",
     "/help/quickrank/role",
     "/help/quickrank/time",
+    "/help/removed/autodelete bypass",
+    "/help/removed/autodelete restrict",
     "/help/removed/channels spacing",
     "/help/removed/listroles",
     "/help/removed/settings listroles",
@@ -147,11 +148,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/viewmsgsource",
   ],
   "commands": [
-    "autodelete add → autodelete add /help/autodelete/add",
-    "autodelete bypass → autodelete bypass /help/autodelete/bypass",
-    "autodelete list → autodelete list /help/autodelete/list",
-    "autodelete remove → autodelete remove /help/autodelete/remove",
-    "autodelete restrict → autodelete restrict /help/autodelete/restrict",
     "battleship → battleship /help/fun/battleship",
     "big knots and crosses → ultimatetictactoe /help/fun/ultimatetictactoe",
     "big knotsandcrosses → ultimatetictactoe /help/fun/ultimatetictactoe",
@@ -164,9 +160,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "checkers → checkers /help/fun/checkers",
     "circle game → circlegame /help/fun/circlegame",
     "circlegame → circlegame /help/fun/circlegame",
-    "command add → command add /help/customcommands/add",
-    "command list → lists list /help/customcommands/quotes/list",
-    "command remove → command remove /help/customcommands/quotes/remove",
     "conn4 → connect4 /help/fun/connect4",
     "connect 4 → connect4 /help/fun/connect4",
     "connect4 → connect4 /help/fun/connect4",
@@ -186,12 +179,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "ittt → infinitetictactoe /help/fun/infinitetictactoe",
     "knots and crosses → tictactoe /help/fun/tictactoe",
     "knotsandcrosses → tictactoe /help/fun/tictactoe",
-    "list lists → lists list /help/customcommands/quotes/list",
-    "list remove → command remove /help/customcommands/quotes/remove",
-    "lists add → lists add /help/customcommands/quotes/add",
-    "lists edit → lists edit /help/customcommands/quotes/edit",
-    "lists list → lists list /help/customcommands/quotes/list",
-    "lists remove → command remove /help/customcommands/quotes/remove",
     "messages remove goodbye → messages remove goodbye /help/messages/remove-goodbye",
     "messages remove welcome → messages remove welcome /help/messages/remove-welcome",
     "messages set goodbye → messages set goodbye /help/messages/set-goodbye",
@@ -322,14 +309,13 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/autodelete",
     "/help/autodelete/add",
     "/help/autodelete/add/channel",
-    "/help/autodelete/add/counting",
     "/help/autodelete/add/prefix",
     "/help/autodelete/add/role",
+    "/help/autodelete/add/textonly",
     "/help/autodelete/add/user",
-    "/help/autodelete/bypass",
     "/help/autodelete/list",
     "/help/autodelete/remove",
-    "/help/autodelete/restrict",
+    "/help/autopublish/add",
     "/help/buttons",
     "/help/buttons/editpanel",
     "/help/buttons/grantrolebtn",
@@ -428,6 +414,8 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     "/help/quickrank/role",
     "/help/quickrank/setup",
     "/help/quickrank/time",
+    "/help/removed/autodelete bypass",
+    "/help/removed/autodelete restrict",
     "/help/removed/channels spacing",
     "/help/removed/listroles",
     "/help/removed/settings listroles",
@@ -1054,57 +1042,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       },
     ],
     [
-      "command",
-      {
-        "default_member_permissions": null,
-        "description": "manage custom commands",
-        "options": [
-          {
-            "default_member_permissions": null,
-            "description": "add a custom command",
-            "name": "add",
-            "options": [
-              {
-                "description": "Command name",
-                "name": "name",
-                "required": true,
-                "type": 3,
-              },
-              {
-                "description": "What to say when the command is used",
-                "name": "message",
-                "required": true,
-                "type": 3,
-              },
-            ],
-            "type": 1,
-          },
-          {
-            "default_member_permissions": null,
-            "description": "Remove a command",
-            "name": "remove",
-            "options": [
-              {
-                "description": "Command name",
-                "name": "name",
-                "required": true,
-                "type": 3,
-              },
-            ],
-            "type": 1,
-          },
-          {
-            "default_member_permissions": null,
-            "description": "list all quote lists on the server",
-            "name": "list",
-            "options": [],
-            "type": 1,
-          },
-        ],
-        "type": 1,
-      },
-    ],
-    [
       "button",
       {
         "default_member_permissions": null,
@@ -1223,33 +1160,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
                 "name": "emoji",
                 "required": true,
                 "type": 3,
-              },
-            ],
-            "type": 1,
-          },
-        ],
-        "type": 1,
-      },
-    ],
-    [
-      "autopublish",
-      {
-        "default_member_permissions": null,
-        "description": "Automatically publish announcements",
-        "options": [
-          {
-            "default_member_permissions": null,
-            "description": "Automatically publish messages in an announcements channel",
-            "name": "add",
-            "options": [
-              {
-                "channel_types": [
-                  5,
-                ],
-                "description": "Channel to delete messages in",
-                "name": "channel",
-                "required": true,
-                "type": 7,
               },
             ],
             "type": 1,
@@ -1405,6 +1315,32 @@ exports[`registration order > registers commands, docs and slash payloads in a f
             "description": "List this server's autodelete and autopublish rules, with their numbers.",
             "name": "list",
             "options": [],
+            "type": 1,
+          },
+        ],
+        "type": 1,
+      },
+    ],
+    [
+      "autopublish",
+      {
+        "default_member_permissions": null,
+        "description": "Automatically publish announcements",
+        "options": [
+          {
+            "description": "Publish every new message in an announcement channel automatically.",
+            "name": "add",
+            "options": [
+              {
+                "channel_types": [
+                  5,
+                ],
+                "description": "The announcement channel to publish messages from",
+                "name": "channel",
+                "required": true,
+                "type": 7,
+              },
+            ],
             "type": 1,
           },
         ],
@@ -1621,6 +1557,54 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       },
     ],
     [
+      "command",
+      {
+        "default_member_permissions": null,
+        "description": "Add, remove and list the server's custom commands.",
+        "options": [
+          {
+            "description": "Add a custom command that replies with your text.",
+            "name": "add",
+            "options": [
+              {
+                "description": "The command's name, typed after the prefix",
+                "name": "name",
+                "required": true,
+                "type": 3,
+              },
+              {
+                "description": "What the command replies",
+                "name": "message",
+                "required": true,
+                "type": 3,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "description": "Remove a custom command or quote list.",
+            "name": "remove",
+            "options": [
+              {
+                "description": "The command or list to remove",
+                "name": "name",
+                "required": true,
+                "type": 3,
+              },
+            ],
+            "type": 1,
+          },
+          {
+            "description": "Show the server's custom commands and quote lists.",
+            "name": "list",
+            "options": [],
+            "type": 1,
+          },
+        ],
+        "type": 1,
+      },
+    ],
+    [
       "ping",
       {
         "default_member_permissions": null,
@@ -1654,6 +1638,14 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     ],
   ],
   "slashForms": [
+    [
+      "autodelete remove",
+      "/autodelete remove",
+    ],
+    [
+      "autodelete list",
+      "/autodelete list",
+    ],
     [
       "test",
       "/test",
@@ -1691,12 +1683,28 @@ exports[`registration order > registers commands, docs and slash payloads in a f
       "/set manage_bot_role",
     ],
     [
+      "command add",
+      "/command add",
+    ],
+    [
+      "command remove",
+      "/command remove",
+    ],
+    [
+      "lists list",
+      "/command list",
+    ],
+    [
       "ping",
       "/ping",
     ],
     [
       "remindme",
       "/remindme",
+    ],
+    [
+      "autopublish add",
+      "/autopublish add",
     ],
     [
       "tictactoe",
@@ -1841,18 +1849,6 @@ exports[`registration order > registers commands, docs and slash payloads in a f
     [
       "quickrank set role",
       "/quickrank set role",
-    ],
-    [
-      "command add",
-      "/command add",
-    ],
-    [
-      "command remove",
-      "/command remove",
-    ],
-    [
-      "command list",
-      "/command list",
     ],
     [
       "grantrolebtn",

@@ -22,7 +22,7 @@ import { log } from "../../log";
 import { Text, raw } from "./markup";
 import { isLayout, prefixView, type View } from "./view";
 import { checkRequires } from "./requires";
-import { handlerResponse, type Response } from "./response";
+import { handlerResponse, none, type Response } from "./response";
 import type { InvocationKind, UsageResult } from "../../usage";
 
 export type TextMessage = {
@@ -118,14 +118,9 @@ export class TextRegistry<M> {
 	}
 }
 
-export async function runTextCommand(
-	runtime: Runtime,
-	cmd: Command,
-	argText: string,
-	msg: TextMessage,
-	prefix: string,
-): Promise<UsageResult> {
-	const ctx = makeCtx(runtime, {
+/** The ctx of a text command's message. */
+function textCtx(runtime: Runtime, msg: TextMessage): Ctx {
+	return makeCtx(runtime, {
 		surface: "text",
 		guildId: msg.guildId,
 		channelId: msg.channelId,
@@ -138,6 +133,16 @@ export async function runTextCommand(
 			attachments: msg.attachments ?? [],
 		},
 	});
+}
+
+export async function runTextCommand(
+	runtime: Runtime,
+	cmd: Command,
+	argText: string,
+	msg: TextMessage,
+	prefix: string,
+): Promise<UsageResult> {
+	const ctx = textCtx(runtime, msg);
 	const out = new TextReplies(runtime, ctx, msg);
 	try {
 		const outcome = await runCommand(cmd, ctx, runtime.ownerIds, () => {
@@ -171,24 +176,80 @@ export async function runTextCommand(
 				return "ok";
 		}
 	} catch (e) {
-		const code = newErrorCode();
-		runtime.reportError(msg.guildId ?? "0", "cmd:" + cmd.name, e, {
-			channel_id: msg.channelId,
-			user_id: msg.authorId,
-			route: cmd.name,
-			error_code: code,
-		});
-		const discordError =
-			typeof (e as { code?: unknown })?.code === "number";
-		await out.error(
-			raw(
-				discordError
-					? textMissingPermissionsText(runtime.guilds.botUserId, code)
-					: textInternalErrorText(code),
-			),
-		);
+		await internalError(runtime, out, msg, "cmd:" + cmd.name, cmd.name, e);
 		return "error";
 	}
+}
+
+/**
+ * What a feature answers to a text command that no command matched (after the prefix):
+ * custom commands. Asked in feature-list order, after the command names and before help
+ * pages and the unknown-command reply (src/dispatcher.ts).
+ */
+export type TextFallback = {
+	/** what usage counts it under, never the text typed (src/usage.ts) */
+	usageName: string;
+	/** undefined: not this feature's; the next is asked */
+	run(
+		ctx: Ctx,
+		commandText: string,
+	): Response | undefined | Promise<Response | undefined>;
+};
+
+/** Asks each fallback in turn; the first that answers is sent as a text command's answer. */
+export async function runTextFallbacks(
+	runtime: Runtime,
+	fallbacks: readonly TextFallback[],
+	commandText: string,
+	msg: TextMessage,
+): Promise<{ name: string; result: UsageResult } | undefined> {
+	const ctx = textCtx(runtime, msg);
+	const out = new TextReplies(runtime, ctx, msg);
+	for (const f of fallbacks) {
+		try {
+			let mine = true;
+			// (a thrown UserError is an answer too)
+			const response = await handlerResponse(async () => {
+				const r = await f.run(ctx, commandText);
+				if (r === undefined) mine = false;
+				return r ?? none;
+			});
+			if (!mine) continue;
+			await out.send(response);
+			return { name: f.usageName, result: "ok" };
+		} catch (e) {
+			const source = "fallback:" + f.usageName;
+			await internalError(runtime, out, msg, source, f.usageName, e);
+			return { name: f.usageName, result: "error" };
+		}
+	}
+	return undefined;
+}
+
+/** A handler failed: reported, and the user gets the old router's text with the error code. */
+async function internalError(
+	runtime: Runtime,
+	out: TextReplies,
+	msg: TextMessage,
+	source: string,
+	route: string,
+	e: unknown,
+): Promise<void> {
+	const code = newErrorCode();
+	runtime.reportError(msg.guildId ?? "0", source, e, {
+		channel_id: msg.channelId,
+		user_id: msg.authorId,
+		route,
+		error_code: code,
+	});
+	const discordError = typeof (e as { code?: unknown })?.code === "number";
+	await out.error(
+		raw(
+			discordError
+				? textMissingPermissionsText(runtime.guilds.botUserId, code)
+				: textInternalErrorText(code),
+		),
+	);
 }
 
 const MAX_LENGTH = 2000;
@@ -220,13 +281,25 @@ class TextReplies {
 	async send(r: Response): Promise<void> {
 		switch (r.kind) {
 			case "reply": {
-				const id = r.tone
+				const sent = r.tone
 					? await this.marked(r.tone, r.message)
 					: await this.reply("", r.message);
 				await r.onSent?.({
 					channelId: this.msg.channelId,
-					messageId: id,
+					messageId: sent[0],
 				});
+				if (r.deleteAfter !== undefined) {
+					await new Promise((done) =>
+						setTimeout(done, r.deleteAfter),
+					);
+					// one at a time: a bulk delete needs Manage Messages, even for the
+					// bot's own messages
+					for (const id of sent)
+						await this.runtime.discord.deleteMessages(
+							this.msg.channelId,
+							[id],
+						);
+				}
 				return;
 			}
 			case "error":
@@ -252,7 +325,7 @@ class TextReplies {
 	 * gets the same prefix in its first text block and isn't split (its text is limited).
 	 * Returns the (first) message's id.
 	 */
-	private async reply(marker: string, m: View): Promise<string> {
+	private async reply(marker: string, m: View): Promise<string[]> {
 		const alert = this.msg.shouldAlert();
 		if (isLayout(m)) {
 			const prefix = new Text(`<@${this.msg.authorId}>, ${marker} `, {
@@ -264,7 +337,7 @@ class TextReplies {
 				this.msg.channelId,
 				prefixView(m, prefix),
 			);
-			return sent.id;
+			return [sent.id];
 		}
 		const text = m.text ?? new Text("");
 		const pings = {
@@ -276,7 +349,7 @@ class TextReplies {
 		const parts = splitAtNewlines(
 			`<@${this.msg.authorId}>, ${marker} ${text.markdown}`,
 		);
-		let first: string | undefined;
+		const ids: string[] = [];
 		for (const [i, part] of parts.entries()) {
 			// embeds, files and the rest go with the first part
 			const sent = await this.runtime.discord.send(
@@ -285,9 +358,9 @@ class TextReplies {
 					? { ...m, text: new Text(part, pings) }
 					: { text: new Text(part, pings), silent: m.silent },
 			);
-			first ??= sent.id;
+			ids.push(sent.id);
 		}
-		return first!;
+		return ids;
 	}
 
 	/** Info.error: honours the guild's `commandErrors` setting; ❌ on the message when alerting. */
@@ -315,7 +388,7 @@ class TextReplies {
 	private async marked(
 		marker: keyof typeof MARKERS,
 		m: View,
-	): Promise<string> {
+	): Promise<string[]> {
 		const [emoji, fallback] = MARKERS[marker];
 		if (this.msg.shouldAlert())
 			await this.runtime.discord

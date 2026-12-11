@@ -32,6 +32,11 @@ export type Response =
 			visibility: Visibility;
 			tone?: Tone;
 			onSent?: (sent: Sent) => Promise<void>;
+			/**
+			 * text commands only: the reply is deleted this many ms after it's sent (for a
+			 * quick look, as quote lists' `quickread`)
+			 */
+			deleteAfter?: number;
 	  }
 	/**
 	 * edit the message the button is on; a layout may replace a legacy message, not the
@@ -58,6 +63,7 @@ export function reply(
 		visibility?: Visibility;
 		tone?: Tone;
 		onSent?: (sent: Sent) => Promise<void>;
+		deleteAfter?: number;
 	} = {},
 ): Extract<Response, { kind: "reply" }> {
 	return {
@@ -66,6 +72,9 @@ export function reply(
 		visibility: opts.visibility ?? "public",
 		tone: opts.tone,
 		...(opts.onSent && { onSent: opts.onSent }),
+		...(opts.deleteAfter !== undefined && {
+			deleteAfter: opts.deleteAfter,
+		}),
 	};
 }
 
