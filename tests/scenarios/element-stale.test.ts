@@ -12,6 +12,8 @@ import {
 	type FakeChannel,
 	type FakeMessage,
 	type FakeUser,
+	shardOf,
+	snowflake,
 } from "../harness/fake-discord";
 
 type Component = {
@@ -209,5 +211,56 @@ describe("a press on an element that can't act", () => {
 		// a stage that isn't a number redraws too
 		const odd = `#0#GAME|${row.toString(36).padStart(7, "0")}|TTT|x`;
 		expect((await click(msg, s.bob, odd)).type).toBe(7);
+	});
+});
+
+describe("a press that can't act, with two bot processes", () => {
+	const t = useBot({
+		shards: 2,
+		botProcesses: 2,
+		env: { INTERPUNCT_TEST_FEATURE: "1" },
+	});
+
+	it("redraws in the process that has the guild, either one", async () => {
+		for (const shard of [0, 1]) {
+			let id: string;
+			do id = snowflake();
+			while (shardOf(id, 2) !== shard);
+			const guild = t.discord.createGuild({ id });
+			const general = guild.addChannel("general");
+			const alice = t.discord.makeUser("alice");
+			const bob = t.discord.makeUser("bob");
+			guild.addMember(alice);
+			guild.addMember(bob);
+			t.discord.deliverGuild(guild);
+
+			const mark = t.discord.mark();
+			t.discord.userSends(general, alice, "ip!fwtest counter");
+			await t.discord.waitForBotMessage(general, { after: mark });
+			const msg = t.discord.botMessagesIn(general).at(-1)!;
+			const add = idOf(msg, "+1");
+			const [a, b] = await Promise.all(
+				[alice, bob].map((u) =>
+					t.discord.waitForInteractionResponse(
+						t.discord.clickButton(msg, u, add),
+					),
+				),
+			);
+			expect([a, b].map((r) => `${r.type} ${r.data.content}`)).toEqual([
+				"7 **Count**: 1",
+				"7 **Count**: 1",
+			]);
+			// an older render, then the redrawn button acts
+			const stale = await t.discord.waitForInteractionResponse(
+				t.discord.clickButton(msg, bob, add),
+			);
+			expect(`${stale.type} ${stale.data.content}`).toBe(
+				"7 **Count**: 1",
+			);
+			const next = await t.discord.waitForInteractionResponse(
+				t.discord.clickButton(msg, bob, idOf(msg, "+1")),
+			);
+			expect(`${next.type} ${next.data.content}`).toBe("7 **Count**: 2");
+		}
 	});
 });
