@@ -186,6 +186,7 @@ const runtime: Runtime = {
 			const page = ownGet(globalDocs, path);
 			return page && page.summaries;
 		},
+		body: (path) => ownGet(globalDocs, path)?.body,
 		toDiscord(dg, { slash, prefix }) {
 			// the DG renderer reads only these from an Info
 			const info = {

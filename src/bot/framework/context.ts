@@ -197,6 +197,8 @@ export interface Ctx {
 /** Docs pages (DG markup until Phase 5), for argument errors and docsError. */
 export interface DocsLookup {
 	page(path: string): { usage: string; description: string } | undefined;
+	/** a page's whole text */
+	body?(path: string): string | undefined;
 	toDiscord(dg: string, opts: { slash: boolean; prefix: string }): string;
 }
 
