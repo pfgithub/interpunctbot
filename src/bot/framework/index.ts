@@ -63,6 +63,8 @@ export {
 } from "./modal";
 export type { ChoiceOption, ModalInput, ModalItem } from "./modal";
 export { roleDisplay } from "./requires";
+export { canManageRole } from "./roles";
+export type { RoleRefusal } from "./roles";
 export type { Requires } from "./requires";
 export type { TextFallback } from "./text";
 export {

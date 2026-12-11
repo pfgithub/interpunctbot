@@ -217,6 +217,7 @@ const runtime: Runtime = {
 					user: userOf(m.user),
 					nick: m.nick ?? undefined,
 					joinedAt: Date.parse(m.joined_at ?? ""),
+					roles: m.roles,
 				};
 			} catch (e) {
 				if (discordErrorCode(e) === 10007) return undefined; // Unknown Member

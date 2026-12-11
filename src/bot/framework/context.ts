@@ -111,6 +111,8 @@ export type GuildMember = {
 	nick: string | undefined;
 	/** when they joined the server (ms) */
 	joinedAt: number;
+	/** their roles' ids (not @everyone) */
+	roles: string[];
 };
 
 /** The Discord calls handlers may make. Every call goes through the edge's policy. */
