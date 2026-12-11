@@ -336,7 +336,7 @@ function getMoves(state: Checkers): g.MoveSet<Checkers> {
 					g.boardGet(state.board, ...move.take)!.piece = undefined;
 					// prettier-ignore
 					if(g.boardFilter(state.board, t => t.piece ? t.piece.color !== st.turn : false).length === 0) {
-					    state.status = {s: "winner", winner: state.players[st.turn], reason: ""};
+					    state.status = {s: "winner", winner: state.players[st.turn], reason: "Captured every piece"};
 					    updateOverlay(state);
 					    return state;
 					}

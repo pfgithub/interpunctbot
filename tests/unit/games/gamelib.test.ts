@@ -8,7 +8,7 @@ import {
 } from "../../../src/bot/features/games/gamelib/gamelib";
 
 describe("checkers", () => {
-	it("KNOWN BUG: a win by taking the last piece shows an empty reason", () => {
+	it("a win by taking the last piece says so", () => {
 		const s = checkers.setup([{ id: "red" }, { id: "black" }]);
 		boardForEach(s.board, (tile) => {
 			tile.piece = undefined;
@@ -31,6 +31,8 @@ describe("checkers", () => {
 		pick("3⃣"); // red's piece 3
 		pick("↘️"); // jumps black's last piece
 		expect(checkers.checkGameOver(s)).toBe(true);
-		expect(checkers.render(s)[0]).toContain("=== <@red> won! () ===");
+		expect(checkers.render(s)[0]).toContain(
+			"=== <@red> won! (Captured every piece) ===",
+		);
 	});
 });
