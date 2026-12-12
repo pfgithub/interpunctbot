@@ -1668,3 +1668,39 @@ textarea {
 	padding: 16px;
 	background: var(--bg-2);
 }
+.modal-tools {
+	display: flex;
+	gap: 4px;
+	margin-left: auto;
+	margin-right: 8px;
+}
+.modal-tools button {
+	background: var(--grey);
+	border: 1px solid var(--grey-border);
+	border-radius: 4px;
+	color: var(--muted);
+	font-size: 12px;
+	padding: 2px 8px;
+	cursor: pointer;
+}
+.modal-tools button:hover {
+	color: var(--text);
+	background: var(--grey-hover);
+}
+.toast {
+	position: fixed;
+	bottom: 24px;
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: 40;
+	background: var(--bg-3);
+	border: 1px solid var(--border-strong);
+	border-radius: 6px;
+	padding: 6px 12px;
+	font-size: 14px;
+}
+.msg-tools .json-icon {
+	font-family: var(--mono);
+	font-size: 12px;
+	font-weight: 600;
+}

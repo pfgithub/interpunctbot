@@ -7,6 +7,7 @@ import {
 	allComponents,
 	COMPONENT,
 	findButton,
+	FLAG,
 	type ViewMessage,
 } from "../flow/view.ts";
 import type { MessageRef, Step } from "../flow/flow.ts";
@@ -26,6 +27,7 @@ import {
 	renderModal,
 	type RenderContext,
 } from "./render.ts";
+import { editorLink, namesIn } from "./share.ts";
 
 let state: DemoState | undefined;
 let me = "";
@@ -573,6 +575,12 @@ function renderModalIfAny(): void {
 		if (modalShown.get(i) === key) return;
 		modalShown.set(i, key);
 		overlay.innerHTML = renderModal(modal, entities(s), ctxFor(s));
+		overlay
+			.querySelector(".modal-close")
+			?.insertAdjacentHTML(
+				"beforebegin",
+				'<span class="modal-tools"><button type="button" data-act="modal-json" data-op="copy">Copy JSON</button><button type="button" data-act="modal-json" data-op="edit">Open in editor</button></span>',
+			);
 		overlay.hidden = false;
 		overlay.querySelector<HTMLElement>("input,textarea,select")?.focus();
 	});
@@ -736,6 +744,15 @@ function appsPopover(el: HTMLElement): void {
 		}`,
 	);
 	p.onclick = (ev) => {
+		const j = (ev.target as HTMLElement).closest<HTMLElement>(
+			"[data-json]",
+		);
+		const msg = message(i, id);
+		if (j && msg) {
+			closePopover();
+			share(i, messagePayload(msg), j.dataset.json!);
+			return;
+		}
 		const b = (ev.target as HTMLElement).closest<HTMLElement>("[data-cmd]");
 		if (!b) return;
 		closePopover();
@@ -744,6 +761,62 @@ function appsPopover(el: HTMLElement): void {
 			.findIndex((m) => m.id === id);
 		act({ menu: b.dataset.cmd!, on: { last: k + 1 } }, i);
 	};
+}
+
+// ---------------------------------------------------------------- the editor
+
+/** A message as the JSON a bot sends (what the editor, demo/ui/editor.ts, takes). */
+function messagePayload(m: ViewMessage): object {
+	return {
+		...(m.content ? { content: m.content } : {}),
+		...(m.embeds.length ? { embeds: m.embeds } : {}),
+		...(m.components.length ? { components: m.components } : {}),
+		flags:
+			m.flags & (FLAG.V2 | FLAG.EPHEMERAL | FLAG.SUPPRESS_NOTIFICATIONS),
+	};
+}
+
+/** A message's Copy JSON and Open in editor. */
+function jsonPopover(el: HTMLElement): void {
+	const i = sideOf(el);
+	const m = message(i, el.dataset.msg!);
+	if (!m) return;
+	const p = openPopover(
+		el,
+		'<button class="option" data-json="copy">Copy JSON</button><button class="option" data-json="edit">Open in editor</button>',
+	);
+	p.onclick = (ev) => {
+		const b = (ev.target as HTMLElement).closest<HTMLElement>(
+			"[data-json]",
+		);
+		if (!b) return;
+		closePopover();
+		share(i, messagePayload(m), b.dataset.json!);
+	};
+}
+
+/** Copies a message or modal's JSON ("copy"), or opens it in the editor ("edit"). */
+function share(i: number, doc: object, how: string): void {
+	const json = JSON.stringify(doc, null, 2);
+	if (how === "edit") {
+		window.open(
+			editorLink({ doc, names: namesIn(json, sideAt(i).names) }),
+			"_blank",
+		);
+		return;
+	}
+	navigator.clipboard.writeText(json).then(
+		() => toast("Copied the JSON."),
+		() => toast("Couldn't copy: the browser refused."),
+	);
+}
+
+function toast(text: string): void {
+	const el = document.createElement("div");
+	el.className = "toast";
+	el.textContent = text;
+	document.body.append(el);
+	setTimeout(() => el.remove(), 2000);
 }
 
 // ---------------------------------------------------------------- slash commands
@@ -1026,6 +1099,9 @@ document.addEventListener("click", (ev) => {
 		case "apps":
 			appsPopover(el);
 			break;
+		case "msg-json":
+			jsonPopover(el);
+			break;
 		case "hide":
 			ev.preventDefault();
 			hidden.add(d.msg!);
@@ -1035,6 +1111,13 @@ document.addEventListener("click", (ev) => {
 		case "spoiler":
 			el.classList.add("revealed");
 			break;
+		case "modal-json": {
+			const s = sideAt(sideOf(el));
+			if (Object.hasOwn(s.modals, me))
+				// eslint-disable-next-line local/no-proto-key-lookup -- an own key (Object.hasOwn above)
+				share(sideOf(el), s.modals[me]!, d.op!);
+			break;
+		}
 		case "close-modal":
 			hideModals();
 			send({ type: "dismiss", as: me });

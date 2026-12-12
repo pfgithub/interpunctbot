@@ -1,0 +1,402 @@
+/* The components editor (editor.html): the demo's message and modal styles (style.css),
+   a toolbar, the selection outlines and the popover that edits the selection. */
+
+body.editor {
+	display: flex;
+	flex-direction: column;
+	background: var(--bg);
+}
+
+#ed-bar {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	flex-wrap: wrap;
+	padding: 8px 16px;
+	border-bottom: 1px solid var(--border);
+	background: var(--bg-2);
+	min-height: 48px;
+}
+.ed-name {
+	font-weight: 600;
+	color: var(--header);
+	margin-right: 8px;
+}
+.ed-group {
+	display: flex;
+	gap: 4px;
+}
+#ed-bar button,
+#ed-add button,
+#ed-pop button {
+	background: var(--grey);
+	border: 1px solid var(--grey-border);
+	border-radius: 6px;
+	padding: 4px 10px;
+	cursor: pointer;
+	font-size: 14px;
+}
+#ed-bar button:hover,
+#ed-add button:hover,
+#ed-pop button:hover:not(:disabled) {
+	background: var(--grey-hover);
+}
+#ed-bar button.primary {
+	background: var(--blurple);
+	border-color: var(--blurple);
+	color: #fff;
+}
+#ed-bar button.primary:hover {
+	background: var(--blurple-hover);
+}
+#ed-pop button:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
+#ed-issues {
+	font-size: 13px;
+	cursor: help;
+	margin-left: auto;
+}
+#ed-issues.ok {
+	color: #3ba55c;
+}
+#ed-issues.bad {
+	color: #f0b232;
+}
+#ed-toast {
+	font-size: 13px;
+	background: var(--bg-3);
+	border-radius: 6px;
+	padding: 4px 10px;
+}
+#ed-toast.bad {
+	color: #f23f43;
+}
+
+#ed-stage {
+	flex: 1;
+	overflow-y: auto;
+	padding: 24px 16px 80px;
+}
+body.with-json #ed-stage {
+	margin-right: 420px;
+}
+#ed-preview,
+#ed-add,
+.ed-hint {
+	width: min(640px, 100%);
+}
+.ed-messages {
+	overflow: visible;
+	padding: 0;
+}
+.ed-messages .msg {
+	margin-top: 0;
+	cursor: default;
+}
+.ed-messages .msg:hover {
+	background: none;
+}
+.ed-messages .msg-tools {
+	display: none !important;
+}
+.ed-modal .modal {
+	margin-left: 72px;
+	width: min(480px, calc(100% - 72px));
+}
+.ed-modal input,
+.ed-modal textarea,
+.ed-modal select,
+#ed-preview a {
+	pointer-events: none;
+}
+#ed-add {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	align-items: center;
+	margin-top: 16px;
+	padding-left: 72px;
+	font-size: 13px;
+	color: var(--muted);
+}
+.ed-hint {
+	color: var(--faint);
+	font-size: 12px;
+	padding-left: 72px;
+	margin-top: 24px;
+}
+
+/* the parts: an .ep is display: contents, so its child takes the outline */
+.ep {
+	display: contents;
+}
+.ep > * {
+	cursor: pointer;
+}
+.ep.hov > * {
+	outline: 1px dashed rgba(88, 101, 242, 0.7);
+	outline-offset: 2px;
+}
+.ep.sel > *,
+.msg.sel,
+.modal.sel {
+	outline: 2px solid var(--blurple);
+	outline-offset: 2px;
+}
+
+/* the popover */
+#ed-pop {
+	position: fixed;
+	z-index: 30;
+	width: 360px;
+	max-height: calc(100vh - 72px);
+	overflow-y: auto;
+	background: var(--bg-3);
+	border: 1px solid var(--border-strong);
+	border-radius: 8px;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+	font-size: 14px;
+}
+.ep-head {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 10px;
+	border-bottom: 1px solid var(--border);
+	position: sticky;
+	top: 0;
+	background: var(--bg-3);
+	z-index: 1;
+}
+.ep-crumbs {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 2px;
+	color: var(--muted);
+}
+.ep-crumbs b {
+	color: var(--header);
+}
+#ed-pop .ep-crumbs button {
+	background: none;
+	border: 0;
+	padding: 0 4px;
+	color: var(--link);
+}
+.ep-crumbs .sep {
+	padding: 0 2px;
+}
+#ed-pop .ep-head > button {
+	background: none;
+	border: 0;
+	color: var(--muted);
+}
+.ep-fields {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 10px;
+}
+.ep-none {
+	color: var(--muted);
+	margin: 0;
+	font-size: 13px;
+}
+.ef {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+.ef > span:first-child {
+	font-size: 12px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.02em;
+	color: var(--muted);
+}
+.ef.ef-inline {
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+.ef.ef-inline > span:first-of-type {
+	text-transform: none;
+	letter-spacing: 0;
+	font-size: 14px;
+	color: var(--text);
+	font-weight: 400;
+}
+.ef.ef-inline small {
+	flex-basis: 100%;
+}
+.ef input[type="text"],
+.ef input[type="number"],
+.ef textarea,
+.ef select {
+	width: 100%;
+	background: var(--bg);
+	border: 1px solid var(--border);
+}
+.ef textarea {
+	resize: vertical;
+	font-family: var(--mono);
+	font-size: 13px;
+	line-height: 1.45;
+}
+.ef input:focus,
+.ef textarea:focus,
+.ef select:focus,
+.ep-json textarea:focus {
+	outline: 2px solid var(--blurple);
+	outline-offset: -1px;
+}
+.ef-color {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.ef-color input[type="color"] {
+	width: 40px;
+	height: 28px;
+	padding: 0;
+	background: none;
+	border: 1px solid var(--border);
+	border-radius: 4px;
+}
+.ef-color input[type="color"]:disabled {
+	opacity: 0.3;
+}
+.ef-list {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+.ef-item {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 4px;
+	padding: 6px;
+	border: 1px solid var(--border);
+	border-radius: 6px;
+}
+.ef-item input[type="text"] {
+	padding: 4px 6px;
+	font-size: 13px;
+}
+.ef-check {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	font-size: 13px;
+}
+.ef-item-tools {
+	display: flex;
+	justify-content: flex-end;
+	gap: 2px;
+}
+#ed-pop .ef-item-tools button {
+	padding: 0 6px;
+	font-size: 12px;
+}
+#ed-pop .ef-list > button {
+	align-self: flex-start;
+}
+.ep-actions,
+.ep-add {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	align-items: center;
+	padding: 8px 10px;
+	border-top: 1px solid var(--border);
+}
+.ep-add > span {
+	font-size: 12px;
+	color: var(--muted);
+	margin-right: 4px;
+}
+#ed-pop button.danger {
+	color: #f23f43;
+	margin-left: auto;
+}
+#ed-pop .ep-add button {
+	font-size: 13px;
+	padding: 2px 8px;
+}
+.ep-json {
+	border-top: 1px solid var(--border);
+	padding: 8px 10px;
+}
+.ep-json summary {
+	cursor: pointer;
+	color: var(--muted);
+	font-size: 12px;
+}
+.ep-json textarea {
+	width: 100%;
+	margin-top: 6px;
+	font-family: var(--mono);
+	font-size: 12px;
+	background: var(--bg);
+	border: 1px solid var(--border);
+	resize: vertical;
+}
+.ep-json-error,
+#ed-json-error {
+	color: #f23f43;
+	font-size: 12px;
+}
+
+/* the whole document's JSON */
+#ed-json {
+	position: fixed;
+	top: 49px;
+	right: 0;
+	bottom: 0;
+	width: 420px;
+	display: flex;
+	flex-direction: column;
+	border-left: 1px solid var(--border);
+	background: var(--bg-2);
+	padding: 8px;
+	z-index: 20;
+}
+#ed-json textarea {
+	flex: 1;
+	font-family: var(--mono);
+	font-size: 12px;
+	background: var(--bg);
+	border: 1px solid var(--border);
+	resize: none;
+}
+
+/* style.css's child selectors, through the parts' wrappers */
+.components > .ep > .spoiler-box {
+	width: 100%;
+}
+.section.with-thumbnail .section-texts > .ep + .ep > * {
+	margin-top: 4px;
+}
+
+/* a narrow window: the popover is a sheet along the bottom */
+#ed-pop.docked {
+	left: 0;
+	right: 0;
+	bottom: 0;
+	top: auto;
+	width: auto;
+	max-height: 50vh;
+	border-radius: 8px 8px 0 0;
+}
+body.pop-docked #ed-stage {
+	padding-bottom: 52vh;
+}
+
+.ed-modal .modal-fields {
+	overflow: visible;
+}

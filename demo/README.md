@@ -38,7 +38,13 @@ Each side is a fake Discord with the bot connected to it, exactly as in the scen
 - **Middle:** the channel, as the current user sees it, with a chat box under each side (click one to type there; with "actions go to both sides" unticked, what you type goes to that side only): their ephemeral messages and nobody else's. Type a message and press Enter for a text command; type `/` to pick a slash command, then fill in its options (user, channel and role options are lists; autocompleted options ask the bot as you type). `@name`, `#channel`, `@Role` and `:emoji:` in what you type become real mentions. Click buttons, open selects, hover a message for **😀+** (add a reaction) and **Apps** (message commands; neither on ephemeral messages, as on Discord). A modal the bot opens appears over the page. With two sides, each side's channel is shown next to the other; what you do goes to both (untick "actions go to both sides" to act on one).
 - **Right:** the flow (pick one, **Next step**, **Play**, **Restart** builds a new world), the latency, what you did as a flow (**Copy as a flow**, **Download**) and the log of each side: the steps, every REST call the bot made with its status, the gateway events it got, its output, and errors (a route the fake doesn't have, a response Discord would refuse).
 
+Every message has a **{ }** in its hover bar, and a modal has two buttons in its head: **Copy JSON** (the message or modal as the bot sent it) and **Open in editor** (below).
+
 Everything the page does reaches the bot as Discord would send it: a `MESSAGE_CREATE` for a message, an `INTERACTION_CREATE` for a slash command, button, select, modal submit, autocomplete or Apps command, a `MESSAGE_REACTION_ADD` for a reaction. The demo never uses the bot's own APIs (no `testCtx`), so any two commits can be compared.
+
+## The components editor
+
+`/editor` on the demo's page, or `npm run editor` on its own (http://127.0.0.1:4322/editor, no bots): a message or a modal drawn as the demo draws it. Click any part (a text, a button, a container, a field, the title) to edit it in a popover beside it; its breadcrumbs select what it's in (or Esc). The popover also moves the part (Alt+↑/↓), duplicates it (Ctrl+D), deletes it (Delete) and adds parts after it or inside it; the bar under the preview adds to the end. The JSON goes in by **Paste JSON** or Ctrl+V anywhere (a message, a modal, a list of components, an interaction response or a Discohook export) and out by **Copy JSON** or Ctrl+C with nothing selected; **{ }** shows it all, editable. The top bar says what Discord would refuse (five buttons to a row, 40 components, a section without an accessory, …). The last document stays in the browser (localStorage), with undo and redo. Buttons do nothing: it's for the layout, not the actions.
 
 ## Latency
 
@@ -240,6 +246,8 @@ Properties to copy for any element: `font-family`, `font-size`, `font-weight`, `
 | `protocol.ts`                    | what the server and the page send each other                                                  |
 | `flow/flow.ts`, `flow/runner.ts` | the flow format, and running it against a fake Discord                                        |
 | `flow/slash.ts`, `flow/view.ts`  | slash command option trees; what a message shows and its text (shared with the page)          |
+| `static.ts`, `editor.ts`         | the page's files (types stripped); `npm run editor`, the editor without the demo              |
 | `ui/`                            | the page: TypeScript without a build step (the server strips the types), no dependencies      |
+| `ui/editor.ts`, `ui/share.ts`    | the components editor; handing it a message or modal from the demo                            |
 
 The page's drawing is plain functions returning HTML (`ui/markdown.ts`, `ui/render.ts`), tested in `tests/unit/demo/render.test.ts`; the runner's parts in `tests/unit/demo/flow.test.ts`; the latency in `tests/unit/harness/latency.test.ts`.

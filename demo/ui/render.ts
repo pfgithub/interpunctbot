@@ -26,7 +26,16 @@ import {
 export type RenderContext = MdContext & {
 	/** the viewing user's id */
 	me: string;
+	/** for the editor (demo/ui/editor.ts): each part carries its path in the JSON */
+	edit?: boolean;
 };
+
+/** A part the editor can select: `path` is where it is in the message or modal's JSON. */
+function part(html: string, path: string, ctx: RenderContext): string {
+	return ctx.edit
+		? `<div class="ep" data-path="${escapeHtml(path)}">${html}</div>`
+		: html;
+}
 
 /** Entities a modal's selects offer (names; the step sends names). */
 export type Entities = {
@@ -154,68 +163,79 @@ export function renderComponents(
 	m: ViewMessage,
 	ctx: RenderContext,
 	index = buttonIndexes(m),
+	base = "components",
 ): string {
 	return list
-		.map((c) => {
-			switch (c.type) {
-				case COMPONENT.ROW:
-					return `<div class="row">${(c.components ?? [])
-						.map((x) =>
+		.map((c, i) => part(component(c, `${base}/${i}`), `${base}/${i}`, ctx))
+		.join("");
+
+	function component(c: Component, at: string): string {
+		switch (c.type) {
+			case COMPONENT.ROW:
+				return `<div class="row">${(c.components ?? [])
+					.map((x, j) =>
+						part(
 							x.type === COMPONENT.BUTTON
 								? renderButton(x, m, index)
 								: renderSelect(x, m, ctx.names),
-						)
-						.join("")}</div>`;
-				case COMPONENT.TEXT_DISPLAY:
-					return `<div class="text-display">${renderMarkdown(c.content ?? "", ctx)}</div>`;
-				case COMPONENT.SECTION: {
-					const acc = c.accessory;
-					const side = !acc
-						? ""
-						: acc.type === COMPONENT.THUMBNAIL
-							? spoiler(
-									media(
-										acc.media?.url ?? "",
-										"thumbnail",
-										acc.description,
-									),
-									acc.spoiler,
-								)
-							: renderButton(acc, m, index);
-					// the accessory first: a thumbnail floats, and the texts wrap around it
-					return acc?.type === COMPONENT.THUMBNAIL
-						? `<div class="section with-thumbnail"><div class="accessory">${side}</div><div class="section-texts">${renderComponents(c.components ?? [], m, ctx, index)}</div></div>`
-						: `<div class="section"><div class="section-texts">${renderComponents(c.components ?? [], m, ctx, index)}</div><div class="accessory">${side}</div></div>`;
-				}
-				case COMPONENT.THUMBNAIL:
-					return spoiler(
-						media(c.media?.url ?? "", "thumbnail", c.description),
-						c.spoiler,
-					);
-				case COMPONENT.MEDIA_GALLERY:
-					return gallery(c.items ?? []);
-				case COMPONENT.FILE: {
-					const name = (c.file?.url ?? "").replace(
-						/^attachment:\/\//,
-						"",
-					);
-					const size = m.attachments.find(
-						(a) => a.filename === name,
-					)?.size;
-					return spoiler(fileCard(name, size), c.spoiler);
-				}
-				case COMPONENT.SEPARATOR:
-					return `<div class="separator${c.divider === false ? "" : " divider"}${c.spacing === 2 ? " large" : ""}"></div>`;
-				case COMPONENT.CONTAINER:
-					return spoiler(
-						`<div class="container${c.accent_color == null ? "" : " accent"}"${c.accent_color == null ? "" : ` style="--accent:${color(c.accent_color)}"`}>${renderComponents(c.components ?? [], m, ctx, index)}</div>`,
-						c.spoiler,
-					);
-				default:
-					return `<div class="unknown">component type ${c.type}</div>`;
+							`${at}/components/${j}`,
+							ctx,
+						),
+					)
+					.join("")}</div>`;
+			case COMPONENT.TEXT_DISPLAY:
+				return `<div class="text-display">${renderMarkdown(c.content ?? "", ctx)}</div>`;
+			case COMPONENT.SECTION: {
+				const acc = c.accessory;
+				const side = !acc
+					? ""
+					: part(
+							acc.type === COMPONENT.THUMBNAIL
+								? spoiler(
+										media(
+											acc.media?.url ?? "",
+											"thumbnail",
+											acc.description,
+										),
+										acc.spoiler,
+									)
+								: renderButton(acc, m, index),
+							`${at}/accessory`,
+							ctx,
+						);
+				// the accessory first: a thumbnail floats, and the texts wrap around it
+				return acc?.type === COMPONENT.THUMBNAIL
+					? `<div class="section with-thumbnail"><div class="accessory">${side}</div><div class="section-texts">${renderComponents(c.components ?? [], m, ctx, index, `${at}/components`)}</div></div>`
+					: `<div class="section"><div class="section-texts">${renderComponents(c.components ?? [], m, ctx, index, `${at}/components`)}</div><div class="accessory">${side}</div></div>`;
 			}
-		})
-		.join("");
+			case COMPONENT.THUMBNAIL:
+				return spoiler(
+					media(c.media?.url ?? "", "thumbnail", c.description),
+					c.spoiler,
+				);
+			case COMPONENT.MEDIA_GALLERY:
+				return gallery(c.items ?? []);
+			case COMPONENT.FILE: {
+				const name = (c.file?.url ?? "").replace(
+					/^attachment:\/\//,
+					"",
+				);
+				const size = m.attachments.find(
+					(a) => a.filename === name,
+				)?.size;
+				return spoiler(fileCard(name, size), c.spoiler);
+			}
+			case COMPONENT.SEPARATOR:
+				return `<div class="separator${c.divider === false ? "" : " divider"}${c.spacing === 2 ? " large" : ""}"></div>`;
+			case COMPONENT.CONTAINER:
+				return spoiler(
+					`<div class="container${c.accent_color == null ? "" : " accent"}"${c.accent_color == null ? "" : ` style="--accent:${color(c.accent_color)}"`}>${renderComponents(c.components ?? [], m, ctx, index, `${at}/components`)}</div>`,
+					c.spoiler,
+				);
+			default:
+				return `<div class="unknown">component type ${c.type}</div>`;
+		}
+	}
 }
 
 export function renderEmbed(e: Embed, ctx: RenderContext): string {
@@ -291,11 +311,17 @@ export function renderMessage(
 			? `<div class="thinking">${author} is thinking<span class="dots">…</span></div>`
 			: "",
 		m.content
-			? `<div class="content${isJumbo(m.content) ? " jumbo" : ""}">${renderMarkdown(m.content, ctx)}${m.edited ? '<span class="edited">(edited)</span>' : ""}</div>`
+			? part(
+					`<div class="content${isJumbo(m.content) ? " jumbo" : ""}">${renderMarkdown(m.content, ctx)}${m.edited ? '<span class="edited">(edited)</span>' : ""}</div>`,
+					"content",
+					ctx,
+				)
 			: m.edited && !loading
 				? '<span class="edited">(edited)</span>'
 				: "",
-		...m.embeds.map((e) => renderEmbed(e, ctx)),
+		...m.embeds.map((e, i) =>
+			part(renderEmbed(e, ctx), `embeds/${i}`, ctx),
+		),
 		m.components.length
 			? `<div class="components${m.flags & FLAG.V2 ? " v2" : ""}">${renderComponents(m.components, m, ctx)}</div>`
 			: "",
@@ -328,10 +354,12 @@ export function renderMessage(
 	]
 		.filter((x) => x)
 		.join(" ");
-	// Discord offers no reactions or message commands on an ephemeral message
+	// Discord offers no reactions or message commands on an ephemeral message; the
+	// demo's own JSON button (Copy JSON, Open in editor) is on every message
+	const json = `<button data-act="msg-json" data-msg="${m.id}" title="JSON: copy it, or open it in the editor"><span class="json-icon">{ }</span></button>`;
 	const tools = m.ephemeralFor
-		? ""
-		: `<div class="msg-tools">${QUICK_REACTIONS.map((e) => `<button data-act="react" data-msg="${m.id}" data-emoji="${e}" title="Click to react with ${e}"><span class="quick-emoji">${e}</span></button>`).join("")}<span class="tools-separator"></span><button data-act="add-reaction" data-msg="${m.id}" title="Add Reaction">${icon(ICON.addReaction)}</button><button data-act="apps" data-msg="${m.id}" title="More">${icon(ICON.more)}</button></div>`;
+		? `<div class="msg-tools">${json}</div>`
+		: `<div class="msg-tools">${json}<span class="tools-separator"></span>${QUICK_REACTIONS.map((e) => `<button data-act="react" data-msg="${m.id}" data-emoji="${e}" title="Click to react with ${e}"><span class="quick-emoji">${e}</span></button>`).join("")}<span class="tools-separator"></span><button data-act="add-reaction" data-msg="${m.id}" title="Add Reaction">${icon(ICON.addReaction)}</button><button data-act="apps" data-msg="${m.id}" title="More">${icon(ICON.more)}</button></div>`;
 	return `<div class="${classes}" data-id="${m.id}">${reply}<div class="msg-main">${avatar}<div class="msg-body">${head}${body}</div></div>${tools}</div>`;
 }
 
@@ -515,19 +543,38 @@ export function renderModal(
 	ctx: RenderContext,
 ): string {
 	const fields = modal.components
-		.map((c) => {
+		.map((c, i) => {
+			const at = `components/${i}`;
 			if (c.type === COMPONENT.TEXT_DISPLAY)
-				return `<div class="text-display">${renderMarkdown(c.content ?? "", ctx)}</div>`;
+				return part(
+					`<div class="text-display">${renderMarkdown(c.content ?? "", ctx)}</div>`,
+					at,
+					ctx,
+				);
 			if (c.type === COMPONENT.LABEL && c.component)
-				return field(c.label, c.description, c.component, entities);
+				return part(
+					field(c.label, c.description, c.component, entities),
+					at,
+					ctx,
+				);
 			if (c.type === COMPONENT.ROW)
 				return (c.components ?? [])
-					.map((x) => field(x.label, undefined, x, entities))
+					.map((x, j) =>
+						part(
+							field(x.label, undefined, x, entities),
+							`${at}/components/${j}`,
+							ctx,
+						),
+					)
 					.join("");
-			return `<div class="unknown">component type ${c.type}</div>`;
+			return part(
+				`<div class="unknown">component type ${c.type}</div>`,
+				at,
+				ctx,
+			);
 		})
 		.join("");
-	return `<form class="modal" data-act="submit-modal"><div class="modal-head"><div class="modal-title">${escapeHtml(modal.title)}</div><button type="button" class="modal-close" data-act="close-modal">✕</button></div><div class="modal-fields">${fields}</div><div class="modal-foot"><button type="button" class="btn btn-plain" data-act="close-modal">Cancel</button><button type="submit" class="btn btn-primary">Submit</button></div></form>`;
+	return `<form class="modal" data-act="submit-modal"><div class="modal-head">${part(`<div class="modal-title">${escapeHtml(modal.title)}</div>`, "title", ctx)}<button type="button" class="modal-close" data-act="close-modal">✕</button></div><div class="modal-fields">${fields}</div><div class="modal-foot"><button type="button" class="btn btn-plain" data-act="close-modal">Cancel</button><button type="submit" class="btn btn-primary">Submit</button></div></form>`;
 }
 
 /** The text of the buttons of a message, by position (for steps that name a button). */

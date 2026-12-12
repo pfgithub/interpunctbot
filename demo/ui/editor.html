@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Components editor</title>
+		<link rel="stylesheet" href="/fonts/fonts.css" />
+		<link rel="stylesheet" href="/ui/style.css" />
+		<link rel="stylesheet" href="/ui/editor.css" />
+		<script type="module" src="/ui/editor.ts"></script>
+	</head>
+	<body class="editor">
+		<header id="ed-bar">
+			<span class="ed-name">Components editor</span>
+			<div class="ed-group">
+				<button data-cmd="new-message" title="Start a new message">New message</button>
+				<button data-cmd="new-modal" title="Start a new modal">New modal</button>
+			</div>
+			<div class="ed-group">
+				<button data-cmd="undo" title="Undo (Ctrl+Z)">↶</button>
+				<button data-cmd="redo" title="Redo (Ctrl+Shift+Z)">↷</button>
+			</div>
+			<div class="ed-group">
+				<button data-cmd="paste" title="Load JSON from the clipboard (or press Ctrl+V anywhere)">Paste JSON</button>
+				<button data-cmd="copy" class="primary" title="Copy the JSON (or press Ctrl+C with nothing selected)">Copy JSON</button>
+				<button data-cmd="json" title="Show the JSON">{ }</button>
+			</div>
+			<span id="ed-issues"></span>
+			<span id="ed-toast" hidden></span>
+		</header>
+		<main id="ed-stage">
+			<div id="ed-preview"></div>
+			<div id="ed-add"></div>
+			<p class="ed-hint">
+				Click anything to edit it. Ctrl+V pastes a message or modal's JSON, Ctrl+C copies it
+				(with nothing selected). Alt+↑/↓ moves the selected part, Ctrl+D duplicates it,
+				Delete removes it, Esc selects its parent.
+			</p>
+		</main>
+		<aside id="ed-json" hidden>
+			<textarea id="ed-json-text" spellcheck="false"></textarea>
+			<div id="ed-json-error"></div>
+		</aside>
+		<div id="ed-pop" hidden></div>
+	</body>
+</html>
