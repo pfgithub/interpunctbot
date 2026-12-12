@@ -4,9 +4,11 @@
 //
 // The panel is two lines, one per message: on or off, the channel, the start of the text,
 // and an Edit button. Edit opens a form with a channel picker and the text (several lines,
-// prefilled with the current text, {Mention} and {Name} explained beside it); clearing the
-// text turns the message off. Preview shows the whole message privately, with the person
-// pressing it as the member, before anyone joins.
+// prefilled with the current text, {Mention} and {Name} explained beside it). A message is
+// on when it has both; without a channel or text it is off. Whatever the form has is
+// saved, even unfinished or in a channel inter·punct can't post in yet: the panel shows
+// what's missing under the message, and opens with it again later. Preview shows the
+// whole message privately, with the person pressing it as the member.
 //
 // Not done in the proposal: docs, tests, and retiring the old commands (they still work).
 
@@ -105,13 +107,16 @@ function gist(message: string): string {
 function summary(ctx: Ctx, w: Which, s: Side) {
 	const words = WORDS[w];
 	const problem = s.channel ? cantPost(ctx, s.channel) : undefined;
-	const status = !s.message
-		? "Off"
-		: !s.channel
-			? "⚠️ no channel chosen"
-			: problem
-				? `⚠️ ${problem}`
-				: `<#${s.channel}>`;
+	const on = !!(s.message && s.channel);
+	const status = on ? `<#${s.channel}>` : "Off";
+	// what keeps it from being posted, right under it
+	const warning = problem
+		? `-# ⚠️ ${problem}: give inter·punct **Send Messages** there, or choose another channel.`
+		: s.message && !s.channel
+			? "-# ⚠️ No channel: choose one to turn it on."
+			: s.channel && !s.message
+				? "-# ⚠️ No message: write one to turn it on."
+				: undefined;
 	return section<Msg>(
 		[
 			raw(`${words.icon} **${words.Name}** · ${status}`),
@@ -120,6 +125,7 @@ function summary(ctx: Ctx, w: Which, s: Side) {
 					? `-# ${gist(s.message)}`
 					: `-# Nothing is posted when someone ${words.when}.`,
 			),
+			...(warning ? [raw(warning)] : []),
 		],
 		button({ label: "Edit", on: { t: "edit", w } }),
 	);
@@ -136,7 +142,16 @@ async function save(guildId: string, w: Which, s: Side): Promise<void> {
 					channel: s.channel,
 					...(s.mentions ? { mentions: s.mentions } : {}),
 				}
-			: { action: "none" },
+			: s.channel || s.message
+				? {
+						action: "none",
+						kept: {
+							message: s.message,
+							...(s.channel ? { channel: s.channel } : {}),
+							...(s.mentions ? { mentions: s.mentions } : {}),
+						},
+					}
+				: { action: "none" },
 	);
 }
 
@@ -198,7 +213,8 @@ export const messagesPanel = element<State, Msg>({
 			case "edit":
 				return { modal: form(msg.w, s) };
 			case "save": {
-				const channel = ctx.input?.chosen("channel")[0] ?? s.channel;
+				// no channel chosen: the message is off
+				const channel = ctx.input?.chosen("channel")[0];
 				let message = ctx.input?.text("message") ?? "";
 				let note: string | undefined;
 				if (!hasMentionEveryone(ctx)) {
@@ -209,13 +225,7 @@ export const messagesPanel = element<State, Msg>({
 					message = stripped;
 				}
 				message = message.trim();
-				// Discord doesn't submit the form without one (required)
-				if (message && !channel) return {};
-				const problem = channel ? cantPost(ctx, channel) : undefined;
-				if (message && problem)
-					return warn(
-						`Nothing was saved: ${problem}. Give inter·punct **Send Messages** there, or choose another channel.`,
-					);
+				// saved as it is: what's missing shows in the panel
 				const side: Side = {
 					channel,
 					message,
@@ -235,7 +245,7 @@ export const messagesPanel = element<State, Msg>({
 							container({}, [
 								textBlock(
 									raw(
-										`-# Preview: posted in <#${s.channel ?? ""}> when someone ${words.when}, here with you as ${words.member}`,
+										`-# Preview: ${s.channel ? `posted in <#${s.channel}>` : "with a channel, posted"} when someone ${words.when}, here with you as ${words.member}`,
 									),
 								),
 								separator({ divider: true }),
@@ -260,19 +270,23 @@ function form(w: Which, s: Side) {
 	const words = WORDS[w];
 	return modal<Msg>({
 		title: `${words.Name} message`,
+		// whatever is submitted is saved: nothing to keep editing
+		keepDraft: false,
 		items: [
 			labelled({
 				label: "Channel",
+				description: "None: the message is off.",
 				key: "channel",
 				input: selectInput({
 					type: "channelSelect",
 					channelTypes: [ChannelType.GuildText],
 					defaults: s.channel ? [s.channel] : [],
+					required: false,
 				}),
 			}),
 			labelled({
 				label: "Message",
-				description: "Leave it empty to turn the message off.",
+				description: "Empty: the message is off.",
 				key: "message",
 				input: textInput({
 					style: "paragraph",
@@ -298,7 +312,13 @@ function form(w: Which, s: Side) {
 
 async function loadSide(guildId: string, w: Which): Promise<Side> {
 	const e = await memberMessage(guildId, w);
-	if (!e || e.action === "none") return { channel: undefined, message: "" };
+	if (!e) return { channel: undefined, message: "" };
+	if (e.action === "none")
+		return {
+			channel: e.kept?.channel,
+			message: e.kept?.message ?? "",
+			...(e.kept?.mentions ? { mentions: e.kept.mentions } : {}),
+		};
 	return {
 		// an old config's "{SystemMessagesChannel}" shows as no channel chosen yet
 		channel: e.channel.startsWith("{") ? undefined : e.channel,

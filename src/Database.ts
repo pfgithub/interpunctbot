@@ -68,6 +68,15 @@ export type QuickrankField = {
 export type Event =
 	| {
 			action: "none";
+			/**
+			 * an unfinished or turned-off message the welcome panel keeps (its text, its
+			 * channel), to show and edit again; nothing is posted
+			 */
+			kept?: {
+				message: string;
+				channel?: string;
+				mentions?: AllowedMentions;
+			};
 	  }
 	| {
 			action: "message";

@@ -1132,6 +1132,91 @@ img.broken {
 	padding: 0 16px 20px;
 	position: relative;
 }
+/* each pane has a chat box: the one you type in, or one the flow's animation types in */
+.pane-composer {
+	flex: none;
+}
+.fake-input {
+	margin: 0 16px 20px;
+	padding: 16px;
+	min-height: 56px;
+	box-sizing: border-box;
+	line-height: 22px;
+	background: var(--bg-3);
+	border: 1px solid var(--grey-border);
+	border-radius: 8px;
+	cursor: text;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+.fake-input:empty::before {
+	content: attr(data-placeholder);
+	color: var(--muted);
+}
+.fake-input.typing::after {
+	content: "";
+	display: inline-block;
+	width: 1px;
+	height: 18px;
+	margin-left: 1px;
+	vertical-align: text-bottom;
+	background: var(--text);
+	animation: caret 1s steps(1) infinite;
+}
+@keyframes caret {
+	50% {
+		opacity: 0;
+	}
+}
+.pane-composer.docked .fake-input {
+	display: none;
+}
+body.animating #composer-area {
+	display: none;
+}
+body.animating .pane-composer.docked .fake-input {
+	display: block;
+}
+.slash-cmd {
+	font-weight: 600;
+	color: var(--header);
+	margin-right: 8px;
+}
+.slash-opt {
+	display: inline-block;
+	margin: 0 6px 2px 0;
+	padding: 0 6px;
+	border-radius: 4px;
+	background: var(--bg-hover);
+}
+.slash-opt b {
+	font-weight: 600;
+	color: var(--muted);
+	margin-right: 6px;
+}
+.slash-opt b::after {
+	content: ":";
+}
+/* the flow animation's mouse cursor */
+#cursor {
+	position: fixed;
+	left: 0;
+	top: 0;
+	z-index: 100;
+	pointer-events: none;
+	filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+}
+#cursor svg {
+	display: block;
+	transition: transform 120ms;
+}
+#cursor.down svg {
+	transform: scale(0.85);
+}
+.pressed {
+	filter: brightness(0.8);
+	transform: translateY(1px);
+}
 #composer-input {
 	width: 100%;
 	padding: 16px;
@@ -1374,6 +1459,11 @@ textarea {
 }
 .st.todo {
 	color: var(--muted);
+}
+/* the side whose move runs next */
+.st.next {
+	outline: 1px solid var(--blurple);
+	border-radius: 3px;
 }
 .latency {
 	display: flex;

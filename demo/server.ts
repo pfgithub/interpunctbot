@@ -44,8 +44,6 @@ import type {
 const DEMO = path.dirname(fileURLToPath(import.meta.url));
 const FLOWS_DIR = path.join(DEMO, "flows");
 const LOG_MAX = 300;
-/** between steps when playing a flow, so it can be followed */
-const AUTOPLAY_GAP_MS = 600;
 
 export type SideOptions = {
 	label: string;
@@ -127,6 +125,9 @@ class Side {
 			log: this.log,
 			results: this.results,
 			busy: this.busy,
+			...(this.session?.current.as
+				? { current: { ...this.session.current } }
+				: {}),
 		};
 		const s = this.session;
 		if (!s?.guild)
@@ -251,8 +252,10 @@ export class Demo {
 	/** the flow's moves (flow.ts beats): a story's split is played path by path */
 	private beats: Beat[] = [];
 	private flowFile?: string;
+	/** one side's step each: a step's before (left side) first, then after */
+	private moves: { beat: number; side: number }[] = [];
 	private position = 0;
-	private playing = false;
+	private running = false;
 	private recorded: Step[] = [];
 	private queue: Promise<unknown> = Promise.resolve();
 	private clients = new Set<WebSocket>();
@@ -331,8 +334,13 @@ export class Demo {
 			this.flow = flow;
 			this.beats = beats(flow);
 			this.flowFile = file;
+			this.moves = this.beats.flatMap((b, beat) =>
+				this.sides.flatMap((_, side) =>
+					b[this.role(side)] ? [{ beat, side }] : [],
+				),
+			);
 			this.position = 0;
-			this.playing = false;
+			this.running = false;
 			this.recorded = [];
 			await Promise.all(
 				this.sides.map(async (side) => {
@@ -396,30 +404,26 @@ export class Demo {
 		);
 	}
 
-	/** The next step of the flow. False at the end or when a side failed it. */
+	/** The next move of the flow (one side's step). False at the end or if it failed. */
 	next(): Promise<boolean> {
 		return this.enqueue(async () => {
-			const beat = this.beats[this.position];
-			if (!beat) return false;
-			const index = this.position++;
-			const outcomes = await this.runEverywhere((role) => beat[role]);
-			outcomes.forEach((o, i) => {
-				if (o) this.sides[i]!.results[index] = o;
-			});
-			return outcomes.every((o) => !o || o.ok);
+			const move = this.moves[this.position];
+			if (!move) return false;
+			this.position++;
+			this.running = true;
+			this.dirty = true;
+			try {
+				const step = this.beats[move.beat]![this.role(move.side)]!;
+				const [o] = (await this.runEverywhere(step, move.side)).filter(
+					(x) => x,
+				);
+				if (o) this.sides[move.side]!.results[move.beat] = o;
+				return !o || o.ok;
+			} finally {
+				this.running = false;
+				this.dirty = true;
+			}
 		});
-	}
-
-	async play(): Promise<void> {
-		if (this.playing) return;
-		this.playing = true;
-		this.dirty = true;
-		while (this.playing) {
-			if (!(await this.next())) break;
-			await new Promise((r) => setTimeout(r, AUTOPLAY_GAP_MS));
-		}
-		this.playing = false;
-		this.dirty = true;
 	}
 
 	/** A user's action from the UI: a step on every side (or one). */
@@ -488,6 +492,7 @@ export class Demo {
 					const one = (step: Step) => ({
 						text: describeStep(step),
 						kind: stepKind(step),
+						step,
 						...(step.note ? { note: step.note } : {}),
 					});
 					if (b.shared) return one(b.after!);
@@ -501,11 +506,12 @@ export class Demo {
 						},
 					};
 				}),
-				position: this.position,
-				playing: this.playing,
-				...(this.position > 0 && first?.session
-					? { actor: { ...first.session.current } }
+				moves: this.moves.length,
+				ran: this.position,
+				...(this.moves[this.position]
+					? { next: this.moves[this.position] }
 					: {}),
+				running: this.running,
 			},
 			commands: first
 				? [...first.discord.registeredCommands.values()]
@@ -540,12 +546,6 @@ export class Demo {
 				break;
 			case "next":
 				await this.next();
-				break;
-			case "play":
-				await this.play();
-				break;
-			case "pause":
-				this.playing = false;
 				break;
 			case "latency":
 				this.latency = { restMs: m.restMs, gatewayMs: m.gatewayMs };
@@ -601,6 +601,7 @@ const STATIC = new Map([
 	["/ui/app.ts", "ui/app.ts"],
 	["/ui/render.ts", "ui/render.ts"],
 	["/ui/markdown.ts", "ui/markdown.ts"],
+	["/ui/playback.ts", "ui/playback.ts"],
 	["/flow/view.ts", "flow/view.ts"],
 	["/flow/flow.ts", "flow/flow.ts"],
 	["/flow/slash.ts", "flow/slash.ts"],

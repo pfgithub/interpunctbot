@@ -18,6 +18,7 @@ import type {
 	SideState,
 } from "../protocol.ts";
 import { escapeHtml } from "./markdown.ts";
+import { animate, clearChatBoxes } from "./playback.ts";
 import {
 	avatarColor,
 	buttonLabels,
@@ -30,6 +31,14 @@ let state: DemoState | undefined;
 let me = "";
 let channelKey = "";
 let mirror = true;
+/** the pane the chat box you type in is in (the others show one to animate) */
+let docked = -1;
+/** the animation of the move about to run; Next step during it finishes it */
+let anim: AbortController | undefined;
+/** playing the flow (here: the server runs one move at a time) */
+let playing = false;
+/** waiting for the state to show something */
+const waiters: (() => boolean)[] = [];
 let logSide = 0;
 const logKinds = new Set(["step", "error", "rest", "gateway", "bot"]);
 /** dismissed ephemeral messages */
@@ -60,18 +69,12 @@ function send(m: ClientMessage): void {
 ws.addEventListener("message", (e) => {
 	const m = JSON.parse(e.data as string) as ServerMessage;
 	if (m.type === "state") {
-		const moved = state && m.state.flow.position !== state.flow.position;
 		state = m.state;
-		// after a step, show what its user sees, where they acted
-		const actor = state.flow.actor;
-		if (moved && actor && state.users.includes(actor.as)) {
-			me = actor.as;
-			const c = state.sides[0]?.channels.find((x) => x.name === actor.in);
-			if (c) channelKey = c.key;
-		}
 		if (!state.users.includes(me))
 			me = state.users.includes("member") ? "member" : state.users[0]!;
 		render();
+		for (let i = waiters.length - 1; i >= 0; i--)
+			if (waiters[i]!()) waiters.splice(i, 1);
 	} else if (m.type === "autocomplete") {
 		pendingAutocomplete.get(m.id)?.(m.choices);
 		pendingAutocomplete.delete(m.id);
@@ -87,7 +90,7 @@ function act(step: Step, side?: number): void {
 	send({
 		type: "step",
 		step: { as: me, in: channelKey, ...step },
-		...(side !== undefined && !mirror ? { side } : {}),
+		...(!mirror ? { side: side ?? Math.max(docked, 0) } : {}),
 	});
 }
 
@@ -276,10 +279,14 @@ function renderPanes(): void {
 		panes.innerHTML = sides
 			.map(
 				(_, i) =>
-					`<section class="pane" data-side="${i}"><div class="pane-head" id="pane-head-${i}"></div><div class="messages" id="pane-${i}"></div><div class="pane-modal" id="pane-modal-${i}" hidden></div></section>`,
+					`<section class="pane" data-side="${i}"><div class="pane-head" id="pane-head-${i}"></div><div class="messages" id="pane-${i}"></div><div class="pane-composer" id="pane-composer-${i}"><div class="fake-input" id="pane-fake-${i}" data-act="dock" data-side="${i}"></div></div><div class="pane-modal" id="pane-modal-${i}" hidden></div></section>`,
 			)
 			.join("");
+		dock(docked < 0 || docked >= sides.length ? sides.length - 1 : docked);
 	}
+	const ch = channelOf(sideAt(0));
+	for (const box of document.querySelectorAll<HTMLElement>(".fake-input"))
+		box.dataset.placeholder = ch ? `Message #${ch.name}` : "";
 	sides.forEach((s, i) => {
 		draw(
 			`#pane-head-${i}`,
@@ -301,6 +308,95 @@ function renderPanes(): void {
 	});
 }
 
+/** Puts the chat box you type in into pane `i`. */
+function dock(i: number): void {
+	docked = i;
+	const slot = document.getElementById(`pane-composer-${i}`);
+	if (!slot) return;
+	for (const s of document.querySelectorAll(".pane-composer"))
+		s.classList.toggle("docked", s === slot);
+	slot.append($("#composer-area"));
+}
+
+/** Resolves once `cond` holds for the state (checked on each state the server sends). */
+function until(cond: () => boolean): Promise<void> {
+	if (cond()) return Promise.resolve();
+	return new Promise((resolve) =>
+		waiters.push(() => {
+			if (!cond()) return false;
+			resolve();
+			return true;
+		}),
+	);
+}
+
+/** The step a move runs: the side's path in a story's split. */
+function stepOf(move: { beat: number; side: number }): Step | undefined {
+	const row = state!.flow.steps[move.beat];
+	if (!row) return undefined;
+	if (!row.split) return row.step;
+	const role =
+		state!.sides.length === 2 && move.side === 0 ? "before" : "after";
+	return row.split[role]?.step;
+}
+
+/**
+ * Next step: the next move, animated on its side, then run. During an animation it
+ * finishes the animation at once instead (the move then runs).
+ */
+async function nextMove(): Promise<void> {
+	if (anim) {
+		anim.abort();
+		return;
+	}
+	const f = state?.flow;
+	const move = f?.next;
+	if (!f || !move || f.running) return;
+	const step = stepOf(move);
+	const side = sideAt(move.side);
+	// show what the step's user sees, where they act
+	const as = step?.as ?? side.current?.as;
+	const where = step?.in ?? side.current?.in;
+	if (as && state!.users.includes(as)) me = as;
+	const c = where && side.channels.find((x) => x.name === where);
+	if (c) channelKey = c.key;
+	drawn.clear();
+	render();
+	const ctrl = new AbortController();
+	anim = ctrl;
+	document.body.classList.add("animating");
+	try {
+		if (step)
+			await animate(step, {
+				side: move.side,
+				messages: visible(move.side),
+				names: side.names,
+				signal: ctrl.signal,
+				optionPrefix,
+			});
+	} finally {
+		anim = undefined;
+	}
+	const ran = f.ran;
+	send({ type: "next" });
+	await until(() => state!.flow.ran > ran && !state!.flow.running);
+	document.body.classList.remove("animating");
+	clearChatBoxes();
+	render();
+}
+
+async function play(): Promise<void> {
+	if (playing) return;
+	playing = true;
+	render();
+	while (playing && state?.flow.next) {
+		await nextMove();
+		if (playing) await new Promise((r) => setTimeout(r, 500));
+	}
+	playing = false;
+	render();
+}
+
 const ICON: Record<string, string> = {
 	ok: "✓",
 	fail: "✗",
@@ -313,8 +409,9 @@ function renderFlow(): void {
 	const f = st.flow;
 	const sideIcons = (i: number, only?: number) =>
 		st.sides
-			.filter((_, j) => only === undefined || j === only)
-			.map((s) => {
+			.map((s, j) => ({ s, j }))
+			.filter(({ j }) => only === undefined || j === only)
+			.map(({ s, j }) => {
 				const r = s.results[i];
 				const k = !r
 					? "todo"
@@ -326,10 +423,12 @@ function renderFlow(): void {
 				const title = r
 					? `${s.label}: ${r.ok ? "ok" : r.error} (${r.ms} ms, ${r.calls} REST calls)`
 					: s.label;
-				return `<span class="st ${k}" title="${escapeHtml(title)}">${ICON[k]}</span>`;
+				const next = f.next?.beat === i && f.next.side === j;
+				return `<span class="st ${k}${next ? " next" : ""}" title="${escapeHtml(title)}">${ICON[k]}</span>`;
 			})
 			.join("");
-	const done = f.position >= f.steps.length;
+	const done = !f.next;
+	const at = f.next?.beat ?? f.steps.length;
 	// a line marks where the flow is: the steps above it ran, the one below it runs next
 	const divider = `<li class="divider" aria-label="next step"><span>${done ? "end" : "next"}</span></li>`;
 	draw(
@@ -351,7 +450,7 @@ function renderFlow(): void {
 						const text = (t: { text: string; note?: string }) =>
 							`${escapeHtml(t.text)}${t.note ? `<small>${escapeHtml(t.note)}</small>` : ""}`;
 						const row = (body: string, cls = "") =>
-							`${i === f.position ? divider : ""}<li class="${i < f.position ? "ran" : ""}${cls}">${body}</li>`;
+							`${i === at ? divider : ""}<li class="${i < at ? "ran" : ""}${cls}">${body}</li>`;
 						if (!s.split)
 							return row(
 								`<span class="icons">${sideIcons(i)}</span><span>${text(s)}</span>`,
@@ -385,7 +484,7 @@ function renderFlow(): void {
 		"#flow-buttons",
 		`<button data-act="reset" title="A new world, back at the first step">⟲ Restart</button>
 		<button data-act="next"${done ? " disabled" : ""}>Next step</button>
-		${f.playing ? '<button data-act="pause">Pause</button>' : `<button data-act="play"${done ? " disabled" : ""}>Play</button>`}`,
+		${playing ? '<button data-act="pause">Pause</button>' : `<button data-act="play"${done ? " disabled" : ""}>Play</button>`}`,
 	);
 	draw(
 		"#flow-extra",
@@ -648,6 +747,23 @@ function appsPopover(el: HTMLElement): void {
 }
 
 // ---------------------------------------------------------------- slash commands
+
+/** "#" for a slash command's channel option, "@" for a user, role or mentionable one. */
+function optionPrefix(slashName: string, option: string): string {
+	const [name, ...path] = slashName.split(" ");
+	const cmd = slashCommands().find((c) => c.name === name);
+	if (!cmd) return "";
+	try {
+		const t = optionsAt(cmd, path).find((o) => o.name === option)?.type;
+		return t === OPTION.CHANNEL
+			? "#"
+			: t === OPTION.USER || t === OPTION.ROLE || t === OPTION.MENTIONABLE
+				? "@"
+				: "";
+	} catch {
+		return "";
+	}
+}
 
 function slashCommands() {
 	return state!.commands.filter((c) => (c.type ?? 1) === 1);
@@ -924,10 +1040,23 @@ document.addEventListener("click", (ev) => {
 			send({ type: "dismiss", as: me });
 			break;
 		case "reset":
+			playing = false;
+			anim?.abort();
+			send({ type: "reset" });
+			break;
 		case "next":
+			void nextMove();
+			break;
 		case "play":
+			void play();
+			break;
 		case "pause":
-			send({ type: d.act });
+			playing = false;
+			render();
+			break;
+		case "dock":
+			dock(Number(d.side));
+			$<HTMLInputElement>("#composer-input").focus();
 			break;
 		case "latency":
 			send({

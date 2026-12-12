@@ -35,7 +35,7 @@ Each side is a fake Discord with the bot connected to it, exactly as in the scen
 ## The page
 
 - **Left:** the server's channels (only those the current user can see) and the users you can act as. The default world has `owner` (the server owner), `admin` (a role with Administrator) and `member` (no roles). After a flow step, the page shows what that step's user sees, in its channel.
-- **Middle:** the channel, as the current user sees it: their ephemeral messages and nobody else's. Type a message and press Enter for a text command; type `/` to pick a slash command, then fill in its options (user, channel and role options are lists; autocompleted options ask the bot as you type). `@name`, `#channel`, `@Role` and `:emoji:` in what you type become real mentions. Click buttons, open selects, hover a message for **😀+** (add a reaction) and **Apps** (message commands; neither on ephemeral messages, as on Discord). A modal the bot opens appears over the page. With two sides, each side's channel is shown next to the other; what you do goes to both (untick "actions go to both sides" to act on one).
+- **Middle:** the channel, as the current user sees it, with a chat box under each side (click one to type there; with "actions go to both sides" unticked, what you type goes to that side only): their ephemeral messages and nobody else's. Type a message and press Enter for a text command; type `/` to pick a slash command, then fill in its options (user, channel and role options are lists; autocompleted options ask the bot as you type). `@name`, `#channel`, `@Role` and `:emoji:` in what you type become real mentions. Click buttons, open selects, hover a message for **😀+** (add a reaction) and **Apps** (message commands; neither on ephemeral messages, as on Discord). A modal the bot opens appears over the page. With two sides, each side's channel is shown next to the other; what you do goes to both (untick "actions go to both sides" to act on one).
 - **Right:** the flow (pick one, **Next step**, **Play**, **Restart** builds a new world), the latency, what you did as a flow (**Copy as a flow**, **Download**) and the log of each side: the steps, every REST call the bot made with its status, the gateway events it got, its output, and errors (a route the fake doesn't have, a response Discord would refuse).
 
 Everything the page does reaches the bot as Discord would send it: a `MESSAGE_CREATE` for a message, an `INTERACTION_CREATE` for a slash command, button, select, modal submit, autocomplete or Apps command, a `MESSAGE_REACTION_ADD` for a reaction. The demo never uses the bot's own APIs (no `testCtx`), so any two commits can be compared.
@@ -71,7 +71,9 @@ A flow is a **user story**: what someone wants to get done, and how they do it o
 }
 ```
 
-In the page's step list a split shows each path's step on its own line, a split's `note` above them; **Next step** moves each path one step on (a shorter path waits).
+In the page's step list a split shows each path's step on its own line, a split's `note` above them.
+
+**Playing a flow.** **Next step** plays one side's step: in each step of the list the left side (before) first, then the right side (after); a side with nothing to do there is skipped. The page plays it as the user would do it: it shows what the step's user sees in its channel, a mouse cursor moves to what the step acts on and clicks it, and text is typed into that side's chat box (a slash command with its options) or into the open form; then the step runs. **Next step** during that animation finishes it at once. **Play** plays the steps one after another.
 
 ```json
 {

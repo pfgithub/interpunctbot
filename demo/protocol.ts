@@ -56,6 +56,8 @@ export type SideState = {
 	/** per step of the flow */
 	results: (StepOutcome | null)[];
 	busy: boolean;
+	/** the user and channel a flow step without `as` or `in` uses */
+	current?: { as: string; in: string };
 };
 
 export type FlowInfo = { file: string; name: string; description?: string };
@@ -77,16 +79,32 @@ export type DemoState = {
 			text: string;
 			note?: string;
 			kind: string;
+			/** the step itself (the UI animates it) */
+			step?: Step;
 			split?: {
-				before?: { text: string; note?: string; kind: string };
-				after?: { text: string; note?: string; kind: string };
+				before?: {
+					text: string;
+					note?: string;
+					kind: string;
+					step: Step;
+				};
+				after?: {
+					text: string;
+					note?: string;
+					kind: string;
+					step: Step;
+				};
 			};
 		}[];
-		/** the next step to run */
-		position: number;
-		/** who acted in the last step run, and where: the UI follows them */
-		actor?: { as: string; in: string };
-		playing: boolean;
+		/**
+		 * the moves: one side's step each, the left side's (before) first in a step; `ran`
+		 * of them have run, `next` is the one to run next (none at the end)
+		 */
+		moves: number;
+		ran: number;
+		next?: { beat: number; side: number };
+		/** a move is running */
+		running: boolean;
 	};
 	/** application commands the bot registered (slash: type 1, message: type 3) */
 	commands: SlashCommandDef[];
@@ -103,9 +121,8 @@ export type ClientMessage =
 	| { type: "flow"; file: string }
 	/** the current flow from the start, in a new world */
 	| { type: "reset" }
+	/** the next move (the UI has played its animation) */
 	| { type: "next" }
-	| { type: "play" }
-	| { type: "pause" }
 	| { type: "latency"; restMs: number; gatewayMs: number }
 	| {
 			type: "autocomplete";

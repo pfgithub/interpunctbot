@@ -2,18 +2,7 @@
 
 exports[`demo flows > proposal-messages.json (after) 1`] = `
 "#general
-inter·punct (only admin, admin used /msgs):
-  **Welcome and goodbye messages**
-  -# Posted when someone joins or leaves the server.
-  👋 **Welcome** · Off
-  -# Nothing is posted when someone joins.
-  🚪 **Goodbye** · Off
-  -# Nothing is posted when someone leaves.
-  [‹ All settings]
-  [Edit]
-  [Edit]
-  [Preview welcome](off) [Preview goodbye](off)
-inter·punct (only admin, edited, admin used a component):
+inter·punct (only admin, edited, admin used /msgs):
   **Welcome and goodbye messages**
   -# Posted when someone joins or leaves the server.
   👋 **Welcome** · #welcome

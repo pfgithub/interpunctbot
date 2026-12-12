@@ -85,17 +85,20 @@
 						"Channel": ["rules"],
 						"Message": "Welcome {Mention}! 👋\n- Read the rules first\n- Then say hi in here"
 					},
-					"note": "inter·punct can't post in #rules: nothing is saved, and the answer has Keep editing."
+					"note": "It's saved as it is; the panel shows, under the welcome message, that inter·punct can't post in #rules."
 				},
 				{
-					"click": "Keep editing",
-					"note": "The form again, with the text as it was typed."
+					"click": "Edit",
+					"on": {
+						"contains": "Welcome and goodbye messages"
+					},
+					"note": "The form opens with what was saved, the text as it was typed."
 				},
 				{
 					"submit": {
 						"Channel": ["welcome"]
 					},
-					"note": "Only the channel changes. The answer becomes the panel, showing it on, in #welcome (the first panel is out of date until it is pressed)."
+					"note": "Only the channel changes: the welcome message is on, in #welcome."
 				}
 			]
 		},
