@@ -128,7 +128,7 @@ After an action the runner waits for the bot: until it has made a REST call and 
 
 ## Matching Discord's styling (`ip!styles`)
 
-The demo's styles (`demo/ui/style.css`) are Discord's dark theme, roughly. To copy the real values, run the hidden fun command `ip!styles` in a real server with a test bot: it posts one labelled sample of every message feature the bot uses or plans to use (`plans/ux-style.md` section 1 and DF1–DF14), and its buttons, selects and forms work. The code is `src/bot/features/fun/styles/`; the same commands work in the demo, so the two can be compared side by side.
+The demo's message styles (`demo/ui/style.css`) are the computed values of Discord's "midnight" dark theme, copied from a page of these samples saved from the Discord web client (2026-12-11; the saved page isn't in the repository). Menus, modals and the light theme aren't captured yet and are a best guess. To capture again (another theme, or after Discord changes), run the hidden fun command `ip!styles` in a real server with a test bot: it posts one labelled sample of every message feature the bot uses or plans to use (`plans/ux-style.md` section 1 and DF1–DF14), and its buttons, selects and forms work. The code is `src/bot/features/fun/styles/`; the same commands work in the demo, so the two can be compared side by side.
 
 ### Commands
 

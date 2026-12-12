@@ -97,6 +97,11 @@ const RULES: Rule[] = [
 			`<span class="timestamp">${escapeHtml(timestamp(Number(m[1]!), m[2] ?? "f", ctx.now ?? Date.now()))}</span>`,
 	},
 	{
+		// Discord draws these as mentions whether or not the message pings anyone
+		re: /@(everyone|here)\b/,
+		render: (m) => `<span class="mention">@${m[1]}</span>`,
+	},
+	{
 		re: /<\/([\w -]+):(\d+)>/,
 		render: (m) => `<span class="mention">/${escapeHtml(m[1]!)}</span>`,
 	},
@@ -210,6 +215,25 @@ function blocks(lines: string[], ctx: MdContext): string {
 }
 
 /** A message's (or embed's, or text display's) markdown as HTML. */
+/**
+ * Whether Discord shows the text as large emoji: only custom and unicode emoji (and
+ * spaces), at most 30 of them.
+ */
+export function isJumbo(text: string): boolean {
+	const custom = text.match(/<a?:\w+:\d+>/g) ?? [];
+	const rest = text.replace(/<a?:\w+:\d+>/g, "").replace(/\s/g, "");
+	const unicode =
+		rest.match(
+			/\p{Extended_Pictographic}|\p{Regional_Indicator}{2}|[#*0-9]\uFE0F?\u20E3/gu,
+		) ?? [];
+	const leftover = rest.replace(
+		/\p{Extended_Pictographic}|\p{Regional_Indicator}|\p{Emoji_Modifier}|[#*0-9]\uFE0F?\u20E3|\uFE0F|\u200D/gu,
+		"",
+	);
+	const count = custom.length + unicode.length;
+	return leftover === "" && count > 0 && count <= 30;
+}
+
 export function renderMarkdown(text: string, ctx: MdContext): string {
 	const out: string[] = [];
 	const fence = /```(?:([\w+-]*)\n)?([\s\S]*?)```/g;

@@ -18,6 +18,7 @@ import {
 import {
 	emojiUrl,
 	escapeHtml,
+	isJumbo,
 	renderMarkdown,
 	type MdContext,
 } from "./markdown.ts";
@@ -78,7 +79,7 @@ function renderButton(
 	const style = BUTTON_STYLES[b.style ?? 2] ?? "secondary";
 	const inner = `${emoji(b.emoji)}${b.label ? `<span>${escapeHtml(b.label)}</span>` : ""}`;
 	if (b.url)
-		return `<a class="btn btn-link" href="${escapeHtml(b.url)}" target="_blank" rel="noreferrer">${inner}<span class="ext">↗</span></a>`;
+		return `<a class="btn btn-link${b.disabled ? " disabled" : ""}" href="${escapeHtml(b.url)}" target="_blank" rel="noreferrer"${b.disabled ? ' aria-disabled="true" tabindex="-1"' : ""}>${inner}<span class="ext">↗</span></a>`;
 	return `<button class="btn btn-${style}" data-act="click" data-msg="${m.id}" data-index="${index.get(b) ?? 0}"${b.disabled ? " disabled" : ""}>${inner}</button>`;
 }
 
@@ -170,7 +171,7 @@ export function renderComponents(
 				case COMPONENT.SEPARATOR:
 					return `<div class="separator${c.divider === false ? "" : " divider"}${c.spacing === 2 ? " large" : ""}"></div>`;
 				case COMPONENT.CONTAINER:
-					return `<div class="container${c.spoiler ? " spoiler-container" : ""}" style="border-left-color:${color(c.accent_color)}">${renderComponents(c.components ?? [], m, ctx, index)}</div>`;
+					return `<div class="container${c.accent_color == null ? "" : " accent"}${c.spoiler ? " spoiler-container" : ""}"${c.accent_color == null ? "" : ` style="--accent:${color(c.accent_color)}"`}>${renderComponents(c.components ?? [], m, ctx, index)}</div>`;
 				default:
 					return `<div class="unknown">component type ${c.type}</div>`;
 			}
@@ -251,7 +252,7 @@ export function renderMessage(
 			? `<div class="thinking">${author} is thinking<span class="dots">…</span></div>`
 			: "",
 		m.content
-			? `<div class="content">${renderMarkdown(m.content, ctx)}${m.edited ? '<span class="edited">(edited)</span>' : ""}</div>`
+			? `<div class="content${isJumbo(m.content) ? " jumbo" : ""}">${renderMarkdown(m.content, ctx)}${m.edited ? '<span class="edited">(edited)</span>' : ""}</div>`
 			: m.edited && !loading
 				? '<span class="edited">(edited)</span>'
 				: "",

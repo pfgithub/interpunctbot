@@ -4,7 +4,12 @@
 
 import { describe, expect, it } from "vitest";
 import type { Component, ViewMessage } from "../../../demo/flow/view";
-import { escapeHtml, inline, renderMarkdown } from "../../../demo/ui/markdown";
+import {
+	escapeHtml,
+	inline,
+	isJumbo,
+	renderMarkdown,
+} from "../../../demo/ui/markdown";
 import {
 	renderComponents,
 	renderEmbed,
@@ -46,6 +51,22 @@ function message(over: Partial<ViewMessage> = {}): ViewMessage {
 }
 
 describe("markdown", () => {
+	it("@everyone and @here look like mentions", () => {
+		expect(md("Everyone: @everyone · @here")).toBe(
+			'Everyone: <span class="mention">@everyone</span> · <span class="mention">@here</span>',
+		);
+	});
+
+	it("emoji-only text is jumbo, like Discord's", () => {
+		expect(isJumbo("🎉🪨📄✂️")).toBe(true);
+		expect(isJumbo("<:success:1> <a:loading:2> 👋🏽 🇳🇿 1️⃣")).toBe(true);
+		expect(isJumbo("👨‍💻")).toBe(true);
+		expect(isJumbo("hi 🎉")).toBe(false);
+		expect(isJumbo("")).toBe(false);
+		expect(isJumbo("123")).toBe(false);
+		expect(isJumbo("🎉".repeat(31))).toBe(false);
+	});
+
 	it("escapes HTML", () => {
 		expect(escapeHtml(`<a href="x">'&`)).toBe(
 			"&lt;a href=&quot;x&quot;&gt;&#39;&amp;",
@@ -349,7 +370,7 @@ describe("components", () => {
 			},
 		]);
 		expect(html).toContain(
-			'<div class="container" style="border-left-color:#5865f2">',
+			'<div class="container accent" style="--accent:#5865f2">',
 		);
 		expect(html).toContain(
 			'<div class="text-display"><h2>Title</h2></div>',
