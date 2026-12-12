@@ -302,6 +302,13 @@ export class FakeGuild {
 		return channel;
 	}
 
+	/** A member changes a channel's permissions in Discord's own settings (CHANNEL_UPDATE). */
+	setOverwrites(channel: FakeChannel, overwrites: FakeOverwrite[]): void {
+		channel.permission_overwrites = overwrites;
+		if (this.delivered)
+			this.discord.dispatch("CHANNEL_UPDATE", channelToApi(channel));
+	}
+
 	/** Adds a member. After delivery this is a user joining (GUILD_MEMBER_ADD). */
 	addMember(user: FakeUser, roles: FakeRole[] = []): FakeMember {
 		const member = {

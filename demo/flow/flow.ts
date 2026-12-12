@@ -143,6 +143,15 @@ export type Step = StepBase &
 		/** a member (a world user's or a joined user's name) leaves the server */
 		| { leave: string }
 		| { expect: Expectation }
+		/** the user makes a channel in Discord's own settings (not with the bot) */
+		| { createChannel: WorldChannel }
+		/** the user sets a channel's permissions in Discord's own settings: these replace its overwrites */
+		| {
+				editPermissions: {
+					channel: string;
+					overwrites: WorldOverwrite[];
+				};
+		  }
 		/**
 		 * a story's path stops here: the task can't be done this way (e.g. the bot before a
 		 * change has no way to do it); the side's later steps are skipped
@@ -223,6 +232,8 @@ const ACTIONS = [
 	"join",
 	"leave",
 	"expect",
+	"createChannel",
+	"editPermissions",
 	"giveUp",
 ] as const;
 export type StepKind = (typeof ACTIONS)[number];
@@ -305,6 +316,10 @@ export function describeStep(step: Step): string {
 			return `${s.leave} leaves the server`;
 		case "expect":
 			return `check: ${JSON.stringify(s.expect)}`;
+		case "createChannel":
+			return `${who}makes the ${s.createChannel.type === "category" ? "category" : "channel"} ${s.createChannel.name} in Discord's settings`;
+		case "editPermissions":
+			return `${who}sets the permissions of ${s.editPermissions.channel} in Discord's settings`;
 		case "giveUp":
 			return `gives up: ${s.giveUp}`;
 	}

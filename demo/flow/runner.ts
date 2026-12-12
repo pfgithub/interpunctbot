@@ -24,6 +24,8 @@ import {
 	type MessageRef,
 	type Step,
 	type World,
+	type WorldChannel,
+	type WorldOverwrite,
 } from "./flow.ts";
 import {
 	allComponents,
@@ -215,23 +217,7 @@ export class FlowSession {
 			...channels.filter((c) => c.type === "category"),
 			...channels.filter((c) => c.type !== "category"),
 		];
-		for (const c of ordered) {
-			g.addChannel(c.name, {
-				type:
-					c.type === "category"
-						? 4
-						: c.type === "announcement"
-							? 5
-							: 0,
-				...(c.parent ? { parent_id: this.channel(c.parent).id } : {}),
-				...(c.topic ? { topic: c.topic } : {}),
-				overwrites: (c.overwrites ?? []).map((o) => ({
-					...this.overwriteTarget(o.for),
-					allow: permissions(o.allow, `#${c.name}`),
-					deny: permissions(o.deny, `#${c.name}`),
-				})),
-			});
-		}
+		for (const c of ordered) this.addChannel(c);
 		for (const e of w.emojis ?? []) this.emojis.set(e, d.addEmoji(g, e));
 		for (const m of w.messages ?? [])
 			d.existingMessage(
@@ -269,6 +255,24 @@ export class FlowSession {
 		const r = this.roles.get(name);
 		if (!r) throw new Error(`no role "${name}"`);
 		return r;
+	}
+
+	/** Adds a world channel (after delivery, a channel someone made: CHANNEL_CREATE). */
+	private addChannel(c: WorldChannel): FakeChannel {
+		return this.guild.addChannel(c.name, {
+			type: c.type === "category" ? 4 : c.type === "announcement" ? 5 : 0,
+			...(c.parent ? { parent_id: this.channel(c.parent).id } : {}),
+			...(c.topic ? { topic: c.topic } : {}),
+			overwrites: this.overwrites(c.overwrites, `#${c.name}`),
+		});
+	}
+
+	private overwrites(list: WorldOverwrite[] = [], what: string) {
+		return list.map((o) => ({
+			...this.overwriteTarget(o.for),
+			allow: permissions(o.allow, what),
+			deny: permissions(o.deny, what),
+		}));
 	}
 
 	private overwriteTarget(name: string): { id: string; type: 0 | 1 } {
@@ -714,6 +718,24 @@ export class FlowSession {
 			case "leave":
 				d.memberLeaves(this.guild, this.user(s.leave));
 				break;
+			case "createChannel": {
+				const c = s.createChannel as WorldChannel;
+				if (this.guild.channels.some((x) => x.name === c.name))
+					throw new Error(`there is already a channel "${c.name}"`);
+				this.addChannel(c);
+				break;
+			}
+			case "editPermissions": {
+				const { channel: name, overwrites } = s.editPermissions as {
+					channel: string;
+					overwrites: WorldOverwrite[];
+				};
+				this.guild.setOverwrites(
+					this.channel(name),
+					this.overwrites(overwrites, `#${name}`),
+				);
+				break;
+			}
 		}
 		if (step.wait === false) return {};
 		const waited = await waitForBot(d, mark, this.wait);
