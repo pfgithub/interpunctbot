@@ -32,6 +32,11 @@ type OneAutodeleteRule<key extends keyof AutodeleteInfo> = {
 		include_only: Snowflake[];
 	};
 	/**
+	 * user, role and prefix rules: the channels the rule deletes in (none or empty: every
+	 * channel). Channel rules have their one channel.
+	 */
+	only_channels?: Snowflake[];
+	/**
 	 * Channels where the rule is paused because the bot lacks Manage Messages there
 	 * (src/bot/features/autodelete/pause.ts). It resumes by itself on a match once the bot has it again.
 	 */

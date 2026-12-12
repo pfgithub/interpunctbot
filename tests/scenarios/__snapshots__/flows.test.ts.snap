@@ -1,5 +1,24 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`demo flows > proposal-autodelete.json (after) 1`] = `
+"#general
+inter·punct (only admin, edited, admin used /autodelete):
+  ## 🧹 Autodelete
+  -# 1 of 3 rules delete in #general
+  👤 @levelbot · after 30 seconds
+  -# Their messages in #general
+  [‹ All settings]
+  ⟨select: Show the rules for one channel⟩
+  [Edit]
+  ⟨select: ➕ Add a rule…⟩
+
+#bot-commands
+(empty)
+
+#clips
+(empty)"
+`;
+
 exports[`demo flows > proposal-messages.json (after) 1`] = `
 "#general
 inter·punct (only admin, edited, admin used /msgs):

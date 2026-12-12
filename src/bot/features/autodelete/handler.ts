@@ -84,6 +84,13 @@ async function applyAutodelete(
 		} else if (rule.type === "role" && memberRoles?.includes(rule.role)) {
 			deleteMsg = true;
 		}
+		// a user, role or prefix rule limited to some channels
+		if (
+			deleteMsg &&
+			rule.only_channels?.length &&
+			!rule.only_channels.includes(msg.channel_id)
+		)
+			deleteMsg = false;
 		// counting rules (no command creates them) match nothing
 		const apply_to_only = rule.apply_roles?.include_only || [];
 		const exclude_roles = rule.apply_roles?.exclude || [];

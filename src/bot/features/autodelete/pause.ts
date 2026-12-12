@@ -8,7 +8,7 @@
 //   is due; if not, the failure is an expected result, counted in metrics, not an error
 //   report). After PAUSE_AFTER_DENIALS denials in a row spanning at least PAUSE_AFTER_MS,
 //   with no allowed match in between, the rule is paused in that channel: stored in the
-//   rule (`paused_channels`, shown by `autodelete list`), no more deletes are queued there,
+//   rule (`paused_channels`, shown on its card in the autodelete panel), no more deletes are queued there,
 //   and the pending ones are canceled. One short permission blip doesn't pause anything.
 // - Paused: matches are skipped without any REST call. The first match where the bot has the
 //   permission again resumes the rule there and queues that delete. No DMs to anyone.
@@ -119,7 +119,7 @@ export async function autodeleteAllowed(
 	return false;
 }
 
-/** For `autodelete list`: why and where a rule is paused, or "" if it isn't. */
+/** For a rule list (uxsamples): why and where a rule is paused, or "" if it isn't. */
 export function pausedNote(rule: AutodeleteRule): string {
 	const channels = rule.paused_channels ?? [];
 	if (channels.length === 0) return "";

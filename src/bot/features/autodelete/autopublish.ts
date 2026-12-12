@@ -1,6 +1,6 @@
 // /autopublish add: a rule, stored with the autodelete rules, that publishes every new
-// message in an announcement channel to the servers that follow it. It is listed and
-// removed with autodelete's commands.
+// message in an announcement channel to the servers that follow it. It shows, and is
+// removed, in the autodelete panel.
 
 import { ChannelType } from "discord-api-types/v10";
 import { arg, command, fail, raw, reply } from "../../framework";
@@ -12,12 +12,12 @@ const add = command({
 	docs: {
 		usage: "autopublish add {Required|channel}",
 		description:
-			"Publish every new message in an announcement channel automatically. {Interpunct} publishes each new message in the channel to the servers that follow it; messages someone already published are skipped. The rule shows in {Command|autodelete list}; stop it with {Command|autodelete remove}.",
+			"Publish every new message in an announcement channel automatically. {Interpunct} publishes each new message in the channel to the servers that follow it; messages someone already published are skipped. The rule shows in the {Command|autodelete} panel; stop it there with **Edit**.",
 		extendedDescription: `{Heading|Who can use it}
 Manage Server (or the bot manager role) and Manage Messages. {Interpunct} needs Manage Messages in that channel.`,
 		examples: [
 			{
-				custom: "{ExampleUserMessageNoPfx|/autopublish add channel:#news}\n{ExampleBotMessage|These types of messages will be automatically published.\n> To remove this rule, `ip!autodelete remove 1`}",
+				custom: "{ExampleUserMessageNoPfx|/autopublish add channel:#news}\n{ExampleBotMessage|These types of messages will be automatically published.\n> To remove it, use /autodelete}",
 			},
 		],
 	},
@@ -52,7 +52,7 @@ Manage Server (or the bot manager role) and Manage Messages. {Interpunct} needs 
 		return reply(
 			raw(
 				"These types of messages will be automatically published.\n" +
-					`> To remove this rule, \`ip!autodelete remove ${added.id}\``,
+					"> To remove it, use `/autodelete`",
 			),
 		);
 	},

@@ -47,7 +47,7 @@
 	"/help/owner/restart": "/help/",
 	"/help/owner/setautodeletelimit": "/help/",
 	"/help/removed/autodelete-bypass": "/help/autodelete/",
-	"/help/removed/autodelete-restrict": "/help/autodelete/add/role/",
+	"/help/removed/autodelete-restrict": "/help/autodelete/",
 	"/help/removed/channels-spacing": "/help/channels/",
 	"/help/removed/giveemoji": "/help/buttons/newpanel/",
 	"/help/removed/messages-remove-goodbye": "/help/messages/",
@@ -73,5 +73,15 @@
 	"/help/test/warn": "/help/",
 	"/help/test/warn/eventually": "/help/",
 	"/help/ticket/info": "/help/ticket/",
-	"/help/ticket/logs": "/help/ticket/transcripts/"
+	"/help/ticket/logs": "/help/ticket/transcripts/",
+	"/help/autodelete/add": "/help/autodelete/",
+	"/help/autodelete/add/channel": "/help/autodelete/",
+	"/help/autodelete/add/user": "/help/autodelete/",
+	"/help/autodelete/add/role": "/help/autodelete/",
+	"/help/autodelete/add/prefix": "/help/autodelete/",
+	"/help/autodelete/add/textonly": "/help/autodelete/",
+	"/help/autodelete/list": "/help/autodelete/",
+	"/help/autodelete/remove": "/help/autodelete/",
+	"/help/removed/autodelete-add": "/help/autodelete/",
+	"/help/removed/autodelete-remove": "/help/autodelete/"
 }

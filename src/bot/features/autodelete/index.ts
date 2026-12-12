@@ -3,6 +3,7 @@
 // its own MESSAGE_CREATE listener, wired in src/bot/main.ts.
 
 import { slashGroup, type Feature } from "../../framework";
+import { autodeletePanel } from "./panel";
 import { autopublishCommands } from "./autopublish";
 import { commands } from "./commands";
 import { docsPages } from "./docs";
@@ -12,15 +13,8 @@ export const autodelete: Feature = {
 	name: "autodelete",
 	commands: [...commands, ...autopublishCommands, ...removedCommands],
 	slashGroups: [
-		slashGroup(
-			"autodelete",
-			"Delete messages automatically by channel, user, role or prefix.",
-		),
-		slashGroup(
-			"autodelete add",
-			"Add a rule that deletes certain messages a set time after they're sent.",
-		),
 		slashGroup("autopublish", "Automatically publish announcements"),
 	],
+	elements: [autodeletePanel],
 	docsPages,
 };

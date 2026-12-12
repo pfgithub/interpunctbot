@@ -1,0 +1,148 @@
+{
+	"name": "Story: keep channels tidy (autodelete panel proposal)",
+	"description": "An admin wants #bot-commands to clear itself but keep the moderators' messages, #clips kept for media, and levelbot's level-up messages gone from #general only. Later #clips clears too fast, and they check which rules touch #general. Before: an /autodelete add subcommand per kind of rule, /autodelete list and remove by number. After (the proposal): /autodelete opens a panel of rules; Add a rule takes several at once, Edit changes one in place.",
+	"world": {
+		"guild": "Demo server",
+		"roles": [
+			{ "name": "Admin", "permissions": ["Administrator"] },
+			{ "name": "Moderators", "permissions": ["ManageMessages"] }
+		],
+		"channels": [
+			{ "name": "general" },
+			{ "name": "bot-commands" },
+			{ "name": "clips" }
+		],
+		"users": [
+			{ "name": "owner", "owner": true },
+			{ "name": "admin", "roles": ["Admin"] },
+			{ "name": "mod", "roles": ["Moderators"] },
+			{ "name": "levelbot" }
+		]
+	},
+	"steps": [
+		{
+			"note": "#bot-commands clears itself after a minute, but the moderators' messages stay.",
+			"before": [
+				{
+					"as": "admin",
+					"in": "general",
+					"slash": "autodelete add channel",
+					"options": { "channel": "bot-commands", "time": "1m" },
+					"note": "Every message goes, the moderators' too: a rule can't spare a role (only {{DoNotDelete}} in each message keeps it)."
+				}
+			],
+			"after": [
+				{
+					"as": "admin",
+					"in": "general",
+					"slash": "autodelete",
+					"note": "A panel of the server's rules: none yet."
+				},
+				{
+					"select": ["Every message in a channel"],
+					"placeholder": "➕ Add a rule…",
+					"note": "What to delete, from a menu: each kind opens its own form."
+				},
+				{
+					"submit": {
+						"Channels": ["bot-commands"],
+						"Delete after": "1 minute",
+						"Keep the messages of": ["Moderators"]
+					},
+					"note": "Several channels at once if you like; the time from a menu; the moderators' messages kept."
+				}
+			]
+		},
+		{
+			"note": "#clips is for media: chat there goes after 10 seconds.",
+			"before": [
+				{
+					"slash": "autodelete add textonly",
+					"options": { "channel": "clips", "time": "10s" }
+				}
+			],
+			"after": [
+				{
+					"select": ["Chat in a media channel"],
+					"placeholder": "➕ Add a rule…"
+				},
+				{
+					"submit": {
+						"Channels": ["clips"],
+						"Delete after": "10 seconds"
+					}
+				}
+			]
+		},
+		{
+			"note": "levelbot's level-up messages go from #general after 30 seconds; its messages elsewhere stay.",
+			"before": [
+				{
+					"slash": "autodelete add user",
+					"options": { "user": "levelbot", "time": "30s" },
+					"note": "In every channel: a user rule can't be limited to #general."
+				}
+			],
+			"after": [
+				{
+					"select": ["Messages from a user or bot"],
+					"placeholder": "➕ Add a rule…"
+				},
+				{
+					"submit": {
+						"Users or bots": ["levelbot"],
+						"Delete after": "30 seconds",
+						"Only in": ["general"]
+					},
+					"note": "Only in #general."
+				}
+			]
+		},
+		{
+			"note": "10 seconds is too fast for #clips: make it a minute.",
+			"before": [
+				{
+					"slash": "autodelete list",
+					"note": "The list, to find the rule's number."
+				},
+				{
+					"slash": "autodelete remove",
+					"options": { "rule": "2" },
+					"note": "A rule can't be changed: remove it…"
+				},
+				{
+					"slash": "autodelete add textonly",
+					"options": { "channel": "clips", "time": "1m" },
+					"note": "…and add it again, with a new number."
+				}
+			],
+			"after": [
+				{
+					"click": 3,
+					"on": { "contains": "All settings" },
+					"note": "#clips' Edit: the same form, filled in, and Remove this rule."
+				},
+				{
+					"submit": { "Delete after": "1 minute" },
+					"note": "Changed in place."
+				}
+			]
+		},
+		{
+			"note": "Which rules delete in #general?",
+			"before": [
+				{
+					"slash": "autodelete list",
+					"note": "Every rule, to read through: a user, role or prefix rule deletes everywhere, so #general has all of those too."
+				}
+			],
+			"after": [
+				{
+					"select": ["general"],
+					"placeholder": "Show the rules for one channel",
+					"note": "Only the rules that delete in #general: levelbot's."
+				}
+			]
+		}
+	]
+}

@@ -1,4 +1,4 @@
-// How `autodelete list` describes a rule.
+// How a rule reads in one line (the uxsamples list).
 
 import type { AutodeleteRule } from "../../../Database";
 import { durationFormat } from "../../../lib/durationFormat";

@@ -33,3 +33,34 @@ export async function removeRule(
 ): Promise<boolean> {
 	return await new Database(guildId).removeAutodelete(id);
 }
+
+/** Adds as many of `rules` as the limit allows: how many were added, and the limit. */
+export async function addRules(
+	guildId: string,
+	rules: AutodeleteRuleNoID[],
+): Promise<{ added: number; limit: number }> {
+	const db = new Database(guildId);
+	const limit = await db.getAutodeleteLimit();
+	return await db.updateAutodelete((field) => {
+		let added = 0;
+		for (const rule of rules) {
+			if (field.rules.length >= limit) break;
+			field.rules.push({ ...rule, id: field.nextID++ });
+			added++;
+		}
+		return { added, limit };
+	});
+}
+
+/** Replaces a rule (same id); false if there is no such rule. */
+export async function replaceRule(
+	guildId: string,
+	rule: AutodeleteRule,
+): Promise<boolean> {
+	return await new Database(guildId).updateAutodelete((field) => {
+		const i = field.rules.findIndex((r) => r.id === rule.id);
+		if (i < 0) return false;
+		field.rules[i] = rule;
+		return true;
+	});
+}

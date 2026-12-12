@@ -99,7 +99,7 @@ The role is always the last value in a command: everything after the other value
 Type @ and pick the user, or paste their user ID. Typing a username without @ doesn't work.
 
 {Heading|Examples}
-{ExampleUserMessage|autodelete add 10s user {Atmention|Mee6}}
+{ExampleUserMessage|rank {Atmention|member} sub-10}
 
 {Heading|Errors}
 {LinkSummary|/arg/user/not-found}`,

@@ -129,7 +129,7 @@ In a sentence: ${me} asked ${bot} to post in ${raw(`<#${ctx.channelId}>`)}.`,
 		});
 		await send(ctx, {
 			text: md`${label("mentions", 2, "slash command mentions: click one to put the command in the message box")}
-${slashMention("help")} · ${slashMention("autodelete add channel")} · ${slashMention("play rock_paper_scissors")}
+${slashMention("help")} · ${slashMention("autodelete")} · ${slashMention("play rock_paper_scissors")}
 A command without a known id shows as code: ${slashMention("styles")}`,
 		});
 		const now = Math.floor(ctx.now() / 1000);
