@@ -334,7 +334,7 @@ const LAYOUT: Item[] = [
 	{
 		name: "Container",
 		type: C.CONTAINER,
-		make: () => ({ type: C.CONTAINER, components: [text()] }),
+		make: () => ({ type: C.CONTAINER, components: [] }),
 	},
 	{
 		name: "Separator",
@@ -344,7 +344,6 @@ const LAYOUT: Item[] = [
 ];
 const INTERACTIVE: Item[] = [
 	{ name: "Button", type: C.BUTTON, make: button },
-	{ name: "Row of buttons", type: C.ROW, make: () => row(button()) },
 	{ name: "Select menu", type: C.ROW, make: () => row(stringSelect()) },
 ];
 const MEDIA: Item[] = [
@@ -409,6 +408,7 @@ function listKind(list: string): string {
 	const ks = keys(list);
 	if (ks.length === 1)
 		return isModal(doc) ? "modal" : isV2() ? "v2" : "legacy";
+	if (ks.at(-1) === "+accessory") return "slot";
 	const owner = get(ks.slice(0, -1).join("/")) as Component | undefined;
 	switch (owner?.type) {
 		case C.CONTAINER:
@@ -439,10 +439,16 @@ function accepts(list: string, type: number, moving?: string): boolean {
 		(_, i) => join(list, i) !== moving,
 	);
 	switch (listKind(list)) {
+		// a button outside a row gets a row of its own (`putPart`)
 		case "v2":
-			return TOP_LEVEL.includes(type);
+			return TOP_LEVEL.includes(type) || type === C.BUTTON;
 		case "container":
-			return TOP_LEVEL.includes(type) && type !== C.CONTAINER;
+			return (
+				(TOP_LEVEL.includes(type) && type !== C.CONTAINER) ||
+				type === C.BUTTON
+			);
+		case "slot":
+			return type === C.BUTTON;
 		case "section":
 			return type === C.TEXT_DISPLAY && items.length < 3;
 		case "row":
@@ -452,7 +458,7 @@ function accepts(list: string, type: number, moving?: string): boolean {
 				items.every((c) => c.type === C.BUTTON)
 			);
 		case "legacy":
-			return type === C.ROW;
+			return type === C.ROW || type === C.BUTTON;
 		case "modal":
 			return type === C.LABEL || type === C.TEXT_DISPLAY;
 		default:
@@ -649,9 +655,18 @@ function drawPalette(): void {
 			animation: 150,
 			forceFallback: true,
 			fallbackClass: "ed-dragging",
-			onStart: () => (pop.hidden = true),
+			onStart: startDrag,
 			onEnd: dropped,
 		});
+}
+
+/** A drag starts: the popover hides, and a button shows the slots beside texts. */
+function startDrag(e: Sortable.SortableEvent): void {
+	pop.hidden = true;
+	document.body.classList.toggle(
+		"ed-drag-button",
+		draggedType(e.item) === C.BUTTON,
+	);
 }
 
 /** The type of what is being dragged: a palette item, or a part of the document. */
@@ -682,7 +697,7 @@ function sortables(): void {
 			ghostClass: "ed-ghost",
 			swapThreshold: 0.65,
 			emptyInsertThreshold: 12,
-			onStart: () => (pop.hidden = true),
+			onStart: startDrag,
 			onEnd: dropped,
 		});
 }
@@ -715,7 +730,43 @@ function dropped(e: Sortable.SortableEvent): void {
 	setTimeout(() => drop(e), 0);
 }
 
+/**
+ * Puts a part in a list, and returns it (or what holds it): a button outside a row gets a
+ * row of its own, and a button in a text's slot makes the text a section.
+ */
+function putPart(list: string, index: number, made: Component): Component {
+	if (listKind(list) === "slot") {
+		const textPath = list.slice(0, -"/+accessory".length);
+		const spot = placeOf(textPath)!;
+		const l = listAt(spot.list);
+		const section: Component = {
+			type: C.SECTION,
+			components: [l[spot.index] as Component],
+			accessory: made,
+		};
+		l.splice(spot.index, 1, section);
+		return made;
+	}
+	const l = listAt(list);
+	const wrapped =
+		made.type === C.BUTTON && listKind(list) !== "row" ? row(made) : made;
+	l.splice(index < 0 ? l.length : index, 0, wrapped);
+	return made;
+}
+
+/** Removes the rows a move left empty. */
+function dropEmptyRows(
+	list: Component[] = listAt("components") as Component[],
+): void {
+	for (let i = list.length - 1; i >= 0; i--) {
+		const c = list[i]!;
+		if (c.type === C.ROW && !c.components?.length) list.splice(i, 1);
+		else if (c.type === C.CONTAINER) dropEmptyRows(c.components ?? []);
+	}
+}
+
 function drop(e: Sortable.SortableEvent): void {
+	document.body.classList.remove("ed-drag-button");
 	const toList = e.to.dataset.list;
 	const index = e.newDraggableIndex ?? e.newIndex ?? 0;
 	if (toList === undefined) {
@@ -723,13 +774,11 @@ function drop(e: Sortable.SortableEvent): void {
 		draw(true);
 		return;
 	}
-	const into = listAt(toList);
 	if (e.item.dataset.item !== undefined) {
 		e.item.remove();
 		const item = paletteItem(e.item.dataset.item);
 		if (!item) return draw(true);
-		const made = item.make();
-		into.splice(index, 0, made);
+		const made = putPart(toList, index, item.make());
 		selected = pathOf(made) ?? null;
 		changed("", true);
 		return;
@@ -738,9 +787,16 @@ function drop(e: Sortable.SortableEvent): void {
 	const old = e.oldDraggableIndex ?? e.oldIndex ?? 0;
 	if (fromList === undefined) return draw(true);
 	const source = listAt(fromList);
-	if (source === into && old === index) return draw(true);
-	const [moved] = source.splice(old, 1);
-	into.splice(index, 0, moved);
+	if (fromList === toList && old === index) return draw(true);
+	// a slot's text, found again after the move (its index can shift)
+	const slotText =
+		listKind(toList) === "slot"
+			? get(toList.slice(0, -"/+accessory".length))
+			: undefined;
+	const [moved] = source.splice(old, 1) as Component[];
+	const into = slotText ? `${pathOf(slotText)}/+accessory` : toList;
+	putPart(into, index, moved!);
+	dropEmptyRows();
 	selected = pathOf(moved) ?? null;
 	changed("", true);
 }
@@ -1436,19 +1492,11 @@ function add(item: Item): void {
 	} else if (accepts("components", item.type)) {
 		list = "components";
 		index = -1;
-	} else if (item.type === C.BUTTON && accepts("components", C.ROW)) {
-		const r = row(item.make());
-		listAt("components").push(r);
-		selected = pathOf(r.components![0]) ?? null;
-		changed("", true);
-		return;
 	} else {
 		toast(`A ${item.name.toLowerCase()} can't go here.`, true);
 		return;
 	}
-	const l = listAt(list);
-	const made = item.make();
-	l.splice(index < 0 ? l.length : index, 0, made);
+	const made = putPart(list, index, item.make());
 	selected = pathOf(made) ?? null;
 	changed("", true);
 	pop.querySelector<HTMLElement>(
@@ -1488,6 +1536,12 @@ function remove(): void {
 		const l = listAt(p.list);
 		l.splice(p.index, 1);
 		if (!l.length && p.list === "embeds") delete (doc as MessageDoc).embeds;
+		// a row's last button: the row goes too
+		if (!l.length && listKind(p.list) === "row") {
+			const rowPath = p.list.slice(0, -"/components".length);
+			selected = rowPath;
+			return remove();
+		}
 		selected = l.length
 			? join(p.list, Math.min(p.index, l.length - 1))
 			: parentOf(selected);
@@ -1541,6 +1595,8 @@ function issues(): string[] {
 			if (list.some((x) => x.type !== C.BUTTON) && list.length > 1)
 				out.push("A select has to be alone in its row.");
 		}
+		if (c.type === C.CONTAINER && !(c.components ?? []).length)
+			out.push("A container is empty: drag something into it.");
 		if (c.type === C.SECTION) {
 			const n = (c.components ?? []).length;
 			if (n < 1 || n > 3) out.push("A section has 1 to 3 texts.");
