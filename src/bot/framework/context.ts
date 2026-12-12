@@ -175,7 +175,12 @@ export interface DiscordFacade {
 	/** `reason` goes to the server's audit log */
 	editChannel(
 		channelId: string,
-		edit: { name?: string; topic?: string },
+		/** overwrites: all of the channel's, replacing the ones it has */
+		edit: {
+			name?: string;
+			topic?: string;
+			overwrites?: readonly Overwrite[];
+		},
 		reason?: string,
 	): Promise<void>;
 	deleteChannel(channelId: string, reason?: string): Promise<void>;

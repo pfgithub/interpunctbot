@@ -112,6 +112,8 @@ export async function onTicketMessage(
 	if (!category) return;
 	const channel = ctx.guilds.channel(msg.channel_id);
 	if (!channel || channel.categoryId !== category) return;
+	// a transcripts channel in the ticket category would copy its own copies, forever
+	if (msg.channel_id === transcripts) return;
 	if (transcripts) await transcribe(ctx, msg, transcripts, channel.topic);
 	const topic = channel.topic ?? "";
 	if (topic.startsWith("~") && topic.includes(msg.author.id)) {

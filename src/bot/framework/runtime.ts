@@ -191,8 +191,24 @@ const runtime: Runtime = {
 				throw e;
 			}
 		},
-		async editChannel(channelId, edit, reason) {
-			await core.api.channels.edit(channelId, edit, { reason });
+		async editChannel(channelId, { overwrites, ...edit }, reason) {
+			await core.api.channels.edit(
+				channelId,
+				{
+					...edit,
+					...(overwrites
+						? {
+								permission_overwrites: overwrites.map((o) => ({
+									id: o.id,
+									type: o.type,
+									allow: String(o.allow),
+									deny: String(o.deny),
+								})),
+							}
+						: {}),
+				},
+				{ reason },
+			);
 		},
 		async deleteChannel(channelId, reason) {
 			await core.api.channels.delete(channelId, { reason });
