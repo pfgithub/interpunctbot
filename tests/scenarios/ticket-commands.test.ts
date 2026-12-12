@@ -26,14 +26,6 @@ const PUT_REACTION =
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-const sub = (name: string, options: unknown[] = []) => ({
-	type: 1,
-	name,
-	options,
-});
-const str = (name: string, value: string) => ({ type: 3, name, value });
-const chan = (name: string, value: string) => ({ type: 7, name, value });
-
 describe("ticket commands", () => {
 	const t = useBot();
 
@@ -144,34 +136,6 @@ describe("ticket commands", () => {
 			expect(await cmd(s, c)).toMatch(/<:success:<id>>/);
 	}
 
-	/** Every answer to a /ticket subcommand (the callback, then any followups). */
-	async function slash(
-		s: Setup,
-		subcommand: string,
-		options: unknown[] = [],
-		user: FakeUser = s.owner,
-	) {
-		const i = t.discord.slashCommand(s.config, user, "ticket", [
-			sub(subcommand, options),
-		]);
-		await t.discord.waitForInteractionResponse(i);
-		await sleep(300);
-		const all: unknown[] = [];
-		for (let n = 0; ; n++) {
-			try {
-				all.push(
-					await t.discord.waitForInteractionResponse(i, {
-						nth: n,
-						timeout: 50,
-					}),
-				);
-			} catch {
-				break;
-			}
-		}
-		return t.discord.redact(all);
-	}
-
 	/** The custom_id of a button on a ticket's first message. */
 	function headerButton(channel: FakeChannel, n: number): string {
 		const rows = t.discord.botMessagesIn(channel)[0]!.components as {
@@ -215,131 +179,28 @@ describe("ticket commands", () => {
 		expect(normalized).toMatchSnapshot();
 	});
 
-	// ---------------------------------------------------------------- slash forms
+	// ---------------------------------------------------------------- the /ticket panel
 
-	it("/ticket: each setting command answers as its text form", async () => {
-		const s = setup();
-		const out: Record<string, unknown> = {};
-		out.welcome = await slash(s, "welcome", [
-			str("message", "Hello there"),
-		]);
-		out.welcomeUnset = await slash(s, "welcome");
-		out.category = await slash(s, "category", [
-			chan("category", s.category.id),
-		]);
-		out.categoryNotACategory = await slash(s, "category", [
-			chan("category", s.requests.id),
-		]);
-		out.invitation = await slash(s, "invitation", [
-			str("message_link", inviteLink(s)),
-		]);
-		out.transcripts = await slash(s, "logs_transcripts", [
-			chan("log_channel", s.transcripts.id),
-		]);
-		out.ping = await slash(s, "ping", [
-			str("who", "<@&123456789012345678>"),
-		]);
-		out.autoclose = await slash(s, "autoclose", [str("time", "15min")]);
-		out.autocloseBad = await slash(s, "autoclose", [str("time", "banana")]);
-		out.deletetime = await slash(s, "deletetime", [str("time", "0s")]);
-		out.creatorcanclose = await slash(s, "creatorcanclose", [
-			str("can", "no"),
-		]);
-		out.dmonclose = await slash(s, "dmonclose", [str("dm", "no")]);
-		out.diagnose = await slash(s, "diagnose");
-		expect(out).toMatchSnapshot();
-	});
+	/** `user` runs /ticket in the config channel: everything the answer says. */
+	async function panel(s: Setup, user: FakeUser) {
+		const i = t.discord.slashCommand(s.config, user, "ticket", []);
+		return JSON.stringify(
+			t.discord.redact(await t.discord.waitForInteractionResponse(i)),
+		);
+	}
 
-	it("/ticket setup shows the setup guide", async () => {
+	it("/ticket opens the settings panel, and says what's missing", async () => {
 		const s = setup();
-		const [r, rest] = (await slash(s, "setup")) as any[];
-		expect(r.type).toBe(4);
-		expect(r.data.content.split("\n")[0]).toMatchInlineSnapshot(
-			`"==== **Ticket setup** ===="`,
-		);
-		// longer than a message takes: the rest follows in a followup
-		expect(rest.kind).toBe("followup");
-		expect(rest.data.content).toMatch(
-			/\*\*Full Help\*\*: <https:\/\/interpunct\.info\/help\/ticket\/setup>$/,
-		);
+		const answer = await panel(s, s.owner);
+		expect(answer).toContain("🎫 Tickets");
+		expect(answer).toContain("Choose a category");
 	});
 
 	it("/ticket needs Manage Server or the bot manager role", async () => {
 		const s = setup();
-		const out: Record<string, unknown> = {};
-		for (const [name, opts] of [
-			["welcome", [str("message", "hi")]],
-			["category", [chan("category", s.category.id)]],
-			["autoclose", [str("time", "1min")]],
-			["disable", []],
-			["diagnose", []],
-		] as const)
-			out[name] = await slash(s, name, [...opts], s.member);
-		expect(out).toMatchSnapshot();
-	});
-
-	it("/ticket ping: a role nobody may mention is warned about, then the setting is saved", async () => {
-		const s = setup();
-		await configure(s);
-		const mod = t.discord.makeUser("mod");
-		s.guild.everyone.permissions &= ~Perm.MentionEveryone;
-		s.guild.addMember(mod, [s.guild.addRole("mod", Perm.ManageGuild)]);
-		const start = t.discord.mark();
-		const answers = await slash(
-			s,
-			"ping",
-			[str("who", "@here <@&123456789012345678> new ticket")],
-			mod,
-		);
-		// the warnings and the confirmation are followups; nothing is posted in the channel
-		const posted = t.discord
-			.callsSince(
-				start,
-				(c) =>
-					c.route === POST_MSG && c.params.channel_id === s.config.id,
-			)
-			.map((c) => t.discord.redact(c.body.content));
-		expect({ answers, posted }).toMatchSnapshot();
-	});
-
-	it("/ticket disable asks for confirmation", async () => {
-		const s = setup();
-		await configure(s);
-		expect(await slash(s, "disable")).toMatchInlineSnapshot(`
-			[
-			  {
-			    "data": {
-			      "allowed_mentions": {
-			        "parse": [],
-			        "roles": [],
-			        "users": [],
-			      },
-			      "components": [
-			        {
-			          "components": [
-			            {
-			              "custom_id": "#0#E|TICKET_DISABLE|zik0zk|0|disable",
-			              "label": "Disable Tickets",
-			              "style": 4,
-			              "type": 2,
-			            },
-			            {
-			              "custom_id": "#1#E|TICKET_DISABLE|zik0zk|0|cancel",
-			              "label": "Cancel",
-			              "style": 1,
-			              "type": 2,
-			            },
-			          ],
-			          "type": 1,
-			        },
-			      ],
-			      "content": "Are you sure you want to disable tickets?",
-			    },
-			    "kind": "callback",
-			    "type": 4,
-			  },
-			]
-		`);
+		const answer = await panel(s, s.member);
+		expect(answer).not.toContain("🎫 Tickets");
+		expect(answer).toContain("error");
 	});
 
 	// ---------------------------------------------------------------- text forms

@@ -143,6 +143,10 @@ export type TicketConfig = {
 
 		creator_cannot_close?: boolean; // double negative, enjoyable
 		dm_on_close?: boolean;
+		/** asked in a form when a member opens a ticket; the answer starts the ticket */
+		question?: string;
+		/** the Open a ticket button the ticket panel posted last */
+		button?: { channel: string; message: string };
 	};
 };
 

@@ -69,6 +69,7 @@ export const disableElements = [confirmation];
 
 export const disableCommand = command({
 	name: "ticket disable",
+	slash: false,
 	docs: {
 		usage: "ticket disable",
 		description: "Turn tickets off and remove all ticket settings.",

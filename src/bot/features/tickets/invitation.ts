@@ -8,6 +8,7 @@ import { ticketConfig, updateTicketConfig } from "./storage";
 
 export const invitationCommand = command({
 	name: "ticket invitation",
+	slash: false,
 	docs: {
 		usage: "ticket invitation {Required|message link}",
 		description: "Set the message that members react to to open a ticket.",

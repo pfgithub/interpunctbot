@@ -3,7 +3,7 @@
 // CREATETICKET button opens one; 🗑️ closes it; messages in tickets are copied to the
 // transcripts channel.
 
-import { slashGroup, type Feature } from "../../framework";
+import { type Feature } from "../../framework";
 import { autoclose } from "./autoclose";
 import { createTicketButtonCommand } from "./button";
 import * as settings from "./commands";
@@ -14,15 +14,15 @@ import { disableCommand, disableElements } from "./disable";
 import { docsPages } from "./docs";
 import { onTicketMessage, onTicketReaction } from "./hooks";
 import { invitationCommand } from "./invitation";
-import { setupCommand } from "./setup";
+import { panelCommand, ticketPanel } from "./panel";
 
 export { ticketOwner } from "./owner";
 
 export const tickets: Feature = {
 	name: "tickets",
-	// in the order /ticket registers its subcommands
+	// UX proposal: the settings commands are text only; /ticket is the panel
 	commands: [
-		setupCommand,
+		panelCommand,
 		settings.category,
 		invitationCommand,
 		settings.welcome,
@@ -38,8 +38,7 @@ export const tickets: Feature = {
 		settings.info,
 		createTicketButtonCommand,
 	],
-	slashGroups: [slashGroup("ticket", "Configure tickets")],
-	elements: disableElements,
+	elements: [...disableElements, ticketPanel],
 	routes: [createTicketButton, closeButton, claimButton],
 	timedEvents: [autoclose, ticketDelete],
 	docsPages,

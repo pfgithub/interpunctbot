@@ -83,7 +83,7 @@ const success = (text: string) => reply(raw(text), { tone: "success" });
  * could ping (a warning names the others). Texts stored before this check keep pinging
  * what they mention.
  */
-function vetText(
+export function vetText(
 	ctx: Ctx,
 	text: string,
 	what: string,
@@ -113,6 +113,7 @@ function vetText(
 
 const welcome = command({
 	name: "ticket welcome",
+	slash: false,
 	docs: {
 		usage: "ticket welcome {Optional|message}",
 		description: "Set the message sent at the top of every new ticket.",
@@ -160,6 +161,7 @@ const welcome = command({
 
 const ping = command({
 	name: "ticket ping",
+	slash: false,
 	docs: {
 		usage: "ticket ping {Optional|message}",
 		description:
@@ -208,6 +210,7 @@ const ping = command({
 
 const autoclose = command({
 	name: "ticket autoclose",
+	slash: false,
 	docs: {
 		usage: "ticket autoclose {Required|time}",
 		description:
@@ -252,6 +255,7 @@ const autoclose = command({
 
 const deletetime = command({
 	name: "ticket deletetime",
+	slash: false,
 	docs: {
 		usage: "ticket deletetime {Required|time}",
 		description:
@@ -301,6 +305,7 @@ const yesNo = (description: string) =>
 
 const creatorCanClose = command({
 	name: "ticket creatorcanclose",
+	slash: false,
 	docs: {
 		usage: "ticket creatorcanclose {Required|yes or no}",
 		description:
@@ -341,6 +346,7 @@ const creatorCanClose = command({
 
 const dmOnClose = command({
 	name: "ticket dmonclose",
+	slash: false,
 	docs: {
 		usage: "ticket dmonclose {Required|yes or no}",
 		description:
@@ -402,7 +408,7 @@ const logs = command({
 
 const transcripts = command({
 	name: "ticket transcripts",
-	slash: { name: "ticket logs_transcripts" },
+	slash: false,
 	docs: {
 		usage: "ticket transcripts {Required|channel}",
 		description: "Copy every message sent in tickets into a channel.",
@@ -456,8 +462,33 @@ const transcripts = command({
 
 const SETUP_SCREENSHOT = "https://i.imgur.com/IgmAku7.png";
 
+/** Why tickets can't be made in the category: its permissions, or mine there. */
+export function categoryProblem(
+	ctx: Ctx,
+	categoryId: string,
+): string | undefined {
+	const guildId = guildOf(ctx).id;
+	const at = "<#" + categoryId + ">";
+	const everyone = ctx.guilds
+		.overwrites(categoryId)
+		?.find((o) => o.id === guildId);
+	if (!everyone)
+		return `Make sure your permissions for ${at} are set up like this: ${SETUP_SCREENSHOT}`;
+	if (everyone.allow & P.ViewChannel)
+		return `@everyone must not be allowed to Read Text Channels & See Voice Channels in ${at}. Your permissions should look something like this: ${SETUP_SCREENSHOT}`;
+	if (everyone.deny & P.SendMessages)
+		return `@everyone needs to be allowed to send messages in ${at}. https://i.imgur.com/UkAp4ZW.png`;
+	const perms = botPermissionsIn(ctx, categoryId) ?? 0n;
+	if (!(perms & P.ViewChannel))
+		return `I need permission to View Channels in ${at}. Check that my permissions and channel overwrites are correct.`;
+	if (!(perms & P.ManageChannels))
+		return `I need permission to MANAGE CHANNELS in ${at}. Check that my permissions and channel overwrites are correct.`;
+	return undefined;
+}
+
 const category = command({
 	name: "ticket category",
+	slash: false,
 	docs: {
 		usage: "ticket category {Required|category}",
 		description: "Set the category that new tickets are created in.",
@@ -490,41 +521,9 @@ const category = command({
 						SETUP_SCREENSHOT,
 				),
 			);
+		const problem = categoryProblem(ctx, found.id);
+		if (problem) return fail(raw(problem));
 		const at = "<#" + found.id + ">";
-		const everyone = ctx.guilds
-			.overwrites(found.id)
-			?.find((o) => o.id === guildId);
-		if (!everyone)
-			return fail(
-				raw(
-					`Make sure your permissions for ${at} are set up like this: ${SETUP_SCREENSHOT}`,
-				),
-			);
-		if (everyone.allow & P.ViewChannel)
-			return fail(
-				raw(
-					`@everyone must not be allowed to Read Text Channels & See Voice Channels in ${at}. Your permissions should look something like this: ${SETUP_SCREENSHOT}`,
-				),
-			);
-		if (everyone.deny & P.SendMessages)
-			return fail(
-				raw(
-					`@everyone needs to be allowed to send messages in ${at}. https://i.imgur.com/UkAp4ZW.png`,
-				),
-			);
-		const perms = botPermissionsIn(ctx, found.id) ?? 0n;
-		if (!(perms & P.ViewChannel))
-			return fail(
-				raw(
-					`I need permission to View Channels in ${at}. Check that my permissions and channel overwrites are correct.`,
-				),
-			);
-		if (!(perms & P.ManageChannels))
-			return fail(
-				raw(
-					`I need permission to MANAGE CHANNELS in ${at}. Check that my permissions and channel overwrites are correct.`,
-				),
-			);
 		const config = await updateTicketConfig(guildId, (main) => {
 			main.category = found.id;
 		});
@@ -557,6 +556,7 @@ const info = command({
 
 const diagnose = command({
 	name: "ticket diagnose",
+	slash: false,
 	docs: {
 		usage: "ticket diagnose",
 		description: "Show the next missing step of your ticket setup.",

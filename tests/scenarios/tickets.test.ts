@@ -719,37 +719,6 @@ describe("tickets", () => {
 
 	// ---------------------------------------------------------------- slash commands & buttons
 
-	it("/ticket deletetime answers as its text form", async () => {
-		const s = setup();
-		await configure(s);
-		const i = t.discord.slashCommand(s.config, s.owner, "ticket", [
-			{
-				type: 1,
-				name: "deletetime",
-				options: [{ type: 3, name: "time", value: "5s" }],
-			},
-		]);
-		const res = await t.discord.waitForInteractionResponse(i);
-		expect(t.discord.redact(res)).toMatchInlineSnapshot(`
-			{
-			  "data": {
-			    "allowed_mentions": {
-			      "parse": [],
-			      "roles": [],
-			      "users": [],
-			    },
-			    "components": [],
-			    "content": "<:success:<id>> Success! Tickets will deleted in 5 seconds after closing.
-			Ticketing is all set up! For more settings, check the docs: \`/help command:ticket\`
-			To keep a record of what is said in tickets, set a transcripts channel.
-			- \`/ticket logs_transcripts log_channel:<channel>\` — Copy every message sent in tickets into a channel.",
-			  },
-			  "kind": "callback",
-			  "type": 4,
-			}
-		`);
-	});
-
 	it("📝 self-assign (enable_assignment; no command sets it, so it's seeded in the database)", async () => {
 		// same guild as setup(), but the ticket config is written before the bot sees the guild
 		const guild = t.discord.createGuild();
@@ -1017,7 +986,7 @@ describe("tickets", () => {
 			      "users": [],
 			    },
 			    "components": [],
-			    "content": "<:error:<id>> Tickets are not set up on this server. An admin can set them up with \`ticket category\`; see <https://interpunct.info/help/ticket/setup>.",
+			    "content": "<:error:<id>> Tickets are not set up on this server. An admin can set them up with \`/ticket\`; see <https://interpunct.info/help/ticket/setup>.",
 			    "flags": 64,
 			  },
 			  "kind": "callback",
