@@ -1,0 +1,284 @@
+{
+	"name": "Story: open a support desk",
+	"description": "An admin sets up tickets: a private channel per member in the SUPPORT category, @Staff pinged when the member writes, transcripts in #transcripts, a welcome message, and a button in #help-desk. A member opens a ticket to get verified, and a staff member gives them the Verified rank from the ticket.",
+	"allowPings": true,
+	"world": {
+		"guild": "Demo server",
+		"roles": [
+			{
+				"name": "Verified"
+			},
+			{
+				"name": "Staff",
+				"permissions": ["ManageRoles"],
+				"mentionable": true
+			},
+			{
+				"name": "Admin",
+				"permissions": ["Administrator"]
+			}
+		],
+		"botRoleOnTop": true,
+		"channels": [
+			{
+				"name": "SUPPORT",
+				"type": "category",
+				"overwrites": [
+					{
+						"for": "@everyone",
+						"deny": ["ViewChannel"]
+					},
+					{
+						"for": "Staff",
+						"allow": ["ViewChannel"]
+					},
+					{
+						"for": "@bot",
+						"allow": ["ViewChannel", "ManageChannels"]
+					}
+				]
+			},
+			{
+				"name": "general"
+			},
+			{
+				"name": "help-desk"
+			},
+			{
+				"name": "transcripts",
+				"overwrites": [
+					{
+						"for": "@everyone",
+						"deny": ["ViewChannel"]
+					},
+					{
+						"for": "Staff",
+						"allow": ["ViewChannel"]
+					},
+					{
+						"for": "@bot",
+						"allow": ["ViewChannel"]
+					}
+				]
+			}
+		],
+		"users": [
+			{
+				"name": "owner",
+				"owner": true
+			},
+			{
+				"name": "admin",
+				"roles": ["Admin"]
+			},
+			{
+				"name": "mod",
+				"roles": ["Staff"]
+			},
+			{
+				"name": "member"
+			}
+		],
+		"setup": [
+			{
+				"as": "owner",
+				"in": "general",
+				"send": "ip!quickrank add named verified {@Verified}"
+			}
+		]
+	},
+	"steps": [
+		{
+			"note": "Tickets go in the SUPPORT category.",
+			"before": [
+				{
+					"as": "admin",
+					"in": "general",
+					"slash": "ticket category",
+					"options": {
+						"category": "SUPPORT"
+					},
+					"note": "Then it names the next command to run."
+				}
+			],
+			"after": [
+				{
+					"as": "admin",
+					"in": "general",
+					"slash": "ticket",
+					"note": "A panel of every ticket setting, and whether tickets work yet."
+				},
+				{
+					"select": ["SUPPORT"],
+					"placeholder": "Choose a category",
+					"note": "A menu of categories; anything wrong with its permissions is said here, in plain words."
+				}
+			]
+		},
+		{
+			"note": "@Staff is pinged when the member writes.",
+			"before": [
+				{
+					"slash": "ticket ping",
+					"options": {
+						"who": "{@Staff}"
+					},
+					"note": "A mention typed into a text option."
+				}
+			],
+			"after": [
+				{
+					"select": ["Staff"],
+					"placeholder": "Nobody is pinged"
+				}
+			]
+		},
+		{
+			"note": "A copy of every ticket goes to #transcripts.",
+			"before": [
+				{
+					"slash": "ticket logs_transcripts",
+					"options": {
+						"log_channel": "transcripts"
+					}
+				}
+			],
+			"after": [
+				{
+					"select": ["transcripts"],
+					"placeholder": "No transcripts"
+				}
+			]
+		},
+		{
+			"note": "New tickets start with a welcome message.",
+			"before": [
+				{
+					"slash": "ticket welcome",
+					"options": {
+						"message": "Thanks for reaching out, {Name}! A staff member will be with you soon."
+					},
+					"note": "One line: a slash option can't hold more."
+				}
+			],
+			"after": [
+				{
+					"click": "Edit",
+					"note": "A form, with room for several lines."
+				},
+				{
+					"submit": {
+						"Welcome message": "Thanks for reaching out, {Name}! A staff member will be with you soon."
+					},
+					"note": "The panel quotes it."
+				}
+			]
+		},
+		{
+			"note": "Members say what they need before the ticket opens.",
+			"before": [],
+			"after": [
+				{
+					"click": 3,
+					"note": "The question's Edit. There's no such setting today: members open an empty ticket and staff have to ask."
+				},
+				{
+					"submit": {
+						"Question": "What do you need help with?"
+					}
+				}
+			]
+		},
+		{
+			"note": "A button in #help-desk opens a ticket.",
+			"before": [
+				{
+					"in": "help-desk",
+					"send": "ip!createticketbtn Open a ticket",
+					"note": "A text command, typed in #help-desk itself, with no way to say more above the button."
+				}
+			],
+			"after": [
+				{
+					"click": "Post the button",
+					"note": "A form: which channel, the message above the button and its label."
+				},
+				{
+					"submit": {
+						"Channel": ["help-desk"]
+					},
+					"note": "Posted. The panel now says tickets are ready."
+				},
+				{
+					"expect": {
+						"last": {
+							"contains": "Ready: members open tickets with the button in #help-desk"
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "A member opens a ticket to get verified.",
+			"before": [
+				{
+					"as": "member",
+					"in": "help-desk",
+					"click": "Open a ticket",
+					"note": "The ticket opens empty."
+				},
+				{
+					"in": "ticket-{member.id}",
+					"send": "I'd like to get verified. I've read the rules and linked my account.",
+					"note": "The member writes what they need: now @Staff is pinged."
+				}
+			],
+			"after": [
+				{
+					"as": "member",
+					"in": "help-desk",
+					"click": "Open a ticket",
+					"note": "First, the question in a form."
+				},
+				{
+					"submit": {
+						"What do you need help with?": "I'd like to get verified. I've read the rules and linked my account."
+					},
+					"note": "The ticket opens with the welcome message, their answer under it, and @Staff pinged at once."
+				}
+			]
+		},
+		{
+			"note": "A staff member gives them the Verified rank.",
+			"before": [
+				{
+					"as": "mod",
+					"in": "ticket-{member.id}",
+					"click": "Rank",
+					"note": "A Rank button opens a private menu…"
+				},
+				{
+					"select": ["Verified"],
+					"placeholder": "Ranks",
+					"note": "…to pick the rank in."
+				}
+			],
+			"after": [
+				{
+					"as": "mod",
+					"in": "ticket-{member.id}",
+					"select": ["Verified"],
+					"placeholder": "🏅 Give the member a rank",
+					"note": "The rank menu is right on the ticket's first message, each rank with what it also gives."
+				}
+			]
+		},
+		{
+			"expect": {
+				"last": {
+					"contains": "Verified"
+				}
+			}
+		}
+	]
+}

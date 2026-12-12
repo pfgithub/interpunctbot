@@ -96,3 +96,68 @@ inter·punct (only verifier, verifier used a component):
   -# I posted it under their message.
   [↩️ Undo]"
 `;
+
+exports[`demo flows > proposal-tickets.json (after) 1`] = `
+"#general
+owner:
+  ip!quickrank add named verified @Verified
+inter·punct:
+  @owner, :success: Done!
+inter·punct (only admin, edited, admin used /ticket):
+  ## 🎫 Tickets
+  -# Ready: members open tickets with the button in #help-desk.
+  **Category**
+  -# Each ticket is a channel in it that only the member and your staff can see.
+  **Staff**
+  -# Pinged when the member first writes in their ticket.
+  **Transcripts**
+  -# A copy of every message sent in tickets.
+  **Close tickets nobody wrote in**
+  -# When the member never writes.
+  **Welcome message**
+  > Thanks for reaching out, {Name}! A staff member will be with you soon.
+  **Question before it opens**
+  > What do you need help with?
+  [‹ All settings]
+  ⟨select: Choose a category⟩
+  ⟨select: Nobody is pinged⟩
+  ⟨select: No transcripts⟩
+  ⟨select: Never⟩
+  [Edit]
+  [Edit]
+  [📮 Post the button again] [Open a test ticket]
+
+#help-desk
+inter·punct:
+  **Need help?** Open a ticket: a private channel with the staff.
+  [🎫 Open a ticket]
+inter·punct (only member, edited, member used a component):
+  Your ticket: #ticket-<user:member>
+
+#transcripts
+inter·punct:
+  @member's ticket: [@inter·punct]: @member, Thanks for reaching out, member! A staff member will be with you soon.
+  Messages sent in this channel will be logged and visible to moderators.
+inter·punct:
+  @member's ticket: [@inter·punct]: **What do you need help with?** · @member
+  > I'd like to get verified. I've read the rules and linked my account.
+inter·punct:
+  @member's ticket: [@inter·punct]: @Staff
+inter·punct:
+  @member's ticket: [@inter·punct]: @member, You were given the role @Verified by @mod
+
+#ticket-<user:member>
+inter·punct:
+  @member, Thanks for reaching out, member! A staff member will be with you soon.
+  Messages sent in this channel will be logged and visible to moderators.
+  [🗑️ Close]
+  ⟨select: 🏅 Give the member a rank⟩
+  📬 1
+inter·punct:
+  **What do you need help with?** · @member
+  > I'd like to get verified. I've read the rules and linked my account.
+inter·punct:
+  @Staff
+inter·punct (mod used a component):
+  @member, You were given the role @Verified by @mod"
+`;
