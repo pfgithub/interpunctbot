@@ -339,6 +339,11 @@ export class GuildState {
 		return g ? [...g.roles].map(([id, r]) => ({ id, ...r })) : [];
 	}
 
+	/** The guild's custom emoji ids (none if the guild isn't known). */
+	emojiIds(guildId: string): string[] {
+		return [...(this.guilds.get(guildId)?.emojis ?? [])];
+	}
+
 	/** Whether the guild has this custom emoji (false if the guild isn't known). */
 	hasEmoji(guildId: string, emojiId: string): boolean {
 		return this.guilds.get(guildId)?.emojis.has(emojiId) ?? false;

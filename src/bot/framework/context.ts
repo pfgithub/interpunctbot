@@ -37,6 +37,7 @@ export type GuildLookup = Pick<
 	| "botOutranks"
 	| "systemChannel"
 	| "hasEmoji"
+	| "emojiIds"
 	| "shardOf"
 	| "size"
 >;
