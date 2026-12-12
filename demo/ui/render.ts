@@ -163,6 +163,45 @@ function spoiler(html: string, hide: boolean | undefined): string {
 		: html;
 }
 
+/** One part on its own, as the editor's canvas draws it (demo/ui/editor-canvas.tsx lays the
+ * parts out itself): a button, a select, a text, a separator, a file or a thumbnail. */
+export function renderLeaf(
+	c: Component,
+	m: ViewMessage,
+	ctx: RenderContext,
+): string {
+	switch (c.type) {
+		case COMPONENT.BUTTON:
+			return renderButton(c, m, new Map());
+		case COMPONENT.STRING_SELECT:
+		case COMPONENT.USER_SELECT:
+		case COMPONENT.ROLE_SELECT:
+		case COMPONENT.MENTIONABLE_SELECT:
+		case COMPONENT.CHANNEL_SELECT:
+			return renderSelect(c, m, ctx.names);
+		case COMPONENT.TEXT_DISPLAY:
+			return `<div class="text-display">${renderMarkdown(c.content ?? "", ctx)}</div>`;
+		case COMPONENT.SEPARATOR:
+			return `<div class="separator${c.divider === false ? "" : " divider"}${c.spacing === 2 ? " large" : ""}"></div>`;
+		case COMPONENT.FILE:
+			return spoiler(
+				fileCard((c.file?.url ?? "").replace(/^attachment:\/\//, "")),
+				c.spoiler,
+			);
+		case COMPONENT.THUMBNAIL:
+			return media(c.media?.url ?? "", "thumbnail", c.description);
+		default:
+			return `<div class="unknown">component type ${c.type}</div>`;
+	}
+}
+
+/** One image of a media gallery, filling the box the canvas gives it. */
+export function renderGalleryImage(
+	i: NonNullable<Component["items"]>[number],
+): string {
+	return `<div class="gallery-item">${media(i.media.url, "gallery-img", i.description)}</div>`;
+}
+
 /** A message's components: action rows (legacy) or a components v2 layout. */
 export function renderComponents(
 	list: Component[],
@@ -573,36 +612,33 @@ export function renderModal(
 	const fields = modal.components
 		.map((c, i) => {
 			const at = `components/${i}`;
-			if (c.type === COMPONENT.TEXT_DISPLAY)
-				return part(
-					`<div class="text-display">${renderMarkdown(c.content ?? "", ctx)}</div>`,
-					at,
-					ctx,
-				);
-			if (c.type === COMPONENT.LABEL && c.component)
-				return part(
-					field(c.label, c.description, c.component, entities),
-					at,
-					ctx,
-				);
-			if (c.type === COMPONENT.ROW)
-				return (c.components ?? [])
-					.map((x, j) =>
-						part(
-							field(x.label, undefined, x, entities),
-							`${at}/components/${j}`,
-							ctx,
-						),
-					)
-					.join("");
-			return part(
-				`<div class="unknown">component type ${c.type}</div>`,
-				at,
-				ctx,
-			);
+			if (c.type !== COMPONENT.ROW)
+				return part(renderModalPart(c, entities, ctx), at, ctx);
+			return (c.components ?? [])
+				.map((x, j) =>
+					part(
+						field(x.label, undefined, x, entities),
+						`${at}/components/${j}`,
+						ctx,
+					),
+				)
+				.join("");
 		})
 		.join("");
 	return `<form class="modal" data-act="submit-modal"><div class="modal-head">${part(`<div class="modal-title">${escapeHtml(modal.title)}</div>`, "title", ctx)}<button type="button" class="modal-close" data-act="close-modal">✕</button></div><div class="modal-fields"${dropList("components", ctx)}>${fields}</div><div class="modal-foot"><button type="button" class="btn btn-plain" data-act="close-modal">Cancel</button><button type="submit" class="btn btn-primary">Submit</button></div></form>`;
+}
+
+/** One part of a modal: a text, or a labelled input. */
+export function renderModalPart(
+	c: Component,
+	entities: Entities,
+	ctx: RenderContext,
+): string {
+	if (c.type === COMPONENT.TEXT_DISPLAY)
+		return `<div class="text-display">${renderMarkdown(c.content ?? "", ctx)}</div>`;
+	if (c.type === COMPONENT.LABEL && c.component)
+		return field(c.label, c.description, c.component, entities);
+	return `<div class="unknown">component type ${c.type}</div>`;
 }
 
 /** The text of the buttons of a message, by position (for steps that name a button). */
