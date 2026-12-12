@@ -84,13 +84,13 @@ describe("flow format", () => {
 			'sends "a"',
 			'sends "b1"',
 			'sends "b2"',
-			'check: {"channel":"general"}',
+			"checks that #general exists",
 			"gives up: can't",
 		]);
 		expect(texts(stepsFor(flow, "after"))).toEqual([
 			'sends "a"',
 			"clicks [c]",
-			'check: {"channel":"general"}',
+			"checks that #general exists",
 			"newbie joins the server",
 		]);
 		const b = beats(flow);
@@ -111,6 +111,42 @@ describe("flow format", () => {
 		).toThrow(/x.json: step 1: a step has exactly one of/);
 	});
 
+	it("a side can wait a move, and only send, slash and submit can be a draft", () => {
+		const flow = parseFlow(
+			{
+				name: "drafts",
+				steps: [
+					{
+						before: [
+							null,
+							{ send: "b", draft: true },
+							{ enter: true },
+						],
+						after: [
+							{ click: "c" },
+							{ submit: { X: "1" }, draft: true },
+						],
+					},
+				],
+			},
+			"drafts.json",
+		);
+		expect(stepsFor(flow, "before").map((s) => describeStep(s))).toEqual([
+			'types "b" (doesn\'t send it yet)',
+			"presses Enter: sends what they typed",
+		]);
+		expect(stepsFor(flow, "after").map((s) => describeStep(s))).toEqual([
+			"clicks [c]",
+			"fills in the form (X)",
+		]);
+		expect(() =>
+			parseFlow(
+				{ name: "x", steps: [{ click: "c", draft: true }] },
+				"x.json",
+			),
+		).toThrow(/only send, slash and submit can be a draft/);
+	});
+
 	it("describes steps for the demo", () => {
 		expect(describeStep({ as: "admin", slash: "msgs send" })).toBe(
 			"admin: /msgs send",
@@ -123,6 +159,11 @@ describe("flow format", () => {
 			}),
 		).toBe("/set prefix to:! (#config)");
 		expect(describeStep({ click: "Join Game" })).toBe("clicks [Join Game]");
+		expect(
+			describeStep({
+				expect: { last: { from: "bot", contains: ["a", "b"] } },
+			}),
+		).toBe('checks that the last message is from bot and says "a", "b"');
 		expect(describeStep({ submit: { Message: "x" } })).toBe(
 			"submits the form (Message)",
 		);

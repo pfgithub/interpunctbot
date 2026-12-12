@@ -161,6 +161,13 @@ export class FlowSession {
 	readonly emojis = new Map<string, { id: string; name: string }>();
 	/** open modals by user name */
 	readonly modals = new Map<string, OpenModal>();
+	/** what a user typed in a channel's chat box with a `draft` step: an `enter` sends it */
+	readonly chatDrafts = new Map<string, { step: Step; in: string }>();
+	/** the answers a user filled in their open form with a `draft` submit */
+	readonly formDrafts = new Map<
+		string,
+		Record<string, string | boolean | string[]>
+	>();
 	/** the user and channel of the last step (the defaults for the next) */
 	current = { as: "", in: "" };
 	/** why this side's story path gave up (giveUp); its later steps are skipped */
@@ -562,6 +569,38 @@ export class FlowSession {
 			this.check(s.expect, channel, user);
 			return {};
 		}
+		if (kind === "enter") {
+			const typed = this.chatDrafts.get(as);
+			if (!typed)
+				throw new Error(
+					`${as} has typed nothing to send (a send or slash step with "draft": true first)`,
+				);
+			this.chatDrafts.delete(as);
+			return this.runStep({ ...typed.step, as, in: typed.in });
+		}
+		if (s.draft && (kind === "send" || kind === "slash")) {
+			// what Enter would send must be sendable: a slash command's options are checked now
+			if (kind === "slash") this.slashOptions(s.slash, s.options);
+			const { draft: _draft, ...rest } = s;
+			this.chatDrafts.set(as, { step: rest as Step, in: where });
+			return {};
+		}
+		if (s.draft && kind === "submit") {
+			if (!this.modals.has(as))
+				throw new NothingToActOn(`no form is open for ${as}`);
+			this.formDrafts.set(
+				as,
+				Object.assign(
+					Object.create(null) as Record<
+						string,
+						string | boolean | string[]
+					>,
+					this.formDrafts.get(as),
+					s.submit,
+				),
+			);
+			return {};
+		}
 		const mark = d.mark();
 		let interaction: { id: string } | undefined;
 		let source: FakeMessage | undefined;
@@ -570,21 +609,8 @@ export class FlowSession {
 				d.userSends(channel, user, this.expand(s.send));
 				break;
 			case "slash": {
-				const [name = "", ...path] = (s.slash as string)
-					.replace(/^\//, "")
-					.split(/\s+/);
-				const cmd = this.command(name, 1);
-				interaction = d.slashCommand(
-					channel,
-					user,
-					name,
-					buildSlashOptions(
-						cmd,
-						path,
-						s.options ?? {},
-						(type, value) => this.entity(optionKind(type), value),
-					),
-				);
+				const { name, options } = this.slashOptions(s.slash, s.options);
+				interaction = d.slashCommand(channel, user, name, options);
 				break;
 			}
 			case "click": {
@@ -631,12 +657,22 @@ export class FlowSession {
 				if (!modal)
 					throw new NothingToActOn(`no form is open for ${as}`);
 				this.modals.delete(as);
+				// what a draft step filled in, then this step's own answers
+				const answers = Object.assign(
+					Object.create(null) as Record<
+						string,
+						string | boolean | string[]
+					>,
+					this.formDrafts.get(as),
+					s.submit,
+				);
+				this.formDrafts.delete(as);
 				// Discord sends what selects chose and the uploaded files in `resolved`
 				const attachments: Record<string, unknown> = {};
 				const chosen: { type: number; value: string }[] = [];
 				const components = modalAnswers(
 					modal.data.components,
-					s.submit,
+					answers,
 					{
 						attach: (filename) => {
 							const id = snowflake();
@@ -743,6 +779,7 @@ export class FlowSession {
 			const opened = (
 				d.interactionResponses.get(interaction.id) ?? []
 			).find((r) => r.kind === "callback" && r.type === 9);
+			if (opened) this.formDrafts.delete(as);
 			if (opened)
 				this.modals.set(as, {
 					data: opened.data,
@@ -751,6 +788,42 @@ export class FlowSession {
 				});
 		}
 		return waited.timedOut ? { timedOut: true } : {};
+	}
+
+	/** A slash step's command name and the options Discord sends ("ticket set" → ticket, [set]). */
+	private slashOptions(
+		slash: string,
+		options: Record<string, string | number | boolean> = {},
+	) {
+		const [name = "", ...path] = slash.replace(/^\//, "").split(/\s+/);
+		const cmd = this.command(name, 1);
+		return {
+			name,
+			options: buildSlashOptions(cmd, path, options, (type, value) =>
+				this.entity(optionKind(type), value),
+			),
+		};
+	}
+
+	/** The user closed their form without submitting it. */
+	dismiss(user: string): void {
+		this.modals.delete(user);
+		this.formDrafts.delete(user);
+	}
+
+	/** What each user has typed and not sent, filled in and not submitted. */
+	drafts(): Record<
+		string,
+		{ chat?: Step; in?: string; form?: Record<string, unknown> }
+	> {
+		const out = Object.create(null) as Record<
+			string,
+			{ chat?: Step; in?: string; form?: Record<string, unknown> }
+		>;
+		for (const [u, d] of this.chatDrafts)
+			out[u] = { chat: d.step, in: d.in };
+		for (const [u, f] of this.formDrafts) out[u] = { ...out[u], form: f };
+		return out;
 	}
 
 	/** A registered application command (type 1 slash, 3 message). */

@@ -110,12 +110,20 @@ export type MessageMatch = {
 
 export type Step = StepBase &
 	(
-		| { send: string }
+		| {
+				send: string;
+				/** typed into the chat box but not sent: a later `enter` step sends it */
+				draft?: boolean;
+		  }
 		| {
 				/** "msgs send": the command and its subcommand (group) */
 				slash: string;
 				options?: Record<string, string | number | boolean>;
+				/** typed into the chat box but not sent: a later `enter` step sends it */
+				draft?: boolean;
 		  }
+		/** the user presses Enter in the chat box: sends what a `draft` step typed there */
+		| { enter: true }
 		| {
 				/** a button's label (or emoji, or "emoji label"), or its position: 1 = the message's first button */
 				click: string | number;
@@ -130,6 +138,11 @@ export type Step = StepBase &
 		| {
 				/** the modal the bot last opened for this user: field label (or custom_id) → value */
 				submit: Record<string, string | boolean | string[]>;
+				/**
+				 * the fields are filled in but the form isn't submitted: a later `submit` step
+				 * (with more fields, or `{}`) submits it with these answers
+				 */
+				draft?: boolean;
 		  }
 		| { react: string; on?: MessageRef }
 		| {
@@ -166,8 +179,9 @@ export type Step = StepBase &
  * one step on, so they can be watched side by side.
  */
 export type Split = {
-	before: Step[];
-	after: Step[];
+	/** `null`: this path waits for that move (so the two paths line up) */
+	before: (Step | null)[];
+	after: (Step | null)[];
 	/** shown above the two paths */
 	note?: string;
 };
@@ -223,6 +237,7 @@ export type Flow = {
 const ACTIONS = [
 	"send",
 	"slash",
+	"enter",
 	"click",
 	"select",
 	"submit",
@@ -265,17 +280,25 @@ export function parseFlow(value: unknown, source = "flow"): Flow {
 			"before" in item &&
 			"after" in item
 				? Array.isArray(item.before) && Array.isArray(item.after)
-					? [...item.before, ...item.after]
+					? [...item.before, ...item.after].filter((s) => s != null)
 					: fail("a split's before and after are lists of steps")
 				: [item],
 		),
 	];
 	steps.forEach((s, i) => {
+		let kind: StepKind | undefined;
 		try {
-			stepKind(s);
+			kind = stepKind(s);
 		} catch (e) {
 			fail(`step ${i + 1}: ${(e as Error).message}`);
 		}
+		if (
+			"draft" in s &&
+			kind !== "send" &&
+			kind !== "slash" &&
+			kind !== "submit"
+		)
+			fail(`step ${i + 1}: only send, slash and submit can be a draft`);
 	});
 	return f;
 }
@@ -289,25 +312,37 @@ export function describeStep(step: Step): string {
 	const s = step as Record<string, any>;
 	switch (stepKind(step)) {
 		case "send":
-			return `${who}sends "${s.send}"${where}`;
+			return s.draft
+				? `${who}types "${s.send}" (doesn't send it yet)${where}`
+				: `${who}sends "${s.send}"${where}`;
 		case "slash": {
 			const opts = Object.entries(s.options ?? {})
 				.map(([k, v]) => ` ${k}:${String(v)}`)
 				.join("");
-			return `${who}/${s.slash}${opts}${where}`;
+			return s.draft
+				? `${who}types /${s.slash}${opts} (doesn't send it yet)${where}`
+				: `${who}/${s.slash}${opts}${where}`;
 		}
+		case "enter":
+			return `${who}presses Enter: sends what they typed${where}`;
 		case "click":
 			return typeof s.click === "number"
 				? `${who}clicks button ${s.click}${where}`
 				: `${who}clicks [${s.click}]${where}`;
 		case "select":
 			return `${who}chooses ${(s.select as string[]).join(", ")}${where}`;
-		case "submit":
-			return `${who}submits the form (${Object.keys(s.submit).join(", ")})`;
+		case "submit": {
+			const fields = Object.keys(s.submit);
+			if (s.draft)
+				return `${who}fills in the form (${fields.join(", ")})`;
+			return fields.length
+				? `${who}submits the form (${fields.join(", ")})`
+				: `${who}submits the form`;
+		}
 		case "react":
 			return `${who}reacts ${s.react}${where}`;
 		case "menu":
-			return `${who}Apps → ${s.menu}${where}`;
+			return `${who}right-click → Apps → ${s.menu}${where}`;
 		case "pause":
 			return `wait ${s.pause} ms`;
 		case "join":
@@ -315,7 +350,7 @@ export function describeStep(step: Step): string {
 		case "leave":
 			return `${s.leave} leaves the server`;
 		case "expect":
-			return `check: ${JSON.stringify(s.expect)}`;
+			return `checks that ${expectText(s.expect as Expectation)}`;
 		case "createChannel":
 			return `${who}makes the ${s.createChannel.type === "category" ? "category" : "channel"} ${s.createChannel.name} in Discord's settings`;
 		case "editPermissions":
@@ -323,4 +358,23 @@ export function describeStep(step: Step): string {
 		case "giveUp":
 			return `gives up: ${s.giveUp}`;
 	}
+}
+
+/** An expectation in words: "the last message says "x"", "#y exists". */
+function expectText(e: Expectation): string {
+	const parts: string[] = [];
+	if (e.last) {
+		const m = e.last;
+		const said = [m.contains ?? []].flat().map((c) => `"${c}"`);
+		const bits = [
+			m.from ? `is from ${m.from}` : "",
+			said.length ? `says ${said.join(", ")}` : "",
+			m.ephemeral === true ? "is only shown to them" : "",
+			m.ephemeral === false ? "is shown to everyone" : "",
+			m.buttons ? `has ${m.buttons.map((b) => `[${b}]`).join(" ")}` : "",
+		].filter(Boolean);
+		parts.push(`the last message ${bits.join(" and ") || "exists"}`);
+	}
+	if (e.channel) parts.push(`#${e.channel} exists`);
+	return parts.join(", and ") || "nothing";
 }

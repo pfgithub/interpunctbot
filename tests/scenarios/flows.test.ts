@@ -98,6 +98,51 @@ describe("demo flows", () => {
 		]);
 	}, 60_000);
 
+	it("a draft is typed but not sent until Enter; a drafted form merges into its submit", async () => {
+		const run = async (steps: object[]) =>
+			(
+				await runFlow(
+					t.discord,
+					parseFlow({ name: "drafts", steps }, "drafts"),
+				)
+			).results.map((r) => r.error ?? "ok");
+		expect(
+			await run([
+				{ as: "owner", in: "general", send: "hello", draft: true },
+				{ enter: true },
+				{ expect: { last: { contains: "hello" } } },
+				{ menu: "interpunct", on: { contains: "hello" } },
+				{ click: "Save as a saved reply" },
+				{ submit: { Name: "greet" }, draft: true },
+				{ submit: {} },
+				{ send: "ip!greet" },
+				{ expect: { last: { from: "bot", contains: "hello" } } },
+			]),
+		).toEqual(Array(9).fill("ok"));
+		// typed, not sent
+		expect(
+			await run([
+				{ as: "owner", in: "general", send: "hello", draft: true },
+				{ expect: { last: { contains: "hello" } } },
+			]),
+		).toEqual(["ok", "#general is empty"]);
+		expect(
+			await run([{ as: "owner", in: "general", enter: true }]),
+		).toEqual([expect.stringMatching(/owner has typed nothing to send/)]);
+		expect(
+			await run([
+				{
+					as: "owner",
+					in: "general",
+					slash: "command add",
+					options: { name: "x" },
+					draft: true,
+				},
+			]),
+			// a drafted command is checked when it's typed, not when it's sent
+		).toEqual([expect.stringMatching(/no subcommand "add"/)]);
+	}, 60_000);
+
 	for (const file of files)
 		for (const role of ["after"] as const)
 			it(`${file} (${role})`, async () => {

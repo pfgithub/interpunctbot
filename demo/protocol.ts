@@ -45,13 +45,30 @@ export type SideState = {
 		/** world users who can see it */
 		viewers: string[];
 	}[];
-	members: { id: string; name: string; roles: string[]; owner: boolean }[];
+	members: {
+		id: string;
+		name: string;
+		roles: string[];
+		owner: boolean;
+		/** left the server (a `leave` step) */
+		left?: boolean;
+	}[];
 	roles: { id: string; name: string }[];
 	emojis: { id: string; name: string }[];
 	messages: ViewMessage[];
 	names: Names;
 	/** open modals, by user name */
 	modals: Record<string, ModalData>;
+	/**
+	 * by user name: what a `draft` step typed in the chat box (`chat`, in channel `in`) and
+	 * filled in the open form (`form`), not sent yet
+	 */
+	drafts: Record<
+		string,
+		{ chat?: Step; in?: string; form?: Record<string, unknown> }
+	>;
+	/** why this side's story path gave up, once it has */
+	gaveUp?: string;
 	log: LogEntry[];
 	/** per step of the flow */
 	results: (StepOutcome | null)[];
@@ -105,6 +122,8 @@ export type DemoState = {
 		next?: { beat: number; side: number };
 		/** a move is running */
 		running: boolean;
+		/** seeking (moves run without animations until `ran` is this) */
+		seeking?: number;
 	};
 	/** application commands the bot registered (slash: type 1, message: type 3) */
 	commands: SlashCommandDef[];
@@ -135,7 +154,12 @@ export type ClientMessage =
 			focused: string;
 	  }
 	/** the user closed a modal without submitting */
-	| { type: "dismiss"; as: string };
+	| { type: "dismiss"; as: string }
+	/**
+	 * go to move `to` of the flow without the animations: the moves before it run (from a
+	 * new world when it's behind, or when steps were done by hand)
+	 */
+	| { type: "seek"; to: number };
 
 export type ServerMessage =
 	| { type: "state"; state: DemoState }

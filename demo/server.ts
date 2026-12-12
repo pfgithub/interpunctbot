@@ -128,6 +128,9 @@ class Side {
 			...(this.session?.current.as
 				? { current: { ...this.session.current } }
 				: {}),
+			...(this.session?.gaveUp !== undefined
+				? { gaveUp: this.session.gaveUp }
+				: {}),
 		};
 		const s = this.session;
 		if (!s?.guild)
@@ -140,6 +143,7 @@ class Side {
 				messages: [],
 				names: {},
 				modals: {},
+				drafts: {},
 			};
 		const d = this.discord;
 		const g = s.guild;
@@ -178,6 +182,7 @@ class Side {
 				id: u.id,
 				name,
 				owner: u.id === g.ownerId,
+				...(g.members.has(u.id) ? {} : { left: true }),
 				roles: (g.members.get(u.id)?.roles ?? []).map(
 					(r) => g.roles.find((x) => x.id === r)?.name ?? r,
 				),
@@ -194,6 +199,7 @@ class Side {
 			modals: Object.fromEntries(
 				[...s.modals.entries()].map(([u, m]) => [u, m.data]),
 			),
+			drafts: s.drafts(),
 		};
 	}
 }
@@ -256,6 +262,7 @@ export class Demo {
 	private moves: { beat: number; side: number }[] = [];
 	private position = 0;
 	private running = false;
+	private seeking?: number;
 	private recorded: Step[] = [];
 	private queue: Promise<unknown> = Promise.resolve();
 	private clients = new Set<WebSocket>();
@@ -426,11 +433,35 @@ export class Demo {
 		});
 	}
 
+	/**
+	 * Go to move `to` without animations: from a new world when it is behind the flow's
+	 * position or steps were done by hand, then the moves up to it. Stops at a failed move.
+	 */
+	async seek(to: number): Promise<void> {
+		const target = Math.max(0, Math.min(to, this.moves.length));
+		this.seeking = target;
+		this.dirty = true;
+		try {
+			if (target < this.position || this.recorded.length)
+				await this.load(this.flow, this.flowFile);
+			while (this.position < target && this.seeking === target)
+				if (!(await this.next())) break;
+		} finally {
+			if (this.seeking === target) this.seeking = undefined;
+			this.dirty = true;
+		}
+	}
+
 	/** A user's action from the UI: a step on every side (or one). */
 	act(step: Step, side?: number): Promise<void> {
 		stepKind(step);
 		return this.enqueue(async () => {
 			this.recorded.push(step);
+			// acting by hand leaves the flow: what a draft step typed is the user's now
+			for (const s of this.sides) {
+				s.session?.chatDrafts.clear();
+				s.session?.formDrafts.clear();
+			}
 			await this.runEverywhere(step, side);
 		});
 	}
@@ -512,6 +543,9 @@ export class Demo {
 					? { next: this.moves[this.position] }
 					: {}),
 				running: this.running,
+				...(this.seeking !== undefined
+					? { seeking: this.seeking }
+					: {}),
 			},
 			commands: first
 				? [...first.discord.registeredCommands.values()]
@@ -536,13 +570,18 @@ export class Demo {
 				await this.act(m.step, m.side);
 				break;
 			case "flow": {
+				this.seeking = undefined;
 				if (m.file === "") await this.load(PLAYGROUND);
 				const found = listFlows().find((f) => f.file === m.file);
 				if (found) await this.load(found.flow, found.file);
 				break;
 			}
 			case "reset":
+				this.seeking = undefined;
 				await this.load(this.flow, this.flowFile);
+				break;
+			case "seek":
+				await this.seek(m.to);
 				break;
 			case "next":
 				await this.next();
@@ -555,7 +594,7 @@ export class Demo {
 				ws.send(JSON.stringify(await this.autocomplete(m)));
 				return;
 			case "dismiss":
-				for (const s of this.sides) s.session?.modals.delete(m.as);
+				for (const s of this.sides) s.session?.dismiss(m.as);
 				break;
 		}
 		this.dirty = true;
