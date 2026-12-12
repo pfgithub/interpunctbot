@@ -141,6 +141,25 @@ describe("dropSpots", () => {
 			["r", "a"],
 		]);
 	});
+	it("a text left of a lone button or image: a section", () => {
+		const d = v2(
+			{ _k: "r", type: C.ROW, components: [button("b")] },
+			{
+				_k: "g",
+				type: C.MEDIA_GALLERY,
+				items: [{ _k: "i", media: { url: "u" } } as Item as never],
+			},
+		);
+		const shapes = dropSpots(d, text("t")).map(shape);
+		expect(shapes).toContainEqual([
+			["s-t", "t", ">b"],
+			["g", "i"],
+		]);
+		expect(shapes).toContainEqual([
+			["r", "b"],
+			["s-t", "t", ">i"],
+		]);
+	});
 	it("a full row takes no more buttons", () => {
 		const row: Part = {
 			_k: "r",

@@ -123,13 +123,32 @@ body.with-json #ed-stage {
 	outline: 1px dashed rgba(88, 101, 242, 0.7);
 	outline-offset: 2px;
 }
+/* the selection: a soft halo rather than a hard line, so the part still reads as itself */
 .ed-leaf.sel > * {
-	outline: 2px solid var(--blurple) !important;
-	outline-offset: 1px;
+	outline: none !important;
+	box-shadow:
+		0 0 0 1px rgba(88, 101, 242, 0.45),
+		0 0 0 4px rgba(88, 101, 242, 0.15);
 }
 .ed-sel-outline {
-	stroke: var(--blurple);
-	stroke-width: 2;
+	stroke: rgba(88, 101, 242, 0.45);
+	stroke-width: 1;
+	fill: rgba(88, 101, 242, 0.05);
+}
+/* the message around its parts: a click on it (not on a part) selects the whole message */
+.ed-msg-frame {
+	display: block;
+	position: relative;
+	box-sizing: border-box;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	padding: 0;
+	border-radius: 4px;
+}
+.ed-leaf.sel > .ed-msg-frame {
+	box-shadow: none;
+	background: rgba(88, 101, 242, 0.06);
 }
 /* measuring a part's size (offscreen) */
 .ed-measure {

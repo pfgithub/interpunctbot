@@ -445,13 +445,37 @@ export function dropSpots(base: Doc, x: Keyed, open?: string | null): Doc[] {
 			const p = x as Part;
 			if (isModal(base) || isV2(base))
 				blockSpots(() => structuredClone(p));
-			if (isV2(base))
+			if (isV2(base)) {
 				intoLists(
 					all.filter((c) => c.type === C.SECTION),
 					"components",
 					LIMITS.sectionTexts,
 					() => structuredClone(p),
 				);
+				// left of a lone button or image: the two become a section
+				for (const c of all) {
+					const button =
+						isButtonRow(c) && c.components?.length === 1
+							? c.components[0]
+							: undefined;
+					const image =
+						c.type === C.MEDIA_GALLERY && c.items?.length === 1
+							? c.items[0]
+							: undefined;
+					if (!button && !image) continue;
+					spot((d) => {
+						const at = find(d, c._k!)!;
+						listOf(d, at.owner, at.field).splice(at.index, 1, {
+							_k: uniqueKey(d, `s-${p._k}`),
+							type: C.SECTION,
+							components: [structuredClone(p)],
+							accessory: button
+								? structuredClone(button)
+								: asThumbnail(structuredClone(image!)),
+						});
+					});
+				}
+			}
 			break;
 		}
 		case "block": {

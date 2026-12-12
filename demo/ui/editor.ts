@@ -566,15 +566,15 @@ function draw(rebuild = false): void {
 				.find((i) => i.name === item.name);
 			if (it) add(it);
 		},
+		dragStart: () => select(null),
 		dropped: (s, key) => {
 			drops = s.drops;
-			if (s.doc === doc) {
-				draw();
-				return;
-			}
+			// what was dragged is selected where it landed (or where it was)
+			const moved = s.doc !== doc;
 			doc = s.doc;
-			selected = key ? pathFor(key) : selected;
-			changed("", true);
+			selected = key && find(doc, key) ? pathFor(key) : null;
+			if (moved) changed("", true);
+			else draw(true);
 		},
 	});
 	render(canvasState());
@@ -602,7 +602,11 @@ function clickPart(key: string): void {
 /** The element drawn for a part. */
 function target(path: string): Element | null {
 	const key = canvasKey(path);
-	if (key === "") return preview.querySelector("svg");
+	if (key === "")
+		return (
+			preview.querySelector("[id=frame-msg], [id=frame-modal]") ??
+			preview.querySelector("svg")
+		);
 	return key ? preview.querySelector(`[id="${CSS.escape(key)}"]`) : null;
 }
 
@@ -1566,8 +1570,10 @@ $<HTMLInputElement>("#ed-drop-spots").addEventListener("change", (ev) => {
 	showDropSpots((ev.target as HTMLInputElement).checked);
 });
 
+// a click on the canvas that isn't on the message or a part: nothing is selected
 preview.addEventListener("click", () => {
-	clickPart("");
+	open = null;
+	select(null);
 });
 
 pop.addEventListener("input", (ev) => {

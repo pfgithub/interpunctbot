@@ -25,7 +25,7 @@ import {
 } from "dragology";
 import type { JSX, PointerEvent } from "react";
 import { createRoot } from "react-dom/client";
-import { COMPONENT as C, type ViewMessage } from "../flow/view.ts";
+import { COMPONENT as C, FLAG, type ViewMessage } from "../flow/view.ts";
 import {
 	dropSpots,
 	isModal,
@@ -76,6 +76,8 @@ export type CanvasHooks = {
 	click: (key: string) => void;
 	/** a palette item clicked */
 	add: (item: PaletteItem) => void;
+	/** a drag started (the selection goes until it ends) */
+	dragStart: () => void;
 	/** a drag ended: the state it left (`dragged`: the part's key) */
 	dropped: (s: CanvasState, dragged: string | null) => void;
 };
@@ -88,6 +90,8 @@ const BODY_X = MSG_X + 72;
 const BODY_W = 520;
 const MODAL_W = 480;
 const PAD = 3;
+/** the message's own box reaches this far past its parts */
+const FRAME_PAD = 6;
 
 /** The class of the box a part is drawn in: its font comes from where it is. */
 type Where = "top" | "in-container" | "modal" | "palette";
@@ -153,6 +157,8 @@ type Box = {
 	grip?: boolean;
 	/** drawn above the rest */
 	top?: boolean;
+	/** drawn under the rest (the message or modal around the parts) */
+	bottom?: boolean;
 	kids: Box[];
 };
 
@@ -515,30 +521,8 @@ function blockList(
 
 function messageBoxes(d: MessageDoc, cx: Ctx): { boxes: Box[]; h: number } {
 	const name = "inter·punct";
-	const boxes: Box[] = [
-		{
-			id: "frame-avatar",
-			x: MSG_X + 16,
-			y: 2,
-			w: 40,
-			h: 40,
-			html: `<div class="avatar" style="background:${avatarColor(name)};margin:0">${escapeHtml(name.slice(0, 1).toUpperCase())}</div>`,
-			where: "top",
-			click: "",
-			kids: [],
-		},
-		{
-			...leaf(
-				"frame-head",
-				`<div class="msg-head"><span class="author bot">${escapeHtml(name)}</span><span class="app-tag">APP</span><span class="time">Today</span></div>`,
-				BODY_W,
-				"top",
-			),
-			x: BODY_X,
-			y: 0,
-			click: "",
-		},
-	];
+	const ephemeral = ((d.flags ?? 0) & FLAG.EPHEMERAL) !== 0;
+	const boxes: Box[] = [];
 	let y = 24;
 	if (!isV2(d)) {
 		if (d.content) {
@@ -567,7 +551,25 @@ function messageBoxes(d: MessageDoc, cx: Ctx): { boxes: Box[]; h: number } {
 	const list = blockList(d.components ?? [], BODY_W, "top", cx);
 	for (const b of list.boxes)
 		boxes.push({ ...b, x: b.x + BODY_X, y: b.y + y });
-	return { boxes, h: y + list.h };
+	y += list.h;
+	const note = ephemeral
+		? `<div class="ephemeral-note" style="position:absolute;left:${BODY_X - MSG_X}px;top:${y + FRAME_PAD + 4}px">👁 Only you can see this • <a>Dismiss message</a></div>`
+		: "";
+	if (ephemeral) y += 24;
+	// the message itself, under its parts: what a click anywhere else on it selects
+	const frame: Box = {
+		id: "frame-msg",
+		x: MSG_X,
+		y: -FRAME_PAD,
+		w: BODY_X + BODY_W - MSG_X + 16,
+		h: y + 2 * FRAME_PAD,
+		html: `<div class="msg ed-msg-frame${ephemeral ? " ephemeral" : ""}"><div class="avatar" style="background:${avatarColor(name)};position:absolute;left:16px;top:${FRAME_PAD + 2}px;margin:0">${escapeHtml(name.slice(0, 1).toUpperCase())}</div><div class="msg-head" style="position:absolute;left:${BODY_X - MSG_X}px;top:${FRAME_PAD}px"><span class="author bot">${escapeHtml(name)}</span><span class="app-tag">APP</span><span class="time">Today</span></div>${note}</div>`,
+		where: "top",
+		click: "",
+		bottom: true,
+		kids: [],
+	};
+	return { boxes: [frame, ...boxes], h: y };
 }
 
 function modalBoxes(d: ModalDoc, cx: Ctx): { boxes: Box[]; h: number } {
@@ -622,7 +624,7 @@ function paletteBoxes(cx: Ctx): { boxes: Box[]; h: number } {
 		boxes.push(t);
 		y += t.h + 6;
 		for (const item of items) {
-			const key = `p${cx.s.drops}x${n}`;
+			const key = `p${PAGE}${cx.s.drops}x${n}`;
 			n += 1;
 			const b = leaf(
 				key,
@@ -638,6 +640,12 @@ function paletteBoxes(cx: Ctx): { boxes: Box[]; h: number } {
 	}
 	return { boxes, h: y };
 }
+
+/**
+ * Marks this page load's palette keys: a part dropped from the palette keeps its key, and the
+ * next load's palette counts from 0 again, so its keys mustn't match the saved document's.
+ */
+const PAGE = Math.random().toString(36).slice(2, 7);
 
 /** Everything on the canvas, and its height. */
 function layout(s: CanvasState, hooks: CanvasHooks) {
@@ -850,6 +858,8 @@ class AlongLine extends Modifier<CanvasState> {
 }
 const alongLine = modifier(AlongLine);
 
+const noop = () => {};
+
 let hooks!: CanvasHooks;
 /** the key of the part being dragged (for `dropped`) */
 let dragging: string | null = null;
@@ -875,15 +885,17 @@ const draggable: Draggable<CanvasState> = ({ state, d, draggedId }) => {
 			base = w.base;
 			part = w.part;
 		}
+		// nothing is selected while dragging; the drop selects what was dragged (`dropped`)
 		const spots = dropSpots(base, part, state.open).map((doc) => ({
 			...next,
 			doc,
-			sel: key,
+			sel: null,
 		}));
 		// dropped where it was: the document as it is (a palette item goes back)
-		const stay = d.fixed(state);
+		const here = { ...state, sel: null };
+		const stay = d.fixed(here);
 		if (!spots.length) return stay;
-		const states = item ? spots : [state, ...spots];
+		const states = item ? spots : [here, ...spots];
 		const line = (st: CanvasState) =>
 			d
 				.fixed(st)
@@ -900,7 +912,18 @@ const draggable: Draggable<CanvasState> = ({ state, d, draggedId }) => {
 		<g
 			id={b.id}
 			transform={translate(b.x, b.y)}
-			dragologyZIndex={draggedId === b.id ? "/2" : b.top ? "/1" : false}
+			dragologyZIndex={
+				draggedId === b.id
+					? "/2"
+					: b.top
+						? "/1"
+						: b.bottom
+							? "/-1"
+							: false
+			}
+			// dragology waits for the drag threshold only where something has an onClick (else a
+			// press starts a drag at once); clicks themselves are seen by `pressed`
+			onClick={b.drag ? noop : undefined}
 			// faint where it would land: the ghost is what's held
 			opacity={draggedId === b.id ? 0.4 : 1}
 			dragologyOnDrag={b.drag ? () => spec(b.id) : undefined}
@@ -983,6 +1006,7 @@ export function mountCanvas(
 		const key = st.behaviorCtx.draggedId;
 		if (!key || shown === key) return;
 		shown = key;
+		hooks.dragStart();
 		const box = findBox(layout(st.startState, hooks).boxes, key);
 		if (!box) return;
 		const grab = st.behaviorCtx.anchorPos;
