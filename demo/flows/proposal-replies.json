@@ -1,0 +1,178 @@
+{
+	"name": "Story: stop answering the same question",
+	"description": "Members keep asking in #help how to get the Builder role. A mod saves the good answer they wrote last week, answers the next person who asks with it, and fixes it when the process changes.",
+	"world": {
+		"guild": "Demo server",
+		"roles": [
+			{
+				"name": "Mod",
+				"permissions": ["ManageGuild"]
+			}
+		],
+		"channels": [
+			{
+				"name": "general"
+			},
+			{
+				"name": "help"
+			},
+			{
+				"name": "showcase"
+			}
+		],
+		"users": [
+			{
+				"name": "owner",
+				"owner": true
+			},
+			{
+				"name": "mod",
+				"roles": ["Mod"]
+			},
+			{
+				"name": "member"
+			},
+			{
+				"name": "newbie"
+			}
+		],
+		"messages": [
+			{
+				"in": "help",
+				"from": "member",
+				"content": "how do you get builder?"
+			},
+			{
+				"in": "help",
+				"from": "mod",
+				"content": "To get the Builder role:\n1. Post a screenshot of something you built in #showcase\n2. Wait for a mod to react with ✅\nIt usually takes a day."
+			}
+		]
+	},
+	"steps": [
+		{
+			"note": "Keep the answer the mod wrote last week.",
+			"before": [
+				{
+					"as": "mod",
+					"in": "help",
+					"slash": "command add",
+					"options": {
+						"name": "builder",
+						"message": "To get the Builder role: post a screenshot of something you built in #showcase, then wait for a mod to react with ✅. It usually takes a day."
+					},
+					"note": "Copied from the answer above and retyped on one line: a slash option can't hold line breaks."
+				}
+			],
+			"after": [
+				{
+					"as": "mod",
+					"in": "help",
+					"menu": "interpunct",
+					"on": {
+						"contains": "To get the Builder role"
+					},
+					"note": "The menu on the mod's own answer."
+				},
+				{
+					"click": "Save as a saved reply"
+				},
+				{
+					"submit": {
+						"Name": "builder"
+					},
+					"note": "The form has the message's text already, line breaks and all: it only needs a name."
+				}
+			]
+		},
+		{
+			"as": "newbie",
+			"in": "help",
+			"send": "hey how do I get the builder role?",
+			"note": "Someone asks again."
+		},
+		{
+			"note": "Answer them.",
+			"before": [
+				{
+					"as": "mod",
+					"in": "help",
+					"send": "ip!builder",
+					"note": "The answer is addressed to the mod who typed the command: the member who asked isn't notified, and in a busy channel they may miss it."
+				}
+			],
+			"after": [
+				{
+					"as": "mod",
+					"in": "help",
+					"menu": "interpunct",
+					"on": {
+						"contains": "how do I get the builder role"
+					},
+					"note": "The menu on the question."
+				},
+				{
+					"click": "Answer with a saved reply"
+				},
+				{
+					"submit": {
+						"Reply": ["ip!builder"]
+					},
+					"note": "Posted as a reply to the question: the member who asked is notified."
+				}
+			]
+		},
+		{
+			"note": "It takes a week now: fix the reply.",
+			"before": [
+				{
+					"as": "mod",
+					"in": "help",
+					"slash": "command remove",
+					"options": {
+						"name": "builder"
+					},
+					"note": "There's no edit: remove it…"
+				},
+				{
+					"slash": "command add",
+					"options": {
+						"name": "builder",
+						"message": "To get the Builder role: post a screenshot of something you built in #showcase, then wait for a mod to react with ✅. It takes about a week now."
+					},
+					"note": "…and type it all again."
+				}
+			],
+			"after": [
+				{
+					"as": "mod",
+					"in": "help",
+					"slash": "command",
+					"note": "The server's saved replies, each with its text."
+				},
+				{
+					"click": "Edit"
+				},
+				{
+					"submit": {
+						"Reply": "To get the Builder role:\n1. Post a screenshot of something you built in #showcase\n2. Wait for a mod to react with ✅\nIt takes about a week now."
+					},
+					"note": "The form has the reply as it is: change the last line."
+				}
+			]
+		},
+		{
+			"as": "member",
+			"in": "help",
+			"send": "ip!builder",
+			"note": "Anyone who types it gets the new text."
+		},
+		{
+			"expect": {
+				"last": {
+					"contains": "about a week"
+				}
+			}
+		}
+	]
+}

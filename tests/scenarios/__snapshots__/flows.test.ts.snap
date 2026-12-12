@@ -97,6 +97,58 @@ inter·punct (only verifier, verifier used a component):
   [↩️ Undo]"
 `;
 
+exports[`demo flows > proposal-replies.json (after) 1`] = `
+"#general
+(empty)
+
+#help
+member:
+  how do you get builder?
+mod:
+  To get the Builder role:
+  1. Post a screenshot of something you built in #showcase
+  2. Wait for a mod to react with ✅
+  It usually takes a day.
+inter·punct (only mod, mod used /interpunct):
+  What do you want to do with https://discord.com/channels/<guild:Demo server>/<channel:help>/<id>?
+  [Save as a saved reply] [View source]
+inter·punct (only mod, mod used a component):
+  :success: Saved \`ip!builder\`. Anyone can type it; to answer someone with it, open the menu on their message: Apps → interpunct → **Answer with a saved reply**. Change it with \`/command\`.
+newbie:
+  hey how do I get the builder role?
+inter·punct (only mod, mod used /interpunct):
+  What do you want to do with https://discord.com/channels/<guild:Demo server>/<channel:help>/<id>?
+  [Save as a saved reply] [Answer with a saved reply] [View source]
+inter·punct:
+  To get the Builder role:
+  1. Post a screenshot of something you built in #showcase
+  2. Wait for a mod to react with ✅
+  It usually takes a day.
+  -# Answered by @mod with \`ip!builder\`
+inter·punct (only mod, mod used a component):
+  Answered.
+inter·punct (only mod, edited, mod used /command):
+  ## 💬 Saved replies
+  -# Anyone can type one after the prefix, like \`ip!builder\`. To answer someone, open the menu on their message: Apps → interpunct → Answer with a saved reply.
+  **\`ip!builder\`**
+  > To get the Builder role:
+  > 1. Post a screenshot of something you built in #showcase
+  > 2. Wait for a mod to react with ✅
+  > It takes about a week now.
+  [Edit]
+  [➕ Add a reply]
+member:
+  ip!builder
+inter·punct:
+  @member,  To get the Builder role:
+  1. Post a screenshot of something you built in #showcase
+  2. Wait for a mod to react with ✅
+  It takes about a week now.
+
+#showcase
+(empty)"
+`;
+
 exports[`demo flows > proposal-tickets.json (after) 1`] = `
 "#general
 owner:
