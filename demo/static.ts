@@ -1,11 +1,13 @@
 // The demo UI's files (demo/server.ts, and the standalone editor: demo/editor.ts): the
-// browser gets the TypeScript with its types stripped.
+// browser gets the TypeScript with its types stripped. The editor uses React and dragology,
+// so it is bundled (esbuild) on each request.
 
 import fs from "node:fs";
 import type http from "node:http";
 import { stripTypeScriptTypes } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
 
 const DEMO = path.dirname(fileURLToPath(import.meta.url));
 
@@ -18,7 +20,6 @@ const STATIC = new Map([
 	["/ui/markdown.ts", "ui/markdown.ts"],
 	["/ui/playback.ts", "ui/playback.ts"],
 	["/editor", "ui/editor.html"],
-	["/ui/editor.ts", "ui/editor.ts"],
 	["/ui/editor.css", "ui/editor.css"],
 	["/ui/share.ts", "ui/share.ts"],
 	["/flow/view.ts", "flow/view.ts"],
@@ -53,10 +54,29 @@ function serveFont(url: string, res: http.ServerResponse): boolean {
 	return true;
 }
 
-/** Libraries the page loads, from node_modules. */
-const VENDOR = new Map([
-	["/vendor/sortable.js", "sortablejs/modular/sortable.esm.js"],
-]);
+/** The editor's script: demo/ui/editor.ts and what it imports, in one file. */
+async function editorBundle(res: http.ServerResponse): Promise<void> {
+	try {
+		const out = await build({
+			entryPoints: [path.join(DEMO, "ui", "editor.ts")],
+			bundle: true,
+			format: "esm",
+			jsx: "automatic",
+			write: false,
+			sourcemap: "inline",
+			define: { "process.env.NODE_ENV": '"development"' },
+			logLevel: "silent",
+		});
+		res.writeHead(200, {
+			"content-type": "text/javascript; charset=utf-8",
+			"cache-control": "no-store",
+		}).end(out.outputFiles[0]!.text);
+	} catch (e) {
+		res.writeHead(500, { "content-type": "text/plain; charset=utf-8" }).end(
+			String(e),
+		);
+	}
+}
 
 export function serveStatic(
 	req: http.IncomingMessage,
@@ -64,16 +84,8 @@ export function serveStatic(
 ) {
 	const url = new URL(req.url ?? "/", "http://localhost").pathname;
 	if (serveFont(url, res)) return;
-	const vendor = VENDOR.get(url);
-	if (vendor) {
-		res.writeHead(200, {
-			"content-type": "text/javascript; charset=utf-8",
-		}).end(
-			fs.readFileSync(
-				path.join(DEMO, "..", "node_modules", vendor),
-				"utf8",
-			),
-		);
+	if (url === "/ui/editor.js") {
+		void editorBundle(res);
 		return;
 	}
 	const file = STATIC.get(url);

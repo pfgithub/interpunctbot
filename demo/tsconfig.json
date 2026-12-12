@@ -4,7 +4,9 @@
 	// and the server strips them for the browser
 	"extends": "../tests/tsconfig.json",
 	"compilerOptions": {
-		"lib": ["es2024", "dom", "dom.iterable"]
+		"lib": ["es2024", "dom", "dom.iterable"],
+		// the editor's canvas (demo/ui/editor-canvas.tsx), bundled by esbuild for the browser
+		"jsx": "react-jsx"
 	},
-	"include": ["./**/*.ts"]
+	"include": ["./**/*.ts", "./**/*.tsx"]
 }

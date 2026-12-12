@@ -7,10 +7,7 @@
 		<link rel="stylesheet" href="/fonts/fonts.css" />
 		<link rel="stylesheet" href="/ui/style.css" />
 		<link rel="stylesheet" href="/ui/editor.css" />
-		<script type="importmap">
-			{ "imports": { "sortablejs": "/vendor/sortable.js" } }
-		</script>
-		<script type="module" src="/ui/editor.ts"></script>
+		<script type="module" src="/ui/editor.js"></script>
 	</head>
 	<body class="editor">
 		<header id="ed-bar">
@@ -47,14 +44,15 @@
 			<span id="ed-toast" hidden></span>
 		</header>
 		<div id="ed-body">
-			<aside id="ed-palette"></aside>
 			<main id="ed-stage">
 				<div id="ed-preview"></div>
 				<p class="ed-hint">
-					Click anything to edit it; drag it to move it. Ctrl+V pastes
-					a message or modal's JSON, Ctrl+C copies it (with nothing
-					selected). Ctrl+D duplicates the selection, Delete removes
-					it, Esc selects what it's in.
+					Click anything to edit it; drag it to move it, or drag parts
+					in from the left. A button or image dropped beside a text
+					makes a section; click a select to show its options. Ctrl+V
+					pastes a message or modal's JSON, Ctrl+C copies it (with
+					nothing selected). Ctrl+D duplicates the selection, Delete
+					removes it, Esc selects what it's in.
 				</p>
 			</main>
 		</div>

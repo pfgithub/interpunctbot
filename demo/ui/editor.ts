@@ -1,7 +1,8 @@
-// The components editor (/editor, or `npm run editor`): a message or a modal drawn as the
-// demo draws them (render.ts, with `edit` on: every part carries its path in the JSON).
-// Click a part to edit it in a popover beside it; drag parts to move them, and drag them
-// in from the palette on the left (SortableJS: nested lists, between lists, animated).
+// The components editor (/editor, or `npm run editor`): a message or a modal drawn on a canvas
+// (editor-canvas.tsx: the demo's HTML for each part, laid out on an SVG and dragged with
+// dragology). Click a part to edit it in a popover beside it; drag parts to move them, and
+// drag them in from the palette on the left. Parts make what holds them: a button beside a
+// text makes a section, a button elsewhere a row, an image a gallery (editor-model.ts).
 // The JSON goes in and out by paste and copy (the buttons, or Ctrl+V / Ctrl+C anywhere),
 // and by the URL's hash (the demo's "Open in editor"). The last document is kept in
 // localStorage.
@@ -11,32 +12,46 @@ import {
 	COMPONENT as C,
 	FLAG,
 	type Component,
-	type Embed,
 	type Names,
 	type ViewMessage,
 } from "../flow/view.ts";
+import {
+	mountCanvas,
+	type CanvasState,
+	type PaletteItem,
+} from "./editor-canvas.tsx";
+import {
+	allKeys,
+	assignKeys,
+	dropSpots,
+	find,
+	isModal,
+	keyAt,
+	pathOf as keyPath,
+	remove as removePart,
+	stripKeys,
+	type Doc,
+	type Keyed,
+	type MessageDoc,
+	type ModalDoc,
+	type Part,
+} from "./editor-model.ts";
 import { escapeHtml } from "./markdown.ts";
-import { renderMessage, renderModal, type RenderContext } from "./render.ts";
 import { readEditorLink } from "./share.ts";
-import Sortable from "sortablejs";
 
 type Json = Record<string, unknown>;
-type MessageDoc = {
-	content?: string;
-	embeds?: Embed[];
-	components?: Component[];
-	flags?: number;
-};
-type ModalDoc = { title: string; custom_id?: string; components: Component[] };
-type Doc = MessageDoc | ModalDoc;
 
 const STORE = "components-editor";
 const BOT = "inter·punct";
 
-let doc: Doc = sampleMessage();
+let doc: Doc = assignKeys(sampleMessage());
 let names: Names = {};
 /** the selected part's path ("" the message or modal itself), or null */
 let selected: string | null = null;
+/** the string select whose options show (its key) */
+let open: string | null = null;
+/** palette drops so far (a palette item's key changes after each) */
+let drops = 0;
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) =>
 	document.querySelector<T>(sel)!;
@@ -44,10 +59,6 @@ const preview = $("#ed-preview");
 const pop = $("#ed-pop");
 
 // ---------------------------------------------------------------- documents
-
-function isModal(d: Doc): d is ModalDoc {
-	return "title" in d;
-}
 
 function isV2(): boolean {
 	return !isModal(doc) && ((doc.flags ?? 0) & FLAG.V2) !== 0;
@@ -117,6 +128,11 @@ function sampleModal(): ModalDoc {
 /** A message or a modal from pasted JSON: the payload, an interaction response's data, a
  * components list, or Discohook's export. A string says why it isn't one. */
 function normalise(raw: unknown): Doc | string {
+	const d = parse(raw);
+	return typeof d === "string" ? d : assignKeys(d);
+}
+
+function parse(raw: unknown): Doc | string {
 	let x = raw;
 	if (x && typeof x === "object" && !Array.isArray(x)) {
 		const o = x as Json;
@@ -140,6 +156,7 @@ function normalise(raw: unknown): Doc | string {
 	if (typeof o.title === "string")
 		return {
 			...o,
+			title: o.title,
 			components: (o.components as Component[]) ?? [],
 		};
 	if ("components" in o || "content" in o || "embeds" in o) return o;
@@ -250,6 +267,8 @@ function nameOfPart(path: string): string {
 	if (path === "title") return "Title";
 	if (path === "content") return "Content";
 	if (/^embeds\/\d+$/.test(path)) return "Embed";
+	if (/\/items\/\d+$/.test(path)) return "Image";
+	if (/\/options\/\d+$/.test(path)) return "Option";
 	const c = get(path) as Component | undefined;
 	return (c && TYPE_NAMES.get(c.type)) ?? `Type ${c?.type}`;
 }
@@ -267,8 +286,8 @@ function freshId(prefix: string): string {
 
 const IMAGE = "https://cdn.discordapp.com/embed/avatars/0.png";
 
-/** Something the palette adds: dragged into a list, or clicked. */
-type Item = { name: string; type: number; make: () => Component };
+/** Something the palette adds: dragged in, or clicked. */
+type Item = { name: string; make: () => Keyed };
 
 const button = (): Component => ({
 	type: C.BUTTON,
@@ -320,47 +339,35 @@ const row = (...components: Component[]): Component => ({
 	components,
 });
 
+/** A new option for the open select, numbered after its options. */
+function option(): Keyed {
+	const sel = open ? (find(doc, open)?.part as Part | undefined) : undefined;
+	const n = (sel?.options?.length ?? 0) + 1;
+	return { label: `Option ${n}`, value: String(n) };
+}
+
 const LAYOUT: Item[] = [
-	{ name: "Text", type: C.TEXT_DISPLAY, make: () => text() },
-	{
-		name: "Section",
-		type: C.SECTION,
-		make: () => ({
-			type: C.SECTION,
-			components: [text("Text beside a button")],
-			accessory: button(),
-		}),
-	},
-	{
-		name: "Container",
-		type: C.CONTAINER,
-		make: () => ({ type: C.CONTAINER, components: [] }),
-	},
+	{ name: "Text", make: () => text() },
+	{ name: "Container", make: () => ({ type: C.CONTAINER, components: [] }) },
 	{
 		name: "Separator",
-		type: C.SEPARATOR,
 		make: () => ({ type: C.SEPARATOR, divider: true, spacing: 1 }),
 	},
 ];
+// a button makes a row of its own (beside a text, a section); an image makes a gallery
+// (beside a text, a section's thumbnail)
 const INTERACTIVE: Item[] = [
-	{ name: "Button", type: C.BUTTON, make: button },
-	{ name: "Select menu", type: C.ROW, make: () => row(stringSelect()) },
+	{ name: "Button", make: button },
+	{ name: "Select menu", make: () => row(stringSelect()) },
 ];
 const MEDIA: Item[] = [
-	{
-		name: "Image gallery",
-		type: C.MEDIA_GALLERY,
-		make: () => ({
-			type: C.MEDIA_GALLERY,
-			items: [{ media: { url: IMAGE } }],
-		}),
-	},
+	{ name: "Image", make: () => ({ media: { url: IMAGE } }) },
 	{
 		name: "File",
-		type: C.FILE,
 		make: () => ({ type: C.FILE, file: { url: "attachment://file.txt" } }),
 	},
 ];
+const OPTIONS: Item[] = [{ name: "Option", make: option }];
 const FIELDS: Item[] = [
 	["Short answer", "Question", C.TEXT_INPUT, 1],
 	["Paragraph", "Question", C.TEXT_INPUT, 2],
@@ -374,7 +381,6 @@ const FIELDS: Item[] = [
 	["File upload", "File", C.FILE_UPLOAD],
 ].map(([name, label, type, style]) => ({
 	name: name as string,
-	type: C.LABEL,
 	make: labelled(
 		label as string,
 		type as number,
@@ -382,101 +388,56 @@ const FIELDS: Item[] = [
 	),
 }));
 
+/** A new part from an item, with keys (`key`: its own). */
+function made(item: Item, key?: string): Keyed {
+	const x = item.make();
+	if (key) x._k = key;
+	assignKeys({ components: [x as Part] });
+	return x;
+}
+
 /** The palette's groups for the document. */
 function palette(): [string, Item[]][] {
-	if (isModal(doc))
-		return [
-			["Fields", FIELDS],
-			["Layout", [LAYOUT[0]!]],
-		];
-	if (!isV2()) return [["Interactive", INTERACTIVE]];
-	return [
-		["Layout", LAYOUT],
-		["Interactive", INTERACTIVE],
-		["Media", MEDIA],
-	];
+	const groups: [string, Item[]][] = isModal(doc)
+		? [
+				["Fields", FIELDS],
+				["Layout", [LAYOUT[0]!]],
+			]
+		: !isV2()
+			? [["Interactive", INTERACTIVE]]
+			: [
+					["Layout", LAYOUT],
+					["Interactive", INTERACTIVE],
+					["Media", MEDIA],
+				];
+	const sel = open ? find(doc, open)?.part : undefined;
+	if (sel && "type" in sel && sel.type === C.STRING_SELECT)
+		groups.push(["Select menu", OPTIONS]);
+	return groups;
 }
 
-function paletteItem(name: string): Item | undefined {
-	return palette()
-		.flatMap(([, items]) => items)
-		.find((i) => i.name === name);
-}
-
-/** What a list holds. */
-function listKind(list: string): string {
-	const ks = keys(list);
-	if (ks.length === 1)
-		return isModal(doc) ? "modal" : isV2() ? "v2" : "legacy";
-	if (ks.at(-1) === "+accessory") return "slot";
-	// a section's button: dragged out, never into
-	if (ks.at(-1) === "+section") return "accessory";
-	const owner = get(ks.slice(0, -1).join("/")) as Component | undefined;
-	switch (owner?.type) {
-		case C.CONTAINER:
-			return "container";
-		case C.SECTION:
-			return "section";
-		case C.ROW:
-			return isModal(doc) ? "modal-row" : "row";
-		default:
-			return "";
-	}
-}
-
-const TOP_LEVEL: readonly number[] = [
-	C.ROW,
-	C.TEXT_DISPLAY,
-	C.SECTION,
-	C.MEDIA_GALLERY,
-	C.FILE,
-	C.SEPARATOR,
-	C.CONTAINER,
-];
-
-/** Whether a part of `type` may go in `list` (`moving`: the part's own path, when it
- * moves within the document; it doesn't count towards the list's limit). */
-function accepts(list: string, type: number, moving?: string): boolean {
-	const items = ((get(list) as Component[] | undefined) ?? []).filter(
-		(_, i) => join(list, i) !== moving,
+/** The palette as the canvas shows it (with the message's own parts, without components v2). */
+function canvasPalette(): [string, PaletteItem[]][] {
+	const groups: [string, PaletteItem[]][] = palette().map(
+		([title, items]) => [
+			title,
+			items.map((i) => ({
+				name: i.name,
+				make: (key: string) => made(i, key),
+			})),
+		],
 	);
-	switch (listKind(list)) {
-		// a button outside a row gets a row of its own (`putPart`)
-		case "v2":
-			return TOP_LEVEL.includes(type) || type === C.BUTTON;
-		case "container":
-			return (
-				(TOP_LEVEL.includes(type) && type !== C.CONTAINER) ||
-				type === C.BUTTON
-			);
-		case "slot":
-			return type === C.BUTTON;
-		case "section":
-			return type === C.TEXT_DISPLAY && items.length < 3;
-		case "row":
-			return (
-				type === C.BUTTON &&
-				items.length < 5 &&
-				items.every((c) => c.type === C.BUTTON)
-			);
-		case "legacy":
-			return type === C.ROW || type === C.BUTTON;
-		case "modal":
-			return type === C.LABEL || type === C.TEXT_DISPLAY;
-		default:
-			return false;
-	}
-}
-
-/** The list a part's own children go in (a container's, a section's texts, a row's). */
-function innerList(path: string): string | undefined {
-	if (path === "content" || path === "title") return undefined;
-	if (path === "") return "components";
-	const c = get(path) as Component | undefined;
-	return c &&
-		(c.type === C.CONTAINER || c.type === C.SECTION || c.type === C.ROW)
-		? join(path, "components")
-		: undefined;
+	if (!isModal(doc) && !isV2())
+		groups.push([
+			"Message",
+			[
+				...(doc.content
+					? []
+					: [{ name: "Content", cmd: "add-content" }]),
+				{ name: "Embed", cmd: "add-embed" },
+			],
+		]);
+	return groups;
 }
 
 // ---------------------------------------------------------------- history
@@ -488,6 +449,8 @@ let lastAt = 0;
 
 /** Records the document after a change: typing in one field within a second is one step. */
 function commit(key = ""): void {
+	// parts from the popover's fields or JSON get keys
+	assignKeys(doc);
 	const state = JSON.stringify(doc);
 	if (state === past[pos]) return;
 	const now = Date.now();
@@ -556,42 +519,90 @@ function byKind(kind: string): string[] {
 		.map((n) => n.name);
 }
 
-/** Draws the preview (and, with `rebuild`, the popover's fields). */
+/** The canvas's key for a path (the content, the title and embeds have their own). */
+function canvasKey(path: string | null): string | null {
+	if (path == null) return null;
+	if (path === "" || path === "content" || path === "title") return path;
+	if (/^embeds\/\d+$/.test(path)) return path.replace("/", "-");
+	return keyAt(doc, path) ?? null;
+}
+
+/** The path of a part the canvas names by key. */
+function pathFor(key: string): string | null {
+	if (key === "" || key === "content" || key === "title") return key;
+	if (/^embeds-\d+$/.test(key)) return key.replace("-", "/");
+	return keyPath(doc, key) ?? null;
+}
+
+let render: ((s: CanvasState) => void) | undefined;
+
+function canvasState(): CanvasState {
+	// a select that went (an undo, a delete) shows no options
+	if (open && !find(doc, open)) open = null;
+	return { doc, sel: canvasKey(selected), open, drops };
+}
+
+/** Draws the canvas (and, with `rebuild`, the popover's fields). */
 function draw(rebuild = false): void {
-	const ctx: RenderContext = { names, me: "me", edit: true };
-	preview.innerHTML = isModal(doc)
-		? `<div class="ed-modal">${renderModal(
-				doc,
-				{
-					users: byKind("user"),
-					roles: byKind("role"),
-					channels: byKind("channel"),
-					names: {},
-				},
-				ctx,
-			)}</div>`
-		: `<div class="messages ed-messages">${renderMessage(viewMessage(doc), ctx)}</div>`;
-	for (const s of preview.querySelectorAll(".spoiler-box"))
-		s.classList.add("revealed");
-	drawPalette();
-	sortables();
+	render ??= mountCanvas(preview, {
+		ctx: { names, me: "me" },
+		entities: {
+			users: byKind("user"),
+			roles: byKind("role"),
+			channels: byKind("channel"),
+			names: {},
+		},
+		message: (d) => viewMessage(d),
+		palette: () => canvasPalette(),
+		click: (key) => clickPart(key),
+		add: (item) => {
+			if (item.cmd) {
+				command(item.cmd);
+				return;
+			}
+			const it = palette()
+				.flatMap(([, items]) => items)
+				.find((i) => i.name === item.name);
+			if (it) add(it);
+		},
+		dropped: (s, key) => {
+			drops = s.drops;
+			if (s.doc === doc) {
+				draw();
+				return;
+			}
+			doc = s.doc;
+			selected = key ? pathFor(key) : selected;
+			changed("", true);
+		},
+	});
+	render(canvasState());
 	drawIssues();
 	drawJson();
 	if (selected == null) {
 		pop.hidden = true;
 		return;
 	}
-	target(selected)?.classList.add("sel");
 	if (rebuild || pop.hidden) drawPopover();
-	place();
+	// after the canvas has drawn
+	requestAnimationFrame(place);
+}
+
+/** A click on the canvas: selects the part; a string select's options show or hide. */
+function clickPart(key: string): void {
+	const part = key ? find(doc, key)?.part : undefined;
+	const isOption = !!part && !("type" in part) && !("media" in part);
+	if (part && "type" in part && part.type === C.STRING_SELECT)
+		open = open === key ? null : key;
+	else if (!isOption) open = null;
+	select(pathFor(key));
 }
 
 /** The element drawn for a part. */
-function target(path: string): HTMLElement | null {
-	if (path === "") return preview.querySelector<HTMLElement>(".msg, .modal");
-	return preview.querySelector<HTMLElement>(
-		`[data-path="${CSS.escape(path)}"]`,
-	);
+function target(path: string): Element | null {
+	const key = canvasKey(path);
+	if (key === "") return preview.querySelector("svg");
+	return key ? preview.querySelector(`[id="${CSS.escape(key)}"]`) : null;
 }
 
 function box(path: string): DOMRect | undefined {
@@ -604,7 +615,9 @@ function place(): void {
 	if (selected == null || pop.hidden) return;
 	const r = box(selected);
 	if (!r) return;
-	const area = preview.getBoundingClientRect();
+	const area =
+		preview.querySelector("svg")?.getBoundingClientRect() ??
+		preview.getBoundingClientRect();
 	const w = pop.offsetWidth;
 	// no room beside the preview: a sheet along the bottom of the window
 	const docked = area.right + 16 + 360 > window.innerWidth - 8;
@@ -614,7 +627,7 @@ function place(): void {
 		pop.style.left = "";
 		pop.style.top = "";
 		if (r.bottom > window.innerHeight - pop.offsetHeight || r.top < 56)
-			target(selected)?.scrollIntoView({
+			(target(selected) as HTMLElement | null)?.scrollIntoView({
 				block: "nearest",
 			});
 		return;
@@ -622,224 +635,6 @@ function place(): void {
 	const h = pop.offsetHeight;
 	pop.style.left = `${Math.min(area.right + 16, window.innerWidth - w - 8)}px`;
 	pop.style.top = `${Math.max(56, Math.min(r.top, window.innerHeight - h - 8))}px`;
-}
-
-// ---------------------------------------------------------------- the palette and dragging
-
-const paletteEl = $("#ed-palette");
-
-function drawPalette(): void {
-	const legacy = !isModal(doc) && !isV2();
-	paletteEl.innerHTML =
-		palette()
-			.map(
-				([title, items]) =>
-					`<h3>${escapeHtml(title)}</h3><div class="pal-list">${items
-						.map(
-							(i) =>
-								`<div class="pal-item" data-item="${escapeHtml(i.name)}" data-type="${i.type}" title="Drag it into the message, or click to add it">${escapeHtml(i.name)}</div>`,
-						)
-						.join("")}</div>`,
-			)
-			.join("") +
-		(legacy
-			? `<h3>Message</h3><div class="pal-buttons">${
-					(doc as MessageDoc).content
-						? ""
-						: '<button data-cmd="add-content">Content</button>'
-				}<button data-cmd="add-embed">Embed</button></div>`
-			: "") +
-		'<p class="pal-hint">Drag into the message, or click to add to the selection (or after it).</p>';
-	for (const list of paletteEl.querySelectorAll<HTMLElement>(".pal-list"))
-		Sortable.create(list, {
-			group: { name: "parts", pull: "clone", put: false },
-			sort: false,
-			animation: 150,
-			forceFallback: true,
-			fallbackClass: "ed-dragging",
-			onStart: startDrag,
-			onEnd: dropped,
-		});
-}
-
-/** A drag starts: the popover hides, and a button shows the slots beside texts. */
-function startDrag(e: Sortable.SortableEvent): void {
-	pop.hidden = true;
-	document.body.classList.toggle(
-		"ed-drag-button",
-		draggedType(e.item) === C.BUTTON,
-	);
-}
-
-/** The type of what is being dragged: a palette item, or a part of the document. */
-function draggedType(el: HTMLElement): number | undefined {
-	if (el.dataset.type) return Number(el.dataset.type);
-	return (get(el.dataset.path ?? "") as Component | undefined)?.type;
-}
-
-/** Every list in the preview takes drops (what it accepts: `accepts`). */
-function sortables(): void {
-	for (const el of preview.querySelectorAll<HTMLElement>("[data-list]"))
-		Sortable.create(el, {
-			group: {
-				name: "parts",
-				put: (to, _from, dragged) => {
-					const type = draggedType(dragged);
-					return (
-						type !== undefined &&
-						accepts(to.el.dataset.list!, type, dragged.dataset.path)
-					);
-				},
-			},
-			draggable: "[data-path]",
-			animation: 150,
-			forceFallback: true,
-			fallbackOnBody: true,
-			fallbackClass: "ed-dragging",
-			ghostClass: "ed-ghost",
-			swapThreshold: 0.65,
-			emptyInsertThreshold: 12,
-			onStart: startDrag,
-			onEnd: dropped,
-		});
-}
-
-/** The path of a part (found by identity: indices shift as parts move). */
-function pathOf(
-	part: unknown,
-	from: unknown = doc,
-	at = "",
-): string | undefined {
-	if (from === part) return at;
-	if (!from || typeof from !== "object") return undefined;
-	for (const [k, v] of Object.entries(from)) {
-		if (
-			k !== "components" &&
-			k !== "accessory" &&
-			k !== "component" &&
-			!/^\d+$/.test(k)
-		)
-			continue;
-		const found = pathOf(part, v, join(at, k));
-		if (found !== undefined) return found;
-	}
-	return undefined;
-}
-
-/** A drop: the document changes to match, and the preview is drawn from it again. */
-function dropped(e: Sortable.SortableEvent): void {
-	// after Sortable has finished with the elements it moved
-	setTimeout(() => drop(e), 0);
-}
-
-/**
- * Puts a part in a list, and returns it (or what holds it): a button outside a row gets a
- * row of its own, and a button in a text's slot makes the text a section.
- */
-function putPart(list: string, index: number, made: Component): Component {
-	if (listKind(list) === "slot") {
-		const textPath = list.slice(0, -"/+accessory".length);
-		const spot = placeOf(textPath)!;
-		const l = listAt(spot.list);
-		const section: Component = {
-			type: C.SECTION,
-			components: [l[spot.index] as Component],
-			accessory: made,
-		};
-		l.splice(spot.index, 1, section);
-		return made;
-	}
-	const l = listAt(list);
-	const wrapped =
-		made.type === C.BUTTON && listKind(list) !== "row" ? row(made) : made;
-	l.splice(index < 0 ? l.length : index, 0, wrapped);
-	return made;
-}
-
-/** Removes the rows a move left empty. */
-function dropEmptyRows(
-	list: Component[] = listAt("components") as Component[],
-): void {
-	for (let i = list.length - 1; i >= 0; i--) {
-		const c = list[i]!;
-		if (c.type === C.ROW && !c.components?.length) list.splice(i, 1);
-		else if (c.type === C.CONTAINER) dropEmptyRows(c.components ?? []);
-	}
-}
-
-function drop(e: Sortable.SortableEvent): void {
-	document.body.classList.remove("ed-drag-button");
-	const toList = e.to.dataset.list;
-	const index = e.newDraggableIndex ?? e.newIndex ?? 0;
-	if (toList === undefined) {
-		// dropped back where it came from
-		draw(true);
-		return;
-	}
-	if (e.item.dataset.item !== undefined) {
-		e.item.remove();
-		const item = paletteItem(e.item.dataset.item);
-		if (!item) return draw(true);
-		const made = putPart(toList, index, item.make());
-		selected = pathOf(made) ?? null;
-		changed("", true);
-		return;
-	}
-	const fromList = e.from.dataset.list;
-	const old = e.oldDraggableIndex ?? e.oldIndex ?? 0;
-	if (fromList === undefined) return draw(true);
-	const source = listAt(fromList);
-	if (fromList === toList && old === index) return draw(true);
-	// a slot's text, found again after the move (its index can shift)
-	const slotText =
-		listKind(toList) === "slot"
-			? get(toList.slice(0, -"/+accessory".length))
-			: undefined;
-	if (fromList.endsWith("/+section")) {
-		dragOutOfSection(fromList.slice(0, -"/+section".length), toList, index);
-		return;
-	}
-	const [moved] = source.splice(old, 1) as Component[];
-	const into = slotText ? `${pathOf(slotText)}/+accessory` : toList;
-	putPart(into, index, moved!);
-	dropEmptyRows();
-	selected = pathOf(moved) ?? null;
-	changed("", true);
-}
-
-/** A section's button dragged out: the section becomes its texts, and the button goes
- * where it was dropped (found again by identity, as the paths shift). */
-function dragOutOfSection(
-	sectionPath: string,
-	toList: string,
-	index: number,
-): void {
-	const sp = placeOf(sectionPath);
-	if (!sp) return draw(true);
-	const l = listAt(sp.list);
-	const section = l[sp.index] as Component;
-	const moved = section.accessory;
-	if (!moved) return draw(true);
-	const slot = listKind(toList) === "slot";
-	const slotText = slot
-		? get(toList.slice(0, -"/+accessory".length))
-		: undefined;
-	const dest = slot ? undefined : listAt(toList);
-	// the button was in none of the target list's items: `index` is before what is there now
-	const anchor = dest?.[index];
-	l.splice(sp.index, 1, ...(section.components ?? []));
-	if (slotText) putPart(`${pathOf(slotText)}/+accessory`, 0, moved);
-	else {
-		const at =
-			anchor === section
-				? sp.index
-				: anchor === undefined
-					? -1
-					: dest!.indexOf(anchor);
-		putPart(pathOf(dest) ?? toList, at, moved);
-	}
-	selected = pathOf(moved) ?? null;
-	changed("", true);
 }
 
 // ---------------------------------------------------------------- fields
@@ -987,7 +782,8 @@ function selectFields(c: Component, pre = "", modal = false): Field[] {
 						kind: "check",
 					} satisfies Field,
 				]),
-		...(c.type === C.STRING_SELECT ? [optionsField(pre)] : []),
+		// a message's options are on the canvas (click the select to show them)
+		...(c.type === C.STRING_SELECT && modal ? [optionsField(pre)] : []),
 	];
 }
 
@@ -1129,6 +925,20 @@ function fieldsFor(path: string): Field[] {
 			flag(FLAG.SUPPRESS_NOTIFICATIONS, "Silent"),
 		];
 	if (/^embeds\/\d+$/.test(path)) return [];
+	if (/\/items\/\d+$/.test(path))
+		return [
+			{ k: "media/url", label: "Image URL", kind: "text" },
+			{ k: "description", label: "Alt text", kind: "text" },
+			{ k: "spoiler", label: "Spoiler", kind: "check" },
+		];
+	if (/\/options\/\d+$/.test(path))
+		return [
+			{ k: "label", label: "Label", kind: "text", max: 100 },
+			{ k: "value", label: "Value", kind: "text", max: 100 },
+			{ k: "description", label: "Description", kind: "text", max: 100 },
+			{ k: "emoji", label: "Emoji", kind: "emoji" },
+			{ k: "default", label: "Selected by default", kind: "check" },
+		];
 	const c = get(path) as Component | undefined;
 	if (!c) return [];
 	switch (c.type) {
@@ -1180,19 +990,7 @@ function fieldsFor(path: string): Field[] {
 				{ k: "spoiler", label: "Spoiler", kind: "check" },
 			];
 		case C.MEDIA_GALLERY:
-			return [
-				{
-					k: "items",
-					label: "Images",
-					kind: "list",
-					cols: [
-						{ k: "media/url", label: "Image URL", kind: "text" },
-						{ k: "description", label: "Alt text", kind: "text" },
-						{ k: "spoiler", label: "Spoiler", kind: "check" },
-					],
-					blank: () => ({ media: { url: IMAGE } }),
-				},
-			];
+			return [];
 		case C.FILE:
 			return [
 				{
@@ -1391,7 +1189,7 @@ ${
 		? `<div class="ep-actions"><span class="ep-tip">Drag it to move it</span>${spot ? '<button data-op="dup" title="Duplicate (Ctrl+D)">Duplicate</button>' : ""}<button data-op="delete" class="danger" title="Delete (Del)">Delete</button></div>`
 		: ""
 }
-<details class="ep-json"${/^embeds\//.test(path) ? " open" : ""}><summary>JSON</summary><textarea data-json spellcheck="false" rows="8">${escapeHtml(JSON.stringify(path === "title" || path === "content" ? get(path) : node, null, 2) ?? "")}</textarea><div class="ep-json-error"></div></details>`;
+<details class="ep-json"${/^embeds\//.test(path) ? " open" : ""}><summary>JSON</summary><textarea data-json spellcheck="false" rows="8">${escapeHtml(JSON.stringify(stripKeys(path === "title" || path === "content" ? get(path) : node), null, 2) ?? "")}</textarea><div class="ep-json-error"></div></details>`;
 	pop.hidden = false;
 	place();
 }
@@ -1516,29 +1314,44 @@ function listAt(list: string): unknown[] {
 	return l as unknown[];
 }
 
-/** A click on the palette: inside the selection when it takes it (a container, a
- * section, a row), else after it, else at the end (a button outside a row gets a row of its own). */
+/**
+ * A click on the palette: the part goes where a drag could take it, preferring the end of
+ * the selection (a container, a row, a gallery), then just after the selection, then the
+ * end of the message or modal.
+ */
 function add(item: Item): void {
-	const sel = selected ?? "";
-	const spot = placeOf(sel);
-	const inner = innerList(sel);
-	let list: string;
-	let index: number;
-	if (inner && sel !== "" && accepts(inner, item.type)) {
-		list = inner;
-		index = -1;
-	} else if (spot && accepts(spot.list, item.type)) {
-		list = spot.list;
-		index = spot.index + 1;
-	} else if (accepts("components", item.type)) {
-		list = "components";
-		index = -1;
-	} else {
+	const x = made(item);
+	const spots = dropSpots(doc, x, open);
+	if (!spots.length) {
 		toast(`A ${item.name.toLowerCase()} can't go here.`, true);
 		return;
 	}
-	const made = putPart(list, index, item.make());
-	selected = pathOf(made) ?? null;
+	const old = allKeys(doc);
+	const sel = selected ? keyAt(doc, selected) : undefined;
+	const score = (d: Doc): number => {
+		const at = find(d, x._k!)!;
+		// what was made to hold it (a row, a gallery, a section) is what was added
+		const block =
+			at.owner && !old.has(at.owner._k!) ? find(d, at.owner._k!)! : at;
+		const o = (block.owner ?? d) as Record<string, unknown>;
+		// eslint-disable-next-line local/no-proto-key-lookup -- field is one of our list names
+		const len = (o[block.field] as unknown[] | undefined)?.length ?? 0;
+		if (sel && block.owner?._k === sel && block.index === len - 1) return 3;
+		const sp = sel ? find(d, sel) : undefined;
+		if (
+			sp &&
+			sp.owner?._k === block.owner?._k &&
+			sp.field === block.field &&
+			block.index === sp.index + 1
+		)
+			return 2;
+		if (!block.owner && block.index === len - 1) return 1;
+		return 0;
+	};
+	let best = spots[0]!;
+	for (const d of spots) if (score(d) > score(best)) best = d;
+	doc = best;
+	selected = keyPath(doc, x._k!) ?? null;
 	changed("", true);
 	pop.querySelector<HTMLElement>(
 		".ep-fields textarea, .ep-fields input[type=text]",
@@ -1560,36 +1373,41 @@ function duplicate(): void {
 	const p = selected == null ? undefined : placeOf(selected);
 	if (!p) return;
 	const l = listAt(p.list);
-	const clone = JSON.parse(JSON.stringify(l[p.index])) as unknown;
+	const clone = stripKeys(l[p.index]) as Keyed;
 	// a copy's custom_ids would clash
-	for (const c of allComponents([clone as Component]))
-		if (c.custom_id)
-			c.custom_id = freshId(c.custom_id.replace(/_\d+$/, ""));
+	if ("type" in clone)
+		for (const c of allComponents([clone]))
+			if (c.custom_id)
+				c.custom_id = freshId(c.custom_id.replace(/_\d+$/, ""));
 	l.splice(p.index + 1, 0, clone);
 	selected = join(p.list, p.index + 1);
 	changed("", true);
 }
 
+/** Deletes the selection: what held it stays valid (editor-model.ts, `remove`). */
 function remove(): void {
 	if (selected == null) return;
-	const p = placeOf(selected);
-	if (p) {
-		const l = listAt(p.list);
-		l.splice(p.index, 1);
-		if (!l.length && p.list === "embeds") delete (doc as MessageDoc).embeds;
-		// a row's last button: the row goes too
-		if (!l.length && listKind(p.list) === "row") {
-			const rowPath = p.list.slice(0, -"/components".length);
-			selected = rowPath;
-			return remove();
-		}
-		selected = l.length
-			? join(p.list, Math.min(p.index, l.length - 1))
-			: parentOf(selected);
-	} else if (selected === "content") {
+	const path = selected;
+	if (path === "content") {
 		delete (doc as MessageDoc).content;
 		selected = null;
-	} else return;
+	} else if (/^embeds\/\d+$/.test(path)) {
+		const l = listAt("embeds");
+		l.splice(Number(path.split("/")[1]), 1);
+		if (!l.length) delete (doc as MessageDoc).embeds;
+		selected = null;
+	} else {
+		const key = keyAt(doc, path);
+		if (!key || !removePart(doc, key)) return;
+		// what slid into its place, else what held it
+		const parent = parentOf(path);
+		selected =
+			get(path) !== undefined
+				? path
+				: parent != null && get(nodePath(parent)) !== undefined
+					? parent
+					: null;
+	}
 	changed("", true);
 }
 
@@ -1671,7 +1489,7 @@ function drawIssues(): void {
 // ---------------------------------------------------------------- JSON in and out
 
 function json(): string {
-	return JSON.stringify(doc, null, 2);
+	return JSON.stringify(stripKeys(doc), null, 2);
 }
 
 function drawJson(): void {
@@ -1743,25 +1561,8 @@ function typing(el: EventTarget | null): boolean {
 	);
 }
 
-preview.addEventListener(
-	"click",
-	(ev) => {
-		ev.preventDefault();
-		ev.stopPropagation();
-		const ep = (ev.target as HTMLElement).closest<HTMLElement>(
-			"[data-path]",
-		);
-		select(ep?.dataset.path ?? "");
-	},
-	true,
-);
-preview.addEventListener("submit", (ev) => ev.preventDefault(), true);
-preview.addEventListener("mouseover", (ev) => {
-	for (const h of preview.querySelectorAll(".hov")) h.classList.remove("hov");
-	(ev.target as HTMLElement).closest("[data-path]")?.classList.add("hov");
-});
-preview.addEventListener("mouseleave", () => {
-	for (const h of preview.querySelectorAll(".hov")) h.classList.remove("hov");
+preview.addEventListener("click", () => {
+	clickPart("");
 });
 
 pop.addEventListener("input", (ev) => {
@@ -1872,15 +1673,6 @@ $("#ed-bar").addEventListener("click", (ev) => {
 	if (!b) return;
 	command(b.dataset.cmd!);
 });
-paletteEl.addEventListener("click", (ev) => {
-	const t = ev.target as HTMLElement;
-	const cmd = t.closest<HTMLElement>("[data-cmd]");
-	if (cmd) return command(cmd.dataset.cmd!);
-	const it = t.closest<HTMLElement>("[data-item]");
-	const item = it && paletteItem(it.dataset.item!);
-	if (item) add(item);
-});
-
 function command(cmd: string): void {
 	switch (cmd) {
 		case "new-message":

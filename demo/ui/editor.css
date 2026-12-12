@@ -80,144 +80,179 @@ body.editor {
 body.with-json #ed-stage {
 	margin-right: 420px;
 }
-#ed-preview,
-.ed-hint {
-	width: min(640px, 100%);
-}
-.ed-messages {
+#ed-preview svg {
+	display: block;
 	overflow: visible;
-	padding: 0;
-}
-.ed-messages .msg {
-	margin-top: 0;
-	cursor: default;
-}
-.ed-messages .msg:hover {
-	background: none;
-}
-.ed-messages .msg-tools {
-	display: none !important;
-}
-.ed-modal .modal {
-	margin-left: 72px;
-	width: min(480px, calc(100% - 72px));
-}
-.ed-modal input,
-.ed-modal textarea,
-.ed-modal select,
-#ed-preview a {
-	pointer-events: none;
 }
 .ed-hint {
 	color: var(--faint);
 	font-size: 12px;
-	padding-left: 72px;
-	margin-top: 24px;
+	max-width: 640px;
+	padding-left: 254px;
+	margin-top: 8px;
 }
-
-/* the parts */
-#ed-preview [data-path] {
-	cursor: grab;
-}
-#ed-preview [data-path].hov {
-	outline: 1px dashed rgba(88, 101, 242, 0.7);
-	outline-offset: 2px;
-}
-#ed-preview [data-path].sel,
-.msg.sel,
-.modal.sel {
-	outline: 2px solid var(--blurple);
-	outline-offset: 2px;
-}
-/* an empty list: somewhere to drop */
-#ed-preview [data-list]:empty {
-	min-height: 36px;
-	border: 1px dashed var(--border-strong);
-	border-radius: 6px;
-}
-#ed-preview .row[data-list]:empty {
-	min-width: 120px;
-}
-/* where a drag would land, and what is being dragged */
-.ed-ghost {
-	opacity: 0.35;
-	outline: 2px dashed var(--blurple) !important;
-	outline-offset: 2px;
-}
-#ed-preview .pal-item.ed-ghost {
-	display: block;
-	height: 6px;
-	padding: 0;
-	overflow: hidden;
-	color: transparent;
-	background: var(--blurple);
-	opacity: 1;
-	border-radius: 3px;
-}
-.ed-dragging {
-	opacity: 0.9 !important;
-	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
-	cursor: grabbing;
-}
-
-/* the palette */
 #ed-body {
 	flex: 1;
 	display: flex;
 	min-height: 0;
 }
-#ed-palette {
-	width: 200px;
-	flex: none;
-	overflow-y: auto;
-	padding: 12px;
-	border-right: 1px solid var(--border);
-	background: var(--bg-2);
+
+/* the canvas (editor-canvas.tsx): each part's HTML in its own box, with room for the
+   selection's outline */
+.ed-leaf {
+	padding: 3px;
+	box-sizing: content-box;
+	line-height: 22px;
+	user-select: none;
 }
-#ed-palette h3 {
-	margin: 12px 0 6px;
+.ed-leaf.in-container {
+	font-size: 14px;
+	line-height: 19.25px;
+}
+.ed-leaf.palette {
+	line-height: normal;
+}
+/* the parts are pictures here: a click selects, a drag moves */
+.ed-leaf * {
+	pointer-events: none;
+}
+.ed-leaf.clickable {
+	cursor: grab;
+}
+.ed-leaf.clickable:hover > * {
+	outline: 1px dashed rgba(88, 101, 242, 0.7);
+	outline-offset: 2px;
+}
+.ed-leaf.sel > * {
+	outline: 2px solid var(--blurple) !important;
+	outline-offset: 1px;
+}
+.ed-sel-outline {
+	stroke: var(--blurple);
+	stroke-width: 2;
+}
+/* measuring a part's size (offscreen) */
+.ed-measure {
+	position: absolute;
+	left: -10000px;
+	top: 0;
+	visibility: hidden;
+}
+.ed-leaf.in-container .text-display,
+.ed-leaf .text-display {
+	width: 100%;
+}
+.ed-leaf .gallery-item,
+.ed-leaf .gallery-img,
+.ed-leaf .ed-container,
+.ed-leaf .ed-menu,
+.ed-leaf .modal {
+	width: 100%;
+	height: 100%;
+}
+.ed-leaf .ed-container {
+	display: block;
+	padding: 0;
+}
+.ed-leaf .ed-modal-frame {
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-end;
+}
+.ed-separator {
+	width: 100%;
+	height: 1px;
+	margin-top: 0;
+}
+.ed-separator.divider {
+	border-bottom: 1px solid var(--border-strong);
+}
+.ed-empty {
+	display: grid;
+	place-items: center;
+	height: 36px;
+	border: 1px dashed var(--border-strong);
+	border-radius: 6px;
+	color: var(--faint);
+	font-size: 12px;
+}
+.ed-grip {
+	width: 20px;
+	height: 24px;
+	display: grid;
+	place-items: center;
+	border-radius: 4px;
+	color: var(--faint);
+	cursor: grab;
+	font-size: 12px;
+	letter-spacing: -2px;
+	user-select: none;
+}
+.ed-grip:hover,
+.ed-grip.sel {
+	background: var(--grey);
+	color: var(--header);
+}
+.ed-grip.sel {
+	outline: 2px solid var(--blurple);
+}
+/* a select's options, shown under it */
+.ed-menu {
+	background: var(--bg-3);
+	border: 1px solid var(--border-strong);
+	border-radius: 8px;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+.ed-option {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	padding: 8px 10px;
+	border-radius: 4px;
+	background: var(--bg-3);
+	line-height: 18px;
+}
+.ed-leaf.clickable:hover > .ed-option {
+	background: var(--bg-hover);
+}
+.ed-option-label {
+	color: var(--header);
+	font-weight: 500;
+}
+.ed-option-desc {
+	color: var(--muted);
+	font-size: 12px;
+}
+.ed-option-empty {
+	padding: 8px 10px;
+	color: var(--faint);
+	font-size: 12px;
+}
+
+/* the palette, on the canvas's left */
+.pal-title {
+	margin: 0;
 	font-size: 12px;
 	font-weight: 600;
 	text-transform: uppercase;
 	letter-spacing: 0.02em;
 	color: var(--muted);
 }
-#ed-palette h3:first-child {
-	margin-top: 0;
-}
-.pal-list {
-	display: flex;
-	flex-direction: column;
-	gap: 4px;
-}
 .pal-item {
 	padding: 6px 10px;
 	border-radius: 6px;
 	background: var(--grey);
 	border: 1px solid var(--grey-border);
-	cursor: grab;
 	font-size: 14px;
-	user-select: none;
+	line-height: 18px;
 }
-.pal-item:hover {
+.pal-item.pal-cmd {
+	background: none;
+	border-style: dashed;
+}
+.ed-leaf.clickable:hover > .pal-item {
 	background: var(--grey-hover);
-}
-.pal-buttons {
-	display: flex;
-	gap: 4px;
-}
-#ed-palette button {
-	background: var(--grey);
-	border: 1px solid var(--grey-border);
-	border-radius: 6px;
-	padding: 4px 10px;
-	cursor: pointer;
-	font-size: 14px;
-}
-.pal-hint {
-	margin-top: 16px;
-	font-size: 12px;
-	color: var(--faint);
+	outline: none;
 }
 .ep-tip {
 	font-size: 12px;
