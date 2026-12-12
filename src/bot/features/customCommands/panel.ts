@@ -1,0 +1,224 @@
+// UX PROPOSAL (branch only, for the owner's review in the demo): `/command` opens a private
+// panel of the server's saved replies (text custom commands), each with its text and an
+// Edit button: a form with its name and its text, several lines long. Today a reply can't
+// be edited (remove it, then add it again) and the slash form's text is one line.
+// Quote lists and panel commands are listed too; their own commands still manage them.
+
+import {
+	button,
+	command,
+	container,
+	element,
+	labelled,
+	layout,
+	modal,
+	raw,
+	reply,
+	row,
+	section,
+	textBlock,
+	textInput,
+	type Command,
+	type Ctx,
+} from "../../framework";
+import { saveReply, whyNot } from "./replies";
+import { customCommands } from "./storage";
+
+type Entry =
+	| { name: string; kind: "reply"; text: string }
+	| { name: string; kind: "list" | "panel" };
+
+type State = { prefix: string; entries: Entry[] };
+
+type Msg = { t: "add" } | { t: "edit"; i: number };
+
+/** A message holds at most 40 components: the replies past these are listed by name. */
+const SHOWN = 15;
+
+async function load(ctx: Ctx): Promise<State> {
+	const guild = ctx.guild!;
+	const all = await customCommands(guild.id);
+	const entries = Object.entries(all)
+		.map(([name, c]): Entry => {
+			switch (c.type) {
+				case "command":
+					return { name, kind: "reply", text: c.text };
+				case "list":
+					return { name, kind: "list" };
+				case "sendpanel":
+					return { name, kind: "panel" };
+			}
+		})
+		.sort((a, b) => a.name.localeCompare(b.name));
+	return { prefix: await guild.settings.getPrefix(), entries };
+}
+
+const code = (s: string) => "`" + s.replace(/`/g, "ˋ") + "`";
+
+/** The start of a reply, as a quote. */
+function preview(text: string): string {
+	const lines = text.split("\n").slice(0, 4);
+	const joined = lines.join("\n");
+	const short = joined.length > 300 ? joined.slice(0, 299) + "…" : joined;
+	const more = text.length > short.length ? "\n> …" : "";
+	return (
+		short
+			.split("\n")
+			.map((l) => "> " + l)
+			.join("\n") + more
+	);
+}
+
+function render(state: State) {
+	const replies = state.entries.flatMap((e, i) =>
+		e.kind === "reply" ? [{ e, i }] : [],
+	);
+	const others = state.entries.filter((e) => e.kind !== "reply");
+	const shown = replies.slice(0, SHOWN);
+	const hidden = replies.slice(SHOWN);
+	return layout<Msg>([
+		textBlock(
+			raw(
+				`## 💬 Saved replies\n-# Anyone can type one after the prefix, like ${code(state.prefix + (replies[0]?.e.name ?? "rules"))}. To answer someone, open the menu on their message: Apps → interpunct → Answer with a saved reply.`,
+			),
+		),
+		container<Msg>({}, [
+			...(shown.length
+				? shown.map(({ e, i }) =>
+						section<Msg>(
+							[
+								raw(
+									`**${code(state.prefix + e.name)}**\n${preview(e.kind === "reply" ? e.text : "")}`,
+								),
+							],
+							button({ label: "Edit", on: { t: "edit", i } }),
+						),
+					)
+				: [
+						textBlock(
+							raw(
+								"-# None yet. Add one here, or save a good answer from its message: Apps → interpunct → Save as a saved reply.",
+							),
+						),
+					]),
+			...(hidden.length
+				? [
+						textBlock(
+							raw(
+								`-# And ${hidden.map(({ e }) => code(state.prefix + e.name)).join(", ")}.`,
+							),
+						),
+					]
+				: []),
+			...(others.length
+				? [
+						textBlock(
+							raw(
+								`-# Quote lists and panels: ${others.map((e) => code(state.prefix + e.name)).join(", ")}. Change them with \`lists edit\` and the panel editor.`,
+							),
+						),
+					]
+				: []),
+		]),
+		row<Msg>(
+			button({
+				label: "Add a reply",
+				emoji: "➕",
+				style: "primary",
+				on: { t: "add" },
+			}),
+		),
+	]);
+}
+
+function form(title: string, msg: Msg, name = "", text = "") {
+	const editing = msg.t === "edit";
+	return modal<Msg>({
+		title,
+		keepDraft: false,
+		items: [
+			labelled({
+				label: "Name",
+				description: "Typed after the prefix. Not case sensitive.",
+				key: "name",
+				input: textInput({
+					maxLength: 32,
+					placeholder: "rules",
+					...(name ? { value: name } : {}),
+				}),
+			}),
+			labelled({
+				label: "Reply",
+				description: editing
+					? "Empty: the reply is deleted."
+					: "Mentions in it don't ping.",
+				key: "text",
+				input: textInput({
+					style: "paragraph",
+					required: !editing,
+					maxLength: 2000,
+					...(text ? { value: text } : {}),
+				}),
+			}),
+		],
+		on: msg,
+	});
+}
+
+const warn = (text: string) =>
+	reply(raw(text), { visibility: "private", tone: "warning" });
+
+export const repliesPanel = element<State, Msg>({
+	kind: "CUSTOMCMDS",
+	requires: { guild: true, runner: ["manage_bot"] },
+	encode: (msg) => (msg.t === "add" ? ["a"] : ["e", String(msg.i)]),
+	decode([tag, i]) {
+		if (tag === "a") return { t: "add" };
+		const n = Number(i);
+		return tag === "e" && Number.isInteger(n) && n >= 0
+			? { t: "edit", i: n }
+			: undefined;
+	},
+	render,
+	async update(state, msg, ctx) {
+		const guildId = ctx.guild!.id;
+		const entry = msg.t === "edit" ? state.entries[msg.i] : undefined;
+		if (msg.t === "edit" && entry?.kind !== "reply")
+			return { state: await load(ctx) };
+		if (!ctx.input?.fields.has("name"))
+			return {
+				modal:
+					entry?.kind === "reply"
+						? form("Edit the reply", msg, entry.name, entry.text)
+						: form("Add a reply", msg),
+			};
+		const name = ctx.input.text("name");
+		const outcome = await saveReply(ctx, guildId, {
+			...(entry ? { was: entry.name } : {}),
+			name,
+			text: ctx.input.text("text"),
+		});
+		const why = whyNot(outcome, name);
+		const next = { state: await load(ctx) };
+		return why ? { ...next, response: warn(why) } : next;
+	},
+});
+
+export const panelCommand: Command = command({
+	name: "command",
+	docs: {
+		path: "/help/customcommands/panel",
+		usage: "command",
+		description:
+			"The server's saved replies: add one, or edit one's name and text.",
+		examples: [],
+		noExamples: "The panel is interactive.",
+	},
+	args: {},
+	requires: { guild: true, runner: ["manage_bot"] },
+	async run(ctx) {
+		return repliesPanel.create(ctx, await load(ctx), {
+			visibility: "private",
+		});
+	},
+});

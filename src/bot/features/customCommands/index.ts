@@ -2,20 +2,20 @@
 // panel the panel editor saved), /command and the commands that manage them, and their
 // help pages.
 
-import { slashGroup, type Feature } from "../../framework";
+import { type Feature } from "../../framework";
+import { answerAction, answerRoute, saveAction, saveRoute } from "./actions";
 import { commands } from "./commands";
 import { pages } from "./pages";
+import { panelCommand, repliesPanel } from "./panel";
 import { runCustomCommand } from "./run";
 
 export const customCommands: Feature = {
 	name: "customCommands",
-	commands,
-	slashGroups: [
-		slashGroup(
-			"command",
-			"Add, remove and list the server's custom commands.",
-		),
-	],
+	// UX proposal: /command is the panel; the other commands are text only
+	commands: [panelCommand, ...commands],
+	routes: [saveRoute, answerRoute],
+	elements: [repliesPanel],
+	messageActions: [saveAction, answerAction],
 	textFallback: runCustomCommand,
 	docsPages: pages,
 };

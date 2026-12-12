@@ -1,0 +1,162 @@
+// Saved replies (text custom commands) in Discord's own UI: the /command panel (add, edit,
+// rename, delete), and the message menu's Save as a saved reply and Answer with a saved
+// reply. The text forms are in custom-commands.test.ts.
+
+import { describe, expect, it } from "vitest";
+import { dbJson, useBot } from "../harness/bot";
+import { parseFlow, type Step } from "../../demo/flow/flow";
+import { runFlow } from "../../demo/flow/runner";
+
+const world = {
+	roles: [{ name: "Mod", permissions: ["ManageGuild"] }],
+	channels: [{ name: "help" }],
+	users: [
+		{ name: "owner", owner: true },
+		{ name: "mod", roles: ["Mod"] },
+		{ name: "member" },
+	],
+	messages: [
+		{ in: "help", from: "mod", content: "Line one\nLine two" },
+		{ in: "help", from: "member", content: "how do I apply?" },
+	],
+};
+
+describe("saved replies: /command and the message menu", () => {
+	const t = useBot();
+
+	/** Plays the steps; every one must succeed. */
+	async function play(steps: Step[]) {
+		const flow = parseFlow({ name: "test", world, steps }, "test");
+		const run = await runFlow(t.discord, flow);
+		expect(
+			run.failed && `${run.failed.text}: ${run.failed.error}`,
+		).toBeUndefined();
+		return run.session;
+	}
+
+	async function stored(guildId: string): Promise<unknown> {
+		const rows = await t.bot.query<{ v: unknown }>(
+			`select "searchablePastebins" as v from guilds where id = ?`,
+			[guildId],
+		);
+		return rows[0]?.v == null ? undefined : dbJson(rows[0].v);
+	}
+
+	it("registers /command with no options: it's the panel", async () => {
+		await t.bot.waitForOutput(/Slash commands up to date!/);
+		const posted = t.discord.calls.find(
+			(c) =>
+				c.route === "POST /applications/:app/commands" &&
+				c.body.name === "command",
+		);
+		expect(posted?.body.options ?? []).toEqual([]);
+	});
+
+	it("the panel adds a reply, edits its text and name, and an empty text deletes it", async () => {
+		const s = await play([
+			{ as: "mod", in: "help", slash: "command" },
+			{ expect: { last: { contains: "None yet" } } },
+			{ click: "Add a reply" },
+			{ submit: { Name: "Apply", Reply: "Fill in\nthe form" } },
+			{ expect: { last: { contains: ["`ip!apply`", "> the form"] } } },
+		]);
+		expect(await stored(s.guild.id)).toEqual({
+			apply: { type: "command", text: "Fill in\nthe form" },
+		});
+		await s.run({ click: "Edit" });
+		await s.run({ submit: { Name: "join", Reply: "New text" } });
+		expect(await stored(s.guild.id)).toEqual({
+			join: { type: "command", text: "New text" },
+		});
+		await s.run({ click: "Edit" });
+		await s.run({ submit: { Reply: "" } });
+		expect(await stored(s.guild.id)).toEqual({});
+	}, 60_000);
+
+	it("the panel refuses a built-in name or one that's taken, and keeps the reply", async () => {
+		const s = await play([
+			{ as: "mod", in: "help", slash: "command" },
+			{ click: "Add a reply" },
+			{ submit: { Name: "rules", Reply: "Be nice" } },
+			{ click: "Add a reply" },
+			{ submit: { Name: "RULES", Reply: "Other" } },
+			{
+				expect: {
+					last: { contains: "already a command named `rules`" },
+				},
+			},
+			{ click: "Add a reply" },
+			{ submit: { Name: "help", Reply: "x" } },
+			{ expect: { last: { contains: "one of my own commands" } } },
+		]);
+		expect(await stored(s.guild.id)).toEqual({
+			rules: { type: "command", text: "Be nice" },
+		});
+	}, 60_000);
+
+	it("/command needs Manage Server", async () => {
+		await play([
+			{ as: "member", in: "help", slash: "command" },
+			{ expect: { last: { contains: "Manage Server" } } },
+		]);
+	}, 60_000);
+
+	it("Save as a saved reply: the message's text, line breaks and all; only for managers", async () => {
+		const s = await play([
+			{
+				as: "member",
+				in: "help",
+				menu: "interpunct",
+				on: { contains: "Line one" },
+			},
+			{ expect: { last: { buttons: ["View source"] } } },
+			{ as: "mod", menu: "interpunct", on: { contains: "Line one" } },
+			{ click: "Save as a saved reply" },
+			{ submit: { Name: "lines" } },
+			{ expect: { last: { contains: "Saved `ip!lines`" } } },
+		]);
+		expect(await stored(s.guild.id)).toEqual({
+			lines: { type: "command", text: "Line one\nLine two" },
+		});
+	}, 60_000);
+
+	it("Answer with a saved reply: a reply to the question that notifies who asked, and nothing else", async () => {
+		const s = await play([
+			{ as: "mod", in: "help", slash: "command" },
+			{ click: "Add a reply" },
+			{
+				submit: {
+					Name: "apply",
+					Reply: "Fill in the form, <@&1> @everyone",
+				},
+			},
+			{
+				as: "member",
+				menu: "interpunct",
+				on: { contains: "how do I apply" },
+			},
+			{ click: "Answer with a saved reply" },
+			{ submit: { Reply: ["ip!apply"] } },
+			{ expect: { last: { contains: "Answered." } } },
+		]);
+		const posted = t.discord.calls.filter(
+			(c) =>
+				c.route === "POST /channels/:channel_id/messages" &&
+				t.discord.channels.get(c.params.channel_id)?.guild_id ===
+					s.guild.id &&
+				String(c.body.content ?? "").startsWith("Fill in the form"),
+		);
+		expect(posted).toHaveLength(1);
+		const body = posted[0]!.body;
+		expect(body.message_reference?.message_id).toBeDefined();
+		expect(body.allowed_mentions).toMatchObject({
+			parse: [],
+			roles: [],
+			users: [],
+			replied_user: true,
+		});
+		expect(s.transcript("help")).toMatch(
+			/Answered by @member with `ip!apply`/,
+		);
+	}, 60_000);
+});

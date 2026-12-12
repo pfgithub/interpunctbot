@@ -49,8 +49,10 @@ export function tagged(ctx: Ctx) {
 	};
 }
 
+// UX proposal: /command is the panel (panel.ts); these stay as text commands
 const add = command({
 	name: "command add",
+	slash: false,
 	docs: {
 		path: "/help/customcommands/add",
 		usage: "command add {Required|name} {Required|text}",
@@ -106,6 +108,7 @@ const add = command({
 
 const remove = command({
 	name: "command remove",
+	slash: false,
 	text: { aliases: ["lists remove", "list remove"] },
 	docs: {
 		path: "/help/customcommands/quotes/remove",
@@ -153,7 +156,7 @@ const remove = command({
 const listCommands = command({
 	name: "lists list",
 	text: { aliases: ["list lists", "command list"] },
-	slash: { name: "command list" },
+	slash: false,
 	docs: {
 		path: "/help/customcommands/quotes/list",
 		usage: "lists list",
