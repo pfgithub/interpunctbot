@@ -1,13 +1,31 @@
 {
 	"name": "Story: greet new members (welcome panel proposal)",
-	"description": "An admin wants new members greeted in #welcome with a few lines about the rules, and a goodbye in #general when someone leaves. Before: the set commands, after looking up how they take the channel and the message. After (the proposal): ip!messages opens a small panel; each message is edited in a form. Both meet when someone joins and leaves.",
+	"description": "An admin wants new members greeted in #welcome with a few lines about the rules, and a goodbye in #general when someone leaves. Before: /help to find out how, then the /msgs set commands, the message as one option. After (the proposal): /msgs setup opens a small panel; each message is edited in a form. Both meet when someone joins and leaves.",
 	"world": {
 		"guild": "Demo server",
-		"roles": [{ "name": "Admin", "permissions": ["Administrator"] }],
-		"channels": [{ "name": "general" }, { "name": "welcome" }],
+		"roles": [
+			{
+				"name": "Admin",
+				"permissions": ["Administrator"]
+			}
+		],
+		"channels": [
+			{
+				"name": "general"
+			},
+			{
+				"name": "welcome"
+			}
+		],
 		"users": [
-			{ "name": "owner", "owner": true },
-			{ "name": "admin", "roles": ["Admin"] }
+			{
+				"name": "owner",
+				"owner": true
+			},
+			{
+				"name": "admin",
+				"roles": ["Admin"]
+			}
 		]
 	},
 	"steps": [
@@ -17,35 +35,40 @@
 				{
 					"as": "admin",
 					"in": "general",
-					"send": "ip!messages",
-					"note": "A list of four commands."
+					"slash": "help",
+					"options": {
+						"command": "messages"
+					},
+					"note": "/msgs has user_join and user_leave groups; /help explains them."
 				}
 			],
 			"after": [
 				{
 					"as": "admin",
 					"in": "general",
-					"send": "ip!messages",
+					"slash": "msgs setup",
 					"note": "A panel: both messages, off."
 				}
 			]
 		},
 		{
-			"note": "Writing the welcome message: several lines, posted in #welcome.",
+			"note": "Writing the welcome message: a few lines, posted in #welcome.",
 			"before": [
 				{
-					"send": "ip!help messages set welcome",
-					"note": "Which comes first, the channel or the message? And can it have several lines? (Only the text command can.)"
-				},
-				{
-					"send": "ip!messages set welcome {#welcome} Welcome {Mention}! 👋\n- Read the rules first\n- Then say hi in here",
-					"note": "The whole message in one command, after the channel."
+					"slash": "msgs user_join set",
+					"options": {
+						"channel": "welcome",
+						"message": "Welcome {Mention}! 👋 Read the rules first, then say hi in here."
+					},
+					"note": "A slash option is one line, so the list goes on one line."
 				}
 			],
 			"after": [
 				{
 					"click": "Edit",
-					"on": { "contains": "Welcome and goodbye messages" },
+					"on": {
+						"contains": "Welcome and goodbye messages"
+					},
 					"note": "The welcome message's Edit: a form with a channel picker and the text."
 				},
 				{
@@ -63,7 +86,9 @@
 			"after": [
 				{
 					"click": "Preview welcome",
-					"on": { "contains": "Welcome and goodbye messages" },
+					"on": {
+						"contains": "Welcome and goodbye messages"
+					},
 					"note": "The whole message, with you as the new member. (Before, setting it showed a preview, with the bot as the member.)"
 				}
 			]
@@ -72,13 +97,19 @@
 			"note": "Writing the goodbye message, posted in #general.",
 			"before": [
 				{
-					"send": "ip!messages set goodbye {#general} Goodbye **{Name}**, thanks for stopping by."
+					"slash": "msgs user_leave set",
+					"options": {
+						"channel": "general",
+						"message": "Goodbye **{Name}**, thanks for stopping by."
+					}
 				}
 			],
 			"after": [
 				{
 					"click": 2,
-					"on": { "contains": "Welcome and goodbye messages" },
+					"on": {
+						"contains": "Welcome and goodbye messages"
+					},
 					"note": "The goodbye message's Edit."
 				},
 				{
@@ -91,16 +122,26 @@
 		},
 		{
 			"join": "newbie",
-			"note": "Someone joins: both sides greet them the same way."
+			"note": "Someone joins: both sides greet them."
 		},
 		{
 			"in": "welcome",
-			"expect": { "last": { "contains": "Read the rules first" } }
+			"expect": {
+				"last": {
+					"contains": "Read the rules first"
+				}
+			}
 		},
-		{ "leave": "newbie" },
+		{
+			"leave": "newbie"
+		},
 		{
 			"in": "general",
-			"expect": { "last": { "contains": "thanks for stopping by" } }
+			"expect": {
+				"last": {
+					"contains": "thanks for stopping by"
+				}
+			}
 		},
 		{
 			"note": "A month later: what does the welcome message say now?",
@@ -112,7 +153,7 @@
 			"after": [
 				{
 					"in": "general",
-					"send": "ip!messages",
+					"slash": "msgs setup",
 					"note": "The panel shows both, with the start of each; Preview shows the rest."
 				}
 			]

@@ -2,10 +2,9 @@
 
 exports[`demo flows > proposal-messages.json (after) 1`] = `
 "#general
-admin:
-  ip!messages
-inter·punct (edited):
-  **Welcome and goodbye messages**, posted when someone joins or leaves the server:
+inter·punct (only admin, edited, admin used /msgs):
+  **Welcome and goodbye messages**
+  -# Posted when someone joins or leaves the server.
   👋 **Welcome** · #welcome
   -# Welcome {Mention}! 👋 …
   🚪 **Goodbye** · #general
@@ -14,16 +13,15 @@ inter·punct (edited):
   [Edit]
   [Preview welcome] [Preview goodbye]
 inter·punct (only admin, admin used a component):
-  -# Welcome message preview: posted in #welcome when someone joins, here with you as the new member.
+  -# Preview: posted in #welcome when someone joins, here with you as the new member
   Welcome @admin! 👋
   - Read the rules first
   - Then say hi in here
 inter·punct:
   Goodbye **newbie**, thanks for stopping by.
-admin:
-  ip!messages
-inter·punct:
-  @admin,  **Welcome and goodbye messages**, posted when someone joins or leaves the server:
+inter·punct (only admin, admin used /msgs):
+  **Welcome and goodbye messages**
+  -# Posted when someone joins or leaves the server.
   👋 **Welcome** · #welcome
   -# Welcome {Mention}! 👋 …
   🚪 **Goodbye** · #general
@@ -41,56 +39,36 @@ inter·punct:
 
 exports[`demo flows > proposal-messages.json (before) 1`] = `
 "#general
-admin:
-  ip!messages
-inter·punct:
-  @admin,  **Welcome and goodbye messages**, posted when someone joins or leaves the server:
-  👋 **Welcome** · Off
-  -# Nothing is posted when someone joins.
-  🚪 **Goodbye** · Off
-  -# Nothing is posted when someone leaves.
-  [Edit]
-  [Edit]
-  [Preview welcome](off) [Preview goodbye](off)
-admin:
-  ip!help messages set welcome
-inter·punct:
-  @admin,  == **messages set welcome** ==
-  Usage\\: \`ip!messages set welcome <channel> <message>\`
-  Permissions\\: You need Manage Server, or the bot manager role.
-  Post a message in a channel when someone joins the server.
-  \`{Mention}\` becomes a mention of the new member \\(it pings only them\\) and \`{Name}\` their name\\: their server nickname, else display name, else username. Setting it again replaces the message. The channel must be a text channel @inter·punct can send messages in. If you don\\'t have Mention Everyone, other mentions \\(@everyone, @here, users, roles and channels\\) are removed from the message. The text form can be several lines; the slash form is one line. The text form also works as \`ip!settings events welcome\`.
+inter·punct (admin used /help):
+  ==== **Welcome and goodbye messages** ====
+  @inter·punct can post a message in a channel when someone joins your server, and another when someone leaves \\(or is kicked or banned\\).
+  == **Set it up** ==
+  1. Make sure @inter·punct can send messages in the channel, for example #welcome.
+  2. Set the welcome message with \`/msgs user_join set\`. Put \`{Mention}\` where the new member should be mentioned and \`{Name}\` where their name should go.
+  3. Set the goodbye message with \`/msgs user_leave set\`.
+  4. To stop either one, use \`/msgs user_join off\` or \`/msgs user_leave off\`.
+  When you set a message, @inter·punct shows a preview with its own name in place of the member\\'s.
+  == **What members see** ==
+  A new member sees, for example, "Welcome @newbie \\(newbie\\)!" in #welcome, and only they are pinged. A goodbye message mentions the member too, but they\\'ve left, so they aren\\'t notified.
+  == **Commands** ==
+  - \`/msgs user_join set channel:<channel> message:<message>\` — Post a message in a channel when someone joins the server.
+  - \`/msgs user_join off\` — Stop posting a message when someone joins.
+  - \`/msgs user_leave set channel:<channel> message:<message>\` — Post a message in a channel when someone leaves the server.
+  - \`/msgs user_leave off\` — Stop posting a message when someone leaves.
   == **Common problems** ==
-  - "I do not have permissions to send messages in #channel." → Give @inter·punct Send Messages in that channel.
-  - "Cannot send messages in a … channel. Please select a text channel." → Pick a text channel.
-  - "The message is empty…" → Write a message after the channel. To stop posting one, use \`ip!messages remove welcome\`.
-  - "To include arbitrary mentions in the welcome message, you must have permission to MENTION\\_EVERYONE." → Your mentions were removed. Ask someone with Mention Everyone to set the message.
-  **you**: ip!messages set welcome #welcome Welcome {Mention} \\({Name}\\)!
-  **inter·punct** [BOT]:
-  > @you, :success: Welcome message set. Here is an example of what might be sent to #welcome when someone joins\\:
-  >
-  > Welcome @inter·punct \\(inter·punct\\)!
-  **Full Help**: <https://interpunct.info/help/messages/set-welcome?syntax=text>
-admin:
-  ip!messages set welcome #welcome Welcome {Mention}! 👋
-  - Read the rules first
-  - Then say hi in here
-inter·punct:
-  @admin, :success: Welcome message set. Here is an example of what might be sent to #welcome when someone joins:
-  Welcome @inter·punct! 👋
-  - Read the rules first
-  - Then say hi in here
-admin:
-  ip!messages set goodbye #general Goodbye **{Name}**, thanks for stopping by.
-inter·punct:
-  @admin, :success: Goodbye message set. Here is an example of what might be sent to #general when someone leaves:
+  - Your @everyone, role or other mentions disappeared\\: only people with the Mention Everyone permission can put mentions in these messages.
+  - Nothing is posted\\: @inter·punct lost permission to send messages in that channel, or the channel was deleted. Nothing tells you; set the message again to check.
+  **Full Help**: <https://interpunct.info/help/messages>
+inter·punct (admin used /msgs):
+  :success: Welcome message set. Here is an example of what might be sent to #welcome when someone joins:
+  Welcome @inter·punct! 👋 Read the rules first, then say hi in here.
+inter·punct (admin used /msgs):
+  :success: Goodbye message set. Here is an example of what might be sent to #general when someone leaves:
   Goodbye **inter·punct**, thanks for stopping by.
 inter·punct:
   Goodbye **newbie**, thanks for stopping by.
 
 #welcome
 inter·punct:
-  Welcome @newbie! 👋
-  - Read the rules first
-  - Then say hi in here"
+  Welcome @newbie! 👋 Read the rules first, then say hi in here."
 `;

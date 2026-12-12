@@ -28,7 +28,7 @@ Each rule has an id (**M1**, **T3**, …) so a review can name it. A rule says w
 
 - **M1.** A short answer is a **v1 message**: text only, one to three lines, no components. Results, errors, warnings and information are short answers. v1 text shows in notifications, search and reply previews, and it costs nothing on mobile.
 - **M2.** A message with **structure** is a **components v2 message** (a layout): a list, a panel, a help page, a game board, a confirmation, anything with buttons or a select and more than one line of text. Build it with `layout()` (`src/bot/framework/layout.ts`).
-- **M3.** A v2 message has **one container** that holds everything, except a game board that is only a grid of buttons (it can be rows at the top level). Two containers only when the message really has two parts that the user reads apart (for example, a ticket panel and its staff controls).
+- **M3.** Every message is a v2 message in a container (a "card"), except a single line (a short success, a warning, an error): the owner prefers cards (2026-12-12). It has **one container** that holds everything, except a game board that is only a grid of buttons (it can be rows at the top level). Two containers only when the message really has two parts that the user reads apart (for example, a ticket panel and its staff controls).
 - **M4.** In the container, in this order:
     1. a **heading**: one text display, bold, sentence case, with a short count or state after a `·` if it helps: `**Autodelete rules** · 12 rules`;
     2. the **body**: text displays (one per paragraph or list), or sections when each item has its own button;

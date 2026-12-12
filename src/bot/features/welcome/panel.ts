@@ -15,6 +15,7 @@ import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
 import {
 	button,
 	command,
+	container,
 	element,
 	escapeNoPings,
 	hasMentionEveryone,
@@ -27,6 +28,7 @@ import {
 	row,
 	section,
 	selectInput,
+	separator,
 	setterMentions,
 	textBlock,
 	textInput,
@@ -155,21 +157,25 @@ export const messagesPanel = element<State, Msg>({
 	},
 	render: (state, ctx) =>
 		layout<Msg>([
-			textBlock(
-				raw(
-					"**Welcome and goodbye messages**, posted when someone joins or leaves the server:",
+			container<Msg>({}, [
+				textBlock(
+					raw(
+						"**Welcome and goodbye messages**\n-# Posted when someone joins or leaves the server.",
+					),
 				),
-			),
-			...WHICH.map((w) => summary(ctx, w, state[w])),
-			row<Msg>(
-				...WHICH.map((w) =>
-					button<Msg>({
-						label: `Preview ${w}`,
-						disabled: !state[w].message,
-						on: { t: "preview", w },
-					}),
+				separator(),
+				...WHICH.map((w) => summary(ctx, w, state[w])),
+				separator({ divider: true }),
+				row<Msg>(
+					...WHICH.map((w) =>
+						button<Msg>({
+							label: `Preview ${w}`,
+							disabled: !state[w].message,
+							on: { t: "preview", w },
+						}),
+					),
 				),
-			),
+			]),
 		]),
 	async update(state, msg, ctx) {
 		const guildId = ctx.guild!.id;
@@ -214,11 +220,23 @@ export const messagesPanel = element<State, Msg>({
 				if (!s.message) return {};
 				return {
 					response: reply(
-						textWithMentions(
-							`-# ${words.Name} message preview: posted in <#${s.channel ?? ""}> when someone ${words.when}, here with you as ${words.member}.\n` +
-								filled(ctx, s.message),
-							{ parse: [], users: [], roles: [] },
-						),
+						layout([
+							container({}, [
+								textBlock(
+									raw(
+										`-# Preview: posted in <#${s.channel ?? ""}> when someone ${words.when}, here with you as ${words.member}`,
+									),
+								),
+								separator({ divider: true }),
+								textBlock(
+									textWithMentions(filled(ctx, s.message), {
+										parse: [],
+										users: [],
+										roles: [],
+									}),
+								),
+							]),
+						]),
 						{ visibility: "private" },
 					),
 				};
@@ -255,7 +273,7 @@ function form(w: Which, s: Side) {
 			}),
 			modalText(
 				raw(
-					`-# \`{Mention}\`-# \`{Mention}\` mentions ${words.member}${w === "welcome" ? " (it pings only them)" : ""} and \`{Name}\` is their name. Markdown and several lines work.`,
+					`-# \`{Mention}\` mentions ${words.member}${w === "welcome" ? " (it pings only them)" : ""} and \`{Name}\` is their name. Markdown and several lines work.`,
 				),
 			),
 		],
