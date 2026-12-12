@@ -26,7 +26,7 @@ import {
 	split,
 } from "./grant";
 import { quickrankConfig, rankRoles, type QuickrankConfig } from "./storage";
-import { RANK_BUTTON } from "./ticketButton";
+import { RANK_BUTTON, RANK_PICK } from "./ticketButton";
 
 /** At most this many ranks in the menu (Discord's limit for a select). */
 const MAX_OPTIONS = 25;
@@ -75,7 +75,7 @@ function ranksFor(ctx: Ctx, r: Ranking) {
 }
 
 export const rankPicker = route({
-	prefix: "QUICKRANK_PICK",
+	prefix: RANK_PICK,
 	requires: { guild: true },
 	// the chosen roles, appended by the select
 	parse: (roles) => (roles.length ? { roles } : undefined),

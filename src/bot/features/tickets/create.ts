@@ -10,6 +10,9 @@ import { countEvent } from "../../../usage";
 import {
 	defer,
 	fail,
+	labelled,
+	modal,
+	textInput,
 	message,
 	raw,
 	reply,
@@ -18,11 +21,13 @@ import {
 } from "../../framework";
 import { autoclose, autocloseSearch } from "./autoclose";
 import type { TicketCtx } from "./close";
-import { ticketRankButton } from "../quickrank/ticketButton";
+import { ticketRankMenu } from "../quickrank/ticketButton";
 import { controlsRow } from "./controls";
 import { logNotice } from "./logs";
 import { ticketMessage, welcomeMessage } from "./messages";
-import { ticketConfig } from "./storage";
+import { ticketConfig, type TicketConfig } from "./storage";
+import { mentionsIn } from "../../../lib/mentions";
+import type { Modal } from "../../framework/message";
 
 /**
  * Opens a ticket for `creator`, or points them at the one they have open (a channel
@@ -33,13 +38,15 @@ export async function createTicket(
 	ctx: TicketCtx,
 	creator: { id: string; name?: string },
 	emoji: string,
+	/** the member's answer to the server's question (`main.question`) */
+	answer?: string,
 ): Promise<Opened> {
 	// one request per member at a time: a second press waits for the first and finds its
 	// ticket (a guild's presses and reactions all come to the process that holds it)
 	const key = ctx.guild.id + ":" + creator.id;
 	const run = (opening.get(key) ?? Promise.resolve())
 		.catch(() => {})
-		.then(() => openTicket(ctx, creator, emoji, key));
+		.then(() => openTicket(ctx, creator, emoji, key, answer));
 	opening.set(key, run);
 	try {
 		return await run;
@@ -83,6 +90,7 @@ async function openTicket(
 	creator: { id: string; name?: string },
 	emoji: string,
 	key: string,
+	answer: string | undefined,
 ): Promise<Opened> {
 	const guildId = ctx.guild.id;
 	const config = await ticketConfig(guildId);
@@ -115,6 +123,7 @@ async function openTicket(
 				err: e,
 			});
 		}
+		if (answer) await postAnswer(ctx, config, open, creator, answer, false);
 		return { channel: open };
 	}
 	const inCategory = ctx.guilds
@@ -142,13 +151,16 @@ async function openTicket(
 		if (created.get(key) === channel.id) created.delete(key);
 	}, CREATED_FOR_MS).unref();
 	countEvent("ticket", "opened", guildId);
-	const rank = await ticketRankButton(guildId);
+	const rank = await ticketRankMenu(ctx.guilds, guildId);
 	const header = await ctx.discord.send(
 		channel.id,
 		message(welcomeMessage(config, creator), [
-			controlsRow(config, rank ? [rank] : []),
+			controlsRow(config, []),
+			...(rank ? [[rank] as [typeof rank]] : []),
 		]),
 	);
+	if (answer)
+		await postAnswer(ctx, config, channel.id, creator, answer, true);
 	const after = config.main.autoclose;
 	if (after)
 		await ctx.schedule(
@@ -164,17 +176,83 @@ async function openTicket(
 	return { channel: channel.id };
 }
 
+/**
+ * The member's answer to the question, under the welcome message, as if they had written
+ * it: in a new ticket the staff are pinged now, and the ticket counts as written in (no
+ * autoclose, no second ping).
+ */
+async function postAnswer(
+	ctx: TicketCtx,
+	config: TicketConfig,
+	channelId: string,
+	creator: { id: string },
+	answer: string,
+	isNew: boolean,
+): Promise<void> {
+	await ctx.discord.send(
+		channelId,
+		message(
+			textWithMentions(
+				`**${config.main.question ?? "Their answer"}** · <@${creator.id}>\n${answer
+					.split("\n")
+					.map((l) => "> " + l)
+					.join("\n")}`,
+				{ parse: [], users: [], roles: [] },
+			),
+		),
+	);
+	if (!isNew) return;
+	await ctx.discord.editChannel(
+		channelId,
+		{ topic: `+ <@${creator.id}>'s ticket` },
+		"answered",
+	);
+	const ping = config.main.ping;
+	if (ping)
+		await ctx.discord.send(
+			channelId,
+			message(
+				textWithMentions(
+					ping,
+					config.main.pingMentions ?? mentionsIn(ping),
+				),
+			),
+		);
+}
+
+/** The form a member fills in before their ticket opens, when the server asks a question. */
+function questionForm(question: string): Modal {
+	return modal({
+		title: "Open a ticket",
+		keepDraft: false,
+		customId: "CREATETICKET|q",
+		items: [
+			labelled({
+				label: question.slice(0, 45),
+				key: "answer",
+				input: textInput({ style: "paragraph", maxLength: 1000 }),
+			}),
+		],
+	});
+}
+
 /** The button `ip!createticketbtn` posts: opens a ticket like the invitation reaction. */
 export const createTicketButton = route({
 	prefix: "CREATETICKET",
 	requires: { guild: true },
-	parse: () => ({}),
-	async handle(ctx) {
+	// "q": the question's form was submitted
+	parse: ([form]) => ({ answered: form === "q" }),
+	async handle(ctx, { answered }) {
 		const guild = ctx.guild!;
-		if (!(await ticketConfig(guild.id)).main.category)
+		const config = await ticketConfig(guild.id);
+		const question = config.main.question;
+		if (question && !answered && config.main.category)
+			return { kind: "modal", modal: questionForm(question) };
+		const answer = answered ? ctx.input?.text("answer").trim() : undefined;
+		if (!config.main.category)
 			return fail(
 				raw(
-					"Tickets are not set up on this server. An admin can set them up with `ticket category`; see <https://interpunct.info/help/ticket/setup>.",
+					"Tickets are not set up on this server. An admin can set them up with `/ticket`; see <https://interpunct.info/help/ticket/setup>.",
 				),
 			);
 		return defer("private", async () => {
@@ -182,6 +260,7 @@ export const createTicketButton = route({
 				{ ...ctx, guild },
 				{ id: ctx.user.id, name: ctx.user.name },
 				"📬",
+				answer || undefined,
 			);
 			if ("problem" in opened)
 				return fail(

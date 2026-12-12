@@ -361,7 +361,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 			type: 4,
 			data: {
 				content:
-					"<:error:<id>> Tickets are not set up on this server. An admin can set them up with `ticket category`; see <https://interpunct.info/help/ticket/setup>.",
+					"<:error:<id>> Tickets are not set up on this server. An admin can set them up with `/ticket`; see <https://interpunct.info/help/ticket/setup>.",
 				flags: 64,
 				allowed_mentions: { parse: [], users: [], roles: [] },
 				components: [],

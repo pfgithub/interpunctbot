@@ -15,7 +15,7 @@ import {
 
 const PUT_ROLE = "PUT /guilds/:guild_id/members/:user_id/roles/:role_id";
 
-describe("quickrank: the Rank button on ticket headers", () => {
+describe("quickrank: ranks from a ticket header", () => {
 	const t = useBot();
 
 	type Setup = {
@@ -119,12 +119,12 @@ describe("quickrank: the Rank button on ticket headers", () => {
 			(c: any) => `${c.label} ${c.custom_id.replace(/^#\d+#/, "")}`,
 		);
 
-	/** `user` presses Rank on `header`: the answer (a select of ranks, or an error). */
+	/**
+	 * `user` presses the Rank button that headers of older tickets carry: the
+	 * answer (a select of ranks, or an error).
+	 */
 	async function pressRank(header: FakeMessage, user: FakeUser) {
-		const id = (header.components as any[])[0].components.find(
-			(c: any) => c.label === "Rank",
-		).custom_id;
-		const click = t.discord.clickButton(header, user, id);
+		const click = t.discord.clickButton(header, user, "QUICKRANK_TICKET");
 		return await t.discord.waitForInteractionResponse(click);
 	}
 
@@ -163,19 +163,53 @@ describe("quickrank: the Rank button on ticket headers", () => {
 			.roles.map((id) => s.guild.roles.find((r) => r.id === id)!.name)
 			.sort();
 
-	it("no ranks: the header has no Rank button", async () => {
+	/** The rank menu in a ticket's header, if it has one. */
+	const rankMenuOf = (m: FakeMessage) =>
+		(m.components as any[])[1]?.components[0];
+
+	it("no ranks: the header has no rank menu", async () => {
 		const s = await setup({ ranks: false });
 		const { header } = await openTicket(s);
 		expect(buttonsOf(header)).toEqual(["Close TICKET_CLOSE"]);
+		expect(rankMenuOf(header)).toBeUndefined();
+	});
+
+	it("the header's rank menu gives the ticket's member the rank", async () => {
+		const s = await setup();
+		const { header } = await openTicket(s);
+		const menu = rankMenuOf(header);
+		expect(menu.custom_id.replace(/^#\d+#/, "")).toBe("QUICKRANK_PICK");
+		expect(menu.options.map((o: any) => o.label)).toEqual([
+			"SUB-15",
+			"SUB-10",
+		]);
+		const ix = t.discord.chooseInSelect(header, s.owner, menu.custom_id, [
+			s.sub10.id,
+		]);
+		const r = await t.discord.waitForInteractionResponse(ix);
+		expect(t.discord.redact(r.data?.content)).toBe(
+			"<@<user:member>>, You were given the roles <@&<role:SUB-15>> and <@&<role:SUB-10>> by <@<user:owner>>",
+		);
+		expect(rolesOf(s, s.member)).toEqual(["SUB-10", "SUB-15"]);
+	});
+
+	it("the header's rank menu refuses someone who can't give ranks", async () => {
+		const s = await setup();
+		const { header } = await openTicket(s);
+		const menu = rankMenuOf(header);
+		const ix = t.discord.chooseInSelect(header, s.member, menu.custom_id, [
+			s.sub10.id,
+		]);
+		const r = await t.discord.waitForInteractionResponse(ix);
+		expect(t.discord.redact(r.data?.content)).toBe(
+			"<:error:<id>> You need the Manage Roles permission or the quickrank role to give ranks.",
+		);
+		expect(rolesOf(s, s.member)).toEqual([]);
 	});
 
 	it("the owner picks a rank: the ticket's member gets it and what it provides", async () => {
 		const s = await setup();
 		const { channel, header } = await openTicket(s);
-		expect(buttonsOf(header)).toEqual([
-			"Close TICKET_CLOSE",
-			"Rank QUICKRANK_TICKET",
-		]);
 		const menu = await pressRank(header, s.owner);
 		expect(t.discord.redact(menu)).toMatchInlineSnapshot(`
 			{
