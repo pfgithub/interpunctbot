@@ -30,6 +30,7 @@ import {
 	dropSpots,
 	find,
 	isModal,
+	kindOf,
 	isSelect,
 	isV2,
 	without,
@@ -874,11 +875,14 @@ function boxAt(
 	return undefined;
 }
 
+/** How much of a list's right end makes a section when a button or image is dropped there. */
+const ACCESSORY_ZONE = 160;
+
 /**
  * How wide a drop slot is, from the slot, not from what's dragged: a button among buttons (or an
  * image among images) is as wide as itself, the last one reaching the end of its list; anything
- * else makes or moves a block, so its slot is the whole width of the list the block is in (a
- * section made beside a text included).
+ * else makes or moves a block, so its slot is the width of the list the block is in, less the
+ * right end where a button or image makes a section.
  */
 function slotSpan(st: CanvasState, key: string): [number, number] {
 	const { boxes } = layout(st, hooks);
@@ -903,7 +907,15 @@ function slotSpan(st: CanvasState, key: string): [number, number] {
 		(o.type === C.ROW || o.type === C.MEDIA_GALLERY) &&
 		(items?.length ?? 0) > 1;
 	if (o?.type === C.STRING_SELECT) return [self.x, self.x + self.w];
-	if (!among) return list;
+	// a button or image can also go beside a text, as a section's accessory: its slot is the
+	// right end of the list, and the other block slots stop short of it, so dragging right
+	// (not up or down) is what makes a section
+	const zone = list[1] - ACCESSORY_ZONE;
+	if (at.field === "accessory") return [zone, list[1]];
+	const kind = kindOf(at.part);
+	const besideText =
+		!isModal(doc) && isV2(doc) && (kind === "button" || kind === "image");
+	if (!among) return besideText ? [list[0], zone] : list;
 	const last = at.index === (items?.length ?? 0) - 1;
 	return [self.x, last ? list[1] : self.x + self.w];
 }
