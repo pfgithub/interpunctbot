@@ -8,6 +8,11 @@
 // when to close tickets nobody wrote in, the welcome message and a question members
 // answer in a form before their ticket opens. "Post the button" asks, in a form, where to
 // post it and what it says; "Open a test ticket" opens one for whoever pressed it.
+//
+// Nobody has a ticket category or a transcripts channel lying around before they set up
+// tickets, so the panel makes them: a category only the staff and the bot can see, and a
+// transcripts channel in it. "Fix it" sets a category's permissions the way tickets need
+// them, and choosing staff lets them see the category.
 
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
 import { durationFormat } from "../../../lib/durationFormat";
@@ -35,6 +40,7 @@ import {
 } from "../../framework";
 import { vetText } from "./commands";
 import { createTicket, createTicketButton } from "./create";
+import type { Overwrite } from "../../../transport/guilds";
 import { botPermissionsIn } from "./dg";
 import { ticketConfig, updateTicketConfig, type TicketConfig } from "./storage";
 
@@ -43,8 +49,12 @@ type State = { main: Main };
 
 type Part = "category" | "staff" | "transcripts" | "autoclose";
 
+type Made = "category" | "transcripts";
+
 type Msg =
 	| { t: "settings" }
+	| { t: "make"; what: Made }
+	| { t: "fix" }
 	| { t: "set"; part: Part; values: string[] }
 	| { t: "welcome" }
 	| { t: "question" }
@@ -89,6 +99,130 @@ function transcriptsProblem(ctx: Ctx, id: string): string | undefined {
 	)
 		return `⚠️ I can't send messages in <#${id}>, so transcripts won't be copied there.`;
 	return undefined;
+}
+
+// ---------------------------------------------------------------- making channels
+
+const STAFF_SEES = P.ViewChannel | P.SendMessages | P.ReadMessageHistory;
+const BOT_NEEDS =
+	P.ViewChannel |
+	P.ManageChannels |
+	P.SendMessages |
+	P.ReadMessageHistory |
+	P.EmbedLinks |
+	P.AttachFiles |
+	P.AddReactions;
+
+/**
+ * `overwrites` changed so tickets work: @everyone can't see the category (and may send
+ * messages in their own ticket), the bot and `staff` can.
+ */
+function ticketOverwrites(
+	ctx: Ctx,
+	overwrites: readonly Overwrite[],
+	staff: string[],
+): Overwrite[] {
+	const guildId = ctx.guild!.id;
+	const botId = ctx.guilds.botUserId!;
+	const out = overwrites.map((o) => ({ ...o }));
+	const get = (id: string, type: number) => {
+		let o = out.find((x) => x.id === id);
+		if (!o) out.push((o = { id, type, allow: 0n, deny: 0n }));
+		return o;
+	};
+	const everyone = get(guildId, 0);
+	everyone.allow &= ~P.ViewChannel;
+	everyone.deny = (everyone.deny | P.ViewChannel) & ~P.SendMessages;
+	const bot = get(botId, 1);
+	bot.allow |= BOT_NEEDS;
+	bot.deny &= ~BOT_NEEDS;
+	for (const role of staff) {
+		const o = get(role, 0);
+		o.allow |= STAFF_SEES;
+		o.deny &= ~STAFF_SEES;
+	}
+	return out;
+}
+
+const CANT_MAKE =
+	"⚠️ I couldn't do that: my role needs **Manage Channels** and **Manage Roles** in the server settings.";
+
+/** Makes the ticket category or the transcripts channel; its id, or undefined if Discord said no. */
+async function make(
+	ctx: Ctx,
+	main: Main,
+	what: Made,
+): Promise<string | undefined> {
+	const guildId = ctx.guild!.id;
+	try {
+		if (what === "category") {
+			const made = await ctx.discord.createChannel(guildId, {
+				name: "Tickets",
+				type: ChannelType.GuildCategory,
+				overwrites: ticketOverwrites(ctx, [], staffOf(main)),
+			});
+			return made.id;
+		}
+		// as private as the ticket category, but not in it: it isn't a ticket
+		const made = await ctx.discord.createChannel(guildId, {
+			name: "ticket-transcripts",
+			type: ChannelType.GuildText,
+			topic: "A copy of every message sent in tickets.",
+			overwrites: main.category
+				? (ctx.guilds.overwrites(main.category) ?? [])
+				: ticketOverwrites(ctx, [], staffOf(main)),
+		});
+		return made.id;
+	} catch {
+		return undefined;
+	}
+}
+
+/**
+ * Waits (a few seconds at most) until the gateway has told guild state about a change
+ * the panel made, so the panel shows it.
+ */
+async function settled(done: () => boolean): Promise<void> {
+	for (let i = 0; i < 30 && !done(); i++)
+		await new Promise((r) => setTimeout(r, 100));
+}
+
+const sees = (ctx: Ctx, channel: string, role: string) =>
+	!!ctx.guilds
+		.overwrites(channel)
+		?.some((o) => o.id === role && o.allow & P.ViewChannel);
+
+/** Lets `roles` see the ticket category; false if Discord said no. */
+async function letStaffSee(
+	ctx: Ctx,
+	category: string | undefined,
+	roles: string[],
+): Promise<boolean> {
+	if (!category || !ctx.guilds.channel(category)) return true;
+	const overwrites = ctx.guilds.overwrites(category) ?? [];
+	const missing = roles.filter((r) => !sees(ctx, category, r));
+	if (!missing.length) return true;
+	try {
+		await ctx.discord.editChannel(
+			category,
+			{
+				overwrites: [
+					...overwrites.filter((o) => !missing.includes(o.id)),
+					...missing.map((id) => ({
+						id,
+						type: 0,
+						allow: STAFF_SEES,
+						deny: 0n,
+					})),
+				],
+			},
+			"Ticket staff, from /ticket",
+		);
+		await settled(() => missing.every((r) => sees(ctx, category, r)));
+		return true;
+	} catch {
+		return false;
+	}
 }
 
 /** The staff roles the ping mentions (the panel only sets roles). */
@@ -164,7 +298,35 @@ function render(state: State, ctx: Ctx) {
 						on: { t: "set", part: "category", values: [] },
 					}),
 				),
-				...(category ? [textBlock(raw(category))] : []),
+				...(!main.category || !ctx.guilds.channel(main.category)
+					? [
+							section<Msg>(
+								[
+									raw(
+										"-# No category yet? I'll make one that only your staff and I can see.",
+									),
+								],
+								button({
+									label: "Make one",
+									emoji: "✨",
+									style: "primary",
+									on: { t: "make", what: "category" },
+								}),
+							),
+						]
+					: category
+						? [
+								section<Msg>(
+									[raw(category)],
+									button({
+										label: "Fix it",
+										emoji: "🔧",
+										style: "primary",
+										on: { t: "fix" },
+									}),
+								),
+							]
+						: []),
 				textBlock(
 					raw(
 						"**Staff**\n-# Pinged when the member first writes in their ticket.",
@@ -193,7 +355,24 @@ function render(state: State, ctx: Ctx) {
 						on: { t: "set", part: "transcripts", values: [] },
 					}),
 				),
-				...(transcripts ? [textBlock(raw(transcripts))] : []),
+				...(transcripts
+					? [textBlock(raw(transcripts))]
+					: !main.transcripts && main.category
+						? [
+								section<Msg>(
+									[
+										raw(
+											"-# No channel yet? I'll make one that only your staff and I can see.",
+										),
+									],
+									button({
+										label: "Make one",
+										emoji: "✨",
+										on: { t: "make", what: "transcripts" },
+									}),
+								),
+							]
+						: []),
 				textBlock(
 					raw(
 						"**Close tickets nobody wrote in**\n-# When the member never writes.",
@@ -347,6 +526,8 @@ const warn = (text: string) =>
 
 const TAG = {
 	settings: "a",
+	make: "m",
+	fix: "f",
 	set: "v",
 	welcome: "w",
 	question: "q",
@@ -354,13 +535,29 @@ const TAG = {
 	test: "t",
 } as const;
 const PARTS: Part[] = ["category", "staff", "transcripts", "autoclose"];
-const PLAIN = ["settings", "welcome", "question", "post", "test"] as const;
+const PLAIN = [
+	"settings",
+	"fix",
+	"welcome",
+	"question",
+	"post",
+	"test",
+] as const;
 
 export const ticketPanel = element<State, Msg>({
 	kind: "TICKETS",
 	requires: { guild: true, runner: ["manage_bot"] },
-	encode: (msg) => (msg.t === "set" ? [TAG.set, msg.part] : [TAG[msg.t]]),
+	encode: (msg) =>
+		msg.t === "set"
+			? [TAG.set, msg.part]
+			: msg.t === "make"
+				? [TAG.make, msg.what]
+				: [TAG[msg.t]],
 	decode([tag, a, ...rest]) {
+		if (tag === TAG.make)
+			return a === "category" || a === "transcripts"
+				? { t: "make", what: a }
+				: undefined;
 		if (tag === TAG.set) {
 			const p = PARTS.find((x) => x === a);
 			return p ? { t: "set", part: p, values: rest } : undefined;
@@ -381,6 +578,37 @@ export const ticketPanel = element<State, Msg>({
 						"UX proposal: the settings panel this goes back to isn't built yet.",
 					),
 				};
+			case "make": {
+				const id = await make(ctx, state.main, msg.what);
+				if (!id) return { response: warn(CANT_MAKE) };
+				await settled(() => !!ctx.guilds.channel(id));
+				return await save((m) => {
+					if (msg.what === "category") m.category = id;
+					else m.transcripts = id;
+				});
+			}
+			case "fix": {
+				const id = state.main.category;
+				if (!id || !ctx.guilds.channel(id)) return {};
+				try {
+					await ctx.discord.editChannel(
+						id,
+						{
+							overwrites: ticketOverwrites(
+								ctx,
+								ctx.guilds.overwrites(id) ?? [],
+								staffOf(state.main),
+							),
+						},
+						"Ticket category permissions, from /ticket",
+					);
+					await settled(() => !categoryProblem(ctx, id));
+				} catch {
+					return { response: warn(CANT_MAKE) };
+				}
+				// the same state: shown again, with what guild state knows now
+				return { state };
+			}
 			case "set": {
 				const v = msg.values;
 				switch (msg.part) {
@@ -405,14 +633,22 @@ export const ticketPanel = element<State, Msg>({
 								delete m.pingMentions;
 							}
 						});
-						return vetted.warnings.length
-							? {
-									...result,
-									response: warn(
+						const seen = await letStaffSee(
+							ctx,
+							state.main.category,
+							v,
+						);
+						const warnings = [
+							...(vetted.warnings.length
+								? [
 										vetted.warnings.join("\n") +
 											" Turn on **Allow anyone to @mention this role** in the role's settings.",
-									),
-								}
+									]
+								: []),
+							...(seen ? [] : [CANT_MAKE]),
+						];
+						return warnings.length
+							? { ...result, response: warn(warnings.join("\n")) }
 							: result;
 					}
 					case "autoclose": {
