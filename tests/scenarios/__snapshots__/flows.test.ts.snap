@@ -3,12 +3,10 @@
 exports[`demo flows > proposal-messages.json (after) 1`] = `
 "#general
 inter·punct (only admin, edited, admin used /msgs):
-  **Welcome and goodbye messages**
-  -# Posted when someone joins or leaves the server.
-  👋 **Welcome** · #welcome
-  -# Welcome {Mention}! 👋 …
-  🚪 **Goodbye** · #general
-  -# Goodbye {Name}, thanks for stopping by.
+  👋 Welcome · #welcome
+  -# Welcome @inter·punct! 👋 …
+  🚪 Goodbye · #general
+  -# Goodbye inter·punct, thanks for stopping by.
   [‹ All settings]
   [Edit]
   [Edit]
@@ -21,12 +19,10 @@ inter·punct (only admin, admin used a component):
 inter·punct:
   Goodbye **newbie**, thanks for stopping by.
 inter·punct (only admin, admin used /msgs):
-  **Welcome and goodbye messages**
-  -# Posted when someone joins or leaves the server.
-  👋 **Welcome** · #welcome
-  -# Welcome {Mention}! 👋 …
-  🚪 **Goodbye** · #general
-  -# Goodbye {Name}, thanks for stopping by.
+  👋 Welcome · #welcome
+  -# Welcome @inter·punct! 👋 …
+  🚪 Goodbye · #general
+  -# Goodbye inter·punct, thanks for stopping by.
   [‹ All settings]
   [Edit]
   [Edit]
@@ -37,27 +33,6 @@ inter·punct:
   Welcome @newbie! 👋
   - Read the rules first
   - Then say hi in here
-
-#rules
-(empty)"
-`;
-
-exports[`demo flows > proposal-messages.json (before) 1`] = `
-"#general
-inter·punct (only admin, admin used /msgs):
-  :error: I do not have permissions to send messages in #rules.
-inter·punct (admin used /msgs):
-  :success: Welcome message set. Here is an example of what might be sent to #welcome when someone joins:
-  Welcome @inter·punct! 👋 Read the rules first, then say hi in here.
-inter·punct (admin used /msgs):
-  :success: Goodbye message set. Here is an example of what might be sent to #general when someone leaves:
-  Goodbye **inter·punct**, thanks for stopping by.
-inter·punct:
-  Goodbye **newbie**, thanks for stopping by.
-
-#welcome
-inter·punct:
-  Welcome @newbie! 👋 Read the rules first, then say hi in here.
 
 #rules
 (empty)"

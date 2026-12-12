@@ -51,7 +51,7 @@
 				{
 					"click": "Edit",
 					"on": {
-						"contains": "Welcome and goodbye messages"
+						"contains": "All settings"
 					},
 					"note": "The welcome message's Edit: a form with a channel picker and the text."
 				}
@@ -90,7 +90,7 @@
 				{
 					"click": "Edit",
 					"on": {
-						"contains": "Welcome and goodbye messages"
+						"contains": "All settings"
 					},
 					"note": "The form opens with what was saved, the text as it was typed."
 				},
@@ -109,7 +109,7 @@
 				{
 					"click": "Preview welcome",
 					"on": {
-						"contains": "Welcome and goodbye messages"
+						"contains": "All settings"
 					},
 					"note": "The whole message, with you as the new member. (Before, setting it showed a preview, with the bot as the member.)"
 				}
@@ -130,7 +130,7 @@
 				{
 					"click": 3,
 					"on": {
-						"contains": "Welcome and goodbye messages"
+						"contains": "All settings"
 					},
 					"note": "The goodbye message's Edit."
 				},

@@ -1,7 +1,8 @@
 // The flows in demo/flows/ (the demo's scripted user stories, demo/README.md) run here
 // against the real bot, exactly as the demo plays them: every step must succeed, and what
-// each channel ends up showing is snapshotted. A story is played twice, along its
-// "before" and its "after" path (on this build: the demo plays "before" on the other one).
+// each channel ends up showing is snapshotted. A story is played along its "after" path:
+// its "before" path is the bot before the change (often with commands this build no longer
+// has), which the demo plays on another ref (--before).
 
 import fs from "node:fs";
 import path from "node:path";
@@ -98,7 +99,7 @@ describe("demo flows", () => {
 	}, 60_000);
 
 	for (const file of files)
-		for (const role of ["before", "after"] as const)
+		for (const role of ["after"] as const)
 			it(`${file} (${role})`, async () => {
 				expect(await play(t, file, role)).toMatchSnapshot();
 			}, 60_000);

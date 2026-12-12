@@ -10,23 +10,20 @@ export const messagesPage: DocsPage = {
 {Interpunct} can post a message in a channel when someone joins your server, and another when someone leaves (or is kicked or banned).
 
 {Heading|Set it up}
-1. Make sure {Interpunct} can send messages in the channel, for example {Channel|welcome}.
-2. Set the welcome message with {Command|messages set welcome}. Put {Code|\\{Mention\\}} where the new member should be mentioned and {Code|\\{Name\\}} where their name should go.
-3. Set the goodbye message with {Command|messages set goodbye}.
-4. To stop either one, use {Command|messages remove welcome} or {Command|messages remove goodbye}.
+1. Use {Command|messages}: a panel shows both messages, on or off.
+2. Press **Edit** next to one: choose the channel and write the message. Put {Code|\\{Mention\\}} where the member should be mentioned and {Code|\\{Name\\}} where their name should go. It can be several lines.
+3. **Preview** shows the whole message, with you as the member.
 
-When you set a message, {Interpunct} shows a preview with its own name in place of the member's.
+A message is on when it has a channel and text. To turn one off, clear its channel or its text: the other is kept for later. Whatever you save is kept, even unfinished; the panel says what's missing.
 
 {Heading|What members see}
 A new member sees, for example, "Welcome {Atmention|newbie} (newbie)!" in {Channel|welcome}, and only they are pinged. A goodbye message mentions the member too, but they've left, so they aren't notified.
 
 {Heading|Commands}
-{CmdSummary|messages set welcome}
-{CmdSummary|messages remove welcome}
-{CmdSummary|messages set goodbye}
-{CmdSummary|messages remove goodbye}
+{CmdSummary|messages}
 
 {Heading|Common problems}
+- "I can't send messages in #channel" under a message in the panel: give {Interpunct} Send Messages in that channel, or choose another one.
 - Your @everyone, role or other mentions disappeared: only people with the Mention Everyone permission can put mentions in these messages.
-- Nothing is posted: {Interpunct} lost permission to send messages in that channel, or the channel was deleted. Nothing tells you; set the message again to check.`,
+- To put a mention or a custom emoji in a message: send it in any channel, right-click the message (long-press on mobile), Copy Text, and paste it into the form.`,
 };

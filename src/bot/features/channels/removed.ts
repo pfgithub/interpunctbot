@@ -1,6 +1,6 @@
 // Notices for commands that were renamed or removed long ago: typing one says what
-// replaced it, or why it's gone. `settings events welcome` and `goodbye` aren't notices:
-// they're aliases of `messages set welcome` and `goodbye` (the welcome feature's).
+// replaced it, or why it's gone. The welcome feature has its own (`messages set welcome`,
+// `settings events welcome`, …).
 
 import { arg, command, fail, raw, type Command } from "../../framework";
 

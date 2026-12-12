@@ -1,4 +1,4 @@
-// Welcome and goodbye messages: the commands that set them, and posting them when someone
+// Welcome and goodbye messages: the panel that sets them up, and posting them when someone
 // joins or leaves.
 
 import { slashGroup, type Feature } from "../../framework";
@@ -11,11 +11,7 @@ export const welcome: Feature = {
 	name: "welcome",
 	commands: [...commands, panelCommand],
 	elements: [messagesPanel],
-	slashGroups: [
-		slashGroup("msgs", "Configure messages"),
-		slashGroup("msgs user_join", "Set/remove join message"),
-		slashGroup("msgs user_leave", "Set/remove leave message"),
-	],
+	slashGroups: [slashGroup("msgs", "Configure messages")],
 	events: { memberAdd: welcomeOnJoin, memberRemove: goodbyeOnLeave },
 	docsPages: [messagesPage],
 };

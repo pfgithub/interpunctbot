@@ -10,7 +10,8 @@
 // what's missing under the message, and opens with it again later. Preview shows the
 // whole message privately, with the person pressing it as the member.
 //
-// Not done in the proposal: docs, tests, and retiring the old commands (they still work).
+// It replaces the old commands (`messages set welcome` and the rest: commands.ts says so
+// when one is typed). Not done in the proposal: tests.
 
 import { stripMentions } from "../../../lib/text";
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
@@ -92,43 +93,71 @@ function filled(ctx: Ctx, message: string): string {
 		.join(`<@${ctx.user.id}>`);
 }
 
-/** The start of the message's first line, as plain text. */
-function gist(message: string): string {
+/** The start of the message's first line as it would be posted, with inter·punct as the member. */
+function gist(ctx: Ctx, message: string): string {
+	const bot = ctx.guilds.botUserId;
 	const line = message
 		.split("\n")[0]!
-		.replace(/[*_~`|>#]/g, "")
+		.split("{Name}")
+		.join("inter·punct")
+		.split("{Mention}")
+		.join(bot ? `<@${bot}>` : "@inter·punct")
 		.trim();
-	const short = line.length > 48 ? line.slice(0, 47).trimEnd() + "…" : line;
-	return escapeNoPings(
-		short + (message.includes("\n") && short === line ? " …" : ""),
-	);
+	// about 48 characters, never cutting a mention in two
+	let out = "";
+	let length = 0;
+	for (const piece of line.split(/(<[@#][!&]?\d+>)/)) {
+		const mention = /^<[@#]/.test(piece);
+		// markdown marks are dropped: it's one line of a summary
+		const part = mention ? piece : piece.replace(/[*_~`|>#]/g, "");
+		const size = mention ? 12 : [...part].length;
+		if (length + size > 48) {
+			out += mention
+				? ""
+				: [...part]
+						.slice(0, 48 - length)
+						.join("")
+						.trimEnd();
+			return out + " …";
+		}
+		out += mention ? part : escapeNoPings(part);
+		length += size;
+	}
+	return out + (message.includes("\n") ? " …" : "");
 }
 
-function summary(ctx: Ctx, w: Which, s: Side) {
+const WARNING = 0xc46800;
+
+/** One message: a card with its status, the start of its text, Edit, and what's missing. */
+function card(ctx: Ctx, w: Which, s: Side) {
 	const words = WORDS[w];
 	const problem = s.channel ? cantPost(ctx, s.channel) : undefined;
-	const on = !!(s.message && s.channel);
-	const status = on ? `<#${s.channel}>` : "Off";
-	// what keeps it from being posted, right under it
+	const status = s.message && s.channel ? `<#${s.channel}>` : "Off";
+	const bot = ctx.guilds.botUserId
+		? `<@${ctx.guilds.botUserId}>`
+		: "inter·punct";
 	const warning = problem
-		? `-# ⚠️ ${problem}: give inter·punct **Send Messages** there, or choose another channel.`
+		? `⚠️ ${problem}: give ${bot} **Send Messages** there, or choose another channel`
 		: s.message && !s.channel
-			? "-# ⚠️ No channel: choose one to turn it on."
+			? "⚠️ No channel: choose one to turn it on"
 			: s.channel && !s.message
-				? "-# ⚠️ No message: write one to turn it on."
+				? "⚠️ No message: write one to turn it on"
 				: undefined;
-	return section<Msg>(
-		[
-			raw(`${words.icon} **${words.Name}** · ${status}`),
-			raw(
-				s.message
-					? `-# ${gist(s.message)}`
-					: `-# Nothing is posted when someone ${words.when}.`,
-			),
-			...(warning ? [raw(warning)] : []),
-		],
-		button({ label: "Edit", on: { t: "edit", w } }),
-	);
+	return container<Msg>(warning ? { accent: WARNING } : {}, [
+		section<Msg>(
+			[
+				raw(
+					`${words.icon} ${words.Name} · ${status}\n-# ${
+						s.message
+							? gist(ctx, s.message)
+							: `Nothing is posted when someone ${words.when}.`
+					}`,
+				),
+			],
+			button({ label: "Edit", on: { t: "edit", w } }),
+		),
+		...(warning ? [textBlock(raw(warning))] : []),
+	]);
 }
 
 async function save(guildId: string, w: Which, s: Side): Promise<void> {
@@ -174,32 +203,20 @@ export const messagesPanel = element<State, Msg>({
 	},
 	render: (state, ctx) =>
 		layout<Msg>([
-			container<Msg>({}, [
-				// the panel is one page of a settings panel that isn't built yet
-				row<Msg>(
-					button({
-						label: "‹ All settings",
-						on: { t: "settings" },
+			// the panel is one page of a settings panel that isn't built yet
+			row<Msg>(
+				button({ label: "‹ All settings", on: { t: "settings" } }),
+			),
+			...WHICH.map((w) => card(ctx, w, state[w])),
+			row<Msg>(
+				...WHICH.map((w) =>
+					button<Msg>({
+						label: `Preview ${w}`,
+						disabled: !state[w].message,
+						on: { t: "preview", w },
 					}),
 				),
-				textBlock(
-					raw(
-						"**Welcome and goodbye messages**\n-# Posted when someone joins or leaves the server.",
-					),
-				),
-				separator(),
-				...WHICH.map((w) => summary(ctx, w, state[w])),
-				separator({ divider: true }),
-				row<Msg>(
-					...WHICH.map((w) =>
-						button<Msg>({
-							label: `Preview ${w}`,
-							disabled: !state[w].message,
-							on: { t: "preview", w },
-						}),
-					),
-				),
-			]),
+			),
 		]),
 	async update(state, msg, ctx) {
 		if (msg.t === "settings")
@@ -335,8 +352,7 @@ export const panelCommand: Command = command({
 		description:
 			"Set up the welcome and goodbye messages: a panel with a form for each and a preview.",
 		examples: [],
-		noExamples: "UX proposal: the panel is interactive",
-		hidden: true,
+		noExamples: "The panel is interactive: see the guide above.",
 	},
 	args: {},
 	requires: { guild: true, runner: ["manage_bot"] },
