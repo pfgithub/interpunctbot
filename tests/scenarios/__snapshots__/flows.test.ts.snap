@@ -134,7 +134,7 @@ inter·punct:
 inter·punct (only member, edited, member used a component):
   Your ticket: #ticket-<user:member>
 
-#transcripts
+#ticket-transcripts
 inter·punct:
   @member's ticket: [@inter·punct]: @member, Thanks for reaching out, member! A staff member will be with you soon.
   Messages sent in this channel will be logged and visible to moderators.

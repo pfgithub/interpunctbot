@@ -1,6 +1,6 @@
 {
 	"name": "Story: open a support desk",
-	"description": "An admin sets up tickets: a private channel per member in the SUPPORT category, @Staff pinged when the member writes, transcripts in #transcripts, a welcome message, and a button in #help-desk. A member opens a ticket to get verified, and a staff member gives them the Verified rank from the ticket.",
+	"description": "An admin sets up tickets from nothing: a category that only staff can see, @Staff pinged when the member writes, a transcripts channel, a welcome message, and a button in #help-desk. Before, they make the category and the channel in Discord's settings and fix their permissions until the bot takes them; after, the panel makes them. A member opens a ticket to get verified, and a staff member gives them the Verified rank from the ticket.",
 	"allowPings": true,
 	"world": {
 		"guild": "Demo server",
@@ -21,45 +21,10 @@
 		"botRoleOnTop": true,
 		"channels": [
 			{
-				"name": "SUPPORT",
-				"type": "category",
-				"overwrites": [
-					{
-						"for": "@everyone",
-						"deny": ["ViewChannel"]
-					},
-					{
-						"for": "Staff",
-						"allow": ["ViewChannel"]
-					},
-					{
-						"for": "@bot",
-						"allow": ["ViewChannel", "ManageChannels"]
-					}
-				]
-			},
-			{
 				"name": "general"
 			},
 			{
 				"name": "help-desk"
-			},
-			{
-				"name": "transcripts",
-				"overwrites": [
-					{
-						"for": "@everyone",
-						"deny": ["ViewChannel"]
-					},
-					{
-						"for": "Staff",
-						"allow": ["ViewChannel"]
-					},
-					{
-						"for": "@bot",
-						"allow": ["ViewChannel"]
-					}
-				]
 			}
 		],
 		"users": [
@@ -89,16 +54,60 @@
 	},
 	"steps": [
 		{
-			"note": "Tickets go in the SUPPORT category.",
+			"note": "Tickets need a category to go in, that only staff can see.",
 			"before": [
 				{
 					"as": "admin",
 					"in": "general",
+					"createChannel": {
+						"name": "SUPPORT",
+						"type": "category",
+						"overwrites": [
+							{
+								"for": "@everyone",
+								"deny": ["ViewChannel"]
+							},
+							{
+								"for": "Staff",
+								"allow": ["ViewChannel"]
+							}
+						]
+					},
+					"note": "Discord's Create Category, with Private Category on and @Staff added. They only learn a category is needed from the docs."
+				},
+				{
 					"slash": "ticket category",
 					"options": {
 						"category": "SUPPORT"
 					},
-					"note": "Then it names the next command to run."
+					"note": "Refused: the private category hides it from the bot too."
+				},
+				{
+					"editPermissions": {
+						"channel": "SUPPORT",
+						"overwrites": [
+							{
+								"for": "@everyone",
+								"deny": ["ViewChannel"]
+							},
+							{
+								"for": "Staff",
+								"allow": ["ViewChannel"]
+							},
+							{
+								"for": "@bot",
+								"allow": ["ViewChannel", "ManageChannels"]
+							}
+						]
+					},
+					"note": "Back in the category's settings: add the bot's role, with View Channel and Manage Channels."
+				},
+				{
+					"slash": "ticket category",
+					"options": {
+						"category": "SUPPORT"
+					},
+					"note": "Now it's taken."
 				}
 			],
 			"after": [
@@ -109,9 +118,8 @@
 					"note": "A panel of every ticket setting, and whether tickets work yet."
 				},
 				{
-					"select": ["SUPPORT"],
-					"placeholder": "Choose a category",
-					"note": "A menu of categories; anything wrong with its permissions is said here, in plain words."
+					"click": "Make one",
+					"note": "No category yet, so the bot makes one that only staff and the bot can see."
 				}
 			]
 		},
@@ -129,13 +137,57 @@
 			"after": [
 				{
 					"select": ["Staff"],
-					"placeholder": "Nobody is pinged"
+					"placeholder": "Nobody is pinged",
+					"note": "Choosing staff also lets them see the category."
 				}
 			]
 		},
 		{
-			"note": "A copy of every ticket goes to #transcripts.",
+			"note": "A copy of every ticket goes to a transcripts channel.",
 			"before": [
+				{
+					"createChannel": {
+						"name": "transcripts",
+						"overwrites": [
+							{
+								"for": "@everyone",
+								"deny": ["ViewChannel"]
+							},
+							{
+								"for": "Staff",
+								"allow": ["ViewChannel"]
+							}
+						]
+					},
+					"note": "Another private channel, made in Discord's settings."
+				},
+				{
+					"slash": "ticket logs_transcripts",
+					"options": {
+						"log_channel": "transcripts"
+					},
+					"note": "Refused: the bot can't see it."
+				},
+				{
+					"editPermissions": {
+						"channel": "transcripts",
+						"overwrites": [
+							{
+								"for": "@everyone",
+								"deny": ["ViewChannel"]
+							},
+							{
+								"for": "Staff",
+								"allow": ["ViewChannel"]
+							},
+							{
+								"for": "@bot",
+								"allow": ["ViewChannel", "SendMessages"]
+							}
+						]
+					},
+					"note": "Add the bot's role again, with View Channel and Send Messages."
+				},
 				{
 					"slash": "ticket logs_transcripts",
 					"options": {
@@ -145,8 +197,8 @@
 			],
 			"after": [
 				{
-					"select": ["transcripts"],
-					"placeholder": "No transcripts"
+					"click": "Make one",
+					"note": "Only staff and the bot can see it, like the category."
 				}
 			]
 		},
