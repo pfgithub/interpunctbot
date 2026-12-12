@@ -44,7 +44,7 @@ Everything the page does reaches the bot as Discord would send it: a `MESSAGE_CR
 
 ## The components editor
 
-`/editor` on the demo's page, or `npm run editor` on its own (http://127.0.0.1:4322/editor, no bots): a message or a modal drawn as the demo draws it. Click any part (a text, a button, a container, a field, the title) to edit it in a popover beside it; its breadcrumbs select what it's in (or Esc). The popover also moves the part (Alt+↑/↓), duplicates it (Ctrl+D), deletes it (Delete) and adds parts after it or inside it; the bar under the preview adds to the end. The JSON goes in by **Paste JSON** or Ctrl+V anywhere (a message, a modal, a list of components, an interaction response or a Discohook export) and out by **Copy JSON** or Ctrl+C with nothing selected; **{ }** shows it all, editable. The top bar says what Discord would refuse (five buttons to a row, 40 components, a section without an accessory, …). The last document stays in the browser (localStorage), with undo and redo. Buttons do nothing: it's for the layout, not the actions.
+`/editor` on the demo's page, or `npm run editor` on its own (http://127.0.0.1:4322/editor, no bots): a message or a modal drawn as the demo draws it. Click any part (a text, a button, a container, a field, the title) to edit it in a popover beside it; its breadcrumbs select what it's in (or Esc). Drag a part to move it: within its list, into a container, a section or a row, or out of one (only where Discord allows it: no container in a container, five buttons to a row, three texts to a section). The palette on the left adds parts: drag one in, or click it to add it to the selection (or after it). The popover duplicates (Ctrl+D) and deletes (Delete). The JSON goes in by **Paste JSON** or Ctrl+V anywhere (a message, a modal, a list of components, an interaction response or a Discohook export) and out by **Copy JSON** or Ctrl+C with nothing selected; **{ }** shows it all, editable. The top bar says what Discord would refuse (40 components, a section without an accessory, …). The last document stays in the browser (localStorage), with undo and redo. Buttons do nothing: it's for the layout, not the actions. Dragging is [SortableJS](https://github.com/SortableJS/Sortable) (a dev dependency the server serves at `/vendor/sortable.js`).
 
 ## Latency
 
@@ -238,16 +238,16 @@ Properties to copy for any element: `font-family`, `font-size`, `font-weight`, `
 
 ## Code
 
-| file                             | what                                                                                          |
-| -------------------------------- | --------------------------------------------------------------------------------------------- |
-| `main.ts`                        | `npm run demo`: options, building the refs, starting the server                               |
-| `worktree.ts`                    | a git ref as a built worktree                                                                 |
-| `server.ts`                      | the sides (a fake Discord and a bot each), the HTTP and WebSocket server, flows on every side |
-| `protocol.ts`                    | what the server and the page send each other                                                  |
-| `flow/flow.ts`, `flow/runner.ts` | the flow format, and running it against a fake Discord                                        |
-| `flow/slash.ts`, `flow/view.ts`  | slash command option trees; what a message shows and its text (shared with the page)          |
-| `static.ts`, `editor.ts`         | the page's files (types stripped); `npm run editor`, the editor without the demo              |
-| `ui/`                            | the page: TypeScript without a build step (the server strips the types), no dependencies      |
-| `ui/editor.ts`, `ui/share.ts`    | the components editor; handing it a message or modal from the demo                            |
+| file                             | what                                                                                                |
+| -------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `main.ts`                        | `npm run demo`: options, building the refs, starting the server                                     |
+| `worktree.ts`                    | a git ref as a built worktree                                                                       |
+| `server.ts`                      | the sides (a fake Discord and a bot each), the HTTP and WebSocket server, flows on every side       |
+| `protocol.ts`                    | what the server and the page send each other                                                        |
+| `flow/flow.ts`, `flow/runner.ts` | the flow format, and running it against a fake Discord                                              |
+| `flow/slash.ts`, `flow/view.ts`  | slash command option trees; what a message shows and its text (shared with the page)                |
+| `static.ts`, `editor.ts`         | the page's files (types stripped); `npm run editor`, the editor without the demo                    |
+| `ui/`                            | the page: TypeScript without a build step (the server strips the types); the editor uses SortableJS |
+| `ui/editor.ts`, `ui/share.ts`    | the components editor; handing it a message or modal from the demo                                  |
 
 The page's drawing is plain functions returning HTML (`ui/markdown.ts`, `ui/render.ts`), tested in `tests/unit/demo/render.test.ts`; the runner's parts in `tests/unit/demo/flow.test.ts`; the latency in `tests/unit/harness/latency.test.ts`.

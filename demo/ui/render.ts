@@ -30,11 +30,17 @@ export type RenderContext = MdContext & {
 	edit?: boolean;
 };
 
-/** A part the editor can select: `path` is where it is in the message or modal's JSON. */
+/** A part the editor can select and drag: its first element gets `data-path`, where it is in
+ * the message or modal's JSON. */
 function part(html: string, path: string, ctx: RenderContext): string {
 	return ctx.edit
-		? `<div class="ep" data-path="${escapeHtml(path)}">${html}</div>`
+		? html.replace(/^<(\w+)/, `<$1 data-path="${escapeHtml(path)}"`)
 		: html;
+}
+
+/** A list the editor can drop parts in: its path in the JSON. */
+function dropList(path: string, ctx: RenderContext): string {
+	return ctx.edit ? ` data-list="${escapeHtml(path)}"` : "";
 }
 
 /** Entities a modal's selects offer (names; the step sends names). */
@@ -172,7 +178,9 @@ export function renderComponents(
 	function component(c: Component, at: string): string {
 		switch (c.type) {
 			case COMPONENT.ROW:
-				return `<div class="row">${(c.components ?? [])
+				return `<div class="row"${dropList(`${at}/components`, ctx)}>${(
+					c.components ?? []
+				)
 					.map((x, j) =>
 						part(
 							x.type === COMPONENT.BUTTON
@@ -205,8 +213,8 @@ export function renderComponents(
 						);
 				// the accessory first: a thumbnail floats, and the texts wrap around it
 				return acc?.type === COMPONENT.THUMBNAIL
-					? `<div class="section with-thumbnail"><div class="accessory">${side}</div><div class="section-texts">${renderComponents(c.components ?? [], m, ctx, index, `${at}/components`)}</div></div>`
-					: `<div class="section"><div class="section-texts">${renderComponents(c.components ?? [], m, ctx, index, `${at}/components`)}</div><div class="accessory">${side}</div></div>`;
+					? `<div class="section with-thumbnail"><div class="accessory">${side}</div><div class="section-texts"${dropList(`${at}/components`, ctx)}>${renderComponents(c.components ?? [], m, ctx, index, `${at}/components`)}</div></div>`
+					: `<div class="section"><div class="section-texts"${dropList(`${at}/components`, ctx)}>${renderComponents(c.components ?? [], m, ctx, index, `${at}/components`)}</div><div class="accessory">${side}</div></div>`;
 			}
 			case COMPONENT.THUMBNAIL:
 				return spoiler(
@@ -229,7 +237,7 @@ export function renderComponents(
 				return `<div class="separator${c.divider === false ? "" : " divider"}${c.spacing === 2 ? " large" : ""}"></div>`;
 			case COMPONENT.CONTAINER:
 				return spoiler(
-					`<div class="container${c.accent_color == null ? "" : " accent"}"${c.accent_color == null ? "" : ` style="--accent:${color(c.accent_color)}"`}>${renderComponents(c.components ?? [], m, ctx, index, `${at}/components`)}</div>`,
+					`<div class="container${c.accent_color == null ? "" : " accent"}"${c.accent_color == null ? "" : ` style="--accent:${color(c.accent_color)}"`}${dropList(`${at}/components`, ctx)}>${renderComponents(c.components ?? [], m, ctx, index, `${at}/components`)}</div>`,
 					c.spoiler,
 				);
 			default:
@@ -322,8 +330,8 @@ export function renderMessage(
 		...m.embeds.map((e, i) =>
 			part(renderEmbed(e, ctx), `embeds/${i}`, ctx),
 		),
-		m.components.length
-			? `<div class="components${m.flags & FLAG.V2 ? " v2" : ""}">${renderComponents(m.components, m, ctx)}</div>`
+		m.components.length || ctx.edit
+			? `<div class="components${m.flags & FLAG.V2 ? " v2" : ""}"${dropList("components", ctx)}>${renderComponents(m.components, m, ctx)}</div>`
 			: "",
 		// a components v2 message shows its files only through its file components
 		...(m.flags & FLAG.V2
@@ -574,7 +582,7 @@ export function renderModal(
 			);
 		})
 		.join("");
-	return `<form class="modal" data-act="submit-modal"><div class="modal-head">${part(`<div class="modal-title">${escapeHtml(modal.title)}</div>`, "title", ctx)}<button type="button" class="modal-close" data-act="close-modal">✕</button></div><div class="modal-fields">${fields}</div><div class="modal-foot"><button type="button" class="btn btn-plain" data-act="close-modal">Cancel</button><button type="submit" class="btn btn-primary">Submit</button></div></form>`;
+	return `<form class="modal" data-act="submit-modal"><div class="modal-head">${part(`<div class="modal-title">${escapeHtml(modal.title)}</div>`, "title", ctx)}<button type="button" class="modal-close" data-act="close-modal">✕</button></div><div class="modal-fields"${dropList("components", ctx)}>${fields}</div><div class="modal-foot"><button type="button" class="btn btn-plain" data-act="close-modal">Cancel</button><button type="submit" class="btn btn-primary">Submit</button></div></form>`;
 }
 
 /** The text of the buttons of a message, by position (for steps that name a button). */

@@ -27,7 +27,6 @@ body.editor {
 	gap: 4px;
 }
 #ed-bar button,
-#ed-add button,
 #ed-pop button {
 	background: var(--grey);
 	border: 1px solid var(--grey-border);
@@ -37,7 +36,6 @@ body.editor {
 	font-size: 14px;
 }
 #ed-bar button:hover,
-#ed-add button:hover,
 #ed-pop button:hover:not(:disabled) {
 	background: var(--grey-hover);
 }
@@ -83,7 +81,6 @@ body.with-json #ed-stage {
 	margin-right: 420px;
 }
 #ed-preview,
-#ed-add,
 .ed-hint {
 	width: min(640px, 100%);
 }
@@ -111,16 +108,6 @@ body.with-json #ed-stage {
 #ed-preview a {
 	pointer-events: none;
 }
-#ed-add {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 6px;
-	align-items: center;
-	margin-top: 16px;
-	padding-left: 72px;
-	font-size: 13px;
-	color: var(--muted);
-}
 .ed-hint {
 	color: var(--faint);
 	font-size: 12px;
@@ -128,22 +115,113 @@ body.with-json #ed-stage {
 	margin-top: 24px;
 }
 
-/* the parts: an .ep is display: contents, so its child takes the outline */
-.ep {
-	display: contents;
+/* the parts */
+#ed-preview [data-path] {
+	cursor: grab;
 }
-.ep > * {
-	cursor: pointer;
-}
-.ep.hov > * {
+#ed-preview [data-path].hov {
 	outline: 1px dashed rgba(88, 101, 242, 0.7);
 	outline-offset: 2px;
 }
-.ep.sel > *,
+#ed-preview [data-path].sel,
 .msg.sel,
 .modal.sel {
 	outline: 2px solid var(--blurple);
 	outline-offset: 2px;
+}
+/* an empty list: somewhere to drop */
+#ed-preview [data-list]:empty {
+	min-height: 36px;
+	border: 1px dashed var(--border-strong);
+	border-radius: 6px;
+}
+#ed-preview .row[data-list]:empty {
+	min-width: 120px;
+}
+/* where a drag would land, and what is being dragged */
+.ed-ghost {
+	opacity: 0.35;
+	outline: 2px dashed var(--blurple) !important;
+	outline-offset: 2px;
+}
+#ed-preview .pal-item.ed-ghost {
+	display: block;
+	height: 6px;
+	padding: 0;
+	overflow: hidden;
+	color: transparent;
+	background: var(--blurple);
+	opacity: 1;
+	border-radius: 3px;
+}
+.ed-dragging {
+	opacity: 0.9 !important;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+	cursor: grabbing;
+}
+
+/* the palette */
+#ed-body {
+	flex: 1;
+	display: flex;
+	min-height: 0;
+}
+#ed-palette {
+	width: 200px;
+	flex: none;
+	overflow-y: auto;
+	padding: 12px;
+	border-right: 1px solid var(--border);
+	background: var(--bg-2);
+}
+#ed-palette h3 {
+	margin: 12px 0 6px;
+	font-size: 12px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.02em;
+	color: var(--muted);
+}
+#ed-palette h3:first-child {
+	margin-top: 0;
+}
+.pal-list {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+.pal-item {
+	padding: 6px 10px;
+	border-radius: 6px;
+	background: var(--grey);
+	border: 1px solid var(--grey-border);
+	cursor: grab;
+	font-size: 14px;
+	user-select: none;
+}
+.pal-item:hover {
+	background: var(--grey-hover);
+}
+.pal-buttons {
+	display: flex;
+	gap: 4px;
+}
+#ed-palette button {
+	background: var(--grey);
+	border: 1px solid var(--grey-border);
+	border-radius: 6px;
+	padding: 4px 10px;
+	cursor: pointer;
+	font-size: 14px;
+}
+.pal-hint {
+	margin-top: 16px;
+	font-size: 12px;
+	color: var(--faint);
+}
+.ep-tip {
+	font-size: 12px;
+	color: var(--faint);
 }
 
 /* the popover */
@@ -255,22 +333,6 @@ body.with-json #ed-stage {
 	outline: 2px solid var(--blurple);
 	outline-offset: -1px;
 }
-.ef-color {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-}
-.ef-color input[type="color"] {
-	width: 40px;
-	height: 28px;
-	padding: 0;
-	background: none;
-	border: 1px solid var(--border);
-	border-radius: 4px;
-}
-.ef-color input[type="color"]:disabled {
-	opacity: 0.3;
-}
 .ef-list {
 	display: flex;
 	flex-direction: column;
@@ -306,8 +368,7 @@ body.with-json #ed-stage {
 #ed-pop .ef-list > button {
 	align-self: flex-start;
 }
-.ep-actions,
-.ep-add {
+.ep-actions {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 4px;
@@ -315,18 +376,9 @@ body.with-json #ed-stage {
 	padding: 8px 10px;
 	border-top: 1px solid var(--border);
 }
-.ep-add > span {
-	font-size: 12px;
-	color: var(--muted);
-	margin-right: 4px;
-}
 #ed-pop button.danger {
 	color: #f23f43;
 	margin-left: auto;
-}
-#ed-pop .ep-add button {
-	font-size: 13px;
-	padding: 2px 8px;
 }
 .ep-json {
 	border-top: 1px solid var(--border);
@@ -374,15 +426,6 @@ body.with-json #ed-stage {
 	border: 1px solid var(--border);
 	resize: none;
 }
-
-/* style.css's child selectors, through the parts' wrappers */
-.components > .ep > .spoiler-box {
-	width: 100%;
-}
-.section.with-thumbnail .section-texts > .ep + .ep > * {
-	margin-top: 4px;
-}
-
 /* a narrow window: the popover is a sheet along the bottom */
 #ed-pop.docked {
 	left: 0;
@@ -399,4 +442,64 @@ body.pop-docked #ed-stage {
 
 .ed-modal .modal-fields {
 	overflow: visible;
+}
+
+/* the accent colours */
+.swatches {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+#ed-pop .swatch {
+	width: 26px;
+	height: 26px;
+	padding: 0;
+	border-radius: 50%;
+	border: 2px solid transparent;
+	background: var(--c);
+	cursor: pointer;
+	position: relative;
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+#ed-pop button.swatch:hover:not(:disabled) {
+	background: var(--c);
+	transform: scale(1.1);
+}
+#ed-pop .swatch.on {
+	border-color: #fff;
+}
+#ed-pop .swatch.none,
+#ed-pop button.swatch.none:hover:not(:disabled) {
+	background:
+		linear-gradient(
+			135deg,
+			transparent 45%,
+			#f23f43 45%,
+			#f23f43 55%,
+			transparent 55%
+		),
+		var(--bg);
+}
+#ed-pop .swatch.custom {
+	display: block;
+	background: conic-gradient(
+		#f23f43,
+		#f0b232,
+		#23a55a,
+		#1abc9c,
+		#3498db,
+		#9b59b6,
+		#f23f43
+	);
+}
+#ed-pop .swatch.custom[style] {
+	background: var(--c);
+}
+.swatch.custom input {
+	position: absolute;
+	inset: 0;
+	opacity: 0;
+	cursor: pointer;
+	width: 100%;
+	height: 100%;
 }

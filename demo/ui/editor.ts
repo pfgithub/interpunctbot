@@ -1,9 +1,10 @@
 // The components editor (/editor, or `npm run editor`): a message or a modal drawn as the
 // demo draws them (render.ts, with `edit` on: every part carries its path in the JSON).
-// Click a part to edit it in a popover beside it; the popover also moves, duplicates,
-// deletes and adds parts. The JSON goes in and out by paste and copy (the buttons, or
-// Ctrl+V / Ctrl+C anywhere), and by the URL's hash (the demo's "Open in editor"). The last
-// document is kept in localStorage.
+// Click a part to edit it in a popover beside it; drag parts to move them, and drag them
+// in from the palette on the left (SortableJS: nested lists, between lists, animated).
+// The JSON goes in and out by paste and copy (the buttons, or Ctrl+V / Ctrl+C anywhere),
+// and by the URL's hash (the demo's "Open in editor"). The last document is kept in
+// localStorage.
 
 import {
 	allComponents,
@@ -17,6 +18,7 @@ import {
 import { escapeHtml } from "./markdown.ts";
 import { renderMessage, renderModal, type RenderContext } from "./render.ts";
 import { readEditorLink } from "./share.ts";
+import Sortable from "sortablejs";
 
 type Json = Record<string, unknown>;
 type MessageDoc = {
@@ -265,7 +267,8 @@ function freshId(prefix: string): string {
 
 const IMAGE = "https://cdn.discordapp.com/embed/avatars/0.png";
 
-type Template = { name: string; make: () => unknown };
+/** Something the palette adds: dragged into a list, or clicked. */
+type Item = { name: string; type: number; make: () => Component };
 
 const button = (): Component => ({
 	type: C.BUTTON,
@@ -312,31 +315,42 @@ const labelled = (label: string, type: number, style?: number) => () => {
 	return { type: C.LABEL, label, component: c };
 };
 
-const V2_PARTS: Template[] = [
-	{ name: "Text", make: () => text() },
+const row = (...components: Component[]): Component => ({
+	type: C.ROW,
+	components,
+});
+
+const LAYOUT: Item[] = [
+	{ name: "Text", type: C.TEXT_DISPLAY, make: () => text() },
 	{
 		name: "Section",
+		type: C.SECTION,
 		make: () => ({
 			type: C.SECTION,
-			components: [text("Section text")],
+			components: [text("Text beside a button")],
 			accessory: button(),
 		}),
 	},
 	{
 		name: "Container",
+		type: C.CONTAINER,
 		make: () => ({ type: C.CONTAINER, components: [text()] }),
-	},
-	{ name: "Buttons", make: () => ({ type: C.ROW, components: [button()] }) },
-	{
-		name: "Select",
-		make: () => ({ type: C.ROW, components: [stringSelect()] }),
 	},
 	{
 		name: "Separator",
+		type: C.SEPARATOR,
 		make: () => ({ type: C.SEPARATOR, divider: true, spacing: 1 }),
 	},
+];
+const INTERACTIVE: Item[] = [
+	{ name: "Button", type: C.BUTTON, make: button },
+	{ name: "Row of buttons", type: C.ROW, make: () => row(button()) },
+	{ name: "Select menu", type: C.ROW, make: () => row(stringSelect()) },
+];
+const MEDIA: Item[] = [
 	{
-		name: "Gallery",
+		name: "Image gallery",
+		type: C.MEDIA_GALLERY,
 		make: () => ({
 			type: C.MEDIA_GALLERY,
 			items: [{ media: { url: IMAGE } }],
@@ -344,64 +358,55 @@ const V2_PARTS: Template[] = [
 	},
 	{
 		name: "File",
+		type: C.FILE,
 		make: () => ({ type: C.FILE, file: { url: "attachment://file.txt" } }),
 	},
 ];
+const FIELDS: Item[] = [
+	["Short answer", "Question", C.TEXT_INPUT, 1],
+	["Paragraph", "Question", C.TEXT_INPUT, 2],
+	["Dropdown", "Choose", C.STRING_SELECT],
+	["User select", "User", C.USER_SELECT],
+	["Role select", "Role", C.ROLE_SELECT],
+	["Channel select", "Channel", C.CHANNEL_SELECT],
+	["Radio group", "Choose one", C.RADIO_GROUP],
+	["Checkboxes", "Choose", C.CHECKBOX_GROUP],
+	["Checkbox", "Agree", C.CHECKBOX],
+	["File upload", "File", C.FILE_UPLOAD],
+].map(([name, label, type, style]) => ({
+	name: name as string,
+	type: C.LABEL,
+	make: labelled(
+		label as string,
+		type as number,
+		style as number | undefined,
+	),
+}));
 
-const TEMPLATES = new Map<string, Template[]>([
-	["v2", V2_PARTS],
-	["container", V2_PARTS.filter((t) => t.name !== "Container")],
-	["section", [{ name: "Text", make: () => text() }]],
-	["row", [{ name: "Button", make: button }]],
-	["legacy", [V2_PARTS[3]!, V2_PARTS[4]!]],
-	[
-		"embeds",
-		[
-			{
-				name: "Embed",
-				make: () => ({ title: "Title", description: "Text" }),
-			},
-		],
-	],
-	[
-		"modal",
-		[
-			{
-				name: "Short answer",
-				make: labelled("Question", C.TEXT_INPUT, 1),
-			},
-			{ name: "Paragraph", make: labelled("Question", C.TEXT_INPUT, 2) },
-			{ name: "Dropdown", make: labelled("Choose", C.STRING_SELECT) },
-			{ name: "User", make: labelled("User", C.USER_SELECT) },
-			{ name: "Role", make: labelled("Role", C.ROLE_SELECT) },
-			{ name: "Channel", make: labelled("Channel", C.CHANNEL_SELECT) },
-			{ name: "Radio", make: labelled("Choose one", C.RADIO_GROUP) },
-			{ name: "Checkboxes", make: labelled("Choose", C.CHECKBOX_GROUP) },
-			{ name: "Checkbox", make: labelled("Agree", C.CHECKBOX) },
-			{ name: "File upload", make: labelled("File", C.FILE_UPLOAD) },
-			{ name: "Text", make: () => text() },
-		],
-	],
-	[
-		"modal-row",
-		[
-			{
-				name: "Text input",
-				make: () => ({
-					type: C.TEXT_INPUT,
-					custom_id: freshId("field"),
-					label: "Question",
-					style: 1,
-				}),
-			},
-		],
-	],
-]);
+/** The palette's groups for the document. */
+function palette(): [string, Item[]][] {
+	if (isModal(doc))
+		return [
+			["Fields", FIELDS],
+			["Layout", [LAYOUT[0]!]],
+		];
+	if (!isV2()) return [["Interactive", INTERACTIVE]];
+	return [
+		["Layout", LAYOUT],
+		["Interactive", INTERACTIVE],
+		["Media", MEDIA],
+	];
+}
 
-/** What a list holds: the key of its templates. */
+function paletteItem(name: string): Item | undefined {
+	return palette()
+		.flatMap(([, items]) => items)
+		.find((i) => i.name === name);
+}
+
+/** What a list holds. */
 function listKind(list: string): string {
 	const ks = keys(list);
-	if (ks.at(-1) === "embeds") return "embeds";
 	if (ks.length === 1)
 		return isModal(doc) ? "modal" : isV2() ? "v2" : "legacy";
 	const owner = get(ks.slice(0, -1).join("/")) as Component | undefined;
@@ -414,6 +419,44 @@ function listKind(list: string): string {
 			return isModal(doc) ? "modal-row" : "row";
 		default:
 			return "";
+	}
+}
+
+const TOP_LEVEL: readonly number[] = [
+	C.ROW,
+	C.TEXT_DISPLAY,
+	C.SECTION,
+	C.MEDIA_GALLERY,
+	C.FILE,
+	C.SEPARATOR,
+	C.CONTAINER,
+];
+
+/** Whether a part of `type` may go in `list` (`moving`: the part's own path, when it
+ * moves within the document; it doesn't count towards the list's limit). */
+function accepts(list: string, type: number, moving?: string): boolean {
+	const items = ((get(list) as Component[] | undefined) ?? []).filter(
+		(_, i) => join(list, i) !== moving,
+	);
+	switch (listKind(list)) {
+		case "v2":
+			return TOP_LEVEL.includes(type);
+		case "container":
+			return TOP_LEVEL.includes(type) && type !== C.CONTAINER;
+		case "section":
+			return type === C.TEXT_DISPLAY && items.length < 3;
+		case "row":
+			return (
+				type === C.BUTTON &&
+				items.length < 5 &&
+				items.every((c) => c.type === C.BUTTON)
+			);
+		case "legacy":
+			return type === C.ROW;
+		case "modal":
+			return type === C.LABEL || type === C.TEXT_DISPLAY;
+		default:
+			return false;
 	}
 }
 
@@ -522,7 +565,8 @@ function draw(rebuild = false): void {
 		: `<div class="messages ed-messages">${renderMessage(viewMessage(doc), ctx)}</div>`;
 	for (const s of preview.querySelectorAll(".spoiler-box"))
 		s.classList.add("revealed");
-	drawAddBar();
+	drawPalette();
+	sortables();
 	drawIssues();
 	drawJson();
 	if (selected == null) {
@@ -534,19 +578,16 @@ function draw(rebuild = false): void {
 	place();
 }
 
-/** The element drawn for a part (an `.ep` is display: contents: its child is what shows). */
+/** The element drawn for a part. */
 function target(path: string): HTMLElement | null {
 	if (path === "") return preview.querySelector<HTMLElement>(".msg, .modal");
 	return preview.querySelector<HTMLElement>(
-		`.ep[data-path="${CSS.escape(path)}"]`,
+		`[data-path="${CSS.escape(path)}"]`,
 	);
 }
 
 function box(path: string): DOMRect | undefined {
-	const t = target(path);
-	if (!t) return undefined;
-	const shown = t.classList.contains("ep") ? t.firstElementChild : t;
-	return shown?.getBoundingClientRect();
+	return target(path)?.getBoundingClientRect();
 }
 
 /** Puts the popover beside the preview, level with the selection (below it when the
@@ -565,7 +606,7 @@ function place(): void {
 		pop.style.left = "";
 		pop.style.top = "";
 		if (r.bottom > window.innerHeight - pop.offsetHeight || r.top < 56)
-			target(selected)?.firstElementChild?.scrollIntoView({
+			target(selected)?.scrollIntoView({
 				block: "nearest",
 			});
 		return;
@@ -575,23 +616,133 @@ function place(): void {
 	pop.style.top = `${Math.max(56, Math.min(r.top, window.innerHeight - h - 8))}px`;
 }
 
-function drawAddBar(): void {
-	const kind = listKind("components");
-	const chips = (list: string, kindKey: string, label: string) =>
-		(TEMPLATES.get(kindKey) ?? [])
+// ---------------------------------------------------------------- the palette and dragging
+
+const paletteEl = $("#ed-palette");
+
+function drawPalette(): void {
+	const legacy = !isModal(doc) && !isV2();
+	paletteEl.innerHTML =
+		palette()
 			.map(
-				(t, i) =>
-					`<button data-add="${escapeHtml(list)}" data-tpl="${i}" data-kind="${kindKey}">+ ${escapeHtml(t.name === "Embed" ? label : t.name)}</button>`,
+				([title, items]) =>
+					`<h3>${escapeHtml(title)}</h3><div class="pal-list">${items
+						.map(
+							(i) =>
+								`<div class="pal-item" data-item="${escapeHtml(i.name)}" data-type="${i.type}" title="Drag it into the message, or click to add it">${escapeHtml(i.name)}</div>`,
+						)
+						.join("")}</div>`,
 			)
-			.join("");
-	$("#ed-add").innerHTML =
-		`<span>Add to the ${isModal(doc) ? "modal" : "message"}:</span>${chips("components", kind, "")}${
-			kind === "legacy" ? chips("embeds", "embeds", "Embed") : ""
-		}${
-			!isModal(doc) && !isV2() && !doc.content
-				? '<button data-cmd="add-content">+ Content</button>'
-				: ""
-		}`;
+			.join("") +
+		(legacy
+			? `<h3>Message</h3><div class="pal-buttons">${
+					(doc as MessageDoc).content
+						? ""
+						: '<button data-cmd="add-content">Content</button>'
+				}<button data-cmd="add-embed">Embed</button></div>`
+			: "") +
+		'<p class="pal-hint">Drag into the message, or click to add to the selection (or after it).</p>';
+	for (const list of paletteEl.querySelectorAll<HTMLElement>(".pal-list"))
+		Sortable.create(list, {
+			group: { name: "parts", pull: "clone", put: false },
+			sort: false,
+			animation: 150,
+			forceFallback: true,
+			fallbackClass: "ed-dragging",
+			onStart: () => (pop.hidden = true),
+			onEnd: dropped,
+		});
+}
+
+/** The type of what is being dragged: a palette item, or a part of the document. */
+function draggedType(el: HTMLElement): number | undefined {
+	if (el.dataset.type) return Number(el.dataset.type);
+	return (get(el.dataset.path ?? "") as Component | undefined)?.type;
+}
+
+/** Every list in the preview takes drops (what it accepts: `accepts`). */
+function sortables(): void {
+	for (const el of preview.querySelectorAll<HTMLElement>("[data-list]"))
+		Sortable.create(el, {
+			group: {
+				name: "parts",
+				put: (to, _from, dragged) => {
+					const type = draggedType(dragged);
+					return (
+						type !== undefined &&
+						accepts(to.el.dataset.list!, type, dragged.dataset.path)
+					);
+				},
+			},
+			draggable: "[data-path]",
+			animation: 150,
+			forceFallback: true,
+			fallbackOnBody: true,
+			fallbackClass: "ed-dragging",
+			ghostClass: "ed-ghost",
+			swapThreshold: 0.65,
+			emptyInsertThreshold: 12,
+			onStart: () => (pop.hidden = true),
+			onEnd: dropped,
+		});
+}
+
+/** The path of a part (found by identity: indices shift as parts move). */
+function pathOf(
+	part: unknown,
+	from: unknown = doc,
+	at = "",
+): string | undefined {
+	if (from === part) return at;
+	if (!from || typeof from !== "object") return undefined;
+	for (const [k, v] of Object.entries(from)) {
+		if (
+			k !== "components" &&
+			k !== "accessory" &&
+			k !== "component" &&
+			!/^\d+$/.test(k)
+		)
+			continue;
+		const found = pathOf(part, v, join(at, k));
+		if (found !== undefined) return found;
+	}
+	return undefined;
+}
+
+/** A drop: the document changes to match, and the preview is drawn from it again. */
+function dropped(e: Sortable.SortableEvent): void {
+	// after Sortable has finished with the elements it moved
+	setTimeout(() => drop(e), 0);
+}
+
+function drop(e: Sortable.SortableEvent): void {
+	const toList = e.to.dataset.list;
+	const index = e.newDraggableIndex ?? e.newIndex ?? 0;
+	if (toList === undefined) {
+		// dropped back where it came from
+		draw(true);
+		return;
+	}
+	const into = listAt(toList);
+	if (e.item.dataset.item !== undefined) {
+		e.item.remove();
+		const item = paletteItem(e.item.dataset.item);
+		if (!item) return draw(true);
+		const made = item.make();
+		into.splice(index, 0, made);
+		selected = pathOf(made) ?? null;
+		changed("", true);
+		return;
+	}
+	const fromList = e.from.dataset.list;
+	const old = e.oldDraggableIndex ?? e.oldIndex ?? 0;
+	if (fromList === undefined) return draw(true);
+	const source = listAt(fromList);
+	if (source === into && old === index) return draw(true);
+	const [moved] = source.splice(old, 1);
+	into.splice(index, 0, moved);
+	selected = pathOf(moved) ?? null;
+	changed("", true);
 }
 
 // ---------------------------------------------------------------- fields
@@ -1032,6 +1183,21 @@ function parseEmoji(s: string): Component["emoji"] | undefined {
 		: { name: t };
 }
 
+/** The accent colours on offer: the bot's (blurple, green, the warning orange, the
+ * destructive red) and more of Discord's, so messages use the same few. */
+const ACCENTS: [number, string][] = [
+	[0x5865f2, "Blurple"],
+	[0x3498db, "Blue"],
+	[0x1abc9c, "Teal"],
+	[0x23a55a, "Green"],
+	[0xf0b232, "Yellow"],
+	[0xc46800, "Orange (warnings)"],
+	[0xda373c, "Red (destructive)"],
+	[0xeb459e, "Fuchsia"],
+	[0x9b59b6, "Purple"],
+	[0x80848e, "Grey"],
+];
+
 function hex(n: unknown): string {
 	return typeof n === "number"
 		? `#${n.toString(16).padStart(6, "0")}`
@@ -1067,8 +1233,14 @@ function control(f: Field, i: number, node: unknown): string {
 				f.k === "accessory" ? (v as Component | undefined)?.type : v;
 			return `<select ${attr}>${f.choices!.map(([val, label]) => `<option value="${val}"${val === cur || (cur === undefined && val === f.choices![0]![0]) ? " selected" : ""}>${escapeHtml(label)}</option>`).join("")}</select>`;
 		}
-		case "color":
-			return `<span class="ef-color"><input type="color" ${attr} value="${hex(v)}"${v == null ? " disabled" : ""}><label><input type="checkbox" ${attr} data-sub="on"${v == null ? "" : " checked"}> Accent colour</label></span>`;
+		case "color": {
+			const cur = typeof v === "number" ? v : undefined;
+			const custom =
+				cur !== undefined && !ACCENTS.some(([c]) => c === cur);
+			const swatch = (c: number | "none", name: string) =>
+				`<button type="button" class="swatch${c === "none" ? " none" : ""}${(c === "none" ? cur === undefined : c === cur) ? " on" : ""}" ${attr} data-color="${c}" title="${name}"${c === "none" ? "" : ` style="--c:${hex(c)}"`}></button>`;
+			return `<div class="swatches">${swatch("none", "None")}${ACCENTS.map(([c, name]) => swatch(c, name)).join("")}<label class="swatch custom${custom ? " on" : ""}" title="Custom colour"${custom ? ` style="--c:${hex(cur)}"` : ""}><input type="color" ${attr} value="${hex(cur)}"></label></div>`;
+		}
 		case "list": {
 			const list = (v as Json[] | undefined) ?? [];
 			return `<div class="ef-list">${list
@@ -1106,24 +1278,6 @@ function drawPopover(): void {
 		)
 		.join('<span class="sep">›</span>');
 	const spot = placeOf(path);
-	const inner = innerList(path);
-	const innerKind = inner ? listKind(inner) : "";
-	const innerFull =
-		innerKind === "section"
-			? ((get(inner!) as unknown[] | undefined) ?? []).length >= 3
-			: innerKind === "row"
-				? ((get(inner!) as Component[] | undefined) ?? []).some(
-						(c) => c.type !== C.BUTTON,
-					) ||
-					((get(inner!) as unknown[] | undefined) ?? []).length >= 5
-				: false;
-	const menu = (list: string, index: number, label: string) => {
-		const kind = listKind(list);
-		const ts = TEMPLATES.get(kind) ?? [];
-		return ts.length
-			? `<div class="ep-add"><span>${label}</span>${ts.map((t, i) => `<button data-add="${escapeHtml(list)}" data-at="${index}" data-tpl="${i}" data-kind="${kind}">${escapeHtml(t.name)}</button>`).join("")}</div>`
-			: "";
-	};
 	const fieldHtml = fields
 		.map((f, i) => {
 			const c = control(f, i, node);
@@ -1133,16 +1287,13 @@ function drawPopover(): void {
 				: `<label class="ef"><span>${escapeHtml(f.label)}</span>${c}${hint}</label>`;
 		})
 		.join("");
-	const listLen = spot ? (get(spot.list) as unknown[]).length : 0;
 	pop.innerHTML = `<div class="ep-head"><nav class="ep-crumbs">${crumbs}</nav><button data-op="close" title="Close (Esc)">✕</button></div>
-<div class="ep-fields">${fieldHtml || (/^embeds\//.test(path) ? "" : '<p class="ep-none">Nothing to set: click what is inside it, or add to it below.</p>')}</div>
+<div class="ep-fields">${fieldHtml || (/^embeds\//.test(path) ? "" : '<p class="ep-none">Nothing to set here: click what is inside it, or drag parts into it from the palette.</p>')}</div>
 ${
-	spot
-		? `<div class="ep-actions"><button data-op="move-up" title="Move up (Alt+↑)"${spot.index === 0 ? " disabled" : ""}>↑</button><button data-op="move-down" title="Move down (Alt+↓)"${spot.index >= listLen - 1 ? " disabled" : ""}>↓</button><button data-op="dup" title="Duplicate (Ctrl+D)">Duplicate</button><button data-op="delete" class="danger" title="Delete (Del)">Delete</button></div>`
+	spot || path === "content"
+		? `<div class="ep-actions"><span class="ep-tip">Drag it to move it</span>${spot ? '<button data-op="dup" title="Duplicate (Ctrl+D)">Duplicate</button>' : ""}<button data-op="delete" class="danger" title="Delete (Del)">Delete</button></div>`
 		: ""
 }
-${inner && !innerFull && path !== "" ? menu(inner, -1, "Add inside:") : ""}
-${spot ? menu(spot.list, spot.index + 1, "Add after:") : ""}
 <details class="ep-json"${/^embeds\//.test(path) ? " open" : ""}><summary>JSON</summary><textarea data-json spellcheck="false" rows="8">${escapeHtml(JSON.stringify(path === "title" || path === "content" ? get(path) : node, null, 2) ?? "")}</textarea><div class="ep-json-error"></div></details>`;
 	pop.hidden = false;
 	place();
@@ -1216,11 +1367,20 @@ function onField(
 				: Number(el.value);
 			break;
 		case "color": {
-			const on = el.dataset.sub === "on" ? checked : true;
-			const picker = pop.querySelector<HTMLInputElement>(
-				`input[type="color"][data-f="${i}"]`,
-			)!;
-			value = on ? parseInt(picker.value.slice(1), 16) : undefined;
+			const pick = el.dataset.color;
+			value =
+				pick === "none"
+					? undefined
+					: pick !== undefined
+						? Number(pick)
+						: parseInt(el.value.slice(1), 16);
+			// the custom swatch while its picker is open (the popover isn't drawn again)
+			if (pick === undefined) {
+				el.parentElement!.style.setProperty("--c", el.value);
+				for (const sw of pop.querySelectorAll(".swatch.on"))
+					sw.classList.remove("on");
+				el.parentElement!.classList.add("on");
+			}
 			break;
 		}
 	}
@@ -1230,10 +1390,7 @@ function onField(
 		return;
 	}
 	put(node, f.k, value);
-	changed(
-		`${selected}:${i}`,
-		final || f.kind === "choice" || f.kind === "color",
-	);
+	changed(`${selected}:${i}`, final || f.kind === "choice");
 }
 
 /** After an edit: records it, draws the preview, and with `rebuild` the popover. */
@@ -1262,13 +1419,37 @@ function listAt(list: string): unknown[] {
 	return l as unknown[];
 }
 
-function insert(list: string, index: number, kind: string, tpl: number): void {
-	const t = TEMPLATES.get(kind)?.[tpl];
-	if (!t) return;
+/** A click on the palette: inside the selection when it takes it (a container, a
+ * section, a row), else after it, else at the end (a button outside a row gets a row of its own). */
+function add(item: Item): void {
+	const sel = selected ?? "";
+	const spot = placeOf(sel);
+	const inner = innerList(sel);
+	let list: string;
+	let index: number;
+	if (inner && sel !== "" && accepts(inner, item.type)) {
+		list = inner;
+		index = -1;
+	} else if (spot && accepts(spot.list, item.type)) {
+		list = spot.list;
+		index = spot.index + 1;
+	} else if (accepts("components", item.type)) {
+		list = "components";
+		index = -1;
+	} else if (item.type === C.BUTTON && accepts("components", C.ROW)) {
+		const r = row(item.make());
+		listAt("components").push(r);
+		selected = pathOf(r.components![0]) ?? null;
+		changed("", true);
+		return;
+	} else {
+		toast(`A ${item.name.toLowerCase()} can't go here.`, true);
+		return;
+	}
 	const l = listAt(list);
-	const i = index < 0 || index > l.length ? l.length : index;
-	l.splice(i, 0, t.make());
-	selected = join(list, i);
+	const made = item.make();
+	l.splice(index < 0 ? l.length : index, 0, made);
+	selected = pathOf(made) ?? null;
 	changed("", true);
 	pop.querySelector<HTMLElement>(
 		".ep-fields textarea, .ep-fields input[type=text]",
@@ -1470,7 +1651,9 @@ preview.addEventListener(
 	(ev) => {
 		ev.preventDefault();
 		ev.stopPropagation();
-		const ep = (ev.target as HTMLElement).closest<HTMLElement>(".ep");
+		const ep = (ev.target as HTMLElement).closest<HTMLElement>(
+			"[data-path]",
+		);
 		select(ep?.dataset.path ?? "");
 	},
 	true,
@@ -1478,7 +1661,7 @@ preview.addEventListener(
 preview.addEventListener("submit", (ev) => ev.preventDefault(), true);
 preview.addEventListener("mouseover", (ev) => {
 	for (const h of preview.querySelectorAll(".hov")) h.classList.remove("hov");
-	(ev.target as HTMLElement).closest(".ep")?.classList.add("hov");
+	(ev.target as HTMLElement).closest("[data-path]")?.classList.add("hov");
 });
 preview.addEventListener("mouseleave", () => {
 	for (const h of preview.querySelectorAll(".hov")) h.classList.remove("hov");
@@ -1493,8 +1676,7 @@ pop.addEventListener("input", (ev) => {
 	if (
 		el.dataset.f !== undefined &&
 		el.type !== "checkbox" &&
-		el.tagName !== "SELECT" &&
-		el.type !== "color"
+		el.tagName !== "SELECT"
 	)
 		onField(el, false);
 });
@@ -1513,18 +1695,14 @@ pop.addEventListener("click", (ev) => {
 	if (!b) return;
 	ev.preventDefault();
 	const d = b.dataset;
+	if (d.color !== undefined)
+		return onField(b as unknown as HTMLInputElement, true);
 	if (d.sel !== undefined) return select(d.sel);
-	if (d.add !== undefined)
-		return insert(d.add, Number(d.at ?? -1), d.kind!, Number(d.tpl));
 	if (d.f !== undefined && d.op)
 		return listOp(Number(d.f), d.op, Number(d.j));
 	switch (d.op) {
 		case "close":
 			return select(null);
-		case "move-up":
-			return move(-1);
-		case "move-down":
-			return move(1);
 		case "dup":
 			return duplicate();
 		case "delete":
@@ -1597,11 +1775,13 @@ $("#ed-bar").addEventListener("click", (ev) => {
 	if (!b) return;
 	command(b.dataset.cmd!);
 });
-$("#ed-add").addEventListener("click", (ev) => {
-	const b = (ev.target as HTMLElement).closest<HTMLElement>("button");
-	if (!b) return;
-	if (b.dataset.cmd) return command(b.dataset.cmd);
-	insert(b.dataset.add!, -1, b.dataset.kind!, Number(b.dataset.tpl));
+paletteEl.addEventListener("click", (ev) => {
+	const t = ev.target as HTMLElement;
+	const cmd = t.closest<HTMLElement>("[data-cmd]");
+	if (cmd) return command(cmd.dataset.cmd!);
+	const it = t.closest<HTMLElement>("[data-item]");
+	const item = it && paletteItem(it.dataset.item!);
+	if (item) add(item);
 });
 
 function command(cmd: string): void {
@@ -1625,6 +1805,16 @@ function command(cmd: string): void {
 			document.body.classList.toggle("with-json", !$("#ed-json").hidden);
 			place();
 			return;
+		case "add-embed": {
+			const d = doc as MessageDoc;
+			d.embeds = [
+				...(d.embeds ?? []),
+				{ title: "Title", description: "Text" },
+			];
+			selected = `embeds/${d.embeds.length - 1}`;
+			changed("", true);
+			return;
+		}
 		case "add-content":
 			(doc as MessageDoc).content = "Content";
 			selected = "content";
@@ -1637,7 +1827,7 @@ function command(cmd: string): void {
 document.addEventListener("click", (ev) => {
 	const t = ev.target as HTMLElement;
 	if (
-		!t.closest("#ed-pop, #ed-preview, #ed-bar, #ed-add, #ed-json") &&
+		!t.closest("#ed-pop, #ed-preview, #ed-bar, #ed-palette, #ed-json") &&
 		document.contains(t)
 	)
 		select(null);

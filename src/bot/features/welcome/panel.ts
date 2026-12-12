@@ -7,8 +7,8 @@
 // prefilled with the current text, {Mention} and {Name} explained beside it). A message is
 // on when it has both; without a channel or text it is off. Whatever the form has is
 // saved, even unfinished or in a channel inter·punct can't post in yet: the panel shows
-// what's missing under the message, and opens with it again later. Preview shows the
-// whole message privately, with the person pressing it as the member.
+// what's missing under the message, and opens with it again later. Preview sends the
+// message exactly as it is posted, only to the person pressing it, as the member.
 //
 // It replaces the old commands (`messages set welcome` and the rest: commands.ts says so
 // when one is typed). Not done in the proposal: tests.
@@ -31,7 +31,6 @@ import {
 	row,
 	section,
 	selectInput,
-	separator,
 	setterMentions,
 	textBlock,
 	textInput,
@@ -225,7 +224,6 @@ export const messagesPanel = element<State, Msg>({
 			);
 		const guildId = ctx.guild!.id;
 		const s = state[msg.w];
-		const words = WORDS[msg.w];
 		switch (msg.t) {
 			case "edit":
 				return { modal: form(msg.w, s) };
@@ -256,25 +254,15 @@ export const messagesPanel = element<State, Msg>({
 			}
 			case "preview": {
 				if (!s.message) return {};
+				// exactly what a member would see (events.ts posts it as plain text), with
+				// the presser as the member: only to them, and pinging no one
 				return {
 					response: reply(
-						layout([
-							container({}, [
-								textBlock(
-									raw(
-										`-# Preview: ${s.channel ? `posted in <#${s.channel}>` : "with a channel, posted"} when someone ${words.when}, here with you as ${words.member}`,
-									),
-								),
-								separator({ divider: true }),
-								textBlock(
-									textWithMentions(filled(ctx, s.message), {
-										parse: [],
-										users: [],
-										roles: [],
-									}),
-								),
-							]),
-						]),
+						textWithMentions(filled(ctx, s.message), {
+							parse: [],
+							users: [],
+							roles: [],
+						}),
 						{ visibility: "private" },
 					),
 				};

@@ -111,7 +111,7 @@
 					"on": {
 						"contains": "All settings"
 					},
-					"note": "The whole message, with you as the new member. (Before, setting it showed a preview, with the bot as the member.)"
+					"note": "Exactly the message a new member gets, with you as the member, sent only to you. (Before, setting it showed a preview, with the bot as the member.)"
 				}
 			]
 		},

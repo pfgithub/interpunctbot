@@ -53,12 +53,29 @@ function serveFont(url: string, res: http.ServerResponse): boolean {
 	return true;
 }
 
+/** Libraries the page loads, from node_modules. */
+const VENDOR = new Map([
+	["/vendor/sortable.js", "sortablejs/modular/sortable.esm.js"],
+]);
+
 export function serveStatic(
 	req: http.IncomingMessage,
 	res: http.ServerResponse,
 ) {
 	const url = new URL(req.url ?? "/", "http://localhost").pathname;
 	if (serveFont(url, res)) return;
+	const vendor = VENDOR.get(url);
+	if (vendor) {
+		res.writeHead(200, {
+			"content-type": "text/javascript; charset=utf-8",
+		}).end(
+			fs.readFileSync(
+				path.join(DEMO, "..", "node_modules", vendor),
+				"utf8",
+			),
+		);
+		return;
+	}
 	const file = STATIC.get(url);
 	if (!file) {
 		res.writeHead(404).end("not found");
