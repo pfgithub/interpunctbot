@@ -409,6 +409,8 @@ function listKind(list: string): string {
 	if (ks.length === 1)
 		return isModal(doc) ? "modal" : isV2() ? "v2" : "legacy";
 	if (ks.at(-1) === "+accessory") return "slot";
+	// a section's button: dragged out, never into
+	if (ks.at(-1) === "+section") return "accessory";
 	const owner = get(ks.slice(0, -1).join("/")) as Component | undefined;
 	switch (owner?.type) {
 		case C.CONTAINER:
@@ -793,10 +795,49 @@ function drop(e: Sortable.SortableEvent): void {
 		listKind(toList) === "slot"
 			? get(toList.slice(0, -"/+accessory".length))
 			: undefined;
+	if (fromList.endsWith("/+section")) {
+		dragOutOfSection(fromList.slice(0, -"/+section".length), toList, index);
+		return;
+	}
 	const [moved] = source.splice(old, 1) as Component[];
 	const into = slotText ? `${pathOf(slotText)}/+accessory` : toList;
 	putPart(into, index, moved!);
 	dropEmptyRows();
+	selected = pathOf(moved) ?? null;
+	changed("", true);
+}
+
+/** A section's button dragged out: the section becomes its texts, and the button goes
+ * where it was dropped (found again by identity, as the paths shift). */
+function dragOutOfSection(
+	sectionPath: string,
+	toList: string,
+	index: number,
+): void {
+	const sp = placeOf(sectionPath);
+	if (!sp) return draw(true);
+	const l = listAt(sp.list);
+	const section = l[sp.index] as Component;
+	const moved = section.accessory;
+	if (!moved) return draw(true);
+	const slot = listKind(toList) === "slot";
+	const slotText = slot
+		? get(toList.slice(0, -"/+accessory".length))
+		: undefined;
+	const dest = slot ? undefined : listAt(toList);
+	// the button was in none of the target list's items: `index` is before what is there now
+	const anchor = dest?.[index];
+	l.splice(sp.index, 1, ...(section.components ?? []));
+	if (slotText) putPart(`${pathOf(slotText)}/+accessory`, 0, moved);
+	else {
+		const at =
+			anchor === section
+				? sp.index
+				: anchor === undefined
+					? -1
+					: dest!.indexOf(anchor);
+		putPart(pathOf(dest) ?? toList, at, moved);
+	}
 	selected = pathOf(moved) ?? null;
 	changed("", true);
 }

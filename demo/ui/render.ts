@@ -221,7 +221,8 @@ export function renderComponents(
 				// the accessory first: a thumbnail floats, and the texts wrap around it
 				return acc?.type === COMPONENT.THUMBNAIL
 					? `<div class="section with-thumbnail"><div class="accessory">${side}</div><div class="section-texts"${dropList(`${at}/components`, ctx)}>${renderComponents(c.components ?? [], m, ctx, index, `${at}/components`, false)}</div></div>`
-					: `<div class="section"><div class="section-texts"${dropList(`${at}/components`, ctx)}>${renderComponents(c.components ?? [], m, ctx, index, `${at}/components`, false)}</div><div class="accessory">${side}</div></div>`;
+					: // editing: the button can be dragged out (the section becomes its texts)
+						`<div class="section"><div class="section-texts"${dropList(`${at}/components`, ctx)}>${renderComponents(c.components ?? [], m, ctx, index, `${at}/components`, false)}</div><div class="accessory"${acc ? dropList(`${at}/+section`, ctx) : ""}>${side}</div></div>`;
 			}
 			case COMPONENT.THUMBNAIL:
 				return spoiler(
