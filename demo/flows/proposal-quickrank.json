@@ -51,7 +51,7 @@
 	},
 	"steps": [
 		{
-			"note": "Three ranks: SUB-20, SUB-15 (gives SUB-20) and SUB-10 (gives both), each for a time, SUB-10 with an emoji and a name.",
+			"note": "SUB-20: for a time under 20 minutes.",
 			"before": [
 				{
 					"as": "admin",
@@ -62,58 +62,7 @@
 						"time": "20m",
 						"role": "SUB-20"
 					},
-					"note": "One command per part of each rank: a time…"
-				},
-				{
-					"slash": "quickrank add time",
-					"options": {
-						"compare": "<",
-						"time": "15m",
-						"role": "SUB-15"
-					}
-				},
-				{
-					"slash": "quickrank add time",
-					"options": {
-						"compare": "<",
-						"time": "10m",
-						"role": "SUB-10"
-					}
-				},
-				{
-					"slash": "quickrank add provides",
-					"options": {
-						"role1": "SUB-15",
-						"role2": "SUB-20"
-					},
-					"note": "…what each rank gives with it, one role at a time…"
-				},
-				{
-					"slash": "quickrank add provides",
-					"options": {
-						"role1": "SUB-10",
-						"role2": "SUB-15"
-					}
-				},
-				{
-					"slash": "quickrank add reaction",
-					"options": {
-						"reaction": ":sub10:",
-						"role": "SUB-10"
-					},
-					"note": "…an emoji, typed into a text option…"
-				},
-				{
-					"slash": "quickrank add named",
-					"options": {
-						"name": "sub-10",
-						"role": "SUB-10"
-					},
-					"note": "…and a name."
-				},
-				{
-					"slash": "quickrank list",
-					"note": "The list, to check it."
+					"note": "One command per part of a rank: here, its time."
 				}
 			],
 			"after": [
@@ -125,7 +74,7 @@
 				},
 				{
 					"click": "Add a rank",
-					"note": "A page for SUB-20."
+					"note": "A page for one rank: its role, what it also gives, an emoji, a time and names."
 				},
 				{
 					"select": ["SUB-20"],
@@ -137,51 +86,135 @@
 				},
 				{
 					"click": "Add the rank",
-					"note": "Back to the panel, with the new rank's card."
-				},
+					"note": "Back to the panel, with SUB-20's card."
+				}
+			]
+		},
+		{
+			"note": "SUB-15: under 15 minutes…",
+			"before": [
 				{
-					"click": "Add a rank",
-					"note": "A page for SUB-15."
+					"slash": "quickrank add time",
+					"options": {
+						"compare": "<",
+						"time": "15m",
+						"role": "SUB-15"
+					}
+				}
+			],
+			"after": [
+				{
+					"click": "Add a rank"
 				},
 				{
 					"select": ["SUB-15"],
 					"placeholder": "Choose a role"
 				},
 				{
-					"select": ["SUB-20"],
-					"placeholder": "Nothing else",
-					"note": "The ranks that come with it."
-				},
-				{
 					"select": ["Under 15 minutes"],
 					"placeholder": "No time"
+				}
+			]
+		},
+		{
+			"note": "…and it also gives SUB-20.",
+			"before": [
+				{
+					"slash": "quickrank add provides",
+					"options": {
+						"role1": "SUB-15",
+						"role2": "SUB-20"
+					},
+					"note": "Another command, one role at a time."
+				}
+			],
+			"after": [
+				{
+					"select": ["SUB-20"],
+					"placeholder": "Nothing else",
+					"note": "On the same page."
 				},
 				{
-					"click": "Add the rank",
-					"note": "Back to the panel, with the new rank's card."
-				},
+					"click": "Add the rank"
+				}
+			]
+		},
+		{
+			"note": "SUB-10: under 10 minutes…",
+			"before": [
 				{
-					"click": "Add a rank",
-					"note": "The last rank: a role, what comes with it, an emoji, a time and a name. The sentence under them says every way to give it."
+					"slash": "quickrank add time",
+					"options": {
+						"compare": "<",
+						"time": "10m",
+						"role": "SUB-10"
+					}
+				}
+			],
+			"after": [
+				{
+					"click": "Add a rank"
 				},
 				{
 					"select": ["SUB-10"],
 					"placeholder": "Choose a role"
 				},
 				{
+					"select": ["Under 10 minutes"],
+					"placeholder": "No time"
+				}
+			]
+		},
+		{
+			"note": "…it also gives SUB-15 (and so SUB-20)…",
+			"before": [
+				{
+					"slash": "quickrank add provides",
+					"options": {
+						"role1": "SUB-10",
+						"role2": "SUB-15"
+					}
+				}
+			],
+			"after": [
+				{
 					"select": ["SUB-15"],
-					"placeholder": "Nothing else",
-					"note": "The ranks that come with it."
-				},
+					"placeholder": "Nothing else"
+				}
+			]
+		},
+		{
+			"note": "…verifiers can give it by reacting with :sub10:…",
+			"before": [
+				{
+					"slash": "quickrank add reaction",
+					"options": {
+						"reaction": ":sub10:",
+						"role": "SUB-10"
+					},
+					"note": "The emoji typed into a text option."
+				}
+			],
+			"after": [
 				{
 					"select": [":sub10:"],
 					"placeholder": "No emoji",
-					"note": "A menu of the server's own emojis: no copying an emoji's id."
-				},
+					"note": "A menu of the server's own emojis."
+				}
+			]
+		},
+		{
+			"note": "…and by its name, sub-10.",
+			"before": [
 				{
-					"select": ["Under 10 minutes"],
-					"placeholder": "No time"
-				},
+					"slash": "quickrank add named",
+					"options": {
+						"name": "sub-10",
+						"role": "SUB-10"
+					}
+				}
+			],
+			"after": [
 				{
 					"click": "Change",
 					"note": "The names typed after /rank, in a form, one per line."
@@ -189,12 +222,22 @@
 				{
 					"submit": {
 						"Names": "sub-10"
-					}
+					},
+					"note": "The sentence under the page now says every way to give SUB-10."
 				},
 				{
-					"click": "Add the rank",
-					"note": "Back to the panel, with the new rank's card."
-				},
+					"click": "Add the rank"
+				}
+			]
+		},
+		{
+			"note": "Checking the ranks.",
+			"before": [
+				{
+					"slash": "quickrank list"
+				}
+			],
+			"after": [
 				{
 					"expect": {
 						"last": {
@@ -206,7 +249,8 @@
 								"SUB-20"
 							]
 						}
-					}
+					},
+					"note": "The panel shows them already: each rank's card."
 				}
 			]
 		},
@@ -235,7 +279,7 @@
 			"note": "A run to check."
 		},
 		{
-			"note": "The verifier watches the run and ranks it: by mistake, SUB-15 first.",
+			"note": "The verifier watches the run and ranks it: by mistake, as a 15-minute run.",
 			"before": [
 				{
 					"as": "verifier",
@@ -245,10 +289,7 @@
 						"who": "runner",
 						"ranks": "sub-15"
 					},
-					"note": "/rank needs the member and a rank's name: sub-15 isn't one, and the verifier has to know the names."
-				},
-				{
-					"giveUp": "There's no way to take a rank back: remove the roles in the member's profile."
+					"note": "/rank needs the member and a rank's name or a time, from memory."
 				}
 			],
 			"after": [
@@ -269,8 +310,14 @@
 					"submit": {
 						"Ranks": ["SUB-15"]
 					},
-					"note": "The wrong rank. The announcement is a reply to the run; the verifier gets an Undo."
-				},
+					"note": "The announcement is a reply to the run; the verifier gets an Undo."
+				}
+			]
+		},
+		{
+			"note": "Taking the wrong rank back: today there's no command for it, only the member's profile, by hand.",
+			"before": [],
+			"after": [
 				{
 					"click": "Undo",
 					"note": "The roles are taken back, and the announcement says so."
@@ -281,7 +328,21 @@
 							"contains": "Took"
 						}
 					}
-				},
+				}
+			]
+		},
+		{
+			"note": "The right rank, from the run's time.",
+			"before": [
+				{
+					"slash": "rank",
+					"options": {
+						"who": "runner",
+						"ranks": "sub-10"
+					}
+				}
+			],
+			"after": [
 				{
 					"menu": "interpunct",
 					"on": {
