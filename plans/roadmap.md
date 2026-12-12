@@ -114,6 +114,8 @@ Each phase 2 task:
 
 Found during the cleanup and not yet done. Small; any task touching the code can take one.
 
+- **"Commands cannot be used in this channel because I don't have permission to see it" (owner report, not investigated):** many commands work fine in a channel the bot can't see (a slash command's answer doesn't need it). The refusal should only apply to commands that can't work there.
+- **Minesweeper is broken (owner report, not investigated):** Discord changed how it parses spoilers, and `ip!minesweeper`'s grid no longer lays out. The fix is a zero-width space (U+200B) between each `||` pair: `||💥||`, U+200B, `||⬜||` instead of `||💥||||⬜||`. When fixing it, remind the owner to fix https://pfg.pw/sitepages/discordsweeper too.
 - Text that is now cut to Discord's limits when sent (E2) should be refused at input with a clear error instead: welcome/goodbye and ticket welcome messages, reminders, custom command text (slash allows 6000). A long line is cut at 2000 UTF-16 units, which can split an emoji or a markdown span.
 - A friendlier text than "Uh oh! Something went wrong" when Discord refuses an element update (the element stays usable: the next press redraws).
 - `GuildState` member counts have no floor at 0 and survive while a guild is unavailable (the edge floors its own count).
