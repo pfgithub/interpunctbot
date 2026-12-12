@@ -28,6 +28,7 @@ import { createRoot } from "react-dom/client";
 import { COMPONENT as C, FLAG, type ViewMessage } from "../flow/view.ts";
 import {
 	dropSpots,
+	find,
 	isModal,
 	isSelect,
 	isV2,
@@ -812,7 +813,8 @@ class AlongLine extends Modifier<CanvasState> {
 		ctx: DragInitContext<CanvasState>,
 		inner: DragSpecData<CanvasState>,
 		readonly state: CanvasState,
-		readonly width: number,
+		/** the slot's left and right, on the canvas */
+		readonly span: [number, number],
 	) {
 		super(ctx, inner);
 	}
@@ -823,8 +825,7 @@ class AlongLine extends Modifier<CanvasState> {
 			const at =
 				r.grabPos ?? getElementPositionCheap(this.ctx, this.state);
 			if (!at) return r;
-			const left = at.x - this.ctx.anchorPos.x;
-			this.line = [Vec2(left, at.y), Vec2(left + this.width, at.y)];
+			this.line = [Vec2(this.span[0], at.y), Vec2(this.span[1], at.y)];
 		}
 		const [a, b] = this.line;
 		const p = frame.pointer;
@@ -857,6 +858,55 @@ class AlongLine extends Modifier<CanvasState> {
 	}
 }
 const alongLine = modifier(AlongLine);
+
+/** A box's place on the canvas (boxes are placed within their parent's). */
+function boxAt(
+	boxes: Box[],
+	key: string,
+	x = 0,
+	y = 0,
+): { x: number; y: number; w: number; h: number } | undefined {
+	for (const b of boxes) {
+		if (b.id === key) return { x: x + b.x, y: y + b.y, w: b.w, h: b.h };
+		const k = boxAt(b.kids, key, x + b.x, y + b.y);
+		if (k) return k;
+	}
+	return undefined;
+}
+
+/**
+ * How wide a drop slot is, from the slot, not from what's dragged: a button among buttons (or an
+ * image among images) is as wide as itself, the last one reaching the end of its list; anything
+ * else makes or moves a block, so its slot is the whole width of the list the block is in (a
+ * section made beside a text included).
+ */
+function slotSpan(st: CanvasState, key: string): [number, number] {
+	const { boxes } = layout(st, hooks);
+	const doc = st.doc;
+	const self = boxAt(boxes, key);
+	const at = find(doc, key);
+	if (!self || !at) return [0, 0];
+	// the list its block is in: a container's, or the message's or modal's own
+	let holder = at.owner;
+	while (holder && holder.type !== C.CONTAINER)
+		holder = find(doc, holder._k!)?.owner ?? null;
+	const c = holder ? boxAt(boxes, holder._k!) : undefined;
+	const list: [number, number] = c
+		? [c.x + 16, c.x + c.w - 16]
+		: isModal(doc)
+			? [MSG_X + 16, MSG_X + MODAL_W - 16]
+			: [BODY_X, BODY_X + BODY_W];
+	const o = at.owner;
+	const items = o?.type === C.MEDIA_GALLERY ? o.items : o?.components;
+	const among =
+		!!o &&
+		(o.type === C.ROW || o.type === C.MEDIA_GALLERY) &&
+		(items?.length ?? 0) > 1;
+	if (o?.type === C.STRING_SELECT) return [self.x, self.x + self.w];
+	if (!among) return list;
+	const last = at.index === (items?.length ?? 0) - 1;
+	return [self.x, last ? list[1] : self.x + self.w];
+}
 
 const noop = () => {};
 
@@ -897,14 +947,7 @@ const draggable: Draggable<CanvasState> = ({ state, d, draggedId }) => {
 		if (!spots.length) return stay;
 		const states = item ? spots : [here, ...spots];
 		const line = (st: CanvasState) =>
-			d
-				.fixed(st)
-				.with(
-					alongLine(
-						st,
-						findBox(layout(st, hooks).boxes, key)?.w ?? 0,
-					),
-				);
+			d.fixed(st).with(alongLine(st, slotSpan(st, key)));
 		return d.closest(states.map(line)).whenFar(stay);
 	};
 
@@ -998,6 +1041,7 @@ export function mountCanvas(
 	let last: CanvasState | undefined;
 	let shown: string | null = null;
 	const status = (st: DragStatus<CanvasState>) => {
+		el.classList.toggle("ed-dragging", st.type === "dragging");
 		if (st.type !== "dragging") {
 			shown = null;
 			ghost.hide();

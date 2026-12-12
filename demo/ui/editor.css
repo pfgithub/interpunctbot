@@ -123,6 +123,14 @@ body.with-json #ed-stage {
 	outline: 1px dashed rgba(88, 101, 242, 0.7);
 	outline-offset: 2px;
 }
+/* mid-drag, what's under the pointer isn't what a click would select */
+.ed-dragging .ed-leaf.clickable:hover > * {
+	outline: none;
+}
+.ed-dragging,
+.ed-dragging .ed-leaf.clickable {
+	cursor: grabbing;
+}
 /* the selection: a soft halo rather than a hard line, so the part still reads as itself */
 .ed-leaf.sel > * {
 	outline: none !important;
