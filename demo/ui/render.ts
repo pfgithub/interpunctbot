@@ -426,7 +426,7 @@ export function renderMessage(
 	const json = `<button data-act="msg-json" data-msg="${m.id}" title="JSON: copy it, or open it in the editor"><span class="json-icon">{ }</span></button>`;
 	const tools = m.ephemeralFor
 		? `<div class="msg-tools">${json}</div>`
-		: `<div class="msg-tools">${json}<span class="tools-separator"></span>${QUICK_REACTIONS.map((e) => `<button data-act="react" data-msg="${m.id}" data-emoji="${e}" title="Click to react with ${e}"><span class="quick-emoji">${e}</span></button>`).join("")}<span class="tools-separator"></span><button data-act="add-reaction" data-msg="${m.id}" title="Add Reaction">${icon(ICON.addReaction)}</button><button data-act="apps" data-msg="${m.id}" title="More">${icon(ICON.more)}</button></div>`;
+		: `<div class="msg-tools">${json}<span class="tools-separator"></span>${QUICK_REACTIONS.map((e) => `<button data-act="react" data-msg="${m.id}" data-emoji="${e}" title="Click to react with ${e}"><span class="quick-emoji">${e}</span></button>`).join("")}<span class="tools-separator"></span><button data-act="add-reaction" data-msg="${m.id}" title="Add Reaction">${icon(ICON.addReaction)}</button><button data-act="more" data-msg="${m.id}" title="More">${icon(ICON.more)}</button></div>`;
 	return `<div class="${classes}" data-id="${m.id}">${reply}<div class="msg-main">${avatar}<div class="msg-body">${head}${body}</div></div>${tools}</div>`;
 }
 
@@ -521,6 +521,10 @@ function field(
 	const req = input.required !== false && input.type !== COMPONENT.CHECKBOX;
 	// a required field blocks Submit, as in Discord (its client checks, not the bot)
 	const name = `name="${key}" data-type="${input.type}"${req && input.type !== COMPONENT.CHECKBOX_GROUP && input.type !== COMPONENT.FILE_UPLOAD ? " required" : ""}`;
+	// the player finds a field by the key a flow gives it: its label or custom_id
+	const id = input.custom_id
+		? ` data-custom-id="${escapeHtml(input.custom_id)}"`
+		: "";
 	const head = label
 		? `<div class="field-label">${escapeHtml(label)}${req ? '<span class="req">*</span>' : ""}</div>${
 				description
@@ -596,11 +600,11 @@ function field(
 			break;
 		case COMPONENT.CHECKBOX:
 			control = `<label class="choice"><input type="checkbox" ${name}${input.value === true ? " checked" : ""}><span>${escapeHtml(label ?? "")}</span></label>`;
-			return `<div class="field">${description ? `<div class="field-description">${escapeHtml(description)}</div>` : ""}${control}</div>`;
+			return `<div class="field"${id}>${description ? `<div class="field-description">${escapeHtml(description)}</div>` : ""}${control}</div>`;
 		default:
 			control = `<div class="unknown">input type ${input.type}</div>`;
 	}
-	return `<div class="field">${head}${control}</div>`;
+	return `<div class="field"${id}>${head}${control}</div>`;
 }
 
 /** A modal as a form; each field's name is its label (or custom_id), as the `submit` step takes. */

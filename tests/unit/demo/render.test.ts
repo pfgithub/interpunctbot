@@ -176,7 +176,7 @@ describe("messages", () => {
 		expect(html).toContain('data-act="hide" data-msg="m1"');
 		// no reactions or message commands on an ephemeral message, as on Discord
 		expect(html).not.toContain('data-act="add-reaction"');
-		expect(html).not.toContain('data-act="apps"');
+		expect(html).not.toContain('data-act="more"');
 		expect(renderMessage(message({}), ctx)).toContain(
 			'data-act="add-reaction" data-msg="m1"',
 		);

@@ -19,7 +19,18 @@ import type {
 	SideState,
 } from "../protocol.ts";
 import { escapeHtml } from "./markdown.ts";
-import { animate, clearChatBoxes } from "./playback.ts";
+import {
+	afterRun,
+	animate,
+	cleanUp,
+	clearMarks,
+	click as clickAt,
+	setField,
+	slashHtml,
+	slashOptions,
+	typed,
+	whileRunning,
+} from "./playback.ts";
 import {
 	avatarColor,
 	buttonLabels,
@@ -39,6 +50,30 @@ let docked = -1;
 let anim: AbortController | undefined;
 /** playing the flow (here: the server runs one move at a time) */
 let playing = false;
+/**
+ * Where the move is: its animation plays, then the server runs it, then it's done (the
+ * pane says so and Next step is ready).
+ */
+let phase: "idle" | "animating" | "running" = "idle";
+/** a move just finished: Next step pulses until it's pressed */
+let justDone = false;
+/** each side's caption over its pane: the step it plays and how far it got */
+const captions = new Map<
+	number,
+	{
+		text: string;
+		status: "playing" | "running" | "done" | "failed" | "stopped";
+		note?: string;
+		/** an earlier move's: shown dimmed */
+		past?: boolean;
+	}
+>();
+/** a chat box draft the user took into the composer (so its box no longer shows it) */
+let adopted = "";
+/** A jump to a step in flight: where to, and whether the server has started it. */
+let jump: { to: number; started: boolean } | undefined;
+/** the form draft each pane last put in its form: side → JSON */
+const formDraftShown = new Map<number, string>();
 /** waiting for the state to show something */
 const waiters: (() => boolean)[] = [];
 let logSide = 0;
@@ -110,6 +145,26 @@ function channelOf(s: SideState) {
 	return s.channels.find((c) => c.key === channelKey);
 }
 
+/** The step a move runs, with the text the step list shows for it. */
+function moveStep(move: {
+	beat: number;
+	side: number;
+}): { step: Step; text: string; note?: string } | undefined {
+	const row = state!.flow.steps[move.beat];
+	if (!row) return undefined;
+	if (!row.split)
+		return row.step
+			? {
+					step: row.step,
+					text: row.text,
+					...(row.note ? { note: row.note } : {}),
+				}
+			: undefined;
+	const role =
+		state!.sides.length === 2 && move.side === 0 ? "before" : "after";
+	return row.split[role];
+}
+
 /** The channel's messages `me` sees on side `i`, oldest first. */
 function visible(i: number): ViewMessage[] {
 	const s = sideAt(i);
@@ -119,6 +174,60 @@ function visible(i: number): ViewMessage[] {
 	return s.messages.filter(
 		(m) =>
 			m.channelId === ch.id && (!m.ephemeralFor || m.ephemeralFor === id),
+	);
+}
+
+type ChannelRow = {
+	key: string;
+	name: string;
+	type: number;
+	category?: string;
+	viewers: Set<string>;
+	/** the sides that have it */
+	sides: number[];
+};
+
+/** Every side's channels, by key: a channel only one side made is listed too. */
+function allChannels(): ChannelRow[] {
+	const rows = new Map<string, ChannelRow>();
+	state!.sides.forEach((s, i) => {
+		for (const c of s.channels) {
+			const category = c.parentId
+				? s.channels.find((x) => x.id === c.parentId)?.name
+				: undefined;
+			const row = rows.get(c.key) ?? {
+				key: c.key,
+				name: c.name,
+				type: c.type,
+				...(category ? { category } : {}),
+				viewers: new Set<string>(),
+				sides: [],
+			};
+			for (const v of c.viewers) row.viewers.add(v);
+			row.sides.push(i);
+			rows.set(c.key, row);
+		}
+	});
+	return [...rows.values()];
+}
+
+/** The channel a step names (a name, a key with templates, `*` for any text); a category only if asked. */
+function channelNamed(
+	where: string,
+	categories = false,
+): ChannelRow | undefined {
+	const re = new RegExp(
+		"^" +
+			where
+				.split("*")
+				.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+				.join(".*") +
+			"$",
+	);
+	const rows = allChannels().filter((c) => categories || c.type !== 4);
+	return (
+		rows.findLast((c) => c.key === where || c.name === where) ??
+		rows.findLast((c) => re.test(c.key) || re.test(c.name))
 	);
 }
 
@@ -205,20 +314,19 @@ function draw(sel: string, html: string): void {
 
 function render(): void {
 	if (!state) return;
+	settleJump();
 	const s0 = sideAt(0);
-	if (
-		!s0.channels.some((c) => c.key === channelKey && c.viewers.includes(me))
-	)
+	const rows = allChannels();
+	if (!rows.some((c) => c.key === channelKey && c.viewers.has(me)))
 		channelKey =
-			s0.channels.find((c) => c.type !== 4 && c.viewers.includes(me))
-				?.key ?? "";
+			rows.find((c) => c.type !== 4 && c.viewers.has(me))?.key ?? "";
 	$("#status").textContent = state.sides
 		.map((s) => `${s.label}: ${s.status === "ready" ? s.ref : s.status}`)
 		.join(" · ");
 	draw("#guild-name", escapeHtml(s0.guild?.name ?? "…"));
-	renderChannels(s0);
-	renderUsers(s0);
-	const ch = channelOf(s0);
+	renderChannels(rows);
+	renderUsers();
+	const ch = rows.find((c) => c.key === channelKey);
 	draw(
 		"#channel-header",
 		ch
@@ -235,37 +343,57 @@ function render(): void {
 	);
 }
 
-function renderChannels(s: SideState): void {
-	const visibleChannels = s.channels.filter((c) => c.viewers.includes(me));
-	const item = (c: SideState["channels"][number]) =>
-		`<div class="channel${c.key === channelKey ? " active" : ""}" data-act="channel" data-key="${escapeHtml(c.key)}"><span class="hash">#</span>${escapeHtml(c.name)}</div>`;
-	const top = visibleChannels.filter((c) => c.type !== 4 && !c.parentId);
-	const categories = s.channels.filter((c) => c.type === 4);
+function renderChannels(rows: ChannelRow[]): void {
+	const sides = state!.sides;
+	const visibleChannels = rows.filter(
+		(c) => c.type !== 4 && c.viewers.has(me),
+	);
+	// a channel only some sides have (one side made it): which
+	const only = (c: ChannelRow) =>
+		c.sides.length < sides.length
+			? `<span class="only">${escapeHtml(c.sides.map((i) => sides[i]!.label).join(", "))} only</span>`
+			: "";
+	const item = (c: ChannelRow) =>
+		`<div class="channel${c.key === channelKey ? " active" : ""}" data-act="channel" data-key="${escapeHtml(c.key)}" data-name="${escapeHtml(c.name)}"><span class="hash">#</span>${escapeHtml(c.name)}${only(c)}</div>`;
+	const categories = rows.filter((c) => c.type === 4);
 	draw(
 		"#channels",
-		top.map(item).join("") +
+		visibleChannels
+			.filter((c) => !c.category)
+			.map(item)
+			.join("") +
 			categories
 				.map((cat) => {
 					const inside = visibleChannels.filter(
-						(c) => c.parentId === cat.id,
+						(c) => c.category === cat.name,
 					);
-					if (!inside.length) return "";
-					return `<div class="category">${escapeHtml(cat.name)}</div>${inside.map(item).join("")}`;
+					// an empty category still shows, as on Discord, to whoever can see it
+					if (!inside.length && !cat.viewers.has(me)) return "";
+					return `<div class="category" data-key="${escapeHtml(cat.key)}" data-name="${escapeHtml(cat.name)}">${escapeHtml(cat.name)}${only(cat)}</div>${inside.map(item).join("")}`;
 				})
 				.join(""),
 	);
 }
 
-function renderUsers(s: SideState): void {
+function renderUsers(): void {
+	// every side's members (one may have joined on one side only)
+	const seen = new Map<string, SideState["members"][number]>();
+	for (const s of state!.sides)
+		for (const m of s.members) {
+			const had = seen.get(m.name);
+			if (!had || (had.left && !m.left)) seen.set(m.name, m);
+		}
 	draw(
 		"#users",
-		s.members
+		[...seen.values()]
 			.map(
 				(m) =>
-					`<button class="user${m.name === me ? " active" : ""}" data-act="user" data-name="${escapeHtml(m.name)}"><span class="avatar small" style="background:${avatarColor(m.name)}">${escapeHtml(m.name.slice(0, 1).toUpperCase())}</span><span class="user-name">${escapeHtml(m.name)}</span><span class="user-roles">${escapeHtml(
-						[m.owner ? "owner" : "", ...m.roles]
-							.filter((x) => x)
-							.join(", ") || "no roles",
+					`<button class="user${m.name === me ? " active" : ""}${m.left ? " left" : ""}" data-act="user" data-name="${escapeHtml(m.name)}"><span class="avatar small" style="background:${avatarColor(m.name)}">${escapeHtml(m.name.slice(0, 1).toUpperCase())}</span><span class="user-name">${escapeHtml(m.name)}</span><span class="user-roles">${escapeHtml(
+						m.left
+							? "left the server"
+							: [m.owner ? "owner" : "", ...m.roles]
+									.filter((x) => x)
+									.join(", ") || "no roles",
 					)}</span></button>`,
 			)
 			.join(""),
@@ -281,14 +409,14 @@ function renderPanes(): void {
 		panes.innerHTML = sides
 			.map(
 				(_, i) =>
-					`<section class="pane" data-side="${i}"><div class="pane-head" id="pane-head-${i}"></div><div class="messages" id="pane-${i}"></div><div class="pane-composer" id="pane-composer-${i}"><div class="fake-input" id="pane-fake-${i}" data-act="dock" data-side="${i}"></div></div><div class="pane-modal" id="pane-modal-${i}" hidden></div></section>`,
+					`<section class="pane" data-side="${i}"><div class="pane-head" id="pane-head-${i}"></div><div class="pane-caption" id="pane-caption-${i}"></div><div class="messages" id="pane-${i}"></div><div class="pane-composer" id="pane-composer-${i}"><div class="fake-input" id="pane-fake-${i}" data-act="dock" data-side="${i}"></div></div><div class="pane-modal" id="pane-modal-${i}" hidden></div><div class="pane-fx" id="pane-fx-${i}" hidden></div></section>`,
 			)
 			.join("");
 		dock(docked < 0 || docked >= sides.length ? sides.length - 1 : docked);
 	}
-	const ch = channelOf(sideAt(0));
+	const row = allChannels().find((c) => c.key === channelKey);
 	for (const box of document.querySelectorAll<HTMLElement>(".fake-input"))
-		box.dataset.placeholder = ch ? `Message #${ch.name}` : "";
+		box.dataset.placeholder = row ? `Message #${row.name}` : "";
 	sides.forEach((s, i) => {
 		draw(
 			`#pane-head-${i}`,
@@ -298,16 +426,87 @@ function renderPanes(): void {
 					? '<span class="busy">bot working…</span>'
 					: "",
 		);
+		draw(`#pane-caption-${i}`, captionHtml(i, s));
 		const msgs = visible(i);
 		const before = drawn.get(`#pane-${i}`);
 		draw(
 			`#pane-${i}`,
-			msgs.length
-				? renderMessages(msgs, ctxFor(s), hidden)
-				: `<div class="empty">No messages in this channel yet.</div>`,
+			!channelOf(s) && row
+				? `<div class="empty">There's no #${escapeHtml(row.name)} on this side.</div>`
+				: msgs.length
+					? renderMessages(msgs, ctxFor(s), hidden)
+					: `<div class="empty">No messages in this channel yet.</div>`,
 		);
 		if (before !== drawn.get(`#pane-${i}`)) stickToBottom($(`#pane-${i}`));
+		renderDraft(i, s);
 	});
+}
+
+const CAPTION_ICON = {
+	playing: "▶",
+	running: "⏳",
+	done: "✓",
+	failed: "✗",
+	stopped: "■",
+};
+
+/** The line over a pane: the step it plays (or played) and whether it's done. */
+function captionHtml(i: number, s: SideState): string {
+	const gaveUp =
+		s.gaveUp !== undefined
+			? `<div class="gave-up">This way can't do it: ${escapeHtml(s.gaveUp)}</div>`
+			: "";
+	const c = captions.get(i);
+	if (!c)
+		return captions.size
+			? `<div class="caption past"><span class="cap-icon">·</span><span class="cap-text">waits</span></div>${gaveUp}`
+			: gaveUp;
+	const hint = c.past
+		? ""
+		: c.status === "done" && !playing && state!.flow.next
+			? '<span class="cap-hint">Next step →</span>'
+			: c.status === "running"
+				? '<span class="cap-hint">the bot is answering…</span>'
+				: "";
+	return `<div class="caption ${c.status}${c.past ? " past" : ""}"><span class="cap-icon">${CAPTION_ICON[c.status]}</span><span class="cap-text">${escapeHtml(c.text)}${c.note ? `<small>${escapeHtml(c.note)}</small>` : ""}</span>${hint}</div>${gaveUp}`;
+}
+
+/** What a draft step typed in the side's chat box, shown there until it's sent. */
+function renderDraft(i: number, s: SideState): void {
+	const box = document.getElementById(`pane-fake-${i}`);
+	const slot = document.getElementById(`pane-composer-${i}`);
+	if (!box || !slot) return;
+	// the animation types in the box itself
+	if (anim && box.classList.contains("typing")) return;
+	const d = Object.hasOwn(s.drafts, me)
+		? // eslint-disable-next-line local/no-proto-key-lookup -- an own key (Object.hasOwn above)
+			s.drafts[me]!
+		: undefined;
+	const step = d?.chat as Record<string, any> | undefined;
+	const here = d?.in !== undefined && channelNamed(d.in)?.key === channelKey;
+	const key = JSON.stringify([i, me, d?.chat]);
+	const show = step && here && adopted !== key;
+	slot.classList.toggle("has-draft", !!show);
+	if (!show) {
+		if (!box.classList.contains("sending")) box.textContent = "";
+		return;
+	}
+	box.dataset.draft = key;
+	const html =
+		"send" in step
+			? escapeHtml(typed(String(step.send), s.names))
+			: slashHtml(
+					`/${String(step.slash)}`,
+					slashOptions(
+						step as {
+							slash: string;
+							options?: Record<string, unknown>;
+						},
+						s.names,
+						optionPrefix,
+					),
+				);
+	if (box.innerHTML !== html) box.innerHTML = html;
 }
 
 /** Puts the chat box you type in into pane `i`. */
@@ -332,58 +531,188 @@ function until(cond: () => boolean): Promise<void> {
 	);
 }
 
-/** The step a move runs: the side's path in a story's split. */
-function stepOf(move: { beat: number; side: number }): Step | undefined {
-	const row = state!.flow.steps[move.beat];
-	if (!row) return undefined;
-	if (!row.split) return row.step;
-	const role =
-		state!.sides.length === 2 && move.side === 0 ? "before" : "after";
-	return row.split[role]?.step;
+/** The slash commands as Discord's command list shows them: "ticket", "command add", … */
+function commandList(): { name: string; description: string }[] {
+	const out: { name: string; description: string }[] = [];
+	const walk = (path: string, defs: OptionDef[], description: string) => {
+		const subs = defs.filter(
+			(o) =>
+				o.type === OPTION.SUB_COMMAND ||
+				o.type === OPTION.SUB_COMMAND_GROUP,
+		);
+		if (!subs.length) out.push({ name: path, description });
+		for (const o of subs)
+			walk(`${path} ${o.name}`, o.options ?? [], o.description ?? "");
+	};
+	for (const c of slashCommands())
+		walk(c.name, c.options ?? [], c.description ?? "");
+	return out;
+}
+
+/** Steps whose user and channel don't matter to what shows (nothing to switch to). */
+const NO_PLACE = new Set(["pause", "join", "leave", "giveUp"]);
+
+/**
+ * Before a move's own animation: if its user isn't the one the page acts as, the cursor
+ * clicks them in Act as; if its channel isn't the one shown, the cursor clicks it.
+ */
+async function goToPlace(
+	step: Step,
+	side: SideState,
+	signal: AbortSignal,
+): Promise<void> {
+	const kind = Object.keys(step).find((k) =>
+		[
+			"send",
+			"slash",
+			"enter",
+			"click",
+			"select",
+			"submit",
+			"react",
+			"menu",
+			"pause",
+			"join",
+			"leave",
+			"expect",
+			"createChannel",
+			"editPermissions",
+			"giveUp",
+		].includes(k),
+	);
+	if (kind && NO_PLACE.has(kind)) return;
+	const as = step.as ?? side.current?.as;
+	if (as && as !== me && state!.users.includes(as)) {
+		const el = document.querySelector(
+			`#users .user[data-name="${CSS.escape(as)}"]`,
+		);
+		if (el) await clickAt(el, signal);
+		me = as;
+		modalShown.clear();
+		render();
+	}
+	// settings steps happen outside a channel
+	if (kind === "createChannel" || kind === "editPermissions") return;
+	const where = step.in ?? side.current?.in;
+	const row = where ? channelNamed(where) : undefined;
+	if (row && row.key !== channelKey) {
+		const el = document.querySelector(
+			`#channels .channel[data-key="${CSS.escape(row.key)}"]`,
+		);
+		if (el) await clickAt(el, signal);
+		channelKey = row.key;
+		scrolledUp.clear();
+		render();
+	}
 }
 
 /**
  * Next step: the next move, animated on its side, then run. During an animation it
- * finishes the animation at once instead (the move then runs).
+ * finishes the animation at once instead (the move then runs). Acting by hand during the
+ * animation takes over: the move doesn't run.
  */
 async function nextMove(): Promise<void> {
 	if (anim) {
-		anim.abort();
+		anim.abort("skip");
 		return;
 	}
 	const f = state?.flow;
 	const move = f?.next;
-	if (!f || !move || f.running || state!.recorded.length) return;
-	const step = stepOf(move);
+	if (!f || !move || f.running || f.seeking !== undefined || phase !== "idle")
+		return;
+	if (state!.recorded.length) return;
+	const found = moveStep(move);
 	const side = sideAt(move.side);
-	// show what the step's user sees, where they act
-	const as = step?.as ?? side.current?.as;
-	const where = step?.in ?? side.current?.in;
-	if (as && state!.users.includes(as)) me = as;
-	const c = where && side.channels.find((x) => x.name === where);
-	if (c) channelKey = c.key;
-	drawn.clear();
-	render();
 	const ctrl = new AbortController();
 	anim = ctrl;
+	phase = "animating";
+	justDone = false;
+	cleanUp();
+	clearMarks();
+	for (const [k, c] of captions) captions.set(k, { ...c, past: true });
+	captions.set(move.side, {
+		text: found?.text ?? "",
+		status: "playing",
+		...(found?.note ? { note: found.note } : {}),
+	});
 	document.body.classList.add("animating");
+	render();
 	try {
-		if (step)
-			await animate(step, {
+		if (found) {
+			await goToPlace(found.step, side, ctrl.signal);
+			await animate(found.step, {
 				side: move.side,
 				messages: visible(move.side),
 				names: side.names,
 				signal: ctrl.signal,
 				optionPrefix,
+				commands: commandList(),
+				ui: {
+					selectMenu: selectPopover,
+					reactionPicker: (el) => reactionPopover(el),
+					messageMenu,
+					close: closePopover,
+				},
+				channelEl: (name) => {
+					const row = channelNamed(name, true);
+					return row
+						? document.querySelector<HTMLElement>(
+								`#channels [data-key="${CSS.escape(row.key)}"]`,
+							)
+						: null;
+				},
 			});
+		}
 	} finally {
 		anim = undefined;
 	}
+	if (ctrl.signal.reason === "takeover") {
+		// the user acts by hand instead: the move doesn't run
+		cleanUp();
+		document.body.classList.remove("animating");
+		phase = "idle";
+		captions.set(move.side, {
+			text: found?.text ?? "",
+			status: "stopped",
+			note: "You took over: this step didn't run.",
+		});
+		render();
+		return;
+	}
+	phase = "running";
+	captions.set(move.side, { ...captions.get(move.side)!, status: "running" });
+	render();
+	const stopFx = found ? whileRunning(found.step, move.side) : () => {};
 	const ran = f.ran;
 	send({ type: "next" });
 	await until(() => state!.flow.ran > ran && !state!.flow.running);
+	stopFx();
 	document.body.classList.remove("animating");
-	clearChatBoxes();
+	cleanUp();
+	phase = "idle";
+	const r = sideAt(move.side).results[move.beat];
+	const ok = !r || r.ok;
+	if (found) afterRun(found.step, move.side, ok);
+	captions.set(move.side, {
+		text: found?.text ?? "",
+		status: ok ? "done" : "failed",
+		...(ok
+			? found?.note
+				? { note: found.note }
+				: {}
+			: { note: r?.error ?? "" }),
+	});
+	justDone = true;
+	adopted = "";
+	drawn.clear();
+	render();
+}
+
+/** The user acts on the page during an animation or Play: the flow stops for them. */
+function takeOver(): void {
+	if (!anim && !playing) return;
+	playing = false;
+	anim?.abort("takeover");
 	render();
 }
 
@@ -393,10 +722,88 @@ async function play(): Promise<void> {
 	render();
 	while (playing && state?.flow.next && !state.recorded.length) {
 		await nextMove();
-		if (playing) await new Promise((r) => setTimeout(r, 500));
+		const f = state.flow;
+		if (f.next && sideAt(f.next.side).results.some((r) => r && !r.ok))
+			break;
+		if (playing) await new Promise((r) => setTimeout(r, 900));
 	}
 	playing = false;
 	render();
+}
+
+/** Go to the start of a row of the step list (its first move), without the animations. */
+function seekTo(beat: number): void {
+	if (phase !== "idle") return;
+	const f = state!.flow;
+	// the moves before the row: one per side that has a step in each earlier row
+	let to = 0;
+	for (let b = 0; b < beat; b++)
+		state!.sides.forEach((_, side) => {
+			if (moveStep({ beat: b, side })) to++;
+		});
+	if (to === f.ran && !state!.recorded.length) return;
+	jumpTo(to);
+}
+
+/** Rebuild the world and play `to` moves without their animations. */
+function jumpTo(to: number): void {
+	playing = false;
+	captions.clear();
+	cleanUp();
+	clearMarks();
+	jump = { to, started: false };
+	state!.sides.forEach((_, i) =>
+		captions.set(i, {
+			text: "Skipping ahead",
+			note: "The steps before it run without their animations.",
+			status: "running",
+		}),
+	);
+	send({ type: "seek", to });
+}
+
+/** The one line under the flow's buttons: always there, so the step list doesn't jump. */
+function flowHint(
+	seeking: boolean,
+	handled: boolean,
+	busy: boolean,
+	done: boolean,
+): string {
+	const f = state!.flow;
+	if (seeking)
+		return `<p class="hint">Going to step ${f.seeking! + 1} of ${f.moves}…</p>`;
+	if (handled)
+		return `<p class="hint took-over">You took over after ${f.ran} of ${f.moves} steps. <button data-act="resume">Back to the flow here</button> rebuilds the world and plays it up to there.</p>`;
+	if (busy)
+		return '<p class="hint">Click anything on the page to take over.</p>';
+	if (done)
+		return '<p class="hint">That\'s the end. Click a step to go back to it.</p>';
+	return '<p class="hint">Click a step to go there. Click anything on the page to take over.</p>';
+}
+
+/** Once a jump ends, the captions say where it landed (and Next lights up). */
+function settleJump(): void {
+	const f = state!.flow;
+	if (!jump) return;
+	if (f.seeking !== undefined) {
+		jump.started = true;
+		return;
+	}
+	if (!jump.started && f.ran !== jump.to) return;
+	const landed = f.ran === jump.to;
+	state!.sides.forEach((_, i) =>
+		captions.set(i, {
+			text: landed ? "Jumped here" : `Stopped at step ${f.ran + 1}`,
+			note: landed
+				? "The steps before it ran without their animations."
+				: "A step before it failed.",
+			status: landed ? "done" : "failed",
+			// the "Next step" hint goes on the side that plays next
+			past: i !== f.next?.side,
+		}),
+	);
+	jump = undefined;
+	justDone = landed;
 }
 
 const ICON: Record<string, string> = {
@@ -455,7 +862,7 @@ function renderFlow(): void {
 						const text = (t: { text: string; note?: string }) =>
 							`${escapeHtml(t.text)}${t.note ? `<small>${escapeHtml(t.note)}</small>` : ""}`;
 						const row = (body: string, cls = "") =>
-							`${i === at ? divider : ""}<li class="${i < at ? "ran" : ""}${cls}">${body}</li>`;
+							`${i === at ? divider : ""}<li class="${i < at ? "ran" : ""}${cls}" data-act="seek" data-beat="${i}" title="Go here: the steps before it run, without the animations">${body}</li>`;
 						if (!s.split)
 							return row(
 								`<span class="icons">${sideIcons(i)}</span><span>${text(s)}</span>`,
@@ -485,12 +892,20 @@ function renderFlow(): void {
 					.join("") + (done ? divider : "")
 			: "",
 	);
+	const seeking = f.seeking !== undefined;
+	const busy = phase !== "idle" || seeking || f.running;
+	const nextLabel =
+		phase === "animating"
+			? "Skip animation ⏭"
+			: phase === "running" || f.running
+				? "Running…"
+				: "Next step ▶";
 	draw(
 		"#flow-buttons",
 		`<button data-act="reset" title="A new world, back at the first step">⟲ Restart</button>
-		<button data-act="next"${stuck ? " disabled" : ""}>Next step</button>
-		${playing ? '<button data-act="pause">Pause</button>' : `<button data-act="play"${stuck ? " disabled" : ""}>Play</button>`}
-		${handled && !done ? '<p class="hint">You acted by hand: Restart to play the flow again.</p>' : ""}`,
+		<button data-act="next" class="${justDone && !stuck && !playing ? "ready" : ""}${phase === "animating" ? " skip" : ""}" title="Plays the next step (→ or Space); during its animation, finishes it"${(stuck && phase === "idle") || seeking || phase === "running" ? " disabled" : ""}>${nextLabel}</button>
+		${playing ? '<button data-act="pause">Pause</button>' : `<button data-act="play"${stuck || busy ? " disabled" : ""}>Play</button>`}
+		${flowHint(seeking, handled, busy, done)}`,
 	);
 	draw(
 		"#flow-extra",
@@ -505,7 +920,10 @@ function renderFlow(): void {
 	const list = $("#flow-steps");
 	const line = list.querySelector<HTMLElement>("li.divider");
 	if (line) {
-		const top = line.offsetTop - list.offsetTop;
+		const top =
+			line.getBoundingClientRect().top -
+			list.getBoundingClientRect().top +
+			list.scrollTop;
 		if (
 			top < list.scrollTop ||
 			top > list.scrollTop + list.clientHeight - 40
@@ -586,7 +1004,31 @@ function renderModalIfAny(): void {
 				'<span class="modal-tools"><button type="button" data-act="modal-json" data-op="copy">Copy JSON</button><button type="button" data-act="modal-json" data-op="edit">Open in editor</button></span>',
 			);
 		overlay.hidden = false;
-		overlay.querySelector<HTMLElement>("input,textarea,select")?.focus();
+		formDraftShown.delete(i);
+		if (!anim)
+			overlay
+				.querySelector<HTMLElement>("input,textarea,select")
+				?.focus();
+	});
+	applyFormDrafts();
+}
+
+/** What a draft step filled in a form, put in the form on the page. */
+function applyFormDrafts(): void {
+	state!.sides.forEach((s, i) => {
+		const form = document.querySelector<HTMLElement>(
+			`#pane-modal-${i} form.modal`,
+		);
+		const d = Object.hasOwn(s.drafts, me)
+			? // eslint-disable-next-line local/no-proto-key-lookup -- an own key (Object.hasOwn above)
+				s.drafts[me]!.form
+			: undefined;
+		if (!form || !d) return;
+		const json = JSON.stringify([modalShown.get(i), d]);
+		if (formDraftShown.get(i) === json) return;
+		formDraftShown.set(i, json);
+		for (const [k, v] of Object.entries(d))
+			setField(form, k, typeof v === "string" ? typed(v, s.names) : v);
 	});
 }
 
@@ -600,10 +1042,12 @@ function hideModals(): void {
 function closePopover(): void {
 	$("#popover").hidden = true;
 	$("#popover").innerHTML = "";
+	$("#popover").classList.remove("bare");
 }
 
 function openPopover(anchor: HTMLElement, html: string): HTMLElement {
 	const p = $("#popover");
+	p.classList.remove("bare");
 	p.innerHTML = html;
 	p.hidden = false;
 	const r = anchor.getBoundingClientRect();
@@ -630,7 +1074,7 @@ function sideOf(el: HTMLElement): number {
 	return Number(el.closest<HTMLElement>(".pane")?.dataset.side ?? 0);
 }
 
-function selectPopover(el: HTMLElement): void {
+function selectPopover(el: HTMLElement): HTMLElement | null {
 	const i = sideOf(el);
 	const m = message(i, el.dataset.msg!);
 	const sel = m
@@ -638,9 +1082,14 @@ function selectPopover(el: HTMLElement): void {
 				(c) => c.custom_id === el.dataset.customId,
 			)
 		: undefined;
-	if (!m || !sel) return;
+	if (!m || !sel) return null;
 	const s = sideAt(i);
 	const e = entities(s);
+	// what the select has chosen now shows ticked
+	const chosen = new Set([
+		...(sel.options ?? []).filter((o) => o.default).map((o) => o.label),
+		...(sel.default_values ?? []).map((v) => e.names[v.id] ?? v.id),
+	]);
 	const choices: { label: string; description?: string }[] =
 		sel.type === COMPONENT.STRING_SELECT
 			? (sel.options ?? []).map((o) => ({
@@ -660,7 +1109,7 @@ function selectPopover(el: HTMLElement): void {
 		`<div class="popover-title">${escapeHtml(sel.placeholder ?? "Choose")}${many ? ` <small>(${sel.min_values ?? 1}–${sel.max_values})</small>` : ""}</div>${choices
 			.map(
 				(c) =>
-					`<label class="option">${many ? `<input type="checkbox" value="${escapeHtml(c.label)}">` : ""}<span data-act="${many ? "" : "choose"}" data-value="${escapeHtml(c.label)}">${escapeHtml(c.label)}${c.description ? `<small>${escapeHtml(c.description)}</small>` : ""}</span></label>`,
+					`<label class="option">${many ? `<input type="checkbox" value="${escapeHtml(c.label)}"${chosen.has(c.label) ? " checked" : ""}>` : ""}<span data-act="${many ? "" : "choose"}" data-value="${escapeHtml(c.label)}">${escapeHtml(c.label)}${c.description ? `<small>${escapeHtml(c.description)}</small>` : ""}</span></label>`,
 			)
 			.join(
 				"",
@@ -695,11 +1144,11 @@ function selectPopover(el: HTMLElement): void {
 				),
 			);
 	};
+	return p;
 }
 
-function reactionPopover(el: HTMLElement): void {
+function reactionPopover(el: HTMLElement, id = el.dataset.msg!): HTMLElement {
 	const i = sideOf(el);
-	const id = el.dataset.msg!;
 	const custom = sideAt(i).emojis.map((e) => `:${e.name}:`);
 	const p = openPopover(
 		el,
@@ -721,6 +1170,7 @@ function reactionPopover(el: HTMLElement): void {
 		closePopover();
 		react(i, id, b.dataset.emoji!);
 	};
+	return p;
 }
 
 function react(i: number, id: string, emoji: string): void {
@@ -730,34 +1180,54 @@ function react(i: number, id: string, emoji: string): void {
 	act({ react: emoji, on: { last: k + 1 } }, i);
 }
 
-function appsPopover(el: HTMLElement): void {
+/**
+ * A message's context menu (right-click, or More in its hover bar): Add Reaction, Apps with
+ * the bot's message commands, and the message's JSON. Ephemeral messages have neither
+ * reactions nor Apps, as on Discord.
+ */
+function messageMenu(
+	el: HTMLElement,
+	x: number,
+	y: number,
+): HTMLElement | null {
 	const i = sideOf(el);
-	const id = el.dataset.msg!;
+	const id = el.dataset.id ?? el.dataset.msg!;
+	const msg = message(i, id);
+	if (!msg) return null;
 	const cmds = state!.commands.filter((c) => c.type === 3);
-	const p = openPopover(
-		el,
-		`<div class="popover-title">Apps</div>${
-			cmds.length
-				? cmds
-						.map(
-							(c) =>
-								`<button class="option" data-cmd="${escapeHtml(c.name)}">${escapeHtml(c.name)}</button>`,
-						)
-						.join("")
-				: '<p class="hint">The bot has no message commands.</p>'
-		}`,
-	);
+	const p = $("#popover");
+	p.classList.add("bare");
+	p.innerHTML = `<div class="context-menu">${
+		msg.ephemeralFor
+			? ""
+			: `<div class="menu-item" data-menu="react">Add Reaction<span class="chev">›</span></div><div class="menu-item sub" data-sub="apps">Apps<span class="chev">›</span><div class="context-menu submenu">${
+					cmds.length
+						? cmds
+								.map(
+									(c) =>
+										`<div class="menu-item" data-cmd="${escapeHtml(c.name)}">${APPS_GLYPH}${escapeHtml(c.name)}</div>`,
+								)
+								.join("")
+						: '<div class="menu-item disabled">No apps</div>'
+				}</div></div><div class="menu-sep"></div>`
+	}<div class="menu-item" data-json="copy">Copy JSON</div><div class="menu-item" data-json="edit">Open in editor</div></div>`;
+	p.hidden = false;
+	p.style.left = `${Math.max(8, Math.min(x, innerWidth - p.offsetWidth - 8))}px`;
+	p.style.top = `${Math.max(8, Math.min(y, innerHeight - p.offsetHeight - 8))}px`;
 	p.onclick = (ev) => {
-		const j = (ev.target as HTMLElement).closest<HTMLElement>(
-			"[data-json]",
-		);
-		const msg = message(i, id);
-		if (j && msg) {
+		const t = ev.target as HTMLElement;
+		const j = t.closest<HTMLElement>("[data-json]");
+		if (j) {
 			closePopover();
 			share(i, messagePayload(msg), j.dataset.json!);
 			return;
 		}
-		const b = (ev.target as HTMLElement).closest<HTMLElement>("[data-cmd]");
+		if (t.closest("[data-menu=react]")) {
+			closePopover();
+			reactionPopover(el, id);
+			return;
+		}
+		const b = t.closest<HTMLElement>("[data-cmd]");
 		if (!b) return;
 		closePopover();
 		const k = visible(i)
@@ -765,7 +1235,10 @@ function appsPopover(el: HTMLElement): void {
 			.findIndex((m) => m.id === id);
 		act({ menu: b.dataset.cmd!, on: { last: k + 1 } }, i);
 	};
+	return p.querySelector<HTMLElement>(".context-menu");
 }
+
+const APPS_GLYPH = '<span class="apps-glyph">⌘</span>';
 
 // ---------------------------------------------------------------- the editor
 
@@ -1103,9 +1576,12 @@ document.addEventListener("click", (ev) => {
 		case "add-reaction":
 			reactionPopover(el);
 			break;
-		case "apps":
-			appsPopover(el);
+		case "more": {
+			const msg = el.closest<HTMLElement>(".msg");
+			const r = el.getBoundingClientRect();
+			if (msg) messageMenu(msg, r.left, r.bottom + 4);
 			break;
+		}
 		case "msg-json":
 			jsonPopover(el);
 			break;
@@ -1131,11 +1607,21 @@ document.addEventListener("click", (ev) => {
 			break;
 		case "reset":
 			playing = false;
-			anim?.abort();
+			anim?.abort("takeover");
+			captions.clear();
+			justDone = false;
+			cleanUp();
+			clearMarks();
 			send({ type: "reset" });
 			break;
 		case "next":
 			void nextMove();
+			break;
+		case "seek":
+			if (t.closest("#flow-steps")) seekTo(Number(d.beat));
+			break;
+		case "resume":
+			jumpTo(state.flow.ran);
 			break;
 		case "play":
 			void play();
@@ -1146,6 +1632,7 @@ document.addEventListener("click", (ev) => {
 			break;
 		case "dock":
 			dock(Number(d.side));
+			adoptDraft(Number(d.side));
 			$<HTMLInputElement>("#composer-input").focus();
 			break;
 		case "latency":
@@ -1245,7 +1732,74 @@ document.addEventListener("submit", (ev) => {
 	if (form.id === "composer") sendComposer();
 });
 
+// acting on the page during an animation or Play takes over from the flow
+document.addEventListener(
+	"pointerdown",
+	(ev) => {
+		const t = ev.target as HTMLElement;
+		if (ev.isTrusted && t.closest("#main, #sidebar, #popover")) takeOver();
+	},
+	true,
+);
+
+// right-click on a message: its context menu
+document.addEventListener("contextmenu", (ev) => {
+	const msg = (ev.target as HTMLElement).closest<HTMLElement>(".msg");
+	if (!msg || !state) return;
+	ev.preventDefault();
+	messageMenu(msg, ev.clientX, ev.clientY);
+});
+
+/** A draft in the side's chat box (a draft step typed it) goes into the composer to edit. */
+function adoptDraft(i: number): void {
+	const box = document.getElementById(`pane-fake-${i}`);
+	const s = sideAt(i);
+	if (!box?.dataset.draft || !Object.hasOwn(s.drafts, me)) return;
+	// eslint-disable-next-line local/no-proto-key-lookup -- an own key (Object.hasOwn above)
+	const step = s.drafts[me]!.chat as Record<string, any> | undefined;
+	if (!step) return;
+	adopted = box.dataset.draft;
+	if ("send" in step)
+		$<HTMLInputElement>("#composer-input").value = typed(
+			String(step.send),
+			s.names,
+		);
+	else {
+		const [name = "", ...path] = String(step.slash).split(/\s+/);
+		slash = {
+			name,
+			path,
+			values: new Map(
+				slashOptions(
+					step as {
+						slash: string;
+						options?: Record<string, unknown>;
+					},
+					s.names,
+					optionPrefix,
+				).map(([k, v]) => [k, v.replace(/^[#@]/, "")]),
+			),
+		};
+		renderSlashForm();
+	}
+	render();
+}
+
 document.addEventListener("keydown", (ev) => {
+	const t = ev.target as HTMLElement;
+	const typing = t.closest("input, textarea, select, [contenteditable]");
+	// → or Space: Next step, as a video player's controls
+	if (
+		!typing &&
+		!ev.ctrlKey &&
+		!ev.metaKey &&
+		!ev.altKey &&
+		(ev.key === "ArrowRight" || ev.key === " ")
+	) {
+		ev.preventDefault();
+		void nextMove();
+		return;
+	}
 	if (ev.key === "Escape") {
 		closePopover();
 		if (slash) {

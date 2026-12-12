@@ -1704,3 +1704,469 @@ textarea {
 	font-size: 12px;
 	font-weight: 600;
 }
+
+/* ---------------------------------------------------------------- playing a flow */
+
+/* the line over a pane: the step it plays, then whether it's done */
+.pane-caption:empty {
+	display: none;
+}
+.caption {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	padding: 6px 16px;
+	font-size: 13px;
+	line-height: 18px;
+	border-bottom: 1px solid var(--border);
+	background: var(--bg-2);
+}
+.caption .cap-icon {
+	flex: none;
+	width: 16px;
+	text-align: center;
+	font-weight: 700;
+}
+.caption .cap-text {
+	flex: 1;
+	min-width: 0;
+	color: var(--header);
+}
+.caption .cap-text small {
+	display: block;
+	color: var(--muted);
+}
+.caption .cap-hint {
+	flex: none;
+	color: var(--muted);
+	font-size: 12px;
+}
+.caption.playing .cap-icon {
+	color: var(--blurple);
+}
+.caption.running .cap-icon {
+	color: #f0b232;
+	animation: spin-pulse 1s ease-in-out infinite;
+}
+.caption.done {
+	background: rgba(35, 165, 90, 0.12);
+}
+.caption.done .cap-icon,
+.caption.done .cap-hint {
+	color: #23a55a;
+}
+.caption.done .cap-hint {
+	font-weight: 600;
+	animation: nudge 1.2s ease-in-out infinite;
+}
+.caption.failed {
+	background: rgba(242, 63, 67, 0.14);
+}
+.caption.failed .cap-icon,
+.caption.failed small {
+	color: #f23f43;
+}
+.caption.stopped .cap-icon {
+	color: var(--muted);
+}
+@keyframes spin-pulse {
+	50% {
+		opacity: 0.4;
+	}
+}
+@keyframes nudge {
+	50% {
+		transform: translateX(3px);
+	}
+}
+.gave-up {
+	padding: 6px 16px;
+	font-size: 13px;
+	color: #f0b232;
+	background: rgba(240, 178, 50, 0.1);
+	border-bottom: 1px solid var(--border);
+}
+
+/* things drawn over a pane while a step plays: Discord's own dialogs, a clock, a note */
+.pane-fx {
+	position: absolute;
+	inset: 0;
+	z-index: 25;
+	pointer-events: none;
+	display: grid;
+	place-items: center;
+}
+.pane-fx[hidden] {
+	display: none;
+}
+.pane-fx:has(.fx-dialog) {
+	background: rgba(0, 0, 0, 0.7);
+}
+.fx-dialog {
+	width: min(440px, calc(100% - 32px));
+	max-height: calc(100% - 32px);
+	overflow: hidden;
+	background: var(--bg-3);
+	border: 1px solid var(--border-strong);
+	border-radius: 8px;
+	padding: 16px;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+.fx-title {
+	font-size: 18px;
+	font-weight: 600;
+	color: var(--header);
+}
+.fx-sub {
+	color: var(--muted);
+	font-size: 13px;
+	margin-top: 2px;
+}
+.fx-label {
+	margin: 14px 0 6px;
+	font-size: 12px;
+	font-weight: 600;
+	text-transform: uppercase;
+	color: var(--muted);
+}
+.fx-input {
+	min-height: 40px;
+	padding: 10px;
+	box-sizing: border-box;
+	background: var(--bg-2);
+	border: 1px solid var(--grey-border);
+	border-radius: 4px;
+}
+.fx-choices {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+.fx-choice {
+	padding: 8px 10px;
+	border-radius: 4px;
+	background: var(--bg-2);
+	border: 1px solid transparent;
+}
+.fx-choice.chosen {
+	border-color: var(--blurple);
+	background: var(--bg-active);
+}
+.perms {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+.perm-who {
+	font-weight: 600;
+	color: var(--header);
+	margin-bottom: 2px;
+}
+.perm-row {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding: 2px 0;
+}
+.perm-toggle {
+	display: inline-flex;
+	border: 1px solid var(--grey-border);
+	border-radius: 4px;
+	overflow: hidden;
+}
+.perm-toggle b {
+	width: 26px;
+	text-align: center;
+	color: var(--muted);
+}
+.perm-toggle b.neutral {
+	background: var(--bg-active);
+}
+.perm-toggle[data-set] b.neutral {
+	background: none;
+}
+.perm-toggle[data-set="allow"] b.allow {
+	background: #23a55a;
+	color: #fff;
+}
+.perm-toggle[data-set="deny"] b.deny {
+	background: #da373c;
+	color: #fff;
+}
+.fx-foot {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+	margin-top: 16px;
+}
+.fx-note {
+	align-self: start;
+	margin-top: 64px;
+	padding: 10px 16px;
+	border-radius: 20px;
+	background: var(--bg-3);
+	border: 1px solid var(--border-strong);
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+	color: var(--header);
+	font-weight: 600;
+	text-align: center;
+}
+.fx-bar {
+	margin-top: 8px;
+	height: 4px;
+	width: 180px;
+	border-radius: 2px;
+	background: var(--bg-active);
+	overflow: hidden;
+}
+.fx-bar div {
+	height: 100%;
+	width: 0;
+	background: var(--blurple);
+	animation: fill-bar linear forwards;
+}
+@keyframes fill-bar {
+	to {
+		width: 100%;
+	}
+}
+
+/* the command list over the chat box as the animation types "/" */
+.pane-composer {
+	position: relative;
+}
+.anim-suggestions {
+	position: absolute;
+	left: 16px;
+	right: 16px;
+	bottom: calc(100% - 12px);
+	z-index: 5;
+	background: var(--bg-2);
+	border: 1px solid var(--bg-3);
+	border-radius: 8px;
+	padding: 8px;
+	box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.3);
+}
+.anim-suggestions:empty {
+	display: none;
+}
+.slash-typed {
+	color: var(--header);
+}
+/* a form's select, opened by the animation */
+.anim-dropdown {
+	position: fixed;
+	z-index: 40;
+	max-height: 240px;
+	overflow: hidden;
+	background: var(--bg-2);
+	border: 1px solid var(--border-strong);
+	border-radius: 4px;
+	box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
+}
+.anim-dropdown .option {
+	padding: 8px 10px;
+}
+.anim-dropdown .option.chosen,
+#popover .option.chosen {
+	background: var(--bg-active);
+	color: var(--header);
+}
+
+/* context menus: a message's (right-click, More), the server name's, a channel's */
+#popover.bare {
+	background: none;
+	border: 0;
+	padding: 0;
+	box-shadow: none;
+	overflow: visible;
+	max-height: none;
+	min-width: 0;
+}
+.context-menu {
+	position: relative;
+	min-width: 188px;
+	padding: 6px 8px;
+	background: var(--bg-3);
+	border: 1px solid var(--border-strong);
+	border-radius: 8px;
+	box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
+	font-size: 14px;
+}
+.anim-menu {
+	position: fixed;
+	z-index: 40;
+}
+.menu-item {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 8px;
+	border-radius: 4px;
+	color: var(--text);
+	cursor: pointer;
+}
+.menu-item:hover,
+.menu-item.open {
+	background: var(--blurple);
+	color: #fff;
+}
+.menu-item.disabled {
+	color: var(--muted);
+	cursor: default;
+	background: none;
+}
+.menu-item .chev {
+	margin-left: auto;
+}
+.menu-sep {
+	height: 1px;
+	margin: 4px;
+	background: var(--border);
+}
+.submenu {
+	display: none;
+	position: absolute;
+	left: calc(100% + 4px);
+	top: -6px;
+	color: var(--text);
+}
+.menu-item.sub:hover > .submenu,
+.menu-item.sub.open > .submenu {
+	display: block;
+}
+.apps-glyph {
+	color: var(--muted);
+	font-size: 12px;
+}
+.menu-item:hover .apps-glyph {
+	color: #fff;
+}
+
+/* a message hovered by the animation shows its hover bar */
+.msg.hover {
+	background: var(--bg-hover);
+}
+.msg.hover .msg-tools {
+	display: flex;
+}
+
+/* the cursor's right click and key presses */
+#cursor.down.right svg {
+	filter: drop-shadow(0 0 3px var(--blurple));
+}
+#cursor .cursor-key {
+	display: none;
+	position: absolute;
+	left: 18px;
+	top: 18px;
+	padding: 1px 8px;
+	border-radius: 4px;
+	border: 1px solid var(--border-strong);
+	border-bottom-width: 3px;
+	background: var(--bg-3);
+	color: var(--header);
+	font-size: 12px;
+	font-weight: 600;
+	white-space: nowrap;
+}
+#cursor.key .cursor-key {
+	display: block;
+}
+.fake-input.sending {
+	border-color: var(--blurple);
+	box-shadow: 0 0 0 2px rgba(88, 101, 242, 0.4);
+}
+/* a draft step's text stays in its chat box until it's sent */
+.pane-composer.has-draft .fake-input {
+	display: block;
+}
+.pane-composer.has-draft #composer-area {
+	display: none;
+}
+
+/* what a check looked at, and who joined or left */
+.checked {
+	outline: 2px solid #23a55a;
+	outline-offset: -2px;
+}
+.checked.check-fail {
+	outline-color: #f23f43;
+}
+.msg.checked::after,
+.channel.checked::after {
+	content: attr(data-check);
+	position: absolute;
+	right: 12px;
+	bottom: 4px;
+	padding: 0 6px;
+	border-radius: 4px;
+	font-size: 12px;
+	font-weight: 600;
+	color: #fff;
+	background: #23a55a;
+}
+.channel.checked {
+	position: relative;
+}
+.checked.check-fail::after {
+	background: #f23f43;
+}
+.user.flash {
+	animation: flash 1.2s ease-in-out 2;
+}
+@keyframes flash {
+	50% {
+		background: rgba(88, 101, 242, 0.35);
+	}
+}
+.user.left {
+	opacity: 0.45;
+}
+.category {
+	display: flex;
+	align-items: center;
+}
+.channel .only,
+.category .only {
+	margin-left: auto;
+	font-size: 11px;
+	color: var(--muted);
+}
+
+/* Next step: ready (pulses) once a step is done, Skip during its animation */
+#flow-buttons button.ready {
+	background: var(--blurple);
+	color: #fff;
+	animation: ready 1.4s ease-in-out infinite;
+}
+@keyframes ready {
+	50% {
+		box-shadow: 0 0 0 4px rgba(88, 101, 242, 0.35);
+	}
+}
+#flow-buttons button.skip {
+	background: var(--bg-active);
+}
+#flow-buttons .took-over button {
+	margin: 4px 0;
+}
+#flow-steps li[data-act="seek"] {
+	cursor: pointer;
+}
+#flow-steps li[data-act="seek"]:hover {
+	background: var(--bg-hover);
+}
+.channel {
+	display: flex;
+	align-items: center;
+}
+.caption.past {
+	background: var(--bg-2);
+	opacity: 0.6;
+}
+.pane-caption {
+	position: relative;
+	z-index: 30;
+}
