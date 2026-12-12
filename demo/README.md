@@ -35,7 +35,7 @@ Each side is a fake Discord with the bot connected to it, exactly as in the scen
 ## The page
 
 - **Left:** the server's channels (only those the current user can see) and the users you can act as. The default world has `owner` (the server owner), `admin` (a role with Administrator) and `member` (no roles). After a flow step, the page shows what that step's user sees, in its channel.
-- **Middle:** the channel, as the current user sees it, with a chat box under each side (click one to type there; with "actions go to both sides" unticked, what you type goes to that side only): their ephemeral messages and nobody else's. Type a message and press Enter for a text command; type `/` to pick a slash command, then fill in its options (user, channel and role options are lists; autocompleted options ask the bot as you type). `@name`, `#channel`, `@Role` and `:emoji:` in what you type become real mentions. Click buttons, open selects, hover a message for **😀+** (add a reaction) and **Apps** (message commands; neither on ephemeral messages, as on Discord). A modal the bot opens appears over the page. With two sides, each side's channel is shown next to the other; what you do goes to both (untick "actions go to both sides" to act on one).
+- **Middle:** the channel, as the current user sees it, with a chat box under each side (click one to type there; with "actions go to both sides" unticked, what you type goes to that side only): their ephemeral messages and nobody else's. Type a message and press Enter for a text command; type `/` to pick a slash command, then fill in its options (user, channel and role options are lists; autocompleted options ask the bot as you type). `@name`, `#channel`, `@Role` and `:emoji:` in what you type become real mentions. Click buttons, open selects, hover a message for **😀+** (add a reaction), or right-click it (or its hover bar's **⋯**) for a menu with **Add Reaction** and **Apps** › the message commands (neither on ephemeral messages, as on Discord). A modal the bot opens appears over the page. With two sides, each side's channel is shown next to the other; what you do goes to both (untick "actions go to both sides" to act on one).
 - **Right:** the flow (pick one, **Next step**, **Play**, **Restart** builds a new world), the latency, what you did as a flow (**Copy as a flow**, **Download**) and the log of each side: the steps, every REST call the bot made with its status, the gateway events it got, its output, and errors (a route the fake doesn't have, a response Discord would refuse).
 
 Every message has a **{ }** in its hover bar, and a modal has two buttons in its head: **Copy JSON** (the message or modal as the bot sent it) and **Open in editor** (below).
@@ -85,7 +85,30 @@ A flow is a **user story**: what someone wants to get done, and how they do it o
 
 In the page's step list a split shows each path's step on its own line, a split's `note` above them.
 
-**Playing a flow.** **Next step** plays one side's step: in each step of the list the left side (before) first, then the right side (after); a side with nothing to do there is skipped. The page plays it as the user would do it: it shows what the step's user sees in its channel, a mouse cursor moves to what the step acts on and clicks it, and text is typed into that side's chat box (a slash command with its options) or into the open form; then the step runs. **Next step** during that animation finishes it at once. **Play** plays the steps one after another.
+**Interleaving the two sides.** The two paths play a step at a time, left then right, so lining their steps up tells the story: a path can put `null` where it waits for the other, and `"draft": true` on a `send` or `slash` types it without sending it (`{ "enter": true }` sends it later), and on a `submit` fills in the form without submitting it (a later `submit`, often `{}`, adds its own fields and submits). So "left types the command, right fills in the form, left sends, right saves" is:
+
+```json
+{
+	"before": [
+		null,
+		{
+			"slash": "command add",
+			"options": { "name": "builder" },
+			"draft": true
+		},
+		{ "enter": true }
+	],
+	"after": [
+		{ "click": "Save" },
+		{ "submit": { "Name": "builder" }, "draft": true },
+		{ "submit": {} }
+	]
+}
+```
+
+**Playing a flow.** **Next step** (or → or Space) plays one side's step: in each step of the list the left side (before) first, then the right side (after); a side with nothing to do there is skipped. The page plays it as the user would do it, and every change on the page is something the mouse does: it clicks the user under **Act as** and the channel when the step's are others, types into that side's chat box (a slash command picked from the command list, then its options) and shows Enter being pressed, opens a select and clicks its options, fills in a form field by field, right-clicks a message and goes through **Apps** to the command, and shows Discord's own Create Channel and Edit Channel dialogs for `createChannel` and `editPermissions`. A caption over each side says which step it is playing, then whether it worked (✓ or ✗, with the step's `note`), and **Next step** pulses when the next one can go; a check outlines the message or channel it looked at. **Next step** during an animation finishes it at once; **Play** plays the steps one after another.
+
+**Taking over.** Click anything on the page, during an animation or between steps, and the flow stops for you: the step being animated doesn't run, and what's typed in a chat box or a form so far stays (click the box to carry on with it). Once you act, the page offers **Back to the flow here**, which rebuilds the world and plays the flow, without the animations, up to where it was. Click a step in the list to go to it the same way.
 
 ```json
 {
@@ -141,7 +164,7 @@ In the page's step list a split shows each path's step on its own line, a split'
 
 **World.** Everything is optional; leaving out `roles`, `channels` or `users` gives the default world's (`DEFAULT_WORLD` in `demo/flow/runner.ts`: Admin, #general, owner/admin/member). Permissions are the names of `PermissionFlagsBits` (`ManageGuild`, `ViewChannel`, …); `botPermissions` defaults to everything but Administrator. An overwrite is `for` a role name, `@everyone`, `@bot` (the bot's role) or a user name. Channel `type` is `text` (default), `category` or `announcement`; `parent` puts a channel in a category. `messages` were there before the bot joined (no gateway event). Settings are what `setup` does: steps run before the flow, usually the owner configuring the bot with its own commands (there is no other way in at the protocol level).
 
-**Steps.** Each step has one action. `as` (a user) and `in` (a channel) default to the previous step's; `note` is shown on the page; `"wait": false` doesn't wait for the bot; `"optional": true` on a `click`, `select`, `react`, `menu` or `submit` skips the step, instead of failing it, when no message has what it needs, or no form is open (a button that only one of two builds shows).
+**Steps.** Each step has one action. `as` (a user) and `in` (a channel) default to the previous step's; `note` is shown on the page; `"wait": false` doesn't wait for the bot; `"draft": true` on a `send` or `slash` types it without sending it, and on a `submit` fills the form without submitting it (above); `"optional": true` on a `click`, `select`, `react`, `menu` or `submit` skips the step, instead of failing it, when no message has what it needs, or no form is open (a button that only one of two builds shows).
 
 | action                                                             | what Discord sends                                                                                                                                                                                                         |
 | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -157,6 +180,7 @@ In the page's step list a split shows each path's step on its own line, a split'
 | `"leave": "newbie"`                                                | the member leaves the server (`GUILD_MEMBER_REMOVE`)                                                                                                                                                                       |
 | `"createChannel": { "name": "support", … }`                        | the user makes a channel in Discord's own settings, as a world channel (`CHANNEL_CREATE`)                                                                                                                                  |
 | `"editPermissions": { "channel": "support", "overwrites": [ … ] }` | the user sets a channel's permissions in Discord's own settings; the overwrites replace its own (`CHANNEL_UPDATE`)                                                                                                         |
+| `"enter": true`                                                    | the message or slash command a `"draft": true` step typed, sent                                                                                                                                                            |
 | `"giveUp": "why"`                                                  | nothing: in a split's path, the task can't be done this way; the path's later steps are skipped                                                                                                                            |
 | `"expect": { "last": { … }, "channel": "name" }`                   | nothing: a check (below)                                                                                                                                                                                                   |
 
