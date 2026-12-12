@@ -1,6 +1,6 @@
 {
 	"name": "Story: greet new members (welcome panel proposal)",
-	"description": "An admin wants new members greeted in #welcome with a few lines about the rules, and a goodbye in #general when someone leaves. Before: /help to find out how, then the /msgs set commands, the message as one option. After (the proposal): /msgs setup opens a small panel; each message is edited in a form. Both meet when someone joins and leaves.",
+	"description": "An admin wants new members greeted in #welcome with a few lines about the rules, and a goodbye in #general when someone leaves. Before: the /msgs user_join and user_leave set commands, the message as one option. After (the proposal): /msgs setup opens a small panel; each message is edited in a form. Both meet when someone joins and leaves.",
 	"world": {
 		"guild": "Demo server",
 		"roles": [
@@ -30,18 +30,8 @@
 	},
 	"steps": [
 		{
-			"note": "Finding where welcome messages are set up.",
-			"before": [
-				{
-					"as": "admin",
-					"in": "general",
-					"slash": "help",
-					"options": {
-						"command": "messages"
-					},
-					"note": "/msgs has user_join and user_leave groups; /help explains them."
-				}
-			],
+			"note": "Opening the setup.",
+			"before": [],
 			"after": [
 				{
 					"as": "admin",
@@ -60,7 +50,9 @@
 						"channel": "welcome",
 						"message": "Welcome {Mention}! 👋 Read the rules first, then say hi in here."
 					},
-					"note": "A slash option is one line, so the list goes on one line."
+					"note": "A slash option is one line, so the list goes on one line.",
+					"as": "admin",
+					"in": "general"
 				}
 			],
 			"after": [

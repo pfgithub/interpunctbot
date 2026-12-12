@@ -39,26 +39,6 @@ inter·punct:
 
 exports[`demo flows > proposal-messages.json (before) 1`] = `
 "#general
-inter·punct (admin used /help):
-  ==== **Welcome and goodbye messages** ====
-  @inter·punct can post a message in a channel when someone joins your server, and another when someone leaves \\(or is kicked or banned\\).
-  == **Set it up** ==
-  1. Make sure @inter·punct can send messages in the channel, for example #welcome.
-  2. Set the welcome message with \`/msgs user_join set\`. Put \`{Mention}\` where the new member should be mentioned and \`{Name}\` where their name should go.
-  3. Set the goodbye message with \`/msgs user_leave set\`.
-  4. To stop either one, use \`/msgs user_join off\` or \`/msgs user_leave off\`.
-  When you set a message, @inter·punct shows a preview with its own name in place of the member\\'s.
-  == **What members see** ==
-  A new member sees, for example, "Welcome @newbie \\(newbie\\)!" in #welcome, and only they are pinged. A goodbye message mentions the member too, but they\\'ve left, so they aren\\'t notified.
-  == **Commands** ==
-  - \`/msgs user_join set channel:<channel> message:<message>\` — Post a message in a channel when someone joins the server.
-  - \`/msgs user_join off\` — Stop posting a message when someone joins.
-  - \`/msgs user_leave set channel:<channel> message:<message>\` — Post a message in a channel when someone leaves the server.
-  - \`/msgs user_leave off\` — Stop posting a message when someone leaves.
-  == **Common problems** ==
-  - Your @everyone, role or other mentions disappeared\\: only people with the Mention Everyone permission can put mentions in these messages.
-  - Nothing is posted\\: @inter·punct lost permission to send messages in that channel, or the channel was deleted. Nothing tells you; set the message again to check.
-  **Full Help**: <https://interpunct.info/help/messages>
 inter·punct (admin used /msgs):
   :success: Welcome message set. Here is an example of what might be sent to #welcome when someone joins:
   Welcome @inter·punct! 👋 Read the rules first, then say hi in here.

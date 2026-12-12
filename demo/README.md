@@ -48,13 +48,12 @@ The fake delays every REST call by `restMs` before answering and every gateway e
 
 A flow is a JSON file in `demo/flows/`: a **world** and **steps**. The same file runs on the page (step by step, or played) and in vitest: `tests/scenarios/flows.test.ts` runs every flow against the real bot, fails if a step fails, and snapshots what each channel shows at the end.
 
-A flow is a **user story**: what someone wants to get done, and how they do it on the bot before a change and after it, step by step, so the two can be watched side by side like a video. Where the two ways differ, the flow has a **split** with a `before` and an `after` path; the steps outside splits are shared, and both sides meet there (typically an `expect` that the outcome is the same). With two sides the left one plays `before`, the right one `after`; a single side plays `after`; the tests play both paths on this checkout. Stories use slash commands, which are what a user finds (the text commands are for flows about them). A path can look things up in the bot along the way (`/help`) where a command isn't self-explanatory, and a path that can't get there at all ends with `giveUp` (its later steps are skipped).
+A flow is a **user story**: what someone wants to get done, and how they do it on the bot before a change and after it, step by step, so the two can be watched side by side like a video. Where the two ways differ, the flow has a **split** with a `before` and an `after` path; the steps outside splits are shared, and both sides meet there (typically an `expect` that the outcome is the same). With two sides the left one plays `before`, the right one `after`; a single side plays `after`; the tests play both paths on this checkout. Stories use slash commands, which are what a user finds (the text commands are for flows about them). A path can look things up in the bot (`/help`) where a command and its description in the slash menu aren't enough, and a path that can't get there at all ends with `giveUp` (its later steps are skipped).
 
 ```json
 {
 	"note": "Writing the welcome message.",
 	"before": [
-		{ "slash": "help", "options": { "command": "messages" } },
 		{
 			"slash": "msgs user_join set",
 			"options": { "channel": "welcome", "message": "Welcome {Mention}!" }
