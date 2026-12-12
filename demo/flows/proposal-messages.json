@@ -39,8 +39,19 @@
 	},
 	"steps": [
 		{
-			"note": "Opening the welcome message's settings.",
-			"before": [],
+			"note": "Writing the welcome message: a few lines, posted in #welcome (but #rules is picked by mistake first).",
+			"before": [
+				{
+					"as": "admin",
+					"in": "general",
+					"slash": "msgs user_join set",
+					"options": {
+						"channel": "rules",
+						"message": "Welcome {Mention}! 👋 Read the rules first, then say hi in here."
+					},
+					"note": "A slash option is one line, so the list goes on one line. inter·punct can't post in #rules."
+				}
+			],
 			"after": [
 				{
 					"as": "admin",
@@ -54,22 +65,19 @@
 						"contains": "All settings"
 					},
 					"note": "The welcome message's Edit: a form with a channel picker and the text."
+				},
+				{
+					"submit": {
+						"Channel": ["rules"],
+						"Message": "Welcome {Mention}! 👋\n- Read the rules first\n- Then say hi in here"
+					},
+					"note": "It's saved as it is; the panel shows, under the welcome message, that inter·punct can't post in #rules."
 				}
 			]
 		},
 		{
-			"note": "Writing the welcome message: a few lines, posted in #welcome (but #rules is picked by mistake first).",
+			"note": "Fixing the channel: #welcome.",
 			"before": [
-				{
-					"as": "admin",
-					"in": "general",
-					"slash": "msgs user_join set",
-					"options": {
-						"channel": "rules",
-						"message": "Welcome {Mention}! 👋 Read the rules first, then say hi in here."
-					},
-					"note": "A slash option is one line, so the list goes on one line. inter·punct can't post in #rules."
-				},
 				{
 					"slash": "msgs user_join set",
 					"options": {
@@ -80,13 +88,6 @@
 				}
 			],
 			"after": [
-				{
-					"submit": {
-						"Channel": ["rules"],
-						"Message": "Welcome {Mention}! 👋\n- Read the rules first\n- Then say hi in here"
-					},
-					"note": "It's saved as it is; the panel shows, under the welcome message, that inter·punct can't post in #rules."
-				},
 				{
 					"click": "Edit",
 					"on": {
@@ -143,11 +144,15 @@
 			]
 		},
 		{
+			"in": "welcome",
+			"pause": 800,
+			"note": "Over to #welcome, to see someone join."
+		},
+		{
 			"join": "newbie",
 			"note": "Someone joins: both sides greet them."
 		},
 		{
-			"in": "welcome",
 			"expect": {
 				"last": {
 					"contains": "Read the rules first"
@@ -155,10 +160,14 @@
 			}
 		},
 		{
+			"in": "general",
+			"pause": 800,
+			"note": "Back to #general, to see them leave."
+		},
+		{
 			"leave": "newbie"
 		},
 		{
-			"in": "general",
 			"expect": {
 				"last": {
 					"contains": "thanks for stopping by"

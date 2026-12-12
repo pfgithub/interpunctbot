@@ -353,7 +353,7 @@ async function nextMove(): Promise<void> {
 	}
 	const f = state?.flow;
 	const move = f?.next;
-	if (!f || !move || f.running) return;
+	if (!f || !move || f.running || state!.recorded.length) return;
 	const step = stepOf(move);
 	const side = sideAt(move.side);
 	// show what the step's user sees, where they act
@@ -391,7 +391,7 @@ async function play(): Promise<void> {
 	if (playing) return;
 	playing = true;
 	render();
-	while (playing && state?.flow.next) {
+	while (playing && state?.flow.next && !state.recorded.length) {
 		await nextMove();
 		if (playing) await new Promise((r) => setTimeout(r, 500));
 	}
@@ -430,6 +430,9 @@ function renderFlow(): void {
 			})
 			.join("");
 	const done = !f.next;
+	// a step done by hand puts the world somewhere the flow didn't plan for: only Restart
+	const handled = st.recorded.length > 0;
+	const stuck = done || handled;
 	const at = f.next?.beat ?? f.steps.length;
 	// a line marks where the flow is: the steps above it ran, the one below it runs next
 	const divider = `<li class="divider" aria-label="next step"><span>${done ? "end" : "next"}</span></li>`;
@@ -485,8 +488,9 @@ function renderFlow(): void {
 	draw(
 		"#flow-buttons",
 		`<button data-act="reset" title="A new world, back at the first step">⟲ Restart</button>
-		<button data-act="next"${done ? " disabled" : ""}>Next step</button>
-		${playing ? '<button data-act="pause">Pause</button>' : `<button data-act="play"${done ? " disabled" : ""}>Play</button>`}`,
+		<button data-act="next"${stuck ? " disabled" : ""}>Next step</button>
+		${playing ? '<button data-act="pause">Pause</button>' : `<button data-act="play"${stuck ? " disabled" : ""}>Play</button>`}
+		${handled && !done ? '<p class="hint">You acted by hand: Restart to play the flow again.</p>' : ""}`,
 	);
 	draw(
 		"#flow-extra",
@@ -1026,6 +1030,9 @@ function submitModal(form: HTMLFormElement): void {
 				.map((o) => o.value)
 				.filter((x) => x);
 			if (v.length) answers[key] = el.multiple ? v : v[0]!;
+			// emptied: say so, or the select would keep its defaults
+			else if ([...el.options].some((o) => o.defaultSelected))
+				answers[key] = [];
 		} else if (el instanceof HTMLInputElement && el.type === "checkbox") {
 			if (type === COMPONENT.CHECKBOX) answers[key] = el.checked;
 			else if (el.checked)
