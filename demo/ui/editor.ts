@@ -7,6 +7,7 @@
 // and by the URL's hash (the demo's "Open in editor"). The last document is kept in
 // localStorage.
 
+import { compactText } from "./editor-compact.ts";
 import {
 	allComponents,
 	COMPONENT as C,
@@ -1534,10 +1535,12 @@ function loadText(textIn: string): boolean {
 	return true;
 }
 
-async function copy(): Promise<void> {
+async function copy(short = false): Promise<void> {
 	try {
-		await navigator.clipboard.writeText(json());
-		toast("Copied the JSON.");
+		await navigator.clipboard.writeText(
+			short ? compactText(stripKeys(doc)) : json(),
+		);
+		toast(short ? "Copied a short version." : "Copied the JSON.");
 	} catch {
 		const t = $<HTMLTextAreaElement>("#ed-json-text");
 		$("#ed-json").hidden = false;
@@ -1696,6 +1699,9 @@ function command(cmd: string): void {
 			return travel(1);
 		case "copy":
 			void copy();
+			return;
+		case "copy-short":
+			void copy(true);
 			return;
 		case "paste":
 			void paste();

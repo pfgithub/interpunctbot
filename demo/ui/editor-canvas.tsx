@@ -2,7 +2,7 @@
 // history): the message or modal drawn as an SVG with dragology (npm:dragology), each part a
 // piece of the demo's HTML (render.ts) in a foreignObject, laid out here from measured sizes.
 // A drag offers every document the dragged part could be dropped into (editor-model.ts,
-// `dropSpots`); the part moves to the nearest, and a ghost of it follows the pointer.
+// `dropSpots`); the part moves to the nearest, so it's always shown where it would land.
 // The layout is a function of the document alone, so a drag that starts or hovers over the
 // same spot always draws the same thing: nothing shifts when a drag starts, and nothing
 // flickers between two spots. The palette is on the canvas too, so parts drag in from it.
@@ -205,15 +205,16 @@ function rowBox(c: Part, width: number, where: Where, cx: Ctx): Box {
 	const sel = items.find((x) => isSelect(x));
 	if (sel) {
 		const w = Math.min(400, width);
-		const s = leaf(id(sel), renderLeaf(sel, cx.m, cx.hooks.ctx), w, where, {
+		// the row is its select: one box, dragged and drawn as the select (a box of the select's
+		// own inside the row's would be a layer of its own, which dragology doesn't drag the row by)
+		const s = leaf(id(c), renderLeaf(sel, cx.m, cx.hooks.ctx), w, where, {
 			click: id(sel),
 			w,
+			drag: true,
 		});
-		const kids = [s];
 		if (cx.s.open === id(sel) && sel.type === C.STRING_SELECT)
-			kids.push(dropdown(sel, w, s.h, cx));
-		// the row is dragged by its select
-		return { id: id(c), x: 0, y: 0, w, h: s.h, kids, drag: true };
+			s.kids.push(dropdown(sel, w, s.h, cx));
+		return s;
 	}
 	const kids: Box[] = [];
 	let x = 0;
@@ -738,64 +739,6 @@ function Grip(props: { onClick: () => void; selected: boolean }) {
 	);
 }
 
-// ---------------------------------------------------------------- the ghost
-
-/** A box and what's in it as plain HTML, placed as the canvas places them. */
-function ghostHtml(b: Box, x = 0, y = 0): string {
-	const at = `position:absolute;left:${x}px;top:${y}px;width:${b.w}px;height:${b.h}px`;
-	const own =
-		b.html === undefined
-			? ""
-			: `<div class="ed-leaf ${b.where ?? "top"}${b.cls ? ` ${b.cls}` : ""}" style="${at};margin:-${PAD}px">${b.html}</div>`;
-	return own + b.kids.map((k) => ghostHtml(k, x + k.x, y + k.y)).join("");
-}
-
-function findBox(boxes: Box[], key: string): Box | undefined {
-	for (const b of boxes) {
-		if (b.id === key) return b;
-		const k = findBox(b.kids, key);
-		if (k) return k;
-	}
-	return undefined;
-}
-
-/**
- * The part being dragged, under the pointer where it was grabbed, while the part itself shows
- * where it would land. It's HTML over the canvas, not part of the SVG, so dragology leaves it be.
- */
-const ghost = {
-	el: null as HTMLDivElement | null,
-	grab: { x: 0, y: 0 },
-	show(host: HTMLElement, box: Box, grab: { x: number; y: number }) {
-		if (!this.el) {
-			this.el = document.createElement("div");
-			this.el.className = "ed-ghost";
-		}
-		host.append(this.el);
-		this.el.innerHTML = ghostHtml(box);
-		this.el.style.width = `${box.w}px`;
-		this.el.style.height = `${box.h}px`;
-		this.grab = grab;
-	},
-	move(x: number, y: number) {
-		if (!this.el?.isConnected) return;
-		this.el.style.transform = `translate(${x - this.grab.x}px, ${y - this.grab.y}px)`;
-	},
-	hide() {
-		this.el?.remove();
-	},
-};
-
-let pointer = { x: 0, y: 0 };
-document.addEventListener(
-	"pointermove",
-	(e) => {
-		pointer = { x: e.clientX, y: e.clientY };
-		ghost.move(pointer.x, pointer.y);
-	},
-	true,
-);
-
 // ---------------------------------------------------------------- drop lines
 
 /**
@@ -979,8 +922,8 @@ const draggable: Draggable<CanvasState> = ({ state, d, draggedId }) => {
 			// dragology waits for the drag threshold only where something has an onClick (else a
 			// press starts a drag at once); clicks themselves are seen by `pressed`
 			onClick={b.drag ? noop : undefined}
-			// faint where it would land: the ghost is what's held
-			opacity={draggedId === b.id ? 0.4 : 1}
+			// a little faint while it's held
+			opacity={draggedId === b.id ? 0.75 : 1}
 			dragologyOnDrag={b.drag ? () => spec(b.id) : undefined}
 		>
 			{b.html !== undefined && (
@@ -1056,19 +999,14 @@ export function mountCanvas(
 		el.classList.toggle("ed-dragging", st.type === "dragging");
 		if (st.type !== "dragging") {
 			shown = null;
-			ghost.hide();
 			return;
 		}
 		const key = st.behaviorCtx.draggedId;
 		if (!key || shown === key) return;
 		shown = key;
 		hooks.dragStart();
-		const box = findBox(layout(st.startState, hooks).boxes, key);
-		if (!box) return;
-		const grab = st.behaviorCtx.anchorPos;
-		ghost.show(el, box, { x: grab.x, y: grab.y });
-		ghost.move(pointer.x, pointer.y);
 	};
+
 	const render = (s: CanvasState) => {
 		last = s;
 		const { h: height } = layout(s, hooks);
