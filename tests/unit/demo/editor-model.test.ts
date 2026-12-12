@@ -1,0 +1,203 @@
+// The components editor's document model (demo/ui/editor-model.ts): what removing a part
+// leaves, and where a dragged part may be dropped.
+
+import { describe, expect, it } from "vitest";
+import { COMPONENT as C, FLAG } from "../../../demo/flow/view";
+import {
+	assignKeys,
+	dropSpots,
+	find,
+	remove,
+	stripKeys,
+	without,
+	type Doc,
+	type Item,
+	type MessageDoc,
+	type Part,
+} from "../../../demo/ui/editor-model";
+
+const text = (k: string, content = k): Part => ({
+	_k: k,
+	type: C.TEXT_DISPLAY,
+	content,
+});
+const button = (k: string): Part => ({
+	_k: k,
+	type: C.BUTTON,
+	style: 2,
+	label: k,
+	custom_id: k,
+});
+const v2 = (...components: Part[]): MessageDoc => ({
+	flags: FLAG.V2,
+	components,
+});
+const section = (k: string, texts: Part[], accessory: Part): Part => ({
+	_k: k,
+	type: C.SECTION,
+	components: texts,
+	accessory,
+});
+
+/** A document's shape in short: types and keys. */
+function shape(d: Doc): unknown {
+	const go = (x: Record<string, unknown>): unknown => {
+		const kids = [
+			...((x.components as Record<string, unknown>[] | undefined) ?? []),
+			...((x.items as Record<string, unknown>[] | undefined) ?? []),
+			...((x.options as Record<string, unknown>[] | undefined) ?? []),
+		].map(go);
+		const acc = x.accessory
+			? [`>${String((x.accessory as { _k: string })._k)}`]
+			: [];
+		const name = String(x._k);
+		return kids.length || acc.length ? [name, ...kids, ...acc] : name;
+	};
+	return (d.components ?? []).map((c) => go(c as Record<string, unknown>));
+}
+
+describe("keys", () => {
+	it("gives every part a key and strips them for Discord", () => {
+		const d = assignKeys(
+			v2(
+				{ type: C.TEXT_DISPLAY, content: "a" },
+				{
+					type: C.MEDIA_GALLERY,
+					items: [{ media: { url: "x" } }],
+				},
+			),
+		);
+		expect(d.components?.[0]?._k).toBeDefined();
+		expect(
+			(d.components?.[1]?.items?.[0] as { _k?: string })._k,
+		).toBeDefined();
+		expect(JSON.stringify(stripKeys(d))).not.toContain("_k");
+	});
+});
+
+describe("remove", () => {
+	it("a section's button: the section becomes its text", () => {
+		const d = v2(section("s", [text("t")], button("b")));
+		expect(remove(d, "b")?._k).toBe("b");
+		expect(shape(d)).toEqual(["t"]);
+	});
+	it("a section's only text: the section becomes a row with its button", () => {
+		const d = v2(section("s", [text("t")], button("b")));
+		remove(d, "t");
+		expect(d.components?.[0]?.type).toBe(C.ROW);
+		expect(shape(d)).toEqual([["s", "b"]]);
+	});
+	it("a section's only text beside a thumbnail: it becomes a gallery", () => {
+		const d = v2(
+			section("s", [text("t")], {
+				_k: "i",
+				type: C.THUMBNAIL,
+				media: { url: "u" },
+			}),
+		);
+		remove(d, "t");
+		expect(d.components?.[0]?.type).toBe(C.MEDIA_GALLERY);
+		expect(shape(d)).toEqual([["s", "i"]]);
+	});
+	it("a row's or gallery's last part: the row or gallery goes", () => {
+		const d = v2(
+			{ _k: "r", type: C.ROW, components: [button("b")] },
+			{
+				_k: "g",
+				type: C.MEDIA_GALLERY,
+				items: [{ _k: "i", media: { url: "u" } } as Item as never],
+			},
+		);
+		remove(d, "b");
+		remove(d, "i");
+		expect(d.components).toEqual([]);
+	});
+});
+
+describe("dropSpots", () => {
+	it("a button: into rows, a row of its own anywhere, or beside a text", () => {
+		const d = v2(text("t"), {
+			_k: "r",
+			type: C.ROW,
+			components: [button("a")],
+		});
+		const { base, part } = without(
+			v2(...(d.components ?? []), {
+				_k: "r2",
+				type: C.ROW,
+				components: [button("b")],
+			}),
+			"b",
+		)!;
+		const shapes = dropSpots(base, part).map(shape);
+		// into the row: before and after its button
+		expect(shapes).toContainEqual(["t", ["r", "b", "a"]]);
+		expect(shapes).toContainEqual(["t", ["r", "a", "b"]]);
+		// a row of its own, at the top
+		expect(shapes).toContainEqual([["r-b", "b"], "t", ["r", "a"]]);
+		// beside the text: a section
+		expect(shapes).toContainEqual([
+			["s-t", "t", ">b"],
+			["r", "a"],
+		]);
+	});
+	it("a full row takes no more buttons", () => {
+		const row: Part = {
+			_k: "r",
+			type: C.ROW,
+			components: ["1", "2", "3", "4", "5"].map(button),
+		};
+		const shapes = dropSpots(v2(row), button("b")).map(shape);
+		// only rows of its own: before or after the full row
+		expect(shapes).toEqual([
+			[
+				["r-b", "b"],
+				["r", "1", "2", "3", "4", "5"],
+			],
+			[
+				["r", "1", "2", "3", "4", "5"],
+				["r-b", "b"],
+			],
+		]);
+	});
+	it("an image: into galleries, a gallery of its own, or a thumbnail beside a text", () => {
+		const shapes = dropSpots(v2(text("t")), {
+			_k: "i",
+			media: { url: "u" },
+		}).map(shape);
+		expect(shapes).toContainEqual([["g-i", "i"], "t"]);
+		expect(shapes).toContainEqual([["s-t", "t", ">i"]]);
+	});
+	it("an option: only into the open select", () => {
+		const sel: Part = {
+			_k: "sel",
+			type: C.STRING_SELECT,
+			options: [{ _k: "o1", label: "1", value: "1" } as never],
+		};
+		const d = v2({ _k: "r", type: C.ROW, components: [sel] });
+		const opt = { _k: "o2", label: "2", value: "2" };
+		expect(dropSpots(d, opt, null)).toEqual([]);
+		expect(dropSpots(d, opt, "sel").map(shape)).toEqual([
+			[["r", ["sel", "o2", "o1"]]],
+			[["r", ["sel", "o1", "o2"]]],
+		]);
+	});
+	it("a container doesn't go in a container", () => {
+		const box = (k: string): Part => ({
+			_k: k,
+			type: C.CONTAINER,
+			components: [],
+		});
+		const shapes = dropSpots(v2(box("c1")), box("c2")).map(shape);
+		expect(shapes).toEqual([
+			["c2", "c1"],
+			["c1", "c2"],
+		]);
+	});
+	it("each spot is a separate document", () => {
+		const d = v2(text("t"));
+		const spots = dropSpots(d, button("b"));
+		expect(new Set(spots).size).toBe(spots.length);
+		expect(find(d, "b")).toBeUndefined();
+	});
+});

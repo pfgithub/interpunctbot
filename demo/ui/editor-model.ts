@@ -1,0 +1,495 @@
+// The components editor's document model (demo/ui/editor.ts draws and edits it): every part
+// of a message or modal carries a key (`_k`), so a part keeps its identity as it moves and the
+// canvas can animate it. Removing a part keeps the document valid (a section without its
+// button is plain text again; a row or a gallery left empty goes), and `dropSpots` lists every
+// document a dragged part could be dropped into. Plain functions on plain data
+// (tests/unit/demo/editor-model.test.ts).
+
+import {
+	COMPONENT as C,
+	FLAG,
+	type Component,
+	type Embed,
+} from "../flow/view.ts";
+
+/** A gallery's image, or a select's option. */
+export type Item = {
+	_k?: string;
+	media?: { url: string };
+	description?: string;
+	spoiler?: boolean;
+	label?: string;
+	value?: string;
+	emoji?: Component["emoji"];
+	default?: boolean;
+};
+export type Part = Component & { _k?: string };
+/** Anything with a key: a component, an image, an option. */
+export type Keyed = Part | Item;
+
+export type MessageDoc = {
+	content?: string;
+	embeds?: Embed[];
+	components?: Part[];
+	flags?: number;
+};
+export type ModalDoc = {
+	title: string;
+	custom_id?: string;
+	components: Part[];
+};
+export type Doc = MessageDoc | ModalDoc;
+
+export function isModal(d: Doc): d is ModalDoc {
+	return "title" in d;
+}
+
+export function isV2(d: Doc): boolean {
+	return !isModal(d) && ((d.flags ?? 0) & FLAG.V2) !== 0;
+}
+
+export const LIMITS = {
+	row: 5,
+	sectionTexts: 3,
+	gallery: 10,
+	options: 25,
+	modal: 5,
+};
+
+// ---------------------------------------------------------------- keys
+
+let counter = 0;
+
+/** A key no part has yet. */
+export function newKey(): string {
+	counter += 1;
+	return `k${counter}`;
+}
+
+/** The lists a part's children are in, and its single children. */
+const LISTS = ["components", "items", "options"] as const;
+const SINGLES = ["accessory", "component"] as const;
+
+function children(x: Keyed): Keyed[] {
+	const o = x as Record<string, unknown>;
+	const out: Keyed[] = [];
+	for (const f of LISTS)
+		if (Array.isArray(o[f])) out.push(...(o[f] as Keyed[]));
+	for (const f of SINGLES)
+		if (o[f] && typeof o[f] === "object") out.push(o[f]);
+	return out;
+}
+
+function walk(list: Keyed[], fn: (x: Keyed) => void): void {
+	for (const x of list) {
+		fn(x);
+		walk(children(x), fn);
+	}
+}
+
+/** Gives every part that has none a key (in place), and returns the document. */
+export function assignKeys<D extends Doc>(d: D): D {
+	walk(d.components ?? [], (x) => {
+		// keys from a pasted document could clash with ours: counted past
+		const n = /^k(\d+)$/.exec(x._k ?? "")?.[1];
+		if (n) counter = Math.max(counter, Number(n));
+	});
+	walk(d.components ?? [], (x) => {
+		x._k ??= newKey();
+	});
+	return d;
+}
+
+/** The JSON without the keys (what Discord gets). */
+export function stripKeys<T>(x: T): T {
+	return JSON.parse(
+		JSON.stringify(x, (k, v: unknown) => (k === "_k" ? undefined : v)),
+	) as T;
+}
+
+export function allKeys(d: Doc): Set<string> {
+	const out = new Set<string>();
+	walk(d.components ?? [], (x) => {
+		if (x._k) out.add(x._k);
+	});
+	return out;
+}
+
+/** `base`, or `base` with a number after it, whichever no part of `d` has. */
+function uniqueKey(d: Doc, base: string): string {
+	const used = allKeys(d);
+	if (!used.has(base)) return base;
+	for (let i = 2; ; i++) if (!used.has(`${base}-${i}`)) return `${base}-${i}`;
+}
+
+// ---------------------------------------------------------------- finding parts
+
+/** Where a part is: in a list (`field` of `owner`, or of the document) or a single child. */
+export type Place = {
+	owner: Part | null;
+	field: string;
+	index: number;
+	part: Keyed;
+};
+
+export function find(d: Doc, key: string): Place | undefined {
+	const look = (
+		owner: Part | null,
+		o: Record<string, unknown>,
+	): Place | undefined => {
+		for (const f of LISTS) {
+			const list = o[f];
+			if (!Array.isArray(list)) continue;
+			for (let i = 0; i < list.length; i++) {
+				const x = list[i] as Keyed;
+				if (x._k === key) return { owner, field: f, index: i, part: x };
+				const inner = look(x as Part, x);
+				if (inner) return inner;
+			}
+		}
+		for (const f of SINGLES) {
+			const x = o[f] as Keyed | undefined;
+			if (!x || typeof x !== "object") continue;
+			if (x._k === key) return { owner, field: f, index: -1, part: x };
+			const inner = look(x as Part, x);
+			if (inner) return inner;
+		}
+		return undefined;
+	};
+	return look(null, d);
+}
+
+export function get(d: Doc, key: string): Keyed | undefined {
+	return find(d, key)?.part;
+}
+
+/** A part's path in the JSON ("components/0/accessory"), as the inspector names parts. */
+export function pathOf(d: Doc, key: string): string | undefined {
+	const go = (o: Record<string, unknown>, at: string): string | undefined => {
+		for (const f of LISTS) {
+			const list = o[f];
+			if (!Array.isArray(list)) continue;
+			for (let i = 0; i < list.length; i++) {
+				const x = list[i] as Keyed;
+				const p = `${at}${f}/${i}`;
+				if (x._k === key) return p;
+				const inner = go(x, `${p}/`);
+				if (inner) return inner;
+			}
+		}
+		for (const f of SINGLES) {
+			const x = o[f] as Keyed | undefined;
+			if (!x || typeof x !== "object") continue;
+			const p = `${at}${f}`;
+			if (x._k === key) return p;
+			const inner = go(x, `${p}/`);
+			if (inner) return inner;
+		}
+		return undefined;
+	};
+	return go(d, "");
+}
+
+/** The key of the part at a path, if there is one. */
+export function keyAt(d: Doc, path: string): string | undefined {
+	let o: unknown = d;
+	for (const k of path.split("/")) {
+		if (!o || typeof o !== "object" || !Object.hasOwn(o, k))
+			return undefined;
+		// eslint-disable-next-line local/no-proto-key-lookup -- an own key (Object.hasOwn)
+		o = (o as Record<string, unknown>)[k];
+	}
+	return (o as Keyed | undefined)?._k;
+}
+
+function listOf(d: Doc, owner: Part | null, field: string): Keyed[] {
+	const o = (owner ?? d) as Record<string, unknown>;
+	// eslint-disable-next-line local/no-proto-key-lookup -- field is one of our list names (components, items, options)
+	if (!Array.isArray(o[field])) o[field] = [];
+	// eslint-disable-next-line local/no-proto-key-lookup -- field is one of our list names (components, items, options)
+	return o[field] as Keyed[];
+}
+
+// ---------------------------------------------------------------- kinds
+
+const SELECTS: readonly number[] = [
+	C.STRING_SELECT,
+	C.USER_SELECT,
+	C.ROLE_SELECT,
+	C.MENTIONABLE_SELECT,
+	C.CHANNEL_SELECT,
+];
+
+export function isSelect(c: Keyed | undefined): boolean {
+	return !!c && "type" in c && SELECTS.includes(c.type);
+}
+
+/** What a dragged part is, for where it may go. */
+export type Kind = "button" | "image" | "option" | "text" | "block";
+
+export function kindOf(x: Keyed): Kind {
+	if (!("type" in x)) return "media" in x ? "image" : "option";
+	switch (x.type) {
+		case C.BUTTON:
+			return "button";
+		case C.THUMBNAIL:
+			return "image";
+		case C.TEXT_DISPLAY:
+			return "text";
+		default:
+			return "block";
+	}
+}
+
+function isButtonRow(c: Keyed): boolean {
+	return (
+		"type" in c &&
+		c.type === C.ROW &&
+		(c.components ?? []).every((x) => x.type === C.BUTTON)
+	);
+}
+
+/** An image as a gallery's item, keeping its key. */
+function asItem(x: Keyed): Item {
+	const { _k, media, description, spoiler } = x as Item;
+	return {
+		_k,
+		media: media ?? { url: "" },
+		...(description === undefined ? {} : { description }),
+		...(spoiler === undefined ? {} : { spoiler }),
+	};
+}
+
+/** An image as a section's thumbnail, keeping its key. */
+function asThumbnail(x: Keyed): Part {
+	return { ...asItem(x), type: C.THUMBNAIL };
+}
+
+// ---------------------------------------------------------------- removing
+
+/**
+ * Takes a part out of the document (in place) and returns it. What held it stays valid: a row
+ * or gallery left empty goes; a section whose button or thumbnail goes becomes its texts; a
+ * section whose last text goes becomes its button in a row, or its thumbnail in a gallery.
+ * A label's input isn't removed on its own (undefined).
+ */
+export function remove(d: Doc, key: string): Keyed | undefined {
+	const at = find(d, key);
+	if (!at) return undefined;
+	const { owner, field, index, part } = at;
+	if (field === "component") return undefined;
+	if (field === "accessory") {
+		// the section becomes its texts
+		const sp = find(d, owner!._k!)!;
+		listOf(d, sp.owner, sp.field).splice(
+			sp.index,
+			1,
+			...(owner!.components ?? []),
+		);
+		return part;
+	}
+	const list = listOf(d, owner, field);
+	list.splice(index, 1);
+	if (owner && !list.length) {
+		if (owner.type === C.ROW || owner.type === C.MEDIA_GALLERY)
+			remove(d, owner._k!);
+		else if (owner.type === C.SECTION) {
+			const sp = find(d, owner._k!)!;
+			const acc = owner.accessory;
+			const replace: Part[] = !acc
+				? []
+				: acc.type === C.THUMBNAIL
+					? [
+							{
+								_k: owner._k,
+								type: C.MEDIA_GALLERY,
+								items: [asItem(acc)],
+							} as Part,
+						]
+					: [{ _k: owner._k, type: C.ROW, components: [acc] }];
+			listOf(d, sp.owner, sp.field).splice(sp.index, 1, ...replace);
+		}
+	}
+	return part;
+}
+
+// ---------------------------------------------------------------- dropping
+
+/** The lists blocks go in: the document's, and (components v2) each container's. */
+function blockLists(d: Doc): (Part | null)[] {
+	if (!isV2(d)) return [null];
+	return [
+		null,
+		...(d.components ?? []).filter((c) => c.type === C.CONTAINER),
+	];
+}
+
+/** Texts in a block list (not in a section): a button or image beside one makes a section. */
+function loneTexts(d: Doc): Part[] {
+	return blockLists(d).flatMap((owner) =>
+		(owner?.components ?? d.components ?? []).filter(
+			(c) => c.type === C.TEXT_DISPLAY,
+		),
+	);
+}
+
+function blockAllowed(d: Doc, owner: Part | null, x: Part): boolean {
+	if (isModal(d)) return x.type === C.LABEL || x.type === C.TEXT_DISPLAY;
+	if (!isV2(d)) return x.type === C.ROW;
+	return !(owner && x.type === C.CONTAINER);
+}
+
+/**
+ * Every document `x` could be dropped into, from `base` (the document without it). `open`:
+ * the key of the select whose options are showing (an option goes only in it).
+ */
+export function dropSpots(base: Doc, x: Keyed, open?: string | null): Doc[] {
+	const out: Doc[] = [];
+	const spot = (fn: (d: Doc) => void) => {
+		const d = structuredClone(base);
+		fn(d);
+		out.push(d);
+	};
+	const blockSpots = (make: (d: Doc) => Part) => {
+		for (const owner of blockLists(base)) {
+			const n = (owner?.components ?? base.components ?? []).length;
+			for (let i = 0; i <= n; i++)
+				spot((d) => {
+					const o = owner ? (get(d, owner._k!) as Part) : null;
+					listOf(d, o, "components").splice(i, 0, make(d));
+				});
+		}
+	};
+	const intoLists = (
+		owners: Part[],
+		field: string,
+		max: number,
+		make: () => Keyed,
+	) => {
+		for (const owner of owners) {
+			// eslint-disable-next-line local/no-proto-key-lookup -- field is one of our list names
+			const n = ((owner as Record<string, unknown>)[field] as unknown[])
+				.length;
+			if (n >= max) continue;
+			for (let i = 0; i <= n; i++)
+				spot((d) => {
+					listOf(d, get(d, owner._k!) as Part, field).splice(
+						i,
+						0,
+						make(),
+					);
+				});
+		}
+	};
+	const beside = (make: () => Part) => {
+		for (const t of loneTexts(base))
+			spot((d) => {
+				const at = find(d, t._k!)!;
+				listOf(d, at.owner, at.field).splice(at.index, 1, {
+					_k: uniqueKey(d, `s-${t._k}`),
+					type: C.SECTION,
+					components: [at.part as Part],
+					accessory: make(),
+				});
+			});
+	};
+	const all = allParts(base);
+	switch (kindOf(x)) {
+		case "button": {
+			const button = () => structuredClone(x) as Part;
+			if (isModal(base)) break;
+			intoLists(
+				all.filter((c) => isButtonRow(c) && c.components?.length),
+				"components",
+				LIMITS.row,
+				button,
+			);
+			blockSpots((d) => ({
+				_k: uniqueKey(d, `r-${x._k}`),
+				type: C.ROW,
+				components: [button()],
+			}));
+			if (isV2(base)) beside(button);
+			break;
+		}
+		case "image": {
+			if (!isV2(base)) break;
+			intoLists(
+				all.filter((c) => c.type === C.MEDIA_GALLERY),
+				"items",
+				LIMITS.gallery,
+				() => asItem(structuredClone(x)),
+			);
+			blockSpots(
+				(d) =>
+					({
+						_k: uniqueKey(d, `g-${x._k}`),
+						type: C.MEDIA_GALLERY,
+						items: [asItem(structuredClone(x))],
+					}) as Part,
+			);
+			beside(() => asThumbnail(structuredClone(x)));
+			break;
+		}
+		case "option": {
+			const sel = all.find(
+				(c) => c._k === open && c.type === C.STRING_SELECT,
+			);
+			if (sel)
+				intoLists([sel], "options", LIMITS.options, () =>
+					structuredClone(x),
+				);
+			break;
+		}
+		case "text": {
+			const p = x as Part;
+			if (isModal(base) || isV2(base))
+				blockSpots(() => structuredClone(p));
+			if (isV2(base))
+				intoLists(
+					all.filter((c) => c.type === C.SECTION),
+					"components",
+					LIMITS.sectionTexts,
+					() => structuredClone(p),
+				);
+			break;
+		}
+		case "block": {
+			const p = x as Part;
+			for (const owner of blockLists(base)) {
+				if (!blockAllowed(base, owner, p)) continue;
+				const n = (owner?.components ?? base.components ?? []).length;
+				for (let i = 0; i <= n; i++)
+					spot((d) => {
+						const o = owner ? (get(d, owner._k!) as Part) : null;
+						listOf(d, o, "components").splice(
+							i,
+							0,
+							structuredClone(p),
+						);
+					});
+			}
+			break;
+		}
+	}
+	return out;
+}
+
+/** Every component of the document (not images or options). */
+export function allParts(d: Doc): Part[] {
+	const out: Part[] = [];
+	walk(d.components ?? [], (x) => {
+		if ("type" in x) out.push(x);
+	});
+	return out;
+}
+
+/** The document with `x` moved (the dragged part, by key) out of it. */
+export function without(
+	d: Doc,
+	key: string,
+): { base: Doc; part: Keyed } | undefined {
+	const base = structuredClone(d);
+	const part = remove(base, key);
+	return part ? { base, part } : undefined;
+}
