@@ -142,7 +142,7 @@ describe("saved replies: /command and the message menu", () => {
 		const posted = t.discord.calls.filter(
 			(c) =>
 				c.route === "POST /channels/:channel_id/messages" &&
-				t.discord.channels.get(c.params.channel_id)?.guild_id ===
+				t.discord.channels.get(c.params.channel_id ?? "")?.guild_id ===
 					s.guild.id &&
 				String(c.body.content ?? "").startsWith("Fill in the form"),
 		);
