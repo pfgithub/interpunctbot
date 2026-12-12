@@ -54,7 +54,14 @@
 						"channel": "bot-commands",
 						"time": "1m"
 					},
+					"draft": true,
 					"note": "Every message goes, the moderators' too: a rule can't spare a role (only {{DoNotDelete}} in each message keeps it)."
+				},
+				null,
+				null,
+				null,
+				{
+					"enter": true
 				}
 			],
 			"after": [
@@ -91,7 +98,14 @@
 					"options": {
 						"channel": "clips",
 						"time": "10s"
-					}
+					},
+					"draft": true
+				},
+				null,
+				null,
+				null,
+				{
+					"enter": true
 				}
 			],
 			"after": [
@@ -124,7 +138,14 @@
 						"user": "levelbot",
 						"time": "30s"
 					},
+					"draft": true,
 					"note": "In every channel: a user rule can't be limited to #general."
+				},
+				null,
+				null,
+				null,
+				{
+					"enter": true
 				}
 			],
 			"after": [

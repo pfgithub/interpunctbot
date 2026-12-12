@@ -210,7 +210,12 @@
 					"options": {
 						"message": "Thanks for reaching out, {Name}! A staff member will be with you soon."
 					},
+					"draft": true,
 					"note": "One line: a slash option can't hold more."
+				},
+				null,
+				{
+					"enter": true
 				}
 			],
 			"after": [
@@ -222,7 +227,11 @@
 					"submit": {
 						"Welcome message": "Thanks for reaching out, {Name}! A staff member will be with you soon."
 					},
+					"draft": true,
 					"note": "The panel quotes it."
+				},
+				{
+					"submit": {}
 				}
 			]
 		},
@@ -247,7 +256,12 @@
 				{
 					"in": "help-desk",
 					"send": "ip!createticketbtn Open a ticket",
+					"draft": true,
 					"note": "A text command, typed in #help-desk itself, with no way to say more above the button."
+				},
+				null,
+				{
+					"enter": true
 				}
 			],
 			"after": [
@@ -259,7 +273,11 @@
 					"submit": {
 						"Channel": ["help-desk"]
 					},
+					"draft": true,
 					"note": "Posted. The panel now says tickets are ready."
+				},
+				{
+					"submit": {}
 				},
 				{
 					"expect": {
@@ -282,7 +300,11 @@
 				{
 					"in": "ticket-{member.id}",
 					"send": "I'd like to get verified. I've read the rules and linked my account.",
+					"draft": true,
 					"note": "The member writes what they need: now @Staff is pinged."
+				},
+				{
+					"enter": true
 				}
 			],
 			"after": [
@@ -296,7 +318,11 @@
 					"submit": {
 						"What do you need help with?": "I'd like to get verified. I've read the rules and linked my account."
 					},
+					"draft": true,
 					"note": "The ticket opens with the welcome message, their answer under it, and @Staff pinged at once."
+				},
+				{
+					"submit": {}
 				}
 			]
 		},

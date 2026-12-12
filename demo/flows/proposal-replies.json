@@ -53,6 +53,8 @@
 		{
 			"note": "Keep the answer the mod wrote last week.",
 			"before": [
+				null,
+				null,
 				{
 					"as": "mod",
 					"in": "help",
@@ -61,7 +63,11 @@
 						"name": "builder",
 						"message": "To get the Builder role: post a screenshot of something you built in #showcase, then wait for a mod to react with ✅. It usually takes a day."
 					},
+					"draft": true,
 					"note": "Copied from the answer above and retyped on one line: a slash option can't hold line breaks."
+				},
+				{
+					"enter": true
 				}
 			],
 			"after": [
@@ -81,7 +87,11 @@
 					"submit": {
 						"Name": "builder"
 					},
+					"draft": true,
 					"note": "The form has the message's text already, line breaks and all: it only needs a name."
+				},
+				{
+					"submit": {}
 				}
 			]
 		},
@@ -94,11 +104,17 @@
 		{
 			"note": "Answer them.",
 			"before": [
+				null,
+				null,
 				{
 					"as": "mod",
 					"in": "help",
 					"send": "ip!builder",
+					"draft": true,
 					"note": "The answer is addressed to the mod who typed the command: the member who asked isn't notified, and in a busy channel they may miss it."
+				},
+				{
+					"enter": true
 				}
 			],
 			"after": [
@@ -118,7 +134,11 @@
 					"submit": {
 						"Reply": ["ip!builder"]
 					},
+					"draft": true,
 					"note": "Posted as a reply to the question: the member who asked is notified."
+				},
+				{
+					"submit": {}
 				}
 			]
 		},
@@ -132,7 +152,11 @@
 					"options": {
 						"name": "builder"
 					},
+					"draft": true,
 					"note": "There's no edit: remove it…"
+				},
+				{
+					"enter": true
 				},
 				{
 					"slash": "command add",
@@ -140,7 +164,11 @@
 						"name": "builder",
 						"message": "To get the Builder role: post a screenshot of something you built in #showcase, then wait for a mod to react with ✅. It takes about a week now."
 					},
+					"draft": true,
 					"note": "…and type it all again."
+				},
+				{
+					"enter": true
 				}
 			],
 			"after": [
@@ -157,7 +185,11 @@
 					"submit": {
 						"Reply": "To get the Builder role:\n1. Post a screenshot of something you built in #showcase\n2. Wait for a mod to react with ✅\nIt takes about a week now."
 					},
+					"draft": true,
 					"note": "The form has the reply as it is: change the last line."
+				},
+				{
+					"submit": {}
 				}
 			]
 		},
