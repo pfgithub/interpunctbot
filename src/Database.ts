@@ -14,7 +14,25 @@ type AutodeleteInfo = {
 	role: { role: Snowflake };
 	counting: { channel: Snowflake };
 	textonly: { channel: Snowflake };
+	/**
+	 * A rule from the autodelete panel's parts: where, whose and which messages. The other
+	 * kinds are the old commands' (the panel changes one into this when it's edited).
+	 */
+	match: {
+		/** channels and categories; empty: every channel */
+		channels: Snowflake[];
+		/** whose messages: these users and members with these roles; both empty: anyone's */
+		users: Snowflake[];
+		roles: Snowflake[];
+		messages: MatchMessages;
+	};
 };
+/** Which messages a match rule deletes: every one, chat (no link, file or embed), or
+ * the ones starting with one of the prefixes. */
+export type MatchMessages =
+	| { type: "all" }
+	| { type: "textonly" }
+	| { type: "prefix"; prefixes: string[] };
 export type AutodeleteDuration =
 	| number
 	| {

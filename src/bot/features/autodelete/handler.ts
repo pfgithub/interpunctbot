@@ -4,7 +4,7 @@
 
 import * as d from "discord-api-types/v10";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
-import Database from "../../../Database";
+import Database, { type AutodeleteRule } from "../../../Database";
 import { autodeleteAllowed } from "./pause";
 import {
 	cancelAllEventsForSearch,
@@ -38,6 +38,55 @@ function botCanDelete(
 	return (perms & need) === need;
 }
 
+/** Chat: a person's message without a link, a file, an embed or components. */
+function isChat(msg: d.GatewayMessageCreateDispatchData): boolean {
+	return (
+		!msg.author.bot &&
+		msg.attachments.length === 0 &&
+		(msg.components ?? []).length === 0 &&
+		msg.embeds.length === 0 &&
+		!(msg.content.includes("http://") || msg.content.includes("https://"))
+	);
+}
+
+/** Whether a match rule (the panel's) covers a message: where, whose, which. */
+function matches(
+	rule: Extract<AutodeleteRule, { type: "match" }>,
+	msg: d.GatewayMessageCreateDispatchData,
+	guilds: GuildLookup,
+): boolean {
+	if (rule.channels.length) {
+		// a thread is in its channel, a channel in its category
+		const c = guilds.channel(msg.channel_id);
+		const parent = c?.parentId ? guilds.channel(c.parentId) : undefined;
+		const where = [
+			msg.channel_id,
+			c?.parentId,
+			c?.categoryId,
+			parent?.categoryId,
+		];
+		if (!where.some((id) => id && rule.channels.includes(id))) return false;
+	}
+	if (rule.users.length || rule.roles.length) {
+		const roles = msg.member?.roles ?? [];
+		if (
+			!rule.users.includes(msg.author.id) &&
+			!rule.roles.some((r) => roles.includes(r))
+		)
+			return false;
+	}
+	switch (rule.messages.type) {
+		case "all":
+			return true;
+		case "textonly":
+			return isChat(msg);
+		case "prefix":
+			return rule.messages.prefixes.some((p) =>
+				msg.content.startsWith(p),
+			);
+	}
+}
+
 /**
  * Autodelete rules (`ip!autodelete`), on the raw MESSAGE_CREATE: the rule matching reads the
  * payload (channel, author, content, attachments, the member's roles), permissions come from
@@ -62,18 +111,7 @@ async function applyAutodelete(
 			rule.type === "textonly" &&
 			msg.channel_id === rule.channel
 		) {
-			if (
-				!msg.author.bot &&
-				msg.attachments.length === 0 &&
-				(msg.components ?? []).length === 0 &&
-				msg.embeds.length === 0 &&
-				!(
-					msg.content.includes("http://") ||
-					msg.content.includes("https://")
-				)
-			) {
-				deleteMsg = true;
-			}
+			deleteMsg = isChat(msg);
 		} else if (rule.type === "user" && msg.author.id === rule.user) {
 			deleteMsg = true;
 		} else if (
@@ -83,6 +121,8 @@ async function applyAutodelete(
 			deleteMsg = true;
 		} else if (rule.type === "role" && memberRoles?.includes(rule.role)) {
 			deleteMsg = true;
+		} else if (rule.type === "match") {
+			deleteMsg = matches(rule, msg, deps.guilds);
 		}
 		// a user, role or prefix rule limited to some channels
 		if (
@@ -113,6 +153,12 @@ async function applyAutodelete(
 			countEvent("message_content", "autodelete_prefix", guildId);
 		if (rule.type === "textonly")
 			countEvent("message_content", "autodelete_textonly", guildId);
+		if (rule.type === "match" && rule.messages.type !== "all")
+			countEvent(
+				"message_content",
+				`autodelete_${rule.messages.type}`,
+				guildId,
+			);
 		if (typeof rule.duration === "number") {
 			// {{DoNotDelete}} from someone with Manage Messages in the channel (webhooks: yes)
 			const authorPerms = memberRoles

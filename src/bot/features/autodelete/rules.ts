@@ -34,5 +34,8 @@ export function printrule(rule: AutodeleteRule): string {
 	if (rule.type === "textonly") {
 		return `Remove text-only messages in <#${rule.channel}>`;
 	}
+	if (rule.type === "match") {
+		return `Remove matching messages after ${durationFormat(rule.duration)}`;
+	}
 	return assertNever(rule);
 }

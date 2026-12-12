@@ -1,6 +1,6 @@
 {
-	"name": "Story: greet new members (welcome panel proposal)",
-	"description": "An admin wants new members greeted in #welcome with a few lines about the rules, and a goodbye in #general when someone leaves. Before: the /msgs user_join and user_leave set commands, the message as one option. After (the proposal): /msgs setup opens a small panel; each message is edited in a form. Both meet when someone joins and leaves.",
+	"name": "Story: greet new members",
+	"description": "An admin wants new members greeted in #welcome with a few lines about the rules, and a goodbye in #general when someone leaves.",
 	"world": {
 		"guild": "Demo server",
 		"roles": [

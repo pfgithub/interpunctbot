@@ -2,44 +2,61 @@
 // `/autodelete` open a private panel of the server's autodelete rules, instead of seven
 // commands (an `add` per kind of rule, `list`, `remove` by number).
 //
-// Each rule is a card: what it deletes, after how long, where, and an Edit button; green
-// when it works, orange with what's wrong when inter·punct can't delete there. "Add a
-// rule" is a menu of the kinds of rule, each opening a form that takes several channels,
-// users, roles or prefixes at once (a rule each), the time from a menu (no typing a
-// duration), and what the old commands couldn't do: keep some roles' messages, and limit
-// a user, role or prefix rule to some channels. Edit changes a rule in place (its time,
-// what it covers, where) or removes it. A channel menu at the top shows only the rules
-// that delete in one channel. Autopublish rules show too, to be removed.
+// Each rule is a card: where, after how long, which messages, and an Edit button; green
+// when it works, orange with what's wrong when inter·punct can't delete there. A channel
+// menu at the top shows only the rules that delete in one channel.
+//
+// A rule is made of parts rather than picked from a list of kinds: "Add a rule" and Edit
+// open the same page, one block per part: where (channels or categories, or every
+// channel), from whom (users, bots or roles, or anyone), which messages (every one, chat
+// without links or files, or starting with some text), after how long (a menu, or Custom…
+// to type a time), and whose messages to keep. Below them the rule reads as a sentence.
+// Rules made by the old commands open on the same page; saving one makes it a rule of
+// parts (`match`). Autopublish and counting rules can only be deleted here.
 
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
-import type { AutodeleteRule, AutodeleteRuleNoID } from "../../../Database";
+import type {
+	AutodeleteRule,
+	AutodeleteRuleNoID,
+	MatchMessages,
+} from "../../../Database";
 import { durationFormat } from "../../../lib/durationFormat";
+import { durationFromText } from "../../framework/duration";
 import {
 	button,
 	channelSelect,
-	checkbox,
 	command,
 	container,
 	element,
 	labelled,
 	layout,
+	mentionableSelect,
 	modal,
-	modalText,
 	raw,
 	reply,
+	roleSelect,
 	row,
 	section,
 	select,
-	selectInput,
 	textBlock,
 	textInput,
 	type Command,
 	type Ctx,
+	type Select,
 } from "../../framework";
 import { addRules, listRules, removeRule, replaceRule } from "./storage";
 
-type Kind = "channel" | "textonly" | "user" | "role" | "prefix";
-const KINDS: Kind[] = ["channel", "textonly", "user", "role", "prefix"];
+/** A rule being added or changed: the page's parts. */
+type Draft = {
+	/** the rule it changes; none: a new rule */
+	id?: number;
+	channels: string[];
+	users: string[];
+	roles: string[];
+	messages: MatchMessages;
+	after: number;
+	keep: string[];
+};
 
 type State = {
 	/** the rules as last read (every press reads them again) */
@@ -47,21 +64,32 @@ type State = {
 	/** only the rules that delete in this channel */
 	filter?: string;
 	page: number;
+	/** the rule page, when it's open */
+	draft?: Draft;
+	/** a rule that can only be deleted here (autopublish, counting) */
+	other?: number;
 };
+
+type Part = "where" | "from" | "which" | "after" | "keep";
 
 type Msg =
 	| { t: "settings" }
 	| { t: "filter"; channel?: string }
-	| { t: "add"; kind?: Kind }
-	| { t: "create"; kind: Kind }
-	| { t: "edit" | "save"; id: number }
-	| { t: "page"; to: number };
+	| { t: "page"; to: number }
+	| { t: "new" }
+	| { t: "edit"; id: number }
+	| { t: "cancel" }
+	| { t: "save" }
+	| { t: "delete"; id: number }
+	/** a part's menu; `values`: what was chosen */
+	| { t: "set"; part: Part; values: string[] }
+	| { t: "prefixes" }
+	| { t: "custom" };
 
 const PAGE = 5;
 const WARNING = 0xc46800;
 const ON = 0x23a55a;
 
-/** The times on offer (ms): a menu, so there's nothing to mistype. */
 const S = 1000;
 const TIMES = [
 	5 * S,
@@ -75,70 +103,150 @@ const TIMES = [
 	24 * 60 * 60 * S,
 	7 * 24 * 60 * 60 * S,
 ];
+const CUSTOM = "custom";
 
-const ADD_OPTIONS: Record<
-	Kind,
-	{ label: string; description: string; title: string }
-> = {
-	channel: {
-		label: "Every message in a channel",
-		description: "A channel that clears itself, like #bot-commands",
-		title: "Delete every message in…",
-	},
-	textonly: {
-		label: "Chat in a media channel",
-		description: "Messages without a link or a file: the media stays",
-		title: "Keep only media in…",
-	},
-	user: {
-		label: "Messages from a user or bot",
-		description: "Like another bot's level-up messages",
-		title: "Delete the messages of…",
-	},
-	role: {
-		label: "Messages from members with a role",
-		description: "Every message of everyone with the role",
-		title: "Delete the messages of a role",
-	},
-	prefix: {
-		label: "Messages that start with some text",
-		description: "Like other bots' commands",
-		title: "Delete messages starting with…",
-	},
-};
+const WHERE_TYPES = [
+	ChannelType.GuildText,
+	ChannelType.GuildVoice,
+	ChannelType.GuildAnnouncement,
+	ChannelType.GuildForum,
+	ChannelType.GuildCategory,
+];
 
-// ---------------------------------------------------------------- what a rule is
+// ---------------------------------------------------------------- rules and drafts
 
-const isAutodelete = (r: AutodeleteRule) => typeof r.duration === "number";
+const blank = (): Draft => ({
+	channels: [],
+	users: [],
+	roles: [],
+	messages: { type: "all" },
+	after: 60 * S,
+	keep: [],
+});
 
-/** Where a rule deletes: its channel, its only_channels, or every channel (undefined). */
+/** A rule as the page's parts; undefined for one the page can't show (autopublish,
+ * counting, or one that only applies to some roles' members). */
+function draftOf(r: AutodeleteRule): Draft | undefined {
+	if (typeof r.duration !== "number") return undefined;
+	if (r.apply_roles?.include_only.length) return undefined;
+	const base = {
+		...blank(),
+		id: r.id,
+		after: r.duration,
+		keep: r.apply_roles?.exclude ?? [],
+	};
+	const only = r.only_channels ?? [];
+	switch (r.type) {
+		case "channel":
+			return { ...base, channels: [r.channel] };
+		case "textonly":
+			return {
+				...base,
+				channels: [r.channel],
+				messages: { type: "textonly" },
+			};
+		case "user":
+			return { ...base, channels: only, users: [r.user] };
+		case "role":
+			return { ...base, channels: only, roles: [r.role] };
+		case "prefix":
+			return {
+				...base,
+				channels: only,
+				messages: { type: "prefix", prefixes: [r.prefix] },
+			};
+		case "match":
+			return {
+				...base,
+				channels: r.channels,
+				users: r.users,
+				roles: r.roles,
+				messages: r.messages,
+			};
+		case "counting":
+			return undefined;
+	}
+}
+
+function ruleOf(d: Draft): AutodeleteRuleNoID {
+	return {
+		type: "match",
+		channels: d.channels,
+		users: d.users,
+		roles: d.roles,
+		messages: d.messages,
+		duration: d.after,
+		...(d.keep.length
+			? { apply_roles: { exclude: d.keep, include_only: [] } }
+			: {}),
+		...(d.id === undefined ? {} : { id: d.id }),
+	};
+}
+
+const list = (ids: string[], prefix: string) =>
+	ids.map((id) => `<${prefix}${id}>`).join(", ");
+const code = (s: string) => `\`${s.replace(/`/g, "ˋ")}\``;
+
+const whoText = (d: Draft) =>
+	[list(d.users, "@"), list(d.roles, "@&")].filter((x) => x).join(", ");
+function whichText(m: MatchMessages): string {
+	switch (m.type) {
+		case "all":
+			return "every message";
+		case "textonly":
+			return "chat (messages without a link, a file or an embed)";
+		case "prefix":
+			return `messages starting with ${m.prefixes.map(code).join(" or ")}`;
+	}
+}
+
+/** The rule as a sentence. */
+function sentence(d: Draft): string {
+	const who = whoText(d);
+	const where = d.channels.length
+		? `in ${list(d.channels, "#")}`
+		: "in every channel";
+	const keep = d.keep.length ? `, except from ${list(d.keep, "@&")}` : "";
+	return `Deletes ${whichText(d.messages)}${who ? ` from ${who}` : ""} ${where} after ${durationFormat(d.after)}${keep}.`;
+}
+
+/** A rule that would delete everything everyone says everywhere. */
+const everything = (d: Draft) =>
+	!d.channels.length &&
+	!d.users.length &&
+	!d.roles.length &&
+	d.messages.type === "all";
+
+/** The channels a rule deletes in (categories as chosen); undefined: every channel. */
 function channelsOf(r: AutodeleteRule): string[] | undefined {
 	if (r.type === "channel" || r.type === "textonly" || r.type === "counting")
 		return [r.channel];
+	if (r.type === "match") return r.channels.length ? r.channels : undefined;
 	return r.only_channels?.length ? r.only_channels : undefined;
 }
 
-function deletesIn(r: AutodeleteRule, channel: string): boolean {
+function deletesIn(ctx: Ctx, r: AutodeleteRule, channel: string): boolean {
 	const where = channelsOf(r);
-	return where === undefined || where.includes(channel);
+	if (!where) return true;
+	const category = ctx.guilds.channel(channel)?.categoryId;
+	return where.includes(channel) || (!!category && where.includes(category));
 }
 
-const mentions = (ids: string[], prefix: string) =>
-	ids.map((id) => `<${prefix}${id}>`).join(", ");
-
-/** Why inter·punct can't delete in a rule's channels, or undefined. */
-function problem(ctx: Ctx, r: AutodeleteRule): string | undefined {
+/** Why inter·punct can't delete where a rule deletes, or undefined. */
+function problem(
+	ctx: Ctx,
+	where: string[] | undefined,
+	paused: string[] = [],
+): string | undefined {
 	const bot = ctx.guilds.botUserId ? `<@${ctx.guilds.botUserId}>` : "me";
 	const need = P.ManageMessages | P.ViewChannel;
-	const where = channelsOf(r);
 	const cant = (where ?? []).filter((c) => {
 		const perms = ctx.guilds.botPermissionsFor(c);
 		return perms !== undefined && (perms & need) !== need;
 	});
-	const paused = (r.paused_channels ?? []).filter((c) => !cant.includes(c));
-	const all = [...cant, ...paused];
+	const all = [...cant, ...paused.filter((c) => !cant.includes(c))];
 	if (all.length)
-		return `⚠️ I can't delete messages in ${mentions(all, "#")}: give ${bot} **Manage Messages** there`;
+		return `⚠️ I can't delete messages in ${list(all, "#")}: give ${bot} **Manage Messages** there`;
 	if (!where) {
 		const g = ctx.guild!.id;
 		const roles = ctx.guilds.botRoles(g);
@@ -152,54 +260,32 @@ function problem(ctx: Ctx, r: AutodeleteRule): string | undefined {
 	return undefined;
 }
 
-/** A rule's card: what it deletes, when, where, and Edit. */
+/** A rule's card: where and when, which messages, and Edit. */
 function card(ctx: Ctx, r: AutodeleteRule) {
-	const when =
-		typeof r.duration === "number"
-			? `after ${durationFormat(r.duration)}`
-			: "published automatically";
-	const where = (x: AutodeleteRule) => {
-		const only = channelsOf(x);
-		return only ? `in ${mentions(only, "#")}` : "in every channel";
-	};
-	const kept = r.apply_roles?.exclude.length
-		? `, except from ${mentions(r.apply_roles.exclude, "@&")}`
-		: "";
+	const d = draftOf(r);
 	let head: string;
 	let sub: string;
-	switch (r.type) {
-		case "channel":
-			if (typeof r.duration !== "number") {
-				head = `📣 <#${r.channel}> · ${when}`;
-				sub =
-					"Every new announcement is published to the servers following it";
-			} else {
-				head = `🗑️ <#${r.channel}> · ${when}`;
-				sub = `Every message${kept}`;
-			}
-			break;
-		case "textonly":
-			head = `🖼️ <#${r.channel}> · ${when}`;
-			sub = `Messages without a link or a file${kept}`;
-			break;
-		case "user":
-			head = `👤 <@${r.user}> · ${when}`;
-			sub = `Their messages ${where(r)}`;
-			break;
-		case "role":
-			head = `🏷️ <@&${r.role}> · ${when}`;
-			sub = `Their members' messages ${where(r)}${kept}`;
-			break;
-		case "prefix":
-			head = `✂️ Starting with \`${r.prefix.replace(/`/g, "ˋ")}\` · ${when}`;
-			sub = `Messages ${where(r)}${kept}`;
-			break;
-		case "counting":
-			head = `🔢 <#${r.channel}> · ${when}`;
-			sub = "Messages that don't count";
-			break;
+	if (d) {
+		const who = whoText(d);
+		const which = whichText(d.messages);
+		head = `${d.channels.length ? list(d.channels, "#") : "Every channel"} · after ${durationFormat(d.after)}`;
+		sub =
+			which.charAt(0).toUpperCase() +
+			which.slice(1) +
+			(who ? ` from ${who}` : "") +
+			(d.keep.length ? `, except from ${list(d.keep, "@&")}` : "");
+	} else if (typeof r.duration !== "number") {
+		head = `📣 ${list(channelsOf(r) ?? [], "#")} · published automatically`;
+		sub = "Every new announcement goes to the servers following it";
+	} else if (r.type === "counting") {
+		head = `🔢 <#${r.channel}> · after ${durationFormat(r.duration)}`;
+		sub = "Messages that don't count";
+	} else {
+		const where = channelsOf(r);
+		head = `${where ? list(where, "#") : "Every channel"} · after ${durationFormat(r.duration)}`;
+		sub = "Only some roles' messages";
 	}
-	const warning = problem(ctx, r);
+	const warning = problem(ctx, channelsOf(r), r.paused_channels);
 	return container<Msg>({ accent: warning ? WARNING : ON }, [
 		section<Msg>(
 			[raw(`${head}\n-# ${sub}`)],
@@ -209,32 +295,36 @@ function card(ctx: Ctx, r: AutodeleteRule) {
 	]);
 }
 
-// ---------------------------------------------------------------- the panel
+// ---------------------------------------------------------------- the list
 
-function shown(state: State): AutodeleteRule[] {
+function shown(ctx: Ctx, state: State): AutodeleteRule[] {
 	return state.filter
-		? state.rules.filter((r) => deletesIn(r, state.filter!))
+		? state.rules.filter((r) => deletesIn(ctx, r, state.filter!))
 		: state.rules;
 }
 
-function render(state: State, ctx: Ctx) {
-	const list = shown(state);
-	const pages = Math.max(1, Math.ceil(list.length / PAGE));
+function renderList(state: State, ctx: Ctx) {
+	const rules = shown(ctx, state);
+	const pages = Math.max(1, Math.ceil(rules.length / PAGE));
 	const page = Math.min(state.page, pages - 1);
-	const deleting = state.rules.filter(isAutodelete).length;
+	const n = state.rules.length;
 	const summary = state.filter
-		? `${list.length} of ${state.rules.length} rules delete in <#${state.filter}>`
-		: state.rules.length === 0
-			? "No rules yet: add one below."
-			: `${deleting} ${deleting === 1 ? "rule deletes" : "rules delete"} messages a set time after they're sent${
-					deleting < state.rules.length
-						? `, ${state.rules.length - deleting} ${state.rules.length - deleting === 1 ? "publishes" : "publish"} announcements`
-						: ""
-				}`;
+		? `${rules.length} of ${n} rules delete in <#${state.filter}>`
+		: n === 0
+			? "No rules yet."
+			: `${n} ${n === 1 ? "rule" : "rules"}`;
 	return layout<Msg>([
-		row<Msg>(button({ label: "‹ All settings", on: { t: "settings" } })),
+		row<Msg>(
+			button({ label: "‹ All settings", on: { t: "settings" } }),
+			button({
+				label: "Add a rule",
+				emoji: "➕",
+				style: "primary",
+				on: { t: "new" },
+			}),
+		),
 		textBlock(raw(`## 🧹 Autodelete\n-# ${summary}`)),
-		...(state.rules.length >= 3 || state.filter
+		...(n >= 3 || state.filter
 			? [
 					row<Msg>(
 						channelSelect<Msg>({
@@ -252,18 +342,9 @@ function render(state: State, ctx: Ctx) {
 					),
 				]
 			: []),
-		...list.slice(page * PAGE, page * PAGE + PAGE).map((r) => card(ctx, r)),
-		row<Msg>(
-			select<Msg>({
-				placeholder: "➕ Add a rule…",
-				options: KINDS.map((k) => ({
-					label: ADD_OPTIONS[k].label,
-					description: ADD_OPTIONS[k].description,
-					value: k,
-				})),
-				on: { t: "add" },
-			}),
-		),
+		...rules
+			.slice(page * PAGE, page * PAGE + PAGE)
+			.map((r) => card(ctx, r)),
 		...(pages > 1
 			? [
 					row<Msg>(
@@ -288,199 +369,220 @@ function render(state: State, ctx: Ctx) {
 	]);
 }
 
+// ---------------------------------------------------------------- the rule page
+
+/** One part of a rule: a heading, a hint, and its menu. */
+function part(title: string, hint: string, menu: Select<Msg>) {
+	return container<Msg>({}, [
+		textBlock(raw(`**${title}**\n-# ${hint}`)),
+		row<Msg>(menu),
+	]);
+}
+
+function renderDraft(d: Draft, ctx: Ctx) {
+	const times = TIMES.includes(d.after)
+		? TIMES
+		: [...TIMES, d.after].sort((a, b) => a - b);
+	const warning = everything(d)
+		? "⚠️ This would delete every message in the server: choose channels, people or which messages."
+		: problem(ctx, d.channels.length ? d.channels : undefined);
+	const prefixes =
+		d.messages.type === "prefix" ? d.messages.prefixes : undefined;
+	return layout<Msg>([
+		row<Msg>(
+			button({ label: "‹ Cancel", on: { t: "cancel" } }),
+			...(d.id === undefined
+				? []
+				: [
+						button<Msg>({
+							label: "Delete this rule",
+							style: "danger",
+							on: { t: "delete", id: d.id },
+						}),
+					]),
+		),
+		textBlock(
+			raw(d.id === undefined ? "## New rule" : "## Change the rule"),
+		),
+		part(
+			"Delete messages in",
+			"Channels or categories. None chosen: every channel.",
+			channelSelect<Msg>({
+				placeholder: "Every channel",
+				min: 0,
+				max: 25,
+				defaults: d.channels,
+				channelTypes: WHERE_TYPES,
+				on: { t: "set", part: "where", values: [] },
+			}),
+		),
+		part(
+			"From",
+			"Users, bots or roles. None chosen: anyone.",
+			mentionableSelect<Msg>({
+				placeholder: "Anyone",
+				min: 0,
+				max: 25,
+				defaults: [
+					...d.users.map((user) => ({ user })),
+					...d.roles.map((role) => ({ role })),
+				],
+				on: { t: "set", part: "from", values: [] },
+			}),
+		),
+		container<Msg>({}, [
+			textBlock(raw("**Which messages**")),
+			row<Msg>(
+				select<Msg>({
+					placeholder: "Which messages",
+					options: [
+						{
+							label: "Every message",
+							value: "all",
+							default: d.messages.type === "all",
+						},
+						{
+							label: "Chat only",
+							description:
+								"Keeps messages with a link, a file or an embed: for media channels",
+							value: "textonly",
+							default: d.messages.type === "textonly",
+						},
+						{
+							label: "Messages that start with some text…",
+							description: prefixes
+								? prefixes.join(" · ").slice(0, 100)
+								: "Like other bots' commands",
+							value: "prefix",
+							default: d.messages.type === "prefix",
+						},
+					],
+					on: { t: "set", part: "which", values: [] },
+				}),
+			),
+			...(prefixes
+				? [
+						section<Msg>(
+							[
+								raw(
+									`-# Starting with ${prefixes.map(code).join(" or ")}`,
+								),
+							],
+							button({ label: "Change", on: { t: "prefixes" } }),
+						),
+					]
+				: []),
+		]),
+		part(
+			"Delete after",
+			"How long a message stays.",
+			select<Msg>({
+				placeholder: "Delete after",
+				options: [
+					...times.map((t) => ({
+						label: durationFormat(t),
+						value: String(t),
+						default: t === d.after,
+					})),
+					{
+						label: "Custom…",
+						description: "Type a time, like 90s or 2h 30m",
+						value: CUSTOM,
+					},
+				],
+				on: { t: "set", part: "after", values: [] },
+			}),
+		),
+		part(
+			"Keep the messages of",
+			"Members with these roles, like your moderators. None chosen: no one's are kept.",
+			roleSelect<Msg>({
+				placeholder: "No one",
+				min: 0,
+				max: 25,
+				defaults: d.keep,
+				on: { t: "set", part: "keep", values: [] },
+			}),
+		),
+		container<Msg>({ accent: warning ? WARNING : ON }, [
+			textBlock(raw(sentence(d))),
+			...(warning ? [textBlock(raw(warning))] : []),
+		]),
+		row<Msg>(
+			button({
+				label: d.id === undefined ? "Add the rule" : "Save changes",
+				style: "success",
+				disabled: everything(d),
+				on: { t: "save" },
+			}),
+		),
+	]);
+}
+
+/** A rule only Delete can change (autopublish, counting). */
+function renderOther(r: AutodeleteRule, ctx: Ctx) {
+	return layout<Msg>([
+		row<Msg>(
+			button({ label: "‹ Back", on: { t: "cancel" } }),
+			button<Msg>({
+				label: "Delete this rule",
+				style: "danger",
+				on: { t: "delete", id: r.id },
+			}),
+		),
+		card(ctx, r),
+		textBlock(raw("-# This kind of rule can only be deleted here.")),
+	]);
+}
+
+function render(state: State, ctx: Ctx) {
+	if (state.draft) return renderDraft(state.draft, ctx);
+	const other = state.rules.find((r) => r.id === state.other);
+	if (other) return renderOther(other, ctx);
+	return renderList(state, ctx);
+}
+
 // ---------------------------------------------------------------- forms
 
-function timeInput(current?: number) {
-	const times =
-		TIMES.includes(current ?? -1) || current === undefined
-			? TIMES
-			: [...TIMES, current].sort((a, b) => a - b);
-	const chosen = current ?? 60 * S;
-	return labelled({
-		label: "Delete after",
-		key: "after",
-		input: selectInput({
-			type: "select",
-			options: times.map((t) => ({
-				label: durationFormat(t),
-				value: String(t),
-				default: t === chosen,
-			})),
-		}),
-	});
-}
-
-const TEXT_CHANNELS = [ChannelType.GuildText, ChannelType.GuildVoice];
-
-function onlyIn(defaults: string[] = []) {
-	return labelled({
-		label: "Only in",
-		description: "Empty: every channel.",
-		key: "only",
-		input: selectInput({
-			type: "channelSelect",
-			channelTypes: TEXT_CHANNELS,
-			min: 0,
-			max: 25,
-			required: false,
-			defaults,
-		}),
-	});
-}
-
-function except(defaults: string[] = []) {
-	return labelled({
-		label: "Keep the messages of",
-		description: "Members with these roles, like your moderators.",
-		key: "except",
-		input: selectInput({
-			type: "roleSelect",
-			min: 0,
-			max: 25,
-			required: false,
-			defaults,
-		}),
-	});
-}
-
-/** The form a kind of rule is added with: several at once. */
-function addForm(kind: Kind) {
-	const many = { min: 1, max: 25 };
-	const target = {
-		channel: labelled({
-			label: "Channels",
-			key: "targets",
-			input: selectInput({
-				type: "channelSelect",
-				channelTypes: TEXT_CHANNELS,
-				...many,
-			}),
-		}),
-		textonly: labelled({
-			label: "Channels",
-			description: "Links, files, images and embeds are kept.",
-			key: "targets",
-			input: selectInput({
-				type: "channelSelect",
-				channelTypes: TEXT_CHANNELS,
-				...many,
-			}),
-		}),
-		user: labelled({
-			label: "Users or bots",
-			key: "targets",
-			input: selectInput({ type: "userSelect", ...many }),
-		}),
-		role: labelled({
-			label: "Roles",
-			key: "targets",
-			input: selectInput({ type: "roleSelect", ...many }),
-		}),
-		prefix: labelled({
-			label: "Starting with",
-			description: "One per line. Upper and lower case must match.",
-			key: "prefixes",
-			input: textInput({
-				style: "paragraph",
-				placeholder: "!rank\nhttps://tenor.com/",
-				maxLength: 1000,
-			}),
-		}),
-	}[kind];
-	const rest =
-		kind === "channel" || kind === "textonly"
-			? [except()]
-			: kind === "prefix"
-				? [onlyIn(), except()]
-				: [onlyIn()];
+function prefixForm(d: Draft) {
 	return modal<Msg>({
-		title: ADD_OPTIONS[kind].title,
+		title: "Messages starting with…",
 		keepDraft: false,
-		items: [target, timeInput(), ...rest],
-		on: { t: "create", kind },
+		items: [
+			labelled({
+				label: "Starting with",
+				description: "One per line. Upper and lower case must match.",
+				key: "prefixes",
+				input: textInput({
+					style: "paragraph",
+					placeholder: "!rank\nhttps://tenor.com/",
+					maxLength: 1000,
+					...(d.messages.type === "prefix"
+						? { value: d.messages.prefixes.join("\n") }
+						: {}),
+				}),
+			}),
+		],
+		on: { t: "prefixes" },
 	});
 }
 
-/** The form that changes a rule, or removes it. */
-function editForm(r: AutodeleteRule) {
-	const remove = labelled({
-		label: "Remove this rule",
-		key: "remove",
-		input: checkbox(),
-	});
-	const title = "Change the rule";
-	const on: Msg = { t: "save", id: r.id };
-	if (typeof r.duration !== "number" || r.type === "counting")
-		return modal<Msg>({
-			title,
-			keepDraft: false,
-			items: [
-				modalText(
-					raw(
-						`-# ${typeof r.duration !== "number" ? "Publishes every new announcement" : "Deletes"} in <#${channelsOf(r)![0]}>.`,
-					),
-				),
-				remove,
-			],
-			on,
-		});
-	const one = (
-		type: "channelSelect" | "userSelect" | "roleSelect",
-		label: string,
-		id: string,
-	) =>
-		labelled({
-			label,
-			key: "target",
-			input:
-				type === "channelSelect"
-					? selectInput({
-							type,
-							channelTypes: TEXT_CHANNELS,
-							defaults: [id],
-						})
-					: selectInput({ type, defaults: [id] }),
-		});
-	const excepted = r.apply_roles?.exclude ?? [];
-	const items = (() => {
-		switch (r.type) {
-			case "channel":
-			case "textonly":
-				return [
-					one("channelSelect", "Channel", r.channel),
-					timeInput(r.duration),
-					except(excepted),
-				];
-			case "user":
-				return [
-					one("userSelect", "User or bot", r.user),
-					timeInput(r.duration),
-					onlyIn(r.only_channels),
-				];
-			case "role":
-				return [
-					one("roleSelect", "Role", r.role),
-					timeInput(r.duration),
-					onlyIn(r.only_channels),
-				];
-			case "prefix":
-				return [
-					labelled({
-						label: "Starting with",
-						key: "prefix",
-						input: textInput({ value: r.prefix, maxLength: 200 }),
-					}),
-					timeInput(r.duration),
-					onlyIn(r.only_channels),
-					except(excepted),
-				];
-		}
-	})();
+function customForm(d: Draft) {
 	return modal<Msg>({
-		title,
+		title: "Delete after",
 		keepDraft: false,
-		items: [...items, remove],
-		on,
+		items: [
+			labelled({
+				label: "Delete after",
+				description: "Like 90s, 2h 30m or 3 days.",
+				key: "after",
+				input: textInput({
+					value: durationFormat(d.after),
+					maxLength: 50,
+				}),
+			}),
+		],
+		on: { t: "custom" },
 	});
 }
 
@@ -489,137 +591,69 @@ function editForm(r: AutodeleteRule) {
 const warn = (text: string) =>
 	reply(raw(text), { visibility: "private", tone: "warning" });
 
-/** What a form says about where, and whom to spare. */
-function scope(ctx: Ctx) {
-	const fields = ctx.input?.fields;
-	const only = fields?.has("only") ? ctx.input!.chosen("only") : [];
-	const exclude = fields?.has("except") ? ctx.input!.chosen("except") : [];
-	return {
-		...(only.length ? { only_channels: only } : {}),
-		...(exclude.length
-			? { apply_roles: { exclude, include_only: [] } }
-			: {}),
-	};
-}
-
-function after(ctx: Ctx): number {
-	const ms = Number(ctx.input?.chosen("after")[0]);
-	return Number.isFinite(ms) && ms > 0 ? ms : 60 * S;
-}
-
-function newRules(kind: Kind, ctx: Ctx): AutodeleteRuleNoID[] {
-	const duration = after(ctx);
-	const extra = scope(ctx);
-	if (kind === "prefix")
-		return [
-			...new Set(
-				ctx
-					.input!.text("prefixes")
-					.split("\n")
-					.map((p) => p.trim())
-					.filter((p) => p),
-			),
-		].map((prefix) => ({ type: "prefix", prefix, duration, ...extra }));
-	return ctx.input!.chosen("targets").map((id): AutodeleteRuleNoID => {
-		switch (kind) {
-			case "channel":
-			case "textonly":
-				return { type: kind, channel: id, duration, ...extra };
-			case "user":
-				return { type: "user", user: id, duration, ...extra };
-			case "role":
-				return { type: "role", role: id, duration, ...extra };
-		}
-	});
-}
-
-/** The rule as the edit form left it. */
-function edited(r: AutodeleteRule, ctx: Ctx): AutodeleteRule {
-	const { only_channels: _o, apply_roles: _a, ...base } = r;
-	const target = ctx.input!.fields.has("target")
-		? ctx.input!.chosen("target")[0]
-		: undefined;
-	const next = {
-		...base,
-		duration: after(ctx),
-		...scope(ctx),
-	} as AutodeleteRule;
-	switch (next.type) {
-		case "channel":
-		case "textonly":
-			if (target && target !== next.channel) {
-				next.channel = target;
-				delete next.paused_channels;
-			}
-			break;
-		case "user":
-			if (target) next.user = target;
-			break;
-		case "role":
-			if (target) next.role = target;
-			break;
-		case "prefix": {
-			const prefix = ctx.input!.text("prefix").trim();
-			if (prefix) next.prefix = prefix;
-			break;
-		}
-	}
-	return next;
-}
-
 const TAG = {
 	settings: "a",
 	filter: "f",
-	add: "n",
-	create: "c",
-	edit: "e",
-	save: "s",
 	page: "p",
+	new: "n",
+	edit: "e",
+	cancel: "c",
+	save: "s",
+	delete: "d",
+	set: "v",
+	prefixes: "x",
+	custom: "t",
 } as const;
+const PARTS: Part[] = ["where", "from", "which", "after", "keep"];
+const PLAIN = [
+	"settings",
+	"new",
+	"cancel",
+	"save",
+	"prefixes",
+	"custom",
+] as const;
 
 export const autodeletePanel = element<State, Msg>({
 	kind: "AUTODELETE",
 	requires: { guild: true, runner: ["manage_bot", "manage_messages"] },
 	encode(msg) {
 		switch (msg.t) {
-			case "settings":
 			case "filter":
-			case "add":
-				return [TAG[msg.t]];
-			case "create":
-				return [TAG.create, msg.kind];
-			case "edit":
-			case "save":
-				return [TAG[msg.t], String(msg.id)];
+				return [TAG.filter];
 			case "page":
 				return [TAG.page, String(msg.to)];
+			case "edit":
+			case "delete":
+				return [TAG[msg.t], String(msg.id)];
+			case "set":
+				return [TAG.set, msg.part];
+			default:
+				return [TAG[msg.t]];
 		}
 	},
-	decode([tag, a]) {
+	decode([tag, a, ...rest]) {
 		switch (tag) {
-			case TAG.settings:
-				return { t: "settings" };
-			// a select's choice comes after its tag
+			// a select's choices come after its parts
 			case TAG.filter:
 				return { t: "filter", ...(a ? { channel: a } : {}) };
-			case TAG.add:
-			case TAG.create: {
-				const kind = KINDS.find((k) => k === a);
-				if (tag === TAG.create)
-					return kind ? { t: "create", kind } : undefined;
-				return { t: "add", ...(kind ? { kind } : {}) };
+			case TAG.set: {
+				const p = PARTS.find((x) => x === a);
+				return p ? { t: "set", part: p, values: rest } : undefined;
 			}
+			case TAG.page:
 			case TAG.edit:
-			case TAG.save:
-			case TAG.page: {
+			case TAG.delete: {
 				const n = Number(a);
 				if (!Number.isInteger(n) || n < 0) return undefined;
 				return tag === TAG.page
 					? { t: "page", to: n }
-					: { t: tag === TAG.edit ? "edit" : "save", id: n };
+					: { t: tag === TAG.edit ? "edit" : "delete", id: n };
 			}
-			default:
-				return undefined;
+			default: {
+				const t = PLAIN.find((k) => TAG[k] === tag);
+				return t ? { t } : undefined;
+			}
 		}
 	},
 	render,
@@ -630,6 +664,11 @@ export const autodeletePanel = element<State, Msg>({
 			rules: await listRules(guildId),
 			...more,
 		});
+		const back = async (more: Partial<State> = {}) =>
+			fresh({ draft: undefined, other: undefined, ...more });
+		const d = state.draft;
+		const withDraft = (next: Partial<Draft>) =>
+			d ? { state: { ...state, draft: { ...d, ...next } } } : {};
 		switch (msg.t) {
 			case "settings":
 				return {
@@ -641,50 +680,125 @@ export const autodeletePanel = element<State, Msg>({
 				return { state: await fresh({ filter: msg.channel, page: 0 }) };
 			case "page":
 				return { state: await fresh({ page: msg.to }) };
-			case "add":
-				return msg.kind ? { modal: addForm(msg.kind) } : {};
+			case "new":
+				return { state: await fresh({ draft: blank() }) };
+			case "cancel":
+				return { state: await back() };
 			case "edit": {
-				const r = (await listRules(guildId)).find(
-					(x) => x.id === msg.id,
-				);
+				const rules = await listRules(guildId);
+				const r = rules.find((x) => x.id === msg.id);
 				if (!r)
 					return {
-						state: await fresh(),
-						response: warn("That rule was removed already."),
+						state: await back(),
+						response: warn("That rule was deleted already."),
 					};
-				return { modal: editForm(r) };
+				const draft = draftOf(r);
+				return {
+					state: draft
+						? { ...state, rules, draft }
+						: { ...state, rules, other: r.id },
+				};
 			}
-			case "create": {
-				const rules = newRules(msg.kind, ctx);
-				const { added, limit } = await addRules(guildId, rules);
-				const next = await fresh();
-				// the new rules are on the last page
-				next.page = Math.max(
-					0,
-					Math.ceil(shown(next).length / PAGE) - 1,
-				);
-				return added < rules.length
-					? {
-							state: next,
-							response: warn(
-								`Added ${added} of ${rules.length}: a server can have ${limit} rules. Remove the ones you don't use, or ask on the support server: <https://interpunct.info/support>`,
-							),
-						}
-					: { state: next };
+			case "delete":
+				await removeRule(guildId, msg.id);
+				return { state: await back() };
+			case "set": {
+				if (!d) return {};
+				const v = msg.values;
+				switch (msg.part) {
+					case "where":
+						return withDraft({ channels: v });
+					case "keep":
+						return withDraft({ keep: v });
+					case "from": {
+						// a mentionable menu's ids: roles, or else users
+						const isRole = (id: string) =>
+							!!ctx.input?.role(id) ||
+							!!ctx.guilds.role(guildId, id);
+						return withDraft({
+							roles: v.filter(isRole),
+							users: v.filter((id) => !isRole(id)),
+						});
+					}
+					case "which":
+						if (v[0] === "prefix")
+							return d.messages.type === "prefix"
+								? {}
+								: { modal: prefixForm(d) };
+						return withDraft({
+							messages: {
+								type: v[0] === "textonly" ? "textonly" : "all",
+							},
+						});
+					case "after": {
+						if (v[0] === CUSTOM) return { modal: customForm(d) };
+						const ms = Number(v[0]);
+						return Number.isFinite(ms) && ms > 0
+							? withDraft({ after: ms })
+							: {};
+					}
+				}
+				return {};
+			}
+			case "prefixes": {
+				if (!d) return {};
+				// the Change button opens the form; the form's answer comes back here
+				if (!ctx.input?.fields.has("prefixes"))
+					return { modal: prefixForm(d) };
+				const prefixes = [
+					...new Set(
+						ctx.input
+							.text("prefixes")
+							.split("\n")
+							.map((p) => p.trim())
+							.filter((p) => p),
+					),
+				];
+				return withDraft({
+					messages: prefixes.length
+						? { type: "prefix", prefixes }
+						: { type: "all" },
+				});
+			}
+			case "custom": {
+				if (!d) return {};
+				const text = ctx.input?.text("after") ?? "";
+				const r = durationFromText(text);
+				if ("error" in r || r.rest || r.ms < S)
+					return {
+						response: warn(
+							`I can't read ${code(text)} as a time of at least a second: try something like \`90s\`, \`2h 30m\` or \`3 days\`.`,
+						),
+					};
+				return withDraft({ after: r.ms });
 			}
 			case "save": {
-				const r = (await listRules(guildId)).find(
-					(x) => x.id === msg.id,
-				);
-				if (!r)
+				if (!d || everything(d)) return {};
+				if (d.id === undefined) {
+					const { added, limit } = await addRules(guildId, [
+						ruleOf(d),
+					]);
+					if (!added)
+						return {
+							response: warn(
+								`A server can have ${limit} rules: delete the ones you don't use, or ask on the support server: <https://interpunct.info/support>`,
+							),
+						};
+				} else if (
+					!(await replaceRule(guildId, ruleOf(d) as AutodeleteRule))
+				)
 					return {
-						state: await fresh(),
-						response: warn("That rule was removed already."),
+						state: await back(),
+						response: warn("That rule was deleted already."),
 					};
-				if (ctx.input?.checked("remove"))
-					await removeRule(guildId, r.id);
-				else await replaceRule(guildId, edited(r, ctx));
-				return { state: await fresh() };
+				const next = await back();
+				// a new rule is on the last page
+				if (d.id === undefined)
+					next.page = Math.max(
+						0,
+						Math.ceil(shown(ctx, next).length / PAGE) - 1,
+					);
+				return { state: next };
 			}
 		}
 	},
@@ -697,7 +811,7 @@ export const panelCommand: Command = command({
 		path: "/help/autodelete/panel",
 		usage: "autodelete",
 		description:
-			"Set up the rules that delete messages a set time after they're sent: a panel of the rules, to add, change, remove and filter them.",
+			"Set up the rules that delete messages a set time after they're sent: a panel of the rules, to add, change, delete and filter them.",
 		examples: [],
 		noExamples: "The panel is interactive: see the guide above.",
 	},

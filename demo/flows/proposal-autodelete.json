@@ -1,22 +1,45 @@
 {
-	"name": "Story: keep channels tidy (autodelete panel proposal)",
-	"description": "An admin wants #bot-commands to clear itself but keep the moderators' messages, #clips kept for media, and levelbot's level-up messages gone from #general only. Later #clips clears too fast, and they check which rules touch #general. Before: an /autodelete add subcommand per kind of rule, /autodelete list and remove by number. After (the proposal): /autodelete opens a panel of rules; Add a rule takes several at once, Edit changes one in place.",
+	"name": "Story: keep channels tidy",
+	"description": "An admin wants #bot-commands to clear itself but keep the moderators' messages, #clips kept for media, and levelbot's level-up messages gone from #general only. Later #clips clears too fast, and they check which rules touch #general.",
 	"world": {
 		"guild": "Demo server",
 		"roles": [
-			{ "name": "Admin", "permissions": ["Administrator"] },
-			{ "name": "Moderators", "permissions": ["ManageMessages"] }
+			{
+				"name": "Admin",
+				"permissions": ["Administrator"]
+			},
+			{
+				"name": "Moderators",
+				"permissions": ["ManageMessages"]
+			}
 		],
 		"channels": [
-			{ "name": "general" },
-			{ "name": "bot-commands" },
-			{ "name": "clips" }
+			{
+				"name": "general"
+			},
+			{
+				"name": "bot-commands"
+			},
+			{
+				"name": "clips"
+			}
 		],
 		"users": [
-			{ "name": "owner", "owner": true },
-			{ "name": "admin", "roles": ["Admin"] },
-			{ "name": "mod", "roles": ["Moderators"] },
-			{ "name": "levelbot" }
+			{
+				"name": "owner",
+				"owner": true
+			},
+			{
+				"name": "admin",
+				"roles": ["Admin"]
+			},
+			{
+				"name": "mod",
+				"roles": ["Moderators"]
+			},
+			{
+				"name": "levelbot"
+			}
 		]
 	},
 	"steps": [
@@ -27,7 +50,10 @@
 					"as": "admin",
 					"in": "general",
 					"slash": "autodelete add channel",
-					"options": { "channel": "bot-commands", "time": "1m" },
+					"options": {
+						"channel": "bot-commands",
+						"time": "1m"
+					},
 					"note": "Every message goes, the moderators' too: a rule can't spare a role (only {{DoNotDelete}} in each message keeps it)."
 				}
 			],
@@ -39,17 +65,21 @@
 					"note": "A panel of the server's rules: none yet."
 				},
 				{
-					"select": ["Every message in a channel"],
-					"placeholder": "➕ Add a rule…",
-					"note": "What to delete, from a menu: each kind opens its own form."
+					"click": "Add a rule",
+					"note": "A rule is a page of parts: where, from whom, which messages, how long, whose to keep. Below them, the rule as a sentence."
 				},
 				{
-					"submit": {
-						"Channels": ["bot-commands"],
-						"Delete after": "1 minute",
-						"Keep the messages of": ["Moderators"]
-					},
-					"note": "Several channels at once if you like; the time from a menu; the moderators' messages kept."
+					"select": ["bot-commands"],
+					"placeholder": "Every channel",
+					"note": "Several channels or a whole category if you like. A minute is already chosen."
+				},
+				{
+					"select": ["Moderators"],
+					"placeholder": "No one",
+					"note": "The moderators' messages are kept."
+				},
+				{
+					"click": "Add the rule"
 				}
 			]
 		},
@@ -58,19 +88,30 @@
 			"before": [
 				{
 					"slash": "autodelete add textonly",
-					"options": { "channel": "clips", "time": "10s" }
+					"options": {
+						"channel": "clips",
+						"time": "10s"
+					}
 				}
 			],
 			"after": [
 				{
-					"select": ["Chat in a media channel"],
-					"placeholder": "➕ Add a rule…"
+					"click": "Add a rule"
 				},
 				{
-					"submit": {
-						"Channels": ["clips"],
-						"Delete after": "10 seconds"
-					}
+					"select": ["clips"],
+					"placeholder": "Every channel"
+				},
+				{
+					"select": ["Chat only"],
+					"placeholder": "Which messages"
+				},
+				{
+					"select": ["10 seconds"],
+					"placeholder": "Delete after"
+				},
+				{
+					"click": "Add the rule"
 				}
 			]
 		},
@@ -79,27 +120,38 @@
 			"before": [
 				{
 					"slash": "autodelete add user",
-					"options": { "user": "levelbot", "time": "30s" },
+					"options": {
+						"user": "levelbot",
+						"time": "30s"
+					},
 					"note": "In every channel: a user rule can't be limited to #general."
 				}
 			],
 			"after": [
 				{
-					"select": ["Messages from a user or bot"],
-					"placeholder": "➕ Add a rule…"
+					"click": "Add a rule"
 				},
 				{
-					"submit": {
-						"Users or bots": ["levelbot"],
-						"Delete after": "30 seconds",
-						"Only in": ["general"]
-					},
-					"note": "Only in #general."
+					"select": ["general"],
+					"placeholder": "Every channel",
+					"note": "Only in #general…"
+				},
+				{
+					"select": ["levelbot"],
+					"placeholder": "Anyone",
+					"note": "…and only levelbot's."
+				},
+				{
+					"select": ["30 seconds"],
+					"placeholder": "Delete after"
+				},
+				{
+					"click": "Add the rule"
 				}
 			]
 		},
 		{
-			"note": "10 seconds is too fast for #clips: make it a minute.",
+			"note": "10 seconds is too fast for #clips: make it 2 minutes.",
 			"before": [
 				{
 					"slash": "autodelete list",
@@ -107,24 +159,56 @@
 				},
 				{
 					"slash": "autodelete remove",
-					"options": { "rule": "2" },
+					"options": {
+						"rule": "2"
+					},
 					"note": "A rule can't be changed: remove it…"
 				},
 				{
 					"slash": "autodelete add textonly",
-					"options": { "channel": "clips", "time": "1m" },
+					"options": {
+						"channel": "clips",
+						"time": "2m"
+					},
 					"note": "…and add it again, with a new number."
 				}
 			],
+			"after": []
+		},
+		{
+			"before": [],
 			"after": [
 				{
-					"click": 3,
-					"on": { "contains": "All settings" },
-					"note": "#clips' Edit: the same form, filled in, and Remove this rule."
+					"click": 4,
+					"on": {
+						"contains": "All settings"
+					},
+					"note": "#clips' Edit: the same page, filled in, with Delete this rule."
 				},
 				{
-					"submit": { "Delete after": "1 minute" },
+					"select": ["Custom…"],
+					"placeholder": "Delete after",
+					"note": "2 minutes isn't in the menu: Custom… asks for a time."
+				},
+				{
+					"submit": {
+						"Delete after": "2 minutes"
+					}
+				},
+				{
+					"click": "Save changes",
 					"note": "Changed in place."
+				},
+				{
+					"expect": {
+						"last": {
+							"contains": [
+								"#clips · after 2 minutes",
+								"Every message, except from @Moderators",
+								"#general · after 30 seconds"
+							]
+						}
+					}
 				}
 			]
 		},
