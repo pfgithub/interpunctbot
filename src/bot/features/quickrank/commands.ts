@@ -53,6 +53,7 @@ function notARank(ctx: Ctx, roleIds: readonly string[]): Response | undefined {
 
 const addNamed = command({
 	name: "quickrank add named",
+	slash: false,
 	docs: {
 		path: "/help/quickrank/name",
 		usage: "quickrank add named {Required|name} {Required|role}",
@@ -147,6 +148,7 @@ const addTime = command({
 
 const addReaction = command({
 	name: "quickrank add reaction",
+	slash: false,
 	docs: {
 		path: "/help/quickrank/reaction",
 		usage: "quickrank add reaction {Required|emoji} {Required|role}",
@@ -187,6 +189,7 @@ const addReaction = command({
 
 const addProvides = command({
 	name: "quickrank add provides",
+	slash: false,
 	docs: {
 		path: "/help/quickrank/provides",
 		usage: "quickrank add provides {Required|role} -> {Required|role given with it}",
@@ -232,6 +235,7 @@ const addProvides = command({
 
 const setRole = command({
 	name: "quickrank set role",
+	slash: false,
 	docs: {
 		path: "/help/quickrank/role",
 		usage: "quickrank set role {Required|role}",
@@ -282,7 +286,7 @@ const setRole = command({
 
 const removeRole = command({
 	name: "quickrank remove role",
-	slash: { name: "quickrank remove" },
+	slash: false,
 	docs: {
 		path: "/help/quickrank/remove/role",
 		usage: "quickrank remove role {Required|role}",
@@ -340,6 +344,7 @@ const list = (items: readonly string[], joiner: "and" | "or") =>
 
 const listCommand = command({
 	name: "quickrank list",
+	slash: false,
 	docs: {
 		path: "/help/quickrank/list",
 		usage: "quickrank list",
