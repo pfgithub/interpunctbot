@@ -59,6 +59,8 @@ type OneAutodeleteRule<key extends keyof AutodeleteInfo> = {
 	 * (src/bot/features/autodelete/pause.ts). It resumes by itself on a match once the bot has it again.
 	 */
 	paused_channels?: Snowflake[];
+	/** turned off in the autodelete panel: the rule is kept, and deletes nothing */
+	disabled?: boolean;
 };
 export type AutodeleteRule = {
 	[key in keyof AutodeleteInfo]: AutodeleteInfo[key] &

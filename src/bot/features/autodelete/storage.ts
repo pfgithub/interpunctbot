@@ -64,3 +64,18 @@ export async function replaceRule(
 		return true;
 	});
 }
+
+/** Turns a rule off (it's kept, and deletes nothing) or on again; false if there is no such rule. */
+export async function setRuleDisabled(
+	guildId: string,
+	id: number,
+	disabled: boolean,
+): Promise<boolean> {
+	return await new Database(guildId).updateAutodelete((field) => {
+		const rule = field.rules.find((r) => r.id === id);
+		if (!rule) return false;
+		if (disabled) rule.disabled = true;
+		else delete rule.disabled;
+		return true;
+	});
+}

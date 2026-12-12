@@ -104,6 +104,7 @@ async function applyAutodelete(
 	const memberRoles = msg.member?.roles; // undefined for webhook messages: they have no roles
 
 	for (const rule of autodelete.rules) {
+		if (rule.disabled) continue;
 		let deleteMsg = false;
 		if (rule.type === "channel" && msg.channel_id === rule.channel) {
 			deleteMsg = true;
