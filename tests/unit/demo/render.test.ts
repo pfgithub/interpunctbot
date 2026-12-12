@@ -44,6 +44,7 @@ function message(over: Partial<ViewMessage> = {}): ViewMessage {
 		flags: 0,
 		reactions: [],
 		edited: false,
+		pings: { users: [], everyone: false },
 		timestamp: "2026-01-01T12:00:00.000Z",
 		type: 0,
 		...over,
@@ -99,7 +100,7 @@ describe("markdown", () => {
 				ctx,
 			),
 		).toBe(
-			'<span class="mention me">@member</span> <span class="mention">@owner</span> <span class="mention role">@Admin</span> <span class="mention channel" data-channel="100000000000000002">#general</span> <span class="mention">@unknown-user</span>',
+			'<span class="mention me">@member</span> <span class="mention">@owner</span> <span class="mention role">@Admin</span> <span class="mention channel-mention" data-channel="100000000000000002"><svg class="channel-icon" width="16" height="16" viewBox="0 0 24 24" aria-label="#"><path fill="currentColor" fill-rule="evenodd" d="M10.99 3.16A1 1 0 1 0 9 2.84L8.15 8H4a1 1 0 0 0 0 2h3.82l-.67 4H3a1 1 0 1 0 0 2h3.82l-.8 4.84a1 1 0 0 0 1.97.32L8.85 16h4.97l-.8 4.84a1 1 0 0 0 1.97.32l.86-5.16H20a1 1 0 1 0 0-2h-3.82l.67-4H21a1 1 0 1 0 0-2h-3.82l.8-4.84a1 1 0 1 0-1.97-.32L15.15 8h-4.97l.8-4.84ZM14.15 14l.67-4H9.85l-.67 4h4.97Z" clip-rule="evenodd"/></svg>general</span> <span class="mention">@unknown-user</span>',
 		);
 		expect(inline("<:r:123> <a:spin:456>", ctx)).toBe(
 			'<img class="emoji" src="https://cdn.discordapp.com/emojis/123.webp?size=48" alt=":r:" title=":r:"> <img class="emoji" src="https://cdn.discordapp.com/emojis/456.gif?size=48" alt=":spin:" title=":spin:">',
@@ -147,7 +148,11 @@ describe("markdown", () => {
 describe("messages", () => {
 	it("a bot message: APP tag, content, edited", () => {
 		const html = renderMessage(
-			message({ content: "hi <@100000000000000001>", edited: true }),
+			message({
+				content: "hi <@100000000000000001>",
+				edited: true,
+				pings: { users: ["100000000000000001"], everyone: false },
+			}),
 			ctx,
 		);
 		expect(html).toContain('<span class="app-tag">APP</span>');
@@ -164,7 +169,9 @@ describe("messages", () => {
 			}),
 			ctx,
 		);
-		expect(html).toContain('member used <span class="cmd">/ticket</span>');
+		expect(html).toMatch(
+			/<span class="reply-name">member<\/span><span class="reply-used">used<\/span><span class="cmd"><svg[^]*<\/svg>ticket<\/span>/,
+		);
 		expect(html).toContain("Only you can see this");
 		expect(html).toContain('data-act="hide" data-msg="m1"');
 		// no reactions or message commands on an ephemeral message, as on Discord
@@ -193,7 +200,7 @@ describe("messages", () => {
 		expect(html).toContain(
 			'class="reaction mine" data-act="react" data-msg="m1" data-emoji="👍"',
 		);
-		expect(html).toContain('<span class="file-name">log.txt</span>');
+		expect(html).toContain('<div class="file-name">log.txt</div>');
 		const embed = renderEmbed(
 			{
 				title: "Card",
@@ -227,6 +234,64 @@ describe("messages", () => {
 		expect(poll).toContain("🍕<span>Pizza</span>");
 		expect(poll).toContain("Select one or more answers");
 		expect(poll).toContain("24h left");
+	});
+
+	it("a reply: the replied message's author and text above it, never grouped", () => {
+		const a = message({ id: "a", content: "one" });
+		const b = message({
+			id: "b",
+			content: "two",
+			type: 19,
+			reply: {
+				author: "owner",
+				bot: false,
+				content: "**hi**\nthere",
+				ping: true,
+			},
+		});
+		const html = renderMessages([a, b], ctx);
+		expect(html).not.toContain("grouped");
+		expect(html).toContain(
+			'<span class="reply-name">@owner</span><span class="reply-preview"><strong>hi</strong> there</span>',
+		);
+		const gone = renderMessage(
+			message({ type: 19, reply: { deleted: true } }),
+			ctx,
+		);
+		expect(gone).toContain("Original message was deleted");
+	});
+
+	it("only a real ping marks the message as mentioning you", () => {
+		const me = `<@${ctx.me}>`;
+		expect(renderMessage(message({ content: me }), ctx)).not.toContain(
+			"mentioned",
+		);
+		expect(
+			renderMessage(
+				message({
+					content: me,
+					pings: { users: [ctx.me], everyone: false },
+				}),
+				ctx,
+			),
+		).toContain('class="msg mentioned"');
+		expect(
+			renderMessage(
+				message({ pings: { users: [], everyone: true } }),
+				ctx,
+			),
+		).toContain('class="msg mentioned"');
+	});
+
+	it("a command's answer: who used which command", () => {
+		const html = renderMessage(
+			message({ interaction: { user: "owner", name: "panel send" } }),
+			ctx,
+		);
+		expect(html).toContain('<span class="reply-name">owner</span>');
+		expect(html).toMatch(
+			/<span class="cmd"><svg[^]*<\/svg>panel send<\/span>/,
+		);
 	});
 
 	it("groups a run of messages by the same author", () => {
@@ -380,8 +445,10 @@ describe("components", () => {
 		);
 		expect(html).toContain('<img class="thumbnail" src="https://x/t.png"');
 		expect(html).toContain('<div class="gallery n2">');
-		expect(html).toContain('class="gallery-item spoiler-media"');
-		expect(html).toContain('<span class="file-name">board.txt</span>');
+		expect(html).toContain(
+			'<div class="gallery-item"><div class="spoiler-box" data-act="spoiler">',
+		);
+		expect(html).toContain('<div class="file-name">board.txt</div>');
 		expect(html).toContain('<div class="separator divider large">');
 		expect(html).toContain('<div class="separator">');
 		// buttons are counted through the whole layout

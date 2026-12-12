@@ -85,8 +85,13 @@ export type ViewMessage = {
 	ephemeralFor?: string;
 	/** "member used /ticket" */
 	interaction?: { user: string; name?: string };
+	/** the user ids it pings (allowed_mentions applied); `everyone`: @everyone or @here */
+	pings: { users: string[]; everyone: boolean };
+	/** the message this one replies to (type 19); `deleted` when it is gone */
+	reply?:
+		| { author: string; bot: boolean; content: string; ping: boolean }
+		| { deleted: true };
 	timestamp: string;
-	/** a message replied to / referenced */
 	type: number;
 };
 

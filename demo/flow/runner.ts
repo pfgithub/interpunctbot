@@ -374,7 +374,20 @@ export class FlowSession {
 			return n?.startsWith("user:") ? n.slice(5) : fallback;
 		};
 		const meta = m.interaction_metadata as
-			{ user: { id: string }; name?: string } | undefined;
+			| {
+					user: { id: string };
+					name?: string;
+					interacted_message_id?: string;
+			  }
+			| undefined;
+		// a reply, or (as Discord shows it) the answer to a component on a message
+		const refId =
+			m.type === 19
+				? (m.message_reference as { message_id: string } | undefined)
+						?.message_id
+				: meta?.interacted_message_id;
+		const replied = refId ? d.messages.get(refId) : undefined;
+		const pings = d.pingsOf(m);
 		return {
 			id: m.id,
 			channelId: m.channel_id,
@@ -409,6 +422,25 @@ export class FlowSession {
 						},
 					}
 				: {}),
+			...(refId
+				? {
+						reply:
+							replied && !replied.deleted
+								? {
+										author: nameOf(
+											replied.author.id,
+											replied.author.username,
+										),
+										bot: !!replied.author.bot,
+										content: replied.content,
+										ping: pings.users.includes(
+											replied.author.id,
+										),
+									}
+								: { deleted: true as const },
+					}
+				: {}),
+			pings,
 			timestamp: m.timestamp,
 			type: m.type,
 		};

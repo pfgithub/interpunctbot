@@ -15,6 +15,7 @@
 		"build": "tsc",
 		"dev": "tsc && bash scripts/dev.sh",
 		"demo": "node --experimental-transform-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON demo/main.ts",
+		"demo:fonts": "node --experimental-transform-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON demo/fonts.ts",
 		"test": "vitest run",
 		"coverage": "node scripts/vitest-with-env.mjs BOT_COVERAGE_DIR=coverage/bot run --coverage && node tools/coverage-report/report.ts",
 		"lint": "npm run lint:eslint && npm run typecheck",

@@ -572,8 +572,31 @@ const TYPES = new Map([
 	[".ts", "text/javascript; charset=utf-8"],
 ]);
 
+/** Discord's fonts, if `npm run demo:fonts` put them in demo/fonts/ (git-ignored). */
+function serveFont(url: string, res: http.ServerResponse): boolean {
+	const name = /^\/fonts\/([a-z0-9-]+\.(?:woff2|css))$/.exec(url)?.[1];
+	if (!name) return false;
+	const file = path.join(DEMO, "fonts", name);
+	if (!fs.existsSync(file)) {
+		// no fonts: an empty stylesheet, and the page falls back to Noto Sans
+		res.writeHead(name.endsWith(".css") ? 200 : 404, {
+			"content-type": "text/css; charset=utf-8",
+		}).end("");
+		return true;
+	}
+	res.writeHead(200, {
+		"content-type": name.endsWith(".css")
+			? "text/css; charset=utf-8"
+			: "font/woff2",
+		"cache-control": "no-store",
+	});
+	res.end(fs.readFileSync(file));
+	return true;
+}
+
 function serveStatic(req: http.IncomingMessage, res: http.ServerResponse) {
 	const url = new URL(req.url ?? "/", "http://localhost").pathname;
+	if (serveFont(url, res)) return;
 	const file = STATIC.get(url);
 	if (!file) {
 		res.writeHead(404).end("not found");

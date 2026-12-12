@@ -286,6 +286,7 @@ function message(over: Partial<ViewMessage>): ViewMessage {
 		edited: false,
 		timestamp: "2026-01-01T00:00:00.000Z",
 		type: 0,
+		pings: { users: [], everyone: false },
 		...over,
 	};
 }

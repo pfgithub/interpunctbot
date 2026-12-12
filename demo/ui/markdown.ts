@@ -12,6 +12,10 @@ export type MdContext = {
 	now?: number;
 };
 
+/** Discord's text channel icon, before a channel mention's name. */
+const CHANNEL_ICON =
+	'<svg class="channel-icon" width="16" height="16" viewBox="0 0 24 24" aria-label="#"><path fill="currentColor" fill-rule="evenodd" d="M10.99 3.16A1 1 0 1 0 9 2.84L8.15 8H4a1 1 0 0 0 0 2h3.82l-.67 4H3a1 1 0 1 0 0 2h3.82l-.8 4.84a1 1 0 0 0 1.97.32L8.85 16h4.97l-.8 4.84a1 1 0 0 0 1.97.32l.86-5.16H20a1 1 0 1 0 0-2h-3.82l.67-4H21a1 1 0 1 0 0-2h-3.82l.8-4.84a1 1 0 1 0-1.97-.32L15.15 8h-4.97l.8-4.84ZM14.15 14l.67-4H9.85l-.67 4h4.97Z" clip-rule="evenodd"/></svg>';
+
 export function escapeHtml(s: string): string {
 	return s
 		.replace(/&/g, "&amp;")
@@ -84,7 +88,7 @@ const RULES: Rule[] = [
 	{
 		re: /<#(\d+)>/,
 		render: (m, ctx) =>
-			`<span class="mention channel" data-channel="${m[1]}">#${escapeHtml(nameOf(ctx.names, m[1]!) ?? "unknown")}</span>`,
+			`<span class="mention channel-mention" data-channel="${m[1]}">${CHANNEL_ICON}${escapeHtml(nameOf(ctx.names, m[1]!) ?? "unknown")}</span>`,
 	},
 	{
 		re: /<(a?):(\w+):(\d+)>/,

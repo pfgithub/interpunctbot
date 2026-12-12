@@ -112,8 +112,38 @@ function media(url: string, cls: string, alt = ""): string {
 	return `<img class="${cls}" src="${escapeHtml(url)}" alt="${escapeHtml(alt)}" loading="lazy" onerror="this.classList.add('broken')">`;
 }
 
+/**
+ * A media gallery in Discord's mosaic: rows of 1, 2 or 3 (3: square), except 3 items (a
+ * large one beside two stacked) and 4 (two by two).
+ */
+function gallery(items: NonNullable<Component["items"]>): string {
+	const item = (i: (typeof items)[number]) =>
+		`<div class="gallery-item">${spoiler(media(i.media.url, "gallery-img", i.description), i.spoiler)}</div>`;
+	const n = items.length;
+	if (n === 3)
+		return `<div class="gallery n3">${item(items[0]!)}<div class="gallery-duo">${items.slice(1).map(item).join("")}</div></div>`;
+	if (n <= 2 || n === 4)
+		return `<div class="gallery n${n}">${items.map(item).join("")}</div>`;
+	// 5: 2+3, 6: 3+3, 7: 1+3+3, 8: 2+3+3, 9: 3+3+3, 10: 1+3+3+3
+	const first = n % 3 === 0 ? 3 : n % 3;
+	const rows = [items.slice(0, first)];
+	for (let i = first; i < n; i += 3) rows.push(items.slice(i, i + 3));
+	return `<div class="gallery">${rows.map((r) => `<div class="gallery-row r${r.length}">${r.map(item).join("")}</div>`).join("")}</div>`;
+}
+
+/** Discord's file icon (a document), for file cards. */
+const FILE_ICON =
+	'<svg class="file-icon" width="30" height="40" viewBox="0 0 72 96" aria-hidden="true"><path d="m72 29.3v60.3c0 2.24 0 3.36-.44 4.22-.38.74-1 1.36-1.74 1.74-.86.44-1.98.44-4.22.44h-59.2c-2.24 0-3.36 0-4.22-.44-.74-.38-1.36-1-1.74-1.74-.44-.86-.44-1.98-.44-4.22v-83.2c0-2.24 0-3.36.44-4.22.38-.74 1-1.36 1.74-1.74.86-.44 1.98-.44 4.22-.44h36.3c1.96 0 2.94 0 3.86.22.5.12.98.28 1.44.5v16.88c0 2.24 0 3.36.44 4.22.38.74 1 1.36 1.74 1.74.86.44 1.98.44 4.22.44h16.88c.22.46.38.94.5 1.44.22.92.22 1.9.22 3.86z" fill="#d3d6fd"/><path d="m68.26 20.26c1.38 1.38 2.06 2.06 2.56 2.88.18.28.32.56.46.86h-16.88c-2.24 0-3.36 0-4.22-.44-.74-.38-1.36-1-1.74-1.74-.44-.86-.44-1.98-.44-4.22v-16.880029c.3.14.58.28.86.459999.82.5 1.5 1.18 2.88 2.56z" fill="#939bf9"/><path clip-rule="evenodd" d="m56 40h-16v4h16zm0 12h-16v4h16zm-40 12h40v4h-40zm40 12h-40v4h40zm-30-20h-4v-12h-6v-4h16v4h-6z" fill="#5865f2" fill-rule="evenodd"/></svg>';
+
 function fileCard(name: string, size?: number): string {
-	return `<div class="file"><span class="file-icon">📄</span><span class="file-name">${escapeHtml(name)}</span>${size === undefined ? "" : `<span class="file-size">${size} bytes</span>`}</div>`;
+	return `<div class="file">${FILE_ICON}<div class="file-inner"><div class="file-name">${escapeHtml(name)}</div>${size === undefined ? "" : `<div class="file-size">${size} bytes</div>`}</div></div>`;
+}
+
+/** Hidden behind Discord's spoiler cover until clicked (`hide` false: as is). */
+function spoiler(html: string, hide: boolean | undefined): string {
+	return hide
+		? `<div class="spoiler-box" data-act="spoiler"><div class="spoiler-inner">${html}</div><span class="spoiler-warning">Spoiler</span></div>`
+		: html;
 }
 
 /** A message's components: action rows (legacy) or a components v2 layout. */
@@ -141,37 +171,44 @@ export function renderComponents(
 					const side = !acc
 						? ""
 						: acc.type === COMPONENT.THUMBNAIL
-							? media(
-									acc.media?.url ?? "",
-									"thumbnail",
-									acc.description,
+							? spoiler(
+									media(
+										acc.media?.url ?? "",
+										"thumbnail",
+										acc.description,
+									),
+									acc.spoiler,
 								)
 							: renderButton(acc, m, index);
-					return `<div class="section"><div class="section-texts">${renderComponents(c.components ?? [], m, ctx, index)}</div><div class="accessory">${side}</div></div>`;
+					// the accessory first: a thumbnail floats, and the texts wrap around it
+					return acc?.type === COMPONENT.THUMBNAIL
+						? `<div class="section with-thumbnail"><div class="accessory">${side}</div><div class="section-texts">${renderComponents(c.components ?? [], m, ctx, index)}</div></div>`
+						: `<div class="section"><div class="section-texts">${renderComponents(c.components ?? [], m, ctx, index)}</div><div class="accessory">${side}</div></div>`;
 				}
 				case COMPONENT.THUMBNAIL:
-					return media(
-						c.media?.url ?? "",
-						"thumbnail",
-						c.description,
+					return spoiler(
+						media(c.media?.url ?? "", "thumbnail", c.description),
+						c.spoiler,
 					);
 				case COMPONENT.MEDIA_GALLERY:
-					return `<div class="gallery n${Math.min((c.items ?? []).length, 4)}">${(
-						c.items ?? []
-					)
-						.map(
-							(i) =>
-								`<div class="gallery-item${i.spoiler ? " spoiler-media" : ""}">${media(i.media.url, "gallery-img", i.description)}</div>`,
-						)
-						.join("")}</div>`;
-				case COMPONENT.FILE:
-					return fileCard(
-						(c.file?.url ?? "").replace(/^attachment:\/\//, ""),
+					return gallery(c.items ?? []);
+				case COMPONENT.FILE: {
+					const name = (c.file?.url ?? "").replace(
+						/^attachment:\/\//,
+						"",
 					);
+					const size = m.attachments.find(
+						(a) => a.filename === name,
+					)?.size;
+					return spoiler(fileCard(name, size), c.spoiler);
+				}
 				case COMPONENT.SEPARATOR:
 					return `<div class="separator${c.divider === false ? "" : " divider"}${c.spacing === 2 ? " large" : ""}"></div>`;
 				case COMPONENT.CONTAINER:
-					return `<div class="container${c.accent_color == null ? "" : " accent"}${c.spoiler ? " spoiler-container" : ""}"${c.accent_color == null ? "" : ` style="--accent:${color(c.accent_color)}"`}>${renderComponents(c.components ?? [], m, ctx, index)}</div>`;
+					return spoiler(
+						`<div class="container${c.accent_color == null ? "" : " accent"}"${c.accent_color == null ? "" : ` style="--accent:${color(c.accent_color)}"`}>${renderComponents(c.components ?? [], m, ctx, index)}</div>`,
+						c.spoiler,
+					);
 				default:
 					return `<div class="unknown">component type ${c.type}</div>`;
 			}
@@ -242,7 +279,7 @@ export function renderMessage(
 		hour: "numeric",
 		minute: "2-digit",
 	});
-	const mentionsMe = m.content.includes(`<@${ctx.me}>`);
+	const mentionsMe = m.pings.everyone || m.pings.users.includes(ctx.me);
 	const head = opts.grouped
 		? ""
 		: `<div class="msg-head"><span class="author${m.author.bot ? " bot" : ""}">${author}</span>${m.author.bot ? '<span class="app-tag">APP</span>' : ""}<span class="time">${escapeHtml(time)}</span></div>`;
@@ -260,7 +297,10 @@ export function renderMessage(
 		m.components.length
 			? `<div class="components${m.flags & FLAG.V2 ? " v2" : ""}">${renderComponents(m.components, m, ctx)}</div>`
 			: "",
-		...m.attachments.map((a) => fileCard(a.filename, a.size)),
+		// a components v2 message shows its files only through its file components
+		...(m.flags & FLAG.V2
+			? []
+			: m.attachments.map((a) => fileCard(a.filename, a.size))),
 		m.poll ? renderPoll(m.poll, ctx) : "",
 		m.reactions.length
 			? `<div class="reactions">${m.reactions
@@ -274,9 +314,7 @@ export function renderMessage(
 			? `<div class="ephemeral-note">👁 Only you can see this • <a href="#" data-act="hide" data-msg="${m.id}">Dismiss message</a></div>`
 			: "",
 	].join("");
-	const reply = m.interaction
-		? `<div class="interaction-line"><span class="curve"></span>${escapeHtml(m.interaction.user)} used ${m.interaction.name ? `<span class="cmd">/${escapeHtml(m.interaction.name)}</span>` : "a component"}</div>`
-		: "";
+	const reply = replyLine(m, ctx);
 	const avatar = opts.grouped
 		? `<div class="avatar-space"></div>`
 		: `<div class="avatar" style="background:${avatarColor(m.author.name)}">${escapeHtml(m.author.name.slice(0, 1).toUpperCase())}</div>`;
@@ -291,8 +329,51 @@ export function renderMessage(
 	// Discord offers no reactions or message commands on an ephemeral message
 	const tools = m.ephemeralFor
 		? ""
-		: `<div class="msg-tools"><button data-act="add-reaction" data-msg="${m.id}" title="Add reaction">😀+</button><button data-act="apps" data-msg="${m.id}" title="Apps">Apps</button></div>`;
+		: `<div class="msg-tools">${QUICK_REACTIONS.map((e) => `<button data-act="react" data-msg="${m.id}" data-emoji="${e}" title="Click to react with ${e}"><span class="quick-emoji">${e}</span></button>`).join("")}<span class="tools-separator"></span><button data-act="add-reaction" data-msg="${m.id}" title="Add Reaction">${icon(ICON.addReaction)}</button><button data-act="apps" data-msg="${m.id}" title="More">${icon(ICON.more)}</button></div>`;
 	return `<div class="${classes}" data-id="${m.id}">${reply}<div class="msg-main">${avatar}<div class="msg-body">${head}${body}</div></div>${tools}</div>`;
+}
+
+/** The hover bar's quick reactions (Discord shows the user's most used ones). */
+const QUICK_REACTIONS = ["👍", "❤️", "😂"];
+
+/** Discord's icons for the hover bar (24×24 paths). */
+const ICON = {
+	addReaction:
+		'<path fill="currentColor" fill-rule="evenodd" d="M12 23a11 11 0 1 0 0-22 11 11 0 0 0 0 22ZM6.5 13a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm11 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm-9.8 1.17a1 1 0 0 1 1.39.27 3.5 3.5 0 0 0 5.82 0 1 1 0 0 1 1.66 1.12 5.5 5.5 0 0 1-9.14 0 1 1 0 0 1 .27-1.4Z" clip-rule="evenodd"/>',
+	more: '<path fill="currentColor" fill-rule="evenodd" d="M4 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm10-2a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm8 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z" clip-rule="evenodd"/>',
+};
+
+function icon(path: string): string {
+	return `<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
+}
+
+/** Discord's apps icon, before the command's name in "X used <command>". */
+const APPS_ICON =
+	'<svg class="apps-icon" width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2.06 7.61c-.25.95.31 1.92 1.26 2.18l4.3 1.15c.94.25 1.91-.31 2.17-1.26l1.15-4.3c.25-.94-.31-1.91-1.26-2.17l-4.3-1.15c-.94-.25-1.91.31-2.17 1.26l-1.15 4.3ZM12.98 7.87a2 2 0 0 0 1.75 2.95H20a2 2 0 0 0 1.76-2.95l-2.63-4.83a2 2 0 0 0-3.51 0l-2.63 4.83ZM5.86 13.27a.89.89 0 0 1 1.28 0l.75.77a.9.9 0 0 0 .54.26l1.06.12c.5.06.85.52.8 1.02l-.13 1.08c-.02.2.03.42.14.6l.56.92c.27.43.14 1-.28 1.26l-.9.58a.92.92 0 0 0-.37.48l-.36 1.02a.9.9 0 0 1-1.15.57l-1-.36a.89.89 0 0 0-.6 0l-1 .36a.9.9 0 0 1-1.15-.57l-.36-1.02a.92.92 0 0 0-.37-.48l-.9-.58a.93.93 0 0 1-.28-1.26l.56-.93c.11-.17.16-.38.14-.59l-.12-1.08c-.06-.5.3-.96.8-1.02l1.05-.12a.9.9 0 0 0 .54-.26l.75-.77ZM18.52 13.71a1.1 1.1 0 0 0-2.04 0l-.46 1.24c-.19.5-.57.88-1.07 1.07l-1.24.46a1.1 1.1 0 0 0 0 2.04l1.24.46c.5.19.88.57 1.07 1.07l.46 1.24c.35.95 1.7.95 2.04 0l.46-1.24c.19-.5.57-.88 1.07-1.07l1.24-.46a1.1 1.1 0 0 0 0-2.04l-1.24-.46a1.8 1.8 0 0 1-1.07-1.07l-.46-1.24Z"/></svg>';
+
+/** A small round avatar for the reply bar. */
+function smallAvatar(name: string): string {
+	return `<span class="avatar small" style="background:${avatarColor(name)}">${escapeHtml(name.slice(0, 1).toUpperCase())}</span>`;
+}
+
+/**
+ * The bar above a message: the message it replies to (or whose component it answers), or
+ * who used which command, with Discord's spine from the avatar.
+ */
+function replyLine(m: ViewMessage, ctx: RenderContext): string {
+	const spine = '<span class="spine"></span>';
+	if (m.reply && "deleted" in m.reply)
+		return `<div class="reply-line">${spine}<span class="avatar small deleted"></span><span class="reply-preview deleted">Original message was deleted</span></div>`;
+	if (m.reply) {
+		const r = m.reply;
+		const preview = r.content.trim()
+			? renderMarkdown(r.content.replace(/\s*\n\s*/g, " "), ctx)
+			: "<em>Click to see attachment</em>";
+		return `<div class="reply-line">${spine}${smallAvatar(r.author)}${r.bot ? '<span class="app-tag">APP</span>' : ""}<span class="reply-name">${r.ping ? "@" : ""}${escapeHtml(r.author)}</span><span class="reply-preview">${preview}</span></div>`;
+	}
+	if (!m.interaction) return "";
+	const i = m.interaction;
+	return `<div class="reply-line">${spine}${smallAvatar(i.user)}<span class="reply-name">${escapeHtml(i.user)}</span><span class="reply-used">used</span>${i.name ? `<span class="cmd">${APPS_ICON}${escapeHtml(i.name)}</span>` : '<span class="reply-used">a component</span>'}</div>`;
 }
 
 function reactionEmoji(e: string, ctx: RenderContext): string {
@@ -320,6 +401,7 @@ export function renderMessages(
 				prev !== undefined &&
 				prev.author.id === m.author.id &&
 				!m.interaction &&
+				!m.reply &&
 				!prev.ephemeralFor &&
 				!m.ephemeralFor &&
 				Date.parse(m.timestamp) - Date.parse(prev.timestamp) <

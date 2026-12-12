@@ -287,6 +287,7 @@ small {
 	flex: none;
 }
 .avatar {
+	margin-top: 2px;
 	border-radius: 50%;
 	display: grid;
 	place-items: center;
@@ -307,7 +308,8 @@ small {
 }
 .msg-head {
 	display: flex;
-	align-items: baseline;
+	align-items: center;
+	height: 22px;
 	line-height: 22px;
 }
 .author {
@@ -315,15 +317,14 @@ small {
 	color: var(--header);
 }
 .app-tag {
-	align-self: center;
 	background: var(--blurple);
 	color: white;
-	font-size: 10px;
+	font-size: 12.8px;
 	font-weight: 600;
 	line-height: 15px;
 	border-radius: 4px;
 	padding: 0 4.4px;
-	margin: 2px 0 0 4px;
+	margin-left: 4px;
 }
 .time,
 .edited {
@@ -332,7 +333,10 @@ small {
 	font-weight: 500;
 }
 .time {
-	margin-left: 4px;
+	margin-left: 8px;
+	line-height: 16px;
+	position: relative;
+	top: 1px;
 }
 .edited {
 	font-size: 10px;
@@ -429,6 +433,10 @@ pre.codeblock code {
 	padding: 0 2px;
 	cursor: pointer;
 }
+.channel-mention .channel-icon {
+	margin: 0 4px 3.2px 0;
+	vertical-align: middle;
+}
 .mention:hover {
 	background: var(--blurple);
 	color: white;
@@ -455,7 +463,7 @@ pre.codeblock code {
 img.emoji {
 	width: 22px;
 	height: 22px;
-	vertical-align: -5px;
+	vertical-align: bottom;
 	object-fit: contain;
 }
 .content.jumbo {
@@ -467,30 +475,83 @@ img.emoji {
 	height: 48px;
 	vertical-align: middle;
 }
-.interaction-line {
+.reply-line {
+	position: relative;
 	display: flex;
 	align-items: center;
-	gap: 4px;
+	height: 18px;
+	margin: 0 0 4px 56px;
 	font-size: 14px;
 	line-height: 18px;
-	color: var(--muted);
-	padding-left: 56px;
-	margin-bottom: 4px;
-	position: relative;
+	color: var(--text);
 	white-space: pre;
 }
-.interaction-line .curve {
+/* from the avatar's middle to the reply's avatar */
+.reply-line .spine {
 	position: absolute;
-	left: 34px;
-	top: 9px;
-	width: 18px;
+	left: -37px;
+	top: 8px;
+	width: 33px;
 	height: 12px;
+	box-sizing: border-box;
 	border-left: 2px solid var(--spine);
 	border-top: 2px solid var(--spine);
 	border-top-left-radius: 6px;
 }
-.interaction-line .cmd {
-	color: var(--mention-text);
+.reply-line:hover .spine {
+	border-color: #9a9ba3;
+}
+.reply-line .avatar.small {
+	width: 16px;
+	height: 16px;
+	margin: 0 4px 0 0;
+	font-size: 9px;
+	flex: none;
+}
+.reply-line .avatar.deleted {
+	background: var(--bg-3);
+}
+.reply-line .app-tag {
+	margin: 0 4px 0 0;
+}
+.reply-name {
+	font-weight: 500;
+	color: var(--header);
+	opacity: 0.64;
+	margin-right: 4px;
+}
+.reply-preview {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	min-width: 0;
+}
+.reply-preview * {
+	display: inline;
+	font-size: inherit;
+	line-height: inherit;
+	margin: 0;
+}
+.reply-line:hover .reply-preview {
+	color: var(--header);
+}
+.reply-preview.deleted {
+	font-style: italic;
+	color: var(--muted);
+}
+.reply-used {
+	color: var(--muted);
+	margin-right: 4px;
+}
+/* the command in "X used <command>" (its color is a guess: no sample yet) */
+.reply-line .cmd {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	color: var(--link);
+	cursor: pointer;
+}
+.reply-line .cmd:hover {
+	text-decoration: underline;
 }
 .thinking {
 	color: var(--muted);
@@ -506,30 +567,49 @@ img.emoji {
 	background: rgba(78, 98, 235, 0.05);
 	box-shadow: inset 2px 0 0 var(--blurple);
 }
+/* the hover bar: quick reactions | Add Reaction, More */
 .msg-tools {
 	position: absolute;
-	right: 16px;
-	top: -14px;
+	right: 14px;
+	top: -16px;
+	z-index: 1;
 	display: none;
-	background: var(--bg-3);
+	align-items: center;
+	padding: 2px;
+	background: var(--bg-2);
 	border: 1px solid var(--grey-border);
 	border-radius: 8px;
-	overflow: hidden;
+	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
 }
 .msg:hover .msg-tools {
 	display: flex;
 }
 .msg-tools button {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	padding: 2px;
 	background: none;
 	border: 0;
-	padding: 4px 8px;
+	border-radius: 6px;
 	cursor: pointer;
 	color: var(--muted);
-	font-size: 13px;
 }
 .msg-tools button:hover {
-	color: var(--text);
+	color: var(--header);
 	background: var(--bg-hover);
+}
+.msg-tools .quick-emoji {
+	font-size: 18px;
+	line-height: 20px;
+}
+.tools-separator {
+	width: 1px;
+	height: 24px;
+	margin: 2px 4px;
+	background: var(--border);
 }
 
 /* embeds, files, polls */
@@ -622,8 +702,8 @@ img.broken {
 .file {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	max-width: 432px;
+	width: 432px;
+	max-width: 100%;
 	margin-top: 4px;
 	padding: 16px;
 	background: var(--bg-2);
@@ -631,17 +711,29 @@ img.broken {
 	border-radius: 8px;
 	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
 }
+/* a file component: in the layout's own spacing */
+.components .file {
+	margin-top: 0;
+}
 .file-icon {
-	font-size: 24px;
+	flex: none;
+	margin-right: 8px;
+}
+.file-inner {
+	min-width: 0;
 }
 .file-name {
 	color: var(--link);
+	font-size: 16px;
 	line-height: 20px;
-	flex: 1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 .file-size {
 	color: var(--muted);
 	font-size: 12px;
+	line-height: 16px;
 }
 .poll {
 	max-width: 472px;
@@ -719,13 +811,16 @@ img.broken {
 /* components */
 
 .components {
-	margin-top: 4px;
+	padding: 2px 0;
 	display: flex;
 	flex-direction: column;
-	gap: 8px;
+	gap: 6px;
 }
 .components.v2 {
 	max-width: 600px;
+	margin: 2px 0;
+	padding: 0;
+	gap: 8px;
 }
 .row {
 	display: flex;
@@ -856,15 +951,34 @@ img.broken {
 .section {
 	display: flex;
 	gap: 12px;
-	align-items: flex-start;
+	align-items: center;
 }
 .section-texts {
 	flex: 1;
 	display: flex;
 	flex-direction: column;
-	gap: 8px;
+	gap: 4px;
+}
+/* with a thumbnail, the texts wrap around it (and under it) */
+.section.with-thumbnail {
+	display: flow-root;
+}
+.section.with-thumbnail .accessory {
+	float: right;
+	margin-left: 12px;
+}
+.section.with-thumbnail .section-texts {
+	display: block;
+}
+.section.with-thumbnail .section-texts > * + * {
+	margin-top: 4px;
+}
+.container .subtext {
+	font-size: 12px;
+	line-height: 16.5px;
 }
 .thumbnail {
+	display: block;
 	width: 85px;
 	height: 85px;
 	object-fit: cover;
@@ -875,26 +989,67 @@ img.broken {
 	overflow-wrap: anywhere;
 }
 .gallery {
-	display: grid;
+	display: flex;
+	flex-direction: column;
 	gap: 4px;
-	grid-template-columns: repeat(2, 1fr);
 	max-width: 600px;
 	border-radius: 8px;
 	overflow: hidden;
 }
+.gallery-row,
+.gallery.n2 {
+	display: flex;
+	flex-direction: row;
+	gap: 4px;
+	height: 280px;
+}
+.gallery-row.r3 {
+	height: auto;
+}
+.gallery-row.r3 .gallery-item {
+	aspect-ratio: 1;
+}
+.gallery-item {
+	flex: 1 1 0;
+	min-width: 0;
+	min-height: 0;
+}
+.gallery-img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	border-radius: 2px;
+}
+/* one item: its own size */
 .gallery.n1 {
-	grid-template-columns: 1fr;
-	justify-items: start;
+	display: inline-block;
 }
 .gallery.n1 .gallery-img {
 	width: auto;
+	height: auto;
 	max-width: 100%;
+	max-height: 350px;
 }
-.gallery-img {
-	width: 100%;
-	max-height: 280px;
-	object-fit: cover;
-	border-radius: 2px;
+/* three: a large one beside two stacked */
+.gallery.n3 {
+	flex-direction: row;
+	height: 350px;
+}
+.gallery.n3 > .gallery-item {
+	flex: 2 1 0;
+}
+.gallery-duo {
+	flex: 1 1 0;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+}
+.gallery.n4 {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	grid-auto-rows: 173px;
 }
 .separator {
 	height: 0;
@@ -909,13 +1064,53 @@ img.broken {
 .separator.divider.large {
 	margin: 8px 0;
 }
-.spoiler-container,
-.spoiler-media {
-	filter: blur(6px);
+/* a spoilered image, file or container: blurred under a grey cover until clicked */
+.spoiler-box {
+	position: relative;
+	width: fit-content;
+	max-width: 100%;
+	overflow: hidden;
+	border-radius: 8px;
+	background: var(--spoiler);
+	box-shadow: 0.5px 0.5px 1px 1px rgba(0, 0, 0, 0.08);
+	cursor: pointer;
 }
-.spoiler-container:hover,
-.spoiler-media:hover {
-	filter: none;
+.components > .spoiler-box {
+	width: 100%;
+}
+.gallery-item > .spoiler-box {
+	width: 100%;
+	height: 100%;
+}
+.spoiler-box:not(.revealed) .spoiler-inner {
+	filter: blur(44px);
+	pointer-events: none;
+}
+.spoiler-inner {
+	height: 100%;
+}
+.spoiler-warning {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
+	padding: 8px 12px;
+	border-radius: 20px;
+	background: rgba(0, 0, 0, 0.6);
+	color: #e4e4e6;
+	font-size: 15px;
+	font-weight: 600;
+	line-height: 15px;
+	text-transform: uppercase;
+}
+.spoiler-box:not(.revealed):hover .spoiler-warning {
+	background: #000;
+}
+.spoiler-box.revealed {
+	cursor: auto;
+}
+.spoiler-box.revealed .spoiler-warning {
+	display: none;
 }
 .unknown {
 	color: #f0b232;

@@ -911,6 +911,37 @@ export class FakeDiscord extends EventEmitter {
 	readonly replyMessages = new Map<string, FakeMessage>();
 	/** Ephemeral message id -> the only user who sees it (storeInteractionReplies). */
 	readonly ephemeralFor = new Map<string, string>();
+	/** Message id -> the allowed_mentions it was sent or last edited with. */
+	private allowedMentions = new Map<string, any>();
+
+	/**
+	 * Who a stored message pings, by Discord's rules: the users its content mentions that
+	 * allowed_mentions lets through (all of them without allowed_mentions), the replied
+	 * message's author with `replied_user`, and @everyone / @here. Role pings are left out.
+	 */
+	pingsOf(m: FakeMessage): { users: string[]; everyone: boolean } {
+		const am = this.allowedMentions.get(m.id);
+		const parse: string[] =
+			am == null ? ["everyone", "roles", "users"] : (am.parse ?? []);
+		const users = [...m.content.matchAll(/<@!?(\d+)>/g)]
+			.map((x) => x[1]!)
+			.filter(
+				(id) =>
+					parse.includes("users") ||
+					((am?.users ?? []) as string[]).includes(id),
+			);
+		const ref = m.message_reference as { message_id: string } | undefined;
+		if (m.type === 19 && ref && am?.replied_user) {
+			const replied = this.messages.get(ref.message_id);
+			if (replied) users.push(replied.author.id);
+		}
+		return {
+			users: [...new Set(users)],
+			everyone:
+				parse.includes("everyone") &&
+				/@(everyone|here)/.test(m.content),
+		};
+	}
 
 	/** The DM channel between the bot and `user` (created on first use, like Discord). */
 	dmChannelFor(user: FakeUser): FakeChannel {
@@ -2011,6 +2042,8 @@ export class FakeDiscord extends EventEmitter {
 	private applyEdit(msg: FakeMessage, body: any) {
 		this.checkMessageBody(body, msg);
 		if (body.content !== undefined) msg.content = body.content ?? "";
+		if (body.allowed_mentions)
+			this.allowedMentions.set(msg.id, body.allowed_mentions);
 		if (body.embeds !== undefined) msg.embeds = body.embeds ?? [];
 		if (body.components !== undefined) msg.components = body.components;
 		if ((body.flags ?? 0) & (1 << 15)) msg.flags |= 1 << 15;
@@ -2093,6 +2126,8 @@ export class FakeDiscord extends EventEmitter {
 				...(data?.poll ? { poll: data.poll } : {}),
 			},
 		);
+		if (data?.allowed_mentions)
+			this.allowedMentions.set(msg.id, data.allowed_mentions);
 		if (flags & EPHEMERAL) this.ephemeralFor.set(msg.id, source.user.id);
 		else this.dispatchSoon("MESSAGE_CREATE", this.messageCreateEvent(msg));
 		return msg;
@@ -2209,8 +2244,24 @@ export class FakeDiscord extends EventEmitter {
 							(body?.flags ?? 0) &
 							((1 << 15) | (1 << 12) | (1 << 2)),
 						...(body?.poll ? { poll: body.poll } : {}),
+						// a reply: Discord's type 19 (REPLY), with the reference
+						...(body?.message_reference
+							? {
+									type: 19,
+									message_reference: {
+										message_id:
+											body.message_reference.message_id,
+										channel_id: channel.id,
+										...(channel.guild_id
+											? { guild_id: channel.guild_id }
+											: {}),
+									},
+								}
+							: {}),
 					},
 				);
+				if (body?.allowed_mentions)
+					this.allowedMentions.set(msg.id, body.allowed_mentions);
 				const api = this.messageToApi(msg);
 				// Discord echoes the bot's own messages back over the gateway.
 				this.dispatchSoon("MESSAGE_CREATE", {
