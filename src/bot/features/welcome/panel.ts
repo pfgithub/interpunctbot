@@ -125,7 +125,9 @@ function gist(ctx: Ctx, message: string): string {
 	return out + (message.includes("\n") ? " …" : "");
 }
 
+/** A card's accent: green when the message is on, orange when something is missing. */
 const WARNING = 0xc46800;
+const ON = 0x23a55a;
 
 /** One message: a card with its status, the start of its text, Edit, and what's missing. */
 function card(ctx: Ctx, w: Which, s: Side) {
@@ -142,7 +144,8 @@ function card(ctx: Ctx, w: Which, s: Side) {
 			: s.channel && !s.message
 				? "⚠️ No message: write one to turn it on"
 				: undefined;
-	return container<Msg>(warning ? { accent: WARNING } : {}, [
+	const accent = warning ? WARNING : s.message && s.channel ? ON : undefined;
+	return container<Msg>(accent === undefined ? {} : { accent }, [
 		section<Msg>(
 			[
 				raw(
