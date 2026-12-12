@@ -15,6 +15,15 @@
 			},
 			{
 				"name": "welcome"
+			},
+			{
+				"name": "rules",
+				"overwrites": [
+					{
+						"for": "@bot",
+						"deny": ["SendMessages"]
+					}
+				]
 			}
 		],
 		"users": [
@@ -30,7 +39,7 @@
 	},
 	"steps": [
 		{
-			"note": "Opening the setup.",
+			"note": "Opening the welcome message's settings.",
 			"before": [],
 			"after": [
 				{
@@ -38,37 +47,55 @@
 					"in": "general",
 					"slash": "msgs setup",
 					"note": "A panel: both messages, off."
-				}
-			]
-		},
-		{
-			"note": "Writing the welcome message: a few lines, posted in #welcome.",
-			"before": [
-				{
-					"slash": "msgs user_join set",
-					"options": {
-						"channel": "welcome",
-						"message": "Welcome {Mention}! 👋 Read the rules first, then say hi in here."
-					},
-					"note": "A slash option is one line, so the list goes on one line.",
-					"as": "admin",
-					"in": "general"
-				}
-			],
-			"after": [
+				},
 				{
 					"click": "Edit",
 					"on": {
 						"contains": "Welcome and goodbye messages"
 					},
 					"note": "The welcome message's Edit: a form with a channel picker and the text."
+				}
+			]
+		},
+		{
+			"note": "Writing the welcome message: a few lines, posted in #welcome (but #rules is picked by mistake first).",
+			"before": [
+				{
+					"as": "admin",
+					"in": "general",
+					"slash": "msgs user_join set",
+					"options": {
+						"channel": "rules",
+						"message": "Welcome {Mention}! 👋 Read the rules first, then say hi in here."
+					},
+					"note": "A slash option is one line, so the list goes on one line. inter·punct can't post in #rules."
+				},
+				{
+					"slash": "msgs user_join set",
+					"options": {
+						"channel": "welcome",
+						"message": "Welcome {Mention}! 👋 Read the rules first, then say hi in here."
+					},
+					"note": "The whole command again, message and all."
+				}
+			],
+			"after": [
+				{
+					"submit": {
+						"Channel": ["rules"],
+						"Message": "Welcome {Mention}! 👋\n- Read the rules first\n- Then say hi in here"
+					},
+					"note": "inter·punct can't post in #rules: nothing is saved, and the answer has Keep editing."
+				},
+				{
+					"click": "Keep editing",
+					"note": "The form again, with the text as it was typed."
 				},
 				{
 					"submit": {
-						"Channel": ["welcome"],
-						"Message": "Welcome {Mention}! 👋\n- Read the rules first\n- Then say hi in here"
+						"Channel": ["welcome"]
 					},
-					"note": "The panel shows it on, in #welcome."
+					"note": "Only the channel changes. The answer becomes the panel, showing it on, in #welcome (the first panel is out of date until it is pressed)."
 				}
 			]
 		},

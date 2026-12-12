@@ -11060,6 +11060,19 @@ exports[`panels on the wire > the panel editor > the role and emoji modals 1`] =
         "allowed_mentions": {
           "parse": [],
         },
+        "components": [
+          {
+            "components": [
+              {
+                "custom_id": "PANL:1:~~d,zik0zm",
+                "label": "Keep editing",
+                "style": 1,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+        ],
         "content": "<:error:<id>> Give one emoji from a server, or its ID.",
         "flags": 64,
       },
@@ -11096,6 +11109,19 @@ exports[`panels on the wire > the panel editor > the role and emoji modals 1`] =
         "allowed_mentions": {
           "parse": [],
         },
+        "components": [
+          {
+            "components": [
+              {
+                "custom_id": "PANL:1:~~d,zik0zn",
+                "label": "Keep editing",
+                "style": 1,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+        ],
         "content": "<:error:<id>> Give one emoji from a server, or its ID.",
         "flags": 64,
       },
@@ -11549,6 +11575,19 @@ exports[`panels on the wire > the panel editor > the role and emoji modals 1`] =
         "allowed_mentions": {
           "parse": [],
         },
+        "components": [
+          {
+            "components": [
+              {
+                "custom_id": "PANL:4:~~d,zik0zo",
+                "label": "Keep editing",
+                "style": 1,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+        ],
         "content": "<:error:<id>> I do not have permission to give people <@&<role:high>>.
 I need permission to Manage Roles and my highest role must be above <@&<role:high>>.",
         "flags": 64,
@@ -11584,6 +11623,19 @@ I need permission to Manage Roles and my highest role must be above <@&<role:hig
         "allowed_mentions": {
           "parse": [],
         },
+        "components": [
+          {
+            "components": [
+              {
+                "custom_id": "PANL:4:~~d,zik0zp",
+                "label": "Keep editing",
+                "style": 1,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+        ],
         "content": "<:error:<id>> Choose a role from this server.",
         "flags": 64,
       },
@@ -11618,6 +11670,19 @@ I need permission to Manage Roles and my highest role must be above <@&<role:hig
         "allowed_mentions": {
           "parse": [],
         },
+        "components": [
+          {
+            "components": [
+              {
+                "custom_id": "PANL:4:~~d,zik0zq",
+                "label": "Keep editing",
+                "style": 1,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+        ],
         "content": "<:error:<id>> Choose a role from this server.",
         "flags": 64,
       },
@@ -12121,6 +12186,19 @@ I need permission to Manage Roles and my highest role must be above <@&<role:hig
         "allowed_mentions": {
           "parse": [],
         },
+        "components": [
+          {
+            "components": [
+              {
+                "custom_id": "PANL:2:~~d,zik0zs",
+                "label": "Keep editing",
+                "style": 1,
+                "type": 2,
+              },
+            ],
+            "type": 1,
+          },
+        ],
         "content": "<:error:<id>> You do not have permission to give people <@&<role:high>>.
 You need permission to Manage Roles and your highest role must be above <@&<role:high>>.",
         "flags": 64,

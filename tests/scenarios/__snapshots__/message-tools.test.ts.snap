@@ -68,6 +68,11 @@ exports[`message tools & info commands > /msgs send | edit | source > registers 
       "type": 2,
     },
     {
+      "description": "Set up the welcome and goodbye messages: a panel with a form for each and a preview.",
+      "name": "setup",
+      "type": 1,
+    },
+    {
       "description": "Keep a message at the bottom of a channel by reposting it after new messages.",
       "name": "pinbottom",
       "options": [

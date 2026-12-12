@@ -2,13 +2,17 @@
 // (in-memory SQLite) `elements` table.
 
 import { describe, expect, it } from "vitest";
+import type { Ctx } from "../../../src/bot/framework/context";
 import {
 	element,
 	parseCustomId,
 	pressElement,
+	type Update,
 } from "../../../src/bot/framework/elements";
-import { button } from "../../../src/bot/framework/message";
-import type { Response } from "../../../src/bot/framework/response";
+import { Input } from "../../../src/bot/framework/input";
+import { button, modal } from "../../../src/bot/framework/message";
+import { labelled, textInput } from "../../../src/bot/framework/modal";
+import { reply, type Response } from "../../../src/bot/framework/response";
 import { testCtx } from "../../../src/bot/framework/testing";
 import { memoryDb, memoryElements } from "./helpers";
 
@@ -455,5 +459,124 @@ describe("an element changed from elsewhere", () => {
 		const next = await press(1);
 		expect(next.responses[0]).toMatchObject({ kind: "update" });
 		expect((await elements.load(id))!.stage).toBe(2);
+	});
+});
+
+describe("an unfinished form", () => {
+	type FormMsg = { t: "open" } | { t: "save" };
+	const named = element<{ name: string }, FormMsg>({
+		kind: "TESTFORM",
+		encode: (m) => [m.t],
+		decode: ([t]) =>
+			t === "open"
+				? { t: "open" }
+				: t === "save"
+					? { t: "save" }
+					: undefined,
+		render: (s) => ({
+			text: undefined,
+			rows: [[button({ label: s.name, on: { t: "open" } })]],
+		}),
+		update(s, m, ctx) {
+			if (m.t === "open")
+				return {
+					modal: modal<FormMsg>({
+						title: "Name",
+						items: [
+							labelled({
+								label: "Name",
+								key: "name",
+								input: textInput({ value: s.name }),
+							}),
+						],
+						on: { t: "save" },
+					}),
+				};
+			const name = ctx.input!.text("name");
+			return name.length > 3
+				? { response: reply("Too long", { tone: "warning" }) }
+				: { state: { name } };
+		},
+	});
+	const submitted = (ctx: Ctx, name: string): Ctx => ({
+		...ctx,
+		input: new Input(
+			[],
+			new Map([["name", { kind: "text", value: name }]]),
+		),
+	});
+
+	it("a refused submit keeps what was typed, and Keep editing opens it again", async () => {
+		const elements = await memoryElements();
+		const ctx = testCtx({ elements, now: 1000 });
+		const created = await named.create(ctx, { name: "ab" });
+		const press = async (id: string, c: Ctx = ctx) =>
+			(
+				await pressElement(named, parseCustomId(id)!, [], c, {
+					ownerIds: [],
+					message: { layout: false },
+				})
+			).responses[0]!;
+		const opened = await press(customIdOf(created));
+		if (opened.kind !== "modal") throw new Error(opened.kind);
+		// the form's custom_id carries the message that opened it
+		expect(opened.modal.customId).toMatch(/\|save,~~o,open$/);
+		const refused = await press(
+			opened.modal.customId,
+			submitted(ctx, "abcdef"),
+		);
+		expect(refused).toMatchObject({ kind: "reply", tone: "warning" });
+		const keep = customIdOf(refused);
+		expect(keep).toMatch(/\|~~d,\w+$/);
+		const again = await press(keep);
+		if (again.kind !== "modal") throw new Error(again.kind);
+		expect(again.modal.items![0]).toMatchObject({
+			input: { value: "abcdef" },
+		});
+		// only who typed it can open it
+		const other = await press(keep, testCtx({ elements, userId: "other" }));
+		expect(other.kind).toBe("error");
+		// a submit that is saved gets no button
+		const saved = await press(again.modal.customId, submitted(ctx, "abc"));
+		expect(saved.kind).toBe("update");
+	});
+
+	it("keepDraft: false opts out", async () => {
+		const elements = await memoryElements();
+		const ctx = testCtx({ elements, now: 1000 });
+		const plain = element<{ name: string }, FormMsg>({
+			...named,
+			kind: "TESTFORM2",
+			update(s, m, c) {
+				const r = named.update(s, m, c) as Update<
+					{ name: string },
+					FormMsg
+				>;
+				return "modal" in r
+					? { modal: { ...r.modal, keepDraft: false } }
+					: r;
+			},
+		});
+		const created = await plain.create(ctx, { name: "ab" });
+		const press = async (id: string, c: Ctx = ctx) =>
+			(
+				await pressElement(plain, parseCustomId(id)!, [], c, {
+					ownerIds: [],
+					message: { layout: false },
+				})
+			).responses[0]!;
+		const opened = await press(customIdOf(created));
+		if (opened.kind !== "modal") throw new Error(opened.kind);
+		expect(opened.modal.customId).not.toMatch(/~~o/);
+		const refused = await press(
+			opened.modal.customId,
+			submitted(ctx, "abcdef"),
+		);
+		expect(refused).toMatchObject({ kind: "reply", tone: "warning" });
+		expect(
+			refused.kind === "reply" && "rows" in refused.message
+				? refused.message.rows
+				: undefined,
+		).toBeUndefined();
 	});
 });

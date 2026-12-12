@@ -11,12 +11,22 @@
 // A press that can't act (an older render, a message the element can't decode, the
 // loser of two presses at once) redraws the element's current state into the pressed
 // message and does nothing else, so its buttons work again after any update or deploy.
+//
+// Unfinished forms: a modal's custom_id also carries the message of the press that
+// opened it (`…|<message>,~~o,<opener>`). When its submit is answered with an error or a
+// warning and changes nothing, what was typed is stored as a draft (an `elements` row of
+// kind DRAFT, purged as any other) and the answer gets a "Keep editing" button
+// (`…|~~d,<draft id>`): it runs the opener again and fills the form it opens with the
+// draft, so a refused submit doesn't lose what the user typed. `keepDraft: false` on the
+// modal turns this off.
 
 import type { Knex } from "knex";
 import type { Ctx } from "./context";
 import { checkRequires, type Requires } from "./requires";
 import { UserError, type ErrorStyle } from "./errors";
-import { Modal, Text, resolveModalAction } from "./message";
+import type { Field } from "./input";
+import { checkCustomId, Modal, Text, resolveModalAction } from "./message";
+import type { ModalInput, ModalItem } from "./modal";
 import { isLayout, resolveViewActions, wireView, type View } from "./view";
 import type { Response, Visibility } from "./response";
 
@@ -123,7 +133,7 @@ type At = { id: number; stage: number };
 function customId<M>(el: ElementDef<unknown, M>, at: At, msg: M): string {
 	const parts = el.encode(msg);
 	for (const p of parts)
-		if (/[|,]/.test(p))
+		if (/[|,]/.test(p) || p.startsWith("~~"))
 			throw new Error(
 				`element ${el.kind}: "${p}" can't be in a custom_id`,
 			);
@@ -144,6 +154,137 @@ function renderAt<S, M>(
 	return resolveViewActions(el.render(row.state, ctx), (on) =>
 		customId(el, row, on),
 	);
+}
+
+/** Framework parts of an element's custom_id (an element's own parts can't start with ~~). */
+const OPENER = "~~o";
+const DRAFT = "~~d";
+/** The kind of the rows that hold unfinished forms. */
+export const DRAFT_KIND = "DRAFT";
+
+type Draft = {
+	/** the element's row, and who typed it */
+	element: number;
+	user: string;
+	/** the parts of the message that opened the form */
+	opener: string[];
+	values: [string, Field][];
+};
+
+/** The modal for its element message, with the opener's parts when they fit. */
+function openModal<M>(
+	el: ElementDef<unknown, M>,
+	at: At,
+	modal: Modal<M>,
+	opener: string[],
+): Modal {
+	const resolved = resolveModalAction(modal, (on) => customId(el, at, on));
+	if (modal.keepDraft === false || !modal.items) return resolved;
+	const id = resolved.customId;
+	const withOpener =
+		id + (id.endsWith("|") ? "" : ",") + [OPENER, ...opener].join(",");
+	return withOpener.length <= 100
+		? { ...resolved, customId: withOpener }
+		: resolved;
+}
+
+/** The form with what was typed in it before. */
+function fillModal<M>(modal: Modal<M>, values: [string, Field][]): Modal<M> {
+	if (!modal.items) return modal;
+	const typed = new Map(values);
+	const items = modal.items.map((item): ModalItem => {
+		if (item.type !== "label") return item;
+		const f = typed.get(item.key);
+		return f ? { ...item, input: fillInput(item.input, f) } : item;
+	});
+	return { ...modal, items };
+}
+
+function fillInput(input: ModalInput, f: Field): ModalInput {
+	switch (input.type) {
+		case "textInput": {
+			if (f.kind !== "text") return input;
+			const { value: _, ...rest } = input;
+			return f.value ? { ...rest, value: f.value } : rest;
+		}
+		case "select":
+			return f.kind === "select"
+				? {
+						...input,
+						options: input.options.map((o) => ({
+							...o,
+							default: f.values.includes(o.value),
+						})),
+					}
+				: input;
+		case "userSelect":
+		case "roleSelect":
+		case "channelSelect":
+			return f.kind === "select"
+				? { ...input, defaults: f.values }
+				: input;
+		case "radioGroup":
+			return f.kind === "radio"
+				? {
+						...input,
+						options: input.options.map((o) => ({
+							...o,
+							default: o.value === f.value,
+						})),
+					}
+				: input;
+		case "checkboxGroup":
+			return f.kind === "checkboxes"
+				? {
+						...input,
+						options: input.options.map((o) => ({
+							...o,
+							default: f.values.includes(o.value),
+						})),
+					}
+				: input;
+		case "checkbox":
+			return f.kind === "checkbox"
+				? { ...input, default: f.value }
+				: input;
+		default:
+			// mentionable selects and uploads start empty again
+			return input;
+	}
+}
+
+/** Whether an answer refuses what was submitted. */
+function refusal(r: Response | undefined): boolean {
+	return (
+		r?.kind === "error" ||
+		(r?.kind === "reply" && (r.tone === "warning" || r.tone === "error"))
+	);
+}
+
+/** The refusal, private, with a button under it. */
+function withKeepEditing(r: Response, buttonId: string): Response {
+	const keep = {
+		type: "button" as const,
+		label: "Keep editing",
+		style: "primary" as const,
+		customId: checkCustomId(buttonId),
+	};
+	const answer: Extract<Response, { kind: "reply" }> =
+		r.kind === "error"
+			? {
+					kind: "reply",
+					message: { text: r.error.text },
+					visibility: "private",
+					tone: "error",
+				}
+			: (r as Extract<Response, { kind: "reply" }>);
+	const m = answer.message;
+	return {
+		...answer,
+		message: isLayout(m)
+			? { ...m, layout: [...m.layout, { type: "row", row: [keep] }] }
+			: { ...m, rows: [...(m.rows ?? []), [keep]] },
+	};
 }
 
 /** An element custom_id's fields, or undefined if it isn't one. */
@@ -321,7 +462,47 @@ export async function pressElement(
 			stale: "redrawn",
 		};
 	};
-	const msg: unknown = el.decode([...press.parts, ...inputs]);
+	// the framework's parts: a form's opener, or a draft to open again
+	let parts = press.parts;
+	let opener: string[] | undefined;
+	const o = parts.indexOf(OPENER);
+	if (o >= 0) {
+		opener = parts.slice(o + 1);
+		parts = parts.slice(0, o);
+	}
+	if (parts[0] === DRAFT)
+		return await withLock(press.id, async () => {
+			const row = await ctx.elements.load(press.id);
+			if (!row) return answers(gone());
+			if (row.kind !== el.kind) return refused();
+			const draftId = parseInt(parts[1] ?? "", 36);
+			const draft = Number.isSafeInteger(draftId)
+				? await ctx.elements.load(draftId)
+				: undefined;
+			const d = draft?.state as Draft | undefined;
+			if (
+				draft?.kind !== DRAFT_KIND ||
+				d?.element !== press.id ||
+				d.user !== ctx.user.id
+			)
+				return answers(gone());
+			const openMsg: unknown = el.decode(d.opener);
+			if (openMsg === undefined) return refused();
+			const denied = await checkRequires(el.requires ?? {}, ctx, opts);
+			if (denied) return { responses: [userError(denied)], denied: true };
+			const result = await el.update(row.state, openMsg, ctx);
+			if (!("modal" in result)) return refused();
+			return answers({
+				kind: "modal",
+				modal: openModal(
+					el,
+					{ id: press.id, stage: row.stage },
+					fillModal(result.modal, d.values),
+					d.opener,
+				),
+			});
+		});
+	const msg: unknown = el.decode([...parts, ...inputs]);
 	return await withLock(press.id, async () => {
 		const row = await ctx.elements.load(press.id);
 		if (!row) return answers(gone());
@@ -342,14 +523,39 @@ export async function pressElement(
 			await ctx.elements.touch(press.id, ctx.now());
 			return answers({
 				kind: "modal",
-				modal: resolveModalAction(result.modal, (on) =>
-					customId(el, press, on),
-				),
+				modal: openModal(el, press, result.modal, parts),
 			});
 		}
 		if (result.state === undefined) {
 			await ctx.elements.touch(press.id, ctx.now());
-			return answers(result.response ?? { kind: "none" });
+			const r = result.response ?? { kind: "none" };
+			// a refused form: keep what was typed
+			if (opener && ctx.input?.fields.size && refusal(r)) {
+				const draft: Draft = {
+					element: press.id,
+					user: ctx.user.id,
+					opener,
+					values: [...ctx.input.fields],
+				};
+				const id = await ctx.elements.insert(
+					DRAFT_KIND,
+					draft,
+					ctx.now(),
+				);
+				return answers(
+					withKeepEditing(
+						r,
+						[
+							ELEMENT_PREFIX,
+							el.kind,
+							press.id.toString(36),
+							row.stage,
+							[DRAFT, id.toString(36)].join(","),
+						].join("|"),
+					),
+				);
+			}
+			return answers(r);
 		}
 		// rendered and checked before the write: a render that fails after it would leave
 		// the row a stage ahead of the buttons on screen

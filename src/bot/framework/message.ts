@@ -204,7 +204,16 @@ type ModalField = {
  * (modal.ts: labelled inputs and text; text inputs are appended the same way, everything
  * is on ctx.input).
  */
-export type Modal<M = never> = { title: string } & (
+export type Modal<M = never> = {
+	title: string;
+	/**
+	 * default true: when the submit is answered with an error or a warning and changes
+	 * nothing, what was typed is kept and the answer gets a "Keep editing" button that
+	 * opens the form again with it (elements.ts). False for a form that keeps its own
+	 * unfinished work, or has nothing worth keeping.
+	 */
+	keepDraft?: boolean;
+} & (
 	| { fields: ModalField[]; items?: never }
 	| { items: ModalItem[]; fields?: never }
 ) &
