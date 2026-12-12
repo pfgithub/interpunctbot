@@ -60,7 +60,15 @@ function send(m: ClientMessage): void {
 ws.addEventListener("message", (e) => {
 	const m = JSON.parse(e.data as string) as ServerMessage;
 	if (m.type === "state") {
+		const moved = state && m.state.flow.position !== state.flow.position;
 		state = m.state;
+		// after a step, show what its user sees, where they acted
+		const actor = state.flow.actor;
+		if (moved && actor && state.users.includes(actor.as)) {
+			me = actor.as;
+			const c = state.sides[0]?.channels.find((x) => x.name === actor.in);
+			if (c) channelKey = c.key;
+		}
 		if (!state.users.includes(me))
 			me = state.users.includes("member") ? "member" : state.users[0]!;
 		render();
@@ -303,8 +311,9 @@ const ICON: Record<string, string> = {
 function renderFlow(): void {
 	const st = state!;
 	const f = st.flow;
-	const sideIcons = (i: number) =>
+	const sideIcons = (i: number, only?: number) =>
 		st.sides
+			.filter((_, j) => only === undefined || j === only)
 			.map((s) => {
 				const r = s.results[i];
 				const k = !r
@@ -325,7 +334,7 @@ function renderFlow(): void {
 	const divider = `<li class="divider" aria-label="next step"><span>${done ? "end" : "next"}</span></li>`;
 	draw(
 		"#flow-head",
-		`<select id="flow-select">${st.flows
+		`<select id="flow-select"><option value=""${f.file ? "" : " selected"}>Playground (no steps)</option>${st.flows
 			.map(
 				(x) =>
 					`<option value="${escapeHtml(x.file)}"${x.file === f.file ? " selected" : ""}>${escapeHtml(x.name)}</option>`,
@@ -338,10 +347,37 @@ function renderFlow(): void {
 		"#flow-steps",
 		f.steps.length
 			? f.steps
-					.map(
-						(s, i) =>
-							`${i === f.position ? divider : ""}<li class="${i < f.position ? "ran" : ""}${s.kind === "expect" ? " check" : ""}"><span class="icons">${sideIcons(i)}</span><span>${escapeHtml(s.text)}${s.note ? `<small>${escapeHtml(s.note)}</small>` : ""}</span></li>`,
-					)
+					.map((s, i) => {
+						const text = (t: { text: string; note?: string }) =>
+							`${escapeHtml(t.text)}${t.note ? `<small>${escapeHtml(t.note)}</small>` : ""}`;
+						const row = (body: string, cls = "") =>
+							`${i === f.position ? divider : ""}<li class="${i < f.position ? "ran" : ""}${cls}">${body}</li>`;
+						if (!s.split)
+							return row(
+								`<span class="icons">${sideIcons(i)}</span><span>${text(s)}</span>`,
+								s.kind === "expect" ? " check" : "",
+							);
+						// a user story's two paths: the left side plays "before" (with two sides)
+						const two = st.sides.length === 2;
+						const path = (role: "before" | "after") => {
+							const p = s.split![role];
+							const side =
+								role === "before"
+									? two
+										? 0
+										: -1
+									: st.sides.length - 1;
+							return `<div class="path ${role}${p ? "" : " waits"}"><span class="icons">${side < 0 ? '<span class="st todo">–</span>' : sideIcons(i, side)}</span><span><b>${role}</b> ${p ? text(p) : "<small>(waits)</small>"}</span></div>`;
+						};
+						return row(
+							(s.note
+								? `<div class="split-note">${escapeHtml(s.note)}</div>`
+								: "") +
+								path("before") +
+								path("after"),
+							" split",
+						);
+					})
 					.join("") + (done ? divider : "")
 			: "",
 	);

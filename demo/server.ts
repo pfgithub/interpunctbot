@@ -15,10 +15,13 @@ import {
 } from "../tests/harness/fake-discord.ts";
 import { startBot, type BotProcess } from "../tests/harness/start-bot.ts";
 import {
+	beats,
 	describeStep,
 	parseFlow,
 	stepKind,
+	type Beat,
 	type Flow,
+	type Role,
 	type Step,
 } from "./flow/flow.ts";
 import {
@@ -239,9 +242,14 @@ export function listFlows(): (FlowInfo & { flow: Flow })[] {
 		});
 }
 
+/** No steps: the default world, to use the server as any of its users. */
+export const PLAYGROUND: Flow = { name: "Playground (no steps)", steps: [] };
+
 export class Demo {
 	readonly sides: Side[] = [];
-	private flow: Flow = { name: "Playground", steps: [] };
+	private flow: Flow = PLAYGROUND;
+	/** the flow's moves (flow.ts beats): a story's split is played path by path */
+	private beats: Beat[] = [];
 	private flowFile?: string;
 	private position = 0;
 	private playing = false;
@@ -321,13 +329,14 @@ export class Demo {
 	load(flow: Flow, file?: string): Promise<void> {
 		return this.enqueue(async () => {
 			this.flow = flow;
+			this.beats = beats(flow);
 			this.flowFile = file;
 			this.position = 0;
 			this.playing = false;
 			this.recorded = [];
 			await Promise.all(
 				this.sides.map(async (side) => {
-					side.results = flow.steps.map(() => null);
+					side.results = this.beats.map(() => null);
 					side.session = new FlowSession(
 						side.discord,
 						flow.world ?? DEFAULT_WORLD,
@@ -345,20 +354,34 @@ export class Demo {
 		});
 	}
 
-	/** Run a step on every side (or one), at the same time. */
+	/**
+	 * Which path a side plays in a user story: with two sides the left one is "before";
+	 * a single side plays "after".
+	 */
+	private role(i: number): Role {
+		return this.sides.length === 2 && i === 0 ? "before" : "after";
+	}
+
+	/**
+	 * Run a step on every side (or one), at the same time; `step` may be a function giving
+	 * each side's (none: the side waits).
+	 */
 	private async runEverywhere(
-		step: Step,
+		step: Step | ((role: Role) => Step | undefined),
 		only?: number,
 	): Promise<(StepOutcome | undefined)[]> {
 		return Promise.all(
 			this.sides.map(async (side, i) => {
 				if (only !== undefined && only !== i) return undefined;
 				if (!side.session) return undefined;
+				const s =
+					typeof step === "function" ? step(this.role(i)) : step;
+				if (!s) return undefined;
 				side.busy = true;
 				this.dirty = true;
 				const mark = side.discord.mark();
-				side.add("step", describeStep(step));
-				const r = await side.session.run(step);
+				side.add("step", describeStep(s));
+				const r = await side.session.run(s);
 				side.busy = false;
 				const calls = side.discord.calls.length - mark;
 				if (!r.ok) side.add("error", `${r.text}: ${r.error}`);
@@ -376,10 +399,10 @@ export class Demo {
 	/** The next step of the flow. False at the end or when a side failed it. */
 	next(): Promise<boolean> {
 		return this.enqueue(async () => {
-			const step = this.flow.steps[this.position];
-			if (!step) return false;
+			const beat = this.beats[this.position];
+			if (!beat) return false;
 			const index = this.position++;
-			const outcomes = await this.runEverywhere(step);
+			const outcomes = await this.runEverywhere((role) => beat[role]);
 			outcomes.forEach((o, i) => {
 				if (o) this.sides[i]!.results[index] = o;
 			});
@@ -461,13 +484,28 @@ export class Demo {
 				...(this.flow.description
 					? { description: this.flow.description }
 					: {}),
-				steps: this.flow.steps.map((step) => ({
-					text: describeStep(step),
-					kind: stepKind(step),
-					...(step.note ? { note: step.note } : {}),
-				})),
+				steps: this.beats.map((b) => {
+					const one = (step: Step) => ({
+						text: describeStep(step),
+						kind: stepKind(step),
+						...(step.note ? { note: step.note } : {}),
+					});
+					if (b.shared) return one(b.after!);
+					return {
+						text: "",
+						kind: "split",
+						...(b.note ? { note: b.note } : {}),
+						split: {
+							...(b.before ? { before: one(b.before) } : {}),
+							...(b.after ? { after: one(b.after) } : {}),
+						},
+					};
+				}),
 				position: this.position,
 				playing: this.playing,
+				...(this.position > 0 && first?.session
+					? { actor: { ...first.session.current } }
+					: {}),
 			},
 			commands: first
 				? [...first.discord.registeredCommands.values()]
@@ -492,6 +530,7 @@ export class Demo {
 				await this.act(m.step, m.side);
 				break;
 			case "flow": {
+				if (m.file === "") await this.load(PLAYGROUND);
 				const found = listFlows().find((f) => f.file === m.file);
 				if (found) await this.load(found.flow, found.file);
 				break;

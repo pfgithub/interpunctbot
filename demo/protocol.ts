@@ -69,9 +69,23 @@ export type DemoState = {
 		file?: string;
 		name: string;
 		description?: string;
-		steps: { text: string; note?: string; kind: string }[];
+		/**
+		 * the flow's moves; a user story's split move has each path's step (kind
+		 * "split"), the left side's in `before`, and the split's note on its first move
+		 */
+		steps: {
+			text: string;
+			note?: string;
+			kind: string;
+			split?: {
+				before?: { text: string; note?: string; kind: string };
+				after?: { text: string; note?: string; kind: string };
+			};
+		}[];
 		/** the next step to run */
 		position: number;
+		/** who acted in the last step run, and where: the UI follows them */
+		actor?: { as: string; in: string };
 		playing: boolean;
 	};
 	/** application commands the bot registered (slash: type 1, message: type 3) */

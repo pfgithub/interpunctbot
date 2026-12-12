@@ -83,8 +83,8 @@ type StepBase = {
 	/** wait for the bot to answer and go quiet afterwards (default true) */
 	wait?: boolean;
 	/**
-	 * a click, select, react or menu whose message may not be there (a button only one of
-	 * two builds shows): then the step is skipped, not failed
+	 * a click, select, react, menu or submit whose message (or form) may not be there (a
+	 * button only one of two builds shows): then the step is skipped, not failed
 	 */
 	optional?: boolean;
 };
@@ -136,8 +136,68 @@ export type Step = StepBase &
 				on?: MessageRef;
 		  }
 		| { pause: number }
+		/** a new user (this name) joins the server */
+		| { join: string }
+		/** a member (a world user's or a joined user's name) leaves the server */
+		| { leave: string }
 		| { expect: Expectation }
+		/**
+		 * a story's path stops here: the task can't be done this way (e.g. the bot before a
+		 * change has no way to do it); the side's later steps are skipped
+		 */
+		| { giveUp: string }
 	);
+
+/**
+ * A user story's two paths: what the user does on the bot before a change and on the bot
+ * after it, to reach the same outcome. Each side plays its own path; the steps around a
+ * split are shared, and both sides meet there. In the demo, Next step moves both paths
+ * one step on, so they can be watched side by side.
+ */
+export type Split = {
+	before: Step[];
+	after: Step[];
+	/** shown above the two paths */
+	note?: string;
+};
+
+export type FlowItem = Step | Split;
+
+/** Which path a side plays: a single side plays "after". */
+export type Role = "before" | "after";
+
+export function isSplit(item: FlowItem): item is Split {
+	return "before" in item && "after" in item;
+}
+
+/** One move of the flow: the step each path takes (none: it waits). */
+export type Beat = {
+	shared: boolean;
+	before?: Step;
+	after?: Step;
+	/** a split's note, on its first move */
+	note?: string;
+};
+
+/** The flow as moves: a shared step is one, a split is as many as its longer path. */
+export function beats(flow: { steps: FlowItem[] }): Beat[] {
+	return flow.steps.flatMap((item): Beat[] => {
+		if (!isSplit(item))
+			return [{ shared: true, before: item, after: item }];
+		const n = Math.max(item.before.length, item.after.length);
+		return Array.from({ length: n }, (_, i) => ({
+			shared: false,
+			...(i === 0 && item.note ? { note: item.note } : {}),
+			...(item.before[i] ? { before: item.before[i] } : {}),
+			...(item.after[i] ? { after: item.after[i] } : {}),
+		}));
+	});
+}
+
+/** The steps one path takes, in order. */
+export function stepsFor(flow: { steps: FlowItem[] }, role: Role): Step[] {
+	return beats(flow).flatMap((b) => (b[role] ? [b[role]] : []));
+}
 
 export type Flow = {
 	name: string;
@@ -145,7 +205,8 @@ export type Flow = {
 	world?: World;
 	/** the flow pings @everyone/@here or a role on purpose (tests fail on these otherwise) */
 	allowPings?: boolean;
-	steps: Step[];
+	/** steps, and splits for a user story's before and after paths */
+	steps: FlowItem[];
 };
 
 const ACTIONS = [
@@ -157,7 +218,10 @@ const ACTIONS = [
 	"react",
 	"menu",
 	"pause",
+	"join",
+	"leave",
 	"expect",
+	"giveUp",
 ] as const;
 export type StepKind = (typeof ACTIONS)[number];
 
@@ -180,7 +244,19 @@ export function parseFlow(value: unknown, source = "flow"): Flow {
 	const f = value as Flow;
 	if (typeof f.name !== "string") fail("no name");
 	if (!Array.isArray(f.steps)) fail("no steps");
-	const steps = [...(f.world?.setup ?? []), ...f.steps];
+	const steps = [
+		...(f.world?.setup ?? []),
+		...f.steps.flatMap((item) =>
+			typeof item === "object" &&
+			item != null &&
+			"before" in item &&
+			"after" in item
+				? Array.isArray(item.before) && Array.isArray(item.after)
+					? [...item.before, ...item.after]
+					: fail("a split's before and after are lists of steps")
+				: [item],
+		),
+	];
 	steps.forEach((s, i) => {
 		try {
 			stepKind(s);
@@ -221,7 +297,13 @@ export function describeStep(step: Step): string {
 			return `${who}Apps → ${s.menu}${where}`;
 		case "pause":
 			return `wait ${s.pause} ms`;
+		case "join":
+			return `${s.join} joins the server`;
+		case "leave":
+			return `${s.leave} leaves the server`;
 		case "expect":
 			return `check: ${JSON.stringify(s.expect)}`;
+		case "giveUp":
+			return `gives up: ${s.giveUp}`;
 	}
 }

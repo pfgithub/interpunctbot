@@ -1,44 +1,39 @@
-// The flows in demo/flows/ (the demo's scripted scenarios, demo/README.md) run here
+// The flows in demo/flows/ (the demo's scripted user stories, demo/README.md) run here
 // against the real bot, exactly as the demo plays them: every step must succeed, and what
-// each channel ends up showing is snapshotted. Some are conversions of scenario tests,
-// which stay as they are: connect4 (button-games.test.ts, "join → four in a column wins"),
-// ticket (ticket-commands.test.ts, the welcome message), msgs-send and edit-from-menu
-// (message-tools.test.ts) and text-commands (fun.test.ts, tiny and award). The ux-* flows
-// show the UX style guide's samples (plans/ux-style.md): they run with the samples on.
+// each channel ends up showing is snapshotted. A story is played twice, along its
+// "before" and its "after" path (on this build: the demo plays "before" on the other one).
 
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { parseFlow } from "../../demo/flow/flow";
+import { parseFlow, type Role } from "../../demo/flow/flow";
 import { runFlow } from "../../demo/flow/runner";
 
 const DIR = path.join(__dirname, "../../demo/flows");
-const all = fs
+const files = fs
 	.readdirSync(DIR)
 	.filter((f) => f.endsWith(".json"))
 	.sort();
-const isSample = (f: string) => f.startsWith("ux-");
-const files = all.filter((f) => !isSample(f));
-const samples = all.filter(isSample);
 
-/**
- * Plays the flow: every step must succeed; returns what each channel shows. `skips`:
- * whether optional steps may find nothing to act on.
- */
-async function play(t: ReturnType<typeof useBot>, file: string, skips = true) {
+/** Plays one path of the flow: every step must succeed; returns what each channel shows. */
+async function play(t: ReturnType<typeof useBot>, file: string, role: Role) {
 	const flow = parseFlow(
 		JSON.parse(fs.readFileSync(path.join(DIR, file), "utf8")),
 		file,
 	);
 	const from = t.bot.output().length;
-	const { session, results, failed } = await runFlow(t.discord, flow);
+	const { session, results, failed } = await runFlow(
+		t.discord,
+		flow,
+		undefined,
+		role,
+	);
 	expect(
 		failed && `${failed.text}: ${failed.error}`,
 		"a step failed",
 	).toBeUndefined();
 	expect(results.filter((r) => r.timedOut)).toEqual([]);
-	if (!skips) expect(results.filter((r) => r.skipped)).toEqual([]);
 	expect(t.bot.output().slice(from)).not.toMatch(/unhandled rejection/);
 	const channels = [...t.discord.channels.values()]
 		.filter((c) => c.guild_id === session.guild.id && c.type !== 4)
@@ -50,7 +45,7 @@ describe("demo flows", () => {
 	const t = useBot();
 
 	it("there are flows", () => {
-		expect(files.length).toBeGreaterThanOrEqual(5);
+		expect(files.length).toBeGreaterThanOrEqual(1);
 	});
 
 	it("react and menu skip ephemeral messages, as Discord offers neither on them", async () => {
@@ -102,41 +97,9 @@ describe("demo flows", () => {
 		]);
 	}, 60_000);
 
-	for (const file of files) {
-		it(
-			file,
-			async () => {
-				expect(await play(t, file)).toMatchSnapshot();
-			},
-			60_000,
-		);
-	}
-
-	// the demo plays them on both sides: on the bot as it is, the samples' buttons are
-	// missing and those (optional) steps are skipped
-	for (const file of samples) {
-		it(`${file} plays on the bot without the samples`, async () => {
-			await play(t, file);
-		}, 60_000);
-	}
-});
-
-describe("demo flows: the UX samples", () => {
-	const t = useBot({ env: { INTERPUNCT_UX_SAMPLES: "1" } });
-
-	it("there are samples", async () => {
-		expect(samples.length).toBe(4);
-		// their slash command mentions need the ids, read once the bot is ready
-		await t.bot.waitForOutput(/slash commands: ids read/);
-	});
-
-	for (const file of samples) {
-		it(
-			file,
-			async () => {
-				expect(await play(t, file, false)).toMatchSnapshot();
-			},
-			60_000,
-		);
-	}
+	for (const file of files)
+		for (const role of ["before", "after"] as const)
+			it(`${file} (${role})`, async () => {
+				expect(await play(t, file, role)).toMatchSnapshot();
+			}, 60_000);
 });

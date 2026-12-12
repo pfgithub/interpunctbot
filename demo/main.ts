@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { DEMO_LATENCY } from "../tests/harness/latency.ts";
-import { Demo, listFlows, type SideOptions } from "./server.ts";
+import { Demo, listFlows, PLAYGROUND, type SideOptions } from "./server.ts";
 import { defaultCacheDir, prepareRef, WORKING_TREE } from "./worktree.ts";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -15,7 +15,7 @@ const HELP = `npm run demo -- [options]
 
 Runs the real bot against a fake Discord and serves a Discord-like UI to use it in.
 
-  --flow <name>        start with demo/flows/<name>.json (default: playground)
+  --flow <name>        start with demo/flows/<name>.json (default: no steps)
   --before <ref>       compare two builds side by side: this git ref …
   --after <ref>        … and this one (default: the working tree, ".")
   --rest-ms <ms>       delay of each REST call (default ${DEMO_LATENCY.restMs})
@@ -64,10 +64,13 @@ const num = (v: string | undefined, def: number, what: string) => {
 };
 
 const flows = listFlows();
-const flowName = args.flow ?? "playground";
-const start = flows.find(
-	(f) => f.file === flowName || f.file === `${flowName}.json`,
-);
+const flowName = args.flow;
+const start =
+	flowName === undefined
+		? { flow: PLAYGROUND, file: undefined }
+		: flows.find(
+				(f) => f.file === flowName || f.file === `${flowName}.json`,
+			);
 if (!start) {
 	console.error(
 		`no flow ${flowName} (there are ${flows.map((f) => f.file.replace(/\.json$/, "")).join(", ")})`,

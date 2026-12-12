@@ -365,6 +365,15 @@ small {
 .content > h3:first-child {
 	margin-top: 8px;
 }
+/* a heading starting a component's text sits at its top, as in Discord */
+.text-display > h1:first-child,
+.text-display > h2:first-child,
+.text-display > h3:first-child {
+	margin-top: 0;
+}
+.text-display > :last-child {
+	margin-bottom: 0;
+}
 .content h1,
 .text-display h1 {
 	font-size: 24px;
@@ -1316,6 +1325,31 @@ textarea {
 	content: "";
 	flex: 1;
 	border-top: 2px solid var(--blurple);
+}
+.steps li.split {
+	display: block;
+}
+.steps li.split .path {
+	display: flex;
+	gap: 8px;
+}
+.steps li.split .path + .path {
+	margin-top: 2px;
+}
+.steps li.split .path b {
+	color: var(--muted);
+	font-weight: 600;
+	text-transform: uppercase;
+	font-size: 10px;
+	letter-spacing: 0.02em;
+	margin-right: 2px;
+}
+.steps li.split .path.waits {
+	color: var(--muted);
+}
+.split-note {
+	font-weight: 600;
+	margin: 4px 0 2px;
 }
 .steps li.check {
 	color: var(--muted);

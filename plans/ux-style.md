@@ -403,16 +403,16 @@ Run this against every command, button and message of the feature. Each line nam
 
 Four commands in this style, behind `INTERPUNCT_UX_SAMPLES=1` (`src/bot/features/uxsamples/`): only the demo and the samples' tests set it, so the bot's behaviour on `main` doesn't change.
 
-| sample                      | shows                                                                                 | flow                      |
-| --------------------------- | ------------------------------------------------------------------------------------- | ------------------------- |
-| `set prefix`                | a setting: E2 denial, T7 information, T4 success, private on slash, a mention (S5)    | `ux-settings.json`        |
-| `purge`                     | a destructive action: E4 usage, D1–D5 confirmation, I5 someone else's press           | `ux-purge.json`           |
-| `autodelete list`           | a list: L1–L4, pagination by page buttons, S2 text forms vs slash mentions            | `ux-autodelete-list.json` |
-| `/play rock_paper_scissors` | a game: M2–M5 board, I1 labels, I4 finished, I5 presses that can't count, A1 in words | `ux-rps.json`             |
+| sample                      | shows                                                                                 |
+| --------------------------- | ------------------------------------------------------------------------------------- |
+| `set prefix`                | a setting: E2 denial, T7 information, T4 success, private on slash, a mention (S5)    |
+| `purge`                     | a destructive action: E4 usage, D1–D5 confirmation, I5 someone else's press           |
+| `autodelete list`           | a list: L1–L4, pagination by page buttons, S2 text forms vs slash mentions            |
+| `/play rock_paper_scissors` | a game: M2–M5 board, I1 labels, I4 finished, I5 presses that can't count, A1 in words |
 
 ```bash
 npm ci
-npm run demo -- --ux-samples --flow ux-purge
+npm run demo -- --ux-samples
 ```
 
-Then open <http://127.0.0.1:4321/>: the left side is the bot as it is, the right side the samples. Pick another `ux-…` flow on the right of the page, and use **Play** or **Next step**.
+Then open <http://127.0.0.1:4321/>: the left side is the bot as it is, the right side the samples; use the commands in the playground. (Their scripted flows were removed on 2026-12-12, when flows became before/after user stories; a sample's story can be written again when it is worked on.)

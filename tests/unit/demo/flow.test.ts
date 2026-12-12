@@ -2,7 +2,13 @@
 // option trees, modal answers, message text, and waiting for the bot to go quiet.
 
 import { afterEach, describe, expect, it } from "vitest";
-import { describeStep, parseFlow, stepKind } from "../../../demo/flow/flow";
+import {
+	beats,
+	describeStep,
+	parseFlow,
+	stepKind,
+	stepsFor,
+} from "../../../demo/flow/flow";
 import { modalAnswers, waitForBot } from "../../../demo/flow/runner";
 import {
 	buildSlashOptions,
@@ -29,6 +35,59 @@ describe("flow format", () => {
 			parseFlow({ name: "x", steps: [{ as: "member" }] }, "x.json"),
 		).toThrow(/x.json: step 1: a step has exactly one of/);
 		expect(() => parseFlow({ steps: [] })).toThrow(/no name/);
+	});
+
+	it("a story's splits: shared steps, and each path step by step", () => {
+		const flow = parseFlow(
+			{
+				name: "story",
+				steps: [
+					{ send: "a" },
+					{
+						note: "the hard part",
+						before: [{ send: "b1" }, { send: "b2" }],
+						after: [{ click: "c" }],
+					},
+					{ expect: { channel: "general" } },
+					{
+						before: [{ giveUp: "can't" }],
+						after: [{ join: "newbie" }],
+					},
+				],
+			},
+			"story.json",
+		);
+		const texts = (steps: object[]) =>
+			steps.map((s) => describeStep(s as never));
+		expect(texts(stepsFor(flow, "before"))).toEqual([
+			'sends "a"',
+			'sends "b1"',
+			'sends "b2"',
+			'check: {"channel":"general"}',
+			"gives up: can't",
+		]);
+		expect(texts(stepsFor(flow, "after"))).toEqual([
+			'sends "a"',
+			"clicks [c]",
+			'check: {"channel":"general"}',
+			"newbie joins the server",
+		]);
+		const b = beats(flow);
+		expect(b.map((x) => [x.shared, !!x.before, !!x.after, x.note])).toEqual(
+			[
+				[true, true, true, undefined],
+				[false, true, true, "the hard part"],
+				[false, true, false, undefined],
+				[true, true, true, undefined],
+				[false, true, true, undefined],
+			],
+		);
+		expect(() =>
+			parseFlow(
+				{ name: "x", steps: [{ before: [{ as: "a" }], after: [] }] },
+				"x.json",
+			),
+		).toThrow(/x.json: step 1: a step has exactly one of/);
 	});
 
 	it("describes steps for the demo", () => {

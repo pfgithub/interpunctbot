@@ -17,8 +17,10 @@ import {
 import {
 	describeStep,
 	stepKind,
+	stepsFor,
 	type Expectation,
 	type Flow,
+	type Role,
 	type MessageRef,
 	type Step,
 	type World,
@@ -159,6 +161,8 @@ export class FlowSession {
 	readonly modals = new Map<string, OpenModal>();
 	/** the user and channel of the last step (the defaults for the next) */
 	current = { as: "", in: "" };
+	/** why this side's story path gave up (giveUp); its later steps are skipped */
+	gaveUp?: string;
 
 	constructor(
 		readonly discord: FakeDiscord,
@@ -504,6 +508,9 @@ export class FlowSession {
 		let text = "";
 		try {
 			text = describeStep(step);
+			// a story's path that gave up: the rest of it is skipped
+			if (this.gaveUp !== undefined)
+				return { step, text, ok: true, skipped: true, ms: 0 };
 			const r = await this.runStep(step);
 			return { step, text, ok: true, ms: Date.now() - started, ...r };
 		} catch (e) {
@@ -535,6 +542,10 @@ export class FlowSession {
 		const s = step as Record<string, any>;
 		if (kind === "pause") {
 			await sleep(s.pause);
+			return {};
+		}
+		if (kind === "giveUp") {
+			this.gaveUp = s.giveUp as string;
 			return {};
 		}
 		const channel = this.channel(where);
@@ -608,7 +619,8 @@ export class FlowSession {
 			}
 			case "submit": {
 				const modal = this.modals.get(as);
-				if (!modal) throw new Error(`no form is open for ${as}`);
+				if (!modal)
+					throw new NothingToActOn(`no form is open for ${as}`);
 				this.modals.delete(as);
 				// Discord sends what selects chose and the uploaded files in `resolved`
 				const attachments: Record<string, unknown> = {};
@@ -686,6 +698,17 @@ export class FlowSession {
 				interaction = d.messageCommand(msg, user, s.menu);
 				break;
 			}
+			case "join": {
+				if (this.users.has(s.join))
+					throw new Error(`there is already a user "${s.join}"`);
+				const joined = d.makeUser(s.join);
+				this.users.set(s.join, joined);
+				this.guild.addMember(joined);
+				break;
+			}
+			case "leave":
+				d.memberLeaves(this.guild, this.user(s.leave));
+				break;
 		}
 		if (step.wait === false) return {};
 		const waited = await waitForBot(d, mark, this.wait);
@@ -849,6 +872,12 @@ export function modalAnswers(
 				return { ...base, value: o?.value ?? null };
 			}
 			default: {
+				// not answered: an entity select keeps its defaults, as in Discord
+				if (a === undefined && input.default_values)
+					return {
+						...base,
+						values: input.default_values.map((v) => v.id),
+					};
 				const chosen = a === undefined ? [] : [a].flat().map(String);
 				const values = input.options
 					? chosen.map(
@@ -900,10 +929,12 @@ export function modalAnswers(
 }
 
 /** Run a whole flow in a new guild; stops at the first failed step. */
+/** Plays `flow`'s path for `role` (a story's before or after; plain flows: all steps). */
 export async function runFlow(
 	discord: FakeDiscord,
 	flow: Flow,
 	wait: WaitOptions = {},
+	role: Role = "after",
 ): Promise<{
 	session: FlowSession;
 	results: StepResult[];
@@ -913,7 +944,7 @@ export async function runFlow(
 	if (flow.allowPings) discord.allowPings();
 	const results = await session.start();
 	if (results.every((r) => r.ok))
-		for (const step of flow.steps) {
+		for (const step of stepsFor(flow, role)) {
 			const r = await session.run(step);
 			results.push(r);
 			if (!r.ok) break;

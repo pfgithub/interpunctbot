@@ -8,33 +8,33 @@ It runs on **Linux and WSL** only (not on Windows itself). It is local: it liste
 
 ```bash
 npm ci
-npm run demo                                   # this checkout, the playground
-npm run demo -- --flow connect4                # start with demo/flows/connect4.json
+npm run demo                                   # this checkout, the playground (no steps)
+npm run demo -- --flow proposal-messages       # start with demo/flows/proposal-messages.json
 npm run demo -- --before origin/main           # origin/main next to this checkout
 npm run demo -- --before v1 --after my-branch  # two refs
-npm run demo -- --ux-samples --flow ux-purge   # the UX style guide's samples next to the bot as it is
+npm run demo -- --ux-samples                   # the UX style guide's samples next to the bot as it is
 npm run demo -- --help
 ```
 
 Then open <http://127.0.0.1:4321/> (on WSL, in a browser on Windows: WSL forwards the port). Ctrl+C stops it.
 
-| option                      | what                                                                                                                                                                   |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--flow <name>`             | the flow to start with (default `playground`)                                                                                                                          |
-| `--before <ref>`            | compare: this git ref on the left …                                                                                                                                    |
-| `--after <ref>`             | … and this one on the right (default `.`, the working tree as it is)                                                                                                   |
-| `--rest-ms`, `--gateway-ms` | the latency (below)                                                                                                                                                    |
-| `--timer-scale <n>`         | make the bot's timers of 1 s or more n times shorter (`tests/harness/fast-timers.cjs`), e.g. to see an autoclose without waiting                                       |
-| `--test-features`           | also load the test-only commands (`INTERPUNCT_TEST_FEATURE=1`): `fwnew flip` and `fwnew card` show components v2 layouts, selects and a modal of labelled inputs       |
-| `--ux-samples`              | this checkout twice: as it is on the left, with the UX style guide's samples (`INTERPUNCT_UX_SAMPLES=1`, `plans/ux-style.md`) on the right; the `ux-…` flows play them |
-| `--port <port>`             | default 4321                                                                                                                                                           |
-| `--cache-dir <dir>`         | where the refs' worktrees go (default `~/.cache/interpunctbot-demo`)                                                                                                   |
+| option                      | what                                                                                                                                                             |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--flow <name>`             | the flow to start with (default: the playground, no steps)                                                                                                       |
+| `--before <ref>`            | compare: this git ref on the left …                                                                                                                              |
+| `--after <ref>`             | … and this one on the right (default `.`, the working tree as it is)                                                                                             |
+| `--rest-ms`, `--gateway-ms` | the latency (below)                                                                                                                                              |
+| `--timer-scale <n>`         | make the bot's timers of 1 s or more n times shorter (`tests/harness/fast-timers.cjs`), e.g. to see an autoclose without waiting                                 |
+| `--test-features`           | also load the test-only commands (`INTERPUNCT_TEST_FEATURE=1`): `fwnew flip` and `fwnew card` show components v2 layouts, selects and a modal of labelled inputs |
+| `--ux-samples`              | this checkout twice: as it is on the left, with the UX style guide's samples (`INTERPUNCT_UX_SAMPLES=1`, `plans/ux-style.md`) on the right                       |
+| `--port <port>`             | default 4321                                                                                                                                                     |
+| `--cache-dir <dir>`         | where the refs' worktrees go (default `~/.cache/interpunctbot-demo`)                                                                                             |
 
 Each side is a fake Discord with the bot connected to it, exactly as in the scenario tests: the edge (`src/edge`) with the token, a bot process behind it, a fresh SQLite database. The working tree is built with `tsc` at start. A ref is checked out as a detached `git worktree` in the cache directory (one per commit, kept for next time), with `node_modules` linked from this checkout when its `package-lock.json` is the same (`npm ci` otherwise), and built once. A ref must be from after the edge was added. `git worktree prune` after deleting the cache directory forgets them.
 
 ## The page
 
-- **Left:** the server's channels (only those the current user can see) and the users you can act as. The default world has `owner` (the server owner), `admin` (a role with Administrator) and `member` (no roles); the playground adds `staff`.
+- **Left:** the server's channels (only those the current user can see) and the users you can act as. The default world has `owner` (the server owner), `admin` (a role with Administrator) and `member` (no roles). After a flow step, the page shows what that step's user sees, in its channel.
 - **Middle:** the channel, as the current user sees it: their ephemeral messages and nobody else's. Type a message and press Enter for a text command; type `/` to pick a slash command, then fill in its options (user, channel and role options are lists; autocompleted options ask the bot as you type). `@name`, `#channel`, `@Role` and `:emoji:` in what you type become real mentions. Click buttons, open selects, hover a message for **😀+** (add a reaction) and **Apps** (message commands; neither on ephemeral messages, as on Discord). A modal the bot opens appears over the page. With two sides, each side's channel is shown next to the other; what you do goes to both (untick "actions go to both sides" to act on one).
 - **Right:** the flow (pick one, **Next step**, **Play**, **Restart** builds a new world), the latency, what you did as a flow (**Copy as a flow**, **Download**) and the log of each side: the steps, every REST call the bot made with its status, the gateway events it got, its output, and errors (a route the fake doesn't have, a response Discord would refuse).
 
@@ -47,6 +47,29 @@ The fake delays every REST call by `restMs` before answering and every gateway e
 ## Flows
 
 A flow is a JSON file in `demo/flows/`: a **world** and **steps**. The same file runs on the page (step by step, or played) and in vitest: `tests/scenarios/flows.test.ts` runs every flow against the real bot, fails if a step fails, and snapshots what each channel shows at the end.
+
+A flow is a **user story**: what someone wants to get done, and how they do it on the bot before a change and after it, step by step, so the two can be watched side by side like a video. Where the two ways differ, the flow has a **split** with a `before` and an `after` path; the steps outside splits are shared, and both sides meet there (typically an `expect` that the outcome is the same). With two sides the left one plays `before`, the right one `after`; a single side plays `after`; the tests play both paths on this checkout. A path can look things up in the bot along the way (`ip!help …`) where a command isn't self-explanatory, and a path that can't get there at all ends with `giveUp` (its later steps are skipped).
+
+```json
+{
+	"note": "Writing the welcome message.",
+	"before": [
+		{ "send": "ip!help messages set welcome" },
+		{ "send": "ip!messages set welcome {#welcome} Welcome {Mention}!" }
+	],
+	"after": [
+		{ "click": "Edit" },
+		{
+			"submit": {
+				"Channel": ["welcome"],
+				"Message": "Welcome {Mention}!"
+			}
+		}
+	]
+}
+```
+
+In the page's step list a split shows each path's step on its own line, a split's `note` above them; **Next step** moves each path one step on (a shorter path waits).
 
 ```json
 {
@@ -102,7 +125,7 @@ A flow is a JSON file in `demo/flows/`: a **world** and **steps**. The same file
 
 **World.** Everything is optional; leaving out `roles`, `channels` or `users` gives the default world's (`DEFAULT_WORLD` in `demo/flow/runner.ts`: Admin, #general, owner/admin/member). Permissions are the names of `PermissionFlagsBits` (`ManageGuild`, `ViewChannel`, …); `botPermissions` defaults to everything but Administrator. An overwrite is `for` a role name, `@everyone`, `@bot` (the bot's role) or a user name. Channel `type` is `text` (default), `category` or `announcement`; `parent` puts a channel in a category. `messages` were there before the bot joined (no gateway event). Settings are what `setup` does: steps run before the flow, usually the owner configuring the bot with its own commands (there is no other way in at the protocol level).
 
-**Steps.** Each step has one action. `as` (a user) and `in` (a channel) default to the previous step's; `note` is shown on the page; `"wait": false` doesn't wait for the bot; `"optional": true` on a `click`, `select`, `react` or `menu` skips the step, instead of failing it, when no message has what it needs (a button that only one of two builds shows).
+**Steps.** Each step has one action. `as` (a user) and `in` (a channel) default to the previous step's; `note` is shown on the page; `"wait": false` doesn't wait for the bot; `"optional": true` on a `click`, `select`, `react`, `menu` or `submit` skips the step, instead of failing it, when no message has what it needs, or no form is open (a button that only one of two builds shows).
 
 | action                                           | what Discord sends                                                                                                                           |
 | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -114,6 +137,9 @@ A flow is a JSON file in `demo/flows/`: a **world** and **steps**. The same file
 | `"react": "👍"` or `"react": ":party:"`          | a reaction                                                                                                                                   |
 | `"menu": "interpunct"`                           | a message command (Apps → interpunct)                                                                                                        |
 | `"pause": 1000`                                  | nothing, for this long                                                                                                                       |
+| `"join": "newbie"`                               | a new user with this name joins the server (`GUILD_MEMBER_ADD`)                                                                              |
+| `"leave": "newbie"`                              | the member leaves the server (`GUILD_MEMBER_REMOVE`)                                                                                         |
+| `"giveUp": "why"`                                | nothing: in a split's path, the task can't be done this way; the path's later steps are skipped                                              |
 | `"expect": { "last": { … }, "channel": "name" }` | nothing: a check (below)                                                                                                                     |
 
 `click`, `select`, `react` and `menu` act on a message in the channel: by default the newest one the user sees that has what the step needs (for `react` and `menu`, one that isn't ephemeral: Discord allows neither on those); `"on": { "from": "bot", "contains": "text", "last": 2 }` picks another (`last: 1` is the newest message).
