@@ -170,6 +170,8 @@ export function renderComponents(
 	ctx: RenderContext,
 	index = buttonIndexes(m),
 	base = "components",
+	/** editing: a text gets a slot to drop a button beside it (not in a section) */
+	slots = true,
 ): string {
 	return list
 		.map((c, i) => part(component(c, `${base}/${i}`), `${base}/${i}`, ctx))
@@ -191,8 +193,13 @@ export function renderComponents(
 						),
 					)
 					.join("")}</div>`;
-			case COMPONENT.TEXT_DISPLAY:
-				return `<div class="text-display">${renderMarkdown(c.content ?? "", ctx)}</div>`;
+			case COMPONENT.TEXT_DISPLAY: {
+				const html = `<div class="text-display">${renderMarkdown(c.content ?? "", ctx)}</div>`;
+				// editing: a button dropped beside a text makes it a section
+				return ctx.edit && slots
+					? `<div class="ed-text">${html}<div class="ed-slot"${dropList(`${at}/+accessory`, ctx)}></div></div>`
+					: html;
+			}
 			case COMPONENT.SECTION: {
 				const acc = c.accessory;
 				const side = !acc
@@ -213,8 +220,8 @@ export function renderComponents(
 						);
 				// the accessory first: a thumbnail floats, and the texts wrap around it
 				return acc?.type === COMPONENT.THUMBNAIL
-					? `<div class="section with-thumbnail"><div class="accessory">${side}</div><div class="section-texts"${dropList(`${at}/components`, ctx)}>${renderComponents(c.components ?? [], m, ctx, index, `${at}/components`)}</div></div>`
-					: `<div class="section"><div class="section-texts"${dropList(`${at}/components`, ctx)}>${renderComponents(c.components ?? [], m, ctx, index, `${at}/components`)}</div><div class="accessory">${side}</div></div>`;
+					? `<div class="section with-thumbnail"><div class="accessory">${side}</div><div class="section-texts"${dropList(`${at}/components`, ctx)}>${renderComponents(c.components ?? [], m, ctx, index, `${at}/components`, false)}</div></div>`
+					: `<div class="section"><div class="section-texts"${dropList(`${at}/components`, ctx)}>${renderComponents(c.components ?? [], m, ctx, index, `${at}/components`, false)}</div><div class="accessory">${side}</div></div>`;
 			}
 			case COMPONENT.THUMBNAIL:
 				return spoiler(
@@ -237,7 +244,19 @@ export function renderComponents(
 				return `<div class="separator${c.divider === false ? "" : " divider"}${c.spacing === 2 ? " large" : ""}"></div>`;
 			case COMPONENT.CONTAINER:
 				return spoiler(
-					`<div class="container${c.accent_color == null ? "" : " accent"}"${c.accent_color == null ? "" : ` style="--accent:${color(c.accent_color)}"`}${dropList(`${at}/components`, ctx)}>${renderComponents(c.components ?? [], m, ctx, index, `${at}/components`)}</div>`,
+					`<div class="container${c.accent_color == null ? "" : " accent"}"${c.accent_color == null ? "" : ` style="--accent:${color(c.accent_color)}"`}>${
+						// editing: the list is inside the padding, so a drop on the padding goes
+						// before or after the container
+						ctx.edit
+							? `<div class="ed-inner"${dropList(`${at}/components`, ctx)}>${renderComponents(c.components ?? [], m, ctx, index, `${at}/components`)}</div>`
+							: renderComponents(
+									c.components ?? [],
+									m,
+									ctx,
+									index,
+									`${at}/components`,
+								)
+					}</div>`,
 					c.spoiler,
 				);
 			default:

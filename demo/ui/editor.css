@@ -503,3 +503,30 @@ body.pop-docked #ed-stage {
 	width: 100%;
 	height: 100%;
 }
+/* a container's list, inside its padding: the padding takes drops before or after it */
+#ed-preview .container > .ed-inner {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+/* a text, and a slot beside it for a button (which makes a section) while one is dragged */
+#ed-preview .ed-text {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+}
+#ed-preview .ed-text > .text-display {
+	flex: 1;
+	min-width: 0;
+}
+#ed-preview .ed-slot[data-list] {
+	display: none;
+}
+body.ed-drag-button #ed-preview .ed-slot[data-list] {
+	display: block;
+	flex: none;
+	width: 96px;
+	min-height: 32px;
+	border: 1px dashed var(--border-strong);
+	border-radius: 6px;
+}
