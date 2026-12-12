@@ -565,3 +565,24 @@ body.ed-drag-button #ed-preview .ed-slot[data-list] {
 	border: 1px dashed var(--border-strong);
 	border-radius: 6px;
 }
+
+/* the part being dragged, under the pointer (editor-canvas.tsx) */
+.ed-ghost {
+	position: fixed;
+	left: 0;
+	top: 0;
+	z-index: 50;
+	pointer-events: none;
+	opacity: 0.6;
+	filter: drop-shadow(0 4px 10px rgb(0 0 0 / 35%));
+}
+.ed-ghost > * {
+	position: absolute;
+}
+.ed-check {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	font-size: 13px;
+	cursor: pointer;
+}

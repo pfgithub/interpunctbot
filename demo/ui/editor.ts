@@ -17,6 +17,7 @@ import {
 } from "../flow/view.ts";
 import {
 	mountCanvas,
+	showDropSpots,
 	type CanvasState,
 	type PaletteItem,
 } from "./editor-canvas.tsx";
@@ -1560,6 +1561,10 @@ function typing(el: EventTarget | null): boolean {
 		el instanceof HTMLSelectElement
 	);
 }
+
+$<HTMLInputElement>("#ed-drop-spots").addEventListener("change", (ev) => {
+	showDropSpots((ev.target as HTMLInputElement).checked);
+});
 
 preview.addEventListener("click", () => {
 	clickPart("");
