@@ -8,10 +8,20 @@
 // flickers between two spots. The palette is on the canvas too, so parts drag in from it.
 
 import {
+	DistanceLine,
 	DraggableRenderer,
+	getElementPositionCheap,
+	Modifier,
+	modifier,
+	OverlayVis,
 	translate,
+	Vec2,
+	type DragFrame,
+	type DragInitContext,
 	type Draggable,
+	type DragSpecData,
 	type DragStatus,
+	type OpOverlayVisProps,
 } from "dragology";
 import type { JSX, PointerEvent } from "react";
 import { createRoot } from "react-dom/client";
@@ -776,6 +786,70 @@ document.addEventListener(
 	true,
 );
 
+// ---------------------------------------------------------------- drop lines
+
+/**
+ * Measures a drop spot as a line, not a point: the width of the part where it would land, at
+ * the height the pointer's grab point would be. Moving along a spot doesn't move away from it,
+ * so the spot nearest the pointer is the one whose line it's over (as `d.vary` along a track
+ * does in dragology's demos, with none of the solving).
+ */
+class AlongLine extends Modifier<CanvasState> {
+	readonly name = "alongLine";
+	/** the line's ends, once known (the spot doesn't move) */
+	line: [Vec2, Vec2] | null = null;
+	near: Vec2 | null = null;
+
+	constructor(
+		ctx: DragInitContext<CanvasState>,
+		inner: DragSpecData<CanvasState>,
+		readonly state: CanvasState,
+		readonly width: number,
+	) {
+		super(ctx, inner);
+	}
+
+	frame(frame: DragFrame) {
+		const r = this.inner.run(frame);
+		if (!this.line) {
+			const at =
+				r.grabPos ?? getElementPositionCheap(this.ctx, this.state);
+			if (!at) return r;
+			const left = at.x - this.ctx.anchorPos.x;
+			this.line = [Vec2(left, at.y), Vec2(left + this.width, at.y)];
+		}
+		const [a, b] = this.line;
+		const p = frame.pointer;
+		this.near = Vec2(Math.min(b.x, Math.max(a.x, p.x)), a.y);
+		return { ...r, gap: p.dist(this.near) };
+	}
+
+	overlayVis(props: OpOverlayVisProps) {
+		const p = this.lastFrame?.pointer;
+		return (
+			<g opacity={props.opacity}>
+				{this.line && (
+					<line
+						{...this.line[0].xy1()}
+						{...this.line[1].xy2()}
+						stroke="magenta"
+						strokeWidth={2}
+					/>
+				)}
+				{p && this.near && (
+					<DistanceLine
+						from={p}
+						to={this.near}
+						distance={p.dist(this.near)}
+					/>
+				)}
+				<OverlayVis op={this.inner.op} active={props.active} />
+			</g>
+		);
+	}
+}
+const alongLine = modifier(AlongLine);
+
 let hooks!: CanvasHooks;
 /** the key of the part being dragged (for `dropped`) */
 let dragging: string | null = null;
@@ -810,7 +884,16 @@ const draggable: Draggable<CanvasState> = ({ state, d, draggedId }) => {
 		const stay = d.fixed(state);
 		if (!spots.length) return stay;
 		const states = item ? spots : [state, ...spots];
-		return d.closest(states).whenFar(stay);
+		const line = (st: CanvasState) =>
+			d
+				.fixed(st)
+				.with(
+					alongLine(
+						st,
+						findBox(layout(st, hooks).boxes, key)?.w ?? 0,
+					),
+				);
+		return d.closest(states.map(line)).whenFar(stay);
 	};
 
 	const draw = (b: Box): JSX.Element => (
