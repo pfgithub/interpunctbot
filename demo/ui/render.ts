@@ -33,6 +33,8 @@ export type Entities = {
 	users: string[];
 	roles: string[];
 	channels: string[];
+	/** an entity select's default values (ids) by their names */
+	names?: Record<string, string>;
 };
 
 const BUTTON_STYLES: Record<number, string> = {
@@ -421,8 +423,9 @@ function field(
 	entities: Entities,
 ): string {
 	const key = escapeHtml(label ?? input.custom_id ?? "");
-	const name = `name="${key}" data-type="${input.type}"`;
 	const req = input.required !== false && input.type !== COMPONENT.CHECKBOX;
+	// a required field blocks Submit, as in Discord (its client checks, not the bot)
+	const name = `name="${key}" data-type="${input.type}"${req && input.type !== COMPONENT.CHECKBOX_GROUP && input.type !== COMPONENT.FILE_UPLOAD ? " required" : ""}`;
 	const head = label
 		? `<div class="field-label">${escapeHtml(label)}${req ? '<span class="req">*</span>' : ""}</div>${
 				description
@@ -440,8 +443,17 @@ function field(
 					`<option value="${escapeHtml(o.value)}"${o.default ? " selected" : ""}>${escapeHtml(o.label)}</option>`,
 			)
 			.join("");
+	const chosen = new Set(
+		(input.default_values ?? []).map((v) => entities.names?.[v.id]),
+	);
 	const named = (list: string[], prefix: string) =>
-		options(list.map((n) => ({ label: prefix + n, value: n })));
+		options(
+			list.map((n) => ({
+				label: prefix + n,
+				value: n,
+				default: chosen.has(n),
+			})),
+		);
 	let control: string;
 	switch (input.type) {
 		case COMPONENT.TEXT_INPUT:

@@ -847,7 +847,25 @@ export function modalAnswers(
 		// eslint-disable-next-line local/no-proto-key-lookup -- an own key (Object.hasOwn above)
 		return answers[key];
 	};
+	const missing: string[] = [];
 	const field = (input: Component, label: string | undefined) => {
+		const out = fieldValue(input, label);
+		// Discord's client doesn't submit a form with a required field empty
+		const v = out as { value?: unknown; values?: unknown[] };
+		const empty =
+			"values" in v
+				? v.values!.length === 0
+				: v.value === "" || v.value == null;
+		if (
+			empty &&
+			input.required !== false &&
+			input.type !== COMPONENT.CHECKBOX &&
+			input.type !== COMPONENT.TEXT_DISPLAY
+		)
+			missing.push(label ?? input.custom_id ?? "?");
+		return out;
+	};
+	const fieldValue = (input: Component, label: string | undefined) => {
 		const a = answer(input, label);
 		const base = { type: input.type, custom_id: input.custom_id };
 		switch (input.type) {
@@ -925,6 +943,10 @@ export function modalAnswers(
 			`the form has no field ${unknown.join(", ")} (it has ${fields.join(", ")})`,
 		);
 	}
+	if (missing.length)
+		throw new Error(
+			`${missing.map((m) => `"${m}"`).join(", ")} required: Discord won't submit the form without ${missing.length === 1 ? "it" : "them"}`,
+		);
 	return out;
 }
 

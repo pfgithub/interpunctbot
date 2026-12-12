@@ -25,6 +25,27 @@ import {
 } from "../../../demo/flow/view";
 import { FakeDiscord } from "../../harness/fake-discord";
 
+describe("modal answers", () => {
+	it("a required field left empty fails, as Discord won't submit it", () => {
+		const form = [
+			{
+				type: 18,
+				label: "Channel",
+				component: { type: 8, custom_id: "c" },
+			},
+			{
+				type: 18,
+				label: "Note",
+				component: { type: 4, custom_id: "n", required: false },
+			},
+		] as Component[];
+		expect(() => modalAnswers(form, {})).toThrow(
+			/"Channel" required: Discord won't submit the form without it/,
+		);
+		expect(() => modalAnswers(form, { Channel: ["1"] })).not.toThrow();
+	});
+});
+
 describe("flow format", () => {
 	it("a step has exactly one action", () => {
 		expect(stepKind({ send: "hi" })).toBe("send");

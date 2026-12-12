@@ -528,18 +528,18 @@ describe("modals", () => {
 			"Choose <strong>what</strong> the button gives.",
 		);
 		expect(html).toContain(
-			'<input name="Name" data-type="4" type="text" value="x"',
+			'<input name="Name" data-type="4" required type="text" value="x"',
 		);
 		expect(html).toContain('<textarea name="Text" data-type="4" rows="4"');
 		expect(html).toContain('<div class="field-description">optional</div>');
 		expect(html).toContain(
-			'<select name="Pick" data-type="3"><option value=""></option><option value="One">One</option></select>',
+			'<select name="Pick" data-type="3" required><option value=""></option><option value="One">One</option></select>',
 		);
 		expect(html).toContain(
-			'<select name="User" data-type="5"><option value=""></option><option value="owner">@owner</option><option value="member">@member</option></select>',
+			'<select name="User" data-type="5" required><option value=""></option><option value="owner">@owner</option><option value="member">@member</option></select>',
 		);
 		expect(html).toContain(
-			'<select name="Roles" data-type="6" multiple><option value="Admin">@Admin</option></select>',
+			'<select name="Roles" data-type="6" required multiple><option value="Admin">@Admin</option></select>',
 		);
 		expect(html).toContain(
 			'<option value="Admin">@Admin</option></select>',
@@ -549,7 +549,7 @@ describe("modals", () => {
 			'<input name="Image" data-type="19" type="text"',
 		);
 		expect(html).toContain(
-			'<input type="radio" name="Size" data-type="21" value="Big"><span>Big</span><small>large</small>',
+			'<input type="radio" name="Size" data-type="21" required value="Big"><span>Big</span><small>large</small>',
 		);
 		expect(html).toContain(
 			'<input type="checkbox" name="Tags" data-type="22" value="A" checked>',
@@ -582,7 +582,7 @@ describe("modals", () => {
 			ctx,
 		);
 		expect(html).toContain(
-			'<div class="field-label">Message<span class="req">*</span></div><textarea name="Message" data-type="4" rows="4" placeholder="">hi</textarea>',
+			'<div class="field-label">Message<span class="req">*</span></div><textarea name="Message" data-type="4" required rows="4" placeholder="">hi</textarea>',
 		);
 	});
 });

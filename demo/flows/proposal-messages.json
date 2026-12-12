@@ -98,7 +98,7 @@
 			],
 			"after": [
 				{
-					"click": 2,
+					"click": 3,
 					"on": {
 						"contains": "Welcome and goodbye messages"
 					},

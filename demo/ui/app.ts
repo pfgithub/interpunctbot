@@ -447,6 +447,12 @@ function entities(s: SideState) {
 		users: s.members.map((m) => m.name),
 		roles: s.roles.filter((r) => r.name !== "@everyone").map((r) => r.name),
 		channels: s.channels.filter((c) => c.type !== 4).map((c) => c.name),
+		names: Object.fromEntries(
+			[...s.members, ...s.roles, ...s.channels].map((x) => [
+				x.id,
+				x.name,
+			]),
+		),
 	};
 }
 

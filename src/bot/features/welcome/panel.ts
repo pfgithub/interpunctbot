@@ -47,10 +47,10 @@ type Side = {
 };
 type State = { welcome: Side; goodbye: Side };
 
-type Msg = { t: "edit" | "save" | "preview"; w: Which };
+type Msg = { t: "edit" | "save" | "preview"; w: Which } | { t: "settings" };
 
 const WHICH: Which[] = ["welcome", "goodbye"];
-const TAG = { edit: "e", save: "s", preview: "p" } as const;
+const TAG = { edit: "e", save: "s", preview: "p", settings: "a" } as const;
 
 const WORDS = {
 	welcome: {
@@ -147,8 +147,10 @@ const warn = (text: string) => ({
 export const messagesPanel = element<State, Msg>({
 	kind: "MEMBERMSGS",
 	requires: { guild: true, runner: ["manage_bot"] },
-	encode: (msg) => [TAG[msg.t], msg.w],
+	encode: (msg) =>
+		msg.t === "settings" ? [TAG.settings] : [TAG[msg.t], msg.w],
 	decode([tag, w]) {
+		if (tag === TAG.settings) return { t: "settings" };
 		const which = WHICH.find((x) => x === w);
 		const t = (["edit", "save", "preview"] as const).find(
 			(k) => TAG[k] === tag,
@@ -158,6 +160,13 @@ export const messagesPanel = element<State, Msg>({
 	render: (state, ctx) =>
 		layout<Msg>([
 			container<Msg>({}, [
+				// the panel is one page of a settings panel that isn't built yet
+				row<Msg>(
+					button({
+						label: "‹ All settings",
+						on: { t: "settings" },
+					}),
+				),
 				textBlock(
 					raw(
 						"**Welcome and goodbye messages**\n-# Posted when someone joins or leaves the server.",
@@ -178,6 +187,10 @@ export const messagesPanel = element<State, Msg>({
 			]),
 		]),
 	async update(state, msg, ctx) {
+		if (msg.t === "settings")
+			return warn(
+				"UX proposal: the settings panel this goes back to isn't built yet.",
+			);
 		const guildId = ctx.guild!.id;
 		const s = state[msg.w];
 		const words = WORDS[msg.w];
@@ -196,10 +209,8 @@ export const messagesPanel = element<State, Msg>({
 					message = stripped;
 				}
 				message = message.trim();
-				if (message && !channel)
-					return warn(
-						"Choose a channel to post it in: nothing was saved.",
-					);
+				// Discord doesn't submit the form without one (required)
+				if (message && !channel) return {};
 				const problem = channel ? cantPost(ctx, channel) : undefined;
 				if (message && problem)
 					return warn(
@@ -257,7 +268,6 @@ function form(w: Which, s: Side) {
 					type: "channelSelect",
 					channelTypes: [ChannelType.GuildText],
 					defaults: s.channel ? [s.channel] : [],
-					required: false,
 				}),
 			}),
 			labelled({
@@ -274,6 +284,11 @@ function form(w: Which, s: Side) {
 			modalText(
 				raw(
 					`-# \`{Mention}\` mentions ${words.member}${w === "welcome" ? " (it pings only them)" : ""} and \`{Name}\` is their name. Markdown and several lines work.`,
+				),
+			),
+			modalText(
+				raw(
+					"-# To put a mention or a custom emoji in it: send it in any channel, then right-click the message (long-press on mobile), **Copy Text**, and paste it here.",
 				),
 			),
 		],
