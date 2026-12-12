@@ -53,6 +53,8 @@ export type World = {
 	roles?: WorldRole[];
 	channels?: WorldChannel[];
 	users?: WorldUser[];
+	/** the bot's role above the world's roles (it's created first, so it's below them otherwise) */
+	botRoleOnTop?: boolean;
 	/** custom emoji names */
 	emojis?: string[];
 	messages?: WorldMessage[];

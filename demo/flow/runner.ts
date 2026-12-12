@@ -196,6 +196,11 @@ export class FlowSession {
 			if (r.mentionable) g.setRoleMentionable(role, true);
 			this.roles.set(r.name, role);
 		}
+		if (w.botRoleOnTop) {
+			const bot = g.roles.find((r) => r.name === "inter·punct");
+			if (bot)
+				bot.position = Math.max(...g.roles.map((r) => r.position)) + 1;
+		}
 		for (const u of users) {
 			const user = u === ownerSpec ? owner : d.makeUser(u.name);
 			this.users.set(u.name, user);

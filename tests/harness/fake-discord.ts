@@ -389,7 +389,7 @@ export class FakeGuild {
 			vanity_url_code: null,
 			preferred_locale: "en-US",
 			features: [],
-			emojis: [],
+			emojis: ((this as any).emojis ?? []).map(emojiToApi),
 			stickers: [],
 			roles: this.roles.map(roleToApi),
 			joined_at: new Date().toISOString(),
@@ -1318,9 +1318,8 @@ export class FakeDiscord extends EventEmitter {
 		return interaction;
 	}
 
-	// quickrank/settings: custom guild emojis. Stored on the guild as `emojis`;
-	// after delivery, changes are sent as GUILD_EMOJIS_UPDATE (GUILD_CREATE
-	// itself always carries an empty emoji list in this fake).
+	// quickrank/settings: custom guild emojis. Stored on the guild as `emojis`, which
+	// GUILD_CREATE carries; after delivery, changes are sent as GUILD_EMOJIS_UPDATE.
 	addEmoji(
 		guild: FakeGuild,
 		name: string,
