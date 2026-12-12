@@ -179,11 +179,11 @@
 			"before": [],
 			"after": [
 				{
-					"click": 4,
+					"click": 3,
 					"on": {
 						"contains": "All settings"
 					},
-					"note": "#clips' Edit: the same page, filled in, with Delete this rule."
+					"note": "#clips' Edit: the same page, filled in, with Turn this rule off and Delete this rule."
 				},
 				{
 					"select": ["Custom…"],

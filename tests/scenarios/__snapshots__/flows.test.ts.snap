@@ -7,9 +7,10 @@ inter·punct (only admin, edited, admin used /autodelete):
   -# 1 of 3 rules delete in #general
   #general · after 30 seconds
   -# Every message from @levelbot
-  [‹ All settings] [➕ Add a rule]
+  [‹ All settings]
   ⟨select: Show the rules for one channel⟩
   [Edit]
+  [➕ Add a rule]
 
 #bot-commands
 (empty)

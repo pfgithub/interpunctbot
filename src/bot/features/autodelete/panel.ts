@@ -44,7 +44,13 @@ import {
 	type Ctx,
 	type Select,
 } from "../../framework";
-import { addRules, listRules, removeRule, replaceRule } from "./storage";
+import {
+	addRules,
+	listRules,
+	removeRule,
+	replaceRule,
+	setRuleDisabled,
+} from "./storage";
 
 /** A rule being added or changed: the page's parts. */
 type Draft = {
@@ -56,6 +62,8 @@ type Draft = {
 	messages: MatchMessages;
 	after: number;
 	keep: string[];
+	/** the rule is turned off (it's kept, and deletes nothing) */
+	disabled?: boolean;
 };
 
 type State = {
@@ -81,6 +89,8 @@ type Msg =
 	| { t: "cancel" }
 	| { t: "save" }
 	| { t: "delete"; id: number }
+	/** turns the rule being changed off or on again, saved at once */
+	| { t: "toggle"; id: number }
 	/** a part's menu; `values`: what was chosen */
 	| { t: "set"; part: Part; values: string[] }
 	| { t: "prefixes" }
@@ -89,6 +99,7 @@ type Msg =
 const PAGE = 5;
 const WARNING = 0xc46800;
 const ON = 0x23a55a;
+const OFF = 0x80848e;
 
 const S = 1000;
 const TIMES = [
@@ -134,6 +145,7 @@ function draftOf(r: AutodeleteRule): Draft | undefined {
 		id: r.id,
 		after: r.duration,
 		keep: r.apply_roles?.exclude ?? [],
+		...(r.disabled ? { disabled: true } : {}),
 	};
 	const only = r.only_channels ?? [];
 	switch (r.type) {
@@ -179,6 +191,7 @@ function ruleOf(d: Draft): AutodeleteRuleNoID {
 		...(d.keep.length
 			? { apply_roles: { exclude: d.keep, include_only: [] } }
 			: {}),
+		...(d.disabled ? { disabled: true } : {}),
 		...(d.id === undefined ? {} : { id: d.id }),
 	};
 }
@@ -285,14 +298,19 @@ function card(ctx: Ctx, r: AutodeleteRule) {
 		head = `${where ? list(where, "#") : "Every channel"} · after ${durationFormat(r.duration)}`;
 		sub = "Only some roles' messages";
 	}
-	const warning = problem(ctx, channelsOf(r), r.paused_channels);
-	return container<Msg>({ accent: warning ? WARNING : ON }, [
-		section<Msg>(
-			[raw(`${head}\n-# ${sub}`)],
-			button({ label: "Edit", on: { t: "edit", id: r.id } }),
-		),
-		...(warning ? [textBlock(raw(warning))] : []),
-	]);
+	const warning = r.disabled
+		? undefined
+		: problem(ctx, channelsOf(r), r.paused_channels);
+	return container<Msg>(
+		{ accent: r.disabled ? OFF : warning ? WARNING : ON },
+		[
+			section<Msg>(
+				[raw(`${r.disabled ? "⏸️ **Off** · " : ""}${head}\n-# ${sub}`)],
+				button({ label: "Edit", on: { t: "edit", id: r.id } }),
+			),
+			...(warning ? [textBlock(raw(warning))] : []),
+		],
+	);
 }
 
 // ---------------------------------------------------------------- the list
@@ -314,15 +332,7 @@ function renderList(state: State, ctx: Ctx) {
 			? "No rules yet."
 			: `${n} ${n === 1 ? "rule" : "rules"}`;
 	return layout<Msg>([
-		row<Msg>(
-			button({ label: "‹ All settings", on: { t: "settings" } }),
-			button({
-				label: "Add a rule",
-				emoji: "➕",
-				style: "primary",
-				on: { t: "new" },
-			}),
-		),
+		row<Msg>(button({ label: "‹ All settings", on: { t: "settings" } })),
 		textBlock(raw(`## 🧹 Autodelete\n-# ${summary}`)),
 		...(n >= 3 || state.filter
 			? [
@@ -366,17 +376,23 @@ function renderList(state: State, ctx: Ctx) {
 					),
 				]
 			: []),
+		// below the rules: a new rule is added to the end of them
+		row<Msg>(
+			button({
+				label: "Add a rule",
+				emoji: "➕",
+				style: "primary",
+				on: { t: "new" },
+			}),
+		),
 	]);
 }
 
 // ---------------------------------------------------------------- the rule page
 
-/** One part of a rule: a heading, a hint, and its menu. */
+/** One part of a rule: a heading, a hint, and its menu (all parts share one container). */
 function part(title: string, hint: string, menu: Select<Msg>) {
-	return container<Msg>({}, [
-		textBlock(raw(`**${title}**\n-# ${hint}`)),
-		row<Msg>(menu),
-	]);
+	return [textBlock(raw(`**${title}**\n-# ${hint}`)), row<Msg>(menu)];
 }
 
 function renderDraft(d: Draft, ctx: Ctx) {
@@ -388,49 +404,56 @@ function renderDraft(d: Draft, ctx: Ctx) {
 		: problem(ctx, d.channels.length ? d.channels : undefined);
 	const prefixes =
 		d.messages.type === "prefix" ? d.messages.prefixes : undefined;
+	const id = d.id;
 	return layout<Msg>([
 		row<Msg>(
 			button({ label: "‹ Cancel", on: { t: "cancel" } }),
-			...(d.id === undefined
+			...(id === undefined
 				? []
 				: [
+						// saved at once, unlike the rest of the page: turning a rule off is quick
+						button<Msg>({
+							label: d.disabled
+								? "Turn this rule on"
+								: "Turn this rule off",
+							emoji: d.disabled ? "▶️" : "⏸️",
+							on: { t: "toggle", id },
+						}),
 						button<Msg>({
 							label: "Delete this rule",
 							style: "danger",
-							on: { t: "delete", id: d.id },
+							on: { t: "delete", id },
 						}),
 					]),
 		),
-		textBlock(
-			raw(d.id === undefined ? "## New rule" : "## Change the rule"),
-		),
-		part(
-			"Delete messages in",
-			"Channels or categories. None chosen: every channel.",
-			channelSelect<Msg>({
-				placeholder: "Every channel",
-				min: 0,
-				max: 25,
-				defaults: d.channels,
-				channelTypes: WHERE_TYPES,
-				on: { t: "set", part: "where", values: [] },
-			}),
-		),
-		part(
-			"From",
-			"Users, bots or roles. None chosen: anyone.",
-			mentionableSelect<Msg>({
-				placeholder: "Anyone",
-				min: 0,
-				max: 25,
-				defaults: [
-					...d.users.map((user) => ({ user })),
-					...d.roles.map((role) => ({ role })),
-				],
-				on: { t: "set", part: "from", values: [] },
-			}),
-		),
+		textBlock(raw(id === undefined ? "## New rule" : "## Change the rule")),
 		container<Msg>({}, [
+			...part(
+				"Delete messages in",
+				"Channels or categories. None chosen: every channel.",
+				channelSelect<Msg>({
+					placeholder: "Every channel",
+					min: 0,
+					max: 25,
+					defaults: d.channels,
+					channelTypes: WHERE_TYPES,
+					on: { t: "set", part: "where", values: [] },
+				}),
+			),
+			...part(
+				"From",
+				"Users, bots or roles. None chosen: anyone.",
+				mentionableSelect<Msg>({
+					placeholder: "Anyone",
+					min: 0,
+					max: 25,
+					defaults: [
+						...d.users.map((user) => ({ user })),
+						...d.roles.map((role) => ({ role })),
+					],
+					on: { t: "set", part: "from", values: [] },
+				}),
+			),
 			textBlock(raw("**Which messages**")),
 			row<Msg>(
 				select<Msg>({
@@ -472,45 +495,49 @@ function renderDraft(d: Draft, ctx: Ctx) {
 						),
 					]
 				: []),
+			...part(
+				"Delete after",
+				"How long a message stays.",
+				select<Msg>({
+					placeholder: "Delete after",
+					options: [
+						...times.map((t) => ({
+							label: durationFormat(t),
+							value: String(t),
+							default: t === d.after,
+						})),
+						{
+							label: "Custom…",
+							description: "Type a time, like 90s or 2h 30m",
+							value: CUSTOM,
+						},
+					],
+					on: { t: "set", part: "after", values: [] },
+				}),
+			),
+			...part(
+				"Keep the messages of",
+				"Members with these roles, like your moderators. None chosen: no one's are kept.",
+				roleSelect<Msg>({
+					placeholder: "No one",
+					min: 0,
+					max: 25,
+					defaults: d.keep,
+					on: { t: "set", part: "keep", values: [] },
+				}),
+			),
 		]),
-		part(
-			"Delete after",
-			"How long a message stays.",
-			select<Msg>({
-				placeholder: "Delete after",
-				options: [
-					...times.map((t) => ({
-						label: durationFormat(t),
-						value: String(t),
-						default: t === d.after,
-					})),
-					{
-						label: "Custom…",
-						description: "Type a time, like 90s or 2h 30m",
-						value: CUSTOM,
-					},
-				],
-				on: { t: "set", part: "after", values: [] },
-			}),
-		),
-		part(
-			"Keep the messages of",
-			"Members with these roles, like your moderators. None chosen: no one's are kept.",
-			roleSelect<Msg>({
-				placeholder: "No one",
-				min: 0,
-				max: 25,
-				defaults: d.keep,
-				on: { t: "set", part: "keep", values: [] },
-			}),
-		),
-		container<Msg>({ accent: warning ? WARNING : ON }, [
-			textBlock(raw(sentence(d))),
+		container<Msg>({ accent: d.disabled ? OFF : warning ? WARNING : ON }, [
+			textBlock(
+				raw(
+					`${d.disabled ? "⏸️ **This rule is off.** When it's on, it " : ""}${d.disabled ? sentence(d).replace(/^Deletes/, "deletes") : sentence(d)}`,
+				),
+			),
 			...(warning ? [textBlock(raw(warning))] : []),
 		]),
 		row<Msg>(
 			button({
-				label: d.id === undefined ? "Add the rule" : "Save changes",
+				label: id === undefined ? "Add the rule" : "Save changes",
 				style: "success",
 				disabled: everything(d),
 				on: { t: "save" },
@@ -600,6 +627,7 @@ const TAG = {
 	cancel: "c",
 	save: "s",
 	delete: "d",
+	toggle: "o",
 	set: "v",
 	prefixes: "x",
 	custom: "t",
@@ -625,6 +653,7 @@ export const autodeletePanel = element<State, Msg>({
 				return [TAG.page, String(msg.to)];
 			case "edit":
 			case "delete":
+			case "toggle":
 				return [TAG[msg.t], String(msg.id)];
 			case "set":
 				return [TAG.set, msg.part];
@@ -643,12 +672,20 @@ export const autodeletePanel = element<State, Msg>({
 			}
 			case TAG.page:
 			case TAG.edit:
-			case TAG.delete: {
+			case TAG.delete:
+			case TAG.toggle: {
 				const n = Number(a);
 				if (!Number.isInteger(n) || n < 0) return undefined;
-				return tag === TAG.page
-					? { t: "page", to: n }
-					: { t: tag === TAG.edit ? "edit" : "delete", id: n };
+				if (tag === TAG.page) return { t: "page", to: n };
+				return {
+					t:
+						tag === TAG.edit
+							? "edit"
+							: tag === TAG.delete
+								? "delete"
+								: "toggle",
+					id: n,
+				};
 			}
 			default: {
 				const t = PLAIN.find((k) => TAG[k] === tag);
@@ -702,6 +739,22 @@ export const autodeletePanel = element<State, Msg>({
 			case "delete":
 				await removeRule(guildId, msg.id);
 				return { state: await back() };
+			case "toggle": {
+				if (!d || d.id !== msg.id) return {};
+				const off = !d.disabled;
+				if (!(await setRuleDisabled(guildId, msg.id, off)))
+					return {
+						state: await back(),
+						response: warn("That rule was deleted already."),
+					};
+				// the page keeps its unsaved changes; only on or off was saved
+				return {
+					state: {
+						...(await fresh()),
+						draft: { ...d, disabled: off || undefined },
+					},
+				};
+			}
 			case "set": {
 				if (!d) return {};
 				const v = msg.values;
