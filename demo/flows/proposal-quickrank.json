@@ -1,0 +1,310 @@
+{
+	"name": "Story: rank a speedrun",
+	"description": "An admin sets up three timed ranks for a speedrunning server: SUB-10 also gives SUB-15 and SUB-20, and SUB-15 gives SUB-20. Members of Verifiers check runs. A runner posts a 9:41 run in #submissions; a verifier ranks it, picks the wrong rank once and takes it back.",
+	"world": {
+		"guild": "Speedrun server",
+		"botRoleOnTop": true,
+		"roles": [
+			{
+				"name": "SUB-20"
+			},
+			{
+				"name": "SUB-15"
+			},
+			{
+				"name": "SUB-10"
+			},
+			{
+				"name": "Verifiers"
+			},
+			{
+				"name": "Admin",
+				"permissions": ["Administrator"]
+			}
+		],
+		"channels": [
+			{
+				"name": "general"
+			},
+			{
+				"name": "submissions"
+			}
+		],
+		"users": [
+			{
+				"name": "owner",
+				"owner": true
+			},
+			{
+				"name": "admin",
+				"roles": ["Admin"]
+			},
+			{
+				"name": "verifier",
+				"roles": ["Verifiers"]
+			},
+			{
+				"name": "runner"
+			}
+		],
+		"emojis": ["sub10", "sub15", "sub20"]
+	},
+	"steps": [
+		{
+			"note": "Three ranks: SUB-20, SUB-15 (gives SUB-20) and SUB-10 (gives both), each for a time, SUB-10 with an emoji and a name.",
+			"before": [
+				{
+					"as": "admin",
+					"in": "general",
+					"slash": "quickrank add time",
+					"options": {
+						"compare": "<",
+						"time": "20m",
+						"role": "SUB-20"
+					},
+					"note": "One command per part of each rank: a time…"
+				},
+				{
+					"slash": "quickrank add time",
+					"options": {
+						"compare": "<",
+						"time": "15m",
+						"role": "SUB-15"
+					}
+				},
+				{
+					"slash": "quickrank add time",
+					"options": {
+						"compare": "<",
+						"time": "10m",
+						"role": "SUB-10"
+					}
+				},
+				{
+					"slash": "quickrank add provides",
+					"options": {
+						"role1": "SUB-15",
+						"role2": "SUB-20"
+					},
+					"note": "…what each rank gives with it, one role at a time…"
+				},
+				{
+					"slash": "quickrank add provides",
+					"options": {
+						"role1": "SUB-10",
+						"role2": "SUB-15"
+					}
+				},
+				{
+					"slash": "quickrank add reaction",
+					"options": {
+						"reaction": ":sub10:",
+						"role": "SUB-10"
+					},
+					"note": "…an emoji, typed into a text option…"
+				},
+				{
+					"slash": "quickrank add named",
+					"options": {
+						"name": "sub-10",
+						"role": "SUB-10"
+					},
+					"note": "…and a name."
+				},
+				{
+					"slash": "quickrank list",
+					"note": "The list, to check it."
+				}
+			],
+			"after": [
+				{
+					"as": "admin",
+					"in": "general",
+					"slash": "quickrank",
+					"note": "A panel of the server's ranks: none yet, and who can give them."
+				},
+				{
+					"click": "Add a rank",
+					"note": "A page for SUB-20."
+				},
+				{
+					"select": ["SUB-20"],
+					"placeholder": "Choose a role"
+				},
+				{
+					"select": ["Under 20 minutes"],
+					"placeholder": "No time"
+				},
+				{
+					"click": "Add the rank",
+					"note": "Back to the panel, with the new rank's card."
+				},
+				{
+					"click": "Add a rank",
+					"note": "A page for SUB-15."
+				},
+				{
+					"select": ["SUB-15"],
+					"placeholder": "Choose a role"
+				},
+				{
+					"select": ["SUB-20"],
+					"placeholder": "Nothing else",
+					"note": "The ranks that come with it."
+				},
+				{
+					"select": ["Under 15 minutes"],
+					"placeholder": "No time"
+				},
+				{
+					"click": "Add the rank",
+					"note": "Back to the panel, with the new rank's card."
+				},
+				{
+					"click": "Add a rank",
+					"note": "The last rank: a role, what comes with it, an emoji, a time and a name. The sentence under them says every way to give it."
+				},
+				{
+					"select": ["SUB-10"],
+					"placeholder": "Choose a role"
+				},
+				{
+					"select": ["SUB-15"],
+					"placeholder": "Nothing else",
+					"note": "The ranks that come with it."
+				},
+				{
+					"select": [":sub10:"],
+					"placeholder": "No emoji",
+					"note": "A menu of the server's own emojis: no copying an emoji's id."
+				},
+				{
+					"select": ["Under 10 minutes"],
+					"placeholder": "No time"
+				},
+				{
+					"click": "Change",
+					"note": "The names typed after /rank, in a form, one per line."
+				},
+				{
+					"submit": {
+						"Names": "sub-10"
+					}
+				},
+				{
+					"click": "Add the rank",
+					"note": "Back to the panel, with the new rank's card."
+				},
+				{
+					"expect": {
+						"last": {
+							"contains": [
+								"SUB-10",
+								"Also gives @SUB-15",
+								"SUB-15",
+								"Also gives @SUB-20",
+								"SUB-20"
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "Members of Verifiers can give every rank, without Manage Roles.",
+			"before": [
+				{
+					"slash": "quickrank set role",
+					"options": {
+						"role": "Verifiers"
+					}
+				}
+			],
+			"after": [
+				{
+					"select": ["Verifiers"],
+					"placeholder": "Only members with Manage Roles",
+					"note": "Right on the panel."
+				}
+			]
+		},
+		{
+			"as": "runner",
+			"in": "submissions",
+			"send": "Any% in 9:41 https://youtu.be/dQw4w9WgXcQ",
+			"note": "A run to check."
+		},
+		{
+			"note": "The verifier watches the run and ranks it: by mistake, SUB-15 first.",
+			"before": [
+				{
+					"as": "verifier",
+					"in": "submissions",
+					"slash": "rank",
+					"options": {
+						"who": "runner",
+						"ranks": "sub-15"
+					},
+					"note": "/rank needs the member and a rank's name: sub-15 isn't one, and the verifier has to know the names."
+				},
+				{
+					"giveUp": "There's no way to take a rank back: remove the roles in the member's profile."
+				}
+			],
+			"after": [
+				{
+					"as": "verifier",
+					"in": "submissions",
+					"menu": "interpunct",
+					"on": {
+						"contains": "Any% in 9:41"
+					},
+					"note": "Right-click the run → Apps → interpunct."
+				},
+				{
+					"click": "Give a rank",
+					"note": "A form: the run's first line, the ranks with their emojis and what each also gives, and a box for a time."
+				},
+				{
+					"submit": {
+						"Ranks": ["SUB-15"]
+					},
+					"note": "The wrong rank. The announcement is a reply to the run; the verifier gets an Undo."
+				},
+				{
+					"click": "Undo",
+					"note": "The roles are taken back, and the announcement says so."
+				},
+				{
+					"expect": {
+						"last": {
+							"contains": "Took"
+						}
+					}
+				},
+				{
+					"menu": "interpunct",
+					"on": {
+						"contains": "Any% in 9:41"
+					}
+				},
+				{
+					"click": "Give a rank"
+				},
+				{
+					"submit": {
+						"Or their time": "9:41"
+					},
+					"note": "Typing the time picks the rank it's under: SUB-10, and with it SUB-15 and SUB-20."
+				},
+				{
+					"expect": {
+						"last": {
+							"contains": ["SUB-10", "SUB-15", "SUB-20"]
+						}
+					}
+				}
+			]
+		}
+	]
+}

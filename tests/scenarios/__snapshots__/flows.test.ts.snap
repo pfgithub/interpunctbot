@@ -55,3 +55,44 @@ inter·punct:
 #rules
 (empty)"
 `;
+
+exports[`demo flows > proposal-quickrank.json (after) 1`] = `
+"#general
+inter·punct (only admin, edited, admin used /quickrank):
+  ## 🏅 Quickrank
+  -# 3 ranks
+  @SUB-10 · :sub10: · \`sub-10\` · under 10 minutes
+  -# Also gives @SUB-15
+  @SUB-15 · under 15 minutes
+  -# Also gives @SUB-20
+  @SUB-20 · under 20 minutes
+  **Who can give ranks**
+  -# Members with Manage Roles, the ranks below their highest role. Members with this role, every rank:
+  -# To give a rank: right-click (or long-press) the member's message → **Apps** → **interpunct** → **Give a rank**. Or \`/rank\`.
+  [‹ All settings]
+  [Edit]
+  [Edit]
+  [Edit]
+  ⟨select: Only members with Manage Roles⟩
+  [➕ Add a rank]
+
+#submissions
+runner:
+  Any% in 9:41 https://youtu.be/dQw4w9WgXcQ
+inter·punct (only verifier, verifier used /interpunct):
+  What do you want to do with https://discord.com/channels/<guild:Speedrun server>/<channel:submissions>/<id>?
+  [View source] [Give a rank]
+inter·punct (edited):
+  ~~@runner got @SUB-15 and @SUB-20 for this.~~ Taken back by @verifier.
+inter·punct (only verifier, edited, verifier used a component):
+  Took @SUB-15 and @SUB-20 back from @runner.
+inter·punct (only verifier, verifier used /interpunct):
+  What do you want to do with https://discord.com/channels/<guild:Speedrun server>/<channel:submissions>/<id>?
+  [View source] [Give a rank]
+inter·punct:
+  @runner got @SUB-10, @SUB-15 and @SUB-20 for this, from @verifier.
+inter·punct (only verifier, verifier used a component):
+  Gave @runner @SUB-10, @SUB-15 and @SUB-20.
+  -# I posted it under their message.
+  [↩️ Undo]"
+`;
