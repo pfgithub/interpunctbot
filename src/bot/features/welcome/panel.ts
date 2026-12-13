@@ -13,6 +13,7 @@
 // It replaces the old commands (`messages set welcome` and the rest: commands.ts says so
 // when one is typed). Not done in the proposal: tests.
 
+import { openSettings } from "../settings/home";
 import { stripMentions } from "../../../lib/text";
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
 import {
@@ -229,7 +230,6 @@ export const messagesPanel = element<State, Msg>({
 	},
 	render: (state, ctx) =>
 		layout<Msg>([
-			// the panel is one page of a settings panel that isn't built yet
 			row<Msg>(
 				button({ label: "‹ All settings", on: { t: "settings" } }),
 			),
@@ -245,10 +245,7 @@ export const messagesPanel = element<State, Msg>({
 			),
 		]),
 	async update(state, msg, ctx) {
-		if (msg.t === "settings")
-			return warn(
-				"UX proposal: the settings panel this goes back to isn't built yet.",
-			);
+		if (msg.t === "settings") return { response: await openSettings(ctx) };
 		const guildId = ctx.guild!.id;
 		const s = state[msg.w];
 		switch (msg.t) {
@@ -557,3 +554,22 @@ export const memberMessageEditRoute = route({
 		});
 	},
 });
+
+async function sides(guildId: string): Promise<State> {
+	return {
+		welcome: await loadSide(guildId, "welcome"),
+		goodbye: await loadSide(guildId, "goodbye"),
+	};
+}
+
+/** /settings: the welcome and goodbye page, in place of the pressed message. */
+export async function welcomePage(ctx: Ctx): Promise<Response> {
+	return messagesPanel.swapIn(ctx, await sides(ctx.guild!.id));
+}
+
+export async function welcomeSummary(ctx: Ctx): Promise<string> {
+	const s = await sides(ctx.guild!.id);
+	const one = (w: Which) =>
+		`${WORDS[w].Name}: ${s[w].channel && s[w].message ? `<#${s[w].channel}>` : "off"}`;
+	return `${one("welcome")} · ${one("goodbye")}`;
+}

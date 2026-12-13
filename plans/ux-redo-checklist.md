@@ -40,6 +40,8 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 | Welcome and goodbye messages (the story)      | 8 steps, 4 typed commands                                                                                               | 12 steps in the panel (setup, rare)                                                        |
 | Make the welcome message fancy                | (no way)                                                                                                                | Edit in the panel, the editor link, design, Copy design code, paste, Submit (setup, rare)  |
 | Fix a typo in the welcome message             | the whole `msgs user_join set` command again, message and all                                                           | Apps → interpunct → Edit on the message, fix, Submit (4; the posted one is fixed too)      |
+| Change the prefix                             | `ip!set prefix !` (typing)                                                                                              | `/settings`, General's Open, Change, type, Submit (setup, rare)                            |
+| See what the bot is set up to do              | (no way: a list command per part, where there is one)                                                                   | `/settings` (1)                                                                            |
 | A member picks a role                         | press its button (1)                                                                                                    | the same (1)                                                                               |
 | Role buttons for 3 games, with a line of text | 3 × `/button role`, name, role, Send, then Apps → interpunct → Edit for the text (about 17 taps and typing, 3 messages) | `/panel`, the role menu with 3 roles, Write the text, Post (about 10 taps, 1 message)      |
 | One more role button later                    | `/button role`, name, role, Send (4 and typing, a message of its own)                                                   | Apps → interpunct → Edit buttons, the role, Save (8, in the same message; setup, rare)     |
@@ -125,7 +127,10 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 
 ### Settings and help (settings, help)
 
-- [ ] `set prefix`, `set showerrors`, `set showunknowncommand`, `set managebotrole`, `fun` (turning fun commands on or off)
+- [x] `/settings`, `ip!settings`: one private panel with every part (welcome and goodbye, tickets, ranks, autodelete, saved replies, role buttons, General), each with where it stands and Open. Open turns the same message into that part's panel; its ‹ All settings turns it back
+- [x] General: the prefix, the bot manager role (now removable), who sees errors and unknown commands, fun on or off, replacing `set prefix`, `set showerrors`, `set showunknowncommand`, `set managebotrole`, `fun`; the old commands (and `settings prefix` and the like) say where they went
+- [x] Each part's own command stays as a shortcut to its page (`/ticket`, `/quickrank`, `/autodelete`, `/command`, `/msgs setup`, `/panel`), not `/settings quickrank`: the name people remember opens it in one step, and Discord can't run `/settings` alone if it has subcommands
+- [ ] _`/msgs setup` could become `/welcome`, to match the others_
 - [ ] `help`: the help pages in Discord, `about`, `invite`
 - [ ] What a server sees when the bot joins (onboarding), and the docs examples the help pages show
 

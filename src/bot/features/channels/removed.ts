@@ -84,6 +84,10 @@ export function moved(oldName: string, now: string): Command {
 	});
 }
 
+/** where the old /set settings are now */
+export const GENERAL =
+	"Open `/settings` (or mention inter·punct and type settings), then **General**.";
+
 export const removedCommands: Command[] = [
 	renamed("spaceChannels", "channels spacing", "2.0"),
 	removed(
@@ -109,7 +113,7 @@ export const removedCommands: Command[] = [
 		"Discord now has a builtin way for you to get the ID of roles by right clicking a role in the Roles section of settings. Also, most interpunct commands will now accept a role name instead of ID.",
 		"3.0",
 	),
-	renamed("settings prefix", "set prefix [new prefix]"),
+	moved("settings prefix", GENERAL),
 	renamed("settings lists", "lists [add/edit/remove]"),
 	renamed("settings discmoji", "emoji"),
 	renamed("settings rankmoji", "emoji"),
@@ -122,14 +126,8 @@ export const removedCommands: Command[] = [
 	renamed("settings nameScreening", "autoban"),
 	renamed("settings logging", "log <enable/disable>"),
 	renamed("settings events", "messages"),
-	renamed(
-		"settings unknownCommandMessages",
-		"set show unknown command [always/admins/never]",
-	),
-	renamed(
-		"settings commandFailureMessages",
-		"set show errors [always/admins/never]",
-	),
+	moved("settings unknownCommandMessages", GENERAL),
+	moved("settings commandFailureMessages", GENERAL),
 	renamed("settings autospaceChannels", "space channels automatically"),
-	renamed("settings", "help"),
+	// `settings` itself is the settings panel now (settings/home.ts)
 ];

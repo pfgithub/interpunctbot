@@ -14,6 +14,7 @@
 // transcripts channel in it. "Fix it" sets a category's permissions the way tickets need
 // them, and choosing staff lets them see the category.
 
+import { openSettings } from "../settings/home";
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
 import { durationFormat } from "../../../lib/durationFormat";
 import {
@@ -37,6 +38,7 @@ import {
 	textInput,
 	type Command,
 	type Ctx,
+	type Response,
 } from "../../framework";
 import { vetText } from "./commands";
 import { DEFAULT_DELETE_TIME } from "./close";
@@ -645,11 +647,7 @@ export const ticketPanel = element<State, Msg>({
 		});
 		switch (msg.t) {
 			case "settings":
-				return {
-					response: warn(
-						"UX proposal: the settings panel this goes back to isn't built yet.",
-					),
-				};
+				return { response: await openSettings(ctx) };
 			case "make": {
 				const id = await make(ctx, state.main, msg.what);
 				if (!id) return { response: warn(CANT_MAKE) };
@@ -862,3 +860,15 @@ export const panelCommand: Command = command({
 		);
 	},
 });
+
+/** /settings: the tickets page, in place of the pressed message. */
+export async function ticketsPage(ctx: Ctx): Promise<Response> {
+	return ticketPanel.swapIn(ctx, {
+		main: (await ticketConfig(ctx.guild!.id)).main,
+	});
+}
+
+export async function ticketsSummary(ctx: Ctx): Promise<string> {
+	const { main } = await ticketConfig(ctx.guild!.id);
+	return main.category ? `On, in <#${main.category}>` : "Off";
+}

@@ -4,6 +4,7 @@
 // be edited (remove it, then add it again) and the slash form's text is one line.
 // Quote lists and panel commands are listed too; their own commands still manage them.
 
+import { openSettings } from "../settings/home";
 import {
 	button,
 	command,
@@ -20,6 +21,7 @@ import {
 	textInput,
 	type Command,
 	type Ctx,
+	type Response,
 } from "../../framework";
 import { saveReply, whyNot } from "./replies";
 import { customCommands } from "./storage";
@@ -30,7 +32,7 @@ type Entry =
 
 type State = { prefix: string; entries: Entry[] };
 
-type Msg = { t: "add" } | { t: "edit"; i: number };
+type Msg = { t: "add" } | { t: "edit"; i: number } | { t: "settings" };
 
 /** A message holds at most 40 components: the replies past these are listed by name. */
 const SHOWN = 15;
@@ -77,6 +79,7 @@ function render(state: State) {
 	const shown = replies.slice(0, SHOWN);
 	const hidden = replies.slice(SHOWN);
 	return layout<Msg>([
+		row<Msg>(button({ label: "‹ All settings", on: { t: "settings" } })),
 		textBlock(
 			raw(
 				`## 💬 Saved replies\n-# Anyone can type one after the prefix, like ${code(state.prefix + (replies[0]?.e.name ?? "rules"))}. To answer someone, open the menu on their message: Apps → interpunct → Answer with a saved reply.`,
@@ -171,9 +174,11 @@ const warn = (text: string) =>
 export const repliesPanel = element<State, Msg>({
 	kind: "CUSTOMCMDS",
 	requires: { guild: true, runner: ["manage_bot"] },
-	encode: (msg) => (msg.t === "add" ? ["a"] : ["e", String(msg.i)]),
+	encode: (msg) =>
+		msg.t === "edit" ? ["e", String(msg.i)] : [msg.t === "add" ? "a" : "s"],
 	decode([tag, i]) {
 		if (tag === "a") return { t: "add" };
+		if (tag === "s") return { t: "settings" };
 		const n = Number(i);
 		return tag === "e" && Number.isInteger(n) && n >= 0
 			? { t: "edit", i: n }
@@ -181,6 +186,7 @@ export const repliesPanel = element<State, Msg>({
 	},
 	render,
 	async update(state, msg, ctx) {
+		if (msg.t === "settings") return { response: await openSettings(ctx) };
 		const guildId = ctx.guild!.id;
 		const entry = msg.t === "edit" ? state.entries[msg.i] : undefined;
 		if (msg.t === "edit" && entry?.kind !== "reply")
@@ -222,3 +228,15 @@ export const panelCommand: Command = command({
 		});
 	},
 });
+
+/** /settings: the saved replies page, in place of the pressed message. */
+export async function repliesPage(ctx: Ctx): Promise<Response> {
+	return repliesPanel.swapIn(ctx, await load(ctx));
+}
+
+export async function repliesSummary(ctx: Ctx): Promise<string> {
+	const n = Object.values(await customCommands(ctx.guild!.id)).filter(
+		(c) => c.type === "command",
+	).length;
+	return n ? `${n} repl${n === 1 ? "y" : "ies"}` : "None yet.";
+}

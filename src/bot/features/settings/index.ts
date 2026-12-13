@@ -1,40 +1,35 @@
-// Settings: /set and `ip!set …`, turning fun on or off, and the help page that lists them
-// (/help/configuration).
+// Settings: /settings, the panel for everything inter·punct is set up with (home.ts); the
+// old /set commands, which point to it now; and the help page about it.
 
-import { slashGroup, type Feature } from "../../framework";
+import type { Feature } from "../../framework";
 import { commands } from "./commands";
+import { generalPanel, settingsCommand, settingsHome } from "./home";
 
 export const settings: Feature = {
 	name: "settings",
-	commands,
-	slashGroups: [
-		slashGroup("set", "Change inter·punct's settings for this server."),
-	],
+	commands: [settingsCommand, ...commands],
+	elements: [settingsHome, generalPanel],
 	docsPages: [
 		{
 			path: "/help/configuration",
 			title: "Configuration",
 			summary:
-				"Set the prefix, who manages inter·punct, and who sees error messages.",
+				"One panel for everything inter·punct is set up with on your server.",
 			body: `{Title|Configuration}
-These settings change how {Interpunct} works on your whole server. Changing them needs Manage Server or the bot manager role.
+{Command|settings} opens a private panel with everything {Interpunct} is set up with on your server: welcome and goodbye messages, tickets, ranks, autodelete, saved replies and role buttons, each with where it stands and an Open button. Changing them needs Manage Server or the bot manager role.
 
-{Heading|Set it up}
-1. To let a role besides admins change {Interpunct}'s settings, use {Command|set managebotrole}.
-2. If your members use text commands, pick a prefix with {Command|set prefix}. The default is {Code|ip!}, and mentioning {Interpunct} always works too.
-3. Choose who sees error messages from text commands with {Command|set showerrors}, and who is told about commands that don't exist with {Command|set showunknowncommand}.
-4. Fun commands and games are on by default. Turn them off with {Command|fun}.
+Each part's own command opens its page directly too: {Command|ticket}, {Command|quickrank}, {Command|autodelete}, {Command|command}, {Command|panel}.
 
-{Heading|Commands}
-{CmdSummary|set prefix}
-{CmdSummary|set managebotrole}
-{CmdSummary|set showerrors}
-{CmdSummary|set showunknowncommand}
-{CmdSummary|fun}
+{Heading|General}
+The General page has the settings for the whole bot:
+- The prefix for text commands. The default is {Code|ip!}, and mentioning {Interpunct} always works too.
+- A role whose members can change {Interpunct}'s settings, besides members with Manage Server.
+- Who sees error messages from text commands, and who is told about commands that don't exist.
+- Fun commands and games, on or off.
 
 {Heading|Common problems}
-- You forgot the prefix: mention {Interpunct} instead, like {Code|@inter·punct set prefix ip!}.
-- A text command does nothing: error messages may be hidden. Turn them back on with {Command|set showerrors} set to always.
+- You forgot the prefix: mention {Interpunct} and type settings, like {Code|@inter·punct settings}.
+- A text command does nothing: error messages may be hidden. Turn them back on in General.
 - Slash commands always show their errors to the person who used them, whatever these settings say.`,
 		},
 	],

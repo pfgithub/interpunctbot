@@ -14,6 +14,7 @@
 // Rules made by the old commands open on the same page; saving one makes it a rule of
 // parts (`match`). Autopublish and counting rules can only be deleted here.
 
+import { openSettings } from "../settings/home";
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
 import type {
 	AutodeleteRule,
@@ -43,6 +44,7 @@ import {
 	type Command,
 	type Ctx,
 	type Select,
+	type Response,
 } from "../../framework";
 import {
 	addRules,
@@ -708,11 +710,7 @@ export const autodeletePanel = element<State, Msg>({
 			d ? { state: { ...state, draft: { ...d, ...next } } } : {};
 		switch (msg.t) {
 			case "settings":
-				return {
-					response: warn(
-						"UX proposal: the settings panel this goes back to isn't built yet.",
-					),
-				};
+				return { response: await openSettings(ctx) };
 			case "filter":
 				return { state: await fresh({ filter: msg.channel, page: 0 }) };
 			case "page":
@@ -878,3 +876,16 @@ export const panelCommand: Command = command({
 		);
 	},
 });
+
+/** /settings: the autodelete page, in place of the pressed message. */
+export async function autodeletePage(ctx: Ctx): Promise<Response> {
+	return autodeletePanel.swapIn(ctx, {
+		rules: await listRules(ctx.guild!.id),
+		page: 0,
+	});
+}
+
+export async function autodeleteSummary(ctx: Ctx): Promise<string> {
+	const n = (await listRules(ctx.guild!.id)).length;
+	return n ? `${n} rule${n === 1 ? "" : "s"}` : "No rules yet.";
+}

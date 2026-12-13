@@ -860,3 +860,8 @@ export const editButtonsAction = messageAction({
 		);
 	},
 });
+
+/** /settings: a new role buttons message, in place of the pressed message. */
+export async function roleButtonsPage(ctx: Ctx): Promise<Response> {
+	return panelBuilder.swapIn(ctx, await stateOf(ctx));
+}

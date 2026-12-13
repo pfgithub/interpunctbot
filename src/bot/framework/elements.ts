@@ -84,6 +84,11 @@ export type Element<S, M> = ElementDef<S, M> & {
 	 */
 	post(ctx: Ctx, state: S, channelId?: string): Promise<{ id: string }>;
 	/**
+	 * A new element in place of the pressed message (a settings page opened from another
+	 * page): the answer to a press that edits that message.
+	 */
+	swapIn(ctx: Ctx, state: S): Promise<Response>;
+	/**
 	 * The render of a stored row, with its custom_ids: to edit the element's message after
 	 * changing its row from elsewhere (ctx.elements.advance), e.g. a game's public message
 	 * when a player acts in a private one.
@@ -116,6 +121,13 @@ export function element<S, M>(def: ElementDef<S, M>): Element<S, M> {
 			};
 		},
 		viewAt: (ctx, row) => renderAt(el, row, ctx),
+		async swapIn(ctx, state) {
+			const id = await ctx.elements.insert(def.kind, state, ctx.now());
+			return {
+				kind: "update",
+				message: renderAt(el, { id, stage: 0, state }, ctx),
+			};
+		},
 		async post(ctx, state, channelId = ctx.channelId) {
 			const id = await ctx.elements.insert(def.kind, state, ctx.now());
 			return await ctx.discord.send(

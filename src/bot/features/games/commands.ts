@@ -400,7 +400,7 @@ const rockPaperScissorsCommand = command({
 		path: "/help/fun/rock_paper_scissors",
 		usage: "rock_paper_scissors",
 		description:
-			"Start a game of rock paper scissors; the first member to press a button plays against you. Both players pick rock, paper or scissors with the buttons. Picks stay hidden (the message shows only Ready or Not Ready) until both players have picked, and you can't change yours. You need a second member: you can't play against yourself, and the game can't be canceled. It works even when fun is turned off with {Command|fun}.",
+			"Start a game of rock paper scissors; the first member to press a button plays against you. Both players pick rock, paper or scissors with the buttons. Picks stay hidden (the message shows only Ready or Not Ready) until both players have picked, and you can't change yours. You need a second member: you can't play against yourself, and the game can't be canceled. It works even when fun is turned off in {Command|settings}.",
 		examples: [
 			{
 				custom: "{ExampleUserMessage|/play rock_paper_scissors}\n{ExampleBotMessage|{Bold|Rock Paper Scissors}\nPlayer p1: {Atmention|you}, *Not Ready*\nPlayer p2: *Press a button below to join*}",

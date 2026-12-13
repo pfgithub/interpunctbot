@@ -11,6 +11,7 @@
 //
 // Giving a rank is in give.ts (Apps → interpunct on the member's message) and reactions.ts.
 
+import { openSettings } from "../settings/home";
 import { durationFormat } from "../../../lib/durationFormat";
 import { isPrototypeKey } from "../../../lib/safekeys";
 import { durationFromText } from "../../framework/duration";
@@ -34,6 +35,7 @@ import {
 	textInput,
 	type Command,
 	type Ctx,
+	type Response,
 } from "../../framework";
 import {
 	quickrankConfig,
@@ -634,11 +636,7 @@ export const quickrankPanel = element<State, Msg>({
 			d ? { state: { ...state, draft: { ...d, ...next } } } : {};
 		switch (msg.t) {
 			case "settings":
-				return {
-					response: warn(
-						"UX proposal: the settings panel this goes back to isn't built yet.",
-					),
-				};
+				return { response: await openSettings(ctx) };
 			case "many":
 				return await addMany(ctx, state, msg.values);
 			case "new":
@@ -843,3 +841,14 @@ export const panelCommand: Command = command({
 		});
 	},
 });
+
+/** /settings: the ranks page, in place of the pressed message. */
+export async function quickrankPage(ctx: Ctx): Promise<Response> {
+	return quickrankPanel.swapIn(ctx, await stateOf(ctx));
+}
+
+export async function quickrankSummary(ctx: Ctx): Promise<string> {
+	const guildId = ctx.guild!.id;
+	const count = ranksOf(ctx, guildId, await quickrankConfig(guildId)).length;
+	return count ? `${count} rank${count === 1 ? "" : "s"}` : "No ranks yet.";
+}

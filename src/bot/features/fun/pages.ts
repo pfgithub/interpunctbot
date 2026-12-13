@@ -21,11 +21,9 @@ export const funPages: DocsPage[] = [
 
 {Heading|Turning fun off}
 Fun commands and games are on by default. To turn them off for the whole server:
-1. Run {Command|fun} with disable. You need Manage Server or the bot manager role.
-2. Members who use a fun command, a game or the panel commands now get "Fun is not allowed on this server."
-3. Run {Command|fun} with enable to turn them back on.
-
-{CmdSummary|fun}
+1. Open {Command|settings}, then General, and press Turn off beside Fun commands and games. You need Manage Server or the bot manager role.
+2. Members who use a fun command or a game now get "Fun is not allowed on this server."
+3. Press Turn on there to turn them back on.
 
 {Heading|Useful}
 {CmdSummary|remindme}
@@ -53,7 +51,7 @@ Right-click (or tap and hold) a message, then Apps → interpunct, to edit one o
 {CmdSummary|small}
 
 {Heading|Common problems}
-- "Fun is not allowed on this server." → Ask an admin to turn fun on with {Command|fun}.
+- "Fun is not allowed on this server." → Ask an admin to turn fun on in {Command|settings} → General.
 - A reminder never arrived: {Interpunct} sends reminders by DM, so you need DMs from server members allowed in a server you share with {Interpunct}.`,
 	),
 	page(

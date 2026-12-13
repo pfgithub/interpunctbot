@@ -1,0 +1,161 @@
+{
+	"name": "Story: everything in one place",
+	"description": "A new admin wants to see what inter·punct is set up to do, change the prefix to !, turn fun off, and let the Mods change the bot's settings.",
+	"world": {
+		"guild": "Gaming",
+		"roles": [
+			{
+				"name": "Admin",
+				"permissions": ["Administrator"]
+			},
+			{
+				"name": "Mods"
+			}
+		],
+		"channels": [
+			{
+				"name": "general"
+			}
+		],
+		"users": [
+			{
+				"name": "owner",
+				"owner": true
+			},
+			{
+				"name": "admin",
+				"roles": ["Admin"]
+			},
+			{
+				"name": "mod",
+				"roles": ["Mods"]
+			}
+		]
+	},
+	"steps": [
+		{
+			"note": "What is inter·punct set up to do here?",
+			"before": {
+				"nothing": "No command shows it: each part has its own commands, and some have a list command."
+			},
+			"after": {
+				"slash": "settings",
+				"note": "One private panel: each part with where it stands, and Open.",
+				"as": "admin",
+				"in": "general"
+			}
+		},
+		{
+			"note": "Changing the prefix to !.",
+			"before": {
+				"send": "ip!set prefix !",
+				"as": "admin",
+				"in": "general"
+			},
+			"after": [
+				{
+					"click": 7,
+					"on": {
+						"contains": "inter·punct settings"
+					},
+					"note": "General's Open: the same message becomes the General page."
+				},
+				{
+					"click": "Change",
+					"on": {
+						"contains": "Who can change settings"
+					}
+				},
+				{
+					"submit": {
+						"Prefix for text commands": "!"
+					}
+				}
+			]
+		},
+		{
+			"note": "Turning fun commands and games off.",
+			"before": {
+				"slash": "set fun",
+				"options": {
+					"to": "disable"
+				}
+			},
+			"after": {
+				"click": "Turn off",
+				"on": {
+					"contains": "Who can change settings"
+				}
+			}
+		},
+		{
+			"note": "Letting the Mods change the bot's settings.",
+			"before": {
+				"slash": "set manage_bot_role",
+				"options": {
+					"to": "Mods"
+				}
+			},
+			"after": {
+				"select": ["Mods"],
+				"placeholder": "No role: only Manage Server",
+				"on": {
+					"contains": "Who can change settings"
+				}
+			}
+		},
+		{
+			"note": "Back to everything: the General line shows the new prefix, fun off and the Mods.",
+			"before": {
+				"nothing": "Each command said what it changed; nothing shows them together."
+			},
+			"after": {
+				"click": "‹ All settings",
+				"on": {
+					"contains": "Who can change settings"
+				}
+			}
+		},
+		{
+			"note": "Opening another part from the same panel.",
+			"before": {
+				"nothing": "Ranks have their own command, /quickrank."
+			},
+			"after": [
+				{
+					"click": 3,
+					"on": {
+						"contains": "inter·punct settings"
+					},
+					"note": "Ranks' Open: the ranks panel, in the same message."
+				},
+				{
+					"click": "‹ All settings",
+					"on": {
+						"contains": "Add many ranks at once"
+					},
+					"note": "And back."
+				}
+			]
+		},
+		{
+			"note": "Someone types an old command they remember.",
+			"before": {
+				"nothing": "It's the way to change the prefix there."
+			},
+			"after": [
+				{
+					"send": "!set prefix ?",
+					"note": "It says where the setting is now, instead of changing it."
+				},
+				{
+					"expect": {
+						"last": {
+							"contains": "has a new home"
+						}
+					}
+				}
+			]
+		}
+	]
+}
