@@ -8,6 +8,8 @@ import type { Event } from "../../../Database";
 import { mentionsIn, withUsers } from "../../../lib/mentions";
 import { countEvent } from "../../../usage";
 import {
+	checkDesign,
+	designLayout,
 	escapeNoPings,
 	textWithMentions,
 	type BackgroundCtx,
@@ -45,21 +47,26 @@ async function post(
 		channel.type !== (ChannelType.GuildText as number)
 	)
 		return;
-	await ctx.discord.send(channelId, {
-		text: textWithMentions(
-			replaceAll(event.message, [
-				["{Mention}", `<@${userId}>`],
-				["{Name}", escapeNoPings(name)],
-			]),
-			// what the setter could ping, decided when it was set (older configs: the
-			// text had its mentions stripped at set time unless the setter had Mention
-			// Everyone); {Mention} pings the member
-			withUsers(
-				event.mentions ?? mentionsIn(event.message),
-				event.message.includes("{Mention}") ? [userId] : [],
-			),
-		),
-	});
+	const fill = (text: string) =>
+		replaceAll(text, [
+			["{Mention}", `<@${userId}>`],
+			["{Name}", escapeNoPings(name)],
+		]);
+	// what the setter could ping, decided when it was set (older configs: the text had
+	// its mentions stripped at set time unless the setter had Mention Everyone);
+	// {Mention} pings the member
+	const pings = withUsers(
+		event.mentions ?? mentionsIn(event.message),
+		event.message.includes("{Mention}") ? [userId] : [],
+	);
+	// a fancy message from the website, if it still reads; else the plain text
+	const design = event.design ? checkDesign(event.design) : undefined;
+	await ctx.discord.send(
+		channelId,
+		design && typeof design !== "string"
+			? designLayout(design, (t) => textWithMentions(fill(t), pings))
+			: { text: textWithMentions(fill(event.message), pings) },
+	);
 	countEvent("member_message", which, ctx.guild.id);
 }
 

@@ -109,6 +109,9 @@ const runtime: Runtime = {
 						count: r.count,
 					})),
 					buttons: fetchedButtons(m.components ?? []),
+					...((m.flags ?? 0) & (1 << 15)
+						? { layout: m.components ?? [] }
+						: {}),
 				};
 			} catch (e) {
 				// Unknown Channel, Unknown Message, Missing Access

@@ -4,15 +4,28 @@
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import {
 	button,
+	checkDesign,
+	designCode,
+	designLayout,
+	editorMarkdown,
 	fail,
+	isDesignCode,
+	labelled,
+	layout,
 	message,
 	messageUrl,
 	modal,
+	modalText,
 	openModal,
 	raw,
+	readDesignCode,
 	reply,
 	route,
+	starterDesign,
+	textBlock,
+	textInput,
 	type Ctx,
+	type Design,
 	type FetchedMessage,
 	type Response,
 } from "../../framework";
@@ -120,12 +133,29 @@ export const editRoute = route({
 		const refused = cannotEdit(ctx, m);
 		if (refused) return refused;
 		if (ctx.surface !== "modal") return editor(m);
-		const text = value ?? "";
-		if (text.length > MESSAGE_CONTENT_MAX)
-			return fail(
-				`I can't edit in more than ${MESSAGE_CONTENT_MAX} characters (that's ${text.length}).`,
+		const text = ctx.input?.text("value") ?? value ?? "";
+		if (isDesignCode(text)) {
+			const design = readDesignCode(text);
+			if (typeof design === "string") return fail(raw(design));
+			await ctx.discord.edit(
+				m.channelId,
+				m.id,
+				designLayout(design, (t) => raw(t)),
 			);
-		await ctx.discord.editText(m.channelId, m.id, raw(text));
+		} else if (m.layout)
+			// a fancy message can't go back to plain: the text in a layout
+			await ctx.discord.edit(
+				m.channelId,
+				m.id,
+				layout([textBlock(raw(text))]),
+			);
+		else {
+			if (text.length > MESSAGE_CONTENT_MAX)
+				return fail(
+					`I can't edit in more than ${MESSAGE_CONTENT_MAX} characters (that's ${text.length}).`,
+				);
+			await ctx.discord.editText(m.channelId, m.id, raw(text));
+		}
 		return reply(raw("Edited!"), {
 			visibility: "private",
 			tone: "success",
@@ -133,26 +163,54 @@ export const editRoute = route({
 	},
 });
 
-/** The Edit modal, with the message's text. Permissions are checked by the caller. */
+/**
+ * The Edit modal, with the message's text, or its design code if it's a fancy message;
+ * the editor on the website makes a message fancy. Permissions are checked by the caller.
+ */
 export function editor(m: FetchedMessage): Response {
-	if (m.content.length > MODAL_TEXT_MAX)
-		return fail(
-			`That message has ${m.content.length} characters, more than the editor holds (${MODAL_TEXT_MAX}).`,
-		);
+	let value: string;
+	let design: Design;
+	if (m.layout) {
+		const d = checkDesign(m.layout);
+		if (typeof d === "string")
+			return fail(raw(`I can't open that message as a design: ${d}`));
+		design = d;
+		value = designCode(d);
+	} else {
+		if (m.content.length > MODAL_TEXT_MAX)
+			return fail(
+				`That message has ${m.content.length} characters, more than the editor holds (${MODAL_TEXT_MAX}).`,
+			);
+		design = starterDesign(m.content);
+		value = m.content;
+	}
 	return openModal(
 		modal({
 			title: "Edit message",
 			customId: editRoute.id(m.channelId, m.id),
-			fields: [
-				{
+			items: [
+				labelled({
 					label: "Message",
+					description: "Text, or a design code from the website.",
 					key: "value",
-					style: "paragraph",
-					minLength: 1,
-					maxLength: MODAL_TEXT_MAX,
-					required: true,
-					value: m.content || undefined,
-				},
+					input: textInput({
+						style: "paragraph",
+						minLength: 1,
+						maxLength: MODAL_TEXT_MAX,
+						required: true,
+						...(value && value.length <= MODAL_TEXT_MAX
+							? { value }
+							: {}),
+					}),
+				}),
+				modalText(
+					raw(
+						`-# To make it fancy (boxes, pictures, link buttons): ${editorMarkdown(
+							"open it in the editor on the website",
+							design,
+						)}, press **Copy design code**, and paste the code above.`,
+					),
+				),
 			],
 		}),
 	);

@@ -19,6 +19,46 @@ inter·punct (only admin, edited, admin used /autodelete):
 (empty)"
 `;
 
+exports[`demo flows > proposal-fancywelcome.json (after) 1`] = `
+"#general
+inter·punct (only admin, edited, admin used /msgs):
+  👋 Welcome · #welcome
+  -# ✨ Welcome to Gaming, @inter·punct! …
+  🚪 Goodbye · Off
+  -# Nothing is posted when someone leaves.
+  [‹ All settings]
+  [Edit]
+  [Edit]
+  [Preview welcome] [Preview goodbye](off)
+
+#welcome
+inter·punct (edited):
+  ## Welcome to Gaming, @newbie!
+  Glad you're here, **newbie**. Three things to do first:
+  1. Read the rules in #rules
+  2. Pick your games in #roles
+  3. Say hi in #general
+  [Server guide]
+inter·punct (only admin, admin used /interpunct):
+  What do you want to do with https://discord.com/channels/<guild:Gaming>/<channel:welcome>/<id>?
+  [Edit] [View source]
+inter·punct (only admin, admin used a component):
+  :success: Saved: the welcome message is posted in #welcome when someone joins. I changed this one too.
+inter·punct:
+  ## Welcome to Gaming, @sam!
+  Glad you're here, **sam**. Three things to do first:
+  1. Read the rules in #rules
+  2. Pick your games in #roles
+  3. Say hi in #general
+  [Server guide]
+
+#rules
+(empty)
+
+#roles
+(empty)"
+`;
+
 exports[`demo flows > proposal-messages.json (after) 1`] = `
 "#general
 inter·punct (only admin, edited, admin used /msgs):

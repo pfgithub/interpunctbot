@@ -1,0 +1,172 @@
+{
+	"name": "Story: a fancy welcome message",
+	"description": "An admin wants new members greeted with a designed message: a colored box, a heading, a short list and a link button. Then they spot a typo in it.",
+	"world": {
+		"guild": "Gaming",
+		"roles": [
+			{
+				"name": "Admin",
+				"permissions": ["Administrator"]
+			}
+		],
+		"channels": [
+			{
+				"name": "general"
+			},
+			{
+				"name": "welcome"
+			},
+			{
+				"name": "rules"
+			},
+			{
+				"name": "roles"
+			}
+		],
+		"users": [
+			{
+				"name": "owner",
+				"owner": true
+			},
+			{
+				"name": "admin",
+				"roles": ["Admin"]
+			}
+		]
+	},
+	"steps": [
+		{
+			"note": "Turning on a welcome message in #welcome.",
+			"before": {
+				"as": "admin",
+				"in": "general",
+				"slash": "msgs user_join set",
+				"options": {
+					"channel": "welcome",
+					"message": "Welcome {Mention}! Glad you're hear, **{Name}**. Read the rules in #rules, pick your games in #roles, and say hi in #general."
+				},
+				"draft": true,
+				"note": "The text is one slash option: one line, plain text."
+			},
+			"after": [
+				{
+					"as": "admin",
+					"in": "general",
+					"slash": "msgs setup",
+					"note": "The panel: both messages, off."
+				},
+				{
+					"click": "Edit",
+					"on": {
+						"contains": "All settings"
+					},
+					"note": "The form: the channel, the text, and a link to design it on the website."
+				},
+				{
+					"submit": {
+						"Channel": ["welcome"]
+					},
+					"draft": true,
+					"note": "Only the channel for now: the text stays the starting one, Welcome {Mention}!"
+				}
+			]
+		},
+		{
+			"before": {
+				"enter": true
+			},
+			"after": {
+				"submit": {}
+			}
+		},
+		{
+			"note": "Making it fancy: a colored box with a heading, a list and a link button.",
+			"before": {
+				"nothing": "Only plain text: there is no way to design a message, so it stays one line."
+			},
+			"after": [
+				{
+					"click": "Edit",
+					"on": {
+						"contains": "All settings"
+					},
+					"note": "The form's link opens the editor on the website with this message in it. Its Copy design code gives a code to paste back."
+				},
+				{
+					"submit": {
+						"Message": "ipd1.dZBBS8NAEIX_yjg5CGFJbWpb3D_QkyJW8FBFtptpsriZDbsTIYT8d0lB6cEyl-F9M-_BO4woQ0eol1uFxlpi-bTBh4h6vX1YlZuNQhvaLjCxJNSHv_u7GbAQC2rMMngjb0NLIAF2pnVcKxgficUFnm5wUv8_7rypYAj9bSRoyEQFeT4-mZamPC_gtYlEII3jOs3GVYCTi0n0pd_9Ne9lAS9kKpCGIPaeEjiG7Ly9c1nAs7Nfc3aE2rS_NJzpqoC9GaBxZ7Empmj8ZeiVVkqFSQZPqNcKvTmSR417it8Uoe5dRaiwj7PYiHRJLxaOhWLXs5XC8Sng9DHPDw"
+					},
+					"note": "The pasted design code: the panel shows ✨ and the start of its text."
+				}
+			]
+		},
+		{
+			"in": "welcome",
+			"pause": 800,
+			"note": "Over to #welcome, to see someone join."
+		},
+		{
+			"join": "newbie",
+			"note": "Someone joins: before greets with the line of text, after with the design."
+		},
+		{
+			"expect": {
+				"last": {
+					"contains": "Glad you're hear"
+				}
+			}
+		},
+		{
+			"note": "A typo: hear instead of here. Fixing it from the welcome message itself.",
+			"before": [
+				{
+					"in": "general",
+					"slash": "msgs user_join set",
+					"options": {
+						"channel": "welcome",
+						"message": "Welcome {Mention}! Glad you're here, **{Name}**. Read the rules in #rules, pick your games in #roles, and say hi in #general."
+					},
+					"draft": true,
+					"note": "The whole command again, message and all."
+				},
+				{
+					"enter": true
+				}
+			],
+			"after": [
+				{
+					"menu": "interpunct",
+					"on": {
+						"contains": "Glad you're hear"
+					},
+					"note": "Right-click the welcome message → Apps → interpunct → Edit."
+				},
+				{
+					"click": "Edit",
+					"note": "Edit on a welcome message opens the welcome message's setting, with its design code."
+				},
+				{
+					"submit": {
+						"Message": "ipd1.dZBBS8NAEIX_yjg5CGFJbWpb3D_QkyJW8FBFtptpsriZDbsTIYT8d0lB6cEyl-F9M-_BO4woQ0eol1uFxlpi-bTBh4h6vX1YlZuNQhvaLjCxJNSHv_u7GbAQC2rMMngjb0NLIAF2pnVcKxgficUFnm5wUv8_7rypYAj9bSRoKJKCPB-fTEtTnhfw2kQikMZxnWbjKsDJxST60u_-mveygBcyFUhDEHtPCRxDdt7euSzg2dmvOTtCbdpfGs50VcDeDNC4s1gTUzT-MvRKK6XCJIMn1GuF3hzJo8Y9xW-KUPeuIlTYx1lsRLqkFwvHQrHr2Urh-BRw-pjnBw"
+					},
+					"note": "The fixed design from the editor: the setting changes, and this message too."
+				}
+			]
+		},
+		{
+			"in": "welcome",
+			"pause": 800
+		},
+		{
+			"join": "sam",
+			"note": "The next member gets the fixed message."
+		},
+		{
+			"expect": {
+				"last": {
+					"contains": "Glad you're here"
+				}
+			}
+		}
+	]
+}

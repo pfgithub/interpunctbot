@@ -41,6 +41,20 @@ export {
 } from "./layout";
 export type { Block, InnerBlock, Layout, Media, Thumbnail } from "./layout";
 export {
+	checkDesign,
+	designCode,
+	designGist,
+	designLayout,
+	designTexts,
+	editorLink,
+	editorMarkdown,
+	isDesignCode,
+	mapDesignTexts,
+	readDesignCode,
+	starterDesign,
+	type Design,
+} from "./design";
+export {
 	button,
 	channelSelect,
 	escapeNoPings,
@@ -58,6 +72,7 @@ export {
 } from "./message";
 export type {
 	Button,
+	Modal,
 	Msg,
 	Poll,
 	Row,

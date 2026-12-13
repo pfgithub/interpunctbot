@@ -98,6 +98,8 @@ export type FetchedMessage = {
 	 * may leave it out)
 	 */
 	buttons?: FetchedButton[][];
+	/** a components v2 message's parts, as Discord's JSON (set by the runtime) */
+	layout?: unknown[];
 };
 
 export type FetchedButton = {

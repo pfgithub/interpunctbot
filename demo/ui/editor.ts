@@ -39,7 +39,7 @@ import {
 	type Part,
 } from "./editor-model.ts";
 import { escapeHtml } from "./markdown.ts";
-import { readEditorLink } from "./share.ts";
+import { designCode, readDesignCode, readEditorLink } from "./share.ts";
 
 type Json = Record<string, unknown>;
 
@@ -1549,6 +1549,27 @@ async function copy(short = false): Promise<void> {
 	}
 }
 
+/** The design code to paste in Discord (a components v2 message only). */
+async function copyDesign(): Promise<void> {
+	if (!isV2()) {
+		toast("Only a components v2 message can be a design.", true);
+		return;
+	}
+	const components = (stripKeys(doc) as { components?: unknown[] })
+		.components;
+	const code = await designCode(components ?? []);
+	try {
+		await navigator.clipboard.writeText(code);
+		toast("Copied the design code: paste it in Discord.");
+	} catch {
+		const t = $<HTMLTextAreaElement>("#ed-json-text");
+		$("#ed-json").hidden = false;
+		t.value = code;
+		t.select();
+		toast("Select-all is done: press Ctrl+C.");
+	}
+}
+
 async function paste(): Promise<void> {
 	try {
 		loadText(await navigator.clipboard.readText());
@@ -1703,6 +1724,9 @@ function command(cmd: string): void {
 		case "copy-short":
 			void copy(true);
 			return;
+		case "copy-design":
+			void copyDesign();
+			return;
 		case "paste":
 			void paste();
 			return;
@@ -1798,7 +1822,26 @@ window.addEventListener("resize", () => place());
 
 // ---------------------------------------------------------------- start
 
+/** A design code in the hash (from inter·punct's Edit forms): that message, as a design. */
+async function openDesign(): Promise<boolean> {
+	const components = await readDesignCode(location.hash);
+	if (!components) return false;
+	const d = normalise({ flags: FLAG.V2, components });
+	if (typeof d === "string") return false;
+	history.replaceState(null, "", location.pathname);
+	load(d);
+	toast("Opened the design from Discord. Copy design code when it's done.");
+	return true;
+}
+
 function start(): void {
+	if (location.hash.startsWith("#ipd1.")) {
+		void openDesign().then((ok) => {
+			if (!ok) toast("That design link is cut short.", true);
+		});
+		draw();
+		return;
+	}
 	const shared = readEditorLink(location.hash);
 	let saved: { doc: unknown; names?: Names } | undefined;
 	try {

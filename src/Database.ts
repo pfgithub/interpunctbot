@@ -101,6 +101,7 @@ export type Event =
 				message: string;
 				channel?: string;
 				mentions?: AllowedMentions;
+				design?: unknown[];
 			};
 	  }
 	| {
@@ -109,6 +110,11 @@ export type Event =
 			channel: string;
 			/** What `message` may ping, decided when it was set (mentionsSetterCanSend). Unset for older configs. */
 			mentions?: AllowedMentions;
+			/**
+			 * UX proposal: a fancy message made on the website (components v2 JSON, checked
+			 * when read); `message` is then its texts, one per line
+			 */
+			design?: unknown[];
 	  };
 type Events = {
 	userJoin?: Event;

@@ -65,8 +65,9 @@ type Rule = {
 	render: (m: RegExpExecArray, ctx: MdContext) => string;
 };
 
+// the bot links to the website's editor; the demo has its own
 const link = (url: string, text: string) =>
-	`<a href="${escapeHtml(url)}" target="_blank" rel="noreferrer">${text}</a>`;
+	`<a href="${escapeHtml(url.replace(/^https:\/\/interpunct\.info\/editor(?=#|$)/, "/editor"))}" target="_blank" rel="noreferrer">${text}</a>`;
 
 /** Inline rules, in priority order when two match at the same place. */
 const RULES: Rule[] = [

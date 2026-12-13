@@ -38,6 +38,8 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 | One autodelete rule in 20 channels            | 20 typed commands                                                                                                       | `/autodelete`, Add, the 20 channels in one menu, the time, Save (about 25 taps, no typing) |
 | Set up tickets (the story)                    | 19 steps, 13 of them typed commands                                                                                     | 17 steps in one panel, no syntax                                                           |
 | Welcome and goodbye messages (the story)      | 8 steps, 4 typed commands                                                                                               | 12 steps in the panel (setup, rare)                                                        |
+| Make the welcome message fancy                | (no way)                                                                                                                | Edit in the panel, the editor link, design, Copy design code, paste, Submit (setup, rare)  |
+| Fix a typo in the welcome message             | the whole `msgs user_join set` command again, message and all                                                           | Apps → interpunct → Edit on the message, fix, Submit (4; the posted one is fixed too)      |
 | A member picks a role                         | press its button (1)                                                                                                    | the same (1)                                                                               |
 | Role buttons for 3 games, with a line of text | 3 × `/button role`, name, role, Send, then Apps → interpunct → Edit for the text (about 17 taps and typing, 3 messages) | `/panel`, the role menu with 3 roles, Write the text, Post (about 10 taps, 1 message)      |
 | One more role button later                    | `/button role`, name, role, Send (4 and typing, a message of its own)                                                   | Apps → interpunct → Edit buttons, the role, Save (8, in the same message; setup, rare)     |
@@ -49,6 +51,18 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 - [x] `/msgs setup`, `ip!messages`: the welcome and goodbye panel (on or off, channel, text, Edit form, Preview), replacing `messages set/remove welcome/goodbye`
 - [x] The old commands (`messages set welcome`, `settings events welcome`, …) say where they moved
 - [ ] The welcome and goodbye messages themselves when a member joins or leaves (their text is the server's; what the bot adds, and the errors when it can't post)
+
+### Fancy designs (a design code from the website)
+
+- [x] A design: a components v2 message (a box, text, sections, pictures, separators, link buttons) as a code, `ipd1.` then deflated JSON in base64url. No server: the editor gives the code, it's pasted in Discord, and the bot links to the editor with the code in the address
+- [x] The welcome and goodbye form takes plain text or a design code, and links to the editor on the website with the message in it
+- [x] Edit message (Apps → interpunct → Edit) on a welcome or goodbye message opens its setting, for someone who may change it; the message they opened changes too
+- [x] Edit message on any fancy message of the bot's opens its design code with the editor link; on a plain one, pasting a code makes it fancy
+- [x] The editor: opens a design from its link, Copy design code
+- [ ] The editor on the website itself (it's only in the demo now; the bot links to https://interpunct.info/editor)
+- [ ] Designs for the other messages people set: ticket welcome and invitation, saved replies, role button messages
+- [ ] Later, with a backend: a short link instead of a pasted code, and saved designs by name
+- [ ] Pictures: only by web address for now (no uploads)
 
 ### Autodelete (autodelete)
 
