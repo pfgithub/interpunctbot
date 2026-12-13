@@ -245,13 +245,13 @@ inter·punct (only admin, edited, admin used /settings):
   -# Post a message with buttons members press to get roles. To change one: Apps → interpunct → Edit buttons on it.
   ⚙️ **General**
   -# Prefix \`!\` · fun off · managers: @Mods
-  [Open]
-  [Open]
-  [Open]
-  [Open]
-  [Open]
-  [New]
-  [Open]
+  [→]
+  [→]
+  [→]
+  [→]
+  [→]
+  [→]
+  [→]
 admin:
   !set prefix ?
 inter·punct:

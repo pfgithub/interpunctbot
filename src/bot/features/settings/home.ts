@@ -1,6 +1,6 @@
 // UX PROPOSAL (branch only): /settings, the one place for everything inter·punct is set up
 // with on a server. The first page lists each area with where it stands (the welcome
-// message's channel, how many ranks, …) and an Open button; Open turns the same private
+// message's channel, how many ranks, …) and a → button; → turns the same private
 // message into that area's panel, and its "‹ All settings" turns it back. The General page
 // holds what /set used to (the prefix, the bot manager role, who sees errors, fun).
 //
@@ -70,8 +70,6 @@ type AreaDef = {
 	summary?: (ctx: Ctx) => Promise<string>;
 	/** besides manage_bot */
 	requires?: Requires;
-	/** the button's label (default Open) */
-	label?: string;
 };
 
 const AREAS: Record<Area, AreaDef> = {
@@ -116,7 +114,6 @@ const AREAS: Record<Area, AreaDef> = {
 		name: "Role buttons",
 		about: "Post a message with buttons members press to get roles. To change one: Apps → interpunct → Edit buttons on it.",
 		open: roleButtonsPage,
-		label: "New",
 	},
 	general: {
 		icon: "⚙️",
@@ -191,7 +188,7 @@ export const settingsHome = element<HomeState, HomeMsg>({
 								),
 							],
 							button({
-								label: d.label ?? "Open",
+								label: "→",
 								on: { t: "open", a },
 							}),
 						),

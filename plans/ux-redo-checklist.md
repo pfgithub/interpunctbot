@@ -130,6 +130,7 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 - [x] `/settings`, `ip!settings`: one private panel with every part (welcome and goodbye, tickets, ranks, autodelete, saved replies, role buttons, General), each with where it stands and Open. Open turns the same message into that part's panel; its ‹ All settings turns it back
 - [x] General: the prefix, the bot manager role (now removable), who sees errors and unknown commands, fun on or off, replacing `set prefix`, `set showerrors`, `set showunknowncommand`, `set managebotrole`, `fun`; the old commands (and `settings prefix` and the like) say where they went
 - [x] Each part's own command stays as a shortcut to its page (`/ticket`, `/quickrank`, `/autodelete`, `/command`, `/msgs setup`, `/panel`), not `/settings quickrank`: the name people remember opens it in one step, and Discord can't run `/settings` alone if it has subcommands
+- [x] No dead ends (owner, 2026-12-13): every page reached from `/settings` has ‹ All settings, and its own inner pages lead back to it (Cancel, Back, Done). A part that can't offer a way back doesn't belong in settings. The home's buttons say →
 - [ ] _`/msgs setup` could become `/welcome`, to match the others_
 - [ ] `help`: the help pages in Discord, `about`, `invite`
 - [ ] What a server sees when the bot joins (onboarding), and the docs examples the help pages show

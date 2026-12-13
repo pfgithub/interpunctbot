@@ -15,6 +15,7 @@
 // The posted buttons are the same GRANTROLE buttons as before (buttons.ts), so a member
 // presses once to get a role and again to take it off.
 
+import { openSettings } from "../settings/home";
 import { ChannelType } from "discord-api-types/v10";
 import {
 	button,
@@ -75,6 +76,8 @@ type State = {
 	emojis: Emoji[];
 	/** saved panels of the old editor: "g" the server's, "u" the member's own */
 	saved: { owner: "g" | "u"; name: string }[];
+	/** opened from /settings: a way back to it */
+	settings?: true;
 };
 
 type Msg =
@@ -94,7 +97,8 @@ type Msg =
 	| { t: "post" }
 	| { t: "save" }
 	| { t: "copy" }
-	| { t: "open"; values: string[] };
+	| { t: "open"; values: string[] }
+	| { t: "settings" };
 
 const COLORS: { value: Style; label: string; style: number }[] = [
 	{ value: "secondary", label: "Grey", style: 2 },
@@ -158,6 +162,16 @@ function renderMessage(s: State) {
 		? `Posted in <#${s.posted.channel}>: **Save** changes it there.`
 		: "Members press a role's button to get it, and again to take it off.";
 	return layout<Msg>([
+		...(s.settings
+			? [
+					row<Msg>(
+						button({
+							label: "‹ All settings",
+							on: { t: "settings" },
+						}),
+					),
+				]
+			: []),
 		container<Msg>({ accent: s.posted ? ON : undefined }, [
 			textBlock(
 				raw(
@@ -686,6 +700,8 @@ export const panelBuilder = element<State, Msg>({
 						};
 			case "done":
 				return { state: { ...plain, pick: undefined } };
+			case "settings":
+				return { response: await openSettings(ctx) };
 			case "channel":
 				return msg.values[0]
 					? { state: { ...plain, channel: msg.values[0] } }
@@ -758,6 +774,7 @@ const TAG = {
 	save: "v",
 	copy: "y",
 	open: "w",
+	settings: "g",
 } as const;
 const WITH_VALUES: ReadonlySet<string> = new Set([
 	"roles",
@@ -863,5 +880,5 @@ export const editButtonsAction = messageAction({
 
 /** /settings: a new role buttons message, in place of the pressed message. */
 export async function roleButtonsPage(ctx: Ctx): Promise<Response> {
-	return panelBuilder.swapIn(ctx, await stateOf(ctx));
+	return panelBuilder.swapIn(ctx, await stateOf(ctx, { settings: true }));
 }

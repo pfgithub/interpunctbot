@@ -40,7 +40,7 @@
 			},
 			"after": {
 				"slash": "settings",
-				"note": "One private panel: each part with where it stands, and Open.",
+				"note": "One private panel: each part with where it stands, and → to open it.",
 				"as": "admin",
 				"in": "general"
 			}
@@ -58,7 +58,7 @@
 					"on": {
 						"contains": "inter·punct settings"
 					},
-					"note": "General's Open: the same message becomes the General page."
+					"note": "General's →: the same message becomes the General page."
 				},
 				{
 					"click": "Change",
@@ -127,7 +127,7 @@
 					"on": {
 						"contains": "inter·punct settings"
 					},
-					"note": "Ranks' Open: the ranks panel, in the same message."
+					"note": "Ranks' →: the ranks panel, in the same message."
 				},
 				{
 					"click": "‹ All settings",
@@ -135,6 +135,28 @@
 						"contains": "Add many ranks at once"
 					},
 					"note": "And back."
+				}
+			]
+		},
+		{
+			"note": "Role buttons from settings: a new message with buttons, and back.",
+			"before": {
+				"nothing": "Role buttons have their own commands, /button and the panel editor."
+			},
+			"after": [
+				{
+					"click": 6,
+					"on": {
+						"contains": "inter·punct settings"
+					},
+					"note": "Role buttons' →: the builder, with a way back."
+				},
+				{
+					"click": "‹ All settings",
+					"on": {
+						"contains": "A message with buttons"
+					},
+					"note": "Back to everything."
 				}
 			]
 		},
