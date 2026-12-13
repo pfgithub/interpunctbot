@@ -23,6 +23,7 @@ import {
 	type Text,
 } from "../../framework";
 import { commandRef, denied } from "./style";
+import { emoji } from "../../framework";
 
 const DAY = 24 * 60 * 60 * 1000;
 /** Discord refuses bulk deletes of messages older than 14 days; 13 leaves a margin */
@@ -118,7 +119,7 @@ async function purge(ctx: Ctx, count: number): Promise<Text> {
 	const keptText = kept
 		? ` Kept ${plural(kept, "pinned message", "pinned messages")}.`
 		: "";
-	return md`<:success:508840840416854026> Deleted ${plural(toDelete.length, "message", "messages")} in this channel.${raw(keptText)}`;
+	return md`${raw(emoji("success"))} Deleted ${plural(toDelete.length, "message", "messages")} in this channel.${raw(keptText)}`;
 }
 
 /** `purge` with the sample's confirmation; its name, arguments and docs stay. */

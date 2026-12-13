@@ -31,6 +31,7 @@ export type { Element, Update } from "./elements";
 export { UserError } from "./errors";
 // the markers and the internal-error texts, for the style samples (features/fun/styles)
 export { internalErrorText, MARKERS, newErrorCode } from "./errors";
+export { emoji, hasEmoji } from "../../appEmojis";
 export type { DocsPage, Feature } from "./feature";
 export type { Field, Input } from "./input";
 export {

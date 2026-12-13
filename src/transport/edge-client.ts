@@ -15,7 +15,6 @@ import {
 	type GatewaySendPayload,
 } from "discord-api-types/v10";
 import { log } from "../log";
-import { fromGateway } from "../appEmojis";
 import { edgeSocketPath } from "../edge/socket-path";
 
 function edgeSocketDir(): string | undefined {
@@ -258,7 +257,7 @@ export class EdgeGateway extends EventEmitter<EdgeGatewayEvents> {
 		switch (ev.event) {
 			case "dispatch": {
 				// handlers first, so a "ready" after the last GUILD_CREATE sees that guild
-				this.emit("dispatch", fromGateway(ev.data), id);
+				this.emit("dispatch", ev.data, id);
 				const { t, d } = ev.data;
 				if (t === GatewayDispatchEvents.Ready) {
 					shard.ready = false;

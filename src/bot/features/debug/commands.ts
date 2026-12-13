@@ -4,6 +4,7 @@ import { statePath } from "../../../paths";
 import { arg, command, defer, fail, none, raw, reply } from "../../framework";
 import { writeRestartMarker } from "./restart";
 import { setAutodeleteLimit } from "./storage";
+import { emoji } from "../../framework";
 
 /** owner and debug commands: help in Discord only */
 const docs = (path: string, usage: string, description: string) => ({
@@ -104,14 +105,14 @@ const restart = command({
 	requires: { runner: ["bot_owner"] },
 	async run(ctx) {
 		const msg = await ctx.discord.send(ctx.channelId, {
-			text: raw("<a:loading:682804438783492139> Restarting..."),
+			text: raw(emoji("loading") + " Restarting..."),
 		});
 		await writeRestartMarker(statePath(".restarting"), {
 			channel: ctx.channelId,
 			message: msg.id,
 			at: ctx.now(),
 		});
-		// the shutdown systemd would do (src/bot/main.ts): stop claiming timed events and
+		// the shutdown systemd would do (src/bot/run.ts): stop claiming timed events and
 		// write the usage counters, then exit; the launcher starts the process again
 		process.kill(process.pid, "SIGTERM");
 		return none; // the Restarting... message is the answer

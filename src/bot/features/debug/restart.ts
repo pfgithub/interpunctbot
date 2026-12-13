@@ -5,6 +5,7 @@
 
 import { promises as fs } from "fs";
 import { durationFormat } from "../../../lib/durationFormat";
+import { emoji } from "../../framework";
 
 type Marker = { channel: string; message: string; at: number };
 
@@ -36,7 +37,8 @@ export async function reportRestart(
 	await edit(
 		marker.channel,
 		marker.message,
-		"<:success:508840840416854026> Bot restarted in " +
+		emoji("success") +
+			" Bot restarted in " +
 			durationFormat(now - marker.at) +
 			".",
 	);

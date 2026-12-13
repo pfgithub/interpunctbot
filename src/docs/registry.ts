@@ -1,7 +1,7 @@
 // The docs pages (DG markup): every command's help page, the topic pages and the error
 // pages, registered while the bot starts (src/bot/framework/runtime.ts, which then closes
 // registration). Help, argument errors and the website (src/docs/sitegen.ts, which
-// src/bot/main.ts runs with --gen-docs) read them.
+// src/bot/run.ts runs with --gen-docs) read them.
 
 import { nullProto } from "../lib/safekeys";
 import { confirmDocs } from "./dg";

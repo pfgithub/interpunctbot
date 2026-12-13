@@ -11,6 +11,7 @@ import {
 	hidden,
 	names,
 	playAgainstYourself,
+	RULES_EMOJI,
 	type BoardButton,
 	type DeclarativeBoard,
 	type Game,
@@ -91,7 +92,7 @@ function build(state: ITTTState): DeclarativeBoard<ITTTState> {
 	const rules: BoardButton<ITTTState> = {
 		label: "Rules",
 		style: "secondary",
-		emoji: "476514294075490306",
+		emoji: RULES_EMOJI,
 		name: "RULES",
 		press: () =>
 			hidden(

@@ -2,6 +2,7 @@
 // order: a difficulty, a mine percentage, a size (at most 25x25), a theme, flag, group.
 
 import { arg, command, fail, none, raw } from "../../framework";
+import { emoji } from "../../framework";
 
 const minesweeper = command({
 	name: "minesweeper",
@@ -168,16 +169,16 @@ const modes: {
 		" `X` ",
 	],
 	customemojis: [
-		"<:0:579074398296866823>",
-		"<:1:579074398141677587>",
-		"<:2:579074398611570698>",
-		"<:3:579074398288347138>",
-		"<:4:579074398615502858>",
-		"<:5:579074398670028841>",
-		"<:6:579074398418501667>",
-		"<:7:579074398284414992>",
-		"<:8_:579074398343004162>",
-		"<:b_:579074398699651072>",
+		emoji("e_0"),
+		emoji("e_1"),
+		emoji("e_2"),
+		emoji("e_3"),
+		emoji("e_4"),
+		emoji("e_5"),
+		emoji("e_6"),
+		emoji("e_7"),
+		emoji("8_"),
+		emoji("b_"),
 	],
 	emojis: [
 		"⬜",

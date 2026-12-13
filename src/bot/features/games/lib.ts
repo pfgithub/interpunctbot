@@ -19,6 +19,7 @@ import {
 	type Row,
 	type Update,
 } from "../../framework";
+import { emoji } from "../../framework";
 
 export type GameUpdate<S> = Update<S, string>;
 export type Game<S> = Element<S, string>;
@@ -58,8 +59,8 @@ export function btn(
 	});
 }
 
-/** The support server's rules emoji, on the games' rules buttons. */
-export const RULES_EMOJI = "<:rules:476514294075490306>";
+/** The rules emoji, on the games' rules buttons. */
+export const RULES_EMOJI = emoji("rules");
 
 /** The games' Rules button (pressing it is the game's `rules` button). */
 export const rulesButton = () =>

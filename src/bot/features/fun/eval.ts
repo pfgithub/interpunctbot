@@ -3,6 +3,7 @@
 import { stripMentions } from "../../../lib/text";
 import { arg, command, escapeNoPings, fail, raw, reply } from "../../framework";
 import { snowflakeTime } from "../../../lib/snowflake";
+import { emoji } from "../../framework";
 
 const evalCommand = command({
 	name: "eval",
@@ -27,9 +28,7 @@ const evalCommand = command({
 		if (code === "client.token") return fail("no");
 		if (code.startsWith('message.reply("') && code.endsWith('")'))
 			return reply(
-				raw(
-					'<a:loading:682804438783492139> Promise { <state>: "pending" }',
-				),
+				raw(emoji("loading") + ' Promise { <state>: "pending" }'),
 				{
 					// "resolves": reply to the command, then show the "Message" it made
 					async onSent(sent) {

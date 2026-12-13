@@ -54,6 +54,22 @@ function serveFont(url: string, res: http.ServerResponse): boolean {
 	return true;
 }
 
+/** The bot's own emojis (config/emojis/images), which it sends with id 0 in the demo. */
+function serveEmoji(url: string, res: http.ServerResponse): boolean {
+	const name = /^\/emojis\/(\w+\.(?:png|gif))$/.exec(url)?.[1];
+	if (!name) return false;
+	const file = path.join(DEMO, "..", "config", "emojis", "images", name);
+	if (!fs.existsSync(file)) {
+		res.writeHead(404).end();
+		return true;
+	}
+	res.writeHead(200, {
+		"content-type": name.endsWith(".gif") ? "image/gif" : "image/png",
+	});
+	res.end(fs.readFileSync(file));
+	return true;
+}
+
 /** The editor's script: demo/ui/editor.ts and what it imports, in one file. */
 async function editorBundle(res: http.ServerResponse): Promise<void> {
 	try {
@@ -84,6 +100,7 @@ export function serveStatic(
 ) {
 	const url = new URL(req.url ?? "/", "http://localhost").pathname;
 	if (serveFont(url, res)) return;
+	if (serveEmoji(url, res)) return;
 	if (url === "/ui/editor.js") {
 		void editorBundle(res);
 		return;

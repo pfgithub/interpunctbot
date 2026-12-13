@@ -2,7 +2,7 @@
 // random outcomes (goi.json), and the last five things that happened show on the board.
 
 import fs from "node:fs";
-import { element } from "../../framework";
+import { element, emoji, hasEmoji } from "../../framework";
 import { appPath } from "../../../paths";
 import { ownGet } from "../../../lib/safekeys";
 import {
@@ -62,12 +62,10 @@ function build(state: GOIState): DeclarativeBoard<GOIState> {
 	const scene = level
 		? level.text.replace(/{(.+?)}/g, (_, name: string) => {
 				const v = name.trim();
-				return (
-					ownGet(
-						data.emojis,
-						v === "player" ? "normalcharacter" : v,
-					) ?? "{err`" + v + "`}"
-				);
+				const key = v === "player" ? "normalcharacter" : v;
+				// the bot's own emoji of that name, or one of goi.json's
+				if (hasEmoji(key)) return emoji(key);
+				return ownGet(data.emojis, key) ?? "{err`" + v + "`}";
 			})
 		: `404! Level \`${state.level}\` not found!`;
 	return {

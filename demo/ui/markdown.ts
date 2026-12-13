@@ -25,7 +25,10 @@ export function escapeHtml(s: string): string {
 		.replace(/'/g, "&#39;");
 }
 
-export function emojiUrl(id: string, animated = false): string {
+/** A custom emoji's picture; the bot's own emojis have id 0 here (src/appEmojis.ts) and come from the repo. */
+export function emojiUrl(id: string, animated = false, name = ""): string {
+	if (id === "0" && name)
+		return `/emojis/${name}.${animated ? "gif" : "png"}`;
 	return `https://cdn.discordapp.com/emojis/${id}.${animated ? "gif" : "webp"}?size=48`;
 }
 
@@ -94,7 +97,7 @@ const RULES: Rule[] = [
 	{
 		re: /<(a?):(\w+):(\d+)>/,
 		render: (m) =>
-			`<img class="emoji" src="${emojiUrl(m[3]!, m[1] === "a")}" alt=":${m[2]}:" title=":${m[2]}:">`,
+			`<img class="emoji" src="${emojiUrl(m[3]!, m[1] === "a", m[2])}" alt=":${m[2]}:" title=":${m[2]}:">`,
 	},
 	{
 		re: /<t:(-?\d+)(?::([tTdDfFR]))?>/,

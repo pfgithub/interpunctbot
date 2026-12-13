@@ -9,13 +9,14 @@ import {
 import { nullProto } from "../lib/safekeys";
 import { commandDocsPath, docsURL, globalDocs } from "./registry";
 import { slashMentionMarkdown, slashPathWords } from "../lib/slashMentions";
+import { emoji as botEmoji } from "../appEmojis";
 
 // Docs text has no zero-width space in "everyone" and "here": every message the bot sends
 // lists who it may ping in allowed_mentions (src/bot/framework/message.ts wireMentions),
 // so "@everyone" in a docs page can't notify anyone, and the website and top.gg text
 // are never sent to Discord.
 
-const FAILURE = "<:failure_2:508841130503438356>";
+const FAILURE = botEmoji("error");
 
 /** How a page is shown in Discord: in the syntax of the form help was asked in. */
 export type DiscordOpts = {
@@ -27,12 +28,12 @@ export type DiscordOpts = {
 	atme: string;
 };
 
-/** The emojis {Emoji|name} can show: name → [":name:", id]. */
-const emoji: { [key: string]: [string, string] } = nullProto({
-	success: [":success:", "508840840416854026"],
-	failure: [":failure:", "508841130503438356"],
-	warning: [":warning:", "508842207089000468"],
-	sub10: [":sub10:", "443555771972845568"],
+/** The emojis {Emoji|name} can show: the bot's own, and sub10, a server's emoji in examples. */
+const emoji: { [key: string]: () => string } = nullProto({
+	success: () => botEmoji("success"),
+	failure: () => botEmoji("error"),
+	warning: () => botEmoji("warning"),
+	sub10: () => "<:sub10:443555771972845568>",
 });
 
 let globalSummaryDepth = 0;
@@ -107,20 +108,8 @@ const emojiCmd = {
 			throw new Error("Invalid emoji " + arg(args, 0).raw);
 		}
 	},
-	discord: (args) => {
-		const [emojiname, emojiid] = emoji[arg(args, 0).raw] || [
-			":err_no_emoji:",
-			"err_no_emoji",
-		];
-		return `<${emojiname}${emojiid}>`;
-	},
-	md: (args) => {
-		const [emojiname, emojiid] = emoji[arg(args, 0).raw] || [
-			":err_no_emoji:",
-			"err_no_emoji",
-		];
-		return `![${emojiname}](${emojiid})`;
-	},
+	discord: (args) => emoji[arg(args, 0).raw]?.() ?? ":err_no_emoji:",
+	md: (args) => `:${arg(args, 0).safe}:`,
 } satisfies DGCommand;
 
 /** The docs page of the text command whose slash form is `/path`, if there is one. */

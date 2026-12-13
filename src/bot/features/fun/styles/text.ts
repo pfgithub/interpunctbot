@@ -1,9 +1,8 @@
 // Style samples of text: Discord's markdown, and mentions, timestamps and emoji
 // (plans/ux-style.md section 1, DF8, DF10).
 
-import * as fs from "fs";
-import { appPath } from "../../../../paths";
 import {
+	emoji,
 	md,
 	mention,
 	none,
@@ -95,14 +94,6 @@ const FORMATS: [string, string][] = [
 	["R", "relative"],
 ];
 
-/** The paper soccer emojis the bot uses (config/emojis), the first few. */
-function paperSoccerEmojis(count: number): string[] {
-	const emojis = JSON.parse(
-		fs.readFileSync(appPath("config/emojis/papersoccer.json"), "utf-8"),
-	) as Record<string, string>;
-	return Object.values(emojis).slice(0, count);
-}
-
 /** A role to mention: the server's highest role other than @everyone, if it has one. */
 function someRole(ctx: Ctx): string | undefined {
 	const guild = ctx.guild!.id; // the command requires a server
@@ -149,7 +140,6 @@ A command without a known id shows as code: ${slashMention("styles")}`,
 					`\nAn hour ago: <t:${now - 3600}:R> · in three days: <t:${now + 3 * 86400}:R>`,
 			),
 		});
-		const papersoccer = paperSoccerEmojis(3);
 		await send(ctx, {
 			text: raw(
 				label(
@@ -159,7 +149,7 @@ A command without a known id shows as code: ${slashMention("styles")}`,
 				).markdown +
 					`\nMarkers: ${markers.success} success · ${markers.warning} warning · ${markers.error} error` +
 					`\nAnimated: ${LOADING} loading · Rules button: ${RULES_EMOJI}` +
-					`\nPaper soccer (config/emojis): ${papersoccer.join(" ")}` +
+					`\nPaper soccer: ${["ps_00000001", "ps_01111114", "ps_00111110"].map(emoji).join(" ")}` +
 					`\nIn a sentence: ${markers.success} The prefix is now \`!\`.`,
 			),
 		});

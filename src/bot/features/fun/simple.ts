@@ -15,6 +15,7 @@ import {
 	type Requires,
 } from "../../framework";
 import { displayName } from "./names";
+import { emoji } from "../../framework";
 
 const fun: Requires = { fun: true };
 
@@ -208,7 +209,7 @@ const load = command({
 	},
 	requires: fun,
 	async run(ctx, { text }) {
-		const start = `<@${ctx.user.id}>, <a:loading:682804438783492139>`;
+		const start = `<@${ctx.user.id}>, ${emoji("loading")}`;
 		const { id } = await ctx.discord.send(ctx.channelId, {
 			text: raw(start),
 		});
@@ -229,9 +230,7 @@ const load = command({
 		}
 		await sleep(12000);
 		await ctx.discord.edit(ctx.channelId, id, {
-			text: raw(
-				`<@${ctx.user.id}>, <:success_2:508840840416854026> ${text.trim()}`,
-			),
+			text: raw(`<@${ctx.user.id}>, ${emoji("success")} ${text.trim()}`),
 		});
 		return none;
 	},
@@ -560,12 +559,7 @@ const snek = command({
 	},
 	args: {},
 	requires: fun,
-	run: () =>
-		reply(
-			raw(
-				"<:snakehead:417047491062661134> <:donotridesnake:413753981186342923>",
-			),
-		),
+	run: () => reply(raw(emoji("snakehead") + " " + emoji("donotridesnake"))),
 });
 
 export const simpleCommands = [

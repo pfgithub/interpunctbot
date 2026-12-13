@@ -7,6 +7,7 @@ import {
 	Board,
 } from "./gamelib";
 import * as gl from "./gamelib";
+import { emoji } from "../../../framework";
 
 type Color = "r" | "y";
 
@@ -23,18 +24,18 @@ export type Connect4 = {
 };
 
 export const tileset = newTileset({
-	r: "<:r:648226318017626132>",
-	y: "<:y:648226318118420500>",
-	empty: "<:w:648296516406083595>",
+	r: emoji("e_r"),
+	y: emoji("e_y"),
+	empty: emoji("e_w"),
 	buttons: ["1️⃣", "2⃣", "3⃣", "4⃣", "5⃣", "6⃣", "7⃣"],
 	laneHeadings: [
-		"<:number1:648301185115357205>",
-		"<:number2:648299358722195467>",
-		"<:number3:648301185127677972>",
-		"<:number4:648301184930545669>",
-		"<:number5:648301184955711488>",
-		"<:number6:648301496282120249>",
-		"<:number7:648301184679149570>",
+		emoji("number1"),
+		emoji("number2"),
+		emoji("number3"),
+		emoji("number4"),
+		emoji("number5"),
+		emoji("number6"),
+		emoji("number7"),
 	],
 });
 

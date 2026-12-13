@@ -11,6 +11,7 @@ import {
 	update,
 	type Ctx,
 } from "../../framework";
+import { emoji } from "../../framework";
 
 const SNOWFLAKE = /^\d{1,20}$/;
 
@@ -35,7 +36,8 @@ export const grantRole = route({
 		const answer = (text: string) =>
 			reply(raw(text), { visibility: "private" });
 		const failed = answer(
-			"<:failure:508841130503438356> There was an error " +
+			emoji("error") +
+				" There was an error " +
 				(adding ? "giving you" : "removing") +
 				" the role <@&" +
 				role +
@@ -73,14 +75,14 @@ async function senderRefusal(
 	role: string,
 	sender: string,
 ): Promise<string | undefined> {
-	const cant = `<:failure:508841130503438356> This button can't give <@&${role}> any more:`;
+	const cant = `${emoji("error")} This button can't give <@&${role}> any more:`;
 	const member = await ctx.discord.member(ctx.guild!.id, sender);
 	if (!member) return `${cant} the member who posted it has left the server.`;
 	const asSender = { ...ctx, user: { id: sender, roles: member.roles } };
 	if (canManageRole(asSender, role, "runner") !== true)
 		return `${cant} the member who posted it can no longer give that role.`;
 	if (canManageRole(ctx, role, "bot") !== true)
-		return `<:failure:508841130503438356> I can't give <@&${role}>: I need Manage Roles, and my highest role must be above it.`;
+		return `${emoji("error")} I can't give <@&${role}>: I need Manage Roles, and my highest role must be above it.`;
 	return undefined;
 }
 

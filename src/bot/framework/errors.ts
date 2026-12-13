@@ -6,6 +6,7 @@
 // user can quote) and answered with the internal-error text, the same on every surface (E5).
 
 import { Text, toText } from "./message";
+import { emoji } from "../../appEmojis";
 
 export class UserError extends Error {
 	readonly text: Text;
@@ -18,9 +19,9 @@ export class UserError extends Error {
 
 /** Reply markers: [custom emoji, fallback without Use External Emojis]. */
 export const MARKERS = {
-	success: ["<:success:508840840416854026>", "✅"],
-	warning: ["<:warning:508842207089000468>", "⚠"],
-	error: ["<:error:508841130503438356>", "❌"],
+	success: [emoji("success"), "✅"],
+	warning: [emoji("warning"), "⚠"],
+	error: [emoji("error"), "❌"],
 } as const;
 
 /** An error on an interaction: the error marker, then the text. */

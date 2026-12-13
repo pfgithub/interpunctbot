@@ -1,12 +1,6 @@
 import { newBoard, Player, newGame, MoveSet } from "./gamelib";
 import * as gl from "./gamelib";
-import * as fs from "fs";
-import { appPath } from "../../../../paths";
-import { ownGet } from "../../../../lib/safekeys";
-
-const emojis = JSON.parse(
-	fs.readFileSync(appPath("config/emojis/papersoccer.json"), "utf-8"),
-) as Record<string, string>;
+import { emoji, hasEmoji } from "../../../framework";
 
 // a: -1, b: 0, c: 1
 export type Direction = "aa" | "ab" | "ac" | "ba" | "bc" | "ca" | "cb" | "cc";
@@ -138,10 +132,11 @@ function displayBoard(
 				ballPositions.indexOf(tile.ball),
 			];
 
-			const match = ownGet(emojis, "papersoccer-" + JSON.stringify(mode));
-			if (!match)
+			// ps_ and the mode's digits: ps_01111114
+			const name = "ps_" + mode.join("");
+			if (!hasEmoji(name))
 				throw new Error("Bad tile match " + JSON.stringify(mode));
-			return match;
+			return emoji(name);
 		})
 		.split("\n");
 	for (const line of [0, res.length - 1]) {

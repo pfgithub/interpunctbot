@@ -54,6 +54,7 @@ import {
 	recentPanels,
 	type PanelListing,
 } from "./storage";
+import { emoji } from "../../framework";
 
 type Mode =
 	| { kind: "home" }
@@ -327,7 +328,7 @@ function previewButton(
 			{ disabled: false },
 		),
 		// a placeholder: an emoji the bot can't use would make Discord refuse the editor
-		...(b.emoji ? { emoji: "<:a:685668888842993833>" } : {}),
+		...(b.emoji ? { emoji: emoji("e_a") } : {}),
 	};
 }
 
@@ -723,7 +724,7 @@ function confirmOverwrite(
 function saved(state: EditorState): Screen {
 	const lastSave = state.last_saved_as;
 	return {
-		content: "<:success:508840840416854026> Your panel has been saved.",
+		content: emoji("success") + " Your panel has been saved.",
 		rows: [
 			...(lastSave
 				? [
@@ -969,7 +970,9 @@ function editButton(
 							state,
 							response: reply(
 								raw(
-									"✓ Set.\n<:info:508842207089000468> The emoji will only display when you preview or send this panel due to Discord API issues.",
+									"✓ Set.\n" +
+										emoji("warning") +
+										" The emoji will only display when you preview or send this panel due to Discord API issues.",
 								),
 								{ visibility: "private" },
 							),

@@ -10,6 +10,7 @@ import {
 	type Text,
 	type View,
 } from "../../../framework";
+import { emoji } from "../../../framework";
 
 /** What each topic's buttons and posts need: fun on, as for every fun command. */
 export const funOn: Requires = { guild: true, fun: true };
@@ -34,9 +35,9 @@ export function send(ctx: Ctx, view: View): Promise<{ id: string }> {
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** The id of a custom emoji written as `<:name:id>`. */
-export function emojiId(emoji: string): string {
-	const id = /^<a?:\w+:(\d+)>$/.exec(emoji)?.[1];
-	if (!id) throw new Error("not a custom emoji: " + emoji);
+export function emojiId(markup: string): string {
+	const id = /^<a?:\w+:(\d+)>$/.exec(markup)?.[1];
+	if (!id) throw new Error("not a custom emoji: " + markup);
 	return id;
 }
 
@@ -44,8 +45,8 @@ export function emojiId(emoji: string): string {
 export const cdn = {
 	/** one of Discord's six default avatars (0–5), 256 pixels */
 	avatar: (n: number) => `https://cdn.discordapp.com/embed/avatars/${n}.png`,
-	emoji: (emoji: string, size = 128) =>
-		`https://cdn.discordapp.com/emojis/${emojiId(emoji)}.${emoji.startsWith("<a:") ? "gif" : "png"}?size=${size}`,
+	emoji: (markup: string, size = 128) =>
+		`https://cdn.discordapp.com/emojis/${emojiId(markup)}.${markup.startsWith("<a:") ? "gif" : "png"}?size=${size}`,
 };
 
 /** The reply markers (src/bot/framework/errors.ts), as custom emojis. */
@@ -56,4 +57,4 @@ export const markers = {
 };
 
 /** The bot's animated loading emoji, as debug and eval use it. */
-export const LOADING = "<a:loading:682804438783492139>";
+export const LOADING = emoji("loading");
