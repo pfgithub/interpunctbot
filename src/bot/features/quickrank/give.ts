@@ -1,14 +1,17 @@
 // UX PROPOSAL (branch only): Give a rank from the member's message. A moderator
 // right-clicks (or long-presses) the message a member posted, like a speedrun submission,
-// and picks Apps → interpunct → Give a rank. A form opens: the ranks they may give, each
-// with its emoji and what it also gives, and, when the server has timed ranks, a box for
-// the member's time. The announcement is a reply to that message, so the channel sees
-// which run got which rank; the moderator gets a private Undo, which takes the roles back
-// and says so on the announcement.
+// and picks Apps → interpunct. The menu that opens has a button per rank they may give,
+// each with its emoji: one tap gives it (the ranks it also gives come with it). When the
+// server has more ranks than fit, or timed ranks, the menu also has Give a rank: a private
+// panel with every rank and "Type their time", a box for the member's time. The announcement is a reply to that message, so the channel sees
+// which run got which rank; the panel then shows an Undo, which takes the roles back and
+// says so on the announcement.
+//
+// Taps on a phone: hold the message, Apps, interpunct, the rank (4). Reacting with a
+// rank's emoji (reactions.ts) stays the quickest way: hold, the emoji, ✅ (3).
 
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { durationFromText } from "../../framework/duration";
-import type { Modal } from "../../framework/message";
 import {
 	button,
 	canManageRole,
@@ -19,11 +22,11 @@ import {
 	labelled,
 	layout,
 	messageAction,
-	modalText,
+	modal,
 	raw,
 	reply,
-	route,
 	row,
+	select,
 	textBlock,
 	textInput,
 	Text,
@@ -31,6 +34,7 @@ import {
 	type FetchedMessage,
 	type Response,
 } from "../../framework";
+import { MAX_CHOICES } from "../../framework/menu";
 import {
 	giveRoles,
 	isQuickrankManager,
@@ -108,70 +112,138 @@ function timeOf(text: string): number | undefined {
 	return "error" in r || r.rest ? undefined : r.ms;
 }
 
-// ---------------------------------------------------------------- the form
+// ---------------------------------------------------------------- the panel
 
-function giveForm(
-	ctx: Ctx,
-	r: Ranking,
-	ranks: Rank[],
-	target: FetchedMessage,
-	memberRoles: readonly string[],
-): Modal {
-	const timed = ranks.some((x) => x.time !== undefined);
-	const options = ranks.slice(0, MAX_OPTIONS).map((rank) => {
-		const also = rank.gives.map((id) => roleName(ctx, r.guildId, id));
-		const description = memberRoles.includes(rank.role)
-			? "They have it already"
-			: also.length
-				? `Also gives ${and(also)}`
-				: rank.time !== undefined
-					? `For a time under ${Math.round(rank.time / 60_000)} minutes`
-					: undefined;
-		return {
-			label: roleName(ctx, r.guildId, rank.role),
-			value: rank.role,
-			...(rank.emoji ? { emoji: rank.emoji } : {}),
-			...(description ? { description: description.slice(0, 100) } : {}),
-		};
-	});
-	return {
-		title: "Give a rank",
-		keepDraft: false,
-		customId: giveRoute.id(target.channelId, target.id, target.authorId),
-		items: [
-			modalText(
-				raw(`For <@${target.authorId}>'s message:\n${snippet(target)}`),
-			),
-			labelled({
-				label: "Ranks",
-				description: "Each one also gives the ranks under it.",
-				key: "ranks",
-				input: {
-					type: "select",
-					placeholder: "Choose ranks",
-					min: 0,
-					max: options.length,
-					required: false,
-					options,
-				},
-			}),
-			...(timed
-				? [
-						labelled({
-							label: "Or their time",
-							description:
-								"Like 9:41 or 12m 5s: gives the timed rank it's under.",
-							key: "time",
-							input: textInput({
-								required: false,
-								placeholder: "9:41",
-								maxLength: 20,
+/** Discord allows 40 components in a message: 4 rows of 5 rank buttons, then a select. */
+const MAX_BUTTONS = 20;
+
+type Choice = { role: string; label: string; emoji?: string; has: boolean };
+
+type GiveState = {
+	channel: string;
+	message: string;
+	member: string;
+	snippet: string;
+	ranks: Choice[];
+	/** "SUB-10 also gives SUB-15 and SUB-20", one per rank that gives more */
+	also: string[];
+	timed: boolean;
+	/** given: the roles and the announcement */
+	given?: { roles: string[]; announcement: string };
+	undone?: boolean;
+};
+
+type GiveMsg =
+	| { t: "give"; role: string }
+	| { t: "pick"; values: string[] }
+	| { t: "time" }
+	| { t: "undo" };
+
+const GIVE_TAG = { give: "g", pick: "p", time: "t", undo: "u" } as const;
+
+function renderGive(s: GiveState) {
+	if (s.given) {
+		const given = and(s.given.roles.map((id) => `<@&${id}>`));
+		return layout<GiveMsg>([
+			container<GiveMsg>({}, [
+				textBlock(
+					raw(
+						s.undone
+							? `Took ${given} back from <@${s.member}>.`
+							: `Gave <@${s.member}> ${given}.\n-# I posted it under their message.`,
+					),
+				),
+			]),
+			...(s.undone
+				? []
+				: [
+						row<GiveMsg>(
+							button({
+								label: "Undo",
+								emoji: "↩️",
+								on: { t: "undo" },
 							}),
+						),
+					]),
+		]);
+	}
+	const buttons = s.ranks.length <= MAX_BUTTONS;
+	const rows = [];
+	if (buttons)
+		for (let i = 0; i < s.ranks.length; i += 5)
+			rows.push(
+				row<GiveMsg>(
+					...s.ranks.slice(i, i + 5).map((r) =>
+						button<GiveMsg>({
+							label: r.label,
+							...(r.emoji ? { emoji: r.emoji } : {}),
+							disabled: r.has,
+							on: { t: "give", role: r.role },
 						}),
-					]
-				: []),
+					),
+				),
+			);
+	else
+		rows.push(
+			row<GiveMsg>(
+				select<GiveMsg>({
+					placeholder: "Choose a rank",
+					options: s.ranks.slice(0, MAX_OPTIONS).map((r) => ({
+						label: r.label,
+						value: r.role,
+						...(r.emoji ? { emoji: r.emoji } : {}),
+						...(r.has
+							? { description: "They have it already" }
+							: {}),
+					})),
+					on: { t: "pick", values: [] },
+				}),
+			),
+		);
+	const notes = [
+		...s.also,
+		...(s.ranks.some((r) => r.has)
+			? ["Greyed out: they have it already."]
+			: []),
+	];
+	return layout<GiveMsg>([
+		container<GiveMsg>({}, [
+			textBlock(
+				raw(
+					`Give <@${s.member}> a rank for their message:\n${s.snippet}${notes.length ? `\n-# ${notes.join(" · ")}` : ""}`,
+				),
+			),
+			...rows,
+		]),
+		...(s.timed
+			? [
+					row<GiveMsg>(
+						button({
+							label: "Type their time",
+							emoji: "⏱️",
+							on: { t: "time" },
+						}),
+					),
+				]
+			: []),
+	]);
+}
+
+function timeForm() {
+	return modal<GiveMsg>({
+		title: "Their time",
+		keepDraft: false,
+		items: [
+			labelled({
+				label: "Time",
+				description:
+					"Like 9:41 or 12m 5s: gives the timed rank it's under.",
+				key: "time",
+				input: textInput({ placeholder: "9:41", maxLength: 20 }),
+			}),
 		],
-	};
+		on: { t: "time" },
+	});
 }
 
 /** Why this message gets no Give a rank: the bot's own, a member who left, … */
@@ -180,15 +252,76 @@ async function memberOf(ctx: Ctx, m: FetchedMessage) {
 	return await ctx.discord.member(ctx.guild!.id, m.authorId);
 }
 
+/** The panel's state for a member's message, before anything is given. */
+async function stateFor(
+	ctx: Ctx,
+	r: Ranking,
+	ranks: Rank[],
+	m: FetchedMessage,
+	memberRoles: readonly string[],
+): Promise<GiveState> {
+	const name = (id: string) => roleName(ctx, r.guildId, id);
+	// a button shows a custom emoji by its id; the name is for everywhere else
+	const emojiOf = async (id: string) => {
+		const e = await ctx.discord.emoji(r.guildId, id).catch(() => undefined);
+		return e ? `<:${e.name}:${id}>` : id;
+	};
+	const emojis = await Promise.all(
+		ranks.map(async (x) => (x.emoji ? await emojiOf(x.emoji) : undefined)),
+	);
+	return {
+		channel: m.channelId,
+		message: m.id,
+		member: m.authorId,
+		snippet: snippet(m),
+		ranks: ranks.map((x, i) => ({
+			role: x.role,
+			label: name(x.role).slice(0, 80),
+			...(emojis[i] ? { emoji: emojis[i] } : {}),
+			has: memberRoles.includes(x.role),
+		})),
+		also: ranks
+			.filter((x) => x.gives.length)
+			.slice(0, 5)
+			.map((x) => `${name(x.role)} also gives ${and(x.gives.map(name))}`),
+		timed: ranks.some((x) => x.time !== undefined),
+	};
+}
+
+/** Whether the ranks fit in the interpunct menu itself, one button each. */
+const inMenu = (ranks: Rank[]) => ranks.length <= MAX_CHOICES;
+
 export const giveAction = messageAction({
 	id: "rank",
 	label: "Give a rank",
+	// its own button only when the menu can't give every rank: too many, or a time to type
 	async offer(ctx, m) {
 		if (!ctx.guild || m.authorId === ctx.guilds.botUserId) return false;
 		const r = await ranking(ctx);
-		return !!r && ranksFor(ctx, r).length > 0;
+		const ranks = r ? ranksFor(ctx, r) : [];
+		return (
+			ranks.length > 0 &&
+			(!inMenu(ranks) || ranks.some((x) => x.time !== undefined))
+		);
 	},
-	async run(ctx, m) {
+	// otherwise each rank is a button in the menu: one press gives it
+	async choices(ctx, m) {
+		if (!ctx.guild || m.authorId === ctx.guilds.botUserId) return [];
+		const r = await ranking(ctx);
+		const ranks = r ? ranksFor(ctx, r) : [];
+		if (!r || !ranks.length || !inMenu(ranks)) return [];
+		const member = await memberOf(ctx, m);
+		if (!member) return [];
+		return (await stateFor(ctx, r, ranks, m, member.roles)).ranks.map(
+			(x) => ({
+				label: `Give ${x.label}`.slice(0, 80),
+				value: x.role,
+				...(x.emoji ? { emoji: x.emoji } : {}),
+				...(x.has ? { disabled: true } : {}),
+			}),
+		);
+	},
+	async run(ctx, m, choice) {
 		const r = await ranking(ctx);
 		if (!r)
 			return fail(
@@ -202,10 +335,19 @@ export const giveAction = messageAction({
 		const member = await memberOf(ctx, m);
 		if (!member)
 			return fail("The member who sent that message left the server.");
-		return {
-			kind: "modal",
-			modal: giveForm(ctx, r, ranks, m, member.roles),
-		};
+		const state = await stateFor(ctx, r, ranks, m, member.roles);
+		if (choice === undefined)
+			return await givePanel.create(ctx, state, {
+				visibility: "private",
+			});
+		// a rank's button in the menu: give it, then the same panel with its Undo
+		const result = await give(ctx, state, new Set([choice]));
+		if ("response" in result) return result.response;
+		return await givePanel.create(
+			ctx,
+			{ ...state, given: result.given },
+			{ visibility: "private" },
+		);
 	},
 });
 
@@ -214,169 +356,174 @@ export const giveAction = messageAction({
 const warn = (text: string) =>
 	reply(raw(text), { visibility: "private", tone: "warning" });
 
-export const giveRoute = route({
-	prefix: "QUICKRANK_GIVE",
-	requires: { guild: true },
-	parse: ([channel, message, member]) =>
-		channel && message && member ? { channel, message, member } : undefined,
-	async handle(
-		ctx,
-		{ channel, message, member: memberId },
-	): Promise<Response> {
-		const r = await ranking(ctx);
-		if (!r)
-			return fail(
+/** Gives the picked ranks (and what they give); the roles given, or why not. */
+async function give(
+	ctx: Ctx,
+	s: GiveState,
+	picked: Set<string>,
+): Promise<{ given: GiveState["given"] } | { response: Response }> {
+	const r = await ranking(ctx);
+	if (!r)
+		return {
+			response: fail(
 				"You need the **Manage Roles** permission or the quickrank role to give ranks.",
-			);
-		const ranks = ranksFor(ctx, r);
-		const picked = new Set(ctx.input?.chosen("ranks") ?? []);
-		const typed = ctx.input?.fields.has("time")
-			? ctx.input.text("time")
-			: "";
-		if (typed.trim()) {
-			const ms = timeOf(typed);
-			if (ms === undefined)
-				return warn(
-					`I can't read \`${typed}\` as a time: try something like \`9:41\` or \`12m 5s\`.`,
-				);
-			// the lowest timed rank it's under: the ranks under it come with it
-			const fits = ranks
-				.filter((x) => x.time !== undefined && ms < x.time)
-				.sort((a, b) => a.time! - b.time!)[0];
-			if (!fits)
-				return warn(`No timed rank is for a time of \`${typed}\`.`);
-			picked.add(fits.role);
-		}
-		if (!picked.size) return warn("Choose a rank, or type their time.");
-		const allowed = new Set(ranks.map((x) => x.role));
-		if (![...picked].every((id) => allowed.has(id)))
-			return fail("One of those ranks can't be given any more.");
-		const member = await ctx.discord.member(r.guildId, memberId);
-		if (!member) return fail("That member left the server.");
-		const ranked = rankedRoles(
+			),
+		};
+	const allowed = new Set(ranksFor(ctx, r).map((x) => x.role));
+	if (![...picked].every((id) => allowed.has(id)))
+		return { response: fail("That rank can't be given any more.") };
+	const member = await ctx.discord.member(r.guildId, s.member);
+	if (!member) return { response: fail("That member left the server.") };
+	const ranked = rankedRoles(
+		ctx,
+		r.guildId,
+		r.config,
+		[...picked],
+		member.roles,
+	);
+	for (const role of ranked) {
+		if (role.deleted)
+			return { response: fail("One of those roles was deleted.") };
+		if (role.has) continue;
+		const refused = await cantGiveRole(
 			ctx,
-			r.guildId,
-			r.config,
-			[...picked],
-			member.roles,
+			role.id,
+			r.isManager ? ["bot"] : ["runner", "bot"],
 		);
-		for (const role of ranked) {
-			if (role.deleted) return fail("One of those roles was deleted.");
-			if (role.has) continue;
-			const refused = await cantGiveRole(
-				ctx,
-				role.id,
-				r.isManager ? ["bot"] : ["runner", "bot"],
-			);
-			if (refused) return refused;
-		}
-		const roles = split(ranked);
-		if (!roles.give.length)
-			return reply(
+		if (refused) return { response: refused };
+	}
+	const roles = split(ranked);
+	if (!roles.give.length)
+		return {
+			response: reply(
 				raw(
-					`<@${memberId}> has ${and(roles.has.map((x) => `<@&${x.id}>`))} already.`,
+					`<@${s.member}> has ${and(roles.has.map((x) => `<@&${x.id}>`))} already.`,
 				),
 				{ visibility: "private" },
-			);
-		await giveRoles(ctx, r.guildId, member, roles.give, {
-			id: ctx.user.id,
-			name: ctx.user.displayName ?? ctx.user.name ?? "",
-		});
-		// a reply to the run: it pings the member, not the roles or the verifier
-		const text = new Text(
-			`<@${memberId}> got ${and(byPosition(roles.give).map((x) => `<@&${x.id}>`))} for this, from <@${ctx.user.id}>.`,
-			{ users: [memberId], roles: [], everyone: false },
+			),
+		};
+	await giveRoles(ctx, r.guildId, member, roles.give, {
+		id: ctx.user.id,
+		name: ctx.user.displayName ?? ctx.user.name ?? "",
+	});
+	// a reply to the run: it pings the member, not the roles or the verifier
+	const text = new Text(
+		`<@${s.member}> got ${and(byPosition(roles.give).map((x) => `<@&${x.id}>`))} for this, from <@${ctx.user.id}>.`,
+		{ users: [s.member], roles: [], everyone: false },
+	);
+	// under the member's message; on its own if it was deleted meanwhile
+	const posted = await ctx.discord
+		.send(s.channel, { text, replyTo: s.message, replyPing: false })
+		.catch(() => ctx.discord.send(s.channel, { text }));
+	return {
+		given: {
+			roles: byPosition(roles.give).map((x) => x.id),
+			announcement: posted.id,
+		},
+	};
+}
+
+/** The timed rank a typed time is under (the ranks under it come with it). */
+async function timedRank(
+	ctx: Ctx,
+	typed: string,
+): Promise<{ role: string } | { response: Response }> {
+	const r = await ranking(ctx);
+	const ms = timeOf(typed);
+	if (ms === undefined)
+		return {
+			response: warn(
+				`I can't read \`${typed}\` as a time: try something like \`9:41\` or \`12m 5s\`.`,
+			),
+		};
+	const fits = (r ? ranksFor(ctx, r) : [])
+		.filter((x) => x.time !== undefined && ms < x.time)
+		.sort((a, b) => a.time! - b.time!)[0];
+	return fits
+		? { role: fits.role }
+		: { response: warn(`No timed rank is for a time of \`${typed}\`.`) };
+}
+
+async function takeBack(ctx: Ctx, s: GiveState): Promise<Response | undefined> {
+	const r = await ranking(ctx);
+	if (!r)
+		return fail(
+			"You need the **Manage Roles** permission or the quickrank role to take ranks back.",
 		);
-		// under the member's message; on its own if it was deleted meanwhile
-		const posted = await ctx.discord
-			.send(channel, { text, replyTo: message, replyPing: false })
-			.catch(() => ctx.discord.send(channel, { text }));
-		return await undoPanel.create(
+	const roles = s.given?.roles ?? [];
+	for (const id of roles) {
+		if (!ctx.guilds.role(r.guildId, id)) continue;
+		const refused = await cantGiveRole(
 			ctx,
-			{
-				member: memberId,
-				roles: byPosition(roles.give).map((x) => x.id),
-				channel,
-				announcement: posted.id,
-			},
-			{ visibility: "private" },
+			id,
+			r.isManager ? ["bot"] : ["runner", "bot"],
 		);
-	},
-});
-
-// ---------------------------------------------------------------- undo
-
-type Given = {
-	member: string;
-	roles: string[];
-	channel: string;
-	announcement: string;
-	undone?: boolean;
-};
-
-export const undoPanel = element<Given, "undo">({
-	kind: "QUICKRANK_UNDO",
-	requires: { guild: true },
-	encode: () => ["u"],
-	decode: ([t]) => (t === "u" ? "undo" : undefined),
-	render(s) {
-		const given = and(s.roles.map((id) => `<@&${id}>`));
-		return layout<"undo">([
-			container<"undo">({}, [
-				textBlock(
-					raw(
-						s.undone
-							? `Took ${given} back from <@${s.member}>.`
-							: `Gave <@${s.member}> ${given}.\n-# I posted it under their message.`,
-					),
-				),
-			]),
-			...(s.undone
-				? []
-				: [
-						row<"undo">(
-							button({ label: "Undo", emoji: "↩️", on: "undo" }),
-						),
-					]),
-		]);
-	},
-	async update(s, _msg, ctx) {
-		if (s.undone) return {};
-		const r = await ranking(ctx);
-		if (!r)
-			return {
-				response: fail(
-					"You need the **Manage Roles** permission or the quickrank role to take ranks back.",
-				),
-			};
-		const guildId = r.guildId;
-		for (const id of s.roles) {
-			if (!ctx.guilds.role(guildId, id)) continue;
-			const refused = await cantGiveRole(
-				ctx,
+		if (refused) return refused;
+	}
+	for (const id of roles)
+		if (ctx.guilds.role(r.guildId, id))
+			await ctx.discord.removeRole(
+				r.guildId,
+				s.member,
 				id,
-				r.isManager ? ["bot"] : ["runner", "bot"],
+				`Taken back by <@${ctx.user.id}> (${ctx.user.displayName ?? ctx.user.name ?? ""})`,
 			);
-			if (refused) return { response: refused };
+	await ctx.discord
+		.editText(
+			s.channel,
+			s.given!.announcement,
+			new Text(
+				`~~<@${s.member}> got ${and(roles.map((id) => `<@&${id}>`))} for this.~~ Taken back by <@${ctx.user.id}>.`,
+				{ users: [], roles: [], everyone: false },
+			),
+		)
+		.catch(() => undefined);
+	return undefined;
+}
+
+export const givePanel = element<GiveState, GiveMsg>({
+	kind: "QUICKRANK_GIVE",
+	requires: { guild: true },
+	encode: (msg) =>
+		msg.t === "give" ? [GIVE_TAG.give, msg.role] : [GIVE_TAG[msg.t]],
+	decode([tag, a, ...rest]) {
+		switch (tag) {
+			case GIVE_TAG.give:
+				return a && /^\d+$/.test(a)
+					? { t: "give", role: a }
+					: undefined;
+			// a select's choice comes after its parts
+			case GIVE_TAG.pick:
+				return { t: "pick", values: a ? [a, ...rest] : [] };
+			case GIVE_TAG.time:
+				return { t: "time" };
+			case GIVE_TAG.undo:
+				return { t: "undo" };
+			default:
+				return undefined;
 		}
-		for (const id of s.roles)
-			if (ctx.guilds.role(guildId, id))
-				await ctx.discord.removeRole(
-					guildId,
-					s.member,
-					id,
-					`Taken back by <@${ctx.user.id}> (${ctx.user.displayName ?? ctx.user.name ?? ""})`,
-				);
-		await ctx.discord
-			.editText(
-				s.channel,
-				s.announcement,
-				new Text(
-					`~~<@${s.member}> got ${and(s.roles.map((id) => `<@&${id}>`))} for this.~~ Taken back by <@${ctx.user.id}>.`,
-					{ users: [], roles: [], everyone: false },
-				),
-			)
-			.catch(() => undefined);
-		return { state: { ...s, undone: true } };
+	},
+	render: renderGive,
+	async update(s, msg, ctx) {
+		if (msg.t === "undo") {
+			if (!s.given || s.undone) return {};
+			const refused = await takeBack(ctx, s);
+			return refused
+				? { response: refused }
+				: { state: { ...s, undone: true } };
+		}
+		if (s.given) return {};
+		let role: string | undefined;
+		if (msg.t === "time") {
+			// the button opens the form; the form's answer comes back here
+			if (!ctx.input?.fields.has("time")) return { modal: timeForm() };
+			const fit = await timedRank(ctx, ctx.input.text("time"));
+			if ("response" in fit) return { response: fit.response };
+			role = fit.role;
+		} else role = msg.t === "give" ? msg.role : msg.values[0];
+		if (!role) return {};
+		const result = await give(ctx, s, new Set([role]));
+		if ("response" in result) return { response: result.response };
+		return { state: { ...s, given: result.given } };
 	},
 });

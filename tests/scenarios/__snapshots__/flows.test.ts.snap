@@ -68,33 +68,31 @@ inter·punct (only admin, edited, admin used /quickrank):
   @SUB-20 · under 20 minutes
   **Who can give ranks**
   -# Members with Manage Roles, the ranks below their highest role. Members with this role, every rank:
-  -# To give a rank: right-click (or long-press) the member's message → **Apps** → **interpunct** → **Give a rank**. Or \`/rank\`.
+  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **interpunct** → the rank. Or \`/rank\`.
+  **Add many ranks at once**
+  -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
   [‹ All settings]
   [Edit]
   [Edit]
   [Edit]
   ⟨select: Only members with Manage Roles⟩
   [➕ Add a rank]
+  ⟨select: Choose roles⟩
 
 #submissions
 runner:
   Any% in 9:41 https://youtu.be/dQw4w9WgXcQ
+  :sub10: 1  ✅ 2
 inter·punct (only verifier, verifier used /interpunct):
   What do you want to do with https://discord.com/channels/<guild:Speedrun server>/<channel:submissions>/<id>?
   [View source] [Give a rank]
+  [:sub10: Give SUB-10] [Give SUB-15] [Give SUB-20]
 inter·punct (edited):
   ~~@runner got @SUB-15 and @SUB-20 for this.~~ Taken back by @verifier.
 inter·punct (only verifier, edited, verifier used a component):
   Took @SUB-15 and @SUB-20 back from @runner.
-inter·punct (only verifier, verifier used /interpunct):
-  What do you want to do with https://discord.com/channels/<guild:Speedrun server>/<channel:submissions>/<id>?
-  [View source] [Give a rank]
 inter·punct:
-  @runner got @SUB-10, @SUB-15 and @SUB-20 for this, from @verifier.
-inter·punct (only verifier, verifier used a component):
-  Gave @runner @SUB-10, @SUB-15 and @SUB-20.
-  -# I posted it under their message.
-  [↩️ Undo]"
+  @runner, You were given the roles @SUB-10, @SUB-15, and @SUB-20 by @verifier"
 `;
 
 exports[`demo flows > proposal-replies.json (after) 1`] = `
@@ -157,11 +155,14 @@ inter·punct (only owner, edited, owner used /quickrank):
   @Verified · \`verified\`
   **Who can give ranks**
   -# Members with Manage Roles, the ranks below their highest role. Members with this role, every rank:
-  -# To give a rank: right-click (or long-press) the member's message → **Apps** → **interpunct** → **Give a rank**. Or \`/rank\`.
+  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **interpunct** → the rank. Or \`/rank\`.
+  **Add many ranks at once**
+  -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
   [‹ All settings]
   [Edit]
   ⟨select: Only members with Manage Roles⟩
   [➕ Add a rank]
+  ⟨select: Choose roles⟩
 inter·punct (only admin, edited, admin used /ticket):
   ## 🎫 Tickets
   -# Ready: members open tickets with the button in #help-desk.

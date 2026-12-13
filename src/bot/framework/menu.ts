@@ -4,7 +4,9 @@
 // applies to that message and that user; features declare the actions
 // (`messageAction`). Modals can't hold buttons, so the menu is a message; a button
 // (`MSGACT|<action>|<channel>|<message>`) runs its action, which checks its permissions
-// again and answers: a modal, a reply.
+// again and answers: a modal, a reply. An action can also put its choices in the menu as
+// buttons of their own (`choices`, like a rank to give), so the most common thing takes
+// one press there instead of a second panel (`…|<message>|<choice>`).
 
 import type { Ctx, FetchedMessage } from "./context";
 import { button, message, raw, type Button } from "./message";
@@ -21,9 +23,36 @@ export type MessageAction = {
 	label: string;
 	/** Offer it in the menu? A quiet check: no answer. */
 	offer(ctx: Ctx, message: FetchedMessage): boolean | Promise<boolean>;
-	/** Its button was pressed: check again (and say why not), then answer. */
-	run(ctx: Ctx, message: FetchedMessage): Response | Promise<Response>;
+	/**
+	 * Its button (no choice) or one of its choices was pressed: check again (and say why
+	 * not), then answer.
+	 */
+	run(
+		ctx: Ctx,
+		message: FetchedMessage,
+		choice?: string,
+	): Response | Promise<Response>;
+	/**
+	 * Choices the menu shows as buttons of their own, after the actions' row (at most
+	 * MAX_CHOICES across the actions; more are left out). Its own button shows too when
+	 * `offer` says so.
+	 */
+	choices?(
+		ctx: Ctx,
+		message: FetchedMessage,
+	): MessageActionChoice[] | Promise<MessageActionChoice[]>;
 };
+
+export type MessageActionChoice = {
+	label: string;
+	/** in the custom_id: no `|` */
+	value: string;
+	emoji?: string;
+	disabled?: boolean;
+};
+
+/** Choice buttons in the menu: 3 rows of 5, under the actions' row. */
+export const MAX_CHOICES = 15;
 
 export function messageAction(def: MessageAction): MessageAction {
 	if (!/^[a-z]+$/.test(def.id))
@@ -57,26 +86,37 @@ export async function showMessageMenu(
 	const target = await ctx.discord.fetchMessage(channelId, messageId);
 	if (!target) return fail("I can't find that message.");
 	const buttons: Button<never>[] = [];
-	for (const action of actions)
+	const choices: Button<never>[] = [];
+	const id = (action: MessageAction, ...more: string[]) =>
+		[
+			MESSAGE_ACTION_PREFIX,
+			action.id,
+			target.channelId,
+			target.id,
+			...more,
+		].join("|");
+	for (const action of actions) {
 		if (await action.offer(ctx, target))
-			buttons.push(
+			buttons.push(button({ label: action.label, customId: id(action) }));
+		for (const c of (await action.choices?.(ctx, target)) ?? [])
+			choices.push(
 				button({
-					label: action.label,
-					customId: [
-						MESSAGE_ACTION_PREFIX,
-						action.id,
-						target.channelId,
-						target.id,
-					].join("|"),
+					label: c.label,
+					...(c.emoji ? { emoji: c.emoji } : {}),
+					...(c.disabled ? { disabled: true } : {}),
+					customId: id(action, c.value),
 				}),
 			);
-	if (!buttons.length)
+	}
+	if (!buttons.length && !choices.length)
 		return reply("There's nothing I can do with this message.", {
 			visibility: "private",
 		});
 	const rows: Button<never>[][] = [];
 	for (let i = 0; i < buttons.length; i += 5)
 		rows.push(buttons.slice(i, i + 5));
+	const shown = choices.slice(0, MAX_CHOICES);
+	for (let i = 0; i < shown.length; i += 5) rows.push(shown.slice(i, i + 5));
 	return reply(
 		message(
 			raw("What do you want to do with " + messageUrl(ctx, target) + "?"),
@@ -90,7 +130,7 @@ export async function showMessageMenu(
 export async function runMessageAction(
 	actions: ReadonlyMap<string, MessageAction>,
 	ctx: Ctx,
-	[id, channelId, messageId]: string[],
+	[id, channelId, messageId, choice]: string[],
 ): Promise<Response> {
 	const action = id === undefined ? undefined : actions.get(id);
 	if (!action) return fail("That action is no longer available.");
@@ -99,5 +139,5 @@ export async function runMessageAction(
 			? await ctx.discord.fetchMessage(channelId, messageId)
 			: undefined;
 	if (!target) return fail("I can't find that message any more.");
-	return await action.run(ctx, target);
+	return await action.run(ctx, target, choice);
 }

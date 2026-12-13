@@ -1,6 +1,6 @@
 {
 	"name": "Story: rank a speedrun",
-	"description": "An admin sets up three timed ranks for a speedrunning server: SUB-10 also gives SUB-15 and SUB-20, and SUB-15 gives SUB-20. Members of Verifiers check runs. A runner posts a 9:41 run in #submissions; a verifier ranks it, picks the wrong rank once and takes it back.",
+	"description": "An admin sets up three timed ranks for a speedrunning server: SUB-10 also gives SUB-15 and SUB-20, and SUB-15 gives SUB-20. Members of Verifiers check runs. A runner posts a 9:41 run in #submissions; a verifier ranks it, picks the wrong rank once from the run's Apps menu, takes it back, then gives the right one by reacting with its emoji.",
 	"world": {
 		"guild": "Speedrun server",
 		"botRoleOnTop": true,
@@ -292,18 +292,7 @@
 					"on": {
 						"contains": "Any% in 9:41"
 					},
-					"note": "Right-click the run → Apps → interpunct."
-				},
-				{
-					"click": "Give a rank",
-					"note": "A form: the run's first line, the ranks with their emojis and what each also gives, and a box for a time."
-				},
-				{
-					"submit": {
-						"Ranks": ["SUB-15"]
-					},
-					"draft": true,
-					"note": "The announcement is a reply to the run; the verifier gets an Undo."
+					"note": "Right-click the run → Apps → interpunct: the menu has a button per rank, with its emoji."
 				}
 			]
 		},
@@ -312,7 +301,8 @@
 				"enter": true
 			},
 			"after": {
-				"submit": {}
+				"click": "Give SUB-15",
+				"note": "One tap gives it. The announcement is a reply to the run, and an Undo comes privately."
 			}
 		},
 		{
@@ -335,50 +325,20 @@
 			]
 		},
 		{
-			"note": "The right rank, from the run's time.",
-			"before": {
-				"slash": "rank",
-				"options": {
-					"who": "runner",
-					"ranks": "sub-10"
-				},
-				"draft": true
+			"as": "verifier",
+			"in": "submissions",
+			"react": ":sub10:",
+			"on": {
+				"contains": "Any% in 9:41"
 			},
-			"after": [
-				{
-					"menu": "interpunct",
-					"on": {
-						"contains": "Any% in 9:41"
-					}
-				},
-				{
-					"click": "Give a rank"
-				},
-				{
-					"submit": {
-						"Or their time": "9:41"
-					},
-					"draft": true,
-					"note": "Typing the time picks the rank it's under: SUB-10, and with it SUB-15 and SUB-20."
-				}
-			]
+			"note": "The right rank by reacting with its emoji: still the quickest way, the same on both sides. The bot adds ✅ to confirm."
 		},
 		{
-			"before": {
-				"enter": true
+			"react": "✅",
+			"on": {
+				"contains": "Any% in 9:41"
 			},
-			"after": [
-				{
-					"submit": {}
-				},
-				{
-					"expect": {
-						"last": {
-							"contains": ["SUB-10", "SUB-15", "SUB-20"]
-						}
-					}
-				}
-			]
+			"note": "Confirming gives SUB-10, and with it SUB-15 and SUB-20."
 		}
 	]
 }

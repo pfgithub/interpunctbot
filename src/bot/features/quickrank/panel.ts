@@ -9,7 +9,7 @@
 // a form for the names. Under them the rank reads as a sentence. Who may give ranks is a
 // role menu on the panel itself.
 //
-// Giving a rank is in give.ts (Apps → interpunct → Give a rank on the member's message).
+// Giving a rank is in give.ts (Apps → interpunct on the member's message) and reactions.ts.
 
 import { durationFormat } from "../../../lib/durationFormat";
 import { isPrototypeKey } from "../../../lib/safekeys";
@@ -82,7 +82,8 @@ type Msg =
 	| { t: "manager"; values: string[] }
 	| { t: "set"; part: Part; values: string[] }
 	| { t: "names" }
-	| { t: "custom" };
+	| { t: "custom" }
+	| { t: "many"; values: string[] };
 
 const WARNING = 0xc46800;
 const ON = 0x23a55a;
@@ -227,7 +228,7 @@ function renderList(state: State, ctx: Ctx) {
 			separator(),
 			textBlock(
 				raw(
-					"-# To give a rank: right-click (or long-press) the member's message → **Apps** → **interpunct** → **Give a rank**. Or `/rank`.",
+					"-# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **interpunct** → the rank. Or `/rank`.",
 				),
 			),
 		]),
@@ -239,6 +240,21 @@ function renderList(state: State, ctx: Ctx) {
 				on: { t: "new" },
 			}),
 		),
+		container<Msg>({}, [
+			textBlock(
+				raw(
+					"**Add many ranks at once**\n-# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.",
+				),
+			),
+			row<Msg>(
+				roleSelect<Msg>({
+					placeholder: "Choose roles",
+					min: 1,
+					max: 25,
+					on: { t: "many", values: [] },
+				}),
+			),
+		]),
 	]);
 }
 
@@ -251,7 +267,7 @@ function sentence(d: Draft, emojis: readonly Emoji[]): string {
 		? `<@&${d.role}>, and with it ${and(roles(d.gives))}`
 		: `<@&${d.role}>`;
 	const ways = [
-		"from the member's message (**Apps** → **interpunct** → **Give a rank**)",
+		"from the member's message (**Apps** → **interpunct**)",
 		...(d.emoji ? [`by reacting with ${emojiText(d.emoji, emojis)}`] : []),
 		...(d.names.length
 			? [`with \`/rank\` and ${and(d.names.map(code))}`]
@@ -490,6 +506,71 @@ function cantUse(ctx: Ctx, id: string): string | undefined {
 	return undefined;
 }
 
+/** "SUB-10" and "sub10" match: lower case, letters and digits only. */
+const bare = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+/**
+ * Makes each role a rank named after it (lower case), with the server emoji of the same
+ * name when it's free. Roles that are ranks already are left as they are.
+ */
+async function addMany(ctx: Ctx, state: State, ids: string[]) {
+	const guildId = ctx.guild!.id;
+	for (const id of ids) {
+		const no = cantUse(ctx, id);
+		if (no) return { response: warn(no) };
+	}
+	const emojis = state.emojis ?? [];
+	const skipped: string[] = [];
+	const unnamed: string[] = [];
+	await updateQuickrankConfig(guildId, (config) => {
+		const ranked = new Set(quickrankRoles(config));
+		for (const id of ids) {
+			if (ranked.has(id)) {
+				skipped.push(id);
+				continue;
+			}
+			const name = (ctx.guilds.role(guildId, id)?.name ?? "")
+				.replaceAll(",", "")
+				.trim();
+			const key = name.toLowerCase();
+			const named =
+				!!key &&
+				!isPrototypeKey(key) &&
+				!Object.hasOwn(config.nameAlias, key);
+			if (named) config.nameAlias[key] = { name, role: id };
+			const emoji = emojis.find(
+				(e) =>
+					bare(e.name) === bare(name) &&
+					!Object.hasOwn(config.emojiAlias, e.id),
+			);
+			if (emoji) config.emojiAlias[emoji.id] = { role: id };
+			if (!named && !emoji) unnamed.push(id);
+		}
+	});
+	const notes = [
+		...(skipped.length
+			? [
+					`${and(roles(skipped))} ${skipped.length === 1 ? "is a rank" : "are ranks"} already.`,
+				]
+			: []),
+		...(unnamed.length
+			? [
+					`${and(roles(unnamed))}: another rank has that name, so add ${unnamed.length === 1 ? "it" : "them"} with **Add a rank**.`,
+				]
+			: []),
+	];
+	return {
+		state: await stateOf(ctx),
+		...(notes.length
+			? {
+					response: reply(raw(notes.join("\n")), {
+						visibility: "private",
+					}),
+				}
+			: {}),
+	};
+}
+
 const TAG = {
 	settings: "a",
 	new: "n",
@@ -501,6 +582,7 @@ const TAG = {
 	set: "v",
 	names: "x",
 	custom: "t",
+	many: "y",
 } as const;
 const PARTS: Part[] = ["role", "emoji", "time", "gives"];
 const PLAIN = ["settings", "new", "cancel", "save", "names", "custom"] as const;
@@ -514,7 +596,8 @@ export const quickrankPanel = element<State, Msg>({
 			case "delete":
 				return [TAG[msg.t], msg.role];
 			case "manager":
-				return [TAG.manager];
+			case "many":
+				return [TAG[msg.t]];
 			case "set":
 				return [TAG.set, msg.part];
 			default:
@@ -526,6 +609,8 @@ export const quickrankPanel = element<State, Msg>({
 			// a select's choices come after its parts
 			case TAG.manager:
 				return { t: "manager", values: a ? [a, ...rest] : [] };
+			case TAG.many:
+				return { t: "many", values: a ? [a, ...rest] : [] };
 			case TAG.set: {
 				const p = PARTS.find((x) => x === a);
 				return p ? { t: "set", part: p, values: rest } : undefined;
@@ -554,6 +639,8 @@ export const quickrankPanel = element<State, Msg>({
 						"UX proposal: the settings panel this goes back to isn't built yet.",
 					),
 				};
+			case "many":
+				return await addMany(ctx, state, msg.values);
 			case "new":
 				return {
 					state: await stateOf(ctx, {

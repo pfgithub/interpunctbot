@@ -13,14 +13,14 @@ export const docsPages: DocsPage[] = [
 		body: `{Title|Quickrank}
 
 Quickrank lets your moderators give members one or more roles quickly:
-- from the member's message: right-click it (or long-press it), then Apps → interpunct → Give a rank
+- by reacting to the member's message with a rank emoji, then ✅: the quickest way
+- from the member's message: right-click it (or long-press it), then Apps → interpunct, then the rank
 - by name, with {Command|rank}
-- by reacting to the member's message with a rank emoji
 
 A rank can also give other roles with it, so ranking someone SUB-10 can give SUB-15 and SUB-20 as well.
 
 {Heading|What it looks like}
-Give a rank opens a form with the ranks you may give and, when the server has timed ranks, a box for the member's time. The announcement is a reply to the member's message, and you get a private Undo.
+Apps → interpunct on a member's message has a button for each rank you may give: one tap gives it. When there are more ranks than fit, or timed ranks, **Give a rank** there opens every rank and a box for the member's time. The announcement is a reply to the member's message, and you get a private Undo.
 {ExampleUserMessage|rank {Atmention|member} sub-10}
 {ExampleBotMessage|{Atmention|member}, You were given the roles {Role|SUB-10}, {Role|SUB-15}, and {Role|SUB-20} by {Atmention|moderator}}
 
@@ -66,7 +66,7 @@ Open {Command|quickrank} and press **Add a rank** for each one: pick the role, g
 Under "Who can give ranks" on the panel, pick a role like {Role|Verifiers}. Members with it can give every rank, so don't make admin roles ranks.
 
 {Heading|4. Try it}
-Right-click a member's message, then Apps → interpunct → Give a rank. To change or delete a rank, press **Edit** on it in {Command|quickrank}.`,
+React to a member's message with a rank's emoji, then ✅. Or right-click it, then Apps → interpunct, then the rank. To change or delete a rank, press **Edit** on it in {Command|quickrank}.`,
 	},
 	{
 		path: "/errors/quickrank",
