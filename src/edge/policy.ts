@@ -56,6 +56,13 @@ export const ROUTES: Route[] = [
 		method: "DELETE",
 		template: "/applications/:app/guilds/:guild/commands/:command",
 	},
+	// the bot's own emojis (src/appEmojis.ts): read them, and upload the missing ones
+	{ method: "GET", template: "/applications/:app/emojis" },
+	{
+		method: "POST",
+		template: "/applications/:app/emojis",
+		cap: { limit: 1000, windowMs: 60 * MIN },
+	},
 
 	// messages
 	{ method: "GET", template: "/channels/:channel/messages" },

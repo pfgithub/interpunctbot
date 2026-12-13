@@ -6,6 +6,7 @@ import "../dispatcher";
 import Database from "../Database";
 
 import * as SlashCommandManager from "../SlashCommandManager";
+import { syncAppEmojis } from "../appEmojis";
 import { framework, sensitivePictures } from "./framework/runtime";
 import { stopTimedEvents } from "../lib/TimedEventsAt2";
 import {
@@ -55,6 +56,13 @@ gateway.on("ready", () => {
 	perr(updateActivity(), "activity update");
 
 	perr(SlashCommandManager.start(), "slash command manager");
+	// the bot's own emojis (src/appEmojis.ts); tests run without them
+	const app = guildState.applicationId;
+	if (app && process.env.NODE_ENV !== "test")
+		perr(
+			syncAppEmojis(core.rest, app, isFirstProcess()),
+			"application emojis",
+		);
 
 	if (isFirstProcess()) {
 		startErrorReportRetention();

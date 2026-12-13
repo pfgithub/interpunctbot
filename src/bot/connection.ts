@@ -5,6 +5,7 @@ import { initProcessStats } from "../processStats";
 import { initializeTimedEvents } from "../lib/TimedEventsAt2";
 import { statePath } from "../paths";
 import { log } from "../log";
+import { swapEmojisIn } from "../appEmojis";
 import * as metrics from "../metrics";
 import { createCore } from "../transport/core";
 import { GuildState } from "../transport/guilds";
@@ -30,6 +31,7 @@ const intents =
 // the gateway events come from it too. The bot never talks to Discord directly. REST calls
 // set their own allowed_mentions: a send that should ping says whom (plans/security.md).
 const rest = createRest();
+swapEmojisIn(rest);
 export const gateway = new EdgeGateway();
 
 export const docsGenMode = process.argv.includes("--gen-docs");
