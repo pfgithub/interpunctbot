@@ -8,93 +8,71 @@ export const docsPages: DocsPage[] = [
 	{
 		path: "/help/quickrank",
 		title: "Quickrank",
-		summary: "Let moderators give ranks with one command or a reaction.",
+		summary:
+			"Let moderators give ranks from a member's message, by name or by a reaction.",
 		body: `{Title|Quickrank}
 
 Quickrank lets your moderators give members one or more roles quickly:
+- from the member's message: right-click it (or long-press it), then Apps → interpunct → Give a rank
 - by name, with {Command|rank}
 - by reacting to the member's message with a rank emoji
 
-A role can also give other roles with it, so ranking someone SUB-10 can give SUB-15 and SUB-20 as well.
+A rank can also give other roles with it, so ranking someone SUB-10 can give SUB-15 and SUB-20 as well.
 
 {Heading|What it looks like}
+Give a rank opens a form with the ranks you may give and, when the server has timed ranks, a box for the member's time. The announcement is a reply to the member's message, and you get a private Undo.
 {ExampleUserMessage|rank {Atmention|member} sub-10}
 {ExampleBotMessage|{Atmention|member}, You were given the roles {Role|SUB-10}, {Role|SUB-15}, and {Role|SUB-20} by {Atmention|moderator}}
-Or react to the member's message with the rank's emoji, then click the ✅ that {Interpunct} adds within a minute.
 
-In a ticket, the first message has a Rank button: it shows the ranks you can give, and the ones you pick go to the member who opened the ticket.
+In a ticket, the first message has a rank menu: the ranks you pick go to the member who opened the ticket.
 
 {Heading|Who can rank}
 - Members with Manage Roles: the roles below their highest role.
-- Members with the quickrank role ({Command|quickrank set role}): every quickrank role.
+- Members with the roles chosen under "Who can give ranks" in {Command|quickrank}: every rank.
 
 {Interpunct} needs Manage Roles, and its highest role must be above the roles it gives.
 
 {Heading|Set it up}
-Follow {LinkDocs|/help/quickrank/setup}.
+{Command|quickrank} opens the server's ranks. **Add a rank** asks for its role, the names typed after {Command|rank}, an emoji, a time and the ranks it also gives; **Edit** on a rank changes or deletes it. See {LinkDocs|/help/quickrank/setup}.
 
 {Heading|Commands}
+{CmdSummary|quickrank}
 {CmdSummary|rank}
-{CmdSummary|quickrank list}
-{CmdSummary|quickrank add named}
-{CmdSummary|quickrank add reaction}
-{CmdSummary|quickrank add time}
-{CmdSummary|quickrank add provides}
-{CmdSummary|quickrank remove role}
-{CmdSummary|quickrank set role}
 
 {Heading|Common problems}
-- Reacting does nothing: rank emojis must be custom emojis from this server, and you need Manage Roles or the quickrank role.
+- Reacting does nothing: rank emojis must be custom emojis from this server, and you need Manage Roles or a role that may give ranks.
 - "I can't give that role: it isn't below my highest role." → Move {Interpunct}'s role above the rank roles in Server Settings → Roles.
 - ":x: I do not have permission to manage @role." (after a reaction) → Move {Interpunct}'s role above that role in Server Settings → Roles.
-- ":x: You do not have permission to manage @role." (after a reaction) → You need Manage Roles with your highest role above that role, or the quickrank role.
+- ":x: You do not have permission to manage @role." (after a reaction) → You need Manage Roles with your highest role above that role, or a role that may give ranks.
 - {Command|rank} says it couldn't find the member: they aren't on the server any more.
 - More errors: {LinkDocs|/errors/quickrank}`,
 	},
 	{
 		path: "/help/quickrank/setup",
 		title: "Quickrank setup",
-		summary: "Set up rank names, emojis and role chains step by step.",
+		summary:
+			"Set up rank names, emojis, times and what each rank also gives.",
 		body: `{Title|Quickrank setup}
 
-This example sets up three speedrun ranks, {Role|SUB-10}, {Role|SUB-15} and {Role|SUB-20}, where SUB-10 also gives the other two. You need Manage Server (or the bot manager role) for the setup commands, and Manage Roles with your highest role above each rank role.
+This example sets up three speedrun ranks, {Role|SUB-10}, {Role|SUB-15} and {Role|SUB-20}, where SUB-10 also gives the other two. You need Manage Server (or the bot manager role) to set them up, and Manage Roles with your highest role above each rank role.
 
 {Heading|1. Check inter·punct's role}
 In Server Settings → Roles, give {Interpunct} Manage Roles and drag its role above the rank roles.
 
-{Heading|2. Give each rank a name}
-{ExampleUserMessage|quickrank add named sub-10 {Role|SUB-10}}
-{ExampleUserMessage|quickrank add named sub-15 {Role|SUB-15}}
-{ExampleUserMessage|quickrank add named sub-20 {Role|SUB-20}}
-In the text command, put a name with spaces in backticks, like {Code|\`gold pot\`}. Names can't contain commas.
+{Heading|2. Add the ranks}
+Open {Command|quickrank} and press **Add a rank** for each one: pick the role, give it names (like sub-10), and, if you like, a custom emoji from this server and a time (under 10 minutes for SUB-10). Under "Also gives", pick the ranks that come with it: SUB-15 and SUB-20 for SUB-10. The page reads the rank back as a sentence before you save it.
 
-{Heading|3. Give ranks an emoji (optional)}
-{ExampleUserMessage|quickrank add reaction {Emoji|sub10} {Role|SUB-10}}
-Use custom emojis from this server. Moderators then react with the emoji on a member's message and click ✅ to give the rank.
+{Heading|3. Let a role rank without Manage Roles (optional)}
+Under "Who can give ranks" on the panel, pick a role like {Role|Verifiers}. Members with it can give every rank, so don't make admin roles ranks.
 
-{Heading|4. Rank by time (optional)}
-{ExampleUserMessage|quickrank add time <10m {Role|SUB-10}}
-{ExampleUserMessage|quickrank add time <15m {Role|SUB-15}}
-Then {Command|rank @member sub-12} gives every time rank of 12 minutes or more, here SUB-15.
-
-{Heading|5. Chain ranks with provides}
-{ExampleUserMessage|quickrank add provides {Role|SUB-10} -> {Role|SUB-15}}
-{ExampleUserMessage|quickrank add provides {Role|SUB-15} -> {Role|SUB-20}}
-Now ranking someone SUB-10 also gives SUB-15 and SUB-20, and SUB-15 also gives SUB-20.
-
-{Heading|6. Let a role rank without Manage Roles (optional)}
-{ExampleUserMessage|quickrank set role {Role|Verifiers}}
-Members with that role can give every quickrank role, so don't add admin roles to quickrank.
-
-{Heading|7. Check it}
-{ExampleUserMessage|quickrank list}
-To undo a mistake, {Command|quickrank remove role} removes a role's names, emoji, times and provides.`,
+{Heading|4. Try it}
+Right-click a member's message, then Apps → interpunct → Give a rank. To change or delete a rank, press **Edit** on it in {Command|quickrank}.`,
 	},
 	{
 		path: "/errors/quickrank",
 		title: "Quickrank errors",
 		summary:
-			"Errors from rank and the quickrank commands, and how to fix them.",
+			"Errors from rank and the quickrank panel, and how to fix them.",
 		body: `{Title|Quickrank errors}
 {LinkSummary|/errors/quickrank/invalid-role}
 {LinkSummary|/errors/quickrank/invalid-member}
@@ -108,8 +86,8 @@ To undo a mistake, {Command|quickrank remove role} removes a role's names, emoji
 		path: "/errors/quickrank/invalid-role",
 		error: {
 			overview:
-				"I don't know that rank. See the rank names with {Command|quickrank list}.",
-			detail: "Rank names are set with {Command|quickrank add named}; separate several names with commas.",
+				"I don't know that rank. See the rank names in {Command|quickrank}.",
+			detail: "Rank names are set in {Command|quickrank}; separate several names with commas.",
 			mainPath,
 		},
 	},
@@ -133,7 +111,7 @@ To undo a mistake, {Command|quickrank remove role} removes a role's names, emoji
 		path: "/errors/quickrank/deleted-role",
 		error: {
 			overview:
-				"One of the roles that rank gives was deleted. Remove it with {Command|quickrank remove role} and add the new role again.",
+				"One of the roles that rank gives was deleted. Delete the rank in {Command|quickrank} (Edit, then Delete this rank) and add it again with the new role.",
 			detail: "",
 			mainPath,
 		},
@@ -151,7 +129,7 @@ To undo a mistake, {Command|quickrank remove role} removes a role's names, emoji
 		path: "/errors/quickrank/name-already-used",
 		error: {
 			overview:
-				"That name is already used by another rank. Pick a different name, or see the existing names with {Command|quickrank list}.",
+				"That name is already used by another rank. Pick a different name, or see the existing names in {Command|quickrank}.",
 			detail: "",
 			mainPath,
 		},
@@ -160,7 +138,7 @@ To undo a mistake, {Command|quickrank remove role} removes a role's names, emoji
 		path: "/errors/quickrank/emoji-already-used",
 		error: {
 			overview:
-				"That emoji is already used by another rank. Pick a different emoji, or see the existing emojis with {Command|quickrank list}.",
+				"That emoji is already used by another rank. Pick a different emoji, or see the existing emojis in {Command|quickrank}.",
 			detail: "",
 			mainPath,
 		},

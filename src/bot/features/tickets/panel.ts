@@ -39,7 +39,9 @@ import {
 	type Ctx,
 } from "../../framework";
 import { vetText } from "./commands";
+import { DEFAULT_DELETE_TIME } from "./close";
 import { createTicket, createTicketButton } from "./create";
+import { disableConfirmation } from "./disable";
 import type { Overwrite } from "../../../transport/guilds";
 import { botPermissionsIn } from "./dg";
 import { ticketConfig, updateTicketConfig, type TicketConfig } from "./storage";
@@ -47,7 +49,13 @@ import { ticketConfig, updateTicketConfig, type TicketConfig } from "./storage";
 type Main = TicketConfig["main"];
 type State = { main: Main };
 
-type Part = "category" | "staff" | "transcripts" | "autoclose";
+type Part =
+	| "category"
+	| "staff"
+	| "transcripts"
+	| "autoclose"
+	| "deletetime"
+	| "closing";
 
 type Made = "category" | "transcripts";
 
@@ -59,13 +67,19 @@ type Msg =
 	| { t: "welcome" }
 	| { t: "question" }
 	| { t: "post" }
-	| { t: "test" };
+	| { t: "test" }
+	| { t: "off" };
 
 const WARNING = 0xc46800;
 const ON = 0x23a55a;
 const H = 60 * 60_000;
 const CLOSE_AFTER = [H, 6 * H, 24 * H, 3 * 24 * H, 7 * 24 * H];
+const M = 60_000;
+/** how long a closed ticket's channel stays: the first is the default */
+const DELETE_AFTER = [DEFAULT_DELETE_TIME, 5 * M, H, 24 * H];
 const NEVER = "never";
+const CREATOR_CLOSES = "creator";
+const DM_ON_CLOSE = "dm";
 
 // ---------------------------------------------------------------- what's wrong
 
@@ -272,6 +286,10 @@ function render(state: State, ctx: Ctx) {
 		? transcriptsProblem(ctx, main.transcripts)
 		: undefined;
 	const close = main.autoclose;
+	const deleteAfter = main.deletetime || DEFAULT_DELETE_TIME;
+	const deleteTimes = DELETE_AFTER.includes(deleteAfter)
+		? DELETE_AFTER
+		: [...DELETE_AFTER, deleteAfter].sort((a, b) => a - b);
 	const closeTimes =
 		close === undefined || CLOSE_AFTER.includes(close)
 			? CLOSE_AFTER
@@ -396,6 +414,45 @@ function render(state: State, ctx: Ctx) {
 						on: { t: "set", part: "autoclose", values: [] },
 					}),
 				),
+				textBlock(
+					raw(
+						"**When a ticket closes**\n-# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts.",
+					),
+				),
+				row<Msg>(
+					select<Msg>({
+						placeholder: "Delete it after a minute",
+						options: deleteTimes.map((ms) => ({
+							label: `Delete it after ${durationFormat(ms)}`,
+							value: String(ms),
+							default: ms === deleteAfter,
+						})),
+						on: { t: "set", part: "deletetime", values: [] },
+					}),
+				),
+				row<Msg>(
+					select<Msg>({
+						placeholder: "Only staff close tickets, nobody is told",
+						min: 0,
+						max: 2,
+						options: [
+							{
+								label: "Members can close their own ticket",
+								value: CREATOR_CLOSES,
+								description: "Even after writing in it",
+								default: !main.creator_cannot_close,
+							},
+							{
+								label: "Tell the member when it closes",
+								value: DM_ON_CLOSE,
+								description:
+									"In a direct message, with who closed it",
+								default: !!main.dm_on_close,
+							},
+						],
+						on: { t: "set", part: "closing", values: [] },
+					}),
+				),
 				separator(),
 				section<Msg>(
 					[
@@ -429,6 +486,12 @@ function render(state: State, ctx: Ctx) {
 				label: "Open a test ticket",
 				disabled: !main.category || !!category,
 				on: { t: "test" },
+			}),
+			button({
+				label: "Turn tickets off",
+				style: "danger",
+				disabled: !main.category,
+				on: { t: "off" },
 			}),
 		),
 	]);
@@ -533,8 +596,16 @@ const TAG = {
 	question: "q",
 	post: "p",
 	test: "t",
+	off: "o",
 } as const;
-const PARTS: Part[] = ["category", "staff", "transcripts", "autoclose"];
+const PARTS: Part[] = [
+	"category",
+	"staff",
+	"transcripts",
+	"autoclose",
+	"deletetime",
+	"closing",
+];
 const PLAIN = [
 	"settings",
 	"fix",
@@ -542,6 +613,7 @@ const PLAIN = [
 	"question",
 	"post",
 	"test",
+	"off",
 ] as const;
 
 export const ticketPanel = element<State, Msg>({
@@ -651,6 +723,20 @@ export const ticketPanel = element<State, Msg>({
 							? { ...result, response: warn(warnings.join("\n")) }
 							: result;
 					}
+					case "deletetime": {
+						const ms = Number(v[0]);
+						return await save((m) => {
+							if (ms > 0 && ms !== DEFAULT_DELETE_TIME)
+								m.deletetime = ms;
+							else delete m.deletetime;
+						});
+					}
+					case "closing":
+						return await save((m) => {
+							m.creator_cannot_close =
+								!v.includes(CREATOR_CLOSES);
+							m.dm_on_close = v.includes(DM_ON_CLOSE);
+						});
 					case "autoclose": {
 						const ms = Number(v[0]);
 						return await save((m) => {
@@ -723,6 +809,15 @@ export const ticketPanel = element<State, Msg>({
 					m.button = { channel, message: posted.id };
 				});
 			}
+			case "off":
+				// the same confirmation `ticket disable` asked, privately
+				return {
+					response: await disableConfirmation.create(
+						ctx,
+						{ by: ctx.user.id },
+						{ visibility: "private" },
+					),
+				};
 			case "test": {
 				if (!state.main.category) return {};
 				const opened = await createTicket(

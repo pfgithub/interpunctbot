@@ -151,10 +151,17 @@ inter·punct:
 
 exports[`demo flows > proposal-tickets.json (after) 1`] = `
 "#general
-owner:
-  ip!quickrank add named verified @Verified
-inter·punct:
-  @owner, :success: Done!
+inter·punct (only owner, edited, owner used /quickrank):
+  ## 🏅 Quickrank
+  -# 1 rank
+  @Verified · \`verified\`
+  **Who can give ranks**
+  -# Members with Manage Roles, the ranks below their highest role. Members with this role, every rank:
+  -# To give a rank: right-click (or long-press) the member's message → **Apps** → **interpunct** → **Give a rank**. Or \`/rank\`.
+  [‹ All settings]
+  [Edit]
+  ⟨select: Only members with Manage Roles⟩
+  [➕ Add a rank]
 inter·punct (only admin, edited, admin used /ticket):
   ## 🎫 Tickets
   -# Ready: members open tickets with the button in #help-desk.
@@ -166,6 +173,8 @@ inter·punct (only admin, edited, admin used /ticket):
   -# A copy of every message sent in tickets.
   **Close tickets nobody wrote in**
   -# When the member never writes.
+  **When a ticket closes**
+  -# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts.
   **Welcome message**
   > Thanks for reaching out, {Name}! A staff member will be with you soon.
   **Question before it opens**
@@ -175,9 +184,11 @@ inter·punct (only admin, edited, admin used /ticket):
   ⟨select: Nobody is pinged⟩
   ⟨select: No transcripts⟩
   ⟨select: Never⟩
+  ⟨select: Delete it after a minute⟩
+  ⟨select: Only staff close tickets, nobody is told⟩
   [Edit]
   [Edit]
-  [📮 Post the button again] [Open a test ticket]
+  [📮 Post the button again] [Open a test ticket] [Turn tickets off]
 
 #help-desk
 inter·punct:

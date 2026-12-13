@@ -1,6 +1,7 @@
-// /command and the text commands that manage custom commands and quote lists: command add
-// and remove, lists list, lists add and edit. Adding and removing need Manage Server or the
-// bot manager role; listing doesn't.
+// The text commands that manage quote lists and panels' commands: command remove, lists
+// list, lists add and edit. Saved replies (text custom commands) are managed in /command
+// (panel.ts): `command add` says so, and so does `command remove` on a saved reply.
+// Adding and removing need Manage Server or the bot manager role; listing doesn't.
 
 import { isPrototypeKey, ownGet } from "../../../lib/safekeys";
 import {
@@ -14,6 +15,7 @@ import {
 	type Ctx,
 	type Requires,
 } from "../../framework";
+import { moved } from "../channels/removed";
 import { customCommands, updateCustomCommands } from "./storage";
 import { listTexts } from "./texts";
 
@@ -49,62 +51,11 @@ export function tagged(ctx: Ctx) {
 	};
 }
 
-// UX proposal: /command is the panel (panel.ts); these stay as text commands
-const add = command({
-	name: "command add",
-	slash: false,
-	docs: {
-		path: "/help/customcommands/add",
-		usage: "command add {Required|name} {Required|text}",
-		description: "Add a custom command that replies with your text.",
-		extendedDescription: `Anyone can then use it as a text command with the server's prefix; it replies only when used with nothing after its name. Names aren't case sensitive and can't be one of {Interpunct}'s commands. In the text form, put a name with spaces in backticks. Mentions in the text don't ping.
+const REPLIES_NOW =
+	"Saved replies are added and changed in one place now: `/command` (or `command`), then **Add a reply**, or **Edit** on a reply (an empty text deletes it).";
 
-{Heading|Common problems}
-- "That command already exists" → remove it with {Command|command remove} first; there's no edit.`,
-		examples: [
-			{
-				in: "command add rules Be nice. No spam.",
-				out: "{Emoji|success} Command added. Try it with {Code|ip!rules}",
-			},
-			{
-				in: "command add test hi",
-				out: "{Emoji|failure} That command is already built into interpunct bot. Pick a different name.",
-			},
-		],
-	},
-	args: {
-		name: arg.backtick({
-			description: "The command's name, typed after the prefix",
-		}),
-		message: arg.words({ description: "What the command replies" }),
-	},
-	requires: manageBot,
-	async run(ctx, { name, message }) {
-		const guildId = guildOf(ctx).id;
-		const cmdname = name.toLowerCase();
-		const outcome = await updateCustomCommands(guildId, (lists) => {
-			if (ownGet(lists, cmdname) !== undefined) return "exists";
-			if (isPrototypeKey(cmdname)) return "reserved";
-			if (ctx.docs.commandPath(cmdname) !== undefined) return "built in";
-			lists[cmdname] = { type: "command", text: message.trim() };
-			return "added";
-		});
-		if (outcome === "exists")
-			return fail(
-				raw(
-					await tagged(
-						ctx,
-					)`That command already exists. Remove it with {Command|command remove ${name}}`,
-				),
-			);
-		if (outcome === "reserved")
-			return fail(raw("That name is reserved. Pick a different name."));
-		if (outcome === "built in") return fail(raw(builtIn));
-		return success(
-			await tagged(ctx)`Command added. Try it with {Command|${cmdname}}`,
-		);
-	},
-});
+// /command is the panel (panel.ts): adding a saved reply moved there
+const add = moved("command add", REPLIES_NOW);
 
 const remove = command({
 	name: "command remove",
@@ -113,7 +64,8 @@ const remove = command({
 	docs: {
 		path: "/help/customcommands/quotes/remove",
 		usage: "command remove {Required|name}",
-		description: "Remove a custom command or quote list.",
+		description:
+			"Remove a quote list or a panel's command (saved replies are deleted in {Command|command}).",
 		extendedDescription:
 			"The text form also works as {Command|lists remove} and {Command|list remove}.",
 		examples: [
@@ -136,10 +88,19 @@ const remove = command({
 				ownGet(lists, typed) === undefined
 					? typed.toLowerCase()
 					: typed;
-			if (ownGet(lists, listName) === undefined) return undefined;
+			const found = ownGet(lists, listName);
+			if (found === undefined) return undefined;
+			// a saved reply is deleted in the panel; quote lists and panels still here
+			if (found.type === "command") return { reply: listName };
 			delete lists[listName];
 			return listName;
 		});
+		if (typeof removed === "object")
+			return reply(
+				raw(
+					`\`${await guild.settings.getPrefix()}${removed.reply}\` is a saved reply: ${REPLIES_NOW}`,
+				),
+			);
 		if (removed === undefined)
 			return fail(
 				raw(

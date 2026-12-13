@@ -266,8 +266,8 @@ export const createTicketButton = route({
 				return fail(
 					raw(
 						opened.problem === "full"
-							? `The ticket category is full: Discord allows ${CATEGORY_MAX} channels in a category. Ask an admin to delete old tickets, or to set another category with \`ticket category\`.`
-							: "The ticket category is missing. Ask an admin to set it again with `ticket category`.",
+							? `The ticket category is full: Discord allows ${CATEGORY_MAX} channels in a category. Ask an admin to delete old tickets, or to choose another category in \`/ticket\`.`
+							: "The ticket category is missing. Ask an admin to choose one in `/ticket`.",
 					),
 				);
 			return reply(raw(`Your ticket: <#${opened.channel}>`), {

@@ -1,8 +1,8 @@
-// `ticket disable`: removes every ticket setting, after a confirmation with buttons.
+// Turning tickets off (the ticket panel's Turn tickets off): removes every ticket setting,
+// after a confirmation with buttons.
 
 import {
 	button,
-	command,
 	element,
 	fail,
 	raw,
@@ -21,7 +21,7 @@ type Answer = "disable" | "cancel";
 
 const manageBot: Requires = { guild: true, runner: ["manage_bot"] };
 
-const confirmation = element<State, Answer>({
+export const disableConfirmation = element<State, Answer>({
 	kind: "TICKET_DISABLE",
 	// checked again on the press: they may have lost the permission since
 	requires: manageBot,
@@ -65,24 +65,4 @@ const confirmation = element<State, Answer>({
 	},
 });
 
-export const disableElements = [confirmation];
-
-export const disableCommand = command({
-	name: "ticket disable",
-	slash: false,
-	docs: {
-		usage: "ticket disable",
-		description: "Turn tickets off and remove all ticket settings.",
-		extendedDescription:
-			"{Interpunct} asks you to confirm with a button; only you can press it. Every ticket setting is removed, so you start again from {Command|ticket category} to turn tickets back on. Open ticket channels stay, but Close and 🗑️ no longer close them: delete them yourself.",
-		examples: [
-			{
-				in: "ticket disable",
-				out: "Are you sure you want to disable tickets? (with Disable Tickets and Cancel buttons)",
-			},
-		],
-	},
-	args: {},
-	requires: manageBot,
-	run: (ctx) => confirmation.create(ctx, { by: ctx.user.id }),
-});
+export const disableElements = [disableConfirmation];

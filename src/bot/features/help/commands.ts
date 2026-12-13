@@ -44,7 +44,7 @@ const help = command({
 		path: "/help/help/help",
 		usage: "help {Optional|command or topic}",
 		description:
-			"Show help for a command or topic, or the list of topics. Give a command name, like {Code|purge} or {Code|ticket welcome}, or a topic, like {Code|autodelete}. With nothing, it shows the list of topics.",
+			"Show help for a command or topic, or the list of topics. Give a command name, like {Code|purge} or {Code|slowmode set}, or a topic, like {Code|autodelete}. With nothing, it shows the list of topics.",
 		extendedDescription:
 			'{Heading|Common problems}\n- "That help page could not be found" → Type the command without the prefix or slash: {Code|help purge}, not {Code|help /purge}.',
 		examples: [
@@ -58,7 +58,7 @@ const help = command({
 		command: arg.optional(
 			arg.words({
 				description:
-					"A command or topic, like purge or ticket welcome (leave empty for the list)",
+					"A command or topic, like purge or slowmode set (leave empty for the list)",
 			}),
 		),
 	},

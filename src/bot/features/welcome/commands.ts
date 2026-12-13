@@ -1,12 +1,12 @@
 // The old welcome and goodbye commands (`ip!messages set|remove welcome|goodbye`, also
 // `settings events welcome|goodbye`), replaced by the panel (panel.ts): typing one says
-// so. Their slash forms (/msgs user_join|user_leave set|off) are gone.
+// where it went. Their slash forms (/msgs user_join|user_leave set|off) are gone.
 
 import type { Command } from "../../framework";
-import { removed } from "../channels/removed";
+import { moved } from "../channels/removed";
 
-const REASON =
-	"The welcome and goodbye messages are set up in a panel now: use `messages` (or `/msgs setup`), then **Edit**.";
+const NOW =
+	"The welcome and goodbye messages are set up in one place now: `/msgs setup` (or `messages`), then **Edit** on the message.";
 
 export const commands: Command[] = [
 	"messages set welcome",
@@ -15,4 +15,4 @@ export const commands: Command[] = [
 	"messages remove goodbye",
 	"settings events welcome",
 	"settings events goodbye",
-].map((name) => removed(name, REASON));
+].map((name) => moved(name, NOW));

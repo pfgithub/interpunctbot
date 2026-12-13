@@ -15,7 +15,7 @@ export const diagnose = command({
 			"Anyone can use it, and everyone in the channel sees the reply. If the server has autodelete rules or tickets, the reply also says where to get help with them. Give the server ID when you ask for help on the support server. There is no text form.",
 		examples: [
 			{
-				custom: "{ExampleUserMessageNoPfx|/diagnose}\n{ExampleBotMessage|Diagnostics:\nServer ID: `123456789012345678` (shard id 0)\n\nTickets:\nUse `/ticket diagnose` for diagnostics\n\nSupport server:\nIf you need help with the bot, you can ask on the support server: <https://interpunct.info/support>}",
+				custom: "{ExampleUserMessageNoPfx|/diagnose}\n{ExampleBotMessage|Diagnostics:\nServer ID: `123456789012345678` (shard id 0)\n\nTickets:\n`/ticket` says whether tickets work and what's missing\n\nSupport server:\nIf you need help with the bot, you can ask on the support server: <https://interpunct.info/support>}",
 			},
 		],
 	},
@@ -36,7 +36,9 @@ export const diagnose = command({
 				"Autodelete:\nDiagnostics for autodelete are not implemented yet. If you are having trouble with autodelete, you can ask for help on the support server",
 			);
 		if (await ticketsConfigured(guildId))
-			modules.push("Tickets:\nUse `/ticket diagnose` for diagnostics");
+			modules.push(
+				"Tickets:\n`/ticket` says whether tickets work and what's missing",
+			);
 		modules.push(
 			"Support server:\nIf you need help with the bot, you can ask on the support server: <https://interpunct.info/support>",
 		);

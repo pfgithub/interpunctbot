@@ -2,7 +2,7 @@
 // replaced it, or why it's gone. The welcome feature has its own (`messages set welcome`,
 // `settings events welcome`, …).
 
-import { arg, command, fail, raw, type Command } from "../../framework";
+import { arg, command, fail, raw, reply, type Command } from "../../framework";
 
 function renamed(oldName: string, newName: string, version = "3.0"): Command {
 	const name = oldName.toLowerCase();
@@ -53,6 +53,33 @@ export function removed(
 					`The command \`${prefix}${oldName}\` has been removed${version ? ` as part of inter·punct bot version ${version}` : ""}.\n\n${reason}\t\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>`,
 				),
 			);
+		},
+	});
+}
+
+/**
+ * An old command that a redesign replaced: typing it says, kindly, what to use now (it
+ * didn't go away, it moved), whatever was typed after it. Text only: the new command is a
+ * slash command of the same first word, so typing the old slash name finds it.
+ */
+export function moved(oldName: string, now: string): Command {
+	const name = oldName.toLowerCase();
+	return command({
+		name,
+		docs: {
+			path: "/help/moved/" + name.replace(/ /g, "/"),
+			usage: name,
+			description: "moved",
+			examples: [],
+			hidden: true,
+		},
+		args: { rest: arg.optional(arg.words({ description: "Ignored" })) },
+		slash: false,
+		async run(ctx) {
+			const prefix = ctx.guild
+				? await ctx.guild.settings.getPrefix()
+				: "";
+			return reply(raw(`\`${prefix}${oldName}\` has a new home. ${now}`));
 		},
 	});
 }

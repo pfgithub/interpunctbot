@@ -57,7 +57,7 @@ export function welcomeMessage(
 		`<@${creator.id}>, ` +
 			(joinmsg
 				? fillIn(joinmsg, creator)
-				: "No join message has been set. Set one with `ticket welcome <Welcome message…>`") +
+				: "No welcome message has been set. Admins can write one in `/ticket`.") +
 			(transcripts
 				? "\n\nMessages sent in this channel will be logged and visible to moderators."
 				: ""),

@@ -46,9 +46,27 @@
 		],
 		"setup": [
 			{
-				"as": "owner",
-				"in": "general",
-				"send": "ip!quickrank add named verified {@Verified}"
+				"note": "Verified is a rank.",
+				"before": {
+					"as": "owner",
+					"in": "general",
+					"send": "ip!quickrank add named verified {@Verified}"
+				},
+				"after": [
+					{
+						"as": "owner",
+						"in": "general",
+						"slash": "quickrank"
+					},
+					{ "click": "Add a rank" },
+					{
+						"select": ["Verified"],
+						"placeholder": "Choose a role"
+					},
+					{ "click": "Change" },
+					{ "submit": { "Names": "verified" } },
+					{ "click": "Add the rank" }
+				]
 			}
 		]
 	},
