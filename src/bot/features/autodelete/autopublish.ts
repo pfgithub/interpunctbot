@@ -14,7 +14,7 @@ const add = command({
 		description:
 			"Publish every new message in an announcement channel automatically. {Interpunct} publishes each new message in the channel to the servers that follow it; messages someone already published are skipped. The rule shows in the {Command|autodelete} panel; stop it there with **Edit**.",
 		extendedDescription: `{Heading|Who can use it}
-Manage Server (or the bot manager role) and Manage Messages. {Interpunct} needs Manage Messages in that channel.`,
+Manage Server and Manage Messages. {Interpunct} needs Manage Messages in that channel.`,
 		examples: [
 			{
 				custom: "{ExampleUserMessageNoPfx|/autopublish add channel:#news}\n{ExampleBotMessage|These types of messages will be automatically published.\n> To remove it, use /autodelete}",
@@ -29,7 +29,7 @@ Manage Server (or the bot manager role) and Manage Messages. {Interpunct} needs 
 	},
 	requires: {
 		guild: true,
-		runner: ["manage_bot", "manage_messages"],
+		runner: ["manage_server", "manage_messages"],
 		bot: { in: "channel", perms: ["manage_messages"] },
 	},
 	async run(ctx, { channel }) {

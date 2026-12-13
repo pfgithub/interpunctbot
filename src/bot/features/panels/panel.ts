@@ -48,9 +48,9 @@ export type PanelButton = {
 /** A panel as saved in the `panels` table and in the editor's state. */
 export type SavedPanel = { rows: PanelButton[][]; content?: string };
 
-/** Whether the ctx's user manages the bot here (Manage Server, or the manage-bot role). */
-export async function managesBot(ctx: Ctx): Promise<boolean> {
-	return (await denial(ctx, { runner: ["manage_bot"] })) === undefined;
+/** Whether the ctx's user manages the bot here (Manage Server). */
+export async function managesServer(ctx: Ctx): Promise<boolean> {
+	return (await denial(ctx, { runner: ["manage_server"] })) === undefined;
 }
 
 export function invalidURL(url: string): string | undefined {

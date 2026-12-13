@@ -405,7 +405,7 @@ class TextReplies {
 		const hidden =
 			setting === "never" ||
 			(setting === "admins" &&
-				(await checkRequires({ runner: ["manage_bot"] }, this.ctx, {
+				(await checkRequires({ runner: ["manage_server"] }, this.ctx, {
 					ownerIds: [],
 				})) !== undefined);
 		if (hidden) {

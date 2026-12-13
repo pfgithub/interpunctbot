@@ -42,8 +42,9 @@ function installFields(cmd: Command) {
 }
 
 const SEE: {
-	[key in Exclude<RunnerPerm, "manage_bot" | "bot_owner">]: bigint;
+	[key in Exclude<RunnerPerm, "bot_owner">]: bigint;
 } = {
+	manage_server: d.PermissionFlagsBits.ManageGuild,
 	manage_channels: d.PermissionFlagsBits.ManageChannels,
 	manage_emoji: d.PermissionFlagsBits.ManageGuildExpressions,
 	manage_messages: d.PermissionFlagsBits.ManageMessages,
@@ -53,8 +54,7 @@ const SEE: {
 
 /**
  * DF1: the permissions the slash command's `requires.runner` asks for, so members who
- * can't use it don't see it; null for everyone. `manage_bot` stays null: the bot manager
- * role can't be said in Discord's permissions, and its members would lose the command.
+ * can't use it don't see it; null for everyone.
  * The owner-only commands stay null too (owners aren't a permission).
  */
 function seenBy(cmd: Command): string | null {
@@ -62,7 +62,7 @@ function seenBy(cmd: Command): string | null {
 	if (!runner.length) return null;
 	let bits = 0n;
 	for (const perm of runner) {
-		if (perm === "manage_bot" || perm === "bot_owner") return null;
+		if (perm === "bot_owner") return null;
 		bits |= SEE[perm];
 	}
 	return bits.toString();

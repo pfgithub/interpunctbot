@@ -73,7 +73,7 @@ Type {Code|/} in a channel and pick a command from the list, for example {Comman
 Many commands also work as text commands: type {Code|ip!} and the command, like {Code|ip!help}. Some commands only exist as text commands; their help pages say so. To change the {Code|ip!} prefix, open {Command|settings}, then General. If you forget your prefix, mention {Interpunct} instead of typing it: {Code|@inter·punct settings}
 
 {Heading|Who can change settings}
-Commands that change {Interpunct}'s settings need Manage Server, or the bot manager role (set in {Command|settings} → General). Each command's help page says what it needs.
+Commands that change {Interpunct}'s settings need Manage Server. Each command's help page says what it needs.
 
 {Heading|Get help}
 {CmdSummary|diagnose}
@@ -244,7 +244,7 @@ Many new commands, and better versions of old ones. If something is confusing, a
 		"Permissions",
 		"Fixing missing permissions and role order",
 		`{Title|Permissions}
-Some commands need you, {Interpunct}, or both to have a permission. Server admins give permissions in Server Settings → Roles, or for one channel in the channel's settings → Permissions. Commands that change {Interpunct}'s settings also work for members with the bot manager role (set in {Command|settings} → General).
+Some commands need you, {Interpunct}, or both to have a permission. Server admins give permissions in Server Settings → Roles, or for one channel in the channel's settings → Permissions.
 
 To give or remove a role, the role must also be below the highest role of whoever gives it: below your highest role for you, and below {Interpunct}'s highest role for {Interpunct}. Drag roles in Server Settings → Roles to change their order.
 

@@ -92,7 +92,7 @@ const addChannel = command({
 	args: { channel: ruleChannel(), time: timeArg() },
 	requires: {
 		guild: true,
-		runner: ["manage_bot", "manage_messages"], // Manage Messages server-wide
+		runner: ["manage_server", "manage_messages"], // Manage Messages server-wide
 		bot: { in: "channel", perms: ["manage_messages"] }, // in the `channel` argument
 	},
 	run: (ctx, { channel, time }) =>
@@ -129,7 +129,7 @@ Ports add what they need: `member` (user + roles: interaction data or a REST fet
 type Requires = {
 	guild?: true; // "This command cannot be used in a PM"
 	fun?: true; // guild has fun enabled (messages.fun.fun_disabled)
-	runner?: RunnerPerm[]; // manage_bot | manage_channels | manage_emoji | manage_messages (server-wide) | manage_messages_here | ban_members | bot_owner
+	runner?: RunnerPerm[]; // manage_server | manage_channels | manage_emoji | manage_messages (server-wide) | manage_messages_here | ban_members | bot_owner
 	bot?:
 		| BotPerm[] // here
 		| { in: ArgName; perms: BotPerm[] } // in a channel argument
@@ -139,7 +139,7 @@ type Requires = {
 ```
 
 - Checked before the arguments (except `bot.in`, after them), in the order the old router checked them (`NewRouter.ts:265-351`), with the old `Info.theirPerm`/`ourPerm`'s exact texts (in `requires.ts`). Result `denied`. `dm_only` has no user and isn't there yet.
-- Scopes are in the names: runner permissions are guild-wide, as the old `Info.authorGuildPerms` was (Manage Server, Manage Channels, Manage Emojis, Ban Members), except `manage_messages_here`, in the channel. They come from `GuildState` with the member's roles (interaction data or the message's member) on every surface, so the results match the old router's; unknown guild state denies. `manage_bot` = Manage Server **or** the stored manage-bot role.
+- Scopes are in the names: runner permissions are guild-wide, as the old `Info.authorGuildPerms` was (Manage Server, Manage Channels, Manage Emojis, Ban Members), except `manage_messages_here`, in the channel. They come from `GuildState` with the member's roles (interaction data or the message's member) on every surface, so the results match the old router's; unknown guild state denies. `manage_server` = Manage Server (the stored bot manager role no longer counts; its members are told why).
 - Bot permissions are the bot's in the channel (`GuildState.botPermissionsFor`), or in the channel argument for `bot.in`; unknown allows (Discord decides), as `Info.myPerms` did.
 - **Role helpers** (`roles.ts`, G6): `canManageRole(ctx, roleId, "runner" | "bot")` replaces `permTheyCanManageRole`/`permWeCanManageRole`/`memberCanManageRole`: `true`, or why not (`permission`: no Manage Roles in the server; `position`: the role isn't strictly below their highest role, ties to the lower id, so their own highest role can't be given; only the owner skips the position check; Administrator gives Manage Roles but keeps the role order, as Discord does). Unknown guild state refuses the runner and lets the bot through (Discord decides). `manageRoleError(ctx, who, refusal)` answers with the old error pages. `ctx.discord.member` gives the member's `roles` too (G3), for checking a stored user.
 - **Components and modals check too:** an element or route declares `requires`, evaluated on every press against the presser (fixes the "nothing re-checked" class: GRANTROLE, CONFIRM, panel buttons). The check uses the current state of the guild, not the state at creation.

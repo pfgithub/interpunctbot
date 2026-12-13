@@ -22,7 +22,7 @@ const listAlias = command({
 		hidden: true,
 	},
 	args: {},
-	requires: { guild: true, runner: ["manage_bot", "manage_messages"] },
+	requires: { guild: true, runner: ["manage_server", "manage_messages"] },
 	async run(ctx) {
 		return autodeletePanel.create(
 			ctx,

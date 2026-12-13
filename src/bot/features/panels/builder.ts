@@ -23,6 +23,7 @@ import {
 	channelSelect,
 	command,
 	container,
+	denial,
 	element,
 	labelled,
 	layout,
@@ -44,7 +45,7 @@ import type { FetchedButton } from "../../framework/context";
 import {
 	invalidLabel,
 	invalidURL,
-	managesBot,
+	managesServer,
 	panelMessage,
 	type PanelButton,
 	type SavedPanel,
@@ -548,7 +549,7 @@ function addRoles(ctx: Ctx, s: State, ids: string[]) {
 export const panelBuilder = element<State, Msg>({
 	kind: "PANEL_BUILD",
 	openedBy: { slash: "panel" },
-	requires: { guild: true, runner: ["manage_bot"] },
+	requires: { guild: true, runner: ["manage_server"] },
 	encode(msg) {
 		switch (msg.t) {
 			case "pick":
@@ -710,7 +711,7 @@ export const panelBuilder = element<State, Msg>({
 			case "open": {
 				const [owner, ...rest] = (msg.values[0] ?? "").split(":");
 				const name = rest.join(":");
-				if (owner === "g" && !(await managesBot(ctx))) return {};
+				if (owner === "g" && !(await managesServer(ctx))) return {};
 				const found = await loadPanel(
 					owner === "g" ? ctx.guild!.id : ctx.user.id,
 					name,
@@ -797,7 +798,7 @@ export const panelCommand: Command = command({
 		noExamples: "The builder is interactive: see the guide above.",
 	},
 	args: {},
-	requires: { guild: true, runner: ["manage_bot"] },
+	requires: { guild: true, runner: ["manage_server"] },
 	async run(ctx) {
 		return panelBuilder.create(ctx, await stateOf(ctx), {
 			visibility: "private",
@@ -855,14 +856,16 @@ export const editButtonsAction = messageAction({
 			!!ctx.guild &&
 			m.authorId === ctx.guilds.botUserId &&
 			!!postedButtons(ctx, m) &&
-			(await managesBot(ctx))
+			(await managesServer(ctx))
 		);
 	},
 	async run(ctx, m): Promise<Response> {
-		if (!(await managesBot(ctx)))
-			return warn(
-				"You need **Manage Server** or the bot manager role to change this message.",
-			);
+		const no = await denial(
+			ctx,
+			{ guild: true, runner: ["manage_server"] },
+			"change this message",
+		);
+		if (no) return reply(no, { visibility: "private", tone: "warning" });
 		const buttons = postedButtons(ctx, m);
 		if (m.authorId !== ctx.guilds.botUserId || !buttons)
 			return warn("That message isn't one of mine with buttons.");

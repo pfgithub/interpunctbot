@@ -43,7 +43,7 @@ const add = command({
 	},
 	requires: {
 		guild: true,
-		runner: ["ban_members", "manage_bot"],
+		runner: ["ban_members", "manage_server"],
 		bot: ["ban_members"],
 	},
 	async run(ctx, { words }) {
@@ -87,7 +87,7 @@ const list = command({
 		],
 	},
 	args: {},
-	requires: { guild: true, runner: ["manage_bot"] },
+	requires: { guild: true, runner: ["manage_server"] },
 	async run(ctx) {
 		const words = await autobanWords(guildId(ctx));
 		return reply(
@@ -118,7 +118,7 @@ const clear = command({
 		],
 	},
 	args: {},
-	requires: { guild: true, runner: ["manage_bot", "ban_members"] },
+	requires: { guild: true, runner: ["manage_server", "ban_members"] },
 	async run(ctx) {
 		await clearAutobanWords(guildId(ctx));
 		return reply(raw("Autoban is now disabled on this server"), {

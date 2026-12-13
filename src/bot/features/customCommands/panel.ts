@@ -174,7 +174,7 @@ const warn = (text: string) =>
 export const repliesPanel = element<State, Msg>({
 	kind: "CUSTOMCMDS",
 	openedBy: { slash: "command" },
-	requires: { guild: true, runner: ["manage_bot"] },
+	requires: { guild: true, runner: ["manage_server"] },
 	encode: (msg) =>
 		msg.t === "edit" ? ["e", String(msg.i)] : [msg.t === "add" ? "a" : "s"],
 	decode([tag, i]) {
@@ -222,7 +222,7 @@ export const panelCommand: Command = command({
 		noExamples: "The panel is interactive.",
 	},
 	args: {},
-	requires: { guild: true, runner: ["manage_bot"] },
+	requires: { guild: true, runner: ["manage_server"] },
 	async run(ctx) {
 		return repliesPanel.create(ctx, await load(ctx), {
 			visibility: "private",

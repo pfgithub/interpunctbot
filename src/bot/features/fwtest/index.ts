@@ -45,7 +45,7 @@ const channelCommand = command({
 	},
 	requires: {
 		guild: true,
-		runner: ["manage_bot"],
+		runner: ["manage_server"],
 		bot: { in: "channel", perms: ["manage_messages"] },
 	},
 	slash: { name: "fwtest perms channel" },

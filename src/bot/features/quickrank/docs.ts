@@ -54,7 +54,7 @@ In a ticket, the first message has a rank menu: the ranks you pick go to the mem
 			"Set up rank names, emojis, times and what each rank also gives.",
 		body: `{Title|Quickrank setup}
 
-This example sets up three speedrun ranks, {Role|SUB-10}, {Role|SUB-15} and {Role|SUB-20}, where SUB-10 also gives the other two. You need Manage Server (or the bot manager role) to set them up, and Manage Roles with your highest role above each rank role.
+This example sets up three speedrun ranks, {Role|SUB-10}, {Role|SUB-15} and {Role|SUB-20}, where SUB-10 also gives the other two. You need Manage Server to set them up, and Manage Roles with your highest role above each rank role.
 
 {Heading|1. Check inter·punct's role}
 In Server Settings → Roles, give {Interpunct} Manage Roles and drag its role above the rank roles.

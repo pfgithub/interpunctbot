@@ -592,7 +592,7 @@ const PLAIN = ["settings", "new", "cancel", "save", "names", "custom"] as const;
 export const quickrankPanel = element<State, Msg>({
 	kind: "QUICKRANK",
 	openedBy: { slash: "quickrank" },
-	requires: { guild: true, runner: ["manage_bot"] },
+	requires: { guild: true, runner: ["manage_server"] },
 	encode(msg) {
 		switch (msg.t) {
 			case "edit":
@@ -837,7 +837,7 @@ export const panelCommand: Command = command({
 		noExamples: "The panel is interactive: see the guide above.",
 	},
 	args: {},
-	requires: { guild: true, runner: ["manage_bot"] },
+	requires: { guild: true, runner: ["manage_server"] },
 	async run(ctx) {
 		return quickrankPanel.create(ctx, await stateOf(ctx), {
 			visibility: "private",

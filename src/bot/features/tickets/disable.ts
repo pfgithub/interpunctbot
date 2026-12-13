@@ -29,7 +29,7 @@ type State = {
 };
 type Answer = "disable" | "cancel";
 
-const manageBot: Requires = { guild: true, runner: ["manage_bot"] };
+const manageServer: Requires = { guild: true, runner: ["manage_server"] };
 
 const done = (text: Text): Layout<Answer> =>
 	layout([container({}, [textBlock(text)])]);
@@ -38,7 +38,7 @@ export const disableConfirmation = element<State, Answer>({
 	kind: "TICKET_DISABLE",
 	openedBy: { slash: "ticket" },
 	// checked again on the press: they may have lost the permission since
-	requires: manageBot,
+	requires: manageServer,
 	encode: (msg) => [msg],
 	decode: ([msg]) =>
 		msg === "disable" || msg === "cancel" ? msg : undefined,

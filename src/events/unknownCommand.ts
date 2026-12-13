@@ -58,7 +58,7 @@ const unknownCommand: TextFallback = {
 		const shown =
 			setting === "always" ||
 			(setting === "admins" &&
-				!(await denial(ctx, { runner: ["manage_bot"] })));
+				!(await denial(ctx, { runner: ["manage_server"] })));
 		if (!shown || /^[^a-zA-Z]/.exec(cmd)) {
 			countEvent("unknown_command", "not_replied", guildId);
 			return none;

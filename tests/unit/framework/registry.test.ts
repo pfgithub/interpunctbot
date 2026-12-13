@@ -28,7 +28,7 @@ const addChannel = command({
 	},
 	requires: {
 		guild: true,
-		runner: ["manage_bot", "manage_messages_here"],
+		runner: ["manage_server", "manage_messages_here"],
 		bot: { in: "channel", perms: ["manage_messages"] },
 	},
 	text: { aliases: ["ad add channel"] },
@@ -138,7 +138,7 @@ describe("requires per surface", () => {
 			name: "x",
 			docs,
 			args: {},
-			requires: { runner: ["manage_bot"] },
+			requires: { runner: ["manage_server"] },
 			text: { requires: {} },
 			run,
 		});
@@ -232,7 +232,7 @@ describe("docs", () => {
 		expect(helpData(addChannel).perms).toEqual({
 			fun: undefined,
 			raw_message: undefined,
-			runner: ["manage_bot", "manage_messages_thischannel"],
+			runner: ["manage_server", "manage_messages_thischannel"],
 			bot: ["manage_messages"],
 		});
 	});

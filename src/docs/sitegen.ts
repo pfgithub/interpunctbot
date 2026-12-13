@@ -217,7 +217,7 @@ export function dgToSite(text: string): string {
 			case "Interpunct":
 				return MENTION + "@inter·punct" + MENTION_END;
 			case "Perm":
-				return permText(raw(0) as "runner" | "bot", raw(1));
+				return permissionText(raw(0), raw(1));
 			case "Optional":
 				return OPT + md(0) + OPT_END;
 			case "Required":
@@ -323,15 +323,6 @@ function dgToSiteInline(dg: string): string {
 		.trim();
 }
 
-// ------------------------------------------------------------------ permissions
-
-function permText(kind: "runner" | "bot", name: string): string {
-	return permissionText(kind, name).replace(
-		"the bot manager role.",
-		"the bot manager role (`/set manage_bot_role`).",
-	);
-}
-
 // ------------------------------------------------------------------ recorded examples
 
 /** Recorded by tests/scenarios/docs-examples.test.ts (website/src/generated/examples.json). */
@@ -414,8 +405,8 @@ function commandPage(
 		`<p class="ip-usage">${commandHTML(dgToSiteInline(help.usage), undefined)}${slash ? "" : ` <span class="ip-badge">text command only</span>`}</p>`,
 	);
 	const perms = [
-		...(help.perms.runner ?? []).map((p) => permText("runner", p)),
-		...(help.perms.bot ?? []).map((p) => permText("bot", p)),
+		...(help.perms.runner ?? []).map((p) => permissionText("runner", p)),
+		...(help.perms.bot ?? []).map((p) => permissionText("bot", p)),
 		...(help.perms.fun
 			? [
 					"A fun command: server admins can turn these off with `/set fun`.",

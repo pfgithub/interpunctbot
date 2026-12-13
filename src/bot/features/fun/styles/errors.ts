@@ -40,7 +40,7 @@ export async function errorSample(
 			const nobody = { ...ctx, user: { id: "0", roles: [] } };
 			const text = await denial(
 				nobody,
-				{ runner: ["manage_bot"] },
+				{ runner: ["manage_server"] },
 				"change the bot's settings",
 			);
 			return text

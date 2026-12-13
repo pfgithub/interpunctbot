@@ -14,10 +14,10 @@ import {
 import { setPrefix } from "../settings/storage";
 import { beforeCommand, code, denied } from "./style";
 
-const manageBot: Requires = { guild: true, runner: ["manage_bot"] };
+const manageServer: Requires = { guild: true, runner: ["manage_server"] };
 
 async function run(ctx: Ctx, args: { [name: string]: unknown }) {
-	const no = await denied(ctx, manageBot, "change the prefix");
+	const no = await denied(ctx, manageServer, "change the prefix");
 	if (no) return fail(no);
 	const guild = ctx.guild!; // requires.guild
 	const newPrefix = typeof args.to === "string" ? args.to.trim() : "";

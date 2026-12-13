@@ -39,7 +39,7 @@ import { updateCustomCommands } from "../customCommands/storage";
 import {
 	STYLES,
 	invalidLabel,
-	managesBot,
+	managesServer,
 	invalidURL,
 	panelMessage,
 	type PanelButton,
@@ -209,7 +209,7 @@ async function listScreen(
 	return {
 		kind: "save_panel",
 		mode,
-		guild_panels: (await managesBot(ctx)) ? guild_panels : undefined,
+		guild_panels: (await managesServer(ctx)) ? guild_panels : undefined,
 		user_panels,
 	};
 }
@@ -469,7 +469,7 @@ function saveScreen(
 			async submit(name, ctx) {
 				if (name.length > 60)
 					return err("Name must be at most 60 characters");
-				if (owner === "guild" && !(await managesBot(ctx)))
+				if (owner === "guild" && !(await managesServer(ctx)))
 					return err(NO_SERVER_SAVE);
 				const ownerId = owner === "guild" ? ctx.guild!.id : ctx.user.id;
 				const previous = await panelListing(ownerId, name);
@@ -507,7 +507,7 @@ function saveScreen(
 		async (ctx: Ctx): Promise<EditorUpdate> => {
 			const owner = ownerId(ctx);
 			// the list showed the server's panels if they managed the bot then
-			if (owner !== ctx.user.id && !(await managesBot(ctx)))
+			if (owner !== ctx.user.id && !(await managesServer(ctx)))
 				return err(
 					"You need permission to manage the bot to use this server's panels.",
 				);
@@ -667,7 +667,7 @@ async function save(
 ): Promise<EditorUpdate> {
 	if (
 		ownerId !== ctx.user.id &&
-		(ownerId !== ctx.guild!.id || !(await managesBot(ctx)))
+		(ownerId !== ctx.guild!.id || !(await managesServer(ctx)))
 	)
 		return err(NO_SERVER_SAVE);
 	const now = ctx.now();
@@ -788,7 +788,7 @@ async function addServerCommand(
 ): Promise<EditorUpdate> {
 	const name = typed.toLocaleLowerCase();
 	if (!name.trim()) return err("no command name");
-	if (!(await managesBot(ctx))) return err("you don't have permission");
+	if (!(await managesServer(ctx))) return err("you don't have permission");
 	const tag = tagged(ctx);
 	const outcome = await updateCustomCommands(ctx.guild!.id, (commands) => {
 		if (ownGet(commands, name) !== undefined) return "exists";

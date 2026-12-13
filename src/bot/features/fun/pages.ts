@@ -21,7 +21,7 @@ export const funPages: DocsPage[] = [
 
 {Heading|Turning fun off}
 Fun commands and games are on by default. To turn them off for the whole server:
-1. Open {Command|settings}, then General, and press Turn off beside Fun commands and games. You need Manage Server or the bot manager role.
+1. Open {Command|settings}, then General, and press Turn off beside Fun commands and games. You need Manage Server.
 2. Members who use a fun command or a game now get "Fun commands and games are turned off on this server. …"
 3. Press Turn on there to turn them back on.
 

@@ -32,7 +32,7 @@ const MAX_OPTIONS = 25;
 
 const manages = async (ctx: Ctx) =>
 	!!ctx.guild &&
-	!(await denial(ctx, { guild: true, runner: ["manage_bot"] }));
+	!(await denial(ctx, { guild: true, runner: ["manage_server"] }));
 
 /** The first line of a message, short enough for a form. */
 function snippet(text: string, max = 120): string {
@@ -52,10 +52,12 @@ export const saveAction = messageAction({
 		return !!m.content.trim() && (await manages(ctx));
 	},
 	async run(ctx, m) {
-		if (!(await manages(ctx)))
-			return fail(
-				"You need the **Manage Server** permission or the bot manager role to save replies.",
-			);
+		const no = await denial(
+			ctx,
+			{ guild: true, runner: ["manage_server"] },
+			"save replies",
+		);
+		if (no) return fail(no);
 		if (!m.content.trim()) return fail("That message has no text to save.");
 		const modal: Modal = {
 			title: "Save as a saved reply",
@@ -88,7 +90,7 @@ export const saveAction = messageAction({
 
 export const saveRoute = route({
 	prefix: "SAVEREPLY",
-	requires: { guild: true, runner: ["manage_bot"] },
+	requires: { guild: true, runner: ["manage_server"] },
 	parse: () => ({}),
 	async handle(ctx): Promise<Response> {
 		const name = ctx.input?.text("name") ?? "";

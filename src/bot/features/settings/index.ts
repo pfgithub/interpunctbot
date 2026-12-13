@@ -16,7 +16,7 @@ export const settings: Feature = {
 			summary:
 				"One panel for everything inter·punct is set up with on your server.",
 			body: `{Title|Configuration}
-{Command|settings} opens a private panel with everything {Interpunct} is set up with on your server: welcome and goodbye messages, tickets, ranks, autodelete, saved replies and role buttons, each with where it stands and a → button that opens it. Changing them needs Manage Server or the bot manager role.
+{Command|settings} opens a private panel with everything {Interpunct} is set up with on your server: welcome and goodbye messages, tickets, ranks, autodelete, saved replies and role buttons, each with where it stands and a → button that opens it. Changing them needs Manage Server.
 
 Each part's own command opens its page directly too: {Command|ticket}, {Command|quickrank}, {Command|autodelete}, {Command|command}, {Command|panel}.
 

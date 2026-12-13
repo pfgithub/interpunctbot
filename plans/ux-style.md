@@ -11,14 +11,14 @@ Status: **draft; the owner answered the phase 0 questions on 2026-12-11** (below
 3. Purge: **no confirmation by default**; it asks **once**, with a "Don't ask me again for 30 days" checkbox (D6). A common use is `purge 100` ten times in a row; a question every time is a regression.
 4. Internal errors show with their code even where the server hides command errors (E5, E8): the orchestrator's call, **yes**. Usage-track the hidden-errors setting: how many servers hide errors and how often an error is hidden, so the owner can decide whether to keep the setting.
 5. Application emojis: **yes, every emoji the bot uses** (markers, `config/emojis`, games). A script downloads them from the CDN and uploads them to each application (planned: UX-E in `plans/roadmap.md`).
-6. Hide admin commands with `default_member_permissions`: **yes** (DF1). The bot manager role can't be expressed in it (below); usage-track it (how many servers set the role, how many commands run only because of it) so the owner can decide whether to keep the feature.
+6. Hide admin commands with `default_member_permissions`: **yes** (DF1). The bot manager role couldn't be expressed in it (below), so the owner dropped the role (2026-12-13): settings commands need Manage Server, and a member who had the old role is told why it stopped working.
 7. `contexts: ["guild"]` for server-only commands: **yes**.
 8. User install: deferred; when it comes, **start from every command and exclude the ones that make no sense** outside a server (not the other way round).
 9. Ticket threads: deferred.
 10. New and changed commands are in scope for the UX pass; the order is the orchestrator's (`plans/roadmap.md`, UX pass).
 11. Embeds: **not by default.** Many bots put everything in embeds, which the owner finds annoying. Plain text, v2 containers or embeds is decided per kind of message after the owner compares Discord's real rendering (`ip!styles`, style showcase); until then M-rules that choose embeds are on hold.
 
-Bot manager role and Discord's command permissions: a bot can't set per-command role permissions with its own token (Discord requires a server admin's OAuth token with `applications.commands.permissions.update`); a server admin can add a role to a command in Server Settings → Integrations, which is Discord's own version of the bot manager role. So the role can't be mapped automatically; commands it allows stay `null` (DF1) until the usage numbers decide.
+Bot manager role and Discord's command permissions: a bot can't set per-command role permissions with its own token (Discord requires a server admin's OAuth token with `applications.commands.permissions.update`); a server admin can add a role to a command in Server Settings → Integrations, which is Discord's own version of the bot manager role. So the role couldn't be mapped, and it was dropped: `manage_server` maps to Manage Server like the other permissions.
 
 Each rule has an id (**M1**, **T3**, …) so a review can name it. A rule says what to do; the examples show a good and a bad reply. "Today" quotes the bot as it is.
 
@@ -218,7 +218,7 @@ Product changes (new commands, user install, threads, application emojis) are no
     - `manage_emoji` → Manage Expressions
     - `ban_members` → Ban Members
     - Several permissions → all of them.
-    - A command that `manage_bot` also allows stays `null`. The bot manager role (a stored role that gives access without Manage Server) can't be expressed in Discord's permissions, so hiding these commands would hide them from the role's members.
+    - `manage_server` → Manage Server (the bot manager role is gone).
     - A worker never sets the value by hand.
 - **Owner-visible:** yes, it changes registration and what members see (owner question 6).
 

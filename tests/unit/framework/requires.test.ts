@@ -64,31 +64,21 @@ async function check(
 }
 
 describe("requires", () => {
-	it("manage_bot: Manage Server, Administrator, the owner or the manage-bot role", async () => {
-		const req: Requires = { runner: ["manage_bot"] };
+	it("manage_server: Manage Server or Administrator; the old bot manager role no longer counts", async () => {
+		const req: Requires = { runner: ["manage_server"] };
 		expect(await check(req)).toBe(
-			"You need permisison to `Manage Server` to use this command",
+			"You need the **Manage Server** permission to do that.",
 		);
 		expect(await check(req, { roles: ["10"] })).toBe("allowed");
 		expect(await check(req, { roles: ["13"] })).toBe("allowed");
-		expect(await check(req, { userId: "9" })).toBe("allowed");
-		const settings = { getManageBotRole: async () => ({ role: "14" }) };
-		expect(await check(req, { roles: ["14"], settings })).toBe("allowed");
+		const settings = { getManageBotRole: async () => ({ role: "16" }) };
+		// someone without the old role gets the plain denial
 		expect(await check(req, { settings })).toBe(
-			"You need permisison to `Manage Server` or the role <@&14> to use this command",
+			"You need the **Manage Server** permission to do that.",
 		);
-		// named when that doesn't need a mention: a mentionable role, or a bot that may mention everyone
-		const mentionable = { getManageBotRole: async () => ({ role: "16" }) };
-		expect(await check(req, { settings: mentionable })).toBe(
-			"You need permisison to `Manage Server` or the role @mentionable to use this command",
-		);
-		expect(
-			await check(req, {
-				settings,
-				guilds: guilds(ALL & ~P.Administrator),
-			}),
-		).toBe(
-			"You need permisison to `Manage Server` or the role @bot managers to use this command",
+		// someone with it is told why it stopped working
+		expect(await check(req, { roles: ["16"], settings })).toBe(
+			"You need the **Manage Server** permission to do that. The @mentionable role doesn't count anymore, because I no longer have a bot manager role. A server admin can give Manage Server to a role in Server Settings → Roles.",
 		);
 	});
 
@@ -200,7 +190,7 @@ describe("requires", () => {
 		const noFun = { getFunEnabled: async () => false };
 		expect(
 			await check(
-				{ fun: true, runner: ["manage_bot"] },
+				{ fun: true, runner: ["manage_server"] },
 				{ settings: noFun },
 			),
 		).toBe("Fun is not allowed on this server.");
@@ -208,9 +198,9 @@ describe("requires", () => {
 		expect(await check({ guild: true }, { guildId: null })).toBe(
 			"This command cannot be used in a PM",
 		);
-		expect(await check({ runner: ["manage_bot"] }, { guildId: null })).toBe(
-			"This command cannot be used in a PM",
-		);
+		expect(
+			await check({ runner: ["manage_server"] }, { guildId: null }),
+		).toBe("This command cannot be used in a PM");
 		expect(await check({ runner: ["bot_owner"] })).toBe(
 			"This command can only be used by the hoster of interpunct bot (@pfg#4865)",
 		);
@@ -224,12 +214,12 @@ describe("requires", () => {
 
 	it("denial: the same answer as requires, for a handler's own check", async () => {
 		const ctx = testCtx({ guilds: guilds() });
-		expect((await denial(ctx, { runner: ["manage_bot"] }))?.markdown).toBe(
-			"You need permisison to `Manage Server` to use this command",
-		);
+		expect(
+			(await denial(ctx, { runner: ["manage_server"] }))?.markdown,
+		).toBe("You need permisison to `Manage Server` to use this command");
 		expect(
 			await denial(testCtx({ guilds: guilds(), roles: ["10"] }), {
-				runner: ["manage_bot"],
+				runner: ["manage_server"],
 			}),
 		).toBeUndefined();
 	});

@@ -1,7 +1,7 @@
 // The text commands that manage quote lists and panels' commands: command remove, lists
 // list, lists add and edit. Saved replies (text custom commands) are managed in /command
 // (panel.ts): `command add` says so, and so does `command remove` on a saved reply.
-// Adding and removing need Manage Server or the bot manager role; listing doesn't.
+// Adding and removing need Manage Server; listing doesn't.
 
 import { isPrototypeKey, ownGet } from "../../../lib/safekeys";
 import {
@@ -19,7 +19,7 @@ import { moved } from "../channels/removed";
 import { customCommands, updateCustomCommands } from "./storage";
 import { listTexts } from "./texts";
 
-const manageBot: Requires = { guild: true, runner: ["manage_bot"] };
+const manageServer: Requires = { guild: true, runner: ["manage_server"] };
 
 /** requires.guild */
 const guildOf = (ctx: Ctx) => ctx.guild!;
@@ -78,7 +78,7 @@ const remove = command({
 	args: {
 		name: arg.words({ description: "The command or list to remove" }),
 	},
-	requires: manageBot,
+	requires: manageServer,
 	async run(ctx, { name }) {
 		const guild = guildOf(ctx);
 		const typed = name.trim();
@@ -217,7 +217,7 @@ const listsAdd = command({
 		],
 	},
 	args: { list: listArg() },
-	requires: manageBot,
+	requires: manageServer,
 	run: (ctx, { list }) => addOrEditList(ctx, "add", list ?? ""),
 });
 
@@ -239,7 +239,7 @@ const listsEdit = command({
 		],
 	},
 	args: { list: listArg() },
-	requires: manageBot,
+	requires: manageServer,
 	run: (ctx, { list }) => addOrEditList(ctx, "edit", list ?? ""),
 });
 

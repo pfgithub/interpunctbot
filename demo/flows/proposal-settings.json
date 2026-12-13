@@ -97,15 +97,11 @@
 				}
 			},
 			"after": {
-				"select": ["Mods"],
-				"placeholder": "No role: only Manage Server",
-				"on": {
-					"contains": "Who can change settings"
-				}
+				"nothing": "There's no bot manager role anymore. General says settings need Manage Server, which an admin gives to a role in Server Settings, Roles."
 			}
 		},
 		{
-			"note": "Back to everything: the General line shows the new prefix, fun off and the Mods.",
+			"note": "Back to everything: the General line shows the new prefix and fun off.",
 			"before": {
 				"nothing": "Each command said what it changed; nothing shows them together."
 			},

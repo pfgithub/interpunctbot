@@ -2,7 +2,7 @@
 // with on a server. The first page lists each area with where it stands (the welcome
 // message's channel, how many ranks, …) and a → button; → turns the same private
 // message into that area's panel, and its "‹ All settings" turns it back. The General page
-// holds what /set used to (the prefix, the bot manager role, who sees errors, fun).
+// holds what /set used to (the prefix, who sees errors, fun).
 //
 // Each area's own command stays as a shortcut to its page (/ticket, /quickrank,
 // /autodelete, /command, /msgs setup, /panel): typing the name you remember opens it in
@@ -20,7 +20,6 @@ import {
 	modalText,
 	raw,
 	reply,
-	roleSelect,
 	row,
 	section,
 	select,
@@ -44,13 +43,12 @@ import {
 	getUnknownCommandMessages,
 	setCommandErrors,
 	setFunEnabled,
-	setManageBotRole,
 	setPrefix,
 	setUnknownCommandMessages,
 	type Audience,
 } from "./storage";
 
-const manageBot: Requires = { guild: true, runner: ["manage_bot"] };
+const manageServer: Requires = { guild: true, runner: ["manage_server"] };
 
 type Area =
 	| "welcome"
@@ -68,7 +66,7 @@ type AreaDef = {
 	about: string;
 	open: (ctx: Ctx) => Promise<Response>;
 	summary?: (ctx: Ctx) => Promise<string>;
-	/** besides manage_bot */
+	/** besides manage_server */
 	requires?: Requires;
 };
 
@@ -162,7 +160,7 @@ async function homeState(ctx: Ctx): Promise<HomeState> {
 export const settingsHome = element<HomeState, HomeMsg>({
 	kind: "SETTINGS",
 	openedBy: { slash: "settings" },
-	requires: manageBot,
+	requires: manageServer,
 	encode: (msg) => [AREA_TAG[msg.a]],
 	decode([tag]) {
 		const a = ORDER.find((x) => AREA_TAG[x] === tag);
@@ -225,8 +223,6 @@ export async function openSettings(ctx: Ctx): Promise<Response> {
 
 type GeneralState = {
 	prefix: string;
-	/** the bot manager role, or "" */
-	role: string;
 	errors: Audience;
 	unknown: Audience;
 	fun: boolean;
@@ -235,7 +231,6 @@ type GeneralMsg =
 	| { t: "back" }
 	| { t: "prefix" }
 	| { t: "fun" }
-	| { t: "role"; values: string[] }
 	| { t: "errors" | "unknown"; values: string[] };
 
 const AUDIENCE: { value: Audience; label: string; description: string }[] = [
@@ -243,7 +238,7 @@ const AUDIENCE: { value: Audience; label: string; description: string }[] = [
 	{
 		value: "admins",
 		label: "Admins",
-		description: "Manage Server or the bot manager role",
+		description: "Members with Manage Server",
 	},
 	{ value: "never", label: "Nobody", description: "Nothing is said" },
 ];
@@ -254,7 +249,6 @@ async function generalState(ctx: Ctx): Promise<GeneralState> {
 	const s = ctx.guild!.settings;
 	return {
 		prefix: await s.getPrefix(),
-		role: (await s.getManageBotRole()).role,
 		errors: await s.getCommandErrors(),
 		unknown: await getUnknownCommandMessages(ctx.guild!.id),
 		fun: await s.getFunEnabled(),
@@ -263,7 +257,7 @@ async function generalState(ctx: Ctx): Promise<GeneralState> {
 
 async function generalSummary(ctx: Ctx): Promise<string> {
 	const g = await generalState(ctx);
-	return `Prefix ${code(g.prefix)} · fun ${g.fun ? "on" : "off"}${g.role ? ` · managers: <@&${g.role}>` : ""}`;
+	return `Prefix ${code(g.prefix)} · fun ${g.fun ? "on" : "off"}`;
 }
 
 function audienceSelect(on: GeneralMsg, current: Audience, what: string) {
@@ -283,7 +277,6 @@ const GTAG = {
 	back: "b",
 	prefix: "p",
 	fun: "f",
-	role: "r",
 	errors: "e",
 	unknown: "u",
 } as const;
@@ -291,15 +284,14 @@ const GTAG = {
 export const generalPanel = element<GeneralState, GeneralMsg>({
 	kind: "SETTINGSGEN",
 	openedBy: { slash: "settings" },
-	requires: manageBot,
+	requires: manageServer,
 	encode: (msg) => [GTAG[msg.t]],
 	decode([tag, ...values]) {
 		const t = (Object.keys(GTAG) as GeneralMsg["t"][]).find(
 			(k) => GTAG[k] === tag,
 		);
 		if (!t) return undefined;
-		if (t === "role" || t === "errors" || t === "unknown")
-			return { t, values };
+		if (t === "errors" || t === "unknown") return { t, values };
 		return { t };
 	},
 	render: (s) =>
@@ -320,17 +312,8 @@ export const generalPanel = element<GeneralState, GeneralMsg>({
 				separator(),
 				textBlock(
 					raw(
-						"**Who can change settings**\n-# Members with Manage Server, and this role:",
+						"**Who can change settings:** members with Manage Server.\n-# A server admin gives it to a role in Server Settings → Roles.",
 					),
-				),
-				row<GeneralMsg>(
-					roleSelect<GeneralMsg>({
-						placeholder: "No role: only Manage Server",
-						min: 0,
-						max: 1,
-						defaults: s.role ? [s.role] : [],
-						on: { t: "role", values: [] },
-					}),
 				),
 				separator(),
 				textBlock(
@@ -407,11 +390,6 @@ export const generalPanel = element<GeneralState, GeneralMsg>({
 				await setPrefix(guildId, prefix);
 				return { state: { ...state, prefix } };
 			}
-			case "role": {
-				const role = msg.values[0] ?? "";
-				await setManageBotRole(guildId, role);
-				return { state: { ...state, role } };
-			}
 			case "errors":
 			case "unknown": {
 				const to = AUDIENCE.find(
@@ -451,7 +429,7 @@ export const settingsCommand: Command = command({
 		noExamples: "The panel is interactive: see the guide above.",
 	},
 	args: {},
-	requires: manageBot,
+	requires: manageServer,
 	async run(ctx) {
 		return settingsHome.create(ctx, await homeState(ctx), {
 			visibility: "private",

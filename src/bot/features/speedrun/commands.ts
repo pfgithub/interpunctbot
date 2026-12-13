@@ -265,7 +265,7 @@ const disable = command({
 	},
 	slash: false,
 	args: {},
-	requires: { guild: true, runner: ["manage_bot"] },
+	requires: { guild: true, runner: ["manage_server"] },
 	async run(ctx) {
 		await clearDefault(ctx.guild!.id); // requires.guild
 		return reply(raw("Speedrun commands disabled."), { tone: "success" });
@@ -296,7 +296,7 @@ const set = command({
 		}),
 		category: categoryArg("The category to show by default, like Any%"),
 	},
-	requires: { guild: true, runner: ["manage_bot"] },
+	requires: { guild: true, runner: ["manage_server"] },
 	async run(ctx, { page, category: categoryName = "" }) {
 		const start = ctx.now();
 		// the game's abbreviation is the end of its page's address

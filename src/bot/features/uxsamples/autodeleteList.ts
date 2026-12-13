@@ -29,7 +29,7 @@ import { printrule } from "../autodelete/rules";
 import { listRules } from "../autodelete/storage";
 import { commandRef, denied } from "./style";
 
-const manageBot: Requires = { guild: true, runner: ["manage_bot"] };
+const manageServer: Requires = { guild: true, runner: ["manage_server"] };
 
 async function page(ctx: Ctx, wanted: number): Promise<Layout> {
 	const rules = await listRules(ctx.guild!.id);
@@ -85,7 +85,7 @@ export const pageRoute = route<number>({
 	async handle(ctx, n) {
 		const no: Text | undefined = await denied(
 			ctx,
-			manageBot,
+			manageServer,
 			"see the autodelete rules",
 		);
 		if (no) return fail(no);

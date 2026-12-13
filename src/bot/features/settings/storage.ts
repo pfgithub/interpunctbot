@@ -1,10 +1,10 @@
-// Server settings that change how the bot answers: the prefix, the bot manager role, who
-// sees errors, fun. Columns of the guild's row, read and written through Database's cached
+// Server settings that change how the bot answers: the prefix, who sees errors,
+// fun. Columns of the guild's row, read and written through Database's cached
 // row, which the framework and the dispatcher read too.
 
 import Database from "../../../Database";
 
-/** always, admins (Manage Server or the bot manager role), never */
+/** always, admins (Manage Server), never */
 export type Audience = "always" | "admins" | "never";
 
 export async function setPrefix(
@@ -12,13 +12,6 @@ export async function setPrefix(
 	prefix: string,
 ): Promise<void> {
 	await new Database(guildId).setPrefix(prefix);
-}
-
-export async function setManageBotRole(
-	guildId: string,
-	roleId: string,
-): Promise<void> {
-	await new Database(guildId).setManageBotRole(roleId);
 }
 
 export async function setCommandErrors(

@@ -573,11 +573,9 @@ class Database {
 	async setAutoban(newAutoban: NameScreeningField): Promise<void> {
 		return await this._setJson("nameScreening2", newAutoban);
 	}
+	/** the old bot manager role, read only to explain to its members why it stopped working */
 	async getManageBotRole(): Promise<{ role: Snowflake }> {
 		return await this._getJson("managebotrole", { role: "" });
-	}
-	async setManageBotRole(roleId: Snowflake): Promise<void> {
-		await this._setJson("managebotrole", { role: roleId });
 	}
 	async getAutodeleteLimit(): Promise<number> {
 		return (await this._get("autodelete_limit")) || 30;

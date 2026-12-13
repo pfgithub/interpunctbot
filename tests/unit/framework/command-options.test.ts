@@ -115,7 +115,7 @@ describe("opting into user install or DMs", () => {
 		for (const requires of [
 			{ guild: true as const },
 			{ fun: true as const },
-			{ runner: ["manage_bot" as const] },
+			{ runner: ["manage_server" as const] },
 			{ bot: ["manage_messages" as const] },
 		])
 			expect(() =>
@@ -154,7 +154,7 @@ describe("opting into user install or DMs", () => {
 				name: "x",
 				docs,
 				args: {},
-				requires: { guild: true, runner: ["manage_bot"] },
+				requires: { guild: true, runner: ["manage_server"] },
 				install: { integrationTypes: ["guild"], contexts: ["guild"] },
 				run: () => reply("x"),
 			}),

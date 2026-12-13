@@ -28,7 +28,7 @@ export const pinbottom = command({
 		description:
 			"Keep a message at the bottom of a channel by reposting it after new messages.",
 		extendedDescription:
-			'After someone sends a message in the channel, {Interpunct} posts your message again and deletes its previous copy, at most once every 5 seconds. The first copy appears after the next message in the channel. Each channel can have one; setting another replaces it. To stop, use the command with the channel and no message. If you don\'t have Mention Everyone, mentions are removed from the message. Who can use it: Manage Server or the bot manager role.\n\n{Heading|Common problems}\n- "I do not have permissions to send messages in #channel." → give {Interpunct} Send Messages in that channel.\n- "To include mentions in the pinned message, you must have permission to MENTION_EVERYONE." → your mentions were removed. Ask someone with Mention Everyone to set the message.',
+			'After someone sends a message in the channel, {Interpunct} posts your message again and deletes its previous copy, at most once every 5 seconds. The first copy appears after the next message in the channel. Each channel can have one; setting another replaces it. To stop, use the command with the channel and no message. If you don\'t have Mention Everyone, mentions are removed from the message. Who can use it: Manage Server.\n\n{Heading|Common problems}\n- "I do not have permissions to send messages in #channel." → give {Interpunct} Send Messages in that channel.\n- "To include mentions in the pinned message, you must have permission to MENTION_EVERYONE." → your mentions were removed. Ask someone with Mention Everyone to set the message.',
 		examples: [
 			{
 				in: "pinbottom {Channel|other} Read the rules!",
@@ -47,7 +47,7 @@ export const pinbottom = command({
 			}),
 		),
 	},
-	requires: { guild: true, runner: ["manage_bot"] },
+	requires: { guild: true, runner: ["manage_server"] },
 	async run(ctx, args) {
 		let message = args.message ?? "";
 		const channel = args.channel;

@@ -647,7 +647,7 @@ const PLAIN = [
 export const autodeletePanel = element<State, Msg>({
 	kind: "AUTODELETE",
 	openedBy: { slash: "autodelete" },
-	requires: { guild: true, runner: ["manage_bot", "manage_messages"] },
+	requires: { guild: true, runner: ["manage_server", "manage_messages"] },
 	encode(msg) {
 		switch (msg.t) {
 			case "filter":
@@ -870,7 +870,7 @@ export const panelCommand: Command = command({
 		noExamples: "The panel is interactive: see the guide above.",
 	},
 	args: {},
-	requires: { guild: true, runner: ["manage_bot", "manage_messages"] },
+	requires: { guild: true, runner: ["manage_server", "manage_messages"] },
 	async run(ctx) {
 		return autodeletePanel.create(
 			ctx,

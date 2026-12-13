@@ -73,7 +73,7 @@ export function slashFormOfPlain(textCommand: string): string | undefined {
 
 const RUNNER_PERMS: { [key: string]: string } = {
 	manage_channels: "You need Manage Channels.",
-	manage_bot: "You need Manage Server, or the bot manager role.",
+	manage_server: "You need Manage Server.",
 	manage_emoji: "You need Manage Emojis.",
 	manage_messages_thischannel: "You need Manage Messages in the channel.",
 	ban_members: "You need Ban Members.",
@@ -86,7 +86,7 @@ const BOT_PERMS: { [key: string]: string } = {
 	manage_messages: "inter·punct needs Manage Messages.",
 	ban_members: "inter·punct needs Ban Members.",
 };
-/** A command permission ({Perm|runner|manage_bot}) in words. */
+/** A command permission ({Perm|runner|manage_server}) in words. */
 export function permissionText(kind: string, name: string): string {
 	const t = ownGet(
 		kind === "runner" ? RUNNER_PERMS : kind === "bot" ? BOT_PERMS : {},

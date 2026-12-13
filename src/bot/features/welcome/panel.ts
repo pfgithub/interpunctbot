@@ -218,7 +218,7 @@ const warn = (text: string) => ({
 export const messagesPanel = element<State, Msg>({
 	kind: "MEMBERMSGS",
 	openedBy: { slash: "msgs setup" },
-	requires: { guild: true, runner: ["manage_bot"] },
+	requires: { guild: true, runner: ["manage_server"] },
 	encode: (msg) =>
 		msg.t === "settings" ? [TAG.settings] : [TAG[msg.t], msg.w],
 	decode([tag, w]) {
@@ -406,7 +406,7 @@ export const panelCommand: Command = command({
 		noExamples: "The panel is interactive: see the guide above.",
 	},
 	args: {},
-	requires: { guild: true, runner: ["manage_bot"] },
+	requires: { guild: true, runner: ["manage_server"] },
 	async run(ctx) {
 		const guildId = ctx.guild!.id;
 		return messagesPanel.create(
@@ -491,7 +491,7 @@ export async function memberMessageEditor(
 ): Promise<Response | undefined> {
 	if (!ctx.guild || m.authorId !== ctx.guilds.botUserId) return undefined;
 	const denied = await checkRequires(
-		{ guild: true, runner: ["manage_bot"] },
+		{ guild: true, runner: ["manage_server"] },
 		ctx,
 		{ ownerIds: globalConfig.owners },
 	);
@@ -509,7 +509,7 @@ export async function memberMessageEditor(
 /** The form from Edit message: saves the setting, then shows the opened message anew. */
 export const memberMessageEditRoute = route({
 	prefix: "MEMBERMSGEDIT",
-	requires: { guild: true, runner: ["manage_bot"] },
+	requires: { guild: true, runner: ["manage_server"] },
 	parse: ([w = "", channelId = "", messageId = ""]) => {
 		const which = WHICH.find((x) => x === w);
 		return which ? { w: which, channelId, messageId } : undefined;

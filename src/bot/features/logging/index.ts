@@ -28,7 +28,7 @@ const download = command({
 		],
 	},
 	args: {},
-	requires: { runner: ["manage_bot"], textOnly: true },
+	requires: { runner: ["manage_server"], textOnly: true },
 	run: () => fail(REMOVED),
 });
 
@@ -50,7 +50,7 @@ const reset = command({
 		],
 	},
 	args: {},
-	requires: { guild: true, runner: ["manage_bot"] },
+	requires: { guild: true, runner: ["manage_server"] },
 	async run(ctx) {
 		if (!(await loggingEnabled(ctx.guild!.id)))
 			return fail("Logging is not enabled on your server");
@@ -74,7 +74,7 @@ const disable = command({
 		],
 	},
 	args: {},
-	requires: { guild: true, runner: ["manage_bot"] },
+	requires: { guild: true, runner: ["manage_server"] },
 	async run(ctx) {
 		const guildId = ctx.guild!.id; // requires.guild
 		if (!(await loggingEnabled(guildId)))
@@ -102,7 +102,7 @@ const enable = command({
 		],
 	},
 	args: {},
-	requires: { runner: ["manage_bot"] },
+	requires: { runner: ["manage_server"] },
 	run: () => fail(REMOVED),
 });
 

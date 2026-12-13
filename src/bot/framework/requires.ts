@@ -15,7 +15,7 @@ import { Text, escapeNoPings, md, raw, toText } from "./message";
 import { beforeCommand, code, refOf } from "./naming";
 
 export type RunnerPerm =
-	| "manage_bot" // Manage Server, or the role set with `set manage bot role`
+	| "manage_server" // Manage Server (or Administrator)
 	| "manage_channels"
 	| "manage_emoji"
 	| "manage_messages" // Manage Messages in the server (for commands that act on all channels)
@@ -181,14 +181,14 @@ async function runnerDenial(
 	const need = async (name: string, here = false) =>
 		md`You need the **${name}** permission${raw(here ? " in this channel" : "")} to ${await action()}.`;
 	switch (perm) {
-		case "manage_bot": {
+		case "manage_server": {
 			if (has(guildWide, P.ManageGuild)) return undefined;
+			// The bot manager role is gone: someone who had it is told why it stopped working.
 			const { role } = await guild.settings.getManageBotRole();
-			if (role && roles.includes(role)) return undefined;
-			const named = role ? roleDisplay(ctx.guilds, guild.id, role) : "";
-			return named
-				? md`You need the **Manage Server** permission or the ${raw(named)} role to ${await action()}.`
-				: await need("Manage Server");
+			if (!role || !roles.includes(role))
+				return await need("Manage Server");
+			const named = roleDisplay(ctx.guilds, guild.id, role);
+			return md`You need the **Manage Server** permission to ${await action()}. The ${raw(named)} role doesn't count anymore, because I no longer have a bot manager role. A server admin can give Manage Server to a role in Server Settings → Roles.`;
 		}
 		case "manage_messages":
 			return has(guildWide, P.ManageMessages)

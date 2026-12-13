@@ -621,7 +621,7 @@ const PLAIN = [
 export const ticketPanel = element<State, Msg>({
 	kind: "TICKETS",
 	openedBy: { slash: "ticket" },
-	requires: { guild: true, runner: ["manage_bot"] },
+	requires: { guild: true, runner: ["manage_server"] },
 	encode: (msg) =>
 		msg.t === "set"
 			? [TAG.set, msg.part]
@@ -852,7 +852,7 @@ export const panelCommand: Command = command({
 		noExamples: "The panel is interactive: see the guide above.",
 	},
 	args: {},
-	requires: { guild: true, runner: ["manage_bot"] },
+	requires: { guild: true, runner: ["manage_server"] },
 	async run(ctx) {
 		return ticketPanel.create(
 			ctx,

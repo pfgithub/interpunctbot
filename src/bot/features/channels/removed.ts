@@ -84,6 +84,27 @@ export function moved(oldName: string, now: string): Command {
 	});
 }
 
+/**
+ * An old command whose feature is gone on purpose: typing it says so and what to do
+ * instead, whatever was typed after it.
+ */
+export function retired(oldName: string, instead: string): Command {
+	const name = oldName.toLowerCase();
+	return command({
+		name,
+		docs: {
+			path: "/help/retired/" + name.replace(/ /g, "/"),
+			usage: name,
+			description: "retired",
+			examples: [],
+			hidden: true,
+		},
+		args: { rest: arg.optional(arg.words({ description: "Ignored" })) },
+		slash: false,
+		run: () => reply(raw(instead)),
+	});
+}
+
 /** where the old /set settings are now */
 export const GENERAL =
 	"Open `/settings` (or mention inter·punct and type settings), then **General**.";
