@@ -274,9 +274,6 @@ When a command needs a name that can have spaces, put the name between backticks
 
 A name in backticks can't contain these characters: * _ \` ~ \\\\ < > [ ' ( ) : and can't contain the words "everyone" or "here" (even inside a word, like "where").
 
-{Heading|Examples}
-{ExampleUserMessage|grantrolebtn \`gold pot\` {Atmention|Gold Pot}}
-
 {Heading|Errors}
 {LinkSummary|/arg/backtick/not-found}
 {LinkSummary|/arg/backtick/unsafe}`,

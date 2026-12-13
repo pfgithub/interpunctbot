@@ -1,0 +1,862 @@
+// UX PROPOSAL (branch only, for the owner's review in the demo): `/panel` opens a private
+// builder for a message with buttons, instead of the panel editor (newpanel, editpanel,
+// sendpanel) and grantrolebtn (one message per role button, with no text).
+//
+// The builder shows the message as it will look. One role menu adds a button per role,
+// named after it and with the server emoji of the same name, so twenty roles take one
+// menu, not twenty commands. "Write the text" sets the line on top, "Add a link" a link
+// button; pressing a button in the preview opens its page (text, emoji, color, role or
+// link, order, Remove). "Post in" picks the channel and Post posts it.
+//
+// Changing it later: Apps → interpunct → Edit buttons on the posted message opens the same
+// builder with its text and buttons, and Save changes it in place; "Post a copy" posts it
+// somewhere else too. Saved panels from the old editor open from a menu in the builder.
+//
+// The posted buttons are the same GRANTROLE buttons as before (buttons.ts), so a member
+// presses once to get a role and again to take it off.
+
+import { ChannelType } from "discord-api-types/v10";
+import {
+	button,
+	canManageRole,
+	channelSelect,
+	command,
+	container,
+	element,
+	labelled,
+	layout,
+	messageAction,
+	modal,
+	raw,
+	reply,
+	roleSelect,
+	row,
+	select,
+	textBlock,
+	textInput,
+	type Command,
+	type Ctx,
+	type FetchedMessage,
+	type Response,
+} from "../../framework";
+import type { FetchedButton } from "../../framework/context";
+import {
+	invalidLabel,
+	invalidURL,
+	managesBot,
+	panelMessage,
+	type PanelButton,
+	type SavedPanel,
+	type Style,
+} from "./panel";
+import { loadPanel, recentPanels } from "./storage";
+
+/** The builder holds its preview too: 4 rows of 5 keep it under Discord's 40 components. */
+const MAX_BUTTONS = 20;
+const MAX_TEXT = 2000;
+/** the emoji menu: 24 emojis and "No emoji" */
+const MAX_EMOJIS = 24;
+const NONE = "none";
+const ON = 0x23a55a;
+
+type Emoji = { id: string; name: string };
+
+type State = {
+	text: string;
+	buttons: PanelButton[];
+	/** where Post and Post a copy go */
+	channel: string;
+	/** the posted message Save changes */
+	posted?: { channel: string; message: string };
+	/** the button whose page is open */
+	pick?: number;
+	/** what the last press did, under the preview */
+	note?: string;
+	emojis: Emoji[];
+	/** saved panels of the old editor: "g" the server's, "u" the member's own */
+	saved: { owner: "g" | "u"; name: string }[];
+};
+
+type Msg =
+	| { t: "text" }
+	| { t: "link" }
+	| { t: "roles"; values: string[] }
+	| { t: "pick"; i: number }
+	| { t: "label" }
+	| { t: "url" }
+	| { t: "emoji"; values: string[] }
+	| { t: "color"; values: string[] }
+	| { t: "role"; values: string[] }
+	| { t: "move"; by: -1 | 1 }
+	| { t: "remove" }
+	| { t: "done" }
+	| { t: "channel"; values: string[] }
+	| { t: "post" }
+	| { t: "save" }
+	| { t: "copy" }
+	| { t: "open"; values: string[] };
+
+const COLORS: { value: Style; label: string; style: number }[] = [
+	{ value: "secondary", label: "Grey", style: 2 },
+	{ value: "primary", label: "Blurple", style: 1 },
+	{ value: "accept", label: "Green", style: 3 },
+	{ value: "deny", label: "Red", style: 4 },
+];
+
+const and = (items: readonly string[]) =>
+	items.length < 2
+		? items.join("")
+		: `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+
+const emojiText = (id: string | undefined, emojis: readonly Emoji[]) => {
+	if (!id) return undefined;
+	if (id.startsWith("<")) return id;
+	const e = emojis.find((x) => x.id === id);
+	return e ? `<:${e.name}:${id}>` : id;
+};
+
+/** "Minecraft" and "minecraft" match: lower case, letters and digits only. */
+const bare = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+// ---------------------------------------------------------------- rendering
+
+function previewButton(b: PanelButton, i: number, s: State) {
+	const emoji = emojiText(b.emoji, s.emojis);
+	return button<Msg>({
+		label: b.action.kind === "link" ? `🔗 ${b.label}` : b.label || "​",
+		...(emoji ? { emoji } : {}),
+		style:
+			b.action.kind === "link"
+				? "secondary"
+				: b.color === "accept"
+					? "success"
+					: b.color === "deny"
+						? "danger"
+						: b.color,
+		on: { t: "pick", i },
+	});
+}
+
+function render(s: State) {
+	return s.pick !== undefined && s.buttons[s.pick]
+		? renderButton(s, s.pick)
+		: renderMessage(s);
+}
+
+function renderMessage(s: State) {
+	const rows = [];
+	for (let i = 0; i < s.buttons.length; i += 5)
+		rows.push(
+			row<Msg>(
+				...s.buttons
+					.slice(i, i + 5)
+					.map((b, j) => previewButton(b, i + j, s)),
+			),
+		);
+	const room = MAX_BUTTONS - s.buttons.length;
+	const where = s.posted
+		? `Posted in <#${s.posted.channel}>: **Save** changes it there.`
+		: "Members press a role's button to get it, and again to take it off.";
+	return layout<Msg>([
+		container<Msg>({ accent: s.posted ? ON : undefined }, [
+			textBlock(
+				raw(
+					`## 🔘 A message with buttons\n-# ${where}${s.buttons.length ? " Press a button to change it." : ""}`,
+				),
+			),
+			textBlock(
+				raw(
+					s.text ||
+						"-# No text yet: **Write the text** puts a line above the buttons.",
+				),
+			),
+			...rows,
+			...(s.note ? [textBlock(raw(`-# ${s.note}`))] : []),
+		]),
+		row<Msg>(
+			button({ label: "Write the text", emoji: "✏️", on: { t: "text" } }),
+			button({
+				label: "Add a link",
+				emoji: "🔗",
+				disabled: room <= 0,
+				on: { t: "link" },
+			}),
+		),
+		...(room > 0
+			? [
+					row<Msg>(
+						roleSelect<Msg>({
+							placeholder: "Add role buttons",
+							min: 1,
+							max: Math.min(room, 25),
+							on: { t: "roles", values: [] },
+						}),
+					),
+				]
+			: []),
+		...(s.saved.length && !s.buttons.length && !s.posted
+			? [
+					row<Msg>(
+						select<Msg>({
+							placeholder: "Or open a saved panel",
+							options: s.saved.slice(0, 25).map((p) => ({
+								label: p.name.slice(0, 100),
+								value: `${p.owner}:${p.name}`.slice(0, 100),
+								description:
+									p.owner === "g" ? "The server's" : "Yours",
+							})),
+							on: { t: "open", values: [] },
+						}),
+					),
+				]
+			: []),
+		row<Msg>(
+			channelSelect<Msg>({
+				placeholder: s.posted ? "Post a copy in" : "Post in",
+				min: 1,
+				max: 1,
+				defaults: [s.channel],
+				channelTypes: [
+					ChannelType.GuildText,
+					ChannelType.GuildAnnouncement,
+				],
+				on: { t: "channel", values: [] },
+			}),
+		),
+		row<Msg>(
+			...(s.posted
+				? [
+						button<Msg>({
+							label: "Save",
+							style: "primary",
+							on: { t: "save" },
+						}),
+						button<Msg>({
+							label: "Post a copy",
+							on: { t: "copy" },
+						}),
+					]
+				: [
+						button<Msg>({
+							label: "Post",
+							style: "primary",
+							disabled: !s.buttons.length && !s.text,
+							on: { t: "post" },
+						}),
+					]),
+		),
+	]);
+}
+
+function sentence(b: PanelButton): string {
+	switch (b.action.kind) {
+		case "role":
+			return b.action.role_id
+				? `Gives <@&${b.action.role_id}> to whoever presses it, and takes it back when they press it again.`
+				: "Choose the role it gives.";
+		case "link":
+			return `Opens ${b.action.url ?? "a link"}.`;
+		case "nothing":
+			return "Does nothing when pressed.";
+		default:
+			return "Does something inter·punct can't change here.";
+	}
+}
+
+function renderButton(s: State, i: number) {
+	const b = s.buttons[i]!;
+	return layout<Msg>([
+		container<Msg>({}, [
+			textBlock(
+				raw(
+					`## Button ${i + 1} of ${s.buttons.length}\n${sentence(b)}`,
+				),
+			),
+			row<Msg>(previewButton(b, i, s)),
+		]),
+		row<Msg>(
+			button({ label: "Change the text", on: { t: "label" } }),
+			...(b.action.kind === "link"
+				? [button<Msg>({ label: "Change the link", on: { t: "url" } })]
+				: []),
+		),
+		row<Msg>(
+			select<Msg>({
+				placeholder: "No emoji",
+				options: [
+					{ label: "No emoji", value: NONE, default: !b.emoji },
+					...s.emojis.map((e) => ({
+						label: e.name,
+						value: e.id,
+						emoji: `<:${e.name}:${e.id}>`,
+						default: b.emoji === e.id,
+					})),
+				],
+				on: { t: "emoji", values: [] },
+			}),
+		),
+		...(b.action.kind === "link"
+			? []
+			: [
+					row<Msg>(
+						select<Msg>({
+							placeholder: "Color",
+							options: COLORS.map((c) => ({
+								label: c.label,
+								value: c.value,
+								default: c.value === b.color,
+							})),
+							on: { t: "color", values: [] },
+						}),
+					),
+				]),
+		...(b.action.kind === "role"
+			? [
+					row<Msg>(
+						roleSelect<Msg>({
+							placeholder: "The role it gives",
+							min: 1,
+							max: 1,
+							defaults: b.action.role_id
+								? [b.action.role_id]
+								: [],
+							on: { t: "role", values: [] },
+						}),
+					),
+				]
+			: []),
+		row<Msg>(
+			button({
+				label: "Earlier",
+				emoji: "◀️",
+				disabled: i === 0,
+				on: { t: "move", by: -1 },
+			}),
+			button({
+				label: "Later",
+				emoji: "▶️",
+				disabled: i === s.buttons.length - 1,
+				on: { t: "move", by: 1 },
+			}),
+			button({ label: "Remove", style: "danger", on: { t: "remove" } }),
+			button({ label: "Done", style: "primary", on: { t: "done" } }),
+		),
+	]);
+}
+
+// ---------------------------------------------------------------- forms
+
+function textForm(s: State) {
+	return modal<Msg>({
+		title: "The message's text",
+		keepDraft: false,
+		items: [
+			labelled({
+				label: "Text",
+				description: "Shown above the buttons. Markdown works.",
+				key: "text",
+				input: textInput({
+					style: "paragraph",
+					required: false,
+					maxLength: MAX_TEXT,
+					placeholder:
+						"Pick the games you play to see their channels.",
+					...(s.text ? { value: s.text } : {}),
+				}),
+			}),
+		],
+		on: { t: "text" },
+	});
+}
+
+function linkForm(b?: PanelButton) {
+	const url = b?.action.kind === "link" ? b.action.url : undefined;
+	return modal<Msg>({
+		title: b ? "The button's link" : "A link button",
+		keepDraft: false,
+		items: [
+			...(b
+				? []
+				: [
+						labelled({
+							label: "Text",
+							key: "label",
+							input: textInput({
+								maxLength: 80,
+								placeholder: "Rules",
+							}),
+						}),
+					]),
+			labelled({
+				label: "Link",
+				key: "url",
+				input: textInput({
+					maxLength: 512,
+					placeholder: "https://",
+					...(url ? { value: url } : {}),
+				}),
+			}),
+		],
+		on: { t: b ? "url" : "link" },
+	});
+}
+
+function labelForm(b: PanelButton) {
+	return modal<Msg>({
+		title: "The button's text",
+		keepDraft: false,
+		items: [
+			labelled({
+				label: "Text",
+				description: "Empty is fine when it has an emoji.",
+				key: "label",
+				input: textInput({
+					required: false,
+					maxLength: 80,
+					...(b.label ? { value: b.label } : {}),
+				}),
+			}),
+		],
+		on: { t: "label" },
+	});
+}
+
+// ---------------------------------------------------------------- answering
+
+const warn = (text: string) =>
+	reply(raw(text), { visibility: "private", tone: "warning" });
+
+/** Why the presser can't put a button giving `id` on a message. */
+function cantUse(ctx: Ctx, id: string): string | undefined {
+	const guildId = ctx.guild!.id;
+	const role = ctx.guilds.role(guildId, id);
+	if (id === guildId) return "@everyone can't be given with a button.";
+	if (!role) return "That role was deleted.";
+	if (role.managed)
+		return `<@&${id}> belongs to an integration (like a bot's own role or the Server Booster role), so nobody can give it.`;
+	const runner = canManageRole(ctx, id, "runner");
+	if (runner === "permission")
+		return "You need the **Manage Roles** permission to make role buttons.";
+	if (runner === "position")
+		return `You can't give <@&${id}>: it isn't below your highest role.`;
+	const bot = canManageRole(ctx, id, "bot");
+	if (bot === "permission")
+		return "I need the **Manage Roles** permission to give roles. Give it to my role in Server Settings → Roles.";
+	if (bot === "position")
+		return `I can't give <@&${id}>: it isn't below my highest role. Drag my role above it in Server Settings → Roles.`;
+	return undefined;
+}
+
+const saved = (s: State): SavedPanel => {
+	const rows: PanelButton[][] = [];
+	for (let i = 0; i < s.buttons.length; i += 5)
+		rows.push(s.buttons.slice(i, i + 5));
+	return { rows, ...(s.text ? { content: s.text } : {}) };
+};
+
+/** The message to post, or why it can't be. */
+function message(ctx: Ctx, s: State) {
+	if (!s.buttons.length && !s.text)
+		return { error: "Add a button or write some text first." };
+	return panelMessage(ctx, saved(s), "send");
+}
+
+async function emojisOf(ctx: Ctx, guildId: string): Promise<Emoji[]> {
+	const ids = ctx.guilds.emojiIds(guildId).slice(0, MAX_EMOJIS);
+	const found = await Promise.all(
+		ids.map(async (id) => {
+			const e = await ctx.discord
+				.emoji(guildId, id)
+				.catch(() => undefined);
+			return e ? { id: e.id, name: e.name } : undefined;
+		}),
+	);
+	return found.flatMap((e) => (e ? [e] : []));
+}
+
+async function stateOf(ctx: Ctx, more: Partial<State> = {}): Promise<State> {
+	const guildId = ctx.guild!.id;
+	const listed = async (owner: "g" | "u", id: string) =>
+		(await recentPanels(id).catch(() => [])).map((p) => ({
+			owner,
+			name: p.name,
+		}));
+	return {
+		text: "",
+		buttons: [],
+		channel: ctx.channelId,
+		emojis: await emojisOf(ctx, guildId),
+		saved: [
+			...(await listed("g", guildId)),
+			...(await listed("u", ctx.user.id)),
+		],
+		...more,
+	};
+}
+
+/** Each role becomes a button named after it, with the server emoji of the same name. */
+function addRoles(ctx: Ctx, s: State, ids: string[]) {
+	const guildId = ctx.guild!.id;
+	for (const id of ids) {
+		const no = cantUse(ctx, id);
+		if (no) return { response: warn(no) };
+	}
+	const has = new Set(
+		s.buttons.flatMap((b) =>
+			b.action.kind === "role" && b.action.role_id
+				? [b.action.role_id]
+				: [],
+		),
+	);
+	const fresh = ids.filter((id) => !has.has(id));
+	const added: PanelButton[] = fresh.map((id) => {
+		const name = ctx.guilds.role(guildId, id)?.name ?? "";
+		const emoji = s.emojis.find((e) => bare(e.name) === bare(name));
+		return {
+			color: "secondary",
+			label: name.slice(0, 80),
+			...(emoji ? { emoji: emoji.id } : {}),
+			action: { kind: "role", role_id: id, role_name: name },
+		};
+	});
+	const skipped = ids.filter((id) => has.has(id));
+	return {
+		state: {
+			...s,
+			buttons: [...s.buttons, ...added].slice(0, MAX_BUTTONS),
+			note: skipped.length
+				? `${and(skipped.map((id) => `<@&${id}>`))} ${skipped.length === 1 ? "has a button" : "have buttons"} already.`
+				: undefined,
+		},
+	};
+}
+
+export const panelBuilder = element<State, Msg>({
+	kind: "PANEL_BUILD",
+	requires: { guild: true, runner: ["manage_bot"] },
+	encode(msg) {
+		switch (msg.t) {
+			case "pick":
+				return ["p", String(msg.i)];
+			case "move":
+				return ["m", msg.by === 1 ? "1" : "0"];
+			default:
+				return [TAG[msg.t]];
+		}
+	},
+	decode([tag, a, ...rest]) {
+		const values = a === undefined ? [] : [a, ...rest];
+		switch (tag) {
+			case "p":
+				return a && /^\d+$/.test(a)
+					? { t: "pick", i: Number(a) }
+					: undefined;
+			case "m":
+				return { t: "move", by: a === "1" ? 1 : -1 };
+		}
+		const t = (Object.keys(TAG) as (keyof typeof TAG)[]).find(
+			(k) => TAG[k] === tag,
+		);
+		if (!t) return undefined;
+		return WITH_VALUES.has(t) ? { t, values } : ({ t } as Msg);
+	},
+	render,
+	async update(s, msg, ctx) {
+		const b = s.pick === undefined ? undefined : s.buttons[s.pick];
+		const fields = ctx.input?.fields;
+		const at = (next: Partial<PanelButton>) =>
+			b && s.pick !== undefined
+				? {
+						state: {
+							...s,
+							buttons: s.buttons.map((x, i) =>
+								i === s.pick ? { ...x, ...next } : x,
+							),
+						},
+					}
+				: {};
+		const plain = { ...s, note: undefined };
+		switch (msg.t) {
+			case "text": {
+				if (!fields?.has("text")) return { modal: textForm(s) };
+				return {
+					state: { ...plain, text: ctx.input!.text("text").trim() },
+				};
+			}
+			case "roles":
+				return addRoles(ctx, plain, msg.values);
+			case "link": {
+				if (!fields?.has("url")) return { modal: linkForm() };
+				const label = ctx.input!.text("label").trim();
+				const url = ctx.input!.text("url").trim();
+				const bad = invalidLabel(label) ?? invalidURL(url);
+				if (bad) return { response: warn(bad) };
+				return {
+					state: {
+						...plain,
+						buttons: [
+							...s.buttons,
+							{
+								color: "secondary",
+								label,
+								action: { kind: "link", url },
+							} satisfies PanelButton,
+						].slice(0, MAX_BUTTONS),
+					},
+				};
+			}
+			case "pick":
+				return msg.i < s.buttons.length
+					? { state: { ...plain, pick: msg.i } }
+					: {};
+			case "label": {
+				if (!b) return {};
+				if (!fields?.has("label")) return { modal: labelForm(b) };
+				const label = ctx.input!.text("label").trim();
+				if (!label && !b.emoji)
+					return {
+						response: warn("A button needs text or an emoji."),
+					};
+				return at({ label });
+			}
+			case "url": {
+				if (b?.action.kind !== "link") return {};
+				if (!fields?.has("url")) return { modal: linkForm(b) };
+				const url = ctx.input!.text("url").trim();
+				const bad = invalidURL(url);
+				if (bad) return { response: warn(bad) };
+				return at({ action: { kind: "link", url } });
+			}
+			case "emoji": {
+				if (!b) return {};
+				const id = msg.values[0];
+				if (!id || id === NONE) {
+					if (!b.label)
+						return {
+							response: warn("A button needs text or an emoji."),
+						};
+					const { emoji: _, ...rest } = b;
+					return {
+						state: {
+							...s,
+							buttons: s.buttons.map((x, i) =>
+								i === s.pick ? rest : x,
+							),
+						},
+					};
+				}
+				return at({ emoji: id });
+			}
+			case "color": {
+				const c = COLORS.find((x) => x.value === msg.values[0]);
+				return c ? at({ color: c.value }) : {};
+			}
+			case "role": {
+				const id = msg.values[0];
+				if (!id || b?.action.kind !== "role") return {};
+				const no = cantUse(ctx, id);
+				if (no) return { response: warn(no) };
+				const name = ctx.guilds.role(ctx.guild!.id, id)?.name ?? "";
+				return at({
+					action: { kind: "role", role_id: id, role_name: name },
+				});
+			}
+			case "move": {
+				if (s.pick === undefined) return {};
+				const to = s.pick + msg.by;
+				if (to < 0 || to >= s.buttons.length) return {};
+				const buttons = [...s.buttons];
+				[buttons[s.pick], buttons[to]] = [
+					buttons[to]!,
+					buttons[s.pick]!,
+				];
+				return { state: { ...s, buttons, pick: to } };
+			}
+			case "remove":
+				return s.pick === undefined
+					? {}
+					: {
+							state: {
+								...plain,
+								buttons: s.buttons.filter(
+									(_, i) => i !== s.pick,
+								),
+								pick: undefined,
+							},
+						};
+			case "done":
+				return { state: { ...plain, pick: undefined } };
+			case "channel":
+				return msg.values[0]
+					? { state: { ...plain, channel: msg.values[0] } }
+					: {};
+			case "open": {
+				const [owner, ...rest] = (msg.values[0] ?? "").split(":");
+				const name = rest.join(":");
+				if (owner === "g" && !(await managesBot(ctx))) return {};
+				const found = await loadPanel(
+					owner === "g" ? ctx.guild!.id : ctx.user.id,
+					name,
+				);
+				if (!found)
+					return { response: warn("That panel was deleted.") };
+				return {
+					state: {
+						...plain,
+						text: found.panel.content ?? "",
+						buttons: found.panel.rows.flat().slice(0, MAX_BUTTONS),
+					},
+				};
+			}
+			case "post":
+			case "copy": {
+				const shown = message(ctx, s);
+				if ("error" in shown) return { response: warn(shown.error) };
+				const sent = await ctx.discord.send(s.channel, shown.message);
+				return {
+					state: {
+						...plain,
+						posted:
+							msg.t === "post"
+								? { channel: s.channel, message: sent.id }
+								: s.posted,
+						note:
+							msg.t === "copy"
+								? `Posted a copy in <#${s.channel}>.`
+								: undefined,
+					},
+				};
+			}
+			case "save": {
+				if (!s.posted) return {};
+				const shown = message(ctx, s);
+				if ("error" in shown) return { response: warn(shown.error) };
+				await ctx.discord.edit(
+					s.posted.channel,
+					s.posted.message,
+					shown.message,
+				);
+				return { state: { ...plain, note: "Saved." } };
+			}
+		}
+	},
+});
+
+const TAG = {
+	text: "t",
+	link: "l",
+	roles: "r",
+	label: "x",
+	url: "u",
+	emoji: "e",
+	color: "c",
+	role: "o",
+	remove: "d",
+	done: "n",
+	channel: "h",
+	post: "s",
+	save: "v",
+	copy: "y",
+	open: "w",
+} as const;
+const WITH_VALUES: ReadonlySet<string> = new Set([
+	"roles",
+	"emoji",
+	"color",
+	"role",
+	"channel",
+	"open",
+]);
+
+export const panelCommand: Command = command({
+	name: "panel",
+	docs: {
+		path: "/help/buttons/panel",
+		usage: "panel",
+		description:
+			"Post a message with buttons that give members roles or open links, or change one you posted.",
+		examples: [],
+		noExamples: "The builder is interactive: see the guide above.",
+	},
+	args: {},
+	requires: { guild: true, runner: ["manage_bot"] },
+	async run(ctx) {
+		return panelBuilder.create(ctx, await stateOf(ctx), {
+			visibility: "private",
+		});
+	},
+});
+
+// ---------------------------------------------------------------- a posted message
+
+const STYLE_COLOR: Record<number, Style> = {
+	1: "primary",
+	2: "secondary",
+	3: "accept",
+	4: "deny",
+};
+
+/** A posted button as the builder has it; undefined if it isn't a panel's. */
+function fromPosted(ctx: Ctx, b: FetchedButton): PanelButton | undefined {
+	const common = {
+		color: STYLE_COLOR[b.style] ?? "secondary",
+		label: b.label ?? "",
+		// a custom emoji by its id, as the builder keeps them
+		...(b.emoji
+			? { emoji: /^<a?:\w*:(\d+)>$/.exec(b.emoji)?.[1] ?? b.emoji }
+			: {}),
+	};
+	if (b.url) return { ...common, action: { kind: "link", url: b.url } };
+	if (b.customId === "NONE")
+		return { ...common, action: { kind: "nothing" } };
+	const role = /^GRANTROLE\|(\d+)(?:\|\d+)?$/.exec(b.customId ?? "")?.[1];
+	if (!role) return undefined;
+	return {
+		...common,
+		action: {
+			kind: "role",
+			role_id: role,
+			role_name: ctx.guilds.role(ctx.guild!.id, role)?.name ?? "",
+		},
+	};
+}
+
+function postedButtons(ctx: Ctx, m: FetchedMessage) {
+	const all = (m.buttons ?? []).flat();
+	const parsed = all.map((b) => fromPosted(ctx, b));
+	return all.length && parsed.every((b) => b)
+		? (parsed as PanelButton[])
+		: undefined;
+}
+
+export const editButtonsAction = messageAction({
+	id: "buttons",
+	label: "Edit buttons",
+	async offer(ctx, m) {
+		return (
+			!!ctx.guild &&
+			m.authorId === ctx.guilds.botUserId &&
+			!!postedButtons(ctx, m) &&
+			(await managesBot(ctx))
+		);
+	},
+	async run(ctx, m): Promise<Response> {
+		if (!(await managesBot(ctx)))
+			return warn(
+				"You need **Manage Server** or the bot manager role to change this message.",
+			);
+		const buttons = postedButtons(ctx, m);
+		if (m.authorId !== ctx.guilds.botUserId || !buttons)
+			return warn("That message isn't one of mine with buttons.");
+		return panelBuilder.create(
+			ctx,
+			await stateOf(ctx, {
+				text: m.content.replaceAll("​", "").trim(),
+				buttons: buttons.slice(0, MAX_BUTTONS),
+				channel: m.channelId,
+				posted: { channel: m.channelId, message: m.id },
+			}),
+			{ visibility: "private" },
+		);
+	},
+});

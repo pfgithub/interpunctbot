@@ -1,0 +1,222 @@
+{
+	"name": "Story: members pick their roles",
+	"description": "A gaming server wants members to pick the games they play in #roles: a line of text, then a button per game that gives its role. Members press to get a role and again to take it off. Later, Among Us gets a button too.",
+	"world": {
+		"guild": "Gaming server",
+		"botRoleOnTop": true,
+		"roles": [
+			{
+				"name": "Minecraft"
+			},
+			{
+				"name": "Valorant"
+			},
+			{
+				"name": "Rocket League"
+			},
+			{
+				"name": "Among Us"
+			},
+			{
+				"name": "Admin",
+				"permissions": ["Administrator"]
+			}
+		],
+		"channels": [
+			{
+				"name": "general"
+			},
+			{
+				"name": "roles"
+			}
+		],
+		"users": [
+			{
+				"name": "owner",
+				"owner": true
+			},
+			{
+				"name": "admin",
+				"roles": ["Admin"]
+			},
+			{
+				"name": "sam"
+			}
+		],
+		"emojis": ["minecraft", "valorant", "rocketleague"]
+	},
+	"steps": [
+		{
+			"note": "A button for Minecraft.",
+			"before": {
+				"as": "admin",
+				"in": "roles",
+				"slash": "button role",
+				"options": {
+					"name": "Minecraft",
+					"role": "Minecraft"
+				},
+				"draft": true,
+				"note": "One command per role: each posts its own message with one button and no text."
+			},
+			"after": {
+				"as": "admin",
+				"in": "roles",
+				"slash": "panel",
+				"note": "A private builder: the message as it will look, and a menu to add role buttons."
+			}
+		},
+		{
+			"before": {
+				"enter": true
+			},
+			"after": {
+				"select": ["Minecraft", "Valorant", "Rocket League"],
+				"placeholder": "Add role buttons",
+				"note": "Three roles in one menu: each is a button named after it, with the server emoji of the same name."
+			}
+		},
+		{
+			"note": "Valorant…",
+			"before": [
+				{
+					"as": "admin",
+					"in": "roles",
+					"slash": "button role",
+					"options": {
+						"name": "Valorant",
+						"role": "Valorant"
+					},
+					"draft": true
+				},
+				{
+					"enter": true
+				}
+			],
+			"after": {
+				"nothing": "It came with Minecraft, from the same menu."
+			}
+		},
+		{
+			"note": "…and Rocket League.",
+			"before": [
+				{
+					"as": "admin",
+					"in": "roles",
+					"slash": "button role",
+					"options": {
+						"name": "Rocket League",
+						"role": "Rocket League"
+					},
+					"draft": true
+				},
+				{
+					"enter": true
+				}
+			],
+			"after": {
+				"nothing": "It came with Minecraft too."
+			}
+		},
+		{
+			"note": "A line of text above the buttons.",
+			"before": [
+				{
+					"as": "admin",
+					"in": "roles",
+					"menu": "interpunct",
+					"on": {
+						"contains": "Minecraft"
+					},
+					"note": "The buttons' messages have no text: right-click the first → Apps → interpunct."
+				},
+				{
+					"click": "Edit"
+				}
+			],
+			"after": {
+				"click": "Write the text"
+			}
+		},
+		{
+			"before": {
+				"submit": {
+					"Message": "Pick the games you play to see their channels."
+				},
+				"note": "The text sits above Minecraft's button only; the other two are messages of their own."
+			},
+			"after": {
+				"submit": {
+					"Text": "Pick the games you play to see their channels."
+				}
+			}
+		},
+		{
+			"note": "Posting it.",
+			"before": {
+				"nothing": "Each command posted its button already."
+			},
+			"after": {
+				"click": "Post",
+				"note": "One message in #roles: the text, then the three buttons."
+			}
+		},
+		{
+			"as": "sam",
+			"in": "roles",
+			"click": "Minecraft",
+			"note": "A member picks a game: one tap, the same on both sides."
+		},
+		{
+			"click": "Valorant"
+		},
+		{
+			"click": "Minecraft",
+			"note": "Pressing it again takes the role off."
+		},
+		{
+			"note": "Later: Among Us gets a button too.",
+			"before": {
+				"as": "admin",
+				"in": "roles",
+				"slash": "button role",
+				"options": {
+					"name": "Among Us",
+					"role": "Among Us"
+				},
+				"draft": true,
+				"note": "Another command: another message, under the others."
+			},
+			"after": [
+				{
+					"as": "admin",
+					"in": "roles",
+					"menu": "interpunct",
+					"on": {
+						"contains": "Pick the games you play to see their channels."
+					},
+					"note": "Right-click the message → Apps → interpunct."
+				},
+				{
+					"click": "Edit buttons",
+					"note": "The same builder, with the message's text and buttons."
+				}
+			]
+		},
+		{
+			"before": {
+				"enter": true
+			},
+			"after": [
+				{
+					"select": ["Among Us"],
+					"placeholder": "Add role buttons"
+				},
+				{
+					"click": "Save",
+					"note": "The posted message changes in place."
+				}
+			]
+		}
+	]
+}

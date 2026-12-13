@@ -55,13 +55,11 @@ export const grantRole = route({
 			if (discordErrorCode(e) === undefined) throw e;
 			return failed;
 		}
+		// UX proposal: says what the member has now, and how to undo it
 		return answer(
-			(adding
-				? "<:success:508840840416854026> Given"
-				: "<:info:508842207089000468> Removed") +
-				" role <@&" +
-				role +
-				">. Press the button again to undo.",
+			adding
+				? `You have <@&${role}> now. Press the button again to take it off.`
+				: `Took <@&${role}> off. Press the button again to get it back.`,
 		);
 	},
 });

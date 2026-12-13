@@ -147,6 +147,44 @@ inter·punct:
 (empty)"
 `;
 
+exports[`demo flows > proposal-rolebuttons.json (after) 1`] = `
+"#general
+(empty)
+
+#roles
+inter·punct (only admin, edited, admin used /panel):
+  ## 🔘 A message with buttons
+  -# Posted in #roles: **Save** changes it there. Press a button to change it.
+  Pick the games you play to see their channels.
+  [:minecraft: Minecraft] [:valorant: Valorant] [:rocketleague: Rocket League]
+  [✏️ Write the text] [🔗 Add a link]
+  ⟨select: Add role buttons⟩
+  ⟨select: Post a copy in⟩
+  [Save] [Post a copy]
+inter·punct (edited):
+  Pick the games you play to see their channels.
+  [:undefined: Minecraft] [:undefined: Valorant] [:undefined: Rocket League] [Among Us]
+inter·punct (only sam, sam used a component):
+  You have @Minecraft now. Press the button again to take it off.
+inter·punct (only sam, sam used a component):
+  You have @Valorant now. Press the button again to take it off.
+inter·punct (only sam, sam used a component):
+  Took @Minecraft off. Press the button again to get it back.
+inter·punct (only admin, admin used /interpunct):
+  What do you want to do with https://discord.com/channels/<guild:Gaming server>/<channel:roles>/<id>?
+  [Save as a saved reply] [Edit buttons] [Edit] [View source]
+inter·punct (only admin, edited, admin used a component):
+  ## 🔘 A message with buttons
+  -# Posted in #roles: **Save** changes it there. Press a button to change it.
+  Pick the games you play to see their channels.
+  -# Saved.
+  [:minecraft: Minecraft] [:valorant: Valorant] [:rocketleague: Rocket League] [Among Us]
+  [✏️ Write the text] [🔗 Add a link]
+  ⟨select: Add role buttons⟩
+  ⟨select: Post a copy in⟩
+  [Save] [Post a copy]"
+`;
+
 exports[`demo flows > proposal-tickets.json (after) 1`] = `
 "#general
 inter·punct (only owner, edited, owner used /quickrank):

@@ -1,18 +1,19 @@
-// Panels and role buttons: the panel editor (newpanel, editpanel, sendpanel: /panel), saved
-// panels and the panel commands that send them, grantrolebtn (/button role), and the
-// buttons they post.
+// Panels and role buttons: /panel builds a message with buttons that give roles or open
+// links (builder.ts), Apps → interpunct → Edit buttons changes one, and the buttons they
+// post. The old commands say where they moved; editor messages posted before still work.
 
 import type { Feature } from "../../framework";
 import { expiredConfirm, grantRole, roleError, unsupported } from "./buttons";
-import { commands, slashGroups } from "./commands";
+import { editButtonsAction, panelBuilder, panelCommand } from "./builder";
+import { commands } from "./commands";
 import { buttonsPage } from "./docs";
 import { panelEditor } from "./editor";
 
 export const panels: Feature = {
 	name: "panels",
-	commands,
-	slashGroups,
-	elements: [panelEditor],
+	commands: [panelCommand, ...commands],
+	elements: [panelEditor, panelBuilder],
 	routes: [grantRole, roleError, unsupported, expiredConfirm],
+	messageActions: [editButtonsAction],
 	docsPages: [buttonsPage],
 };

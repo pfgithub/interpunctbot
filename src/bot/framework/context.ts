@@ -93,6 +93,21 @@ export type FetchedMessage = {
 	 * the runtime; fakes may leave it out)
 	 */
 	reactions?: { emoji: string; count: number }[];
+	/**
+	 * its buttons, in rows: a custom one's id, or a link's url (set by the runtime; fakes
+	 * may leave it out)
+	 */
+	buttons?: FetchedButton[][];
+};
+
+export type FetchedButton = {
+	label?: string;
+	/** unicode, or a custom one as `<:name:id>` */
+	emoji?: string;
+	/** 1 primary, 2 secondary, 3 success, 4 danger, 5 link */
+	style: number;
+	customId?: string;
+	url?: string;
 };
 
 /** A Discord user as Discord has them now (GET /users/:user). */

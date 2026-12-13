@@ -28,11 +28,16 @@ import { ownGet } from "../../lib/safekeys";
 import { slashFormOfTextCommand } from "../../docs/slashforms";
 import { countEvent, countInvocation, countResult } from "../../usage";
 import { features } from "../features";
-import type { DiscordUser, GuildEmoji, Runtime } from "./context";
+import type {
+	DiscordUser,
+	FetchedButton,
+	GuildEmoji,
+	Runtime,
+} from "./context";
 import { docsPath, helpData } from "./docs";
 import { ElementStore } from "./elements";
 import { Framework } from "./framework";
-import { wireMentions } from "./message";
+import { stripPosition, wireMentions } from "./message";
 import { wireView, wireViewFiles } from "./view";
 
 function userOf(u: d.APIUser): DiscordUser {
@@ -103,6 +108,7 @@ const runtime: Runtime = {
 							: (r.emoji.name ?? ""),
 						count: r.count,
 					})),
+					buttons: fetchedButtons(m.components ?? []),
 				};
 			} catch (e) {
 				// Unknown Channel, Unknown Message, Missing Access
@@ -351,3 +357,28 @@ for (const cmd of new Set([
 		slashFormOfTextCommand.set(cmd.name, "/" + cmd.slashPath.join(" "));
 }
 closeDocsRegistration();
+
+/** A fetched message's buttons, row by row, with the bot's custom_ids as it set them. */
+function fetchedButtons(
+	rows: readonly d.APIMessageTopLevelComponent[],
+): FetchedButton[][] {
+	const out: FetchedButton[][] = [];
+	for (const row of rows) {
+		if (row.type !== (1 as d.ComponentType.ActionRow)) continue;
+		const buttons: FetchedButton[] = [];
+		for (const c of row.components) {
+			if (c.type !== (2 as d.ComponentType.Button)) continue;
+			const b: FetchedButton = { style: c.style };
+			if ("label" in c && c.label) b.label = c.label;
+			if ("emoji" in c && c.emoji)
+				b.emoji = c.emoji.id
+					? `<:${c.emoji.name ?? "emoji"}:${c.emoji.id}>`
+					: (c.emoji.name ?? "");
+			if ("custom_id" in c) b.customId = stripPosition(c.custom_id);
+			if ("url" in c) b.url = c.url;
+			buttons.push(b);
+		}
+		out.push(buttons);
+	}
+	return out;
+}

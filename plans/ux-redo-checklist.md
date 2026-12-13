@@ -11,7 +11,7 @@ How to use it: pick the next unticked group, list what its users want to get don
 A redesign replaces the old commands; it doesn't add a second way next to them (owner, 2026-12-13). The goal is one cohesive UX, not a new UX on top of the old one. Be kind to the people who remember the old commands:
 
 - **Text commands:** each old command stays only as a short notice (`moved()` in `src/bot/features/channels/removed.ts`) that names the new command and what to press there, whatever was typed after it. No "removed", no "complain" line: the command moved, it didn't go away.
-- **Slash commands:** the new command keeps the old command's first word (`/ticket`, `/quickrank`, `/command`, `/autodelete`), so typing the old name in Discord's command list finds it. The old subcommands are gone.
+- **Slash commands:** the new command keeps the old command's first word (`/ticket`, `/quickrank`, `/command`, `/autodelete`, `/panel`), so typing the old name in Discord's command list finds it. The old subcommands are gone.
 - **Nothing is lost:** before an old command goes, the new interface does everything it did (the ticket panel got the closing settings and Turn tickets off for this). Something the redesign didn't cover stays, and is listed here as a decision.
 - **Everything points to the new way:** help pages, error messages and other replies that named an old command name the new one.
 - **Stories:** the before side runs on `origin/main`, so it keeps the old commands; a world `setup` that needs an old command pairs it with the new way (`demo/README.md`, World).
@@ -27,17 +27,20 @@ Count the taps and clicks (on a phone too) for the same job before and after (ow
 
 Where things stand (taps on a phone; a typed command is its typing plus Send):
 
-| Job                                      | Before                              | After                                                                                      |
-| ---------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------ |
-| Give a rank by reaction                  | hold, emoji, ✅ (3)                 | the same (3)                                                                               |
-| Give a rank from the message             | (no way)                            | hold, Apps, interpunct, the rank (4)                                                       |
-| Give a rank by name                      | `/rank`, member, name, Send         | the same                                                                                   |
-| Add 20 ranks with names and emojis       | 40 typed commands                   | one role menu: open, 20 roles, close (22); names and same-named emojis are set             |
-| Answer with a saved reply                | type `ip!name`, Send                | the same; or reply under the question from the message (4)                                 |
-| Add a saved reply                        | one typed command                   | `/command`, Add a reply, the form, Save (setup)                                            |
-| One autodelete rule in 20 channels       | 20 typed commands                   | `/autodelete`, Add, the 20 channels in one menu, the time, Save (about 25 taps, no typing) |
-| Set up tickets (the story)               | 19 steps, 13 of them typed commands | 17 steps in one panel, no syntax                                                           |
-| Welcome and goodbye messages (the story) | 8 steps, 4 typed commands           | 12 steps in the panel (setup, rare)                                                        |
+| Job                                           | Before                                                                                                                  | After                                                                                      |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Give a rank by reaction                       | hold, emoji, ✅ (3)                                                                                                     | the same (3)                                                                               |
+| Give a rank from the message                  | (no way)                                                                                                                | hold, Apps, interpunct, the rank (4)                                                       |
+| Give a rank by name                           | `/rank`, member, name, Send                                                                                             | the same                                                                                   |
+| Add 20 ranks with names and emojis            | 40 typed commands                                                                                                       | one role menu: open, 20 roles, close (22); names and same-named emojis are set             |
+| Answer with a saved reply                     | type `ip!name`, Send                                                                                                    | the same; or reply under the question from the message (4)                                 |
+| Add a saved reply                             | one typed command                                                                                                       | `/command`, Add a reply, the form, Save (setup)                                            |
+| One autodelete rule in 20 channels            | 20 typed commands                                                                                                       | `/autodelete`, Add, the 20 channels in one menu, the time, Save (about 25 taps, no typing) |
+| Set up tickets (the story)                    | 19 steps, 13 of them typed commands                                                                                     | 17 steps in one panel, no syntax                                                           |
+| Welcome and goodbye messages (the story)      | 8 steps, 4 typed commands                                                                                               | 12 steps in the panel (setup, rare)                                                        |
+| A member picks a role                         | press its button (1)                                                                                                    | the same (1)                                                                               |
+| Role buttons for 3 games, with a line of text | 3 × `/button role`, name, role, Send, then Apps → interpunct → Edit for the text (about 17 taps and typing, 3 messages) | `/panel`, the role menu with 3 roles, Write the text, Post (about 10 taps, 1 message)      |
+| One more role button later                    | `/button role`, name, role, Send (4 and typing, a message of its own)                                                   | Apps → interpunct → Edit buttons, the role, Save (8, in the same message; setup, rare)     |
 
 ## Done so far
 
@@ -122,11 +125,16 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 - [ ] `autoban add`, `autoban list`, `autoban clear`, and what happens when a member is banned on join
 - [ ] `emoji restrict`, `emoji unrestrict`, `emoji inspect`
 
-### Panels and role buttons (panels)
+### Role buttons (panels)
 
-- [ ] `newpanel`, `editpanel`, `sendpanel`: the panel editor (including its "TODO" errors)
-- [ ] `grantrolebtn`, and what a role button answers when pressed
-- [ ] `givetext`, `giverole`, `giveemoji`: notices
+- [x] `/panel`: a private builder showing the message as it will look; one role menu adds a button per role (named after it, with the same-named server emoji); Write the text, Add a link; a button's page (text, emoji, color, role or link, order, Remove); Post in a channel
+- [x] Changing a posted message: Apps → interpunct → Edit buttons opens the same builder, Save changes it in place, Post a copy posts it elsewhere
+- [x] What a role button answers when pressed ("You have @role now. Press the button again to take it off.")
+- [x] `newpanel`, `editpanel`, `sendpanel`, `grantrolebtn`, `givetext`, `giverole`, `giveemoji`: say where they moved; the buttons help page is rewritten
+- [ ] Saved panels: the builder opens them from a menu, but can't save new ones or make a server command that posts one (the panel commands made before still work). _Keep it that way, since a posted message can be copied, or add saving back?_
+- [ ] Editor messages posted before still work: retire them with a notice, as the moved commands do
+- [ ] `/button role` is gone and typing "button" doesn't find `/panel`: is that fine for a command people rarely type?
+- [ ] The "names with spaces" (`/arg/backtick`) help page has no command left that uses it
 
 ### Games (games)
 
