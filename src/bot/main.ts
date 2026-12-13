@@ -6,7 +6,7 @@ import "../dispatcher";
 import Database from "../Database";
 
 import * as SlashCommandManager from "../SlashCommandManager";
-import { framework } from "./framework/runtime";
+import { framework, sensitivePictures } from "./framework/runtime";
 import { stopTimedEvents } from "../lib/TimedEventsAt2";
 import {
 	discordErrorCode,
@@ -121,6 +121,11 @@ core.on(d.GatewayDispatchEvents.MessageCreate, ({ data: msg }) => {
 
 core.on(d.GatewayDispatchEvents.MessageCreate, ({ data: msg }) => {
 	cancelAutodeleteOnPin(msg);
+});
+
+// the bot's messages whose pictures Discord marks as sensitive after they're sent
+core.on(d.GatewayDispatchEvents.MessageUpdate, ({ data }) => {
+	perr(sensitivePictures.updated(data), "sensitive picture check");
 });
 
 // Data of a server the bot was removed from is deleted after a delay and a check with

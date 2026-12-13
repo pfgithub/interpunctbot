@@ -25,6 +25,7 @@ import {
 } from "../../docs/registry";
 import { dgToDiscord } from "../../docs/dg";
 import { ownGet } from "../../lib/safekeys";
+import { log } from "../../log";
 import { slashFormOfTextCommand } from "../../docs/slashforms";
 import { countEvent, countInvocation, countResult } from "../../usage";
 import { features } from "../features";
@@ -36,6 +37,7 @@ import type {
 } from "./context";
 import { docsPath, helpData } from "./docs";
 import { ElementStore } from "./elements";
+import { SensitivePictures } from "./sensitive";
 import { Framework } from "./framework";
 import { stripPosition, wireMentions } from "./message";
 import { wireView, wireViewFiles } from "./view";
@@ -66,6 +68,28 @@ function guildEmoji(e: d.APIEmoji): GuildEmoji {
 	};
 }
 
+/**
+ * The bot's messages with pictures Discord marks as sensitive are deleted (sensitive.ts);
+ * src/bot/main.ts passes it the Message Update events.
+ */
+export const sensitivePictures = new SensitivePictures(
+	async (channelId, id) => {
+		log.warn(
+			"deleting a message whose picture Discord marked as sensitive",
+			{
+				channel: channelId,
+				message: id,
+			},
+		);
+		try {
+			await core.api.channels.deleteMessage(channelId, id);
+		} catch (e) {
+			// already deleted
+			if (discordErrorCode(e) !== 10008) throw e;
+		}
+	},
+);
+
 const runtime: Runtime = {
 	guilds: guildState,
 	settings: (guildId) => new Database(guildId),
@@ -75,15 +99,21 @@ const runtime: Runtime = {
 				...(wireView(msg) as d.RESTPostAPIChannelMessageJSONBody),
 				files: wireViewFiles(msg),
 			});
+			await sensitivePictures.sent(channelId, sent);
 			return { id: sent.id };
 		},
 		async edit(channelId, messageId, view) {
-			await core.api.channels.editMessage(channelId, messageId, {
-				...(wireView(view, {
-					edit: true,
-				}) as d.RESTPatchAPIChannelMessageJSONBody),
-				files: wireViewFiles(view),
-			});
+			const edited = await core.api.channels.editMessage(
+				channelId,
+				messageId,
+				{
+					...(wireView(view, {
+						edit: true,
+					}) as d.RESTPatchAPIChannelMessageJSONBody),
+					files: wireViewFiles(view),
+				},
+			);
+			await sensitivePictures.sent(channelId, edited);
 		},
 		async editText(channelId, messageId, text) {
 			await core.api.channels.editMessage(channelId, messageId, {
@@ -109,12 +139,6 @@ const runtime: Runtime = {
 						count: r.count,
 					})),
 					buttons: fetchedButtons(m.components ?? []),
-					files: m.attachments.map((a) => ({
-						url: a.url,
-						filename: a.filename,
-						contentType: a.content_type,
-						flags: a.flags ?? 0,
-					})),
 					...((m.flags ?? 0) & (1 << 15)
 						? { layout: m.components ?? [] }
 						: {}),

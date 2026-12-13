@@ -24,7 +24,7 @@ Then in a server with the testing bot (`ip!` or the slash commands):
 Every message the commands post (and every message given to `pictest flags`) is watched for 15
 minutes: each Message Update on it is reported in the channel with its flags.
 
-Flags shown: spoiler (8), EXPLICIT (16), animated (32), GORE (64), SELF-HARM (128). The content
+Flags shown: an attachment's spoiler (8), EXPLICIT (16), animated (32), GORE (64), SELF-HARM (128); a picture by link's `content_scan_metadata` (EXPLICIT, GORE, SELF-HARM, or fine). The content
 scanning ones may depend on the server's explicit image filter setting.
 
 To test an expired link: copy a picture's link from a message more than a day old, or run

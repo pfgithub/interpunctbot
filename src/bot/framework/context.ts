@@ -100,18 +100,6 @@ export type FetchedMessage = {
 	buttons?: FetchedButton[][];
 	/** a components v2 message's parts, as Discord's JSON (set by the runtime) */
 	layout?: unknown[];
-	/** its files (set by the runtime; fakes may leave it out) */
-	files?: MessageFile[];
-};
-
-/** A file posted with a message, as Discord has it now. */
-export type MessageFile = {
-	/** signed: works outside Discord until it expires (design.ts pictureLink drops that part) */
-	url: string;
-	filename: string;
-	contentType: string | undefined;
-	/** Discord's attachment flags: spoiler, and its content scanning (design.ts SENSITIVE) */
-	flags: number;
 };
 
 export type FetchedButton = {

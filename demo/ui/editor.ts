@@ -287,9 +287,9 @@ function freshId(prefix: string): string {
 }
 
 const IMAGE = "https://cdn.discordapp.com/embed/avatars/0.png";
-// a design's pictures come from a message posted in Discord (src/bot/features/msgtools/picture.ts)
+// a design's pictures are posted in Discord first (src/bot/framework/design.ts pictureLink)
 const PICTURE_HINT =
-	"Post the picture in Discord, then right-click its message → Apps → interpunct → Use picture, and paste the link it gives";
+	"Post the picture in Discord, then paste its Copy Media Link (on a phone: hold it, Share, Copy Link)";
 
 /** Something the palette adds: dragged in, or clicked. */
 type Item = { name: string; make: () => Keyed };

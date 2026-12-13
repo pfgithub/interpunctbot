@@ -119,6 +119,25 @@ function flagNames(flags: number | undefined): string {
 
 const LOADING = ["unknown", "loading", "loaded", "NOT FOUND"];
 
+/** a picture's content_scan_metadata (pictures by link): explicit 1, gore 2, self-harm 4 */
+function scanNames(scan: unknown): string {
+	const f =
+		scan && typeof scan === "object" && "flags" in scan
+			? scan.flags
+			: undefined;
+	if (typeof f !== "number") return ", no scan result";
+	if (f === 0) return ", scanned: fine";
+	const names = [
+		[1, "EXPLICIT"],
+		[2, "GORE"],
+		[4, "SELF-HARM"],
+	] as const;
+	return `, scanned: ${names
+		.filter(([bit]) => f & bit)
+		.map(([, n]) => n)
+		.join(", ")}`;
+}
+
 /** every media item in a components v2 message (galleries, thumbnails, files) */
 function mediaItems(components: unknown): Record<string, unknown>[] {
 	const out: Record<string, unknown>[] = [];
@@ -156,10 +175,7 @@ function describe(m: {
 			typeof media.width === "number"
 				? `, ${String(media.width)}×${String(media.height)}`
 				: "";
-		const flags =
-			typeof media.flags === "number"
-				? `, ${flagNames(media.flags)}`
-				: "";
+		const flags = scanNames(media.content_scan_metadata);
 		lines.push(
 			`• picture <${String(media.url)}>: ${state}${size}${flags}, proxy ${media.proxy_url ? "yes" : "no"}`,
 		);

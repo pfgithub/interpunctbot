@@ -50,8 +50,6 @@ export {
 	editorMarkdown,
 	isDesignCode,
 	pictureLink,
-	SENSITIVE,
-	withPictures,
 	mapDesignTexts,
 	readDesignCode,
 	starterDesign,

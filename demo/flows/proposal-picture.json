@@ -1,6 +1,6 @@
 {
 	"name": "Story: a picture in the welcome message",
-	"description": "An admin wants the server's banner in the welcome message. The picture is posted in Discord first, so Discord keeps it and has scanned it, and the bot keeps no copy.",
+	"description": "An admin wants the server's banner in the welcome message. The picture is posted in Discord first and the design links to it, so Discord keeps it and the bot keeps no copy. If Discord ever marks the picture as sensitive, the bot deletes its message.",
 	"world": {
 		"guild": "Gaming",
 		"roles": [
@@ -54,26 +54,8 @@
 			],
 			"after": [
 				{
-					"menu": "interpunct",
-					"on": {
-						"contains": "our new banner"
-					},
-					"note": "Right-click the picture's message → Apps → interpunct."
-				},
-				{
-					"click": "Use picture",
-					"note": "Discord hasn't marked the picture as sensitive, so it can be used: its link to paste in the editor, and the editor opened on the welcome message (or a new design) with the picture already in."
-				},
-				{
-					"expect": {
-						"last": {
-							"contains": "A new design"
-						}
-					}
-				},
-				{
 					"slash": "msgs setup",
-					"note": "Back from the editor with its design code."
+					"note": "In the editor: the banner's Copy Media Link (on a phone: hold it, Share, Copy Link) pasted as a picture, then Copy design code. Back in Discord, the welcome form."
 				},
 				{
 					"click": "Edit",
@@ -86,7 +68,7 @@
 						"Channel": ["welcome"],
 						"Message": "ipd1.ZU9BasMwEPyKuoEcjLEth9ixIPTYU3tpoYe0lI20iQXWSshKaTD-ezGBHNqZ284ws3OYIF0DgZJtDqg1cfrSfvAR1LbtNnXT5KC9C56J0wjqcPdXi8CJOIGC1Uq806C9IzE9EyfreX744KcBjbj6i8BIoqdIuciy6QUdzVlWiFe8it4Ky2J1JqaIQwFzfm-oc7CJ3K3VkbEIaoJLHEBBn1IYVVlqw4Wxo_bRYAiF9q7ElFD3bvm3lHJX_UEpZffvdkRmikXg8yP97JvuVKE81ms77puOTttqU697t9-QPHW6Mi2uYc7B0KijDctYUPDWkxgpflMUtzSYPxf-Ag"
 					},
-					"note": "The design with the picture: the bot keeps its link without the part that expires, so it lasts as long as the banner's message."
+					"note": "The design with the banner: the bot keeps its link without the part that expires, so it lasts as long as the banner's message."
 				}
 			]
 		},
