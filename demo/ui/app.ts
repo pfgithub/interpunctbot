@@ -70,8 +70,6 @@ const captions = new Map<
 >();
 /** a chat box draft the user took into the composer (so its box no longer shows it) */
 let adopted = "";
-/** Next step is playing a row's side, which may take several steps */
-let inRow = false;
 /** A jump to a step in flight: where to, and whether the server has started it. */
 let jump: { to: number; started: boolean } | undefined;
 /** the form draft each pane last put in its form: side → JSON */
@@ -633,39 +631,14 @@ async function nextMove(): Promise<void> {
 		return;
 	}
 	const f = state?.flow;
-	const first = f?.next;
-	if (
-		!f ||
-		!first ||
-		f.running ||
-		f.seeking !== undefined ||
-		phase !== "idle" ||
-		inRow
-	)
+	if (!f?.next || f.running || f.seeking !== undefined || phase !== "idle")
 		return;
 	if (state!.recorded.length) return;
 	justDone = false;
-	inRow = true;
-	try {
-		for (;;) {
-			const outcome = await playMove(state!.flow.next!);
-			const n = state!.flow.next;
-			if (outcome === "stopped") {
-				inRow = false;
-				render();
-				return;
-			}
-			if (
-				outcome === "failed" ||
-				!n ||
-				n.beat !== first.beat ||
-				n.side !== first.side
-			)
-				break;
-			await new Promise((r) => setTimeout(r, 400));
-		}
-	} finally {
-		inRow = false;
+	// one action per press: a row's side with several plays them over several presses
+	if ((await playMove(f.next)) === "stopped") {
+		render();
+		return;
 	}
 	justDone = true;
 	render();
@@ -888,7 +861,9 @@ function renderFlow(): void {
 			.map((s, j) => ({ s, j }))
 			.filter(({ j }) => only === undefined || j === only)
 			.map(({ s, j }) => {
-				const r = s.results[i];
+				const next = f.next?.beat === i && f.next.side === j;
+				// a side partway through its steps isn't done yet
+				const r = next ? null : s.results[i];
 				const k = !r
 					? "todo"
 					: !r.ok
@@ -899,7 +874,6 @@ function renderFlow(): void {
 				const title = r
 					? `${s.label}: ${r.ok ? "ok" : r.error} (${r.ms} ms, ${r.calls} REST calls)`
 					: s.label;
-				const next = f.next?.beat === i && f.next.side === j;
 				return `<span class="st ${k}${next ? " next" : ""}" title="${escapeHtml(title)}">${ICON[k]}</span>`;
 			})
 			.join("");
@@ -946,9 +920,18 @@ function renderFlow(): void {
 										? 0
 										: -1
 									: st.sides.length - 1;
+							// a side with several steps plays one per press: which ran, which is next
+							const here =
+								f.next?.beat === i && f.next.side === side;
+							const sub = (k: number) =>
+								here && k === f.next!.index
+									? ' class="sub-next"'
+									: here && k < f.next!.index
+										? ' class="sub-ran"'
+										: "";
 							const lines =
 								steps.length > 1
-									? `<ol class="path-steps">${steps.map((p) => `<li>${text(p)}</li>`).join("")}</ol>`
+									? `<ol class="path-steps">${steps.map((p, k) => `<li${sub(k)}>${text(p)}</li>`).join("")}</ol>`
 									: text(steps[0]!);
 							return `<div class="path ${role}"><span class="icons">${side < 0 ? '<span class="st todo">–</span>' : sideIcons(i, side)}</span><span><b>${role}</b> ${lines}</span></div>`;
 						};
@@ -965,17 +948,17 @@ function renderFlow(): void {
 			: "",
 	);
 	const seeking = f.seeking !== undefined;
-	const busy = phase !== "idle" || inRow || seeking || f.running;
+	const busy = phase !== "idle" || seeking || f.running;
 	const nextLabel =
 		phase === "animating"
 			? "Skip animation ⏭"
-			: phase === "running" || f.running || inRow
+			: phase === "running" || f.running
 				? "Running…"
 				: "Next step ▶";
 	draw(
 		"#flow-buttons",
 		`<button data-act="reset" title="A new world, back at the first step">⟲ Restart</button>
-		<button data-act="next" class="${justDone && !stuck && !playing ? "ready" : ""}${phase === "animating" ? " skip" : ""}" title="Plays the next step (→ or Space); during its animation, finishes it"${(stuck && phase === "idle") || seeking || phase === "running" || (inRow && phase === "idle") ? " disabled" : ""}>${nextLabel}</button>
+		<button data-act="next" class="${justDone && !stuck && !playing ? "ready" : ""}${phase === "animating" ? " skip" : ""}" title="Plays the next step (→ or Space); during its animation, finishes it"${(stuck && phase === "idle") || seeking || phase === "running" ? " disabled" : ""}>${nextLabel}</button>
 		${playing ? '<button data-act="pause">Pause</button>' : `<button data-act="play"${stuck || busy ? " disabled" : ""}>Play</button>`}
 		${flowHint(seeking, handled, busy, done)}`,
 	);

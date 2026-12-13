@@ -2177,3 +2177,14 @@ textarea {
 	display: list-item;
 	padding: 0;
 }
+/* in the row being played: the side's steps done so far, and the one Next plays */
+.steps .path-steps li.sub-ran {
+	opacity: 0.6;
+}
+.steps .path-steps li.sub-next {
+	color: var(--header);
+	font-weight: 600;
+}
+.steps .path-steps li.sub-next::marker {
+	color: var(--blurple);
+}
