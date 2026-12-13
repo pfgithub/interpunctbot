@@ -1429,9 +1429,6 @@ textarea {
 	letter-spacing: 0.02em;
 	margin-right: 2px;
 }
-.steps li.split .path.waits {
-	color: var(--muted);
-}
 .split-note {
 	font-weight: 600;
 	margin: 4px 0 2px;
@@ -2169,4 +2166,14 @@ textarea {
 .pane-caption {
 	position: relative;
 	z-index: 30;
+}
+
+/* a pair's side that takes several steps: one numbered line each */
+.path-steps {
+	margin: 2px 0 0;
+	padding-left: 18px;
+}
+.steps .path-steps li {
+	display: list-item;
+	padding: 0;
 }

@@ -52,24 +52,17 @@
 	"steps": [
 		{
 			"note": "Keep the answer the mod wrote last week.",
-			"before": [
-				null,
-				null,
-				{
-					"as": "mod",
-					"in": "help",
-					"slash": "command add",
-					"options": {
-						"name": "builder",
-						"message": "To get the Builder role: post a screenshot of something you built in #showcase, then wait for a mod to react with ✅. It usually takes a day."
-					},
-					"draft": true,
-					"note": "Copied from the answer above and retyped on one line: a slash option can't hold line breaks."
+			"before": {
+				"as": "mod",
+				"in": "help",
+				"slash": "command add",
+				"options": {
+					"name": "builder",
+					"message": "To get the Builder role: post a screenshot of something you built in #showcase, then wait for a mod to react with ✅. It usually takes a day."
 				},
-				{
-					"enter": true
-				}
-			],
+				"draft": true,
+				"note": "Copied from the answer above and retyped on one line: a slash option can't hold line breaks."
+			},
 			"after": [
 				{
 					"as": "mod",
@@ -89,11 +82,16 @@
 					},
 					"draft": true,
 					"note": "The form has the message's text already, line breaks and all: it only needs a name."
-				},
-				{
-					"submit": {}
 				}
 			]
+		},
+		{
+			"before": {
+				"enter": true
+			},
+			"after": {
+				"submit": {}
+			}
 		},
 		{
 			"as": "newbie",
@@ -103,20 +101,13 @@
 		},
 		{
 			"note": "Answer them.",
-			"before": [
-				null,
-				null,
-				{
-					"as": "mod",
-					"in": "help",
-					"send": "ip!builder",
-					"draft": true,
-					"note": "The answer is addressed to the mod who typed the command: the member who asked isn't notified, and in a busy channel they may miss it."
-				},
-				{
-					"enter": true
-				}
-			],
+			"before": {
+				"as": "mod",
+				"in": "help",
+				"send": "ip!builder",
+				"draft": true,
+				"note": "The answer is addressed to the mod who typed the command: the member who asked isn't notified, and in a busy channel they may miss it."
+			},
 			"after": [
 				{
 					"as": "mod",
@@ -136,11 +127,16 @@
 					},
 					"draft": true,
 					"note": "Posted as a reply to the question: the member who asked is notified."
-				},
-				{
-					"submit": {}
 				}
 			]
+		},
+		{
+			"before": {
+				"enter": true
+			},
+			"after": {
+				"submit": {}
+			}
 		},
 		{
 			"note": "It takes a week now: fix the reply.",
@@ -157,18 +153,6 @@
 				},
 				{
 					"enter": true
-				},
-				{
-					"slash": "command add",
-					"options": {
-						"name": "builder",
-						"message": "To get the Builder role: post a screenshot of something you built in #showcase, then wait for a mod to react with ✅. It takes about a week now."
-					},
-					"draft": true,
-					"note": "…and type it all again."
-				},
-				{
-					"enter": true
 				}
 			],
 			"after": [
@@ -180,18 +164,34 @@
 				},
 				{
 					"click": "Edit"
-				},
-				{
-					"submit": {
-						"Reply": "To get the Builder role:\n1. Post a screenshot of something you built in #showcase\n2. Wait for a mod to react with ✅\nIt takes about a week now."
-					},
-					"draft": true,
-					"note": "The form has the reply as it is: change the last line."
-				},
-				{
-					"submit": {}
 				}
 			]
+		},
+		{
+			"before": {
+				"slash": "command add",
+				"options": {
+					"name": "builder",
+					"message": "To get the Builder role: post a screenshot of something you built in #showcase, then wait for a mod to react with ✅. It takes about a week now."
+				},
+				"draft": true,
+				"note": "…and type it all again."
+			},
+			"after": {
+				"submit": {
+					"Reply": "To get the Builder role:\n1. Post a screenshot of something you built in #showcase\n2. Wait for a mod to react with ✅\nIt takes about a week now."
+				},
+				"draft": true,
+				"note": "The form has the reply as it is: change the last line."
+			}
+		},
+		{
+			"before": {
+				"enter": true
+			},
+			"after": {
+				"submit": {}
+			}
 		},
 		{
 			"as": "member",

@@ -40,24 +40,17 @@
 	"steps": [
 		{
 			"note": "Writing the welcome message: a few lines, posted in #welcome (but #rules is picked by mistake first).",
-			"before": [
-				null,
-				null,
-				{
-					"as": "admin",
-					"in": "general",
-					"slash": "msgs user_join set",
-					"options": {
-						"channel": "rules",
-						"message": "Welcome {Mention}! 👋 Read the rules first, then say hi in here."
-					},
-					"draft": true,
-					"note": "A slash option is one line, so the list goes on one line. inter·punct can't post in #rules."
+			"before": {
+				"as": "admin",
+				"in": "general",
+				"slash": "msgs user_join set",
+				"options": {
+					"channel": "rules",
+					"message": "Welcome {Mention}! 👋 Read the rules first, then say hi in here."
 				},
-				{
-					"enter": true
-				}
-			],
+				"draft": true,
+				"note": "A slash option is one line, so the list goes on one line. inter·punct can't post in #rules."
+			},
 			"after": [
 				{
 					"as": "admin",
@@ -79,29 +72,28 @@
 					},
 					"draft": true,
 					"note": "It's saved as it is; the panel shows, under the welcome message, that inter·punct can't post in #rules."
-				},
-				{
-					"submit": {}
 				}
 			]
 		},
 		{
+			"before": {
+				"enter": true
+			},
+			"after": {
+				"submit": {}
+			}
+		},
+		{
 			"note": "Fixing the channel: #welcome.",
-			"before": [
-				null,
-				{
-					"slash": "msgs user_join set",
-					"options": {
-						"channel": "welcome",
-						"message": "Welcome {Mention}! 👋 Read the rules first, then say hi in here."
-					},
-					"draft": true,
-					"note": "The whole command again, message and all."
+			"before": {
+				"slash": "msgs user_join set",
+				"options": {
+					"channel": "welcome",
+					"message": "Welcome {Mention}! 👋 Read the rules first, then say hi in here."
 				},
-				{
-					"enter": true
-				}
-			],
+				"draft": true,
+				"note": "The whole command again, message and all."
+			},
 			"after": [
 				{
 					"click": "Edit",
@@ -116,41 +108,40 @@
 					},
 					"draft": true,
 					"note": "Only the channel changes: the welcome message is on, in #welcome."
-				},
-				{
-					"submit": {}
 				}
 			]
+		},
+		{
+			"before": {
+				"enter": true
+			},
+			"after": {
+				"submit": {}
+			}
 		},
 		{
 			"note": "Checking how it looks.",
-			"before": [],
-			"after": [
-				{
-					"click": "Preview welcome",
-					"on": {
-						"contains": "All settings"
-					},
-					"note": "Exactly the message a new member gets, with you as the member, sent only to you. (Before, setting it showed a preview, with the bot as the member.)"
-				}
-			]
+			"before": {
+				"nothing": "Setting the message already showed a preview, with the bot as the member."
+			},
+			"after": {
+				"click": "Preview welcome",
+				"on": {
+					"contains": "All settings"
+				},
+				"note": "Exactly the message a new member gets, with you as the member, sent only to you."
+			}
 		},
 		{
 			"note": "Writing the goodbye message, posted in #general.",
-			"before": [
-				null,
-				{
-					"slash": "msgs user_leave set",
-					"options": {
-						"channel": "general",
-						"message": "Goodbye **{Name}**, thanks for stopping by."
-					},
-					"draft": true
+			"before": {
+				"slash": "msgs user_leave set",
+				"options": {
+					"channel": "general",
+					"message": "Goodbye **{Name}**, thanks for stopping by."
 				},
-				{
-					"enter": true
-				}
-			],
+				"draft": true
+			},
 			"after": [
 				{
 					"click": 3,
@@ -165,11 +156,16 @@
 						"Message": "Goodbye **{Name}**, thanks for stopping by."
 					},
 					"draft": true
-				},
-				{
-					"submit": {}
 				}
 			]
+		},
+		{
+			"before": {
+				"enter": true
+			},
+			"after": {
+				"submit": {}
+			}
 		},
 		{
 			"in": "welcome",
@@ -204,18 +200,14 @@
 		},
 		{
 			"note": "A month later: what does the welcome message say now?",
-			"before": [
-				{
-					"giveUp": "No command shows the messages that are set: the next person joining is the only way to see it."
-				}
-			],
-			"after": [
-				{
-					"in": "general",
-					"slash": "msgs setup",
-					"note": "The panel shows both, with the start of each; Preview shows the rest."
-				}
-			]
+			"before": {
+				"giveUp": "No command shows the messages that are set: the next person joining is the only way to see it."
+			},
+			"after": {
+				"in": "general",
+				"slash": "msgs setup",
+				"note": "The panel shows both, with the start of each; Preview shows the rest."
+			}
 		}
 	]
 }

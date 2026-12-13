@@ -255,11 +255,11 @@ export const PLAYGROUND: Flow = { name: "Playground (no steps)", steps: [] };
 export class Demo {
 	readonly sides: Side[] = [];
 	private flow: Flow = PLAYGROUND;
-	/** the flow's moves (flow.ts beats): a story's split is played path by path */
+	/** the flow's rows (flow.ts beats): a story's pair is played left side, then right */
 	private beats: Beat[] = [];
 	private flowFile?: string;
-	/** one side's step each: a step's before (left side) first, then after */
-	private moves: { beat: number; side: number }[] = [];
+	/** one side's step each: a row's before steps (left side) first, then its after steps */
+	private moves: { beat: number; side: number; index: number }[] = [];
 	private position = 0;
 	private running = false;
 	private seeking?: number;
@@ -341,9 +341,14 @@ export class Demo {
 			this.flow = flow;
 			this.beats = beats(flow);
 			this.flowFile = file;
+			// a row: the left side's steps, then the right side's
 			this.moves = this.beats.flatMap((b, beat) =>
 				this.sides.flatMap((_, side) =>
-					b[this.role(side)] ? [{ beat, side }] : [],
+					b[this.role(side)].map((_, index) => ({
+						beat,
+						side,
+						index,
+					})),
 				),
 			);
 			this.position = 0;
@@ -420,7 +425,8 @@ export class Demo {
 			this.running = true;
 			this.dirty = true;
 			try {
-				const step = this.beats[move.beat]![this.role(move.side)]!;
+				const step =
+					this.beats[move.beat]![this.role(move.side)][move.index]!;
 				const [o] = (await this.runEverywhere(step, move.side)).filter(
 					(x) => x,
 				);
@@ -526,14 +532,14 @@ export class Demo {
 						step,
 						...(step.note ? { note: step.note } : {}),
 					});
-					if (b.shared) return one(b.after!);
+					if (b.shared) return one(b.after[0]!);
 					return {
 						text: "",
-						kind: "split",
+						kind: "pair",
 						...(b.note ? { note: b.note } : {}),
-						split: {
-							...(b.before ? { before: one(b.before) } : {}),
-							...(b.after ? { after: one(b.after) } : {}),
+						pair: {
+							before: b.before.map(one),
+							after: b.after.map(one),
 						},
 					};
 				}),

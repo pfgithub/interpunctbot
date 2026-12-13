@@ -89,8 +89,8 @@ export type DemoState = {
 		name: string;
 		description?: string;
 		/**
-		 * the flow's moves; a user story's split move has each path's step (kind
-		 * "split"), the left side's in `before`, and the split's note on its first move
+		 * the flow's rows; a user story's pair (kind "pair") has each side's steps, the
+		 * left side's in `before`
 		 */
 		steps: {
 			text: string;
@@ -98,28 +98,29 @@ export type DemoState = {
 			kind: string;
 			/** the step itself (the UI animates it) */
 			step?: Step;
-			split?: {
-				before?: {
+			pair?: {
+				before: {
 					text: string;
 					note?: string;
 					kind: string;
 					step: Step;
-				};
-				after?: {
+				}[];
+				after: {
 					text: string;
 					note?: string;
 					kind: string;
 					step: Step;
-				};
+				}[];
 			};
 		}[];
 		/**
-		 * the moves: one side's step each, the left side's (before) first in a step; `ran`
-		 * of them have run, `next` is the one to run next (none at the end)
+		 * the moves: one side's step each, a row's left side (before) first; `ran` of them
+		 * have run, `next` is the one to run next (none at the end), the `index`th of its
+		 * side's steps in row `beat`
 		 */
 		moves: number;
 		ran: number;
-		next?: { beat: number; side: number };
+		next?: { beat: number; side: number; index: number };
 		/** a move is running */
 		running: boolean;
 		/** seeking (moves run without animations until `ran` is this) */

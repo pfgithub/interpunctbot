@@ -560,6 +560,7 @@ export class FlowSession {
 			await sleep(s.pause);
 			return {};
 		}
+		if (kind === "nothing") return {};
 		if (kind === "giveUp") {
 			this.gaveUp = s.giveUp as string;
 			return {};

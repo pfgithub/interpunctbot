@@ -170,58 +170,59 @@ export type Step = StepBase &
 		 * change has no way to do it); the side's later steps are skipped
 		 */
 		| { giveUp: string }
+		/** nothing: a pair's side that has nothing to do for the other side's steps, and why */
+		| { nothing: string }
 	);
 
 /**
- * A user story's two paths: what the user does on the bot before a change and on the bot
- * after it, to reach the same outcome. Each side plays its own path; the steps around a
- * split are shared, and both sides meet there. In the demo, Next step moves both paths
- * one step on, so they can be watched side by side.
+ * One row of a user story: a step on the bot before a change (`before`, the left side)
+ * and its equivalent on the bot after it (`after`, the right side). Each side is one step
+ * or a list of steps that together do the same thing as the other side's, so the two
+ * stay in step: the left side plays its row, then the right side plays its row, then the
+ * next row. The steps around a pair are shared, and both sides meet there.
  */
-export type Split = {
-	/** `null`: this path waits for that move (so the two paths line up) */
-	before: (Step | null)[];
-	after: (Step | null)[];
-	/** shown above the two paths */
+export type Pair = {
+	before: Step | Step[];
+	after: Step | Step[];
+	/** shown above the row */
 	note?: string;
 };
 
-export type FlowItem = Step | Split;
+export type FlowItem = Step | Pair;
 
 /** Which path a side plays: a single side plays "after". */
 export type Role = "before" | "after";
 
-export function isSplit(item: FlowItem): item is Split {
+export function isPair(item: FlowItem): item is Pair {
 	return "before" in item && "after" in item;
 }
 
-/** One move of the flow: the step each path takes (none: it waits). */
+/** One row of the flow: the steps each side plays in it (one each for a shared step). */
 export type Beat = {
 	shared: boolean;
-	before?: Step;
-	after?: Step;
-	/** a split's note, on its first move */
+	before: Step[];
+	after: Step[];
+	/** a pair's note */
 	note?: string;
 };
 
-/** The flow as moves: a shared step is one, a split is as many as its longer path. */
+/** The flow as rows: a shared step plays the same step on each side. */
 export function beats(flow: { steps: FlowItem[] }): Beat[] {
-	return flow.steps.flatMap((item): Beat[] => {
-		if (!isSplit(item))
-			return [{ shared: true, before: item, after: item }];
-		const n = Math.max(item.before.length, item.after.length);
-		return Array.from({ length: n }, (_, i) => ({
+	return flow.steps.map((item): Beat => {
+		if (!isPair(item))
+			return { shared: true, before: [item], after: [item] };
+		return {
 			shared: false,
-			...(i === 0 && item.note ? { note: item.note } : {}),
-			...(item.before[i] ? { before: item.before[i] } : {}),
-			...(item.after[i] ? { after: item.after[i] } : {}),
-		}));
+			before: [item.before].flat(),
+			after: [item.after].flat(),
+			...(item.note ? { note: item.note } : {}),
+		};
 	});
 }
 
 /** The steps one path takes, in order. */
 export function stepsFor(flow: { steps: FlowItem[] }, role: Role): Step[] {
-	return beats(flow).flatMap((b) => (b[role] ? [b[role]] : []));
+	return beats(flow).flatMap((b) => b[role]);
 }
 
 export type Flow = {
@@ -230,7 +231,7 @@ export type Flow = {
 	world?: World;
 	/** the flow pings @everyone/@here or a role on purpose (tests fail on these otherwise) */
 	allowPings?: boolean;
-	/** steps, and splits for a user story's before and after paths */
+	/** steps, and pairs of a user story's before and after steps */
 	steps: FlowItem[];
 };
 
@@ -250,6 +251,7 @@ const ACTIONS = [
 	"createChannel",
 	"editPermissions",
 	"giveUp",
+	"nothing",
 ] as const;
 export type StepKind = (typeof ACTIONS)[number];
 
@@ -274,16 +276,22 @@ export function parseFlow(value: unknown, source = "flow"): Flow {
 	if (!Array.isArray(f.steps)) fail("no steps");
 	const steps = [
 		...(f.world?.setup ?? []),
-		...f.steps.flatMap((item) =>
-			typeof item === "object" &&
-			item != null &&
-			"before" in item &&
-			"after" in item
-				? Array.isArray(item.before) && Array.isArray(item.after)
-					? [...item.before, ...item.after].filter((s) => s != null)
-					: fail("a split's before and after are lists of steps")
-				: [item],
-		),
+		...f.steps.flatMap((item, row) => {
+			if (typeof item !== "object" || item == null)
+				return fail(`row ${row + 1}: not a step`);
+			if (!("before" in item) && !("after" in item)) return [item];
+			// a row pairs a left step with its right step: neither side may be missing
+			const side = (role: Role) => {
+				const v = (item as Partial<Pair>)[role];
+				const list = [v ?? []].flat();
+				if (!list.length || list.some((x) => x == null))
+					fail(
+						`row ${row + 1}: "${role}" has no step: each row pairs a step on the bot before the change with its equivalent after it (a list when it takes several steps); put a step that has no equivalent in the same row as its neighbour's`,
+					);
+				return list;
+			};
+			return [...side("before"), ...side("after")];
+		}),
 	];
 	steps.forEach((s, i) => {
 		let kind: StepKind | undefined;
@@ -357,6 +365,8 @@ export function describeStep(step: Step): string {
 			return `${who}sets the permissions of ${s.editPermissions.channel} in Discord's settings`;
 		case "giveUp":
 			return `gives up: ${s.giveUp}`;
+		case "nothing":
+			return `nothing to do here: ${s.nothing}`;
 	}
 }
 

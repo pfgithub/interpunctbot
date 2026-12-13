@@ -70,6 +70,8 @@ const captions = new Map<
 >();
 /** a chat box draft the user took into the composer (so its box no longer shows it) */
 let adopted = "";
+/** Next step is playing a row's side, which may take several steps */
+let inRow = false;
 /** A jump to a step in flight: where to, and whether the server has started it. */
 let jump: { to: number; started: boolean } | undefined;
 /** the form draft each pane last put in its form: side → JSON */
@@ -145,24 +147,36 @@ function channelOf(s: SideState) {
 	return s.channels.find((c) => c.key === channelKey);
 }
 
-/** The step a move runs, with the text the step list shows for it. */
+/** A side's steps in a row of the step list: one for a shared step, a pair's side's otherwise. */
+function rowSteps(
+	beat: number,
+	side: number,
+): { step: Step; text: string; note?: string }[] {
+	const row = state!.flow.steps[beat];
+	if (!row) return [];
+	if (!row.pair)
+		return row.step
+			? [
+					{
+						step: row.step,
+						text: row.text,
+						...(row.note ? { note: row.note } : {}),
+					},
+				]
+			: [];
+	const role = state!.sides.length === 2 && side === 0 ? "before" : "after";
+	return row.pair[role];
+}
+
+/** The step a move runs, with the text the step list shows for it, and how many its side has in the row. */
 function moveStep(move: {
 	beat: number;
 	side: number;
-}): { step: Step; text: string; note?: string } | undefined {
-	const row = state!.flow.steps[move.beat];
-	if (!row) return undefined;
-	if (!row.split)
-		return row.step
-			? {
-					step: row.step,
-					text: row.text,
-					...(row.note ? { note: row.note } : {}),
-				}
-			: undefined;
-	const role =
-		state!.sides.length === 2 && move.side === 0 ? "before" : "after";
-	return row.split[role];
+	index: number;
+}): { step: Step; text: string; note?: string; count: number } | undefined {
+	const all = rowSteps(move.beat, move.side);
+	const one = all[move.index];
+	return one && { ...one, count: all.length };
 }
 
 /** The channel's messages `me` sees on side `i`, oldest first. */
@@ -550,7 +564,7 @@ function commandList(): { name: string; description: string }[] {
 }
 
 /** Steps whose user and channel don't matter to what shows (nothing to switch to). */
-const NO_PLACE = new Set(["pause", "join", "leave", "giveUp"]);
+const NO_PLACE = new Set(["pause", "join", "leave", "giveUp", "nothing"]);
 
 /**
  * Before a move's own animation: if its user isn't the one the page acts as, the cursor
@@ -578,6 +592,7 @@ async function goToPlace(
 			"createChannel",
 			"editPermissions",
 			"giveUp",
+			"nothing",
 		].includes(k),
 	);
 	if (kind && NO_PLACE.has(kind)) return;
@@ -607,9 +622,10 @@ async function goToPlace(
 }
 
 /**
- * Next step: the next move, animated on its side, then run. During an animation it
- * finishes the animation at once instead (the move then runs). Acting by hand during the
- * animation takes over: the move doesn't run.
+ * Next step: one side's steps in the next row (a row pairs the left side's steps with the
+ * right side's equivalent), each animated, then run. During an animation it finishes the
+ * animation at once instead (the step then runs). Acting by hand during the animation
+ * takes over: the step doesn't run.
  */
 async function nextMove(): Promise<void> {
 	if (anim) {
@@ -617,21 +633,72 @@ async function nextMove(): Promise<void> {
 		return;
 	}
 	const f = state?.flow;
-	const move = f?.next;
-	if (!f || !move || f.running || f.seeking !== undefined || phase !== "idle")
+	const first = f?.next;
+	if (
+		!f ||
+		!first ||
+		f.running ||
+		f.seeking !== undefined ||
+		phase !== "idle" ||
+		inRow
+	)
 		return;
 	if (state!.recorded.length) return;
+	justDone = false;
+	inRow = true;
+	try {
+		for (;;) {
+			const outcome = await playMove(state!.flow.next!);
+			const n = state!.flow.next;
+			if (outcome === "stopped") {
+				inRow = false;
+				render();
+				return;
+			}
+			if (
+				outcome === "failed" ||
+				!n ||
+				n.beat !== first.beat ||
+				n.side !== first.side
+			)
+				break;
+			await new Promise((r) => setTimeout(r, 400));
+		}
+	} finally {
+		inRow = false;
+	}
+	justDone = true;
+	render();
+}
+
+/** One step of a row's side: animated, then run. */
+async function playMove(move: {
+	beat: number;
+	side: number;
+	index: number;
+}): Promise<"ok" | "failed" | "stopped"> {
+	const f = state!.flow;
 	const found = moveStep(move);
+	// a side with nothing to do shows why on the page, so the caption stays short
+	const what =
+		found && "nothing" in found.step
+			? "nothing to do on this side"
+			: found?.text;
+	// a side's several steps in a row: which one this is
+	const text = found
+		? found.count > 1
+			? `${move.index + 1}/${found.count} · ${what}`
+			: what!
+		: "";
 	const side = sideAt(move.side);
 	const ctrl = new AbortController();
 	anim = ctrl;
 	phase = "animating";
-	justDone = false;
 	cleanUp();
 	clearMarks();
 	for (const [k, c] of captions) captions.set(k, { ...c, past: true });
 	captions.set(move.side, {
-		text: found?.text ?? "",
+		text,
 		status: "playing",
 		...(found?.note ? { note: found.note } : {}),
 	});
@@ -672,12 +739,12 @@ async function nextMove(): Promise<void> {
 		document.body.classList.remove("animating");
 		phase = "idle";
 		captions.set(move.side, {
-			text: found?.text ?? "",
+			text,
 			status: "stopped",
 			note: "You took over: this step didn't run.",
 		});
 		render();
-		return;
+		return "stopped";
 	}
 	phase = "running";
 	captions.set(move.side, { ...captions.get(move.side)!, status: "running" });
@@ -694,7 +761,7 @@ async function nextMove(): Promise<void> {
 	const ok = !r || r.ok;
 	if (found) afterRun(found.step, move.side, ok);
 	captions.set(move.side, {
-		text: found?.text ?? "",
+		text,
 		status: ok ? "done" : "failed",
 		...(ok
 			? found?.note
@@ -702,10 +769,10 @@ async function nextMove(): Promise<void> {
 				: {}
 			: { note: r?.error ?? "" }),
 	});
-	justDone = true;
 	adopted = "";
 	drawn.clear();
 	render();
+	return ok ? "ok" : "failed";
 }
 
 /** The user acts on the page during an animation or Play: the flow stops for them. */
@@ -739,7 +806,7 @@ function seekTo(beat: number): void {
 	let to = 0;
 	for (let b = 0; b < beat; b++)
 		state!.sides.forEach((_, side) => {
-			if (moveStep({ beat: b, side })) to++;
+			to += rowSteps(b, side).length;
 		});
 	if (to === f.ran && !state!.recorded.length) return;
 	jumpTo(to);
@@ -863,22 +930,27 @@ function renderFlow(): void {
 							`${escapeHtml(t.text)}${t.note ? `<small>${escapeHtml(t.note)}</small>` : ""}`;
 						const row = (body: string, cls = "") =>
 							`${i === at ? divider : ""}<li class="${i < at ? "ran" : ""}${cls}" data-act="seek" data-beat="${i}" title="Go here: the steps before it run, without the animations">${body}</li>`;
-						if (!s.split)
+						if (!s.pair)
 							return row(
 								`<span class="icons">${sideIcons(i)}</span><span>${text(s)}</span>`,
 								s.kind === "expect" ? " check" : "",
 							);
-						// a user story's two paths: the left side plays "before" (with two sides)
+						// a user story's pair: the left side plays "before" (with two sides), then
+						// the right side its equivalent, "after"
 						const two = st.sides.length === 2;
 						const path = (role: "before" | "after") => {
-							const p = s.split![role];
+							const steps = s.pair![role];
 							const side =
 								role === "before"
 									? two
 										? 0
 										: -1
 									: st.sides.length - 1;
-							return `<div class="path ${role}${p ? "" : " waits"}"><span class="icons">${side < 0 ? '<span class="st todo">–</span>' : sideIcons(i, side)}</span><span><b>${role}</b> ${p ? text(p) : "<small>(waits)</small>"}</span></div>`;
+							const lines =
+								steps.length > 1
+									? `<ol class="path-steps">${steps.map((p) => `<li>${text(p)}</li>`).join("")}</ol>`
+									: text(steps[0]!);
+							return `<div class="path ${role}"><span class="icons">${side < 0 ? '<span class="st todo">–</span>' : sideIcons(i, side)}</span><span><b>${role}</b> ${lines}</span></div>`;
 						};
 						return row(
 							(s.note
@@ -893,17 +965,17 @@ function renderFlow(): void {
 			: "",
 	);
 	const seeking = f.seeking !== undefined;
-	const busy = phase !== "idle" || seeking || f.running;
+	const busy = phase !== "idle" || inRow || seeking || f.running;
 	const nextLabel =
 		phase === "animating"
 			? "Skip animation ⏭"
-			: phase === "running" || f.running
+			: phase === "running" || f.running || inRow
 				? "Running…"
 				: "Next step ▶";
 	draw(
 		"#flow-buttons",
 		`<button data-act="reset" title="A new world, back at the first step">⟲ Restart</button>
-		<button data-act="next" class="${justDone && !stuck && !playing ? "ready" : ""}${phase === "animating" ? " skip" : ""}" title="Plays the next step (→ or Space); during its animation, finishes it"${(stuck && phase === "idle") || seeking || phase === "running" ? " disabled" : ""}>${nextLabel}</button>
+		<button data-act="next" class="${justDone && !stuck && !playing ? "ready" : ""}${phase === "animating" ? " skip" : ""}" title="Plays the next step (→ or Space); during its animation, finishes it"${(stuck && phase === "idle") || seeking || phase === "running" || (inRow && phase === "idle") ? " disabled" : ""}>${nextLabel}</button>
 		${playing ? '<button data-act="pause">Pause</button>' : `<button data-act="play"${stuck || busy ? " disabled" : ""}>Play</button>`}
 		${flowHint(seeking, handled, busy, done)}`,
 	);

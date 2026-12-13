@@ -58,7 +58,7 @@ describe("flow format", () => {
 		expect(() => parseFlow({ steps: [] })).toThrow(/no name/);
 	});
 
-	it("a story's splits: shared steps, and each path step by step", () => {
+	it("a story's rows: each left step paired with its right step", () => {
 		const flow = parseFlow(
 			{
 				name: "story",
@@ -66,12 +66,16 @@ describe("flow format", () => {
 					{ send: "a" },
 					{
 						note: "the hard part",
-						before: [{ send: "b1" }, { send: "b2" }],
-						after: [{ click: "c" }],
+						before: { send: "b1", draft: true },
+						after: [
+							{ click: "c" },
+							{ submit: { X: "1" }, draft: true },
+						],
 					},
+					{ before: { enter: true }, after: { submit: {} } },
 					{ expect: { channel: "general" } },
 					{
-						before: [{ giveUp: "can't" }],
+						before: { nothing: "no command for it" },
 						after: [{ join: "newbie" }],
 					},
 				],
@@ -82,63 +86,54 @@ describe("flow format", () => {
 			steps.map((s) => describeStep(s as never));
 		expect(texts(stepsFor(flow, "before"))).toEqual([
 			'sends "a"',
-			'sends "b1"',
-			'sends "b2"',
+			'types "b1" (doesn\'t send it yet)',
+			"presses Enter: sends what they typed",
 			"checks that #general exists",
-			"gives up: can't",
+			"nothing to do here: no command for it",
 		]);
 		expect(texts(stepsFor(flow, "after"))).toEqual([
 			'sends "a"',
 			"clicks [c]",
+			"fills in the form (X)",
+			"submits the form",
 			"checks that #general exists",
 			"newbie joins the server",
 		]);
-		const b = beats(flow);
-		expect(b.map((x) => [x.shared, !!x.before, !!x.after, x.note])).toEqual(
-			[
-				[true, true, true, undefined],
-				[false, true, true, "the hard part"],
-				[false, true, false, undefined],
-				[true, true, true, undefined],
-				[false, true, true, undefined],
-			],
-		);
+		expect(
+			beats(flow).map((x) => [
+				x.shared,
+				x.before.length,
+				x.after.length,
+				x.note,
+			]),
+		).toEqual([
+			[true, 1, 1, undefined],
+			[false, 1, 2, "the hard part"],
+			[false, 1, 1, undefined],
+			[true, 1, 1, undefined],
+			[false, 1, 1, undefined],
+		]);
+	});
+
+	it("a row needs a step on both sides, so the two can't drift apart", () => {
+		for (const row of [
+			{ before: [], after: { click: "c" } },
+			{ before: { send: "a" }, after: null },
+			{ before: [{ send: "a" }, null], after: { click: "c" } },
+			{ after: { click: "c" } },
+		])
+			expect(() =>
+				parseFlow({ name: "x", steps: [{ send: "a" }, row] }, "x.json"),
+			).toThrow(/x.json: row 2: "(before|after)" has no step/);
 		expect(() =>
 			parseFlow(
-				{ name: "x", steps: [{ before: [{ as: "a" }], after: [] }] },
+				{
+					name: "x",
+					steps: [{ before: [{ as: "a" }], after: { send: "b" } }],
+				},
 				"x.json",
 			),
 		).toThrow(/x.json: step 1: a step has exactly one of/);
-	});
-
-	it("a side can wait a move, and only send, slash and submit can be a draft", () => {
-		const flow = parseFlow(
-			{
-				name: "drafts",
-				steps: [
-					{
-						before: [
-							null,
-							{ send: "b", draft: true },
-							{ enter: true },
-						],
-						after: [
-							{ click: "c" },
-							{ submit: { X: "1" }, draft: true },
-						],
-					},
-				],
-			},
-			"drafts.json",
-		);
-		expect(stepsFor(flow, "before").map((s) => describeStep(s))).toEqual([
-			'types "b" (doesn\'t send it yet)',
-			"presses Enter: sends what they typed",
-		]);
-		expect(stepsFor(flow, "after").map((s) => describeStep(s))).toEqual([
-			"clicks [c]",
-			"fills in the form (X)",
-		]);
 		expect(() =>
 			parseFlow(
 				{ name: "x", steps: [{ click: "c", draft: true }] },

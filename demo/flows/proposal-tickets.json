@@ -55,26 +55,34 @@
 	"steps": [
 		{
 			"note": "Tickets need a category to go in, that only staff can see.",
-			"before": [
-				{
-					"as": "admin",
-					"in": "general",
-					"createChannel": {
-						"name": "SUPPORT",
-						"type": "category",
-						"overwrites": [
-							{
-								"for": "@everyone",
-								"deny": ["ViewChannel"]
-							},
-							{
-								"for": "Staff",
-								"allow": ["ViewChannel"]
-							}
-						]
-					},
-					"note": "Discord's Create Category, with Private Category on and @Staff added. They only learn a category is needed from the docs."
+			"before": {
+				"as": "admin",
+				"in": "general",
+				"createChannel": {
+					"name": "SUPPORT",
+					"type": "category",
+					"overwrites": [
+						{
+							"for": "@everyone",
+							"deny": ["ViewChannel"]
+						},
+						{
+							"for": "Staff",
+							"allow": ["ViewChannel"]
+						}
+					]
 				},
+				"note": "Discord's Create Category, with Private Category on and @Staff added. They only learn a category is needed from the docs."
+			},
+			"after": {
+				"as": "admin",
+				"in": "general",
+				"slash": "ticket",
+				"note": "A panel of every ticket setting, and whether tickets work yet."
+			}
+		},
+		{
+			"before": [
 				{
 					"slash": "ticket category",
 					"options": {
@@ -110,37 +118,25 @@
 					"note": "Now it's taken."
 				}
 			],
-			"after": [
-				{
-					"as": "admin",
-					"in": "general",
-					"slash": "ticket",
-					"note": "A panel of every ticket setting, and whether tickets work yet."
-				},
-				{
-					"click": "Make one",
-					"note": "No category yet, so the bot makes one that only staff and the bot can see."
-				}
-			]
+			"after": {
+				"click": "Make one",
+				"note": "No category yet, so the bot makes one that only staff and the bot can see."
+			}
 		},
 		{
 			"note": "@Staff is pinged when the member writes.",
-			"before": [
-				{
-					"slash": "ticket ping",
-					"options": {
-						"who": "{@Staff}"
-					},
-					"note": "A mention typed into a text option."
-				}
-			],
-			"after": [
-				{
-					"select": ["Staff"],
-					"placeholder": "Nobody is pinged",
-					"note": "Choosing staff also lets them see the category."
-				}
-			]
+			"before": {
+				"slash": "ticket ping",
+				"options": {
+					"who": "{@Staff}"
+				},
+				"note": "A mention typed into a text option."
+			},
+			"after": {
+				"select": ["Staff"],
+				"placeholder": "Nobody is pinged",
+				"note": "Choosing staff also lets them see the category."
+			}
 		},
 		{
 			"note": "A copy of every ticket goes to a transcripts channel.",
@@ -195,29 +191,21 @@
 					}
 				}
 			],
-			"after": [
-				{
-					"click": "Make one",
-					"note": "Only staff and the bot can see it, like the category."
-				}
-			]
+			"after": {
+				"click": "Make one",
+				"note": "Only staff and the bot can see it, like the category."
+			}
 		},
 		{
 			"note": "New tickets start with a welcome message.",
-			"before": [
-				{
-					"slash": "ticket welcome",
-					"options": {
-						"message": "Thanks for reaching out, {Name}! A staff member will be with you soon."
-					},
-					"draft": true,
-					"note": "One line: a slash option can't hold more."
+			"before": {
+				"slash": "ticket welcome",
+				"options": {
+					"message": "Thanks for reaching out, {Name}! A staff member will be with you soon."
 				},
-				null,
-				{
-					"enter": true
-				}
-			],
+				"draft": true,
+				"note": "One line: a slash option can't hold more."
+			},
 			"after": [
 				{
 					"click": "Edit",
@@ -229,19 +217,26 @@
 					},
 					"draft": true,
 					"note": "The panel quotes it."
-				},
-				{
-					"submit": {}
 				}
 			]
 		},
 		{
+			"before": {
+				"enter": true
+			},
+			"after": {
+				"submit": {}
+			}
+		},
+		{
 			"note": "Members say what they need before the ticket opens.",
-			"before": [],
+			"before": {
+				"nothing": "There's no such setting: members open an empty ticket and staff have to ask."
+			},
 			"after": [
 				{
 					"click": 3,
-					"note": "The question's Edit. There's no such setting today: members open an empty ticket and staff have to ask."
+					"note": "The question's Edit."
 				},
 				{
 					"submit": {
@@ -252,18 +247,12 @@
 		},
 		{
 			"note": "A button in #help-desk opens a ticket.",
-			"before": [
-				{
-					"in": "help-desk",
-					"send": "ip!createticketbtn Open a ticket",
-					"draft": true,
-					"note": "A text command, typed in #help-desk itself, with no way to say more above the button."
-				},
-				null,
-				{
-					"enter": true
-				}
-			],
+			"before": {
+				"in": "help-desk",
+				"send": "ip!createticketbtn Open a ticket",
+				"draft": true,
+				"note": "A text command, typed in #help-desk itself, with no way to say more above the button."
+			},
 			"after": [
 				{
 					"click": "Post the button",
@@ -275,7 +264,14 @@
 					},
 					"draft": true,
 					"note": "Posted. The panel now says tickets are ready."
-				},
+				}
+			]
+		},
+		{
+			"before": {
+				"enter": true
+			},
+			"after": [
 				{
 					"submit": {}
 				},
@@ -290,41 +286,41 @@
 		},
 		{
 			"note": "A member opens a ticket to get verified.",
-			"before": [
-				{
-					"as": "member",
-					"in": "help-desk",
-					"click": "Open a ticket",
-					"note": "The ticket opens empty."
+			"before": {
+				"as": "member",
+				"in": "help-desk",
+				"click": "Open a ticket",
+				"note": "The ticket opens empty."
+			},
+			"after": {
+				"as": "member",
+				"in": "help-desk",
+				"click": "Open a ticket",
+				"note": "First, the question in a form."
+			}
+		},
+		{
+			"before": {
+				"in": "ticket-{member.id}",
+				"send": "I'd like to get verified. I've read the rules and linked my account.",
+				"draft": true,
+				"note": "The member writes what they need: now @Staff is pinged."
+			},
+			"after": {
+				"submit": {
+					"What do you need help with?": "I'd like to get verified. I've read the rules and linked my account."
 				},
-				{
-					"in": "ticket-{member.id}",
-					"send": "I'd like to get verified. I've read the rules and linked my account.",
-					"draft": true,
-					"note": "The member writes what they need: now @Staff is pinged."
-				},
-				{
-					"enter": true
-				}
-			],
-			"after": [
-				{
-					"as": "member",
-					"in": "help-desk",
-					"click": "Open a ticket",
-					"note": "First, the question in a form."
-				},
-				{
-					"submit": {
-						"What do you need help with?": "I'd like to get verified. I've read the rules and linked my account."
-					},
-					"draft": true,
-					"note": "The ticket opens with the welcome message, their answer under it, and @Staff pinged at once."
-				},
-				{
-					"submit": {}
-				}
-			]
+				"draft": true,
+				"note": "The ticket opens with the welcome message, their answer under it, and @Staff pinged at once."
+			}
+		},
+		{
+			"before": {
+				"enter": true
+			},
+			"after": {
+				"submit": {}
+			}
 		},
 		{
 			"note": "A staff member gives them the Verified rank.",
@@ -341,15 +337,13 @@
 					"note": "…to pick the rank in."
 				}
 			],
-			"after": [
-				{
-					"as": "mod",
-					"in": "ticket-{member.id}",
-					"select": ["Verified"],
-					"placeholder": "🏅 Give the member a rank",
-					"note": "The rank menu is right on the ticket's first message, each rank with what it also gives."
-				}
-			]
+			"after": {
+				"as": "mod",
+				"in": "ticket-{member.id}",
+				"select": ["Verified"],
+				"placeholder": "🏅 Give the member a rank",
+				"note": "The rank menu is right on the ticket's first message, each rank with what it also gives."
+			}
 		},
 		{
 			"expect": {

@@ -810,6 +810,14 @@ export function afterRun(step: Step, side: number, ok: boolean): void {
 			ok ? "✓ check passed" : "✗ check failed",
 		);
 	}
+	if ("nothing" in s) {
+		// nothing happens on this side: say why
+		const layer = fxLayer(side);
+		if (layer) {
+			layer.innerHTML = `<div class="fx-note">${escapeHtml(String(s.nothing))}</div>`;
+			layer.hidden = false;
+		}
+	}
 	if ("join" in s || "leave" in s) {
 		const name = String(s.join ?? s.leave);
 		const layer = fxLayer(side);
