@@ -325,7 +325,7 @@ function form(w: Which, s: Side, target: { on: Msg } | { customId: string }) {
 					`-# To make a fancy design (boxes, pictures, link buttons): ${editorMarkdown(
 						"open it in the editor on the website",
 						s.design ?? starterDesign(s.message || words.start),
-					)}, press **Copy design code**, and paste the code in the box above.`,
+					)}, press **Copy design code**, and paste the code in the box above. For a picture: post it in any channel, then right-click its message → **Apps** → **interpunct** → **Use picture**.`,
 				),
 			),
 		],
@@ -554,6 +554,23 @@ export const memberMessageEditRoute = route({
 		});
 	},
 });
+
+/**
+ * The welcome and goodbye messages as designs, for starting one in the editor (Use
+ * picture): their design, or their text in a box (the starting text if they have none),
+ * as the form's editor link opens them.
+ */
+export async function memberDesigns(
+	guildId: string,
+): Promise<{ w: Which; design: Design }[]> {
+	const state = await sides(guildId);
+	return WHICH.map((w) => ({
+		w,
+		design:
+			state[w].design ??
+			starterDesign(state[w].message || WORDS[w].start),
+	}));
+}
 
 async function sides(guildId: string): Promise<State> {
 	return {

@@ -1,0 +1,110 @@
+{
+	"name": "Story: a picture in the welcome message",
+	"description": "An admin wants the server's banner in the welcome message. The picture is posted in Discord first, so Discord keeps it and has scanned it, and the bot keeps no copy.",
+	"world": {
+		"guild": "Gaming",
+		"roles": [
+			{
+				"name": "Admin",
+				"permissions": ["Administrator"]
+			}
+		],
+		"channels": [
+			{
+				"name": "general"
+			},
+			{
+				"name": "welcome"
+			}
+		],
+		"users": [
+			{
+				"name": "owner",
+				"owner": true
+			},
+			{
+				"name": "admin",
+				"roles": ["Admin"]
+			}
+		]
+	},
+	"steps": [
+		{
+			"as": "admin",
+			"in": "general",
+			"send": "our new banner!",
+			"picture": "banner.png",
+			"note": "The banner, posted in #general like any picture."
+		},
+		{
+			"note": "Putting it in the welcome message.",
+			"before": [
+				{
+					"slash": "msgs user_join set",
+					"options": {
+						"channel": "welcome",
+						"message": "Welcome {Mention}! Glad you are here, **{Name}**. Say hi in #general. https://cdn.discordapp.com/attachments/1180000000000000000/1190000000000000000/banner.png?ex=69f0a1b2&is=69ef5032&hm=3e1f9c0d7a&"
+					},
+					"draft": true,
+					"note": "Only text: the picture can go in as its link, which stops working in a day."
+				},
+				{
+					"enter": true
+				}
+			],
+			"after": [
+				{
+					"menu": "interpunct",
+					"on": {
+						"contains": "our new banner"
+					},
+					"note": "Right-click the picture's message → Apps → interpunct."
+				},
+				{
+					"click": "Use picture",
+					"note": "Discord hasn't marked the picture as sensitive, so it can be used: its link to paste in the editor, and the editor opened on the welcome message (or a new design) with the picture already in."
+				},
+				{
+					"expect": {
+						"last": {
+							"contains": "A new design"
+						}
+					}
+				},
+				{
+					"slash": "msgs setup",
+					"note": "Back from the editor with its design code."
+				},
+				{
+					"click": "Edit",
+					"on": {
+						"contains": "All settings"
+					}
+				},
+				{
+					"submit": {
+						"Channel": ["welcome"],
+						"Message": "ipd1.ZU9BasMwEPyKuoEcjLEth9ixIPTYU3tpoYe0lI20iQXWSshKaTD-ezGBHNqZ284ws3OYIF0DgZJtDqg1cfrSfvAR1LbtNnXT5KC9C56J0wjqcPdXi8CJOIGC1Uq806C9IzE9EyfreX744KcBjbj6i8BIoqdIuciy6QUdzVlWiFe8it4Ky2J1JqaIQwFzfm-oc7CJ3K3VkbEIaoJLHEBBn1IYVVlqw4Wxo_bRYAiF9q7ElFD3bvm3lHJX_UEpZffvdkRmikXg8yP97JvuVKE81ms77puOTttqU697t9-QPHW6Mi2uYc7B0KijDctYUPDWkxgpflMUtzSYPxf-Ag"
+					},
+					"note": "The design with the picture: the bot keeps its link without the part that expires, so it lasts as long as the banner's message."
+				}
+			]
+		},
+		{
+			"in": "welcome",
+			"pause": 800,
+			"note": "Over to #welcome, to see someone join."
+		},
+		{
+			"join": "newbie",
+			"note": "Before: the text and a link that stops working tomorrow. After: the message with the banner."
+		},
+		{
+			"expect": {
+				"last": {
+					"contains": "Glad you are here"
+				}
+			}
+		}
+	]
+}

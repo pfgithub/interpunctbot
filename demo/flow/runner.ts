@@ -104,6 +104,25 @@ export type WaitOptions = {
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
+ * An image posted with a message (a `send` step's `picture`): signed as Discord's are. Its
+ * link is the same every run (the ids in it aren't the channel's) so that what the bot
+ * makes of it, design codes included, can be snapshotted.
+ */
+function picture(filename: string) {
+	const url = `https://cdn.discordapp.com/attachments/1180000000000000000/1190000000000000000/${filename}?ex=69f0a1b2&is=69ef5032&hm=3e1f9c0d7a&`;
+	return {
+		id: "1190000000000000000",
+		filename,
+		size: 48213,
+		url,
+		proxy_url: url.replace("cdn.discordapp.com", "media.discordapp.net"),
+		content_type: "image/png",
+		width: 960,
+		height: 320,
+	};
+}
+
+/**
  * Wait until the bot has answered what happened after `after` (a mark()) and gone quiet.
  * The defaults grow with the fake's latency.
  */
@@ -608,7 +627,12 @@ export class FlowSession {
 		let source: FakeMessage | undefined;
 		switch (kind) {
 			case "send":
-				d.userSends(channel, user, this.expand(s.send));
+				d.userSends(
+					channel,
+					user,
+					this.expand(s.send),
+					s.picture ? { attachments: [picture(s.picture)] } : {},
+				);
 				break;
 			case "slash": {
 				const { name, options } = this.slashOptions(s.slash, s.options);

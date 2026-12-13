@@ -117,6 +117,8 @@ export type Step = StepBase &
 				send: string;
 				/** typed into the chat box but not sent: a later `enter` step sends it */
 				draft?: boolean;
+				/** a picture posted with it: its file name (an image attachment) */
+				picture?: string;
 		  }
 		| {
 				/** "msgs send": the command and its subcommand (group) */
@@ -312,6 +314,8 @@ export function parseFlow(value: unknown, source = "flow"): Flow {
 		} catch (e) {
 			fail(`step ${i + 1}: ${(e as Error).message}`);
 		}
+		if ("picture" in s && kind !== "send")
+			fail(`step ${i + 1}: only a send can post a picture`);
 		if (
 			"draft" in s &&
 			kind !== "send" &&
@@ -334,7 +338,7 @@ export function describeStep(step: Step): string {
 		case "send":
 			return s.draft
 				? `${who}types "${s.send}" (doesn't send it yet)${where}`
-				: `${who}sends "${s.send}"${where}`;
+				: `${who}sends "${s.send}"${s.picture ? ` with a picture (${s.picture})` : ""}${where}`;
 		case "slash": {
 			const opts = Object.entries(s.options ?? {})
 				.map(([k, v]) => ` ${k}:${String(v)}`)

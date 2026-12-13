@@ -287,6 +287,9 @@ function freshId(prefix: string): string {
 }
 
 const IMAGE = "https://cdn.discordapp.com/embed/avatars/0.png";
+// a design's pictures come from a message posted in Discord (src/bot/features/msgtools/picture.ts)
+const PICTURE_HINT =
+	"Post the picture in Discord, then right-click its message → Apps → interpunct → Use picture, and paste the link it gives";
 
 /** Something the palette adds: dragged in, or clicked. */
 type Item = { name: string; make: () => Keyed };
@@ -933,7 +936,12 @@ function fieldsFor(path: string): Field[] {
 	if (/^embeds\/\d+$/.test(path)) return [];
 	if (/\/items\/\d+$/.test(path))
 		return [
-			{ k: "media/url", label: "Image URL", kind: "text" },
+			{
+				k: "media/url",
+				label: "Image URL",
+				kind: "text",
+				hint: PICTURE_HINT,
+			},
 			{ k: "description", label: "Alt text", kind: "text" },
 			{ k: "spoiler", label: "Spoiler", kind: "check" },
 		];
@@ -991,7 +999,12 @@ function fieldsFor(path: string): Field[] {
 			];
 		case C.THUMBNAIL:
 			return [
-				{ k: "media/url", label: "Image URL", kind: "text" },
+				{
+					k: "media/url",
+					label: "Image URL",
+					kind: "text",
+					hint: PICTURE_HINT,
+				},
 				{ k: "description", label: "Alt text", kind: "text" },
 				{ k: "spoiler", label: "Spoiler", kind: "check" },
 			];

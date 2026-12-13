@@ -1,10 +1,11 @@
 // The message tools: write a message for the bot to send, edit the bot's messages, read a
-// message's markdown; and the right-click menu (Apps → interpunct) with Edit and View
-// source.
+// message's markdown; and the right-click menu (Apps → interpunct) with Edit, Use picture
+// and View source.
 
 import { messageAction, type Feature } from "../../framework";
 import { memberMessageEditor } from "../welcome/panel";
 import { commands, sendRoute } from "./commands";
+import { usePicture } from "./picture";
 import {
 	canEdit,
 	canReadSource,
@@ -31,6 +32,8 @@ export const msgtools: Feature = {
 				(await memberMessageEditor(ctx, m)) ??
 				editor(m),
 		}),
+		// a picture someone posted, for a fancy design (UX proposal)
+		usePicture,
 		messageAction({
 			id: "source",
 			label: "View source",

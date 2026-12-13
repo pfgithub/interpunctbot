@@ -67,6 +67,49 @@ const bad = (why: string): never => {
 	throw new Bad(why);
 };
 
+/** Discord's content scanning attachment flags: explicit, gore, self-harm. */
+export const SENSITIVE = 16 | 64 | 128;
+
+/**
+ * A picture hosted by Discord (a file posted in a message, an avatar, an emoji), as a design
+ * keeps it: without the signature (ex, is, hm) that makes a file's link expire, which
+ * Discord doesn't need to show it in a message. Undefined for any other address: a design's
+ * pictures come from Discord, where they were posted and scanned.
+ */
+export function pictureLink(url: string): string | undefined {
+	let u: URL;
+	try {
+		u = new URL(url);
+	} catch {
+		return undefined;
+	}
+	if (
+		u.protocol !== "https:" ||
+		!["cdn.discordapp.com", "media.discordapp.net"].includes(u.hostname)
+	)
+		return undefined;
+	for (const k of ["ex", "is", "hm"]) u.searchParams.delete(k);
+	return u.toString();
+}
+
+/**
+ * The design with these pictures added (links as given: signed ones still show in the
+ * editor): a gallery at the end of its first box, or at the end.
+ */
+export function withPictures(design: Design, urls: string[]): Design {
+	const gallery: Inner = {
+		type: 12,
+		items: urls.slice(0, 10).map((url) => ({ media: { url } })),
+	};
+	const box = design.findIndex((p) => p.type === 17);
+	if (box < 0) return [...design, gallery];
+	return design.map((p, i) =>
+		i === box && p.type === 17
+			? { ...p, components: [...p.components, gallery] }
+			: p,
+	);
+}
+
 /** Checks raw components and keeps only the fields a design uses. */
 export function checkDesign(raw: unknown): Design | string {
 	try {
@@ -85,6 +128,11 @@ export function checkDesign(raw: unknown): Design | string {
 				bad(`A ${what} in that design has no web address.`);
 			return u!;
 		};
+		const picture = (x: unknown): string =>
+			pictureLink(url(x, "picture")) ??
+			bad(
+				"Pictures in a design have to be posted in Discord first: post the picture in any channel, then right-click the message → Apps → interpunct → Use picture.",
+			);
 		const textPart = (x: unknown): TextJson => {
 			const o = obj(x);
 			const content = str(o?.content);
@@ -101,7 +149,7 @@ export function checkDesign(raw: unknown): Design | string {
 		const media = (x: unknown): MediaJson => {
 			const o = obj(x) ?? {};
 			const m: MediaJson = {
-				media: { url: url(obj(o.media)?.url, "picture") },
+				media: { url: picture(obj(o.media)?.url) },
 			};
 			const description = str(o.description);
 			if (description) m.description = description.slice(0, 1024);

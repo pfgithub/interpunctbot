@@ -125,8 +125,23 @@ function renderSelect(s: Component, m: ViewMessage, names: Names): string {
 	return `<button class="select" data-act="open-select" data-msg="${m.id}" data-custom-id="${escapeHtml(s.custom_id ?? "")}" data-kind="${SELECT_KINDS[s.type] ?? "string"}"${s.disabled ? " disabled" : ""}><span>${selectSummary(s, names)}</span><span class="chevron">▾</span></button>`;
 }
 
+/**
+ * A file's link from Discord without its signature (as the bot keeps a design's pictures)
+ * shows in Discord but not in a browser.
+ */
+function unsignedDiscordFile(url: string): boolean {
+	return (
+		/^https:\/\/(cdn\.discordapp\.com|media\.discordapp\.net)\/(ephemeral-)?attachments\//.test(
+			url,
+		) && !/[?&]ex=/.test(url)
+	);
+}
+
 function media(url: string, cls: string, alt = ""): string {
-	return `<img class="${cls}" src="${escapeHtml(url)}" alt="${escapeHtml(alt)}" loading="lazy" onerror="this.classList.add('broken')">`;
+	const shown = unsignedDiscordFile(url)
+		? "A picture posted in Discord: it shows there, not here"
+		: alt;
+	return `<img class="${cls}" src="${escapeHtml(url)}" alt="${escapeHtml(shown)}" title="${escapeHtml(shown)}" loading="lazy" onerror="this.classList.add('broken')">`;
 }
 
 /**

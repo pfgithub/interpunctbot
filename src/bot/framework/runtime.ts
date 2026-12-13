@@ -109,6 +109,12 @@ const runtime: Runtime = {
 						count: r.count,
 					})),
 					buttons: fetchedButtons(m.components ?? []),
+					files: m.attachments.map((a) => ({
+						url: a.url,
+						filename: a.filename,
+						contentType: a.content_type,
+						flags: a.flags ?? 0,
+					})),
 					...((m.flags ?? 0) & (1 << 15)
 						? { layout: m.components ?? [] }
 						: {}),

@@ -96,6 +96,38 @@ inter·punct:
 (empty)"
 `;
 
+exports[`demo flows > proposal-picture.json (after) 1`] = `
+"#general
+admin:
+  our new banner!
+  [attachment banner.png]
+inter·punct (only admin, admin used /interpunct):
+  What do you want to do with https://discord.com/channels/<guild:Gaming>/<channel:general>/<id>?
+  [Save as a saved reply] [Use picture] [View source]
+inter·punct (only admin, admin used a component):
+  Paste this link as a picture's Image URL in the editor:
+  \`\`\`
+  https://cdn.discordapp.com/attachments/<id>/<id>/banner.png?ex=69f0a1b2&is=69ef5032&hm=3e1f9c0d7a&
+  \`\`\`
+  Or open the editor with it already in: [Welcome message with this picture](https://interpunct.info/editor#ipd1.ZY3NCsIwEIRfRffQU2mSFn8aKD6BZw_FQ0y2NtBsQruCUvruUgQPOnObb4ZpZ-BXQtDqkIONIUVC4gl0-wVyBcRIDBouONgYcDOfkdhHWraw5N9qmYNnDJ95QOcN6Bke4wAaeuY0aSGso8L5ycbRmZQKG4MwzMb2YT0WSh3lj4RS9V92M0Q4FonuJ3w2-7qTRt3KzE_NvsZuJ6sy60NToepqK93BZLAs19Vv) · [Goodbye message with this picture](https://interpunct.info/editor#ipd1.ZY1BCoMwFESvIn_hSkyiVGtAeoNeQLqIybcKJobkt7SIdy9ScNHO7OYNM90K9PYIUtQZ6MX6xaGjCLI7AN-BI3QEEtarsrglMw6U0IhJxPDEkMOWHf0ig4nQfjcsmkmBXOERZpAwEvkoGdPG5WaKeglGeZ_rxTJFpPRo93cmxJn_iAnR_GW9cg5D7t39gq-2agauRF-kU2yrBocTL4t0tG2JYmg0N7VKYdtuuz8) · [A new design](https://interpunct.info/editor#ipd1.ZY3NCoMwEIRfRfbgSUyiVGtA-hxFeojJWoXmh7iCRXz3IgUP7cxtvhmm24DeAUGKOgPtbfAOHc0guxPwAzhCRyDh7peYEK6UjBgR9uysFRlMhPY7tWgmBXKDJb5AwkgUZsmYNi4306x9NCqEXHvLFJHSoz1OmRBX_iMmRPOX9co5jHlwzxuubdUMXIm-SKe5rRocLrws0tG2JYqh0dzUKoV9fxz-AA)
+  -# The picture lasts as long as that message: deleting the message takes it out of the designs that use it.
+inter·punct (only admin, edited, admin used /msgs):
+  👋 Welcome · #welcome
+  -# ✨ Welcome @inter·punct! …
+  🚪 Goodbye · Off
+  -# Nothing is posted when someone leaves.
+  [‹ All settings]
+  [Edit]
+  [Edit]
+  [Preview welcome] [Preview goodbye](off)
+
+#welcome
+inter·punct:
+  ## Welcome @newbie!
+  Glad you are here, **newbie**. Say hi in #general.
+  [gallery: https://cdn.discordapp.com/attachments/<id>/<id>/banner.png]"
+`;
+
 exports[`demo flows > proposal-quickrank.json (after) 1`] = `
 "#general
 inter·punct (only admin, edited, admin used /quickrank):
