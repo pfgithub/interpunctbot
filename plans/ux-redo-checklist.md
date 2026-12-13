@@ -6,18 +6,28 @@ How to use it: pick the next unticked group, list what its users want to get don
 
 `[x]` is redone in a UX proposal on `ux-proposals`; `[ ]` is not yet. A line in _italics_ is a decision to make, not something to build.
 
+## The rule: one way to do each thing
+
+A redesign replaces the old commands; it doesn't add a second way next to them (owner, 2026-12-13). The goal is one cohesive UX, not a new UX on top of the old one. Be kind to the people who remember the old commands:
+
+- **Text commands:** each old command stays only as a short notice (`moved()` in `src/bot/features/channels/removed.ts`) that names the new command and what to press there, whatever was typed after it. No "removed", no "complain" line: the command moved, it didn't go away.
+- **Slash commands:** the new command keeps the old command's first word (`/ticket`, `/quickrank`, `/command`, `/autodelete`), so typing the old name in Discord's command list finds it. The old subcommands are gone.
+- **Nothing is lost:** before an old command goes, the new interface does everything it did (the ticket panel got the closing settings and Turn tickets off for this). Something the redesign didn't cover stays, and is listed here as a decision.
+- **Everything points to the new way:** help pages, error messages and other replies that named an old command name the new one.
+- **Stories:** the before side runs on `origin/main`, so it keeps the old commands; a world `setup` that needs an old command pairs it with the new way (`demo/README.md`, World).
+
 ## Done so far
 
 ### Welcome and goodbye messages (welcome)
 
 - [x] `/msgs setup`, `ip!messages`: the welcome and goodbye panel (on or off, channel, text, Edit form, Preview), replacing `messages set/remove welcome/goodbye`
-- [x] The old commands' notices (`messages set welcome`, `settings events welcome`, …) say what replaced them
+- [x] The old commands (`messages set welcome`, `settings events welcome`, …) say where they moved
 - [ ] The welcome and goodbye messages themselves when a member joins or leaves (their text is the server's; what the bot adds, and the errors when it can't post)
 
 ### Autodelete (autodelete)
 
 - [x] `/autodelete`, `ip!autodelete`: the panel of rules (cards, a channel filter, Add a rule / Edit as a page of parts, off switch)
-- [x] `autodelete add`, `autodelete remove`, `autodelete restrict`, `autodelete bypass`: notices pointing at the panel
+- [x] `autodelete add`, `autodelete remove`: say where they moved; `autodelete restrict`, `autodelete bypass`: never finished, say what to use
 - [x] `autodelete list` (hidden): opens the panel
 - [ ] The paused notes when the bot can't delete in a channel (`pause.ts`)
 - [ ] `autopublish add`: publishing announcement channels' messages, and its errors
@@ -29,25 +39,28 @@ How to use it: pick the next unticked group, list what its users want to get don
 - [x] The rank menu on a ticket's first message (changed with the tickets proposal)
 - [ ] `rank` (`ip!rank @member name`): giving a rank by command
 - [ ] Ranking by reaction (a moderator reacts with a rank's emoji) and its answers
-- [ ] `quickrank list`, `quickrank add named/time/reaction/provides`, `quickrank remove role`, `quickrank set role`: still answer the old way
-- _Keep the old setup commands as text commands behind the panel, or remove them?_
+- [x] `quickrank list`, `quickrank add named/time/reaction/provides`, `quickrank remove role`, `quickrank set role`: say where they moved
+- [x] The quickrank help and error pages point to the panel
+- _`/rank` and ranking by reaction are two more ways to give a rank next to Give a rank: keep them, or remove them?_
 
 ### Tickets setup (tickets)
 
 - [x] `/ticket`: the settings panel (status, category with Fix it, staff ping, transcripts, autoclose, welcome message, question form, Post the button, Open a test ticket)
 - [x] The question members answer in a form before their ticket opens
-- [ ] `ticket category`, `ticket invitation`, `ticket welcome`, `ticket transcripts`, `ticket ping`, `ticket autoclose`, `ticket deletetime`, `ticket creatorcanclose`, `ticket dmonclose`, `ticket disable`, `ticket diagnose`, `ticket logs`, `ticket info`: kept as text commands, answers unchanged
-- [ ] `createticketbtn`: the old way to make a ticket button
-- _Keep the subcommands as text behind the panel, or remove them?_
+- [x] The panel's closing settings (delete time, members closing their own ticket, the DM on close) and Turn tickets off, so the old commands could go
+- [x] `ticket category`, `ticket invitation`, `ticket welcome`, `ticket transcripts`, `ticket ping`, `ticket autoclose`, `ticket deletetime`, `ticket creatorcanclose`, `ticket dmonclose`, `ticket disable`, `ticket diagnose`, `ticket logs`, `ticket info`, `createticketbtn`: say where they moved
+- [x] The ticket help pages, and the replies that named `ticket category` or `ticket welcome`, point to the panel
+- [ ] Invitations by reaction (set up before the panel) still open tickets; the panel only posts buttons
 
 ### Saved replies (customCommands)
 
 - [x] `/command`: the panel of saved replies (Edit form, several lines)
 - [x] Apps → interpunct → Save as a saved reply
 - [x] Apps → interpunct → Answer with a saved reply
-- [ ] `command add`, `command remove`: still answer the old way
+- [x] `command add`: says where it moved; `command remove` on a saved reply says so too
+- [x] The custom commands help page points to the panel
 - [ ] Running a saved reply (`ip!name`): what the member sees
-- [ ] Quote lists: `lists add`, `lists edit`, `lists list`, and running a list (pastebin quotes, `single`, `quickread`)
+- [ ] Quote lists: `lists add`, `lists edit`, `lists list`, `command remove` (for lists and panels' commands), and running a list (pastebin quotes, `single`, `quickread`)
 
 ## To do
 
@@ -120,6 +133,7 @@ How to use it: pick the next unticked group, list what its users want to get don
 
 - [ ] `test`, `diagnose`; the owner-only commands (`success`, `error`, `warn`, `crash`, `restart`, `setautodeletelimit`) only need to work
 
-### Docs (last)
+### Tests and docs (when preparing to merge)
 
+- [ ] The scenario tests of the commands that moved (tickets, quickrank, custom commands) test the notices and the panels instead
 - [ ] The website's help pages and examples match the new replies (the DOC pass in `plans/roadmap.md`)
