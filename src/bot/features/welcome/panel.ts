@@ -217,6 +217,7 @@ const warn = (text: string) => ({
 
 export const messagesPanel = element<State, Msg>({
 	kind: "MEMBERMSGS",
+	openedBy: { slash: "msgs setup" },
 	requires: { guild: true, runner: ["manage_bot"] },
 	encode: (msg) =>
 		msg.t === "settings" ? [TAG.settings] : [TAG[msg.t], msg.w],

@@ -5,15 +5,15 @@
 // slash; on text a public reply.
 
 import {
-	button,
 	container,
 	fail,
 	layout,
 	md,
+	pageButtons,
+	pageOf,
 	raw,
 	reply,
 	route,
-	row,
 	separator,
 	textBlock,
 	update,
@@ -29,7 +29,6 @@ import { printrule } from "../autodelete/rules";
 import { listRules } from "../autodelete/storage";
 import { commandRef, denied } from "./style";
 
-export const PAGE_SIZE = 10;
 const manageBot: Requires = { guild: true, runner: ["manage_bot"] };
 
 async function page(ctx: Ctx, wanted: number): Promise<Layout> {
@@ -53,9 +52,7 @@ async function page(ctx: Ctx, wanted: number): Promise<Layout> {
 				),
 			]),
 		]);
-	const pages = Math.ceil(rules.length / PAGE_SIZE);
-	const n = Math.min(Math.max(wanted, 1), pages);
-	const shown = rules.slice((n - 1) * PAGE_SIZE, n * PAGE_SIZE);
+	const { items: shown, page: n, pages } = pageOf(rules, wanted);
 	const lines = shown.map(
 		(r) => `**${r.id}.** ${printrule(r)}${pausedNote(r)}`,
 	);
@@ -68,32 +65,7 @@ async function page(ctx: Ctx, wanted: number): Promise<Layout> {
 			textBlock(
 				md`To remove a rule, use ${remove} with its number. To add a rule, use ${add}.`,
 			),
-			...(pages > 1
-				? [
-						row(
-							button({
-								label: "Previous",
-								emoji: "◀️",
-								style: "secondary",
-								disabled: n === 1,
-								customId: pageRoute.id(String(n - 1)),
-							}),
-							button({
-								label: `Page ${n} of ${pages}`,
-								style: "secondary",
-								disabled: true,
-								customId: pageRoute.id("0"),
-							}),
-							button({
-								label: "Next",
-								emoji: "▶️",
-								style: "secondary",
-								disabled: n === pages,
-								customId: pageRoute.id(String(n + 1)),
-							}),
-						),
-					]
-				: []),
+			...pageButtons(n, pages, (p) => pageRoute.id(String(p))),
 		]),
 	]);
 }

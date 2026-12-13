@@ -6,6 +6,7 @@ import type { Command } from "./command";
 import type { ArgError } from "./args";
 import type { Ctx, DocsLookup } from "./context";
 import { raw } from "./message";
+import { beforeCommand } from "./naming";
 import { fail, type Response } from "./response";
 import {
 	docsURL,
@@ -52,9 +53,10 @@ export function helpData(cmd: Command): HelpData {
 }
 
 /**
- * The reply to arguments that didn't parse: the usage, what went wrong (the error page's
- * summary) and links (none to a hidden command page, which isn't on the website).
- * `error` undefined: extra arguments.
+ * The reply to arguments that didn't parse (plans/ux-style.md E4, E7): what went wrong (the
+ * error's details, then its page's summary), the usage, an example on text commands, and
+ * one link to the command's page (none for a hidden page, which isn't on the website).
+ * `error` undefined: extra arguments. A command without a help page gives only the reason.
  */
 export function usageErrorText(
 	cmd: Command,
@@ -63,24 +65,42 @@ export function usageErrorText(
 	opts: { slash: boolean; prefix: string },
 ): string {
 	const path = docsPath(cmd);
-	const cmdPage = path === undefined ? undefined : docs.page(path);
-	if (path === undefined || !cmdPage)
-		throw new Error(cmd.name + ": no docs page " + path);
-	const errorPath = error?.page ?? path;
-	const errorPage = docs.page(errorPath);
-	return (
+	const errorPage = error && docs.page(error.page);
+	const what =
 		(error?.details ? error.details + "\n" : "") +
-		"Usage: " +
+		(errorPage
+			? // the summary without its "More info" link: the help link follows (E7)
+				docs.toDiscord(
+					errorPage.description.split("\n\nMore info:")[0]!,
+					opts,
+				)
+			: error
+				? sentence(error.message)
+				: "There's more after the last option than I can use.");
+	if (path === undefined) return what;
+	const cmdPage = docs.page(path);
+	if (!cmdPage) throw new Error(cmd.name + ": no docs page " + path);
+	const example =
+		opts.slash || !("examples" in cmd.docs)
+			? undefined
+			: cmd.docs.examples.find((e) => "in" in e);
+	return (
+		what +
+		"\nUsage: " +
 		docs.toDiscord(cmdPage.usage, opts) +
-		"\n" +
-		(errorPage ? docs.toDiscord(errorPage.description, opts) : errorPath) +
+		(example && "in" in example
+			? "\nFor example: `" + beforeCommand(opts.prefix) + example.in + "`"
+			: "") +
 		(cmdPage.hidden
 			? ""
-			: "\n> Command Help: <https://interpunct.info" + path + ">") +
-		(errorPage && !errorPage.hidden
-			? "\n> Error Details: <https://interpunct.info" + errorPath + ">"
-			: "")
+			: `\n[Help: ${cmd.name}](<https://interpunct.info${path}>)`)
 	);
+}
+
+/** An argument error's short reason as a sentence: "no number given" → "No number given." */
+function sentence(text: string): string {
+	const t = text.charAt(0).toUpperCase() + text.slice(1);
+	return /[.?!]$/.test(t) ? t : t + ".";
 }
 
 /**

@@ -21,8 +21,17 @@ import { countInvocation, countResult, type InvocationKind } from "./usage";
 import { log } from "./log";
 import { isFirstProcess } from "./transport/edge-client";
 import { framework } from "./bot/framework/runtime";
-import { setCommandIdRefresh, setCommandIds } from "./lib/slashMentions";
+import {
+	setCommandIdRefresh,
+	setCommandIds,
+	slashMentionMarkdown,
+} from "./lib/slashMentions";
 import { interactionChannelId } from "./bot/framework/interactions";
+import {
+	internalErrorText,
+	MARKERS,
+	newErrorCode,
+} from "./bot/framework/errors";
 
 type NamelessAPIApplicationCommand = Omit<
 	UnsubmittedAPIApplicationCommand,
@@ -386,10 +395,14 @@ function onInteraction(interaction: d.APIInteraction) {
 					interaction.guild_id,
 				);
 			if (res.error) {
-				log.error("handle interaction failed", { err: res.error });
+				const code = newErrorCode();
+				log.error("handle interaction failed", {
+					err: res.error,
+					error_code: code,
+				});
 				// the same helper: a followup if it had already responded
 				await helper.replyHiddenHideCommand(
-					"Uh oh! Something went wrong while handling this interaction",
+					ERROR + internalErrorText(code),
 				);
 			}
 			await helper.finish();
@@ -399,7 +412,10 @@ function onInteraction(interaction: d.APIInteraction) {
 		);
 }
 
-const ERROR = "<:error:508841130503438356> ";
+const ERROR = MARKERS.error[0] + " ";
+/** A button or other press from something the bot no longer has */
+const GONE =
+	"I don't have this button anymore, so it does nothing. Use the command again to get new buttons.";
 
 /** The answer to an interaction nothing handles: a button, modal or command that's gone. */
 async function answerUnknown(
@@ -409,16 +425,22 @@ async function answerUnknown(
 	const hidden = (text: string) => helper.replyHiddenHideCommand(text);
 	const channelId = interactionChannelId(i);
 	if (i.guild_id === undefined || channelId === undefined)
-		return await hidden("× DMs not supported.");
+		return await hidden(
+			"This only works in a server. Use it in a server channel where I am.",
+		);
 	if (i.type === d.InteractionType.MessageComponent) {
 		// split always returns at least one part
 		const kind = i.data.custom_id.split("|")[0]!.replace(/^#.+?#/, "");
-		return await hidden(ERROR + "Unsupported button kind `" + kind + "`.");
+		log.info("interaction: unknown button", { kind });
+		return await hidden(ERROR + GONE);
 	}
 	if (i.type === d.InteractionType.ModalSubmit)
-		return await hidden("× Modal expired.");
+		return await hidden(
+			ERROR +
+				"This form is out of date. Open it again from its button or command.",
+		);
 	if (i.type !== d.InteractionType.ApplicationCommand)
-		return await hidden("× Interaction not supported.");
+		return await hidden(ERROR + GONE);
 	// unknown: let it through, as the framework does
 	const perms = guildState.botPermissionsFor(channelId);
 	if (
@@ -426,24 +448,16 @@ async function answerUnknown(
 		(perms & d.PermissionFlagsBits.ViewChannel) === 0n
 	)
 		return await hidden(
-			"Commands cannot be used in this channel because I don't have permission to see it.",
+			"I can't see this channel, so I can't answer here. Give my role the **View Channel** permission in this channel's permissions, then try again.",
 		);
-	switch (i.data.type) {
-		case d.ApplicationCommandType.ChatInput:
-			return await hidden(
-				ERROR +
-					"Unsupported interaction / This command should not exist.",
-			);
-		case d.ApplicationCommandType.User:
-		case d.ApplicationCommandType.Message:
-			return await hidden(
-				"× Unsupported interaction / This command should not exist",
-			);
-		default:
-			return await hidden("× This type of command is not yet supported.");
-	}
+	// a command that was removed: Discord can show it for a while after
+	return await hidden(
+		ERROR +
+			"This command no longer exists. To see the commands, use " +
+			slashMentionMarkdown("help") +
+			".",
+	);
 }
-
 /** A docs description as plain text for Discord's slash UI, which shows no Markdown. */
 export function slashPlainText(dg: string): string {
 	const text = dgToPlain(
@@ -576,6 +590,19 @@ function compareCommands(
 		(local.default_permission ?? true)
 	)
 		return "different";
+	// who sees it and where (plans/ux-style.md DF1, DF2): a command that sets none keeps
+	// Discord's defaults, whatever the registered one says
+	if (
+		(remote.default_member_permissions ?? null) !==
+		(local.default_member_permissions ?? null)
+	)
+		return "different";
+	for (const field of ["contexts", "integration_types"] as const)
+		if (
+			local[field] !== undefined &&
+			!isDeepStrictEqual(remote[field] ?? null, local[field])
+		)
+			return "different";
 	if (
 		compareOptions(remote.options ?? [], local.options ?? []) ===
 		"different"

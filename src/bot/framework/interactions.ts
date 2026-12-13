@@ -14,12 +14,11 @@ import {
 	type AnyElement,
 } from "./elements";
 import {
-	INTERACTION_INTERNAL_ERROR,
 	MARKERS,
 	UserError,
 	interactionErrorText,
 	newErrorCode,
-	type ErrorStyle,
+	thrownErrorText,
 } from "./errors";
 import type { Registry } from "./feature";
 import {
@@ -227,8 +226,7 @@ export async function handleInteraction(
 		target.kind === "slash" ? "/" + target.path.join(" ") : "@" + i.type,
 	);
 	responder.startAutoDefer();
-	const send = (r: Response, style: ErrorStyle = "emoji") =>
-		sendResponse(responder, r, style, surface, i);
+	const send = (r: Response) => sendResponse(responder, r, surface, i);
 	let result: UsageResult;
 	try {
 		if (
@@ -236,7 +234,7 @@ export async function handleInteraction(
 			(guildId === undefined && !offeredOutsideBotGuilds(target))
 		) {
 			// a command that opts into DMs (or user installs) runs there
-			await responder.sendRaw(ephemeral("× DMs not supported."));
+			await responder.sendRaw(ephemeral(SERVER_ONLY));
 			result = "ok";
 		} else {
 			const read = readInput(i);
@@ -272,7 +270,12 @@ export async function handleInteraction(
 		result = "error";
 		// the error is reported; the reply failing too mustn't skip the count and finish()
 		await responder
-			.sendRaw(ephemeral(INTERACTION_INTERNAL_ERROR))
+			.sendRaw(
+				ephemeral(
+					interactionErrorText(raw(thrownErrorText(e, code)))
+						.markdown,
+				),
+			)
 			.catch((e2: unknown) =>
 				log.warn("interaction: the error reply failed", { err: e2 }),
 			);
@@ -340,7 +343,7 @@ async function run(
 	i: d.APIInteraction,
 	target: Target,
 	ctx: Ctx,
-	send: (r: Response, style?: ErrorStyle) => Promise<void>,
+	send: (r: Response) => Promise<void>,
 	/** a select's values or a modal's text inputs, appended to the custom_id's parts */
 	inputs: string[],
 ): Promise<UsageResult> {
@@ -379,7 +382,7 @@ async function run(
 				user_id: ctx.user.id,
 				route: usageOf(target, ctx.surface)[1],
 			});
-		for (const r of responses) await send(r, target.element.errorStyle);
+		for (const r of responses) await send(r);
 		return denied ? "denied" : "ok";
 	}
 	if (target.kind === "route") {
@@ -407,24 +410,20 @@ async function run(
 		return "ok";
 	}
 	if (i.type !== d.InteractionType.ApplicationCommand) return "ok";
-	const style = target.kind === "slash" ? target.command.errorStyle : "emoji";
 	const botPerms = runtime.guilds.botPermissionsFor(ctx.channelId);
 	if (
 		botPerms !== undefined &&
 		(botPerms & d.PermissionFlagsBits.ViewChannel) === 0n
 	) {
-		await send(
-			{
-				kind: "reply",
-				message: message(
-					raw(
-						"Commands cannot be used in this channel because I don't have permission to see it.",
-					),
+		await send({
+			kind: "reply",
+			message: message(
+				raw(
+					"I can't see this channel, so I can't answer here. Give my role the **View Channel** permission in this channel's permissions, then try again.",
 				),
-				visibility: "private",
-			},
-			style,
-		);
+			),
+			visibility: "private",
+		});
 		return "ok"; // answered: not a failure of the command
 	}
 	if (target.kind === "menu") {
@@ -464,27 +463,26 @@ async function run(
 	});
 	switch (outcome.kind) {
 		case "denied":
-			await send(userError(outcome.text), style);
+			await send(userError(outcome.text));
 			return "denied";
 		case "usage": {
 			const error = outcome.error!; // every option is read: none left over
-			const text =
-				style === "cross"
-					? `error in argument [${error.message}]: ${error.message}`
-					: usageErrorText(cmd, error, runtime.docs, {
-							slash: true,
-							prefix: ctx.guild
-								? await ctx.guild.settings.getPrefix()
-								: "",
-						});
-			await send(userError(raw(text)), style);
+			const text = usageErrorText(cmd, error, runtime.docs, {
+				slash: true,
+				prefix: ctx.guild ? await ctx.guild.settings.getPrefix() : "",
+			});
+			await send(userError(raw(text)));
 			return "usage";
 		}
 		case "response":
-			await send(outcome.response, style);
+			await send(outcome.response);
 			return "ok";
 	}
 }
+
+/** The answer to a command or press in DMs that only works in a server. */
+const SERVER_ONLY =
+	"This only works in a server. Use it in a server channel where I am.";
 
 function ephemeral(content: string): d.APIInteractionResponse {
 	return {
@@ -538,7 +536,6 @@ function upgradesMessage(i: d.APIInteraction, v: View): boolean {
 async function sendResponse(
 	responder: Responder,
 	r: Response,
-	style: ErrorStyle,
 	surface: Surface,
 	i: d.APIInteraction,
 ): Promise<void> {
@@ -610,7 +607,6 @@ async function sendResponse(
 			return await sendResponse(
 				responder,
 				await handlerResponse(r.later),
-				style,
 				surface,
 				i,
 			);
@@ -619,24 +615,21 @@ async function sendResponse(
 				await sendResponse(
 					responder,
 					reply(message(w), { tone: "warning" }),
-					style,
 					surface,
 					i,
 				);
-			return await sendResponse(responder, r.response, style, surface, i);
+			return await sendResponse(responder, r.response, surface, i);
 		case "none":
 			if (!onMessage) throw new Error("none: only for buttons");
 			return await responder.sendRaw({ type: T.DeferredMessageUpdate });
 		case "answerFirst":
-			await sendResponse(responder, r.answer, style, surface, i);
+			await sendResponse(responder, r.answer, surface, i);
 			return await r.rest();
 		case "error":
 			return await responder.sendRaw({
 				type: T.ChannelMessageWithSource,
 				data: {
-					...wireMessage(
-						message(interactionErrorText(style, r.error.text)),
-					),
+					...wireMessage(message(interactionErrorText(r.error.text))),
 					flags: d.MessageFlags.Ephemeral,
 				},
 			});

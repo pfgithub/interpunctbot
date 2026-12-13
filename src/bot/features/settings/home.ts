@@ -161,6 +161,7 @@ async function homeState(ctx: Ctx): Promise<HomeState> {
 
 export const settingsHome = element<HomeState, HomeMsg>({
 	kind: "SETTINGS",
+	openedBy: { slash: "settings" },
 	requires: manageBot,
 	encode: (msg) => [AREA_TAG[msg.a]],
 	decode([tag]) {
@@ -201,6 +202,7 @@ export const settingsHome = element<HomeState, HomeMsg>({
 		if (d.requires) {
 			const denied = await checkRequires(d.requires, ctx, {
 				ownerIds: globalConfig.owners,
+				action: `open ${d.name}`,
 			});
 			if (denied)
 				return {
@@ -288,6 +290,7 @@ const GTAG = {
 
 export const generalPanel = element<GeneralState, GeneralMsg>({
 	kind: "SETTINGSGEN",
+	openedBy: { slash: "settings" },
 	requires: manageBot,
 	encode: (msg) => [GTAG[msg.t]],
 	decode([tag, ...values]) {
@@ -442,6 +445,8 @@ export const settingsCommand: Command = command({
 		usage: "settings",
 		description:
 			"Everything inter·punct is set up with on this server, in one panel: welcome messages, tickets, ranks, autodelete, saved replies, role buttons, and the prefix and other general settings.",
+		slashDescription:
+			"Everything inter·punct does on this server, in one panel: welcome messages, tickets, ranks and more.",
 		examples: [],
 		noExamples: "The panel is interactive: see the guide above.",
 	},

@@ -17,7 +17,7 @@ import {
 import { collectors } from "./bot/framework/collectors";
 import { globalConfig } from "./config";
 import Database from "./Database";
-import { unknownCommandFallbacks } from "./events/unknownCommand";
+import { mentionReply, unknownCommandFallbacks } from "./events/unknownCommand";
 import { reportError } from "./lib/report_error";
 import { logCommand, perr } from "./lib/errors";
 import { snowflakeTime } from "./lib/snowflake";
@@ -113,10 +113,22 @@ async function onMessage(raw: d.GatewayMessageCreateDispatchData) {
 		botUserId: guildState.botUserId,
 		guildPrefix,
 	});
-	if (!parsed?.commandText) return;
+	if (!parsed) return;
 	const { commandText, kind } = parsed;
-
 	const text = textMessageOf(raw);
+	if (!commandText) {
+		// only the bot's mention: say the prefix and where to start
+		if (kind !== "mention") return;
+		const answered = await framework.runTextFallback(
+			"",
+			text,
+			[mentionReply],
+			false,
+		);
+		if (answered) countTextCommand(kind, answered.name, guildId);
+		return;
+	}
+
 	const incoming: Incoming = { text, prefix: guildPrefix ?? "" };
 
 	const found = textRegistry().match(commandText);

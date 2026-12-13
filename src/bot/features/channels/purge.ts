@@ -95,12 +95,16 @@ async function run(ctx: Ctx, { count }: { count: number }): Promise<Response> {
 		);
 	return reply(
 		raw(
-			`Succesfully deleted ${toDelete.length} messages.` +
-				(skipped ? ` (Skipped ${skipped} pinned messages)` : ""),
+			`Deleted ${plural(toDelete.length, "message")} in this channel.` +
+				(skipped ? ` Kept ${plural(skipped, "pinned message")}.` : ""),
 		),
 		{ tone: "success" },
 	);
 }
+
+/** "1 message", "2 messages" (T9) */
+const plural = (n: number, thing: string) =>
+	`${n} ${thing}${n === 1 ? "" : "s"}`;
 
 export const purge = command({
 	name: "purge",
@@ -110,11 +114,11 @@ export const purge = command({
 		description:
 			"Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.",
 		extendedDescription:
-			'In the text form, your command message is one of them. Messages older than about two weeks are deleted one at a time, which is slower; {Interpunct} shows a progress message meanwhile. {Interpunct} needs Manage Messages in the channel.\n\n{Heading|Common problems}\n- "…does not have some of the permissions it needs to run this command" → Give {Interpunct} Manage Messages in the channel.',
+			'In the text form, your command message is one of them. Messages older than about two weeks are deleted one at a time, which is slower; {Interpunct} shows a progress message meanwhile. {Interpunct} needs Manage Messages in the channel.\n\n{Heading|Common problems}\n- "I need the Manage Messages permission in this channel to use purge." → Give {Interpunct} Manage Messages in the channel.',
 		examples: [
 			{
 				in: "purge 4",
-				out: "{Atmention|you}, {Emoji|success} Succesfully deleted 3 messages. (Skipped 1 pinned messages)",
+				out: "{Atmention|you}, {Emoji|success} Deleted 3 messages in this channel. Kept 1 pinned message.",
 			},
 			{
 				in: "purge 101",
@@ -128,6 +132,10 @@ export const purge = command({
 			integer: true,
 		}),
 	},
-	requires: { guild: true, runner: ["manage_messages_here"] },
+	requires: {
+		guild: true,
+		runner: ["manage_messages_here"],
+		bot: ["manage_messages"],
+	},
 	run,
 });

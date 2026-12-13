@@ -173,6 +173,7 @@ const warn = (text: string) =>
 
 export const repliesPanel = element<State, Msg>({
 	kind: "CUSTOMCMDS",
+	openedBy: { slash: "command" },
 	requires: { guild: true, runner: ["manage_bot"] },
 	encode: (msg) =>
 		msg.t === "edit" ? ["e", String(msg.i)] : [msg.t === "add" ? "a" : "s"],

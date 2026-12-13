@@ -50,7 +50,8 @@ export type EventMetric =
 	| "message_content" // key: a feature that only works with the Message Content intent
 	| "ticket" // key: opened | closed
 	| "member_message" // key: welcome | goodbye (a message sent for a member joining or leaving)
-	| "element_stale"; // key: redrawn | refused (a press on a stored element that couldn't act)
+	| "element_stale" // key: redrawn | refused (a press on a stored element that couldn't act)
+	| "error_hidden"; // key: never | admins (a text command's error the commandErrors setting hid)
 
 const DEFAULT_FLUSH_MS = 5 * 60 * 1000;
 const TABLE = "usage_daily";
@@ -68,6 +69,7 @@ const ROLLING = new Set([
 	"message_content",
 	"custom_command",
 	"autodelete",
+	"error_hidden",
 	"ticket",
 	"member_message",
 ]);

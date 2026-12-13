@@ -3,13 +3,15 @@
 
 import * as d from "discord-api-types/v10";
 import type { Command } from "./command";
+import type { RunnerPerm } from "./requires";
 import type { Registry } from "./feature";
 import { truncate } from "../../lib/text";
 
 export type SlashPayload = {
 	type: d.ApplicationCommandType.ChatInput;
 	description: string;
-	default_member_permissions: null;
+	/** the permissions a member needs to see it, as a bit string; null: everyone (DF1) */
+	default_member_permissions: string | null;
 	options: d.APIApplicationCommandOption[];
 	name_localizations?: d.LocalizationMap;
 	description_localizations?: d.LocalizationMap;
@@ -37,6 +39,38 @@ function installFields(cmd: Command) {
 				contexts: cmd.install.contexts.map((c) => CONTEXT[c]),
 			}
 		: {};
+}
+
+const SEE: {
+	[key in Exclude<RunnerPerm, "manage_bot" | "bot_owner">]: bigint;
+} = {
+	manage_channels: d.PermissionFlagsBits.ManageChannels,
+	manage_emoji: d.PermissionFlagsBits.ManageGuildExpressions,
+	manage_messages: d.PermissionFlagsBits.ManageMessages,
+	manage_messages_here: d.PermissionFlagsBits.ManageMessages,
+	ban_members: d.PermissionFlagsBits.BanMembers,
+};
+
+/**
+ * DF1: the permissions the slash command's `requires.runner` asks for, so members who
+ * can't use it don't see it; null for everyone. `manage_bot` stays null: the bot manager
+ * role can't be said in Discord's permissions, and its members would lose the command.
+ * The owner-only commands stay null too (owners aren't a permission).
+ */
+function seenBy(cmd: Command): string | null {
+	const runner = cmd.requires.runner ?? [];
+	if (!runner.length) return null;
+	let bits = 0n;
+	for (const perm of runner) {
+		if (perm === "manage_bot" || perm === "bot_owner") return null;
+		bits |= SEE[perm];
+	}
+	return bits.toString();
+}
+
+/** DF2: a command that requires a server is offered only in servers. */
+function serverOnly(cmd: Command): boolean {
+	return !cmd.install && !!cmd.requires.guild;
 }
 
 /** name_localizations and description_localizations, only when set */
@@ -95,6 +129,8 @@ export function slashPayloads(
 	describe: (dg: string) => string,
 ): Map<string, SlashPayload> {
 	const top = new Map<string, SlashPayload>();
+	/** each top-level command's commands (itself, or its subcommands) */
+	const under = new Map<string, Command[]>();
 	const groupPayload = (name: string): SlashPayload => ({
 		type: d.ApplicationCommandType.ChatInput,
 		description: clamp(registry.slashGroups.get(name) ?? ""),
@@ -105,7 +141,13 @@ export function slashPayloads(
 		const words = path.split(" ");
 		// split always returns at least one part
 		const first = words[0]!;
-		const description = clamp(describe(cmd.docs.description));
+		under.set(first, [...(under.get(first) ?? []), cmd]);
+		const description = clamp(
+			describe(
+				("slashDescription" in cmd.docs && cmd.docs.slashDescription) ||
+					cmd.docs.description,
+			),
+		);
 		if (words.length === 1) {
 			top.set(first, {
 				type: d.ApplicationCommandType.ChatInput,
@@ -163,6 +205,17 @@ export function slashPayloads(
 			options: argOptions(cmd),
 			...localizationFields(cmd, describe),
 		});
+	}
+	// a top-level command shows to whoever may use any of its subcommands: their shared
+	// permissions, or everyone when they differ; servers only when every one needs a server
+	for (const [name, payload] of top) {
+		const cmds = under.get(name) ?? [];
+		const seen = new Set(cmds.map(seenBy));
+		const [only] = seen;
+		payload.default_member_permissions =
+			seen.size === 1 && only !== undefined ? only : null;
+		if (cmds.length && cmds.every(serverOnly))
+			payload.contexts = [d.InteractionContextType.Guild];
 	}
 	return top;
 }

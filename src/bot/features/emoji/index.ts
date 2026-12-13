@@ -44,7 +44,7 @@ const restrict = command({
 			"Let only members with a role use one of this server's emojis. Adds one role each time; run it again to add more. Members with any of the emoji's roles can use it. Undo with {Command|emoji unrestrict}.",
 		extendedDescription: `{Heading|Common problems}
 - Only the first role was added: the command adds one role each time.
-- "You need permission to Manage Emojis" → Get Manage Expressions, and give it to {Interpunct} too.`,
+- "You need the Manage Expressions permission" → Get Manage Expressions, and give it to {Interpunct} too.`,
 		examples: [
 			{
 				in: "emoji restrict :pog: {Atmention|vip}",

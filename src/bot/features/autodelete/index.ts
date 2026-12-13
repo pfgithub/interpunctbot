@@ -13,7 +13,10 @@ export const autodelete: Feature = {
 	name: "autodelete",
 	commands: [...commands, ...autopublishCommands, ...removedCommands],
 	slashGroups: [
-		slashGroup("autopublish", "Automatically publish announcements"),
+		slashGroup(
+			"autopublish",
+			"Publish new messages in an announcement channel automatically.",
+		),
 	],
 	elements: [autodeletePanel],
 	docsPages,

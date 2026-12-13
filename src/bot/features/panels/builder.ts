@@ -547,6 +547,7 @@ function addRoles(ctx: Ctx, s: State, ids: string[]) {
 
 export const panelBuilder = element<State, Msg>({
 	kind: "PANEL_BUILD",
+	openedBy: { slash: "panel" },
 	requires: { guild: true, runner: ["manage_bot"] },
 	encode(msg) {
 		switch (msg.t) {

@@ -11,12 +11,7 @@ import { ArgError } from "./args";
 import { runCommand, type Command } from "./command";
 import { makeCtx, type Attachment, type Ctx, type Runtime } from "./context";
 import { usageErrorText } from "./docs";
-import {
-	MARKERS,
-	newErrorCode,
-	textInternalErrorText,
-	textMissingPermissionsText,
-} from "./errors";
+import { MARKERS, newErrorCode, thrownErrorText } from "./errors";
 import { log } from "../../log";
 import { Text, raw } from "./markup";
 import { isLayout, prefixView, type View } from "./view";
@@ -260,17 +255,14 @@ async function internalError(
 		route,
 		error_code: code,
 	});
-	const discordError = typeof (e as { code?: unknown })?.code === "number";
-	await out.error(
-		raw(
-			discordError
-				? textMissingPermissionsText(runtime.guilds.botUserId, code)
-				: textInternalErrorText(code),
-		),
-	);
+	// shown even where the server hides command errors: the code finds the report (E5)
+	await out.error(raw(thrownErrorText(e, code)), { always: true });
 }
 
 const MAX_LENGTH = 2000;
+
+/** A marker and its space, or nothing: `<@author>, text` has one space without one. */
+const spaced = (marker: string) => (marker ? marker + " " : "");
 
 /**
  * Split into messages of at most 2000 characters (Discord's limit) at newlines; a single
@@ -361,11 +353,14 @@ class TextReplies {
 	private async reply(marker: string, m: View): Promise<string[]> {
 		const alert = this.msg.shouldAlert();
 		if (isLayout(m)) {
-			const prefix = new Text(`<@${this.msg.authorId}>, ${marker} `, {
-				users: alert ? [this.msg.authorId] : [],
-				roles: [],
-				everyone: false,
-			});
+			const prefix = new Text(
+				`<@${this.msg.authorId}>, ${spaced(marker)}`,
+				{
+					users: alert ? [this.msg.authorId] : [],
+					roles: [],
+					everyone: false,
+				},
+			);
 			const sent = await this.runtime.discord.send(
 				this.msg.channelId,
 				prefixView(m, prefix),
@@ -380,7 +375,7 @@ class TextReplies {
 				: text.pings.users,
 		};
 		const parts = splitAtNewlines(
-			`<@${this.msg.authorId}>, ${marker} ${text.markdown}`,
+			`<@${this.msg.authorId}>, ${spaced(marker)}${text.markdown}`,
 		);
 		const ids: string[] = [];
 		for (const [i, part] of parts.entries()) {
@@ -396,20 +391,26 @@ class TextReplies {
 		return ids;
 	}
 
-	/** An error: honours the guild's `commandErrors` setting; ❌ on the message when alerting. */
-	async error(text: Text): Promise<void> {
+	/**
+	 * An error: honours the guild's `commandErrors` setting (`always`: an internal error,
+	 * shown anyway); ❌ on the message when alerting. A hidden error is counted, so the
+	 * owner can see how often the setting hides one (owner decision 4).
+	 */
+	async error(text: Text, opts: { always?: true } = {}): Promise<void> {
 		const guild = this.ctx.guild;
-		const setting = guild
-			? await guild.settings.getCommandErrors()
-			: "always";
-		if (setting === "never") return;
-		if (setting === "admins") {
-			const notAdmin = await checkRequires(
-				{ runner: ["manage_bot"] },
-				this.ctx,
-				{ ownerIds: [] },
-			);
-			if (notAdmin) return;
+		const setting =
+			guild && !opts.always
+				? await guild.settings.getCommandErrors()
+				: "always";
+		const hidden =
+			setting === "never" ||
+			(setting === "admins" &&
+				(await checkRequires({ runner: ["manage_bot"] }, this.ctx, {
+					ownerIds: [],
+				})) !== undefined);
+		if (hidden) {
+			this.runtime.usage.event("error_hidden", setting, guild?.id);
+			return;
 		}
 		await this.marked("error", { text });
 	}

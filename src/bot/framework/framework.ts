@@ -95,15 +95,17 @@ export class Framework {
 	/**
 	 * Asks the features' text fallbacks (custom commands), then `after`, about text no
 	 * command matched; undefined if none answered. `name` is what usage counts it under.
+	 * `features: false` asks only `after` (a message that is only the bot's mention).
 	 */
 	runTextFallback(
 		commandText: string,
 		msg: TextMessage,
 		after: readonly TextFallback[] = [],
+		features = true,
 	): Promise<{ name: string; result: UsageResult } | undefined> {
 		return runTextFallbacks(
 			this.runtime,
-			[...this.registry.textFallbacks, ...after],
+			[...(features ? this.registry.textFallbacks : []), ...after],
 			commandText,
 			msg,
 		);

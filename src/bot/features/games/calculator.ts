@@ -146,7 +146,7 @@ export const calculator = element<CalcState, string>({
 					: "-" + state.current;
 				return { state };
 		}
-		return err("TODO support " + name);
+		return err("This button doesn't do anything in this game.");
 	},
 });
 

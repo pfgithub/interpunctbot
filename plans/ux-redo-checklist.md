@@ -45,7 +45,7 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 | A member picks a role                         | press its button (1)                                                                                                    | the same (1)                                                                                                                     |
 | Role buttons for 3 games, with a line of text | 3 × `/button role`, name, role, Send, then Apps → interpunct → Edit for the text (about 17 taps and typing, 3 messages) | `/panel`, the role menu with 3 roles, Write the text, Post (about 10 taps, 1 message)                                            |
 | One more role button later                    | `/button role`, name, role, Send (4 and typing, a message of its own)                                                   | Apps → interpunct → Edit buttons, the role, Save (8, in the same message; setup, rare)                                           |
-| A picture in the welcome message              | its link in the text (typing), which stops working in a day                                                             | post it, its Copy Media Link pasted in the editor, Copy design code, paste it in the form (about 6, and the editor; setup, rare) |
+| A picture in the welcome message              | its link in the text (typing)                                                                                           | post it, its Copy Media Link pasted in the editor, Copy design code, paste it in the form (about 6, and the editor; setup, rare) |
 
 ## Done so far
 
@@ -115,12 +115,12 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 
 ### Everywhere (framework): do first, since every group builds on it
 
-- [ ] Error replies: permission errors (`requires`), usage errors, internal errors with a code, the hidden-errors setting
-- [ ] The unknown-command reply and mentioning the bot
-- [ ] Buttons pressed by someone else, expired or inactive buttons and forms
-- [ ] Confirmations (destructive actions) and paged lists
-- [ ] Slash commands' names, descriptions and option hints in Discord's command list; who sees which command (`default_member_permissions`, server only)
-- [ ] The double space after `@user,` and the other text quirks in `plans/roadmap.md`, "Found for the UX pass"
+- [x] Error replies: permission errors (`requires`) name the permission in bold, where, and what for ("to use /purge"); usage errors say what went wrong, the usage, an example on text, and one Help link; internal errors are one text everywhere with a code and the support link, shown even where the server hides errors; hidden errors are counted (`error_hidden`); the `× Error:` style is gone. Story: `proposal-everywhere`
+- [x] The unknown-command reply ("I don't know the command `ip!purj`…") and mentioning the bot alone (it says the prefix and where to start; before, it said nothing)
+- [x] Buttons pressed by someone else (`onlyFor`: "Only @name can … To … yourself, use …"), expired buttons (they say nobody used them for 90 days and name the command for new ones, `openedBy`), out-of-date ones and forms, buttons and commands the bot no longer has. The games' own "not your turn" texts are for the games group
+- [x] Confirmations (`confirmation`, `askedBy`, `checkAnswer`, `finished` in `src/bot/framework/asking.ts`: red, the action as the button, only the asker, 5 minutes, becomes the result) and paged lists (`pageOf`, `pageButtons`). Turn tickets off uses them; each group moves its own confirmations and lists over
+- [x] Slash commands: members don't see commands they lack the permission for (`default_member_permissions` from `requires.runner`; the bot manager role's commands stay visible to all), server-only commands aren't offered in DMs, the sync now sends these changes; the cut-off descriptions and the "Configure …" group descriptions are rewritten
+- [x] The double space after `@user,`; "Succesfully", "Skipped 1 pinned messages", "permisison", "occured"; any Discord error answered as missing permissions; the user-visible "TODO" errors; the unreachable "error in argument"
 
 ### Tickets in use (tickets)
 

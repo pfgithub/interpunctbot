@@ -5,12 +5,14 @@
 import Database from "../Database";
 import {
 	denial,
-	escapeNoPings,
+	md,
 	none,
 	raw,
 	reply,
+	slashMention,
 	type TextFallback,
 } from "../bot/framework";
+import { beforeCommand, code } from "../bot/framework/naming";
 import { docsURL } from "../docs/registry";
 import { countEvent } from "../usage";
 
@@ -42,7 +44,7 @@ const docsPage: TextFallback = {
 };
 
 /**
- * "Command `x` not found", unless the server turned it off (`set unknowncommandmessages`)
+ * "I don't know the command `ip!x`", unless the server turned it off (`set unknowncommandmessages`)
  * or the text starts with something other than a letter ($10 with another bot's `$`).
  * It ignores the server's `commandErrors` setting.
  */
@@ -63,11 +65,24 @@ const unknownCommand: TextFallback = {
 		}
 		countEvent("unknown_command", "replied", guildId);
 		const prefix = ctx.guild ? await ctx.guild.settings.getPrefix() : "";
+		const before = beforeCommand(prefix);
 		return reply(
-			raw(
-				`Command \`${escapeNoPings(prefix)}${escapeNoPings(cmd)}\` not found. Type \`${prefix}help\` for a list of commands.`,
-			),
+			md`I don't know the command ${code(before + (cmd.split(/\s/)[0] ?? cmd))}. To see the commands, use ${code(before + "help")}.`,
 			{ tone: "error" },
+		);
+	},
+};
+
+/**
+ * A message that is only the bot's mention: the prefix and where to start, so a member
+ * who doesn't know either can find them (information: no marker).
+ */
+export const mentionReply: TextFallback = {
+	usageName: "mention",
+	async run(ctx) {
+		const prefix = ctx.guild ? await ctx.guild.settings.getPrefix() : "ip!";
+		return reply(
+			md`My prefix for text commands here is ${code(prefix)}. To see what I can do, use ${slashMention("help")} or ${code(beforeCommand(prefix) + "help")}.`,
 		);
 	},
 };

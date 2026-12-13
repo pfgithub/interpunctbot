@@ -211,7 +211,7 @@ Product changes (new commands, user install, threads, application emojis) are no
 ### DF1. Default member permissions
 
 - **What:** the permissions a member needs to see a slash command in the picker. Server admins can change it per command in Server Settings → Integrations. The bot still checks its own `requires` on every use.
-- **Today:** every command is registered with `null` (`src/bot/framework/slash.ts`, `menu.ts`), so members see admin commands and get a denial when they run them.
+- **Done (UX pass, Everywhere):** `slash.ts` derives it as below; the message context menu (`menu.ts`) stays `null`, since its actions need different permissions.
 - **Rule:** the framework derives it from `requires.runner`:
     - `manage_messages_here` → Manage Messages
     - `manage_channels` → Manage Channels
@@ -225,7 +225,7 @@ Product changes (new commands, user install, threads, application emojis) are no
 ### DF2. Contexts and integration types
 
 - **What:** where Discord offers a command: in servers, in the bot's DM, in other DMs; installed on a server or by a user.
-- **Today:** the `install` option exists (B4), but no command sets it. Every command shows in DMs and answers "× DMs not supported."
+- **Done (UX pass, Everywhere):** `slash.ts` sets `contexts: [Guild]` on a top-level command whose every command requires a server; others keep Discord's defaults and answer "This only works in a server." where they need one.
 - **Rule:** a command with `requires.guild` (nearly all of them) gets `contexts: ["guild"]`, set once by the framework for all such commands. Where a user-install rule check exists (`plans/framework.md` 2.16), a worker doesn't work around it.
 - **Owner-visible:** yes, registration changes (owner question 7). User install for games, fun commands and the calculator is owner question 8.
 

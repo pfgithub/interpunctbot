@@ -1,0 +1,141 @@
+{
+	"name": "Story: what every command answers when something's wrong",
+	"description": "The answers every command shares: a member without the permission, the bot without it, a command typed wrong, a command that doesn't exist, the bot's mention, and a destructive action's confirmation. Each step does the same thing before and after, so only the answers differ.",
+	"world": {
+		"guild": "Gaming",
+		"roles": [
+			{
+				"name": "Admin",
+				"permissions": ["Administrator"]
+			}
+		],
+		"channels": [
+			{
+				"name": "general"
+			},
+			{
+				"name": "memes",
+				"overwrites": [
+					{
+						"for": "@bot",
+						"deny": ["ManageMessages"]
+					}
+				]
+			},
+			{
+				"name": "SUPPORT",
+				"type": "category"
+			}
+		],
+		"users": [
+			{
+				"name": "owner",
+				"owner": true
+			},
+			{
+				"name": "admin",
+				"roles": ["Admin"]
+			},
+			{
+				"name": "member"
+			}
+		],
+		"setup": [
+			{
+				"note": "Tickets are set up.",
+				"before": {
+					"as": "admin",
+					"in": "general",
+					"slash": "ticket category",
+					"options": {
+						"category": "SUPPORT"
+					}
+				},
+				"after": [
+					{
+						"as": "admin",
+						"in": "general",
+						"slash": "ticket"
+					},
+					{
+						"click": "Make one"
+					}
+				]
+			}
+		]
+	},
+	"steps": [
+		{
+			"note": "A member without Manage Messages tries to purge. After: the permission in bold, where it's needed, and what for.",
+			"send": "ip!purge 5",
+			"as": "member",
+			"in": "general"
+		},
+		{
+			"note": "The same as a slash command. After: members without Manage Messages don't see /purge in Discord's list at all; Discord still runs it for someone who types it, and the answer is the same.",
+			"slash": "purge",
+			"options": {
+				"count": 5
+			},
+			"as": "member",
+			"in": "general"
+		},
+		{
+			"note": "The bot can't delete messages in #memes. After: what to give the bot, and where.",
+			"send": "ip!purge 5",
+			"as": "admin",
+			"in": "memes"
+		},
+		{
+			"note": "A command typed without its number. After: what went wrong, the usage, an example, and one help link.",
+			"send": "ip!purge",
+			"as": "admin",
+			"in": "general"
+		},
+		{
+			"note": "A command that doesn't exist.",
+			"send": "ip!purj 5",
+			"as": "admin",
+			"in": "general"
+		},
+		{
+			"note": "Only the bot's mention. Before: nothing. After: the prefix and where to start.",
+			"send": "{bot}",
+			"as": "member",
+			"in": "general"
+		},
+		{
+			"note": "Turning tickets off, which removes every ticket setting.",
+			"before": [
+				{
+					"send": "ip!ticket disable",
+					"as": "admin",
+					"in": "general",
+					"note": "A plain question with Disable Tickets and Cancel."
+				},
+				{
+					"click": "Disable Tickets",
+					"note": "Success! and nothing on what to do next."
+				}
+			],
+			"after": [
+				{
+					"slash": "ticket",
+					"as": "admin",
+					"in": "general"
+				},
+				{
+					"click": "Turn tickets off",
+					"note": "The framework's confirmation: red, a bold question that says what happens and what stays, the action as the button, and Cancel. Only the member who asked can answer it, for 5 minutes."
+				},
+				{
+					"click": "Turn tickets off",
+					"on": {
+						"contains": "Turn tickets off?"
+					},
+					"note": "The confirmation becomes its result, with the command to set tickets up again."
+				}
+			]
+		}
+	]
+}

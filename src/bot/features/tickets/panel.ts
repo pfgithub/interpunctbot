@@ -620,6 +620,7 @@ const PLAIN = [
 
 export const ticketPanel = element<State, Msg>({
 	kind: "TICKETS",
+	openedBy: { slash: "ticket" },
 	requires: { guild: true, runner: ["manage_bot"] },
 	encode: (msg) =>
 		msg.t === "set"
@@ -812,7 +813,7 @@ export const ticketPanel = element<State, Msg>({
 				return {
 					response: await disableConfirmation.create(
 						ctx,
-						{ by: ctx.user.id },
+						{ by: ctx.user.id, at: ctx.now() },
 						{ visibility: "private" },
 					),
 				};

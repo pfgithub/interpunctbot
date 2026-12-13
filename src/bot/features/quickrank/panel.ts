@@ -591,6 +591,7 @@ const PLAIN = ["settings", "new", "cancel", "save", "names", "custom"] as const;
 
 export const quickrankPanel = element<State, Msg>({
 	kind: "QUICKRANK",
+	openedBy: { slash: "quickrank" },
 	requires: { guild: true, runner: ["manage_bot"] },
 	encode(msg) {
 		switch (msg.t) {
@@ -830,6 +831,8 @@ export const panelCommand: Command = command({
 		usage: "quickrank",
 		description:
 			"Set up ranks: a panel of the roles your moderators can give quickly, their names, emojis and times, and who can give them.",
+		slashDescription:
+			"Set up ranks: roles your moderators can give quickly, and who can give them.",
 		examples: [],
 		noExamples: "The panel is interactive: see the guide above.",
 	},

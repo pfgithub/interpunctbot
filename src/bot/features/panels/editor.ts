@@ -15,10 +15,13 @@
 import { isPrototypeKey, ownGet } from "../../../lib/safekeys";
 import {
 	canManageRole,
+	commandRef,
 	element,
 	fail,
 	labelled,
+	md,
 	modal,
+	onlyFor,
 	raw,
 	reply,
 	selectInput,
@@ -28,6 +31,7 @@ import {
 	type Ctx,
 	type ModalItem,
 	type Msg,
+	type Text,
 	type Update,
 } from "../../framework";
 import { tagged } from "../customCommands/commands";
@@ -140,7 +144,11 @@ const btn = (
 	...opts,
 });
 
-const err = (text: string): EditorUpdate => ({ response: fail(raw(text)) });
+/** A button the old editor shows but never finished */
+const NOT_YET = "This button doesn't do anything yet.";
+const err = (text: string | Text): EditorUpdate => ({
+	response: fail(typeof text === "string" ? raw(text) : text),
+});
 const hidden = (message: Msg): EditorUpdate => ({
 	response: reply(message, { visibility: "private" }),
 });
@@ -258,7 +266,13 @@ export const panelEditor = element<EditorState, EditorMsg>({
 		// another screen's button, or the Cancel of the old role and emoji prompts
 		if (pressed?.name === undefined) return { state };
 		if (!pressed.anyone && ctx.user.id !== state.initiator)
-			return err("This is not your panel.");
+			return err(
+				onlyFor(
+					state.initiator,
+					"use these buttons",
+					md`To edit a panel yourself, use ${await commandRef(ctx, "panel")}.`,
+				),
+			);
 		const act = pressed.act;
 		if ("press" in msg) {
 			if ("press" in act) return await act.press(ctx);
@@ -545,7 +559,7 @@ function saveScreen(
 	const userPanels = listed(list.user_panels, "SAVEu", (ctx) => ctx.user.id);
 	const firstRow = list.mode === "save" ? 3 : 4;
 	const more = (name: string) =>
-		btn("…", "secondary", name, () => err("TODO more"));
+		btn("…", "secondary", name, () => err(NOT_YET));
 	const toHome = () => {
 		state.edit_mode = { kind: "home" };
 		return { state };
@@ -696,10 +710,10 @@ function confirmOverwrite(
 			],
 			[
 				btn("👁 Preview This", "secondary", "PREVIEW_THIS", () =>
-					err("TODO"),
+					err(NOT_YET),
 				),
 				btn("👁 Preview Saved", "secondary", "PREVIEW_OTHER", () =>
-					err("TODO"),
+					err(NOT_YET),
 				),
 			],
 		],
@@ -1027,7 +1041,7 @@ function editButton(
 								},
 					),
 				),
-				btn("▸ More", "secondary", "ACTION_more", () => err("TODO")),
+				btn("▸ More", "secondary", "ACTION_more", () => err(NOT_YET)),
 			],
 			[
 				btn("🖫 Save", "accept", "SAVE", () => {
@@ -1138,7 +1152,7 @@ function editAction(
 						},
 					),
 				),
-				btn("▸ More", "secondary", "ACTION_more", () => err("TODO")),
+				btn("▸ More", "secondary", "ACTION_more", () => err(NOT_YET)),
 			],
 			...config,
 		],

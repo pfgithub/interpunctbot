@@ -5,13 +5,12 @@
 import {
 	denial,
 	fail,
-	INTERACTION_INTERNAL_ERROR,
+	internalErrorText,
 	md,
 	newErrorCode,
 	raw,
 	reply,
 	slashMention,
-	textInternalErrorText,
 	type Ctx,
 	type Response,
 	type Text,
@@ -21,7 +20,7 @@ export const ERRORS = ["failure", "permission", "internal"] as const;
 export type ErrorKind = (typeof ERRORS)[number];
 
 /** An error a command finds and reports itself (fail). */
-export const failureText = (): Text =>
+const failureText = (): Text =>
 	md`I can't find rule 7. To see the rules and their numbers, use ${slashMention("autodelete list")}.`;
 
 /**
@@ -39,7 +38,11 @@ export async function errorSample(
 		case "permission": {
 			// the denial a member without Manage Server gets, whoever asked for the sample
 			const nobody = { ...ctx, user: { id: "0", roles: [] } };
-			const text = await denial(nobody, { runner: ["manage_bot"] });
+			const text = await denial(
+				nobody,
+				{ runner: ["manage_bot"] },
+				"change the bot's settings",
+			);
 			return text
 				? fail(text)
 				: reply(
@@ -48,11 +51,8 @@ export async function errorSample(
 					);
 		}
 		case "internal":
-			// the internal-error answers' texts, with a new code that no report has
-			return ctx.surface === "text"
-				? fail(raw(textInternalErrorText(newErrorCode())))
-				: reply(raw(INTERACTION_INTERNAL_ERROR), {
-						visibility: "private",
-					});
+			// the internal-error text, the same on every surface, with a new code that no
+			// report has
+			return fail(raw(internalErrorText(newErrorCode())));
 	}
 }

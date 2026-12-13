@@ -42,8 +42,8 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 
 {Heading|Common problems}
 - A button only redraws the game: the game had moved on since its buttons were drawn. Check the game, then press again.
-- "This button is no longer active." or "This game no longer exists." → Start a new game.
+- "These buttons stopped working because nobody used them for 90 days." or "This message is out of date" → Start a new game.
 - "It's not your turn" or "You can't do that." → Wait for the other player to move.
-- "Fun is not allowed on this server." → Ask an admin to turn games on in {Command|settings} → General.
+- "Fun commands and games are turned off on this server." → Ask an admin to turn games on in {Command|settings} → General.
 - Trivia needs Add Reactions and Manage Messages in the channel, and goi needs Use External Emojis.`,
 };

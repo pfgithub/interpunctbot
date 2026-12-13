@@ -98,8 +98,8 @@ Each phase 2 task:
 ### Found for the UX pass
 
 - **Framework gap:** a route or element can't edit its answer after the first response (no `followUp`, no "edit original" on `ctx`). So a press can't show progress and then the result in its own private message (W3). Add this in F0.
-- The double space after `@user,` in text replies with no marker (survey 13). Fix in F0.
-- "Skipped 1 pinned messages", "Succesfully", "occured" and the other typos (survey 12). Each feature's task fixes its own.
+- ~~The double space after `@user,`~~ fixed in the UX pass (Everywhere).
+- ~~"Skipped 1 pinned messages", "Succesfully", "occured"~~ fixed in the UX pass (Everywhere).
 
 - The DOC2 wording items: list lines, the `/spoiler` slash form, `ip!` in slash replies, the "here"/"everyone" substring refusal, slash group descriptions, CmdSummary's full description vs its first sentence, `page: false` slash forms. No need to batch registration changes.
 - User-facing typos ("permisison", "occured", "milisecond"); `text.ts` answers any numeric error code as missing permissions; the user-visible "TODO" errors in `panels/editor.ts` and the games' "TODO support" paths (`gamelibgames.ts`, `calculator.ts`); checkers' no-legal-move rule; speedrun `wr` with a guest runner; the ticket staff-ping race, react failure and transcript size; stale advice in the settings removed-command notices.
@@ -117,7 +117,6 @@ Found during the cleanup and not yet done. Small; any task touching the code can
 - **"Commands cannot be used in this channel because I don't have permission to see it" (owner report, not investigated):** many commands work fine in a channel the bot can't see (a slash command's answer doesn't need it). The refusal should only apply to commands that can't work there.
 - **Minesweeper is broken (owner report, not investigated):** Discord changed how it parses spoilers, and `ip!minesweeper`'s grid no longer lays out. The fix is a zero-width space (U+200B) between each `||` pair: `||💥||`, U+200B, `||⬜||` instead of `||💥||||⬜||`. When fixing it, remind the owner to fix https://pfg.pw/sitepages/discordsweeper too.
 - Text that is now cut to Discord's limits when sent (E2) should be refused at input with a clear error instead: welcome/goodbye and ticket welcome messages, reminders, custom command text (slash allows 6000). A long line is cut at 2000 UTF-16 units, which can split an emoji or a markdown span.
-- A friendlier text than "Uh oh! Something went wrong" when Discord refuses an element update (the element stays usable: the next press redraws).
 - `GuildState` member counts have no floor at 0 and survive while a guild is unavailable (the edge floors its own count).
 - The edge could drop `GUILD_CREATE` members other than the bot's before relaying (CPU and transient memory only).
 - Edge sockets use named pipes on native Windows (E2), not yet run on real Windows: on the first run, watch for "REST proxy listening on \\?\pipe\…". Check which npm Dependabot uses (the lockfile needs npm ≥ 11.11).
@@ -125,7 +124,6 @@ Found during the cleanup and not yet done. Small; any task touching the code can
 - The edge policy still allows `GET /gateway/bot` for bots.
 - `fake.heldResponses`: clearing the map doesn't release an already-held response.
 - The demo's WebSocket has no Origin check (any page in the browser can drive it); interaction payloads send `authorizing_integration_owners: {}` where Discord sends `{"0": guild_id}` (also in the tests' fake); `interaction_metadata` lacks target fields.
-- The unreachable "error in argument [x]: x" text repeats itself (`src/bot/framework/interactions.ts`).
 - A failed reminder's error report lost `user_id`: needs a per-feature error-context hook in `timers.ts`.
 - Stored timed events run in process 0, often not the guild's owner; consider routing a feature's event to the owning process.
 - `Database.ts`: the `NotPromise` type sits between the class JSDoc and the class.

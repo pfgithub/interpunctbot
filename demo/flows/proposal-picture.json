@@ -46,7 +46,7 @@
 						"message": "Welcome {Mention}! Glad you are here, **{Name}**. Say hi in #general. https://cdn.discordapp.com/attachments/1180000000000000000/1190000000000000000/banner.png?ex=69f0a1b2&is=69ef5032&hm=3e1f9c0d7a&"
 					},
 					"draft": true,
-					"note": "Only text: the picture can go in as its link, which stops working in a day."
+					"note": "Only text: the picture can go in as its link."
 				},
 				{
 					"enter": true
@@ -79,7 +79,7 @@
 		},
 		{
 			"join": "newbie",
-			"note": "Before: the text and a link that stops working tomorrow. After: the message with the banner."
+			"note": "Before: the text and the picture's link. After: the message with the banner."
 		},
 		{
 			"expect": {

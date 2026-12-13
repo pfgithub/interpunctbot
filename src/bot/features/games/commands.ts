@@ -411,7 +411,6 @@ const rockPaperScissorsCommand = command({
 		],
 	},
 	args: {},
-	errorStyle: "cross",
 	text: false,
 	slash: { name: "play rock_paper_scissors" },
 	run: (ctx) => {

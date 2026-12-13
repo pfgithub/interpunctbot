@@ -23,9 +23,17 @@
 import type { Knex } from "knex";
 import type { Ctx } from "./context";
 import { checkRequires, type Requires } from "./requires";
-import { UserError, type ErrorStyle } from "./errors";
+import { UserError } from "./errors";
 import type { Field } from "./input";
-import { checkCustomId, Modal, Text, resolveModalAction } from "./message";
+import {
+	checkCustomId,
+	Modal,
+	Text,
+	md,
+	mention,
+	resolveModalAction,
+} from "./message";
+import { commandRef } from "./naming";
 import type { ModalInput, ModalItem } from "./modal";
 import { isLayout, resolveViewActions, wireView, type View } from "./view";
 import type { Response, Visibility } from "./response";
@@ -48,8 +56,11 @@ export type ElementDef<S, M> = {
 	usageKey?: string;
 	/** checked on every press, against the presser */
 	requires?: Requires;
-	/** how its errors look (errors.ts); default "emoji" */
-	errorStyle?: ErrorStyle;
+	/**
+	 * The command that makes a new one (its slash words, and its text words if it has a
+	 * text form), so a press on one that is gone says what to use instead (I6).
+	 */
+	openedBy?: { slash: string; text?: string };
 	/** A message as custom_id parts (no `|` or `,` in them). */
 	encode(msg: M): string[];
 	/**
@@ -406,10 +417,35 @@ const userError = (text: Text | string): Response => ({
 	kind: "error",
 	error: new UserError(text),
 });
-/** The button games' texts, which elements keep. */
-const gone = () => userError("This game no longer exists.");
+/** A press on a stored element whose row is gone: nobody pressed it for 90 days (retention.ts). */
+async function goneText(el: AnyElement, ctx: Ctx): Promise<Response> {
+	const start =
+		"These buttons stopped working because nobody used them for 90 days.";
+	return userError(
+		el.openedBy
+			? md`${start} To get new ones, use ${await commandRef(ctx, el.openedBy.slash, el.openedBy.text)}.`
+			: `${start} Use the command again to get new ones.`,
+	);
+}
+/** A form whose draft is gone or someone else's: opening it again starts a new one. */
+const oldForm = () =>
+	userError(
+		"This form is out of date. Press the button on the message again to open a new one.",
+	);
+/**
+ * Someone else's press (I5): who can, and what the presser can do instead, e.g.
+ * onlyFor(owner, "change this panel", md`To make your own, use ${ref}.`).
+ */
+export function onlyFor(userId: string, what: string, instead?: Text): Text {
+	const who = md`Only ${mention({ user: userId, ping: false })} can ${what}.`;
+	return instead ? md`${who} ${instead}` : who;
+}
+
+/** A press that can't act and can't redraw the message either. */
 export const inactive = (): Response =>
-	userError("This button is no longer active.");
+	userError(
+		"This message is out of date, and I couldn't update it. Use the command again to get a new one.",
+	);
 
 /** What a press that couldn't act did: redrew the message, or answered without it. */
 export type Stale = "redrawn" | "refused";
@@ -485,7 +521,7 @@ export async function pressElement(
 	if (parts[0] === DRAFT)
 		return await withLock(press.id, async () => {
 			const row = await ctx.elements.load(press.id);
-			if (!row) return answers(gone());
+			if (!row) return answers(await goneText(el, ctx));
 			if (row.kind !== el.kind) return refused();
 			const draftId = parseInt(parts[1] ?? "", 36);
 			const draft = Number.isSafeInteger(draftId)
@@ -497,7 +533,7 @@ export async function pressElement(
 				d?.element !== press.id ||
 				d.user !== ctx.user.id
 			)
-				return answers(gone());
+				return answers(oldForm());
 			const openMsg: unknown = el.decode(d.opener);
 			if (openMsg === undefined) return refused();
 			const denied = await checkRequires(el.requires ?? {}, ctx, opts);
@@ -517,7 +553,7 @@ export async function pressElement(
 	const msg: unknown = el.decode([...parts, ...inputs]);
 	return await withLock(press.id, async () => {
 		const row = await ctx.elements.load(press.id);
-		if (!row) return answers(gone());
+		if (!row) return answers(await goneText(el, ctx));
 		if (
 			row.kind !== el.kind ||
 			row.stage !== press.stage ||
@@ -589,7 +625,7 @@ export async function pressElement(
 		if (!ok) {
 			// another process stored first: show what it stored
 			const now = await ctx.elements.load(press.id);
-			if (!now) return answers(gone());
+			if (!now) return answers(await goneText(el, ctx));
 			return now.kind === el.kind ? await redraw(now) : refused();
 		}
 		return result.response

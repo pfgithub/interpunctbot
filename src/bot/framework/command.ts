@@ -4,7 +4,6 @@
 import type * as d from "discord-api-types/v10";
 import { ArgError, resolveArgs, type AnyArg, type Arg } from "./args";
 import type { Ctx } from "./context";
-import type { ErrorStyle } from "./errors";
 import type { Text } from "./message";
 import { checkRequires, type Requires } from "./requires";
 import { handlerResponse, type Response } from "./response";
@@ -22,6 +21,11 @@ export type CommandDocs =
 			/** DG markup, e.g. "autodelete add channel {Channel} {Duration}" */
 			usage: string;
 			description: string;
+			/**
+			 * The slash description, where `description` is over Discord's 100 characters
+			 * and would be cut off in the command list
+			 */
+			slashDescription?: string;
 			extendedDescription?: string;
 			examples: ({ in: string; out: string } | { custom: string })[];
 			/**
@@ -34,8 +38,8 @@ export type CommandDocs =
 	  }
 	/**
 	 * No help page, only the slash description: for a slash-only command whose help is
-	 * another page (its text form's). Needs `text: false` and `errorStyle: "cross"` (the
-	 * "emoji" style's argument errors link the page).
+	 * another page (its text form's). Needs `text: false`; its argument errors give only
+	 * the reason (usageErrorText).
 	 */
 	| { page: false; description: string };
 
@@ -46,7 +50,6 @@ export type CommandDef<A extends Args> = {
 	/** In text order: text commands take them positionally. */
 	args: A;
 	requires?: Requires;
-	errorStyle?: ErrorStyle;
 	/**
 	 * `requires`: where the text command's requirements differ from the slash command's.
 	 * `ignoreRest`: words after the
@@ -58,8 +61,8 @@ export type CommandDef<A extends Args> = {
 	slash?: false | { name?: string };
 	/**
 	 * Where Discord offers the slash command (its integration_types and contexts). Left out:
-	 * Discord's defaults (guild install, every context; DMs are answered "× DMs not
-	 * supported."). Opting into user install or DMs needs a command without guild
+	 * Discord's defaults (guild install; a command that requires a server is offered only
+	 * in servers, slash.ts). Opting into user install or DMs needs a command without guild
 	 * requirements (plans/framework.md 2.16): `command()` refuses `requires.guild`, `fun`,
 	 * `runner`, `bot` and guild arguments, since a user-installed command can run where the
 	 * bot isn't, and in DMs; such a command runs there with `ctx.guild` undefined.
@@ -81,7 +84,7 @@ export type Localizations = {
 };
 
 export type Command = Required<
-	Pick<CommandDef<Args>, "name" | "docs" | "args" | "requires" | "errorStyle">
+	Pick<CommandDef<Args>, "name" | "docs" | "args" | "requires">
 > &
 	Pick<CommandDef<Args>, "install" | "localizations"> & {
 		textNames: string[];
@@ -101,12 +104,9 @@ const NAME = /^[a-z0-9_-]+( [a-z0-9_-]+)*$/;
 
 export function command<A extends Args>(def: CommandDef<A>): Command {
 	if (!NAME.test(def.name)) throw new Error("bad command name: " + def.name);
-	if (
-		"page" in def.docs &&
-		(def.text !== false || def.errorStyle !== "cross")
-	)
+	if ("page" in def.docs && def.text !== false)
 		throw new Error(
-			`${def.name}: a command without a help page needs text: false and errorStyle: "cross"`,
+			`${def.name}: a command without a help page needs text: false`,
 		);
 	const requires = def.requires ?? {};
 	const textRequires = (def.text && def.text.requires) || requires;
@@ -151,7 +151,6 @@ export function command<A extends Args>(def: CommandDef<A>): Command {
 		args: def.args,
 		requires,
 		textRequires,
-		errorStyle: def.errorStyle ?? "emoji",
 		textNames:
 			def.text === false ? [] : [def.name, ...(def.text?.aliases ?? [])],
 		textIgnoresRest: (def.text && def.text.ignoreRest) ?? false,
@@ -216,6 +215,7 @@ export async function runCommand(
 	const inArg = bot && "in" in bot ? { bot } : undefined;
 	const early = await checkRequires(inArg ? beforeArgs : requires, ctx, {
 		ownerIds,
+		command: cmd,
 	});
 	if (early) return { kind: "denied", text: early };
 	const read = readArgs();
@@ -225,6 +225,7 @@ export async function runCommand(
 	if (inArg) {
 		const late = await checkRequires(inArg, ctx, {
 			ownerIds,
+			command: cmd,
 			args,
 		});
 		if (late) return { kind: "denied", text: late };

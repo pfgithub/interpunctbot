@@ -12,7 +12,12 @@ export const welcome: Feature = {
 	commands: [...commands, panelCommand],
 	elements: [messagesPanel],
 	routes: [memberMessageEditRoute],
-	slashGroups: [slashGroup("msgs", "Configure messages")],
+	slashGroups: [
+		slashGroup(
+			"msgs",
+			"Welcome and goodbye messages, and sending, editing and pinning the bot's messages.",
+		),
+	],
 	events: { memberAdd: welcomeOnJoin, memberRemove: goodbyeOnLeave },
 	docsPages: [messagesPage],
 };

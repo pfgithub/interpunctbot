@@ -2,6 +2,15 @@
 // never import (so they and their tests don't start a bot).
 
 export { arg } from "./args";
+export {
+	askedBy,
+	checkAnswer,
+	confirmation,
+	finished,
+	pageButtons,
+	pageOf,
+	readAsked,
+} from "./asking";
 export type { ChannelArg, Choice, EmojiArg, RoleArg, UserArg } from "./args";
 export { command, slashGroup } from "./command";
 export type { Command, CommandDocs } from "./command";
@@ -16,16 +25,12 @@ export type {
 export { embed } from "./embed";
 export type { Embed } from "./embed";
 export { docsError, docsURL, docsUsage, renderDocs } from "./docs";
-export { element } from "./elements";
+export { commandRef } from "./naming";
+export { element, onlyFor } from "./elements";
 export type { Element, Update } from "./elements";
 export { UserError } from "./errors";
 // the markers and the internal-error texts, for the style samples (features/fun/styles)
-export {
-	INTERACTION_INTERNAL_ERROR,
-	MARKERS,
-	newErrorCode,
-	textInternalErrorText,
-} from "./errors";
+export { internalErrorText, MARKERS, newErrorCode } from "./errors";
 export type { DocsPage, Feature } from "./feature";
 export type { Field, Input } from "./input";
 export {

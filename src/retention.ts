@@ -4,7 +4,7 @@
 // here). Both count as "games" in the retention metric. They aren't tied to a
 // server, so nothing else ever deletes them: a row nobody has touched for 90 days is
 // deleted. `last_used` is set on create and on every button press; a button on a purged
-// game answers "This game no longer exists."
+// game answers that its buttons stopped working (elements.ts goneText).
 import { globalKnex } from "./db";
 import { log } from "./log";
 import { retentionDeleted } from "./metrics";

@@ -12,6 +12,6 @@ import { spoiler } from "./spoiler";
 export const channels: Feature = {
 	name: "channels",
 	commands: [purge, slowmodeSet, send, ...spoiler, ...removedCommands],
-	slashGroups: [slashGroup("slowmode", "Configure slowmode")],
+	slashGroups: [slashGroup("slowmode", "Change a channel's slowmode.")],
 	docsPages: [channelsPage],
 };

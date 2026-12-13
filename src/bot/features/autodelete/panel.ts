@@ -646,6 +646,7 @@ const PLAIN = [
 
 export const autodeletePanel = element<State, Msg>({
 	kind: "AUTODELETE",
+	openedBy: { slash: "autodelete" },
 	requires: { guild: true, runner: ["manage_bot", "manage_messages"] },
 	encode(msg) {
 		switch (msg.t) {
@@ -863,6 +864,8 @@ export const panelCommand: Command = command({
 		usage: "autodelete",
 		description:
 			"Set up the rules that delete messages a set time after they're sent: a panel of the rules, to add, change, delete and filter them.",
+		slashDescription:
+			"Set up rules that delete messages a set time after they're sent.",
 		examples: [],
 		noExamples: "The panel is interactive: see the guide above.",
 	},

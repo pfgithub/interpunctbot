@@ -1,8 +1,9 @@
-// Errors a command shows the user, and the replies for errors it didn't expect.
+// Errors a command shows the user, and the replies for errors it didn't expect
+// (plans/ux-style.md, section 3).
 //
 // `fail(text)` (or `throw new UserError(text)`) is a normal outcome: the user sees the text,
 // the usage result is "ok". Anything else thrown is reported (reportError, with a code the
-// user can quote) and answered with the internal-error text of the surface.
+// user can quote) and answered with the internal-error text, the same on every surface (E5).
 
 import { Text, toText } from "./message";
 
@@ -15,12 +16,6 @@ export class UserError extends Error {
 	}
 }
 
-/**
- * How errors look on interactions: "emoji" is `<:error:…> text`, "cross" is
- * `× Error: text`. Each command keeps the one its users know.
- */
-export type ErrorStyle = "emoji" | "cross";
-
 /** Reply markers: [custom emoji, fallback without Use External Emojis]. */
 export const MARKERS = {
 	success: ["<:success:508840840416854026>", "✅"],
@@ -28,12 +23,9 @@ export const MARKERS = {
 	error: ["<:error:508841130503438356>", "❌"],
 } as const;
 
-export function interactionErrorText(style: ErrorStyle, text: Text): Text {
-	return new Text(
-		(style === "cross" ? "× Error: " : MARKERS.error[0] + " ") +
-			text.markdown,
-		text.pings,
-	);
+/** An error on an interaction: the error marker, then the text. */
+export function interactionErrorText(text: Text): Text {
+	return new Text(MARKERS.error[0] + " " + text.markdown, text.pings);
 }
 
 /** A random code shown to the user and stored with the report, so one finds the other. */
@@ -41,29 +33,28 @@ export function newErrorCode(): string {
 	return Math.floor(Math.random() * 1e15).toString(36);
 }
 
-// The texts for an error in a text command.
-const support = (code: string) =>
-	`For help, ask on the support server with your error code \`${code}\`
-> **Support Server**: <https://interpunct.info/support>
-> **Error Code**: \`${code}\``;
+const SUPPORT = "[Support server](<https://interpunct.info/support>)";
 
-export function textInternalErrorText(code: string): string {
-	return (
-		"An internal error occured while running this command.\n" +
-		support(code)
-	);
+/** E5: an error the bot didn't expect, on every surface, with the report's code. */
+export function internalErrorText(code: string): string {
+	return `Something went wrong on my side, and I couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: \`${code}\`. ${SUPPORT}`;
 }
 
-/** After an error from Discord: most likely a permission the bot doesn't have. */
-export function textMissingPermissionsText(
-	botId: string | undefined,
-	code: string,
-): string {
-	return (
-		`<@${botId ?? ""}> does not have some of the permissions it needs to run this command.\n` +
-		support(code)
-	);
+// Discord's codes for a refused call: Missing Access and Missing Permissions
+const PERMISSION_CODES: ReadonlySet<number> = new Set([50001, 50013]);
+
+/**
+ * After Discord refused a call for a missing permission (the requires check said yes, so
+ * a channel's overwrites or the role order are the likely reason).
+ */
+function missingPermissionsText(code: string): string {
+	return `Discord refused me a permission I needed for that. Check my role's permissions in this channel and the channel's own permissions, then try again. If it happens again, tell the support server this code: \`${code}\`. ${SUPPORT}`;
 }
 
-export const INTERACTION_INTERNAL_ERROR =
-	"Uh oh! Something went wrong while handling this interaction";
+/** The text for an error that was thrown: a refused permission or anything else. */
+export function thrownErrorText(e: unknown, code: string): string {
+	const discordCode = (e as { code?: unknown } | null)?.code;
+	return typeof discordCode === "number" && PERMISSION_CODES.has(discordCode)
+		? missingPermissionsText(code)
+		: internalErrorText(code);
+}

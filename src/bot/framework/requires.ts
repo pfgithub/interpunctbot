@@ -9,7 +9,10 @@
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { ownGet } from "../../lib/safekeys";
 import type { Ctx, GuildLookup } from "./context";
-import { Text, escapeNoPings, md, raw } from "./message";
+import type { Command } from "./command";
+import { slashMention } from "./markup";
+import { Text, escapeNoPings, md, raw, toText } from "./message";
+import { beforeCommand, code, refOf } from "./naming";
 
 export type RunnerPerm =
 	| "manage_bot" // Manage Server, or the role set with `set manage bot role`
@@ -42,39 +45,59 @@ export type Requires = {
 
 const BOT_BITS: { [key in BotPerm]: [bigint, string] } = {
 	manage_channels: [P.ManageChannels, "Manage Channels"],
-	manage_emoji: [P.ManageGuildExpressions, "Manage Emojis"],
+	manage_emoji: [P.ManageGuildExpressions, "Manage Expressions"],
 	manage_messages: [P.ManageMessages, "Manage Messages"],
 	ban_members: [P.BanMembers, "Ban Members"],
 };
 
-const NOT_IN_PM = raw("This command cannot be used in a PM");
+/** What a denial says the member tried: "use </purge:…>", "change the prefix" */
+type Action = string | Text;
 
 /**
- * undefined if allowed; otherwise what to tell the user. `args` are the parsed arguments,
- * for `bot.in`.
+ * undefined if allowed; otherwise what to tell the user (plans/ux-style.md E1-E3): what is
+ * missing, where, and for what. `args` are the parsed arguments, for `bot.in`. `command`
+ * names the command in the text ("to use </purge:…>"); `action` says it in words instead;
+ * with neither, "to do that".
  */
 export async function checkRequires(
 	req: Requires,
 	ctx: Ctx,
-	opts: { ownerIds: readonly string[]; args?: { [name: string]: unknown } },
+	opts: {
+		ownerIds: readonly string[];
+		args?: { [name: string]: unknown };
+		command?: Command;
+		action?: Action;
+	},
 ): Promise<Text | undefined> {
-	if (req.textOnly && ctx.surface !== "text")
-		return raw("This command cannot be used as a slash command :(");
+	const action = async (): Promise<Text> =>
+		toText(
+			opts.action ??
+				(opts.command
+					? md`use ${await refOf(ctx, opts.command)}`
+					: "do that"),
+		);
 	const guild = ctx.guild;
+	if (req.textOnly && ctx.surface !== "text") {
+		const name = opts.command?.textNames[0];
+		if (name === undefined)
+			return raw("This only works as a text command.");
+		const prefix = guild ? await guild.settings.getPrefix() : "";
+		return md`This only works as a text command. Type ${code(beforeCommand(prefix) + name)} instead.`;
+	}
 	if (req.fun && guild && !(await guild.settings.getFunEnabled()))
-		return raw("Fun is not allowed on this server.");
-	if (req.guild && !guild) return NOT_IN_PM;
+		return md`Fun commands and games are turned off on this server. A server admin can turn them on in ${slashMention("settings")} → General.`;
+	const serverOnly = async () =>
+		md`You can only ${await action()} in a server, not in DMs.`;
+	if (req.guild && !guild) return await serverOnly();
 
 	for (const perm of req.runner ?? []) {
 		if (perm === "bot_owner") {
 			if (!opts.ownerIds.includes(ctx.user.id))
-				return raw(
-					"This command can only be used by the hoster of interpunct bot (@pfg#4865)",
-				);
+				return md`Only the bot's owner can ${await action()}.`;
 			continue;
 		}
-		if (!guild) return NOT_IN_PM;
-		const denied = await runnerDenial(perm, ctx, guild);
+		if (!guild) return await serverOnly();
+		const denied = await runnerDenial(perm, ctx, guild, action);
 		if (denied) return denied;
 	}
 
@@ -86,20 +109,23 @@ export async function checkRequires(
 				? [bot.perms]
 				: [bot];
 	for (const perm of perms) {
-		if (!guild) return NOT_IN_PM;
-		const have =
-			"guildWide" in bot
-				? botGuildPermissions(ctx.guilds, guild.id)
-				: ctx.guilds.botPermissionsFor(channelId ?? ctx.channelId);
+		if (!guild) return await serverOnly();
+		const guildWide = "guildWide" in bot;
+		const have = guildWide
+			? botGuildPermissions(ctx.guilds, guild.id)
+			: ctx.guilds.botPermissionsFor(channelId ?? ctx.channelId);
 		const [bit, name] = BOT_BITS[perm];
 		// unknown: let Discord decide
 		if (have === undefined || (have & bit) === bit) continue;
-		const me = `<@${ctx.guilds.botUserId ?? ""}>`;
-		return channelId === undefined
-			? raw(`${me} needs permisison to \`${name}\` to use this command.`)
-			: raw(
-					`${me} needs permission to \`${name}\` in <#${channelId}> to use this command.`,
-				);
+		const where = guildWide
+			? raw("in this server")
+			: channelId === undefined
+				? raw("in this channel")
+				: md`in ${raw(`<#${channelId}>`)}`;
+		const fix = guildWide
+			? "Give it to my role in Server Settings → Roles, then try again."
+			: "Give it to my role in the channel's permissions, then try again.";
+		return md`I need the **${name}** permission ${where} to ${await action()}. ${fix}`;
 	}
 	return undefined;
 }
@@ -107,10 +133,18 @@ export async function checkRequires(
 /**
  * What `req` refuses the ctx, in the same words as a command's `requires`: for a handler
  * that checks a requirement only sometimes (quickrank list: the quickrank role also
- * allows it). Not for `bot_owner` (refused here) or `bot.in` (needs the arguments).
+ * allows it). `action` says what the member tried ("change the prefix"). Not for
+ * `bot_owner` (refused here) or `bot.in` (needs the arguments).
  */
-export function denial(ctx: Ctx, req: Requires): Promise<Text | undefined> {
-	return checkRequires(req, ctx, { ownerIds: [] });
+export function denial(
+	ctx: Ctx,
+	req: Requires,
+	action?: Action,
+): Promise<Text | undefined> {
+	return checkRequires(req, ctx, {
+		ownerIds: [],
+		...(action !== undefined && { action }),
+	});
 }
 
 function botGuildPermissions(
@@ -138,37 +172,40 @@ async function runnerDenial(
 	perm: Exclude<RunnerPerm, "bot_owner">,
 	ctx: Ctx,
 	guild: NonNullable<Ctx["guild"]>,
+	action: () => Promise<Text>,
 ): Promise<Text | undefined> {
 	const { id, roles } = ctx.user;
 	const has = (bits: bigint | undefined, bit: bigint) =>
 		bits !== undefined && (bits & bit) === bit;
 	const guildWide = ctx.guilds.guildPermissions(guild.id, id, roles);
-	const need = (name: string) =>
-		raw(`You need permisison to \`${name}\` to use this command`);
+	const need = async (name: string, here = false) =>
+		md`You need the **${name}** permission${raw(here ? " in this channel" : "")} to ${await action()}.`;
 	switch (perm) {
 		case "manage_bot": {
 			if (has(guildWide, P.ManageGuild)) return undefined;
 			const { role } = await guild.settings.getManageBotRole();
 			if (role && roles.includes(role)) return undefined;
 			const named = role ? roleDisplay(ctx.guilds, guild.id, role) : "";
-			return md`You need permisison to \`Manage Server\`${raw(named && " or the role " + named)} to use this command`;
+			return named
+				? md`You need the **Manage Server** permission or the ${raw(named)} role to ${await action()}.`
+				: await need("Manage Server");
 		}
 		case "manage_messages":
 			return has(guildWide, P.ManageMessages)
 				? undefined
-				: need("Manage Messages");
+				: await need("Manage Messages");
 		case "manage_channels":
 			return has(guildWide, P.ManageChannels)
 				? undefined
-				: need("Manage Channels");
+				: await need("Manage Channels");
 		case "manage_emoji":
 			return has(guildWide, P.ManageGuildExpressions)
 				? undefined
-				: need("Manage Emojis");
+				: await need("Manage Expressions");
 		case "ban_members":
 			return has(guildWide, P.BanMembers)
 				? undefined
-				: need("Ban Members");
+				: await need("Ban Members");
 		case "manage_messages_here":
 			return has(
 				ctx.guild &&
@@ -181,7 +218,7 @@ async function runnerDenial(
 				P.ManageMessages,
 			)
 				? undefined
-				: need("Manage Messages");
+				: await need("Manage Messages", true);
 	}
 }
 

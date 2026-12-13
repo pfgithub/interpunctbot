@@ -121,7 +121,7 @@ function gamelibGame<T>(def: {
 					state: { mode: "playing", state: move.apply(state.state) },
 				};
 			}
-			return err("TODO support " + name);
+			return err("This button doesn't do anything in this game.");
 		},
 	});
 	return el;

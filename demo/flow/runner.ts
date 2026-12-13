@@ -341,7 +341,8 @@ export class FlowSession {
 	}
 
 	/**
-	 * Fill in templates: {name} is a user's mention and {name.id} their id, {#channel} and
+	 * Fill in templates: {name} is a user's mention and {name.id} their id ({bot}: the
+	 * bot's, unless a user has that name), {#channel} and
 	 * {#channel.id}, {@role} and {@role.id}, {:emoji:}, {guild.id}. Anything else in braces
 	 * stays as it is (the bot's own placeholders, like {Mention}).
 	 */
@@ -370,7 +371,9 @@ export class FlowSession {
 					if (!r) return all;
 					return id ? r.id : `<@&${r.id}>`;
 				}
-				const u = this.users.get(name);
+				const u =
+					this.users.get(name) ??
+					(name === "bot" ? this.discord.botUser : undefined);
 				if (!u) return all;
 				return id ? u.id : `<@${u.id}>`;
 			},

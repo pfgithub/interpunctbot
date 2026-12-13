@@ -89,7 +89,6 @@ Reminders a minute or more ahead survive restarts. A reminder that comes due whi
 				"What to remind you about (required in the slash form)",
 		}),
 	},
-	errorStyle: "cross", // `× Error:` on slash, as its users know it
 	text: { requires: { fun: true, textOnly: true } },
 	async run(ctx, { when, message }) {
 		// timed events belong to a guild (error reports, data deletion); slash commands

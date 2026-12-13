@@ -19,6 +19,97 @@ inter·punct (only admin, edited, admin used /autodelete):
 (empty)"
 `;
 
+exports[`demo flows > proposal-everywhere.json (after) 1`] = `
+"#general
+inter·punct (only admin, edited, admin used /ticket):
+  ## 🎫 Tickets
+  -# Almost ready: post the button where members ask for help.
+  **Category**
+  -# Each ticket is a channel in it that only the member and your staff can see.
+  **Staff**
+  -# Pinged when the member first writes in their ticket.
+  **Transcripts**
+  -# A copy of every message sent in tickets.
+  -# No channel yet? I'll make one that only your staff and I can see.
+  **Close tickets nobody wrote in**
+  -# When the member never writes.
+  **When a ticket closes**
+  -# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts.
+  **Welcome message**
+  -# None: tickets start with the member's mention only.
+  **Question before it opens**
+  -# None: the ticket opens at once.
+  [‹ All settings]
+  ⟨select: Choose a category⟩
+  ⟨select: Nobody is pinged⟩
+  ⟨select: No transcripts⟩
+  [✨ Make one]
+  ⟨select: Never⟩
+  ⟨select: Delete it after a minute⟩
+  ⟨select: Only staff close tickets, nobody is told⟩
+  [Edit]
+  [Edit]
+  [📮 Post the button] [Open a test ticket] [Turn tickets off]
+member:
+  ip!purge 5
+inter·punct:
+  @member, :error: You need the **Manage Messages** permission in this channel to use \`ip!purge\`.
+inter·punct (only member, member used /purge):
+  :error: You need the **Manage Messages** permission in this channel to use /purge.
+admin:
+  ip!purge
+inter·punct:
+  @admin, :error: I need a number here, written with digits, like 25.
+  Usage: \`ip!purge <message count>\`
+  For example: \`ip!purge 4\`
+  [Help: purge](<https://interpunct.info/help/channels/purge>)
+admin:
+  ip!purj 5
+inter·punct:
+  @admin, :error: I don't know the command \`ip!purj\`. To see the commands, use \`ip!help\`.
+member:
+  @inter·punct
+inter·punct:
+  @member, My prefix for text commands here is \`ip!\`. To see what I can do, use /help or \`ip!help\`.
+inter·punct (only admin, admin used /ticket):
+  ## 🎫 Tickets
+  -# Almost ready: post the button where members ask for help.
+  **Category**
+  -# Each ticket is a channel in it that only the member and your staff can see.
+  **Staff**
+  -# Pinged when the member first writes in their ticket.
+  **Transcripts**
+  -# A copy of every message sent in tickets.
+  -# No channel yet? I'll make one that only your staff and I can see.
+  **Close tickets nobody wrote in**
+  -# When the member never writes.
+  **When a ticket closes**
+  -# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts.
+  **Welcome message**
+  -# None: tickets start with the member's mention only.
+  **Question before it opens**
+  -# None: the ticket opens at once.
+  [‹ All settings]
+  ⟨select: Choose a category⟩
+  ⟨select: Nobody is pinged⟩
+  ⟨select: No transcripts⟩
+  [✨ Make one]
+  ⟨select: Never⟩
+  ⟨select: Delete it after a minute⟩
+  ⟨select: Only staff close tickets, nobody is told⟩
+  [Edit]
+  [Edit]
+  [📮 Post the button] [Open a test ticket] [Turn tickets off]
+inter·punct (only admin, edited, admin used a component):
+  Tickets are off. To set them up again, use /ticket.
+
+#memes
+admin:
+  ip!purge 5
+inter·punct:
+  @admin, :error: I need the **Manage Messages** permission in this channel to use \`ip!purge\`. Give it to my role in the channel's permissions, then try again."
+`;
+
 exports[`demo flows > proposal-fancywelcome.json (after) 1`] = `
 "#general
 inter·punct (only admin, edited, admin used /msgs):
@@ -201,7 +292,7 @@ inter·punct (only mod, edited, mod used /command):
 member:
   ip!builder
 inter·punct:
-  @member,  To get the Builder role:
+  @member, To get the Builder role:
   1. Post a screenshot of something you built in #showcase
   2. Wait for a mod to react with ✅
   It takes about a week now.
@@ -277,7 +368,7 @@ inter·punct (only admin, edited, admin used /settings):
 admin:
   !set prefix ?
 inter·punct:
-  @admin,  \`!set prefix\` has a new home. Open \`/settings\` (or mention inter·punct and type settings), then **General**."
+  @admin, \`!set prefix\` has a new home. Open \`/settings\` (or mention inter·punct and type settings), then **General**."
 `;
 
 exports[`demo flows > proposal-tickets.json (after) 1`] = `
