@@ -1159,7 +1159,11 @@ img.broken {
 	width: 1px;
 	height: 18px;
 	margin-left: 1px;
-	vertical-align: text-bottom;
+	/* takes no room: the caret never wraps onto a line of its own */
+	margin-right: -2px;
+	/* inside the line's height, so the box doesn't grow when typing starts */
+	vertical-align: top;
+	margin-top: 2px;
 	background: var(--text);
 	animation: caret 1s steps(1) infinite;
 }
@@ -1184,7 +1188,9 @@ body.animating .pane-composer.docked .fake-input {
 }
 .slash-opt {
 	display: inline-block;
-	margin: 0 6px 2px 0;
+	/* no taller than the line, so the chat box doesn't grow when the first option shows */
+	vertical-align: top;
+	margin: 0 6px 0 0;
 	padding: 0 6px;
 	border-radius: 4px;
 	background: var(--bg-hover);
@@ -1358,6 +1364,20 @@ textarea {
 #flow-buttons {
 	flex: none;
 	padding-bottom: 4px;
+}
+/* the buttons and the line under them keep their size whatever they say, so the step
+   list under them stays put */
+#flow-buttons button {
+	height: 28px;
+	box-sizing: border-box;
+}
+#flow-buttons button[data-act="next"] {
+	min-width: 136px;
+}
+#flow-buttons .hint {
+	flex-basis: 100%;
+	min-height: 32px;
+	margin: 0;
 }
 #flow-more,
 #log-box {
@@ -1730,11 +1750,22 @@ textarea {
 	color: var(--header);
 }
 .caption .cap-text small {
-	display: block;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
 	color: var(--muted);
+}
+.caption .cap-main {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
 }
 .caption .cap-hint {
 	flex: none;
+	width: 130px;
+	text-align: right;
 	color: var(--muted);
 	font-size: 12px;
 }
@@ -1776,7 +1807,12 @@ textarea {
 		transform: translateX(3px);
 	}
 }
+/* under the caption, over the chat, so the chat doesn't move */
 .gave-up {
+	position: absolute;
+	top: 100%;
+	left: 0;
+	right: 0;
 	padding: 6px 16px;
 	font-size: 13px;
 	color: #f0b232;
@@ -2163,9 +2199,16 @@ textarea {
 	background: var(--bg-2);
 	opacity: 0.6;
 }
+/* a fixed size: two lines of what the step does and two of its note */
 .pane-caption {
 	position: relative;
 	z-index: 30;
+	flex: none;
+	height: 82px;
+}
+.pane-caption .caption {
+	height: 100%;
+	box-sizing: border-box;
 }
 
 /* a pair's side that takes several steps: one numbered line each */
@@ -2183,7 +2226,6 @@ textarea {
 }
 .steps .path-steps li.sub-next {
 	color: var(--header);
-	font-weight: 600;
 }
 .steps .path-steps li.sub-next::marker {
 	color: var(--blurple);

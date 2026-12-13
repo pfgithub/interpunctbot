@@ -470,17 +470,20 @@ function captionHtml(i: number, s: SideState): string {
 			: "";
 	const c = captions.get(i);
 	if (!c)
-		return captions.size
-			? `<div class="caption past"><span class="cap-icon">·</span><span class="cap-text">waits</span></div>${gaveUp}`
+		return state!.flow.steps.length
+			? `<div class="caption past"><span class="cap-icon">·</span><span class="cap-text"><span class="cap-main">${captions.size ? "waits" : "Next step plays the first step"}</span></span><span class="cap-hint"></span></div>${gaveUp}`
 			: gaveUp;
 	const hint = c.past
 		? ""
 		: c.status === "done" && !playing && state!.flow.next
-			? '<span class="cap-hint">Next step →</span>'
+			? "Next step →"
 			: c.status === "running"
-				? '<span class="cap-hint">the bot is answering…</span>'
+				? "the bot is answering…"
 				: "";
-	return `<div class="caption ${c.status}${c.past ? " past" : ""}"><span class="cap-icon">${CAPTION_ICON[c.status]}</span><span class="cap-text">${escapeHtml(c.text)}${c.note ? `<small>${escapeHtml(c.note)}</small>` : ""}</span>${hint}</div>${gaveUp}`;
+	// the caption keeps its size whatever it says (the step list has the whole text), so
+	// the chat under it doesn't move; the hint keeps its place even when empty
+	const full = c.note ? `${c.text}\n${c.note}` : c.text;
+	return `<div class="caption ${c.status}${c.past ? " past" : ""}" title="${escapeHtml(full)}"><span class="cap-icon">${CAPTION_ICON[c.status]}</span><span class="cap-text"><span class="cap-main">${escapeHtml(c.text)}</span>${c.note ? `<small>${escapeHtml(c.note)}</small>` : ""}</span><span class="cap-hint">${hint}</span></div>${gaveUp}`;
 }
 
 /** What a draft step typed in the side's chat box, shown there until it's sent. */
