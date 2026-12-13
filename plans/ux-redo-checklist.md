@@ -15,6 +15,29 @@ A redesign replaces the old commands; it doesn't add a second way next to them (
 - **Nothing is lost:** before an old command goes, the new interface does everything it did (the ticket panel got the closing settings and Turn tickets off for this). Something the redesign didn't cover stays, and is listed here as a decision.
 - **Everything points to the new way:** help pages, error messages and other replies that named an old command name the new one.
 - **Stories:** the before side runs on `origin/main`, so it keeps the old commands; a world `setup` that needs an old command pairs it with the new way (`demo/README.md`, World).
+- **A way people rely on doesn't just go:** removing something that isn't a command, like ranking by reaction, needs a long time where it still works and says what replaces it, as the moved commands do.
+
+## The rule: as quick as before, or quicker
+
+Count the taps and clicks (on a phone too) for the same job before and after (owner, 2026-12-13). The new way may take more only in proportion to how rarely it's done:
+
+- **Things done often** (giving a rank, answering with a saved reply, closing a ticket) stay as quick as before or get quicker. A clearer screen doesn't pay for extra taps here.
+- **Setup** can trade a few taps for clarity, since it's done once. It still has to be quick in bulk: setting up 20 ranks or 20 channels should not mean 20 rounds of the same steps.
+- **The win to aim for** is the autodelete panel: one rule for 20 channels, where before it took 20 commands.
+
+Where things stand (taps on a phone; a typed command is its typing plus Send):
+
+| Job                                      | Before                              | After                                                                                      |
+| ---------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------ |
+| Give a rank by reaction                  | hold, emoji, ✅ (3)                 | the same (3)                                                                               |
+| Give a rank from the message             | (no way)                            | hold, Apps, interpunct, the rank (4)                                                       |
+| Give a rank by name                      | `/rank`, member, name, Send         | the same                                                                                   |
+| Add 20 ranks with names and emojis       | 40 typed commands                   | one role menu: open, 20 roles, close (22); names and same-named emojis are set             |
+| Answer with a saved reply                | type `ip!name`, Send                | the same; or reply under the question from the message (4)                                 |
+| Add a saved reply                        | one typed command                   | `/command`, Add a reply, the form, Save (setup)                                            |
+| One autodelete rule in 20 channels       | 20 typed commands                   | `/autodelete`, Add, the 20 channels in one menu, the time, Save (about 25 taps, no typing) |
+| Set up tickets (the story)               | 19 steps, 13 of them typed commands | 17 steps in one panel, no syntax                                                           |
+| Welcome and goodbye messages (the story) | 8 steps, 4 typed commands           | 12 steps in the panel (setup, rare)                                                        |
 
 ## Done so far
 
@@ -35,13 +58,14 @@ A redesign replaces the old commands; it doesn't add a second way next to them (
 ### Quickrank (quickrank)
 
 - [x] `/quickrank`: the panel of ranks (cards, Add a rank / Edit page, who may give ranks)
-- [x] Apps → interpunct → Give a rank: the form, the announcement as a reply, the private Undo
+- [x] Apps → interpunct on the member's message: a button per rank, one tap gives it; Give a rank there (more ranks than fit, or a time to type) opens a panel with every rank and "Type their time"; the announcement as a reply, the private Undo
+- [x] Add many ranks at once: a role menu on the panel; each role becomes a rank named after it, with the server emoji of the same name
 - [x] The rank menu on a ticket's first message (changed with the tickets proposal)
 - [ ] `rank` (`ip!rank @member name`): giving a rank by command
 - [ ] Ranking by reaction (a moderator reacts with a rank's emoji) and its answers
 - [x] `quickrank list`, `quickrank add named/time/reaction/provides`, `quickrank remove role`, `quickrank set role`: say where they moved
 - [x] The quickrank help and error pages point to the panel
-- _`/rank` and ranking by reaction are two more ways to give a rank next to Give a rank: keep them, or remove them?_
+- Ranking by reaction stays: it's the quickest way (owner, 2026-12-13). `/rank` stays too. Their answers still use the old wording ("You were given the roles…"), unlike the reply under the message.
 
 ### Tickets setup (tickets)
 
