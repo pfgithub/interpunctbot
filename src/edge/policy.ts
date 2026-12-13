@@ -172,6 +172,11 @@ export const ROUTES: Route[] = [
 		message: "body",
 		noAuth: true,
 	},
+
+	// the picture tests of a testing bot (src/bot/features/pictest), never in production
+	...(process.env.INTERPUNCT_PICTURE_TESTS === "1"
+		? [{ method: "POST", template: "/attachments/refresh-urls" } as Route]
+		: []),
 ];
 
 type CompiledRoute = Route & { regex: RegExp; keys: string[] };

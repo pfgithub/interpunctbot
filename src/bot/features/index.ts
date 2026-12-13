@@ -10,6 +10,7 @@ import { debug } from "./debug";
 import { emoji } from "./emoji";
 import { fun } from "./fun";
 import { frameworkTest } from "./fwtest";
+import { pictureTests } from "./pictest";
 import { discordFeaturesTest } from "./fwtest/discord";
 import { games } from "./games";
 import { msgtools } from "./msgtools";
@@ -51,6 +52,8 @@ const all: Feature[] = [
 	...(process.env.INTERPUNCT_TEST_FEATURE === "1"
 		? [frameworkTest, discordFeaturesTest]
 		: []),
+	// picture tests for a testing bot (owners only), never for users
+	...(process.env.INTERPUNCT_PICTURE_TESTS === "1" ? [pictureTests] : []),
 ];
 
 // the UX style guide's samples replace four commands' answers: only in the demo
