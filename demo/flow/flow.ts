@@ -58,8 +58,11 @@ export type World = {
 	/** custom emoji names */
 	emojis?: string[];
 	messages?: WorldMessage[];
-	/** steps run before the flow starts, e.g. the owner setting things up with commands */
-	setup?: Step[];
+	/**
+	 * steps run before the flow starts, e.g. the owner setting things up with commands; rows
+	 * like the story's where the two sides set it up differently
+	 */
+	setup?: FlowItem[];
 };
 
 /**
@@ -206,6 +209,13 @@ export type Beat = {
 	note?: string;
 };
 
+/** The world's setup steps on `role`'s side. */
+export function setupFor(world: { setup?: FlowItem[] }, role: Role): Step[] {
+	return (world.setup ?? []).flatMap((item) =>
+		isPair(item) ? [item[role]].flat() : [item],
+	);
+}
+
 /** The flow as rows: a shared step plays the same step on each side. */
 export function beats(flow: { steps: FlowItem[] }): Beat[] {
 	return flow.steps.map((item): Beat => {
@@ -274,11 +284,10 @@ export function parseFlow(value: unknown, source = "flow"): Flow {
 	const f = value as Flow;
 	if (typeof f.name !== "string") fail("no name");
 	if (!Array.isArray(f.steps)) fail("no steps");
-	const steps = [
-		...(f.world?.setup ?? []),
-		...f.steps.flatMap((item, row) => {
+	const rows = (items: FlowItem[], where: string) =>
+		items.flatMap((item, row) => {
 			if (typeof item !== "object" || item == null)
-				return fail(`row ${row + 1}: not a step`);
+				return fail(`${where}${row + 1}: not a step`);
 			if (!("before" in item) && !("after" in item)) return [item];
 			// a row pairs a left step with its right step: neither side may be missing
 			const side = (role: Role) => {
@@ -286,12 +295,15 @@ export function parseFlow(value: unknown, source = "flow"): Flow {
 				const list = [v ?? []].flat();
 				if (!list.length || list.some((x) => x == null))
 					fail(
-						`row ${row + 1}: "${role}" has no step: each row pairs a step on the bot before the change with its equivalent after it (a list when it takes several steps); put a step that has no equivalent in the same row as its neighbour's`,
+						`${where}${row + 1}: "${role}" has no step: each row pairs a step on the bot before the change with its equivalent after it (a list when it takes several steps); put a step that has no equivalent in the same row as its neighbour's`,
 					);
 				return list;
 			};
 			return [...side("before"), ...side("after")];
-		}),
+		});
+	const steps = [
+		...rows(f.world?.setup ?? [], "setup row "),
+		...rows(f.steps, "row "),
 	];
 	steps.forEach((s, i) => {
 		let kind: StepKind | undefined;

@@ -355,14 +355,14 @@ export class Demo {
 			this.running = false;
 			this.recorded = [];
 			await Promise.all(
-				this.sides.map(async (side) => {
+				this.sides.map(async (side, i) => {
 					side.results = this.beats.map(() => null);
 					side.session = new FlowSession(
 						side.discord,
 						flow.world ?? DEFAULT_WORLD,
 					);
 					side.add("step", `new world for "${flow.name}"`);
-					const setup = await side.session.start();
+					const setup = await side.session.start(this.role(i));
 					for (const r of setup)
 						side.add(
 							r.ok ? "step" : "error",

@@ -17,6 +17,7 @@ import {
 import {
 	describeStep,
 	stepKind,
+	setupFor,
 	stepsFor,
 	type Expectation,
 	type Flow,
@@ -179,8 +180,8 @@ export class FlowSession {
 		readonly wait: WaitOptions = {},
 	) {}
 
-	/** Build the world, deliver it to the bot and run its setup steps. */
-	async start(): Promise<StepResult[]> {
+	/** Build the world, deliver it to the bot and run its setup steps (`side`'s). */
+	async start(side: Role = "after"): Promise<StepResult[]> {
 		const d = this.discord;
 		const w = this.world;
 		d.storeInteractionReplies = true;
@@ -240,7 +241,7 @@ export class FlowSession {
 		d.deliverGuild(g);
 		await waitForBot(d, mark, { firstMs: 300, ...this.wait });
 		const results: StepResult[] = [];
-		for (const step of w.setup ?? []) {
+		for (const step of setupFor(w, side)) {
 			const r = await this.run(step);
 			results.push(r);
 			if (!r.ok) break;
@@ -1065,7 +1066,7 @@ export async function runFlow(
 }> {
 	const session = new FlowSession(discord, flow.world ?? DEFAULT_WORLD, wait);
 	if (flow.allowPings) discord.allowPings();
-	const results = await session.start();
+	const results = await session.start(role);
 	if (results.every((r) => r.ok))
 		for (const step of stepsFor(flow, role)) {
 			const r = await session.run(step);

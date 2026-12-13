@@ -6,6 +6,7 @@ import {
 	beats,
 	describeStep,
 	parseFlow,
+	setupFor,
 	stepKind,
 	stepsFor,
 } from "../../../demo/flow/flow";
@@ -113,6 +114,37 @@ describe("flow format", () => {
 			[true, 1, 1, undefined],
 			[false, 1, 1, undefined],
 		]);
+	});
+
+	it("a world's setup can differ per side, in rows like the story's", () => {
+		const world = {
+			setup: [
+				{ send: "shared" },
+				{ before: { send: "old way" }, after: [{ slash: "new" }] },
+			],
+		};
+		const flow = parseFlow(
+			{ name: "x", world, steps: [{ send: "a" }] },
+			"x.json",
+		);
+		expect(setupFor(flow.world!, "before")).toEqual([
+			{ send: "shared" },
+			{ send: "old way" },
+		]);
+		expect(setupFor(flow.world!, "after")).toEqual([
+			{ send: "shared" },
+			{ slash: "new" },
+		]);
+		expect(() =>
+			parseFlow(
+				{
+					name: "x",
+					world: { setup: [{ before: { send: "a" } }] },
+					steps: [],
+				},
+				"x.json",
+			),
+		).toThrow(/x.json: setup row 1: "after" has no step/);
 	});
 
 	it("a row needs a step on both sides, so the two can't drift apart", () => {
