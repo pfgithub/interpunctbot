@@ -60,17 +60,15 @@ The fake delays every REST call by `restMs` before answering and every gateway e
 
 A flow is a JSON file in `demo/flows/`: a **world** and **steps**. The same file runs on the page (step by step, or played) and in vitest: `tests/scenarios/flows.test.ts` runs every flow against the real bot, fails if a step fails, and snapshots what each channel shows at the end.
 
-A flow is a **user story**: what someone wants to get done, and how they do it on the bot before a change and after it, step by step, so the two can be watched side by side like a video. Where the two ways differ, the flow has a **split** with a `before` and an `after` path; the steps outside splits are shared, and both sides meet there (typically an `expect` that the outcome is the same). With two sides the left one plays `before`, the right one `after`; a single side plays `after`, and so do the tests: the `before` path is the bot before the change, which may no longer have its commands. Stories use slash commands, which are what a user finds (the text commands are for flows about them). A path can look things up in the bot (`/help`) where a command and its description in the slash menu aren't enough, and a path that can't get there at all ends with `giveUp` (its later steps are skipped).
+A flow is a **user story**: what someone wants to get done, and how they do it on the bot before a change and after it, step by step, so the two can be watched side by side like a video. The story is a list of **rows**. Where the two ways differ, a row pairs what the user does on the bot before the change (`before`) with what they do after it to get to the same point (`after`), and the viewer watches the left side do its part, then the right side do its equivalent, then the next row. A side's part is one step or a list of them, so "type `ip!builder`" on the left can stand against "right-click the message, pick the command, fill in the form" on the right. A row with a single step is shared: both sides do it (typically an `expect` that the outcome is the same). With two sides the left one plays `before`, the right one `after`; a single side plays `after`, and so do the tests: the `before` side is the bot before the change, which may no longer have its commands. Stories use slash commands, which are what a user finds (the text commands are for flows about them). A side can look things up in the bot (`/help`) where a command and its description in the slash menu aren't enough, and a side that can't get there at all gives up with `giveUp` (its later steps are skipped).
 
 ```json
 {
 	"note": "Writing the welcome message.",
-	"before": [
-		{
-			"slash": "msgs user_join set",
-			"options": { "channel": "welcome", "message": "Welcome {Mention}!" }
-		}
-	],
+	"before": {
+		"slash": "msgs user_join set",
+		"options": { "channel": "welcome", "message": "Welcome {Mention}!" }
+	},
 	"after": [
 		{ "click": "Edit" },
 		{
@@ -83,30 +81,28 @@ A flow is a **user story**: what someone wants to get done, and how they do it o
 }
 ```
 
-In the page's step list a split shows each path's step on its own line, a split's `note` above them.
-
-**Interleaving the two sides.** The two paths play a step at a time, left then right, so lining their steps up tells the story: a path can put `null` where it waits for the other, and `"draft": true` on a `send` or `slash` types it without sending it (`{ "enter": true }` sends it later), and on a `submit` fills in the form without submitting it (a later `submit`, often `{}`, adds its own fields and submits). So "left types the command, right fills in the form, left sends, right saves" is:
+**Keeping the two sides in sync.** A row must have both `before` and `after`, or the flow doesn't load (and the flow tests, which load every flow, fail): a step can't sit on one side without saying what the other side does at the same point. When one side has nothing to match, it says why with `{ "nothing": "why" }`, which the page shows on that side. To split one action across rows, `"draft": true` on a `send` or `slash` types it without sending it (`{ "enter": true }` sends it later), and on a `submit` fills in the form without submitting it (a later `submit`, often `{}`, adds its own fields and submits). So "left types the command, right fills in the form, left sends, right saves" is two rows:
 
 ```json
-{
-	"before": [
-		null,
-		{
-			"slash": "command add",
-			"options": { "name": "builder" },
-			"draft": true
-		},
-		{ "enter": true }
-	],
-	"after": [
-		{ "click": "Save" },
-		{ "submit": { "Name": "builder" }, "draft": true },
-		{ "submit": {} }
-	]
-}
+[
+	{
+		"before": { "send": "ip!command add builder", "draft": true },
+		"after": [
+			{ "menu": "interpunct" },
+			{ "click": "Save" },
+			{ "submit": { "Name": "builder" }, "draft": true }
+		]
+	},
+	{
+		"before": { "enter": true },
+		"after": { "submit": {} }
+	}
+]
 ```
 
-**Playing a flow.** **Next step** (or → or Space) plays one side's step: in each step of the list the left side (before) first, then the right side (after); a side with nothing to do there is skipped. The page plays it as the user would do it, and every change on the page is something the mouse does: it clicks the user under **Act as** and the channel when the step's are others, types into that side's chat box (a slash command picked from the command list, then its options) and shows Enter being pressed, opens a select and clicks its options, fills in a form field by field, right-clicks a message and goes through **Apps** to the command, and shows Discord's own Create Channel and Edit Channel dialogs for `createChannel` and `editPermissions`. A caption over each side says which step it is playing, then whether it worked (✓ or ✗, with the step's `note`), and **Next step** pulses when the next one can go; a check outlines the message or channel it looked at. **Next step** during an animation finishes it at once; **Play** plays the steps one after another.
+In the page's step list a row shows each side's steps under it, its `note` above them.
+
+**Playing a flow.** **Next step** (or → or Space) plays one side's part of a row, all its steps one after another (the caption counts them, "2/3"): in each row the left side (before) first, then the right side (after); a shared step plays once per side. The page plays it as the user would do it, and every change on the page is something the mouse does: it clicks the user under **Act as** and the channel when the step's are others, types into that side's chat box (a slash command picked from the command list, then its options) and shows Enter being pressed, opens a select and clicks its options, fills in a form field by field, right-clicks a message and goes through **Apps** to the command, and shows Discord's own Create Channel and Edit Channel dialogs for `createChannel` and `editPermissions`. A caption over each side says which step it is playing, then whether it worked (✓ or ✗, with the step's `note`), and **Next step** pulses when the next one can go; a check outlines the message or channel it looked at. **Next step** during an animation finishes it at once; **Play** plays the steps one after another.
 
 **Taking over.** Click anything on the page, during an animation or between steps, and the flow stops for you: the step being animated doesn't run, and what's typed in a chat box or a form so far stays (click the box to carry on with it). Once you act, the page offers **Back to the flow here**, which rebuilds the world and plays the flow, without the animations, up to where it was. Click a step in the list to go to it the same way.
 
@@ -181,7 +177,8 @@ In the page's step list a split shows each path's step on its own line, a split'
 | `"createChannel": { "name": "support", … }`                        | the user makes a channel in Discord's own settings, as a world channel (`CHANNEL_CREATE`)                                                                                                                                  |
 | `"editPermissions": { "channel": "support", "overwrites": [ … ] }` | the user sets a channel's permissions in Discord's own settings; the overwrites replace its own (`CHANNEL_UPDATE`)                                                                                                         |
 | `"enter": true`                                                    | the message or slash command a `"draft": true` step typed, sent                                                                                                                                                            |
-| `"giveUp": "why"`                                                  | nothing: in a split's path, the task can't be done this way; the path's later steps are skipped                                                                                                                            |
+| `"nothing": "why"`                                                 | nothing: a row's side that has nothing to match the other side's steps; the page shows why                                                                                                                                 |
+| `"giveUp": "why"`                                                  | nothing: on a row's side, the task can't be done this way; the side's later steps are skipped                                                                                                                              |
 | `"expect": { "last": { … }, "channel": "name" }`                   | nothing: a check (below)                                                                                                                                                                                                   |
 
 `click`, `select`, `react` and `menu` act on a message in the channel: by default the newest one the user sees that has what the step needs (for `react` and `menu`, one that isn't ephemeral: Discord allows neither on those); `"on": { "from": "bot", "contains": "text", "last": 2 }` picks another (`last: 1` is the newest message).
