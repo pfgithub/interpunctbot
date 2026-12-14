@@ -19,7 +19,7 @@ import {
 	route,
 	textWithMentions,
 } from "../../framework";
-import { autoclose, autocloseSearch } from "./autoclose";
+import { scheduleAutoclose } from "./autoclose";
 import type { TicketCtx } from "./close";
 import { ticketRankMenu } from "../quickrank/ticket-button";
 import { controlsRow } from "./controls";
@@ -55,7 +55,8 @@ export async function createTicket(
 	}
 }
 
-type Opened = { channel: string } | { problem: "no category" | "full" };
+type Opened =
+	{ channel: string; existing?: true } | { problem: "no category" | "full" };
 
 /** Discord allows this many channels in a category. */
 const CATEGORY_MAX = 50;
@@ -124,7 +125,7 @@ async function openTicket(
 			});
 		}
 		if (answer) await postAnswer(ctx, config, open, creator, answer, false);
-		return { channel: open };
+		return { channel: open, existing: true };
 	}
 	const inCategory = ctx.guilds
 		.guildChannels(guildId)
@@ -162,12 +163,7 @@ async function openTicket(
 	if (answer)
 		await postAnswer(ctx, config, channel.id, creator, answer, true);
 	const after = config.main.autoclose;
-	if (after)
-		await ctx.schedule(
-			autoclose,
-			{ channel: channel.id, creator: creator.id, after },
-			{ in: after, search: autocloseSearch(channel.id) },
-		);
+	if (after) await scheduleAutoclose(ctx, channel.id, creator.id, after);
 	await Promise.all([
 		// the emoji the ticket was asked for with
 		ctx.discord.react(channel.id, header.id, emoji),
@@ -270,9 +266,16 @@ export const createTicketButton = route({
 							: "The ticket category is missing. Ask an admin to choose one in `/ticket`.",
 					),
 				);
-			return reply(raw(`Your ticket: <#${opened.channel}>`), {
-				visibility: "private",
-			});
+			return reply(
+				raw(
+					opened.existing
+						? `You have a ticket open already: <#${opened.channel}>.`
+						: `Your ticket is open: <#${opened.channel}>.`,
+				),
+				{
+					visibility: "private",
+				},
+			);
 		});
 	},
 });
