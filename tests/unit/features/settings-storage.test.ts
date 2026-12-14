@@ -1,4 +1,4 @@
-// The guild's settings row (src/db/database.ts): changes to a JSON setting (updateJson, and
+// The guild's settings row (src/db/guild-row.ts): changes to a JSON setting (updateJson, and
 // each feature's update through it: autodelete, custom commands, quickrank, tickets,
 // pinbottom, autoban, welcome) made at the same time all land, and the process cache
 // forgets a guild. Runs on SQLite, or on Postgres with TEST_PG_URL (as the scenarios).
@@ -8,7 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import { knex as Knex, type Knex as KnexT } from "knex";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type DatabaseT from "../../../src/db/database";
+import type DatabaseT from "../../../src/db/guild-row";
 
 const PG_URL = process.env.TEST_PG_URL;
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ipbot-unit-"));
@@ -46,7 +46,7 @@ beforeAll(async () => {
 	);
 	process.env.INTERPUNCT_CONFIG_DIR = dir;
 	process.env.NODE_ENV = "test";
-	Database = (await import("../../../src/db/database")).default;
+	Database = (await import("../../../src/db/guild-row")).default;
 	({ addRule } =
 		await import("../../../src/bot/features/autodelete/storage"));
 });

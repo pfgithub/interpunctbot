@@ -52,7 +52,7 @@ export type GuildEmoji = {
 };
 
 /**
- * A guild's settings (src/db/database.ts: cached per guild). The framework reads these; a
+ * A guild's settings (src/db/guild-row.ts: cached per guild). The framework reads these; a
  * feature reads and writes its own through its storage.
  */
 export interface GuildSettings {

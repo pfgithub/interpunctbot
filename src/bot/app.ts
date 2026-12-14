@@ -29,7 +29,7 @@ import {
 	cancelAutodeleteOnPin,
 } from "./features/autodelete/handler";
 import { updateActivity } from "./events/activity";
-import Database from "../db/database";
+import Database from "../db/guild-row";
 import {
 	cancelGuildDeletion,
 	type GuildDeletionDeps,

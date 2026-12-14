@@ -1,7 +1,7 @@
 // The ticket settings: one JSON value in the guild's settings row (the `ticket` column),
 // read and written through Database's cached row.
 
-import Database, { type TicketConfig } from "../../../db/database";
+import Database, { type TicketConfig } from "../../../db/guild-row";
 
 export type { TicketConfig };
 

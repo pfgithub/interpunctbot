@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import knexFactory from "knex";
 import { describe, expect, it } from "vitest";
-import type { AutodeleteRule } from "../../src/db/database";
+import type { AutodeleteRule } from "../../src/db/guild-row";
 
 const require_ = createRequire(import.meta.url);
 const MIGRATIONS = path.resolve(__dirname, "../../migrations");

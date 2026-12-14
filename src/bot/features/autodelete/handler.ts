@@ -4,7 +4,7 @@
 
 import * as d from "discord-api-types/v10";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
-import Database, { type AutodeleteRule } from "../../../db/database";
+import Database, { type AutodeleteRule } from "../../../db/guild-row";
 import { autodeleteAllowed } from "./pause";
 import type { TimedEvents } from "../../../jobs/timed-events";
 import {

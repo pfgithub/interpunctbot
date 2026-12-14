@@ -1,4 +1,4 @@
-import { tryParse } from "../db/database";
+import { tryParse } from "../db/guild-row";
 import { globalKnex } from "../db/knex";
 import type { Knex } from "knex";
 import { type EventContent, eventKind } from "./run-timed-event";

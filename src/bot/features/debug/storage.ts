@@ -1,6 +1,6 @@
 // What the debug commands read and write in a guild's settings row (Database's cached row).
 
-import Database from "../../../db/database";
+import Database from "../../../db/guild-row";
 
 /** Sets the guild's autodelete rule limit; returns the limit it had before. */
 export async function setAutodeleteLimit(

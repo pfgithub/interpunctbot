@@ -24,7 +24,7 @@ const row = (g: string) => {
 	return r;
 };
 const ticketGuild = { config: { main: { dm_on_close: true } } as object };
-vi.mock("../../../src/db/database", () => ({
+vi.mock("../../../src/db/guild-row", () => ({
 	default: class {
 		constructor(private readonly g: string) {}
 		async setPrefix(v: string) {

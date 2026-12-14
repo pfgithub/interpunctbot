@@ -15,8 +15,8 @@
 //
 // The denial counts are per process, in memory (the guild's messages are handled by one
 // shard); a restart starts them over, the pause itself is stored.
-import type Database from "../../../db/database";
-import type { AutodeleteRule } from "../../../db/database";
+import type Database from "../../../db/guild-row";
+import type { AutodeleteRule } from "../../../db/guild-row";
 import type { TimedEvents } from "../../../jobs/timed-events";
 import { log } from "../../../observability/log";
 import * as metrics from "../../../observability/metrics";

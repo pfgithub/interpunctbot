@@ -6,7 +6,7 @@
 import Database, {
 	type CustomCommandsField,
 	type NotPromise,
-} from "../../../db/database";
+} from "../../../db/guild-row";
 
 export type CustomCommands = CustomCommandsField;
 export type CustomCommand = CustomCommands[string];

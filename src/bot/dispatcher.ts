@@ -14,7 +14,7 @@ import {
 	type TextMessage,
 } from "./framework/text";
 import { globalConfig } from "../config";
-import Database from "../db/database";
+import Database from "../db/guild-row";
 import {
 	mentionReply,
 	unknownCommandFallbacks,

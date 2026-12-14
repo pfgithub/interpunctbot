@@ -4,7 +4,7 @@
 import Database, {
 	type AutodeleteRule,
 	type AutodeleteRuleNoID,
-} from "../../../db/database";
+} from "../../../db/guild-row";
 
 export async function listRules(guildId: string): Promise<AutodeleteRule[]> {
 	return (await new Database(guildId).getAutodelete()).rules;

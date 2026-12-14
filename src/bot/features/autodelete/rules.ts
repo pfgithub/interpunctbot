@@ -1,6 +1,6 @@
 // How a rule reads in one line (the uxsamples list).
 
-import type { AutodeleteRule } from "../../../db/database";
+import type { AutodeleteRule } from "../../../db/guild-row";
 import { durationFormat } from "../../../lib/duration-format";
 import { assertNever } from "../../../lib/errors";
 

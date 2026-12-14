@@ -2,7 +2,7 @@
 // feature answers those first): a help page by its words, or the unknown-command reply.
 // src/bot/dispatcher.ts asks these after every feature's text fallback.
 
-import Database from "../../db/database";
+import Database from "../../db/guild-row";
 import {
 	denial,
 	md,

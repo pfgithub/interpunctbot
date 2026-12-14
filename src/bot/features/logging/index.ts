@@ -1,7 +1,7 @@
 // Logging was removed (Discord policy changes). The log commands stay so that old habits
 // get an answer; log disable and log reset still read the stored setting.
 
-import Database from "../../../db/database";
+import Database from "../../../db/guild-row";
 import { command, fail, raw, reply, type Feature } from "../../framework";
 
 const REMOVED = raw(

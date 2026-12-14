@@ -1,8 +1,8 @@
 // src/bot/features/autodelete/pause.ts: when a rule pauses in a channel where the bot can't delete.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type Database from "../../../src/db/database";
-import type { AutodeleteRule } from "../../../src/db/database";
+import type Database from "../../../src/db/guild-row";
+import type { AutodeleteRule } from "../../../src/db/guild-row";
 
 import { autodeleteAllowed } from "../../../src/bot/features/autodelete/pause";
 

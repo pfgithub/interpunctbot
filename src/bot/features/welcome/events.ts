@@ -4,7 +4,7 @@
 
 import { ChannelType } from "discord-api-types/v10";
 import type * as d from "discord-api-types/v10";
-import type { Event } from "../../../db/database";
+import type { Event } from "../../../db/guild-row";
 import { mentionsIn, withUsers } from "../../../lib/mentions";
 import { countEvent } from "../../../observability/usage";
 import {

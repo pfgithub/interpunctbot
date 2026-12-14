@@ -22,7 +22,7 @@
 // 10 minutes, and each check of a server the bot left is a 403).
 // Transport-agnostic: the caller passes how to ask Discord (`GuildDeletionDeps`).
 import { globalKnex } from "./knex";
-import Database from "./database";
+import Database from "./guild-row";
 import { log } from "../observability/log";
 import {
 	guildDataDeletion,

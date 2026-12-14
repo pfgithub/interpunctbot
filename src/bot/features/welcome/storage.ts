@@ -3,7 +3,7 @@
 // theirs in the `welcome` and `goodbye` columns, which Database reads as messages for the
 // system messages channel.
 
-import Database, { type Event } from "../../../db/database";
+import Database, { type Event } from "../../../db/guild-row";
 
 export type Which = "welcome" | "goodbye";
 

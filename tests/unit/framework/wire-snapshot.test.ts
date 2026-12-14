@@ -5,7 +5,7 @@
 
 import * as d from "discord-api-types/v10";
 import { describe, expect, it, vi } from "vitest";
-import type { AutodeleteRule } from "../../../src/db/database";
+import type { AutodeleteRule } from "../../../src/db/guild-row";
 import type { Runtime } from "../../../src/bot/framework/context";
 import { Framework } from "../../../src/bot/framework/framework";
 import {

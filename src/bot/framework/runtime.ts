@@ -7,7 +7,7 @@ import type { Core } from "../../transport/core";
 import type { GuildState } from "../../transport/guilds";
 import type { TimedEvents } from "../../jobs/timed-events";
 import type { Collectors } from "./events";
-import Database from "../../db/database";
+import Database from "../../db/guild-row";
 import { globalConfig } from "../../config";
 import { globalKnex } from "../../db/knex";
 import {
