@@ -1,5 +1,19 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`demo flows > proposal-autoban.json (after) 1`] = `
+"#general
+(empty)
+
+#mods
+inter·punct (only admin, edited, admin used /autoban):
+  ## 🚫 Autoban
+  -# I ban anyone who joins with one of these words in their name. Upper or lower case doesn't matter, and a word matches anywhere in the name. My role must be above theirs.
+  **2 words:** \`discord.gg\` · \`free nitro\`
+  [‹ All settings]
+  ⟨select: Remove words⟩
+  [➕ Add words]"
+`;
+
 exports[`demo flows > proposal-autodelete.json (after) 1`] = `
 "#general
 inter·punct (only admin, edited, admin used /autodelete):
@@ -195,7 +209,7 @@ inter·punct:
   Open a ticket: a private channel with the staff. Only you and the staff can see it.
   [🎫 Open a ticket]
 inter·punct (only member, edited, member used a component):
-  Your ticket: #ticket-<user:member>
+  Your ticket is open: #ticket-<user:member>.
 
 #roles
 inter·punct (only admin, edited, admin used /panel):
@@ -335,6 +349,20 @@ inter·punct:
   ## Welcome @newbie!
   Glad you are here, **newbie**. Say hi in #general.
   [gallery: https://cdn.discordapp.com/attachments/<id>/<id>/banner.png]"
+`;
+
+exports[`demo flows > proposal-pinbottom.json (after) 1`] = `
+"#general
+member:
+  anyone up for a game?
+
+#mods
+inter·punct (only mod, edited, mod used /msgs):
+  ## 📌 Kept at the bottom
+  -# A message I post again after each new message in its channel, so it's always the last one (at most once every 5 seconds).
+  -# None yet. Rules or a how-to that should never scroll away go well here.
+  [‹ All settings]
+  [📌 Keep a message at the bottom]"
 `;
 
 exports[`demo flows > proposal-quickrank.json (after) 1`] = `
@@ -480,12 +508,18 @@ inter·punct (only admin, edited, admin used /settings):
   -# No ranks yet.
   🗑️ **Autodelete**
   -# No rules yet.
+  📌 **Kept at the bottom**
+  -# None yet.
+  🚫 **Autoban**
+  -# Off
   💬 **Saved replies**
   -# None yet.
   🔘 **Role buttons**
   -# Post a message with buttons members press to get roles. To change one: Apps → interpunct → Edit buttons on it.
   ⚙️ **General**
   -# Prefix \`!\` · fun off
+  [→]
+  [→]
   [→]
   [→]
   [→]
@@ -548,7 +582,7 @@ inter·punct:
   **Need help?** Open a ticket: a private channel with the staff.
   [🎫 Open a ticket]
 inter·punct (only member, edited, member used a component):
-  Your ticket: #ticket-<user:member>
+  Your ticket is open: #ticket-<user:member>.
 
 #ticket-transcripts
 inter·punct:
@@ -576,4 +610,90 @@ inter·punct:
   @Staff
 inter·punct (mod used a component):
   @member, You were given the role @Verified by @mod"
+`;
+
+exports[`demo flows > proposal-ticketsinuse.json (after) 1`] = `
+"#general
+inter·punct (only admin, edited, admin used /ticket):
+  ## 🎫 Tickets
+  -# Ready: members open tickets with the button in #help-desk.
+  **Category**
+  -# Each ticket is a channel in it that only the member and your staff can see.
+  **Staff**
+  -# Pinged when the member first writes in their ticket.
+  **Transcripts**
+  -# A copy of every message sent in tickets.
+  -# No channel yet? I'll make one that only your staff and I can see.
+  **Close tickets nobody wrote in**
+  -# When the member never writes.
+  **When a ticket closes**
+  -# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts.
+  **Welcome message**
+  -# None: tickets start with the member's mention only.
+  **Question before it opens**
+  -# None: the ticket opens at once.
+  [‹ All settings]
+  ⟨select: Choose a category⟩
+  ⟨select: Nobody is pinged⟩
+  ⟨select: No transcripts⟩
+  [✨ Make one]
+  ⟨select: Never⟩
+  ⟨select: Delete it after a minute⟩
+  ⟨select: Only staff close tickets, nobody is told⟩
+  [Edit]
+  [Edit]
+  [📮 Post the button again] [Open a test ticket] [Turn tickets off]
+inter·punct (only mod, edited, mod used /preferences):
+  ## Your choices
+  -# On Shop. They're yours alone: nobody else sees or changes them.
+  **Closing a ticket**
+  -# I ask before closing a ticket with its Close button.
+  [Stop asking]
+
+#help-desk
+inter·punct:
+  **Need help?** Open a ticket: a private channel with the staff.
+  [🎫 Open a ticket]
+inter·punct (only member, edited, member used a component):
+  Your ticket is open: #ticket-<user:member>.
+inter·punct (only buyer, edited, buyer used a component):
+  Your ticket is open: #ticket-<user:buyer>.
+inter·punct (only seller, edited, seller used a component):
+  Your ticket is open: #ticket-<user:seller>.
+
+#ticket-<user:member>
+inter·punct:
+  @member, No welcome message has been set. Admins can write one in \`/ticket\`.
+  [🗑️ Close]
+  📬 1
+member:
+  My order never arrived.
+inter·punct (only mod, edited, mod used a component):
+  Closed.
+inter·punct (edited):
+  🔓 Reopened by @mod.
+
+#closing-ticket-<user:buyer>
+inter·punct:
+  @buyer, No welcome message has been set. Admins can write one in \`/ticket\`.
+  [🗑️ Close]
+  📬 1
+buyer:
+  Can I change my address?
+inter·punct (only mod, edited, mod used a component):
+  Closed. I won't ask again before you close a ticket on this server, until <time>. To change that, use /preferences.
+inter·punct:
+  🔒 Closed by @mod. This channel is deleted <time>.
+  [🔓 Reopen]
+
+#closing-ticket-<user:seller>
+inter·punct:
+  @seller, No welcome message has been set. Admins can write one in \`/ticket\`.
+  [🗑️ Close]
+  📬 1
+seller:
+  Thanks, all sorted!
+inter·punct:
+  🔒 Closed by @mod. This channel is deleted <time>.
+  [🔓 Reopen]"
 `;

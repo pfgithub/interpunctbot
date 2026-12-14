@@ -39,7 +39,10 @@ async function play(t: ReturnType<typeof useBot>, file: string, role: Role) {
 	const channels = [...t.discord.channels.values()]
 		.filter((c) => c.guild_id === session.guild.id && c.type !== 4)
 		.map((c) => `#${c.name}\n${session.transcript(c.name) || "(empty)"}`);
-	return t.discord.redact(channels.join("\n\n"));
+	// Discord's timestamps (<t:…>) show as the time they name: not the same twice
+	return t.discord
+		.redact(channels.join("\n\n"))
+		.replace(/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z/g, "<time>");
 }
 
 describe("demo flows", () => {

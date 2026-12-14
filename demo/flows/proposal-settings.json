@@ -54,7 +54,7 @@
 			},
 			"after": [
 				{
-					"click": 7,
+					"click": 9,
 					"on": {
 						"contains": "inter·punct settings"
 					},
@@ -141,7 +141,7 @@
 			},
 			"after": [
 				{
-					"click": 6,
+					"click": 8,
 					"on": {
 						"contains": "inter·punct settings"
 					},

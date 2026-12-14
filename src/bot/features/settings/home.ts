@@ -5,8 +5,8 @@
 // holds what /set used to (the prefix, who sees errors, fun).
 //
 // Each area's own command stays as a shortcut to its page (/ticket, /quickrank,
-// /autodelete, /command, /msgs setup, /panel): typing the name you remember opens it in
-// one step, and /settings is where you find them all.
+// /autodelete, /msgs pinbottom, /autoban, /command, /msgs setup, /panel): typing the name
+// you remember opens it in one step, and /settings is where you find them all.
 
 import {
 	button,
@@ -34,9 +34,11 @@ import {
 } from "../../framework";
 import { checkRequires } from "../../framework/requires";
 import { globalConfig } from "../../../config";
+import { autobanPage, autobanSummary } from "../autoban/panel";
 import { autodeletePage, autodeleteSummary } from "../autodelete/panel";
 import { repliesPage, repliesSummary } from "../custom-commands/panel";
 import { roleButtonsPage } from "../panels/builder";
+import { pinbottomPage, pinbottomSummary } from "../pinbottom/panel";
 import { quickrankPage, quickrankSummary } from "../quickrank/panel";
 import { ticketsPage, ticketsSummary } from "../tickets/panel";
 import { welcomePage, welcomeSummary } from "../welcome/panel";
@@ -56,6 +58,8 @@ type Area =
 	| "tickets"
 	| "quickrank"
 	| "autodelete"
+	| "pinbottom"
+	| "autoban"
 	| "replies"
 	| "rolebuttons"
 	| "general";
@@ -101,6 +105,21 @@ const AREAS: Record<Area, AreaDef> = {
 		summary: autodeleteSummary,
 		requires: { guild: true, runner: ["manage_messages"] },
 	},
+	pinbottom: {
+		icon: "📌",
+		name: "Kept at the bottom",
+		about: "A message posted again after each new message, so it's always the last.",
+		open: pinbottomPage,
+		summary: pinbottomSummary,
+	},
+	autoban: {
+		icon: "🚫",
+		name: "Autoban",
+		about: "Ban anyone who joins with certain words in their name.",
+		open: autobanPage,
+		summary: autobanSummary,
+		requires: { guild: true, runner: ["ban_members"] },
+	},
 	replies: {
 		icon: "💬",
 		name: "Saved replies",
@@ -127,6 +146,8 @@ const ORDER: Area[] = [
 	"tickets",
 	"quickrank",
 	"autodelete",
+	"pinbottom",
+	"autoban",
 	"replies",
 	"rolebuttons",
 	"general",
@@ -142,6 +163,8 @@ const AREA_TAG: Record<Area, string> = {
 	tickets: "t",
 	quickrank: "q",
 	autodelete: "d",
+	pinbottom: "p",
+	autoban: "x",
 	replies: "r",
 	rolebuttons: "b",
 	general: "g",

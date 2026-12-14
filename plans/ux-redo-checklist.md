@@ -128,12 +128,15 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 
 ### Tickets in use (tickets)
 
-- [ ] The ticket button message members press, and what a press answers
-- [ ] A new ticket channel: its first message, the staff ping, the controls
-- [ ] Closing a ticket: the close button or command, the confirmation, who may close
-- [ ] Autoclose warnings and closing, the delete timer (`ticket_autoclose`, `ticket_delete`)
+- [ ] The ticket button message members press
+- [x] What a press of Open a ticket answers: "Your ticket is open", or "You have a ticket open already"
+- [ ] A new ticket channel: its first message, the staff ping, the controls; Claim only posts the claim notice (the first message isn't changed to show who claimed it)
+- [x] Closing a ticket with Close: a private question (Close ticket, Close and don't ask again, Cancel); the creator check happens before it. The 🗑️ reaction on old tickets closes at once, as a reaction can't ask privately
+- [x] The notice when it closes: who closed it or why, Discord's countdown to the delete, and Reopen, which brings the ticket back until the channel is deleted (the delete then deletes nothing)
+- [x] Autoclose: the creator is told when a quarter of the time is left (at most an hour before) that a message keeps it open; the close says why in one notice
 - [ ] Transcripts and the logs channel's messages
-- [ ] The DM sent on close
+- [x] The DM sent on close names the server and where to open another ticket
+- [x] "Don't ask me again" (D6): per member per server for 30 days, in the `dont_ask` table; `/preferences` lists each question a member can skip with Stop asking or Ask me again. Purge doesn't ask yet, so ticket close is the only question so far
 
 ### Settings and help (settings, help)
 
@@ -151,8 +154,9 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 - [ ] `slowmode set`
 - [ ] `send`, `spoiler`
 - [ ] `sendmsg`, `editmsg`, `updatemsg`, `viewmsgsource`, and Apps → interpunct → Edit, View source
-- [ ] `pinbottom`, and the reposted message
-- [ ] `autoban add`, `autoban list`, `autoban clear`, and what happens when a member is banned on join
+- [x] `pinbottom`: a /settings page (also `/msgs pinbottom`, `ip!pinbottom`) listing each channel's message with Edit and Stop, and Keep a message at the bottom (a form: channel, then text or a design code). Saving posts it at once; Stop deletes the last copy. Typing the old `ip!pinbottom #channel message` opens the page and says what you typed wasn't saved
+- [x] `autoban add`, `autoban list`, `autoban clear`: a /settings page (also `/autoban`) with the words, a menu to remove some, Add words (a form, one per line) and a warning when the bot can't ban; the old commands say where they went
+- [ ] What happens when a member is banned on join (nothing says so)
 - [ ] `emoji restrict`, `emoji unrestrict`, `emoji inspect`
 
 ### Role buttons (panels)
@@ -197,5 +201,6 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 
 ### Tests and docs (when preparing to merge)
 
-- [ ] The scenario tests of the commands that moved (tickets, quickrank, custom commands) test the notices and the panels instead
+- [ ] The scenario tests of the commands that moved (tickets, quickrank, custom commands, pinbottom, autoban) test the notices and the panels instead
+- [ ] The ticket scenario tests that press Close expect the question, and the close and autoclose notices are the new ones (with the autoclose warning); a test of Reopen, of the warning, and of `/preferences` and the `dont_ask` table (Postgres too)
 - [ ] The website's help pages and examples match the new replies (the DOC pass in `plans/roadmap.md`)
