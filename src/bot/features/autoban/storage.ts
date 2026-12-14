@@ -6,7 +6,7 @@ export async function autobanWords(guildId: string): Promise<string[]> {
 	return await new GuildRow(guildId).getJson<string[]>("autoban", []);
 }
 
-/** Adds the words (duplicates included), in one locked change; returns the whole list. */
+/** Adds the words, in one locked change; returns the whole list. */
 export async function addAutobanWords(
 	guildId: string,
 	words: string[],
@@ -21,6 +21,9 @@ export async function addAutobanWords(
 	);
 }
 
-export async function clearAutobanWords(guildId: string): Promise<void> {
-	await new GuildRow(guildId).setJson("autoban", []);
+export async function setAutobanWords(
+	guildId: string,
+	words: string[],
+): Promise<void> {
+	await new GuildRow(guildId).setJson("autoban", words);
 }

@@ -291,27 +291,16 @@ See also {LinkDocs|/help/autodelete}, to delete messages automatically.`,
 		`{Title|Autoban}
 When someone joins, {Interpunct} checks their name (their server nickname or display name, else their username). If it contains one of the autoban words (upper or lower case doesn't matter), {Interpunct} bans them.
 
-{Interpunct} needs the Ban Members permission, and its highest role must be above the member's roles. If it can't ban someone, nothing tells you, so check that the permission is there.
+{Interpunct} needs the Ban Members permission, and its highest role must be above the member's roles. The list says when {Interpunct} doesn't have the permission.
 
 {Emoji|warning} A short word matches many names: "bot" also bans "Abbott". Check the server's audit log to see who was banned.
 
-{CmdSummary|autoban add}
-{CmdSummary|autoban list}
-{CmdSummary|autoban clear}`,
+{CmdSummary|autoban}`,
 	),
 	errorPage("/errors/pms", {
 		overview: "This command only works in a server, not in DMs.",
 		detail: "",
 		mainPath: "/help",
-	}),
-	errorPage("/errors/autoban/no-words", {
-		overview:
-			"Put the words on the lines after {Command|autoban add}, one word per line.",
-		detail: `For example:
-{ExampleUserMessage|autoban add
-twitch.tv
-discord.gg}`,
-		mainPath: "/help/autoban",
 	}),
 	errorPage("/errors/help-path-not-found", {
 		overview:

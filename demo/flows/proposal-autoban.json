@@ -1,0 +1,91 @@
+{
+	"name": "Story: ban spam accounts when they join",
+	"description": "An admin bans accounts that join with an invite link or \"free nitro\" in their name, then takes one word back off. Before, the words are added with a text command (one per line after it), and a word can't be removed alone: clear the list and add the rest again. After, /autoban (or /settings) lists them, adds them in a form, and removes any from a menu.",
+	"world": {
+		"guild": "Gaming",
+		"roles": [
+			{
+				"name": "Admin",
+				"permissions": ["Administrator"]
+			}
+		],
+		"botRoleOnTop": true,
+		"channels": [
+			{
+				"name": "general"
+			},
+			{
+				"name": "mods"
+			}
+		],
+		"users": [
+			{
+				"name": "owner",
+				"owner": true
+			},
+			{
+				"name": "admin",
+				"roles": ["Admin"]
+			}
+		]
+	},
+	"steps": [
+		{
+			"note": "Ban anyone who joins with an invite link or \"free nitro\" in their name.",
+			"before": [
+				{
+					"as": "admin",
+					"in": "mods",
+					"send": "ip!autoban add\ndiscord.gg\nfree nitro\nnitro",
+					"note": "A text command (there's no slash form), with each word on its own line after it."
+				}
+			],
+			"after": [
+				{
+					"as": "admin",
+					"in": "mods",
+					"slash": "autoban",
+					"note": "The list of words: none yet, so autoban is off."
+				},
+				{
+					"click": "Add words"
+				},
+				{
+					"submit": {
+						"Words, one per line": "discord.gg\nfree nitro\nnitro"
+					},
+					"note": "The list shows them."
+				}
+			]
+		},
+		{
+			"note": "A spam account joins, and is banned.",
+			"join": "free nitro giveaway"
+		},
+		{
+			"note": "\"nitro\" alone bans too much: take it off.",
+			"before": [
+				{
+					"as": "admin",
+					"in": "mods",
+					"send": "ip!autoban clear",
+					"note": "No way to remove one word: clear them all…"
+				},
+				{
+					"send": "ip!autoban add\ndiscord.gg\nfree nitro",
+					"note": "…and add the others again."
+				}
+			],
+			"after": {
+				"as": "admin",
+				"in": "mods",
+				"select": ["nitro"],
+				"placeholder": "Remove words",
+				"note": "Pick it in the menu."
+			}
+		},
+		{
+			"expect": { "last": { "contains": ["discord.gg", "free nitro"] } }
+		}
+	]
+}
