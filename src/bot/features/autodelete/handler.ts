@@ -6,10 +6,7 @@ import * as d from "discord-api-types/v10";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import Database, { type AutodeleteRule } from "../../../db/database";
 import { autodeleteAllowed } from "./pause";
-import {
-	cancelAllEventsForSearch,
-	queueEvent,
-} from "../../../jobs/timed-events";
+import type { TimedEvents } from "../../../jobs/timed-events";
 import {
 	discordErrorCode,
 	reportError,
@@ -20,6 +17,7 @@ import type { GuildLookup } from "../../framework";
 /** What the handler needs from the running bot. */
 export type AutodeleteDeps = {
 	guilds: GuildLookup;
+	timedEvents: Pick<TimedEvents, "queue" | "cancelDeletesInChannel">;
 	/** POST /channels/:channel/messages/:message/crosspost */
 	crosspost(channelId: string, messageId: string): Promise<void>;
 };
@@ -193,9 +191,10 @@ async function applyAutodelete(
 					rule,
 					msg.channel_id,
 					botCanDelete(deps.guilds, msg.channel_id, msg.author.id),
+					deps.timedEvents,
 				)
 			) {
-				await queueEvent(
+				await deps.timedEvents.queue(
 					{
 						for_guild: guildId,
 						search: "AUTODELETE:" + msg.id,
@@ -222,19 +221,20 @@ async function applyAutodelete(
 /** A message that is pinned is kept: the pin's system message cancels its autodelete. */
 export function cancelAutodeleteOnPin(
 	msg: d.GatewayMessageCreateDispatchData,
+	timedEvents: Pick<TimedEvents, "cancelSearch">,
 ): void {
 	if (msg.guild_id == null) return;
 	const guild_id = msg.guild_id;
 	if (msg.type === d.MessageType.ChannelPinnedMessage) {
 		if (msg.message_reference != null) {
-			cancelAllEventsForSearch(
-				"AUTODELETE:" + msg.message_reference.message_id,
-			).catch((e: unknown) => {
-				reportError(guild_id, "CancelPin", e, {
-					channel_id: msg.channel_id,
-					message_id: msg.message_reference?.message_id,
+			timedEvents
+				.cancelSearch("AUTODELETE:" + msg.message_reference.message_id)
+				.catch((e: unknown) => {
+					reportError(guild_id, "CancelPin", e, {
+						channel_id: msg.channel_id,
+						message_id: msg.message_reference?.message_id,
+					});
 				});
-			});
 		}
 	}
 }

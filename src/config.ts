@@ -14,15 +14,10 @@
 
 import fs from "fs";
 import path from "path";
-import type { Snowflake } from "discord-api-types/v10";
 import { log } from "./observability/log";
 
 type Config = {
 	owners: string[];
-	errorReporting?: {
-		server: Snowflake;
-		channel: Snowflake;
-	};
 	testing: {
 		users: string[];
 	};
@@ -40,10 +35,6 @@ export type ListingSite = "discord.bots.gg" | "top.gg";
 type RawConfig = {
 	owner?: string;
 	owners?: string[];
-	errorReporting?: {
-		server: Snowflake;
-		channel: Snowflake;
-	};
 	listings?: { [key in ListingSite]?: string };
 	testing?: {
 		users?: string[];
@@ -103,7 +94,6 @@ export const globalConfig: Config = {
 		...(rawConfig.owner ? [rawConfig.owner] : []),
 		...(rawConfig.owners || []),
 	],
-	errorReporting: rawConfig.errorReporting,
 	testing: {
 		users: rawConfig.testing?.users || [],
 	},

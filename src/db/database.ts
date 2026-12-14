@@ -1,8 +1,7 @@
 import type { Knex } from "knex";
 import { globalKnex } from "./knex";
 import { nullProto } from "../lib/safekeys";
-import { logError } from "../bot/events/error-channel";
-import { log } from "../observability/log";
+import { reportError } from "../observability/report-error";
 import type { AllowedMentions } from "../lib/mentions";
 
 type GuildData = { [key in keyof Fields]?: Fields[key] };
@@ -195,10 +194,13 @@ export function tryParse<T>(json: string | undefined, defaultValue: T): T {
 	if (typeof json !== "string") return json;
 	try {
 		return JSON.parse(json) as T;
-	} catch (e) {
-		// don't log the value: it's server configuration
-		log.error("JSON parse failed", { chars: json.length });
-		logError(new Error(`Malformed JSON (${json.length} chars)`));
+	} catch {
+		// not the value, nor the parser's message (which quotes it): it's server configuration
+		reportError(
+			"0",
+			"tryParse",
+			new Error(`Malformed JSON (${json.length} chars)`),
+		);
 		return defaultValue;
 	}
 }

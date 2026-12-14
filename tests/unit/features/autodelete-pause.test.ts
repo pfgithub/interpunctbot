@@ -4,11 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type Database from "../../../src/db/database";
 import type { AutodeleteRule } from "../../../src/db/database";
 
-vi.mock("../../../src/jobs/timed-events", () => ({
-	cancelDeletesInChannel: async () => 0,
-}));
-const { autodeleteAllowed } =
-	await import("../../../src/bot/features/autodelete/pause");
+import { autodeleteAllowed } from "../../../src/bot/features/autodelete/pause";
 
 const WINDOW_MS = 5 * 60 * 1000;
 const rule: AutodeleteRule = {
@@ -37,7 +33,9 @@ describe("autodeleteAllowed", () => {
 		vi.useFakeTimers();
 		const { db, writes } = slowDb();
 		const allowed = (canDelete: boolean) =>
-			autodeleteAllowed(db, "g1", rule, "100", canDelete);
+			autodeleteAllowed(db, "g1", rule, "100", canDelete, {
+				cancelDeletesInChannel: async () => 0,
+			});
 		for (let i = 0; i < 4; i++) expect(await allowed(false)).toBe(true);
 		vi.advanceTimersByTime(WINDOW_MS);
 		const pausing = allowed(false);

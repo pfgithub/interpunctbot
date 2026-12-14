@@ -3,7 +3,7 @@
 // no handler for, gives it the InteractionHelper that responds to one, and keeps the
 // commands registered with Discord in sync with the framework's.
 
-import { core, guildState } from "./connection";
+import type { Bot } from "./app";
 import { ilt, logCommand, production } from "../lib/errors";
 import { discordErrorCode } from "../observability/report-error";
 import { snowflakeTime } from "../lib/snowflake";
@@ -11,11 +11,7 @@ import { globalConfig } from "../config";
 import { isDeepStrictEqual } from "node:util";
 import * as d from "discord-api-types/v10";
 import { Routes } from "discord-api-types/v10";
-import { dgToPlain } from "../docs/dg";
-import {
-	setRegisteredSlashCommands,
-	slashFormOfTextCommand,
-} from "../docs/slashforms";
+import { slashPlainText } from "../docs/dg";
 import type { RawFile } from "@discordjs/rest";
 import {
 	countInvocation,
@@ -24,7 +20,6 @@ import {
 } from "../observability/usage";
 import { log } from "../observability/log";
 import { isFirstProcess } from "../transport/edge-client";
-import { framework } from "./framework/runtime";
 import {
 	setCommandIdRefresh,
 	setCommandIds,
@@ -104,6 +99,7 @@ class InteractionHelper {
 	private autoDeferTimer: NodeJS.Timeout | undefined;
 
 	constructor(
+		private readonly rest: Bot["core"]["rest"],
 		rawInteraction: d.APIInteraction | d.APIModalSubmitInteraction,
 	) {
 		this.rawInteraction = rawInteraction;
@@ -138,7 +134,7 @@ class InteractionHelper {
 			auto,
 			done: (async () => {
 				try {
-					await core.rest.post(route, { body: value, files });
+					await this.rest.post(route, { body: value, files });
 					return true;
 				} catch (e) {
 					if (discordErrorCode(e) === 40060) return true; // someone (a REST retry) already did
@@ -186,7 +182,7 @@ class InteractionHelper {
 					d.InteractionResponseType.DeferredChannelMessageWithSource
 				)
 					initial.originalFilled = true;
-				await core.rest.patch(
+				await this.rest.patch(
 					Routes.webhookMessage(app, token, "@original"),
 					{ body: withNoPingsDefault(value.data ?? {}), files },
 				);
@@ -208,18 +204,18 @@ class InteractionHelper {
 						if ((rest.flags ?? 0) & d.MessageFlags.IsComponentsV2)
 							rest.flags = d.MessageFlags.IsComponentsV2;
 						else delete rest.flags;
-						await core.rest.patch(
+						await this.rest.patch(
 							Routes.webhookMessage(app, token, "@original"),
 							{ body: rest, files },
 						);
 						return;
 					}
 					// visibility can't change after deferring: replace it
-					await core.rest.delete(
+					await this.rest.delete(
 						Routes.webhookMessage(app, token, "@original"),
 					);
 				}
-				await core.rest.post(Routes.webhook(app, token), {
+				await this.rest.post(Routes.webhook(app, token), {
 					body: data,
 					files,
 				});
@@ -228,7 +224,7 @@ class InteractionHelper {
 			case d.InteractionResponseType.Modal:
 				if (initial.auto) {
 					// Too slow to open the modal in time; it has to be the first response.
-					await core.rest.post(Routes.webhook(app, token), {
+					await this.rest.post(Routes.webhook(app, token), {
 						body: {
 							content: "× That took too long. Please try again.",
 							flags: d.MessageFlags.Ephemeral,
@@ -316,7 +312,7 @@ class InteractionHelper {
 			d.InteractionResponseType.DeferredChannelMessageWithSource
 		)
 			initial.originalFilled = true;
-		await core.rest.delete(
+		await this.rest.delete(
 			Routes.webhookMessage(
 				this.rawInteraction.application_id,
 				this.rawInteraction.token,
@@ -358,11 +354,13 @@ function unknownUsage(
 	}
 }
 
-function onInteraction(interaction: d.APIInteraction) {
+type Deps = Pick<Bot, "core" | "guildState" | "framework">;
+
+function onInteraction(bot: Deps, interaction: d.APIInteraction) {
 	// commands and components on the framework (src/bot/framework) handle themselves
-	const handled = framework.handleInteraction(
+	const handled = bot.framework.handleInteraction(
 		interaction,
-		() => new InteractionHelper(interaction),
+		() => new InteractionHelper(bot.core.rest, interaction),
 	);
 	if (handled) {
 		handled.catch((e: unknown) =>
@@ -383,9 +381,9 @@ function onInteraction(interaction: d.APIInteraction) {
 		return;
 	const usage = unknownUsage(interaction);
 	if (usage) countInvocation(usage.kind, usage.name, interaction.guild_id);
-	const helper = new InteractionHelper(interaction);
+	const helper = new InteractionHelper(bot.core.rest, interaction);
 	helper.startAutoDefer();
-	ilt(answerUnknown(interaction, helper), false)
+	ilt(answerUnknown(bot.guildState, interaction, helper), false)
 		.then(async (res) => {
 			if (usage)
 				countResult(
@@ -419,6 +417,7 @@ const GONE =
 
 /** The answer to an interaction nothing handles: a button, modal or command that's gone. */
 async function answerUnknown(
+	guildState: Bot["guildState"],
 	i: d.APIInteraction,
 	helper: InteractionHelper,
 ): Promise<void> {
@@ -458,36 +457,22 @@ async function answerUnknown(
 			".",
 	);
 }
-/** A docs description as plain text for Discord's slash UI, which shows no Markdown. */
-export function slashPlainText(dg: string): string {
-	const text = dgToPlain(
-		dg,
-		(cmd) => slashFormOfTextCommand.get(cmd.toLowerCase()) ?? "ip!" + cmd,
-	);
-	// too long for Discord's 100 characters: the first sentence is the summary
-	const sentence = /^.+?[.!?](?=\s)/.exec(text)?.[0];
-	if (text.length > 100 && sentence && sentence.length <= 100)
-		return sentence;
-	return text;
-}
+export type SlashCommandList = {
+	[name: string]: NamelessAPIApplicationCommand;
+};
 
-// the framework's slash commands, then the message context menu, in this order
-const globalSlashCommands: { [key: string]: NamelessAPIApplicationCommand } =
-	Object.fromEntries<NamelessAPIApplicationCommand>([
+/** What gets registered with Discord: the framework's slash commands, then the message context menu, in this order. */
+export function slashCommandList(
+	framework: Bot["framework"],
+): SlashCommandList {
+	const list = Object.fromEntries<NamelessAPIApplicationCommand>([
 		...framework.slashCommands(slashPlainText),
 		...framework.messageCommands(),
 	]);
-
-/** What gets registered with Discord (for the website's slash command reference). */
-export function registeredSlashCommands(): {
-	[key: string]: NamelessAPIApplicationCommand;
-} {
-	return globalSlashCommands;
+	if (Object.entries(list).length > 100)
+		throw new Error("Max 100 slash commands");
+	return list;
 }
-setRegisteredSlashCommands(registeredSlashCommands);
-
-if (Object.entries(globalSlashCommands).length > 100)
-	throw new Error("Max 100 slash commands");
 
 /**
  * Whether this process syncs the (global) slash commands: in production the first bot
@@ -501,51 +486,57 @@ function shouldUpdateCommandsHere() {
 
 const syncInDevelopment = globalConfig.slashCommandServer;
 /** The application whose commands these are: READY's, so only after a shard is ready. */
-function appId(): string {
+function appId({ guildState }: Deps): string {
 	const id = guildState.applicationId;
 	if (id === undefined)
 		throw new Error("no READY yet: application id unknown");
 	return id;
 }
-async function getCommands(): Promise<d.APIApplicationCommand[]> {
+async function getCommands(bot: Deps): Promise<d.APIApplicationCommand[]> {
 	if (!shouldUpdateCommandsHere())
 		throw new Error("Not supposed to update commands here");
-	const res = await core.rest.get(Routes.applicationCommands(appId()));
+	const res = await bot.core.rest.get(Routes.applicationCommands(appId(bot)));
 	return res as d.APIApplicationCommand[];
 }
 
 async function addCommand(
+	bot: Deps,
 	commandData: UnsubmittedAPIApplicationCommand,
 ): Promise<d.APIApplicationCommand> {
 	if (!shouldUpdateCommandsHere())
 		throw new Error("Not supposed to update commands here");
-	const res = await core.rest.post(Routes.applicationCommands(appId()), {
-		body: commandData,
-	});
+	const res = await bot.core.rest.post(
+		Routes.applicationCommands(appId(bot)),
+		{
+			body: commandData,
+		},
+	);
 	return res as d.APIApplicationCommand;
 }
 
-async function removeCommand(commandId: string): Promise<void> {
+async function removeCommand(bot: Deps, commandId: string): Promise<void> {
 	if (!shouldUpdateCommandsHere())
 		throw new Error("Not supposed to update commands here");
-	await core.rest.delete(Routes.applicationCommand(appId(), commandId));
+	await bot.core.rest.delete(
+		Routes.applicationCommand(appId(bot), commandId),
+	);
 }
 
 /**
  * Learn the registered commands' ids, for slash command mentions (src/bot/slash-mentions.ts).
  * Every process reads them; a failure leaves mentions in code style.
  */
-async function loadCommandIds(): Promise<void> {
+async function loadCommandIds(bot: Deps): Promise<void> {
 	try {
-		const res = (await core.rest.get(
-			Routes.applicationCommands(appId()),
+		const res = (await bot.core.rest.get(
+			Routes.applicationCommands(appId(bot)),
 		)) as d.APIApplicationCommand[];
 		setCommandIds(res);
 		log.info("slash commands: ids read", { count: res.length });
 	} catch (e) {
 		log.warn("slash commands: reading the command ids failed", { err: e });
 	}
-	setCommandIdRefresh(loadCommandIds, Date.now());
+	setCommandIdRefresh(() => loadCommandIds(bot), Date.now());
 }
 
 function normalizeSCO(
@@ -611,30 +602,40 @@ function compareCommands(
 	return "same";
 }
 
-export async function start(): Promise<void> {
-	core.on(d.GatewayDispatchEvents.InteractionCreate, ({ data }) =>
-		onInteraction(data),
+/** Answer interactions (through the framework). */
+export function listenForInteractions(bot: Deps): void {
+	bot.core.on(d.GatewayDispatchEvents.InteractionCreate, ({ data }) =>
+		onInteraction(bot, data),
 	);
+}
 
+/**
+ * Bring the commands registered with Discord in line with `commands` (the process that
+ * syncs), and learn their ids (every process). After READY.
+ */
+export async function syncSlashCommands(
+	bot: Deps,
+	commands: SlashCommandList,
+): Promise<void> {
 	if (!shouldUpdateCommandsHere()) {
 		log.info("Not updating slash commands in this process/config");
-		await loadCommandIds();
+		await loadCommandIds(bot);
 		return;
 	}
 
 	// Compare the registered global commands with ours and send only the ones that differ
 	// (removed, changed or new), one call each.
-	const currentSlashCommands = await getCommands();
+	const currentSlashCommands = await getCommands(bot);
 
 	for (const remote of currentSlashCommands) {
 		// eslint-disable-next-line local/no-proto-key-lookup -- names come from Discord: the commands we registered
-		const localUser = globalSlashCommands[remote.name];
+		const localUser = commands[remote.name];
 		if (!localUser) {
 			log.info("slash commands: removing", {
 				command: remote.name,
 				id: remote.id,
 			});
-			await removeCommand(remote.id);
+			await removeCommand(bot, remote.id);
 			continue;
 		}
 		const local = { ...localUser, name: remote.name };
@@ -643,8 +644,8 @@ export async function start(): Promise<void> {
 				command: remote.name,
 				id: remote.id,
 			});
-			await removeCommand(remote.id);
-			await addCommand(local);
+			await removeCommand(bot, remote.id);
+			await addCommand(bot, local);
 			continue;
 		}
 		if (compareCommands(remote, local) === "different") {
@@ -652,20 +653,20 @@ export async function start(): Promise<void> {
 				command: remote.name,
 				id: remote.id,
 			});
-			await addCommand(local);
+			await addCommand(bot, local);
 			continue;
 		}
 	}
-	for (const [cmdName, newCommand] of Object.entries(globalSlashCommands)) {
+	for (const [cmdName, newCommand] of Object.entries(commands)) {
 		const cmdFull: UnsubmittedAPIApplicationCommand = {
 			...newCommand,
 			name: cmdName,
 		};
 		if (!currentSlashCommands.find((csc) => csc.name === cmdName)) {
 			log.info("slash commands: adding", { command: cmdName });
-			await addCommand(cmdFull);
+			await addCommand(bot, cmdFull);
 		}
 	}
 	log.info("Slash commands up to date!");
-	await loadCommandIds();
+	await loadCommandIds(bot);
 }

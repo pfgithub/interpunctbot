@@ -87,8 +87,7 @@ update `.github/deploy/known_hosts` (see "Deploys from GitHub Actions").
 
 In `nix/hosts/interpunct/configuration.nix` (grep for `PLACEHOLDER`):
 
-- `owners`: the bot owners' Discord user ids. `errorReporting` / `slashCommandServer`:
-  optional ids (not secrets).
+- `owners`: the bot owners' Discord user ids. `slashCommandServer`: optional (not a secret).
 - `users.users.root.openssh.authorizedKeys.keys`: your SSH public key(s). **Without this
   you lock yourself out**, because password login is off.
 - `backup.repository`: `s3:https://<region>-s3.storage.bunnycdn.com/<zone name>/interpunct-db`.

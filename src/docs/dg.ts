@@ -507,3 +507,16 @@ export function dgToPlain(
 	});
 	return res.raw.replace(/\s+/g, " ").trim();
 }
+
+/** A docs description as plain text for Discord's slash UI, which shows no Markdown. */
+export function slashPlainText(dg: string): string {
+	const text = dgToPlain(
+		dg,
+		(cmd) => slashFormOfTextCommand.get(cmd.toLowerCase()) ?? "ip!" + cmd,
+	);
+	// too long for Discord's 100 characters: the first sentence is the summary
+	const sentence = /^.+?[.!?](?=\s)/.exec(text)?.[0];
+	if (text.length > 100 && sentence && sentence.length <= 100)
+		return sentence;
+	return text;
+}

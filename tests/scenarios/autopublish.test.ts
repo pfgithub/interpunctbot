@@ -138,7 +138,7 @@ describe("/autopublish", () => {
 				c.route === "POST /applications/:app/commands" &&
 				c.body.name === "autopublish",
 		);
-		// as the sync compares it with Discord's copy (SlashCommandManager.ts normalizeSCO):
+		// as the sync compares it with Discord's copy (src/bot/slash-command-manager.ts normalizeSCO):
 		// null, false and [] are the same as leaving the field out
 		const normalized = JSON.parse(JSON.stringify(posted?.body), (_k, v) =>
 			v == null || v === false || (Array.isArray(v) && v.length === 0)

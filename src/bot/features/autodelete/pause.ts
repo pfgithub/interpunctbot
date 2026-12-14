@@ -17,7 +17,7 @@
 // shard); a restart starts them over, the pause itself is stored.
 import type Database from "../../../db/database";
 import type { AutodeleteRule } from "../../../db/database";
-import { cancelDeletesInChannel } from "../../../jobs/timed-events";
+import type { TimedEvents } from "../../../jobs/timed-events";
 import { log } from "../../../observability/log";
 import * as metrics from "../../../observability/metrics";
 
@@ -46,7 +46,8 @@ function forget(key: string): void {
 
 /**
  * Decide whether to queue the delete for a message that matched `rule` in `channelId`.
- * `canDelete`: whether the bot may delete it there now.
+ * `canDelete`: whether the bot may delete it there now. A pause cancels the deletes already
+ * queued in that channel (`timedEvents`).
  */
 export async function autodeleteAllowed(
 	db: Database,
@@ -54,6 +55,7 @@ export async function autodeleteAllowed(
 	rule: AutodeleteRule,
 	channelId: string,
 	canDelete: boolean,
+	timedEvents: Pick<TimedEvents, "cancelDeletesInChannel">,
 ): Promise<boolean> {
 	const key = `${guildId}:${rule.id}:${channelId}`;
 	const paused = rule.paused_channels?.includes(channelId) ?? false;
@@ -108,7 +110,10 @@ export async function autodeleteAllowed(
 	}
 	if (stored) {
 		metrics.autodeletePermission("paused");
-		const canceled = await cancelDeletesInChannel(guildId, channelId);
+		const canceled = await timedEvents.cancelDeletesInChannel(
+			guildId,
+			channelId,
+		);
 		log.info("[autodelete] no permission to delete, rule paused", {
 			guild: guildId,
 			rule: rule.id,

@@ -23,7 +23,6 @@ in
       "341076015663153153"
       "636062961995218944"
     ];
-    # errorReporting = { server = "PLACEHOLDER_GUILD_ID"; channel = "PLACEHOLDER_CHANNEL_ID"; };
     # slashCommandServer = "PLACEHOLDER_GUILD_ID";
     # The edge (interpunct-edge.service) has the token and runs the shards, as many as Discord
     # recommends; two bot processes behind it share them.

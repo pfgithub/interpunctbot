@@ -1,11 +1,7 @@
 import { tryParse } from "../db/database";
 import { globalKnex } from "../db/knex";
 import type { Knex } from "knex";
-import {
-	callEventInternal,
-	type EventContent,
-	eventKind,
-} from "./run-timed-event";
+import { type EventContent, eventKind } from "./run-timed-event";
 import {
 	ErrorContext,
 	isExpectedDiscordError,
@@ -21,7 +17,7 @@ Timed events: autodeletes, and framework features' timed events (reminders, tick
   restart (a few seconds of autodeletes, acceptable).
 - Otherwise a row in `timed_events_at2`, which survives restarts. Queueing is one INSERT.
 
-One scheduler (initializeTimedEvents({scheduler: true}), in the first bot process) owns the
+One scheduler (start({ scheduler: true }), in the first bot process) owns the
 whole table: the events only make REST calls, which work from any process. It sleeps until
 the next known due time (at most POLL_MS, so rows other processes insert are seen in time),
 then claims everything due in batches with one statement per batch
@@ -32,7 +28,7 @@ at-most-once: an event claimed by a process that dies before running it is not r
 
 Finished rows: successes (and "already gone" Discord errors) are deleted right away, one
 statement per batch; other errors keep their row (status ERROR) for the 7-day purge.
-Cancellation (cancelAllEventsForSearch) marks pending rows CANCELED, so the claim skips them,
+Cancellation (cancelSearch) marks pending rows CANCELED, so the claim skips them,
 and clears matching in-memory timers.
 */
 
@@ -44,11 +40,11 @@ const CLAIM_BATCH = 500;
 /** Events of a batch run at once; @discordjs/rest queues requests per rate-limit bucket on top. */
 const RUN_CONCURRENCY = 10;
 
-const ourk = (): Knex.QueryBuilder<DBEvent, DBEvent[]> =>
+const eventsTable = (): Knex.QueryBuilder<DBEvent, DBEvent[]> =>
 	globalKnex!<DBEvent, DBEvent[]>("timed_events_at2");
 
 export interface TimedEvent extends TimedEventExclSearch {
-	// for cancelAllEventsForSearch, e.g. a user's pending reminders, or the pending
+	// for cancelSearch, e.g. a user's pending reminders, or the pending
 	// autodelete of one message
 	search: string;
 }
@@ -79,208 +75,369 @@ type DBEvent = {
 	search: null | string; // MAX LEN 100
 };
 
-// ---- in-memory events (< MEMORY_THRESHOLD_MS) ----------------------------------------
+/** Runs one event's content (src/jobs/run-timed-event.ts); `due`: when it was due (ms). */
+export type RunEvent = (
+	event: TimedEventExclSearch,
+	due: number,
+) => Promise<void>;
 
-/** Pending in-memory timers by search string; an entry is removed when it fires or is canceled. */
-const memory_events = new Map<string, Map<NodeJS.Timeout, TimedEvent>>();
+/** The timed events of one bot process: its in-memory timers, and the scheduler if it runs one. */
+export class TimedEvents {
+	/** Pending in-memory timers by search string; an entry is removed when it fires or is canceled. */
+	private readonly memoryEvents = new Map<
+		string,
+		Map<NodeJS.Timeout, TimedEvent>
+	>();
+	private schedulerEnabled = false;
+	private stopping = false;
+	private wake: { timer: NodeJS.Timeout; at: number } | null = null;
+	private ticking = false;
+	/** The earliest event time queued while a tick was running. */
+	private notedDuringTick: number | null = null;
+	private readonly intervals: NodeJS.Timeout[] = [];
 
-function queueMemoryEvent(event: TimedEvent, from_now_ms: number): void {
-	const at = Date.now() + from_now_ms;
-	metrics.timedEventQueued("memory", eventKind(event.content));
-	const timer = setTimeout(() => {
-		forgetMemoryEvent(event.search, timer);
-		metrics.timedEventStarted("memory", at);
-		runEvent(event, at).catch(() => {
-			/* runEvent reports its own errors */
-		});
-	}, from_now_ms);
-	let timers = memory_events.get(event.search);
-	if (!timers)
-		memory_events.set(
-			event.search,
-			(timers = new Map<NodeJS.Timeout, TimedEvent>()),
-		);
-	timers.set(timer, event);
-}
+	constructor(private readonly run: RunEvent) {}
 
-function forgetMemoryEvent(search: string, timer: NodeJS.Timeout): void {
-	const timers = memory_events.get(search);
-	if (!timers?.delete(timer)) return;
-	if (timers.size === 0) memory_events.delete(search);
-	clearTimeout(timer);
-	metrics.timedEventMemoryDone();
-}
+	// ---- in-memory events (< MEMORY_THRESHOLD_MS) ------------------------------------
 
-// ---- queue / cancel ------------------------------------------------------------------
-
-export async function cancelAllEventsForSearch(search: string): Promise<void> {
-	for (const timer of [...(memory_events.get(search)?.keys() ?? [])])
-		forgetMemoryEvent(search, timer);
-	await ourk()
-		.where({
-			completed: false,
-			search: search,
-		})
-		.update({
-			completed: true,
-
-			status: "CANCELED",
-			completed_at_time: `${Date.now()}`,
-		});
-}
-
-/**
- * Whether an event with this search waits to run: a row, or a timer of this process (other
- * processes' timers aren't seen).
- */
-export async function isEventScheduled(search: string): Promise<boolean> {
-	if (memory_events.has(search)) return true;
-	const row = await ourk()
-		.where({ search })
-		.whereRaw("completed = false")
-		.first("id");
-	return row !== undefined;
-}
-
-/**
- * Cancel every pending autodelete (delete_message event) of a guild in one channel, in
- * memory and in the database. Returns how many were canceled.
- */
-export async function cancelDeletesInChannel(
-	guild_id: string,
-	channel_id: string,
-): Promise<number> {
-	let n = 0;
-	for (const [search, timers] of [...memory_events]) {
-		for (const [timer, ev] of [...timers]) {
-			if (
-				ev.for_guild === guild_id &&
-				ev.content.kind === "delete_message" &&
-				ev.content.channel_id === channel_id
-			) {
-				forgetMemoryEvent(search, timer);
-				n++;
-			}
-		}
+	private queueMemoryEvent(event: TimedEvent, fromNowMs: number): void {
+		const at = Date.now() + fromNowMs;
+		metrics.timedEventQueued("memory", eventKind(event.content));
+		const timer = setTimeout(() => {
+			this.forgetMemoryEvent(event.search, timer);
+			metrics.timedEventStarted("memory", at);
+			this.runEvent(event, at).catch(() => {
+				/* runEvent reports its own errors */
+			});
+		}, fromNowMs);
+		let timers = this.memoryEvents.get(event.search);
+		if (!timers)
+			this.memoryEvents.set(
+				event.search,
+				(timers = new Map<NodeJS.Timeout, TimedEvent>()),
+			);
+		timers.set(timer, event);
 	}
-	// a guild's pending rows (index on for_guild); the channel is inside the JSON
-	const rows = await ourk()
-		.where({ for_guild: guild_id })
-		.whereRaw("completed = false")
-		.select("id", "event");
-	const ids = rows
-		.filter((r) => {
-			const c = tryParse<EventContent>(r.event, { kind: "corrupted" });
-			return c?.kind === "delete_message" && c.channel_id === channel_id;
-		})
-		.map((r) => r.id);
-	for (let i = 0; i < ids.length; i += 500) {
-		n += await ourk()
-			.whereIn("id", ids.slice(i, i + 500))
-			.whereRaw("completed = false")
+
+	private forgetMemoryEvent(search: string, timer: NodeJS.Timeout): void {
+		const timers = this.memoryEvents.get(search);
+		if (!timers?.delete(timer)) return;
+		if (timers.size === 0) this.memoryEvents.delete(search);
+		clearTimeout(timer);
+		metrics.timedEventMemoryDone();
+	}
+
+	// ---- queue / cancel --------------------------------------------------------------
+
+	async cancelSearch(search: string): Promise<void> {
+		for (const timer of [...(this.memoryEvents.get(search)?.keys() ?? [])])
+			this.forgetMemoryEvent(search, timer);
+		await eventsTable()
+			.where({
+				completed: false,
+				search: search,
+			})
 			.update({
 				completed: true,
+
 				status: "CANCELED",
 				completed_at_time: `${Date.now()}`,
 			});
 	}
-	return n;
-}
 
-export async function queueEvent(
-	event: TimedEvent,
-	from_now_ms: number,
-): Promise<void> {
-	if (from_now_ms < MEMORY_THRESHOLD_MS) {
-		queueMemoryEvent(event, from_now_ms);
-		return;
+	/**
+	 * Whether an event with this search waits to run: a row, or a timer of this process
+	 * (other processes' timers aren't seen).
+	 */
+	async isScheduled(search: string): Promise<boolean> {
+		if (this.memoryEvents.has(search)) return true;
+		const row = await eventsTable()
+			.where({ search })
+			.whereRaw("completed = false")
+			.first("id");
+		return row !== undefined;
 	}
 
-	if (event.search.length > 100) throw new Error("search string too long"); // postgres counts codepoints
-
-	const time = Date.now() + from_now_ms;
-	const insert_data: Omit<DBEvent, "id"> = {
-		for_guild: event.for_guild,
-		time: `${time}`,
-		event: JSON.stringify(event.content),
-		completed: false,
-
-		created_time: `${Date.now()}`,
-		started_at_time: null,
-		completed_at_time: null,
-		status: "NEW",
-		error_id: null,
-		search: event.search,
-	};
-	await ourk().insert(insert_data);
-	metrics.timedEventQueued("db", eventKind(event.content));
-	// the scheduler in this process wakes earlier if needed; one in another process sees
-	// the row on its next poll (at most POLL_MS later, and the event is MEMORY_THRESHOLD_MS away)
-	noteEventAt(time);
-}
-
-// ---- the scheduler -------------------------------------------------------------------
-
-let scheduler_enabled = false;
-let stopping = false;
-let wake: { timer: NodeJS.Timeout; at: number } | null = null;
-let ticking = false;
-/** The earliest event time queued while a tick was running. */
-let noted_during_tick: number | null = null;
-
-function noteEventAt(time: number): void {
-	if (!scheduler_enabled || stopping) return;
-	if (ticking) {
-		noted_during_tick = Math.min(time, noted_during_tick ?? Infinity);
-		return;
+	/**
+	 * Cancel every pending autodelete (delete_message event) of a guild in one channel, in
+	 * memory and in the database. Returns how many were canceled.
+	 */
+	async cancelDeletesInChannel(
+		guildId: string,
+		channelId: string,
+	): Promise<number> {
+		let n = 0;
+		for (const [search, timers] of [...this.memoryEvents]) {
+			for (const [timer, ev] of [...timers]) {
+				if (
+					ev.for_guild === guildId &&
+					ev.content.kind === "delete_message" &&
+					ev.content.channel_id === channelId
+				) {
+					this.forgetMemoryEvent(search, timer);
+					n++;
+				}
+			}
+		}
+		// a guild's pending rows (index on for_guild); the channel is inside the JSON
+		const rows = await eventsTable()
+			.where({ for_guild: guildId })
+			.whereRaw("completed = false")
+			.select("id", "event");
+		const ids = rows
+			.filter((r) => {
+				const c = tryParse<EventContent>(r.event, {
+					kind: "corrupted",
+				});
+				return (
+					c?.kind === "delete_message" && c.channel_id === channelId
+				);
+			})
+			.map((r) => r.id);
+		for (let i = 0; i < ids.length; i += 500) {
+			n += await eventsTable()
+				.whereIn("id", ids.slice(i, i + 500))
+				.whereRaw("completed = false")
+				.update({
+					completed: true,
+					status: "CANCELED",
+					completed_at_time: `${Date.now()}`,
+				});
+		}
+		return n;
 	}
-	armAt(time);
-}
 
-/** Wake at `at` unless already waking earlier. */
-function armAt(at: number): void {
-	if (wake && wake.at <= at) return;
-	if (wake) clearTimeout(wake.timer);
-	const ms = Math.max(0, at - Date.now());
-	wake = {
-		at,
-		timer: setTimeout(() => {
-			wake = null;
-			tick();
-		}, ms),
-	};
-}
+	async queue(event: TimedEvent, fromNowMs: number): Promise<void> {
+		if (fromNowMs < MEMORY_THRESHOLD_MS) {
+			this.queueMemoryEvent(event, fromNowMs);
+			return;
+		}
 
-function tick(): void {
-	if (ticking || stopping) return;
-	ticking = true;
-	if (wake) {
-		clearTimeout(wake.timer);
-		wake = null;
+		if (event.search.length > 100)
+			throw new Error("search string too long"); // postgres counts codepoints
+
+		const time = Date.now() + fromNowMs;
+		const row: Omit<DBEvent, "id"> = {
+			for_guild: event.for_guild,
+			time: `${time}`,
+			event: JSON.stringify(event.content),
+			completed: false,
+
+			created_time: `${Date.now()}`,
+			started_at_time: null,
+			completed_at_time: null,
+			status: "NEW",
+			error_id: null,
+			search: event.search,
+		};
+		await eventsTable().insert(row);
+		metrics.timedEventQueued("db", eventKind(event.content));
+		// the scheduler in this process wakes earlier if needed; one in another process sees
+		// the row on its next poll (at most POLL_MS later, and the event is MEMORY_THRESHOLD_MS away)
+		this.noteEventAt(time);
 	}
-	let next: number = Date.now() + POLL_MS;
-	(async () => {
-		await runDueEvents();
-		const first = await nextPendingTime();
-		if (first != null) next = Math.min(next, first);
-	})()
-		.catch((e: unknown) => {
-			reportError("0", "TEat2", e, { kind: "scheduler" });
-		})
-		.finally(() => {
-			ticking = false;
-			if (stopping) return;
-			if (noted_during_tick != null)
-				next = Math.min(next, noted_during_tick);
-			noted_during_tick = null;
-			armAt(next);
-		});
+
+	// ---- the scheduler ---------------------------------------------------------------
+
+	private noteEventAt(time: number): void {
+		if (!this.schedulerEnabled || this.stopping) return;
+		if (this.ticking) {
+			this.notedDuringTick = Math.min(
+				time,
+				this.notedDuringTick ?? Infinity,
+			);
+			return;
+		}
+		this.armAt(time);
+	}
+
+	/** Wake at `at` unless already waking earlier. */
+	private armAt(at: number): void {
+		if (this.wake && this.wake.at <= at) return;
+		if (this.wake) clearTimeout(this.wake.timer);
+		const ms = Math.max(0, at - Date.now());
+		this.wake = {
+			at,
+			timer: setTimeout(() => {
+				this.wake = null;
+				this.tick();
+			}, ms),
+		};
+	}
+
+	private tick(): void {
+		if (this.ticking || this.stopping) return;
+		this.ticking = true;
+		if (this.wake) {
+			clearTimeout(this.wake.timer);
+			this.wake = null;
+		}
+		let next: number = Date.now() + POLL_MS;
+		(async () => {
+			await this.runDueEvents();
+			const first = await nextPendingTime();
+			if (first != null) next = Math.min(next, first);
+		})()
+			.catch((e: unknown) => {
+				reportError("0", "TEat2", e, { kind: "scheduler" });
+			})
+			.finally(() => {
+				this.ticking = false;
+				if (this.stopping) return;
+				if (this.notedDuringTick != null)
+					next = Math.min(next, this.notedDuringTick);
+				this.notedDuringTick = null;
+				this.armAt(next);
+			});
+	}
+
+	/** Claim and run everything that is due, a batch at a time. Returns how many ran. */
+	private async runDueEvents(): Promise<number> {
+		let total = 0;
+		let claims = 0;
+		while (!this.stopping) {
+			const batch = await claimDueEvents();
+			claims++;
+			if (batch.length === 0) break;
+			total += batch.length;
+			await this.runBatch(batch);
+			if (batch.length < CLAIM_BATCH) break;
+		}
+		if (total >= CLAIM_BATCH)
+			log.info(`[TEat2] ran ${total} due timed events, ${claims} claims`);
+		else if (total > 0)
+			log.debug(
+				`[TEat2] ran ${total} due timed events, ${claims} claims`,
+			);
+		return total;
+	}
+
+	private async runBatch(batch: DBEvent[]): Promise<void> {
+		const done: number[] = [];
+		const failed: number[] = [];
+		let i = 0;
+		const worker = async () => {
+			while (i < batch.length) {
+				// in bounds: checked just above, with no await in between
+				const row = batch[i++]!;
+				const time = Number(row.time);
+				metrics.timedEventStarted("db", time);
+				let content = tryParse<EventContent>(row.event, {
+					kind: "corrupted",
+				});
+				if (content == null || typeof content !== "object")
+					content = { kind: "corrupted" };
+				const ok = await this.runEvent(
+					{
+						for_guild: String(row.for_guild),
+						content,
+						search: row.search ?? "",
+					},
+					time,
+				);
+				(ok ? done : failed).push(row.id);
+			}
+		};
+		await Promise.all(
+			Array.from(
+				{ length: Math.min(RUN_CONCURRENCY, batch.length) },
+				worker,
+			),
+		);
+		if (done.length > 0) await eventsTable().whereIn("id", done).del();
+		if (failed.length > 0)
+			await eventsTable()
+				.whereIn("id", failed)
+				.update({
+					status: "ERROR",
+					completed_at_time: `${Date.now()}`,
+				});
+	}
+
+	/**
+	 * Run one event (due at `due`, ms); never throws. True if it worked or failed in an
+	 * expected way (target already gone).
+	 */
+	private async runEvent(event: TimedEvent, due: number): Promise<boolean> {
+		try {
+			await this.run(event, due);
+			metrics.timedEventFinished(eventKind(event.content), "ok");
+			return true;
+		} catch (e) {
+			// the target message/channel being gone already is expected, not an error
+			const expected = isExpectedDiscordError(e);
+			metrics.timedEventFinished(
+				eventKind(event.content),
+				expected ? "expected_error" : "error",
+			);
+			if (!expected)
+				reportError(
+					event.for_guild,
+					"TEat2",
+					e,
+					eventErrorContext(event),
+				);
+			return expected;
+		}
+	}
+
+	/**
+	 * Start the scheduler (`scheduler: true`, one process only) with the hourly purge and the
+	 * pending-events gauge. Other processes only queue events.
+	 */
+	start(opts: { scheduler: boolean }): void {
+		if (!opts.scheduler || this.schedulerEnabled) return;
+		this.schedulerEnabled = true;
+		this.tick(); // overdue events from before a restart run right away, in batches
+		this.startPurgingCompletedEvents();
+	}
+
+	/** Shutdown: claim nothing more (events already claimed finish if the process lives long enough). */
+	stop(): void {
+		this.stopping = true;
+		if (this.wake) clearTimeout(this.wake.timer);
+		this.wake = null;
+		for (const t of this.intervals) clearInterval(t);
+	}
+
+	private startPurgingCompletedEvents(): void {
+		const run = () => {
+			purgeCompletedEvents()
+				.then((n) => {
+					if (n > 0)
+						log.info(
+							"[TEat2] purged " + n + " completed timed events",
+						);
+				})
+				.catch((e: unknown) => {
+					reportError("0", "TEat2", e, { kind: "purge" });
+				});
+		};
+		// a while after startup, then hourly
+		this.intervals.push(
+			setTimeout(run, 5 * 60 * 1000),
+			setInterval(run, 60 * 60 * 1000),
+		);
+		if (metrics.metricsEnabled()) {
+			const count = (): void => {
+				countPendingEvents()
+					.then((c) => metrics.setTimedEventsDb(c.pending, c.overdue))
+					.catch((e: unknown) => {
+						log.warn("[TEat2] could not count pending events", {
+							err: e,
+						});
+					});
+			};
+			count();
+			this.intervals.push(setInterval(count, 60 * 1000).unref());
+		}
+	}
 }
 
 async function nextPendingTime(): Promise<number | null> {
 	// the partial index on (time) where completed = false; the literal (not a bound
 	// parameter) lets SQLite match the index's WHERE clause
-	const row = await ourk()
+	const row = await eventsTable()
 		.whereRaw("completed = false")
 		.orderBy("time", "asc")
 		.select("time")
@@ -297,10 +454,10 @@ async function claimDueEvents(
 	now = Date.now(),
 	limit = CLAIM_BATCH,
 ): Promise<DBEvent[]> {
-	const rows = await ourk()
+	const rows = await eventsTable()
 		.whereIn(
 			"id",
-			ourk()
+			eventsTable()
 				.select("id")
 				.whereRaw("completed = false")
 				.where("time", "<=", `${now}`)
@@ -319,64 +476,6 @@ async function claimDueEvents(
 	return rows.sort((a, b) => Number(a.time) - Number(b.time));
 }
 
-/** Claim and run everything that is due, a batch at a time. Returns how many ran. */
-async function runDueEvents(): Promise<number> {
-	let total = 0;
-	let claims = 0;
-	while (!stopping) {
-		const batch = await claimDueEvents();
-		claims++;
-		if (batch.length === 0) break;
-		total += batch.length;
-		await runBatch(batch);
-		if (batch.length < CLAIM_BATCH) break;
-	}
-	if (total >= CLAIM_BATCH)
-		log.info(`[TEat2] ran ${total} due timed events, ${claims} claims`);
-	else if (total > 0)
-		log.debug(`[TEat2] ran ${total} due timed events, ${claims} claims`);
-	return total;
-}
-
-async function runBatch(batch: DBEvent[]): Promise<void> {
-	const done: number[] = [];
-	const failed: number[] = [];
-	let i = 0;
-	const worker = async () => {
-		while (i < batch.length) {
-			// in bounds: checked just above, with no await in between
-			const row = batch[i++]!;
-			const time = Number(row.time);
-			metrics.timedEventStarted("db", time);
-			let content = tryParse<EventContent>(row.event, {
-				kind: "corrupted",
-			});
-			if (content == null || typeof content !== "object")
-				content = { kind: "corrupted" };
-			const ok = await runEvent(
-				{
-					for_guild: String(row.for_guild),
-					content,
-					search: row.search ?? "",
-				},
-				time,
-			);
-			(ok ? done : failed).push(row.id);
-		}
-	};
-	await Promise.all(
-		Array.from({ length: Math.min(RUN_CONCURRENCY, batch.length) }, worker),
-	);
-	if (done.length > 0) await ourk().whereIn("id", done).del();
-	if (failed.length > 0)
-		await ourk()
-			.whereIn("id", failed)
-			.update({
-				status: "ERROR",
-				completed_at_time: `${Date.now()}`,
-			});
-}
-
 function eventErrorContext(event: TimedEvent): ErrorContext {
 	const c = event.content;
 	// ids only: never a feature event's data (a reminder's text)
@@ -389,46 +488,6 @@ function eventErrorContext(event: TimedEvent): ErrorContext {
 	return { kind: eventKind(c) };
 }
 
-/**
- * Run one event (due at `due`, ms); never throws. True if it worked or failed in an expected
- * way (target already gone).
- */
-async function runEvent(event: TimedEvent, due: number): Promise<boolean> {
-	try {
-		await callEventInternal(event, due);
-		metrics.timedEventFinished(eventKind(event.content), "ok");
-		return true;
-	} catch (e) {
-		// the target message/channel being gone already is expected, not an error
-		const expected = isExpectedDiscordError(e);
-		metrics.timedEventFinished(
-			eventKind(event.content),
-			expected ? "expected_error" : "error",
-		);
-		if (!expected)
-			reportError(event.for_guild, "TEat2", e, eventErrorContext(event));
-		return expected;
-	}
-}
-
-/**
- * Start the scheduler (`scheduler: true`, one process only) with the hourly purge and the
- * pending-events gauge. Other processes only queue events.
- */
-export function initializeTimedEvents(opts: { scheduler: boolean }): void {
-	if (!opts.scheduler || scheduler_enabled) return;
-	scheduler_enabled = true;
-	tick(); // overdue events from before a restart run right away, in batches
-	startPurgingCompletedEvents();
-}
-
-/** Shutdown: claim nothing more (events already claimed finish if the process lives long enough). */
-export function stopTimedEvents(): void {
-	stopping = true;
-	if (wake) clearTimeout(wake.timer);
-	wake = null;
-}
-
 // Completed rows are only kept for diagnostics; without a purge the table grows forever
 // (one row per autodelete). Delete completed events whose time is
 // more than a week ago, in batches so a large backlog doesn't hold a long lock.
@@ -438,10 +497,10 @@ async function purgeCompletedEvents(now = Date.now()): Promise<number> {
 	const cutoff = `${now - PURGE_COMPLETED_AFTER_MS}`;
 	let total = 0;
 	for (;;) {
-		const deleted: number = await ourk()
+		const deleted: number = await eventsTable()
 			.whereIn(
 				"id",
-				ourk()
+				eventsTable()
 					.select("id")
 					.where({ completed: true })
 					.where("time", "<", cutoff)
@@ -454,41 +513,15 @@ async function purgeCompletedEvents(now = Date.now()): Promise<number> {
 	}
 }
 
-function startPurgingCompletedEvents(): void {
-	const run = () => {
-		purgeCompletedEvents()
-			.then((n) => {
-				if (n > 0)
-					log.info("[TEat2] purged " + n + " completed timed events");
-			})
-			.catch((e: unknown) => {
-				reportError("0", "TEat2", e, { kind: "purge" });
-			});
-	};
-	setTimeout(run, 5 * 60 * 1000); // a while after startup, then hourly
-	setInterval(run, 60 * 60 * 1000);
-	if (metrics.metricsEnabled()) {
-		const count = (): void => {
-			countPendingEvents()
-				.then((c) => metrics.setTimedEventsDb(c.pending, c.overdue))
-				.catch((e: unknown) => {
-					log.warn("[TEat2] could not count pending events", {
-						err: e,
-					});
-				});
-		};
-		count();
-		setInterval(count, 60 * 1000).unref();
-	}
-}
-
 /** Uncompleted events in the table (every process's), and those more than 5 minutes overdue. */
 async function countPendingEvents(
 	now = Date.now(),
 ): Promise<{ pending: number; overdue: number }> {
 	// both use the partial index on (time) where completed = false
-	const [p] = await ourk().whereRaw("completed = false").count({ n: "*" });
-	const [o] = await ourk()
+	const [p] = await eventsTable()
+		.whereRaw("completed = false")
+		.count({ n: "*" });
+	const [o] = await eventsTable()
 		.whereRaw("completed = false")
 		.where("time", "<", `${now - 5 * 60 * 1000}`)
 		.count({ n: "*" });

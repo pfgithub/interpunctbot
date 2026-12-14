@@ -60,9 +60,6 @@ let
         testing.users = cfg.testingUsers;
         reconcileRemovedGuilds = cfg.reconcileRemovedGuilds;
       }
-      // lib.optionalAttrs (cfg.errorReporting != null) {
-        errorReporting = { inherit (cfg.errorReporting) server channel; };
-      }
       // lib.optionalAttrs (cfg.slashCommandServer != null) {
         slashCommandServer = cfg.slashCommandServer;
       }
@@ -205,25 +202,6 @@ in
       type = types.listOf types.str;
       default = [ ];
       description = "Bot user ids whose messages are handled like a human's (testing only).";
-    };
-
-    errorReporting = mkOption {
-      type = types.nullOr (
-        types.submodule {
-          options = {
-            server = mkOption {
-              type = types.str;
-              description = "Guild id.";
-            };
-            channel = mkOption {
-              type = types.str;
-              description = "Channel id for error reports.";
-            };
-          };
-        }
-      );
-      default = null;
-      description = "Where the bot posts internal errors.";
     };
 
     reconcileRemovedGuilds = mkOption {

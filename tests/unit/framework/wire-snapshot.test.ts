@@ -44,11 +44,6 @@ vi.mock("../../../src/bot/features/autodelete/storage", () => ({
 	},
 }));
 
-// autodelete's pause notes reach the timer scheduler, which starts the bot
-vi.mock("../../../src/jobs/timed-events", () => ({
-	cancelDeletesInChannel: () => {},
-}));
-
 const GUILD = "10";
 const OWNER = "30";
 const MEMBER = "31";

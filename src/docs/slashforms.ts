@@ -1,8 +1,8 @@
 // Which text commands have a slash form, and what they look like: for help in Discord
 // (src/docs/dg.ts: /help shows slash syntax) and the website (src/docs/sitegen.ts).
-// No imports from the bot: the framework's runtime fills in the slash forms when it
-// registers the commands, and SlashCommandManager hands over what it registers with
-// Discord (importing the bot from the DG renderer would be circular).
+// No imports from the bot: the bot (src/bot/app.ts) fills in the slash forms and what it
+// registers with Discord when it builds the framework (importing the bot from the DG
+// renderer would be circular).
 
 import { ownGet } from "../lib/safekeys";
 
@@ -23,12 +23,15 @@ export type SlashOption = {
 /** text command name (e.g. "ticket welcome") → its slash form (e.g. "/ticket welcome"), where one exists */
 export const slashFormOfTextCommand: Map<string, string> = new Map();
 
-let registered: () => { [name: string]: Node } = () => ({});
-/** Called by SlashCommandManager with what it registers with Discord. */
-export function setRegisteredSlashCommands(
-	get: () => { [name: string]: Node },
-): void {
-	registered = get;
+type NodeList = { [name: string]: Node };
+let registered: NodeList = {};
+/** Called once by the bot (src/bot/app.ts) with what it registers with Discord. */
+export function setRegisteredSlashCommands(commands: NodeList): void {
+	registered = commands;
+}
+/** What the bot registers with Discord (for the website's slash command reference). */
+export function registeredSlashCommands(): NodeList {
+	return registered;
 }
 
 /** A slash command's description and (non-subcommand) options, e.g. findSlash("/set prefix"). */
@@ -37,7 +40,7 @@ export function findSlash(
 ): { description: string; options: SlashOption[] } | undefined {
 	// split always returns at least one part, so the default is never used
 	const [top = "", ...rest] = slashPath.slice(1).split(" ");
-	let node: Node | undefined = ownGet(registered(), top);
+	let node: Node | undefined = ownGet(registered, top);
 	for (const part of rest) node = node?.options?.find((o) => o.name === part);
 	if (!node) return undefined;
 	const options = (node.options ?? []).filter(

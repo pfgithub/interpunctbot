@@ -7,13 +7,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { knex as Knex, type Knex as KnexT } from "knex";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type DatabaseT from "../../../src/db/database";
-
-// Database reports parse errors to the bot's error channel, which needs the bot
-vi.mock("../../../src/bot/events/error-channel", () => ({
-	logError: () => {},
-}));
 
 const PG_URL = process.env.TEST_PG_URL;
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ipbot-unit-"));

@@ -1,18 +1,9 @@
-import { promises as fs } from "fs";
 import { GatewayIntentBits } from "discord-api-types/v10";
-import { reportRestart } from "./features/debug/restart";
-import { initProcessStats } from "../observability/process-stats";
-import { initializeTimedEvents } from "../jobs/timed-events";
-import { statePath } from "../paths";
 import { log } from "../observability/log";
 import * as metrics from "../observability/metrics";
-import { createCore } from "../transport/core";
+import { createCore, type Core } from "../transport/core";
 import { GuildState } from "../transport/guilds";
-import {
-	EdgeGateway,
-	createRest,
-	isFirstProcess,
-} from "../transport/edge-client";
+import { EdgeGateway, createRest } from "../transport/edge-client";
 
 // only what the bot uses; the edge refuses anything outside ALLOWED_INTENTS (src/edge/gateway.ts)
 const intents =
@@ -29,14 +20,62 @@ const intents =
 // REST goes through the edge (src/edge, INTERPUNCT_EDGE_SOCKET_DIR), which holds the token;
 // the gateway events come from it too. The bot never talks to Discord directly. REST calls
 // set their own allowed_mentions: a send that should ping says whom (plans/security.md).
-const rest = createRest();
-export const gateway = new EdgeGateway();
+export type Connection = {
+	rest: ReturnType<typeof createRest>;
+	gateway: EdgeGateway;
+	/** @discordjs/core over the edge's events and REST (src/transport/core.ts) */
+	core: Core;
+	/** Our own guild/channel/role state (src/transport/guilds.ts), from the same events. */
+	guildState: GuildState;
+};
 
-export const docsGenMode = process.argv.includes("--gen-docs");
+/** The REST client and gateway (not connected yet: connectGateway), with the metrics hooked in. */
+export function createConnection(): Connection {
+	const rest = createRest();
+	const gateway = new EdgeGateway();
 
-log.info("Starting inter·punct bot");
-if (docsGenMode) log.info("Docs gen mode active");
-if (!docsGenMode) {
+	// Metrics hook points (src/observability/metrics.ts)
+	gateway.on("dispatch", (packet) => {
+		metrics.gatewayEvent(packet.t);
+	});
+	gateway.on("shardReady", () => metrics.gatewayConnection("ready"));
+	gateway.on("resumed", () => metrics.gatewayConnection("resumed"));
+	gateway.on("reconnecting", () => metrics.gatewayConnection("reconnecting"));
+	gateway.on("disconnected", (id, code) => {
+		metrics.gatewayConnection("disconnected");
+		log.warn("gateway disconnected", { shard_id: id, code });
+	});
+	rest.on("response", (req, res) => {
+		metrics.restResponse(req.method, req.path, res.status);
+		// the edge (src/edge/rest-proxy.ts) marks the requests its policy refused
+		const refused = res.headers.get("x-interpunct-edge-refused");
+		if (
+			refused === "route" ||
+			refused === "mention" ||
+			refused === "rate" ||
+			refused === "body"
+		)
+			metrics.proxyRefused(refused);
+	});
+	rest.on("rateLimited", (rl) => {
+		metrics.restRateLimited(rl.global);
+		log.info("REST rate limited", {
+			global: rl.global,
+			route: metrics.routeTemplate(rl.route),
+			wait_ms: rl.timeToReset,
+		});
+	});
+	metrics.setGatewayInfo(() => ({
+		ping: gateway.ping,
+		ready: gateway.ready,
+	}));
+
+	const core = createCore(rest, gateway);
+	return { rest, gateway, core, guildState: new GuildState(core) };
+}
+
+/** Connect to the edge's gateway; the process exits if that fails. */
+export function connectGateway(gateway: EdgeGateway): void {
 	gateway
 		.connect(intents)
 		.then(() =>
@@ -51,97 +90,4 @@ if (!docsGenMode) {
 			});
 			process.exit(1);
 		});
-}
-
-// Metrics hook points (src/observability/metrics.ts)
-gateway.on("dispatch", (packet) => {
-	metrics.gatewayEvent(packet.t);
-});
-gateway.on("shardReady", () => metrics.gatewayConnection("ready"));
-gateway.on("resumed", () => metrics.gatewayConnection("resumed"));
-gateway.on("reconnecting", () => metrics.gatewayConnection("reconnecting"));
-gateway.on("disconnected", (id, code) => {
-	metrics.gatewayConnection("disconnected");
-	log.warn("gateway disconnected", { shard_id: id, code });
-});
-rest.on("response", (req, res) => {
-	metrics.restResponse(req.method, req.path, res.status);
-	// the edge (src/edge/rest-proxy.ts) marks the requests its policy refused
-	const refused = res.headers.get("x-interpunct-edge-refused");
-	if (
-		refused === "route" ||
-		refused === "mention" ||
-		refused === "rate" ||
-		refused === "body"
-	)
-		metrics.proxyRefused(refused);
-});
-rest.on("rateLimited", (rl) => {
-	metrics.restRateLimited(rl.global);
-	log.info("REST rate limited", {
-		global: rl.global,
-		route: metrics.routeTemplate(rl.route),
-		wait_ms: rl.timeToReset,
-	});
-});
-metrics.setGatewayInfo(() => ({ ping: gateway.ping, ready: gateway.ready }));
-
-// @discordjs/core over the edge's events and REST (src/transport/core.ts)
-export const core = createCore(rest, gateway);
-/** Our own guild/channel/role state (src/transport/guilds.ts), from the same events. */
-export const guildState = new GuildState(core);
-
-gateway.on("ready", () => {
-	reportRestart(
-		statePath(".restarting"),
-		async (channel, message, content) => {
-			await core.api.channels.editMessage(channel, message, { content });
-		},
-		Date.now(),
-	).catch((e: unknown) =>
-		log.warn("could not report the restart", { err: e }),
-	);
-
-	// one scheduler for the whole timed_events_at2 table (the events are REST calls, any process can run them)
-	initializeTimedEvents({ scheduler: isFirstProcess() });
-});
-// ip!stats across bot processes behind the edge (the launcher asks every process)
-initProcessStats(() => ({
-	ids: [...gateway.shardIds],
-	guilds: guildState.size,
-	users: guildState.totalMemberCount(),
-}));
-
-// Liveness for the host's uptime check (NixOS module, INTERPUNCT_HEARTBEAT=1): every 30 s,
-// touch $STATE/heartbeat/shard-<id> for each of this process's shards whose gateway
-// connection is ready, and write the total shard count to $STATE/heartbeat/shard-count.
-// A systemd timer pings the external monitor only if every shard's file is fresh.
-if (process.env.INTERPUNCT_HEARTBEAT) {
-	const beat = () => {
-		const ready = gateway.readyShards();
-		if (!ready.length) return;
-		const now = String(Date.now());
-		fs.mkdir(statePath("heartbeat"), { recursive: true })
-			.then(() =>
-				Promise.all([
-					...ready.map((id) =>
-						fs.writeFile(
-							statePath("heartbeat", "shard-" + id),
-							now,
-							"utf-8",
-						),
-					),
-					fs.writeFile(
-						statePath("heartbeat", "shard-count"),
-						String(gateway.shardCount),
-						"utf-8",
-					),
-				]),
-			)
-			.catch((e: unknown) =>
-				log.warn("heartbeat write failed", { err: e }),
-			);
-	};
-	gateway.on("ready", beat);
-	setInterval(beat, 30_000).unref();
 }

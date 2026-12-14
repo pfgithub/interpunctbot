@@ -6,15 +6,13 @@
 // (for people's reactions in guilds) the features' reaction hooks.
 
 import * as d from "discord-api-types/v10";
-import { core, guildState } from "./connection";
-import { framework } from "./framework/runtime";
+import type { Bot } from "./app";
 import {
 	parsePrefix,
 	TextRegistry,
 	type TextEntry,
 	type TextMessage,
 } from "./framework/text";
-import { collectors } from "./framework/collectors";
 import { globalConfig } from "../config";
 import Database from "../db/database";
 import {
@@ -40,7 +38,9 @@ function shouldIgnore(author: d.APIUser): boolean {
 /** What a text command gets: the message and the guild's prefix ("" in DMs). */
 type Incoming = { text: TextMessage; prefix: string };
 
-function* textEntries(): Generator<[string, TextEntry<Incoming>]> {
+function* textEntries(
+	framework: Bot["framework"],
+): Generator<[string, TextEntry<Incoming>]> {
 	for (const [name, cmd] of framework.registry.text)
 		yield [
 			name,
@@ -52,19 +52,10 @@ function* textEntries(): Generator<[string, TextEntry<Incoming>]> {
 		];
 }
 
-let registry: TextRegistry<Incoming> | undefined;
-/** Built on the first message. */
-function textRegistry(): TextRegistry<Incoming> {
-	return (registry ??= new TextRegistry(textEntries()));
-}
-
-/**
- * The newest message of each channel that has a message being dispatched, for
- * shouldAlert; an entry lives while any message of its channel is.
- */
-const newest = new Map<string, { id: string; dispatching: number }>();
-
-function textMessageOf(raw: d.GatewayMessageCreateDispatchData): TextMessage {
+function textMessageOf(
+	raw: d.GatewayMessageCreateDispatchData,
+	newest: Newest,
+): TextMessage {
 	return {
 		id: raw.id,
 		channelId: raw.channel_id,
@@ -103,89 +94,109 @@ function countTextCommand(
 	}
 }
 
-async function onMessage(raw: d.GatewayMessageCreateDispatchData) {
-	const ignored = shouldIgnore(raw.author);
-	await framework.messageHooks(raw, ignored);
-	if (ignored) return;
+/**
+ * The newest message of each channel that has a message being dispatched, for
+ * shouldAlert; an entry lives while any message of its channel is.
+ */
+type Newest = Map<string, { id: string; dispatching: number }>;
 
-	const guildId = raw.guild_id;
-	const guildPrefix = guildId
-		? await new Database(guildId).getPrefix()
-		: undefined;
-	const parsed = parsePrefix(raw.content, {
-		botUserId: guildState.botUserId,
-		guildPrefix,
-	});
-	if (!parsed) return;
-	const { commandText, kind } = parsed;
-	const text = textMessageOf(raw);
-	if (!commandText) {
-		// only the bot's mention: say the prefix and where to start
-		if (kind !== "mention") return;
-		const answered = await framework.runTextFallback(
-			"",
-			text,
-			[mentionReply],
-			false,
-		);
-		if (answered) countTextCommand(kind, answered.name, guildId);
-		return;
-	}
+/** Dispatch the gateway's messages and reactions to the collectors and the framework. */
+export function listenForMessages({
+	core,
+	guildState,
+	framework,
+	collectors,
+}: Pick<Bot, "core" | "guildState" | "framework" | "collectors">): void {
+	/** Built on the first command. */
+	let registry: TextRegistry<Incoming> | undefined;
+	const newest: Newest = new Map();
 
-	const incoming: Incoming = { text, prefix: guildPrefix ?? "" };
+	async function onMessage(raw: d.GatewayMessageCreateDispatchData) {
+		const ignored = shouldIgnore(raw.author);
+		await framework.messageHooks(raw, ignored);
+		if (ignored) return;
 
-	const found = textRegistry().match(commandText);
-	if (found) {
-		logCommand(guildId, raw.channel_id, raw.author.id, found.name);
-		// counted under the command's own name, so aliases (rw → randomword) add up
-		const name = found.entry.name;
-		countTextCommand(kind, name, guildId);
-		try {
-			const result = await found.entry.run(found.args, incoming);
-			countResult(kind, name, result, guildId);
-		} catch (e) {
-			log.error("command handler failed", { err: e });
-		}
-		return;
-	}
-
-	logCommand(guildId, raw.channel_id, raw.author.id, "unknown");
-	// custom commands (a feature's text fallback), then help pages and the unknown reply,
-	// counted once it is known which of these it was (never the name typed)
-	const answered = await framework.runTextFallback(
-		commandText,
-		text,
-		unknownCommandFallbacks,
-	);
-	if (!answered) return;
-	countTextCommand(kind, answered.name, guildId);
-	countResult(kind, answered.name, answered.result, guildId);
-}
-
-core.on(d.GatewayDispatchEvents.MessageCreate, ({ data }) => {
-	collectors.messageCreated(data);
-	const latest = newest.get(data.channel_id);
-	if (latest) {
-		latest.id = data.id;
-		latest.dispatching++;
-	} else newest.set(data.channel_id, { id: data.id, dispatching: 1 });
-	onMessage(data)
-		.catch((e: unknown) =>
-			reportError(data.guild_id ?? "0", "MessageCreate", e, {
-				channel_id: data.channel_id,
-				message_id: data.id,
-			}),
-		)
-		.finally(() => {
-			const entry = newest.get(data.channel_id);
-			if (entry && --entry.dispatching === 0)
-				newest.delete(data.channel_id);
+		const guildId = raw.guild_id;
+		const guildPrefix = guildId
+			? await new Database(guildId).getPrefix()
+			: undefined;
+		const parsed = parsePrefix(raw.content, {
+			botUserId: guildState.botUserId,
+			guildPrefix,
 		});
-});
+		if (!parsed) return;
+		const { commandText, kind } = parsed;
+		const text = textMessageOf(raw, newest);
+		if (!commandText) {
+			// only the bot's mention: say the prefix and where to start
+			if (kind !== "mention") return;
+			const answered = await framework.runTextFallback(
+				"",
+				text,
+				[mentionReply],
+				false,
+			);
+			if (answered) countTextCommand(kind, answered.name, guildId);
+			return;
+		}
 
-core.on(d.GatewayDispatchEvents.MessageReactionAdd, ({ data }) => {
-	collectors.reactionAdded(data);
-	// people's reactions in guilds (the bot's own and other bots' aren't)
-	if (!data.guild_id || data.member?.user.bot) return;
-	perr(framework.reactionHooks(data, data.guild_id), "handle reactions");
-});
+		const incoming: Incoming = { text, prefix: guildPrefix ?? "" };
+
+		const found = (registry ??= new TextRegistry(
+			textEntries(framework),
+		)).match(commandText);
+		if (found) {
+			logCommand(guildId, raw.channel_id, raw.author.id, found.name);
+			// counted under the command's own name, so aliases (rw → randomword) add up
+			const name = found.entry.name;
+			countTextCommand(kind, name, guildId);
+			try {
+				const result = await found.entry.run(found.args, incoming);
+				countResult(kind, name, result, guildId);
+			} catch (e) {
+				log.error("command handler failed", { err: e });
+			}
+			return;
+		}
+
+		logCommand(guildId, raw.channel_id, raw.author.id, "unknown");
+		// custom commands (a feature's text fallback), then help pages and the unknown reply,
+		// counted once it is known which of these it was (never the name typed)
+		const answered = await framework.runTextFallback(
+			commandText,
+			text,
+			unknownCommandFallbacks,
+		);
+		if (!answered) return;
+		countTextCommand(kind, answered.name, guildId);
+		countResult(kind, answered.name, answered.result, guildId);
+	}
+
+	core.on(d.GatewayDispatchEvents.MessageCreate, ({ data }) => {
+		collectors.messageCreated(data);
+		const latest = newest.get(data.channel_id);
+		if (latest) {
+			latest.id = data.id;
+			latest.dispatching++;
+		} else newest.set(data.channel_id, { id: data.id, dispatching: 1 });
+		onMessage(data)
+			.catch((e: unknown) =>
+				reportError(data.guild_id ?? "0", "MessageCreate", e, {
+					channel_id: data.channel_id,
+					message_id: data.id,
+				}),
+			)
+			.finally(() => {
+				const entry = newest.get(data.channel_id);
+				if (entry && --entry.dispatching === 0)
+					newest.delete(data.channel_id);
+			});
+	});
+
+	core.on(d.GatewayDispatchEvents.MessageReactionAdd, ({ data }) => {
+		collectors.reactionAdded(data);
+		// people's reactions in guilds (the bot's own and other bots' aren't)
+		if (!data.guild_id || data.member?.user.bot) return;
+		perr(framework.reactionHooks(data, data.guild_id), "handle reactions");
+	});
+}

@@ -16,14 +16,11 @@ import {
 import { docsExamples } from "./examples";
 import { exampleProblems } from "./example-check";
 import { parseDG } from "./parse-dg";
-import { dgToMD } from "./dg";
-import {
-	registeredSlashCommands,
-	slashPlainText,
-} from "../bot/slash-command-manager";
+import { dgToMD, slashPlainText } from "./dg";
 import {
 	findSlash,
 	permissionText,
+	registeredSlashCommands,
 	slashFormOfTextCommand,
 } from "./slashforms";
 import { log } from "../observability/log";

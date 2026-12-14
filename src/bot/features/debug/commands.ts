@@ -112,7 +112,7 @@ const restart = command({
 			message: msg.id,
 			at: ctx.now(),
 		});
-		// the shutdown systemd would do (src/bot/run.ts): stop claiming timed events and
+		// the shutdown systemd would do (src/bot/app.ts): stop claiming timed events and
 		// write the usage counters, then exit; the launcher starts the process again
 		process.kill(process.pid, "SIGTERM");
 		return none; // the Restarting... message is the answer

@@ -1,4 +1,4 @@
-// Slash command registrations for framework commands. SlashCommandManager.ts adds them to
+// Slash command registrations for framework commands. src/bot/slash-command-manager.ts adds them to
 // the commands it syncs with Discord.
 
 import * as d from "discord-api-types/v10";
@@ -122,7 +122,7 @@ function argOptions(cmd: Command): d.APIApplicationCommandBasicOption[] {
 
 /**
  * The top-level slash commands, by name. `describe` turns a docs description (DG markup)
- * into the plain text Discord shows (SlashCommandManager.ts slashPlainText).
+ * into the plain text Discord shows (src/docs/dg.ts slashPlainText).
  */
 export function slashPayloads(
 	registry: Registry,

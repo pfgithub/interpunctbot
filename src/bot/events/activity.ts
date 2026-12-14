@@ -3,13 +3,17 @@ import {
 	GatewayOpcodes,
 	PresenceUpdateStatus,
 } from "discord-api-types/v10";
-import { gateway, guildState } from "../connection";
+import type { Bot } from "../app";
 import { listingToken } from "../../config";
 import { getGuilds } from "../../observability/process-stats";
 import { log } from "../../observability/log";
 import { production } from "../../lib/errors";
 
-async function updateActivity() {
+/** Set the bot's status (the server count) and post the count to the bot listings. */
+export async function updateActivity({
+	gateway,
+	guildState,
+}: Pick<Bot, "gateway" | "guildState">): Promise<void> {
 	log.debug("posting activity");
 	const botId = guildState.botUserId;
 	if (botId) {
@@ -75,5 +79,3 @@ async function updateActivity() {
 	}
 	log.debug("activity posted");
 }
-
-export { updateActivity };

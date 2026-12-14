@@ -1,5 +1,5 @@
 import * as d from "discord-api-types/v10";
-import { core } from "../bot/connection";
+import type { REST } from "@discordjs/rest";
 import type { TimedEventExclSearch } from "./timed-events";
 
 export type EventContent =
@@ -25,33 +25,31 @@ export function eventKind(content: EventContent): string {
 	return content.kind === "feature" ? content.event : content.kind;
 }
 
-type FeatureEventRunner = (
-	guildId: string,
-	kind: string,
-	data: unknown,
-	/** when it was due (ms) */
-	due: number,
-) => Promise<void>;
-let runFeatureEvent: FeatureEventRunner | undefined;
+/** What runs an event's content: REST for autodeletes, the framework for features' events. */
+export type TimedEventRunners = {
+	rest: Pick<REST, "delete">;
+	feature(
+		guildId: string,
+		kind: string,
+		data: unknown,
+		/** when it was due (ms) */
+		due: number,
+	): Promise<void>;
+};
 
-/** Set once by the framework (src/bot/framework/runtime.ts). */
-export function setFeatureEventRunner(run: FeatureEventRunner): void {
-	runFeatureEvent = run;
-}
-
-/** `due`: when the event was due (ms). */
-export async function callEventInternal(
+/** Run one event's content; `due`: when it was due (ms). */
+export async function runTimedEvent(
 	event: TimedEventExclSearch,
 	due: number,
+	run: TimedEventRunners,
 ): Promise<void> {
 	const { content } = event;
 	if (content.kind === "delete_message") {
-		await core.rest.delete(
+		await run.rest.delete(
 			d.Routes.channelMessage(content.channel_id, content.message_id),
 		);
 	} else if (content.kind === "feature") {
-		if (!runFeatureEvent) throw new Error("the framework isn't loaded");
-		await runFeatureEvent(content.guild, content.event, content.data, due);
+		await run.feature(content.guild, content.event, content.data, due);
 	} else {
 		throw new Error("unsupported content kind: " + content.kind);
 	}

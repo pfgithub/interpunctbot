@@ -808,7 +808,7 @@ describe("message tools & info commands", () => {
 					c.route === "POST /applications/:app/commands" &&
 					c.body.name === "msgs",
 			);
-			// as the sync compares it with Discord's copy (SlashCommandManager.ts normalizeSCO):
+			// as the sync compares it with Discord's copy (src/bot/slash-command-manager.ts normalizeSCO):
 			// null, false and [] are the same as leaving the field out
 			const normalized = JSON.parse(
 				JSON.stringify(posted?.body),
