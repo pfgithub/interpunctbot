@@ -152,39 +152,44 @@ export function message(
 
 type WithoutType<T> = T extends unknown ? Omit<T, "type"> : never;
 
+/**
+ * A component: its spec with its `type`. The one cast for the builders below, whose
+ * parameters check the spec: TypeScript can't see that a member of the union, its `type`
+ * taken off and put back, is that member again.
+ */
+function ofType<C>(type: string, spec: object): C {
+	return { type, ...spec } as unknown as C;
+}
+
 export function button<M = never>(spec: WithoutType<Button<M>>): Button<M> {
-	return { type: "button", ...spec } as unknown as Button<M>;
+	return ofType("button", spec);
 }
 
 type SelectOf<M, T> = WithoutType<Extract<Select<M>, { type: T }>>;
 
 /** A select menu of options. */
 export function select<M = never>(spec: SelectOf<M, "select">): Select<M> {
-	return { type: "select", ...spec } as unknown as Select<M>;
+	return ofType("select", spec);
 }
-
 export function userSelect<M = never>(
 	spec: SelectOf<M, "userSelect">,
 ): Select<M> {
-	return { type: "userSelect", ...spec } as unknown as Select<M>;
+	return ofType("userSelect", spec);
 }
-
 export function roleSelect<M = never>(
 	spec: SelectOf<M, "roleSelect">,
 ): Select<M> {
-	return { type: "roleSelect", ...spec } as unknown as Select<M>;
+	return ofType("roleSelect", spec);
 }
-
 export function mentionableSelect<M = never>(
 	spec: SelectOf<M, "mentionableSelect">,
 ): Select<M> {
-	return { type: "mentionableSelect", ...spec } as unknown as Select<M>;
+	return ofType("mentionableSelect", spec);
 }
-
 export function channelSelect<M = never>(
 	spec: SelectOf<M, "channelSelect">,
 ): Select<M> {
-	return { type: "channelSelect", ...spec } as unknown as Select<M>;
+	return ofType("channelSelect", spec);
 }
 
 /**
