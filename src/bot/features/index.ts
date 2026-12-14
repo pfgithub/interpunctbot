@@ -17,6 +17,7 @@ import { games } from "./games";
 import { msgtools } from "./msgtools";
 import { panels } from "./panels";
 import { pinbottom } from "./pinbottom";
+import { preferences } from "./preferences";
 import { quickrank } from "./quickrank";
 import { help } from "./help";
 import { logging } from "./logging";
@@ -37,6 +38,7 @@ export function featureList({ core }: Pick<Bot, "core">): Feature[] {
 		speedrun,
 		channels,
 		settings,
+		preferences,
 		// member-add hooks run in this order: autoban's ban, then welcome's message
 		autoban,
 		tickets,
