@@ -1,6 +1,6 @@
 {
 	"name": "Story: closing tickets",
-	"description": "A staff member answers tickets and closes them. Before, Close closes at once and there's no way back. After, Close asks first (privately), Reopen brings a ticket back until its channel is deleted, and \"don't ask again\" makes Close one press again. Your own don't ask again choices are in /preferences.",
+	"description": "A staff member answers tickets and closes them. Before, Close closes at once and there's no way back. After, Close still closes at once, and Reopen on the closed notice brings the ticket back until its channel is deleted.",
 	"allowPings": true,
 	"world": {
 		"guild": "Shop",
@@ -56,12 +56,6 @@
 			},
 			{
 				"name": "member"
-			},
-			{
-				"name": "buyer"
-			},
-			{
-				"name": "seller"
 			}
 		],
 		"setup": [
@@ -88,8 +82,14 @@
 						"select": ["SUPPORT"],
 						"placeholder": "Choose a category"
 					},
-					{ "click": "Post the button" },
-					{ "submit": { "Channel": ["help-desk"] } }
+					{
+						"click": "Post the button"
+					},
+					{
+						"submit": {
+							"Channel": ["help-desk"]
+						}
+					}
 				]
 			}
 		]
@@ -113,18 +113,12 @@
 				"click": "Close",
 				"note": "Closed at once: a slip of the finger closes someone's ticket."
 			},
-			"after": [
-				{
-					"as": "mod",
-					"in": "ticket-{member.id}",
-					"click": "Close",
-					"note": "A question only the staff member sees, with what happens next."
-				},
-				{
-					"click": "Close ticket",
-					"note": "The notice says when the channel goes, with Reopen."
-				}
-			]
+			"after": {
+				"as": "mod",
+				"in": "ticket-{member.id}",
+				"click": "Close",
+				"note": "Closed at once too. The notice says when the channel goes, with Reopen."
+			}
 		},
 		{
 			"note": "The member wasn't done after all.",
@@ -140,82 +134,13 @@
 		{
 			"after": {
 				"in": "ticket-{member.id}",
-				"expect": { "channel": "ticket-{member.id}" }
+				"expect": {
+					"channel": "ticket-{member.id}"
+				}
 			},
 			"before": {
 				"nothing": "The ticket is gone."
 			}
-		},
-		{
-			"note": "Another ticket, later.",
-			"as": "buyer",
-			"in": "help-desk",
-			"click": "Open a ticket"
-		},
-		{
-			"in": "ticket-{buyer.id}",
-			"send": "Can I change my address?"
-		},
-		{
-			"note": "The staff member closes many tickets a day, and doesn't want the question each time.",
-			"before": {
-				"as": "mod",
-				"in": "ticket-{buyer.id}",
-				"click": "Close"
-			},
-			"after": [
-				{
-					"as": "mod",
-					"in": "ticket-{buyer.id}",
-					"click": "Close"
-				},
-				{
-					"click": "Close, don't ask again",
-					"note": "Closed, and no question for this staff member on this server for 30 days."
-				}
-			]
-		},
-		{
-			"note": "The next ticket closes with one press, as before.",
-			"as": "seller",
-			"in": "help-desk",
-			"click": "Open a ticket"
-		},
-		{
-			"in": "ticket-{seller.id}",
-			"send": "Thanks, all sorted!"
-		},
-		{
-			"as": "mod",
-			"in": "ticket-{seller.id}",
-			"click": "Close",
-			"note": "One press, no question."
-		},
-		{
-			"in": "closing-ticket-{seller.id}",
-			"expect": { "last": { "contains": "Closed by" } }
-		},
-		{
-			"note": "Changing your mind: you want the question back.",
-			"before": {
-				"nothing": "There was never a question."
-			},
-			"after": [
-				{
-					"as": "mod",
-					"in": "general",
-					"slash": "preferences",
-					"note": "Your own choices on this server: only you see them."
-				},
-				{
-					"click": "Ask me again"
-				},
-				{
-					"expect": {
-						"last": { "contains": "I ask before closing a ticket" }
-					}
-				}
-			]
 		}
 	]
 }

@@ -131,7 +131,7 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 - [ ] The ticket button message members press
 - [x] What a press of Open a ticket answers: "Your ticket is open", or "You have a ticket open already"
 - [ ] A new ticket channel: its first message, the staff ping, the controls; Claim only posts the claim notice (the first message isn't changed to show who claimed it)
-- [x] Closing a ticket with Close: a private question (Close ticket, Close and don't ask again, Cancel); the creator check happens before it. The 🗑️ reaction on old tickets closes at once, as a reaction can't ask privately
+- [x] Closing a ticket with Close: it closes at once, with no question, as the 🗑️ reaction on old tickets does; Reopen on the notice is the undo (owner decision, 2026-12-14: a question and Reopen together make no sense)
 - [x] The notice when it closes: who closed it or why, Discord's countdown to the delete, and Reopen, which brings the ticket back until the channel is deleted (the delete then deletes nothing)
 - [x] Autoclose: the creator is told when a quarter of the time is left (at most an hour before) that a message keeps it open; the close says why in one notice
 - [ ] Transcripts and the logs channel's messages
@@ -202,5 +202,5 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 ### Tests and docs (when preparing to merge)
 
 - [ ] The scenario tests of the commands that moved (tickets, quickrank, custom commands, pinbottom, autoban) test the notices and the panels instead
-- [ ] The ticket scenario tests that press Close expect the question, and the close and autoclose notices are the new ones (with the autoclose warning); a test of Reopen, of the warning, and of `/preferences` and the `dont_ask` table (Postgres too)
+- [ ] The ticket scenario tests expect the new close and autoclose notices (with the autoclose warning); a test of Reopen and of the warning
 - [ ] The website's help pages and examples match the new replies (the DOC pass in `plans/roadmap.md`)
