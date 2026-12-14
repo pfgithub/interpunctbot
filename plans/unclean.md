@@ -10,51 +10,23 @@
     - `ip!log reset` replies "Logs have been reset." and does nothing (`logging/index.ts:57`).
     - The removed-command notice for `listRoles` shows "3.0" as its reason (`channels/removed.ts:68`).
     - `topicOwner` returns the string `"ERNOID"` when a ticket has no owner. `owner.ts` checks for it but `tickets/hooks.ts:87` doesn't, so a transcript can name `<@ERNOID>`.
-    - The error-channel message prints ``ERROR CODE: `undefined` ``. A test pins it without marking it a known bug (`error-channel.test.ts:50`).
-    - The minesweeper usage error gives the wrong defaults (`minesweeper.ts:275`).
-    - Usage errors in the "cross" style repeat their message: `error in argument [x]: x` (`interactions.ts:471`).
-    - Slash sync never pushes changes to localizations, `integration_types` or `contexts` (`SlashCommandManager.ts:573`).
-    - The `down` of migration `20221028175320_timed_events_diagnostics.js` drops a column `"ticket"` instead of the six columns it added.
 - **Buttons that answer users with "TODO":**
-    - Panel editor: "TODO more", two Preview buttons and two "▸ More" buttons (`panels/editor.ts:548,699,702,1030,1141`).
-    - `err("TODO support …")` in `games/calculator.ts:149` and `gamelibgames.ts:124`.
 - **Tests that guard against forged custom_ids,** which `CLAUDE.md`'s threat model says not to do. The fake Discord accepts a click on any custom_id (`clickButton`/`chooseInSelect`), so it should reject ids that aren't on the message, as Discord does. Then delete those tests: `quickrank-ticket:282,338`, `panels-wire:666,708,901,954`, `message-tools:511,1162`.
 
 ## 1. Data layer and schema
 
-- **Six dead tables** are still deleted, purged or measured in code: `timed_events`, `messages_per`, `errors`, `channels`, `channeloptions`, `games`. They appear in `Database.ts:362`, `guildDeletion.ts:286`, `stats.ts:36` and `retention.ts`. Drop them in one migration and delete the code.
-- **About 13 dead `guilds` columns**: `rankmojis`, `rankmojiChannel`, `channel_spacing`, `speedrunv2`, `quickrank_limit`, `pmonfailure`, and others. Some are still declared in `Database.ts`.
-- **Old settings formats are converted on every read** (about 120 lines in `Database.ts` and `stats.ts`):
-    - `welcome`/`goodbye` are turned into `events`.
-    - `quotes` is merged into `searchablePastebins`.
-    - `nameScreening` falls back to `nameScreening2`.
-
-    A one-time data migration would remove all of it. Rename `searchablePastebins` → `custom_commands` and `nameScreening2` → `autoban` at the same time.
-
-- **Setting values are inconsistent strings.** `"false"` means "never" in `unknownCommandMessages` but "admins" in `failedPrecheckMessages`. Booleans are stored as `"true"`/`"false"`, and speedrun is a `"game, category"` string.
-- **`Database.ts` is a god-class**, and most features' `storage.ts` only forward to it. Some features bypass storage anyway: `logging` and `autodelete/handler` use `Database` directly, `panels/storage` uses `globalKnex` directly, and `debug/storage` reads other features' columns. Shrink `Database` to a generic row cache and move each column's types and logic into the owning feature's `storage.ts`.
-- **`globalKnex` is nullable**: 16 `globalKnex!` assertions, and guards that sometimes return quietly and sometimes throw. A `db()` accessor that throws once would replace them.
+- **Setting values are strings.** `fun_enabled` is stored as `"true"`/`"false"`, and speedrun as a `"game, category"` string. (Who sees errors and unknown commands is now `always`/`admins`/`never`.)
+- **`globalKnex` is nullable**: 11 `globalKnex!` assertions (the guild row has its own `db()` accessor now), and guards that sometimes return quietly and sometimes throw. A `db()` accessor that throws once would replace them.
 - **Migrations:**
-    - 50 of them, 39 being 2018–22 one-column `ALTER`s. Squash them into a baseline, which also speeds up every test bot start.
+    - 51 of them, 39 being 2018–22 one-column `ALTER`s. Squash them into a baseline, which also speeds up every test bot start. (The dead tables and columns are gone: `20261214000000_settings_cleanup.js`.)
     - They are untyped JS and never linted, yet recent ones contain real logic.
     - Two share the timestamp `20261211120000`.
 - **The same table list is kept by hand in four places** (`deleteAllData`, `STORED_IDS`, `stats` `TABLES`, the retention metric labels). Retention jobs are spread over four modules, with the same batch-delete loop copied in two of them.
-- **The `…2` names leak into code**: `TimedEventsAt2`/`timed_events_at2` (15 files, log prefix `TEat2`) and `nameScreening2`.
 
 ## 2. Layout and naming
 
-- **`src/` root is a junk drawer**, mixing the database layer, observability, jobs, IPC and config. Proposed directories: `src/db/`, `src/observability/`, `src/jobs/`.
-- **`src/lib/` isn't a library.** It holds services that use the database and the bot connection (`TimedEventsAt2`, `event_eval`, `report_error`), and the grab-bag `errors.ts` has cryptic names (`ilt`, `perr`).
-- **Bot-process files sit outside `src/bot/`**: `src/bot/dispatcher.ts`, `src/bot/slash-command-manager.ts`, and `src/events/*` (which is really feature code).
-- **Layering inversion:** `Database.ts` → `events/errorChannel` → `bot/connection`. So importing the database layer opens a gateway connection on import, and tests have to `vi.mock` around it. Report errors through `reportError` instead.
-- **Four file-naming styles**: PascalCase, camelCase, snake_case and kebab-case. Tests are all kebab-case; pick one and rename in move-only commits. The feature directory `customCommands` is the only camelCase one.
-- **`games/`**:
-    - `battleship.ts` sits next to a `battleship/` directory.
-    - `gamelib/` sits next to `gamelibgames.ts` and `lib.ts`.
-    - `commands.ts` holds every game's docs text and start function (442 lines).
-
-    Use one directory per game.
-
+- **`src/lib/errors.ts`** is a grab-bag with cryptic names (`ilt`, `perr`).
+- **`games/commands.ts`** holds every game's docs text and start function (442 lines); each game now has its own directory, which could hold its own.
 - **Test-only and demo-only features ship in the bot**, switched on by env vars in `features/index.ts`: `fwtest` (about 480 lines) and `uxsamples` (about 580 lines, partly a copy of `channels/purge`). `fun/styles/` (about 1,250 lines) is an owner-only sample gallery. Let the harness and the demo inject extra features, and move these out of `src/bot/features`.
 - **`framework/testing.ts` is test-only code inside `src/`.** It also builds its own Ctx instead of using `makeCtx`.
 - **Module names overlap**: six metrics/stats modules (`metrics.ts`, `stats.ts`, `processStats.ts`, `usage.ts`, `edge/metrics.ts`, `games/metrics.ts`), plus two `mentions.ts`.
@@ -62,16 +34,12 @@
 ## 3. God-files to split
 
 - **`SlashCommandManager.ts`** has four jobs: the responder, answering unknown interactions, slash descriptions, and slash sync.
-- **`panels/editor.ts`** (1146 lines): eight screens and a private mini-framework.
 - **`tests/harness/fake-discord.ts`** (2873 lines): about 45 REST routes in one 845-line function, plus the gateway, HTTP server, serialisers and validation.
 - **`src/observability/metrics.ts`** (726 lines): Prometheus primitives plus every domain's metrics. Its header list of hook functions is already stale.
 - **`src/docs/sitegen.ts`** (792 lines): markdown, HTML, page assembly, top.gg text and build checks.
-- **`framework/runtime.ts`** fills the docs registry as a side effect of importing it.
-- **`bot/connection.ts`** is one import-time side-effect blob, and it imports a feature.
 
 ## 4. Duplication
 
-- **`ctx.guild!`** appears about 45 times, and 7 files define their own `guildOf`/`guildId`. Narrow the type to a `GuildCtx` when `requires.guild` is set.
 - **Five DG renderers**: `dgToDiscord`, `dgToMD`, `dgToPlain`, `dgToSite`, `dgToSiteRaw`. They already disagree (for example on how `Duration` renders), and 5 DG functions are used nowhere. Parse once into a tree and keep one table of renderers. The text-command-to-slash-form algorithm also exists twice (`slashforms.ts` and `sitegen.ts`).
 - **Games:**
     - The join/cancel lobby is written 5 times, with 4 different state-field names.
@@ -82,7 +50,6 @@
 - **The edge↔bot protocol is defined on both sides**: message types, the intents list, refusal classes and socket names.
 - **Two Prometheus text-format implementations**, in the edge and in the bot.
 - **Role-order maths twice; the permission-bit idiom about 8 times**; bot guild permissions in 3 places.
-- **Mention vetting** is done 3 different ways, and `{Mention}`/`{Name}` filling 3 ways.
 - **`tickets/invitation.ts` reimplements `arg.message`**, error strings included.
 - **Hard-coded values instead of shared ones:**
     - Marker emoji ids instead of `MARKERS`.
@@ -90,8 +57,6 @@
     - Hand-built `interpunct.info` URLs instead of `docsURL`.
     - The "autodelete limit" message exists three times, and the copies have drifted.
 - **The same tiny helpers in many places:** `sleep` in 11 places, `plural` with 4 different signatures, markdown escaping in 3 or 4 variants, `manageBot` requires declared 8 times and written inline 21 times, `prefix + command` built 17 different ways.
-- **Two modal systems** (`fields` and `items`). Only four features still use `fields`.
-- **Five select builders**, each with an `as unknown as` cast.
 - **The duration tokenizer is written twice.**
 - **Raw numbers where `discord-api-types` has names**: Discord error codes, plus channel, interaction and component type numbers.
 
@@ -147,9 +112,7 @@ Comments that narrate history or point at plan phases, against the `CLAUDE.md` r
 
 ## 1. Names that are history or version numbers
 
-- **`TimedEventsAt2`**, the table `timed_events_at2`, the column `time_64b` and the log prefix `[TEat2]`. "At2" was the second design and "64b" a storage detail. Rename to `timedEvents` / `timed_events` / `due_at`. The table and column need a rename migration.
-- **`nameScreening2`** (code and column) next to the old `nameScreening`. It's really `autoban`.
-- **`searchablePastebins`**: this is custom commands. The column, the getters and the `CustomCommandsField` type should all say so.
+- **The column `time_64b`** of `timed_events`: "64b" is a storage detail. `due_at` would say what it is. (The table, the class and the log prefix are renamed.)
 - **`help2`** (`games/debug.ts:123`): a debug menu of inert buttons.
 - **`expiredFancylib`**, the `fancylib|…` prefix, and `legacy.ts` / `legacyGame`. They name libraries that no longer exist. Use something like `oldIds.ts` with `expiredRps` / `oldGameIds`.
 - **`gamelibgames.ts`** (the games built on gamelib) next to `gamelib/` and `lib.ts`.
@@ -158,10 +121,7 @@ Comments that narrate history or point at plan phases, against the `CLAUDE.md` r
 ## 2. Cryptic abbreviations
 
 - **`ilt` / `perr`** (`lib/errors.ts:23,44`), with `reportILTFailure` and the local `ewid` ("error with id"). These are core error helpers used everywhere, and the names say nothing. Suggest `settle()` / `runInBackground()` / `reportBackgroundFailure()`.
-- **`ourk()`** (`TimedEventsAt2.ts:43`): the query builder for the timed-events table. Call it `eventsTable()`.
-- **snake_case locals** in that file: `memory_events`, `noted_during_tick`, `scheduler_enabled`, `from_now_ms`, `insert_data`.
-- **`DG`** (`dg.ts`, `parseDG.ts`, `dgToSite`, `dgToMD`…): nothing in the code says what DG stands for. It's the docs markup, so `docsMarkup` / `parseDocsMarkup` / `markupToSite`. There are also two `dg.ts` files, and `tickets/dg.ts` isn't about docs markup at all: it holds `guildOf` and `botPermissionsIn`.
-- **`event_eval.ts` / `callEventInternal`**: this runs a due timed event. Suggest `timedEvents/run.ts` / `runDueEvent`.
+- **`DG`** (`dg.ts`, `parseDG.ts`, `dgToSite`, `dgToMD`…): nothing in the code says what DG stands for. It's the docs markup, so `docsMarkup` / `parseDocsMarkup` / `markupToSite`. There are also two `dg.ts` files, and `tickets/dg.ts` isn't about docs markup at all: it holds `botPermissionsIn`.
 - **`printrule`** (autodelete): it formats a rule, so `formatRule`.
 - **`getURL`**: it fetches JSON without checking `res.ok`. Suggest `fetchJson`.
 - **Game element kind codes**: `"BSG"`, `"BSB"`, `"BTTL"`, `"PS2"`, `"CG"`, `"CHK"`, `"C4"`, `"UTTT"`, `"ITTT"`, `"GOI"`, `"CALC"`, `"PANL"`, `"STYLESERRORS"`, `"FWFLIP"`…
@@ -174,12 +134,8 @@ Comments that narrate history or point at plan phases, against the `CLAUDE.md` r
 ## 3. Names that say the wrong thing
 
 - **`SlashCommandManager`**: it is mainly the interaction responder plus the unknown-interaction fallback; slash sync is only a third of it. Split it and name the parts (see the god-file item).
-- **`Database` (class) and `Database.ts` vs `db.ts`**:
-    - The class is one guild's settings row, and the framework's own type for it is already `GuildSettings`. Rename the class `GuildSettings`, and `db.ts` to `db/knex.ts`.
-    - `new Database(guildId)` reads as "open a database connection".
 - **`processStats.ts` / `ProcessStats`**: this is launcher IPC for `ip!stats`, unrelated to `stats.ts`.
 - **`stats.ts` vs `usage.ts` vs `metrics.ts`**: these are database-size gauges, command usage counts and Prometheus output. Something like `dbStats` / `commandUsage` / `prometheus` would say which is which.
-- **`errorChannel.ts` / `logError`** beside `report_error.ts` / `reportError`: two error paths with near-identical names.
 - **`lib/mentions.ts` vs `framework/mentions.ts`**: the first builds `allowed_mentions` (rename it `allowedMentions.ts`); the second decides who a stored text may ping.
 - **`topicOwner` returns `"ERNOID"`**: both the function name and the sentinel are misleading. Return `string | undefined`.
 - **`slashCommandServer`** (config key): a string used as a boolean. Rename it `syncSlashCommands: boolean`.
@@ -232,18 +188,16 @@ Near-duplicates that should be one name:
 - **`get…` vs `…Of` vs bare nouns for getters:** `getPrefix`, `getUnknownCommandMessages`, `pinbottomOf`, `ticketConfig`, `quickrankConfig`, `listRules`.
 - **`new…` constructors** (`newTicTacToe`, `newGoi`, `newEditor` …) next to `make…` (`makeCtx`, `makeBackgroundCtx`) and `create…` (`createCore`, `createTicket`, `createRest`).
 - **`…Commands` vs `commands`:** some features export `commands`, others `speedrunCommands` / `infoCommands` / `remindmeCommands`.
-- **File names** use four styles: PascalCase, camelCase, snake_case and kebab-case. The tests are all kebab-case. The directory `customCommands` is the only camelCase one.
 
 ## 6. Database naming (needs migrations)
 
 - **Columns on `guilds` mix every style:**
-    - camelCase: `funEnabled`, `failedPrecheckMessages`, `unknownCommandMessages`, `nameScreening2`, `searchablePastebins`, `pinnedMessageID`
-    - snake_case: `autodelete_limit`
-    - all lowercase: `managebotrole`, `channeloptions`, `rankingchannels`
+    - snake_case: `custom_commands`, `autoban`, `command_errors`, `unknown_commands`, `fun_enabled`, `autodelete_limit`
+    - all lowercase: `managebotrole`, `channeloptions`
 - **Other tables** use `guild_id` while the old ones use `guildID`.
 - **`managebotrole`** stores `{ role }` JSON; `manage_bot_role` with a plain role id would be clearer.
 - **The table `elements`** stores game and panel state, with a `kind` column whose codes are listed in group 2.
-- **Do these renames in the same migration as the dead-table and old-settings cleanup** from the first list, so the schema churns once.
+- The dead tables, the old settings formats and the `…2` and camelCase column names went in one migration (`20261214000000_settings_cleanup.js`); the names above are what's left.
 
 ## On renaming stored data (eg database fields and game element codes)
 
@@ -254,12 +208,7 @@ Near-duplicates that should be one name:
 
 ## Checked with grep
 
-1. **Global mutable state and setup on import.** There are 36 module-level `let`s and 37 module-level `Map`/`Set`s in `src/`, mostly in `usage.ts`, `metrics.ts`, `TimedEventsAt2.ts`, `retention.ts`, `processStats.ts` and `slashMentions.ts`. On top of that come the `set…` injectors (`setGatewayInfo`, `setTimedEventsDb`, `setRegisteredSlashCommands`, `setFeatureEventRunner`, `setCommandIdRefresh`…) and modules that connect or register things when imported (`connection.ts`, `runtime.ts`). The consequences:
-    - Load order matters.
-    - Tests have to `vi.mock` around it.
-    - Two bot instances can't run in one process.
-
-    The fix is to build one app object at startup and pass it in.
+1. **Global mutable state and setup on import.** Mostly done: the bot is built once at startup (`src/bot/app.ts`, `createBot` then `startBot`) and passed in, nothing connects or registers on import, and the `set…` injectors and the tests' `vi.mock` workarounds for them are gone. Still module-level: the log, the metrics and usage registries, the docs registry, the slash-mention ids, and the autodelete pause denials.
 
 2. **Environment variables are read everywhere.** There are 53 `process.env` reads in 17 files, for about 30 variables. `config.ts` exists but only owns the JSON file, so env handling is split across `db.ts`, `metrics.ts`, `usage.ts`, `stats.ts`, `log.ts`, `paths.ts`, `edge-client.ts`, `collectors.ts` and others. `NODE_ENV` is read in 5 places, beside an exported `production` constant. No single place lists every variable, its type and its default.
 
@@ -277,7 +226,7 @@ Near-duplicates that should be one name:
 
 8. **Function size and complexity.** The god-files were flagged, but not long functions inside otherwise reasonable files. Examples include the ~150-line `interactions.ts run()`, `installRoutes()` (845 lines), and `editor.ts` screens. Functions with many positional or boolean parameters fall in the same category. An eslint `max-lines-per-function` / `complexity` report would list them.
 
-9. **Import cycles and dependency direction.** Several cycles are known: tickets ↔ quickrank, `Database` → `errorChannel` → `connection`, and `lib` → `bot`. No tool checks this. A `madge --circular` run, or an eslint `import/no-cycle` rule plus layer rules (`lib` must not import `bot`, features must not import other features' internals), would find them all and keep them from coming back.
+9. **Import cycles and dependency direction.** Several cycles are known: tickets ↔ quickrank, and `lib` → `bot`. No tool checks this. A `madge --circular` run, or an eslint `import/no-cycle` rule plus layer rules (`lib` must not import `bot`, features must not import other features' internals), would find them all and keep them from coming back.
 
 10. **Type design.** The review looked at casts and `any`. It didn't look at:
     - optional (`?:`) used where `| null` is meant;
