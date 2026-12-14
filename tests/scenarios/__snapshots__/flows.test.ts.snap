@@ -112,6 +112,20 @@ inter·punct:
 
 exports[`demo flows > proposal-fancyeverywhere.json (after) 1`] = `
 "#general
+inter·punct (only owner, edited, owner used /quickrank):
+  ## 🏅 Quickrank
+  -# 1 rank
+  @Verified · \`verified\`
+  **Who can give ranks**
+  -# Members with Manage Roles, the ranks below their highest role. Members with this role, every rank:
+  -# To give a rank: react to the member's message with its emoji, then ✅. Or right-click (or long-press) the message → **Apps** → **interpunct** → the rank. Or \`/rank\`.
+  **Add many ranks at once**
+  -# Each role becomes a rank named after it, with the server emoji of the same name if there is one. Edit them after for a time or what they also give.
+  [‹ All settings]
+  [Edit]
+  ⟨select: Only members with Manage Roles⟩
+  [➕ Add a rank]
+  ⟨select: Choose roles⟩
 inter·punct (only admin, edited, admin used /ticket):
   ## 🎫 Tickets
   -# Ready: members open tickets with the button in #help-desk.
@@ -128,9 +142,10 @@ inter·punct (only admin, edited, admin used /ticket):
   -# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts.
   **Welcome message** ✨
   > ## 🎫 Thanks for reaching out, {Name}!
-  > A staff member will be with you soon. While you wait:
+  > Hi {Mention}, a staff member will be with you soon. While you wait:
   > - Say what you need in one message
   > - Add screenshots if they help
+  > -# Staff: give them a rank once they're verified.
   **Question before it opens**
   -# None: the ticket opens at once.
   [‹ All settings]
@@ -207,14 +222,20 @@ inter·punct (only member, member used a component):
   You have @Minecraft now. Press the button again to take it off.
 
 #ticket-<user:member>
-inter·punct:
-  @member
+inter·punct (edited):
   ## 🎫 Thanks for reaching out, member!
-  A staff member will be with you soon. While you wait:
+  A staff member is on the way. While you wait:
   - Say what you need in one message
   - Add screenshots if they help
+  -# Staff: give them a rank once they're verified.
   [🗑️ Close]
-  📬 1"
+  ⟨select: 🏅 Give the member a rank⟩
+  📬 1
+inter·punct (only admin, admin used /interpunct):
+  What do you want to do with https://discord.com/channels/<guild:Gaming>/<channel:ticket-1581832482351874213>/<id>?
+  [Save as a saved reply] [Edit] [View source]
+inter·punct (only admin, admin used a component):
+  :success: Edited!"
 `;
 
 exports[`demo flows > proposal-fancywelcome.json (after) 1`] = `

@@ -508,6 +508,9 @@ function render(state: State, ctx: Ctx) {
 
 // ---------------------------------------------------------------- forms
 
+/** The bot's parts a welcome message's design can place. */
+const WELCOME_BLOCKS = ["ticket", "rank"] as const;
+
 function welcomeForm(main: Main) {
 	const design = storedDesign(main.joinmsgDesign);
 	return modal<Msg>({
@@ -517,7 +520,7 @@ function welcomeForm(main: Main) {
 			labelled({
 				label: "Welcome message",
 				description:
-					"At the top of every ticket, after the member's mention. {Name} is their name. Or a design code.",
+					"Starts every ticket. {Name} is the member's name, {Mention} their mention. Or a design code.",
 				key: "welcome",
 				input: textInput({
 					style: "paragraph",
@@ -536,6 +539,7 @@ function welcomeForm(main: Main) {
 						main.joinmsg ||
 							"Thanks for reaching out! Staff will be with you soon.",
 						design,
+						WELCOME_BLOCKS,
 					),
 				),
 			),
@@ -597,7 +601,7 @@ function postForm(ctx: Ctx, main: Main) {
 					value: POST_TEXT,
 				}),
 			}),
-			modalText(raw(designHint(POST_TEXT, undefined))),
+			modalText(raw(designHint(POST_TEXT, undefined, ["open"]))),
 			labelled({
 				label: "Button",
 				key: "label",
@@ -776,11 +780,15 @@ export const ticketPanel = element<State, Msg>({
 					return { modal: welcomeForm(state.main) };
 				// each of a design's texts is vetted like a plain message
 				const warnings = new Set<string>();
-				const box = readBox(ctx.input.text("welcome"), (t) => {
-					const v = vetText(ctx, t, "the welcome message");
-					v.warnings.forEach((w) => warnings.add(w));
-					return v.text;
-				});
+				const box = readBox(
+					ctx.input.text("welcome"),
+					(t) => {
+						const v = vetText(ctx, t, "the welcome message");
+						v.warnings.forEach((w) => warnings.add(w));
+						return v.text;
+					},
+					WELCOME_BLOCKS,
+				);
 				if ("problem" in box) return { response: warn(box.problem) };
 				const mentions = box.text
 					? vetText(ctx, box.text, "the welcome message").mentions
@@ -810,7 +818,7 @@ export const ticketPanel = element<State, Msg>({
 					return { modal: postForm(ctx, state.main) };
 				const channel = ctx.input.chosen("channel")[0];
 				const label = ctx.input.text("label").trim() || "Open a ticket";
-				const box = readBox(ctx.input.text("text"));
+				const box = readBox(ctx.input.text("text"), (t) => t, ["open"]);
 				if ("problem" in box) return { response: warn(box.problem) };
 				if (!channel) return {};
 				const perms = botPermissionsIn(ctx, channel);
@@ -824,7 +832,7 @@ export const ticketPanel = element<State, Msg>({
 							`I can't send messages in <#${channel}>. Give my role **View Channel** and **Send Messages** there, then post it again.`,
 						),
 					};
-				// the button is the bot's, under the text or the design
+				// the button is the bot's, under the text or where the design puts it
 				const open: Row<never> = [
 					button({
 						label,
@@ -836,13 +844,9 @@ export const ticketPanel = element<State, Msg>({
 				const posted = await ctx.discord.send(
 					channel,
 					box.design
-						? {
-								layout: [
-									...designLayout(box.design, (t) => raw(t))
-										.layout,
-									row(...open),
-								],
-							}
+						? designLayout(box.design, (t) => raw(t), {
+								open: [row(...open)],
+							})
 						: message(raw(box.text || "​"), [open]),
 				);
 				return await save((m) => {

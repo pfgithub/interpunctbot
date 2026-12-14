@@ -373,6 +373,29 @@ const MEDIA: Item[] = [
 	},
 ];
 const OPTIONS: Item[] = [{ name: "Option", make: option }];
+// inter·punct's own parts, for a design code (src/bot/framework/design.ts SLOTS): a row with
+// one button the bot swaps for the real thing where it stands, and the member's mention
+const BOT_BLOCKS: Item[] = [
+	{ name: "Member's mention", make: () => text("{Mention}") },
+	...(
+		[
+			["ticket", "Close and Claim"],
+			["rank", "Rank menu"],
+			["open", "Open a ticket"],
+			["buttons", "Role buttons"],
+			["row", "inter·punct's buttons"],
+		] as const
+	).map(([slot, name]) => ({
+		name,
+		make: () =>
+			row({
+				type: C.BUTTON,
+				style: 2,
+				label: name,
+				custom_id: `ipslot:${slot}`,
+			}),
+	})),
+];
 const FIELDS: Item[] = [
 	["Short answer", "Question", C.TEXT_INPUT, 1],
 	["Paragraph", "Question", C.TEXT_INPUT, 2],
@@ -414,6 +437,7 @@ function palette(): [string, Item[]][] {
 					["Layout", LAYOUT],
 					["Interactive", INTERACTIVE],
 					["Media", MEDIA],
+					["inter·punct", BOT_BLOCKS],
 				];
 	const sel = open ? find(doc, open)?.part : undefined;
 	if (sel && "type" in sel && sel.type === C.STRING_SELECT)

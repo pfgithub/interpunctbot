@@ -141,7 +141,7 @@ const runtime: Runtime = {
 					buttons: fetchedButtons(m.components ?? []),
 					...((m.flags ?? 0) & (1 << 15)
 						? { layout: m.components ?? [] }
-						: {}),
+						: { rows: m.components ?? [] }),
 				};
 			} catch (e) {
 				// Unknown Channel, Unknown Message, Missing Access
@@ -397,6 +397,11 @@ function fetchedButtons(
 ): FetchedButton[][] {
 	const out: FetchedButton[][] = [];
 	for (const row of rows) {
+		// a box's rows too (a fancy message may put buttons in one)
+		if (row.type === (17 as d.ComponentType.Container)) {
+			out.push(...fetchedButtons(row.components));
+			continue;
+		}
 		if (row.type !== (1 as d.ComponentType.ActionRow)) continue;
 		const buttons: FetchedButton[] = [];
 		for (const c of row.components) {

@@ -1,9 +1,12 @@
 {
 	"name": "Story: fancy messages everywhere",
-	"description": "The editor on the website works for every message the bot posts from a setting, not only the welcome message: a saved reply, a ticket's first message and the message with the Open a ticket button, the message above role buttons, and a message sent with /msgs send. The bot's own parts stay as they are under a design: the member's mention and Close on a ticket, the Open a ticket button, the role buttons.",
+	"description": "The editor on the website works for every message the bot posts from a setting, not only the welcome message: a saved reply, a ticket's first message and the message with the Open a ticket button, the message above role buttons, and a message sent with /msgs send. The bot's own parts are blocks in the editor, so a design puts them where it wants: the member's mention, Close and the rank menu on a ticket, the Open a ticket button, the role buttons.",
 	"world": {
 		"guild": "Gaming",
 		"roles": [
+			{
+				"name": "Verified"
+			},
 			{
 				"name": "Minecraft"
 			},
@@ -41,6 +44,31 @@
 			},
 			{
 				"name": "member"
+			}
+		],
+		"setup": [
+			{
+				"note": "Verified is a rank, so a ticket shows the rank menu.",
+				"before": {
+					"as": "owner",
+					"in": "general",
+					"send": "ip!quickrank add named verified {@Verified}"
+				},
+				"after": [
+					{
+						"as": "owner",
+						"in": "general",
+						"slash": "quickrank"
+					},
+					{ "click": "Add a rank" },
+					{
+						"select": ["Verified"],
+						"placeholder": "Choose a role"
+					},
+					{ "click": "Change" },
+					{ "submit": { "Names": "verified" } },
+					{ "click": "Add the rank" }
+				]
 			}
 		]
 	},
@@ -107,20 +135,20 @@
 			]
 		},
 		{
-			"note": "A ticket's first message as a design.",
+			"note": "A ticket's first message as a design, with the bot's parts where the design puts them.",
 			"before": {
 				"nothing": "Only plain text: there is no way to design this message."
 			},
 			"after": [
 				{
 					"click": "Edit",
-					"note": "The welcome message's form: text with {Name}, or a design code."
+					"note": "The welcome message's form: text with {Name} and {Mention}, or a design code. Its link opens the editor with Close and Claim and the rank menu as blocks."
 				},
 				{
 					"submit": {
-						"Welcome message": "ipd1.PYpNTgIxFMev8rdsR4KSaOiOC7DBxAUQUzpvaEP73qR9ZDIhcwWv4AG8nEcwzsLl7-NwNzr2ZOzTa2Oc98T64SVJMfZ5vX5ZbVaN8ZJ7YWKtxh7-_zmwEquxZrHAz9fnN96C42tFJwWFnA-RL5CbNrjvXKbp4chbVHVdh0z5TAVDTAlnwhA1YJQbqggv8R5iopkHF9Ue-RF7N2IITmfLRC0iQ5iQqVZ3ob9n27aovhBxDaIVsYMGGhEo9WY6Tadf"
+						"Welcome message": "ipd1.nVBBSgNBEPxK2Tl4WYMmojg38eJFD0bwEINMZnuzQ2Z6wk4nYQn7Bb_gA_ycT5CNIBH04q26uuiqrumOtF0xmbPLgqxzLPriUkgNmdF4fHF6dVqQS3GVhEUzmem3fr8QZVEyNBjg4-31HY-1lWVGlRo0bF3tZYG01gK7exu5O3qWW4_dHYv6JF0Bi6y2qhA5zrnB1oeAOWPrtUab1sgpyRBPtQ-8n7fWq3mWE0xsi21tdc8KcwkvSMKInLNdcK-5Lktk1zBLrpNm-Apac4uaw4q64vuTPz4cFZS1DV8o2DkHMnQTUmZYKXETrI9UkFtnTfHFl2TIr3JIatS7JSt1swOT8wP8o7qTASZ9BwYLv-E-YYRFY2WJJG5PtMcNY8ONrzyXw_9Gf-hPRpb176F7xz7yrJt9Ag"
 					},
-					"note": "The panel quotes its text, marked ✨."
+					"note": "In the design: {Mention} in the text, Close and Claim under it, and the rank menu at the bottom of the box. The panel quotes its text, marked ✨."
 				}
 			]
 		},
@@ -136,9 +164,9 @@
 				{
 					"submit": {
 						"Channel": ["help-desk"],
-						"Message": "ipd1.RcrNDYJAEIbhVr4MV0L8iRD3YgdSABKzWYYsEWc3MGqIoQIr8GSLlmC86PV93upOOkUmsyxSss6x6NGFPgxkNsV2vcrzlFw4xyAsOpKpfv_iC6IsSoaSBO_X84E9cwPPfdwdpIwssNDOnVgNLOLQXa0ynLci3OPWqYd6xqi2bTOU0k-YwgVWmn-Hs4KRGZ1mNNdz_QE"
+						"Message": "ipd1.dY5BakJBEESvUrTbQRJFxdnkBnoAFWnnt_whY8_gtMpHPIEncOUVPUKQgCELqU1RVVBvcSbripD_nDjiEERtHXLKe_KjyXQ4GI8dhbwrWUWtkl-89h_PQk3UyFOvh8f9dsVMpEErqXwtdV5EwbAYvsU8GGUfj2yC0LKqJJyitbBWUI232z7mmjp0-QDW5i9HYEUVQbQ-Xdzr_w3XwFG1Lv26xBtJ5OkfCjkKh2p5t44NeYqlpmw-F1G6rJ76AQ"
 					},
-					"note": "Posted in #help-desk: the design, then the Open a ticket button, which is the bot's."
+					"note": "Posted in #help-desk: the design has an Open a ticket block in its box, and the bot puts its button there."
 				}
 			]
 		},
@@ -152,7 +180,7 @@
 					"as": "member",
 					"in": "help-desk",
 					"click": "Open a ticket",
-					"note": "The ticket starts with their mention, the design with their name, and Close: the mention and Close are the bot's."
+					"note": "The ticket starts with the design: their name and mention, Close, and the rank menu, all inside the box."
 				},
 				{
 					"in": "ticket-{member.id}",
@@ -168,7 +196,33 @@
 			]
 		},
 		{
-			"note": "Role buttons under a design.",
+			"note": "Edit works on a ticket's first message too: Close and the rank menu stay where they are.",
+			"before": {
+				"nothing": "Only plain text: there is no way to design this message."
+			},
+			"after": [
+				{
+					"as": "admin",
+					"in": "ticket-{member.id}",
+					"menu": "interpunct",
+					"on": {
+						"contains": "Thanks for reaching out"
+					},
+					"note": "Right-click the message → Apps → interpunct."
+				},
+				{
+					"click": "Edit",
+					"note": "Its design code: Close and the rank menu are blocks named inter·punct's buttons."
+				},
+				{
+					"submit": {
+						"Message": "ipd1.vZBBbsJADEWv4poFm4AoVK06O85ApS4AoWHiMCMSO5pxiKKKK_QKPUAP0H1P1CNUoRWiC7bdfX1_2e97-YLa1YTm9iFD6xyxbpyUEtFMZ7P7yeMkQydVLUysCc3ynD8NWIkVDQ4G8PX2-g5P3vI-QSERIlnnA-9AGs2gompL8WbFc0hqi-LXgJBAGNQTtLYbw7MPJUEnDbQ2qFnxCBa2g9ZbPblMlENgECaoKCW7oz4zz3NILhJx8qIJQtGv7MBTWeMxOzNf6TLNMGlX_qjSbqlEg4GV4udH3bDTYYJtoyqcMEPXJJVqE_I-VKdS1ERp8bi-OHR3of88ajSARd_fwC4cqKeswEK0vAdhdzK6YSQ4UAxFoHz8j_jr4_ob"
+					}
+				}
+			]
+		},
+		{
+			"note": "Role buttons in a design.",
 			"before": {
 				"nothing": "Only plain text: there is no way to design this message."
 			},
@@ -188,13 +242,13 @@
 				},
 				{
 					"submit": {
-						"Text": "ipd1.dY5BasNADEWvIpTtNK5DQ8JcINvsU1PUqbBNZzSDpYSY4iv0Cr1Bz9YjlAkluy719T7_nT7Q5sLo251DCoHFXkKOeULfbp_a_W6_cRhyKllYTNGf7oXH-hBjMfS4WsHP1-c3HMfwDnM-T9BTYn2W48SqQLcTLIMyw2gKYSDhqA5I3qDcoNGAehqlYpHpwmADpzUu3eLuq__YbByqzZHRbx2ep4geB7Oivmn4SqlEXoecmmrxIGM_mKLDSK9cyUN1-0uXbul-AQ"
+						"Text": "ipd1.lY9BTgMxDEWvYrnb0DIVVatcoNuKbamqNLVmIpI4GnsQIzRX4ArcgLNxBJRCu2PBzvb_1vt__4Y6FkLbrA067ynr0XPkHm2zemg2683SoOdUOFNWQbu_PdxXIStlRYuzGXx9vH_CLvhnGHnooXWJ5CnvehIBd1lBGYQIggr4zmWKYsDlM5SLKSi41oVcbZHcC4F2lOY4mRvzjyxLg6Jj_JmiO1FEi48cCU6DKmdBg34Q5XQMZ7QYikRWexWnw3T4D2RlcOgrolMtYhcLenWpRJp7Tota9C6HttNKvYbZ1vq_14r7Bg"
 					},
-					"note": "The design's own link button, Game nights, joins the role buttons under it."
+					"note": "The design puts the role buttons in its box, above its own link button, Game nights."
 				},
 				{
 					"click": "Post",
-					"note": "The design, then the buttons."
+					"note": "The design, with the buttons where its block was."
 				}
 			]
 		},
@@ -213,11 +267,11 @@
 				},
 				{
 					"click": "Edit",
-					"note": "Its design code, without the buttons: they're the bot's."
+					"note": "Its design code: the buttons are a block, so they stay the bot's."
 				},
 				{
 					"submit": {
-						"Message": "ipd1.PYtRCoJAEECvMoy_EhmFsqfw3ySGbdAlnZWdKZDwCl2hG3S2jhD60efjvdc80eaJ0RVljuQ9i118HGJCV5yORVVWhxx9HKcoLKbomv-wX4UYi6HDLIPv-_WBOvgbzPGeoKOR9Sx1YlWgDcEiKDMEU_A9ifCgOZBcYdqqYEAdBVm7genBYD2PO1zapf0B"
+						"Message": "ipd1.dY5BagJBEEWvUpSLbJqQkQSlT-HeBCnbQpv0VDVdNcoQvEKukBtk694T5QhhDLgLf_OL_z711x_oY2WM3SIgpcTim6RFG8bu5blbLpbzgEn7qsLihnF9LzxNgTiLY8TZDH6-Pr9hldM7jDo02FPP9iqrxmZAtxNcwZghu0E6kAgXC0Cyg3qjsgPtKcvEFaYjgx-4f8RzuD_9Z8w8oPlY_lyhLReMmMW5XS91kOQPBtvBXcUwYBrMtd_k3QRVK-qx6QnPb5N-AQ"
 					}
 				}
 			]

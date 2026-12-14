@@ -21,7 +21,6 @@ import {
 	boxValue,
 	button,
 	canManageRole,
-	checkDesign,
 	channelSelect,
 	command,
 	container,
@@ -29,15 +28,18 @@ import {
 	designGist,
 	designHint,
 	designLayout,
-	designSize,
+	dropBlocks,
+	fitsLimits,
 	element,
 	labelled,
 	layout,
 	messageAction,
 	modal,
 	modalText,
+	postedDesign,
 	raw,
 	readBox,
+	rowsAsBlock,
 	reply,
 	roleSelect,
 	row,
@@ -69,8 +71,6 @@ const MAX_BUTTONS = 20;
 const MAX_TEXT = 2000;
 /** the emoji menu: 24 emojis and "No emoji" */
 const MAX_EMOJIS = 24;
-/** Discord's limit for the components of a fancy message */
-const MAX_COMPONENTS = 40;
 const NONE = "none";
 const ON = 0x23a55a;
 
@@ -405,6 +405,7 @@ function textForm(s: State) {
 						s.text ||
 							"Pick the games you play to see their channels.",
 						s.design,
+						["buttons"],
 					),
 				),
 			),
@@ -508,27 +509,17 @@ function message(
 		return { error: "Add a button or write some text first." };
 	const shown = panelMessage(ctx, saved(s), "send");
 	if ("error" in shown || (!s.design && !fancy)) return shown;
-	// a design, then the buttons; a fancy message can't go back to plain: its text in a layout
-	const rows = shown.message.rows ?? [];
-	const size =
-		(s.design ? designSize(s.design) : 1) +
-		rows.reduce((n, r) => n + 1 + r.length, 0);
-	if (size > MAX_COMPONENTS)
+	// the buttons where the design's Role buttons block is (else under it); a fancy message
+	// can't go back to plain: its text in a layout
+	const rows = (shown.message.rows ?? []).map((r) => row(...r));
+	const view: View = s.design
+		? designLayout(s.design, (t) => raw(t), { buttons: rows })
+		: { layout: [...(s.text ? [textBlock(raw(s.text))] : []), ...rows] };
+	if (!fitsLimits(view))
 		return {
 			error: "The design and the buttons are too many parts for one message. Make the design smaller, or take some buttons off.",
 		};
-	return {
-		message: {
-			layout: [
-				...(s.design
-					? designLayout(s.design, (t) => raw(t)).layout
-					: s.text
-						? [textBlock(raw(s.text))]
-						: []),
-				...rows.map((r) => row(...r)),
-			],
-		},
-	};
+	return { message: view };
 }
 
 async function emojisOf(ctx: Ctx, guildId: string): Promise<Emoji[]> {
@@ -650,7 +641,9 @@ export const panelBuilder = element<State, Msg>({
 		switch (msg.t) {
 			case "text": {
 				if (!fields?.has("text")) return { modal: textForm(s) };
-				const box = readBox(ctx.input!.text("text"));
+				const box = readBox(ctx.input!.text("text"), (t) => t, [
+					"buttons",
+				]);
 				if ("problem" in box) return { response: warn(box.problem) };
 				if (!box.design) {
 					if (box.text.length > MAX_TEXT)
@@ -663,7 +656,7 @@ export const panelBuilder = element<State, Msg>({
 						state: { ...plain, text: box.text, design: undefined },
 					};
 				}
-				// the design's own link buttons join the message's buttons, under it
+				// the design's own link buttons join the message's buttons, where they go
 				const { design, links } = takeLinkRows(box.design);
 				const buttons = [
 					...s.buttons,
@@ -684,7 +677,7 @@ export const panelBuilder = element<State, Msg>({
 							buttons.length > MAX_BUTTONS
 								? `Only ${MAX_BUTTONS} buttons fit: the design's last links were left out.`
 								: links.length
-									? "The design's link buttons are with the other buttons now, under it."
+									? "The design's link buttons are with the other buttons now."
 									: undefined,
 					},
 				};
@@ -954,21 +947,26 @@ function fromPosted(ctx: Ctx, b: FetchedButton): PanelButton | undefined {
  */
 function postedText(m: FetchedMessage): { text: string; design?: Design } {
 	if (!m.layout) return { text: m.content.replaceAll("​", "").trim() };
-	const d = checkDesign(
-		m.layout.filter((p) => (p as { type?: unknown }).type !== 1),
-	);
-	if (typeof d === "string") return { text: "" };
-	const only =
-		d.length === 1 && d[0]!.type === 10 ? d[0]!.content : undefined;
-	return only !== undefined
-		? { text: only }
+	const posted = postedDesign(m);
+	if (typeof posted === "string") return { text: "" };
+	// every row is the builder's: one Role buttons block where the first was
+	const d = rowsAsBlock(posted, "buttons");
+	const rest = dropBlocks(d);
+	const last = d.at(-1);
+	// a text with the buttons under it is plain text again
+	return rest.length === 1 &&
+		rest[0]!.type === 10 &&
+		d.length === 2 &&
+		last?.type === 1
+		? { text: rest[0]!.content }
 		: { text: designGist(d).trim() || "🖼️", design: d };
 }
 
 function postedButtons(ctx: Ctx, m: FetchedMessage) {
 	const all = (m.buttons ?? []).flat();
 	const parsed = all.map((b) => fromPosted(ctx, b));
-	return all.length && parsed.every((b) => b)
+	// links alone (a design's own) don't make it a message with role buttons
+	return all.some((b) => b.style !== 5) && parsed.every((b) => b)
 		? (parsed as PanelButton[])
 		: undefined;
 }

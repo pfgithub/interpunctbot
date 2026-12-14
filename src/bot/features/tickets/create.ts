@@ -154,10 +154,10 @@ async function openTicket(
 	const rank = await ticketRankMenu(ctx.guilds, guildId);
 	const header = await ctx.discord.send(
 		channel.id,
-		welcomePost(config, creator, [
-			controlsRow(config, []),
-			...(rank ? [[rank] as [typeof rank]] : []),
-		]),
+		welcomePost(config, creator, {
+			controls: controlsRow(config, []),
+			...(rank ? { rank: [rank] } : {}),
+		}),
 	);
 	if (answer)
 		await postAnswer(ctx, config, channel.id, creator, answer, true);

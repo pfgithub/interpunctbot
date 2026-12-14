@@ -12,6 +12,7 @@ import type { Modal } from "../../framework/message";
 import {
 	denial,
 	designCode,
+	dropBlocks,
 	designHint,
 	designLayout,
 	fail,
@@ -60,8 +61,11 @@ function savable(
 	m: FetchedMessage,
 ): { value: string; design?: Design } | undefined {
 	if (m.layout) {
-		const d = postedDesign(m.layout);
-		if (typeof d === "string") return undefined;
+		const posted = postedDesign(m);
+		if (typeof posted === "string") return undefined;
+		// a saved reply has no buttons of the bot's
+		const d = dropBlocks(posted);
+		if (!d.length) return undefined;
 		const value = designCode(d);
 		return value.length <= 4000 ? { value, design: d } : undefined;
 	}

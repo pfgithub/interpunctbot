@@ -48,7 +48,12 @@ export type InnerBlock<M> =
 	/** an uploaded file of this message, by name */
 	| { type: "file"; name: string; spoiler?: boolean }
 	| { type: "separator"; divider?: boolean; spacing?: "small" | "large" }
-	| { type: "row"; row: Row<M> };
+	| { type: "row"; row: Row<M> }
+	/**
+	 * a row of a posted message as Discord gave it, custom ids and all: what Edit message
+	 * keeps of the bot's own rows (role buttons, a ticket's Close and rank menu)
+	 */
+	| { type: "kept"; json: unknown };
 
 export type Block<M> =
 	| InnerBlock<M>
@@ -199,6 +204,16 @@ export type WireLayout = Omit<WireMessage, "content" | "components"> & {
 	embeds?: [];
 };
 
+/** Whether the layout is within Discord's limits (wireLayout would send it). */
+export function fitsLimits(l: Layout): boolean {
+	try {
+		wireLayout(l);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
 /**
  * The layout as Discord's JSON, with IS_COMPONENTS_V2. `upgrade`: for an edit of a message
  * that may be a legacy one: also clears its content and embeds, which Discord requires
@@ -289,6 +304,12 @@ export function wireLayout(
 					type: d.ComponentType.ActionRow,
 					components: b.row.map((c) => wireComponent(c, index++)),
 				};
+			case "kept": {
+				const json =
+					b.json as d.APIActionRowComponent<d.APIComponentInMessageActionRow>;
+				count += 1 + (json.components?.length ?? 0);
+				return json;
+			}
 		}
 	};
 	const components = l.layout.map((b): d.APIMessageTopLevelComponent => {

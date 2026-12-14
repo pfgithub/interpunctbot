@@ -21,6 +21,57 @@ const MAX_TEXT = 4000;
 /** a code inflates to at most this much JSON */
 const MAX_JSON = 64 * 1024;
 
+/**
+ * The bot's own parts that a design can place, as blocks in the editor: a row holding one
+ * button whose custom_id names the block. The bot puts its part there; a part the design
+ * doesn't place goes at the end. `row` is one of a posted message's own rows, as Edit
+ * message gives it (role buttons, a ticket's Close and rank menu), in order.
+ */
+export const SLOTS = {
+	ticket: "Close and Claim",
+	rank: "Rank menu",
+	open: "Open a ticket",
+	buttons: "Role buttons",
+	row: "inter·punct's buttons",
+} as const;
+export type SlotName = keyof typeof SLOTS;
+const SLOT_ID = "ipslot:";
+
+type SlotButton = { type: 2; style: 2; label: string; custom_id: string };
+
+/** The block for the bot's part `name`. */
+function slotRow(name: SlotName): Inner {
+	return {
+		type: 1,
+		components: [
+			{
+				type: 2,
+				style: 2,
+				label: SLOTS[name],
+				custom_id: SLOT_ID + name,
+			},
+		],
+	};
+}
+
+/** Which of the bot's parts the part is a block for, if it's one. */
+function slotOf(p: {
+	type: number;
+	components?: unknown;
+}): SlotName | undefined {
+	if (
+		p.type !== 1 ||
+		!Array.isArray(p.components) ||
+		p.components.length !== 1
+	)
+		return undefined;
+	const id = str(obj(p.components[0])?.custom_id);
+	const name = id?.startsWith(SLOT_ID) ? id.slice(SLOT_ID.length) : undefined;
+	return name !== undefined && Object.hasOwn(SLOTS, name)
+		? (name as SlotName)
+		: undefined;
+}
+
 type Emoji = { id?: string; name?: string; animated?: boolean };
 type LinkButton = {
 	type: 2;
@@ -44,7 +95,8 @@ type Inner =
 	  }
 	| { type: 12; items: MediaJson[] }
 	| { type: 14; divider?: boolean; spacing?: 1 | 2 }
-	| { type: 1; components: LinkButton[] };
+	/** a row of link buttons, or one of the bot's blocks (one slot button: `slotRow`) */
+	| { type: 1; components: (LinkButton | SlotButton)[] };
 type Part =
 	| Inner
 	| {
@@ -142,7 +194,7 @@ export function checkDesign(raw: unknown): Design | string {
 				bad("That design has something that isn't a part.");
 			if (o!.style !== 5 || !o!.url)
 				bad(
-					"Buttons in a design can only be links: the bot doesn't know what another button would do.",
+					"Buttons in a design can only be links, or inter·punct's own blocks from the editor: the bot doesn't know what another button would do.",
 				);
 			count();
 			const b: LinkButton = {
@@ -204,6 +256,21 @@ export function checkDesign(raw: unknown): Design | string {
 					return s;
 				}
 				case 1: {
+					const slot = slotOf(o as { type: number });
+					if (slot) {
+						count();
+						count();
+						return slotRow(slot);
+					}
+					if (
+						str(
+							obj((o.components as unknown[] | undefined)?.[0])
+								?.custom_id,
+						)?.startsWith(SLOT_ID)
+					)
+						bad(
+							"That design has a block of inter·punct's that this version doesn't know.",
+						);
 					count();
 					const buttons = Array.isArray(o.components)
 						? o.components
@@ -356,72 +423,109 @@ function linkButtonOf(b: LinkButton): Button<never> {
 	};
 }
 
-/** The design as a message; `text` turns each text's markdown into Text (fills and pings). */
+/** The bot's parts for a design's blocks: `row` blocks take one each, in order; the others all. */
+export type SlotFill = Partial<Record<SlotName, InnerBlock<never>[]>>;
+
+/**
+ * The design as a message; `text` turns each text's markdown into Text (fills and pings).
+ * Each of the bot's blocks gets its part from `fill` (none: the block goes); a part the
+ * design has no block for goes at the end.
+ */
 export function designLayout(
 	design: Design,
 	text: (markdown: string) => Text,
+	fill: SlotFill = {},
 ): Layout {
-	const inner = (p: Inner): InnerBlock<never> => {
+	const left: SlotFill = Object.fromEntries(
+		Object.entries(fill).map(([k, v]) => [k, [...v]]),
+	);
+	const inner = (p: Inner): InnerBlock<never>[] => {
 		switch (p.type) {
 			case 10:
-				return { type: "text", text: text(p.content) };
+				return [{ type: "text", text: text(p.content) }];
 			case 9:
-				return {
-					type: "section",
-					texts: p.components.map((t) => text(t.content)),
-					accessory:
-						p.accessory.type === 11
-							? { type: "thumbnail", ...wireMedia(p.accessory) }
-							: linkButtonOf(p.accessory),
-				};
+				return [
+					{
+						type: "section",
+						texts: p.components.map((t) => text(t.content)),
+						accessory:
+							p.accessory.type === 11
+								? {
+										type: "thumbnail",
+										...wireMedia(p.accessory),
+									}
+								: linkButtonOf(p.accessory),
+					},
+				];
 			case 12:
-				return { type: "gallery", items: p.items.map(wireMedia) };
+				return [{ type: "gallery", items: p.items.map(wireMedia) }];
 			case 14:
-				return {
-					type: "separator",
-					...(p.divider === false ? { divider: false } : {}),
-					...(p.spacing === 2 ? { spacing: "large" as const } : {}),
-				};
-			case 1:
-				return { type: "row", row: p.components.map(linkButtonOf) };
+				return [
+					{
+						type: "separator",
+						...(p.divider === false ? { divider: false } : {}),
+						...(p.spacing === 2
+							? { spacing: "large" as const }
+							: {}),
+					},
+				];
+			case 1: {
+				const slot = slotOf(p);
+				if (!slot)
+					return [
+						{
+							type: "row",
+							row: (p.components as LinkButton[]).map(
+								linkButtonOf,
+							),
+						},
+					];
+				const parts = left[slot] ?? [];
+				delete left[slot];
+				if (slot !== "row" || parts.length <= 1) return parts;
+				left.row = parts.slice(1);
+				return parts.slice(0, 1);
+			}
 		}
 	};
-	const blocks: Block<never>[] = design.map((p) =>
-		p.type === 17
-			? {
-					type: "container",
-					blocks: p.components.map(inner),
-					...(p.accent_color !== undefined
-						? { accent: p.accent_color }
-						: {}),
-					...(p.spoiler ? { spoiler: true } : {}),
-				}
-			: inner(p),
-	);
+	const blocks: Block<never>[] = design.flatMap((p): Block<never>[] => {
+		if (p.type !== 17) return inner(p);
+		const inside = p.components.flatMap(inner);
+		// a box left empty (only blocks with nothing to show) goes
+		return inside.length
+			? [
+					{
+						type: "container",
+						blocks: inside,
+						...(p.accent_color !== undefined
+							? { accent: p.accent_color }
+							: {}),
+						...(p.spoiler ? { spoiler: true } : {}),
+					},
+				]
+			: [];
+	});
+	for (const name of Object.keys(SLOTS) as SlotName[])
+		blocks.push(...(left[name] ?? []));
 	return { layout: blocks };
+}
+
+/** The bot's blocks in the design, in order. */
+export function designSlots(design: Design): SlotName[] {
+	const out: SlotName[] = [];
+	const look = (p: Part) => {
+		const slot = slotOf(p);
+		if (slot) out.push(slot);
+	};
+	for (const p of design)
+		if (p.type === 17) p.components.forEach(look);
+		else look(p);
+	return out;
 }
 
 /** A design's texts as plain markdown (one per line): for summaries. */
 export function designGist(design: Design): string {
 	return designTexts(design).join("\n");
-}
-
-/** How many components Discord counts for the design: every part, inside boxes too. */
-export function designSize(design: Design): number {
-	const inner = (p: Inner): number =>
-		p.type === 9
-			? 2 + p.components.length
-			: p.type === 1
-				? 1 + p.components.length
-				: 1;
-	return design.reduce(
-		(n, p) =>
-			n +
-			(p.type === 17
-				? 1 + p.components.reduce((m, q) => m + inner(q), 0)
-				: inner(p)),
-		0,
-	);
 }
 
 // ---------------------------------------------------------------- forms and posted messages
@@ -433,28 +537,40 @@ export function boxValue(text: string, design: Design | undefined): string {
 
 /**
  * The line under a message box that also takes a design code: how to make the message
- * fancy on the website, opened on `design` (or `text` in a box), and how to put a picture in.
+ * fancy on the website, opened on `design` (or `text` in a box, with the bot's `blocks`
+ * under it), and how to put a picture in.
  */
-export function designHint(text: string, design: Design | undefined): string {
+export function designHint(
+	text: string,
+	design: Design | undefined,
+	blocks: readonly SlotName[] = [],
+): string {
 	return `-# To make it fancy (boxes, pictures, link buttons): ${editorMarkdown(
 		"open it in the editor on the website",
-		design ?? starterDesign(text),
+		design ?? [...starterDesign(text), ...blocks.map(slotRow)],
 	)}, press **Copy design code**, and paste the code in the box above. For a picture: post it in Discord, then **Copy Media Link** from its menu (on a phone: hold it, **Share**, **Copy Link**) and paste that in the editor.`;
 }
 
 /**
  * What a message box says: plain text, or a design read from its code with `vet` applied to
  * each of its texts. `text` is what summaries and lists show: the text, or the design's
- * texts one per line (🖼️ for a design of pictures only).
+ * texts one per line (🖼️ for a design of pictures only). `blocks`: the bot's blocks this
+ * message has parts for; a design with another is refused.
  */
 export function readBox(
 	typed: string,
 	vet: (text: string) => string = (t) => t,
+	blocks: readonly SlotName[] = [],
 ): { text: string; design?: Design } | { problem: string } {
 	const trimmed = typed.trim();
 	if (!isDesignCode(trimmed)) return { text: vet(trimmed).trim() };
 	const read = readDesignCode(trimmed);
 	if (typeof read === "string") return { problem: read };
+	const stray = designSlots(read).find((n) => !blocks.includes(n));
+	if (stray)
+		return {
+			problem: `The **${SLOTS[stray]}** block in that design isn't part of this message: take it out in the editor.`,
+		};
 	const design = mapDesignTexts(read, vet);
 	return { text: designGist(design).trim() || "🖼️", design };
 }
@@ -468,7 +584,7 @@ export function storedDesign(raw: unknown): Design | undefined {
 
 /**
  * A row of the bot's own on a posted message: one with a button that isn't a link, or a
- * menu (role buttons, a ticket's Close, Open a ticket). They aren't part of its design.
+ * menu (role buttons, a ticket's Close and rank menu, Open a ticket).
  */
 function isBotRow(part: unknown): boolean {
 	const o = obj(part);
@@ -479,30 +595,108 @@ function isBotRow(part: unknown): boolean {
 	});
 }
 
-/** A posted fancy message's design, without the bot's own rows; or why it can't be read. */
-export function postedDesign(layout: readonly unknown[]): Design | string {
-	return checkDesign(layout.filter((p) => !isBotRow(p)));
+/** `f` on each part of a posted message's JSON, inside boxes too: what it gives in its place. */
+function mapPosted(
+	parts: readonly unknown[],
+	f: (part: unknown) => unknown[],
+): unknown[] {
+	return parts.flatMap((p) => {
+		const o = obj(p);
+		return o?.type === 17 && Array.isArray(o.components)
+			? [{ ...o, components: o.components.flatMap(f) }]
+			: f(p);
+	});
 }
 
 /**
- * The design without its rows of link buttons outside boxes, and those buttons: for a
- * message whose own buttons go under its design (role buttons), which keeps them with its own.
+ * A posted message's design (`content` and `rows` for a plain one, `layout` for a fancy
+ * one), with an inter·punct's buttons block where each of the bot's own rows is; or why it
+ * can't be read.
+ */
+export function postedDesign(m: {
+	content: string;
+	rows?: readonly unknown[];
+	layout?: readonly unknown[];
+}): Design | string {
+	const block = slotRow("row");
+	const swap = (p: unknown) => (isBotRow(p) ? [block] : [p]);
+	if (m.layout) return checkDesign(mapPosted(m.layout, swap));
+	return checkDesign([
+		...(m.content ? starterDesign(m.content) : []),
+		...(m.rows ?? []).flatMap(swap),
+	]);
+}
+
+/** A posted message's own rows (see `postedDesign`), in order, as Discord gave them. */
+export function postedRows(m: {
+	rows?: readonly unknown[];
+	layout?: readonly unknown[];
+}): InnerBlock<never>[] {
+	const out: InnerBlock<never>[] = [];
+	mapPosted(m.layout ?? m.rows ?? [], (p) => {
+		if (isBotRow(p)) out.push({ type: "kept", json: p });
+		return [];
+	});
+	return out;
+}
+
+/**
+ * The design without its rows of link buttons, inside boxes too, and those buttons: for a
+ * message whose own buttons hold its links too (role buttons). The bot's blocks stay.
  */
 export function takeLinkRows(design: Design): {
 	design: Design;
 	links: { label: string; emoji?: string; url: string }[];
 } {
-	const links = design.flatMap((p) =>
-		p.type === 1
-			? p.components.map((b) => {
-					const emoji = b.emoji?.id ?? b.emoji?.name;
-					return {
-						label: b.label ?? "",
-						...(emoji ? { emoji } : {}),
-						url: b.url,
-					};
-				})
-			: [],
-	);
-	return { design: design.filter((p) => p.type !== 1), links };
+	const links: { label: string; emoji?: string; url: string }[] = [];
+	const keep = (p: Inner): boolean => {
+		if (p.type !== 1 || slotOf(p)) return true;
+		for (const b of p.components as LinkButton[]) {
+			const emoji = b.emoji?.id ?? b.emoji?.name;
+			links.push({
+				label: b.label ?? "",
+				...(emoji ? { emoji } : {}),
+				url: b.url,
+			});
+		}
+		return false;
+	};
+	const out: Design = [];
+	for (const p of design)
+		if (p.type !== 17) {
+			if (keep(p)) out.push(p);
+		} else {
+			const inside = p.components.filter(keep);
+			if (inside.length) out.push({ ...p, components: inside });
+		}
+	return { design: out, links };
+}
+
+/**
+ * The design with one block for the bot's part `name` where its first row is (a posted
+ * message's rows read back), or the design as it is when it has none.
+ */
+export function rowsAsBlock(design: Design, name: SlotName): Design {
+	let placed = false;
+	const swap = (p: Inner): Inner[] => {
+		if (p.type !== 1) return [p];
+		if (placed) return [];
+		placed = true;
+		return [slotRow(name)];
+	};
+	return design.flatMap((p): Part[] => {
+		if (p.type !== 17) return swap(p);
+		const inside = p.components.flatMap(swap);
+		return inside.length ? [{ ...p, components: inside }] : [];
+	});
+}
+
+/** The design without the bot's blocks: for a message that has no parts of the bot's. */
+export function dropBlocks(design: Design): Design {
+	const keep = (p: Inner) => !slotOf(p);
+	return design.flatMap((p): Part[] => {
+		if (p.type !== 17) return keep(p) ? [p] : [];
+		const inside = p.components.filter(keep);
+		return inside.length ? [{ ...p, components: inside }] : [];
+	});
 }

@@ -4,6 +4,7 @@
 import type { TicketConfig, TicketMessageType } from "../../../Database";
 import {
 	designLayout,
+	designTexts,
 	escapeNoPings,
 	message,
 	row,
@@ -58,15 +59,16 @@ const TRANSCRIPTS =
 
 /**
  * The first message in a new ticket: the creator, then the welcome message (or how to
- * set one) with {Mention} and {Name} filled in, then `rows` (Close, Claim, the rank menu).
- * It pings the creator and what the welcome message's setter could ping (older settings:
- * whatever it mentions). A fancy welcome message is the creator's mention, its design and
- * the rows: the mention and the rows are the bot's, whatever the design.
+ * set one) with {Mention} and {Name} filled in, then Close and Claim (`controls`) and the
+ * rank menu. It pings the creator and what the welcome message's setter could ping (older
+ * settings: whatever it mentions). A fancy welcome message puts Close and Claim and the
+ * rank menu where its blocks for them are (else at the end), and the creator's mention on
+ * top unless it has {Mention}.
  */
 export function welcomePost(
 	config: TicketConfig,
 	creator: { id: string; name?: string },
-	rows: Row<never>[],
+	parts: { controls: Row<never>; rank?: Row<never> },
 ): View {
 	const { joinmsg, joinmsgMentions, joinmsgDesign, transcripts } =
 		config.main;
@@ -84,16 +86,24 @@ export function welcomePost(
 					(transcripts ? "\n\n" + TRANSCRIPTS : ""),
 				pings,
 			),
-			rows,
+			[parts.controls, ...(parts.rank ? [parts.rank] : [])],
 		);
+	const mentioned = designTexts(design).some((t) => t.includes("{Mention}"));
+	const body = designLayout(
+		design,
+		(t) => textWithMentions(fillIn(t, creator), pings),
+		{
+			ticket: [row(...parts.controls)],
+			rank: parts.rank ? [row(...parts.rank)] : [],
+		},
+	).layout;
 	return {
 		layout: [
-			textBlock(textWithMentions(`<@${creator.id}>`, pings)),
-			...designLayout(design, (t) =>
-				textWithMentions(fillIn(t, creator), pings),
-			).layout,
+			...(mentioned
+				? []
+				: [textBlock(textWithMentions(`<@${creator.id}>`, pings))]),
+			...body,
 			...(transcripts ? [textBlock(`-# ${TRANSCRIPTS}`)] : []),
-			...rows.map((r) => row(...r)),
 		],
 	};
 }

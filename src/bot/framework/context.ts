@@ -94,12 +94,14 @@ export type FetchedMessage = {
 	 */
 	reactions?: { emoji: string; count: number }[];
 	/**
-	 * its buttons, in rows: a custom one's id, or a link's url (set by the runtime; fakes
-	 * may leave it out)
+	 * its buttons, in rows (inside boxes too): a custom one's id, or a link's url (set by
+	 * the runtime; fakes may leave it out)
 	 */
 	buttons?: FetchedButton[][];
 	/** a components v2 message's parts, as Discord's JSON (set by the runtime) */
 	layout?: unknown[];
+	/** a legacy message's rows, as Discord's JSON (set by the runtime) */
+	rows?: unknown[];
 };
 
 export type FetchedButton = {

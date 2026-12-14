@@ -7,7 +7,7 @@ import {
 	designCode,
 	designHint,
 	designLayout,
-	designSize,
+	fitsLimits,
 	fail,
 	isDesignCode,
 	labelled,
@@ -17,59 +17,20 @@ import {
 	modalText,
 	openModal,
 	postedDesign,
+	postedRows,
 	raw,
-	readDesignCode,
+	readBox,
 	reply,
 	route,
-	row,
 	starterDesign,
 	textBlock,
 	textInput,
-	type Button,
 	type Ctx,
 	type Design,
+	type Layout,
 	type FetchedMessage,
 	type Response,
 } from "../../framework";
-
-/** Discord's limit for the components of a fancy message. */
-const MAX_COMPONENTS = 40;
-
-const STYLES = {
-	1: "primary",
-	2: "secondary",
-	3: "success",
-	4: "danger",
-} as const;
-
-/**
- * The rows that stay under a design put on `m`: on a plain message all of its buttons, on a
- * fancy one the bot's own (its link buttons are in the design). Undefined if it has a menu,
- * which can't be read back to keep.
- */
-function keptRows(m: FetchedMessage): Button<never>[][] | undefined {
-	const rows = m.buttons ?? [];
-	// a row of a menu reads as a row with no buttons
-	if (rows.some((r) => r.length === 0)) return undefined;
-	return rows
-		.filter((r) => !m.layout || r.some((b) => b.url === undefined))
-		.map((r) =>
-			r.map((b): Button<never> => {
-				const common = {
-					type: "button" as const,
-					...(b.label ? { label: b.label } : {}),
-					...(b.emoji ? { emoji: b.emoji } : {}),
-				};
-				return b.url !== undefined
-					? { ...common, url: b.url }
-					: {
-							...common,
-							style: STYLES[b.style as 1] ?? "secondary",
-							customId: b.customId ?? "NONE",
-						};
-			}),
-		);
-}
 
 /** Discord's limit for a text input in a modal. */
 export const MODAL_TEXT_MAX = 4000;
@@ -175,34 +136,21 @@ export const editRoute = route({
 		if (refused) return refused;
 		if (ctx.surface !== "modal") return editor(m);
 		const text = ctx.input?.text("value") ?? value ?? "";
-		const kept = keptRows(m);
 		if (isDesignCode(text) || m.layout) {
+			// the bot's own rows (role buttons, a ticket's Close and rank menu) stay as they
+			// were, where the design's blocks for them are
+			const kept = postedRows(m);
+			const box = readBox(text, (t) => t, ["row"]);
+			if ("problem" in box) return fail(raw(box.problem));
 			// a fancy message can't go back to plain: plain text goes in a layout
-			const design = isDesignCode(text)
-				? readDesignCode(text)
-				: undefined;
-			if (typeof design === "string") return fail(raw(design));
-			if (!kept)
-				return fail(
-					m.layout
-						? "That message has a menu of mine, which I can't keep if I change the message."
-						: "That message has a menu of mine, which can't go under a design. Its text can still change: type plain text.",
-				);
-			const size =
-				(design ? designSize(design) : 1) +
-				kept.reduce((n, r) => n + 1 + r.length, 0);
-			if (size > MAX_COMPONENTS)
+			const view: Layout = box.design
+				? designLayout(box.design, (t) => raw(t), { row: kept })
+				: { layout: [textBlock(raw(text)), ...kept] };
+			if (!fitsLimits(view))
 				return fail(
 					"That design and my buttons on the message are too many parts for one message. Make the design smaller.",
 				);
-			await ctx.discord.edit(m.channelId, m.id, {
-				layout: [
-					...(design
-						? designLayout(design, (t) => raw(t)).layout
-						: [textBlock(raw(text))]),
-					...kept.map((r) => row(...r)),
-				],
-			});
+			await ctx.discord.edit(m.channelId, m.id, view);
 		} else {
 			if (text.length > MESSAGE_CONTENT_MAX)
 				return fail(
@@ -225,19 +173,21 @@ export const editRoute = route({
 export function editor(m: FetchedMessage): Response {
 	let value: string;
 	let design: Design;
+	// the bot's own rows (role buttons, Close) are blocks: the bot keeps them as they are
+	const posted = postedDesign(m);
 	if (m.layout) {
-		// the bot's own rows (role buttons, Close) stay as they are: they aren't in the code
-		const d = postedDesign(m.layout);
-		if (typeof d === "string")
-			return fail(raw(`I can't open that message as a design: ${d}`));
-		design = d;
-		value = designCode(d);
+		if (typeof posted === "string")
+			return fail(
+				raw(`I can't open that message as a design: ${posted}`),
+			);
+		design = posted;
+		value = designCode(posted);
 	} else {
 		if (m.content.length > MODAL_TEXT_MAX)
 			return fail(
 				`That message has ${m.content.length} characters, more than the editor holds (${MODAL_TEXT_MAX}).`,
 			);
-		design = starterDesign(m.content);
+		design = typeof posted === "string" ? starterDesign(m.content) : posted;
 		value = m.content;
 	}
 	return openModal(
