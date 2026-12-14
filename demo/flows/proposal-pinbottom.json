@@ -1,0 +1,129 @@
+{
+	"name": "Story: a message that stays at the bottom",
+	"description": "A moderator keeps a reminder at the bottom of #general, changes it, then stops it. Before, it's one slash command for each, with the message typed into a one-line option, and the message only shows after someone writes. After, it's a page in /settings (or /msgs pinbottom) that lists every channel's message, posts it at once, and takes a design from the website.",
+	"world": {
+		"guild": "Gaming",
+		"roles": [
+			{
+				"name": "Mods",
+				"permissions": ["ManageGuild"]
+			}
+		],
+		"botRoleOnTop": true,
+		"channels": [
+			{
+				"name": "general"
+			},
+			{
+				"name": "mods"
+			}
+		],
+		"users": [
+			{
+				"name": "owner",
+				"owner": true
+			},
+			{
+				"name": "mod",
+				"roles": ["Mods"]
+			},
+			{
+				"name": "member"
+			}
+		]
+	},
+	"steps": [
+		{
+			"note": "Keep a reminder at the bottom of #general.",
+			"before": {
+				"as": "mod",
+				"in": "mods",
+				"slash": "msgs pinbottom",
+				"options": {
+					"channel": "general",
+					"message": "New here? Read #rules and pick your games in #roles."
+				},
+				"note": "One line, typed into a slash option."
+			},
+			"after": [
+				{
+					"as": "mod",
+					"in": "mods",
+					"slash": "msgs pinbottom",
+					"note": "The list of messages kept at the bottom: none yet."
+				},
+				{
+					"click": "Keep a message at the bottom"
+				},
+				{
+					"submit": {
+						"Channel": ["general"],
+						"Message": "New here? Read #rules and pick your games in #roles."
+					},
+					"note": "It's posted in #general at once, and the list shows it."
+				}
+			]
+		},
+		{
+			"pause": 5500
+		},
+		{
+			"note": "Someone writes in #general: the reminder comes back under it.",
+			"as": "member",
+			"in": "general",
+			"send": "anyone up for a game?"
+		},
+		{
+			"expect": {
+				"last": {
+					"from": "bot",
+					"contains": "New here?"
+				}
+			}
+		},
+		{
+			"note": "Changing the reminder.",
+			"before": {
+				"as": "mod",
+				"in": "mods",
+				"slash": "msgs pinbottom",
+				"options": {
+					"channel": "general",
+					"message": "New here? Read #rules, pick your games in #roles, and say hi!"
+				},
+				"note": "The whole message again, from memory."
+			},
+			"after": [
+				{
+					"as": "mod",
+					"in": "mods",
+					"click": "Edit",
+					"note": "The form has the message in it, to change a word."
+				},
+				{
+					"submit": {
+						"Message": "New here? Read #rules, pick your games in #roles, and say hi!"
+					}
+				}
+			]
+		},
+		{
+			"note": "The event is over: stop it.",
+			"before": {
+				"as": "mod",
+				"in": "mods",
+				"slash": "msgs pinbottom",
+				"options": {
+					"channel": "general"
+				},
+				"note": "The command with no message stops it; the last copy stays in #general."
+			},
+			"after": {
+				"as": "mod",
+				"in": "mods",
+				"click": "Stop",
+				"note": "Stopped, and its last copy is deleted."
+			}
+		}
+	]
+}

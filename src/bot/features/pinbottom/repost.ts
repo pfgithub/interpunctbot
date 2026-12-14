@@ -1,11 +1,16 @@
-// Posting the pinbottom message again after someone else's message, and deleting the
+// Posting the pinbottom message again after someone else's message (or when it's set), and deleting the
 // previous copy: at most once every 5 seconds per channel; a message in the meantime
 // posts it once the 5 seconds are over.
 
 import type * as d from "discord-api-types/v10";
 import { log } from "../../../observability/log";
 import { mentionsIn } from "../../../lib/mentions";
-import { textWithMentions, type BackgroundCtx } from "../../framework";
+import {
+	designLayout,
+	storedDesign,
+	textWithMentions,
+	type BackgroundCtx,
+} from "../../framework";
 import { pinbottomOf, updatePinbottom } from "./storage";
 
 const THROTTLE_MS = 5000;
@@ -41,12 +46,17 @@ export async function repost(
 	lastPosted.set(channelId, ctx.now());
 	if (!ctx.guilds.channel(channelId)) return;
 	const text = p.pinBottom;
-	const sent = await ctx.discord.send(channelId, {
-		// what the setter could ping (decided when it was set); older configs: the text
-		// was mention-stripped at set time unless the setter had Mention Everyone, so
-		// whatever mentions it still has
-		text: textWithMentions(text, p.pinBottomMentions ?? mentionsIn(text)),
-	});
+	// what the setter could ping (decided when it was set); older configs: the text was
+	// mention-stripped at set time unless the setter had Mention Everyone, so whatever
+	// mentions it still has
+	const pings = p.pinBottomMentions ?? mentionsIn(text);
+	const design = storedDesign(p.pinBottomDesign);
+	const sent = await ctx.discord.send(
+		channelId,
+		design
+			? designLayout(design, (t) => textWithMentions(t, pings))
+			: { text: textWithMentions(text, pings) },
+	);
 	if (p.lastestPinBottom)
 		await ctx.discord
 			.deleteMessages(channelId, [p.lastestPinBottom])

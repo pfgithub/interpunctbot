@@ -1,5 +1,5 @@
-// pinbottom's settings: per channel in the guild's `channeloptions` JSON (its text, what it
-// may ping, the copy last posted).
+// pinbottom's settings: per channel in the guild's `channeloptions` JSON (its text or design,
+// what it may ping, the copy last posted).
 
 import GuildRow, { tryParse } from "../../../db/guild-row";
 import type { AllowedMentions } from "../../../lib/mentions";
@@ -9,6 +9,8 @@ export type Pinbottom = {
 	pinBottom?: string;
 	/** what `pinBottom` may ping, decided when it was set; unset for older configs */
 	pinBottomMentions?: AllowedMentions;
+	/** a fancy message (design.ts); `pinBottom` then holds its texts, one per line */
+	pinBottomDesign?: unknown[];
 	/** the copy last posted (the misspelling is the stored JSON key) */
 	lastestPinBottom?: string;
 };
@@ -24,6 +26,19 @@ export async function pinbottomOf(
 		),
 		channelId,
 	);
+}
+
+/** Every channel with a message kept at its bottom. */
+export async function allPinbottoms(
+	guildId: string,
+): Promise<{ channel: string; pin: Pinbottom }[]> {
+	const all = await new GuildRow(guildId).getJson<{
+		[channel: string]: Pinbottom;
+	}>("channeloptions", {});
+	return Object.keys(all).flatMap((channel) => {
+		const pin = ownGet(all, channel);
+		return pin?.pinBottom ? [{ channel, pin }] : [];
+	});
 }
 
 /** Changes the channel's settings, in one locked change (GuildRow.updateJson). */
