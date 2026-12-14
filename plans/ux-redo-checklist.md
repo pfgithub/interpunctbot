@@ -136,7 +136,6 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 - [x] Autoclose: the creator is told when a quarter of the time is left (at most an hour before) that a message keeps it open; the close says why in one notice
 - [ ] Transcripts and the logs channel's messages
 - [x] The DM sent on close names the server and where to open another ticket
-- [x] "Don't ask me again" (D6): per member per server for 30 days, in the `dont_ask` table; `/preferences` lists each question a member can skip with Stop asking or Ask me again. Purge doesn't ask yet, so ticket close is the only question so far
 
 ### Settings and help (settings, help)
 

@@ -41,7 +41,6 @@ const TABLES = [
 	"stats_daily",
 	"panels",
 	"guild_deletions",
-	"dont_ask",
 ];
 
 const usageToday = new Gauge(

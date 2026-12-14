@@ -138,7 +138,6 @@ export default class GuildRow {
 			await trx("panels").where({ owner_id: guild }).del();
 			await trx("timed_events").where({ for_guild: guild }).del();
 			await trx("error_reports").where({ guild }).del();
-			await trx("dont_ask").where({ guild_id: guild }).del();
 			return true;
 		});
 		// a load that ran during the transaction may have cached the old row

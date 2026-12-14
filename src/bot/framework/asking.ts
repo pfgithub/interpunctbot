@@ -23,56 +23,35 @@ type Target<M> = [M] extends [never] ? { customId: string } : { on: M };
 
 /**
  * D2: a red container with the bold question, what is kept and "You can't undo this.",
- * then the action as the danger button and Cancel. D6: with `dontAsk`, a third button does
- * the action and skips the question from then on.
+ * then the action as the danger button and Cancel.
  */
 export function confirmation<M = never>(opts: {
 	/** what will happen, as a question: "Delete the last 25 messages in this channel?" */
 	question: string | Text;
 	/** what is kept, or other facts that help decide; "You can't undo this." follows */
 	detail?: string | Text;
-	/** the action can be undone (the detail says how): no "You can't undo this." */
-	undoable?: boolean;
 	/** the danger button's label: the action ("Delete 25 messages"), not "Yes" */
 	action: string;
 	confirm: Target<M>;
 	cancel: Target<M>;
-	/** the action, and don't ask again (D6): its label says both */
-	dontAsk?: { label: string } & Target<M>;
 }): Layout<M> {
-	const final = opts.undoable ? raw("") : raw("You can't undo this.");
-	const detail = opts.detail
-		? md`${toText(opts.detail)}${opts.undoable ? "" : " "}`
-		: raw("");
-	const asButton = (b: object) => b as Parameters<typeof button<M>>[0];
+	const detail = opts.detail ? md`${toText(opts.detail)} ` : raw("");
 	return layout([
 		container<M>({ accent: DESTRUCTIVE }, [
-			textBlock(md`**${toText(opts.question)}**\n${detail}${final}`),
+			textBlock(
+				md`**${toText(opts.question)}**\n${detail}You can't undo this.`,
+			),
 			row<M>(
-				button<M>(
-					asButton({
-						label: opts.action,
-						style: "danger",
-						...opts.confirm,
-					}),
-				),
-				...(opts.dontAsk
-					? [
-							button<M>(
-								asButton({
-									style: "secondary",
-									...opts.dontAsk,
-								}),
-							),
-						]
-					: []),
-				button<M>(
-					asButton({
-						label: "Cancel",
-						style: "secondary",
-						...opts.cancel,
-					}),
-				),
+				button<M>({
+					label: opts.action,
+					style: "danger",
+					...opts.confirm,
+				} as Parameters<typeof button<M>>[0]),
+				button<M>({
+					label: "Cancel",
+					style: "secondary",
+					...opts.cancel,
+				} as Parameters<typeof button<M>>[0]),
 			),
 		]),
 	]);
