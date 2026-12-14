@@ -147,7 +147,7 @@ CI runs the suite on both SQLite and Postgres 17 (`test-postgres` job). Tests
 that read the database directly must not assume one dialect: read JSON columns
 with `dbJson()` from `tests/harness/bot.ts` (SQLite returns text, `pg` returns
 the parsed value), compare booleans with `Boolean(…)` (SQLite returns `0`/`1`),
-and double-quote camelCase column names (`"searchablePastebins"`).
+and double-quote camelCase column names (`"funEnabled"`).
 
 ## Coverage
 

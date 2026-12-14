@@ -52,7 +52,7 @@ describe("data deletion when the bot leaves a server", () => {
 		await panel(guild.id); // server panel
 		await panel(member.id); // the member's own panel
 		await t.bot.query(
-			"insert into timed_events_at2 (for_guild, time, event, completed, status) values (?, ?, '{}', ?, 'NEW')",
+			"insert into timed_events (for_guild, time, event, completed, status) values (?, ?, '{}', ?, 'NEW')",
 			[guild.id, Date.now() + 20 * DAY, false],
 		);
 		await t.bot.query(
@@ -81,7 +81,7 @@ describe("data deletion when the bot leaves a server", () => {
 				memberId,
 			),
 			timedEvents: await n(
-				"select count(*) as n from timed_events_at2 where for_guild = ?",
+				"select count(*) as n from timed_events where for_guild = ?",
 				guildId,
 			),
 			errorReports: await n(

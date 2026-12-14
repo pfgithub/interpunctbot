@@ -1,29 +1,51 @@
 // The quickrank settings: one JSON value in the guild's settings row (the `quickrank`
-// column), read and written through Database's cached row. Its maps are null-prototype:
-// names are looked up by user text.
+// column). Its maps are null-prototype: names are looked up by user text.
 
-import Database, {
-	type NotPromise,
-	type QuickrankField,
-} from "../../../db/guild-row";
+import GuildRow, { type NotPromise, tryParse } from "../../../db/guild-row";
+import { nullProto } from "../../../lib/safekeys";
 
-export type QuickrankConfig = QuickrankField;
+export type QuickrankConfig = {
+	nameAlias: { [safeLCName: string]: { name: string; role: string } };
+	timeAlias: { ms: number; ltgt: "<" | ">"; role: string }[];
+	emojiAlias: { [key: string]: { role: string } };
+	providesAlias: { [roleID: string]: { role: string }[] };
+	managerRole?: string;
+};
+
+/** The stored settings, or a server's that hasn't set any, with what older ones lack filled in. */
+function configFrom(stored: string | undefined): QuickrankConfig {
+	const res = tryParse<QuickrankConfig>(stored, {
+		nameAlias: {},
+		timeAlias: [],
+		emojiAlias: {},
+		providesAlias: {},
+	});
+	// null-prototype: nameAlias is looked up by user text (`ip!rank name`)
+	res.nameAlias = nullProto(res.nameAlias);
+	res.emojiAlias = nullProto(res.emojiAlias);
+	res.providesAlias = nullProto(res.providesAlias ?? {});
+	return res;
+}
 
 export async function quickrankConfig(
 	guildId: string,
 ): Promise<QuickrankConfig> {
-	return await new Database(guildId).getQuickrank();
+	return configFrom(await new GuildRow(guildId).get("quickrank"));
 }
 
 /**
- * Changes the settings in one locked change (Database.updateJson): `change` edits them in
+ * Changes the settings in one locked change (GuildRow.updateJson): `change` edits them in
  * place and returns what the caller gets. A change that changes nothing stores nothing.
  */
 export async function updateQuickrankConfig<R>(
 	guildId: string,
 	change: (config: QuickrankConfig) => NotPromise<R>,
 ): Promise<R> {
-	return await new Database(guildId).updateQuickrank(change);
+	return await new GuildRow(guildId).updateJson(
+		"quickrank",
+		configFrom,
+		change,
+	);
 }
 
 /** Every role quickrank gives: by emoji, name, time or as a provided role's source. */

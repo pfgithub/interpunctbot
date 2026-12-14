@@ -121,7 +121,7 @@ export function ranksOf(
 					.map((n) => n.name),
 				...(emoji === undefined ? {} : { emoji }),
 				...(time === undefined ? {} : { time }),
-				// eslint-disable-next-line local/no-proto-key-lookup -- providesAlias is null-prototype (Database.getQuickrank)
+				// eslint-disable-next-line local/no-proto-key-lookup -- providesAlias is null-prototype (quickrank storage)
 				gives: (config.providesAlias[role] ?? []).map((p) => p.role),
 			};
 		})

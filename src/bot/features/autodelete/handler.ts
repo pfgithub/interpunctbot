@@ -4,7 +4,7 @@
 
 import * as d from "discord-api-types/v10";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
-import Database, { type AutodeleteRule } from "../../../db/guild-row";
+import { type AutodeleteRule, listRules } from "./storage";
 import { autodeleteAllowed } from "./pause";
 import type { TimedEvents } from "../../../jobs/timed-events";
 import {
@@ -99,12 +99,11 @@ async function applyAutodelete(
 ): Promise<void> {
 	const guildId = msg.guild_id;
 	if (!guildId) return;
-	const db = new Database(guildId);
-	const autodelete = await db.getAutodelete();
-	if (autodelete.rules.length === 0) return;
+	const rules = await listRules(guildId);
+	if (rules.length === 0) return;
 	const memberRoles = msg.member?.roles; // undefined for webhook messages: they have no roles
 
-	for (const rule of autodelete.rules) {
+	for (const rule of rules) {
 		if (rule.disabled) continue;
 		let deleteMsg = false;
 		if (rule.type === "channel" && msg.channel_id === rule.channel) {
@@ -186,12 +185,11 @@ async function applyAutodelete(
 				);
 			} else if (
 				await autodeleteAllowed(
-					db,
 					guildId,
 					rule,
 					msg.channel_id,
 					botCanDelete(deps.guilds, msg.channel_id, msg.author.id),
-					deps.timedEvents,
+					deps,
 				)
 			) {
 				await deps.timedEvents.queue(

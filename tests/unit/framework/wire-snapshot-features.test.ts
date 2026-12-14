@@ -17,63 +17,47 @@ import { autoban } from "../../../src/bot/features/autoban";
 import { tickets } from "../../../src/bot/features/tickets";
 
 // the guild's row, in memory: what the three features read and write through Database
-const rows = new Map<string, Record<string, unknown>>();
+const rows = new Map<string, Map<string, unknown>>();
 const row = (g: string) => {
 	let r = rows.get(g);
-	if (!r) rows.set(g, (r = {}));
+	if (!r) rows.set(g, (r = new Map()));
 	return r;
 };
 const ticketGuild = { config: { main: { dm_on_close: true } } as object };
-vi.mock("../../../src/db/guild-row", () => ({
+// The guild's row in memory; the ticket settings live in the shared config (the button tests
+// below set it), and quickrank isn't set up (new tickets get no Rank button).
+vi.mock("../../../src/db/guild-row", async (actual) => ({
+	...(await actual<object>()),
 	default: class {
 		constructor(private readonly g: string) {}
-		async setPrefix(v: string) {
-			row(this.g).prefix = v;
+		async get(name: string) {
+			if (name === "ticket") return JSON.stringify(ticketGuild.config);
+			return row(this.g).get(name);
 		}
-		async setManageBotRole(v: string) {
-			row(this.g).managebotrole = v;
+		async set(name: string, value: unknown) {
+			if (name === "ticket")
+				ticketGuild.config = JSON.parse(value as string);
+			else row(this.g).set(name, value);
 		}
-		async setCommandErrors(v: string) {
-			row(this.g).commandErrors = v;
+		async getJson(name: string, defaultValue: unknown) {
+			const value = await this.get(name);
+			return value == null ? defaultValue : JSON.parse(value as string);
 		}
-		async getUnknownCommandMessages() {
-			return row(this.g).unknown ?? "admins";
+		async setJson(name: string, value: unknown) {
+			await this.set(
+				name,
+				value == null ? undefined : JSON.stringify(value),
+			);
 		}
-		async setUnknownCommandMessages(v: string) {
-			row(this.g).unknown = v;
-		}
-		async setFunEnabled(v: boolean) {
-			row(this.g).fun = v;
-		}
-		async getAutoban() {
-			return (row(this.g).autoban as string[] | undefined) ?? [];
-		}
-		async setAutoban(v: string[]) {
-			row(this.g).autoban = v;
-		}
-		async updateAutoban(change: (words: string[]) => unknown) {
-			const words = [
-				...((row(this.g).autoban as string[] | undefined) ?? []),
-			];
-			const result = change(words);
-			row(this.g).autoban = words;
+		async updateJson(
+			name: string,
+			read: (stored: unknown) => unknown,
+			change: (value: unknown) => unknown,
+		) {
+			const value = read(await this.get(name));
+			const result = change(value);
+			await this.set(name, JSON.stringify(value));
 			return result;
-		}
-		async getTicket() {
-			return ticketGuild.config;
-		}
-		// the ticket settings live in the shared config (the button tests below set it)
-		async updateTicket(change: (config: object) => unknown) {
-			return change(ticketGuild.config);
-		}
-		// quickrank isn't set up: new tickets get no Rank button
-		async getQuickrank() {
-			return {
-				nameAlias: {},
-				timeAlias: [],
-				emojiAlias: {},
-				providesAlias: {},
-			};
 		}
 	},
 }));
@@ -343,7 +327,11 @@ describe("what the framework sends for settings, autoban and tickets", () => {
 			user: { id: OWNER },
 		});
 
-		log.push({ rows: Object.fromEntries(rows) });
+		log.push({
+			rows: Object.fromEntries(
+				[...rows].map(([g, r]) => [g, Object.fromEntries(r)]),
+			),
+		});
 
 		await expect(
 			JSON.stringify(

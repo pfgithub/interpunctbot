@@ -8,7 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import { knex as Knex, type Knex as KnexT } from "knex";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type DatabaseT from "../../../src/db/guild-row";
+import type GuildRowT from "../../../src/db/guild-row";
 
 const PG_URL = process.env.TEST_PG_URL;
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ipbot-unit-"));
@@ -26,8 +26,8 @@ const config = PG_URL
 			useNullAsDefault: true,
 		};
 
-let Database: typeof DatabaseT;
-let addRule: typeof import("../../../src/bot/features/autodelete/storage").addRule;
+let GuildRow: typeof GuildRowT;
+let ad: typeof import("../../../src/bot/features/autodelete/storage");
 let knex: KnexT;
 
 beforeAll(async () => {
@@ -46,9 +46,8 @@ beforeAll(async () => {
 	);
 	process.env.INTERPUNCT_CONFIG_DIR = dir;
 	process.env.NODE_ENV = "test";
-	Database = (await import("../../../src/db/guild-row")).default;
-	({ addRule } =
-		await import("../../../src/bot/features/autodelete/storage"));
+	GuildRow = (await import("../../../src/db/guild-row")).default;
+	ad = await import("../../../src/bot/features/autodelete/storage");
 });
 
 afterAll(async () => {
@@ -75,20 +74,15 @@ async function stored(guild: string) {
 describe("autodelete rules", () => {
 	it("pausing a rule while another is added and one removed: every change lands", async () => {
 		const guild = "400000000000000001";
-		const db = new Database(guild);
-		await db.addAutodelete({ type: "channel", channel: "1", duration: 1 });
-		await db.addAutodelete({ type: "channel", channel: "2", duration: 1 });
-		await db.getAutodelete(); // cached, as the handler finds it
+		await ad.addRule(guild, { type: "channel", channel: "1", duration: 1 });
+		await ad.addRule(guild, { type: "channel", channel: "2", duration: 1 });
+		await ad.listRules(guild); // cached, as the handler finds it
 		const results = await Promise.all([
-			db.setAutodeletePaused(1, "1", true),
-			new Database(guild).addAutodelete({
-				type: "prefix",
-				prefix: "!",
-				duration: 1,
-			}),
-			new Database(guild).removeAutodelete(2),
+			ad.setRulePaused(guild, 1, "1", true),
+			ad.addRule(guild, { type: "prefix", prefix: "!", duration: 1 }),
+			ad.removeRule(guild, 2),
 		]);
-		expect(results).toEqual([true, 3, true]);
+		expect(results).toEqual([true, { id: 3 }, true]);
 		const expected = {
 			rules: [
 				{
@@ -104,7 +98,7 @@ describe("autodelete rules", () => {
 		};
 		expect(await stored(guild)).toEqual(expected);
 		// and what the process reads next (its cache)
-		expect(await new Database(guild).getAutodelete()).toEqual(expected);
+		expect(await ad.listRules(guild)).toEqual(expected.rules);
 	});
 
 	it("two rules added at once can't pass the server's limit", async () => {
@@ -114,10 +108,10 @@ describe("autodelete rules", () => {
 			prefix: "ip!",
 			autodelete_limit: 2,
 		});
-		await addRule(guild, { type: "prefix", prefix: "a", duration: 1 });
+		await ad.addRule(guild, { type: "prefix", prefix: "a", duration: 1 });
 		const results = await Promise.all(
 			["b", "c"].map((prefix) =>
-				addRule(guild, { type: "prefix", prefix, duration: 1 }),
+				ad.addRule(guild, { type: "prefix", prefix, duration: 1 }),
 			),
 		);
 		// either add can take the row first (on Postgres they run on separate connections):
@@ -131,32 +125,30 @@ describe("autodelete rules", () => {
 		]);
 	});
 
-	it("a rule added after the guild's row was deleted fails and stores nothing", async () => {
+	it("an update after the guild's row was deleted fails and stores nothing", async () => {
 		const guild = "400000000000000003";
-		const db = new Database(guild);
-		await db.getAutodelete(); // the row exists, and this instance has loaded it
-		// the bot leaves: its data deletion runs before the add's transaction
-		await new Database(guild).deleteAllData();
+		const row = new GuildRow(guild);
+		await row.getOrLoadData(); // the row exists, and this instance has loaded it
+		// the bot leaves: its data deletion runs before the update's transaction
+		await new GuildRow(guild).deleteAllData();
 		await expect(
-			db.addAutodelete({
-				type: "channel",
-				channel: "1",
-				duration: 1,
-			}),
+			row.updateJson(
+				"autodelete",
+				() => ({ nextID: 1 }),
+				(field) => {
+					field.nextID++;
+				},
+			),
 		).rejects.toThrow("no settings row");
 		expect(await knex("guilds").where({ id: guild })).toEqual([]);
 	});
 
-	it("an update on an instance made after the deletion makes the row again, as _set does", async () => {
+	it("an update on an instance made after the deletion makes the row again, as set does", async () => {
 		const guild = "400000000000000004";
-		await new Database(guild).getOrLoadData();
-		await new Database(guild).deleteAllData();
+		await new GuildRow(guild).getOrLoadData();
+		await new GuildRow(guild).deleteAllData();
 		// a handler that starts after the deletion: its instance loads (so creates) the row
-		await new Database(guild).addAutodelete({
-			type: "channel",
-			channel: "1",
-			duration: 1,
-		});
+		await ad.addRule(guild, { type: "channel", channel: "1", duration: 1 });
 		const rows = (await knex("guilds").where({ id: guild })) as {
 			prefix: string;
 			autodelete: unknown;
@@ -167,33 +159,52 @@ describe("autodelete rules", () => {
 
 	it("an async change is a type error (it runs inside the transaction)", () => {
 		const check = () =>
-			// @ts-expect-error -- the change must not be async
-			new Database("1").updateAutodelete(async (field) => field.nextID);
+			new GuildRow("1").updateJson(
+				"autodelete",
+				() => ({ nextID: 1 }),
+				// @ts-expect-error -- the change must not be async
+				async (field) => field.nextID,
+			);
 		expect(typeof check).toBe("function");
 	});
 });
 
 describe("updateJson", () => {
+	const options = (value: string | undefined) =>
+		(value ? JSON.parse(value) : {}) as {
+			[channel: string]: { pinBottom?: string };
+		};
+	const channels = async (guild: string) =>
+		Object.keys(await new GuildRow(guild).getJson("channeloptions", {}));
+
 	it("changes made at the same time to another JSON setting all land", async () => {
 		const guild = "400000000000000002";
-		await new Database(guild).getOrLoadData();
+		await new GuildRow(guild).getOrLoadData();
 		await Promise.all(
 			["1", "2", "3", "4", "5"].map((channel) =>
-				new Database(guild).updateJson("channeloptions", {}, (all) => {
-					all[channel] = { pinBottom: "hi " + channel };
-				}),
+				new GuildRow(guild).updateJson(
+					"channeloptions",
+					options,
+					(all) => {
+						all[channel] = { pinBottom: "hi " + channel };
+					},
+				),
 			),
 		);
-		expect(
-			Object.keys(await new Database(guild).getChannelOptions()).sort(),
-		).toEqual(["1", "2", "3", "4", "5"]);
+		expect((await channels(guild)).sort()).toEqual([
+			"1",
+			"2",
+			"3",
+			"4",
+			"5",
+		]);
 	});
 
 	it("a change that leaves the value as it was writes nothing", async () => {
 		const guild = "400000000000000005";
-		const result = await new Database(guild).updateJson(
+		const result = await new GuildRow(guild).updateJson(
 			"channeloptions",
-			{},
+			options,
 			(all) => Object.keys(all).length,
 		);
 		expect(result).toBe(0);
@@ -201,20 +212,16 @@ describe("updateJson", () => {
 		expect(row.channeloptions).toBeNull();
 	});
 
-	it("an unset setting's change leaves the caller's default value as it was", async () => {
+	it("a change to an unset setting stores it", async () => {
 		const guild = "400000000000000004";
-		const shared: { [key: string]: { pinBottom?: string } } = {};
-		await new Database(guild).updateJson(
+		await new GuildRow(guild).updateJson(
 			"channeloptions",
-			shared,
+			options,
 			(all) => {
 				all["1"] = { pinBottom: "hi" };
 			},
 		);
-		expect(shared).toEqual({});
-		expect(
-			Object.keys(await new Database(guild).getChannelOptions()),
-		).toEqual(["1"]);
+		expect(await channels(guild)).toEqual(["1"]);
 	});
 });
 
@@ -222,7 +229,7 @@ describe("updateJson", () => {
 // command and a pinbottom repost) must both land.
 describe("feature settings changed at the same time", () => {
 	async function newGuild(id: string) {
-		await new Database(id).getOrLoadData();
+		await new GuildRow(id).getOrLoadData();
 		return id;
 	}
 
@@ -301,22 +308,6 @@ describe("feature settings changed at the same time", () => {
 		expect((await ab.autobanWords(g)).sort()).toEqual(["a", "b"]);
 	});
 
-	it("welcome: setting one on a server set up by the old bot keeps the other's old message", async () => {
-		const g = "500000000000000007";
-		await knex("guilds").insert({
-			id: g,
-			prefix: "ip!",
-			goodbye: "bye %s",
-		});
-		const wl = await import("../../../src/bot/features/welcome/storage");
-		await wl.setMemberMessage(g, "welcome", { action: "none" });
-		expect(await wl.memberMessage(g, "goodbye")).toEqual({
-			action: "message",
-			message: "bye {Name}",
-			channel: "{SystemMessagesChannel}",
-		});
-	});
-
 	it("welcome: welcome and goodbye set together, both land", async () => {
 		const g = await newGuild("500000000000000006");
 		const wl = await import("../../../src/bot/features/welcome/storage");
@@ -338,17 +329,17 @@ describe("feature settings changed at the same time", () => {
 });
 
 describe("the settings cache", () => {
-	it("an instance loaded before Database.forget doesn't cache its old row again", async () => {
+	it("an instance loaded before GuildRow.forget doesn't cache its old row again", async () => {
 		const guild = "300000000000000001";
 		await knex("guilds").insert({ id: guild, prefix: "old!" });
 		// a handler loaded the row; meanwhile the data is deleted and the guild forgotten
-		const before = new Database(guild);
+		const before = new GuildRow(guild);
 		await before.getOrLoadData();
 		await knex("guilds").where({ id: guild }).del();
-		Database.forget(guild);
+		GuildRow.forget(guild);
 		// the handler goes on reading
-		expect(await before.getPrefix()).toBe("old!");
+		expect(await before.get("prefix")).toBe("old!");
 		// a later handler reads the database again (and makes a new row)
-		expect(await new Database(guild).getPrefix()).toBe("ip!");
+		expect(await new GuildRow(guild).get("prefix")).toBe("ip!");
 	});
 });

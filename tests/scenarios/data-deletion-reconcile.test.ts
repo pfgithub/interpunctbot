@@ -34,8 +34,7 @@ function summaries(output: string): { shards: string; scheduled: number }[] {
 
 describe("startup reconciliation with two bot processes", () => {
 	// stored data of servers the bot is no longer in, from before this start
-	const GONE = [idOn(0), idOn(1)];
-	const LEGACY = idOn(1); // only in a legacy table
+	const GONE = [idOn(0), idOn(1), idOn(1)];
 	const PENDING = idOn(0); // already has a pending deletion: kept as it is
 	const PENDING_AT = Date.now() + 24 * 60 * 60 * 1000;
 	// the first test's checks with Discord wait until it has looked at the rows
@@ -52,10 +51,6 @@ describe("startup reconciliation with two bot processes", () => {
 				await query("insert into guilds (id, prefix) values (?, '!')", [
 					id,
 				]);
-			await query(
-				`insert into channeloptions (id, "guildID", options) values ('1', ?, '{}')`,
-				[LEGACY],
-			);
 			await query(
 				"insert into guild_deletions (guild_id, delete_after) values (?, ?)",
 				[PENDING, PENDING_AT],
@@ -86,9 +81,9 @@ describe("startup reconciliation with two bot processes", () => {
 			/(reconciled stored servers with READY[\s\S]*){2}/,
 			15_000,
 		);
-		for (const id of [...GONE, LEGACY])
+		for (const id of GONE)
 			await t.bot.waitForOutput(line(SCHEDULED, id), 15_000);
-		for (const id of [...GONE, LEGACY]) {
+		for (const id of GONE) {
 			const [at] = await pendingAt(id);
 			// the usual delay (10 minutes; Date.now() isn't scaled), or an hour once the check
 			// (held back) has claimed it
@@ -112,25 +107,19 @@ describe("startup reconciliation with two bot processes", () => {
 
 		// a small run sets the usual timers: each process checks its own with Discord
 		releaseCheck();
-		for (const id of [...GONE, LEGACY])
+		for (const id of GONE)
 			await t.bot.waitForOutput(line("[guild] deleted data", id), 15_000);
 		for (const id of GONE)
 			expect(
 				await t.bot.query("select id from guilds where id = ?", [id]),
 			).toEqual([]);
 		expect(
-			await t.bot.query(
-				`select "guildID" from channeloptions where "guildID" = ?`,
-				[LEGACY],
-			),
-		).toEqual([]);
-		expect(
 			t.discord
 				.callsSince(0)
 				.filter(
 					(c) =>
 						c.route === "GET /guilds/:guild_id" &&
-						[...GONE, LEGACY].includes(c.params.guild_id!),
+						GONE.includes(c.params.guild_id!),
 				),
 		).toHaveLength(3);
 	}, 90_000);

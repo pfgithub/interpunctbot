@@ -12,7 +12,6 @@
 // What leaves the database here: counts per code-defined name (feature, table, rule type,
 // usage metric and key). Never ids, names or content.
 
-import type { Knex } from "knex";
 import { globalKnex, isPostgres } from "../db/knex";
 import { log } from "./log";
 import { Gauge } from "./metrics";
@@ -32,14 +31,12 @@ const USAGE_METRICS = [
 	"ticket",
 	"member_message",
 ];
-/** Tables whose size is exported. `errors` is the old error table, until it is dropped. */
+/** Tables whose size is exported. */
 const TABLES = [
 	"guilds",
-	"games",
 	"elements",
-	"timed_events_at2",
+	"timed_events",
 	"error_reports",
-	"errors",
 	"usage_daily",
 	"stats_daily",
 	"panels",
@@ -117,21 +114,14 @@ async function configured(): Promise<{
 }> {
 	// only rows that set something: most guilds keep every default, and reading all of them
 	// every 15 minutes is the cost of this function
-	// (callbacks return nothing: a query builder is a thenable)
-	const setText = (col: string) => (q: Knex.QueryBuilder) => {
-		void q.whereNotNull(col).andWhere(col, "<>", "");
-	};
 	const rows = (await globalKnex!("guilds")
 		.select(
 			"prefix",
 			"autodelete",
 			"ticket",
 			"events",
-			"welcome",
-			"goodbye",
-			"searchablePastebins",
-			"quotes",
-			"nameScreening2",
+			"custom_commands",
+			"autoban",
 		)
 		.where((q) => {
 			void q
@@ -139,11 +129,8 @@ async function configured(): Promise<{
 				.orWhereNotNull("autodelete")
 				.orWhereNotNull("ticket")
 				.orWhereNotNull("events")
-				.orWhereNotNull("searchablePastebins")
-				.orWhereNotNull("nameScreening2")
-				.orWhere(setText("welcome"))
-				.orWhere(setText("goodbye"))
-				.orWhere(setText("quotes"));
+				.orWhereNotNull("custom_commands")
+				.orWhereNotNull("autoban");
 		})) as Record<string, unknown>[];
 	const features = new Map<string, number>(
 		[
@@ -176,32 +163,18 @@ async function configured(): Promise<{
 			}
 		}
 		if (r.ticket != null) has("ticket");
-		// the events column, or the older welcome/goodbye columns it replaces
 		const events = parse(r.events) as
 			| {
 					userJoin?: { action?: unknown };
 					userLeave?: { action?: unknown };
 			  }
 			| undefined;
-		if (
-			events?.userJoin
-				? events.userJoin.action === "message"
-				: !!r.welcome
-		)
-			has("welcome");
-		if (
-			events?.userLeave
-				? events.userLeave.action === "message"
-				: !!r.goodbye
-		)
-			has("goodbye");
-		const lists = parse(r.searchablePastebins);
-		if (
-			(lists && typeof lists === "object" && Object.keys(lists).length) ||
-			!!r.quotes
-		)
+		if (events?.userJoin?.action === "message") has("welcome");
+		if (events?.userLeave?.action === "message") has("goodbye");
+		const lists = parse(r.custom_commands);
+		if (lists && typeof lists === "object" && Object.keys(lists).length)
 			has("custom_commands");
-		const screening = parse(r.nameScreening2);
+		const screening = parse(r.autoban);
 		if (Array.isArray(screening) && screening.length) has("autoban");
 	}
 	return { features, ruleTypes };

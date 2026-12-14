@@ -186,7 +186,7 @@ describe("autodelete without permission", () => {
 		const pending = async () =>
 			(
 				await t.bot.query<{ status: string }>(
-					"select status from timed_events_at2 where for_guild = ? order by id",
+					"select status from timed_events where for_guild = ? order by id",
 					[s.guild.id],
 				)
 			).map((r) => r.status);

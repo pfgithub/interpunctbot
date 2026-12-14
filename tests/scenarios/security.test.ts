@@ -334,10 +334,10 @@ describe("security audit", () => {
 		// names are lowercased, so only "tostring"/"hasownproperty" (not prototype keys) were stored
 		expect(await say("ip!tostring")).toBe("hi");
 		const [row] = await t.bot.query<any>(
-			'select "searchablePastebins", quickrank from guilds where id = ?',
+			"select custom_commands, quickrank from guilds where id = ?",
 			[s.guild.id],
 		);
-		expect(Object.keys(dbJson(row.searchablePastebins)).sort()).toEqual([
+		expect(Object.keys(dbJson(row.custom_commands)).sort()).toEqual([
 			"hasownproperty",
 			"tostring",
 		]);

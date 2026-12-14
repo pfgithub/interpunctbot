@@ -3,7 +3,7 @@
 // Not right away: a GUILD_DELETE can be wrong (or followed by a quick re-invite). So a
 // removal is recorded in `guild_deletions`, and after GUILD_DELETE_DELAY_MS
 // the bot asks Discord's REST API whether it really isn't in the server, and only then
-// deletes the data (Database.deleteAllData). A rejoin (GUILD_CREATE) cancels it, also while
+// deletes the data (GuildRow.deleteAllData). A rejoin (GUILD_CREATE) cancels it, also while
 // that check is running: the data is deleted in one transaction with the pending row, and
 // only if the row is still the one the check claimed.
 //
@@ -22,7 +22,7 @@
 // 10 minutes, and each check of a server the bot left is a 403).
 // Transport-agnostic: the caller passes how to ask Discord (`GuildDeletionDeps`).
 import { globalKnex } from "./knex";
-import Database from "./guild-row";
+import GuildRow from "./guild-row";
 import { log } from "../observability/log";
 import {
 	guildDataDeletion,
@@ -207,7 +207,7 @@ async function processGuildDeletion(
 	// The answer may be stale by now: a rejoin while Discord was asked deletes the row
 	// (cancelGuildDeletion), a newer removal changes it. So the data goes only together with
 	// the row this check claimed, in one transaction; a cancel waits for it or wins.
-	const deleted = await new Database(guildId).deleteAllData(
+	const deleted = await new GuildRow(guildId).deleteAllData(
 		async (trx) =>
 			(await trx<Row>("guild_deletions")
 				.where({ guild_id: guildId, delete_after: retryAt })
@@ -283,12 +283,7 @@ export function startGuildDeletionSweep(deps: GuildDeletionDeps): void {
 export type ReconcileMode = "on" | "dry-run" | "off";
 
 /** Where server ids are stored (the tables deleteAllData clears by server id). */
-const STORED_IDS = [
-	{ table: "guilds", column: "id" },
-	// legacy tables, no longer written
-	{ table: "channels", column: "guildID" },
-	{ table: "channeloptions", column: "guildID" },
-] as const;
+const STORED_IDS = [{ table: "guilds", column: "id" }] as const;
 
 /** A Discord snowflake (other ids, like a test's "0", are never checked with Discord). */
 const SNOWFLAKE = /^[1-9][0-9]{15,19}$/;

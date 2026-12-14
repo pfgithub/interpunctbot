@@ -36,7 +36,7 @@ describe("saved replies: /command and the message menu", () => {
 
 	async function stored(guildId: string): Promise<unknown> {
 		const rows = await t.bot.query<{ v: unknown }>(
-			`select "searchablePastebins" as v from guilds where id = ?`,
+			`select custom_commands as v from guilds where id = ?`,
 			[guildId],
 		);
 		return rows[0]?.v == null ? undefined : dbJson(rows[0].v);

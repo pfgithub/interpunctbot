@@ -20,7 +20,7 @@ import type {
 	AutodeleteRule,
 	AutodeleteRuleNoID,
 	MatchMessages,
-} from "../../../db/guild-row";
+} from "./storage";
 import { durationFormat } from "../../../lib/duration-format";
 import { durationFromText } from "../../framework/duration";
 import {

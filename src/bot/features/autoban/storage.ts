@@ -1,10 +1,9 @@
-// Autoban's words: one JSON list in the guild's row (`nameScreening2`, which took over from
-// the older `nameScreening`), through Database's cached row.
+// Autoban's words: one JSON list in the guild's row (the `autoban` column).
 
-import Database from "../../../db/guild-row";
+import GuildRow, { tryParse } from "../../../db/guild-row";
 
 export async function autobanWords(guildId: string): Promise<string[]> {
-	return await new Database(guildId).getAutoban();
+	return await new GuildRow(guildId).getJson<string[]>("autoban", []);
 }
 
 /** Adds the words (duplicates included), in one locked change; returns the whole list. */
@@ -12,12 +11,16 @@ export async function addAutobanWords(
 	guildId: string,
 	words: string[],
 ): Promise<string[]> {
-	return await new Database(guildId).updateAutoban((all) => {
-		all.push(...words);
-		return [...all];
-	});
+	return await new GuildRow(guildId).updateJson(
+		"autoban",
+		(stored) => tryParse<string[]>(stored, []),
+		(all) => {
+			all.push(...words);
+			return [...all];
+		},
+	);
 }
 
 export async function clearAutobanWords(guildId: string): Promise<void> {
-	await new Database(guildId).setAutoban([]);
+	await new GuildRow(guildId).setJson("autoban", []);
 }

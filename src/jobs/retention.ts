@@ -1,8 +1,6 @@
 // Retention for the command framework's persistent components (`elements`,
-// src/bot/framework/elements.ts: game boards and other buttons) and the rows left in the
-// old `games` table (nothing writes it; its rows were copied to `elements`, and age out
-// here). Both count as "games" in the retention metric. They aren't tied to a
-// server, so nothing else ever deletes them: a row nobody has touched for 90 days is
+// src/bot/framework/elements.ts: game boards and other buttons), counted as "games" in the
+// retention metric. They aren't tied to a server, so nothing else ever deletes them: a row nobody has touched for 90 days is
 // deleted. `last_used` is set on create and on every button press; a button on a purged
 // game answers that its buttons stopped working (elements.ts goneText).
 import { globalKnex } from "../db/knex";
@@ -21,26 +19,22 @@ export function whenElementsPurged(fn: (rows: PurgedElement[]) => void): void {
 	onElementsPurged = fn;
 }
 
-async function purgeOld(
-	table: "games" | "elements",
-	now = Date.now(),
-): Promise<number> {
+async function purgeOld(now = Date.now()): Promise<number> {
 	const cutoff = now - GAME_RETENTION_MS;
 	let total = 0;
 	for (;;) {
 		// ordered, so the select for the hook and the delete pick the same rows
-		const batch = globalKnex!(table)
+		const batch = globalKnex!("elements")
 			.select("id")
 			.where("last_used", "<", cutoff)
 			.orderBy("id")
 			.limit(PURGE_BATCH_SIZE);
-		if (table === "elements")
-			onElementsPurged(
-				await globalKnex!(table)
-					.whereIn("id", batch.clone())
-					.select("kind", "state"),
-			);
-		const deleted: number = await globalKnex!(table)
+		onElementsPurged(
+			await globalKnex!("elements")
+				.whereIn("id", batch.clone())
+				.select("kind", "state"),
+		);
+		const deleted: number = await globalKnex!("elements")
 			.whereIn("id", batch)
 			.del();
 		total += deleted;
@@ -55,19 +49,18 @@ let purgeTimer: NodeJS.Timeout | undefined;
 export function startGameRetention(): void {
 	if (purgeTimer) return;
 	const purge = () => {
-		for (const table of ["games", "elements"] as const)
-			purgeOld(table)
-				.then((n) => {
-					if (n > 0)
-						log.info(
-							`[${table}] purged ${n} ${table} unused for 90 days`,
-						);
-				})
-				.catch((e: unknown) =>
-					log.error(`[${table}] failed to purge old ${table}`, {
-						err: e,
-					}),
-				);
+		purgeOld()
+			.then((n) => {
+				if (n > 0)
+					log.info(
+						`[elements] purged ${n} elements unused for 90 days`,
+					);
+			})
+			.catch((e: unknown) =>
+				log.error("[elements] failed to purge old elements", {
+					err: e,
+				}),
+			);
 	};
 	purge();
 	purgeTimer = setInterval(purge, PURGE_INTERVAL_MS);

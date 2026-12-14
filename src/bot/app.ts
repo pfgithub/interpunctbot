@@ -29,7 +29,7 @@ import {
 	cancelAutodeleteOnPin,
 } from "./features/autodelete/handler";
 import { updateActivity } from "./events/activity";
-import Database from "../db/guild-row";
+import GuildRow from "../db/guild-row";
 import {
 	cancelGuildDeletion,
 	type GuildDeletionDeps,
@@ -136,7 +136,7 @@ export function startBot(bot: Bot): void {
 			log.warn("could not report the restart", { err: e }),
 		);
 
-		// one scheduler for the whole timed_events_at2 table (the events are REST calls, any process can run them)
+		// one scheduler for the whole timed_events table (the events are REST calls, any process can run them)
 		timedEvents.start({ scheduler: isFirstProcess() });
 	});
 
@@ -247,7 +247,7 @@ export function startBot(bot: Bot): void {
 			// settings cached before a removal may have been deleted since (by any process); and
 			// again once the cancel is done, which waits for a deletion process 0 is committing:
 			// a handler may have read the row before that commit
-			Database.forget(guildId);
+			GuildRow.forget(guildId);
 			cancelGuildDeletion(guildId)
 				.catch((e: unknown) =>
 					log.error("[guild] could not cancel data deletion", {
@@ -255,10 +255,10 @@ export function startBot(bot: Bot): void {
 						err: e,
 					}),
 				)
-				.finally(() => Database.forget(guildId));
+				.finally(() => GuildRow.forget(guildId));
 		},
 		left(guildId) {
-			Database.forget(guildId);
+			GuildRow.forget(guildId);
 			scheduleGuildDeletion(guildDeletionDeps, guildId).catch(
 				(e: unknown) =>
 					log.error("[guild] could not schedule data deletion", {

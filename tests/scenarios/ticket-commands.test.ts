@@ -574,7 +574,7 @@ describe("ticket commands", () => {
 		const search = "TICKET_DELETE:" + channel.id;
 		await vi.waitFor(async () => {
 			const rows = await t.bot.query(
-				"select id from timed_events_at2 where search = ? and completed = ?",
+				"select id from timed_events where search = ? and completed = ?",
 				[search, false],
 			);
 			expect(rows).toHaveLength(1);
@@ -593,7 +593,7 @@ describe("ticket commands", () => {
 		start = t.discord.mark();
 		await t.bot.restart(async () => {
 			await t.bot.query(
-				"update timed_events_at2 set time = ? where search = ?",
+				"update timed_events set time = ? where search = ?",
 				[Date.now() - 1000, search],
 			);
 		});
@@ -1011,16 +1011,16 @@ describe("ticket close with two bot processes", () => {
 		const search = "TICKET_AUTOCLOSE:" + channel.id;
 		await vi.waitFor(async () => {
 			const rows = await t.bot.query(
-				"select id from timed_events_at2 where search = ?",
+				"select id from timed_events where search = ?",
 				[search],
 			);
 			expect(rows).toHaveLength(1);
 		});
 		start = t.discord.mark();
-		await t.bot.query(
-			"update timed_events_at2 set time = ? where search = ?",
-			[Date.now() - 1000, search],
-		);
+		await t.bot.query("update timed_events set time = ? where search = ?", [
+			Date.now() - 1000,
+			search,
+		]);
 		await t.discord.waitForBotMessage(channel, {
 			after: start,
 			match: /^Ticket closed/,

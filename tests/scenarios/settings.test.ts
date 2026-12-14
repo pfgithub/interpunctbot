@@ -635,12 +635,12 @@ describe("settings", () => {
 				(new) - twitch.tv"
 			`);
 			const row = (
-				await t.bot.query<{ nameScreening2: string }>(
-					`select "nameScreening2" from guilds where id = ?`,
+				await t.bot.query<{ autoban: string }>(
+					`select autoban from guilds where id = ?`,
 					[s.guild.id],
 				)
 			)[0]!;
-			expect(dbJson(row.nameScreening2)).toEqual([
+			expect(dbJson(row.autoban)).toEqual([
 				"twitch.tv",
 				"*bold*",
 				"twitch.tv",

@@ -7,7 +7,6 @@ import type { Core } from "../../transport/core";
 import type { GuildState } from "../../transport/guilds";
 import type { TimedEvents } from "../../jobs/timed-events";
 import type { Collectors } from "./events";
-import Database from "../../db/guild-row";
 import { globalConfig } from "../../config";
 import { globalKnex } from "../../db/knex";
 import {
@@ -35,6 +34,7 @@ import {
 	countResult,
 } from "../../observability/usage";
 import type { Feature } from "./feature";
+import { guildSettings } from "../features/settings/storage";
 import type {
 	DiscordUser,
 	FetchedButton,
@@ -114,7 +114,7 @@ export function createFramework({
 
 	const runtime: Runtime = {
 		guilds: guildState,
-		settings: (guildId) => new Database(guildId),
+		settings: guildSettings,
 		discord: {
 			async send(channelId, msg) {
 				const sent = await core.api.channels.createMessage(channelId, {

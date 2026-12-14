@@ -1,4 +1,4 @@
-// timed_events_at2 (src/jobs/timed-events.ts): events due in 60 s or more are
+// timed_events (src/jobs/timed-events.ts): events due in 60 s or more are
 // stored and survive a restart; the scheduler claims due events in batches; cancellation;
 // the pending-events partial index and the periodic purge of completed rows.
 // Timers run 60× faster (the purge first runs 5 bot-minutes after startup, so 5 s here;
@@ -26,7 +26,7 @@ describe("timed events maintenance", () => {
 				["pending", now + 30 * DAY, false],
 			] as const)
 				await query(
-					"insert into timed_events_at2 (for_guild, time, event, completed, status, search) values (?, ?, ?, ?, ?, ?)",
+					"insert into timed_events (for_guild, time, event, completed, status, search) values (?, ?, ?, ?, ?, ?)",
 					[
 						"1",
 						time,
@@ -42,20 +42,20 @@ describe("timed events maintenance", () => {
 	it("has a partial index on pending events", async () => {
 		const rows = process.env.TEST_PG_URL
 			? await t.bot.query<{ sql: string }>(
-					"select indexdef as sql from pg_indexes where indexname = 'idx_timed_events_at2_pending'",
+					"select indexdef as sql from pg_indexes where indexname = 'idx_timed_events_pending'",
 				)
 			: await t.bot.query<{ sql: string }>(
-					"select sql from sqlite_master where type = 'index' and name = 'idx_timed_events_at2_pending'",
+					"select sql from sqlite_master where type = 'index' and name = 'idx_timed_events_pending'",
 				);
 		expect(rows).toHaveLength(1);
 		expect(rows[0]!.sql).toMatch(
-			/ON (public\.)?timed_events_at2 .*\(("time"|time)\) WHERE \(?completed = false\)?$/,
+			/ON (public\.)?timed_events .*\(("time"|time)\) WHERE \(?completed = false\)?$/,
 		);
 	});
 
 	it("a stored event's guild is read back exactly (for_guild is text)", async () => {
 		await t.bot.query(
-			"insert into timed_events_at2 (for_guild, time, event, completed, search) values (?, ?, ?, ?, ?)",
+			"insert into timed_events (for_guild, time, event, completed, search) values (?, ?, ?, ?, ?)",
 			[
 				"1234567890123456789",
 				String(Date.now() + DAY),
@@ -66,12 +66,12 @@ describe("timed events maintenance", () => {
 		);
 		const row = (
 			await t.bot.query<{ for_guild: unknown }>(
-				"select for_guild from timed_events_at2 where search = ?",
+				"select for_guild from timed_events where search = ?",
 				["GUILD_ID_TEST"],
 			)
 		)[0]!;
 		expect(row.for_guild).toBe("1234567890123456789");
-		await t.bot.query("delete from timed_events_at2 where search = ?", [
+		await t.bot.query("delete from timed_events where search = ?", [
 			"GUILD_ID_TEST",
 		]);
 	});
@@ -79,10 +79,12 @@ describe("timed events maintenance", () => {
 	it("purges completed events older than 7 days, keeps the rest", async () => {
 		// the rows were stored before the bot started (beforeStart), so the first purge,
 		// 5 bot-minutes after startup, sees them all; the line is logged after its delete
-		await t.bot.waitForOutput(/\[TEat2\] purged 2 completed timed events/);
+		await t.bot.waitForOutput(
+			/\[timed-events\] purged 2 completed timed events/,
+		);
 		const remaining = (
 			await t.bot.query<{ search: string }>(
-				"select search from timed_events_at2 where search like 'PURGE:%' order by search",
+				"select search from timed_events where search like 'PURGE:%' order by search",
 			)
 		).map((r) => r.search);
 		expect(remaining).toEqual([
@@ -124,7 +126,7 @@ describe("timed events maintenance", () => {
 	};
 	async function rowsFor(search: string): Promise<Row[]> {
 		return await t.bot.query<Row>(
-			"select id, time, completed, status from timed_events_at2 where search = ?",
+			"select id, time, completed, status from timed_events where search = ?",
 			[search],
 		);
 	}
@@ -184,10 +186,10 @@ describe("timed events maintenance", () => {
 		expect(deletesOf(msg)).toHaveLength(0);
 		const start = t.discord.mark();
 		await t.bot.restart(async () => {
-			await t.bot.query(
-				"update timed_events_at2 set time = ? where id = ?",
-				[Date.now() - 1000, ad.id],
-			);
+			await t.bot.query("update timed_events set time = ? where id = ?", [
+				Date.now() - 1000,
+				ad.id,
+			]);
 		});
 		// overdue at startup: runs right away
 		await t.discord.waitForCall(
@@ -199,7 +201,7 @@ describe("timed events maintenance", () => {
 		// the reminder becomes due while the new process runs: its scheduler finds it on a poll
 		await sleep(300);
 		expect(await rowsFor("REMINDME:" + s.member.id)).toHaveLength(1);
-		await t.bot.query("update timed_events_at2 set time = ? where id = ?", [
+		await t.bot.query("update timed_events set time = ? where id = ?", [
 			Date.now() + 500,
 			rm.id,
 		]);
@@ -224,10 +226,10 @@ describe("timed events maintenance", () => {
 		const rm = await storedRow("REMINDME:" + s.member.id);
 		const start = t.discord.mark();
 		await t.bot.restart(async () => {
-			await t.bot.query(
-				"update timed_events_at2 set time = ? where id = ?",
-				[Date.now() - 60 * 60 * 1000, rm.id],
-			);
+			await t.bot.query("update timed_events set time = ? where id = ?", [
+				Date.now() - 60 * 60 * 1000,
+				rm.id,
+			]);
 		});
 		const sent = await t.discord.waitForBotMessage(
 			t.discord.dmChannelFor(s.member),
@@ -262,7 +264,7 @@ describe("timed events maintenance", () => {
 			"CANCELED",
 		);
 		// now due: the scheduler skips it
-		await t.bot.query("update timed_events_at2 set time = ? where id = ?", [
+		await t.bot.query("update timed_events set time = ? where id = ?", [
 			Date.now() - 1000,
 			row.id,
 		]);
@@ -297,18 +299,19 @@ describe("timed events maintenance", () => {
 		const start = t.discord.mark();
 		// one statement, so the scheduler sees all of them at once
 		await t.bot.query(
-			"insert into timed_events_at2 (for_guild, time, event, completed, status, search) values " +
+			"insert into timed_events (for_guild, time, event, completed, status, search) values " +
 				tuples.join(", "),
 			values,
 		);
 		await t.bot.waitForOutput(
-			/\[TEat2\] ran \d+ due timed events, \d+ claims/,
+			/\[timed-events\] ran \d+ due timed events, \d+ claims/,
 			30_000,
 			mark,
 		);
-		const m = /\[TEat2\] ran (\d+) due timed events, (\d+) claims/.exec(
-			t.bot.output().slice(mark),
-		)!;
+		const m =
+			/\[timed-events\] ran (\d+) due timed events, (\d+) claims/.exec(
+				t.bot.output().slice(mark),
+			)!;
 		expect(Number(m[1])).toBe(N);
 		expect(Number(m[2])).toBeLessThanOrEqual(3); // 500 + 500 + an empty one
 		const deletes = t.discord.callsSince(
@@ -319,7 +322,7 @@ describe("timed events maintenance", () => {
 		expect(deletes).toHaveLength(N);
 		const left = (
 			await t.bot.query<{ n: number | string }>(
-				"select count(*) as n from timed_events_at2 where search like 'BURST:%'",
+				"select count(*) as n from timed_events where search like 'BURST:%'",
 			)
 		)[0]!;
 		expect(Number(left.n)).toBe(0);

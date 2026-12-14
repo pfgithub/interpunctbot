@@ -14,7 +14,7 @@ import {
 	type TextMessage,
 } from "./framework/text";
 import { globalConfig } from "../config";
-import Database from "../db/guild-row";
+import { getPrefix } from "./features/settings/storage";
 import {
 	mentionReply,
 	unknownCommandFallbacks,
@@ -117,9 +117,7 @@ export function listenForMessages({
 		if (ignored) return;
 
 		const guildId = raw.guild_id;
-		const guildPrefix = guildId
-			? await new Database(guildId).getPrefix()
-			: undefined;
+		const guildPrefix = guildId ? await getPrefix(guildId) : undefined;
 		const parsed = parsePrefix(raw.content, {
 			botUserId: guildState.botUserId,
 			guildPrefix,

@@ -1,28 +1,35 @@
-// A server's custom commands, quote lists and panel commands, by lowercase name: the
-// guild row's `searchablePastebins` JSON, read through Database's row (Database.ts), which
-// also lists the old `quotes` column as the list `quote` and old bare pastebin ids as
-// lists. Writing stores every entry in today's shape.
+// A server's custom commands, quote lists and panel commands, by lowercase name: one JSON
+// object in the guild's row (the `custom_commands` column).
 
-import Database, {
-	type CustomCommandsField,
-	type NotPromise,
-} from "../../../db/guild-row";
+import GuildRow, { type NotPromise, tryParse } from "../../../db/guild-row";
+import { nullProto } from "../../../lib/safekeys";
 
-export type CustomCommands = CustomCommandsField;
-export type CustomCommand = CustomCommands[string];
+export type CustomCommand =
+	| { type: "list"; pastebin: string }
+	/** `text`: the reply, or a design's texts one per line (lists show it); `design`: a fancy one (design.ts) */
+	| { type: "command"; text: string; design?: unknown[] }
+	| { type: "sendpanel"; guild_command_name: string };
+export type CustomCommands = { [name: string]: CustomCommand };
 
-/** null-prototype: names are user text */
+/** null-prototype: names are user-chosen and looked up by user text */
+const commandsFrom = (stored: string | undefined): CustomCommands =>
+	nullProto(tryParse<CustomCommands>(stored, {}));
+
 export async function customCommands(guildId: string): Promise<CustomCommands> {
-	return await new Database(guildId).getCustomCommands();
+	return commandsFrom(await new GuildRow(guildId).get("custom_commands"));
 }
 
 /**
- * Changes the commands in one locked change (Database.updateJson): `change` edits them in
+ * Changes the commands in one locked change (GuildRow.updateJson): `change` edits them in
  * place and returns what the caller gets. A change that changes nothing stores nothing.
  */
 export async function updateCustomCommands<R>(
 	guildId: string,
 	change: (commands: CustomCommands) => NotPromise<R>,
 ): Promise<R> {
-	return await new Database(guildId).updateCustomCommands(change);
+	return await new GuildRow(guildId).updateJson(
+		"custom_commands",
+		commandsFrom,
+		change,
+	);
 }

@@ -6,12 +6,14 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import knexFactory, { type Knex } from "knex";
 import { describe, expect, it } from "vitest";
+import { MIGRATIONS, upTo } from "./migrate-to";
 
 const require_ = createRequire(import.meta.url);
-const MIGRATIONS = path.resolve(__dirname, "../../migrations");
-const migration = require_(
-	path.join(MIGRATIONS, "20261211150000_reminders_feature_events.js"),
-) as { up(knex: Knex): Promise<void>; down(knex: Knex): Promise<void> };
+const MIGRATION = "20261211150000_reminders_feature_events.js";
+const migration = require_(path.join(MIGRATIONS, MIGRATION)) as {
+	up(knex: Knex): Promise<void>;
+	down(knex: Knex): Promise<void>;
+};
 
 const GUILD = "1234567890123456789"; // more digits than a JS number keeps
 
@@ -37,7 +39,7 @@ async function withDb(
 		});
 	}
 	try {
-		await knex.migrate.latest({ directory: MIGRATIONS });
+		await knex.migrate.latest(upTo(MIGRATION));
 		await fn(knex);
 	} finally {
 		await knex.destroy();

@@ -5,13 +5,14 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import knexFactory from "knex";
 import { describe, expect, it } from "vitest";
-import type { AutodeleteRule } from "../../src/db/guild-row";
+import type { AutodeleteRule } from "../../src/bot/features/autodelete/storage";
+import { MIGRATIONS, upTo } from "./migrate-to";
 
 const require_ = createRequire(import.meta.url);
-const MIGRATIONS = path.resolve(__dirname, "../../migrations");
-const { mergeRules } = require_(
-	path.join(MIGRATIONS, "20261212060000_autodelete_merge_rules.js"),
-) as { mergeRules: (rules: AutodeleteRule[]) => AutodeleteRule[] };
+const MIGRATION = "20261212060000_autodelete_merge_rules.js";
+const { mergeRules } = require_(path.join(MIGRATIONS, MIGRATION)) as {
+	mergeRules: (rules: AutodeleteRule[]) => AutodeleteRule[];
+};
 
 describe("merging the old autodelete rules", () => {
 	it("channel rules with the same time become one rule of their channels", () => {
@@ -75,8 +76,8 @@ describe("merging the old autodelete rules", () => {
 			useNullAsDefault: true,
 		});
 		try {
-			await knex.migrate.latest({ directory: MIGRATIONS });
-			await knex.migrate.down({ directory: MIGRATIONS });
+			await knex.migrate.latest(upTo(MIGRATION));
+			await knex.migrate.down(upTo(MIGRATION));
 			const rules = [
 				{ id: 1, type: "channel", channel: "10", duration: 5000 },
 				{ id: 2, type: "channel", channel: "11", duration: 5000 },
@@ -86,7 +87,7 @@ describe("merging the old autodelete rules", () => {
 				prefix: "ip!",
 				autodelete: JSON.stringify({ rules, nextID: 3 }),
 			});
-			await knex.migrate.latest({ directory: MIGRATIONS });
+			await knex.migrate.latest(upTo(MIGRATION));
 			const row = (await knex("guilds").where("id", "1").first()) as {
 				autodelete: string;
 			};

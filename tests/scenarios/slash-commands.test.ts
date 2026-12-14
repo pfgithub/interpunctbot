@@ -621,20 +621,20 @@ describe("slash commands", () => {
 			});
 		});
 
-		it("reminders under 60 s are kept in memory only (nothing in timed_events_at2)", async () => {
+		it("reminders under 60 s are kept in memory only (nothing in timed_events)", async () => {
 			const s = setup();
 			await run(s.general, s.member, "remindme", [
 				str("when", "50s"),
 				str("message", "later"),
 			]);
 			const rows = await t.bot.query(
-				"select id from timed_events_at2 where search = ?",
+				"select id from timed_events where search = ?",
 				["REMINDME:" + s.member.id],
 			);
 			expect(rows).toEqual([]);
 		});
 
-		it("reminders 60 s or more out are stored in timed_events_at2", async () => {
+		it("reminders 60 s or more out are stored in timed_events", async () => {
 			const s = setup();
 			const before = Date.now();
 			await run(s.general, s.member, "remindme", [
@@ -642,7 +642,7 @@ describe("slash commands", () => {
 				str("message", "far future"),
 			]);
 			const rows = await t.bot.query<any>(
-				"select time, event, completed, status, search, created_time from timed_events_at2 where search = ?",
+				"select time, event, completed, status, search, created_time from timed_events where search = ?",
 				["REMINDME:" + s.member.id],
 			);
 			expect(rows).toHaveLength(1);

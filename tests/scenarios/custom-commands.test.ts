@@ -64,10 +64,10 @@ describe("custom commands and quote lists", () => {
 			);
 	}
 
-	/** the guild's custom commands as stored (searchablePastebins) */
+	/** the guild's custom commands as stored (custom_commands) */
 	async function stored(guildId: string): Promise<unknown> {
 		const rows = await t.bot.query<{ v: unknown }>(
-			`select "searchablePastebins" as v from guilds where id = ?`,
+			`select custom_commands as v from guilds where id = ?`,
 			[guildId],
 		);
 		return rows[0]?.v == null ? undefined : dbJson(rows[0].v);
@@ -767,61 +767,15 @@ describe("custom commands and quote lists", () => {
 			expect(del.at - reply.at).toBeGreaterThanOrEqual(900);
 		});
 
-		it("lists stored by older versions: the quotes column and a bare pastebin id", async () => {
-			const guild = t.discord.createGuild();
-			const general = guild.addChannel("general");
-			await t.bot.query(
-				`insert into guilds (id, prefix, quotes, "searchablePastebins") values (?, 'ip!', 'AbCd1234', ?)`,
-				[guild.id, JSON.stringify({ maths: "AbCd1234" })],
-			);
-			t.discord.deliverGuild(guild);
-			withQuotes();
-			expect(await run(general, guild.owner, "ip!quote 2", 1200))
-				.toMatchInlineSnapshot(`
-					[
-					  "<@<user:owner>>,  ​ [embed] [{"author":{"name":"Paul Halmos"},"color":3092790,"description":"*The only way to learn mathematics is to do mathematics.*","footer":{"text":"2/3"}}]",
-					]
-				`);
-			expect(await run(general, guild.owner, "ip!maths 1", 1200))
-				.toMatchInlineSnapshot(`
-					[
-					  "<@<user:owner>>,  ​ [embed] [{"author":{"name":"Nicolaus Copernicus"},"color":3092790,"description":"*Mathematics is written for mathematicians.*","footer":{"text":"1/3"}}]",
-					]
-				`);
-			expect(await run(general, guild.owner, "ip!lists list"))
-				.toMatchInlineSnapshot(`
-				[
-				  "<@<user:owner>>,  **Lists**:
-				> maths: <https://pastebin.com/AbCd1234>
-				> quote: <https://pastebin.com/AbCd1234>",
-				]
-			`);
-			// written back in today's shape, the quotes column's list included
-			await run(general, guild.owner, "ip!command add hi hello");
-			expect(await stored(guild.id)).toMatchInlineSnapshot(`
-				{
-				  "hi": {
-				    "text": "hello",
-				    "type": "command",
-				  },
-				  "maths": {
-				    "pastebin": "AbCd1234",
-				    "type": "list",
-				  },
-				  "quote": {
-				    "pastebin": "AbCd1234",
-				    "type": "list",
-				  },
-				}
-			`);
-		});
-
 		it("a list without a pastebin id", async () => {
 			const guild = t.discord.createGuild();
 			const general = guild.addChannel("general");
 			await t.bot.query(
-				`insert into guilds (id, prefix, "searchablePastebins") values (?, 'ip!', ?)`,
-				[guild.id, JSON.stringify({ empty: "" })],
+				`insert into guilds (id, prefix, custom_commands) values (?, 'ip!', ?)`,
+				[
+					guild.id,
+					JSON.stringify({ empty: { type: "list", pastebin: "" } }),
+				],
 			);
 			t.discord.deliverGuild(guild);
 			expect(await run(general, guild.owner, "ip!empty"))
@@ -856,7 +810,7 @@ describe("custom commands and quote lists", () => {
 			const roleId =
 				opts.roleExists === false ? "1234567890123456" : cool.id;
 			await t.bot.query(
-				`insert into guilds (id, prefix, "searchablePastebins") values (?, 'ip!', ?)`,
+				`insert into guilds (id, prefix, custom_commands) values (?, 'ip!', ?)`,
 				[
 					guild.id,
 					JSON.stringify({

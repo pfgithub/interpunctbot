@@ -35,7 +35,7 @@ function rolesNamed(
 		.map((w) => w.trim())
 		.filter((w) => w)) {
 		const lower = name.toLowerCase();
-		// eslint-disable-next-line local/no-proto-key-lookup -- nameAlias is null-prototype (Database.getQuickrank)
+		// eslint-disable-next-line local/no-proto-key-lookup -- nameAlias is null-prototype (quickrank storage)
 		const named = config.nameAlias[lower];
 		if (named) {
 			roles.push(named.role);

@@ -2,7 +2,7 @@
 // feature answers those first): a help page by its words, or the unknown-command reply.
 // src/bot/dispatcher.ts asks these after every feature's text fallback.
 
-import Database from "../../db/guild-row";
+import { getUnknownCommandMessages } from "../features/settings/storage";
 import {
 	denial,
 	md,
@@ -53,7 +53,7 @@ const unknownCommand: TextFallback = {
 	async run(ctx, cmd) {
 		const guildId = ctx.guild?.id;
 		const setting = guildId
-			? await new Database(guildId).getUnknownCommandMessages()
+			? await getUnknownCommandMessages(guildId)
 			: "always";
 		const shown =
 			setting === "always" ||

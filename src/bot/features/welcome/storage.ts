@@ -1,9 +1,39 @@
 // The welcome and goodbye messages: one JSON object in the guild's row (`events`, its
-// `userJoin` and `userLeave`), through Database's row. Servers set up by the old bot keep
-// theirs in the `welcome` and `goodbye` columns, which Database reads as messages for the
-// system messages channel.
+// `userJoin` and `userLeave`).
 
-import Database, { type Event } from "../../../db/guild-row";
+import GuildRow, { tryParse } from "../../../db/guild-row";
+import type { AllowedMentions } from "../../../lib/mentions";
+
+export type Event =
+	| {
+			action: "none";
+			/**
+			 * an unfinished or turned-off message the welcome panel keeps (its text, its
+			 * channel), to show and edit again; nothing is posted
+			 */
+			kept?: {
+				message: string;
+				channel?: string;
+				mentions?: AllowedMentions;
+				design?: unknown[];
+			};
+	  }
+	| {
+			action: "message";
+			message: string;
+			channel: string;
+			/** What `message` may ping, decided when it was set (mentionsSetterCanSend). Unset for older configs. */
+			mentions?: AllowedMentions;
+			/**
+			 * UX proposal: a fancy message made on the website (components v2 JSON, checked
+			 * when read); `message` is then its texts, one per line
+			 */
+			design?: unknown[];
+	  };
+type Events = {
+	userJoin?: Event;
+	userLeave?: Event;
+};
 
 export type Which = "welcome" | "goodbye";
 
@@ -13,16 +43,22 @@ export async function memberMessage(
 	guildId: string,
 	which: Which,
 ): Promise<Event | undefined> {
-	return (await new Database(guildId).getEvents())[FIELD[which]];
+	return (await new GuildRow(guildId).getJson<Events>("events", {}))[
+		FIELD[which]
+	];
 }
 
-/** Sets one of the two, in one locked change (Database.updateJson). */
+/** Sets one of the two, in one locked change (GuildRow.updateJson). */
 export async function setMemberMessage(
 	guildId: string,
 	which: Which,
 	event: Event,
 ): Promise<void> {
-	await new Database(guildId).updateEvents((events) => {
-		events[FIELD[which]] = event;
-	});
+	await new GuildRow(guildId).updateJson(
+		"events",
+		(stored) => tryParse<Events>(stored, {}),
+		(events) => {
+			events[FIELD[which]] = event;
+		},
+	);
 }

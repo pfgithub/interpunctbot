@@ -4,7 +4,7 @@
 // you and ignores fun.
 //
 // A reminder is a timed event (kind send_pm, as reminders were always counted): one a
-// minute or more ahead is a row in timed_events_at2 and survives restarts.
+// minute or more ahead is a row in timed_events and survives restarts.
 
 import {
 	arg,

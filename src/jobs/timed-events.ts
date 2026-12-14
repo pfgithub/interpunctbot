@@ -15,7 +15,7 @@ Timed events: autodeletes, and framework features' timed events (reminders, tick
 
 - Due in less than MEMORY_THRESHOLD_MS: a setTimeout in the process that queued it. Lost on a
   restart (a few seconds of autodeletes, acceptable).
-- Otherwise a row in `timed_events_at2`, which survives restarts. Queueing is one INSERT.
+- Otherwise a row in `timed_events`, which survives restarts. Queueing is one INSERT.
 
 One scheduler (start({ scheduler: true }), in the first bot process) owns the
 whole table: the events only make REST calls, which work from any process. It sleeps until
@@ -41,7 +41,7 @@ const CLAIM_BATCH = 500;
 const RUN_CONCURRENCY = 10;
 
 const eventsTable = (): Knex.QueryBuilder<DBEvent, DBEvent[]> =>
-	globalKnex!<DBEvent, DBEvent[]>("timed_events_at2");
+	globalKnex!<DBEvent, DBEvent[]>("timed_events");
 
 export interface TimedEvent extends TimedEventExclSearch {
 	// for cancelSearch, e.g. a user's pending reminders, or the pending
@@ -279,7 +279,7 @@ export class TimedEvents {
 			if (first != null) next = Math.min(next, first);
 		})()
 			.catch((e: unknown) => {
-				reportError("0", "TEat2", e, { kind: "scheduler" });
+				reportError("0", "timed-events", e, { kind: "scheduler" });
 			})
 			.finally(() => {
 				this.ticking = false;
@@ -304,10 +304,12 @@ export class TimedEvents {
 			if (batch.length < CLAIM_BATCH) break;
 		}
 		if (total >= CLAIM_BATCH)
-			log.info(`[TEat2] ran ${total} due timed events, ${claims} claims`);
+			log.info(
+				`[timed-events] ran ${total} due timed events, ${claims} claims`,
+			);
 		else if (total > 0)
 			log.debug(
-				`[TEat2] ran ${total} due timed events, ${claims} claims`,
+				`[timed-events] ran ${total} due timed events, ${claims} claims`,
 			);
 		return total;
 	}
@@ -373,7 +375,7 @@ export class TimedEvents {
 			if (!expected)
 				reportError(
 					event.for_guild,
-					"TEat2",
+					"timed-events",
 					e,
 					eventErrorContext(event),
 				);
@@ -406,11 +408,13 @@ export class TimedEvents {
 				.then((n) => {
 					if (n > 0)
 						log.info(
-							"[TEat2] purged " + n + " completed timed events",
+							"[timed-events] purged " +
+								n +
+								" completed timed events",
 						);
 				})
 				.catch((e: unknown) => {
-					reportError("0", "TEat2", e, { kind: "purge" });
+					reportError("0", "timed-events", e, { kind: "purge" });
 				});
 		};
 		// a while after startup, then hourly
@@ -423,9 +427,12 @@ export class TimedEvents {
 				countPendingEvents()
 					.then((c) => metrics.setTimedEventsDb(c.pending, c.overdue))
 					.catch((e: unknown) => {
-						log.warn("[TEat2] could not count pending events", {
-							err: e,
-						});
+						log.warn(
+							"[timed-events] could not count pending events",
+							{
+								err: e,
+							},
+						);
 					});
 			};
 			count();

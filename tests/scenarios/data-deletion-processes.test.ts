@@ -34,7 +34,7 @@ describe("data deletion with two bot processes", () => {
 		t.discord.userSends(channel, guild.owner, "ip!set prefix !");
 		await t.discord.waitForBotMessage(channel, { after: start });
 		await t.bot.query(
-			"insert into timed_events_at2 (for_guild, time, event, completed, status) values (?, ?, '{}', ?, 'NEW')",
+			"insert into timed_events (for_guild, time, event, completed, status) values (?, ?, '{}', ?, 'NEW')",
 			[id, Date.now() + 24 * 60 * 60 * 1000, false],
 		);
 		return guild;
@@ -48,7 +48,7 @@ describe("data deletion with two bot processes", () => {
 		return {
 			settings: await n("select count(*) as n from guilds where id = ?"),
 			events: await n(
-				"select count(*) as n from timed_events_at2 where for_guild = ?",
+				"select count(*) as n from timed_events where for_guild = ?",
 			),
 			pending: await n(
 				"select count(*) as n from guild_deletions where guild_id = ?",

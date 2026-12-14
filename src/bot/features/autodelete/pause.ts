@@ -15,8 +15,7 @@
 //
 // The denial counts are per process, in memory (the guild's messages are handled by one
 // shard); a restart starts them over, the pause itself is stored.
-import type Database from "../../../db/guild-row";
-import type { AutodeleteRule } from "../../../db/guild-row";
+import { type AutodeleteRule, setRulePaused } from "./storage";
 import type { TimedEvents } from "../../../jobs/timed-events";
 import { log } from "../../../observability/log";
 import * as metrics from "../../../observability/metrics";
@@ -46,25 +45,29 @@ function forget(key: string): void {
 
 /**
  * Decide whether to queue the delete for a message that matched `rule` in `channelId`.
- * `canDelete`: whether the bot may delete it there now. A pause cancels the deletes already
- * queued in that channel (`timedEvents`).
+ * `canDelete`: whether the bot may delete it there now. A pause is stored with `setPaused`
+ * (the rule's stored pause by default) and cancels the deletes already queued in that
+ * channel (`timedEvents`).
  */
 export async function autodeleteAllowed(
-	db: Database,
 	guildId: string,
 	rule: AutodeleteRule,
 	channelId: string,
 	canDelete: boolean,
-	timedEvents: Pick<TimedEvents, "cancelDeletesInChannel">,
+	{
+		timedEvents,
+		setPaused = (paused) =>
+			setRulePaused(guildId, rule.id, channelId, paused),
+	}: {
+		timedEvents: Pick<TimedEvents, "cancelDeletesInChannel">;
+		setPaused?: (paused: boolean) => Promise<boolean>;
+	},
 ): Promise<boolean> {
 	const key = `${guildId}:${rule.id}:${channelId}`;
 	const paused = rule.paused_channels?.includes(channelId) ?? false;
 	if (canDelete) {
 		forget(key);
-		if (
-			paused &&
-			(await db.setAutodeletePaused(rule.id, channelId, false))
-		) {
+		if (paused && (await setPaused(false))) {
 			metrics.autodeletePermission("resumed");
 			log.info("[autodelete] permission back, rule resumed", {
 				guild: guildId,
@@ -103,7 +106,7 @@ export async function autodeleteAllowed(
 	clearTimeout(d.timer);
 	let stored: boolean;
 	try {
-		stored = await db.setAutodeletePaused(rule.id, channelId, true);
+		stored = await setPaused(true);
 	} catch (e) {
 		forget(key);
 		throw e;

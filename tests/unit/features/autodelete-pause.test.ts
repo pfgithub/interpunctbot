@@ -1,8 +1,7 @@
 // src/bot/features/autodelete/pause.ts: when a rule pauses in a channel where the bot can't delete.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type Database from "../../../src/db/guild-row";
-import type { AutodeleteRule } from "../../../src/db/guild-row";
+import type { AutodeleteRule } from "../../../src/bot/features/autodelete/storage";
 
 import { autodeleteAllowed } from "../../../src/bot/features/autodelete/pause";
 
@@ -14,14 +13,12 @@ const rule: AutodeleteRule = {
 	duration: 1000,
 };
 
-/** A Database whose setAutodeletePaused finishes when the test says so. */
-function slowDb() {
+/** A stored pause that finishes when the test says so. */
+function slowStore() {
 	const writes: { paused: boolean; done: (changed: boolean) => void }[] = [];
-	const db = {
-		setAutodeletePaused: (_id: number, _c: string, paused: boolean) =>
-			new Promise<boolean>((done) => writes.push({ paused, done })),
-	} as unknown as Database;
-	return { db, writes };
+	const setPaused = (paused: boolean) =>
+		new Promise<boolean>((done) => writes.push({ paused, done }));
+	return { setPaused, writes };
 }
 
 describe("autodeleteAllowed", () => {
@@ -31,10 +28,11 @@ describe("autodeleteAllowed", () => {
 
 	it("a match while the pause is being stored is skipped too", async () => {
 		vi.useFakeTimers();
-		const { db, writes } = slowDb();
+		const { setPaused, writes } = slowStore();
 		const allowed = (canDelete: boolean) =>
-			autodeleteAllowed(db, "g1", rule, "100", canDelete, {
-				cancelDeletesInChannel: async () => 0,
+			autodeleteAllowed("g1", rule, "100", canDelete, {
+				timedEvents: { cancelDeletesInChannel: async () => 0 },
+				setPaused,
 			});
 		for (let i = 0; i < 4; i++) expect(await allowed(false)).toBe(true);
 		vi.advanceTimersByTime(WINDOW_MS);

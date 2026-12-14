@@ -10,12 +10,16 @@ import { describe, expect, it } from "vitest";
 import { openDb, useBot } from "../harness/bot";
 
 const require_ = createRequire(import.meta.url);
-const copyGames = require_(
-	path.resolve(
-		__dirname,
-		"../../migrations/20261211160100_games_to_elements.js",
-	),
-) as { up(knex: unknown): Promise<void> };
+const migration = (name: string) =>
+	require_(path.resolve(__dirname, "../../migrations", name)) as {
+		up(knex: unknown): Promise<void>;
+	};
+// The `games` table as it stood before the move (the cleanup migration has since dropped it).
+const gamesTable = [
+	"20210526132631_games.js",
+	"20261211100000_games_last_used.js",
+].map(migration);
+const copyGames = migration("20261211160100_games_to_elements.js");
 
 const gameId = (n: number) => n.toString(36).padStart(7, "0");
 
@@ -101,6 +105,7 @@ describe("games posted before the move to elements", () => {
 		await t.bot.restart(async () => {
 			const knex = openDb(t.bot);
 			try {
+				for (const m of gamesTable) await m.up(knex);
 				await knex("games").insert(
 					games.map(([id, kind, stage, state]) => ({
 						id,
@@ -109,6 +114,7 @@ describe("games posted before the move to elements", () => {
 					})),
 				);
 				await copyGames.up(knex);
+				await knex.schema.dropTable("games");
 			} finally {
 				await knex.destroy();
 			}

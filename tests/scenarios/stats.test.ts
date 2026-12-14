@@ -157,10 +157,14 @@ describe("stats", () => {
 			expect(Number.isNaN((await counts()).get("prefix"))).toBe(false),
 		);
 		const before = await counts();
+		const hi = { action: "message", message: "hi", channel: "1" };
 		const rows: [string, Record<string, string | null>][] = [
 			// defaults, written as the bot writes them
 			["910000000000000001", { prefix: "ip!" }],
-			["910000000000000002", { prefix: "ip!", welcome: "", quotes: "" }],
+			[
+				"910000000000000002",
+				{ prefix: "ip!", events: "{}", custom_commands: "{}" },
+			],
 			["910000000000000003", { prefix: "!" }],
 			[
 				"910000000000000004",
@@ -180,7 +184,7 @@ describe("stats", () => {
 				{
 					prefix: "ip!",
 					autodelete: JSON.stringify({ rules: [], nextID: 2 }),
-					nameScreening2: "[]",
+					autoban: "[]",
 					events: JSON.stringify({
 						userJoin: { action: "none" },
 						userLeave: { action: "none" },
@@ -188,12 +192,26 @@ describe("stats", () => {
 				},
 			],
 			["910000000000000006", { prefix: "ip!", ticket: "{}" }],
-			["910000000000000007", { prefix: "ip!", welcome: "hi @s" }],
-			["910000000000000008", { prefix: "ip!", goodbye: "bye %s" }],
-			["910000000000000009", { prefix: "ip!", quotes: "abc" }],
+			[
+				"910000000000000007",
+				{ prefix: "ip!", events: JSON.stringify({ userJoin: hi }) },
+			],
+			[
+				"910000000000000008",
+				{ prefix: "ip!", events: JSON.stringify({ userLeave: hi }) },
+			],
+			[
+				"910000000000000009",
+				{
+					prefix: "ip!",
+					custom_commands: JSON.stringify({
+						quote: { type: "list", pastebin: "abc" },
+					}),
+				},
+			],
 			[
 				"910000000000000010",
-				{ prefix: "ip!", nameScreening2: JSON.stringify(["spam"]) },
+				{ prefix: "ip!", autoban: JSON.stringify(["spam"]) },
 			],
 		];
 		for (const [id, cols] of rows) {

@@ -1,15 +1,12 @@
 // Logging was removed (Discord policy changes). The log commands stay so that old habits
 // get an answer; log disable and log reset still read the stored setting.
 
-import Database from "../../../db/guild-row";
+import { loggingEnabled, setLoggingEnabled } from "./storage";
 import { command, fail, raw, reply, type Feature } from "../../framework";
 
 const REMOVED = raw(
 	"Logging has been removed from interpunctbot due to discord policy changes. Please disable logging on your server. If you need this functionality, please find a different bot that can provide it or ask me in the support server: <https://interpunct.info/support>",
 );
-
-const loggingEnabled = (guildId: string) =>
-	new Database(guildId).getLogEnabled();
 
 const download = command({
 	name: "log download",
@@ -79,7 +76,7 @@ const disable = command({
 		const guildId = ctx.guild!.id; // requires.guild
 		if (!(await loggingEnabled(guildId)))
 			return fail("Logs are already disabled.");
-		await new Database(guildId).setLogEnabled(false);
+		await setLoggingEnabled(guildId, false);
 		return reply(raw("Logs have been disabled and deleted."), {
 			tone: "success",
 		});
