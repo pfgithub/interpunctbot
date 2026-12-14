@@ -44,8 +44,10 @@ import {
 	textInput,
 	type Command,
 	type Ctx,
+	type GuildCtx,
 	type Response,
 	type Row,
+	type InServer,
 } from "../../framework";
 import { vetText } from "./commands";
 import { DEFAULT_DELETE_TIME } from "./close";
@@ -93,8 +95,8 @@ const DM_ON_CLOSE = "dm";
 // ---------------------------------------------------------------- what's wrong
 
 /** What stops tickets being made in the category, in the words of its settings page. */
-function categoryProblem(ctx: Ctx, id: string): string | undefined {
-	const guildId = ctx.guild!.id;
+function categoryProblem(ctx: GuildCtx, id: string): string | undefined {
+	const guildId = ctx.guild.id;
 	const at = `<#${id}>`;
 	if (!ctx.guilds.channel(id))
 		return "⚠️ The ticket category was deleted: choose another.";
@@ -113,7 +115,7 @@ function categoryProblem(ctx: Ctx, id: string): string | undefined {
 	return undefined;
 }
 
-function transcriptsProblem(ctx: Ctx, id: string): string | undefined {
+function transcriptsProblem(ctx: GuildCtx, id: string): string | undefined {
 	const perms = botPermissionsIn(ctx, id);
 	if (
 		perms !== undefined &&
@@ -141,11 +143,11 @@ const BOT_NEEDS =
  * messages in their own ticket), the bot and `staff` can.
  */
 function ticketOverwrites(
-	ctx: Ctx,
+	ctx: GuildCtx,
 	overwrites: readonly Overwrite[],
 	staff: string[],
 ): Overwrite[] {
-	const guildId = ctx.guild!.id;
+	const guildId = ctx.guild.id;
 	const botId = ctx.guilds.botUserId!;
 	const out = overwrites.map((o) => ({ ...o }));
 	const get = (id: string, type: number) => {
@@ -172,11 +174,11 @@ const CANT_MAKE =
 
 /** Makes the ticket category or the transcripts channel; its id, or undefined if Discord said no. */
 async function make(
-	ctx: Ctx,
+	ctx: GuildCtx,
 	main: Main,
 	what: Made,
 ): Promise<string | undefined> {
-	const guildId = ctx.guild!.id;
+	const guildId = ctx.guild.id;
 	try {
 		if (what === "category") {
 			const made = await ctx.discord.createChannel(guildId, {
@@ -253,7 +255,7 @@ const staffOf = (main: Main) =>
 	[...(main.ping ?? "").matchAll(/<@&(\d+)>/g)].map((m) => m[1]!);
 
 /** Tickets work once there's a category and a way to open one. */
-function status(ctx: Ctx, main: Main): { ok: boolean; text: string } {
+function status(ctx: GuildCtx, main: Main): { ok: boolean; text: string } {
 	if (!main.category)
 		return { ok: false, text: "Not set up: choose a category." };
 	if (categoryProblem(ctx, main.category))
@@ -285,7 +287,7 @@ const quote = (text: string) =>
 		.map((l) => "> " + l)
 		.join("\n");
 
-function render(state: State, ctx: Ctx) {
+function render(state: State, ctx: GuildCtx) {
 	const main = state.main;
 	const s = status(ctx, main);
 	const category = main.category
@@ -573,7 +575,7 @@ function questionForm(main: Main) {
 const POST_TEXT =
 	"**Need help?** Open a ticket: a private channel with the staff.";
 
-function postForm(ctx: Ctx, main: Main) {
+function postForm(ctx: GuildCtx, main: Main) {
 	return modal<Msg>({
 		title: "Post the button",
 		keepDraft: false,
@@ -646,7 +648,7 @@ const PLAIN = [
 	"off",
 ] as const;
 
-export const ticketPanel = element<State, Msg>({
+export const ticketPanel = element<State, Msg, InServer>({
 	kind: "TICKETS",
 	openedBy: { slash: "ticket" },
 	requires: { guild: true, runner: ["manage_server"] },
@@ -670,7 +672,7 @@ export const ticketPanel = element<State, Msg>({
 	},
 	render,
 	async update(state, msg, ctx) {
-		const guildId = ctx.guild!.id;
+		const guildId = ctx.guild.id;
 		const save = async (change: (main: Main) => void) => ({
 			state: { main: (await updateTicketConfig(guildId, change)).main },
 		});
@@ -865,7 +867,7 @@ export const ticketPanel = element<State, Msg>({
 			case "test": {
 				if (!state.main.category) return {};
 				const opened = await createTicket(
-					{ ...ctx, guild: ctx.guild! },
+					{ ...ctx, guild: ctx.guild },
 					{ id: ctx.user.id, name: ctx.user.name },
 					"🧪",
 				);
@@ -901,20 +903,20 @@ export const panelCommand: Command = command({
 	async run(ctx) {
 		return ticketPanel.create(
 			ctx,
-			{ main: (await ticketConfig(ctx.guild!.id)).main },
+			{ main: (await ticketConfig(ctx.guild.id)).main },
 			{ visibility: "private" },
 		);
 	},
 });
 
 /** /settings: the tickets page, in place of the pressed message. */
-export async function ticketsPage(ctx: Ctx): Promise<Response> {
+export async function ticketsPage(ctx: GuildCtx): Promise<Response> {
 	return ticketPanel.swapIn(ctx, {
-		main: (await ticketConfig(ctx.guild!.id)).main,
+		main: (await ticketConfig(ctx.guild.id)).main,
 	});
 }
 
-export async function ticketsSummary(ctx: Ctx): Promise<string> {
-	const { main } = await ticketConfig(ctx.guild!.id);
+export async function ticketsSummary(ctx: GuildCtx): Promise<string> {
+	const { main } = await ticketConfig(ctx.guild.id);
 	return main.category ? `On, in <#${main.category}>` : "Off";
 }

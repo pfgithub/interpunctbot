@@ -21,7 +21,7 @@
 // modal turns this off.
 
 import type { Knex } from "knex";
-import type { Ctx } from "./context";
+import type { Ctx, CtxFor } from "./context";
 import { checkRequires, type Requires } from "./requires";
 import { UserError } from "./errors";
 import type { Field } from "./input";
@@ -49,13 +49,16 @@ export type Update<S, M> =
 	/** open a modal whose submit comes back to `update` as an element message */
 	| { modal: Modal<M> };
 
-export type ElementDef<S, M> = {
+export type ElementDef<S, M, R extends Requires = Requires> = {
 	/** stored with each row and part of its custom_ids: letters, digits and _, at most 20 */
 	kind: string;
 	/** the usage counter's name, if not the kind */
 	usageKey?: string;
-	/** checked on every press, against the presser */
-	requires?: Requires;
+	/**
+	 * checked on every press, against the presser; with `guild`, `render` and `update` get
+	 * a GuildCtx (an element is made in a server then)
+	 */
+	requires?: R;
 	/**
 	 * The command that makes a new one (its slash words, and its text words if it has a
 	 * text form), so a press on one that is gone says what to use instead (I6).
@@ -69,17 +72,25 @@ export type ElementDef<S, M> = {
 	 */
 	decode(parts: string[]): M | undefined;
 	/** a legacy message or a layout; a press may change which (legacy → layout only) */
-	render(state: S, ctx: Ctx): View<M>;
+	render(state: S, ctx: CtxFor<R>): View<M>;
 	/**
 	 * The new state and answer. Runs before the new state is stored, which can still fail
 	 * (another press stored first: the message is redrawn instead), so effects that can't
 	 * be undone belong in the response, not here. A modal submitted from an older render
 	 * only redraws the message too.
 	 */
-	update(state: S, msg: M, ctx: Ctx): Update<S, M> | Promise<Update<S, M>>;
+	update(
+		state: S,
+		msg: M,
+		ctx: CtxFor<R>,
+	): Update<S, M> | Promise<Update<S, M>>;
 };
 
-export type Element<S, M> = ElementDef<S, M> & {
+export type Element<S, M, R extends Requires = Requires> = ElementDef<
+	S,
+	M,
+	R
+> & {
 	/**
 	 * Stores a new element and answers with its first render, or with `first`: another
 	 * message whose buttons are already the new element's (e.g. an offer to open it).
@@ -114,9 +125,11 @@ export type AnyElement = Element<any, any>;
 export const ELEMENT_PREFIX = "E";
 const KIND = /^\w{1,20}$/;
 
-export function element<S, M>(def: ElementDef<S, M>): Element<S, M> {
+export function element<S, M, const R extends Requires = Requires>(
+	def: ElementDef<S, M, R>,
+): Element<S, M, R> {
 	if (!KIND.test(def.kind)) throw new Error("bad element kind: " + def.kind);
-	const el: Element<S, M> = {
+	const el: Element<S, M, R> = {
 		...def,
 		async create(ctx, state, opts = {}) {
 			const id = await ctx.elements.insert(def.kind, state, ctx.now());

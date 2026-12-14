@@ -2,24 +2,24 @@
 // custom_id, `<PREFIX>|<part>|<part>…`. Existing prefixes (GRANTROLE, CREATETICKET, …)
 // keep their exact format, since messages with those buttons live for years.
 
-import type { Ctx } from "./context";
+import type { CtxFor } from "./context";
 import type { Requires } from "./requires";
 import type { Response } from "./response";
 
-export type RouteDef<A> = {
+export type RouteDef<A, R extends Requires = Requires> = {
 	/** the custom_id's first part; also the usage counter's name */
 	prefix: string;
-	/** checked on every press, against the presser */
-	requires?: Requires;
+	/** checked on every press, against the presser; with `guild`, `handle` gets a GuildCtx */
+	requires?: R;
 	/**
 	 * The custom_id's parts after the prefix, plus a modal's values;
 	 * undefined if they make no sense.
 	 */
 	parse(parts: string[]): A | undefined;
-	handle(ctx: Ctx, args: A): Response | Promise<Response>;
+	handle(ctx: CtxFor<R>, args: A): Response | Promise<Response>;
 };
 
-export type Route<A> = RouteDef<A> & {
+export type Route<A, R extends Requires = Requires> = RouteDef<A, R> & {
 	/** The custom_id for these parts. */
 	id(...parts: string[]): string;
 };
@@ -60,7 +60,9 @@ export function isElementRoute(r: AnyRoute): r is ElementRoute {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the registry holds routes of every argument type
 export type AnyRoute = Route<any> | ElementRoute;
 
-export function route<A>(def: RouteDef<A>): Route<A> {
+export function route<A, const R extends Requires = Requires>(
+	def: RouteDef<A, R>,
+): Route<A, R> {
 	if (!/^\w+$/.test(def.prefix))
 		throw new Error("bad route prefix: " + def.prefix);
 	return {

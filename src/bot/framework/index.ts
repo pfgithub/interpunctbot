@@ -15,8 +15,10 @@ export type { ChannelArg, Choice, EmojiArg, RoleArg, UserArg } from "./args";
 export { command, slashGroup } from "./command";
 export type { Command, CommandDocs } from "./command";
 export type { Install, Localizations } from "./command";
+export { inServer } from "./context";
 export type {
 	Ctx,
+	GuildCtx,
 	FetchedMessage,
 	GuildEmoji,
 	GuildLookup,
@@ -115,7 +117,7 @@ export type { ChoiceOption, ModalInput, ModalItem } from "./modal";
 export { denial, roleDisplay } from "./requires";
 export { canManageRole, cantGiveRole, manageRoleError } from "./roles";
 export type { RoleRefusal } from "./roles";
-export type { Requires } from "./requires";
+export type { InServer, Requires } from "./requires";
 export type { TextFallback } from "./text";
 export {
 	answerFirst,

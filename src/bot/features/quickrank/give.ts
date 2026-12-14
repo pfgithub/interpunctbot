@@ -13,6 +13,7 @@
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { durationFromText } from "../../framework/duration";
 import {
+	inServer,
 	button,
 	canManageRole,
 	cantGiveRole,
@@ -31,8 +32,10 @@ import {
 	textInput,
 	Text,
 	type Ctx,
+	type GuildCtx,
 	type FetchedMessage,
 	type Response,
+	type InServer,
 } from "../../framework";
 import { MAX_CHOICES } from "../../framework/menu";
 import {
@@ -247,14 +250,14 @@ function timeForm() {
 }
 
 /** Why this message gets no Give a rank: the bot's own, a member who left, … */
-async function memberOf(ctx: Ctx, m: FetchedMessage) {
+async function memberOf(ctx: GuildCtx, m: FetchedMessage) {
 	if (m.authorId === ctx.guilds.botUserId) return undefined;
-	return await ctx.discord.member(ctx.guild!.id, m.authorId);
+	return await ctx.discord.member(ctx.guild.id, m.authorId);
 }
 
 /** The panel's state for a member's message, before anything is given. */
 async function stateFor(
-	ctx: Ctx,
+	ctx: GuildCtx,
 	r: Ranking,
 	ranks: Rank[],
 	m: FetchedMessage,
@@ -296,7 +299,7 @@ export const giveAction = messageAction({
 	label: "Give a rank",
 	// its own button only when the menu can't give every rank: too many, or a time to type
 	async offer(ctx, m) {
-		if (!ctx.guild || m.authorId === ctx.guilds.botUserId) return false;
+		if (!inServer(ctx) || m.authorId === ctx.guilds.botUserId) return false;
 		const r = await ranking(ctx);
 		const ranks = r ? ranksFor(ctx, r) : [];
 		return (
@@ -306,7 +309,7 @@ export const giveAction = messageAction({
 	},
 	// otherwise each rank is a button in the menu: one press gives it
 	async choices(ctx, m) {
-		if (!ctx.guild || m.authorId === ctx.guilds.botUserId) return [];
+		if (!inServer(ctx) || m.authorId === ctx.guilds.botUserId) return [];
 		const r = await ranking(ctx);
 		const ranks = r ? ranksFor(ctx, r) : [];
 		if (!r || !ranks.length || !inMenu(ranks)) return [];
@@ -322,6 +325,8 @@ export const giveAction = messageAction({
 		);
 	},
 	async run(ctx, m, choice) {
+		// offered only in servers (offer and choices above)
+		if (!inServer(ctx)) return fail("This only works in a server.");
 		const r = await ranking(ctx);
 		if (!r)
 			return fail(
@@ -481,7 +486,7 @@ async function takeBack(ctx: Ctx, s: GiveState): Promise<Response | undefined> {
 	return undefined;
 }
 
-export const givePanel = element<GiveState, GiveMsg>({
+export const givePanel = element<GiveState, GiveMsg, InServer>({
 	kind: "QUICKRANK_GIVE",
 	requires: { guild: true },
 	encode: (msg) =>

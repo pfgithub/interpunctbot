@@ -18,7 +18,7 @@ import {
 	route,
 	type Command,
 	type Ctx,
-	type Requires,
+	type InServer,
 	type Response,
 	type Text,
 } from "../../framework";
@@ -29,7 +29,7 @@ const DAY = 24 * 60 * 60 * 1000;
 /** Discord refuses bulk deletes of messages older than 14 days; 13 leaves a margin */
 const BULK_MAX_AGE = 13 * DAY;
 
-const runner: Requires = { guild: true, runner: ["manage_messages_here"] };
+const runner: InServer = { guild: true, runner: ["manage_messages_here"] };
 
 const plural = (n: number, one: string, many: string) =>
 	`${n} ${n === 1 ? one : many}`;

@@ -26,7 +26,7 @@ const listAlias = command({
 	async run(ctx) {
 		return autodeletePanel.create(
 			ctx,
-			{ rules: await listRules(ctx.guild!.id), page: 0 },
+			{ rules: await listRules(ctx.guild.id), page: 0 },
 			{ visibility: "private" },
 		);
 	},

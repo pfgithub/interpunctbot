@@ -49,7 +49,7 @@ const reset = command({
 	args: {},
 	requires: { guild: true, runner: ["manage_server"] },
 	async run(ctx) {
-		if (!(await loggingEnabled(ctx.guild!.id)))
+		if (!(await loggingEnabled(ctx.guild.id)))
 			return fail("Logging is not enabled on your server");
 		return reply(raw("Logs have been reset."), { tone: "success" });
 	},
@@ -73,7 +73,7 @@ const disable = command({
 	args: {},
 	requires: { guild: true, runner: ["manage_server"] },
 	async run(ctx) {
-		const guildId = ctx.guild!.id; // requires.guild
+		const guildId = ctx.guild.id; // requires.guild
 		if (!(await loggingEnabled(guildId)))
 			return fail("Logs are already disabled.");
 		await setLoggingEnabled(guildId, false);

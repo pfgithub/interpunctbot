@@ -5,6 +5,7 @@
 
 import { isPrototypeKey, ownGet } from "../../../lib/safekeys";
 import {
+	inServer,
 	arg,
 	command,
 	escapeNoPings,
@@ -12,17 +13,16 @@ import {
 	raw,
 	renderDocs,
 	reply,
-	type Ctx,
-	type Requires,
+	type GuildCtx,
+	type InServer,
 } from "../../framework";
 import { moved } from "../channels/removed";
 import { customCommands, updateCustomCommands } from "./storage";
 import { listTexts } from "./texts";
 
-const manageServer: Requires = { guild: true, runner: ["manage_server"] };
+const manageServer: InServer = { guild: true, runner: ["manage_server"] };
 
 /** requires.guild */
-const guildOf = (ctx: Ctx) => ctx.guild!;
 
 const builtIn =
 	"That command is already built into interpunct bot. Pick a different name.";
@@ -33,7 +33,7 @@ const success = (text: string) => reply(raw(text), { tone: "success" });
  * Docs markup (`{Command|…}` shown as the slash or the text form) with the values
  * escaped for it.
  */
-export function tagged(ctx: Ctx) {
+export function tagged(ctx: GuildCtx) {
 	return async (
 		strings: TemplateStringsArray,
 		...values: string[]
@@ -80,7 +80,7 @@ const remove = command({
 	},
 	requires: manageServer,
 	async run(ctx, { name }) {
-		const guild = guildOf(ctx);
+		const guild = ctx.guild;
 		const typed = name.trim();
 		const removed = await updateCustomCommands(guild.id, (lists) => {
 			// names are stored lower case (an exact match first, for any stored otherwise)
@@ -133,7 +133,7 @@ const listCommands = command({
 	},
 	args: {},
 	async run(ctx) {
-		if (!ctx.guild) return fail(raw(listTexts.cannotBeUsedInPms));
+		if (!inServer(ctx)) return fail(raw(listTexts.cannotBeUsedInPms));
 		return reply(
 			raw(
 				listTexts.listLists(
@@ -151,8 +151,12 @@ function pastebinId(url: string): string | undefined {
 }
 
 /** lists add / lists edit: `<name> <pastebin link>`, both read from the rest of the message. */
-async function addOrEditList(ctx: Ctx, mode: "add" | "edit", argText: string) {
-	const guild = guildOf(ctx);
+async function addOrEditList(
+	ctx: GuildCtx,
+	mode: "add" | "edit",
+	argText: string,
+) {
+	const guild = ctx.guild;
 	const prefix = await guild.settings.getPrefix();
 	const [first, ...rest] = argText.split(" ");
 	const pastebinUrl = rest.join(" ").trim();

@@ -24,9 +24,10 @@ import {
 	textBlock,
 	textInput,
 	type Command,
-	type Ctx,
+	type GuildCtx,
 	type Design,
 	type Response,
+	type InServer,
 } from "../../framework";
 import { saveReply, whyNot } from "./replies";
 import { customCommands } from "./storage";
@@ -42,8 +43,8 @@ type Msg = { t: "add" } | { t: "edit"; i: number } | { t: "settings" };
 /** A message holds at most 40 components: the replies past these are listed by name. */
 const SHOWN = 15;
 
-async function load(ctx: Ctx): Promise<State> {
-	const guild = ctx.guild!;
+async function load(ctx: GuildCtx): Promise<State> {
+	const guild = ctx.guild;
 	const all = await customCommands(guild.id);
 	const entries = Object.entries(all)
 		.map(([name, c]): Entry => {
@@ -185,7 +186,7 @@ function form(title: string, msg: Msg, name = "", text = "", design?: Design) {
 const warn = (text: string) =>
 	reply(raw(text), { visibility: "private", tone: "warning" });
 
-export const repliesPanel = element<State, Msg>({
+export const repliesPanel = element<State, Msg, InServer>({
 	kind: "CUSTOMCMDS",
 	openedBy: { slash: "command" },
 	requires: { guild: true, runner: ["manage_server"] },
@@ -202,7 +203,7 @@ export const repliesPanel = element<State, Msg>({
 	render,
 	async update(state, msg, ctx) {
 		if (msg.t === "settings") return { response: await openSettings(ctx) };
-		const guildId = ctx.guild!.id;
+		const guildId = ctx.guild.id;
 		const entry = msg.t === "edit" ? state.entries[msg.i] : undefined;
 		if (msg.t === "edit" && entry?.kind !== "reply")
 			return { state: await load(ctx) };
@@ -251,12 +252,12 @@ export const panelCommand: Command = command({
 });
 
 /** /settings: the saved replies page, in place of the pressed message. */
-export async function repliesPage(ctx: Ctx): Promise<Response> {
+export async function repliesPage(ctx: GuildCtx): Promise<Response> {
 	return repliesPanel.swapIn(ctx, await load(ctx));
 }
 
-export async function repliesSummary(ctx: Ctx): Promise<string> {
-	const n = Object.values(await customCommands(ctx.guild!.id)).filter(
+export async function repliesSummary(ctx: GuildCtx): Promise<string> {
+	const n = Object.values(await customCommands(ctx.guild.id)).filter(
 		(c) => c.type === "command",
 	).length;
 	return n ? `${n} repl${n === 1 ? "y" : "ies"}` : "None yet.";

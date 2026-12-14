@@ -6,8 +6,9 @@ import {
 	element,
 	md,
 	none,
-	type Ctx,
+	type GuildCtx,
 	type Text,
+	type InServer,
 } from "../../../framework";
 import { code, beforeCommand } from "../../../framework/naming";
 import { funOn, label, type Topic } from "./common";
@@ -30,7 +31,7 @@ The buttons answer as a press does, privately. To see each error as a text comma
 
 const error = (name: string) => sampleRoute.id("e", name);
 
-export const errorsPanel = element<State, never>({
+export const errorsPanel = element<State, never, InServer>({
 	kind: "STYLESERRORS",
 	requires: funOn,
 	encode: () => [],
@@ -54,8 +55,8 @@ export const errorsPanel = element<State, never>({
 export const errorsTopic: Topic = {
 	summary:
 		"a failure, a permission error and an internal error, as text command replies and as answers to a press",
-	async post(ctx: Ctx) {
-		const prefix = await ctx.guild!.settings.getPrefix(); // the command requires a server
+	async post(ctx: GuildCtx) {
+		const prefix = await ctx.guild.settings.getPrefix(); // the command requires a server
 		await errorsPanel.post(ctx, { prefix });
 		return none;
 	},

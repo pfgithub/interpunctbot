@@ -125,13 +125,13 @@ export const saveRoute = route({
 	parse: () => ({}),
 	async handle(ctx): Promise<Response> {
 		const name = ctx.input?.text("name") ?? "";
-		const outcome = await saveReply(ctx, ctx.guild!.id, {
+		const outcome = await saveReply(ctx, ctx.guild.id, {
 			name,
 			typed: ctx.input?.text("text") ?? "",
 		});
 		const why = whyNot(outcome, name);
 		if (why) return warn(why);
-		const prefix = await ctx.guild!.settings.getPrefix();
+		const prefix = await ctx.guild.settings.getPrefix();
 		const typed = "`" + prefix + name.trim().toLowerCase() + "`";
 		return reply(
 			raw(
@@ -211,11 +211,11 @@ export const answerRoute = route({
 		channel && message ? { channel, message } : undefined,
 	async handle(ctx, { channel, message }): Promise<Response> {
 		const name = ctx.input?.chosen("reply")[0];
-		const chosen = (await repliesOf(ctx.guild!.id)).find(
+		const chosen = (await repliesOf(ctx.guild.id)).find(
 			(r) => r.name === name,
 		);
 		if (!chosen) return warn("That reply was removed meanwhile.");
-		const prefix = await ctx.guild!.settings.getPrefix();
+		const prefix = await ctx.guild.settings.getPrefix();
 		// the reply notifies the member who asked; nothing in the text pings
 		const quiet = (t: string) =>
 			new Text(t, { users: [], roles: [], everyone: false });

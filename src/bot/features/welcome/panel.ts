@@ -46,11 +46,13 @@ import {
 	textWithMentions,
 	type Command,
 	type Ctx,
+	type GuildCtx,
 	type Design,
 	type FetchedMessage,
 	type Modal,
 	type Response,
 	type View,
+	type InServer,
 } from "../../framework";
 import { checkRequires } from "../../framework/requires";
 import { globalConfig } from "../../../config";
@@ -90,7 +92,7 @@ const WORDS = {
 } as const;
 
 /** Why the bot can't post in `channelId`, or undefined. */
-function cantPost(ctx: Ctx, channelId: string): string | undefined {
+function cantPost(ctx: GuildCtx, channelId: string): string | undefined {
 	const c = ctx.guilds.channel(channelId);
 	if (!c || c.guildId !== ctx.guild?.id) return "that channel is gone";
 	if (c.type !== (ChannelType.GuildText as number))
@@ -102,7 +104,7 @@ function cantPost(ctx: Ctx, channelId: string): string | undefined {
 }
 
 /** The message as it would be posted, with the presser as the member. */
-function filled(ctx: Ctx, message: string): string {
+function filled(ctx: GuildCtx, message: string): string {
 	const name = ctx.user.displayName ?? ctx.user.name ?? "you";
 	return fillMember(message, {
 		mention: `<@${ctx.user.id}>`,
@@ -111,7 +113,7 @@ function filled(ctx: Ctx, message: string): string {
 }
 
 /** The start of the message's first line as it would be posted, with inter·punct as the member. */
-function gist(ctx: Ctx, message: string): string {
+function gist(ctx: GuildCtx, message: string): string {
 	const bot = ctx.guilds.botUserId;
 	const line = fillMember(
 		message
@@ -148,7 +150,7 @@ const WARNING = 0xc46800;
 const ON = 0x23a55a;
 
 /** One message: a card with its status, the start of its text, Edit, and what's missing. */
-function card(ctx: Ctx, w: Which, s: Side) {
+function card(ctx: GuildCtx, w: Which, s: Side) {
 	const words = WORDS[w];
 	const problem = s.channel ? cantPost(ctx, s.channel) : undefined;
 	const status = s.message && s.channel ? `<#${s.channel}>` : "Off";
@@ -210,7 +212,7 @@ const warn = (text: string) => ({
 	response: reply(raw(text), { visibility: "private", tone: "warning" }),
 });
 
-export const messagesPanel = element<State, Msg>({
+export const messagesPanel = element<State, Msg, InServer>({
 	kind: "MEMBERMSGS",
 	openedBy: { slash: "msgs setup" },
 	requires: { guild: true, runner: ["manage_server"] },
@@ -242,7 +244,7 @@ export const messagesPanel = element<State, Msg>({
 		]),
 	async update(state, msg, ctx) {
 		if (msg.t === "settings") return { response: await openSettings(ctx) };
-		const guildId = ctx.guild!.id;
+		const guildId = ctx.guild.id;
 		const s = state[msg.w];
 		switch (msg.t) {
 			case "edit":
@@ -386,7 +388,7 @@ export const panelCommand: Command = command({
 	args: {},
 	requires: { guild: true, runner: ["manage_server"] },
 	async run(ctx) {
-		const guildId = ctx.guild!.id;
+		const guildId = ctx.guild.id;
 		return messagesPanel.create(
 			ctx,
 			{
@@ -493,7 +495,7 @@ export const memberMessageEditRoute = route({
 		return which ? { w: which, channelId, messageId } : undefined;
 	},
 	async handle(ctx, { w, channelId, messageId }): Promise<Response> {
-		const guildId = ctx.guild!.id;
+		const guildId = ctx.guild.id;
 		const read = readForm(ctx);
 		if ("problem" in read)
 			return reply(raw(read.problem), {
@@ -538,12 +540,12 @@ async function sides(guildId: string): Promise<State> {
 }
 
 /** /settings: the welcome and goodbye page, in place of the pressed message. */
-export async function welcomePage(ctx: Ctx): Promise<Response> {
-	return messagesPanel.swapIn(ctx, await sides(ctx.guild!.id));
+export async function welcomePage(ctx: GuildCtx): Promise<Response> {
+	return messagesPanel.swapIn(ctx, await sides(ctx.guild.id));
 }
 
-export async function welcomeSummary(ctx: Ctx): Promise<string> {
-	const s = await sides(ctx.guild!.id);
+export async function welcomeSummary(ctx: GuildCtx): Promise<string> {
+	const s = await sides(ctx.guild.id);
 	const one = (w: Which) =>
 		`${WORDS[w].Name}: ${s[w].channel && s[w].message ? `<#${s[w].channel}>` : "off"}`;
 	return `${one("welcome")} · ${one("goodbye")}`;

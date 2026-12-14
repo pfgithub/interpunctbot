@@ -26,6 +26,7 @@ import {
 	type Field,
 	type ModalItem,
 	type Text,
+	type InServer,
 } from "../../../framework";
 import { funOn, label, sleep, type Topic } from "./common";
 
@@ -225,7 +226,7 @@ const after = (ms: number, text: string, visibility: "public" | "private") =>
 		return reply(text, { visibility });
 	});
 
-export const interactionsPanel = element<State, Msg>({
+export const interactionsPanel = element<State, Msg, InServer>({
 	kind: "STYLESPANEL",
 	requires: funOn,
 	encode(msg) {

@@ -8,6 +8,7 @@ import {
 	reply,
 	roleDisplay,
 	type Ctx,
+	type GuildCtx,
 	type Feature,
 	type GuildEmoji,
 } from "../../framework";
@@ -26,8 +27,8 @@ const roleList = (roles: readonly string[]) =>
 	roles.map((r) => `- <@&${r}>\n`).join("");
 
 /** The answer's last line: how to undo, with the server's prefix. */
-async function undoHint(ctx: Ctx, e: GuildEmoji): Promise<string> {
-	const prefix = await ctx.guild!.settings.getPrefix(); // requires.guild
+async function undoHint(ctx: GuildCtx, e: GuildEmoji): Promise<string> {
+	const prefix = await ctx.guild.settings.getPrefix(); // requires.guild
 	return `> If this was a mistake, reset the restrictions for this emoji with \`${prefix}emoji unrestrict ${e.id}\``;
 }
 
@@ -62,7 +63,7 @@ const restrict = command({
 	},
 	requires: MANAGE_EMOJI,
 	async run(ctx, { emoji, role }) {
-		const guildId = ctx.guild!.id; // requires.guild
+		const guildId = ctx.guild.id; // requires.guild
 		const before = await ctx.discord.emoji(guildId, emoji.id);
 		const roles = [...new Set([...before.roles, role.id])];
 		const e = await ctx.discord.setEmojiRoles(
@@ -111,7 +112,7 @@ const unrestrict = command({
 	},
 	requires: MANAGE_EMOJI,
 	async run(ctx, { emoji, role }) {
-		const guildId = ctx.guild!.id; // requires.guild
+		const guildId = ctx.guild.id; // requires.guild
 		if (!role) {
 			const e = await ctx.discord.setEmojiRoles(
 				guildId,
@@ -164,7 +165,7 @@ const inspect = command({
 	args: { emoji: emojiArg() },
 	requires: { guild: true },
 	async run(ctx, { emoji }) {
-		const e = await ctx.discord.emoji(ctx.guild!.id, emoji.id);
+		const e = await ctx.discord.emoji(ctx.guild.id, emoji.id);
 		const url = `https://cdn.discordapp.com/emojis/${e.id}.${e.animated ? "gif" : "png"}`;
 		return reply(
 			raw(

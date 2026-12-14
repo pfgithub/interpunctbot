@@ -27,7 +27,8 @@ import {
 	textBlock,
 	textInput,
 	type Command,
-	type Ctx,
+	type GuildCtx,
+	type InServer,
 	type Requires,
 	type Response,
 } from "../../framework";
@@ -48,7 +49,7 @@ import {
 	type Audience,
 } from "./storage";
 
-const manageServer: Requires = { guild: true, runner: ["manage_server"] };
+const manageServer: InServer = { guild: true, runner: ["manage_server"] };
 
 type Area =
 	| "welcome"
@@ -64,8 +65,8 @@ type AreaDef = {
 	name: string;
 	/** what it's for, when the summary doesn't say */
 	about: string;
-	open: (ctx: Ctx) => Promise<Response>;
-	summary?: (ctx: Ctx) => Promise<string>;
+	open: (ctx: GuildCtx) => Promise<Response>;
+	summary?: (ctx: GuildCtx) => Promise<string>;
 	/** besides manage_server */
 	requires?: Requires;
 };
@@ -146,7 +147,7 @@ const AREA_TAG: Record<Area, string> = {
 	general: "g",
 };
 
-async function homeState(ctx: Ctx): Promise<HomeState> {
+async function homeState(ctx: GuildCtx): Promise<HomeState> {
 	const lines: HomeState["lines"] = {};
 	await Promise.all(
 		ORDER.map(async (a) => {
@@ -157,7 +158,7 @@ async function homeState(ctx: Ctx): Promise<HomeState> {
 	return { lines };
 }
 
-export const settingsHome = element<HomeState, HomeMsg>({
+export const settingsHome = element<HomeState, HomeMsg, InServer>({
 	kind: "SETTINGS",
 	openedBy: { slash: "settings" },
 	requires: manageServer,
@@ -215,7 +216,7 @@ export const settingsHome = element<HomeState, HomeMsg>({
 });
 
 /** The first page in place of the pressed message: every page's "‹ All settings". */
-export async function openSettings(ctx: Ctx): Promise<Response> {
+export async function openSettings(ctx: GuildCtx): Promise<Response> {
 	return settingsHome.swapIn(ctx, await homeState(ctx));
 }
 
@@ -245,17 +246,17 @@ const AUDIENCE: { value: Audience; label: string; description: string }[] = [
 
 const code = (s: string) => "`" + s.replace(/`/g, "ˋ") + "`";
 
-async function generalState(ctx: Ctx): Promise<GeneralState> {
-	const s = ctx.guild!.settings;
+async function generalState(ctx: GuildCtx): Promise<GeneralState> {
+	const s = ctx.guild.settings;
 	return {
 		prefix: await s.getPrefix(),
 		errors: await s.getCommandErrors(),
-		unknown: await getUnknownCommandMessages(ctx.guild!.id),
+		unknown: await getUnknownCommandMessages(ctx.guild.id),
 		fun: await s.getFunEnabled(),
 	};
 }
 
-async function generalSummary(ctx: Ctx): Promise<string> {
+async function generalSummary(ctx: GuildCtx): Promise<string> {
 	const g = await generalState(ctx);
 	return `Prefix ${code(g.prefix)} · fun ${g.fun ? "on" : "off"}`;
 }
@@ -281,7 +282,7 @@ const GTAG = {
 	unknown: "u",
 } as const;
 
-export const generalPanel = element<GeneralState, GeneralMsg>({
+export const generalPanel = element<GeneralState, GeneralMsg, InServer>({
 	kind: "SETTINGSGEN",
 	openedBy: { slash: "settings" },
 	requires: manageServer,
@@ -350,7 +351,7 @@ export const generalPanel = element<GeneralState, GeneralMsg>({
 			]),
 		]),
 	async update(state, msg, ctx) {
-		const guildId = ctx.guild!.id;
+		const guildId = ctx.guild.id;
 		switch (msg.t) {
 			case "back":
 				return { response: await openSettings(ctx) };
@@ -412,7 +413,7 @@ export const generalPanel = element<GeneralState, GeneralMsg>({
 	},
 });
 
-async function generalPage(ctx: Ctx): Promise<Response> {
+async function generalPage(ctx: GuildCtx): Promise<Response> {
 	return generalPanel.swapIn(ctx, await generalState(ctx));
 }
 

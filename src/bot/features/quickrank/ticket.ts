@@ -15,6 +15,7 @@ import {
 	route,
 	select,
 	type Ctx,
+	type GuildCtx,
 	type Response,
 } from "../../framework";
 import { ticketOwner } from "../tickets";
@@ -42,8 +43,8 @@ type Ranking = {
  * Who this press would rank, if the presser may rank at all: the member whose ticket this
  * channel is. What to answer otherwise.
  */
-async function ranking(ctx: Ctx): Promise<Ranking | Response> {
-	const guildId = ctx.guild!.id;
+async function ranking(ctx: GuildCtx): Promise<Ranking | Response> {
+	const guildId = ctx.guild.id;
 	const member = await ticketOwner(ctx, ctx.channelId);
 	if (!member) return fail("This isn't a ticket any more.");
 	const config = await quickrankConfig(guildId);

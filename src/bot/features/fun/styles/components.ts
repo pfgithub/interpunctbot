@@ -12,7 +12,7 @@ import {
 	select,
 	userSelect,
 	type Button,
-	type Ctx,
+	type GuildCtx,
 } from "../../../framework";
 import { RULES_EMOJI } from "../../games/shared/button-games";
 import { label, send, type Topic } from "./common";
@@ -51,8 +51,8 @@ const shapes: Button<never>[] = [
 ];
 
 /** The bot's highest role other than @everyone, as a default value: any role works. */
-function aRole(ctx: Ctx): string[] {
-	const guild = ctx.guild!.id; // the command requires a server
+function aRole(ctx: GuildCtx): string[] {
+	const guild = ctx.guild.id; // the command requires a server
 	const role = ctx.guilds
 		.roles(guild)
 		.filter((r) => r.id !== guild)

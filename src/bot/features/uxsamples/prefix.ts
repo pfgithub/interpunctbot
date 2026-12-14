@@ -8,18 +8,18 @@ import {
 	reply,
 	slashMention,
 	type Command,
-	type Ctx,
-	type Requires,
+	type GuildCtx,
+	type InServer,
 } from "../../framework";
 import { setPrefix } from "../settings/storage";
 import { beforeCommand, code, denied } from "./style";
 
-const manageServer: Requires = { guild: true, runner: ["manage_server"] };
+const manageServer: InServer = { guild: true, runner: ["manage_server"] };
 
-async function run(ctx: Ctx, args: { [name: string]: unknown }) {
+async function run(ctx: GuildCtx, args: { [name: string]: unknown }) {
 	const no = await denied(ctx, manageServer, "change the prefix");
 	if (no) return fail(no);
-	const guild = ctx.guild!; // requires.guild
+	const guild = ctx.guild; // requires.guild
 	const newPrefix = typeof args.to === "string" ? args.to.trim() : "";
 	const visibility = ctx.surface === "text" ? "public" : "private";
 	if (!newPrefix) {

@@ -9,14 +9,12 @@ import {
 	setterMentions,
 	withoutUnsendable,
 	withWarnings,
-	type Ctx,
 } from "../../framework";
 import { cannotSendIn } from "../welcome/channel";
 import { forgetLastPost } from "./repost";
 import { updatePinbottom } from "./storage";
 
 /** requires.guild */
-const guildOf = (ctx: Ctx) => ctx.guild!;
 
 export const pinbottom = command({
 	name: "pinbottom",
@@ -65,7 +63,7 @@ export const pinbottom = command({
 				refused,
 			);
 		// the copy posted last stays known, so the next copy replaces it
-		await updatePinbottom(guildOf(ctx).id, channel.id, (p) => {
+		await updatePinbottom(ctx.guild.id, channel.id, (p) => {
 			p.pinBottom = message;
 			p.pinBottomMentions = setterMentions(ctx, message);
 		});

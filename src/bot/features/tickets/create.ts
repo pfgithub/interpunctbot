@@ -243,7 +243,7 @@ export const createTicketButton = route({
 	// "q": the question's form was submitted
 	parse: ([form]) => ({ answered: form === "q" }),
 	async handle(ctx, { answered }) {
-		const guild = ctx.guild!;
+		const guild = ctx.guild;
 		const config = await ticketConfig(guild.id);
 		const question = config.main.question;
 		if (question && !answered && config.main.category)

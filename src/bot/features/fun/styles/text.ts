@@ -8,7 +8,7 @@ import {
 	none,
 	raw,
 	slashMention,
-	type Ctx,
+	type GuildCtx,
 	type Text,
 } from "../../../framework";
 import { RULES_EMOJI } from "../../games/shared/button-games";
@@ -95,8 +95,8 @@ const FORMATS: [string, string][] = [
 ];
 
 /** A role to mention: the server's highest role other than @everyone, if it has one. */
-function someRole(ctx: Ctx): string | undefined {
-	const guild = ctx.guild!.id; // the command requires a server
+function someRole(ctx: GuildCtx): string | undefined {
+	const guild = ctx.guild.id; // the command requires a server
 	return ctx.guilds
 		.roles(guild)
 		.filter((r) => r.id !== guild)

@@ -3,7 +3,7 @@
 
 import type * as d from "discord-api-types/v10";
 import { ArgError, resolveArgs, type AnyArg, type Arg } from "./args";
-import type { Ctx } from "./context";
+import type { Ctx, CtxFor } from "./context";
 import type { Text } from "./message";
 import { checkRequires, type Requires } from "./requires";
 import { handlerResponse, type Response } from "./response";
@@ -43,13 +43,14 @@ export type CommandDocs =
 	 */
 	| { page: false; description: string };
 
-export type CommandDef<A extends Args> = {
+export type CommandDef<A extends Args, R extends Requires = Requires> = {
 	/** Lowercase words: `ip!<name>` and /<name> (up to three words for slash). */
 	name: string;
 	docs: CommandDocs;
 	/** In text order: text commands take them positionally. */
 	args: A;
-	requires?: Requires;
+	/** with `guild`, `run` gets a GuildCtx (and so must the text command's, if it differs) */
+	requires?: R;
 	/**
 	 * `requires`: where the text command's requirements differ from the slash command's.
 	 * `ignoreRest`: words after the
@@ -70,7 +71,7 @@ export type CommandDef<A extends Args> = {
 	install?: Install;
 	/** the slash command's name (its last word) and description in other languages */
 	localizations?: Localizations;
-	run(ctx: Ctx, args: ArgValues<A>): Response | Promise<Response>;
+	run(ctx: CtxFor<R>, args: ArgValues<A>): Response | Promise<Response>;
 };
 
 export type Install = {
@@ -102,14 +103,18 @@ export type Command = Required<
 
 const NAME = /^[a-z0-9_-]+( [a-z0-9_-]+)*$/;
 
-export function command<A extends Args>(def: CommandDef<A>): Command {
+export function command<A extends Args, const R extends Requires = Requires>(
+	def: CommandDef<A, R>,
+): Command {
 	if (!NAME.test(def.name)) throw new Error("bad command name: " + def.name);
 	if ("page" in def.docs && def.text !== false)
 		throw new Error(
 			`${def.name}: a command without a help page needs text: false`,
 		);
-	const requires = def.requires ?? {};
+	const requires: Requires = def.requires ?? {};
 	const textRequires = (def.text && def.text.requires) || requires;
+	if (requires.guild && !textRequires.guild)
+		throw new Error(`${def.name}: text.requires must keep guild`);
 	const argList = Object.entries(def.args);
 	if (
 		(!requires.guild || !textRequires.guild) &&
@@ -157,7 +162,8 @@ export function command<A extends Args>(def: CommandDef<A>): Command {
 		slashPath,
 		...(def.install && { install: def.install }),
 		...(def.localizations && { localizations: def.localizations }),
-		run: (ctx, args) => def.run(ctx, args as ArgValues<A>),
+		// checkRequires has refused a ctx without a guild if `requires.guild`
+		run: (ctx, args) => def.run(ctx as CtxFor<R>, args as ArgValues<A>),
 	};
 }
 

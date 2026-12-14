@@ -15,6 +15,7 @@ import {
 	reply,
 	UserError,
 	type Ctx,
+	type GuildCtx,
 	type Response,
 } from "../../framework";
 import * as api from "./api";
@@ -33,14 +34,14 @@ function sameCategory(a: string, b: string): boolean {
 	return norm(a) === norm(b);
 }
 
-const prefix = (ctx: Ctx) => ctx.guild!.settings.getPrefix(); // requires.guild
+const prefix = (ctx: GuildCtx) => ctx.guild.settings.getPrefix(); // requires.guild
 
 /** The server's game and the category asked for (its default category if none). */
 async function gameAndCategory(
-	ctx: Ctx,
+	ctx: GuildCtx,
 	categoryName: string,
 ): Promise<{ gameID: string; category: api.Category }> {
-	const set = await getDefault(ctx.guild!.id); // requires.guild
+	const set = await getDefault(ctx.guild.id); // requires.guild
 	if (!set)
 		throw new UserError(
 			raw(
@@ -76,7 +77,7 @@ const card = (ctx: Ctx, c: Card): Response =>
 
 /** The run in a place, or a runner's run (by speedrun.com username). */
 async function showRun(
-	ctx: Ctx,
+	ctx: GuildCtx,
 	which: number | string,
 	categoryName: string,
 ): Promise<Response> {
@@ -267,7 +268,7 @@ const disable = command({
 	args: {},
 	requires: { guild: true, runner: ["manage_server"] },
 	async run(ctx) {
-		await clearDefault(ctx.guild!.id); // requires.guild
+		await clearDefault(ctx.guild.id); // requires.guild
 		return reply(raw("Speedrun commands disabled."), { tone: "success" });
 	},
 });
@@ -332,7 +333,7 @@ const set = command({
 						`The category \`${escape(categoryName)}\` is not in the game.\n\tValid categories: ${escape(categories.map((c) => c.name).join(", "))}`,
 					),
 				);
-			await setDefault(ctx.guild!.id, game.id, category.id); // requires.guild
+			await setDefault(ctx.guild.id, game.id, category.id); // requires.guild
 			return reply(
 				raw(
 					escapeNoPings(

@@ -145,7 +145,7 @@ const award = command({
 	requires: { guild: true, fun: true },
 	async run(ctx, { user, award: text }) {
 		if (!text) return await docsUsage(ctx, "/help/fun/award");
-		const name = await displayName(ctx, ctx.guild!.id, user.id); // requires.guild
+		const name = await displayName(ctx, ctx.guild.id, user.id); // requires.guild
 		return reply(
 			raw(
 				`

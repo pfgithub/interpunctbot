@@ -18,6 +18,7 @@
 import { openSettings } from "../settings/home";
 import { ChannelType } from "discord-api-types/v10";
 import {
+	inServer,
 	boxValue,
 	button,
 	canManageRole,
@@ -48,11 +49,12 @@ import {
 	textBlock,
 	textInput,
 	type Command,
-	type Ctx,
+	type GuildCtx,
 	type Design,
 	type FetchedMessage,
 	type Response,
 	type View,
+	type InServer,
 } from "../../framework";
 import type { FetchedButton } from "../../framework/context";
 import {
@@ -472,8 +474,8 @@ const warn = (text: string) =>
 	reply(raw(text), { visibility: "private", tone: "warning" });
 
 /** Why the presser can't put a button giving `id` on a message. */
-function cantUse(ctx: Ctx, id: string): string | undefined {
-	const guildId = ctx.guild!.id;
+function cantUse(ctx: GuildCtx, id: string): string | undefined {
+	const guildId = ctx.guild.id;
 	const role = ctx.guilds.role(guildId, id);
 	if (id === guildId) return "@everyone can't be given with a button.";
 	if (!role) return "That role was deleted.";
@@ -501,7 +503,7 @@ const saved = (s: State): SavedPanel => {
 
 /** The message to post, or why it can't be; `fancy`: it replaces a fancy message. */
 function message(
-	ctx: Ctx,
+	ctx: GuildCtx,
 	s: State,
 	fancy = false,
 ): { message: View } | { error: string } {
@@ -522,7 +524,7 @@ function message(
 	return { message: view };
 }
 
-async function emojisOf(ctx: Ctx, guildId: string): Promise<Emoji[]> {
+async function emojisOf(ctx: GuildCtx, guildId: string): Promise<Emoji[]> {
 	const ids = ctx.guilds.emojiIds(guildId).slice(0, MAX_EMOJIS);
 	const found = await Promise.all(
 		ids.map(async (id) => {
@@ -535,8 +537,11 @@ async function emojisOf(ctx: Ctx, guildId: string): Promise<Emoji[]> {
 	return found.flatMap((e) => (e ? [e] : []));
 }
 
-async function stateOf(ctx: Ctx, more: Partial<State> = {}): Promise<State> {
-	const guildId = ctx.guild!.id;
+async function stateOf(
+	ctx: GuildCtx,
+	more: Partial<State> = {},
+): Promise<State> {
+	const guildId = ctx.guild.id;
 	const listed = async (owner: "g" | "u", id: string) =>
 		(await recentPanels(id).catch(() => [])).map((p) => ({
 			owner,
@@ -556,8 +561,8 @@ async function stateOf(ctx: Ctx, more: Partial<State> = {}): Promise<State> {
 }
 
 /** Each role becomes a button named after it, with the server emoji of the same name. */
-function addRoles(ctx: Ctx, s: State, ids: string[]) {
-	const guildId = ctx.guild!.id;
+function addRoles(ctx: GuildCtx, s: State, ids: string[]) {
+	const guildId = ctx.guild.id;
 	for (const id of ids) {
 		const no = cantUse(ctx, id);
 		if (no) return { response: warn(no) };
@@ -592,7 +597,7 @@ function addRoles(ctx: Ctx, s: State, ids: string[]) {
 	};
 }
 
-export const panelBuilder = element<State, Msg>({
+export const panelBuilder = element<State, Msg, InServer>({
 	kind: "PANEL_BUILD",
 	openedBy: { slash: "panel" },
 	requires: { guild: true, runner: ["manage_server"] },
@@ -755,7 +760,7 @@ export const panelBuilder = element<State, Msg>({
 				if (!id || b?.action.kind !== "role") return {};
 				const no = cantUse(ctx, id);
 				if (no) return { response: warn(no) };
-				const name = ctx.guilds.role(ctx.guild!.id, id)?.name ?? "";
+				const name = ctx.guilds.role(ctx.guild.id, id)?.name ?? "";
 				return at({
 					action: { kind: "role", role_id: id, role_name: name },
 				});
@@ -796,7 +801,7 @@ export const panelBuilder = element<State, Msg>({
 				const name = rest.join(":");
 				if (owner === "g" && !(await managesServer(ctx))) return {};
 				const found = await loadPanel(
-					owner === "g" ? ctx.guild!.id : ctx.user.id,
+					owner === "g" ? ctx.guild.id : ctx.user.id,
 					name,
 				);
 				if (!found)
@@ -917,7 +922,7 @@ const STYLE_COLOR: Record<number, Style> = {
 };
 
 /** A posted button as the builder has it; undefined if it isn't a panel's. */
-function fromPosted(ctx: Ctx, b: FetchedButton): PanelButton | undefined {
+function fromPosted(ctx: GuildCtx, b: FetchedButton): PanelButton | undefined {
 	const common = {
 		color: STYLE_COLOR[b.style] ?? "secondary",
 		label: b.label ?? "",
@@ -936,7 +941,7 @@ function fromPosted(ctx: Ctx, b: FetchedButton): PanelButton | undefined {
 		action: {
 			kind: "role",
 			role_id: role,
-			role_name: ctx.guilds.role(ctx.guild!.id, role)?.name ?? "",
+			role_name: ctx.guilds.role(ctx.guild.id, role)?.name ?? "",
 		},
 	};
 }
@@ -962,7 +967,7 @@ function postedText(m: FetchedMessage): { text: string; design?: Design } {
 		: { text: designGist(d).trim() || "🖼️", design: d };
 }
 
-function postedButtons(ctx: Ctx, m: FetchedMessage) {
+function postedButtons(ctx: GuildCtx, m: FetchedMessage) {
 	const all = (m.buttons ?? []).flat();
 	const parsed = all.map((b) => fromPosted(ctx, b));
 	// links alone (a design's own) don't make it a message with role buttons
@@ -976,7 +981,7 @@ export const editButtonsAction = messageAction({
 	label: "Edit buttons",
 	async offer(ctx, m) {
 		return (
-			!!ctx.guild &&
+			inServer(ctx) &&
 			m.authorId === ctx.guilds.botUserId &&
 			!!postedButtons(ctx, m) &&
 			(await managesServer(ctx))
@@ -988,7 +993,12 @@ export const editButtonsAction = messageAction({
 			{ guild: true, runner: ["manage_server"] },
 			"change this message",
 		);
-		if (no) return reply(no, { visibility: "private", tone: "warning" });
+		// the denial covers outside servers too (it requires one)
+		if (no || !inServer(ctx))
+			return reply(no ?? "This only works in a server.", {
+				visibility: "private",
+				tone: "warning",
+			});
 		const buttons = postedButtons(ctx, m);
 		if (m.authorId !== ctx.guilds.botUserId || !buttons)
 			return warn("That message isn't one of mine with buttons.");
@@ -1010,6 +1020,6 @@ export const editButtonsAction = messageAction({
 });
 
 /** /settings: a new role buttons message, in place of the pressed message. */
-export async function roleButtonsPage(ctx: Ctx): Promise<Response> {
+export async function roleButtonsPage(ctx: GuildCtx): Promise<Response> {
 	return panelBuilder.swapIn(ctx, await stateOf(ctx, { settings: true }));
 }

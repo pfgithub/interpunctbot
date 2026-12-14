@@ -51,7 +51,7 @@ const members = command({
 	},
 	requires: { guild: true, fun: true },
 	async run(ctx, { roles }) {
-		const guildId = ctx.guild!.id; // requires.guild
+		const guildId = ctx.guild.id; // requires.guild
 		const total = ctx.guilds.memberCount(guildId);
 		if (total === undefined)
 			throw new Error("members: the member count isn't known");
@@ -102,7 +102,7 @@ Joined this server 3 years ago November 14, 2023 10:13 PM`,
 	args: { user: arg.user({ description: "Who to look up" }) },
 	requires: { guild: true, fun: true },
 	async run(ctx, { user }) {
-		const member = await ctx.discord.member(ctx.guild!.id, user.id); // requires.guild
+		const member = await ctx.discord.member(ctx.guild.id, user.id); // requires.guild
 		return reply(
 			raw(
 				`Info about <@${user.id}>\nJoined discord ${when(snowflakeTime(user.id))}` +

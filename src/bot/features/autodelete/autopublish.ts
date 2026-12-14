@@ -33,7 +33,7 @@ Manage Server and Manage Messages. {Interpunct} needs Manage Messages in that ch
 		bot: { in: "channel", perms: ["manage_messages"] },
 	},
 	async run(ctx, { channel }) {
-		const guildId = ctx.guild!.id; // requires.guild
+		const guildId = ctx.guild.id; // requires.guild
 		const added = await addRule(guildId, {
 			type: "channel",
 			channel: channel.id,

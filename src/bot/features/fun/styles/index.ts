@@ -11,7 +11,7 @@ import {
 	md,
 	raw,
 	reply,
-	type Ctx,
+	type GuildCtx,
 } from "../../../framework";
 import { beforeCommand, code } from "../../uxsamples/style";
 import { funOn, type Topic } from "./common";
@@ -45,8 +45,8 @@ const names = <T extends string>(all: readonly T[]) =>
 		[n in T]: string;
 	};
 
-async function list(ctx: Ctx) {
-	const prefix = beforeCommand(await ctx.guild!.settings.getPrefix()); // requires a server
+async function list(ctx: GuildCtx) {
+	const prefix = beforeCommand(await ctx.guild.settings.getPrefix()); // requires a server
 	const lines = Object.entries(TOPICS).map(
 		([name, t]) => md`- ${code(prefix + "styles " + name)}: ${t.summary}`,
 	);

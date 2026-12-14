@@ -9,7 +9,7 @@ import {
 	reply,
 	route,
 	update,
-	type Ctx,
+	type GuildCtx,
 } from "../../framework";
 import { emoji } from "../../framework";
 
@@ -31,7 +31,7 @@ export const grantRole = route({
 	},
 	requires: { guild: true },
 	async handle(ctx, { role, sender }) {
-		const guildId = ctx.guild!.id;
+		const guildId = ctx.guild.id;
 		const adding = !ctx.user.roles.includes(role);
 		const answer = (text: string) =>
 			reply(raw(text), { visibility: "private" });
@@ -71,12 +71,12 @@ export const grantRole = route({
  * it (Manage Roles, and the role at or below their highest), or the bot can't.
  */
 async function senderRefusal(
-	ctx: Ctx,
+	ctx: GuildCtx,
 	role: string,
 	sender: string,
 ): Promise<string | undefined> {
 	const cant = `${emoji("error")} This button can't give <@&${role}> any more:`;
-	const member = await ctx.discord.member(ctx.guild!.id, sender);
+	const member = await ctx.discord.member(ctx.guild.id, sender);
 	if (!member) return `${cant} the member who posted it has left the server.`;
 	const asSender = { ...ctx, user: { id: sender, roles: member.roles } };
 	if (canManageRole(asSender, role, "runner") !== true)

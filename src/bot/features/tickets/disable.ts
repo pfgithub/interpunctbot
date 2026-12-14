@@ -12,10 +12,9 @@ import {
 	raw,
 	textBlock,
 	type Layout,
-	type Requires,
+	type InServer,
 	type Text,
 } from "../../framework";
-import { guildOf } from "./dg";
 import { setTicketConfig } from "./storage";
 
 type State = {
@@ -29,12 +28,12 @@ type State = {
 };
 type Answer = "disable" | "cancel";
 
-const manageServer: Requires = { guild: true, runner: ["manage_server"] };
+const manageServer: InServer = { guild: true, runner: ["manage_server"] };
 
 const done = (text: Text): Layout<Answer> =>
 	layout([container({}, [textBlock(text)])]);
 
-export const disableConfirmation = element<State, Answer>({
+export const disableConfirmation = element<State, Answer, InServer>({
 	kind: "TICKET_DISABLE",
 	openedBy: { slash: "ticket" },
 	// checked again on the press: they may have lost the permission since
@@ -75,7 +74,7 @@ export const disableConfirmation = element<State, Answer>({
 		}
 		if (msg === "cancel")
 			return { state: { ...state, answer: "canceled" } };
-		await setTicketConfig(guildOf(ctx).id, undefined);
+		await setTicketConfig(ctx.guild.id, undefined);
 		return {
 			state: {
 				...state,

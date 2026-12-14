@@ -86,7 +86,7 @@ export const rank = command({
 	},
 	requires: { guild: true },
 	async run(ctx, { who, ranks }): Promise<Response> {
-		const guildId = ctx.guild!.id;
+		const guildId = ctx.guild.id;
 		const member = await ctx.discord.member(guildId, who.id);
 		if (!member)
 			return await docsError(ctx, "/errors/quickrank/invalid-member");

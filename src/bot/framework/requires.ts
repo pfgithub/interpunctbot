@@ -43,6 +43,13 @@ export type Requires = {
 	textOnly?: true;
 };
 
+/**
+ * Requirements that include a server: a command, route or element declared with them gets
+ * a GuildCtx. For a shared requirement, or an element or route whose type arguments are
+ * written out: `element<State, Msg, InServer>({ requires: { guild: true, … } })`.
+ */
+export type InServer = Requires & { guild: true };
+
 const BOT_BITS: { [key in BotPerm]: [bigint, string] } = {
 	manage_channels: [P.ManageChannels, "Manage Channels"],
 	manage_emoji: [P.ManageGuildExpressions, "Manage Expressions"],

@@ -35,7 +35,7 @@ export const closeButton = route({
 	requires: { guild: true },
 	parse: () => ({}),
 	async handle(ctx) {
-		const guild = ctx.guild!;
+		const guild = ctx.guild;
 		if (!isTicket(ctx, await ticketConfig(guild.id)))
 			return fail(NOT_A_TICKET);
 		const closed = await closeTicket(
@@ -69,7 +69,7 @@ export const claimButton = route({
 	requires: { guild: true },
 	parse: () => ({}),
 	async handle(ctx) {
-		const config = await ticketConfig(ctx.guild!.id);
+		const config = await ticketConfig(ctx.guild.id);
 		if (!isTicket(ctx, config)) return fail(NOT_A_TICKET);
 		if (!config.main.enable_assignment)
 			return fail("Claiming tickets is off on this server.");

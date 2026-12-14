@@ -332,6 +332,19 @@ export interface Ctx {
 	now(): number;
 }
 
+/** The ctx of a command, route or element that `requires.guild`: always in a server. */
+export type GuildCtx = Ctx & {
+	readonly guild: NonNullable<Ctx["guild"]>;
+};
+
+/** Whether the ctx is in a server, for code that runs both in servers and outside them. */
+export function inServer(ctx: Ctx): ctx is GuildCtx {
+	return ctx.guild !== undefined;
+}
+
+/** The ctx a handler gets for its requirements: a GuildCtx if they include `guild`. */
+export type CtxFor<R> = R extends { guild: true } ? GuildCtx : Ctx;
+
 /** Docs pages (DG markup until Phase 5), for argument errors, help and docsError. */
 export interface DocsLookup {
 	/** a page's summaries; `hidden`: not on the website (registry.ts PageData) */

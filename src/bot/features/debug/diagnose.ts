@@ -22,7 +22,7 @@ export const diagnose = command({
 	args: {},
 	requires: { guild: true },
 	async run(ctx) {
-		const guildId = ctx.guild!.id; // requires.guild
+		const guildId = ctx.guild.id; // requires.guild
 		const shard = ctx.guilds.shardOf(guildId);
 		const modules = [
 			"Diagnostics:\nServer ID: `" +

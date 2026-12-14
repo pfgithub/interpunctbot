@@ -5,6 +5,7 @@
 // slash; on text a public reply.
 
 import {
+	inServer,
 	container,
 	fail,
 	layout,
@@ -19,8 +20,8 @@ import {
 	update,
 	type Command,
 	type Layout,
-	type Ctx,
-	type Requires,
+	type GuildCtx,
+	type InServer,
 	type Response,
 	type Text,
 } from "../../framework";
@@ -29,10 +30,10 @@ import { printrule } from "../autodelete/rules";
 import { listRules } from "../autodelete/storage";
 import { commandRef, denied } from "./style";
 
-const manageServer: Requires = { guild: true, runner: ["manage_server"] };
+const manageServer: InServer = { guild: true, runner: ["manage_server"] };
 
-async function page(ctx: Ctx, wanted: number): Promise<Layout> {
-	const rules = await listRules(ctx.guild!.id);
+async function page(ctx: GuildCtx, wanted: number): Promise<Layout> {
+	const rules = await listRules(ctx.guild.id);
 	const remove = await commandRef(
 		ctx,
 		"autodelete remove",
@@ -70,7 +71,7 @@ async function page(ctx: Ctx, wanted: number): Promise<Layout> {
 	]);
 }
 
-async function run(ctx: Ctx): Promise<Response> {
+async function run(ctx: GuildCtx): Promise<Response> {
 	return reply(await page(ctx, 1), {
 		visibility: ctx.surface === "text" ? "public" : "private",
 	});
@@ -88,7 +89,9 @@ export const pageRoute = route<number>({
 			manageServer,
 			"see the autodelete rules",
 		);
-		if (no) return fail(no);
+		// the denial covers outside servers too (manageServer needs one)
+		if (no || !inServer(ctx))
+			return fail(no ?? raw("This only works in a server."));
 		return update(await page(ctx, n));
 	},
 });

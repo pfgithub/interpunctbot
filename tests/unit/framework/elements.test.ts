@@ -530,7 +530,7 @@ describe("an unfinished form", () => {
 		expect(keep).toMatch(/\|~~d,\w+$/);
 		const again = await press(keep);
 		if (again.kind !== "modal") throw new Error(again.kind);
-		expect(again.modal.items![0]).toMatchObject({
+		expect(again.modal.items[0]).toMatchObject({
 			input: { value: "abcdef" },
 		});
 		// only who typed it can open it

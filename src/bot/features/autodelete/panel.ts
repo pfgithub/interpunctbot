@@ -43,8 +43,10 @@ import {
 	textInput,
 	type Command,
 	type Ctx,
+	type GuildCtx,
 	type Select,
 	type Response,
+	type InServer,
 } from "../../framework";
 import {
 	addRules,
@@ -249,7 +251,7 @@ function deletesIn(ctx: Ctx, r: AutodeleteRule, channel: string): boolean {
 
 /** Why inter·punct can't delete where a rule deletes, or undefined. */
 function problem(
-	ctx: Ctx,
+	ctx: GuildCtx,
 	where: string[] | undefined,
 	paused: string[] = [],
 ): string | undefined {
@@ -263,7 +265,7 @@ function problem(
 	if (all.length)
 		return `⚠️ I can't delete messages in ${list(all, "#")}: give ${bot} **Manage Messages** there`;
 	if (!where) {
-		const g = ctx.guild!.id;
+		const g = ctx.guild.id;
 		const roles = ctx.guilds.botRoles(g);
 		const perms =
 			roles && ctx.guilds.botUserId
@@ -276,7 +278,7 @@ function problem(
 }
 
 /** A rule's card: where and when, which messages, and Edit. */
-function card(ctx: Ctx, r: AutodeleteRule) {
+function card(ctx: GuildCtx, r: AutodeleteRule) {
 	const d = draftOf(r);
 	let head: string;
 	let sub: string;
@@ -323,7 +325,7 @@ function shown(ctx: Ctx, state: State): AutodeleteRule[] {
 		: state.rules;
 }
 
-function renderList(state: State, ctx: Ctx) {
+function renderList(state: State, ctx: GuildCtx) {
 	const rules = shown(ctx, state);
 	const pages = Math.max(1, Math.ceil(rules.length / PAGE));
 	const page = Math.min(state.page, pages - 1);
@@ -397,7 +399,7 @@ function part(title: string, hint: string, menu: Select<Msg>) {
 	return [textBlock(raw(`**${title}**\n-# ${hint}`)), row<Msg>(menu)];
 }
 
-function renderDraft(d: Draft, ctx: Ctx) {
+function renderDraft(d: Draft, ctx: GuildCtx) {
 	const times = TIMES.includes(d.after)
 		? TIMES
 		: [...TIMES, d.after].sort((a, b) => a - b);
@@ -549,7 +551,7 @@ function renderDraft(d: Draft, ctx: Ctx) {
 }
 
 /** A rule only Delete can change (autopublish, counting). */
-function renderOther(r: AutodeleteRule, ctx: Ctx) {
+function renderOther(r: AutodeleteRule, ctx: GuildCtx) {
 	return layout<Msg>([
 		row<Msg>(
 			button({ label: "‹ Back", on: { t: "cancel" } }),
@@ -564,7 +566,7 @@ function renderOther(r: AutodeleteRule, ctx: Ctx) {
 	]);
 }
 
-function render(state: State, ctx: Ctx) {
+function render(state: State, ctx: GuildCtx) {
 	if (state.draft) return renderDraft(state.draft, ctx);
 	const other = state.rules.find((r) => r.id === state.other);
 	if (other) return renderOther(other, ctx);
@@ -644,7 +646,7 @@ const PLAIN = [
 	"custom",
 ] as const;
 
-export const autodeletePanel = element<State, Msg>({
+export const autodeletePanel = element<State, Msg, InServer>({
 	kind: "AUTODELETE",
 	openedBy: { slash: "autodelete" },
 	requires: { guild: true, runner: ["manage_server", "manage_messages"] },
@@ -698,7 +700,7 @@ export const autodeletePanel = element<State, Msg>({
 	},
 	render,
 	async update(state, msg, ctx) {
-		const guildId = ctx.guild!.id;
+		const guildId = ctx.guild.id;
 		const fresh = async (more: Partial<State> = {}): Promise<State> => ({
 			...state,
 			rules: await listRules(guildId),
@@ -874,21 +876,21 @@ export const panelCommand: Command = command({
 	async run(ctx) {
 		return autodeletePanel.create(
 			ctx,
-			{ rules: await listRules(ctx.guild!.id), page: 0 },
+			{ rules: await listRules(ctx.guild.id), page: 0 },
 			{ visibility: "private" },
 		);
 	},
 });
 
 /** /settings: the autodelete page, in place of the pressed message. */
-export async function autodeletePage(ctx: Ctx): Promise<Response> {
+export async function autodeletePage(ctx: GuildCtx): Promise<Response> {
 	return autodeletePanel.swapIn(ctx, {
-		rules: await listRules(ctx.guild!.id),
+		rules: await listRules(ctx.guild.id),
 		page: 0,
 	});
 }
 
-export async function autodeleteSummary(ctx: Ctx): Promise<string> {
-	const n = (await listRules(ctx.guild!.id)).length;
+export async function autodeleteSummary(ctx: GuildCtx): Promise<string> {
+	const n = (await listRules(ctx.guild.id)).length;
 	return n ? `${n} rule${n === 1 ? "" : "s"}` : "No rules yet.";
 }

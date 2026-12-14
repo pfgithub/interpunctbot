@@ -5,7 +5,8 @@ import {
 	MARKERS,
 	md,
 	type Ctx,
-	type Requires,
+	type GuildCtx,
+	type InServer,
 	type Response,
 	type Text,
 	type View,
@@ -13,13 +14,13 @@ import {
 import { emoji } from "../../../framework";
 
 /** What each topic's buttons and posts need: fun on, as for every fun command. */
-export const funOn: Requires = { guild: true, fun: true };
+export const funOn: InServer = { guild: true, fun: true };
 
 /** A topic: its summary in the list, and what posting its samples does. */
 export type Topic = {
 	summary: string;
 	/** posts the samples; the answer is the text command's own reply, if any */
-	post(ctx: Ctx): Promise<Response>;
+	post(ctx: GuildCtx): Promise<Response>;
 };
 
 /** The subtext line that says which sample a message is: `-# styles embeds · 2. …`. */

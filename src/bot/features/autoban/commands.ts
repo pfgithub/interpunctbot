@@ -8,12 +8,10 @@ import {
 	escapeNoPings,
 	raw,
 	reply,
-	type Ctx,
 } from "../../framework";
 import { addAutobanWords, autobanWords, clearAutobanWords } from "./storage";
 
 /** requires.guild */
-const guildId = (ctx: Ctx) => ctx.guild!.id;
 
 const HEADER =
 	"Users with these words in their name (not case-sensitive) will be banned when they join the server:\n";
@@ -53,7 +51,7 @@ const add = command({
 			.filter((w) => w);
 		if (!added.length)
 			return await docsError(ctx, "/errors/autoban/no-words");
-		const all = await addAutobanWords(guildId(ctx), added);
+		const all = await addAutobanWords(ctx.guild.id, added);
 		return reply(
 			raw(
 				HEADER +
@@ -89,7 +87,7 @@ const list = command({
 	args: {},
 	requires: { guild: true, runner: ["manage_server"] },
 	async run(ctx) {
-		const words = await autobanWords(guildId(ctx));
+		const words = await autobanWords(ctx.guild.id);
 		return reply(
 			raw(
 				HEADER +
@@ -120,7 +118,7 @@ const clear = command({
 	args: {},
 	requires: { guild: true, runner: ["manage_server", "ban_members"] },
 	async run(ctx) {
-		await clearAutobanWords(guildId(ctx));
+		await clearAutobanWords(ctx.guild.id);
 		return reply(raw("Autoban is now disabled on this server"), {
 			tone: "success",
 		});
