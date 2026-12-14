@@ -13,10 +13,10 @@ export type GuildColumns = {
 	logging?: string;
 	custom_commands?: string;
 	autoban?: string;
-	unknownCommandMessages?: string;
-	failedPrecheckMessages?: string;
+	unknown_commands?: string;
+	command_errors?: string;
 	speedrun?: string; // "gameID, categoryID"
-	funEnabled?: string;
+	fun_enabled?: string;
 	autodelete?: string;
 	autodelete_limit?: number;
 	quickrank?: string;

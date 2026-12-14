@@ -342,13 +342,12 @@ describe("settings", () => {
 				replies.push(await cmd(s, s.owner, `ip!set showerrors ${v}`));
 				const row = (
 					await t.bot.query<{
-						failedPrecheckMessages: string;
-					}>(
-						`select "failedPrecheckMessages" from guilds where id = ?`,
-						[s.guild.id],
-					)
+						command_errors: string;
+					}>(`select command_errors from guilds where id = ?`, [
+						s.guild.id,
+					])
 				)[0]!;
-				stored.push(row.failedPrecheckMessages);
+				stored.push(row.command_errors);
 			}
 			await cmd(s, s.owner, "ip!set showunknowncommand never");
 			replies.push(await cmd(s, s.owner, "ip!set showerrors always"));
@@ -369,10 +368,10 @@ describe("settings", () => {
 				    "<@<user:owner>>, <:success:<id>> Bot errors will never be shown. If a command is not working and not giving any output, try re-enabling command errors with \`ip!set show errors always\`.",
 				  ],
 				  "stored": [
-				    "noone",
-				    "true",
-				    "false",
-				    "true",
+				    "never",
+				    "always",
+				    "admins",
+				    "always",
 				  ],
 				}
 			`);
@@ -448,13 +447,12 @@ describe("settings", () => {
 				);
 				const row = (
 					await t.bot.query<{
-						unknownCommandMessages: string;
-					}>(
-						`select "unknownCommandMessages" from guilds where id = ?`,
-						[s.guild.id],
-					)
+						unknown_commands: string;
+					}>(`select unknown_commands from guilds where id = ?`, [
+						s.guild.id,
+					])
 				)[0]!;
-				stored.push(row.unknownCommandMessages);
+				stored.push(row.unknown_commands);
 			}
 			replies.push(
 				await cmd(s, s.owner, "ip!set show unknown command sometimes"),
@@ -479,8 +477,8 @@ describe("settings", () => {
 				  ],
 				  "stored": [
 				    "admins",
-				    "true",
-				    "false",
+				    "always",
+				    "never",
 				  ],
 				}
 			`);
@@ -778,12 +776,12 @@ describe("settings", () => {
 			const s = setup();
 			await cmd(s, s.owner, "ip!fun disable");
 			const row = (
-				await t.bot.query<{ funEnabled: string }>(
-					`select "funEnabled" from guilds where id = ?`,
+				await t.bot.query<{ fun_enabled: string }>(
+					`select fun_enabled from guilds where id = ?`,
 					[s.guild.id],
 				)
 			)[0]!;
-			expect(row.funEnabled).toBe("false");
+			expect(row.fun_enabled).toBe("false");
 		});
 	});
 

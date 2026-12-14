@@ -60,14 +60,14 @@ describe("/set", () => {
 			  "type": 4,
 			}
 		`);
-		expect(await column(s, "funEnabled")).toBe("false");
+		expect(await column(s, "fun_enabled")).toBe("false");
 		const enabled = await run(s.general, s.owner, [
 			sub("fun", [str("to", "enable")]),
 		]);
 		expect(enabled.content).toMatch(
 			/^<:success:<id>> Fun enabled\.\n> Try it out with `ip!\w+`$/,
 		);
-		expect(await column(s, "funEnabled")).toBe("true");
+		expect(await column(s, "fun_enabled")).toBe("true");
 	});
 
 	it("show_errors: each choice", async () => {
@@ -100,7 +100,7 @@ describe("/set", () => {
 			  },
 			]
 		`);
-		expect(await column(s, "failedPrecheckMessages")).toBe("true");
+		expect(await column(s, "command_errors")).toBe("always");
 	});
 
 	it("show_unknown_command: each choice", async () => {
@@ -131,7 +131,7 @@ describe("/set", () => {
 			  },
 			]
 		`);
-		expect(await column(s, "unknownCommandMessages")).toBe("true");
+		expect(await column(s, "unknown_commands")).toBe("always");
 	});
 
 	it("manage_bot_role: sets the role", async () => {

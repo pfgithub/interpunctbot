@@ -8,8 +8,13 @@
 //       pastebin ids in `searchablePastebins` become list entries;
 //     `nameScreening` becomes the autoban words where `nameScreening2` has none.
 // - Columns and tables nothing reads any more are dropped.
-// - Renamed: `searchablePastebins` → `custom_commands`, `nameScreening2` → `autoban`, and the
-//   table `timed_events_at2` → `timed_events` (the old `timed_events` is one of the dropped).
+// - Who sees command errors and unknown-command answers is stored as always, admins or never
+//   (it was "true"/"false"/"noone" for one and "true"/"admins"/"false" for the other, with
+//   "false" meaning different things).
+// - Renamed: `searchablePastebins` → `custom_commands`, `nameScreening2` → `autoban`,
+//   `failedPrecheckMessages` → `command_errors`, `unknownCommandMessages` →
+//   `unknown_commands`, `funEnabled` → `fun_enabled`, and the table `timed_events_at2` →
+//   `timed_events` (the old `timed_events` is one of the dropped).
 //
 // down: the names and the columns come back, and the tables come back empty. The converted
 // settings stay converted (the code before this reads them the same way); what the dropped
@@ -72,7 +77,35 @@ const DEAD_TABLES = {
 const RENAMED_COLUMNS = [
 	["searchablePastebins", "custom_commands"],
 	["nameScreening2", "autoban"],
+	["failedPrecheckMessages", "command_errors"],
+	["unknownCommandMessages", "unknown_commands"],
+	["funEnabled", "fun_enabled"],
 ];
+
+/** Each audience setting's old stored values, as always, admins or never. */
+const AUDIENCES = {
+	failedPrecheckMessages: { true: "always", false: "admins", noone: "never" },
+	unknownCommandMessages: {
+		true: "always",
+		admins: "admins",
+		false: "never",
+	},
+};
+
+/**
+ * Each audience column's old values as always, admins or never; `back`: the other way. No
+ * value written is one read later in the same pass, so the order doesn't matter.
+ */
+async function rewriteAudiences(knex, back) {
+	for (const [column, values] of Object.entries(AUDIENCES))
+		for (const [from, to] of Object.entries(back ? invert(values) : values))
+			if (from !== to)
+				await knex("guilds")
+					.where(column, from)
+					.update({ [column]: to });
+}
+const invert = (o) =>
+	Object.fromEntries(Object.entries(o).map(([k, v]) => [v, k]));
 
 /** A json column's value: SQLite returns the text, Postgres the parsed value; undefined if unreadable. */
 function json(value) {
@@ -177,6 +210,8 @@ exports.up = async (knex) => {
 		after = rows[rows.length - 1].id;
 	}
 
+	await rewriteAudiences(knex, false);
+
 	for (const column of Object.keys(DEAD_COLUMNS))
 		await knex.raw("ALTER TABLE ?? DROP COLUMN ??", ["guilds", column]);
 	for (const [from, to] of RENAMED_COLUMNS)
@@ -212,6 +247,7 @@ exports.down = async (knex) => {
 			to,
 			from,
 		]);
+	await rewriteAudiences(knex, true);
 	await knex.schema.alterTable("guilds", (t) => {
 		for (const add of Object.values(DEAD_COLUMNS)) add(t);
 	});

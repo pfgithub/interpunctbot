@@ -3,25 +3,17 @@
 // the dispatcher read too (guildSettings).
 
 import GuildRow from "../../../db/guild-row";
-import { ownGet } from "../../../lib/safekeys";
 import type { GuildSettings } from "../../framework/context";
 
 /** always, admins (Manage Server), never */
 export type Audience = "always" | "admins" | "never";
 
-// stored as the old commands did: "false" means never for unknown commands, admins for errors
-const UNKNOWN_COMMANDS: { [stored: string]: Audience } = {
-	true: "always",
-	admins: "admins",
-	false: "never",
-};
-const COMMAND_ERRORS: { [stored: string]: Audience } = {
-	true: "always",
-	false: "admins",
-	noone: "never",
-};
-const stored = (table: { [stored: string]: Audience }, to: Audience) =>
-	Object.keys(table).find((k) => ownGet(table, k) === to);
+const AUDIENCES: readonly string[] = ["always", "admins", "never"];
+/** A stored audience (default: always). */
+const audience = (stored: string | undefined): Audience =>
+	stored !== undefined && AUDIENCES.includes(stored)
+		? (stored as Audience)
+		: "always";
 
 /** What the framework reads of a guild's settings, from one load of its row. */
 export function guildSettings(guildId: string): GuildSettings {
@@ -30,12 +22,8 @@ export function guildSettings(guildId: string): GuildSettings {
 		getPrefix: async () => (await row.get("prefix")) || "ip!",
 		getManageBotRole: () => row.getJson("managebotrole", { role: "" }),
 		getFunEnabled: async () =>
-			((await row.get("funEnabled")) || "true") === "true",
-		getCommandErrors: async () =>
-			ownGet(
-				COMMAND_ERRORS,
-				(await row.get("failedPrecheckMessages")) ?? "",
-			) ?? "always",
+			((await row.get("fun_enabled")) || "true") === "true",
+		getCommandErrors: async () => audience(await row.get("command_errors")),
 	};
 }
 
@@ -54,32 +42,25 @@ export async function setCommandErrors(
 	guildId: string,
 	to: Audience,
 ): Promise<void> {
-	await new GuildRow(guildId).set(
-		"failedPrecheckMessages",
-		stored(COMMAND_ERRORS, to),
-	);
+	await new GuildRow(guildId).set("command_errors", to);
 }
 
 export async function getUnknownCommandMessages(
 	guildId: string,
 ): Promise<Audience> {
-	const value = await new GuildRow(guildId).get("unknownCommandMessages");
-	return ownGet(UNKNOWN_COMMANDS, value ?? "") ?? "always";
+	return audience(await new GuildRow(guildId).get("unknown_commands"));
 }
 
 export async function setUnknownCommandMessages(
 	guildId: string,
 	to: Audience,
 ): Promise<void> {
-	await new GuildRow(guildId).set(
-		"unknownCommandMessages",
-		stored(UNKNOWN_COMMANDS, to),
-	);
+	await new GuildRow(guildId).set("unknown_commands", to);
 }
 
 export async function setFunEnabled(
 	guildId: string,
 	enabled: boolean,
 ): Promise<void> {
-	await new GuildRow(guildId).set("funEnabled", String(enabled));
+	await new GuildRow(guildId).set("fun_enabled", String(enabled));
 }

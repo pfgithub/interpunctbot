@@ -33,6 +33,9 @@ describe("the settings cleanup migration", () => {
 					y: { type: "command", text: "t" },
 				}),
 				nameScreening: JSON.stringify(["a", "b"]),
+				failedPrecheckMessages: "false",
+				unknownCommandMessages: "false",
+				funEnabled: "false",
 			},
 			{
 				id: "2",
@@ -43,6 +46,8 @@ describe("the settings cleanup migration", () => {
 				quotes: "old",
 				nameScreening: JSON.stringify(["a"]),
 				nameScreening2: JSON.stringify(["z"]),
+				failedPrecheckMessages: "noone",
+				unknownCommandMessages: "admins",
 			},
 			{ id: "3", prefix: "ip!" },
 		]);
@@ -94,6 +99,37 @@ describe("the settings cleanup migration", () => {
 			},
 			{ id: "3", events: null, custom_commands: null, autoban: null },
 		]);
+		// who sees errors and unknown commands: always, admins or never ("false" meant admins
+		// for one and never for the other)
+		expect(
+			await knex("guilds")
+				.select(
+					"id",
+					"command_errors",
+					"unknown_commands",
+					"fun_enabled",
+				)
+				.orderBy("id"),
+		).toEqual([
+			{
+				id: "1",
+				command_errors: "admins",
+				unknown_commands: "never",
+				fun_enabled: "false",
+			},
+			{
+				id: "2",
+				command_errors: "never",
+				unknown_commands: "admins",
+				fun_enabled: null,
+			},
+			{
+				id: "3",
+				command_errors: null,
+				unknown_commands: null,
+				fun_enabled: null,
+			},
+		]);
 		expect(await knex("timed_events").select("for_guild")).toEqual([
 			{ for_guild: "1" },
 		]);
@@ -103,8 +139,16 @@ describe("the settings cleanup migration", () => {
 	});
 
 	it("down and up again", async () => {
+		await knex("guilds").insert({
+			id: "1",
+			prefix: "ip!",
+			failedPrecheckMessages: "noone",
+		});
 		await knex.migrate.latest({ directory: MIGRATIONS });
 		await knex.migrate.down({ directory: MIGRATIONS });
+		expect(await knex("guilds").select("failedPrecheckMessages")).toEqual([
+			{ failedPrecheckMessages: "noone" },
+		]);
 		expect(await knex.schema.hasTable("timed_events_at2")).toBe(true);
 		expect(
 			await knex.schema.hasColumn("guilds", "searchablePastebins"),

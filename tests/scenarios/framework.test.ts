@@ -495,7 +495,7 @@ describe("command framework", () => {
 		const member = t.discord.makeUser("member");
 		guild.addMember(member);
 		await t.bot.query(
-			"insert into guilds (id, prefix, \"failedPrecheckMessages\") values (?, 'ip!', 'noone')",
+			"insert into guilds (id, prefix, command_errors) values (?, 'ip!', 'never')",
 			[guild.id],
 		);
 		t.discord.deliverGuild(guild);
