@@ -8,7 +8,7 @@
 		"check-links": "node scripts/check-links.mjs dist"
 	},
 	"dependencies": {
-		"astro": "7.4.14",
+		"astro": "7.5.0",
 		"pagefind": "1.6.0"
 	},
 	"engines": {
