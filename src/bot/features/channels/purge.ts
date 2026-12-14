@@ -2,7 +2,7 @@
 // refuses those older than two weeks there, so they are deleted one at a time while a
 // progress message counts them.
 
-import { log } from "../../../log";
+import { log } from "../../../observability/log";
 import { snowflakeTime } from "../../../lib/snowflake";
 import {
 	arg,

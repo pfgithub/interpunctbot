@@ -582,7 +582,7 @@ describe("tickets", () => {
 		);
 		expect(del.status).toBe(200);
 		expect(del.at - closed.at).toBeGreaterThanOrEqual(900);
-		// counted for the usage charts (src/usage.ts)
+		// counted for the usage charts (src/observability/usage.ts)
 		const counted = async (key: string) => {
 			const [row] = await t.bot.query<{ n: number | null }>(
 				"select sum(count) as n from usage_daily where metric = 'ticket' and key = ?",

@@ -2,7 +2,7 @@
 // "Nobody wrote" is the topic's marker: `~` until the creator's first message turns it
 // into `+` (hooks.ts).
 
-import { durationFormat } from "../../../lib/durationFormat";
+import { durationFormat } from "../../../lib/duration-format";
 import { message, raw, timedEvent } from "../../framework";
 import { closeTicket } from "./close";
 

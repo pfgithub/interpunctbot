@@ -6,7 +6,7 @@
 #   pg_exporter  ─┘         │ federate └──────┼── prometheus-longterm (interpunct:* aggregates,
 #                           └──────────────────── every 5 min, 2 years: the growth charts)
 #
-# Long-term data: the bot exports what it reads from the database (src/stats.ts) as gauges,
+# Long-term data: the bot exports what it reads from the database (src/observability/db-stats.ts) as gauges,
 # recording rules (monitoring/recording.yml) aggregate them with the edge's guild and latency
 # metrics into a few hundred `interpunct:*` series, and a second Prometheus keeps only those.
 # Raising the main instance's retention instead would keep all ~10k series at 30 s for a
@@ -101,7 +101,7 @@ let
       '';
   alertmanagerPort = 9093;
   url = "https://${cfg.domain}${cfg.path}/";
-  # one metrics target per bot process (src/metrics.ts, port metricsPort + process index)
+  # one metrics target per bot process (src/observability/metrics.ts, port metricsPort + process index)
   botProcesses = lib.genList (i: i) bot.edge.botProcesses;
   # nix/agent-access.nix serves the same site and already answers 404 for everything else
   sharedWithAgentAccess =
@@ -240,7 +240,7 @@ in
       scrapeConfigs = [
         {
           job_name = "interpunct";
-          # one target per bot process (src/metrics.ts); each has several shards
+          # one target per bot process (src/observability/metrics.ts); each has several shards
           static_configs = map (i: {
             targets = [ "127.0.0.1:${toString (cfg.metricsPort + i)}" ];
             labels.process = toString i;

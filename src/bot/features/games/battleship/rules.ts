@@ -1,11 +1,6 @@
 // Battleship's rules, without Discord: the ships, placing them, firing at a grid.
 
-import {
-	boardForEach,
-	boardGet,
-	newBoard,
-	type Board,
-} from "../gamelib/gamelib";
+import { boardForEach, boardGet, newBoard, type Board } from "../shared/board";
 
 /** `ship`: 0 for water, else which ship (SHIPS[ship]) */
 export type Tile = { ship: number; attacked: boolean };

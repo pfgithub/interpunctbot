@@ -26,7 +26,7 @@ import {
 	split,
 } from "./grant";
 import { quickrankConfig, rankRoles, type QuickrankConfig } from "./storage";
-import { RANK_BUTTON, RANK_PICK } from "./ticketButton";
+import { RANK_BUTTON, RANK_PICK } from "./ticket-button";
 
 /** At most this many ranks in the menu (Discord's limit for a select). */
 const MAX_OPTIONS = 25;

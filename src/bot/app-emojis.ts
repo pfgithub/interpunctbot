@@ -1,0 +1,129 @@
+// The bot's own emojis. Their pictures are in config/emojis/images (name.png, or name.gif
+// for an animated one), and the bot keeps its application's emojis (Discord's
+// application emojis) the same as that folder, the way it syncs its slash commands: the
+// first bot process uploads the new pictures and removes the emojis that are no longer
+// there, and every process reads their ids before it loads anything that uses them
+// (src/bot/main.ts). The code names them: emoji("success").
+//
+// To change a picture, give it a new name, or delete the old emoji in the Developer Portal.
+
+import fs from "fs";
+import path from "path";
+import * as d from "discord-api-types/v10";
+import type { REST } from "@discordjs/rest";
+import { appPath } from "../paths";
+import { log } from "../observability/log";
+
+const DIR = "config/emojis/images";
+
+/** name → animated, from the pictures in the repo */
+const PICTURES = new Map<string, boolean>(
+	fs.readdirSync(appPath(DIR)).flatMap((file) => {
+		const m = /^([A-Za-z0-9_]{2,32})\.(png|gif)$/.exec(file);
+		return m ? [[m[1]!, m[2] === "gif"] as const] : [];
+	}),
+);
+
+/** name → the application's emoji id, once loaded */
+const ids = new Map<string, string>();
+
+function animated(name: string): boolean {
+	const a = PICTURES.get(name);
+	if (a === undefined) throw new Error(`No emoji ${name} in ${DIR}`);
+	return a;
+}
+
+/** Whether config/emojis/images has this emoji. */
+export function hasEmoji(name: string): boolean {
+	return PICTURES.has(name);
+}
+
+/**
+ * The emoji in a message or on a button: `<:success:id>`, with the application's id, or 0
+ * where the emojis aren't loaded (tests, the demo and docs, or a failed load, logged).
+ */
+export function emoji(name: string): string {
+	return `<${animated(name) ? "a" : ""}:${name}:${ids.get(name) ?? "0"}>`;
+}
+
+function upload(rest: REST, app: string, name: string): Promise<unknown> {
+	const type = animated(name) ? "image/gif" : "image/png";
+	const file = appPath(
+		path.join(DIR, `${name}.${animated(name) ? "gif" : "png"}`),
+	);
+	const body: d.RESTPostAPIApplicationEmojiJSONBody = {
+		name,
+		image: `data:${type};base64,${fs.readFileSync(file).toString("base64")}`,
+	};
+	return rest.post(d.Routes.applicationEmojis(app), { body });
+}
+
+async function list(rest: REST, app: string): Promise<d.APIApplicationEmoji[]> {
+	const res = (await rest.get(
+		d.Routes.applicationEmojis(app),
+	)) as d.RESTGetAPIApplicationEmojisResult;
+	return res.items;
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** How long a process that doesn't sync waits for the one that does to upload them all. */
+const WAIT_MS = 10 * 60_000;
+
+const allThere = (have: d.APIApplicationEmoji[]) =>
+	[...PICTURES.keys()].every((n) => have.some((e) => e.name === n));
+
+/**
+ * Reads the application's emoji ids. With `sync` (the first bot process), first uploads the
+ * pictures the application doesn't have and removes the emojis the repo no longer has;
+ * without it, waits while that process is still uploading. A failure is logged, and the
+ * bot starts anyway, with id "0" for the emojis it couldn't read.
+ */
+export async function loadAppEmojis(
+	rest: REST,
+	sync: boolean,
+	tries = 5,
+): Promise<void> {
+	try {
+		const { id: app } = (await rest.get(
+			d.Routes.currentApplication(),
+		)) as d.APIApplication;
+		let have = await list(rest, app);
+		if (sync) {
+			for (const e of have)
+				if (e.id && e.name && !PICTURES.has(e.name)) {
+					await rest.delete(d.Routes.applicationEmoji(app, e.id));
+					log.info("application emojis: removed", { name: e.name });
+				}
+			const names = new Set(have.map((e) => e.name));
+			for (const name of PICTURES.keys())
+				if (!names.has(name)) {
+					await upload(rest, app, name);
+					log.info("application emojis: uploaded", { name });
+				}
+			have = await list(rest, app);
+		} else {
+			const until = Date.now() + WAIT_MS;
+			while (!allThere(have) && Date.now() < until) {
+				await sleep(10_000);
+				have = await list(rest, app);
+			}
+		}
+		for (const e of have) if (e.id && e.name) ids.set(e.name, e.id);
+		const missing = [...PICTURES.keys()].filter((n) => !ids.has(n));
+		if (missing.length)
+			log.warn("application emojis: missing", {
+				missing: missing.join(","),
+			});
+		log.info("application emojis: loaded", { count: ids.size });
+	} catch (err) {
+		if (tries > 1) {
+			log.warn("application emojis: loading failed, trying again", {
+				err,
+			});
+			await sleep(5_000);
+			return loadAppEmojis(rest, sync, tries - 1);
+		}
+		log.error("application emojis: loading failed", { err });
+	}
+}

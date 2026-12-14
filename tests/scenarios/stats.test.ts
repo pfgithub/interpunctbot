@@ -1,4 +1,4 @@
-// Product and growth numbers from the database (src/stats.ts): the first bot process
+// Product and growth numbers from the database (src/observability/db-stats.ts): the first bot process
 // exports them as gauges on /metrics and writes them to stats_daily. Here they are read
 // every second (INTERPUNCT_STATS_SECONDS=1; 15 minutes in production).
 

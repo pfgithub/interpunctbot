@@ -1,7 +1,7 @@
 // Help: the help, about and invite commands and the docs pages that aren't a command's.
 
 import type { Feature } from "../../framework";
-import { argPages } from "./argPages";
+import { argPages } from "./arg-pages";
 import { helpCommands } from "./commands";
 import { helpPages } from "./pages";
 

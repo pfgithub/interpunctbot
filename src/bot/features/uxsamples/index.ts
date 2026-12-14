@@ -5,7 +5,7 @@
 // so registration and help don't change; only their answers do.
 
 import type { Command, Feature } from "../../framework";
-import { autodeleteListSample, pageRoute } from "./autodeleteList";
+import { autodeleteListSample, pageRoute } from "./autodelete-list";
 import { prefixSample } from "./prefix";
 import { confirmRoute, purgeSample } from "./purge";
 import { rpsCommandSample, rpsSample } from "./rps";

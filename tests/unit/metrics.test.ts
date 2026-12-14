@@ -1,8 +1,8 @@
-// src/metrics.ts and src/log.ts helpers that don't need a bot.
+// src/observability/metrics.ts and src/observability/log.ts helpers that don't need a bot.
 
 import { describe, expect, it } from "vitest";
-import { Counter, routeTemplate } from "../../src/metrics";
-import { formatLine } from "../../src/log";
+import { Counter, routeTemplate } from "../../src/observability/metrics";
+import { formatLine } from "../../src/observability/log";
 
 describe("routeTemplate", () => {
 	it("replaces ids, tokens and emoji, keeps Discord's route words", () => {

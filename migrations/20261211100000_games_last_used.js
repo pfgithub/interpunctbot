@@ -1,5 +1,5 @@
 // Game boards (button games) were kept forever. `last_used` (ms since the epoch) is set on
-// create and on every interaction with the game; a daily purge (src/retention.ts) deletes
+// create and on every interaction with the game; a daily purge (src/jobs/retention.ts) deletes
 // games untouched for 90 days. Existing rows start the clock now.
 exports.up = async (knex) => {
 	await knex.schema.alterTable("games", (t) => {

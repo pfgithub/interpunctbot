@@ -3,7 +3,7 @@
 // any more.
 
 import { ChannelType } from "discord-api-types/v10";
-import { log } from "../../../log";
+import { log } from "../../../observability/log";
 import { embed, message, raw, type BackgroundCtx } from "../../framework";
 import type { TicketConfig } from "./storage";
 

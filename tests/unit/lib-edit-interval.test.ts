@@ -1,7 +1,7 @@
-// src/lib/editInterval.ts: a callback rerun on an interval, never two at once.
+// src/lib/edit-interval.ts: a callback rerun on an interval, never two at once.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { setEditInterval } from "../../src/lib/editInterval";
+import { setEditInterval } from "../../src/lib/edit-interval";
 
 beforeEach(() => {
 	vi.useFakeTimers();

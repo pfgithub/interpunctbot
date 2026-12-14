@@ -1,5 +1,5 @@
-import { reportError } from "./report_error";
-import { log } from "../log";
+import { reportError } from "../observability/report-error";
+import { log } from "../observability/log";
 
 export let serverStartTime = 0;
 

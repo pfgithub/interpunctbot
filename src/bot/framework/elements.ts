@@ -365,7 +365,7 @@ export class ElementStore {
 		return { kind: row.kind, stage: Number(row.stage), state };
 	}
 
-	/** Keeps the row from expiring for another 90 days (src/retention.ts). */
+	/** Keeps the row from expiring for another 90 days (src/jobs/retention.ts). */
 	async touch(id: number, now: number): Promise<void> {
 		await this.knex()("elements").where({ id }).update({ last_used: now });
 	}

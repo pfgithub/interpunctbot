@@ -1,7 +1,14 @@
 // A calculator with buttons: + − × ÷ and powers.
 
 import { element } from "../../framework";
-import { GAME_USAGE, board, btn, err, names, type GameUpdate } from "./lib";
+import {
+	GAME_USAGE,
+	board,
+	btn,
+	err,
+	names,
+	type GameUpdate,
+} from "./shared/button-games";
 
 type Op = "+" | "-" | "×" | "÷" | "^";
 export type CalcState = {

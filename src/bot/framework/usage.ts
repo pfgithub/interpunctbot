@@ -1,4 +1,4 @@
-// The names framework handlers are counted under (src/usage.ts). They stay the same over
+// The names framework handlers are counted under (src/observability/usage.ts). They stay the same over
 // time, so counts stay comparable with earlier data:
 //   text command   its canonical name, aliases merged ("autodelete add channel")
 //   slash command  "/" and its words ("/autodelete add channel")
@@ -6,7 +6,11 @@
 //   route          its custom_id prefix ("GRANTROLE")
 //   modal submit   "modal", whoever handles it
 
-import type { EventMetric, InvocationKind, UsageResult } from "../../usage";
+import type {
+	EventMetric,
+	InvocationKind,
+	UsageResult,
+} from "../../observability/usage";
 import type { Command } from "./command";
 import type { AnyElement } from "./elements";
 import type { AnyRoute } from "./routes";
@@ -23,7 +27,7 @@ export type UsageCounter = {
 		result: UsageResult,
 		guildId: string | undefined,
 	): void;
-	/** a feature event (src/usage.ts countEvent) */
+	/** a feature event (src/observability/usage.ts countEvent) */
 	event(metric: EventMetric, key: string, guildId: string | undefined): void;
 };
 

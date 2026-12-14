@@ -2,7 +2,7 @@
 // plain message (not a reply); on slash, the command answers with an ephemeral ✓.
 
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
-import { gameStarted } from "../../../metrics";
+import { gameStarted } from "../../../observability/metrics";
 import {
 	arg,
 	command,
@@ -25,10 +25,10 @@ import {
 	newGamelibGame,
 	paperSoccer,
 	ultimateTicTacToe,
-} from "./gamelibgames";
+} from "./board-games";
 import { goi, newGoi } from "./goi";
 import { infiniteTicTacToe, newInfiniteTicTacToe } from "./ittt";
-import type { Game } from "./lib";
+import type { Game } from "./shared/button-games";
 import { gameName } from "./metrics";
 import { randomword } from "./randomword";
 import { newRockPaperScissors, rockPaperScissors } from "./rps";

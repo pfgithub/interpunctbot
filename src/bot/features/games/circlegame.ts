@@ -10,7 +10,7 @@ import {
 	names,
 	playAgainstYourself,
 	type GameUpdate,
-} from "./lib";
+} from "./shared/button-games";
 
 type Circle = "O" | "X" | " ";
 export type CirclegameState =

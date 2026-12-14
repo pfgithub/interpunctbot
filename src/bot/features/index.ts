@@ -5,7 +5,7 @@ import type { Feature } from "../framework";
 import { autoban } from "./autoban";
 import { autodelete } from "./autodelete";
 import { channels } from "./channels";
-import { customCommands } from "./customCommands";
+import { customCommands } from "./custom-commands";
 import { debug } from "./debug";
 import { emoji } from "./emoji";
 import { fun } from "./fun";

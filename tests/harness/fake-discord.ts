@@ -712,7 +712,10 @@ export class FakeDiscord extends EventEmitter {
 			s
 				.replace(/\d{17,20}/g, (id) => {
 					const n = this.names.get(id);
-					return n ? `<${n}>` : "<id>";
+					// a name can hold an id too (a ticket's channel is named after its member)
+					return n
+						? `<${n.replace(/\d{17,20}/g, (inner) => this.names.get(inner) ?? "id")}>`
+						: "<id>";
 					// default avatars of new-style (#0) users depend on the user id
 				})
 				.replace(

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
 import { shardOf, snowflake } from "../harness/fake-discord";
 
-// The startup reconciliation (src/guildDeletion.ts reconcileGuildDeletions): a server the bot
+// The startup reconciliation (src/db/guild-deletion.ts reconcileGuildDeletions): a server the bot
 // was removed from while it was down gets no GUILD_DELETE, it is just missing from READY. Each
 // bot process, once a shard of its has had READY, schedules a deletion for the servers with
 // stored data on that shard that READY didn't list. Here with the production layout: two

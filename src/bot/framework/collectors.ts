@@ -1,5 +1,5 @@
 // This process's transient collectors (src/bot/framework/events.ts), fed by
-// src/dispatcher.ts. In tests, a collector for a guild whose events go to another bot
+// src/bot/dispatcher.ts. In tests, a collector for a guild whose events go to another bot
 // process fails (the edge shards by guild; collectors rely on that).
 
 import { guildState } from "../connection";

@@ -2,7 +2,7 @@
 // the last move, and your move becomes the centre of the next one.
 
 import { element } from "../../framework";
-import { boardRender, newBoard } from "./gamelib/gamelib";
+import { boardRender, newBoard } from "./shared/board";
 import { ownGet } from "../../../lib/safekeys";
 import {
 	GAME_USAGE,
@@ -15,7 +15,7 @@ import {
 	type BoardButton,
 	type DeclarativeBoard,
 	type Game,
-} from "./lib";
+} from "./shared/button-games";
 
 type Mark = "X" | "O";
 /** "x|y" → the mark there */

@@ -9,7 +9,7 @@ import {
 	names,
 	playAgainstYourself,
 	type GameUpdate,
-} from "./lib";
+} from "./shared/button-games";
 
 type Tile = " " | "O" | "X";
 type Grid = Tile[][];

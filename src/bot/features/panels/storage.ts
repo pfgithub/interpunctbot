@@ -1,7 +1,7 @@
 // Saved panels: the `panels` table, one row per owner (a server, or a member for their own
 // panels) and name, with the panel as JSON (`data`: a SavedPanel).
 
-import { globalKnex } from "../../../db";
+import { globalKnex } from "../../../db/knex";
 import type { SavedPanel } from "./panel";
 
 function panels() {

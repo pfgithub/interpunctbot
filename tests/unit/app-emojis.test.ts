@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { REST } from "@discordjs/rest";
-import { emoji, hasEmoji, loadAppEmojis } from "../../src/appEmojis";
+import { emoji, hasEmoji, loadAppEmojis } from "../../src/bot/app-emojis";
 
 type Call = { method: string; route: string; body?: { name?: string } };
 

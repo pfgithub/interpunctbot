@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 
 // Game boards and the framework's other persistent components (`elements`) aren't tied to a
-// server: a row untouched for 90 days is deleted (src/retention.ts, at startup on shard 0
+// server: a row untouched for 90 days is deleted (src/jobs/retention.ts, at startup on shard 0
 // and then daily). Every interaction refreshes `last_used`; a button on a purged game says
 // it no longer exists. The `games` table, which the games were copied out of, is purged
 // the same way until it is dropped.

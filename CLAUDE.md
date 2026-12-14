@@ -6,8 +6,10 @@ A Discord bot (TypeScript, Node 24). Read `plans/roadmap.md` for open work; `pla
 
 - `src/edge/`: the only process that holds the bot token: gateway shards and a REST proxy with a policy.
 - `src/bot/main.ts`, `src/bot/connection.ts`, `src/launcher.ts`: the bot processes behind the edge: `@discordjs/core` over the edge's gateway events and REST, and our own guild state (`src/transport/`).
-- One command framework (`src/bot/framework/`, `plans/framework.md` section 2); every feature is in `src/bot/features/`. `src/dispatcher.ts` reads messages, `src/SlashCommandManager.ts` registers slash commands and answers interactions no feature takes. Docs pages (DG markup) are in `src/docs/`.
-- `src/Database.ts`, `src/db.ts`: knex over Postgres (production) and SQLite (tests).
+- One command framework (`src/bot/framework/`, `plans/framework.md` section 2); every feature is in `src/bot/features/`. `src/bot/dispatcher.ts` reads messages, `src/bot/slash-command-manager.ts` registers slash commands and answers interactions no feature takes. Docs pages (DG markup) are in `src/docs/`.
+- `src/db/database.ts`, `src/db/knex.ts`: knex over Postgres (production) and SQLite (tests).
+- `src/observability/`: logs, metrics, usage counts and error reports. `src/jobs/`: timed events and retention. `src/lib/`: small helpers that know nothing of the bot or the database.
+- File names are kebab-case.
 - `tests/`: scenario tests run the real bot against a fake Discord (`tests/README.md`); `demo/` runs it in a Discord-like page (`npm run demo`, `demo/README.md`).
 
 ## Rules

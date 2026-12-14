@@ -1,4 +1,4 @@
-// Feature-usage counters (written by src/usage.ts, queries in plans/usage-queries.md).
+// Feature-usage counters (written by src/observability/usage.ts, queries in plans/usage-queries.md).
 //
 // One row per (UTC day, shard, metric, key). Counts only: never message content,
 // user ids, guild ids or custom command names. `guilds` is the number of distinct

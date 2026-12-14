@@ -4,9 +4,9 @@
 
 import { ChannelType } from "discord-api-types/v10";
 import type * as d from "discord-api-types/v10";
-import type { Event } from "../../../Database";
+import type { Event } from "../../../db/database";
 import { mentionsIn, withUsers } from "../../../lib/mentions";
-import { countEvent } from "../../../usage";
+import { countEvent } from "../../../observability/usage";
 import {
 	checkDesign,
 	designLayout,

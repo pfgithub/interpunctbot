@@ -1,7 +1,7 @@
 // src/bot/features/games/metrics.ts: game endings and abandoned games in the metrics.
 
 import { describe, expect, it } from "vitest";
-import { renderMetrics } from "../../../src/metrics";
+import { renderMetrics } from "../../../src/observability/metrics";
 import {
 	countAbandoned,
 	counted,

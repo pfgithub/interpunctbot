@@ -4,7 +4,7 @@
 // shards), and restarts any that exits. It also answers ip!stats across the processes.
 import { fork, type ChildProcess } from "child_process";
 import { appPath } from "./paths";
-import { log, setLogShard } from "./log";
+import { log, setLogShard } from "./observability/log";
 
 // Bot processes get no __proto__ accessor and no code generation from strings (defence in
 // depth; the bot must keep working under both). They also get this process's other node flags
@@ -33,7 +33,7 @@ if (!process.env.INTERPUNCT_EDGE_SOCKET_DIR) {
 const count = Math.max(1, +(process.env.INTERPUNCT_BOT_PROCESSES ?? 1) || 1);
 const children = new Set<ChildProcess>();
 const live = new Map<number, ChildProcess>();
-// ip!stats (src/processStats.ts): a bot process asks for every process's numbers
+// ip!stats (src/observability/process-stats.ts): a bot process asks for every process's numbers
 type Collect = {
 	from: number;
 	id: number;

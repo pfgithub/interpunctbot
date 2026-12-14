@@ -1,11 +1,11 @@
 // src/bot/features/games/gamelib: the board games' rules, without Discord.
 
 import { describe, expect, it } from "vitest";
-import { checkers } from "../../../src/bot/features/games/gamelib/checkers";
+import { checkers } from "../../../src/bot/features/games/checkers/rules";
 import {
 	boardForEach,
 	boardGet,
-} from "../../../src/bot/features/games/gamelib/gamelib";
+} from "../../../src/bot/features/games/shared/board";
 
 describe("checkers", () => {
 	it("a win by taking the last piece says so", () => {

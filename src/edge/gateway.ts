@@ -28,7 +28,7 @@ import {
 import * as metrics from "./metrics";
 import { GuildCounter } from "./guilds";
 import { InteractionTracker } from "./interactions";
-import { log as logger } from "../log";
+import { log as logger } from "../observability/log";
 import {
 	GatewayDispatchEvents,
 	GatewayIntentBits,

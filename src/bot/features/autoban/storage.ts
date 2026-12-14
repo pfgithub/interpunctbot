@@ -1,7 +1,7 @@
 // Autoban's words: one JSON list in the guild's row (`nameScreening2`, which took over from
 // the older `nameScreening`), through Database's cached row.
 
-import Database from "../../../Database";
+import Database from "../../../db/database";
 
 export async function autobanWords(guildId: string): Promise<string[]> {
 	return await new Database(guildId).getAutoban();

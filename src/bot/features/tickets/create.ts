@@ -5,8 +5,8 @@
 // invitation message (hooks.ts).
 
 import { ChannelType, PermissionFlagsBits } from "discord-api-types/v10";
-import { log } from "../../../log";
-import { countEvent } from "../../../usage";
+import { log } from "../../../observability/log";
+import { countEvent } from "../../../observability/usage";
 import {
 	defer,
 	fail,
@@ -21,7 +21,7 @@ import {
 } from "../../framework";
 import { autoclose, autocloseSearch } from "./autoclose";
 import type { TicketCtx } from "./close";
-import { ticketRankMenu } from "../quickrank/ticketButton";
+import { ticketRankMenu } from "../quickrank/ticket-button";
 import { controlsRow } from "./controls";
 import { logNotice } from "./logs";
 import { ticketMessage, welcomePost } from "./messages";

@@ -1,7 +1,7 @@
 // How a rule reads in one line (the uxsamples list).
 
-import type { AutodeleteRule } from "../../../Database";
-import { durationFormat } from "../../../lib/durationFormat";
+import type { AutodeleteRule } from "../../../db/database";
+import { durationFormat } from "../../../lib/duration-format";
 import { assertNever } from "../../../lib/errors";
 
 export function printrule(rule: AutodeleteRule): string {

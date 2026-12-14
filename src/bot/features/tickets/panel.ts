@@ -16,7 +16,7 @@
 
 import { openSettings } from "../settings/home";
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
-import { durationFormat } from "../../../lib/durationFormat";
+import { durationFormat } from "../../../lib/duration-format";
 import {
 	boxValue,
 	button,

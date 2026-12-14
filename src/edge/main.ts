@@ -25,7 +25,7 @@ import { createRestProxy } from "./rest-proxy";
 import { createGatewayRelay } from "./gateway";
 import { InteractionTracker } from "./interactions";
 import { startEdgeMetrics } from "./metrics";
-import { log } from "../log";
+import { log } from "../observability/log";
 import { edgeSocketPath } from "./socket-path";
 
 function readToken(): string {

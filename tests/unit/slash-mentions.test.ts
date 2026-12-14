@@ -1,4 +1,4 @@
-// src/lib/slashMentions.ts: slash command mentions from the registered commands' ids, code
+// src/bot/slash-mentions.ts: slash command mentions from the registered commands' ids, code
 // style without an id; and the docs markup's {SlashMention|…} (src/docs/dg.ts).
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -8,7 +8,7 @@ import {
 	setCommandIds,
 	slashMentionMarkdown,
 	slashPathWords,
-} from "../../src/lib/slashMentions";
+} from "../../src/bot/slash-mentions";
 import { slashMention } from "../../src/bot/framework/markup";
 import { confirmDocs, dgToDiscord, dgToMD, dgToPlain } from "../../src/docs/dg";
 

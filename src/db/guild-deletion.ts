@@ -1,0 +1,452 @@
+// Deleting a server's data after the bot is removed from it (privacy policy, /privacy).
+//
+// Not right away: a GUILD_DELETE can be wrong (or followed by a quick re-invite). So a
+// removal is recorded in `guild_deletions`, and after GUILD_DELETE_DELAY_MS
+// the bot asks Discord's REST API whether it really isn't in the server, and only then
+// deletes the data (Database.deleteAllData). A rejoin (GUILD_CREATE) cancels it, also while
+// that check is running: the data is deleted in one transaction with the pending row, and
+// only if the row is still the one the check claimed.
+//
+// A removal is a GUILD_DELETE, or a guild missing from a shard's fresh READY
+// (src/transport/guilds.ts). A removal while the bot process was down has neither: on
+// startup, each bot process reconciles its shards (reconcileGuildDeletions): a server with
+// stored data on one of its shards that READY didn't list gets a pending deletion too.
+//
+// A removal the database couldn't record (an outage) is retried until it is recorded or the
+// bot rejoins: until then nothing would delete the data. The retry is in memory; if the
+// process stops first, the next startup's reconciliation records it.
+//
+// The pending deletions are in the database, so they survive a restart: on startup the
+// first bot process (startGuildDeletionSweep) processes those that are due, and checks
+// hourly, one server a second (Discord bans an IP that makes 10,000 failed requests in
+// 10 minutes, and each check of a server the bot left is a 403).
+// Transport-agnostic: the caller passes how to ask Discord (`GuildDeletionDeps`).
+import { globalKnex } from "./knex";
+import Database from "./database";
+import { log } from "../observability/log";
+import {
+	guildDataDeletion,
+	guildReconciled,
+	retentionDeleted,
+} from "../observability/metrics";
+
+const GUILD_DELETE_DELAY_MS = 10 * 60 * 1000;
+/** After a failed check (Discord or the database unreachable), try again this much later. */
+const RETRY_MS = 60 * 60 * 1000;
+/** After a failed insert of a removal, try again this much later, doubling up to RETRY_MS. */
+const SCHEDULE_RETRY_MS = 60 * 1000;
+const SWEEP_INTERVAL_MS = 60 * 60 * 1000;
+/** The sweep's pause between two due deletions: at most one membership check a second. */
+const SWEEP_GAP_MS = 1000;
+/**
+ * The startup sweep sets a timer for at most this many deletions that aren't due yet; the
+ * hourly sweep (paced) takes the rest. A timer fires its check at once, unpaced.
+ */
+const ARM_MAX = 100;
+/** Reconciliation: stored server ids read per query, and the pause after each query. */
+const RECONCILE_PAGE = 500;
+const RECONCILE_PAUSE_MS = 1000;
+
+export type GuildDeletionDeps = {
+	/** The guild is in this process's cache (the bot is in it). */
+	inCache: (guildId: string) => boolean;
+	/**
+	 * Ask Discord, bypassing the cache: true if the bot is in the guild, false if Discord says
+	 * it isn't (403 Missing Access / 404 Unknown Guild). Throws on anything else (outage).
+	 */
+	isBotInGuild: (guildId: string) => Promise<boolean>;
+};
+
+type Row = { guild_id: string; delete_after: string | number };
+const table = () => globalKnex!<Row>("guild_deletions");
+const sleep = (ms: number) =>
+	new Promise<void>((r) => setTimeout(r, ms).unref?.());
+
+/** Per guild: its delayed check, or the retry of a removal not recorded yet. */
+const timers = new Map<string, NodeJS.Timeout>();
+
+function setGuildTimer(guildId: string, ms: number, fn: () => void): void {
+	clearTimeout(timers.get(guildId));
+	const timer = setTimeout(() => {
+		timers.delete(guildId);
+		fn();
+	}, ms);
+	timer.unref?.();
+	timers.set(guildId, timer);
+}
+
+function arm(
+	deps: GuildDeletionDeps,
+	guildId: string,
+	deleteAfter: number,
+	ms: number,
+): void {
+	setGuildTimer(guildId, ms, () => {
+		processGuildDeletion(deps, guildId, deleteAfter).catch((e: unknown) =>
+			log.error("[guild] deletion check failed", {
+				guild: guildId,
+				err: e,
+			}),
+		);
+	});
+}
+
+/**
+ * Schedules and cancels for one guild run one after another, in the order its events came
+ * (one shard, in order): a rejoin right after a removal must find the row the removal is
+ * still inserting, but the two queries would otherwise run on separate pool connections.
+ */
+const queues = new Map<string, Promise<void>>();
+function inOrder(guildId: string, fn: () => Promise<void>): Promise<void> {
+	const run = (queues.get(guildId) ?? Promise.resolve())
+		.catch(() => {}) // the previous caller handles its own failure
+		.then(fn);
+	queues.set(guildId, run);
+	const done = () => {
+		if (queues.get(guildId) === run) queues.delete(guildId);
+	};
+	run.then(done, done);
+	return run;
+}
+
+/** The bot was removed from a guild (GUILD_DELETE without `unavailable`). */
+export function scheduleGuildDeletion(
+	deps: GuildDeletionDeps,
+	guildId: string,
+	retryMs = SCHEDULE_RETRY_MS,
+): Promise<void> {
+	return inOrder(guildId, async () => {
+		const deleteAfter = Date.now() + GUILD_DELETE_DELAY_MS;
+		try {
+			await table()
+				.insert({ guild_id: guildId, delete_after: deleteAfter })
+				.onConflict("guild_id")
+				.merge();
+		} catch (e) {
+			log.error("[guild] could not schedule data deletion, retrying", {
+				guild: guildId,
+				retry_s: retryMs / 1000,
+				err: e,
+			});
+			// a rejoin (cancelGuildDeletion) or a newer removal clears this timer
+			setGuildTimer(guildId, retryMs, () => {
+				scheduleGuildDeletion(
+					deps,
+					guildId,
+					Math.min(retryMs * 2, RETRY_MS),
+				).catch((e2: unknown) =>
+					log.error("[guild] could not schedule data deletion", {
+						guild: guildId,
+						err: e2,
+					}),
+				);
+			});
+			return;
+		}
+		arm(deps, guildId, deleteAfter, GUILD_DELETE_DELAY_MS);
+		log.info("[guild] left, data deletion scheduled", { guild: guildId });
+	});
+}
+
+/**
+ * The bot joined a guild (a GUILD_CREATE after startup, not the initial ones for every
+ * guild): a pending deletion for it is canceled.
+ */
+export function cancelGuildDeletion(guildId: string): Promise<void> {
+	// now and in turn: a retry of the removal must not fire while this waits in the queue,
+	// and a removal ahead of it in the queue arms a new timer
+	clearTimeout(timers.get(guildId));
+	timers.delete(guildId);
+	return inOrder(guildId, async () => {
+		clearTimeout(timers.get(guildId));
+		timers.delete(guildId);
+		const n = await table().where({ guild_id: guildId }).del();
+		if (n > 0)
+			log.info("[guild] rejoined, data deletion canceled", {
+				guild: guildId,
+			});
+	});
+}
+
+/**
+ * Claim the pending deletion (compare-and-set on the `delete_after` the caller saw, so two
+ * processes or a newer GUILD_DELETE don't process it twice), check with Discord, then delete.
+ */
+async function processGuildDeletion(
+	deps: GuildDeletionDeps,
+	guildId: string,
+	expected: number,
+): Promise<void> {
+	const retryAt = Date.now() + RETRY_MS;
+	const claimed = await table()
+		.where({ guild_id: guildId, delete_after: expected })
+		.update({ delete_after: retryAt });
+	if (claimed === 0) return; // canceled, rescheduled, or another process has it
+
+	let present: boolean;
+	try {
+		present = deps.inCache(guildId) || (await deps.isBotInGuild(guildId));
+	} catch (e) {
+		// can't tell (Discord outage): keep the row, try again later
+		log.warn("[guild] could not check membership, retrying later", {
+			guild: guildId,
+			err: e,
+		});
+		guildDataDeletion("retry");
+		arm(deps, guildId, retryAt, RETRY_MS);
+		return;
+	}
+	if (present) {
+		guildDataDeletion("still_member");
+		await table().where({ guild_id: guildId, delete_after: retryAt }).del();
+		log.info("[guild] still a member, data deletion canceled", {
+			guild: guildId,
+		});
+		return;
+	}
+	// The answer may be stale by now: a rejoin while Discord was asked deletes the row
+	// (cancelGuildDeletion), a newer removal changes it. So the data goes only together with
+	// the row this check claimed, in one transaction; a cancel waits for it or wins.
+	const deleted = await new Database(guildId).deleteAllData(
+		async (trx) =>
+			(await trx<Row>("guild_deletions")
+				.where({ guild_id: guildId, delete_after: retryAt })
+				.del()) > 0,
+	);
+	if (!deleted) {
+		log.info(
+			"[guild] canceled or rescheduled during the check, data kept",
+			{
+				guild: guildId,
+			},
+		);
+		return;
+	}
+	guildDataDeletion("deleted");
+	retentionDeleted("guild_data", 1);
+	log.info("[guild] deleted data", { guild: guildId });
+}
+
+/**
+ * Process the pending deletions that are due, one at a time, SWEEP_GAP_MS apart; with
+ * `armFuture`, also set timers for (up to ARM_MAX of) the ones that aren't due yet (at
+ * startup, for removals just before a restart).
+ */
+async function sweepGuildDeletions(
+	deps: GuildDeletionDeps,
+	opts: { armFuture?: boolean } = {},
+): Promise<void> {
+	const now = Date.now();
+	const rows = await table().orderBy("delete_after").select("*");
+	let armed = 0;
+	let first = true;
+	for (const row of rows) {
+		const at = Number(row.delete_after);
+		if (at <= now) {
+			if (!first) await sleep(SWEEP_GAP_MS);
+			first = false;
+			await processGuildDeletion(deps, row.guild_id, at);
+		} else if (
+			opts.armFuture &&
+			armed < ARM_MAX &&
+			!timers.has(row.guild_id)
+		) {
+			armed++;
+			arm(deps, row.guild_id, at, at - now);
+		}
+	}
+}
+
+let sweepTimer: NodeJS.Timeout | undefined;
+/** Pending deletions from before a restart: now, then hourly. Call this in one bot process. */
+export function startGuildDeletionSweep(deps: GuildDeletionDeps): void {
+	if (sweepTimer) return;
+	// a sweep can take longer than the interval (one check a second): don't start a second
+	let sweeping = false;
+	const sweep = (armFuture: boolean) => {
+		if (sweeping) return;
+		sweeping = true;
+		sweepGuildDeletions(deps, { armFuture })
+			.catch((e: unknown) =>
+				log.error("[guild] pending deletion sweep failed", { err: e }),
+			)
+			.finally(() => (sweeping = false));
+	};
+	sweep(true);
+	sweepTimer = setInterval(() => sweep(false), SWEEP_INTERVAL_MS);
+	sweepTimer.unref?.();
+}
+
+// ---- startup reconciliation -----------------------------------------------------------
+
+/** `reconcileRemovedGuilds` in the config: "dry-run" only logs what it would schedule. */
+export type ReconcileMode = "on" | "dry-run" | "off";
+
+/** Where server ids are stored (the tables deleteAllData clears by server id). */
+const STORED_IDS = [
+	{ table: "guilds", column: "id" },
+	// legacy tables, no longer written
+	{ table: "channels", column: "guildID" },
+	{ table: "channeloptions", column: "guildID" },
+] as const;
+
+/** A Discord snowflake (other ids, like a test's "0", are never checked with Discord). */
+const SNOWFLAKE = /^[1-9][0-9]{15,19}$/;
+
+/** The gateway shard of a server, of `shardCount` (Discord's rule). */
+export function shardOfGuild(guildId: string, shardCount: number): number {
+	return Number((BigInt(guildId) >> 22n) % BigInt(shardCount));
+}
+
+export type ReconcileOptions = {
+	deps: GuildDeletionDeps;
+	mode: ReconcileMode;
+	/** The bot's total shard count (the edge's, from its hello). */
+	shardCount: () => number;
+	/** The guild is in this process's guild state: listed by READY (unavailable too) or joined since. */
+	present: (guildId: string) => boolean;
+};
+
+/**
+ * Schedule a deletion for each server with stored data on one of `shards` (this process's,
+ * each after its READY) that the bot isn't in: it was removed while this process wasn't
+ * connected. Servers with a pending deletion keep theirs (no reset of the delay).
+ *
+ * The rows get the usual delay. A run that schedules up to ARM_MAX also sets their timers,
+ * as a GUILD_DELETE does (a few servers removed during a deploy); a larger one (the first
+ * run, which finds every server ever left) leaves them to the first bot process's hourly
+ * sweep, which checks them with Discord one a second. Reads RECONCILE_PAGE ids per query with
+ * a pause after each, so that first run doesn't load the database either.
+ * Idempotent; safe with several processes (their shards are disjoint, and the inserts
+ * ignore a row that exists).
+ */
+export async function reconcileGuildDeletions(
+	opts: ReconcileOptions,
+	shards: ReadonlySet<number>,
+): Promise<number> {
+	if (opts.mode === "off" || !shards.size) return 0;
+	const dry = opts.mode === "dry-run";
+	const shardCount = opts.shardCount();
+	const seen = new Set<string>();
+	let scheduled = 0;
+	const toArm: [string, number][] = [];
+	for (const { table: name, column } of STORED_IDS) {
+		let after = "";
+		for (;;) {
+			const ids = (
+				(await globalKnex!(name)
+					.distinct({ id: column })
+					.where(column, ">", after)
+					.orderBy(column)
+					.limit(RECONCILE_PAGE)) as { id: string }[]
+			).map((r) => String(r.id));
+			if (!ids.length) break;
+			after = ids[ids.length - 1]!;
+			const gone = ids.filter(
+				(id) =>
+					!seen.has(id) &&
+					SNOWFLAKE.test(id) &&
+					shards.has(shardOfGuild(id, shardCount)) &&
+					!opts.present(id),
+			);
+			for (const id of gone) seen.add(id);
+			if (gone.length) {
+				const pending = new Set(
+					(
+						await table()
+							.whereIn("guild_id", gone)
+							.select("guild_id")
+					).map((r) => r.guild_id),
+				);
+				// checked again right before the insert: a join may have come meanwhile
+				const due = gone.filter(
+					(id) => !pending.has(id) && !opts.present(id),
+				);
+				if (due.length && !dry) {
+					const deleteAfter = Date.now() + GUILD_DELETE_DELAY_MS;
+					await table()
+						.insert(
+							due.map((id) => ({
+								guild_id: id,
+								delete_after: deleteAfter,
+							})),
+						)
+						.onConflict("guild_id")
+						.ignore();
+					if (toArm.length <= ARM_MAX)
+						for (const id of due) toArm.push([id, deleteAfter]);
+					// a join during the insert: its cancel may have run before the row existed
+					for (const id of due)
+						if (opts.present(id))
+							cancelGuildDeletion(id).catch((e: unknown) =>
+								log.error(
+									"[guild] could not cancel data deletion",
+									{ guild: id, err: e },
+								),
+							);
+				}
+				for (const id of due)
+					log.info(
+						dry
+							? "[guild] not in READY, would schedule data deletion (dry run)"
+							: "[guild] not in READY, data deletion scheduled",
+						{ guild: id },
+					);
+				scheduled += due.length;
+				guildReconciled(dry ? "dry_run" : "scheduled", due.length);
+			}
+			if (ids.length < RECONCILE_PAGE) break;
+			await sleep(RECONCILE_PAUSE_MS);
+		}
+	}
+	if (scheduled <= ARM_MAX)
+		for (const [id, at] of toArm)
+			if (!timers.has(id))
+				arm(opts.deps, id, at, Math.max(0, at - Date.now()));
+	return scheduled;
+}
+
+/**
+ * Runs reconcileGuildDeletions once per shard, after that shard's first READY
+ * (`shardReady`): a shard whose READY never comes is never reconciled. Shards that are ready
+ * while a run is going are reconciled together in the next run.
+ */
+export function guildReconciler(
+	opts: ReconcileOptions,
+): (shardId: number) => void {
+	const done = new Set<number>();
+	const waiting = new Set<number>();
+	let running = false;
+	const run = () => {
+		if (running || !waiting.size) return;
+		running = true;
+		const shards = new Set(waiting);
+		waiting.clear();
+		for (const id of shards) done.add(id);
+		const started = Date.now();
+		reconcileGuildDeletions(opts, shards)
+			.then((n) =>
+				log.info("[guild] reconciled stored servers with READY", {
+					shards: [...shards].join(","),
+					mode: opts.mode,
+					scheduled: n,
+					ms: Date.now() - started,
+				}),
+			)
+			.catch((e: unknown) =>
+				log.error("[guild] reconciliation failed", {
+					shards: [...shards].join(","),
+					err: e,
+				}),
+			)
+			.finally(() => {
+				running = false;
+				run();
+			});
+	};
+	return (shardId) => {
+		if (opts.mode === "off" || done.has(shardId)) return;
+		waiting.add(shardId);
+		run();
+	};
+}

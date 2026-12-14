@@ -1,7 +1,7 @@
 // pinbottom's settings: per channel in the guild's `channeloptions` JSON (its text, what it
 // may ping, the copy last posted), through Database's cached row.
 
-import Database from "../../../Database";
+import Database from "../../../db/database";
 import type { AllowedMentions } from "../../../lib/mentions";
 import { ownGet } from "../../../lib/safekeys";
 

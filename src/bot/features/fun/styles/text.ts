@@ -11,7 +11,7 @@ import {
 	type Ctx,
 	type Text,
 } from "../../../framework";
-import { RULES_EMOJI } from "../../games/lib";
+import { RULES_EMOJI } from "../../games/shared/button-games";
 import { LOADING, label, markers, send, type Topic } from "./common";
 
 /** A message of the label and then the sample's markdown (trusted: it's this file's). */

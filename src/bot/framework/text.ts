@@ -1,5 +1,5 @@
 // Text commands (`ip!name args`): reading the prefix, finding the command (the longest
-// name that matches), and running it (runTextCommand). src/dispatcher.ts calls these
+// name that matches), and running it (runTextCommand). src/bot/dispatcher.ts calls these
 // for every message.
 //
 // Answers look as they always have: a reply in the channel that starts with the
@@ -12,12 +12,12 @@ import { runCommand, type Command } from "./command";
 import { makeCtx, type Attachment, type Ctx, type Runtime } from "./context";
 import { usageErrorText } from "./docs";
 import { MARKERS, newErrorCode, thrownErrorText } from "./errors";
-import { log } from "../../log";
+import { log } from "../../observability/log";
 import { Text, raw } from "./markup";
 import { isLayout, prefixView, type View } from "./view";
 import { checkRequires } from "./requires";
 import { handlerResponse, none, type Response } from "./response";
-import type { InvocationKind, UsageResult } from "../../usage";
+import type { InvocationKind, UsageResult } from "../../observability/usage";
 
 export type TextMessage = {
 	id: string;
@@ -197,10 +197,10 @@ export async function runTextCommand(
 /**
  * What a feature answers to a text command that no command matched (after the prefix):
  * custom commands. Asked in feature-list order, after the command names and before help
- * pages and the unknown-command reply (src/dispatcher.ts).
+ * pages and the unknown-command reply (src/bot/dispatcher.ts).
  */
 export type TextFallback = {
-	/** what usage counts it under, never the text typed (src/usage.ts) */
+	/** what usage counts it under, never the text typed (src/observability/usage.ts) */
 	usageName: string;
 	/** undefined: not this feature's; the next is asked */
 	run(

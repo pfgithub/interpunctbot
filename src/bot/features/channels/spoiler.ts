@@ -2,7 +2,7 @@
 // attached to it with its text, both hidden, and deletes the command; the slash command
 // posts only the file.
 
-import { log } from "../../../log";
+import { log } from "../../../observability/log";
 import { arg, command, defer, fail, none, raw, reply } from "../../framework";
 
 async function download(url: string): Promise<Uint8Array> {

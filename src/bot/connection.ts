@@ -1,11 +1,11 @@
 import { promises as fs } from "fs";
 import { GatewayIntentBits } from "discord-api-types/v10";
 import { reportRestart } from "./features/debug/restart";
-import { initProcessStats } from "../processStats";
-import { initializeTimedEvents } from "../lib/TimedEventsAt2";
+import { initProcessStats } from "../observability/process-stats";
+import { initializeTimedEvents } from "../jobs/timed-events";
 import { statePath } from "../paths";
-import { log } from "../log";
-import * as metrics from "../metrics";
+import { log } from "../observability/log";
+import * as metrics from "../observability/metrics";
 import { createCore } from "../transport/core";
 import { GuildState } from "../transport/guilds";
 import {
@@ -53,7 +53,7 @@ if (!docsGenMode) {
 		});
 }
 
-// Metrics hook points (src/metrics.ts)
+// Metrics hook points (src/observability/metrics.ts)
 gateway.on("dispatch", (packet) => {
 	metrics.gatewayEvent(packet.t);
 });

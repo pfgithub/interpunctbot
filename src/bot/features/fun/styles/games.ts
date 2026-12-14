@@ -4,7 +4,7 @@
 
 import { element, none } from "../../../framework";
 import { calculator, newCalculator } from "../../games/calculator";
-import { connectFour, newGamelibGame } from "../../games/gamelibgames";
+import { connectFour, newGamelibGame } from "../../games/board-games";
 import { newRockPaperScissors, rockPaperScissors } from "../../games/rps";
 import { newTicTacToe, ticTacToe } from "../../games/ttt";
 import { rpsSample } from "../../uxsamples/rps";

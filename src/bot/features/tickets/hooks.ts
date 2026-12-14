@@ -8,9 +8,9 @@
 
 import type * as d from "discord-api-types/v10";
 import { ChannelType } from "discord-api-types/v10";
-import { log } from "../../../log";
+import { log } from "../../../observability/log";
 import { mentionsIn } from "../../../lib/mentions";
-import { countEvent } from "../../../usage";
+import { countEvent } from "../../../observability/usage";
 import {
 	embed,
 	message,

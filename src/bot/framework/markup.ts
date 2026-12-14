@@ -4,7 +4,7 @@
 // markdown goes through raw(), and only mention() with `ping: true` lets Discord notify
 // anyone.
 
-import { slashMentionMarkdown } from "../../lib/slashMentions";
+import { slashMentionMarkdown } from "../slash-mentions";
 
 /** Who a message may notify. */
 type Pings = {
@@ -104,7 +104,7 @@ export function mention(
 /**
  * A slash command, e.g. slashMention("ticket welcome"): Discord shows it as a clickable
  * mention that fills in the user's message box. Until this process knows the command's
- * id (src/lib/slashMentions.ts) it is the command in code style, `/ticket welcome`.
+ * id (src/bot/slash-mentions.ts) it is the command in code style, `/ticket welcome`.
  */
 export function slashMention(path: string): Text {
 	return new Text(slashMentionMarkdown(path));

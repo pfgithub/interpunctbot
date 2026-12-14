@@ -4,7 +4,7 @@
 // directory, and the edit goes over REST), so the first to delete the marker reports.
 
 import { promises as fs } from "fs";
-import { durationFormat } from "../../../lib/durationFormat";
+import { durationFormat } from "../../../lib/duration-format";
 import { emoji } from "../../framework";
 
 type Marker = { channel: string; message: string; at: number };

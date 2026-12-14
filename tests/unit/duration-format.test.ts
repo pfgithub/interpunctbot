@@ -1,4 +1,4 @@
-// src/lib/durationFormat.ts: how the bot prints durations (autodelete and slowmode
+// src/lib/duration-format.ts: how the bot prints durations (autodelete and slowmode
 // times, speedrun.com run times, the uptime in ip!stats).
 
 import { describe, expect, it } from "vitest";
@@ -6,7 +6,7 @@ import {
 	durationFormat,
 	speedrunTimeFormat,
 	uptimeFormat,
-} from "../../src/lib/durationFormat";
+} from "../../src/lib/duration-format";
 
 const S = 1000;
 const M = 60 * S;

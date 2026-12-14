@@ -13,8 +13,8 @@ import {
 	type Response,
 } from "../../framework";
 import { appPath } from "../../../paths";
-import { gameEnded, gameStarted } from "../../../metrics";
-import { countEvent } from "../../../usage";
+import { gameEnded, gameStarted } from "../../../observability/metrics";
+import { countEvent } from "../../../observability/usage";
 
 const GUESS_MS = 10_000;
 const CUSTOM_WORD_COST = 5;

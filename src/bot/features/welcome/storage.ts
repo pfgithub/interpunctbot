@@ -3,7 +3,7 @@
 // theirs in the `welcome` and `goodbye` columns, which Database reads as messages for the
 // system messages channel.
 
-import Database, { type Event } from "../../../Database";
+import Database, { type Event } from "../../../db/database";
 
 export type Which = "welcome" | "goodbye";
 

@@ -235,7 +235,7 @@ in
       default = "on";
       description = ''
         At startup, schedule the data deletion of servers the bot was removed from while it was
-        down (src/guildDeletion.ts): "on", "dry-run" (only log what it would schedule) or "off".
+        down (src/db/guild-deletion.ts): "on", "dry-run" (only log what it would schedule) or "off".
       '';
     };
 
@@ -341,7 +341,7 @@ in
       default = null;
       example = 9400;
       description = ''
-        Prometheus metrics (src/metrics.ts): bot process N serves /metrics on
+        Prometheus metrics (src/observability/metrics.ts): bot process N serves /metrics on
         127.0.0.1:(metricsPort + N). null = off. interpunct.monitoring sets it.
       '';
     };

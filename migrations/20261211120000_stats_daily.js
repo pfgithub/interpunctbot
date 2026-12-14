@@ -1,4 +1,4 @@
-// Daily snapshots of numbers that only exist as a current state (src/stats.ts): guild count
+// Daily snapshots of numbers that only exist as a current state (src/observability/db-stats.ts): guild count
 // per bot process, guilds that configured each feature, table row counts, error
 // fingerprints. Prometheus keeps them for the charts; this table keeps them in the
 // database (and so in the nightly backup) for as long as the bot runs.

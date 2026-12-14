@@ -1,6 +1,6 @@
 // The server's speedrun.com game and default category, in its settings row.
 
-import Database from "../../../Database";
+import Database from "../../../db/database";
 
 export async function getDefault(
 	guildId: string,

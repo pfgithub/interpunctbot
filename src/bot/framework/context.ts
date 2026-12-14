@@ -52,7 +52,7 @@ export type GuildEmoji = {
 };
 
 /**
- * A guild's settings (src/Database.ts: cached per guild). The framework reads these; a
+ * A guild's settings (src/db/database.ts: cached per guild). The framework reads these; a
  * feature reads and writes its own through its storage.
  */
 export interface GuildSettings {
@@ -351,7 +351,7 @@ export interface Runtime {
 	discord: DiscordFacade;
 	elements: ElementStore;
 	docs: DocsLookup;
-	/** src/lib/report_error.ts */
+	/** src/observability/report-error.ts */
 	reportError(
 		guildId: string,
 		source: string,
@@ -368,7 +368,7 @@ export interface Runtime {
 	usage: UsageCounter;
 	/** this process's transient collectors (collectors.ts) */
 	collectors: Collectors;
-	/** Queues a timed event (src/lib/TimedEventsAt2.ts); `data` is stored as JSON. */
+	/** Queues a timed event (src/jobs/timed-events.ts); `data` is stored as JSON. */
 	schedule(
 		guildId: string,
 		kind: string,

@@ -1,34 +1,34 @@
 import * as d from "discord-api-types/v10";
 
 import { core, docsGenMode, gateway, guildState } from "./connection";
-// messages and reactions (src/dispatcher.ts)
-import "../dispatcher";
-import Database from "../Database";
+// messages and reactions (src/bot/dispatcher.ts)
+import "./dispatcher";
+import Database from "../db/database";
 
-import * as SlashCommandManager from "../SlashCommandManager";
+import * as SlashCommandManager from "./slash-command-manager";
 import { framework, sensitivePictures } from "./framework/runtime";
-import { stopTimedEvents } from "../lib/TimedEventsAt2";
+import { stopTimedEvents } from "../jobs/timed-events";
 import {
 	discordErrorCode,
 	reportError,
 	startErrorReportRetention,
-} from "../lib/report_error";
-import { startGameRetention } from "../retention";
-import { startStats } from "../stats";
+} from "../observability/report-error";
+import { startGameRetention } from "../jobs/retention";
+import { startStats } from "../observability/db-stats";
 import {
 	cancelGuildDeletion,
 	type GuildDeletionDeps,
 	guildReconciler,
 	scheduleGuildDeletion,
 	startGuildDeletionSweep,
-} from "../guildDeletion";
+} from "../db/guild-deletion";
 import { globalConfig } from "../config";
-import { flushUsage, startUsage } from "../usage";
-import { log, setLogShard } from "../log";
-import * as metrics from "../metrics";
+import { flushUsage, startUsage } from "../observability/usage";
+import { log, setLogShard } from "../observability/log";
+import * as metrics from "../observability/metrics";
 import { isFirstProcess, processId } from "../transport/edge-client";
 import { markServerStart, perr } from "../lib/errors";
-import { updateActivity } from "../events/activity";
+import { updateActivity } from "./events/activity";
 import {
 	applyAutodelete,
 	cancelAutodeleteOnPin,
@@ -65,15 +65,15 @@ gateway.on("ready", () => {
 
 setInterval(() => perr(updateActivity(), "activity update"), 30 * 60 * 1000); // update every 30 min
 
-// Feature-usage counters (src/usage.ts): each bot process writes its own rows.
+// Feature-usage counters (src/observability/usage.ts): each bot process writes its own rows.
 startUsage(processId());
-// Product and growth numbers from the database (src/stats.ts), exported with the metrics.
+// Product and growth numbers from the database (src/observability/db-stats.ts), exported with the metrics.
 startStats({
 	process: processId(),
 	first: isFirstProcess(),
 	guildCount: () => guildState.size,
 });
-// Prometheus metrics (src/metrics.ts): with INTERPUNCT_METRICS_PORT set, bot process N
+// Prometheus metrics (src/observability/metrics.ts): with INTERPUNCT_METRICS_PORT set, bot process N
 // serves /metrics on 127.0.0.1:(port + N).
 setLogShard(processId());
 metrics.startMetrics(processId());
@@ -129,7 +129,7 @@ core.on(d.GatewayDispatchEvents.MessageUpdate, ({ data }) => {
 });
 
 // Data of a server the bot was removed from is deleted after a delay and a check with
-// Discord (src/guildDeletion.ts). These are how that module asks Discord.
+// Discord (src/db/guild-deletion.ts). These are how that module asks Discord.
 const guildDeletionDeps: GuildDeletionDeps = {
 	inCache: (id) => guildState.has(id),
 	isBotInGuild: async (id) => {
@@ -176,7 +176,7 @@ guildState.events = {
 
 // Servers removed while this process wasn't connected (no GUILD_DELETE, not in READY): each
 // shard, after its first READY, reconciles the servers with stored data on it
-// (src/guildDeletion.ts). shardReady comes after the shard's READY, which GuildState has
+// (src/db/guild-deletion.ts). shardReady comes after the shard's READY, which GuildState has
 // applied by then.
 const reconcile = guildReconciler({
 	deps: guildDeletionDeps,

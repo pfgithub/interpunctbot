@@ -1,4 +1,4 @@
-// src/bot/features/games/lib.ts: buttons as the games draw them, the name codec, play
+// src/bot/features/games/shared/button-games.ts: buttons as the games draw them, the name codec, play
 // against yourself and declarative boards.
 
 import { describe, expect, it } from "vitest";
@@ -16,7 +16,7 @@ import {
 	names,
 	playAgainstYourself,
 	type Game,
-} from "../../../src/bot/features/games/lib";
+} from "../../../src/bot/features/games/shared/button-games";
 import { memoryElements } from "../framework/helpers";
 
 const wire = (m: Msg<string>) =>

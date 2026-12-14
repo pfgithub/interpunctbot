@@ -18,7 +18,7 @@ import { funOn, type Topic } from "./common";
 import { buttonsTopic } from "./components";
 import { embedsTopic } from "./embeds";
 import { ERRORS, errorSample } from "./errors";
-import { errorsPanel, errorsTopic } from "./errorsPanel";
+import { errorsPanel, errorsTopic } from "./errors-panel";
 import { gamesTopic, rpsBoard } from "./games";
 import { interactionsPanel, interactionsTopic } from "./interactions";
 import { layoutsTopic } from "./layouts";

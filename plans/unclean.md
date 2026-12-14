@@ -45,7 +45,7 @@
 
 - **`src/` root is a junk drawer**, mixing the database layer, observability, jobs, IPC and config. Proposed directories: `src/db/`, `src/observability/`, `src/jobs/`.
 - **`src/lib/` isn't a library.** It holds services that use the database and the bot connection (`TimedEventsAt2`, `event_eval`, `report_error`), and the grab-bag `errors.ts` has cryptic names (`ilt`, `perr`).
-- **Bot-process files sit outside `src/bot/`**: `src/dispatcher.ts`, `src/SlashCommandManager.ts`, and `src/events/*` (which is really feature code).
+- **Bot-process files sit outside `src/bot/`**: `src/bot/dispatcher.ts`, `src/bot/slash-command-manager.ts`, and `src/events/*` (which is really feature code).
 - **Layering inversion:** `Database.ts` → `events/errorChannel` → `bot/connection`. So importing the database layer opens a gateway connection on import, and tests have to `vi.mock` around it. Report errors through `reportError` instead.
 - **Four file-naming styles**: PascalCase, camelCase, snake_case and kebab-case. Tests are all kebab-case; pick one and rename in move-only commits. The feature directory `customCommands` is the only camelCase one.
 - **`games/`**:
@@ -64,7 +64,7 @@
 - **`SlashCommandManager.ts`** has four jobs: the responder, answering unknown interactions, slash descriptions, and slash sync.
 - **`panels/editor.ts`** (1146 lines): eight screens and a private mini-framework.
 - **`tests/harness/fake-discord.ts`** (2873 lines): about 45 REST routes in one 845-line function, plus the gateway, HTTP server, serialisers and validation.
-- **`src/metrics.ts`** (726 lines): Prometheus primitives plus every domain's metrics. Its header list of hook functions is already stale.
+- **`src/observability/metrics.ts`** (726 lines): Prometheus primitives plus every domain's metrics. Its header list of hook functions is already stale.
 - **`src/docs/sitegen.ts`** (792 lines): markdown, HTML, page assembly, top.gg text and build checks.
 - **`framework/runtime.ts`** fills the docs registry as a side effect of importing it.
 - **`bot/connection.ts`** is one import-time side-effect blob, and it imports a feature.

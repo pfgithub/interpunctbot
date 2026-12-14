@@ -6,7 +6,7 @@
 // user can quote) and answered with the internal-error text, the same on every surface (E5).
 
 import { Text, toText } from "./message";
-import { emoji } from "../../appEmojis";
+import { emoji } from "../app-emojis";
 
 export class UserError extends Error {
 	readonly text: Text;

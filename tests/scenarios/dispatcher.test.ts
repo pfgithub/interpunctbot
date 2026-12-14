@@ -1,4 +1,4 @@
-// The message and reaction dispatcher (src/dispatcher.ts, with src/bot/framework/{text,events}.ts):
+// The message and reaction dispatcher (src/bot/dispatcher.ts, with src/bot/framework/{text,events}.ts):
 // which messages become commands, in which order the per-message hooks run, and what a
 // reaction does.
 

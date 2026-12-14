@@ -9,9 +9,9 @@
 // message fails, a press on it redraws it first.
 
 import { element, type Ctx, type Row } from "../../../framework";
-import { log } from "../../../../log";
-import { gameEnded } from "../../../../metrics";
-import { boardRender, newBoard, type Board } from "../gamelib/gamelib";
+import { log } from "../../../../observability/log";
+import { gameEnded } from "../../../../observability/metrics";
+import { boardRender, newBoard, type Board } from "../shared/board";
 import {
 	GAME_USAGE,
 	rulesButton,
@@ -22,7 +22,7 @@ import {
 	names,
 	type Game,
 	type GameUpdate,
-} from "../lib";
+} from "../shared/button-games";
 import {
 	FLEET,
 	SHIPS,

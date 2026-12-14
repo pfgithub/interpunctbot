@@ -1,7 +1,7 @@
 // Ticket texts the bot sends from stored settings: what each may ping is decided when it
 // was set (src/lib/mentions.ts), so these build a Text with exactly those pings.
 
-import type { TicketConfig, TicketMessageType } from "../../../Database";
+import type { TicketConfig, TicketMessageType } from "../../../db/database";
 import {
 	designLayout,
 	designTexts,

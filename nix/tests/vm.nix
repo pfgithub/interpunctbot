@@ -54,7 +54,7 @@ in
       # secrets: the module's defaults (/var/lib/interpunct-secrets/...), created below
       # the way the runbook does it
       environment.DISCORD_API_URL = "http://127.0.0.1:${toString port}/api";
-      metricsPort = 9400; # src/metrics.ts (interpunct.monitoring sets this in production)
+      metricsPort = 9400; # src/observability/metrics.ts (interpunct.monitoring sets this in production)
       edge = {
         botProcesses = 2;
         totalShards = 2;

@@ -1,6 +1,6 @@
 // The edge's Prometheus metrics: GET /metrics on 127.0.0.1:INTERPUNCT_EDGE_METRICS_PORT
 // (nix/monitoring.nix scrapes it as job "interpunct-edge"). Separate from the bot's
-// src/metrics.ts on purpose: the edge stays small, and a compromised bot can't hide the
+// src/observability/metrics.ts on purpose: the edge stays small, and a compromised bot can't hide the
 // edge's counts (alerts read the refusal counters from here).
 //
 // Labels are code-defined only (reasons, route templates, shard ids, interaction types):
@@ -108,7 +108,7 @@ class Histogram {
 	}
 }
 
-/** Same name and reasons as the bot's counter (src/metrics.ts), so the alerts read either. */
+/** Same name and reasons as the bot's counter (src/observability/metrics.ts), so the alerts read either. */
 export const refused = new Family(
 	"interpunct_proxy_refused_total",
 	"Requests the edge refused: route, mention, rate, body (REST) or gateway (a gateway message from a bot process).",

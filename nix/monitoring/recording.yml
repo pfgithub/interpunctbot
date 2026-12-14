@@ -6,7 +6,7 @@
 # few minutes: aggregates without instance/process labels, so a year of growth charts costs
 # a few hundred series instead of the main instance's ~10k.
 #
-# Gauges read from the database (src/stats.ts) are exported by the first bot process only:
+# Gauges read from the database (src/observability/db-stats.ts) are exported by the first bot process only:
 # `max by` drops its instance labels. Counters are kept as 5-minute rates (a sum of counters
 # over processes breaks on a restart); a day's total is avg_over_time(x[1d]) * 86400.
 groups:
@@ -20,7 +20,7 @@ groups:
           - record: interpunct:guild_events:rate5m
             expr: sum by (event) (rate(interpunct_edge_guild_events_total[5m]))
 
-          # feature usage (usage_daily via src/stats.ts): today's running totals, so a day's
+          # feature usage (usage_daily via src/observability/db-stats.ts): today's running totals, so a day's
           # value is its maximum
           - record: interpunct:usage_today
             expr: max by (metric, key) (interpunct_usage_today)

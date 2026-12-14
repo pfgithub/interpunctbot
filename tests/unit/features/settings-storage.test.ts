@@ -1,4 +1,4 @@
-// The guild's settings row (src/Database.ts): changes to a JSON setting (updateJson, and
+// The guild's settings row (src/db/database.ts): changes to a JSON setting (updateJson, and
 // each feature's update through it: autodelete, custom commands, quickrank, tickets,
 // pinbottom, autoban, welcome) made at the same time all land, and the process cache
 // forgets a guild. Runs on SQLite, or on Postgres with TEST_PG_URL (as the scenarios).
@@ -8,10 +8,12 @@ import os from "node:os";
 import path from "node:path";
 import { knex as Knex, type Knex as KnexT } from "knex";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import type DatabaseT from "../../../src/Database";
+import type DatabaseT from "../../../src/db/database";
 
 // Database reports parse errors to the bot's error channel, which needs the bot
-vi.mock("../../../src/events/errorChannel", () => ({ logError: () => {} }));
+vi.mock("../../../src/bot/events/error-channel", () => ({
+	logError: () => {},
+}));
 
 const PG_URL = process.env.TEST_PG_URL;
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ipbot-unit-"));
@@ -49,13 +51,13 @@ beforeAll(async () => {
 	);
 	process.env.INTERPUNCT_CONFIG_DIR = dir;
 	process.env.NODE_ENV = "test";
-	Database = (await import("../../../src/Database")).default;
+	Database = (await import("../../../src/db/database")).default;
 	({ addRule } =
 		await import("../../../src/bot/features/autodelete/storage"));
 });
 
 afterAll(async () => {
-	await (await import("../../../src/db")).globalKnex?.destroy();
+	await (await import("../../../src/db/knex")).globalKnex?.destroy();
 	await knex.destroy();
 	if (PG_URL) {
 		const admin = Knex({ client: "pg", connection: PG_URL });
@@ -232,7 +234,7 @@ describe("feature settings changed at the same time", () => {
 	it("custom commands: two adds both land", async () => {
 		const g = await newGuild("500000000000000001");
 		const cc =
-			await import("../../../src/bot/features/customCommands/storage");
+			await import("../../../src/bot/features/custom-commands/storage");
 		await Promise.all(
 			["a", "b"].map((name) =>
 				cc.updateCustomCommands(g, (all) => {

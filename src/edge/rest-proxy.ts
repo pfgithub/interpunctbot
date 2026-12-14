@@ -15,7 +15,7 @@ import { Agent, request } from "undici";
 import { Policy, normalizePath, type MatchedRoute } from "./policy";
 import * as metrics from "./metrics";
 import type { InteractionTracker } from "./interactions";
-import { log as logger } from "../log";
+import { log as logger } from "../observability/log";
 
 /**
  * Connections to Discord: HTTP/1.1, as the rest of the bot's REST stack (@discordjs/rest)
@@ -50,7 +50,7 @@ export type RestProxyOptions = {
 	interactions?: InteractionTracker;
 };
 
-/** The metric class of a refusal (the bot counts them: x-interpunct-edge-refused, src/metrics.ts). */
+/** The metric class of a refusal (the bot counts them: x-interpunct-edge-refused, src/observability/metrics.ts). */
 function refusalClass(reason: string): "route" | "mention" | "rate" | "body" {
 	if (reason === "route not allowed") return "route";
 	if (reason === "rate cap") return "rate";

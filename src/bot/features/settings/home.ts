@@ -34,7 +34,7 @@ import {
 import { checkRequires } from "../../framework/requires";
 import { globalConfig } from "../../../config";
 import { autodeletePage, autodeleteSummary } from "../autodelete/panel";
-import { repliesPage, repliesSummary } from "../customCommands/panel";
+import { repliesPage, repliesSummary } from "../custom-commands/panel";
 import { roleButtonsPage } from "../panels/builder";
 import { quickrankPage, quickrankSummary } from "../quickrank/panel";
 import { ticketsPage, ticketsSummary } from "../tickets/panel";

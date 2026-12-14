@@ -1,4 +1,4 @@
-// Game metrics (src/metrics.ts): games started and ended per game, how they ended, how many
+// Game metrics (src/observability/metrics.ts): games started and ended per game, how they ended, how many
 // moves they took, and the games that never ended (counted when retention deletes them
 // after 90 days without a press). The `game` label is the game's command name, from the
 // fixed list below.
@@ -8,17 +8,17 @@ import {
 	gameEnded,
 	gameMetrics,
 	type GameEnd,
-} from "../../../metrics";
-import { whenElementsPurged } from "../../../retention";
+} from "../../../observability/metrics";
+import { whenElementsPurged } from "../../../jobs/retention";
 import type { BattleshipGameState } from "./battleship/game";
 import type { CirclegameState } from "./circlegame";
-import type { GamelibState } from "./gamelibgames";
-import * as checkers from "./gamelib/checkers";
-import * as connect4 from "./gamelib/connect4";
-import * as papersoccer from "./gamelib/papersoccer";
-import * as uttt from "./gamelib/ultimatetictactoe";
+import type { GamelibState } from "./board-games";
+import * as checkers from "./checkers/rules";
+import * as connect4 from "./connect4/rules";
+import * as papersoccer from "./paper-soccer/rules";
+import * as uttt from "./ultimate-tic-tac-toe/rules";
 import type { ITTTState } from "./ittt";
-import type { Game, GameUpdate } from "./lib";
+import type { Game, GameUpdate } from "./shared/button-games";
 import type { RPSState } from "./rps";
 import type { TicTacToeState } from "./ttt";
 

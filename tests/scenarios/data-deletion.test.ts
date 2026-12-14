@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { openDb, useBot } from "../harness/bot";
 
 // Privacy policy promise: when the bot is removed from a server, that server's data is
-// deleted (Database.deleteAllData). Not right away (src/guildDeletion.ts): after 10
+// deleted (Database.deleteAllData). Not right away (src/db/guild-deletion.ts): after 10
 // minutes, and only if Discord's REST API confirms the bot isn't in the server; a rejoin
 // cancels it, and pending deletions survive a restart. A Discord outage deletes nothing.
 //

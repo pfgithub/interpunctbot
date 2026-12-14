@@ -56,7 +56,7 @@ interpunct_rest_requests_total{method="POST",route="/users/@me/channels",status=
 # TYPE interpunct_rest_ratelimit_waits_total counter
 interpunct_rest_ratelimit_waits_total{scope="global"} 0
 interpunct_rest_ratelimit_waits_total{scope="route"} 0
-# HELP interpunct_commands_total Finished commands by invocation kind, command name and result (src/usage.ts).
+# HELP interpunct_commands_total Finished commands by invocation kind, command name and result (src/observability/usage.ts).
 # TYPE interpunct_commands_total counter
 interpunct_commands_total{kind="prefix_default",command="help",result="ok"} 1
 interpunct_commands_total{kind="prefix_default",command="unknown",result="ok"} 1
@@ -72,7 +72,7 @@ interpunct_commands_total{kind="slash",command="/test",result="ok"} 1
 # HELP interpunct_errors_total Errors passed to reportError(), by source.
 # TYPE interpunct_errors_total counter
 interpunct_errors_total{source="cmd:crash"} 1
-# HELP interpunct_usage_events_total Feature events counted by src/usage.ts countEvent(): metric and its code-defined key (autodelete rule type, message-content feature, custom command type, ticket opened/closed, …).
+# HELP interpunct_usage_events_total Feature events counted by src/observability/usage.ts countEvent(): metric and its code-defined key (autodelete rule type, message-content feature, custom command type, ticket opened/closed, …).
 # TYPE interpunct_usage_events_total counter
 interpunct_usage_events_total{metric="message_content",key="text_command"} 8
 interpunct_usage_events_total{metric="unknown_command",key="replied"} 1
@@ -205,7 +205,7 @@ interpunct_game_moves_bucket{game="tictactoe",le="200"} 1
 interpunct_game_moves_bucket{game="tictactoe",le="+Inf"} 1
 interpunct_game_moves_sum{game="tictactoe"} 2
 interpunct_game_moves_count{game="tictactoe"} 1
-# HELP interpunct_games_abandoned_total Games that never ended, deleted after 90 days without a press (src/retention.ts), by game.
+# HELP interpunct_games_abandoned_total Games that never ended, deleted after 90 days without a press (src/jobs/retention.ts), by game.
 # TYPE interpunct_games_abandoned_total counter
 interpunct_games_abandoned_total{game="tictactoe"} 0
 interpunct_games_abandoned_total{game="circlegame"} 0
@@ -224,7 +224,7 @@ interpunct_retention_deleted_total{data="games"} 0
 interpunct_retention_deleted_total{data="error_reports"} 0
 interpunct_retention_deleted_total{data="usage_daily"} 0
 interpunct_retention_deleted_total{data="guild_data"} 0
-# HELP interpunct_guild_data_deletions_total Delayed data deletions of servers the bot was removed from (src/guildDeletion.ts): `deleted`, `still_member` (canceled: the bot is in the server), `retry` (Discord couldn't tell).
+# HELP interpunct_guild_data_deletions_total Delayed data deletions of servers the bot was removed from (src/db/guild-deletion.ts): `deleted`, `still_member` (canceled: the bot is in the server), `retry` (Discord couldn't tell).
 # TYPE interpunct_guild_data_deletions_total counter
 interpunct_guild_data_deletions_total{result="deleted"} 0
 interpunct_guild_data_deletions_total{result="still_member"} 0

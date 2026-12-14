@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
 import { shardOf, snowflake } from "../harness/fake-discord";
 
-// Data deletion (src/guildDeletion.ts) with the production layout: two bot processes behind
+// Data deletion (src/db/guild-deletion.ts) with the production layout: two bot processes behind
 // the launcher. The guilds here are on shard 1 (process 1), which records the removal and
 // runs its delayed check; after a restart, the pending deletions are checked by process 0
 // (the startup sweep), which doesn't have the guild in its cache and asks Discord.

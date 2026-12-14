@@ -2,7 +2,7 @@
 // on the leaderboard, a runner's best time, and a category's rules.
 
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
-import { speedrunTimeFormat } from "../../../lib/durationFormat";
+import { speedrunTimeFormat } from "../../../lib/duration-format";
 import { ownGet } from "../../../lib/safekeys";
 import { ordinal } from "../../../lib/text";
 import {

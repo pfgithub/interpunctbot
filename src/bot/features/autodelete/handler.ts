@@ -4,14 +4,17 @@
 
 import * as d from "discord-api-types/v10";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
-import Database, { type AutodeleteRule } from "../../../Database";
+import Database, { type AutodeleteRule } from "../../../db/database";
 import { autodeleteAllowed } from "./pause";
 import {
 	cancelAllEventsForSearch,
 	queueEvent,
-} from "../../../lib/TimedEventsAt2";
-import { discordErrorCode, reportError } from "../../../lib/report_error";
-import { countEvent } from "../../../usage";
+} from "../../../jobs/timed-events";
+import {
+	discordErrorCode,
+	reportError,
+} from "../../../observability/report-error";
+import { countEvent } from "../../../observability/usage";
 import type { GuildLookup } from "../../framework";
 
 /** What the handler needs from the running bot. */

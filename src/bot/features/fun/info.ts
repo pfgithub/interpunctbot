@@ -1,9 +1,12 @@
 // members, userinfo and stats: counts and dates about the server, someone, and the bot.
 
-import { durationFormat, uptimeFormat } from "../../../lib/durationFormat";
+import { durationFormat, uptimeFormat } from "../../../lib/duration-format";
 import { serverStartTime } from "../../../lib/errors";
-import { log } from "../../../log";
-import { processStats, type ProcessStats } from "../../../processStats";
+import { log } from "../../../observability/log";
+import {
+	processStats,
+	type ProcessStats,
+} from "../../../observability/process-stats";
 import {
 	arg,
 	command,

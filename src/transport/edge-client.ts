@@ -14,7 +14,7 @@ import {
 	type GatewayPresenceUpdateData,
 	type GatewaySendPayload,
 } from "discord-api-types/v10";
-import { log } from "../log";
+import { log } from "../observability/log";
 import { edgeSocketPath } from "../edge/socket-path";
 
 function edgeSocketDir(): string | undefined {
@@ -89,7 +89,7 @@ type ShardEvent =
 	| { event: "heartbeat"; latency: number }
 	| { event: "error"; message: string };
 
-/** The presence the shards identify with; the "ip!help on N servers" activity follows once ready (src/events/activity.ts). */
+/** The presence the shards identify with; the "ip!help on N servers" activity follows once ready (src/bot/events/activity.ts). */
 const INITIAL_PRESENCE: GatewayPresenceUpdateData = {
 	activities: [],
 	afk: false,

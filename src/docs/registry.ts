@@ -5,7 +5,7 @@
 
 import { nullProto } from "../lib/safekeys";
 import { confirmDocs } from "./dg";
-import { log } from "../log";
+import { log } from "../observability/log";
 
 /** A command's help page, from its docs (src/bot/framework/docs.ts helpData). */
 export type HelpData = {
@@ -17,7 +17,7 @@ export type HelpData = {
 	)[];
 	/** not on the website (src/bot/framework/command.ts CommandDocs.hidden) */
 	hidden?: boolean;
-	/** why it has no example (src/docs/exampleCheck.ts) */
+	/** why it has no example (src/docs/example-check.ts) */
 	noExamples?: string;
 	perms: {
 		fun?: boolean;

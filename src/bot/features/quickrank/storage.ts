@@ -5,7 +5,7 @@
 import Database, {
 	type NotPromise,
 	type QuickrankField,
-} from "../../../Database";
+} from "../../../db/database";
 
 export type QuickrankConfig = QuickrankField;
 

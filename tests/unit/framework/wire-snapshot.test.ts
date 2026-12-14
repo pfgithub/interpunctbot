@@ -5,7 +5,7 @@
 
 import * as d from "discord-api-types/v10";
 import { describe, expect, it, vi } from "vitest";
-import type { AutodeleteRule } from "../../../src/Database";
+import type { AutodeleteRule } from "../../../src/db/database";
 import type { Runtime } from "../../../src/bot/framework/context";
 import { Framework } from "../../../src/bot/framework/framework";
 import {
@@ -45,7 +45,7 @@ vi.mock("../../../src/bot/features/autodelete/storage", () => ({
 }));
 
 // autodelete's pause notes reach the timer scheduler, which starts the bot
-vi.mock("../../../src/lib/TimedEventsAt2", () => ({
+vi.mock("../../../src/jobs/timed-events", () => ({
 	cancelDeletesInChannel: () => {},
 }));
 

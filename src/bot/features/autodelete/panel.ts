@@ -20,8 +20,8 @@ import type {
 	AutodeleteRule,
 	AutodeleteRuleNoID,
 	MatchMessages,
-} from "../../../Database";
-import { durationFormat } from "../../../lib/durationFormat";
+} from "../../../db/database";
+import { durationFormat } from "../../../lib/duration-format";
 import { durationFromText } from "../../framework/duration";
 import {
 	button,

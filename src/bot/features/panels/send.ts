@@ -1,5 +1,5 @@
 // Sending a saved server panel from a panel command (a custom command the editor made:
-// src/bot/features/customCommands/run.ts).
+// src/bot/features/custom-commands/run.ts).
 
 import { fail, none, raw, type Ctx, type Response } from "../../framework";
 import { panelMessage } from "./panel";

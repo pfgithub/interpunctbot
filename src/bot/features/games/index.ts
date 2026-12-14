@@ -3,7 +3,7 @@
 // routes for buttons posted before the games moved here (legacy.ts).
 
 import type { Feature } from "../../framework";
-import { battleship } from "./battleship";
+import { battleship } from "./battleship/old-boards";
 import { battleshipBoard, battleshipGame } from "./battleship/game";
 import { calculator } from "./calculator";
 import { circleGame } from "./circlegame";
@@ -15,10 +15,10 @@ import {
 	connectFour,
 	paperSoccer,
 	ultimateTicTacToe,
-} from "./gamelibgames";
+} from "./board-games";
 import { goi } from "./goi";
 import { infiniteTicTacToe } from "./ittt";
-import { expiredFancylib, legacyGame } from "./legacy";
+import { expiredFancylib, legacyGame } from "./old-ids";
 import { counted } from "./metrics";
 import { rockPaperScissors } from "./rps";
 import { ticTacToe } from "./ttt";

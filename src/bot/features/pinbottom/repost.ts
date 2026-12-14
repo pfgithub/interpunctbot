@@ -3,7 +3,7 @@
 // posts it once the 5 seconds are over.
 
 import type * as d from "discord-api-types/v10";
-import { log } from "../../../log";
+import { log } from "../../../observability/log";
 import { mentionsIn } from "../../../lib/mentions";
 import { textWithMentions, type BackgroundCtx } from "../../framework";
 import { pinbottomOf, updatePinbottom } from "./storage";

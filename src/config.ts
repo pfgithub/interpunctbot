@@ -15,7 +15,7 @@
 import fs from "fs";
 import path from "path";
 import type { Snowflake } from "discord-api-types/v10";
-import { log } from "./log";
+import { log } from "./observability/log";
 
 type Config = {
 	owners: string[];
@@ -30,7 +30,7 @@ type Config = {
 	slashCommandServer?: string;
 	/**
 	 * The startup reconciliation of servers removed while the bot was down
-	 * (src/guildDeletion.ts): "on" (default), "dry-run" (log only) or "off".
+	 * (src/db/guild-deletion.ts): "on" (default), "dry-run" (log only) or "off".
 	 */
 	reconcileRemovedGuilds: "on" | "dry-run" | "off";
 };

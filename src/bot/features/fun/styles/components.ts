@@ -14,7 +14,7 @@ import {
 	type Button,
 	type Ctx,
 } from "../../../framework";
-import { RULES_EMOJI } from "../../games/lib";
+import { RULES_EMOJI } from "../../games/shared/button-games";
 import { label, send, type Topic } from "./common";
 import { sampleRoute } from "./route";
 

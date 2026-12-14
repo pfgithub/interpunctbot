@@ -2,7 +2,7 @@
 // fun. Columns of the guild's row, read and written through Database's cached
 // row, which the framework and the dispatcher read too.
 
-import Database from "../../../Database";
+import Database from "../../../db/database";
 
 /** always, admins (Manage Server), never */
 export type Audience = "always" | "admins" | "never";

@@ -6,12 +6,15 @@
 import type * as d from "discord-api-types/v10";
 import { core, guildState } from "../connection";
 import { collectors } from "./collectors";
-import Database from "../../Database";
+import Database from "../../db/database";
 import { globalConfig } from "../../config";
-import { globalKnex } from "../../db";
-import { setFeatureEventRunner } from "../../lib/event_eval";
-import { discordErrorCode, reportError } from "../../lib/report_error";
-import { isEventScheduled, queueEvent } from "../../lib/TimedEventsAt2";
+import { globalKnex } from "../../db/knex";
+import { setFeatureEventRunner } from "../../jobs/run-timed-event";
+import {
+	discordErrorCode,
+	reportError,
+} from "../../observability/report-error";
+import { isEventScheduled, queueEvent } from "../../jobs/timed-events";
 import {
 	addDocsWebPage,
 	commandDocsPath,
@@ -25,9 +28,13 @@ import {
 } from "../../docs/registry";
 import { dgToDiscord } from "../../docs/dg";
 import { ownGet } from "../../lib/safekeys";
-import { log } from "../../log";
+import { log } from "../../observability/log";
 import { slashFormOfTextCommand } from "../../docs/slashforms";
-import { countEvent, countInvocation, countResult } from "../../usage";
+import {
+	countEvent,
+	countInvocation,
+	countResult,
+} from "../../observability/usage";
 import { features } from "../features";
 import type {
 	DiscordUser,

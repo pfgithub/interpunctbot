@@ -13,7 +13,7 @@ import {
 	type BoardButton,
 	type DeclarativeBoard,
 	type Game,
-} from "./lib";
+} from "./shared/button-games";
 
 export type GOIState = {
 	player: string;

@@ -492,7 +492,7 @@ select count(*) from (
 
 | service                        | port           | what                                                                                                    |
 | ------------------------------ | -------------- | ------------------------------------------------------------------------------------------------------- |
-| the bot processes              | 9400 + process | `/metrics` per bot process (`src/metrics.ts`)                                                           |
+| the bot processes              | 9400 + process | `/metrics` per bot process (`src/observability/metrics.ts`)                                             |
 | `interpunct-edge`              | 9399           | `/metrics` of the edge: shards' gateway state, proxied and refused requests (`src/edge/metrics.ts`)     |
 | `prometheus`                   | 9090           | scrapes every 30 s, keeps 30 days (max 2 GB), evaluates `nix/monitoring/alerts.yml` and `recording.yml` |
 | `prometheus-longterm`          | 9091           | copies only the `interpunct:*` aggregates from 9090 every 5 min, keeps them 2 years (max 1 GB)          |
@@ -517,7 +517,7 @@ shows deploys as annotations (`interpunct_build_info`, from the deploy's `curren
 Where the usage numbers come from: the edge measures what it relays (guilds per shard,
 joins/removals, interaction response times and Discord's REST latency per route, the identify
 budget from `GET /gateway/bot`); the first bot process reads the database every 15 minutes
-(`src/stats.ts`: today's `usage_daily` totals, guilds per configured feature, rows per table,
+(`src/observability/db-stats.ts`: today's `usage_daily` totals, guilds per configured feature, rows per table,
 error fingerprints) and also writes those numbers to the `stats_daily` table, so they are in
 the database backups too. Labels are code-defined names only: no ids, no content. What people
 type as unknown commands is not recorded, only how many.

@@ -1,4 +1,4 @@
-// The error reporting channel (config `errorReporting.channel`, src/events/errorChannel.ts):
+// The error reporting channel (config `errorReporting.channel`, src/bot/events/error-channel.ts):
 // a setting stored as malformed JSON is reported there. Only SQLite can store malformed JSON
 // (Postgres's json columns refuse it).
 
