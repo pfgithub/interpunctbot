@@ -18,27 +18,34 @@ import { openSettings } from "../settings/home";
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
 import { durationFormat } from "../../../lib/durationFormat";
 import {
+	boxValue,
 	button,
 	channelSelect,
 	command,
 	container,
+	designHint,
+	designLayout,
 	element,
 	labelled,
 	layout,
 	message,
 	modal,
+	modalText,
 	raw,
+	readBox,
 	reply,
 	roleSelect,
 	row,
 	section,
 	select,
 	separator,
+	storedDesign,
 	textBlock,
 	textInput,
 	type Command,
 	type Ctx,
 	type Response,
+	type Row,
 } from "../../framework";
 import { vetText } from "./commands";
 import { DEFAULT_DELETE_TIME } from "./close";
@@ -459,7 +466,7 @@ function render(state: State, ctx: Ctx) {
 				section<Msg>(
 					[
 						raw(
-							`**Welcome message**\n${main.joinmsg ? quote(main.joinmsg) : "-# None: tickets start with the member's mention only."}`,
+							`**Welcome message**${main.joinmsgDesign ? " ✨" : ""}\n${main.joinmsg ? quote(main.joinmsg) : "-# None: tickets start with the member's mention only."}`,
 						),
 					],
 					button({ label: "Edit", on: { t: "welcome" } }),
@@ -502,6 +509,7 @@ function render(state: State, ctx: Ctx) {
 // ---------------------------------------------------------------- forms
 
 function welcomeForm(main: Main) {
+	const design = storedDesign(main.joinmsgDesign);
 	return modal<Msg>({
 		title: "Welcome message",
 		keepDraft: false,
@@ -509,17 +517,28 @@ function welcomeForm(main: Main) {
 			labelled({
 				label: "Welcome message",
 				description:
-					"At the top of every ticket, after the member's mention. {Name} is their name.",
+					"At the top of every ticket, after the member's mention. {Name} is their name. Or a design code.",
 				key: "welcome",
 				input: textInput({
 					style: "paragraph",
 					required: false,
-					maxLength: 1500,
+					maxLength: 4000,
 					placeholder:
 						"Thanks for reaching out! Staff will be with you soon.",
-					...(main.joinmsg ? { value: main.joinmsg } : {}),
+					...(main.joinmsg
+						? { value: boxValue(main.joinmsg, design) }
+						: {}),
 				}),
 			}),
+			modalText(
+				raw(
+					designHint(
+						main.joinmsg ||
+							"Thanks for reaching out! Staff will be with you soon.",
+						design,
+					),
+				),
+			),
 		],
 		on: { t: "welcome" },
 	});
@@ -547,6 +566,9 @@ function questionForm(main: Main) {
 	});
 }
 
+const POST_TEXT =
+	"**Need help?** Open a ticket: a private channel with the staff.";
+
 function postForm(ctx: Ctx, main: Main) {
 	return modal<Msg>({
 		title: "Post the button",
@@ -567,13 +589,15 @@ function postForm(ctx: Ctx, main: Main) {
 			}),
 			labelled({
 				label: "Message",
+				description: "Text, or a design code from the website.",
 				key: "text",
 				input: textInput({
 					style: "paragraph",
-					maxLength: 1000,
-					value: "**Need help?** Open a ticket: a private channel with the staff.",
+					maxLength: 4000,
+					value: POST_TEXT,
 				}),
 			}),
+			modalText(raw(designHint(POST_TEXT, undefined))),
 			labelled({
 				label: "Button",
 				key: "label",
@@ -750,17 +774,25 @@ export const ticketPanel = element<State, Msg>({
 			case "welcome": {
 				if (!ctx.input?.fields.has("welcome"))
 					return { modal: welcomeForm(state.main) };
-				const vetted = vetText(
-					ctx,
-					ctx.input.text("welcome").trim(),
-					"the welcome message",
-				);
-				const result = await save((m) => {
-					m.joinmsg = vetted.text;
-					m.joinmsgMentions = vetted.mentions;
+				// each of a design's texts is vetted like a plain message
+				const warnings = new Set<string>();
+				const box = readBox(ctx.input.text("welcome"), (t) => {
+					const v = vetText(ctx, t, "the welcome message");
+					v.warnings.forEach((w) => warnings.add(w));
+					return v.text;
 				});
-				return vetted.warnings.length
-					? { ...result, response: warn(vetted.warnings.join("\n")) }
+				if ("problem" in box) return { response: warn(box.problem) };
+				const mentions = box.text
+					? vetText(ctx, box.text, "the welcome message").mentions
+					: undefined;
+				const result = await save((m) => {
+					m.joinmsg = box.text;
+					m.joinmsgMentions = mentions;
+					if (box.design) m.joinmsgDesign = box.design;
+					else delete m.joinmsgDesign;
+				});
+				return warnings.size
+					? { ...result, response: warn([...warnings].join("\n")) }
 					: result;
 			}
 			case "question": {
@@ -778,7 +810,8 @@ export const ticketPanel = element<State, Msg>({
 					return { modal: postForm(ctx, state.main) };
 				const channel = ctx.input.chosen("channel")[0];
 				const label = ctx.input.text("label").trim() || "Open a ticket";
-				const text = ctx.input.text("text").trim();
+				const box = readBox(ctx.input.text("text"));
+				if ("problem" in box) return { response: warn(box.problem) };
 				if (!channel) return {};
 				const perms = botPermissionsIn(ctx, channel);
 				if (
@@ -791,18 +824,26 @@ export const ticketPanel = element<State, Msg>({
 							`I can't send messages in <#${channel}>. Give my role **View Channel** and **Send Messages** there, then post it again.`,
 						),
 					};
+				// the button is the bot's, under the text or the design
+				const open: Row<never> = [
+					button({
+						label,
+						emoji: "🎫",
+						style: "primary",
+						customId: createTicketButton.id(),
+					}),
+				];
 				const posted = await ctx.discord.send(
 					channel,
-					message(raw(text || "​"), [
-						[
-							button({
-								label,
-								emoji: "🎫",
-								style: "primary",
-								customId: createTicketButton.id(),
-							}),
-						],
-					]),
+					box.design
+						? {
+								layout: [
+									...designLayout(box.design, (t) => raw(t))
+										.layout,
+									row(...open),
+								],
+							}
+						: message(raw(box.text || "​"), [open]),
 				);
 				return await save((m) => {
 					m.button = { channel, message: posted.id };

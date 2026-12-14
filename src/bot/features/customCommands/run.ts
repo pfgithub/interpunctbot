@@ -5,7 +5,14 @@
 
 import { assertNever } from "../../../lib/errors";
 import { countEvent } from "../../../usage";
-import { fail, raw, reply, type TextFallback } from "../../framework";
+import {
+	designLayout,
+	fail,
+	raw,
+	reply,
+	storedDesign,
+	type TextFallback,
+} from "../../framework";
 import { sendPanel } from "../panels/send";
 import { runQuoteList } from "./lists";
 import { customCommands } from "./storage";
@@ -28,8 +35,16 @@ export const runCustomCommand: TextFallback = {
 			switch (c.type) {
 				case "list":
 					return runQuoteList(ctx, name, c.pastebin, args);
-				case "command":
-					return args ? fail(raw("No args.")) : reply(raw(c.text));
+				case "command": {
+					if (args) return fail(raw("No args."));
+					// a broken design falls back to its texts
+					const design = storedDesign(c.design);
+					return reply(
+						design
+							? designLayout(design, (t) => raw(t))
+							: raw(c.text),
+					);
+				}
 				case "sendpanel":
 					return await sendPanel(ctx, c.guild_command_name);
 				default:

@@ -135,7 +135,8 @@
 				}
 			],
 			"after": {
-				"click": "Write the text"
+				"click": "Write the text",
+				"note": "A form for the text, or a design code from the website."
 			}
 		},
 		{

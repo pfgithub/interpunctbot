@@ -11,16 +11,23 @@
 import type { Modal } from "../../framework/message";
 import {
 	denial,
+	designCode,
+	designHint,
+	designLayout,
 	fail,
 	labelled,
 	messageAction,
 	modalText,
+	postedDesign,
 	raw,
 	reply,
 	route,
+	storedDesign,
 	Text,
+	textBlock,
 	textInput,
 	type Ctx,
+	type Design,
 	type FetchedMessage,
 	type Response,
 } from "../../framework";
@@ -45,11 +52,28 @@ const warn = (text: string) =>
 
 // ---------------------------------------------------------------- save
 
+/**
+ * What saving `m` starts the form with: its text, or a fancy message's design code (its own
+ * buttons left out). Undefined if there's nothing to save.
+ */
+function savable(
+	m: FetchedMessage,
+): { value: string; design?: Design } | undefined {
+	if (m.layout) {
+		const d = postedDesign(m.layout);
+		if (typeof d === "string") return undefined;
+		const value = designCode(d);
+		return value.length <= 4000 ? { value, design: d } : undefined;
+	}
+	const text = m.content.trim() ? m.content.slice(0, 2000) : "";
+	return text ? { value: text } : undefined;
+}
+
 export const saveAction = messageAction({
 	id: "savereply",
 	label: "Save as a saved reply",
 	async offer(ctx, m) {
-		return !!m.content.trim() && (await manages(ctx));
+		return !!savable(m) && (await manages(ctx));
 	},
 	async run(ctx, m) {
 		const no = await denial(
@@ -58,7 +82,8 @@ export const saveAction = messageAction({
 			"save replies",
 		);
 		if (no) return fail(no);
-		if (!m.content.trim()) return fail("That message has no text to save.");
+		const kept = savable(m);
+		if (!kept) return fail("That message has no text to save.");
 		const modal: Modal = {
 			title: "Save as a saved reply",
 			keepDraft: false,
@@ -73,15 +98,17 @@ export const saveAction = messageAction({
 				}),
 				labelled({
 					label: "Reply",
-					description:
-						"The message's text. Mentions in it don't ping.",
+					description: kept.design
+						? "The message's design code. Mentions in it don't ping."
+						: "The message's text. Mentions in it don't ping.",
 					key: "text",
 					input: textInput({
 						style: "paragraph",
-						maxLength: 2000,
-						value: m.content.slice(0, 2000),
+						maxLength: 4000,
+						value: kept.value,
 					}),
 				}),
+				modalText(raw(designHint(m.content, kept.design))),
 			],
 		};
 		return { kind: "modal", modal };
@@ -96,7 +123,7 @@ export const saveRoute = route({
 		const name = ctx.input?.text("name") ?? "";
 		const outcome = await saveReply(ctx, ctx.guild!.id, {
 			name,
-			text: ctx.input?.text("text") ?? "",
+			typed: ctx.input?.text("text") ?? "",
 		});
 		const why = whyNot(outcome, name);
 		if (why) return warn(why);
@@ -117,7 +144,9 @@ export const saveRoute = route({
 async function repliesOf(guildId: string) {
 	return Object.entries(await customCommands(guildId))
 		.flatMap(([name, c]) =>
-			c.type === "command" ? [{ name, text: c.text }] : [],
+			c.type === "command"
+				? [{ name, text: c.text, design: storedDesign(c.design) }]
+				: [],
 		)
 		.sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -184,16 +213,27 @@ export const answerRoute = route({
 		if (!chosen) return warn("That reply was removed meanwhile.");
 		const prefix = await ctx.guild!.settings.getPrefix();
 		// the reply notifies the member who asked; nothing in the text pings
-		const text = new Text(
-			`${chosen.text}\n-# Answered by <@${ctx.user.id}> with \`${prefix}${chosen.name}\``,
-			{ users: [], roles: [], everyone: false },
-		);
+		const quiet = (t: string) =>
+			new Text(t, { users: [], roles: [], everyone: false });
+		const by = `-# Answered by <@${ctx.user.id}> with \`${prefix}${chosen.name}\``;
 		try {
-			await ctx.discord.send(channel, {
-				text,
-				replyTo: message,
-				replyPing: true,
-			});
+			await ctx.discord.send(
+				channel,
+				chosen.design
+					? {
+							layout: [
+								...designLayout(chosen.design, quiet).layout,
+								textBlock(quiet(by)),
+							],
+							replyTo: message,
+							replyPing: true,
+						}
+					: {
+							text: quiet(`${chosen.text}\n${by}`),
+							replyTo: message,
+							replyPing: true,
+						},
+			);
 		} catch {
 			return fail(
 				"I couldn't reply there: I can't send messages in that channel.",

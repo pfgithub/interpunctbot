@@ -73,7 +73,8 @@ export type AutodeleteRuleNoID = {
 
 type CustomCommand =
 	| { type: "list"; pastebin: string }
-	| { type: "command"; text: string }
+	/** `text`: the reply, or a design's texts one per line (lists show it); `design`: a fancy one (design.ts) */
+	| { type: "command"; text: string; design?: unknown[] }
 	| { type: "sendpanel"; guild_command_name: string };
 type CustomCommandsFieldRaw = { [key: string]: string | CustomCommand };
 export type CustomCommandsField = { [key: string]: CustomCommand };
@@ -134,6 +135,8 @@ export type TicketConfig = {
 		joinmsg?: string;
 		/** What `joinmsg` may ping, decided when it was set (mentionsSetterCanSend). Unset for older configs. */
 		joinmsgMentions?: AllowedMentions;
+		/** a fancy welcome message (design.ts); `joinmsg` then holds its texts, one per line */
+		joinmsgDesign?: unknown[];
 		logs?: { uploads_2: undefined | Snowflake; pretty: Snowflake };
 		transcripts?: Snowflake;
 		/// autodelete ms

@@ -2,7 +2,7 @@
 // the menu's Save as a saved reply share these checks with `command add`.
 
 import { isPrototypeKey, ownGet } from "../../../lib/safekeys";
-import type { Ctx } from "../../framework";
+import { readBox, type Ctx, type Design } from "../../framework";
 import { updateCustomCommands } from "./storage";
 
 export type Saved =
@@ -12,19 +12,28 @@ export type Saved =
 	| "reserved"
 	| "built in"
 	| "no name"
-	| "missing";
+	| "missing"
+	| "too long"
+	| { problem: string };
+
+/** A message's limit for plain text. */
+const MAX_TEXT = 2000;
 
 /**
- * Stores `text` as the command `name` (lower case); `was` is the name it had, for an
- * edit: a new name renames it, empty text removes it.
+ * Stores `typed` (text, or a design code from the website) as the command `name` (lower
+ * case); `was` is the name it had, for an edit: a new name renames it, empty text removes it.
  */
 export async function saveReply(
 	ctx: Ctx,
 	guildId: string,
-	{ was, name, text }: { was?: string; name: string; text: string },
+	{ was, name, typed }: { was?: string; name: string; typed: string },
 ): Promise<Saved> {
 	const cmdname = name.trim().toLowerCase();
-	const body = text.trim();
+	const box = readBox(typed);
+	if ("problem" in box) return box;
+	const body = box.text;
+	const design: Design | undefined = box.design;
+	if (!design && body.length > MAX_TEXT) return "too long";
 	return await updateCustomCommands(guildId, (lists): Saved => {
 		if (was !== undefined && ownGet(lists, was) === undefined)
 			return "missing";
@@ -39,7 +48,11 @@ export async function saveReply(
 			if (ctx.docs.commandPath(cmdname) !== undefined) return "built in";
 		}
 		if (was !== undefined && was !== cmdname) delete lists[was];
-		lists[cmdname] = { type: "command", text: body };
+		lists[cmdname] = {
+			type: "command",
+			text: body,
+			...(design ? { design } : {}),
+		};
 		return "saved";
 	});
 }
@@ -47,6 +60,7 @@ export async function saveReply(
 /** Why a save didn't happen, in a sentence; undefined when it did. */
 export function whyNot(outcome: Saved, name: string): string | undefined {
 	const n = "`" + name.trim().toLowerCase().replace(/`/g, "") + "`";
+	if (typeof outcome === "object") return outcome.problem;
 	switch (outcome) {
 		case "saved":
 		case "removed":
@@ -61,5 +75,7 @@ export function whyNot(outcome: Saved, name: string): string | undefined {
 			return "Give the reply a name: members type it after the prefix.";
 		case "missing":
 			return "That reply was removed meanwhile.";
+		case "too long":
+			return `A reply's text can have at most ${MAX_TEXT} characters. For a longer one, make it a design on the website.`;
 	}
 }

@@ -110,6 +110,113 @@ inter·punct:
   @admin, :error: I need the **Manage Messages** permission in this channel to use \`ip!purge\`. Give it to my role in the channel's permissions, then try again."
 `;
 
+exports[`demo flows > proposal-fancyeverywhere.json (after) 1`] = `
+"#general
+inter·punct (only admin, edited, admin used /ticket):
+  ## 🎫 Tickets
+  -# Ready: members open tickets with the button in #help-desk.
+  **Category**
+  -# Each ticket is a channel in it that only the member and your staff can see.
+  **Staff**
+  -# Pinged when the member first writes in their ticket.
+  **Transcripts**
+  -# A copy of every message sent in tickets.
+  -# No channel yet? I'll make one that only your staff and I can see.
+  **Close tickets nobody wrote in**
+  -# When the member never writes.
+  **When a ticket closes**
+  -# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts.
+  **Welcome message** ✨
+  > ## 🎫 Thanks for reaching out, {Name}!
+  > A staff member will be with you soon. While you wait:
+  > - Say what you need in one message
+  > - Add screenshots if they help
+  **Question before it opens**
+  -# None: the ticket opens at once.
+  [‹ All settings]
+  ⟨select: Choose a category⟩
+  ⟨select: Nobody is pinged⟩
+  ⟨select: No transcripts⟩
+  [✨ Make one]
+  ⟨select: Never⟩
+  ⟨select: Delete it after a minute⟩
+  ⟨select: Only staff close tickets, nobody is told⟩
+  [Edit]
+  [Edit]
+  [📮 Post the button again] [Open a test ticket] [Turn tickets off]
+inter·punct:
+  ## 📣 Game night on Friday
+  Voice opens at 8 PM. Bring a friend!
+inter·punct (only admin, admin used a component):
+  :success: Sent!
+
+#help
+inter·punct (only admin, edited, admin used /command):
+  ## 💬 Saved replies
+  -# Anyone can type one after the prefix, like \`ip!rules\`. To answer someone, open the menu on their message: Apps → interpunct → Answer with a saved reply.
+  **\`ip!rules\`** ✨
+  > ## 📜 Server rules
+  > 1. Be kind to everyone
+  > 2. No spam or ads
+  > 3. Keep each topic in its channel
+  > …
+  [‹ All settings]
+  [Edit]
+  [➕ Add a reply]
+member:
+  ip!rules
+inter·punct:
+  @member,
+  ## 📜 Server rules
+  1. Be kind to everyone
+  2. No spam or ads
+  3. Keep each topic in its channel
+  -# The full rules, with examples, are on our site.
+  [Full rules]
+
+#help-desk
+inter·punct:
+  ## 🙋 Need help?
+  Open a ticket: a private channel with the staff. Only you and the staff can see it.
+  [🎫 Open a ticket]
+inter·punct (only member, edited, member used a component):
+  Your ticket: #ticket-<user:member>
+
+#roles
+inter·punct (only admin, edited, admin used /panel):
+  ## 🔘 A message with buttons
+  -# Posted in #roles: **Save** changes it there. Press a button to change it.
+  -# ✨ A design from the website: it shows in full once posted.
+  ## 🎮 Pick your games
+  Press a game to see its chanels, and press it again to leave them.
+  [Minecraft] [Valorant] [🔗 Game nights]
+  [✏️ Write the text] [🔗 Add a link]
+  ⟨select: Add role buttons⟩
+  ⟨select: Post a copy in⟩
+  [Save] [Post a copy]
+inter·punct (edited):
+  ## 🎮 Pick your games
+  Press a game to see its channels, and press it again to leave them.
+  [Minecraft] [Valorant] [Game nights]
+inter·punct (only admin, admin used /interpunct):
+  What do you want to do with https://discord.com/channels/<guild:Gaming>/<channel:roles>/<id>?
+  [Save as a saved reply] [Edit buttons] [Edit] [View source]
+inter·punct (only admin, admin used a component):
+  :success: Edited!
+inter·punct (only member, member used a component):
+  You have @Minecraft now. Press the button again to take it off.
+
+#ticket-<user:member>
+inter·punct:
+  @member
+  ## 🎫 Thanks for reaching out, member!
+  A staff member will be with you soon. While you wait:
+  - Say what you need in one message
+  - Add screenshots if they help
+  [🗑️ Close]
+  📬 1"
+`;
+
 exports[`demo flows > proposal-fancywelcome.json (after) 1`] = `
 "#general
 inter·punct (only admin, edited, admin used /msgs):
@@ -132,7 +239,7 @@ inter·punct (edited):
   [Server guide]
 inter·punct (only admin, admin used /interpunct):
   What do you want to do with https://discord.com/channels/<guild:Gaming>/<channel:welcome>/<id>?
-  [Edit] [View source]
+  [Save as a saved reply] [Edit] [View source]
 inter·punct (only admin, admin used a component):
   :success: Saved: the welcome message is posted in #welcome when someone joins. I changed this one too.
 inter·punct:

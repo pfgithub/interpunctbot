@@ -5,19 +5,26 @@ import {
 	arg,
 	button,
 	command,
+	designHint,
+	designLayout,
 	fail,
+	labelled,
 	message,
 	modal,
+	modalText,
 	openModal,
 	raw,
+	readBox,
 	reply,
 	route,
+	textInput,
 	type Command,
 	type Ctx,
 	type Response,
 } from "../../framework";
 import {
 	MESSAGE_CONTENT_MAX,
+	MODAL_TEXT_MAX,
 	cannotEdit,
 	cannotReadSource,
 	editor,
@@ -27,21 +34,25 @@ import {
 
 const CODES_GONE = "Message-creator codes are no longer supported. ";
 
-/** The Write modal: one message, Discord's 2000 characters. */
+/** The Write modal: one message, or a design code from the website. */
 function writer(): Response {
 	return openModal(
 		modal({
 			title: "Send a message",
 			customId: sendRoute.id(),
-			fields: [
-				{
+			items: [
+				labelled({
 					label: "Message",
+					description: "Text, or a design code from the website.",
 					key: "value",
-					style: "paragraph",
-					minLength: 1,
-					maxLength: MESSAGE_CONTENT_MAX,
-					required: true,
-				},
+					input: textInput({
+						style: "paragraph",
+						minLength: 1,
+						maxLength: MODAL_TEXT_MAX,
+						required: true,
+					}),
+				}),
+				modalText(raw(designHint("", undefined))),
 			],
 		}),
 	);
@@ -57,8 +68,21 @@ export const sendRoute = route({
 	parse: ([value]) => ({ value }),
 	async handle(ctx: Ctx, { value }) {
 		if (ctx.surface !== "modal") return writer();
-		const text = value ?? "";
+		const text = ctx.input?.text("value") ?? value ?? "";
 		if (!text.trim()) return fail("The message is empty.");
+		const box = readBox(text);
+		if ("problem" in box) return fail(raw(box.problem));
+		if (box.design) {
+			// never pings
+			await ctx.discord.send(
+				ctx.channelId,
+				designLayout(box.design, (t) => raw(t)),
+			);
+			return reply(raw("Sent!"), {
+				visibility: "private",
+				tone: "success",
+			});
+		}
 		if (text.length > MESSAGE_CONTENT_MAX)
 			return fail(
 				`A message can have at most ${MESSAGE_CONTENT_MAX} characters (that's ${text.length}).`,

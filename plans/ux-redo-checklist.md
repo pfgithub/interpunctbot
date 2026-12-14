@@ -63,7 +63,10 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 - [x] Edit message on any fancy message of the bot's opens its design code with the editor link; on a plain one, pasting a code makes it fancy
 - [x] The editor: opens a design from its link, Copy design code
 - [ ] The editor on the website itself (it's only in the demo now; the bot links to https://interpunct.info/editor)
-- [ ] Designs for the other messages people set: ticket welcome and invitation, saved replies, role button messages
+- [x] Designs for the other messages people set: a ticket's first message (the member's mention above it, Close, Claim and the rank menu under it), the message with the Open a ticket button, saved replies (typed, and Answer with a saved reply), the message above role buttons (the design's own link buttons join the role buttons under it) and `/msgs send`. The bot's parts stay its own under any design
+- [x] Edit message keeps the bot's buttons under a new design (role buttons, Close, Open a ticket); a message with one of the bot's menus (a ticket's rank menu) keeps plain text only
+- [x] Save as a saved reply on a fancy message keeps its design
+- Left plain on purpose: ticket notices (claimed, your ticket is here), short lines about what just happened; the question before a ticket opens, a form's title of 45 characters; rank names and autodelete prefixes, which are lists, not messages; saved panels of the old editor, which have no design (a design lives on the posted message)
 - [ ] Later, with a backend: a short link instead of a pasted code, and saved designs by name
 - [x] Pictures are posted in Discord first: the picture's Copy Media Link (on a phone: hold it, Share, Copy Link) goes in the editor (owner, 2026-12-13: no command of the bot's for it)
 - [x] A design's pictures must be on Discord (cdn.discordapp.com, media.discordapp.net); the bot keeps their links without `ex`/`is`/`hm`, sends them without checking, and keeps no copy. A deleted message takes its picture with it (owner, 2026-12-13: someone notices when new members get no picture)

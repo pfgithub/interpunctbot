@@ -47,8 +47,11 @@ export {
 } from "./layout";
 export type { Block, InnerBlock, Layout, Media, Thumbnail } from "./layout";
 export {
+	boxValue,
 	checkDesign,
 	designCode,
+	designHint,
+	designSize,
 	designGist,
 	designLayout,
 	designTexts,
@@ -57,8 +60,12 @@ export {
 	isDesignCode,
 	pictureLink,
 	mapDesignTexts,
+	postedDesign,
+	readBox,
 	readDesignCode,
 	starterDesign,
+	storedDesign,
+	takeLinkRows,
 	type Design,
 } from "./design";
 export {

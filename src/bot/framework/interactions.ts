@@ -500,7 +500,7 @@ function ephemeral(content: string): d.APIInteractionResponse {
  * message (a layout then clears a legacy message's content and embeds).
  */
 function messageData(v: View, extraFlags?: number, edit = false) {
-	if (!isLayout(v) && v.replyTo)
+	if (v.replyTo)
 		throw new Error(
 			"replyTo: an interaction answer can't reply to a message",
 		);

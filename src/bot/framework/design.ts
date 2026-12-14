@@ -405,3 +405,104 @@ export function designLayout(
 export function designGist(design: Design): string {
 	return designTexts(design).join("\n");
 }
+
+/** How many components Discord counts for the design: every part, inside boxes too. */
+export function designSize(design: Design): number {
+	const inner = (p: Inner): number =>
+		p.type === 9
+			? 2 + p.components.length
+			: p.type === 1
+				? 1 + p.components.length
+				: 1;
+	return design.reduce(
+		(n, p) =>
+			n +
+			(p.type === 17
+				? 1 + p.components.reduce((m, q) => m + inner(q), 0)
+				: inner(p)),
+		0,
+	);
+}
+
+// ---------------------------------------------------------------- forms and posted messages
+
+/** What a message box in a form starts with: the design's code, or the text. */
+export function boxValue(text: string, design: Design | undefined): string {
+	return design ? designCode(design) : text;
+}
+
+/**
+ * The line under a message box that also takes a design code: how to make the message
+ * fancy on the website, opened on `design` (or `text` in a box), and how to put a picture in.
+ */
+export function designHint(text: string, design: Design | undefined): string {
+	return `-# To make it fancy (boxes, pictures, link buttons): ${editorMarkdown(
+		"open it in the editor on the website",
+		design ?? starterDesign(text),
+	)}, press **Copy design code**, and paste the code in the box above. For a picture: post it in Discord, then **Copy Media Link** from its menu (on a phone: hold it, **Share**, **Copy Link**) and paste that in the editor.`;
+}
+
+/**
+ * What a message box says: plain text, or a design read from its code with `vet` applied to
+ * each of its texts. `text` is what summaries and lists show: the text, or the design's
+ * texts one per line (🖼️ for a design of pictures only).
+ */
+export function readBox(
+	typed: string,
+	vet: (text: string) => string = (t) => t,
+): { text: string; design?: Design } | { problem: string } {
+	const trimmed = typed.trim();
+	if (!isDesignCode(trimmed)) return { text: vet(trimmed).trim() };
+	const read = readDesignCode(trimmed);
+	if (typeof read === "string") return { problem: read };
+	const design = mapDesignTexts(read, vet);
+	return { text: designGist(design).trim() || "🖼️", design };
+}
+
+/** A stored design, if it still checks out (undefined for none or a broken one). */
+export function storedDesign(raw: unknown): Design | undefined {
+	if (raw === undefined) return undefined;
+	const d = checkDesign(raw);
+	return typeof d === "string" ? undefined : d;
+}
+
+/**
+ * A row of the bot's own on a posted message: one with a button that isn't a link, or a
+ * menu (role buttons, a ticket's Close, Open a ticket). They aren't part of its design.
+ */
+function isBotRow(part: unknown): boolean {
+	const o = obj(part);
+	if (o?.type !== 1 || !Array.isArray(o.components)) return false;
+	return o.components.some((c) => {
+		const b = obj(c);
+		return b?.type !== 2 || b.style !== 5;
+	});
+}
+
+/** A posted fancy message's design, without the bot's own rows; or why it can't be read. */
+export function postedDesign(layout: readonly unknown[]): Design | string {
+	return checkDesign(layout.filter((p) => !isBotRow(p)));
+}
+
+/**
+ * The design without its rows of link buttons outside boxes, and those buttons: for a
+ * message whose own buttons go under its design (role buttons), which keeps them with its own.
+ */
+export function takeLinkRows(design: Design): {
+	design: Design;
+	links: { label: string; emoji?: string; url: string }[];
+} {
+	const links = design.flatMap((p) =>
+		p.type === 1
+			? p.components.map((b) => {
+					const emoji = b.emoji?.id ?? b.emoji?.name;
+					return {
+						label: b.label ?? "",
+						...(emoji ? { emoji } : {}),
+						url: b.url,
+					};
+				})
+			: [],
+	);
+	return { design: design.filter((p) => p.type !== 1), links };
+}

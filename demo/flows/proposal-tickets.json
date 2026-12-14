@@ -227,7 +227,7 @@
 			"after": [
 				{
 					"click": "Edit",
-					"note": "A form, with room for several lines."
+					"note": "A form, with room for several lines, and a link to design it on the website instead."
 				},
 				{
 					"submit": {

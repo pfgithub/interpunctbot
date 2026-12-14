@@ -24,7 +24,7 @@ import type { TicketCtx } from "./close";
 import { ticketRankMenu } from "../quickrank/ticketButton";
 import { controlsRow } from "./controls";
 import { logNotice } from "./logs";
-import { ticketMessage, welcomeMessage } from "./messages";
+import { ticketMessage, welcomePost } from "./messages";
 import { ticketConfig, type TicketConfig } from "./storage";
 import { mentionsIn } from "../../../lib/mentions";
 import type { Modal } from "../../framework/message";
@@ -154,7 +154,7 @@ async function openTicket(
 	const rank = await ticketRankMenu(ctx.guilds, guildId);
 	const header = await ctx.discord.send(
 		channel.id,
-		message(welcomeMessage(config, creator), [
+		welcomePost(config, creator, [
 			controlsRow(config, []),
 			...(rank ? [[rank] as [typeof rank]] : []),
 		]),

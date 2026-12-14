@@ -18,28 +18,39 @@
 import { openSettings } from "../settings/home";
 import { ChannelType } from "discord-api-types/v10";
 import {
+	boxValue,
 	button,
 	canManageRole,
+	checkDesign,
 	channelSelect,
 	command,
 	container,
 	denial,
+	designGist,
+	designHint,
+	designLayout,
+	designSize,
 	element,
 	labelled,
 	layout,
 	messageAction,
 	modal,
+	modalText,
 	raw,
+	readBox,
 	reply,
 	roleSelect,
 	row,
 	select,
+	takeLinkRows,
 	textBlock,
 	textInput,
 	type Command,
 	type Ctx,
+	type Design,
 	type FetchedMessage,
 	type Response,
+	type View,
 } from "../../framework";
 import type { FetchedButton } from "../../framework/context";
 import {
@@ -58,18 +69,23 @@ const MAX_BUTTONS = 20;
 const MAX_TEXT = 2000;
 /** the emoji menu: 24 emojis and "No emoji" */
 const MAX_EMOJIS = 24;
+/** Discord's limit for the components of a fancy message */
+const MAX_COMPONENTS = 40;
 const NONE = "none";
 const ON = 0x23a55a;
 
 type Emoji = { id: string; name: string };
 
 type State = {
+	/** the text above the buttons; with a design, its texts (one per line) */
 	text: string;
+	/** a fancy message from the website, above the buttons (no link rows of its own: they're buttons) */
+	design?: Design;
 	buttons: PanelButton[];
 	/** where Post and Post a copy go */
 	channel: string;
 	/** the posted message Save changes */
-	posted?: { channel: string; message: string };
+	posted?: { channel: string; message: string; fancy?: true };
 	/** the button whose page is open */
 	pick?: number;
 	/** what the last press did, under the preview */
@@ -181,8 +197,10 @@ function renderMessage(s: State) {
 			),
 			textBlock(
 				raw(
-					s.text ||
-						"-# No text yet: **Write the text** puts a line above the buttons.",
+					s.design
+						? `-# ✨ A design from the website: it shows in full once posted.\n${s.text}`
+						: s.text ||
+								"-# No text yet: **Write the text** puts a line above the buttons.",
 				),
 			),
 			...rows,
@@ -362,23 +380,34 @@ function renderButton(s: State, i: number) {
 // ---------------------------------------------------------------- forms
 
 function textForm(s: State) {
+	const value = boxValue(s.text, s.design);
 	return modal<Msg>({
 		title: "The message's text",
 		keepDraft: false,
 		items: [
 			labelled({
 				label: "Text",
-				description: "Shown above the buttons. Markdown works.",
+				description:
+					"Shown above the buttons. Markdown works. Or a design code from the website.",
 				key: "text",
 				input: textInput({
 					style: "paragraph",
 					required: false,
-					maxLength: MAX_TEXT,
+					maxLength: 4000,
 					placeholder:
 						"Pick the games you play to see their channels.",
-					...(s.text ? { value: s.text } : {}),
+					...(value ? { value } : {}),
 				}),
 			}),
+			modalText(
+				raw(
+					designHint(
+						s.text ||
+							"Pick the games you play to see their channels.",
+						s.design,
+					),
+				),
+			),
 		],
 		on: { t: "text" },
 	});
@@ -466,14 +495,40 @@ const saved = (s: State): SavedPanel => {
 	const rows: PanelButton[][] = [];
 	for (let i = 0; i < s.buttons.length; i += 5)
 		rows.push(s.buttons.slice(i, i + 5));
-	return { rows, ...(s.text ? { content: s.text } : {}) };
+	return { rows, ...(s.text && !s.design ? { content: s.text } : {}) };
 };
 
-/** The message to post, or why it can't be. */
-function message(ctx: Ctx, s: State) {
+/** The message to post, or why it can't be; `fancy`: it replaces a fancy message. */
+function message(
+	ctx: Ctx,
+	s: State,
+	fancy = false,
+): { message: View } | { error: string } {
 	if (!s.buttons.length && !s.text)
 		return { error: "Add a button or write some text first." };
-	return panelMessage(ctx, saved(s), "send");
+	const shown = panelMessage(ctx, saved(s), "send");
+	if ("error" in shown || (!s.design && !fancy)) return shown;
+	// a design, then the buttons; a fancy message can't go back to plain: its text in a layout
+	const rows = shown.message.rows ?? [];
+	const size =
+		(s.design ? designSize(s.design) : 1) +
+		rows.reduce((n, r) => n + 1 + r.length, 0);
+	if (size > MAX_COMPONENTS)
+		return {
+			error: "The design and the buttons are too many parts for one message. Make the design smaller, or take some buttons off.",
+		};
+	return {
+		message: {
+			layout: [
+				...(s.design
+					? designLayout(s.design, (t) => raw(t)).layout
+					: s.text
+						? [textBlock(raw(s.text))]
+						: []),
+				...rows.map((r) => row(...r)),
+			],
+		},
+	};
 }
 
 async function emojisOf(ctx: Ctx, guildId: string): Promise<Emoji[]> {
@@ -595,8 +650,43 @@ export const panelBuilder = element<State, Msg>({
 		switch (msg.t) {
 			case "text": {
 				if (!fields?.has("text")) return { modal: textForm(s) };
+				const box = readBox(ctx.input!.text("text"));
+				if ("problem" in box) return { response: warn(box.problem) };
+				if (!box.design) {
+					if (box.text.length > MAX_TEXT)
+						return {
+							response: warn(
+								`The text can have at most ${MAX_TEXT} characters. For more, make it a design on the website.`,
+							),
+						};
+					return {
+						state: { ...plain, text: box.text, design: undefined },
+					};
+				}
+				// the design's own link buttons join the message's buttons, under it
+				const { design, links } = takeLinkRows(box.design);
+				const buttons = [
+					...s.buttons,
+					...links.map((l): PanelButton => ({
+						color: "secondary",
+						label: l.label,
+						...(l.emoji ? { emoji: l.emoji } : {}),
+						action: { kind: "link", url: l.url },
+					})),
+				];
 				return {
-					state: { ...plain, text: ctx.input!.text("text").trim() },
+					state: {
+						...plain,
+						text: designGist(design).trim() || "🖼️",
+						design,
+						buttons: buttons.slice(0, MAX_BUTTONS),
+						note:
+							buttons.length > MAX_BUTTONS
+								? `Only ${MAX_BUTTONS} buttons fit: the design's last links were left out.`
+								: links.length
+									? "The design's link buttons are with the other buttons now, under it."
+									: undefined,
+					},
 				};
 			}
 			case "roles":
@@ -722,6 +812,7 @@ export const panelBuilder = element<State, Msg>({
 					state: {
 						...plain,
 						text: found.panel.content ?? "",
+						design: undefined,
 						buttons: found.panel.rows.flat().slice(0, MAX_BUTTONS),
 					},
 				};
@@ -736,7 +827,13 @@ export const panelBuilder = element<State, Msg>({
 						...plain,
 						posted:
 							msg.t === "post"
-								? { channel: s.channel, message: sent.id }
+								? {
+										channel: s.channel,
+										message: sent.id,
+										...(s.design
+											? { fancy: true as const }
+											: {}),
+									}
 								: s.posted,
 						note:
 							msg.t === "copy"
@@ -747,14 +844,25 @@ export const panelBuilder = element<State, Msg>({
 			}
 			case "save": {
 				if (!s.posted) return {};
-				const shown = message(ctx, s);
+				const shown = message(ctx, s, !!s.posted.fancy);
 				if ("error" in shown) return { response: warn(shown.error) };
 				await ctx.discord.edit(
 					s.posted.channel,
 					s.posted.message,
 					shown.message,
 				);
-				return { state: { ...plain, note: "Saved." } };
+				return {
+					state: {
+						...plain,
+						posted: {
+							...s.posted,
+							...(s.design || s.posted.fancy
+								? { fancy: true as const }
+								: {}),
+						},
+						note: "Saved.",
+					},
+				};
 			}
 		}
 	},
@@ -840,6 +948,23 @@ function fromPosted(ctx: Ctx, b: FetchedButton): PanelButton | undefined {
 	};
 }
 
+/**
+ * A posted message's text, or its design: what's above its rows of buttons (all of them
+ * the builder's). A fancy message of one plain text is plain text again.
+ */
+function postedText(m: FetchedMessage): { text: string; design?: Design } {
+	if (!m.layout) return { text: m.content.replaceAll("​", "").trim() };
+	const d = checkDesign(
+		m.layout.filter((p) => (p as { type?: unknown }).type !== 1),
+	);
+	if (typeof d === "string") return { text: "" };
+	const only =
+		d.length === 1 && d[0]!.type === 10 ? d[0]!.content : undefined;
+	return only !== undefined
+		? { text: only }
+		: { text: designGist(d).trim() || "🖼️", design: d };
+}
+
 function postedButtons(ctx: Ctx, m: FetchedMessage) {
 	const all = (m.buttons ?? []).flat();
 	const parsed = all.map((b) => fromPosted(ctx, b));
@@ -872,10 +997,14 @@ export const editButtonsAction = messageAction({
 		return panelBuilder.create(
 			ctx,
 			await stateOf(ctx, {
-				text: m.content.replaceAll("​", "").trim(),
+				...postedText(m),
 				buttons: buttons.slice(0, MAX_BUTTONS),
 				channel: m.channelId,
-				posted: { channel: m.channelId, message: m.id },
+				posted: {
+					channel: m.channelId,
+					message: m.id,
+					...(m.layout ? { fancy: true as const } : {}),
+				},
 			}),
 			{ visibility: "private" },
 		);

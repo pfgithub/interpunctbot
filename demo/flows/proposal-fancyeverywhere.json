@@ -1,0 +1,258 @@
+{
+	"name": "Story: fancy messages everywhere",
+	"description": "The editor on the website works for every message the bot posts from a setting, not only the welcome message: a saved reply, a ticket's first message and the message with the Open a ticket button, the message above role buttons, and a message sent with /msgs send. The bot's own parts stay as they are under a design: the member's mention and Close on a ticket, the Open a ticket button, the role buttons.",
+	"world": {
+		"guild": "Gaming",
+		"roles": [
+			{
+				"name": "Minecraft"
+			},
+			{
+				"name": "Valorant"
+			},
+			{
+				"name": "Admin",
+				"permissions": ["Administrator"]
+			}
+		],
+		"botRoleOnTop": true,
+		"channels": [
+			{
+				"name": "general"
+			},
+			{
+				"name": "help"
+			},
+			{
+				"name": "help-desk"
+			},
+			{
+				"name": "roles"
+			}
+		],
+		"users": [
+			{
+				"name": "owner",
+				"owner": true
+			},
+			{
+				"name": "admin",
+				"roles": ["Admin"]
+			},
+			{
+				"name": "member"
+			}
+		]
+	},
+	"steps": [
+		{
+			"note": "A saved reply as a design: the rules in a colored box, with a link button.",
+			"before": {
+				"nothing": "Only plain text: there is no way to design this message."
+			},
+			"after": [
+				{
+					"as": "admin",
+					"in": "help",
+					"slash": "command",
+					"note": "The saved replies."
+				},
+				{
+					"click": "Add a reply",
+					"note": "The form takes text or a design code, and links to the editor on the website."
+				},
+				{
+					"submit": {
+						"Name": "rules",
+						"Reply": "ipd1.jZCxTsNAEER_ZbVpD5s4JFGupKBBooEusdBxWWSL8-7pbh2wkL-CFolf5BNQEghtulnNaN5o1--oQyS006VB5z2xPnoJktDOl6tZtVgY9NJFYWLNaNen_OXeYCVWtDiZwPfXxyfcU9pRgtQHyhueFnBN8NLyFlSAdpQGYdpwVcCdQI6uA0ngtnnDswJuiSKQ8w2oxNZDy9BqBt84Zgo4mhP66l-vzpp3MYGHhuC5D-G4zcBrqw3Qm-vi4XSJQBikT5BbpQLH-viPnCUNaP96K4NZh0Bo5wb7FNBioxqzLcvfssJLVx4gaDC4J9pnbk5kHMd6rH8A"
+					},
+					"note": "The panel marks it ✨ and shows its text."
+				}
+			]
+		},
+		{
+			"note": "Anyone who types it gets the design.",
+			"before": {
+				"nothing": "Only plain text: there is no way to design this message."
+			},
+			"after": [
+				{
+					"as": "member",
+					"in": "help",
+					"send": "ip!rules"
+				},
+				{
+					"expect": {
+						"last": {
+							"contains": "Server rules"
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "Tickets: a category first.",
+			"before": {
+				"nothing": "Only plain text: there is no way to design this message."
+			},
+			"after": [
+				{
+					"as": "admin",
+					"in": "general",
+					"slash": "ticket"
+				},
+				{
+					"click": "Make one"
+				}
+			]
+		},
+		{
+			"note": "A ticket's first message as a design.",
+			"before": {
+				"nothing": "Only plain text: there is no way to design this message."
+			},
+			"after": [
+				{
+					"click": "Edit",
+					"note": "The welcome message's form: text with {Name}, or a design code."
+				},
+				{
+					"submit": {
+						"Welcome message": "ipd1.PYpNTgIxFMev8rdsR4KSaOiOC7DBxAUQUzpvaEP73qR9ZDIhcwWv4AG8nEcwzsLl7-NwNzr2ZOzTa2Oc98T64SVJMfZ5vX5ZbVaN8ZJ7YWKtxh7-_zmwEquxZrHAz9fnN96C42tFJwWFnA-RL5CbNrjvXKbp4chbVHVdh0z5TAVDTAlnwhA1YJQbqggv8R5iopkHF9Ue-RF7N2IITmfLRC0iQ5iQqVZ3ob9n27aovhBxDaIVsYMGGhEo9WY6Tadf"
+					},
+					"note": "The panel quotes its text, marked ✨."
+				}
+			]
+		},
+		{
+			"note": "The message with the Open a ticket button, as a design.",
+			"before": {
+				"nothing": "Only plain text: there is no way to design this message."
+			},
+			"after": [
+				{
+					"click": "Post the button"
+				},
+				{
+					"submit": {
+						"Channel": ["help-desk"],
+						"Message": "ipd1.RcrNDYJAEIbhVr4MV0L8iRD3YgdSABKzWYYsEWc3MGqIoQIr8GSLlmC86PV93upOOkUmsyxSss6x6NGFPgxkNsV2vcrzlFw4xyAsOpKpfv_iC6IsSoaSBO_X84E9cwPPfdwdpIwssNDOnVgNLOLQXa0ynLci3OPWqYd6xqi2bTOU0k-YwgVWmn-Hs4KRGZ1mNNdz_QE"
+					},
+					"note": "Posted in #help-desk: the design, then the Open a ticket button, which is the bot's."
+				}
+			]
+		},
+		{
+			"note": "A member opens a ticket.",
+			"before": {
+				"nothing": "Only plain text: there is no way to design this message."
+			},
+			"after": [
+				{
+					"as": "member",
+					"in": "help-desk",
+					"click": "Open a ticket",
+					"note": "The ticket starts with their mention, the design with their name, and Close: the mention and Close are the bot's."
+				},
+				{
+					"in": "ticket-{member.id}",
+					"pause": 800
+				},
+				{
+					"expect": {
+						"last": {
+							"contains": "Thanks for reaching out"
+						}
+					}
+				}
+			]
+		},
+		{
+			"note": "Role buttons under a design.",
+			"before": {
+				"nothing": "Only plain text: there is no way to design this message."
+			},
+			"after": [
+				{
+					"as": "admin",
+					"in": "roles",
+					"slash": "panel"
+				},
+				{
+					"select": ["Minecraft", "Valorant"],
+					"placeholder": "Add role buttons"
+				},
+				{
+					"click": "Write the text",
+					"note": "The text's form takes a design code too."
+				},
+				{
+					"submit": {
+						"Text": "ipd1.dY5BasNADEWvIpTtNK5DQ8JcINvsU1PUqbBNZzSDpYSY4iv0Cr1Bz9YjlAkluy719T7_nT7Q5sLo251DCoHFXkKOeULfbp_a_W6_cRhyKllYTNGf7oXH-hBjMfS4WsHP1-c3HMfwDnM-T9BTYn2W48SqQLcTLIMyw2gKYSDhqA5I3qDcoNGAehqlYpHpwmADpzUu3eLuq__YbByqzZHRbx2ep4geB7Oivmn4SqlEXoecmmrxIGM_mKLDSK9cyUN1-0uXbul-AQ"
+					},
+					"note": "The design's own link button, Game nights, joins the role buttons under it."
+				},
+				{
+					"click": "Post",
+					"note": "The design, then the buttons."
+				}
+			]
+		},
+		{
+			"note": "A typo: chanels. Edit on the message changes the design, and the buttons stay.",
+			"before": {
+				"nothing": "Only plain text: there is no way to design this message."
+			},
+			"after": [
+				{
+					"menu": "interpunct",
+					"on": {
+						"contains": "Pick your games"
+					},
+					"note": "Right-click the message → Apps → interpunct."
+				},
+				{
+					"click": "Edit",
+					"note": "Its design code, without the buttons: they're the bot's."
+				},
+				{
+					"submit": {
+						"Message": "ipd1.PYtRCoJAEECvMoy_EhmFsqfw3ySGbdAlnZWdKZDwCl2hG3S2jhD60efjvdc80eaJ0RVljuQ9i118HGJCV5yORVVWhxx9HKcoLKbomv-wX4UYi6HDLIPv-_WBOvgbzPGeoKOR9Sx1YlWgDcEiKDMEU_A9ifCgOZBcYdqqYEAdBVm7genBYD2PO1zapf0B"
+					}
+				}
+			]
+		},
+		{
+			"note": "The buttons still work.",
+			"before": {
+				"nothing": "Only plain text: there is no way to design this message."
+			},
+			"after": [
+				{
+					"as": "member",
+					"in": "roles",
+					"click": "Minecraft"
+				}
+			]
+		},
+		{
+			"note": "Any message, with /msgs send.",
+			"before": {
+				"nothing": "Only plain text: there is no way to design this message."
+			},
+			"after": [
+				{
+					"as": "admin",
+					"in": "general",
+					"slash": "msgs send",
+					"note": "Text, or a design code."
+				},
+				{
+					"submit": {
+						"Message": "ipd1.PcsxCsJAEADAr6ybNogRw4UrLbQSrGySIMdljQdm97hsEySv8AEp_KBPEBvrYeon6hQJbWFydN4T69XLQxLaojRmty2rHL0MUZhYR7T1P2x-wEqsaDHL4LO83nB0AwGH_q4gDIcUOjc1fJHgCSQSj-AUKjif1rBPgXtwcEuBuFvh3M7tFw"
+					}
+				}
+			]
+		}
+	]
+}

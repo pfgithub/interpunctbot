@@ -66,6 +66,10 @@ export type Layout<M = never> = {
 	files?: readonly Upload[];
 	/** posted without notifying anyone (SUPPRESS_NOTIFICATIONS) */
 	silent?: boolean;
+	/** as a Msg's: a reply to this message of the same channel (not for interaction answers) */
+	replyTo?: string;
+	/** with `replyTo`: the reply notifies the replied message's author */
+	replyPing?: boolean;
 	// a legacy message's fields, never in a layout: reading them from a View (`r.message.text`)
 	// still type-checks, as undefined for a layout
 	text?: never;
@@ -314,5 +318,12 @@ export function wireLayout(
 			(l.silent ? d.MessageFlags.SuppressNotifications : 0),
 	};
 	if (l.files) json.attachments = wireAttachments(l.files);
+	if (l.replyTo) {
+		json.message_reference = {
+			message_id: l.replyTo,
+			fail_if_not_exists: true,
+		};
+		if (l.replyPing) json.allowed_mentions.replied_user = true;
+	}
 	return json;
 }

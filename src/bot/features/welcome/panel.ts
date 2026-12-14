@@ -24,26 +24,23 @@ import {
 	designCode,
 	designGist,
 	designLayout,
-	editorMarkdown,
+	designHint,
 	element,
 	escapeNoPings,
 	hasMentionEveryone,
-	isDesignCode,
 	labelled,
 	layout,
-	mapDesignTexts,
 	modal,
 	modalText,
 	openModal,
 	raw,
-	readDesignCode,
 	reply,
 	route,
 	row,
 	section,
 	selectInput,
 	setterMentions,
-	starterDesign,
+	readBox,
 	textBlock,
 	textInput,
 	textWithMentions,
@@ -321,14 +318,7 @@ function form(w: Which, s: Side, target: { on: Msg } | { customId: string }) {
 					`-# \`{Mention}\` mentions ${words.member}${w === "welcome" ? " (it pings only them)" : ""} and \`{Name}\` is their name. Markdown and several lines work. For a mention or a custom emoji: send it in any channel, **Copy Text** from its menu, and paste it here.`,
 				),
 			),
-			modalText(
-				raw(
-					`-# To make a fancy design (boxes, pictures, link buttons): ${editorMarkdown(
-						"open it in the editor on the website",
-						s.design ?? starterDesign(s.message || words.start),
-					)}, press **Copy design code**, and paste the code in the box above. For a picture: post it in Discord, then **Copy Media Link** from its menu (on a phone: hold it, **Share**, **Copy Link**) and paste that in the editor.`,
-				),
-			),
+			modalText(raw(designHint(s.message || words.start, s.design))),
 		],
 		...target,
 	});
@@ -340,13 +330,6 @@ function readForm(
 ): { side: Side; note?: string } | { problem: string } {
 	// no channel chosen: the message is off
 	const channel = ctx.input?.chosen("channel")[0];
-	const typed = (ctx.input?.text("message") ?? "").trim();
-	let design: Design | undefined;
-	if (isDesignCode(typed)) {
-		const read = readDesignCode(typed);
-		if (typeof read === "string") return { problem: read };
-		design = read;
-	}
 	let note: string | undefined;
 	const mayMention = hasMentionEveryone(ctx);
 	const strip = (t: string) => {
@@ -357,11 +340,10 @@ function readForm(
 				"Other mentions were removed: only someone with **Mention Everyone** can put @everyone, @here, members or roles in it.";
 		return stripped;
 	};
-	if (design) design = mapDesignTexts(design, strip);
 	// a design of pictures only still counts as written
-	const message = design
-		? designGist(design).trim() || "🖼️"
-		: strip(typed).trim();
+	const box = readBox(ctx.input?.text("message") ?? "", strip);
+	if ("problem" in box) return { problem: box.problem };
+	const { text: message, design } = box;
 	// saved as it is: what's missing shows in the panel
 	const side: Side = {
 		channel,

@@ -6,28 +6,33 @@
 
 import { openSettings } from "../settings/home";
 import {
+	boxValue,
 	button,
 	command,
 	container,
+	designHint,
 	element,
 	labelled,
 	layout,
 	modal,
+	modalText,
 	raw,
 	reply,
 	row,
 	section,
+	storedDesign,
 	textBlock,
 	textInput,
 	type Command,
 	type Ctx,
+	type Design,
 	type Response,
 } from "../../framework";
 import { saveReply, whyNot } from "./replies";
 import { customCommands } from "./storage";
 
 type Entry =
-	| { name: string; kind: "reply"; text: string }
+	| { name: string; kind: "reply"; text: string; design?: Design }
 	| { name: string; kind: "list" | "panel" };
 
 type State = { prefix: string; entries: Entry[] };
@@ -44,7 +49,14 @@ async function load(ctx: Ctx): Promise<State> {
 		.map(([name, c]): Entry => {
 			switch (c.type) {
 				case "command":
-					return { name, kind: "reply", text: c.text };
+					return {
+						name,
+						kind: "reply",
+						text: c.text,
+						...(storedDesign(c.design)
+							? { design: storedDesign(c.design) }
+							: {}),
+					};
 				case "list":
 					return { name, kind: "list" };
 				case "sendpanel":
@@ -91,7 +103,7 @@ function render(state: State) {
 						section<Msg>(
 							[
 								raw(
-									`**${code(state.prefix + e.name)}**\n${preview(e.kind === "reply" ? e.text : "")}`,
+									`**${code(state.prefix + e.name)}**${e.kind === "reply" && e.design ? " ✨" : ""}\n${preview(e.kind === "reply" ? e.text : "")}`,
 								),
 							],
 							button({ label: "Edit", on: { t: "edit", i } }),
@@ -134,8 +146,9 @@ function render(state: State) {
 	]);
 }
 
-function form(title: string, msg: Msg, name = "", text = "") {
+function form(title: string, msg: Msg, name = "", text = "", design?: Design) {
 	const editing = msg.t === "edit";
+	const value = boxValue(text, design);
 	return modal<Msg>({
 		title,
 		keepDraft: false,
@@ -153,16 +166,17 @@ function form(title: string, msg: Msg, name = "", text = "") {
 			labelled({
 				label: "Reply",
 				description: editing
-					? "Empty: the reply is deleted."
-					: "Mentions in it don't ping.",
+					? "Text, or a design code from the website. Empty: the reply is deleted."
+					: "Text, or a design code from the website. Mentions in it don't ping.",
 				key: "text",
 				input: textInput({
 					style: "paragraph",
 					required: !editing,
-					maxLength: 2000,
-					...(text ? { value: text } : {}),
+					maxLength: 4000,
+					...(value ? { value } : {}),
 				}),
 			}),
+			modalText(raw(designHint(text, design))),
 		],
 		on: msg,
 	});
@@ -196,14 +210,20 @@ export const repliesPanel = element<State, Msg>({
 			return {
 				modal:
 					entry?.kind === "reply"
-						? form("Edit the reply", msg, entry.name, entry.text)
+						? form(
+								"Edit the reply",
+								msg,
+								entry.name,
+								entry.text,
+								entry.design,
+							)
 						: form("Add a reply", msg),
 			};
 		const name = ctx.input.text("name");
 		const outcome = await saveReply(ctx, guildId, {
 			...(entry ? { was: entry.name } : {}),
 			name,
-			text: ctx.input.text("text"),
+			typed: ctx.input.text("text"),
 		});
 		const why = whyNot(outcome, name);
 		const next = { state: await load(ctx) };
