@@ -13,8 +13,8 @@
 // It replaces the old commands (`messages set welcome` and the rest: commands.ts says so
 // when one is typed). Not done in the proposal: tests.
 
+import { fillMember } from "./fill";
 import { openSettings } from "../settings/home";
-import { stripMentions } from "../../../lib/text";
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
 import {
 	button,
@@ -27,7 +27,7 @@ import {
 	designHint,
 	element,
 	escapeNoPings,
-	hasMentionEveryone,
+	withoutUnsendable,
 	labelled,
 	layout,
 	modal,
@@ -104,24 +104,22 @@ function cantPost(ctx: Ctx, channelId: string): string | undefined {
 /** The message as it would be posted, with the presser as the member. */
 function filled(ctx: Ctx, message: string): string {
 	const name = ctx.user.displayName ?? ctx.user.name ?? "you";
-	return message
-		.split("{Mention}")
-		.map((part) => part.split("{Name}").join(escapeNoPings(name)))
-		.join(`<@${ctx.user.id}>`);
+	return fillMember(message, {
+		mention: `<@${ctx.user.id}>`,
+		name: escapeNoPings(name),
+	});
 }
 
 /** The start of the message's first line as it would be posted, with inter·punct as the member. */
 function gist(ctx: Ctx, message: string): string {
 	const bot = ctx.guilds.botUserId;
-	const line = message
-		.split("\n")[0]!
-		// a heading's or a list's marks
-		.replace(/^\s*(#{1,3}|-#|[-*]|\d+\.)\s+/, "")
-		.split("{Name}")
-		.join("inter·punct")
-		.split("{Mention}")
-		.join(bot ? `<@${bot}>` : "@inter·punct")
-		.trim();
+	const line = fillMember(
+		message
+			.split("\n")[0]!
+			// a heading's or a list's marks
+			.replace(/^\s*(#{1,3}|-#|[-*]|\d+\.)\s+/, ""),
+		{ mention: bot ? `<@${bot}>` : "@inter·punct", name: "inter·punct" },
+	).trim();
 	// about 48 characters, never cutting a mention in two
 	let out = "";
 	let length = 0;
@@ -331,14 +329,12 @@ function readForm(
 	// no channel chosen: the message is off
 	const channel = ctx.input?.chosen("channel")[0];
 	let note: string | undefined;
-	const mayMention = hasMentionEveryone(ctx);
 	const strip = (t: string) => {
-		if (mayMention) return t;
-		const stripped = stripMentions(t);
-		if (stripped !== t)
+		const vetted = withoutUnsendable(ctx, t, "all");
+		if (vetted.removed)
 			note =
 				"Other mentions were removed: only someone with **Mention Everyone** can put @everyone, @here, members or roles in it.";
-		return stripped;
+		return vetted.text;
 	};
 	// a design of pictures only still counts as written
 	const box = readBox(ctx.input?.text("message") ?? "", strip);
@@ -513,11 +509,7 @@ export const memberMessageEditRoute = route({
 		const on = !!(s.channel && s.message);
 		let redone = false;
 		if (m && posted && on) {
-			const fill = (t: string) =>
-				t
-					.split("{Mention}")
-					.map((part) => part.split("{Name}").join(posted.name))
-					.join(posted.mention);
+			const fill = (t: string) => fillMember(t, posted);
 			const text = (t: string) => textWithMentions(fill(t), NO_PINGS);
 			const view: View = s.design
 				? designLayout(s.design, text)

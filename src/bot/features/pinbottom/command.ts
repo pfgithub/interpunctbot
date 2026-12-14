@@ -1,14 +1,13 @@
 // `ip!pinbottom <channel> [message]` and /msgs pinbottom: set the message kept at the
 // bottom of a channel; no message stops it.
 
-import { stripMentions } from "../../../lib/text";
 import {
 	arg,
 	command,
-	hasMentionEveryone,
 	raw,
 	reply,
 	setterMentions,
+	withoutUnsendable,
 	withWarnings,
 	type Ctx,
 } from "../../framework";
@@ -52,14 +51,12 @@ export const pinbottom = command({
 		let message = args.message ?? "";
 		const channel = args.channel;
 		const warnings: string[] = [];
-		if (!hasMentionEveryone(ctx)) {
-			const stripped = stripMentions(message);
-			if (stripped !== message)
-				warnings.push(
-					"To include mentions in the pinned message, you must have permission to MENTION_EVERYONE.",
-				);
-			message = stripped;
-		}
+		const vetted = withoutUnsendable(ctx, message, "all");
+		if (vetted.removed)
+			warnings.push(
+				"To include mentions in the pinned message, you must have permission to MENTION_EVERYONE.",
+			);
+		message = vetted.text;
 		message = message.trim();
 		const refused = cannotSendIn(ctx, channel);
 		if (refused)

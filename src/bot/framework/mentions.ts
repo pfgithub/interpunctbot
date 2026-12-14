@@ -1,6 +1,7 @@
 // Texts a member stores for the bot to send later (welcome and goodbye messages,
-// pinbottom): they may ping only what their setter could have pinged, decided when they
-// are set (src/lib/mentions.ts) and stored with the text.
+// pinbottom, the ticket texts): the mentions their setter couldn't make are taken out
+// (withoutUnsendable), and they may ping only what their setter could have pinged, decided
+// when they are set (setterMentions, src/lib/mentions.ts) and stored with the text.
 
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import {
@@ -9,6 +10,7 @@ import {
 } from "../../lib/mentions";
 import type { Ctx } from "./context";
 import { Text } from "./markup";
+import { stripMentions } from "../../lib/text";
 
 /** Whether the ctx's user has Mention Everyone in the server (outside servers: no). */
 export function hasMentionEveryone(ctx: Ctx): boolean {
@@ -34,6 +36,24 @@ export function setterMentions(ctx: Ctx, text: string): AllowedMentions {
 			guildId !== undefined &&
 			ctx.guilds.role(guildId, id)?.mentionable === true,
 	});
+}
+
+/**
+ * `text` without the mentions the ctx's user can't make, and whether any were taken out:
+ * "all" takes out every mention, "everyone" only @everyone and @here. A user with Mention
+ * Everyone keeps them all.
+ */
+export function withoutUnsendable(
+	ctx: Ctx,
+	text: string,
+	which: "all" | "everyone",
+): { text: string; removed: boolean } {
+	if (hasMentionEveryone(ctx)) return { text, removed: false };
+	const out =
+		which === "all"
+			? stripMentions(text)
+			: text.replace(/@(everyone|here)/g, "$1");
+	return { text: out, removed: out !== text };
 }
 
 /** `markdown` sent with stored mentions (src/lib/mentions.ts's shape). */

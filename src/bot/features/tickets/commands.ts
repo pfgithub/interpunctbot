@@ -5,8 +5,8 @@
 
 import { unpingedRoles, type AllowedMentions } from "../../../lib/mentions";
 import {
-	hasMentionEveryone,
 	setterMentions,
+	withoutUnsendable,
 	type Command,
 	type Ctx,
 } from "../../framework";
@@ -24,14 +24,14 @@ export function vetText(
 	what: string,
 ): { text: string; mentions: AllowedMentions | undefined; warnings: string[] } {
 	const warnings: string[] = [];
-	if (/@(everyone|here)/.test(text) && !hasMentionEveryone(ctx)) {
+	const vetted = withoutUnsendable(ctx, text, "everyone");
+	if (vetted.removed)
 		warnings.push(
 			"To include @everyone or @here in " +
 				what +
 				", you must have permission to MENTION_EVERYONE.",
 		);
-		text = text.replace(/@(everyone|here)/g, "$1");
-	}
+	text = vetted.text;
 	if (!text) return { text, mentions: undefined, warnings };
 	const mentions = setterMentions(ctx, text);
 	const unpinged = unpingedRoles(text, mentions);

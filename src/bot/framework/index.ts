@@ -131,6 +131,7 @@ export type { Response } from "./response";
 export type { View } from "./view";
 export {
 	hasMentionEveryone,
+	withoutUnsendable,
 	setterMentions,
 	textWithMentions,
 } from "./mentions";
