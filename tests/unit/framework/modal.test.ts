@@ -15,7 +15,7 @@ import {
 	radioGroup,
 	selectInput,
 	textInput,
-	wireAnyModal,
+	wireModal,
 } from "../../../src/bot/framework/modal";
 import { openModal, reply } from "../../../src/bot/framework/response";
 import { route } from "../../../src/bot/framework/routes";
@@ -61,7 +61,7 @@ const form = modal({
 
 describe("modals with items", () => {
 	it("become labels and text displays", () => {
-		expect(wireAnyModal(form)).toEqual({
+		expect(wireModal(form)).toEqual({
 			custom_id: "FORM|7",
 			title: "Settings",
 			components: [
@@ -110,7 +110,7 @@ describe("modals with items", () => {
 			],
 		});
 		expect(
-			wireAnyModal(
+			wireModal(
 				modal({
 					title: "Files",
 					customId: "F",
@@ -166,12 +166,12 @@ describe("modals with items", () => {
 	it("refuse what Discord would refuse", () => {
 		const item = labelled({ label: "L", key: "k", input: textInput() });
 		expect(() =>
-			wireAnyModal(
+			wireModal(
 				modal({ title: "x".repeat(46), customId: "M", items: [item] }),
 			),
 		).toThrow("modal title longer than 45");
 		expect(() =>
-			wireAnyModal(
+			wireModal(
 				modal({
 					title: "t",
 					customId: "M",
@@ -180,12 +180,12 @@ describe("modals with items", () => {
 			),
 		).toThrow("a modal has 1 to 5 items");
 		expect(() =>
-			wireAnyModal(
+			wireModal(
 				modal({ title: "t", customId: "M", items: [item, item] }),
 			),
 		).toThrow("modal key used twice: k");
 		expect(() =>
-			wireAnyModal(
+			wireModal(
 				modal({
 					title: "t",
 					customId: "M",
@@ -199,42 +199,6 @@ describe("modals with items", () => {
 				}),
 			),
 		).toThrow("a radio group has 2 to 10 options");
-	});
-
-	it("the old kind is unchanged", () => {
-		expect(
-			wireAnyModal(
-				modal({ title: "T", customId: "M", fields: [{ label: "L" }] }),
-			),
-		).toEqual({
-			custom_id: "M",
-			title: "T",
-			components: [
-				{
-					type: 1,
-					components: [
-						{ type: 4, custom_id: "f0", label: "L", style: 1 },
-					],
-				},
-			],
-		});
-	});
-
-	it("a field's key is its text input's custom_id", () => {
-		const wired = wireAnyModal(
-			modal({
-				title: "T",
-				customId: "M",
-				fields: [{ label: "L", key: "value" }, { label: "K" }],
-			}),
-		);
-		expect(
-			wired.components.map(
-				(r) =>
-					(r as { components: { custom_id: string }[] })
-						.components[0]!.custom_id,
-			),
-		).toEqual(["value", "f1"]);
 	});
 });
 
@@ -268,7 +232,7 @@ describe("a submit", () => {
 			{
 				respond: {
 					type: d.InteractionResponseType.Modal,
-					data: wireAnyModal(form),
+					data: wireModal(form),
 				},
 			},
 		]);

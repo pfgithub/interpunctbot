@@ -44,7 +44,7 @@ import {
 	type View,
 } from "./view";
 import { readInput } from "./input";
-import { wireAnyModal } from "./modal";
+import { wireModal } from "./modal";
 import { checkRequires } from "./requires";
 import { handlerResponse, reply, type Response } from "./response";
 import { isElementRoute, type Route } from "./routes";
@@ -597,7 +597,7 @@ async function sendResponse(
 				throw new Error("a modal can't open a modal");
 			return await responder.sendRaw({
 				type: T.Modal,
-				data: wireAnyModal(r.modal),
+				data: wireModal(r.modal),
 			});
 		case "defer":
 			await responder.sendRaw({

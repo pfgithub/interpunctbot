@@ -355,9 +355,9 @@ describe("command framework", () => {
 				title: "Rename",
 				components: [
 					{
-						components: [
-							{ type: 4, label: "Name", value: "Count" },
-						],
+						type: 18,
+						label: "Name",
+						component: { type: 4, value: "Count" },
 					},
 				],
 			},

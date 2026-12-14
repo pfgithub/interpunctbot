@@ -25,7 +25,7 @@ export class Input {
 	constructor(
 		/** what was chosen in the select that was used (empty for a modal) */
 		readonly selected: readonly string[],
-		/** a modal's fields, by their key (legacy fields: f0, f1, …) */
+		/** a modal's fields, by their key */
 		readonly fields: ReadonlyMap<string, Field>,
 		private readonly resolved: Resolved = {},
 	) {}

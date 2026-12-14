@@ -9,6 +9,7 @@ import {
 	defer,
 	element,
 	fail,
+	labelled,
 	md,
 	mention,
 	message,
@@ -16,6 +17,7 @@ import {
 	reply,
 	route,
 	slashGroup,
+	textInput,
 	type Feature,
 } from "../../framework";
 
@@ -119,7 +121,13 @@ const counter = element<CounterState, CounterMsg>({
 				return {
 					modal: modal({
 						title: "Rename",
-						fields: [{ label: "Name", value: state.label }],
+						items: [
+							labelled({
+								label: "Name",
+								key: "name",
+								input: textInput({ value: state.label }),
+							}),
+						],
 						on: { t: "name", value: "" },
 					}),
 				};

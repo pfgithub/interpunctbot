@@ -17,8 +17,12 @@ import {
 	raw,
 	Text,
 	wireMessage,
-	wireModal,
 } from "../../../src/bot/framework/message";
+import {
+	labelled,
+	textInput,
+	wireModal,
+} from "../../../src/bot/framework/modal";
 import type { TextMessage } from "../../../src/bot/framework/text";
 import { wireView } from "../../../src/bot/framework/view";
 import { fakeGuildState, testCtx } from "../../../src/bot/framework/testing";
@@ -387,21 +391,41 @@ describe("what the framework sends", () => {
 				]),
 			].map(wireMessage),
 			modals: [
-				modal({ title: "T", customId: "M", fields: [{ label: "L" }] }),
+				modal({
+					title: "T",
+					customId: "M",
+					items: [
+						labelled({
+							label: "L",
+							key: "l",
+							input: textInput({}),
+						}),
+					],
+				}),
 				modal({
 					title: "Every option",
 					customId: "M|1",
-					fields: [
-						{
+					items: [
+						labelled({
 							label: "Short",
-							style: "short",
-							value: "v",
-							placeholder: "p",
-							required: true,
-							minLength: 1,
-							maxLength: 10,
-						},
-						{ label: "Long", style: "paragraph", required: false },
+							key: "short",
+							input: textInput({
+								style: "short",
+								value: "v",
+								placeholder: "p",
+								required: true,
+								minLength: 1,
+								maxLength: 10,
+							}),
+						}),
+						labelled({
+							label: "Long",
+							key: "long",
+							input: textInput({
+								style: "paragraph",
+								required: false,
+							}),
+						}),
 					],
 				}),
 			].map(wireModal),

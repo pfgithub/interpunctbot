@@ -1,20 +1,12 @@
 // Modals with Discord's current components: labelled inputs (text, select menus, file
 // uploads, radio groups, checkbox groups, checkboxes) and text blocks.
 //
-// The legacy modals (`modal({ title, fields })`, action rows of text inputs) keep their exact
-// payload; `modal({ title, items })` builds a new one. Each labelled input has a key: its
-// custom_id in the modal, and its name in `ctx.input` on submit. Text inputs' values are
-// also appended to the custom_id's parts in order, as the legacy modals' are.
+// Each labelled input has a key: its custom_id in the modal, and its name in `ctx.input` on
+// submit. Text inputs' values are also appended to the custom_id's parts in order.
 
 import * as d from "discord-api-types/v10";
 import { toText, type Text } from "./markup";
-import {
-	checkCustomId,
-	wireModal,
-	wireSelect,
-	type Modal,
-	type Select,
-} from "./message";
+import { checkCustomId, wireSelect, type Modal, type Select } from "./message";
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
 	? Omit<T, K>
@@ -201,12 +193,9 @@ function wireInput(input: ModalInput, key: string): d.APIComponentInLabel {
 	}
 }
 
-/** A modal as Discord's JSON: the legacy action rows of text inputs, or labels and text. */
-export function wireAnyModal(
-	m: Modal,
-): d.APIModalInteractionResponseCallbackData {
+/** A modal as Discord's JSON: labels and text. */
+export function wireModal(m: Modal): d.APIModalInteractionResponseCallbackData {
 	const items = m.items;
-	if (items === undefined) return wireModal(m);
 	check("title", m.title.length, LIMITS.title);
 	if (items.length < 1 || items.length > LIMITS.items)
 		throw new Error(`a modal has 1 to ${LIMITS.items} items`);

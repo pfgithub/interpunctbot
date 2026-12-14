@@ -187,22 +187,9 @@ export function channelSelect<M = never>(
 	return { type: "channelSelect", ...spec } as unknown as Select<M>;
 }
 
-type ModalField = {
-	label: string;
-	/** the text input's custom_id (default `f<index>`); submits are read in field order */
-	key?: string;
-	style?: "short" | "paragraph";
-	value?: string;
-	placeholder?: string;
-	required?: boolean;
-	minLength?: number;
-	maxLength?: number;
-};
 /**
- * A modal: the legacy kind with `fields` (action rows of text inputs: the submitted values,
- * in field order, are appended to its message or route parts), or with `items`
- * (modal.ts: labelled inputs and text; text inputs are appended the same way, everything
- * is on ctx.input).
+ * A modal (modal.ts): labelled inputs and text. The text inputs' values, in order, are
+ * appended to its message or route parts; everything is on ctx.input.
  */
 export type Modal<M = never> = {
 	title: string;
@@ -213,11 +200,8 @@ export type Modal<M = never> = {
 	 * unfinished work, or has nothing worth keeping.
 	 */
 	keepDraft?: boolean;
-} & (
-	| { fields: ModalField[]; items?: never }
-	| { items: ModalItem[]; fields?: never }
-) &
-	Action<M>;
+	items: ModalItem[];
+} & Action<M>;
 
 export function modal<M = never>(spec: Modal<M>): Modal<M> {
 	return spec;
@@ -531,31 +515,4 @@ export function wireFiles(msg: { files?: readonly Upload[] }): WireFile[] {
 		data: f.data,
 		...(f.contentType === undefined ? {} : { contentType: f.contentType }),
 	}));
-}
-
-/** An old modal (`fields`) as Discord's JSON; modal.ts wireAnyModal sends both kinds. */
-export function wireModal(m: Modal): d.APIModalInteractionResponseCallbackData {
-	return {
-		custom_id: checkCustomId(m.customId),
-		title: m.title,
-		components: (m.fields ?? []).map((f, i) => ({
-			type: d.ComponentType.ActionRow,
-			components: [
-				{
-					type: d.ComponentType.TextInput,
-					custom_id: checkCustomId(f.key ?? "f" + i),
-					label: f.label,
-					style:
-						f.style === "paragraph"
-							? d.TextInputStyle.Paragraph
-							: d.TextInputStyle.Short,
-					value: f.value,
-					placeholder: f.placeholder,
-					required: f.required,
-					min_length: f.minLength,
-					max_length: f.maxLength,
-				},
-			],
-		})),
-	};
 }
