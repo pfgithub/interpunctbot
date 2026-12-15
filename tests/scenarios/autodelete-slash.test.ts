@@ -279,7 +279,7 @@ describe("/autodelete", () => {
 		});
 	});
 
-	it("rules with many prefixes show a few of them, and the form takes at most 25", async () => {
+	it("rules with many prefixes show a few of them", async () => {
 		const s = setup();
 		// an older rule with more prefixes than the form takes, one of them long
 		const prefixes = [
@@ -342,18 +342,9 @@ describe("/autodelete", () => {
 			  ⟨select: No one⟩
 			  [Save changes]"
 		`);
-		const tooMany = Array.from({ length: 26 }, (_, i) => `!${i}`);
-		await play(session, [
-			{ click: "Change" },
-			{ submit: { "Starting with": tooMany.join("\n") } },
-		]);
-		expect(shows(session)).toMatchInlineSnapshot(`
-			"inter·punct (only owner, owner used a component):
-			  :warning: A rule can have at most 25 texts to start with, and you typed 26: put the others in another rule."
-		`);
 	});
 
-	it("KNOWN BUG: Change on a stored rule with more prefixes than the form holds opens it prefilled past its length", async () => {
+	it("Change on a stored rule with more prefixes than the form holds says so, instead of opening the form", async () => {
 		const s = setup();
 		const prefixes = Array.from({ length: 300 }, (_, i) => `prefix${i}`);
 		await t.bot.query(
@@ -372,12 +363,40 @@ describe("/autodelete", () => {
 		);
 		const session = s.deliver();
 		await play(session, [open(), { click: "Edit" }, { click: "Change" }]);
-		const input = JSON.stringify(session.modals.get("owner")?.data);
-		const value = /"value":"((?:[^"\\]|\\.)*)"/.exec(input)?.[1] ?? "";
-		const maxLength = Number(/"max_length":(\d+)/.exec(input)?.[1]);
-		expect(maxLength).toBe(1000);
-		// Discord refuses a text input whose value is longer than its max_length
-		expect(value.length).toBeGreaterThan(maxLength);
+		expect(session.modals.has("owner")).toBe(false);
+		expect(shows(session)).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used a component):
+			  :warning: This rule has 300 texts to start with, more than the form holds. To change them, add a new rule and delete this one."
+		`);
+	});
+
+	it("the prefix form takes at most 25 texts", async () => {
+		const s = setup();
+		await t.bot.query(
+			"insert into guilds (id, prefix, autodelete) values (?, 'ip!', ?)",
+			[
+				s.guild.id,
+				JSON.stringify({
+					rules: [
+						storedDeleteRule(1, 1000, {
+							messages: { type: "prefix", prefixes: ["!a"] },
+						}),
+					],
+					nextId: 2,
+				}),
+			],
+		);
+		const session = s.deliver();
+		await play(session, [open(), { click: "Edit" }]);
+		const tooMany = Array.from({ length: 26 }, (_, i) => `!${i}`);
+		await play(session, [
+			{ click: "Change" },
+			{ submit: { "Starting with": tooMany.join("\n") } },
+		]);
+		expect(shows(session)).toMatchInlineSnapshot(`
+			"inter·punct (only owner, owner used a component):
+			  :warning: A rule can have at most 25 texts to start with, and you typed 26: put the others in another rule."
+		`);
 	});
 
 	it("stored rules show as cards and open on the rule page; saving one unchanged keeps it", async () => {
