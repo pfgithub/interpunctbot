@@ -10,8 +10,7 @@ import { FlowSession } from "../../demo/flow/runner";
 import { messageTranscript } from "../../demo/flow/view";
 import type { Step, World } from "../../demo/flow/format";
 import { str } from "../harness/slash-options";
-
-const PUT_ROLE = "PUT /guilds/:guild/members/:user/roles/:role";
+import { ROUTES } from "../harness/route-names";
 
 const userOpt = (name: string, value: string) => ({ type: 6, name, value });
 
@@ -446,7 +445,7 @@ describe("/quickrank and /rank", () => {
 			);
 			const put = t.discord.callsSince(
 				start,
-				(c) => c.route === PUT_ROLE,
+				(c) => c.route === ROUTES.putRole,
 			);
 			expect(put).toHaveLength(1);
 			expect(

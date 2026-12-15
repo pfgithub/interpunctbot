@@ -13,10 +13,7 @@ import {
 } from "../harness/tickets";
 import { replyTo } from "../harness/conversation";
 import { sleep } from "../../src/lib/sleep";
-
-const CREATE_CHANNEL = "POST /guilds/:guild/channels";
-const EDIT_CHANNEL = "PATCH /channels/:channel";
-const DELETE_CHANNEL = "DELETE /channels/:channel";
+import { ROUTES } from "../harness/route-names";
 
 describe("tickets", () => {
 	// usage counters (tickets opened/closed) written every second
@@ -303,7 +300,7 @@ describe("tickets", () => {
 			.map((r) => textOf(r.data));
 		const made = t.discord
 			.callsSince(start)
-			.filter((c) => c.route === CREATE_CHANNEL);
+			.filter((c) => c.route === ROUTES.createChannel);
 		expect(made).toHaveLength(1);
 		expect(made[0]!.body.parent_id).toBe(s.category.id);
 		const opened = s.guild.channels.filter((c) => !before.has(c.id));
@@ -443,7 +440,7 @@ describe("tickets", () => {
 			s.owner,
 			"ip!ticket",
 		);
-		t.discord.refuseRoutes.set(CREATE_CHANNEL, 1);
+		t.discord.refuseRoutes.set(ROUTES.createChannel, 1);
 		expect(warnings(await panel.press("Make one"))).toEqual([
 			expect.stringMatching(
 				/^<:error:0> Something went wrong on my side/,
@@ -577,7 +574,10 @@ describe("tickets", () => {
 		);
 		await sleep(300);
 		expect(
-			t.discord.callsSince(start, (c) => c.route === CREATE_CHANNEL),
+			t.discord.callsSince(
+				start,
+				(c) => c.route === ROUTES.createChannel,
+			),
 		).toEqual([]);
 	});
 
@@ -598,7 +598,9 @@ describe("tickets", () => {
 		const start = t.discord.mark();
 		t.discord.userSends(channel, s.member, "I'd like the speedrunner role");
 		const edit = await t.discord.waitForCall(
-			(c) => c.route === EDIT_CHANNEL && c.params.channel === channel.id,
+			(c) =>
+				c.route === ROUTES.editChannel &&
+				c.params.channel === channel.id,
 			{ after: start },
 		);
 		expect(t.discord.redact(edit.body)).toEqual({
@@ -629,7 +631,9 @@ describe("tickets", () => {
 		const start = t.discord.mark();
 		t.discord.userReacts(header, s.owner, "🗑️");
 		const edit = await t.discord.waitForCall(
-			(c) => c.route === EDIT_CHANNEL && c.params.channel === channel.id,
+			(c) =>
+				c.route === ROUTES.editChannel &&
+				c.params.channel === channel.id,
 			{ after: start },
 		);
 		expect(t.discord.redact(edit.body)).toEqual({
@@ -644,7 +648,8 @@ describe("tickets", () => {
 		);
 		const del = await t.discord.waitForCall(
 			(c) =>
-				c.route === DELETE_CHANNEL && c.params.channel === channel.id,
+				c.route === ROUTES.deleteChannel &&
+				c.params.channel === channel.id,
 			{ after: start },
 		);
 		expect(del.status).toBe(200);
@@ -675,7 +680,8 @@ describe("tickets", () => {
 		t.discord.userReacts(header, s.member, "🗑️");
 		await t.discord.waitForCall(
 			(c) =>
-				c.route === DELETE_CHANNEL && c.params.channel === channel.id,
+				c.route === ROUTES.deleteChannel &&
+				c.params.channel === channel.id,
 			{ after: start },
 		);
 	});
@@ -685,7 +691,9 @@ describe("tickets", () => {
 		const { channel, header } = await openTicket(s);
 		t.discord.userSends(channel, s.member, "hello");
 		await t.discord.waitForCall(
-			(c) => c.route === EDIT_CHANNEL && c.params.channel === channel.id,
+			(c) =>
+				c.route === ROUTES.editChannel &&
+				c.params.channel === channel.id,
 		);
 		const start = t.discord.mark();
 		t.discord.userReacts(header, s.member, "🗑️");
@@ -701,7 +709,8 @@ describe("tickets", () => {
 			t.discord.callsSince(
 				start,
 				(c) =>
-					(c.route === DELETE_CHANNEL || c.route === EDIT_CHANNEL) &&
+					(c.route === ROUTES.deleteChannel ||
+						c.route === ROUTES.editChannel) &&
 					c.params.channel === channel.id,
 			),
 		).toEqual([]);
@@ -756,7 +765,8 @@ describe("tickets", () => {
 		);
 		await t.discord.waitForCall(
 			(c) =>
-				c.route === DELETE_CHANNEL && c.params.channel === channel.id,
+				c.route === ROUTES.deleteChannel &&
+				c.params.channel === channel.id,
 			{ after: start },
 		);
 	});
@@ -769,7 +779,7 @@ describe("tickets", () => {
 		expect(
 			t.discord.calls.filter(
 				(c) =>
-					c.route === DELETE_CHANNEL &&
+					c.route === ROUTES.deleteChannel &&
 					c.params.channel === channel.id,
 			),
 		).toEqual([]);
@@ -966,7 +976,10 @@ describe("tickets", () => {
 			nth: 1,
 		});
 		expect(
-			t.discord.callsSince(start, (c) => c.route === CREATE_CHANNEL),
+			t.discord.callsSince(
+				start,
+				(c) => c.route === ROUTES.createChannel,
+			),
 		).toHaveLength(1);
 		const channel = t.discord.channelNamed(
 			s.guild,
@@ -997,7 +1010,10 @@ describe("tickets", () => {
 			`You have a ticket open already: <#${channel.id}>.`,
 		);
 		expect(
-			t.discord.callsSince(start, (c) => c.route === CREATE_CHANNEL),
+			t.discord.callsSince(
+				start,
+				(c) => c.route === ROUTES.createChannel,
+			),
 		).toEqual([]);
 	});
 

@@ -8,10 +8,7 @@ import { Perm, shardOf, snowflake } from "../harness/fake-discord";
 import { untimed, waitForBotText } from "../harness/panels";
 import { postTicketButton } from "../harness/tickets";
 import { sleep } from "../../src/lib/sleep";
-
-const CREATE_CHANNEL = "POST /guilds/:guild/channels";
-const DELETE_CHANNEL = "DELETE /channels/:channel";
-const POST_MSG = "POST /channels/:channel/messages";
+import { ROUTES } from "../harness/route-names";
 
 /** A new guild's id whose events go to process 1. */
 function guildIdOfProcess1(): string {
@@ -84,7 +81,8 @@ describe("tickets with two bot processes", () => {
 		]);
 		await t.discord.waitForCall(
 			(c) =>
-				c.route === DELETE_CHANNEL && c.params.channel === channel.id,
+				c.route === ROUTES.deleteChannel &&
+				c.params.channel === channel.id,
 			{ after: start },
 		);
 		// the old logs channel gets the close notice, as when the owner process closed it
@@ -139,7 +137,7 @@ describe("tickets with two bot processes", () => {
 		t.discord.deliverGuild(guild);
 		let start = t.discord.mark();
 		t.discord.userReacts(invitation, member, "📬");
-		await t.discord.waitForCall((c) => c.route === CREATE_CHANNEL, {
+		await t.discord.waitForCall((c) => c.route === ROUTES.createChannel, {
 			after: start,
 		});
 		const channel = t.discord.channelNamed(guild, "ticket-" + member.id)!;
@@ -174,7 +172,8 @@ describe("tickets with two bot processes", () => {
 				.callsSince(
 					start,
 					(c) =>
-						c.route === POST_MSG && c.params.channel === channel.id,
+						c.route === ROUTES.postMessage &&
+						c.params.channel === channel.id,
 				)
 				.map((c) => untimed(textOf(c.body))),
 		).toEqual([

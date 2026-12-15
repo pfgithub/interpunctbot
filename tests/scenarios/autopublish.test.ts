@@ -14,8 +14,8 @@ import {
 import { storedRules as storedAutodeleteRules } from "../harness/autodelete";
 import { sleep } from "../../src/lib/sleep";
 import { sub } from "../harness/slash-options";
+import { ROUTES } from "../harness/route-names";
 
-const CROSSPOST_ROUTE = "POST /channels/:channel/messages/:message/crosspost";
 const EPHEMERAL = 1 << 6;
 /** a guild whose autodelete limit is 1 (seeded) */
 const LIMITED = "300000000000000003";
@@ -201,7 +201,7 @@ describe("/autopublish", () => {
 		]);
 		const msg = t.discord.userSends(s.news, s.member, "big news");
 		const cp = await t.discord.waitForCall(
-			(c) => c.route === CROSSPOST_ROUTE && c.params.message === msg.id,
+			(c) => c.route === ROUTES.crosspost && c.params.message === msg.id,
 		);
 		expect(cp.status).toBe(200);
 		expect(msg.flags & 1).toBe(1);
@@ -215,7 +215,7 @@ describe("/autopublish", () => {
 			flags: 1,
 		});
 		const cp = await t.discord.waitForCall(
-			(c) => c.route === CROSSPOST_ROUTE && c.params.message === msg.id,
+			(c) => c.route === ROUTES.crosspost && c.params.message === msg.id,
 		);
 		expect(cp.status).toBe(400);
 		await sleep(200);
@@ -257,7 +257,7 @@ describe("/autopublish", () => {
 		expect(
 			t.discord.calls.filter(
 				(c) =>
-					c.route === CROSSPOST_ROUTE && c.params.message === msg.id,
+					c.route === ROUTES.crosspost && c.params.message === msg.id,
 			),
 		).toEqual([]);
 	});

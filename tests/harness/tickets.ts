@@ -14,10 +14,7 @@ import {
 	type RecordedCall,
 } from "./fake-discord";
 import { Panel } from "./panels";
-
-const CREATE_CHANNEL = "POST /guilds/:guild/channels";
-const PUT_REACTION =
-	"PUT /channels/:channel/messages/:message/reactions/:emoji/@me";
+import { ROUTES } from "./route-names";
 
 /** A server with a ticket category and an invitation to react on (setUpTicketServer). */
 export type TicketServer = {
@@ -166,7 +163,7 @@ export async function reactForTicket(
 	const start = discord.mark();
 	discord.userReacts(invitation, user, "📬");
 	const created = await discord.waitForCall(
-		(c) => c.route === CREATE_CHANNEL,
+		(c) => c.route === ROUTES.createChannel,
 		{ after: start },
 	);
 	const channel = discord.channelNamed(guild, "ticket-" + user.id);
@@ -176,7 +173,7 @@ export async function reactForTicket(
 	});
 	await discord.waitForCall(
 		(c) =>
-			c.route === PUT_REACTION &&
+			c.route === ROUTES.putMyReaction &&
 			c.params.channel === channel.id &&
 			c.params.emoji === "📬",
 		{ after: start },
@@ -251,7 +248,8 @@ export async function pressTicketButton(
 	const channel = discord.channelNamed(guild, "ticket-" + user.id);
 	if (!channel) throw new Error("no ticket was opened");
 	await discord.waitForCall(
-		(c) => c.route === PUT_REACTION && c.params.channel === channel.id,
+		(c) =>
+			c.route === ROUTES.putMyReaction && c.params.channel === channel.id,
 		{ after: start },
 	);
 	return { start, channel, header: discord.botMessagesIn(channel)[0]! };

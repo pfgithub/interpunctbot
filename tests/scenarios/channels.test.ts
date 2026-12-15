@@ -13,11 +13,8 @@ import {
 	type FakeUser,
 } from "../harness/fake-discord";
 import { postsAnswering } from "../harness/conversation";
+import { ROUTES } from "../harness/route-names";
 
-const POST_MSG = "POST /channels/:channel/messages";
-const DELETE_MSG = "DELETE /channels/:channel/messages/:message";
-const EDIT_MSG = "PATCH /channels/:channel/messages/:message";
-const BULK_DELETE = "POST /channels/:channel/messages/bulk-delete";
 const DAY = 24 * 60 * 60 * 1000;
 
 /** Serves `body` at a local URL (an attachment's "CDN") while `fn` runs. */
@@ -176,10 +173,12 @@ describe("channel management", () => {
 			t.discord
 				.callsSince(
 					start,
-					(c) => c.route === BULK_DELETE || c.route === DELETE_MSG,
+					(c) =>
+						c.route === ROUTES.bulkDelete ||
+						c.route === ROUTES.deleteMessage,
 				)
 				.flatMap((c) =>
-					c.route === BULK_DELETE
+					c.route === ROUTES.bulkDelete
 						? (c.body.messages as string[])
 						: [c.params.message!],
 				)
@@ -411,7 +410,8 @@ describe("channel management", () => {
 			const sent = t.discord.callsSince(
 				start,
 				(c) =>
-					c.route === POST_MSG && c.params.channel !== s.general.id,
+					c.route === ROUTES.postMessage &&
+					c.params.channel !== s.general.id,
 			);
 			expect(
 				sent.map((c) => [
@@ -520,7 +520,8 @@ describe("channel management", () => {
 				`);
 				await t.discord.waitForCall(
 					(c) =>
-						c.route === DELETE_MSG && c.params.message === cmd.id,
+						c.route === ROUTES.deleteMessage &&
+						c.params.message === cmd.id,
 					{ after: start },
 				);
 			});
@@ -597,7 +598,9 @@ describe("channel management", () => {
 			);
 			const deletes = t.discord.callsSince(
 				start,
-				(c) => c.route === DELETE_MSG || c.route === BULK_DELETE,
+				(c) =>
+					c.route === ROUTES.deleteMessage ||
+					c.route === ROUTES.bulkDelete,
 			);
 			// the command message, then the progress message
 			expect(deletes.map((c) => [c.route, c.params.message === cmd.id]))
@@ -645,9 +648,11 @@ describe("channel management", () => {
 			});
 			const deletes = t.discord.callsSince(
 				start,
-				(c) => c.route === DELETE_MSG || c.route === BULK_DELETE,
+				(c) =>
+					c.route === ROUTES.deleteMessage ||
+					c.route === ROUTES.bulkDelete,
 			);
-			expect(deletes[0]!.route).toBe(BULK_DELETE);
+			expect(deletes[0]!.route).toBe(ROUTES.bulkDelete);
 			expect(deletes[0]!.body.messages).toContain(recent.id);
 			expect(
 				deletes
@@ -669,7 +674,7 @@ describe("channel management", () => {
 			for (const i of [1, 2])
 				t.discord.userSends(s.general, s.member, "recent " + i);
 			await t.discord.barrier(s.general);
-			t.discord.slowRoutes.set(DELETE_MSG, 2000);
+			t.discord.slowRoutes.set(ROUTES.deleteMessage, 2000);
 			const start = t.discord.mark();
 			t.discord.userSends(s.general, s.owner, "ip!purge 5");
 			const progress = await t.discord.waitForBotMessage(s.general, {
@@ -683,7 +688,7 @@ describe("channel management", () => {
 			});
 			expect(
 				t.discord
-					.callsSince(start, (c) => c.route === EDIT_MSG)
+					.callsSince(start, (c) => c.route === ROUTES.editMessage)
 					.map((c) => c.body.content),
 			).toEqual(["Deleting messages... [`XXXXXXXX  `] (4 / 5)"]);
 		}, 20_000);
@@ -714,7 +719,10 @@ describe("channel management", () => {
 					.filter((c) => c.startsWith("Deleting")),
 			).toEqual([]);
 			expect(
-				t.discord.callsSince(start, (c) => c.route === BULK_DELETE),
+				t.discord.callsSince(
+					start,
+					(c) => c.route === ROUTES.bulkDelete,
+				),
 			).toEqual([]);
 		});
 	});
@@ -758,23 +766,26 @@ describe("channel management", () => {
 			`);
 			const bulk = t.discord.callsSince(
 				start,
-				(c) => c.route === BULK_DELETE,
+				(c) => c.route === ROUTES.bulkDelete,
 			);
 			expect(bulk.map((c) => c.body.messages.sort())).toEqual([
 				[msgs[1]!.id, msgs[2]!.id].sort(),
 			]);
 			expect(
 				t.discord
-					.callsSince(start, (c) => c.route === POST_MSG)
+					.callsSince(start, (c) => c.route === ROUTES.postMessage)
 					.map((c) => c.body.content),
 			).toMatchInlineSnapshot(`
 				[
 				  "Deleting 2 messages...",
 				]
 			`);
-			await t.discord.waitForCall((c) => c.route === DELETE_MSG, {
-				after: start,
-			});
+			await t.discord.waitForCall(
+				(c) => c.route === ROUTES.deleteMessage,
+				{
+					after: start,
+				},
+			);
 			expect(t.discord.botMessagesIn(s.general)).toEqual([]);
 		});
 
@@ -1153,7 +1164,8 @@ describe("channel management", () => {
 				t.discord.callsSince(
 					start,
 					(c) =>
-						c.route === POST_MSG && c.params.channel === theirs.id,
+						c.route === ROUTES.postMessage &&
+						c.params.channel === theirs.id,
 				),
 			).toHaveLength(0);
 		});

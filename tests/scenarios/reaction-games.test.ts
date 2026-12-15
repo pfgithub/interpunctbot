@@ -5,8 +5,7 @@ import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { ALL_PERMISSIONS, Perm } from "../harness/fake-discord";
 import { sleep } from "../../src/lib/sleep";
-
-const PATCH_MSG = "PATCH /channels/:channel/messages/:message";
+import { ROUTES } from "../harness/route-names";
 
 describe("reaction games", () => {
 	// bot timers 10× faster: trivia's 20 s answer window is 2 s
@@ -76,7 +75,9 @@ describe("reaction games", () => {
 
 			// answers sorted: Air Salt Water Wine; two start with W, so A/B/C/D letters are used
 			const firstEdit = await t.discord.waitForCall(
-				(c) => c.route === PATCH_MSG && c.params.message === game.id,
+				(c) =>
+					c.route === ROUTES.editMessage &&
+					c.params.message === game.id,
 				{ after: start },
 			);
 			expect(game.reactions.map((r) => r.emoji)).toEqual([
@@ -135,7 +136,7 @@ describe("reaction games", () => {
 			// answering closes after 20 (bot) seconds
 			const final = await t.discord.waitForCall(
 				(c) =>
-					c.route === PATCH_MSG &&
+					c.route === ROUTES.editMessage &&
 					c.params.message === game.id &&
 					/Winners/.test(c.body.content),
 				{ after: mark, timeout: 5_000 },
@@ -169,14 +170,16 @@ describe("reaction games", () => {
 			const game = t.discord.botMessagesIn(s.general).at(-1)!;
 			// the first edit, once the reactions are there, shows the question
 			const firstEdit = await t.discord.waitForCall(
-				(c) => c.route === PATCH_MSG && c.params.message === game.id,
+				(c) =>
+					c.route === ROUTES.editMessage &&
+					c.params.message === game.id,
 				{ after: start, timeout: 5_000 },
 			);
 			// alice answers right away, and is right
 			t.discord.userReacts(game, s.alice, "🇨");
 			const final = await t.discord.waitForCall(
 				(c) =>
-					c.route === PATCH_MSG &&
+					c.route === ROUTES.editMessage &&
 					c.params.message === game.id &&
 					/Winners/.test(c.body.content),
 				{ after: start, timeout: 5_000 },
@@ -209,7 +212,9 @@ describe("reaction games", () => {
 			await t.discord.waitForBotMessage(s.general, { after: start });
 			const game = t.discord.botMessagesIn(s.general).at(-1)!;
 			const firstEdit = await t.discord.waitForCall(
-				(c) => c.route === PATCH_MSG && c.params.message === game.id,
+				(c) =>
+					c.route === ROUTES.editMessage &&
+					c.params.message === game.id,
 				{ after: start },
 			);
 			expect(

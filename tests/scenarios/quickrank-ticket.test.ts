@@ -14,8 +14,7 @@ import {
 	type FakeRole,
 	type FakeUser,
 } from "../harness/fake-discord";
-
-const PUT_ROLE = "PUT /guilds/:guild/members/:user/roles/:role";
+import { ROUTES } from "../harness/route-names";
 
 describe("quickrank: ranks from a ticket header", () => {
 	const t = useBot();
@@ -290,7 +289,10 @@ describe("quickrank: ranks from a ticket header", () => {
 			}
 		`);
 		expect(rolesOf(s, s.member)).toEqual(["SUB-10", "SUB-15"]);
-		const puts = t.discord.callsSince(start, (c) => c.route === PUT_ROLE);
+		const puts = t.discord.callsSince(
+			start,
+			(c) => c.route === ROUTES.putRole,
+		);
 		expect(
 			puts.map((put) =>
 				t.discord.redact(
