@@ -1061,4 +1061,22 @@ describe("quickrank / rank", () => {
 		await panel.press("‹ Cancel");
 		expect(panel.button("Add a rank")).toBeDefined();
 	});
+
+	it("a panel row that doesn't fit the panel's state is drawn again from the list", async () => {
+		const s = setup();
+		await deliver(s, { bare: [s.sub10] });
+		const panel = await Panel.open(
+			t.discord,
+			s.channel,
+			s.owner,
+			"ip!quickrank",
+		);
+		await t.bot.query(
+			"update elements set state = ? where id = (select max(id) from elements where kind = 'QUICKRANK')",
+			[JSON.stringify({ ranks: "not a list", draft: { role: 5 } })],
+		);
+		await panel.press("Add a rank");
+		expect(panel.button("Add a rank")).toBeDefined();
+		expect(panel.text).toContain("<@&");
+	});
 });
