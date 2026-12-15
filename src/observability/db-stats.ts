@@ -14,7 +14,8 @@
 
 import { globalKnex, isPostgres } from "../db/knex";
 import { log } from "./log";
-import { Gauge } from "./metrics";
+import { Gauge } from "../lib/prometheus";
+import { registry } from "./metrics";
 import { env } from "../env";
 
 const DEFAULT_INTERVAL_MS = 15 * 60_000;
@@ -45,46 +46,55 @@ const TABLES = [
 ];
 
 const usageToday = new Gauge(
+	registry,
 	"interpunct_usage_today",
 	"Today's (UTC) count so far per usage_daily metric and key, all bot processes (written every 5 minutes, read every 15).",
 	["metric", "key"],
 );
 const usageGuilds = new Gauge(
+	registry,
 	"interpunct_usage_guilds",
 	"Distinct guilds per usage_daily metric and key: today (UTC) so far, or over the last 30 days for `<metric>_30d`.",
 	["metric", "key"],
 );
 const configuredGuilds = new Gauge(
+	registry,
 	"interpunct_configured_guilds",
 	"Guilds that configured a feature (the guilds table).",
 	["feature"],
 );
 const autodeleteRules = new Gauge(
+	registry,
 	"interpunct_autodelete_rules",
 	"Autodelete rules of all guilds, by type.",
 	["type"],
 );
 const dbRows = new Gauge(
+	registry,
 	"interpunct_db_rows",
 	"Rows per table (Postgres: the planner's estimate, pg_class.reltuples).",
 	["table"],
 );
 const dbBytes = new Gauge(
+	registry,
 	"interpunct_db_table_bytes",
 	"Size of each table with its indexes and TOAST data (Postgres only).",
 	["table"],
 );
 const gamesActive = new Gauge(
+	registry,
 	"interpunct_games_active",
 	"Game boards and other persistent components used in the last `1d` / `7d` (the elements table's last_used).",
 	["window"],
 );
 const errorFingerprints = new Gauge(
+	registry,
 	"interpunct_error_fingerprints",
 	"Distinct error fingerprints seen today (UTC): `new` (first seen today: a new bug) or `repeat`.",
 	["state"],
 );
 const guildDeletionsPending = new Gauge(
+	registry,
 	"interpunct_guild_deletions_pending",
 	"Servers the bot was removed from whose data deletion is still pending (guild_deletions).",
 );
