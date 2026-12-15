@@ -153,10 +153,10 @@ describe("usage errors", () => {
 				: docs.page(path),
 	};
 
-	it("an argument error whose page is a sentence shows that sentence as the reason", () => {
+	it("an argument error with a reason in words shows that reason", () => {
 		const text = usageErrorText(
 			vote,
-			new ArgError(
+			ArgError.because(
 				"I could not find the message you linked in <#1>.",
 				"message not found",
 			),

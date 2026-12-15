@@ -48,7 +48,8 @@ const guilds = fakeGuildState("100", [
 const scope = { guildId: "1", guilds };
 const text = <T>(a: Arg<T>, input: string) => a.fromText(input, scope);
 
-const page = (r: unknown) => (r instanceof ArgError ? r.page : r);
+/** An argument error's docs page, or the reason it gives in words when it names no page. */
+const page = (r: unknown) => (r instanceof ArgError ? (r.page ?? r.reason) : r);
 
 describe("text arguments", () => {
 	it("channel: the first id in the text, of this guild, not a thread", () => {

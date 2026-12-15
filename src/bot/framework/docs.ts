@@ -66,7 +66,8 @@ export function usageErrorText(
 	opts: { slash: boolean; prefix: string },
 ): string {
 	const path = docsPath(cmd);
-	const errorPage = error && docs.page(error.page);
+	const errorPage =
+		error?.page !== undefined ? docs.page(error.page) : undefined;
 	const what =
 		(error?.details ? error.details + "\n" : "") +
 		(errorPage
@@ -75,9 +76,8 @@ export function usageErrorText(
 					errorPage.description.split("\n\nMore info:")[0]!,
 					opts,
 				)
-			: error && !error.page.startsWith("/")
-				? // a page that isn't a path is the reason itself, written for the user
-					error.page
+			: error?.reason !== undefined
+				? error.reason
 				: error
 					? sentence(error.message)
 					: "There's more after the last option than I can use.");
