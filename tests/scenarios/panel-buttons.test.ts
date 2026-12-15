@@ -37,7 +37,7 @@ function layout(rows: Row[]): string[] {
 	);
 }
 
-describe("buttons & panels", () => {
+describe("panel buttons", () => {
 	const t = useBot();
 
 	function setup() {
