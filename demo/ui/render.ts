@@ -26,22 +26,7 @@ import {
 export type RenderContext = MdContext & {
 	/** the viewing user's id */
 	me: string;
-	/** for the editor (demo/ui/editor/page.ts): each part carries its path in the JSON */
-	edit?: boolean;
 };
-
-/** A part the editor can select and drag: its first element gets `data-path`, where it is in
- * the message or modal's JSON. */
-function part(html: string, path: string, ctx: RenderContext): string {
-	return ctx.edit
-		? html.replace(/^<(\w+)/, `<$1 data-path="${escapeHtml(path)}"`)
-		: html;
-}
-
-/** A list the editor can drop parts in: its path in the JSON. */
-function dropList(path: string, ctx: RenderContext): string {
-	return ctx.edit ? ` data-list="${escapeHtml(path)}"` : "";
-}
 
 /** Entities a modal's selects offer (names; the step sends names). */
 export type Entities = {
@@ -217,83 +202,51 @@ export function renderGalleryImage(
 	return `<div class="gallery-item">${media(i.media.url, "gallery-img", i.description)}</div>`;
 }
 
-/** Where a nested list of components is drawn: inside another component. */
-type Nested = {
-	/** each button's position in the whole message */
-	index: Map<Component, number>;
-	/** the list's path in the JSON */
-	at: string;
-	/** in a section: (editing) its texts get no slot to drop a button beside them */
-	inSection: boolean;
-};
-
-/** A message's components: action rows or a components v2 layout. */
+/**
+ * A message's components: action rows or a components v2 layout. `index`: each button's
+ * position in the whole message (a nested list gets its message's).
+ */
 export function renderComponents(
 	list: Component[],
 	m: ViewMessage,
 	ctx: RenderContext,
-	nested?: Nested,
+	index: Map<Component, number> = buttonIndexes(m),
 ): string {
-	const index = nested?.index ?? buttonIndexes(m);
-	const base = nested?.at ?? "components";
-	const slots = !nested?.inSection;
-	/** the components of the part at `at`, drawn inside it */
-	const inner = (parts: Component[], at: string, inSection = false) =>
-		renderComponents(parts, m, ctx, {
-			index,
-			at: `${at}/components`,
-			inSection,
-		});
-	return list
-		.map((c, i) => part(component(c, `${base}/${i}`), `${base}/${i}`, ctx))
-		.join("");
+	/** the components inside a part */
+	const inner = (parts: Component[]) =>
+		renderComponents(parts, m, ctx, index);
+	return list.map(component).join("");
 
-	function component(c: Component, at: string): string {
+	function component(c: Component): string {
 		switch (c.type) {
 			case COMPONENT.ROW:
-				return `<div class="row"${dropList(`${at}/components`, ctx)}>${(
-					c.components ?? []
-				)
-					.map((x, j) =>
-						part(
-							x.type === COMPONENT.BUTTON
-								? renderButton(x, m, index)
-								: renderSelect(x, m, ctx.names),
-							`${at}/components/${j}`,
-							ctx,
-						),
+				return `<div class="row">${(c.components ?? [])
+					.map((x) =>
+						x.type === COMPONENT.BUTTON
+							? renderButton(x, m, index)
+							: renderSelect(x, m, ctx.names),
 					)
 					.join("")}</div>`;
-			case COMPONENT.TEXT_DISPLAY: {
-				const html = `<div class="text-display">${renderMarkdown(c.content ?? "", ctx)}</div>`;
-				// editing: a button dropped beside a text makes it a section
-				return ctx.edit && slots
-					? `<div class="ed-text">${html}<div class="ed-slot"${dropList(`${at}/+accessory`, ctx)}></div></div>`
-					: html;
-			}
+			case COMPONENT.TEXT_DISPLAY:
+				return `<div class="text-display">${renderMarkdown(c.content ?? "", ctx)}</div>`;
 			case COMPONENT.SECTION: {
 				const acc = c.accessory;
 				const side = !acc
 					? ""
-					: part(
-							acc.type === COMPONENT.THUMBNAIL
-								? spoiler(
-										media(
-											acc.media?.url ?? "",
-											"thumbnail",
-											acc.description,
-										),
-										acc.spoiler,
-									)
-								: renderButton(acc, m, index),
-							`${at}/accessory`,
-							ctx,
-						);
+					: acc.type === COMPONENT.THUMBNAIL
+						? spoiler(
+								media(
+									acc.media?.url ?? "",
+									"thumbnail",
+									acc.description,
+								),
+								acc.spoiler,
+							)
+						: renderButton(acc, m, index);
 				// the accessory first: a thumbnail floats, and the texts wrap around it
 				return acc?.type === COMPONENT.THUMBNAIL
-					? `<div class="section with-thumbnail"><div class="accessory">${side}</div><div class="section-texts"${dropList(`${at}/components`, ctx)}>${inner(c.components ?? [], at, true)}</div></div>`
-					: // editing: the button can be dragged out (the section becomes its texts)
-						`<div class="section"><div class="section-texts"${dropList(`${at}/components`, ctx)}>${inner(c.components ?? [], at, true)}</div><div class="accessory"${acc ? dropList(`${at}/+section`, ctx) : ""}>${side}</div></div>`;
+					? `<div class="section with-thumbnail"><div class="accessory">${side}</div><div class="section-texts">${inner(c.components ?? [])}</div></div>`
+					: `<div class="section"><div class="section-texts">${inner(c.components ?? [])}</div><div class="accessory">${side}</div></div>`;
 			}
 			case COMPONENT.THUMBNAIL:
 				return spoiler(
@@ -316,13 +269,7 @@ export function renderComponents(
 				return `<div class="separator${c.divider === false ? "" : " divider"}${c.spacing === 2 ? " large" : ""}"></div>`;
 			case COMPONENT.CONTAINER:
 				return spoiler(
-					`<div class="container${c.accent_color == null ? "" : " accent"}"${c.accent_color == null ? "" : ` style="--accent:${color(c.accent_color)}"`}>${
-						// editing: the list is inside the padding, so a drop on the padding goes
-						// before or after the container
-						ctx.edit
-							? `<div class="ed-inner"${dropList(`${at}/components`, ctx)}>${inner(c.components ?? [], at)}</div>`
-							: inner(c.components ?? [], at)
-					}</div>`,
+					`<div class="container${c.accent_color == null ? "" : " accent"}"${c.accent_color == null ? "" : ` style="--accent:${color(c.accent_color)}"`}>${inner(c.components ?? [])}</div>`,
 					c.spoiler,
 				);
 			default:
@@ -404,19 +351,13 @@ export function renderMessage(
 			? `<div class="thinking">${author} is thinking<span class="dots">…</span></div>`
 			: "",
 		m.content
-			? part(
-					`<div class="content${isJumbo(m.content) ? " jumbo" : ""}">${renderMarkdown(m.content, ctx)}${m.edited ? '<span class="edited">(edited)</span>' : ""}</div>`,
-					"content",
-					ctx,
-				)
+			? `<div class="content${isJumbo(m.content) ? " jumbo" : ""}">${renderMarkdown(m.content, ctx)}${m.edited ? '<span class="edited">(edited)</span>' : ""}</div>`
 			: m.edited && !loading
 				? '<span class="edited">(edited)</span>'
 				: "",
-		...m.embeds.map((e, i) =>
-			part(renderEmbed(e, ctx), `embeds/${i}`, ctx),
-		),
-		m.components.length || ctx.edit
-			? `<div class="components${m.flags & FLAG.V2 ? " v2" : ""}"${dropList("components", ctx)}>${renderComponents(m.components, m, ctx)}</div>`
+		...m.embeds.map((e) => renderEmbed(e, ctx)),
+		m.components.length
+			? `<div class="components${m.flags & FLAG.V2 ? " v2" : ""}">${renderComponents(m.components, m, ctx)}</div>`
 			: "",
 		// a components v2 message shows its files only through its file components
 		...(m.flags & FLAG.V2
@@ -640,22 +581,15 @@ export function renderModal(
 	ctx: RenderContext,
 ): string {
 	const fields = modal.components
-		.map((c, i) => {
-			const at = `components/${i}`;
-			if (c.type !== COMPONENT.ROW)
-				return part(renderModalPart(c, entities, ctx), at, ctx);
-			return (c.components ?? [])
-				.map((x, j) =>
-					part(
-						field(x.label, undefined, x, entities),
-						`${at}/components/${j}`,
-						ctx,
-					),
-				)
-				.join("");
-		})
+		.map((c) =>
+			c.type === COMPONENT.ROW
+				? (c.components ?? [])
+						.map((x) => field(x.label, undefined, x, entities))
+						.join("")
+				: renderModalPart(c, entities, ctx),
+		)
 		.join("");
-	return `<form class="modal" data-act="submit-modal"><div class="modal-head">${part(`<div class="modal-title">${escapeHtml(modal.title)}</div>`, "title", ctx)}<button type="button" class="modal-close" data-act="close-modal">✕</button></div><div class="modal-fields"${dropList("components", ctx)}>${fields}</div><div class="modal-foot"><button type="button" class="btn btn-plain" data-act="close-modal">Cancel</button><button type="submit" class="btn btn-primary">Submit</button></div></form>`;
+	return `<form class="modal" data-act="submit-modal"><div class="modal-head"><div class="modal-title">${escapeHtml(modal.title)}</div><button type="button" class="modal-close" data-act="close-modal">✕</button></div><div class="modal-fields">${fields}</div><div class="modal-foot"><button type="button" class="btn btn-plain" data-act="close-modal">Cancel</button><button type="submit" class="btn btn-primary">Submit</button></div></form>`;
 }
 
 /** One part of a modal: a text, or a labelled input. */
