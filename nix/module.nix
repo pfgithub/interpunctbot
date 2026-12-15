@@ -331,7 +331,7 @@ in
         type = types.nullOr types.port;
         default = null;
         example = 9399;
-        description = "The edge serves Prometheus metrics on 127.0.0.1:metricsPort (src/edge/metrics.ts). null = off. interpunct.monitoring sets it.";
+        description = "The edge serves Prometheus metrics on 127.0.0.1:metricsPort (src/edge/edge-metrics.ts). null = off. interpunct.monitoring sets it.";
       };
       mentionCap = mkOption {
         type = types.ints.positive;
@@ -377,7 +377,7 @@ in
       default = null;
       example = 9400;
       description = ''
-        Prometheus metrics (src/observability/metrics.ts): bot process N serves /metrics on
+        Prometheus metrics (src/observability/bot-metrics.ts): bot process N serves /metrics on
         127.0.0.1:(metricsPort + N). null = off. interpunct.monitoring sets it.
       '';
     };

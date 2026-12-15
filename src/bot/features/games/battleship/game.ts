@@ -589,7 +589,7 @@ export const battleshipPlayerBoard: Game<BattleshipPlayerBoardState> = element<
 			}
 			now = changed;
 			// a game that ends from a board (the last ship sunk); Give Up is counted with
-			// the game's own presses (metrics.ts)
+			// the game's own presses (game-metrics.ts)
 			if (changed.phase === "over" && game.phase !== "over")
 				gameEnded(gameName(battleship.kind), "won", row.stage + 1);
 			await editGameMessage(ctx, {

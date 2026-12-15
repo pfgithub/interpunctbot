@@ -37,7 +37,7 @@ Nothing.
 
 **E3: alerts, rate limit.**
 
-- Alerts. `nix/monitoring/alerts.yml` predates the metrics added since (e.g. D5.1's `interpunct_guild_reconciled_total`). Review every metric in `src/observability/metrics.ts` and the edge's; add alert rules where an operator must act, with `alerts.test.yml` cases.
+- Alerts. `nix/monitoring/alerts.yml` predates the metrics added since (e.g. D5.1's `interpunct_guild_reconciled_total`). Review every metric in `src/observability/bot-metrics.ts` and the edge's; add alert rules where an operator must act, with `alerts.test.yml` cases.
 - Per-user rate limit. Nothing stops one user from spending a guild's (or the bot's) Discord rate limit with a command flood. Add a framework-level per-user limit (and per-guild for expensive commands, joining E2's `ip!members` limit), with a reply that says when to try again (UX style guide wording); pinned with tests. User-facing: the limits and the reply go to the owner for approval in the task's report.
 
 **E5: limits audit** (owner 2026-12-11: "should you really be able to add an autodelete rule for 1000 years?"). Today the `duration` argument (`src/bot/framework/args.ts`) has no maximum, and most limits that exist are ad hoc (autodelete's 30 rules per guild). Do:

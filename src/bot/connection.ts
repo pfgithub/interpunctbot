@@ -28,7 +28,7 @@ export function createConnection(): Connection {
 	const rest = createRest();
 	const gateway = new EdgeGateway();
 
-	// Metrics hook points (src/observability/metrics.ts)
+	// Metrics hook points (src/observability/bot-metrics.ts)
 	gateway.on("dispatch", (packet) => {
 		metrics.gatewayEvent(packet.t);
 	});

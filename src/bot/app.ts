@@ -213,7 +213,7 @@ export function startBot(bot: Bot): void {
 		guildCount: () => guildState.size,
 		setupCounts: framework.registry.setupCounts,
 	});
-	// Prometheus metrics (src/observability/metrics.ts): with INTERPUNCT_METRICS_PORT set, bot process N
+	// Prometheus metrics (src/observability/bot-metrics.ts): with INTERPUNCT_METRICS_PORT set, bot process N
 	// serves /metrics on 127.0.0.1:(port + N).
 	metrics.startMetrics({ processIndex: processIndex(), gateway });
 	if (env.heartbeat) startHeartbeat(bot);

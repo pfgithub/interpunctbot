@@ -1,9 +1,5 @@
 # General issues
 
-## 2. Layout and naming
-
-- **Module names overlap**: three `metrics.ts` (`observability/` for the bot process, `edge/` for the edge, `games/` for the games' counters, B).
-
 ## 3. God-files to split
 
 - **`tests/harness/fake-discord/routes.ts`**: the REST routes are split out of the fake, but `installRoutes` is still one function of about 790 lines.
@@ -62,7 +58,7 @@ These exported names are defined more than once with different meanings:
 
 ## Checked with grep
 
-1. **Global mutable state and setup on import.** Mostly done: the bot is built once at startup (`src/bot/app.ts`, `createBot` then `startBot`) and passed in, nothing connects or registers on import, and the `set…` injectors and the tests' `vi.mock` workarounds for them are gone. The usage counters (`UsageCounts`, `bot.usage`; features count with `ctx.count`), the ip!stats IPC (`ProcessStats`) and the retention timers (`startRetention`) are objects made at startup now. Still module-level: the log (its process tag is set first thing by each entry point), the Prometheus registry and its metrics (`observability/metrics.ts`, `db-stats.ts`'s gauges: process-wide, and counting before `startMetrics` serves them is harmless), the docs registry, the slash-mention ids, and the autodelete pause denials.
+1. **Global mutable state and setup on import.** Mostly done: the bot is built once at startup (`src/bot/app.ts`, `createBot` then `startBot`) and passed in, nothing connects or registers on import, and the `set…` injectors and the tests' `vi.mock` workarounds for them are gone. The usage counters (`UsageCounts`, `bot.usage`; features count with `ctx.count`), the ip!stats IPC (`ProcessStats`) and the retention timers (`startRetention`) are objects made at startup now. Still module-level: the log (its process tag is set first thing by each entry point), the Prometheus registry and its metrics (`observability/bot-metrics.ts`, `db-stats.ts`'s gauges: process-wide, and counting before `startMetrics` serves them is harmless), the docs registry, the slash-mention ids, and the autodelete pause denials.
 
 2. **The injected clock is bypassed.** `ctx.now()` is used 40 times. In features, `Date.now()` is left only in `pictest/index.ts` (link expiry and the 15-minute watch), whose raw gateway handlers have no ctx and which runs only against real Discord. Elsewhere in `src/`, `Date.now()` is common in code that isn't feature code, so timer tests depend on wall-clock time. Games, fun commands and custom command lists draw from `ctx.random()`; only the error codes (`framework/errors.ts`) use `Math.random()`, as identifiers.
 

@@ -33,7 +33,7 @@ export function games(): Feature {
 	return {
 		name: "games",
 		commands: [play, ...gameCommands.map((c) => textCommand(c, startGame))],
-		// counted: each game that ends has its endings in the game metrics (metrics.ts); the
+		// counted: each game that ends has its endings in the game metrics (game-metrics.ts); the
 		// calculator and getting over it don't end, and a battleship board's ending is counted
 		// on its game (battleship/game.ts)
 		elements: [

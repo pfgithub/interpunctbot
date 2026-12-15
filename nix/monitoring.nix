@@ -120,7 +120,7 @@ let
       '';
   alertmanagerPort = 9093;
   url = "https://${cfg.domain}${cfg.path}/";
-  # one metrics target per bot process (src/observability/metrics.ts, port metricsPort + process index)
+  # one metrics target per bot process (src/observability/bot-metrics.ts, port metricsPort + process index)
   botProcesses = lib.genList (i: i) bot.edge.botProcesses;
   # nix/agent-access.nix serves the same site and already answers 404 for everything else
   sharedWithAgentAccess =
@@ -266,14 +266,14 @@ in
       scrapeConfigs = [
         {
           job_name = "interpunct";
-          # one target per bot process (src/observability/metrics.ts); each has several shards
+          # one target per bot process (src/observability/bot-metrics.ts); each has several shards
           static_configs = map (i: {
             targets = [ "127.0.0.1:${toString (cfg.metricsPort + i)}" ];
             labels.process = toString i;
           }) botProcesses;
         }
         {
-          # the edge (src/edge/metrics.ts): refusals, per-shard status, reconnects, backpressure
+          # the edge (src/edge/edge-metrics.ts): refusals, per-shard status, reconnects, backpressure
           job_name = "interpunct-edge";
           static_configs = [ { targets = [ "127.0.0.1:${toString cfg.edge.metricsPort}" ]; } ];
         }
