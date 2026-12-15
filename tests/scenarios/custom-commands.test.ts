@@ -184,18 +184,32 @@ describe("custom commands and quote lists", () => {
 			);
 		});
 
-		it("KNOWN BUG: lists add takes any eight letters or digits in a row as the paste's id", async () => {
+		it("lists add takes a pastebin.com link (or a bare id), and refuses other text", async () => {
 			const s = await setup();
+			const refused: string[] = [];
 			for (const [name, link] of [
 				["a", "https://pastebin.com/"],
 				["b", "https://pastebin.com/AbCd12345"],
 				["c", "https://example.com/AbCd1234"],
+				["d", "<https://pastebin.com/raw/AbCd1234>"],
+				["e", "pastebin.com/EfGh5678"],
+				["f", "IjKl9012"],
 			])
-				await run(s.general, s.owner, `ip!lists add ${name} ${link}`);
+				if (
+					!(
+						await run(
+							s.general,
+							s.owner,
+							`ip!lists add ${name} ${link}`,
+						)
+					)[0]?.includes("Added list")
+				)
+					refused.push(name!);
+			expect(refused).toEqual(["a", "b", "c"]);
 			expect(await stored(s.guild.id)).toEqual({
-				a: { type: "quotes", pasteId: "pastebin" },
-				b: { type: "quotes", pasteId: "bCd12345" },
-				c: { type: "quotes", pasteId: "AbCd1234" },
+				d: { type: "quotes", pasteId: "AbCd1234" },
+				e: { type: "quotes", pasteId: "EfGh5678" },
+				f: { type: "quotes", pasteId: "IjKl9012" },
 			});
 		});
 
