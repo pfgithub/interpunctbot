@@ -38,4 +38,31 @@ describe("ticket owner", () => {
 			"A ticket with no owner: [<@<user:member>>]: hello",
 		);
 	});
+
+	it("KNOWN BUG: closing a ticket whose topic has no mark changes a + or ~ inside it", async () => {
+		const guild = t.discord.createGuild();
+		const category = guild.addChannel("TICKETS", { type: 4 });
+		const ticket = guild.addChannel("ticket-by-hand", {
+			parent_id: category.id,
+			topic: "C++ help",
+		});
+		await t.bot.query(
+			"insert into guilds (id, prefix, ticket) values (?, 'ip!', ?)",
+			[guild.id, JSON.stringify({ category: category.id })],
+		);
+		t.discord.deliverGuild(guild);
+		const msg = t.discord.userSends(ticket, guild.owner, "done here");
+		const start = t.discord.mark();
+		t.discord.userReacts(msg, guild.owner, "🗑️");
+		const edit = await t.discord.waitForCall(
+			(c) =>
+				c.route === "PATCH /channels/:channel_id" &&
+				c.params.channel_id === ticket.id,
+			{ after: start },
+		);
+		expect(edit.body).toEqual({
+			name: "closing-ticket-by-hand",
+			topic: "C×+ help",
+		});
+	});
 });
