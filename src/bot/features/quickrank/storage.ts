@@ -63,33 +63,3 @@ export const updateQuickrankConfig = <R>(
 	guildId: string,
 	change: (value: QuickrankConfig) => NotPromise<R>,
 ): Promise<R> => setting.update(guildId, change);
-
-/** Every role quickrank gives: by emoji, name, time or as a provided role's source. */
-export function quickrankRoles(config: QuickrankConfig): Set<string> {
-	return new Set([
-		...Object.values(config.byEmoji),
-		...Object.values(config.byName).map((r) => r.role),
-		...config.byTime.map((r) => r.role),
-		...Object.keys(config.alsoGives),
-	]);
-}
-
-/** The roles a rank gives directly: by emoji, name or a time under; not the ones they also give. */
-export function rankRoles(config: QuickrankConfig): Set<string> {
-	return new Set([
-		...Object.values(config.byEmoji),
-		...Object.values(config.byName).map((r) => r.role),
-		...config.byTime.filter((t) => t.when === "under").map((r) => r.role),
-	]);
-}
-
-/** `roleIds` and every role they also give, following chains. */
-export function withProvidedRoles(
-	roleIds: readonly string[],
-	config: QuickrankConfig,
-): string[] {
-	const all = new Set(roleIds);
-	for (const id of all)
-		for (const also of config.alsoGives[id] ?? []) all.add(also);
-	return [...all];
-}

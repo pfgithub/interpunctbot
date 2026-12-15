@@ -3,7 +3,6 @@
 import {
 	answerFirst,
 	arg,
-	cantGiveRole,
 	command,
 	docsError,
 	docsUsage,
@@ -13,11 +12,12 @@ import {
 	type Response,
 } from "../../framework";
 import {
+	cantGive,
 	giveRoles,
-	isQuickrankManager,
-	rankedMessage,
-	rankedRoles,
-	split,
+	rankAnnouncement,
+	hasQuickrankRole,
+	rolesToGive,
+	splitByHas,
 } from "./grant";
 import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
 
@@ -55,7 +55,7 @@ function rolesNamed(
 	return roles;
 }
 
-export const rank = command({
+export const rankCommand = command({
 	name: "rank",
 	docs: {
 		path: "/help/quickrank/rank",
@@ -96,31 +96,27 @@ export const rank = command({
 		if (!explicit.length)
 			return await docsUsage(ctx, "/help/quickrank/rank");
 
-		const ranked = rankedRoles(
+		const ranked = rolesToGive(
 			ctx,
 			guildId,
 			config,
 			explicit,
 			member.roles,
 		);
-		const isManager = isQuickrankManager(config, ctx.user.roles);
+		// the runner needn't be able to if they have the quickrank role
+		const isManager = hasQuickrankRole(config, ctx.user.roles);
 		for (const role of ranked) {
 			if (role.deleted)
 				return await docsError(ctx, "/errors/quickrank/deleted-role");
-			// the runner needn't be able to if they have the quickrank role
-			const refused = await cantGiveRole(
-				ctx,
-				role.id,
-				isManager ? ["bot"] : ["runner", "bot"],
-			);
+			const refused = await cantGive(ctx, role.id, isManager);
 			if (refused) return refused;
 		}
-		const roles = split(ranked);
+		const roles = splitByHas(ranked);
 		await giveRoles(ctx, guildId, member, roles.give, {
 			id: ctx.user.id,
 			name: ctx.user.displayName ?? ctx.user.name ?? "",
 		});
-		const announcement = rankedMessage(
+		const announcement = rankAnnouncement(
 			ctx,
 			guildId,
 			ctx.user.id,

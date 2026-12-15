@@ -1,19 +1,20 @@
-// Quickrank: moderators give members roles quickly, by rank name (`rank`, /rank) or by
-// reacting with a rank emoji. The `quickrank …` commands set it up.
+// Quickrank: moderators give members roles quickly: by rank name (`rank`, /rank), by
+// reacting with a rank emoji, from the member's message (Apps → interpunct) or from a
+// ticket's rank menu. The /quickrank panel sets the ranks up.
 
 import { type Feature } from "../../framework";
-import { setupCommands } from "./removed";
 import { giveAction, givePanel } from "./give";
-import { panelCommand, quickrankPanel } from "./panel";
+import { quickrankCommand, quickrankPanel } from "./panel";
 import { docsPages } from "./docs";
-import { rank } from "./rank";
+import { rankCommand } from "./rank";
 import { onRankReaction } from "./reactions";
+import { movedQuickrankCommands } from "./removed";
 import { rankButton, rankPicker } from "./ticket-ranking";
 
 export const quickrank: Feature = {
 	name: "quickrank",
-	// UX proposal: the setup commands are text only; /quickrank is the panel
-	commands: [rank, panelCommand, ...setupCommands],
+	// the setup commands /quickrank replaces say where they went (text only)
+	commands: [rankCommand, quickrankCommand, ...movedQuickrankCommands],
 	routes: [rankButton, rankPicker],
 	elements: [quickrankPanel, givePanel],
 	messageActions: [giveAction],

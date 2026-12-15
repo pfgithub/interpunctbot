@@ -1,6 +1,4 @@
-// `/quickrank` opens a
-// private panel of the server's ranks, instead of seven setup commands (a name, an emoji, a
-// time and a "provides" per command, `list`, `remove role`, `set role`).
+// `/quickrank` opens a private panel of the server's ranks.
 //
 // Each rank is a card: its role, the names typed after /rank, its emoji, its time and the
 // ranks it also gives, with an Edit button; a line under it says when inter·punct can't
@@ -34,30 +32,20 @@ import {
 	textBlock,
 	textInput,
 	type Command,
-	type Ctx,
 	type GuildCtx,
 	type Response,
 	type InServer,
 } from "../../framework";
 import {
-	loadQuickrankConfig,
-	quickrankRoles,
-	updateQuickrankConfig,
-	type QuickrankConfig,
-} from "./storage";
-
-/** A rank as the panel shows it: a role and the ways to give it. */
-export type Rank = {
-	role: string;
-	/** typed after /rank; as they were set (the lookup is lower case) */
-	names: string[];
-	/** a custom emoji's id */
-	emoji?: string;
-	/** "under this long": /rank sub-N and Give a rank's time give it */
-	time?: number;
-	/** the roles it also gives */
-	gives: string[];
-};
+	andList,
+	rankRoleIds,
+	ranksOf,
+	removeRank,
+	roleMentions,
+	saveRank,
+	type Rank,
+} from "./ranks";
+import { loadQuickrankConfig, updateQuickrankConfig } from "./storage";
 
 type Draft = Rank & {
 	/** the rank it changes; none: a new rank (its role is still to pick) */
@@ -98,58 +86,7 @@ const CUSTOM = "custom";
 /** the emoji menu: 24 emojis and "No emoji" (Discord's limit is 25 options) */
 const MAX_EMOJIS = 24;
 
-// ---------------------------------------------------------------- ranks
-
-/** The ranks in the settings, highest role first. */
-export function ranksOf(
-	ctx: Pick<Ctx, "guilds">,
-	guildId: string,
-	config: QuickrankConfig,
-): Rank[] {
-	const position = (id: string) =>
-		ctx.guilds.role(guildId, id)?.position ?? -1;
-	return [...quickrankRoles(config)]
-		.map((role) => {
-			const time = config.byTime.find(
-				(t) => t.role === role && t.when === "under",
-			)?.ms;
-			const emoji = Object.entries(config.byEmoji).find(
-				([, r]) => r === role,
-			)?.[0];
-			return {
-				role,
-				names: Object.values(config.byName)
-					.filter((n) => n.role === role)
-					.map((n) => n.name),
-				...(emoji === undefined ? {} : { emoji }),
-				...(time === undefined ? {} : { time }),
-				// eslint-disable-next-line local/no-proto-key-lookup -- alsoGives is null-prototype (quickrank storage)
-				gives: config.alsoGives[role] ?? [],
-			};
-		})
-		.sort((a, b) => position(b.role) - position(a.role));
-}
-
-/** Takes a role's names, emoji, "under" time and provides out of the settings. */
-function clearRank(config: QuickrankConfig, role: string) {
-	for (const [key, r] of Object.entries(config.byName))
-		if (r.role === role) delete config.byName[key];
-	for (const [key, r] of Object.entries(config.byEmoji))
-		if (r === role) delete config.byEmoji[key];
-	config.byTime = config.byTime.filter(
-		(t) => !(t.role === role && t.when === "under"),
-	);
-	delete config.alsoGives[role];
-}
-
-const roles = (ids: readonly string[]) => ids.map((id) => `<@&${id}>`);
 const code = (s: string) => "`" + s.replaceAll("`", "ˋ") + "`";
-
-/** "a, b and c" */
-function and(items: readonly string[]): string {
-	if (items.length < 2) return items.join("");
-	return `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
-}
 
 /** A custom emoji by its id, with its name where the panel has it. */
 const emojiText = (id: string, emojis: readonly Emoji[] = []) =>
@@ -181,7 +118,9 @@ function card(ctx: GuildCtx, r: Rank, emojis: readonly Emoji[]) {
 	];
 	const lines = [
 		`<@&${r.role}>${ways.length ? " · " + ways.join(" · ") : ""}`,
-		...(r.gives.length ? [`-# Also gives ${and(roles(r.gives))}`] : []),
+		...(r.gives.length
+			? [`-# Also gives ${andList(roleMentions(r.gives))}`]
+			: []),
 	];
 	const trouble = problem(ctx, r);
 	return [
@@ -268,17 +207,17 @@ function renderList(state: State, ctx: GuildCtx) {
 function sentence(d: Draft, emojis: readonly Emoji[]): string {
 	if (!d.role) return "Choose the role this rank gives.";
 	const gives = d.gives.length
-		? `<@&${d.role}>, and with it ${and(roles(d.gives))}`
+		? `<@&${d.role}>, and with it ${andList(roleMentions(d.gives))}`
 		: `<@&${d.role}>`;
 	const ways = [
 		"from the member's message (**Apps** → **interpunct**)",
 		...(d.emoji ? [`by reacting with ${emojiText(d.emoji, emojis)}`] : []),
 		...(d.names.length
-			? [`with \`/rank\` and ${and(d.names.map(code))}`]
+			? [`with \`/rank\` and ${andList(d.names.map(code))}`]
 			: []),
 		...(d.time !== undefined ? [`for a time ${under(d.time)}`] : []),
 	];
-	return `This rank gives ${gives}.\nModerators give it ${and(ways)}.`;
+	return `This rank gives ${gives}.\nModerators give it ${andList(ways)}.`;
 }
 
 function renderDraft(d: Draft, state: State, ctx: GuildCtx) {
@@ -491,7 +430,7 @@ async function stateOf(
 	const guildId = ctx.guild.id;
 	const config = await loadQuickrankConfig(guildId);
 	return {
-		ranks: ranksOf(ctx, guildId, config),
+		ranks: ranksOf(ctx.guilds, guildId, config),
 		...(config.managerRole ? { managerRole: config.managerRole } : {}),
 		emojis: await emojisOf(ctx, guildId),
 		...more,
@@ -530,7 +469,7 @@ async function addMany(ctx: GuildCtx, state: State, ids: string[]) {
 	const skipped: string[] = [];
 	const unnamed: string[] = [];
 	await updateQuickrankConfig(guildId, (config) => {
-		const ranked = new Set(quickrankRoles(config));
+		const ranked = rankRoleIds(config);
 		for (const id of ids) {
 			if (ranked.has(id)) {
 				skipped.push(id);
@@ -557,12 +496,12 @@ async function addMany(ctx: GuildCtx, state: State, ids: string[]) {
 	const notes = [
 		...(skipped.length
 			? [
-					`${and(roles(skipped))} ${skipped.length === 1 ? "is a rank" : "are ranks"} already.`,
+					`${andList(roleMentions(skipped))} ${skipped.length === 1 ? "is a rank" : "are ranks"} already.`,
 				]
 			: []),
 		...(unnamed.length
 			? [
-					`${and(roles(unnamed))}: another rank has that name, so add ${unnamed.length === 1 ? "it" : "them"} with **Add a rank**.`,
+					`${andList(roleMentions(unnamed))}: another rank has that name, so add ${unnamed.length === 1 ? "it" : "them"} with **Add a rank**.`,
 				]
 			: []),
 	];
@@ -667,7 +606,7 @@ export const quickrankPanel = element<State, Msg, InServer>({
 				return { state: await stateOf(ctx) };
 			case "delete":
 				await updateQuickrankConfig(guildId, (config) =>
-					clearRank(config, msg.role),
+					removeRank(config, msg.role),
 				);
 				return { state: await stateOf(ctx) };
 			case "manager": {
@@ -810,30 +749,16 @@ export const quickrankPanel = element<State, Msg, InServer>({
 					const no = cantUse(ctx, id);
 					if (no) return { response: warn(no) };
 				}
-				await updateQuickrankConfig(guildId, (config) => {
-					if (d.editing) clearRank(config, d.editing);
-					clearRank(config, d.role);
-					for (const name of d.names)
-						config.byName[name.toLowerCase()] = {
-							name,
-							role: d.role,
-						};
-					if (d.emoji) config.byEmoji[d.emoji] = d.role;
-					if (d.time !== undefined)
-						config.byTime.push({
-							ms: d.time,
-							when: "under",
-							role: d.role,
-						});
-					if (d.gives.length) config.alsoGives[d.role] = [...d.gives];
-				});
+				await updateQuickrankConfig(guildId, (config) =>
+					saveRank(config, d, d.editing),
+				);
 				return { state: await stateOf(ctx) };
 			}
 		}
 	},
 });
 
-export const panelCommand: Command = command({
+export const quickrankCommand: Command = command({
 	name: "quickrank",
 	docs: {
 		// the guide is /help/quickrank
@@ -863,7 +788,7 @@ export async function quickrankPage(ctx: GuildCtx): Promise<Response> {
 export async function quickrankSummary(ctx: GuildCtx): Promise<string> {
 	const guildId = ctx.guild.id;
 	const count = ranksOf(
-		ctx,
+		ctx.guilds,
 		guildId,
 		await loadQuickrankConfig(guildId),
 	).length;

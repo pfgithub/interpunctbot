@@ -4,7 +4,6 @@
 // ticket's member gets them.
 
 import type * as d from "discord-api-types/v10";
-import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import {
 	canManageRole,
 	md,
@@ -18,10 +17,10 @@ import {
 import { ticketOwner } from "../tickets";
 import {
 	giveRoles,
-	isQuickrankManager,
-	rankedMessage,
-	rankedRoles,
-	split,
+	rankAnnouncement,
+	rankerRights,
+	rolesToGive,
+	splitByHas,
 } from "./grant";
 import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
 
@@ -69,17 +68,13 @@ async function startRanking(
 ): Promise<boolean> {
 	const guildId = ctx.guild.id;
 	const config = await loadQuickrankConfig(guildId);
-	const isManager = isQuickrankManager(config, ranker.roles);
-	const perms = ctx.guilds.guildPermissions(
-		guildId,
-		reaction.user_id,
-		ranker.roles,
-	);
-	const canRank =
-		isManager ||
-		(perms !== undefined && (perms & P.ManageRoles) === P.ManageRoles);
+	const rights = rankerRights(ctx.guilds, guildId, config, {
+		id: reaction.user_id,
+		roles: ranker.roles,
+	});
 	const first = config.byEmoji[emojiId];
-	if (!canRank || !first) return false;
+	if (!rights || !first) return false;
+	const { isManager } = rights;
 
 	const target = await targetOf(reaction, ctx);
 	if (!target) return false;
@@ -110,7 +105,7 @@ async function startRanking(
 				);
 				return;
 			}
-			const answer = await rank(ctx, {
+			const answer = await giveConfirmed(ctx, {
 				ranker: { id: reaction.user_id, member: ranker, isManager },
 				target,
 				roleIds,
@@ -140,7 +135,7 @@ async function targetOf(
 }
 
 /** Gives the roles once the ranker confirmed; what to say in the channel. */
-async function rank(
+async function giveConfirmed(
 	ctx: ReactionCtx,
 	opts: {
 		ranker: {
@@ -164,7 +159,7 @@ async function rank(
 				`Member <@${opts.target}> not found. Are they still on the server?`,
 			),
 		);
-	const ranked = rankedRoles(
+	const ranked = rolesToGive(
 		ctx,
 		guildId,
 		opts.config,
@@ -191,7 +186,7 @@ async function rank(
 				raw(`:x: I do not have permission to manage ${shown}.`),
 			);
 	}
-	const roles = split(ranked);
+	const roles = splitByHas(ranked);
 	await giveRoles(ctx, guildId, member, roles.give, {
 		id: ranker.id,
 		// the name the server shows
@@ -200,5 +195,12 @@ async function rank(
 			ranker.member.user.global_name ??
 			ranker.member.user.username,
 	});
-	return rankedMessage(ctx, guildId, ranker.id, member, roles, opts.roleIds);
+	return rankAnnouncement(
+		ctx,
+		guildId,
+		ranker.id,
+		member,
+		roles,
+		opts.roleIds,
+	);
 }

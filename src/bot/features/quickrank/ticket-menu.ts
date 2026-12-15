@@ -1,17 +1,37 @@
 // The rank menu that tickets put on a ticket's first message when quickrank is set up: staff
 // pick ranks for the member who opened the ticket right there. Picks go to the
-// QUICKRANK_PICK route (ticket.ts), which checks the picker may give them. Tickets opened
-// before the menu have a Rank button (QUICKRANK_TICKET), which opens the same menu
-// privately. This file imports nothing of the tickets feature, which imports it.
+// QUICKRANK_PICK route (ticket-ranking.ts), which checks the picker may give them. Tickets
+// opened before the menu existed have a Rank button (QUICKRANK_TICKET), which opens the same
+// menu privately. This file imports nothing of the tickets feature, which imports it.
 
+import type { RoleView } from "../../../transport/guilds";
 import { select, type GuildLookup, type Select } from "../../framework";
-import { loadQuickrankConfig, rankRoles } from "./storage";
+import { directRankRoles, MAX_SELECT_OPTIONS } from "./ranks";
+import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
 
-export const RANK_BUTTON = "QUICKRANK_TICKET";
-export const RANK_PICK = "QUICKRANK_PICK";
+/** The custom_id of the Rank button on older tickets' first messages. */
+export const RANK_BUTTON_ID = "QUICKRANK_TICKET";
+/** The custom_id of the rank menu. */
+export const RANK_PICK_ID = "QUICKRANK_PICK";
 
-/** Discord's limit for a select's options. */
-const MAX_OPTIONS = 25;
+/**
+ * The roles a ticket's rank menu lists, highest first, as many as a select holds: the
+ * ranks given by name, emoji or time that still exist, and that `keep` keeps.
+ */
+export function ticketRanks(
+	guilds: Pick<GuildLookup, "role">,
+	guildId: string,
+	config: QuickrankConfig,
+	keep: (roleId: string) => boolean = () => true,
+): RoleView[] {
+	return [...directRankRoles(config)]
+		.flatMap((id) => {
+			const role = guilds.role(guildId, id);
+			return role && keep(id) ? [role] : [];
+		})
+		.sort((a, b) => b.position - a.position)
+		.slice(0, MAX_SELECT_OPTIONS);
+}
 
 /** The menu, if the server has any ranks to give. */
 export async function ticketRankMenu(
@@ -19,18 +39,12 @@ export async function ticketRankMenu(
 	guildId: string,
 ): Promise<Select<never> | undefined> {
 	const config = await loadQuickrankConfig(guildId);
-	const ranks = [...rankRoles(config)]
-		.flatMap((id) => {
-			const role = guilds.role(guildId, id);
-			return role ? [role] : [];
-		})
-		.sort((a, b) => b.position - a.position)
-		.slice(0, MAX_OPTIONS);
+	const ranks = ticketRanks(guilds, guildId, config);
 	if (!ranks.length) return undefined;
 	const emojiOf = (id: string) =>
 		Object.entries(config.byEmoji).find(([, r]) => r === id)?.[0];
 	return select({
-		customId: RANK_PICK,
+		customId: RANK_PICK_ID,
 		placeholder: "🏅 Give the member a rank",
 		max: ranks.length,
 		options: ranks.map((role) => {
