@@ -315,9 +315,6 @@ way. Left:
   `inertButton`, `src/bot/app.ts` `debug/restart`, and msgtools welcome's
   `memberMessageEditor`: they need a framework way to reach another feature's command or
   settings.
-- **Repeated by hand:** the runner's permissions in a channel (`channels/send.ts`,
-  `channels/slowmode.ts`, `msgtools/permissions.ts`) want a framework helper (D makes it, A
-  switches the three).
 - **Command names written by hand:** send's old-name note (an alias, which `callOf` can't
   name), speedrun set's `about`.
 - **`plans/framework.md`** keeps task tags (B1, G9, …) on purpose; only its facts were fixed.
