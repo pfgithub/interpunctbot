@@ -145,6 +145,8 @@ Where things stand (taps on a phone; a typed command is its typing plus Send):
 - [x] No dead ends (owner, 2026-12-13): every page reached from `/settings` has ‹ All settings, and its own inner pages lead back to it (Cancel, Back, Done). A part that can't offer a way back doesn't belong in settings. The home's buttons say →
 - [ ] _`/msgs setup` could become `/welcome`, to match the others_
 - [x] `help`, `about`: one panel, the page's short part with an Open button for the settings it's about and a link to the rest on the website (2026-12-15). Help entries live next to their feature's code; /help suggests pages as you type from the same index the website gets; the website shows the same panel, drawn as Discord draws it, above the rest
+- [x] `/help` is one private message to move around in (2026-12-15): five categories (`help/catalog.ts`, which the website's help page is built from too), each listing its topics with their command, what they're for and where they stand on the server, with Details and Open; a topic's page; ‹ Back, a menu that jumps to any topic, and Share, which posts the page for everyone. Members only see what they can use
+- [ ] _Pictures of each panel beside its topic: needs a browser to turn the demo's drawings into images (not installed)_
 - [x] The docs examples the help pages show are flows the tests play (`demo/flows/examples/`), and a drift test keeps help in step with the commands (`src/docs/drift.ts`)
 - [ ] _The website's search could use the help index (`public/help-index.json`) too; it keeps Pagefind's full-text search for now_
 - [ ] `invite`, and what a server sees when the bot joins (onboarding)
