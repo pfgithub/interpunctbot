@@ -562,18 +562,14 @@ describe("message text", () => {
 				accessory: off,
 			},
 		];
-		// the flows' transcripts: a link shows no url, a disabled section button no "(off)"
-		expect(controlsText(message({ components }))).toEqual([
-			"[Site] [Off](off)",
-			"[Site]",
-			"[Off]",
-		]);
-		// the scenario tests' text: a link shows its url
-		expect(layoutText({ components }).split("\n").slice(2)).toEqual([
+		// one form for both: a link shows its url, any disabled button "(off)"
+		const lines = [
 			"[Site](<https://example.com/>) [Off](off)",
 			"[Site](<https://example.com/>)",
 			"[Off](off)",
-		]);
+		];
+		expect(controlsText(message({ components }))).toEqual(lines);
+		expect(layoutText({ components }).split("\n").slice(2)).toEqual(lines);
 	});
 
 	it("a transcript shows who sees it, embeds, layouts, files, polls and reactions", () => {

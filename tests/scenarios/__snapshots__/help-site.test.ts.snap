@@ -295,7 +295,7 @@ exports[`help as the website shows it > example help.json 1`] = `
   - "I need the Manage Messages permission in this channel to use purge." → Give @inter·punct Manage Messages in the channel.
   **you**: \`/purge count:4\`
   **you**: \`/purge count:101\`
-  [On the website]
+  [On the website](<https://interpunct.info/help/channels/purge>)
   ⟨select: Jump to a topic⟩
   [‹ Back] [📣 Share]
 you:
@@ -678,7 +678,7 @@ inter·punct (only alice, alice used a component):
   - When you get 3 in a row on a small board, you win that board.
   - To win the game, win 3 small boards in a row (up/down, left/right, or diagonal)
   - The square you play on determines which board your opponent must play on next.
-  [More Help]"
+  [More Help](<https://interpunct.info/help/fun/ultimatetictactoe>)"
 `;
 
 exports[`help as the website shows it > example vdb.json 1`] = `

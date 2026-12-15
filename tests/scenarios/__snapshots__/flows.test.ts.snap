@@ -201,7 +201,7 @@ inter·punct:
   2. No spam or ads
   3. Keep each topic in its channel
   -# The full rules, with examples, are on our site.
-  [Full rules]
+  [Full rules](<https://example.com/rules>)
 
 #help-desk
 inter·punct:
@@ -226,7 +226,7 @@ inter·punct (only admin, edited, admin used /panel):
 inter·punct (edited):
   ## 🎮 Pick your games
   Press a game to see its channels, and press it again to leave them.
-  [Minecraft] [Valorant] [Game nights]
+  [Minecraft] [Valorant] [Game nights](<https://example.com/game-nights>)
 inter·punct (only admin, admin used /interpunct):
   What do you want to do with https://discord.com/channels/<guild:Gaming>/<channel:roles>/<id>?
   [Save as a saved reply] [Edit buttons] [Edit] [View source]
@@ -271,7 +271,7 @@ inter·punct (edited):
   1. Read the rules in #rules
   2. Pick your games in #roles
   3. Say hi in #general
-  [Server guide]
+  [Server guide](<https://interpunct.info>)
 inter·punct (only admin, admin used /interpunct):
   What do you want to do with https://discord.com/channels/<guild:Gaming>/<channel:welcome>/<id>?
   [Save as a saved reply] [Edit] [View source]
@@ -283,7 +283,7 @@ inter·punct:
   1. Read the rules in #rules
   2. Pick your games in #roles
   3. Say hi in #general
-  [Server guide]
+  [Server guide](<https://interpunct.info>)
 
 #rules
 (empty)
@@ -356,7 +356,7 @@ inter·punct (only owner, edited, owner used /help):
   - "… challenged …, so only they can join." → The game is for someone else. Start your own with /play.
   - "Fun commands and games are turned off on this server." → Ask an admin to turn games on in \`/settings\` → General.
   - Trivia needs Add Reactions and Manage Messages in the channel, and goi needs Use External Emojis.
-  [More on the website]
+  [More on the website](<https://interpunct.info/help/games#more>)
   ⟨select: Jump to a topic⟩
   [‹ Back] [📣 Share]
 inter·punct (only owner, owner used a component):
@@ -412,7 +412,7 @@ inter·punct (owner used a component):
   - "Fun commands and games are turned off on this server." → Ask an admin to turn games on in \`/settings\` → General.
   - Trivia needs Add Reactions and Manage Messages in the channel, and goi needs Use External Emojis.
   -# Shared by @owner from /help
-  [More on the website]
+  [More on the website](<https://interpunct.info/help/games#more>)
 inter·punct (only member, member used /help):
   ## inter·punct help
   inter·punct helps you run a Discord server: tickets, autodelete rules, role buttons, welcome messages, and games for your members. Pick a topic, or type /help and a command's name.
@@ -423,7 +423,7 @@ inter·punct (only member, member used /help):
   🎲 **Games and fun**
   -# Games your members play with buttons, and small commands.
   -# Topics for server staff are left out, as you can't use them here. The website lists every topic.
-  [On the website]
+  [On the website](<https://interpunct.info/help>)
   [Browse]
   [Browse]
   [Browse]

@@ -263,21 +263,30 @@ function messageParts(m: ViewMessage, names: Names): string[] {
 	return parts;
 }
 
+/**
+ * One button or select as text: "[Label]", a link button "[Label](<url>)", "(off)" after a
+ * disabled one, a select "⟨select: placeholder⟩".
+ */
+export function controlText(c: Component): string {
+	if (c.type !== COMPONENT.BUTTON)
+		return `⟨select: ${c.placeholder ?? c.custom_id ?? ""}⟩`;
+	const label = `[${buttonText(c)}]`;
+	return (
+		(c.url ? `${label}(<${c.url}>)` : label) + (c.disabled ? "(off)" : "")
+	);
+}
+
 /** The interactive parts of a message as text: "[Join] [Rules]", "⟨select: Roles⟩". */
 export function controlsText(m: ViewMessage): string[] {
 	const lines: string[] = [];
 	const walk = (list: Component[]) => {
 		for (const c of list) {
 			if (c.type === COMPONENT.ROW) {
-				const items = (c.components ?? []).map((x) =>
-					x.type === COMPONENT.BUTTON
-						? `[${buttonText(x)}]${x.disabled ? "(off)" : ""}`
-						: `⟨select: ${x.placeholder ?? x.custom_id ?? ""}⟩`,
-				);
+				const items = (c.components ?? []).map(controlText);
 				if (items.length) lines.push(items.join(" "));
 			} else {
 				if (c.accessory?.type === COMPONENT.BUTTON)
-					lines.push(`[${buttonText(c.accessory)}]`);
+					lines.push(controlText(c.accessory));
 				if (c.components) walk(c.components);
 			}
 		}

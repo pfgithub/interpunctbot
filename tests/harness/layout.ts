@@ -7,8 +7,8 @@
 
 import {
 	allComponents,
-	buttonText,
 	COMPONENT,
+	controlText,
 	type Component,
 } from "../../demo/flow/view";
 
@@ -95,15 +95,6 @@ export function labelRows(from: BodyOrRows): string[] {
 	);
 }
 
-function control(c: Component): string {
-	if (c.type !== COMPONENT.BUTTON)
-		return `⟨select: ${c.placeholder ?? c.custom_id ?? ""}⟩`;
-	const label = `[${buttonText(c)}]`;
-	return (
-		(c.url ? `${label}(<${c.url}>)` : label) + (c.disabled ? "(off)" : "")
-	);
-}
-
 /** A message body (REST or interaction response data) as lines of text. */
 export function layoutText(body: {
 	content?: string;
@@ -114,7 +105,7 @@ export function layoutText(body: {
 		.filter((c) => c.type === COMPONENT.TEXT_DISPLAY)
 		.map((c) => c.content ?? "");
 	const controls = rowsOf(body).map((r) =>
-		r.components.map(control).join(" "),
+		r.components.map(controlText).join(" "),
 	);
 	return [...(body.content ? [body.content] : []), ...texts, ...controls]
 		.join("\n")
