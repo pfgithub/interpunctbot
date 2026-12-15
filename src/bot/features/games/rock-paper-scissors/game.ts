@@ -5,6 +5,7 @@
 // ignores the server's fun setting (as it always has).
 
 import {
+	absent,
 	literal,
 	object,
 	oneOf,
@@ -52,15 +53,17 @@ export type RockPaperScissorsState = {
 
 const CHOICE = oneOf(literal("rock"), literal("paper"), literal("scissors"));
 const PLAYER = object({ id: string }, { choice: CHOICE });
-const STORED = object(
-	{ p1: PLAYER },
-	{
-		p2: PLAYER,
-		invited: string,
-		canceled: string,
-		rematch: literal(true),
-	},
+/** Player 2 has come: not canceled (only a game player 2 never came to is). */
+const SEATED = object(
+	{ p1: PLAYER, p2: PLAYER },
+	{ invited: string, rematch: literal(true), canceled: absent },
 );
+/** Waiting for player 2, or canceled before they came: no rematch (only a finished game has one). */
+const LOBBY = object(
+	{ p1: PLAYER },
+	{ invited: string, canceled: string, p2: absent, rematch: absent },
+);
+const STORED = oneOf(SEATED, LOBBY);
 /** A stored player, as the game writes them: `choice` null until they pick. */
 const storedPlayer = (p: Infer<typeof PLAYER>): Player => ({
 	id: p.id,
