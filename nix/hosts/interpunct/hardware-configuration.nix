@@ -1,4 +1,4 @@
-# The production VM: Hetzner Cloud, bot.interpunct.pfg.pw. Partitioned as in disk-config.nix
+# The production VM (Hetzner Cloud, configuration.nix). Partitioned as in disk-config.nix
 # (runbook, "Installing a server").
 { modulesPath, ... }:
 {

@@ -128,14 +128,14 @@ in
         machine.fail("grep -rq '${key}' /var/log/caddy/")
 
     with subtest("Prometheus loads the rules and scrapes the exporters"):
-        machine.wait_until_succeeds("curl -s http://127.0.0.1:9090/api/v1/rules | grep -q ShardDown", timeout=120)
+        machine.wait_until_succeeds("curl -s http://127.0.0.1:9090/api/v1/rules | grep -q BotProcessDown", timeout=120)
         def wait_for_result(q, grep = "'\"result\":\\[{'"):
             # -G + --data-urlencode: curl would treat the braces as URL globbing
             machine.wait_until_succeeds(f"curl -sG --data-urlencode 'query={q}' http://127.0.0.1:9090/api/v1/query | grep -q {grep}", timeout=180)
         wait_for_result('up{job="node"} == 1')
         wait_for_result('pg_up == 1')
         wait_for_result('node_systemd_unit_state{name="grafana.service",state="active"} == 1')
-        # the bot isn't running here: its targets are down (what ShardDown and EdgeDown watch)
+        # the bot isn't running here: its targets are down (what BotProcessDown and EdgeDown watch)
         wait_for_result('count(up{job="interpunct"} == 0) == 2')
         wait_for_result('count(up{job="interpunct-edge"} == 0) == 1')
         machine.wait_until_succeeds("curl -s http://127.0.0.1:9090/api/v1/rules | grep -q EdgeDown", timeout=60)

@@ -9,8 +9,6 @@ tests:
             values: "1x30"
           - series: 'up{job="interpunct",process="1"}'
             values: "1x5 0x25"
-          - series: 'interpunct_gateway_ready{job="interpunct",process="0"}'
-            values: "1x30"
           - series: 'interpunct_proxy_refused_total{reason="route"}'
             values: "0x10 1x20"
           - series: 'interpunct_proxy_refused_total{reason="mention"}'
@@ -23,7 +21,7 @@ tests:
             values: "0.01x30"
       alert_rule_test:
           - eval_time: 14m
-            alertname: ShardDown
+            alertname: BotProcessDown
             exp_alerts:
                 - exp_labels:
                       { severity: critical, job: interpunct, process: "1" }

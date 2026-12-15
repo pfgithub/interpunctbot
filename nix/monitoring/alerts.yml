@@ -6,7 +6,7 @@
 groups:
     - name: interpunct-bot
       rules:
-          - alert: ShardDown
+          - alert: BotProcessDown
             # a bot process (several shards) doesn't answer the scrape (crashed, stuck, or being
             # restarted by the launcher)
             expr: up{job="interpunct"} == 0
@@ -100,7 +100,7 @@ groups:
                     "Bot process {{ $labels.process }}: event loop p99 lag {{
                     $value | humanizeDuration }}"
 
-          - alert: ShardMemoryHigh
+          - alert: BotProcessMemoryHigh
             # the V8 heap is capped at 2 GiB per bot process (maxOldSpaceSize in the host config);
             # RSS above 2.4 GB for a while means it's about to be killed and restarted
             expr: process_resident_memory_bytes{job="interpunct"} > 2.4e9
