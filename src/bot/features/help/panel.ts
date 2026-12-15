@@ -21,6 +21,7 @@ import {
 	element,
 	inServer,
 	layout,
+	MAX_SELECT_OPTIONS,
 	mention,
 	raw,
 	renderDocs,
@@ -399,7 +400,8 @@ function render(s: HelpState): Layout<HelpMsg> {
 				placeholder: "Jump to a topic",
 				options: [
 					{ label: "Help home", value: HOME, default: s.at === HOME },
-					...s.jump.slice(0, 24).map((j) => ({
+					// as many topics as fit after Help home
+					...s.jump.slice(0, MAX_SELECT_OPTIONS - 1).map((j) => ({
 						label: j.title.slice(0, 100),
 						value: j.path,
 						default: j.path === s.at,
