@@ -20,7 +20,9 @@ import {
 	ApplicationCommandOptionType as Option,
 	ApplicationCommandType,
 	ComponentType,
+	InteractionResponseType,
 	InteractionType,
+	MessageFlags,
 } from "discord-api-types/v10";
 import { allComponents, type Component } from "../../../demo/flow/view.ts";
 
@@ -266,7 +268,7 @@ export class Interactions {
 	}
 
 	/**
-	 * demo: any interaction, with `data` as Discord sends it (a modal of any components, a
+	 * Any interaction, with `data` as Discord sends it (a modal of any components, a
 	 * user command, …). `message`: the message a component or modal was used on.
 	 */
 	interact(
@@ -291,8 +293,10 @@ export class Interactions {
 		return interaction;
 	}
 
-	// framework: a user chooses `values` in a select menu on `message` (component_type: the
-	// select's type, found on the message; resolved: what Discord sends with entity selects)
+	/**
+	 * A user chooses `values` in a select menu on `message` (component_type: the select's
+	 * type, found on the message; resolved: what Discord sends with entity selects).
+	 */
 	chooseInSelect(
 		shown: FakeMessage,
 		user: FakeUser,
@@ -325,8 +329,10 @@ export class Interactions {
 		return interaction;
 	}
 
-	// framework: a user submits a modal of labels: `fields` maps each label's custom_id to
-	// what Discord sends for its component (type plus value or values)
+	/**
+	 * A user submits a modal of labels: `fields` maps each label's custom_id to what Discord
+	 * sends for its component (type plus value or values).
+	 */
 	submitLabelledModal(
 		channel: FakeChannel,
 		user: FakeUser,
@@ -357,8 +363,10 @@ export class Interactions {
 		return interaction;
 	}
 
-	// interactions: a user submits a modal (type 5) with a text input (custom_id "value"),
-	// or several (an array: "value", "part2", "part3", …), optionally opened from a button on `message`.
+	/**
+	 * A user submits a modal of text inputs in action rows (custom_id "value", or for an
+	 * array "value", "part2", "part3", …), optionally opened from a button on `message`.
+	 */
 	submitModal(
 		channel: FakeChannel,
 		user: FakeUser,
@@ -391,8 +399,10 @@ export class Interactions {
 		return interaction;
 	}
 
-	// framework: a user types in an autocompleted option of a slash command (type 4). `options`
-	// as for slashCommand(), the option being typed with `focused: true`.
+	/**
+	 * A user types in an autocompleted option of a slash command. `options` as for
+	 * slashCommand(), the option being typed with `focused: true`.
+	 */
 	autocomplete(
 		channel: FakeChannel,
 		user: FakeUser,
@@ -429,7 +439,11 @@ export class Interactions {
 			this.fake.interactionResponses.get(interaction.id) ?? [];
 		const reply =
 			responses.find((r) => r.kind === "edit_original") ??
-			responses.find((r) => r.kind === "callback" && r.type === 4);
+			responses.find(
+				(r) =>
+					r.kind === "callback" &&
+					r.type === InteractionResponseType.ChannelMessageWithSource,
+			);
 		if (!reply)
 			throw new Error(
 				`fake-discord: interaction ${interaction.id} has no reply message yet`,
@@ -450,9 +464,12 @@ export class Interactions {
 		if (!source) return undefined;
 		const interacted = this.fake.interactionMessages.get(interactionId);
 		const original = this.fake.replyMessages.get(interactionId);
-		// EPHEMERAL, IS_COMPONENTS_V2, SUPPRESS_NOTIFICATIONS, SUPPRESS_EMBEDS
 		const flags =
-			(data?.flags ?? 0) & (EPHEMERAL | (1 << 15) | (1 << 12) | (1 << 2));
+			(data?.flags ?? 0) &
+			(EPHEMERAL |
+				MessageFlags.IsComponentsV2 |
+				MessageFlags.SuppressNotifications |
+				MessageFlags.SuppressEmbeds);
 		const msg = this.fake.createMessage(
 			source.channel,
 			this.fake.botUser,
