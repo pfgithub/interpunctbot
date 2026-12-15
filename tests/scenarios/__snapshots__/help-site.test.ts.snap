@@ -489,6 +489,17 @@ inter·punct:
   [Help: randomword](<https://interpunct.info/help/fun/randomword>)"
 `;
 
+exports[`help as the website shows it > example rank.json 1`] = `
+"you:
+  ip!rank @member gold pot
+inter·punct:
+  @you, @member, You were given the roles @SUB-20, @SUB-15, and @SUB-10 by @you
+you:
+  ip!rank @member sub-10
+inter·punct:
+  @you, @you, No roles were given. member already has @SUB-10"
+`;
+
 exports[`help as the website shows it > example send.json 1`] = `
 "you:
   ip!send #other #third hello @everyone
