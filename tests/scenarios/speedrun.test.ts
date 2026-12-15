@@ -431,10 +431,32 @@ describe("speedrun", () => {
 
 				[Any%](https://www.speedrun.com/celeste#Any)
 					gg
-					Took N ms",
+				Took N ms",
 				]
 			`);
 		});
+	});
+
+	it("speedrun rules as plain text: the footer on its own line", async () => {
+		const s = setup({
+			botPermissions:
+				Perm.ViewChannel | Perm.SendMessages | Perm.ReadMessageHistory,
+		});
+		s.guild.setRolePermissions(
+			s.guild.everyone,
+			DEFAULT_EVERYONE & ~Perm.EmbedLinks,
+		);
+		await setGame(s);
+		expect(await run_(s.general, s.member, "ip!speedrun rules"))
+			.toMatchInlineSnapshot(`
+			[
+			  "<@<user:member>>, https://www.speedrun.com/celeste#Any
+			**Any%**
+
+			Timing starts on file select.
+			Took N ms",
+			]
+		`);
 	});
 
 	it("speedrun rules", async () => {
@@ -511,6 +533,35 @@ describe("speedrun", () => {
 				gg
 				"
 		`);
+	});
+
+	it("a run by a guest (a runner without an account): their name, with no link", async () => {
+		const s = setup();
+		await setGame(s);
+		// speedrun.com's guests have a name and no id
+		const guest = { rel: "guest", name: "Visitor" };
+		const first = run(1, "", 1500);
+		const guestRun = {
+			...first,
+			run: { ...first.run, players: [{ ...guest, uri: "" }] },
+		};
+		t.discord.external.set(
+			`${API}/leaderboards/${game.id}/category/${anyPct.id}?embed=category,players,game`,
+			{
+				status: 200,
+				contentType: "application/json",
+				body: JSON.stringify({
+					data: {
+						runs: [guestRun],
+						category: { data: anyPct },
+						game: { data: game },
+						players: { data: [guest] },
+					},
+				}),
+			},
+		);
+		const [out] = await run_(s.general, s.member, "ip!wr");
+		expect((out as any).embed.author).toEqual({ name: "Visitor" });
 	});
 
 	it("in DMs", async () => {

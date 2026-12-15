@@ -13,7 +13,7 @@ import {
 import { parseFlow, type Step, type World } from "../../demo/flow/format";
 import { runFlow } from "../../demo/flow/runner";
 import { Panel } from "../harness/panels";
-import { sleep } from "../harness/helpers";
+import { sleep, replyTo } from "../harness/helpers";
 
 describe("autoban", () => {
 	const t = useBot();
@@ -71,18 +71,8 @@ describe("autoban", () => {
 		return rows[0]?.v;
 	}
 
-	async function cmd(
-		s: { channel: FakeChannel },
-		user: FakeUser,
-		text: string,
-	): Promise<string> {
-		const start = t.discord.mark();
-		t.discord.userSends(s.channel, user, text);
-		const reply = await t.discord.waitForBotMessage(s.channel, {
-			after: start,
-		});
-		return t.discord.redact(reply.body.content);
-	}
+	const cmd = (s: { channel: FakeChannel }, user: FakeUser, text: string) =>
+		replyTo(t.discord, s.channel, user, text);
 
 	/** A server whose guilds row starts with these columns (set before the bot sees it). */
 	async function seeded(columns: Record<string, string>) {

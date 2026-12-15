@@ -470,7 +470,7 @@ export class FlowSession {
 			content: m.content,
 			embeds: m.embeds as ViewMessage["embeds"],
 			components: m.components as Component[],
-			attachments: m.attachments as ViewMessage["attachments"],
+			attachments: m.attachments,
 			...(m.poll ? { poll: m.poll as ViewMessage["poll"] } : {}),
 			flags: m.flags,
 			reactions: m.reactions.map((r) => {

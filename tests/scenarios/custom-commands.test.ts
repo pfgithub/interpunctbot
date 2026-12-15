@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { dbJson, useBot } from "../harness/bot";
 import { Perm, type FakeChannel, type FakeUser } from "../harness/fake-discord";
-import { sleep } from "../harness/helpers";
-
-const POST_MSG = "POST /channels/:channel/messages";
+import { postsAnswering } from "../harness/helpers";
 
 const QUOTES = [
 	"Mathematics is written for mathematicians. - Nicolaus Copernicus",
@@ -66,31 +64,17 @@ describe("custom commands and quote lists", () => {
 		return { guild, general, member, owner: guild.owner };
 	}
 
-	async function run(
-		channel: FakeChannel,
-		user: FakeUser,
-		cmd: string,
-		settle = 150,
-	) {
-		const start = t.discord.mark();
-		t.discord.userSends(channel, user, cmd);
-		await t.discord.waitForBotMessage(channel, { after: start });
-		await sleep(settle);
-		return t.discord
-			.callsSince(
-				start,
-				(c) => c.route === POST_MSG && c.params.channel === channel.id,
-			)
-			.map(
-				(c) =>
-					t.discord.redact(c.body.content ?? "") +
-					(c.body.embeds?.length
-						? " [embed] " +
-							JSON.stringify(
-								sortKeys(t.discord.redact(c.body.embeds)),
-							)
-						: ""),
-			);
+	async function run(channel: FakeChannel, user: FakeUser, cmd: string) {
+		return (await postsAnswering(t.discord, channel, user, cmd)).map(
+			(c) =>
+				t.discord.redact(c.body.content ?? "") +
+				(c.body.embeds?.length
+					? " [embed] " +
+						JSON.stringify(
+							sortKeys(t.discord.redact(c.body.embeds)),
+						)
+					: ""),
+		);
 	}
 
 	/** the guild's custom commands as stored (custom_commands) */
@@ -188,7 +172,7 @@ describe("custom commands and quote lists", () => {
 				Try it out with \`ip!maths\`",
 				]
 			`);
-			expect(await run(s.general, s.member, "ip!maths 2", 1200))
+			expect(await run(s.general, s.member, "ip!maths 2"))
 				.toMatchInlineSnapshot(`
 					[
 					  "<@<user:member>>, ​ [embed] [{"author":{"name":"Paul Halmos"},"color":3092790,"description":"*The only way to learn mathematics is to do mathematics.*","footer":{"text":"2/3"}}]",
@@ -209,15 +193,14 @@ describe("custom commands and quote lists", () => {
 				s.owner,
 				"ip!lists add maths https://pastebin.com/AbCd1234",
 			);
-			expect(await run(s.general, s.member, "ip!maths halmos", 1200))
+			expect(await run(s.general, s.member, "ip!maths halmos"))
 				.toMatchInlineSnapshot(`
 					[
 					  "<@<user:member>>, ​ [embed] [{"author":{"name":"Paul Halmos"},"color":3092790,"description":"*The only way to learn mathematics is to do mathematics.*","footer":{"text":"1/1"}}]",
 					]
 				`);
-			expect(
-				await run(s.general, s.member, "ip!maths nothingmatches", 1200),
-			).toMatchInlineSnapshot(`
+			expect(await run(s.general, s.member, "ip!maths nothingmatches"))
+				.toMatchInlineSnapshot(`
 				[
 				  "<@<user:member>>, ​ [embed] [{"color":3092790,"description":"*No results for nothingmatches.*","footer":{"text":"1/1"},"title":"Quote"}]",
 				]
@@ -243,7 +226,7 @@ describe("custom commands and quote lists", () => {
 				guild.owner,
 				"ip!lists add maths https://pastebin.com/AbCd1234",
 			);
-			expect(await run(general, guild.owner, "ip!maths 1", 1200))
+			expect(await run(general, guild.owner, "ip!maths 1"))
 				.toMatchInlineSnapshot(`
 					[
 					  "<@<user:owner>>, Nicolaus Copernicus
@@ -615,7 +598,7 @@ describe("custom commands and quote lists", () => {
 				"ip!lists add maths https://pastebin.com/AbCd1234",
 			);
 			const start = t.discord.mark();
-			expect(await run(s.general, s.member, "ip!MATHS single 3", 1200))
+			expect(await run(s.general, s.member, "ip!MATHS single 3"))
 				.toMatchInlineSnapshot(`
 					[
 					  "<@<user:member>>, ​ [embed] [{"color":3092790,"description":"*an anonymous quote with \\\\*markdown\\\\**","footer":{"text":"3/3"},"title":"Quote"}]",
@@ -648,7 +631,7 @@ describe("custom commands and quote lists", () => {
 					  "<@<user:member>>, <:error:0> I don't know the command \`ip!mathsx\`. To see the commands, use \`ip!help\`.",
 					]
 				`);
-			expect(await run(s.general, s.member, "ip!maths 99", 1200))
+			expect(await run(s.general, s.member, "ip!maths 99"))
 				.toMatchInlineSnapshot(`
 					[
 					  "<@<user:member>>, ​ [embed] [{"color":3092790,"description":"*an anonymous quote with \\\\*markdown\\\\**","footer":{"text":"3/3"},"title":"Quote"}]",

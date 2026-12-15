@@ -108,7 +108,7 @@ describe("interaction responses", () => {
 		expect(responses.map((r) => [r.kind, r.type])).toEqual([
 			["callback", 4],
 		]);
-		expect(t.discord.redact(responses[0].data.content)).toBe(
+		expect(t.discord.redact(responses[0]!.data.content)).toBe(
 			"<:success:0> I'm online and can reply.",
 		);
 	});
@@ -126,8 +126,8 @@ describe("interaction responses", () => {
 			["callback", 6],
 			["followup", undefined],
 		]);
-		expect(responses[1].data.flags & EPHEMERAL).toBe(EPHEMERAL);
-		expect(t.discord.redact(responses[1].data.content)).toBe(
+		expect(responses[1]!.data.flags & EPHEMERAL).toBe(EPHEMERAL);
+		expect(t.discord.redact(responses[1]!.data.content)).toBe(
 			"You have <@&<role:cool>> now. Press the button again to take it off.",
 		);
 		expect(s.guild.members.get(s.alice.id)!.roles).toContain(s.cool.id);

@@ -1,0 +1,732 @@
+-
+  slash:
+    autodelete:
+      type=1
+      description="Set up rules that delete messages a set time after they're sent."
+      default_member_permissions="8224"
+      options=[]
+      contexts=[0]
+    autopublish:
+      type=1
+      description="Publish new messages in an announcement channel automatically."
+      default_member_permissions="8224"
+      contexts=[0]
+      options:
+        -
+          type=1
+          name="add"
+          description="Publish every new message in an announcement channel automatically. {Interpunct} publishes each new…"
+          options:
+            - type=7 description="The announcement channel to publish messages from" required=true channel_types=[5] name="channel"
+    fwtest: type=1 description="Framework test commands" default_member_permissions=null
+      options:
+        - type=1 name="echo" description="Repeats a word."
+          options:
+            - type=3 description="a word" required=true autocomplete=false name="word"
+        - type=2 name="perms" description="Permission checks"
+          options:
+            - type=1 name="channel" description="Checks permissions in a channel."
+              options:
+                - type=7 description="a channel" required=true channel_types=undefined name="channel"
+                - type=3 description="a duration" required=true autocomplete=true name="time"
+        - type=1 name="counter" description="Starts a counter." options=[]
+        - type=1 name="post" description="A button that posts in a channel."
+          options:
+            - type=7 description="where to post" required=true channel_types=undefined name="channel"
+        - type=1 name="fail" description="Fails." options=[]
+        - type=1 name="fancyfail" description="Fails in the fancy error style." options=[]
+        - type=1 name="crash" description="Throws." options=[]
+        - type=1 name="slow" description="Answers after thinking." options=[]
+        - type=1 name="save" description="Answers with a success marker." options=[]
+        - type=1 name="ping" description="Pings a user."
+          options:
+            - type=6 description="who" required=true name="user"
+- "/autodelete"
+-
+  respond: type=4
+    data: allowed_mentions={"parse":[],"users":[],"roles":[]} flags=32832
+      ActionRow
+        Button style=Secondary custom_id="#0#E|AUTODELETE|zik0zk|0|a" label="‹ All settings" emoji=undefined disabled=undefined
+      TextDisplay content="## 🧹 Autodelete\n-# No rules yet."
+      ActionRow
+        Button style=Primary custom_id="#1#E|AUTODELETE|zik0zk|0|n" label="Add a rule" emoji={"name":"➕"} disabled=undefined
+- "/autodelete (as a member)"
+-
+  respond: type=4
+    data:
+      content="<:error:0> You need the **Manage Server** permission to use `ip!autodelete`."
+      allowed_mentions={"parse":[],"users":[],"roles":[]}
+      components=[]
+      flags=64
+- "/autopublish add"
+-
+  respond: type=4
+    data:
+      content="<:error:0> D (slash, ip!)\nUsage: usage of /help/autopublish/add (slash, ip!)\n[Help: autopublish add](<https://interpunct.info/help/autopublish/add>)"
+      allowed_mentions={"parse":[],"users":[],"roles":[]}
+      components=[]
+      flags=64
+- "/autopublish add (no options)"
+-
+  respond: type=4
+    data:
+      content="<:error:0> D (slash, ip!)\nUsage: usage of /help/autopublish/add (slash, ip!)\n[Help: autopublish add](<https://interpunct.info/help/autopublish/add>)"
+      allowed_mentions={"parse":[],"users":[],"roles":[]}
+      components=[]
+      flags=64
+- "/autopublish add (as a member)"
+-
+  respond: type=4
+    data:
+      content="<:error:0> You need the **Manage Server** permission to use `/autopublish add`."
+      allowed_mentions={"parse":[],"users":[],"roles":[]}
+      components=[]
+      flags=64
+- "/fwtest echo"
+-
+  respond: type=4
+    data: content="1, said slash" allowed_mentions={"parse":[],"users":[],"roles":[]} components=[] flags=undefined
+- "/fwtest echo (no options)"
+-
+  respond: type=4
+    data:
+      content="<:error:0> D (slash, ip!)\nUsage: usage of /help/fwtest/echo (slash, ip!)\n[Help: fwtest echo](<https://interpunct.info/help/fwtest/echo>)"
+      allowed_mentions={"parse":[],"users":[],"roles":[]}
+      components=[]
+      flags=64
+- "/fwtest echo (as a member)"
+-
+  respond: type=4
+    data: content="1, said slash" allowed_mentions={"parse":[],"users":[],"roles":[]} components=[] flags=undefined
+- "/fwtest perms channel"
+-
+  respond: type=4
+    data: content="<#21> 5400000ms" allowed_mentions={"parse":[],"users":[],"roles":[]} components=[] flags=undefined
+- "/fwtest perms channel (no options)"
+-
+  respond: type=4
+    data:
+      content="<:error:0> D (slash, ip!)\nUsage: usage of /help/fwtest/channel (slash, ip!)\n[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>)"
+      allowed_mentions={"parse":[],"users":[],"roles":[]}
+      components=[]
+      flags=64
+- "/fwtest perms channel (as a member)"
+-
+  respond: type=4
+    data:
+      content="<:error:0> You need the **Manage Server** permission to use `ip!fwtest channel`."
+      allowed_mentions={"parse":[],"users":[],"roles":[]}
+      components=[]
+      flags=64
+- "/fwtest counter"
+-
+  respond: type=4
+    data: content="**Count**: 0" allowed_mentions={"parse":[],"users":[],"roles":[]} flags=undefined
+      ActionRow
+        Button style=Secondary custom_id="#0#E|FWCOUNT|zik0zl|0|a" label="+1" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#1#E|FWCOUNT|zik0zl|0|p" label="Peek" emoji=undefined disabled=undefined
+        Button style=Primary custom_id="#2#E|FWCOUNT|zik0zl|0|r" label="Rename" emoji=undefined disabled=undefined
+      ActionRow
+        Button style=Secondary custom_id="#3#E|FWCOUNT|zik0zl|0|s,1" label="Step 1" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#4#E|FWCOUNT|zik0zl|0|s,5" label="Step 5" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#5#E|FWCOUNT|zik0zl|0|n" label="·" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#6#E|FWCOUNT|zik0zl|0|n" label="·" emoji=undefined disabled=undefined
+- "/fwtest counter (as a member)"
+-
+  respond: type=4
+    data: content="**Count**: 0" allowed_mentions={"parse":[],"users":[],"roles":[]} flags=undefined
+      ActionRow
+        Button style=Secondary custom_id="#0#E|FWCOUNT|zik0zm|0|a" label="+1" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#1#E|FWCOUNT|zik0zm|0|p" label="Peek" emoji=undefined disabled=undefined
+        Button style=Primary custom_id="#2#E|FWCOUNT|zik0zm|0|r" label="Rename" emoji=undefined disabled=undefined
+      ActionRow
+        Button style=Secondary custom_id="#3#E|FWCOUNT|zik0zm|0|s,1" label="Step 1" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#4#E|FWCOUNT|zik0zm|0|s,5" label="Step 5" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#5#E|FWCOUNT|zik0zm|0|n" label="·" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#6#E|FWCOUNT|zik0zm|0|n" label="·" emoji=undefined disabled=undefined
+- "/fwtest post"
+-
+  respond: type=4
+    data: content="Press to post." allowed_mentions={"parse":[],"users":[],"roles":[]} flags=undefined
+      ActionRow
+        Button style=Secondary custom_id="#0#FWPOST|21" label="Post" emoji=undefined disabled=undefined
+- "/fwtest post (no options)"
+-
+  respond: type=4
+    data:
+      content="<:error:0> D (slash, ip!)\nUsage: usage of /help/fwtest/post (slash, ip!)\n[Help: fwtest post](<https://interpunct.info/help/fwtest/post>)"
+      allowed_mentions={"parse":[],"users":[],"roles":[]}
+      components=[]
+      flags=64
+- "/fwtest post (as a member)"
+-
+  respond: type=4
+    data: content="Press to post." allowed_mentions={"parse":[],"users":[],"roles":[]} flags=undefined
+      ActionRow
+        Button style=Secondary custom_id="#0#FWPOST|21" label="Post" emoji=undefined disabled=undefined
+- "/fwtest fail"
+-
+  respond: type=4
+    data: content="<:error:0> That didn't work." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[] flags=64
+- "/fwtest fail (as a member)"
+-
+  respond: type=4
+    data: content="<:error:0> That didn't work." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[] flags=64
+- "/fwtest fancyfail"
+-
+  respond: type=4
+    data: content="<:error:0> That didn't work." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[] flags=64
+- "/fwtest fancyfail (as a member)"
+-
+  respond: type=4
+    data: content="<:error:0> That didn't work." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[] flags=64
+- "/fwtest crash"
+-
+  respond: type=4
+    data:
+      content="<:error:0> Something went wrong on my side, and I couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: `CODE`. [Support server](<https://interpunct.info/support>)"
+      flags=64
+      allowed_mentions={"parse":[]}
+- "/fwtest crash (as a member)"
+-
+  respond: type=4
+    data:
+      content="<:error:0> Something went wrong on my side, and I couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: `CODE`. [Support server](<https://interpunct.info/support>)"
+      flags=64
+      allowed_mentions={"parse":[]}
+- "/fwtest slow"
+- respond={"type":5,"data":{"flags":64}}
+-
+  respond: type=4
+    data: content="Done thinking." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[] flags=64
+- "/fwtest slow (as a member)"
+- respond={"type":5,"data":{"flags":64}}
+-
+  respond: type=4
+    data: content="Done thinking." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[] flags=64
+- "/fwtest save"
+-
+  respond: type=4
+    data: content="<:success:0> Saved." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[] flags=undefined
+- "/fwtest save (as a member)"
+-
+  respond: type=4
+    data: content="<:success:0> Saved." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[] flags=undefined
+- "/fwtest ping"
+-
+  respond: type=4
+    data: content="Hello <@31>" allowed_mentions={"parse":[],"users":["31"],"roles":[]} components=[] flags=undefined
+- "/fwtest ping (no options)"
+-
+  respond: type=4
+    data:
+      content="<:error:0> D (slash, ip!)\nUsage: usage of /help/fwtest/ping (slash, ip!)\n[Help: fwtest ping](<https://interpunct.info/help/fwtest/ping>)"
+      allowed_mentions={"parse":[],"users":[],"roles":[]}
+      components=[]
+      flags=64
+- "/fwtest ping (as a member)"
+-
+  respond: type=4
+    data: content="Hello <@31>" allowed_mentions={"parse":[],"users":["31"],"roles":[]} components=[] flags=undefined
+- "ip!autodelete "
+- send="20"
+  body: allowed_mentions={"parse":[],"users":[],"roles":[]} flags=32768
+    TextDisplay content="<@30>, "
+    ActionRow
+      Button style=Secondary custom_id="#0#E|AUTODELETE|zik0zn|0|a" label="‹ All settings" emoji=undefined disabled=undefined
+    TextDisplay content="## 🧹 Autodelete\n-# No rules yet."
+    ActionRow
+      Button style=Primary custom_id="#1#E|AUTODELETE|zik0zn|0|n" label="Add a rule" emoji={"name":"➕"} disabled=undefined
+- "ip!autodelete (alerting)"
+- send="20"
+  body: allowed_mentions={"parse":[],"users":["30"],"roles":[]} flags=32768
+    TextDisplay content="<@30>, "
+    ActionRow
+      Button style=Secondary custom_id="#0#E|AUTODELETE|zik0zo|0|a" label="‹ All settings" emoji=undefined disabled=undefined
+    TextDisplay content="## 🧹 Autodelete\n-# No rules yet."
+    ActionRow
+      Button style=Primary custom_id="#1#E|AUTODELETE|zik0zo|0|n" label="Add a rule" emoji={"name":"➕"} disabled=undefined
+- "ip!autodelete (as a member)"
+- send="20"
+  body:
+    content="<@31>, <:error:0> You need the **Manage Server** permission to use `ip!autodelete`."
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
+- "ip!autodelete list "
+- send="20"
+  body: allowed_mentions={"parse":[],"users":[],"roles":[]} flags=32768
+    TextDisplay content="<@30>, "
+    ActionRow
+      Button style=Secondary custom_id="#0#E|AUTODELETE|zik0zp|0|a" label="‹ All settings" emoji=undefined disabled=undefined
+    TextDisplay content="## 🧹 Autodelete\n-# No rules yet."
+    ActionRow
+      Button style=Primary custom_id="#1#E|AUTODELETE|zik0zp|0|n" label="Add a rule" emoji={"name":"➕"} disabled=undefined
+- "ip!autodelete list (alerting)"
+- send="20"
+  body: allowed_mentions={"parse":[],"users":["30"],"roles":[]} flags=32768
+    TextDisplay content="<@30>, "
+    ActionRow
+      Button style=Secondary custom_id="#0#E|AUTODELETE|zik0zq|0|a" label="‹ All settings" emoji=undefined disabled=undefined
+    TextDisplay content="## 🧹 Autodelete\n-# No rules yet."
+    ActionRow
+      Button style=Primary custom_id="#1#E|AUTODELETE|zik0zq|0|n" label="Add a rule" emoji={"name":"➕"} disabled=undefined
+- "ip!autodelete list (as a member)"
+- send="20"
+  body:
+    content="<@31>, <:error:0> You need the **Manage Server** permission to use `ip!autodelete list`."
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
+- "ip!autodelete add "
+- send="20"
+  body:
+    content="<@30>, `ip!autodelete add` has a new home. Autodelete rules are set up in one place now: `ip!autodelete`, then **Add a rule**, or **Edit** on a rule to change or remove it."
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
+- "ip!autodelete add (alerting)"
+- send="20"
+  body:
+    content="<@30>, `ip!autodelete add` has a new home. Autodelete rules are set up in one place now: `ip!autodelete`, then **Add a rule**, or **Edit** on a rule to change or remove it."
+    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    components=[]
+- "ip!autodelete add (as a member)"
+- send="20"
+  body:
+    content="<@31>, `ip!autodelete add` has a new home. Autodelete rules are set up in one place now: `ip!autodelete`, then **Add a rule**, or **Edit** on a rule to change or remove it."
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
+- "ip!autodelete remove "
+- send="20"
+  body:
+    content="<@30>, `ip!autodelete remove` has a new home. Autodelete rules are set up in one place now: `ip!autodelete`, then **Add a rule**, or **Edit** on a rule to change or remove it."
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
+- "ip!autodelete remove (alerting)"
+- send="20"
+  body:
+    content="<@30>, `ip!autodelete remove` has a new home. Autodelete rules are set up in one place now: `ip!autodelete`, then **Add a rule**, or **Edit** on a rule to change or remove it."
+    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    components=[]
+- "ip!autodelete remove (as a member)"
+- send="20"
+  body:
+    content="<@31>, `ip!autodelete remove` has a new home. Autodelete rules are set up in one place now: `ip!autodelete`, then **Add a rule**, or **Edit** on a rule to change or remove it."
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
+- "ip!autodelete restrict "
+- send="20"
+  body:
+    content="<@30>, <:error:0> The command `ip!autodelete restrict` has been removed.\n\nIt was never finished. To delete the messages of members with a role, add a role rule in the `autodelete` panel.\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>"
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
+- "ip!autodelete restrict (alerting)"
+- react=["20","50","❌"]
+- send="20"
+  body:
+    content="<@30>, <:error:0> The command `ip!autodelete restrict` has been removed.\n\nIt was never finished. To delete the messages of members with a role, add a role rule in the `autodelete` panel.\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>"
+    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    components=[]
+- "ip!autodelete restrict (as a member)"
+- send="20"
+  body:
+    content="<@31>, <:error:0> The command `ip!autodelete restrict` has been removed.\n\nIt was never finished. To delete the messages of members with a role, add a role rule in the `autodelete` panel.\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>"
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
+- "ip!autodelete bypass "
+- send="20"
+  body:
+    content="<@30>, <:error:0> The command `ip!autodelete bypass` has been removed.\n\nIt was never finished. Members with Manage Messages in a channel can keep a message by putting `{{DoNotDelete}}` in it.\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>"
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
+- "ip!autodelete bypass (alerting)"
+- react=["20","50","❌"]
+- send="20"
+  body:
+    content="<@30>, <:error:0> The command `ip!autodelete bypass` has been removed.\n\nIt was never finished. Members with Manage Messages in a channel can keep a message by putting `{{DoNotDelete}}` in it.\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>"
+    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    components=[]
+- "ip!autodelete bypass (as a member)"
+- send="20"
+  body:
+    content="<@31>, <:error:0> The command `ip!autodelete bypass` has been removed.\n\nIt was never finished. Members with Manage Messages in a channel can keep a message by putting `{{DoNotDelete}}` in it.\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>"
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
+- "ip!fwtest echo 1"
+- send="20"
+  body: content="<@30>, 1, said text" allowed_mentions={"parse":[],"users":[],"roles":[]} components=[]
+- "ip!fwtest echo (alerting)"
+- send="20"
+  body: content="<@30>, 1, said text" allowed_mentions={"parse":[],"users":["30"],"roles":[]} components=[]
+- "ip!fwtest echo (no args)"
+- send="20"
+  body:
+    content="<@30>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/echo (text, ip!)\n[Help: fwtest echo](<https://interpunct.info/help/fwtest/echo>)"
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
+- "ip!fwtest echo (as a member)"
+- send="20"
+  body: content="<@31>, 1, said text" allowed_mentions={"parse":[],"users":[],"roles":[]} components=[]
+- "ip!fwtest say 1"
+- send="20"
+  body: content="<@30>, 1, said text" allowed_mentions={"parse":[],"users":[],"roles":[]} components=[]
+- "ip!fwtest say (alerting)"
+- send="20"
+  body: content="<@30>, 1, said text" allowed_mentions={"parse":[],"users":["30"],"roles":[]} components=[]
+- "ip!fwtest say (no args)"
+- send="20"
+  body:
+    content="<@30>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/echo (text, ip!)\n[Help: fwtest echo](<https://interpunct.info/help/fwtest/echo>)"
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
+- "ip!fwtest say (as a member)"
+- send="20"
+  body: content="<@31>, 1, said text" allowed_mentions={"parse":[],"users":[],"roles":[]} components=[]
+- "ip!fwtest channel <#21> 1h 30min"
+- send="20"
+  body:
+    content="<@30>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/channel (text, ip!)\n[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>)"
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
+- "ip!fwtest channel (alerting)"
+- react=["20","50","❌"]
+- send="20"
+  body:
+    content="<@30>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/channel (text, ip!)\n[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>)"
+    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    components=[]
+- "ip!fwtest channel (no args)"
+- send="20"
+  body:
+    content="<@30>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/channel (text, ip!)\n[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>)"
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
+- "ip!fwtest channel (as a member)"
+- send="20"
+  body:
+    content="<@31>, <:error:0> You need the **Manage Server** permission to use `ip!fwtest channel`."
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
+- "ip!fwtest counter "
+- send="20"
+  body: content="<@30>, **Count**: 0" allowed_mentions={"parse":[],"users":[],"roles":[]}
+    ActionRow
+      Button style=Secondary custom_id="#0#E|FWCOUNT|zik0zr|0|a" label="+1" emoji=undefined disabled=undefined
+      Button style=Secondary custom_id="#1#E|FWCOUNT|zik0zr|0|p" label="Peek" emoji=undefined disabled=undefined
+      Button style=Primary custom_id="#2#E|FWCOUNT|zik0zr|0|r" label="Rename" emoji=undefined disabled=undefined
+    ActionRow
+      Button style=Secondary custom_id="#3#E|FWCOUNT|zik0zr|0|s,1" label="Step 1" emoji=undefined disabled=undefined
+      Button style=Secondary custom_id="#4#E|FWCOUNT|zik0zr|0|s,5" label="Step 5" emoji=undefined disabled=undefined
+      Button style=Secondary custom_id="#5#E|FWCOUNT|zik0zr|0|n" label="·" emoji=undefined disabled=undefined
+      Button style=Secondary custom_id="#6#E|FWCOUNT|zik0zr|0|n" label="·" emoji=undefined disabled=undefined
+- "ip!fwtest counter (alerting)"
+- send="20"
+  body: content="<@30>, **Count**: 0" allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    ActionRow
+      Button style=Secondary custom_id="#0#E|FWCOUNT|zik0zs|0|a" label="+1" emoji=undefined disabled=undefined
+      Button style=Secondary custom_id="#1#E|FWCOUNT|zik0zs|0|p" label="Peek" emoji=undefined disabled=undefined
+      Button style=Primary custom_id="#2#E|FWCOUNT|zik0zs|0|r" label="Rename" emoji=undefined disabled=undefined
+    ActionRow
+      Button style=Secondary custom_id="#3#E|FWCOUNT|zik0zs|0|s,1" label="Step 1" emoji=undefined disabled=undefined
+      Button style=Secondary custom_id="#4#E|FWCOUNT|zik0zs|0|s,5" label="Step 5" emoji=undefined disabled=undefined
+      Button style=Secondary custom_id="#5#E|FWCOUNT|zik0zs|0|n" label="·" emoji=undefined disabled=undefined
+      Button style=Secondary custom_id="#6#E|FWCOUNT|zik0zs|0|n" label="·" emoji=undefined disabled=undefined
+- "ip!fwtest counter (as a member)"
+- send="20"
+  body: content="<@31>, **Count**: 0" allowed_mentions={"parse":[],"users":[],"roles":[]}
+    ActionRow
+      Button style=Secondary custom_id="#0#E|FWCOUNT|zik0zt|0|a" label="+1" emoji=undefined disabled=undefined
+      Button style=Secondary custom_id="#1#E|FWCOUNT|zik0zt|0|p" label="Peek" emoji=undefined disabled=undefined
+      Button style=Primary custom_id="#2#E|FWCOUNT|zik0zt|0|r" label="Rename" emoji=undefined disabled=undefined
+    ActionRow
+      Button style=Secondary custom_id="#3#E|FWCOUNT|zik0zt|0|s,1" label="Step 1" emoji=undefined disabled=undefined
+      Button style=Secondary custom_id="#4#E|FWCOUNT|zik0zt|0|s,5" label="Step 5" emoji=undefined disabled=undefined
+      Button style=Secondary custom_id="#5#E|FWCOUNT|zik0zt|0|n" label="·" emoji=undefined disabled=undefined
+      Button style=Secondary custom_id="#6#E|FWCOUNT|zik0zt|0|n" label="·" emoji=undefined disabled=undefined
+- "ip!fwtest post <#21>"
+- send="20"
+  body:
+    content="<@30>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/post (text, ip!)\n[Help: fwtest post](<https://interpunct.info/help/fwtest/post>)"
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
+- "ip!fwtest post (alerting)"
+- react=["20","50","❌"]
+- send="20"
+  body:
+    content="<@30>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/post (text, ip!)\n[Help: fwtest post](<https://interpunct.info/help/fwtest/post>)"
+    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    components=[]
+- "ip!fwtest post (no args)"
+- send="20"
+  body:
+    content="<@30>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/post (text, ip!)\n[Help: fwtest post](<https://interpunct.info/help/fwtest/post>)"
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
+- "ip!fwtest post (as a member)"
+- send="20"
+  body:
+    content="<@31>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/post (text, ip!)\n[Help: fwtest post](<https://interpunct.info/help/fwtest/post>)"
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
+- "ip!fwtest fail "
+- send="20"
+  body: content="<@30>, <:error:0> That didn't work." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[]
+- "ip!fwtest fail (alerting)"
+- react=["20","50","❌"]
+- send="20"
+  body: content="<@30>, <:error:0> That didn't work." allowed_mentions={"parse":[],"users":["30"],"roles":[]} components=[]
+- "ip!fwtest fail (as a member)"
+- send="20"
+  body: content="<@31>, <:error:0> That didn't work." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[]
+- "ip!fwtest fancyfail "
+- send="20"
+  body: content="<@30>, <:error:0> That didn't work." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[]
+- "ip!fwtest fancyfail (alerting)"
+- react=["20","50","❌"]
+- send="20"
+  body: content="<@30>, <:error:0> That didn't work." allowed_mentions={"parse":[],"users":["30"],"roles":[]} components=[]
+- "ip!fwtest fancyfail (as a member)"
+- send="20"
+  body: content="<@31>, <:error:0> That didn't work." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[]
+- "ip!fwtest crash "
+- send="20"
+  body:
+    content="<@30>, <:error:0> Something went wrong on my side, and I couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: `CODE`. [Support server](<https://interpunct.info/support>)"
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
+- "ip!fwtest crash (alerting)"
+- react=["20","50","❌"]
+- send="20"
+  body:
+    content="<@30>, <:error:0> Something went wrong on my side, and I couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: `CODE`. [Support server](<https://interpunct.info/support>)"
+    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    components=[]
+- "ip!fwtest crash (as a member)"
+- send="20"
+  body:
+    content="<@31>, <:error:0> Something went wrong on my side, and I couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: `CODE`. [Support server](<https://interpunct.info/support>)"
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
+- "ip!fwtest slow "
+- send="20"
+  body: content="<@30>, Done thinking." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[]
+- "ip!fwtest slow (alerting)"
+- send="20"
+  body: content="<@30>, Done thinking." allowed_mentions={"parse":[],"users":["30"],"roles":[]} components=[]
+- "ip!fwtest slow (as a member)"
+- send="20"
+  body: content="<@31>, Done thinking." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[]
+- "ip!fwtest save "
+- send="20"
+  body: content="<@30>, <:success:0> Saved." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[]
+- "ip!fwtest save (alerting)"
+- react=["20","50","✅"]
+- send="20"
+  body: content="<@30>, <:success:0> Saved." allowed_mentions={"parse":[],"users":["30"],"roles":[]} components=[]
+- "ip!fwtest save (as a member)"
+- send="20"
+  body: content="<@31>, <:success:0> Saved." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[]
+- "ip!fwtest ping <@31>"
+- send="20"
+  body:
+    content="<@30>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/ping (text, ip!)\n[Help: fwtest ping](<https://interpunct.info/help/fwtest/ping>)"
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
+- "ip!fwtest ping (alerting)"
+- react=["20","50","❌"]
+- send="20"
+  body:
+    content="<@30>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/ping (text, ip!)\n[Help: fwtest ping](<https://interpunct.info/help/fwtest/ping>)"
+    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    components=[]
+- "ip!fwtest ping (no args)"
+- send="20"
+  body:
+    content="<@30>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/ping (text, ip!)\n[Help: fwtest ping](<https://interpunct.info/help/fwtest/ping>)"
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
+- "ip!fwtest ping (as a member)"
+- send="20"
+  body:
+    content="<@31>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/ping (text, ip!)\n[Help: fwtest ping](<https://interpunct.info/help/fwtest/ping>)"
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
+- "counter"
+-
+  respond: type=4
+    data: content="**Count**: 0" allowed_mentions={"parse":[],"users":[],"roles":[]} flags=undefined
+      ActionRow
+        Button style=Secondary custom_id="#0#E|FWCOUNT|zik0zu|0|a" label="+1" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#1#E|FWCOUNT|zik0zu|0|p" label="Peek" emoji=undefined disabled=undefined
+        Button style=Primary custom_id="#2#E|FWCOUNT|zik0zu|0|r" label="Rename" emoji=undefined disabled=undefined
+      ActionRow
+        Button style=Secondary custom_id="#3#E|FWCOUNT|zik0zu|0|s,1" label="Step 1" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#4#E|FWCOUNT|zik0zu|0|s,5" label="Step 5" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#5#E|FWCOUNT|zik0zu|0|n" label="·" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#6#E|FWCOUNT|zik0zu|0|n" label="·" emoji=undefined disabled=undefined
+- "press #0#E|FWCOUNT|zik0zu|0|a"
+-
+  respond: type=7
+    data: content="**Count**: 1" allowed_mentions={"parse":[],"users":[],"roles":[]} flags=undefined
+      ActionRow
+        Button style=Secondary custom_id="#0#E|FWCOUNT|zik0zu|1|a" label="+1" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#1#E|FWCOUNT|zik0zu|1|p" label="Peek" emoji=undefined disabled=undefined
+        Button style=Primary custom_id="#2#E|FWCOUNT|zik0zu|1|r" label="Rename" emoji=undefined disabled=undefined
+      ActionRow
+        Button style=Secondary custom_id="#3#E|FWCOUNT|zik0zu|1|s,1" label="Step 1" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#4#E|FWCOUNT|zik0zu|1|s,5" label="Step 5" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#5#E|FWCOUNT|zik0zu|1|n" label="·" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#6#E|FWCOUNT|zik0zu|1|n" label="·" emoji=undefined disabled=undefined
+- "press #1#E|FWCOUNT|zik0zu|1|p"
+-
+  respond: type=4
+    data: content="It's 1." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[] flags=64
+- "press #2#E|FWCOUNT|zik0zu|1|r"
+-
+  respond: type=9
+    data: custom_id="E|FWCOUNT|zik0zu|1|m,~~o,r" title="Rename"
+      Label label="Name" component={"type":4,"custom_id":"name","style":1,"value":"Count"}
+- "press #3#E|FWCOUNT|zik0zu|1|s,1"
+-
+  respond: type=7
+    data: content="**Count**: 1" allowed_mentions={"parse":[],"users":[],"roles":[]} flags=undefined
+      ActionRow
+        Button style=Secondary custom_id="#0#E|FWCOUNT|zik0zu|2|a" label="+1" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#1#E|FWCOUNT|zik0zu|2|p" label="Peek" emoji=undefined disabled=undefined
+        Button style=Primary custom_id="#2#E|FWCOUNT|zik0zu|2|r" label="Rename" emoji=undefined disabled=undefined
+      ActionRow
+        Button style=Secondary custom_id="#3#E|FWCOUNT|zik0zu|2|s,1" label="Step 1" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#4#E|FWCOUNT|zik0zu|2|s,5" label="Step 5" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#5#E|FWCOUNT|zik0zu|2|n" label="·" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#6#E|FWCOUNT|zik0zu|2|n" label="·" emoji=undefined disabled=undefined
+- "press #4#E|FWCOUNT|zik0zu|2|s,5"
+-
+  respond: type=7
+    data: content="**Count**: 1" allowed_mentions={"parse":[],"users":[],"roles":[]} flags=undefined
+      ActionRow
+        Button style=Secondary custom_id="#0#E|FWCOUNT|zik0zu|3|a" label="+5" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#1#E|FWCOUNT|zik0zu|3|p" label="Peek" emoji=undefined disabled=undefined
+        Button style=Primary custom_id="#2#E|FWCOUNT|zik0zu|3|r" label="Rename" emoji=undefined disabled=undefined
+      ActionRow
+        Button style=Secondary custom_id="#3#E|FWCOUNT|zik0zu|3|s,1" label="Step 1" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#4#E|FWCOUNT|zik0zu|3|s,5" label="Step 5" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#5#E|FWCOUNT|zik0zu|3|n" label="·" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#6#E|FWCOUNT|zik0zu|3|n" label="·" emoji=undefined disabled=undefined
+- "press #5#E|FWCOUNT|zik0zu|3|n"
+- respond={"type":6}
+- "press #6#E|FWCOUNT|zik0zu|3|n"
+- respond={"type":6}
+- "rename"
+-
+  respond: type=9
+    data: custom_id="E|FWCOUNT|zik0zu|3|m,~~o,r" title="Rename"
+      Label label="Name" component={"type":4,"custom_id":"name","style":1,"value":"Count"}
+- "submit rename"
+-
+  respond: type=7
+    data: content="**Renamed**: 1" allowed_mentions={"parse":[],"users":[],"roles":[]} flags=undefined
+      ActionRow
+        Button style=Secondary custom_id="#0#E|FWCOUNT|zik0zu|4|a" label="+5" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#1#E|FWCOUNT|zik0zu|4|p" label="Peek" emoji=undefined disabled=undefined
+        Button style=Primary custom_id="#2#E|FWCOUNT|zik0zu|4|r" label="Rename" emoji=undefined disabled=undefined
+      ActionRow
+        Button style=Secondary custom_id="#3#E|FWCOUNT|zik0zu|4|s,1" label="Step 1" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#4#E|FWCOUNT|zik0zu|4|s,5" label="Step 5" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#5#E|FWCOUNT|zik0zu|4|n" label="·" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#6#E|FWCOUNT|zik0zu|4|n" label="·" emoji=undefined disabled=undefined
+-
+  respond: type=4
+    data: content="Renamed." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[] flags=64
+- "stale press"
+-
+  respond: type=7
+    data: content="**Renamed**: 1" allowed_mentions={"parse":[],"users":[],"roles":[]} flags=undefined
+      ActionRow
+        Button style=Secondary custom_id="#0#E|FWCOUNT|zik0zu|4|a" label="+5" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#1#E|FWCOUNT|zik0zu|4|p" label="Peek" emoji=undefined disabled=undefined
+        Button style=Primary custom_id="#2#E|FWCOUNT|zik0zu|4|r" label="Rename" emoji=undefined disabled=undefined
+      ActionRow
+        Button style=Secondary custom_id="#3#E|FWCOUNT|zik0zu|4|s,1" label="Step 1" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#4#E|FWCOUNT|zik0zu|4|s,5" label="Step 5" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#5#E|FWCOUNT|zik0zu|4|n" label="·" emoji=undefined disabled=undefined
+        Button style=Secondary custom_id="#6#E|FWCOUNT|zik0zu|4|n" label="·" emoji=undefined disabled=undefined
+- "gone"
+-
+  respond: type=4
+    data:
+      content="<:error:0> These buttons stopped working because nobody used them for 90 days. Use the command again to get new ones."
+      allowed_mentions={"parse":[],"users":[],"roles":[]}
+      components=[]
+      flags=64
+- "old kind"
+-
+  respond: type=4
+    data:
+      content="<:error:0> This message is out of date, and I couldn't update it. Use the command again to get a new one."
+      allowed_mentions={"parse":[],"users":[],"roles":[]}
+      components=[]
+      flags=64
+- "bad message"
+-
+  respond: type=4
+    data:
+      content="<:error:0> These buttons stopped working because nobody used them for 90 days. Use the command again to get new ones."
+      allowed_mentions={"parse":[],"users":[],"roles":[]}
+      components=[]
+      flags=64
+- "post"
+- send="21"
+  body: content="Posted by <@30>" allowed_mentions={"parse":[],"users":[],"roles":[]} components=[]
+-
+  respond: type=4
+    data: content="Posted." allowed_mentions={"parse":[],"users":[],"roles":[]} components=[] flags=64
+- "post as a member"
+-
+  respond: type=4
+    data:
+      content="<:error:0> You need the **Manage Messages** permission in this channel to do that."
+      allowed_mentions={"parse":[],"users":[],"roles":[]}
+      components=[]
+      flags=64
+- "post bad"
+-
+  respond: type=4
+    data:
+      content="<:error:0> This message is out of date, and I couldn't update it. Use the command again to get a new one."
+      allowed_mentions={"parse":[],"users":[],"roles":[]}
+      components=[]
+      flags=64
+- "autocomplete /fwtest perms channel time"
+-
+  respond: type=8
+    data:
+      choices:
+        - name="1sec" value="1sec"
+        - name="1min" value="1min"
+        - name="1hr" value="1hr"
+- "DM"
+-
+  respond: type=4
+    data: content="This only works in a server. Use it in a server channel where I am." flags=64 allowed_mentions={"parse":[]}
+-
+  messages:
+    - content="" allowed_mentions={"parse":[],"users":[],"roles":[]} components=[]
+    - content="*\\<@1> @everyone*" allowed_mentions={"parse":[],"users":[],"roles":[]} components=[]
+    - content="<@1> <@&2> <@3>" allowed_mentions={"parse":[],"users":["1"],"roles":["2"]} components=[]
+    - content="@everyone" allowed_mentions={"parse":["everyone"],"users":[],"roles":[]} components=[]
+    - content="**raw**" allowed_mentions={"parse":[],"users":[],"roles":[]} components=[]
+    - content="buttons" allowed_mentions={"parse":[],"users":[],"roles":[]}
+      ActionRow
+        Button style=Secondary custom_id="#0#A" label="a" emoji=undefined disabled=undefined
+        Button style=Primary custom_id="#1#B" label="b" emoji=undefined disabled=undefined
+        Button style=Success custom_id="#2#C" label=undefined emoji={"name":"🎉"} disabled=undefined
+        Button style=Danger custom_id="#3#D" label="d" emoji=undefined disabled=true
+        Button style=Secondary custom_id="#4#E" label=undefined emoji={"id":"123","name":"name","animated":false} disabled=undefined
+      ActionRow
+        Button style=Link url="https://example.com" label="link" emoji=undefined disabled=undefined
+        Button style=Link url="https://example.com/2" label=undefined emoji={"id":"456","name":"anim","animated":true} disabled=undefined
+  modals:
+    - custom_id="M" title="T"
+      Label label="L" component={"type":4,"custom_id":"l","style":1}
+    - custom_id="M|1" title="Every option"
+      Label label="Short"
+        component: type=4 custom_id="short" style=1 value="v" placeholder="p" required=true min_length=1 max_length=10
+      Label label="Long" component={"type":4,"custom_id":"long","style":2,"required":false}

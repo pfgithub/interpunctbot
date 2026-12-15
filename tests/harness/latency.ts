@@ -2,6 +2,8 @@
 // deliver a gateway event. Tests run with no latency (the default); the demo (demo/) uses
 // DEMO_LATENCY so the bot feels the way it does against real Discord.
 
+import type { FakeRoute } from "./fake-discord/protocol.ts";
+
 /** About what a bot sees from real Discord: a REST round trip and a gateway event's delay. */
 export const DEMO_LATENCY = { restMs: 150, gatewayMs: 50 } as const;
 
@@ -11,13 +13,13 @@ export type LatencyOptions = {
 	/** Milliseconds between dispatching a gateway event and the bot receiving it. */
 	gatewayMs?: number;
 	/** Per route template ("POST /channels/:channel/messages"): replaces restMs. */
-	routes?: Record<string, number>;
+	routes?: Partial<Record<FakeRoute, number>>;
 };
 
 export class Latency {
 	restMs = 0;
 	gatewayMs = 0;
-	readonly routes = new Map<string, number>();
+	readonly routes = new Map<FakeRoute, number>();
 	private queue: { at: number; fn: () => void }[] = [];
 	private timer: NodeJS.Timeout | undefined;
 
@@ -31,13 +33,16 @@ export class Latency {
 		if (opts.gatewayMs !== undefined) this.gatewayMs = opts.gatewayMs;
 		if (opts.routes) {
 			this.routes.clear();
-			for (const [k, v] of Object.entries(opts.routes))
+			for (const [k, v] of Object.entries(opts.routes) as [
+				FakeRoute,
+				number,
+			][])
 				this.routes.set(k, v);
 		}
 	}
 
 	/** The delay before handling a REST call on `route` (a template, e.g. "GET /users/@me"). */
-	rest(route: string): number {
+	rest(route: FakeRoute): number {
 		return this.routes.get(route) ?? this.restMs;
 	}
 

@@ -166,8 +166,8 @@ export default tseslint.config(
 		},
 	},
 	{
-		// the fake Discord's REST bodies and the payloads tests read back are loosely typed
-		// JSON (`any`); typing them is a task of its own
+		// the bodies the bot sends the fake Discord, which tests read back, are loosely
+		// typed JSON on purpose (`SentJson`, tests/harness/fake-discord/protocol.ts)
 		files: ["tests/**"],
 		rules: {
 			"@typescript-eslint/no-explicit-any": "off",
@@ -205,9 +205,8 @@ export default tseslint.config(
 	},
 	{
 		// plain JavaScript (the harness's node -r preloads, the migrations, the eslint rule,
-		// the scripts): eslint's rules without type information. tsconfig.js.json type-checks
-		// all but the preloads, and no-undef stays off for those as for the rest.
-		// (the website's TypeScript is astro's: `astro check` in its build)
+		// the scripts): eslint's rules without type information; tsconfig.js.json type-checks
+		// them. The website's own config and TypeScript are astro's (`astro check` in its build).
 		files: ["**/*.cjs", "**/*.js", "**/*.mjs", "website/**/*.ts"],
 		...tseslint.configs.disableTypeChecked,
 		rules: {

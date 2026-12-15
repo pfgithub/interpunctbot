@@ -85,14 +85,15 @@ update `.github/deploy/known_hosts` (see "Deploys from GitHub Actions").
 
 ## 3. Host configuration
 
-In `nix/hosts/interpunct/configuration.nix` (grep for `PLACEHOLDER`):
+In `nix/hosts/interpunct/configuration.nix`, for a new host (`PLACEHOLDER` marks what is
+still unset):
 
-- `owners`: the bot owners' Discord user ids. `syncSlashCommands`: optional (development bots only; not a secret).
+- `services.interpunct.owners`: the bot owners' Discord user ids. `syncSlashCommands`: optional (development bots only; not a secret).
 - `users.users.root.openssh.authorizedKeys.keys`: your SSH public key(s). **Without this
   you lock yourself out**, because password login is off.
-- `backup.repository`: `s3:https://<region>-s3.storage.bunnycdn.com/<zone name>/interpunct-db`.
-- `system.autoUpgrade`: off; see "Updates".
-- `src/bot/features/help/pages.ts`: `HOSTING` is the provider and region quoted in the privacy policy;
+- `services.interpunct.backup.repository`: `s3:https://<region>-s3.storage.bunnycdn.com/<zone name>/interpunct-db`.
+- `system.autoUpgrade`: left off (not set); see "Updates".
+- Outside it, `src/bot/features/help/pages.ts`: `HOSTING` is the provider and region quoted in the privacy policy;
   change it if the server moves.
 
 No secrets go in here (see the next step). Check that it evaluates:
@@ -327,7 +328,7 @@ any path it doesn't have.
 ## Operating the server
 
 **Logs:** `journalctl -u interpunct` (bot), `-u postgresql`, `-u restic-backups-interpunct-db`,
-`-u interpunct-heartbeat`, `-u nixos-upgrade`. Journald keeps up to 2 GB / 1 month.
+`-u interpunct-heartbeat`, `-u interpunct-edge`. Journald keeps up to 2 GB / 1 month.
 
 **Restart:** `systemctl restart interpunct` restarts the bot processes (the edge keeps the
 gateway sessions; they resume). `systemctl restart interpunct-edge` reconnects the gateway
@@ -356,7 +357,7 @@ two deploys can't overlap):
 
 The log streams into the job and its summary. The deployed commit is in
 `/var/lib/interpunct-deploy/current-rev`; every attempt is a line in `.../history`
-(time, commit, system, `ok` / `rolled-back` / `rolled-back-unhealthy` / `failed`). On the
+(time, commit, system, `ok` / `rolled-back` / `rolled-back-unhealthy` / `build-failed`). On the
 server: `journalctl -u interpunct-deploy-run`.
 
 _Migrations aren't rolled back._ A rollback restores the code, not the database. Migrations
@@ -400,17 +401,17 @@ menu).
 
 **Bumping nixpkgs in the repo:** monthly, the "Update nixpkgs" workflow
 (`.github/workflows/flake-update.yml`; also Actions → Update nixpkgs → Run workflow) runs
-`nix flake update nixpkgs`, builds the package and both host configurations, runs both VM
+`nix flake update nixpkgs`, builds the package and the host configuration, runs the VM
 tests and pushes the new `flake.lock` to a branch `flake-update/<date>` (never to main).
 Review the diff, merge it into main, deploy. By hand: `nix flake update nixpkgs`, then
-`nix build .#interpunct` and `nix flake check` before merging. When `package-lock.json` changes, update `npmDepsHash` in
-`nix/package.nix` (set it to `lib.fakeHash`, build, copy the hash from the error).
+`nix build .#interpunct` and `nix flake check` before merging. A `package-lock.json` change
+needs nothing in `nix/package.nix`: it reads the lockfile itself (`importNpmLock`).
 
 **Postgres major upgrades** are deliberate: `services.postgresql.package` is pinned to 17.
 To move to a newer major: dump (`pg_dump -Fc`), switch the package, restore as in
 "Restoring".
 
-**Backups:** nightly at ~03:17 UTC, `pg_dump` (without `errors` rows) streamed into restic
+**Backups:** nightly at ~03:17 UTC, `pg_dump` streamed into restic
 (encrypted, deduplicated) in the bunny storage zone; daily snapshots are kept for 60 days
 (`backup.pruneOpts`). Check: `restic-interpunct-db snapshots`. The timer silently skips
 while `/var/lib/interpunct-secrets/restic-password` (or `restic-s3-env`) is missing, so check
@@ -455,12 +456,11 @@ After READY on all its shards, each bot process compares the servers it has stor
 
 **Before the first deploy with it:** deploy once with `reconcileRemovedGuilds = "dry-run"`, check the count in the summary lines, then switch to `"on"`. To stop a run in progress, set `"off"` and restart. Already scheduled rows stay in `guild_deletions`; `delete from guild_deletions` drops them all, including genuine pending removals. The deletion can't be undone (backups expire within 60 days).
 
-**How many.** Roughly: the rows in `guilds`, plus servers that only have rows in the legacy `channels`/`channeloptions` tables, minus the servers the bot is in now. In metrics, that is about `interpunct_db_rows{table="guilds"}` minus `sum(interpunct_edge_guilds)` (per shard). For a closer number before deploying, run this against production. It counts the stored server ids without a pending deletion; subtract the servers the bot is in (a dry run, below, gives the exact number):
+**How many.** Roughly: the rows in `guilds` (the only table it reads), minus the servers the bot is in now. In metrics, that is about `interpunct_db_rows{table="guilds"}` minus `sum(interpunct_edge_guilds)` (per shard). For a closer number before deploying, run this against production. It counts the stored server ids without a pending deletion; subtract the servers the bot is in (a dry run, below, gives the exact number):
 
 ```sql
-select count(*) from (
-  select id from guilds union select "guildID" from channels union select "guildID" from channeloptions
-) s where id ~ '^[1-9][0-9]{15,19}$' and id not in (select guild_id from guild_deletions);
+select count(*) from guilds
+where id ~ '^[1-9][0-9]{15,19}$' and id not in (select guild_id from guild_deletions);
 -- minus the servers the bot is in (≈ sum(interpunct_edge_guilds))
 ```
 
@@ -599,7 +599,8 @@ down; the edge down, and REST requests or mentions refused by its proxy; the gat
 budget below 25% (warning) or 5% (critical: a restart loop can lock the bot out for up to a
 day); no successful backup for 26 h; no heartbeat sent for 1 h. The backup alert also fires
 while backups aren't set up yet (no `restic-password`): that is on purpose. A critical
-alert silences the warnings for the same bot process. Alerts repeat every 6 h while firing and
+alert silences the warning about the same trouble: a shard whose gateway is down isn't also
+reported for reconnecting, and a used-up identify budget isn't also reported as low. Alerts repeat every 6 h while firing and
 post again when resolved. Check: `systemctl status alertmanager`; a test alert:
 `curl -XPOST -H 'Content-Type: application/json' localhost:9093/api/v2/alerts -d '[{"labels":{"alertname":"Test"}}]'`.
 
@@ -629,5 +630,5 @@ post again when resolved. Check: `systemctl status alertmanager`; a test alert:
   allowlist, mention rules and cap, rate caps), on the unix sockets of
   `interpunct-edge-gateway.socket` / `interpunct-edge-rest.socket`. Same sandbox, no
   writable state.
-- `interpunct-heartbeat.timer`, `restic-backups-interpunct-db.timer`, `nixos-upgrade.timer`,
+- `interpunct-heartbeat.timer`, `restic-backups-interpunct-db.timer`, and the host's
   `nix-gc.timer`.

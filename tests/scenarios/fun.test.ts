@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import type { FakeChannel, FakeUser } from "../harness/fake-discord";
-import { ROUTES, sleep, str } from "../harness/helpers";
+import { str, postsAnswering } from "../harness/helpers";
 import { textOf } from "../harness/layout";
 
 const EPHEMERAL = 1 << 6;
@@ -35,33 +35,18 @@ describe("fun commands", () => {
 	}
 
 	/** The bot's messages in the channel after `cmd`: content, and what it may ping. */
-	async function sends(
-		channel: FakeChannel,
-		user: FakeUser,
-		cmd: string,
-		settle = 150,
-	) {
-		const start = t.discord.mark();
-		t.discord.userSends(channel, user, cmd);
-		await t.discord.waitForBotMessage(channel, { after: start });
-		await sleep(settle);
-		return t.discord
-			.callsSince(
-				start,
-				(c) =>
-					c.route === ROUTES.postMessage &&
-					c.params.channel === channel.id,
-			)
-			.map((c) => t.discord.redact(c.body));
+	async function sends(channel: FakeChannel, user: FakeUser, cmd: string) {
+		return (await postsAnswering(t.discord, channel, user, cmd)).map((c) =>
+			t.discord.redact(c.body),
+		);
 	}
 
 	async function run(
 		channel: FakeChannel,
 		user: FakeUser,
 		cmd: string,
-		settle = 150,
 	): Promise<string[]> {
-		return (await sends(channel, user, cmd, settle)).map(textOf);
+		return (await sends(channel, user, cmd)).map(textOf);
 	}
 
 	it("every text command refuses when fun is off; /ping too, /remindme doesn't", async () => {
@@ -156,7 +141,7 @@ describe("fun commands", () => {
 				),
 			);
 		expect(replies).toMatchSnapshot();
-		const stats = (await run(dm, s.member, "ip!stats", 400))[0]!;
+		const stats = (await run(dm, s.member, "ip!stats"))[0]!;
 		expect(stats.split("\n").map((l) => l.replace(/\d[\d,.:hms]*/g, "N")))
 			.toMatchInlineSnapshot(`
 				[
@@ -716,7 +701,7 @@ describe("fun commands", () => {
 		it("stats", async () => {
 			const s = await setup();
 			const start = t.discord.mark();
-			const [out = ""] = await run(s.general, s.member, "ip!stats", 400);
+			const [out = ""] = await run(s.general, s.member, "ip!stats");
 			expect(
 				out
 					.split("\n")

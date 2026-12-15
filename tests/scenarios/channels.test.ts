@@ -2,17 +2,17 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { textOf } from "../harness/layout";
 import { Panel } from "../harness/panels";
 import {
 	ALL_PERMISSIONS,
-	messageText,
 	Perm,
 	snowflake,
 	type FakeChannel,
 	type FakeMessage,
 	type FakeUser,
 } from "../harness/fake-discord";
-import { sleep } from "../harness/helpers";
+import { sleep, postsAnswering } from "../harness/helpers";
 
 const POST_MSG = "POST /channels/:channel/messages";
 const DELETE_MSG = "DELETE /channels/:channel/messages/:message";
@@ -76,21 +76,9 @@ describe("channel management", () => {
 		user: any,
 		cmd: string,
 	) {
-		const start = t.discord.mark();
-		t.discord.userSends(channel, user, cmd);
-		// warnings come first; the command ends with its success or error reply
-		await t.discord.waitForBotMessage(channel, {
-			after: start,
-			match: /^(?!<@\d+>, <:warning:)/,
-		});
-		// and nothing after it
-		await sleep(150);
-		return t.discord
-			.callsSince(
-				start,
-				(c) => c.route === POST_MSG && c.params.channel === channel.id,
-			)
-			.map((c) => t.discord.redact(messageText(c.body)));
+		return (await postsAnswering(t.discord, channel, user, cmd)).map((c) =>
+			t.discord.redact(textOf(c.body)),
+		);
 	}
 
 	describe("purge", () => {
@@ -141,7 +129,7 @@ describe("channel management", () => {
 			expect(await run(s.general, s.owner, "ip!purge 0"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, <:error:0> A message limit must be given, such as </purge:<id>> \`count:25\`",
+					  "<@<user:owner>>, <:error:0> Message limit must be positive.",
 					]
 				`);
 			expect(await run(s.general, s.owner, "ip!purge 101"))
@@ -240,7 +228,7 @@ describe("channel management", () => {
 			const answers = async (user: FakeUser) =>
 				(await confirm.press("Delete 5 messages", user))
 					.filter((r: any) => r.kind === "callback" && r.type === 4)
-					.map((r: any) => t.discord.redact(messageText(r.data)));
+					.map((r: any) => t.discord.redact(textOf(r.data)));
 			t.discord.storeInteractionReplies = true;
 			try {
 				expect(await answers(s.member)).toMatchInlineSnapshot(`
@@ -918,7 +906,7 @@ describe("channel management", () => {
 				      "users": [],
 				    },
 				    "components": [],
-				    "content": "<:error:0> A message limit must be given, such as </purge:<id>> \`count:25\`",
+				    "content": "<:error:0> Message limit must be positive.",
 				    "flags": 64,
 				  },
 				  "kind": "callback",

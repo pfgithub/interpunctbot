@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { textOf } from "../harness/layout";
 import {
 	ALL_PERMISSIONS,
 	Perm,
@@ -13,7 +14,7 @@ import {
 	type FakeMessage,
 	type FakeUser,
 } from "../harness/fake-discord";
-import { bodyText, Panel, untimed, waitForBotText } from "../harness/panels";
+import { Panel, untimed, waitForBotText } from "../harness/panels";
 import { postTicketButton } from "../harness/tickets";
 import { sleep } from "../harness/helpers";
 
@@ -605,7 +606,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 			after: start,
 			match: /^🔒 Closed/,
 		});
-		expect(untimed(bodyText(closed.body))).toBe(
+		expect(untimed(textOf(closed.body))).toBe(
 			"🔒 Closed because nothing was written in it for 1 second. This channel is deleted <t:…:R>.",
 		);
 		await t.discord.waitForCall(
@@ -659,7 +660,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 					c.route === DELETE_CHANNEL ||
 					(c.route === POST_MSG &&
 						c.params.channel === channel.id &&
-						/^🔒 Closed/.test(bodyText(c.body))),
+						/^🔒 Closed/.test(textOf(c.body))),
 			),
 		).toEqual([]);
 	});
@@ -732,7 +733,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 			after: start,
 			match: /^🔒 Closed/,
 		});
-		expect(untimed(bodyText(closed.body))).toBe(
+		expect(untimed(textOf(closed.body))).toBe(
 			"🔒 Closed because nothing was written in it for 10 minutes. This channel is deleted <t:…:R>.",
 		);
 		await t.discord.waitForCall(

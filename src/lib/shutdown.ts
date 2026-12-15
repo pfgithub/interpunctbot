@@ -6,8 +6,9 @@
 import { logger } from "../observability/log";
 
 /**
- * On SIGTERM or SIGINT: run `stop` once (`name` is the area of its log lines), then exit with code 0 (also when `stop` fails,
- * which is logged), or exit at `timeoutMs` if it hasn't finished.
+ * On SIGTERM or SIGINT: run `stop` once (`name` is the area of its log lines), then exit with
+ * code 0 (also when `stop` fails, which is logged), or exit at `timeoutMs` if it hasn't
+ * finished.
  */
 export function onShutdown(
 	name: string,

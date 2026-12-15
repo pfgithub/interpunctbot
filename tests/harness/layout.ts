@@ -5,7 +5,6 @@
 // ("⟨select: placeholder⟩"), one row per line. Ids stay as they are: pass the result
 // through discord.redact() for a snapshot.
 
-import { messageText } from "./fake-discord/text";
 import {
 	allComponents,
 	buttonText,
@@ -13,42 +12,37 @@ import {
 	type Component,
 } from "../../demo/flow/view";
 
-type LayoutComponent = {
-	type?: number;
-	content?: string;
-	components?: LayoutComponent[];
-	accessory?: LayoutComponent;
-	[key: string]: unknown;
-};
 // a REST body, an interaction response's data or a stored FakeMessage
 type Body = { content?: string | null; components?: unknown[] } | undefined;
 
 /** A legacy action row as the tests know it. */
 export type FlatRow = { type: 1; components: any[] };
 
-/**
- * The text of a message body: its content, then every text display however deep (a
- * container's, a section's), one per line.
- */
-export const textOf = (body: Body): string => messageText(body);
+export { textOf } from "./fake-discord/text";
+
+/** The custom_id of a message body's first component labelled `label`, however deep. */
+export function idOf(body: Body, label: string): string {
+	const c = allComponents((body?.components ?? []) as Component[]).find(
+		(x) => x.label === label,
+	);
+	if (!c?.custom_id)
+		throw new Error(`no component labelled ${JSON.stringify(label)}`);
+	return c.custom_id;
+}
 
 /**
  * Every action row of a message body, however deep (inside containers), in order; a
  * section's accessory button is a row of its own.
  */
 export function rowsOf(body: Body): FlatRow[] {
-	const out: FlatRow[] = [];
-	const walk = (list: LayoutComponent[] | undefined) => {
-		for (const c of list ?? []) {
-			if (c.type === 1)
-				out.push({ type: 1, components: c.components ?? [] });
-			else walk(c.components);
-			if (c.accessory?.type === 2)
-				out.push({ type: 1, components: [c.accessory] });
-		}
-	};
-	walk(body?.components as LayoutComponent[] | undefined);
-	return out;
+	return allComponents((body?.components ?? []) as Component[]).flatMap(
+		(c): FlatRow[] =>
+			c.type === COMPONENT.ROW
+				? [{ type: 1, components: c.components ?? [] }]
+				: c.accessory?.type === COMPONENT.BUTTON
+					? [{ type: 1, components: [c.accessory] }]
+					: [],
+	);
 }
 
 function control(c: Component): string {

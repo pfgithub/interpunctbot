@@ -2,7 +2,7 @@
 
 import { reportError } from "./report-error";
 
-/** A rejection as an Error: a rejection with something else is wrapped in one. */
+/** A rejection as an Error: an object is taken as one (typed, not checked); anything else is wrapped. */
 function asError(thrown: unknown): Error {
 	return thrown != null && typeof thrown === "object"
 		? (thrown as Error)

@@ -21,8 +21,6 @@ const src = path.join(root, "src");
  * @type {Record<string, string>}
  */
 const PUBLIC = {
-	// the notices for old commands (moved, removed, retired) every feature uses
-	"channels/removed.ts": "shared",
 	// the /settings hub: help's panel opens its areas; each area's panel goes back to it
 	// through settings/back.ts, which loads the hub when pressed (the hub imports the panels)
 	"settings/home.ts": "the hub",

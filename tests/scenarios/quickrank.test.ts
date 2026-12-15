@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { textOf } from "../harness/layout";
 import { quickrankSettings, type Ranks } from "../harness/quickrank";
-import { bodyText, Panel } from "../harness/panels";
+import { Panel } from "../harness/panels";
 import {
 	Perm,
 	type FakeGuild,
@@ -323,23 +324,7 @@ describe("quickrank / rank", () => {
 	it("rank refused if the bot's role was moved below the ranked role later", async () => {
 		const s = setup();
 		await deliver(s, { named: [["sub-10", s.sub10]] });
-		s.botRole.position = 1;
-		t.discord.dispatch("GUILD_ROLE_UPDATE", {
-			guild_id: s.guild.id,
-			role: {
-				id: s.botRole.id,
-				name: s.botRole.name,
-				color: 0,
-				hoist: false,
-				icon: null,
-				unicode_emoji: null,
-				position: 1,
-				permissions: s.botRole.permissions.toString(),
-				managed: false,
-				mentionable: false,
-				flags: 0,
-			},
-		});
+		s.guild.updateRole(s.botRole, { position: 1 });
 		expect(await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-10`))
 			.toMatchInlineSnapshot(`
 				"<@<user:owner>>, <:error:0> I can\\'t give that role\\: it isn\\'t below my highest role.
@@ -371,7 +356,7 @@ describe("quickrank / rank", () => {
 		await deliver(s, { emojis: [[emoji, s.sub10]] });
 		t.discord.refuseRoutes.set(GET_EMOJI, 1);
 		const { menu } = await messageMenu(s);
-		expect(bodyText(menu.data)).toMatch(
+		expect(textOf(menu.data)).toMatch(
 			/^<:error:0> Something went wrong on my side/,
 		);
 	});
@@ -381,7 +366,7 @@ describe("quickrank / rank", () => {
 		const emoji = t.discord.addEmoji(s.guild, "sub10");
 		await deliver(s, { emojis: [[emoji, s.sub10]] });
 		// deleted, and the gateway hasn't said so yet
-		(s.guild as any).emojis = [];
+		s.guild.emojis = [];
 		const { menu } = await messageMenu(s);
 		expect(menuButtons(menu)).toContainEqual(["Give SUB-10", undefined]);
 	});
@@ -431,7 +416,7 @@ describe("quickrank / rank", () => {
 				.callsSince(start, (c) => c.route === EDIT_MESSAGE)
 				.map((c) => c.status),
 		).toEqual([400]);
-		expect(undone.map((r) => [r.type, bodyText(r.data)])).toEqual([
+		expect(undone.map((r) => [r.type, textOf(r.data)])).toEqual([
 			[
 				4,
 				expect.stringMatching(
@@ -470,7 +455,7 @@ describe("quickrank / rank", () => {
 				.map((c) => [c.params.message, c.status]),
 		).toEqual([[announcement.id, 404]]);
 		expect(
-			undone.map((r) => [r.type, t.discord.redact(bodyText(r.data))]),
+			undone.map((r) => [r.type, t.discord.redact(textOf(r.data))]),
 		).toEqual([[7, "Took <@&<role:SUB-10>> back from <@<user:member>>."]]);
 	});
 
@@ -712,23 +697,7 @@ describe("quickrank / rank", () => {
 			const s = setup();
 			const emoji = rankEmoji(s);
 			await deliver(s, { emojis: [[emoji, s.sub10]] });
-			s.botRole.position = 1;
-			t.discord.dispatch("GUILD_ROLE_UPDATE", {
-				guild_id: s.guild.id,
-				role: {
-					id: s.botRole.id,
-					name: s.botRole.name,
-					color: 0,
-					hoist: false,
-					icon: null,
-					unicode_emoji: null,
-					position: 1,
-					permissions: s.botRole.permissions.toString(),
-					managed: false,
-					mentionable: false,
-					flags: 0,
-				},
-			});
+			s.guild.updateRole(s.botRole, { position: 1 });
 			const target = t.discord.userSends(s.channel, s.member, "my run");
 			expect(
 				await rankByReaction(s, target, s.owner, emoji),

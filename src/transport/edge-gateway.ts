@@ -43,8 +43,8 @@ const UNRECOVERABLE = new Set<number>([
 
 type Shard = {
 	ready: boolean;
-	/** the latency of its last heartbeat (ms), -1 before the first */
-	ping: number;
+	/** the latency of its last heartbeat (ms), once it has had one */
+	ping?: number;
 	/** after READY: the guilds whose GUILD_CREATE (or GUILD_DELETE) hasn't come yet */
 	waitingFor?: Set<string>;
 	timer?: NodeJS.Timeout;
@@ -104,12 +104,12 @@ export class EdgeGateway extends EventEmitter<EdgeGatewayEvents> {
 		return [...this.shards].filter(([, s]) => s.ready).map(([id]) => id);
 	}
 
-	/** the average heartbeat latency of the shards (ms); -1 before any */
-	get ping(): number {
-		const pings = [...this.shards.values()].map((s) => s.ping);
+	/** the average heartbeat latency of the shards that have had one (ms); undefined before any */
+	get ping(): number | undefined {
+		const pings = [...this.shards.values()].flatMap((s) => s.ping ?? []);
 		return pings.length
 			? pings.reduce((a, b) => a + b, 0) / pings.length
-			: -1;
+			: undefined;
 	}
 
 	/**
@@ -164,7 +164,7 @@ export class EdgeGateway extends EventEmitter<EdgeGatewayEvents> {
 				this.count = msg.shardCount;
 				this.ids = msg.shardIds;
 				for (const id of msg.shardIds)
-					this.shards.set(id, { ready: false, ping: -1 });
+					this.shards.set(id, { ready: false });
 				this.sendRaw = send;
 				onMessage = (m) => {
 					if (m.t === "started") return resolve();

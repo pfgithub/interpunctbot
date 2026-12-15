@@ -9,9 +9,15 @@
 // - empty `users`/`roles` allow-lists, `flags: 0`, `tts: false`, `enforce_nonce: false` and
 //   a new message's empty `components` are dropped (Discord reads them as absent).
 
-import type { FakeDiscord, RecordedCall } from "./fake-discord";
+import { ButtonStyle, ComponentType } from "discord-api-types/v10";
+import type {
+	CallRoute,
+	FakeDiscord,
+	FakeRoute,
+	RecordedCall,
+} from "./fake-discord";
 
-const WIRE_ROUTES = new Set([
+const WIRE_ROUTES: ReadonlySet<CallRoute> = new Set<FakeRoute>([
 	"POST /channels/:channel/messages",
 	"PATCH /channels/:channel/messages/:message",
 	"POST /interactions/:interaction/:token/callback",
@@ -86,3 +92,83 @@ export function wireSince(discord: FakeDiscord, mark: number): unknown[] {
 			);
 		});
 }
+
+// ---------------------------------------------------------------- compact rendering
+
+/**
+ * Any JSON value as indented text for a snapshot, one line per object, keeping every key:
+ * scalars and short values sit on their object's line as `key=<JSON>`; longer arrays and
+ * objects are indented blocks under `key:`. Message components (in a `components` array or an
+ * `accessory`) are named by their type, a button's style by its name, and a `components`
+ * array needs no `key:` line. Nothing is dropped, so a snapshot shows the same as the JSON.
+ */
+export function compactJson(value: unknown): string {
+	return lines(value, 0, "", false).join("\n") + "\n";
+}
+
+const INLINE_MAX = 80;
+const LINE_MAX = 120;
+const isObject = (v: unknown): v is Record<string, unknown> =>
+	typeof v === "object" && v != null && !Array.isArray(v);
+/** A value that fits on its parent's line: a scalar, or a short value without objects in arrays. */
+function inline(v: unknown): boolean {
+	if (!Array.isArray(v) && !isObject(v)) return true;
+	const json = JSON.stringify(v);
+	return (
+		json.length <= INLINE_MAX &&
+		!json.includes("[{") &&
+		!(isObject(v) && Object.values(v).some((x) => !inline(x)))
+	);
+}
+
+const componentName = (v: Record<string, unknown>): string | undefined =>
+	typeof v.type === "number" ? ComponentType[v.type] : undefined;
+
+function lines(
+	v: unknown,
+	depth: number,
+	head: string,
+	component: boolean,
+): string[] {
+	const pad = "  ".repeat(depth);
+	if (Array.isArray(v)) {
+		if (inline(v)) return [pad + head + JSON.stringify(v)];
+		const at = head ? depth + 1 : depth;
+		const items = v.flatMap((x) => lines(x, at, "- ", component));
+		return head ? [pad + head.trimEnd(), ...items] : items;
+	}
+	if (!isObject(v)) return [pad + head + JSON.stringify(v)];
+	const name = component ? componentName(v) : undefined;
+	const words: string[] = name ? [name] : [];
+	const blocks: [string, unknown][] = [];
+	for (const [k, x] of Object.entries(v)) {
+		if (name && k === "type") continue;
+		if (name === "Button" && k === "style" && typeof x === "number") {
+			words.push(`style=${ButtonStyle[x] ?? x}`);
+			continue;
+		}
+		if (inline(x) && !(k === "components" && Array.isArray(x) && x.length))
+			words.push(`${k}=${JSON.stringify(x)}`);
+		else blocks.push([k, x]);
+	}
+	if (!words.length && !blocks.length) words.push("{}");
+	// a component stays on one line; another object's long line becomes one line per key
+	const long = !name && words.join(" ").length > LINE_MAX;
+	const out = !long
+		? [(pad + head + words.join(" ")).trimEnd()]
+		: head
+			? [(pad + head).trimEnd(), ...words.map((w) => pad + "  " + w)]
+			: words.map((w) => pad + w);
+	for (const [k, x] of blocks) {
+		if (k === "components" && Array.isArray(x))
+			for (const c of x) out.push(...lines(c, depth + 1, "", true));
+		else out.push(...lines(x, depth + 1, `${k}: `, k === "accessory"));
+	}
+	return out;
+}
+
+/** A snapshot serializer for whole test files of wire snapshots: everything as compactJson. */
+export const compactSnapshots = {
+	test: (): boolean => true,
+	serialize: (value: unknown): string => compactJson(value).trimEnd(),
+};

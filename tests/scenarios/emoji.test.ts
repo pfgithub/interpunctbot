@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { replyTo } from "../harness/helpers";
 import { Perm, type FakeChannel, type FakeUser } from "../harness/fake-discord";
 
 describe("emoji", () => {
@@ -17,18 +18,8 @@ describe("emoji", () => {
 		return { guild, channel, member, owner: guild.owner, emoji };
 	}
 
-	async function cmd(
-		channel: FakeChannel,
-		user: FakeUser,
-		text: string,
-	): Promise<string> {
-		const start = t.discord.mark();
-		t.discord.userSends(channel, user, text);
-		const reply = await t.discord.waitForBotMessage(channel, {
-			after: start,
-		});
-		return t.discord.redact(reply.body.content);
-	}
+	const cmd = (channel: FakeChannel, user: FakeUser, text: string) =>
+		replyTo(t.discord, channel, user, text);
 
 	it("inspect an emoji anyone can use", async () => {
 		const s = setup();
@@ -248,6 +239,22 @@ describe("emoji", () => {
 			`"<@<user:owner>>, <:success:0> Removed all restrictions for <:pog:<emoji:pog>>. Anyone can now use this emoji."`,
 		);
 		expect(emoji.roles).toEqual([]);
+	});
+
+	it("unrestrict of the last role: anyone can use the emoji", async () => {
+		const s = setup();
+		s.guild.addRole("vip");
+		await cmd(s.channel, s.owner, `ip!emoji restrict ${s.emoji.id} vip`);
+		expect(
+			await cmd(
+				s.channel,
+				s.owner,
+				`ip!emoji unrestrict ${s.emoji.id} vip`,
+			),
+		).toMatchInlineSnapshot(`
+			"<@<user:owner>>, <:success:0> Role <@&<role:vip>> removed from restrictions for <:pog:<emoji:pog>>. Anyone can now use this emoji."
+		`);
+		expect(s.emoji.roles).toEqual([]);
 	});
 
 	it("restrict needs Manage Emojis", async () => {

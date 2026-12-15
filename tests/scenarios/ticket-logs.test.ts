@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { bodyText } from "../harness/panels";
+import { textOf } from "../harness/layout";
 import { setUpTickets } from "../harness/tickets";
 
 // Ticket logs (an HTML log uploaded on close, opened through interpunct.info/viewticket) are
@@ -171,7 +171,7 @@ describe("tickets: servers with the old ticket logs", () => {
 		expect(
 			t.discord
 				.botMessagesIn(channel)
-				.map((m) => bodyText(m))
+				.map((m) => textOf(m))
 				.join("\n"),
 		).not.toMatch(/error/i);
 		expect(t.discord.botMessagesIn(logs)).toEqual([]);

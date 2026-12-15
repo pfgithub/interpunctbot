@@ -3,10 +3,9 @@
  * values for a URL. A status other than 2xx throws, with the status in the message.
  */
 export async function fetchJson<T>(
-	strings: TemplateStringsArray | string | string[],
+	strings: TemplateStringsArray,
 	...values: string[]
 ): Promise<T> {
-	if (typeof strings === "string") strings = [strings];
 	let url = "";
 	strings.forEach((str, i) => {
 		url += str;

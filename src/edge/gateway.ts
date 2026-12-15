@@ -37,6 +37,7 @@ const MAX_LINE = 1024 * 1024;
 
 /** Member requests (op 8) a bot process may send per guild per minute. */
 const MEMBER_REQUESTS_PER_MINUTE = 5;
+const MINUTE_MS = 60_000;
 
 /** Websocket error codes of a failed connection, which the shard retries without relaying an error. */
 const NETWORK_ERROR_CODES = new Set([
@@ -93,7 +94,7 @@ export type GatewayRelayOptions = {
 };
 
 /** How often the identify budget (session_start_limit) is read from GET /gateway/bot. */
-const SESSION_BUDGET_REFRESH_MS = 10 * 60_000;
+const SESSION_BUDGET_REFRESH_MS = 10 * MINUTE_MS;
 
 /**
  * The identify throttler for WebSocketManager's `buildIdentifyThrottler`, one for every
@@ -138,7 +139,7 @@ type Relay = {
 	/** A bot message the relay won't pass on: logged and counted, the connection stays. */
 	refuse: (reason: string) => void;
 	/** A bot process connected (1) or left (-1). */
-	connections: (change: 1 | -1) => void;
+	countConnection: (change: 1 | -1) => void;
 };
 
 export function createGatewayRelay(opts: GatewayRelayOptions): {
@@ -174,8 +175,8 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 		setInterval(refreshSessionBudget, SESSION_BUDGET_REFRESH_MS).unref(),
 		setInterval(() => {
 			interactions.sweep();
-			memberRequests.sweep(60_000, Date.now());
-		}, 60_000).unref(),
+			memberRequests.sweep(MINUTE_MS, Date.now());
+		}, MINUTE_MS).unref(),
 	];
 	let shardCount: Promise<number> | undefined;
 	/** The shard count, asked once per edge process (or INTERPUNCT_TOTAL_SHARDS). */
@@ -214,7 +215,7 @@ export function createGatewayRelay(opts: GatewayRelayOptions): {
 			testEvent({ event: "edgeRefused", where: "gateway", reason });
 			metrics.refusedGateway();
 		},
-		connections: (change) => {
+		countConnection: (change) => {
 			connections += change;
 			metrics.botConnections.set({}, connections);
 		},
@@ -248,7 +249,7 @@ class BotConnection {
 		private readonly sock: net.Socket,
 		private readonly relay: Relay,
 	) {
-		relay.connections(1);
+		relay.countConnection(1);
 		sock.setEncoding("utf8");
 		sock.on("data", (chunk: string) => this.received(chunk));
 		sock.on("error", () => sock.destroy());
@@ -307,7 +308,7 @@ class BotConnection {
 	private closedByBot(): void {
 		const { relay, shardIds } = this;
 		this.closed = true;
-		relay.connections(-1);
+		relay.countConnection(-1);
 		for (const id of shardIds) {
 			metrics.shardReady.set({ shard: String(id) }, 0);
 			relay.guilds.forgetShard(id);
@@ -425,7 +426,7 @@ class BotConnection {
 			const allowed = relay.memberRequests.take(
 				request.value.guild_id,
 				MEMBER_REQUESTS_PER_MINUTE,
-				60_000,
+				MINUTE_MS,
 				Date.now(),
 			);
 			if (!allowed) return relay.refuse("member request cap");

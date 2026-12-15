@@ -5,6 +5,7 @@
 // by key). Commands register as an import side effect, so moving code between files can
 // change any of this; the snapshot catches it.
 
+import { botFlags } from "../harness/node-flags";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -31,7 +32,7 @@ describe("registration order", () => {
 			const res = spawnSync(
 				process.execPath,
 				[
-					"--disable-proto=delete",
+					...botFlags(false),
 					"-r",
 					path.join(ROOT, "tests", "harness", "no-network.cjs"),
 					"-r",

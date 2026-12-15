@@ -4,15 +4,19 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { pressComponent } from "../harness/helpers";
 import {
 	type FakeChannel,
 	type FakeMessage,
 	type FakeUser,
 } from "../harness/fake-discord";
 import { rowsOf } from "../harness/layout";
-import { wireSince } from "../harness/wire";
+import { wireSince, compactSnapshots } from "../harness/wire";
 
 const SAMPLES = ["spooky", "help2"];
+
+// one line per component: reviewable wire snapshots (harness/wire.ts compactJson)
+expect.addSnapshotSerializer(compactSnapshots);
 
 describe("debug samples", () => {
 	const t = useBot();
@@ -41,10 +45,8 @@ describe("debug samples", () => {
 		return t.discord.botMessagesIn(channel).at(-1)!;
 	}
 
-	async function click(msg: FakeMessage, user: FakeUser, customId: string) {
-		const ix = t.discord.clickButton(msg, user, customId);
-		return await t.discord.waitForInteractionResponse(ix);
-	}
+	const click = (msg: FakeMessage, user: FakeUser, customId: string) =>
+		pressComponent(t.discord, msg, user, customId);
 
 	const firstButton = (msg: { components?: unknown[] }) =>
 		rowsOf(msg)[0]!.components[0]!.custom_id as string;

@@ -6,9 +6,12 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { botRoleOf, sleep } from "../harness/helpers";
+import { botRoleOf, sleep, pressComponent } from "../harness/helpers";
 import { Perm, type FakeMessage, type FakeUser } from "../harness/fake-discord";
-import { wireSince } from "../harness/wire";
+import { compactSnapshots, wireSince } from "../harness/wire";
+
+// one line per component: reviewable wire snapshots (harness/wire.ts compactJson)
+expect.addSnapshotSerializer(compactSnapshots);
 
 describe("panels on the wire", () => {
 	const t = useBot();
@@ -75,10 +78,8 @@ describe("panels on the wire", () => {
 		await sleep(300);
 	}
 
-	async function click(msg: FakeMessage, user: FakeUser, customId: string) {
-		const ix = t.discord.clickButton(msg, user, customId);
-		return await t.discord.waitForInteractionResponse(ix);
-	}
+	const click = (msg: FakeMessage, user: FakeUser, customId: string) =>
+		pressComponent(t.discord, msg, user, customId);
 
 	describe("slash forms", () => {
 		it("/panel for the owner and for a member; /button and /give (gone)", async () => {
@@ -197,15 +198,13 @@ describe("panels on the wire", () => {
 				);
 			}
 			expect(answers).toMatchInlineSnapshot(`
-				[
-				  "low by admin: You have <@&<role:low>> now. Press the button again to take it off.",
-				  "peer by admin: You have <@&<role:peer>> now. Press the button again to take it off.",
-				  "admins by admin: <:error:0> This button can't give <@&<role:admins>> any more: the member who posted it can no longer give that role.",
-				  "high by admin: <:error:0> This button can't give <@&<role:high>> any more: the member who posted it can no longer give that role.",
-				  "high by owner: <:error:0> I can't give <@&<role:high>>: I need Manage Roles, and my highest role must be above it.",
-				  "mods by mod: <:error:0> This button can't give <@&<role:mods>> any more: the member who posted it can no longer give that role.",
-				  "cool by alice: <:error:0> This button can't give <@&<role:cool>> any more: the member who posted it can no longer give that role.",
-				]
+				- "low by admin: You have <@&<role:low>> now. Press the button again to take it off."
+				- "peer by admin: You have <@&<role:peer>> now. Press the button again to take it off."
+				- "admins by admin: <:error:0> This button can't give <@&<role:admins>> any more: the member who posted it can no longer give that role."
+				- "high by admin: <:error:0> This button can't give <@&<role:high>> any more: the member who posted it can no longer give that role."
+				- "high by owner: <:error:0> I can't give <@&<role:high>>: I need Manage Roles, and my highest role must be above it."
+				- "mods by mod: <:error:0> This button can't give <@&<role:mods>> any more: the member who posted it can no longer give that role."
+				- "cool by alice: <:error:0> This button can't give <@&<role:cool>> any more: the member who posted it can no longer give that role."
 			`);
 			// one PUT per role given, no reason, nothing else
 			expect(
@@ -216,17 +215,15 @@ describe("panels on the wire", () => {
 							`${c.method} ${t.discord.redact(c.path)} ${c.auditLogReason ?? "(no reason)"}`,
 					),
 			).toMatchInlineSnapshot(`
-				[
-				  "GET /guilds/<guild:test guild>/members/<user:admin> (no reason)",
-				  "PUT /guilds/<guild:test guild>/members/<user:alice>/roles/<role:low> (no reason)",
-				  "GET /guilds/<guild:test guild>/members/<user:admin> (no reason)",
-				  "PUT /guilds/<guild:test guild>/members/<user:alice>/roles/<role:peer> (no reason)",
-				  "GET /guilds/<guild:test guild>/members/<user:admin> (no reason)",
-				  "GET /guilds/<guild:test guild>/members/<user:admin> (no reason)",
-				  "GET /guilds/<guild:test guild>/members/<user:owner> (no reason)",
-				  "GET /guilds/<guild:test guild>/members/<user:mod> (no reason)",
-				  "GET /guilds/<guild:test guild>/members/<user:alice> (no reason)",
-				]
+				- "GET /guilds/<guild:test guild>/members/<user:admin> (no reason)"
+				- "PUT /guilds/<guild:test guild>/members/<user:alice>/roles/<role:low> (no reason)"
+				- "GET /guilds/<guild:test guild>/members/<user:admin> (no reason)"
+				- "PUT /guilds/<guild:test guild>/members/<user:alice>/roles/<role:peer> (no reason)"
+				- "GET /guilds/<guild:test guild>/members/<user:admin> (no reason)"
+				- "GET /guilds/<guild:test guild>/members/<user:admin> (no reason)"
+				- "GET /guilds/<guild:test guild>/members/<user:owner> (no reason)"
+				- "GET /guilds/<guild:test guild>/members/<user:mod> (no reason)"
+				- "GET /guilds/<guild:test guild>/members/<user:alice> (no reason)"
 			`);
 		});
 

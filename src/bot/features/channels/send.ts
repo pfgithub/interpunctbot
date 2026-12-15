@@ -52,7 +52,7 @@ export const send: Command = command({
 		examples: [
 			{
 				in: "send {Channel|other} {Channel|third} hello @everyone",
-				out: "{Atmention|you}, {Emoji|success} Your message was sent to {Channel|other} and {Channel|third}. (They get the message hello, without the mention.)",
+				out: "{Atmention|you}, {Emoji|success} Your message was sent to {Channel|other} and {Channel|third}.",
 			},
 		],
 	},

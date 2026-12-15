@@ -5,13 +5,14 @@
 
 import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
+import { textOf } from "../harness/layout";
 import {
 	ALL_PERMISSIONS,
 	Perm,
 	type FakeChannel,
 	type FakeUser,
 } from "../harness/fake-discord";
-import { bodyText, Panel, untimed, waitForBotText } from "../harness/panels";
+import { Panel, untimed, waitForBotText } from "../harness/panels";
 import {
 	postTicketButton,
 	reactForTicket,
@@ -40,7 +41,7 @@ describe("ticket commands", () => {
 	const replies = (responses: any[]) =>
 		responses
 			.filter((r) => r.kind !== "callback" || r.type === 4)
-			.map((r) => t.discord.redact(bodyText(r.data)));
+			.map((r) => t.discord.redact(textOf(r.data)));
 
 	/** The custom_id of a button on a ticket's first message. */
 	function headerButton(channel: FakeChannel, n: number): string {
@@ -384,7 +385,7 @@ describe("ticket commands", () => {
 					t.discord.redact([
 						c.route,
 						c.body?.name ??
-							(c.body ? untimed(bodyText(c.body)) : null),
+							(c.body ? untimed(textOf(c.body)) : null),
 					]),
 				);
 		start = t.discord.mark();
@@ -483,7 +484,7 @@ describe("ticket commands", () => {
 			after: start,
 			match: /^🔒 Closed/,
 		});
-		expect(t.discord.redact(untimed(bodyText(notice.body)))).toBe(
+		expect(t.discord.redact(untimed(textOf(notice.body)))).toBe(
 			"🔒 Closed by <@<user:owner>>. This channel is deleted <t:…:R>.",
 		);
 		await sleep(300);
