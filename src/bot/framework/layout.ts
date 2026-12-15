@@ -11,7 +11,7 @@
 // layout edit does (wireLayout's `upgrade`), so an element may start rendering a layout on
 // a message it posted as a legacy one.
 
-import { MAX_COMPONENTS, MAX_LAYOUT_TEXT } from "./limits";
+import { MAX_COMPONENTS, MAX_LAYOUT_TEXT, MAX_ROW_BUTTONS } from "./limits";
 import * as d from "discord-api-types/v10";
 import { mergePings, Text, toText } from "./markup";
 import {
@@ -24,6 +24,7 @@ import {
 	type Upload,
 	type WireMessage,
 } from "./message";
+import { optional } from "../../lib/optional";
 
 /** An image or video by URL, or an upload as `attachment://<name>`. */
 export type Media = {
@@ -276,10 +277,8 @@ class LayoutWriter {
 	private media(m: Media): d.APIMediaGalleryItem {
 		return {
 			media: { url: m.url },
-			...(m.description === undefined
-				? {}
-				: { description: m.description }),
-			...(m.spoiler === undefined ? {} : { spoiler: m.spoiler }),
+			...optional("description", m.description),
+			...optional("spoiler", m.spoiler),
 		};
 	}
 
@@ -307,7 +306,7 @@ class LayoutWriter {
 		b: Extract<InnerBlock<never>, { type: "row" }>,
 	): d.APIComponentInContainer {
 		if (
-			b.row.length > 5 ||
+			b.row.length > MAX_ROW_BUTTONS ||
 			(b.row.length > 1 && b.row.some((c) => c.type !== "button"))
 		)
 			throw new Error("a row has up to 5 buttons, or one select menu");
@@ -338,13 +337,13 @@ class LayoutWriter {
 				return {
 					type: d.ComponentType.File,
 					file: { url: "attachment://" + b.name },
-					...(b.spoiler === undefined ? {} : { spoiler: b.spoiler }),
+					...optional("spoiler", b.spoiler),
 				};
 			case "separator":
 				this.count++;
 				return {
 					type: d.ComponentType.Separator,
-					...(b.divider === undefined ? {} : { divider: b.divider }),
+					...optional("divider", b.divider),
 					...(b.spacing === undefined
 						? {}
 						: {
@@ -372,8 +371,8 @@ class LayoutWriter {
 		return {
 			type: d.ComponentType.Container,
 			components: b.blocks.map((x) => this.inner(x)),
-			...(b.accent === undefined ? {} : { accent_color: b.accent }),
-			...(b.spoiler === undefined ? {} : { spoiler: b.spoiler }),
+			...optional("accent_color", b.accent),
+			...optional("spoiler", b.spoiler),
 		};
 	}
 }

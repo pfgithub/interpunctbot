@@ -1,7 +1,14 @@
 // Sending a saved server panel from a panel command (a custom command the editor made:
 // src/bot/features/custom-commands/run.ts).
 
-import { fail, md, none, raw, type Ctx, type Response } from "../../framework";
+import {
+	fail,
+	markup,
+	noAnswer,
+	raw,
+	type Ctx,
+	type Response,
+} from "../../framework";
 import { panelMessage } from "./panel";
 import { loadPanel } from "./storage";
 
@@ -14,11 +21,11 @@ export async function sendPanel(ctx: Ctx, name: string): Promise<Response> {
 	const found = await loadPanel(ctx.guild.id, name);
 	if (!found)
 		return fail(
-			md`There is no saved panel named ${name} any more. A moderator can delete the command that sends it.`,
+			markup`There is no saved panel named ${name} any more. A moderator can delete the command that sends it.`,
 		);
 	const shown = panelMessage(ctx, found.panel, "send");
 	if ("error" in shown)
 		return fail(raw("Error displaying a panel: " + shown.error));
 	await ctx.discord.send(ctx.channelId, shown.message);
-	return none;
+	return noAnswer;
 }

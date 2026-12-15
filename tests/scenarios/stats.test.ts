@@ -198,6 +198,8 @@ describe("stats", () => {
 			"goodbye",
 			"custom_commands",
 			"autoban",
+			"quickrank",
+			"pinbottom",
 		];
 		const counts = async () => {
 			const text = await scrape();
@@ -272,6 +274,31 @@ describe("stats", () => {
 				"910000000000000010",
 				{ prefix: "ip!", autoban: JSON.stringify(["spam"]) },
 			],
+			// quickrank and pinbottom with nothing set up: not counted
+			[
+				"910000000000000011",
+				{
+					prefix: "ip!",
+					quickrank: JSON.stringify({ managerRole: "1" }),
+					pinbottom: JSON.stringify({ "1": { lastCopy: "2" } }),
+				},
+			],
+			[
+				"910000000000000012",
+				{
+					prefix: "ip!",
+					quickrank: JSON.stringify({
+						byName: { mod: { name: "Mod", role: "1" } },
+					}),
+				},
+			],
+			[
+				"910000000000000013",
+				{
+					prefix: "ip!",
+					pinbottom: JSON.stringify({ "1": { message: "hi" } }),
+				},
+			],
 		];
 		for (const [id, cols] of rows) {
 			const names = Object.keys(cols);
@@ -295,6 +322,8 @@ describe("stats", () => {
 					goodbye: 1,
 					custom_commands: 1,
 					autoban: 1,
+					quickrank: 1,
+					pinbottom: 1,
 				});
 			},
 			{ timeout: 15_000, interval: 500 },

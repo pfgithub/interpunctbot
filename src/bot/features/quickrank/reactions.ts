@@ -3,10 +3,10 @@
 // every rank emoji they added. On the bot's own message in a ticket (its header), the
 // ticket's member gets them.
 
-import type * as d from "discord-api-types/v10";
+import type { ReactionPayload } from "../../framework";
 import {
 	canManageRole,
-	md,
+	markup,
 	mention,
 	message,
 	raw,
@@ -31,7 +31,7 @@ const CONFIRM_WITHIN_MS = 60 * 1000;
 
 /** The reaction hook: what it needs between reactions is its own, one per bot process. */
 export function createRankReactions(): (
-	reaction: d.GatewayMessageReactionAddDispatchData,
+	reaction: ReactionPayload,
 	ctx: ReactionCtx,
 ) => Promise<boolean> {
 	/** guild|message|ranker of the rankings waiting for their ✅ (one each). */
@@ -65,20 +65,23 @@ export function createRankReactions(): (
  * it stops waiting.
  */
 async function startRanking(
-	reaction: d.GatewayMessageReactionAddDispatchData,
+	reaction: ReactionPayload,
 	ctx: ReactionCtx,
 	{
 		emojiId,
 		ranker,
 		done,
-	}: { emojiId: string; ranker: d.APIGuildMember; done: () => void },
+	}: {
+		emojiId: string;
+		ranker: NonNullable<ReactionPayload["member"]>;
+		done: () => void;
+	},
 ): Promise<boolean> {
 	const guildId = ctx.guild.id;
 	const config = await loadQuickrankConfig(guildId);
 	const rights = rankerRights(ctx.guilds, guildId, config, {
-		// the gateway's reaction and member: their ids enter here
-		id: reaction.user_id as UserId,
-		roles: ranker.roles as RoleId[],
+		id: reaction.user_id,
+		roles: ranker.roles,
 	});
 	const first = config.byEmoji[emojiId];
 	if (!rights || !first) return false;
@@ -90,7 +93,7 @@ async function startRanking(
 	const roleIds = [first];
 	let confirmed = false;
 	const collector = ctx.collect.reactions(reaction.message_id, {
-		time: CONFIRM_WITHIN_MS,
+		ends: { afterMs: CONFIRM_WITHIN_MS },
 		on(r) {
 			if (r.user_id !== reaction.user_id) return;
 			if (!r.emoji.id) {
@@ -131,7 +134,7 @@ async function startRanking(
  * whose ticket it is in (none outside tickets).
  */
 async function targetOf(
-	reaction: d.GatewayMessageReactionAddDispatchData,
+	reaction: ReactionPayload,
 	ctx: ReactionCtx,
 ): Promise<string | undefined> {
 	const author =
@@ -147,8 +150,8 @@ async function giveConfirmed(
 	ctx: ReactionCtx,
 	opts: {
 		ranker: {
-			id: string;
-			member: d.APIGuildMember;
+			id: UserId;
+			member: NonNullable<ReactionPayload["member"]>;
 			isManager: boolean;
 		};
 		target: string;
@@ -160,7 +163,7 @@ async function giveConfirmed(
 	const { ranker } = opts;
 	/** An answer to the ranker: why nothing was given. */
 	const toRanker = (text: Text) =>
-		md`${mention({ user: ranker.id, ping: true })}, ${text}`;
+		markup`${mention({ user: ranker.id, ping: true })}, ${text}`;
 	const member = await ctx.discord.member(guildId, opts.target);
 	if (!member)
 		return toRanker(
@@ -177,10 +180,9 @@ async function giveConfirmed(
 	);
 	const asRanker = {
 		...ctx,
-		// the reaction's member, from Discord's payload: branded here
 		user: {
-			id: ranker.id as UserId,
-			roles: ranker.member.roles as RoleId[],
+			id: ranker.id,
+			roles: ranker.member.roles,
 		},
 	};
 	for (const role of ranked) {

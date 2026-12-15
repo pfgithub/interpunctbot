@@ -5,7 +5,7 @@
 import {
 	denial,
 	fail,
-	md,
+	markup,
 	reply,
 	slashMention,
 	type Command,
@@ -28,7 +28,7 @@ async function run(ctx: GuildCtx, args: { [name: string]: unknown }) {
 		const current = await guild.settings.loadPrefix();
 		const example = typedCommand(current, "set prefix !");
 		return reply(
-			md`The prefix for text commands on this server is ${code(current)}. To change it, type ${code(typedCommand(current, "set prefix"))} and the new prefix, for example ${code(example)}.`,
+			markup`The prefix for text commands on this server is ${code(current)}. To change it, type ${code(typedCommand(current, "set prefix"))} and the new prefix, for example ${code(example)}.`,
 			{ visibility },
 		);
 	}
@@ -36,8 +36,8 @@ async function run(ctx: GuildCtx, args: { [name: string]: unknown }) {
 	const tryIt = code(typedCommand(newPrefix, "help"));
 	return reply(
 		ctx.surface === "text"
-			? md`The prefix is now ${code(newPrefix)}. Try it: ${tryIt}`
-			: md`The prefix for text commands is now ${code(newPrefix)}. Try it: ${tryIt}\nSlash commands like ${slashMention("help")} don't use a prefix.`,
+			? markup`The prefix is now ${code(newPrefix)}. Try it: ${tryIt}`
+			: markup`The prefix for text commands is now ${code(newPrefix)}. Try it: ${tryIt}\nSlash commands like ${slashMention("help")} don't use a prefix.`,
 		{ tone: "success", visibility },
 	);
 }

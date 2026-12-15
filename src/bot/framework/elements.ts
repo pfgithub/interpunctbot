@@ -24,12 +24,12 @@ import { MAX_CUSTOM_ID } from "./limits";
 import type { Knex } from "knex";
 import type { Ctx, CtxFor } from "./context";
 import { checkRequires, type Requires } from "./requires";
-import type { Field } from "./input";
+import { FIELD, type Field } from "./input";
 import {
 	checkCustomId,
 	Modal,
 	Text,
-	md,
+	markup,
 	mention,
 	resolveModalAction,
 } from "./message";
@@ -38,7 +38,14 @@ import type { ModalInput, ModalItem } from "./modal";
 import { isLayout, resolveViewActions, wireView, type View } from "./view";
 import { fail, type Response, type Visibility } from "./response";
 import { logger } from "../../observability/log";
-import type { Check } from "../../db/stored-json";
+import {
+	arrayOf,
+	number,
+	object,
+	string,
+	type Check,
+	type Infer,
+} from "../../db/stored-json";
 
 const log = logger("elements");
 
@@ -184,16 +191,30 @@ export function element<S, M, const R extends Requires = Requires>(
 type Row = { kind: string; stage: number; state: unknown };
 type At = { id: number; stage: number };
 
-function customId<M>(el: ElementDef<unknown, M>, at: At, msg: M): string {
+/**
+ * The custom_id of `msg` on the element's row `at`: the element's own parts, then the
+ * framework's (`framework`: an opener or a draft, which start with ~~).
+ */
+function customId<M>(
+	el: ElementDef<unknown, M>,
+	at: At,
+	msg: M,
+	framework: readonly string[] = [],
+): string {
 	const parts = el.encode(msg);
 	for (const p of parts)
 		if (/[|,]/.test(p) || p.startsWith("~~"))
 			throw new Error(
 				`element ${el.kind}: "${p}" can't be in a custom_id`,
 			);
+	return elementCustomId(el.kind, at, [...parts, ...framework]);
+}
+
+/** `el|<kind>|<row id>|<stage>|<parts>`: how every element custom_id is written. */
+function elementCustomId(kind: string, at: At, parts: readonly string[]) {
 	return [
 		ELEMENT_PREFIX,
-		el.kind,
+		kind,
 		at.id.toString(36),
 		at.stage,
 		parts.join(","),
@@ -228,14 +249,26 @@ const DRAFT = "~~d";
 /** The kind of the rows that hold unfinished forms. */
 const DRAFT_KIND = "DRAFT";
 
-type Draft = {
-	/** the element's row, and who typed it */
-	element: number;
-	user: string;
-	/** the parts of the message that opened the form */
-	opener: string[];
-	values: [string, Field][];
+/** A modal field as stored: [its key, its value]. */
+const DRAFT_VALUE: Check<[string, Field]> = (v, path, problems) => {
+	if (!Array.isArray(v) || v.length !== 2) {
+		problems.push(`${path}: not a [key, value] pair`);
+		return undefined;
+	}
+	const key = string(v[0], `${path}[0]`, problems);
+	const field = FIELD(v[1], `${path}[1]`, problems);
+	return key === undefined || field === undefined ? undefined : [key, field];
 };
+
+const DRAFT_STATE = object({
+	/** the element's row, and who typed it */
+	element: number,
+	user: string,
+	/** the parts of the message that opened the form */
+	opener: arrayOf(string),
+	values: arrayOf(DRAFT_VALUE),
+});
+type Draft = Infer<typeof DRAFT_STATE>;
 
 /** The modal for its element message, with the opener's parts when they fit. */
 function openModal<M>(
@@ -246,12 +279,10 @@ function openModal<M>(
 ): Modal {
 	const resolved = resolveModalAction(modal, (on) => customId(el, at, on));
 	if (modal.keepDraft === false || !modal.items) return resolved;
-	const id = resolved.customId;
-	const withOpener =
-		id + (id.endsWith("|") ? "" : ",") + [OPENER, ...opener].join(",");
-	return withOpener.length <= MAX_CUSTOM_ID
-		? { ...resolved, customId: withOpener }
-		: resolved;
+	const withOpener = resolveModalAction(modal, (on) =>
+		customId(el, at, on, [OPENER, ...opener]),
+	);
+	return withOpener.customId.length <= MAX_CUSTOM_ID ? withOpener : resolved;
 }
 
 /** The form with what was typed in it before. */
@@ -380,7 +411,31 @@ export function parseCustomId(
 
 /** The `elements` table. */
 export class ElementStore {
+	/** per row: the end of the last press queued on it in this process */
+	private readonly locks = new Map<number, Promise<void>>();
+
 	constructor(private readonly knex: () => Knex) {}
+
+	/**
+	 * Runs `fn` once the presses queued before it on row `id` are done: one element's
+	 * presses one at a time in this process, so a double click waits for the first instead
+	 * of losing the stage race. An element's presses come to the process with its guild's
+	 * shard, so this is the common case; the stored stage check (advance) covers the rest.
+	 */
+	async withLock<T>(id: number, fn: () => Promise<T>): Promise<T> {
+		const previous = this.locks.get(id) ?? Promise.resolve();
+		let release!: () => void;
+		const mine = new Promise<void>((r) => (release = r));
+		const tail = previous.then(() => mine);
+		this.locks.set(id, tail);
+		await previous;
+		try {
+			return await fn();
+		} finally {
+			release();
+			if (this.locks.get(id) === tail) this.locks.delete(id);
+		}
+	}
 
 	async insert(kind: string, state: unknown, now: number): Promise<number> {
 		const rows: { id: number | string }[] = await this.knex()("elements")
@@ -435,34 +490,13 @@ export class ElementStore {
 	}
 }
 
-/**
- * One element's presses one at a time in this process, so a double click waits for the
- * first instead of losing the stage race. An element's presses come to the process with
- * its guild's shard, so this is the common case; the stored stage check covers the rest.
- */
-const locks = new Map<number, Promise<void>>();
-async function withLock<T>(id: number, fn: () => Promise<T>): Promise<T> {
-	const previous = locks.get(id) ?? Promise.resolve();
-	let release!: () => void;
-	const mine = new Promise<void>((r) => (release = r));
-	const tail = previous.then(() => mine);
-	locks.set(id, tail);
-	await previous;
-	try {
-		return await fn();
-	} finally {
-		release();
-		if (locks.get(id) === tail) locks.delete(id);
-	}
-}
-
 /** A press on a stored element whose row is gone: nobody pressed it for 90 days (retention.ts). */
 async function goneText(el: AnyElement, ctx: Ctx): Promise<Response> {
 	const start =
 		"These buttons stopped working because nobody used them for 90 days.";
 	return fail(
 		el.openedBy
-			? md`${start} To get new ones, use ${await commandRef(ctx, el.openedBy.slash, el.openedBy.text)}.`
+			? markup`${start} To get new ones, use ${await commandRef(ctx, el.openedBy.slash, el.openedBy.text)}.`
 			: `${start} Use the command again to get new ones.`,
 	);
 }
@@ -473,11 +507,11 @@ const oldForm = () =>
 	);
 /**
  * Someone else's press (rule 9): who can, and what the presser can do instead, e.g.
- * onlyFor(owner, "change this panel", md`To make your own, use ${ref}.`).
+ * onlyFor(owner, "change this panel", markup`To make your own, use ${ref}.`).
  */
 export function onlyFor(userId: string, what: string, instead?: Text): Text {
-	const who = md`Only ${mention({ user: userId, ping: false })} can ${what}.`;
-	return instead ? md`${who} ${instead}` : who;
+	const who = markup`Only ${mention({ user: userId, ping: false })} can ${what}.`;
+	return instead ? markup`${who} ${instead}` : who;
 }
 
 /** A press that can't act and can't redraw the message either. */
@@ -604,12 +638,12 @@ async function reopenDraft(p: Press, draftId: number): Promise<PressResult> {
 	const draft = Number.isSafeInteger(draftId)
 		? await ctx.elements.load(draftId)
 		: undefined;
-	const d = draft?.state as Draft | undefined;
-	if (
-		draft?.kind !== DRAFT_KIND ||
-		d?.element !== press.id ||
-		d.user !== ctx.user.id
-	)
+	// a row that doesn't fit is an old form like any other
+	const d =
+		draft?.kind === DRAFT_KIND
+			? DRAFT_STATE(draft.state, DRAFT_KIND, [])
+			: undefined;
+	if (d === undefined || d.element !== press.id || d.user !== ctx.user.id)
 		return answers(oldForm());
 	const openMsg: unknown = el.decode(d.opener);
 	if (openMsg === undefined) return refused();
@@ -646,13 +680,10 @@ async function keepDraft(
 	return answers(
 		withKeepEditing(
 			answer,
-			[
-				ELEMENT_PREFIX,
-				el.kind,
-				press.id.toString(36),
-				row.stage,
-				[DRAFT, id.toString(36)].join(","),
-			].join("|"),
+			elementCustomId(el.kind, { id: press.id, stage: row.stage }, [
+				DRAFT,
+				id.toString(36),
+			]),
 		),
 	);
 }
@@ -765,8 +796,12 @@ export async function pressElement(
 	}
 	if (parts[0] === DRAFT) {
 		const draftId = parseInt(parts[1] ?? "", 36);
-		return await withLock(press.id, () => reopenDraft(p, draftId));
+		return await p.ctx.elements.withLock(press.id, () =>
+			reopenDraft(p, draftId),
+		);
 	}
 	const msg: unknown = el.decode([...parts, ...inputs]);
-	return await withLock(press.id, () => act(p, msg, parts, opener));
+	return await p.ctx.elements.withLock(press.id, () =>
+		act(p, msg, parts, opener),
+	);
 }

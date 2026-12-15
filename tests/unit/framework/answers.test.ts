@@ -1,8 +1,13 @@
-// Commands' answers and argument text: `none` on text sends nothing, `answerFirst` answers
+// Commands' answers and argument text: `noAnswer` on text sends nothing, `answerFirst` answers
 // and then does the rest, `text.ignoreRest` ignores words after the arguments.
 
 import { describe, expect, it } from "vitest";
-import { answerFirst, command, none, reply } from "../../../src/bot/framework";
+import {
+	answerFirst,
+	command,
+	noAnswer,
+	reply,
+} from "../../../src/bot/framework";
 import { internalErrorText } from "../../../src/bot/framework/errors";
 import { fwHarness, slash } from "./fwharness";
 
@@ -23,7 +28,9 @@ describe("a text command answering none", () => {
 							await ctx.discord.send(ctx.channelId, {
 								text: undefined,
 							});
-							return ctx.surface === "text" ? none : reply("✓");
+							return ctx.surface === "text"
+								? noAnswer
+								: reply("✓");
 						},
 					}),
 				],
@@ -79,7 +86,7 @@ describe("answerFirst", () => {
 				args: {},
 				run: (ctx) =>
 					answerFirst(
-						ctx.surface === "text" ? none : reply("✓"),
+						ctx.surface === "text" ? noAnswer : reply("✓"),
 						async () => {
 							steps.push("rest");
 							await ctx.discord.send(ctx.channelId, {

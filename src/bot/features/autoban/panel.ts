@@ -25,6 +25,7 @@ import {
 	type InServer,
 	type MovedTo,
 	type Response,
+	MAX_SELECT_OPTIONS,
 } from "../../framework";
 import {
 	addAutobanWords,
@@ -51,9 +52,6 @@ const requires: InServer = {
 	runner: ["manage_server", "ban_members"],
 };
 
-/** A select holds at most 25 options. */
-const MENU_MAX = 25;
-
 /** How much of each word the list shows, as a select option's label does. */
 const SHOWN_MAX = 100;
 
@@ -74,10 +72,10 @@ function listText(words: string[], listed: string[]): string {
 
 function render(state: State, ctx: GuildCtx) {
 	const { words } = state;
-	const pages = Math.max(1, Math.ceil(words.length / MENU_MAX));
+	const pages = Math.max(1, Math.ceil(words.length / MAX_SELECT_OPTIONS));
 	const page = Math.min(state.page ?? 0, pages - 1);
-	const first = page * MENU_MAX;
-	const listed = words.slice(first, first + MENU_MAX);
+	const first = page * MAX_SELECT_OPTIONS;
+	const listed = words.slice(first, first + MAX_SELECT_OPTIONS);
 	const cantBan =
 		words.length > 0 && botCanBan(ctx.guilds, ctx.guild.id) === false;
 	return layout<Msg>([

@@ -7,6 +7,7 @@
 // - any reaction on the invitation message opens a ticket for whoever reacted.
 
 import type * as d from "discord-api-types/v10";
+import type { MessagePayload, ReactionPayload } from "../../framework";
 import { ChannelType } from "discord-api-types/v10";
 import { logger } from "../../../observability/log";
 import {
@@ -32,7 +33,7 @@ import { claimTicket } from "./controls";
 import { createTicket } from "./create";
 import { staffPing } from "./messages";
 import { loadTicketConfig } from "./storage";
-import type { ChannelId, RoleId, UserId } from "../../../lib/snowflake";
+import type { ChannelId } from "../../../lib/snowflake";
 
 const log = logger("tickets");
 
@@ -78,7 +79,7 @@ async function download(a: d.APIAttachment): Promise<Upload> {
 /** Copies a message sent in a ticket into the transcripts channel (best effort). */
 async function transcribe(
 	ctx: BackgroundCtx,
-	msg: d.GatewayMessageCreateDispatchData,
+	msg: MessagePayload,
 	transcriptsId: ChannelId,
 	topic: string | undefined,
 ): Promise<void> {
@@ -122,7 +123,7 @@ const MARKED_FOR_MS = 30_000;
 
 /** The message hook: the tickets this bot process marked written lately are its own. */
 export function createTicketMessageHook(): (
-	msg: d.GatewayMessageCreateDispatchData,
+	msg: MessagePayload,
 	ctx: BackgroundCtx | undefined,
 ) => Promise<void> {
 	/** tickets marked written by this process, until guild state has the mark */
@@ -132,8 +133,7 @@ export function createTicketMessageHook(): (
 		const config = await loadTicketConfig(ctx.guild.id);
 		const { category, transcripts } = config;
 		if (!category) return;
-		// the gateway's message: its ids enter here
-		const channel = ctx.guilds.channel(msg.channel_id as ChannelId);
+		const channel = ctx.guilds.channel(msg.channel_id);
 		if (!channel || channel.categoryId !== category) return;
 		// a transcripts channel in the ticket category would copy its own copies, forever
 		if (msg.channel_id === transcripts) return;
@@ -172,17 +172,16 @@ function emojiOf(e: d.APIPartialEmoji): string {
 }
 
 export async function onTicketReaction(
-	r: d.GatewayMessageReactionAddDispatchData,
+	r: ReactionPayload,
 	ctx: BackgroundCtx,
 ): Promise<boolean> {
 	if (r.member?.user.bot) return false;
 	const config = await loadTicketConfig(ctx.guild.id);
 	if (!config.category) return false;
-	// the gateway's reaction: its ids enter here
-	const channel = ctx.guilds.channel(r.channel_id as ChannelId);
+	const channel = ctx.guilds.channel(r.channel_id);
 	if (channel?.type !== ChannelType.GuildText) return false;
 	const name = channel.name ?? "";
-	const user = { id: r.user_id as UserId, name: r.member?.user.username };
+	const user = { id: r.user_id, name: r.member?.user.username };
 
 	if (isTicketChannel(config, channel)) {
 		if (
@@ -197,7 +196,7 @@ export async function onTicketReaction(
 		if (r.emoji.name === "🗑️") {
 			const closed = await closeTicket(ctx, r.channel_id, {
 				id: user.id,
-				roles: (r.member?.roles ?? []) as RoleId[],
+				roles: r.member?.roles ?? [],
 			});
 			if (closed === "refused")
 				await ctx.discord.send(

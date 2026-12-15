@@ -5,7 +5,7 @@
 import type { Command } from "./command";
 import type { Ctx } from "./context";
 import { slashMention } from "./markup";
-import { md, raw, Text } from "./message";
+import { markup, raw, Text } from "./message";
 import { knownSlashMention } from "../slash-mentions";
 
 /** User text in code style: backticks inside it can't end the code span. */
@@ -23,7 +23,7 @@ export async function loadCommandPrefix(
 }
 
 /** The prefix as it goes before a command: one ending in a letter or digit needs a space. */
-export function beforeCommand(prefix: string): string {
+function beforeCommand(prefix: string): string {
 	return /[\p{L}\p{N}]$/u.test(prefix) ? prefix + " " : prefix;
 }
 
@@ -62,7 +62,7 @@ export async function nameCommand(
 	const name =
 		mention === undefined ? slashMention(slash!) : new Text(mention);
 	if (!options.length) return name;
-	return md`${name} ${code(options.map(([n, v]) => `${n}:${v}`).join(" "))}`;
+	return markup`${name} ${code(options.map(([n, v]) => `${n}:${v}`).join(" "))}`;
 }
 
 /** Another command by its forms' words, named as `nameCommand` does. */

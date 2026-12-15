@@ -13,6 +13,8 @@ import {
 	runReactionHooks,
 	type ReactionCtx,
 } from "../../../src/bot/framework/events";
+import { branded } from "../../../src/bot/framework/payloads";
+import type { GuildId } from "../../../src/lib/snowflake";
 import type { BackgroundCtx } from "../../../src/bot/framework/timers";
 import type { Feature } from "../../../src/bot/framework/feature";
 import { testCtx } from "../test-ctx";
@@ -135,15 +137,15 @@ describe("TextRegistry", () => {
 	});
 });
 
-const message = {
+const message = branded.message({
 	id: "1",
 	channel_id: "c",
-} as d.GatewayMessageCreateDispatchData;
-const reaction = {
+} as d.GatewayMessageCreateDispatchData);
+const reaction = branded.reaction({
 	message_id: "m",
 	channel_id: "c",
 	user_id: "u",
-} as d.GatewayMessageReactionAddDispatchData;
+} as d.GatewayMessageReactionAddDispatchData);
 
 describe("feature event hooks", () => {
 	it("runs every message hook in order; ignored messages only reach the hooks that ask", async () => {
@@ -244,7 +246,7 @@ describe("feature event hooks", () => {
 			({ guild: { id: guildId } }) as BackgroundCtx;
 		await runMessageHooks(
 			features,
-			{ ...message, guild_id: "g" },
+			{ ...message, guild_id: "g" as GuildId },
 			false,
 			ctxFor,
 		);
@@ -271,18 +273,18 @@ describe("feature event hooks", () => {
 		const ctx = { guild: { id: "g" } } as BackgroundCtx;
 		await runMemberAddHooks(
 			features,
-			{
+			branded.memberAdd({
 				guild_id: "g",
 				user: { id: "u" },
-			} as d.GatewayGuildMemberAddDispatchData,
+			} as d.GatewayGuildMemberAddDispatchData),
 			ctx,
 		);
 		await runMemberRemoveHooks(
 			features,
-			{
+			branded.memberRemove({
 				guild_id: "g",
 				user: { id: "u" },
-			} as d.GatewayGuildMemberRemoveDispatchData,
+			} as d.GatewayGuildMemberRemoveDispatchData),
 			ctx,
 		);
 		expect(ran).toEqual([
@@ -356,13 +358,13 @@ describe("Collectors", () => {
 		try {
 			const collectors = new Collectors();
 			const ended: string[] = [];
-			const watch = (name: string, time?: number) =>
+			const watch = (name: string, afterMs?: number) =>
 				void collectors
 					.collect({
 						guildId: undefined,
 						channelId: name,
 						onMessage: () => {},
-						time,
+						...(afterMs === undefined ? {} : { ends: { afterMs } }),
 					})
 					.done.then(() => ended.push(name));
 			watch("ten seconds", 10_000);
@@ -377,7 +379,7 @@ describe("Collectors", () => {
 		}
 	});
 
-	it("with idle, ends once nothing has arrived for that long, however long it runs", () => {
+	it("with idleMs, ends once nothing has arrived for that long, however long it runs", () => {
 		vi.useFakeTimers();
 		try {
 			const collectors = new Collectors();
@@ -386,7 +388,7 @@ describe("Collectors", () => {
 				channelId: "c",
 				messageId: "m",
 				onReaction: () => {},
-				idle: 60_000,
+				ends: { idleMs: 60_000 },
 			});
 			for (let i = 0; i < 20; i++) {
 				vi.advanceTimersByTime(59_000);

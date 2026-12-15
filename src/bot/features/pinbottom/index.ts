@@ -4,10 +4,12 @@
 import type { Feature } from "../../framework";
 import { pinbottomCommand, pinbottomPanel } from "./panel";
 import { repostAfterMessage } from "./repost";
+import { pinbottomSetup } from "./storage";
 
 export const pinbottom: Feature = {
 	name: "pinbottom",
 	commands: [pinbottomCommand],
 	elements: [pinbottomPanel],
 	events: { message: { run: repostAfterMessage } },
+	setupCounts: [pinbottomSetup],
 };

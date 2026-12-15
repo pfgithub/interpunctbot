@@ -107,7 +107,7 @@ export function defer(
 	return { kind: "defer", visibility, later };
 }
 
-export const none: Response = { kind: "none" };
+export const noAnswer: Response = { kind: "none" };
 
 export function answerFirst(
 	answer: Response,
@@ -137,10 +137,13 @@ export function fail(
 	return { kind: "error", error: new UserError(text) };
 }
 
-/** What a handler answered; a thrown UserError is an error response. */
-export async function handlerResponse(
-	fn: () => Response | Promise<Response>,
-): Promise<Response> {
+/**
+ * What a handler answered; a thrown UserError is an error response. A handler that may not
+ * answer (undefined: a text fallback that isn't for this message) gives undefined.
+ */
+export async function handlerResponse<R extends Response | undefined>(
+	fn: () => R | Promise<R>,
+): Promise<R | Extract<Response, { kind: "error" }>> {
 	try {
 		return await fn();
 	} catch (e) {

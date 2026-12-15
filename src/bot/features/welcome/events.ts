@@ -4,7 +4,7 @@
 // skipped quietly.
 
 import { ChannelType } from "discord-api-types/v10";
-import type * as d from "discord-api-types/v10";
+import type { MemberAddPayload, MemberRemovePayload } from "../../framework";
 import { mentionsIn, withUsers } from "../../../lib/allowed-mentions";
 import {
 	designLayout,
@@ -69,7 +69,7 @@ async function post(
 }
 
 /** The name {Name} shows on join: their nickname, else global name, else username. */
-function displayName(m: d.GatewayGuildMemberAddDispatchData): string {
+function displayName(m: MemberAddPayload): string {
 	return shownName({
 		nick: m.nick,
 		globalName: m.user.global_name,
@@ -78,14 +78,14 @@ function displayName(m: d.GatewayGuildMemberAddDispatchData): string {
 }
 
 export async function welcomeOnJoin(
-	member: d.GatewayGuildMemberAddDispatchData,
+	member: MemberAddPayload,
 	ctx: BackgroundCtx,
 ): Promise<void> {
 	await post(ctx, "welcome", member.user.id, displayName(member));
 }
 
 export async function goodbyeOnLeave(
-	data: d.GatewayGuildMemberRemoveDispatchData,
+	data: MemberRemovePayload,
 	ctx: BackgroundCtx,
 ): Promise<void> {
 	// the bot itself was removed: the guild is gone from its state

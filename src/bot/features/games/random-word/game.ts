@@ -6,7 +6,7 @@ import fs from "node:fs";
 import {
 	answerFirst,
 	slashMention,
-	none,
+	noAnswer,
 	raw,
 	reply,
 	type Ctx,
@@ -61,7 +61,7 @@ export async function randomWord(
 ): Promise<Response> {
 	const say = (text: string) =>
 		ctx.discord.send(ctx.channelId, { text: raw(text) });
-	let answer: Response = none;
+	let answer: Response = noAnswer;
 	if (custom !== undefined) {
 		const have = trophies.members.get(ctx.user.id) ?? 0;
 		if (have < CUSTOM_WORD_COST)
@@ -112,7 +112,7 @@ async function play(
 	ctx.count("message_content", "word_game");
 	let guessed = false;
 	const collector = ctx.collect.messages({
-		time: GUESS_MS,
+		ends: { afterMs: GUESS_MS },
 		async on(msg) {
 			if (guessed || msg.content.toLowerCase() !== word.toLowerCase())
 				return;

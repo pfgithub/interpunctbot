@@ -6,6 +6,7 @@ import { comparePositions } from "../../../lib/role-order";
 import type { GuildLookup } from "../../framework";
 import type { QuickrankConfig } from "./storage";
 import type { GuildId, RoleId } from "../../../lib/snowflake";
+import { optional } from "../../../lib/optional";
 
 /** A rank: a role and the ways to give it. */
 export type Rank = {
@@ -19,9 +20,6 @@ export type Rank = {
 	/** the roles it also gives */
 	gives: RoleId[];
 };
-
-/** Discord's limit for a select's options. */
-export const MAX_SELECT_OPTIONS = 25;
 
 /** Every role that is a rank: given by a name, an emoji or a time, or giving others. */
 export function rankRoleIds(config: QuickrankConfig): Set<RoleId> {
@@ -67,8 +65,8 @@ export function ranksOf(
 				names: Object.values(config.byName)
 					.filter((n) => n.role === role)
 					.map((n) => n.name),
-				...(emoji === undefined ? {} : { emoji }),
-				...(time === undefined ? {} : { time }),
+				...optional("emoji", emoji),
+				...optional("time", time),
 				gives: config.alsoGives[role] ?? [],
 			};
 		})

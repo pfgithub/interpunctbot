@@ -10,7 +10,7 @@ import {
 	container,
 	fail,
 	layout,
-	md,
+	markup,
 	pageButtons,
 	pageOf,
 	raw,
@@ -43,7 +43,7 @@ async function page(ctx: GuildCtx, wanted: number): Promise<Layout> {
 			container({}, [
 				textBlock(raw("**Autodelete rules**")),
 				textBlock(
-					md`This server has no autodelete rules. To delete messages in a channel after a time, use ${panel}.`,
+					markup`This server has no autodelete rules. To delete messages in a channel after a time, use ${panel}.`,
 				),
 			]),
 		]);
@@ -57,7 +57,7 @@ async function page(ctx: GuildCtx, wanted: number): Promise<Layout> {
 			textBlock(raw(`**Autodelete rules** · ${count}`)),
 			textBlock(raw(lines.join("\n"))),
 			separator(),
-			textBlock(md`To add, change or remove a rule, use ${panel}.`),
+			textBlock(markup`To add, change or remove a rule, use ${panel}.`),
 			...pageButtons(n, pages, (p) => pageRoute.id(String(p))),
 		]),
 	]);

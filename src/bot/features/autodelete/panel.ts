@@ -65,7 +65,7 @@ import {
 	saveRuleDisabled,
 } from "./storage";
 import { plural } from "../../../lib/text";
-import type { ChannelId, RoleId, UserId } from "../../../lib/snowflake";
+import type { ChannelId } from "../../../lib/snowflake";
 import {
 	absent,
 	arrayOf,
@@ -125,7 +125,7 @@ type Part = "where" | "from" | "which" | "after" | "keep";
 
 type Msg =
 	| { t: "settings" }
-	| { t: "filter"; channel?: ChannelId }
+	| { t: "filter" }
 	| { t: "page"; to: number }
 	| { t: "new" }
 	| { t: "edit"; id: number }
@@ -734,21 +734,20 @@ function setPart(
 	v: string[],
 ): Update<State, Msg> {
 	switch (menu) {
-		// the menus' values are ids of the kinds they offer
 		case "where":
-			return withDraft(state, d, { channels: v as ChannelId[] });
-		case "keep":
-			return withDraft(state, d, { keepRoles: v as RoleId[] });
-		case "from": {
-			// a mentionable menu's ids: roles, or else users
-			const isRole = (id: string) =>
-				!!ctx.input?.role(id) ||
-				!!ctx.guilds.role(ctx.guild.id, id as RoleId);
 			return withDraft(state, d, {
-				roles: v.filter(isRole) as RoleId[],
-				users: v.filter((id) => !isRole(id)) as UserId[],
+				channels: ctx.input?.channels() ?? [],
 			});
-		}
+		case "keep":
+			return withDraft(state, d, { keepRoles: ctx.input?.roles() ?? [] });
+		case "from":
+			return withDraft(
+				state,
+				d,
+				ctx.input?.mentionables(
+					(id) => !!ctx.guilds.role(ctx.guild.id, id),
+				) ?? { roles: [], users: [] },
+			);
 		case "which":
 			if (v[0] === "prefix")
 				return d.messages.type === "prefix"
@@ -867,13 +866,10 @@ export const autodeletePanel = element<State, Msg, InServer>({
 	},
 	decode([tag, a, ...rest]) {
 		switch (tag) {
-			// a select's choices come after its parts
+			// the channel menu's value is read from ctx.input
 			case TAG.filter:
-				// the channel menu's value
-				return {
-					t: "filter",
-					...(a ? { channel: a as ChannelId } : {}),
-				};
+				return { t: "filter" };
+			// a select's choices come after its parts
 			case TAG.set: {
 				const p = PARTS.find((x) => x === a);
 				return p ? { t: "set", part: p, values: rest } : undefined;
@@ -903,7 +899,7 @@ export const autodeletePanel = element<State, Msg, InServer>({
 			case "filter":
 				return {
 					state: await reloaded(guildId, state, {
-						filter: msg.channel,
+						filter: ctx.input?.channels()[0],
 						page: 0,
 					}),
 				};

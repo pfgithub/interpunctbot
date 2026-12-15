@@ -19,16 +19,20 @@
 //   by guild, so a guild's events reach the process that holds its collectors.
 
 import type * as d from "discord-api-types/v10";
+import {
+	branded,
+	type MemberAddPayload,
+	type MemberRemovePayload,
+	type MessagePayload,
+	type ReactionPayload,
+} from "./payloads";
 import type { Ctx } from "./context";
 import type { Feature } from "./feature";
 import type { BackgroundCtx } from "./timers";
 
 type MessageHook = {
 	/** `ctx`: the message's guild; undefined in DMs */
-	run(
-		msg: d.GatewayMessageCreateDispatchData,
-		ctx: BackgroundCtx | undefined,
-	): Promise<void>;
+	run(msg: MessagePayload, ctx: BackgroundCtx | undefined): Promise<void>;
 	/** also run for messages the bot ignores as commands (from bots and webhooks) */
 	ignored?: boolean;
 	/**
@@ -46,18 +50,18 @@ export type ReactionCtx = BackgroundCtx & Pick<Ctx, "channelId" | "collect">;
 
 /** Reactions in guilds only: the ctx always has the guild. */
 type ReactionHook = (
-	reaction: d.GatewayMessageReactionAddDispatchData,
+	reaction: ReactionPayload,
 	ctx: ReactionCtx,
 ) => Promise<boolean>;
 
 type MemberAddHook = (
-	member: d.GatewayGuildMemberAddDispatchData,
+	member: MemberAddPayload,
 	ctx: BackgroundCtx,
 ) => Promise<void>;
 
 /** `data.user`: the user, not the member (they're gone) */
 type MemberRemoveHook = (
-	data: d.GatewayGuildMemberRemoveDispatchData,
+	data: MemberRemovePayload,
 	ctx: BackgroundCtx,
 ) => Promise<void>;
 
@@ -74,7 +78,7 @@ export type FeatureEvents = {
  */
 export async function runMessageHooks(
 	features: readonly Feature[],
-	msg: d.GatewayMessageCreateDispatchData,
+	msg: MessagePayload,
 	ignored: boolean,
 	ctxFor?: (guildId: string) => BackgroundCtx,
 ): Promise<void> {
@@ -92,7 +96,7 @@ export async function runMessageHooks(
  */
 export async function runBackgroundMessageHooks(
 	features: readonly Feature[],
-	msg: d.GatewayMessageCreateDispatchData,
+	msg: MessagePayload,
 	ignored: boolean,
 	ctxFor: (guildId: string) => BackgroundCtx,
 	report: (e: unknown) => void,
@@ -110,7 +114,7 @@ export async function runBackgroundMessageHooks(
 /** Runs every feature's member-join hook, in order. An error stops the rest. */
 export async function runMemberAddHooks(
 	features: readonly Feature[],
-	member: d.GatewayGuildMemberAddDispatchData,
+	member: MemberAddPayload,
 	ctx: BackgroundCtx,
 ): Promise<void> {
 	for (const f of features) await f.events?.memberAdd?.(member, ctx);
@@ -119,7 +123,7 @@ export async function runMemberAddHooks(
 /** Runs every feature's member-leave hook, in order. An error stops the rest. */
 export async function runMemberRemoveHooks(
 	features: readonly Feature[],
-	data: d.GatewayGuildMemberRemoveDispatchData,
+	data: MemberRemovePayload,
 	ctx: BackgroundCtx,
 ): Promise<void> {
 	for (const f of features) await f.events?.memberRemove?.(data, ctx);
@@ -128,7 +132,7 @@ export async function runMemberRemoveHooks(
 /** Runs the features' reaction hooks in order until one handles the reaction. */
 export async function runReactionHooks(
 	features: readonly Feature[],
-	reaction: d.GatewayMessageReactionAddDispatchData,
+	reaction: ReactionPayload,
 	ctx: ReactionCtx,
 ): Promise<boolean> {
 	for (const f of features) {
@@ -146,22 +150,23 @@ export type CollectorSpec = {
 	channelId: string;
 	/** collect the reactions added to this message */
 	messageId?: string;
-	onReaction?(reaction: d.GatewayMessageReactionAddDispatchData): void;
+	onReaction?(reaction: ReactionPayload): void;
 	/** collect the channel's messages */
-	onMessage?(msg: d.GatewayMessageCreateDispatchData): void;
-	/** ends after this many ms; at most (and by default) MAX_COLLECTOR_MS */
-	time?: number;
-	/**
-	 * instead of `time`: ends once nothing has arrived for this many ms, however long it
-	 * has run
-	 */
-	idle?: number;
+	onMessage?(msg: MessagePayload): void;
+	/** when it ends; by default after MAX_COLLECTOR_MS */
+	ends?: CollectorEnd;
 };
+
+/**
+ * When a collector ends: `afterMs` after it starts (at most MAX_COLLECTOR_MS), or once
+ * nothing has arrived for `idleMs`, however long it has run.
+ */
+export type CollectorEnd = { afterMs: number } | { idleMs: number };
 
 export type Collector = {
 	end(): void;
 	/**
-	 * Ends it `ms` from now instead of when `time` or `idle` would: for a window that starts
+	 * Ends it `ms` from now instead of when `ends` would: for a window that starts
 	 * later than the collector, e.g. once a message's reactions have been added.
 	 */
 	endIn(ms: number): void;
@@ -197,12 +202,15 @@ export class Collectors {
 		if (o.messageId && o.onReaction)
 			keys.push([this.byMessage, o.messageId]);
 		if (o.onMessage) keys.push([this.byChannel, o.channelId]);
-		const lifetime =
-			o.idle ?? Math.min(o.time ?? MAX_COLLECTOR_MS, MAX_COLLECTOR_MS);
+		const ends = o.ends ?? { afterMs: MAX_COLLECTOR_MS };
+		const idle = "idleMs" in ends;
+		const lifetime = idle
+			? ends.idleMs
+			: Math.min(ends.afterMs, MAX_COLLECTOR_MS);
 		const entry: Entry = {
 			...o,
 			seen: () => {
-				if (o.idle === undefined || fixed) return;
+				if (!idle || fixed) return;
 				clearTimeout(timer);
 				timer = setTimeout(entry.stop, lifetime);
 			},
@@ -235,14 +243,16 @@ export class Collectors {
 		};
 	}
 
-	reactionAdded(reaction: d.GatewayMessageReactionAddDispatchData): void {
+	reactionAdded(raw: d.GatewayMessageReactionAddDispatchData): void {
+		const reaction = branded.reaction(raw);
 		for (const e of [...(this.byMessage.get(reaction.message_id) ?? [])]) {
 			e.seen();
 			e.onReaction?.(reaction);
 		}
 	}
 
-	messageCreated(msg: d.GatewayMessageCreateDispatchData): void {
+	messageCreated(raw: d.GatewayMessageCreateDispatchData): void {
+		const msg = branded.message(raw);
 		for (const e of [...(this.byChannel.get(msg.channel_id) ?? [])]) {
 			e.seen();
 			e.onMessage?.(msg);

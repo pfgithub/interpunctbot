@@ -38,6 +38,7 @@ import {
 	type Response,
 	manageServer,
 	typedCommand,
+	MAX_SELECT_OPTIONS,
 } from "../../framework";
 import { savedRepliesCommand } from "./panel";
 import { replyName, saveReply, whyNot } from "./save-reply";
@@ -46,9 +47,6 @@ import { firstLine } from "../../../lib/text";
 import { hasPermissions } from "../../../lib/permissions";
 import type { ChannelId } from "../../../lib/snowflake";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
-
-/** Discord's limit for a select's options. */
-const MAX_OPTIONS = 25;
 
 const manages = async (ctx: Ctx) =>
 	!!ctx.guild && !(await denial(ctx, manageServer));
@@ -209,7 +207,7 @@ export const answerAction = messageAction({
 						`<@${m.authorId}> asked:\n> ${quoted || "*(no text)*"}`,
 					),
 				),
-				replies.length <= MAX_OPTIONS
+				replies.length <= MAX_SELECT_OPTIONS
 					? labelled({
 							label: "Reply",
 							description: "Posted as a reply to their message.",

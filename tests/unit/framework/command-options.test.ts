@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { arg } from "../../../src/bot/framework/args";
 import { command, slashGroup } from "../../../src/bot/framework/command";
 import { FeatureRegistry } from "../../../src/bot/framework/feature";
-import { md, raw } from "../../../src/bot/framework/message";
+import { markup, raw } from "../../../src/bot/framework/message";
 import { reply } from "../../../src/bot/framework/response";
 import { slashPayloads } from "../../../src/bot/framework/slash";
 import { base, fwHarness } from "./fwharness";
@@ -25,7 +25,7 @@ const roll = command({
 	args: {},
 	install: everywhere,
 	localizations: { fr: { name: "lancer", description: "Lance un dé" } },
-	run: (ctx) => reply(md`rolled in ${ctx.guild ? "a guild" : "a DM"}`),
+	run: (ctx) => reply(markup`rolled in ${ctx.guild ? "a guild" : "a DM"}`),
 });
 const upload = command({
 	name: "files import",
@@ -236,7 +236,7 @@ describe("opting into user install or DMs", () => {
 			install: { integrationTypes: ["user"], contexts: ["guild"] },
 			run: (ctx) =>
 				reply(
-					md`in ${ctx.guild ? "guild " + ctx.guild.id : "no guild"}`,
+					markup`in ${ctx.guild ? "guild " + ctx.guild.id : "no guild"}`,
 				),
 		});
 		const { sent, handle } = await fwHarness([

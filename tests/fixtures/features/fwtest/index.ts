@@ -10,7 +10,7 @@ import {
 	element,
 	fail,
 	labelled,
-	md,
+	markup,
 	mention,
 	message,
 	modal,
@@ -32,7 +32,7 @@ const echo = command({
 	docs: docs("Repeats a word."),
 	args: { word: arg.word({ description: "a word" }) },
 	text: { aliases: ["fwtest say"] },
-	run: (ctx, { word }) => reply(md`${word}, said ${ctx.surface}`),
+	run: (ctx, { word }) => reply(markup`${word}, said ${ctx.surface}`),
 });
 
 const channelCommand = command({
@@ -51,7 +51,7 @@ const channelCommand = command({
 		bot: { in: "channel", perms: ["manage_messages"] },
 	},
 	slash: { name: "fwtest perms channel" },
-	run: (ctx, { channel, time }) => reply(md`<#${channel.id}> ${time}ms`),
+	run: (ctx, { channel, time }) => reply(markup`<#${channel.id}> ${time}ms`),
 });
 
 type CounterState = { count: number; step: number; label: string };
@@ -83,7 +83,7 @@ const counter = element<CounterState, CounterMsg>({
 		return undefined;
 	},
 	render: (state) => ({
-		text: md`**${state.label}**: ${state.count}`,
+		text: markup`**${state.label}**: ${state.count}`,
 		rows: [
 			[
 				button({ label: "+" + state.step, on: { t: "add" } }),
@@ -113,7 +113,7 @@ const counter = element<CounterState, CounterMsg>({
 				return { state: { ...state, count: state.count + state.step } };
 			case "peek":
 				return {
-					response: reply(md`It's ${state.count}.`, {
+					response: reply(markup`It's ${state.count}.`, {
 						visibility: "private",
 					}),
 				};
@@ -160,7 +160,7 @@ const post = route({
 		await ctx.discord.send(
 			channelId,
 			message(
-				md`Posted by ${mention({ user: ctx.user.id, ping: false })}`,
+				markup`Posted by ${mention({ user: ctx.user.id, ping: false })}`,
 			),
 		);
 		return reply("Posted.", { visibility: "private" });
@@ -230,7 +230,7 @@ const ping = command({
 	args: { user: arg.user({ description: "who" }) },
 	requires: { guild: true },
 	run: (ctx, { user }) =>
-		reply(md`Hello ${mention({ user: user.id, ping: true })}`),
+		reply(markup`Hello ${mention({ user: user.id, ping: true })}`),
 });
 
 export const frameworkTest: Feature = {
