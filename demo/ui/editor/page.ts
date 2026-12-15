@@ -50,7 +50,15 @@ import {
 import { designCode, readDesignCode, readEditorLink } from "../share.ts";
 import { control, parseEmoji, type Field } from "./controls.ts";
 import { createHistory } from "./history.ts";
-import { child, keys, valueAt, type Json } from "./paths.ts";
+import {
+	arrayAt,
+	child,
+	isRecord,
+	keys,
+	recordAt,
+	valueAt,
+	type Json,
+} from "./paths.ts";
 import {
 	MAX_CONTENT,
 	MAX_LABEL,
@@ -167,17 +175,17 @@ function normalise(raw: unknown): Doc | string {
 	return typeof d === "string" ? d : partKeys.assign(d);
 }
 
+/**
+ * Pasted JSON as a document. Its parts are taken as they are: the editor shows what Discord
+ * would refuse (checks.ts) instead of refusing them here, so the casts below are where
+ * pasted JSON becomes the document's types.
+ */
 function parse(raw: unknown): Doc | string {
 	let x = raw;
-	if (x && typeof x === "object" && !Array.isArray(x)) {
-		const o = x as Json;
-		const first: unknown = Array.isArray(o.messages)
-			? (o.messages as unknown[])[0]
-			: undefined;
-		if (first && typeof first === "object" && "data" in first)
-			x = first.data;
-		else if ("type" in o && o.data && typeof o.data === "object")
-			x = o.data;
+	if (isRecord(x)) {
+		const first: unknown = arrayAt("messages", x)?.[0];
+		if (isRecord(first) && "data" in first) x = first.data;
+		else if ("type" in x && isRecord(x.data)) x = x.data;
 	}
 	if (Array.isArray(x)) {
 		const list = x as Component[];
@@ -186,8 +194,8 @@ function parse(raw: unknown): Doc | string {
 			components: list,
 		};
 	}
-	if (!x || typeof x !== "object") return "That isn't a message or a modal.";
-	const o = x as Json;
+	if (!isRecord(x)) return "That isn't a message or a modal.";
+	const o = x;
 	if (typeof o.title === "string")
 		return {
 			...o,
@@ -204,19 +212,44 @@ function get(path: string, from: unknown = ed.doc): unknown {
 	return valueAt(path, from);
 }
 
+/** `v` as a component, if it is one (an object with a numeric type). */
+function asComponent(v: unknown): Component | undefined {
+	return isRecord(v) && typeof v.type === "number"
+		? (v as Component)
+		: undefined;
+}
+
+/** The component at `path` in the document, if a part is there. */
+function componentAt(path: string): Component | undefined {
+	return asComponent(get(path));
+}
+
 /** Sets (or, for undefined, deletes) the value at `path` under `from`, making objects on
  * the way. */
 function put(from: unknown, path: string, value: unknown): void {
 	const ks = keys(path);
-	let o = from as Json;
+	const last = ks.at(-1);
+	if (last === undefined) return;
+	let o: unknown = from;
 	for (const k of ks.slice(0, -1)) {
-		if (child(o, k) === undefined || typeof child(o, k) !== "object")
-			o[k] = {};
-		o = child(o, k) as Json;
+		let next = child(o, k);
+		if (!isRecord(next) && !Array.isArray(next)) {
+			next = {};
+			setKey(o, k, next);
+		}
+		o = next;
 	}
-	const last = ks.at(-1)!;
-	if (value === undefined) delete o[last];
-	else o[last] = value;
+	setKey(o, last, value);
+}
+
+/** Sets (or, for undefined, deletes) one key of an object or index of a list. */
+function setKey(o: unknown, k: string | number, value: unknown): void {
+	// a list's emptied slot serialises as null either way
+	if (Array.isArray(o) && typeof k === "number") o[k] = value;
+	else if (isRecord(o)) {
+		if (value === undefined) delete o[k];
+		else o[k] = value;
+	}
 }
 
 /** The part a selection edits: the title and content are fields of the document itself. */
@@ -289,7 +322,7 @@ function nameOfPart(path: string): string {
 	if (/^embeds\/\d+$/.test(path)) return "Embed";
 	if (/\/items\/\d+$/.test(path)) return "Image";
 	if (/\/options\/\d+$/.test(path)) return "Option";
-	const c = get(path) as Component | undefined;
+	const c = componentAt(path);
 	return (c && TYPE_NAMES.get(c.type)) ?? `Type ${c?.type}`;
 }
 
@@ -364,10 +397,8 @@ const row = (...components: Component[]): Component => ({
 
 /** A new option for the open select, numbered after its options. */
 function option(): Keyed {
-	const sel = ed.open
-		? (find(ed.doc, ed.open)?.part as Part | undefined)
-		: undefined;
-	const n = (sel?.options?.length ?? 0) + 1;
+	const sel = ed.open ? find(ed.doc, ed.open)?.part : undefined;
+	const n = (sel && "options" in sel ? (sel.options?.length ?? 0) : 0) + 1;
 	return { label: `Option ${n}`, value: String(n) };
 }
 
@@ -408,7 +439,14 @@ const BOT_BLOCKS: Item[] = [
 			}),
 	})),
 ];
-const FIELDS: Item[] = [
+/** A modal field: its name in the palette, its label, its component type and style. */
+type FieldTemplate = [
+	name: string,
+	label: string,
+	type: number,
+	style?: number,
+];
+const FIELD_TEMPLATES: FieldTemplate[] = [
 	["Short answer", "Question", C.TEXT_INPUT, 1],
 	["Paragraph", "Question", C.TEXT_INPUT, 2],
 	["Dropdown", "Choose", C.STRING_SELECT],
@@ -419,19 +457,17 @@ const FIELDS: Item[] = [
 	["Checkboxes", "Choose", C.CHECKBOX_GROUP],
 	["Checkbox", "Agree", C.CHECKBOX],
 	["File upload", "File", C.FILE_UPLOAD],
-].map(([name, label, type, style]) => ({
-	name: name as string,
-	make: labelled(
-		label as string,
-		type as number,
-		style as number | undefined,
-	),
+];
+const FIELDS: Item[] = FIELD_TEMPLATES.map(([name, label, type, style]) => ({
+	name,
+	make: labelled(label, type, style),
 }));
 
 /** A new part from an item, with keys (`key`: its own). */
 function made(item: Item, key?: string): Keyed {
 	const x = item.make();
 	if (key) x._k = key;
+	// keyed as a list's only entry: an image or option has no type, but assign walks it the same
 	partKeys.assign({ components: [x as Part] });
 	return x;
 }
@@ -503,7 +539,10 @@ function commit(key = ""): void {
 function travel(by: number): void {
 	const state = undo.travel(by);
 	if (state === undefined) return;
-	ed.doc = JSON.parse(state) as Doc;
+	const doc = parse(JSON.parse(state));
+	// the history holds only documents the editor showed
+	if (typeof doc === "string") return;
+	ed.doc = doc;
 	if (ed.selected != null && get(nodePath(ed.selected)) === undefined)
 		ed.selected = null;
 	localStorage.setItem(
@@ -511,6 +550,18 @@ function travel(by: number): void {
 		JSON.stringify({ doc: ed.doc, names: ed.names }),
 	);
 	draw({ rebuild: true });
+}
+
+/** A document as the editor saves and shares it, with the names its mentions show. */
+type SavedDoc = { doc: unknown; names?: Names };
+
+/** `raw` as a saved document, if it is one (its `doc` is checked when it is loaded). */
+function savedDoc(raw: unknown): SavedDoc | undefined {
+	if (!isRecord(raw) || !("doc" in raw)) return undefined;
+	// names only label mentions: a wrong shape shows raw ids, nothing worse
+	return isRecord(raw.names)
+		? { doc: raw.doc, names: raw.names as Names }
+		: { doc: raw.doc };
 }
 
 function load(d: Doc, more: Names = {}): void {
@@ -664,7 +715,7 @@ function place(): void {
 		pop.style.left = "";
 		pop.style.top = "";
 		if (r.bottom > window.innerHeight - pop.offsetHeight || r.top < 56)
-			(target(ed.selected) as HTMLElement | null)?.scrollIntoView({
+			target(ed.selected)?.scrollIntoView({
 				block: "nearest",
 			});
 		return;
@@ -727,12 +778,8 @@ function optionsField(pre = ""): Field {
 		cols: OPTION_COLS,
 		blank: () => {
 			const n =
-				(
-					(get(
-						pre + "options",
-						get(nodePath(ed.selected ?? "")),
-					) as unknown[]) ?? []
-				).length + 1;
+				(arrayAt(pre + "options", get(nodePath(ed.selected ?? "")))
+					?.length ?? 0) + 1;
 			return { label: `Option ${n}`, value: String(n) };
 		},
 	};
@@ -878,7 +925,8 @@ function flag(bit: number, label: string, hint?: string): Field {
 		hint,
 		kind: "check",
 		set: (node, v) => {
-			const flags = ((node.flags as number | undefined) ?? 0) & ~bit;
+			const flags =
+				(typeof node.flags === "number" ? node.flags : 0) & ~bit;
 			node.flags = v ? flags | bit : flags;
 		},
 	};
@@ -926,7 +974,7 @@ function fieldsFor(path: string): Field[] {
 			{ k: "emoji", label: "Emoji", kind: "emoji" },
 			{ k: "default", label: "Selected by default", kind: "check" },
 		];
-	const c = get(path) as Component | undefined;
+	const c = componentAt(path);
 	return c ? (COMPONENT_FIELDS.get(c.type)?.(c) ?? []) : [];
 }
 
@@ -949,8 +997,10 @@ function messageFields(): Field[] {
 				"Components v2",
 				"Layouts: text, sections, containers. No content or embeds.",
 			),
-			set: (node, v) => {
-				const d = node as MessageDoc;
+			set: (_node, v) => {
+				// the message itself is selected: its flags are the document's
+				if (isModal(ed.doc)) return;
+				const d = ed.doc;
 				d.flags = v
 					? (d.flags ?? 0) | FLAG.V2
 					: (d.flags ?? 0) & ~FLAG.V2;
@@ -1104,10 +1154,8 @@ const COMPONENT_FIELDS = new Map<number, (c: Component) => Field[]>([
 				kind: "choice",
 				choices: INPUT_TYPES,
 				set: (node, v) => {
-					node.component = input(
-						v as number,
-						node.component as Component,
-					);
+					if (typeof v !== "number") return;
+					node.component = input(v, asComponent(node.component));
 				},
 			},
 			...inputFields(c.component ?? { type: C.TEXT_INPUT }, "component/"),
@@ -1175,7 +1223,7 @@ function onListField(
 	node: Json,
 	read: Read,
 ): void {
-	const list = (get(f.k, node) as Json[] | undefined) ?? [];
+	const list = arrayAt(f.k, node) ?? [];
 	const j = Number(el.dataset.j);
 	const col = f.cols.find((c) => c.k === el.dataset.col)!;
 	const item = list[j]!;
@@ -1266,7 +1314,8 @@ function onField(el: FieldElement, { final }: { final: boolean }): void {
 	const i = Number(el.dataset.f);
 	const f = ed.fields[i];
 	if (!f) return;
-	const node = get(nodePath(ed.selected)) as Json;
+	const node = recordAt(nodePath(ed.selected), ed.doc);
+	if (!node) return;
 	const read: Read = {
 		value: el.value,
 		checked: el instanceof HTMLInputElement && el.checked,
@@ -1307,12 +1356,11 @@ function select(path: string | null): void {
 // ---------------------------------------------------------------- structure
 
 function listAt(list: string): unknown[] {
-	let l = get(list);
-	if (!Array.isArray(l)) {
-		l = [];
-		put(ed.doc, list, l);
-	}
-	return l as unknown[];
+	const l = arrayAt(list, ed.doc);
+	if (l) return l;
+	const fresh: unknown[] = [];
+	put(ed.doc, list, fresh);
+	return fresh;
 }
 
 /**
@@ -1334,9 +1382,7 @@ function add(item: Item): void {
 		// what was made to hold it (a row, a gallery, a section) is what was added
 		const block =
 			at.owner && !old.has(at.owner._k!) ? find(d, at.owner._k!)! : at;
-		const o = (block.owner ?? d) as Record<string, unknown>;
-		// eslint-disable-next-line local/no-proto-key-lookup -- field is one of our list names
-		const len = (o[block.field] as unknown[] | undefined)?.length ?? 0;
+		const len = arrayAt(block.field, block.owner ?? d)?.length ?? 0;
 		if (sel && block.owner?._k === sel && block.index === len - 1) return 3;
 		const sp = sel ? find(d, sel) : undefined;
 		if (
@@ -1374,10 +1420,13 @@ function duplicate(): void {
 	const p = ed.selected == null ? undefined : placeOf(ed.selected);
 	if (!p) return;
 	const l = listAt(p.list);
-	const clone = stripKeys(l[p.index]) as Keyed;
+	const original = l[p.index];
+	if (!isRecord(original)) return;
+	const clone = stripKeys(original);
+	const part = asComponent(clone);
 	// a copy's custom_ids would clash
-	if ("type" in clone)
-		for (const c of allComponents([clone]))
+	if (part)
+		for (const c of allComponents([part]))
 			if (c.custom_id)
 				c.custom_id = freshId(c.custom_id.replace(/_\d+$/, ""));
 	l.splice(p.index + 1, 0, clone);
@@ -1452,10 +1501,7 @@ function loadText(textIn: string): boolean {
 		toast("That isn't JSON.", { bad: true });
 		return false;
 	}
-	const shared =
-		raw && typeof raw === "object" && "doc" in raw
-			? (raw as { doc: unknown; names?: Names })
-			: undefined;
+	const shared = savedDoc(raw);
 	const d = normalise(shared ? shared.doc : raw);
 	if (typeof d === "string") {
 		toast(d, { bad: true });
@@ -1484,12 +1530,12 @@ async function copy({
 
 /** The design code to paste in Discord (a components v2 message only). */
 async function copyDesign(): Promise<void> {
-	if (!isV2(ed.doc)) {
+	const doc = ed.doc;
+	if (isModal(doc) || !isV2(doc)) {
 		toast("Only a components v2 message can be a design.", { bad: true });
 		return;
 	}
-	const components = (stripKeys(ed.doc) as { components?: unknown[] })
-		.components;
+	const components = stripKeys(doc).components;
 	const code = await designCode(components ?? []);
 	try {
 		await navigator.clipboard.writeText(code);
@@ -1523,8 +1569,9 @@ function typing(el: EventTarget | null): boolean {
 	);
 }
 
-$<HTMLInputElement>("#ed-drop-spots").addEventListener("change", (ev) => {
-	showDropSpots((ev.target as HTMLInputElement).checked);
+const dropSpotsBox = $<HTMLInputElement>("#ed-drop-spots");
+dropSpotsBox.addEventListener("change", () => {
+	showDropSpots(dropSpotsBox.checked);
 });
 
 // a click on the canvas that isn't on the message or a part: nothing is selected
@@ -1558,7 +1605,7 @@ pop.addEventListener("change", (ev) => {
 		onField(el, { final: true });
 });
 pop.addEventListener("click", (ev) => {
-	const b = (ev.target as HTMLElement).closest("button");
+	const b = ev.target instanceof Element ? ev.target.closest("button") : null;
 	if (!b) return;
 	ev.preventDefault();
 	const d = b.dataset;
@@ -1581,8 +1628,9 @@ function listOp(i: number, op: string, j: number): void {
 	const f = ed.fields[i];
 	// the buttons that change a list are only on list fields
 	if (f?.kind !== "list" || ed.selected == null) return;
-	const node = get(nodePath(ed.selected)) as Json;
-	let list = get(f.k, node) as Json[] | undefined;
+	const node = recordAt(nodePath(ed.selected), ed.doc);
+	if (!node) return;
+	let list = arrayAt(f.k, node);
 	if (!list) {
 		list = [];
 		put(node, f.k, list);
@@ -1621,8 +1669,9 @@ function jsonPart(t: HTMLTextAreaElement): void {
 	draw();
 }
 
-$("#ed-json-text").addEventListener("input", (ev) => {
-	const t = ev.target as HTMLTextAreaElement;
+const jsonText = $<HTMLTextAreaElement>("#ed-json-text");
+jsonText.addEventListener("input", () => {
+	const t = jsonText;
 	const err = $("#ed-json-error");
 	try {
 		const d = normalise(JSON.parse(t.value));
@@ -1639,9 +1688,12 @@ $("#ed-json-text").addEventListener("input", (ev) => {
 });
 
 $("#ed-bar").addEventListener("click", (ev) => {
-	const b = (ev.target as HTMLElement).closest<HTMLElement>("[data-cmd]");
-	if (!b) return;
-	command(b.dataset.cmd!);
+	const b =
+		ev.target instanceof Element
+			? ev.target.closest<HTMLElement>("[data-cmd]")
+			: null;
+	if (!b?.dataset.cmd) return;
+	command(b.dataset.cmd);
 });
 function command(cmd: string): void {
 	switch (cmd) {
@@ -1692,7 +1744,8 @@ function command(cmd: string): void {
 }
 
 document.addEventListener("click", (ev) => {
-	const t = ev.target as HTMLElement;
+	const t = ev.target;
+	if (!(t instanceof Element)) return;
 	if (
 		!t.closest("#ed-pop, #ed-preview, #ed-bar, #ed-palette, #ed-json") &&
 		document.contains(t)
@@ -1716,7 +1769,7 @@ document.addEventListener("keydown", (ev) => {
 	if (ed.selected == null) return;
 	if (ev.key === "Escape") {
 		ev.preventDefault();
-		if (inField) (ev.target as HTMLElement).blur();
+		if (inField && ev.target instanceof HTMLElement) ev.target.blur();
 		else select(parentOf(ed.selected));
 		return;
 	}
@@ -1780,11 +1833,9 @@ function start(): void {
 		return;
 	}
 	const shared = readEditorLink(location.hash);
-	let saved: { doc: unknown; names?: Names } | undefined;
+	let saved: SavedDoc | undefined;
 	try {
-		saved = JSON.parse(
-			localStorage.getItem(STORE) ?? "null",
-		) as typeof saved;
+		saved = savedDoc(JSON.parse(localStorage.getItem(STORE) ?? "null"));
 	} catch {
 		saved = undefined;
 	}

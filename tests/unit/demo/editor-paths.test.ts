@@ -2,7 +2,13 @@
 // list at a path, and nothing where the path leaves the JSON.
 
 import { describe, expect, it } from "vitest";
-import { keys, valueAt } from "../../../demo/ui/editor/paths";
+import {
+	arrayAt,
+	isRecord,
+	keys,
+	recordAt,
+	valueAt,
+} from "../../../demo/ui/editor/paths";
 
 const doc = {
 	title: "Form",
@@ -22,5 +28,16 @@ describe("editor paths", () => {
 		expect(valueAt("title/length", doc)).toBeUndefined();
 		// only own keys: not an object's prototype
 		expect(valueAt("toString", doc)).toBeUndefined();
+	});
+
+	it("reads a record or a list at a path only when that's what is there", () => {
+		expect(recordAt("components/0", doc)).toEqual(doc.components[0]);
+		expect(recordAt("components", doc)).toBeUndefined();
+		expect(recordAt("title", doc)).toBeUndefined();
+		expect(arrayAt("components", doc)).toBe(doc.components);
+		expect(arrayAt("components/0", doc)).toBeUndefined();
+		expect(isRecord({})).toBe(true);
+		expect(isRecord([])).toBe(false);
+		expect(isRecord(null)).toBe(false);
 	});
 });
