@@ -11,7 +11,6 @@ import { setUpTickets } from "../harness/tickets";
 // the panel then sets up the category and posts the button.
 const GUILD = "900000000000000001";
 const LOGS = "900000000000000002";
-const UPLOADS = "900000000000000003";
 // a second server whose old logs channel the bot can no longer see
 const GUILD_HIDDEN = "900000000000000011";
 const LOGS_HIDDEN = "900000000000000012";
@@ -55,7 +54,6 @@ describe("tickets: servers with the old ticket logs", () => {
 			],
 		});
 		const logs = guild.addChannel("ticket-logs", { id: LOGS });
-		const uploads = guild.addChannel("uploads", { id: UPLOADS });
 		const member = t.discord.makeUser("member");
 		guild.addMember(member);
 		t.discord.deliverGuild(guild);
@@ -87,7 +85,7 @@ describe("tickets: servers with the old ticket logs", () => {
 		t.discord.userSends(channel, member, "hello");
 		await new Promise((r) => setTimeout(r, 200));
 
-		// close: the notice, without a log link; nothing posted to the uploads channel
+		// close: the notice, without a log link; no file uploaded anywhere
 		start = t.discord.mark();
 		t.discord.userReacts(
 			t.discord.botMessagesIn(channel)[0]!,
@@ -106,12 +104,6 @@ describe("tickets: servers with the old ticket logs", () => {
 				c.params.channel === channel.id,
 			{ after: start },
 		);
-		expect(
-			t.discord.callsSince(
-				start,
-				(c) => c.params?.channel === uploads.id,
-			),
-		).toEqual([]);
 		expect(
 			t.discord.callsSince(
 				start,

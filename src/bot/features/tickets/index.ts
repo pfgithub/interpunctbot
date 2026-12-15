@@ -14,6 +14,7 @@ import { docsPages } from "./docs";
 import { onTicketMessage, onTicketReaction } from "./events";
 import { reopenButton } from "./reopen";
 import { ticketCommand, ticketPanel } from "./panel";
+import { ticketSetup } from "./storage";
 
 export { ticketOwner } from "./owner";
 
@@ -30,4 +31,5 @@ export const tickets: Feature = {
 		message: { ignored: true, run: onTicketMessage },
 		reactionAdd: onTicketReaction,
 	},
+	setupCounts: [ticketSetup],
 };

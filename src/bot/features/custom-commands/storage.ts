@@ -14,6 +14,7 @@ import {
 	type Infer,
 } from "../../../db/stored-json";
 import { nullProto } from "../../../lib/safekeys";
+import type { SetupCount } from "../../../observability/db-stats";
 
 const COMMANDS = recordOf(
 	oneOf(
@@ -48,3 +49,14 @@ export const updateCustomCommands = <R>(
 	guildId: string,
 	change: (all: CustomCommands) => NotPromise<R>,
 ): Promise<R> => setting.update(guildId, change);
+
+/** For the product stats: a server with any custom command. */
+export const customCommandsSetup: SetupCount = {
+	column: "custom_commands",
+	features: ["custom_commands"],
+	count: (stored, guildId) => ({
+		features: Object.keys(setting.read(stored, guildId)).length
+			? ["custom_commands"]
+			: [],
+	}),
+};

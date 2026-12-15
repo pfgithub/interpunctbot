@@ -15,6 +15,7 @@ import {
 	unknown,
 	type Infer,
 } from "../../../db/stored-json";
+import type { SetupCount } from "../../../observability/db-stats";
 
 const ids = arrayOf(string);
 const none = () => [];
@@ -186,3 +187,18 @@ export async function saveRulePaused(
 		return true;
 	});
 }
+
+/** For the product stats: a server with rules, and each rule's kind (a delete rule's is what it deletes). */
+export const autodeleteSetup: SetupCount = {
+	column: "autodelete",
+	features: ["autodelete"],
+	count(stored, guildId) {
+		const { rules } = setting.read(stored, guildId);
+		return {
+			features: rules.length ? ["autodelete"] : [],
+			autodeleteRules: rules.map((r) =>
+				r.type === "delete" ? r.messages.type : r.type,
+			),
+		};
+	},
+};

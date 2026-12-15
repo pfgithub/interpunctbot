@@ -20,7 +20,7 @@ describe("timed events maintenance", () => {
 		// for the purge test: completed and pending rows of various ages
 		beforeStart: async (query) => {
 			const now = Date.now();
-			for (const [search, time, completed] of [
+			for (const [key, time, completed] of [
 				["old-done", now - 8 * DAY, true],
 				["old-done-2", now - 30 * DAY, true],
 				["recent-done", now - 6 * DAY, true],
@@ -28,14 +28,14 @@ describe("timed events maintenance", () => {
 				["pending", now + 30 * DAY, false],
 			] as const)
 				await query(
-					"insert into timed_events (guild_id, due_at, event, completed, status, search) values (?, ?, ?, ?, ?, ?)",
+					"insert into timed_events (guild_id, due_at, event, completed, status, key) values (?, ?, ?, ?, ?, ?)",
 					[
 						"1",
 						time,
 						JSON.stringify({ kind: "corrupted" }),
 						completed,
 						completed ? "SUCCESS" : "NEW",
-						"PURGE:" + search,
+						"PURGE:" + key,
 					],
 				);
 		},
@@ -57,7 +57,7 @@ describe("timed events maintenance", () => {
 
 	it("a stored event's guild is read back exactly (guild_id is text)", async () => {
 		await t.bot.query(
-			"insert into timed_events (guild_id, due_at, event, completed, search) values (?, ?, ?, ?, ?)",
+			"insert into timed_events (guild_id, due_at, event, completed, key) values (?, ?, ?, ?, ?)",
 			[
 				"1234567890123456789",
 				String(Date.now() + DAY),
@@ -68,12 +68,12 @@ describe("timed events maintenance", () => {
 		);
 		const row = (
 			await t.bot.query<{ guild_id: unknown }>(
-				"select guild_id from timed_events where search = ?",
+				"select guild_id from timed_events where key = ?",
 				["GUILD_ID_TEST"],
 			)
 		)[0]!;
 		expect(row.guild_id).toBe("1234567890123456789");
-		await t.bot.query("delete from timed_events where search = ?", [
+		await t.bot.query("delete from timed_events where key = ?", [
 			"GUILD_ID_TEST",
 		]);
 	});
@@ -85,10 +85,10 @@ describe("timed events maintenance", () => {
 			/timed events: deleted completed events events=2/,
 		);
 		const remaining = (
-			await t.bot.query<{ search: string }>(
-				"select search from timed_events where search like 'PURGE:%' order by search",
+			await t.bot.query<{ key: string }>(
+				"select key from timed_events where key like 'PURGE:%' order by key",
 			)
-		).map((r) => r.search);
+		).map((r) => r.key);
 		expect(remaining).toEqual([
 			"PURGE:canceled-future",
 			"PURGE:pending",
@@ -144,20 +144,20 @@ describe("timed events maintenance", () => {
 		completed: unknown;
 		status: string;
 	};
-	async function rowsFor(search: string): Promise<Row[]> {
+	async function rowsFor(key: string): Promise<Row[]> {
 		return await t.bot.query<Row>(
-			"select id, due_at, completed, status from timed_events where search = ?",
-			[search],
+			"select id, due_at, completed, status from timed_events where key = ?",
+			[key],
 		);
 	}
-	/** Wait until `search` has a stored row (the bot inserts it after handling the message). */
-	async function storedRow(search: string): Promise<Row> {
+	/** Wait until `key` has a stored row (the bot inserts it after handling the message). */
+	async function storedRow(key: string): Promise<Row> {
 		const deadline = Date.now() + 5000;
 		for (;;) {
-			const rows = await rowsFor(search);
+			const rows = await rowsFor(key);
 			if (rows.length > 0) return rows[0]!;
 			if (Date.now() > deadline)
-				throw new Error("no timed event stored for " + search);
+				throw new Error("no timed event stored for " + key);
 			await sleep(50);
 		}
 	}
@@ -304,7 +304,7 @@ describe("timed events maintenance", () => {
 		const start = t.discord.mark();
 		// one statement, so the scheduler sees all of them at once
 		await t.bot.query(
-			"insert into timed_events (guild_id, due_at, event, completed, status, search) values " +
+			"insert into timed_events (guild_id, due_at, event, completed, status, key) values " +
 				tuples.join(", "),
 			values,
 		);
@@ -325,7 +325,7 @@ describe("timed events maintenance", () => {
 		expect(deletes).toHaveLength(N);
 		const left = (
 			await t.bot.query<{ n: number | string }>(
-				"select count(*) as n from timed_events where search like 'BURST:%'",
+				"select count(*) as n from timed_events where key like 'BURST:%'",
 			)
 		)[0]!;
 		expect(Number(left.n)).toBe(0);

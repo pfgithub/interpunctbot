@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { quickrankSettings } from "../harness/quickrank";
 import { type FakeGuild, type FakeUser } from "../harness/fake-discord";
 
 const SCALE = 60;
@@ -45,15 +46,14 @@ describe("long timers (60× faster)", () => {
 				"insert into guilds (id, prefix, quickrank) values (?, 'ip!', ?)",
 				[
 					guild.id,
-					JSON.stringify({
-						byName: {},
-						byTime: [],
-						byEmoji: {
-							[e10.id]: sub10.id,
-							[e15.id]: sub15.id,
-						},
-						alsoGives: {},
-					}),
+					JSON.stringify(
+						quickrankSettings({
+							emojis: [
+								[e10, sub10],
+								[e15, sub15],
+							],
+						}),
+					),
 				],
 			);
 			const channel = guild.addChannel("general");

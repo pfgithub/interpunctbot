@@ -102,7 +102,7 @@ Reminders a minute or more ahead survive restarts. A reminder that comes due whi
 		await ctx.schedule(
 			reminder,
 			{ user_id: ctx.user.id, message: text },
-			{ in: when, search: "REMINDME:" + ctx.user.id },
+			{ in: when, key: "REMINDME:" + ctx.user.id },
 		);
 		const at = Math.floor((now + when) / 1000);
 		const set = `Reminder set for <t:${at}> (<t:${at}:R>)`;

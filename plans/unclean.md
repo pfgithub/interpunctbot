@@ -25,7 +25,7 @@
     - `sub`/`str` option builders, the `POST_MSG` route constant, `sleep` and the bot's role by name: `tests/harness/helpers.ts` has them now, and six scenario files use it; the rest still have their own copies.
     - Role positions set by hand 30 times, with a workaround to tell the bot.
 - **The fake Discord is weakly typed**: about 36 `any`, untyped components, and an untyped `RecordedCall.body`.
-- **Ticket tests are spread over 7 files with overlapping cases** (`tickets.test.ts` and `ticket-commands.test.ts` set up the same way), and `openTicket` is defined 3 times (`tickets`, `ticket-commands`, `quickrank-ticket`). `buttons-panels.test.ts` duplicates `button-games`; `message-tools` also covers `info` and `randomword`.
+- **Overlapping test files:** `buttons-panels.test.ts` duplicates `button-games`; `message-tools` also covers `info` and `randomword`.
 - **Wire snapshots are too big to review**: 12k and 9k lines. Render the components compactly.
 - **The unit-test layout is inconsistent:**
     - The framework test harness is written 4 times.
@@ -210,8 +210,6 @@ share or wants its own change:
 - **`framework/timers.ts`'s `timedEvent` takes a hand-written `parse`:** it could take a
   stored-json `Check`, as the ticket timers now read their payloads; `fun/remindme.ts` still
   casts by hand (D, B).
-- **`db-stats.ts` knows each feature's stored settings shape** to count what is set up; each
-  feature could say what it counts (A, with each feature's owner).
 - **A panel opened before a deploy that changes its stored state** breaks on its next
   render: stored element states have no version (tickets' are converted by the migration,
   others aren't).
@@ -221,8 +219,6 @@ share or wants its own change:
   `dispatcher`): `tests/harness/quickrank.ts` has `quickrankSettings`.
 - **`ticket-logs.test.ts` makes an uploads channel** and checks nothing is posted there;
   nothing stores one any more.
-- **`timed_events.search`** names the column a timed event is found by (its kind and key);
-  a clearer name wants a migration.
 - **Games:** the retention metric's label is `games` though it counts elements; the random
   word trophies map and `pause.ts` are module-level maps (B).
 - **The demo's autodelete sample** points to removed commands (B).

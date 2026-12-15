@@ -164,7 +164,7 @@ export async function applyAutodelete(
 			await deps.timedEvents.queue(
 				{
 					guildId,
-					search: AUTODELETE_SEARCH + msg.id,
+					key: AUTODELETE_KEY + msg.id,
 					content: {
 						kind: "delete_message",
 						channel_id: msg.channel_id,
@@ -192,19 +192,19 @@ function managesMessages(
 	return perms === undefined || (perms & P.ManageMessages) !== 0n;
 }
 
-/** A queued delete's search key, before the message's id: a pin cancels it by this. */
-const AUTODELETE_SEARCH = "AUTODELETE:";
+/** A queued delete's key, before the message's id: a pin cancels it by this. */
+const AUTODELETE_KEY = "AUTODELETE:";
 
 /** A message that is pinned is kept: the pin's system message cancels its autodelete. */
 export function cancelAutodeleteOnPin(
 	msg: d.GatewayMessageCreateDispatchData,
-	timedEvents: Pick<TimedEvents, "cancelSearch">,
+	timedEvents: Pick<TimedEvents, "cancelByKey">,
 ): void {
 	const guildId = msg.guild_id;
 	const pinned = msg.message_reference?.message_id;
 	if (!guildId || msg.type !== d.MessageType.ChannelPinnedMessage || !pinned)
 		return;
-	timedEvents.cancelSearch(AUTODELETE_SEARCH + pinned).catch((e: unknown) => {
+	timedEvents.cancelByKey(AUTODELETE_KEY + pinned).catch((e: unknown) => {
 		reportError(guildId, "CancelPin", e, {
 			channel_id: msg.channel_id,
 			message_id: pinned,

@@ -10,6 +10,7 @@ import {
 	settingsCommand,
 	settingsHome,
 } from "./home";
+import { prefixSetup } from "./storage";
 
 export const settings: Feature = {
 	name: "settings",
@@ -17,4 +18,5 @@ export const settings: Feature = {
 	elements: [settingsHome, generalPanel],
 	routes: [openAreaButton],
 	docsPages: [configurationPage],
+	setupCounts: [prefixSetup],
 };
