@@ -17,7 +17,7 @@ import {
 	textBlock,
 	thumbnail,
 	type Media,
-} from "../../../framework";
+} from "../../framework";
 import { cdn, label, LOADING, markers, send, type Topic } from "./common";
 import { sampleRoute } from "./route";
 

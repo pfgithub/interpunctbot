@@ -3,7 +3,7 @@
 // becomes the result; Cancel and an expired confirmation say nothing was deleted. Only the
 // member who asked can answer. The confirmation is private on slash and public on text.
 
-import { snowflakeTime } from "../../../lib/snowflake";
+import { snowflakeTime } from "../../../src/lib/snowflake";
 import {
 	askedBy,
 	checkAnswer,
@@ -21,9 +21,9 @@ import {
 	type InServer,
 	type Response,
 	type Text,
-} from "../../framework";
+} from "../../../src/bot/framework";
 import { commandRef, denied } from "./style";
-import { emoji } from "../../framework";
+import { emoji } from "../../../src/bot/framework";
 
 const DAY = 24 * 60 * 60 * 1000;
 /** Discord refuses bulk deletes of messages older than 14 days; 13 leaves a margin */

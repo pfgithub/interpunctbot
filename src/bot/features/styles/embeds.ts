@@ -1,7 +1,7 @@
 // Style samples of legacy embeds: one with every field, and smaller ones to compare with
 // plain text and components v2 layouts.
 
-import { embed, md, none, raw } from "../../../framework";
+import { embed, md, none, raw } from "../../framework";
 import { cdn, label, markers, send, type Topic } from "./common";
 
 export const embedsTopic: Topic = {

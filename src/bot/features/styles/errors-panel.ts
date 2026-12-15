@@ -9,8 +9,8 @@ import {
 	type GuildCtx,
 	type Text,
 	type InServer,
-} from "../../../framework";
-import { code, beforeCommand } from "../../../framework/naming";
+} from "../../framework";
+import { code, beforeCommand } from "../../framework/naming";
 import { funOn, label, type Topic } from "./common";
 import { sampleRoute } from "./route";
 

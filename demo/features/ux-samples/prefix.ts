@@ -10,8 +10,8 @@ import {
 	type Command,
 	type GuildCtx,
 	type InServer,
-} from "../../framework";
-import { setPrefix } from "../settings/storage";
+} from "../../../src/bot/framework";
+import { setPrefix } from "../../../src/bot/features/settings/storage";
 import { beforeCommand, code, denied } from "./style";
 
 const manageServer: InServer = { guild: true, runner: ["manage_server"] };

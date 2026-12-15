@@ -83,6 +83,10 @@ Postgres with `TEST_PG_URL`) and bot process. Tests in a file share the bot, so 
   `t.discord.allowPings()` because that ping is the point (pinbottom, the ticket staff ping, …).
   User pings aren't checked.
 - **Node flags:** the bot runs with `--disable-proto=delete`, as in production.
+- **Extra features:** `useBot({ extraFeatures: ["test"] })` gives the bot the framework's test
+  features (`tests/fixtures/features/`); `["uxSamples"]` the UX style guide's samples
+  (`demo/features/ux-samples/`). The bot itself has neither; `globalSetup` builds them with it
+  (`tsconfig.test-build.json`).
 - **Bot output** is printed when a test fails. `bot.output()` has all of it.
 
 ### Pinning current behaviour
@@ -95,8 +99,8 @@ modernization doesn't change behaviour by accident. Behaviour we know is wrong i
 
 The bot's code has a few hooks for the tests, each a no-op when its env var is unset:
 `DISCORD_API_URL` (the edge's upstream, `src/edge/main.ts`), `INTERPUNCT_CONFIG_DIR`
-(`src/config.ts`, `src/db/knex.ts`), `INTERPUNCT_TEST_FEATURE=1` (registers the framework's test
-features, `src/bot/features/fwtest/`), `INTERPUNCT_STATS_SECONDS` and
+(`src/config.ts`, `src/db/knex.ts`), `INTERPUNCT_EXTRA_FEATURES` (`src/bot/main.ts`: features the
+bot loads beside its own, set by `useBot({ extraFeatures })`), `INTERPUNCT_STATS_SECONDS` and
 `INTERPUNCT_USAGE_FLUSH_SECONDS` (shorter stats and usage intervals), and `NODE_ENV=test`
 (test-only assertions, e.g. `src/bot/framework/collectors.ts`, which `useBot` fails a test on).
 

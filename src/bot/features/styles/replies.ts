@@ -2,7 +2,7 @@
 // without a ping), an edited message, a silent one, links with and without previews, and
 // the reply markers as text commands send them (plans/ux-style.md T11, DF9).
 
-import { md, raw, reply, withWarnings } from "../../../framework";
+import { md, raw, reply, withWarnings } from "../../framework";
 import { label, send, type Topic } from "./common";
 
 const LINKS =

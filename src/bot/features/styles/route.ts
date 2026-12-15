@@ -11,7 +11,7 @@ import {
 	route,
 	type Ctx,
 	type Text,
-} from "../../../framework";
+} from "../../framework";
 import { funOn } from "./common";
 import { ERRORS, errorSample } from "./errors";
 

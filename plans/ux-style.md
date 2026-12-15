@@ -120,7 +120,7 @@ Good: `{Emoji|success} The prefix is now \`!\`. Try it: \`!help\``Bad:`✓ Set.`
 
 - **S1.** **Never tell a slash user to type `ip!`.** On slash commands and presses, name other commands by their slash form.
 - **S2.** On a **text command**, name a command by its **text form with the server's prefix** (`ip!autodelete remove 3`, or `!autodelete remove 3`) when it has one; the user is typing commands. A command with no text form gets its slash mention. (This is open question 2 in the report.)
-- **S3.** Code that names a command uses one helper that picks the form for the surface (the samples' `commandRef` in `src/bot/features/uxsamples/style.ts`; phase 2 moves it into the framework), or `{Command|…}` in docs markup. Never a hard-coded `ip!` or `/`.
+- **S3.** Code that names a command uses one helper that picks the form for the surface (the samples' `commandRef` in `demo/features/ux-samples/style.ts`; phase 2 moves it into the framework), or `{Command|…}` in docs markup. Never a hard-coded `ip!` or `/`.
 - **S4.** A reply that names a command's options writes them as Discord shows them: `count: 25`.
 
 ### Slash command mentions
@@ -401,7 +401,7 @@ Run this against every command, button and message of the feature. Each line nam
 
 ## Samples
 
-Three commands in this style, behind `INTERPUNCT_UX_SAMPLES=1` (`src/bot/features/uxsamples/`): only the demo and the samples' tests set it, so the bot's behaviour on `main` doesn't change.
+Three commands in this style, in `demo/features/ux-samples/`: only the demo and the samples' tests give them to the bot, so the bot's behaviour on `main` doesn't change.
 
 | sample            | shows                                                                              |
 | ----------------- | ---------------------------------------------------------------------------------- |

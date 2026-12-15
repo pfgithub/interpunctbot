@@ -1,11 +1,11 @@
 // Style samples of game boards: the games as they post themselves (their own elements and
 // renders, so every button plays).
 
-import { none } from "../../../framework";
-import { calculator, newCalculator } from "../../games/calculator";
-import { connectFourLobby, connectFour } from "../../games/board-games";
-import { rockPaperScissors, rockPaperScissorsLobby } from "../../games/rps";
-import { ticTacToe, ticTacToeLobby } from "../../games/ttt";
+import { none } from "../../framework";
+import { calculator, newCalculator } from "../games/calculator";
+import { connectFourLobby, connectFour } from "../games/board-games";
+import { rockPaperScissors, rockPaperScissorsLobby } from "../games/rps";
+import { ticTacToe, ticTacToeLobby } from "../games/ttt";
 import { label, send, type Topic } from "./common";
 
 export const gamesTopic: Topic = {
