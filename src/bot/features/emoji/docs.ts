@@ -1,8 +1,8 @@
 // The emoji topic page (in docs markup, DG).
 
-import type { DocsPage } from "../../framework";
+import { docsPage } from "../../framework";
 
-export const emojiPage: DocsPage = {
+export const emojiPage = docsPage({
 	path: "/help/emoji",
 	title: "Emoji",
 	summary: "Limit one of your server's emojis to members with certain roles.",
@@ -23,4 +23,4 @@ export const emojiPage: DocsPage = {
 - "I need a custom emoji from this server here" → Pick a custom emoji from this server. Emojis from other servers and Discord's built-in emojis can't be limited.
 - Only the first role was added: {Command|emoji restrict} adds one role each time. Run it once per role.
 - "More than one role matches that" → Mention the role instead of typing its name.`,
-};
+});

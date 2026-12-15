@@ -37,6 +37,7 @@ import { SensitivePictures } from "./sensitive";
 import { Framework } from "./framework";
 import { stripPosition, wireMentions } from "./message";
 import { wireView, wireViewFiles } from "./view";
+import type { RoleId } from "../../lib/snowflake";
 
 const log = logger("sensitive pictures");
 
@@ -229,12 +230,15 @@ export function createFramework({
 						reason,
 					}),
 				),
-			async messages(channelId, limit) {
+			async messages(channelId, limit, before) {
 				const list = await rest.call(
 					"GET /channels/:channel/messages",
 					{
 						params: { channel: channelId },
-						query: { limit },
+						query:
+							before === undefined
+								? { limit }
+								: { limit, before },
 					},
 				);
 				return list.map((m) => ({ id: m.id, pinned: m.pinned }));
@@ -378,7 +382,7 @@ export function createFramework({
 						user: userOf(rest.cdn, m.user),
 						nick: m.nick ?? undefined,
 						joinedAt: Date.parse(m.joined_at ?? ""),
-						roles: m.roles,
+						roles: m.roles as RoleId[],
 					};
 				} catch (e) {
 					if (

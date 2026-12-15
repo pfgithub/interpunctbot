@@ -52,7 +52,7 @@ In the text form, your command message is one of them. <@<user:bot>> asks first,
 **you**: ip!purge 4
 **inter·punct** [BOT]: **Delete the last 4 messages in this channel?** Pinned messages are kept. Your command message is one of them. You can\\'t undo this. Then **Delete 4 messages**\\: <:success:0> Deleted 3 messages in this channel. Kept 1 pinned message.
 **you**: ip!purge 101
-**inter·punct** [BOT]: @you, <:error:0> Message limit must be between 1 and 100
+**inter·punct** [BOT]: @you, <:error:0> The count must be between 1 and 100.
 [On the website](<https://interpunct.info/help/channels/purge?syntax=text>)
 ⟨select: Jump to a topic⟩
 [‹ Back] [📣 Share]",

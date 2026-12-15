@@ -30,7 +30,7 @@
 3. **Function size and complexity.** eslint holds `src` and `demo` at 150 lines per function and complexity 30 (`eslint.config.mjs`), outside the framework, the docs, the bot's own files (`src/bot/*.ts`) and tests. Lower both as functions are split; the longest left under the rule are `db/guild-deletion.ts` `createGuildDeletions` (148, a closure factory), `demo/flow/modal-answers.ts` `modalAnswers` (119) and `panels/builder-view.ts` `renderMessage` (118), and the most complex `demo/ui/editor/canvas.tsx` `slotSpan` (29), `demo/flow/format.ts` `describeStep` (28) and `demo/flow/runner.ts` `start` (27). Outside the rule (D): `runtime.ts` `createFramework` (412 lines), `elements.ts` `pressElement` (211), `sitegen.ts` `generateSite` (206), `design.ts` `checkDesign` (171), `interactions.ts` `run` (155) and `handleInteraction` (116, complexity 34), `layout.ts` `wireLayout` (131), `app.ts` `startBot` (126), `dispatcher.ts` `listenForMessages` (112); complexity: `command.ts` `command` (32), `requires.ts` `checkRequires` (29), `embed.ts` (27), `feature.ts`'s constructor (26). In the harness: `start-bot.ts` `startBot` (347).
 
 4. **Type design.** Checked outside the framework, the docs and the harness: the flow runner's step result and the demo editor's fields are tagged unions, game command specs take the framework's `CommandDocs`, and earlier passes typed the style samples' route, the help panel's place, panels' saved-panel values, the games' button names, battleship's ships and the config file. `?: … | null` left there means three states (not loaded, none, a value: `transport/guilds.ts` `systemChannelId`) or a Discord or database shape; the `Record`s keyed by data are stored JSON read through null-prototype objects. Left:
-    - **Branded ids (D):** a `Snowflake<K>` in `src/lib` (`GuildId`, `ChannelId`, `UserId`, `RoleId`, `MessageId`), branded where ids enter (gateway parsing, the ctx's ids, argument parsers) and by the stored-json checks when stored JSON is read, rolled out from the framework's `Ctx` to each feature, with `as GuildId` only in those parsers. Nothing outside the framework can start it on its own: every id a feature handles comes from the ctx.
+    - **Branded ids (D):** `src/lib/snowflake.ts` has `GuildId`, `ChannelId`, `UserId`, `RoleId` and `MessageId`, and the framework's `Ctx` hands them out (`guild.id`, `channelId`, `user.id` and `user.roles`, `message.id`), branded where they enter (createCtx, a reaction's ctx, a timed event's guild, the member a facade call returns). Left: the framework's `GuildLookup` and `DiscordFacade` still take plain strings, the argument parsers and stored-JSON checks don't brand, and features' own functions take `string`. Narrowing those, from the facade outwards, is what makes a mixed-up id a type error; each step needs the ids it receives branded first (the stored settings' checks, the parsers).
     - **Element states:** an element can give the framework a stored-json check (`ElementDef.state`), which reads every loaded state before `render` and `update` see it; a row that doesn't fit is a `TypeError`, redrawn from the element's home page where it has one. Rock paper scissors, the calculator, the autodelete panel and the quickrank panel use it; rock paper scissors and the autodelete panel turn the checked state into a union (its stage, the open page) with a pure function. What they store is unchanged. Left: the tickets panel's drafts (C); a version for stored states (D).
     - **`HelpData.examples` (D)** is still a bag of optional fields.
     - **`transport/guilds.ts` `Guild` stays as it is (A, decided):** its name, owner and member count are optional because READY lists unavailable guilds without them; one object is updated in place as a guild comes and goes (so a union would mean replacing it on each change), and the accessors already answer undefined for an unknown value.
@@ -50,7 +50,6 @@ knows. Each one wants a single source that the others read, not a check that the
 
 - **The docs refer to commands and pages by strings, and a drift check catches mismatches.**
     - `help/catalog.ts` lists topics by docs path and command name, and a page's `panel` names a settings area by string. `src/docs/drift.ts` checks after the fact that each exists (it imports `settings/home` and `help/catalog` to do it). Links between pages and `{Command|…}` references are checked when the docs registry is built.
-- **Command calls written by hand in messages:** most go through `callOf` now (emoji, purge, send, the `lists` texts). The ones left are listed under "Found in the second-opinion pass" (rule 13): each is blocked by an import cycle between the command and the module that writes its name.
 - **Help paths are written per command** (`/help/customcommands/quotes/remove` for `command remove`, `/help/channels/slowmode/set`). Each feature picks its own hierarchy, and a feature's panel page sits elsewhere (`/help/autoban`, but `/help/administration/autoban` for its panel). Paths that come from the command or the feature would leave the redirects table as the only list of old URLs.
     - Proposal (B): a command's page is `/help/<feature>/<its words>` (`/help/custom-commands/command/remove`, `/help/emoji/restrict`), the feature's own command (its panel: `autodelete`, `ticket`, `quickrank`, `panel`, `autoban`, `messages`) is `/help/<feature>`, and a feature's other pages are `/help/<feature>/<topic>`. `<feature>` is the feature's name in kebab case (one place, on the `Feature`). Commands lose `docs.path`; the registry gives each its path when the feature registers it, and docs markup, `help/catalog.ts` and the examples name a command by its name or object, not by its path. Removed-command notices get no page (a command that only answers needs none). Every path that moves gets a `redirects.json` entry, written once by a script from today's registry; from then on that table is the only list of old URLs, and a test checks each target exists. About 40 of the 160 commands move (games from `/help/fun/…` to `/help/games/…`, the `customcommands/quotes` and `test`/`owner` pages, `/help/time`, `/help/sendmsg`, …). It changes the docs registry and how DG names pages, so it waits for D's docs restructuring (§3 sitegen, §4 DG renderers).
 - **Setters that hand data to modules:** `setCommandIds` and `setCommandIdRefresh` (`slash-mentions.ts`: the slash-mention ids, read when any text is rendered). The bot could pass them in where it builds the module (More #1).
@@ -212,15 +211,38 @@ Fixed (each bug pinned first). Left on purpose:
 
 Fixed where small (bugs pinned first). Left:
 
-- **Framework (D):**
-    - `requires.ts` `roleDisplay` prints `@@everyone` (pinned in fun.test.ts "@everyone is every member").
-    - Three inline-code helpers differ from `naming.ts`' `code` (`autodelete/format-rule.ts` `inlineCode`, `custom-commands/panel.ts` and `quickrank/panel.ts` `code`); "first line, cut short" twice (`custom-commands/message-menu.ts` `snippet`, `quickrank/give.ts` `firstLine`).
-    - The display name `nick ?? global_name ?? username` is written 5 times (autoban, welcome, quickrank, `dispatcher.ts`, `interactions.ts`).
-    - `cantPost` (welcome) and `cannotPost` (pinbottom) are one check worded twice.
-    - The custom-emoji regex twice (`panels/posted-message.ts`, `styles/images.ts`); features import `code`, `beforeCommand` and `FetchedButton` from framework files the index doesn't export.
-    - `sensitive.ts` writes the attachment and content-scan flag bits as numbers; pictest names them from `discord-api-types` now.
-    - The demo editor repeats `design.ts`' `SLOTS`, `"ipslot:"` and `"ipd1."`: the editor bundle can't import `design.ts` (it uses `node:zlib`).
-- **Hand-written command names (rule 13)**, each blocked by an import cycle: `tickets/messages.ts`, `tickets/create.ts`, `custom-commands/panel.ts` ("`lists edit`").
 - **Module-level state and timers:** `tickets/close.ts` `closing` and `tickets/create.ts` `opening`/`created` (each entry goes when its close or open ends, or after 30 s). Making them per-process means building the ticket panel, routes and hooks in a `tickets()` factory, but `settings/home.ts` and `debug/diagnose.ts` import the panel and its command statically: they would need to reach a feature's settings page and command through the feature list (D). `pinbottom/repost.ts` keeps its 5 s windows in a module map for the same reason: the panel's "post it at once" opens the window the message hook then honours (each entry goes when its window ends).
 - **Performance:** the quickrank panel and Give a rank fetch each emoji over REST on every press: guild state (`transport/guilds.ts`) keeps only emoji ids, so it needs their name and animated flag, through `GuildLookup` (A, D).
-- **Docs:** `/arg/role/multiple-found-fuzzy` repeats `multiple-found` (D's `args.ts` links it); `help/catalog.ts` `categoryAnchor` rebuilds the website's heading ids.
+
+## Found in A's second full pass (A's share, round 2)
+
+Fixed where small: the edge's mention cap now counts components v2 text, the proxy refuses
+multipart parts other than `payload_json` and files, the gateway ping ignores shards with no
+heartbeat yet, `botOutranks` uses `lib/role-order`, purge's and emoji unrestrict's wording
+bugs, speedrun's plain-text footer and its crash on a guest's run, a VM test that counted
+migrations from before the squash, and plans that no longer matched the code. Then: the mention
+cap counts an interaction's answers in its channel, each bot process takes its share of the
+global REST limit, db-stats exports every usage metric, ScrapeTargetDown leaves the edge to
+EdgeDown and ProxyRefusedBody alerts, purge deletes 100 at 100, send says when a channel isn't
+a text channel, and setautodeletelimit takes whole numbers. Left:
+
+- **Edge (A):**
+    - Join and removal rules are decided twice, in `edge/guilds.ts` (`GuildCounter`) and `transport/guilds.ts` (`GuildState`).
+    - `gateway.ts` `hello`: a process index with no shards (more processes than shards) says hello with none and fails later at `start`; it should be refused at hello.
+- **Transport (A):** `edge-gateway.ts` has `shardCount` and `getShardCount()` (@discordjs/core's interface) for one value, and `connect()` throws synchronously without a socket dir but returns a promise otherwise; channel `type` is a plain number, so `ChannelType.GuildText as number` is written in 5 features.
+- **Routes:** `MatchedRoute.params` is a `Record`, which forces an eslint-disable in `policy.ts`; a `Map` would not.
+- **Observability (A):**
+    - `log.ts` `logCommand` is a command helper in the generic log module (its callers are the dispatcher and `framework/interactions.ts`).
+    - `interpunct_games_active` counts every element, not only games (renaming it breaks dashboards and rules). The configured-features counts have no quickrank or pinbottom (no `setupCounts`).
+    - `report-error.ts` writes `first_seen`/`last_seen` as strings to bigint columns (its row type says string), and increments the count with a cast `knex.raw`; both want a Postgres run to change (passed to C).
+    - `lib/prometheus.ts`: `inc` is written in both Counter and Gauge, and a counter accepts a negative `by`.
+- **Nix:** `dashboards.mts`' run-as-main check compares `import.meta.url` with a hand-built `file://` URL (`pathToFileURL` would escape it); `local-smoke.sh` doesn't set the module's bot-process count or the edge's mention cap.
+- **Features (A):**
+    - send's old-name note writes `channels sendMany` by hand (rule 13); its bot mention falls back to `<@>`.
+    - emoji: restrict names the role as `@vip`, unrestrict as a mention; inspect with no roles doesn't say anyone can use it; the emoji CDN URL is built here and in `styles/images.ts`.
+    - Audit log reasons differ: emoji writes `@name`, slowmode `set by <@id>` (a mention doesn't render there).
+    - msgtools imports welcome's `memberMessageEditor` (one feature reaching into another); `write.ts` and `edit.ts` build the same "Message" input.
+    - speedrun: `cardMessage` takes a boolean; two wordings of "not a category of this game"; `isPlace` re-checks what `arg.number({ integer })` and a range would.
+    - logging's removed-command text says "interpunctbot" and "discord policy"; `renamed("settings logging", "log <enable/disable>")` points at commands that only say logging is gone.
+    - `diagnose` is plain text with headings where rule 6 wants a layout.
+- **Tests:** channels.test.ts holds pinbottom's tests (C's); `tests/unit/edge/edge-metrics.test.ts` tests `interactions.ts` and `guilds.ts`; `security.test.ts` has a harness test and its own `POST_MSG`; the fake Discord's `effectivePings` reads `content` only, so it can't see a ping in a v2 Text Display (B).

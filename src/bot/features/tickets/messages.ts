@@ -13,6 +13,7 @@ import {
 	textWithMentions,
 	type Row,
 	type View,
+	type Text,
 } from "../../framework";
 import {
 	mentionsIn,
@@ -70,6 +71,8 @@ export function welcomePost(
 	config: TicketConfig,
 	creator: { id: string; name?: string },
 	parts: { controls: Row<never>; rank?: Row<never> },
+	/** the ticket command, as replies name it (where to write a welcome message) */
+	ticketCommand: Text,
 ): View {
 	const { welcome, welcomeMentions, welcomeDesign, transcripts } = config;
 	const pings = withUsers(welcomeMentions ?? mentionsIn(welcome ?? ""), [
@@ -82,7 +85,7 @@ export function welcomePost(
 				`<@${creator.id}>, ` +
 					(welcome
 						? fillIn(welcome, creator)
-						: "No welcome message has been set. Admins can write one in `/ticket`.") +
+						: `No welcome message has been set. Admins can write one in ${ticketCommand.markdown}.`) +
 					(transcripts ? "\n\n" + LOGGED_NOTICE : ""),
 				pings,
 			),

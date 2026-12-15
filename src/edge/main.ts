@@ -87,9 +87,13 @@ async function main(): Promise<void> {
 		/\/$/,
 		"",
 	);
+	// the relay sees interactions arrive, the proxy sees their responses leave; the policy
+	// caps an interaction's pings in the channel it was used in
+	const interactions = new InteractionTracker();
 	const policy = new Policy({
 		mentionCap: env.edgeMentionCap,
 		pictureTests: env.pictureTests,
+		interactionChannel: (t) => interactions.channelOf(t),
 	});
 	setInterval(() => policy.sweep(), 5 * 60_000).unref();
 	const fds = inheritedSockets();
@@ -99,8 +103,6 @@ async function main(): Promise<void> {
 		log.info("metrics listening", { port: metricsPort });
 	}
 
-	// the relay sees interactions arrive, the proxy sees their responses leave
-	const interactions = new InteractionTracker();
 	const rest = createRestProxy({
 		upstream,
 		token,

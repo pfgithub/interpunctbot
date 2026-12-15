@@ -17,6 +17,7 @@ import {
 	type FakeDiscord,
 	type FakeGuild,
 	type FakeMessage,
+	type FakeName,
 	type FakeRole,
 	type FakeUser,
 } from "../../tests/harness/fake-discord.ts";
@@ -93,10 +94,10 @@ export function optionKind(type: number): EntityKind {
 }
 
 /** What the fake's names say an id is, as the view's names say it. */
-const NAME_KINDS = new Map<string, NameKind>([
+/** The fake's kinds of names (FakeName) as messages name them; a guild isn't one. */
+const NAME_KINDS = new Map<FakeName["kind"], NameKind>([
 	["user", "user"],
 	["channel", "channel"],
-	["thread", "channel"],
 	["dm", "channel"],
 	["role", "role"],
 	["emoji", "emoji"],
@@ -420,12 +421,10 @@ export class FlowSession {
 	/** Names of everything with an id, for messageTranscript. */
 	names(): Names {
 		const names: Names = {};
-		// the fake names each id "<kind>:<name>"
 		for (const [id, n] of this.discord.names) {
-			const [fakeKind = "", ...rest] = n.split(":");
-			const kind = NAME_KINDS.get(fakeKind);
+			const kind = NAME_KINDS.get(n.kind);
 			if (!kind) continue; // a guild: messages never name one
-			const name = rest.join(":");
+			const name = n.name;
 			names[id] = {
 				kind,
 				name:
@@ -443,7 +442,7 @@ export class FlowSession {
 		const nameOf = (id: string, fallback: string) => {
 			if (id === d.botUser.id) return d.botUser.username;
 			const n = d.names.get(id);
-			return n?.startsWith("user:") ? n.slice(5) : fallback;
+			return n?.kind === "user" ? n.name : fallback;
 		};
 		const meta = m.interaction_metadata as
 			| {

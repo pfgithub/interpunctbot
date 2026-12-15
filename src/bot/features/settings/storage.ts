@@ -4,7 +4,7 @@
 
 import GuildRow, { DEFAULT_PREFIX } from "../../../db/guild-row";
 import { isAskSkipped, skipAsk } from "../../../db/skipped-asks";
-import type { GuildSettings } from "../../framework/context";
+import type { GuildSettings } from "../../framework";
 import type { SetupCount } from "../../../observability/db-stats";
 
 /** Who sees errors or unknown-command answers: everyone, admins (Manage Server), nobody. */

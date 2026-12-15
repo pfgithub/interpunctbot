@@ -4,7 +4,6 @@
 import { describe, expect, it } from "vitest";
 import { purge } from "../../../src/bot/features/channels/purge";
 import { send } from "../../../src/bot/features/channels/send";
-import { setCommandIds } from "../../../src/bot/slash-mentions";
 import { fakeGuildState, testCtx } from "../test-ctx";
 import { guildPayload, role } from "../framework/helpers";
 
@@ -51,6 +50,18 @@ describe("purge", () => {
 		});
 	});
 
+	it("the progress message counts one message in the singular", async () => {
+		const ctx = testCtx({
+			now: NOW,
+			settings: noQuestion,
+			messages: [{ id: idAt(NOW - 1000, 1), pinned: false }],
+		});
+		await purge.run(ctx, { count: 1 });
+		expect(ctx.sent.map((s) => s.msg.text?.markdown)).toEqual([
+			"Deleting 1 message...",
+		]);
+	});
+
 	it("still replies when the progress message can't be deleted", async () => {
 		const base = testCtx({
 			now: NOW,
@@ -72,33 +83,15 @@ describe("purge", () => {
 	});
 
 	it("checks the count first", async () => {
-		const ctx = testCtx({
-			surface: "text",
-			settings: { loadPrefix: async () => "?" },
-		});
-		const error = async (count: number, on = ctx) => {
-			const r = await purge.run(on, { count });
+		const ctx = testCtx({ surface: "text" });
+		const error = async (count: number) => {
+			const r = await purge.run(ctx, { count });
 			return r.kind === "error" ? r.error.text.markdown : r.kind;
 		};
-		expect(await error(0)).toBe(
-			"A message limit must be given, such as `?purge 25`",
-		);
-		// once the slash command's id is known, the example is its mention with the option,
-		// on text commands too (plans/ux-style.md rule 13)
-		setCommandIds([{ name: "purge", id: "1" }]);
-		try {
-			for (const on of [ctx, testCtx({ surface: "slash" })])
-				expect(await error(0, on)).toBe(
-					"A message limit must be given, such as </purge:1> `count:25`",
-				);
-		} finally {
-			setCommandIds([]);
-		}
-		expect(await error(-2)).toBe("Message limit must be positive.");
-		expect(await error(101)).toBe(
-			"Message limit must be between 1 and 100",
-		);
-		expect(await error(2.5)).toBe("Message limit must be an integer.");
+		expect(await error(0)).toBe("The count must be at least 1.");
+		expect(await error(-2)).toBe("The count must be at least 1.");
+		expect(await error(101)).toBe("The count must be between 1 and 100.");
+		expect(await error(2.5)).toBe("The count must be a whole number.");
 		expect(ctx.calls).toEqual([]);
 	});
 });
@@ -136,7 +129,7 @@ describe("send", () => {
 			error: {
 				text: {
 					markdown: expect.stringMatching(
-						/^Your message was sent to <#20000000000000001>\.\nIt could not be sent to <#20000000000000002>\./,
+						/^Your message was sent to <#20000000000000001>\.\nIt wasn't sent to <#20000000000000002>: only text channels work\.$/,
 					),
 				},
 			},

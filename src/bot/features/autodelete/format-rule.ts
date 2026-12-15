@@ -3,13 +3,15 @@
 
 import type { AutodeleteRule, DeleteRule, MatchMessages } from "./storage";
 import { durationFormat } from "../../../lib/duration-format";
+import { code } from "../../framework";
 
 /** Mentions of these ids, like `<#1>, <#2>` for `prefix` "#". */
 export const mentionList = (ids: string[], prefix: "#" | "@" | "@&") =>
 	ids.map((id) => `<${prefix}${id}>`).join(", ");
 
 /** Text in inline code (a backtick in it can't end the code). */
-export const inlineCode = (s: string) => `\`${s.replace(/`/g, "ˋ")}\``;
+/** User text in code style (the framework's code), as markdown. */
+export const inlineCode = (s: string) => code(s).markdown;
 
 /** Whose messages a rule deletes, or "" for anyone's. */
 export const whoText = (r: Pick<DeleteRule, "users" | "roles">) =>

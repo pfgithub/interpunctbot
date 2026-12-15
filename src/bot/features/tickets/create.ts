@@ -14,14 +14,15 @@ import {
 	defer,
 	fail,
 	labelled,
-	modal,
-	textInput,
 	message,
+	modal,
 	raw,
 	reply,
 	route,
+	textInput,
 	textWithMentions,
 	type Modal,
+	commandRef,
 } from "../../framework";
 import { pingUsers } from "../../../lib/allowed-mentions";
 import { scheduleAutoclose } from "./autoclose";
@@ -164,10 +165,15 @@ async function openTicketNow(
 	const rank = await ticketRankMenu(ctx.guilds, guildId);
 	const header = await ctx.discord.send(
 		channel.id,
-		welcomePost(config, creator, {
-			controls: controlsRow(config),
-			...(rank ? { rank: [rank] } : {}),
-		}),
+		welcomePost(
+			config,
+			creator,
+			{
+				controls: controlsRow(config),
+				...(rank ? { rank: [rank] } : {}),
+			},
+			await commandRef(ctx, "ticket"),
+		),
 	);
 	if (answer)
 		await postAnswer(ctx, config, {
@@ -253,10 +259,11 @@ export const createTicketButton = route({
 		if (question && !answered && config.category)
 			return { kind: "modal", modal: questionForm(question) };
 		const answer = answered ? ctx.input?.text("answer").trim() : undefined;
+		const ticket = (await commandRef(ctx, "ticket")).markdown;
 		if (!config.category)
 			return fail(
 				raw(
-					"Tickets are not set up on this server. An admin can set them up with `/ticket`; see <https://interpunct.info/help/ticket/setup>.",
+					`Tickets are not set up on this server. An admin can set them up with ${ticket}; see <https://interpunct.info/help/ticket/setup>.`,
 				),
 			);
 		return defer("private", async () => {
@@ -270,8 +277,8 @@ export const createTicketButton = route({
 				return fail(
 					raw(
 						opened.problem === "full"
-							? `The ticket category is full: Discord allows ${CATEGORY_MAX} channels in a category. Ask an admin to delete old tickets, or to choose another category in \`/ticket\`.`
-							: "The ticket category is missing. Ask an admin to choose one in `/ticket`.",
+							? `The ticket category is full: Discord allows ${CATEGORY_MAX} channels in a category. Ask an admin to delete old tickets, or to choose another category in ${ticket}.`
+							: `The ticket category is missing. Ask an admin to choose one in ${ticket}.`,
 					),
 				);
 			return reply(

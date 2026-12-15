@@ -6,6 +6,7 @@ import type * as d from "discord-api-types/v10";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import type { BackgroundCtx, GuildLookup } from "../../framework";
 import { loadAutobanWords } from "./storage";
+import { shownName } from "../../../lib/shown-name";
 
 /** Whether the bot has Ban Members on the server (undefined: it can't tell). */
 export function botCanBan(
@@ -27,7 +28,11 @@ export async function autobanOnJoin(
 	const guildId = ctx.guild.id;
 	const userId = member.user.id;
 	// Discord's display name: nickname, else global name, else username
-	const name = member.nick ?? member.user.global_name ?? member.user.username;
+	const name = shownName({
+		nick: member.nick,
+		globalName: member.user.global_name,
+		username: member.user.username,
+	});
 	const found = (await loadAutobanWords(guildId)).filter((word) =>
 		name.toLowerCase().includes(word.toLowerCase()),
 	);

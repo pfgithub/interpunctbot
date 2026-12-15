@@ -7,6 +7,7 @@ import { isPrototypeKey, ownGet } from "../../../lib/safekeys";
 import {
 	arg,
 	callMarkdown,
+	code,
 	command,
 	escapeNoPings,
 	fail,
@@ -17,7 +18,6 @@ import {
 	type GuildCtx,
 	type MovedTo,
 } from "../../framework";
-import { code } from "../../framework/naming";
 import { manageServer, savedRepliesCommand } from "./panel";
 import { loadCustomCommands, updateCustomCommands } from "./storage";
 import { listTexts, typedName } from "./texts";

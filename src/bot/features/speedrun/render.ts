@@ -1,11 +1,6 @@
 // A run or a category's rules as an embed, or as plain text where the bot can't embed links.
 
-import { embed, raw, type Msg } from "../../framework";
-import { escapeMarkdown } from "../../framework/markup";
-
-/** Embed fields keep at most 2000 characters. */
-const cut = (text: string) =>
-	text.length > 2000 ? text.substring(0, 1997) + "..." : text;
+import { embed, escapeMarkdown, raw, type Msg } from "../../framework";
 
 /** What a reply shows; `title` and `description` are markdown, already escaped. */
 export type Card = {
@@ -13,7 +8,7 @@ export type Card = {
 	title: string;
 	description: string;
 	footer: string;
-	author?: { name: string; iconUrl?: string; url: string };
+	author?: { name: string; iconUrl?: string; url?: string };
 	thumbnail?: string;
 };
 
@@ -21,10 +16,8 @@ export type Card = {
 const EMBED_COLOR = 0x2f3136;
 
 export function cardMessage(card: Card, asEmbed: boolean): Msg {
-	const title = cut(card.title);
-	const description = cut(card.description);
-	const footer = cut(card.footer);
-	const url = cut(card.url);
+	// the framework cuts an embed's fields and a message's text to Discord's limits
+	const { title, description, footer, url } = card;
 	if (asEmbed)
 		return {
 			text: raw("\u200b"),
@@ -41,9 +34,14 @@ export function cardMessage(card: Card, asEmbed: boolean): Msg {
 			],
 		};
 	let text = "";
-	if (card.author)
-		text += `By ${escapeMarkdown(card.author.name)} <${escapeMarkdown(card.author.url)}>\n\n`;
+	if (card.author) {
+		const link = card.author.url
+			? ` <${escapeMarkdown(card.author.url)}>`
+			: "";
+		text += `By ${escapeMarkdown(card.author.name)}${link}\n\n`;
+	}
 	if (url) text += url + "\n";
-	text += `**${title}**\n\n` + description + footer;
+	// the footer on a line of its own after the description, whatever it ends in
+	text += `**${title}**\n\n${description.trimEnd()}\n${footer}`;
 	return { text: raw(text) };
 }

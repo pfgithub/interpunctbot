@@ -167,6 +167,39 @@ describe("mentions", () => {
 			roles: [],
 		});
 	});
+	it("caps interaction answers' pings per channel, not per interaction", () => {
+		// each interaction has its own token: the channel it was used in is what counts
+		const channels = new Map([
+			["tok-a", "5"],
+			["tok-b", "5"],
+		]);
+		const p = new Policy({
+			mentionCap: 1,
+			interactionChannel: (token) => channels.get(token),
+		});
+		const answer = (token: string) => {
+			const m = p.match("POST", `/webhooks/1/${token}`)!;
+			return p.checkMessage(m, {
+				content: "@everyone",
+				allowed_mentions: { parse: ["everyone"] },
+			});
+		};
+		expect(answer("tok-a")).toEqual({ ok: true, pingsDropped: false });
+		expect(answer("tok-b")).toEqual({ ok: true, pingsDropped: true });
+		// and with the channel's own messages
+		const inChannel = p.match("POST", "/channels/5/messages")!;
+		expect(
+			p.checkMessage(inChannel, {
+				content: "@everyone",
+				allowed_mentions: { parse: ["everyone"] },
+			}),
+		).toEqual({ ok: true, pingsDropped: true });
+		// an interaction the edge didn't see counts per token
+		expect(answer("tok-unknown")).toEqual({
+			ok: true,
+			pingsDropped: false,
+		});
+	});
 	it("checks the message inside interaction responses", () => {
 		const p = new Policy();
 		const m = p.match("POST", "/interactions/1/tok/callback")!;

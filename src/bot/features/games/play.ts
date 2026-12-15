@@ -6,9 +6,8 @@
 //
 // The games' own text commands (`ip!tictactoe`, commands.ts) start them the same way.
 
-import { missingPermission } from "./shared/permissions";
+import { botNeeds } from "./shared/permissions";
 import { OTHER_KINDS } from "./shared/kinds";
-import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import {
 	arg,
 	button,
@@ -42,7 +41,6 @@ import {
 import { calculator, createCalculator } from "./calculator/game";
 import { circleGame, circleGameLobby } from "./circle-game/game";
 import { gettingOverIt, createGettingOverIt } from "./getting-over-it/game";
-import { gettingOverItCommand } from "./getting-over-it/command";
 import {
 	infiniteTicTacToe,
 	infiniteTicTacToeLobby,
@@ -187,12 +185,7 @@ const GAMES = {
 		players: "one",
 		fun: true,
 		launch: async (ctx) =>
-			missingPermission(ctx, {
-				flag: P.UseExternalEmojis,
-				permission: "use external emojis",
-				toDo: "play goi",
-				helpPath: gettingOverItCommand.docs.path,
-			}) ??
+			(await botNeeds(ctx, "use_external_emojis", "play goi")) ??
 			(await posted(
 				ctx,
 				gettingOverIt,

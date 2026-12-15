@@ -13,19 +13,20 @@
 import { highestFirst } from "../../../lib/role-order";
 import { RESTJSONErrorCodes } from "discord-api-types/v10";
 import { discordErrorCode } from "../../../lib/discord-errors";
-import { humanList } from "../../../lib/text";
+import { firstLine, humanList } from "../../../lib/text";
 import { logger } from "../../../observability/log";
-import { durationFromText } from "../../framework/duration";
 import {
-	inServer,
-	callOf,
 	button,
+	callOf,
 	canManageRole,
 	container,
+	durationFromText,
 	element,
 	fail,
+	inServer,
 	labelled,
 	layout,
+	MAX_CHOICES,
 	messageAction,
 	modal,
 	raw,
@@ -33,16 +34,15 @@ import {
 	reply,
 	row,
 	select,
+	Text,
 	textBlock,
 	textInput,
-	Text,
 	type Ctx,
-	type GuildCtx,
 	type FetchedMessage,
-	type Response,
+	type GuildCtx,
 	type InServer,
+	type Response,
 } from "../../framework";
-import { MAX_CHOICES } from "../../framework/menu";
 import { loadEmoji } from "./emojis";
 import {
 	cantGive,
@@ -85,9 +85,8 @@ const roleName = (ctx: Ctx, guildId: string, id: string) =>
 	ctx.guilds.role(guildId, id)?.name ?? "deleted role";
 
 /** The first line of the message, short enough for the form. */
-function firstLine(m: FetchedMessage): string {
-	const line = m.content.split("\n").find((l) => l.trim()) ?? "";
-	const short = line.length > 120 ? line.slice(0, 119) + "…" : line;
+function quotedLine(m: FetchedMessage): string {
+	const short = firstLine(m.content);
 	return short ? `> ${short}` : "> *(no text)*";
 }
 
@@ -268,7 +267,7 @@ async function initialState(
 		channel: m.channelId,
 		message: m.id,
 		member: m.authorId,
-		snippet: firstLine(m),
+		snippet: quotedLine(m),
 		ranks: ranks.map((x, i) => ({
 			role: x.role,
 			label: name(x.role).slice(0, 80),

@@ -2,7 +2,7 @@
 
 exports[`channel management > purge: more > the count must be a whole number > ip!purge -3 1`] = `
 [
-  "<@<user:owner>>, <:error:0> Message limit must be positive.",
+  "<@<user:owner>>, <:error:0> The count must be at least 1.",
 ]
 `;
 
@@ -17,7 +17,7 @@ For example: \`ip!purge 4\`
 
 exports[`channel management > purge: more > the count must be a whole number > ip!purge 1.5 1`] = `
 [
-  "<@<user:owner>>, <:error:0> Message limit must be an integer.",
+  "<@<user:owner>>, <:error:0> The count must be a whole number.",
 ]
 `;
 

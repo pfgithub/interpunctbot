@@ -241,6 +241,22 @@ describe("emoji", () => {
 		expect(emoji.roles).toEqual([]);
 	});
 
+	it("unrestrict of the last role: anyone can use the emoji", async () => {
+		const s = setup();
+		s.guild.addRole("vip");
+		await cmd(s.channel, s.owner, `ip!emoji restrict ${s.emoji.id} vip`);
+		expect(
+			await cmd(
+				s.channel,
+				s.owner,
+				`ip!emoji unrestrict ${s.emoji.id} vip`,
+			),
+		).toMatchInlineSnapshot(`
+			"<@<user:owner>>, <:success:0> Role <@&<role:vip>> removed from restrictions for <:pog:<emoji:pog>>. Anyone can now use this emoji."
+		`);
+		expect(s.emoji.roles).toEqual([]);
+	});
+
 	it("restrict needs Manage Emojis", async () => {
 		const s = setup();
 		const emoji = s.emoji;

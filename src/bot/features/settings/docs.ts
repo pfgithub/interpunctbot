@@ -1,8 +1,8 @@
 // The settings' help page: what /settings shows and its General page.
 
-import type { DocsPage } from "../../framework";
+import { docsPage } from "../../framework";
 
-export const configurationPage: DocsPage = {
+export const configurationPage = docsPage({
 	path: "/help/configuration",
 	title: "Configuration",
 	summary:
@@ -34,4 +34,4 @@ The General page has the settings for the whole bot:
 - You forgot the prefix: mention {Interpunct} and type settings, like {Code|@inter·punct settings}.
 - A text command does nothing: error messages may be hidden. Turn them back on in General.
 - Slash commands always show their errors to the person who used them, whatever these settings say.`,
-};
+});

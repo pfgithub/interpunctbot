@@ -12,6 +12,7 @@
 // the code that wrote them, so a payload that no longer makes sense is refused there.
 
 import type { Ctx, Runtime } from "./context";
+import type { GuildId } from "../../lib/snowflake";
 
 /**
  * What a timed event's handler gets: the guild and Discord, no user or channel. `guilds`
@@ -79,7 +80,7 @@ export function createBackgroundCtx(
 	guildId: string,
 ): BackgroundCtx {
 	return {
-		guild: { id: guildId, settings: runtime.settings(guildId) },
+		guild: { id: guildId as GuildId, settings: runtime.settings(guildId) },
 		...withoutGuild(runtime, guildId),
 	};
 }

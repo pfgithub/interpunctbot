@@ -2,24 +2,25 @@
 // read back into the builder.
 
 import {
-	inServer,
 	denial,
 	designGist,
 	dropBlocks,
+	inServer,
 	messageAction,
 	postedDesign,
-	rowsAsBlock,
 	reply,
-	type GuildCtx,
+	rowsAsBlock,
 	type Design,
+	type FetchedButton,
 	type FetchedMessage,
+	type GuildCtx,
 	type Response,
 } from "../../framework";
-import type { FetchedButton } from "../../framework/context";
 import { colorOfStyle, managesServer, type PanelButton } from "./panel";
 import { grantedRole, inertButton } from "./buttons";
 import { MAX_BUTTONS } from "./builder-state";
 import { panelBuilder, stateOf, warn } from "./builder";
+import { customEmojiId } from "../../../lib/text";
 
 /** A posted button as the builder has it; undefined if it isn't a panel's. */
 function fromPosted(ctx: GuildCtx, b: FetchedButton): PanelButton | undefined {
@@ -27,9 +28,7 @@ function fromPosted(ctx: GuildCtx, b: FetchedButton): PanelButton | undefined {
 		color: colorOfStyle(b.style) ?? "secondary",
 		label: b.label ?? "",
 		// a custom emoji by its id, as the builder keeps them
-		...(b.emoji
-			? { emoji: /^<a?:\w*:(\d+)>$/.exec(b.emoji)?.[1] ?? b.emoji }
-			: {}),
+		...(b.emoji ? { emoji: customEmojiId(b.emoji) ?? b.emoji } : {}),
 	};
 	if (b.url) return { ...common, action: { kind: "link", url: b.url } };
 	if (b.customId === inertButton.id())

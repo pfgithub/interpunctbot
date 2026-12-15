@@ -377,15 +377,15 @@ describe("welcome / goodbye messages", () => {
 		});
 		expect(await save(s, "welcome", locked, "Welcome {Mention}"))
 			.toMatchInlineSnapshot(`
-			{
-			  "notes": [],
-			  "panel": "👋 Welcome · <#<channel:locked>>
-			-# Welcome <@<user:bot>>
-			⚠️ I can't send messages in <#<channel:locked>>: give <@<user:bot>> **Send Messages** there, or choose another channel
-			🚪 Goodbye · Off
-			-# Nothing is posted when someone leaves.",
-			}
-		`);
+				{
+				  "notes": [],
+				  "panel": "👋 Welcome · <#<channel:locked>>
+				-# Welcome <@<user:bot>>
+				⚠️ I can't send messages in <#<channel:locked>>: give me **Send Messages** there, or choose another channel
+				🚪 Goodbye · Off
+				-# Nothing is posted when someone leaves.",
+				}
+			`);
 	});
 
 	it("goodbye: set, then a leaving member is announced", async () => {

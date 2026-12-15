@@ -83,6 +83,31 @@ describe("interaction tracker", () => {
 		expect(value(lateSeries) - late0).toBe(1);
 	});
 
+	it("knows each interaction token's channel for 15 minutes", () => {
+		let now = 0;
+		const tracker = new InteractionTracker(() => now);
+		tracker.received({ id: "1", type: 3, token: "t1", channel_id: "50" });
+		tracker.received({
+			id: "2",
+			type: 2,
+			token: "t2",
+			channel: { id: "60" },
+		});
+		expect(tracker.channelOf("t1")).toBe("50");
+		expect(tracker.channelOf("t2")).toBe("60");
+		expect(tracker.channelOf("t3")).toBeUndefined();
+		// answering doesn't forget it: follow-ups use the token for 15 minutes
+		tracker.responded("1", {
+			callbackType: 6,
+			status: 204,
+			code: undefined,
+		});
+		expect(tracker.channelOf("t1")).toBe("50");
+		now = 15 * 60_000 + 1;
+		tracker.sweep();
+		expect(tracker.channelOf("t1")).toBeUndefined();
+	});
+
 	it("counts a callback the policy refused as refused, not unanswered", () => {
 		let now = 0;
 		const tracker = new InteractionTracker(() => now);

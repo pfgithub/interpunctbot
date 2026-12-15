@@ -1,6 +1,6 @@
 // The custom commands' replies (markdown, sent as they are).
 
-import { beforeCommand } from "../../framework/naming";
+import { beforeCommand } from "../../framework";
 import type { CustomCommands } from "./storage";
 
 /** A custom command as members type it: the prefix (with a space after a word), then its name. */

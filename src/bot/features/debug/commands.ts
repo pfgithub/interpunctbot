@@ -11,6 +11,7 @@ import {
 	raw,
 	reply,
 } from "../../framework";
+import { sleep } from "../../../lib/sleep";
 import { hiddenDocs } from "./hidden-docs";
 import { restartMarkerPath, writeRestartMarker } from "./restart";
 import { saveAutodeleteLimit } from "./storage";
@@ -73,7 +74,7 @@ const warnEventually = command({
 	requires: funOn,
 	run: () =>
 		defer("public", async () => {
-			await new Promise((r) => setTimeout(r, 5000));
+			await sleep(5000);
 			return reply(raw("warning"), { tone: "warning" });
 		}),
 });
@@ -92,7 +93,10 @@ const crash = command({
 const restart = command({
 	name: "restart",
 	slash: false,
-	docs: hiddenDocs("/help/owner/restart", "restart the shard"),
+	docs: hiddenDocs(
+		"/help/owner/restart",
+		"Restart this bot process; the launcher starts it again.",
+	),
 	args: {},
 	requires: { runner: ["bot_owner"] },
 	async run(ctx) {
@@ -120,7 +124,13 @@ const setautodeletelimit = command({
 	},
 	args: {
 		guild: arg.word({ description: "The server's id" }),
-		limit: arg.number({ description: "The new limit" }),
+		limit: arg.refine(
+			arg.number({ description: "The new limit", integer: true }),
+			{
+				parse: (n) => (Number.isInteger(n) && n >= 0 ? n : undefined),
+				error: "The limit must be a whole number, 0 or more.",
+			},
+		),
 	},
 	requires: { runner: ["bot_owner"] },
 	async run(_ctx, { guild, limit }) {

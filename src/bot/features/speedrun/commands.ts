@@ -8,22 +8,22 @@ import { ownGet } from "../../../lib/safekeys";
 import { ordinal } from "../../../lib/text";
 import {
 	arg,
-	command,
 	callOf,
+	command,
 	defer,
+	escapeMarkdown,
 	escapeNoPings,
 	fail,
 	md,
 	raw,
 	reply,
-	UserError,
 	usageFail,
+	UserError,
 	type Command,
 	type Ctx,
 	type GuildCtx,
 	type Response,
 } from "../../framework";
-import { escapeMarkdown } from "../../framework/markup";
 import * as api from "./api";
 import { cardMessage, type Card } from "./render";
 import { clearDefault, loadDefault, saveDefault } from "./storage";
@@ -81,6 +81,30 @@ function canEmbed(ctx: Ctx): boolean {
 const card = (ctx: Ctx, c: Card): Response =>
 	reply(cardMessage(c, canEmbed(ctx)));
 
+/** Who ran a run, as its card shows them. */
+type Runner = NonNullable<Card["author"]>;
+
+/** The run's first runner: their speedrun.com account, or a guest's name. */
+function runnerOf(
+	board: api.Leaderboard,
+	placed: api.Placed,
+): Runner | undefined {
+	const first = placed.run.players[0];
+	if (!first) return undefined;
+	if (first.rel === "guest") return { name: first.name };
+	const user = board.players.data.find(
+		(p) => p.rel === "user" && p.id === first.id,
+	);
+	if (user?.rel !== "user") return undefined;
+	return {
+		name: user.names.international,
+		iconUrl: user.location
+			? `https://www.speedrun.com/images/flags/${user.location.country.code}.png`
+			: undefined,
+		url: user.weblink,
+	};
+}
+
 /** Which run to show: the one in a place, or a runner's (by speedrun.com username). */
 type RunChoice = { place: number } | { runner: string };
 
@@ -92,12 +116,9 @@ async function showRun(
 	const start = ctx.now();
 	const { gameId, category } = await gameAndCategory(ctx, categoryName);
 	const board = await api.leaderboard(gameId, category.id);
-	const player = (id: string) => board.players.data.find((p) => p.id === id);
 	const found = board.runs.find((r) =>
 		"runner" in which
-			? player(
-					r.run.players[0]?.id ?? "",
-				)?.names.international.toLowerCase() ===
+			? runnerOf(board, r)?.name.toLowerCase() ===
 				which.runner.toLowerCase()
 			: r.place === which.place,
 	);
@@ -117,8 +138,6 @@ async function showRun(
 					),
 				);
 	const run = found.run;
-	// a speedrun.com run always has at least one player
-	const runner = player(run.players[0]!.id)!;
 	const boardCategory = board.category.data;
 	// the game's trophy pictures: trophy-1st to trophy-4th
 	const trophy = ownGet(
@@ -128,13 +147,7 @@ async function showRun(
 	return card(ctx, {
 		url: run.weblink,
 		title: escapeMarkdown(speedrunTimeFormat(run.times.primary_t)),
-		author: {
-			name: runner.names.international,
-			iconUrl: runner.location
-				? `https://www.speedrun.com/images/flags/${runner.location.country.code}.png`
-				: undefined,
-			url: runner.weblink,
-		},
+		author: runnerOf(board, found),
 		description: `[${escapeMarkdown(boardCategory.name)}](${boardCategory.weblink})\n\t${escapeMarkdown(run.comment || "No comment")}\n\t`,
 		footer: `Took ${ctx.now() - start} ms`,
 		thumbnail: trophy?.uri,

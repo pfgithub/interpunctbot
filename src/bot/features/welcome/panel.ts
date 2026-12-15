@@ -12,22 +12,21 @@
 // Edit message (Apps → interpunct) on a posted welcome or goodbye message opens the same
 // form, and changes that message too.
 
-import { hasPermissions } from "../../../lib/permissions";
 import { fillMember } from "./fill";
 import { backToSettings } from "../settings/back";
-import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
+import { ChannelType } from "discord-api-types/v10";
 import {
 	button,
 	checkDesign,
+	checkRequires,
 	command,
 	container,
 	designCode,
 	designGist,
-	designLayout,
 	designHint,
+	designLayout,
 	element,
 	escapeNoPings,
-	withoutUnsendable,
 	labelled,
 	layout,
 	MAX_MODAL_TEXT,
@@ -35,6 +34,7 @@ import {
 	modalText,
 	openModal,
 	raw,
+	readBox,
 	reply,
 	route,
 	row,
@@ -42,21 +42,21 @@ import {
 	selectInput,
 	setterMentions,
 	storedDesign,
-	readBox,
 	textBlock,
 	textInput,
 	textWithMentions,
+	withoutUnsendable,
 	type Command,
 	type Ctx,
-	type GuildCtx,
 	type Design,
 	type FetchedMessage,
+	type GuildCtx,
+	type InServer,
 	type Modal,
 	type Response,
 	type View,
-	type InServer,
+	cantPostIn,
 } from "../../framework";
-import { checkRequires } from "../../framework/requires";
 import { globalConfig } from "../../../config";
 import { loadMemberMessage, saveMemberMessage, type Which } from "./storage";
 import { channelOf } from "./events";
@@ -99,22 +99,6 @@ const WORDS = {
 		start: "{Name} left the server.",
 	},
 } as const;
-
-/** Why the bot can't post in `channelId` and what to do, or undefined. */
-function cantPost(ctx: GuildCtx, channelId: string): string | undefined {
-	const c = ctx.guilds.channel(channelId);
-	if (!c || c.guildId !== ctx.guild?.id)
-		return "That channel is gone: choose another channel";
-	if (c.type !== (ChannelType.GuildText as number))
-		return `<#${channelId}> isn't a text channel: choose another channel`;
-	const perms = ctx.guilds.botPermissionsFor(channelId);
-	const bot = ctx.guilds.botUserId
-		? `<@${ctx.guilds.botUserId}>`
-		: "inter·punct";
-	if (hasPermissions(perms, P.SendMessages) === false)
-		return `I can't send messages in <#${channelId}>: give ${bot} **Send Messages** there, or choose another channel`;
-	return undefined;
-}
 
 /** The message as it would be posted, with the presser as the member. */
 function filled(ctx: GuildCtx, message: string): string {
@@ -193,7 +177,7 @@ function card(ctx: GuildCtx, w: Which, s: Side) {
 /** Why the message isn't posted although it has a channel or a text, if it isn't. */
 function missing(ctx: GuildCtx, s: Side): string | undefined {
 	if (s.channel) {
-		const problem = cantPost(ctx, s.channel);
+		const problem = cantPostIn(ctx, s.channel);
 		if (problem) return problem;
 		return s.message ? undefined : "No message: write one to turn it on";
 	}

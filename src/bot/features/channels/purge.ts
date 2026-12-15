@@ -39,6 +39,8 @@ const DAY = 24 * 60 * 60 * 1000;
 /** Discord's limit for bulk deletes is 14 days; 13 leaves a margin */
 const BULK_MAX_AGE = 13 * DAY;
 const PROGRESS_EVERY = 3000;
+/** what Discord gives in one page of a channel's messages, and what purge deletes at most */
+const MAX_FETCH = 100;
 
 /**
  * `messages` split by what Discord allows: the `recent` ones can go in one bulk delete,
@@ -55,19 +57,16 @@ function byAge<M extends { id: string }>(
 	};
 }
 
-async function countError(
-	ctx: Ctx,
-	count: number,
-): Promise<string | undefined> {
-	if (!count) {
-		const example = await callOf(ctx, purge, { count: "25" });
-		return `A message limit must be given, such as ${example.markdown}`;
-	}
-	if (count < 1) return "Message limit must be positive.";
-	if (count > 100) return "Message limit must be between 1 and 100";
-	if (!Number.isInteger(count)) return "Message limit must be an integer.";
+/** What's wrong with `count`, if anything. */
+function countError(count: number): string | undefined {
+	if (count < 1) return "The count must be at least 1.";
+	if (count > MAX_FETCH) return "The count must be between 1 and 100.";
+	if (!Number.isInteger(count)) return "The count must be a whole number.";
 	return undefined;
 }
+
+/** "1 message", "3 messages" */
+const messageCount = (n: number) => `${n} ${plural(n, "message")}`;
 
 function progressText(deleted: number, total: number): string {
 	const marks = Math.floor((deleted / total) * 10);
@@ -84,11 +83,11 @@ const deleting: InServer = {
 };
 
 async function run(ctx: Ctx, { count }: { count: number }): Promise<Response> {
-	const error = await countError(ctx, count);
+	const error = countError(count);
 	if (error) return fail(raw(error));
 	if (await asksSkipped(ctx, ASK))
 		return reply(raw(await deleteLast(ctx, count)), { tone: "success" });
-	const messages = `${count} ${plural(count, "message")}`;
+	const messages = messageCount(count);
 	const asked = askedBy(ctx);
 	const id = (answer: string) =>
 		answerRoute.id(answer, String(count), ...asked);
@@ -128,7 +127,7 @@ export const answerRoute = route<Answer, InServer>({
 			!asked ||
 			!Number.isInteger(n) ||
 			n < 1 ||
-			n > 100
+			n > MAX_FETCH
 		)
 			return undefined;
 		return { answer, count: n, ...asked };
@@ -149,6 +148,32 @@ export const answerRoute = route<Answer, InServer>({
 });
 
 /**
+ * The channel's last `count` messages (at most 100) but `except`: one more is fetched to
+ * make up for it, from a second page when the first is full.
+ */
+async function lastMessages(
+	ctx: Ctx,
+	count: number,
+	except: string | undefined,
+): Promise<{ id: string; pinned: boolean }[]> {
+	const page = await ctx.discord.messages(
+		ctx.channelId,
+		except === undefined ? count : Math.min(count + 1, MAX_FETCH),
+	);
+	const list = page.filter((m) => m.id !== except);
+	const oldest = page.at(-1);
+	if (list.length < count && page.length === MAX_FETCH && oldest)
+		list.push(
+			...(await ctx.discord.messages(
+				ctx.channelId,
+				count - list.length,
+				oldest.id,
+			)),
+		);
+	return list.slice(0, count);
+}
+
+/**
  * Deletes the channel's last `count` messages but pinned ones and `except` (the
  * confirmation), with a progress message meanwhile; what it did.
  */
@@ -158,19 +183,12 @@ async function deleteLast(
 	except?: string,
 ): Promise<string> {
 	const channel = ctx.channelId;
-	const latest = (
-		await ctx.discord.messages(
-			channel,
-			except === undefined ? count : Math.min(count + 1, 100),
-		)
-	)
-		.filter((m) => m.id !== except)
-		.slice(0, count);
+	const latest = await lastMessages(ctx, count, except);
 	const toDelete = latest.filter((m) => !m.pinned);
 	const skipped = latest.length - toDelete.length;
 	const progress = await ctx.discord.send(
 		channel,
-		message(`Deleting ${toDelete.length} messages...`),
+		message(`Deleting ${messageCount(toDelete.length)}...`),
 	);
 	const { recent, old } = byAge(toDelete, ctx.now());
 	await ctx.discord.deleteMessages(
@@ -213,7 +231,7 @@ async function deleteLast(
 			log.warn("deleting the progress message failed", { err: e }),
 		);
 	return (
-		`Deleted ${toDelete.length} ${plural(toDelete.length, "message")} in this channel.` +
+		`Deleted ${messageCount(toDelete.length)} in this channel.` +
 		(skipped
 			? ` Kept ${skipped} ${plural(skipped, "pinned message")}.`
 			: "")
@@ -236,7 +254,7 @@ export const purge: Command = command({
 			},
 			{
 				in: "purge 101",
-				out: "{Atmention|you}, {Emoji|failure} Message limit must be between 1 and 100",
+				out: "{Atmention|you}, {Emoji|failure} The count must be between 1 and 100.",
 			},
 		],
 	},
@@ -246,10 +264,6 @@ export const purge: Command = command({
 			integer: true,
 		}),
 	},
-	requires: {
-		guild: true,
-		runner: ["manage_messages_here"],
-		bot: ["manage_messages"],
-	},
+	requires: deleting,
 	run,
 });

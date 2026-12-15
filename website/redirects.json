@@ -154,5 +154,6 @@
 	"/help/retired/set/managebotrole": "/help/settings/",
 	"/errors/quickrank/name/comma-not-allowed": "/errors/quickrank/",
 	"/errors/quickrank/name-already-used": "/errors/quickrank/",
-	"/errors/quickrank/emoji-already-used": "/errors/quickrank/"
+	"/errors/quickrank/emoji-already-used": "/errors/quickrank/",
+	"/arg/role/multiple-found-fuzzy": "/arg/role/multiple-found/"
 }

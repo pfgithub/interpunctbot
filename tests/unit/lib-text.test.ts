@@ -2,6 +2,8 @@
 
 import { describe, expect, it } from "vitest";
 import {
+	customEmojiId,
+	firstLine,
 	humanList,
 	ordinal,
 	plural,
@@ -82,5 +84,23 @@ describe("truncate", () => {
 	it("keeps text that fits, and cuts the rest to the length with an ellipsis", () => {
 		expect(truncate("abc", 3)).toBe("abc");
 		expect(truncate("abcd", 3)).toBe("ab…");
+	});
+});
+
+describe("firstLine", () => {
+	it("is the first line with text, cut with … past max", () => {
+		expect(firstLine("\n  \nhello\nworld")).toBe("hello");
+		expect(firstLine("abcdef", 4)).toBe("abc…");
+		expect(firstLine("abcd", 4)).toBe("abcd");
+		expect(firstLine(" \n ")).toBe("");
+	});
+});
+
+describe("customEmojiId", () => {
+	it("reads a custom emoji's id, animated too; nothing else", () => {
+		expect(customEmojiId("<:wave:123>")).toBe("123");
+		expect(customEmojiId("<a:spin:45>")).toBe("45");
+		expect(customEmojiId("👋")).toBeUndefined();
+		expect(customEmojiId("<:wave:123> hi")).toBeUndefined();
 	});
 });
