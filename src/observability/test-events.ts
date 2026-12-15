@@ -57,6 +57,8 @@ export type TestEvent =
 	| { event: "guildDataDeleted"; guild: string }
 	/** a sweep of the pending deletions finished: `due` were processed, `armed` timers set */
 	| { event: "guildDeletionsSwept"; due: number; armed: number }
+	/** an error report was stored (reportError's background save finished) */
+	| { event: "errorReportSaved"; guild: string; source: string }
 	/** old error reports were deleted */
 	| { event: "errorReportsPurged"; count: number }
 	/** an autodelete rule paused for lack of permission; `canceled` deletions were dropped */
