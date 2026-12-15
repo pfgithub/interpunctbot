@@ -38,7 +38,7 @@ describe("interaction tracker", () => {
 		const ok0 = value(okSeries);
 		const late0 = value(lateSeries);
 		const count0 = value(
-			`interpunct_edge_interaction_response_seconds_count{type="component",response="deferred_update"}`,
+			`interpunct_edge_interaction_response_seconds_count{type="component",response="deferred_message_update"}`,
 		);
 
 		tracker.received({ id: "1", type: 3 });
@@ -51,12 +51,12 @@ describe("interaction tracker", () => {
 		expect(value(okSeries) - ok0).toBe(1);
 		expect(
 			value(
-				`interpunct_edge_interaction_response_seconds_count{type="component",response="deferred_update"}`,
+				`interpunct_edge_interaction_response_seconds_count{type="component",response="deferred_message_update"}`,
 			) - count0,
 		).toBe(1);
 		expect(
 			value(
-				`interpunct_edge_interaction_response_seconds_bucket{type="component",response="deferred_update",le="1"}`,
+				`interpunct_edge_interaction_response_seconds_bucket{type="component",response="deferred_message_update",le="1"}`,
 			),
 		).toBe(0);
 

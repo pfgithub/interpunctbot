@@ -409,7 +409,7 @@ describe("edge", () => {
 		).toBe(1);
 		// labelled by the callback's response type (this command replies at once)
 		expect(after).toMatch(
-			/^interpunct_edge_interaction_response_seconds_bucket\{type="slash",response="message",le="3"\} [1-9]/m,
+			/^interpunct_edge_interaction_response_seconds_bucket\{type="slash",response="channel_message_with_source",le="3"\} [1-9]/m,
 		);
 
 		expect(
