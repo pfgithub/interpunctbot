@@ -177,6 +177,23 @@ describe("/quickrank and /rank", () => {
 		);
 	}, 60_000);
 
+	it("KNOWN BUG: a rank with only its role (given from the member's message) isn't kept", async () => {
+		const { step, text, stored } = await open();
+		await step("owner", { slash: "quickrank" });
+		await step("owner", { click: "Add a rank" });
+		await step("owner", {
+			select: ["SUB-10"],
+			placeholder: "Choose a role",
+		});
+		expect(text("owner")).toContain(
+			"Moderators give it from the member's message",
+		);
+		await step("owner", { click: "Add the rank" });
+		// back on the list, which has no rank, and nothing is stored
+		expect(text("owner")).toContain("No ranks yet");
+		expect(await stored()).toBeUndefined();
+	}, 60_000);
+
 	it("a role, a name or an emoji another rank has is refused", async () => {
 		const { step, text } = await open();
 		await step("owner", { slash: "quickrank" });
