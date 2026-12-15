@@ -298,6 +298,26 @@ describe("edge", () => {
 		);
 	});
 
+	it("KNOWN BUG: a '#' in the path is checked as one route and sent as another", async () => {
+		const { guild, member } = setup();
+		const role = guild.addRole("cool");
+		const start = t.discord.mark();
+		// checked as "remove a role from a member"; undici drops the fragment
+		const res = await edgeRequest(
+			"DELETE",
+			`/guilds/${guild.id}/members/${member.id}#/roles/${role.id}`,
+		);
+		expect(res.refused).toBeUndefined();
+		// ...so Discord is asked to kick the member (a route the fake doesn't implement)
+		const kick = `DELETE /guilds/${guild.id}/members/${member.id}`;
+		expect(
+			t.discord.callsSince(start).map((c) => `${c.method} ${c.path}`),
+		).toEqual([kick]);
+		expect(
+			t.discord.unhandled.splice(0).map((c) => `${c.method} ${c.path}`),
+		).toEqual([kick]);
+	});
+
 	it("caps mass bans per guild", async () => {
 		const { guild } = setup();
 		t.bot.allowEdgeRefusals();

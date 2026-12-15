@@ -33,6 +33,14 @@ describe("normalizePath", () => {
 	});
 });
 
+describe("KNOWN BUG: normalizePath", () => {
+	it("lets a '#' through, which undici drops with what follows it", () => {
+		expect(normalizePath("/api/v10/guilds/1/members/2#/roles/3")).toBe(
+			"/guilds/1/members/2#/roles/3",
+		);
+	});
+});
+
 describe("routes", () => {
 	const p = new Policy();
 	it("allows what the bot uses", () => {
@@ -222,6 +230,28 @@ describe("mentions", () => {
 	});
 });
 
+describe("KNOWN BUG: interaction responses", () => {
+	it("pass unknown callback types and non-string roles unchecked", () => {
+		const p = new Policy();
+		const m = p.match("POST", "/interactions/1/tok/callback")!;
+		for (const body of [
+			{ type: "4", data: { content: "@everyone" } },
+			{ type: 12, data: { content: "@everyone" } },
+		])
+			expect(p.checkMessage(m, body)).toEqual({
+				ok: true,
+				pingsDropped: false,
+			});
+		const send = p.match("POST", "/channels/1/messages")!;
+		expect(
+			p.checkMessage(send, {
+				content: "<@&2>",
+				allowed_mentions: { roles: [2] },
+			}),
+		).toEqual({ ok: true, pingsDropped: false });
+	});
+});
+
 describe("rate caps", () => {
 	it("refuses bans past the per-guild cap", () => {
 		const p = new Policy();
@@ -232,6 +262,34 @@ describe("rate caps", () => {
 		expect(ban("2")).toBe(true);
 		// a minute later it's allowed again
 		expect(ban("1", 1000 + 60_001)).toBe(true);
+	});
+});
+
+describe("KNOWN BUG: route params", () => {
+	it("match ids in any spelling, so each spelling has its own cap", () => {
+		const p = new Policy();
+		expect(p.match("PUT", "/guilds/0123/bans/9")).toBeDefined();
+		expect(p.match("PUT", "/guilds/%31%32%33/bans/9")).toBeDefined();
+		const ban = (guild: string) =>
+			p.countAgainstCap(p.match("PUT", `/guilds/${guild}/bans/9`)!, 1000);
+		for (let i = 0; i < 30; i++) expect(ban("123")).toBe(true);
+		expect(ban("123")).toBe(false);
+		expect(ban("0123")).toBe(true);
+	});
+});
+
+describe("KNOWN BUG: rewriteMultipart's boundary", () => {
+	it("reads `boundary=` inside another parameter's name", () => {
+		const body = Buffer.from(
+			'--a\r\nContent-Disposition: form-data; name="payload_json"\r\n\r\n{}\r\n--a--\r\n',
+		);
+		expect(
+			rewriteMultipart(
+				body,
+				"multipart/form-data; xboundary=a; boundary=b",
+				(p) => p,
+			),
+		).toBeDefined();
 	});
 });
 

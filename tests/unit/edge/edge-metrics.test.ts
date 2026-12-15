@@ -108,6 +108,15 @@ describe("interaction tracker", () => {
 		expect(tracker.channelOf("t1")).toBeUndefined();
 	});
 
+	it("KNOWN BUG: stops learning tokens' channels when 20,000 are known", () => {
+		const tracker = new InteractionTracker(() => 0);
+		for (let i = 0; i < 20_000; i++)
+			tracker.received({ token: `t${i}`, channel_id: "50" });
+		tracker.received({ token: "new", channel_id: "60" });
+		expect(tracker.channelOf("new")).toBeUndefined();
+		expect(tracker.channelOf("t0")).toBe("50");
+	});
+
 	it("counts a callback the policy refused as refused, not unanswered", () => {
 		let now = 0;
 		const tracker = new InteractionTracker(() => now);
