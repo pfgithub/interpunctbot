@@ -167,6 +167,20 @@ describe("mentions", () => {
 			roles: [],
 		});
 	});
+	it("KNOWN BUG: interaction answers in one channel are capped per interaction, not per channel", () => {
+		// each interaction has its own token, so a bot answering many interactions in one
+		// channel with @everyone is never capped
+		const p = new Policy({ mentionCap: 1 });
+		const answer = (token: string) => {
+			const m = p.match("POST", `/webhooks/1/${token}`)!;
+			return p.checkMessage(m, {
+				content: "@everyone",
+				allowed_mentions: { parse: ["everyone"] },
+			});
+		};
+		expect(answer("tok-a")).toEqual({ ok: true, pingsDropped: false });
+		expect(answer("tok-b")).toEqual({ ok: true, pingsDropped: false });
+	});
 	it("checks the message inside interaction responses", () => {
 		const p = new Policy();
 		const m = p.match("POST", "/interactions/1/tok/callback")!;
