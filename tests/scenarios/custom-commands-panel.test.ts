@@ -335,7 +335,7 @@ describe("saved replies: /command and the message menu", () => {
 		expect(content).toMatch(/y…\n-# Answered by <@\d+> with `ip!long`$/);
 	}, 60_000);
 
-	it("KNOWN BUG: Answer with a saved reply offers only the first 25 replies, and doesn't say so", async () => {
+	it("Answer with a saved reply, with more replies than a menu holds: the name is typed", async () => {
 		const replies = Object.fromEntries(
 			Array.from({ length: 30 }, (_, i) => [
 				`r${String(i).padStart(2, "0")}`,
@@ -355,9 +355,17 @@ describe("saved replies: /command and the message menu", () => {
 			idOf(actions, "Answer with a saved reply"),
 		);
 		const answer = await t.discord.waitForInteractionResponse(ix);
-		const json = JSON.stringify(answer.data);
-		expect(json).toContain("ip!r24");
-		expect(json).not.toContain("ip!r25");
-		expect(json).not.toMatch(/\b30 saved replies\b|more/);
+		const form = answer.data as { custom_id: string };
+		expect(JSON.stringify(form)).toContain(
+			"Its name, as typed after the prefix. This server has 30 saved replies; /command lists them.",
+		);
+		const mark = t.discord.mark();
+		t.discord.submitLabelledModal(s.channel, s.owner, form.custom_id, {
+			name: { type: 4, value: " IP!R27 " },
+		});
+		const posted = await t.discord.waitForBotMessage(s.channel, {
+			after: mark,
+		});
+		expect(posted.body.content).toMatch(/^reply 27\n-# Answered by/);
 	});
 });

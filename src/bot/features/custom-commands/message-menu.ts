@@ -209,25 +209,53 @@ export const answerAction = messageAction({
 						`<@${m.authorId}> asked:\n> ${quoted || "*(no text)*"}`,
 					),
 				),
-				labelled({
-					label: "Reply",
-					description: "Posted as a reply to their message.",
-					key: "reply",
-					input: {
-						type: "select",
-						placeholder: "Choose a reply",
-						options: replies.slice(0, MAX_OPTIONS).map((r) => ({
-							label: typedCommand(prefix, r.name).slice(0, 100),
-							value: r.name.slice(0, 100),
-							description: firstLine(r.text, 100) || undefined,
-						})),
-					},
-				}),
+				replies.length <= MAX_OPTIONS
+					? labelled({
+							label: "Reply",
+							description: "Posted as a reply to their message.",
+							key: "reply",
+							input: {
+								type: "select",
+								placeholder: "Choose a reply",
+								options: replies.map((r) => ({
+									label: typedCommand(prefix, r.name).slice(
+										0,
+										100,
+									),
+									value: r.name.slice(0, 100),
+									description:
+										firstLine(r.text, 100) || undefined,
+								})),
+							},
+						})
+					: // more than a select holds: the reply's name, typed
+						labelled({
+							label: "Reply",
+							description: `Its name, as typed after the prefix. This server has ${replies.length} saved replies; /command lists them.`,
+							key: "name",
+							input: textInput({
+								maxLength: 60,
+								placeholder: typedCommand(
+									prefix,
+									replies[0]!.name,
+								),
+							}),
+						}),
 			],
 		};
 		return { kind: "modal", modal };
 	},
 });
+
+/** A reply's name as typed in the form: with or without the prefix, in any letter case. */
+function typedName(prefix: string, typed: string): string {
+	const t = typed.trim();
+	return replyName(
+		prefix && t.toLowerCase().startsWith(prefix.toLowerCase())
+			? t.slice(prefix.length)
+			: t,
+	);
+}
 
 /** `text`, cut to leave room for a line break and `after` in one message. */
 function fitBefore(text: string, after: string): string {
@@ -244,18 +272,26 @@ export const answerRoute = route({
 			? { channel: channel as ChannelId, message }
 			: undefined,
 	async handle(ctx, { channel, message }): Promise<Response> {
-		const name = ctx.input?.chosen("reply")[0];
+		const prefix = await ctx.guild.settings.loadPrefix();
+		const typed = ctx.input?.fields.has("name");
+		const name = typed
+			? typedName(prefix, ctx.input!.text("name"))
+			: ctx.input?.chosen("reply")[0];
 		const chosen = (await repliesOf(ctx.guild.id)).find(
 			(r) => r.name === name,
 		);
-		if (!chosen) return warn("That reply was removed meanwhile.");
+		if (!chosen)
+			return warn(
+				typed
+					? "There's no saved reply by that name."
+					: "That reply was removed meanwhile.",
+			);
 		if (!canSendIn(ctx, channel))
 			return fail(
 				raw(
 					"You need **Send Messages** in that channel to answer there.",
 				),
 			);
-		const prefix = await ctx.guild.settings.loadPrefix();
 		// the reply notifies the member who asked; nothing in the text pings
 		const quiet = (t: string) =>
 			new Text(t, { users: [], roles: [], everyone: false });
