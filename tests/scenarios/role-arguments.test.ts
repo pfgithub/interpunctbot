@@ -121,6 +121,7 @@ describe("role arguments by name", () => {
 		expect(reply).toMatch(
 			/similar to gold[\s\S]*More than one role matches that/,
 		);
-		expect(reply).not.toMatch(/exact same name/);
+		// not the wording for several roles with the exact name
+		expect(reply).not.toMatch(/roles named gold/);
 	});
 });
