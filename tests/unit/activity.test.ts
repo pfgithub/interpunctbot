@@ -33,7 +33,7 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-test("KNOWN BUG: a listing that throws stops the next one's post", async () => {
+test("a listing that throws is logged, and the next one is posted all the same", async () => {
 	const posted: string[] = [];
 	vi.stubGlobal("fetch", (url: string) => {
 		posted.push(url);
@@ -41,18 +41,26 @@ test("KNOWN BUG: a listing that throws stops the next one's post", async () => {
 			? Promise.reject(new Error("offline"))
 			: Promise.resolve(new Response("", { status: 200 }));
 	});
-	await expect(updateActivity(bot)).rejects.toThrow("offline");
-	expect(posted).toEqual(["https://discord.bots.gg/api/v1/bots/1/stats"]);
+	await updateActivity(bot);
+	expect(posted).toEqual([
+		"https://discord.bots.gg/api/v1/bots/1/stats",
+		"https://top.gg/api/bots/1/stats",
+	]);
+	expect(logged).toContainEqual({
+		level: "warn",
+		event: "posting the server count failed",
+		fields: { site: "discord.bots.gg", err: new Error("offline") },
+	});
 });
 
-test("KNOWN BUG: a listing's error answer is logged as posted, at info", async () => {
+test("a listing's error answer is a warning", async () => {
 	vi.stubGlobal("fetch", () =>
 		Promise.resolve(new Response("", { status: 401 })),
 	);
 	await updateActivity(bot);
 	expect(logged).toContainEqual({
-		level: "info",
-		event: "server count posted",
+		level: "warn",
+		event: "server count refused",
 		fields: { site: "top.gg", status: 401 },
 	});
 });
