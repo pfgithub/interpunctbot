@@ -121,6 +121,22 @@ export const circleGame: Element<CircleGameState, string> = element<
 		});
 		if (shared) return shared;
 		if (state.mode !== "playing" || state.over) return over();
+		// a player may give up at any time, on their turn or not (anyone else is told
+		// they're not in the game, below)
+		const gaveUpBy = (["X", "O"] as const).find(
+			(p) => state.players[p] === ctx.user.id,
+		);
+		if (name === "give_up" && gaveUpBy)
+			return {
+				state: {
+					...state,
+					over: {
+						winner: gaveUpBy === "X" ? "O" : "X",
+						reason: GAVE_UP_REASON,
+						gaveUp: true,
+					},
+				},
+			};
 		const notYours = turnOf<CircleGameState>(
 			[state.players.X, state.players.O],
 			state.players[state.player],
@@ -146,17 +162,6 @@ export const circleGame: Element<CircleGameState, string> = element<
 				};
 			return { state: { ...state, player: other(state.player) } };
 		}
-		if (name === "give_up")
-			return {
-				state: {
-					...state,
-					over: {
-						winner: other(state.player),
-						reason: GAVE_UP_REASON,
-						gaveUp: true,
-					},
-				},
-			};
 		return unsupported();
 	},
 });

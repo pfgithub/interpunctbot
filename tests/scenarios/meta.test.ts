@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import type { FakeChannel, FakeUser } from "../harness/fake-discord";
 import { postsAnswering } from "../harness/conversation";
+import { textOf } from "../harness/layout";
 
 const HOSTER_ID = "900000000000000001";
 
@@ -176,6 +177,15 @@ describe("/diagnose", () => {
 		// once the bot has read the commands' ids, /ticket is a mention
 		await t.bot.waitForEvent({ event: "slashIdsRead" });
 		const r = await slash(s.general, s.member, "diagnose");
-		expect(r.data.content).toMatchInlineSnapshot(`undefined`);
+		expect(textOf(r.data)).toMatchInlineSnapshot(`
+			"## Diagnostics
+			Server ID: \`<guild:test guild>\` (shard id 0)
+
+			### Tickets
+			</ticket:<id>> says whether tickets work and what's missing.
+
+			### Support server
+			If you need help with the bot, ask on the support server: <https://interpunct.info/support>"
+		`);
 	});
 });

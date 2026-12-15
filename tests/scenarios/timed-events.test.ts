@@ -167,7 +167,8 @@ describe("timed events maintenance", () => {
 	it("events under 60 s stay in memory, longer ones are stored", async () => {
 		const s = await setup(30_000);
 		const msg = t.discord.userSends(s.auto, s.member, "short-lived");
-		await sleep(300);
+		// handled, autodelete's hook (which queued the delete) included
+		await t.discord.barrier(s.auto);
 		expect(await rowsFor("AUTODELETE:" + msg.id)).toEqual([]);
 		// 30 bot-seconds = 0.5 s
 		await t.discord.waitForCall(

@@ -124,6 +124,23 @@ export const ticTacToe: Element<TicTacToeState, string> = element<
 		});
 		if (shared) return shared;
 		if (state.mode !== "playing") return over();
+		// a player may give up at any time, on their turn or not (anyone else is told
+		// they're not in the game, below)
+		const gaveUpBy = (["X", "O"] as const).find(
+			(p) => state.players[p] === ctx.user.id,
+		);
+		if (name === "give_up" && gaveUpBy)
+			return {
+				state: {
+					...state,
+					mode: "won",
+					win: {
+						player: gaveUpBy === "X" ? "O" : "X",
+						reason: GAVE_UP_REASON,
+						gaveUp: true,
+					},
+				},
+			};
 		const notYours = turnOf<TicTacToeState>(
 			[state.players.X, state.players.O],
 			state.players[state.player],
@@ -154,18 +171,6 @@ export const ticTacToe: Element<TicTacToeState, string> = element<
 				};
 			return { state: { ...state, player: other(state.player) } };
 		}
-		if (name === "give_up")
-			return {
-				state: {
-					...state,
-					mode: "won",
-					win: {
-						player: other(state.player),
-						reason: GAVE_UP_REASON,
-						gaveUp: true,
-					},
-				},
-			};
 		return unsupported();
 	},
 });
