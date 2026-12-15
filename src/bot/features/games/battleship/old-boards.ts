@@ -20,8 +20,7 @@ import {
 	type DeclarativeBoard,
 	type Game,
 } from "../shared/button-games";
-
-type Tile = { ship: number; attacked: boolean };
+import { SHIPS, type Tile } from "./rules";
 
 export type BattleshipState = {
 	your_board: Board<Tile>;
@@ -34,15 +33,6 @@ export type BattleshipState = {
 	/** choosing ship `ship` (0: none yet) and where it goes from the crosshair */
 	placing_ship?: { ship: number };
 };
-
-const SHIPS: { length: number; color: string; name: string }[] = [
-	{ length: 0, color: "NO", name: "NONE" },
-	{ length: 5, color: "🟫", name: "Carrier" },
-	{ length: 4, color: "🟩", name: "Battleship" },
-	{ length: 3, color: "🟧", name: "Cruiser" },
-	{ length: 3, color: "🟪", name: "Submarine" },
-	{ length: 2, color: "🟥", name: "Destroyer" },
-];
 
 function range<T>(from: number, to: number, map: (v: number) => T): T[] {
 	const out: T[] = [];
