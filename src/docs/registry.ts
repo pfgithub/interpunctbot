@@ -85,6 +85,8 @@ export type PageData = {
 	body: string;
 	/** a topic page's rest: on the website only, after `body` (src/bot/framework/feature.ts DocsPage) */
 	more?: string;
+	/** the settings area a topic page is about (src/bot/framework/feature.ts DocsPage) */
+	panel?: string;
 	/**
 	 * Not generated on the website, so nothing links to it: help in Discord still shows
 	 * it (removed-command notices, owner and debug commands).
@@ -199,11 +201,12 @@ export function addDocsWebPage(
 	title: string,
 	summary: string,
 	body: string,
-	opts: { hidden?: boolean; more?: string } = {},
+	opts: { hidden?: boolean; more?: string; panel?: string } = {},
 ): void {
 	addDocsPage(docsPath, {
 		body: body,
 		...(opts.more !== undefined && { more: opts.more }),
+		...(opts.panel !== undefined && { panel: opts.panel }),
 		summaries: {
 			title,
 			usage: "no usage **error**?¿",

@@ -39,6 +39,7 @@ Not yet. If you want this, ask in the {Link|https://interpunct.info/support|supp
 	},
 	{
 		path: "/help/ticket",
+		panel: "tickets",
 		title: "Tickets",
 		summary: "Let members open a private channel to talk to your staff.",
 		short: `{Title|Tickets}

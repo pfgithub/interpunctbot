@@ -355,7 +355,14 @@ export function createFramework({
 		docs: {
 			page(path) {
 				const page = ownGet(globalDocs, path);
-				return page && { ...page.summaries, hidden: page.hidden };
+				return (
+					page && {
+						...page.summaries,
+						hidden: page.hidden,
+						more: page.more !== undefined,
+						panel: page.panel,
+					}
+				);
 			},
 			body: (path) => ownGet(globalDocs, path)?.body,
 			commandPath: commandDocsPath,
@@ -406,6 +413,7 @@ export function registerDocs(framework: Framework): void {
 			addDocsWebPage(page.path, page.title, page.summary, page.short, {
 				hidden: page.hidden,
 				more: page.more,
+				panel: page.panel,
 			});
 	}
 	for (const cmd of new Set([

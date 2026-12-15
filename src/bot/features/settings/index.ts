@@ -3,18 +3,25 @@
 
 import type { Feature } from "../../framework";
 import { commands } from "./commands";
-import { generalPanel, settingsCommand, settingsHome } from "./home";
+import {
+	generalPanel,
+	openAreaButton,
+	settingsCommand,
+	settingsHome,
+} from "./home";
 
 export const settings: Feature = {
 	name: "settings",
 	commands: [settingsCommand, ...commands],
 	elements: [settingsHome, generalPanel],
+	routes: [openAreaButton],
 	docsPages: [
 		{
 			path: "/help/configuration",
 			title: "Configuration",
 			summary:
 				"One panel for everything inter·punct is set up with on your server.",
+			panel: "general",
 			short: `{Title|Configuration}
 {Command|settings} opens a private panel with everything {Interpunct} is set up with on your server: welcome and goodbye messages, tickets, ranks, autodelete, saved replies and role buttons, each with where it stands and a → button that opens it. Changing them needs Manage Server.
 

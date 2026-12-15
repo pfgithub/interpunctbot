@@ -20,12 +20,14 @@ import {
 	modalText,
 	raw,
 	reply,
+	route,
 	row,
 	section,
 	select,
 	separator,
 	textBlock,
 	textInput,
+	type Button,
 	type Command,
 	type GuildCtx,
 	type InServer,
@@ -53,7 +55,7 @@ import {
 
 const manageServer: InServer = { guild: true, runner: ["manage_server"] };
 
-type Area =
+export type Area =
 	| "welcome"
 	| "tickets"
 	| "quickrank"
@@ -237,6 +239,59 @@ export const settingsHome = element<HomeState, HomeMsg, InServer>({
 		return { response: await d.open(ctx) };
 	},
 });
+
+/** Each area's id and name, for the website's "In Discord: /settings → Tickets" lines. */
+export const SETTINGS_AREAS: readonly { id: Area; name: string }[] = ORDER.map(
+	(id) => ({ id, name: AREAS[id].name }),
+);
+
+/** Whether `id` names a settings area (a help entry's `panel`). */
+export function isArea(id: string): id is Area {
+	return (ORDER as string[]).includes(id);
+}
+
+/**
+ * An area's page as its own private message, from a button on another message (help's
+ * Open button): the area's checks first, as from the first page.
+ */
+export const openAreaButton = route({
+	prefix: "SETTINGS_AREA",
+	requires: manageServer,
+	parse([tag]) {
+		const a = ORDER.find((x) => AREA_TAG[x] === tag);
+		return a ? { a } : undefined;
+	},
+	async handle(ctx, { a }): Promise<Response> {
+		const d = AREAS[a];
+		if (d.requires) {
+			const denied = await checkRequires(d.requires, ctx, {
+				ownerIds: globalConfig.owners,
+				action: `open ${d.name}`,
+			});
+			if (denied)
+				return reply(denied, {
+					visibility: "private",
+					tone: "warning",
+				});
+		}
+		const page = await d.open(ctx);
+		// a page opens in place of the pressed message; here it's a new one
+		return page.kind === "update"
+			? reply(page.message, { visibility: "private" })
+			: page;
+	},
+});
+
+/** The button that opens an area's page: "Open Tickets". */
+export function areaButton(area: Area): Button<never> {
+	const d = AREAS[area];
+	return button({
+		label: "Open " + d.name,
+		emoji: d.icon,
+		style: "secondary",
+		customId: openAreaButton.id(AREA_TAG[area]),
+	});
+}
 
 /** The first page in place of the pressed message: every page's "‹ All settings". */
 export async function openSettings(ctx: GuildCtx): Promise<Response> {

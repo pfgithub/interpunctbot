@@ -4,6 +4,7 @@ import type { DocsPage } from "../../framework";
 
 export const messagesPage: DocsPage = {
 	path: "/help/messages",
+	panel: "welcome",
 	title: "Welcome and goodbye messages",
 	summary: "Post a message when someone joins or leaves the server",
 	short: `{Title|Welcome and goodbye messages}

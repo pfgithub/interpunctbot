@@ -284,19 +284,6 @@ To give or remove a role, the role must also be below the highest role of whoeve
 
 See also {LinkDocs|/help/autodelete}, to delete messages automatically.`,
 	),
-	page(
-		"/help/autoban",
-		"Autoban",
-		"Ban members whose names contain certain words, when they join",
-		`{Title|Autoban}
-When someone joins, {Interpunct} checks their name (their server nickname or display name, else their username). If it contains one of the autoban words (upper or lower case doesn't matter), {Interpunct} bans them.
-
-{Interpunct} needs the Ban Members permission, and its highest role must be above the member's roles. The list says when {Interpunct} doesn't have the permission.
-
-{Emoji|warning} A short word matches many names: "bot" also bans "Abbott". Check the server's audit log to see who was banned.
-
-{CmdSummary|autoban}`,
-	),
 	errorPage("/errors/pms", {
 		overview: "This command only works in a server, not in DMs.",
 		detail: "",

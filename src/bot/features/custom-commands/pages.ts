@@ -5,6 +5,7 @@ import type { DocsPage } from "../../framework";
 export const pages: DocsPage[] = [
 	{
 		path: "/help/customcommands",
+		panel: "replies",
 		title: "Custom commands",
 		summary:
 			"Add your own commands that reply with a text or a random quote.",

@@ -7,6 +7,7 @@ type DocsPages = NonNullable<Feature["docsPages"]>;
 export const docsPages: DocsPages = [
 	{
 		path: "/help/autodelete",
+		panel: "autodelete",
 		title: "Autodelete",
 		summary:
 			"Delete messages automatically: by channel, by who sent them, or by what they say",

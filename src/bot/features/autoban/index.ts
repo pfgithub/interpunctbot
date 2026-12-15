@@ -3,6 +3,7 @@
 // features/index.ts).
 
 import type { Feature } from "../../framework";
+import { autobanHelp } from "./docs";
 import { autobanCommand, autobanPanel, movedCommands } from "./panel";
 import { autobanOnJoin } from "./join";
 
@@ -11,4 +12,5 @@ export const autoban: Feature = {
 	commands: [autobanCommand, ...movedCommands],
 	elements: [autobanPanel],
 	events: { memberAdd: autobanOnJoin },
+	docsPages: [autobanHelp],
 };

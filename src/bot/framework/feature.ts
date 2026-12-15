@@ -29,6 +29,11 @@ export type DocsPage =
 			short: string;
 			/** the rest: on the website only, where the panel's "More on the website" leads */
 			more?: string;
+			/**
+			 * the settings area it's about (src/bot/features/settings/home.ts): an Open button
+			 * in Discord, "In Discord: /settings → …" on the website
+			 */
+			panel?: string;
 			/** not on the website (CommandDocs.hidden) */
 			hidden?: true;
 	  }

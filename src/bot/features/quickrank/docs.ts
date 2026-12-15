@@ -7,6 +7,7 @@ const mainPath = "/help/quickrank";
 export const docsPages: DocsPage[] = [
 	{
 		path: "/help/quickrank",
+		panel: "quickrank",
 		title: "Quickrank",
 		summary:
 			"Let moderators give ranks from a member's message, by name or by a reaction.",

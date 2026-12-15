@@ -4,6 +4,7 @@ import type { DocsPage } from "../../framework";
 
 export const buttonsPage: DocsPage = {
 	path: "/help/buttons",
+	panel: "rolebuttons",
 	title: "Buttons",
 	summary: "Buttons that give members a role, and panels of buttons",
 	short: `{Title|Buttons}
