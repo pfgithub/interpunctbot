@@ -310,6 +310,17 @@ describe("feature settings changed at the same time", () => {
 		expect((await ab.loadAutobanWords(g)).sort()).toEqual(["a", "b"]);
 	});
 
+	it("autoban: an add and a remove at the same time both land", async () => {
+		const g = await newGuild("500000000000000007");
+		const ab = await import("../../../src/bot/features/autoban/storage");
+		await ab.addAutobanWords(g, ["a", "b"]);
+		await Promise.all([
+			ab.addAutobanWords(g, ["c", "a"]),
+			ab.removeAutobanWords(g, new Set(["b"])),
+		]);
+		expect((await ab.loadAutobanWords(g)).sort()).toEqual(["a", "c"]);
+	});
+
 	it("welcome: welcome and goodbye set together, both land", async () => {
 		const g = await newGuild("500000000000000006");
 		const wl = await import("../../../src/bot/features/welcome/storage");
