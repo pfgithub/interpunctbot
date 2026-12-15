@@ -6,6 +6,7 @@
 // A reminder is a timed event (kind send_pm, as reminders were always counted): one a
 // minute or more ahead is a row in timed_events and survives restarts.
 
+import { object, string, type Infer } from "../../../db/stored-json";
 import {
 	arg,
 	command,
@@ -19,22 +20,16 @@ import { fun } from "./requires";
 /** A reminder sent this late (the bot was offline when it was due) says so. */
 const LATE_NOTE_AFTER_MS = 5 * 60 * 1000;
 
-type Reminder = {
-	user_id: string;
+const REMINDER = object({
+	user_id: string,
 	/** the whole DM */
-	message: string;
-};
+	message: string,
+});
+type Reminder = Infer<typeof REMINDER>;
 
 export const reminder = timedEvent<Reminder>({
 	kind: "send_pm",
-	parse(data) {
-		const r = data as Partial<Reminder> | null;
-		return r &&
-			typeof r.user_id === "string" &&
-			typeof r.message === "string"
-			? { user_id: r.user_id, message: r.message }
-			: undefined;
-	},
+	parse: (data) => REMINDER(data, "reminder", []),
 	async run(ctx: BackgroundCtx, r, { due }) {
 		let message = r.message;
 		if (ctx.now() - due >= LATE_NOTE_AFTER_MS) {

@@ -7,7 +7,7 @@
 ## 4. Duplication
 
 - **Role-order maths twice; the permission-bit idiom about 8 times**; bot guild permissions in 3 places.
-- **The same tiny helpers in many places:** markdown escaping in 3 or 4 variants, `manageBot` requires declared 8 times and written inline 21 times, `prefix + command` built 17 different ways. (`sleep` and `plural` have one copy each now; the demo keeps its own `sleep` and its ux-samples `plural`, B.)
+- **The same tiny helpers in many places:** markdown escaping in 3 or 4 variants, `manageBot` requires declared 8 times and written inline 21 times, `prefix + command` built 17 different ways. (`sleep` and `plural` have one copy each.)
 - **The duration tokenizer is written twice.**
 - **Raw numbers where `discord-api-types` has names**: `framework/design.ts` types its design JSON with Discord's component numbers as literal types (the design code's format), and `panels/posted-message.ts` compares them (D, B).
 
@@ -39,7 +39,7 @@
 
 ## 3. Names that say the wrong thing
 
-- **`common.ts` (×2: `styles/`, `msgtools/`)**: grab-bag file names.
+- **`msgtools/common.ts`**: a grab-bag file name.
 - **`kind: "words"` on `channelByName`**: used as a behaviour flag, not a docs kind.
 
 ## 4. The same name for different things
@@ -50,15 +50,11 @@ These exported names are defined more than once with different meanings:
 | ---------------- | ------- | -------------------------------------------- |
 | `escapeMarkdown` | 2×      | different rules; one shadows the framework's |
 
-## 5. Spelling and casing inconsistencies
-
-- **`new…` and `make…` beside `create…`:** the games' `make…` functions.
-
 # More issues
 
 ## Checked with grep
 
-1. **Global mutable state and setup on import.** Mostly done: the bot is built once at startup (`src/bot/app.ts`, `createBot` then `startBot`) and passed in, nothing connects or registers on import, and the `set…` injectors and the tests' `vi.mock` workarounds for them are gone. The usage counters (`UsageCounts`, `bot.usage`; features count with `ctx.count`), the ip!stats IPC (`ProcessStats`) and the retention timers (`startRetention`) are objects made at startup now. Still module-level: the log (its process tag is set first thing by each entry point), the Prometheus registry and its metrics (`observability/bot-metrics.ts`, `db-stats.ts`'s gauges: process-wide, and counting before `startMetrics` serves them is harmless), the docs registry, the slash-mention ids, and the autodelete pause denials.
+1. **Global mutable state and setup on import.** Mostly done: the bot is built once at startup (`src/bot/app.ts`, `createBot` then `startBot`) and passed in, nothing connects or registers on import, and the `set…` injectors and the tests' `vi.mock` workarounds for them are gone. The usage counters (`UsageCounts`, `bot.usage`; features count with `ctx.count`), the ip!stats IPC (`ProcessStats`) and the retention timers (`startRetention`) are objects made at startup now. Still module-level: the log (its process tag is set first thing by each entry point), the Prometheus registry and its metrics (`observability/bot-metrics.ts`, `db-stats.ts`'s gauges: process-wide, and counting before `startMetrics` serves them is harmless), the docs registry and the slash-mention ids.
 
 2. **The injected clock is bypassed.** `ctx.now()` is used 40 times. In features, `Date.now()` is left only in `pictest/index.ts`'s raw gateway handlers (link expiry and the 15-minute watch): they have no ctx, and the runtime's clock is `Date.now` itself, so a clock passed in would be the same function; pictest runs only against real Discord. Elsewhere in `src/`, `Date.now()` is common in code that isn't feature code, so timer tests depend on wall-clock time. Games, fun commands and custom command lists draw from `ctx.random()`; only the error codes (`framework/errors.ts`) use `Math.random()`, as identifiers.
 
@@ -89,7 +85,6 @@ knows. Each one wants a single source that the others read, not a check that the
 
 - **The docs refer to commands and pages by strings, and a drift check catches mismatches.**
     - `help/catalog.ts` lists topics by docs path and command name, and a page's `panel` names a settings area by string. `src/docs/drift.ts` checks after the fact that each exists (it imports `settings/home` and `help/catalog` to do it). Links between pages and `{Command|…}` references are checked when the docs registry is built.
-- **Command calls written by hand in messages:** `` `${prefix}emoji unrestrict ${id}` `` (`emoji/index.ts`), the `lists` texts (`custom-commands/texts.ts`), `purge`, `minesweeper`'s usage line, `styles`, and `channels sendMany has been renamed` (`channels/send.ts`). A renamed command leaves them wrong, and they always show the text form, even to someone using slash commands. They want a framework helper that formats a call to a `Command` with arguments, in the form the person uses.
 - **Help paths are written per command** (`/help/customcommands/quotes/remove` for `command remove`, `/help/channels/slowmode/set`). Each feature picks its own hierarchy, and a feature's panel page sits elsewhere (`/help/autoban`, but `/help/administration/autoban` for its panel). Paths that come from the command or the feature would leave the redirects table as the only list of old URLs.
     - Proposal (B): a command's page is `/help/<feature>/<its words>` (`/help/custom-commands/command/remove`, `/help/emoji/restrict`), the feature's own command (its panel: `autodelete`, `ticket`, `quickrank`, `panel`, `autoban`, `messages`) is `/help/<feature>`, and a feature's other pages are `/help/<feature>/<topic>`. `<feature>` is the feature's name in kebab case (one place, on the `Feature`). Commands lose `docs.path`; the registry gives each its path when the feature registers it, and docs markup, `help/catalog.ts` and the examples name a command by its name or object, not by its path. Removed-command notices get no page (a command that only answers needs none). Every path that moves gets a `redirects.json` entry, written once by a script from today's registry; from then on that table is the only list of old URLs, and a test checks each target exists. About 40 of the 160 commands move (games from `/help/fun/…` to `/help/games/…`, the `customcommands/quotes` and `test`/`owner` pages, `/help/time`, `/help/sendmsg`, …). It changes the docs registry and how DG names pages, so it waits for D's docs restructuring (§3 sitegen, §4 DG renderers).
 - **The fake Discord's route labels are written as strings in tests** (`helpers.ts` `ROUTES`, `wire.ts` `WIRE_ROUTES`, `protocol.ts` `MESSAGE_ROUTES`, inline literals). The fake's handlers are keyed by the route table's `RouteKey` now; the tests' labels could be typed as `RouteKey` too.
@@ -202,19 +197,14 @@ share or wants its own change:
   (`custom-commands/message-menu.ts`, `autoban/panel.ts`, `quickrank/ranks.ts`). Both belong
   in the framework (D).
 - **`framework/timers.ts`'s `timedEvent` takes a hand-written `parse`:** it could take a
-  stored-json `Check`, as the ticket timers now read their payloads; `fun/remindme.ts` still
-  casts by hand (D, B).
+  stored-json `Check` itself; the ticket timers and remindme pass one through `parse` (D).
 - **A panel opened before a deploy that changes its stored state** breaks on its next
   render: stored element states have no version (tickets' are converted by the migration,
   others aren't).
-- **Two "and" lists:** `lib/text.ts` `humanList` (Oxford comma) and quickrank's `andList`
-  (none). Merging them changes visible text.
 - **Other features' tests spell the quickrank settings by hand** (`long-timers`,
   `dispatcher`): `tests/harness/quickrank.ts` has `quickrankSettings`.
 - **`ticket-logs.test.ts` makes an uploads channel** and checks nothing is posted there;
   nothing stores one any more.
-- **Games:** the retention metric's label is `games` though it counts elements; the random
-  word trophies map and `pause.ts` are module-level maps (B).
 
 ## Left after D's pass
 
