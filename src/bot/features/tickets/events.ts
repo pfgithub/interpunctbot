@@ -110,32 +110,53 @@ async function transcribe(
 	}
 }
 
-export async function onTicketMessage(
+/**
+ * How long a ticket marked written here is taken as written, whatever guild state says: the
+ * gateway's channel update for the mark comes some time after the edit.
+ */
+const MARKED_FOR_MS = 30_000;
+
+/** The message hook: the tickets this bot process marked written lately are its own. */
+export function createTicketMessageHook(): (
 	msg: d.GatewayMessageCreateDispatchData,
 	ctx: BackgroundCtx | undefined,
-): Promise<void> {
-	if (!ctx) return; // a DM
-	const config = await loadTicketConfig(ctx.guild.id);
-	const { category, transcripts } = config;
-	if (!category) return;
-	const channel = ctx.guilds.channel(msg.channel_id);
-	if (!channel || channel.categoryId !== category) return;
-	// a transcripts channel in the ticket category would copy its own copies, forever
-	if (msg.channel_id === transcripts) return;
-	if (transcripts) await transcribe(ctx, msg, transcripts, channel.topic);
-	const topic = channel.topic ?? "";
-	if (
-		topicMark(topic) === "unwritten" &&
-		topicOwner(topic) === msg.author.id
-	) {
-		await ctx.discord.editChannel(
-			msg.channel_id,
-			{ topic: withMark(topic, "written") },
-			"active",
-		);
+) => Promise<void> {
+	/** tickets marked written by this process, until guild state has the mark */
+	const marked = new Set<string>();
+	return async function onTicketMessage(msg, ctx) {
+		if (!ctx) return; // a DM
+		const config = await loadTicketConfig(ctx.guild.id);
+		const { category, transcripts } = config;
+		if (!category) return;
+		const channel = ctx.guilds.channel(msg.channel_id);
+		if (!channel || channel.categoryId !== category) return;
+		// a transcripts channel in the ticket category would copy its own copies, forever
+		if (msg.channel_id === transcripts) return;
+		if (transcripts) await transcribe(ctx, msg, transcripts, channel.topic);
+		const topic = channel.topic ?? "";
+		if (
+			topicMark(topic) !== "unwritten" ||
+			topicOwner(topic) !== msg.author.id ||
+			marked.has(msg.channel_id)
+		)
+			return;
+		// taken before the edit: a second message right after must not ping again
+		marked.add(msg.channel_id);
+		try {
+			await ctx.discord.editChannel(
+				msg.channel_id,
+				{ topic: withMark(topic, "written") },
+				"active",
+			);
+		} catch (e) {
+			// not marked: the creator's next message tries again
+			marked.delete(msg.channel_id);
+			throw e;
+		}
+		setTimeout(() => marked.delete(msg.channel_id), MARKED_FOR_MS).unref();
 		const ping = staffPing(config);
 		if (ping) await ctx.discord.send(msg.channel_id, ping);
-	}
+	};
 }
 
 /** The emoji as the reaction routes take it: unicode, or `[a:]name:id`. */

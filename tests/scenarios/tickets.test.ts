@@ -622,30 +622,27 @@ describe("tickets", () => {
 		);
 	});
 
-	it("KNOWN BUG: two quick first messages from the creator ping the staff twice", async () => {
+	it("two quick first messages from the creator mark the ticket and ping the staff once", async () => {
 		t.discord.allowPings(); // the staff role ping is the point
 		const s = await setup({
 			stored: { ping: "<@&123456789012345678> new ticket" },
 		});
 		const { channel } = await openTicket(s);
 		const start = t.discord.mark();
-		// both are handled before the gateway says the topic was marked written
 		t.discord.userSends(channel, s.member, "hello");
 		t.discord.userSends(channel, s.member, "I need help");
 		await t.discord.barrier(channel);
 		await sleep(300);
-		// each handler marks the topic and pings, in any order
+		// the second is handled before the gateway says the topic was marked written
 		const calls = t.discord
 			.callsSince(
 				start,
 				(c) => c.method !== "GET" && c.params.channel === channel.id,
 			)
 			.map((c) => t.discord.redact(c.body.content ?? c.route));
-		expect(calls.sort()).toEqual([
-			"<@&<id>> new ticket",
-			"<@&<id>> new ticket",
+		expect(calls).toEqual([
 			"PATCH /channels/:channel",
-			"PATCH /channels/:channel",
+			"<@&<id>> new ticket",
 		]);
 	});
 
