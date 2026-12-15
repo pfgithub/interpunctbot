@@ -1,7 +1,56 @@
-// Adding an autodelete rule the way people do: the autodelete panel's "Add a rule" page,
-// one menu per part (src/bot/features/autodelete/panel.ts), as flow steps (./panels.ts).
+// Autodelete from a test: adding a rule the way people do (the autodelete panel's "Add a
+// rule" page, one menu per part, src/bot/features/autodelete/panel.ts, as flow steps:
+// ./panels.ts), rules stored before the bot reads them, the rules it stored, and waiting
+// for its deletes.
 
+import { expect } from "vitest";
 import type { Step } from "../../demo/flow/format";
+import { dbJson, type BotProcess } from "./bot";
+import type { FakeDiscord, FakeMessage } from "./fake-discord";
+import { sleep } from "./helpers";
+
+export const DELETE_ROUTE = "DELETE /channels/:channel/messages/:message";
+
+/** The guild's stored autodelete rules ([] when it has none). */
+export async function storedRules(
+	bot: BotProcess,
+	guildId: string,
+): Promise<unknown[]> {
+	const [row] = await bot.query<{ autodelete: string | null }>(
+		"select autodelete from guilds where id = ?",
+		[guildId],
+	);
+	return row?.autodelete == null
+		? []
+		: dbJson<{ rules: unknown[] }>(row.autodelete).rules;
+}
+
+/** Waits for the bot to delete `msg`. */
+export function waitForDelete(
+	discord: FakeDiscord,
+	msg: FakeMessage,
+	timeout = 5000,
+) {
+	return discord.waitForCall(
+		(c) => c.route === DELETE_ROUTE && c.params.message === msg.id,
+		{ timeout },
+	);
+}
+
+/** After `waitMs`, checks the bot never asked to delete `msg`. */
+export async function expectNotDeleted(
+	discord: FakeDiscord,
+	msg: FakeMessage,
+	waitMs: number,
+): Promise<void> {
+	await sleep(waitMs);
+	expect(
+		discord.calls.filter(
+			(c) => c.route === DELETE_ROUTE && c.params.message === msg.id,
+		),
+	).toEqual([]);
+	expect(msg.deleted).toBe(false);
+}
 
 export type RuleParts = {
 	/** channels' or categories' names; none: every channel */

@@ -3,6 +3,7 @@
 
 import {
 	checkAnswer,
+	expiredText,
 	commandRef,
 	confirmation,
 	skipAsks,
@@ -77,7 +78,8 @@ export const disableConfirmation = element<State, Answer, InServer>({
 				state: {
 					...state,
 					answer: "canceled",
-					said: `This confirmation expired after 5 minutes, so tickets are still on. To try again, ${use.markdown}.`,
+					said: expiredText({ use, nothing: "tickets are still on" })
+						.markdown,
 				},
 			};
 		}

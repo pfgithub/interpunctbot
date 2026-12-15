@@ -27,44 +27,49 @@ import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
 const CONFIRM = "✅";
 const CONFIRM_WITHIN_MS = 60 * 1000;
 
-/** guild|message|ranker of the rankings waiting for their ✅ (one each). */
-const waiting = new Set<string>();
-
-export async function onRankReaction(
+/** The reaction hook: what it needs between reactions is its own, one per bot process. */
+export function createRankReactions(): (
 	reaction: d.GatewayMessageReactionAddDispatchData,
 	ctx: ReactionCtx,
-): Promise<boolean> {
-	const emojiId = reaction.emoji.id;
-	const ranker = reaction.member;
-	if (!emojiId || !ranker) return false;
-	const guildId = ctx.guild.id;
-	const key = `${guildId}|${reaction.message_id}|${reaction.user_id}`;
-	if (waiting.has(key)) return false;
-	// taken before the first await: a second rank emoji added at once must not start a
-	// second ranking (both would give roles and announce them)
-	waiting.add(key);
-	let collecting = false;
-	try {
-		collecting = await startRanking(reaction, ctx, {
-			emojiId,
-			ranker,
-			key,
-		});
-		return collecting;
-	} finally {
-		if (!collecting) waiting.delete(key);
-	}
+) => Promise<boolean> {
+	/** guild|message|ranker of the rankings waiting for their ✅ (one each). */
+	const waiting = new Set<string>();
+	return async function onRankReaction(reaction, ctx) {
+		const emojiId = reaction.emoji.id;
+		const ranker = reaction.member;
+		if (!emojiId || !ranker) return false;
+		const guildId = ctx.guild.id;
+		const key = `${guildId}|${reaction.message_id}|${reaction.user_id}`;
+		if (waiting.has(key)) return false;
+		// taken before the first await: a second rank emoji added at once must not start a
+		// second ranking (both would give roles and announce them)
+		waiting.add(key);
+		let collecting = false;
+		try {
+			collecting = await startRanking(reaction, ctx, {
+				emojiId,
+				ranker,
+				done: () => waiting.delete(key),
+			});
+			return collecting;
+		} finally {
+			if (!collecting) waiting.delete(key);
+		}
+	};
 }
 
-/** Waits for the ranker's ✅ if they may rank with this emoji; whether it does. */
+/**
+ * Waits for the ranker's ✅ if they may rank with this emoji; whether it does. `done`: when
+ * it stops waiting.
+ */
 async function startRanking(
 	reaction: d.GatewayMessageReactionAddDispatchData,
 	ctx: ReactionCtx,
 	{
 		emojiId,
 		ranker,
-		key,
-	}: { emojiId: string; ranker: d.APIGuildMember; key: string },
+		done,
+	}: { emojiId: string; ranker: d.APIGuildMember; done: () => void },
 ): Promise<boolean> {
 	const guildId = ctx.guild.id;
 	const config = await loadQuickrankConfig(guildId);
@@ -96,7 +101,7 @@ async function startRanking(
 			if (more) roleIds.push(more);
 		},
 		async end() {
-			waiting.delete(key);
+			done();
 			if (!confirmed) {
 				await ctx.discord.unreact(
 					ctx.channelId,

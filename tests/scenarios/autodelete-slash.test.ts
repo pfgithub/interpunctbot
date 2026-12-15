@@ -5,11 +5,14 @@
 // the text command in autodelete-text.test.ts.
 
 import { describe, expect, it } from "vitest";
-import { dbJson, useBot } from "../harness/bot";
+import { useBot } from "../harness/bot";
 import {
 	addRuleSteps,
 	storedDeleteRule,
 	type RuleParts,
+	storedRules as storedAutodeleteRules,
+	waitForDelete as waitForDeleteOf,
+	expectNotDeleted as expectNotDeletedOf,
 } from "../harness/autodelete";
 import {
 	ALL_PERMISSIONS,
@@ -19,7 +22,6 @@ import {
 import { lastMessage, panelSession, play } from "../harness/panels";
 import { sleep } from "../harness/helpers";
 
-const DELETE_ROUTE = "DELETE /channels/:channel/messages/:message";
 /** a guild whose autodelete limit is 1 (seeded) */
 const LIMITED = "300000000000000001";
 
@@ -32,6 +34,12 @@ describe("/autodelete", () => {
 			);
 		},
 	});
+	const storedRules = (guildId: string) =>
+		storedAutodeleteRules(t.bot, guildId);
+	const waitForDelete = (msg: FakeMessage, timeout?: number) =>
+		waitForDeleteOf(t.discord, msg, timeout);
+	const expectNotDeleted = (msg: FakeMessage, waitMs: number) =>
+		expectNotDeletedOf(t.discord, msg, waitMs);
 
 	function setup(
 		opts: {
@@ -95,30 +103,6 @@ describe("/autodelete", () => {
 	});
 	const shows = (session: ReturnType<typeof panelSession>, as = "owner") =>
 		lastMessage(session, "general", as);
-
-	async function storedRules(guildId: string): Promise<unknown[]> {
-		const [row] = await t.bot.query<{ autodelete: string | null }>(
-			"select autodelete from guilds where id = ?",
-			[guildId],
-		);
-		return row?.autodelete == null
-			? []
-			: dbJson<{ rules: unknown[] }>(row.autodelete).rules;
-	}
-	async function waitForDelete(msg: FakeMessage) {
-		await t.discord.waitForCall(
-			(c) => c.route === DELETE_ROUTE && c.params.message === msg.id,
-			{ timeout: 5000 },
-		);
-	}
-	async function expectNotDeleted(msg: FakeMessage, waitMs: number) {
-		await sleep(waitMs);
-		expect(
-			t.discord.calls.filter(
-				(c) => c.route === DELETE_ROUTE && c.params.message === msg.id,
-			),
-		).toEqual([]);
-	}
 
 	it("registers /autodelete with these options", async () => {
 		await t.bot.waitForEvent({ event: "slashCommandsSynced" });

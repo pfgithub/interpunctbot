@@ -20,8 +20,10 @@
 //   keys (TICKET_KEYS): `joinmsg` → `welcome`, `deletetime` → `deleteAfter`,
 //   `enable_assignment` → `claiming`, `messages` → `texts` (its `doublejoin` and `selfassign`
 //   → `alreadyOpen` and `claimed`) and the rest; the logs channel `logs: {pretty}` →
-//   `logsChannel` (its `uploads_2`, which nothing reads, is dropped). The ticket panels'
-//   stored states (elements of kind TICKETS) are the same settings and change with them.
+//   `logsChannel` (its `uploads_2`, which nothing reads, is dropped); the roles the staff
+//   `ping` mentions → `staff`, a list of role ids, and the `ping` text goes when it is only
+//   their mentions (what the panel writes; down writes it back). The ticket panels' stored
+//   states (elements of kind TICKETS) are the same settings and change with them.
 // - `quickrank`: `nameAlias` → `byName`, `timeAlias` → `byTime` (each time's `ltgt` "<" or
 //   ">" → `when` "under" or "over"), `emojiAlias` → `byEmoji` (each the role id, not
 //   `{role}`), `providesAlias` → `alsoGives` (each a list of role ids, not of `{role}`).
@@ -176,6 +178,11 @@ function ticketSettings(stored, back) {
 		if (typeof main.logs === "string") main.logs = { pretty: main.logs };
 		if (isObject(main.messages))
 			main.messages = rename(main.messages, invert(TICKET_TEXT_KEYS));
+		if (Array.isArray(main.staff)) {
+			if (main.ping === undefined && main.staff.length)
+				main.ping = staffPingText(main.staff);
+			delete main.staff;
+		}
 		return JSON.stringify({ main });
 	}
 	const out = rename(isObject(all.main) ? all.main : {}, TICKET_KEYS);
@@ -184,8 +191,20 @@ function ticketSettings(stored, back) {
 		out.logsChannel = logs.pretty;
 	else delete out.logsChannel;
 	if (isObject(out.texts)) out.texts = rename(out.texts, TICKET_TEXT_KEYS);
+	if (typeof out.ping === "string") {
+		const staff = [...out.ping.matchAll(/<@&(\d+)>/g)].map((m) => m[1]);
+		if (staff.length) out.staff = staff;
+		if (staff.length && out.ping === staffPingText(staff)) delete out.ping;
+	}
 	return JSON.stringify(out);
 }
+
+/**
+ * The staff roles' mentions: the ping text the panel writes.
+ * @param {unknown[]} staff
+ */
+const staffPingText = (staff) =>
+	staff.map((/** @type {unknown} */ id) => `<@&${id}>`).join(" ");
 
 /** the quickrank settings' keys: old → new */
 const QUICKRANK_KEYS = {

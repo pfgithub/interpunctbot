@@ -44,6 +44,12 @@ export function internalErrorText(code: string): string {
 // Discord's codes for a refused call: Missing Access and Missing Permissions
 const PERMISSION_CODES: ReadonlySet<number> = new Set([50001, 50013]);
 
+/** Whether Discord refused a call because the bot lacks access or a permission. */
+export function refusedForPermission(e: unknown): boolean {
+	const discordCode = (e as { code?: unknown } | null)?.code;
+	return typeof discordCode === "number" && PERMISSION_CODES.has(discordCode);
+}
+
 /**
  * After Discord refused a call for a missing permission (the requires check said yes, so
  * a channel's overwrites or the role order are the likely reason).
@@ -54,8 +60,7 @@ function missingPermissionsText(code: string): string {
 
 /** The text for an error that was thrown: a refused permission or anything else. */
 export function thrownErrorText(e: unknown, code: string): string {
-	const discordCode = (e as { code?: unknown } | null)?.code;
-	return typeof discordCode === "number" && PERMISSION_CODES.has(discordCode)
+	return refusedForPermission(e)
 		? missingPermissionsText(code)
 		: internalErrorText(code);
 }

@@ -26,13 +26,7 @@ import { countAbandoned } from "./features/games";
 import { reportRestart, restartMarkerPath } from "./features/debug/restart";
 import { updateActivity } from "./events/activity";
 import GuildRow from "../db/guild-row";
-import {
-	cancelGuildDeletion,
-	type GuildDeletionDeps,
-	guildReconciler,
-	scheduleGuildDeletion,
-	startGuildDeletionSweep,
-} from "../db/guild-deletion";
+import { createGuildDeletions } from "../db/guild-deletion";
 import { TimedEvents } from "../jobs/timed-events";
 import { runEventContent } from "../jobs/run-timed-event";
 import { startRetention } from "../jobs/retention";
@@ -138,8 +132,8 @@ export function startBot(bot: Bot): void {
 	listenForInteractions(bot);
 
 	// Data of a server the bot was removed from is deleted after a delay and a check with
-	// Discord (src/db/guild-deletion.ts). These are how that module asks Discord.
-	const guildDeletionDeps: GuildDeletionDeps = {
+	// Discord (src/db/guild-deletion.ts), given how to ask Discord.
+	const guildDeletions = createGuildDeletions({
 		inCache: (id) => guildState.has(id),
 		isBotInGuild: async (id) => {
 			try {
@@ -158,7 +152,7 @@ export function startBot(bot: Bot): void {
 				throw e;
 			}
 		},
-	};
+	});
 
 	/** The retention jobs, in the first process once it is ready (src/jobs/retention.ts). */
 	let retention: { stop(): void } | undefined;
@@ -192,7 +186,7 @@ export function startBot(bot: Bot): void {
 		// on the first ready only: the gateway is ready again after each reconnect
 		if (isFirstProcess() && !retention) {
 			retention = startRetention(countAbandoned);
-			startGuildDeletionSweep(guildDeletionDeps);
+			guildDeletions.startSweep();
 		}
 	});
 
@@ -264,7 +258,8 @@ export function startBot(bot: Bot): void {
 			// again once the cancel is done, which waits for a deletion process 0 is committing:
 			// a handler may have read the row before that commit
 			GuildRow.forget(guildId);
-			cancelGuildDeletion(guildId)
+			guildDeletions
+				.cancel(guildId)
 				.catch((e: unknown) =>
 					guildLog.error("canceling the data deletion failed", {
 						guild: guildId,
@@ -275,14 +270,12 @@ export function startBot(bot: Bot): void {
 		},
 		left(guildId) {
 			GuildRow.forget(guildId);
-			scheduleGuildDeletion(guildDeletionDeps, guildId).catch(
-				(e: unknown) => {
-					guildLog.error("scheduling the data deletion failed", {
-						guild: guildId,
-						err: e,
-					});
-				},
-			);
+			guildDeletions.schedule(guildId).catch((e: unknown) => {
+				guildLog.error("scheduling the data deletion failed", {
+					guild: guildId,
+					err: e,
+				});
+			});
 		},
 	};
 
@@ -290,8 +283,7 @@ export function startBot(bot: Bot): void {
 	// shard, after its first READY, reconciles the servers with stored data on it
 	// (src/db/guild-deletion.ts). shardReady comes after the shard's READY, which GuildState has
 	// applied by then.
-	const reconcile = guildReconciler({
-		deps: guildDeletionDeps,
+	const reconcile = guildDeletions.reconciler({
 		mode: globalConfig.reconcileRemovedGuilds,
 		shardCount: () => gateway.shardCount,
 		present: (id) => guildState.has(id),

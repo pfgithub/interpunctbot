@@ -263,18 +263,13 @@ Fixed where small (bugs pinned first). Left:
 
 - **Framework (D):**
     - `requires.ts` `roleDisplay` prints `@@everyone` (pinned in fun.test.ts "@everyone is every member").
-    - Three inline-code helpers differ from `naming.ts`' `code` (`autodelete/format-rule.ts` `inlineCode`, `custom-commands/panel.ts` and `quickrank/panel.ts` `code`); "first line, cut short" twice (`custom-commands/message-menu.ts` `snippet`, `quickrank/give.ts` `firstLine`); `tickets/disable.ts` writes the answer expiry ("5 minutes") by hand.
+    - Three inline-code helpers differ from `naming.ts`' `code` (`autodelete/format-rule.ts` `inlineCode`, `custom-commands/panel.ts` and `quickrank/panel.ts` `code`); "first line, cut short" twice (`custom-commands/message-menu.ts` `snippet`, `quickrank/give.ts` `firstLine`).
     - The display name `nick ?? global_name ?? username` is written 5 times (autoban, welcome, quickrank, `dispatcher.ts`, `interactions.ts`).
     - `cantPost` (welcome) and `cannotPost` (pinbottom) are one check worded twice.
     - The custom-emoji regex twice (`panels/posted-message.ts`, `styles/images.ts`); features import `code`, `beforeCommand` and `FetchedButton` from framework files the index doesn't export.
     - `sensitive.ts` writes the attachment and content-scan flag bits as numbers; pictest names them from `discord-api-types` now.
     - The demo editor repeats `design.ts`' `SLOTS`, `"ipslot:"` and `"ipd1."`: the editor bundle can't import `design.ts` (it uses `node:zlib`).
 - **Hand-written command names (rule 13)**, each blocked by an import cycle: `tickets/messages.ts`, `tickets/create.ts`, `custom-commands/panel.ts` ("`lists edit`").
-- **Stored shapes:** `tickets/panel.ts` `staffRoles` regex-parses the stored ping text for role ids.
-- **Module-level state and timers:** `pinbottom/repost.ts` `lastPosted` (never pruned) and one unowned real-time `setTimeout` per throttled message; `quickrank/reactions.ts` `waiting`; `tickets/close.ts` `closing`; `tickets/create.ts` `opening`/`created`; `db/guild-deletion.ts` `timers`/`queues`/`sweepTimer`.
-- **Errors swallowed into one message:** `custom-commands/message-menu.ts` (any failure is "can't send messages there"), `tickets/panel.ts` → `CANT_MAKE` (3 places), quickrank's emoji fetches and announcement edit.
-- **Performance:** the quickrank panel and Give a rank fetch each emoji over REST on every press.
-- **Small bugs:** `rank @m sub--5` parses as −5 minutes; `pinbottom/panel.ts` `deleteLastCopy` can race an in-flight repost; the autoban panel can remove only the first 25 words.
-- **Docs:** three quickrank error pages no code shows (`/errors/quickrank/name/…`, `emoji-already-used`); `/arg/role/multiple-found-fuzzy` repeats `multiple-found` (D's `args.ts` links it); `help/catalog.ts` `categoryAnchor` rebuilds the website's heading ids.
-- **Positional and boolean parameters:** `db/stored-json.ts` `readStored` (5, the last a sentinel guild `"0"`).
-- **Tests:** `settings.test.ts` holds emoji and role-argument tests; "autoban runs before the welcome message" is tested twice; autodelete's `storedRules`, `waitForDelete` and quickrank's bot-role update payload are copied between files.
+- **Module-level state and timers:** `tickets/close.ts` `closing` and `tickets/create.ts` `opening`/`created` (each entry goes when its close or open ends, or after 30 s). Making them per-process means building the ticket panel, routes and hooks in a `tickets()` factory, but `settings/home.ts` and `debug/diagnose.ts` import the panel and its command statically: they would need to reach a feature's settings page and command through the feature list (D). `pinbottom/repost.ts` keeps its 5 s windows in a module map for the same reason: the panel's "post it at once" opens the window the message hook then honours (each entry goes when its window ends).
+- **Performance:** the quickrank panel and Give a rank fetch each emoji over REST on every press: guild state (`transport/guilds.ts`) keeps only emoji ids, so it needs their name and animated flag, through `GuildLookup` (A, D).
+- **Docs:** `/arg/role/multiple-found-fuzzy` repeats `multiple-found` (D's `args.ts` links it); `help/catalog.ts` `categoryAnchor` rebuilds the website's heading ids.
