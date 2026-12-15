@@ -313,6 +313,24 @@ describe("tickets", () => {
 		]);
 	});
 
+	it("KNOWN BUG: Open a test ticket with a ticket open already calls that one a test ticket", async () => {
+		const s = await setup();
+		const panel = await Panel.open(
+			t.discord,
+			s.config,
+			s.owner,
+			"ip!ticket",
+		);
+		await panel.choose("Choose a category", [s.category.id]);
+		await panel.press("Open a test ticket");
+		const said = (await panel.press("Open a test ticket"))
+			.filter((r) => r.kind !== "callback" || r.type === 4)
+			.map((r) => t.discord.redact(textOf(r.data)));
+		expect(said).toEqual([
+			"Your test ticket: <#<channel:ticket-user:owner>>. Close it with its Close button.",
+		]);
+	});
+
 	it("Open a test ticket in a full category says so, and what to do", async () => {
 		const s = await setup({ stored: {} });
 		// Discord allows 50 channels in a category
