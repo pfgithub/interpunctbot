@@ -3,6 +3,7 @@
 // WATCH_MS.
 
 import { GatewayDispatchEvents } from "discord-api-types/v10";
+import { durationFormat } from "../../../lib/duration-format";
 import { logger } from "../../../observability/log";
 import type { Bot } from "../../app";
 import { describePictures } from "./message-pictures";
@@ -11,6 +12,8 @@ const log = logger("picture tests");
 
 /** how long a message or channel is watched for updates */
 export const WATCH_MS = 15 * 60_000;
+/** WATCH_MS in words, for the replies */
+export const WATCH_FOR = durationFormat(WATCH_MS);
 
 type Watch = {
 	reportTo: string;

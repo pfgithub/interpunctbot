@@ -19,6 +19,7 @@ import type { InteractionTracker } from "./interactions";
 import { logger, type Logger } from "../observability/log";
 import type { MatchedRoute, RouteKey } from "../lib/discord-routes";
 import { testEvent } from "../observability/test-events";
+import { isRecord } from "../lib/is-record";
 
 /**
  * Connections to Discord: HTTP/1.1, as the rest of the bot's REST stack (@discordjs/rest)
@@ -281,32 +282,38 @@ async function handle(
 		path === undefined
 			? undefined
 			: upstreamUrl(p.opts.upstream, rawPath, path, query);
-	const m =
-		path === undefined || url === undefined
-			? undefined
-			: p.opts.policy.match(method, path);
-	if (!m || url === undefined) {
+	if (path === undefined || url === undefined) {
 		req.resume();
-		const shown =
-			path === undefined || url === undefined
-				? "(bad path)"
-				: pathForLog(path);
-		return refuse(p, res, "route", "route not allowed", { method, shown });
+		return refuse(p, res, "route", "route not allowed", {
+			method,
+			shown: "(bad path)",
+		});
+	}
+	const m = p.opts.policy.match(method, path);
+	if (!m) {
+		req.resume();
+		return refuse(p, res, "route", "route not allowed", {
+			method,
+			shown: pathForLog(path),
+		});
 	}
 	const read = await readBody(req);
-	if (read === "too large")
-		return refuse(p, res, "body", "body too large", m);
+	if (read.tooLarge) return refuse(p, res, "body", "body too large", m);
 	if (!p.opts.policy.countAgainstCap(m))
 		return refuse(p, res, "rate", "rate cap", m);
 	const checked =
-		m.info.message && read
+		m.info.message && read.body
 			? checkMessageBody(
 					p,
 					m,
-					read,
+					read.body,
 					String(req.headers["content-type"] ?? ""),
 				)
-			: { body: read, contentType: undefined, callbackType: undefined };
+			: {
+					body: read.body,
+					contentType: undefined,
+					callbackType: undefined,
+				};
 	if ("refused" in checked)
 		return refuse(p, res, checked.refused, checked.reason, m);
 
@@ -363,8 +370,8 @@ function checkMessageBody(
 	} else return { refused: "body", reason: "unexpected content type" };
 
 	const callbackType =
-		m.key === CALLBACK_ROUTE
-			? (payload as { type?: unknown } | null)?.type
+		m.key === CALLBACK_ROUTE && isRecord(payload)
+			? payload.type
 			: undefined;
 	// files only: no message to check
 	if (multipart && !multipart.parts.some((x) => x.isPayload)) {
@@ -443,19 +450,22 @@ async function forward(
 	};
 }
 
-/** The request's body, undefined if it has none, or "too large" past MAX_BODY. */
+/** The request's body (undefined if it has none), or that it is past MAX_BODY. */
 async function readBody(
 	req: http.IncomingMessage,
-): Promise<Buffer | undefined | "too large"> {
+): Promise<{ tooLarge: false; body: Buffer | undefined } | { tooLarge: true }> {
 	const chunks: Buffer[] = [];
 	let size = 0;
 	for await (const c of req) {
 		const chunk = c as Buffer;
 		size += chunk.length;
-		if (size > MAX_BODY) return "too large";
+		if (size > MAX_BODY) return { tooLarge: true };
 		chunks.push(chunk);
 	}
-	return chunks.length ? Buffer.concat(chunks) : undefined;
+	return {
+		tooLarge: false,
+		body: chunks.length ? Buffer.concat(chunks) : undefined,
+	};
 }
 
 /** Discord's error code in an error response's JSON body, if it has one. */

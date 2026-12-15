@@ -163,6 +163,26 @@ function spoiler(html: string, hide: boolean | undefined): string {
 		: html;
 }
 
+/** A text display's markdown. */
+function textDisplay(c: Component, ctx: MdContext): string {
+	return `<div class="text-display">${renderMarkdown(c.content ?? "", ctx)}</div>`;
+}
+
+/** A separator: a line unless `divider` is false, larger with spacing 2. */
+function separator(c: Component): string {
+	return `<div class="separator${c.divider === false ? "" : " divider"}${c.spacing === 2 ? " large" : ""}"></div>`;
+}
+
+/** A thumbnail's picture. */
+function thumbnail(c: Component): string {
+	return media(c.media?.url ?? "", "thumbnail", c.description);
+}
+
+/** The file a file component shows: its `attachment://` name. */
+function fileName(c: Component): string {
+	return (c.file?.url ?? "").replace(/^attachment:\/\//, "");
+}
+
 /** One part on its own, as the editor's canvas draws it (demo/ui/editor/canvas.tsx lays the
  * parts out itself): a button, a select, a text, a separator, a file or a thumbnail. */
 export function renderLeaf(
@@ -180,16 +200,13 @@ export function renderLeaf(
 		case COMPONENT.CHANNEL_SELECT:
 			return renderSelect(c, m, ctx.names);
 		case COMPONENT.TEXT_DISPLAY:
-			return `<div class="text-display">${renderMarkdown(c.content ?? "", ctx)}</div>`;
+			return textDisplay(c, ctx);
 		case COMPONENT.SEPARATOR:
-			return `<div class="separator${c.divider === false ? "" : " divider"}${c.spacing === 2 ? " large" : ""}"></div>`;
+			return separator(c);
 		case COMPONENT.FILE:
-			return spoiler(
-				fileCard((c.file?.url ?? "").replace(/^attachment:\/\//, "")),
-				c.spoiler,
-			);
+			return spoiler(fileCard(fileName(c)), c.spoiler);
 		case COMPONENT.THUMBNAIL:
-			return media(c.media?.url ?? "", "thumbnail", c.description);
+			return thumbnail(c);
 		default:
 			return `<div class="unknown">component type ${c.type}</div>`;
 	}
@@ -214,10 +231,7 @@ type ComponentsAt = {
 function accessoryHtml(acc: Component | undefined, at: ComponentsAt): string {
 	if (!acc) return "";
 	if (acc.type === COMPONENT.THUMBNAIL)
-		return spoiler(
-			media(acc.media?.url ?? "", "thumbnail", acc.description),
-			acc.spoiler,
-		);
+		return spoiler(thumbnail(acc), acc.spoiler);
 	return renderButton(acc, at.m, at.index);
 }
 
@@ -241,22 +255,16 @@ const COMPONENTS: Record<number, (c: Component, at: ComponentsAt) => string> = {
 					: renderSelect(x, m, ctx.names),
 			)
 			.join("")}</div>`,
-	[COMPONENT.TEXT_DISPLAY]: (c, { ctx }) =>
-		`<div class="text-display">${renderMarkdown(c.content ?? "", ctx)}</div>`,
+	[COMPONENT.TEXT_DISPLAY]: (c, { ctx }) => textDisplay(c, ctx),
 	[COMPONENT.SECTION]: section,
-	[COMPONENT.THUMBNAIL]: (c) =>
-		spoiler(
-			media(c.media?.url ?? "", "thumbnail", c.description),
-			c.spoiler,
-		),
+	[COMPONENT.THUMBNAIL]: (c) => spoiler(thumbnail(c), c.spoiler),
 	[COMPONENT.MEDIA_GALLERY]: (c) => gallery(c.items ?? []),
 	[COMPONENT.FILE]: (c, { m }) => {
-		const name = (c.file?.url ?? "").replace(/^attachment:\/\//, "");
+		const name = fileName(c);
 		const size = m.attachments.find((a) => a.filename === name)?.size;
 		return spoiler(fileCard(name, size), c.spoiler);
 	},
-	[COMPONENT.SEPARATOR]: (c) =>
-		`<div class="separator${c.divider === false ? "" : " divider"}${c.spacing === 2 ? " large" : ""}"></div>`,
+	[COMPONENT.SEPARATOR]: separator,
 	[COMPONENT.CONTAINER]: (c, { inner }) =>
 		spoiler(
 			`<div class="container${c.accent_color == null ? "" : " accent"}"${c.accent_color == null ? "" : ` style="--accent:${color(c.accent_color)}"`}>${inner(c.components ?? [])}</div>`,
@@ -296,11 +304,7 @@ export function renderEmbed(e: Embed, ctx: RenderContext): string {
 			? `<div class="embed-author">${escapeHtml(e.author.name)}</div>`
 			: "",
 		e.title
-			? `<div class="embed-title">${
-					e.url
-						? `<a href="${escapeHtml(e.url)}" target="_blank" rel="noreferrer">${renderMarkdown(e.title, ctx)}</a>`
-						: renderMarkdown(e.title, ctx)
-				}</div>`
+			? `<div class="embed-title">${embedTitle(e, e.title, ctx)}</div>`
 			: "",
 		e.description
 			? `<div class="embed-description">${renderMarkdown(e.description, ctx)}</div>`
@@ -329,6 +333,14 @@ export function renderEmbed(e: Embed, ctx: RenderContext): string {
 	return `<div class="embed" style="border-left-color:${color(e.color)}"><div class="embed-body">${parts.join("")}</div>${
 		e.thumbnail ? media(e.thumbnail.url, "embed-thumbnail") : ""
 	}</div>`;
+}
+
+/** An embed's title, a link when the embed has a url. */
+function embedTitle(e: Embed, title: string, ctx: RenderContext): string {
+	const html = renderMarkdown(title, ctx);
+	return e.url
+		? `<a href="${escapeHtml(e.url)}" target="_blank" rel="noreferrer">${html}</a>`
+		: html;
 }
 
 export function renderPoll(p: Poll, ctx: RenderContext): string {
@@ -472,6 +484,9 @@ function reactionEmoji(e: string, ctx: RenderContext): string {
 		: `<span>${escapeHtml(e)}</span>`;
 }
 
+/** How close a message must follow its author's last one to be drawn under it. */
+const GROUP_MS = 5 * 60_000;
+
 /** A channel's messages for one user (theirs and everyone's but others' ephemeral ones). */
 export function renderMessages(
 	messages: ViewMessage[],
@@ -489,8 +504,7 @@ export function renderMessages(
 				!m.reply &&
 				!prev.ephemeralFor &&
 				!m.ephemeralFor &&
-				Date.parse(m.timestamp) - Date.parse(prev.timestamp) <
-					5 * 60_000;
+				Date.parse(m.timestamp) - Date.parse(prev.timestamp) < GROUP_MS;
 			prev = m;
 			return renderMessage(m, ctx, { grouped });
 		})
@@ -667,8 +681,7 @@ export function renderModalPart(
 	entities: Entities,
 	ctx: RenderContext,
 ): string {
-	if (c.type === COMPONENT.TEXT_DISPLAY)
-		return `<div class="text-display">${renderMarkdown(c.content ?? "", ctx)}</div>`;
+	if (c.type === COMPONENT.TEXT_DISPLAY) return textDisplay(c, ctx);
 	if (c.type === COMPONENT.LABEL && c.component)
 		return field(c.label, c.description, c.component, entities);
 	return `<div class="unknown">component type ${c.type}</div>`;

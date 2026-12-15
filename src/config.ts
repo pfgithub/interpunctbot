@@ -46,7 +46,7 @@ type RawConfig = {
 		users?: string[];
 	};
 	syncSlashCommands?: boolean;
-	/** what syncSlashCommands was before: any non-empty string turned the sync on */
+	/** an older config key that turns the sync on when it is a non-empty string; syncSlashCommands wins over it */
 	slashCommandServer?: string;
 	reconcileRemovedGuilds?: string;
 };
@@ -99,7 +99,7 @@ function load(): Loaded {
 	return loaded;
 }
 
-/** What `check` found wrong: the key and what it should be. */
+/** What parseConfig found wrong: the key and what it should be. */
 class ConfigError extends Error {
 	constructor(file: string, key: string, wanted: string) {
 		super(`${file}: "${key}" must be ${wanted}`);

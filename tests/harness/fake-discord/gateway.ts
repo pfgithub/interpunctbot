@@ -3,6 +3,7 @@
 // each belongs to, in the order they happened. What the bot sent over it (identifies,
 // presence) and every event dispatched are kept on the FakeDiscord, for the tests.
 
+import { GatewayOpcodes as Op } from "discord-api-types/v10";
 import type { WebSocket } from "ws";
 import type { FakeDiscord } from "../fake-discord.ts";
 import { memberToApi, shardOf } from "./world.ts";
@@ -11,11 +12,6 @@ import type { EventHandling, MessageHandling } from "./waiting.ts";
 export class Gateway {
 	/** connected, identified gateway sockets and their [shard id, shard count] */
 	private readonly sockets = new Map<WebSocket, [number, number]>();
-
-	/** The shard id of each open, identified socket (a shard connected twice is listed twice). */
-	connectedShards(): number[] {
-		return [...this.sockets.values()].map(([shard]) => shard).sort();
-	}
 	private seq = 0;
 	/** dispatchSoon's events, not sent yet */
 	private pendingDispatches: [string, unknown][] = [];
@@ -25,6 +21,11 @@ export class Gateway {
 		private readonly handling: MessageHandling,
 		private readonly events: EventHandling,
 	) {}
+
+	/** The shard id of each open, identified socket (a shard connected twice is listed twice). */
+	connectedShards(): number[] {
+		return [...this.sockets.values()].map(([shard]) => shard).sort();
+	}
 
 	/** Drops every gateway connection, as a network failure would; the shards reconnect. */
 	drop(): void {
@@ -38,22 +39,19 @@ export class Gateway {
 	 */
 	dispatchSoon(t: string, d: unknown): void {
 		this.pendingDispatches.push([t, d]);
-		setImmediate(() => this.flushDispatches());
+		setImmediate(() => this.flush());
 	}
-	private flushDispatches(): void {
+
+	/** Sends the events dispatchSoon holds now. */
+	flush(): void {
 		const pending = this.pendingDispatches;
 		this.pendingDispatches = [];
 		for (const [t, d] of pending) this.dispatchNow(t, d);
 	}
 
 	dispatch(t: string, d: unknown): void {
-		this.flushDispatches();
+		this.flush();
 		this.dispatchNow(t, d);
-	}
-
-	/** Sends the events dispatchSoon holds now. */
-	flush(): void {
-		this.flushDispatches();
 	}
 
 	/** Whether a MESSAGE_CREATE in the channel is waiting to go out (dispatchSoon). */
@@ -65,26 +63,24 @@ export class Gateway {
 		);
 	}
 
+	/** The event as a dispatch payload, numbered and kept for the tests. */
+	private payload(t: string, d: unknown) {
+		const payload = { op: Op.Dispatch, t, s: ++this.seq, d };
+		this.fake.gatewaySent.push(payload);
+		return payload;
+	}
+
 	/** One socket only (READY). */
 	private dispatchTo(ws: WebSocket, t: string, d: unknown): void {
-		const payload = { op: 0, t, s: ++this.seq, d };
-		this.fake.gatewaySent.push(payload);
-		const text = JSON.stringify(payload);
+		const text = JSON.stringify(this.payload(t, d));
 		this.fake.latency.gateway(() => ws.send(text));
 	}
 
 	private dispatchNow(t: string, d: unknown): void {
-		const payload = { op: 0, t, s: ++this.seq, d };
-		this.fake.gatewaySent.push(payload);
+		const payload = this.payload(t, d);
 		const text = JSON.stringify(payload);
 		// like Discord: guild events go to the guild's shard, everything else (DMs) to shard 0
-		const fields = (d ?? {}) as { guild_id?: unknown; id?: unknown };
-		const guildId =
-			typeof fields.guild_id === "string"
-				? fields.guild_id
-				: t.startsWith("GUILD_") && typeof fields.id === "string"
-					? fields.id
-					: undefined;
+		const guildId = guildOf(t, d);
 		let delivered = false;
 		for (const [ws, [shard, count]] of this.sockets) {
 			if ((guildId ? shardOf(guildId, count) : 0) === shard) {
@@ -107,16 +103,15 @@ export class Gateway {
 			t?: string | null;
 			s?: number | null;
 		}) => ws.send(JSON.stringify({ t: null, s: null, ...p }));
-		send({ op: 10, d: { heartbeat_interval: 41250 } });
+		send({ op: Op.Hello, d: { heartbeat_interval: 41250 } });
 		ws.on("message", (raw) => {
 			// text frames arrive as one Buffer
 			const msg = JSON.parse((raw as Buffer).toString());
 			switch (msg.op) {
-				case 1: // heartbeat
-					send({ op: 11, d: null });
+				case Op.Heartbeat:
+					send({ op: Op.HeartbeatAck, d: null });
 					break;
-				case 2: {
-					// identify
+				case Op.Identify: {
 					if (msg.d.token !== fake.token) {
 						ws.close(4004, "Authentication failed.");
 						return;
@@ -131,7 +126,7 @@ export class Gateway {
 						(g) => shardOf(g.id, count) === shard,
 					);
 					fake.emit("identify", msg.d);
-					this.flushDispatches();
+					this.flush();
 					if (fake.withholdReady.has(shard)) break;
 					this.dispatchTo(ws, "READY", {
 						v: 10,
@@ -153,12 +148,12 @@ export class Gateway {
 					}
 					break;
 				}
-				case 3: // presence update
+				case Op.PresenceUpdate:
 					fake.presence = msg.d;
 					fake.emit("presence", msg.d);
 					break;
-				case 8: {
-					// request guild members (op 8): everything in one chunk
+				case Op.RequestGuildMembers: {
+					// everything in one chunk
 					const guild = fake.guilds.get(msg.d.guild_id);
 					if (!guild) break;
 					const ids: string[] | undefined =
@@ -177,8 +172,8 @@ export class Gateway {
 					});
 					break;
 				}
-				case 6: // resume: not supported, force a fresh identify
-					send({ op: 9, d: false });
+				case Op.Resume: // not supported: force a fresh identify
+					send({ op: Op.InvalidSession, d: false });
 					break;
 				default:
 					break;
@@ -186,4 +181,13 @@ export class Gateway {
 		});
 		ws.on("close", () => this.sockets.delete(ws));
 	}
+}
+
+/** The guild an event belongs to: its guild_id, or a GUILD_* event's own id. */
+function guildOf(t: string, d: unknown): string | undefined {
+	const fields = (d ?? {}) as { guild_id?: unknown; id?: unknown };
+	if (typeof fields.guild_id === "string") return fields.guild_id;
+	if (t.startsWith("GUILD_") && typeof fields.id === "string")
+		return fields.id;
+	return undefined;
 }

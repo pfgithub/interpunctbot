@@ -21,7 +21,12 @@
 // messages; the rest it hands to those modules. Its members without `private` that look
 // internal are for the modules and routes.
 
-import { ChannelType, MessageType } from "discord-api-types/v10";
+import {
+	ChannelType,
+	MessageFlags,
+	MessageType,
+	RESTJSONErrorCodes as Code,
+} from "discord-api-types/v10";
 import { EventEmitter } from "node:events";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
@@ -302,8 +307,8 @@ export class FakeDiscord extends EventEmitter {
 					return n
 						? `<${label(n).replace(/\d{17,20}/g, (inner) => label(this.names.get(inner)))}>`
 						: "<id>";
-					// default avatars of new-style (#0) users depend on the user id
 				})
+				// default avatars of new-style (#0) users depend on the user id
 				.replace(
 					/(cdn\.discordapp\.com\/embed\/avatars\/)\d+\.png/g,
 					"$1<n>.png",
@@ -314,11 +319,10 @@ export class FakeDiscord extends EventEmitter {
 	}
 
 	/**
-	 * Create a guild containing the bot. The bot's permissions come from a
-	 * managed role with `botPermissions`. If the bot is already connected the
-	 * guild is delivered with GUILD_CREATE, like the bot being invited.
+	 * Create a guild containing the bot, not yet delivered (deliverGuild sends it). The bot's
+	 * permissions come from its role, "inter·punct", with `botPermissions`. `id`: a fixed
+	 * guild id, for rows seeded before the bot starts (useBot's beforeStart).
 	 */
-	/** `id`: a fixed guild id, for rows seeded before the bot starts (useBot's beforeStart). */
 	createGuild(
 		opts: {
 			name?: string;
@@ -768,7 +772,8 @@ export class FakeDiscord extends EventEmitter {
 			this.allowedMentions.set(msg.id, body.allowed_mentions);
 		if (body.embeds !== undefined) msg.embeds = body.embeds ?? [];
 		if (body.components !== undefined) msg.components = body.components;
-		if ((body.flags ?? 0) & (1 << 15)) msg.flags |= 1 << 15;
+		if ((body.flags ?? 0) & MessageFlags.IsComponentsV2)
+			msg.flags |= MessageFlags.IsComponentsV2;
 		if (body._files?.length || Array.isArray(body.attachments)) {
 			// `attachments` lists the ones to keep; uploaded files are added
 			const keep: string[] | undefined = body.attachments?.map(
@@ -815,10 +820,12 @@ export class FakeDiscord extends EventEmitter {
 			});
 	}
 
-	// helpers that throw Discord-shaped errors
+	// helpers that throw Discord's errors
+
 	channelOr404(id: string): FakeChannel {
 		const c = this.channels.get(id);
-		if (!c) throw new DiscordError(404, 10003, "Unknown Channel");
+		if (!c)
+			throw new DiscordError(404, Code.UnknownChannel, "Unknown Channel");
 		return c;
 	}
 	messageOr404(channelId: string, id: string): FakeMessage {
@@ -829,7 +836,7 @@ export class FakeDiscord extends EventEmitter {
 			m.channel_id !== channelId ||
 			this.ephemeralFor.has(m.id)
 		)
-			throw new DiscordError(404, 10008, "Unknown Message");
+			throw new DiscordError(404, Code.UnknownMessage, "Unknown Message");
 		return m;
 	}
 	requirePerm(channel: FakeChannel, perm: bigint): void {
@@ -837,14 +844,18 @@ export class FakeDiscord extends EventEmitter {
 		const guild = this.guilds.get(channel.guild_id)!;
 		const perms = guild.permissionsFor(this.botUser.id, channel);
 		if (!(perms & P.ViewChannel))
-			throw new DiscordError(403, 50001, "Missing Access");
+			throw new DiscordError(403, Code.MissingAccess, "Missing Access");
 		if ((perms & perm) !== perm)
-			throw new DiscordError(403, 50013, "Missing Permissions");
+			throw new DiscordError(
+				403,
+				Code.MissingPermissions,
+				"Missing Permissions",
+			);
 	}
 
 	guildOr404(id: string): FakeGuild {
 		const g = this.guilds.get(id);
-		if (!g) throw new DiscordError(404, 10004, "Unknown Guild");
+		if (!g) throw new DiscordError(404, Code.UnknownGuild, "Unknown Guild");
 		return g;
 	}
 }
