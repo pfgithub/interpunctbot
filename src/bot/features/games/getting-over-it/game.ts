@@ -16,7 +16,7 @@ import {
 	type Game,
 } from "../shared/button-games";
 
-export type GOIState = {
+export type GettingOverItState = {
 	player: string;
 	level: string;
 	start_time: number;
@@ -38,7 +38,11 @@ const data = JSON.parse(
 ) as GoiData;
 
 /** Picks an outcome by its chance (default 1) with `random` in [0, 1) and adds it to the state. */
-function happen(state: GOIState, outcomes: Outcomes, random: number): void {
+function happen(
+	state: GettingOverItState,
+	outcomes: Outcomes,
+	random: number,
+): void {
 	const weights = outcomes.map((o) =>
 		typeof o === "string" || o.chance === undefined ? 1 : +o.chance,
 	);
@@ -58,7 +62,9 @@ const DIRECTIONS = [
 	["right", "→"],
 ] as const;
 
-function build(state: GOIState): DeclarativeBoard<GOIState> {
+function build(
+	state: GettingOverItState,
+): DeclarativeBoard<GettingOverItState> {
 	const level = ownGet(data.levels, state.level);
 	const scene = level
 		? level.text.replace(/{(.+?)}/g, (_, name: string) => {
@@ -75,7 +81,7 @@ function build(state: GOIState): DeclarativeBoard<GOIState> {
 			scene +
 			state.events.map((e) => `\n${e}`).join(""),
 		rows: [
-			DIRECTIONS.map(([dir, label]): BoardButton<GOIState> => ({
+			DIRECTIONS.map(([dir, label]): BoardButton<GettingOverItState> => ({
 				label,
 				style: "secondary",
 				disabled: level?.[dir] === undefined,
@@ -94,14 +100,20 @@ function build(state: GOIState): DeclarativeBoard<GOIState> {
 	};
 }
 
-export const goi: Game<GOIState> = element<GOIState, string>({
+export const gettingOverIt: Game<GettingOverItState> = element<
+	GettingOverItState,
+	string
+>({
 	kind: GAME_KINDS.goi,
 	usageKey: GAME_USAGE,
 	...names,
 	...declarative(build),
 });
 
-export const newGoi = (author: string, now: number): GOIState => ({
+export const makeGettingOverIt = (
+	author: string,
+	now: number,
+): GettingOverItState => ({
 	player: author,
 	level: data.start,
 	start_time: now,

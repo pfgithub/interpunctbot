@@ -9,7 +9,7 @@ import {
 	boardGet,
 	boardMap,
 	boardRender,
-	newBoard,
+	makeBoard,
 	type Board,
 } from "../shared/board";
 import {
@@ -23,7 +23,7 @@ import {
 } from "../shared/button-games";
 import { SHIPS, type Tile } from "./rules";
 
-export type BattleshipState = {
+export type BattleshipOldBoardState = {
 	your_board: Board<Tile>;
 	their_board: Board<Tile>;
 	initiator: string;
@@ -60,14 +60,16 @@ function placeShip(
 	return true;
 }
 
-function build(state: BattleshipState): DeclarativeBoard<BattleshipState> {
+function build(
+	state: BattleshipOldBoardState,
+): DeclarativeBoard<BattleshipOldBoardState> {
 	const mine = (
 		label: string,
-		style: BoardButton<BattleshipState>["style"],
+		style: BoardButton<BattleshipOldBoardState>["style"],
 		name: string,
-		press: () => ReturnType<BoardButton<BattleshipState>["press"]>,
+		press: () => ReturnType<BoardButton<BattleshipOldBoardState>["press"]>,
 		disabled?: boolean,
-	): BoardButton<BattleshipState> => ({
+	): BoardButton<BattleshipOldBoardState> => ({
 		label,
 		style,
 		name,
@@ -77,7 +79,7 @@ function build(state: BattleshipState): DeclarativeBoard<BattleshipState> {
 				? err("This isn't your game")
 				: press(),
 	});
-	const grid = newBoard(11, 11, (x, y) => {
+	const grid = makeBoard(11, 11, (x, y) => {
 		if (x === 0 && y === 0) return "corner";
 		if (y === 0) return "letter";
 		if (x === 0) return "number";
@@ -265,8 +267,8 @@ function build(state: BattleshipState): DeclarativeBoard<BattleshipState> {
 	};
 }
 
-export const battleship: Game<BattleshipState> = element<
-	BattleshipState,
+export const battleshipOldBoard: Game<BattleshipOldBoardState> = element<
+	BattleshipOldBoardState,
 	string
 >({
 	kind: OTHER_KINDS.battleshipOldBoard,

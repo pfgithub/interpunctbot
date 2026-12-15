@@ -12,7 +12,7 @@ import { GAME_KINDS, OTHER_KINDS } from "../shared/kinds";
 import { element, type Ctx, type Row } from "../../../framework";
 import { log } from "../../../../observability/log";
 import { gameEnded } from "../../../../observability/metrics";
-import { boardRender, newBoard, type Board } from "../shared/board";
+import { boardRender, makeBoard, type Board } from "../shared/board";
 import {
 	GAME_USAGE,
 	rulesButton,
@@ -51,7 +51,7 @@ import {
 
 type Seat = 0 | 1;
 
-export type BattleshipGameState =
+export type BattleshipState =
 	| ({ phase: "joining" } & Joining)
 	| { phase: "canceled"; by?: string }
 	| {
@@ -70,7 +70,7 @@ export type BattleshipGameState =
 			/** the game is over and a rematch was posted */
 			rematch?: true;
 	  };
-type Started = Extract<BattleshipGameState, { players: unknown }>;
+type Started = Extract<BattleshipState, { players: unknown }>;
 
 /** What a board shows of the game: your grid, and your shots at theirs. */
 type Seen = {
@@ -86,7 +86,7 @@ type Seen = {
 	reason?: string;
 };
 
-export type BattleshipBoardState = {
+export type BattleshipPlayerBoardState = {
 	/** the game's row */
 	game: number;
 	seat: Seat;
@@ -104,7 +104,7 @@ function seen(game: Started, seat: Seat): Seen {
 	return {
 		phase: game.phase,
 		mine: game.grids[seat],
-		theirs: newBoard(SIZE, SIZE, (x, y) => {
+		theirs: makeBoard(SIZE, SIZE, (x, y) => {
 			const t = theirs.tiles[y]![x]!; // both grids are SIZE by SIZE
 			return { attacked: t.attacked, hit: t.attacked && t.ship !== 0 };
 		}),
@@ -122,7 +122,7 @@ const RULES =
 	"Then you take turns firing at the other player's board: pick a letter and a number, then press Fire!\n" +
 	"Hit every square of a ship to sink it. Sink all five ships to win.";
 
-export const battleshipLobby: Lobby<BattleshipGameState> = {
+export const battleshipLobby: Lobby<BattleshipState> = {
 	title: "Battleship",
 	goal: "Sink the other player's ships before they sink yours.",
 	rules: true,
@@ -143,7 +143,7 @@ export const battleshipLobby: Lobby<BattleshipGameState> = {
 };
 
 /** The public message: never where the ships are. */
-function renderGame(state: BattleshipGameState) {
+function renderGame(state: BattleshipState) {
 	if (state.phase === "joining")
 		return lobbyView(battleshipLobby, seatOf(state));
 	if (state.phase === "canceled")
@@ -186,8 +186,8 @@ function renderGame(state: BattleshipGameState) {
 	);
 }
 
-export const battleshipGame: Game<BattleshipGameState> = element<
-	BattleshipGameState,
+export const battleship: Game<BattleshipState> = element<
+	BattleshipState,
 	string
 >({
 	kind: GAME_KINDS.battleship,
@@ -196,13 +196,13 @@ export const battleshipGame: Game<BattleshipGameState> = element<
 	// a board press changes this row and edits the public message, which can fail; a
 	// press on the message then redraws it (elements.ts), so its buttons work again
 	render: renderGame,
-	async update(state, name, ctx): Promise<GameUpdate<BattleshipGameState>> {
+	async update(state, name, ctx): Promise<GameUpdate<BattleshipState>> {
 		const by = ctx.user.id;
 		if (name === "rules") return hidden(RULES);
 		if (state.phase === "joining")
 			return (
 				(await lobbyPress(
-					battleshipGame,
+					battleship,
 					battleshipLobby,
 					state,
 					seatOf(state),
@@ -214,7 +214,7 @@ export const battleshipGame: Game<BattleshipGameState> = element<
 			return err("This game was not started.");
 		if (name === "rematch" && state.phase === "over" && !state.rematch)
 			return await rematch(
-				battleshipGame,
+				battleship,
 				battleshipLobby,
 				state.players,
 				{ ...state, rematch: true },
@@ -224,7 +224,7 @@ export const battleshipGame: Game<BattleshipGameState> = element<
 		if (seat === -1) return err("You're not in this game");
 		if (name === "board")
 			return {
-				response: await battleshipBoard.create(
+				response: await battleshipPlayerBoard.create(
 					ctx,
 					{
 						game: ctx.element!.id,
@@ -264,10 +264,10 @@ const DIRECTIONS = [
 ] as const;
 
 /** The grid with its letters and numbers, in the colours of the board setup. */
-function drawGrid(s: BattleshipBoardState): string {
+function drawGrid(s: BattleshipPlayerBoardState): string {
 	const { crosshair } = s;
 	const placingShip = s.placing?.ship;
-	const grid = newBoard(SIZE + 1, SIZE + 1, (x, y) => ({
+	const grid = makeBoard(SIZE + 1, SIZE + 1, (x, y) => ({
 		x: x - 1,
 		y: y - 1,
 	}));
@@ -293,7 +293,7 @@ function drawGrid(s: BattleshipBoardState): string {
 	});
 }
 
-function status(s: BattleshipBoardState): string {
+function status(s: BattleshipPlayerBoardState): string {
 	const v = s.seen;
 	const opponent = `<@${v.opponent}>`;
 	if (v.phase === "over")
@@ -315,7 +315,7 @@ function status(s: BattleshipBoardState): string {
 		: "Your turn: go to their board to fire.";
 }
 
-function renderBoard(s: BattleshipBoardState) {
+function renderBoard(s: BattleshipPlayerBoardState) {
 	const title = s.view === "mine" ? "**Your board**" : "**Their board**";
 	const content = [title, status(s), ...(s.seen.last ? [s.seen.last] : [])]
 		.join("\n")
@@ -406,7 +406,11 @@ function renderBoard(s: BattleshipBoardState) {
 type Move = Started | { error: string } | undefined;
 
 /** What a press on board `s` does to `game` (a copy, free to change). */
-function move(game: Started, s: BattleshipBoardState, name: string): Move {
+function move(
+	game: Started,
+	s: BattleshipPlayerBoardState,
+	name: string,
+): Move {
 	const seat = s.seat;
 	const mine = game.grids[seat];
 	const { x, y } = s.crosshair;
@@ -465,7 +469,10 @@ function move(game: Started, s: BattleshipBoardState, name: string): Move {
 }
 
 /** The board's own changes: the view, the crosshair, which ship is being placed. */
-function look(s: BattleshipBoardState, name: string): BattleshipBoardState {
+function look(
+	s: BattleshipPlayerBoardState,
+	name: string,
+): BattleshipPlayerBoardState {
 	if (name === "view")
 		return {
 			...s,
@@ -503,7 +510,7 @@ async function editGameMessage(
 	const m = row.state.message;
 	if (!m) return;
 	await ctx.discord
-		.edit(m.channel, m.id, battleshipGame.viewAt(ctx, row))
+		.edit(m.channel, m.id, battleship.viewAt(ctx, row))
 		// the public message may have been deleted; the boards still play
 		.catch((e: unknown) =>
 			log.warn("battleship: editing the game failed", { err: e }),
@@ -513,24 +520,28 @@ async function editGameMessage(
 /** how often a board press tries its move on a game row that keeps changing under it */
 const MOVE_ATTEMPTS = 3;
 
-export const battleshipBoard: Game<BattleshipBoardState> = element<
-	BattleshipBoardState,
+export const battleshipPlayerBoard: Game<BattleshipPlayerBoardState> = element<
+	BattleshipPlayerBoardState,
 	string
 >({
 	kind: OTHER_KINDS.battleshipPlayerBoard,
 	usageKey: GAME_USAGE,
 	...names,
 	render: renderBoard,
-	async update(s, name, ctx): Promise<GameUpdate<BattleshipBoardState>> {
+	async update(
+		s,
+		name,
+		ctx,
+	): Promise<GameUpdate<BattleshipPlayerBoardState>> {
 		let now: Started | undefined;
 		// the other player's board changes the same game row: when their press is stored
 		// between this one's read and write (both press Ready at once), the move is made
 		// again on what they stored
 		for (let attempt = 1; !now; attempt++) {
 			const row = await ctx.elements.load(s.game);
-			if (!row || row.kind !== battleshipGame.kind)
+			if (!row || row.kind !== battleship.kind)
 				return err("This game no longer exists.");
-			const game = row.state as BattleshipGameState;
+			const game = row.state as BattleshipState;
 			if (!("players" in game)) return err("This game no longer exists.");
 			if (ctx.user.id !== game.players[s.seat])
 				return err("This isn't your board.");

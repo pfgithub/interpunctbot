@@ -1,8 +1,8 @@
 import {
-	newBoard,
-	newTileset,
+	makeBoard,
+	makeTileset,
 	Player,
-	newGame,
+	makeRules,
 	MoveSet,
 	Board,
 } from "../shared/board";
@@ -23,7 +23,7 @@ export type Connect4 = {
 		| { s: "tie" };
 };
 
-export const tileset = newTileset({
+export const tileset = makeTileset({
 	r: emoji("e_r"),
 	y: emoji("e_y"),
 	empty: emoji("e_w"),
@@ -60,10 +60,10 @@ function checkTie(gameState: Connect4): boolean {
 	return true;
 }
 
-export const connect4 = newGame<Connect4>({
+export const connectFourRules = makeRules<Connect4>({
 	setup(players) {
 		return {
-			board: newBoard(7, 6, () => ({})),
+			board: makeBoard(7, 6, () => ({})),
 			turn: "r",
 			players: {
 				// setup is given the two players

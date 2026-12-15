@@ -31,26 +31,23 @@ import {
 	type Element,
 	type Response,
 } from "../../framework";
-import { battleshipGame, battleshipLobby } from "./battleship/game";
+import { battleship, battleshipLobby } from "./battleship/game";
+import { checkers, checkersLobby } from "./checkers/game";
+import { connectFour, connectFourLobby } from "./connect4/game";
+import { paperSoccer, paperSoccerLobby } from "./paper-soccer/game";
 import {
-	checkersGame,
-	checkersLobby,
-	connectFour,
-	connectFourLobby,
-	paperSoccer,
-	paperSoccerLobby,
 	ultimateTicTacToe,
 	ultimateTicTacToeLobby,
-} from "./shared/board-game";
-import { calculator, newCalculator } from "./calculator/game";
+} from "./ultimate-tic-tac-toe/game";
+import { calculator, makeCalculator } from "./calculator/game";
 import { circleGame, circleGameLobby } from "./circle-game/game";
-import { goi, newGoi } from "./getting-over-it/game";
+import { gettingOverIt, makeGettingOverIt } from "./getting-over-it/game";
 import {
 	infiniteTicTacToe,
 	infiniteTicTacToeLobby,
 } from "./infinite-tic-tac-toe/game";
 import { gameName } from "./metrics";
-import { randomword } from "./random-word/game";
+import { randomWord } from "./random-word/game";
 import {
 	rockPaperScissors,
 	rockPaperScissorsLobby,
@@ -141,7 +138,7 @@ export const GAMES = new Map<string, Entry>([
 	],
 	[
 		"checkers",
-		twoPlayer(checkersGame, checkersLobby, "Capture all the other pieces."),
+		twoPlayer(checkers, checkersLobby, "Capture all the other pieces."),
 	],
 	[
 		"ultimatetictactoe",
@@ -178,7 +175,7 @@ export const GAMES = new Map<string, Entry>([
 	[
 		"battleship",
 		twoPlayer(
-			battleshipGame,
+			battleship,
 			battleshipLobby,
 			"Hide your ships and sink theirs.",
 		),
@@ -209,7 +206,7 @@ export const GAMES = new Map<string, Entry>([
 			about: "The first to type the word wins a trophy.",
 			players: "channel",
 			fun: true,
-			launch: async (ctx, { word }) => await randomword(ctx, word),
+			launch: async (ctx, { word }) => await randomWord(ctx, word),
 		},
 	],
 	[
@@ -221,7 +218,11 @@ export const GAMES = new Map<string, Entry>([
 			fun: true,
 			launch: async (ctx) =>
 				needs(ctx, P.UseExternalEmojis, "use external emojis", "goi") ??
-				(await posted(ctx, goi, newGoi(ctx.user.id, ctx.now()))),
+				(await posted(
+					ctx,
+					gettingOverIt,
+					makeGettingOverIt(ctx.user.id, ctx.now()),
+				)),
 		},
 	],
 	[
@@ -232,7 +233,7 @@ export const GAMES = new Map<string, Entry>([
 			players: "one",
 			fun: true,
 			launch: async (ctx) =>
-				await posted(ctx, calculator, newCalculator(ctx.user.id)),
+				await posted(ctx, calculator, makeCalculator(ctx.user.id)),
 		},
 	],
 ]);

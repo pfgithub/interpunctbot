@@ -38,7 +38,7 @@ export type Checkers = {
 		| { s: "tie"; reason: string };
 };
 
-export const tileset = g.newTileset({
+export const tileset = g.makeTileset({
 	red: {
 		pieces: [
 			emoji("r1"),
@@ -428,7 +428,7 @@ function directionToDirectionString(
 	return "dr";
 }
 
-export const checkers = g.newGame<Checkers>({
+export const checkersRules = g.makeRules<Checkers>({
 	setup(players) {
 		const u___ = {};
 		const r = (n: number): Partial<Piece> => ({
@@ -450,7 +450,7 @@ export const checkers = g.newGame<Checkers>({
 		];
 
 		const initialState: Checkers = {
-			board: g.newBoard<Piece>(8, 8, (x, y) => {
+			board: g.makeBoard<Piece>(8, 8, (x, y) => {
 				const base: Piece =
 					x % 2 !== y % 2 ? { bg: "black" } : { bg: "white" };
 				Object.assign(base, checkerPieces[y]![x]); // checkerPieces is 8 by 8

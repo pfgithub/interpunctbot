@@ -1,9 +1,9 @@
 // 3x3 grid of tic tac toe games
 import {
-	newBoard,
-	newTileset,
+	makeBoard,
+	makeTileset,
 	Player,
-	newGame,
+	makeRules,
 	MoveSet,
 	Board,
 	Pos,
@@ -32,7 +32,7 @@ function checkWin(board: Board<MegaTile | OneTile>, placed: Pos): boolean {
 	);
 }
 
-export const tileset = newTileset({
+export const tileset = makeTileset({
 	x: "❎",
 	o: "🅾️",
 	blank: "⬜",
@@ -278,7 +278,7 @@ ${finalboard}
 
 function setup(players: string[]): UltimateTicTacToe {
 	return {
-		board: newBoard<MegaTile>(3, 3, () => newBoard(3, 3, () => null)),
+		board: makeBoard<MegaTile>(3, 3, () => makeBoard(3, 3, () => null)),
 		players: {
 			// setup is given the two players
 			x: { id: players[0]! }, // person who ran the command
@@ -292,7 +292,7 @@ function checkGameOver(state: UltimateTicTacToe): boolean {
 	return state.status.s === "winner" || state.status.s === "tie";
 }
 
-export const ultimatetictactoe = newGame<UltimateTicTacToe>({
+export const ultimateTicTacToeRules = makeRules<UltimateTicTacToe>({
 	setup(players) {
 		return setup(players.map((pl) => pl.id));
 	},

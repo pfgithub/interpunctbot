@@ -10,17 +10,17 @@ import {
 	type GameEnd,
 } from "../../../observability/metrics";
 import { whenElementsPurged } from "../../../jobs/retention";
-import type { BattleshipGameState } from "./battleship/game";
-import type { CirclegameState } from "./circle-game/game";
-import type { GamelibState } from "./shared/board-game";
-import * as checkers from "./checkers/rules";
-import * as connect4 from "./connect4/rules";
-import * as papersoccer from "./paper-soccer/rules";
-import * as uttt from "./ultimate-tic-tac-toe/rules";
-import type { ITTTState } from "./infinite-tic-tac-toe/game";
+import type { BattleshipState } from "./battleship/game";
+import type { CircleGameState } from "./circle-game/game";
+import type { BoardGameState } from "./shared/board-game";
+import { checkersRules } from "./checkers/rules";
+import { connectFourRules } from "./connect4/rules";
+import { paperSoccerRules } from "./paper-soccer/rules";
+import { ultimateTicTacToeRules } from "./ultimate-tic-tac-toe/rules";
+import type { InfiniteTicTacToeState } from "./infinite-tic-tac-toe/game";
 import { GAME_KINDS, type GameName } from "./shared/kinds";
 import type { Game, GameUpdate } from "./shared/button-games";
-import type { RPSState } from "./rock-paper-scissors/game";
+import type { RockPaperScissorsState } from "./rock-paper-scissors/game";
 import type { TicTacToeState } from "./tic-tac-toe/game";
 
 /** Each game element kind's name in the metrics */
@@ -41,7 +41,7 @@ const ENDS = new Map<string, (state: never) => GameEnd | undefined>([
 	],
 	[
 		GAME_KINDS.circlegame,
-		(s: CirclegameState) => {
+		(s: CircleGameState) => {
 			if (s.mode === "canceled") return "canceled";
 			if (s.mode !== "playing" || !s.over) return undefined;
 			if (s.over.winner === "Tie") return "tie";
@@ -50,13 +50,13 @@ const ENDS = new Map<string, (state: never) => GameEnd | undefined>([
 	],
 	[
 		GAME_KINDS.papersoccer,
-		gamelib(papersoccer.papersoccer, (s) =>
+		boardGameEnd(paperSoccerRules, (s) =>
 			s.over?.gaveUp ? "gave_up" : "won",
 		),
 	],
 	[
 		GAME_KINDS.ultimatetictactoe,
-		gamelib(uttt.ultimatetictactoe, (s) =>
+		boardGameEnd(ultimateTicTacToeRules, (s) =>
 			s.status.s === "winner"
 				? s.status.gaveUp
 					? "gave_up"
@@ -66,7 +66,7 @@ const ENDS = new Map<string, (state: never) => GameEnd | undefined>([
 	],
 	[
 		GAME_KINDS.connect4,
-		gamelib(connect4.connect4, (s) =>
+		boardGameEnd(connectFourRules, (s) =>
 			s.status.s === "winner"
 				? s.status.gaveUp
 					? "gave_up"
@@ -76,7 +76,7 @@ const ENDS = new Map<string, (state: never) => GameEnd | undefined>([
 	],
 	[
 		GAME_KINDS.checkers,
-		gamelib(checkers.checkers, (s) =>
+		boardGameEnd(checkersRules, (s) =>
 			s.status.s === "winner"
 				? s.status.gaveUp
 					? "gave_up"
@@ -86,7 +86,7 @@ const ENDS = new Map<string, (state: never) => GameEnd | undefined>([
 	],
 	[
 		GAME_KINDS.infinitetictactoe,
-		(s: ITTTState) => {
+		(s: InfiniteTicTacToeState) => {
 			if (s.kind === "canceled") return "canceled";
 			if (s.kind !== "playing" || !s.over) return undefined;
 			return s.over.winner === "Tie" ? "tie" : "won";
@@ -94,7 +94,7 @@ const ENDS = new Map<string, (state: never) => GameEnd | undefined>([
 	],
 	[
 		GAME_KINDS.battleship,
-		(s: BattleshipGameState) => {
+		(s: BattleshipState) => {
 			if (s.phase === "canceled") return "canceled";
 			if (s.phase !== "over" || !s.winner) return undefined;
 			return s.winner.gaveUp ? "gave_up" : "won";
@@ -102,17 +102,17 @@ const ENDS = new Map<string, (state: never) => GameEnd | undefined>([
 	],
 	[
 		GAME_KINDS.rock_paper_scissors,
-		(s: RPSState) => {
+		(s: RockPaperScissorsState) => {
 			if (!s.p1.choice || !s.p2?.choice) return undefined;
 			return s.p1.choice === s.p2.choice ? "tie" : "won";
 		},
 	],
 ]);
 
-function gamelib<T>(
+function boardGameEnd<T>(
 	game: { checkGameOver(state: T): boolean },
 	how: (state: T) => GameEnd,
-): (s: GamelibState<T>) => GameEnd | undefined {
+): (s: BoardGameState<T>) => GameEnd | undefined {
 	return (s) => {
 		if (s.mode === "canceled") return "canceled";
 		if (s.mode !== "playing" || !game.checkGameOver(s.state))

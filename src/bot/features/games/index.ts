@@ -3,19 +3,17 @@
 // for buttons posted before the games were elements (old-ids.ts).
 
 import type { Feature } from "../../framework";
-import { battleship } from "./battleship/old-boards";
-import { battleshipBoard, battleshipGame } from "./battleship/game";
+import { battleshipOldBoard } from "./battleship/old-boards";
+import { battleship, battleshipPlayerBoard } from "./battleship/game";
 import { calculator } from "./calculator/game";
 import { circleGame } from "./circle-game/game";
 import { commands } from "./commands";
 import { gamesPage } from "./docs";
-import {
-	checkersGame,
-	connectFour,
-	paperSoccer,
-	ultimateTicTacToe,
-} from "./shared/board-game";
-import { goi } from "./getting-over-it/game";
+import { checkers } from "./checkers/game";
+import { connectFour } from "./connect4/game";
+import { paperSoccer } from "./paper-soccer/game";
+import { ultimateTicTacToe } from "./ultimate-tic-tac-toe/game";
+import { gettingOverIt } from "./getting-over-it/game";
 import { infiniteTicTacToe } from "./infinite-tic-tac-toe/game";
 import { gamePicker } from "./play";
 import { expiredRockPaperScissors, oldGameIds } from "./old-ids";
@@ -34,12 +32,12 @@ export const games: Feature = {
 		counted(calculator),
 		counted(ultimateTicTacToe),
 		counted(connectFour),
-		counted(checkersGame),
+		counted(checkers),
 		counted(infiniteTicTacToe),
+		counted(battleshipOldBoard),
 		counted(battleship),
-		counted(battleshipGame),
-		counted(battleshipBoard),
-		counted(goi),
+		counted(battleshipPlayerBoard),
+		counted(gettingOverIt),
 		counted(rockPaperScissors),
 		gamePicker,
 	],

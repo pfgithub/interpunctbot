@@ -31,7 +31,7 @@ const shown = (n: number) => (n === 0 ? "0" : "🏆".repeat(n));
 
 // loaded on first use: the list is large and most processes never need it
 let words: string[] | undefined;
-function randomWord(random: number): string {
+function pickWord(random: number): string {
 	words ??= JSON.parse(
 		fs.readFileSync(appPath("src/bot/features/games/words.json"), "utf-8"),
 	) as string[];
@@ -48,7 +48,7 @@ async function picture(word: string): Promise<Uint8Array> {
 	return new Uint8Array(await res.arrayBuffer());
 }
 
-export async function randomword(
+export async function randomWord(
 	ctx: Ctx,
 	custom: string | undefined,
 ): Promise<Response> {
@@ -78,7 +78,7 @@ async function play(
 	if (custom !== undefined)
 		await say(`<@${ctx.user.id}> used /randomword with a custom word`);
 
-	const word = custom ?? randomWord(ctx.random());
+	const word = custom ?? pickWord(ctx.random());
 	await ctx.discord.send(ctx.channelId, {
 		text: raw("Quick, type the word!"),
 		files: [

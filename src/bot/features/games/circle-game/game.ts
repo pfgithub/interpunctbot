@@ -24,7 +24,7 @@ import {
 } from "../shared/lobby";
 
 type Circle = "O" | "X" | " ";
-export type CirclegameState =
+export type CircleGameState =
 	| ({ mode: "joining" } & Joining)
 	| {
 			mode: "playing";
@@ -45,7 +45,7 @@ export type CirclegameState =
 const other = (player: "X" | "O"): "X" | "O" => (player === "X" ? "O" : "X");
 const STYLE = { " ": "secondary", X: "primary", O: "accept" } as const;
 
-export const circleGameLobby: Lobby<CirclegameState> = {
+export const circleGameLobby: Lobby<CircleGameState> = {
 	title: "Circle Game",
 	goal: "Take circles from one row in turn. Whoever takes the last one wins.",
 	open: (seat) => ({
@@ -67,8 +67,8 @@ export const circleGameLobby: Lobby<CirclegameState> = {
 	canceled: (_, by) => ({ mode: "canceled", by }),
 };
 
-export const circleGame: Element<CirclegameState, string> = element<
-	CirclegameState,
+export const circleGame: Element<CircleGameState, string> = element<
+	CircleGameState,
 	string
 >({
 	kind: GAME_KINDS.circlegame,
@@ -115,7 +115,7 @@ export const circleGame: Element<CirclegameState, string> = element<
 			state.over && !state.rematch ? withRematch(rows) : rows,
 		);
 	},
-	async update(state, name, ctx): Promise<GameUpdate<CirclegameState>> {
+	async update(state, name, ctx): Promise<GameUpdate<CircleGameState>> {
 		const by = ctx.user.id;
 		if (state.mode === "joining")
 			return (

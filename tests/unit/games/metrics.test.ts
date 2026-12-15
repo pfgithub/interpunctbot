@@ -15,17 +15,23 @@ import {
 	circleGameLobby,
 } from "../../../src/bot/features/games/circle-game/game";
 import {
-	checkersGame,
+	checkers,
 	checkersLobby,
+} from "../../../src/bot/features/games/checkers/game";
+import {
 	connectFour,
 	connectFourLobby,
+} from "../../../src/bot/features/games/connect4/game";
+import {
 	paperSoccer,
 	paperSoccerLobby,
+} from "../../../src/bot/features/games/paper-soccer/game";
+import {
 	ultimateTicTacToe,
 	ultimateTicTacToeLobby,
-} from "../../../src/bot/features/games/shared/board-game";
+} from "../../../src/bot/features/games/ultimate-tic-tac-toe/game";
 import {
-	battleshipGame,
+	battleship,
 	battleshipLobby,
 } from "../../../src/bot/features/games/battleship/game";
 import type { Game } from "../../../src/bot/features/games/shared/button-games";
@@ -116,8 +122,8 @@ describe("how each game ended", () => {
 		["papersoccer", paperSoccer, paperSoccerLobby],
 		["ultimatetictactoe", ultimateTicTacToe, ultimateTicTacToeLobby],
 		["connect4", connectFour, connectFourLobby],
-		["checkers", checkersGame, checkersLobby],
-		["battleship", battleshipGame, battleshipLobby],
+		["checkers", checkers, checkersLobby],
+		["battleship", battleship, battleshipLobby],
 	] as const;
 	it.each(games)("%s: Give Up counts as gave_up", async (name, g, lobby) => {
 		const game = counted(g as Game<unknown>);

@@ -14,12 +14,14 @@ export type GameConfig<State> = {
 	checkGameOver: (state: Readonly<State>) => boolean;
 };
 
-export const newGame = <State>(conf: GameConfig<State>): GameConfig<State> => {
+export const makeRules = <State>(
+	conf: GameConfig<State>,
+): GameConfig<State> => {
 	return conf;
 };
 
 export type Tileset<T> = { tiles: T };
-export function newTileset<T>(tiles: T): Tileset<T> {
+export function makeTileset<T>(tiles: T): Tileset<T> {
 	return { tiles };
 }
 
@@ -47,7 +49,7 @@ export function boardMap<T>(
 	board: Board<T>,
 	tile: (tile: T, x: number, y: number) => T,
 ): Board<T> {
-	return newBoard(board.w, board.h, (x, y) =>
+	return makeBoard(board.w, board.h, (x, y) =>
 		tile(boardGet(board, x, y)!, x, y),
 	);
 }
@@ -126,7 +128,7 @@ export function boardSearch<T>(
 
 export type Pos = [number, number];
 
-export function newBoard<TileData>(
+export function makeBoard<TileData>(
 	w: number,
 	h: number,
 	fill: (x: number, y: number) => TileData,

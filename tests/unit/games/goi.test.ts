@@ -1,17 +1,17 @@
-// src/bot/features/games/goi.ts: a move's outcome comes from ctx.random.
+// src/bot/features/games/getting-over-it/game.ts: a move's outcome comes from ctx.random.
 
 import { describe, expect, it } from "vitest";
 import {
-	goi,
-	newGoi,
+	gettingOverIt,
+	makeGettingOverIt,
 } from "../../../src/bot/features/games/getting-over-it/game";
 import { testCtx } from "../../../src/bot/framework/testing";
 
 describe("goi", () => {
 	it("the same random number picks the same outcome", async () => {
 		const press = async (random: number) => {
-			const r = await goi.update(
-				newGoi("1", 0),
+			const r = await gettingOverIt.update(
+				makeGettingOverIt("1", 0),
 				"GO_up",
 				testCtx({ userId: "1", random: [random] }),
 			);
