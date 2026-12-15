@@ -117,7 +117,7 @@ describe("panelMessage", () => {
 });
 
 describe("a preview's role button with no role (a saved panel of the old editor)", () => {
-	it("KNOWN BUG: its custom_id carries role 0, which roleError doesn't read", () => {
+	it("gets the bare ERROR_PERMS id, which says the role can't be given", () => {
 		const panel: SavedPanel = {
 			rows: [
 				[
@@ -131,10 +131,10 @@ describe("a preview's role button with no role (a saved panel of the old editor)
 		};
 		const ctx = testCtx({ guilds: guilds(), userId: "5", roles: ["11"] });
 		expect(ids(panelMessage(ctx, panel, "preview"))).toEqual([
-			"ERROR_PERMS|missing|0",
+			"ERROR_PERMS",
 		]);
-		// pressing it finds no route: the framework answers as for an unknown button
-		expect(roleError.parse(["missing", "0"])).toBeUndefined();
+		// pressing it answers with the reason that names no role
+		expect(roleError.parse([])).toEqual({});
 	});
 });
 

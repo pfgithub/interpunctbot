@@ -157,7 +157,8 @@ export function panelMessage(
 					ctx.user.id,
 					problem && {
 						problem,
-						role: (action.kind === "role" && action.role_id) || "0",
+						role:
+							action.kind === "role" ? action.role_id : undefined,
 					},
 				),
 			);
@@ -171,12 +172,12 @@ export function panelMessage(
 
 /**
  * `sender`: who sends the panel, whom its role buttons check on every press; `problem`:
- * why its role can't be given (a preview's button then says so)
+ * why its role can't be given (a preview's button then says so), and the role if it has one
  */
 function panelButton(
 	btn: PanelButton,
 	sender: string,
-	problem: { problem: RoleProblem; role: string } | undefined,
+	problem: { problem: RoleProblem; role: RoleId | undefined } | undefined,
 ): Button<never> {
 	const action = btn.action;
 	const common = {
@@ -199,10 +200,19 @@ function panelButton(
 	return {
 		...common,
 		style: buttonStyle(btn.color),
-		customId: problem
-			? roleError.id(problem.problem, problem.role)
-			: actionId(action, sender),
+		customId: problem ? refusalId(problem) : actionId(action, sender),
 	};
+}
+
+/** The custom_id of a preview's role button whose role can't be given: pressing it says why. */
+function refusalId(problem: {
+	problem: RoleProblem;
+	role: RoleId | undefined;
+}): string {
+	// a role button with no role (the old editor saved some): the bare id, whose answer
+	// names no role
+	if (!problem.role) return roleError.id();
+	return roleError.id(problem.problem, problem.role);
 }
 
 /** The custom_id of a button that isn't a link, for a role the sender can give. */
