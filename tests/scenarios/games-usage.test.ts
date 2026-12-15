@@ -87,7 +87,11 @@ describe("games' usage counters", () => {
 		t.discord.userSends(general, alice, "ip!inertmenu");
 		await t.discord.waitForBotMessage(general, { after: mark });
 		const inertmenu = t.discord.botMessagesIn(general).at(-1)!;
-		await click(inertmenu, bob, rowsOf(inertmenu)[0]!.components[0].custom_id);
+		await click(
+			inertmenu,
+			bob,
+			rowsOf(inertmenu)[0]!.components[0].custom_id,
+		);
 
 		await sleep(2500);
 		expect(growth(before, await totals())).toMatchSnapshot();
