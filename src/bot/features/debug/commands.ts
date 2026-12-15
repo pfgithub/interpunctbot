@@ -105,7 +105,7 @@ const restart = command({
 	docs: hiddenDocs(
 		"/help/owner/restart",
 		"restart",
-		"restart the shard",
+		"Restart this bot process. The launcher starts it again.",
 	),
 	args: {},
 	requires: { runner: ["bot_owner"] },
