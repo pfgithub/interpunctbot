@@ -117,11 +117,11 @@ type Msg =
 	| { t: "cancel" }
 	| { t: "save" }
 	| { t: "delete"; role: RoleId }
-	| { t: "manager"; values: RoleId[] }
+	| { t: "manager" }
 	| { t: "set"; part: Part; values: string[] }
 	| { t: "names" }
 	| { t: "custom" }
-	| { t: "many"; values: RoleId[] };
+	| { t: "many" };
 
 const WARNING = 0xc46800;
 const ON = 0x23a55a;
@@ -212,7 +212,7 @@ function renderList(state: State, ctx: GuildCtx) {
 					min: 0,
 					max: 1,
 					defaults: state.managerRole ? [state.managerRole] : [],
-					on: { t: "manager", values: [] },
+					on: { t: "manager" },
 				}),
 			),
 			separator(),
@@ -241,7 +241,7 @@ function renderList(state: State, ctx: GuildCtx) {
 					placeholder: "Choose roles",
 					min: 1,
 					max: 25,
-					on: { t: "many", values: [] },
+					on: { t: "many" },
 				}),
 			),
 		]),
@@ -621,8 +621,7 @@ function setPart(
 ): Update<State, Msg> {
 	switch (part) {
 		case "role": {
-			// the role menu's value
-			const role = v[0] as RoleId | undefined;
+			const role = ctx.input?.roles()[0];
 			if (!role) return {};
 			const no = whyNotRankable(ctx, role);
 			if (no) return { response: warn(no) };
@@ -638,8 +637,7 @@ function setPart(
 			});
 		}
 		case "gives": {
-			// the role menu's values
-			const gives = v as RoleId[];
+			const gives = ctx.input?.roles() ?? [];
 			for (const id of gives) {
 				const no = whyNotRankable(ctx, id);
 				if (no) return { response: warn(no) };
@@ -804,22 +802,17 @@ export const quickrankPanel = element<State, Msg, InServer>({
 	},
 	decode([tag, a, ...rest]) {
 		switch (tag) {
-			// a select's choices come after its parts
-			// the role menus' values, and below the ids the bot put in its own custom_id
+			// the role menus' values are read from ctx.input
 			case TAG.manager:
-				return {
-					t: "manager",
-					values: (a ? [a, ...rest] : []) as RoleId[],
-				};
+				return { t: "manager" };
 			case TAG.many:
-				return {
-					t: "many",
-					values: (a ? [a, ...rest] : []) as RoleId[],
-				};
+				return { t: "many" };
+			// a select's choices come after its parts
 			case TAG.set: {
 				const p = PARTS.find((x) => x === a);
 				return p ? { t: "set", part: p, values: rest } : undefined;
 			}
+			// the ids the bot put in its own custom_id
 			case TAG.edit:
 			case TAG.delete:
 				return a && /^\d+$/.test(a)
@@ -842,7 +835,7 @@ export const quickrankPanel = element<State, Msg, InServer>({
 			case "settings":
 				return { response: await backToSettings(ctx) };
 			case "many":
-				return await addMany(ctx, state, msg.values);
+				return await addMany(ctx, state, ctx.input?.roles() ?? []);
 			case "new":
 				return {
 					state: await loadPanelState(ctx, {
@@ -859,7 +852,7 @@ export const quickrankPanel = element<State, Msg, InServer>({
 				);
 				return { state: await loadPanelState(ctx) };
 			case "manager":
-				return await setManagerRole(ctx, state, msg.values[0]);
+				return await setManagerRole(ctx, state, ctx.input?.roles()[0]);
 			case "set":
 				return d ? setPart(ctx, state, d, msg.part, msg.values) : {};
 			case "names":

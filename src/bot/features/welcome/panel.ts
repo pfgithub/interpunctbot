@@ -320,7 +320,7 @@ function readForm(
 	ctx: Ctx,
 ): { side: Side; note?: string } | { problem: string } {
 	// the channel menu's value; none chosen: the message is off
-	const channel = ctx.input?.chosen("channel")[0] as ChannelId | undefined;
+	const channel = ctx.input?.channels("channel")[0];
 	let note: string | undefined;
 	const strip = (t: string) => {
 		const vetted = withoutUnsendable(ctx, t, "all");

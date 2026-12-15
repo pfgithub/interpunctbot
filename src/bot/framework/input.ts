@@ -7,12 +7,13 @@
 
 import * as d from "discord-api-types/v10";
 import { ownGet } from "../../lib/safekeys";
+import type { ChannelId, RoleId, UserId } from "../../lib/snowflake";
 
 /** A modal field's value, by the kind of its input. */
 export type Field =
 	| { kind: "text"; value: string }
-	/** any select menu: option values, or ids */
-	| { kind: "select"; values: string[] }
+	/** any select menu (`type`: which): option values, or ids */
+	| { kind: "select"; type: SelectType; values: string[] }
 	/** attachment ids (`Input.files` gives the attachments) */
 	| { kind: "files"; values: string[] }
 	| { kind: "radio"; value: string | null }
@@ -21,6 +22,13 @@ export type Field =
 
 type Resolved = d.APIInteractionDataResolved;
 
+type SelectType =
+	| d.ComponentType.StringSelect
+	| d.ComponentType.UserSelect
+	| d.ComponentType.RoleSelect
+	| d.ComponentType.MentionableSelect
+	| d.ComponentType.ChannelSelect;
+
 export class Input {
 	constructor(
 		/** what was chosen in the select that was used (empty for a modal) */
@@ -28,6 +36,8 @@ export class Input {
 		/** a modal's fields, by their key */
 		readonly fields: ReadonlyMap<string, Field>,
 		private readonly resolved: Resolved = {},
+		/** the type of the select that was used (none for a modal) */
+		private readonly selectType?: SelectType,
 	) {}
 
 	private field<K extends Field["kind"]>(
@@ -60,6 +70,47 @@ export class Input {
 	checked(key: string): boolean {
 		return this.field(key, "checkbox").value;
 	}
+	/**
+	 * The ids chosen in an entity select: the select that was used, or with `key` a
+	 * modal's. They're Discord's ids of the select's kind, so they're branded here; a
+	 * select of another type is a bug in the handler, and throws.
+	 */
+	channels(key?: string): ChannelId[] {
+		return this.ids(key, d.ComponentType.ChannelSelect) as ChannelId[];
+	}
+	roles(key?: string): RoleId[] {
+		return this.ids(key, d.ComponentType.RoleSelect) as RoleId[];
+	}
+	users(key?: string): UserId[] {
+		return this.ids(key, d.ComponentType.UserSelect) as UserId[];
+	}
+	/**
+	 * A mentionable select's ids, split: roles are the ids Discord resolved as roles, or
+	 * that `isRole` says are (when Discord sent no resolved data); the rest are users.
+	 */
+	mentionables(
+		isRole: (id: RoleId) => boolean,
+		key?: string,
+	): { roles: RoleId[]; users: UserId[] } {
+		const ids = this.ids(key, d.ComponentType.MentionableSelect);
+		const role = (id: string) => !!this.role(id) || isRole(id as RoleId);
+		return {
+			roles: ids.filter(role) as RoleId[],
+			users: ids.filter((id) => !role(id)) as UserId[],
+		};
+	}
+	private ids(key: string | undefined, type: SelectType): string[] {
+		const { values, type: got } =
+			key === undefined
+				? { values: this.selected, type: this.selectType }
+				: this.field(key, "select");
+		if (got !== type)
+			throw new Error(
+				`${key ?? "the select"}: a select of type ${got ?? "none"}, not ${type}`,
+			);
+		return [...values];
+	}
+
 	/** a file upload's files */
 	files(key: string): d.APIAttachment[] {
 		return this.field(key, "files").values.flatMap((id) => {
@@ -93,7 +144,7 @@ function fieldOf(c: d.ModalSubmitComponent): Field | undefined {
 		case T.RoleSelect:
 		case T.MentionableSelect:
 		case T.ChannelSelect:
-			return { kind: "select", values: c.values };
+			return { kind: "select", type: c.type, values: c.values };
 		case T.FileUpload:
 			return { kind: "files", values: c.values };
 		case T.RadioGroup:
@@ -119,7 +170,12 @@ export function readInput(
 		const data = i.data;
 		if (!("values" in data)) return undefined;
 		return {
-			input: new Input(data.values, new Map(), resolvedOf(data)),
+			input: new Input(
+				data.values,
+				new Map(),
+				resolvedOf(data),
+				data.component_type,
+			),
 			parts: data.values,
 		};
 	}
