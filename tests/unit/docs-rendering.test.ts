@@ -67,7 +67,7 @@ describe("docs rendering", () => {
 		).toThrow("A \\ at the end escapes nothing");
 	});
 
-	it("KNOWN BUG: an alias registered first takes a later command's own name", () => {
+	it("a command's own name wins over another command's alias", () => {
 		const cmd = (name: string, aliases: string[]): DocsCommand => ({
 			name,
 			textNames: [name, ...aliases],
@@ -97,6 +97,6 @@ describe("docs rendering", () => {
 			],
 			[cmd("a", ["b"]), cmd("b", [])],
 		);
-		expect(registry.commandPath("b")).toBe("/help/a");
+		expect(registry.commandPath("b")).toBe("/help/b");
 	});
 });

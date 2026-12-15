@@ -27,7 +27,7 @@ export class HelpIndex {
 		for (const cmd of docs.commands) {
 			if (!cmd.page) continue;
 			for (const name of [cmd.name, ...cmd.textNames]) {
-				// a name belongs to the first command that has it (DocsRegistry.command)
+				// a name belongs to the command it is the own name of, else the first with it as an alias (DocsRegistry.command)
 				if (docs.commandPath(name) !== cmd.page.path) continue;
 				const list = names.get(cmd.page.path) ?? [];
 				if (!list.includes(name)) list.push(name);
