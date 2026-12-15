@@ -15,6 +15,11 @@ import {
 } from "../../framework";
 import { listTexts } from "./texts";
 
+/** How long a `quickread` reply stays. */
+const QUICKREAD_MS = 1000;
+/** The embed's side color: Discord's dark background, so the quote has no colored bar. */
+const QUOTE_COLOR = 0x2f3136;
+
 /**
  * `*`, `_`, `` ` ``, `~` and `\` escaped once, whatever the paste already escaped, so a
  * quote shows as typed. Other markdown (links, headings, lists) is left as written.
@@ -59,8 +64,7 @@ export function runQuoteList(
 		// a paste that was deleted or made private: pastebin's error page isn't a quote
 		if (!res.ok) return fail(raw(listTexts.pasteGone(listName, pasteId)));
 		let quotes = escapeEmphasisOnce(await res.text())
-			.split("\r")
-			.join("")
+			.replaceAll("\r", "")
 			.split(query.single ? "\n" : /\n{2,}/)
 			// a quote has a letter, in any alphabet: a line of dashes or a number isn't one
 			.filter((q) => /\p{L}/u.test(q))
@@ -81,7 +85,7 @@ export function runQuoteList(
 		// quotes isn't empty and index is clamped into it; split returns at least one part
 		const [quote = "", author] = quotes[index]!.split(" - ");
 		const position = `${index + 1}/${quotes.length}`;
-		const deleteAfter = query.quickread ? 1000 : undefined;
+		const deleteAfter = query.quickread ? QUICKREAD_MS : undefined;
 
 		const perms = ctx.guilds.botPermissionsFor(ctx.channelId);
 		if (hasPermissions(perms, P.EmbedLinks) !== false)
@@ -93,7 +97,7 @@ export function runQuoteList(
 							description: raw(`*${quote}*`),
 							...(author ? { author } : { title: raw("Quote") }),
 							footer: position,
-							color: 3092790,
+							color: QUOTE_COLOR,
 						}),
 					],
 				},
