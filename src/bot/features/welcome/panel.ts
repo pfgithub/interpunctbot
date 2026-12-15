@@ -14,7 +14,7 @@
 // when one is typed). Not done in the proposal: tests.
 
 import { fillMember } from "./fill";
-import { openSettings } from "../settings/home";
+import { openSettings } from "../settings/open";
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
 import {
 	button,

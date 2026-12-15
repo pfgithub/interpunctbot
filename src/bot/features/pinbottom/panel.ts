@@ -6,7 +6,7 @@
 
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
 import { log } from "../../../observability/log";
-import { openSettings } from "../settings/home";
+import { openSettings } from "../settings/open";
 import {
 	arg,
 	boxValue,

@@ -4,7 +4,7 @@
 // be edited (remove it, then add it again) and the slash form's text is one line.
 // Quote lists and panel commands are listed too; their own commands still manage them.
 
-import { openSettings } from "../settings/home";
+import { openSettings } from "../settings/open";
 import {
 	boxValue,
 	button,

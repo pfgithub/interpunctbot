@@ -301,8 +301,8 @@ export function areaButton(area: Area): Button<never> {
 	});
 }
 
-/** The first page in place of the pressed message: every page's "‹ All settings". */
-export async function openSettings(ctx: GuildCtx): Promise<Response> {
+/** The first page in place of the pressed message: every page's "‹ All settings" (open.ts). */
+export async function openSettingsHome(ctx: GuildCtx): Promise<Response> {
 	return settingsHome.swapIn(ctx, await homeState(ctx));
 }
 
@@ -440,7 +440,7 @@ export const generalPanel = element<GeneralState, GeneralMsg, InServer>({
 		const guildId = ctx.guild.id;
 		switch (msg.t) {
 			case "back":
-				return { response: await openSettings(ctx) };
+				return { response: await openSettingsHome(ctx) };
 			case "prefix": {
 				if (!ctx.input?.fields.has("prefix"))
 					return {

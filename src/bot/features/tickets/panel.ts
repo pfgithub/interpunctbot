@@ -14,7 +14,7 @@
 // transcripts channel in it. "Fix it" sets a category's permissions the way tickets need
 // them, and choosing staff lets them see the category.
 
-import { openSettings } from "../settings/home";
+import { openSettings } from "../settings/open";
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
 import { durationFormat } from "../../../lib/duration-format";
 import {

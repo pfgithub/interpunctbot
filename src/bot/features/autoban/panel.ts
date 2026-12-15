@@ -4,7 +4,7 @@
 // doesn't. The old `autoban add`, `autoban list` and `autoban clear` say where they went.
 
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
-import { openSettings } from "../settings/home";
+import { openSettings } from "../settings/open";
 import { moved } from "../channels/removed";
 import {
 	button,

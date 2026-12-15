@@ -15,7 +15,7 @@
 // The posted buttons are the same GRANTROLE buttons as before (buttons.ts), so a member
 // presses once to get a role and again to take it off.
 
-import { openSettings } from "../settings/home";
+import { openSettings } from "../settings/open";
 import { ChannelType } from "discord-api-types/v10";
 import {
 	inServer,

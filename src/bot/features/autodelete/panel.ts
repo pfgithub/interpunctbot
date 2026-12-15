@@ -14,7 +14,7 @@
 // Rules made by the old commands open on the same page; saving one makes it a rule of
 // parts (`match`). Autopublish and counting rules can only be deleted here.
 
-import { openSettings } from "../settings/home";
+import { openSettings } from "../settings/open";
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
 import type {
 	AutodeleteRule,

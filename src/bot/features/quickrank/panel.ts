@@ -11,7 +11,7 @@
 //
 // Giving a rank is in give.ts (Apps → interpunct on the member's message) and reactions.ts.
 
-import { openSettings } from "../settings/home";
+import { openSettings } from "../settings/open";
 import { durationFormat } from "../../../lib/duration-format";
 import { isPrototypeKey } from "../../../lib/safekeys";
 import { durationFromText } from "../../framework/duration";
