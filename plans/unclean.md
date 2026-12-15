@@ -160,8 +160,6 @@ share or wants its own change:
   panel; the render has only the prefix (the same rule-13 pattern as A's send).
 - **`ip!customcommands` showing its help page is tested in custom-commands.test.ts:** it
   tests D's help fallback, not the feature.
-- **The settings tests click General's → as button 9 (`tests/harness/settings.ts`):** a new
-  area moves it. Every area's button is labelled →, so a click by label can't pick it.
 
 ## Left after D's pass
 
