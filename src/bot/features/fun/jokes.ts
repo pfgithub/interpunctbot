@@ -1,4 +1,4 @@
-// The joke commands: botdev and notdev, load, play (a fake music player), accept all,
+// The joke commands: botdev and notdev, load, play (a fake music player: nowPlaying), accept all,
 // vdb (a pretend debugger), cube and snek.
 
 import {
@@ -102,7 +102,7 @@ export const load = command({
 	},
 });
 
-export const play = command({
+export const nowPlaying = command({
 	name: "play",
 	slash: false,
 	docs: {

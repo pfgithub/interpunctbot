@@ -11,7 +11,8 @@ import {
 	type Text,
 } from "../../framework";
 import { RULES_EMOJI } from "../games/shared/buttons";
-import { LOADING, label, markers, send, someRole, type Topic } from "./common";
+import { LOADING, markers } from "./images";
+import { label, postSample, someRole, type Topic } from "./topic";
 
 /** A message of the label and then the sample's markdown (trusted: it's this file's). */
 const sample = (head: Text, markdown: string) =>
@@ -69,13 +70,16 @@ export const markdownTopic: Topic = {
 	async post(ctx) {
 		let n = 0;
 		for (const [what, markdown] of markdownSamples)
-			await send(ctx, sample(label("markdown", ++n, what), markdown));
+			await postSample(
+				ctx,
+				sample(label("markdown", ++n, what), markdown),
+			);
 		const head = label(
 			"markdown",
 			n + 1,
 			"a long message, near 2000 characters",
 		);
-		await send(
+		await postSample(
 			ctx,
 			sample(head, longText(2000 - head.markdown.length - 20)),
 		);
@@ -100,7 +104,7 @@ export const mentionsTopic: Topic = {
 		const me = mention({ user: ctx.user.id, ping: false });
 		const bot = mention({ user: ctx.guilds.botUserId ?? "", ping: false });
 		const role = someRole(ctx);
-		await send(ctx, {
+		await postSample(ctx, {
 			text: md`${label("mentions", 1, "mentions; none of them pings anyone")}
 Members: ${me} · ${bot}
 Role: ${role ? mention({ role, ping: false }) : raw("(this server has no role to mention)")}
@@ -108,13 +112,13 @@ Channel: ${raw(`<#${ctx.channelId}>`)}
 Everyone: ${raw("@everyone · @here")}
 In a sentence: ${me} asked ${bot} to post in ${raw(`<#${ctx.channelId}>`)}.`,
 		});
-		await send(ctx, {
+		await postSample(ctx, {
 			text: md`${label("mentions", 2, "slash command mentions: click one to put the command in the message box")}
 ${slashMention("help")} · ${slashMention("autodelete")} · ${slashMention("play")}
 A command without a known id shows as code: ${slashMention("styles")}`,
 		});
 		const now = Math.floor(ctx.now() / 1000);
-		await send(ctx, {
+		await postSample(ctx, {
 			text: raw(
 				label(
 					"mentions",
@@ -130,7 +134,7 @@ A command without a known id shows as code: ${slashMention("styles")}`,
 					`\nAn hour ago: <t:${now - 3600}:R> · in three days: <t:${now + 3 * 86400}:R>`,
 			),
 		});
-		await send(ctx, {
+		await postSample(ctx, {
 			text: raw(
 				label(
 					"mentions",
@@ -143,21 +147,21 @@ A command without a known id shows as code: ${slashMention("styles")}`,
 					`\nIn a sentence: ${markers.success} The prefix is now \`!\`.`,
 			),
 		});
-		await send(ctx, {
+		await postSample(ctx, {
 			text: raw(
 				label("mentions", 5, "unicode emoji in text").markdown +
 					"\nGames: 🪨 📄 ✂️ 🎲 · Tickets: 🗑️ 📝 · Fallback markers: ✅ ⚠ ❌\nSkin tone 👋🏽 · flag 🇳🇿 · joined 👩‍💻 · keycap 1️⃣",
 			),
 		});
-		await send(ctx, {
+		await postSample(ctx, {
 			text: label(
 				"mentions",
 				6,
 				"emoji-only messages: Discord shows the next two large",
 			),
 		});
-		await send(ctx, { text: raw("🎉🪨📄✂️") });
-		await send(ctx, {
+		await postSample(ctx, { text: raw("🎉🪨📄✂️") });
+		await postSample(ctx, {
 			text: raw(markers.success + markers.warning + markers.error),
 		});
 		return none;

@@ -49,11 +49,10 @@ export const color = command({
 	requires: fun,
 	run(_ctx, { hex }) {
 		const code = hex.replace("#", "");
-		const url = encodeURIComponent("#" + code);
-		const e = escapeNoPings;
+		const inUrl = escapeNoPings(encodeURIComponent("#" + code));
 		return reply(
 			raw(
-				`Color #${e(code)}: https://dummyimage.com/300x300/${e(url)}/fff&text=${e(url)}`,
+				`Color #${escapeNoPings(code)}: https://dummyimage.com/300x300/${inUrl}/fff&text=${inUrl}`,
 			),
 		);
 	},

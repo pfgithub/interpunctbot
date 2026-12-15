@@ -18,7 +18,7 @@ import {
 	type GuildCtx,
 } from "../../framework";
 import { nullProto } from "../../../lib/safekeys";
-import { funOn, type Topic } from "./common";
+import { funOn, type Topic } from "./topic";
 import { buttonsTopic } from "./components";
 import { embedsTopic } from "./embeds";
 import { ERRORS, errorSample } from "./errors";
@@ -54,7 +54,7 @@ async function list(ctx: GuildCtx) {
 	const lines = await Promise.all(
 		Object.entries(TOPICS).map(
 			async ([name, t]) =>
-				md`- ${await callOf(ctx, styles, { topic: name })}: ${t.summary}`,
+				md`- ${await callOf(ctx, stylesCommand, { topic: name })}: ${t.summary}`,
 		),
 	);
 	return reply(
@@ -67,7 +67,7 @@ async function list(ctx: GuildCtx) {
 	);
 }
 
-const styles: Command = command({
+const stylesCommand: Command = command({
 	name: "styles",
 	slash: false,
 	docs: {
@@ -107,9 +107,9 @@ const styles: Command = command({
 	},
 });
 
-export const stylesGallery: Feature = {
+export const styles: Feature = {
 	name: "styles",
-	commands: [styles],
+	commands: [stylesCommand],
 	routes: [sampleRoute],
 	elements: [interactionsPanel, errorsPanel],
 };

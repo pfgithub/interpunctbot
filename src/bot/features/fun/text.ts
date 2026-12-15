@@ -3,21 +3,20 @@
 import { arg, command, escapeNoPings, raw, reply } from "../../framework";
 import { fun } from "./requires";
 
-function initMapping(fromstr: string, tostr: string): (str: string) => string {
-	const from = [...fromstr];
-	const to = [...tostr];
-	if (from.length !== to.length)
-		throw new Error("different mapping lengths.");
-
-	const res = new Map(from.map((q, i) => [q, to[i]!])); // same length, checked above
-	return (str: string) => [...str].map((c) => res.get(c) || c).join("");
+/** Rewrites each letter of `from` as the letter at the same place in `to`. */
+function letterMap(from: string, to: string): (text: string) => string {
+	const a = [...from];
+	const b = [...to];
+	if (a.length !== b.length) throw new Error("letterMap: different lengths");
+	const map = new Map(a.map((c, i) => [c, b[i]!])); // same length, checked above
+	return (text) => [...text].map((c) => map.get(c) ?? c).join("");
 }
 
-const superscript = initMapping(
+const superscript = letterMap(
 	"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-",
 	"ᵃᵇᶜᵈᵉᶠᵍʰᶦʲᵏˡᵐⁿᵒᵖᵠʳˢᵗᵘᵛʷˣʸᶻᴬᴮᶜᴰᴱᶠᴳᴴᴵᴶᴷᴸᴹᴺᴼᴾᵠᴿˢᵀᵁⱽᵂˣʸᶻ⁰¹²³⁴⁵⁶⁷⁸⁹·¯",
 );
-const smallcaps = initMapping(
+const smallCaps = letterMap(
 	"abcdefghijklmnopqrstuvwxyz",
 	"ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀsᴛᴜᴠᴡxʏᴢ",
 );
@@ -47,5 +46,5 @@ export const small = command({
 	},
 	args: { text: arg.words({ description: "The text to rewrite" }) },
 	requires: fun,
-	run: (_ctx, { text }) => reply(raw(smallcaps(escapeNoPings(text)))),
+	run: (_ctx, { text }) => reply(raw(smallCaps(escapeNoPings(text)))),
 });

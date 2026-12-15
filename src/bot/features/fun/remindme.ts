@@ -15,6 +15,7 @@ import {
 	timedEvent,
 	type BackgroundCtx,
 } from "../../framework";
+import { fun } from "./requires";
 
 /** A reminder sent this late (the bot was offline when it was due) says so. */
 const LATE_NOTE_AFTER_MS = 5 * 60 * 1000;
@@ -54,7 +55,7 @@ const quoted = (text: string) =>
 		.map((l) => "> " + l)
 		.join("\n");
 
-const remindme = command({
+export const remindme = command({
 	name: "remindme",
 	docs: {
 		path: "/help/fun/remindme",
@@ -89,7 +90,7 @@ Reminders a minute or more ahead survive restarts. A reminder that comes due whi
 				"What to remind you about (required in the slash form)",
 		}),
 	},
-	text: { requires: { fun: true, textOnly: true } },
+	text: { requires: { ...fun, textOnly: true } },
 	async run(ctx, { when, message }) {
 		// timed events belong to a guild (error reports, data deletion); slash commands
 		// don't reach here from DMs
@@ -110,5 +111,3 @@ Reminders a minute or more ahead survive restarts. A reminder that comes due whi
 			: reply(raw(set), { visibility: "private" });
 	},
 });
-
-export const remindmeCommands = [remindme];

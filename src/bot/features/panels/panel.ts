@@ -19,13 +19,24 @@ import {
 	type Msg,
 } from "../../framework";
 
-export type Style = "primary" | "secondary" | "accept" | "deny";
-const STYLES = {
-	primary: "primary",
-	secondary: "secondary",
-	accept: "success",
-	deny: "danger",
-} as const;
+/** A panel button's stored color, the button style it is, and Discord's number for that. */
+const COLORS = [
+	{ color: "primary", style: "primary", discord: 1 },
+	{ color: "secondary", style: "secondary", discord: 2 },
+	{ color: "accept", style: "success", discord: 3 },
+	{ color: "deny", style: "danger", discord: 4 },
+] as const;
+export type ButtonColor = (typeof COLORS)[number]["color"];
+
+/** The button style of a stored color. */
+export function buttonStyle(color: ButtonColor) {
+	return COLORS.find((c) => c.color === color)!.style; // every color is listed
+}
+
+/** The stored color of a posted button's style (Discord's number); undefined for a link. */
+export function colorOfStyle(style: number): ButtonColor | undefined {
+	return COLORS.find((c) => c.discord === style)?.color;
+}
 
 /** What a panel button does. The editor keeps the fields of an action it switched away from. */
 export type ButtonAction =
@@ -38,7 +49,7 @@ export type ButtonAction =
 	| { kind: "unsupported" };
 
 export type PanelButton = {
-	color: Style;
+	color: ButtonColor;
 	label: string;
 	/** a custom emoji's id */
 	emoji?: string;
@@ -54,7 +65,8 @@ export async function managesServer(ctx: Ctx): Promise<boolean> {
 	return (await denial(ctx, { runner: ["manage_server"] })) === undefined;
 }
 
-export function invalidURL(url: string): string | undefined {
+/** What's wrong with a link button's URL; undefined if nothing. */
+export function urlProblem(url: string): string | undefined {
 	if (!url) return "No URL";
 	if (url.length > 512) return "URL must be less than 512 characters";
 	let parsed: URL;
@@ -71,7 +83,8 @@ export function invalidURL(url: string): string | undefined {
 	return undefined;
 }
 
-export function invalidLabel(label: string): string | undefined {
+/** What's wrong with a button's label; undefined if nothing. */
+export function labelProblem(label: string): string | undefined {
 	return label.length <= 80
 		? undefined
 		: "Label must be at most 80 characters long";
@@ -165,7 +178,7 @@ function panelButton(
 		...(btn.emoji ? { emoji: btn.emoji } : {}),
 	};
 	if (action.kind === "link") {
-		const bad = invalidURL(action.url ?? "");
+		const bad = urlProblem(action.url ?? "");
 		return {
 			...common,
 			url: bad
@@ -176,14 +189,22 @@ function panelButton(
 	}
 	return {
 		...common,
-		style: STYLES[btn.color],
+		style: buttonStyle(btn.color),
 		customId: problem
 			? roleError.id(problem.problem, problem.role)
-			: action.kind === "role"
-				? // roleProblem found it: a role of this server
-					grantRole.id(action.role_id!, sender)
-				: action.kind === "nothing"
-					? inertButton.id()
-					: unsupported.id(),
+			: actionId(action, sender),
 	};
+}
+
+/** The custom_id of a button that isn't a link, for a role the sender can give. */
+function actionId(action: ButtonAction, sender: string): string {
+	switch (action.kind) {
+		case "role":
+			// roleProblem found it: a role of this server
+			return grantRole.id(action.role_id!, sender);
+		case "nothing":
+			return inertButton.id();
+		default:
+			return unsupported.id();
+	}
 }
