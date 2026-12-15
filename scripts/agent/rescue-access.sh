@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Run as root on a Debian/Ubuntu machine (e.g. a provider's rescue system) to let a Claude Code
 # cloud session SSH in over HTTPS: Caddy (Let's Encrypt) on 443 passes WebSocket connections
-# under /ssh-tunnel/ (TUNNEL_PATH) to websockify, which forwards only to this machine's own sshd. Logins
-# still need the session's SSH key, which this adds to root's authorized_keys.
+# under /ssh-tunnel/ (TUNNEL_PATH) to websockify, which forwards only to this machine's own
+# sshd. Logins still need the session's SSH key, which this adds to root's authorized_keys.
 #
-#   bash rescue-access.sh DOMAIN        (DOMAIN must already point at this machine; ports 80/443 open)
+#   bash rescue-access.sh DOMAIN   (DOMAIN must already point at this machine; ports 80/443 open)
 #
-# Nothing here survives a reboot of the rescue system. Undo by hand: pkill websockify; systemctl stop caddy
-# (or pkill caddy); remove the claude-cloud-session line from /root/.ssh/authorized_keys.
+# Nothing here survives a reboot of the rescue system. Undo by hand: pkill websockify;
+# systemctl stop caddy (or pkill caddy); remove the claude-cloud-session line from
+# /root/.ssh/authorized_keys.
 #
 # It runs alone on the rescue system, so it can't read nix/agent-access.json: its three values
 # are copied here (tests/unit/agent-access.test.ts checks they match).
