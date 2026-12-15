@@ -331,15 +331,10 @@ dashboards.mts' script check, `speedrun set` taking level categories and escapin
 code span, plans that no longer matched the code, and casts, sentinels and names along the
 way. Left:
 
-- **Features reaching into other features (D):** `debug/diagnose.ts` and `debug/storage.ts`
-  import autodelete's and tickets' panel and storage, `debug/samples.ts` panels'
-  `inertButton`, `src/bot/app.ts` `debug/restart`, and msgtools welcome's
-  `memberMessageEditor`: they need a framework way to reach another feature's command or
-  settings.
 - **Repeated by hand:** the runner's permissions in a channel (`channels/send.ts`,
-  `channels/slowmode.ts`, `msgtools/permissions.ts`) want a framework helper (D makes it, A
-  switches the three); pictest's `ownerDocs` and debug's `hiddenDocs` build the same
-  hidden-docs object; purge's progress timer is `lib/repeat-edits.ts` with a first delay it
+  `channels/slowmode.ts`, `msgtools/permissions.ts`): the framework has `runnerPermissionsIn`
+  and `runnerHasIn` now, for A to switch the three to; pictest's `ownerDocs` builds what the
+  framework's `hiddenDocs` does; purge's progress timer is `lib/repeat-edits.ts` with a first delay it
   doesn't have.
 - **Command names written by hand:** send's old-name note (an alias, which `callOf` can't
   name), speedrun set's `about`, pictest's `pictest refresh`/`link` (owner-only).
