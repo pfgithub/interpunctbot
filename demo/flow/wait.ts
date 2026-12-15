@@ -4,6 +4,9 @@
 import type { FakeDiscord } from "../../tests/harness/fake-discord.ts";
 import { sleep } from "../../src/lib/sleep.ts";
 
+/** How long a wait gives up after, unless the options say otherwise. */
+export const MAX_WAIT_MS = 15_000;
+
 export type WaitOptions = {
 	/** how long the bot must be quiet (no REST calls, none in flight) to count as done */
 	quietMs?: number;
@@ -25,7 +28,7 @@ export async function waitForBot(
 	const lat = discord.latency.restMs + discord.latency.gatewayMs;
 	const quietMs = opts.quietMs ?? 250 + 2 * lat;
 	const firstMs = opts.firstMs ?? 1000 + 2 * lat;
-	const maxMs = opts.maxMs ?? 15_000;
+	const maxMs = opts.maxMs ?? MAX_WAIT_MS;
 	const start = Date.now();
 	let last = start;
 	let count = discord.calls.length;
