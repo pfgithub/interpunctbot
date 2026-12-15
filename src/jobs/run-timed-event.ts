@@ -1,3 +1,7 @@
+// What a timed event does (its stored content, read through CONTENT) and running it: an
+// autodelete is one REST call; a framework feature's event goes to the framework, which
+// finds the feature's timedEvent by its kind (src/bot/framework/timers.ts).
+
 import type { DiscordRest } from "../transport/discord-rest";
 import {
 	literal,

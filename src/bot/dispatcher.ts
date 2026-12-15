@@ -28,6 +28,7 @@ import type {
 	UsageCounts,
 } from "../observability/command-usage";
 import { testEvent } from "../observability/test-events";
+import { shownName } from "../lib/shown-name";
 
 const log = logger("commands");
 
@@ -69,8 +70,11 @@ function textMessageOf(
 		authorId: raw.author.id,
 		roles: raw.member?.roles ?? [],
 		// Discord's display name: nickname, else global name, else username
-		displayName:
-			raw.member?.nick ?? raw.author.global_name ?? raw.author.username,
+		displayName: shownName({
+			nick: raw.member?.nick,
+			globalName: raw.author.global_name,
+			username: raw.author.username,
+		}),
 		content: raw.content,
 		attachments: raw.attachments.map((a) => ({
 			url: a.url,

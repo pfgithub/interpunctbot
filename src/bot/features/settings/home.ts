@@ -11,6 +11,7 @@
 import {
 	button,
 	callOf,
+	checkRequires,
 	command,
 	container,
 	element,
@@ -34,8 +35,8 @@ import {
 	type InServer,
 	type Requires,
 	type Response,
+	code,
 } from "../../framework";
-import { checkRequires } from "../../framework/requires";
 import { globalConfig } from "../../../config";
 import { autobanPage, autobanSummary } from "../autoban/panel";
 import { autodeletePage, autodeleteSummary } from "../autodelete/panel";
@@ -326,7 +327,8 @@ const AUDIENCE: { value: Audience; label: string; description: string }[] = [
 	{ value: "never", label: "Nobody", description: "Nothing is said" },
 ];
 
-const code = (s: string) => "`" + s.replace(/`/g, "ˋ") + "`";
+/** User text in code style (the framework's code), as markdown. */
+const inline = (s: string) => code(s).markdown;
 
 async function generalState(ctx: GuildCtx): Promise<GeneralState> {
 	const s = ctx.guild.settings;
@@ -340,7 +342,7 @@ async function generalState(ctx: GuildCtx): Promise<GeneralState> {
 
 async function generalSummary(ctx: GuildCtx): Promise<string> {
 	const g = await generalState(ctx);
-	return `Prefix ${code(g.prefix)} · fun ${g.fun ? "on" : "off"}`;
+	return `Prefix ${inline(g.prefix)} · fun ${g.fun ? "on" : "off"}`;
 }
 
 function audienceSelect(on: GeneralMsg, current: Audience, what: string) {
@@ -388,7 +390,7 @@ export const generalPanel = element<GeneralState, GeneralMsg, InServer>({
 				section<GeneralMsg>(
 					[
 						raw(
-							`**Prefix:** ${code(s.prefix)}\n-# Typed before text commands, like ${code(s.prefix + "help")}. Mentioning inter·punct always works too.`,
+							`**Prefix:** ${inline(s.prefix)}\n-# Typed before text commands, like ${inline(s.prefix + "help")}. Mentioning inter·punct always works too.`,
 						),
 					],
 					button({ label: "Change", on: { t: "prefix" } }),

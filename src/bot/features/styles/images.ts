@@ -2,10 +2,11 @@
 // own emojis, all on Discord's CDN (no other hosts).
 
 import { emoji, MARKERS } from "../../framework";
+import { customEmojiId } from "../../../lib/text";
 
 /** The id of a custom emoji written as `<:name:id>`. */
 function emojiId(markup: string): string {
-	const id = /^<a?:\w+:(\d+)>$/.exec(markup)?.[1];
+	const id = customEmojiId(markup);
 	if (!id) throw new Error("not a custom emoji: " + markup);
 	return id;
 }

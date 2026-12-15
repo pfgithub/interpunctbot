@@ -50,6 +50,17 @@ export const boolean = simple(
 /** Anything (checked where it's used, like a design). */
 export const unknown: Check<unknown> = (v) => v;
 
+/**
+ * A field that must not be there: as an optional field of one form of a union (oneOf), it
+ * tells that form apart from another that has the field (`object` keeps fields it doesn't
+ * list, so without it a value of the other form, whose field doesn't fit, would pass as
+ * this one).
+ */
+export const absent: Check<undefined> = (v, path, problems) => {
+	problems.push(`${path}: not expected here`);
+	return undefined;
+};
+
 export function literal<const L extends string | number | boolean>(
 	value: L,
 ): Check<L> {
@@ -137,7 +148,10 @@ export function orElse<T>(check: Check<T>, fallback: () => T): Check<T> {
 		v == null ? fallback() : check(v, path, problems);
 }
 
-/** The first of `checks` that fits (its problems only if none does). */
+/**
+ * The first of `checks` that fits, with the problems it found (fields it left out); if none
+ * fits, only "none of its forms".
+ */
 export function oneOf<C extends Check<unknown>[]>(
 	...checks: C
 ): Check<C[number] extends Check<infer T> ? T : never> {

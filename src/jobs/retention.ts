@@ -87,7 +87,7 @@ async function purgeOldErrorReports(): Promise<void> {
 	try {
 		const cutoff = Date.now() - ERROR_REPORTS_UNSEEN_DAYS * DAY_MS;
 		const deleted = await deleteInBatches("error_reports", (q) =>
-			q.where("last_seen", "<", `${cutoff}`),
+			q.where("last_seen", "<", cutoff),
 		);
 		retentionDeleted("error_reports", deleted);
 		if (deleted > 0)

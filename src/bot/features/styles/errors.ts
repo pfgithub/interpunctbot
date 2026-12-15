@@ -15,6 +15,7 @@ import {
 	type Response,
 	type Text,
 } from "../../framework";
+import type { UserId } from "../../../lib/snowflake";
 
 export const ERRORS = ["failure", "permission", "internal"] as const;
 export type ErrorKind = (typeof ERRORS)[number];
@@ -37,7 +38,7 @@ export async function errorSample(
 			return fail(failureText());
 		case "permission": {
 			// the denial a member without Manage Server gets, whoever asked for the sample
-			const nobody = { ...ctx, user: { id: "0", roles: [] } };
+			const nobody = { ...ctx, user: { id: "0" as UserId, roles: [] } };
 			const text = await denial(
 				nobody,
 				{ runner: ["manage_server"] },

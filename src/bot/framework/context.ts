@@ -6,6 +6,13 @@
 // real one is wired in runtime.ts.
 
 import type * as d from "discord-api-types/v10";
+import type {
+	ChannelId,
+	GuildId,
+	MessageId,
+	RoleId,
+	UserId,
+} from "../../lib/snowflake";
 import type { Ask } from "../../db/skipped-asks";
 import type { GuildState, Overwrite } from "../../transport/guilds";
 import type { EventMetric } from "../../observability/command-usage";
@@ -143,7 +150,7 @@ export type GuildMember = {
 	/** when they joined the server (ms) */
 	joinedAt: number;
 	/** their roles' ids (not @everyone) */
-	roles: string[];
+	roles: RoleId[];
 };
 
 /** The Discord calls handlers may make. Every call goes through the edge's policy. */
@@ -307,7 +314,7 @@ export type TextCommandMessage = {
 
 export interface Ctx {
 	readonly surface: Surface;
-	readonly channelId: string;
+	readonly channelId: ChannelId;
 	/**
 	 * Who ran the command or pressed the button; `roles` is empty outside guilds, `name`
 	 * (their username) is known on interactions, `displayName` (the name the server shows:
@@ -315,14 +322,14 @@ export interface Ctx {
 	 * interactions.
 	 */
 	readonly user: {
-		readonly id: string;
-		readonly roles: readonly string[];
+		readonly id: UserId;
+		readonly roles: readonly RoleId[];
 		readonly name?: string;
 		readonly displayName?: string;
 	};
 	/** The guild and its settings; undefined in DMs. */
 	readonly guild:
-		{ readonly id: string; readonly settings: GuildSettings } | undefined;
+		{ readonly id: GuildId; readonly settings: GuildSettings } | undefined;
 	readonly guilds: GuildLookup;
 	readonly discord: DiscordFacade;
 	/** Persistent elements' storage, used by `element.create`. */
@@ -332,7 +339,7 @@ export interface Ctx {
 	/** what a select press or modal submit carries; undefined on other surfaces */
 	readonly input?: Input;
 	/** the message whose button or select was pressed (or whose modal was submitted) */
-	readonly message?: { readonly id: string };
+	readonly message?: { readonly id: MessageId };
 	/** the stored element whose button was pressed: its row and the stage it was at */
 	readonly element?: { readonly id: number; readonly stage: number };
 	/** Runs `event` later with `payload` (timers.ts); only in a guild. */
@@ -453,25 +460,31 @@ export function createCtx(
 		displayName?: string;
 	},
 ): Ctx {
+	// the ids come from Discord's payloads here: where they enter, they're branded
 	return {
 		surface: at.surface,
-		channelId: at.channelId,
+		channelId: at.channelId as ChannelId,
 		user: {
-			id: at.userId,
-			roles: at.roles,
+			id: at.userId as UserId,
+			roles: at.roles as readonly RoleId[],
 			name: at.userName,
 			displayName: at.displayName,
 		},
 		guild:
 			at.guildId === undefined
 				? undefined
-				: { id: at.guildId, settings: runtime.settings(at.guildId) },
+				: {
+						id: at.guildId as GuildId,
+						settings: runtime.settings(at.guildId),
+					},
 		guilds: runtime.guilds,
 		discord: runtime.discord,
 		elements: runtime.elements,
 		textMessage: at.textMessage,
 		...(at.input && { input: at.input }),
-		...(at.messageId !== undefined && { message: { id: at.messageId } }),
+		...(at.messageId !== undefined && {
+			message: { id: at.messageId as MessageId },
+		}),
 		schedule: (event, payload, opts) =>
 			schedule(runtime, at.guildId, event, payload, opts),
 		isScheduled: (search) => runtime.isScheduled(search),

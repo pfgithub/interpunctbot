@@ -11,6 +11,7 @@ import {
 	type Ctx,
 } from "../../framework";
 import { fun } from "./requires";
+import { shownName as memberName } from "../../../lib/shown-name";
 
 const log = logger("award");
 
@@ -25,10 +26,7 @@ export async function shownName(
 ): Promise<string> {
 	try {
 		const member = await ctx.discord.member(guildId, userId);
-		if (member)
-			return (
-				member.nick ?? member.user.globalName ?? member.user.username
-			);
+		if (member) return memberName({ nick: member.nick, ...member.user });
 		return (await ctx.discord.user(userId))?.username ?? "";
 	} catch (e) {
 		// only the padding depends on it: a Discord outage doesn't stop the award

@@ -28,6 +28,8 @@ import {
 	type Design,
 	type Response,
 	type InServer,
+	code,
+	beforeCommand,
 } from "../../framework";
 import { saveReply, whyNot } from "./save-reply";
 import { loadCustomCommands } from "./storage";
@@ -62,7 +64,8 @@ async function load(ctx: GuildCtx): Promise<State> {
 	return { prefix: await guild.settings.loadPrefix(), entries };
 }
 
-const code = (s: string) => "`" + s.replace(/`/g, "ˋ") + "`";
+/** User text in code style (the framework's code), as markdown. */
+const inline = (s: string) => code(s).markdown;
 
 /** The start of a reply, as a quote. */
 function preview(text: string): string {
@@ -89,7 +92,7 @@ function render(state: State) {
 		row<Msg>(button({ label: "‹ All settings", on: { t: "settings" } })),
 		textBlock(
 			raw(
-				`## 💬 Saved replies\n-# Anyone can type one after the prefix, like ${code(typedName(state.prefix, replies[0]?.e.name ?? "rules"))}. To answer someone, open the menu on their message: Apps → interpunct → Answer with a saved reply.`,
+				`## 💬 Saved replies\n-# Anyone can type one after the prefix, like ${inline(typedName(state.prefix, replies[0]?.e.name ?? "rules"))}. To answer someone, open the menu on their message: Apps → interpunct → Answer with a saved reply.`,
 			),
 		),
 		container<Msg>({}, [
@@ -98,7 +101,7 @@ function render(state: State) {
 						section<Msg>(
 							[
 								raw(
-									`**${code(typedName(state.prefix, e.name))}**${e.design ? " ✨" : ""}\n${preview(e.text)}`,
+									`**${inline(typedName(state.prefix, e.name))}**${e.design ? " ✨" : ""}\n${preview(e.text)}`,
 								),
 							],
 							button({ label: "Edit", on: { t: "edit", i } }),
@@ -115,7 +118,7 @@ function render(state: State) {
 				? [
 						textBlock(
 							raw(
-								`-# And ${hidden.map(({ e }) => code(typedName(state.prefix, e.name))).join(", ")}.`,
+								`-# And ${hidden.map(({ e }) => inline(typedName(state.prefix, e.name))).join(", ")}.`,
 							),
 						),
 					]
@@ -124,7 +127,7 @@ function render(state: State) {
 				? [
 						textBlock(
 							raw(
-								`-# Quote lists and panels: ${others.map((e) => code(typedName(state.prefix, e.name))).join(", ")}. Change them with \`lists edit\` and the panel editor.`,
+								`-# Quote lists and panels: ${others.map((e) => inline(typedName(state.prefix, e.name))).join(", ")}. Change them with ${inline(beforeCommand(state.prefix) + "lists edit")} and the panel editor.`,
 							),
 						),
 					]

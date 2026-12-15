@@ -48,8 +48,8 @@ export type NotPromise<R> = R extends PromiseLike<unknown> ? never : R;
  *
  * A handler still running when the guild's data is deleted (at least 10 minutes after the
  * bot was removed, src/db/guild-deletion.ts) can write into a row that is gone. On an instance
- * that hadn't loaded the row, `set` and `updateJson` create it again with that one column
- * (until the next removal deletes it). On one that had, `set` changes nothing, and
+ * that hadn't loaded the row, `save` and `updateJson` create it again with that one column
+ * (until the next removal deletes it). On one that had, `save` changes nothing, and
  * `updateJson` throws: its caller's error report is an `error_reports` row (ids only, purged
  * after 30 days).
  */
@@ -197,11 +197,10 @@ export default class GuildRow {
 	 * (Postgres) or the database (SQLite), so changes made at the same time all land, unlike a
 	 * read then `saveJson`. `read` makes the value from the stored one (SQLite's text,
 	 * Postgres' parsed JSON, null if unset): its default, and anything older ones lack.
-	 * `change` edits it in place and returns what
-	 * the caller gets; it runs inside the transaction, so it can't be async. A change that
-	 * leaves the value as it was writes nothing (a refused command stores nothing). Throws if
-	 * the guild's row is gone (its data was deleted since it was loaded): nothing is written
-	 * then.
+	 * `change` edits it in place and returns what the caller gets; it runs inside the
+	 * transaction, so it can't be async. A change that leaves the value as it was writes
+	 * nothing (a refused command stores nothing). Throws if the guild's row is gone (its data
+	 * was deleted since it was loaded): nothing is written then.
 	 */
 	async updateJson<T, R>(
 		name: GuildColumn,

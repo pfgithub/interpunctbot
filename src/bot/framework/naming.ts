@@ -16,7 +16,9 @@ export function code(text: string): Text {
 }
 
 /** The server's text command prefix; none outside a server (in DMs). */
-export async function loadCommandPrefix(ctx: Ctx): Promise<string> {
+export async function loadCommandPrefix(
+	ctx: Pick<Ctx, "guild">,
+): Promise<string> {
 	return ctx.guild ? await ctx.guild.settings.loadPrefix() : "";
 }
 
@@ -33,7 +35,7 @@ export function beforeCommand(prefix: string): string {
  * style instead).
  */
 export async function nameCommand(
-	ctx: Ctx,
+	ctx: Pick<Ctx, "guild">,
 	forms: {
 		readonly slash?: string;
 		readonly text?: string;
@@ -55,7 +57,7 @@ export async function nameCommand(
 
 /** Another command by its forms' words, named as `nameCommand` does. */
 export async function commandRef(
-	ctx: Ctx,
+	ctx: Pick<Ctx, "guild">,
 	slash: string,
 	text?: string,
 ): Promise<Text> {

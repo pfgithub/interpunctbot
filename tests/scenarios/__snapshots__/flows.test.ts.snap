@@ -792,7 +792,7 @@ inter·punct (only member, edited, member used a component):
 
 #ticket-<user:member>
 inter·punct:
-  @member, No welcome message has been set. Admins can write one in \`/ticket\`.
+  @member, No welcome message has been set. Admins can write one in /ticket.
   [🗑️ Close]
   📬 1
 member:

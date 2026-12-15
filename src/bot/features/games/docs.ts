@@ -1,8 +1,8 @@
 // The games' guide page, /help/games (in docs markup, DG).
 
-import type { DocsPage } from "../../framework";
+import { docsPage } from "../../framework";
 
-export const gamesPage: DocsPage = {
+export const gamesPage = docsPage({
 	path: "/help/games",
 	title: "Games",
 	summary:
@@ -54,4 +54,4 @@ Games are on by default. Fun commands and games in {Command|settings} → Genera
 {Heading|Single-player}
 {CmdSummary|goi}
 {CmdSummary|calculator}`,
-};
+});

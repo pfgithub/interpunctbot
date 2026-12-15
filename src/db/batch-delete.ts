@@ -3,6 +3,8 @@
 
 import type { Knex } from "knex";
 import { db } from "./connection";
+import type { TableName } from "./tables";
+import { sleep } from "../lib/sleep";
 
 const PAUSE_MS = 100;
 
@@ -12,7 +14,7 @@ const PAUSE_MS = 100;
  * or `key` naming one that identifies a row.
  */
 export async function deleteInBatches(
-	table: string,
+	table: TableName,
 	where: (q: Knex.QueryBuilder) => Knex.QueryBuilder,
 	opts: {
 		batch?: number;
@@ -33,6 +35,6 @@ export async function deleteInBatches(
 		if (opts.before) await opts.before(ids);
 		total += await db()(table).whereIn(key, ids).delete();
 		if (ids.length < batch) return total;
-		await new Promise((r) => setTimeout(r, PAUSE_MS));
+		await sleep(PAUSE_MS, { unref: true });
 	}
 }

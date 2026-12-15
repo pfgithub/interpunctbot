@@ -1,7 +1,6 @@
 // A run or a category's rules as an embed, or as plain text where the bot can't embed links.
 
-import { embed, raw, type Msg } from "../../framework";
-import { escapeMarkdown } from "../../framework/markup";
+import { embed, escapeMarkdown, raw, type Msg } from "../../framework";
 
 /** What a reply shows; `title` and `description` are markdown, already escaped. */
 export type Card = {

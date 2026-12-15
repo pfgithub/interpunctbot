@@ -1,8 +1,8 @@
 // The /arg pages: how to give each kind of value to a command, and the error pages that
 // argument errors link to, in docs markup (DG).
 
-import type { DocsPage } from "../../framework";
-import { errorPage, page } from "./pages";
+import { errorPage, type DocsPage } from "../../framework";
+import { page } from "./pages";
 
 export const argPages: DocsPage[] = [
 	page(
@@ -79,12 +79,6 @@ The role is always the last value in a command: everything after the other value
 		mainPath: "/arg/role",
 	}),
 	errorPage("/arg/role/multiple-found", {
-		overview:
-			"More than one role matches that. Mention the role or use its ID.",
-		detail: "",
-		mainPath: "/arg/role",
-	}),
-	errorPage("/arg/role/multiple-found-fuzzy", {
 		overview:
 			"More than one role matches that. Mention the role or use its ID.",
 		detail: "",

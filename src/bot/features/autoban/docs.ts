@@ -1,8 +1,8 @@
 // The autoban guide, /help/autoban (in docs markup).
 
-import type { DocsPage } from "../../framework";
+import { docsPage } from "../../framework";
 
-export const autobanHelp: DocsPage = {
+export const autobanHelp = docsPage({
 	path: "/help/autoban",
 	panel: "autoban",
 	title: "Autoban",
@@ -15,4 +15,4 @@ When someone joins, {Interpunct} checks their name (their server nickname or dis
 {Emoji|warning} A short word matches many names: "bot" also bans "Abbott". Check the server's audit log to see who was banned.
 
 {CmdSummary|autoban}`,
-};
+});

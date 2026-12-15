@@ -4,8 +4,7 @@
 // Saving posts the message at once (no waiting for the next message), and Stop deletes the
 // copy posted last.
 
-import { hasPermissions } from "../../../lib/permissions";
-import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
+import { ChannelType } from "discord-api-types/v10";
 import { logger } from "../../../observability/log";
 import { backToSettings } from "../settings/back";
 import {
@@ -31,11 +30,11 @@ import {
 	textInput,
 	withoutUnsendable,
 	type Command,
-	type Ctx,
 	type Design,
 	type GuildCtx,
 	type InServer,
 	type Response,
+	cantPostIn,
 } from "../../framework";
 import { forgetLastPost, repost } from "./repost";
 import { loadAllPinbottoms, updatePinbottom } from "./storage";
@@ -173,17 +172,6 @@ function form(msg: Msg, pin?: Pin) {
 const warn = (text: string) =>
 	reply(raw(text), { visibility: "private", tone: "warning" });
 
-/** Why the bot can't post in the channel, or undefined if it can. */
-function cannotPost(ctx: Ctx, channelId: string): string | undefined {
-	const channel = ctx.guilds.channel(channelId);
-	if (channel?.type !== (ChannelType.GuildText as number))
-		return "Choose a text channel.";
-	const perms = ctx.guilds.botPermissionsFor(channelId);
-	if (hasPermissions(perms, P.SendMessages) === false)
-		return `I can't send messages in <#${channelId}>. Give me Send Messages there, then try again.`;
-	return undefined;
-}
-
 /** Deletes the copy posted last in the channel, if there is one (best effort). */
 async function deleteLastCopy(ctx: GuildCtx, channelId: string) {
 	let last: string | undefined;
@@ -241,8 +229,8 @@ export const pinbottomPanel = element<State, Msg, InServer>({
 		if (!ctx.input?.fields.has("message")) return { modal: form(msg, pin) };
 		const channel = ctx.input.chosen("channel")[0];
 		if (!channel) return { response: warn("Choose a channel.") };
-		const refused = cannotPost(ctx, channel);
-		if (refused) return { response: warn(refused) };
+		const refused = cantPostIn(ctx, channel);
+		if (refused) return { response: warn(refused + ".") };
 		let removed = false;
 		const box = readBox(ctx.input.text("message"), (t) => {
 			const vetted = withoutUnsendable(ctx, t, "all");

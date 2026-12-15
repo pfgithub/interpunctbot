@@ -37,6 +37,7 @@ import { SensitivePictures } from "./sensitive";
 import { Framework } from "./framework";
 import { stripPosition, wireMentions } from "./message";
 import { wireView, wireViewFiles } from "./view";
+import type { RoleId } from "../../lib/snowflake";
 
 const log = logger("sensitive pictures");
 
@@ -381,7 +382,7 @@ export function createFramework({
 						user: userOf(rest.cdn, m.user),
 						nick: m.nick ?? undefined,
 						joinedAt: Date.parse(m.joined_at ?? ""),
-						roles: m.roles,
+						roles: m.roles as RoleId[],
 					};
 				} catch (e) {
 					if (

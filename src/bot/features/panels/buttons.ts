@@ -13,15 +13,16 @@ import {
 	update,
 	type GuildCtx,
 } from "../../framework";
+import { everyoneRole, type RoleId, type UserId } from "../../../lib/snowflake";
 
 const SNOWFLAKE = /^\d{1,20}$/;
 
 function parseGrantRole([role, sender, ...rest]: string[]):
-	{ role: string; sender: string | undefined } | undefined {
+	{ role: RoleId; sender: UserId | undefined } | undefined {
 	if (rest.length || role === undefined || !SNOWFLAKE.test(role))
 		return undefined;
 	if (sender !== undefined && !SNOWFLAKE.test(sender)) return undefined;
-	return { role, sender };
+	return { role: role as RoleId, sender: sender as UserId | undefined };
 }
 
 /** The role a posted GRANTROLE button gives; undefined for any other custom_id. */
@@ -56,7 +57,8 @@ export const grantRole = route({
 				">",
 		);
 		// a role of this server only, never @everyone
-		if (role === guildId || !ctx.guilds.role(guildId, role)) return failed;
+		if (role === everyoneRole(guildId) || !ctx.guilds.role(guildId, role))
+			return failed;
 		if (sender !== undefined) {
 			const refused = await senderRefusal(ctx, role, sender);
 			if (refused) return answer(refused);
@@ -84,8 +86,8 @@ export const grantRole = route({
  */
 async function senderRefusal(
 	ctx: GuildCtx,
-	role: string,
-	sender: string,
+	role: RoleId,
+	sender: UserId,
 ): Promise<string | undefined> {
 	const cant = `${emoji("error")} This button can't give <@&${role}> any more:`;
 	const member = await ctx.discord.member(ctx.guild.id, sender);

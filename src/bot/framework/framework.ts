@@ -32,6 +32,7 @@ import {
 	runTimedEvent,
 	type BackgroundCtx,
 } from "./timers";
+import type { ChannelId } from "../../lib/snowflake";
 
 export class Framework {
 	readonly registry: FeatureRegistry;
@@ -83,7 +84,7 @@ export class Framework {
 	): Promise<boolean> {
 		return runReactionHooks(this.features, reaction, {
 			...this.backgroundCtx(guildId),
-			channelId: reaction.channel_id,
+			channelId: reaction.channel_id as ChannelId,
 			collect: collectFor(this.runtime, guildId, reaction.channel_id),
 		});
 	}
