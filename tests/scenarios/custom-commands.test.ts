@@ -565,7 +565,7 @@ describe("custom commands and quote lists", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:0> \`ip!faq\` is a saved reply: Saved replies are added and changed in one place now: \`ip!command\`, then **Add a reply**, or **Edit** on a reply (an empty text deletes it).",
+				  "<@<user:owner>>, <:error:0> \`ip!faq\` is a saved reply: Saved replies are added and changed in one place now: </command:<id>>, then **Add a reply**, or **Edit** on a reply (an empty text deletes it).",
 				]
 			`);
 			expect(await stored(s.guild.id)).toEqual({
