@@ -21,6 +21,7 @@ import type {
 	FakeMessage,
 	FakeUser,
 } from "./fake-discord";
+import { textOf } from "./layout";
 
 /**
  * A flow session on `guild` (already delivered): its members by username and its roles by
@@ -224,16 +225,9 @@ export class Panel {
 
 /**
  * What a message body (a REST send or edit, or an interaction response's data) says: its
- * content, then the text displays of a components v2 layout, one per line.
+ * content, then the text displays of a components v2 layout, one per line (layout.ts textOf).
  */
-export function bodyText(body: any): string {
-	return [
-		...(body?.content ? [body.content as string] : []),
-		...allComponents((body?.components ?? []) as Component[])
-			.filter((c) => c.type === COMPONENT.TEXT_DISPLAY)
-			.map((c) => c.content ?? ""),
-	].join("\n");
-}
+export const bodyText = (body: any): string => textOf(body);
 
 /** Like discord.waitForBotMessage, matching `match` against bodyText (layouts included). */
 export function waitForBotText(

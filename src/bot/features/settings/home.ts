@@ -301,7 +301,7 @@ export function areaButton(area: Area): Button<never> {
 	});
 }
 
-/** The first page in place of the pressed message: every page's "‹ All settings". */
+/** The first page in place of the pressed message: every page's "‹ All settings" (open.ts). */
 export async function openSettings(ctx: GuildCtx): Promise<Response> {
 	return settingsHome.swapIn(ctx, await homeState(ctx));
 }

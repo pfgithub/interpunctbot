@@ -1,4 +1,4 @@
-// Slash command registrations for framework commands. src/bot/slash-command-manager.ts adds them to
+// Slash command registrations for framework commands. src/bot/slash-commands.ts adds them to
 // the commands it syncs with Discord.
 
 import * as d from "discord-api-types/v10";

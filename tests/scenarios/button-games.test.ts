@@ -176,13 +176,19 @@ describe("button games", () => {
 		it("joining your own game offers 'play against yourself' (a copy of the game)", async () => {
 			const s = setup();
 			const g = await command(s.general, s.alice, "ip!uttt");
-			const r = await click(g.msg, s.alice, idFor(g.rows, "join"));
+			const join = t.discord.clickButton(
+				g.msg,
+				s.alice,
+				idFor(g.rows, "join"),
+			);
+			const r = await t.discord.waitForInteractionResponse(join);
 			expect(r.type).toBe(4);
 			expect(r.data.flags & EPHEMERAL).toBe(EPHEMERAL);
 			expect(textOf(r.data)).toBe("You are already in the game.");
 			expect(layout(rowsOf(r.data))).toEqual(["Play against yourself"]);
+			// the copy is in the message only alice sees, and its button is there
 			const anyway = await click(
-				g.msg,
+				t.discord.replyMessage(join),
 				s.alice,
 				rowsOf(r.data)[0]!.components[0].custom_id,
 			);
@@ -293,6 +299,8 @@ describe("button games", () => {
 		it("clicking after the game is over", async () => {
 			const s = setup();
 			const g = await startAndJoin(s, "ip!connect4");
+			// bob's client still shows the board before alice gave up
+			const playing = t.discord.olderRender(g.msg);
 			const over = await click(g.msg, s.alice, idFor(g.rows, "give_up"));
 			const r = await click(
 				g.msg,
@@ -302,7 +310,7 @@ describe("button games", () => {
 			// rules still work on a finished game
 			expect(r.type).toBe(4);
 			// a stale move button redraws the finished game
-			const stale = await click(g.msg, s.bob, byLabel(g.rows, "3"));
+			const stale = await click(playing, s.bob, byLabel(g.rows, "3"));
 			expect(stale.type).toBe(7);
 			expect(textOf(stale.data)).toBe(textOf(over.data));
 		});
@@ -984,17 +992,10 @@ describe("button games", () => {
 					"select max(id) as id from elements where kind = 'BTTL'",
 				)
 			)[0]!;
-			const msg = t.discord.existingMessage(
-				s.general,
-				t.discord.botUser,
-				"",
-			);
-			// a button the board doesn't have: it draws itself again
-			const r = await click(
-				msg,
-				s.alice,
-				`#0#GAME|${Number(id).toString(36)}|BTTL|0|redraw`,
-			);
+			// a message with a button the board doesn't have: it draws itself again
+			const redraw = `#0#GAME|${Number(id).toString(36)}|BTTL|0|redraw`;
+			const msg = t.discord.botMessageWith(s.general, [redraw]);
+			const r = await click(msg, s.alice, redraw);
 			expect(r.type).toBe(7);
 			return {
 				msg,

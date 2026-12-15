@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import {
 	createGatewayRelay,
 	sharedIdentifyThrottler,
-} from "../../src/edge/gateway.ts";
+} from "../../../src/edge/gateway.ts";
 
 /** A Discord whose GET /gateway/bot answers only once `release` is called. */
 async function slowDiscord() {

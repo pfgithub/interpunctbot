@@ -109,12 +109,11 @@ describe("games posted before the move to elements", () => {
 
 		const shown: Record<string, string> = {};
 		for (const [id, kind, stage, , name, who] of games) {
-			const msg = t.discord.existingMessage(
-				general,
-				t.discord.botUser,
-				"",
-			);
+			// the game's message as the bot posted it before the move, as its player sees it
 			const button = `#0#GAME|${gameId(id)}|${kind}|${stage}|${name}`;
+			const msg = t.discord.olderRender(
+				t.discord.botMessageWith(general, [button]),
+			);
 			const r = await t.discord.waitForInteractionResponse(
 				t.discord.clickButton(msg, who, button),
 			);

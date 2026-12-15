@@ -6,7 +6,7 @@ A Discord bot (TypeScript, Node 24). Read `plans/roadmap.md` for open work; `pla
 
 - `src/edge/`: the only process that holds the bot token: gateway shards and a REST proxy with a policy.
 - `src/bot/main.ts`, `src/bot/app.ts`, `src/launcher.ts`: the bot processes behind the edge: `@discordjs/core` over the edge's gateway events and REST, and our own guild state (`src/transport/`). `createBot()` (`app.ts`) builds everything once and `startBot()` connects it; no module connects, registers or starts anything when imported.
-- One command framework (`src/bot/framework/`, `plans/framework.md` section 2); every feature is in `src/bot/features/`. Features only tests or the demo use are outside it (`tests/fixtures/features/`, `demo/features/`) and given to the bot with `useBot({ extraFeatures })`. `src/bot/dispatcher.ts` reads messages, `src/bot/slash-command-manager.ts` registers slash commands and answers interactions no feature takes. Docs pages (DG markup) are in `src/docs/`.
+- One command framework (`src/bot/framework/`, `plans/framework.md` section 2); every feature is in `src/bot/features/`. Features only tests or the demo use are outside it (`tests/fixtures/features/`, `demo/features/`) and given to the bot with `useBot({ extraFeatures })`. `src/bot/dispatcher.ts` reads messages, `src/bot/interactions/` answers interactions (through the framework, which also answers the ones no feature takes), and `src/bot/slash-commands.ts` / `slash-sync.ts` register the slash commands. Docs pages (DG markup) are in `src/docs/`.
 - `src/db/guild-row.ts`, `src/db/knex.ts`: knex over Postgres (production) and SQLite (tests).
 - `src/observability/`: logs, metrics, usage counts and error reports. `src/jobs/`: timed events and retention. `src/lib/`: small helpers that know nothing of the bot or the database.
 - File names are kebab-case.
@@ -36,6 +36,7 @@ A Discord bot (TypeScript, Node 24). Read `plans/roadmap.md` for open work; `pla
 npm ci
 npm test                 # builds, then runs every test (~2 min on 4 cores)
 npx vitest run tests/scenarios/autodelete.test.ts
+npx vitest run --project unit   # the unit tests alone: no build (~10 s)
 npm run lint             # eslint (0 warnings allowed) + type-check of bot, tests, tools and demo
 npm run knip
 npm run format:check

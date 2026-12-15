@@ -14,16 +14,20 @@ import { ownGet } from "../../lib/safekeys";
 /** Why an argument didn't parse: a docs page (text) and a short message (slash). */
 export class ArgError {
 	constructor(
-		/**
-		 * The docs page that explains the error (`/arg/…`), its summary shown with the usage. A
-		 * text that isn't a page path is the reason, shown as it is (usageErrorText).
-		 */
-		readonly page: string,
-		/** the short reason, shown when there is no page */
+		/** The docs page that explains the error (`/arg/…`): its summary is shown with the usage. */
+		readonly page: string | undefined,
+		/** the short reason, shown when there is no page or reason */
 		readonly message: string,
 		/** shown before the usage */
 		readonly details?: string,
+		/** the reason in words for the user, shown instead of a page (because()) */
+		readonly reason?: string,
 	) {}
+
+	/** An error with no docs page: `reason` says what went wrong, written for the user. */
+	static because(reason: string, message: string): ArgError {
+		return new ArgError(undefined, message, undefined, reason);
+	}
 }
 
 /** Where arguments resolve: the guild the command runs in. */
@@ -821,7 +825,7 @@ function messageLink(opts: {
 				"that message is on a different server",
 			);
 		if (scope.guilds.channel(channelId)?.guildId !== guildId)
-			return new ArgError(
+			return ArgError.because(
 				`I could not find the channel <#${channelId}>. Maybe I don't have permission to view it?`,
 				"channel not found",
 			);
@@ -845,7 +849,7 @@ function messageLink(opts: {
 		async resolve({ channelId, messageId }, ctx) {
 			return (
 				(await ctx.discord.fetchMessage(channelId, messageId)) ??
-				new ArgError(
+				ArgError.because(
 					`I could not find the message you linked in <#${channelId}>. Maybe I don't have permission to view it? Make sure I have permission to Read Messages and View Message History.`,
 					"message not found",
 				)

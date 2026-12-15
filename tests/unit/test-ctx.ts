@@ -1,25 +1,28 @@
-// A ctx for unit tests of handlers: guild state from gateway payloads (a real GuildState),
-// settings with the defaults of a fresh guild, and a Discord that records what was sent.
+// A ctx for unit tests of handlers, made by the framework's makeCtx from a runtime of
+// fakes: guild state from gateway payloads (a real GuildState), settings with the defaults
+// of a fresh guild, and a Discord that records what was sent.
 
-import { GuildState } from "../../transport/guilds";
-import type { Core } from "../../transport/core";
-import type {
-	Ctx,
-	DiscordUser,
-	DocsLookup,
-	FetchedMessage,
-	GuildEmoji,
-	GuildMember,
-	GuildSettings,
-	NewChannel,
-	Surface,
-	TextCommandMessage,
-} from "./context";
-import { collectFor } from "./context";
-import type { ElementStore } from "./elements";
-import { Collectors } from "./events";
-import type { Text } from "./markup";
-import type { View } from "./view";
+import { GuildState } from "../../src/transport/guilds";
+import type { Core } from "../../src/transport/core";
+import {
+	makeCtx,
+	type Ctx,
+	type DiscordFacade,
+	type DiscordUser,
+	type DocsLookup,
+	type FetchedMessage,
+	type GuildEmoji,
+	type GuildMember,
+	type GuildSettings,
+	type NewChannel,
+	type Runtime,
+	type Surface,
+	type TextCommandMessage,
+} from "../../src/bot/framework/context";
+import type { ElementStore } from "../../src/bot/framework/elements";
+import { Collectors } from "../../src/bot/framework/events";
+import type { Text } from "../../src/bot/framework/markup";
+import type { View } from "../../src/bot/framework/view";
 
 /** A GuildState fed with a READY for `botId` and one GUILD_CREATE per payload. */
 export function fakeGuildState(botId: string, guilds: unknown[]): GuildState {
@@ -136,98 +139,91 @@ export function testCtx(
 		throw new Error(`testCtx: ${what} isn't faked`);
 	};
 	const guildId = "guildId" in opts ? opts.guildId : "1";
-	const ctxChannel = opts.channelId ?? "2";
-	return {
-		surface: opts.surface ?? "slash",
-		channelId: ctxChannel,
-		user: {
-			id: opts.userId ?? "3",
-			roles: opts.roles ?? [],
-			name: opts.userName,
+	const discord: DiscordFacade = {
+		async send(channelId, msg) {
+			sent.push({ channelId, msg });
+			return { id: String(sent.length) };
 		},
-		guild: guildId == null ? undefined : { id: guildId, settings },
+		async edit(channelId, messageId, msg) {
+			edited.push({ channelId, messageId, msg });
+		},
+		async editText(channelId, messageId, msg) {
+			edited.push({ channelId, messageId, msg });
+		},
+		async fetchMessage(channelId, messageId) {
+			return opts.fetchable?.find(
+				(m) => m.id === messageId && m.channelId === channelId,
+			);
+		},
+		async react(channelId, messageId, emoji) {
+			reactions.push({ channelId, messageId, emoji });
+		},
+		async unreact(channelId, messageId, emoji) {
+			calls.push(["unreact", channelId, messageId, emoji]);
+		},
+		async typing(channelId) {
+			typing.push(channelId);
+		},
+		emoji: async (_guildId, id) => ({ ...findEmoji(id) }),
+		async setEmojiRoles(_guildId, id, roles) {
+			const e = findEmoji(id);
+			e.roles = [...roles];
+			return { ...e };
+		},
+		async messages(channelId, limit) {
+			calls.push(["messages", channelId, limit]);
+			return (opts.messages ?? []).slice(0, limit);
+		},
+		async deleteMessages(channelId, messageIds) {
+			calls.push(["deleteMessages", channelId, [...messageIds]]);
+		},
+		async setSlowmode(channelId, seconds, reason) {
+			calls.push(["setSlowmode", channelId, seconds, reason]);
+		},
+		async createChannel(inGuild, channel) {
+			createdChannels.push({ guildId: inGuild, channel });
+			return { id: "c" + createdChannels.length };
+		},
+		fetchChannel: notFaked("fetchChannel"),
+		async editChannel(channelId, edit, reason) {
+			editedChannels.push({ channelId, edit, reason });
+		},
+		async deleteChannel(channelId) {
+			deletedChannels.push(channelId);
+		},
+		reactionUsers: notFaked("reactionUsers"),
+		async removeReaction(channelId, messageId, emoji, userId) {
+			removedReactions.push({ channelId, messageId, emoji, userId });
+		},
+		async dm(userId, msg) {
+			dms.push({ userId, msg });
+			return { id: "dm" + dms.length };
+		},
+		async member(inGuild, userId) {
+			return new Map(Object.entries(opts.members ?? {})).get(
+				`${inGuild}/${userId}`,
+			);
+		},
+		async user(userId) {
+			return new Map(Object.entries(opts.users ?? {})).get(userId);
+		},
+		async addRole(inGuild, userId, roleId, reason) {
+			calls.push(["addRole", inGuild, userId, roleId, reason]);
+		},
+		async removeRole(inGuild, userId, roleId, reason) {
+			calls.push(["removeRole", inGuild, userId, roleId, reason]);
+		},
+		async ban(inGuild, userId, reason) {
+			calls.push(["ban", inGuild, userId, reason]);
+		},
+		async roleMemberCounts() {
+			return new Map(Object.entries(opts.roleMemberCounts ?? {}));
+		},
+	};
+	const runtime: Runtime = {
 		guilds: opts.guilds ?? fakeGuildState("100", []),
-		discord: {
-			async send(channelId, msg) {
-				sent.push({ channelId, msg });
-				return { id: String(sent.length) };
-			},
-			async edit(channelId, messageId, msg) {
-				edited.push({ channelId, messageId, msg });
-			},
-			async editText(channelId, messageId, msg) {
-				edited.push({ channelId, messageId, msg });
-			},
-			async fetchMessage(channelId, messageId) {
-				return opts.fetchable?.find(
-					(m) => m.id === messageId && m.channelId === channelId,
-				);
-			},
-			async react(channelId, messageId, emoji) {
-				reactions.push({ channelId, messageId, emoji });
-			},
-			async unreact(channelId, messageId, emoji) {
-				calls.push(["unreact", channelId, messageId, emoji]);
-			},
-			async typing(channelId) {
-				typing.push(channelId);
-			},
-			emoji: async (_guildId, id) => ({ ...findEmoji(id) }),
-			async setEmojiRoles(_guildId, id, roles) {
-				const e = findEmoji(id);
-				e.roles = [...roles];
-				return { ...e };
-			},
-			async messages(channelId, limit) {
-				calls.push(["messages", channelId, limit]);
-				return (opts.messages ?? []).slice(0, limit);
-			},
-			async deleteMessages(channelId, messageIds) {
-				calls.push(["deleteMessages", channelId, [...messageIds]]);
-			},
-			async setSlowmode(channelId, seconds, reason) {
-				calls.push(["setSlowmode", channelId, seconds, reason]);
-			},
-			async createChannel(inGuild, channel) {
-				createdChannels.push({ guildId: inGuild, channel });
-				return { id: "c" + createdChannels.length };
-			},
-			fetchChannel: notFaked("fetchChannel"),
-			async editChannel(channelId, edit, reason) {
-				editedChannels.push({ channelId, edit, reason });
-			},
-			async deleteChannel(channelId) {
-				deletedChannels.push(channelId);
-			},
-			reactionUsers: notFaked("reactionUsers"),
-			async removeReaction(channelId, messageId, emoji, userId) {
-				removedReactions.push({ channelId, messageId, emoji, userId });
-			},
-			async dm(userId, msg) {
-				dms.push({ userId, msg });
-				return { id: "dm" + dms.length };
-			},
-			async member(inGuild, userId) {
-				return new Map(Object.entries(opts.members ?? {})).get(
-					`${inGuild}/${userId}`,
-				);
-			},
-			async user(userId) {
-				return new Map(Object.entries(opts.users ?? {})).get(userId);
-			},
-			async addRole(inGuild, userId, roleId, reason) {
-				calls.push(["addRole", inGuild, userId, roleId, reason]);
-			},
-			async removeRole(inGuild, userId, roleId, reason) {
-				calls.push(["removeRole", inGuild, userId, roleId, reason]);
-			},
-			async ban(inGuild, userId, reason) {
-				calls.push(["ban", inGuild, userId, reason]);
-			},
-			async roleMemberCounts() {
-				return new Map(Object.entries(opts.roleMemberCounts ?? {}));
-			},
-		},
+		settings: () => settings,
+		discord,
 		elements:
 			opts.elements ??
 			// eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- a stand-in that throws on use
@@ -236,13 +232,6 @@ export function testCtx(
 					throw new Error("testCtx: pass `elements` to use elements");
 				},
 			}),
-		textMessage: opts.textMessage,
-		async schedule(event, payload, o) {
-			if (guildId == null) throw new Error("schedule: not in a guild");
-			scheduled.push({ kind: event.kind, payload, ...o });
-		},
-		isScheduled: async (search) =>
-			scheduled.some((e) => e.search === search),
 		docs: opts.docs ?? {
 			page: () => undefined,
 			body: () => undefined,
@@ -250,16 +239,28 @@ export function testCtx(
 			search: () => [],
 			toDiscord: (dg) => dg,
 		},
-		collect: collectFor(
-			{
-				collectors,
-				reportError: (_guild, _source, e) => collectErrors.push(e),
-			},
-			guildId ?? undefined,
-			ctxChannel,
-		),
+		reportError: (_guild, _source, e) => collectErrors.push(e),
+		ownerIds: [],
+		usage: { invocation() {}, result() {}, event() {} },
+		collectors,
+		async schedule(_guildId, kind, payload, o) {
+			scheduled.push({ kind, payload, ...o });
+		},
+		isScheduled: async (search) =>
+			scheduled.some((e) => e.search === search),
 		now: () => opts.now ?? 0,
 		random: () => randoms.shift() ?? Math.random(),
+	};
+	return {
+		...makeCtx(runtime, {
+			surface: opts.surface ?? "slash",
+			guildId: guildId ?? undefined,
+			channelId: opts.channelId ?? "2",
+			userId: opts.userId ?? "3",
+			roles: opts.roles ?? [],
+			userName: opts.userName,
+			textMessage: opts.textMessage,
+		}),
 		sent,
 		collectors,
 		collectErrors,

@@ -74,7 +74,7 @@ export type AutodeleteRule = {
 	[key in keyof AutodeleteInfo]: AutodeleteInfo[key] &
 		OneAutodeleteRule<key> & { id: number };
 }[keyof AutodeleteInfo];
-export type AutodeleteRuleNoID = {
+export type AutodeleteRuleNoId = {
 	[key in keyof AutodeleteInfo]: AutodeleteInfo[key] &
 		OneAutodeleteRule<key> & { id?: number };
 }[keyof AutodeleteInfo];
@@ -168,7 +168,7 @@ export async function listRules(guildId: string): Promise<AutodeleteRule[]> {
 /** The new rule's id, or the guild's limit if it has that many rules already. */
 export async function addRule(
 	guildId: string,
-	rule: AutodeleteRuleNoID,
+	rule: AutodeleteRuleNoId,
 ): Promise<{ id: number } | { limit: number }> {
 	const row = new GuildRow(guildId);
 	const limit = (await row.get("autodelete_limit")) || 30;
@@ -196,7 +196,7 @@ export async function removeRule(
 /** Adds as many of `rules` as the limit allows: how many were added, and the limit. */
 export async function addRules(
 	guildId: string,
-	rules: AutodeleteRuleNoID[],
+	rules: AutodeleteRuleNoId[],
 ): Promise<{ added: number; limit: number }> {
 	const row = new GuildRow(guildId);
 	const limit = (await row.get("autodelete_limit")) || 30;

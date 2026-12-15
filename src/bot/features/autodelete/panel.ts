@@ -18,7 +18,7 @@ import { backToSettings } from "../settings/back";
 import { ChannelType, PermissionFlagsBits as P } from "discord-api-types/v10";
 import type {
 	AutodeleteRule,
-	AutodeleteRuleNoID,
+	AutodeleteRuleNoId,
 	MatchMessages,
 } from "./storage";
 import { durationFormat } from "../../../lib/duration-format";
@@ -184,7 +184,7 @@ function draftOf(r: AutodeleteRule): Draft | undefined {
 	}
 }
 
-function ruleOf(d: Draft): AutodeleteRuleNoID {
+function ruleOf(d: Draft): AutodeleteRuleNoId {
 	return {
 		type: "match",
 		channels: d.channels,

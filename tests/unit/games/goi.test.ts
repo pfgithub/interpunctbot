@@ -5,7 +5,7 @@ import {
 	gettingOverIt,
 	makeGettingOverIt,
 } from "../../../src/bot/features/games/getting-over-it/game";
-import { testCtx } from "../../../src/bot/framework/testing";
+import { testCtx } from "../test-ctx";
 
 describe("goi", () => {
 	it("the same random number picks the same outcome", async () => {

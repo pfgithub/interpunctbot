@@ -10,7 +10,7 @@ import {
 } from "../../../src/bot/framework/elements";
 import type { InnerBlock } from "../../../src/bot/framework/layout";
 import { wireMessage, type Msg } from "../../../src/bot/framework/message";
-import { testCtx } from "../../../src/bot/framework/testing";
+import { testCtx } from "../test-ctx";
 import { isLayout, type View } from "../../../src/bot/framework/view";
 import {
 	board,

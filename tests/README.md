@@ -3,6 +3,7 @@
 ```
 npm test           # build (tsc) + run everything
 npx vitest run tests/scenarios/autodelete.test.ts
+npx vitest run --project unit   # unit tests only (tests/unit): they import the code, no build
 ```
 
 Needs Node 24 or newer.
@@ -45,6 +46,13 @@ Postgres with `TEST_PG_URL`) and bot process. Tests in a file share the bot, so 
   `discord.external.set("host/path?query", { status, body, contentType, headers })`; a key ending
   in `*` matches by prefix. `discord.externalCalls` records every request. A request without a
   stub fails the test.
+- **Components:** like Discord, the fake only sends a click or a select for a custom_id that
+  is on the message (`clickButton` and `chooseInSelect` throw otherwise), so no test aims at
+  a forged id (`CLAUDE.md`'s threat model). To press what a user's client still shows after
+  the bot changed the message, press it on `discord.olderRender(msg)`, taken before the
+  change. Buttons the bot's code no longer makes (older versions' ids) go on
+  `discord.botMessageWith(channel, customIds)`. An ephemeral reply's buttons are on
+  `discord.replyMessage(interaction)`.
 - **Interactions:** an UPDATE_MESSAGE (type 7) response, or an `@original` edit after a type 6/7
   response, edits the stored message the component is on, like real Discord.
   Like Discord, the fake rejects a second initial response (40060 "Interaction has already been
@@ -53,6 +61,10 @@ Postgres with `TEST_PG_URL`) and bot process. Tests in a file share the bot, so 
   before the initial response (10015). A test fails if the bot sent any of these.
 - **Slow Discord:** `discord.slowRoutes.set("PUT /guilds/:guild_id/members/:user_id/roles/:role_id", 3200)`
   delays that route's responses (cleared after each test), e.g. to make a handler miss the 3 s limit.
+- **Per-test settings:** what a test sets on the fake (slow, refused and held routes,
+  `allowPings`, `storeInteractionReplies`, `interactionDeadlineMs`, `latency`, `external` stubs)
+  is reset after each test (`discord.resetBetweenTests()`, called by `useBot`), so there's no
+  need for try/finally around them.
 - **Latency:** `discord.latency.set({ restMs, gatewayMs, routes })` (`tests/harness/latency.ts`)
   delays every REST call and gateway event; none by default. The demo uses `DEMO_LATENCY`.
   `discord.inflight` counts REST requests not answered yet.
@@ -118,7 +130,7 @@ The bot gets no token at all. `useBot({ botProcesses: n })` runs the launcher
 shards. A test fails if the edge refused anything, unless it calls
 `t.bot.allowEdgeRefusals()`; `t.bot.edgeOutput()` has the edge's log.
 `tests/scenarios/edge.test.ts` plays a compromised bot against the edge's socket;
-`tests/edge/policy.test.ts` unit-tests the policy.
+`tests/unit/edge/policy.test.ts` unit-tests the policy.
 
 The bot keeps no members or users (`src/transport/guilds.ts` has guilds, channels, roles and
 the bot's own roles); it fetches the ones it needs. Like Discord, the fake puts mentioned users (with their member) in `mentions` and answers

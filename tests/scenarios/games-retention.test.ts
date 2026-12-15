@@ -64,7 +64,7 @@ describe("games retention", () => {
 
 	it("a button on a purged game says it stopped working after 90 days", async () => {
 		const s = setup();
-		const msg = t.discord.userSends(s.general, s.member, "x");
+		const msg = t.discord.botMessageWith(s.general, [staleButton(OLD)]);
 		const res = await t.discord.waitForInteractionResponse(
 			t.discord.clickButton(msg, s.member, staleButton(OLD)),
 		);
@@ -76,7 +76,7 @@ describe("games retention", () => {
 	it("any interaction with a game refreshes last_used", async () => {
 		const s = setup();
 		const before = Date.now();
-		const msg = t.discord.userSends(s.general, s.member, "x");
+		const msg = t.discord.botMessageWith(s.general, [staleButton(RECENT)]);
 		const res = await t.discord.waitForInteractionResponse(
 			t.discord.clickButton(msg, s.member, staleButton(RECENT)),
 		);

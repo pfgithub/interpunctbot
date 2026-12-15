@@ -36,7 +36,7 @@ import {
 } from "../../../src/bot/features/games/battleship/game";
 import type { Game } from "../../../src/bot/features/games/shared/button-games";
 import type { Lobby } from "../../../src/bot/features/games/shared/lobby";
-import { testCtx } from "../../../src/bot/framework/testing";
+import { testCtx } from "../test-ctx";
 
 const sample = (line: string) =>
 	Number(

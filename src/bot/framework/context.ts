@@ -139,7 +139,7 @@ export type GuildMember = {
 };
 
 /** The Discord calls handlers may make. Every call goes through the edge's policy. */
-interface DiscordFacade {
+export interface DiscordFacade {
 	send(channelId: string, view: View): Promise<{ id: string }>;
 	/**
 	 * Edits a message the bot sent. A layout replaces a legacy message (its content and
@@ -250,7 +250,7 @@ interface DiscordFacade {
 }
 
 /** What a collector calls with each reaction or message; an error it throws is reported. */
-type CollectOpts<T> = {
+type CollectOptions<T> = {
 	/** ends after this many ms (at most 15 minutes, the default) */
 	time?: number;
 	/** instead of `time`: ends once nothing has arrived for this many ms */
@@ -268,10 +268,12 @@ export interface Collect {
 	/** the reactions added to one message (people's and bots') */
 	reactions(
 		messageId: string,
-		opts: CollectOpts<d.GatewayMessageReactionAddDispatchData>,
+		opts: CollectOptions<d.GatewayMessageReactionAddDispatchData>,
 	): Collector;
 	/** the messages sent in the channel (people's and bots') */
-	messages(opts: CollectOpts<d.GatewayMessageCreateDispatchData>): Collector;
+	messages(
+		opts: CollectOptions<d.GatewayMessageCreateDispatchData>,
+	): Collector;
 }
 
 /** A file attached to a message. */
