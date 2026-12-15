@@ -9,7 +9,7 @@ import {
 	gameMessage,
 	type GameUpdate,
 } from "../shared/game";
-import { gameButton } from "../shared/buttons";
+import { gameButton, giveUpButton } from "../shared/buttons";
 import {
 	finishedRows,
 	joining,
@@ -80,19 +80,10 @@ export const circleGame: Element<CircleGameState, string> = element<
 		// stageView draws both
 		if (state.mode === "joining" || state.mode === "canceled")
 			return stageView(circleGameLobby, stage)!;
-		const content = !state.over
-			? "It's your turn <@" +
-				state.players[state.player] +
-				">\nTry to be the last player to take a circle."
-			: "<@" +
-				state.players[state.over.winner] +
-				"> won! (" +
-				state.over.reason +
-				"). Players: <@" +
-				state.players.X +
-				">, <@" +
-				state.players.O +
-				">";
+		const { X, O } = state.players;
+		const content = state.over
+			? `<@${state.players[state.over.winner]}> won! (${state.over.reason}). Players: <@${X}>, <@${O}>`
+			: `It's your turn <@${state.players[state.player]}>\nTry to be the last player to take a circle.`;
 		const rows = state.lines.map((line, y) => {
 			// a button takes that many circles: the first left untaken counts most
 			const left = line.filter((c) => c === " ").length;
@@ -105,9 +96,7 @@ export const circleGame: Element<CircleGameState, string> = element<
 						{ disabled: circle !== " " },
 					),
 				),
-				...(y === 0 && !state.over
-					? [gameButton("give_up", "Give Up", "deny")]
-					: []),
+				...(y === 0 && !state.over ? [giveUpButton()] : []),
 			];
 		});
 		return gameMessage(content, finishedRows(stage, rows));

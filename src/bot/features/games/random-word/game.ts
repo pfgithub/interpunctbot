@@ -5,6 +5,7 @@
 import fs from "node:fs";
 import {
 	answerFirst,
+	slashMention,
 	none,
 	raw,
 	reply,
@@ -75,7 +76,9 @@ async function play(
 	custom: string | undefined,
 ): Promise<void> {
 	if (custom !== undefined)
-		await say(`<@${ctx.user.id}> used /randomword with a custom word`);
+		await say(
+			`<@${ctx.user.id}> used ${slashMention("play").markdown} with a custom word`,
+		);
 
 	const word = custom ?? pickWord(ctx.random());
 	let image: Uint8Array;

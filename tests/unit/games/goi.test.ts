@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import {
 	gettingOverIt,
-	makeGettingOverIt,
+	createGettingOverIt,
 } from "../../../src/bot/features/games/getting-over-it/game";
 import { testCtx } from "../test-ctx";
 
@@ -11,7 +11,7 @@ describe("goi", () => {
 	it("the same random number picks the same outcome", async () => {
 		const press = async (random: number) => {
 			const r = await gettingOverIt.update(
-				makeGettingOverIt("1"),
+				createGettingOverIt("1"),
 				"GO_up",
 				testCtx({ userId: "1", random: [random] }),
 			);

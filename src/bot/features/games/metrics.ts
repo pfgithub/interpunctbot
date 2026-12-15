@@ -26,7 +26,10 @@ import type { TicTacToeState } from "./tic-tac-toe/game";
 
 /** Each game element kind's name in the metrics */
 const GAME_NAMES = new Map<string, GameName>(
-	Object.entries(GAME_KINDS).map(([name, kind]) => [kind, name as GameName]),
+	(Object.keys(GAME_KINDS) as GameName[]).map((name) => [
+		GAME_KINDS[name],
+		name,
+	]),
 );
 
 /** How a game with this state ended; undefined while it goes on (or for games that don't end). */

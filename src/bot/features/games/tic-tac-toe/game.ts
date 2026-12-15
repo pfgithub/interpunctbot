@@ -10,7 +10,7 @@ import {
 	refuse,
 	type GameUpdate,
 } from "../shared/game";
-import { gameButton } from "../shared/buttons";
+import { gameButton, giveUpButton } from "../shared/buttons";
 import {
 	finishedRows,
 	joining,
@@ -45,6 +45,7 @@ export type TicTacToeState =
 			rematch?: true;
 	  }
 	| { mode: "canceled"; initiator: string; by?: string };
+type Started = Extract<TicTacToeState, { mode: "playing" | "won" }>;
 
 /** Whether the tile just placed at (x, y) makes three in a row. */
 function threeInARow(grid: Grid, placedX: number, placedY: number): boolean {
@@ -96,35 +97,14 @@ export const ticTacToe: Element<TicTacToeState, string> = element<
 		// stageView draws both
 		if (state.mode === "joining" || state.mode === "canceled")
 			return stageView(ticTacToeLobby, stage)!;
-		const content =
-			state.mode === "playing"
-				? "It's your turn <@" +
-					state.players[state.player] +
-					">, You are " +
-					state.player
-				: state.win
-					? (state.win.player === "Tie"
-							? "There was a tie. "
-							: "<@" +
-								state.players[state.win.player] +
-								"> won!") +
-						" (" +
-						state.win.reason +
-						"). Players: X <@" +
-						state.players.X +
-						">, O: <@" +
-						state.players.O +
-						">"
-					: "Someone won but I'm not sure who.";
+		const content = statusLine(state);
 		const rows = [
 			...state.board.grid.map((row, y) =>
 				row.map((tile, x) =>
 					gameButton("T," + x + "," + y, tile, TILE_STYLE[tile]),
 				),
 			),
-			...(state.mode === "playing"
-				? [[gameButton("give_up", "Give Up", "deny")]]
-				: []),
+			...(state.mode === "playing" ? [[giveUpButton()]] : []),
 		];
 		return gameMessage(content, finishedRows(stage, rows));
 	},
@@ -183,6 +163,20 @@ export const ticTacToe: Element<TicTacToeState, string> = element<
 		return unsupported(name);
 	},
 });
+
+/** The line above the board: whose turn it is, or how the game ended. */
+function statusLine(state: Started): string {
+	const { X, O } = state.players;
+	if (state.mode === "playing")
+		return `It's your turn <@${state.players[state.player]}>, You are ${state.player}`;
+	// a finished game stored without how it ended
+	if (!state.win) return "Someone won but I'm not sure who.";
+	const result =
+		state.win.player === "Tie"
+			? "There was a tie. "
+			: `<@${state.players[state.win.player]}> won!`;
+	return `${result} (${state.win.reason}). Players: X <@${X}>, O: <@${O}>`;
+}
 
 function stageOf(state: TicTacToeState): Stage<TicTacToeState> {
 	if (state.mode === "joining") return { is: "joining", seat: seatOf(state) };

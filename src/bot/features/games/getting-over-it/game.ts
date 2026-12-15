@@ -112,7 +112,7 @@ export const gettingOverIt: Game<GettingOverItState> = element<
 });
 
 // games stored before this also have a start_time, which nothing reads
-export const makeGettingOverIt = (author: string): GettingOverItState => ({
+export const createGettingOverIt = (author: string): GettingOverItState => ({
 	player: author,
 	level: data.start,
 	event_index: 1,

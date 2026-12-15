@@ -69,6 +69,15 @@ function landings(gameState: Connect4): [number, number][] {
 
 const checkTie = (gameState: Connect4) => landings(gameState).length === 0;
 
+/** Whose turn it is, or how the game ended. */
+function statusLine(state: Connect4): string {
+	const status = state.status;
+	if (status.s === "winner")
+		return `<@${status.winner.id}> won! (${status.reason})`;
+	if (status.s === "tie") return "Tie";
+	return `<@${state.players[state.turn].id}>'s turn (${tileset[state.turn]})`;
+}
+
 export const connectFourRules: BoardRules<Connect4> = {
 	setup(players) {
 		return {
@@ -113,16 +122,7 @@ export const connectFourRules: BoardRules<Connect4> = {
 		return state.status.s === "winner" || state.status.s === "tie";
 	},
 	render(state: Connect4): string {
-		const currentplayer = state.players[state.turn];
-		const playercolor = state.turn === "r" ? tileset.r : tileset.y;
-		const statusbar =
-			state.status.s === "playing"
-				? `<@${currentplayer.id}>'s turn (${playercolor})`
-				: state.status.s === "winner"
-					? `<@${state.status.winner.id}> won! (${state.status.reason})`
-					: state.status.s === "tie"
-						? `Tie`
-						: "never.";
+		const statusbar = statusLine(state);
 		const renderedBoard = drawGrid(state.board, (tile) => {
 			if (tile.color) return tileset[tile.color];
 			return tileset.empty;

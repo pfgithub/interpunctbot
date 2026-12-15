@@ -1,11 +1,10 @@
-// Buttons the games posted before they moved to the framework.
+// Routes for game buttons in the custom_id formats from before the games were elements.
 //
-// - `GAME|<id, base 36>|<kind>|<stage>|<name>`: a game whose row was copied into
-//   `elements` with the same id when the games moved there. The name
-//   is the game's element message (lib.ts), so the press goes to the game as if it were an
-//   element button. The panel editor's PANL is the panels feature's element.
-// - `fancylib|<version>|<hash>`: rock paper scissors under libfancy, which kept its
-//   state in memory; every such button had expired after a restart already.
+// - `GAME|<id, base 36>|<kind>|<stage>|<name>`: a game stored in `elements` under the same
+//   id. The name is the game's element message (shared/game.ts buttonNameCodec), so the
+//   press goes to the game as if it were an element button.
+// - `fancylib|<version>|<hash>`: rock paper scissors whose state was kept in memory only;
+//   a restart ended every one.
 
 import { ROUTE_PREFIXES } from "./shared/kinds";
 import { elementRoute, fail, md, route, slashMention } from "../../framework";
@@ -30,7 +29,6 @@ export const oldGameIds = elementRoute({
 export const expiredRockPaperScissors = route({
 	prefix: ROUTE_PREFIXES.expiredRockPaperScissors,
 	parse: () => ({}),
-	// libfancy kept these games in memory: a restart ended every one
 	handle: () =>
 		fail(
 			md`This game ended when I restarted. To start a new one, use ${slashMention("play")}.`,

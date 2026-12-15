@@ -164,6 +164,15 @@ function getMoves(state: UltimateTicTacToe): Move<UltimateTicTacToe>[] {
 	}
 	return resmoves;
 }
+/** Whose turn it is, or how the game ended. */
+function statusLine(state: UltimateTicTacToe): string {
+	const status = state.status;
+	if (status.s === "winner")
+		return `<@${status.winner.id}> won! (${status.reason})`;
+	if (status.s === "tie") return "Tie!";
+	return `<@${state.players[status.turn].id}>'s turn (${tileset[status.turn]})`;
+}
+
 function render(state: UltimateTicTacToe) {
 	// when picking a 3x3 grid to play on
 	// show all empty tiles as numbers.
@@ -172,16 +181,7 @@ function render(state: UltimateTicTacToe) {
 	// when picking normally, show blank tiles
 	// and only the grid that is yours has real numbers.
 
-	let statusbar = "never";
-	if (state.status.s === "playing") {
-		const currentplayer = state.players[state.status.turn];
-		const playercolor = tileset[state.status.turn];
-		statusbar = `<@${currentplayer.id}>'s turn (${playercolor})`;
-	} else if (state.status.s === "winner") {
-		statusbar = `<@${state.status.winner.id}> won! (${state.status.reason})`;
-	} else if (state.status.s === "tie") {
-		statusbar = `Tie!`;
-	}
+	const statusbar = statusLine(state);
 
 	// make tiles like
 	const renderedBoard = drawGridBlocks(state.board, 3, (tile, x, y) => {

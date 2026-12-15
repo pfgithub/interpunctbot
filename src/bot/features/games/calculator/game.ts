@@ -171,7 +171,7 @@ export const calculator = element<CalculatorState, string>({
 	},
 });
 
-export const makeCalculator = (player: string): CalculatorState => ({
+export const createCalculator = (player: string): CalculatorState => ({
 	player,
 	current: "",
 });

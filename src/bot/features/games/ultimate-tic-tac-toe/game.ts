@@ -1,7 +1,8 @@
 // Ultimate tic tac toe as a button game (rules.ts has the rules and the board).
 
+import { docsURL } from "../../../framework";
 import { GAME_KINDS } from "../shared/kinds";
-import { gameButton, rulesButton } from "../shared/buttons";
+import { giveUpButton, rulesButton } from "../shared/buttons";
 import { boardGame, moreHelp, moveButton } from "../shared/board-game";
 import * as rules from "./rules";
 
@@ -16,7 +17,7 @@ export const [ultimateTicTacToe, ultimateTicTacToeLobby] = boardGame({
 			"- When you get 3 in a row on a small board, you win that board.\n" +
 			"- To win the game, win 3 small boards in a row (up/down, left/right, or diagonal)\n" +
 			"- The square you play on determines which board your opponent must play on next.",
-		[moreHelp("https://interpunct.info/help/fun/ultimatetictactoe")],
+		[moreHelp(docsURL("/help/fun/ultimatetictactoe"))],
 	],
 	board(moves, rendered, playing) {
 		// render returns the board
@@ -37,7 +38,7 @@ export const [ultimateTicTacToe, ultimateTicTacToeLobby] = boardGame({
 				[
 					moveButton(moves, ts.backbtn, "⎌", "primary"),
 					rulesButton(),
-					gameButton("give_up", "Give Up", "deny"),
+					giveUpButton(),
 				],
 			],
 		];

@@ -23,7 +23,7 @@ import {
 	type Game,
 	type GameUpdate,
 } from "../shared/game";
-import { gameButton, rulesButton } from "../shared/buttons";
+import { gameButton, rulesButton, giveUpButton } from "../shared/buttons";
 import {
 	finishedRows,
 	joining,
@@ -197,9 +197,7 @@ function renderGame(state: BattleshipState) {
 		[
 			gameButton("board", "Your board", "primary"),
 			rulesButton(),
-			...(state.phase === "over"
-				? []
-				: [gameButton("give_up", "Give Up", "deny")]),
+			...(state.phase === "over" ? [] : [giveUpButton()]),
 		],
 	];
 	return gameMessage(lines.join("\n"), finishedRows(stage, rows));

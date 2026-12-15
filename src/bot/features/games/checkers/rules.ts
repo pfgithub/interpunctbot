@@ -36,11 +36,11 @@ export type Checkers = {
 	board: Grid<Piece>;
 	players: { red: Player; black: Player };
 	status:
-		/// Pick which piece to move with
+		// Pick which piece to move with
 		| { s: "selectpiece"; turn: Color }
-		/// Move or jump with the selected piece, or pick another piece
+		// Move or jump with the selected piece, or pick another piece
 		| { s: "moveany"; turn: Color; piece: number }
-		/// Jump again with the piece that just jumped
+		// Jump again with the piece that just jumped
 		| { s: "jump"; turn: Color; piece: number }
 		| { s: "winner"; winner: Player; reason: string; gaveUp?: true };
 };
@@ -127,11 +127,12 @@ type MoveType = {
 	direction: [number, number];
 };
 
-// it is required to get available moves for all pieces in normal:
-// - pieces with no available moves should not get the number overlay
-// - it has to be decided whether a jump move must be made
-// - extrainfo should have some message like "Since a piece is available to take, you must jump"
-function getMovablePieces(
+/**
+ * The pieces the player to move can pick: only those that can jump when any can (a jump
+ * must be made), else those that can step. Throws once a piece is jumping or the game is
+ * over.
+ */
+function movablePieces(
 	state: Checkers,
 ): { position: [number, number]; number: number }[] {
 	const jumpMoves = new Array<[number, number] | undefined>(12).fill(
@@ -143,20 +144,13 @@ function getMovablePieces(
 
 	if (state.status.s === "winner") throw new Error("Game already over");
 	if (state.status.s !== "selectpiece" && state.status.s !== "moveany")
-		throw new Error(
-			"already moving. getAvailableMoves must be used instead",
-		);
+		throw new Error("already moving: selectedPieceSteps has the moves");
 	const st = state.status;
 
 	const pieces = findTiles(state.board, (t) => t.piece?.color === st.turn);
 
 	for (const piece of pieces) {
-		const moveDirections = getMoveDirectionsForPiece(
-			state,
-			piece.tile,
-			piece.x,
-			piece.y,
-		);
+		const moveDirections = stepsOf(state, piece.tile, piece.x, piece.y);
 		for (const mvdir of moveDirections.moves) {
 			if (moveDirections.mode === "jump")
 				jumpMoves[mvdir.number] = mvdir.from;
@@ -173,7 +167,7 @@ function getMovablePieces(
 	return normalMoves.flatMap(movelistmap);
 }
 
-function getMoveDirectionsForPiece(
+function stepsOf(
 	state: Checkers,
 	tile: Piece,
 	x: number,
@@ -227,7 +221,7 @@ function getMoveDirectionsForPiece(
 	return { mode: "move", moves: normalMoves };
 }
 
-function getAvailableMoves(
+function selectedPieceSteps(
 	state: Checkers,
 ): (MoveType & { take?: [number, number] })[] {
 	if (state.status.s === "winner") throw new Error("Game already over");
@@ -240,12 +234,7 @@ function getAvailableMoves(
 	)[0];
 	if (!piece) throw new Error("Could not find selected piece");
 
-	const moveDirections = getMoveDirectionsForPiece(
-		state,
-		piece.tile,
-		piece.x,
-		piece.y,
-	);
+	const moveDirections = stepsOf(state, piece.tile, piece.x, piece.y);
 
 	if (moveDirections.mode === "jump") return moveDirections.moves;
 	if (state.status.s === "jump") return []; // no jump moves available for this piece.
@@ -259,9 +248,8 @@ export function updateOverlay(state: Checkers): void {
 	});
 
 	if (state.status.s === "selectpiece" || state.status.s === "moveany") {
-		const movablePieces = getMovablePieces(state);
-		for (const avpc of movablePieces) {
-			// set overlay icon
+		const movable = movablePieces(state);
+		for (const avpc of movable) {
 			const pc = tileAt(state.board, ...avpc.position);
 			if (!pc || !pc.piece) throw new Error("bad movable piece");
 			pc.overlay = { type: "select" };
@@ -269,14 +257,13 @@ export function updateOverlay(state: Checkers): void {
 	}
 
 	if (state.status.s === "moveany" || state.status.s === "jump") {
-		const moveDirs = getAvailableMoves(state);
+		const moveDirs = selectedPieceSteps(state);
 		for (const moveDir of moveDirs) {
-			// set dir icon
 			const mvpc = tileAt(state.board, ...moveDir.to);
 			if (!mvpc || mvpc.piece) throw new Error("bad movedir tile");
 			mvpc.overlay = {
 				type: "move",
-				direction: directionToDirectionString(moveDir.direction),
+				direction: directionName(moveDir.direction),
 			};
 
 			if (moveDir.take) {
@@ -293,7 +280,7 @@ export function updateOverlay(state: Checkers): void {
 	}
 }
 
-function getMoves(state: Checkers): Move<Checkers>[] {
+function movesOf(state: Checkers): Move<Checkers>[] {
 	if (state.status.s === "winner") {
 		return []; // the game is over
 	}
@@ -301,8 +288,8 @@ function getMoves(state: Checkers): Move<Checkers>[] {
 	if (state.status.s === "selectpiece") {
 		const st = state.status;
 
-		const movablePieces = getMovablePieces(state);
-		return movablePieces.map((pc) => ({
+		const movable = movablePieces(state);
+		return movable.map((pc) => ({
 			button: tileset.interaction.pieces[pc.number]!, // pieces are numbered 0 to 11
 			player: state.players[st.turn],
 			apply: (state) => {
@@ -320,12 +307,10 @@ function getMoves(state: Checkers): Move<Checkers>[] {
 	const resMoves: Move<Checkers>[] = [];
 	const st = state.status;
 
-	const availableMoves = getAvailableMoves(state);
+	const availableMoves = selectedPieceSteps(state);
 	for (const move of availableMoves) {
 		resMoves.push({
-			button: tileset.interaction.arrows[
-				directionToDirectionString(move.direction)
-			],
+			button: tileset.interaction.arrows[directionName(move.direction)],
 			player: state.players[st.turn],
 			apply: (state) => {
 				const from = tileAt(state.board, ...move.from)!;
@@ -335,11 +320,19 @@ function getMoves(state: Checkers): Move<Checkers>[] {
 
 				if (move.take) {
 					tileAt(state.board, ...move.take)!.piece = undefined;
-					// prettier-ignore
-					if(findTiles(state.board, t => t.piece ? t.piece.color !== st.turn : false).length === 0) {
-					    state.status = {s: "winner", winner: state.players[st.turn], reason: "Captured every piece"};
-					    updateOverlay(state);
-					    return state;
+					const left = findTiles(
+						state.board,
+						(t) =>
+							t.piece !== undefined && t.piece.color !== st.turn,
+					);
+					if (left.length === 0) {
+						state.status = {
+							s: "winner",
+							winner: state.players[st.turn],
+							reason: "Captured every piece",
+						};
+						updateOverlay(state);
+						return state;
 					}
 				}
 
@@ -349,22 +342,18 @@ function getMoves(state: Checkers): Move<Checkers>[] {
 
 				if (makeKing) to.piece!.king = true;
 
-				// ==: Jump (for getAvailableMoves call)
+				// a jump goes on with the same piece while it can jump again; a step, a
+				// new king or a jump with no jump after it ends the turn
 				state.status = {
 					s: "jump",
 					turn: st.turn,
 					piece: st.piece,
 				};
-				// : Check if the current player should continue or if next turn.
 				if (
-					// ==: If this move did not jump, next turn
 					!move.take ||
-					// ==: If this move created a king, next turn
 					makeKing ||
-					// ==: If there are no moves available, next turn
-					getAvailableMoves(state).length === 0
+					selectedPieceSteps(state).length === 0
 				) {
-					// ==: Next turn
 					state.status = {
 						s: "selectpiece",
 						turn: st.turn === "red" ? "black" : "red",
@@ -379,10 +368,10 @@ function getMoves(state: Checkers): Move<Checkers>[] {
 
 	// before moving, another piece can be picked instead
 	if (state.status.s === "moveany") {
-		const movablePieces = getMovablePieces(state);
+		const movable = movablePieces(state);
 		const curpiece = state.status.piece;
 		resMoves.push(
-			...movablePieces
+			...movable
 				.filter((mp) => mp.number !== curpiece)
 				.map((pc): Move<Checkers> => ({
 					button: tileset.interaction.pieces[pc.number]!, // numbered 0 to 11
@@ -399,14 +388,12 @@ function getMoves(state: Checkers): Move<Checkers>[] {
 				})),
 		);
 	}
-	// there is no option to preemtively end your turn if you are forced to jump. you must follow the full jump chain (any of your choosing)
+	// a turn can't end in the middle of a chain of jumps: the piece jumps until it can't
 
 	return resMoves;
 }
 
-function directionToDirectionString(
-	direction: [number, number],
-): "ul" | "ur" | "dl" | "dr" {
+function directionName(direction: [number, number]): "ul" | "ur" | "dl" | "dr" {
 	if (direction[0] === -1) {
 		if (direction[1] === -1) return "ul";
 		return "dl";
@@ -489,7 +476,7 @@ export const checkersRules: BoardRules<Checkers> = {
 ${drawn}
 === ${status1} ===`;
 	},
-	moves: getMoves,
+	moves: movesOf,
 	isOver(state) {
 		return state.status.s === "winner";
 	},

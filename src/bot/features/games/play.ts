@@ -15,6 +15,7 @@ import {
 	container,
 	denial,
 	element,
+	docsURL,
 	fail,
 	layout,
 	md,
@@ -38,13 +39,14 @@ import {
 	ultimateTicTacToe,
 	ultimateTicTacToeLobby,
 } from "./ultimate-tic-tac-toe/game";
-import { calculator, makeCalculator } from "./calculator/game";
+import { calculator, createCalculator } from "./calculator/game";
 import { circleGame, circleGameLobby } from "./circle-game/game";
-import { gettingOverIt, makeGettingOverIt } from "./getting-over-it/game";
+import { gettingOverIt, createGettingOverIt } from "./getting-over-it/game";
 import {
 	infiniteTicTacToe,
 	infiniteTicTacToeLobby,
 } from "./infinite-tic-tac-toe/game";
+import { nullProto } from "../../../lib/safekeys";
 import { countStarted } from "./metrics";
 import { randomWord } from "./random-word/game";
 import {
@@ -108,142 +110,129 @@ function twoPlayer<S>(
 	};
 }
 
-function needs(ctx: Ctx, perm: bigint, what: string, game: string) {
+/**
+ * The refusal when the bot lacks `perm` in the channel (only in a server, where the bot's
+ * permissions are known); `what` names it, `page` is the game's help page.
+ */
+function missingPermission(
+	ctx: Ctx,
+	perm: bigint,
+	what: string,
+	page: { game: string; path: string },
+): Response | undefined {
 	const perms = ctx.guild
 		? ctx.guilds.botPermissionsFor(ctx.channelId)
 		: undefined;
-	return perms !== undefined && !(perms & perm)
-		? fail(
-				raw(
-					`I need permission to \`${what}\` here to play ${game}\n> https://interpunct.info/help/fun/${game}`,
-				),
-			)
-		: undefined;
+	if (perms === undefined || (perms & perm) !== 0n) return undefined;
+	return fail(
+		raw(
+			`I need permission to \`${what}\` here to play ${page.game}\n> ${docsURL(page.path)}`,
+		),
+	);
 }
 
-/** In the picker's order. */
-const GAMES = new Map<string, Entry>([
-	[
-		"tictactoe",
-		twoPlayer(ticTacToe, ticTacToeLobby, "Three in a row on a 3×3 board."),
-	],
-	[
-		"connect4",
-		twoPlayer(
-			connectFour,
-			connectFourLobby,
-			"Drop pieces, get four in a row.",
-		),
-	],
-	[
-		"checkers",
-		twoPlayer(checkers, checkersLobby, "Capture all the other pieces."),
-	],
-	[
-		"ultimatetictactoe",
-		twoPlayer(
-			ultimateTicTacToe,
-			ultimateTicTacToeLobby,
-			"Nine boards of tic tac toe inside one.",
-		),
-	],
-	[
-		"infinitetictactoe",
-		twoPlayer(
-			infiniteTicTacToe,
-			infiniteTicTacToeLobby,
-			"Tic tac toe on a board without edges.",
-		),
-	],
-	[
-		"papersoccer",
-		twoPlayer(
-			paperSoccer,
-			paperSoccerLobby,
-			"Move the ball one line at a time to your end.",
-		),
-	],
-	[
-		"circlegame",
-		twoPlayer(
-			circleGame,
-			circleGameLobby,
-			"Take circles in turn; take the last one to win.",
-		),
-	],
-	[
-		"battleship",
-		twoPlayer(
-			battleship,
-			battleshipLobby,
-			"Hide your ships and sink theirs.",
-		),
-	],
-	[
-		"rock_paper_scissors",
-		twoPlayer(
-			rockPaperScissors,
-			rockPaperScissorsLobby,
-			"Both pick at once; the picks show when both are in.",
-			false,
-		),
-	],
-	[
-		"trivia",
-		{
-			name: "Trivia",
-			about: "A question for the whole channel; answer with a reaction.",
-			players: "channel",
-			fun: true,
-			launch: async (ctx) => await trivia(ctx),
-		},
-	],
-	[
-		"randomword",
-		{
-			name: "Random Word",
-			about: "The first to type the word wins a trophy.",
-			players: "channel",
-			fun: true,
-			launch: async (ctx, { word }) => await randomWord(ctx, word),
-		},
-	],
-	[
-		"goi",
-		{
-			name: "Getting Over It",
-			about: "Climb a mountain on your own, one random step at a time.",
-			players: "one",
-			fun: true,
-			launch: async (ctx) =>
-				needs(ctx, P.UseExternalEmojis, "use external emojis", "goi") ??
-				(await posted(
-					ctx,
-					gettingOverIt,
-					makeGettingOverIt(ctx.user.id),
-				)),
-		},
-	],
-	[
-		"calculator",
-		{
-			name: "Calculator",
-			about: "A calculator with buttons, just for you.",
-			players: "one",
-			fun: true,
-			launch: async (ctx) =>
-				await posted(ctx, calculator, makeCalculator(ctx.user.id)),
-		},
-	],
-]);
+/** Every game /play offers, by its id (its text command's name), in the picker's order. */
+const GAMES = {
+	tictactoe: twoPlayer(
+		ticTacToe,
+		ticTacToeLobby,
+		"Three in a row on a 3×3 board.",
+	),
+	connect4: twoPlayer(
+		connectFour,
+		connectFourLobby,
+		"Drop pieces, get four in a row.",
+	),
+	checkers: twoPlayer(
+		checkers,
+		checkersLobby,
+		"Capture all the other pieces.",
+	),
+	ultimatetictactoe: twoPlayer(
+		ultimateTicTacToe,
+		ultimateTicTacToeLobby,
+		"Nine boards of tic tac toe inside one.",
+	),
+	infinitetictactoe: twoPlayer(
+		infiniteTicTacToe,
+		infiniteTicTacToeLobby,
+		"Tic tac toe on a board without edges.",
+	),
+	papersoccer: twoPlayer(
+		paperSoccer,
+		paperSoccerLobby,
+		"Move the ball one line at a time to your end.",
+	),
+	circlegame: twoPlayer(
+		circleGame,
+		circleGameLobby,
+		"Take circles in turn; take the last one to win.",
+	),
+	battleship: twoPlayer(
+		battleship,
+		battleshipLobby,
+		"Hide your ships and sink theirs.",
+	),
+	rock_paper_scissors: twoPlayer(
+		rockPaperScissors,
+		rockPaperScissorsLobby,
+		"Both pick at once; the picks show when both are in.",
+		false,
+	),
+	trivia: {
+		name: "Trivia",
+		about: "A question for the whole channel; answer with a reaction.",
+		players: "channel",
+		fun: true,
+		launch: async (ctx) => await trivia(ctx),
+	},
+	randomword: {
+		name: "Random Word",
+		about: "The first to type the word wins a trophy.",
+		players: "channel",
+		fun: true,
+		launch: async (ctx, { word }) => await randomWord(ctx, word),
+	},
+	goi: {
+		name: "Getting Over It",
+		about: "Climb a mountain on your own, one random step at a time.",
+		players: "one",
+		fun: true,
+		launch: async (ctx) =>
+			missingPermission(ctx, P.UseExternalEmojis, "use external emojis", {
+				game: "goi",
+				path: "/help/fun/goi",
+			}) ??
+			(await posted(
+				ctx,
+				gettingOverIt,
+				createGettingOverIt(ctx.user.id),
+			)),
+	},
+	calculator: {
+		name: "Calculator",
+		about: "A calculator with buttons, just for you.",
+		players: "one",
+		fun: true,
+		launch: async (ctx) =>
+			await posted(ctx, calculator, createCalculator(ctx.user.id)),
+	},
+} satisfies { [id: string]: Entry };
+
+/** A game's id: its key in /play's games and its text command's name. */
+export type GameId = keyof typeof GAMES;
+
+/** The game with this id, for ids read from a stored picker. */
+const entryOf = (id: string): Entry | undefined =>
+	Object.hasOwn(GAMES, id) ? GAMES[id as GameId] : undefined;
 
 /** Starts a game, as the commands answer it: a ✓ only you see on slash (the game is in the channel). */
 export async function startGame(
 	ctx: Ctx,
-	id: string,
+	id: GameId,
 	start: Start = {},
 ): Promise<Response> {
-	const entry = GAMES.get(id)!; // ids come from GAMES
+	const entry: Entry = GAMES[id];
 	const r = await launchChecked(ctx, entry, start);
 	if (r !== "posted") return r;
 	return ctx.surface === "text"
@@ -290,11 +279,11 @@ function renderPicker(s: PickerState) {
 		return layout<PickerMsg>([
 			container({}, [
 				textBlock(
-					md`${raw(title)}\nStarted ${GAMES.get(s.started)!.name} in this channel.`,
+					md`${raw(title)}\nStarted ${entryOf(s.started)?.name ?? s.started} in this channel.`,
 				),
 			]),
 		]);
-	const entry = s.game === undefined ? undefined : GAMES.get(s.game);
+	const entry = s.game === undefined ? undefined : entryOf(s.game);
 	return layout<PickerMsg>([
 		container({}, [
 			textBlock(
@@ -305,7 +294,7 @@ function renderPicker(s: PickerState) {
 			row<PickerMsg>(
 				select<PickerMsg>({
 					placeholder: "Pick a game",
-					options: [...GAMES].map(([id, g]) => ({
+					options: Object.entries(GAMES).map(([id, g]) => ({
 						label: g.name,
 						value: id,
 						description: g.about,
@@ -359,7 +348,7 @@ export const gamePicker: Element<PickerState, PickerMsg> = element<
 	async update(state, msg, ctx) {
 		if (msg.t === "game") {
 			const game = msg.values[0];
-			return game !== undefined && GAMES.has(game)
+			return game !== undefined && entryOf(game)
 				? { state: { ...state, game } }
 				: {};
 		}
@@ -371,7 +360,7 @@ export const gamePicker: Element<PickerState, PickerMsg> = element<
 			};
 		}
 		const entry =
-			state.game === undefined ? undefined : GAMES.get(state.game);
+			state.game === undefined ? undefined : entryOf(state.game);
 		if (!entry) return {};
 		const r = await launchChecked(ctx, entry, {
 			...(entry.players === "two" &&
@@ -383,9 +372,12 @@ export const gamePicker: Element<PickerState, PickerMsg> = element<
 	},
 });
 
-const gameNames = Object.fromEntries<string>(
-	[...GAMES].map(([id, g]) => [id, g.name]),
-);
+/** Each game's name, by its id: /play's game option. */
+function gameNames(): { [id in GameId]: string } {
+	const names = nullProto<{ [id in GameId]: string }>();
+	for (const id of Object.keys(GAMES) as GameId[]) names[id] = GAMES[id].name;
+	return names;
+}
 
 export const play: Command = command({
 	name: "play_game",
@@ -396,7 +388,10 @@ export const play: Command = command({
 	},
 	args: {
 		game: arg.optional(
-			arg.oneOf({ description: "The game to play", values: gameNames }),
+			arg.oneOf({
+				description: "The game to play",
+				values: gameNames(),
+			}),
 		),
 		opponent: arg.optional(
 			arg.user({

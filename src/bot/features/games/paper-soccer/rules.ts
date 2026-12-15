@@ -13,7 +13,7 @@ type Point = {
 	};
 };
 
-type Board = {
+type Pitch = {
 	points: Point[];
 	connections: boolean[];
 };
@@ -72,7 +72,7 @@ type DisplayTile =
 	  }
 	| undefined;
 function displayBoard(
-	board: Board,
+	board: Pitch,
 	ball: [number, number],
 	winner: boolean,
 	player: string,
@@ -152,8 +152,8 @@ function displayBoard(
 	// put <@player> on the bottom if they win by getting to the bottom
 }
 
-function initBoard(): Board {
-	const res: Board = {
+function initBoard(): Pitch {
+	const res: Pitch = {
 		// every point is set below
 		points: new Array<Point | undefined>(11 * 14).fill(
 			undefined,
@@ -219,8 +219,8 @@ export const buttonReactions: { [key in Direction]: string } = {
 	ab: "⬅️",
 };
 
-type GameState = {
-	board: Board;
+export type PaperSoccer = {
+	board: Pitch;
 	players: Player[];
 	turn: number;
 	ball: [number, number];
@@ -229,7 +229,7 @@ type GameState = {
 };
 
 function availableConnections(
-	state: { board: Board },
+	state: { board: Pitch },
 	x: number,
 	y: number,
 ): "none" | "some" | "all" {
@@ -248,7 +248,7 @@ function availableConnections(
 	return "some";
 }
 
-export const paperSoccerRules: BoardRules<GameState> = {
+export const paperSoccerRules: BoardRules<PaperSoccer> = {
 	setup(players) {
 		return {
 			board: initBoard(),
@@ -258,7 +258,7 @@ export const paperSoccerRules: BoardRules<GameState> = {
 		};
 	},
 	moves(state) {
-		const resMoves: Move<GameState>[] = [];
+		const resMoves: Move<PaperSoccer>[] = [];
 		const index = xyToPtIndex(...state.ball);
 		const point = state.board.points[index]!; // the ball is on the grid
 
