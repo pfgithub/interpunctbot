@@ -61,11 +61,11 @@ These exported names are defined more than once with different meanings:
 
 3. **Function size and complexity.** The god-files were flagged, but not long functions inside otherwise reasonable files. Examples include the ~150-line `interactions.ts run()`, `installRoutes()` (about 790 lines, `tests/harness/fake-discord/routes.ts`), and `editor.ts` screens. Functions with many positional or boolean parameters fall in the same category. An eslint `max-lines-per-function` / `complexity` report would list them.
 
-4. **Type design.** The review looked at casts and `any`. It didn't look at:
-    - optional (`?:`) used where `| null` is meant;
-    - bags of optional fields that should be tagged unions (`HelpData.examples` is one known case);
-    - `string` where a branded type such as `Snowflake`, `GuildId` or `DocsPath` would stop mix-ups;
-    - `Record<string, …>` that should be a `Map`.
+4. **Type design.** Checked outside the framework, the docs and the harness: the flow runner's step result and the demo editor's fields are tagged unions, game command specs take the framework's `CommandDocs`, and earlier passes typed the style samples' route, the help panel's place, panels' saved-panel values, the games' button names, battleship's ships and the config file. `?: … | null` left there means three states (not loaded, none, a value: `transport/guilds.ts` `systemChannelId`) or a Discord or database shape; the `Record`s keyed by data are stored JSON read through null-prototype objects. Left:
+    - **Branded ids (D):** a `Snowflake<K>` in `src/lib` (`GuildId`, `ChannelId`, `UserId`, `RoleId`, `MessageId`), branded where ids enter (gateway parsing, the ctx's ids, argument parsers) and by the stored-json checks when stored JSON is read, rolled out from the framework's `Ctx` to each feature, with `as GuildId` only in those parsers. Nothing outside the framework can start it on its own: every id a feature handles comes from the ctx.
+    - **Element states (D):** stored states are read with a cast, so the optional bags in them (rock paper scissors' `p2`/`canceled`, the calculator's `previous`/`before_eq`, the autodelete, quickrank and tickets panels' drafts) stay as stored. Reading element states with a stored-json check, which could also carry a version, would let them become unions that still read old rows.
+    - **`HelpData.examples` (D)** is still a bag of optional fields.
+    - **`transport/guilds.ts` `Guild` (A):** its name, owner and member count are optional because an unavailable guild may not have them; one object is updated in place as a guild comes and goes, so a union means replacing it on each change.
 
 5. **Performance and resource hygiene.** Checked: the settings cache, collectors and in-memory timed events are bounded or expire, hot paths read cached settings, the startup reconciliation and timed-event cancels are batched, and the retention deletes use indexes. Left:
     - `games/random-word/` keeps every trophy winner's count in a map until a restart (by design, but unbounded).
