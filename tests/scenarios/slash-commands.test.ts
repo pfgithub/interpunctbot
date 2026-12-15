@@ -177,7 +177,7 @@ describe("slash commands", () => {
 					),
 				);
 				expect(saved.type).toBe(7);
-				return textOf(panel as any);
+				return textOf(panel);
 			} finally {
 				t.discord.storeInteractionReplies = false;
 			}
