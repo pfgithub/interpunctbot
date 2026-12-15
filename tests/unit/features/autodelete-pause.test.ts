@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AutodeleteRule } from "../../../src/bot/features/autodelete/storage";
 
-import { autodeleteAllowed } from "../../../src/bot/features/autodelete/pause";
+import { createPauseTracker } from "../../../src/bot/features/autodelete/pause";
 
 const WINDOW_MS = 5 * 60 * 1000;
 const rule: AutodeleteRule = {
@@ -28,6 +28,7 @@ describe("autodeleteAllowed", () => {
 
 	it("a match while the pause is being stored is skipped too", async () => {
 		vi.useFakeTimers();
+		const { autodeleteAllowed } = createPauseTracker();
 		const { setPaused, writes } = slowStore();
 		const allowed = (canDelete: boolean) =>
 			autodeleteAllowed("g1", rule, "100", canDelete, {

@@ -5,7 +5,7 @@
 import * as d from "discord-api-types/v10";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { type AutodeleteRule, listRules } from "./storage";
-import { autodeleteAllowed } from "./pause";
+import type { PauseTracker } from "./pause";
 import type { TimedEvents } from "../../../jobs/timed-events";
 import {
 	discordErrorCode,
@@ -18,6 +18,8 @@ import type { GuildLookup } from "../../framework";
 type AutodeleteDeps = {
 	guilds: GuildLookup;
 	timedEvents: Pick<TimedEvents, "queue" | "cancelDeletesInChannel">;
+	/** which rules are paused where the bot can't delete (pause.ts) */
+	pauses: PauseTracker;
 	/** POST /channels/:channel/messages/:message/crosspost */
 	crosspost(channelId: string, messageId: string): Promise<void>;
 };
@@ -189,7 +191,7 @@ async function applyAutodelete(
 					guildId,
 				);
 			} else if (
-				await autodeleteAllowed(
+				await deps.pauses.autodeleteAllowed(
 					guildId,
 					rule,
 					msg.channel_id,
