@@ -1194,11 +1194,25 @@ function showCustomColor(el: HTMLElement & { value: string }): void {
 }
 
 /** A change from the popover's controls. */
+/** A popover control that edits a field: an input, a text box, a select or a swatch. */
+type FieldElement =
+	| HTMLInputElement
+	| HTMLTextAreaElement
+	| HTMLSelectElement
+	| HTMLButtonElement;
+
+/** The field control an event came from, if it came from one. */
+function fieldElement(t: EventTarget | null): FieldElement | undefined {
+	return t instanceof HTMLInputElement ||
+		t instanceof HTMLTextAreaElement ||
+		t instanceof HTMLSelectElement ||
+		t instanceof HTMLButtonElement
+		? t
+		: undefined;
+}
+
 /** A popover field changed: `final` when its edit is done (the field lost focus). */
-function onField(
-	el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
-	{ final }: { final: boolean },
-): void {
+function onField(el: FieldElement, { final }: { final: boolean }): void {
 	if (ed.selected == null) return;
 	const i = Number(el.dataset.f);
 	const f = ed.fields[i];
@@ -1326,13 +1340,15 @@ function duplicate(): void {
 function remove(): void {
 	if (ed.selected == null) return;
 	const path = ed.selected;
-	if (path === "content") {
-		delete (ed.doc as MessageDoc).content;
+	// a message's content and embeds (a modal has neither)
+	const message = isModal(ed.doc) ? undefined : ed.doc;
+	if (message && path === "content") {
+		delete message.content;
 		ed.selected = null;
-	} else if (/^embeds\/\d+$/.test(path)) {
+	} else if (message && /^embeds\/\d+$/.test(path)) {
 		const l = listAt("embeds");
 		l.splice(Number(path.split("/")[1]), 1);
-		if (!l.length) delete (ed.doc as MessageDoc).embeds;
+		if (!l.length) delete message.embeds;
 		ed.selected = null;
 	} else {
 		const key = keyAt(ed.doc, path);
@@ -1471,35 +1487,36 @@ preview.addEventListener("click", () => {
 });
 
 pop.addEventListener("input", (ev) => {
-	const el = ev.target as HTMLInputElement;
-	if (el.matches("[data-json]")) {
-		jsonPart(el as unknown as HTMLTextAreaElement);
+	const el = fieldElement(ev.target);
+	if (!el) return;
+	if (el instanceof HTMLTextAreaElement && el.matches("[data-json]")) {
+		jsonPart(el);
 		return;
 	}
 	if (
 		el.dataset.f !== undefined &&
 		el.type !== "checkbox" &&
-		el.tagName !== "SELECT"
+		!(el instanceof HTMLSelectElement)
 	)
 		onField(el, { final: false });
 });
 pop.addEventListener("change", (ev) => {
-	const el = ev.target as HTMLInputElement;
-	if (el.dataset.f === undefined) return;
+	const el = fieldElement(ev.target);
+	if (el?.dataset.f === undefined) return;
 	if (
 		el.type === "checkbox" ||
-		el.tagName === "SELECT" ||
+		el instanceof HTMLSelectElement ||
 		el.type === "color"
 	)
 		onField(el, { final: true });
 });
 pop.addEventListener("click", (ev) => {
-	const b = (ev.target as HTMLElement).closest<HTMLElement>("button");
+	const b = (ev.target as HTMLElement).closest("button");
 	if (!b) return;
 	ev.preventDefault();
 	const d = b.dataset;
-	if (d.color !== undefined)
-		return onField(b as unknown as HTMLInputElement, { final: true });
+	// a colour swatch
+	if (d.color !== undefined) return onField(b, { final: true });
 	if (d.sel !== undefined) return select(d.sel);
 	if (d.f !== undefined && d.op)
 		return listOp(Number(d.f), d.op, Number(d.j));
@@ -1541,7 +1558,7 @@ function jsonPart(t: HTMLTextAreaElement): void {
 		value = JSON.parse(t.value);
 		err.textContent = "";
 	} catch (e) {
-		err.textContent = (e as Error).message;
+		err.textContent = e instanceof Error ? e.message : String(e);
 		return;
 	}
 	if (ed.selected == null) return;
@@ -1570,7 +1587,7 @@ $("#ed-json-text").addEventListener("input", (ev) => {
 		commit("json");
 		draw({ rebuild: true });
 	} catch (e) {
-		err.textContent = (e as Error).message;
+		err.textContent = e instanceof Error ? e.message : String(e);
 	}
 });
 
@@ -1607,7 +1624,8 @@ function command(cmd: string): void {
 			place();
 			return;
 		case "add-embed": {
-			const d = ed.doc as MessageDoc;
+			const d = ed.doc;
+			if (isModal(d)) return;
 			d.embeds = [
 				...(d.embeds ?? []),
 				{ title: "Title", description: "Text" },
@@ -1617,7 +1635,8 @@ function command(cmd: string): void {
 			return;
 		}
 		case "add-content":
-			(ed.doc as MessageDoc).content = "Content";
+			if (isModal(ed.doc)) return;
+			ed.doc.content = "Content";
 			ed.selected = "content";
 			changed("", { rebuild: true });
 			pop.querySelector<HTMLElement>("textarea")?.focus();
