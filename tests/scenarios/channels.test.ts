@@ -129,13 +129,13 @@ describe("channel management", () => {
 			expect(await run(s.general, s.owner, "ip!purge 0"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, <:error:0> Message limit must be positive.",
+					  "<@<user:owner>>, <:error:0> The count must be at least 1.",
 					]
 				`);
 			expect(await run(s.general, s.owner, "ip!purge 101"))
 				.toMatchInlineSnapshot(`
 					[
-					  "<@<user:owner>>, <:error:0> Message limit must be between 1 and 100",
+					  "<@<user:owner>>, <:error:0> The count must be between 1 and 100.",
 					]
 				`);
 		});
@@ -215,6 +215,19 @@ describe("channel management", () => {
 			);
 			// the progress message is gone; the result stays
 			expect(t.discord.botMessagesIn(s.general)).toHaveLength(1);
+		});
+
+		it("Delete 100 messages deletes 100 (one more fetched for the question)", async () => {
+			const s = setup();
+			for (let i = 0; i < 110; i++)
+				t.discord.existingMessage(s.general, s.member, "old " + i);
+			const start = t.discord.mark();
+			const { confirm } = await ask(s, 100);
+			await confirm.press("Delete 100 messages");
+			expect(deleted(start)).toHaveLength(100);
+			expect(confirm.text).toBe(
+				"<:success:0> Deleted 100 messages in this channel.",
+			);
 		});
 
 		it("Cancel deletes nothing; someone else's press is answered privately", async () => {
@@ -906,7 +919,7 @@ describe("channel management", () => {
 				      "users": [],
 				    },
 				    "components": [],
-				    "content": "<:error:0> Message limit must be positive.",
+				    "content": "<:error:0> The count must be at least 1.",
 				    "flags": 64,
 				  },
 				  "kind": "callback",
@@ -922,7 +935,7 @@ describe("channel management", () => {
 				      "users": [],
 				    },
 				    "components": [],
-				    "content": "<:error:0> Message limit must be positive.",
+				    "content": "<:error:0> The count must be at least 1.",
 				    "flags": 64,
 				  },
 				  "kind": "callback",
@@ -938,7 +951,7 @@ describe("channel management", () => {
 				      "users": [],
 				    },
 				    "components": [],
-				    "content": "<:error:0> Message limit must be between 1 and 100",
+				    "content": "<:error:0> The count must be between 1 and 100.",
 				    "flags": 64,
 				  },
 				  "kind": "callback",
@@ -1158,7 +1171,7 @@ describe("channel management", () => {
 	});
 
 	describe("send: more", () => {
-		it("no channel takes it: the error lists them", async () => {
+		it("no channel takes it: a voice channel isn't a text channel, the locked one is a permission", async () => {
 			const s = setup();
 			const voice = s.guild.addChannel("voice", { type: 2 });
 			const locked = s.guild.addChannel("locked", {
@@ -1179,7 +1192,8 @@ describe("channel management", () => {
 				),
 			).toMatchInlineSnapshot(`
 				[
-				  "<@<user:owner>>, <:error:0> Your message could not be sent to <#<channel:voice>> or <#<channel:locked>>. Maybe <@<user:bot>> does not have permission to Read and Send Messages there?
+				  "<@<user:owner>>, <:error:0> Your message wasn't sent to <#<channel:voice>>: only text channels work.
+				It could not be sent to <#<channel:locked>>. Maybe <@<user:bot>> does not have permission to Read and Send Messages there?
 				Check the channel settings to see if <@<user:bot>> has permission to read and send messages.
 				> Discord Support: <https://support.discord.com/hc/en-us/articles/206029707-Setting-Up-Permissions-FAQ>
 				> Command Help: <https://interpunct.info/sending-messages-to-multiple-channels>",

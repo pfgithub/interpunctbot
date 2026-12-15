@@ -5,6 +5,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { storedDeleteRule } from "../harness/autodelete";
 import { freePort, useBot } from "../harness/bot";
+import { sleep } from "../harness/helpers";
 
 const port = await freePort();
 
@@ -24,6 +25,40 @@ describe("stats", () => {
 		const line = text.split("\n").find((l) => l.startsWith(series + " "));
 		return line ? Number(line.slice(series.length + 1)) : NaN;
 	}
+
+	it("exports every usage metric, and the 30-day ones the bot keeps", async () => {
+		const day = new Date().toISOString().slice(0, 10);
+		for (const [metric, key] of [
+			["error_hidden", "admins"],
+			["error_hidden_30d", "admins"],
+			["element_stale", "redrawn"],
+		])
+			await t.bot.query(
+				"insert into usage_daily (day, process, metric, key, count, guilds) values (?, 7, ?, ?, 1, 1)",
+				[day, metric, key],
+			);
+		// two stats runs (one a second) after the rows were stored
+		await sleep(2500);
+		const text = await scrape();
+		expect(
+			value(
+				text,
+				`interpunct_usage_guilds{metric="error_hidden_30d",key="admins"}`,
+			),
+		).toBe(1);
+		expect(
+			value(
+				text,
+				`interpunct_usage_today{metric="error_hidden",key="admins"}`,
+			),
+		).toBe(1);
+		expect(
+			value(
+				text,
+				`interpunct_usage_today{metric="element_stale",key="redrawn"}`,
+			),
+		).toBe(1);
+	});
 
 	it("exports configured features, usage, table sizes and errors, and writes stats_daily", async () => {
 		const guild = t.discord.createGuild();

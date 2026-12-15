@@ -143,4 +143,32 @@ describe("error reports", () => {
 			),
 		);
 	});
+
+	it("first_seen and last_seen are stored as integers (ms)", async () => {
+		t.bot.allowErrorLogs();
+		const s = setup();
+		const before = Date.now();
+		const start = t.discord.mark();
+		t.discord.userSends(s.general, s.owner, "ip!crash");
+		await t.discord.waitForBotMessage(s.general, { after: start });
+		const sqlite = !process.env.TEST_PG_URL;
+		const typeOf = (column: string) =>
+			sqlite ? `typeof(${column})` : `pg_typeof(${column})::text`;
+		const read = async () =>
+			(
+				await t.bot.query<{
+					first: string;
+					last: string;
+					seen: unknown;
+				}>(
+					`select ${typeOf("first_seen")} as first, ${typeOf("last_seen")} as last, last_seen as seen from error_reports where guild_id = ?`,
+					[s.guild.id],
+				)
+			)[0];
+		await vi.waitFor(async () => expect(await read()).toBeDefined());
+		const row = (await read())!;
+		const kind = sqlite ? "integer" : "bigint";
+		expect([row.first, row.last]).toEqual([kind, kind]);
+		expect(Number(row.seen)).toBeGreaterThanOrEqual(before);
+	});
 });
