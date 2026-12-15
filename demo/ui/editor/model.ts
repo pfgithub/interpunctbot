@@ -12,7 +12,9 @@ import {
 	type Embed,
 } from "../../flow/view.ts";
 import {
+	MAX_GALLERY_ITEMS,
 	MAX_ROW_BUTTONS,
+	MAX_SECTION_TEXTS,
 	MAX_SELECT_OPTIONS,
 } from "../../../src/bot/framework/limits.ts";
 
@@ -55,8 +57,8 @@ export function isV2(d: Doc): boolean {
 /** Discord's limits on how many parts a part holds. */
 const LIMITS = {
 	row: MAX_ROW_BUTTONS,
-	sectionTexts: 3,
-	gallery: 10,
+	sectionTexts: MAX_SECTION_TEXTS,
+	gallery: MAX_GALLERY_ITEMS,
 	options: MAX_SELECT_OPTIONS,
 };
 

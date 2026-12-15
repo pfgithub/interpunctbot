@@ -17,19 +17,17 @@ import {
 	MAX_COMPONENTS,
 	MAX_LAYOUT_TEXT,
 	MAX_ROW_BUTTONS,
+	MAX_SECTION_TEXTS,
+	MODAL_LIMITS,
 } from "../../../src/bot/framework/limits.ts";
-
-/** Discord's limits on a modal: its title's characters, and its parts. */
-const MAX_MODAL_TITLE = 45;
-const MAX_MODAL_PARTS = 5;
 
 function modalIssues(doc: ModalDoc): string[] {
 	const out: string[] = [];
 	if (!doc.title) out.push("A modal needs a title.");
-	if (doc.title.length > MAX_MODAL_TITLE)
-		out.push(`The title is over ${MAX_MODAL_TITLE} characters.`);
-	if (doc.components.length > MAX_MODAL_PARTS)
-		out.push(`A modal has at most ${MAX_MODAL_PARTS} parts.`);
+	if (doc.title.length > MODAL_LIMITS.title)
+		out.push(`The title is over ${MODAL_LIMITS.title} characters.`);
+	if (doc.components.length > MODAL_LIMITS.items)
+		out.push(`A modal has at most ${MODAL_LIMITS.items} parts.`);
 	if (!doc.custom_id) out.push("The modal has no custom ID.");
 	return out;
 }
@@ -79,7 +77,8 @@ const PART_CHECKS: Record<number, (c: Component, out: string[]) => void> = {
 	},
 	[C.SECTION]: (c, out) => {
 		const n = (c.components ?? []).length;
-		if (n < 1 || n > 3) out.push("A section has 1 to 3 texts.");
+		if (n < 1 || n > MAX_SECTION_TEXTS)
+			out.push(`A section has 1 to ${MAX_SECTION_TEXTS} texts.`);
 		if (!c.accessory)
 			out.push("A section needs a button or thumbnail beside it.");
 	},
