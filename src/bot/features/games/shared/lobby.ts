@@ -20,7 +20,13 @@ import {
 	type Row,
 } from "../../../framework";
 import { gameButton, rulesButton } from "./buttons";
-import { gameMessage, refuse, type Game, type GameUpdate } from "./game";
+import {
+	gameMessage,
+	refuse,
+	unsupported,
+	type Game,
+	type GameUpdate,
+} from "./game";
 import { countStarted } from "../game-metrics";
 
 /** Who opened the lobby, and whom they challenged (if anyone). */
@@ -241,10 +247,6 @@ export type Stage<S> =
 
 /** The answer to a press on a finished game. */
 export const over = <S>(): GameUpdate<S> => refuse("This game is over.");
-
-/** The answer to a button this state of the game doesn't have. */
-export const unsupported = <S>(): GameUpdate<S> =>
-	refuse("That button doesn't do anything in this game.");
 
 /** The lobby's and a canceled game's message; undefined once the game has started. */
 export function stageView<S>(

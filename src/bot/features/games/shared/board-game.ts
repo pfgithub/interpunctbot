@@ -10,6 +10,7 @@ import {
 	buttonNameCodec,
 	gameMessage,
 	refuse,
+	unsupported,
 	type Game,
 	type GameUpdate,
 } from "./game";
@@ -167,8 +168,7 @@ function playPress<T>(
 		return { state };
 	}
 	const pressed = valueOf(name, MOVE);
-	if (pressed === undefined)
-		return refuse("This button doesn't do anything in this game.");
+	if (pressed === undefined) return unsupported();
 	const move = def.game.moves(state.state).find((m) => m.button === pressed);
 	if (!move || move.player.id !== by)
 		return refuse("You can't make that move.");

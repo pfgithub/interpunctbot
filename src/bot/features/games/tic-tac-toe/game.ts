@@ -11,6 +11,7 @@ import {
 	gameMessage,
 	refuse,
 	type GameUpdate,
+	unsupported,
 } from "../shared/game";
 import { gameButton, giveUpButton } from "../shared/buttons";
 import {
@@ -21,7 +22,6 @@ import {
 	stagePress,
 	stageView,
 	turnOf,
-	unsupported,
 	type Joining,
 	type Lobby,
 	type Stage,
