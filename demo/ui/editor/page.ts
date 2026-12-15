@@ -43,10 +43,10 @@ import {
 import { escapeHtml } from "../markdown.ts";
 import {
 	DESIGN_PREFIX,
-	designCode,
-	readDesignCode,
-	readEditorLink,
-} from "../share.ts";
+	SLOT_ID,
+	SLOTS,
+} from "../../../src/bot/framework/design-code.ts";
+import { designCode, readDesignCode, readEditorLink } from "../share.ts";
 
 type Json = Record<string, unknown>;
 
@@ -379,22 +379,14 @@ const OPTIONS: Item[] = [{ name: "Option", make: option }];
 // one button the bot swaps for the real thing where it stands, and the member's mention
 const BOT_BLOCKS: Item[] = [
 	{ name: "Member's mention", make: () => text("{Mention}") },
-	...(
-		[
-			["ticket", "Close and Claim"],
-			["rank", "Rank menu"],
-			["open", "Open a ticket"],
-			["buttons", "Role buttons"],
-			["row", "inter·punct's buttons"],
-		] as const
-	).map(([slot, name]) => ({
+	...Object.entries(SLOTS).map(([slot, name]) => ({
 		name,
 		make: () =>
 			row({
 				type: C.BUTTON,
 				style: 2,
 				label: name,
-				custom_id: `ipslot:${slot}`,
+				custom_id: SLOT_ID + slot,
 			}),
 	})),
 ];
