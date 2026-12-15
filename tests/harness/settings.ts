@@ -6,11 +6,15 @@ import { parseFlow, type Step, type World } from "../../demo/flow/format";
 import { runFlow, type FlowSession } from "../../demo/flow/runner";
 import type { BotProcess } from "./start-bot";
 import type { FakeDiscord } from "./fake-discord";
+import { SETTINGS_AREAS } from "../../src/bot/features/settings/home";
 
-/** /settings, then General's → (the last of the first page's buttons). */
+/** General's → on /settings' first page: each area has one, in SETTINGS_AREAS' order. */
+const GENERAL_BUTTON = SETTINGS_AREAS.findIndex((a) => a.id === "general") + 1;
+
+/** /settings, then General's →. */
 export const OPEN_GENERAL: Step[] = [
 	{ as: "owner", in: "general", slash: "settings" },
-	{ click: 9, on: { contains: "inter·punct settings" } },
+	{ click: GENERAL_BUTTON, on: { contains: "inter·punct settings" } },
 ];
 
 /** A server built from `world` with `steps` played in it; every step must succeed. */

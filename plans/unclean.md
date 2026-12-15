@@ -148,18 +148,17 @@ share or wants its own change:
 
 - **`framework/timers.ts`'s `timedEvent` takes a hand-written `parse` (D):** it could take a
   stored-json `Check` itself; the ticket timers and remindme pass one through `parse`.
-- **Reaction ranking words its refusals itself (`quickrank/reactions.ts` giveConfirmed):**
-  ":x: You do not have permission to manage @role" where every other giving path answers with
-  `cantGiveRole`'s error page. That returns an interaction Response; the reaction path posts a
-  Text in the channel from a ReactionCtx, so sharing it needs a Text form of `docsError`.
-- **Give a rank's state is `given?` plus `undone?` (`quickrank/give.ts`):** three states in
-  two fields. A union would change the stored panel state, so it wants a reading of the old
-  shape too.
-- **The saved-replies panel writes `typedCommand(prefix, "lists edit")` by hand
-  (`custom-commands/panel.ts`):** the command object is in commands.ts, which imports the
-  panel; the render has only the prefix (the same rule-13 pattern as A's send).
-- **The settings tests click General's → as button 9 (`tests/harness/settings.ts`):** a new
-  area moves it. Every area's button is labelled →, so a click by label can't pick it.
+- **Reaction ranking words its refusals itself (`quickrank/reactions.ts` giveConfirmed), a UX
+  choice for the Lead:** it posts ":x: You do not have permission to manage @role" (or "I do
+  not have…") in the channel, where every other giving path answers privately with
+  `cantGiveRole`'s error page (its description and a More Info link), which also tells a
+  missing permission from a role that is too high. The options:
+    - **A. The error pages' text, in the channel:** a Text form of `docsError` the reaction path
+      can use (it has no interaction ctx), so the wording is the pages'. The public message gets
+      longer and carries a link.
+    - **B. Its own short sentences, by refusal:** keep one line in the channel, but say which
+      refusal it is from `canManageRole` ("You don't have **Manage Roles**" / "@role is above
+      your highest role", and the same for the bot), in the style of the other paths.
 
 ## Left after D's pass
 
