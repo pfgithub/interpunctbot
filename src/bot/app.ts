@@ -189,7 +189,7 @@ export function startBot(bot: Bot): void {
 	// Prometheus metrics (src/observability/metrics.ts): with INTERPUNCT_METRICS_PORT set, bot process N
 	// serves /metrics on 127.0.0.1:(port + N).
 	setLogProcess(String(processId()));
-	metrics.startMetrics(processId());
+	metrics.startMetrics({ processIndex: processId(), gateway });
 	if (env.heartbeat) startHeartbeat(bot);
 
 	// systemd stops the service with SIGTERM to every process in it (KillMode=control-group),

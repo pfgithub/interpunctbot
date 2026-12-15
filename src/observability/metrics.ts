@@ -131,27 +131,23 @@ const gatewayConnections = new Counter(
 	"Gateway connection changes: ready, resumed, reconnecting, disconnected.",
 	["event"],
 );
-let gatewayInfo: () => { ping: number; ready: boolean } = () => ({
-	ping: -1,
-	ready: false,
-});
-new Gauge(
-	registry,
-	"interpunct_gateway_ping_seconds",
-	"Last heartbeat round trip to the gateway.",
-	[],
-	(g) => {
-		const p = gatewayInfo().ping;
-		g.set({}, p >= 0 ? p / 1000 : NaN);
-	},
-);
-new Gauge(
-	registry,
-	"interpunct_gateway_ready",
-	"1 while the gateway connection is ready.",
-	[],
-	(g) => g.set({}, gatewayInfo().ready ? 1 : 0),
-);
+/** The gauges read from the gateway at each scrape (startMetrics adds them). */
+function gatewayGauges(gateway: GatewayStatus): void {
+	new Gauge(
+		registry,
+		"interpunct_gateway_ping_seconds",
+		"Heartbeat round trip to the gateway, averaged over this process's shards.",
+		[],
+		(g) => g.set({}, gateway.ping >= 0 ? gateway.ping / 1000 : NaN),
+	);
+	new Gauge(
+		registry,
+		"interpunct_gateway_ready",
+		"1 once every shard of this process has been ready.",
+		[],
+		(g) => g.set({}, gateway.ready ? 1 : 0),
+	);
+}
 
 /** Gateway dispatch types are upper-case names from Discord; anything else is "_invalid". */
 export function gatewayEvent(type: string | null | undefined): void {
@@ -164,11 +160,6 @@ export function gatewayConnection(
 	event: "ready" | "resumed" | "reconnecting" | "disconnected",
 ): void {
 	gatewayConnections.inc({ event });
-}
-export function setGatewayInfo(
-	fn: () => { ping: number; ready: boolean },
-): void {
-	gatewayInfo = fn;
 }
 
 // ---- REST ---------------------------------------------------------------------------
@@ -470,16 +461,28 @@ export function metricsEnabled(): boolean {
 	return env.metricsPort !== undefined;
 }
 
+/** What the gateway gauges read at each scrape (the bot's EdgeGateway). */
+export type GatewayStatus = {
+	/** the shards' heartbeat round trip (ms); negative before the first */
+	readonly ping: number;
+	readonly ready: boolean;
+};
+
 let server: http.Server | undefined;
 /**
- * Serve /metrics on 127.0.0.1:(INTERPUNCT_METRICS_PORT + offset). Does nothing without
- * INTERPUNCT_METRICS_PORT. Never throws: a busy port is logged, and the bot runs on.
+ * Serve /metrics on INTERPUNCT_METRICS_HOST:(INTERPUNCT_METRICS_PORT + processIndex), with
+ * the gateway's gauges. Does nothing without INTERPUNCT_METRICS_PORT. Never throws: a busy
+ * port is logged, and the bot runs on.
  */
-export function startMetrics(offset: number): void {
+export function startMetrics(opts: {
+	processIndex: number;
+	gateway: GatewayStatus;
+}): void {
 	const base = env.metricsPort;
 	if (server || !base) return;
 	loopDelay.enable();
-	const port = base + offset;
+	gatewayGauges(opts.gateway);
+	const port = base + opts.processIndex;
 	const host = env.metricsHost;
 	server = http.createServer((req, res) => {
 		if (

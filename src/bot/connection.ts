@@ -49,11 +49,6 @@ export function createConnection(): Connection {
 			wait_ms: rl.timeToReset,
 		});
 	});
-	metrics.setGatewayInfo(() => ({
-		ping: gateway.ping,
-		ready: gateway.ready,
-	}));
-
 	const core = createCore(rest, gateway);
 	return {
 		rest: new DiscordRest(rest),
