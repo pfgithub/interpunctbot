@@ -297,16 +297,6 @@ and its path in one walk (pinned first); the demo server reads the fake's typed 
 - **`demo/ui/editor/compact.ts`** calls `JSON.stringify` `q` and indexes button styles by number.
 - **`tests/harness/smoke.ts`** waits a fixed second after GUILD_CREATE: it runs against a
   deployed bot, which sends no test events.
-- **The fake's facade and interactions (kept small while C changes them on fix-tests-c):**
-    - `FakeDiscord.messageToApi` builds `mentions` and `mention_roles` with nested ternaries
-      over regexes, and `pingsOf` repeats protocol.ts `effectivePings`' reading of
-      `allowed_mentions.parse`.
-    - Its fields are declared in three places (the top, mid-file `withholdReady`, and the
-      interaction maps above `storeInteractionReplies`).
-    - `Interactions.storeReply(id, data, loading, announce)` takes two positional booleans.
-    - `waitForInteractionResponse` polls every 20 ms where an event would do.
-    - `clickButton`, `chooseInSelect`, `submitModal` and `submitLabelledModal` each repeat
-      "build the interaction, note its message, dispatch".
 - **The demo UI (browser-only, no test in CI):**
     - `ui/app.ts`' `ui: PageState` and `ui/editor/page.ts`' `ed: EditorState` are one
       module-level object each, not passed to the functions that read them (the page has
