@@ -66,14 +66,12 @@ describe("purge", () => {
 	});
 
 	it("checks the count first", async () => {
-		const ctx = testCtx({ settings: { getPrefix: async () => "?" } });
+		const ctx = testCtx();
 		const error = async (count: number) => {
 			const r = await purge.run(ctx, { count });
 			return r.kind === "error" ? r.error.text.markdown : r.kind;
 		};
-		expect(await error(0)).toBe(
-			"A message limit must be given, such as `?purge 25`",
-		);
+		expect(await error(0)).toBe("Message limit must be positive.");
 		expect(await error(-2)).toBe("Message limit must be positive.");
 		expect(await error(101)).toBe(
 			"Message limit must be between 1 and 100",

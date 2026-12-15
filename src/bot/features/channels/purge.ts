@@ -20,14 +20,8 @@ const DAY = 24 * 60 * 60 * 1000;
 const BULK_MAX_AGE = 13 * DAY;
 const PROGRESS_EVERY = 3000;
 
-async function countError(
-	ctx: Ctx,
-	count: number,
-): Promise<string | undefined> {
-	if (!count) {
-		const prefix = ctx.guild ? await ctx.guild.settings.getPrefix() : "";
-		return `A message limit must be given, such as \`${prefix}purge 25\``;
-	}
+/** Why `count` can't be purged, or undefined if it can. */
+function countError(count: number): string | undefined {
 	if (count < 1) return "Message limit must be positive.";
 	if (count > 100) return "Message limit must be between 1 and 100";
 	if (!Number.isInteger(count)) return "Message limit must be an integer.";
@@ -40,7 +34,7 @@ function progressText(deleted: number, total: number): string {
 }
 
 async function run(ctx: Ctx, { count }: { count: number }): Promise<Response> {
-	const error = await countError(ctx, count);
+	const error = countError(count);
 	if (error) return fail(raw(error));
 
 	const channel = ctx.channelId;
@@ -102,7 +96,7 @@ async function run(ctx: Ctx, { count }: { count: number }): Promise<Response> {
 	);
 }
 
-/** "1 message", "2 messages" (T9) */
+/** "1 message", "2 messages" */
 const plural = (n: number, thing: string) =>
 	`${n} ${thing}${n === 1 ? "" : "s"}`;
 
