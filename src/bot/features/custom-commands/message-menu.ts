@@ -11,6 +11,7 @@
 import type { Modal } from "../../framework/message";
 import {
 	callOf,
+	refusedForPermission,
 	denial,
 	designCode,
 	dropBlocks,
@@ -244,7 +245,9 @@ export const answerRoute = route({
 							replyPing: true,
 						},
 			);
-		} catch {
+		} catch (e) {
+			// Discord refused: the bot can't send there. Anything else is reported.
+			if (!refusedForPermission(e)) throw e;
 			return fail(
 				"I couldn't reply there: I can't send messages in that channel.",
 			);
