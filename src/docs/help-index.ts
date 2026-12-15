@@ -37,12 +37,9 @@ export class HelpIndex {
 		this.entries = [...docs.pages()]
 			.filter((p) => !p.hidden && !p.error && p.path !== NOT_FOUND_PAGE)
 			.map((p) => {
-				const cmd = docs.commandAt(p.path);
 				return {
 					path: p.path,
-					title: cmd
-						? cmd.name
-						: slashPlainText(docs, p.summaries.title),
+					title: slashPlainText(docs, p.summaries.title),
 					summary: slashPlainText(docs, p.summaries.description),
 					names: names.get(p.path) ?? [],
 				};
