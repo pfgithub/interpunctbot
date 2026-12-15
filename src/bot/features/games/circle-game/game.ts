@@ -3,13 +3,7 @@
 
 import { GAME_KINDS } from "../shared/kinds";
 import { element, type Element } from "../../../framework";
-import {
-	GAME_USAGE,
-	board,
-	btn,
-	names,
-	type GameUpdate,
-} from "../shared/button-games";
+import { GAME_USAGE, board, btn, names, type GameUpdate } from "../shared/game";
 import {
 	finishedRows,
 	joining,

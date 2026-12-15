@@ -32,7 +32,7 @@ import {
 } from "../../framework";
 import { battleship, battleshipLobby } from "./battleship/game";
 import { checkers, checkersLobby } from "./checkers/game";
-import { connectFour, connectFourLobby } from "./connect4/game";
+import { connectFour, connectFourLobby } from "./connect-four/game";
 import { paperSoccer, paperSoccerLobby } from "./paper-soccer/game";
 import {
 	ultimateTicTacToe,
@@ -51,7 +51,7 @@ import {
 	rockPaperScissors,
 	rockPaperScissorsLobby,
 } from "./rock-paper-scissors/game";
-import type { Game } from "./shared/button-games";
+import type { Game } from "./shared/game";
 import type { Lobby } from "./shared/lobby";
 import { trivia } from "./trivia/game";
 import { ticTacToe, ticTacToeLobby } from "./tic-tac-toe/game";

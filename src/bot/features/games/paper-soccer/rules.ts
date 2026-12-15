@@ -1,5 +1,5 @@
-import { makeBoard, Player, MoveSet, type GameConfig } from "../shared/board";
-import * as gl from "../shared/board";
+import { makeBoard, Player, MoveSet, type GameConfig } from "../shared/grid";
+import * as gl from "../shared/grid";
 import { emoji, hasEmoji } from "../../../framework";
 
 // a: -1, b: 0, c: 1

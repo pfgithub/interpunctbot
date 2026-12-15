@@ -26,7 +26,7 @@ import {
 	rulesButton,
 	type Game,
 	type GameUpdate,
-} from "./button-games";
+} from "./game";
 import { countStarted } from "../metrics";
 
 /** Who opened the lobby, and whom they challenged (if anyone). */

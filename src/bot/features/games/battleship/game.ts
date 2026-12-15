@@ -13,7 +13,7 @@ import { element, type Ctx, type Row } from "../../../framework";
 import { log } from "../../../../observability/log";
 import { gameEnded } from "../../../../observability/metrics";
 import { gameName } from "../metrics";
-import { boardRender, makeBoard, type Board } from "../shared/board";
+import { boardRender, makeBoard, type Board } from "../shared/grid";
 import {
 	GAME_USAGE,
 	rulesButton,
@@ -24,7 +24,7 @@ import {
 	names,
 	type Game,
 	type GameUpdate,
-} from "../shared/button-games";
+} from "../shared/game";
 import {
 	finishedRows,
 	joining,

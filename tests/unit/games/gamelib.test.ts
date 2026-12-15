@@ -5,7 +5,7 @@ import { checkersRules } from "../../../src/bot/features/games/checkers/rules";
 import {
 	boardForEach,
 	boardGet,
-} from "../../../src/bot/features/games/shared/board";
+} from "../../../src/bot/features/games/shared/grid";
 
 describe("checkers", () => {
 	it("a win by taking the last piece says so", () => {

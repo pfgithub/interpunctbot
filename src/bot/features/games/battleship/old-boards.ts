@@ -12,7 +12,7 @@ import {
 	makeBoard,
 	range,
 	type Board,
-} from "../shared/board";
+} from "../shared/grid";
 import {
 	GAME_USAGE,
 	declarative,
@@ -21,7 +21,7 @@ import {
 	type BoardButton,
 	type DeclarativeBoard,
 	type Game,
-} from "../shared/button-games";
+} from "../shared/game";
 import { DIRECTIONS, SHIPS, type Tile } from "./rules";
 
 export type BattleshipOldBoardState = {

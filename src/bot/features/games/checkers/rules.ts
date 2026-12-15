@@ -1,4 +1,4 @@
-import * as g from "../shared/board";
+import * as g from "../shared/grid";
 import { assertNever } from "../../../../lib/assert-never";
 import { emoji } from "../../../framework";
 

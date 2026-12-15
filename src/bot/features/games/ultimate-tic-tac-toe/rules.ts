@@ -6,8 +6,8 @@ import {
 	Board,
 	Pos,
 	type GameConfig,
-} from "../shared/board";
-import * as gl from "../shared/board";
+} from "../shared/grid";
+import * as gl from "../shared/grid";
 
 type MegaTile = OneGrid | Color | "~";
 type MegaGrid = Board<MegaTile>;

@@ -1,7 +1,7 @@
 // Connect 4 as a button game (rules.ts has the rules and the board).
 
 import { GAME_KINDS } from "../shared/kinds";
-import { btn, rulesButton } from "../shared/button-games";
+import { btn, rulesButton } from "../shared/game";
 import { boardGame, moveButton } from "../shared/board-game";
 import * as rules from "./rules";
 

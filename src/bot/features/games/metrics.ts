@@ -15,12 +15,12 @@ import type { BattleshipState } from "./battleship/game";
 import type { CircleGameState } from "./circle-game/game";
 import type { BoardGameState } from "./shared/board-game";
 import { checkersRules } from "./checkers/rules";
-import { connectFourRules } from "./connect4/rules";
+import { connectFourRules } from "./connect-four/rules";
 import { paperSoccerRules } from "./paper-soccer/rules";
 import { ultimateTicTacToeRules } from "./ultimate-tic-tac-toe/rules";
 import type { InfiniteTicTacToeState } from "./infinite-tic-tac-toe/game";
 import { GAME_KINDS, type GameName } from "./shared/kinds";
-import type { Game, GameUpdate } from "./shared/button-games";
+import type { Game, GameUpdate } from "./shared/game";
 import type { RockPaperScissorsState } from "./rock-paper-scissors/game";
 import type { TicTacToeState } from "./tic-tac-toe/game";
 

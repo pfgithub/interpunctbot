@@ -2,7 +2,7 @@
 
 import { GAME_KINDS } from "../shared/kinds";
 import { element, type Element } from "../../../framework";
-import { inARow } from "../shared/board";
+import { inARow } from "../shared/grid";
 import {
 	GAME_USAGE,
 	board,
@@ -10,7 +10,7 @@ import {
 	err,
 	names,
 	type GameUpdate,
-} from "../shared/button-games";
+} from "../shared/game";
 import {
 	finishedRows,
 	joining,

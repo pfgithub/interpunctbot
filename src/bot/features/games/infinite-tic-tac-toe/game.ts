@@ -3,7 +3,7 @@
 
 import { GAME_KINDS } from "../shared/kinds";
 import { element } from "../../../framework";
-import { boardRender, inARow, makeBoard, range } from "../shared/board";
+import { boardRender, inARow, makeBoard, range } from "../shared/grid";
 import { ownGet } from "../../../../lib/safekeys";
 import {
 	GAME_USAGE,
@@ -15,7 +15,7 @@ import {
 	type DeclarativeBoard,
 	type Game,
 	type GameUpdate,
-} from "../shared/button-games";
+} from "../shared/game";
 import {
 	REMATCH,
 	joining,

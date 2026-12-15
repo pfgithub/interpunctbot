@@ -9,7 +9,7 @@ import {
 	err,
 	names,
 	type GameUpdate,
-} from "../shared/button-games";
+} from "../shared/game";
 
 type Op = "+" | "-" | "×" | "÷" | "^";
 export type CalculatorState = {

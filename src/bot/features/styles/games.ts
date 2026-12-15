@@ -3,7 +3,7 @@
 
 import { none } from "../../framework";
 import { calculator, makeCalculator } from "../games/calculator/game";
-import { connectFourLobby, connectFour } from "../games/connect4/game";
+import { connectFourLobby, connectFour } from "../games/connect-four/game";
 import {
 	rockPaperScissors,
 	rockPaperScissorsLobby,

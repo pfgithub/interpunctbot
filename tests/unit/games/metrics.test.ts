@@ -21,7 +21,7 @@ import {
 import {
 	connectFour,
 	connectFourLobby,
-} from "../../../src/bot/features/games/connect4/game";
+} from "../../../src/bot/features/games/connect-four/game";
 import {
 	paperSoccer,
 	paperSoccerLobby,
@@ -34,7 +34,7 @@ import {
 	battleship,
 	battleshipLobby,
 } from "../../../src/bot/features/games/battleship/game";
-import type { Game } from "../../../src/bot/features/games/shared/button-games";
+import type { Game } from "../../../src/bot/features/games/shared/game";
 import type { Lobby } from "../../../src/bot/features/games/shared/lobby";
 import { testCtx } from "../test-ctx";
 import { memoryElements } from "../framework/helpers";

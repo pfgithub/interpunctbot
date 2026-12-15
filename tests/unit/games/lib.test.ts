@@ -19,7 +19,7 @@ import {
 	names,
 	playAgainstYourself,
 	type Game,
-} from "../../../src/bot/features/games/shared/button-games";
+} from "../../../src/bot/features/games/shared/game";
 import { memoryElements } from "../framework/helpers";
 
 const wire = (m: Msg<string>) =>

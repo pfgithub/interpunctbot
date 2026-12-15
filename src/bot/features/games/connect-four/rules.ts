@@ -4,8 +4,8 @@ import {
 	MoveSet,
 	Board,
 	type GameConfig,
-} from "../shared/board";
-import * as gl from "../shared/board";
+} from "../shared/grid";
+import * as gl from "../shared/grid";
 import { emoji } from "../../../framework";
 
 type Color = "r" | "y";

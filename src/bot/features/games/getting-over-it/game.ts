@@ -14,7 +14,7 @@ import {
 	type BoardButton,
 	type DeclarativeBoard,
 	type Game,
-} from "../shared/button-games";
+} from "../shared/game";
 
 export type GettingOverItState = {
 	player: string;

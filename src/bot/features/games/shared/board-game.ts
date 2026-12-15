@@ -3,7 +3,7 @@
 // rules button and how a move button is pressed; each draws its own buttons (its game.ts).
 
 import { button, element, type Row } from "../../../framework";
-import type { GameConfig } from "./board";
+import type { GameConfig } from "./grid";
 import {
 	GAME_USAGE,
 	board,
@@ -13,7 +13,7 @@ import {
 	names,
 	type Game,
 	type GameUpdate,
-} from "./button-games";
+} from "./game";
 import {
 	finishedRows,
 	joining,
