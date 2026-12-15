@@ -54,7 +54,7 @@ import { globalConfig, loadConfig } from "../config";
 import { statePath } from "../paths";
 import { isFirstProcess, processId } from "../transport/edge-client";
 import { runInBackground } from "../observability/background";
-import { ReadyTime } from "./uptime";
+import { ReadyTime } from "./ready-time";
 import { env } from "../env";
 import { logUnhandledRejections, onShutdown } from "../lib/shutdown";
 

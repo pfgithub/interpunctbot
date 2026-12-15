@@ -1,7 +1,7 @@
 // Fun: small commands for members, from reminders to jokes. Games are their own feature.
 
 import type { Feature } from "../../framework";
-import type { ReadyTime } from "../../uptime";
+import type { ReadyTime } from "../../ready-time";
 import { award } from "./award";
 import { inspirobot } from "./inspirobot";
 import {
