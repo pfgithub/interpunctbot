@@ -354,7 +354,7 @@ describe("channel management", () => {
 			).toEqual([[true, 2]]);
 		});
 
-		it("KNOWN BUG: sets slowmode in a channel where the runner can't manage channels", async () => {
+		it("doesn't set slowmode in a channel where the runner can't manage channels", async () => {
 			const guild = t.discord.createGuild();
 			const general = guild.addChannel("general");
 			const mods = guild.addRole("channel mods", Perm.ManageChannels);
@@ -372,7 +372,13 @@ describe("channel management", () => {
 			});
 			t.discord.deliverGuild(guild);
 			const start = t.discord.mark();
-			await run(general, mod, `ip!slowmode set <#${locked.id}> 5s`);
+			expect(
+				await run(general, mod, `ip!slowmode set <#${locked.id}> 5s`),
+			).toMatchInlineSnapshot(`
+				[
+				  "<@<user:mod>>, <:error:0> You need permission to Manage Channels in <#<channel:locked>> to set its slowmode.",
+				]
+			`);
 			expect(
 				t.discord.callsSince(
 					start,
@@ -380,7 +386,7 @@ describe("channel management", () => {
 						c.route === "PATCH /channels/:channel" &&
 						c.params.channel === locked.id,
 				),
-			).toHaveLength(1);
+			).toEqual([]);
 		});
 
 		it("can set values Discord's UI doesn't offer, like 45 minutes", async () => {
