@@ -6,7 +6,7 @@
 
 import type { RoleView } from "../../../transport/guilds";
 import { select, type GuildLookup, type Select } from "../../framework";
-import { directRankRoles, MAX_SELECT_OPTIONS } from "./ranks";
+import { MAX_SELECT_OPTIONS, rankRoleIds } from "./ranks";
 import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
 
 /** The custom_id of the Rank button on older tickets' first messages. */
@@ -16,7 +16,7 @@ export const RANK_PICK_ID = "QUICKRANK_PICK";
 
 /**
  * The roles a ticket's rank menu lists, highest first, as many as a select holds: the
- * ranks given by name, emoji or time that still exist, and that `keep` keeps.
+ * ranks that still exist, and that `keep` keeps.
  */
 export function ticketRanks(
 	guilds: Pick<GuildLookup, "role">,
@@ -24,7 +24,7 @@ export function ticketRanks(
 	config: QuickrankConfig,
 	keep: (roleId: string) => boolean = () => true,
 ): RoleView[] {
-	return [...directRankRoles(config)]
+	return [...rankRoleIds(config)]
 		.flatMap((id) => {
 			const role = guilds.role(guildId, id);
 			return role && keep(id) ? [role] : [];

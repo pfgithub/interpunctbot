@@ -31,15 +31,6 @@ export function rankRoleIds(config: QuickrankConfig): Set<string> {
 	]);
 }
 
-/** The roles a rank gives directly: by emoji, name or a time under; not the ones they also give. */
-export function directRankRoles(config: QuickrankConfig): Set<string> {
-	return new Set([
-		...Object.values(config.byEmoji),
-		...Object.values(config.byName).map((r) => r.role),
-		...config.byTime.filter((t) => t.when === "under").map((r) => r.role),
-	]);
-}
-
 /** `roleIds` and every role they also give, following chains. */
 export function withAlsoGiven(
 	roleIds: readonly string[],

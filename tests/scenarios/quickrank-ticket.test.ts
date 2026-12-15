@@ -215,12 +215,13 @@ describe("quickrank: ranks from a ticket header", () => {
 		expect(rolesOf(s, s.member)).toEqual(["SUB-10", "SUB-15"]);
 	});
 
-	it("KNOWN BUG: the header's rank menu leaves out a rank with no name, emoji or time", async () => {
+	it("the header's rank menu lists a rank with no name, emoji or time too", async () => {
 		const s = await setup({ verified: true });
 		const { header } = await openTicket(s);
 		expect(rankMenuOf(header).options.map((o: any) => o.label)).toEqual([
 			"SUB-15",
 			"SUB-10",
+			"Verified",
 		]);
 	});
 
