@@ -38,6 +38,6 @@ describe("ultimate tic tac toe", () => {
 
 describe("text names", () => {
 	it("tic tac toe keeps its joke alias, mojibake and all", () => {
-		expect(ticTacToeCommand.textNames).toContain("tick tack toâ€™");
+		expect(ticTacToeCommand.aliases).toContain("tick tack toâ€™");
 	});
 });

@@ -1,37 +1,47 @@
 // The games' text commands: `ip!<game>` starts that game as `/play game:<game>` does
-// (play.ts). Slash has the one command, /play. Each game's command.ts has its docs.
+// (play.ts). Slash has the one command, /play. Each game's command.ts holds its spec: its
+// name, docs and aliases.
 
-import { command, type Command } from "../../../framework";
-import { startGame, type GameId } from "../play";
+import {
+	command,
+	type Command,
+	type Ctx,
+	type Response,
+} from "../../../framework";
+import type { GameId } from "../play";
 
-type Docs = {
-	path: string;
-	description: string;
-	extendedDescription?: string;
-	examples: ({ in: string; out: string } | { custom: string })[];
-};
-
-/** A game's text command: `ip!<name>` starts it as `/play game:<name>` does. */
-export function gameCommand(opts: {
+/** A game's text command, before it is given the way to start the game. */
+export type GameCommand = {
 	/** its id in /play's games */
 	name: GameId;
-	docs: Docs;
+	docs: {
+		path: string;
+		description: string;
+		extendedDescription?: string;
+		examples: ({ in: string; out: string } | { custom: string })[];
+	};
 	aliases?: string[];
 	/** words after the name are ignored (else they are a usage error) */
 	ignoreRest?: true;
 	/** the server's fun setting doesn't turn it off */
 	always?: true;
-}): Command {
+};
+
+/** `ip!<name>`: starts the game with `start` (play.ts createPlay's startGame). */
+export function textCommand(
+	spec: GameCommand,
+	start: (ctx: Ctx, id: GameId) => Promise<Response>,
+): Command {
 	return command({
-		name: opts.name,
-		docs: opts.docs,
+		name: spec.name,
+		docs: spec.docs,
 		args: {},
-		...(!opts.always && { requires: { fun: true } }),
+		...(!spec.always && { requires: { fun: true } }),
 		text: {
-			aliases: opts.aliases,
-			...(opts.ignoreRest && { ignoreRest: opts.ignoreRest }),
+			aliases: spec.aliases,
+			...(spec.ignoreRest && { ignoreRest: spec.ignoreRest }),
 		},
 		slash: false,
-		run: (ctx) => startGame(ctx, opts.name),
+		run: (ctx) => start(ctx, spec.name),
 	});
 }

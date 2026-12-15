@@ -1,9 +1,8 @@
 // The circle game's text command (`ip!circlegame`) and its help page; /play starts it too.
 
-import type { Command } from "../../../framework";
-import { gameCommand } from "../shared/game-command";
+import type { GameCommand } from "../shared/game-command";
 
-export const circleGameCommand: Command = gameCommand({
+export const circleGameCommand: GameCommand = {
 	name: "circlegame",
 	docs: {
 		path: "/help/fun/circlegame",
@@ -23,4 +22,4 @@ export const circleGameCommand: Command = gameCommand({
 		],
 	},
 	aliases: ["circle game"],
-});
+};
