@@ -46,6 +46,7 @@ import {
 	type Ctx,
 	type GuildCtx,
 	type Select,
+	type Update,
 	type Response,
 	type InServer,
 } from "../../framework";
@@ -599,6 +600,175 @@ const PLAIN = [
 	"custom",
 ] as const;
 
+/** The panel with the rules read again, and `more` changed. */
+async function reloaded(
+	guildId: string,
+	state: State,
+	more: Partial<State> = {},
+): Promise<State> {
+	return { ...state, rules: await loadRules(guildId), ...more };
+}
+
+/** The list again (the rule page closed), with the rules read again. */
+const backToList = (guildId: string, state: State, more: Partial<State> = {}) =>
+	reloaded(guildId, state, { draft: undefined, other: undefined, ...more });
+
+/** The list again, and a warning that the rule is gone. */
+async function ruleGone(
+	guildId: string,
+	state: State,
+): Promise<Update<State, Msg>> {
+	return {
+		state: await backToList(guildId, state),
+		response: warn("That rule was deleted already."),
+	};
+}
+
+/** The panel with the draft changed. */
+const withDraft = (state: State, d: Draft, next: Partial<Draft>) => ({
+	state: { ...state, draft: { ...d, ...next } },
+});
+
+/** Edit: the rule page, or the page that can only delete it. */
+async function editRule(
+	ctx: GuildCtx,
+	state: State,
+	id: number,
+): Promise<Update<State, Msg>> {
+	const rules = await loadRules(ctx.guild.id);
+	const r = rules.find((x) => x.id === id);
+	if (!r) return await ruleGone(ctx.guild.id, state);
+	const draft = draftOf(r);
+	return {
+		state: draft
+			? { ...state, rules, draft }
+			: { ...state, rules, other: r.id },
+	};
+}
+
+/** Turns the rule being changed off or on, saved at once. */
+async function toggleRule(
+	ctx: GuildCtx,
+	state: State,
+	d: Draft,
+	id: number,
+): Promise<Update<State, Msg>> {
+	const guildId = ctx.guild.id;
+	const off = !d.disabled;
+	if (!(await saveRuleDisabled(guildId, id, off)))
+		return await ruleGone(guildId, state);
+	// the page keeps its unsaved changes; only on or off was saved
+	return {
+		state: {
+			...(await reloaded(guildId, state)),
+			draft: { ...d, disabled: off },
+		},
+	};
+}
+
+/** One of the rule page's menus: where, from whom, which messages, after how long, whose kept. */
+function setPart(
+	ctx: GuildCtx,
+	state: State,
+	d: Draft,
+	menu: Part,
+	v: string[],
+): Update<State, Msg> {
+	switch (menu) {
+		case "where":
+			return withDraft(state, d, { channels: v });
+		case "keep":
+			return withDraft(state, d, { keepRoles: v });
+		case "from": {
+			// a mentionable menu's ids: roles, or else users
+			const isRole = (id: string) =>
+				!!ctx.input?.role(id) || !!ctx.guilds.role(ctx.guild.id, id);
+			return withDraft(state, d, {
+				roles: v.filter(isRole),
+				users: v.filter((id) => !isRole(id)),
+			});
+		}
+		case "which":
+			if (v[0] === "prefix")
+				return d.messages.type === "prefix"
+					? {}
+					: { modal: prefixForm(d) };
+			return withDraft(state, d, {
+				messages: { type: v[0] === "chat" ? "chat" : "all" },
+			});
+		case "after": {
+			if (v[0] === CUSTOM) return { modal: customForm(d) };
+			const ms = Number(v[0]);
+			return Number.isFinite(ms) && ms > 0
+				? withDraft(state, d, { afterMs: ms })
+				: {};
+		}
+	}
+	return {};
+}
+
+/** The prefixes form: opens it, then sets the texts typed (none: every message). */
+function setPrefixes(
+	ctx: GuildCtx,
+	state: State,
+	d: Draft,
+): Update<State, Msg> {
+	// the Change button opens the form; the form's answer comes back here
+	if (!ctx.input?.fields.has("prefixes")) return { modal: prefixForm(d) };
+	const prefixes = [
+		...new Set(
+			ctx.input
+				.text("prefixes")
+				.split("\n")
+				.map((p) => p.trim())
+				.filter((p) => p),
+		),
+	];
+	return withDraft(state, d, {
+		messages: prefixes.length
+			? { type: "prefix", prefixes }
+			: { type: "all" },
+	});
+}
+
+/** The Custom… form's answer: a time of at least a second. */
+function setCustomTime(
+	ctx: GuildCtx,
+	state: State,
+	d: Draft,
+): Update<State, Msg> {
+	const text = ctx.input?.text("after") ?? "";
+	const r = durationFromText(text);
+	if ("error" in r || r.rest || r.ms < SECOND)
+		return {
+			response: warn(
+				`I can't read ${inlineCode(text)} as a time of at least a second: try something like \`90s\`, \`2h 30m\` or \`3 days\`.`,
+			),
+		};
+	return withDraft(state, d, { afterMs: r.ms });
+}
+
+/** Adds the draft as a new rule (shown on the last page) or replaces the rule it changes. */
+async function saveDraft(
+	ctx: GuildCtx,
+	state: State,
+	d: Draft,
+): Promise<Update<State, Msg>> {
+	const guildId = ctx.guild.id;
+	const { id, ...parts } = d;
+	if (id === undefined) {
+		const added = await addRule(guildId, ruleOf(parts));
+		if ("limit" in added)
+			return { response: warn(ruleLimitText(added.limit)) };
+	} else if (!(await replaceRule(guildId, { ...ruleOf(parts), id })))
+		return await ruleGone(guildId, state);
+	const next = await backToList(guildId, state);
+	// a new rule is on the last page
+	if (d.id === undefined)
+		next.page = Math.max(0, Math.ceil(shown(ctx, next).length / PAGE) - 1);
+	return { state: next };
+}
+
 export const autodeletePanel = element<State, Msg, InServer>({
 	kind: "AUTODELETE",
 	home: async (ctx) => ({ rules: await loadRules(ctx.guild.id), page: 0 }),
@@ -655,154 +825,46 @@ export const autodeletePanel = element<State, Msg, InServer>({
 	render,
 	async update(state, msg, ctx) {
 		const guildId = ctx.guild.id;
-		const fresh = async (more: Partial<State> = {}): Promise<State> => ({
-			...state,
-			rules: await loadRules(guildId),
-			...more,
-		});
-		const back = async (more: Partial<State> = {}) =>
-			fresh({ draft: undefined, other: undefined, ...more });
 		const d = state.draft;
-		const withDraft = (next: Partial<Draft>) =>
-			d ? { state: { ...state, draft: { ...d, ...next } } } : {};
 		switch (msg.t) {
 			case "settings":
 				return { response: await backToSettings(ctx) };
 			case "filter":
-				return { state: await fresh({ filter: msg.channel, page: 0 }) };
-			case "page":
-				return { state: await fresh({ page: msg.to }) };
-			case "new":
-				return { state: await fresh({ draft: blank() }) };
-			case "cancel":
-				return { state: await back() };
-			case "edit": {
-				const rules = await loadRules(guildId);
-				const r = rules.find((x) => x.id === msg.id);
-				if (!r)
-					return {
-						state: await back(),
-						response: warn("That rule was deleted already."),
-					};
-				const draft = draftOf(r);
 				return {
-					state: draft
-						? { ...state, rules, draft }
-						: { ...state, rules, other: r.id },
+					state: await reloaded(guildId, state, {
+						filter: msg.channel,
+						page: 0,
+					}),
 				};
-			}
+			case "page":
+				return {
+					state: await reloaded(guildId, state, { page: msg.to }),
+				};
+			case "new":
+				return {
+					state: await reloaded(guildId, state, { draft: blank() }),
+				};
+			case "cancel":
+				return { state: await backToList(guildId, state) };
+			case "edit":
+				return await editRule(ctx, state, msg.id);
 			case "delete":
 				await removeRule(guildId, msg.id);
-				return { state: await back() };
-			case "toggle": {
-				if (!d || d.id !== msg.id) return {};
-				const off = !d.disabled;
-				if (!(await saveRuleDisabled(guildId, msg.id, off)))
-					return {
-						state: await back(),
-						response: warn("That rule was deleted already."),
-					};
-				// the page keeps its unsaved changes; only on or off was saved
-				return {
-					state: {
-						...(await fresh()),
-						draft: { ...d, disabled: off },
-					},
-				};
-			}
-			case "set": {
-				if (!d) return {};
-				const v = msg.values;
-				switch (msg.part) {
-					case "where":
-						return withDraft({ channels: v });
-					case "keep":
-						return withDraft({ keepRoles: v });
-					case "from": {
-						// a mentionable menu's ids: roles, or else users
-						const isRole = (id: string) =>
-							!!ctx.input?.role(id) ||
-							!!ctx.guilds.role(guildId, id);
-						return withDraft({
-							roles: v.filter(isRole),
-							users: v.filter((id) => !isRole(id)),
-						});
-					}
-					case "which":
-						if (v[0] === "prefix")
-							return d.messages.type === "prefix"
-								? {}
-								: { modal: prefixForm(d) };
-						return withDraft({
-							messages: {
-								type: v[0] === "chat" ? "chat" : "all",
-							},
-						});
-					case "after": {
-						if (v[0] === CUSTOM) return { modal: customForm(d) };
-						const ms = Number(v[0]);
-						return Number.isFinite(ms) && ms > 0
-							? withDraft({ afterMs: ms })
-							: {};
-					}
-				}
-				return {};
-			}
-			case "prefixes": {
-				if (!d) return {};
-				// the Change button opens the form; the form's answer comes back here
-				if (!ctx.input?.fields.has("prefixes"))
-					return { modal: prefixForm(d) };
-				const prefixes = [
-					...new Set(
-						ctx.input
-							.text("prefixes")
-							.split("\n")
-							.map((p) => p.trim())
-							.filter((p) => p),
-					),
-				];
-				return withDraft({
-					messages: prefixes.length
-						? { type: "prefix", prefixes }
-						: { type: "all" },
-				});
-			}
-			case "custom": {
-				if (!d) return {};
-				const text = ctx.input?.text("after") ?? "";
-				const r = durationFromText(text);
-				if ("error" in r || r.rest || r.ms < SECOND)
-					return {
-						response: warn(
-							`I can't read ${inlineCode(text)} as a time of at least a second: try something like \`90s\`, \`2h 30m\` or \`3 days\`.`,
-						),
-					};
-				return withDraft({ afterMs: r.ms });
-			}
-			case "save": {
-				if (!d || everything(d)) return {};
-				const { id, ...parts } = d;
-				if (id === undefined) {
-					const added = await addRule(guildId, ruleOf(parts));
-					if ("limit" in added)
-						return { response: warn(ruleLimitText(added.limit)) };
-				} else if (
-					!(await replaceRule(guildId, { ...ruleOf(parts), id }))
-				)
-					return {
-						state: await back(),
-						response: warn("That rule was deleted already."),
-					};
-				const next = await back();
-				// a new rule is on the last page
-				if (d.id === undefined)
-					next.page = Math.max(
-						0,
-						Math.ceil(shown(ctx, next).length / PAGE) - 1,
-					);
-				return { state: next };
-			}
+				return { state: await backToList(guildId, state) };
+			case "toggle":
+				return d?.id === msg.id
+					? await toggleRule(ctx, state, d, msg.id)
+					: {};
+			case "set":
+				return d ? setPart(ctx, state, d, msg.part, msg.values) : {};
+			case "prefixes":
+				return d ? setPrefixes(ctx, state, d) : {};
+			case "custom":
+				return d ? setCustomTime(ctx, state, d) : {};
+			case "save":
+				return d && !everything(d)
+					? await saveDraft(ctx, state, d)
+					: {};
 		}
 	},
 });
