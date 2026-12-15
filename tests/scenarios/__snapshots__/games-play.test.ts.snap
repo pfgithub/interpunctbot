@@ -1,0 +1,50 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`/play and the games' lobby > /play alone is a picker: a game, who to play against, Start > open lobby 1`] = `
+"inter·punct:
+  ### Tic Tac Toe
+  @alice wants to play. Anyone can join.
+  -# Get three in a row.
+  [Join] [Cancel]"
+`;
+
+exports[`/play and the games' lobby > /play alone is a picker: a game, who to play against, Start > picker 1`] = `
+"inter·punct (only alice, alice used /play):
+  ### Play a game
+  Pick a game. For a two-player game, pick who to play against, or leave that empty so anyone can join.
+  ⟨select: Pick a game⟩
+  [Start](off)"
+`;
+
+exports[`/play and the games' lobby > Rematch posts a new challenge to the other player, once > rematch 1`] = `
+"inter·punct:
+  ### Tic Tac Toe
+  @bob challenges @alice.
+  -# Get three in a row.
+  [Join] [Cancel]"
+`;
+
+exports[`/play and the games' lobby > a challenge: only the member named can join; either of them can cancel > challenge 1`] = `
+"inter·punct:
+  ### Connect 4
+  @alice challenges @bob.
+  -# Get four in a row, in any direction.
+  [Join] [Cancel] [:rules: Rules]"
+`;
+
+exports[`/play and the games' lobby > rock paper scissors: picking joins, a challenge and Rematch > rps challenge 1`] = `
+"inter·punct:
+  ### Rock Paper Scissors
+  Player 1: @alice, has not picked yet
+  Player 2: @bob, pick to join.
+  -# Picks stay hidden until both players have picked.
+  [🪨 Rock] [📄 Paper] [✂️ Scissors] [Cancel]"
+`;
+
+exports[`/play and the games' lobby > rock paper scissors: picking joins, a challenge and Rematch > rps over 1`] = `
+"inter·punct (edited):
+  ### Rock Paper Scissors
+  @bob wins: paper beats rock.
+  @alice picked rock. @bob picked paper.
+  [Rematch]"
+`;

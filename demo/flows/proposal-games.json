@@ -1,0 +1,122 @@
+{
+	"name": "Story: games",
+	"description": "Alice wants a game of Connect 4 with Bob. Before, every game is its own command, anyone who presses Join Game first gets the seat, and starting again means typing the command again. After, /play is one menu of every game, Alice can challenge Bob so only he can join, and the finished game has a Rematch button that challenges the other player.",
+	"world": {
+		"guild": "Gaming",
+		"botRoleOnTop": true,
+		"channels": [
+			{
+				"name": "games"
+			}
+		],
+		"users": [
+			{
+				"name": "alice",
+				"owner": true
+			},
+			{
+				"name": "bob"
+			},
+			{
+				"name": "cara"
+			}
+		]
+	},
+	"steps": [
+		{
+			"note": "Find a game to play.",
+			"before": {
+				"as": "alice",
+				"in": "games",
+				"slash": "play tictactoe",
+				"note": "One of thirteen commands: you have to know which one you want."
+			},
+			"after": {
+				"as": "alice",
+				"in": "games",
+				"slash": "play",
+				"note": "One menu of every game, only for you."
+			}
+		},
+		{
+			"note": "Challenge Bob to Connect 4.",
+			"before": {
+				"as": "alice",
+				"in": "games",
+				"slash": "play connect4",
+				"note": "There's no way to say who it's for."
+			},
+			"after": [
+				{
+					"select": ["Connect 4"],
+					"placeholder": "Pick a game",
+					"note": "Two-player games ask who to play against."
+				},
+				{
+					"select": ["bob"],
+					"placeholder": "Anyone can join"
+				},
+				{
+					"click": "Start",
+					"note": "The game is posted in the channel, and Bob gets a ping."
+				}
+			]
+		},
+		{
+			"note": "Cara presses Join first.",
+			"before": {
+				"as": "cara",
+				"click": "Join Game",
+				"note": "Cara takes the seat that was meant for Bob."
+			},
+			"after": {
+				"as": "cara",
+				"click": "Join",
+				"note": "Only Bob can join. Cara is told why, privately."
+			}
+		},
+		{
+			"note": "Bob joins.",
+			"before": {
+				"as": "bob",
+				"send": "aw, I wanted to play that",
+				"note": "Too late."
+			},
+			"after": {
+				"as": "bob",
+				"click": "Join",
+				"note": "The board takes the lobby's place."
+			}
+		},
+		{
+			"note": "Alice gives up, and Bob wants another game.",
+			"before": {
+				"as": "bob",
+				"slash": "play connect4",
+				"note": "Start over, and hope the right person joins."
+			},
+			"after": [
+				{
+					"as": "alice",
+					"click": "Give Up"
+				},
+				{
+					"as": "bob",
+					"click": "Rematch",
+					"note": "A new game challenging Alice, posted under the old one."
+				}
+			]
+		},
+		{
+			"note": "Alice takes the rematch.",
+			"before": {
+				"as": "alice",
+				"click": "Join Game"
+			},
+			"after": {
+				"as": "alice",
+				"click": "Join"
+			}
+		}
+	]
+}

@@ -292,27 +292,68 @@ inter·punct:
 (empty)"
 `;
 
+exports[`demo flows > proposal-games.json (after) 1`] = `
+"#games
+inter·punct (only alice, edited, alice used /play):
+  ### Play a game
+  Started Connect 4 in this channel.
+inter·punct (edited):
+  **Connect 4**
+  @bob won! (Other player gave up)
+  ==============
+  :number1::number2::number3::number4::number5::number6::number7:
+  :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
+  :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
+  :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
+  :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
+  :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
+  :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
+  ==============
+  Try to get 4 in a row in any direction, including diagonal.
+  [:rules: Rules]
+inter·punct (only cara, cara used a component):
+  :error: @alice challenged @bob, so only they can join.
+inter·punct (edited):
+  **Connect 4**
+  @bob's turn (:e_r:)
+  ==============
+  :number1::number2::number3::number4::number5::number6::number7:
+  :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
+  :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
+  :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
+  :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
+  :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
+  :e_w::e_w::e_w::e_w::e_w::e_w::e_w:
+  ==============
+  Try to get 4 in a row in any direction, including diagonal.
+  [1] [2] [3] [4]
+  [5] [6] [7]
+  [:rules: Rules] [Give Up]"
+`;
+
 exports[`demo flows > proposal-help.json (after) 1`] = `
 "#general
 inter·punct (only owner, edited, owner used /help):
   ## Games
-  @inter·punct has games your members play right in a channel. Most are for two players\\: one member starts a game, and someone else joins it with a button.
+  @inter·punct has games your members play right in a channel. Most are for two players\\: one member starts a game, and someone else joins it.
   ### How to play
-  1. Start a game, for example \`/play connect4\`. @inter·punct posts a message with Join Game and Cancel buttons \\(and Rules for most games\\).
-  2. Someone else presses Join Game. To try a game alone, press Join Game yourself, then Play against yourself.
+  1. Use /play. Pick a game, and who to play against if you want someone in particular, then press Start.
+  2. @inter·punct posts the game in the channel with Join and Cancel buttons \\(and Rules for most games\\). If you picked someone, only they can join, and they get a ping.
   3. Take turns pressing the buttons on the board. Only the player whose turn it is can move or give up.
-  4. Before anyone joins, the member who started the game can press Cancel.
+  4. When the game is over, either player can press Rematch to challenge the other again.
+  Before anyone joins, the member who started the game \\(or the member they picked\\) can press Cancel. To try a game alone, pick yourself as the opponent.
   A game keeps working for 90 days after its last button press. After that, its buttons say the game no longer exists.
-  ### The games
-  Two players\\: \`/play tictactoe\`, \`/play connect4\`, \`/play checkers\`, \`/play ultimatetictactoe\`, \`/play infinitetictactoe\`, \`/play papersoccer\`, \`/play circlegame\`, \`/play battleship\`, \`/play rock_paper_scissors\`
-  The whole channel\\: \`/play trivia\`, \`/play randomword\`
-  Alone\\: \`/play goi\`
+  ### The games and their text commands
+  Two players\\: \`ip!tictactoe\`, \`ip!connect4\`, \`ip!checkers\`, \`ip!ultimatetictactoe\`, \`ip!infinitetictactoe\`, \`ip!papersoccer\`, \`ip!circlegame\`, \`ip!battleship\`, \`ip!rock\\_paper\\_scissors\`
+  The whole channel\\: \`ip!trivia\`, \`ip!randomword\`
+  Alone\\: \`ip!goi\`, \`ip!calculator\`
   ### Turning games off
   Games are on by default. Fun commands and games in \`/settings\` → General turns them off for the whole server.
   ### Common problems
   - A button only redraws the game\\: the game had moved on since its buttons were drawn. Check the game, then press again.
   - "These buttons stopped working because nobody used them for 90 days." or "This message is out of date" → Start a new game.
   - "It\\'s not your turn" or "You can\\'t do that." → Wait for the other player to move.
+  - "… challenged …, so only they can join." → The game is for someone else. Start your own with /play.
   - "Fun commands and games are turned off on this server." → Ask an admin to turn games on in \`/settings\` → General.
   - Trivia needs Add Reactions and Manage Messages in the channel, and goi needs Use External Emojis.
   [More on the website]
@@ -349,23 +390,25 @@ inter·punct (only owner, owner used a component):
   [📮 Post the button](off) [Open a test ticket](off) [Turn tickets off](off)
 inter·punct (owner used a component):
   ## Games
-  @inter·punct has games your members play right in a channel. Most are for two players\\: one member starts a game, and someone else joins it with a button.
+  @inter·punct has games your members play right in a channel. Most are for two players\\: one member starts a game, and someone else joins it.
   ### How to play
-  1. Start a game, for example \`/play connect4\`. @inter·punct posts a message with Join Game and Cancel buttons \\(and Rules for most games\\).
-  2. Someone else presses Join Game. To try a game alone, press Join Game yourself, then Play against yourself.
+  1. Use /play. Pick a game, and who to play against if you want someone in particular, then press Start.
+  2. @inter·punct posts the game in the channel with Join and Cancel buttons \\(and Rules for most games\\). If you picked someone, only they can join, and they get a ping.
   3. Take turns pressing the buttons on the board. Only the player whose turn it is can move or give up.
-  4. Before anyone joins, the member who started the game can press Cancel.
+  4. When the game is over, either player can press Rematch to challenge the other again.
+  Before anyone joins, the member who started the game \\(or the member they picked\\) can press Cancel. To try a game alone, pick yourself as the opponent.
   A game keeps working for 90 days after its last button press. After that, its buttons say the game no longer exists.
-  ### The games
-  Two players\\: \`/play tictactoe\`, \`/play connect4\`, \`/play checkers\`, \`/play ultimatetictactoe\`, \`/play infinitetictactoe\`, \`/play papersoccer\`, \`/play circlegame\`, \`/play battleship\`, \`/play rock_paper_scissors\`
-  The whole channel\\: \`/play trivia\`, \`/play randomword\`
-  Alone\\: \`/play goi\`
+  ### The games and their text commands
+  Two players\\: \`ip!tictactoe\`, \`ip!connect4\`, \`ip!checkers\`, \`ip!ultimatetictactoe\`, \`ip!infinitetictactoe\`, \`ip!papersoccer\`, \`ip!circlegame\`, \`ip!battleship\`, \`ip!rock\\_paper\\_scissors\`
+  The whole channel\\: \`ip!trivia\`, \`ip!randomword\`
+  Alone\\: \`ip!goi\`, \`ip!calculator\`
   ### Turning games off
   Games are on by default. Fun commands and games in \`/settings\` → General turns them off for the whole server.
   ### Common problems
   - A button only redraws the game\\: the game had moved on since its buttons were drawn. Check the game, then press again.
   - "These buttons stopped working because nobody used them for 90 days." or "This message is out of date" → Start a new game.
   - "It\\'s not your turn" or "You can\\'t do that." → Wait for the other player to move.
+  - "… challenged …, so only they can join." → The game is for someone else. Start your own with /play.
   - "Fun commands and games are turned off on this server." → Ask an admin to turn games on in \`/settings\` → General.
   - Trivia needs Add Reactions and Manage Messages in the channel, and goi needs Use External Emojis.
   -# Shared by @owner from /help

@@ -1,0 +1,17 @@
+{
+	"name": "Example: play",
+	"command": "play_game",
+	"description": "Challenge a member: only they can join, and either of you can cancel.",
+	"world": {
+		"users": [{ "name": "you", "owner": true }, { "name": "bob" }]
+	},
+	"steps": [
+		{
+			"as": "you",
+			"in": "general",
+			"slash": "play",
+			"options": { "game": "tictactoe", "opponent": "bob" }
+		},
+		{ "as": "bob", "click": "Join" }
+	]
+}

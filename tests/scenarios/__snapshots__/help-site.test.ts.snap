@@ -24,6 +24,15 @@ inter·punct:
   > More Info: <https://interpunct.info/errors/help-path-not-found>"
 `;
 
+exports[`help as the website shows it > example play_game.json 1`] = `
+"inter·punct (edited):
+  It's your turn @you, You are X
+  [​] [​] [​]
+  [​] [​] [​]
+  [​] [​] [​]
+  [Give Up]"
+`;
+
 exports[`help as the website shows it > example purge.json 1`] = `
 "member:
   one
@@ -37,7 +46,10 @@ exports[`help as the website shows it > example randomword.json 1`] = `
 "you:
   ip!randomword banana
 inter·punct:
-  @you, :error: Usage: \`ip!randomword\` (<https://interpunct.info/help/fun/randomword>)"
+  @you, :error: There's more after the last option than I can use.
+  Usage: \`ip!randomword\`
+  For example: \`ip!randomword\`
+  [Help: randomword](<https://interpunct.info/help/fun/randomword>)"
 `;
 
 exports[`help as the website shows it > example slowmode-set.json 1`] = `

@@ -1,0 +1,150 @@
+// /play (src/bot/features/games/play.ts) and the lobby every two-player game shares
+// (shared/lobby.ts): the picker, a challenge only the member named can join, cancelling,
+// playing against yourself, and Rematch at the end.
+
+import { describe, expect, it } from "vitest";
+import { useBot } from "../harness/bot";
+import { FlowSession } from "../../demo/flow/runner";
+import { messageTranscript, type ViewMessage } from "../../demo/flow/view";
+import type { Step } from "../../demo/flow/flow";
+
+describe("/play and the games' lobby", () => {
+	const t = useBot();
+
+	async function open() {
+		const session = new FlowSession(t.discord, {
+			users: [
+				{ name: "alice", owner: true },
+				{ name: "bob" },
+				{ name: "cara" },
+			],
+			channels: [{ name: "games" }],
+		});
+		expect((await session.start()).every((r) => r.ok)).toBe(true);
+		const step = async (as: string, s: Step) => {
+			const r = await session.run({ as, in: "games", ...s });
+			expect(r.error, JSON.stringify(s)).toBeUndefined();
+		};
+		/** the newest message `as` sees, `back` messages before it */
+		const last = (as: string, back = 0): ViewMessage =>
+			session.view(
+				session
+					.messagesFor(session.channel("games"), session.user(as))
+					.at(-1 - back)!,
+			);
+		const text = (as: string, back = 0) =>
+			t.discord.redact(
+				messageTranscript(last(as, back), session.names()),
+			);
+		/** the channel's messages everyone sees */
+		const posts = () =>
+			session
+				.messagesFor(session.channel("games"), session.user("alice"))
+				.map((m) => session.view(m))
+				.filter((m) => m.ephemeralFor === undefined);
+		/** the newest message everyone sees, `back` messages before it */
+		const post = (back = 0) =>
+			t.discord.redact(
+				messageTranscript(posts().at(-1 - back)!, session.names()),
+			);
+		return { step, text, posts, post };
+	}
+
+	it("/play alone is a picker: a game, who to play against, Start", async () => {
+		const { step, text, post } = await open();
+		await step("alice", { slash: "play" });
+		expect(text("alice")).toMatchSnapshot("picker");
+		await step("alice", {
+			select: ["Tic Tac Toe"],
+			placeholder: "Pick a game",
+		});
+		expect(text("alice")).toContain("Anyone can join");
+		// a game for one player asks nobody to play against
+		await step("alice", {
+			select: ["Calculator"],
+			placeholder: "Pick a game",
+		});
+		expect(text("alice")).not.toContain("Anyone can join");
+		await step("alice", {
+			select: ["Tic Tac Toe"],
+			placeholder: "Pick a game",
+		});
+		await step("alice", { click: "Start" });
+		expect(text("alice", 1)).toContain("Started Tic Tac Toe");
+		expect(post()).toMatchSnapshot("open lobby");
+	});
+
+	it("a challenge: only the member named can join; either of them can cancel", async () => {
+		const { step, text, posts, post } = await open();
+		await step("alice", {
+			slash: "play",
+			options: { game: "connect4", opponent: "bob" },
+		});
+		expect(post()).toMatchSnapshot("challenge");
+		expect(posts().at(-1)!.pings.users).toHaveLength(1);
+		const count = posts().length;
+		await step("cara", { click: "Join" });
+		expect(text("cara")).toContain("so only they can join");
+		await step("alice", { click: "Join" });
+		expect(text("alice")).toContain("Wait for @bob to join");
+		await step("bob", { click: "Cancel" });
+		expect(post()).toBe(
+			"inter·punct (edited):\n  ### Connect 4\n  Canceled by @bob.",
+		);
+		expect(posts()).toHaveLength(count);
+	});
+
+	it("naming yourself starts the game at once; rock paper scissors needs someone else", async () => {
+		const { step, text, post } = await open();
+		await step("alice", {
+			slash: "play",
+			options: { game: "tictactoe", opponent: "alice" },
+		});
+		expect(post()).toContain("It's your turn @alice, You are X");
+		await step("alice", {
+			slash: "play",
+			options: { game: "rock_paper_scissors", opponent: "alice" },
+		});
+		expect(text("alice")).toContain("is for two");
+		await step("alice", {
+			slash: "play",
+			options: { game: "calculator", opponent: "bob" },
+		});
+		expect(text("alice")).toContain(
+			"Calculator is for one player, so leave opponent out.",
+		);
+	});
+
+	it("Rematch posts a new challenge to the other player, once", async () => {
+		const { step, post } = await open();
+		await step("alice", {
+			slash: "play",
+			options: { game: "tictactoe", opponent: "bob" },
+		});
+		await step("bob", { click: "Join" });
+		await step("alice", { click: "Give Up" });
+		expect(post()).toContain("[Rematch]");
+		await step("bob", { click: "Rematch" });
+		expect(post()).toMatchSnapshot("rematch");
+		// the finished game has no Rematch any more
+		expect(post(1)).not.toContain("Rematch");
+		await step("alice", { click: "Join" });
+		expect(post()).toContain("It's your turn @bob");
+	});
+
+	it("rock paper scissors: picking joins, a challenge and Rematch", async () => {
+		const { step, text, post } = await open();
+		await step("alice", {
+			slash: "play",
+			options: { game: "rock_paper_scissors", opponent: "bob" },
+		});
+		expect(post()).toMatchSnapshot("rps challenge");
+		await step("cara", { click: "Rock" });
+		expect(text("cara")).toContain("so only they can join");
+		await step("alice", { click: "Rock" });
+		await step("bob", { click: "Paper" });
+		expect(post()).toMatchSnapshot("rps over");
+		await step("alice", { click: "Rematch" });
+		expect(post()).toContain("Player 2: @bob, pick to join.");
+	});
+});
