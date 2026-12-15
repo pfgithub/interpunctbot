@@ -1,9 +1,8 @@
 // `ip!styles`: posts one sample of every message feature the bot uses or plans to use, so
-// the owner can compare Discord's own
-// styling with the demo's (demo/ui) and copy it, with a test bot in a real server, so it
-// is in the bot. A hidden text command in the fun category: no slash command, not on the
-// website, and off when fun is turned off.
-// demo/README.md ("Matching Discord's styling") has the capture guide.
+// the owner, running a test bot in a real server, can compare Discord's own styling with
+// the demo's (demo/ui) and copy it. A hidden text command in the fun category: no slash
+// command, not on the website, and off when fun is turned off. demo/README.md ("Matching
+// Discord's styling") has the capture guide.
 
 import {
 	arg,

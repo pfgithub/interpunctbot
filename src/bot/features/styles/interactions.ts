@@ -1,8 +1,8 @@
 // Style samples of what a button press can answer with: a private reply ("Only you can
 // see this"), "thinking…" that resolves after 3 seconds (public and private), an update
 // in place, a slow update (the button's loading state), a follow-up, and modals with
-// every input Discord has. A persistent
-// element, so its buttons keep working after a restart.
+// every input Discord has. A persistent element, so its buttons keep working after a
+// restart.
 
 import {
 	button,
@@ -30,14 +30,23 @@ import {
 } from "../../framework";
 import { funOn, label, type Topic } from "./topic";
 import { sleep } from "../../../lib/sleep";
+import { plural } from "../../../lib/text";
 
 type Form = "text" | "pickers" | "choices";
 const FORMS: Form[] = ["text", "pickers", "choices"];
 
 type State = { updates: number; followUps: number; forms: number };
+/** The presses that carry nothing but what they are. */
+const PLAIN = [
+	"private",
+	"think",
+	"thinkPrivately",
+	"update",
+	"slow",
+	"followUp",
+] as const;
 type Msg =
-	| { t: "private" | "think" | "thinkPrivately" | "update" | "slow" }
-	| { t: "followUp" }
+	| { t: (typeof PLAIN)[number] }
 	| { t: "open"; form: Form }
 	| { t: "submit"; form: Form };
 
@@ -234,16 +243,7 @@ export const interactionsPanel = element<State, Msg, InServer>({
 		return "form" in msg ? [TAGS[msg.t], msg.form] : [TAGS[msg.t]];
 	},
 	decode([tag, form]) {
-		const plain = (
-			[
-				"private",
-				"think",
-				"thinkPrivately",
-				"update",
-				"slow",
-				"followUp",
-			] as const
-		).find((t) => TAGS[t] === tag);
+		const plain = PLAIN.find((t) => TAGS[t] === tag);
 		if (plain) return { t: plain };
 		const f = FORMS.find((x) => x === form);
 		if (!f) return undefined;
@@ -254,7 +254,7 @@ export const interactionsPanel = element<State, Msg, InServer>({
 	render: (state) => ({
 		text: md`${label("interactions", 1, "press the buttons: each answers as a button can")}
 **What a button press can answer**
-Updated in place ${String(state.updates)} times · follow-ups: ${String(state.followUps)} · forms sent: ${String(state.forms)}
+Updated in place ${String(state.updates)} ${plural(state.updates, "time")} · follow-ups: ${String(state.followUps)} · forms sent: ${String(state.forms)}
 -# The message menu: right-click this message (or tap and hold it), then Apps → interpunct.`,
 		rows: [
 			[

@@ -1,19 +1,33 @@
-// purge: delete the last messages of a channel. Recent ones go in one bulk delete; Discord
-// refuses those older than two weeks there, so they are deleted one at a time while a
-// progress message counts them.
+// purge: delete the last messages of a channel. There is no undo, so it asks first
+// (plans/ux-style.md rule 10), unless the member said not to ask again: the confirmation is
+// public on text commands and private on slash, only who asked can answer it, and it
+// becomes the result. Recent messages go in one bulk delete; Discord refuses those older
+// than two weeks there, so they are deleted one at a time while a progress message counts
+// them.
 
 import { logger } from "../../../observability/log";
 import { snowflakeTime } from "../../../lib/snowflake";
 import {
-	callOf,
 	arg,
+	askedBy,
+	asksSkipped,
+	callOf,
+	checkAnswer,
 	command,
+	confirmation,
+	emoji,
 	fail,
+	finished,
+	md,
 	message,
 	raw,
+	readAsked,
 	reply,
+	route,
+	skipAsks,
 	type Command,
 	type Ctx,
+	type InServer,
 	type Response,
 } from "../../framework";
 import { plural } from "../../../lib/text";
@@ -59,12 +73,98 @@ function progressText(deleted: number, total: number): string {
 	return `Deleting messages... [\`${"X".repeat(marks) + " ".repeat(10 - marks)}\`] (${deleted} / ${total})`;
 }
 
+/** The kind of ask, for "Don't ask again" (asking.ts asksSkipped). */
+const ASK = "purge";
+
+const deleting: InServer = {
+	guild: true,
+	runner: ["manage_messages_here"],
+	bot: ["manage_messages"],
+};
+
 async function run(ctx: Ctx, { count }: { count: number }): Promise<Response> {
 	const error = await countError(ctx, count);
 	if (error) return fail(raw(error));
+	if (await asksSkipped(ctx, ASK))
+		return reply(raw(await deleteLast(ctx, count)), { tone: "success" });
+	const messages = `${count} ${plural(count, "message")}`;
+	const asked = askedBy(ctx);
+	const id = (answer: string) =>
+		answerRoute.id(answer, String(count), ...asked);
+	return reply(
+		confirmation({
+			question: `Delete the last ${messages} in this channel?`,
+			detail:
+				ctx.surface === "text"
+					? "Pinned messages are kept. Your command message is one of them."
+					: "Pinned messages are kept.",
+			action: `Delete ${messages}`,
+			confirm: { customId: id("go") },
+			dontAsk: { customId: id("always") },
+			cancel: { customId: id("no") },
+		}),
+		{ visibility: ctx.surface === "text" ? "public" : "private" },
+	);
+}
 
+type Answer = {
+	answer: "go" | "always" | "no";
+	count: number;
+	user: string;
+	at: number;
+};
+
+/** The confirmation's buttons: Delete, Don't ask again, Cancel. */
+export const answerRoute = route<Answer, InServer>({
+	prefix: "PURGE",
+	// checked again on the press: they or the bot may have lost the permission since
+	requires: deleting,
+	parse: ([answer, count, user, at]) => {
+		const asked = readAsked(user, at);
+		const n = Number(count);
+		if (
+			(answer !== "go" && answer !== "always" && answer !== "no") ||
+			!asked ||
+			!Number.isInteger(n) ||
+			n < 1 ||
+			n > 100
+		)
+			return undefined;
+		return { answer, count: n, ...asked };
+	},
+	async handle(ctx, a) {
+		const early = checkAnswer(ctx, a, {
+			use: md`use ${await callOf(ctx, purge)}`,
+			does: "delete messages",
+			nothing: "nothing was deleted",
+		});
+		if (early) return early;
+		if (a.answer === "no")
+			return finished("Canceled. Nothing was deleted.");
+		if (a.answer === "always") await skipAsks(ctx, ASK);
+		const done = await deleteLast(ctx, a.count, ctx.message?.id);
+		return finished(md`${raw(emoji("success"))} ${done}`);
+	},
+});
+
+/**
+ * Deletes the channel's last `count` messages but pinned ones and `except` (the
+ * confirmation), with a progress message meanwhile; what it did.
+ */
+async function deleteLast(
+	ctx: Ctx,
+	count: number,
+	except?: string,
+): Promise<string> {
 	const channel = ctx.channelId;
-	const latest = await ctx.discord.messages(channel, count);
+	const latest = (
+		await ctx.discord.messages(
+			channel,
+			except === undefined ? count : Math.min(count + 1, 100),
+		)
+	)
+		.filter((m) => m.id !== except)
+		.slice(0, count);
 	const toDelete = latest.filter((m) => !m.pinned);
 	const skipped = latest.length - toDelete.length;
 	const progress = await ctx.discord.send(
@@ -111,14 +211,11 @@ async function run(ctx: Ctx, { count }: { count: number }): Promise<Response> {
 		.catch((e: unknown) =>
 			log.warn("deleting the progress message failed", { err: e }),
 		);
-	return reply(
-		raw(
-			`Deleted ${toDelete.length} ${plural(toDelete.length, "message")} in this channel.` +
-				(skipped
-					? ` Kept ${skipped} ${plural(skipped, "pinned message")}.`
-					: ""),
-		),
-		{ tone: "success" },
+	return (
+		`Deleted ${toDelete.length} ${plural(toDelete.length, "message")} in this channel.` +
+		(skipped
+			? ` Kept ${skipped} ${plural(skipped, "pinned message")}.`
+			: "")
 	);
 }
 
@@ -130,11 +227,11 @@ export const purge: Command = command({
 		description:
 			"Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.",
 		extendedDescription:
-			'In the text form, your command message is one of them. Messages older than about two weeks are deleted one at a time, which is slower; {Interpunct} shows a progress message meanwhile. {Interpunct} needs Manage Messages in the channel.\n\n{Heading|Common problems}\n- "I need the Manage Messages permission in this channel to use purge." → Give {Interpunct} Manage Messages in the channel.',
+			"In the text form, your command message is one of them. {Interpunct} asks first, since deleted messages can't come back: only you can answer, and {Bold|Don't ask again} deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; {Interpunct} shows a progress message meanwhile. {Interpunct} needs Manage Messages in the channel.\n\n{Heading|Common problems}\n- \"I need the Manage Messages permission in this channel to use purge.\" → Give {Interpunct} Manage Messages in the channel.",
 		examples: [
 			{
 				in: "purge 4",
-				out: "{Atmention|you}, {Emoji|success} Deleted 3 messages in this channel. Kept 1 pinned message.",
+				out: "{Bold|Delete the last 4 messages in this channel?} Pinned messages are kept. Your command message is one of them. You can't undo this. Then {Bold|Delete 4 messages}: {Emoji|success} Deleted 3 messages in this channel. Kept 1 pinned message.",
 			},
 			{
 				in: "purge 101",

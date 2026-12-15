@@ -2,6 +2,7 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { Panel } from "../harness/panels";
 import {
 	ALL_PERMISSIONS,
 	messageText,
@@ -54,6 +55,20 @@ describe("channel management", () => {
 		return { guild, general, other, member, owner: guild.owner };
 	}
 
+	/**
+	 * `user` turned off purge's question ("Don't ask again"): purge deletes at once. The
+	 * tests of what it deletes use this; "purge asks first" tests the question.
+	 */
+	async function noPurgeQuestion(
+		s: ReturnType<typeof setup>,
+		user: FakeUser = s.owner,
+	): Promise<void> {
+		await t.bot.query(
+			"insert into skipped_asks (guild_id, user_id, ask, created_at) values (?, ?, 'purge', 0)",
+			[s.guild.id, user.id],
+		);
+	}
+
 	/** Run a command and return everything the bot posted in that channel. */
 	async function run(
 		channel: ReturnType<typeof setup>["general"],
@@ -80,6 +95,7 @@ describe("channel management", () => {
 	describe("purge", () => {
 		it("bulk-deletes the last N messages (including the command), skipping pinned ones", async () => {
 			const s = setup();
+			await noPurgeQuestion(s);
 			const m1 = t.discord.userSends(s.general, s.member, "one");
 			const m2 = t.discord.userSends(s.general, s.member, "two");
 			const pinned = t.discord.userSends(s.general, s.member, "pinned", {
@@ -143,6 +159,170 @@ describe("channel management", () => {
 					  "<@<user:member>>, <:error:0> You need the **Manage Messages** permission in this channel to use </purge:<id>>.",
 					]
 				`);
+		});
+	});
+
+	describe("purge asks first", () => {
+		/** `user` sends `ip!purge <count>`: the confirmation it posts. */
+		async function ask(
+			s: ReturnType<typeof setup>,
+			count: number,
+			user: FakeUser = s.owner,
+		): Promise<{ confirm: Panel; command: FakeMessage }> {
+			const start = t.discord.mark();
+			const command = t.discord.userSends(
+				s.general,
+				user,
+				`ip!purge ${count}`,
+			);
+			await t.discord.waitForBotMessage(s.general, { after: start });
+			const confirm = new Panel(
+				t.discord,
+				t.discord.botMessagesIn(s.general).at(-1)!,
+				user,
+			);
+			return { confirm, command };
+		}
+		const deleted = (start: number) =>
+			t.discord
+				.callsSince(
+					start,
+					(c) => c.route === BULK_DELETE || c.route === DELETE_MSG,
+				)
+				.flatMap((c) =>
+					c.route === BULK_DELETE
+						? (c.body.messages as string[])
+						: [c.params.message!],
+				)
+				// not the bot's own progress message
+				.filter(
+					(id) =>
+						t.discord.messages.get(id)?.author.id !==
+						t.discord.botUser.id,
+				);
+
+		it("Delete deletes the last N messages (the command is one, the question isn't); the question becomes the result", async () => {
+			const s = setup();
+			const msgs = [1, 2].map((i) =>
+				t.discord.userSends(s.general, s.member, "m" + i),
+			);
+			await t.discord.barrier(s.general);
+			const start = t.discord.mark();
+			const { confirm, command } = await ask(s, 2);
+			expect(t.discord.redact(confirm.text)).toMatchInlineSnapshot(`
+				"<@<user:owner>>, 
+				**Delete the last 2 messages in this channel?**
+				Pinned messages are kept. Your command message is one of them. You can't undo this.
+				-# **Don't ask again** does it now, and next time does it without asking."
+			`);
+			// nothing yet
+			expect(deleted(start)).toEqual([]);
+			await confirm.press("Delete 2 messages");
+			expect(deleted(start).sort()).toEqual(
+				[msgs[1]!.id, command.id].sort(),
+			);
+			expect(confirm.text).toBe(
+				"<:success:0> Deleted 2 messages in this channel.",
+			);
+			// the progress message is gone; the result stays
+			expect(t.discord.botMessagesIn(s.general)).toHaveLength(1);
+		});
+
+		it("Cancel deletes nothing; someone else's press is answered privately", async () => {
+			const s = setup();
+			const admin = t.discord.makeUser("admin");
+			s.guild.addMember(admin, [
+				s.guild.addRole("admins", Perm.ManageMessages),
+			]);
+			const start = t.discord.mark();
+			const { confirm } = await ask(s, 5);
+			const answers = async (user: FakeUser) =>
+				(await confirm.press("Delete 5 messages", user))
+					.filter((r: any) => r.kind === "callback" && r.type === 4)
+					.map((r: any) => t.discord.redact(messageText(r.data)));
+			t.discord.storeInteractionReplies = true;
+			try {
+				expect(await answers(s.member)).toMatchInlineSnapshot(`
+					[
+					  "<:error:0> You need the **Manage Messages** permission in this channel to do that.",
+					]
+				`);
+				expect(await answers(admin)).toMatchInlineSnapshot(`
+					[
+					  "Only <@<user:owner>> can answer this. To delete messages yourself, use </purge:<id>>.",
+					]
+				`);
+			} finally {
+				t.discord.storeInteractionReplies = false;
+			}
+			await confirm.press("Cancel");
+			expect(confirm.text).toBe("Canceled. Nothing was deleted.");
+			expect(deleted(start)).toEqual([]);
+		});
+
+		it("Don't ask again deletes, and from then on purge deletes at once, for that member in that server", async () => {
+			const s = setup();
+			const { confirm, command } = await ask(s, 1);
+			let start = t.discord.mark();
+			await confirm.press("Don't ask again");
+			expect(deleted(start)).toEqual([command.id]);
+			expect(
+				await t.bot.query(
+					"select user_id, ask from skipped_asks where guild_id = ?",
+					[s.guild.id],
+				),
+			).toEqual([{ user_id: s.owner.id, ask: "purge" }]);
+			// the next one deletes at once
+			start = t.discord.mark();
+			t.discord.userSends(s.general, s.owner, "ip!purge 1");
+			const reply = await t.discord.waitForBotMessage(s.general, {
+				after: start,
+				match: /Deleted/,
+			});
+			expect(t.discord.redact(reply.body.content)).toBe(
+				"<@<user:owner>>, <:success:0> Deleted 1 message in this channel.",
+			);
+			// another member is still asked
+			const admin = t.discord.makeUser("admin");
+			s.guild.addMember(admin, [
+				s.guild.addRole("admins", Perm.ManageMessages),
+			]);
+			const asked = await ask(s, 1, admin);
+			expect(asked.confirm.button("Delete 1 message")).toBeDefined();
+		});
+
+		it("/purge asks privately; Delete answers in place", async () => {
+			const s = setup();
+			const msgs = [1, 2].map((i) =>
+				t.discord.userSends(s.general, s.member, "m" + i),
+			);
+			await t.discord.barrier(s.general);
+			t.discord.storeInteractionReplies = true;
+			try {
+				const start = t.discord.mark();
+				const ix = t.discord.slashCommand(s.general, s.owner, "purge", [
+					{ type: 4, name: "count", value: 2 },
+				]);
+				const r = await t.discord.waitForInteractionResponse(ix);
+				expect(r.data.flags & 64).toBe(64);
+				const confirm = new Panel(
+					t.discord,
+					t.discord.botMessagesIn(s.general).at(-1)!,
+					s.owner,
+				);
+				expect(confirm.text).toContain(
+					"**Delete the last 2 messages in this channel?**\nPinned messages are kept. You can't undo this.",
+				);
+				await confirm.press("Delete 2 messages");
+				expect(deleted(start).sort()).toEqual(
+					[msgs[0]!.id, msgs[1]!.id].sort(),
+				);
+				expect(confirm.text).toBe(
+					"<:success:0> Deleted 2 messages in this channel.",
+				);
+			} finally {
+				t.discord.storeInteractionReplies = false;
+			}
 		});
 	});
 
@@ -273,7 +453,7 @@ describe("channel management", () => {
 				  "<@<user:owner>>, <:error:0> Your message was sent to <#<channel:other>>.
 				It could not be sent to <#<channel:locked>>. Maybe <@<user:bot>> does not have permission to Read and Send Messages there?
 				Check the channel settings to see if <@<user:bot>> has permission to read and send messages.
-				> Discord Support: <https://support.discordapp.com/hc/en-us/articles/206029707-How-do-I-set-up-Permissions->
+				> Discord Support: <https://support.discord.com/hc/en-us/articles/206029707-Setting-Up-Permissions-FAQ>
 				> Command Help: <https://interpunct.info/sending-messages-to-multiple-channels>",
 				]
 			`);
@@ -533,6 +713,7 @@ describe("channel management", () => {
 	describe("purge: more", () => {
 		it("one message: deleted on its own, not in bulk", async () => {
 			const s = setup();
+			await noPurgeQuestion(s);
 			const start = t.discord.mark();
 			const cmd = t.discord.userSends(s.general, s.owner, "ip!purge 1");
 			const done = await t.discord.waitForBotMessage(s.general, {
@@ -576,6 +757,7 @@ describe("channel management", () => {
 
 		it("messages older than 13 days are deleted one at a time", async () => {
 			const s = setup();
+			await noPurgeQuestion(s);
 			const old = [1, 2].map((i) =>
 				t.discord.userSends(s.general, s.member, "old " + i, {
 					id: snowflake(Date.now() - 20 * DAY + i),
@@ -607,6 +789,7 @@ describe("channel management", () => {
 		it("the progress bar counts every message, bulk-deleted ones too", async () => {
 			// refreshed every 3 s: after the bulk delete (3) and the first old message, 4 of 5
 			const s = setup();
+			await noPurgeQuestion(s);
 			for (const i of [1, 2])
 				t.discord.userSends(s.general, s.member, "old " + i, {
 					id: snowflake(Date.now() - 20 * DAY + i),
@@ -680,6 +863,7 @@ describe("channel management", () => {
 
 		it("deletes the last N messages (the command isn't one), with the progress message", async () => {
 			const s = setup();
+			await noPurgeQuestion(s);
 			const msgs = [1, 2, 3].map((i) =>
 				t.discord.userSends(s.general, s.member, "m" + i),
 			);
@@ -1008,7 +1192,7 @@ describe("channel management", () => {
 				[
 				  "<@<user:owner>>, <:error:0> Your message could not be sent to <#<channel:voice>> or <#<channel:locked>>. Maybe <@<user:bot>> does not have permission to Read and Send Messages there?
 				Check the channel settings to see if <@<user:bot>> has permission to read and send messages.
-				> Discord Support: <https://support.discordapp.com/hc/en-us/articles/206029707-How-do-I-set-up-Permissions->
+				> Discord Support: <https://support.discord.com/hc/en-us/articles/206029707-Setting-Up-Permissions-FAQ>
 				> Command Help: <https://interpunct.info/sending-messages-to-multiple-channels>",
 				]
 			`);

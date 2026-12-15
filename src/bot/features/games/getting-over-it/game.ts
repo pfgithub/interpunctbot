@@ -160,14 +160,15 @@ const DIRECTIONS = [
 function build(
 	state: GettingOverItState,
 ): DeclarativeBoard<GettingOverItState> {
-	const level = ownGet(goiData().levels, state.level);
+	const { levels, emojis } = goiData();
+	const level = ownGet(levels, state.level);
 	const scene = level
 		? level.text.replace(/{(.+?)}/g, (_, name: string) => {
 				const v = name.trim();
 				const key = v === "player" ? "normalcharacter" : v;
 				// the bot's own emoji of that name, or one of goi.json's
 				if (hasEmoji(key)) return emoji(key);
-				return ownGet(goiData().emojis, key) ?? "{err`" + v + "`}";
+				return ownGet(emojis, key) ?? "{err`" + v + "`}";
 			})
 		: `Level \`${state.level}\` doesn't exist.`;
 	return {

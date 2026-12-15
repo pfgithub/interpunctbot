@@ -407,7 +407,7 @@ With a role, it also shows what share of the server has it. If several roles hav
 **inter·punct** [BOT]: This server has 4 members
 
 **you**: ip!members @cool
-**inter·punct** [BOT]: This server has 1 members with the role @cool \\(25.0%\\)",
+**inter·punct** [BOT]: This server has 1 member with the role @cool \\(25.0%\\)",
   ],
   "minesweeper": [
     "<@<user:member>>, 

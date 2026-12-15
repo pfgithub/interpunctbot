@@ -3,6 +3,7 @@
 // the dispatcher read too (guildSettings).
 
 import GuildRow, { DEFAULT_PREFIX } from "../../../db/guild-row";
+import { isAskSkipped, skipAsk } from "../../../db/skipped-asks";
 import type { GuildSettings } from "../../framework/context";
 import type { SetupCount } from "../../../observability/db-stats";
 
@@ -28,6 +29,9 @@ export function guildSettings(guildId: string): GuildSettings {
 		},
 		loadCommandErrors: async () =>
 			audience(await row.load("command_errors")),
+		loadAskSkipped: (userId, ask) => isAskSkipped(guildId, userId, ask),
+		saveAskSkipped: (userId, ask, now) =>
+			skipAsk(guildId, userId, ask, now),
 	};
 }
 

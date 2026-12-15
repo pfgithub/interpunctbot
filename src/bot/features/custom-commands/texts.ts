@@ -1,6 +1,11 @@
 // The custom commands' replies (markdown, sent as they are).
 
+import { beforeCommand } from "../../framework/naming";
 import type { CustomCommands } from "./storage";
+
+/** A custom command as members type it: the prefix (with a space after a word), then its name. */
+export const typedName = (prefix: string, name: string): string =>
+	beforeCommand(prefix) + name;
 
 const moreInfo = "\n> More Info: <https://interpunct.info/lists>";
 

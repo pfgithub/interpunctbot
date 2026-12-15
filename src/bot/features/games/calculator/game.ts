@@ -144,8 +144,8 @@ export const calculator = element<CalculatorState, string>({
 		}
 		const operator = valueOf(name, OPERATOR);
 		if (operator !== undefined) {
-			if (state.previous && !calculate(state))
-				return refuse("That can't be calculated.");
+			// an operator after a calculation typed in does it first (12 + 3 + → 15 +)
+			if (state.previous) calculate(state);
 			state.previous = {
 				operation: operator as Op,
 				number: state.current,

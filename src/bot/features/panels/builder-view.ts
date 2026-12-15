@@ -19,11 +19,12 @@ import {
 	textBlock,
 	textInput,
 } from "../../framework";
-import { buttonStyle, type PanelButton } from "./panel";
+import { buttonStyle, MAX_LABEL, MAX_URL, type PanelButton } from "./panel";
 import {
 	MAX_BUTTONS,
 	NONE,
 	ON,
+	ROW_WIDTH,
 	type Emoji,
 	type State,
 	type Msg,
@@ -59,11 +60,11 @@ export function render(s: State) {
 
 function renderMessage(s: State) {
 	const rows = [];
-	for (let i = 0; i < s.buttons.length; i += 5)
+	for (let i = 0; i < s.buttons.length; i += ROW_WIDTH)
 		rows.push(
 			row<Msg>(
 				...s.buttons
-					.slice(i, i + 5)
+					.slice(i, i + ROW_WIDTH)
 					.map((b, j) => previewButton(b, i + j, s)),
 			),
 		);
@@ -322,7 +323,7 @@ export function linkForm(b?: PanelButton) {
 							label: "Text",
 							key: "label",
 							input: textInput({
-								maxLength: 80,
+								maxLength: MAX_LABEL,
 								placeholder: "Rules",
 							}),
 						}),
@@ -331,7 +332,7 @@ export function linkForm(b?: PanelButton) {
 				label: "Link",
 				key: "url",
 				input: textInput({
-					maxLength: 512,
+					maxLength: MAX_URL,
 					placeholder: "https://",
 					...(url ? { value: url } : {}),
 				}),
@@ -352,7 +353,7 @@ export function labelForm(b: PanelButton) {
 				key: "label",
 				input: textInput({
 					required: false,
-					maxLength: 80,
+					maxLength: MAX_LABEL,
 					...(b.label ? { value: b.label } : {}),
 				}),
 			}),

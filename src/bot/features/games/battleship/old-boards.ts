@@ -237,11 +237,13 @@ function build(
 									disabled: notAimed,
 								},
 								() => {
-									tileAt(
-										state.their_board,
-										crosshair.x!,
-										crosshair.y!,
-									)!.attacked = true;
+									const { x, y } = crosshair;
+									// a press from an older render, with nothing aimed
+									// at now: the board as it is
+									if (x === undefined || y === undefined)
+										return { state };
+									tileAt(state.their_board, x, y)!.attacked =
+										true;
 									state.crosshair = {};
 									return { state };
 								},

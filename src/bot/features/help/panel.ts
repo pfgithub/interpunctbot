@@ -279,7 +279,7 @@ function parentOf(at: string): string | undefined {
 const link = (label: string, url: string): Button<never> =>
 	button({ label, url });
 
-const helpURL = (anchor?: string) =>
+const helpUrl = (anchor?: string) =>
 	docsUrl("/help") + (anchor ? "#" + anchor : "");
 
 /**
@@ -300,7 +300,7 @@ function content(
 			blocks.push(
 				section<HelpMsg>(
 					raw("## inter·punct help\n" + intro(p.help ?? "`/help`")),
-					link("On the website", helpURL()),
+					link("On the website", helpUrl()),
 				),
 				separator(),
 			);
@@ -327,7 +327,7 @@ function content(
 			blocks.push(
 				section<HelpMsg>(
 					raw(`## ${c.icon} ${c.name}\n-# ${c.about}`),
-					link("On the website", helpURL(categoryAnchor(c))),
+					link("On the website", helpUrl(categoryAnchor(c))),
 				),
 				separator(),
 			);

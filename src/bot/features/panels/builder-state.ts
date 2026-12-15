@@ -3,6 +3,8 @@
 import type { Design } from "../../framework";
 import type { ButtonColor, PanelButton } from "./panel";
 
+/** Buttons in one row: Discord's limit. */
+export const ROW_WIDTH = 5;
 /** The builder holds its preview too: 4 rows of 5 keep it under Discord's 40 components. */
 export const MAX_BUTTONS = 20;
 export const MAX_TEXT = 2000;

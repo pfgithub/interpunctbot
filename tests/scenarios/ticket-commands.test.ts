@@ -298,6 +298,45 @@ describe("ticket commands", () => {
 		expect(await stored(s)).toBeUndefined();
 	});
 
+	it("Turn tickets off: Don't ask again turns them off, and the next time doesn't ask", async () => {
+		const s = await setup({ stored: {} });
+		t.discord.storeInteractionReplies = true;
+		try {
+			const confirm = await turnOff(s);
+			await confirm.press("Don't ask again");
+			expect(t.discord.redact(confirm.text)).toBe(
+				"Tickets are off. To set them up again, use </ticket:<id>>.",
+			);
+			expect(await stored(s)).toBeUndefined();
+			expect(
+				await t.bot.query(
+					"select user_id, ask from skipped_asks where guild_id = ?",
+					[s.guild.id],
+				),
+			).toEqual([{ user_id: s.owner.id, ask: "ticket-disable" }]);
+
+			// set up again, then off at once: no question
+			const panel = await Panel.open(
+				t.discord,
+				s.config,
+				s.owner,
+				"ip!ticket",
+			);
+			await panel.choose("Choose a category", [s.category.id]);
+			expect(await stored(s)).toBeTruthy();
+			expect(
+				t.discord.redact(
+					replies(await panel.press("Turn tickets off")).join("\n"),
+				),
+			).toBe(
+				"Tickets are off. To set them up again, use </ticket:<id>>.",
+			);
+		} finally {
+			t.discord.storeInteractionReplies = false;
+		}
+		expect(await stored(s)).toBeUndefined();
+	});
+
 	// ---------------------------------------------------------------- the controls
 
 	it("🗑️ in a channel of the category that isn't a ticket does nothing", async () => {

@@ -420,4 +420,15 @@ describe("the game commands' text forms", () => {
 		}
 		expect(out).toMatchSnapshot();
 	});
+
+	it("/play rock_paper_scissors still plays with fun turned off", async () => {
+		const s = await setup({ funOff: true });
+		const mark = t.discord.mark();
+		const ix = t.discord.slashCommand(s.general, s.alice, "play", [
+			{ type: 3, name: "game", value: "rock_paper_scissors" },
+		]);
+		const r = await t.discord.waitForInteractionResponse(ix);
+		expect(r.data?.content).toBe("✓");
+		await t.discord.waitForBotMessage(s.general, { after: mark });
+	});
 });

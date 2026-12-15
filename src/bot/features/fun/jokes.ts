@@ -6,15 +6,16 @@ import {
 	callOf,
 	command,
 	docsUsage,
+	emoji,
 	escapeNoPings,
 	fail,
+	loadCommandPrefix,
 	none,
 	raw,
 	reply,
 	type Command,
 } from "../../framework";
 import { fun } from "./requires";
-import { emoji, loadCommandPrefix } from "../../framework";
 import { sleep } from "../../../lib/sleep";
 
 /** A joke: a fake "command not found" that points to the other one. */

@@ -31,19 +31,15 @@ export function drawGridBlocks<T>(
 	h: number,
 	draw: (tile: T, x: number, y: number) => string[],
 ): string[][][] {
-	const res: string[][][] = [];
-	board.tiles.forEach((row, y) => {
-		const rly: string[][] = new Array(h).fill(0).map(() => []);
-		res.push(rly);
+	return board.tiles.map((row, y) => {
+		const lines: string[][] = Array.from({ length: h }, () => []);
 		row.forEach((tile, x) => {
-			const drawn = draw(tile, x, y);
-			drawn.forEach((line, i) => {
-				const ty = i;
-				rly[ty]!.push(line); // draw returns h lines
+			draw(tile, x, y).forEach((line, i) => {
+				lines[i]!.push(line); // draw returns h lines
 			});
 		});
+		return lines;
 	});
-	return res;
 }
 export function forEachTile<T>(
 	board: Grid<T>,
@@ -57,39 +53,14 @@ export function forEachTile<T>(
 }
 export function findTiles<T>(
 	board: Grid<T>,
-	filtration: (tile: T, x: number, y: number) => boolean,
+	matches: (tile: T, x: number, y: number) => boolean,
 ): { tile: T; x: number; y: number }[] {
 	const results: { tile: T; x: number; y: number }[] = [];
 	forEachTile(board, (tile, x, y) => {
-		if (filtration(tile, x, y)) results.push({ tile, x, y });
+		if (matches(tile, x, y)) results.push({ tile, x, y });
 	});
 	return results;
 }
-export function walkGrid<T>(
-	board: Grid<T>,
-	startingPosition: Position,
-	cb: (tile: T, x: number, y: number) => Position | "current" | "previous",
-): { x: number; y: number; distance: number } | undefined {
-	let [cx, cy] = startingPosition;
-	let [x, y] = startingPosition;
-
-	let i = 0;
-	for (; i < 1000;) {
-		const result =
-			cx >= board.w || cx < 0 || cy >= board.h || cy < 0
-				? "previous" // search will now automatically return prev when off board
-				: cb(board.tiles[cy]![cx]!, cx, cy); // inside, checked above
-		if (result === "previous")
-			if (i === 0) return undefined;
-			else return { x, y, distance: i };
-		[x, y] = [cx, cy];
-		i++;
-		if (result === "current") return { x, y, distance: i };
-		[cx, cy] = result;
-	}
-	throw new Error("walkGrid: no end after 1000 steps");
-}
-
 export type Position = [number, number];
 
 export function createGrid<TileData>(

@@ -4,6 +4,7 @@ import { stripMentions } from "../../../lib/text";
 import {
 	arg,
 	command,
+	emoji,
 	escapeNoPings,
 	fail,
 	raw,
@@ -11,7 +12,6 @@ import {
 	type Ctx,
 } from "../../framework";
 import { snowflakeTime } from "../../../lib/snowflake";
-import { emoji } from "../../framework";
 import { fun } from "./requires";
 
 /** The bot as a mention, or its name before it knows its own id. */

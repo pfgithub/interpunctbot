@@ -547,7 +547,7 @@ export class Demo {
 	state(): DemoState {
 		return {
 			sides: this.sides.map((s) => s.state()),
-			users: (this.flow.world?.users ?? DEFAULT_WORLD.users!).map(
+			users: (this.flow.world?.users ?? DEFAULT_WORLD.users).map(
 				(u) => u.name,
 			),
 			flows: this.flowFiles.list().map(({ flow: _f, ...info }) => info),

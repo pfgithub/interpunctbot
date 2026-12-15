@@ -85,7 +85,7 @@ export async function goodbyeOnLeave(
 ): Promise<void> {
 	// the bot itself was removed: the guild is gone from its state
 	if (ctx.guilds.guildName(ctx.guild.id) === undefined) return;
-	// the saved has the user, not the member: {Name} is their global name or username
+	// the event has the user, not the member: {Name} is their global name or username
 	await post(
 		ctx,
 		"goodbye",

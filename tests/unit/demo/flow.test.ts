@@ -11,6 +11,7 @@ import {
 	stepsFor,
 } from "../../../demo/flow/format";
 import { modalAnswers } from "../../../demo/flow/modal-answers";
+import { FlowSession } from "../../../demo/flow/runner";
 import { waitForBot } from "../../../demo/flow/wait";
 import {
 	buildSlashOptions,
@@ -630,5 +631,58 @@ describe("channel names in flows", () => {
 		expect(re.test("ticket-.log")).toBe(true);
 		expect(re.test("ticket-42xlog")).toBe(false);
 		expect(re.test("a-ticket-42.log")).toBe(false);
+	});
+});
+
+describe("matching a message's text", () => {
+	let discord: FakeDiscord | undefined;
+	afterEach(async () => {
+		await discord?.stop();
+		discord = undefined;
+	});
+
+	/** #general with one message from the owner that mentions the member. */
+	async function session(): Promise<FlowSession> {
+		discord = await FakeDiscord.start();
+		const s = new FlowSession(
+			discord,
+			{
+				users: [{ name: "owner", owner: true }, { name: "member" }],
+				channels: [{ name: "general" }],
+				messages: [
+					{ in: "general", from: "owner", content: "hi {member}" },
+				],
+			},
+			{ firstMs: 50 },
+		);
+		await s.start();
+		return s;
+	}
+
+	it("a template in an expect's `contains` matches as the transcript shows it", async () => {
+		const s = await session();
+		expect(s.transcript("general")).toContain("hi @member");
+		const ok = await s.run({
+			as: "owner",
+			in: "general",
+			expect: { last: { contains: "hi {member}" } },
+		});
+		expect(ok.ok).toBe(true);
+		const missed = await s.run({
+			expect: { last: { contains: "bye {member}" } },
+		});
+		expect(missed.error).toMatch(/it doesn't contain "bye @member"/);
+	});
+
+	it("a template in a step's `on.contains` finds the message", async () => {
+		const s = await session();
+		const r = await s.run({
+			as: "owner",
+			in: "general",
+			react: "👍",
+			on: { contains: "hi {member}" },
+		});
+		expect(r.ok).toBe(true);
+		expect(s.transcript("general")).toContain("👍 1");
 	});
 });

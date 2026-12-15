@@ -1,9 +1,13 @@
+// Paper soccer's rules, without Discord: the pitch is a grid of points, and each move
+// draws the line between two of them.
+
 import { createGrid, drawGrid } from "../shared/grid";
 import { type BoardRules, type Move, type Player } from "../shared/board-rules";
 import { emoji, hasEmoji } from "../../../framework";
 
-// a: -1, b: 0, c: 1
+/** A step to a neighbouring point, x then y, each as a: -1, b: 0, c: 1 ("ca": up right). */
 export type Direction = "aa" | "ab" | "ac" | "ba" | "bc" | "ca" | "cb" | "cc";
+/** A line to another point: `to` is its index, `active` the line's index in Pitch.connections. */
 type Connection = { to: number; active: number };
 type Point = {
 	x: number;
@@ -15,71 +19,62 @@ type Point = {
 
 type Pitch = {
 	points: Point[];
+	/** each line between two points: whether it is drawn (the edges are from the start) */
 	connections: boolean[];
 };
 
+const STEPS = { a: -1, b: 0, c: 1 } as const;
+const LETTERS = ["a", "b", "c"] as const;
+
 function directionToDiff(direction: Direction): [number, number] {
-	return direction
-		.split("")
-		.map((itm) => ({ a: -1, b: 0, c: 1 })[itm as "a" | "b" | "c"]) as [
-		number,
-		number,
+	const [x, y] = direction.split("") as [
+		keyof typeof STEPS,
+		keyof typeof STEPS,
 	];
+	return [STEPS[x], STEPS[y]];
 }
 function diffToDirection(diff: [number, number]): Direction {
-	return diff
-		.map((v) =>
-			v === -1
-				? "a"
-				: v === 0
-					? "b"
-					: v === 1
-						? "c"
-						: (() => {
-								throw new Error("bad v: " + v);
-							})(),
-		)
-		.join("") as Direction;
+	const letter = (v: number) => {
+		const l = LETTERS[v + 1];
+		if (l === undefined) throw new Error("not a step: " + v);
+		return l;
+	};
+	return (letter(diff[0]) + letter(diff[1])) as Direction;
 }
-const xyToPtIndex = (x: number, y: number): number => y * 11 + x;
-const inBoard = (x: number, y: number) => {
-	if (x >= 1 && x <= 9 && y >= 2 && y <= 12) return true;
-	if (x >= 4 && x <= 6 && (y === 1 || y === 13)) return true;
-	return false;
-};
-const isEdge = (x: number, y: number) => {
-	if (
-		!inBoard(x + 1, y + 1) ||
-		!inBoard(x + 1, y - 1) ||
-		!inBoard(x - 1, y - 1) ||
-		!inBoard(x - 1, y + 1)
-	)
-		return true;
-	return false;
-};
+/** The pitch is 11 points wide and 14 high. */
+const pointIndex = (x: number, y: number): number => y * 11 + x;
+const inBoard = (x: number, y: number) =>
+	(x >= 1 && x <= 9 && y >= 2 && y <= 12) ||
+	(x >= 4 && x <= 6 && (y === 1 || y === 13));
+const isEdge = (x: number, y: number) =>
+	!inBoard(x + 1, y + 1) ||
+	!inBoard(x + 1, y - 1) ||
+	!inBoard(x - 1, y - 1) ||
+	!inBoard(x - 1, y + 1);
 
 const ballPositions = ["", "bl", "br", "ul", "ur"] as const;
 type BallPosition = (typeof ballPositions)[number];
+/** A square between four points: the lines drawn on its sides and diagonals, and the ball. */
 type DisplayTile =
 	| {
 			up: boolean;
 			left: boolean;
 			down: boolean;
 			right: boolean;
-			diagonbr: boolean;
-			diagonur: boolean;
+			downRight: boolean;
+			upRight: boolean;
 			ball: BallPosition;
 	  }
 	| undefined;
-function displayBoard(
-	board: Pitch,
-	ball: [number, number],
-	winner: boolean,
-	player: string,
-	bottom: boolean,
-): string {
-	const glboard = createGrid<DisplayTile>(8, 12, (rvx, rvy) => {
-		const [x, y] = [rvx + 1, rvy + 1];
+
+/**
+ * The pitch, with the player to move (or the winner) on their end: the top for the first
+ * player, the bottom for the second.
+ */
+function displayBoard(state: PaperSoccer): string {
+	const { board, ball } = state;
+	const tiles = createGrid<DisplayTile>(8, 12, (tx, ty) => {
+		const [x, y] = [tx + 1, ty + 1];
 		if (
 			!inBoard(x, y) ||
 			!inBoard(x + 1, y) ||
@@ -89,22 +84,22 @@ function displayBoard(
 			return undefined;
 		// initBoard makes every point of the 11 by 14 grid, and every connection a
 		// point has
-		const ul = board.points[xyToPtIndex(x, y)]!;
-		const bl = board.points[xyToPtIndex(x, y + 1)]!;
-		const br = board.points[xyToPtIndex(x + 1, y + 1)]!;
-		const bp1 = ball[0] === x ? "l" : ball[0] === x + 1 ? "r" : "";
-		const bp2 = ball[1] === y ? "u" : ball[1] === y + 1 ? "b" : "";
-		const res: DisplayTile = {
+		const ul = board.points[pointIndex(x, y)]!;
+		const bl = board.points[pointIndex(x, y + 1)]!;
+		const br = board.points[pointIndex(x + 1, y + 1)]!;
+		const ballX = ball[0] === x ? "l" : ball[0] === x + 1 ? "r" : "";
+		const ballY = ball[1] === y ? "u" : ball[1] === y + 1 ? "b" : "";
+		return {
 			up: ul.connections.cb
 				? board.connections[ul.connections.cb.active]!
 				: false,
 			left: ul.connections.bc
 				? board.connections[ul.connections.bc.active]!
 				: false,
-			diagonbr: ul.connections.cc
+			downRight: ul.connections.cc
 				? board.connections[ul.connections.cc.active]!
 				: false,
-			diagonur: bl.connections.ca
+			upRight: bl.connections.ca
 				? board.connections[bl.connections.ca.active]!
 				: false,
 			down: br.connections.ab
@@ -113,11 +108,10 @@ function displayBoard(
 			right: br.connections.ba
 				? board.connections[br.connections.ba.active]!
 				: false,
-			ball: (bp1 && bp2 ? bp2 + bp1 : "") as BallPosition,
+			ball: (ballX && ballY ? ballY + ballX : "") as BallPosition,
 		};
-		return res;
 	});
-	const res = drawGrid(glboard, (tile) => {
+	const lines = drawGrid(tiles, (tile) => {
 		if (!tile) return "⬛";
 
 		const mode = [
@@ -126,8 +120,8 @@ function displayBoard(
 			+tile.left,
 			+tile.right,
 			+tile.up,
-			+tile.diagonbr,
-			+tile.diagonur,
+			+tile.downRight,
+			+tile.upRight,
 			ballPositions.indexOf(tile.ball),
 		];
 
@@ -137,19 +131,15 @@ function displayBoard(
 			throw new Error("Bad tile match " + JSON.stringify(mode));
 		return emoji(name);
 	}).split("\n");
-	for (const line of [0, res.length - 1]) {
-		res[line] = res[line]!.slice(0, res[line]!.length - 3); // a line of the board
-	}
-	const pl = winner ? "<@" + player + "> won." : "<@" + player + ">'s turn";
-	return (
-		"-\n" +
-		(bottom ? "-" : pl) +
-		"\n" +
-		res.join("\n") +
-		"\n" +
-		(bottom ? pl : "-")
+	// the goal rows end in three ⬛ outside the pitch: they are cut off
+	for (const i of [0, lines.length - 1])
+		lines[i] = lines[i]!.slice(0, lines[i]!.length - 3);
+	const player = `<@${state.players[state.turn]!.id}>`; // turn is 0 or 1, of two players
+	const status = state.over ? `${player} won.` : `${player}'s turn`;
+	const bottom = state.turn === 1;
+	return ["-", bottom ? "-" : status, ...lines, bottom ? status : "-"].join(
+		"\n",
 	);
-	// put <@player> on the bottom if they win by getting to the bottom
 }
 
 function initBoard(): Pitch {
@@ -160,46 +150,43 @@ function initBoard(): Pitch {
 		) as Point[],
 		connections: [],
 	};
-	const getOrMakeConnection = (
+	/** The line from (x, y) in `direction`: the one its other end has, or a new one. */
+	const connectionTo = (
 		x: number,
 		y: number,
 		direction: Direction,
 	): Connection | undefined => {
 		if (!inBoard(x, y)) return undefined;
-		const [fstx, fsty] = directionToDiff(direction);
-		const [dx, dy] = [x + fstx, y + fsty];
-		if (!inBoard(dx, dy)) return undefined;
-		const dpos = xyToPtIndex(dx, dy);
-		const foundpt = res.points[dpos];
-		const inverseDir = diffToDirection([-fstx, -fsty]);
-		if (foundpt) {
-			if (!foundpt.connections[inverseDir])
-				throw new Error("missing required connection?");
-			return { to: dpos, active: foundpt.connections[inverseDir].active };
-		} else {
-			const edge =
-				isEdge(x, y) && isEdge(dx, dy) && (x === dx) !== (y === dy);
-			const nidx = res.connections.push(edge) - 1;
-			return { to: dpos, active: nidx };
+		const [dx, dy] = directionToDiff(direction);
+		const [tx, ty] = [x + dx, y + dy];
+		if (!inBoard(tx, ty)) return undefined;
+		const to = pointIndex(tx, ty);
+		const other = res.points[to];
+		if (other) {
+			const back = other.connections[diffToDirection([-dx, -dy])];
+			if (!back) throw new Error("missing required connection?");
+			return { to, active: back.active };
 		}
+		// a line along the edge is drawn from the start
+		const edge =
+			isEdge(x, y) && isEdge(tx, ty) && (x === tx) !== (y === ty);
+		return { to, active: res.connections.push(edge) - 1 };
 	};
-	// connections are links between two points
 
 	for (let y = 0; y < 14; y++) {
 		for (let x = 0; x < 11; x++) {
-			const ptIndex = xyToPtIndex(x, y);
-			res.points[ptIndex] = {
+			res.points[pointIndex(x, y)] = {
 				x,
 				y,
 				connections: {
-					aa: getOrMakeConnection(x, y, "aa"),
-					ab: getOrMakeConnection(x, y, "ab"),
-					ac: getOrMakeConnection(x, y, "ac"),
-					ba: getOrMakeConnection(x, y, "ba"),
-					bc: getOrMakeConnection(x, y, "bc"),
-					ca: getOrMakeConnection(x, y, "ca"),
-					cb: getOrMakeConnection(x, y, "cb"),
-					cc: getOrMakeConnection(x, y, "cc"),
+					aa: connectionTo(x, y, "aa"),
+					ab: connectionTo(x, y, "ab"),
+					ac: connectionTo(x, y, "ac"),
+					ba: connectionTo(x, y, "ba"),
+					bc: connectionTo(x, y, "bc"),
+					ca: connectionTo(x, y, "ca"),
+					cb: connectionTo(x, y, "cb"),
+					cc: connectionTo(x, y, "cc"),
 				},
 			};
 		}
@@ -208,7 +195,8 @@ function initBoard(): Pitch {
 	return res;
 }
 
-export const buttonReactions: { [key in Direction]: string } = {
+/** Each direction's move button key (board-rules.ts Move). */
+export const moveButtons: { [key in Direction]: string } = {
 	aa: "↖️",
 	ba: "⬆️",
 	ca: "↗️",
@@ -228,23 +216,28 @@ export type PaperSoccer = {
 	over?: { reason: string; gaveUp?: true };
 };
 
-function availableConnections(
+/**
+ * The lines at (x, y) not drawn yet, counted before the line the ball came in on is drawn:
+ * "all" (a new point: the turn ends), "none" (only that line: the ball is stuck) or "some"
+ * (the player goes again).
+ */
+function freeConnections(
 	state: { board: Pitch },
 	x: number,
 	y: number,
 ): "none" | "some" | "all" {
-	let connections = 0;
-	let maxConnections = 0;
+	let free = 0;
+	let all = 0;
 
-	const point = state.board.points[xyToPtIndex(x, y)]!; // the ball is on the grid
-	for (const conxn of Object.values(point.connections)) {
-		if (conxn) {
-			maxConnections += 1;
-			if (!state.board.connections[conxn.active]) connections += 1;
+	const point = state.board.points[pointIndex(x, y)]!; // the ball is on the grid
+	for (const connection of Object.values(point.connections)) {
+		if (connection) {
+			all += 1;
+			if (!state.board.connections[connection.active]) free += 1;
 		}
 	}
-	if (connections === maxConnections) return "all";
-	if (connections === 1) return "none";
+	if (free === all) return "all";
+	if (free === 1) return "none";
 	return "some";
 }
 
@@ -258,25 +251,23 @@ export const paperSoccerRules: BoardRules<PaperSoccer> = {
 		};
 	},
 	moves(state) {
-		const resMoves: Move<PaperSoccer>[] = [];
-		const index = xyToPtIndex(...state.ball);
-		const point = state.board.points[index]!; // the ball is on the grid
+		const moves: Move<PaperSoccer>[] = [];
+		const point = state.board.points[pointIndex(...state.ball)]!; // the ball is on the grid
 
-		for (const [dir, conxn] of Object.entries(point.connections) as [
-			Direction,
-			Connection,
-		][]) {
-			if (!conxn) continue;
-			if (state.board.connections[conxn.active]) continue;
-			resMoves.push({
-				button: buttonReactions[dir],
+		for (const [direction, connection] of Object.entries(
+			point.connections,
+		) as [Direction, Connection | undefined][]) {
+			if (!connection) continue;
+			if (state.board.connections[connection.active]) continue;
+			moves.push({
+				button: moveButtons[direction],
 				player: state.players[state.turn]!, // turn is 0 or 1, of two players
 				apply: (state) => {
-					const [ofstx, ofsty] = directionToDiff(dir);
-					state.ball[0] += ofstx;
-					state.ball[1] += ofsty;
-					const conxnCnt = availableConnections(state, ...state.ball);
-					state.board.connections[conxn.active] = true;
+					const [dx, dy] = directionToDiff(direction);
+					state.ball[0] += dx;
+					state.ball[1] += dy;
+					const free = freeConnections(state, ...state.ball);
+					state.board.connections[connection.active] = true;
 					if (state.ball[1] === 1) {
 						// p0 wins
 						state.turn = 0;
@@ -285,11 +276,11 @@ export const paperSoccerRules: BoardRules<PaperSoccer> = {
 						// p1 wins
 						state.turn = 1;
 						state.over = { reason: "Got in goal" };
-					} else if (conxnCnt === "all") {
+					} else if (free === "all") {
 						// next turn
 						state.turn += 1;
 						state.turn %= state.players.length;
-					} else if (conxnCnt === "none") {
+					} else if (free === "none") {
 						// other player wins
 						state.turn += 1;
 						state.turn %= state.players.length;
@@ -302,18 +293,10 @@ export const paperSoccerRules: BoardRules<PaperSoccer> = {
 			});
 		}
 
-		return resMoves;
+		return moves;
 	},
 	isOver(state) {
 		return !!state.over;
 	},
-	render(state) {
-		return displayBoard(
-			state.board,
-			state.ball,
-			!!state.over,
-			state.players[state.turn]!.id,
-			state.turn === 1,
-		);
-	},
+	render: displayBoard,
 };

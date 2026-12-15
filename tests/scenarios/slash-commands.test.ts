@@ -648,7 +648,7 @@ describe("slash commands", () => {
 				Server ID: \`<guild:test guild>\` (shard id 0)
 
 				Autodelete:
-				Diagnostics for autodelete are not implemented yet. If you are having trouble with autodelete, you can ask for help on the support server
+				</autodelete:<id>> shows each rule and says which ones can't delete, and why
 
 				Support server:
 				If you need help with the bot, you can ask on the support server: <https://interpunct.info/support>"

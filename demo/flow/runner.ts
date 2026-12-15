@@ -47,6 +47,7 @@ import {
 	messageTranscript,
 	pickMessage,
 	namePattern,
+	plainText,
 	type Component,
 	type NameKind,
 	type Names,
@@ -61,8 +62,12 @@ import {
 } from "./slash.ts";
 import { sleep, waitForBot, type WaitOptions } from "./wait.ts";
 
-/** The world when a flow doesn't set one: an owner, an admin and a member in #general. */
-export const DEFAULT_WORLD: World = {
+/**
+ * The world when a flow doesn't set one: an owner, an admin and a member in #general. Its
+ * parts also stand in for the ones a flow's world leaves out.
+ */
+export const DEFAULT_WORLD: World &
+	Required<Pick<World, "guild" | "roles" | "channels" | "users">> = {
 	guild: "Demo server",
 	roles: [{ name: "Admin", permissions: ["Administrator"] }],
 	channels: [{ name: "general" }],
@@ -127,6 +132,13 @@ type Sent = { interaction?: { id: string }; source?: FakeMessage };
 
 /** A form's answers by field label (or custom_id). */
 type FormAnswers = Record<string, string | boolean | string[]>;
+
+/** What a user typed and hasn't sent (`chat`, in channel `in`), and filled in a form and hasn't submitted. */
+export type UserDrafts = {
+	chat?: Step;
+	in?: string;
+	form?: Record<string, unknown>;
+};
 
 /** A click, select, react or menu found no message with what it needs. */
 class NothingToActOn extends Error {}
@@ -205,12 +217,12 @@ export class FlowSession {
 		const d = this.discord;
 		const w = this.world;
 		d.storeInteractionReplies = true;
-		const users = w.users ?? DEFAULT_WORLD.users!;
+		const users = w.users ?? DEFAULT_WORLD.users;
 		const ownerSpec = users.find((u) => u.owner) ?? users[0];
 		if (!ownerSpec) throw new Error("world: no users");
 		const owner = d.makeUser(ownerSpec.name);
 		this.guild = d.createGuild({
-			name: w.guild ?? "Demo server",
+			name: w.guild ?? DEFAULT_WORLD.guild,
 			owner,
 			botPermissions:
 				w.botPermissions === undefined || w.botPermissions === "all"
@@ -218,7 +230,7 @@ export class FlowSession {
 					: permissions(w.botPermissions, "botPermissions"),
 		});
 		const g = this.guild;
-		for (const r of w.roles ?? DEFAULT_WORLD.roles!) {
+		for (const r of w.roles ?? DEFAULT_WORLD.roles) {
 			const role = g.addRole(
 				r.name,
 				permissions(r.permissions, `role ${r.name}`),
@@ -238,7 +250,7 @@ export class FlowSession {
 				(u.roles ?? []).map((name) => this.role(name)),
 			);
 		}
-		const channels = w.channels ?? DEFAULT_WORLD.channels!;
+		const channels = w.channels ?? DEFAULT_WORLD.channels;
 		// categories first, so channels can be put in them
 		const ordered = [
 			...channels.filter((c) => c.type === "category"),
@@ -379,6 +391,14 @@ export class FlowSession {
 				return id ? u.id : `<@${u.id}>`;
 			},
 		);
+	}
+
+	/**
+	 * A flow's text as a transcript shows it, to find in one: templates filled in, then
+	 * mentions and custom emoji as their names ("{member}" is "@member").
+	 */
+	private asShown(text: string, names: Names): string {
+		return plainText(this.expand(text), names);
 	}
 
 	/** Messages in a channel that `user` sees (everyone's ephemeral ones without), oldest first. */
@@ -902,14 +922,8 @@ export class FlowSession {
 	}
 
 	/** What each user has typed and not sent, filled in and not submitted. */
-	drafts(): Record<
-		string,
-		{ chat?: Step; in?: string; form?: Record<string, unknown> }
-	> {
-		const out = Object.create(null) as Record<
-			string,
-			{ chat?: Step; in?: string; form?: Record<string, unknown> }
-		>;
+	drafts(): Record<string, UserDrafts> {
+		const out = Object.create(null) as Record<string, UserDrafts>;
 		for (const [u, d] of this.chatDrafts)
 			out[u] = { chat: d.step, in: d.in };
 		for (const [u, f] of this.formDrafts) out[u] = { ...out[u], form: f };
@@ -989,9 +1003,11 @@ export class FlowSession {
 			if (want.from === "bot" && !v.author.bot) fail("not from the bot");
 			if (want.from && want.from !== "bot" && v.author.name !== want.from)
 				fail(`not from ${want.from}`);
-			for (const c of [want.contains ?? []].flat())
-				if (!text.includes(this.expand(c)))
-					fail(`it doesn't contain "${this.expand(c)}"`);
+			for (const c of [want.contains ?? []].flat()) {
+				const shown = this.asShown(c, this.names());
+				if (!text.includes(shown))
+					fail(`it doesn't contain "${shown}"`);
+			}
 			if (
 				want.ephemeral !== undefined &&
 				want.ephemeral !== !!v.ephemeralFor

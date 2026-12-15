@@ -1,6 +1,6 @@
 // The games: every button game and rock paper scissors as persistent elements, trivia and
 // randomword, /play and its picker, the games' text commands (`ip!<game>`), and the routes
-// for buttons posted before the games were elements (old-ids.ts).
+// for buttons posted before the games were elements (old-buttons.ts).
 
 import type { Feature } from "../../framework";
 import { battleshipOldBoard } from "./battleship/old-boards";
@@ -19,13 +19,14 @@ import { createPlay } from "./play";
 import { createTrophies } from "./random-word/game";
 import { textCommand } from "./shared/game-command";
 import { expiredRockPaperScissors, oldGameIds } from "./old-buttons";
-import { counted } from "./metrics";
+import { counted, registerGameMetrics } from "./metrics";
 
 import { rockPaperScissors } from "./rock-paper-scissors/game";
 import { ticTacToe } from "./tic-tac-toe/game";
 
 /** The games feature, with its own state (random word's trophies) for this bot process. */
 export function games(): Feature {
+	registerGameMetrics();
 	const { play, gamePicker, startGame } = createPlay({
 		trophies: createTrophies(),
 	});

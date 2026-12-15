@@ -294,6 +294,7 @@ exports[`registration order > registers commands, docs and slash payloads in a f
   "routes": [
     "boo_btn",
     "TESTSAFEMODE",
+    "PURGE",
     "SETTINGS_AREA",
     "CREATETICKET",
     "TICKET_CLOSE",
