@@ -84,13 +84,6 @@ describe("ticket commands", () => {
 		expect(answer).toContain("Choose a category");
 	});
 
-	it("/ticket needs Manage Server", async () => {
-		const s = await setup();
-		const answer = await slashPanel(s, s.member);
-		expect(answer).not.toContain("🎫 Tickets");
-		expect(answer).toContain("error");
-	});
-
 	// ---------------------------------------------------------------- the panel's checks
 
 	it("the transcripts channel: the panel says when the bot can't see or post in it", async () => {
@@ -108,7 +101,7 @@ describe("ticket commands", () => {
 			);
 			await panel.choose("No transcripts", [s.transcripts.id]);
 			// stored all the same: the server can fix the permissions afterwards
-			expect((await stored(s)).transcripts).toBe(s.transcripts.id);
+			expect((await stored(s))?.transcripts).toBe(s.transcripts.id);
 			out.push(
 				t.discord.redact(
 					panel.text
@@ -203,7 +196,7 @@ describe("ticket commands", () => {
 				),
 			),
 		).toEqual([["Ask for a rank", { name: "🎫" }, 1]]);
-		expect((await stored(s)).button).toEqual({
+		expect((await stored(s))?.button).toEqual({
 			channel: s.requests.id,
 			message: posted.id,
 		});
@@ -224,7 +217,7 @@ describe("ticket commands", () => {
 					c.params.channel === s.transcripts.id,
 			),
 		).toEqual([]);
-		expect((await stored(s)).button.channel).toBe(s.requests.id);
+		expect((await stored(s))?.button?.channel).toBe(s.requests.id);
 	});
 
 	// ---------------------------------------------------------------- Turn tickets off
@@ -255,7 +248,7 @@ describe("ticket commands", () => {
 		} finally {
 			t.discord.storeInteractionReplies = false;
 		}
-		expect(await stored(s)).toBeTruthy();
+		expect(await stored(s))?.toBeTruthy();
 	});
 
 	it("Turn tickets off: a presser who lost Manage Roles since can't answer", async () => {
@@ -293,7 +286,7 @@ describe("ticket commands", () => {
 		} finally {
 			t.discord.storeInteractionReplies = false;
 		}
-		expect(await stored(s)).toBeTruthy();
+		expect(await stored(s))?.toBeTruthy();
 	});
 
 	it("Turn tickets off: only who asked can answer", async () => {
@@ -322,7 +315,7 @@ describe("ticket commands", () => {
 				  "<:error:0> You need the **Manage Server** permission to do that.",
 				]
 			`);
-			expect(await stored(s)).toBeTruthy();
+			expect(await stored(s))?.toBeTruthy();
 
 			await confirm.press("Turn tickets off");
 			expect(t.discord.redact(confirm.text)).toBe(
@@ -331,7 +324,7 @@ describe("ticket commands", () => {
 		} finally {
 			t.discord.storeInteractionReplies = false;
 		}
-		expect(await stored(s)).toBeUndefined();
+		expect(await stored(s))?.toBeUndefined();
 	});
 
 	it("Turn tickets off: Don't ask again turns them off, and the next time doesn't ask", async () => {
@@ -343,7 +336,7 @@ describe("ticket commands", () => {
 			expect(t.discord.redact(confirm.text)).toBe(
 				"Tickets are off. To set them up again, use </ticket:<id>>.",
 			);
-			expect(await stored(s)).toBeUndefined();
+			expect(await stored(s))?.toBeUndefined();
 			expect(
 				await t.bot.query(
 					"select user_id, ask from skipped_asks where guild_id = ?",
@@ -359,7 +352,7 @@ describe("ticket commands", () => {
 				"ip!ticket",
 			);
 			await panel.choose("Choose a category", [s.category.id]);
-			expect(await stored(s)).toBeTruthy();
+			expect(await stored(s))?.toBeTruthy();
 			expect(
 				t.discord.redact(
 					replies(await panel.press("Turn tickets off")).join("\n"),
@@ -370,7 +363,7 @@ describe("ticket commands", () => {
 		} finally {
 			t.discord.storeInteractionReplies = false;
 		}
-		expect(await stored(s)).toBeUndefined();
+		expect(await stored(s))?.toBeUndefined();
 	});
 
 	// ---------------------------------------------------------------- the controls
@@ -818,7 +811,7 @@ describe("ticket commands", () => {
 		// a ticket from before; the server then dropped the invitation (only possible in
 		// the database: no command unsets it)
 		const { channel, header } = await openTicket(s);
-		const ticket = await stored(s);
+		const ticket: Record<string, unknown> = { ...(await stored(s)) };
 		delete ticket.invitation;
 		await t.bot.query("update guilds set ticket = ? where id = ?", [
 			JSON.stringify(ticket),
@@ -856,7 +849,7 @@ describe("ticket commands", () => {
 		const elsewhere = other.addChannel("elsewhere");
 		t.discord.deliverGuild(other);
 		// only possible in the database: the commands take channels of this server
-		const ticket = await stored(s);
+		const ticket: Record<string, unknown> = { ...(await stored(s)) };
 		ticket.transcripts = elsewhere.id;
 		ticket.logsChannel = elsewhere.id;
 		await t.bot.query("update guilds set ticket = ? where id = ?", [

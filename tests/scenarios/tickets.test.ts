@@ -58,7 +58,7 @@ describe("tickets", () => {
 
 	// ---------------------------------------------------------------- configuration
 
-	it("the ticket panel needs Manage Server; the old setup commands say where they went", async () => {
+	it("a member without the permissions can't use the ticket panel; the old setup commands say where they went", async () => {
 		const s = await setup();
 		expect(await cmd(s, "ip!ticket", s.member)).toMatchInlineSnapshot(
 			`"<@<user:member>>, <:error:0> You need the **Manage Server** permission to use </ticket:<id>>."`,
@@ -93,7 +93,7 @@ describe("tickets", () => {
 			  "<:error:0> You need the **Manage Server** permission to do that.",
 			]
 		`);
-		expect(await stored(s)).toBeUndefined();
+		expect(await stored(s))?.toBeUndefined();
 
 		// the same answer for anyone
 		const said = new Set<string>();
@@ -139,7 +139,7 @@ describe("tickets", () => {
 			  "\`ip!ticket logs\` has a new home. Ticket logs are discontinued (Discord now expires attachment links). Choose a transcripts channel in </ticket:<id>> instead: it copies every message and attachment sent in a ticket.",
 			]
 		`);
-		expect(await stored(s)).toBeUndefined();
+		expect(await stored(s))?.toBeUndefined();
 	});
 
 	it("the panel says what's missing until tickets work: a category, then the button", async () => {
@@ -161,7 +161,7 @@ describe("tickets", () => {
 		expect(status()).toBe(
 			"-# Almost ready: post the button where members ask for help.",
 		);
-		expect(await stored(s)).toEqual({
+		expect(await stored(s))?.toEqual({
 			dmOnClose: true,
 			category: s.category.id,
 		});
@@ -198,7 +198,7 @@ describe("tickets", () => {
 		expect(t.discord.redact(status())).toBe(
 			"-# Ready: members open tickets with the button in <#<channel:rank-requests>>.",
 		);
-		expect(await stored(s)).toEqual({
+		expect(await stored(s))?.toEqual({
 			dmOnClose: true,
 			category: s.category.id,
 			button: { channel: s.requests.id, message: posted.id },
@@ -232,7 +232,7 @@ describe("tickets", () => {
 		await panel.choose("Only staff close tickets, nobody is told", []);
 		await panel.press("Edit"); // the welcome message
 		await panel.submit({ "Welcome message": "Hi {Mention}!" });
-		expect(await stored(s)).toEqual({
+		expect(await stored(s))?.toEqual({
 			category: s.category.id,
 			staff: [staff.id],
 			pingMentions: { parse: [], users: [], roles: [staff.id] },
@@ -268,7 +268,7 @@ describe("tickets", () => {
 		]);
 		await panel.press("Edit");
 		await panel.submit({ "Welcome message": "" });
-		expect(await stored(s)).toEqual({
+		expect(await stored(s))?.toEqual({
 			category: s.category.id,
 			creatorCannotClose: false,
 			dmOnClose: true,
@@ -289,13 +289,13 @@ describe("tickets", () => {
 		const pressQuestion = () => panel.press("Edit", { nth: 1 });
 		await pressQuestion();
 		await panel.submit({ Question: "  What's your account name?  " });
-		expect((await stored(s)).question).toBe("What's your account name?");
+		expect((await stored(s))?.question).toBe("What's your account name?");
 		expect(panel.text).toContain(
 			"**Question before it opens**\n> What's your account name?",
 		);
 		await pressQuestion();
 		await panel.submit({ Question: "" });
-		expect(await stored(s)).not.toHaveProperty("question");
+		expect(await stored(s))?.not.toHaveProperty("question");
 		expect(panel.text).toContain(
 			"**Question before it opens**\n-# None: the ticket opens at once.",
 		);
@@ -441,7 +441,7 @@ describe("tickets", () => {
 		await again.press("Make one");
 		const made = t.discord.channelNamed(s.guild, "Tickets")!;
 		expect(made.type).toBe(4);
-		expect((await stored(s)).category).toBe(made.id);
+		expect((await stored(s))?.category).toBe(made.id);
 		expect(shown(again)).toMatchInlineSnapshot(
 			`"-# Almost ready: post the button where members ask for help."`,
 		);
@@ -501,7 +501,7 @@ describe("tickets", () => {
 		expect(
 			s.category.permission_overwrites.some((o) => o.id === helpers.id),
 		).toBe(false);
-		expect((await stored(s)).staff).toBeUndefined();
+		expect((await stored(s))?.staff).toBeUndefined();
 	});
 
 	it("Manage Server alone doesn't open the ticket panel: it also needs Manage Channels and Manage Roles", async () => {
@@ -583,7 +583,7 @@ describe("tickets", () => {
 		).toEqual([
 			"<:warning:0> You can't send messages in <#<channel:staff-only>>, so I won't post there for you: choose another channel.",
 		]);
-		expect((await stored(s)).transcripts).toBeUndefined();
+		expect((await stored(s))?.transcripts).toBeUndefined();
 	});
 
 	it("when marking the ticket written fails, the member's command in it still runs", async () => {
@@ -639,7 +639,9 @@ describe("tickets", () => {
 		).toEqual([
 			"<:warning:0> That's too long: a message holds 2000 characters, and this one comes to 2598. Shorten it.",
 		]);
-		expect((await stored(s)).welcome).toBe("Please describe your request.");
+		expect((await stored(s))?.welcome).toBe(
+			"Please describe your request.",
+		);
 	});
 
 	it("Make one for transcripts hides it from everyone, even when the category is public", async () => {
@@ -652,7 +654,7 @@ describe("tickets", () => {
 		);
 		await panel.press("Make one");
 		const made = t.discord.channelNamed(s.guild, "ticket-transcripts")!;
-		expect((await stored(s)).transcripts).toBe(made.id);
+		expect((await stored(s))?.transcripts).toBe(made.id);
 		expect(
 			made.permission_overwrites.find((o) => o.id === s.guild.id),
 		).toMatchObject({ allow: 0n, deny: Perm.ViewChannel });
@@ -699,7 +701,7 @@ describe("tickets", () => {
 				Every ticket setting is removed. Ticket channels that are open now stay. You can't undo this.
 				-# **Don't ask again** does it now, and next time does it without asking."
 			`);
-			expect(await stored(s)).toBeDefined();
+			expect(await stored(s))?.toBeDefined();
 			await confirm.press("Turn tickets off");
 			expect(t.discord.redact(confirm.text)).toMatchInlineSnapshot(
 				`"Tickets are off. To set them up again, use </ticket:<id>>."`,
@@ -707,7 +709,7 @@ describe("tickets", () => {
 		} finally {
 			t.discord.storeInteractionReplies = false;
 		}
-		expect(await stored(s)).toBeUndefined();
+		expect(await stored(s))?.toBeUndefined();
 
 		// reacting on the old invitation does nothing now
 		const after = t.discord.mark();
@@ -1106,9 +1108,9 @@ describe("tickets", () => {
 		`);
 		const settings = await stored(s);
 		expect([
-			settings.staff,
-			settings.pingMentions,
-			settings.welcome,
+			settings?.staff,
+			settings?.pingMentions,
+			settings?.welcome,
 		]).toEqual([
 			[staff.id],
 			{ parse: [], users: [], roles: [] },
@@ -1174,7 +1176,7 @@ describe("tickets", () => {
 				await owners.choose("Nobody is pinged", [open.id, closed.id]),
 			),
 		).toEqual([]);
-		expect((await stored(s)).pingMentions).toEqual({
+		expect((await stored(s))?.pingMentions).toEqual({
 			parse: [],
 			users: [],
 			roles: [open.id, closed.id],
