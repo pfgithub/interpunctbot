@@ -34,11 +34,12 @@ async function whoCanUse(
 	roles: readonly string[],
 ): Promise<string> {
 	if (roles.length === 0) return "Anyone can now use this emoji.";
-	const undo = await callOf(ctx, unrestrict, { emoji: e.id });
+	// the command, then the emoji itself: its markup in a code span would show raw
+	const undo = await callOf(ctx, unrestrict);
 	return (
 		"This emoji can now only be used by members with any of these roles:\n" +
 		roleList(roles) +
-		`\n> If this was a mistake, reset the restrictions for this emoji with ${undo.markdown}`
+		`\n> If this was a mistake, reset the restrictions for this emoji with ${undo.markdown} ${shown(e)}`
 	);
 }
 
