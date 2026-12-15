@@ -13,20 +13,19 @@
 	"main": "built/src/bot/main.js",
 	"scripts": {
 		"build": "tsc",
-		"dev": "tsc && bash scripts/dev.sh",
 		"demo": "node --experimental-transform-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON demo/main.ts",
 		"demo:fonts": "node --experimental-transform-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON demo/fonts.ts",
 		"editor": "node --experimental-transform-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON demo/editor.ts",
 		"test": "vitest run",
 		"coverage": "node scripts/vitest-with-env.mjs BOT_COVERAGE_DIR=coverage/bot run --coverage && node tools/coverage-report/report.ts",
 		"lint": "npm run lint:eslint && npm run typecheck",
-		"lint:eslint": "eslint --max-warnings 0 src tests tools demo migrations",
-		"typecheck": "tsc --noEmit -p . && tsc -p tests && tsc -p tools/coverage-report && tsc -p demo && tsc -p migrations",
+		"lint:eslint": "eslint --max-warnings 0 .",
+		"typecheck": "tsc --noEmit -p . && tsc -p tests && tsc -p tools/coverage-report && tsc -p demo && tsc -p tsconfig.js.json",
 		"knip": "knip --include files,dependencies,unlisted,unresolved,binaries",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
 		"docs:record": "node scripts/vitest-with-env.mjs HELP_SITE_OUT=website/src/generated/discord.json run tests/scenarios/help-site.test.ts",
-		"docs:gen": "tsc && node built/src/bot/main.js --gen-docs website",
+		"docs:gen": "node built/src/bot/main.js --gen-docs website",
 		"website:build": "npm run docs:record && npm run docs:gen && npm --prefix website ci && npm --prefix website run build && npm --prefix website run check-links"
 	},
 	"dependencies": {

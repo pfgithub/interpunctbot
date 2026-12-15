@@ -10,10 +10,15 @@ import type { TicketConfig } from "./storage";
 const COLORS = { green: 3066993, red: 15158332 };
 
 /** Best effort: a logs channel the bot can't post in must not stop a ticket opening or closing. */
+/** "<@id>'s ticket", or "A ticket with no owner" when its topic names no one. */
+export function whoseTicket(owner: string | undefined): string {
+	return owner ? `<@${owner}>'s ticket` : "A ticket with no owner";
+}
+
 export async function logNotice(
 	ctx: Pick<BackgroundCtx, "guild" | "guilds" | "discord">,
 	config: TicketConfig,
-	ticketOwnerId: string,
+	ticketOwnerId: string | undefined,
 	text: string,
 	color: keyof typeof COLORS,
 ): Promise<void> {
@@ -30,17 +35,17 @@ export async function logNotice(
 			channel.type !== (ChannelType.GuildText as number)
 		)
 			return;
-		const user = await ctx.discord
-			.user(ticketOwnerId)
-			.catch(() => undefined);
+		const user = ticketOwnerId
+			? await ctx.discord.user(ticketOwnerId).catch(() => undefined)
+			: undefined;
 		const author = user
 			? {
 					name: user.username + "#" + (user.discriminator ?? "0"),
 					iconUrl: user.avatarUrl && user.avatarUrl + "?size=32",
 				}
-			: { name: "id: " + ticketOwnerId };
+			: { name: ticketOwnerId ? "id: " + ticketOwnerId : "no owner" };
 		await ctx.discord.send(logsId, {
-			...message(raw(`<@${ticketOwnerId}>'s ticket`)),
+			...message(raw(whoseTicket(ticketOwnerId))),
 			embeds: [
 				embed({ author, color: COLORS[color], description: raw(text) }),
 			],

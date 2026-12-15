@@ -1,0 +1,24 @@
+{
+	// The plain JavaScript that nothing compiles: the knex migrations, the eslint rule, the
+	// scripts and the website's link check. Type-checked from their JSDoc and the types of
+	// what they import; implicit any is allowed (they have few annotations).
+	"compilerOptions": {
+		"allowJs": true,
+		"checkJs": true,
+		"noEmit": true,
+		"strict": true,
+		"noImplicitAny": false,
+		"target": "es2024",
+		"lib": ["es2024"],
+		"module": "nodenext",
+		"moduleResolution": "nodenext",
+		"skipLibCheck": true,
+		"types": ["node"]
+	},
+	"include": [
+		"migrations/*.js",
+		"eslint-rules/*.mjs",
+		"scripts/**/*.mjs",
+		"website/scripts/*.mjs"
+	]
+}

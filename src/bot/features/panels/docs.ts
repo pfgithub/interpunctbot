@@ -1,4 +1,4 @@
-// The buttons guide page, /help/buttons (DG markup until Phase 5).
+// The buttons guide page, /help/buttons (in docs markup, DG).
 
 import type { DocsPage } from "../../framework";
 

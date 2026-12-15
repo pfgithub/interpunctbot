@@ -179,6 +179,21 @@ export type Step = StepBase &
 		| { nothing: string }
 	);
 
+type UnionToIntersection<U> = (
+	U extends unknown ? (x: U) => void : never
+) extends (x: infer I) => void
+	? I
+	: never;
+
+/**
+ * A step read as if it had every kind's fields: for code that reads a step's fields by name
+ * after stepKind() (or an `in` check) says which kind it is. Only that kind's fields are there.
+ */
+export type StepFields = UnionToIntersection<Step>;
+
+/** The steps of one kind: StepOf<"click"> has `click`. */
+export type StepOf<K extends StepKind> = Extract<Step, Record<K, unknown>>;
+
 /**
  * One row of a user story: a step on the bot before a change (`before`, the left side)
  * and its equivalent on the bot after it (`after`, the right side). Each side is one step
@@ -338,7 +353,7 @@ export function describeStep(step: Step): string {
 		(step.optional ? "(if there is one) " : "") +
 		(step.as ? `${step.as}: ` : "");
 	const where = step.in ? ` (#${step.in})` : "";
-	const s = step as Record<string, any>;
+	const s = step as StepFields;
 	switch (stepKind(step)) {
 		case "send":
 			return s.draft
@@ -359,7 +374,7 @@ export function describeStep(step: Step): string {
 				? `${who}clicks button ${s.click}${where}`
 				: `${who}clicks [${s.click}]${where}`;
 		case "select":
-			return `${who}chooses ${(s.select as string[]).join(", ")}${where}`;
+			return `${who}chooses ${s.select.join(", ")}${where}`;
 		case "submit": {
 			const fields = Object.keys(s.submit);
 			if (s.draft)
@@ -379,7 +394,7 @@ export function describeStep(step: Step): string {
 		case "leave":
 			return `${s.leave} leaves the server`;
 		case "expect":
-			return `checks that ${expectText(s.expect as Expectation)}`;
+			return `checks that ${expectText(s.expect)}`;
 		case "createChannel":
 			return `${who}makes the ${s.createChannel.type === "category" ? "category" : "channel"} ${s.createChannel.name} in Discord's settings`;
 		case "editPermissions":

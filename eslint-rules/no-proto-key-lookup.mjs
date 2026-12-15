@@ -89,7 +89,9 @@ function isDeclaredNullProto(checker, tsNode) {
  */
 function isSnowflakeKey(key) {
 	const name =
-		key.type === "MemberExpression" && !key.computed
+		key.type === "MemberExpression" &&
+		!key.computed &&
+		"name" in key.property
 			? key.property.name
 			: key.type === "Identifier"
 				? key.name

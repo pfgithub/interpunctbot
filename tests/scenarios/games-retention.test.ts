@@ -5,7 +5,7 @@ import { rowsOf } from "../harness/layout";
 // Game boards and the framework's other persistent components (`elements`) aren't tied to a
 // server: a row untouched for 90 days is deleted (src/jobs/retention.ts, at startup on shard 0
 // and then daily). Every interaction refreshes `last_used`; a button on a purged game says
-// it no longer exists.
+// it stopped working.
 const DAY = 24 * 60 * 60 * 1000;
 const OLD = 900001; // untouched for 91 days: purged at startup
 const RECENT = 900002; // untouched for 89 days: kept
@@ -38,7 +38,7 @@ describe("games retention", () => {
 	const lastUsed = async (id: number) =>
 		(
 			await t.bot.query<{ last_used: string | number }>(
-				"select last_used from elements where id = ?",
+				`select last_used from elements where id = ?`,
 				[id],
 			)
 		).map((r) => Number(r.last_used))[0];
@@ -62,7 +62,7 @@ describe("games retention", () => {
 		expect(ids.map((r) => Number(r.id))).toEqual([RECENT]);
 	});
 
-	it("a button on a purged game says the game no longer exists", async () => {
+	it("a button on a purged game says it stopped working after 90 days", async () => {
 		const s = setup();
 		const msg = t.discord.userSends(s.general, s.member, "x");
 		const res = await t.discord.waitForInteractionResponse(
@@ -80,7 +80,6 @@ describe("games retention", () => {
 		const res = await t.discord.waitForInteractionResponse(
 			t.discord.clickButton(msg, s.member, staleButton(RECENT)),
 		);
-		// (the stored row is another kind's, so it can't be drawn again)
 		expect(res.data.content).toBe(
 			"<:error:0> This message is out of date, and I couldn't update it. Use the command again to get a new one.",
 		);
@@ -111,10 +110,8 @@ describe("games retention", () => {
 		]);
 
 		const join = rowsOf(call.body)
-			.flatMap(
-				(r) => r.components as { label?: string; custom_id?: string }[],
-			)
-			.find((c) => c.label === "Join")!.custom_id!;
+			.flatMap((r) => r.components as { custom_id?: string }[])
+			.find((c) => c.custom_id?.endsWith("|join"))!.custom_id!;
 		const msg = t.discord.botMessagesIn(s.general).at(-1)!;
 		const res = await t.discord.waitForInteractionResponse(
 			t.discord.clickButton(msg, opponent, join),

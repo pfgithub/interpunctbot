@@ -1,4 +1,4 @@
-// UX PROPOSAL (branch only, for the owner's review in the demo): `/panel` opens a private
+// `/panel` opens a private
 // builder for a message with buttons, instead of the panel editor (newpanel, editpanel,
 // sendpanel) and grantrolebtn (one message per role button, with no text).
 //
@@ -12,7 +12,7 @@
 // builder with its text and buttons, and Save changes it in place; "Post a copy" posts it
 // somewhere else too. Saved panels from the old editor open from a menu in the builder.
 //
-// The posted buttons are the same GRANTROLE buttons as before (buttons.ts), so a member
+// The posted buttons are GRANTROLE buttons (buttons.ts), so a member
 // presses once to get a role and again to take it off.
 
 import { openSettings } from "../settings/home";

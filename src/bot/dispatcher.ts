@@ -28,7 +28,7 @@ import {
 	countInvocation,
 	countResult,
 	type InvocationKind,
-} from "../observability/usage";
+} from "../observability/command-usage";
 
 /** Bots and webhooks aren't answered, unless the config lists them as testers. */
 function shouldIgnore(author: d.APIUser): boolean {

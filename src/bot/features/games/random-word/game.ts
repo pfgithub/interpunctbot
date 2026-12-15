@@ -14,7 +14,7 @@ import {
 } from "../../../framework";
 import { appPath } from "../../../../paths";
 import { gameEnded, gameStarted } from "../../../../observability/metrics";
-import { countEvent } from "../../../../observability/usage";
+import { countEvent } from "../../../../observability/command-usage";
 
 const GUESS_MS = 10_000;
 const CUSTOM_WORD_COST = 5;
@@ -32,10 +32,12 @@ const shown = (n: number) => (n === 0 ? "0" : "🏆".repeat(n));
 // loaded on first use: the list is large and most processes never need it
 let words: string[] | undefined;
 function pickWord(random: number): string {
-	words ??= JSON.parse(
-		fs.readFileSync(appPath("src/bot/features/games/words.json"), "utf-8"),
-	) as string[];
-	return words[(random * words.length) >> 0]!; // words.json isn't empty
+	// one word per line
+	words ??= fs
+		.readFileSync(appPath("src/bot/features/games/words.txt"), "utf-8")
+		.split("\n")
+		.filter((w) => w !== "");
+	return words[(random * words.length) >> 0]!; // words.txt isn't empty
 }
 
 /** An image of the word, so it can't be copied: dummyimage.com draws it. */

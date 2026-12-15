@@ -69,12 +69,12 @@ npm run format:check                              # prettier (npm run format fix
 
     `config/config.json` (read by `src/config.ts`) works as copied. The keys:
 
-    | key                  | what                                                                                                                                                                |
-    | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-    | `owners`             | Discord user ids allowed to run owner-only commands such as `ip!restart`; put yours here                                                                            |
-    | `testing.users`      | bot user ids whose messages the bot answers anyway (it ignores bots otherwise)                                                                                      |
-    | `slashCommandServer` | optional; a development bot registers slash commands only when this is set (to any server id), and then registers them globally, so use a separate test application |
-    | `listings`           | optional; `{"top.gg": "token", "discord.bots.gg": "token"}` to publish server counts to bot lists (production reads them from systemd credentials instead)          |
+    | key                 | what                                                                                                                                                       |
+    | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+    | `owners`            | Discord user ids allowed to run owner-only commands such as `ip!restart`; put yours here                                                                   |
+    | `testing.users`     | bot user ids whose messages the bot answers anyway (it ignores bots otherwise)                                                                             |
+    | `syncSlashCommands` | optional; `true` makes a development bot register its slash commands (globally, so use a separate test application). Production bots always do             |
+    | `listings`          | optional; `{"top.gg": "token", "discord.bots.gg": "token"}` to publish server counts to bot lists (production reads them from systemd credentials instead) |
 
 3. **Build and create the database.**
 
@@ -86,36 +86,34 @@ npm run format:check                              # prettier (npm run format fix
 4. **Start the edge and the bot.**
 
     ```bash
-    DISCORD_TOKEN=your-bot-token npm run dev
+    npm run build && DISCORD_TOKEN=your-bot-token scripts/dev.sh
     ```
 
-    `npm run dev` builds, then runs `scripts/dev.sh`: it starts the edge (`built/src/edge/main.js`, which gets the token) and one bot process (`built/src/bot/main.js`, which doesn't) connected over unix sockets in a temporary directory. Stop it with Ctrl+C. Restart it to load a new build (the bot doesn't reload code); under `dev.sh`, `ip!restart` just stops the bot.
+    `scripts/dev.sh` starts the edge (`built/src/edge/main.js`, which gets the token) and one bot process (`built/src/bot/main.js`, which doesn't) connected over unix sockets in a temporary directory. Stop it with Ctrl+C. Restart it to load a new build (the bot doesn't reload code); under `dev.sh`, `ip!restart` just stops the bot.
 
 ## npm scripts
 
-| script                    | what                                                                                                                                                |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `build`                   | compile with tsc into `built/`                                                                                                                      |
-| `dev`                     | build, then run the edge and one bot process (`scripts/dev.sh`; needs `DISCORD_TOKEN`)                                                              |
-| `demo`                    | the bot against a fake Discord in a Discord-like page, flows, two builds side by side ([`demo/README.md`](demo/README.md))                          |
-| `test`                    | the whole test suite (it builds first)                                                                                                              |
-| `coverage`                | the suite with coverage of the test code and the bot processes, merged into `coverage/` ([`tests/README.md`](tests/README.md#coverage))             |
-| `lint`                    | `lint:eslint` (eslint, no warnings allowed) and `typecheck` (tsc over the bot, the tests, the tools and the demo)                                   |
-| `knip`                    | unused files and dependencies                                                                                                                       |
-| `format`, `format:check`  | prettier: rewrite, or only check                                                                                                                    |
-| `docs:record`, `docs:gen` | the website's generated parts: record help's panels and the example flows on the bot, generate the pages ([`website/README.md`](website/README.md)) |
-| `website:build`           | both, then the whole site into `website/dist` and a link check                                                                                      |
+| script                    | what                                                                                                                                                                                   |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `build`                   | compile with tsc into `built/`                                                                                                                                                         |
+| `demo`                    | the bot against a fake Discord in a Discord-like page, flows, two builds side by side ([`demo/README.md`](demo/README.md))                                                             |
+| `test`                    | the whole test suite (it builds first)                                                                                                                                                 |
+| `coverage`                | the suite with coverage of the test code and the bot processes, merged into `coverage/` ([`tests/README.md`](tests/README.md#coverage))                                                |
+| `lint`                    | `lint:eslint` (eslint over everything, no warnings allowed) and `typecheck` (tsc over the bot, the tests, the tools, the demo, and the scripts and migrations with `tsconfig.js.json`) |
+| `knip`                    | unused files and dependencies                                                                                                                                                          |
+| `format`, `format:check`  | prettier: rewrite, or only check                                                                                                                                                       |
+| `docs:record`, `docs:gen` | the website's generated parts: record help's panels and the example flows on the bot, generate the pages from `built/` ([`website/README.md`](website/README.md))                      |
+| `website:build`           | both, then the whole site into `website/dist` and a link check                                                                                                                         |
 
-Every script works on Windows (cmd or PowerShell) as well as Linux, macOS and WSL, except `dev`: it runs `scripts/dev.sh`, so running the bot itself needs Linux or WSL. `docs:record` and `coverage` set their environment variable through `scripts/vitest-with-env.mjs`, since cmd has no `VAR=value command`.
+Every script works on Windows (cmd or PowerShell) as well as Linux, macOS and WSL. Running the bot itself (`scripts/dev.sh`) needs Linux or WSL. `docs:record` and `coverage` set their environment variable through `scripts/vitest-with-env.mjs`, since cmd has no `VAR=value command`.
 
 ## Other scripts
 
-| path                            | what                                                                                                                                                                       |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `scripts/dev.sh`                | `npm run dev` without the build                                                                                                                                            |
-| `scripts/guildstate-memory.mjs` | measures the memory `GuildState` (`src/transport/guilds.ts`) keeps per guild; rerun it when that grows (the script's header has the budget)                                |
-| `scripts/agent/`                | lets a Claude Code cloud session reach a server over SSH through its HTTPS proxy and deploy a test VM; the server side is `nix/agent-access.nix` (runbook: "Agent access") |
-| `tools/coverage-report/`        | the second half of `npm run coverage`                                                                                                                                      |
+| path                     | what                                                                                                                                                                       |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scripts/dev.sh`         | run the edge and one bot process from `built/` (needs `DISCORD_TOKEN`)                                                                                                     |
+| `scripts/agent/`         | lets a Claude Code cloud session reach a server over SSH through its HTTPS proxy and deploy a test VM; the server side is `nix/agent-access.nix` (runbook: "Agent access") |
+| `tools/coverage-report/` | the second half of `npm run coverage`                                                                                                                                      |
 
 ## Preview the docs
 
@@ -123,9 +121,8 @@ These commands work the same on Windows (cmd or PowerShell) and on Linux or WSL,
 
 ```bash
 npm run website:build        # the full build → website/dist (also installs the website's packages)
-npm run docs:gen             # after changing a command or docs page: regenerate the pages
-npm run docs:record          # after changing what help or an example flow's command shows
-npm --prefix website run dev # live preview at http://localhost:4321 (search needs a build)
+npm run build && npm run docs:gen  # after changing a command or docs page: regenerate the pages
+npm run docs:record                # after changing what help or an example flow's command shows
 ```
 
 `docs:record` runs /help for every topic page and the example flows (`demo/flows/examples/`) against the real bot and a fake Discord, like the tests, and draws them as the demo does; it needs no Discord account.

@@ -1,7 +1,9 @@
-// src/observability/metrics.ts and src/observability/log.ts helpers that don't need a bot.
+// src/observability/metrics.ts, src/lib/prometheus.ts and src/observability/log.ts helpers
+// that don't need a bot.
 
 import { describe, expect, it } from "vitest";
-import { Counter, routeTemplate } from "../../src/observability/metrics";
+import { Counter, Registry } from "../../src/lib/prometheus";
+import { routeTemplate } from "../../src/observability/metrics";
 import { formatLine } from "../../src/observability/log";
 
 describe("routeTemplate", () => {
@@ -39,7 +41,9 @@ describe("routeTemplate", () => {
 
 describe("Counter", () => {
 	it("caps the number of series", () => {
-		const c = new Counter("test_capped_total", "test", ["k"]);
+		const c = new Counter(new Registry(2000), "test_capped_total", "test", [
+			"k",
+		]);
 		for (let i = 0; i < 2100; i++) c.inc({ k: "v" + i });
 		const out: string[] = [];
 		c.render(out);

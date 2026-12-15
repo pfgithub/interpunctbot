@@ -23,6 +23,7 @@ import { settings } from "./settings";
 import { stylesGallery } from "./styles";
 import { tickets } from "./tickets";
 import { welcome } from "./welcome";
+import { env } from "../../env";
 
 /**
  * The bot's features, given what the picture tests need (they talk to Discord directly).
@@ -55,8 +56,6 @@ export function featureList({ core }: Pick<Bot, "core">): Feature[] {
 		msgtools,
 		quickrank,
 		// picture tests for a testing bot (owners only), never for users
-		...(process.env.INTERPUNCT_PICTURE_TESTS === "1"
-			? [pictureTests(core)]
-			: []),
+		...(env.pictureTests ? [pictureTests(core)] : []),
 	];
 }

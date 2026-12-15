@@ -1,4 +1,4 @@
-// The autoban help entry, /help/autoban (DG markup until Phase 5).
+// The autoban help entry, /help/autoban (in docs markup, DG).
 
 import type { DocsPage } from "../../framework";
 

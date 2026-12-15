@@ -1,4 +1,4 @@
-// UX PROPOSAL (branch only, for the owner's review in the demo): `ip!messages` and
+// `ip!messages` and
 // `/msgs setup` open a small private panel for the welcome and goodbye messages, instead
 // of four set/remove commands that take the channel and the whole message as arguments.
 //

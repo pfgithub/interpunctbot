@@ -6,7 +6,7 @@ on the new server:
 1. do text/prefix commands stay long term, or slash only?
 2. which Message Content intent reasons do we keep?
 
-Code: `src/observability/usage.ts`. Table: `usage_daily` (migration `20261210140000_usage_daily.js`).
+Code: `src/observability/command-usage.ts`. Table: `usage_daily` (migration `20261210140000_usage_daily.js`).
 Tests: `tests/scenarios/usage.test.ts`, `tests/scenarios/usage-shutdown.test.ts`.
 
 ## What is stored
@@ -33,7 +33,7 @@ OOM) loses at most the last 5 minutes.
 
 Retention: rows older than 400 days are deleted (by shard 0, once a day). ~10 shards ×
 a few hundred keys a day is on the order of 1–2 M rows a year; fine for Postgres. Change
-`RETENTION_DAYS` in `src/observability/usage.ts` to keep more.
+`RETENTION_DAYS` in `src/observability/command-usage.ts` to keep more.
 
 ### Metrics
 

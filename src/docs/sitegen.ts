@@ -94,7 +94,8 @@ export function discordMarkdownToHTML(text: string): string {
 		.replace(/\uE001/g, "&gt;")
 		.replace(
 			/```(?:\w*\n)?([\s\S]*?)```/g,
-			(_, c: string) => "<pre>" + c + "</pre>",
+			(_, c: string) =>
+				'<pre class="codeblock"><code>' + c + "</code></pre>",
 		)
 		.replace(/`([^`\n]+)`/g, "<code>$1</code>")
 		.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
@@ -189,12 +190,20 @@ const EMOJI: { [key: string]: string } = {
 	warning: "⚠️",
 };
 
+/**
+ * An example message, in the markup the demo's renderer draws (demo/ui/render.ts) so the
+ * demo's Discord styles (public/discord.css, scoped to .ip-discord) draw it too.
+ */
 function exampleMessage(who: "you" | "bot", contentDiscordMD: string): string {
-	const author =
+	const [name, letter, colour] =
 		who === "you"
-			? `<span class="ip-author">you</span>`
-			: `<span class="ip-author ip-bot">inter·punct <span class="ip-bottag">BOT</span></span>`;
-	return `<div class="ip-msg ip-msg-${who}"><div class="ip-avatar"></div><div>${author}<div class="ip-content">${discordMarkdownToHTML(contentDiscordMD)}</div></div></div>`;
+			? ["you", "Y", "hsl(216 55% 45%)"]
+			: ["inter·punct", "I", "hsl(260 55% 45%)"];
+	const head =
+		who === "you"
+			? `<span class="author">${name}</span>`
+			: `<span class="author bot">${name}</span><span class="app-tag">APP</span>`;
+	return `<div class="ip-discord"><div class="msg"><div class="msg-main"><div class="avatar" style="background:${colour}" aria-hidden="true">${letter}</div><div class="msg-body"><div class="msg-head">${head}</div><div class="content">${discordMarkdownToHTML(contentDiscordMD)}</div></div></div></div></div>`;
 }
 
 export function dgToSite(text: string): string {
@@ -213,6 +222,9 @@ export function dgToSite(text: string): string {
 				return "\n" + args.map((a) => "- " + a.safe).join("\n") + "\n";
 			case "Command":
 				return commandHTML(raw(0), args[1]?.raw);
+			case "SlashMention":
+				// the command in code style, linked to its page when it has one
+				return dgToMD("{SlashMention|" + raw(0) + "}");
 			case "Interpunct":
 				return MENTION + "@inter·punct" + MENTION_END;
 			case "Perm":
@@ -414,7 +426,7 @@ function commandPage(
 		const info = findSlash(slash);
 		if (info?.options.length) {
 			parts.push(
-				"## Options\n\n| option | | description |\n|---|---|---|\n" +
+				"## Options\n\n| option | required? | description |\n|---|---|---|\n" +
 					info.options
 						.map(
 							(o) =>

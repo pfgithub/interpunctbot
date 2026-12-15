@@ -1,4 +1,4 @@
-// UX PROPOSAL (branch only): Give a rank from the member's message. A moderator
+// Give a rank from the member's message. A moderator
 // right-clicks (or long-presses) the message a member posted, like a speedrun submission,
 // and picks Apps → interpunct. The menu that opens has a button per rank they may give,
 // each with its emoji: one tap gives it (the ranks it also gives come with it). When the

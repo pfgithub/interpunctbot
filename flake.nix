@@ -16,7 +16,6 @@
     {
       packages.${system} = {
         interpunct = pkgs.callPackage ./nix/package.nix { };
-        website = pkgs.callPackage ./nix/website.nix { inherit (self.packages.${system}) interpunct; };
         default = self.packages.${system}.interpunct;
       };
 
@@ -28,7 +27,7 @@
               self.packages.${pkgs.stdenv.hostPlatform.system}.interpunct;
         };
         default = self.nixosModules.interpunct;
-        # Prometheus, exporters, Alertmanager, Grafana behind a key in Caddy (Phase 4)
+        # Prometheus, exporters, Alertmanager, Grafana behind a key in Caddy
         monitoring = ./nix/monitoring.nix;
       };
 
@@ -48,7 +47,6 @@
 
       checks.${system} = {
         package = self.packages.${system}.interpunct;
-        website = self.packages.${system}.website;
         # Evaluates the whole host configuration (catches option/type errors without building it).
         host = pkgs.writeText "interpunct-host-toplevel" (
           builtins.unsafeDiscardStringContext self.nixosConfigurations.interpunct.config.system.build.toplevel.drvPath

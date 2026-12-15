@@ -3,8 +3,7 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"dev": "astro dev",
-		"build": "astro build && pagefind --site dist",
+		"build": "astro check && astro build && pagefind --site dist",
 		"check-links": "node scripts/check-links.mjs dist"
 	},
 	"dependencies": {
@@ -13,5 +12,9 @@
 	},
 	"engines": {
 		"npm": ">=11.11.0"
+	},
+	"devDependencies": {
+		"@astrojs/check": "0.9.12",
+		"typescript": "6.0.3"
 	}
 }

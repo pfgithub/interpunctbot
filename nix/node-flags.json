@@ -1,0 +1,10 @@
+{
+	"//": "Node's hardening flags for each process, in one place: nix/module.nix and nix/package.nix (production), nix/tests/local-smoke.sh and scripts/dev.sh read them. The module adds its permission-model flags. bot: the bot processes and migrations. launcher: added for the launcher, which passes its flags on to the bot processes it forks (better-sqlite3 needs code generation, so development and the tests run the bot processes without it). edge: the process that holds the token.",
+	"bot": ["--disable-proto=delete", "--enable-source-maps"],
+	"launcher": ["--disallow-code-generation-from-strings"],
+	"edge": [
+		"--disable-proto=delete",
+		"--disallow-code-generation-from-strings",
+		"--enable-source-maps"
+	]
+}

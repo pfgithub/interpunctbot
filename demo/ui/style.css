@@ -17,13 +17,6 @@ textarea {
 	font: inherit;
 	color: inherit;
 }
-a {
-	color: var(--link);
-	text-decoration: none;
-}
-a:hover {
-	text-decoration: underline;
-}
 [hidden] {
 	display: none !important;
 }

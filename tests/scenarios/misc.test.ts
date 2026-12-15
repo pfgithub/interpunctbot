@@ -169,6 +169,14 @@ describe("misc commands", () => {
 			`);
 	});
 
+	it("the listRoles notice says how to see a role's ID", async () => {
+		const s = setup();
+		const [reply] = await run(s.general, s.owner, "ip!listRoles");
+		expect(reply).toContain(
+			"has been removed as part of inter·punct bot version 3.0.\n\nTo see a role's ID, turn on Developer Mode",
+		);
+	});
+
 	it("log commands say logging was removed", async () => {
 		const s = setup();
 		expect(await run(s.general, s.owner, "ip!log download"))

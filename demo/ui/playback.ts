@@ -4,7 +4,7 @@
 // animation is over (or skipped). Every wait ends at once when the animation is aborted
 // (Next step during an animation finishes it; acting by hand takes over and drops it).
 
-import type { Step, WorldOverwrite } from "../flow/flow.ts";
+import type { Step, StepOf, WorldOverwrite } from "../flow/flow.ts";
 import {
 	allComponents,
 	COMPONENT,
@@ -238,7 +238,7 @@ export function slashOptions(
 
 /** Plays `step` on the stage's side. Resolves when done, or at once once aborted. */
 export async function animate(step: Step, stage: Stage): Promise<void> {
-	const s = step as Record<string, any>;
+	const s = step;
 	const { signal } = stage;
 	if ("send" in s || "slash" in s) return typeInChatBox(s, stage);
 	if ("enter" in s) {
@@ -270,7 +270,10 @@ export async function animate(step: Step, stage: Stage): Promise<void> {
 	}
 }
 
-async function typeInChatBox(s: Record<string, any>, stage: Stage) {
+async function typeInChatBox(
+	s: StepOf<"send"> | StepOf<"slash">,
+	stage: Stage,
+) {
 	const { signal } = stage;
 	const box = chatBox(stage.side);
 	if (!box) return;
@@ -279,13 +282,13 @@ async function typeInChatBox(s: Record<string, any>, stage: Stage) {
 	box.textContent = "";
 	if ("send" in s)
 		await type(
-			typed(s.send as string, stage.names),
+			typed(s.send, stage.names),
 			(t) => (box.textContent = t),
 			signal,
 		);
 	else {
 		// "/", the command list filters as the name is typed, and the user picks the command
-		const path = (s.slash as string).replace(/^\//, "");
+		const path = s.slash.replace(/^\//, "");
 		const word = path.split(/\s+/)[0]!;
 		const list = document.createElement("div");
 		list.className = "anim-suggestions";
@@ -310,11 +313,7 @@ async function typeInChatBox(s: Record<string, any>, stage: Stage) {
 		} finally {
 			list.remove();
 		}
-		const opts = slashOptions(
-			s as { slash: string; options?: Record<string, unknown> },
-			stage.names,
-			stage.optionPrefix,
-		);
+		const opts = slashOptions(s, stage.names, stage.optionPrefix);
 		box.innerHTML = slashHtml(`/${path}`, []);
 		for (let i = 0; i < opts.length; i++) {
 			await type(
@@ -335,8 +334,8 @@ async function typeInChatBox(s: Record<string, any>, stage: Stage) {
 	box.classList.add("sending");
 }
 
-async function clickButton(s: Record<string, any>, stage: Stage) {
-	const label = s.click as string | number;
+async function clickButton(s: StepOf<"click">, stage: Stage) {
+	const label = s.click;
 	const buttonsOf = (v: ViewMessage) =>
 		allComponents(v.components).filter((c) => c.type === COMPONENT.BUTTON);
 	const m = pick(stage, s.on, (v) =>
@@ -355,7 +354,7 @@ async function clickButton(s: Record<string, any>, stage: Stage) {
 	if (el) await click(el, stage.signal);
 }
 
-async function chooseInSelect(s: Record<string, any>, stage: Stage) {
+async function chooseInSelect(s: StepOf<"select">, stage: Stage) {
 	const { signal } = stage;
 	const m = pick(stage, s.on, (v) => !!findSelect(v, s.placeholder));
 	const sel = m && findSelect(m, s.placeholder);
@@ -373,9 +372,7 @@ async function chooseInSelect(s: Record<string, any>, stage: Stage) {
 			/^[@#]/,
 			"",
 		);
-	const wanted = (s.select as string[]).map((v) =>
-		label(typed(v, stage.names)),
-	);
+	const wanted = s.select.map((v) => label(typed(v, stage.names)));
 	try {
 		await wait(250, signal);
 		const options = [...menu.querySelectorAll<HTMLElement>("label.option")];
@@ -431,7 +428,7 @@ export function setField(form: HTMLElement, key: string, value: unknown): void {
 	}
 }
 
-async function fillForm(s: Record<string, any>, stage: Stage) {
+async function fillForm(s: StepOf<"submit">, stage: Stage) {
 	const { signal } = stage;
 	const form = document.querySelector<HTMLFormElement>(
 		`#pane-modal-${stage.side} form.modal`,
@@ -534,12 +531,12 @@ async function dropdown(
 	}
 }
 
-async function react(s: Record<string, any>, stage: Stage) {
+async function react(s: StepOf<"react">, stage: Stage) {
 	const { signal } = stage;
 	const m = pick(stage, s.on, (v) => !v.ephemeralFor);
 	const el = m && messageEl(stage, m);
 	if (!el) return;
-	const emoji = s.react as string;
+	const emoji = s.react;
 	const find = (root: Element, sel: string) =>
 		[...root.querySelectorAll<HTMLElement>(sel)].find(
 			(b) => b.dataset.emoji === emoji,
@@ -574,7 +571,7 @@ async function react(s: Record<string, any>, stage: Stage) {
 }
 
 /** Right-click the message, Apps, then the command. */
-async function messageCommand(s: Record<string, any>, stage: Stage) {
+async function messageCommand(s: StepOf<"menu">, stage: Stage) {
 	const { signal } = stage;
 	const m = pick(stage, s.on, (v) => !v.ephemeralFor);
 	const el = m && messageEl(stage, m);
@@ -782,7 +779,7 @@ async function editPermissions(
 
 /** What shows over the side's pane while the step runs (a pause's clock); returns its removal. */
 export function whileRunning(step: Step, side: number): () => void {
-	const s = step as Record<string, any>;
+	const s = step;
 	const layer = fxLayer(side);
 	if (!layer || !("pause" in s)) return () => {};
 	const ms = Number(s.pause);
@@ -796,7 +793,7 @@ export function whileRunning(step: Step, side: number): () => void {
 
 /** What shows once a step ran: a check's result on what it checked, who joined or left. */
 export function afterRun(step: Step, side: number, ok: boolean): void {
-	const s = step as Record<string, any>;
+	const s = step;
 	if ("expect" in s) {
 		const msgs = document.querySelectorAll<HTMLElement>(
 			`#pane-${side} .msg`,
@@ -819,7 +816,7 @@ export function afterRun(step: Step, side: number, ok: boolean): void {
 		}
 	}
 	if ("join" in s || "leave" in s) {
-		const name = String(s.join ?? s.leave);
+		const name = "join" in s ? s.join : s.leave;
 		const layer = fxLayer(side);
 		if (layer) {
 			layer.innerHTML = `<div class="fx-note">${"join" in s ? "👋" : "🚪"} ${escapeHtml(name)} ${"join" in s ? "joined" : "left"} the server</div>`;

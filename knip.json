@@ -5,10 +5,12 @@
 		"src/migrate.ts",
 		"src/edge/main.ts",
 		"migrations/*.js",
-		"tests/**/*.ts",
 		"demo/ui/app.ts",
 		"demo/ui/editor.ts",
-		"demo/features/*/index.ts"
+		"demo/features/*/index.ts",
+		"tests/**/*.test.ts",
+		"tests/harness/fake-discord-serve.ts",
+		"tests/harness/smoke.ts"
 	],
 	"project": [
 		"demo/**/*.ts",
@@ -18,5 +20,6 @@
 		"tools/**/*.ts"
 	],
 	"ignoreDependencies": ["pg", "better-sqlite3"],
-	"knex": false
+	"knex": false,
+	"ignore": ["tests/fixtures/**"]
 }

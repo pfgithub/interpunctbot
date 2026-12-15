@@ -6,6 +6,7 @@
 import { nullProto } from "../lib/safekeys";
 import { confirmDocs } from "./dg";
 import { log } from "../observability/log";
+import { env } from "../env";
 
 /** A command's help page, from its docs (src/bot/framework/docs.ts helpData). */
 export type HelpData = {
@@ -104,7 +105,7 @@ export function closeDocsRegistration(): void {
 	canModifyGlobalValues = false;
 }
 
-const developmentMode = process.env.NODE_ENV !== "production";
+const developmentMode = !env.production;
 
 function addDocsPage(docsPath: string, page: PageData): void {
 	if (!canModifyGlobalValues)

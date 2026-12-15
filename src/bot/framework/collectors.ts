@@ -4,11 +4,10 @@
 
 import type { GuildState } from "../../transport/guilds";
 import { Collectors } from "./events";
+import { env } from "../../env";
 
 export function createCollectors(guildState: GuildState): Collectors {
 	return new Collectors(
-		process.env.NODE_ENV === "test"
-			? { ownsGuild: (guildId) => guildState.has(guildId) }
-			: {},
+		env.test ? { ownsGuild: (guildId) => guildState.has(guildId) } : {},
 	);
 }

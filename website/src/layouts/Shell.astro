@@ -106,7 +106,7 @@ const channelName = path === "/" ? "home" : title.toLowerCase();
 				<svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 15.3A8 8 0 0 1 8.7 4 8.5 8.5 0 1 0 20 15.3z"/></svg>
 			</button>
 		</header>
-		<main id="main-content" class="content">
+		<main id="main-content" class="page">
 			{crumbs.length > 1 && (
 				<nav class="crumbs" aria-label="Breadcrumb">
 					{crumbs.map((c, i) => (<>/{existing.has(c.href) ? <a href={c.href} aria-current={i === crumbs.length - 1 ? "page" : undefined}>{c.part}</a> : <span>{c.part}</span>}</>))}

@@ -64,6 +64,17 @@ describe("routes", () => {
 			// the edge reads it itself; bot processes get shards from the edge's hello
 			["GET", "/gateway/bot"],
 			["POST", "/channels/1/invites"],
+			// routes no code calls: pins, overwrites one by one, guild commands, …
+			["GET", "/users/@me"],
+			["GET", "/oauth2/applications/@me"],
+			["PATCH", "/applications/1/commands/2"],
+			["POST", "/applications/1/guilds/2/commands"],
+			["PUT", "/channels/1/pins/2"],
+			["PUT", "/channels/1/messages/pins/2"],
+			["PUT", "/channels/1/permissions/2"],
+			["DELETE", "/channels/1/permissions/2"],
+			["DELETE", "/channels/1/messages/2/reactions/%E2%9C%85"],
+			["GET", "/webhooks/1/tok/messages/2"],
 		] as [string, string][])
 			expect(p.match(method, path), `${method} ${path}`).toBeUndefined();
 	});

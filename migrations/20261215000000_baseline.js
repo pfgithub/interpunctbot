@@ -8,7 +8,6 @@ const FIRST_ELEMENT_ID = 2 ** 31;
 /** @param {import("knex").Knex} knex */
 function isPostgres(knex) {
 	/** @type {import("knex").Knex.Client} */
-	// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- knex types it any
 	const client = knex.client;
 	return client.config.client === "pg";
 }

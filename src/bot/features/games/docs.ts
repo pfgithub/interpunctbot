@@ -1,4 +1,4 @@
-// The games' guide page, /help/games (DG markup until Phase 5).
+// The games' guide page, /help/games (in docs markup, DG).
 
 import type { DocsPage } from "../../framework";
 

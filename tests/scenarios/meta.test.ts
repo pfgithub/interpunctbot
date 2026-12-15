@@ -112,6 +112,22 @@ describe("log aliases", () => {
 			"<@<user:member>>, <:error:0> You need the **Manage Server** permission to use `ip!log reset`.",
 		]);
 	});
+	it("log reset on a server that still has logging on says there are no logs to reset", async () => {
+		const s = setup();
+		// logging on, from before it was removed
+		await t.bot.query(
+			"insert into guilds (id, prefix, logging) values (?, 'ip!', 'true')",
+			[s.guild.id],
+		);
+		expect(await run(s.general, s.owner, "ip!log reset")).toEqual([
+			"<@<user:owner>>, <:error:0> There are no logs to reset: message logging was removed. To turn the old setting off, use `log disable`.",
+		]);
+		const [row] = await t.bot.query<{ logging: string }>(
+			"select logging from guilds where id = ?",
+			[s.guild.id],
+		);
+		expect(row!.logging).toBe("true");
+	});
 });
 
 describe("warn eventually", () => {

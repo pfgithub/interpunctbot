@@ -87,7 +87,7 @@ update `.github/deploy/known_hosts` (see "Deploys from GitHub Actions").
 
 In `nix/hosts/interpunct/configuration.nix` (grep for `PLACEHOLDER`):
 
-- `owners`: the bot owners' Discord user ids. `slashCommandServer`: optional (not a secret).
+- `owners`: the bot owners' Discord user ids. `syncSlashCommands`: optional (development bots only; not a secret).
 - `users.users.root.openssh.authorizedKeys.keys`: your SSH public key(s). **Without this
   you lock yourself out**, because password login is off.
 - `backup.repository`: `s3:https://<region>-s3.storage.bunnycdn.com/<zone name>/interpunct-db`.
@@ -257,7 +257,8 @@ own sshd. Logins still need the session's SSH key, listed in `authorizedKeys`.
   it the server's host key (`cat /etc/ssh/ssh_host_ed25519_key.pub`), which pins the server.
 - The session connects with `scripts/agent/ssh.sh` and deploys the working tree with
   `scripts/agent/deploy-test-vm.sh HOST interpunct` (builds on the server, then checks the
-  tunnel and starts a temporary websockify if the new config broke it).
+  tunnel and starts a temporary websockify if the new config broke it). HOST is required, and
+  the script refuses the production host: production is deployed by the Deploy workflow.
 - For an install, `scripts/agent/rescue-access.sh HOST` (run as root in the provider's
   rescue system) gives the session the same tunnel before NixOS exists.
 - Root on the server can read the bot token, so the session can too. Keep access on only
@@ -281,8 +282,7 @@ npm run website:build   # the whole build → website/dist:
                         #   docs:record    record help's panels and examples on the bot (test harness)
                         #   docs:gen       generate the pages from the bot's code
                         #   then npm ci, astro build + Pagefind, link checker
-nix build .#website     # the same with Nix → result/
-npm run docs:gen && npm --prefix website run dev   # local preview with live reload
+npm run build && npm run docs:gen   # after changing a command or docs page
 ```
 
 CI (`test.yml`, job `docs`) runs the same build and fails if an example errors, a slash
