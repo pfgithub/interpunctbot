@@ -1,9 +1,5 @@
 # General issues
 
-## 3. God-files to split
-
-- **`tests/harness/fake-discord/routes.ts`**: the REST routes are split out of the fake, but `installRoutes` is still one function of about 790 lines.
-
 ## 4. Duplication
 
 - **The framework's permission checks** (`roles.ts`, `mentions.ts`, `text.ts`, `requires.ts`) still write the bit test by hand; the features use `lib/permissions.ts` `hasPermissions` and the role order of `lib/role-order.ts` (D).
@@ -59,7 +55,7 @@ These exported names are defined more than once with different meanings:
 
 ## Not checked yet, but worth a pass
 
-3. **Function size and complexity.** The god-files were flagged, but not long functions inside otherwise reasonable files. Examples include the ~150-line `interactions.ts run()`, `installRoutes()` (about 790 lines, `tests/harness/fake-discord/routes.ts`), and `editor.ts` screens. Functions with many positional or boolean parameters fall in the same category. An eslint `max-lines-per-function` / `complexity` report would list them.
+3. **Function size and complexity.** The god-files were flagged, but not long functions inside otherwise reasonable files. Examples include the ~150-line `interactions.ts run()`, and `editor.ts` screens. Functions with many positional or boolean parameters fall in the same category. An eslint `max-lines-per-function` / `complexity` report would list them.
 
 4. **Type design.** Checked outside the framework, the docs and the harness: the flow runner's step result and the demo editor's fields are tagged unions, game command specs take the framework's `CommandDocs`, and earlier passes typed the style samples' route, the help panel's place, panels' saved-panel values, the games' button names, battleship's ships and the config file. `?: … | null` left there means three states (not loaded, none, a value: `transport/guilds.ts` `systemChannelId`) or a Discord or database shape; the `Record`s keyed by data are stored JSON read through null-prototype objects. Left:
     - **Branded ids (D):** a `Snowflake<K>` in `src/lib` (`GuildId`, `ChannelId`, `UserId`, `RoleId`, `MessageId`), branded where ids enter (gateway parsing, the ctx's ids, argument parsers) and by the stored-json checks when stored JSON is read, rolled out from the framework's `Ctx` to each feature, with `as GuildId` only in those parsers. Nothing outside the framework can start it on its own: every id a feature handles comes from the ctx.

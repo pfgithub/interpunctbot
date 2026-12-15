@@ -7,7 +7,7 @@
 //
 // Any REST route that isn't implemented is answered with an error AND recorded
 // in `unhandled`; `useBot` fails the test if any are left at its end.
-// Implement routes as the bot turns out to need them (fake-discord/routes.ts).
+// Implement routes as the bot turns out to need them (fake-discord/routes/, one file per kind of resource).
 //
 // The parts: fake-discord/world.ts (ids, permissions, the world's objects and how they look
 // on the wire), protocol.ts (recorded calls, Discord's errors, pings, held responses),
