@@ -608,7 +608,7 @@ post again when resolved. Check: `systemctl status alertmanager`; a test alert:
 
 **Logs:** the bot logs one line per event to the journal with a syslog priority:
 `journalctl -u interpunct -p warning` shows only warnings and errors; each line carries
-`shard=N`; `journalctl -u interpunct-edge` has the gateway and proxy refusals. Lines hold ids, command names and error messages, never message content.
+`process=N` (the bot process index, or `launcher`); `journalctl -u interpunct-edge` has the gateway and proxy refusals. Lines hold ids, command names and error messages, never message content.
 
 ## Reference: what the module runs
 

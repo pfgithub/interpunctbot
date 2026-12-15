@@ -29,7 +29,10 @@ import { env } from "../../env";
  * The bot's features, given what the picture tests need (they talk to Discord directly).
  * The tests and the demo add their own (src/bot/main.ts).
  */
-export function featureList({ core }: Pick<Bot, "core">): Feature[] {
+export function featureList({
+	core,
+	rest,
+}: Pick<Bot, "core" | "rest">): Feature[] {
 	return [
 		autodelete,
 		debug,
@@ -56,6 +59,6 @@ export function featureList({ core }: Pick<Bot, "core">): Feature[] {
 		msgtools,
 		quickrank,
 		// picture tests for a testing bot (owners only), never for users
-		...(env.pictureTests ? [pictureTests(core)] : []),
+		...(env.pictureTests ? [pictureTests(core, rest)] : []),
 	];
 }

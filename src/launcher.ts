@@ -5,7 +5,7 @@
 import { fork, type ChildProcess } from "child_process";
 import { appPath } from "./paths";
 import { botProcessFlags } from "./launcher-flags";
-import { log, setLogShard } from "./observability/log";
+import { log, setLogProcess } from "./observability/log";
 import { env } from "./env";
 import { logUnhandledRejections, onShutdown } from "./lib/shutdown";
 import type {
@@ -16,7 +16,7 @@ import type {
 
 const execArgv = botProcessFlags(process.execArgv);
 
-setLogShard("manager");
+setLogProcess("launcher");
 
 if (!env.edgeSocketDir) {
 	throw new Error(

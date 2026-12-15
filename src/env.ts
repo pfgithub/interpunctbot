@@ -166,9 +166,13 @@ export const env = {
 	get edgeDebug(): boolean {
 		return !!text("INTERPUNCT_EDGE_DEBUG");
 	},
-	/** JOURNAL_STREAM: set by systemd when stderr is the journal (logs then go without timestamps). */
-	get journalStream(): string | undefined {
-		return text("JOURNAL_STREAM");
+	/**
+	 * JOURNAL_STREAM: the device and inode of the journal stream systemd connected the
+	 * process's stdout or stderr to ("device:inode"); undefined when unset or malformed.
+	 */
+	get journalStream(): { device: string; inode: string } | undefined {
+		const m = /^(\d+):(\d+)$/.exec(text("JOURNAL_STREAM") ?? "");
+		return m ? { device: m[1]!, inode: m[2]! } : undefined;
 	},
 	/** INTERPUNCT_HEARTBEAT: any value writes heartbeat files (the NixOS module's watchdog). */
 	get heartbeat(): boolean {

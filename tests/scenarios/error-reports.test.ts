@@ -137,7 +137,7 @@ describe("error reports", () => {
 		// commands are logged as ids + the command name only
 		expect(t.bot.output()).toMatch(
 			new RegExp(
-				`\\[cmd\\] guild=${s.guild.id} channel=${s.general.id} user=${s.owner.id} route="help"`,
+				`\\[cmd\\] guild=${s.guild.id} channel=${s.general.id} user=${s.owner.id} command=help`,
 			),
 		);
 	});

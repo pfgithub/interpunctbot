@@ -3,7 +3,6 @@
 
 import { isDeepStrictEqual } from "node:util";
 import * as d from "discord-api-types/v10";
-import { Routes } from "discord-api-types/v10";
 import type { Bot } from "./app";
 import { globalConfig } from "../config";
 import { env } from "../env";
@@ -15,7 +14,7 @@ import type {
 	UnsubmittedAPIApplicationCommand,
 } from "./slash-commands";
 
-type Deps = Pick<Bot, "core" | "guildState">;
+type Deps = Pick<Bot, "rest" | "guildState">;
 
 /**
  * Whether this process syncs the (global) slash commands: in production the first bot
@@ -36,8 +35,9 @@ function appId({ guildState }: Deps): string {
 async function getCommands(bot: Deps): Promise<d.APIApplicationCommand[]> {
 	if (!shouldUpdateCommandsHere())
 		throw new Error("Not supposed to update commands here");
-	const res = await bot.core.rest.get(Routes.applicationCommands(appId(bot)));
-	return res as d.APIApplicationCommand[];
+	return await bot.rest.call("GET /applications/:app/commands", {
+		params: { app: appId(bot) },
+	});
 }
 
 async function addCommand(
@@ -46,21 +46,19 @@ async function addCommand(
 ): Promise<d.APIApplicationCommand> {
 	if (!shouldUpdateCommandsHere())
 		throw new Error("Not supposed to update commands here");
-	const res = await bot.core.rest.post(
-		Routes.applicationCommands(appId(bot)),
-		{
-			body: commandData,
-		},
-	);
-	return res as d.APIApplicationCommand;
+	return await bot.rest.call("POST /applications/:app/commands", {
+		params: { app: appId(bot) },
+		// a chat input or context menu command, never an entry point
+		body: commandData as d.RESTPostAPIApplicationCommandsJSONBody,
+	});
 }
 
 async function removeCommand(bot: Deps, commandId: string): Promise<void> {
 	if (!shouldUpdateCommandsHere())
 		throw new Error("Not supposed to update commands here");
-	await bot.core.rest.delete(
-		Routes.applicationCommand(appId(bot), commandId),
-	);
+	await bot.rest.call("DELETE /applications/:app/commands/:command", {
+		params: { app: appId(bot), command: commandId },
+	});
 }
 
 /**
@@ -69,9 +67,9 @@ async function removeCommand(bot: Deps, commandId: string): Promise<void> {
  */
 async function loadCommandIds(bot: Deps): Promise<void> {
 	try {
-		const res = (await bot.core.rest.get(
-			Routes.applicationCommands(appId(bot)),
-		)) as d.APIApplicationCommand[];
+		const res = await bot.rest.call("GET /applications/:app/commands", {
+			params: { app: appId(bot) },
+		});
 		setCommandIds(res);
 		log.info("slash commands: ids read", { count: res.length });
 	} catch (e) {

@@ -57,7 +57,7 @@ describe("metrics endpoint", () => {
 		).toBeGreaterThanOrEqual(2);
 		expect(
 			delta(
-				`interpunct_rest_requests_total{method="POST",route="/channels/:id/messages",status="200"}`,
+				`interpunct_rest_requests_total{method="POST",route="/channels/:channel/messages",status="200"}`,
 			),
 		).toBeGreaterThanOrEqual(2);
 		expect(value(after, "interpunct_gateway_ready")).toBe(1);

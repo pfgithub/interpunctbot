@@ -1,39 +1,52 @@
 import { describe, expect, it } from "vitest";
 import type { REST } from "@discordjs/rest";
 import { emoji, hasEmoji, loadAppEmojis } from "../../src/bot/app-emojis";
+import { DiscordRest } from "../../src/transport/discord-rest";
 
 type Call = { method: string; route: string; body?: { name?: string } };
 
 /** An application with two emojis: success, and one the repo no longer has. */
-function fakeRest(): { rest: REST; calls: Call[] } {
+function fakeRest(): { rest: DiscordRest; calls: Call[] } {
 	const calls: Call[] = [];
 	let items = [
 		{ id: "1300000000000000001", name: "success", animated: false },
 		{ id: "1300000000000000002", name: "gone", animated: false },
 	];
 	let next = 10;
-	const rest = {
-		get: async (route: string) => {
-			calls.push({ method: "GET", route });
+	const handlers = {
+		GET: (route: string) => {
 			if (route === "/applications/@me") return { id: "app" };
 			return { items };
 		},
-		post: async (route: string, o: { body: { name: string } }) => {
-			calls.push({ method: "POST", route, body: o.body });
+		POST: (_route: string, body: { name: string }) => {
 			const e = {
 				id: String(1300000000000000000n + BigInt(next++)),
-				name: o.body.name,
+				name: body.name,
 				animated: false,
 			};
 			items = [...items, e];
 			return e;
 		},
-		delete: async (route: string) => {
-			calls.push({ method: "DELETE", route });
+		DELETE: (route: string) => {
 			items = items.filter((e) => !route.endsWith("/" + e.id));
 		},
 	};
-	return { rest: rest as unknown as REST, calls };
+	// what DiscordRest calls
+	const rest = {
+		request: async (r: {
+			method: "GET" | "POST" | "DELETE";
+			fullRoute: string;
+			body?: { name: string };
+		}) => {
+			calls.push({
+				method: r.method,
+				route: r.fullRoute,
+				...(r.body ? { body: r.body } : {}),
+			});
+			return handlers[r.method](r.fullRoute, r.body!);
+		},
+	};
+	return { rest: new DiscordRest(rest as unknown as REST), calls };
 }
 
 describe("application emojis", () => {
