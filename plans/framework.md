@@ -37,8 +37,8 @@ modal.ts         modals of labelled inputs and text
 input.ts         ctx.input: a select's values, a modal's fields, typed
 response.ts      Response values and their constructors
 asking.ts        confirmations of destructive actions, paged lists
-naming.ts        how a reply names a command for the surface it answers
-calls.ts         a call to a command with arguments (callOf), as a reply names it
+naming.ts        how a reply names a command for the surface it answers, and a call to one with arguments (callOf)
+usage-fail.ts    usageFail: a command's own usage error, for arguments it finds wrong
 notices.ts       what a command typed by an old name answers (renamed, removed, moved)
 limits.ts        Discord's limits on what a message holds
 errors.ts        UserError, the two interaction error styles, internal-error texts
