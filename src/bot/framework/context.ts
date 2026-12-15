@@ -403,6 +403,7 @@ export interface Runtime {
 		error: unknown,
 		context: {
 			channel_id?: string;
+			message_id?: string;
 			user_id?: string;
 			route?: string;
 			error_code?: string;

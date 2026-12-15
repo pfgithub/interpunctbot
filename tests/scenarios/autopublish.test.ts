@@ -263,7 +263,7 @@ describe("/autopublish", () => {
 		);
 		expect(await storedRules(s.guild.id)).toEqual([]);
 		const msg = t.discord.userSends(s.news, s.member, "not published");
-		await sleep(500);
+		await t.discord.barrier(s.news);
 		expect(
 			t.discord.calls.filter(
 				(c) =>

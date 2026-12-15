@@ -9,6 +9,7 @@ import { collectFor, type Runtime } from "./context";
 import {
 	runMemberAddHooks,
 	runMemberRemoveHooks,
+	runBackgroundMessageHooks,
 	runMessageHooks,
 	runReactionHooks,
 } from "./events";
@@ -51,6 +52,27 @@ export class Framework {
 	): Promise<void> {
 		return runMessageHooks(this.features, msg, ignored, (guildId) =>
 			this.backgroundCtx(guildId),
+		);
+	}
+
+	/**
+	 * The background message hooks (events.ts), beside the others and the command; resolves
+	 * when they're done, never rejects (what they throw is reported).
+	 */
+	backgroundMessageHooks(
+		msg: d.GatewayMessageCreateDispatchData,
+		ignored: boolean,
+	): Promise<void> {
+		return runBackgroundMessageHooks(
+			this.features,
+			msg,
+			ignored,
+			(guildId) => this.backgroundCtx(guildId),
+			(e) =>
+				this.runtime.reportError(msg.guild_id, "MessageCreate", e, {
+					channel_id: msg.channel_id,
+					message_id: msg.id,
+				}),
 		);
 	}
 

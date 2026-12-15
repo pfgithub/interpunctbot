@@ -7,6 +7,7 @@ import {
 	Collectors,
 	MAX_COLLECTOR_MS,
 	runMemberAddHooks,
+	runBackgroundMessageHooks,
 	runMemberRemoveHooks,
 	runMessageHooks,
 	runReactionHooks,
@@ -165,6 +166,63 @@ describe("feature event hooks", () => {
 		ran.length = 0;
 		await runMessageHooks(features, message, true);
 		expect(ran).toEqual(["a"]);
+	});
+
+	it("background message hooks run beside the others, all at once; one's error is reported and the rest go on", async () => {
+		const ran: string[] = [];
+		const reported: unknown[] = [];
+		let release!: () => void;
+		const held = new Promise<void>((r) => (release = r));
+		const features: Feature[] = [
+			{
+				name: "slow",
+				events: {
+					message: {
+						background: true,
+						run: async () => {
+							await held;
+							ran.push("slow");
+						},
+					},
+				},
+			},
+			{
+				name: "failing",
+				events: {
+					message: {
+						background: true,
+						run: () => Promise.reject(new Error("no")),
+					},
+				},
+			},
+			{
+				name: "inline",
+				events: {
+					message: {
+						run: () => {
+							ran.push("inline");
+							return Promise.resolve();
+						},
+					},
+				},
+			},
+		];
+		// the inline hooks don't run the background ones
+		await runMessageHooks(features, message, false);
+		expect(ran).toEqual(["inline"]);
+		const done = runBackgroundMessageHooks(
+			features,
+			message,
+			false,
+			() => ({}) as BackgroundCtx,
+			(e) => reported.push(e),
+		);
+		await Promise.resolve();
+		expect(ran).toEqual(["inline"]);
+		release();
+		await done;
+		expect(ran).toEqual(["inline", "slow"]);
+		expect(reported).toEqual([new Error("no")]);
 	});
 
 	it("message hooks get a ctx for the message's guild, none in DMs", async () => {

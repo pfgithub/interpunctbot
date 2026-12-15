@@ -24,11 +24,6 @@ import type { Feature } from "./framework/feature";
 import { featureList } from "./features/list";
 import { countAbandoned } from "./features/games";
 import { reportRestart, restartMarkerPath } from "./features/debug/restart";
-import {
-	applyAutodelete,
-	cancelAutodeleteOnPin,
-} from "./features/autodelete/apply-rules";
-import { createPauseTracker } from "./features/autodelete/pause";
 import { updateActivity } from "./events/activity";
 import GuildRow from "../db/guild-row";
 import {
@@ -41,7 +36,6 @@ import {
 import { TimedEvents } from "../jobs/timed-events";
 import { runEventContent } from "../jobs/run-timed-event";
 import { startRetention } from "../jobs/retention";
-import { reportError } from "../observability/report-error";
 import { discordErrorCode } from "../lib/discord-errors";
 import { startStats } from "../observability/db-stats";
 import { ProcessStats } from "../observability/stats-ipc";
@@ -111,7 +105,13 @@ export function createBot(
 		timedEvents,
 		usage,
 		features: (opts.extendFeatures ?? ((f) => f))(
-			featureList({ ...connection, readyTime, processStats }),
+			featureList({
+				...connection,
+				readyTime,
+				processStats,
+				timedEvents,
+				usage,
+			}),
 		),
 	});
 	const slashCommands = slashCommandList(framework, docs);
@@ -241,32 +241,6 @@ export function startBot(bot: Bot): void {
 
 	core.on(d.GatewayDispatchEvents.GuildMemberRemove, ({ data }) => {
 		runInBackground(framework.memberRemoved(data), "member left");
-	});
-
-	const autodeletePauses = createPauseTracker();
-	core.on(d.GatewayDispatchEvents.MessageCreate, ({ data: msg }) => {
-		if (!msg.guild_id) return;
-		applyAutodelete(msg, {
-			guilds: guildState,
-			timedEvents,
-			pauses: autodeletePauses,
-			usage: bot.usage,
-			crosspost: async (channelId, messageId) => {
-				await rest.call(
-					"POST /channels/:channel/messages/:message/crosspost",
-					{ params: { channel: channelId, message: messageId } },
-				);
-			},
-		}).catch((e: unknown) =>
-			reportError(msg.guild_id, "MessageCreate", e, {
-				channel_id: msg.channel_id,
-				message_id: msg.id,
-			}),
-		);
-	});
-
-	core.on(d.GatewayDispatchEvents.MessageCreate, ({ data: msg }) => {
-		cancelAutodeleteOnPin(msg, timedEvents);
 	});
 
 	// the bot's messages whose pictures Discord marks as sensitive after they're sent

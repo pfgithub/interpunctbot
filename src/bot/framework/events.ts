@@ -5,7 +5,9 @@
 //
 // - Message hooks run for every message, before it is read as a command, one after another
 //   in feature-list order. Every hook runs; a message the bot ignores (from a bot) reaches
-//   only the hooks that ask for those. In a guild they get a BackgroundCtx for it.
+//   only the hooks that ask for those. In a guild they get a BackgroundCtx for it. A
+//   `background` hook (autodelete) runs beside them and the command instead, so a slow
+//   or failing one never holds up commands; its errors are reported on their own.
 // - Member hooks run when someone joins or leaves a guild (or is kicked or banned), every
 //   one in feature-list order, with a BackgroundCtx for the guild.
 // - Reaction hooks run for reactions people add in guilds, in feature-list order, until
@@ -29,6 +31,11 @@ type MessageHook = {
 	): Promise<void>;
 	/** also run for messages the bot ignores as commands (from bots and webhooks) */
 	ignored?: boolean;
+	/**
+	 * run beside the other hooks and the command, not before them; what it throws is
+	 * reported (runBackgroundMessageHooks)
+	 */
+	background?: boolean;
 };
 
 /**
@@ -61,7 +68,10 @@ export type FeatureEvents = {
 	memberRemove?: MemberRemoveHook;
 };
 
-/** Runs every feature's message hook, in order. An error stops the rest. */
+/**
+ * Runs every feature's message hook but the background ones, in order. An error stops the
+ * rest.
+ */
 export async function runMessageHooks(
 	features: readonly Feature[],
 	msg: d.GatewayMessageCreateDispatchData,
@@ -71,8 +81,30 @@ export async function runMessageHooks(
 	const ctx = msg.guild_id && ctxFor ? ctxFor(msg.guild_id) : undefined;
 	for (const f of features) {
 		const hook = f.events?.message;
-		if (hook && (hook.ignored || !ignored)) await hook.run(msg, ctx);
+		if (hook && !hook.background && (hook.ignored || !ignored))
+			await hook.run(msg, ctx);
 	}
+}
+
+/**
+ * Runs the background message hooks, all at once; resolves when they're done. What one
+ * throws goes to `report`, and the others go on.
+ */
+export async function runBackgroundMessageHooks(
+	features: readonly Feature[],
+	msg: d.GatewayMessageCreateDispatchData,
+	ignored: boolean,
+	ctxFor: (guildId: string) => BackgroundCtx,
+	report: (e: unknown) => void,
+): Promise<void> {
+	const ctx = msg.guild_id ? ctxFor(msg.guild_id) : undefined;
+	await Promise.all(
+		features.flatMap((f) => {
+			const hook = f.events?.message;
+			if (!hook?.background || !(hook.ignored || !ignored)) return [];
+			return [hook.run(msg, ctx).catch(report)];
+		}),
+	);
 }
 
 /** Runs every feature's member-join hook, in order. An error stops the rest. */

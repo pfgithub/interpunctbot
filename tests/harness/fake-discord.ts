@@ -1233,9 +1233,8 @@ export class FakeDiscord extends EventEmitter {
 	 * Waits until the bot has handled every message delivered to `channel`, including the
 	 * ones it sent there while handling them: their hooks and commands have finished, with
 	 * whatever they sent. Instead of a sleep after a message whose effect is that nothing
-	 * happens. It covers src/bot/dispatcher.ts (the
-	 * features' message hooks and commands), not the separate autodelete and autopublish
-	 * handlers in src/bot/app.ts.
+	 * happens. It covers every message hook (autodelete and autopublish's background one too)
+	 * and the command (src/bot/dispatcher.ts).
 	 */
 	barrier(channel: { id: string }, timeout = 10_000): Promise<void> {
 		return new Promise((resolve, reject) => {

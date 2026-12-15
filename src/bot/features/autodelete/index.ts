@@ -1,8 +1,14 @@
 // Autodelete: rules that delete matching messages a while after they're sent, and the
-// autopublish rules stored with them. apply-rules.ts applies them, on the bot's own
-// MESSAGE_CREATE listener (src/bot/app.ts).
+// autopublish rules stored with them. apply-rules.ts applies them, in a background message
+// hook (src/bot/framework/events.ts) that the running bot's parts are given to
+// (applyingRules, src/bot/features/list.ts).
 
 import { slashGroup, type Feature } from "../../framework";
+import type { DiscordRest } from "../../../transport/discord-rest";
+import type { TimedEvents } from "../../../jobs/timed-events";
+import type { UsageCounts } from "../../../observability/command-usage";
+import { applyAutodelete, cancelAutodeleteOnPin } from "./apply-rules";
+import { createPauseTracker } from "./pause";
 import { autodeletePanel, autodeleteCommand } from "./panel";
 import { autopublishAdd } from "./autopublish";
 import { oldCommands } from "./commands";
@@ -22,3 +28,45 @@ export const autodelete: Feature = {
 	docsPages,
 	setupCounts: [autodeleteSetup],
 };
+
+/**
+ * The feature, applying the rules to every new message in a server (the bot's own and
+ * webhooks' too), beside the command, and cancelling a pinned message's delete.
+ */
+export function applyingRules(deps: {
+	rest: Pick<DiscordRest, "call">;
+	timedEvents: TimedEvents;
+	usage: Pick<UsageCounts, "event">;
+}): Feature {
+	const pauses = createPauseTracker();
+	return {
+		...autodelete,
+		events: {
+			message: {
+				ignored: true,
+				background: true,
+				async run(msg, ctx) {
+					if (!ctx) return;
+					cancelAutodeleteOnPin(msg, deps.timedEvents);
+					await applyAutodelete(msg, {
+						guilds: ctx.guilds,
+						timedEvents: deps.timedEvents,
+						pauses,
+						usage: deps.usage,
+						crosspost: async (channelId, messageId) => {
+							await deps.rest.call(
+								"POST /channels/:channel/messages/:message/crosspost",
+								{
+									params: {
+										channel: channelId,
+										message: messageId,
+									},
+								},
+							);
+						},
+					});
+				},
+			},
+		},
+	};
+}
