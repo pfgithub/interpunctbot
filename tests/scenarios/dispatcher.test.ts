@@ -14,6 +14,7 @@ import {
 } from "../harness/fake-discord";
 import { FlowSession } from "../../demo/flow/runner";
 import type { Step } from "../../demo/flow/format";
+import { allComponents, type Component } from "../../demo/flow/view";
 import { sleep } from "../harness/helpers";
 
 const POST_MSG = "POST /channels/:channel/messages";
@@ -83,18 +84,9 @@ describe("dispatcher", () => {
 
 	/** A Components v2 message (a panel): its first line of text, marked as a panel. */
 	function panelText(body: { components?: unknown[] }): string {
-		const texts: string[] = [];
-		const walk = (cs: unknown[] = []) => {
-			for (const c of cs as {
-				type: number;
-				content?: string;
-				components?: unknown[];
-			}[]) {
-				if (c.type === 10 && c.content) texts.push(c.content);
-				walk(c.components);
-			}
-		};
-		walk(body.components);
+		const texts = allComponents((body.components ?? []) as Component[])
+			.filter((c) => c.type === 10 && c.content)
+			.map((c) => c.content!);
 		return texts.length ? `[panel] ${texts.join("\n").split("\n")[0]}` : "";
 	}
 

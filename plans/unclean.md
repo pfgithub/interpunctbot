@@ -216,7 +216,6 @@ D's share (framework, docs, the bot's own files, tests/harness, tests/unit, test
 - **Bot files:** `startBot` is about 185 lines, and two more `MessageCreate` listeners (autodelete) sit outside the dispatcher; `src/bot/events/` holds a periodic job (`activity.ts`) and a text fallback, not gateway events.
 - **Tests:**
     - Throwaway databases are made four ways (start-bot, settings-storage, db-migrations, `framework/helpers.ts`).
-    - The custom_id tree walk is written six times (fake-discord, its text.ts, layout.ts, panels.ts, the wire test).
     - `tests/harness/helpers.ts` and `tests/unit/framework/helpers.ts` are grab-bag names.
     - The fake Discord's interaction responses, channels and guilds are untyped (`any`), which forces casts in the tests.
     - The fixture's `fwtest fancyfail` duplicates `fwtest fail`.

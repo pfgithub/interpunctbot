@@ -4,6 +4,7 @@
 // message model can't change what existing commands, routes and elements send.
 
 import { compactJson } from "../../harness/wire";
+import { allComponents, type Component } from "../../../demo/flow/view";
 import { fakeRuntime } from "./fwharness";
 import * as d from "discord-api-types/v10";
 import { describe, expect, it, vi } from "vitest";
@@ -238,18 +239,9 @@ function customIds(entry: unknown): string[] {
 	// messages only (4: reply, 7: update), not a modal's text inputs
 	if (respond?.type !== 4 && respond?.type !== 7) return [];
 	// every custom_id in the message: legacy rows, or a layout's nested components
-	const ids: string[] = [];
-	const walk = (v: unknown): void => {
-		if (Array.isArray(v)) v.forEach(walk);
-		else if (v && typeof v === "object") {
-			const o = v as { custom_id?: unknown };
-			if (typeof o.custom_id === "string") ids.push(o.custom_id);
-			for (const [k, c] of Object.entries(o))
-				if (k === "components" || k === "accessory") walk(c);
-		}
-	};
-	walk(respond.data?.components);
-	return ids;
+	return allComponents(
+		(respond.data?.components ?? []) as Component[],
+	).flatMap((c) => (typeof c.custom_id === "string" ? [c.custom_id] : []));
 }
 
 describe("what the framework sends", () => {

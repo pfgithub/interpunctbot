@@ -48,6 +48,7 @@ import {
 	type RouteResult,
 } from "./fake-discord/protocol.ts";
 import { textDisplays } from "./fake-discord/text.ts";
+import { allComponents, type Component } from "../../demo/flow/view.ts";
 import { checkMessageBody } from "./fake-discord/checks.ts";
 import { installRoutes } from "./fake-discord/routes.ts";
 import type { RouteKey } from "../../src/lib/discord-routes";
@@ -728,19 +729,9 @@ export class FakeDiscord extends EventEmitter {
 	 * a test that aims at any other id is wrong: it throws.
 	 */
 	private requireComponent(message: FakeMessage, customId: string): void {
-		const ids: string[] = [];
-		const walk = (list: unknown): void => {
-			for (const c of (list ?? []) as {
-				custom_id?: string;
-				components?: unknown;
-				accessory?: unknown;
-			}[]) {
-				if (c.custom_id !== undefined) ids.push(c.custom_id);
-				walk(c.components);
-				if (c.accessory) walk([c.accessory]);
-			}
-		};
-		walk(message.components);
+		const ids = allComponents(message.components as Component[]).flatMap(
+			(c) => (c.custom_id !== undefined ? [c.custom_id] : []),
+		);
 		if (!ids.includes(customId))
 			throw new Error(
 				`fake-discord: no component with custom_id ${JSON.stringify(customId)} on message ${message.id} (it has ${JSON.stringify(ids)}); Discord wouldn't send this interaction`,
@@ -843,19 +834,10 @@ export class FakeDiscord extends EventEmitter {
 	) {
 		const message = this.stored(shown);
 		const channel = this.channels.get(message.channel_id)!;
-		const find = (list: any[]): any =>
-			list
-				.map((c) =>
-					c.custom_id === customId
-						? c
-						: find([
-								...(c.components ?? []),
-								...(c.accessory ? [c.accessory] : []),
-							]),
-				)
-				.find((c) => c);
 		this.requireComponent(shown, customId);
-		const select = find(shown.components as any[]);
+		const select: any = allComponents(shown.components as Component[]).find(
+			(c) => c.custom_id === customId,
+		);
 		const interaction = {
 			...this.interactionBase(3, channel, user),
 			message: this.messageToApi(message, false),

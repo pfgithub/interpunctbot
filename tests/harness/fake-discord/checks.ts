@@ -3,6 +3,7 @@
 
 import type { FakeMessage } from "./world.ts";
 import { DiscordError } from "./protocol.ts";
+import { allComponents } from "../../../demo/flow/view.ts";
 
 /**
  * Discord's rules for a message body (resources/message.mdx, components/reference.mdx):
@@ -82,31 +83,26 @@ function checkLimits(body: any, invalid: (why: string) => never) {
 		}
 	}
 	if (total > 6000) invalid("embeds: more than 6000 characters in all");
-	const walk = (list: any[] | undefined) => {
-		for (const c of list ?? []) {
-			over("custom_id", c.custom_id, 100);
-			if (c.type === 1) {
-				const n = c.components?.length ?? 0;
-				if (n > 5) invalid("action row: more than 5 components");
-				if (n > 1 && c.components.some((x: any) => x.type !== 2))
-					invalid("action row: a select menu is alone in its row");
-			}
-			if (c.type === 2) over("button label", c.label, 80);
-			if (c.type >= 3 && c.type <= 8) {
-				over("select placeholder", c.placeholder, 150);
-				if ((c.options?.length ?? 0) > 25)
-					invalid("select: more than 25 options");
-				for (const o of c.options ?? []) {
-					over("select option label", o.label, 100);
-					over("select option value", o.value, 100);
-					over("select option description", o.description, 100);
-				}
-			}
-			walk(c.components);
-			if (c.accessory) walk([c.accessory]);
+	for (const c of allComponents(body?.components ?? []) as any[]) {
+		over("custom_id", c.custom_id, 100);
+		if (c.type === 1) {
+			const n = c.components?.length ?? 0;
+			if (n > 5) invalid("action row: more than 5 components");
+			if (n > 1 && c.components.some((x: any) => x.type !== 2))
+				invalid("action row: a select menu is alone in its row");
 		}
-	};
-	walk(body?.components);
+		if (c.type === 2) over("button label", c.label, 80);
+		if (c.type >= 3 && c.type <= 8) {
+			over("select placeholder", c.placeholder, 150);
+			if ((c.options?.length ?? 0) > 25)
+				invalid("select: more than 25 options");
+			for (const o of c.options ?? []) {
+				over("select option label", o.label, 100);
+				over("select option value", o.value, 100);
+				over("select option description", o.description, 100);
+			}
+		}
+	}
 }
 
 /** Discord's limits on a modal (type 9 callback): title, custom_id, labels. */
@@ -120,17 +116,12 @@ export function checkModal(data: any) {
 	};
 	over("modal title", data?.title, 45);
 	over("modal custom_id", data?.custom_id, 100);
-	const walk = (list: any[] | undefined) => {
-		for (const c of list ?? []) {
-			over("custom_id", c.custom_id, 100);
-			over("label", c.label, 45);
-			over("placeholder", c.placeholder, c.type === 4 ? 100 : 150);
-			if (c.type === 4) over("value", c.value, 4000);
-			walk(c.components);
-			if (c.component) walk([c.component]);
-		}
-	};
-	walk(data?.components);
+	for (const c of allComponents(data?.components ?? []) as any[]) {
+		over("custom_id", c.custom_id, 100);
+		over("label", c.label, 45);
+		over("placeholder", c.placeholder, c.type === 4 ? 100 : 150);
+		if (c.type === 4) over("value", c.value, 4000);
+	}
 }
 
 /** Discord's limits on autocomplete choices (type 8 callback). */

@@ -12,13 +12,6 @@ import {
 	type Component,
 } from "../../demo/flow/view";
 
-type LayoutComponent = {
-	type?: number;
-	content?: string;
-	components?: LayoutComponent[];
-	accessory?: LayoutComponent;
-	[key: string]: unknown;
-};
 // a REST body, an interaction response's data or a stored FakeMessage
 type Body = { content?: string | null; components?: unknown[] } | undefined;
 
@@ -32,18 +25,14 @@ export { textOf } from "./fake-discord/text";
  * section's accessory button is a row of its own.
  */
 export function rowsOf(body: Body): FlatRow[] {
-	const out: FlatRow[] = [];
-	const walk = (list: LayoutComponent[] | undefined) => {
-		for (const c of list ?? []) {
-			if (c.type === 1)
-				out.push({ type: 1, components: c.components ?? [] });
-			else walk(c.components);
-			if (c.accessory?.type === 2)
-				out.push({ type: 1, components: [c.accessory] });
-		}
-	};
-	walk(body?.components as LayoutComponent[] | undefined);
-	return out;
+	return allComponents((body?.components ?? []) as Component[]).flatMap(
+		(c): FlatRow[] =>
+			c.type === COMPONENT.ROW
+				? [{ type: 1, components: c.components ?? [] }]
+				: c.accessory?.type === COMPONENT.BUTTON
+					? [{ type: 1, components: [c.accessory] }]
+					: [],
+	);
 }
 
 function control(c: Component): string {
