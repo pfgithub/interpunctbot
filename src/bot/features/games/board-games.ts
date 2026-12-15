@@ -2,6 +2,7 @@
 // paper soccer, ultimate tic tac toe, connect 4 and checkers. They share the joining flow,
 // the rules button and how a move button is pressed; each draws its own buttons.
 
+import { GAME_KINDS } from "./shared/kinds";
 import { button, element, type Row } from "../../framework";
 import * as checkers from "./checkers/rules";
 import * as connect4 from "./connect4/rules";
@@ -160,7 +161,7 @@ const move = (
 ) => btn("E," + tile, label, style, { disabled: !moves.has(tile) });
 
 export const [paperSoccer, paperSoccerLobby] = gamelibGame({
-	kind: "PS2",
+	kind: GAME_KINDS.papersoccer,
 	game: papersoccer.papersoccer,
 	title: "Paper Soccer",
 	goal: "Move the ball one step at a time and get it to your end.",
@@ -229,7 +230,7 @@ export const [paperSoccer, paperSoccerLobby] = gamelibGame({
 });
 
 export const [ultimateTicTacToe, ultimateTicTacToeLobby] = gamelibGame({
-	kind: "UTTT",
+	kind: GAME_KINDS.ultimatetictactoe,
 	game: uttt.ultimatetictactoe,
 	title: "Ultimate Tic Tac Toe",
 	goal: "Win three small boards in a row.",
@@ -280,7 +281,7 @@ export const [ultimateTicTacToe, ultimateTicTacToeLobby] = gamelibGame({
 });
 
 export const [connectFour, connectFourLobby] = gamelibGame({
-	kind: "C4",
+	kind: GAME_KINDS.connect4,
 	game: connect4.connect4,
 	title: "Connect 4",
 	goal: "Get four in a row, in any direction.",
@@ -320,7 +321,7 @@ export const [connectFour, connectFourLobby] = gamelibGame({
 const PIECES = [..."123456789ABC"];
 
 export const [checkersGame, checkersLobby] = gamelibGame({
-	kind: "CHK",
+	kind: GAME_KINDS.checkers,
 	game: checkers.checkers,
 	title: "Checkers",
 	goal: "Capture all your opponent's pieces.",

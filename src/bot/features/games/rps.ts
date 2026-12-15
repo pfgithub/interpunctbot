@@ -4,6 +4,7 @@
 // starter (or the member challenged) can cancel; at the end, Rematch posts a new game. It
 // ignores the server's fun setting (as it always has).
 
+import { GAME_KINDS } from "./shared/kinds";
 import {
 	button,
 	container,
@@ -142,7 +143,7 @@ export const rockPaperScissors: Element<RPSState, string> = element<
 	RPSState,
 	string
 >({
-	kind: "RPS",
+	kind: GAME_KINDS.rock_paper_scissors,
 	encode: (name) => [name],
 	decode: ([name]) =>
 		name !== undefined &&

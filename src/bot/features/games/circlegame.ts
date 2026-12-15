@@ -1,6 +1,7 @@
 // The circle game: rows of 1 to 5 circles; players take circles from one row in turn, and
 // whoever takes the last one wins.
 
+import { GAME_KINDS } from "./shared/kinds";
 import { element, type Element } from "../../framework";
 import {
 	GAME_USAGE,
@@ -70,7 +71,7 @@ export const circleGame: Element<CirclegameState, string> = element<
 	CirclegameState,
 	string
 >({
-	kind: "CG",
+	kind: GAME_KINDS.circlegame,
 	usageKey: GAME_USAGE,
 	...names,
 	render(state) {

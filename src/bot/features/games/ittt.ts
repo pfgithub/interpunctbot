@@ -1,6 +1,7 @@
 // Infinite tic tac toe: three in a row on an endless board; you play in the 3×3 area around
 // the last move, and your move becomes the centre of the next one.
 
+import { GAME_KINDS } from "./shared/kinds";
 import { element } from "../../framework";
 import { boardRender, inARow, newBoard } from "./shared/board";
 import { ownGet } from "../../../lib/safekeys";
@@ -197,7 +198,7 @@ const OLD_NAMES = new Map([
 ]);
 
 export const infiniteTicTacToe: Game<ITTTState> = element<ITTTState, string>({
-	kind: "ITTT",
+	kind: GAME_KINDS.infinitetictactoe,
 	usageKey: GAME_USAGE,
 	...names,
 	render(state) {

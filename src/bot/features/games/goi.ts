@@ -1,6 +1,7 @@
 // A text version of Getting Over It with Bennett Foddy, for one player: each arrow has
 // random outcomes (goi.json), and the last five things that happened show on the board.
 
+import { GAME_KINDS } from "./shared/kinds";
 import fs from "node:fs";
 import { element, emoji, hasEmoji } from "../../framework";
 import { appPath } from "../../../paths";
@@ -94,7 +95,7 @@ function build(state: GOIState): DeclarativeBoard<GOIState> {
 }
 
 export const goi: Game<GOIState> = element<GOIState, string>({
-	kind: "GOI",
+	kind: GAME_KINDS.goi,
 	usageKey: GAME_USAGE,
 	...names,
 	...declarative(build),

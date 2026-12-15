@@ -8,6 +8,7 @@
 // was at its last press; ↻ (or any button) brings it up to date. If editing the public
 // message fails, a press on it redraws it first.
 
+import { GAME_KINDS, OTHER_KINDS } from "../shared/kinds";
 import { element, type Ctx, type Row } from "../../../framework";
 import { log } from "../../../../observability/log";
 import { gameEnded } from "../../../../observability/metrics";
@@ -189,7 +190,7 @@ export const battleshipGame: Game<BattleshipGameState> = element<
 	BattleshipGameState,
 	string
 >({
-	kind: "BSG",
+	kind: GAME_KINDS.battleship,
 	usageKey: GAME_USAGE,
 	...names,
 	// a board press changes this row and edits the public message, which can fail; a
@@ -516,7 +517,7 @@ export const battleshipBoard: Game<BattleshipBoardState> = element<
 	BattleshipBoardState,
 	string
 >({
-	kind: "BSB",
+	kind: OTHER_KINDS.battleshipPlayerBoard,
 	usageKey: GAME_USAGE,
 	...names,
 	render: renderBoard,

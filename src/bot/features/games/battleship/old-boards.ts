@@ -2,6 +2,7 @@
 // board setup worked there. The player who started places their ships with a crosshair;
 // the other board and firing don't do anything. They keep working as they did.
 
+import { OTHER_KINDS } from "../shared/kinds";
 import { element } from "../../../framework";
 import {
 	boardForEach,
@@ -268,7 +269,7 @@ export const battleship: Game<BattleshipState> = element<
 	BattleshipState,
 	string
 >({
-	kind: "BTTL",
+	kind: OTHER_KINDS.battleshipOldBoard,
 	usageKey: GAME_USAGE,
 	...names,
 	...declarative(build),

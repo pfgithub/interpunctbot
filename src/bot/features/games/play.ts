@@ -6,6 +6,7 @@
 //
 // The games' own text commands (`ip!tictactoe`, commands.ts) start them the same way.
 
+import { OTHER_KINDS } from "./shared/kinds";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { gameStarted } from "../../../observability/metrics";
 import {
@@ -339,7 +340,7 @@ export const gamePicker: Element<PickerState, PickerMsg> = element<
 	PickerState,
 	PickerMsg
 >({
-	kind: "PLAY",
+	kind: OTHER_KINDS.picker,
 	openedBy: { slash: "play" },
 	encode: (msg) => [TAG[msg.t]],
 	decode([tag, ...values]) {

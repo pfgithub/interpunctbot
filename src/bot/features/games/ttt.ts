@@ -1,5 +1,6 @@
 // Tic tac toe: two players, three in a row wins.
 
+import { GAME_KINDS } from "./shared/kinds";
 import { element, type Element } from "../../framework";
 import { inARow } from "./shared/board";
 import {
@@ -85,7 +86,7 @@ export const ticTacToe: Element<TicTacToeState, string> = element<
 	TicTacToeState,
 	string
 >({
-	kind: "TTT",
+	kind: GAME_KINDS.tictactoe,
 	usageKey: GAME_USAGE,
 	...names,
 	render(state) {

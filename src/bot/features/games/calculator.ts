@@ -1,5 +1,6 @@
 // A calculator with buttons: + − × ÷ and powers.
 
+import { GAME_KINDS } from "./shared/kinds";
 import { element } from "../../framework";
 import {
 	GAME_USAGE,
@@ -80,7 +81,7 @@ function display(state: CalcState): string {
 }
 
 export const calculator = element<CalcState, string>({
-	kind: "CALC",
+	kind: GAME_KINDS.calculator,
 	usageKey: GAME_USAGE,
 	...names,
 	render(state) {
