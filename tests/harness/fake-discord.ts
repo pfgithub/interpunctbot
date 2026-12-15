@@ -24,12 +24,9 @@ import {
 	ALL_PERMISSIONS,
 	FakeGuild,
 	Perm as P,
-	channelToApi,
-	emojiToApi,
 	memberToApi,
 	snowflake,
 	type FakeChannel,
-	type FakeEmoji,
 	type FakeMessage,
 	type FakeName,
 	type FakeUser,
@@ -53,6 +50,7 @@ import { installRoutes } from "./fake-discord/routes.ts";
 import { Gateway } from "./fake-discord/gateway.ts";
 import { Rest } from "./fake-discord/rest.ts";
 import { Interactions } from "./fake-discord/interactions.ts";
+import { Actions } from "./fake-discord/actions.ts";
 import {
 	MessageHandling,
 	waitForBotMessage,
@@ -177,6 +175,7 @@ export class FakeDiscord extends EventEmitter {
 	private readonly gateway: Gateway = new Gateway(this, this.handling);
 	private readonly rest = new Rest(this);
 	private readonly interactions = new Interactions(this);
+	private readonly actions = new Actions(this);
 
 	constructor() {
 		super();
@@ -420,75 +419,6 @@ export class FakeDiscord extends EventEmitter {
 		return msg;
 	}
 
-	/** A guild member sends a message. Returns the message as stored. */
-	userSends(
-		channel: FakeChannel,
-		user: FakeUser,
-		content: string,
-		extra: Partial<FakeMessage> = {},
-	): FakeMessage {
-		const msg = this.createMessage(channel, user, content, extra);
-		this.dispatch("MESSAGE_CREATE", this.messageCreateEvent(msg));
-		return msg;
-	}
-
-	/** A message that already existed before the bot connected / joined: stored, no gateway event. */
-	existingMessage(
-		channel: FakeChannel,
-		author: FakeUser,
-		content: string,
-	): FakeMessage {
-		return this.createMessage(channel, author, content);
-	}
-
-	/**
-	 * A message the bot posted earlier (before a restart, or by an older version of the bot)
-	 * with a button for each custom_id, five to a row: stored, no gateway event. For
-	 * pressing buttons the bot's code no longer makes.
-	 */
-	botMessageWith(
-		channel: FakeChannel,
-		customIds: string[],
-		content = "",
-	): FakeMessage {
-		const rows: unknown[] = [];
-		for (let i = 0; i < customIds.length; i += 5)
-			rows.push({
-				type: 1,
-				components: customIds.slice(i, i + 5).map((custom_id) => ({
-					type: 2,
-					style: 2,
-					label: "button",
-					custom_id,
-				})),
-			});
-		return this.createMessage(channel, this.botUser, content, {
-			components: rows,
-		});
-	}
-
-	/** A webhook (PluralKit, crossposts, integrations…) sends a message: no member object. */
-	webhookSends(
-		channel: FakeChannel,
-		name: string,
-		content: string,
-	): FakeMessage {
-		const webhookId = snowflake();
-		const author: FakeUser = {
-			id: webhookId,
-			username: name,
-			discriminator: "0000",
-			global_name: null,
-			avatar: null,
-			bot: true,
-		};
-		const msg = this.createMessage(channel, author, content, {
-			webhook_id: webhookId,
-		});
-		this.dispatch("MESSAGE_CREATE", this.messageCreateEvent(msg));
-		return msg;
-	}
-
 	readonly dmChannels = new Map<string, FakeChannel>();
 	/** Responses to interactions, keyed by interaction id, in order. */
 	readonly interactionResponses = new Map<string, InteractionReply[]>();
@@ -611,139 +541,64 @@ export class FakeDiscord extends EventEmitter {
 		return this.interactions.storeReply(...a);
 	}
 
-	/** Someone (not the bot) deletes a message. */
-	userDeletes(msg: FakeMessage): void {
-		msg.deleted = true;
-		this.dispatch("MESSAGE_DELETE", {
-			id: msg.id,
-			channel_id: msg.channel_id,
-			guild_id: msg.guild_id,
-		});
+	// ---------------------------------------------------------------- what happens on Discord (fake-discord/actions.ts)
+
+	userSends(...a: Parameters<Actions["userSends"]>) {
+		return this.actions.userSends(...a);
+	}
+	existingMessage(...a: Parameters<Actions["existingMessage"]>) {
+		return this.actions.existingMessage(...a);
+	}
+	botMessageWith(...a: Parameters<Actions["botMessageWith"]>) {
+		return this.actions.botMessageWith(...a);
+	}
+	webhookSends(...a: Parameters<Actions["webhookSends"]>) {
+		return this.actions.webhookSends(...a);
+	}
+	userDeletes(...a: Parameters<Actions["userDeletes"]>) {
+		return this.actions.userDeletes(...a);
+	}
+	userPins(...a: Parameters<Actions["userPins"]>) {
+		return this.actions.userPins(...a);
+	}
+	addEmoji(...a: Parameters<Actions["addEmoji"]>) {
+		return this.actions.addEmoji(...a);
+	}
+	sendEmojis(...a: Parameters<Actions["sendEmojis"]>) {
+		return this.actions.sendEmojis(...a);
+	}
+	userReacts(...a: Parameters<Actions["userReacts"]>) {
+		return this.actions.userReacts(...a);
+	}
+	userDeletesChannel(...a: Parameters<Actions["userDeletesChannel"]>) {
+		return this.actions.userDeletesChannel(...a);
+	}
+	memberLeaves(...a: Parameters<Actions["memberLeaves"]>) {
+		return this.actions.memberLeaves(...a);
+	}
+	botRemovedFromGuild(...a: Parameters<Actions["botRemovedFromGuild"]>) {
+		return this.actions.botRemovedFromGuild(...a);
+	}
+	botRemovedDuringGap(...a: Parameters<Actions["botRemovedDuringGap"]>) {
+		return this.actions.botRemovedDuringGap(...a);
+	}
+	botRejoinsGuild(...a: Parameters<Actions["botRejoinsGuild"]>) {
+		return this.actions.botRejoinsGuild(...a);
+	}
+	spuriousGuildDelete(...a: Parameters<Actions["spuriousGuildDelete"]>) {
+		return this.actions.spuriousGuildDelete(...a);
+	}
+	guildOutage(...a: Parameters<Actions["guildOutage"]>) {
+		return this.actions.guildOutage(...a);
 	}
 
-	/** A user pins a message: MESSAGE_UPDATE plus the "X pinned a message" system message. */
-	userPins(msg: FakeMessage, by: FakeUser): FakeMessage {
-		msg.pinned = true;
-		this.dispatch("MESSAGE_UPDATE", this.messageToApi(msg));
-		const channel = this.channels.get(msg.channel_id)!;
-		return this.userSends(channel, by, "", {
-			type: 6,
-			message_reference: {
-				message_id: msg.id,
-				channel_id: msg.channel_id,
-				guild_id: msg.guild_id,
-			},
-		});
-	}
-
-	// ---------------------------------------------------------------- what happens on Discord; the ping check
-
-	// quickrank/settings: custom guild emojis. Stored on the guild as `emojis`, which
-	// GUILD_CREATE carries; after delivery, changes are sent as GUILD_EMOJIS_UPDATE.
-	addEmoji(guild: FakeGuild, name: string): FakeEmoji {
-		const emoji: FakeEmoji = { id: snowflake(), name, roles: [] };
-		guild.emojis.push(emoji);
-		this.names.set(emoji.id, { kind: "emoji", name });
-		this.sendEmojis(guild);
-		return emoji;
-	}
-	/** quickrank/settings: GUILD_EMOJIS_UPDATE with the guild's current emojis (no-op before delivery). */
-	sendEmojis(guild: FakeGuild): void {
-		if (!guild.delivered) return;
-		this.dispatch("GUILD_EMOJIS_UPDATE", {
-			guild_id: guild.id,
-			emojis: guild.emojis.map(emojiToApi),
-		});
-	}
-	/**
-	 * quickrank: a user adds a reaction (MESSAGE_REACTION_ADD). `emoji` is a
-	 * unicode string or a custom emoji from addEmoji(). Reactions are not stored
-	 * on the message (only the bot's own reactions are, via REST).
-	 */
-	userReacts(
-		msg: FakeMessage,
-		user: FakeUser,
-		emoji: string | { id: string; name: string },
-	): void {
-		// stored on the message (so REST reaction reads see it) + MESSAGE_REACTION_ADD
-		const key =
-			typeof emoji === "string" ? emoji : `${emoji.name}:${emoji.id}`;
-		let r = msg.reactions.find((x) => x.emoji === key);
-		if (!r) msg.reactions.push((r = { emoji: key, user_ids: [] }));
-		if (!r.user_ids.includes(user.id)) r.user_ids.push(user.id);
-		const guild = msg.guild_id ? this.guilds.get(msg.guild_id) : undefined;
-		const member = guild?.members.get(user.id);
-		this.dispatch("MESSAGE_REACTION_ADD", {
-			user_id: user.id,
-			channel_id: msg.channel_id,
-			message_id: msg.id,
-			...(msg.guild_id ? { guild_id: msg.guild_id } : {}),
-			...(member ? { member: memberToApi(member) } : {}),
-			emoji:
-				typeof emoji === "string"
-					? { id: null, name: emoji }
-					: { id: emoji.id, name: emoji.name, animated: false },
-			message_author_id: msg.author.id,
-			burst: false,
-			type: 0,
-		});
-	}
+	// ---------------------------------------------------------------- looking at the world; pings
 
 	/** A live (non-deleted) channel in a guild, by name. */
 	channelNamed(guild: FakeGuild, name: string): FakeChannel | undefined {
 		return guild.channels.find(
 			(c) => c.name === name && this.channels.has(c.id),
 		);
-	}
-
-	/** Someone (not the bot) deletes a channel. */
-	userDeletesChannel(channel: FakeChannel): void {
-		this.channels.delete(channel.id);
-		const guild = this.guilds.get(channel.guild_id);
-		if (guild) guild.channels.splice(guild.channels.indexOf(channel), 1);
-		this.dispatch("CHANNEL_DELETE", channelToApi(channel));
-	}
-
-	// members: a user leaves (or is kicked from) a guild
-	memberLeaves(guild: FakeGuild, user: FakeUser): void {
-		guild.members.delete(user.id);
-		this.dispatch("GUILD_MEMBER_REMOVE", { guild_id: guild.id, user });
-	}
-
-	/** The bot is kicked from (or the owner deletes) a guild: GUILD_DELETE without `unavailable`. */
-	botRemovedFromGuild(guild: FakeGuild): void {
-		this.guilds.delete(guild.id);
-		this.dispatch("GUILD_DELETE", { id: guild.id });
-	}
-
-	/**
-	 * The bot is removed from a guild while its sessions can't see it, then every gateway
-	 * connection drops: the shards reconnect, can't resume and identify afresh, and the new
-	 * READY just lacks the guild (Discord replays nothing for a session it didn't resume).
-	 */
-	botRemovedDuringGap(guild: FakeGuild): void {
-		this.guilds.delete(guild.id);
-		this.dropGateway();
-	}
-
-	/** The bot is invited back to a guild it was removed from (botRemovedFromGuild): GUILD_CREATE. */
-	botRejoinsGuild(guild: FakeGuild): void {
-		this.guilds.set(guild.id, guild);
-		this.dispatch("GUILD_CREATE", guild.toGatewayPayload());
-	}
-
-	/**
-	 * Discord sends GUILD_DELETE (not unavailable) although the bot is still in the guild,
-	 * e.g. a stale removal: REST still shows the bot as a member.
-	 */
-	spuriousGuildDelete(guild: FakeGuild): void {
-		this.dispatch("GUILD_DELETE", { id: guild.id });
-	}
-
-	/** A Discord outage makes a guild unavailable: GUILD_DELETE with `unavailable: true`. */
-	guildOutage(guild: FakeGuild): void {
-		guild.unavailable = true;
-		this.dispatch("GUILD_DELETE", { id: guild.id, unavailable: true });
 	}
 
 	/** Messages the bot has posted in a channel (not deleted). */
