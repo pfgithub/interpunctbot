@@ -27,7 +27,7 @@
 
 ## 6. Tooling, CI and infra
 
-- **The test harness copies the hardening flags**: `tests/harness/start-bot.ts` (edge, bot and launcher), `tests/harness/docs-dump.ts` and `tests/scenarios/registration-order.test.ts` pass `--disable-proto=delete` themselves instead of reading `nix/node-flags.json`. The launcher passes its own flags on to the bot processes, so the harness's are what they get.
+- **Two tests copy the hardening flags**: `tests/scenarios/docs-output.test.ts` and `registration-order.test.ts` pass `--disable-proto=delete` themselves; the harness reads `nix/node-flags.json` (`tests/harness/node-flags.ts`) (B).
 
 # Naming issues
 
@@ -249,3 +249,37 @@ Fixed where small (bugs pinned first). Left:
 - **Module-level state and timers:** `tickets/close.ts` `closing` and `tickets/create.ts` `opening`/`created` (each entry goes when its close or open ends, or after 30 s). Making them per-process means building the ticket panel, routes and hooks in a `tickets()` factory, but `settings/home.ts` and `debug/diagnose.ts` import the panel and its command statically: they would need to reach a feature's settings page and command through the feature list (D). `pinbottom/repost.ts` keeps its 5 s windows in a module map for the same reason: the panel's "post it at once" opens the window the message hook then honours (each entry goes when its window ends).
 - **Performance:** the quickrank panel and Give a rank fetch each emoji over REST on every press: guild state (`transport/guilds.ts`) keeps only emoji ids, so it needs their name and animated flag, through `GuildLookup` (A, D).
 - **Docs:** `/arg/role/multiple-found-fuzzy` repeats `multiple-found` (D's `args.ts` links it); `help/catalog.ts` `categoryAnchor` rebuilds the website's heading ids.
+
+## Found in A's second full pass (A's share, round 2)
+
+Fixed where small: the edge's mention cap now counts components v2 text, the proxy refuses
+multipart parts other than `payload_json` and files, the gateway ping ignores shards with no
+heartbeat yet, `botOutranks` uses `lib/role-order`, purge's and emoji unrestrict's wording
+bugs, speedrun's plain-text footer and its crash on a guest's run, a VM test that counted
+migrations from before the squash, and plans that no longer matched the code. Left:
+
+- **Edge (A):**
+    - The mention cap is keyed by the interaction token for interaction responses and follow-ups (`policy.ts` `m.params.channel ?? m.params.token`), so many interactions in one channel are never capped together. The fix needs each interaction's channel from INTERACTION_CREATE (the `InteractionTracker` sees it) handed to the policy.
+    - Join and removal rules are decided twice, in `edge/guilds.ts` (`GuildCounter`) and `transport/guilds.ts` (`GuildState`).
+    - `gateway.ts` `hello`: a process index with no shards (more processes than shards) says hello with none and fails later at `start`; it should be refused at hello.
+    - With several bot processes, each one's @discordjs/rest limits only its own calls, so Discord's global limit isn't shared.
+- **Transport (A):** `edge-gateway.ts` has `shardCount` and `getShardCount()` (@discordjs/core's interface) for one value, and `connect()` throws synchronously without a socket dir but returns a promise otherwise; channel `type` is a plain number, so `ChannelType.GuildText as number` is written in 5 features.
+- **Routes:** `MatchedRoute.params` is a `Record`, which forces an eslint-disable in `policy.ts`; a `Map` would not.
+- **Observability (A):**
+    - `log.ts` `logCommand` is a command helper in the generic log module (its callers are the dispatcher and `framework/interactions.ts`).
+    - `db-stats.ts` `USAGE_METRICS` leaves out `element_stale` and `error_hidden`, though `error_hidden`'s `_30d` rows are written; nothing ties it to `command-usage.ts`' lists. `interpunct_games_active` counts every element, not only games (renaming it breaks dashboards and rules). The configured-features counts have no quickrank or pinbottom (no `setupCounts`).
+    - `report-error.ts` writes `first_seen`/`last_seen` as strings to bigint columns (its row type says string), and increments the count with a cast `knex.raw`; both want a Postgres run to change.
+    - `lib/prometheus.ts`: `inc` is written in both Counter and Gauge, and a counter accepts a negative `by`.
+- **Alerts (A, E3):** `ScrapeTargetDown` (`up{job!="interpunct"}`) also fires with `EdgeDown`; no alert reads the edge's `body` refusals.
+- **Nix:** `dashboards.mts`' run-as-main check compares `import.meta.url` with a hand-built `file://` URL (`pathToFileURL` would escape it); `local-smoke.sh` doesn't set the module's bot-process count or the edge's mention cap.
+- **Features (A):**
+    - purge's Delete fetches 100 messages including its own question, so a count of 100 deletes 99; "Message limit must be between 1 and 100" has no period and says limit where the argument says count.
+    - send reports a non-text channel with the permissions help; its old-name note writes `channels sendMany` by hand (rule 13).
+    - emoji: restrict names the role as `@vip`, unrestrict as a mention; inspect with no roles doesn't say anyone can use it; the emoji CDN URL is built here and in `styles/images.ts`.
+    - Audit log reasons differ: emoji writes `@name`, slowmode `set by <@id>` (a mention doesn't render there).
+    - msgtools imports welcome's `memberMessageEditor` (one feature reaching into another); `write.ts` and `edit.ts` build the same "Message" input; `source.ts` says Read Messages for View Channel.
+    - speedrun: `cut`'s comment says embed fields keep 2000 characters (a title keeps 256); `cardMessage` takes a boolean; two wordings of "not a category of this game"; `isPlace` re-checks what `arg.number({ integer })` and a range would.
+    - logging's removed-command text says "interpunctbot" and "discord policy"; `renamed("settings logging", "log <enable/disable>")` points at commands that only say logging is gone.
+    - `debug setautodeletelimit` accepts fractions and negatives (owner-only).
+    - `diagnose` is plain text with headings where rule 6 wants a layout.
+- **Tests:** channels.test.ts holds pinbottom's tests (C's); `tests/unit/edge/edge-metrics.test.ts` tests `interactions.ts` and `guilds.ts`; `security.test.ts` has a harness test and its own `POST_MSG`; the fake Discord's `effectivePings` reads `content` only, so it can't see a ping in a v2 Text Display (B).
