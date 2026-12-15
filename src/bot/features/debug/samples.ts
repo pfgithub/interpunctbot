@@ -17,7 +17,7 @@ import {
 	type Route,
 } from "../../framework";
 import { inertButton } from "../panels/buttons";
-import { hiddenDocs } from "./hidden-docs";
+import { hiddenDocs } from "../../framework/hidden-docs";
 
 /** `spooky`: posts a Boo! button (selectMenuSampleButton) */
 export const selectMenuSample: Command = command({

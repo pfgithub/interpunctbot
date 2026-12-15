@@ -13,7 +13,7 @@ import {
 } from "../../framework";
 import { sleep } from "../../../lib/sleep";
 import { isSnowflake, type GuildId } from "../../../lib/snowflake";
-import { hiddenDocs } from "./hidden-docs";
+import { hiddenDocs } from "../../framework/hidden-docs";
 import { restartMarkerPath, writeRestartMarker } from "./restart";
 import { saveAutodeleteLimit } from "./storage";
 
