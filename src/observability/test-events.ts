@@ -63,6 +63,11 @@ export type TestEvent =
 	| { event: "autodeletePaused"; canceled: number }
 	/** this process ran `count` due timed events; `claims`: the claiming queries it took */
 	| { event: "timedEventsRan"; count: number; claims: number }
+	/**
+	 * an in-memory timed event (due within a minute, never stored) ran in this process, and
+	 * whatever it does has finished; `kind` as in metrics
+	 */
+	| { event: "memoryTimedEventRan"; guild: string; kind: string }
 	/** completed timed events were deleted */
 	| { event: "timedEventsPurged"; count: number }
 	/** element rows unused for 90 days were deleted */
