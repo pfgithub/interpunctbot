@@ -31,7 +31,7 @@ All on the same panel:
 - **When a ticket closes**: how long its channel stays before it's deleted, whether members can close their own ticket, and whether they're told in a direct message.
 - **Welcome message**: what the ticket starts with.
 - **Question before it opens**: members answer it in a form, and the answer starts the ticket.
-- **Turn tickets off** removes every ticket setting, after you confirm.
+- {Bold|Turn tickets off} removes every ticket setting, after you confirm.
 
 {Heading|Multiple ticket types}
 Not yet. If you want this, ask in the {Link|https://interpunct.info/support|support server}.
@@ -67,7 +67,7 @@ Open {Command|ticket}: choose the category, the staff, and post the button. The 
 - The ticket says "No welcome message has been set": write one in {Command|ticket}.
 - A ticket stays as closing-…: press Close or react 🗑️ again.
 - Close or 🗑️ does nothing: they only work in channels of the ticket category whose names start with ticket- or closing-, and only while tickets are set up.
-- To turn tickets off, press **Turn tickets off** in {Command|ticket}.
+- To turn tickets off, press {Bold|Turn tickets off} in {Command|ticket}.
 `,
 	},
 ];
