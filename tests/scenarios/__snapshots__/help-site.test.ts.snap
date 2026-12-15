@@ -292,7 +292,7 @@ exports[`help as the website shows it > example help.json 1`] = `
   Delete the last messages in this channel, skipping pinned ones. Pinned messages count toward the number but are kept.
   In the text form, your command message is one of them. @inter·punct asks first, since deleted messages can\\'t come back\\: only you can answer, and **Don\\'t ask again** deletes them and stops the question for you in this server. Messages older than about two weeks are deleted one at a time, which is slower; @inter·punct shows a progress message meanwhile. @inter·punct needs Manage Messages in the channel.
   ### Common problems
-  - "I need the Manage Messages permission in this channel to use purge." → Give @inter·punct Manage Messages in the channel.
+  - \\"I need the Manage Messages permission in this channel to use purge.\\" → Give @inter·punct Manage Messages in the channel.
   **you**: \`/purge count:4\`
   **you**: \`/purge count:101\`
   [On the website](<https://interpunct.info/help/channels/purge>)
@@ -383,7 +383,7 @@ inter·punct:
 you:
   ip!lists list
 inter·punct:
-  @you, **Lists**:
+  @you, **Custom commands**:
   > maths: <https://pastebin.com/AbCd1234>"
 `;
 

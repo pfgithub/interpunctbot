@@ -356,6 +356,31 @@
     content="<@31>, <:error:0> The command `ip!autodelete bypass` has been removed.\n\nIt was never finished. Members with Manage Messages in a channel can keep a message by putting `{{DoNotDelete}}` in it.\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>"
     allowed_mentions={"parse":[],"users":[],"roles":[]}
     components=[]
+- "ip!setautodeletelimit 1 1"
+- send="20"
+  body:
+    content="<@30>, <:error:0> Only the bot's owner can use `ip!setautodeletelimit`."
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
+- "ip!setautodeletelimit (alerting)"
+- react=["20","50","❌"]
+- send="20"
+  body:
+    content="<@30>, <:error:0> Only the bot's owner can use `ip!setautodeletelimit`."
+    allowed_mentions={"parse":[],"users":["30"],"roles":[]}
+    components=[]
+- "ip!setautodeletelimit (no args)"
+- send="20"
+  body:
+    content="<@30>, <:error:0> Only the bot's owner can use `ip!setautodeletelimit`."
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
+- "ip!setautodeletelimit (as a member)"
+- send="20"
+  body:
+    content="<@31>, <:error:0> Only the bot's owner can use `ip!setautodeletelimit`."
+    allowed_mentions={"parse":[],"users":[],"roles":[]}
+    components=[]
 - "ip!fwtest echo 1"
 - send="20"
   body: content="<@30>, 1, said text" allowed_mentions={"parse":[],"users":[],"roles":[]} components=[]

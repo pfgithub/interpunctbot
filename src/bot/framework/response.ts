@@ -7,7 +7,7 @@
 
 import type { ChannelId, MessageId } from "../../lib/snowflake";
 import { UserError } from "./errors";
-import { raw, toText } from "./markup";
+import { raw } from "./markup";
 import { Modal, Text, message } from "./message";
 import type { View } from "./view";
 
@@ -118,7 +118,10 @@ export function answerFirst(
 	return { kind: "answerFirst", answer, rest };
 }
 
-/** `response`, after a message for each warning; without warnings, `response` itself. */
+/**
+ * `response`, after a message for each warning; without warnings, `response` itself. A
+ * string warning is markdown from the code, as `raw` (as warning() takes one).
+ */
 export function withWarnings(
 	warnings: readonly (Text | string)[],
 	response: Response,
@@ -126,7 +129,7 @@ export function withWarnings(
 	if (!warnings.length) return response;
 	return {
 		kind: "warned",
-		warnings: warnings.map(toText),
+		warnings: warnings.map((w) => (typeof w === "string" ? raw(w) : w)),
 		response,
 	};
 }

@@ -264,7 +264,8 @@ export type MatchedRoute = {
 	/** e.g. "/channels/:channel/messages/:message" */
 	template: string;
 	info: RouteInfo;
-	params: Record<string, string>;
+	/** each `:name` in the template, by name */
+	params: ReadonlyMap<string, string>;
 };
 
 /** A route ready for matchRoute (compileRoutes). */
@@ -328,9 +329,10 @@ export function matchRoute(
 		if (method !== undefined && r.method !== method) continue;
 		const m = r.regex.exec(path);
 		if (!m) continue;
-		const params: Record<string, string> = {};
 		// each param is a non-optional group, so it matched
-		r.paramNames.forEach((name, i) => (params[name] = m[i + 1]!));
+		const params = new Map(
+			r.paramNames.map((name, i) => [name, m[i + 1]!]),
+		);
 		return {
 			key: r.key,
 			method: r.method,

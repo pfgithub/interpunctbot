@@ -160,14 +160,18 @@ export class DocsRegistry {
 		for (const cmd of commands) {
 			if (!cmd.page) continue;
 			this.byPath.set(cmd.page.path, cmd);
-			for (const name of [cmd.name, ...cmd.textNames])
-				if (!this.byName.has(name)) this.byName.set(name, cmd);
+			if (!this.byName.has(cmd.name)) this.byName.set(cmd.name, cmd);
 			if (cmd.slashPath) {
 				if (!this.bySlashName.has(cmd.name))
 					this.bySlashName.set(cmd.name, cmd);
 				this.bySlashPath.set(cmd.slashPath.join(" "), cmd);
 			}
 		}
+		// an alias names a command only where no command has it as its own name
+		for (const cmd of commands)
+			if (cmd.page)
+				for (const name of cmd.textNames)
+					if (!this.byName.has(name)) this.byName.set(name, cmd);
 		log.info("pages registered", { pages: this.pageMap.size });
 	}
 

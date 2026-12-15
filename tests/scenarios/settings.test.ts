@@ -2,8 +2,12 @@ import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { replyTo } from "../harness/conversation";
 import type { FakeChannel, FakeUser } from "../harness/fake-discord";
-import { parseFlow, type Step, type World } from "../../demo/flow/format";
-import { runFlow } from "../../demo/flow/runner";
+import type { Step, World } from "../../demo/flow/format";
+import {
+	OPEN_GENERAL,
+	playSettings,
+	settingsColumn,
+} from "../harness/settings";
 
 describe("settings", () => {
 	const t = useBot();
@@ -27,12 +31,7 @@ describe("settings", () => {
 	 * succeed); text commands go to the same channel with cmd() and callsFor().
 	 */
 	async function play(steps: Step[]) {
-		const flow = parseFlow({ name: "test", world: WORLD, steps }, "test");
-		const run = await runFlow(t.discord, flow);
-		expect(
-			run.failed && `${run.failed.text}: ${run.failed.error}`,
-		).toBeUndefined();
-		const session = run.session;
+		const session = await playSettings(t.discord, WORLD, steps);
 		return {
 			session,
 			guild: session.guild,
@@ -42,19 +41,9 @@ describe("settings", () => {
 		};
 	}
 
-	/** /settings, then General's → (the last of the first page's buttons). */
-	const openGeneral: Step[] = [
-		{ as: "owner", in: "general", slash: "settings" },
-		{ click: 9, on: { contains: "inter·punct settings" } },
-	];
-
-	async function column(guildId: string, name: string): Promise<unknown> {
-		const rows = await t.bot.query<Record<string, unknown>>(
-			`select "${name}" as v from guilds where id = ?`,
-			[guildId],
-		);
-		return rows[0]?.v;
-	}
+	const openGeneral = OPEN_GENERAL;
+	const column = (guildId: string, name: string) =>
+		settingsColumn(t.bot, guildId, name);
 
 	const cmd = (s: { channel: FakeChannel }, user: FakeUser, text: string) =>
 		replyTo(t.discord, s.channel, user, text);
@@ -247,7 +236,7 @@ describe("settings", () => {
 			expect(
 				await cmd(s, s.owner, "ip!nosuchcommand"),
 			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:error:0> I don't know the command \`ip!nosuchcommand\`. To see the commands, use \`ip!help\`."`,
+				`"<@<user:owner>>, <:error:0> I don't know the command \`ip!nosuchcommand\`. To see the commands, use </help:<id>>."`,
 			);
 		}, 60_000);
 

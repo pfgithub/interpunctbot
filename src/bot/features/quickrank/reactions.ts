@@ -208,16 +208,26 @@ async function giveConfirmed(
 		if (role.deleted) return toRanker(raw(":x: Role not found."));
 		if (role.has) continue;
 		const shown = roleDisplay(ctx.guilds, guildId, role.id);
-		if (
-			!ranker.isManager &&
-			canManageRole(asRanker, role.id, "runner") !== true
-		)
+		// one line in the channel, saying which refusal it is
+		const theirs = ranker.isManager
+			? true
+			: canManageRole(asRanker, role.id, "runner");
+		if (theirs !== true)
 			return toRanker(
-				raw(`:x: You do not have permission to manage ${shown}.`),
+				raw(
+					theirs === "permission"
+						? `:x: You need the **Manage Roles** permission to give ${shown}.`
+						: `:x: ${shown} is above your highest role, so you can't give it.`,
+				),
 			);
-		if (canManageRole(asRanker, role.id, "bot") !== true)
+		const bot = canManageRole(asRanker, role.id, "bot");
+		if (bot !== true)
 			return toRanker(
-				raw(`:x: I do not have permission to manage ${shown}.`),
+				raw(
+					bot === "permission"
+						? `:x: I need the **Manage Roles** permission to give ${shown}.`
+						: `:x: ${shown} is above my highest role: move my role above it to let me give it.`,
+				),
 			);
 	}
 	const roles = splitByHas(ranked);

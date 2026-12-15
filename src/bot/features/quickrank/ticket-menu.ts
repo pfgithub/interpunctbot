@@ -11,7 +11,8 @@ import {
 	type GuildLookup,
 	type Select,
 } from "../../framework";
-import { rankRoleIds } from "./ranks";
+import { rankEmoji, rankRoleIds } from "./ranks";
+import { comparePositions } from "../../../lib/role-order";
 import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
 import type { GuildId, RoleId } from "../../../lib/snowflake";
 
@@ -35,7 +36,7 @@ export function ticketRanks(
 			const role = guilds.role(guildId, id);
 			return role && keep(id) ? [role] : [];
 		})
-		.sort((a, b) => b.position - a.position)
+		.sort((a, b) => comparePositions(b, a))
 		.slice(0, MAX_SELECT_OPTIONS);
 }
 
@@ -47,8 +48,6 @@ export async function ticketRankMenu(
 	const config = await loadQuickrankConfig(guildId);
 	const ranks = ticketRanks(guilds, guildId, config);
 	if (!ranks.length) return undefined;
-	const emojiOf = (id: string) =>
-		Object.entries(config.byEmoji).find(([, r]) => r === id)?.[0];
 	return select({
 		customId: RANK_PICK_ID,
 		placeholder: "🏅 Give the member a rank",
@@ -57,7 +56,7 @@ export async function ticketRankMenu(
 			const also = (config.alsoGives[role.id] ?? [])
 				.map((id) => guilds.role(guildId, id)?.name)
 				.filter((n) => n);
-			const emoji = emojiOf(role.id);
+			const emoji = rankEmoji(config, role.id);
 			return {
 				label: role.name,
 				value: role.id,

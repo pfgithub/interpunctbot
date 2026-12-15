@@ -4,8 +4,12 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { parseFlow, type Step } from "../../demo/flow/format";
-import { runFlow } from "../../demo/flow/runner";
+import type { Step } from "../../demo/flow/format";
+import {
+	OPEN_GENERAL,
+	playSettings,
+	settingsColumn,
+} from "../harness/settings";
 
 const EPHEMERAL = 1 << 6;
 
@@ -15,33 +19,18 @@ const world = {
 	users: [{ name: "owner", owner: true }, { name: "member" }],
 };
 
-/** /settings, then General's → (the last of the first page's buttons). */
+/** /settings, then General's →, and it opened. */
 const openGeneral: Step[] = [
-	{ as: "owner", in: "general", slash: "settings" },
-	{ click: 9, on: { contains: "inter·punct settings" } },
+	...OPEN_GENERAL,
 	{ expect: { last: { contains: "## ⚙️ General", ephemeral: true } } },
 ];
 
 describe("/settings → General", () => {
 	const t = useBot();
 
-	/** Plays the steps; every one must succeed. */
-	async function play(steps: Step[]) {
-		const flow = parseFlow({ name: "test", world, steps }, "test");
-		const run = await runFlow(t.discord, flow);
-		expect(
-			run.failed && `${run.failed.text}: ${run.failed.error}`,
-		).toBeUndefined();
-		return run.session;
-	}
-
-	async function column(guildId: string, name: string): Promise<unknown> {
-		const rows = await t.bot.query<Record<string, unknown>>(
-			`select "${name}" as v from guilds where id = ?`,
-			[guildId],
-		);
-		return rows[0]?.v;
-	}
+	const play = (steps: Step[]) => playSettings(t.discord, world, steps);
+	const column = (guildId: string, name: string) =>
+		settingsColumn(t.bot, guildId, name);
 
 	it("/set is gone: only /settings is registered, with no options", async () => {
 		await t.bot.waitForEvent({ event: "slashCommandsSynced" });

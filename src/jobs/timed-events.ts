@@ -367,11 +367,11 @@ export class TimedEvents {
 	}
 
 	/**
-	 * Start the scheduler (`scheduler: true`, one process only) with the hourly purge and the
-	 * pending-events gauge. Other processes only queue events.
+	 * Start the scheduler (in one process only) with the hourly purge and the pending-events
+	 * gauge; again does nothing. Other processes only queue events.
 	 */
-	start(opts: { scheduler: boolean }): void {
-		if (!opts.scheduler || this.schedulerEnabled) return;
+	startScheduler(): void {
+		if (this.schedulerEnabled) return;
 		this.schedulerEnabled = true;
 		this.tick(); // overdue events from before a restart run right away, in batches
 		this.startPurgingCompletedEvents();

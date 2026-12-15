@@ -98,7 +98,7 @@ async function transcribe(
 	if (
 		!target ||
 		target.guildId !== msg.guild_id ||
-		target.type !== (ChannelType.GuildText as number)
+		target.type !== ChannelType.GuildText
 	)
 		return;
 	// each message is copied with its text (Message Content intent)

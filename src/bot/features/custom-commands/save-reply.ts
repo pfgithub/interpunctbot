@@ -1,5 +1,5 @@
 // Saving a text custom command (a "saved reply") from a form: the panel's Add and Edit and
-// the menu's Save as a saved reply share these checks with `command add`.
+// the menu's Save as a saved reply share these checks.
 
 import { isPrototypeKey, ownGet } from "../../../lib/safekeys";
 import { code, MAX_CONTENT, readBox, type Ctx } from "../../framework";

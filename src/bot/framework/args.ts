@@ -138,7 +138,7 @@ const THREAD_TYPES: readonly number[] = [
 // the ids are of their kind (src/lib/snowflake.ts): a parsed argument is where they enter
 export type ChannelArg = {
 	id: ChannelId;
-	type: number;
+	type: d.ChannelType;
 	name: string | undefined;
 };
 export type EmojiArg = { id: string };
@@ -150,7 +150,7 @@ function channel(opts: {
 	/** allowed channel types (default: any channel that isn't a thread) */
 	types?: readonly d.ChannelType[];
 }): Arg<ChannelArg> {
-	const allowed = (type: number) =>
+	const allowed = (type: d.ChannelType) =>
 		opts.types ? opts.types.includes(type) : !THREAD_TYPES.includes(type);
 	const wrongType = new ArgError("this kind of channel can't be used here", {
 		page: "/arg/channel/not-found",

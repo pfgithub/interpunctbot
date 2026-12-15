@@ -3,7 +3,7 @@
 // website (src/docs/sitegen.ts writes it as /help-index.json).
 
 import Fuse from "fuse.js";
-import { slashPlainText } from "./markup/plain";
+import { plainText } from "./markup/plain";
 import { NOT_FOUND_PAGE, type DocsRegistry } from "./registry";
 
 export type HelpIndexEntry = {
@@ -27,7 +27,7 @@ export class HelpIndex {
 		for (const cmd of docs.commands) {
 			if (!cmd.page) continue;
 			for (const name of [cmd.name, ...cmd.textNames]) {
-				// a name belongs to the first command that has it (DocsRegistry.command)
+				// a name belongs to the command it is the own name of, else the first with it as an alias (DocsRegistry.command)
 				if (docs.commandPath(name) !== cmd.page.path) continue;
 				const list = names.get(cmd.page.path) ?? [];
 				if (!list.includes(name)) list.push(name);
@@ -39,8 +39,8 @@ export class HelpIndex {
 			.map((p) => {
 				return {
 					path: p.path,
-					title: slashPlainText(docs, p.summaries.title),
-					summary: slashPlainText(docs, p.summaries.description),
+					title: plainText(docs, p.summaries.title),
+					summary: plainText(docs, p.summaries.description),
 					names: names.get(p.path) ?? [],
 				};
 			})

@@ -25,6 +25,7 @@ import {
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ipbot-unit-"));
 const db = testDb(dir, "ipbot_unit_" + path.basename(dir));
 let GuildRow: typeof GuildRowT;
+let deleteGuildData: typeof import("../../../src/db/guild-deletion").deleteGuildData;
 let ad: typeof import("../../../src/bot/features/autodelete/storage");
 let knex: KnexT;
 
@@ -41,6 +42,7 @@ beforeAll(async () => {
 	process.env.INTERPUNCT_CONFIG_DIR = dir;
 	process.env.NODE_ENV = "test";
 	GuildRow = (await import("../../../src/db/guild-row")).default;
+	({ deleteGuildData } = await import("../../../src/db/guild-deletion"));
 	ad = await import("../../../src/bot/features/autodelete/storage");
 });
 
@@ -129,7 +131,7 @@ describe("autodelete rules", () => {
 		const row = new GuildRow(guild);
 		await row.loadRow(); // the row exists, and this instance has loaded it
 		// the bot leaves: its data deletion runs before the update's transaction
-		await new GuildRow(guild).deleteAllData();
+		await deleteGuildData(guild);
 		await expect(
 			row.updateJson(
 				"autodelete",
@@ -145,7 +147,7 @@ describe("autodelete rules", () => {
 	it("an update on an instance made after the deletion makes the row again, as set does", async () => {
 		const guild = "400000000000000004";
 		await new GuildRow(guild).loadRow();
-		await new GuildRow(guild).deleteAllData();
+		await deleteGuildData(guild);
 		// a handler that starts after the deletion: its instance loads (so creates) the row
 		await ad.addRule(guild, rule({ channel: "1" }));
 		const rows = (await knex("guilds").where({ id: guild })) as {

@@ -313,7 +313,7 @@ describe("security audit", () => {
 		const botRole = s.guild.botRole;
 		botRole.position = 100; // above the ranks' roles, so quickrank gets to the name
 		s.guild.setRolePermissions(botRole, botRole.permissions);
-		await sleep(300);
+		await t.discord.eventsHandled();
 		const replies = await savedReplies(s);
 		const ranks = await quickrank(s);
 		const entries: [string, Record<string, string>][] = [];
@@ -365,7 +365,7 @@ describe("security audit", () => {
 			    "slashCommand": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
 			  },
 			  "constructor": {
-			    "command": "<:error:0> I don't know the command \`ip!constructor\`. To see the commands, use \`ip!help\`.",
+			    "command": "<:error:0> I don't know the command \`ip!constructor\`. To see the commands, use </help:<id>>.",
 			    "customCommand": "<:warning:0> \`constructor\` can't be a command's name. Choose another.",
 			    "duration": "<:error:0> I don\\'t know that unit. Use s, m, h, d, w, mo or y, like 10m.",
 			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
@@ -375,7 +375,7 @@ describe("security audit", () => {
 			    "slashCommand": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
 			  },
 			  "hasOwnProperty": {
-			    "command": "<:error:0> I don't know the command \`ip!hasOwnProperty\`. To see the commands, use \`ip!help\`.",
+			    "command": "<:error:0> I don't know the command \`ip!hasOwnProperty\`. To see the commands, use </help:<id>>.",
 			    "customCommand": "(saved)",
 			    "duration": "<:error:0> I don\\'t know that unit. Use s, m, h, d, w, mo or y, like 10m.",
 			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
@@ -385,7 +385,7 @@ describe("security audit", () => {
 			    "slashCommand": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
 			  },
 			  "prototype": {
-			    "command": "<:error:0> I don't know the command \`ip!prototype\`. To see the commands, use \`ip!help\`.",
+			    "command": "<:error:0> I don't know the command \`ip!prototype\`. To see the commands, use </help:<id>>.",
 			    "customCommand": "<:warning:0> \`prototype\` can't be a command's name. Choose another.",
 			    "duration": "<:error:0> I don\\'t know that unit. Use s, m, h, d, w, mo or y, like 10m.",
 			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
@@ -395,7 +395,7 @@ describe("security audit", () => {
 			    "slashCommand": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
 			  },
 			  "toString": {
-			    "command": "<:error:0> I don't know the command \`ip!toString\`. To see the commands, use \`ip!help\`.",
+			    "command": "<:error:0> I don't know the command \`ip!toString\`. To see the commands, use </help:<id>>.",
 			    "customCommand": "(saved)",
 			    "duration": "<:error:0> I don\\'t know that unit. Use s, m, h, d, w, mo or y, like 10m.",
 			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",

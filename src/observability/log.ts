@@ -66,21 +66,6 @@ export function setLogProcess(name: string): void {
 	processName = name;
 }
 
-const commandLog = logger("commands");
-
-/**
- * One short line per command: ids and the matched command ("help", "/slash path",
- * "unknown"), never the message content. `guild` is absent in DMs.
- */
-export function logCommand(fields: {
-	guild: string | undefined;
-	channel: string | undefined;
-	user: string | undefined;
-	command: string;
-}): void {
-	commandLog.info("run", fields);
-}
-
 /** Format a line (exported for tests). Errors in fields become their message; stacks follow. */
 export function formatLine(
 	msg: string,

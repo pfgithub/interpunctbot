@@ -17,6 +17,7 @@ import {
 } from "./fake-discord";
 import { Panel } from "./panels";
 import { ROUTES } from "./route-names";
+import { textOf } from "./layout";
 import type { TicketConfig } from "../../src/bot/features/tickets/storage";
 
 /** A server with a ticket category and an invitation to react on (setUpTicketServer). */
@@ -278,4 +279,17 @@ export async function pressTicketButton(
 		{ after: start },
 	);
 	return { start, channel, header: discord.botMessagesIn(channel)[0]! };
+}
+
+/**
+ * The private answers among a panel press's `responses` (its replies and followups, not
+ * the update of the panel), redacted.
+ */
+export function panelReplies(
+	discord: FakeDiscord,
+	responses: readonly any[],
+): string[] {
+	return responses
+		.filter((r) => r.kind !== "callback" || r.type === 4)
+		.map((r) => discord.redact(textOf(r.data)));
 }

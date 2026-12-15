@@ -90,7 +90,7 @@ describe("games' usage counters", () => {
 		await click(
 			inertmenu,
 			bob,
-			(inertmenu.components as any[])[0].components[0].custom_id,
+			rowsOf(inertmenu)[0]!.components[0].custom_id,
 		);
 
 		await sleep(2500);

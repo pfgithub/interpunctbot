@@ -1,5 +1,5 @@
 // Debug samples behind the fun setting: `ip!spooky` (a Boo! button that opens a sample
-// select menu), `ip!inertmenu` (a menu of inert category buttons, panels' inertButton), and
+// select menu), `ip!inertmenu` (a menu of inert category buttons, the framework's inertButton), and
 // TESTSAFEMODE buttons (an update that carries an invalid emoji, to try the interaction
 // answerer's retry without it).
 
@@ -15,9 +15,9 @@ import {
 	type Command,
 	type Row,
 	type Route,
+	hiddenDocs,
+	inertButton,
 } from "../../framework";
-import { inertButton } from "../panels/buttons";
-import { hiddenDocs } from "./hidden-docs";
 
 /** `spooky`: posts a Boo! button (selectMenuSampleButton) */
 export const selectMenuSample: Command = command({

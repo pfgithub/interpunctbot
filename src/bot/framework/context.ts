@@ -5,7 +5,11 @@
 // them a fake (tests/unit/test-ctx.ts). The runtime is what the framework itself needs on top: the
 // real one is wired in runtime.ts.
 
-import type { ButtonStyle } from "discord-api-types/v10";
+import type {
+	ButtonStyle,
+	ChannelType,
+	RESTPostAPIGuildChannelJSONBody,
+} from "discord-api-types/v10";
 import type { MessagePayload, ReactionPayload } from "./payloads";
 import type {
 	ChannelId,
@@ -23,6 +27,7 @@ import type { Collector, CollectorEnd, Collectors } from "./events";
 import type { Input } from "./input";
 import type { Response } from "./response";
 import type { Text } from "./markup";
+import type { Feature } from "./feature";
 import type { View } from "./view";
 import { ctxWithoutGuild, type ScheduleOpts, type TimedEvent } from "./timers";
 import type { UsageCounter } from "./usage";
@@ -70,7 +75,8 @@ export type GuildLookup = {
 	): ReturnType<GuildState["botOutranks"]>;
 	systemChannel(guildId: GuildId): ReturnType<GuildState["systemChannel"]>;
 	hasEmoji(guildId: GuildId, emojiId: string): boolean;
-	emojiIds(guildId: GuildId): string[];
+	emojis(guildId: GuildId): ReturnType<GuildState["emojis"]>;
+	emoji(guildId: GuildId, emojiId: string): ReturnType<GuildState["emoji"]>;
 	shardOf(guildId: GuildId): ReturnType<GuildState["shardOf"]>;
 };
 
@@ -93,6 +99,8 @@ export interface GuildSettings {
 	loadManageBotRole(): Promise<RoleId | undefined>;
 	loadFunEnabled(): Promise<boolean>;
 	loadCommandErrors(): Promise<"always" | "admins" | "never">;
+	/** who is told "I don't know the command" */
+	loadUnknownCommands(): Promise<"always" | "admins" | "never">;
 	/** whether the member turned off the `ask` question with "Don't ask again" (asking.ts) */
 	loadAskSkipped(userId: UserId, ask: Ask): Promise<boolean>;
 	/** the member pressed "Don't ask again" on the `ask` question: a forever setting */
@@ -102,8 +110,7 @@ export interface GuildSettings {
 /** A channel to create (POST /guilds/:guild/channels). */
 export type NewChannel = {
 	name: string;
-	/** discord-api-types ChannelType */
-	type: number;
+	type: NonNullable<RESTPostAPIGuildChannelJSONBody["type"]>;
 	parentId?: string;
 	topic?: string;
 	overwrites?: readonly Overwrite[];
@@ -114,7 +121,7 @@ type FetchedChannel = {
 	id: ChannelId;
 	/** undefined for a DM */
 	guildId: GuildId | undefined;
-	type: number;
+	type: ChannelType;
 	name: string | undefined;
 	topic: string | undefined;
 	/** the category it's in */
@@ -384,6 +391,8 @@ export interface Ctx {
 	cancelScheduled(key: string): Promise<void>;
 	/** The docs pages, for help and for answers that quote one (docsError) */
 	readonly docs: DocsLookup;
+	/** What the features offer each other through their hooks (feature.ts Feature). */
+	readonly features: FeatureHooks;
 	readonly collect: Collect;
 	/** Counts a feature event in this guild (src/observability/command-usage.ts). */
 	count(metric: EventMetric, key: string): void;
@@ -439,6 +448,14 @@ export interface DocsLookup {
 	toPlain(dg: string, command: (textCommand: string) => string): string;
 }
 
+/** The features' hooks, asked by another feature (feature.ts Feature: diagnose, messageEditor). */
+type FeatureHooks = {
+	/** each feature's part of /diagnose for this server, in feature-list order; none outside a server */
+	diagnostics(): Promise<Text[]>;
+	/** the first feature's own editor for `message` (welcome: a posted welcome), if one has it */
+	editorFor(message: FetchedMessage): Promise<Response | undefined>;
+};
+
 export interface Runtime {
 	guilds: GuildLookup;
 	settings(guildId: string): GuildSettings;
@@ -474,6 +491,8 @@ export interface Runtime {
 	now(): number;
 	/** ctx.random's source, for the server it's in (undefined: a DM); Math.random when not given */
 	random?(guildId: string | undefined): number;
+	/** the features, for their hooks (ctx.features) */
+	features: readonly Feature[];
 }
 
 export function createCtx(
@@ -492,7 +511,7 @@ export function createCtx(
 	},
 ): Ctx {
 	// the ids come from Discord's payloads here: where they enter, they're branded
-	return {
+	const ctx: Ctx = {
 		surface: at.surface,
 		channelId: at.channelId as ChannelId,
 		user: {
@@ -523,6 +542,35 @@ export function createCtx(
 		),
 		random: () =>
 			runtime.random ? runtime.random(at.guildId) : Math.random(),
+		features: featureHooks(runtime.features, () => ctx),
+	};
+	return ctx;
+}
+
+/** ctx.features over the features' hooks; `ctx` is the ctx they're asked with. */
+function featureHooks(
+	features: readonly Feature[],
+	ctx: () => Ctx,
+): FeatureHooks {
+	return {
+		async diagnostics() {
+			const c = ctx();
+			if (!c.guild) return [];
+			const guildCtx = c as GuildCtx;
+			const parts: Text[] = [];
+			for (const f of features) {
+				const part = await f.diagnose?.(guildCtx);
+				if (part) parts.push(part);
+			}
+			return parts;
+		},
+		async editorFor(message) {
+			for (const f of features) {
+				const editor = await f.messageEditor?.(ctx(), message);
+				if (editor) return editor;
+			}
+			return undefined;
+		},
 	};
 }
 

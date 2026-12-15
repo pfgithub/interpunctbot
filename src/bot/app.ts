@@ -24,7 +24,6 @@ import type { Feature } from "./framework/feature";
 import { featureList } from "./features/list";
 import { guildSettings } from "./features/settings/storage";
 import { countAbandoned } from "./features/games";
-import { reportRestart, restartMarkerPath } from "./features/debug/restart";
 import { updateActivity } from "./activity";
 import GuildRow from "../db/guild-row";
 import { createGuildDeletions } from "../db/guild-deletion";
@@ -181,25 +180,15 @@ function botGuildDeletions({ rest, guildState }: Bot): GuildDeletions {
  * sweep. Returns what stops the jobs it started.
  */
 function onReady(bot: Bot, guildDeletions: GuildDeletions): { stop(): void } {
-	const { rest, gateway, timedEvents } = bot;
+	const { gateway, timedEvents } = bot;
 	/** The retention jobs, in the first process once it is ready (src/jobs/retention.ts). */
 	let retention: { stop(): void } | undefined;
 	gateway.on("ready", () => {
-		reportRestart(
-			restartMarkerPath(),
-			async (channel, message, content) => {
-				await rest.call("PATCH /channels/:channel/messages/:message", {
-					params: { channel, message },
-					body: { content },
-				});
-			},
-			Date.now(),
-		).catch((e: unknown) =>
-			log.warn("reporting the restart failed", { err: e }),
-		);
+		// the features' work that waits for Discord (debug: ip!restart's report)
+		runInBackground(bot.framework.ready(), "ready hooks");
 
 		// one scheduler for the whole timed_events table (the events are REST calls, any process can run them)
-		timedEvents.start({ scheduler: isFirstProcess() });
+		if (isFirstProcess()) timedEvents.startScheduler();
 
 		log.info("ready");
 		testEvent({ event: "ready" });

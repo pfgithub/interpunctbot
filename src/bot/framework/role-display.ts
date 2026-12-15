@@ -3,14 +3,18 @@ import { everyoneRole, type GuildId, type RoleId } from "../../lib/snowflake";
 import type { GuildLookup } from "./context";
 import { escapeNoPings } from "./message";
 
-/** A role in a message: `@name` if it's mentionable or the bot may mention everyone, else `<@&id>`. */
+/**
+ * A role in a message: `@name` if it's mentionable or the bot may mention everyone, else
+ * `<@&id>`, which is also what a role the bot doesn't know shows (Discord names it, or
+ * shows it as a deleted role; the message's allowed mentions keep it from pinging).
+ */
 export function roleDisplay(
 	guilds: GuildLookup,
 	guildId: GuildId,
 	roleId: RoleId,
 ): string {
 	const role = guilds.role(guildId, roleId);
-	if (!role) return "";
+	if (!role) return `<@&${roleId}>`;
 	const botPerms = guilds.botGuildPermissions(guildId);
 	const canMentionEveryone =
 		botPerms !== undefined &&

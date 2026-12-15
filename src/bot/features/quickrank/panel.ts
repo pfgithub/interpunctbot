@@ -51,7 +51,6 @@ import {
 	withAlsoGiven,
 	type Rank,
 } from "./ranks";
-import { loadEmoji } from "./emojis";
 import { customEmojiMarkup } from "../../../lib/emoji-markup";
 import { loadQuickrankConfig, updateQuickrankConfig } from "./storage";
 import {
@@ -85,10 +84,10 @@ const NEW_RANK = object(RANK_FIELDS, RANK_OPTIONAL);
 const DRAFT = oneOf(CHANGED_RANK, NEW_RANK);
 type Draft = Infer<typeof DRAFT>;
 const isChange = (d: Draft): d is Infer<typeof CHANGED_RANK> => "editing" in d;
-/** The rank a draft changes; undefined for a new rank. */
-/** a new rank's draft before its role is chosen */
+/** The role of a new rank's draft before one is chosen: no role, a sentinel. */
 const NO_ROLE = "" as RoleId;
 
+/** The rank a draft changes; undefined for a new rank. */
 const editing = (d: Draft): RoleId | undefined =>
 	isChange(d) ? d.editing : undefined;
 
@@ -97,7 +96,7 @@ type Emoji = Infer<typeof EMOJI>;
 
 const LIST_FIELDS = { ranks: arrayOf(object(RANK_FIELDS, RANK_OPTIONAL)) };
 const LIST_OPTIONAL = {
-	managerRole: string,
+	managerRole: snowflake.role,
 	/** the server's custom emojis (their names, and the rank page's emoji menu) */
 	emojis: arrayOf(EMOJI),
 };
@@ -490,22 +489,15 @@ function customForm(d: Draft) {
 // ---------------------------------------------------------------- answering
 
 /** The server's custom emojis, as many as the emoji menu lists. */
-async function loadServerEmojis(ctx: GuildCtx): Promise<Emoji[]> {
-	const guildId = ctx.guild.id;
-	const ids = ctx.guilds.emojiIds(guildId).slice(0, MAX_EMOJIS);
-	const found = await Promise.all(
-		ids.map(async (id) => {
-			const e = await loadEmoji(ctx, guildId, id);
-			return e
-				? {
-						id: e.id,
-						name: e.name,
-						...(e.animated ? { animated: true } : {}),
-					}
-				: undefined;
-		}),
-	);
-	return found.flatMap((e) => (e ? [e] : []));
+function serverEmojis(ctx: GuildCtx): Emoji[] {
+	return ctx.guilds
+		.emojis(ctx.guild.id)
+		.slice(0, MAX_EMOJIS)
+		.map((e) => ({
+			id: e.id,
+			name: e.name,
+			...(e.animated ? { animated: true } : {}),
+		}));
 }
 
 async function loadPanelState(
@@ -517,7 +509,7 @@ async function loadPanelState(
 	return {
 		ranks: ranksOf(ctx.guilds, guildId, config),
 		...(config.managerRole ? { managerRole: config.managerRole } : {}),
-		emojis: await loadServerEmojis(ctx),
+		emojis: serverEmojis(ctx),
 		...more,
 	};
 }
@@ -569,11 +561,14 @@ async function addMany(ctx: GuildCtx, state: State, ids: RoleId[]) {
 				!isPrototypeKey(key) &&
 				!Object.hasOwn(config.byName, key);
 			if (named) config.byName[key] = { name, role: id };
-			const emoji = emojis.find(
-				(e) =>
-					bare(e.name) === bare(name) &&
-					!Object.hasOwn(config.byEmoji, e.id),
-			);
+			// a name with no letters or digits matches no emoji
+			const emoji = bare(name)
+				? emojis.find(
+						(e) =>
+							bare(e.name) === bare(name) &&
+							!Object.hasOwn(config.byEmoji, e.id),
+					)
+				: undefined;
 			if (emoji) config.byEmoji[emoji.id] = id;
 			if (!named && !emoji) unnamed.push(id);
 		}

@@ -25,6 +25,24 @@ describe("repeatEdits", () => {
 		expect(runs).toBe(2);
 	});
 
+	it("waits for the first run when given a first delay", async () => {
+		let runs = 0;
+		const interval = repeatEdits(
+			async () => {
+				runs++;
+			},
+			1000,
+			3000,
+		);
+		await vi.advanceTimersByTimeAsync(2999);
+		expect(runs).toBe(0);
+		await vi.advanceTimersByTimeAsync(1);
+		expect(runs).toBe(1);
+		await vi.advanceTimersByTimeAsync(1000);
+		expect(runs).toBe(2);
+		interval.end();
+	});
+
 	it("stops when end() is called during a run", async () => {
 		let runs = 0;
 		const interval = repeatEdits(async () => {

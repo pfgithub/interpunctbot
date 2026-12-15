@@ -5,12 +5,14 @@
 import type { GuildId } from "../../lib/snowflake";
 import type * as d from "discord-api-types/v10";
 import { branded } from "./payloads";
+import { logger } from "../../observability/log";
 import type { UsageResult } from "../../observability/command-usage";
 import type { Command } from "./command";
 import { collectFor, type Runtime } from "./context";
 import {
 	runMemberAddHooks,
 	runMemberRemoveHooks,
+	runReadyHooks,
 	runBackgroundMessageHooks,
 	runMessageHooks,
 	runReactionHooks,
@@ -34,6 +36,8 @@ import {
 	runTimedEvent,
 	type BackgroundCtx,
 } from "./timers";
+
+const log = logger("features");
 
 export class Framework {
 	readonly registry: FeatureRegistry;
@@ -101,6 +105,15 @@ export class Framework {
 			this.features,
 			branded.memberAdd(member),
 			this.backgroundCtx(member.guild_id),
+		);
+	}
+
+	/** The gateway is ready: every feature's ready hook; one that fails is logged. */
+	ready(): Promise<void> {
+		return runReadyHooks(
+			this.features,
+			{ discord: this.runtime.discord, now: () => this.runtime.now() },
+			(feature, e) => log.warn("ready hook failed", { feature, err: e }),
 		);
 	}
 

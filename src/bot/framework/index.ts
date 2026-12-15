@@ -38,7 +38,14 @@ export type {
 export { embed } from "./embed";
 export type { Embed } from "./embed";
 export { docsError, docsUrl, docsUsage, renderDocs } from "./docs";
-export { code, commandRef, loadCommandPrefix, typedCommand } from "./naming";
+export { hiddenDocs } from "./hidden-docs";
+export {
+	code,
+	commandRef,
+	loadCommandPrefix,
+	nameCommand,
+	typedCommand,
+} from "./naming";
 export { usageFail } from "./usage-fail";
 export { callOf, type CallArgs } from "./naming";
 export { element, onlyFor } from "./elements";
@@ -141,6 +148,8 @@ export {
 	checkRequires,
 	denial,
 	manageServer,
+	runnerHasIn,
+	runnerPermissionsIn,
 } from "./requires";
 export { roleDisplay } from "./role-display";
 export { canManageRole, cantGiveRole, manageRoleError } from "./roles";
@@ -169,7 +178,7 @@ export {
 } from "./mentions";
 export { MAX_CHOICES, messageAction, messageUrl } from "./menu";
 export type { MessageAction } from "./menu";
-export { elementRoute, route } from "./routes";
+export { elementRoute, inertButton, route } from "./routes";
 export type { ElementPress, Route } from "./routes";
 export { fillMember, memberValues, tooLongToPost } from "./fill-member";
 export { MAX_CONTENT, MAX_MODAL_TEXT, MAX_SELECT_OPTIONS } from "./limits";

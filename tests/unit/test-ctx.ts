@@ -22,6 +22,7 @@ import {
 } from "../../src/bot/framework/context";
 import type { ElementStore } from "../../src/bot/framework/elements";
 import { Collectors } from "../../src/bot/framework/events";
+import type { Feature } from "../../src/bot/framework/feature";
 import type { Text } from "../../src/bot/framework/markup";
 import type { View } from "../../src/bot/framework/view";
 import { asChannelId, asMessageId, asRoleId } from "./ids";
@@ -96,6 +97,8 @@ export type TestCtx = Ctx & {
 
 export function testCtx(
 	opts: {
+		/** the features ctx.features asks */
+		features?: readonly Feature[];
 		surface?: Surface;
 		/** null: a DM */
 		guildId?: string | null;
@@ -130,6 +133,7 @@ export function testCtx(
 		loadManageBotRole: async () => undefined,
 		loadFunEnabled: async () => true,
 		loadCommandErrors: async () => "always",
+		loadUnknownCommands: async () => "always",
 		loadAskSkipped: async () => false,
 		saveAskSkipped: async () => {},
 		...opts.settings,
@@ -280,6 +284,7 @@ export function testCtx(
 		},
 		now: () => opts.now ?? 0,
 		random: () => randoms.shift() ?? Math.random(),
+		features: opts.features ?? [],
 	};
 	return {
 		...createCtx(runtime, {

@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`custom commands and quote lists > unknown command help fallback > \`ip!customcommands\` (a docs page, not a command) shows the help page 1`] = `
+exports[`dispatcher > a help page by its words > \`ip!customcommands\` (a docs page, not a command) shows the help page 1`] = `
 [
   "<@<user:member>>, ## Custom commands
 
@@ -18,8 +18,8 @@ Saved replies are your own text commands, like \`rules\` or \`faq\`, that reply 
 - Quote lists: \`ip!help customcommands quotes\` — Make a command that replies with a random quote from a pastebin list.
 
 ### Common problems
-- "… is one of my own commands" → Pick a name that isn\\'t one of <@<user:bot>>\\'s commands.
-- "No args." → Use the custom command on its own, with nothing after its name.
+- \\"… is one of my own commands\\" → Pick a name that isn\\'t one of <@<user:bot>>\\'s commands.
+- \\"No args.\\" → Use the custom command on its own, with nothing after its name.
 - Mentions in the text are shown but don\\'t ping anyone.
 
 **Full Help**: <https://interpunct.info/help/customcommands?syntax=text>",

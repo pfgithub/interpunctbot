@@ -2,15 +2,15 @@
 // on its gateway's READY and gives it to the features that show it.
 
 export class ReadyTime {
-	private at = 0;
+	private readyAt: number | undefined;
 
 	/** Records that the bot is ready now. */
 	mark(now = Date.now()): void {
-		this.at = now;
+		this.readyAt = now;
 	}
 
-	/** When the bot was last ready (0 before it was). */
-	since(): number {
-		return this.at;
+	/** When the bot was last ready; undefined before its first READY. */
+	at(): number | undefined {
+		return this.readyAt;
 	}
 }

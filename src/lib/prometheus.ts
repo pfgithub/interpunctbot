@@ -108,6 +108,9 @@ abstract class Valued extends Labeled<{ n: number }> {
 				`${this.name}${labelString(this.labelNames, values)} ${formatValue(v.n)}`,
 			);
 	}
+	inc(labels: Labels = {}, by = 1): void {
+		this.get(labels).n += by;
+	}
 }
 
 export class Counter extends Valued {
@@ -119,8 +122,10 @@ export class Counter extends Valued {
 	) {
 		super(registry, name, help, "counter", labelNames, () => ({ n: 0 }));
 	}
-	inc(labels: Labels = {}, by = 1): void {
-		this.get(labels).n += by;
+	/** A counter only goes up: a negative `by` throws. */
+	override inc(labels: Labels = {}, by = 1): void {
+		if (by < 0) throw new RangeError(`${this.name} can't go down (${by})`);
+		super.inc(labels, by);
 	}
 }
 
@@ -137,9 +142,6 @@ export class Gauge extends Valued {
 	}
 	set(labels: Labels, n: number): void {
 		this.get(labels).n = n;
-	}
-	inc(labels: Labels = {}, by = 1): void {
-		this.get(labels).n += by;
 	}
 	override render(out: string[]): void {
 		this.collect?.(this);

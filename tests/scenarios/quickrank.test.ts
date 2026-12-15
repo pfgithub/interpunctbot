@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { useBot } from "../harness/bot";
+import { dbJson, useBot } from "../harness/bot";
 import { buttonsOf, textOf } from "../harness/layout";
 import { quickrankSettings, type Ranks } from "../harness/quickrank";
 import { Panel } from "../harness/panels";
 import {
+	ALL_PERMISSIONS,
 	Perm,
 	type FakeGuild,
 	type FakeMessage,
@@ -367,16 +368,13 @@ describe("quickrank / rank", () => {
 	const menuButtons = (menu: any) =>
 		buttonsOf(menu.data).map((b) => [b.label, b.emoji?.name]);
 
-	it("Apps → interpunct, when Discord fails to load a rank's emoji: an error on my side", async () => {
-		t.bot.allowErrorLogs(); // the failure is reported
+	it("Apps → interpunct shows a rank's emoji from guild state, without asking Discord", async () => {
 		const s = setup();
 		const emoji = t.discord.addEmoji(s.guild, "sub10");
 		await deliver(s, { emojis: [[emoji, s.sub10]] });
 		t.discord.refuseRoutes.set(ROUTES.getEmoji, 1);
 		const { menu } = await messageMenu(s);
-		expect(textOf(menu.data)).toMatch(
-			/^<:error:0> Something went wrong on my side/,
-		);
+		expect(menuButtons(menu)).toContainEqual(["Give SUB-10", "sub10"]);
 	});
 
 	it("an animated rank emoji stays animated (Apps → interpunct, the panel)", async () => {
@@ -398,18 +396,40 @@ describe("quickrank / rank", () => {
 		expect(panel.text).toContain(`<a:dance:${emoji.id}>`);
 	});
 
+	it("Add many ranks: a role with no letters or digits takes no emoji", async () => {
+		const s = setup();
+		const star = s.guild.addRole("⭐");
+		t.discord.addEmoji(s.guild, "__");
+		await deliver(s);
+		const panel = await Panel.open(
+			t.discord,
+			s.channel,
+			s.owner,
+			"ip!quickrank",
+		);
+		await panel.choose("Choose roles", [star.id]);
+		const [row] = await t.bot.query<{ quickrank: string }>(
+			"select quickrank from guilds where id = ?",
+			[s.guild.id],
+		);
+		// it's a rank by its name alone
+		expect(
+			dbJson<{ byEmoji: Record<string, string> }>(row!.quickrank).byEmoji,
+		).toEqual({});
+	});
+
 	it("Apps → interpunct, a rank whose emoji was deleted since: its button without it", async () => {
 		const s = setup();
 		const emoji = t.discord.addEmoji(s.guild, "sub10");
 		await deliver(s, { emojis: [[emoji, s.sub10]] });
-		// deleted, and the gateway hasn't said so yet
 		s.guild.emojis = [];
+		t.discord.sendEmojis(s.guild);
+		await t.discord.eventsHandled();
 		const { menu } = await messageMenu(s);
 		expect(menuButtons(menu)).toContainEqual(["Give SUB-10", undefined]);
 	});
 
-	it("the /quickrank panel, when Discord fails to load an emoji: an error on my side", async () => {
-		t.bot.allowErrorLogs(); // the failure is reported
+	it("the /quickrank panel shows the emojis from guild state, without asking Discord", async () => {
 		const s = setup();
 		const emoji = t.discord.addEmoji(s.guild, "sub10");
 		await deliver(s, { emojis: [[emoji, s.sub10]] });
@@ -420,9 +440,7 @@ describe("quickrank / rank", () => {
 			s.owner,
 			"ip!quickrank",
 		);
-		expect(panel.message.content).toMatch(
-			/^<@\d+>, <:error:0> Something went wrong on my side/,
-		);
+		expect(panel.text).toContain(`<:sub10:${emoji.id}>`);
 	});
 
 	it("Undo, when Discord fails to edit the announcement: the roles are taken back, and an error on my side", async () => {
@@ -852,7 +870,7 @@ describe("quickrank / rank", () => {
 			expect(
 				await rankByReaction(s, target, mod, emoji),
 			).toMatchInlineSnapshot(
-				`"<@<user:mod>>, :x: You do not have permission to manage @SUB-20. | pings {"parse":[],"users":["<user:mod>"],"roles":[]}"`,
+				`"<@<user:mod>>, :x: @SUB-20 is above your highest role, so you can't give it. | pings {"parse":[],"users":["<user:mod>"],"roles":[]}"`,
 			);
 			expect(rolesOf(s.guild, s.member)).toEqual([]);
 		});
@@ -866,7 +884,24 @@ describe("quickrank / rank", () => {
 			expect(
 				await rankByReaction(s, target, s.owner, emoji),
 			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, :x: I do not have permission to manage @SUB-10. | pings {"parse":[],"users":["<user:owner>"],"roles":[]}"`,
+				`"<@<user:owner>>, :x: @SUB-10 is above my highest role: move my role above it to let me give it. | pings {"parse":[],"users":["<user:owner>"],"roles":[]}"`,
+			);
+			expect(rolesOf(s.guild, s.member)).toEqual([]);
+		});
+
+		it("the bot without Manage Roles", async () => {
+			const s = setup();
+			const emoji = rankEmoji(s);
+			await deliver(s, { emojis: [[emoji, s.sub10]] });
+			s.guild.setRolePermissions(
+				s.botRole,
+				ALL_PERMISSIONS & ~Perm.Administrator & ~Perm.ManageRoles,
+			);
+			const target = t.discord.userSends(s.channel, s.member, "my run");
+			expect(
+				await rankByReaction(s, target, s.owner, emoji),
+			).toMatchInlineSnapshot(
+				`"<@<user:owner>>, :x: I need the **Manage Roles** permission to give @SUB-10. | pings {"parse":[],"users":["<user:owner>"],"roles":[]}"`,
 			);
 			expect(rolesOf(s.guild, s.member)).toEqual([]);
 		});

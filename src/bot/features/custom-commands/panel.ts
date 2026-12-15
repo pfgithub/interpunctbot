@@ -5,6 +5,7 @@
 
 import { backToSettings } from "../settings/back";
 import {
+	callMarkdown,
 	boxValue,
 	button,
 	callOf,
@@ -35,13 +36,19 @@ import {
 	warning,
 } from "../../framework";
 import { saveReply, whyNot } from "./save-reply";
+import { listsEdit } from "./commands";
 import { loadCustomCommands } from "./storage";
 import { plural } from "../../../lib/text";
 
 type Reply = { name: string; type: "reply"; text: string; design?: Design };
 type Entry = Reply | { name: string; type: "quotes" | "panel" };
 
-type State = { prefix: string; entries: Entry[] };
+type State = {
+	prefix: string;
+	entries: Entry[];
+	/** `lists edit` as the reader types it (callMarkdown); none in a state stored without it */
+	editLists?: string;
+};
 
 type Msg = { t: "add" } | { t: "edit"; i: number } | { t: "settings" };
 
@@ -65,7 +72,11 @@ async function load(ctx: GuildCtx): Promise<State> {
 			};
 		})
 		.sort((a, b) => a.name.localeCompare(b.name));
-	return { prefix: await guild.settings.loadPrefix(), entries };
+	return {
+		prefix: await guild.settings.loadPrefix(),
+		entries,
+		editLists: await callMarkdown(ctx, listsEdit),
+	};
 }
 
 /** User text in code style (the framework's code), as markdown. */
@@ -103,7 +114,7 @@ function render(state: State) {
 	const name = (e: Entry) => inline(typedCommand(state.prefix, e.name));
 	const header = `## 💬 Saved replies\n-# Anyone can type one after the prefix, like ${inline(typedCommand(state.prefix, replies[0]?.e.name ?? "rules"))}. To answer someone, open the menu on their message: Apps → interpunct → Answer with a saved reply.`;
 	const othersText = others.length
-		? `-# Quote lists and panels: ${namesText(state.prefix, others)}. Change them with ${inline(typedCommand(state.prefix, "lists edit"))} and the panel editor.`
+		? `-# Quote lists and panels: ${namesText(state.prefix, others)}. ${state.editLists ? `Change them with ${state.editLists} and the panel editor.` : ""}`
 		: undefined;
 	const entryText = (e: Reply) =>
 		`**${name(e)}**${e.design ? " ✨" : ""}\n${preview(e.text)}`;

@@ -69,7 +69,7 @@ describe("edge with two shards", () => {
 		await vi.waitFor(() => expect(t.discord.identifies.length).toBe(4), {
 			timeout: 15_000,
 		});
-		await sleep(500);
+		await t.discord.eventsHandled();
 		expect(joins()).toEqual([]);
 		// and the bot answers on both shards after the restart
 		for (const shard of [0, 1]) {
@@ -369,9 +369,11 @@ describe("edge, a bot process that sends start twice", () => {
 					}),
 				),
 			);
-			// whatever the first start connected closed with the connection (after the
-			// identify queue's 5 s, a shard left behind would have connected)
-			await sleep(6_000);
+			// the refusal came before the first start went on: shard 1 was never started
+			// (the edge logs "starting shards" before the refusal if it was)
+			expect(t.bot.edgeOutput()).not.toMatch(
+				/starting shards shards=1\b/,
+			);
 			expect(t.discord.connectedShards()).toEqual([0]);
 		},
 	);

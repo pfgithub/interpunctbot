@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { textOf } from "../harness/layout";
+import { Panel } from "../harness/panels";
 import {
 	Perm,
 	type FakeChannel,
@@ -61,28 +62,20 @@ describe("welcome / goodbye messages", () => {
 		text: string,
 		user: FakeUser = s.owner,
 	) {
-		const panel = await openPanel(s, user);
-		const edit = buttonIds(panel, "Edit")[which === "welcome" ? 0 : 1]!;
-		const click = t.discord.clickButton(panel, user, edit);
-		const form = await t.discord.waitForInteractionResponse(click);
-		expect(form.type).toBe(9);
-		const ix = t.discord.submitLabelledModal(
+		const panel = await Panel.open(
+			t.discord,
 			s.config,
 			user,
-			form.data.custom_id,
-			{
-				channel: { type: 8, values: channel ? [channel.id] : [] },
-				message: { type: 4, value: text },
-			},
-			{ message: panel },
+			"ip!messages",
 		);
-		const updated = await t.discord.waitForInteractionResponse(ix);
-		expect(updated.type).toBe(7);
-		await sleep(200);
+		await panel.press("Edit", { nth: which === "welcome" ? 0 : 1 });
+		const responses = await panel.submit({
+			Channel: channel ? [channel.id] : [],
+			Message: text,
+		});
 		return {
-			panel: t.discord.redact(textOf(panel)),
-			notes: t.discord.interactionResponses
-				.get(ix.id)!
+			panel: t.discord.redact(textOf(panel.message)),
+			notes: responses
 				.slice(1)
 				.map((r) => t.discord.redact(textOf(r.data ?? {}))),
 		};

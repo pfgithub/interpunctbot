@@ -30,6 +30,8 @@ export function guildSettings(guildId: string): GuildSettings {
 		},
 		loadCommandErrors: async () =>
 			audience(await row.load("command_errors")),
+		loadUnknownCommands: async () =>
+			audience(await row.load("unknown_commands")),
 		loadAskSkipped: (userId, ask) => isAskSkipped(guildId, userId, ask),
 		saveAskSkipped: (userId, ask, now) =>
 			skipAsk(guildId, userId, ask, now),
@@ -52,12 +54,6 @@ export async function saveCommandErrorsAudience(
 	to: Audience,
 ): Promise<void> {
 	await new GuildRow(guildId).save("command_errors", to);
-}
-
-export async function loadUnknownCommandsAudience(
-	guildId: string,
-): Promise<Audience> {
-	return audience(await new GuildRow(guildId).load("unknown_commands"));
 }
 
 export async function saveUnknownCommandsAudience(

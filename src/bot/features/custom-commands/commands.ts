@@ -7,6 +7,7 @@ import { isPrototypeKey, ownGet } from "../../../lib/safekeys";
 import {
 	arg,
 	callMarkdown,
+	commandRef,
 	code,
 	command,
 	escapeNoPings,
@@ -20,20 +21,16 @@ import {
 	manageServer,
 	typedCommand,
 } from "../../framework";
-import { savedRepliesCommand } from "./panel";
 import { loadCustomCommands, updateCustomCommands } from "./storage";
 import { listTexts } from "./texts";
-
-const builtIn =
-	"That command is already built into interpunct bot. Pick a different name.";
 
 const success = (text: string) => reply(raw(text), { tone: "success" });
 
 const REPLIES_IN_THE_PANEL: MovedTo = async (ctx) =>
-	`Saved replies are added and changed in one place now: ${await callMarkdown(ctx, savedRepliesCommand)}, then **Add a reply**, or **Edit** on a reply (an empty text deletes it).`;
+	`Saved replies are added and changed in one place now: ${(await commandRef(ctx, "command")).markdown}, then **Add a reply**, or **Edit** on a reply (an empty text deletes it).`;
 
 /** What `command remove` and `lists edit` say about a saved reply: it's changed in /command. */
-async function isSavedReply(ctx: GuildCtx, name: string): Promise<string> {
+async function savedReplyNotice(ctx: GuildCtx, name: string): Promise<string> {
 	const typed = typedCommand(await ctx.guild.settings.loadPrefix(), name);
 	return `${code(typed).markdown} is a saved reply: ${await REPLIES_IN_THE_PANEL(ctx)}`;
 }
@@ -74,13 +71,13 @@ const remove: Command = command({
 			return listName;
 		});
 		if (typeof removed === "object")
-			return reply(raw(await isSavedReply(ctx, removed.reply)));
+			return reply(raw(await savedReplyNotice(ctx, removed.reply)));
 		if (removed === undefined)
 			return fail(
 				raw(
 					listTexts.noCommandToRemove(
 						typed,
-						await callMarkdown(ctx, listCommands),
+						await callMarkdown(ctx, listsList),
 					),
 				),
 			);
@@ -88,7 +85,7 @@ const remove: Command = command({
 	},
 });
 
-const listCommands: Command = command({
+const listsList: Command = command({
 	name: "lists list",
 	text: { aliases: ["list lists", "command list"] },
 	slash: false,
@@ -160,7 +157,11 @@ async function addOrEditList(
 	if (isPrototypeKey(listName))
 		return fail(raw("That name is reserved. Pick a different name."));
 	if (mode === "add" && ctx.docs.commandPath(listName) !== undefined)
-		return fail(raw(builtIn));
+		return fail(
+			raw(
+				`${code(listName).markdown} is one of my own commands. Choose another name.`,
+			),
+		);
 
 	const id = pasteIdOf(pastebinUrl);
 	const outcome = await updateCustomCommands(guild.id, (lists) => {
@@ -185,7 +186,7 @@ async function addOrEditList(
 			),
 		);
 	if (outcome === "saved reply")
-		return fail(raw(await isSavedReply(ctx, listName)));
+		return fail(raw(await savedReplyNotice(ctx, listName)));
 	if (outcome === "missing")
 		return fail(
 			raw(
@@ -239,7 +240,7 @@ const listsAdd: Command = command({
 	run: (ctx, { list }) => addOrEditList(ctx, "add", list ?? ""),
 });
 
-const listsEdit: Command = command({
+export const listsEdit: Command = command({
 	name: "lists edit",
 	slash: false,
 	docs: {
@@ -256,4 +257,4 @@ const listsEdit: Command = command({
 	run: (ctx, { list }) => addOrEditList(ctx, "edit", list ?? ""),
 });
 
-export const commands = [add, remove, listCommands, listsAdd, listsEdit];
+export const commands = [add, remove, listsList, listsAdd, listsEdit];
