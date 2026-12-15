@@ -8,6 +8,7 @@
 // was at its last press; ↻ (or any button) brings it up to date. If editing the public
 // message fails, a press on it redraws it first.
 
+import type { ChannelId, MessageId } from "../../../../lib/snowflake";
 import { gameOverLine } from "../shared/game-over";
 import { GAME_KINDS, OTHER_KINDS } from "../shared/kinds";
 import { element, type Ctx, type Row } from "../../../framework";
@@ -99,7 +100,7 @@ export type BattleshipState =
 			/** `gaveUp`: the other player gave up */
 			winner?: { seat: Seat; reason: string; gaveUp?: true };
 			/** the public message, edited when a player acts on their board */
-			message?: { channel: string; id: string };
+			message?: { channel: ChannelId; id: MessageId };
 			/** the game is over and a rematch was posted */
 			rematch?: true;
 	  };

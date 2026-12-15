@@ -136,7 +136,7 @@ async function startRanking(
 async function targetOf(
 	reaction: ReactionPayload,
 	ctx: ReactionCtx,
-): Promise<string | undefined> {
+): Promise<UserId | undefined> {
 	const author =
 		reaction.message_author_id ??
 		(await ctx.discord.fetchMessage(ctx.channelId, reaction.message_id))
@@ -154,7 +154,7 @@ async function giveConfirmed(
 			member: NonNullable<ReactionPayload["member"]>;
 			isManager: boolean;
 		};
-		target: string;
+		target: UserId;
 		roleIds: RoleId[];
 		config: QuickrankConfig;
 	},

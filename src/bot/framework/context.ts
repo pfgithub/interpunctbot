@@ -78,7 +78,7 @@ export type GuildEmoji = {
 	name: string;
 	animated: boolean;
 	/** the roles that may use it; empty: everyone */
-	roles: string[];
+	roles: RoleId[];
 };
 
 /**
@@ -174,31 +174,43 @@ export type GuildMember = {
 
 /** The Discord calls handlers may make. Every call goes through the edge's policy. */
 export interface DiscordFacade {
-	send(channelId: string, view: View): Promise<{ id: MessageId }>;
+	send(channelId: ChannelId, view: View): Promise<{ id: MessageId }>;
 	/**
 	 * Edits a message the bot sent. A layout replaces a legacy message (its content and
 	 * embeds are cleared); a legacy message can't replace a layout (Discord refuses it).
 	 */
-	edit(channelId: string, messageId: string, view: View): Promise<void>;
+	edit(channelId: ChannelId, messageId: MessageId, view: View): Promise<void>;
 	/** Edits only a message's text: its embeds, attachments and components stay. */
-	editText(channelId: string, messageId: string, text: Text): Promise<void>;
+	editText(
+		channelId: ChannelId,
+		messageId: MessageId,
+		text: Text,
+	): Promise<void>;
 	/** undefined if it doesn't exist (any more) or the bot can't read it */
 	fetchMessage(
-		channelId: string,
-		messageId: string,
+		channelId: ChannelId,
+		messageId: MessageId,
 	): Promise<FetchedMessage | undefined>;
 	/** `emoji`: a unicode emoji or a custom one as `name:id` */
-	react(channelId: string, messageId: string, emoji: string): Promise<void>;
+	react(
+		channelId: ChannelId,
+		messageId: MessageId,
+		emoji: string,
+	): Promise<void>;
 	/** Takes away the bot's own reaction (no Manage Messages needed, unlike removeReaction). */
-	unreact(channelId: string, messageId: string, emoji: string): Promise<void>;
+	unreact(
+		channelId: ChannelId,
+		messageId: MessageId,
+		emoji: string,
+	): Promise<void>;
 	/** "inter·punct is typing…" in the channel, for about ten seconds */
-	typing(channelId: string): Promise<void>;
-	emoji(guildId: string, emojiId: string): Promise<GuildEmoji>;
+	typing(channelId: ChannelId): Promise<void>;
+	emoji(guildId: GuildId, emojiId: string): Promise<GuildEmoji>;
 	/** `reason` shows in the server's audit log */
 	setEmojiRoles(
-		guildId: string,
+		guildId: GuildId,
 		emojiId: string,
-		roles: readonly string[],
+		roles: readonly RoleId[],
 		reason: string,
 	): Promise<GuildEmoji>;
 	/**
@@ -206,33 +218,33 @@ export interface DiscordFacade {
 	 * before the message `before`
 	 */
 	messages(
-		channelId: string,
+		channelId: ChannelId,
 		limit: number,
-		before?: string,
+		before?: MessageId,
 	): Promise<{ id: MessageId; pinned: boolean }[]>;
 	/**
 	 * Several in one bulk delete (Discord refuses messages older than two weeks there),
 	 * one on its own, none without a call.
 	 */
 	deleteMessages(
-		channelId: string,
-		messageIds: readonly string[],
+		channelId: ChannelId,
+		messageIds: readonly MessageId[],
 	): Promise<void>;
 	/** `reason` goes to the server's audit log */
 	setSlowmode(
-		channelId: string,
+		channelId: ChannelId,
 		seconds: number,
 		reason: string,
 	): Promise<void>;
 	createChannel(
-		guildId: string,
+		guildId: GuildId,
 		channel: NewChannel,
 	): Promise<{ id: ChannelId }>;
 	/** undefined if the channel doesn't exist (any more) */
-	fetchChannel(channelId: string): Promise<FetchedChannel | undefined>;
+	fetchChannel(channelId: ChannelId): Promise<FetchedChannel | undefined>;
 	/** `reason` goes to the server's audit log */
 	editChannel(
-		channelId: string,
+		channelId: ChannelId,
 		/** overwrites: all of the channel's, replacing the ones it has */
 		edit: {
 			name?: string;
@@ -241,50 +253,50 @@ export interface DiscordFacade {
 		},
 		reason?: string,
 	): Promise<void>;
-	deleteChannel(channelId: string, reason?: string): Promise<void>;
+	deleteChannel(channelId: ChannelId, reason?: string): Promise<void>;
 	/** the first `limit` (at most 100) users who reacted with `emoji` */
 	reactionUsers(
-		channelId: string,
-		messageId: string,
+		channelId: ChannelId,
+		messageId: MessageId,
 		emoji: string,
 		limit: number,
-	): Promise<string[]>;
+	): Promise<UserId[]>;
 	/**
 	 * takes away `userId`'s reaction (`emoji` as for `react`; the bot needs Manage Messages
 	 * for others')
 	 */
 	removeReaction(
-		channelId: string,
-		messageId: string,
+		channelId: ChannelId,
+		messageId: MessageId,
 		emoji: string,
-		userId: string,
+		userId: UserId,
 	): Promise<void>;
 	/** Sends a DM (opening the DM channel first). */
-	dm(userId: string, view: View): Promise<{ id: MessageId }>;
+	dm(userId: UserId, view: View): Promise<{ id: MessageId }>;
 	/** undefined if the user isn't a member of the guild */
-	member(guildId: string, userId: string): Promise<GuildMember | undefined>;
+	member(guildId: GuildId, userId: UserId): Promise<GuildMember | undefined>;
 	/** undefined if Discord has no such user */
-	user(userId: string): Promise<DiscordUser | undefined>;
+	user(userId: UserId): Promise<DiscordUser | undefined>;
 	/**
 	 * Gives a member a role, or takes it away (`reason` goes to the server's audit log). The
 	 * caller checks the role is the guild's and may be given (roles.ts canManageRole).
 	 */
 	addRole(
-		guildId: string,
-		userId: string,
-		roleId: string,
+		guildId: GuildId,
+		userId: UserId,
+		roleId: RoleId,
 		reason?: string,
 	): Promise<void>;
 	removeRole(
-		guildId: string,
-		userId: string,
-		roleId: string,
+		guildId: GuildId,
+		userId: UserId,
+		roleId: RoleId,
 		reason?: string,
 	): Promise<void>;
 	/** how many members have each role (roles nobody has may be missing) */
-	roleMemberCounts(guildId: string): Promise<ReadonlyMap<string, number>>;
+	roleMemberCounts(guildId: GuildId): Promise<ReadonlyMap<RoleId, number>>;
 	/** Bans a member (`reason` goes to the server's audit log). */
-	ban(guildId: string, userId: string, reason: string): Promise<void>;
+	ban(guildId: GuildId, userId: UserId, reason: string): Promise<void>;
 }
 
 /** What a collector calls with each reaction or message; an error it throws is reported. */
@@ -319,7 +331,7 @@ export type Attachment = {
 
 /** A text command's own message, for what a command reads beyond its arguments. */
 export type TextCommandMessage = {
-	readonly id: string;
+	readonly id: MessageId;
 	/** the whole message, prefix and command name included */
 	readonly content: string;
 	readonly attachments: readonly Attachment[];

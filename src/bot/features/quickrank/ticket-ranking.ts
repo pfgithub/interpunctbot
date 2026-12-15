@@ -26,11 +26,11 @@ import {
 } from "./grant";
 import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
 import { RANK_BUTTON_ID, RANK_PICK_ID, ticketRanks } from "./ticket-menu";
-import type { GuildId, RoleId } from "../../../lib/snowflake";
+import type { GuildId, RoleId, UserId } from "../../../lib/snowflake";
 
 type Ranking = {
 	guildId: GuildId;
-	member: string;
+	member: UserId;
 	config: QuickrankConfig;
 	isManager: boolean;
 };

@@ -24,7 +24,7 @@ const parse = (data: unknown): Payload | undefined =>
 /** Whether nobody wrote in the ticket yet; false once it's deleted. */
 async function isUnwritten(
 	ctx: Pick<TicketCtx, "discord">,
-	channelId: string,
+	channelId: ChannelId,
 ): Promise<boolean> {
 	const channel = await ctx.discord.fetchChannel(channelId);
 	return topicMark(channel?.topic) === "unwritten";

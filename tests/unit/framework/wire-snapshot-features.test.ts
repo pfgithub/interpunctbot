@@ -16,7 +16,7 @@ import { memoryElements } from "./memory-db";
 import { settings } from "../../../src/bot/features/settings";
 import { autoban } from "../../../src/bot/features/autoban";
 import { tickets } from "../../../src/bot/features/tickets";
-import { asChannelId, asMessageId } from "../ids";
+import { asChannelId, asGuildId, asMessageId, asUserId } from "../ids";
 
 // the guild's row, in memory: what the three features read and write through GuildRow
 const rows = new Map<string, Map<string, unknown>>();
@@ -136,10 +136,10 @@ async function setup() {
 	) => {
 		log.push(label);
 		const msg: TextMessage = {
-			id: "50",
-			channelId: CHANNEL,
-			guildId: GUILD,
-			authorId: opts.user ?? OWNER,
+			id: asMessageId("50"),
+			channelId: asChannelId(CHANNEL),
+			guildId: asGuildId(GUILD),
+			authorId: asUserId(opts.user ?? OWNER),
 			roles: [],
 			shouldAlert: () => opts.alert ?? false,
 		};

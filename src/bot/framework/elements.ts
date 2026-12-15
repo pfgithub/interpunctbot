@@ -20,6 +20,7 @@
 // draft, so a refused submit doesn't lose what the user typed. `keepDraft: false` on the
 // modal turns this off.
 
+import type { ChannelId, MessageId } from "../../lib/snowflake";
 import { MAX_CUSTOM_ID } from "./limits";
 import type { Knex } from "knex";
 import type { Ctx, CtxFor } from "./context";
@@ -129,7 +130,7 @@ export type Element<S, M, R extends Requires = Requires> = ElementDef<
 	 * Stores a new element and posts its first render in a channel (default: the ctx's) as
 	 * a plain message, not as an answer; returns the message's id.
 	 */
-	post(ctx: Ctx, state: S, channelId?: string): Promise<{ id: string }>;
+	post(ctx: Ctx, state: S, channelId?: ChannelId): Promise<{ id: MessageId }>;
 	/**
 	 * A new element in place of the pressed message (a settings page opened from another
 	 * page): the answer to a press that edits that message.
