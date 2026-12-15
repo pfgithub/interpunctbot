@@ -91,7 +91,7 @@ export type StepView = {
 };
 
 /** A row of the step list: a shared step (both sides play it) or a story's pair. */
-export type RowView = {
+type RowView = {
 	shared: boolean;
 	/** a pair's note, above it */
 	note?: string;

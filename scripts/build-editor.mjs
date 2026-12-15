@@ -40,6 +40,8 @@ const html = fs
 	.replace(/\s*<link rel="stylesheet" href="\/fonts\/fonts\.css" \/>/, "")
 	.replaceAll('"/ui/', '"/editor/');
 if (html.includes('"/ui/') || html.includes('"/fonts/'))
-	throw new Error("build-editor: the editor's page links a file this doesn't copy");
+	throw new Error(
+		"build-editor: the editor's page links a file this doesn't copy",
+	);
 fs.writeFileSync(path.join(out, "index.html"), html);
 console.log("the editor: " + path.relative(root, out));

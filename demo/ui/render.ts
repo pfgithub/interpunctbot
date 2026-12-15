@@ -238,8 +238,8 @@ export function renderComponents(
 	const base = nested?.at ?? "components";
 	const slots = !nested?.inSection;
 	/** the components of the part at `at`, drawn inside it */
-	const inner = (list: Component[], at: string, inSection = false) =>
-		renderComponents(list, m, ctx, {
+	const inner = (parts: Component[], at: string, inSection = false) =>
+		renderComponents(parts, m, ctx, {
 			index,
 			at: `${at}/components`,
 			inSection,
