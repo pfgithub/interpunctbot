@@ -1,7 +1,7 @@
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import { everyoneRole, type GuildId, type RoleId } from "../../lib/snowflake";
 import type { GuildLookup } from "./context";
-import { escapeNoPings } from "./message";
+import { escapeNoPings } from "./markup";
 
 /**
  * A role in a message: `@name` if it's mentionable or the bot may mention everyone, else

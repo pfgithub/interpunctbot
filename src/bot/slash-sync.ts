@@ -14,7 +14,6 @@ import type {
 	UnsubmittedAPIApplicationCommand,
 } from "./slash-commands";
 import { testEvent } from "../observability/test-events";
-import { ownGet } from "../lib/safekeys";
 
 const log = logger("slash commands");
 
@@ -156,7 +155,7 @@ export async function syncSlashCommands(
 	const registered = await loadCommands(bot);
 
 	for (const remote of registered) {
-		const ours = ownGet(commands, remote.name);
+		const ours = commands.get(remote.name);
 		if (!ours) {
 			log.info("removing", {
 				command: remote.name,
@@ -184,7 +183,7 @@ export async function syncSlashCommands(
 		}
 	}
 	const registeredNames = new Set(registered.map((c) => c.name));
-	for (const [name, command] of Object.entries(commands))
+	for (const [name, command] of commands)
 		if (!registeredNames.has(name)) {
 			log.info("adding", { command: name });
 			await addCommand(bot, { ...command, name });

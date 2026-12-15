@@ -155,24 +155,12 @@ D's share (framework, docs, the bot's own files, tests/harness, tests/unit, test
 
 - **Framework:**
     - `design.ts` is a feature-level format (welcome, tickets, panels), not framework; it uses raw component and button style numbers throughout.
-    - `text.ts`' `TextRegistry` re-indexes `FeatureRegistry.text` for the dispatcher alone; `deleteAfter` keeps `runTextCommand` waiting until the delete.
-    - `Arg.kind` is a free string compared to literals (`"words"` also stands for "takes the rest"); the snowflake pattern is written four ways in `args.ts`.
-    - "This form is out of date" is worded twice (`interactions.ts`, `elements.ts`).
-    - `message.ts` re-exports markup's `Text`, `markup`, `raw` and `toText`, so files import them from two modules; dropping the re-export touches most features, so it waits for a quiet moment between the shares.
-    - `response.ts`' `deleteAfter` is in milliseconds without saying so (`deleteAfterMs`); the rename touches `text.ts` and `interactions.ts` (other shares).
+    - `text.ts`' `TextRegistry` re-indexes `FeatureRegistry.text` for the dispatcher alone; `deleteAfterMs` keeps `runTextCommand` waiting until the delete.
+    - `Arg.kind` is a free string compared to literals (`"words"` also stands for "takes the rest").
+    - "This form is out of date" is worded twice (`interactions.ts`, `elements.ts`), each with its own next step (open it again from its button or command; press the button again).
+    - `args.ts` writes its id patterns four ways, asking for 14 or 16 digits or more in different places; one pattern changes which ids parse.
+    - `design.ts`' `designLayout` repeats `flatMapParts`' "a box left empty goes" for its own output type.
     - Design emojis go structure → `<a:name:id>` string → parsed back (`emojiString`, `wireEmoji`, `takeLinkRows`): `Button.emoji` taking `{ id?, name?, animated? }` would end the round trip; it changes the button builder every feature uses.
-    - `design.ts`: `DesignReader.row` reads the first component's custom_id twice (`slotOf`, then by hand); `designLayout` repeats `flatMapParts`'s "a box left empty goes".
-    - `input.ts`: `Input`'s constructor takes `selected, fields, resolved, selectType` positionally with placeholders; `SelectType` is written as a type and as a `literal(...)` list.
-    - `runtime.ts` deletes a sensitive message, logs it and ignores `UnknownMessage` in the composition root; `SensitivePictures` could own that with the facade's delete.
-    - `context.ts`' `NewChannel` has `type: number` and `parentId?: string`, and `Collect.reactions` takes an unbranded message id; the facade (A's) implements them.
-    - `notices.ts`' `MovedTo` returns markdown, so 22 callers use `callMarkdown`; returning `Text` changes each feature's notice.
-    - `naming.ts`' `commandRef` only forwards to `nameCommand`; its callers are in tickets, which could use `callOf(ctx, ticketCommand)`.
-    - `asking.ts`' three buttons each cast a spread `Action<M>` to `button`'s spec.
-    - `view.ts`' `wireViewFiles` only forwards to `wireFiles`; its callers include the facade (A's).
-- **Bot core:**
-    - `SlashCommandList` is a plain object built from the framework's two `Map`s, so slash-sync, sitegen and the site pages use `Object.entries` and `ownGet`; a `ReadonlyMap` would change the boot test's and fixtures' types too.
-    - `interactions/responder.ts`: `sendInitial` takes `auto` as a positional boolean, `done`'s IIFE sets an outer `refused`, `this.initial!` after `sendRaw` checked it, and `delete()` builds the `@original` params by hand.
-    - `app.ts` passes `guildState.has` to guild-deletion twice under two names (`inCache`, `present`); the reconciler is C's.
 - **Docs:**
     - `sitegen.ts`' sidebar lists the help pages by path prefix in an order of its own, not `help/catalog.ts`' categories; deriving it changes the website's sidebar, so it waits for the help paths (paths from the feature would make a feature's pages one group).
     - `DocsPage`/`RegisteredPage` could be a union of command, topic and error pages (a command page's `summaries.usage` is the only optional part that says which).

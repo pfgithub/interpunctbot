@@ -6,7 +6,6 @@
 import { backToSettings } from "../settings/back";
 import {
 	button,
-	callMarkdown,
 	code,
 	command,
 	container,
@@ -26,6 +25,8 @@ import {
 	type MovedTo,
 	type Response,
 	MAX_SELECT_OPTIONS,
+	callOf,
+	markup,
 } from "../../framework";
 import {
 	addAutobanWords,
@@ -248,7 +249,7 @@ export const autobanCommand: Command = command({
 });
 
 const IN_THE_PANEL: MovedTo = async (ctx) =>
-	`Autoban words are in one place now: ${await callMarkdown(ctx, autobanCommand)} lists them, adds some and removes some.`;
+	markup`Autoban words are in one place now: ${await callOf(ctx, autobanCommand)} lists them, adds some and removes some.`;
 
 export const movedCommands: Command[] = [
 	"autoban add",

@@ -22,7 +22,7 @@ const out = {
 		.filter((c) => c.slashPath && docs.slashCommandNamed(c.name) === c)
 		.map((c) => [c.name, "/" + c.slashPath.join(" ")]),
 	// an array: snapshots sort object keys, and this order is the sync order
-	slash: Object.entries(bot.slashCommands),
+	slash: [...bot.slashCommands],
 };
 const file = process.env.REGISTRATION_OUT;
 if (!file) throw new Error("REGISTRATION_OUT is not set");

@@ -39,13 +39,7 @@ export { embed } from "./embed";
 export type { Embed } from "./embed";
 export { docsError, docsUrl, docsUsage, renderDocs } from "./docs";
 export { hiddenDocs } from "./hidden-docs";
-export {
-	code,
-	commandRef,
-	loadCommandPrefix,
-	nameCommand,
-	typedCommand,
-} from "./naming";
+export { code, loadCommandPrefix, nameCommand, typedCommand } from "./naming";
 export { usageFail } from "./usage-fail";
 export { callOf, type CallArgs } from "./naming";
 export { element, onlyFor } from "./elements";
@@ -107,19 +101,22 @@ export {
 export {
 	button,
 	channelSelect,
-	escapeNoPings,
-	markup,
-	mention,
-	slashMention,
 	mentionableSelect,
 	message,
 	modal,
-	raw,
 	roleSelect,
 	select,
-	Text,
 	userSelect,
 } from "./message";
+export {
+	escapeMarkdown,
+	escapeNoPings,
+	markup,
+	mention,
+	raw,
+	slashMention,
+	Text,
+} from "./markup";
 export type {
 	Button,
 	Modal,
@@ -192,5 +189,4 @@ export type {
 export { timedEvent } from "./timers";
 export type { BackgroundCtx } from "./timers";
 export { durationFromText } from "./duration";
-export { escapeMarkdown } from "./markup";
 export type { FetchedButton, GuildSettings } from "./context";

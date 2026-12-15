@@ -4,6 +4,7 @@
 import type * as d from "discord-api-types/v10";
 import { describe, expect, it, vi } from "vitest";
 import { testCtx } from "../test-ctx";
+import { asMessageId } from "../ids";
 
 const reaction = (messageId: string, emoji: string, userId = "5") =>
 	({
@@ -24,7 +25,7 @@ describe("ctx.collect", () => {
 	it("reactions on one message; messages in the ctx's channel; until ended", async () => {
 		const ctx = testCtx({ channelId: "2" });
 		const seen: string[] = [];
-		const r = ctx.collect.reactions("40", {
+		const r = ctx.collect.reactions(asMessageId("40"), {
 			on: (e) => void seen.push("r " + e.emoji.name),
 		});
 		const m = ctx.collect.messages({

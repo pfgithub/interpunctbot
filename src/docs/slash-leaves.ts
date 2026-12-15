@@ -40,7 +40,7 @@ export function slashLeaves(registered: SlashCommandList): SlashLeaf[] {
 		for (const s of subs)
 			walk([...words, s.name], s.description, s.options ?? []);
 	};
-	for (const [name, cmd] of Object.entries(registered))
+	for (const [name, cmd] of registered)
 		if (
 			cmd.type === undefined ||
 			cmd.type === d.ApplicationCommandType.ChatInput

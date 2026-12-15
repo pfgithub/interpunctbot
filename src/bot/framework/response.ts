@@ -8,7 +8,8 @@
 import type { ChannelId, MessageId } from "../../lib/snowflake";
 import { UserError } from "./errors";
 import { raw } from "./markup";
-import { Modal, Text, message } from "./message";
+import { Modal, message } from "./message";
+import { Text } from "./markup";
 import type { View } from "./view";
 
 export type Visibility = "public" | "private";
@@ -38,7 +39,7 @@ export type Response =
 			 * text commands only: the reply is deleted this many ms after it's sent (for a
 			 * quick look, as quote lists' `quickread`)
 			 */
-			deleteAfter?: number;
+			deleteAfterMs?: number;
 	  }
 	/**
 	 * edit the message the button is on; a layout may replace a legacy message, not the
@@ -76,7 +77,7 @@ export function reply(
 		visibility?: Visibility;
 		tone?: Tone;
 		onSent?: (sent: Sent) => Promise<void>;
-		deleteAfter?: number;
+		deleteAfterMs?: number;
 	} = {},
 ): Extract<Response, { kind: "reply" }> {
 	return {
@@ -85,8 +86,8 @@ export function reply(
 		visibility: opts.visibility ?? "public",
 		tone: opts.tone,
 		...(opts.onSent && { onSent: opts.onSent }),
-		...(opts.deleteAfter !== undefined && {
-			deleteAfter: opts.deleteAfter,
+		...(opts.deleteAfterMs !== undefined && {
+			deleteAfterMs: opts.deleteAfterMs,
 		}),
 	};
 }

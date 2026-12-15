@@ -10,25 +10,26 @@ export type UnsubmittedAPIApplicationCommand = Omit<
 	d.APIApplicationCommand,
 	"id" | "application_id" | "version"
 >;
-type NamelessAPIApplicationCommand = Omit<
+export type NamelessAPIApplicationCommand = Omit<
 	UnsubmittedAPIApplicationCommand,
 	"name"
 >;
 
-export type SlashCommandList = {
-	[name: string]: NamelessAPIApplicationCommand;
-};
+/** Each command to register, by its name, in registration order. */
+export type SlashCommandList = ReadonlyMap<
+	string,
+	NamelessAPIApplicationCommand
+>;
 
 /** What gets registered with Discord: the framework's slash commands, then the message context menu, in this order. */
 export function slashCommandList(
 	framework: Framework,
 	docs: DocsRegistry,
 ): SlashCommandList {
-	const list = Object.fromEntries<NamelessAPIApplicationCommand>([
+	const list = new Map<string, NamelessAPIApplicationCommand>([
 		...framework.slashCommands((dg) => slashPlainText(docs, dg)),
 		...framework.messageCommands(),
 	]);
-	if (Object.entries(list).length > 100)
-		throw new Error("Max 100 slash commands");
+	if (list.size > 100) throw new Error("Max 100 slash commands");
 	return list;
 }

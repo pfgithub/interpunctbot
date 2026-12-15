@@ -4,13 +4,11 @@
 import { describe, expect, it } from "vitest";
 import { embed, wireEmbeds } from "../../../src/bot/framework/embed";
 import {
-	markup,
-	mention,
 	message,
-	raw,
 	wireFiles,
 	wireMessage,
 } from "../../../src/bot/framework/message";
+import { markup, mention, raw } from "../../../src/bot/framework/markup";
 
 describe("embeds", () => {
 	it("escape strings in markdown fields and keep Texts as they are", () => {

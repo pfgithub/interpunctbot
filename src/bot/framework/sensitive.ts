@@ -10,9 +10,14 @@
 import {
 	AttachmentFlags,
 	MessageFlags,
+	RESTJSONErrorCodes,
 	UnfurledMediaItemContentScanMetadataFlags as Scan,
 } from "discord-api-types/v10";
 import { isRecord } from "../../lib/is-record";
+import { discordErrorCode } from "../../lib/discord-errors";
+import { logger } from "../../observability/log";
+
+const log = logger("sensitive pictures");
 
 /** how long a sent message is watched for Message Updates */
 export const WATCH_MS = 15 * 60_000;
@@ -72,6 +77,20 @@ export class SensitivePictures {
 		private readonly now: () => number = Date.now,
 	) {}
 
+	/** Deletes a marked message, logged; one already gone is fine. */
+	private async delete(channelId: string, messageId: string): Promise<void> {
+		log.warn("deleting a message Discord marked as sensitive", {
+			channel: channelId,
+			message: messageId,
+		});
+		try {
+			await this.remove(channelId, messageId);
+		} catch (e) {
+			if (discordErrorCode(e) !== RESTJSONErrorCodes.UnknownMessage)
+				throw e;
+		}
+	}
+
 	/** The message as Discord answered a send or an edit of the bot's. */
 	async sent(channelId: string, m: Seen): Promise<void> {
 		this.prune();
@@ -80,7 +99,7 @@ export class SensitivePictures {
 		if (!marks.length) return;
 		if (marks.some(Boolean)) {
 			this.watched.delete(m.id);
-			return this.remove(channelId, m.id);
+			return this.delete(channelId, m.id);
 		}
 		this.watched.set(m.id, { channelId, until: this.now() + WATCH_MS });
 	}
@@ -95,7 +114,7 @@ export class SensitivePictures {
 		}
 		if (!pictures(m).some(Boolean)) return;
 		this.watched.delete(m.id);
-		await this.remove(m.channel_id, m.id);
+		await this.delete(m.channel_id, m.id);
 	}
 
 	private prune(): void {

@@ -6,7 +6,7 @@ import { ownGet } from "../../lib/safekeys";
 import type { Command } from "./command";
 import type { Ctx } from "./context";
 import { slashMention } from "./markup";
-import { markup, raw, Text } from "./message";
+import { markup, raw, Text } from "./markup";
 import { knownSlashMention } from "../slash-mentions";
 
 /** User text in code style: backticks inside it can't end the code span. */
@@ -79,15 +79,6 @@ function formsOf(cmd: Command): CommandForms {
 	return cmd.slashPath
 		? { slash: cmd.slashPath.join(" "), text: cmd.textNames[0] }
 		: { text: cmd.textNames[0] ?? cmd.name };
-}
-
-/** Another command by its forms' words, named as `nameCommand` does. */
-export async function commandRef(
-	ctx: Pick<Ctx, "guild">,
-	slash: string,
-	text?: string,
-): Promise<Text> {
-	return await nameCommand(ctx, { slash, text });
 }
 
 /** Argument values by the command's argument names; the text form takes them in order. */

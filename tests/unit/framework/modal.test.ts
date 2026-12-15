@@ -5,7 +5,8 @@ import * as d from "discord-api-types/v10";
 import { describe, expect, it } from "vitest";
 import { command } from "../../../src/bot/framework/command";
 import type { Input } from "../../../src/bot/framework/input";
-import { markup, modal } from "../../../src/bot/framework/message";
+import { modal } from "../../../src/bot/framework/message";
+import { markup } from "../../../src/bot/framework/markup";
 import {
 	checkbox,
 	checkboxGroup,

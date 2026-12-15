@@ -23,9 +23,10 @@ import {
 	textInput,
 	textWithMentions,
 	type Modal,
-	commandRef,
+	nameCommand,
 	docsUrl,
 } from "../../framework";
+import { TICKET_COMMAND } from "./name";
 import { pingUsers } from "../../../lib/allowed-mentions";
 import { scheduleAutoclose } from "./autoclose";
 import type { TicketCtx } from "./close";
@@ -188,7 +189,7 @@ async function openTicketNow(
 				controls: controlsRow(config),
 				...(rank ? { rank: [rank] } : {}),
 			},
-			await commandRef(ctx, "ticket"),
+			await nameCommand(ctx, TICKET_COMMAND),
 			olderMentions(ctx),
 		),
 	);
@@ -276,7 +277,7 @@ export const createTicketButton = route({
 		if (question && !answered && config.category)
 			return { kind: "modal", modal: questionForm(question) };
 		const answer = answered ? ctx.input?.text("answer").trim() : undefined;
-		const ticket = (await commandRef(ctx, "ticket")).markdown;
+		const ticket = (await nameCommand(ctx, TICKET_COMMAND)).markdown;
 		if (!config.category)
 			return fail(
 				raw(

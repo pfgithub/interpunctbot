@@ -5,7 +5,7 @@
 
 import { assertNever } from "../../../lib/assert-never";
 import {
-	commandRef,
+	nameCommand,
 	designLayout,
 	fail,
 	raw,
@@ -53,7 +53,7 @@ export const runCustomCommand: TextFallback = {
 					if (!design && !c.text.trim())
 						return fail(
 							raw(
-								`This saved reply has no text. Give it one with **Edit** in ${(await commandRef(ctx, "command")).markdown}.`,
+								`This saved reply has no text. Give it one with **Edit** in ${(await nameCommand(ctx, { slash: "command" })).markdown}.`,
 							),
 						);
 					return reply(

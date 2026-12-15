@@ -15,7 +15,8 @@ import type {
 import type { Feature } from "../../../src/bot/framework/feature";
 import { Framework } from "../../../src/bot/framework/framework";
 import type { WireFile } from "../../../src/bot/framework/message";
-import { wireView, wireViewFiles } from "../../../src/bot/framework/view";
+import { wireView } from "../../../src/bot/framework/view";
+import { wireFiles } from "../../../src/bot/framework/message";
 import { fakeDocs, fakeGuildState, testCtx, type TestCtx } from "../test-ctx";
 import { memoryElements } from "./memory-db";
 import { Collectors } from "../../../src/bot/framework/events";
@@ -93,7 +94,7 @@ export async function fwHarness(
 				sent.push({
 					send: channelId,
 					body: wireView(view),
-					files: wireViewFiles(view),
+					files: wireFiles(view),
 				});
 				return { id: asMessageId("999") };
 			},
@@ -101,7 +102,7 @@ export async function fwHarness(
 				sent.push({
 					edit: [channelId, messageId],
 					body: wireView(view, { edit: true }),
-					files: wireViewFiles(view),
+					files: wireFiles(view),
 				});
 			},
 			async react(_channelId, _messageId, emoji) {

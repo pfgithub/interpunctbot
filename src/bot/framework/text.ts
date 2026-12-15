@@ -327,9 +327,9 @@ class TextReplies {
 					// reply always sends at least the `<@author>,` part
 					messageId: sent[0]!,
 				});
-				if (r.deleteAfter !== undefined) {
+				if (r.deleteAfterMs !== undefined) {
 					await new Promise((done) =>
-						setTimeout(done, r.deleteAfter),
+						setTimeout(done, r.deleteAfterMs),
 					);
 					// one at a time: a bulk delete needs Manage Messages, even for the
 					// bot's own messages

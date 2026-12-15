@@ -12,14 +12,11 @@ import type { AutodeleteRule } from "../../../src/bot/features/autodelete/storag
 import { Framework } from "../../../src/bot/framework/framework";
 import {
 	button,
-	markup,
-	mention,
 	message,
 	modal,
-	raw,
-	Text,
 	wireMessage,
 } from "../../../src/bot/framework/message";
+import { markup, mention, raw, Text } from "../../../src/bot/framework/markup";
 import {
 	labelled,
 	textInput,

@@ -244,6 +244,7 @@ export function createGuildDeletions(deps: GuildDeletionDeps): GuildDeletions {
 	}
 
 	const reconcileDeps: ReconcileDeps = {
+		present: deps.inCache,
 		cancel,
 		armIfIdle: (guildId, at) => {
 			if (!timers.has(guildId))
@@ -383,8 +384,6 @@ type ReconcileOptions = {
 	mode: ReconcileMode;
 	/** The bot's total shard count (the edge's, from its hello). */
 	shardCount: () => number;
-	/** The guild is in this process's guild state: listed by READY (unavailable too) or joined since. */
-	present: (guildId: string) => boolean;
 };
 
 /**
@@ -425,7 +424,7 @@ async function reconcileGuildDeletions(
 					// server are stored under "0" (report-error.ts NO_GUILD)
 					isSnowflake(id) &&
 					shards.has(shardOfGuild(id, shardCount)) &&
-					!opts.present(id),
+					!deletions.present(id),
 			);
 			for (const id of gone) seen.add(id);
 			if (gone.length) {
@@ -487,7 +486,7 @@ async function scheduleMissing(
 		).map((r) => r.guild_id),
 	);
 	// checked again right before the insert: a join may have come meanwhile
-	const due = gone.filter((id) => !pending.has(id) && !opts.present(id));
+	const due = gone.filter((id) => !pending.has(id) && !deletions.present(id));
 	if (dry || !due.length) {
 		logScheduled(due, dry);
 		return { due };
@@ -499,7 +498,7 @@ async function scheduleMissing(
 		.ignore();
 	// a join during the insert: its cancel may have run before the row existed
 	for (const id of due)
-		if (opts.present(id))
+		if (deletions.present(id))
 			deletions.cancel(id).catch((e: unknown) =>
 				log.error("canceling the data deletion failed", {
 					guild: id,
@@ -529,6 +528,8 @@ function logScheduled(due: readonly string[], dry: boolean): void {
 
 /** What the reconciliation needs of the process's GuildDeletions. */
 type ReconcileDeps = {
+	/** The guild is in this process's guild state: listed by READY (unavailable too) or joined since (GuildDeletionDeps.inCache). */
+	present: (guildId: string) => boolean;
 	cancel: (guildId: string) => Promise<void>;
 	/** sets the check's timer for a new pending deletion, unless the guild has one */
 	armIfIdle: (guildId: string, deleteAfter: number) => void;

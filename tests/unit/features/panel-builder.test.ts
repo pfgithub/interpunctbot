@@ -67,19 +67,18 @@ const state = (pick?: number): State => ({
 
 /** A modal submit's text fields. */
 const modal = (fields: Record<string, string>) =>
-	new Input(
-		[],
-		new Map(
+	new Input({
+		fields: new Map(
 			Object.entries(fields).map(([k, value]) => [
 				k,
 				{ kind: "text" as const, value },
 			]),
 		),
-	);
+	});
 
 /** A role select's press: what Discord sends with the message's values. */
 const roleSelect = (values: string[]) =>
-	new Input(values, new Map(), {}, ComponentType.RoleSelect);
+	new Input({ select: { values, type: ComponentType.RoleSelect } });
 
 describe("panel builder: changing the picked button", () => {
 	const cases: [string, number | undefined, BuilderMsg, Input?][] = [

@@ -4,7 +4,7 @@
 import {
 	checkAnswer,
 	expiredText,
-	commandRef,
+	nameCommand,
 	confirmation,
 	skipAsks,
 	type Ask,
@@ -19,6 +19,7 @@ import {
 	type InServer,
 	type Text,
 } from "../../framework";
+import { TICKET_COMMAND } from "./name";
 import { MANAGES_TICKETS } from "./manages-tickets";
 import { saveTicketConfig } from "./storage";
 
@@ -65,7 +66,7 @@ export const disableConfirmation = element<State, Answer, InServer>({
 	},
 	async update(state, msg, ctx) {
 		if (state.answer) return {};
-		const use = markup`use ${await commandRef(ctx, "ticket")}`;
+		const use = markup`use ${await nameCommand(ctx, TICKET_COMMAND)}`;
 		const early = checkAnswer(
 			ctx,
 			{ user: state.by, at: state.at ?? ctx.now() },
@@ -98,5 +99,5 @@ export const disableConfirmation = element<State, Answer, InServer>({
 /** Removes every ticket setting; what to say about it. */
 export async function turnTicketsOff(ctx: GuildCtx): Promise<string> {
 	await saveTicketConfig(ctx.guild.id, undefined);
-	return `Tickets are off. To set them up again, use ${(await commandRef(ctx, "ticket")).markdown}.`;
+	return `Tickets are off. To set them up again, use ${(await nameCommand(ctx, TICKET_COMMAND)).markdown}.`;
 }

@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { arg } from "../../../src/bot/framework/args";
 import { command, slashGroup } from "../../../src/bot/framework/command";
 import { FeatureRegistry } from "../../../src/bot/framework/feature";
-import { markup, raw } from "../../../src/bot/framework/message";
+import { markup, raw } from "../../../src/bot/framework/markup";
 import { reply } from "../../../src/bot/framework/response";
 import { slashPayloads } from "../../../src/bot/framework/slash";
 import { base, fwHarness } from "./framework-harness";

@@ -11,7 +11,8 @@
 import type { ChannelId, MessageId } from "../../lib/snowflake";
 import { ApplicationCommandType } from "discord-api-types/v10";
 import type { Ctx, FetchedMessage } from "./context";
-import { button, message, raw, type Button } from "./message";
+import { button, message, type Button } from "./message";
+import { raw } from "./markup";
 import { fail, reply, type Response } from "./response";
 import { MAX_ROWS, MAX_ROW_BUTTONS } from "./limits";
 

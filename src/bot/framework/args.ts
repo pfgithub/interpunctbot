@@ -6,7 +6,7 @@ import * as d from "discord-api-types/v10";
 import Fuse from "fuse.js";
 import type { Ctx, FetchedMessage, GuildLookup } from "./context";
 import { durationFromSlash, durationFromText } from "./duration";
-import { escapeNoPings } from "./message";
+import { escapeNoPings } from "./markup";
 import { roleDisplay } from "./role-display";
 import { comparePositions } from "../../lib/role-order";
 import { ownGet, keysOf } from "../../lib/safekeys";

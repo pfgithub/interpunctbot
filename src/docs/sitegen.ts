@@ -10,7 +10,10 @@ import {
 	type DocsRegistry,
 	type RegisteredPage,
 } from "./registry";
-import type { SlashCommandList } from "../bot/slash-commands";
+import type {
+	NamelessAPIApplicationCommand,
+	SlashCommandList,
+} from "../bot/slash-commands";
 import { helpDrift } from "./drift";
 import { markupToMarkdown } from "./markup/discord";
 import { logger } from "../observability/log";
@@ -299,15 +302,14 @@ function checkSlashDescriptions(slashCommands: SlashCommandList): void {
 	const markup: string[] = [];
 	const checkSlash = (
 		where: string,
-		node: SlashCommandList[string] | APIApplicationCommandOption,
+		node: NamelessAPIApplicationCommand | APIApplicationCommandOption,
 	) => {
 		if (node.description?.includes("{"))
 			markup.push(where + ": " + node.description);
 		const options = "options" in node ? (node.options ?? []) : [];
 		for (const o of options) checkSlash(where + " " + o.name, o);
 	};
-	for (const [name, cmd] of Object.entries(slashCommands))
-		checkSlash("/" + name, cmd);
+	for (const [name, cmd] of slashCommands) checkSlash("/" + name, cmd);
 	if (markup.length)
 		throw new Error(
 			"sitegen: slash descriptions with docs markup:\n" +

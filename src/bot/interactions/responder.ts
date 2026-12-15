@@ -10,7 +10,7 @@ import { discordErrorCode } from "../../lib/discord-errors";
 import { snowflakeTime } from "../../lib/snowflake";
 import { interactionErrorText } from "../framework/errors";
 import type { Responder } from "../framework/interactions";
-import { raw } from "../framework/message";
+import { raw } from "../framework/markup";
 
 const log = logger("interactions");
 
@@ -100,19 +100,31 @@ export class InteractionResponder implements Responder {
 	): Promise<void> {
 		this.answered = true;
 		if (!this.initial) {
-			await this.sendInitial(value, files, false);
+			await this.sendInitial(value, files, { auto: false });
 			return;
 		}
-		await this.sendAfterInitial(value, files);
+		await this.sendAfterInitial(this.initial, value, files);
+	}
+
+	/** The interaction's webhook, for followups. */
+	private webhook() {
+		return {
+			app: this.interaction.application_id,
+			token: this.interaction.token,
+		};
+	}
+
+	/** The interaction's original response, for its edits and its delete. */
+	private original() {
+		return { ...this.webhook(), message: "@original" };
 	}
 
 	private async sendInitial(
 		value: d.APIInteractionResponse,
 		files: RawFile[] | undefined,
-		auto: boolean,
+		{ auto }: { auto: boolean },
 	): Promise<void> {
 		value = responseWithNoPingsDefault(value);
-		let refused: Error | undefined;
 		// a public reply or update: Discord answers with its message, to be checked
 		const withResponse =
 			!!this.checkSent &&
@@ -120,74 +132,76 @@ export class InteractionResponder implements Responder {
 				d.InteractionResponseType.ChannelMessageWithSource ||
 				value.type === d.InteractionResponseType.UpdateMessage) &&
 			!isEphemeralResponse(value);
-		let answered: d.APIMessage | undefined;
-		const initial: InitialResponse = {
+		/** Discord took it (with its message, when asked), or didn't (`refused`: it refused the body). */
+		const sent = (async (): Promise<
+			| { ok: true; message?: d.APIMessage }
+			| { ok: false; refused?: Error }
+		> => {
+			try {
+				const result = await this.rest.call(
+					"POST /interactions/:interaction/:token/callback",
+					{
+						params: {
+							interaction: this.interaction.id,
+							token: this.interaction.token,
+						},
+						body: value,
+						...(withResponse
+							? { query: { with_response: true } }
+							: {}),
+						files,
+					},
+				);
+				return { ok: true, message: result?.resource?.message };
+			} catch (e) {
+				if (
+					discordErrorCode(e) ===
+					d.RESTJSONErrorCodes.InteractionHasAlreadyBeenAcknowledged
+				)
+					return { ok: true }; // someone (a REST retry) already did
+				// Discord refused the body (Invalid Form Body): the interaction is still
+				// unanswered, so the handler's error path answers and reports it
+				if (
+					discordErrorCode(e) ===
+					d.RESTJSONErrorCodes.InvalidFormBodyOrContentType
+				)
+					return {
+						ok: false,
+						refused: e instanceof Error ? e : new Error(String(e)),
+					};
+				reportBackgroundFailure(e, "interaction sendraw");
+				return { ok: false };
+			}
+		})();
+		this.initial = {
 			type: value.type,
 			ephemeral: isEphemeralResponse(value),
 			auto,
-			done: (async () => {
-				try {
-					const result = await this.rest.call(
-						"POST /interactions/:interaction/:token/callback",
-						{
-							params: {
-								interaction: this.interaction.id,
-								token: this.interaction.token,
-							},
-							body: value,
-							...(withResponse
-								? { query: { with_response: true } }
-								: {}),
-							files,
-						},
-					);
-					answered = result?.resource?.message;
-					return true;
-				} catch (e) {
-					if (
-						discordErrorCode(e) ===
-						d.RESTJSONErrorCodes
-							.InteractionHasAlreadyBeenAcknowledged
-					)
-						return true; // someone (a REST retry) already did
-					// Discord refused the body (Invalid Form Body): the interaction is still
-					// unanswered, so the handler's error path answers and reports it
-					if (
-						discordErrorCode(e) ===
-						d.RESTJSONErrorCodes.InvalidFormBodyOrContentType
-					)
-						refused = e instanceof Error ? e : new Error(String(e));
-					else reportBackgroundFailure(e, "interaction sendraw");
-					return false;
-				}
-			})(),
+			done: sent.then((s) => s.ok),
 			originalFilled: false,
 		};
-		this.initial = initial;
-		const ok = await initial.done;
-		if (!ok && refused !== undefined) {
+		const outcome = await sent;
+		if (!outcome.ok) {
+			if (outcome.refused === undefined) return;
 			this.initial = null;
 			this.answered = false;
-			throw refused;
+			throw outcome.refused;
 		}
-		await this.check(answered);
+		await this.check(outcome.message);
 	}
 
 	/** Anything after the initial response: followups and edits. */
 	private async sendAfterInitial(
+		initial: InitialResponse,
 		value: d.APIInteractionResponse,
 		files: RawFile[] | undefined,
 	): Promise<void> {
-		const initial = this.initial!;
 		if (!(await initial.done))
 			throw new Error(
 				"This interaction's initial response failed; can't respond to it any more.",
 			);
-		const webhook = {
-			app: this.interaction.application_id,
-			token: this.interaction.token,
-		};
-		const original = { ...webhook, message: "@original" };
+		const webhook = this.webhook();
+		const original = this.original();
 		switch (value.type) {
 			case d.InteractionResponseType.DeferredChannelMessageWithSource:
 			case d.InteractionResponseType.DeferredMessageUpdate:
@@ -312,7 +326,7 @@ export class InteractionResponder implements Responder {
 								.DeferredChannelMessageWithSource,
 				},
 				undefined,
-				true,
+				{ auto: true },
 			).catch((e: unknown) => log.error("auto-defer failed", { err: e }));
 		};
 		tick();
@@ -346,11 +360,7 @@ export class InteractionResponder implements Responder {
 		)
 			initial.originalFilled = true;
 		await this.rest.call("DELETE /webhooks/:app/:token/messages/:message", {
-			params: {
-				app: this.interaction.application_id,
-				token: this.interaction.token,
-				message: "@original",
-			},
+			params: this.original(),
 		});
 	}
 }

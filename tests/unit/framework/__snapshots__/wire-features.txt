@@ -674,7 +674,7 @@
 -
   respond: type=4
     data:
-      content="<:error:0> Tickets are not set up on this server. An admin can set them up with `/ticket`; see <https://interpunct.info/help/ticket/setup>."
+      content="<:error:0> Tickets are not set up on this server. An admin can set them up with `ip!ticket`; see <https://interpunct.info/help/ticket/setup>."
       allowed_mentions={"parse":[],"users":[],"roles":[]}
       components=[]
       flags=64
@@ -688,7 +688,7 @@
         - id="31" type=1 allow="1024n" deny="0n"
 - send="998"
   body:
-    content="<@31>, No welcome message has been set. Admins can write one in `/ticket`."
+    content="<@31>, No welcome message has been set. Admins can write one in `ip!ticket`."
     allowed_mentions={"parse":[],"users":["31"],"roles":[]}
     ActionRow
       Button style=Danger custom_id="#0#TICKET_CLOSE" label="Close" emoji={"name":"🗑️"}

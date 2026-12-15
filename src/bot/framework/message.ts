@@ -21,16 +21,6 @@ import {
 } from "./limits";
 import * as d from "discord-api-types/v10";
 
-export {
-	Text,
-	escapeNoPings,
-	escapeMarkdown,
-	markup,
-	mention,
-	slashMention,
-	raw,
-	toText,
-} from "./markup";
 import { wireEmbeds, type Embed } from "./embed";
 import type { ModalItem } from "./modal";
 import { Text, toText } from "./markup";

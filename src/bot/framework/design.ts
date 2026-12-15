@@ -52,6 +52,15 @@ function slotRow(name: SlotName): Inner {
 }
 
 /** Which of the bot's parts the part is a block for, if it's one. */
+/** The part's name in a row's first component's custom_id, if that is one of the bot's slots (known to this version or not). */
+function slotIdIn(p: { components?: unknown }): string | undefined {
+	const first: unknown = Array.isArray(p.components)
+		? p.components[0]
+		: undefined;
+	const id = str(obj(first)?.custom_id);
+	return id?.startsWith(SLOT_ID) ? id.slice(SLOT_ID.length) : undefined;
+}
+
 function slotOf(p: {
 	type: number;
 	components?: unknown;
@@ -62,8 +71,7 @@ function slotOf(p: {
 		p.components.length !== 1
 	)
 		return undefined;
-	const id = str(obj(p.components[0])?.custom_id);
-	const name = id?.startsWith(SLOT_ID) ? id.slice(SLOT_ID.length) : undefined;
+	const name = slotIdIn(p);
 	return name !== undefined && Object.hasOwn(SLOTS, name)
 		? (name as SlotName)
 		: undefined;
@@ -291,11 +299,7 @@ class DesignReader {
 			this.count();
 			return slotRow(slot);
 		}
-		if (
-			str(
-				obj((o.components as unknown[] | undefined)?.[0])?.custom_id,
-			)?.startsWith(SLOT_ID)
-		)
+		if (slotIdIn(o) !== undefined)
 			bad(
 				"That design has a block of inter·punct's that this version doesn't know.",
 			);

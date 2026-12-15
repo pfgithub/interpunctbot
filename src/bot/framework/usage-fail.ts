@@ -5,7 +5,7 @@ import type { Command } from "./command";
 import type { Ctx } from "./context";
 import { ArgError } from "./args";
 import { usageErrorText } from "./docs";
-import { raw } from "./message";
+import { raw } from "./markup";
 import { fail, type Response } from "./response";
 import { loadCommandPrefix } from "./naming";
 

@@ -30,21 +30,14 @@ import {
 } from "./menu";
 import { slashMention } from "./markup";
 import {
-	Text,
-	markup,
 	message,
-	raw,
 	stripPosition,
+	wireFiles,
 	wireMessage,
 	type WireFile,
 } from "./message";
-import {
-	isLayout,
-	prefixView,
-	wireView,
-	wireViewFiles,
-	type View,
-} from "./view";
+import { Text, markup, raw } from "./markup";
+import { isLayout, prefixView, wireView, type View } from "./view";
 import { readInput } from "./input";
 import { wireModal } from "./modal";
 import { checkRequires } from "./requires";
@@ -692,7 +685,7 @@ function messageData(v: View, extraFlags?: number, edit = false) {
 }
 
 function filesOf(v: View): WireFile[] | undefined {
-	const files = wireViewFiles(v);
+	const files = wireFiles(v);
 	return files.length ? files : undefined;
 }
 
@@ -722,8 +715,8 @@ async function sendReply(
 	r: Extract<Response, { kind: "reply" }>,
 ): Promise<void> {
 	if (r.onSent) throw new Error("onSent: only text command replies have it");
-	if (r.deleteAfter !== undefined)
-		throw new Error("deleteAfter is for text command replies");
+	if (r.deleteAfterMs !== undefined)
+		throw new Error("deleteAfterMs is for text command replies");
 	// a tone puts its marker before the text
 	const shown = r.tone
 		? prefixView(r.message, raw(MARKERS[r.tone][0] + " "))
