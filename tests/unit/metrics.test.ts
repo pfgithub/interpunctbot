@@ -2,7 +2,7 @@
 // that don't need a bot.
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Counter, Registry } from "../../src/lib/prometheus";
+import { Counter, Gauge, Registry } from "../../src/lib/prometheus";
 import { routeTemplate } from "../../src/observability/metrics";
 import { formatLine, journalText } from "../../src/observability/log";
 import { env } from "../../src/env";
@@ -51,6 +51,21 @@ describe("Counter", () => {
 		c.render(out);
 		expect(out.length).toBe(2 + 2000 + 1);
 		expect(out.at(-1)).toBe(`test_capped_total{k="_other"} 100`);
+	});
+});
+
+describe("Gauge", () => {
+	it("reads its values at each render", () => {
+		const registry = new Registry(10);
+		let n = 1;
+		new Gauge(registry, "test_gauge", "test", ["k"], (g) =>
+			g.set({ k: "a" }, n),
+		);
+		expect(registry.render()).toBe(
+			'# HELP test_gauge test\n# TYPE test_gauge gauge\ntest_gauge{k="a"} 1\n',
+		);
+		n = 2;
+		expect(registry.render()).toContain('test_gauge{k="a"} 2\n');
 	});
 });
 
