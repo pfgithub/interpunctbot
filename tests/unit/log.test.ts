@@ -16,9 +16,17 @@ describe("formatLine", () => {
 		expect(r.line).toBe(`failed err="TypeError: bad thing"`);
 		expect(r.stack).toMatch(/^\s+at /);
 	});
-	it("KNOWN BUG: an err field that isn't an Error prints as [object Object]", () => {
+	it("prints an err field that isn't an Error as its JSON, and never throws", () => {
 		expect(formatLine("failed", { err: { code: 5 } }).line).toBe(
-			`failed err="[object Object]"`,
+			`failed err="{\\"code\\":5}"`,
+		);
+		expect(formatLine("failed", { err: "text" }).line).toBe(
+			"failed err=text",
+		);
+		const cycle: Record<string, unknown> = {};
+		cycle.self = cycle;
+		expect(formatLine("failed", { err: cycle, n: { big: 1n } }).line).toBe(
+			`failed err="[object Object]" n="[object Object]"`,
 		);
 	});
 });
