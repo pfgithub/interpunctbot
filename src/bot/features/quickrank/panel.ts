@@ -38,6 +38,7 @@ import {
 	type Response,
 	type Update,
 	code,
+	manageServer,
 } from "../../framework";
 import {
 	rankRoleIds,
@@ -774,7 +775,7 @@ export const quickrankPanel = element<State, Msg, InServer>({
 	state: STATE,
 	home: (ctx) => loadPanelState(ctx),
 	openedBy: { slash: "quickrank" },
-	requires: { guild: true, runner: ["manage_server"] },
+	requires: manageServer,
 	encode(msg) {
 		switch (msg.t) {
 			case "edit":
@@ -860,7 +861,7 @@ export const quickrankCommand: Command = command({
 		noExamples: "The panel is interactive: see the guide above.",
 	},
 	args: {},
-	requires: { guild: true, runner: ["manage_server"] },
+	requires: manageServer,
 	async run(ctx) {
 		return quickrankPanel.create(ctx, await loadPanelState(ctx), {
 			visibility: "private",

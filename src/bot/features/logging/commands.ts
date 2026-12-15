@@ -9,6 +9,7 @@ import {
 	raw,
 	reply,
 	type Command,
+	manageServer,
 } from "../../framework";
 
 const REMOVED = raw(
@@ -52,7 +53,7 @@ const reset: Command = command({
 		],
 	},
 	args: {},
-	requires: { guild: true, runner: ["manage_server"] },
+	requires: manageServer,
 	async run(ctx) {
 		if (!(await loadLoggingEnabled(ctx.guild.id)))
 			return fail(
@@ -82,7 +83,7 @@ const disable: Command = command({
 		],
 	},
 	args: {},
-	requires: { guild: true, runner: ["manage_server"] },
+	requires: manageServer,
 	async run(ctx) {
 		const guildId = ctx.guild.id; // requires.guild
 		if (!(await loadLoggingEnabled(guildId)))

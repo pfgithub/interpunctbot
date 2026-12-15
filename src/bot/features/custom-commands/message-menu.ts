@@ -34,6 +34,7 @@ import {
 	type FetchedMessage,
 	type Modal,
 	type Response,
+	manageServer,
 } from "../../framework";
 import { savedRepliesCommand } from "./panel";
 import { saveReply, whyNot } from "./save-reply";
@@ -45,8 +46,7 @@ import { firstLine } from "../../../lib/text";
 const MAX_OPTIONS = 25;
 
 const manages = async (ctx: Ctx) =>
-	!!ctx.guild &&
-	!(await denial(ctx, { guild: true, runner: ["manage_server"] }));
+	!!ctx.guild && !(await denial(ctx, manageServer));
 
 const warn = (text: string) =>
 	reply(raw(text), { visibility: "private", tone: "warning" });
@@ -80,11 +80,7 @@ export const saveAction = messageAction({
 		return !!savable(m) && (await manages(ctx));
 	},
 	async run(ctx, m) {
-		const no = await denial(
-			ctx,
-			{ guild: true, runner: ["manage_server"] },
-			"save replies",
-		);
+		const no = await denial(ctx, manageServer, "save replies");
 		if (no) return fail(no);
 		const kept = savable(m);
 		if (!kept) return fail("That message has no text to save.");
@@ -121,7 +117,7 @@ export const saveAction = messageAction({
 
 export const saveRoute = route({
 	prefix: "SAVEREPLY",
-	requires: { guild: true, runner: ["manage_server"] },
+	requires: manageServer,
 	parse: () => ({}),
 	async handle(ctx): Promise<Response> {
 		const name = ctx.input?.text("name") ?? "";

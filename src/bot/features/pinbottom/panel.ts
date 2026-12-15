@@ -35,6 +35,7 @@ import {
 	type InServer,
 	type Response,
 	cantPostIn,
+	manageServer,
 } from "../../framework";
 import { forgetLastPost, repost } from "./repost";
 import { loadAllPinbottoms, updatePinbottom } from "./storage";
@@ -53,8 +54,6 @@ type Msg =
 
 /** A message holds at most 40 components: four per channel, the rest listed by name. */
 const SHOWN = 8;
-
-const manageServer: InServer = { guild: true, runner: ["manage_server"] };
 
 async function load(guildId: string): Promise<State> {
 	return {

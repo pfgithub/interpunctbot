@@ -16,14 +16,12 @@ import {
 	reply,
 	type Command,
 	type GuildCtx,
-	type InServer,
 	type MovedTo,
+	manageServer,
 } from "../../framework";
 import { savedRepliesCommand } from "./panel";
 import { loadCustomCommands, updateCustomCommands } from "./storage";
 import { listTexts, typedName } from "./texts";
-
-const manageServer: InServer = { guild: true, runner: ["manage_server"] };
 
 const builtIn =
 	"That command is already built into interpunct bot. Pick a different name.";

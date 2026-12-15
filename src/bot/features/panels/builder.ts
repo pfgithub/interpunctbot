@@ -33,6 +33,7 @@ import {
 	type View,
 	type InServer,
 	type Update,
+	manageServer,
 } from "../../framework";
 import {
 	labelProblem,
@@ -494,7 +495,7 @@ export const panelBuilder = element<State, Msg, InServer>({
 	kind: "PANEL_BUILD",
 	home: (ctx) => stateOf(ctx),
 	openedBy: { slash: "panel" },
-	requires: { guild: true, runner: ["manage_server"] },
+	requires: manageServer,
 	encode(msg) {
 		switch (msg.t) {
 			case "pick":
@@ -601,7 +602,7 @@ export const panelCommand: Command = command({
 		noExamples: "The builder is interactive: see the guide above.",
 	},
 	args: {},
-	requires: { guild: true, runner: ["manage_server"] },
+	requires: manageServer,
 	async run(ctx) {
 		return panelBuilder.create(ctx, await stateOf(ctx), {
 			visibility: "private",

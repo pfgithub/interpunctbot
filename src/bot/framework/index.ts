@@ -133,7 +133,13 @@ export {
 	textInput,
 } from "./modal";
 export type { ChoiceOption, ModalInput, ModalItem } from "./modal";
-export { cantPostIn, checkRequires, denial, roleDisplay } from "./requires";
+export {
+	cantPostIn,
+	checkRequires,
+	denial,
+	manageServer,
+	roleDisplay,
+} from "./requires";
 export { canManageRole, cantGiveRole, manageRoleError } from "./roles";
 export type { RoleRefusal } from "./roles";
 export type { BotPerm, InServer, Requires, RunnerPerm } from "./requires";

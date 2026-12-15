@@ -30,6 +30,7 @@ import {
 	type InServer,
 	code,
 	beforeCommand,
+	manageServer,
 } from "../../framework";
 import { saveReply, whyNot } from "./save-reply";
 import { loadCustomCommands } from "./storage";
@@ -187,7 +188,7 @@ export const repliesPanel = element<State, Msg, InServer>({
 	kind: "CUSTOMCMDS",
 	home: (ctx) => load(ctx),
 	openedBy: { slash: "command" },
-	requires: { guild: true, runner: ["manage_server"] },
+	requires: manageServer,
 	encode: (msg) =>
 		msg.t === "edit" ? ["e", String(msg.i)] : [msg.t === "add" ? "a" : "s"],
 	decode([tag, i]) {
@@ -245,7 +246,7 @@ export const savedRepliesCommand: Command = command({
 		noExamples: "The panel is interactive.",
 	},
 	args: {},
-	requires: { guild: true, runner: ["manage_server"] },
+	requires: manageServer,
 	async run(ctx) {
 		return repliesPanel.create(ctx, await load(ctx), {
 			visibility: "private",

@@ -54,6 +54,7 @@ import {
 	type Response,
 	type View,
 	cantPostIn,
+	manageServer,
 } from "../../framework";
 import { globalConfig } from "../../../config";
 import { loadMemberMessage, saveMemberMessage, type Which } from "./storage";
@@ -192,7 +193,7 @@ export const messagesPanel = element<State, Msg, InServer>({
 	kind: "MEMBERMSGS",
 	home: (ctx) => sides(ctx),
 	openedBy: { slash: "msgs setup" },
-	requires: { guild: true, runner: ["manage_server"] },
+	requires: manageServer,
 	encode: (msg) =>
 		msg.t === "settings" ? [TAG.settings] : [TAG[msg.t], msg.w],
 	decode([tag, w]) {
@@ -353,7 +354,7 @@ export const messagesCommand: Command = command({
 		noExamples: "The panel is interactive: see the guide above.",
 	},
 	args: {},
-	requires: { guild: true, runner: ["manage_server"] },
+	requires: manageServer,
 	async run(ctx) {
 		return messagesPanel.create(ctx, await sides(ctx), {
 			visibility: "private",
@@ -432,11 +433,9 @@ export async function memberMessageEditor(
 	m: FetchedMessage,
 ): Promise<Response | undefined> {
 	if (!ctx.guild || m.authorId !== ctx.guilds.botUserId) return undefined;
-	const denied = await checkRequires(
-		{ guild: true, runner: ["manage_server"] },
-		ctx,
-		{ ownerIds: globalConfig.owners },
-	);
+	const denied = await checkRequires(manageServer, ctx, {
+		ownerIds: globalConfig.owners,
+	});
 	if (denied) return undefined;
 	const posted = await postedMemberMessage(ctx, ctx.guild.id, m);
 	if (!posted) return undefined;
@@ -451,7 +450,7 @@ export async function memberMessageEditor(
 /** The form from Edit message: saves the setting, then shows the opened message anew. */
 export const memberMessageEditRoute = route({
 	prefix: "MEMBERMSGEDIT",
-	requires: { guild: true, runner: ["manage_server"] },
+	requires: manageServer,
 	parse: ([w = "", channelId = "", messageId = ""]) => {
 		const which = WHICH.find((x) => x === w);
 		return which ? { w: which, channelId, messageId } : undefined;

@@ -23,6 +23,7 @@ import {
 	type Ctx,
 	type GuildCtx,
 	type Response,
+	manageServer,
 } from "../../framework";
 import * as api from "./api";
 import { cardMessage, type Card } from "./render";
@@ -296,7 +297,7 @@ const disable = command({
 	},
 	slash: false,
 	args: {},
-	requires: { guild: true, runner: ["manage_server"] },
+	requires: manageServer,
 	async run(ctx) {
 		await clearDefault(ctx.guild.id); // requires.guild
 		return reply(raw("Speedrun commands disabled."), { tone: "success" });
@@ -327,7 +328,7 @@ const set: Command = command({
 		}),
 		category: categoryArg("The category to show by default, like Any%"),
 	},
-	requires: { guild: true, runner: ["manage_server"] },
+	requires: manageServer,
 	async run(ctx, { page, category: categoryName = "" }) {
 		const start = ctx.now();
 		// the game's abbreviation is the end of its page's address

@@ -37,6 +37,7 @@ import {
 	type Requires,
 	type Response,
 	code,
+	manageServer,
 } from "../../framework";
 import { globalConfig } from "../../../config";
 import { autobanPage, autobanSummary } from "../autoban/panel";
@@ -59,8 +60,6 @@ import {
 	saveUnknownCommandsAudience,
 	type Audience,
 } from "./storage";
-
-const manageServer: InServer = { guild: true, runner: ["manage_server"] };
 
 type AreaDef = {
 	id: string;

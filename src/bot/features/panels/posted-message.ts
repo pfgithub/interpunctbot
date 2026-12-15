@@ -15,6 +15,7 @@ import {
 	type FetchedMessage,
 	type GuildCtx,
 	type Response,
+	manageServer,
 } from "../../framework";
 import { colorOfStyle, managesServer, type PanelButton } from "./panel";
 import { grantedRole, inertButton } from "./buttons";
@@ -87,11 +88,7 @@ export const editButtonsAction = messageAction({
 		);
 	},
 	async run(ctx, m): Promise<Response> {
-		const no = await denial(
-			ctx,
-			{ guild: true, runner: ["manage_server"] },
-			"change this message",
-		);
+		const no = await denial(ctx, manageServer, "change this message");
 		// the denial covers outside servers too (it requires one)
 		if (no || !inServer(ctx))
 			return reply(no ?? "This only works in a server.", {
