@@ -37,6 +37,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
 	await knex.destroy();
+	fs.rmSync(dir, { recursive: true, force: true });
 	if (PG_URL) {
 		const admin = Knex({ client: "pg", connection: PG_URL });
 		await admin.raw(`DROP DATABASE IF EXISTS "${dbName}"`);

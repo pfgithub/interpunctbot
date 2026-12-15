@@ -319,14 +319,98 @@ const quote = (text: string) =>
 		.map((l) => "> " + l)
 		.join("\n");
 
-function render(config: State, ctx: GuildCtx) {
-	const s = readiness(ctx, config);
-	const category = config.category
-		? categoryProblem(ctx, config.category)
-		: undefined;
-	const transcripts = config.transcripts
-		? transcriptsProblem(ctx, config.transcripts)
-		: undefined;
+/** The category menu, then an offer to make one, or what's wrong with it and Fix it. */
+function categoryBlocks(
+	config: State,
+	ctx: GuildCtx,
+	category: string | undefined,
+) {
+	return [
+		textBlock(
+			raw(
+				"**Category**\n-# Each ticket is a channel in it that only the member and your staff can see.",
+			),
+		),
+		row<Msg>(
+			channelSelect<Msg>({
+				placeholder: "Choose a category",
+				defaults: config.category ? [config.category] : [],
+				channelTypes: [ChannelType.GuildCategory],
+				on: { t: "set", part: "category", values: [] },
+			}),
+		),
+		...(!config.category || !ctx.guilds.channel(config.category)
+			? [
+					section<Msg>(
+						[
+							raw(
+								// a deleted category: why, then the same offer
+								(category ? category + "\n" : "") +
+									"-# No category yet? I'll make one that only your staff and I can see.",
+							),
+						],
+						button({
+							label: "Make one",
+							emoji: "✨",
+							style: "primary",
+							on: { t: "make", what: "category" },
+						}),
+					),
+				]
+			: category
+				? [
+						section<Msg>(
+							[raw(category)],
+							button({
+								label: "Fix it",
+								emoji: "🔧",
+								style: "primary",
+								on: { t: "fix" },
+							}),
+						),
+					]
+				: []),
+	];
+}
+
+/** The transcripts menu, then what's wrong with the channel or an offer to make one. */
+function transcriptsBlocks(config: State, transcripts: string | undefined) {
+	return [
+		textBlock(
+			raw("**Transcripts**\n-# A copy of every message sent in tickets."),
+		),
+		row<Msg>(
+			channelSelect<Msg>({
+				placeholder: "No transcripts",
+				min: 0,
+				defaults: config.transcripts ? [config.transcripts] : [],
+				channelTypes: [ChannelType.GuildText],
+				on: { t: "set", part: "transcripts", values: [] },
+			}),
+		),
+		...(transcripts
+			? [textBlock(raw(transcripts))]
+			: !config.transcripts && config.category
+				? [
+						section<Msg>(
+							[
+								raw(
+									"-# No channel yet? I'll make one that only your staff and I can see.",
+								),
+							],
+							button({
+								label: "Make one",
+								emoji: "✨",
+								on: { t: "make", what: "transcripts" },
+							}),
+						),
+					]
+				: []),
+	];
+}
+
+/** When tickets close by themselves, and what happens when one closes. */
+function closingBlocks(config: State) {
 	const close = config.autoclose;
 	const deleteAfter = config.deleteAfter || DEFAULT_DELETE_AFTER_MS;
 	const deleteTimes = DELETE_AFTER.includes(deleteAfter)
@@ -336,6 +420,125 @@ function render(config: State, ctx: GuildCtx) {
 		close === undefined || CLOSE_AFTER.includes(close)
 			? CLOSE_AFTER
 			: [...CLOSE_AFTER, close].sort((a, b) => a - b);
+	return [
+		textBlock(
+			raw(
+				"**Close tickets nobody wrote in**\n-# When the member never writes.",
+			),
+		),
+		row<Msg>(
+			select<Msg>({
+				placeholder: "Never",
+				options: [
+					{
+						label: "Never",
+						value: NEVER,
+						default: close === undefined,
+					},
+					...closeTimes.map((ms) => ({
+						label: `After ${durationFormat(ms)}`,
+						value: String(ms),
+						default: ms === close,
+					})),
+				],
+				on: { t: "set", part: "autoclose", values: [] },
+			}),
+		),
+		textBlock(
+			raw(
+				"**When a ticket closes**\n-# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts.",
+			),
+		),
+		row<Msg>(
+			select<Msg>({
+				placeholder: "Delete it after a minute",
+				options: deleteTimes.map((ms) => ({
+					label: `Delete it after ${durationFormat(ms)}`,
+					value: String(ms),
+					default: ms === deleteAfter,
+				})),
+				on: { t: "set", part: "deleteAfter", values: [] },
+			}),
+		),
+		row<Msg>(
+			select<Msg>({
+				placeholder: "Only staff close tickets, nobody is told",
+				min: 0,
+				max: 2,
+				options: [
+					{
+						label: "Members can close their own ticket",
+						value: CREATOR_CLOSES,
+						description: "Even after writing in it",
+						default: !config.creatorCannotClose,
+					},
+					{
+						label: "Tell the member when it closes",
+						value: DM_ON_CLOSE,
+						description: "In a direct message, with who closed it",
+						default: !!config.dmOnClose,
+					},
+				],
+				on: { t: "set", part: "closing", values: [] },
+			}),
+		),
+	];
+}
+
+/** The welcome message and the question, each with its Edit button. */
+function messageBlocks(config: State) {
+	return [
+		section<Msg>(
+			[
+				raw(
+					`**Welcome message**${config.welcomeDesign ? " ✨" : ""}\n${config.welcome ? quote(config.welcome) : "-# None: tickets start with the member's mention only."}`,
+				),
+			],
+			button({ label: "Edit", on: { t: "welcome" } }),
+		),
+		section<Msg>(
+			[
+				raw(
+					`**Question before it opens**\n${config.question ? quote(config.question) : "-# None: the ticket opens at once."}`,
+				),
+			],
+			button({ label: "Edit", on: { t: "question" } }),
+		),
+	];
+}
+
+/** Post the button, Open a test ticket and Turn tickets off. */
+function actionRow(config: State, category: string | undefined) {
+	return row<Msg>(
+		button({
+			label: config.button ? "Post the button again" : "Post the button",
+			emoji: "📮",
+			style: config.button ? "secondary" : "primary",
+			disabled: !config.category,
+			on: { t: "post" },
+		}),
+		button({
+			label: "Open a test ticket",
+			disabled: !config.category || !!category,
+			on: { t: "test" },
+		}),
+		button({
+			label: "Turn tickets off",
+			style: "danger",
+			disabled: !config.category,
+			on: { t: "off" },
+		}),
+	);
+}
+
+function render(config: State, ctx: GuildCtx) {
+	const s = readiness(ctx, config);
+	const category = config.category
+		? categoryProblem(ctx, config.category)
+		: undefined;
+	const transcripts = config.transcripts
+		? transcriptsProblem(ctx, config.transcripts)
+		: undefined;
 	return layout<Msg>([
 		row<Msg>(button({ label: "‹ All settings", on: { t: "settings" } })),
 		textBlock(raw(`## 🎫 Tickets\n-# ${s.text}`)),
@@ -345,50 +548,7 @@ function render(config: State, ctx: GuildCtx) {
 					category || transcripts ? WARNING : s.ok ? ON : undefined,
 			},
 			[
-				textBlock(
-					raw(
-						"**Category**\n-# Each ticket is a channel in it that only the member and your staff can see.",
-					),
-				),
-				row<Msg>(
-					channelSelect<Msg>({
-						placeholder: "Choose a category",
-						defaults: config.category ? [config.category] : [],
-						channelTypes: [ChannelType.GuildCategory],
-						on: { t: "set", part: "category", values: [] },
-					}),
-				),
-				...(!config.category || !ctx.guilds.channel(config.category)
-					? [
-							section<Msg>(
-								[
-									raw(
-										// a deleted category: why, then the same offer
-										(category ? category + "\n" : "") +
-											"-# No category yet? I'll make one that only your staff and I can see.",
-									),
-								],
-								button({
-									label: "Make one",
-									emoji: "✨",
-									style: "primary",
-									on: { t: "make", what: "category" },
-								}),
-							),
-						]
-					: category
-						? [
-								section<Msg>(
-									[raw(category)],
-									button({
-										label: "Fix it",
-										emoji: "🔧",
-										style: "primary",
-										on: { t: "fix" },
-									}),
-								),
-							]
-						: []),
+				...categoryBlocks(config, ctx, category),
 				textBlock(
 					raw(
 						"**Staff**\n-# Pinged when the member first writes in their ticket.",
@@ -403,143 +563,13 @@ function render(config: State, ctx: GuildCtx) {
 						on: { t: "set", part: "staff", values: [] },
 					}),
 				),
-				textBlock(
-					raw(
-						"**Transcripts**\n-# A copy of every message sent in tickets.",
-					),
-				),
-				row<Msg>(
-					channelSelect<Msg>({
-						placeholder: "No transcripts",
-						min: 0,
-						defaults: config.transcripts
-							? [config.transcripts]
-							: [],
-						channelTypes: [ChannelType.GuildText],
-						on: { t: "set", part: "transcripts", values: [] },
-					}),
-				),
-				...(transcripts
-					? [textBlock(raw(transcripts))]
-					: !config.transcripts && config.category
-						? [
-								section<Msg>(
-									[
-										raw(
-											"-# No channel yet? I'll make one that only your staff and I can see.",
-										),
-									],
-									button({
-										label: "Make one",
-										emoji: "✨",
-										on: { t: "make", what: "transcripts" },
-									}),
-								),
-							]
-						: []),
-				textBlock(
-					raw(
-						"**Close tickets nobody wrote in**\n-# When the member never writes.",
-					),
-				),
-				row<Msg>(
-					select<Msg>({
-						placeholder: "Never",
-						options: [
-							{
-								label: "Never",
-								value: NEVER,
-								default: close === undefined,
-							},
-							...closeTimes.map((ms) => ({
-								label: `After ${durationFormat(ms)}`,
-								value: String(ms),
-								default: ms === close,
-							})),
-						],
-						on: { t: "set", part: "autoclose", values: [] },
-					}),
-				),
-				textBlock(
-					raw(
-						"**When a ticket closes**\n-# Its channel is deleted after a while; what's written meanwhile still goes to the transcripts.",
-					),
-				),
-				row<Msg>(
-					select<Msg>({
-						placeholder: "Delete it after a minute",
-						options: deleteTimes.map((ms) => ({
-							label: `Delete it after ${durationFormat(ms)}`,
-							value: String(ms),
-							default: ms === deleteAfter,
-						})),
-						on: { t: "set", part: "deleteAfter", values: [] },
-					}),
-				),
-				row<Msg>(
-					select<Msg>({
-						placeholder: "Only staff close tickets, nobody is told",
-						min: 0,
-						max: 2,
-						options: [
-							{
-								label: "Members can close their own ticket",
-								value: CREATOR_CLOSES,
-								description: "Even after writing in it",
-								default: !config.creatorCannotClose,
-							},
-							{
-								label: "Tell the member when it closes",
-								value: DM_ON_CLOSE,
-								description:
-									"In a direct message, with who closed it",
-								default: !!config.dmOnClose,
-							},
-						],
-						on: { t: "set", part: "closing", values: [] },
-					}),
-				),
+				...transcriptsBlocks(config, transcripts),
+				...closingBlocks(config),
 				separator(),
-				section<Msg>(
-					[
-						raw(
-							`**Welcome message**${config.welcomeDesign ? " ✨" : ""}\n${config.welcome ? quote(config.welcome) : "-# None: tickets start with the member's mention only."}`,
-						),
-					],
-					button({ label: "Edit", on: { t: "welcome" } }),
-				),
-				section<Msg>(
-					[
-						raw(
-							`**Question before it opens**\n${config.question ? quote(config.question) : "-# None: the ticket opens at once."}`,
-						),
-					],
-					button({ label: "Edit", on: { t: "question" } }),
-				),
+				...messageBlocks(config),
 			],
 		),
-		row<Msg>(
-			button({
-				label: config.button
-					? "Post the button again"
-					: "Post the button",
-				emoji: "📮",
-				style: config.button ? "secondary" : "primary",
-				disabled: !config.category,
-				on: { t: "post" },
-			}),
-			button({
-				label: "Open a test ticket",
-				disabled: !config.category || !!category,
-				on: { t: "test" },
-			}),
-			button({
-				label: "Turn tickets off",
-				style: "danger",
-				disabled: !config.category,
-				on: { t: "off" },
-			}),
-		),
+		actionRow(config, category),
 	]);
 }
 
@@ -789,6 +819,97 @@ async function setWelcome(
 		: result;
 }
 
+/** Make one: a new category or transcripts channel, saved as the setting. */
+async function makeChannel(
+	ctx: GuildCtx,
+	state: State,
+	what: Made,
+): Promise<Update<State, Msg>> {
+	const id = await createChannel(ctx, state, what);
+	if (!id) return { response: warn(CANT_MAKE) };
+	await waitForGuildState(() => !!ctx.guilds.channel(id));
+	return await saveConfig(ctx, (m) => {
+		if (what === "category") m.category = id;
+		else m.transcripts = id;
+	});
+}
+
+/** Fix it: sets the category's permissions to what tickets need. */
+async function fixCategory(
+	ctx: GuildCtx,
+	state: State,
+): Promise<Update<State, Msg>> {
+	const id = state.category;
+	if (!id || !ctx.guilds.channel(id)) return {};
+	try {
+		await ctx.discord.editChannel(
+			id,
+			{
+				overwrites: ticketOverwrites(
+					ctx,
+					ctx.guilds.overwrites(id) ?? [],
+					staffRoles(state),
+				),
+			},
+			"Ticket category permissions, from /ticket",
+		);
+		await waitForGuildState(() => !categoryProblem(ctx, id));
+	} catch (e) {
+		if (isRefusal(e, ctx, "fix category"))
+			return { response: warn(CANT_MAKE) };
+		throw e;
+	}
+	// the same state: shown again, with what guild state knows now
+	return { state };
+}
+
+/** The question before a ticket opens: its form, then saves what was typed. */
+async function setQuestion(
+	ctx: GuildCtx,
+	state: State,
+): Promise<Update<State, Msg>> {
+	if (!ctx.input?.fields.has("question"))
+		return { modal: questionForm(state) };
+	const q = ctx.input.text("question").trim();
+	return await saveConfig(ctx, (m) => {
+		if (q) m.question = q;
+		else delete m.question;
+	});
+}
+
+/** Turn tickets off asks first, privately, unless they said not to ask again. */
+async function askToTurnOff(ctx: GuildCtx): Promise<Response> {
+	if (await asksSkipped(ctx, DISABLE_ASK))
+		return reply(raw(await turnTicketsOff(ctx)), {
+			visibility: "private",
+		});
+	return await disableConfirmation.create(
+		ctx,
+		{ by: ctx.user.id, at: ctx.now() },
+		{ visibility: "private" },
+	);
+}
+
+/** Open a test ticket: one for the presser, and a private reply saying where. */
+async function openTestTicket(ctx: GuildCtx): Promise<Update<State, Msg>> {
+	const opened = await createTicket(
+		ctx,
+		{ id: ctx.user.id, name: ctx.user.name },
+		"🧪",
+	);
+	return {
+		state: await loadTicketConfig(ctx.guild.id),
+		response: reply(
+			raw(
+				"problem" in opened
+					? "I couldn't open a ticket: the category is full or gone."
+					: `Your test ticket: <#${opened.channel}>. Close it with its Close button.`,
+			),
+			{ visibility: "private" },
+		),
+	};
+}
+
 /** The Open a ticket message: its form, then posts it with the bot's button. */
 async function postButton(
 	ctx: GuildCtx,
@@ -857,92 +978,25 @@ export const ticketPanel = element<State, Msg, InServer>({
 	},
 	render,
 	async update(state, msg, ctx) {
-		const guildId = ctx.guild.id;
 		switch (msg.t) {
 			case "settings":
 				return { response: await backToSettings(ctx) };
-			case "make": {
-				const id = await createChannel(ctx, state, msg.what);
-				if (!id) return { response: warn(CANT_MAKE) };
-				await waitForGuildState(() => !!ctx.guilds.channel(id));
-				return await saveConfig(ctx, (m) => {
-					if (msg.what === "category") m.category = id;
-					else m.transcripts = id;
-				});
-			}
-			case "fix": {
-				const id = state.category;
-				if (!id || !ctx.guilds.channel(id)) return {};
-				try {
-					await ctx.discord.editChannel(
-						id,
-						{
-							overwrites: ticketOverwrites(
-								ctx,
-								ctx.guilds.overwrites(id) ?? [],
-								staffRoles(state),
-							),
-						},
-						"Ticket category permissions, from /ticket",
-					);
-					await waitForGuildState(() => !categoryProblem(ctx, id));
-				} catch (e) {
-					if (isRefusal(e, ctx, "fix category"))
-						return { response: warn(CANT_MAKE) };
-					throw e;
-				}
-				// the same state: shown again, with what guild state knows now
-				return { state };
-			}
+			case "make":
+				return await makeChannel(ctx, state, msg.what);
+			case "fix":
+				return await fixCategory(ctx, state);
 			case "set":
 				return await setPart(ctx, state, msg.part, msg.values);
 			case "welcome":
 				return await setWelcome(ctx, state);
-			case "question": {
-				if (!ctx.input?.fields.has("question"))
-					return { modal: questionForm(state) };
-				const q = ctx.input.text("question").trim();
-				return await saveConfig(ctx, (m) => {
-					if (q) m.question = q;
-					else delete m.question;
-				});
-			}
+			case "question":
+				return await setQuestion(ctx, state);
 			case "post":
 				return state.category ? await postButton(ctx, state) : {};
 			case "off":
-				// Turn tickets off asks first, privately, unless they said not to ask again
-				if (await asksSkipped(ctx, DISABLE_ASK))
-					return {
-						response: reply(raw(await turnTicketsOff(ctx)), {
-							visibility: "private",
-						}),
-					};
-				return {
-					response: await disableConfirmation.create(
-						ctx,
-						{ by: ctx.user.id, at: ctx.now() },
-						{ visibility: "private" },
-					),
-				};
-			case "test": {
-				if (!state.category) return {};
-				const opened = await createTicket(
-					ctx,
-					{ id: ctx.user.id, name: ctx.user.name },
-					"🧪",
-				);
-				return {
-					state: await loadTicketConfig(guildId),
-					response: reply(
-						raw(
-							"problem" in opened
-								? "I couldn't open a ticket: the category is full or gone."
-								: `Your test ticket: <#${opened.channel}>. Close it with its Close button.`,
-						),
-						{ visibility: "private" },
-					),
-				};
-			}
+				return { response: await askToTurnOff(ctx) };
+			case "test":
+				return state.category ? await openTestTicket(ctx) : {};
 		}
 	},
 });

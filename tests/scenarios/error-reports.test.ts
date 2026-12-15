@@ -109,7 +109,7 @@ describe("error reports", () => {
 		);
 		t.discord.deliverGuild(guild);
 		const s = { guild, general, owner: guild.owner };
-		const secret = "zebra-secret-" + Math.random().toString(36).slice(2);
+		const secret = "zebra-secret-reports-7qk2";
 		// an unknown command, a known one, a crashing command, and a webhook message
 		// through the role autodelete rule (webhook messages have no member)
 		for (const text of [

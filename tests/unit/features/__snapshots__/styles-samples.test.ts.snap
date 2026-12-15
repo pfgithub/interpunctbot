@@ -1,0 +1,1146 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`styles samples > buttons: the three samples 1`] = `
+[
+  {
+    "channelId": "8",
+    "msg": {
+      "rows": [
+        [
+          {
+            "customId": "STYLES|b|Primary",
+            "label": "Primary",
+            "style": "primary",
+            "type": "button",
+          },
+          {
+            "customId": "STYLES|b|Secondary",
+            "label": "Secondary",
+            "type": "button",
+          },
+          {
+            "customId": "STYLES|b|Success",
+            "label": "Success",
+            "style": "success",
+            "type": "button",
+          },
+          {
+            "customId": "STYLES|b|Danger",
+            "label": "Danger",
+            "style": "danger",
+            "type": "button",
+          },
+          {
+            "label": "Link",
+            "type": "button",
+            "url": "https://interpunct.info",
+          },
+        ],
+        [
+          {
+            "customId": "STYLES|b|👍",
+            "emoji": "👍",
+            "type": "button",
+          },
+          {
+            "customId": "STYLES|b|Roll",
+            "emoji": "🎲",
+            "label": "Roll",
+            "type": "button",
+          },
+          {
+            "customId": "STYLES|b|Rules",
+            "emoji": "<:rules:0>",
+            "label": "Rules",
+            "type": "button",
+          },
+          {
+            "customId": "STYLES|b|Disabled",
+            "disabled": true,
+            "label": "Disabled",
+            "style": "primary",
+            "type": "button",
+          },
+          {
+            "disabled": true,
+            "label": "Disabled link",
+            "type": "button",
+            "url": "https://interpunct.info",
+          },
+        ],
+        [
+          {
+            "customId": "STYLES|b|the long label",
+            "label": "A long label that goes on and on, to show where Discord cuts a button's text off",
+            "type": "button",
+          },
+        ],
+        [
+          {
+            "customId": "STYLES|b|1",
+            "label": "1",
+            "type": "button",
+          },
+          {
+            "customId": "STYLES|b|2",
+            "label": "2",
+            "type": "button",
+          },
+          {
+            "customId": "STYLES|b|3",
+            "label": "3",
+            "type": "button",
+          },
+          {
+            "customId": "STYLES|b|4",
+            "label": "4",
+            "type": "button",
+          },
+          {
+            "customId": "STYLES|b|5",
+            "label": "5",
+            "type": "button",
+          },
+        ],
+      ],
+      "text": Text {
+        "markdown": "-# styles buttons · 1. buttons: the five styles; emoji-only, emoji with a label, disabled; a long label; a full row of 5",
+        "pings": {
+          "everyone": false,
+          "roles": [],
+          "users": [],
+        },
+      },
+    },
+  },
+  {
+    "channelId": "8",
+    "msg": {
+      "rows": [
+        [
+          {
+            "customId": "STYLES|s|string",
+            "options": [
+              {
+                "description": "Red or green",
+                "emoji": "🍎",
+                "label": "Apple",
+                "value": "apple",
+              },
+              {
+                "default": true,
+                "description": "Chosen when the menu is shown",
+                "emoji": "🍌",
+                "label": "Banana",
+                "value": "banana",
+              },
+              {
+                "label": "Cherry",
+                "value": "cherry",
+              },
+            ],
+            "placeholder": "Choose a fruit",
+            "type": "select",
+          },
+        ],
+        [
+          {
+            "customId": "STYLES|s|user",
+            "defaults": [
+              "7",
+            ],
+            "max": 3,
+            "placeholder": "Choose members",
+            "type": "userSelect",
+          },
+        ],
+        [
+          {
+            "customId": "STYLES|s|role",
+            "defaults": [],
+            "max": 3,
+            "placeholder": "Choose roles",
+            "type": "roleSelect",
+          },
+        ],
+        [
+          {
+            "channelTypes": [
+              0,
+            ],
+            "customId": "STYLES|s|channel",
+            "defaults": [
+              "8",
+            ],
+            "placeholder": "Choose a text channel",
+            "type": "channelSelect",
+          },
+        ],
+        [
+          {
+            "customId": "STYLES|s|mentionable",
+            "defaults": [
+              {
+                "user": "7",
+              },
+            ],
+            "max": 5,
+            "placeholder": "Choose members or roles",
+            "type": "mentionableSelect",
+          },
+        ],
+      ],
+      "text": Text {
+        "markdown": "-# styles buttons · 2. select menus: string (with descriptions, emoji and a default), member, role, channel, mentionable; the last four show their defaults",
+        "pings": {
+          "everyone": false,
+          "roles": [],
+          "users": [],
+        },
+      },
+    },
+  },
+  {
+    "channelId": "8",
+    "msg": {
+      "rows": [
+        [
+          {
+            "customId": "STYLES|s|string",
+            "max": 3,
+            "min": 0,
+            "options": [
+              {
+                "label": "Red",
+                "value": "red",
+              },
+              {
+                "label": "Green",
+                "value": "green",
+              },
+              {
+                "label": "Blue",
+                "value": "blue",
+              },
+              {
+                "label": "Yellow",
+                "value": "yellow",
+              },
+            ],
+            "type": "select",
+          },
+        ],
+        [
+          {
+            "customId": "STYLES|s|string",
+            "disabled": true,
+            "options": [
+              {
+                "label": "Nothing",
+                "value": "nothing",
+              },
+            ],
+            "placeholder": "A disabled select menu",
+            "type": "select",
+          },
+        ],
+        [
+          {
+            "customId": "STYLES|s|user",
+            "disabled": true,
+            "placeholder": "A disabled member select menu",
+            "type": "userSelect",
+          },
+        ],
+      ],
+      "text": Text {
+        "markdown": "-# styles buttons · 3. select menus: choose 0 to 3, with no placeholder text; and two disabled ones",
+        "pings": {
+          "everyone": false,
+          "roles": [],
+          "users": [],
+        },
+      },
+    },
+  },
+]
+`;
+
+exports[`styles samples > layouts: the five samples 1`] = `
+[
+  {
+    "channelId": "8",
+    "msg": {
+      "layout": [
+        {
+          "text": Text {
+            "markdown": "-# styles layouts · 1. a container with an accent color: text, the four separators, sections, a row inside; then a row and text outside it",
+            "pings": {
+              "everyone": false,
+              "roles": [],
+              "users": [],
+            },
+          },
+          "type": "text",
+        },
+        {
+          "accent": 5793266,
+          "blocks": [
+            {
+              "text": Text {
+                "markdown": "**A heading in bold** · 12 items",
+                "pings": {
+                  "everyone": false,
+                  "roles": [],
+                  "users": [],
+                },
+              },
+              "type": "text",
+            },
+            {
+              "text": Text {
+                "markdown": "A body paragraph in a text display. It can have **bold**, \`code\`, [a link](https://interpunct.info) and a mention: <@7>.
+- a list
+- of two items",
+                "pings": {
+                  "everyone": false,
+                  "roles": [],
+                  "users": [],
+                },
+              },
+              "type": "text",
+            },
+            {
+              "text": Text {
+                "markdown": "-# Subtext: a hint under the body.",
+                "pings": {
+                  "everyone": false,
+                  "roles": [],
+                  "users": [],
+                },
+              },
+              "type": "text",
+            },
+            {
+              "type": "separator",
+            },
+            {
+              "text": Text {
+                "markdown": "Above: a small separator with a divider (the default).",
+                "pings": {
+                  "everyone": false,
+                  "roles": [],
+                  "users": [],
+                },
+              },
+              "type": "text",
+            },
+            {
+              "spacing": "large",
+              "type": "separator",
+            },
+            {
+              "text": Text {
+                "markdown": "Above: a large separator with a divider.",
+                "pings": {
+                  "everyone": false,
+                  "roles": [],
+                  "users": [],
+                },
+              },
+              "type": "text",
+            },
+            {
+              "divider": false,
+              "type": "separator",
+            },
+            {
+              "text": Text {
+                "markdown": "Above: a small separator without a divider.",
+                "pings": {
+                  "everyone": false,
+                  "roles": [],
+                  "users": [],
+                },
+              },
+              "type": "text",
+            },
+            {
+              "divider": false,
+              "spacing": "large",
+              "type": "separator",
+            },
+            {
+              "text": Text {
+                "markdown": "Above: a large separator without a divider.",
+                "pings": {
+                  "everyone": false,
+                  "roles": [],
+                  "users": [],
+                },
+              },
+              "type": "text",
+            },
+            {
+              "accessory": {
+                "description": "Discord's default avatar",
+                "type": "thumbnail",
+                "url": "https://cdn.discordapp.com/embed/avatars/0.png",
+              },
+              "texts": [
+                Text {
+                  "markdown": "**A section with a thumbnail**",
+                  "pings": {
+                    "everyone": false,
+                    "roles": [],
+                    "users": [],
+                  },
+                },
+                Text {
+                  "markdown": "The thumbnail sits beside up to three texts.",
+                  "pings": {
+                    "everyone": false,
+                    "roles": [],
+                    "users": [],
+                  },
+                },
+              ],
+              "type": "section",
+            },
+            {
+              "accessory": {
+                "customId": "STYLES|b|Remove",
+                "label": "Remove",
+                "type": "button",
+              },
+              "texts": [
+                Text {
+                  "markdown": "**A section with a button**: an item and its action",
+                  "pings": {
+                    "everyone": false,
+                    "roles": [],
+                    "users": [],
+                  },
+                },
+              ],
+              "type": "section",
+            },
+            {
+              "accessory": {
+                "customId": "STYLES|b|Edit",
+                "label": "Edit",
+                "style": "primary",
+                "type": "button",
+              },
+              "texts": [
+                Text {
+                  "markdown": "**A section with three texts**",
+                  "pings": {
+                    "everyone": false,
+                    "roles": [],
+                    "users": [],
+                  },
+                },
+                Text {
+                  "markdown": "The second text.",
+                  "pings": {
+                    "everyone": false,
+                    "roles": [],
+                    "users": [],
+                  },
+                },
+                Text {
+                  "markdown": "-# The third text, as subtext.",
+                  "pings": {
+                    "everyone": false,
+                    "roles": [],
+                    "users": [],
+                  },
+                },
+              ],
+              "type": "section",
+            },
+            {
+              "type": "separator",
+            },
+            {
+              "text": Text {
+                "markdown": "-# Below: a row of buttons inside the container.",
+                "pings": {
+                  "everyone": false,
+                  "roles": [],
+                  "users": [],
+                },
+              },
+              "type": "text",
+            },
+            {
+              "row": [
+                {
+                  "customId": "STYLES|b|Save",
+                  "label": "Save",
+                  "style": "primary",
+                  "type": "button",
+                },
+                {
+                  "customId": "STYLES|b|Preview",
+                  "label": "Preview",
+                  "type": "button",
+                },
+                {
+                  "customId": "STYLES|b|Cancel",
+                  "label": "Cancel",
+                  "type": "button",
+                },
+              ],
+              "type": "row",
+            },
+          ],
+          "type": "container",
+        },
+        {
+          "row": [
+            {
+              "customId": "STYLES|b|Outside",
+              "label": "Outside",
+              "type": "button",
+            },
+            {
+              "label": "Help",
+              "type": "button",
+              "url": "https://interpunct.info/help",
+            },
+          ],
+          "type": "row",
+        },
+        {
+          "text": Text {
+            "markdown": "A text display outside the container, after a row.",
+            "pings": {
+              "everyone": false,
+              "roles": [],
+              "users": [],
+            },
+          },
+          "type": "text",
+        },
+      ],
+    },
+  },
+  {
+    "channelId": "8",
+    "msg": {
+      "layout": [
+        {
+          "text": Text {
+            "markdown": "-# styles layouts · 2. media galleries of 1, 2, 3, 4 and 5 items in a container without an accent color, then 10 outside it",
+            "pings": {
+              "everyone": false,
+              "roles": [],
+              "users": [],
+            },
+          },
+          "type": "text",
+        },
+        {
+          "blocks": [
+            {
+              "text": Text {
+                "markdown": "A gallery of 1:",
+                "pings": {
+                  "everyone": false,
+                  "roles": [],
+                  "users": [],
+                },
+              },
+              "type": "text",
+            },
+            {
+              "items": [
+                {
+                  "description": "Discord's default avatar number 1",
+                  "url": "https://cdn.discordapp.com/embed/avatars/0.png",
+                },
+              ],
+              "type": "gallery",
+            },
+            {
+              "text": Text {
+                "markdown": "A gallery of 2:",
+                "pings": {
+                  "everyone": false,
+                  "roles": [],
+                  "users": [],
+                },
+              },
+              "type": "text",
+            },
+            {
+              "items": [
+                {
+                  "description": "Discord's default avatar number 1",
+                  "url": "https://cdn.discordapp.com/embed/avatars/0.png",
+                },
+                {
+                  "description": "Discord's default avatar number 2",
+                  "url": "https://cdn.discordapp.com/embed/avatars/1.png",
+                },
+              ],
+              "type": "gallery",
+            },
+            {
+              "text": Text {
+                "markdown": "A gallery of 3:",
+                "pings": {
+                  "everyone": false,
+                  "roles": [],
+                  "users": [],
+                },
+              },
+              "type": "text",
+            },
+            {
+              "items": [
+                {
+                  "description": "Discord's default avatar number 1",
+                  "url": "https://cdn.discordapp.com/embed/avatars/0.png",
+                },
+                {
+                  "description": "Discord's default avatar number 2",
+                  "url": "https://cdn.discordapp.com/embed/avatars/1.png",
+                },
+                {
+                  "description": "Discord's default avatar number 3",
+                  "url": "https://cdn.discordapp.com/embed/avatars/2.png",
+                },
+              ],
+              "type": "gallery",
+            },
+            {
+              "text": Text {
+                "markdown": "A gallery of 4:",
+                "pings": {
+                  "everyone": false,
+                  "roles": [],
+                  "users": [],
+                },
+              },
+              "type": "text",
+            },
+            {
+              "items": [
+                {
+                  "description": "Discord's default avatar number 1",
+                  "url": "https://cdn.discordapp.com/embed/avatars/0.png",
+                },
+                {
+                  "description": "Discord's default avatar number 2",
+                  "url": "https://cdn.discordapp.com/embed/avatars/1.png",
+                },
+                {
+                  "description": "Discord's default avatar number 3",
+                  "url": "https://cdn.discordapp.com/embed/avatars/2.png",
+                },
+                {
+                  "description": "Discord's default avatar number 4",
+                  "url": "https://cdn.discordapp.com/embed/avatars/3.png",
+                },
+              ],
+              "type": "gallery",
+            },
+            {
+              "text": Text {
+                "markdown": "A gallery of 5:",
+                "pings": {
+                  "everyone": false,
+                  "roles": [],
+                  "users": [],
+                },
+              },
+              "type": "text",
+            },
+            {
+              "items": [
+                {
+                  "description": "Discord's default avatar number 1",
+                  "url": "https://cdn.discordapp.com/embed/avatars/0.png",
+                },
+                {
+                  "description": "Discord's default avatar number 2",
+                  "url": "https://cdn.discordapp.com/embed/avatars/1.png",
+                },
+                {
+                  "description": "Discord's default avatar number 3",
+                  "url": "https://cdn.discordapp.com/embed/avatars/2.png",
+                },
+                {
+                  "description": "Discord's default avatar number 4",
+                  "url": "https://cdn.discordapp.com/embed/avatars/3.png",
+                },
+                {
+                  "description": "Discord's default avatar number 5",
+                  "url": "https://cdn.discordapp.com/embed/avatars/4.png",
+                },
+              ],
+              "type": "gallery",
+            },
+          ],
+          "type": "container",
+        },
+        {
+          "text": Text {
+            "markdown": "A gallery of 10, outside a container:",
+            "pings": {
+              "everyone": false,
+              "roles": [],
+              "users": [],
+            },
+          },
+          "type": "text",
+        },
+        {
+          "items": [
+            {
+              "description": "Discord's default avatar number 1",
+              "url": "https://cdn.discordapp.com/embed/avatars/0.png",
+            },
+            {
+              "description": "Discord's default avatar number 2",
+              "url": "https://cdn.discordapp.com/embed/avatars/1.png",
+            },
+            {
+              "description": "Discord's default avatar number 3",
+              "url": "https://cdn.discordapp.com/embed/avatars/2.png",
+            },
+            {
+              "description": "Discord's default avatar number 4",
+              "url": "https://cdn.discordapp.com/embed/avatars/3.png",
+            },
+            {
+              "description": "Discord's default avatar number 5",
+              "url": "https://cdn.discordapp.com/embed/avatars/4.png",
+            },
+            {
+              "description": "Discord's default avatar number 6",
+              "url": "https://cdn.discordapp.com/embed/avatars/5.png",
+            },
+            {
+              "description": "The success marker, a green check",
+              "url": "https://cdn.discordapp.com/emojis/0.png?size=256",
+            },
+            {
+              "description": "The warning marker",
+              "url": "https://cdn.discordapp.com/emojis/0.png?size=256",
+            },
+            {
+              "description": "The error marker, a red cross",
+              "url": "https://cdn.discordapp.com/emojis/0.png?size=256",
+            },
+            {
+              "description": "The animated loading emoji",
+              "url": "https://cdn.discordapp.com/emojis/0.gif?size=256",
+            },
+          ],
+          "type": "gallery",
+        },
+      ],
+    },
+  },
+  {
+    "channelId": "8",
+    "msg": {
+      "files": [
+        {
+          "contentType": "text/plain",
+          "data": Uint8Array [
+            65,
+            32,
+            102,
+            105,
+            108,
+            101,
+            32,
+            99,
+            111,
+            109,
+            112,
+            111,
+            110,
+            101,
+            110,
+            116,
+            32,
+            115,
+            104,
+            111,
+            119,
+            115,
+            32,
+            97,
+            110,
+            32,
+            117,
+            112,
+            108,
+            111,
+            97,
+            100,
+            101,
+            100,
+            32,
+            102,
+            105,
+            108,
+            101,
+            32,
+            105,
+            110,
+            115,
+            105,
+            100,
+            101,
+            32,
+            97,
+            32,
+            99,
+            111,
+            109,
+            112,
+            111,
+            110,
+            101,
+            110,
+            116,
+            115,
+            32,
+            118,
+            50,
+            32,
+            109,
+            101,
+            115,
+            115,
+            97,
+            103,
+            101,
+            46,
+            10,
+          ],
+          "description": "A sample text file",
+          "name": "styles-sample.txt",
+        },
+        {
+          "contentType": "text/plain",
+          "data": Uint8Array [
+            65,
+            32,
+            102,
+            105,
+            108,
+            101,
+            32,
+            99,
+            111,
+            109,
+            112,
+            111,
+            110,
+            101,
+            110,
+            116,
+            32,
+            115,
+            104,
+            111,
+            119,
+            115,
+            32,
+            97,
+            110,
+            32,
+            117,
+            112,
+            108,
+            111,
+            97,
+            100,
+            101,
+            100,
+            32,
+            102,
+            105,
+            108,
+            101,
+            32,
+            105,
+            110,
+            115,
+            105,
+            100,
+            101,
+            32,
+            97,
+            32,
+            99,
+            111,
+            109,
+            112,
+            111,
+            110,
+            101,
+            110,
+            116,
+            115,
+            32,
+            118,
+            50,
+            32,
+            109,
+            101,
+            115,
+            115,
+            97,
+            103,
+            101,
+            46,
+            10,
+          ],
+          "description": "A sample text file",
+          "name": "styles-spoiler.txt",
+        },
+      ],
+      "layout": [
+        {
+          "text": Text {
+            "markdown": "-# styles layouts · 3. a file, spoilers (an image, a thumbnail, a file, a whole container) and a select menu in a container",
+            "pings": {
+              "everyone": false,
+              "roles": [],
+              "users": [],
+            },
+          },
+          "type": "text",
+        },
+        {
+          "blocks": [
+            {
+              "text": Text {
+                "markdown": "A file component:",
+                "pings": {
+                  "everyone": false,
+                  "roles": [],
+                  "users": [],
+                },
+              },
+              "type": "text",
+            },
+            {
+              "name": "styles-sample.txt",
+              "type": "file",
+            },
+            {
+              "text": Text {
+                "markdown": "A spoilered image beside one that isn't:",
+                "pings": {
+                  "everyone": false,
+                  "roles": [],
+                  "users": [],
+                },
+              },
+              "type": "text",
+            },
+            {
+              "items": [
+                {
+                  "description": "Discord's default avatar number 4",
+                  "spoiler": true,
+                  "url": "https://cdn.discordapp.com/embed/avatars/3.png",
+                },
+                {
+                  "description": "Discord's default avatar number 5",
+                  "url": "https://cdn.discordapp.com/embed/avatars/4.png",
+                },
+              ],
+              "type": "gallery",
+            },
+            {
+              "accessory": {
+                "description": "Discord's default avatar",
+                "spoiler": true,
+                "type": "thumbnail",
+                "url": "https://cdn.discordapp.com/embed/avatars/5.png",
+              },
+              "texts": [
+                Text {
+                  "markdown": "A section with a spoilered thumbnail",
+                  "pings": {
+                    "everyone": false,
+                    "roles": [],
+                    "users": [],
+                  },
+                },
+              ],
+              "type": "section",
+            },
+            {
+              "row": [
+                {
+                  "customId": "STYLES|s|string",
+                  "options": [
+                    {
+                      "label": "One",
+                      "value": "one",
+                    },
+                    {
+                      "label": "Two",
+                      "value": "two",
+                    },
+                  ],
+                  "placeholder": "A select menu in a container",
+                  "type": "select",
+                },
+              ],
+              "type": "row",
+            },
+          ],
+          "type": "container",
+        },
+        {
+          "blocks": [
+            {
+              "text": Text {
+                "markdown": "A spoilered container: click to show it.",
+                "pings": {
+                  "everyone": false,
+                  "roles": [],
+                  "users": [],
+                },
+              },
+              "type": "text",
+            },
+            {
+              "name": "styles-spoiler.txt",
+              "spoiler": true,
+              "type": "file",
+            },
+          ],
+          "spoiler": true,
+          "type": "container",
+        },
+      ],
+    },
+  },
+  {
+    "channelId": "8",
+    "msg": {
+      "layout": [
+        {
+          "text": Text {
+            "markdown": "-# styles layouts · 4. no container: text displays and a row at the top level",
+            "pings": {
+              "everyone": false,
+              "roles": [],
+              "users": [],
+            },
+          },
+          "type": "text",
+        },
+        {
+          "text": Text {
+            "markdown": "**A layout without a container**",
+            "pings": {
+              "everyone": false,
+              "roles": [],
+              "users": [],
+            },
+          },
+          "type": "text",
+        },
+        {
+          "text": Text {
+            "markdown": "Text displays at the top level have no background.",
+            "pings": {
+              "everyone": false,
+              "roles": [],
+              "users": [],
+            },
+          },
+          "type": "text",
+        },
+        {
+          "row": [
+            {
+              "customId": "STYLES|b|Next",
+              "label": "Next",
+              "type": "button",
+            },
+          ],
+          "type": "row",
+        },
+      ],
+    },
+  },
+  {
+    "channelId": "8",
+    "msg": {
+      "layout": [
+        {
+          "text": Text {
+            "markdown": "-# styles layouts · 5. a destructive confirmation: the red accent (nothing is deleted)",
+            "pings": {
+              "everyone": false,
+              "roles": [],
+              "users": [],
+            },
+          },
+          "type": "text",
+        },
+        {
+          "accent": 14300988,
+          "blocks": [
+            {
+              "text": Text {
+                "markdown": "**Delete the last 25 messages in this channel?**",
+                "pings": {
+                  "everyone": false,
+                  "roles": [],
+                  "users": [],
+                },
+              },
+              "type": "text",
+            },
+            {
+              "text": Text {
+                "markdown": "Pinned messages are kept. You can't undo this.",
+                "pings": {
+                  "everyone": false,
+                  "roles": [],
+                  "users": [],
+                },
+              },
+              "type": "text",
+            },
+            {
+              "row": [
+                {
+                  "customId": "STYLES|b|Delete 25 messages",
+                  "label": "Delete 25 messages",
+                  "style": "danger",
+                  "type": "button",
+                },
+                {
+                  "customId": "STYLES|b|Cancel",
+                  "label": "Cancel",
+                  "type": "button",
+                },
+              ],
+              "type": "row",
+            },
+          ],
+          "type": "container",
+        },
+      ],
+    },
+  },
+]
+`;

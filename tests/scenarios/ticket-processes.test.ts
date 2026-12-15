@@ -63,6 +63,18 @@ describe("tickets with two bot processes", () => {
 		const channel = t.discord.channelNamed(guild, "ticket-" + member.id)!;
 		await t.discord.waitForBotMessage(logs, { after: start });
 
+		// ip!stats' server count across the processes
+		const servers = async () => {
+			const from = t.discord.mark();
+			t.discord.userSends(config, guild.owner, "ip!stats");
+			const stats = await t.discord.waitForBotMessage(config, {
+				after: from,
+				match: /Statistics/,
+			});
+			return /\*\*Servers\*\*: (\d+) total/.exec(stats.body.content)?.[1];
+		};
+		const serversBefore = await servers();
+
 		// the ten minutes pass
 		start = t.discord.mark();
 		await t.bot.query("update timed_events set due_at = ? where key = ?", [
@@ -82,14 +94,9 @@ describe("tickets with two bot processes", () => {
 			{ description: "Closed by <@<user:member>> for inactivity" },
 		]);
 
-		// and process 0 hasn't taken the guild into its cache: still one server in all
-		start = t.discord.mark();
-		t.discord.userSends(config, guild.owner, "ip!stats");
-		const stats = await t.discord.waitForBotMessage(config, {
-			after: start,
-			match: /Statistics/,
-		});
-		expect(stats.body.content).toMatch(/\*\*Servers\*\*: 1 total/);
+		// and process 0 hasn't taken the guild into its cache: the same servers in all
+		expect(serversBefore).toBeDefined();
+		expect(await servers()).toBe(serversBefore);
 	});
 
 	it("🗑️ during the delete delay after a stored autoclose doesn't close the ticket again", async () => {

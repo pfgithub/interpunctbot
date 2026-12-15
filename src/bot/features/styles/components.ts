@@ -12,6 +12,8 @@ import {
 	select,
 	userSelect,
 	type Button,
+	type GuildCtx,
+	type View,
 } from "../../framework";
 import { RULES_EMOJI } from "../games/shared/buttons";
 import { label, postSample, someRole, type Topic } from "./topic";
@@ -46,129 +48,140 @@ const shapes: Button<never>[] = [
 	}),
 ];
 
+function buttonsSample(): View {
+	return {
+		text: label(
+			"buttons",
+			1,
+			"buttons: the five styles; emoji-only, emoji with a label, disabled; a long label; a full row of 5",
+		),
+		rows: [
+			styles,
+			shapes,
+			[button({ label: LONG_LABEL, customId: press("the long label") })],
+			[1, 2, 3, 4, 5].map((n) =>
+				button({ label: String(n), customId: press(String(n)) }),
+			),
+		],
+	};
+}
+
+const fruitSelect = select({
+	placeholder: "Choose a fruit",
+	customId: choice("string"),
+	options: [
+		{
+			label: "Apple",
+			value: "apple",
+			description: "Red or green",
+			emoji: "🍎",
+		},
+		{
+			label: "Banana",
+			value: "banana",
+			description: "Chosen when the menu is shown",
+			emoji: "🍌",
+			default: true,
+		},
+		{ label: "Cherry", value: "cherry" },
+	],
+});
+
+function selectsSample(ctx: GuildCtx): View {
+	return {
+		text: label(
+			"buttons",
+			2,
+			"select menus: string (with descriptions, emoji and a default), member, role, channel, mentionable; the last four show their defaults",
+		),
+		rows: [
+			[fruitSelect],
+			[
+				userSelect({
+					placeholder: "Choose members",
+					max: 3,
+					defaults: [ctx.user.id],
+					customId: choice("user"),
+				}),
+			],
+			[
+				roleSelect({
+					placeholder: "Choose roles",
+					max: 3,
+					defaults: [someRole(ctx)].filter((r) => r !== undefined),
+					customId: choice("role"),
+				}),
+			],
+			[
+				channelSelect({
+					placeholder: "Choose a text channel",
+					defaults: [ctx.channelId],
+					channelTypes: [d.ChannelType.GuildText],
+					customId: choice("channel"),
+				}),
+			],
+			[
+				mentionableSelect({
+					placeholder: "Choose members or roles",
+					max: 5,
+					defaults: [{ user: ctx.user.id }],
+					customId: choice("mentionable"),
+				}),
+			],
+		],
+	};
+}
+
+function limitsAndDisabledSample(): View {
+	return {
+		text: label(
+			"buttons",
+			3,
+			"select menus: choose 0 to 3, with no placeholder text; and two disabled ones",
+		),
+		rows: [
+			[
+				select({
+					min: 0,
+					max: 3,
+					customId: choice("string"),
+					options: ["Red", "Green", "Blue", "Yellow"].map((c) => ({
+						label: c,
+						value: c.toLowerCase(),
+					})),
+				}),
+			],
+			[
+				select({
+					placeholder: "A disabled select menu",
+					disabled: true,
+					customId: choice("string"),
+					options: [{ label: "Nothing", value: "nothing" }],
+				}),
+			],
+			[
+				userSelect({
+					placeholder: "A disabled member select menu",
+					disabled: true,
+					customId: choice("user"),
+				}),
+			],
+		],
+	};
+}
+
+/** The samples, in the order they are posted. */
+const SAMPLES: ((ctx: GuildCtx) => View)[] = [
+	buttonsSample,
+	selectsSample,
+	limitsAndDisabledSample,
+];
+
 export const buttonsTopic: Topic = {
 	summary:
 		"every button style, emoji buttons, disabled buttons, a long label, a full row of 5, every select menu with defaults, limits and disabled",
 	async post(ctx) {
-		await postSample(ctx, {
-			text: label(
-				"buttons",
-				1,
-				"buttons: the five styles; emoji-only, emoji with a label, disabled; a long label; a full row of 5",
-			),
-			rows: [
-				styles,
-				shapes,
-				[
-					button({
-						label: LONG_LABEL,
-						customId: press("the long label"),
-					}),
-				],
-				[1, 2, 3, 4, 5].map((n) =>
-					button({ label: String(n), customId: press(String(n)) }),
-				),
-			],
-		});
-		await postSample(ctx, {
-			text: label(
-				"buttons",
-				2,
-				"select menus: string (with descriptions, emoji and a default), member, role, channel, mentionable; the last four show their defaults",
-			),
-			rows: [
-				[
-					select({
-						placeholder: "Choose a fruit",
-						customId: choice("string"),
-						options: [
-							{
-								label: "Apple",
-								value: "apple",
-								description: "Red or green",
-								emoji: "🍎",
-							},
-							{
-								label: "Banana",
-								value: "banana",
-								description: "Chosen when the menu is shown",
-								emoji: "🍌",
-								default: true,
-							},
-							{ label: "Cherry", value: "cherry" },
-						],
-					}),
-				],
-				[
-					userSelect({
-						placeholder: "Choose members",
-						max: 3,
-						defaults: [ctx.user.id],
-						customId: choice("user"),
-					}),
-				],
-				[
-					roleSelect({
-						placeholder: "Choose roles",
-						max: 3,
-						defaults: [someRole(ctx)].filter(
-							(r) => r !== undefined,
-						),
-						customId: choice("role"),
-					}),
-				],
-				[
-					channelSelect({
-						placeholder: "Choose a text channel",
-						defaults: [ctx.channelId],
-						channelTypes: [d.ChannelType.GuildText],
-						customId: choice("channel"),
-					}),
-				],
-				[
-					mentionableSelect({
-						placeholder: "Choose members or roles",
-						max: 5,
-						defaults: [{ user: ctx.user.id }],
-						customId: choice("mentionable"),
-					}),
-				],
-			],
-		});
-		await postSample(ctx, {
-			text: label(
-				"buttons",
-				3,
-				"select menus: choose 0 to 3, with no placeholder text; and two disabled ones",
-			),
-			rows: [
-				[
-					select({
-						min: 0,
-						max: 3,
-						customId: choice("string"),
-						options: ["Red", "Green", "Blue", "Yellow"].map(
-							(c) => ({ label: c, value: c.toLowerCase() }),
-						),
-					}),
-				],
-				[
-					select({
-						placeholder: "A disabled select menu",
-						disabled: true,
-						customId: choice("string"),
-						options: [{ label: "Nothing", value: "nothing" }],
-					}),
-				],
-				[
-					userSelect({
-						placeholder: "A disabled member select menu",
-						disabled: true,
-						customId: choice("user"),
-					}),
-				],
-			],
-		});
+		for (const sample of SAMPLES) await postSample(ctx, sample(ctx));
 		return none;
 	},
 };

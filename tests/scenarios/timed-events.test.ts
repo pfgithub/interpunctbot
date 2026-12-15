@@ -306,11 +306,11 @@ describe("timed events maintenance", () => {
 				tuples.join(", "),
 			values,
 		);
+		// the run that took the burst: a poll just before it may run another test's leftovers
 		const ran = await t.bot.waitForEvent(
-			{ event: "timedEventsRan" },
+			{ event: "timedEventsRan", count: N },
 			{ timeout: 30_000, from: mark },
 		);
-		expect(ran).toMatchObject({ count: N });
 		// 500 + 500 + an empty one
 		expect(
 			ran.event === "timedEventsRan" && ran.claims,

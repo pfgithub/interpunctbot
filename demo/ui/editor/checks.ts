@@ -1,0 +1,97 @@
+// The editor's checks of a message or modal: what Discord would refuse, or show
+// differently (page.ts shows them under the canvas).
+
+import {
+	allComponents,
+	COMPONENT as C,
+	type Component,
+} from "../../flow/view.ts";
+import {
+	isModal,
+	isV2,
+	type Doc,
+	type MessageDoc,
+	type ModalDoc,
+} from "./model.ts";
+
+function modalIssues(doc: ModalDoc): string[] {
+	const out: string[] = [];
+	if (!doc.title) out.push("A modal needs a title.");
+	if (doc.title.length > 45) out.push("The title is over 45 characters.");
+	if (doc.components.length > 5) out.push("A modal has at most 5 parts.");
+	if (!doc.custom_id) out.push("The modal has no custom ID.");
+	return out;
+}
+
+/** `all`: every component of the message, nested ones included. */
+function messageIssues(doc: MessageDoc, all: Component[]): string[] {
+	const out: string[] = [];
+	const v2 = isV2(doc);
+	if (v2 && (doc.content || doc.embeds?.length))
+		out.push("A components v2 message can't have content or embeds.");
+	if (!v2 && (doc.components ?? []).some((c) => c.type !== C.ROW))
+		out.push(
+			"Without components v2, a message has only rows of buttons and selects.",
+		);
+	if (all.length > 40) out.push(`${all.length} components: at most 40.`);
+	const chars = all.reduce(
+		(n, c) =>
+			n + (c.type === C.TEXT_DISPLAY ? (c.content ?? "").length : 0),
+		0,
+	);
+	if (chars > 4000) out.push(`${chars} characters of text: at most 4000.`);
+	if (
+		!v2 &&
+		!doc.content &&
+		!doc.embeds?.length &&
+		!(doc.components ?? []).length
+	)
+		out.push("The message is empty.");
+	return out;
+}
+
+/** Each kind of component's own checks, by its type. */
+const PART_CHECKS: Record<number, (c: Component, out: string[]) => void> = {
+	[C.ROW]: (c, out) => {
+		const list = c.components ?? [];
+		if (!list.length) out.push("A row is empty.");
+		if (list.length > 5) out.push("A row has more than 5 buttons.");
+		if (list.some((x) => x.type !== C.BUTTON) && list.length > 1)
+			out.push("A select has to be alone in its row.");
+	},
+	[C.CONTAINER]: (c, out) => {
+		if (!(c.components ?? []).length)
+			out.push("A container is empty: drag something into it.");
+	},
+	[C.SECTION]: (c, out) => {
+		const n = (c.components ?? []).length;
+		if (n < 1 || n > 3) out.push("A section has 1 to 3 texts.");
+		if (!c.accessory)
+			out.push("A section needs a button or thumbnail beside it.");
+	},
+	[C.BUTTON]: (c, out) => {
+		if (!c.url && !c.custom_id)
+			out.push(`The button "${c.label ?? ""}" has no custom ID.`);
+		if (!c.label && !c.emoji) out.push("A button has no label or emoji.");
+	},
+	[C.STRING_SELECT]: (c, out) => {
+		if (!(c.options ?? []).length) out.push("A select has no options.");
+	},
+};
+
+function duplicateIds(all: Component[]): string[] {
+	const ids = all.map((c) => c.custom_id).filter((x) => x);
+	const twice = ids.filter((x, i) => ids.indexOf(x) !== i);
+	return twice.length
+		? [`Custom IDs used twice: ${[...new Set(twice)].join(", ")}.`]
+		: [];
+}
+
+/** What Discord would refuse, or show differently. */
+export function issues(doc: Doc): string[] {
+	const all = allComponents(doc.components ?? []);
+	const out = isModal(doc) ? modalIssues(doc) : messageIssues(doc, all);
+	for (const c of all) PART_CHECKS[c.type]?.(c, out);
+	out.push(...duplicateIds(all));
+	return out;
+}
