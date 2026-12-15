@@ -71,11 +71,12 @@ function place(s: Playing, x: number, y: number) {
 		s.over = { winner: s.turn, reason: "Three in a row" };
 		return;
 	}
-	const stuck = range(-1, 1, (xm) =>
-		range(-1, 1, (ym) => markAt(s, ym, xm) != null),
+	// every square around the new centre is taken
+	const stuck = range(-1, 1, (dy) =>
+		range(-1, 1, (dx) => markAt(s, dx, dy) !== undefined),
 	)
 		.flat()
-		.every((t) => t);
+		.every((taken) => taken);
 	if (stuck) {
 		s.over = { winner: "Tie", reason: "No moves left" };
 		return;

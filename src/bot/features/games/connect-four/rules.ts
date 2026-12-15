@@ -1,3 +1,5 @@
+// Connect 4's rules, without Discord.
+
 import {
 	type Grid,
 	createGrid,
@@ -43,11 +45,12 @@ export const tileset = {
 export const GOAL =
 	"Try to get 4 in a row in any direction, including diagonal.";
 
-function checkWin(gameState: Connect4, placed: [number, number]): boolean {
-	const tile = tileAt(gameState.board, ...placed)!;
-	if (!tile.color) throw new Error("checkWin called at invalid location");
+/** Whether the piece just placed at `placed` makes four in a row. */
+function isWin(state: Connect4, placed: [number, number]): boolean {
+	const tile = tileAt(state.board, ...placed)!;
+	if (!tile.color) throw new Error("isWin called at invalid location");
 	return inARow(
-		(x, y) => tileAt(gameState.board, x, y),
+		(x, y) => tileAt(state.board, x, y),
 		placed,
 		4,
 		(t) => t.color === tile.color,
@@ -55,21 +58,18 @@ function checkWin(gameState: Connect4, placed: [number, number]): boolean {
 }
 
 /** Where a piece dropped in each column that isn't full lands: above the top piece. */
-function landings(gameState: Connect4): [number, number][] {
+function landings(state: Connect4): [number, number][] {
 	const out: [number, number][] = [];
-	for (let x = 0; x < gameState.board.w; x++) {
+	for (let x = 0; x < state.board.w; x++) {
 		let y = -1;
-		while (
-			y + 1 < gameState.board.h &&
-			!tileAt(gameState.board, x, y + 1)!.color
-		)
+		while (y + 1 < state.board.h && !tileAt(state.board, x, y + 1)!.color)
 			y++;
 		if (y >= 0) out.push([x, y]);
 	}
 	return out;
 }
 
-const checkTie = (gameState: Connect4) => landings(gameState).length === 0;
+const isFull = (state: Connect4) => landings(state).length === 0;
 
 /** Whose turn it is, or how the game ended. */
 function statusLine(state: Connect4): string {
@@ -94,22 +94,22 @@ export const connectFourRules: BoardRules<Connect4> = {
 		};
 	},
 	moves(state) {
-		const resmoves: Move<Connect4>[] = [];
+		const moves: Move<Connect4>[] = [];
 		for (const [x, y] of landings(state)) {
-			resmoves.push({
+			moves.push({
 				button: tileset.buttons[x]!, // a column, 0 to 6
 				player: state.players[state.turn],
 				apply: (state) => {
 					// changes `state` in place
 					setTile(state.board, x, y, { color: state.turn });
 
-					if (checkWin(state, [x, y])) {
+					if (isWin(state, [x, y])) {
 						state.status = {
 							s: "winner",
 							winner: state.players[state.turn],
 							reason: "Four in a row",
 						};
-					} else if (checkTie(state)) {
+					} else if (isFull(state)) {
 						state.status = {
 							s: "tie",
 						};
@@ -118,23 +118,21 @@ export const connectFourRules: BoardRules<Connect4> = {
 				},
 			});
 		}
-		return resmoves;
+		return moves;
 	},
 	isOver(state) {
 		return state.status.s === "winner" || state.status.s === "tie";
 	},
 	render(state: Connect4): string {
-		const statusbar = statusLine(state);
-		const renderedBoard = drawGrid(state.board, (tile) => {
-			if (tile.color) return tileset[tile.color];
-			return tileset.empty;
-		});
+		const drawn = drawGrid(state.board, (tile) =>
+			tile.color ? tileset[tile.color] : tileset.empty,
+		);
 		return `
 **Connect 4**
-${statusbar}
+${statusLine(state)}
 ==============
 ${tileset.laneHeadings.join("")}
-${renderedBoard}
+${drawn}
 ==============
 ${GOAL}`;
 	},
