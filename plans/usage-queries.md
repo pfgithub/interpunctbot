@@ -37,16 +37,21 @@ a few hundred keys a day is on the order of 1–2 M rows a year; fine for Postgr
 
 ### Metrics
 
-| metric                                                  | key                                                          | what                                                                                                                                                                                 |
-| ------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `kind`                                                  | invocation kind                                              | every command invocation, by how it was invoked                                                                                                                                      |
-| `command`                                               | `kind\|command`                                              | per command and kind; `guilds` = distinct guilds using that command that way                                                                                                         |
-| `result`                                                | `kind\|command\|result`                                      | how it ended (counted when the command finishes)                                                                                                                                     |
-| `custom_command`                                        | `list` / `command` / `sendpanel`                             | custom command and quote-list invocations, by type                                                                                                                                   |
-| `unknown_command`                                       | `replied` / `not_replied`                                    | prefix commands that matched nothing; replied = the "command not found" message was sent (not_replied: the guild turned the message off, or it started with a non-letter like `$10`) |
-| `autodelete`                                            | what the rule deletes: `all`, `chat`, `prefix`; or `publish` | autodelete rule matches (after the include/exclude roles), i.e. the rule acted on the message                                                                                        |
-| `message_content`                                       | feature                                                      | uses of features that only work with the Message Content intent (below)                                                                                                              |
-| `kind_30d`, `message_content_30d`, `custom_command_30d` | as above                                                     | rolling 30-day distinct guilds (below)                                                                                                                                               |
+| metric            | key                                                          | what                                                                                                                                                                                 |
+| ----------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `kind`            | invocation kind                                              | every command invocation, by how it was invoked                                                                                                                                      |
+| `command`         | `kind\|command`                                              | per command and kind; `guilds` = distinct guilds using that command that way                                                                                                         |
+| `result`          | `kind\|command\|result`                                      | how it ended (counted when the command finishes)                                                                                                                                     |
+| `custom_command`  | `list` / `command` / `sendpanel`                             | custom command and quote-list invocations, by type                                                                                                                                   |
+| `unknown_command` | `replied` / `not_replied`                                    | prefix commands that matched nothing; replied = the "command not found" message was sent (not_replied: the guild turned the message off, or it started with a non-letter like `$10`) |
+| `autodelete`      | what the rule deletes: `all`, `chat`, `prefix`; or `publish` | autodelete rule matches (after the include/exclude roles), i.e. the rule acted on the message                                                                                        |
+| `message_content` | feature                                                      | uses of features that only work with the Message Content intent (below)                                                                                                              |
+| `active`          | `any`                                                        | a guild that used any command; `guilds` = distinct active guilds                                                                                                                     |
+| `ticket`          | `opened` / `closed`                                          | tickets opened and closed                                                                                                                                                            |
+| `member_message`  | `welcome` / `goodbye`                                        | welcome and goodbye messages sent for a member joining or leaving                                                                                                                    |
+| `element_stale`   | `redrawn` / `refused`                                        | presses on a stored element (a game, a panel) that couldn't act: the message was redrawn to its current state, or couldn't be                                                        |
+| `error_hidden`    | `never` / `admins`                                           | text command errors the server's error setting hid                                                                                                                                   |
+| `<metric>_30d`    | as `<metric>`                                                | rolling 30-day distinct guilds (below), for `kind`, `active`, `message_content`, `custom_command`, `autodelete`, `error_hidden`, `ticket` and `member_message`                       |
 
 Invocation kinds:
 
@@ -56,7 +61,7 @@ Invocation kinds:
 | `prefix_custom`  | a prefix the guild set (e.g. `$cmd`)                                                                                                                         |
 | `mention`        | `@inter·punct cmd`. Works **without** Message Content: Discord sends the content of messages that mention the bot                                            |
 | `dm`             | a text command in a DM (DMs always come with content)                                                                                                        |
-| `slash`          | slash commands; the command is `/name sub group…` (e.g. `/set prefix`)                                                                                       |
+| `slash`          | slash commands; the command is `/name sub group…` (e.g. `/slowmode set`)                                                                                     |
 | `context_menu`   | user/message context menu commands                                                                                                                           |
 | `component`      | buttons and select menus (command = the handler name, e.g. `GAME`, `NONE`, `CREATETICKET`; `unknown` for one the code doesn't know), modal submits (`modal`) |
 
@@ -82,15 +87,15 @@ Commands that check permissions themselves, or reply with an error message, coun
 | `word_game_guess`        | a correct `randomword` guess                                                         |
 
 Also content-dependent, but visible through their command counts: `editmsg` and
-`viewmsgsource` (read another message's text), `channels sendmany`.
+`viewmsgsource` (read another message's text).
 
 ## Limitations
 
 - **Distinct guilds over a period aren't additive.** `guilds` is per day; summing days
   counts a guild once per day it was active ("guild-days"). The max of daily values is a
   lower bound on the period's distinct guilds, the sum an upper bound.
-- For the main questions there is a **rolling 30-day distinct count** per invocation kind,
-  `message_content` feature and `custom_command` type: rows `<metric>_30d` where `guilds`
+- For the main questions there is a **rolling 30-day distinct count** for the metrics
+  listed above (`ROLLING_METRICS` in `src/observability/command-usage.ts`): rows `<metric>_30d` where `guilds`
   = distinct guilds over the 30 days ending on `day` (per process; sum over processes), and
   `count` = how many of those 30 days the writing process saw. The sets live in memory, so
   a restart starts the window again: **only rows with `count = 30` in every process cover a
@@ -101,8 +106,8 @@ Also content-dependent, but visible through their command counts: `editmsg` and
   is exact.
 - If the number of shards or processes changes during a day, a guild can be in two processes
   that day and be counted twice.
-- Slash and text commands have different names (`/ping` vs `ping`, `/set prefix` vs
-  `set prefix`), so comparing them means matching names by hand.
+- Slash and text commands have different names (`/ping` vs `ping`, `/slowmode set` vs
+  `slowmode set`), so comparing them means matching names by hand.
 
 ## Queries (Postgres)
 
