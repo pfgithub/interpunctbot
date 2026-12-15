@@ -151,6 +151,21 @@ describe("mentions", () => {
 			).r,
 		).toEqual({ ok: true, pingsDropped: false });
 	});
+	it("KNOWN BUG: pings in a components v2 message don't count against the cap", () => {
+		// Discord pings the mentions in a Text Display as it does in content
+		const p = new Policy({ mentionCap: 1 });
+		const v2 = () => ({
+			flags: 1 << 15,
+			components: [{ type: 10, content: "@everyone hi" }],
+			allowed_mentions: { parse: ["everyone"] },
+		});
+		expect(msg(v2(), p).r).toEqual({ ok: true, pingsDropped: false });
+		const second = msg(v2(), p);
+		expect(second.r).toEqual({ ok: true, pingsDropped: false });
+		expect((second.body as any).allowed_mentions).toEqual({
+			parse: ["everyone"],
+		});
+	});
 	it("checks the message inside interaction responses", () => {
 		const p = new Policy();
 		const m = p.match("POST", "/interactions/1/tok/callback")!;
