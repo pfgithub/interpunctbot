@@ -11,6 +11,8 @@
 //   `pinBottom`, `pinBottomMentions`, `pinBottomDesign` and the misspelt `lastestPinBottom`).
 // - `events` → `member_messages`, its `userJoin` and `userLeave` → `welcome` and `goodbye`.
 // - `autodelete`: every rule in one form (see "Autodelete rules" below), `nextID` → `nextId`.
+// - `member_messages`: each message is its text and where it goes, on when it has both (see
+//   "Welcome and goodbye messages" below).
 // - `custom_commands`: each command's `type` says what it is (`command` → `reply`, `list` →
 //   `quotes`, `sendpanel` → `panel`), `pastebin` → `pasteId`, `guild_command_name` →
 //   `panelName`.
@@ -323,7 +325,8 @@ exports.down = async (knex) => {
 	});
 };
 
-// ---------------------------------------------------------------- autodelete, custom commands
+// ---------------------------------------------------------------- autodelete, custom commands,
+// welcome and goodbye messages
 //
 // Autodelete rules. Before: a rule per kind of the old commands (`channel`, `textonly`,
 // `user`, `role`, `prefix`, `counting`) beside the panel's `match`, each with `duration` (ms,
@@ -521,15 +524,87 @@ function customCommands(stored, to) {
 	);
 }
 
+// Welcome and goodbye messages. Before: `{action: "message", message, channel, mentions?,
+// design?}` (on; `channel` "{SystemMessagesChannel}" for the server's system channel), or
+// `{action: "none", kept?: {message, channel?, mentions?, design?}}` (off, with what the
+// panel keeps). After: `{message, channel?, inSystemChannel?, mentions?, design?}`, on when
+// it has a text and a channel; a message with neither is left out.
+
+const SYSTEM_CHANNEL = "{SystemMessagesChannel}";
+
+/** @param {unknown} m @returns {Record<string, unknown> | undefined} */
+function memberMessageUp(m) {
+	if (!isObject(m)) return undefined;
+	const from = m.action === "message" ? m : isObject(m.kept) ? m.kept : {};
+	if (typeof from.message !== "string") return undefined;
+	const channel = typeof from.channel === "string" ? from.channel : undefined;
+	return {
+		message: from.message,
+		...(channel === SYSTEM_CHANNEL
+			? { inSystemChannel: true }
+			: channel
+				? { channel }
+				: {}),
+		...(from.mentions !== undefined ? { mentions: from.mentions } : {}),
+		...(from.design !== undefined ? { design: from.design } : {}),
+	};
+}
+
+/** @param {unknown} m @returns {Record<string, unknown>} */
+function memberMessageDown(m) {
+	if (!isObject(m)) return { action: "none" };
+	const channel =
+		m.inSystemChannel === true
+			? SYSTEM_CHANNEL
+			: typeof m.channel === "string"
+				? m.channel
+				: undefined;
+	const more = {
+		...(m.mentions !== undefined ? { mentions: m.mentions } : {}),
+		...(m.design !== undefined ? { design: m.design } : {}),
+	};
+	if (m.message && channel)
+		return { action: "message", message: m.message, channel, ...more };
+	return {
+		action: "none",
+		kept: { message: m.message, ...(channel ? { channel } : {}), ...more },
+	};
+}
+
 /**
- * The autodelete rules and custom commands in their new form (up) or their old one (down).
+ * The member_messages column converted, as text; undefined if it's unset or unreadable.
+ * @param {unknown} stored
+ * @param {"up" | "down"} to
+ */
+function memberMessages(stored, to) {
+	const all = json(stored);
+	if (!isObject(all)) return undefined;
+	/** @type {Record<string, unknown>} */
+	const out = {};
+	for (const which of ["welcome", "goodbye"]) {
+		if (!Object.hasOwn(all, which)) continue;
+		const m =
+			to === "up"
+				? memberMessageUp(all[which])
+				: memberMessageDown(all[which]);
+		if (m) out[which] = m;
+	}
+	return JSON.stringify(out);
+}
+
+/**
+ * The autodelete rules, custom commands and member messages in their new form (up) or
+ * their old one (down).
  * @param {Knex} knex
  * @param {"up" | "down"} to
  */
 async function convertFeatureSettings(knex, to) {
-	await eachGuild(knex, ["autodelete", "custom_commands"], (row) => {
+	const columns = ["autodelete", "custom_commands", "member_messages"];
+	await eachGuild(knex, columns, (row) => {
 		/** @type {Record<string, unknown>} */
 		const update = {};
+		const messages = memberMessages(row.member_messages, to);
+		if (messages !== undefined) update.member_messages = messages;
 		const rules = autodeleteRules(row.autodelete, to);
 		if (rules !== undefined) update.autodelete = rules;
 		const commands = customCommands(row.custom_commands, to);

@@ -1,5 +1,5 @@
 // What the bot does when members join or leave: name-screening autoban, then the welcome and
-// goodbye messages, including an old config's {SystemMessagesChannel}. These run on the raw
+// goodbye messages, including ones posted in the server's system channel. These run on the raw
 // member events and the bot's own guild state (src/transport/guilds.ts). The settings are
 // stored in the guild's row the way the /autoban and /msgs setup panels store them
 // (src/bot/features/autoban/storage.ts, src/bot/features/welcome/storage.ts); the panels
@@ -9,7 +9,9 @@ import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { ALL_PERMISSIONS, Perm } from "../harness/fake-discord";
 
-type Message = { action: "message"; message: string; channel: string };
+type Message =
+	| { message: string; channel: string }
+	| { message: string; inSystemChannel: true };
 
 describe("member join/leave", () => {
 	const t = useBot();
@@ -39,7 +41,6 @@ describe("member join/leave", () => {
 		);
 	}
 	const welcomeIn = (channel: string, message: string): Message => ({
-		action: "message",
 		message,
 		channel,
 	});
@@ -122,16 +123,16 @@ describe("member join/leave", () => {
 		]);
 	});
 
-	it("old configs: welcome and goodbye in the system channel, with the user's name", async () => {
-		// what the settings cleanup migration made of the old welcome/goodbye columns
+	it("welcome and goodbye in the system channel, with the user's name", async () => {
+		// what the migrations made of the old bot's welcome and goodbye columns
 		const s = setup();
 		await store(s, {
 			messages: {
-				welcome: welcomeIn(
-					"{SystemMessagesChannel}",
-					"hi {Mention} ({Name})",
-				),
-				goodbye: welcomeIn("{SystemMessagesChannel}", "bye {Name}"),
+				welcome: {
+					message: "hi {Mention} ({Name})",
+					inSystemChannel: true,
+				},
+				goodbye: { message: "bye {Name}", inSystemChannel: true },
 			},
 		});
 		s.guild.systemChannelId = s.welcome.id;

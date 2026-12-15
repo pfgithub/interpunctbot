@@ -235,7 +235,6 @@ describe("welcome / goodbye messages", () => {
 				guild.id,
 				JSON.stringify({
 					welcome: {
-						action: "message",
 						message: `Welcome {Mention}! <@&${role.id}> say hi`,
 						channel: welcome.id,
 					},
@@ -257,16 +256,12 @@ describe("welcome / goodbye messages", () => {
 	});
 
 	it("welcome/goodbye: the old bot's welcome and goodbye columns post in the system channel", async () => {
-		// the settings cleanup migration turned the old columns ("Hi %s (@s)!", "Bye %s")
-		// into these (tests/unit/settings-cleanup-migration.test.ts)
+		// what the migrations made of the old bot's welcome and goodbye columns ("Hi %s
+		// (@s)!", "Bye %s")
 		const guild = t.discord.createGuild();
 		const system = guild.addChannel("system");
 		guild.systemChannelId = system.id;
-		const old = (message: string) => ({
-			action: "message",
-			message,
-			channel: "{SystemMessagesChannel}",
-		});
+		const old = (message: string) => ({ message, inSystemChannel: true });
 		await t.bot.query(
 			"insert into guilds (id, prefix, member_messages) values (?, 'ip!', ?)",
 			[
@@ -301,7 +296,7 @@ describe("welcome / goodbye messages", () => {
 		]);
 	});
 
-	it("KNOWN BUG: the panel shows a message posted in the system channel as off, with no channel", async () => {
+	it("a message posted in the system channel shows that channel on the panel", async () => {
 		const guild = t.discord.createGuild();
 		const config = guild.addChannel("config");
 		const system = guild.addChannel("system");
@@ -311,11 +306,7 @@ describe("welcome / goodbye messages", () => {
 			[
 				guild.id,
 				JSON.stringify({
-					welcome: {
-						action: "message",
-						message: "Hi {Name}!",
-						channel: "{SystemMessagesChannel}",
-					},
+					welcome: { message: "Hi {Name}!", inSystemChannel: true },
 				}),
 			],
 		);
@@ -328,9 +319,8 @@ describe("welcome / goodbye messages", () => {
 		expect(t.discord.redact(messageText(panel.body)))
 			.toMatchInlineSnapshot(`
 			"<@<user:owner>>, 
-			👋 Welcome · Off
+			👋 Welcome · <#<channel:system>>
 			-# Hi inter·punct!
-			⚠️ No channel: choose one to turn it on
 			🚪 Goodbye · Off
 			-# Nothing is posted when someone leaves."
 		`);

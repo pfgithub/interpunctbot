@@ -1,10 +1,10 @@
 // Posting the welcome message when someone joins and the goodbye message when someone
 // leaves (or is kicked or banned). A message that can't be posted (its channel is gone or
-// isn't a text channel, or an old config's system channel isn't set) is skipped quietly.
+// isn't a text channel, or the server has no system channel for one posted there) is
+// skipped quietly.
 
 import { ChannelType } from "discord-api-types/v10";
 import type * as d from "discord-api-types/v10";
-import type { MemberMessage } from "./storage";
 import { mentionsIn, withUsers } from "../../../lib/mentions";
 import { countEvent } from "../../../observability/command-usage";
 import {
@@ -13,9 +13,21 @@ import {
 	escapeNoPings,
 	textWithMentions,
 	type BackgroundCtx,
+	type GuildLookup,
 } from "../../framework";
 import { fillMember } from "./fill";
-import { loadMemberMessage, type Which } from "./storage";
+import { loadMemberMessage, type MemberMessage, type Which } from "./storage";
+
+/** The channel a message goes to, if it has one. */
+export function channelOf(
+	m: MemberMessage,
+	guilds: Pick<GuildLookup, "systemChannel">,
+	guildId: string,
+): string | undefined {
+	return m.inSystemChannel
+		? (guilds.systemChannel(guildId) ?? undefined)
+		: m.channel;
+}
 
 async function post(
 	ctx: BackgroundCtx,
@@ -23,16 +35,9 @@ async function post(
 	userId: string,
 	name: string,
 ): Promise<void> {
-	const event: MemberMessage | undefined = await loadMemberMessage(
-		ctx.guild.id,
-		which,
-	);
-	if (!event || event.action === "none") return;
-	const channelId =
-		event.channel === "{SystemMessagesChannel}"
-			? ctx.guilds.systemChannel(ctx.guild.id)
-			: event.channel;
-	if (!channelId) return;
+	const saved = await loadMemberMessage(ctx.guild.id, which);
+	const channelId = saved && channelOf(saved, ctx.guilds, ctx.guild.id);
+	if (!saved?.message || !channelId) return;
 	const channel = ctx.guilds.channel(channelId);
 	if (
 		channel?.guildId !== ctx.guild.id ||
@@ -44,20 +49,20 @@ async function post(
 			mention: `<@${userId}>`,
 			name: escapeNoPings(name),
 		});
-	// what the setter could ping, decided when it was set (older configs: the text had
-	// its mentions stripped at set time unless the setter had Mention Everyone);
+	// what the setter could ping, decided when it was set (older settings: the text had
+	// its mentions stripped when it was set unless the setter had Mention Everyone);
 	// {Mention} pings the member
 	const pings = withUsers(
-		event.mentions ?? mentionsIn(event.message),
-		event.message.includes("{Mention}") ? [userId] : [],
+		saved.mentions ?? mentionsIn(saved.message),
+		saved.message.includes("{Mention}") ? [userId] : [],
 	);
 	// a fancy message from the website, if it still reads; else the plain text
-	const design = event.design ? checkDesign(event.design) : undefined;
+	const design = saved.design ? checkDesign(saved.design) : undefined;
 	await ctx.discord.send(
 		channelId,
 		design && typeof design !== "string"
 			? designLayout(design, (t) => textWithMentions(fill(t), pings))
-			: { text: textWithMentions(fill(event.message), pings) },
+			: { text: textWithMentions(fill(saved.message), pings) },
 	);
 	countEvent("member_message", which, ctx.guild.id);
 }
@@ -80,7 +85,7 @@ export async function goodbyeOnLeave(
 ): Promise<void> {
 	// the bot itself was removed: the guild is gone from its state
 	if (ctx.guilds.guildName(ctx.guild.id) === undefined) return;
-	// the event has the user, not the member: {Name} is their global name or username
+	// the saved has the user, not the member: {Name} is their global name or username
 	await post(
 		ctx,
 		"goodbye",

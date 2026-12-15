@@ -306,12 +306,10 @@ describe("usage counters", () => {
 		const s = await setup(({ general }) => ({
 			member_messages: {
 				welcome: {
-					action: "message",
 					message: "hi {Mention}",
 					channel: general.id,
 				},
 				goodbye: {
-					action: "message",
 					message: "bye {Name}",
 					channel: general.id,
 				},

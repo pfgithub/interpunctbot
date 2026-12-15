@@ -170,7 +170,7 @@ describe("stats", () => {
 			expect(Number.isNaN((await counts()).get("prefix"))).toBe(false),
 		);
 		const before = await counts();
-		const hi = { action: "message", message: "hi", channel: "1" };
+		const hi = { message: "hi", channel: "1" };
 		const rows: [string, Record<string, string | null>][] = [
 			// defaults, written as the bot writes them
 			["910000000000000001", { prefix: "ip!" }],
@@ -197,8 +197,8 @@ describe("stats", () => {
 					autodelete: JSON.stringify({ rules: [], nextId: 2 }),
 					autoban: "[]",
 					member_messages: JSON.stringify({
-						welcome: { action: "none" },
-						goodbye: { action: "none" },
+						welcome: { message: "hi" },
+						goodbye: { message: "", channel: "1" },
 					}),
 				},
 			],

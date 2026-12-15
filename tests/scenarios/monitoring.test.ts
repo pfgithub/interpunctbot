@@ -101,7 +101,6 @@ describe("monitoring", () => {
 				}),
 				JSON.stringify({
 					welcome: {
-						action: "message",
 						message: "hi {Mention}",
 						channel: general.id,
 					},

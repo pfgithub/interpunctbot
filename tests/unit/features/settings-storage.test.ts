@@ -315,11 +315,7 @@ describe("feature settings changed at the same time", () => {
 	it("welcome: welcome and goodbye set together, both land", async () => {
 		const g = await newGuild("500000000000000006");
 		const wl = await import("../../../src/bot/features/welcome/storage");
-		const message = {
-			action: "message",
-			message: "hi",
-			channel: "1",
-		} as const;
+		const message = { message: "hi", channel: "1" };
 		await Promise.all([
 			wl.saveMemberMessage(g, "welcome", message),
 			wl.saveMemberMessage(g, "goodbye", message),

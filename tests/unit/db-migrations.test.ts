@@ -139,16 +139,27 @@ const parsed = (v: unknown): unknown =>
 	typeof v === "string" ? JSON.parse(v) : v;
 
 describe(TYPED_SETTINGS, () => {
-	/** The guild's autodelete and custom_commands after migrating up or down to `name`. */
-	async function settings(knex: KnexT) {
-		const [row] = await knex("guilds")
-			.where({ id: "1" })
-			.select("autodelete", "custom_commands");
+	/**
+	 * The first guild's autodelete, custom_commands and member messages (the `events`
+	 * column, before the migration), and the second's member messages.
+	 */
+	async function settings(knex: KnexT, migrated: boolean) {
+		const column = migrated ? "member_messages" : "events";
+		const [row, other] = await knex("guilds")
+			.orderBy("id")
+			.select("autodelete", "custom_commands", `${column} as messages`);
 		return {
 			autodelete: parsed(row.autodelete),
 			customCommands: parsed(row.custom_commands),
+			memberMessages: parsed(row.messages),
+			otherMessages: parsed(other.messages),
 		};
 	}
+	/** member messages by the `events` column's keys */
+	const asEvents = (m: { welcome?: unknown; goodbye?: unknown }) => ({
+		...(m.welcome ? { userJoin: m.welcome } : {}),
+		...(m.goodbye ? { userLeave: m.goodbye } : {}),
+	});
 
 	const OLD_RULES = {
 		rules: [
@@ -209,6 +220,27 @@ describe(TYPED_SETTINGS, () => {
 		maths: { type: "list", pastebin: "AbCd1234" },
 		roles: { type: "sendpanel", guild_command_name: "rp" },
 	};
+	const mentions = { parse: [], users: ["1"], roles: [] };
+	/** each old form of a welcome or goodbye message */
+	const OLD_MESSAGES = [
+		{
+			welcome: {
+				action: "message",
+				message: "hi",
+				channel: "40",
+				mentions,
+			},
+			goodbye: {
+				action: "message",
+				message: "bye",
+				channel: "{SystemMessagesChannel}",
+			},
+		},
+		{
+			welcome: { action: "none", kept: { message: "hi" } },
+			goodbye: { action: "none" },
+		},
+	];
 	/** a delete rule's parts that the old rules leave empty */
 	const parts = {
 		users: [],
@@ -219,18 +251,26 @@ describe(TYPED_SETTINGS, () => {
 		pausedIn: [],
 	};
 
-	it("up: every autodelete rule in one form and readable custom commands; down: back to forms the old bot reads", async () => {
+	it("up: every autodelete rule in one form, readable custom commands, and member messages without on/off; down: back to forms the old bot reads", async () => {
 		const knex = await freshDb();
 		await knex.migrate.up({ directory: MIGRATIONS, name: BASELINE });
-		await knex("guilds").insert({
-			id: "1",
-			prefix: "ip!",
-			autodelete: JSON.stringify(OLD_RULES),
-			custom_commands: JSON.stringify(OLD_COMMANDS),
-		});
+		await knex("guilds").insert([
+			{
+				id: "1",
+				prefix: "ip!",
+				autodelete: JSON.stringify(OLD_RULES),
+				custom_commands: JSON.stringify(OLD_COMMANDS),
+				events: JSON.stringify(asEvents(OLD_MESSAGES[0]!)),
+			},
+			{
+				id: "2",
+				prefix: "ip!",
+				events: JSON.stringify(asEvents(OLD_MESSAGES[1]!)),
+			},
+		]);
 		await knex.migrate.up({ directory: MIGRATIONS, name: TYPED_SETTINGS });
 		const all = { type: "all" };
-		expect(await settings(knex)).toEqual({
+		expect(await settings(knex, true)).toEqual({
 			autodelete: {
 				rules: [
 					{
@@ -299,6 +339,11 @@ describe(TYPED_SETTINGS, () => {
 				maths: { type: "quotes", pasteId: "AbCd1234" },
 				roles: { type: "panel", panelName: "rp" },
 			},
+			memberMessages: {
+				welcome: { message: "hi", channel: "40", mentions },
+				goodbye: { message: "bye", inSystemChannel: true },
+			},
+			otherMessages: { welcome: { message: "hi" } },
 		});
 
 		await knex.migrate.down({
@@ -314,7 +359,7 @@ describe(TYPED_SETTINGS, () => {
 			id,
 			...more,
 		});
-		expect(await settings(knex)).toEqual({
+		expect(await settings(knex, false)).toEqual({
 			autodelete: {
 				rules: [
 					match(1, { channels: ["10"], duration: 1000 }),
@@ -352,6 +397,9 @@ describe(TYPED_SETTINGS, () => {
 				nextID: 10,
 			},
 			customCommands: OLD_COMMANDS,
+			memberMessages: asEvents(OLD_MESSAGES[0]!),
+			// an off message without a text has nothing to keep
+			otherMessages: asEvents({ welcome: OLD_MESSAGES[1]!.welcome }),
 		});
 	});
 });

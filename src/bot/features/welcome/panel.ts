@@ -1,6 +1,5 @@
-// `ip!messages` and
-// `/msgs setup` open a small private panel for the welcome and goodbye messages, instead
-// of four set/remove commands that take the channel and the whole message as arguments.
+// `/msgs setup` (or `ip!messages`): a small private panel for the welcome and goodbye
+// messages.
 //
 // The panel is two lines, one per message: on or off, the channel, the start of the text,
 // and an Edit button. Edit opens a form with a channel picker and the text (several lines,
@@ -10,8 +9,8 @@
 // what's missing under the message, and opens with it again later. Preview sends the
 // message exactly as it is posted, only to the person pressing it, as the member.
 //
-// It replaces the old commands (`messages set welcome` and the rest: commands.ts says so
-// when one is typed). Not done in the proposal: tests.
+// Edit message (Apps → interpunct) on a posted welcome or goodbye message opens the same
+// form, and changes that message too.
 
 import { fillMember } from "./fill";
 import { backToSettings } from "../settings/back";
@@ -57,12 +56,14 @@ import {
 import { checkRequires } from "../../framework/requires";
 import { globalConfig } from "../../../config";
 import { loadMemberMessage, saveMemberMessage, type Which } from "./storage";
+import { channelOf } from "./events";
 
+/** One message as the panel shows it; on when it has a channel and a message. */
 type Side = {
 	channel: string | undefined;
 	/** empty: off; with a design, its texts (for the summary and the pings) */
 	message: string;
-	/** a fancy message from the website (UX proposal) */
+	/** a fancy message from the website */
 	design?: Design;
 	/** the mentions the message may ping, decided when it was last saved */
 	mentions?: ReturnType<typeof setterMentions>;
@@ -187,25 +188,14 @@ async function save(guildId: string, w: Which, s: Side): Promise<void> {
 	await saveMemberMessage(
 		guildId,
 		w,
-		s.channel && s.message
+		s.channel || s.message
 			? {
-					action: "message",
 					message: s.message,
-					channel: s.channel,
+					...(s.channel ? { channel: s.channel } : {}),
 					...(s.mentions ? { mentions: s.mentions } : {}),
 					...(s.design ? { design: s.design } : {}),
 				}
-			: s.channel || s.message
-				? {
-						action: "none",
-						kept: {
-							message: s.message,
-							...(s.channel ? { channel: s.channel } : {}),
-							...(s.mentions ? { mentions: s.mentions } : {}),
-							...(s.design ? { design: s.design } : {}),
-						},
-					}
-				: { action: "none" },
+			: undefined,
 	);
 }
 
@@ -354,28 +344,18 @@ function readForm(
 	return note ? { side, note } : { side };
 }
 
-async function loadSide(guildId: string, w: Which): Promise<Side> {
-	const e = await loadMemberMessage(guildId, w);
-	if (!e) return { channel: undefined, message: "" };
-	const designOf = (json: unknown[] | undefined) => {
-		const d = json ? checkDesign(json) : undefined;
-		return d && typeof d !== "string" ? { design: d } : {};
-	};
-	if (e.action === "none")
-		return {
-			channel: e.kept?.channel,
-			message: e.kept?.message ?? "",
-			...(e.kept?.mentions ? { mentions: e.kept.mentions } : {}),
-			...designOf(e.kept?.design),
-		};
+async function loadSide(ctx: Ctx, guildId: string, w: Which): Promise<Side> {
+	const m = await loadMemberMessage(guildId, w);
+	if (!m) return { channel: undefined, message: "" };
+	const design = m.design ? checkDesign(m.design) : undefined;
 	return {
-		// an old config's "{SystemMessagesChannel}" shows as no channel chosen yet
-		channel: e.channel.startsWith("{") ? undefined : e.channel,
-		message: e.message,
-		...(e.mentions ? { mentions: e.mentions } : {}),
-		...designOf(e.design),
+		channel: channelOf(m, ctx.guilds, guildId),
+		message: m.message,
+		...(m.mentions ? { mentions: m.mentions } : {}),
+		...(design && typeof design !== "string" ? { design } : {}),
 	};
 }
+
 export const panelCommand: Command = command({
 	name: "messages",
 	slash: { name: "msgs setup" },
@@ -390,15 +370,9 @@ export const panelCommand: Command = command({
 	args: {},
 	requires: { guild: true, runner: ["manage_server"] },
 	async run(ctx) {
-		const guildId = ctx.guild.id;
-		return messagesPanel.create(
-			ctx,
-			{
-				welcome: await loadSide(guildId, "welcome"),
-				goodbye: await loadSide(guildId, "goodbye"),
-			},
-			{ visibility: "private" },
-		);
+		return messagesPanel.create(ctx, await sides(ctx), {
+			visibility: "private",
+		});
 	},
 });
 
@@ -440,13 +414,14 @@ type Posted = {
 
 /** If `m` is the welcome or goodbye message as it was posted: which one, and for whom. */
 async function postedMemberMessage(
+	ctx: Ctx,
 	guildId: string,
 	m: FetchedMessage,
 ): Promise<Posted | undefined> {
 	const text = postedText(m);
 	if (text === undefined) return undefined;
 	for (const w of WHICH) {
-		const side = await loadSide(guildId, w);
+		const side = await loadSide(ctx, guildId, w);
 		if (!side.message || side.channel !== m.channelId) continue;
 		const found = templatePattern(
 			side.design ? designGist(side.design) : side.message,
@@ -478,7 +453,7 @@ export async function memberMessageEditor(
 		{ ownerIds: globalConfig.owners },
 	);
 	if (denied) return undefined;
-	const posted = await postedMemberMessage(ctx.guild.id, m);
+	const posted = await postedMemberMessage(ctx, ctx.guild.id, m);
 	if (!posted) return undefined;
 	// a route's form: its custom_id is set, so no `on` is left to resolve
 	return openModal(
@@ -506,7 +481,7 @@ export const memberMessageEditRoute = route({
 			});
 		const m = await ctx.discord.fetchMessage(channelId, messageId);
 		// matched against the setting before this change
-		const posted = m && (await postedMemberMessage(guildId, m));
+		const posted = m && (await postedMemberMessage(ctx, guildId, m));
 		await save(guildId, w, read.side);
 		const s = read.side;
 		const words = WORDS[w];
@@ -534,20 +509,20 @@ export const memberMessageEditRoute = route({
 	},
 });
 
-async function sides(guildId: string): Promise<State> {
+async function sides(ctx: GuildCtx): Promise<State> {
 	return {
-		welcome: await loadSide(guildId, "welcome"),
-		goodbye: await loadSide(guildId, "goodbye"),
+		welcome: await loadSide(ctx, ctx.guild.id, "welcome"),
+		goodbye: await loadSide(ctx, ctx.guild.id, "goodbye"),
 	};
 }
 
 /** /settings: the welcome and goodbye page, in place of the pressed message. */
 export async function welcomePage(ctx: GuildCtx): Promise<Response> {
-	return messagesPanel.swapIn(ctx, await sides(ctx.guild.id));
+	return messagesPanel.swapIn(ctx, await sides(ctx));
 }
 
 export async function welcomeSummary(ctx: GuildCtx): Promise<string> {
-	const s = await sides(ctx.guild.id);
+	const s = await sides(ctx);
 	const one = (w: Which) =>
 		`${WORDS[w].Name}: ${s[w].channel && s[w].message ? `<#${s[w].channel}>` : "off"}`;
 	return `${one("welcome")} · ${one("goodbye")}`;
