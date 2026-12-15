@@ -535,6 +535,36 @@ describe("speedrun", () => {
 		`);
 	});
 
+	it("KNOWN BUG: a run by a guest (a runner without an account) fails", async () => {
+		t.bot.allowErrorLogs();
+		const s = setup();
+		await setGame(s);
+		// speedrun.com's guests have a name and no id
+		const guest = { rel: "guest", name: "Visitor" };
+		const first = run(1, "", 1500);
+		const guestRun = {
+			...first,
+			run: { ...first.run, players: [{ ...guest, uri: "" }] },
+		};
+		t.discord.external.set(
+			`${API}/leaderboards/${game.id}/category/${anyPct.id}?embed=category,players,game`,
+			{
+				status: 200,
+				contentType: "application/json",
+				body: JSON.stringify({
+					data: {
+						runs: [guestRun],
+						category: { data: anyPct },
+						game: { data: game },
+						players: { data: [guest] },
+					},
+				}),
+			},
+		);
+		const [out] = await run_(s.general, s.member, "ip!wr");
+		expect(out).toMatch(/Something went wrong on my side/);
+	});
+
 	it("in DMs", async () => {
 		const s = setup();
 		const dm = t.discord.dmChannelFor(s.member);
