@@ -338,8 +338,6 @@ function followGuilds(
 	const reconcile = guildDeletions.reconciler({
 		mode: globalConfig.reconcileRemovedGuilds,
 		shardCount: () => gateway.getShardCount(),
-		// a server id stored in the database (src/db takes them as strings)
-		present: (id) => guildState.has(id as GuildId),
 	});
 	gateway.on("shardReady", reconcile);
 }
