@@ -66,6 +66,7 @@ import { quoted, staffPingText, WELCOME_ADDED } from "./messages";
 import { DEFAULT_DELETE_AFTER_MS } from "./close";
 import { CATEGORY_MAX, createTicket, createTicketButton } from "./create";
 import { DISABLE_ASK, disableConfirmation, turnTicketsOff } from "./disable";
+import { MANAGES_TICKETS } from "./manages-tickets";
 import type { Overwrite } from "../../../transport/guilds";
 import { botLacks } from "./bot-permissions";
 import {
@@ -1004,19 +1005,6 @@ async function postButton(
 		m.button = { channel, message: posted.id };
 	});
 }
-
-/**
- * Who may use the panel: it makes channels, sets their permissions and gives roles access
- * to them, so whoever uses it must be able to do that themselves.
- */
-export const MANAGES_TICKETS: InServer = Object.freeze({
-	guild: true,
-	runner: Object.freeze([
-		"manage_server",
-		"manage_channels",
-		"manage_roles",
-	] as const),
-});
 
 export const ticketPanel = element<State, PanelPress, InServer>({
 	kind: "TICKETS",
