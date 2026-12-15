@@ -2,20 +2,39 @@
 // replaced it, or why it's gone. The welcome feature has its own (`messages set welcome`,
 // `settings events welcome`, …).
 
-import { arg, command, fail, raw, reply, type Command } from "../../framework";
+import {
+	arg,
+	command,
+	fail,
+	raw,
+	reply,
+	type Command,
+	type CommandDocs,
+} from "../../framework";
 import { beforeCommand } from "../../framework/naming";
+
+type NoticeKind = "renamed" | "removed" | "moved" | "retired";
+
+/** The renamed notices' pages are under /help/deprecated/, where links to them point. */
+const RENAMED_PAGES = "deprecated";
+
+/** A notice's help page: hidden, and it only says the notice's kind. */
+function noticeDocs(kind: NoticeKind, name: string): CommandDocs {
+	const folder = kind === "renamed" ? RENAMED_PAGES : kind;
+	return {
+		path: `/help/${folder}/${name.replace(/ /g, "/")}`,
+		usage: name,
+		description: kind,
+		examples: [],
+		hidden: true,
+	};
+}
 
 function renamed(oldName: string, newName: string, version = "3.0"): Command {
 	const name = oldName.toLowerCase();
 	return command({
 		name,
-		docs: {
-			path: "/help/deprecated/" + name.replace(" ", "/"),
-			usage: name,
-			description: "renamed",
-			examples: [],
-			hidden: true,
-		},
+		docs: noticeDocs("renamed", name),
 		args: {},
 		slash: false,
 		run: () =>
@@ -36,13 +55,7 @@ export function removed(
 	const name = oldName.toLowerCase();
 	return command({
 		name,
-		docs: {
-			path: "/help/removed/" + name,
-			usage: name,
-			description: "removed",
-			examples: [],
-			hidden: true,
-		},
+		docs: noticeDocs("removed", name),
 		args: { rest: arg.optional(arg.words({ description: "Ignored" })) },
 		slash: false,
 		async run(ctx) {
@@ -67,13 +80,7 @@ export function moved(oldName: string, now: string): Command {
 	const name = oldName.toLowerCase();
 	return command({
 		name,
-		docs: {
-			path: "/help/moved/" + name.replace(/ /g, "/"),
-			usage: name,
-			description: "moved",
-			examples: [],
-			hidden: true,
-		},
+		docs: noticeDocs("moved", name),
 		args: { rest: arg.optional(arg.words({ description: "Ignored" })) },
 		slash: false,
 		async run(ctx) {
@@ -93,13 +100,7 @@ export function retired(oldName: string, instead: string): Command {
 	const name = oldName.toLowerCase();
 	return command({
 		name,
-		docs: {
-			path: "/help/retired/" + name.replace(/ /g, "/"),
-			usage: name,
-			description: "retired",
-			examples: [],
-			hidden: true,
-		},
+		docs: noticeDocs("retired", name),
 		args: { rest: arg.optional(arg.words({ description: "Ignored" })) },
 		slash: false,
 		run: () => reply(raw(instead)),
