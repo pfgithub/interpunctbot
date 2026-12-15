@@ -8,7 +8,7 @@ import { ordinal } from "../../../lib/text";
 import {
 	arg,
 	command,
-	commandRef,
+	callOf,
 	defer,
 	escapeNoPings,
 	fail,
@@ -16,6 +16,8 @@ import {
 	raw,
 	reply,
 	UserError,
+	usageFail,
+	type Command,
 	type Ctx,
 	type GuildCtx,
 	type Response,
@@ -44,11 +46,10 @@ async function gameAndCategory(
 ): Promise<{ gameId: string; category: api.Category }> {
 	const saved = await loadDefault(ctx.guild.id); // requires.guild
 	if (!saved) {
-		const setUp = await commandRef(
-			ctx,
-			"speedrun set",
-			"speedrun set https://speedrun.com/game Category Name",
-		);
+		const setUp = await callOf(ctx, set, {
+			page: "https://speedrun.com/game",
+			category: "Category Name",
+		});
 		throw new UserError(
 			md`Speedrun commands have not been set up on this server. Set them up with ${setUp}.${raw(MORE_INFO)}`,
 		);
@@ -169,7 +170,7 @@ function isPlace(n: number): boolean {
 	return whole !== Infinity && String(whole) === String(n) && whole > 0;
 }
 
-const leaderboard = command({
+const leaderboard: Command = command({
 	name: "leaderboard",
 	docs: {
 		path: "/help/speedrun/leaderboard",
@@ -200,11 +201,7 @@ const leaderboard = command({
 	run: (ctx, { place, category = "" }) =>
 		defer("public", async () => {
 			if (!isPlace(place)) {
-				const example = await commandRef(
-					ctx,
-					"leaderboard",
-					"leaderboard 26",
-				);
+				const example = await callOf(ctx, leaderboard, { place: "26" });
 				return fail(
 					md`A position is required, such as ${example}${raw(MORE_INFO)}`,
 				);
@@ -290,7 +287,7 @@ const disable = command({
 	},
 });
 
-const set = command({
+const set: Command = command({
 	name: "speedrun set",
 	docs: {
 		args: { page: "game link", category: { optional: false } },
@@ -298,7 +295,7 @@ const set = command({
 		description:
 			"Choose the speedrun.com game and default category for the speedrun commands. Replaces the game set before. Category names don't depend on case and the % is optional.",
 		extendedDescription:
-			'{Heading|Common problems}\n- "Usage: …speedrun set https://speedrun.com/mygame My Category" → Give the game\'s page address, then a category. Remove a / at the end of the address.\n- "No games found for the abbreviation …" → Remove anything after the game\'s name in the address (like ?…), or give only the short name from the address, like {Code|celeste}.',
+			'{Heading|Common problems}\n- "Give the game\'s speedrun.com page, then a category." → Give the game\'s page address, then a category. Remove a / at the end of the address.\n- "No games found for the abbreviation …" → Remove anything after the game\'s name in the address (like ?…), or give only the short name from the address, like {Code|celeste}.',
 		examples: [
 			{
 				in: "speedrun set https://www.speedrun.com/celeste any%",
@@ -320,10 +317,10 @@ const set = command({
 		// the game's abbreviation is the end of its page's address
 		const abbreviation = /[A-Za-z0-9_]+$/.exec(page)?.[0];
 		if (!abbreviation || !categoryName)
-			return fail(
-				raw(
-					"Usage: `speedrun set https://speedrun.com/mygame My Category`",
-				),
+			return await usageFail(
+				ctx,
+				set,
+				"Give the game's speedrun.com page, then a category.",
 			);
 		return defer("public", async () => {
 			const games = await api.gamesByAbbreviation(abbreviation);
@@ -363,4 +360,4 @@ const set = command({
 	},
 });
 
-export const commands = [wr, leaderboard, pb, rules, disable, set];
+export const commands: Command[] = [wr, leaderboard, pb, rules, disable, set];

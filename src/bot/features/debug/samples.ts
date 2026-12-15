@@ -15,19 +15,14 @@ import {
 	type Command,
 	type Row,
 } from "../../framework";
+import type { Route } from "../../framework/routes";
 import { inertButton } from "../panels/buttons";
-
-const OLD_DOCS = (path: string, name: string) => ({
-	path,
-	description: name,
-	examples: [],
-	hidden: true as const,
-});
+import { hiddenDocs } from "./hidden-docs";
 
 /** `spooky`: posts a Boo! button (selectMenuSampleButton) */
 export const selectMenuSample: Command = command({
 	name: "spooky",
-	docs: OLD_DOCS("/help/test/spooky", "spooky"),
+	docs: hiddenDocs("/help/test/spooky", "spooky"),
 	args: {},
 	requires: { fun: true },
 	slash: false,
@@ -86,7 +81,7 @@ export const selectMenuSampleButton = route({
 });
 
 /** Two buttons whose update has a bad emoji (error) or none (success): the answerer retries without it */
-export const badEmojiRetrySample = route({
+export const badEmojiRetrySample: Route<{ which: string | undefined }> = route({
 	prefix: "TESTSAFEMODE",
 	parse: ([which]) => ({ which }),
 	handle: (ctx, { which }) =>
@@ -97,7 +92,7 @@ export const badEmojiRetrySample = route({
 					button({
 						label: "× error :/",
 						style: "danger",
-						customId: "TESTSAFEMODE|error",
+						customId: badEmojiRetrySample.id("error"),
 						// not a real emoji: Discord refuses the update
 						...(which === "error"
 							? { emoji: "<:dnjklancjkd:cdjnklanl>" }
@@ -106,7 +101,7 @@ export const badEmojiRetrySample = route({
 					button({
 						label: "✓ succeed :)",
 						style: "success",
-						customId: "TESTSAFEMODE|success",
+						customId: badEmojiRetrySample.id("success"),
 					}),
 				],
 			],
@@ -119,7 +114,7 @@ const category = (label: string) =>
 /** `help2`: a menu of inert category buttons */
 export const inertHelpMenu: Command = command({
 	name: "help2",
-	docs: OLD_DOCS("/help/test/help2", "help2"),
+	docs: hiddenDocs("/help/test/help2", "help2"),
 	args: {},
 	requires: { fun: true },
 	slash: false,

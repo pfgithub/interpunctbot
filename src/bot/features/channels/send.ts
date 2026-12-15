@@ -14,11 +14,12 @@ import {
 } from "../../framework";
 import { beforeCommand, code, loadCommandPrefix } from "../../framework/naming";
 
+// a channel's type as a number: what the guild state holds
 const TEXT_CHANNEL: number = ChannelType.GuildText;
 
 const MORE_INFO =
 	"<https://interpunct.info/sending-messages-to-multiple-channels>";
-const PERMISSIONS_HELP = (bot: string) =>
+const permissionsHelp = (bot: string) =>
 	`Maybe ${bot} does not have permission to Read and Send Messages there?
 Check the channel settings to see if ${bot} has permission to read and send messages.
 > Discord Support: <https://support.discordapp.com/hc/en-us/articles/206029707-How-do-I-set-up-Permissions->
@@ -33,8 +34,6 @@ function mentionedChannels(ctx: Ctx, text: string) {
 		return c && c.guildId === ctx.guild?.id ? [c] : [];
 	});
 }
-
-const prefixOf = async (ctx: Ctx) => await loadCommandPrefix(ctx);
 
 export const send: Command = command({
 	name: "send",
@@ -95,7 +94,7 @@ ${(await callOf(ctx, send, { message: "This is my great message! #rules #general
 			if (ctx.textMessage?.content.includes("channels sendMany"))
 				return reply(
 					raw(
-						`Message sent. ${code(beforeCommand(await prefixOf(ctx)) + "channels sendMany").markdown} has been renamed, next time you can use ${(await callOf(ctx, send, { message: "#channels …message" })).markdown}`,
+						`Message sent. ${code(beforeCommand(await loadCommandPrefix(ctx)) + "channels sendMany").markdown} has been renamed, next time you can use ${(await callOf(ctx, send, { message: "#channels …message" })).markdown}`,
 					),
 					{ tone: "warning" },
 				);
@@ -109,13 +108,13 @@ ${(await callOf(ctx, send, { message: "This is my great message! #rules #general
 		if (sent.length === 0)
 			return fail(
 				raw(
-					`Your message could not be sent to ${humanList(failed, "or")}. ${PERMISSIONS_HELP(bot)}`,
+					`Your message could not be sent to ${humanList(failed, "or")}. ${permissionsHelp(bot)}`,
 				),
 			);
 		return fail(
 			raw(
 				`Your message was sent to ${humanList(sent, "and")}.
-It could not be sent to ${humanList(failed, "or")}. ${PERMISSIONS_HELP(bot)}`,
+It could not be sent to ${humanList(failed, "or")}. ${permissionsHelp(bot)}`,
 			),
 		);
 	},
