@@ -171,6 +171,7 @@ describe("quickrank / rank", () => {
 	});
 
 	it("KNOWN BUG: a rank whose second role fails is left half given", async () => {
+		t.bot.allowErrorLogs();
 		const s = setup();
 		await deliver(s, {
 			named: [["sub-10", s.sub10]],

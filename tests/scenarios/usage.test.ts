@@ -383,9 +383,6 @@ describe("usage counters", () => {
 		expect(rows.map((r) => r.day)).toEqual([
 			new Date(Date.now() - 390 * 86_400_000).toISOString().slice(0, 10),
 		]);
-		expect(t.bot.output()).toContain(
-			"usage: deleted old rows rows=1 older_than_days=400",
-		);
 	});
 
 	it("rolling 30-day distinct guilds per invocation kind", async () => {

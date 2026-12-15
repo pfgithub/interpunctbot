@@ -509,7 +509,7 @@ describe("tickets", () => {
 		// later messages don't ping again
 		const later = t.discord.mark();
 		t.discord.userSends(channel, s.member, "hello?");
-		await new Promise((r) => setTimeout(r, 500));
+		await t.discord.barrier(channel);
 		expect(t.discord.callsSince(later, (c) => c.method !== "GET")).toEqual(
 			[],
 		);
@@ -562,7 +562,7 @@ describe("tickets", () => {
 		const s = await setup({ stored: {} });
 		const { channel, header } = await openTicket(s);
 		t.discord.userSends(channel, s.member, "never mind");
-		await new Promise((r) => setTimeout(r, 300));
+		await t.discord.barrier(channel);
 		const start = t.discord.mark();
 		t.discord.userReacts(header, s.member, "🗑️");
 		await t.discord.waitForCall(

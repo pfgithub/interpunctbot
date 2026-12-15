@@ -16,6 +16,7 @@ import { logger } from "./log";
 import { errorReported, retentionDeleted } from "./metrics";
 import { truncate } from "../lib/text";
 import { discordErrorCode } from "../lib/discord-errors";
+import { testEvent } from "./test-events";
 
 const log = logger("error reports");
 
@@ -193,6 +194,7 @@ export function startErrorReportRetention(): void {
 		purgeOldErrorReports()
 			.then((n) => {
 				if (n > 0) log.info("deleted old reports", { reports: n });
+				testEvent({ event: "errorReportsPurged", count: n });
 			})
 			.catch((e: unknown) =>
 				log.error("deleting old reports failed", {

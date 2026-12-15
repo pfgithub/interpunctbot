@@ -82,7 +82,7 @@ describe("metrics endpoint", () => {
 		const before = await scrape();
 		expect(value(before, series("ready"))).toBe(1);
 		expect(before).toMatch(/^interpunct_gateway_ping_seconds /m);
-		const from = t.bot.output().length;
+		const from = t.bot.events().length;
 		t.discord.dropGateway();
 		// the fake can't resume: the shard identifies again and is ready again
 		await vi.waitFor(
@@ -93,7 +93,13 @@ describe("metrics endpoint", () => {
 		expect(value(after, series("reconnecting"))).toBeGreaterThanOrEqual(1);
 		expect(value(after, series("disconnected"))).toBe(0);
 		expect(value(after, "interpunct_gateway_ready")).toBe(1);
-		expect(t.bot.output().slice(from)).not.toMatch(/^<6>bot: ready( |$)/m);
+		// a reconnect isn't the bot becoming ready again
+		expect(
+			t.bot
+				.events()
+				.slice(from)
+				.filter((e) => e.event === "ready"),
+		).toEqual([]);
 	});
 
 	it("serves nothing but GET /metrics", async () => {

@@ -114,7 +114,7 @@ describe("help", () => {
 
 	it("/help on a moved command (ticket welcome) says where it went, as typing it does", async () => {
 		// the answer mentions /ticket once the slash commands' ids are read
-		await t.bot.waitForOutput(/slash commands: ids read/);
+		await t.bot.waitForEvent({ event: "slashIdsRead" });
 		expect(await slash(setup(), "ticket welcome")).toMatchInlineSnapshot(
 			`"\`ip!ticket welcome\` has a new home. Tickets are set up in one place now: </ticket:<id>> has every setting, posts the button members press, and opens a test ticket."`,
 		);

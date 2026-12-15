@@ -83,6 +83,7 @@ describe("monitoring", () => {
 	});
 
 	it("dashboards, recording rules and alerts use only exported metrics; the VM fixture is current", async () => {
+		t.bot.allowErrorLogs();
 		// traffic, so that most series have samples (for the fixture)
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");

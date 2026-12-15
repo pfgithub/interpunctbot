@@ -32,6 +32,7 @@ import {
 	retentionDeleted,
 } from "../observability/metrics";
 import { sleep } from "../lib/sleep";
+import { testEvent } from "../observability/test-events";
 
 const log = logger("guilds");
 
@@ -132,6 +133,7 @@ export function scheduleGuildDeletion(
 				retry_s: retryMs / 1000,
 				err: e,
 			});
+			testEvent({ event: "guildDataScheduleFailed", guild: guildId });
 			// a rejoin (cancelGuildDeletion) or a newer removal clears this timer
 			setGuildTimer(guildId, retryMs, () => {
 				scheduleGuildDeletion(
@@ -149,6 +151,7 @@ export function scheduleGuildDeletion(
 		}
 		arm(deps, guildId, deleteAfter, GUILD_DELETE_DELAY_MS);
 		log.info("left, data deletion scheduled", { guild: guildId });
+		testEvent({ event: "guildDataScheduled", guild: guildId, why: "left" });
 	});
 }
 
@@ -168,6 +171,12 @@ export function cancelGuildDeletion(guildId: string): Promise<void> {
 		if (n > 0)
 			log.info("rejoined, data deletion canceled", {
 				guild: guildId,
+			});
+		if (n > 0)
+			testEvent({
+				event: "guildDataKept",
+				guild: guildId,
+				why: "rejoined",
 			});
 	});
 }
@@ -208,6 +217,11 @@ async function processGuildDeletion(
 		log.info("still a member, data deletion canceled", {
 			guild: guildId,
 		});
+		testEvent({
+			event: "guildDataKept",
+			guild: guildId,
+			why: "stillMember",
+		});
 		return;
 	}
 	// The answer may be stale by now: a rejoin while Discord was asked deletes the row
@@ -223,11 +237,17 @@ async function processGuildDeletion(
 		log.info("canceled or rescheduled during the check, data kept", {
 			guild: guildId,
 		});
+		testEvent({
+			event: "guildDataKept",
+			guild: guildId,
+			why: "changedDuringCheck",
+		});
 		return;
 	}
 	guildDataDeletion("deleted");
 	retentionDeleted("guild_data", 1);
 	log.info("data deleted", { guild: guildId });
+	testEvent({ event: "guildDataDeleted", guild: guildId });
 }
 
 /**
@@ -242,12 +262,12 @@ async function sweepGuildDeletions(
 	const now = Date.now();
 	const rows = await pendingDeletions().orderBy("delete_after").select("*");
 	let armed = 0;
-	let first = true;
+	let due = 0;
 	for (const row of rows) {
 		const at = Number(row.delete_after);
 		if (at <= now) {
-			if (!first) await sleep(SWEEP_GAP_MS, { unref: true });
-			first = false;
+			if (due) await sleep(SWEEP_GAP_MS, { unref: true });
+			due++;
 			await processGuildDeletion(deps, row.guild_id, at);
 		} else if (
 			opts.armFuture &&
@@ -258,6 +278,7 @@ async function sweepGuildDeletions(
 			arm(deps, row.guild_id, at, at - now);
 		}
 	}
+	testEvent({ event: "guildDeletionsSwept", due, armed });
 }
 
 let sweepTimer: NodeJS.Timeout | undefined;
@@ -374,13 +395,19 @@ async function reconcileGuildDeletions(
 								),
 							);
 				}
-				for (const id of due)
+				for (const id of due) {
 					log.info(
 						dry
 							? "not in READY, data deletion not scheduled (dry run)"
 							: "not in READY, data deletion scheduled",
 						{ guild: id },
 					);
+					testEvent({
+						event: "guildDataScheduled",
+						guild: id,
+						why: dry ? "notInReadyDryRun" : "notInReady",
+					});
+				}
 				scheduled += due.length;
 				guildReconciled(dry ? "dry_run" : "scheduled", due.length);
 			}
@@ -414,14 +441,19 @@ export function guildReconciler(
 		for (const id of shards) done.add(id);
 		const started = Date.now();
 		reconcileGuildDeletions(opts, shards)
-			.then((n) =>
+			.then((n) => {
 				log.info("reconciled with READY", {
 					shards: [...shards].join(","),
 					mode: opts.mode,
 					scheduled: n,
 					ms: Date.now() - started,
-				}),
-			)
+				});
+				testEvent({
+					event: "guildsReconciled",
+					shards: [...shards],
+					scheduled: n,
+				});
+			})
 			.catch((e: unknown) =>
 				log.error("reconciling with READY failed", {
 					shards: [...shards].join(","),

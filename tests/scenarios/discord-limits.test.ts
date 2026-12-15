@@ -112,6 +112,7 @@ describe("an answer Discord refuses (Invalid Form Body)", () => {
 	}
 
 	it("a refused update isn't sent again: the press answers with an error, the next one redraws", async () => {
+		t.bot.allowErrorLogs();
 		const s = await game();
 		t.discord.refuseRoutes.set(CALLBACK, 1);
 		const start = t.discord.mark();

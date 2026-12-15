@@ -53,9 +53,7 @@ describe("games retention", () => {
 	}
 
 	it("elements unused for 90 days are purged at startup, newer ones are kept", async () => {
-		await t.bot.waitForOutput(
-			/elements: deleted unused elements elements=1 unused_days=90/,
-		);
+		await t.bot.waitForEvent({ event: "elementsPurged", count: 1 });
 		const ids = await t.bot.query<{ id: string | number }>(
 			"select id from elements order by id",
 		);

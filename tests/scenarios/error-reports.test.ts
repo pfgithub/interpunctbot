@@ -32,9 +32,7 @@ describe("error reports", () => {
 	}
 
 	it("reports not seen for 30 days are purged at startup", async () => {
-		await t.bot.waitForOutput(
-			/error reports: deleted old reports reports=1/,
-		);
+		await t.bot.waitForEvent({ event: "errorReportsPurged", count: 1 });
 		const rows = await t.bot.query<{ fingerprint: string }>(
 			"select fingerprint from error_reports where guild_id = '111'",
 		);
@@ -42,6 +40,7 @@ describe("error reports", () => {
 	});
 
 	it("a crashing command is one report with a count, keyed by the command, not its text", async () => {
+		t.bot.allowErrorLogs();
 		const s = setup();
 		const codes: string[] = [];
 		for (let i = 0; i < 2; i++) {

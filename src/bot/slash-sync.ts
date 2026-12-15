@@ -13,6 +13,7 @@ import type {
 	SlashCommandList,
 	UnsubmittedAPIApplicationCommand,
 } from "./slash-commands";
+import { testEvent } from "../observability/test-events";
 
 const log = logger("slash commands");
 
@@ -74,6 +75,7 @@ async function loadCommandIds(bot: Deps): Promise<void> {
 		});
 		setCommandIds(res);
 		log.info("ids read", { count: res.length });
+		testEvent({ event: "slashIdsRead", count: res.length });
 	} catch (e) {
 		log.warn("reading the ids failed", { err: e });
 	}
@@ -153,6 +155,7 @@ export async function syncSlashCommands(
 ): Promise<void> {
 	if (!shouldUpdateCommandsHere()) {
 		log.info("not syncing in this process");
+		testEvent({ event: "slashCommandsSynced", synced: false });
 		await loadCommandIds(bot);
 		return;
 	}
@@ -202,5 +205,6 @@ export async function syncSlashCommands(
 		}
 	}
 	log.info("up to date");
+	testEvent({ event: "slashCommandsSynced", synced: true });
 	await loadCommandIds(bot);
 }

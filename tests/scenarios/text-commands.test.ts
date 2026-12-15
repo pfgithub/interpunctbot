@@ -97,7 +97,7 @@ describe("text commands", () => {
 		// then something that does get answered, so we know the bot has processed the earlier messages
 		t.discord.userSends(channel, member, "ip!test");
 		await t.discord.waitForBotMessage(channel, { after: start });
-		await new Promise((r) => setTimeout(r, 200));
+		await t.discord.barrier(channel);
 		expect(
 			t.discord
 				.callsSince(start, (c) => c.method !== "GET")
@@ -191,7 +191,7 @@ describe("text commands", () => {
 			after: start,
 			match: /it works!/,
 		});
-		await new Promise((r) => setTimeout(r, 200));
+		await t.discord.barrier(channel);
 		expect(
 			t.discord.callsSince(
 				start,

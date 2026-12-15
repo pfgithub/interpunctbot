@@ -48,11 +48,11 @@ describe("pinbottom", () => {
 		{ submit: { Channel: [channel], Message: text } },
 	];
 
-	/** Someone chats in `channel`; what the bot posts and deletes there within `wait` ms. */
-	async function chat(s: FlowSession, channel: FakeChannel, wait = 400) {
+	/** Someone chats in `channel`; what the bot posts and deletes there in answer. */
+	async function chat(s: FlowSession, channel: FakeChannel) {
 		const start = t.discord.mark();
 		t.discord.userSends(channel, s.user("member"), "chat");
-		await new Promise((r) => setTimeout(r, wait));
+		await t.discord.barrier(channel);
 		return botActivity(start, channel);
 	}
 	function botActivity(start: number, channel: FakeChannel) {
@@ -174,7 +174,7 @@ describe("pinbottom", () => {
 		t.discord.deliverGuild(guild);
 		const start = t.discord.mark();
 		t.discord.userSends(general, member, "chat");
-		await new Promise((r) => setTimeout(r, 400));
+		await t.discord.barrier(general);
 		// (deleting the gone copy fails quietly)
 		const posts = t.discord.callsSince(
 			start,
@@ -211,7 +211,7 @@ describe("pinbottom", () => {
 		await new Promise((r) => setTimeout(r, 5200));
 		const start = t.discord.mark();
 		t.discord.webhookSends(other, "hook", "from a webhook");
-		await new Promise((r) => setTimeout(r, 400));
+		await t.discord.barrier(other);
 		expect(botActivity(start, other)).toEqual([]);
 	}, 30_000);
 

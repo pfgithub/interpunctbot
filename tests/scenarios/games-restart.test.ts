@@ -2,7 +2,7 @@
 // after the bot restarts (a deploy or a crash), from the stored state. (Battleship's old
 // setup-only boards, BTTL, are pressed after a restart in games-migration.test.ts.)
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
 import { rowsOf, textOf } from "../harness/layout";
 import {
@@ -130,6 +130,7 @@ describe("games after a restart", () => {
 	});
 
 	it("an answer Discord refused still moved the game on: the next press redraws it, and the one after acts", async () => {
+		t.bot.allowErrorLogs();
 		const s = setup();
 		const mark = t.discord.mark();
 		t.discord.userSends(s.general, s.alice, "ip!tictactoe");
@@ -141,9 +142,12 @@ describe("games after a restart", () => {
 		try {
 			t.bot.allowEdgeRefusals();
 			t.discord.clickButton(msg, s.bob, join);
-			await t.bot.waitForOutput(
-				/framework interaction failed|10062/,
-				5000,
+			await vi.waitFor(
+				() =>
+					expect(t.discord.interactionErrors.length).toBeGreaterThan(
+						0,
+					),
+				{ timeout: 5000 },
 			);
 		} finally {
 			t.discord.interactionDeadlineMs = 3000;

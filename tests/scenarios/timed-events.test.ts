@@ -81,9 +81,7 @@ describe("timed events maintenance", () => {
 	it("purges completed events older than 7 days, keeps the rest", async () => {
 		// the rows were stored before the bot started (beforeStart), so the first purge,
 		// 5 bot-minutes after startup, sees them all; the line is logged after its delete
-		await t.bot.waitForOutput(
-			/timed events: deleted completed events events=2/,
-		);
+		await t.bot.waitForEvent({ event: "timedEventsPurged", count: 2 });
 		const remaining = (
 			await t.bot.query<{ key: string }>(
 				"select key from timed_events where key like 'PURGE:%' order by key",
@@ -300,7 +298,7 @@ describe("timed events maintenance", () => {
 				"BURST:" + i,
 			);
 		}
-		const mark = t.bot.output().length;
+		const mark = t.bot.events().length;
 		const start = t.discord.mark();
 		// one statement, so the scheduler sees all of them at once
 		await t.bot.query(
@@ -308,16 +306,15 @@ describe("timed events maintenance", () => {
 				tuples.join(", "),
 			values,
 		);
-		await t.bot.waitForOutput(
-			/timed events: ran due events events=\d+ claims=\d+/,
-			30_000,
-			mark,
+		const ran = await t.bot.waitForEvent(
+			{ event: "timedEventsRan" },
+			{ timeout: 30_000, from: mark },
 		);
-		const m = /timed events: ran due events events=(\d+) claims=(\d+)/.exec(
-			t.bot.output().slice(mark),
-		)!;
-		expect(Number(m[1])).toBe(N);
-		expect(Number(m[2])).toBeLessThanOrEqual(3); // 500 + 500 + an empty one
+		expect(ran).toMatchObject({ count: N });
+		// 500 + 500 + an empty one
+		expect(
+			ran.event === "timedEventsRan" && ran.claims,
+		).toBeLessThanOrEqual(3);
 		const deletes = t.discord.callsSince(
 			start,
 			(c) => c.route === DELETE_ROUTE && c.params.channel === s.auto.id,

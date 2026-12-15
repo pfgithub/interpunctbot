@@ -29,6 +29,7 @@ import {
 	countResult,
 	type InvocationKind,
 } from "../observability/command-usage";
+import { testEvent } from "../observability/test-events";
 
 const log = logger("commands");
 
@@ -200,6 +201,11 @@ export function listenForMessages({
 				const entry = newest.get(data.channel_id);
 				if (entry && --entry.dispatching === 0)
 					newest.delete(data.channel_id);
+				testEvent({
+					event: "messageHandled",
+					channel: data.channel_id,
+					message: data.id,
+				});
 			});
 	});
 

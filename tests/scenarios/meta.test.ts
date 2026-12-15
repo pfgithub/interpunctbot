@@ -162,7 +162,7 @@ describe("/diagnose", () => {
 			[s.guild.id, JSON.stringify({ welcome: "Hi there" })],
 		);
 		// once the bot has read the commands' ids, /ticket is a mention
-		await t.bot.waitForOutput(/slash commands: ids read/);
+		await t.bot.waitForEvent({ event: "slashIdsRead" });
 		const r = await slash(s.general, s.member, "diagnose");
 		expect(r.data.content).toMatchInlineSnapshot(`
 			"Diagnostics:

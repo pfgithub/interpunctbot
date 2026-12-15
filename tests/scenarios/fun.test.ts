@@ -64,7 +64,7 @@ describe("fun commands", () => {
 	it("every text command refuses when fun is off; /ping too, /remindme doesn't", async () => {
 		const s = await setup({ fun: false });
 		// the refusal links /settings once the bot has read the commands' ids
-		await t.bot.waitForOutput(/slash commands: ids read/);
+		await t.bot.waitForEvent({ event: "slashIdsRead" });
 		const replies: Record<string, string[]> = {};
 		for (const cmd of [
 			"ping",

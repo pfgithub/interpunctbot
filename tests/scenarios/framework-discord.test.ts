@@ -103,6 +103,7 @@ describe("framework: newer Discord features", () => {
 	});
 
 	it("an element's legacy message becomes a layout on the next press, and can't go back", async () => {
+		t.bot.allowErrorLogs();
 		const s = setup();
 		const msg = await text(s, "ip!fwnew flip");
 		expect(msg.flags & V2).toBe(0);
@@ -157,6 +158,7 @@ describe("framework: newer Discord features", () => {
 	});
 
 	it("and through an edit outside an interaction; a layout edited into a legacy message is refused", async () => {
+		t.bot.allowErrorLogs();
 		const s = setup();
 		const start = t.discord.mark();
 		const reply = await text(s, "ip!fwnew relay", /Relayed/);

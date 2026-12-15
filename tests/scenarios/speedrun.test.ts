@@ -151,7 +151,7 @@ describe("speedrun", () => {
 		const start = t.discord.mark();
 		t.discord.userSends(channel, user, cmd);
 		await t.discord.waitForBotMessage(channel, { after: start });
-		await new Promise((r) => setTimeout(r, 100));
+		await t.discord.barrier(channel);
 		return t.discord
 			.callsSince(
 				start,
