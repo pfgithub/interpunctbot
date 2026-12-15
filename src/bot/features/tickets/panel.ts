@@ -19,6 +19,7 @@ import {
 	PermissionFlagsBits as P,
 } from "discord-api-types/v10";
 import { durationFormat } from "../../../lib/duration-format";
+import { logger } from "../../../observability/log";
 import {
 	boxValue,
 	button,
@@ -35,6 +36,7 @@ import {
 	modalText,
 	raw,
 	readBox,
+	refusedForPermission,
 	reply,
 	roleSelect,
 	row,
@@ -171,10 +173,30 @@ function ticketOverwrites(
 	return out;
 }
 
+const log = logger("tickets");
+
 const CANT_MAKE =
 	"⚠️ I couldn't do that: my role needs **Manage Channels** and **Manage Roles** in the server settings.";
 
-/** Makes the ticket category or the transcripts channel; its id, or undefined if Discord said no. */
+/**
+ * Whether `e` is Discord refusing the bot a permission as it made or changed a channel for
+ * the panel, which then says what its role needs; the refusal is logged. Anything else isn't
+ * the server's to fix: the caller throws it.
+ */
+function isRefusal(e: unknown, ctx: GuildCtx, action: string): boolean {
+	if (!refusedForPermission(e)) return false;
+	log.warn("discord refused a panel change", {
+		guild: ctx.guild.id,
+		action,
+		err: e,
+	});
+	return true;
+}
+
+/**
+ * Makes the ticket category or the transcripts channel; its id, or undefined if Discord
+ * refused a permission.
+ */
 async function createChannel(
 	ctx: GuildCtx,
 	config: TicketConfig,
@@ -200,8 +222,9 @@ async function createChannel(
 				: ticketOverwrites(ctx, [], staffRoles(config)),
 		});
 		return made.id;
-	} catch {
-		return undefined;
+	} catch (e) {
+		if (isRefusal(e, ctx, "make " + what)) return undefined;
+		throw e;
 	}
 }
 
@@ -219,9 +242,9 @@ const canSee = (ctx: Ctx, channel: string, role: string) =>
 		.overwrites(channel)
 		?.some((o) => o.id === role && o.allow & P.ViewChannel);
 
-/** Lets `roles` see the ticket category; false if Discord said no. */
+/** Lets `roles` see the ticket category; false if Discord refused a permission. */
 async function letStaffSee(
-	ctx: Ctx,
+	ctx: GuildCtx,
 	category: string | undefined,
 	roles: string[],
 ): Promise<boolean> {
@@ -249,8 +272,9 @@ async function letStaffSee(
 			missing.every((r) => canSee(ctx, category, r)),
 		);
 		return true;
-	} catch {
-		return false;
+	} catch (e) {
+		if (isRefusal(e, ctx, "let staff see")) return false;
+		throw e;
 	}
 }
 
@@ -855,8 +879,10 @@ export const ticketPanel = element<State, Msg, InServer>({
 						"Ticket category permissions, from /ticket",
 					);
 					await waitForGuildState(() => !categoryProblem(ctx, id));
-				} catch {
-					return { response: warn(CANT_MAKE) };
+				} catch (e) {
+					if (isRefusal(e, ctx, "fix category"))
+						return { response: warn(CANT_MAKE) };
+					throw e;
 				}
 				// the same state: shown again, with what guild state knows now
 				return { state };

@@ -390,7 +390,8 @@ describe("tickets", () => {
 		expect(t.discord.channelNamed(s.guild, "Tickets")).toBeUndefined();
 	});
 
-	it("KNOWN BUG: Make one, when Discord fails for another reason, says my role lacks permissions", async () => {
+	it("Make one, when Discord fails for another reason: an error on my side, not a permission to fix", async () => {
+		t.bot.allowErrorLogs(); // the failure is reported
 		const s = await setup();
 		const panel = await Panel.open(
 			t.discord,
@@ -399,11 +400,11 @@ describe("tickets", () => {
 			"ip!ticket",
 		);
 		t.discord.refuseRoutes.set(CREATE_CHANNEL, 1);
-		expect(warnings(await panel.press("Make one"))).toMatchInlineSnapshot(`
-			[
-			  "<:warning:0> ⚠️ I couldn't do that: my role needs **Manage Channels** and **Manage Roles** in the server settings.",
-			]
-		`);
+		expect(warnings(await panel.press("Make one"))).toEqual([
+			expect.stringMatching(
+				/^<:error:0> Something went wrong on my side/,
+			),
+		]);
 	});
 
 	it("Turn tickets off: asks first, then removes every setting; the old invitation does nothing", async () => {
