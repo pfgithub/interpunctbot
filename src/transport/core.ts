@@ -1,7 +1,9 @@
 // @discordjs/core's Client over the edge: the gateway events of this process's shards
 // (./edge-client.ts, EdgeGateway) and REST through the edge.
 //
-//   core.on(GatewayDispatchEvents.MessageCreate, ({ data, api, shardId }) => …)
+//   core.on(GatewayDispatchEvents.MessageCreate, ({ data, shardId }) => …)
+//
+// REST calls go through src/transport/discord-rest.ts, by route (lint refuses the handlers' `api`).
 //
 // Handlers read raw payloads and our own state (./guilds.ts).
 

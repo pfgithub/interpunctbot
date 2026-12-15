@@ -148,6 +148,22 @@ export default tseslint.config(
 		},
 	},
 	{
+		// REST goes through src/transport/discord-rest.ts, by route; @discordjs/core still hands
+		// its event handlers an `api` that would bypass the route table
+		files: ["src/**/*.ts"],
+		rules: {
+			"no-restricted-syntax": [
+				"error",
+				{
+					selector:
+						'CallExpression[callee.property.name="on"] > :function > ObjectPattern > Property[key.name="api"]',
+					message:
+						"Call Discord through DiscordRest (src/transport/discord-rest.ts), by route.",
+				},
+			],
+		},
+	},
+	{
 		// the fake Discord's REST bodies and the payloads tests read back are loosely typed
 		// JSON (`any`); typing them is a task of its own
 		files: ["tests/**"],
