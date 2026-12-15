@@ -147,4 +147,16 @@ describe("/play and the games' lobby", () => {
 		await step("alice", { click: "Rematch" });
 		expect(post()).toContain("Player 2: @bob, pick to join.");
 	});
+
+	it("KNOWN BUG: rock paper scissors: a challenge's Cancel refusal names only the starter, though the member challenged can cancel too", async () => {
+		const { step, text, post } = await open();
+		await step("alice", {
+			slash: "play",
+			options: { game: "rock_paper_scissors", opponent: "bob" },
+		});
+		await step("cara", { click: "Cancel" });
+		expect(text("cara")).toContain("Only @alice can cancel.");
+		await step("bob", { click: "Cancel" });
+		expect(post()).toContain("Canceled by @bob.");
+	});
 });
