@@ -57,7 +57,7 @@ export function boardGame<T>(def: {
 	 */
 	board: (
 		moves: ReadonlySet<string> | undefined,
-		rendered: string[],
+		rendered: string,
 		state: Playing<T>,
 	) => [content: string, rows: Row<string>[]];
 	/** the player to move */

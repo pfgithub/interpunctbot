@@ -1,10 +1,9 @@
 import {
 	makeBoard,
-	makeTileset,
 	Player,
-	makeRules,
 	MoveSet,
 	Board,
+	type GameConfig,
 } from "../shared/board";
 import * as gl from "../shared/board";
 import { emoji } from "../../../framework";
@@ -23,7 +22,7 @@ export type Connect4 = {
 		| { s: "tie" };
 };
 
-export const tileset = makeTileset({
+export const tileset = {
 	r: emoji("e_r"),
 	y: emoji("e_y"),
 	empty: emoji("e_w"),
@@ -37,7 +36,11 @@ export const tileset = makeTileset({
 		emoji("number6"),
 		emoji("number7"),
 	],
-});
+};
+
+/** How to win, under the board and in the Rules answer. */
+export const GOAL =
+	"Try to get 4 in a row in any direction, including diagonal.";
 
 function checkWin(gameState: Connect4, placed: [number, number]): boolean {
 	const tile = gl.boardGet(gameState.board, ...placed)!;
@@ -50,17 +53,21 @@ function checkWin(gameState: Connect4, placed: [number, number]): boolean {
 	);
 }
 
-function checkTie(gameState: Connect4): boolean {
+/** Where a piece dropped in each column that isn't full lands. */
+function landings(gameState: Connect4): [number, number][] {
+	const out: [number, number][] = [];
 	for (let tx = 0; tx < 7; tx++) {
 		const found = gl.boardSearch(gameState.board, [tx, 0], (tile, x, y) => {
 			return tile.color ? "previous" : [x, y + 1];
 		});
-		if (found) return false;
+		if (found) out.push([found.x, found.y]);
 	}
-	return true;
+	return out;
 }
 
-export const connectFourRules = makeRules<Connect4>({
+const checkTie = (gameState: Connect4) => landings(gameState).length === 0;
+
+export const connectFourRules: GameConfig<Connect4> = {
 	setup(players) {
 		return {
 			board: makeBoard(7, 6, () => ({})),
@@ -75,14 +82,9 @@ export const connectFourRules = makeRules<Connect4>({
 	},
 	getMoves(state) {
 		const resmoves: MoveSet<Connect4> = [];
-		for (let tx = 0; tx < 7; tx++) {
-			const found = gl.boardSearch(state.board, [tx, 0], (tile, x, y) => {
-				return tile.color ? "previous" : [x, y + 1];
-			});
-			if (!found) continue;
-			const [x, y] = [found.x, found.y];
+		for (const [x, y] of landings(state)) {
 			resmoves.push({
-				button: tileset.tiles.buttons[x]!, // a column, 0 to 6
+				button: tileset.buttons[x]!, // a column, 0 to 6
 				player: state.players[state.turn],
 				apply: (state) => {
 					// changes `state` in place
@@ -108,10 +110,9 @@ export const connectFourRules = makeRules<Connect4>({
 	checkGameOver(state) {
 		return state.status.s === "winner" || state.status.s === "tie";
 	},
-	render(state: Connect4): string[] {
+	render(state: Connect4): string {
 		const currentplayer = state.players[state.turn];
-		const playercolor =
-			state.turn === "r" ? tileset.tiles.r : tileset.tiles.y;
+		const playercolor = state.turn === "r" ? tileset.r : tileset.y;
 		const statusbar =
 			state.status.s === "playing"
 				? `<@${currentplayer.id}>'s turn (${playercolor})`
@@ -121,18 +122,16 @@ export const connectFourRules = makeRules<Connect4>({
 						? `Tie`
 						: "never.";
 		const renderedBoard = gl.boardRender(state.board, (tile) => {
-			if (tile.color) return tileset.tiles[tile.color];
-			return tileset.tiles.empty;
+			if (tile.color) return tileset[tile.color];
+			return tileset.empty;
 		});
-		return [
-			`
+		return `
 **Connect 4**
 ${statusbar}
 ==============
-${tileset.tiles.laneHeadings.join("")}
+${tileset.laneHeadings.join("")}
 ${renderedBoard}
 ==============
-Try to get 4 in a row in any direction, including diagonal.`,
-		];
+${GOAL}`;
 	},
-});
+};

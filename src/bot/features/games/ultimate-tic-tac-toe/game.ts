@@ -20,8 +20,8 @@ export const [ultimateTicTacToe, ultimateTicTacToeLobby] = boardGame({
 	],
 	board(moves, rendered, playing) {
 		// render returns the board
-		if (!moves) return [rendered[0]!, [[rulesButton()]]];
-		const ts = rules.tileset.tiles;
+		if (!moves) return [rendered, [[rulesButton()]]];
+		const ts = rules.tileset;
 		const status = playing.state.status;
 		const picking = status.s === "playing" && status.board === "pick";
 		const style = picking ? "primary" : "secondary";
@@ -29,7 +29,7 @@ export const [ultimateTicTacToe, ultimateTicTacToeLobby] = boardGame({
 		const n = (i: number) =>
 			moveButton(moves, ts.buttons[i]!, String(i + 1), style);
 		return [
-			rendered[0]!,
+			rendered,
 			[
 				[n(0), n(1), n(2)],
 				[n(3), n(4), n(5)],

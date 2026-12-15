@@ -1,12 +1,11 @@
 // 3x3 grid of tic tac toe games
 import {
 	makeBoard,
-	makeTileset,
 	Player,
-	makeRules,
 	MoveSet,
 	Board,
 	Pos,
+	type GameConfig,
 } from "../shared/board";
 import * as gl from "../shared/board";
 
@@ -32,13 +31,13 @@ function checkWin(board: Board<MegaTile | OneTile>, placed: Pos): boolean {
 	);
 }
 
-export const tileset = makeTileset({
+export const tileset = {
 	x: "❎",
 	o: "🅾️",
 	blank: "⬜",
 	backbtn: "↩️",
 	buttons: ["1️⃣", "2⃣", "3⃣", "4⃣", "5⃣", "6⃣", "7⃣", "8⃣", "9⃣"],
-});
+};
 
 const megatiles = {
 	"~": ["⬛⬛⬛", "🇹​🇮​🇪", "⬛⬛⬛"],
@@ -86,7 +85,7 @@ function getMoves(state: UltimateTicTacToe): MoveSet<UltimateTicTacToe> {
 		gl.boardForEach(state.board, (tile, x, y) => {
 			if (typeof tile === "string") return;
 			resmoves.push({
-				button: tileset.tiles.buttons[y * 3 + x]!, // a square of the 3 by 3 board
+				button: tileset.buttons[y * 3 + x]!, // a square of the 3 by 3 board
 				player: state.players[turn],
 				apply: (state) => {
 					state.status = {
@@ -114,7 +113,7 @@ function getMoves(state: UltimateTicTacToe): MoveSet<UltimateTicTacToe> {
 	gl.boardForEach(smallBoard(state), (tile, x, y) => {
 		if (tile === "x" || tile === "o") return; // invalid move
 		resmoves.push({
-			button: tileset.tiles.buttons[y * 3 + x]!, // a square of the 3 by 3 board
+			button: tileset.buttons[y * 3 + x]!, // a square of the 3 by 3 board
 			player: state.players[turn],
 			apply: (state) => {
 				const minitile = smallBoard(state);
@@ -151,7 +150,7 @@ function getMoves(state: UltimateTicTacToe): MoveSet<UltimateTicTacToe> {
 	});
 	if (state.status.back) {
 		resmoves.push({
-			button: tileset.tiles.backbtn,
+			button: tileset.backbtn,
 			player: state.players[turn],
 			apply: (state) => {
 				state.status = { s: "playing", turn, board: "pick" };
@@ -172,7 +171,7 @@ function render(state: UltimateTicTacToe) {
 	let statusbar = "never";
 	if (state.status.s === "playing") {
 		const currentplayer = state.players[state.status.turn];
-		const playercolor = tileset.tiles[state.status.turn];
+		const playercolor = tileset[state.status.turn];
 		statusbar = `<@${currentplayer.id}>'s turn (${playercolor})`;
 	} else if (state.status.s === "winner") {
 		statusbar = `<@${state.status.winner.id}> won! (${state.status.reason})`;
@@ -181,26 +180,21 @@ function render(state: UltimateTicTacToe) {
 	}
 
 	// make tiles like
-	const renderedBoard = gl.boardMegarender(
-		state.board,
-		3,
-		3,
-		(tile, x, y) => {
-			if (typeof tile === "string") return megatiles[tile];
-			return gl
-				.boardRender(tile, (tyle, tx, ty) => {
-					if (tyle) return tileset.tiles[tyle];
-					if (state.status.s === "playing") {
-						if (state.status.board === "pick")
-							return tileset.tiles.buttons[y * 3 + x]!; // squares of 3 by 3 boards
-						if (state.status.board === y * 3 + x)
-							return tileset.tiles.buttons[ty * 3 + tx]!;
-					}
-					return tileset.tiles.blank;
-				})
-				.split("\n");
-		},
-	);
+	const renderedBoard = gl.boardMegarender(state.board, 3, (tile, x, y) => {
+		if (typeof tile === "string") return megatiles[tile];
+		return gl
+			.boardRender(tile, (tyle, tx, ty) => {
+				if (tyle) return tileset[tyle];
+				if (state.status.s === "playing") {
+					if (state.status.board === "pick")
+						return tileset.buttons[y * 3 + x]!; // squares of 3 by 3 boards
+					if (state.status.board === y * 3 + x)
+						return tileset.buttons[ty * 3 + tx]!;
+				}
+				return tileset.blank;
+			})
+			.split("\n");
+	});
 
 	// do some magic to outline all tiles with 1 layer of black tiles
 	const rbth: string[][][] = joinBetween(
@@ -268,15 +262,13 @@ function render(state: UltimateTicTacToe) {
 	const finalboard = rbth
 		.map((q) => q.map((i) => i.join("")).join("\n"))
 		.join("\n");
-	return [
-		`
+	return `
 **Ultimate Tic Tac Toe**
 ${statusbar}
 ==============
 ${finalboard}
 ==============
-`,
-	];
+`;
 }
 
 function setup(players: string[]): UltimateTicTacToe {
@@ -295,15 +287,11 @@ function checkGameOver(state: UltimateTicTacToe): boolean {
 	return state.status.s === "winner" || state.status.s === "tie";
 }
 
-export const ultimateTicTacToeRules = makeRules<UltimateTicTacToe>({
+export const ultimateTicTacToeRules: GameConfig<UltimateTicTacToe> = {
 	setup(players) {
 		return setup(players.map((pl) => pl.id));
 	},
-	getMoves(state) {
-		return getMoves(state);
-	},
+	getMoves,
 	checkGameOver,
-	render(state: UltimateTicTacToe): string[] {
-		return render(state);
-	},
-});
+	render,
+};

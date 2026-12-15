@@ -39,10 +39,10 @@ export const [paperSoccer, paperSoccerLobby] = boardGame({
 	],
 	board(moves, rendered) {
 		// the rules' render returns the rules and the board
-		if (!moves) return [rendered[1]!, [[rulesButton()]]];
+		if (!moves) return [rendered, [[rulesButton()]]];
 		const ts = rules.buttonReactions;
 		return [
-			rendered[1]!,
+			rendered,
 			[
 				[
 					moveButton(moves, ts.aa, "↖"),

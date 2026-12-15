@@ -19,12 +19,12 @@ export const [checkers, checkersLobby] = boardGame({
 	],
 	board(moves, rendered) {
 		// render returns the board; i is 0 to 11, a piece
-		if (!moves) return [rendered[0]!, [[rulesButton()]]];
-		const ts = rules.tileset.tiles.interaction;
+		if (!moves) return [rendered, [[rulesButton()]]];
+		const ts = rules.tileset.interaction;
 		const piece = (i: number) =>
 			moveButton(moves, ts.pieces[i]!, PIECES[i]!);
 		return [
-			rendered[0]!,
+			rendered,
 			[
 				[
 					moveButton(moves, ts.arrows.ul, "↖"),

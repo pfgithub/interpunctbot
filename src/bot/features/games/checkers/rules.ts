@@ -37,7 +37,7 @@ export type Checkers = {
 		| { s: "winner"; winner: g.Player; reason: string; gaveUp?: true };
 };
 
-export const tileset = g.makeTileset({
+export const tileset = {
 	red: {
 		pieces: [
 			emoji("r1"),
@@ -110,7 +110,7 @@ export const tileset = g.makeTileset({
 			dr: "↘️",
 		},
 	},
-});
+};
 
 type MoveType = {
 	number: number;
@@ -298,7 +298,7 @@ function getMoves(state: Checkers): g.MoveSet<Checkers> {
 
 		const movablePieces = getMovablePieces(state);
 		return movablePieces.map((pc) => ({
-			button: tileset.tiles.interaction.pieces[pc.number]!, // pieces are numbered 0 to 11
+			button: tileset.interaction.pieces[pc.number]!, // pieces are numbered 0 to 11
 			player: state.players[st.turn],
 			apply: (state) => {
 				state.status = {
@@ -318,7 +318,7 @@ function getMoves(state: Checkers): g.MoveSet<Checkers> {
 	const availableMoves = getAvailableMoves(state);
 	for (const move of availableMoves) {
 		resMoves.push({
-			button: tileset.tiles.interaction.arrows[
+			button: tileset.interaction.arrows[
 				directionToDirectionString(move.direction)
 			],
 			player: state.players[st.turn],
@@ -380,7 +380,7 @@ function getMoves(state: Checkers): g.MoveSet<Checkers> {
 			...movablePieces
 				.filter((mp) => mp.number !== curpiece)
 				.map((pc): g.Move<Checkers> => ({
-					button: tileset.tiles.interaction.pieces[pc.number]!, // numbered 0 to 11
+					button: tileset.interaction.pieces[pc.number]!, // numbered 0 to 11
 					player: state.players[st.turn],
 					apply: (state) => {
 						state.status = {
@@ -410,7 +410,7 @@ function directionToDirectionString(
 	return "dr";
 }
 
-export const checkersRules = g.makeRules<Checkers>({
+export const checkersRules: g.GameConfig<Checkers> = {
 	setup(players) {
 		const u___ = {};
 		const r = (n: number): Partial<Piece> => ({
@@ -452,42 +452,40 @@ export const checkersRules = g.makeRules<Checkers>({
 			mode.s === "winner"
 				? `<@${mode.winner.id}> won! (${mode.reason})`
 				: `<@${state.players[mode.turn].id}>'s turn (${
-						tileset.tiles[mode.turn].blank
+						tileset[mode.turn].blank
 					})`;
 		const boardRender = g.boardRender(state.board, (tile) => {
 			if (tile.overlay) {
 				if (tile.overlay.type === "move")
-					return tileset.tiles.board.arrows[tile.overlay.direction];
+					return tileset.board.arrows[tile.overlay.direction];
 				if (tile.overlay.type === "selpiece")
-					return tileset.tiles[tile.piece!.color].selected;
+					return tileset[tile.piece!.color].selected;
 				if (tile.overlay.type === "ghost")
-					return tileset.tiles[tile.piece!.color].ghost;
+					return tileset[tile.piece!.color].ghost;
 				if (tile.overlay.type === "select")
 					// pieces are numbered 0 to 11
-					return tileset.tiles[tile.piece!.color].pieces[
+					return tileset[tile.piece!.color].pieces[
 						tile.piece!.number
 					]!;
 				assertNever(tile.overlay);
 			}
 			if (tile.piece) {
 				if (tile.piece.king) {
-					return tileset.tiles[tile.piece.color].king;
+					return tileset[tile.piece.color].king;
 				} else {
-					return tileset.tiles[tile.piece.color].blank;
+					return tileset[tile.piece.color].blank;
 				}
 			}
-			return tileset.tiles.board[tile.bg];
+			return tileset.board[tile.bg];
 		});
 
-		return [
-			`**Checkers**
+		return `**Checkers**
 === ${status1} ===
 ${boardRender}
-=== ${status1} ===`,
-		];
+=== ${status1} ===`;
 	},
 	getMoves,
 	checkGameOver(state) {
 		return state.status.s === "winner";
 	},
-});
+};
