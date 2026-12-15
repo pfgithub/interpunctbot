@@ -933,7 +933,9 @@ export class FakeDiscord extends EventEmitter {
 		const am = this.allowedMentions.get(m.id);
 		const parse: string[] =
 			am == null ? ["everyone", "roles", "users"] : (am.parse ?? []);
-		const users = [...m.content.matchAll(/<@!?(\d+)>/g)]
+		// a components v2 message mentions in its text displays
+		const text = [m.content, ...textDisplays(m.components)].join("\n");
+		const users = [...text.matchAll(/<@!?(\d+)>/g)]
 			.map((x) => x[1]!)
 			.filter(
 				(id) =>
@@ -948,8 +950,7 @@ export class FakeDiscord extends EventEmitter {
 		return {
 			users: [...new Set(users)],
 			everyone:
-				parse.includes("everyone") &&
-				/@(everyone|here)/.test(m.content),
+				parse.includes("everyone") && /@(everyone|here)/.test(text),
 		};
 	}
 
@@ -3050,4 +3051,21 @@ export class FakeDiscord extends EventEmitter {
 		if (!g) throw new DiscordError(404, 10004, "Unknown Guild");
 		return g;
 	}
+}
+
+/** The text of every text display in a components v2 message's components. */
+function textDisplays(components: unknown[]): string[] {
+	return components.flatMap((c) => {
+		const comp = c as {
+			type?: number;
+			content?: string;
+			components?: unknown[];
+		};
+		return [
+			...(comp.type === 10 && typeof comp.content === "string"
+				? [comp.content]
+				: []),
+			...textDisplays(comp.components ?? []),
+		];
+	});
 }
