@@ -62,14 +62,6 @@ const LIMITS = {
 
 // ---------------------------------------------------------------- keys
 
-let counter = 0;
-
-/** A key no part has yet. */
-function newKey(): string {
-	counter += 1;
-	return `k${counter}`;
-}
-
 /** The lists a part's children are in, and its single children. */
 const LISTS = ["components", "items", "options"] as const;
 const SINGLES = ["accessory", "component"] as const;
@@ -91,17 +83,27 @@ function walk(list: Keyed[], fn: (x: Keyed) => void): void {
 	}
 }
 
-/** Gives every part that has none a key (in place), and returns the document. */
-export function assignKeys<D extends Doc>(d: D): D {
-	walk(d.components ?? [], (x) => {
-		// keys from a pasted document could clash with ours: counted past
-		const n = /^k(\d+)$/.exec(x._k ?? "")?.[1];
-		if (n) counter = Math.max(counter, Number(n));
-	});
-	walk(d.components ?? [], (x) => {
-		x._k ??= newKey();
-	});
-	return d;
+/** Gives parts keys: one per editor, so no two of its parts share one. */
+export type Keys = {
+	/** Gives every part that has none a key (in place), and returns the document. */
+	assign<D extends Doc>(d: D): D;
+};
+
+export function createKeys(): Keys {
+	let last = 0;
+	return {
+		assign(d) {
+			walk(d.components ?? [], (x) => {
+				// keys from a pasted document could clash with ours: counted past
+				const n = /^k(\d+)$/.exec(x._k ?? "")?.[1];
+				if (n) last = Math.max(last, Number(n));
+			});
+			walk(d.components ?? [], (x) => {
+				x._k ??= `k${++last}`;
+			});
+			return d;
+		},
+	};
 }
 
 /** The JSON without the keys (what Discord gets). */
