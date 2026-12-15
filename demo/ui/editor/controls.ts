@@ -90,6 +90,12 @@ function isChecked(f: Extract<Field, { kind: "check" }>, v: unknown): boolean {
 	return f.on ? v !== false : v === true;
 }
 
+/** How many lines a text area shows: its text's, and one more, from 3 to 12. */
+function areaRows(v: unknown): number {
+	const lines = String((v as string | undefined) ?? "").split("\n").length;
+	return Math.min(12, Math.max(3, lines + 1));
+}
+
 /** Field `f`'s control (the `i`th in the popover) for `node`'s value. */
 export function control(f: Field, i: number, node: unknown): string {
 	const v = valueAt(f.k, node);
@@ -99,7 +105,7 @@ export function control(f: Field, i: number, node: unknown): string {
 		case "text":
 			return `<input type="text" ${attr} value="${str(v)}"${f.max ? ` maxlength="${f.max}"` : ""} placeholder="${str(f.placeholder)}">`;
 		case "area":
-			return `<textarea ${attr} rows="${Math.min(12, Math.max(3, String((v as string | undefined) ?? "").split("\n").length + 1))}"${f.max ? ` maxlength="${f.max}"` : ""}>${str(v)}</textarea>`;
+			return `<textarea ${attr} rows="${areaRows(v)}"${f.max ? ` maxlength="${f.max}"` : ""}>${str(v)}</textarea>`;
 		case "number":
 			return `<input type="number" ${attr} value="${str(v)}" min="0">`;
 		case "emoji":
