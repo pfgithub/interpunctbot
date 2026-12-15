@@ -41,7 +41,28 @@ export function reportBackgroundFailure(thrown: unknown, what: string): void {
 	reportError(undefined, "background", asError(thrown), { route: what });
 }
 
+/** The work runInBackground starts while backgroundStartedBy runs its function. */
+let started: Promise<unknown>[] | undefined;
+
 /** Runs `v` without waiting for it; if it fails, the error is reported. */
 export function runInBackground(v: Promise<unknown>, what: string): void {
-	v.catch((e: unknown) => reportBackgroundFailure(e, what));
+	const settled = v.catch((e: unknown) => reportBackgroundFailure(e, what));
+	started?.push(settled);
+}
+
+/**
+ * Runs `f` and returns the work it started with runInBackground, each settling when that
+ * work has (for the tests' gatewayEventHandled event: a gateway event's handlers start
+ * their work this way).
+ */
+export function backgroundStartedBy(f: () => void): Promise<unknown>[] {
+	const outer = started;
+	const mine: Promise<unknown>[] = [];
+	started = mine;
+	try {
+		f();
+	} finally {
+		started = outer;
+	}
+	return mine;
 }

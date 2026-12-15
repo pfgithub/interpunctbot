@@ -68,9 +68,19 @@ export type TestEvent =
 	/** element rows unused for 90 days were deleted */
 	| { event: "elementsPurged"; count: number }
 	/** a message was handled: its hooks and its command (if any) have finished */
-	| { event: "messageHandled"; channel: string; message: string };
+	| { event: "messageHandled"; channel: string; message: string }
+	/**
+	 * a gateway event's handlers have run and the work they started in the background has
+	 * finished; `seq` is the event's sequence number
+	 */
+	| { event: "gatewayEventHandled"; type: string; seq: number };
 
 let socket: net.Socket | undefined;
+
+/** Whether the harness listens (outside the tests, never). */
+export function testEventsOn(): boolean {
+	return env.testEventsSocket !== undefined;
+}
 
 /** Tells the harness `e` happened; nothing outside the tests. */
 export function testEvent(e: TestEvent): void {

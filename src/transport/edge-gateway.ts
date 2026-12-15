@@ -17,6 +17,8 @@ import { edgeSocketPath } from "../edge/socket-path";
 import type { BotToEdge, EdgeToBot, ShardEvent } from "../edge/protocol";
 import { env } from "../env";
 import { botProcess } from "./bot-process";
+import { backgroundStartedBy } from "../observability/background";
+import { testEvent, testEventsOn } from "../observability/test-events";
 
 const log = logger("gateway");
 
@@ -183,13 +185,32 @@ export class EdgeGateway extends EventEmitter<EdgeGatewayEvents> {
 		});
 	}
 
+	/**
+	 * Hands a dispatch to its handlers; in the tests, then says when they and the work they
+	 * started in the background are done (a test waits for that instead of sleeping).
+	 */
+	private dispatch(data: GatewayDispatchPayload, id: number): void {
+		if (!testEventsOn()) {
+			this.emit("dispatch", data, id);
+			return;
+		}
+		const work = backgroundStartedBy(() => this.emit("dispatch", data, id));
+		void Promise.allSettled(work).then(() =>
+			testEvent({
+				event: "gatewayEventHandled",
+				type: data.t,
+				seq: data.s,
+			}),
+		);
+	}
+
 	private onShardEvent(id: number, ev: ShardEvent): void {
 		const shard = this.shards.get(id);
 		if (!shard) return;
 		switch (ev.event) {
 			case "dispatch": {
 				// handlers first, so a "ready" after the last GUILD_CREATE sees that guild
-				this.emit("dispatch", ev.data, id);
+				this.dispatch(ev.data, id);
 				const { t, d } = ev.data;
 				if (t === GatewayDispatchEvents.Ready) {
 					shard.ready = false;
