@@ -17,7 +17,7 @@ import type { Ask } from "../../db/skipped-asks";
 import type { GuildState, Overwrite } from "../../transport/guilds";
 import type { EventMetric } from "../../observability/command-usage";
 import type { ElementStore } from "./elements";
-import type { Collector, Collectors } from "./events";
+import type { Collector, CollectorEnd, Collectors } from "./events";
 import type { Input } from "./input";
 import type { Response } from "./response";
 import type { Text } from "./markup";
@@ -289,10 +289,8 @@ export interface DiscordFacade {
 
 /** What a collector calls with each reaction or message; an error it throws is reported. */
 type CollectOptions<T> = {
-	/** ends after this many ms (at most 15 minutes, the default) */
-	time?: number;
-	/** instead of `time`: ends once nothing has arrived for this many ms */
-	idle?: number;
+	/** when it ends (events.ts CollectorEnd); by default after 15 minutes, the most */
+	ends?: CollectorEnd;
 	on: (event: T) => void | Promise<void>;
 	/** runs once when the collector has ended (by time or by hand); errors are reported */
 	end?: () => void | Promise<void>;
@@ -544,8 +542,7 @@ export function collectFor(
 					guildId,
 					channelId,
 					messageId,
-					time: o.time,
-					idle: o.idle,
+					ends: o.ends,
 					onReaction: safely(o.on),
 				}),
 				o.end,
@@ -555,8 +552,7 @@ export function collectFor(
 				runtime.collectors.collect({
 					guildId,
 					channelId,
-					time: o.time,
-					idle: o.idle,
+					ends: o.ends,
 					onMessage: safely(o.on),
 				}),
 				o.end,
