@@ -16,7 +16,7 @@ import {
 	type Ctx,
 	type Response,
 } from "../../../framework";
-import { repeatEdits } from "../../../../lib/edit-interval";
+import { repeatEdits } from "../../../../lib/repeat-edits";
 import { humanList } from "../../../../lib/text";
 import { gameEnded, gameStarted } from "../../../../observability/metrics";
 
