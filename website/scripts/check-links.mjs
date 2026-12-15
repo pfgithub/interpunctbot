@@ -112,7 +112,8 @@ for (const file of sources) {
 	const src = stripComments(readFileSync(file, "utf-8"));
 	const rel = path.relative(repo, file);
 	for (const m of src.matchAll(
-		/https?:\/\/interpunct\.info(\/[^\s"'`<>)\\{}|]*)?(?=["'`<>)\s\\{}|])/g,
+		// a template literal's ${…} ends the checked part: the page above it must exist
+		/https?:\/\/interpunct\.info(\/[^\s"'`<>)\\{}|$]*)?(?=["'`<>)\s\\{}|$])/g,
 	)) {
 		const after = src.slice(
 			m.index + m[0].length,
