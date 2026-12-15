@@ -1,10 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { useBot } from "../harness/bot";
-import {
-	ALL_PERMISSIONS,
-	Perm,
-	type FakeUser,
-} from "../harness/fake-discord";
+import { ALL_PERMISSIONS, Perm, type FakeUser } from "../harness/fake-discord";
 import { bodyText, Panel, untimed, waitForBotText } from "../harness/panels";
 import {
 	postTicketButton,
