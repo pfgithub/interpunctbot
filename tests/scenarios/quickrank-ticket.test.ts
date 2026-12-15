@@ -34,9 +34,12 @@ describe("quickrank: ranks from a ticket header", () => {
 	/**
 	 * A guild with tickets set up (a category, a CREATETICKET button posted before) and, unless `ranks` is
 	 * false, quickrank names for SUB-10 (which provides SUB-15) and SUB-15. `mod` has Manage
-	 * Roles, with their highest role between SUB-10 and SUB-15.
+	 * Roles, with their highest role between SUB-10 and SUB-15. `verified`: also a rank
+	 * Verified with no name, emoji or time (given from the member's message).
 	 */
-	async function setup(opts: { ranks?: boolean } = {}): Promise<Setup> {
+	async function setup(
+		opts: { ranks?: boolean; verified?: boolean } = {},
+	): Promise<Setup> {
 		const guild = t.discord.createGuild();
 		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
 		botRole.position = 100;
@@ -54,6 +57,8 @@ describe("quickrank: ranks from a ticket header", () => {
 		sub15.position = 20;
 		const sub10 = guild.addRole("SUB-10");
 		sub10.position = 10;
+		const verified = guild.addRole("Verified");
+		verified.position = 5;
 		const modRole = guild.addRole("mod", Perm.ManageRoles);
 		modRole.position = 15;
 		const member = t.discord.makeUser("member");
@@ -70,7 +75,10 @@ describe("quickrank: ranks from a ticket header", () => {
 						},
 						byTime: [],
 						byEmoji: {},
-						alsoGives: { [sub10.id]: [sub15.id] },
+						alsoGives: {
+							[sub10.id]: [sub15.id],
+							...(opts.verified ? { [verified.id]: [] } : {}),
+						},
 					});
 		await t.bot.query(
 			"insert into guilds (id, prefix, ticket, quickrank) values (?, ?, ?, ?)",
@@ -205,6 +213,15 @@ describe("quickrank: ranks from a ticket header", () => {
 			"<@<user:member>>, You were given the roles <@&<role:SUB-15>> and <@&<role:SUB-10>> by <@<user:owner>>",
 		);
 		expect(rolesOf(s, s.member)).toEqual(["SUB-10", "SUB-15"]);
+	});
+
+	it("KNOWN BUG: the header's rank menu leaves out a rank with no name, emoji or time", async () => {
+		const s = await setup({ verified: true });
+		const { header } = await openTicket(s);
+		expect(rankMenuOf(header).options.map((o: any) => o.label)).toEqual([
+			"SUB-15",
+			"SUB-10",
+		]);
 	});
 
 	it("the header's rank menu refuses someone who can't give ranks", async () => {
