@@ -66,7 +66,7 @@
 ## 2. Cryptic abbreviations
 
 - **`ilt` / `perr`** (`lib/errors.ts:23,44`), with `reportILTFailure` and the local `ewid` ("error with id"). These are core error helpers used everywhere, and the names say nothing. Suggest `settle()` / `runInBackground()` / `reportBackgroundFailure()`.
-- **`DG`** (`dg.ts`, `parseDG.ts`, `dgToSite`, `dgToMD`…): nothing in the code says what DG stands for. It's the docs markup, so `docsMarkup` / `parseDocsMarkup` / `markupToSite`. There are also two `dg.ts` files, and `tickets/dg.ts` isn't about docs markup at all: it holds `botPermissionsIn`.
+- **`DG`** (`dg.ts`, `parseDG.ts`, `dgToSite`, `dgToMD`…): nothing in the code says what DG stands for. It's the docs markup, so `docsMarkup` / `parseDocsMarkup` / `markupToSite`.
 - **`printrule`** (autodelete): it formats a rule, so `formatRule`.
 - **`getURL`**: it fetches JSON without checking `res.ok`. Suggest `fetchJson`.
 - **`Msg`, `md`, `cdn`, `fits`, `none`, `place`, `split`, `square`, `fire`, `label`** are exported from framework or feature modules. Short generic exports read badly at the import site.

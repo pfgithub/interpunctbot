@@ -42,8 +42,8 @@ const PUBLIC = {
 	"panels/buttons.ts": "debug's samples",
 	"autodelete/storage.ts": "debug's setautodeletelimit and /diagnose",
 	"tickets/storage.ts": "debug's /diagnose",
-	// a ticket shows quickrank's button for its creator
-	"quickrank/ticket-button.ts": "tickets",
+	// a ticket shows quickrank's rank menu for its creator
+	"quickrank/ticket-menu.ts": "tickets",
 };
 
 /**

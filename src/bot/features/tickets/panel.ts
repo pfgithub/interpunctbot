@@ -49,12 +49,12 @@ import {
 	type Row,
 	type InServer,
 } from "../../framework";
-import { vetText } from "./commands";
+import { vetText } from "./removed";
 import { DEFAULT_DELETE_TIME } from "./close";
 import { createTicket, createTicketButton } from "./create";
 import { disableConfirmation } from "./disable";
 import type { Overwrite } from "../../../transport/guilds";
-import { botPermissionsIn } from "./dg";
+import { botPermissionsIn } from "./bot-permissions";
 import {
 	loadTicketConfig,
 	updateTicketConfig,

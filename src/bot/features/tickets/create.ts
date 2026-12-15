@@ -21,7 +21,7 @@ import {
 } from "../../framework";
 import { scheduleAutoclose } from "./autoclose";
 import type { TicketCtx } from "./close";
-import { ticketRankMenu } from "../quickrank/ticket-button";
+import { ticketRankMenu } from "../quickrank/ticket-menu";
 import { controlsRow } from "./controls";
 import { logNotice } from "./logs";
 import { ticketMessage, welcomePost } from "./messages";

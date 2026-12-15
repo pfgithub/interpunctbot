@@ -6,13 +6,13 @@
 
 import { type Feature } from "../../framework";
 import { autoclose, autocloseWarning } from "./autoclose";
-import { logsNotice, movedCommands } from "./commands";
+import { logsNotice, movedCommands } from "./removed";
 import { ticketDelete } from "./close";
 import { claimButton, closeButton } from "./controls";
 import { createTicketButton } from "./create";
 import { disableElements } from "./disable";
 import { docsPages } from "./docs";
-import { onTicketMessage, onTicketReaction } from "./hooks";
+import { onTicketMessage, onTicketReaction } from "./events";
 import { reopenButton } from "./reopen";
 import { panelCommand, ticketPanel } from "./panel";
 
