@@ -3,7 +3,11 @@
 // slash syntax) and the website (src/docs/site/). The reference's arguments are read with
 // the command's own argument list and given to its slash options by name.
 
-import type { DocsCommand, DocsRegistry } from "./registry";
+import {
+	longestLeadingWords,
+	type DocsCommand,
+	type DocsRegistry,
+} from "./registry";
 
 /** A text command's slash form, its arguments given to the slash command's options. */
 export type SlashForm = {
@@ -38,12 +42,10 @@ function slashCommandOf(
 	textCommand: string,
 	name: (words: string) => string,
 ): { cmd: DocsCommand; argText: string } | undefined {
-	const words = textCommand.trim().split(/\s+/);
-	for (let n = words.length; n > 0; n--) {
-		const cmd = docs.slashCommandNamed(name(words.slice(0, n).join(" ")));
-		if (cmd) return { cmd, argText: words.slice(n).join(" ") };
-	}
-	return undefined;
+	const match = longestLeadingWords(textCommand, (words) =>
+		docs.slashCommandNamed(name(words)),
+	);
+	return match && { cmd: match.found, argText: match.rest };
 }
 
 /**
@@ -104,7 +106,7 @@ export function slashParts(
  * "purge <message count>" (text form after the prefix, arguments as <required> / [optional])
  * → "/purge count:<message count>", or undefined if the command has no slash form.
  */
-export function slashFormOfPlain(
+export function slashFormText(
 	docs: DocsRegistry,
 	textCommand: string,
 ): string | undefined {

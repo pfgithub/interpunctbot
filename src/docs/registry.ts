@@ -42,6 +42,23 @@ export type CommandPage = {
 		needs: readonly string[];
 	};
 };
+/**
+ * The most leading words of `text` that `lookup` finds (`purge 5` finds `purge`), what it
+ * found and the words after them.
+ */
+export function longestLeadingWords<T>(
+	text: string,
+	lookup: (words: string) => T | undefined,
+): { found: T; rest: string } | undefined {
+	const words = text.trim().split(/\s+/);
+	for (let n = words.length; n > 0; n--) {
+		const found = lookup(words.slice(0, n).join(" "));
+		if (found !== undefined)
+			return { found, rest: words.slice(n).join(" ") };
+	}
+	return undefined;
+}
+
 /** An error page's text (framework/feature.ts DocsPage's `error`). */
 export type ErrorPageText = {
 	overview: string;
@@ -207,10 +224,7 @@ export class DocsRegistry {
 
 	/** Whether `text`'s leading words (`purge 5`) are a command's name. */
 	private namesCommand(text: string): boolean {
-		const words = text.trim().split(/\s+/);
-		for (let n = words.length; n > 0; n--)
-			if (this.command(words.slice(0, n).join(" "))) return true;
-		return false;
+		return longestLeadingWords(text, (w) => this.command(w)) !== undefined;
 	}
 
 	page(path: string): RegisteredPage | undefined {

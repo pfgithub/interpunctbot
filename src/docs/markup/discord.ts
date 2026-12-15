@@ -3,7 +3,7 @@
 
 import { escapeDocsText as safe } from "../../bot/framework/markup";
 import { typedCommand } from "../../bot/framework/naming";
-import { slashFormOfPlain } from "../slash-forms";
+import { slashFormText } from "../slash-forms";
 import { nullProto } from "../../lib/safekeys";
 import { docsUrl, type RegisteredPage, type DocsRegistry } from "../registry";
 import { slashMentionMarkdown, slashPathWords } from "../../bot/slash-mentions";
@@ -221,7 +221,7 @@ function usageLineDiscord(
 function discord(docs: DocsRegistry, o: DiscordOpts): Renderers {
 	// help matches how it was asked for: /help shows the slash form where there is one
 	const slashForm = (raw: string) =>
-		o.slash ? slashFormOfPlain(docs, raw)?.replace(/`/g, "'") : undefined;
+		o.slash ? slashFormText(docs, raw)?.replace(/`/g, "'") : undefined;
 	const typed = (safeText: string) => typedCommand(safe(o.prefix), safeText);
 	/** A command in code style: `raw` as typed, `safeText` escaped. */
 	const command = (raw: string, safeText: string) =>
