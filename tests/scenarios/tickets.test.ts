@@ -450,6 +450,22 @@ describe("tickets", () => {
 		expect(t.discord.channelNamed(s.guild, "Tickets")).toBeUndefined();
 	});
 
+	it("KNOWN BUG: Make one for transcripts copies a public category's permissions: everyone sees the transcripts", async () => {
+		const s = await setup({ categoryAccess: "visible", stored: {} });
+		const panel = await Panel.open(
+			t.discord,
+			s.config,
+			s.owner,
+			"ip!ticket",
+		);
+		await panel.press("Make one");
+		const made = t.discord.channelNamed(s.guild, "ticket-transcripts")!;
+		expect((await stored(s)).transcripts).toBe(made.id);
+		expect(
+			made.permission_overwrites.find((o) => o.id === s.guild.id),
+		).toMatchObject({ allow: Perm.ViewChannel, deny: 0n });
+	});
+
 	it("Make one, when Discord fails for another reason: an error on my side, not a permission to fix", async () => {
 		t.bot.allowErrorLogs(); // the failure is reported
 		const s = await setup();
