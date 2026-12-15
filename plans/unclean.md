@@ -26,7 +26,6 @@
     - Marker emoji ids instead of `MARKERS`.
     - Three different support-server links.
     - Hand-built `interpunct.info` URLs instead of `docsURL`.
-    - The "autodelete limit" message exists three times, and the copies have drifted.
 - **The same tiny helpers in many places:** `sleep` in 11 places, `plural` with 4 different signatures, markdown escaping in 3 or 4 variants, `manageBot` requires declared 8 times and written inline 21 times, `prefix + command` built 17 different ways.
 - **The duration tokenizer is written twice.**
 - **Raw numbers where `discord-api-types` has names**: Discord error codes, plus channel, interaction and component type numbers.
@@ -67,7 +66,6 @@
 
 - **`ilt` / `perr`** (`lib/errors.ts:23,44`), with `reportILTFailure` and the local `ewid` ("error with id"). These are core error helpers used everywhere, and the names say nothing. Suggest `settle()` / `runInBackground()` / `reportBackgroundFailure()`.
 - **`DG`** (`dg.ts`, `parseDG.ts`, `dgToSite`, `dgToMD`…): nothing in the code says what DG stands for. It's the docs markup, so `docsMarkup` / `parseDocsMarkup` / `markupToSite`. There are also two `dg.ts` files, and `tickets/dg.ts` isn't about docs markup at all: it holds `botPermissionsIn`.
-- **`printrule`** (autodelete): it formats a rule, so `formatRule`.
 - **`getURL`**: it fetches JSON without checking `res.ok`. Suggest `fetchJson`.
 - **`Msg`, `md`, `cdn`, `fits`, `none`, `place`, `split`, `square`, `fire`, `label`** are exported from framework or feature modules. Short generic exports read badly at the import site.
 
@@ -112,7 +110,7 @@ Near-duplicates that should be one name:
 
 ## 5. Spelling and casing inconsistencies
 
-- **`ID` vs `Id`:** most code uses `Id`, but there are `AutodeleteRuleNoID`, `nextID`, `channelID`, `ErrorWithID`, `pinnedMessageID`, `guildID`.
+- **`ID` vs `Id`:** most code uses `Id`, but there are `channelID`, `ErrorWithID`, `pinnedMessageID`, `guildID`.
 - **`get…` vs `…Of` vs bare nouns for getters:** `getPrefix`, `getUnknownCommandMessages`, `pinbottomOf`, `ticketConfig`, `quickrankConfig`, `listRules`.
 - **`new…` vs `make…` vs `create…`:** `newErrorCode` next to `make…` (`makeCtx`, `makeBackgroundCtx`, and the games' `make…`) and `create…` (`createCore`, `createTicket`, `createRest`).
 - **`…Commands` vs `commands`:** some features export `commands`, others `speedrunCommands` / `infoCommands` / `remindmeCommands`.
