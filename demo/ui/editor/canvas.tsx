@@ -498,6 +498,12 @@ function blockBox(c: Part, width: number, where: Where, cx: Ctx): Box {
 	}
 }
 
+/** The space between blocks: a modal's fields, a layout's blocks, or a message's rows. */
+function blockGap(where: Where, doc: Doc): number {
+	if (where === "modal") return 16;
+	return isV2(doc) ? 8 : 6;
+}
+
 /** A list of blocks, top to bottom (an empty one: a place to drop into). */
 function blockList(
 	list: Part[],
@@ -506,7 +512,7 @@ function blockList(
 	cx: Ctx,
 	owner?: Part,
 ): { boxes: Box[]; h: number } {
-	const gap = where === "modal" ? 16 : isV2(cx.s.doc) ? 8 : 6;
+	const gap = blockGap(where, cx.s.doc);
 	if (!list.length) {
 		const b = leaf(
 			`${owner?._k ?? "doc"}-empty`,
