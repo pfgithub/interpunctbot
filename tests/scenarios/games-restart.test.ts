@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { rowsOf, textOf } from "../harness/layout";
 import {
 	type FakeMessage,
 	type FakeUser,
@@ -12,7 +13,6 @@ import {
 } from "../harness/fake-discord";
 
 type Button = { custom_id?: string; label?: string; disabled?: boolean };
-type Row = { components: Button[] };
 
 describe("games after a restart", () => {
 	const t = useBot();
@@ -28,8 +28,8 @@ describe("games after a restart", () => {
 		return { guild, general, alice, bob };
 	}
 
-	const buttons = (msg: FakeMessage) =>
-		(msg.components as unknown as Row[]).flatMap((r) => r.components);
+	const buttons = (msg: FakeMessage): Button[] =>
+		rowsOf(msg).flatMap((r) => r.components);
 	function named(msg: FakeMessage, name: string): string {
 		const b = buttons(msg).find((x) => x.custom_id?.endsWith("|" + name));
 		if (!b)
@@ -57,7 +57,7 @@ describe("games after a restart", () => {
 			["ip!ultimatetictactoe", s.bob, "join"],
 			["ip!connect4", s.bob, "join"],
 			["ip!checkers", s.bob, "join"],
-			["ip!infinitetictactoe", s.bob, "JOIN"],
+			["ip!infinitetictactoe", s.bob, "join"],
 			["ip!battleship", s.bob, "join"],
 			["ip!goi", s.bob, "GO_up"],
 		];
@@ -72,16 +72,14 @@ describe("games after a restart", () => {
 				name,
 			]);
 		}
+		// rock paper scissors is posted in the channel by /play
+		const rpsMark = t.discord.mark();
 		const rps = t.discord.slashCommand(s.general, s.alice, "play", [
-			{ type: 1, name: "rock_paper_scissors", options: [] },
+			{ type: 3, name: "game", value: "rock_paper_scissors" },
 		]);
-		const rpsReply = await t.discord.waitForInteractionResponse(rps);
-		const rpsMsg = t.discord.existingMessage(
-			s.general,
-			t.discord.botUser,
-			"",
-		);
-		rpsMsg.components = rpsReply.data.components;
+		await t.discord.waitForInteractionResponse(rps);
+		await t.discord.waitForBotMessage(s.general, { after: rpsMark });
+		const rpsMsg = t.discord.botMessagesIn(s.general).at(-1)!;
 		// a battleship player's own board: a reply only they see
 		const bsMark = t.discord.mark();
 		t.discord.userSends(s.general, s.alice, "ip!battleship");
@@ -95,6 +93,7 @@ describe("games after a restart", () => {
 			"",
 		);
 		bsBoard.components = opened.data.components;
+		bsBoard.flags = opened.data.flags;
 
 		await t.bot.restart();
 
@@ -104,14 +103,14 @@ describe("games after a restart", () => {
 			const r = await click(msg, who, id);
 			const kind = /E\|(\w+)\|/.exec(id)?.[1] ?? "?";
 			after[kind] =
-				r.type + " " + t.discord.redact(r.data.content).split("\n")[0];
+				r.type + " " + t.discord.redact(textOf(r.data)).split("\n")[0];
 		}
 		const b = await click(bsBoard, s.alice, named(bsBoard, "num,x,0"));
 		after.BSB =
-			b.type + " " + t.discord.redact(b.data.content).split("\n")[0];
+			b.type + " " + t.discord.redact(textOf(b.data)).split("\n")[0];
 		const r = await click(rpsMsg, s.bob, named(rpsMsg, "paper"));
 		after.RPS =
-			r.type + " " + t.discord.redact(r.data.content).split("\n")[1];
+			r.type + " " + t.discord.redact(textOf(r.data)).split("\n")[1];
 		expect(after).toMatchInlineSnapshot(`
 			{
 			  "BSB": "7 **Your board**",
@@ -120,10 +119,10 @@ describe("games after a restart", () => {
 			  "CALC": "7 \`\`\`",
 			  "CG": "7 It's your turn <@<user:alice>>",
 			  "CHK": "7 **Checkers**",
-			  "GOI": "4 <:error:<id>> This isn't your game - make your own.",
+			  "GOI": "4 <:error:0> This isn't your game - make your own.",
 			  "ITTT": "7 <@<user:alice>>'s turn (X)",
 			  "PS2": "7 -",
-			  "RPS": "7 Player p1: <@!<user:alice>>, *Not Ready*",
+			  "RPS": "7 Player 1: <@<user:alice>>, has not picked yet",
 			  "TTT": "7 It's your turn <@<user:alice>>, You are X",
 			  "UTTT": "7 ",
 			}
@@ -155,13 +154,13 @@ describe("games after a restart", () => {
 		// press redraws the game as stored
 		const r = await click(msg, s.bob, join);
 		expect(r.type).toBe(7);
-		expect(t.discord.redact(r.data.content)).toBe(
+		expect(t.discord.redact(textOf(r.data))).toBe(
 			"It's your turn <@<user:alice>>, You are X",
 		);
 		// and its buttons act
 		const moved = await click(msg, s.alice, buttons(msg)[0]!.custom_id!);
 		expect(moved.type).toBe(7);
-		expect(t.discord.redact(moved.data.content)).toBe(
+		expect(t.discord.redact(textOf(moved.data))).toBe(
 			"It's your turn <@<user:bob>>, You are O",
 		);
 	});
@@ -187,8 +186,8 @@ describe("games with two bot processes", () => {
 			t.discord.userSends(general, alice, "ip!connect4");
 			await t.discord.waitForBotMessage(general, { after: mark });
 			const msg = t.discord.botMessagesIn(general).at(-1)!;
-			const ids = (msg.components as unknown as Row[]).flatMap((r) =>
-				r.components.map((c) => c.custom_id ?? ""),
+			const ids = rowsOf(msg).flatMap((r) =>
+				r.components.map((c) => (c.custom_id as string) ?? ""),
 			);
 			const joined = await t.discord.waitForInteractionResponse(
 				t.discord.clickButton(
@@ -198,8 +197,8 @@ describe("games with two bot processes", () => {
 				),
 			);
 			expect(joined.type).toBe(7);
-			const move = (joined.data.components as Row[])
-				.flatMap((r) => r.components)
+			const move = rowsOf(joined.data)
+				.flatMap((r) => r.components as Button[])
 				.find((b) => b.label === "1")!.custom_id!;
 			const moved = await t.discord.waitForInteractionResponse(
 				t.discord.clickButton(msg, alice, move),

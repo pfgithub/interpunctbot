@@ -8,6 +8,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { textOf } from "../harness/layout";
 import {
 	type FakeChannel,
 	type FakeMessage,
@@ -57,7 +58,7 @@ describe("a press on an element that can't act", () => {
 			t.discord.clickButton(msg, user, id),
 		);
 	const shown = (r: { type: number; data: { content?: string } }) =>
-		`${r.type} ${t.discord.redact(r.data.content ?? "")}`;
+		`${r.type} ${t.discord.redact(textOf(r.data))}`;
 
 	it("a button from an older render", async () => {
 		const s = setup();
@@ -93,11 +94,11 @@ describe("a press on an element that can't act", () => {
 		const add = idOf(msg, "+1");
 		await t.bot.query("delete from elements where id = ?", [rowOf(add)]);
 		expect(shown(await click(msg, s.alice, add))).toBe(
-			"4 <:error:<id>> This game no longer exists.",
+			"4 <:error:0> These buttons stopped working because nobody used them for 90 days. Use the command again to get new ones.",
 		);
 		const nokind = add.replace("|FWCOUNT|", "|NOSUCHKIND|");
 		expect(shown(await click(msg, s.alice, nokind))).toBe(
-			"4 <:error:<id>> This button is no longer active.",
+			"4 <:error:0> This message is out of date, and I couldn't update it. Use the command again to get a new one.",
 		);
 	});
 
@@ -110,7 +111,7 @@ describe("a press on an element that can't act", () => {
 			["null", rowOf(add)],
 		);
 		expect(shown(await click(msg, s.alice, add))).toBe(
-			"4 <:error:<id>> This button is no longer active.",
+			"4 <:error:0> This message is out of date, and I couldn't update it. Use the command again to get a new one.",
 		);
 		const reports = await t.bot.query<{ source: string }>(
 			"select source from error_reports where guild = ?",
@@ -177,7 +178,7 @@ describe("a press on an element that can't act", () => {
 			);
 		// not opened from a message: nothing to update
 		expect(shown(await submit())).toBe(
-			"4 <:error:<id>> This button is no longer active.",
+			"4 <:error:0> This message is out of date, and I couldn't update it. Use the command again to get a new one.",
 		);
 		// the typed name is dropped: the message shows the stored state again
 		expect(shown(await submit(msg))).toBe("7 **Count**: 1");
@@ -187,7 +188,7 @@ describe("a press on an element that can't act", () => {
 	it("a game after a restart, from an older render", async () => {
 		const s = setup();
 		const msg = await post(s.general, s.alice, "ip!tictactoe");
-		const join = idOf(msg, "Join Game");
+		const join = idOf(msg, "Join");
 		expect((await click(msg, s.bob, join)).type).toBe(7);
 		await t.bot.restart();
 		const r = await click(msg, s.bob, join);
@@ -195,15 +196,14 @@ describe("a press on an element that can't act", () => {
 			"7 It's your turn <@<user:alice>>, You are X",
 		);
 		// the redrawn buttons act after the restart
-		expect(
-			(await click(msg, s.alice, componentsOf(msg)[1]!.custom_id!)).type,
-		).toBe(7);
+		const tile = componentsOf(msg).find((c) => c.type === 2)!;
+		expect((await click(msg, s.alice, tile.custom_id!)).type).toBe(7);
 	});
 
 	it("an old GAME|… id from an older render", async () => {
 		const s = setup();
 		const msg = await post(s.general, s.alice, "ip!tictactoe");
-		const join = idOf(msg, "Join Game");
+		const join = idOf(msg, "Join");
 		const row = rowOf(join);
 		expect((await click(msg, s.bob, join)).type).toBe(7);
 		const legacy = `#0#GAME|${row.toString(36).padStart(7, "0")}|TTT|0|join`;
