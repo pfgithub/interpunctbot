@@ -117,8 +117,11 @@ export const removedCommands: Command[] = [
 		"Unfortunately, discord has removed the ability for bots to put spaces in channel names.",
 		"3.0",
 	),
-	// as registered: "3.0" is its reason
-	removed("listRoles", "3.0", "3.0"),
+	removed(
+		"listRoles",
+		"To see a role's ID, turn on Developer Mode in Discord's settings (Advanced), then right-click the role in Server Settings → Roles and choose Copy Role ID.",
+		"3.0",
+	),
 	// removed during the cleanup, without a version
 	removed(
 		"vote",

@@ -37,9 +37,9 @@ export type TicketCtx = Pick<
 
 export const DEFAULT_DELETE_TIME = 60 * 1000;
 
-/** The ticket's creator, from its topic ("ERNOID" if there's none). */
-export function topicOwner(topic: string | undefined): string {
-	return /<@!?([0-9]+?)>/.exec(topic ?? "")?.[1] ?? "ERNOID";
+/** The ticket's creator, from its topic; undefined if the topic names no one. */
+export function topicOwner(topic: string | undefined): string | undefined {
+	return /<@!?([0-9]+?)>/.exec(topic ?? "")?.[1];
 }
 
 // tickets this process is closing right now (two 🗑️ at once close once)
@@ -219,7 +219,7 @@ async function close(
 		`Closed by <@${closer.id}>${unwritten === undefined ? "" : " for inactivity"}`,
 		"red",
 	);
-	if (config.main.dm_on_close ?? false) {
+	if (owner && (config.main.dm_on_close ?? false)) {
 		const server =
 			md`**${ctx.guilds.guildName(ctx.guild.id) ?? "the server"}**`
 				.markdown;

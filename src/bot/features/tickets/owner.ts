@@ -17,6 +17,5 @@ export async function ticketOwner(
 	const { category } = (await ticketConfig(ctx.guild.id)).main;
 	const channel = ctx.guilds.channel(channelId);
 	if (!category || channel?.categoryId !== category) return undefined;
-	const owner = topicOwner(channel.topic);
-	return owner === "ERNOID" ? undefined : owner;
+	return topicOwner(channel.topic);
 }

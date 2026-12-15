@@ -8,7 +8,7 @@ import { useBot } from "../harness/bot";
 describe("ticket owner", () => {
 	const t = useBot();
 
-	it("KNOWN BUG: a ticket whose topic names no one is transcribed as <@ERNOID>'s ticket", async () => {
+	it("a ticket whose topic names no one is transcribed as a ticket with no owner", async () => {
 		const guild = t.discord.createGuild();
 		const category = guild.addChannel("TICKETS", { type: 4 });
 		const ticket = guild.addChannel("ticket-by-hand", {
@@ -37,7 +37,7 @@ describe("ticket owner", () => {
 			after: start,
 		});
 		expect(t.discord.redact(copy.body.content)).toBe(
-			"<@ERNOID>'s ticket: [<@<user:member>>]: hello",
+			"A ticket with no owner: [<@<user:member>>]: hello",
 		);
 	});
 });

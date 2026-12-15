@@ -169,11 +169,11 @@ describe("misc commands", () => {
 			`);
 	});
 
-	it('KNOWN BUG: the listRoles notice gives "3.0" as its reason', async () => {
+	it("the listRoles notice says how to see a role's ID", async () => {
 		const s = setup();
 		const [reply] = await run(s.general, s.owner, "ip!listRoles");
 		expect(reply).toContain(
-			"has been removed as part of inter·punct bot version 3.0.\n\n3.0\t\n",
+			"has been removed as part of inter·punct bot version 3.0.\n\nTo see a role's ID, turn on Developer Mode",
 		);
 	});
 
