@@ -162,11 +162,13 @@ export class FakeDiscord extends EventEmitter {
 	 * Stubbed third-party HTTP, keyed by "host/path?query" without https://,
 	 * e.g. discord.external.set("pastebin.com/raw/AbCd1234", { body: "..." }).
 	 * A key ending in "*" matches any URL starting with the rest of it.
-	 * Only hosts listed in no-network.cjs are redirected here.
+	 * Only hosts listed in no-network.cjs are redirected here. `unreachable`: the connection
+	 * drops with no answer, as when the site is down.
 	 */
 	readonly external = new Map<
 		string,
 		{
+			unreachable?: boolean;
 			status?: number;
 			body: string;
 			contentType?: string;
