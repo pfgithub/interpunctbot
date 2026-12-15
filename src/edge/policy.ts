@@ -101,7 +101,16 @@ export class Policy {
 		body: unknown,
 		now = Date.now(),
 	): MessageVerdict {
-		const msg = m.info.message === "interaction" ? messageOf(body) : body;
+		let msg = body;
+		if (m.info.message === "interaction") {
+			const answer = messageOf(body);
+			if (answer === "unknown")
+				return {
+					ok: false,
+					reason: "unknown interaction response type",
+				};
+			msg = answer;
+		}
 		if (!isObject(msg)) return { ok: true, pingsDropped: false };
 		const am = msg.allowed_mentions;
 		if (am == null) {
@@ -121,15 +130,13 @@ export class Policy {
 		if (parse.includes("roles"))
 			return { ok: false, reason: "allowed_mentions.parse roles" };
 		const roles = am.roles ?? [];
-		if (!Array.isArray(roles))
+		if (!Array.isArray(roles) || !roles.every((r) => typeof r === "string"))
 			return { ok: false, reason: "bad allowed_mentions.roles" };
 
 		const text = pingableText(msg);
 		const pingsEveryone =
 			parse.includes("everyone") && /@(everyone|here)/.test(text);
-		const pingsRole = roles.some(
-			(r) => typeof r === "string" && text.includes(`<@&${r}>`),
-		);
+		const pingsRole = roles.some((r) => text.includes(`<@&${r}>`));
 		if (!pingsEveryone && !pingsRole)
 			return { ok: true, pingsDropped: false };
 		const where = this.capKey(m);
@@ -231,15 +238,28 @@ function pingableText(msg: Record<string, unknown>): string {
 		: content + "\n" + JSON.stringify(msg.components);
 }
 
-/** The message in an interaction response; only these two response types carry one. */
+/** The interaction response types the bot sends; it has no use for the others. */
+const T = InteractionResponseType;
+const ANSWER_TYPES = new Set<unknown>([
+	T.ChannelMessageWithSource,
+	T.DeferredChannelMessageWithSource,
+	T.DeferredMessageUpdate,
+	T.UpdateMessage,
+	T.ApplicationCommandAutocompleteResult,
+	T.Modal,
+]);
+
+/**
+ * The message in an interaction response (only ChannelMessageWithSource and UpdateMessage
+ * carry one), undefined for the other types the bot sends, or "unknown" for a body that
+ * isn't one of those (another type, or a type that isn't a number).
+ */
 function messageOf(body: unknown): unknown {
-	if (
-		!isObject(body) ||
-		(body.type !== InteractionResponseType.ChannelMessageWithSource &&
-			body.type !== InteractionResponseType.UpdateMessage)
-	)
-		return undefined;
-	return body.data;
+	if (!isObject(body) || !ANSWER_TYPES.has(body.type)) return "unknown";
+	return body.type === T.ChannelMessageWithSource ||
+		body.type === T.UpdateMessage
+		? body.data
+		: undefined;
 }
 
 function isObject(v: unknown): v is Record<string, unknown> {

@@ -135,6 +135,16 @@ describe("mentions", () => {
 		expect(r).toEqual({ ok: true, pingsDropped: false });
 		expect((body as any).allowed_mentions).toEqual(am);
 	});
+	it("refuses role ids that aren't strings, which the cap wouldn't see", () => {
+		const p = new Policy();
+		const send = p.match("POST", "/channels/1/messages")!;
+		expect(
+			p.checkMessage(send, {
+				content: "<@&2>",
+				allowed_mentions: { roles: [2] },
+			}),
+		).toEqual({ ok: false, reason: "bad allowed_mentions.roles" });
+	});
 	it("refuses parse: roles and malformed allowed_mentions", () => {
 		for (const allowed_mentions of [
 			{ parse: ["roles"] },
@@ -241,28 +251,17 @@ describe("mentions", () => {
 			pingsDropped: false,
 		});
 		expect(deferred).toEqual({ type: 5 });
-	});
-});
-
-describe("KNOWN BUG: interaction responses", () => {
-	it("pass unknown callback types and non-string roles unchecked", () => {
-		const p = new Policy();
-		const m = p.match("POST", "/interactions/1/tok/callback")!;
-		for (const body of [
+		// types the bot doesn't send, or a type that isn't a number, would pass unchecked
+		for (const other of [
 			{ type: "4", data: { content: "@everyone" } },
 			{ type: 12, data: { content: "@everyone" } },
+			{ data: { content: "@everyone" } },
+			"not an object",
 		])
-			expect(p.checkMessage(m, body)).toEqual({
-				ok: true,
-				pingsDropped: false,
+			expect(p.checkMessage(m, other), JSON.stringify(other)).toEqual({
+				ok: false,
+				reason: "unknown interaction response type",
 			});
-		const send = p.match("POST", "/channels/1/messages")!;
-		expect(
-			p.checkMessage(send, {
-				content: "<@&2>",
-				allowed_mentions: { roles: [2] },
-			}),
-		).toEqual({ ok: true, pingsDropped: false });
 	});
 });
 
