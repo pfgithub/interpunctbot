@@ -1,6 +1,6 @@
 // speedrun.com's API (https://github.com/speedruncomorg/api): only the fields used here.
 
-import { getURL } from "../../../lib/get-url";
+import { getURL } from "../../../lib/fetch-json";
 import { log } from "../../../observability/log";
 
 export type Category = {
