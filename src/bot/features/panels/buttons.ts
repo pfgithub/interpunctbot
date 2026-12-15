@@ -4,6 +4,7 @@
 import { discordErrorCode } from "../../../lib/discord-errors";
 import {
 	canManageRole,
+	emoji,
 	fail,
 	none,
 	raw,
@@ -12,7 +13,6 @@ import {
 	update,
 	type GuildCtx,
 } from "../../framework";
-import { emoji } from "../../framework";
 
 const SNOWFLAKE = /^\d{1,20}$/;
 

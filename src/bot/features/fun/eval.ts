@@ -1,9 +1,16 @@
 // eval: a joke. It never evaluates anything; it knows a few inputs and pretends.
 
 import { stripMentions } from "../../../lib/text";
-import { arg, command, escapeNoPings, fail, raw, reply } from "../../framework";
+import {
+	arg,
+	command,
+	emoji,
+	escapeNoPings,
+	fail,
+	raw,
+	reply,
+} from "../../framework";
 import { snowflakeTime } from "../../../lib/snowflake";
-import { emoji } from "../../framework";
 import { fun } from "./requires";
 
 /** `message.reply("…")`: the one input that "resolves" into a message. */
