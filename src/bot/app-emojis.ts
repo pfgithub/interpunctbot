@@ -58,10 +58,10 @@ function upload(
 	app: string,
 	name: string,
 ): Promise<unknown> {
-	const type = animated(name) ? "image/gif" : "image/png";
-	const file = appPath(
-		path.join(DIR, `${name}.${animated(name) ? "gif" : "png"}`),
-	);
+	const { ext, type } = animated(name)
+		? { ext: "gif", type: "image/gif" }
+		: { ext: "png", type: "image/png" };
+	const file = appPath(path.join(DIR, `${name}.${ext}`));
 	const body: d.RESTPostAPIApplicationEmojiJSONBody = {
 		name,
 		image: `data:${type};base64,${fs.readFileSync(file).toString("base64")}`,
@@ -84,61 +84,76 @@ async function list(
 
 /** How long a process that doesn't sync waits for the one that does to upload them all. */
 const WAIT_MS = 10 * 60_000;
+/** how often it looks again while it waits */
+const POLL_MS = 10_000;
+/** tries at reading the emojis, and the wait between them */
+const TRIES = 5;
+const RETRY_MS = 5_000;
 
-const allThere = (have: d.APIApplicationEmoji[]) =>
-	[...pictures().keys()].every((n) => have.some((e) => e.name === n));
+/** The names of the application's emojis. */
+const namesOf = (have: d.APIApplicationEmoji[]) =>
+	new Set(have.map((e) => e.name));
+
+const allThere = (have: d.APIApplicationEmoji[]) => {
+	const names = namesOf(have);
+	return [...pictures().keys()].every((n) => names.has(n));
+};
 
 /**
  * Reads the application's emoji ids. With `sync` (the first bot process), first uploads the
  * pictures the application doesn't have and removes the emojis the repo no longer has;
- * without it, waits while that process is still uploading. A failure is logged, and the
- * bot starts anyway, with id "0" for the emojis it couldn't read.
+ * without it, waits while that process is still uploading. A failure is tried again a few
+ * times, then logged, and the bot starts anyway, with id "0" for the emojis it couldn't read.
  */
 export async function loadAppEmojis(
 	rest: DiscordRest,
-	sync: boolean,
-	tries = 5,
+	opts: { sync: boolean },
 ): Promise<void> {
-	try {
-		const { id: app } = await rest.call("GET /applications/@me", {});
-		let have = await list(rest, app);
-		if (sync) {
-			for (const e of have)
-				if (e.id && e.name && !pictures().has(e.name)) {
-					await rest.call("DELETE /applications/:app/emojis/:emoji", {
-						params: { app, emoji: e.id },
-					});
-					log.info("removed", { name: e.name });
-				}
-			const names = new Set(have.map((e) => e.name));
-			for (const name of pictures().keys())
-				if (!names.has(name)) {
-					await upload(rest, app, name);
-					log.info("uploaded", { name });
-				}
-			have = await list(rest, app);
-		} else {
-			const until = Date.now() + WAIT_MS;
-			while (!allThere(have) && Date.now() < until) {
-				await sleep(10_000);
-				have = await list(rest, app);
+	for (let tries = TRIES; ; tries--) {
+		try {
+			await readEmojis(rest, opts.sync);
+			return;
+		} catch (err) {
+			if (tries <= 1) {
+				log.error("loading failed", { err });
+				return;
 			}
+			log.warn("loading failed, trying again", { err });
+			await sleep(RETRY_MS);
 		}
-		for (const e of have) if (e.id && e.name) ids.set(e.name, e.id);
-		const missing = [...pictures().keys()].filter((n) => !ids.has(n));
-		if (missing.length)
-			log.warn("missing", {
-				missing: missing.join(","),
-			});
-		log.info("loaded", { count: ids.size });
-	} catch (err) {
-		if (tries > 1) {
-			log.warn("loading failed, trying again", {
-				err,
-			});
-			await sleep(5_000);
-			return loadAppEmojis(rest, sync, tries - 1);
-		}
-		log.error("loading failed", { err });
 	}
+}
+
+async function readEmojis(rest: DiscordRest, sync: boolean): Promise<void> {
+	const { id: app } = await rest.call("GET /applications/@me", {});
+	let have = await list(rest, app);
+	if (sync) {
+		for (const e of have)
+			if (e.id && e.name && !pictures().has(e.name)) {
+				await rest.call("DELETE /applications/:app/emojis/:emoji", {
+					params: { app, emoji: e.id },
+				});
+				log.info("removed", { name: e.name });
+			}
+		const names = namesOf(have);
+		for (const name of pictures().keys())
+			if (!names.has(name)) {
+				await upload(rest, app, name);
+				log.info("uploaded", { name });
+			}
+		have = await list(rest, app);
+	} else {
+		const until = Date.now() + WAIT_MS;
+		while (!allThere(have) && Date.now() < until) {
+			await sleep(POLL_MS);
+			have = await list(rest, app);
+		}
+	}
+	for (const e of have) if (e.id && e.name) ids.set(e.name, e.id);
+	const missing = [...pictures().keys()].filter((n) => !ids.has(n));
+	if (missing.length)
+		log.warn("missing", {
+			missing: missing.join(","),
+		});
+	log.info("loaded", { count: ids.size });
 }

@@ -26,7 +26,9 @@ const skipAppEmojis = env.test || genDocs;
 
 async function main(): Promise<void> {
 	if (!skipAppEmojis)
-		await loadAppEmojis(new DiscordRest(createRest()), isFirstProcess());
+		await loadAppEmojis(new DiscordRest(createRest()), {
+			sync: isFirstProcess(),
+		});
 	// the features read the emojis on import
 	const { createBot, startBot } = await import("./app");
 	const bot = createBot({ extendFeatures: extraFeatures() });
