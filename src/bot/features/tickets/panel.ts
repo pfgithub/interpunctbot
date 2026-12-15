@@ -760,6 +760,10 @@ async function setPart(
 		}
 		case "transcripts": {
 			const channel = ctx.input?.channels()[0];
+			// every ticket's messages are copied there: only to a channel the presser
+			// could post in themselves
+			const notYours = channel && presserCantPostIn(ctx, channel);
+			if (notYours) return { response: warning(notYours + ".") };
 			return await saveConfig(ctx, (m) => {
 				if (channel) m.transcripts = channel;
 				else delete m.transcripts;

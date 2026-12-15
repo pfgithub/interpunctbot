@@ -511,7 +511,7 @@ describe("tickets", () => {
 		expect(t.discord.botMessagesIn(hidden)).toEqual([]);
 	});
 
-	it("KNOWN BUG: the transcripts menu takes a channel the presser can't send in", async () => {
+	it("the transcripts menu refuses a channel the presser can't send in", async () => {
 		const s = await setup({ stored: {} });
 		const modRole = s.guild.addRole("mod", MANAGES_TICKETS);
 		const mod = t.discord.createUser("mod");
@@ -529,8 +529,10 @@ describe("tickets", () => {
 		const panel = await Panel.open(t.discord, s.config, mod, "ip!ticket");
 		expect(
 			warnings(await panel.choose("No transcripts", [hidden.id])),
-		).toEqual([]);
-		expect((await stored(s)).transcripts).toBe(hidden.id);
+		).toEqual([
+			"<:warning:0> You can't send messages in <#<channel:staff-only>>, so I won't post there for you: choose another channel.",
+		]);
+		expect((await stored(s)).transcripts).toBeUndefined();
 	});
 
 	it("when marking the ticket written fails, the member's command in it still runs", async () => {
