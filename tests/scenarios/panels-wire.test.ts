@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { botRoleOf, sleep } from "../harness/helpers";
+import { botRoleOf, sleep, pressComponent } from "../harness/helpers";
 import { Perm, type FakeMessage, type FakeUser } from "../harness/fake-discord";
 import { wireSince } from "../harness/wire";
 
@@ -75,10 +75,8 @@ describe("panels on the wire", () => {
 		await sleep(300);
 	}
 
-	async function click(msg: FakeMessage, user: FakeUser, customId: string) {
-		const ix = t.discord.clickButton(msg, user, customId);
-		return await t.discord.waitForInteractionResponse(ix);
-	}
+	const click = (msg: FakeMessage, user: FakeUser, customId: string) =>
+		pressComponent(t.discord, msg, user, customId);
 
 	describe("slash forms", () => {
 		it("/panel for the owner and for a member; /button and /give (gone)", async () => {

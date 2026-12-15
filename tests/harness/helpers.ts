@@ -107,7 +107,7 @@ export async function repliesTo(
 }
 
 /** `user` presses the component `customId` on `msg`; the bot's answer (the `nth`, from 0). */
-export async function press(
+export async function pressComponent(
 	discord: FakeDiscord,
 	msg: FakeMessage,
 	user: FakeUser,

@@ -6,6 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
+import { pressComponent } from "../harness/helpers";
 import {
 	type FakeChannel,
 	type FakeMessage,
@@ -41,10 +42,8 @@ describe("games on the wire", () => {
 		return t.discord.botMessagesIn(channel).at(-1)!;
 	}
 
-	async function click(msg: FakeMessage, user: FakeUser, customId: string) {
-		const ix = t.discord.clickButton(msg, user, customId);
-		return await t.discord.waitForInteractionResponse(ix);
-	}
+	const click = (msg: FakeMessage, user: FakeUser, customId: string) =>
+		pressComponent(t.discord, msg, user, customId);
 
 	/** The rows the message shows now (inside its box, for a layout). */
 	const rowsOf = (msg: { components?: unknown[] }) =>

@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { rowsOf } from "../harness/layout";
 import { type FakeMessage, type FakeUser } from "../harness/fake-discord";
-import { sleep } from "../harness/helpers";
+import { sleep, pressComponent } from "../harness/helpers";
 
 type Totals = Map<string, number>;
 
@@ -43,10 +43,8 @@ describe("games' usage counters", () => {
 		return Object.fromEntries(out);
 	}
 
-	async function click(msg: FakeMessage, user: FakeUser, customId: string) {
-		const ix = t.discord.clickButton(msg, user, customId);
-		return await t.discord.waitForInteractionResponse(ix);
-	}
+	const click = (msg: FakeMessage, user: FakeUser, customId: string) =>
+		pressComponent(t.discord, msg, user, customId);
 
 	it("game commands, slash forms and buttons", async () => {
 		const guild = t.discord.createGuild();

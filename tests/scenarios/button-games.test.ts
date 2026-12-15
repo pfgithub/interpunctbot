@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { useBot, dbJson } from "../harness/bot";
+import { pressComponent } from "../harness/helpers";
 import { savedGame } from "../harness/games";
 import { rowsOf, textOf } from "../harness/layout";
 import {
@@ -93,10 +94,8 @@ describe("button games", () => {
 	}
 
 	/** Click a button and wait for the bot's response. */
-	async function click(msg: FakeMessage, user: FakeUser, customId: string) {
-		const ix = t.discord.clickButton(msg, user, customId);
-		return await t.discord.waitForInteractionResponse(ix);
-	}
+	const click = (msg: FakeMessage, user: FakeUser, customId: string) =>
+		pressComponent(t.discord, msg, user, customId);
 
 	/** Start a game with `alice` and have `bob` join. Returns the playing message. */
 	async function startAndJoin(s: ReturnType<typeof setup>, cmd: string) {
