@@ -9,6 +9,7 @@ import {
 	type ViewMessage,
 } from "../../../demo/flow/view";
 import {
+	emojiUrl,
 	escapeHtml,
 	inline,
 	isJumbo,
@@ -54,6 +55,23 @@ function message(over: Partial<ViewMessage> = {}): ViewMessage {
 		...over,
 	};
 }
+
+describe("emoji pictures", () => {
+	it("the bot's own emojis come from the repo, others from Discord's CDN", () => {
+		expect(emojiUrl("0", false, "rules")).toBe("/emojis/rules.png");
+		expect(emojiUrl("0", true, "spin")).toBe("/emojis/spin.gif");
+		expect(emojiUrl("123")).toBe(
+			"https://cdn.discordapp.com/emojis/123.webp?size=48",
+		);
+		expect(emojiUrl("123", true)).toBe(
+			"https://cdn.discordapp.com/emojis/123.gif?size=48",
+		);
+		// id 0 without a name: the CDN
+		expect(emojiUrl("0")).toBe(
+			"https://cdn.discordapp.com/emojis/0.webp?size=48",
+		);
+	});
+});
 
 describe("markdown", () => {
 	it("@everyone and @here look like mentions", () => {
