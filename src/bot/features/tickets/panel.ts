@@ -64,7 +64,7 @@ import {
 } from "../../framework";
 import { vetStoredText } from "./stored-text";
 import { quoted, staffPingText, WELCOME_ADDED } from "./messages";
-import { DEFAULT_DELETE_AFTER_MS } from "./close";
+import { DEFAULT_DELETE_AFTER_MS, deleteAfterMs } from "./close";
 import { CATEGORY_MAX, createTicket, createTicketButton } from "./create";
 import { DISABLE_ASK, disableConfirmation, turnTicketsOff } from "./disable";
 import { MANAGES_TICKETS } from "./manages-tickets";
@@ -437,7 +437,7 @@ function transcriptsBlocks(config: State, problem: string | undefined) {
 /** When tickets close by themselves, and what happens when one closes. */
 function closingBlocks(config: State) {
 	const close = config.autoclose;
-	const deleteAfter = config.deleteAfter || DEFAULT_DELETE_AFTER_MS;
+	const deleteAfter = deleteAfterMs(config);
 	const deleteTimes = DELETE_AFTER.includes(deleteAfter)
 		? DELETE_AFTER
 		: [...DELETE_AFTER, deleteAfter].sort((a, b) => a - b);

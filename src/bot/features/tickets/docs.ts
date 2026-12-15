@@ -2,9 +2,12 @@
 
 import type { DocsPage } from "../../framework";
 
+/** The step-by-step setup page. */
+export const SETUP_PAGE = "/help/ticket/setup";
+
 export const docsPages: DocsPage[] = [
 	{
-		path: "/help/ticket/setup",
+		path: SETUP_PAGE,
 		title: "Ticket setup",
 		summary:
 			"Set up tickets step by step, from the category to the first test ticket.",

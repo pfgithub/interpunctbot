@@ -55,6 +55,10 @@ type Closer = { id: UserId; roles: readonly RoleId[] };
 /** How long a closed ticket's channel stays when the server hasn't said. */
 export const DEFAULT_DELETE_AFTER_MS = 60 * 1000;
 
+/** How long a closed ticket's channel stays on this server. */
+export const deleteAfterMs = (config: TicketConfig): number =>
+	config.deleteAfter || DEFAULT_DELETE_AFTER_MS;
+
 // tickets this process is closing right now (two 🗑️ at once close once)
 const closing = new Set<string>();
 
@@ -189,18 +193,18 @@ async function close(
 
 	const unwritten =
 		inactiveMs === undefined ? undefined : durationFormat(inactiveMs);
-	const deleteAfterMs = config.deleteAfter || DEFAULT_DELETE_AFTER_MS;
+	const deleteAfter = deleteAfterMs(config);
 	const notice = closedNotice(
 		unwritten === undefined
 			? `Closed by <@${closer.id}>.`
 			: `Closed because nothing was written in it for ${unwritten}.`,
-		ctx.now() + deleteAfterMs,
+		ctx.now() + deleteAfter,
 	);
 	const scheduleDelete = () =>
 		ctx.schedule(
 			ticketDelete,
 			{ channel: channelId },
-			{ in: deleteAfterMs, key: deleteKey(channelId) },
+			{ in: deleteAfter, key: deleteKey(channelId) },
 		);
 
 	if (topicMark(topic) === "closing" || isClosingName(channel.name ?? "")) {
