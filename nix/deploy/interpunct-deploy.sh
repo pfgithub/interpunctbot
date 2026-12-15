@@ -24,6 +24,8 @@ KEEP=${INTERPUNCT_DEPLOY_KEEP:?}
 UNIT=interpunct-deploy-run
 
 log() { echo "[$(date -u +%H:%M:%S)] $*"; }
+# record REV SYSTEM RESULT: a line in the history of every attempt
+record() { echo "$(date -u +%FT%TZ) $*" >> "$STATE/history"; }
 
 receive() {
   mkdir -p "$STATE/src"
@@ -105,32 +107,33 @@ run() {
   log "building"
   if ! new=$("$BUILD" "$dir"); then
     log "build FAILED: nothing was changed"
-    echo "$(date -u +%FT%TZ) $rev - build-failed" >> "$STATE/history"
+    record "$rev" - build-failed
     return 1
   fi
   new=$(echo "$new" | tail -n 1)
   if [ ! -x "$new/bin/switch-to-configuration" ]; then
     log "the build gave no NixOS system ($new)"
-    echo "$(date -u +%FT%TZ) $rev $new build-failed" >> "$STATE/history"
+    record "$rev" "$new" build-failed
     return 1
   fi
   log "built $new"
 
   since=$(date +%s)
   log "switching ($SWITCH_ACTION)"
-  local switched=1
-  activate "$new" || switched=0
-  if [ "$switched" = 1 ] && wait_healthy "$since"; then
+  if ! activate "$new"; then
+    log "switch FAILED"
+  elif ! wait_healthy "$since"; then
+    log "health check FAILED within ${HEALTH_TIMEOUT}s"
+  else
     log "healthy: interpunct.service active and every shard connected"
     echo "$rev" > "$STATE/current-rev"
-    echo "$(date -u +%FT%TZ) $rev $new ok" >> "$STATE/history"
+    record "$rev" "$new" ok
     journalctl -u interpunct.service --since "@$since" -n 20 -o cat --no-pager || true
     RESULT=ok
     log "deployed $rev"
     return 0
   fi
 
-  if [ "$switched" = 1 ]; then log "health check FAILED within ${HEALTH_TIMEOUT}s"; else log "switch FAILED"; fi
   journalctl -u interpunct.service --since "@$since" -n 40 -o cat --no-pager || true
   log "rolling back to $prev"
   since=$(date +%s)
@@ -141,7 +144,7 @@ run() {
     log "rolled back, but the bot is STILL UNHEALTHY: check the server"
     RESULT=rolled-back-unhealthy
   fi
-  echo "$(date -u +%FT%TZ) $rev $new $RESULT" >> "$STATE/history"
+  record "$rev" "$new" "$RESULT"
   return 1
 }
 
