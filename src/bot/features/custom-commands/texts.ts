@@ -1,6 +1,21 @@
 // The custom commands' replies (markdown, sent as they are).
 
-import type { CustomCommands } from "./storage";
+import type { CustomCommand, CustomCommands } from "./storage";
+
+/** What a custom command posts, in a line of the list of them. */
+function whatItPosts(c: CustomCommand): string {
+	switch (c.type) {
+		case "quotes":
+			return `<https://pastebin.com/${c.pasteId}>`;
+		case "panel":
+			return `sendpanel ${c.panelName}`;
+		case "reply":
+			return (
+				c.text.substring(0, 25).replace(/\n/g, "") +
+				(c.text.length > 25 ? "..." : "")
+			);
+	}
+}
 
 const moreInfo = "\n> More Info: <https://interpunct.info/lists>";
 
@@ -16,16 +31,7 @@ export const listTexts = {
 	allCommands: (lists: CustomCommands, addCommand: string): string =>
 		`**Lists**:\n` +
 		(Object.entries(lists)
-			.map(([name, c]) =>
-				c.type === "quotes"
-					? `> ${name}: <https://pastebin.com/${c.pasteId}>`
-					: c.type === "panel"
-						? `> ${name}: sendpanel ${c.panelName}`
-						: `> ${name}: ${
-								c.text.substring(0, 25).replace(/\n/g, "") +
-								(c.text.length > 25 ? "..." : "")
-							}`,
-			)
+			.map(([name, c]) => `> ${name}: ${whatItPosts(c)}`)
 			.join(`\n`) || `> *No lists yet. Create some with ${addCommand}*`),
 	// the other commands named below (`example`, `edit`, `remove`, `add`, `list`) are calls
 	// as the reader types them (callOf); `typed` is the list itself as a member types it
