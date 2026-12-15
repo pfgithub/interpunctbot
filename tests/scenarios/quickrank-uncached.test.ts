@@ -14,21 +14,28 @@ describe("rank: members the bot hasn't cached", () => {
 		guild.addMember(quiet);
 		const sub10 = guild.addRole("SUB-10");
 		guild.roles.find((r) => r.name === "inter·punct")!.position = 100;
-		t.discord.deliverGuild(guild);
-		let start = t.discord.mark();
-		t.discord.userSends(
-			channel,
-			guild.owner,
-			`ip!quickrank add named sub-10 <@&${sub10.id}>`,
+		// a rank named sub-10, as the /quickrank panel stores it
+		await t.bot.query(
+			"insert into guilds (id, prefix, quickrank) values (?, ?, ?)",
+			[
+				guild.id,
+				"ip!",
+				JSON.stringify({
+					nameAlias: { "sub-10": { name: "sub-10", role: sub10.id } },
+					timeAlias: [],
+					emojiAlias: {},
+					providesAlias: {},
+				}),
+			],
 		);
-		await t.discord.waitForBotMessage(channel, { after: start });
-		start = t.discord.mark();
+		t.discord.deliverGuild(guild);
+		const start = t.discord.mark();
 		t.discord.userSends(channel, guild.owner, `ip!rank ${quiet.id} sub-10`);
 		const reply = await t.discord.waitForBotMessage(channel, {
 			after: start,
 		});
 		expect(t.discord.redact(reply.body.content)).toMatchInlineSnapshot(
-			`"<@<user:owner>>,  <@<user:quiet>>, You were given the role <@&<role:SUB-10>> by <@<user:owner>>"`,
+			`"<@<user:owner>>, <@<user:quiet>>, You were given the role <@&<role:SUB-10>> by <@<user:owner>>"`,
 		);
 		expect(guild.members.get(quiet.id)!.roles).toEqual([sub10.id]);
 	});

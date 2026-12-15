@@ -2,92 +2,17 @@
 
 exports[`message tools & info commands > /msgs send | edit | source > registers /msgs with these options 1`] = `
 {
-  "description": "Configure messages",
+  "description": "Welcome and goodbye messages, and sending, editing and pinning the bot's messages.",
   "name": "msgs",
   "options": [
-    {
-      "description": "Set/remove join message",
-      "name": "user_join",
-      "options": [
-        {
-          "description": "Post a message in a channel when someone joins the server.",
-          "name": "set",
-          "options": [
-            {
-              "description": "The text channel to post the welcome message in",
-              "name": "channel",
-              "required": true,
-              "type": 7,
-            },
-            {
-              "description": "The message; Mention or Name in curly brackets becomes the new member's mention or name",
-              "name": "message",
-              "required": true,
-              "type": 3,
-            },
-          ],
-          "type": 1,
-        },
-        {
-          "description": "Stop posting a message when someone joins.",
-          "name": "off",
-          "type": 1,
-        },
-      ],
-      "type": 2,
-    },
-    {
-      "description": "Set/remove leave message",
-      "name": "user_leave",
-      "options": [
-        {
-          "description": "Post a message in a channel when someone leaves the server.",
-          "name": "set",
-          "options": [
-            {
-              "description": "The text channel to post the goodbye message in",
-              "name": "channel",
-              "required": true,
-              "type": 7,
-            },
-            {
-              "description": "The message; Mention or Name in curly brackets becomes the leaving member's mention or name",
-              "name": "message",
-              "required": true,
-              "type": 3,
-            },
-          ],
-          "type": 1,
-        },
-        {
-          "description": "Stop posting a message when someone leaves.",
-          "name": "off",
-          "type": 1,
-        },
-      ],
-      "type": 2,
-    },
     {
       "description": "Set up the welcome and goodbye messages: a panel with a form for each and a preview.",
       "name": "setup",
       "type": 1,
     },
     {
-      "description": "Keep a message at the bottom of a channel by reposting it after new messages.",
+      "description": "Keep a message at the bottom of a channel: I post it again after each new message there.",
       "name": "pinbottom",
-      "options": [
-        {
-          "description": "The channel to keep the message in",
-          "name": "channel",
-          "required": true,
-          "type": 7,
-        },
-        {
-          "description": "The message to keep at the bottom (leave empty to stop)",
-          "name": "message",
-          "type": 3,
-        },
-      ],
       "type": 1,
     },
     {

@@ -1,18 +1,22 @@
 // Reading a message body that may be a components v2 layout (containers, sections, text
-// displays) the way tests read a legacy one: its text and its rows of buttons and selects.
+// displays). textOf/rowsOf/flat read it the way tests read a legacy one: its text and its
+// rows of buttons and selects. layoutText renders it as lines for assertions: content, each
+// Text Display, then its buttons ("[Label]", a link button "[Label](<url>)") and selects
+// ("⟨select: placeholder⟩"), one row per line. Ids stay as they are: pass the result
+// through discord.redact() for a snapshot.
 
 import {
 	allComponents,
 	buttonText,
 	COMPONENT,
-	type Component as ViewComponent,
+	type Component,
 } from "../../demo/flow/view";
 
-type Component = {
+type LayoutComponent = {
 	type?: number;
 	content?: string;
-	components?: Component[];
-	accessory?: Component;
+	components?: LayoutComponent[];
+	accessory?: LayoutComponent;
 	[key: string]: unknown;
 };
 // a REST body, an interaction response's data or a stored FakeMessage
@@ -28,14 +32,14 @@ export type FlatRow = { type: 1; components: any[] };
 export function textOf(body: Body): string {
 	const out: string[] = [];
 	if (body?.content) out.push(body.content);
-	const walk = (list: Component[] | undefined) => {
+	const walk = (list: LayoutComponent[] | undefined) => {
 		for (const c of list ?? []) {
 			if (c.type === 10 && typeof c.content === "string")
 				out.push(c.content);
 			walk(c.components);
 		}
 	};
-	walk(body?.components as Component[] | undefined);
+	walk(body?.components as LayoutComponent[] | undefined);
 	return out.join("\n");
 }
 
@@ -45,7 +49,7 @@ export function textOf(body: Body): string {
  */
 export function rowsOf(body: Body): FlatRow[] {
 	const out: FlatRow[] = [];
-	const walk = (list: Component[] | undefined) => {
+	const walk = (list: LayoutComponent[] | undefined) => {
 		for (const c of list ?? []) {
 			if (c.type === 1)
 				out.push({ type: 1, components: c.components ?? [] });
@@ -54,7 +58,7 @@ export function rowsOf(body: Body): FlatRow[] {
 				out.push({ type: 1, components: [c.accessory] });
 		}
 	};
-	walk(body?.components as Component[] | undefined);
+	walk(body?.components as LayoutComponent[] | undefined);
 	return out;
 }
 
@@ -63,8 +67,7 @@ export function flat(body: Body): { content: string; rows: FlatRow[] } {
 	return { content: textOf(body), rows: rowsOf(body) };
 }
 
-/** A button or select as text. */
-function control(c: ViewComponent): string {
+function control(c: Component): string {
 	if (c.type !== COMPONENT.BUTTON)
 		return `⟨select: ${c.placeholder ?? c.custom_id ?? ""}⟩`;
 	const label = `[${buttonText(c)}]`;
@@ -73,14 +76,10 @@ function control(c: ViewComponent): string {
 	);
 }
 
-/**
- * Text of a message for snapshots: its content, the text of each Text Display, then its
- * buttons ("[Label]", a link button with its URL: "[Label](<url>)") and selects, one row per
- * line. Pass the result through discord.redact().
- */
+/** A message body (REST or interaction response data) as lines of text. */
 export function layoutText(body: {
 	content?: string;
-	components?: ViewComponent[];
+	components?: Component[];
 }): string {
 	const all = allComponents(body.components ?? []);
 	const texts = all

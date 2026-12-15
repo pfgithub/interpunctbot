@@ -5,9 +5,9 @@
 import type { Command } from "./command";
 import type { ArgError } from "./args";
 import type { Ctx, DocsLookup } from "./context";
+import { dgToPlain } from "../../docs/dg";
 import { raw } from "./message";
 import { beforeCommand } from "./naming";
-import { dgToPlain } from "../../docs/dg";
 import { fail, type Response } from "./response";
 import {
 	docsURL,
@@ -75,9 +75,12 @@ export function usageErrorText(
 					errorPage.description.split("\n\nMore info:")[0]!,
 					opts,
 				)
-			: error
-				? sentence(error.message)
-				: "There's more after the last option than I can use.");
+			: error && !error.page.startsWith("/")
+				? // a page that isn't a path is the reason itself, written for the user
+					error.page
+				: error
+					? sentence(error.message)
+					: "There's more after the last option than I can use.");
 	if (path === undefined) return what;
 	const cmdPage = docs.page(path);
 	if (!cmdPage) throw new Error(cmd.name + ": no docs page " + path);
@@ -90,10 +93,10 @@ export function usageErrorText(
 		"\nUsage: " +
 		docs.toDiscord(cmdPage.usage, opts) +
 		(example && "in" in example
-			? // the example as typed: {Channel|other} is #other
+			? // an example is DG markup ({Atmention|member}); in a code span, as plain text
 				"\nFor example: `" +
 				beforeCommand(opts.prefix) +
-				dgToPlain(example.in, (c) => c) +
+				dgToPlain(example.in, (c) => beforeCommand(opts.prefix) + c) +
 				"`"
 			: "") +
 		(cmdPage.hidden

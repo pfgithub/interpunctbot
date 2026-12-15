@@ -3,150 +3,17 @@
 		"slash": {
 			"autodelete": {
 				"type": 1,
-				"description": "Delete messages automatically by channel, user, role or prefix.",
-				"default_member_permissions": null,
-				"options": [
-					{
-						"type": 2,
-						"name": "add",
-						"description": "Add a rule that deletes certain messages a set time after they're sent.",
-						"options": [
-							{
-								"type": 1,
-								"name": "channel",
-								"description": "Delete every message in a channel a set time after it's sent.",
-								"options": [
-									{
-										"type": 7,
-										"description": "The channel to delete messages in (a text channel or a voice channel's chat)",
-										"required": true,
-										"channel_types": [
-											0,
-											2
-										],
-										"name": "channel"
-									},
-									{
-										"type": 3,
-										"description": "How long after a message is sent to delete it, like 10s, 5m or 1h",
-										"required": true,
-										"autocomplete": true,
-										"name": "time"
-									}
-								]
-							},
-							{
-								"type": 1,
-								"name": "prefix",
-								"description": "Delete messages that start with certain text, in every channel, after a set time.",
-								"options": [
-									{
-										"type": 3,
-										"description": "The text the messages start with, like https://tenor.com/ (upper and lower case must match)",
-										"required": true,
-										"name": "prefix"
-									},
-									{
-										"type": 3,
-										"description": "How long after a message is sent to delete it, like 10s, 5m or 1h",
-										"required": true,
-										"autocomplete": true,
-										"name": "time"
-									}
-								]
-							},
-							{
-								"type": 1,
-								"name": "role",
-								"description": "Delete every message from members with a role, in every channel, after a set time.",
-								"options": [
-									{
-										"type": 8,
-										"description": "The role whose members' messages to delete",
-										"required": true,
-										"name": "role"
-									},
-									{
-										"type": 3,
-										"description": "How long after a message is sent to delete it, like 10s, 5m or 1h",
-										"required": true,
-										"autocomplete": true,
-										"name": "time"
-									}
-								]
-							},
-							{
-								"type": 1,
-								"name": "user",
-								"description": "Delete every message from one user or bot, in every channel, after a set time.",
-								"options": [
-									{
-										"type": 6,
-										"description": "The user or bot whose messages to delete",
-										"required": true,
-										"name": "user"
-									},
-									{
-										"type": 3,
-										"description": "How long after a message is sent to delete it, like 10s, 5m or 1h",
-										"required": true,
-										"autocomplete": true,
-										"name": "time"
-									}
-								]
-							},
-							{
-								"type": 1,
-								"name": "textonly",
-								"description": "Delete messages without links, files or embeds in a channel after a set time.",
-								"options": [
-									{
-										"type": 7,
-										"description": "The channel to delete text-only messages in",
-										"required": true,
-										"channel_types": [
-											0,
-											2
-										],
-										"name": "channel"
-									},
-									{
-										"type": 3,
-										"description": "How long after a message is sent to delete it, like 10s, 5m or 1h",
-										"required": true,
-										"autocomplete": true,
-										"name": "time"
-									}
-								]
-							}
-						]
-					},
-					{
-						"type": 1,
-						"name": "remove",
-						"description": "Remove an autodelete or autopublish rule by its number. Find the number with {Command|autodelete li…",
-						"options": [
-							{
-								"type": 3,
-								"description": "The rule's number from autodelete list",
-								"required": true,
-								"autocomplete": true,
-								"name": "rule"
-							}
-						]
-					},
-					{
-						"type": 1,
-						"name": "list",
-						"description": "List this server's autodelete and autopublish rules, with their numbers. Each line shows the rule's…",
-						"options": []
-					}
+				"description": "Set up rules that delete messages a set time after they're sent.",
+				"default_member_permissions": "8224",
+				"options": [],
+				"contexts": [
+					0
 				]
 			},
 			"autopublish": {
 				"type": 1,
-				"description": "Automatically publish announcements",
-				"default_member_permissions": null,
+				"description": "Publish new messages in an announcement channel automatically.",
+				"default_member_permissions": "8224",
 				"options": [
 					{
 						"type": 1,
@@ -164,6 +31,9 @@
 							}
 						]
 					}
+				],
+				"contexts": [
+					0
 				]
 			},
 			"fwtest": {
@@ -278,312 +148,57 @@
 			}
 		}
 	},
-	"/autodelete add channel",
+	"/autodelete",
 	{
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "These types of messages will be automatically deleted after 1 hour, 30 minutes.\n> To remove this rule, `ip!autodelete remove 1`",
+				"components": [
+					{
+						"type": 1,
+						"components": [
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#0#E|AUTODELETE|zik0zk|0|a",
+								"label": "‹ All settings"
+							}
+						]
+					},
+					{
+						"type": 10,
+						"content": "## 🧹 Autodelete\n-# No rules yet."
+					},
+					{
+						"type": 1,
+						"components": [
+							{
+								"type": 2,
+								"style": 1,
+								"custom_id": "#1#E|AUTODELETE|zik0zk|0|n",
+								"label": "Add a rule",
+								"emoji": {
+									"name": "➕"
+								}
+							}
+						]
+					}
+				],
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],
 					"roles": []
 				},
-				"components": []
+				"flags": 32832
 			}
 		}
 	},
-	"/autodelete add channel (no options)",
+	"/autodelete (as a member)",
 	{
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "× Error: error in argument [no channel given]: no channel given",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/autodelete add channel (as a member)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "× Error: You need permisison to `Manage Server` to use this command",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/autodelete add prefix",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "These types of messages will be automatically deleted after 1 hour, 30 minutes.\n> To remove this rule, `ip!autodelete remove 2`",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": []
-			}
-		}
-	},
-	"/autodelete add prefix (no options)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "× Error: error in argument [missing duration]: missing duration",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/autodelete add prefix (as a member)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "× Error: You need permisison to `Manage Server` to use this command",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/autodelete add role",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "× Error: This server has reached its autodelete limit (2).\n> To increase this limit, ask on the support server\n> Make sure to include your server id which is `10`\n> https://interpunct.info/support",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/autodelete add role (no options)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "× Error: error in argument [no role given]: no role given",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/autodelete add role (as a member)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "× Error: You need permisison to `Manage Server` to use this command",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/autodelete add user",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "× Error: This server has reached its autodelete limit (2).\n> To increase this limit, ask on the support server\n> Make sure to include your server id which is `10`\n> https://interpunct.info/support",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/autodelete add user (no options)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "× Error: error in argument [no user given]: no user given",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/autodelete add user (as a member)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "× Error: You need permisison to `Manage Server` to use this command",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/autodelete add textonly",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "× Error: This server has reached its autodelete limit (2).\n> To increase this limit, ask on the support server\n> Make sure to include your server id which is `10`\n> https://interpunct.info/support",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/autodelete add textonly (no options)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "× Error: error in argument [no channel given]: no channel given",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/autodelete add textonly (as a member)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "× Error: You need permisison to `Manage Server` to use this command",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/autodelete remove",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "✓ Removed rule",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": []
-			}
-		}
-	},
-	"/autodelete remove (no options)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "× Error: error in argument [no word given]: no word given",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/autodelete remove (as a member)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "× Error: You need permisison to `Manage Server` to use this command",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [],
-				"flags": 64
-			}
-		}
-	},
-	"/autodelete list",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "Autodelete Rules:\n(Remove with /autodelete remove)\n2 - Remove messages starting with 1 after 1 hour, 30 minutes",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": []
-			}
-		}
-	},
-	"/autodelete list (as a member)",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "× Error: You need permisison to `Manage Server` to use this command",
+				"content": "<:error:0> You need the **Manage Server** permission to use `/autodelete`.",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],
@@ -599,7 +214,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "× Error: error in argument [this kind of channel can't be used here]: this kind of channel can't be used here",
+				"content": "<:error:0> D (slash, ip!)\nUsage: usage of /help/autopublish/add (slash, ip!)\n[Help: autopublish add](<https://interpunct.info/help/autopublish/add>)",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],
@@ -615,7 +230,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "× Error: error in argument [no channel given]: no channel given",
+				"content": "<:error:0> D (slash, ip!)\nUsage: usage of /help/autopublish/add (slash, ip!)\n[Help: autopublish add](<https://interpunct.info/help/autopublish/add>)",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],
@@ -631,7 +246,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "× Error: You need permisison to `Manage Server` to use this command",
+				"content": "<:error:0> You need the **Manage Server** permission to use `/autopublish add`.",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],
@@ -662,7 +277,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "<:error:508841130503438356> Usage: usage of /help/fwtest/echo (slash, ip!)\nD (slash, ip!)\n> Command Help: <https://interpunct.info/help/fwtest/echo>\n> Error Details: <https://interpunct.info/arg/word/not-found>",
+				"content": "<:error:0> D (slash, ip!)\nUsage: usage of /help/fwtest/echo (slash, ip!)\n[Help: fwtest echo](<https://interpunct.info/help/fwtest/echo>)",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],
@@ -708,7 +323,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "<:error:508841130503438356> Usage: usage of /help/fwtest/channel (slash, ip!)\nD (slash, ip!)\n> Command Help: <https://interpunct.info/help/fwtest/channel>\n> Error Details: <https://interpunct.info/arg/channel/not-found>",
+				"content": "<:error:0> D (slash, ip!)\nUsage: usage of /help/fwtest/channel (slash, ip!)\n[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>)",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],
@@ -724,7 +339,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "<:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+				"content": "<:error:0> You need the **Manage Server** permission to use `/fwtest perms channel`.",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],
@@ -736,74 +351,6 @@
 		}
 	},
 	"/fwtest counter",
-	{
-		"respond": {
-			"type": 4,
-			"data": {
-				"content": "**Count**: 0",
-				"allowed_mentions": {
-					"parse": [],
-					"users": [],
-					"roles": []
-				},
-				"components": [
-					{
-						"type": 1,
-						"components": [
-							{
-								"type": 2,
-								"style": 2,
-								"custom_id": "#0#E|FWCOUNT|zik0zk|0|a",
-								"label": "+1"
-							},
-							{
-								"type": 2,
-								"style": 2,
-								"custom_id": "#1#E|FWCOUNT|zik0zk|0|p",
-								"label": "Peek"
-							},
-							{
-								"type": 2,
-								"style": 1,
-								"custom_id": "#2#E|FWCOUNT|zik0zk|0|r",
-								"label": "Rename"
-							}
-						]
-					},
-					{
-						"type": 1,
-						"components": [
-							{
-								"type": 2,
-								"style": 2,
-								"custom_id": "#3#E|FWCOUNT|zik0zk|0|s,1",
-								"label": "Step 1"
-							},
-							{
-								"type": 2,
-								"style": 2,
-								"custom_id": "#4#E|FWCOUNT|zik0zk|0|s,5",
-								"label": "Step 5"
-							},
-							{
-								"type": 2,
-								"style": 2,
-								"custom_id": "#5#E|FWCOUNT|zik0zk|0|n",
-								"label": "·"
-							},
-							{
-								"type": 2,
-								"style": 2,
-								"custom_id": "#6#E|FWCOUNT|zik0zk|0|n",
-								"label": "·"
-							}
-						]
-					}
-				]
-			}
-		}
-	},
-	"/fwtest counter (as a member)",
 	{
 		"respond": {
 			"type": 4,
@@ -871,6 +418,74 @@
 			}
 		}
 	},
+	"/fwtest counter (as a member)",
+	{
+		"respond": {
+			"type": 4,
+			"data": {
+				"content": "**Count**: 0",
+				"allowed_mentions": {
+					"parse": [],
+					"users": [],
+					"roles": []
+				},
+				"components": [
+					{
+						"type": 1,
+						"components": [
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#0#E|FWCOUNT|zik0zm|0|a",
+								"label": "+1"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#1#E|FWCOUNT|zik0zm|0|p",
+								"label": "Peek"
+							},
+							{
+								"type": 2,
+								"style": 1,
+								"custom_id": "#2#E|FWCOUNT|zik0zm|0|r",
+								"label": "Rename"
+							}
+						]
+					},
+					{
+						"type": 1,
+						"components": [
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#3#E|FWCOUNT|zik0zm|0|s,1",
+								"label": "Step 1"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#4#E|FWCOUNT|zik0zm|0|s,5",
+								"label": "Step 5"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#5#E|FWCOUNT|zik0zm|0|n",
+								"label": "·"
+							},
+							{
+								"type": 2,
+								"style": 2,
+								"custom_id": "#6#E|FWCOUNT|zik0zm|0|n",
+								"label": "·"
+							}
+						]
+					}
+				]
+			}
+		}
+	},
 	"/fwtest post",
 	{
 		"respond": {
@@ -903,7 +518,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "<:error:508841130503438356> Usage: usage of /help/fwtest/post (slash, ip!)\nD (slash, ip!)\n> Command Help: <https://interpunct.info/help/fwtest/post>\n> Error Details: <https://interpunct.info/arg/channel/not-found>",
+				"content": "<:error:0> D (slash, ip!)\nUsage: usage of /help/fwtest/post (slash, ip!)\n[Help: fwtest post](<https://interpunct.info/help/fwtest/post>)",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],
@@ -946,7 +561,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "<:error:508841130503438356> That didn't work.",
+				"content": "<:error:0> That didn't work.",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],
@@ -962,7 +577,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "<:error:508841130503438356> That didn't work.",
+				"content": "<:error:0> That didn't work.",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],
@@ -978,7 +593,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "× Error: That didn't work.",
+				"content": "<:error:0> That didn't work.",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],
@@ -994,7 +609,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "× Error: That didn't work.",
+				"content": "<:error:0> That didn't work.",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],
@@ -1010,7 +625,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "Uh oh! Something went wrong while handling this interaction",
+				"content": "<:error:0> Something went wrong on my side, and I couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: `CODE`. [Support server](<https://interpunct.info/support>)",
 				"flags": 64,
 				"allowed_mentions": {
 					"parse": []
@@ -1023,7 +638,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "Uh oh! Something went wrong while handling this interaction",
+				"content": "<:error:0> Something went wrong on my side, and I couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: `CODE`. [Support server](<https://interpunct.info/support>)",
 				"flags": 64,
 				"allowed_mentions": {
 					"parse": []
@@ -1084,7 +699,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "<:success:508840840416854026> Saved.",
+				"content": "<:success:0> Saved.",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],
@@ -1099,7 +714,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "<:success:508840840416854026> Saved.",
+				"content": "<:success:0> Saved.",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],
@@ -1131,7 +746,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "<:error:508841130503438356> Usage: usage of /help/fwtest/ping (slash, ip!)\nD (slash, ip!)\n> Command Help: <https://interpunct.info/help/fwtest/ping>\n> Error Details: <https://interpunct.info/arg/user/not-found>",
+				"content": "<:error:0> D (slash, ip!)\nUsage: usage of /help/fwtest/ping (slash, ip!)\n[Help: fwtest ping](<https://interpunct.info/help/fwtest/ping>)",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],
@@ -1159,11 +774,229 @@
 			}
 		}
 	},
-	"ip!autodelete add 1h 30min channel <#21>",
+	"ip!autodelete ",
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/autodelete/add (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/autodelete/add>\n> Error Details: <https://interpunct.info/arg/channel/not-found>",
+			"components": [
+				{
+					"type": 10,
+					"content": "<@30>, "
+				},
+				{
+					"type": 1,
+					"components": [
+						{
+							"type": 2,
+							"style": 2,
+							"custom_id": "#0#E|AUTODELETE|zik0zn|0|a",
+							"label": "‹ All settings"
+						}
+					]
+				},
+				{
+					"type": 10,
+					"content": "## 🧹 Autodelete\n-# No rules yet."
+				},
+				{
+					"type": 1,
+					"components": [
+						{
+							"type": 2,
+							"style": 1,
+							"custom_id": "#1#E|AUTODELETE|zik0zn|0|n",
+							"label": "Add a rule",
+							"emoji": {
+								"name": "➕"
+							}
+						}
+					]
+				}
+			],
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"flags": 32768
+		}
+	},
+	"ip!autodelete (alerting)",
+	{
+		"send": "20",
+		"body": {
+			"components": [
+				{
+					"type": 10,
+					"content": "<@30>, "
+				},
+				{
+					"type": 1,
+					"components": [
+						{
+							"type": 2,
+							"style": 2,
+							"custom_id": "#0#E|AUTODELETE|zik0zo|0|a",
+							"label": "‹ All settings"
+						}
+					]
+				},
+				{
+					"type": 10,
+					"content": "## 🧹 Autodelete\n-# No rules yet."
+				},
+				{
+					"type": 1,
+					"components": [
+						{
+							"type": 2,
+							"style": 1,
+							"custom_id": "#1#E|AUTODELETE|zik0zo|0|n",
+							"label": "Add a rule",
+							"emoji": {
+								"name": "➕"
+							}
+						}
+					]
+				}
+			],
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"flags": 32768
+		}
+	},
+	"ip!autodelete (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:0> You need the **Manage Server** permission to use `ip!autodelete`.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autodelete list ",
+	{
+		"send": "20",
+		"body": {
+			"components": [
+				{
+					"type": 10,
+					"content": "<@30>, "
+				},
+				{
+					"type": 1,
+					"components": [
+						{
+							"type": 2,
+							"style": 2,
+							"custom_id": "#0#E|AUTODELETE|zik0zp|0|a",
+							"label": "‹ All settings"
+						}
+					]
+				},
+				{
+					"type": 10,
+					"content": "## 🧹 Autodelete\n-# No rules yet."
+				},
+				{
+					"type": 1,
+					"components": [
+						{
+							"type": 2,
+							"style": 1,
+							"custom_id": "#1#E|AUTODELETE|zik0zp|0|n",
+							"label": "Add a rule",
+							"emoji": {
+								"name": "➕"
+							}
+						}
+					]
+				}
+			],
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"flags": 32768
+		}
+	},
+	"ip!autodelete list (alerting)",
+	{
+		"send": "20",
+		"body": {
+			"components": [
+				{
+					"type": 10,
+					"content": "<@30>, "
+				},
+				{
+					"type": 1,
+					"components": [
+						{
+							"type": 2,
+							"style": 2,
+							"custom_id": "#0#E|AUTODELETE|zik0zq|0|a",
+							"label": "‹ All settings"
+						}
+					]
+				},
+				{
+					"type": 10,
+					"content": "## 🧹 Autodelete\n-# No rules yet."
+				},
+				{
+					"type": 1,
+					"components": [
+						{
+							"type": 2,
+							"style": 1,
+							"custom_id": "#1#E|AUTODELETE|zik0zq|0|n",
+							"label": "Add a rule",
+							"emoji": {
+								"name": "➕"
+							}
+						}
+					]
+				}
+			],
+			"allowed_mentions": {
+				"parse": [],
+				"users": [
+					"30"
+				],
+				"roles": []
+			},
+			"flags": 32768
+		}
+	},
+	"ip!autodelete list (as a member)",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@31>, <:error:0> You need the **Manage Server** permission to use `ip!autodelete list`.",
+			"allowed_mentions": {
+				"parse": [],
+				"users": [],
+				"roles": []
+			},
+			"components": []
+		}
+	},
+	"ip!autodelete add 1",
+	{
+		"send": "20",
+		"body": {
+			"content": "<@30>, `ip!autodelete add` has a new home. Autodelete rules are set up in one place now: `/autodelete` (or `autodelete`), then **Add a rule**, or **Edit** on a rule to change or remove it.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1174,16 +1007,9 @@
 	},
 	"ip!autodelete add (alerting)",
 	{
-		"react": [
-			"20",
-			"50",
-			"❌"
-		]
-	},
-	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/autodelete/add (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/autodelete/add>\n> Error Details: <https://interpunct.info/arg/channel/not-found>",
+			"content": "<@30>, `ip!autodelete add` has a new home. Autodelete rules are set up in one place now: `/autodelete` (or `autodelete`), then **Add a rule**, or **Edit** on a rule to change or remove it.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1198,7 +1024,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/autodelete/add (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/autodelete/add>\n> Error Details: <https://interpunct.info/arg/duration/not-found>",
+			"content": "<@30>, `ip!autodelete add` has a new home. Autodelete rules are set up in one place now: `/autodelete` (or `autodelete`), then **Add a rule**, or **Edit** on a rule to change or remove it.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1211,7 +1037,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Channels` to use this command",
+			"content": "<@31>, `ip!autodelete add` has a new home. Autodelete rules are set up in one place now: `/autodelete` (or `autodelete`), then **Add a rule**, or **Edit** on a rule to change or remove it.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1224,7 +1050,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Autodelete rule not found? {Command|autodelete list} (text, ip!)",
+			"content": "<@30>, `ip!autodelete remove` has a new home. Autodelete rules are set up in one place now: `/autodelete` (or `autodelete`), then **Add a rule**, or **Edit** on a rule to change or remove it.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1235,16 +1061,9 @@
 	},
 	"ip!autodelete remove (alerting)",
 	{
-		"react": [
-			"20",
-			"50",
-			"❌"
-		]
-	},
-	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Autodelete rule not found? {Command|autodelete list} (text, ip!)",
+			"content": "<@30>, `ip!autodelete remove` has a new home. Autodelete rules are set up in one place now: `/autodelete` (or `autodelete`), then **Add a rule**, or **Edit** on a rule to change or remove it.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1259,7 +1078,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/autodelete/remove (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/autodelete/remove>\n> Error Details: <https://interpunct.info/arg/number/not-found>",
+			"content": "<@30>, `ip!autodelete remove` has a new home. Autodelete rules are set up in one place now: `/autodelete` (or `autodelete`), then **Add a rule**, or **Edit** on a rule to change or remove it.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1272,48 +1091,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Channels` to use this command",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": []
-		}
-	},
-	"ip!autodelete list ",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>,  Autodelete Rules:\n`ip!autodelete remove 2` - Remove messages starting with 1 after 1 hour, 30 minutes",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [],
-				"roles": []
-			},
-			"components": []
-		}
-	},
-	"ip!autodelete list (alerting)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@30>,  Autodelete Rules:\n`ip!autodelete remove 2` - Remove messages starting with 1 after 1 hour, 30 minutes",
-			"allowed_mentions": {
-				"parse": [],
-				"users": [
-					"30"
-				],
-				"roles": []
-			},
-			"components": []
-		}
-	},
-	"ip!autodelete list (as a member)",
-	{
-		"send": "20",
-		"body": {
-			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Channels` to use this command",
+			"content": "<@31>, `ip!autodelete remove` has a new home. Autodelete rules are set up in one place now: `/autodelete` (or `autodelete`), then **Add a rule**, or **Edit** on a rule to change or remove it.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1326,7 +1104,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> The command `ip!autodelete restrict` has been removed.\n\nIt was never finished. To delete the messages of members with a role, add a role rule with `autodelete add`.\t\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+			"content": "<@30>, <:error:0> The command `ip!autodelete restrict` has been removed.\n\nIt was never finished. To delete the messages of members with a role, add a role rule in the `autodelete` panel.\t\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1346,7 +1124,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> The command `ip!autodelete restrict` has been removed.\n\nIt was never finished. To delete the messages of members with a role, add a role rule with `autodelete add`.\t\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+			"content": "<@30>, <:error:0> The command `ip!autodelete restrict` has been removed.\n\nIt was never finished. To delete the messages of members with a role, add a role rule in the `autodelete` panel.\t\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1361,7 +1139,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> The command `ip!autodelete restrict` has been removed.\n\nIt was never finished. To delete the messages of members with a role, add a role rule with `autodelete add`.\t\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+			"content": "<@30>, <:error:0> The command `ip!autodelete restrict` has been removed.\n\nIt was never finished. To delete the messages of members with a role, add a role rule in the `autodelete` panel.\t\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1374,7 +1152,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, <:error:508841130503438356> The command `ip!autodelete restrict` has been removed.\n\nIt was never finished. To delete the messages of members with a role, add a role rule with `autodelete add`.\t\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+			"content": "<@31>, <:error:0> The command `ip!autodelete restrict` has been removed.\n\nIt was never finished. To delete the messages of members with a role, add a role rule in the `autodelete` panel.\t\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1387,7 +1165,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> The command `ip!autodelete bypass` has been removed.\n\nIt was never finished. Members with Manage Messages in a channel can keep a message by putting `{{DoNotDelete}}` in it.\t\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+			"content": "<@30>, <:error:0> The command `ip!autodelete bypass` has been removed.\n\nIt was never finished. Members with Manage Messages in a channel can keep a message by putting `{{DoNotDelete}}` in it.\t\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1407,7 +1185,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> The command `ip!autodelete bypass` has been removed.\n\nIt was never finished. Members with Manage Messages in a channel can keep a message by putting `{{DoNotDelete}}` in it.\t\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+			"content": "<@30>, <:error:0> The command `ip!autodelete bypass` has been removed.\n\nIt was never finished. Members with Manage Messages in a channel can keep a message by putting `{{DoNotDelete}}` in it.\t\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1422,7 +1200,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> The command `ip!autodelete bypass` has been removed.\n\nIt was never finished. Members with Manage Messages in a channel can keep a message by putting `{{DoNotDelete}}` in it.\t\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+			"content": "<@30>, <:error:0> The command `ip!autodelete bypass` has been removed.\n\nIt was never finished. Members with Manage Messages in a channel can keep a message by putting `{{DoNotDelete}}` in it.\t\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1435,7 +1213,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, <:error:508841130503438356> The command `ip!autodelete bypass` has been removed.\n\nIt was never finished. Members with Manage Messages in a channel can keep a message by putting `{{DoNotDelete}}` in it.\t\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
+			"content": "<@31>, <:error:0> The command `ip!autodelete bypass` has been removed.\n\nIt was never finished. Members with Manage Messages in a channel can keep a message by putting `{{DoNotDelete}}` in it.\t\n> Join the support server to complain if this removal affects you: <https://interpunct.info/support>",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1448,7 +1226,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>,  1, said text",
+			"content": "<@30>, 1, said text",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1461,7 +1239,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>,  1, said text",
+			"content": "<@30>, 1, said text",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1476,7 +1254,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/fwtest/echo (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/fwtest/echo>\n> Error Details: <https://interpunct.info/arg/word/not-found>",
+			"content": "<@30>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/echo (text, ip!)\n[Help: fwtest echo](<https://interpunct.info/help/fwtest/echo>)",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1489,7 +1267,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>,  1, said text",
+			"content": "<@31>, 1, said text",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1502,7 +1280,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>,  1, said text",
+			"content": "<@30>, 1, said text",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1515,7 +1293,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>,  1, said text",
+			"content": "<@30>, 1, said text",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1530,7 +1308,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/fwtest/echo (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/fwtest/echo>\n> Error Details: <https://interpunct.info/arg/word/not-found>",
+			"content": "<@30>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/echo (text, ip!)\n[Help: fwtest echo](<https://interpunct.info/help/fwtest/echo>)",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1543,7 +1321,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>,  1, said text",
+			"content": "<@31>, 1, said text",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1556,7 +1334,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/fwtest/channel (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/fwtest/channel>\n> Error Details: <https://interpunct.info/arg/channel/not-found>",
+			"content": "<@30>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/channel (text, ip!)\n[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>)",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1576,7 +1354,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/fwtest/channel (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/fwtest/channel>\n> Error Details: <https://interpunct.info/arg/channel/not-found>",
+			"content": "<@30>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/channel (text, ip!)\n[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>)",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1591,7 +1369,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/fwtest/channel (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/fwtest/channel>\n> Error Details: <https://interpunct.info/arg/channel/not-found>",
+			"content": "<@30>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/channel (text, ip!)\n[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>)",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1604,7 +1382,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, <:error:508841130503438356> You need permisison to `Manage Server` to use this command",
+			"content": "<@31>, <:error:0> You need the **Manage Server** permission to use `ip!fwtest channel`.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1617,7 +1395,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>,  **Count**: 0",
+			"content": "<@30>, **Count**: 0",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1630,19 +1408,19 @@
 						{
 							"type": 2,
 							"style": 2,
-							"custom_id": "#0#E|FWCOUNT|zik0zm|0|a",
+							"custom_id": "#0#E|FWCOUNT|zik0zr|0|a",
 							"label": "+1"
 						},
 						{
 							"type": 2,
 							"style": 2,
-							"custom_id": "#1#E|FWCOUNT|zik0zm|0|p",
+							"custom_id": "#1#E|FWCOUNT|zik0zr|0|p",
 							"label": "Peek"
 						},
 						{
 							"type": 2,
 							"style": 1,
-							"custom_id": "#2#E|FWCOUNT|zik0zm|0|r",
+							"custom_id": "#2#E|FWCOUNT|zik0zr|0|r",
 							"label": "Rename"
 						}
 					]
@@ -1653,25 +1431,25 @@
 						{
 							"type": 2,
 							"style": 2,
-							"custom_id": "#3#E|FWCOUNT|zik0zm|0|s,1",
+							"custom_id": "#3#E|FWCOUNT|zik0zr|0|s,1",
 							"label": "Step 1"
 						},
 						{
 							"type": 2,
 							"style": 2,
-							"custom_id": "#4#E|FWCOUNT|zik0zm|0|s,5",
+							"custom_id": "#4#E|FWCOUNT|zik0zr|0|s,5",
 							"label": "Step 5"
 						},
 						{
 							"type": 2,
 							"style": 2,
-							"custom_id": "#5#E|FWCOUNT|zik0zm|0|n",
+							"custom_id": "#5#E|FWCOUNT|zik0zr|0|n",
 							"label": "·"
 						},
 						{
 							"type": 2,
 							"style": 2,
-							"custom_id": "#6#E|FWCOUNT|zik0zm|0|n",
+							"custom_id": "#6#E|FWCOUNT|zik0zr|0|n",
 							"label": "·"
 						}
 					]
@@ -1683,7 +1461,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>,  **Count**: 0",
+			"content": "<@30>, **Count**: 0",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1698,19 +1476,19 @@
 						{
 							"type": 2,
 							"style": 2,
-							"custom_id": "#0#E|FWCOUNT|zik0zn|0|a",
+							"custom_id": "#0#E|FWCOUNT|zik0zs|0|a",
 							"label": "+1"
 						},
 						{
 							"type": 2,
 							"style": 2,
-							"custom_id": "#1#E|FWCOUNT|zik0zn|0|p",
+							"custom_id": "#1#E|FWCOUNT|zik0zs|0|p",
 							"label": "Peek"
 						},
 						{
 							"type": 2,
 							"style": 1,
-							"custom_id": "#2#E|FWCOUNT|zik0zn|0|r",
+							"custom_id": "#2#E|FWCOUNT|zik0zs|0|r",
 							"label": "Rename"
 						}
 					]
@@ -1721,25 +1499,25 @@
 						{
 							"type": 2,
 							"style": 2,
-							"custom_id": "#3#E|FWCOUNT|zik0zn|0|s,1",
+							"custom_id": "#3#E|FWCOUNT|zik0zs|0|s,1",
 							"label": "Step 1"
 						},
 						{
 							"type": 2,
 							"style": 2,
-							"custom_id": "#4#E|FWCOUNT|zik0zn|0|s,5",
+							"custom_id": "#4#E|FWCOUNT|zik0zs|0|s,5",
 							"label": "Step 5"
 						},
 						{
 							"type": 2,
 							"style": 2,
-							"custom_id": "#5#E|FWCOUNT|zik0zn|0|n",
+							"custom_id": "#5#E|FWCOUNT|zik0zs|0|n",
 							"label": "·"
 						},
 						{
 							"type": 2,
 							"style": 2,
-							"custom_id": "#6#E|FWCOUNT|zik0zn|0|n",
+							"custom_id": "#6#E|FWCOUNT|zik0zs|0|n",
 							"label": "·"
 						}
 					]
@@ -1751,7 +1529,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>,  **Count**: 0",
+			"content": "<@31>, **Count**: 0",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1764,19 +1542,19 @@
 						{
 							"type": 2,
 							"style": 2,
-							"custom_id": "#0#E|FWCOUNT|zik0zo|0|a",
+							"custom_id": "#0#E|FWCOUNT|zik0zt|0|a",
 							"label": "+1"
 						},
 						{
 							"type": 2,
 							"style": 2,
-							"custom_id": "#1#E|FWCOUNT|zik0zo|0|p",
+							"custom_id": "#1#E|FWCOUNT|zik0zt|0|p",
 							"label": "Peek"
 						},
 						{
 							"type": 2,
 							"style": 1,
-							"custom_id": "#2#E|FWCOUNT|zik0zo|0|r",
+							"custom_id": "#2#E|FWCOUNT|zik0zt|0|r",
 							"label": "Rename"
 						}
 					]
@@ -1787,25 +1565,25 @@
 						{
 							"type": 2,
 							"style": 2,
-							"custom_id": "#3#E|FWCOUNT|zik0zo|0|s,1",
+							"custom_id": "#3#E|FWCOUNT|zik0zt|0|s,1",
 							"label": "Step 1"
 						},
 						{
 							"type": 2,
 							"style": 2,
-							"custom_id": "#4#E|FWCOUNT|zik0zo|0|s,5",
+							"custom_id": "#4#E|FWCOUNT|zik0zt|0|s,5",
 							"label": "Step 5"
 						},
 						{
 							"type": 2,
 							"style": 2,
-							"custom_id": "#5#E|FWCOUNT|zik0zo|0|n",
+							"custom_id": "#5#E|FWCOUNT|zik0zt|0|n",
 							"label": "·"
 						},
 						{
 							"type": 2,
 							"style": 2,
-							"custom_id": "#6#E|FWCOUNT|zik0zo|0|n",
+							"custom_id": "#6#E|FWCOUNT|zik0zt|0|n",
 							"label": "·"
 						}
 					]
@@ -1817,7 +1595,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/fwtest/post (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/fwtest/post>\n> Error Details: <https://interpunct.info/arg/channel/not-found>",
+			"content": "<@30>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/post (text, ip!)\n[Help: fwtest post](<https://interpunct.info/help/fwtest/post>)",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1837,7 +1615,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/fwtest/post (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/fwtest/post>\n> Error Details: <https://interpunct.info/arg/channel/not-found>",
+			"content": "<@30>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/post (text, ip!)\n[Help: fwtest post](<https://interpunct.info/help/fwtest/post>)",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1852,7 +1630,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/fwtest/post (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/fwtest/post>\n> Error Details: <https://interpunct.info/arg/channel/not-found>",
+			"content": "<@30>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/post (text, ip!)\n[Help: fwtest post](<https://interpunct.info/help/fwtest/post>)",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1865,7 +1643,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, <:error:508841130503438356> Usage: usage of /help/fwtest/post (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/fwtest/post>\n> Error Details: <https://interpunct.info/arg/channel/not-found>",
+			"content": "<@31>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/post (text, ip!)\n[Help: fwtest post](<https://interpunct.info/help/fwtest/post>)",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1878,7 +1656,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> That didn't work.",
+			"content": "<@30>, <:error:0> That didn't work.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1898,7 +1676,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> That didn't work.",
+			"content": "<@30>, <:error:0> That didn't work.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1913,7 +1691,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, <:error:508841130503438356> That didn't work.",
+			"content": "<@31>, <:error:0> That didn't work.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1926,7 +1704,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> That didn't work.",
+			"content": "<@30>, <:error:0> That didn't work.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1946,7 +1724,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> That didn't work.",
+			"content": "<@30>, <:error:0> That didn't work.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -1961,7 +1739,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, <:error:508841130503438356> That didn't work.",
+			"content": "<@31>, <:error:0> That didn't work.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1974,7 +1752,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> An internal error occured while running this command.\nFor help, ask on the support server with your error code `CODE`\n> **Support Server**: <https://interpunct.info/support>\n> **Error Code**: `CODE`",
+			"content": "<@30>, <:error:0> Something went wrong on my side, and I couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: `CODE`. [Support server](<https://interpunct.info/support>)",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -1994,7 +1772,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> An internal error occured while running this command.\nFor help, ask on the support server with your error code `CODE`\n> **Support Server**: <https://interpunct.info/support>\n> **Error Code**: `CODE`",
+			"content": "<@30>, <:error:0> Something went wrong on my side, and I couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: `CODE`. [Support server](<https://interpunct.info/support>)",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -2009,7 +1787,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, <:error:508841130503438356> An internal error occured while running this command.\nFor help, ask on the support server with your error code `CODE`\n> **Support Server**: <https://interpunct.info/support>\n> **Error Code**: `CODE`",
+			"content": "<@31>, <:error:0> Something went wrong on my side, and I couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: `CODE`. [Support server](<https://interpunct.info/support>)",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -2022,7 +1800,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>,  Done thinking.",
+			"content": "<@30>, Done thinking.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -2035,7 +1813,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>,  Done thinking.",
+			"content": "<@30>, Done thinking.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -2050,7 +1828,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>,  Done thinking.",
+			"content": "<@31>, Done thinking.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -2063,7 +1841,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:success:508840840416854026> Saved.",
+			"content": "<@30>, <:success:0> Saved.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -2083,7 +1861,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:success:508840840416854026> Saved.",
+			"content": "<@30>, <:success:0> Saved.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -2098,7 +1876,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, <:success:508840840416854026> Saved.",
+			"content": "<@31>, <:success:0> Saved.",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -2111,7 +1889,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/fwtest/ping (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/fwtest/ping>\n> Error Details: <https://interpunct.info/arg/user/not-found>",
+			"content": "<@30>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/ping (text, ip!)\n[Help: fwtest ping](<https://interpunct.info/help/fwtest/ping>)",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -2131,7 +1909,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/fwtest/ping (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/fwtest/ping>\n> Error Details: <https://interpunct.info/arg/user/not-found>",
+			"content": "<@30>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/ping (text, ip!)\n[Help: fwtest ping](<https://interpunct.info/help/fwtest/ping>)",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [
@@ -2146,7 +1924,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@30>, <:error:508841130503438356> Usage: usage of /help/fwtest/ping (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/fwtest/ping>\n> Error Details: <https://interpunct.info/arg/user/not-found>",
+			"content": "<@30>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/ping (text, ip!)\n[Help: fwtest ping](<https://interpunct.info/help/fwtest/ping>)",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -2159,7 +1937,7 @@
 	{
 		"send": "20",
 		"body": {
-			"content": "<@31>, <:error:508841130503438356> Usage: usage of /help/fwtest/ping (text, ip!)\nD (text, ip!)\n> Command Help: <https://interpunct.info/help/fwtest/ping>\n> Error Details: <https://interpunct.info/arg/user/not-found>",
+			"content": "<@31>, <:error:0> D (text, ip!)\nUsage: usage of /help/fwtest/ping (text, ip!)\n[Help: fwtest ping](<https://interpunct.info/help/fwtest/ping>)",
 			"allowed_mentions": {
 				"parse": [],
 				"users": [],
@@ -2186,19 +1964,19 @@
 							{
 								"type": 2,
 								"style": 2,
-								"custom_id": "#0#E|FWCOUNT|zik0zp|0|a",
+								"custom_id": "#0#E|FWCOUNT|zik0zu|0|a",
 								"label": "+1"
 							},
 							{
 								"type": 2,
 								"style": 2,
-								"custom_id": "#1#E|FWCOUNT|zik0zp|0|p",
+								"custom_id": "#1#E|FWCOUNT|zik0zu|0|p",
 								"label": "Peek"
 							},
 							{
 								"type": 2,
 								"style": 1,
-								"custom_id": "#2#E|FWCOUNT|zik0zp|0|r",
+								"custom_id": "#2#E|FWCOUNT|zik0zu|0|r",
 								"label": "Rename"
 							}
 						]
@@ -2209,25 +1987,25 @@
 							{
 								"type": 2,
 								"style": 2,
-								"custom_id": "#3#E|FWCOUNT|zik0zp|0|s,1",
+								"custom_id": "#3#E|FWCOUNT|zik0zu|0|s,1",
 								"label": "Step 1"
 							},
 							{
 								"type": 2,
 								"style": 2,
-								"custom_id": "#4#E|FWCOUNT|zik0zp|0|s,5",
+								"custom_id": "#4#E|FWCOUNT|zik0zu|0|s,5",
 								"label": "Step 5"
 							},
 							{
 								"type": 2,
 								"style": 2,
-								"custom_id": "#5#E|FWCOUNT|zik0zp|0|n",
+								"custom_id": "#5#E|FWCOUNT|zik0zu|0|n",
 								"label": "·"
 							},
 							{
 								"type": 2,
 								"style": 2,
-								"custom_id": "#6#E|FWCOUNT|zik0zp|0|n",
+								"custom_id": "#6#E|FWCOUNT|zik0zu|0|n",
 								"label": "·"
 							}
 						]
@@ -2236,7 +2014,7 @@
 			}
 		}
 	},
-	"press #0#E|FWCOUNT|zik0zp|0|a",
+	"press #0#E|FWCOUNT|zik0zu|0|a",
 	{
 		"respond": {
 			"type": 7,
@@ -2254,19 +2032,19 @@
 							{
 								"type": 2,
 								"style": 2,
-								"custom_id": "#0#E|FWCOUNT|zik0zp|1|a",
+								"custom_id": "#0#E|FWCOUNT|zik0zu|1|a",
 								"label": "+1"
 							},
 							{
 								"type": 2,
 								"style": 2,
-								"custom_id": "#1#E|FWCOUNT|zik0zp|1|p",
+								"custom_id": "#1#E|FWCOUNT|zik0zu|1|p",
 								"label": "Peek"
 							},
 							{
 								"type": 2,
 								"style": 1,
-								"custom_id": "#2#E|FWCOUNT|zik0zp|1|r",
+								"custom_id": "#2#E|FWCOUNT|zik0zu|1|r",
 								"label": "Rename"
 							}
 						]
@@ -2277,25 +2055,25 @@
 							{
 								"type": 2,
 								"style": 2,
-								"custom_id": "#3#E|FWCOUNT|zik0zp|1|s,1",
+								"custom_id": "#3#E|FWCOUNT|zik0zu|1|s,1",
 								"label": "Step 1"
 							},
 							{
 								"type": 2,
 								"style": 2,
-								"custom_id": "#4#E|FWCOUNT|zik0zp|1|s,5",
+								"custom_id": "#4#E|FWCOUNT|zik0zu|1|s,5",
 								"label": "Step 5"
 							},
 							{
 								"type": 2,
 								"style": 2,
-								"custom_id": "#5#E|FWCOUNT|zik0zp|1|n",
+								"custom_id": "#5#E|FWCOUNT|zik0zu|1|n",
 								"label": "·"
 							},
 							{
 								"type": 2,
 								"style": 2,
-								"custom_id": "#6#E|FWCOUNT|zik0zp|1|n",
+								"custom_id": "#6#E|FWCOUNT|zik0zu|1|n",
 								"label": "·"
 							}
 						]
@@ -2304,7 +2082,7 @@
 			}
 		}
 	},
-	"press #1#E|FWCOUNT|zik0zp|1|p",
+	"press #1#E|FWCOUNT|zik0zu|1|p",
 	{
 		"respond": {
 			"type": 4,
@@ -2320,31 +2098,29 @@
 			}
 		}
 	},
-	"press #2#E|FWCOUNT|zik0zp|1|r",
+	"press #2#E|FWCOUNT|zik0zu|1|r",
 	{
 		"respond": {
 			"type": 9,
 			"data": {
-				"custom_id": "E|FWCOUNT|zik0zp|1|m",
+				"custom_id": "E|FWCOUNT|zik0zu|1|m,~~o,r",
 				"title": "Rename",
 				"components": [
 					{
-						"type": 1,
-						"components": [
-							{
-								"type": 4,
-								"custom_id": "f0",
-								"label": "Name",
-								"style": 1,
-								"value": "Count"
-							}
-						]
+						"type": 18,
+						"label": "Name",
+						"component": {
+							"type": 4,
+							"custom_id": "name",
+							"style": 1,
+							"value": "Count"
+						}
 					}
 				]
 			}
 		}
 	},
-	"press #3#E|FWCOUNT|zik0zp|1|s,1",
+	"press #3#E|FWCOUNT|zik0zu|1|s,1",
 	{
 		"respond": {
 			"type": 7,
@@ -2362,19 +2138,19 @@
 							{
 								"type": 2,
 								"style": 2,
-								"custom_id": "#0#E|FWCOUNT|zik0zp|2|a",
+								"custom_id": "#0#E|FWCOUNT|zik0zu|2|a",
 								"label": "+1"
 							},
 							{
 								"type": 2,
 								"style": 2,
-								"custom_id": "#1#E|FWCOUNT|zik0zp|2|p",
+								"custom_id": "#1#E|FWCOUNT|zik0zu|2|p",
 								"label": "Peek"
 							},
 							{
 								"type": 2,
 								"style": 1,
-								"custom_id": "#2#E|FWCOUNT|zik0zp|2|r",
+								"custom_id": "#2#E|FWCOUNT|zik0zu|2|r",
 								"label": "Rename"
 							}
 						]
@@ -2385,25 +2161,25 @@
 							{
 								"type": 2,
 								"style": 2,
-								"custom_id": "#3#E|FWCOUNT|zik0zp|2|s,1",
+								"custom_id": "#3#E|FWCOUNT|zik0zu|2|s,1",
 								"label": "Step 1"
 							},
 							{
 								"type": 2,
 								"style": 2,
-								"custom_id": "#4#E|FWCOUNT|zik0zp|2|s,5",
+								"custom_id": "#4#E|FWCOUNT|zik0zu|2|s,5",
 								"label": "Step 5"
 							},
 							{
 								"type": 2,
 								"style": 2,
-								"custom_id": "#5#E|FWCOUNT|zik0zp|2|n",
+								"custom_id": "#5#E|FWCOUNT|zik0zu|2|n",
 								"label": "·"
 							},
 							{
 								"type": 2,
 								"style": 2,
-								"custom_id": "#6#E|FWCOUNT|zik0zp|2|n",
+								"custom_id": "#6#E|FWCOUNT|zik0zu|2|n",
 								"label": "·"
 							}
 						]
@@ -2412,7 +2188,7 @@
 			}
 		}
 	},
-	"press #4#E|FWCOUNT|zik0zp|2|s,5",
+	"press #4#E|FWCOUNT|zik0zu|2|s,5",
 	{
 		"respond": {
 			"type": 7,
@@ -2430,19 +2206,19 @@
 							{
 								"type": 2,
 								"style": 2,
-								"custom_id": "#0#E|FWCOUNT|zik0zp|3|a",
+								"custom_id": "#0#E|FWCOUNT|zik0zu|3|a",
 								"label": "+5"
 							},
 							{
 								"type": 2,
 								"style": 2,
-								"custom_id": "#1#E|FWCOUNT|zik0zp|3|p",
+								"custom_id": "#1#E|FWCOUNT|zik0zu|3|p",
 								"label": "Peek"
 							},
 							{
 								"type": 2,
 								"style": 1,
-								"custom_id": "#2#E|FWCOUNT|zik0zp|3|r",
+								"custom_id": "#2#E|FWCOUNT|zik0zu|3|r",
 								"label": "Rename"
 							}
 						]
@@ -2453,25 +2229,25 @@
 							{
 								"type": 2,
 								"style": 2,
-								"custom_id": "#3#E|FWCOUNT|zik0zp|3|s,1",
+								"custom_id": "#3#E|FWCOUNT|zik0zu|3|s,1",
 								"label": "Step 1"
 							},
 							{
 								"type": 2,
 								"style": 2,
-								"custom_id": "#4#E|FWCOUNT|zik0zp|3|s,5",
+								"custom_id": "#4#E|FWCOUNT|zik0zu|3|s,5",
 								"label": "Step 5"
 							},
 							{
 								"type": 2,
 								"style": 2,
-								"custom_id": "#5#E|FWCOUNT|zik0zp|3|n",
+								"custom_id": "#5#E|FWCOUNT|zik0zu|3|n",
 								"label": "·"
 							},
 							{
 								"type": 2,
 								"style": 2,
-								"custom_id": "#6#E|FWCOUNT|zik0zp|3|n",
+								"custom_id": "#6#E|FWCOUNT|zik0zu|3|n",
 								"label": "·"
 							}
 						]
@@ -2480,13 +2256,13 @@
 			}
 		}
 	},
-	"press #5#E|FWCOUNT|zik0zp|3|n",
+	"press #5#E|FWCOUNT|zik0zu|3|n",
 	{
 		"respond": {
 			"type": 6
 		}
 	},
-	"press #6#E|FWCOUNT|zik0zp|3|n",
+	"press #6#E|FWCOUNT|zik0zu|3|n",
 	{
 		"respond": {
 			"type": 6
@@ -2497,20 +2273,18 @@
 		"respond": {
 			"type": 9,
 			"data": {
-				"custom_id": "E|FWCOUNT|zik0zp|3|m",
+				"custom_id": "E|FWCOUNT|zik0zu|3|m,~~o,r",
 				"title": "Rename",
 				"components": [
 					{
-						"type": 1,
-						"components": [
-							{
-								"type": 4,
-								"custom_id": "f0",
-								"label": "Name",
-								"style": 1,
-								"value": "Count"
-							}
-						]
+						"type": 18,
+						"label": "Name",
+						"component": {
+							"type": 4,
+							"custom_id": "name",
+							"style": 1,
+							"value": "Count"
+						}
 					}
 				]
 			}
@@ -2534,19 +2308,19 @@
 							{
 								"type": 2,
 								"style": 2,
-								"custom_id": "#0#E|FWCOUNT|zik0zp|4|a",
+								"custom_id": "#0#E|FWCOUNT|zik0zu|4|a",
 								"label": "+5"
 							},
 							{
 								"type": 2,
 								"style": 2,
-								"custom_id": "#1#E|FWCOUNT|zik0zp|4|p",
+								"custom_id": "#1#E|FWCOUNT|zik0zu|4|p",
 								"label": "Peek"
 							},
 							{
 								"type": 2,
 								"style": 1,
-								"custom_id": "#2#E|FWCOUNT|zik0zp|4|r",
+								"custom_id": "#2#E|FWCOUNT|zik0zu|4|r",
 								"label": "Rename"
 							}
 						]
@@ -2557,25 +2331,25 @@
 							{
 								"type": 2,
 								"style": 2,
-								"custom_id": "#3#E|FWCOUNT|zik0zp|4|s,1",
+								"custom_id": "#3#E|FWCOUNT|zik0zu|4|s,1",
 								"label": "Step 1"
 							},
 							{
 								"type": 2,
 								"style": 2,
-								"custom_id": "#4#E|FWCOUNT|zik0zp|4|s,5",
+								"custom_id": "#4#E|FWCOUNT|zik0zu|4|s,5",
 								"label": "Step 5"
 							},
 							{
 								"type": 2,
 								"style": 2,
-								"custom_id": "#5#E|FWCOUNT|zik0zp|4|n",
+								"custom_id": "#5#E|FWCOUNT|zik0zu|4|n",
 								"label": "·"
 							},
 							{
 								"type": 2,
 								"style": 2,
-								"custom_id": "#6#E|FWCOUNT|zik0zp|4|n",
+								"custom_id": "#6#E|FWCOUNT|zik0zu|4|n",
 								"label": "·"
 							}
 						]
@@ -2617,19 +2391,19 @@
 							{
 								"type": 2,
 								"style": 2,
-								"custom_id": "#0#E|FWCOUNT|zik0zp|4|a",
+								"custom_id": "#0#E|FWCOUNT|zik0zu|4|a",
 								"label": "+5"
 							},
 							{
 								"type": 2,
 								"style": 2,
-								"custom_id": "#1#E|FWCOUNT|zik0zp|4|p",
+								"custom_id": "#1#E|FWCOUNT|zik0zu|4|p",
 								"label": "Peek"
 							},
 							{
 								"type": 2,
 								"style": 1,
-								"custom_id": "#2#E|FWCOUNT|zik0zp|4|r",
+								"custom_id": "#2#E|FWCOUNT|zik0zu|4|r",
 								"label": "Rename"
 							}
 						]
@@ -2640,25 +2414,25 @@
 							{
 								"type": 2,
 								"style": 2,
-								"custom_id": "#3#E|FWCOUNT|zik0zp|4|s,1",
+								"custom_id": "#3#E|FWCOUNT|zik0zu|4|s,1",
 								"label": "Step 1"
 							},
 							{
 								"type": 2,
 								"style": 2,
-								"custom_id": "#4#E|FWCOUNT|zik0zp|4|s,5",
+								"custom_id": "#4#E|FWCOUNT|zik0zu|4|s,5",
 								"label": "Step 5"
 							},
 							{
 								"type": 2,
 								"style": 2,
-								"custom_id": "#5#E|FWCOUNT|zik0zp|4|n",
+								"custom_id": "#5#E|FWCOUNT|zik0zu|4|n",
 								"label": "·"
 							},
 							{
 								"type": 2,
 								"style": 2,
-								"custom_id": "#6#E|FWCOUNT|zik0zp|4|n",
+								"custom_id": "#6#E|FWCOUNT|zik0zu|4|n",
 								"label": "·"
 							}
 						]
@@ -2672,7 +2446,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "<:error:508841130503438356> This game no longer exists.",
+				"content": "<:error:0> These buttons stopped working because nobody used them for 90 days. Use the command again to get new ones.",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],
@@ -2688,7 +2462,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "<:error:508841130503438356> This button is no longer active.",
+				"content": "<:error:0> This message is out of date, and I couldn't update it. Use the command again to get a new one.",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],
@@ -2704,7 +2478,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "<:error:508841130503438356> This game no longer exists.",
+				"content": "<:error:0> These buttons stopped working because nobody used them for 90 days. Use the command again to get new ones.",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],
@@ -2748,7 +2522,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "<:error:508841130503438356> You need permisison to `Manage Messages` to use this command",
+				"content": "<:error:0> You need the **Manage Messages** permission in this channel to do that.",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],
@@ -2764,7 +2538,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "<:error:508841130503438356> This button is no longer active.",
+				"content": "<:error:0> This message is out of date, and I couldn't update it. Use the command again to get a new one.",
 				"allowed_mentions": {
 					"parse": [],
 					"users": [],
@@ -2772,125 +2546,6 @@
 				},
 				"components": [],
 				"flags": 64
-			}
-		}
-	},
-	"autocomplete /autodelete add channel time",
-	{
-		"respond": {
-			"type": 8,
-			"data": {
-				"choices": [
-					{
-						"name": "1sec",
-						"value": "1sec"
-					},
-					{
-						"name": "1min",
-						"value": "1min"
-					},
-					{
-						"name": "1hr",
-						"value": "1hr"
-					}
-				]
-			}
-		}
-	},
-	"autocomplete /autodelete add prefix time",
-	{
-		"respond": {
-			"type": 8,
-			"data": {
-				"choices": [
-					{
-						"name": "1sec",
-						"value": "1sec"
-					},
-					{
-						"name": "1min",
-						"value": "1min"
-					},
-					{
-						"name": "1hr",
-						"value": "1hr"
-					}
-				]
-			}
-		}
-	},
-	"autocomplete /autodelete add role time",
-	{
-		"respond": {
-			"type": 8,
-			"data": {
-				"choices": [
-					{
-						"name": "1sec",
-						"value": "1sec"
-					},
-					{
-						"name": "1min",
-						"value": "1min"
-					},
-					{
-						"name": "1hr",
-						"value": "1hr"
-					}
-				]
-			}
-		}
-	},
-	"autocomplete /autodelete add user time",
-	{
-		"respond": {
-			"type": 8,
-			"data": {
-				"choices": [
-					{
-						"name": "1sec",
-						"value": "1sec"
-					},
-					{
-						"name": "1min",
-						"value": "1min"
-					},
-					{
-						"name": "1hr",
-						"value": "1hr"
-					}
-				]
-			}
-		}
-	},
-	"autocomplete /autodelete add textonly time",
-	{
-		"respond": {
-			"type": 8,
-			"data": {
-				"choices": [
-					{
-						"name": "1sec",
-						"value": "1sec"
-					},
-					{
-						"name": "1min",
-						"value": "1min"
-					},
-					{
-						"name": "1hr",
-						"value": "1hr"
-					}
-				]
-			}
-		}
-	},
-	"autocomplete /autodelete remove rule",
-	{
-		"respond": {
-			"type": 8,
-			"data": {
-				"choices": []
 			}
 		}
 	},
@@ -2921,7 +2576,7 @@
 		"respond": {
 			"type": 4,
 			"data": {
-				"content": "× DMs not supported.",
+				"content": "This only works in a server. Use it in a server channel where I am.",
 				"flags": 64,
 				"allowed_mentions": {
 					"parse": []
@@ -3062,15 +2717,13 @@
 				"title": "T",
 				"components": [
 					{
-						"type": 1,
-						"components": [
-							{
-								"type": 4,
-								"custom_id": "f0",
-								"label": "L",
-								"style": 1
-							}
-						]
+						"type": 18,
+						"label": "L",
+						"component": {
+							"type": 4,
+							"custom_id": "l",
+							"style": 1
+						}
 					}
 				]
 			},
@@ -3079,32 +2732,28 @@
 				"title": "Every option",
 				"components": [
 					{
-						"type": 1,
-						"components": [
-							{
-								"type": 4,
-								"custom_id": "f0",
-								"label": "Short",
-								"style": 1,
-								"value": "v",
-								"placeholder": "p",
-								"required": true,
-								"min_length": 1,
-								"max_length": 10
-							}
-						]
+						"type": 18,
+						"label": "Short",
+						"component": {
+							"type": 4,
+							"custom_id": "short",
+							"style": 1,
+							"value": "v",
+							"placeholder": "p",
+							"required": true,
+							"min_length": 1,
+							"max_length": 10
+						}
 					},
 					{
-						"type": 1,
-						"components": [
-							{
-								"type": 4,
-								"custom_id": "f1",
-								"label": "Long",
-								"style": 2,
-								"required": false
-							}
-						]
+						"type": 18,
+						"label": "Long",
+						"component": {
+							"type": 4,
+							"custom_id": "long",
+							"style": 2,
+							"required": false
+						}
 					}
 				]
 			}

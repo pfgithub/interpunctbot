@@ -141,10 +141,10 @@ describe("command framework", () => {
 	it("one definition answers text and slash, with escaped text", async () => {
 		const s = setup();
 		expect(await text(s.general, s.member, "ip!fwtest echo *hi*")).toBe(
-			"<@<user:member>>,  \\*hi\\*, said text",
+			"<@<user:member>>, \\*hi\\*, said text",
 		);
 		expect(await text(s.general, s.member, "ip!fwtest say hey")).toBe(
-			"<@<user:member>>,  hey, said text",
+			"<@<user:member>>, hey, said text",
 		);
 		const res = await slash(
 			s.general,
@@ -163,38 +163,29 @@ describe("command framework", () => {
 		const s = setup();
 		expect(await text(s.general, s.member, "ip!fwtest echo"))
 			.toMatchInlineSnapshot(`
-				"<@<user:member>>, <:error:<id>> Usage: \`ip!fwtest echo <word>\`
-				I need a word here.
-
-				More info\\: - Words: \`ip!help /arg/word\` — Give a single word with no spaces.
-				> Command Help: <https://interpunct.info/help/fwtest/echo>
-				> Error Details: <https://interpunct.info/arg/word/not-found>"
+				"<@<user:member>>, <:error:0> I need a word here.
+				Usage: \`ip!fwtest echo <word>\`
+				[Help: fwtest echo](<https://interpunct.info/help/fwtest/echo>)"
 			`);
 		expect(await text(s.general, s.member, "ip!fwtest echo a b"))
 			.toMatchInlineSnapshot(`
-			"<@<user:member>>, <:error:<id>> Usage: \`ip!fwtest echo <word>\`
-			Repeats a word.
-			> Command Help: <https://interpunct.info/help/fwtest/echo>
-			> Error Details: <https://interpunct.info/help/fwtest/echo>"
-		`);
+				"<@<user:member>>, <:error:0> There's more after the last option than I can use.
+				Usage: \`ip!fwtest echo <word>\`
+				[Help: fwtest echo](<https://interpunct.info/help/fwtest/echo>)"
+			`);
 		// the same as another feature's command (slowmode set)
-		expect(await text(s.general, s.owner, "ip!pinbottom nowhere hi"))
+		expect(await text(s.general, s.owner, "ip!slowmode set nowhere 5s"))
 			.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!pinbottom <channel> [message]\`
-				I need a channel here. Type # and pick the channel, or use its ID.
-
-				More info\\: - Channels: \`ip!help /arg/channel\` — Give a channel by mentioning it or by its ID.
-				> Command Help: <https://interpunct.info/help/channels/pinbottom>
-				> Error Details: <https://interpunct.info/arg/channel/not-found>"
+				"<@<user:owner>>, <:error:0> I need a channel here. Type # and pick the channel, or use its ID.
+				Usage: \`ip!slowmode set <channel> <duration>\`
+				For example: \`ip!slowmode set #other 45 minutes\`
+				[Help: slowmode set](<https://interpunct.info/help/channels/slowmode/set>)"
 			`);
 		expect(await text(s.general, s.owner, "ip!fwtest channel nowhere 1h"))
 			.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!fwtest channel <#channel> <duration eg. 10h 5min>\`
-				I need a channel here. Type # and pick the channel, or use its ID.
-
-				More info\\: - Channels: \`ip!help /arg/channel\` — Give a channel by mentioning it or by its ID.
-				> Command Help: <https://interpunct.info/help/fwtest/channel>
-				> Error Details: <https://interpunct.info/arg/channel/not-found>"
+				"<@<user:owner>>, <:error:0> I need a channel here. Type # and pick the channel, or use its ID.
+				Usage: \`ip!fwtest channel <#channel> <duration eg. 10h 5min>\`
+				[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>)"
 			`);
 		expect(
 			await text(
@@ -203,12 +194,9 @@ describe("command framework", () => {
 				`ip!fwtest channel <#${s.other.id}> 5 parsecs`,
 			),
 		).toMatchInlineSnapshot(`
-			"<@<user:owner>>, <:error:<id>> Usage: \`ip!fwtest channel <#channel> <duration eg. 10h 5min>\`
-			I don\\'t know that unit. Use s, m, h, d, w, mo or y, like 10m.
-
-			More info\\: - Times: \`ip!help /arg/duration\` — Give a length of time, like 10s, 5m or 1h 30m.
-			> Command Help: <https://interpunct.info/help/fwtest/channel>
-			> Error Details: <https://interpunct.info/arg/duration/bad-unit>"
+			"<@<user:owner>>, <:error:0> I don\\'t know that unit. Use s, m, h, d, w, mo or y, like 10m.
+			Usage: \`ip!fwtest channel <#channel> <duration eg. 10h 5min>\`
+			[Help: fwtest channel](<https://interpunct.info/help/fwtest/channel>)"
 		`);
 	});
 
@@ -216,10 +204,10 @@ describe("command framework", () => {
 		const s = setup();
 		const cmd = `ip!fwtest channel <#${s.other.id}> 1h`;
 		expect(await text(s.general, s.member, cmd)).toBe(
-			"<@<user:member>>, <:error:<id>> You need permisison to `Manage Server` to use this command",
+			"<@<user:member>>, <:error:0> You need the **Manage Server** permission to use `ip!fwtest channel`.",
 		);
 		expect(await text(s.general, s.owner, cmd)).toBe(
-			"<@<user:owner>>,  <#<channel:other>> 3600000ms",
+			"<@<user:owner>>, <#<channel:other>> 3600000ms",
 		);
 		const botRole = s.guild.roles.find((r) => r.name === "inter·punct")!;
 		s.other.permission_overwrites.push({
@@ -240,7 +228,7 @@ describe("command framework", () => {
 			})),
 		});
 		expect(await text(s.general, s.owner, cmd)).toBe(
-			"<@<user:owner>>, <:error:<id>> <@<user:bot>> needs permission to `Manage Messages` in <#<channel:other>> to use this command.",
+			"<@<user:owner>>, <:error:0> I need the **Manage Messages** permission in <#<channel:other>> to use `ip!fwtest channel`. Give it to my role in the channel's permissions, then try again.",
 		);
 		const { option, resolved } = channelOption(s.other);
 		const res = await slash(
@@ -251,7 +239,7 @@ describe("command framework", () => {
 			resolved,
 		);
 		expect(t.discord.redact(res.data.content)).toBe(
-			"<:error:<id>> <@<user:bot>> needs permission to `Manage Messages` in <#<channel:other>> to use this command.",
+			"<:error:0> I need the **Manage Messages** permission in <#<channel:other>> to use </fwtest perms channel:<id>>. Give it to my role in the channel's permissions, then try again.",
 		);
 		expect(res.data.flags).toBe(64);
 		const general = channelOption(s.general);
@@ -304,7 +292,7 @@ describe("command framework", () => {
 	it("a persistent element: buttons and a modal update its stored state", async () => {
 		const s = setup();
 		expect(await text(s.general, s.member, "ip!fwtest counter")).toBe(
-			"<@<user:member>>,  **Count**: 0",
+			"<@<user:member>>, **Count**: 0",
 		);
 		const msg = t.discord.botMessagesIn(s.general).at(-1)!;
 		const first = idOf(msg, "+1");
@@ -411,7 +399,7 @@ describe("command framework", () => {
 			t.discord.clickButton(msg, s.member, id),
 		);
 		expect(res.data.content).toBe(
-			"<:error:508841130503438356> This game no longer exists.",
+			"<:error:0> These buttons stopped working because nobody used them for 90 days. Use the command again to get new ones.",
 		);
 	});
 
@@ -427,7 +415,7 @@ describe("command framework", () => {
 		);
 		expect(denied.data).toMatchObject({
 			content:
-				"<:error:508841130503438356> You need permisison to `Manage Messages` to use this command",
+				"<:error:0> You need the **Manage Messages** permission in this channel to do that.",
 			flags: 64,
 		});
 
@@ -449,19 +437,21 @@ describe("command framework", () => {
 		const s = setup();
 		const fail = await slash(s.general, s.member, ["fwtest", "fail"]);
 		expect(fail.data).toMatchObject({
-			content: "<:error:508841130503438356> That didn't work.",
+			content: "<:error:0> That didn't work.",
 			flags: 64,
 		});
 		const fancy = await slash(s.general, s.member, ["fwtest", "fancyfail"]);
-		expect(fancy.data.content).toBe("× Error: That didn't work.");
+		// there is one error style now: fancyfail answers as fail does
+		expect(fancy.data.content).toBe("<:error:0> That didn't work.");
 		expect(await text(s.general, s.member, "ip!fwtest fail")).toBe(
-			"<@<user:member>>, <:error:<id>> That didn't work.",
+			"<@<user:member>>, <:error:0> That didn't work.",
 		);
 
 		const crash = await slash(s.general, s.member, ["fwtest", "crash"]);
 		expect(crash.data).toMatchObject({
-			content:
-				"Uh oh! Something went wrong while handling this interaction",
+			content: expect.stringContaining(
+				"<:error:0> Something went wrong on my side",
+			),
 			flags: 64,
 		});
 		expect(
@@ -469,12 +459,9 @@ describe("command framework", () => {
 				/`[0-9a-z]+`/g,
 				"`<code>`",
 			),
-		).toMatchInlineSnapshot(`
-			"<@<user:member>>, <:error:<id>> An internal error occured while running this command.
-			For help, ask on the support server with your error code \`<code>\`
-			> **Support Server**: <https://interpunct.info/support>
-			> **Error Code**: \`<code>\`"
-		`);
+		).toMatchInlineSnapshot(
+			`"<@<user:member>>, <:error:0> Something went wrong on my side, and I couldn't finish that. Try again in a minute. If it happens again, tell the support server this code: \`<code>\`. [Support server](<https://interpunct.info/support>)"`,
+		);
 		// one report per surface (the stacks differ), written after the reply
 		await vi.waitFor(async () => {
 			const reports = await t.bot.query<{
@@ -506,17 +493,17 @@ describe("command framework", () => {
 			after: start,
 		});
 		expect(t.discord.redact(reply.body.content)).toBe(
-			"<@<user:member>>,  after, said text",
+			"<@<user:member>>, after, said text",
 		);
 	});
 
 	it("a success tone looks like Info.success on both surfaces", async () => {
 		const s = setup();
 		expect(await text(s.general, s.member, "ip!fwtest save")).toBe(
-			"<@<user:member>>, <:success:<id>> Saved.",
+			"<@<user:member>>, <:success:0> Saved.",
 		);
 		const res = await slash(s.general, s.member, ["fwtest", "save"]);
-		expect(res.data.content).toBe("<:success:508840840416854026> Saved.");
+		expect(res.data.content).toBe("<:success:0> Saved.");
 	});
 
 	it("a deferred answer replaces the thinking message", async () => {
