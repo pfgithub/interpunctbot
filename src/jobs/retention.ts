@@ -3,12 +3,12 @@
 // retention metric. They aren't tied to a server, so nothing else ever deletes them: a row nobody has touched for 90 days is
 // deleted. `last_used` is set on create and on every button press; a button on a purged
 // game answers that its buttons stopped working (elements.ts goneText).
+import { deleteInBatches } from "../db/batch-delete";
 import { db } from "../db/knex";
 import { log } from "../observability/log";
 import { retentionDeleted } from "../observability/metrics";
 
 const GAME_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
-const PURGE_BATCH_SIZE = 5000;
 const PURGE_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 /** An element row about to be deleted: its kind and its state (JSON text). */
@@ -21,27 +21,20 @@ export function whenElementsPurged(fn: (rows: PurgedElement[]) => void): void {
 
 async function purgeOld(now = Date.now()): Promise<number> {
 	const cutoff = now - GAME_RETENTION_MS;
-	let total = 0;
-	for (;;) {
-		// ordered, so the select for the hook and the delete pick the same rows
-		const batch = db()("elements")
-			.select("id")
-			.where("last_used", "<", cutoff)
-			.orderBy("id")
-			.limit(PURGE_BATCH_SIZE);
-		onElementsPurged(
-			await db()("elements")
-				.whereIn("id", batch.clone())
-				.select("kind", "state"),
-		);
-		const deleted: number = await db()("elements")
-			.whereIn("id", batch)
-			.del();
-		total += deleted;
-		retentionDeleted("games", deleted);
-		if (deleted < PURGE_BATCH_SIZE) return total;
-		await new Promise((r) => setTimeout(r, 100)); // let other queries in between batches
-	}
+	const deleted = await deleteInBatches(
+		"elements",
+		(q) => q.where("last_used", "<", cutoff),
+		{
+			before: async (ids) =>
+				onElementsPurged(
+					await db()("elements")
+						.whereIn("id", ids)
+						.select("kind", "state"),
+				),
+		},
+	);
+	retentionDeleted("games", deleted);
+	return deleted;
 }
 
 let purgeTimer: NodeJS.Timeout | undefined;

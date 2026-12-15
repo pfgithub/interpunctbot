@@ -34,7 +34,7 @@ describe("data deletion with two bot processes", () => {
 		t.discord.deliverGuild(guild);
 		await t.bot.waitForOutput(line("[guild] joined", id));
 		await t.bot.query(
-			"insert into timed_events (for_guild, time, event, completed, status) values (?, ?, '{}', ?, 'NEW')",
+			"insert into timed_events (guild_id, due_at, event, completed, status) values (?, ?, '{}', ?, 'NEW')",
 			[id, Date.now() + 24 * 60 * 60 * 1000, false],
 		);
 		return guild;
@@ -48,7 +48,7 @@ describe("data deletion with two bot processes", () => {
 		return {
 			settings: await n("select count(*) as n from guilds where id = ?"),
 			events: await n(
-				"select count(*) as n from timed_events where for_guild = ?",
+				"select count(*) as n from timed_events where guild_id = ?",
 			),
 			pending: await n(
 				"select count(*) as n from guild_deletions where guild_id = ?",

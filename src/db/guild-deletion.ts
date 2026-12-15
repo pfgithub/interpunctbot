@@ -22,6 +22,7 @@
 // 10 minutes, and each check of a server the bot left is a 403).
 // Transport-agnostic: the caller passes how to ask Discord (`GuildDeletionDeps`).
 import { db } from "./knex";
+import { TABLES } from "./tables";
 import GuildRow from "./guild-row";
 import { log } from "../observability/log";
 import {
@@ -282,9 +283,6 @@ export function startGuildDeletionSweep(deps: GuildDeletionDeps): void {
 /** `reconcileRemovedGuilds` in the config: "dry-run" only logs what it would schedule. */
 export type ReconcileMode = "on" | "dry-run" | "off";
 
-/** Where server ids are stored (the tables deleteAllData clears by server id). */
-const STORED_IDS = [{ table: "guilds", column: "id" }] as const;
-
 /** A Discord snowflake (other ids, like a test's "0", are never checked with Discord). */
 const SNOWFLAKE = /^[1-9][0-9]{15,19}$/;
 
@@ -325,7 +323,8 @@ export async function reconcileGuildDeletions(
 	const seen = new Set<string>();
 	let scheduled = 0;
 	const toArm: [string, number][] = [];
-	for (const { table: name, column } of STORED_IDS) {
+	for (const { name, serverColumn: column, reconcile } of TABLES) {
+		if (!column || !reconcile) continue;
 		let after = "";
 		for (;;) {
 			const ids = (

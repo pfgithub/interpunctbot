@@ -117,7 +117,7 @@ describe("/autopublish", () => {
 		guildId: string,
 	): Promise<{ source: string; message: string }[]> {
 		return await t.bot.query<{ source: string; message: string }>(
-			"select source, message from error_reports where guild = ? order by id",
+			"select source, message from error_reports where guild_id = ? order by id",
 			[guildId],
 		);
 	}

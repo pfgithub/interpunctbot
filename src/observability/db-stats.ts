@@ -13,6 +13,7 @@
 // usage metric and key). Never ids, names or content.
 
 import { db, isPostgres } from "../db/knex";
+import { TABLES } from "../db/tables";
 import { log } from "./log";
 import { Gauge } from "./metrics";
 
@@ -30,17 +31,6 @@ const USAGE_METRICS = [
 	"message_content",
 	"ticket",
 	"member_message",
-];
-/** Tables whose size is exported. */
-const TABLES = [
-	"guilds",
-	"elements",
-	"timed_events",
-	"error_reports",
-	"usage_daily",
-	"stats_daily",
-	"panels",
-	"guild_deletions",
 ];
 
 const usageToday = new Gauge(
@@ -200,7 +190,10 @@ async function tableSizes(): Promise<{
 				.join("pg_namespace as n", "n.oid", "c.relnamespace")
 				.whereRaw("n.nspname = current_schema()")
 				.where("c.relkind", "r")
-				.whereIn("c.relname", TABLES)
+				.whereIn(
+					"c.relname",
+					TABLES.map((t) => t.name),
+				)
 				.select(
 					"c.relname as table",
 					knex.raw("c.reltuples::bigint as rows"),
@@ -214,7 +207,7 @@ async function tableSizes(): Promise<{
 			bytes.set(r.table, Number(r.bytes));
 		}
 	} else {
-		for (const table of TABLES) {
+		for (const { name: table } of TABLES) {
 			if (!(await knex.schema.hasTable(table))) continue;
 			rows.set(table, await count(knex(table).count({ n: "*" })));
 		}

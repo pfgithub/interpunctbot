@@ -114,7 +114,7 @@ describe("a press on an element that can't act", () => {
 			"4 <:error:0> This message is out of date, and I couldn't update it. Use the command again to get a new one.",
 		);
 		const reports = await t.bot.query<{ source: string }>(
-			"select source from error_reports where guild = ?",
+			"select source from error_reports where guild_id = ?",
 			[s.guild.id],
 		);
 		expect(reports.map((r) => r.source)).toEqual(["el:FWCOUNT"]);

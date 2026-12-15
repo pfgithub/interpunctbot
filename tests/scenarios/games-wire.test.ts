@@ -351,7 +351,7 @@ describe("the game commands' text forms", () => {
 		// fun is turned off in /settings → General now (`ip!fun disable` only says so)
 		if (funOff)
 			await t.bot.query(
-				"insert into guilds (id, prefix, fun_enabled) values (?, 'ip!', 'false')",
+				"insert into guilds (id, prefix, fun_enabled) values (?, 'ip!', false)",
 				[guild.id],
 			);
 		t.discord.deliverGuild(guild);

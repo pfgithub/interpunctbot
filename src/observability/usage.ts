@@ -23,6 +23,7 @@
 //
 // Queries: plans/usage-queries.md.
 
+import { deleteInBatches } from "../db/batch-delete";
 import { db, isPostgres } from "../db/knex";
 import { log } from "./log";
 import { commandFinished, retentionDeleted, usageEvent } from "./metrics";
@@ -254,9 +255,12 @@ async function doFlush(): Promise<void> {
 
 	if (processIndex === 0 && lastPurgeDay !== today) {
 		lastPurgeDay = today;
-		const deleted = await db()(TABLE)
-			.where("day", "<", dayString(today - RETENTION_DAYS))
-			.delete();
+		// whole days at a time (the key is day, shard, metric and key)
+		const deleted = await deleteInBatches(
+			TABLE,
+			(q) => q.where("day", "<", dayString(today - RETENTION_DAYS)),
+			{ key: "day" },
+		);
 		retentionDeleted("usage_daily", deleted);
 		if (deleted)
 			log.info(

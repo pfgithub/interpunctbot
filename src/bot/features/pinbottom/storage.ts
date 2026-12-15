@@ -1,4 +1,4 @@
-// pinbottom's settings: per channel in the guild's `channeloptions` JSON (its text or design,
+// pinbottom's settings: per channel in the guild's `channel_options` JSON (its text or design,
 // what it may ping, the copy last posted).
 
 import GuildRow, { tryParse } from "../../../db/guild-row";
@@ -21,7 +21,7 @@ export async function pinbottomOf(
 ): Promise<Pinbottom | undefined> {
 	return ownGet(
 		await new GuildRow(guildId).getJson<{ [channel: string]: Pinbottom }>(
-			"channeloptions",
+			"channel_options",
 			{},
 		),
 		channelId,
@@ -34,7 +34,7 @@ export async function allPinbottoms(
 ): Promise<{ channel: string; pin: Pinbottom }[]> {
 	const all = await new GuildRow(guildId).getJson<{
 		[channel: string]: Pinbottom;
-	}>("channeloptions", {});
+	}>("channel_options", {});
 	return Object.keys(all).flatMap((channel) => {
 		const pin = ownGet(all, channel);
 		return pin?.pinBottom ? [{ channel, pin }] : [];
@@ -48,7 +48,7 @@ export async function updatePinbottom(
 	change: (p: Pinbottom) => void,
 ): Promise<void> {
 	await new GuildRow(guildId).updateJson(
-		"channeloptions",
+		"channel_options",
 		(stored) => tryParse<{ [channel: string]: Pinbottom }>(stored, {}),
 		(all) => {
 			const p = ownGet(all, channelId) ?? {};

@@ -383,7 +383,7 @@ export function createFramework({
 		schedule: (guildId, kind, data, opts) =>
 			timedEvents.queue(
 				{
-					for_guild: guildId,
+					guildId,
 					search: opts.search,
 					content: {
 						kind: "feature",

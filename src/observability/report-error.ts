@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { deleteInBatches } from "../db/batch-delete";
 import { db } from "../db/knex";
 import { log } from "./log";
 import { errorReported, retentionDeleted } from "./metrics";
@@ -28,7 +29,7 @@ export type ErrorContext = {
 
 type DBErrorReport = {
 	id: number;
-	guild: string;
+	guild_id: string;
 	fingerprint: string;
 	source: string;
 	message: string;
@@ -103,7 +104,7 @@ async function saveReport(
 	// unique index and the second attempt updates it.
 	for (let attempt = 0; ; attempt++) {
 		const updated = await reportsDb()
-			.where({ guild: row.guild, fingerprint: row.fingerprint })
+			.where({ guild_id: row.guild_id, fingerprint: row.fingerprint })
 			.update({
 				count: knex.raw("?? + 1", ["count"]) as unknown as number,
 				last_seen: `${now}`,
@@ -176,7 +177,7 @@ export function reportError(
 
 		saveReport(
 			{
-				guild: guild_id,
+				guild_id,
 				fingerprint,
 				source: clip(source, 100),
 				message,
@@ -194,9 +195,9 @@ export function reportError(
 
 /** Delete reports not seen for ~30 days. */
 export async function purgeOldErrorReports(now = Date.now()): Promise<number> {
-	const deleted = await reportsDb()
-		.where("last_seen", "<", `${now - RETENTION_MS}`)
-		.delete();
+	const deleted = await deleteInBatches("error_reports", (q) =>
+		q.where("last_seen", "<", `${now - RETENTION_MS}`),
+	);
 	retentionDeleted("error_reports", deleted);
 	return deleted;
 }

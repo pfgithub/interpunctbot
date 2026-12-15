@@ -4,6 +4,7 @@
 
 import type { Knex } from "knex";
 import { db } from "./knex";
+import { TABLES } from "./tables";
 import { reportError } from "../observability/report-error";
 
 /** The columns of `guilds` and how they're stored (JSON columns as text: `getJson`). */
@@ -15,14 +16,16 @@ export type GuildColumns = {
 	autoban?: string;
 	unknown_commands?: string;
 	command_errors?: string;
-	speedrun?: string; // "gameID, categoryID"
-	fun_enabled?: string;
+	speedrun_game?: string;
+	speedrun_category?: string;
+	/** SQLite returns 0 or 1 */
+	fun_enabled?: boolean | number;
 	autodelete?: string;
 	autodelete_limit?: number;
 	quickrank?: string;
 	events?: string;
-	managebotrole?: string;
-	channeloptions?: string;
+	manage_bot_role?: string;
+	channel_options?: string;
 	ticket?: string;
 };
 export type GuildColumn = Exclude<keyof GuildColumns, "id">;
@@ -48,8 +51,8 @@ const shouldCache: { [column in GuildColumn]?: true } = {
 	logging: true,
 	autodelete: true,
 	quickrank: true,
-	managebotrole: true,
-	channeloptions: true,
+	manage_bot_role: true,
+	channel_options: true,
 	ticket: true,
 	// the welcome and goodbye messages, read on every member join and leave
 	events: true,
@@ -128,11 +131,11 @@ export default class GuildRow {
 		const guild = this.guild;
 		const deleted = await db().transaction(async (trx) => {
 			if (onlyIf && !(await onlyIf(trx))) return false;
-			await trx("guilds").where({ id: guild }).del();
-			// server panels (personal panels are owned by a user id and stay)
-			await trx("panels").where({ owner_id: guild }).del();
-			await trx("timed_events").where({ for_guild: guild }).del();
-			await trx("error_reports").where({ guild }).del();
+			for (const { name, serverColumn } of TABLES)
+				if (serverColumn)
+					await trx(name)
+						.where({ [serverColumn]: guild })
+						.del();
 			return true;
 		});
 		// a load that ran during the transaction may have cached the old row
@@ -196,21 +199,28 @@ export default class GuildRow {
 		name: Name,
 		value: GuildColumns[Name],
 	): Promise<void> {
+		await this.setColumns({ [name]: value });
+	}
+	/** Several columns in one update; undefined stores NULL. */
+	async setColumns(values: Partial<Omit<GuildColumns, "id">>): Promise<void> {
+		const names = Object.keys(values) as GuildColumn[];
 		const update = () =>
 			db()("guilds")
 				.where({ id: this.guild })
-				.update({ [name]: value ?? null });
+				.update(
+					Object.fromEntries(
+						names.map((n) => [n, values[n] ?? null]),
+					),
+				);
 		if (!(await update())) {
 			// no settings row yet: create it (getOrLoadData inserts one), then update it
 			await this.getOrLoadData();
 			await update();
 		}
-		if (shouldCache[name]) {
-			this.cached[name] = value;
-		}
-		if (this.data) {
+		for (const name of names) {
+			if (shouldCache[name]) this.cached[name] = values[name] as never;
 			// so a get on this instance after a set returns the new value
-			this.data[name] = value;
+			if (this.data) this.data[name] = values[name] as never;
 		}
 	}
 	/** A JSON column's value, or `defaultValue` if it is unset (or unreadable). */

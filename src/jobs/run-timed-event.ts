@@ -12,7 +12,7 @@ export type EventContent =
 			// a framework feature's timed event (src/bot/framework/timers.ts)
 			kind: "feature";
 			event: string;
-			/** the guild, also in for_guild (rows from before for_guild was text need this one) */
+			/** the guild, also in the row's guild_id (rows from before guild_id was text need this one) */
 			guild: string;
 			data: unknown;
 	  }

@@ -105,7 +105,7 @@ export function testCtx(
 ): TestCtx {
 	const settings: GuildSettings = {
 		getPrefix: async () => "ip!",
-		getManageBotRole: async () => ({ role: "" }),
+		getManageBotRole: async () => undefined,
 		getFunEnabled: async () => true,
 		getCommandErrors: async () => "always",
 		...opts.settings,

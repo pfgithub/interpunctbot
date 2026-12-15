@@ -184,7 +184,7 @@ describe("settings", () => {
 			).toMatchInlineSnapshot(
 				`"<@<user:member>>, I don't have a bot manager role anymore. Changing my settings needs the **Manage Server** permission, which a server admin gives to a role in Server Settings → Roles."`,
 			);
-			expect(await column(s.guild.id, "managebotrole")).toBeFalsy();
+			expect(await column(s.guild.id, "manage_bot_role")).toBeFalsy();
 		});
 
 		it("a member with a stored bot manager role is refused, and told why", async () => {
@@ -194,8 +194,8 @@ describe("settings", () => {
 			const manager = t.discord.makeUser("manager");
 			guild.addMember(manager, [managers]);
 			await t.bot.query(
-				"insert into guilds (id, prefix, managebotrole) values (?, ?, ?)",
-				[guild.id, "ip!", JSON.stringify({ role: managers.id })],
+				"insert into guilds (id, prefix, manage_bot_role) values (?, ?, ?)",
+				[guild.id, "ip!", managers.id],
 			);
 			t.discord.deliverGuild(guild);
 			const s = { channel };

@@ -61,7 +61,7 @@ describe("styles: samples of every message feature", () => {
 		guild.addMember(member);
 		if (opts.fun === false)
 			await t.bot.query(
-				"insert into guilds (id, prefix, fun_enabled) values (?, 'ip!', 'false')",
+				"insert into guilds (id, prefix, fun_enabled) values (?, 'ip!', false)",
 				[guild.id],
 			);
 		t.discord.deliverGuild(guild);
