@@ -20,6 +20,7 @@ import {
 	rolesToGive,
 	splitByHas,
 } from "./grant";
+import { ownGet } from "../../../lib/safekeys";
 import { loadQuickrankConfig, type QuickrankConfig } from "./storage";
 import type { RoleId } from "../../../lib/snowflake";
 
@@ -37,8 +38,7 @@ function rolesNamed(
 		.map((w) => w.trim())
 		.filter((w) => w)) {
 		const lower = name.toLowerCase();
-		// eslint-disable-next-line local/no-proto-key-lookup -- byName is null-prototype (quickrank storage)
-		const named = config.byName[lower];
+		const named = ownGet(config.byName, lower);
 		if (named) {
 			roles.push(named.role);
 			continue;

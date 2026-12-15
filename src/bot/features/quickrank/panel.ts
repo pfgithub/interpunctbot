@@ -84,10 +84,10 @@ const NEW_RANK = object(RANK_FIELDS, RANK_OPTIONAL);
 const DRAFT = oneOf(CHANGED_RANK, NEW_RANK);
 type Draft = Infer<typeof DRAFT>;
 const isChange = (d: Draft): d is Infer<typeof CHANGED_RANK> => "editing" in d;
-/** The rank a draft changes; undefined for a new rank. */
-/** a new rank's draft before its role is chosen */
+/** The role of a new rank's draft before one is chosen: no role, a sentinel. */
 const NO_ROLE = "" as RoleId;
 
+/** The rank a draft changes; undefined for a new rank. */
 const editing = (d: Draft): RoleId | undefined =>
 	isChange(d) ? d.editing : undefined;
 
@@ -96,7 +96,7 @@ type Emoji = Infer<typeof EMOJI>;
 
 const LIST_FIELDS = { ranks: arrayOf(object(RANK_FIELDS, RANK_OPTIONAL)) };
 const LIST_OPTIONAL = {
-	managerRole: string,
+	managerRole: snowflake.role,
 	/** the server's custom emojis (their names, and the rank page's emoji menu) */
 	emojis: arrayOf(EMOJI),
 };

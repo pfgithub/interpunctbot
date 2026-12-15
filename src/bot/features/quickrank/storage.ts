@@ -17,11 +17,11 @@ import {
 	type Check,
 	type Infer,
 } from "../../../db/stored-json";
+import { nullProto } from "../../../lib/safekeys";
 
-/** an empty map, null-prototype like the ones recordOf reads */
-const empty = <T>() => Object.create(null) as Record<string, T>;
-/** a map, or an empty one where older settings don't have it */
-const map = <T>(entry: Check<T>) => orElse(recordOf(entry), empty<T>);
+/** a map, or an empty one (null-prototype, like the ones recordOf reads) where older settings don't have it */
+const map = <T>(entry: Check<T>) =>
+	orElse(recordOf(entry), () => nullProto<Record<string, T>>());
 
 const CONFIG = object(
 	{

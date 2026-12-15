@@ -19,6 +19,7 @@ import { logger } from "../../../observability/log";
 import {
 	button,
 	callOf,
+	code,
 	container,
 	type Ctx,
 	durationFromText,
@@ -454,11 +455,11 @@ async function announce(
 			})
 		).id;
 	} catch (e) {
-		const code = discordErrorCode(e);
+		const error = discordErrorCode(e);
 		// a reply to a deleted message is an invalid form body
 		if (
-			code !== RESTJSONErrorCodes.InvalidFormBodyOrContentType &&
-			code !== RESTJSONErrorCodes.UnknownMessage
+			error !== RESTJSONErrorCodes.InvalidFormBodyOrContentType &&
+			error !== RESTJSONErrorCodes.UnknownMessage
 		)
 			return refused(e);
 	}
@@ -475,7 +476,7 @@ async function timedRank(
 	if (ms === undefined)
 		return {
 			response: warning(
-				`I can't read \`${typed}\` as a time: try something like \`9:41\` or \`12m 5s\`.`,
+				`I can't read ${code(typed).markdown} as a time: try something like \`9:41\` or \`12m 5s\`.`,
 			),
 		};
 	const fits = (r ? ranksFor(ctx, r) : [])
@@ -485,7 +486,11 @@ async function timedRank(
 		.sort((a, b) => a.time - b.time)[0];
 	return fits
 		? { role: fits.role }
-		: { response: warning(`No timed rank is for a time of \`${typed}\`.`) };
+		: {
+				response: warning(
+					`No timed rank is for a time of ${code(typed).markdown}.`,
+				),
+			};
 }
 
 async function takeBack(ctx: Ctx, s: GiveState): Promise<Response | undefined> {
@@ -523,10 +528,10 @@ async function takeBack(ctx: Ctx, s: GiveState): Promise<Response | undefined> {
 	} catch (e) {
 		// the announcement was deleted, or the bot can't edit it there any more: the roles
 		// are taken back all the same, and the panel says so
-		const code = discordErrorCode(e);
+		const error = discordErrorCode(e);
 		if (
-			code === RESTJSONErrorCodes.UnknownMessage ||
-			code === RESTJSONErrorCodes.UnknownChannel
+			error === RESTJSONErrorCodes.UnknownMessage ||
+			error === RESTJSONErrorCodes.UnknownChannel
 		)
 			log.debug("announcement gone", { channel: s.channel });
 		else if (refusedForPermission(e))
