@@ -57,6 +57,7 @@ let
       INTERPUNCT_DEPLOY_HEALTH_CHECK=${if config.services.interpunct.enable or false then "1" else "0"}
       INTERPUNCT_DEPLOY_MAX_BYTES=${toString cfg.maxUploadBytes}
       INTERPUNCT_DEPLOY_KEEP=${toString cfg.keepSources}
+      INTERPUNCT_DEPLOY_HEARTBEAT_DIR=${lib.escapeShellArg "${config.services.interpunct.stateDir or "/var/lib/interpunct"}/heartbeat"}
     ''
     + builtins.readFile ./deploy/interpunct-deploy.sh;
   };

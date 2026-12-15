@@ -51,7 +51,7 @@ let
 
   app = "${cfg.package}/lib/interpunct";
   node = "${cfg.package.nodejs}/bin/node";
-  stateDir = "/var/lib/interpunct";
+  inherit (cfg) stateDir;
 
   settingsFile = pkgs.writeText "interpunct-settings.json" (
     builtins.toJSON ({
@@ -182,6 +182,13 @@ in
     package = mkOption {
       type = types.package;
       description = "The bot package (the flake's packages.<system>.interpunct).";
+    };
+
+    stateDir = mkOption {
+      type = types.str;
+      default = "/var/lib/interpunct";
+      readOnly = true;
+      description = "Where the bot writes (its systemd StateDirectory): heartbeat/, .restarting. Read by the deploy script's health check.";
     };
 
     owners = mkOption {
