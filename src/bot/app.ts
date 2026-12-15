@@ -40,11 +40,8 @@ import {
 } from "../db/guild-deletion";
 import { TimedEvents } from "../jobs/timed-events";
 import { runEventContent } from "../jobs/run-timed-event";
-import { startElementRetention, startUsageRetention } from "../jobs/retention";
-import {
-	reportError,
-	startErrorReportRetention,
-} from "../observability/report-error";
+import { startRetention } from "../jobs/retention";
+import { reportError } from "../observability/report-error";
 import { discordErrorCode } from "../lib/discord-errors";
 import { startStats } from "../observability/db-stats";
 import { ProcessStats } from "../observability/stats-ipc";
@@ -163,6 +160,8 @@ export function startBot(bot: Bot): void {
 		},
 	};
 
+	/** The retention jobs, in the first process once it is ready (src/jobs/retention.ts). */
+	let retention: { stop(): void } | undefined;
 	gateway.on("ready", () => {
 		reportRestart(
 			restartMarkerPath(),
@@ -190,10 +189,9 @@ export function startBot(bot: Bot): void {
 			"slash command sync",
 		);
 
-		if (isFirstProcess()) {
-			startErrorReportRetention();
-			startElementRetention(countAbandoned);
-			startUsageRetention();
+		// on the first ready only: the gateway is ready again after each reconnect
+		if (isFirstProcess() && !retention) {
+			retention = startRetention(countAbandoned);
 			startGuildDeletionSweep(guildDeletionDeps);
 		}
 	});
@@ -229,6 +227,7 @@ export function startBot(bot: Bot): void {
 		"bot",
 		async (signal) => {
 			timedEvents.stop();
+			retention?.stop();
 			log.info("saving the usage counters before exiting", { signal });
 			bot.usage.stop();
 			await bot.usage.flush();

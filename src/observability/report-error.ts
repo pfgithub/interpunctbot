@@ -1,7 +1,7 @@
 // Error reports go to the `error_reports` table, deduplicated per guild by a
 // fingerprint of (source, route/kind from the context, error message, top stack
-// frame), with a count and first/last seen times. Rows not seen for RETENTION_MS
-// are purged. The route/kind is part of it so that different failures with the same
+// frame), with a count and first/last seen times. Rows not seen for 30 days are
+// purged (src/jobs/retention.ts). The route/kind is part of it so that different failures with the same
 // message and location (e.g. a Discord "Missing Permissions" thrown from the same
 // helper while closing a ticket or handling a reaction) stay separate reports.
 //
@@ -10,13 +10,11 @@
 // the error message is truncated.
 
 import crypto from "crypto";
-import { deleteInBatches } from "../db/batch-delete";
 import { db } from "../db/connection";
 import { logger } from "./log";
-import { errorReported, retentionDeleted } from "./metrics";
+import { errorReported } from "./metrics";
 import { truncate } from "../lib/text";
 import { discordErrorCode } from "../lib/discord-errors";
-import { testEvent } from "./test-events";
 
 const log = logger("error reports");
 
@@ -44,9 +42,6 @@ type ErrorReportRow = {
 	first_seen: string;
 	last_seen: string;
 };
-
-const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
-const PURGE_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
 /** The guild_id of a report from outside any server: a DM, or work for no server. */
 const NO_GUILD = "0";
@@ -175,34 +170,4 @@ export function reportError(
 	} catch (err) {
 		log.error("reporting failed", { err });
 	}
-}
-
-/** Delete reports not seen for ~30 days. */
-async function purgeOldErrorReports(now = Date.now()): Promise<number> {
-	const deleted = await deleteInBatches("error_reports", (q) =>
-		q.where("last_seen", "<", `${now - RETENTION_MS}`),
-	);
-	retentionDeleted("error_reports", deleted);
-	return deleted;
-}
-
-let purgeTimer: NodeJS.Timeout | undefined;
-/** Purge old reports now and every few hours. Call once per process. */
-export function startErrorReportRetention(): void {
-	if (purgeTimer) return;
-	const purge = () => {
-		purgeOldErrorReports()
-			.then((n) => {
-				if (n > 0) log.info("deleted old reports", { reports: n });
-				testEvent({ event: "errorReportsPurged", count: n });
-			})
-			.catch((e: unknown) =>
-				log.error("deleting old reports failed", {
-					err: e,
-				}),
-			);
-	};
-	purge();
-	purgeTimer = setInterval(purge, PURGE_INTERVAL_MS);
-	purgeTimer.unref();
 }
