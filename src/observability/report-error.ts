@@ -11,6 +11,7 @@
 
 import crypto from "crypto";
 import { db } from "../db/connection";
+import type { RowOf } from "../db/tables";
 import { logger } from "./log";
 import { errorReported } from "./bot-metrics";
 import { truncate } from "../lib/text";
@@ -30,18 +31,7 @@ export type ErrorContext = {
 	error_code?: string;
 };
 
-type ErrorReportRow = {
-	id: number;
-	guild_id: string;
-	fingerprint: string;
-	source: string;
-	message: string;
-	stack: string;
-	context: string;
-	count: number;
-	first_seen: string;
-	last_seen: string;
-};
+type ErrorReportRow = RowOf<"error_reports">;
 
 /** The guild_id of a report from outside any server: a DM, or work for no server. */
 const NO_GUILD = "0";
@@ -84,7 +74,7 @@ async function saveReport(
 			.where({ guild_id: row.guild_id, fingerprint: row.fingerprint })
 			.update({
 				count: knex.raw("?? + 1", ["count"]) as unknown as number,
-				last_seen: `${now}`,
+				last_seen: now,
 				stack: row.stack,
 				context: row.context,
 			});
@@ -93,8 +83,8 @@ async function saveReport(
 			await reportsDb().insert({
 				...row,
 				count: 1,
-				first_seen: `${now}`,
-				last_seen: `${now}`,
+				first_seen: now,
+				last_seen: now,
 			});
 			return;
 		} catch (e) {
