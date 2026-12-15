@@ -56,8 +56,8 @@ describe("ticket owner", () => {
 		t.discord.userReacts(msg, guild.owner, "🗑️");
 		const edit = await t.discord.waitForCall(
 			(c) =>
-				c.route === "PATCH /channels/:channel_id" &&
-				c.params.channel_id === ticket.id,
+				c.route === "PATCH /channels/:channel" &&
+				c.params.channel === ticket.id,
 			{ after: start },
 		);
 		expect(edit.body).toEqual({

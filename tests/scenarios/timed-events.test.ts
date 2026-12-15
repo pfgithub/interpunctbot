@@ -98,7 +98,7 @@ describe("timed events maintenance", () => {
 
 	// ------------------------------------------------------------ durable events
 
-	const DELETE_ROUTE = "DELETE /channels/:channel_id/messages/:message_id";
+	const DELETE_ROUTE = "DELETE /channels/:channel/messages/:message";
 
 	/**
 	 * A guild with #auto; `autodelete` (ms) seeds a rule deleting #auto's messages after
@@ -163,7 +163,7 @@ describe("timed events maintenance", () => {
 	}
 	const deletesOf = (msg: FakeMessage) =>
 		t.discord.calls.filter(
-			(c) => c.route === DELETE_ROUTE && c.params.message_id === msg.id,
+			(c) => c.route === DELETE_ROUTE && c.params.message === msg.id,
 		);
 
 	it("events under 60 s stay in memory, longer ones are stored", async () => {
@@ -173,7 +173,7 @@ describe("timed events maintenance", () => {
 		expect(await rowsFor("AUTODELETE:" + msg.id)).toEqual([]);
 		// 30 bot-seconds = 0.5 s
 		await t.discord.waitForCall(
-			(c) => c.route === DELETE_ROUTE && c.params.message_id === msg.id,
+			(c) => c.route === DELETE_ROUTE && c.params.message === msg.id,
 			{ timeout: 5000 },
 		);
 
@@ -203,7 +203,7 @@ describe("timed events maintenance", () => {
 		});
 		// overdue at startup: runs right away
 		await t.discord.waitForCall(
-			(c) => c.route === DELETE_ROUTE && c.params.message_id === msg.id,
+			(c) => c.route === DELETE_ROUTE && c.params.message === msg.id,
 			{ after: start, timeout: 5000 },
 		);
 		expect(msg.deleted).toBe(true);
@@ -320,8 +320,7 @@ describe("timed events maintenance", () => {
 		expect(Number(m[2])).toBeLessThanOrEqual(3); // 500 + 500 + an empty one
 		const deletes = t.discord.callsSince(
 			start,
-			(c) =>
-				c.route === DELETE_ROUTE && c.params.channel_id === s.auto.id,
+			(c) => c.route === DELETE_ROUTE && c.params.channel === s.auto.id,
 		);
 		expect(deletes).toHaveLength(N);
 		const left = (

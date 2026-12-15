@@ -6,8 +6,8 @@ import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import { rowsOf, textOf } from "../harness/layout";
 
-const PATCH_MSG = "PATCH /channels/:channel_id/messages/:message_id";
-const POST_MSG = "POST /channels/:channel_id/messages";
+const PATCH_MSG = "PATCH /channels/:channel/messages/:message";
+const POST_MSG = "POST /channels/:channel/messages";
 
 /**
  * A message as Discord reads it: empty allow-lists and a new message's empty component
@@ -82,14 +82,14 @@ describe("trivia, randomword and calculator from /play", () => {
 		expect(post.body.content).toMatch(/^Trivia questions from/);
 		const game = t.discord.botMessagesIn(s.general).at(-1)!;
 		await t.discord.waitForCall(
-			(c) => c.route === PATCH_MSG && c.params.message_id === game.id,
+			(c) => c.route === PATCH_MSG && c.params.message === game.id,
 			{ after: mark },
 		);
 		t.discord.userReacts(game, s.bob, "🇨");
 		const final = await t.discord.waitForCall(
 			(c) =>
 				c.route === PATCH_MSG &&
-				c.params.message_id === game.id &&
+				c.params.message === game.id &&
 				/Winners/.test(c.body.content),
 			{ after: mark, timeout: 5_000 },
 		);
@@ -102,7 +102,7 @@ describe("trivia, randomword and calculator from /play", () => {
 				mark,
 				(c) =>
 					c.route === PATCH_MSG &&
-					c.params.message_id === game.id &&
+					c.params.message === game.id &&
 					!/Winners/.test(c.body.content),
 			)
 			.map((c) => shown(c.body).allowed_mentions);

@@ -6,7 +6,7 @@ import type * as d from "discord-api-types/v10";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import {
 	answerFirst,
-	docsURL,
+	docsUrl,
 	escapeNoPings as safe,
 	fail,
 	none,
@@ -93,14 +93,14 @@ export async function trivia(ctx: Ctx): Promise<Response> {
 		return fail(
 			raw(
 				"I need permission to `add reactions` here to play trivia\n> " +
-					docsURL(HELP_PATH),
+					docsUrl(HELP_PATH),
 			),
 		);
 	if (perms !== undefined && !(perms & P.ManageMessages))
 		return fail(
 			raw(
 				"I need permission to `manage messages` here to remove people's reactions in trivia\n> " +
-					docsURL(HELP_PATH),
+					docsUrl(HELP_PATH),
 			),
 		);
 	await ctx.discord.typing(ctx.channelId);

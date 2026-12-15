@@ -8,10 +8,10 @@
 // buttons of their own (`choices`, like a rank to give), so the most common thing takes
 // one press there instead of a second panel (`…|<message>|<choice>`).
 
+import { ApplicationCommandType } from "discord-api-types/v10";
 import type { Ctx, FetchedMessage } from "./context";
 import { button, message, raw, type Button } from "./message";
 import { fail, reply, type Response } from "./response";
-import { ApplicationCommandType } from "discord-api-types/v10";
 
 /** The message command's name, as Discord shows it under Apps. */
 export const MESSAGE_MENU_NAME = "interpunct";

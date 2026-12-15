@@ -12,7 +12,7 @@ import { ArgError } from "./args";
 import { usageErrorText } from "./docs";
 import { md, raw, type Text } from "./message";
 import { fail, type Response } from "./response";
-import { beforeCommand, code } from "./naming";
+import { beforeCommand, code, loadCommandPrefix } from "./naming";
 
 /** Argument values by the command's argument names; the text form takes them in order. */
 export type CallArgs = { readonly [name: string]: string | undefined };
@@ -34,7 +34,7 @@ async function textCall(
 	cmd: Command,
 	values: [string, string][],
 ): Promise<Text> {
-	const prefix = ctx.guild ? await ctx.guild.settings.getPrefix() : "";
+	const prefix = await loadCommandPrefix(ctx);
 	const name = cmd.textNames[0] ?? cmd.name;
 	return code(
 		[beforeCommand(prefix) + name, ...values.map(([, v]) => v)].join(" "),
@@ -69,10 +69,10 @@ export async function usageFail(
 	cmd: Command,
 	reason: string,
 ): Promise<Response> {
-	const prefix = ctx.guild ? await ctx.guild.settings.getPrefix() : "";
+	const prefix = await loadCommandPrefix(ctx);
 	return fail(
 		raw(
-			usageErrorText(cmd, new ArgError(reason, reason), ctx.docs, {
+			usageErrorText(cmd, new ArgError(undefined, reason), ctx.docs, {
 				slash: ctx.surface !== "text",
 				prefix,
 			}),

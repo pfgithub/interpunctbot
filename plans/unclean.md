@@ -58,8 +58,7 @@ These exported names are defined more than once with different meanings:
 
 ## 5. Spelling and casing inconsistencies
 
-- **`get…` for getters:** the framework's `GuildSettings` (`getPrefix`, `getManageBotRole`, `getFunEnabled`, `getCommandErrors`), used in most features.
-- **`new…` vs `make…` vs `create…`:** `newErrorCode` next to `make…` (`makeCtx`, `makeBackgroundCtx`, and the games' `make…`) and `create…` (`createCore`, `createTicket`, `createRest`).
+- **`new…` and `make…` beside `create…`:** the games' `make…` functions.
 
 # More issues
 
@@ -83,7 +82,7 @@ These exported names are defined more than once with different meanings:
     - `games/random-word/` keeps every trophy winner's count in a map until a restart (by design, but unbounded).
     - db-stats reads the settings JSON of every server that set something (custom commands, autodelete rules) every 15 minutes to count features. A SQL count per feature needs the JSON functions of both SQLite and Postgres; the better fix is "each feature says what it counts" (Left after C's pass).
 
-6. **Discord markdown to HTML twice.** The website draws Discord with the demo's `discord.css` now, but `demo/ui/markdown.ts` and `src/docs/site/html.ts`'s `discordMarkdownToHTML` still both parse Discord markdown (the website's reads DG markers and plain `@names`, the demo's Discord ids). Replacing the help pages' hand-written examples (`{ExampleUserMessage}`, `{ExampleBotMessage}`) with recorded example flows would leave one.
+6. **Discord markdown to HTML twice.** The website draws Discord with the demo's `discord.css` now, but `demo/ui/markdown.ts` and `src/docs/site/html.ts`'s `discordMarkdownToHtml` still both parse Discord markdown (the website's reads DG markers and plain `@names`, the demo's Discord ids). Replacing the help pages' hand-written examples (`{ExampleUserMessage}`, `{ExampleBotMessage}`) with recorded example flows would leave one.
 
 7. **Large generated files in git:** the wire snapshots (section 5). (The dashboards are built from `nix/monitoring/dashboards.mts`; the random word list is plain text, `words.txt`.)
 
@@ -99,7 +98,7 @@ knows. Each one wants a single source that the others read, not a check that the
 - **Command calls written by hand in messages:** `` `${prefix}emoji unrestrict ${id}` `` (`emoji/index.ts`), the `lists` texts (`custom-commands/texts.ts`), `purge`, `minesweeper`'s usage line, `styles`, and `channels sendMany has been renamed` (`channels/send.ts`). A renamed command leaves them wrong, and they always show the text form, even to someone using slash commands. They want a framework helper that formats a call to a `Command` with arguments, in the form the person uses.
 - **Help paths are written per command** (`/help/customcommands/quotes/remove` for `command remove`, `/help/channels/slowmode/set`). Each feature picks its own hierarchy, and a feature's panel page sits elsewhere (`/help/autoban`, but `/help/administration/autoban` for its panel). Paths that come from the command or the feature would leave the redirects table as the only list of old URLs.
     - Proposal (B): a command's page is `/help/<feature>/<its words>` (`/help/custom-commands/command/remove`, `/help/emoji/restrict`), the feature's own command (its panel: `autodelete`, `ticket`, `quickrank`, `panel`, `autoban`, `messages`) is `/help/<feature>`, and a feature's other pages are `/help/<feature>/<topic>`. `<feature>` is the feature's name in kebab case (one place, on the `Feature`). Commands lose `docs.path`; the registry gives each its path when the feature registers it, and docs markup, `help/catalog.ts` and the examples name a command by its name or object, not by its path. Removed-command notices get no page (a command that only answers needs none). Every path that moves gets a `redirects.json` entry, written once by a script from today's registry; from then on that table is the only list of old URLs, and a test checks each target exists. About 40 of the 160 commands move (games from `/help/fun/…` to `/help/games/…`, the `customcommands/quotes` and `test`/`owner` pages, `/help/time`, `/help/sendmsg`, …). It changes the docs registry and how DG names pages, so it waits for D's docs restructuring (§3 sitegen, §4 DG renderers).
-- **The fake Discord lists its REST routes by hand** (`tests/harness/fake-discord.ts`, with `MESSAGE_ROUTES` and `wire.ts`'s `WIRE_ROUTES`), beside the route table (`src/lib/discord-routes.ts`) that the edge's allowlist, the metric labels and the bot's REST client (`DiscordRest.call`) read. D, while splitting fake-discord.ts: key its handlers by the table's `RouteKey`, so a route the bot can call and the fake can't answer is a type error.
+- **The fake Discord's route labels are written as strings in tests** (`helpers.ts` `ROUTES`, `wire.ts` `WIRE_ROUTES`, `protocol.ts` `MESSAGE_ROUTES`, inline literals). The fake's handlers are keyed by the route table's `RouteKey` now; the tests' labels could be typed as `RouteKey` too.
 - **Setters that hand data to modules:** `setCommandIds` and `setCommandIdRefresh` (`slash-mentions.ts`: the slash-mention ids, read when any text is rendered) and `setLogProcess` (`observability/log.ts`). Each is a value the bot could pass in where it builds the module (More #1).
 - **Observability state set up by a call at startup:** `startUsage` (`command-usage.ts`: the process index, counted only once started), `answerStatsRequests` (`stats-ipc.ts`: `allProcessCounts` throws before it), and the metrics registry. The features call their module functions (`countEvent`, `allProcessCounts`, `gameEnded`) directly; an object built in `createBot` and reached through the ctx would make the order explicit.
 
@@ -227,6 +226,33 @@ share or wants its own change:
 - **Games:** the retention metric's label is `games` though it counts elements; the random
   word trophies map and `pause.ts` are module-level maps (B).
 - **The demo's autodelete sample** points to removed commands (B).
+
+## Left after D's pass
+
+D's share (framework, docs, the bot's own files, tests/harness, tests/unit, tests/fixtures) was read in full; these findings are left:
+
+- **Framework:**
+    - `design.ts` is a feature-level format (welcome, tickets, panels), not framework; it uses raw component and button style numbers throughout.
+    - `runtime.ts` imports `guildSettings` from the settings feature (pass it in through `FrameworkDeps`), and `createFramework` is about 400 lines (the `DiscordFacade` could be its own file).
+    - `duration.ts` tokenizes text and slash durations with two loops, and its slash errors are sentences while its text errors are codes.
+    - `text.ts`' `TextRegistry` re-indexes `FeatureRegistry.text` for the dispatcher alone; `deleteAfter` keeps `runTextCommand` waiting until the delete.
+    - `asking.ts` holds pagination too; `collectors.ts` holds only a factory for `events.ts`' `Collectors`.
+    - `Arg.kind` is a free string compared to literals (`"words"` also stands for "takes the rest"); the snowflake pattern is written four ways in `args.ts`.
+    - `layout.ts` and `message.ts` copy the row check and the reply reference; "This form is out of date" is worded twice (`interactions.ts`, `elements.ts`).
+    - Long functions: `interactions.ts` `run`/`handleInteraction`, `elements.ts` `pressElement`.
+- **Docs:**
+    - `sitegen.ts` `generateSite` is about 230 lines, and its sidebar repeats the order of `help/catalog.ts`' categories.
+    - A topic page's `summaries.usage` is a sentinel string; `DocsPage`/`RegisteredPage` could be a union of command and topic pages.
+    - `markupToPlain` and the site's `siteText` are near-identical plain renderers; the SlashMention link renderer is copied in the Discord and site renderers.
+- **Bot files:** `startBot` is about 185 lines, and two more `MessageCreate` listeners (autodelete) sit outside the dispatcher; `src/bot/events/` holds a periodic job (`activity.ts`) and a text fallback, not gateway events.
+- **Tests:**
+    - The framework unit harness is still written four times (`fwharness.ts`, `interactions.test.ts`, both wire-snapshot tests).
+    - Throwaway databases are made four ways (start-bot, settings-storage, db-migrations, `framework/helpers.ts`).
+    - The custom_id tree walk is written six times (fake-discord, its text.ts, layout.ts, panels.ts, the wire test).
+    - `messageText`/`textOf`/`bodyText` are one function under three names.
+    - `tests/harness/helpers.ts` and `tests/unit/framework/helpers.ts` are grab-bag names.
+    - The fake Discord's interaction responses, channels and guilds are untyped (`any`), which forces casts in the tests.
+    - The fixture's `fwtest fancyfail` duplicates `fwtest fail`.
 
 # Confirmation pass
 

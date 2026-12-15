@@ -5,7 +5,7 @@ export type RecordedCall = {
 	method: string;
 	/** e.g. "/channels/123/messages" (without the /api/v10 prefix) */
 	path: string;
-	/** e.g. "POST /channels/:channel_id/messages" */
+	/** e.g. "POST /channels/:channel/messages" */
 	route: string;
 	params: Record<string, string>;
 	query: Record<string, string>;
@@ -81,12 +81,12 @@ export const LOADING = 1 << 7;
 
 /** Routes that create or edit a message as the bot (checked by checkPings). */
 export const MESSAGE_ROUTES = new Set([
-	"POST /channels/:channel_id/messages",
-	"PATCH /channels/:channel_id/messages/:message_id",
-	"POST /interactions/:interaction_id/:token/callback",
+	"POST /channels/:channel/messages",
+	"PATCH /channels/:channel/messages/:message",
+	"POST /interactions/:interaction/:token/callback",
 	"PATCH /webhooks/:app/:token/messages/@original",
 	"POST /webhooks/:app/:token",
-	"PATCH /webhooks/:app/:token/messages/:message_id",
+	"PATCH /webhooks/:app/:token/messages/:message",
 ]);
 
 export class HeldResponses {

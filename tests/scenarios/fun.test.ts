@@ -47,7 +47,7 @@ describe("fun commands", () => {
 				start,
 				(c) =>
 					c.route === ROUTES.postMessage &&
-					c.params.channel_id === channel.id,
+					c.params.channel === channel.id,
 			)
 			.map((c) => t.discord.redact(c.body));
 	}

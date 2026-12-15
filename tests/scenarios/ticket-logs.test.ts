@@ -78,9 +78,9 @@ describe("tickets: servers with the old ticket logs", () => {
 		await t.discord.waitForCall(
 			(c) =>
 				c.route.startsWith(
-					"PUT /channels/:channel_id/messages/:message_id/reactions",
+					"PUT /channels/:channel/messages/:message/reactions",
 				) &&
-				c.params.channel_id === channel.id &&
+				c.params.channel === channel.id &&
 				c.params.emoji === "📬",
 			{ after: start },
 		);
@@ -102,14 +102,14 @@ describe("tickets: servers with the old ticket logs", () => {
 		]);
 		await t.discord.waitForCall(
 			(c) =>
-				c.route === "DELETE /channels/:channel_id" &&
-				c.params.channel_id === channel.id,
+				c.route === "DELETE /channels/:channel" &&
+				c.params.channel === channel.id,
 			{ after: start },
 		);
 		expect(
 			t.discord.callsSince(
 				start,
-				(c) => c.params?.channel_id === uploads.id,
+				(c) => c.params?.channel === uploads.id,
 			),
 		).toEqual([]);
 		expect(
@@ -147,16 +147,16 @@ describe("tickets: servers with the old ticket logs", () => {
 		let start = t.discord.mark();
 		t.discord.clickButton(posted.button, member, posted.customId);
 		await t.discord.waitForCall(
-			(c) => c.route === "POST /guilds/:guild_id/channels",
+			(c) => c.route === "POST /guilds/:guild/channels",
 			{ after: start },
 		);
 		const channel = t.discord.channelNamed(guild, "ticket-" + member.id)!;
 		await t.discord.waitForCall(
 			(c) =>
 				c.route.startsWith(
-					"PUT /channels/:channel_id/messages/:message_id/reactions",
+					"PUT /channels/:channel/messages/:message/reactions",
 				) &&
-				c.params.channel_id === channel.id &&
+				c.params.channel === channel.id &&
 				c.params.emoji === "📬",
 			{ after: start },
 		);
@@ -172,8 +172,8 @@ describe("tickets: servers with the old ticket logs", () => {
 		);
 		await t.discord.waitForCall(
 			(c) =>
-				c.route === "DELETE /channels/:channel_id" &&
-				c.params.channel_id === channel.id,
+				c.route === "DELETE /channels/:channel" &&
+				c.params.channel === channel.id,
 			{ after: start },
 		);
 		expect(

@@ -53,14 +53,14 @@ process.on("exit", () => {
 					discord.markupToDiscord(docs, t, {
 						slash: false,
 						prefix: "ip!",
-						atme: "@me",
+						botMention: "@me",
 					}),
 				),
 				slash: render((t) =>
 					discord.markupToDiscord(docs, t, {
 						slash: true,
 						prefix: "!",
-						atme: "@me",
+						botMention: "@me",
 					}),
 				),
 				md: render((t) => discord.markupToMarkdown(docs, t)),

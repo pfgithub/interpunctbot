@@ -2,7 +2,7 @@
 // address in a components v2 message, signed attachment links (ex/is/hm), refreshing them,
 // a modal's file upload, and the content scanning attachment flags. For trying things out
 // with a testing bot, never for users: registered only when INTERPUNCT_PICTURE_TESTS=1
-// (src/bot/features/index.ts; the edge then also allows POST /attachments/refresh-urls),
+// (src/bot/features/list.ts; the edge then also allows POST /attachments/refresh-urls),
 // and only the bot's owners (config.json "owners") can run them.
 //
 // They talk to Discord directly (the bot's REST client and gateway events, which the bot

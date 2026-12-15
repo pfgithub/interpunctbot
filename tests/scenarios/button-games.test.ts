@@ -624,7 +624,7 @@ describe("button games", () => {
 			// Discord answers the move's update slowly: the new buttons are already on the message
 			// (the test sees them), but the bot is still waiting for the answer
 			t.discord.slowResponses.set(
-				"POST /interactions/:interaction_id/:token/callback",
+				"POST /interactions/:interaction/:token/callback",
 				400,
 			);
 			const move = await click(g.msg, s.alice, byLabel(g.rows, "↑"));
@@ -644,7 +644,7 @@ describe("button games", () => {
 			const s = setup();
 			const g = await startAndJoin(s, "ip!papersoccer");
 			t.discord.slowResponses.set(
-				"POST /interactions/:interaction_id/:token/callback",
+				"POST /interactions/:interaction/:token/callback",
 				300,
 			);
 			// alice clicks ↑ and, before the message has changed, ↗️ on the same buttons

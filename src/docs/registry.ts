@@ -47,7 +47,7 @@ type ErrorData = {
 	mainPath: string;
 };
 
-export type DocsPage = {
+export type RegisteredPage = {
 	path: string;
 	summaries: {
 		title: string;
@@ -56,11 +56,11 @@ export type DocsPage = {
 	};
 	/** what help shows in Discord: a topic page's short part, or a command's whole page */
 	body: string;
-	/** a topic page's rest: on the website only, after `body` (src/bot/framework/feature.ts DocsPage) */
+	/** a topic page's rest: on the website only, after `body` (src/bot/framework/feature.ts RegisteredPage) */
 	more?: string;
-	/** the settings area a topic page is about (src/bot/framework/feature.ts DocsPage) */
+	/** the settings area a topic page is about (src/bot/framework/feature.ts RegisteredPage) */
 	panel?: string;
-	/** an error page (errorPage): what argument errors link to, not a topic to look for */
+	/** an error page (errorDocsPage): what argument errors link to, not a topic to look for */
 	error?: true;
 	/**
 	 * Not generated on the website, so nothing links to it: help in Discord still shows
@@ -96,21 +96,27 @@ export type DocsCommand = {
 	page: CommandPage | undefined;
 };
 
+/**
+ * The page help shows for a path it doesn't know. Not on the website, which has its own
+ * 404 page, or in the help index.
+ */
+export const NOT_FOUND_PAGE = "/404";
+
 /** A docs page's full URL, for links the bot sends. */
-export function docsURL(docsPath: string): string {
+export function docsUrl(docsPath: string): string {
 	return "https://interpunct.info" + docsPath;
 }
 
 /** Every page and command the docs know, looked up by path and by name. */
 export class DocsRegistry {
-	private readonly pageMap = new Map<string, DocsPage>();
+	private readonly pageMap = new Map<string, RegisteredPage>();
 	private readonly byName = new Map<string, DocsCommand>();
 	private readonly bySlashName = new Map<string, DocsCommand>();
 	private readonly byPath = new Map<string, DocsCommand>();
 	private readonly bySlashPath = new Map<string, DocsCommand>();
 
 	constructor(
-		pages: readonly DocsPage[],
+		pages: readonly RegisteredPage[],
 		readonly commands: readonly DocsCommand[],
 	) {
 		for (const page of pages) {
@@ -202,12 +208,12 @@ export class DocsRegistry {
 		return false;
 	}
 
-	page(path: string): DocsPage | undefined {
+	page(path: string): RegisteredPage | undefined {
 		return this.pageMap.get(path);
 	}
 
 	/** Every page, in the order they were given. */
-	pages(): IterableIterator<DocsPage> {
+	pages(): IterableIterator<RegisteredPage> {
 		return this.pageMap.values();
 	}
 
@@ -238,7 +244,7 @@ export class DocsRegistry {
 }
 
 /** A command's help page. */
-export function helpPage(page: CommandPage, title: string): DocsPage {
+export function helpPage(page: CommandPage, title: string): RegisteredPage {
 	const { path: docsPath, docs } = page;
 	if (!docsPath.startsWith("/help/"))
 		throw new Error("Docs path must start with /help/: " + docsPath);
@@ -279,7 +285,10 @@ export function helpPage(page: CommandPage, title: string): DocsPage {
 }
 
 /** An error page: what an argument error links to. */
-export function errorPage(docsPath: string, error: ErrorData): DocsPage {
+export function errorDocsPage(
+	docsPath: string,
+	error: ErrorData,
+): RegisteredPage {
 	return {
 		path: docsPath,
 		body:
@@ -301,13 +310,13 @@ export function errorPage(docsPath: string, error: ErrorData): DocsPage {
 }
 
 /** A topic or guide page. */
-export function webPage(
+export function topicPage(
 	docsPath: string,
 	title: string,
 	summary: string,
 	body: string,
 	opts: { hidden?: boolean; more?: string; panel?: string } = {},
-): DocsPage {
+): RegisteredPage {
 	return {
 		path: docsPath,
 		body: body,

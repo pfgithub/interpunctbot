@@ -7,7 +7,7 @@ import {
 	fail,
 	internalErrorText,
 	md,
-	newErrorCode,
+	createErrorCode,
 	raw,
 	reply,
 	slashMention,
@@ -53,6 +53,6 @@ export async function errorSample(
 		case "internal":
 			// the internal-error text, the same on every surface, with a new code that no
 			// report has
-			return fail(raw(internalErrorText(newErrorCode())));
+			return fail(raw(internalErrorText(createErrorCode())));
 	}
 }

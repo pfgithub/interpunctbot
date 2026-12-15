@@ -12,13 +12,13 @@
 import type { FakeDiscord, RecordedCall } from "./fake-discord";
 
 const WIRE_ROUTES = new Set([
-	"POST /channels/:channel_id/messages",
-	"PATCH /channels/:channel_id/messages/:message_id",
-	"POST /interactions/:interaction_id/:token/callback",
+	"POST /channels/:channel/messages",
+	"PATCH /channels/:channel/messages/:message",
+	"POST /interactions/:interaction/:token/callback",
 	"PATCH /webhooks/:app/:token/messages/@original",
 	"DELETE /webhooks/:app/:token/messages/@original",
 	"POST /webhooks/:app/:token",
-	"PUT /channels/:channel_id/messages/:message_id/reactions/:emoji/@me",
+	"PUT /channels/:channel/messages/:message/reactions/:emoji/@me",
 ]);
 
 /** `#n#GAME|<id>|<kind>|<stage>|<name>` or `#n#E|<kind>|<id>|<stage>|<name>` → kind:stage:name */
@@ -61,11 +61,11 @@ export function wireSince(discord: FakeDiscord, mark: number): unknown[] {
 		.callsSince(mark, (c) => WIRE_ROUTES.has(c.route))
 		.map((c: RecordedCall) => {
 			const route = c.route
-				.replace("/:interaction_id/:token/callback", " callback")
+				.replace("/:interaction/:token/callback", " callback")
 				.replace("/:app/:token/messages/@original", " @original")
 				.replace("/:app/:token", " followup");
 			const isNew =
-				c.route === "POST /channels/:channel_id/messages" ||
+				c.route === "POST /channels/:channel/messages" ||
 				c.route === "POST /webhooks/:app/:token" ||
 				c.body?.type === 4;
 			const body =

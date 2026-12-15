@@ -31,7 +31,7 @@ export function removed(
 ): Command {
 	return notice(oldName.toLowerCase(), async (ctx) => {
 		const prefix = ctx.guild
-			? beforeCommand(await ctx.guild.settings.getPrefix())
+			? beforeCommand(await ctx.guild.settings.loadPrefix())
 			: "";
 		return fail(
 			raw(
@@ -57,7 +57,7 @@ export async function callMarkdown(ctx: Ctx, cmd: Command): Promise<string> {
 export function moved(oldName: string, now: MovedTo): Command {
 	return notice(oldName.toLowerCase(), async (ctx) => {
 		const prefix = ctx.guild
-			? beforeCommand(await ctx.guild.settings.getPrefix())
+			? beforeCommand(await ctx.guild.settings.loadPrefix())
 			: "";
 		return reply(
 			raw(`\`${prefix}${oldName}\` has a new home. ${await now(ctx)}`),

@@ -17,11 +17,11 @@ import { bodyText, Panel, untimed, waitForBotText } from "../harness/panels";
 import { postTicketButton } from "../harness/tickets";
 import { sleep } from "../harness/helpers";
 
-const CREATE_CHANNEL = "POST /guilds/:guild_id/channels";
-const DELETE_CHANNEL = "DELETE /channels/:channel_id";
-const POST_MSG = "POST /channels/:channel_id/messages";
+const CREATE_CHANNEL = "POST /guilds/:guild/channels";
+const DELETE_CHANNEL = "DELETE /channels/:channel";
+const POST_MSG = "POST /channels/:channel/messages";
 const PUT_REACTION =
-	"PUT /channels/:channel_id/messages/:message_id/reactions/:emoji/@me";
+	"PUT /channels/:channel/messages/:message/reactions/:emoji/@me";
 
 describe("ticket creation: the CREATETICKET button", () => {
 	const t = useBot();
@@ -126,8 +126,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 			.callsSince(
 				start,
 				(c) =>
-					c.route === PUT_REACTION &&
-					c.params.channel_id === channel.id,
+					c.route === PUT_REACTION && c.params.channel === channel.id,
 			)
 			.map((c) => c.params.emoji);
 	}
@@ -201,7 +200,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 		});
 		const header = t.discord.callsSince(
 			start,
-			(c) => c.route === POST_MSG && c.params.channel_id === channel.id,
+			(c) => c.route === POST_MSG && c.params.channel === channel.id,
 		)[0]!;
 		expect(shown(header.body)).toEqual({
 			content: "<@<user:member>>, Please describe your request.",
@@ -224,7 +223,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 				.callsSince(start, (c) => c.method !== "GET")
 				.map((c) => c.route),
 		).toEqual([
-			"POST /interactions/:interaction_id/:token/callback",
+			"POST /interactions/:interaction/:token/callback",
 			CREATE_CHANNEL,
 			POST_MSG,
 			PUT_REACTION,
@@ -244,7 +243,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 		const channel = ticketOf(s);
 		const header = t.discord.callsSince(
 			start,
-			(c) => c.route === POST_MSG && c.params.channel_id === channel.id,
+			(c) => c.route === POST_MSG && c.params.channel === channel.id,
 		)[0]!;
 		expect(
 			header.body.components[0].components.map(
@@ -286,7 +285,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 		).toEqual([]);
 		const msg = t.discord.callsSince(
 			again.start,
-			(c) => c.route === POST_MSG && c.params.channel_id === channel.id,
+			(c) => c.route === POST_MSG && c.params.channel === channel.id,
 		)[0]!;
 		expect(shown(msg.body)).toEqual({
 			content: "<@<user:member>>, Your ticket is here.",
@@ -315,8 +314,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 		const again = await press(s);
 		const msg = t.discord.callsSince(
 			again.start,
-			(c) =>
-				c.route === POST_MSG && c.params.channel_id === ticketOf(s).id,
+			(c) => c.route === POST_MSG && c.params.channel === ticketOf(s).id,
 		)[0]!;
 		expect(shown(msg.body)).toEqual({
 			content: "member (<@<user:member>>): over here, <@&<role:staff>>",
@@ -448,7 +446,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 		expect(
 			t.discord.callsSince(
 				start,
-				(c) => c.params.channel_id === s.config.id,
+				(c) => c.params.channel === s.config.id,
 			),
 		).toEqual([]);
 	}
@@ -496,8 +494,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 		const { start } = await press(s);
 		const header = t.discord.callsSince(
 			start,
-			(c) =>
-				c.route === POST_MSG && c.params.channel_id === ticketOf(s).id,
+			(c) => c.route === POST_MSG && c.params.channel === ticketOf(s).id,
 		)[0]!;
 		expect(t.discord.redact(header.body.content)).toBe(
 			"<@<user:member>>, No welcome message has been set. Admins can write one in `/ticket`.",
@@ -515,8 +512,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 		const { start } = await press(s);
 		const header = t.discord.callsSince(
 			start,
-			(c) =>
-				c.route === POST_MSG && c.params.channel_id === ticketOf(s).id,
+			(c) => c.route === POST_MSG && c.params.channel === ticketOf(s).id,
 		)[0]!;
 		expect(t.discord.redact(header.body.content)).toBe(
 			"<@<user:member>>, Hi.\n\nMessages sent in this channel will be logged and visible to moderators.",
@@ -539,8 +535,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 		const { start } = await press(s);
 		const header = t.discord.callsSince(
 			start,
-			(c) =>
-				c.route === POST_MSG && c.params.channel_id === ticketOf(s).id,
+			(c) => c.route === POST_MSG && c.params.channel === ticketOf(s).id,
 		)[0]!;
 		// {Mention} and {Name} are filled in
 		expect(shown(header.body)).toEqual({
@@ -565,8 +560,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 		const { start } = await press(s);
 		const header = t.discord.callsSince(
 			start,
-			(c) =>
-				c.route === POST_MSG && c.params.channel_id === ticketOf(s).id,
+			(c) => c.route === POST_MSG && c.params.channel === ticketOf(s).id,
 		)[0]!;
 		expect(t.discord.redact(header.body.allowed_mentions)).toEqual({
 			parse: [],
@@ -614,8 +608,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 		);
 		await t.discord.waitForCall(
 			(c) =>
-				c.route === DELETE_CHANNEL &&
-				c.params.channel_id === channel.id,
+				c.route === DELETE_CHANNEL && c.params.channel === channel.id,
 			{ after: start },
 		);
 	});
@@ -636,10 +629,10 @@ describe("ticket creation: the CREATETICKET button", () => {
 		// the header, then the topic marked active (+), and nothing more
 		expect(
 			t.discord
-				.callsSince(start, (c) => c.params.channel_id === channel.id)
+				.callsSince(start, (c) => c.params.channel === channel.id)
 				.map((c) => c.route)
 				.filter((r) => r !== PUT_REACTION && !r.startsWith("GET ")),
-		).toEqual([POST_MSG, "PATCH /channels/:channel_id"]);
+		).toEqual([POST_MSG, "PATCH /channels/:channel"]);
 		expect((channel as { topic?: string }).topic).toBe(
 			`+ <@${s.member.id}>'s ticket`,
 		);
@@ -663,7 +656,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 				(c) =>
 					c.route === DELETE_CHANNEL ||
 					(c.route === POST_MSG &&
-						c.params.channel_id === channel.id &&
+						c.params.channel === channel.id &&
 						/^🔒 Closed/.test(bodyText(c.body))),
 			),
 		).toEqual([]);
@@ -687,8 +680,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 				.callsSince(
 					del,
 					(c) =>
-						c.method !== "GET" &&
-						c.params.channel_id === channel.id,
+						c.method !== "GET" && c.params.channel === channel.id,
 				)
 				.map((c) => [c.route, c.status, c.body.content]),
 		).toEqual([]);
@@ -743,8 +735,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 		);
 		await t.discord.waitForCall(
 			(c) =>
-				c.route === DELETE_CHANNEL &&
-				c.params.channel_id === channel.id,
+				c.route === DELETE_CHANNEL && c.params.channel === channel.id,
 			{ after: start },
 		);
 	});
@@ -765,7 +756,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 		expect(
 			t.discord.callsSince(
 				start,
-				(c) => c.method !== "GET" && c.params.channel_id === channel.id,
+				(c) => c.method !== "GET" && c.params.channel === channel.id,
 			),
 		).toEqual([]);
 	});

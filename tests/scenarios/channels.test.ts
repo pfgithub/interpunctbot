@@ -12,10 +12,10 @@ import {
 	type FakeUser,
 } from "../harness/fake-discord";
 
-const POST_MSG = "POST /channels/:channel_id/messages";
-const DELETE_MSG = "DELETE /channels/:channel_id/messages/:message_id";
-const EDIT_MSG = "PATCH /channels/:channel_id/messages/:message_id";
-const BULK_DELETE = "POST /channels/:channel_id/messages/bulk-delete";
+const POST_MSG = "POST /channels/:channel/messages";
+const DELETE_MSG = "DELETE /channels/:channel/messages/:message";
+const EDIT_MSG = "PATCH /channels/:channel/messages/:message";
+const BULK_DELETE = "POST /channels/:channel/messages/bulk-delete";
 const DAY = 24 * 60 * 60 * 1000;
 
 /** Serves `body` at a local URL (an attachment's "CDN") while `fn` runs. */
@@ -72,8 +72,7 @@ describe("channel management", () => {
 		return t.discord
 			.callsSince(
 				start,
-				(c) =>
-					c.route === POST_MSG && c.params.channel_id === channel.id,
+				(c) => c.route === POST_MSG && c.params.channel === channel.id,
 			)
 			.map((c) => t.discord.redact(messageText(c.body)));
 	}
@@ -102,8 +101,7 @@ describe("channel management", () => {
 			const bulk = t.discord.callsSince(
 				start,
 				(c) =>
-					c.route ===
-					"POST /channels/:channel_id/messages/bulk-delete",
+					c.route === "POST /channels/:channel/messages/bulk-delete",
 			);
 			expect(bulk).toHaveLength(1);
 			// the 4 newest are: command, three, pinned, two → pinned is skipped
@@ -116,8 +114,7 @@ describe("channel management", () => {
 			// the progress message is posted then deleted
 			await t.discord.waitForCall(
 				(c) =>
-					c.route ===
-					"DELETE /channels/:channel_id/messages/:message_id",
+					c.route === "DELETE /channels/:channel/messages/:message",
 				{ after: start },
 			);
 		});
@@ -166,11 +163,11 @@ describe("channel management", () => {
 			`);
 			const patch = t.discord.callsSince(
 				start,
-				(c) => c.route === "PATCH /channels/:channel_id",
+				(c) => c.route === "PATCH /channels/:channel",
 			);
 			expect(
 				patch.map((c) => [
-					c.params.channel_id === s.other.id,
+					c.params.channel === s.other.id,
 					c.body.rate_limit_per_user,
 				]),
 			).toEqual([[true, 2]]);
@@ -193,7 +190,7 @@ describe("channel management", () => {
 			expect(
 				t.discord.callsSince(
 					start,
-					(c) => c.route === "PATCH /channels/:channel_id",
+					(c) => c.route === "PATCH /channels/:channel",
 				)[0]!.body.rate_limit_per_user,
 			).toBe(2700);
 		});
@@ -232,12 +229,11 @@ describe("channel management", () => {
 			const sent = t.discord.callsSince(
 				start,
 				(c) =>
-					c.route === POST_MSG &&
-					c.params.channel_id !== s.general.id,
+					c.route === POST_MSG && c.params.channel !== s.general.id,
 			);
 			expect(
 				sent.map((c) => [
-					t.discord.redact(c.params.channel_id),
+					t.discord.redact(c.params.channel),
 					c.body.content,
 				]),
 			).toMatchInlineSnapshot(`
@@ -383,8 +379,7 @@ describe("channel management", () => {
 			await t.discord.waitForBotMessage(s.other, { after: start });
 			await t.discord.waitForCall(
 				(c) =>
-					c.route ===
-					"DELETE /channels/:channel_id/messages/:message_id",
+					c.route === "DELETE /channels/:channel/messages/:message",
 				{ after: start },
 			);
 			const live = t.discord.botMessagesIn(s.other);
@@ -473,8 +468,7 @@ describe("channel management", () => {
 				`);
 				await t.discord.waitForCall(
 					(c) =>
-						c.route === DELETE_MSG &&
-						c.params.message_id === cmd.id,
+						c.route === DELETE_MSG && c.params.message === cmd.id,
 					{ after: start },
 				);
 			});
@@ -553,16 +547,15 @@ describe("channel management", () => {
 				(c) => c.route === DELETE_MSG || c.route === BULK_DELETE,
 			);
 			// the command message, then the progress message
-			expect(
-				deletes.map((c) => [c.route, c.params.message_id === cmd.id]),
-			).toMatchInlineSnapshot(`
+			expect(deletes.map((c) => [c.route, c.params.message === cmd.id]))
+				.toMatchInlineSnapshot(`
 				[
 				  [
-				    "DELETE /channels/:channel_id/messages/:message_id",
+				    "DELETE /channels/:channel/messages/:message",
 				    true,
 				  ],
 				  [
-				    "DELETE /channels/:channel_id/messages/:message_id",
+				    "DELETE /channels/:channel/messages/:message",
 				    false,
 				  ],
 				]
@@ -605,7 +598,7 @@ describe("channel management", () => {
 			expect(
 				deletes
 					.slice(1, 3)
-					.map((c) => c.params.message_id)
+					.map((c) => c.params.message)
 					.sort(),
 			).toEqual(old.map((m) => m.id).sort());
 			expect(old.every((m) => m.deleted)).toBe(true);
@@ -831,7 +824,7 @@ describe("channel management", () => {
 			`);
 			const patch = t.discord.callsSince(
 				start,
-				(c) => c.route === "PATCH /channels/:channel_id",
+				(c) => c.route === "PATCH /channels/:channel",
 			);
 			expect(
 				t.discord.redact(
@@ -875,7 +868,7 @@ describe("channel management", () => {
 				t.discord
 					.callsSince(
 						start,
-						(c) => c.route === "PATCH /channels/:channel_id",
+						(c) => c.route === "PATCH /channels/:channel",
 					)
 					.map((c) => c.body.rate_limit_per_user),
 			).toEqual([21600]);
@@ -927,10 +920,10 @@ describe("channel management", () => {
 					t.discord
 						.callsSince(
 							start,
-							(c) => c.route === "PATCH /channels/:channel_id",
+							(c) => c.route === "PATCH /channels/:channel",
 						)
 						.map((c) => [
-							c.params.channel_id,
+							c.params.channel,
 							c.body.rate_limit_per_user,
 							c.auditLogReason,
 						]),
@@ -1090,8 +1083,7 @@ describe("channel management", () => {
 				t.discord.callsSince(
 					start,
 					(c) =>
-						c.route === POST_MSG &&
-						c.params.channel_id === theirs.id,
+						c.route === POST_MSG && c.params.channel === theirs.id,
 				),
 			).toHaveLength(0);
 		});
@@ -1164,7 +1156,7 @@ describe("channel management", () => {
 					c.route === "POST /applications/:app/commands" &&
 					c.body.name === name,
 			);
-			// as the sync compares it with Discord's copy (src/bot/slash-sync.ts normalizeSCO)
+			// as the sync compares it with Discord's copy (src/bot/slash-sync.ts normalizeOptions)
 			const normalized = JSON.parse(
 				JSON.stringify(posted?.body),
 				(_k, v) =>

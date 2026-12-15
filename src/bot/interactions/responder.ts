@@ -318,15 +318,4 @@ export class InteractionResponder implements Responder {
 			},
 		});
 	}
-	/** An ephemeral reply that pings no one. */
-	async replyHiddenHideCommand(message: string): Promise<void> {
-		await this.sendRaw({
-			type: d.InteractionResponseType.ChannelMessageWithSource,
-			data: {
-				content: message,
-				flags: d.MessageFlags.Ephemeral,
-				allowed_mentions: { parse: [] },
-			},
-		});
-	}
 }

@@ -25,7 +25,7 @@ import {
 } from "../../../src/bot/framework/modal";
 import type { TextMessage } from "../../../src/bot/framework/text";
 import { wireView } from "../../../src/bot/framework/view";
-import { fakeGuildState, testCtx } from "../test-ctx";
+import { fakeDocs, fakeGuildState, testCtx } from "../test-ctx";
 import { frameworkTest } from "../../fixtures/features/fwtest";
 import { autodelete } from "../../../src/bot/features/autodelete";
 import { guildPayload, memoryElements, role } from "./helpers";
@@ -95,20 +95,15 @@ async function setup() {
 			},
 		},
 		elements: ctx.elements,
-		docs: {
+		docs: fakeDocs({
 			page: (path) => ({
 				title: path,
 				usage: "usage of " + path,
 				description: "D",
 			}),
-			body: () => undefined,
-			commandPath: () => undefined,
-			search: () => [],
-			toPlain: (dg: string) => dg,
-			notice: () => undefined,
 			toDiscord: (dg, { slash, prefix }) =>
 				`${dg} (${slash ? "slash" : "text"}, ${prefix})`,
-		},
+		}),
 		reportError: () => {},
 		ownerIds: [],
 		usage: { invocation: () => {}, result: () => {}, event: () => {} },

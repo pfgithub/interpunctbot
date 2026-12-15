@@ -4,11 +4,11 @@
 import { escapeDocsText as safe } from "../../bot/framework/markup";
 import { slashFormOfPlain } from "../slash-forms";
 import { nullProto } from "../../lib/safekeys";
-import { docsURL, type DocsPage, type DocsRegistry } from "../registry";
+import { docsUrl, type RegisteredPage, type DocsRegistry } from "../registry";
 import { slashMentionMarkdown, slashPathWords } from "../../bot/slash-mentions";
 import { emoji as botEmoji } from "../../bot/app-emojis";
 import { renderMarkup, type MarkupArg } from "./parse";
-import { DOCS_EMOJIS, type Renderers } from "./functions";
+import { DOCS_EMOJIS, callRenderer, type Renderers } from "./functions";
 
 // Docs text has no zero-width space in "everyone" and "here": every message the bot sends
 // lists who it may ping in allowed_mentions (src/bot/framework/message.ts wireMentions),
@@ -22,7 +22,7 @@ export type DiscordOpts = {
 	/** the server's prefix, for text commands ("" in DMs) */
 	prefix: string;
 	/** the bot's mention */
-	atme: string;
+	botMention: string;
 };
 
 /** What {Emoji|name} shows in Discord. */
@@ -60,7 +60,7 @@ function arg(args: MarkupArg[], i: number): MarkupArg {
 const commandDocs = (
 	docs: DocsRegistry,
 	name: string,
-): DocsPage | undefined => {
+): RegisteredPage | undefined => {
 	const path = docs.commandPath(name);
 	return path === undefined ? undefined : docs.page(path);
 };
@@ -101,7 +101,7 @@ function markdown(docs: DocsRegistry, depth = 0): Renderers {
 			const path = slashPathWords(arg(args, 0).raw)?.join(" ") ?? "";
 			const page = slashDocsPath(docs, path);
 			const code = "`/" + safe(path) + "`";
-			return page === undefined ? code : `[${code}](${docsURL(page)})`;
+			return page === undefined ? code : `[${code}](${docsUrl(page)})`;
 		},
 		Interpunct: () => `@inter·punct`,
 		Optional: (args) => "[" + arg(args, 0).safe + "]",
@@ -139,7 +139,7 @@ function markdown(docs: DocsRegistry, depth = 0): Renderers {
 					"- [" +
 					md(page.summaries.title) +
 					"](" +
-					docsURL(page.path) +
+					docsUrl(page.path) +
 					"): " +
 					md(page.summaries.description) +
 					"\n"
@@ -156,7 +156,7 @@ function markdown(docs: DocsRegistry, depth = 0): Renderers {
 		LinkDocs: (args) => {
 			const page = docs.page(arg(args, 0).raw);
 			if (!page) return "(no help page)";
-			return `[${md(page.summaries.title)}](${docsURL(page.path)})`;
+			return `[${md(page.summaries.title)}](${docsUrl(page.path)})`;
 		},
 		Link: (args) =>
 			"[" +
@@ -172,7 +172,7 @@ function markdown(docs: DocsRegistry, depth = 0): Renderers {
 /** A docs page's usage and description, as a list item. */
 function usageLineMarkdown(
 	docs: DocsRegistry,
-	page: DocsPage,
+	page: RegisteredPage,
 	depth: number,
 ): string {
 	const md = (markup: string) => render(markup, markdown(docs, depth));
@@ -183,13 +183,13 @@ function usageLineMarkdown(
 		"[" +
 		md(page.summaries.description) +
 		"](" +
-		docsURL(page.path) +
+		docsUrl(page.path) +
 		")"
 	);
 }
 function usageLineDiscord(
 	docs: DocsRegistry,
-	page: DocsPage,
+	page: RegisteredPage,
 	o: DiscordOpts,
 ): string {
 	return (
@@ -218,7 +218,7 @@ function discord(docs: DocsRegistry, o: DiscordOpts): Renderers {
 		Title: (args) => `## ${arg(args, 0).safe}`,
 		Command: command,
 		SlashMention: (args) => slashMentionMarkdown(arg(args, 0).raw),
-		Interpunct: () => o.atme,
+		Interpunct: () => o.botMention,
 		ExampleUserMessage: (args) => {
 			const slash = o.slash
 				? slashFormOfPlain(docs, arg(args, 0).raw)
@@ -257,10 +257,7 @@ function discord(docs: DocsRegistry, o: DiscordOpts): Renderers {
 function render(markup: string, renderers: Renderers): string {
 	const res = renderMarkup(markup, {
 		text: (raw) => safe(raw),
-		call: (fn, args) =>
-			Object.hasOwn(renderers, fn)
-				? renderers[fn as keyof Renderers](args)
-				: unknownFunction(),
+		call: (fn, args) => callRenderer(renderers, fn, args, unknownFunction),
 	});
 	return res.safe.replace(/\n\n+/g, "\n\n");
 }

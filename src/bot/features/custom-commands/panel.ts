@@ -59,7 +59,7 @@ async function load(ctx: GuildCtx): Promise<State> {
 			};
 		})
 		.sort((a, b) => a.name.localeCompare(b.name));
-	return { prefix: await guild.settings.getPrefix(), entries };
+	return { prefix: await guild.settings.loadPrefix(), entries };
 }
 
 const code = (s: string) => "`" + s.replace(/`/g, "ˋ") + "`";

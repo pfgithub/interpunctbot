@@ -15,7 +15,7 @@ import {
 } from "../harness/fake-discord";
 import { lastMessage, panelSession, play } from "../harness/panels";
 
-const DELETE_ROUTE = "DELETE /channels/:channel_id/messages/:message_id";
+const DELETE_ROUTE = "DELETE /channels/:channel/messages/:message";
 
 describe("autodelete", () => {
 	const t = useBot();
@@ -46,7 +46,7 @@ describe("autodelete", () => {
 
 	function waitForDelete(msg: FakeMessage, timeout = 5000) {
 		return t.discord.waitForCall(
-			(c) => c.route === DELETE_ROUTE && c.params.message_id === msg.id,
+			(c) => c.route === DELETE_ROUTE && c.params.message === msg.id,
 			{ timeout },
 		);
 	}
@@ -55,8 +55,7 @@ describe("autodelete", () => {
 		await new Promise((r) => setTimeout(r, waitMs));
 		expect(
 			t.discord.calls.filter(
-				(c) =>
-					c.route === DELETE_ROUTE && c.params.message_id === msg.id,
+				(c) => c.route === DELETE_ROUTE && c.params.message === msg.id,
 			),
 		).toEqual([]);
 		expect(msg.deleted).toBe(false);

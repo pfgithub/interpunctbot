@@ -34,7 +34,7 @@ function appId({ guildState }: Deps): string {
 		throw new Error("no READY yet: application id unknown");
 	return id;
 }
-async function getCommands(bot: Deps): Promise<d.APIApplicationCommand[]> {
+async function loadCommands(bot: Deps): Promise<d.APIApplicationCommand[]> {
 	if (!shouldUpdateCommandsHere())
 		throw new Error("Not supposed to update commands here");
 	return await bot.rest.call("GET /applications/:app/commands", {
@@ -80,7 +80,7 @@ async function loadCommandIds(bot: Deps): Promise<void> {
 	setCommandIdRefresh(() => loadCommandIds(bot), Date.now());
 }
 
-function normalizeSCO(
+function normalizeOptions(
 	inv: d.APIApplicationCommandOption[],
 ): d.APIApplicationCommandOption[] {
 	return JSON.parse(JSON.stringify(inv), (key, value: unknown) => {
@@ -101,7 +101,7 @@ function compareOptions(
 	remote: d.APIApplicationCommandOption[],
 	local: d.APIApplicationCommandOption[],
 ): "same" | "different" {
-	if (isDeepStrictEqual(normalizeSCO(local), normalizeSCO(remote)))
+	if (isDeepStrictEqual(normalizeOptions(local), normalizeOptions(remote)))
 		return "same";
 	return "different";
 }
@@ -159,7 +159,7 @@ export async function syncSlashCommands(
 
 	// Compare the registered global commands with ours and send only the ones that differ
 	// (removed, changed or new), one call each.
-	const currentSlashCommands = await getCommands(bot);
+	const currentSlashCommands = await loadCommands(bot);
 
 	for (const remote of currentSlashCommands) {
 		// eslint-disable-next-line local/no-proto-key-lookup -- names come from Discord: the commands we registered

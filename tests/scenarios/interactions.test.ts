@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
 import type { FakeMessage } from "../harness/fake-discord";
 
-const CALLBACK = "POST /interactions/:interaction_id/:token/callback";
+const CALLBACK = "POST /interactions/:interaction/:token/callback";
 const EPHEMERAL = 1 << 6;
 
 describe("interaction responses", () => {
@@ -83,8 +83,7 @@ describe("interaction responses", () => {
 		try {
 			const ix = t.discord.slashCommand(s.general, s.alice, "test");
 			await t.discord.waitForCall(
-				(c) =>
-					c.route === CALLBACK && c.params.interaction_id === ix.id,
+				(c) => c.route === CALLBACK && c.params.interaction === ix.id,
 			);
 			await new Promise((r) => setTimeout(r, 300));
 			expect(
@@ -116,7 +115,7 @@ describe("interaction responses", () => {
 		const s = setup();
 		const msg = grantRoleButton(s);
 		t.discord.slowRoutes.set(
-			"PUT /guilds/:guild_id/members/:user_id/roles/:role_id",
+			"PUT /guilds/:guild/members/:user/roles/:role",
 			3200,
 		);
 		const ix = t.discord.clickButton(msg, s.alice, customId(msg));

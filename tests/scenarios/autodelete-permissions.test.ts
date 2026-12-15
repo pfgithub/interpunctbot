@@ -16,7 +16,7 @@ import {
 import { lastMessage, panelSession, play } from "../harness/panels";
 import { sleep } from "../harness/helpers";
 
-const DELETE_ROUTE = "DELETE /channels/:channel_id/messages/:message_id";
+const DELETE_ROUTE = "DELETE /channels/:channel/messages/:message";
 const WINDOW_MS = (5 * 60 * 1000) / 60;
 
 describe("autodelete without permission", () => {
@@ -69,8 +69,7 @@ describe("autodelete without permission", () => {
 	const deletesIn = (channel: FakeChannel, after: number) =>
 		t.discord.callsSince(
 			after,
-			(c) =>
-				c.route === DELETE_ROUTE && c.params.channel_id === channel.id,
+			(c) => c.route === DELETE_ROUTE && c.params.channel === channel.id,
 		);
 	async function errors(guild: FakeGuild) {
 		return await t.bot.query(
@@ -145,7 +144,7 @@ describe("autodelete without permission", () => {
 		start = t.discord.mark();
 		const back = t.discord.userSends(s.auto, s.member, "back");
 		const del = await t.discord.waitForCall(
-			(c) => c.route === DELETE_ROUTE && c.params.message_id === back.id,
+			(c) => c.route === DELETE_ROUTE && c.params.message === back.id,
 			{ after: start, timeout: 5000 },
 		);
 		expect(del.status).toBe(204);
