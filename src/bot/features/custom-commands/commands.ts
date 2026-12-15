@@ -5,7 +5,6 @@
 
 import { isPrototypeKey, ownGet } from "../../../lib/safekeys";
 import {
-	inServer,
 	arg,
 	callOf,
 	command,
@@ -119,8 +118,8 @@ const listCommands: Command = command({
 		],
 	},
 	args: {},
+	requires: { guild: true },
 	async run(ctx) {
-		if (!inServer(ctx)) return fail(raw(listTexts.notInDms));
 		return reply(
 			raw(
 				listTexts.allCommands(

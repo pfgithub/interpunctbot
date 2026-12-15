@@ -498,13 +498,10 @@ exports[`fun commands > in DMs 1`] = `
     "<@<user:member>>, (the answer or a miss)",
   ],
   "remindme": [
-    "<@<user:member>>, <:error:0> I need a length of time here, like 10s, 5m or 1h.
-Usage: \`remindme <time> [message]\`
-For example: \`remindme 1d stretch\`
-[Help: remindme](<https://interpunct.info/help/fun/remindme>)",
+    "<@<user:member>>, <:error:0> You can only use </remindme:<id>> in a server, not in DMs.",
   ],
   "remindme 1h x": [
-    "<@<user:member>>, <:error:0> remindme is not supported in PMs",
+    "<@<user:member>>, <:error:0> You can only use </remindme:<id>> in a server, not in DMs.",
   ],
   "time": [
     "<@<user:member>>, <t:TIME>",
