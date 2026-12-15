@@ -168,16 +168,9 @@ export function cancelGuildDeletion(guildId: string): Promise<void> {
 		clearTimeout(timers.get(guildId));
 		timers.delete(guildId);
 		const n = await pendingDeletions().where({ guild_id: guildId }).del();
-		if (n > 0)
-			log.info("rejoined, data deletion canceled", {
-				guild: guildId,
-			});
-		if (n > 0)
-			testEvent({
-				event: "guildDataKept",
-				guild: guildId,
-				why: "rejoined",
-			});
+		if (n === 0) return;
+		log.info("rejoined, data deletion canceled", { guild: guildId });
+		testEvent({ event: "guildDataKept", guild: guildId, why: "rejoined" });
 	});
 }
 
