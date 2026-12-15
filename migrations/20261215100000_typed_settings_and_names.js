@@ -10,6 +10,15 @@
 //   per channel, whose keys become `message`, `mentions`, `design` and `lastCopy` (from
 //   `pinBottom`, `pinBottomMentions`, `pinBottomDesign` and the misspelt `lastestPinBottom`).
 // - `events` → `member_messages`, its `userJoin` and `userLeave` → `welcome` and `goodbye`.
+// - `ticket`: its settings, which were all in `main`, are the value itself, with readable
+//   keys (TICKET_KEYS): `joinmsg` → `welcome`, `deletetime` → `deleteAfter`,
+//   `enable_assignment` → `claiming`, `messages` → `texts` (its `doublejoin` and `selfassign`
+//   → `alreadyOpen` and `claimed`) and the rest; the logs channel `logs: {pretty}` →
+//   `logsChannel` (its `uploads_2`, which nothing reads, is dropped). The ticket panels'
+//   stored states (elements of kind TICKETS) are the same settings and change with them.
+// - `quickrank`: `nameAlias` → `byName`, `timeAlias` → `byTime` (each time's `ltgt` "<" or
+//   ">" → `when` "under" or "over"), `emojiAlias` → `byEmoji` (each the role id, not
+//   `{role}`), `providesAlias` → `alsoGives` (each a list of role ids, not of `{role}`).
 // timed_events
 // - `time` → `due_at`, `for_guild` → `guild_id`, `created_time` → `created_at`,
 //   `started_at_time` → `started_at`, `completed_at_time` → `completed_at`; its indexes are
@@ -91,6 +100,19 @@ const invert = (o) =>
 	Object.fromEntries(Object.entries(o).map(([k, v]) => [v, k]));
 
 /**
+ * `o` with its keys renamed by `keys` (others kept).
+ * @param {Record<string, unknown>} o
+ * @param {Record<string, string>} keys
+ */
+const rename = (o, keys) =>
+	Object.fromEntries(
+		Object.entries(o).map(([k, v]) => [
+			Object.hasOwn(keys, k) ? keys[k] : k,
+			v,
+		]),
+	);
+
+/**
  * A JSON object with its keys renamed by `keys` (others kept), or with each of its entries'
  * keys renamed (`perEntry`, for a map by channel), as text; undefined if it's unset or
  * unreadable (left as it is).
@@ -101,20 +123,12 @@ const invert = (o) =>
 function renamedKeys(stored, keys, perEntry) {
 	const all = json(stored);
 	if (!isObject(all)) return undefined;
-	/** @param {Record<string, unknown>} o */
-	const rename = (o) =>
-		Object.fromEntries(
-			Object.entries(o).map(([k, v]) => [
-				Object.hasOwn(keys, k) ? keys[k] : k,
-				v,
-			]),
-		);
-	if (!perEntry) return JSON.stringify(rename(all));
+	if (!perEntry) return JSON.stringify(rename(all, keys));
 	return JSON.stringify(
 		Object.fromEntries(
 			Object.entries(all).map(([channel, entry]) => [
 				channel,
-				isObject(entry) ? rename(entry) : entry,
+				isObject(entry) ? rename(entry, keys) : entry,
 			]),
 		),
 	);
@@ -125,6 +139,127 @@ function renamedKeys(stored, keys, perEntry) {
  * @returns {v is Record<string, unknown>}
  */
 const isObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+
+/** the ticket settings' keys: old (in `main`) → new */
+const TICKET_KEYS = {
+	joinmsg: "welcome",
+	joinmsgMentions: "welcomeMentions",
+	joinmsgDesign: "welcomeDesign",
+	logs: "logsChannel",
+	deletetime: "deleteAfter",
+	enable_assignment: "claiming",
+	messages: "texts",
+	creator_cannot_close: "creatorCannotClose",
+	dm_on_close: "dmOnClose",
+};
+/** the ticket texts' keys: old → new */
+const TICKET_TEXT_KEYS = { doublejoin: "alreadyOpen", selfassign: "claimed" };
+
+/**
+ * The ticket settings `{main: {…}}` as the settings themselves with the new keys, or back
+ * (`back`); undefined if they're unset or unreadable.
+ * @param {unknown} stored
+ * @param {boolean} back
+ */
+function ticketSettings(stored, back) {
+	const all = json(stored);
+	if (!isObject(all)) return undefined;
+	if (back) {
+		const main = rename(all, invert(TICKET_KEYS));
+		if (typeof main.logs === "string") main.logs = { pretty: main.logs };
+		if (isObject(main.messages))
+			main.messages = rename(main.messages, invert(TICKET_TEXT_KEYS));
+		return JSON.stringify({ main });
+	}
+	const out = rename(isObject(all.main) ? all.main : {}, TICKET_KEYS);
+	const logs = out.logsChannel;
+	if (isObject(logs) && typeof logs.pretty === "string")
+		out.logsChannel = logs.pretty;
+	else delete out.logsChannel;
+	if (isObject(out.texts)) out.texts = rename(out.texts, TICKET_TEXT_KEYS);
+	return JSON.stringify(out);
+}
+
+/** the quickrank settings' keys: old → new */
+const QUICKRANK_KEYS = {
+	nameAlias: "byName",
+	timeAlias: "byTime",
+	emojiAlias: "byEmoji",
+	providesAlias: "alsoGives",
+};
+/** a time's comparison: old `ltgt` → new `when` */
+const WHEN = { "<": "under", ">": "over" };
+
+/**
+ * The quickrank settings with the new keys and shapes, or back (`back`); undefined if
+ * they're unset or unreadable. Parts that don't have the expected shape are kept as they
+ * are.
+ * @param {unknown} stored
+ * @param {boolean} back
+ */
+function quickrankSettings(stored, back) {
+	const all = json(stored);
+	if (!isObject(all)) return undefined;
+	const out = rename(all, back ? invert(QUICKRANK_KEYS) : QUICKRANK_KEYS);
+	const [times, emojis, also] = back
+		? ["timeAlias", "emojiAlias", "providesAlias"]
+		: ["byTime", "byEmoji", "alsoGives"];
+	/** @type {Record<string, string>} */
+	const when = back ? invert(WHEN) : WHEN;
+	/** @param {unknown} v */
+	const roleOf = (v) =>
+		isObject(v) && typeof v.role === "string" ? v.role : v;
+	/** @param {unknown} v */
+	const wrapped = (v) => (typeof v === "string" ? { role: v } : v);
+	/**
+	 * @param {unknown} o
+	 * @param {(v: unknown) => unknown} f
+	 */
+	const mapValues = (o, f) =>
+		isObject(o)
+			? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, f(v)]))
+			: o;
+	if (Array.isArray(out[times]))
+		out[times] = out[times].map((/** @type {unknown} */ t) => {
+			if (!isObject(t)) return t;
+			const { [back ? "when" : "ltgt"]: was, ...rest } = t;
+			return typeof was === "string" && Object.hasOwn(when, was)
+				? { ...rest, [back ? "ltgt" : "when"]: when[was] }
+				: t;
+		});
+	if (out[emojis] !== undefined)
+		out[emojis] = mapValues(out[emojis], back ? wrapped : roleOf);
+	if (out[also] !== undefined)
+		out[also] = mapValues(out[also], (list) =>
+			Array.isArray(list) ? list.map(back ? wrapped : roleOf) : list,
+		);
+	return JSON.stringify(out);
+}
+
+/**
+ * Each ticket panel's stored state (the ticket settings) with the new keys, or back.
+ * @param {Knex} knex
+ * @param {boolean} back
+ */
+async function ticketPanels(knex, back) {
+	let after = 0;
+	for (;;) {
+		/** @type {{ id: number | string, state: unknown }[]} */
+		const rows = await knex("elements")
+			.where({ kind: "TICKETS" })
+			.andWhere("id", ">", after)
+			.orderBy("id")
+			.limit(BATCH)
+			.select("id", "state");
+		if (!rows.length) return;
+		for (const row of rows) {
+			const state = ticketSettings(row.state, back);
+			if (state !== undefined)
+				await knex("elements").where({ id: row.id }).update({ state });
+		}
+		after = Number(rows[rows.length - 1]?.id);
+	}
+}
 
 /** [table, old name, new name] */
 const RENAMED = [
@@ -169,6 +304,8 @@ exports.up = async (knex) => {
 			"managebotrole",
 			"channeloptions",
 			"events",
+			"ticket",
+			"quickrank",
 		],
 		(row) => {
 			/** @type {Record<string, unknown>} */
@@ -177,6 +314,10 @@ exports.up = async (knex) => {
 			if (pins !== undefined) update.channeloptions = pins;
 			const events = renamedKeys(row.events, EVENT_KEYS, false);
 			if (events !== undefined) update.events = events;
+			const ticket = ticketSettings(row.ticket, false);
+			if (ticket !== undefined) update.ticket = ticket;
+			const quickrank = quickrankSettings(row.quickrank, false);
+			if (quickrank !== undefined) update.quickrank = quickrank;
 			if (row.fun_enabled === "false") update.fun_enabled_bool = false;
 			if (typeof row.speedrun === "string") {
 				const [game, category] = row.speedrun.split(", ");
@@ -197,6 +338,7 @@ exports.up = async (knex) => {
 			return Object.keys(update).length ? update : undefined;
 		},
 	);
+	await ticketPanels(knex, false);
 	await knex.schema.alterTable("guilds", (t) => {
 		t.dropColumn("fun_enabled");
 		t.dropColumn("speedrun");
@@ -263,6 +405,7 @@ exports.down = async (knex) => {
 			t.renameColumn(to, from);
 		});
 	await renameIndexes(knex, true);
+	await ticketPanels(knex, true);
 
 	await knex.schema.alterTable("guilds", (t) => {
 		t.renameColumn("fun_enabled", "fun_enabled_bool");
@@ -281,10 +424,16 @@ exports.down = async (knex) => {
 			"manage_bot_role",
 			"channeloptions",
 			"events",
+			"ticket",
+			"quickrank",
 		],
 		(row) => {
 			/** @type {Record<string, unknown>} */
 			const update = {};
+			const ticket = ticketSettings(row.ticket, true);
+			if (ticket !== undefined) update.ticket = ticket;
+			const quickrank = quickrankSettings(row.quickrank, true);
+			if (quickrank !== undefined) update.quickrank = quickrank;
 			const pins = renamedKeys(
 				row.channeloptions,
 				invert(PIN_KEYS),

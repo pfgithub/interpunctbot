@@ -78,13 +78,13 @@ async function startRanking(
 	const canRank =
 		isManager ||
 		(perms !== undefined && (perms & P.ManageRoles) === P.ManageRoles);
-	const first = config.emojiAlias[emojiId];
+	const first = config.byEmoji[emojiId];
 	if (!canRank || !first) return false;
 
 	const target = await targetOf(reaction, ctx);
 	if (!target) return false;
 
-	const roleIds = [first.role];
+	const roleIds = [first];
 	let confirmed = false;
 	const collector = ctx.collect.reactions(reaction.message_id, {
 		time: CONFIRM_WITHIN_MS,
@@ -97,8 +97,8 @@ async function startRanking(
 				}
 				return;
 			}
-			const more = config.emojiAlias[r.emoji.id];
-			if (more) roleIds.push(more.role);
+			const more = config.byEmoji[r.emoji.id];
+			if (more) roleIds.push(more);
 		},
 		async end() {
 			waiting.delete(key);

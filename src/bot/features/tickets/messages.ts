@@ -1,7 +1,7 @@
 // Ticket texts the bot sends from stored settings: what each may ping is decided when it
 // was set (src/lib/mentions.ts), so these build a Text with exactly those pings.
 
-import type { TicketConfig, TicketMessageType } from "./storage";
+import type { TicketConfig, TicketTextKind } from "./storage";
 import {
 	designLayout,
 	designTexts,
@@ -20,9 +20,9 @@ import {
 	type AllowedMentions,
 } from "../../../lib/mentions";
 
-const DEFAULT_MESSAGES: { [key in TicketMessageType]: string } = {
-	doublejoin: "{Mention}, Your ticket is here.",
-	selfassign: "This ticket has been assigned to {Mention}.",
+const DEFAULT_TEXTS: { [key in TicketTextKind]: string } = {
+	alreadyOpen: "{Mention}, Your ticket is here.",
+	claimed: "This ticket has been assigned to {Mention}.",
 };
 
 /** {Mention} mentions `user` and {Name} is their username (escaped; the mention without one). */
@@ -41,10 +41,10 @@ function fillIn(template: string, user: { id: string; name?: string }): string {
  */
 export function ticketMessage(
 	config: TicketConfig,
-	kind: TicketMessageType,
+	kind: TicketTextKind,
 	user: { id: string; name?: string },
 ): { content: string; allowed: AllowedMentions } {
-	const template = config.main.messages?.[kind] || DEFAULT_MESSAGES[kind];
+	const template = config.texts?.[kind] || DEFAULT_TEXTS[kind];
 	return {
 		content: fillIn(template, user),
 		allowed: mentionsIn(
@@ -70,18 +70,17 @@ export function welcomePost(
 	creator: { id: string; name?: string },
 	parts: { controls: Row<never>; rank?: Row<never> },
 ): View {
-	const { joinmsg, joinmsgMentions, joinmsgDesign, transcripts } =
-		config.main;
-	const pings = withUsers(joinmsgMentions ?? mentionsIn(joinmsg ?? ""), [
+	const { welcome, welcomeMentions, welcomeDesign, transcripts } = config;
+	const pings = withUsers(welcomeMentions ?? mentionsIn(welcome ?? ""), [
 		creator.id,
 	]);
-	const design = storedDesign(joinmsgDesign);
+	const design = storedDesign(welcomeDesign);
 	if (!design)
 		return message(
 			textWithMentions(
 				`<@${creator.id}>, ` +
-					(joinmsg
-						? fillIn(joinmsg, creator)
+					(welcome
+						? fillIn(welcome, creator)
 						: "No welcome message has been set. Admins can write one in `/ticket`.") +
 					(transcripts ? "\n\n" + TRANSCRIPTS : ""),
 				pings,

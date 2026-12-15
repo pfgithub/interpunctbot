@@ -14,7 +14,7 @@ export async function ticketOwner(
 	channelId: string,
 ): Promise<string | undefined> {
 	if (!ctx.guild) return undefined;
-	const { category } = (await loadTicketConfig(ctx.guild.id)).main;
+	const { category } = await loadTicketConfig(ctx.guild.id);
 	const channel = ctx.guilds.channel(channelId);
 	if (!category || channel?.categoryId !== category) return undefined;
 	return topicOwner(channel.topic);

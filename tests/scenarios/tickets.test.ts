@@ -99,19 +99,19 @@ describe("tickets", () => {
 				? opts.stored({ transcripts })
 				: opts.stored;
 		if (extra) {
-			const main = {
+			const settings = {
 				category: category.id,
 				invitation: { channel: requests.id, message: invitation.id },
-				joinmsg: "Please describe your request.",
-				joinmsgMentions: { parse: [], users: [], roles: [] },
-				deletetime: 1000,
+				welcome: "Please describe your request.",
+				welcomeMentions: { parse: [], users: [], roles: [] },
+				deleteAfter: 1000,
 				// the default of a server that never turned it off
-				dm_on_close: true,
+				dmOnClose: true,
 				...extra,
 			};
 			await t.bot.query(
 				"insert into guilds (id, prefix, ticket) values (?, ?, ?)",
-				[guild.id, "ip!", JSON.stringify({ main })],
+				[guild.id, "ip!", JSON.stringify(settings)],
 			);
 		}
 		t.discord.deliverGuild(guild);
@@ -149,7 +149,7 @@ describe("tickets", () => {
 			"select ticket from guilds where id = ?",
 			[s.guild.id],
 		);
-		return row?.ticket == null ? undefined : dbJson(row.ticket).main;
+		return row?.ticket == null ? undefined : dbJson(row.ticket);
 	}
 
 	/** The panel's warning replies (private followups or replies) among `responses`. */
@@ -290,7 +290,7 @@ describe("tickets", () => {
 			"-# Almost ready: post the button where members ask for help.",
 		);
 		expect(await stored(s)).toEqual({
-			dm_on_close: true,
+			dmOnClose: true,
 			category: s.category.id,
 		});
 
@@ -327,7 +327,7 @@ describe("tickets", () => {
 			"-# Ready: members open tickets with the button in <#<channel:rank-requests>>.",
 		);
 		expect(await stored(s)).toEqual({
-			dm_on_close: true,
+			dmOnClose: true,
 			category: s.category.id,
 			button: { channel: s.requests.id, message: posted.id },
 		});
@@ -358,11 +358,11 @@ describe("tickets", () => {
 			pingMentions: { parse: [], users: [], roles: [staff.id] },
 			transcripts: s.transcripts.id,
 			autoclose: 60 * 60_000,
-			deletetime: 5 * 60_000,
-			creator_cannot_close: true,
-			dm_on_close: false,
-			joinmsg: "Hi {Mention}!",
-			joinmsgMentions: { parse: [], users: [], roles: [] },
+			deleteAfter: 5 * 60_000,
+			creatorCannotClose: true,
+			dmOnClose: false,
+			welcome: "Hi {Mention}!",
+			welcomeMentions: { parse: [], users: [], roles: [] },
 		});
 		// the staff can see the category, so they see every ticket
 		expect(
@@ -390,9 +390,9 @@ describe("tickets", () => {
 		await panel.submit({ "Welcome message": "" });
 		expect(await stored(s)).toEqual({
 			category: s.category.id,
-			creator_cannot_close: false,
-			dm_on_close: true,
-			joinmsg: "",
+			creatorCannotClose: false,
+			dmOnClose: true,
+			welcome: "",
 		});
 	});
 
@@ -712,8 +712,8 @@ describe("tickets", () => {
 		);
 	});
 
-	it("members can't close their own ticket (creator_cannot_close): the creator can't close after talking", async () => {
-		const s = await setup({ stored: { creator_cannot_close: true } });
+	it("members can't close their own ticket (creatorCannotClose): the creator can't close after talking", async () => {
+		const s = await setup({ stored: { creatorCannotClose: true } });
 		const { channel, headerMsg } = await openTicket(s);
 		t.discord.userSends(channel, s.member, "hello");
 		await t.discord.waitForCall(
@@ -762,8 +762,8 @@ describe("tickets", () => {
 		});
 	});
 
-	it("tell the member when it closes (dm_on_close): DMs the creator when the ticket is closed", async () => {
-		const s = await setup({ stored: { dm_on_close: true } });
+	it("tell the member when it closes (dmOnClose): DMs the creator when the ticket is closed", async () => {
+		const s = await setup({ stored: { dmOnClose: true } });
 		const { headerMsg } = await openTicket(s);
 		const start = t.discord.mark();
 		t.discord.userReacts(headerMsg, s.owner, "🗑️");
@@ -808,7 +808,7 @@ describe("tickets", () => {
 
 	// ---------------------------------------------------------------- slash commands & buttons
 
-	it("📝 self-assign (enable_assignment; the panel doesn't set it, so it's seeded in the database)", async () => {
+	it("📝 self-assign (claiming; the panel doesn't set it, so it's seeded in the database)", async () => {
 		// same guild as setup(), but the ticket config is written before the bot sees the guild
 		const guild = t.discord.createGuild();
 		const botRole = guild.roles.find((r) => r.name === "inter·punct")!;
@@ -830,13 +830,11 @@ describe("tickets", () => {
 			"React 📬 to request a rank.",
 		);
 		const ticket = {
-			main: {
-				category: category.id,
-				invitation: { channel: requests.id, message: invitation.id },
-				joinmsg: "Hi.",
-				deletetime: 1000,
-				enable_assignment: true,
-			},
+			category: category.id,
+			invitation: { channel: requests.id, message: invitation.id },
+			welcome: "Hi.",
+			deleteAfter: 1000,
+			claiming: true,
 		};
 		await t.bot.query(
 			"insert into guilds (id, prefix, ticket) values (?, ?, ?)",
@@ -905,8 +903,12 @@ describe("tickets", () => {
 			  "<:warning:0> To include @everyone or @here in the welcome message, you must have permission to MENTION_EVERYONE.",
 			]
 		`);
-		const main = await stored(s);
-		expect([main.ping, main.pingMentions, main.joinmsg]).toEqual([
+		const settings = await stored(s);
+		expect([
+			settings.ping,
+			settings.pingMentions,
+			settings.welcome,
+		]).toEqual([
 			`<@&${staff.id}>`,
 			{ parse: [], users: [], roles: [] },
 			"Hi everyone",

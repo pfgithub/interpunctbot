@@ -85,11 +85,9 @@ describe("ticket creation: the CREATETICKET button", () => {
 			config: config.id,
 			staff: staff.id,
 		}) ?? {
-			main: {
-				category: category.id,
-				joinmsg: "Please describe your request.",
-				deletetime: 1000,
-			},
+			category: category.id,
+			welcome: "Please describe your request.",
+			deleteAfter: 1000,
 		};
 		await t.bot.query(
 			"insert into guilds (id, prefix, ticket) values (?, ?, ?)",
@@ -240,11 +238,9 @@ describe("ticket creation: the CREATETICKET button", () => {
 	it("with assignment on, the header has Close and Claim buttons, and 📬", async () => {
 		const s = await setup({
 			ticket: (ids) => ({
-				main: {
-					category: ids.category,
-					joinmsg: "Hi.",
-					enable_assignment: true,
-				},
+				category: ids.category,
+				welcome: "Hi.",
+				claiming: true,
 			}),
 		});
 		const { start } = await press(s);
@@ -306,18 +302,14 @@ describe("ticket creation: the CREATETICKET button", () => {
 		expect(reactionsOn(again.start, channel)).toEqual(["📬"]);
 	});
 
-	it("an open ticket: the stored doublejoin message, with {Mention} and {Name}", async () => {
+	it("an open ticket: the stored alreadyOpen text, with {Mention} and {Name}", async () => {
 		const s = await setup({
 			ticket: (ids) => ({
-				main: {
-					category: ids.category,
-					joinmsg: "Hi.",
-					messages: {
-						doublejoin:
-							"{Name} ({Mention}): over here, <@&" +
-							ids.staff +
-							">",
-					},
+				category: ids.category,
+				welcome: "Hi.",
+				texts: {
+					alreadyOpen:
+						"{Name} ({Mention}): over here, <@&" + ids.staff + ">",
 				},
 			}),
 		});
@@ -413,7 +405,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 
 	it("the category was deleted: asks for it to be set again", async () => {
 		const s = await setup({
-			ticket: () => ({ main: { category: "123456789012345678" } }),
+			ticket: () => ({ category: "123456789012345678" }),
 		});
 		const { start, answer } = await press(s);
 		expect(t.discord.redact(answer)).toEqual(MISSING);
@@ -424,7 +416,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 
 	it("the stored category is a text channel: the same answer", async () => {
 		const s = await setup({
-			ticket: (ids) => ({ main: { category: ids.config } }),
+			ticket: (ids) => ({ category: ids.config }),
 		});
 		const { answer } = await press(s);
 		expect(t.discord.redact(answer)).toEqual(MISSING);
@@ -502,7 +494,7 @@ describe("ticket creation: the CREATETICKET button", () => {
 
 	it("no welcome message: says how to set one", async () => {
 		const s = await setup({
-			ticket: (ids) => ({ main: { category: ids.category } }),
+			ticket: (ids) => ({ category: ids.category }),
 		});
 		const { start } = await press(s);
 		const header = t.discord.callsSince(
@@ -518,11 +510,9 @@ describe("ticket creation: the CREATETICKET button", () => {
 	it("transcripts on: the welcome message says messages are logged", async () => {
 		const s = await setup({
 			ticket: (ids) => ({
-				main: {
-					category: ids.category,
-					joinmsg: "Hi.",
-					transcripts: ids.config,
-				},
+				category: ids.category,
+				welcome: "Hi.",
+				transcripts: ids.config,
 			}),
 		});
 		const { start } = await press(s);
@@ -536,17 +526,15 @@ describe("ticket creation: the CREATETICKET button", () => {
 		);
 	});
 
-	it("the welcome pings the creator and what its setter could ping (joinmsgMentions)", async () => {
+	it("the welcome pings the creator and what its setter could ping (welcomeMentions)", async () => {
 		const s = await setup({
 			ticket: (ids) => ({
-				main: {
-					category: ids.category,
-					joinmsg: `Hi <@&${ids.staff}> <@&111111111111111111>, {Mention} {Name}`,
-					joinmsgMentions: {
-						parse: [],
-						users: [],
-						roles: [ids.staff],
-					},
+				category: ids.category,
+				welcome: `Hi <@&${ids.staff}> <@&111111111111111111>, {Mention} {Name}`,
+				welcomeMentions: {
+					parse: [],
+					users: [],
+					roles: [ids.staff],
 				},
 			}),
 		});
@@ -569,13 +557,11 @@ describe("ticket creation: the CREATETICKET button", () => {
 		});
 	});
 
-	it("a welcome stored by the old bot (no joinmsgMentions) pings every role it mentions", async () => {
+	it("a welcome stored by the old bot (no welcomeMentions) pings every role it mentions", async () => {
 		const s = await setup({
 			ticket: (ids) => ({
-				main: {
-					category: ids.category,
-					joinmsg: `Hi <@&${ids.staff}>`,
-				},
+				category: ids.category,
+				welcome: `Hi <@&${ids.staff}>`,
 			}),
 		});
 		t.discord.allowPings();
@@ -595,11 +581,9 @@ describe("ticket creation: the CREATETICKET button", () => {
 	it("the staff ping is not sent when the ticket opens", async () => {
 		const s = await setup({
 			ticket: (ids) => ({
-				main: {
-					category: ids.category,
-					joinmsg: "Hi.",
-					ping: `<@&${ids.staff}> new ticket`,
-				},
+				category: ids.category,
+				welcome: "Hi.",
+				ping: `<@&${ids.staff}> new ticket`,
 			}),
 		});
 		const { start } = await press(s);
@@ -616,12 +600,10 @@ describe("ticket creation: the CREATETICKET button", () => {
 	it("autoclose: a ticket nobody wrote in is closed for inactivity, by the creator", async () => {
 		const s = await setup({
 			ticket: (ids) => ({
-				main: {
-					category: ids.category,
-					joinmsg: "Hi.",
-					autoclose: 1000,
-					deletetime: 1000,
-				},
+				category: ids.category,
+				welcome: "Hi.",
+				autoclose: 1000,
+				deleteAfter: 1000,
 			}),
 		});
 		const { start } = await press(s);
@@ -644,12 +626,10 @@ describe("ticket creation: the CREATETICKET button", () => {
 	it("autoclose: a ticket the creator wrote in stays open", async () => {
 		const s = await setup({
 			ticket: (ids) => ({
-				main: {
-					category: ids.category,
-					invitation: { channel: ids.config, message: ids.config },
-					joinmsg: "Hi.",
-					autoclose: 1000,
-				},
+				category: ids.category,
+				invitation: { channel: ids.config, message: ids.config },
+				welcome: "Hi.",
+				autoclose: 1000,
 			}),
 		});
 		const { start } = await press(s);
@@ -671,11 +651,9 @@ describe("ticket creation: the CREATETICKET button", () => {
 	it("autoclose: without an invitation set, a ticket the creator wrote in stays open", async () => {
 		const s = await setup({
 			ticket: (ids) => ({
-				main: {
-					category: ids.category,
-					joinmsg: "Hi.",
-					autoclose: 1000,
-				},
+				category: ids.category,
+				welcome: "Hi.",
+				autoclose: 1000,
 			}),
 		});
 		const { start } = await press(s);
@@ -697,11 +675,9 @@ describe("ticket creation: the CREATETICKET button", () => {
 	it("autoclose: a ticket deleted before the time is left alone", async () => {
 		const s = await setup({
 			ticket: (ids) => ({
-				main: {
-					category: ids.category,
-					joinmsg: "Hi.",
-					autoclose: 1000,
-				},
+				category: ids.category,
+				welcome: "Hi.",
+				autoclose: 1000,
 			}),
 		});
 		await press(s);
@@ -736,12 +712,10 @@ describe("ticket creation: the CREATETICKET button", () => {
 		const MIN10 = 10 * 60 * 1000;
 		const s = await setup({
 			ticket: (ids) => ({
-				main: {
-					category: ids.category,
-					joinmsg: "Hi.",
-					autoclose: MIN10,
-					deletetime: 1000,
-				},
+				category: ids.category,
+				welcome: "Hi.",
+				autoclose: MIN10,
+				deleteAfter: 1000,
 			}),
 		});
 		const before = Date.now();
@@ -781,11 +755,9 @@ describe("ticket creation: the CREATETICKET button", () => {
 	it("an autoclose under a minute is a timer: lost on a restart, as autodeletes", async () => {
 		const s = await setup({
 			ticket: (ids) => ({
-				main: {
-					category: ids.category,
-					joinmsg: "Hi.",
-					autoclose: 1500,
-				},
+				category: ids.category,
+				welcome: "Hi.",
+				autoclose: 1500,
 			}),
 		});
 		await press(s);
@@ -830,13 +802,11 @@ describe("ticket autoclose with two bot processes", () => {
 				guild.id,
 				"ip!",
 				JSON.stringify({
-					main: {
-						category: category.id,
-						joinmsg: "Hi.",
-						autoclose: 10 * 60 * 1000,
-						deletetime: 1000,
-						logs: { pretty: logs.id, uploads_2: undefined },
-					},
+					category: category.id,
+					welcome: "Hi.",
+					autoclose: 10 * 60 * 1000,
+					deleteAfter: 1000,
+					logsChannel: logs.id,
 				}),
 			],
 		);

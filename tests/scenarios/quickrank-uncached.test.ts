@@ -21,10 +21,10 @@ describe("rank: members the bot hasn't cached", () => {
 				guild.id,
 				"ip!",
 				JSON.stringify({
-					nameAlias: { "sub-10": { name: "sub-10", role: sub10.id } },
-					timeAlias: [],
-					emojiAlias: {},
-					providesAlias: {},
+					byName: { "sub-10": { name: "sub-10", role: sub10.id } },
+					byTime: [],
+					byEmoji: {},
+					alsoGives: {},
 				}),
 			],
 		);

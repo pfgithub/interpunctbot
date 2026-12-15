@@ -38,7 +38,7 @@ export async function createTicket(
 	ctx: TicketCtx,
 	creator: { id: string; name?: string },
 	emoji: string,
-	/** the member's answer to the server's question (`main.question`) */
+	/** the member's answer to the server's question (`question`) */
 	answer?: string,
 ): Promise<Opened> {
 	// one request per member at a time: a second press waits for the first and finds its
@@ -95,7 +95,7 @@ async function openTicket(
 ): Promise<Opened> {
 	const guildId = ctx.guild.id;
 	const config = await loadTicketConfig(guildId);
-	const categoryId = config.main.category;
+	const categoryId = config.category;
 	const category =
 		categoryId === undefined ? undefined : ctx.guilds.channel(categoryId);
 	if (
@@ -109,7 +109,7 @@ async function openTicket(
 	if (open !== undefined) {
 		const { content, allowed } = ticketMessage(
 			config,
-			"doublejoin",
+			"alreadyOpen",
 			creator,
 		);
 		const sent = await ctx.discord.send(
@@ -162,7 +162,7 @@ async function openTicket(
 	);
 	if (answer)
 		await postAnswer(ctx, config, channel.id, creator, answer, true);
-	const after = config.main.autoclose;
+	const after = config.autoclose;
 	if (after) await scheduleAutoclose(ctx, channel.id, creator.id, after);
 	await Promise.all([
 		// the emoji the ticket was asked for with
@@ -189,7 +189,7 @@ async function postAnswer(
 		channelId,
 		message(
 			textWithMentions(
-				`**${config.main.question ?? "Their answer"}** · <@${creator.id}>\n${answer
+				`**${config.question ?? "Their answer"}** · <@${creator.id}>\n${answer
 					.split("\n")
 					.map((l) => "> " + l)
 					.join("\n")}`,
@@ -203,15 +203,12 @@ async function postAnswer(
 		{ topic: `+ <@${creator.id}>'s ticket` },
 		"answered",
 	);
-	const ping = config.main.ping;
+	const ping = config.ping;
 	if (ping)
 		await ctx.discord.send(
 			channelId,
 			message(
-				textWithMentions(
-					ping,
-					config.main.pingMentions ?? mentionsIn(ping),
-				),
+				textWithMentions(ping, config.pingMentions ?? mentionsIn(ping)),
 			),
 		);
 }
@@ -241,11 +238,11 @@ export const createTicketButton = route({
 	async handle(ctx, { answered }) {
 		const guild = ctx.guild;
 		const config = await loadTicketConfig(guild.id);
-		const question = config.main.question;
-		if (question && !answered && config.main.category)
+		const question = config.question;
+		if (question && !answered && config.category)
 			return { kind: "modal", modal: questionForm(question) };
 		const answer = answered ? ctx.input?.text("answer").trim() : undefined;
-		if (!config.main.category)
+		if (!config.category)
 			return fail(
 				raw(
 					"Tickets are not set up on this server. An admin can set them up with `/ticket`; see <https://interpunct.info/help/ticket/setup>.",

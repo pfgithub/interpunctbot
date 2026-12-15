@@ -120,6 +120,89 @@ describe("migrations", () => {
 		expect(await recorded(knex)).toEqual(before);
 	});
 
+	it("typed settings: the ticket and quickrank settings get readable keys, and down gives the old ones back", async () => {
+		const knex = await freshDb();
+		await knex.migrate.up({ directory: MIGRATIONS, name: BASELINE });
+		const ticket = {
+			main: {
+				category: "10",
+				joinmsg: "Hi {Mention}",
+				joinmsgMentions: { parse: [], users: [], roles: ["11"] },
+				logs: { pretty: "12" },
+				deletetime: 5000,
+				enable_assignment: true,
+				messages: { doublejoin: "Here", selfassign: "Mine" },
+				creator_cannot_close: true,
+				dm_on_close: false,
+				ping: "<@&11>",
+			},
+		};
+		const quickrank = {
+			nameAlias: { "sub-10": { name: "SUB-10", role: "20" } },
+			timeAlias: [
+				{ ms: 600000, ltgt: "<", role: "20" },
+				{ ms: 1200000, ltgt: ">", role: "21" },
+			],
+			emojiAlias: { "30": { role: "20" } },
+			providesAlias: { "20": [{ role: "21" }] },
+			managerRole: "22",
+		};
+		await knex("guilds").insert({
+			id: "1",
+			prefix: "ip!",
+			ticket: JSON.stringify(ticket),
+			quickrank: JSON.stringify(quickrank),
+		});
+		await knex("elements").insert({
+			kind: "TICKETS",
+			stage: 0,
+			state: JSON.stringify(ticket),
+			last_used: 0,
+		});
+		const read = async () => {
+			const [row] = await knex("guilds").select("ticket", "quickrank");
+			const [element] = await knex("elements").select("state");
+			const parse = (v: unknown): unknown =>
+				typeof v === "string" ? JSON.parse(v) : v;
+			return {
+				ticket: parse(row.ticket),
+				quickrank: parse(row.quickrank),
+				panel: parse(element.state),
+			};
+		};
+
+		await knex.migrate.up({ directory: MIGRATIONS });
+		const settings = {
+			category: "10",
+			welcome: "Hi {Mention}",
+			welcomeMentions: { parse: [], users: [], roles: ["11"] },
+			logsChannel: "12",
+			deleteAfter: 5000,
+			claiming: true,
+			texts: { alreadyOpen: "Here", claimed: "Mine" },
+			creatorCannotClose: true,
+			dmOnClose: false,
+			ping: "<@&11>",
+		};
+		expect(await read()).toEqual({
+			ticket: settings,
+			quickrank: {
+				byName: { "sub-10": { name: "SUB-10", role: "20" } },
+				byTime: [
+					{ ms: 600000, when: "under", role: "20" },
+					{ ms: 1200000, when: "over", role: "21" },
+				],
+				byEmoji: { "30": "20" },
+				alsoGives: { "20": ["21"] },
+				managerRole: "22",
+			},
+			panel: settings,
+		});
+
+		await knex.migrate.down({ directory: MIGRATIONS });
+		expect(await read()).toEqual({ ticket, quickrank, panel: ticket });
+	});
+
 	it("the squashed migrations' names: unique, in order, all before the baseline", () => {
 		expect(new Set(SQUASHED).size).toBe(SQUASHED.length);
 		expect([...SQUASHED].sort()).toEqual(SQUASHED);

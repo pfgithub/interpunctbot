@@ -22,7 +22,7 @@ export async function logNotice(
 	text: string,
 	color: keyof typeof COLORS,
 ): Promise<void> {
-	const logsId = config.main.logs?.pretty;
+	const logsId = config.logsChannel;
 	if (!logsId) return;
 	try {
 		// a stored event may run in a process that doesn't hold the guild: then over REST

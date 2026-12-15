@@ -249,14 +249,12 @@ describe("feature settings changed at the same time", () => {
 		await Promise.all(
 			["1", "2"].map((role) =>
 				qr.updateQuickrankConfig(g, (qrc) => {
-					qrc.timeAlias.push({ ms: 1, ltgt: "<", role });
+					qrc.byTime.push({ ms: 1, when: "under", role });
 				}),
 			),
 		);
 		expect(
-			(await qr.loadQuickrankConfig(g)).timeAlias
-				.map((t) => t.role)
-				.sort(),
+			(await qr.loadQuickrankConfig(g)).byTime.map((t) => t.role).sort(),
 		).toEqual(["1", "2"]);
 	});
 
@@ -264,15 +262,15 @@ describe("feature settings changed at the same time", () => {
 		const g = await newGuild("500000000000000003");
 		const tk = await import("../../../src/bot/features/tickets/storage");
 		await Promise.all([
-			tk.updateTicketConfig(g, (main) => {
-				main.category = "1";
+			tk.updateTicketConfig(g, (settings) => {
+				settings.category = "1";
 			}),
-			tk.updateTicketConfig(g, (main) => {
-				main.autoclose = 60000;
+			tk.updateTicketConfig(g, (settings) => {
+				settings.autoclose = 60000;
 			}),
 		]);
-		const { main } = await tk.loadTicketConfig(g);
-		expect([main.category, main.autoclose]).toEqual(["1", 60000]);
+		const settings = await tk.loadTicketConfig(g);
+		expect([settings.category, settings.autoclose]).toEqual(["1", 60000]);
 	});
 
 	it("pinbottom: two channels changed, both land", async () => {

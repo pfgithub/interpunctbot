@@ -28,14 +28,14 @@ export async function ticketRankMenu(
 		.slice(0, MAX_OPTIONS);
 	if (!ranks.length) return undefined;
 	const emojiOf = (id: string) =>
-		Object.entries(config.emojiAlias).find(([, r]) => r.role === id)?.[0];
+		Object.entries(config.byEmoji).find(([, r]) => r === id)?.[0];
 	return select({
 		customId: RANK_PICK,
 		placeholder: "🏅 Give the member a rank",
 		max: ranks.length,
 		options: ranks.map((role) => {
-			const also = (config.providesAlias[role.id] ?? [])
-				.map((p) => guilds.role(guildId, p.role)?.name)
+			const also = (config.alsoGives[role.id] ?? [])
+				.map((id) => guilds.role(guildId, id)?.name)
 				.filter((n) => n);
 			const emoji = emojiOf(role.id);
 			return {

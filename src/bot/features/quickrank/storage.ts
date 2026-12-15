@@ -16,7 +16,6 @@ import {
 	type Infer,
 } from "../../../db/stored-json";
 
-const role = object({ role: string });
 /** an empty map, null-prototype like the ones recordOf reads */
 const empty = <T>() => Object.create(null) as Record<string, T>;
 /** a map, or an empty one where older settings don't have it */
@@ -24,23 +23,23 @@ const map = <T>(entry: Check<T>) => orElse(recordOf(entry), empty<T>);
 
 const CONFIG = object(
 	{
-		/** by the name typed (lower case): `ip!rank name` looks it up */
-		nameAlias: map(object({ name: string, role: string })),
-		/** roles given for time in the server: less (<) or more (>) than `ms` */
-		timeAlias: orElse(
+		/** by the name typed, lower case (`rank` looks it up): the name as set, and the role */
+		byName: map(object({ name: string, role: string })),
+		/** by a time: the role is for a time under (or over) `ms` */
+		byTime: orElse(
 			arrayOf(
 				object({
 					ms: number,
-					ltgt: oneOf(literal("<"), literal(">")),
+					when: oneOf(literal("under"), literal("over")),
 					role: string,
 				}),
 			),
 			() => [],
 		),
-		/** by the emoji's id */
-		emojiAlias: map(role),
+		/** by a custom emoji's id: the role */
+		byEmoji: map(string),
 		/** by role id: the roles giving it also gives */
-		providesAlias: map(arrayOf(role)),
+		alsoGives: map(arrayOf(string)),
 	},
 	{
 		/** who may give ranks without Manage Roles */
@@ -68,30 +67,29 @@ export const updateQuickrankConfig = <R>(
 /** Every role quickrank gives: by emoji, name, time or as a provided role's source. */
 export function quickrankRoles(config: QuickrankConfig): Set<string> {
 	return new Set([
-		...Object.values(config.emojiAlias).map((r) => r.role),
-		...Object.values(config.nameAlias).map((r) => r.role),
-		...config.timeAlias.map((r) => r.role),
-		...Object.keys(config.providesAlias),
+		...Object.values(config.byEmoji),
+		...Object.values(config.byName).map((r) => r.role),
+		...config.byTime.map((r) => r.role),
+		...Object.keys(config.alsoGives),
 	]);
 }
 
-/** The roles a rank gives directly: by emoji, name or (<) time; not the provided ones. */
+/** The roles a rank gives directly: by emoji, name or a time under; not the ones they also give. */
 export function rankRoles(config: QuickrankConfig): Set<string> {
 	return new Set([
-		...Object.values(config.emojiAlias).map((r) => r.role),
-		...Object.values(config.nameAlias).map((r) => r.role),
-		...config.timeAlias.filter((t) => t.ltgt === "<").map((r) => r.role),
+		...Object.values(config.byEmoji),
+		...Object.values(config.byName).map((r) => r.role),
+		...config.byTime.filter((t) => t.when === "under").map((r) => r.role),
 	]);
 }
 
-/** `roleIds` and every role they provide, following chains. */
+/** `roleIds` and every role they also give, following chains. */
 export function withProvidedRoles(
 	roleIds: readonly string[],
 	config: QuickrankConfig,
 ): string[] {
 	const all = new Set(roleIds);
 	for (const id of all)
-		for (const provided of config.providesAlias[id] ?? [])
-			all.add(provided.role);
+		for (const also of config.alsoGives[id] ?? []) all.add(also);
 	return [...all];
 }

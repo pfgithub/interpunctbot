@@ -97,19 +97,19 @@ describe("ticket commands", () => {
 				? opts.stored({ transcripts })
 				: opts.stored;
 		if (extra) {
-			const main = {
+			const settings = {
 				category: category.id,
 				invitation: { channel: requests.id, message: invitation.id },
-				joinmsg: "Please describe your request.",
-				joinmsgMentions: { parse: [], users: [], roles: [] },
-				deletetime: 1000,
+				welcome: "Please describe your request.",
+				welcomeMentions: { parse: [], users: [], roles: [] },
+				deleteAfter: 1000,
 				// the default of a server that never turned it off
-				dm_on_close: true,
+				dmOnClose: true,
 				...extra,
 			};
 			await t.bot.query(
 				"insert into guilds (id, prefix, ticket) values (?, ?, ?)",
-				[guild.id, "ip!", JSON.stringify({ main })],
+				[guild.id, "ip!", JSON.stringify(settings)],
 			);
 		}
 		t.discord.deliverGuild(guild);
@@ -132,7 +132,7 @@ describe("ticket commands", () => {
 			"select ticket from guilds where id = ?",
 			[s.guild.id],
 		);
-		return row?.ticket == null ? undefined : dbJson(row.ticket).main;
+		return row?.ticket == null ? undefined : dbJson(row.ticket);
 	}
 
 	/** The private replies among an interaction's `responses` (errors, warnings). */
@@ -425,7 +425,7 @@ describe("ticket commands", () => {
 	});
 
 	it("🗑️ on a closing ticket does nothing; after a restart lost its delete, it schedules it again", async () => {
-		const s = await setup({ stored: { deletetime: 3000 } });
+		const s = await setup({ stored: { deleteAfter: 3000 } });
 		const { channel, header } = await openTicket(s);
 		let start = t.discord.mark();
 		t.discord.userReacts(header, s.owner, "🗑️");
@@ -476,7 +476,7 @@ describe("ticket commands", () => {
 	});
 
 	it("a delete of a minute or more is stored and happens after a restart", async () => {
-		const s = await setup({ stored: { deletetime: 10 * 60_000 } });
+		const s = await setup({ stored: { deleteAfter: 10 * 60_000 } });
 		const { channel, header } = await openTicket(s);
 		let start = t.discord.mark();
 		t.discord.userReacts(header, s.owner, "🗑️");
@@ -520,7 +520,7 @@ describe("ticket commands", () => {
 
 	it("the header's Close button closes the ticket, with the 🗑️ checks", async () => {
 		const s = await setup({
-			stored: { creator_cannot_close: true, deletetime: 5 * 60_000 },
+			stored: { creatorCannotClose: true, deleteAfter: 5 * 60_000 },
 		});
 		const { channel, header } = await openTicket(s);
 		const closeId = headerButton(channel, 0);
@@ -559,7 +559,7 @@ describe("ticket commands", () => {
 	});
 
 	it("Reopen on the closed notice brings the ticket back, and it isn't deleted", async () => {
-		const s = await setup({ stored: { deletetime: 3000 } });
+		const s = await setup({ stored: { deleteAfter: 3000 } });
 		const { channel, header } = await openTicket(s);
 		let start = t.discord.mark();
 		t.discord.clickButton(header, s.owner, headerButton(channel, 0));
@@ -603,7 +603,7 @@ describe("ticket commands", () => {
 			)
 		)[0]!;
 		const ticket = dbJson(row.ticket);
-		ticket.main.enable_assignment = true;
+		ticket.claiming = true;
 		await t.bot.query("update guilds set ticket = ? where id = ?", [
 			JSON.stringify(ticket),
 			s.guild.id,
@@ -794,7 +794,7 @@ describe("ticket commands", () => {
 			)
 		)[0]!;
 		const ticket = dbJson(row.ticket);
-		delete ticket.main.invitation;
+		delete ticket.invitation;
 		await t.bot.query("update guilds set ticket = ? where id = ?", [
 			JSON.stringify(ticket),
 			s.guild.id,
@@ -837,8 +837,8 @@ describe("ticket commands", () => {
 			)
 		)[0]!;
 		const ticket = dbJson(row.ticket);
-		ticket.main.transcripts = elsewhere.id;
-		ticket.main.logs = { pretty: elsewhere.id, uploads: elsewhere.id };
+		ticket.transcripts = elsewhere.id;
+		ticket.logsChannel = elsewhere.id;
 		await t.bot.query("update guilds set ticket = ? where id = ?", [
 			JSON.stringify(ticket),
 			s.guild.id,
@@ -865,7 +865,7 @@ describe("ticket commands", () => {
 
 	it("the welcome message fills in {Mention} and {Name}", async () => {
 		const s = await setup({
-			stored: { joinmsg: "Hi {Mention} ({Name})!" },
+			stored: { welcome: "Hi {Mention} ({Name})!" },
 		});
 		const { header } = await openTicket(s);
 		expect(t.discord.redact(header.content)).toBe(
@@ -933,17 +933,15 @@ describe("ticket close with two bot processes", () => {
 				guild.id,
 				"ip!",
 				JSON.stringify({
-					main: {
-						category: category.id,
-						invitation: {
-							channel: config.id,
-							message: invitation.id,
-						},
-						joinmsg: "Hi.",
-						autoclose: 10 * 60 * 1000,
-						deletetime: 5 * 60 * 1000,
-						dm_on_close: false,
+					category: category.id,
+					invitation: {
+						channel: config.id,
+						message: invitation.id,
 					},
+					welcome: "Hi.",
+					autoclose: 10 * 60 * 1000,
+					deleteAfter: 5 * 60 * 1000,
+					dmOnClose: false,
 				}),
 			],
 		);

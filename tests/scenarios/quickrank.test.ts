@@ -55,25 +55,25 @@ describe("quickrank / rank", () => {
 	};
 
 	function configOf(r: Ranks) {
-		const providesAlias: Record<string, { role: string }[]> = {};
+		const alsoGives: Record<string, string[]> = {};
 		for (const [from, to] of r.provides ?? [])
-			(providesAlias[from.id] ??= []).push({ role: to.id });
+			(alsoGives[from.id] ??= []).push(to.id);
 		return {
-			nameAlias: Object.fromEntries(
+			byName: Object.fromEntries(
 				(r.named ?? []).map(([name, role]) => [
 					name.toLowerCase(),
 					{ name, role: role.id },
 				]),
 			),
-			timeAlias: (r.times ?? []).map(([minutes, role]) => ({
+			byTime: (r.times ?? []).map(([minutes, role]) => ({
 				ms: minutes * 60_000,
-				ltgt: "<",
+				when: "under",
 				role: role.id,
 			})),
-			emojiAlias: Object.fromEntries(
-				(r.emojis ?? []).map(([e, role]) => [e.id, { role: role.id }]),
+			byEmoji: Object.fromEntries(
+				(r.emojis ?? []).map(([e, role]) => [e.id, role.id]),
 			),
-			providesAlias,
+			alsoGives,
 			...(r.managerRole ? { managerRole: r.managerRole.id } : {}),
 		};
 	}
@@ -95,7 +95,7 @@ describe("quickrank / rank", () => {
 					"ip!",
 					ranks
 						? JSON.stringify(
-								"nameAlias" in ranks ? ranks : configOf(ranks),
+								"byName" in ranks ? ranks : configOf(ranks),
 							)
 						: null,
 					ticket ? JSON.stringify(ticket) : null,
@@ -479,10 +479,10 @@ describe("quickrank / rank", () => {
 			const s = setup();
 			// the old `quickrank add time` refused >, but rules stored before it did stay
 			await deliver(s, {
-				nameAlias: {},
-				timeAlias: [{ ms: 1200000, ltgt: ">", role: s.sub20.id }],
-				emojiAlias: {},
-				providesAlias: {},
+				byName: {},
+				byTime: [{ ms: 1200000, when: "over", role: s.sub20.id }],
+				byEmoji: {},
+				alsoGives: {},
 			});
 			expect(
 				await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-30`),
@@ -702,7 +702,7 @@ describe("quickrank / rank", () => {
 			await deliver(
 				s,
 				{ emojis: [[emoji, s.sub10]] },
-				{ main: { category: category.id } },
+				{ category: category.id },
 			);
 			const header = t.discord.existingMessage(
 				ticket,
@@ -795,7 +795,7 @@ describe("quickrank / rank", () => {
 			await deliver(
 				s,
 				{ emojis: [[emoji, s.sub10]] },
-				{ main: { category: category.id } },
+				{ category: category.id },
 			);
 			const other = t.discord.createGuild();
 			other.addMember(stranger);

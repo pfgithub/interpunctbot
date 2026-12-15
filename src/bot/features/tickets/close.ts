@@ -114,7 +114,7 @@ export function mayClose(
 	closer: { id: string; roles: readonly string[] },
 ): boolean {
 	if (
-		!config.main.creator_cannot_close ||
+		!config.creatorCannotClose ||
 		topicOwner(topic) !== closer.id ||
 		!topic.startsWith("+")
 	)
@@ -178,7 +178,7 @@ async function close(
 
 	const unwritten =
 		inactivity === undefined ? undefined : durationFormat(inactivity);
-	const deleteTime = config.main.deletetime || DEFAULT_DELETE_TIME;
+	const deleteTime = config.deleteAfter || DEFAULT_DELETE_TIME;
 	const notice = closedNotice(
 		unwritten === undefined
 			? `Closed by <@${closer.id}>.`
@@ -219,11 +219,11 @@ async function close(
 		`Closed by <@${closer.id}>${unwritten === undefined ? "" : " for inactivity"}`,
 		"red",
 	);
-	if (owner && (config.main.dm_on_close ?? false)) {
+	if (owner && (config.dmOnClose ?? false)) {
 		const server =
 			md`**${ctx.guilds.guildName(ctx.guild.id) ?? "the server"}**`
 				.markdown;
-		const opener = config.main.button?.channel;
+		const opener = config.button?.channel;
 		const again = opener
 			? ` To open another, use the button in <#${opener}>.`
 			: "";

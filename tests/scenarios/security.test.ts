@@ -474,7 +474,7 @@ describe("security audit", () => {
 			"hasownproperty",
 			"tostring",
 		]);
-		expect(Object.keys(dbJson(row.quickrank).nameAlias).sort()).toEqual([
+		expect(Object.keys(dbJson(row.quickrank).byName).sort()).toEqual([
 			"hasownproperty",
 			"tostring",
 		]);

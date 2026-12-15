@@ -61,16 +61,19 @@ import {
 	type TicketConfig,
 } from "./storage";
 
-type Main = TicketConfig["main"];
-type State = { main: Main };
+type State = TicketConfig;
 
-type Part =
-	| "category"
-	| "staff"
-	| "transcripts"
-	| "autoclose"
-	| "deletetime"
-	| "closing";
+/** The settings the panel's menus set, by their name in custom_ids. */
+const PART_TAG = {
+	category: "category",
+	staff: "staff",
+	transcripts: "transcripts",
+	autoclose: "autoclose",
+	// the name panels posted already carry
+	deleteAfter: "deletetime",
+	closing: "closing",
+} as const;
+type Part = keyof typeof PART_TAG;
 
 type Made = "category" | "transcripts";
 
@@ -179,7 +182,7 @@ const CANT_MAKE =
 /** Makes the ticket category or the transcripts channel; its id, or undefined if Discord said no. */
 async function make(
 	ctx: GuildCtx,
-	main: Main,
+	config: TicketConfig,
 	what: Made,
 ): Promise<string | undefined> {
 	const guildId = ctx.guild.id;
@@ -188,7 +191,7 @@ async function make(
 			const made = await ctx.discord.createChannel(guildId, {
 				name: "Tickets",
 				type: ChannelType.GuildCategory,
-				overwrites: ticketOverwrites(ctx, [], staffOf(main)),
+				overwrites: ticketOverwrites(ctx, [], staffOf(config)),
 			});
 			return made.id;
 		}
@@ -197,9 +200,9 @@ async function make(
 			name: "ticket-transcripts",
 			type: ChannelType.GuildText,
 			topic: "A copy of every message sent in tickets.",
-			overwrites: main.category
-				? (ctx.guilds.overwrites(main.category) ?? [])
-				: ticketOverwrites(ctx, [], staffOf(main)),
+			overwrites: config.category
+				? (ctx.guilds.overwrites(config.category) ?? [])
+				: ticketOverwrites(ctx, [], staffOf(config)),
 		});
 		return made.id;
 	} catch {
@@ -255,27 +258,30 @@ async function letStaffSee(
 }
 
 /** The staff roles the ping mentions (the panel only sets roles). */
-const staffOf = (main: Main) =>
-	[...(main.ping ?? "").matchAll(/<@&(\d+)>/g)].map((m) => m[1]!);
+const staffOf = (config: TicketConfig) =>
+	[...(config.ping ?? "").matchAll(/<@&(\d+)>/g)].map((m) => m[1]!);
 
 /** Tickets work once there's a category and a way to open one. */
-function status(ctx: GuildCtx, main: Main): { ok: boolean; text: string } {
-	if (!main.category)
+function status(
+	ctx: GuildCtx,
+	config: TicketConfig,
+): { ok: boolean; text: string } {
+	if (!config.category)
 		return { ok: false, text: "Not set up: choose a category." };
-	if (categoryProblem(ctx, main.category))
+	if (categoryProblem(ctx, config.category))
 		return {
 			ok: false,
 			text: "Members can't open tickets yet: fix the category.",
 		};
-	if (main.button)
+	if (config.button)
 		return {
 			ok: true,
-			text: `Ready: members open tickets with the button in <#${main.button.channel}>.`,
+			text: `Ready: members open tickets with the button in <#${config.button.channel}>.`,
 		};
-	if (main.invitation)
+	if (config.invitation)
 		return {
 			ok: true,
-			text: `Ready: members open tickets by reacting in <#${main.invitation.channel}>.`,
+			text: `Ready: members open tickets by reacting in <#${config.invitation.channel}>.`,
 		};
 	return {
 		ok: false,
@@ -291,17 +297,16 @@ const quote = (text: string) =>
 		.map((l) => "> " + l)
 		.join("\n");
 
-function render(state: State, ctx: GuildCtx) {
-	const main = state.main;
-	const s = status(ctx, main);
-	const category = main.category
-		? categoryProblem(ctx, main.category)
+function render(config: State, ctx: GuildCtx) {
+	const s = status(ctx, config);
+	const category = config.category
+		? categoryProblem(ctx, config.category)
 		: undefined;
-	const transcripts = main.transcripts
-		? transcriptsProblem(ctx, main.transcripts)
+	const transcripts = config.transcripts
+		? transcriptsProblem(ctx, config.transcripts)
 		: undefined;
-	const close = main.autoclose;
-	const deleteAfter = main.deletetime || DEFAULT_DELETE_TIME;
+	const close = config.autoclose;
+	const deleteAfter = config.deleteAfter || DEFAULT_DELETE_TIME;
 	const deleteTimes = DELETE_AFTER.includes(deleteAfter)
 		? DELETE_AFTER
 		: [...DELETE_AFTER, deleteAfter].sort((a, b) => a - b);
@@ -326,12 +331,12 @@ function render(state: State, ctx: GuildCtx) {
 				row<Msg>(
 					channelSelect<Msg>({
 						placeholder: "Choose a category",
-						defaults: main.category ? [main.category] : [],
+						defaults: config.category ? [config.category] : [],
 						channelTypes: [ChannelType.GuildCategory],
 						on: { t: "set", part: "category", values: [] },
 					}),
 				),
-				...(!main.category || !ctx.guilds.channel(main.category)
+				...(!config.category || !ctx.guilds.channel(config.category)
 					? [
 							section<Msg>(
 								[
@@ -372,7 +377,7 @@ function render(state: State, ctx: GuildCtx) {
 						placeholder: "Nobody is pinged",
 						min: 0,
 						max: 5,
-						defaults: staffOf(main),
+						defaults: staffOf(config),
 						on: { t: "set", part: "staff", values: [] },
 					}),
 				),
@@ -385,14 +390,16 @@ function render(state: State, ctx: GuildCtx) {
 					channelSelect<Msg>({
 						placeholder: "No transcripts",
 						min: 0,
-						defaults: main.transcripts ? [main.transcripts] : [],
+						defaults: config.transcripts
+							? [config.transcripts]
+							: [],
 						channelTypes: [ChannelType.GuildText],
 						on: { t: "set", part: "transcripts", values: [] },
 					}),
 				),
 				...(transcripts
 					? [textBlock(raw(transcripts))]
-					: !main.transcripts && main.category
+					: !config.transcripts && config.category
 						? [
 								section<Msg>(
 									[
@@ -444,7 +451,7 @@ function render(state: State, ctx: GuildCtx) {
 							value: String(ms),
 							default: ms === deleteAfter,
 						})),
-						on: { t: "set", part: "deletetime", values: [] },
+						on: { t: "set", part: "deleteAfter", values: [] },
 					}),
 				),
 				row<Msg>(
@@ -457,14 +464,14 @@ function render(state: State, ctx: GuildCtx) {
 								label: "Members can close their own ticket",
 								value: CREATOR_CLOSES,
 								description: "Even after writing in it",
-								default: !main.creator_cannot_close,
+								default: !config.creatorCannotClose,
 							},
 							{
 								label: "Tell the member when it closes",
 								value: DM_ON_CLOSE,
 								description:
 									"In a direct message, with who closed it",
-								default: !!main.dm_on_close,
+								default: !!config.dmOnClose,
 							},
 						],
 						on: { t: "set", part: "closing", values: [] },
@@ -474,7 +481,7 @@ function render(state: State, ctx: GuildCtx) {
 				section<Msg>(
 					[
 						raw(
-							`**Welcome message**${main.joinmsgDesign ? " ✨" : ""}\n${main.joinmsg ? quote(main.joinmsg) : "-# None: tickets start with the member's mention only."}`,
+							`**Welcome message**${config.welcomeDesign ? " ✨" : ""}\n${config.welcome ? quote(config.welcome) : "-# None: tickets start with the member's mention only."}`,
 						),
 					],
 					button({ label: "Edit", on: { t: "welcome" } }),
@@ -482,7 +489,7 @@ function render(state: State, ctx: GuildCtx) {
 				section<Msg>(
 					[
 						raw(
-							`**Question before it opens**\n${main.question ? quote(main.question) : "-# None: the ticket opens at once."}`,
+							`**Question before it opens**\n${config.question ? quote(config.question) : "-# None: the ticket opens at once."}`,
 						),
 					],
 					button({ label: "Edit", on: { t: "question" } }),
@@ -491,23 +498,23 @@ function render(state: State, ctx: GuildCtx) {
 		),
 		row<Msg>(
 			button({
-				label: main.button
+				label: config.button
 					? "Post the button again"
 					: "Post the button",
 				emoji: "📮",
-				style: main.button ? "secondary" : "primary",
-				disabled: !main.category,
+				style: config.button ? "secondary" : "primary",
+				disabled: !config.category,
 				on: { t: "post" },
 			}),
 			button({
 				label: "Open a test ticket",
-				disabled: !main.category || !!category,
+				disabled: !config.category || !!category,
 				on: { t: "test" },
 			}),
 			button({
 				label: "Turn tickets off",
 				style: "danger",
-				disabled: !main.category,
+				disabled: !config.category,
 				on: { t: "off" },
 			}),
 		),
@@ -519,8 +526,8 @@ function render(state: State, ctx: GuildCtx) {
 /** The bot's parts a welcome message's design can place. */
 const WELCOME_BLOCKS = ["ticket", "rank"] as const;
 
-function welcomeForm(main: Main) {
-	const design = storedDesign(main.joinmsgDesign);
+function welcomeForm(config: TicketConfig) {
+	const design = storedDesign(config.welcomeDesign);
 	return modal<Msg>({
 		title: "Welcome message",
 		keepDraft: false,
@@ -536,15 +543,15 @@ function welcomeForm(main: Main) {
 					maxLength: 4000,
 					placeholder:
 						"Thanks for reaching out! Staff will be with you soon.",
-					...(main.joinmsg
-						? { value: boxValue(main.joinmsg, design) }
+					...(config.welcome
+						? { value: boxValue(config.welcome, design) }
 						: {}),
 				}),
 			}),
 			modalText(
 				raw(
 					designHint(
-						main.joinmsg ||
+						config.welcome ||
 							"Thanks for reaching out! Staff will be with you soon.",
 						design,
 						WELCOME_BLOCKS,
@@ -556,7 +563,7 @@ function welcomeForm(main: Main) {
 	});
 }
 
-function questionForm(main: Main) {
+function questionForm(config: TicketConfig) {
 	return modal<Msg>({
 		title: "Question before it opens",
 		keepDraft: false,
@@ -570,7 +577,7 @@ function questionForm(main: Main) {
 					required: false,
 					maxLength: 45,
 					placeholder: "What do you need help with?",
-					...(main.question ? { value: main.question } : {}),
+					...(config.question ? { value: config.question } : {}),
 				}),
 			}),
 		],
@@ -581,7 +588,7 @@ function questionForm(main: Main) {
 const POST_TEXT =
 	"**Need help?** Open a ticket: a private channel with the staff.";
 
-function postForm(ctx: GuildCtx, main: Main) {
+function postForm(ctx: GuildCtx, config: TicketConfig) {
 	return modal<Msg>({
 		title: "Post the button",
 		keepDraft: false,
@@ -596,7 +603,9 @@ function postForm(ctx: GuildCtx, main: Main) {
 						ChannelType.GuildText,
 						ChannelType.GuildAnnouncement,
 					],
-					...(main.button ? { defaults: [main.button.channel] } : {}),
+					...(config.button
+						? { defaults: [config.button.channel] }
+						: {}),
 				},
 			}),
 			labelled({
@@ -636,14 +645,6 @@ const TAG = {
 	test: "t",
 	off: "o",
 } as const;
-const PARTS: Part[] = [
-	"category",
-	"staff",
-	"transcripts",
-	"autoclose",
-	"deletetime",
-	"closing",
-];
 const PLAIN = [
 	"settings",
 	"fix",
@@ -660,7 +661,7 @@ export const ticketPanel = element<State, Msg, InServer>({
 	requires: { guild: true, runner: ["manage_server"] },
 	encode: (msg) =>
 		msg.t === "set"
-			? [TAG.set, msg.part]
+			? [TAG.set, PART_TAG[msg.part]]
 			: msg.t === "make"
 				? [TAG.make, msg.what]
 				: [TAG[msg.t]],
@@ -670,7 +671,9 @@ export const ticketPanel = element<State, Msg, InServer>({
 				? { t: "make", what: a }
 				: undefined;
 		if (tag === TAG.set) {
-			const p = PARTS.find((x) => x === a);
+			const p = (Object.keys(PART_TAG) as Part[]).find(
+				(k) => PART_TAG[k] === a,
+			);
 			return p ? { t: "set", part: p, values: rest } : undefined;
 		}
 		const t = PLAIN.find((k) => TAG[k] === tag);
@@ -679,14 +682,14 @@ export const ticketPanel = element<State, Msg, InServer>({
 	render,
 	async update(state, msg, ctx) {
 		const guildId = ctx.guild.id;
-		const save = async (change: (main: Main) => void) => ({
-			state: { main: (await updateTicketConfig(guildId, change)).main },
+		const save = async (change: (config: TicketConfig) => void) => ({
+			state: await updateTicketConfig(guildId, change),
 		});
 		switch (msg.t) {
 			case "settings":
 				return { response: await backToSettings(ctx) };
 			case "make": {
-				const id = await make(ctx, state.main, msg.what);
+				const id = await make(ctx, state, msg.what);
 				if (!id) return { response: warn(CANT_MAKE) };
 				await settled(() => !!ctx.guilds.channel(id));
 				return await save((m) => {
@@ -695,7 +698,7 @@ export const ticketPanel = element<State, Msg, InServer>({
 				});
 			}
 			case "fix": {
-				const id = state.main.category;
+				const id = state.category;
 				if (!id || !ctx.guilds.channel(id)) return {};
 				try {
 					await ctx.discord.editChannel(
@@ -704,7 +707,7 @@ export const ticketPanel = element<State, Msg, InServer>({
 							overwrites: ticketOverwrites(
 								ctx,
 								ctx.guilds.overwrites(id) ?? [],
-								staffOf(state.main),
+								staffOf(state),
 							),
 						},
 						"Ticket category permissions, from /ticket",
@@ -740,11 +743,7 @@ export const ticketPanel = element<State, Msg, InServer>({
 								delete m.pingMentions;
 							}
 						});
-						const seen = await letStaffSee(
-							ctx,
-							state.main.category,
-							v,
-						);
+						const seen = await letStaffSee(ctx, state.category, v);
 						const warnings = [
 							...(vetted.warnings.length
 								? [
@@ -758,19 +757,18 @@ export const ticketPanel = element<State, Msg, InServer>({
 							? { ...result, response: warn(warnings.join("\n")) }
 							: result;
 					}
-					case "deletetime": {
+					case "deleteAfter": {
 						const ms = Number(v[0]);
 						return await save((m) => {
 							if (ms > 0 && ms !== DEFAULT_DELETE_TIME)
-								m.deletetime = ms;
-							else delete m.deletetime;
+								m.deleteAfter = ms;
+							else delete m.deleteAfter;
 						});
 					}
 					case "closing":
 						return await save((m) => {
-							m.creator_cannot_close =
-								!v.includes(CREATOR_CLOSES);
-							m.dm_on_close = v.includes(DM_ON_CLOSE);
+							m.creatorCannotClose = !v.includes(CREATOR_CLOSES);
+							m.dmOnClose = v.includes(DM_ON_CLOSE);
 						});
 					case "autoclose": {
 						const ms = Number(v[0]);
@@ -785,7 +783,7 @@ export const ticketPanel = element<State, Msg, InServer>({
 			}
 			case "welcome": {
 				if (!ctx.input?.fields.has("welcome"))
-					return { modal: welcomeForm(state.main) };
+					return { modal: welcomeForm(state) };
 				// each of a design's texts is vetted like a plain message
 				const warnings = new Set<string>();
 				const box = readBox(
@@ -802,10 +800,10 @@ export const ticketPanel = element<State, Msg, InServer>({
 					? vetText(ctx, box.text, "the welcome message").mentions
 					: undefined;
 				const result = await save((m) => {
-					m.joinmsg = box.text;
-					m.joinmsgMentions = mentions;
-					if (box.design) m.joinmsgDesign = box.design;
-					else delete m.joinmsgDesign;
+					m.welcome = box.text;
+					m.welcomeMentions = mentions;
+					if (box.design) m.welcomeDesign = box.design;
+					else delete m.welcomeDesign;
 				});
 				return warnings.size
 					? { ...result, response: warn([...warnings].join("\n")) }
@@ -813,7 +811,7 @@ export const ticketPanel = element<State, Msg, InServer>({
 			}
 			case "question": {
 				if (!ctx.input?.fields.has("question"))
-					return { modal: questionForm(state.main) };
+					return { modal: questionForm(state) };
 				const q = ctx.input.text("question").trim();
 				return await save((m) => {
 					if (q) m.question = q;
@@ -821,9 +819,9 @@ export const ticketPanel = element<State, Msg, InServer>({
 				});
 			}
 			case "post": {
-				if (!state.main.category) return {};
+				if (!state.category) return {};
 				if (!ctx.input?.fields.has("label"))
-					return { modal: postForm(ctx, state.main) };
+					return { modal: postForm(ctx, state) };
 				const channel = ctx.input.chosen("channel")[0];
 				const label = ctx.input.text("label").trim() || "Open a ticket";
 				const box = readBox(ctx.input.text("text"), (t) => t, ["open"]);
@@ -871,14 +869,14 @@ export const ticketPanel = element<State, Msg, InServer>({
 					),
 				};
 			case "test": {
-				if (!state.main.category) return {};
+				if (!state.category) return {};
 				const opened = await createTicket(
 					{ ...ctx, guild: ctx.guild },
 					{ id: ctx.user.id, name: ctx.user.name },
 					"🧪",
 				);
 				return {
-					state: { main: (await loadTicketConfig(guildId)).main },
+					state: await loadTicketConfig(guildId),
 					response: reply(
 						raw(
 							"problem" in opened
@@ -907,22 +905,18 @@ export const panelCommand: Command = command({
 	args: {},
 	requires: { guild: true, runner: ["manage_server"] },
 	async run(ctx) {
-		return ticketPanel.create(
-			ctx,
-			{ main: (await loadTicketConfig(ctx.guild.id)).main },
-			{ visibility: "private" },
-		);
+		return ticketPanel.create(ctx, await loadTicketConfig(ctx.guild.id), {
+			visibility: "private",
+		});
 	},
 });
 
 /** /settings: the tickets page, in place of the pressed message. */
 export async function ticketsPage(ctx: GuildCtx): Promise<Response> {
-	return ticketPanel.swapIn(ctx, {
-		main: (await loadTicketConfig(ctx.guild.id)).main,
-	});
+	return ticketPanel.swapIn(ctx, await loadTicketConfig(ctx.guild.id));
 }
 
 export async function ticketsSummary(ctx: GuildCtx): Promise<string> {
-	const { main } = await loadTicketConfig(ctx.guild.id);
-	return main.category ? `On, in <#${main.category}>` : "Off";
+	const config = await loadTicketConfig(ctx.guild.id);
+	return config.category ? `On, in <#${config.category}>` : "Off";
 }

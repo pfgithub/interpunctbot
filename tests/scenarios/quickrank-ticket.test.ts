@@ -64,20 +64,20 @@ describe("quickrank: ranks from a ticket header", () => {
 			opts.ranks === false
 				? undefined
 				: JSON.stringify({
-						nameAlias: {
+						byName: {
 							"sub-10": { name: "sub-10", role: sub10.id },
 							"sub-15": { name: "sub-15", role: sub15.id },
 						},
-						timeAlias: [],
-						emojiAlias: {},
-						providesAlias: { [sub10.id]: [{ role: sub15.id }] },
+						byTime: [],
+						byEmoji: {},
+						alsoGives: { [sub10.id]: [sub15.id] },
 					});
 		await t.bot.query(
 			"insert into guilds (id, prefix, ticket, quickrank) values (?, ?, ?, ?)",
 			[
 				guild.id,
 				"ip!",
-				JSON.stringify({ main: { category: category.id } }),
+				JSON.stringify({ category: category.id }),
 				quickrank ?? null,
 			],
 		);

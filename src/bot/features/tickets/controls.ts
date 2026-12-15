@@ -26,8 +26,8 @@ function isTicket(ctx: Ctx, config: TicketConfig): boolean {
 	const channel = ctx.guilds.channel(ctx.channelId);
 	const name = channel?.name ?? "";
 	return (
-		config.main.category !== undefined &&
-		channel?.categoryId === config.main.category &&
+		config.category !== undefined &&
+		channel?.categoryId === config.category &&
 		(name.startsWith("ticket-") || name.startsWith("closing-"))
 	);
 }
@@ -55,14 +55,14 @@ export const closeButton = route({
 	},
 });
 
-/** Posts "This ticket has been assigned to …" (`messages.selfassign`). */
+/** Posts "This ticket has been assigned to …" (`texts.claimed`). */
 export async function claimTicket(
 	ctx: Pick<Ctx, "discord">,
 	channelId: string,
 	config: TicketConfig,
 	user: { id: string; name?: string },
 ): Promise<void> {
-	const { content, allowed } = ticketMessage(config, "selfassign", user);
+	const { content, allowed } = ticketMessage(config, "claimed", user);
 	await ctx.discord.send(
 		channelId,
 		message(textWithMentions(content, allowed)),
@@ -76,7 +76,7 @@ export const claimButton = route({
 	async handle(ctx) {
 		const config = await loadTicketConfig(ctx.guild.id);
 		if (!isTicket(ctx, config)) return fail(NOT_A_TICKET);
-		if (!config.main.enable_assignment)
+		if (!config.claiming)
 			return fail("Claiming tickets is off on this server.");
 		const name = ctx.guilds.channel(ctx.channelId)?.name ?? "";
 		if (name.startsWith("closing-")) return fail("This ticket is closing.");
@@ -99,7 +99,7 @@ export function controlsRow(
 			style: "danger",
 			customId: closeButton.id(),
 		}),
-		...(config.main.enable_assignment
+		...(config.claiming
 			? [
 					button({
 						label: "Claim",

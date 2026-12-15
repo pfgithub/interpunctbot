@@ -23,10 +23,8 @@ describe("ticket owner", () => {
 			[
 				guild.id,
 				JSON.stringify({
-					main: {
-						category: category.id,
-						transcripts: transcripts.id,
-					},
+					category: category.id,
+					transcripts: transcripts.id,
 				}),
 			],
 		);

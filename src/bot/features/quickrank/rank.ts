@@ -35,8 +35,8 @@ function rolesNamed(
 		.map((w) => w.trim())
 		.filter((w) => w)) {
 		const lower = name.toLowerCase();
-		// eslint-disable-next-line local/no-proto-key-lookup -- nameAlias is null-prototype (quickrank storage)
-		const named = config.nameAlias[lower];
+		// eslint-disable-next-line local/no-proto-key-lookup -- byName is null-prototype (quickrank storage)
+		const named = config.byName[lower];
 		if (named) {
 			roles.push(named.role);
 			continue;
@@ -45,8 +45,8 @@ function rolesNamed(
 			const minutes = +name.substring(3).replace("-", "").trim();
 			if (!minutes)
 				return { error: "/errors/quickrank/invalid-sub-time" };
-			for (const t of config.timeAlias)
-				if (t.ltgt === "<" && minutes * 60_000 <= t.ms)
+			for (const t of config.byTime)
+				if (t.when === "under" && minutes * 60_000 <= t.ms)
 					roles.push(t.role);
 			continue;
 		}

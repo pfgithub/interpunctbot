@@ -110,21 +110,21 @@ export function ranksOf(
 		ctx.guilds.role(guildId, id)?.position ?? -1;
 	return [...quickrankRoles(config)]
 		.map((role) => {
-			const time = config.timeAlias.find(
-				(t) => t.role === role && t.ltgt === "<",
+			const time = config.byTime.find(
+				(t) => t.role === role && t.when === "under",
 			)?.ms;
-			const emoji = Object.entries(config.emojiAlias).find(
-				([, r]) => r.role === role,
+			const emoji = Object.entries(config.byEmoji).find(
+				([, r]) => r === role,
 			)?.[0];
 			return {
 				role,
-				names: Object.values(config.nameAlias)
+				names: Object.values(config.byName)
 					.filter((n) => n.role === role)
 					.map((n) => n.name),
 				...(emoji === undefined ? {} : { emoji }),
 				...(time === undefined ? {} : { time }),
-				// eslint-disable-next-line local/no-proto-key-lookup -- providesAlias is null-prototype (quickrank storage)
-				gives: (config.providesAlias[role] ?? []).map((p) => p.role),
+				// eslint-disable-next-line local/no-proto-key-lookup -- alsoGives is null-prototype (quickrank storage)
+				gives: config.alsoGives[role] ?? [],
 			};
 		})
 		.sort((a, b) => position(b.role) - position(a.role));
@@ -132,14 +132,14 @@ export function ranksOf(
 
 /** Takes a role's names, emoji, "under" time and provides out of the settings. */
 function clearRank(config: QuickrankConfig, role: string) {
-	for (const [key, r] of Object.entries(config.nameAlias))
-		if (r.role === role) delete config.nameAlias[key];
-	for (const [key, r] of Object.entries(config.emojiAlias))
-		if (r.role === role) delete config.emojiAlias[key];
-	config.timeAlias = config.timeAlias.filter(
-		(t) => !(t.role === role && t.ltgt === "<"),
+	for (const [key, r] of Object.entries(config.byName))
+		if (r.role === role) delete config.byName[key];
+	for (const [key, r] of Object.entries(config.byEmoji))
+		if (r === role) delete config.byEmoji[key];
+	config.byTime = config.byTime.filter(
+		(t) => !(t.role === role && t.when === "under"),
 	);
-	delete config.providesAlias[role];
+	delete config.alsoGives[role];
 }
 
 const roles = (ids: readonly string[]) => ids.map((id) => `<@&${id}>`);
@@ -543,14 +543,14 @@ async function addMany(ctx: GuildCtx, state: State, ids: string[]) {
 			const named =
 				!!key &&
 				!isPrototypeKey(key) &&
-				!Object.hasOwn(config.nameAlias, key);
-			if (named) config.nameAlias[key] = { name, role: id };
+				!Object.hasOwn(config.byName, key);
+			if (named) config.byName[key] = { name, role: id };
 			const emoji = emojis.find(
 				(e) =>
 					bare(e.name) === bare(name) &&
-					!Object.hasOwn(config.emojiAlias, e.id),
+					!Object.hasOwn(config.byEmoji, e.id),
 			);
-			if (emoji) config.emojiAlias[emoji.id] = { role: id };
+			if (emoji) config.byEmoji[emoji.id] = id;
 			if (!named && !emoji) unnamed.push(id);
 		}
 	});
@@ -765,7 +765,7 @@ export const quickrankPanel = element<State, Msg, InServer>({
 							`${code(bad)} can't be a name: names can't have commas.`,
 						),
 					};
-				// names are stored as object keys (QuickrankConfig.nameAlias)
+				// names are stored as object keys (QuickrankConfig.byName)
 				const reserved = names.find((n) =>
 					isPrototypeKey(n.toLowerCase()),
 				);
@@ -814,21 +814,18 @@ export const quickrankPanel = element<State, Msg, InServer>({
 					if (d.editing) clearRank(config, d.editing);
 					clearRank(config, d.role);
 					for (const name of d.names)
-						config.nameAlias[name.toLowerCase()] = {
+						config.byName[name.toLowerCase()] = {
 							name,
 							role: d.role,
 						};
-					if (d.emoji) config.emojiAlias[d.emoji] = { role: d.role };
+					if (d.emoji) config.byEmoji[d.emoji] = d.role;
 					if (d.time !== undefined)
-						config.timeAlias.push({
+						config.byTime.push({
 							ms: d.time,
-							ltgt: "<",
+							when: "under",
 							role: d.role,
 						});
-					if (d.gives.length)
-						config.providesAlias[d.role] = d.gives.map((role) => ({
-							role,
-						}));
+					if (d.gives.length) config.alsoGives[d.role] = [...d.gives];
 				});
 				return { state: await stateOf(ctx) };
 			}

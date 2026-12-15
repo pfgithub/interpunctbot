@@ -109,7 +109,7 @@ export async function onTicketMessage(
 ): Promise<void> {
 	if (!ctx) return; // a DM
 	const config = await loadTicketConfig(ctx.guild.id);
-	const { category, transcripts, ping } = config.main;
+	const { category, transcripts, ping } = config;
 	if (!category) return;
 	const channel = ctx.guilds.channel(msg.channel_id);
 	if (!channel || channel.categoryId !== category) return;
@@ -131,7 +131,7 @@ export async function onTicketMessage(
 				message(
 					textWithMentions(
 						ping,
-						config.main.pingMentions ?? mentionsIn(ping),
+						config.pingMentions ?? mentionsIn(ping),
 					),
 				),
 			);
@@ -151,7 +151,7 @@ export async function onTicketReaction(
 ): Promise<boolean> {
 	if (r.member?.user.bot) return false;
 	const config = await loadTicketConfig(ctx.guild.id);
-	const { category, invitation } = config.main;
+	const { category, invitation } = config;
 	if (!category) return false;
 	const channel = ctx.guilds.channel(r.channel_id);
 	if (channel?.type !== ChannelType.GuildText) return false;
@@ -161,7 +161,7 @@ export async function onTicketReaction(
 	if (channel.categoryId === category) {
 		if (
 			r.emoji.name === "📝" &&
-			config.main.enable_assignment &&
+			config.claiming &&
 			name !== "ticket-" + r.user_id &&
 			!name.startsWith("closing-")
 		) {
