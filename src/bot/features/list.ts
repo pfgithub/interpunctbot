@@ -59,7 +59,7 @@ export function featureList({
 		// hooks: tickets, then quickrank
 		pinbottom,
 		msgtools,
-		quickrank,
+		quickrank(),
 		// picture tests for a testing bot (owners only), never for users
 		...(env.pictureTests ? [pictureTests(core, rest)] : []),
 	];
