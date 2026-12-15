@@ -8,7 +8,6 @@ import {
 	command,
 	raw,
 	reply,
-	roleDisplay,
 	type Ctx,
 	type GuildCtx,
 	type GuildEmoji,
@@ -60,7 +59,7 @@ const restrict = command({
 		examples: [
 			{
 				in: "emoji restrict :pog: {Atmention|vip}",
-				out: "{Emoji|success} Role @vip added to restrictions for :pog:. This emoji can now only be used by members with any of these roles:\n- {Atmention|vip}\n\n> If this was a mistake, reset the restrictions for this emoji with {Code|ip!emoji unrestrict 123456789012345678}",
+				out: "{Emoji|success} Role {Atmention|vip} added to restrictions for :pog:. This emoji can now only be used by members with any of these roles:\n- {Atmention|vip}\n\n> If this was a mistake, reset the restrictions for this emoji with {Code|ip!emoji unrestrict 123456789012345678}",
 			},
 		],
 	},
@@ -85,7 +84,7 @@ const restrict = command({
 		);
 		return reply(
 			raw(
-				`Role ${roleDisplay(ctx.guilds, guildId, role.id)} added to restrictions for ${shown(e)}. ` +
+				`Role <@&${role.id}> added to restrictions for ${shown(e)}. ` +
 					(await whoCanUse(ctx, e, roles)),
 			),
 			{ tone: "success" },
@@ -178,7 +177,7 @@ const inspect = command({
 					(e.roles.length
 						? "This emoji can only be used by members with at least one of these roles:\n" +
 							roleList(e.roles)
-						: "") +
+						: "Anyone can use this emoji.\n") +
 					`**Image**: ${url}`,
 			),
 		);

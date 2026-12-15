@@ -26,6 +26,7 @@ describe("emoji", () => {
 		expect(await cmd(s.channel, s.member, `ip!emoji inspect ${s.emoji.id}`))
 			.toMatchInlineSnapshot(`
 				"<@<user:member>>, **Emoji <:pog:<emoji:pog>>**:
+				Anyone can use this emoji.
 				**Image**: https://cdn.discordapp.com/emojis/<emoji:pog>.png"
 			`);
 	});
@@ -176,7 +177,7 @@ describe("emoji", () => {
 				`ip!emoji restrict <:pog:${emoji.id}> <@&${vip.id}>`,
 			),
 		).toMatchInlineSnapshot(`
-			"<@<user:owner>>, <:success:0> Role @vip added to restrictions for <:pog:<emoji:pog>>. This emoji can now only be used by members with any of these roles:
+			"<@<user:owner>>, <:success:0> Role <@&<role:vip>> added to restrictions for <:pog:<emoji:pog>>. This emoji can now only be used by members with any of these roles:
 			- <@&<role:vip>>
 
 			> If this was a mistake, reset the restrictions for this emoji with \`ip!emoji unrestrict <emoji:pog>\`"
