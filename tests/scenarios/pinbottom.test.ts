@@ -152,7 +152,7 @@ describe("pinbottom", () => {
 		expect(t.discord.botMessagesIn(other)).toEqual([]);
 	}, 30_000);
 
-	it("a config stored before the port (no stored mentions; its last copy is gone) keeps working", async () => {
+	it("a message stored without its mentions (older configs), whose last copy is gone, keeps working", async () => {
 		t.discord.allowPings(); // the role ping is the point
 		const guild = t.discord.createGuild();
 		const general = guild.addChannel("general");

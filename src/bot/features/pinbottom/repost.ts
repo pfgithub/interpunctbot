@@ -72,7 +72,7 @@ export async function repost(
 }
 
 /** The message hook: someone (not a bot) sent a message in a server channel. */
-export async function onMessage(
+export async function repostAfterMessage(
 	msg: d.GatewayMessageCreateDispatchData,
 	ctx: BackgroundCtx | undefined,
 ): Promise<void> {

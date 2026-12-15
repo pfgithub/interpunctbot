@@ -39,7 +39,8 @@ import {
 import { forgetLastPost, repost } from "./repost";
 import { loadAllPinbottoms, updatePinbottom } from "./storage";
 
-type Pin = { channel: string; text: string; design?: Design };
+/** a channel's message as the page shows it: its text or design's texts, and the design */
+type Pin = { channel: string; message: string; design?: Design };
 type State = { pins: Pin[] };
 type Msg =
 	| { t: "add" }
@@ -56,7 +57,7 @@ async function load(guildId: string): Promise<State> {
 	return {
 		pins: (await loadAllPinbottoms(guildId)).map(({ channel, pin }) => ({
 			channel,
-			text: pin.message ?? "",
+			message: pin.message ?? "",
 			...(storedDesign(pin.design)
 				? { design: storedDesign(pin.design) }
 				: {}),
@@ -92,7 +93,7 @@ function render(state: State) {
 				? shown.flatMap((p, i) => [
 						textBlock(
 							raw(
-								`**<#${p.channel}>**${p.design ? " ✨" : ""}\n${preview(p.text)}`,
+								`**<#${p.channel}>**${p.design ? " ✨" : ""}\n${preview(p.message)}`,
 							),
 						),
 						row<Msg>(
@@ -133,7 +134,7 @@ function render(state: State) {
 }
 
 function form(msg: Msg, pin?: Pin) {
-	const value = pin ? boxValue(pin.text, pin.design) : "";
+	const value = pin ? boxValue(pin.message, pin.design) : "";
 	return modal<Msg>({
 		title: pin ? "Edit the message" : "Keep a message at the bottom",
 		keepDraft: false,
@@ -158,7 +159,7 @@ function form(msg: Msg, pin?: Pin) {
 					...(value ? { value } : {}),
 				}),
 			}),
-			modalText(raw(designHint(pin?.text ?? "", pin?.design))),
+			modalText(raw(designHint(pin?.message ?? "", pin?.design))),
 		],
 		on: msg,
 	});
