@@ -13,7 +13,7 @@ type Point = {
 	};
 };
 
-export type Board = {
+type Board = {
 	points: Point[];
 	connections: boolean[];
 };

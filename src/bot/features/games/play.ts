@@ -220,7 +220,7 @@ const GAMES = new Map<string, Entry>([
 				(await posted(
 					ctx,
 					gettingOverIt,
-					makeGettingOverIt(ctx.user.id, ctx.now()),
+					makeGettingOverIt(ctx.user.id),
 				)),
 		},
 	],

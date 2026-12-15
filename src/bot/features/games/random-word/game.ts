@@ -5,7 +5,6 @@
 import fs from "node:fs";
 import {
 	answerFirst,
-	docsUsage,
 	none,
 	raw,
 	reply,
@@ -54,8 +53,6 @@ export async function randomWord(
 	ctx: Ctx,
 	custom: string | undefined,
 ): Promise<Response> {
-	if (custom !== undefined && ctx.surface === "text")
-		return await docsUsage(ctx, "/help/fun/randomword");
 	const say = (text: string) =>
 		ctx.discord.send(ctx.channelId, { text: raw(text) });
 	let answer: Response = none;

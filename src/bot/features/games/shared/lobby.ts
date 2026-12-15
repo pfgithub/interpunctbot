@@ -78,7 +78,7 @@ export type Lobby<S> = {
 const at = (id: string, ping = false) => mention({ user: id, ping });
 
 /** The lobby's message. The member challenged is pinged when it's posted. */
-export function lobbyView<S>(l: Lobby<S>, seat: Seat): Layout<string> {
+function lobbyView<S>(l: Lobby<S>, seat: Seat): Layout<string> {
 	const who =
 		seat.invited === undefined
 			? md`${at(seat.host)} wants to play. Anyone can join.`
@@ -112,7 +112,7 @@ export function canceledView<S>(l: Lobby<S>, by?: string): Layout<string> {
  * A press on the lobby: Join (and the copy's Play against yourself) and Cancel; undefined
  * for the game's other buttons (its Rules).
  */
-export async function lobbyPress<S>(
+async function lobbyPress<S>(
 	ctx: Ctx,
 	press: {
 		game: Game<S>;
@@ -165,7 +165,7 @@ export const rematchButton = (): Button<string> =>
 	btn(REMATCH.name, REMATCH.label, REMATCH.style);
 
 /** `rows` with Rematch at the end of the last row (or a row of its own). */
-export function withRematch(rows: Row<string>[]): Row<string>[] {
+function withRematch(rows: Row<string>[]): Row<string>[] {
 	const last = rows.at(-1);
 	if (last && last.length < 5 && last.every((c) => c.type === "button"))
 		return [...rows.slice(0, -1), [...last, rematchButton()]];
