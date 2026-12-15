@@ -885,7 +885,7 @@ export const ticketPanel = element<State, Msg, InServer>({
 			case "test": {
 				if (!state.category) return {};
 				const opened = await createTicket(
-					{ ...ctx, guild: ctx.guild },
+					ctx,
 					{ id: ctx.user.id, name: ctx.user.name },
 					"🧪",
 				);

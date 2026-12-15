@@ -251,8 +251,7 @@ export const createTicketButton = route({
 	requires: { guild: true },
 	parse: ([form]) => ({ answered: form === ANSWERED }),
 	async handle(ctx, { answered }) {
-		const guild = ctx.guild;
-		const config = await loadTicketConfig(guild.id);
+		const config = await loadTicketConfig(ctx.guild.id);
 		const question = config.question;
 		if (question && !answered && config.category)
 			return { kind: "modal", modal: questionForm(question) };
@@ -265,7 +264,7 @@ export const createTicketButton = route({
 			);
 		return defer("private", async () => {
 			const opened = await createTicket(
-				{ ...ctx, guild },
+				ctx,
 				{ id: ctx.user.id, name: ctx.user.name },
 				"📬",
 				answer || undefined,
