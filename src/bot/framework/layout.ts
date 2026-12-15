@@ -11,7 +11,7 @@
 // layout edit does (wireLayout's `upgrade`), so an element may start rendering a layout on
 // a message it posted as a legacy one.
 
-import { MAX_COMPONENTS, MAX_LAYOUT_TEXT } from "./limits";
+import { MAX_COMPONENTS, MAX_LAYOUT_TEXT, MAX_ROW_BUTTONS } from "./limits";
 import * as d from "discord-api-types/v10";
 import { mergePings, Text, toText } from "./markup";
 import {
@@ -306,7 +306,7 @@ class LayoutWriter {
 		b: Extract<InnerBlock<never>, { type: "row" }>,
 	): d.APIComponentInContainer {
 		if (
-			b.row.length > 5 ||
+			b.row.length > MAX_ROW_BUTTONS ||
 			(b.row.length > 1 && b.row.some((c) => c.type !== "button"))
 		)
 			throw new Error("a row has up to 5 buttons, or one select menu");

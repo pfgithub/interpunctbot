@@ -21,9 +21,6 @@ export type Rank = {
 	gives: RoleId[];
 };
 
-/** Discord's limit for a select's options. */
-export const MAX_SELECT_OPTIONS = 25;
-
 /** Every role that is a rank: given by a name, an emoji or a time, or giving others. */
 export function rankRoleIds(config: QuickrankConfig): Set<RoleId> {
 	return new Set([

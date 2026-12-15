@@ -38,14 +38,12 @@ import {
 	type Response,
 	manageServer,
 	typedCommand,
+	MAX_SELECT_OPTIONS,
 } from "../../framework";
 import { savedRepliesCommand } from "./panel";
 import { replyName, saveReply, whyNot } from "./save-reply";
 import { loadCustomCommands } from "./storage";
 import { firstLine } from "../../../lib/text";
-
-/** Discord's limit for a select's options. */
-const MAX_OPTIONS = 25;
 
 const manages = async (ctx: Ctx) =>
 	!!ctx.guild && !(await denial(ctx, manageServer));
@@ -192,11 +190,17 @@ export const answerAction = messageAction({
 					input: {
 						type: "select",
 						placeholder: "Choose a reply",
-						options: replies.slice(0, MAX_OPTIONS).map((r) => ({
-							label: typedCommand(prefix, r.name).slice(0, 100),
-							value: r.name.slice(0, 100),
-							description: firstLine(r.text, 100) || undefined,
-						})),
+						options: replies
+							.slice(0, MAX_SELECT_OPTIONS)
+							.map((r) => ({
+								label: typedCommand(prefix, r.name).slice(
+									0,
+									100,
+								),
+								value: r.name.slice(0, 100),
+								description:
+									firstLine(r.text, 100) || undefined,
+							})),
 					},
 				}),
 			],
