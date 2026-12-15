@@ -91,7 +91,7 @@ let
   # listing/<site> files become credentials `listing_<site>` (systemd loads every file in
   # the directory, so missing ones are simply absent)
   credentials = [ "listing:${cfg.listingTokensDir}" ];
-  edgeSocketDir = "/run/interpunct-edge";
+  edgeSocketDir = cfg.edge.socketDir;
   # the edge's node flags: no fs access beyond the app and its credentials
   edgeNodeFlags =
     hardening.edge
@@ -267,6 +267,12 @@ in
         type = types.nullOr types.ints.positive;
         default = null;
         description = "Shard count for the edge; null: Discord's recommendation (GET /gateway/bot) at the edge's start.";
+      };
+      socketDir = mkOption {
+        type = types.str;
+        default = "/run/interpunct-edge";
+        readOnly = true;
+        description = "Where systemd listens for the bot processes on the edge's sockets (<name>.sock).";
       };
       metricsPort = mkOption {
         type = types.nullOr types.port;
@@ -607,29 +613,10 @@ in
               curl -fsS -m 10 --retry 3 -o /dev/null --data-raw "$bad" "$url/fail"
             fi
           '';
-          serviceConfig = {
+          # the bot's user, state directory and hardening (it only reads the state)
+          serviceConfig = botHardening // {
             Type = "oneshot";
-            # same dynamic user and state directory as the bot, read-only use
-            DynamicUser = true;
-            User = "interpunct";
-            Group = "interpunct";
-            StateDirectory = "interpunct";
             LoadCredential = [ "url:${cfg.heartbeat.urlFile}" ];
-            NoNewPrivileges = true;
-            CapabilityBoundingSet = "";
-            ProtectSystem = "strict";
-            ProtectHome = true;
-            PrivateTmp = true;
-            PrivateDevices = true;
-            RestrictAddressFamilies = [
-              "AF_UNIX"
-              "AF_INET"
-              "AF_INET6"
-            ];
-            SystemCallFilter = [
-              "@system-service"
-              "~@privileged"
-            ];
           };
         };
         systemd.timers.interpunct-heartbeat = {

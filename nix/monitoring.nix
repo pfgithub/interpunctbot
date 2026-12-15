@@ -54,6 +54,25 @@ let
   cfg = config.interpunct.monitoring;
   bot = config.services.interpunct;
   secrets = bot.secretsDir;
+  # InaccessiblePaths for every monitoring service: the bot's secrets, its state (a DynamicUser
+  # StateDirectory, so /var/lib/interpunct links to /var/lib/private/interpunct) and the edge's
+  # sockets; with `db`, the Postgres socket directory; with `private`, all of /var/lib/private
+  # (every DynamicUser's state, so not for a service that is one).
+  hideBot =
+    {
+      db ? true,
+      private ? true,
+    }:
+    map (p: "-${p}") (
+      [
+        secrets
+        bot.stateDir
+        "/var/lib/private/${baseNameOf bot.stateDir}"
+        bot.edge.socketDir
+      ]
+      ++ lib.optional db "/run/postgresql"
+      ++ lib.optional private "/var/lib/private"
+    );
   grafanaPort = 3000;
   prometheusPort = 9090;
   longtermPort = 9091;
@@ -386,11 +405,7 @@ in
           "@system-service"
           "~@privileged"
         ];
-        InaccessiblePaths = [
-          "-${secrets}"
-          "-/var/lib/interpunct"
-          "-/run/postgresql"
-        ];
+        InaccessiblePaths = hideBot { private = false; };
       };
     };
 
@@ -577,14 +592,7 @@ in
       ProtectSystem = lib.mkForce "strict";
       ReadWritePaths = [ config.services.grafana.dataDir ];
       ProcSubset = "pid";
-      InaccessiblePaths = [
-        "-${secrets}"
-        "-/var/lib/interpunct"
-        "-/var/lib/private"
-        "-/run/postgresql"
-        "-/run/interpunct"
-        "-/run/interpunct-edge"
-      ];
+      InaccessiblePaths = hideBot { };
       # Network: loopback only (Caddy in, Prometheus out). Ports are narrowed further by the
       # firewall rule below (IPAddressAllow can't filter ports).
       IPAddressDeny = "any";
@@ -637,20 +645,11 @@ in
       wants = [ "interpunct-pg-monitor-role.service" ];
     };
     # Prometheus and the exporters: no view of the bot's secrets or state either.
-    systemd.services.prometheus.serviceConfig.InaccessiblePaths = [
-      "-${secrets}"
-      "-/var/lib/interpunct"
-      "-/run/postgresql"
-    ];
-    systemd.services.prometheus-node-exporter.serviceConfig.InaccessiblePaths = [
-      "-${secrets}"
-      "-/var/lib/private"
-      "-/run/postgresql"
-    ];
-    systemd.services.prometheus-postgres-exporter.serviceConfig.InaccessiblePaths = [
-      "-${secrets}"
-      "-/var/lib/private"
-    ];
+    systemd.services.prometheus.serviceConfig.InaccessiblePaths = hideBot { };
+    systemd.services.prometheus-node-exporter.serviceConfig.InaccessiblePaths = hideBot { };
+    systemd.services.prometheus-postgres-exporter.serviceConfig.InaccessiblePaths = hideBot {
+      db = false;
+    };
 
     # ---- Caddy: the key gate -------------------------------------------------------------
     services.caddy = {
