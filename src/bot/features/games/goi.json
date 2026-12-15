@@ -1672,7 +1672,7 @@
 				{
 					"msg": "You go back to the other side of boulders.",
 					"goto": "boulderjump",
-					"chancE": 5
+					"chance": 5
 				}
 			]
 		},
