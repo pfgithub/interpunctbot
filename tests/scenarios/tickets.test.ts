@@ -270,6 +270,72 @@ describe("tickets", () => {
 		});
 	});
 
+	it("the question before a ticket opens is set and cleared in its form", async () => {
+		const s = await setup();
+		const panel = await Panel.open(
+			t.discord,
+			s.config,
+			s.owner,
+			"ip!ticket",
+		);
+		await panel.choose("Choose a category", [s.category.id]);
+		// the panel's second Edit: the welcome message's is first
+		const buttons = (c: any): any[] =>
+			c.type === 2
+				? [c]
+				: [...(c.components ?? []), c.accessory]
+						.filter(Boolean)
+						.flatMap(buttons);
+		const pressQuestion = () => {
+			const questionEdit = panel.components
+				.flatMap(buttons)
+				.filter((b) => b.label === "Edit")[1];
+			panel.button = (label) =>
+				label === "Edit"
+					? questionEdit
+					: Panel.prototype.button.call(panel, label);
+			return panel.press("Edit");
+		};
+		await pressQuestion();
+		await panel.submit({ Question: "  What's your account name?  " });
+		expect((await stored(s)).question).toBe("What's your account name?");
+		expect(panel.text).toContain(
+			"**Question before it opens**\n> What's your account name?",
+		);
+		await pressQuestion();
+		await panel.submit({ Question: "" });
+		expect(await stored(s)).not.toHaveProperty("question");
+		expect(panel.text).toContain(
+			"**Question before it opens**\n-# None: the ticket opens at once.",
+		);
+	});
+
+	it("Open a test ticket opens one for the presser, and says where", async () => {
+		const s = await setup();
+		const panel = await Panel.open(
+			t.discord,
+			s.config,
+			s.owner,
+			"ip!ticket",
+		);
+		await panel.choose("Choose a category", [s.category.id]);
+		const before = new Set(s.guild.channels.map((c) => c.id));
+		const start = t.discord.mark();
+		const said = (await panel.press("Open a test ticket"))
+			.filter((r) => r.kind !== "callback" || r.type === 4)
+			.map((r) => bodyText(r.data));
+		const made = t.discord
+			.callsSince(start)
+			.filter((c) => c.route === CREATE_CHANNEL);
+		expect(made).toHaveLength(1);
+		expect(made[0]!.body.parent_id).toBe(s.category.id);
+		const opened = s.guild.channels.filter((c) => !before.has(c.id));
+		expect(opened).toHaveLength(1);
+		expect(said).toEqual([
+			`Your test ticket: <#${opened[0]!.id}>. Close it with its Close button.`,
+		]);
+	});
+
 	it("the panel says what's wrong with a category, and Fix it fixes it", async () => {
 		const problem = async (s: Setup) => {
 			const panel = await Panel.open(

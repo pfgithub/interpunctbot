@@ -177,6 +177,20 @@ describe("/quickrank and /rank", () => {
 		);
 	}, 60_000);
 
+	it("Edit on a rank deleted elsewhere meanwhile says so", async () => {
+		const { step, text } = await open();
+		await step("owner", { slash: "quickrank" });
+		await addRank(step, "SUB-10", "sub-10");
+		await step("mod", { slash: "quickrank" });
+		await step("mod", { click: "Edit" });
+		await step("mod", { click: "Delete this rank" });
+		await step("owner", { click: "Edit" });
+		expect(text("owner")).toBe(
+			"inter·punct (only owner, owner used a component):\n" +
+				"  :warning: That rank was deleted already.",
+		);
+	}, 60_000);
+
 	it("a rank with only its role (given from the member's message) is kept", async () => {
 		const { step, text, stored } = await open();
 		await step("owner", { slash: "quickrank" });
