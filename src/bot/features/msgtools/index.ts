@@ -4,16 +4,10 @@
 
 import { messageAction, type Feature } from "../../framework";
 import { memberMessageEditor } from "../welcome/panel";
-import { commands, sendRoute } from "./commands";
-import {
-	canEdit,
-	canReadSource,
-	cannotEdit,
-	cannotReadSource,
-	editRoute,
-	editor,
-	source,
-} from "./edit";
+import { commands } from "./commands";
+import { canEdit, editRefusal, editRoute, editor } from "./edit";
+import { canReadSource, source, sourceRefusal } from "./source";
+import { sendRoute } from "./write";
 
 export const msgtools: Feature = {
 	name: "msgtools",
@@ -27,7 +21,7 @@ export const msgtools: Feature = {
 			offer: canEdit,
 			// a welcome or goodbye message as posted: its setting (UX proposal)
 			run: async (ctx, m) =>
-				cannotEdit(ctx, m) ??
+				editRefusal(ctx, m) ??
 				(await memberMessageEditor(ctx, m)) ??
 				editor(m),
 		}),
@@ -35,7 +29,7 @@ export const msgtools: Feature = {
 			id: "source",
 			label: "View source",
 			offer: canReadSource,
-			run: (ctx, m) => cannotReadSource(ctx, m) ?? source(ctx, m),
+			run: (ctx, m) => sourceRefusal(ctx, m) ?? source(ctx, m),
 		}),
 	],
 };
