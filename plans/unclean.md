@@ -249,6 +249,33 @@ share or wants its own change:
   word trophies map and `pause.ts` are module-level maps (B).
 - **The demo's autodelete sample** points to removed commands (B).
 
+## Left after D's pass
+
+D's share (framework, docs, the bot's own files, tests/harness, tests/unit, tests/fixtures) was read in full; these findings are left:
+
+- **Framework:**
+    - `design.ts` is a feature-level format (welcome, tickets, panels), not framework; it uses raw component and button style numbers throughout.
+    - `runtime.ts` imports `guildSettings` from the settings feature (pass it in through `FrameworkDeps`), and `createFramework` is about 400 lines (the `DiscordFacade` could be its own file).
+    - `duration.ts` tokenizes text and slash durations with two loops, and its slash errors are sentences while its text errors are codes.
+    - `text.ts`' `TextRegistry` re-indexes `FeatureRegistry.text` for the dispatcher alone; `deleteAfter` keeps `runTextCommand` waiting until the delete.
+    - `asking.ts` holds pagination too; `collectors.ts` holds only a factory for `events.ts`' `Collectors`.
+    - `Arg.kind` is a free string compared to literals (`"words"` also stands for "takes the rest"); the snowflake pattern is written four ways in `args.ts`.
+    - `layout.ts` and `message.ts` copy the row check and the reply reference; "This form is out of date" is worded twice (`interactions.ts`, `elements.ts`).
+    - Long functions: `interactions.ts` `run`/`handleInteraction`, `elements.ts` `pressElement`.
+- **Docs:**
+    - `sitegen.ts` `generateSite` is about 230 lines, and its sidebar repeats the order of `help/catalog.ts`' categories.
+    - A topic page's `summaries.usage` is a sentinel string; `DocsPage`/`RegisteredPage` could be a union of command and topic pages.
+    - `markupToPlain` and the site's `siteText` are near-identical plain renderers; the SlashMention link renderer is copied in the Discord and site renderers.
+- **Bot files:** `startBot` is about 185 lines, and two more `MessageCreate` listeners (autodelete) sit outside the dispatcher; `src/bot/events/` holds a periodic job (`activity.ts`) and a text fallback, not gateway events.
+- **Tests:**
+    - The framework unit harness is still written four times (`fwharness.ts`, `interactions.test.ts`, both wire-snapshot tests).
+    - Throwaway databases are made four ways (start-bot, settings-storage, db-migrations, `framework/helpers.ts`).
+    - The custom_id tree walk is written six times (fake-discord, its text.ts, layout.ts, panels.ts, the wire test).
+    - `messageText`/`textOf`/`bodyText` are one function under three names.
+    - `tests/harness/helpers.ts` and `tests/unit/framework/helpers.ts` are grab-bag names.
+    - The fake Discord's interaction responses, channels and guilds are untyped (`any`), which forces casts in the tests.
+    - The fixture's `fwtest fancyfail` duplicates `fwtest fail`.
+
 # Confirmation pass
 
 Surely once all of these are fixed there will be many more code uncleanliness issues to find. This could go on forever but eventually we will reach diminishing returns, at which point it is time to stop.
