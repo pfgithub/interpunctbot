@@ -1,5 +1,6 @@
 // award: a certificate-style award for someone, padded by the name the server shows.
 
+import type { GuildId, UserId } from "../../../lib/snowflake";
 import { logger } from "../../../observability/log";
 import {
 	arg,
@@ -21,8 +22,8 @@ const log = logger("award");
  */
 export async function shownName(
 	ctx: Ctx,
-	guildId: string,
-	userId: string,
+	guildId: GuildId,
+	userId: UserId,
 ): Promise<string> {
 	try {
 		const member = await ctx.discord.member(guildId, userId);

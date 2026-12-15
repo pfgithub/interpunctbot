@@ -3,7 +3,7 @@
 
 import type { DocsRegistry } from "../registry";
 import { slashPathWords } from "../../bot/slash-mentions";
-import { slashDocsPath } from "../markup/discord";
+import { slashCommandLink } from "../markup/discord";
 import { slashPlainText } from "../markup/plain";
 import { renderMarkup, type MarkupArg } from "../markup/parse";
 import { callRenderer, type Renderers } from "../markup/functions";
@@ -105,11 +105,7 @@ export class SiteMarkup {
 				// a slash command in code style, linked to its page if it has one
 				const words =
 					slashPathWords(raw(args, 0))?.join(" ") ?? raw(args, 0);
-				const page = slashDocsPath(docs, words);
-				const code = "`/" + words + "`";
-				return page === undefined
-					? code
-					: `[${code}](${siteUrl(page)})`;
+				return slashCommandLink(docs, words, words, siteUrl);
 			},
 			Interpunct: () => MENTION + "@inter·punct" + MENTION_END,
 			Optional: (args) => OPT + md(args, 0) + OPT_END,

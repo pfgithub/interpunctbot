@@ -11,7 +11,7 @@ import type { Ctx } from "./context";
 import type { Ask } from "../../db/skipped-asks";
 import { onlyFor } from "./elements";
 import { container, layout, row, textBlock, type Layout } from "./layout";
-import { button, markup, raw, toText, type Text } from "./message";
+import { button, markup, raw, toText, type Action, type Text } from "./message";
 import { reply, update, type Response } from "./response";
 
 /** How long a confirmation can be answered. */
@@ -21,8 +21,6 @@ const CONFIRM_FOR_MS = 5 * 60 * 1000;
 const DESTRUCTIVE = 0xda373c;
 
 /** A button's target: a custom_id, or an element message. */
-type Target<M> = [M] extends [never] ? { customId: string } : { on: M };
-
 /**
  * A red container with the bold question, what is kept and "You can't undo this.", then
  * the action as the danger button, "Don't ask again" (the action, and from then on the
@@ -35,10 +33,10 @@ export function confirmation<M = never>(opts: {
 	detail?: string | Text;
 	/** the danger button's label: the action ("Delete 25 messages"), not "Yes" */
 	action: string;
-	confirm: Target<M>;
+	confirm: Action<M>;
 	/** the action, remembering that this member doesn't want the question again */
-	dontAsk: Target<M>;
-	cancel: Target<M>;
+	dontAsk: Action<M>;
+	cancel: Action<M>;
 }): Layout<M> {
 	const detail = opts.detail ? markup`${toText(opts.detail)} ` : raw("");
 	return layout([

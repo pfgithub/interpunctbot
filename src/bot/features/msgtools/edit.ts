@@ -1,6 +1,7 @@
 // Edit: the editor for a message the bot sent (a modal with its text or design code), who
 // may use it, and the Edit button that opens it from a text command.
 
+import type { ChannelId, MessageId } from "../../../lib/snowflake";
 import { hasPermissions } from "../../../lib/permissions";
 import { PermissionFlagsBits as P } from "discord-api-types/v10";
 import {
@@ -65,9 +66,10 @@ export function editRefusal(ctx: Ctx, m: FetchedMessage): Response | undefined {
  */
 export const editRoute = route({
 	prefix: "EDITMSG",
+	// the ids the bot put in its own custom_id
 	parse: ([channelId = "", messageId = "", value]) => ({
-		channelId,
-		messageId,
+		channelId: channelId as ChannelId,
+		messageId: messageId as MessageId,
 		value,
 	}),
 	async handle(ctx, { channelId, messageId, value }) {

@@ -93,6 +93,27 @@ type Part =
 /** The parts of a fancy message, as Discord's JSON (checked: only what is listed above). */
 export type Design = Part[];
 
+/** `f` on each part, inside boxes too. */
+function eachPart(design: Design, f: (p: Inner) => void): void {
+	for (const p of design)
+		if (p.type === 17) p.components.forEach(f);
+		else f(p);
+}
+
+/** `f` on each part, inside boxes too: what it gives in its place; a box left empty goes. */
+function flatMapParts(design: Design, f: (p: Inner) => Inner[]): Design {
+	return design.flatMap((p): Part[] => {
+		if (p.type !== 17) return f(p);
+		const inside = p.components.flatMap(f);
+		return inside.length ? [{ ...p, components: inside }] : [];
+	});
+}
+
+/** A row of the member's link buttons, not one of the bot's blocks. */
+function isLinkRow(p: Inner): p is { type: 1; components: LinkButton[] } {
+	return p.type === 1 && !slotOf(p);
+}
+
 type J = Record<string, unknown>;
 const obj = (x: unknown): J | undefined =>
 	x && typeof x === "object" && !Array.isArray(x) ? (x as J) : undefined;
@@ -100,9 +121,10 @@ const str = (x: unknown): string | undefined =>
 	typeof x === "string" ? x : undefined;
 
 class Bad extends Error {}
-const bad = (why: string): never => {
+/** What to tell the member; a declaration, so TypeScript knows nothing runs after a call. */
+function bad(why: string): never {
 	throw new Bad(why);
-};
+}
 
 /**
  * A picture hosted by Discord (a file posted in a message, an avatar, an emoji), as a design
@@ -164,7 +186,7 @@ class DesignReader {
 		const u = str(x);
 		if (!u || !/^https?:\/\/\S+$/.test(u))
 			bad(`A ${what} in that design has no web address.`);
-		return u!;
+		return u;
 	}
 
 	private picture(x: unknown): string {
@@ -182,12 +204,12 @@ class DesignReader {
 		if (o?.type !== 10 || content === undefined)
 			bad("A section in that design has something that isn't text.");
 		this.count();
-		this.text += content!.length;
+		this.text += content.length;
 		if (this.text > MAX_LAYOUT_TEXT)
 			bad(
 				`That design has more than ${MAX_LAYOUT_TEXT} characters of text.`,
 			);
-		return { type: 10, content: content! };
+		return { type: 10, content };
 	}
 
 	private media(x: unknown): MediaJson {
@@ -204,7 +226,7 @@ class DesignReader {
 	private linkButton(x: unknown): LinkButton {
 		const o = obj(x);
 		if (o?.type !== 2) bad("That design has something that isn't a part.");
-		if (o!.style !== 5 || !o!.url)
+		if (o.style !== 5 || !o.url)
 			bad(
 				"Buttons in a design can only be links, or inter·punct's own blocks from the editor: the bot doesn't know what another button would do.",
 			);
@@ -212,16 +234,17 @@ class DesignReader {
 		const b: LinkButton = {
 			type: 2,
 			style: 5,
-			url: this.url(o!.url, "button"),
+			url: this.url(o.url, "button"),
 		};
-		const label = str(o!.label);
+		const label = str(o.label);
 		if (label) b.label = label.slice(0, MAX_LABEL);
-		const e = obj(o!.emoji);
+		const e = obj(o.emoji);
 		if (e) {
 			const emoji: Emoji = {};
-			if (str(e.id) && /^\d+$/.test(e.id as string))
-				emoji.id = e.id as string;
-			if (str(e.name)) emoji.name = e.name as string;
+			const id = str(e.id);
+			if (id && /^\d+$/.test(id)) emoji.id = id;
+			const name = str(e.name);
+			if (name) emoji.name = name;
 			if (e.animated === true) emoji.animated = true;
 			if (emoji.id || emoji.name) b.emoji = emoji;
 		}
@@ -382,13 +405,10 @@ export function starterDesign(text: string): Design {
 /** Every text of the design, in order. */
 export function designTexts(design: Design): string[] {
 	const out: string[] = [];
-	const inner = (p: Inner) => {
+	eachPart(design, (p) => {
 		if (p.type === 10) out.push(p.content);
 		else if (p.type === 9) out.push(...p.components.map((t) => t.content));
-	};
-	for (const p of design)
-		if (p.type === 17) p.components.forEach(inner);
-		else inner(p);
+	});
 	return out;
 }
 
@@ -524,13 +544,10 @@ export function designLayout(
 /** The bot's blocks in the design, in order. */
 export function designSlots(design: Design): SlotName[] {
 	const out: SlotName[] = [];
-	const look = (p: Part) => {
+	eachPart(design, (p) => {
 		const slot = slotOf(p);
 		if (slot) out.push(slot);
-	};
-	for (const p of design)
-		if (p.type === 17) p.components.forEach(look);
-		else look(p);
+	});
 	return out;
 }
 
@@ -660,9 +677,9 @@ export function takeLinkRows(design: Design): {
 	links: { label: string; emoji?: string; url: string }[];
 } {
 	const links: { label: string; emoji?: string; url: string }[] = [];
-	const keep = (p: Inner): boolean => {
-		if (p.type !== 1 || slotOf(p)) return true;
-		for (const b of p.components as LinkButton[]) {
+	const out = flatMapParts(design, (p) => {
+		if (!isLinkRow(p)) return [p];
+		for (const b of p.components) {
 			const emoji = b.emoji?.id ?? b.emoji?.name;
 			links.push({
 				label: b.label ?? "",
@@ -670,16 +687,8 @@ export function takeLinkRows(design: Design): {
 				url: b.url,
 			});
 		}
-		return false;
-	};
-	const out: Design = [];
-	for (const p of design)
-		if (p.type !== 17) {
-			if (keep(p)) out.push(p);
-		} else {
-			const inside = p.components.filter(keep);
-			if (inside.length) out.push({ ...p, components: inside });
-		}
+		return [];
+	});
 	return { design: out, links };
 }
 
@@ -689,25 +698,15 @@ export function takeLinkRows(design: Design): {
  */
 export function rowsAsBlock(design: Design, name: SlotName): Design {
 	let placed = false;
-	const swap = (p: Inner): Inner[] => {
+	return flatMapParts(design, (p) => {
 		if (p.type !== 1) return [p];
 		if (placed) return [];
 		placed = true;
 		return [slotRow(name)];
-	};
-	return design.flatMap((p): Part[] => {
-		if (p.type !== 17) return swap(p);
-		const inside = p.components.flatMap(swap);
-		return inside.length ? [{ ...p, components: inside }] : [];
 	});
 }
 
 /** The design without the bot's blocks: for a message that has no parts of the bot's. */
 export function dropBlocks(design: Design): Design {
-	const keep = (p: Inner) => !slotOf(p);
-	return design.flatMap((p): Part[] => {
-		if (p.type !== 17) return keep(p) ? [p] : [];
-		const inside = p.components.filter(keep);
-		return inside.length ? [{ ...p, components: inside }] : [];
-	});
+	return flatMapParts(design, (p) => (slotOf(p) ? [] : [p]));
 }

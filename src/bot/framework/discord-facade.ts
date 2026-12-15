@@ -44,7 +44,7 @@ function guildEmoji(e: d.APIEmoji): GuildEmoji {
 		id: e.id ?? "",
 		name: e.name ?? "",
 		animated: e.animated ?? false,
-		roles: e.roles ?? [],
+		roles: (e.roles ?? []) as RoleId[],
 	};
 }
 
@@ -303,7 +303,7 @@ export function createDiscordFacade(
 					query: { limit },
 				},
 			);
-			return users.map((u) => u.id);
+			return users.map((u) => u.id as UserId);
 		},
 		async removeReaction(channelId, messageId, emoji, userId) {
 			await rest.call(
@@ -322,7 +322,7 @@ export function createDiscordFacade(
 			const channel = await rest.call("POST /users/@me/channels", {
 				body: { recipient_id: userId },
 			});
-			return await facade.send(channel.id, view);
+			return await facade.send(channel.id as ChannelId, view);
 		},
 		async member(guildId, userId) {
 			try {
@@ -372,7 +372,9 @@ export function createDiscordFacade(
 				"GET /guilds/:guild/roles/member-counts",
 				{ params: { guild: guildId } },
 			);
-			return new Map(Object.entries(counts));
+			return new Map(
+				Object.entries(counts).map(([id, n]) => [id as RoleId, n]),
+			);
 		},
 		async ban(guildId, userId, reason) {
 			await rest.call("PUT /guilds/:guild/bans/:user", {

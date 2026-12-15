@@ -2,6 +2,7 @@
 // (tests/scenarios/framework.test.ts): one of each thing the framework does. Tests give it
 // to the bot with `extraFeatures: ["test"]` (../index.ts).
 
+import type { ChannelId } from "../../../../src/lib/snowflake";
 import {
 	arg,
 	button,
@@ -155,7 +156,9 @@ const post = route({
 	prefix: "FWPOST",
 	requires: { guild: true, runner: ["manage_messages_here"] },
 	parse: ([channelId]) =>
-		channelId && /^\d+$/.test(channelId) ? { channelId } : undefined,
+		channelId && /^\d+$/.test(channelId)
+			? { channelId: channelId as ChannelId }
+			: undefined,
 	async handle(ctx, { channelId }) {
 		await ctx.discord.send(
 			channelId,

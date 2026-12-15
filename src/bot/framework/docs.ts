@@ -91,24 +91,14 @@ export function usageErrorText(
 	opts: { slash: boolean; prefix: string },
 ): string {
 	const path = docsPath(cmd);
-	const errorPage =
-		error?.page !== undefined ? docs.page(error.page) : undefined;
 	const what =
 		(error?.details ? error.details + "\n" : "") +
-		(errorPage
-			? // the summary without its "More info" link: the help link follows
-				docs.toDiscord(
-					errorPage.description.split("\n\nMore info:")[0]!,
-					opts,
-				)
-			: error?.reason !== undefined
-				? error.reason
-				: error
-					? sentence(error.message)
-					: "There's more after the last option than I can use.");
+		whatWentWrong(error, docs, opts);
 	if (path === undefined) return what;
 	const cmdPage = docs.page(path);
-	if (!cmdPage) throw new Error(cmd.name + ": no docs page " + path);
+	const usage = cmdPage?.usage;
+	if (!cmdPage || usage === undefined)
+		throw new Error(cmd.name + ": no docs page with a usage at " + path);
 	const example =
 		opts.slash || !("examples" in cmd.docs)
 			? undefined
@@ -116,7 +106,7 @@ export function usageErrorText(
 	return (
 		what +
 		"\nUsage: " +
-		docs.toDiscord(cmdPage.usage, opts) +
+		docs.toDiscord(usage, opts) +
 		(example !== undefined
 			? // an example is DG markup ({Atmention|member}); in a code span, as plain text
 				"\nFor example: `" +
@@ -154,6 +144,21 @@ export async function docsUsage(ctx: Ctx, path: string): Promise<Response> {
 	return fail(raw("Usage: " + render("usage") + " (" + link + ")"));
 }
 
+/**
+ * What's wrong with the arguments, in a sentence: the error page's overview (without its
+ * "More info" link: the help link follows), else the error's own words.
+ */
+function whatWentWrong(
+	error: ArgError | undefined,
+	docs: DocsLookup,
+	opts: { slash: boolean; prefix: string },
+): string {
+	if (!error) return "There's more after the last option than I can use.";
+	const page = error.page === undefined ? undefined : docs.page(error.page);
+	if (page) return docs.toDiscord(page.overview ?? page.description, opts);
+	return error.reason ?? sentence(error.message);
+}
+
 /** A docs page's full URL on interpunct.info. */
 export { docsUrl };
 
@@ -173,11 +178,14 @@ async function pageFor(ctx: Ctx, path: string) {
 	if (!page) throw new Error("no docs page " + path);
 	const prefix = await loadCommandPrefix(ctx);
 	return {
-		render: (part: "usage" | "description") =>
-			ctx.docs.toDiscord(page[part], {
+		render: (part: "usage" | "description") => {
+			const markup = page[part];
+			if (markup === undefined) throw new Error(`${path}: no ${part}`);
+			return ctx.docs.toDiscord(markup, {
 				slash: ctx.surface !== "text",
 				prefix,
-			}),
+			});
+		},
 		link: "<" + docsUrl(path) + ">",
 	};
 }

@@ -28,3 +28,13 @@ describe("env.extraFeatures", () => {
 		expect(env.extraFeatures).toEqual([]);
 	});
 });
+
+describe("env.testRandomSeed", () => {
+	it("is the seed under test only", () => {
+		vi.stubEnv("INTERPUNCT_TEST_RANDOM_SEED", "7");
+		vi.stubEnv("NODE_ENV", "test");
+		expect(env.testRandomSeed).toBe(7);
+		vi.stubEnv("NODE_ENV", "production");
+		expect(env.testRandomSeed).toBeUndefined();
+	});
+});

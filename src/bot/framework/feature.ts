@@ -35,7 +35,7 @@ export type DocsPage =
 			 * in Discord, "In Discord: /settings → …" on the website
 			 */
 			panel?: string;
-			/** not on the website (CommandDocs.hidden) */
+			/** not on the website, as a command with CommandText.hidden (src/docs/registry.ts) */
 			hidden?: true;
 	  }
 	| {

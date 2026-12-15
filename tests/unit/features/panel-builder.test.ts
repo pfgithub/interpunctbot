@@ -12,7 +12,7 @@ import { designCode, type GuildCtx } from "../../../src/bot/framework";
 import { Input } from "../../../src/bot/framework/input";
 import { fakeGuildState, testCtx } from "../test-ctx";
 import { guildPayload, role } from "../framework/guild-payload";
-import { asRoleId } from "../ids";
+import { asChannelId, asRoleId } from "../ids";
 
 const guilds = () =>
 	fakeGuildState("100", [
@@ -58,7 +58,7 @@ const state = (pick?: number): State => ({
 			},
 		},
 	],
-	channel: "2",
+	channel: asChannelId("2"),
 	emojis: [],
 	saved: [],
 	note: "Saved.",

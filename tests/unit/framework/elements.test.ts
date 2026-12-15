@@ -1,6 +1,7 @@
 // src/bot/framework/elements.ts: the custom_id codec and the press path against a real
 // (in-memory SQLite) `elements` table.
 
+import { asChannelId } from "../ids";
 import { describe, expect, it } from "vitest";
 import type { Ctx } from "../../../src/bot/framework/context";
 import {
@@ -403,7 +404,7 @@ describe("creating", () => {
 		const elements = await memoryElements();
 		const ctx = testCtx({ elements, channelId: "77" });
 		expect(await counter.post(ctx, { count: 1 })).toEqual({ id: "1" });
-		await counter.post(ctx, { count: 2 }, "88");
+		await counter.post(ctx, { count: 2 }, asChannelId("88"));
 		expect(ctx.sent.map((s) => s.channelId)).toEqual(["77", "88"]);
 		const b = ctx.sent[0]!.msg.rows![0]![0];
 		expect(b).toMatchObject({ label: "1" });

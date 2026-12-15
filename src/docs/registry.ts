@@ -52,17 +52,20 @@ export type RegisteredPage = {
 	path: string;
 	summaries: {
 		title: string;
-		usage: string;
+		/** a command page's usage line; other pages have none */
+		usage?: string;
 		description: string;
 	};
 	/** what help shows in Discord: a topic page's short part, or a command's whole page */
 	body: string;
-	/** a topic page's rest: on the website only, after `body` (src/bot/framework/feature.ts RegisteredPage) */
+	/** a topic page's rest: on the website only, after `body` (src/bot/framework/feature.ts DocsPage) */
 	more?: string;
-	/** the settings area a topic page is about (src/bot/framework/feature.ts RegisteredPage) */
+	/** the settings area a topic page is about (src/bot/framework/feature.ts DocsPage) */
 	panel?: string;
 	/** an error page (errorDocsPage): what argument errors link to, not a topic to look for */
 	error?: true;
+	/** an error page's overview: its description without the "More info" link */
+	overview?: string;
 	/**
 	 * Not generated on the website, so nothing links to it: help in Discord still shows
 	 * it (owner and debug commands).
@@ -157,7 +160,7 @@ export class DocsRegistry {
 					page.body,
 					page.more ?? "",
 					page.summaries.title,
-					page.summaries.usage,
+					page.summaries.usage ?? "",
 					page.summaries.description,
 				]) {
 					confirmMarkup(markup);
@@ -293,7 +296,6 @@ export function errorDocsPage(
 			"}",
 		summaries: {
 			title: docsPath.slice(docsPath.lastIndexOf("/") + 1),
-			usage: "no usage **error**?¿",
 			description:
 				error.overview.trim() +
 				"\n\nMore info: {LinkSummary|" +
@@ -301,6 +303,7 @@ export function errorDocsPage(
 				"}",
 		},
 		error: true,
+		overview: error.overview.trim(),
 	};
 }
 
@@ -319,7 +322,6 @@ export function topicPage(
 		...(opts.panel !== undefined && { panel: opts.panel }),
 		summaries: {
 			title,
-			usage: "no usage **error**?¿",
 			description: summary,
 		},
 		...(opts.hidden && { hidden: true }),

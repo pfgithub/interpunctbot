@@ -45,6 +45,23 @@ inter·punct:
   @you, :error: Command \`botdev\` not found, type \`ip!notdev\` for a list of commands."
 `;
 
+exports[`help as the website shows it > example bubblewrap.json 1`] = `
+"you:
+  ip!bubblewrap
+inter·punct:
+  @you, ​
+  ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pöp|| ||Pop|| ||Pop||
+  ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop||
+  ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop||
+  ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop||
+  ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop||
+  ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop||
+  ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop||
+  ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop||
+  ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop||
+  ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop|| ||Pop||"
+`;
+
 exports[`help as the website shows it > example calculator.json 1`] = `
 "you:
   ip!calculator
@@ -391,6 +408,14 @@ inter·punct:
   **3**x**3** | theme: **emojis** | difficulty: **custom** (0%) | 0 mines"
 `;
 
+exports[`help as the website shows it > example needle.json 1`] = `
+"you:
+  ip!needle
+inter·punct:
+  @you, Find the needle (|):
+  || |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| ||||||||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| |||| ||"
+`;
+
 exports[`help as the website shows it > example notdev.json 1`] = `
 "you:
   ip!notdev
@@ -459,6 +484,13 @@ exports[`help as the website shows it > example play_game.json 1`] = `
   [​] [​] [​]
   [​] [​] [​]
   [Give Up]"
+`;
+
+exports[`help as the website shows it > example pong.json 1`] = `
+"you:
+  ip!pong
+inter·punct:
+  @you, Ping!"
 `;
 
 exports[`help as the website shows it > example purge.json 1`] = `
