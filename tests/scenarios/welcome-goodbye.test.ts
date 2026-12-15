@@ -264,6 +264,47 @@ describe("welcome / goodbye messages", () => {
 		);
 	});
 
+	it("Edit on a welcome as posted (Apps → interpunct): the welcome's form, and saving it edits that message too", async () => {
+		const s = setup();
+		await save(
+			s,
+			"welcome",
+			s.welcome,
+			"Hi {Name}! Welcome, {Mention}. Bye {Name}.",
+		);
+		await join(s, s.welcome, "new one");
+		const greet = t.discord.botMessagesIn(s.welcome).at(-1)!;
+		expect(t.discord.redact(greet.content)).toBe(
+			"Hi new one! Welcome, <@<user:new one>>. Bye new one.",
+		);
+		const ix = t.discord.messageCommand(greet, s.owner, "interpunct");
+		await t.discord.waitForInteractionResponse(ix);
+		const menu = t.discord.replyMessage(ix);
+		const form = await t.discord.waitForInteractionResponse(
+			t.discord.clickButton(menu, s.owner, buttonIds(menu, "Edit")[0]!),
+		);
+		expect(form.type).toBe(9);
+		// the welcome setting's form, with its template, not the plain message editor
+		expect(JSON.stringify(form.data)).toContain(
+			"Hi {Name}! Welcome, {Mention}. Bye {Name}.",
+		);
+		const saved = t.discord.submitLabelledModal(
+			s.welcome,
+			s.owner,
+			form.data.custom_id,
+			{
+				channel: { type: 8, values: [s.welcome.id] },
+				message: { type: 4, value: "Hello {Mention} ({Name})" },
+			},
+			{ message: menu },
+		);
+		await t.discord.waitForInteractionResponse(saved);
+		await sleep(200);
+		expect(t.discord.redact(greet.content)).toBe(
+			`Hello <@<user:new one>> (new one)`,
+		);
+	});
+
 	it("welcome: a config stored by the old bot keeps pinging what it mentions", async () => {
 		t.discord.allowPings(); // the role ping is the point
 		const guild = t.discord.createGuild();
