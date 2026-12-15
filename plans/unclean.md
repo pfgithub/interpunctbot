@@ -151,6 +151,70 @@ Near-duplicates that should be one name:
 
 14. **Determinism and isolation in tests.** Tests that depend on run order, shared state in the fake that is never reset (`external` stubs and `latency` were found), random inputs without seeds, and temporary directories that aren't cleaned up.
 
+# Parallel sources of truth
+
+Code that rebuilds, guesses or re-checks something another part of the program already
+knows. Each one wants a single source that the others read, not a check that they agree.
+
+- **The docs refer to commands and pages by strings, and a drift check catches mismatches.**
+    - `src/docs/slashforms.ts` guesses a usage line's or example's slash form. It takes the longest leading words that name a command, then pairs the rest with the registered options by position. The `Command` already has its arguments in order with names. `sitegen.ts` has a second copy (`slashParts`).
+    - `help/catalog.ts` lists topics by docs path and command name. A page's `panel` names a settings area by string, and `{Command|…}` names a command by text. `src/docs/drift.ts` checks after the fact that each string exists, and so do the build checks.
+    - The framework fills global maps for the docs (`slashFormOfTextCommand`, `frameworkCommandDocsPaths`, `pagelessCommands`, `globalCommandHelp`, `setRegisteredSlashCommands`), because `src/docs` isn't meant to import the bot. But `drift.ts` imports `settings/home` and `help/catalog` anyway.
+    - `slashDocsPath` (`dg.ts`) finds a page by scanning every command for a matching slash path.
+- **Two permission vocabularies.** The framework's `RunnerPerm` (`requires.ts`) and the docs' `RunnerPermission` (`registry.ts`) name the same permissions differently. `helpData` translates one into the other (`manage_messages_here` → `manage_messages_thischannel`, and it drops `manage_messages`). `slashforms.ts` `permissionText` words the docs' names.
+- **`HelpData` copies `CommandDocs`** into a second shape for the docs registry, keyed by path.
+- **Command calls written by hand in messages:** `` `${prefix}emoji unrestrict ${id}` `` (`emoji/index.ts`), the `lists` texts (`custom-commands/texts.ts`), `purge`, `minesweeper`'s usage line, `styles`, and `channels sendMany has been renamed` (`channels/send.ts`). A renamed command leaves them wrong, and they always show the text form, even to someone using slash commands. They want a framework helper that formats a call to a `Command` with arguments, in the form the person uses.
+- **Help paths are written per command** (`/help/customcommands/quotes/remove` for `command remove`, `/help/channels/slowmode/set`). Each feature picks its own hierarchy, and a feature's panel page sits elsewhere (`/help/autoban`, but `/help/administration/autoban` for its panel). Paths that come from the command or the feature would leave the redirects table as the only list of old URLs.
+- **Discord's REST routes are listed by hand three times:**
+    - the edge's allowlist (`edge/policy.ts`)
+    - the metrics' `ROUTE_WORDS` (`observability/metrics.ts`), which decide which path segments become metric labels
+    - the fake Discord's routes
+      The bot's call sites are a fourth, untyped list. One route table of method and path template could feed the allowlist, the metric labels and a typed REST client. `edge/interactions.ts` `RESPONSE_TYPES` also numbers by hand what `discord-api-types` names.
+- **The unknown-interaction answer parses custom_ids itself** (`slash-command-manager.ts`: `split("|")` and a `#…#` regex). That is a third parser beside `framework/interactions.ts` and `framework/elements.ts`.
+- **Setters that hand data to modules:** `setCommandIds` and `setCommandIdRefresh` (`slash-mentions.ts`), `setGatewayInfo` and `setTimedEventsDb` (metrics), `setLogShard`, `setEditInterval`, and `onElementsPurged` (`jobs/retention.ts`). Also the exported mutable `serverStartTime` (`lib/errors.ts`). Each is a value the bot could pass in where it builds the module (More #1).
+- **Removed-command notices** (`channels/removed.ts`) build fake help paths (`/help/deprecated/…`, `/help/removed/…`) and a "renamed as part of Interpunct Bot 3.0" text. A notice is a command that only answers, but it needs a docs path because every command must have one.
+
+# Full pass: every file
+
+The lists above come from searches, so they miss what no search finds. Once a session's
+current items are done, it reads every file in its share (below), whatever its state, and
+fixes what it finds there. Example: `observability/log.ts` parses `JOURNAL_STREAM` itself
+(`js.split(":")`, `js` for a name) instead of `env.ts` giving `{ dev, ino }`. It checks the
+journal with `fstat` on import, and it calls a process index `shard` (`setLogShard`, the
+`shard=` field). None of that is listed above.
+
+For each file, check:
+
+- Its name, and every name in it, against `plans/naming.md`.
+- Whether it should exist: merge it, split it or move it to where it belongs.
+- Parsing, formatting or rules that another file already has, and facts known in two places
+  (see "Parallel sources of truth").
+- Types: `as` casts, `any`, optional fields that are really a union, strings that should be
+  a union or a branded id, and stringly-typed references.
+- Error handling and async: swallowed errors, unawaited promises, work done on import.
+- Dead code, unused parameters, needless indirection, functions that are too long or take
+  too many parameters.
+- Comments against `plans/naming.md`.
+- Its tests: they test what the file promises, through helpers, not by copying them.
+
+A file's share follows who owns its area. Scenario tests go with the feature they test; tests
+with no single feature go to D.
+
+- **A:** `src/edge`, `src/transport`, `src/observability`, `src/lib`, and `src/env.ts`,
+  `launcher.ts`, `config.ts`, `paths.ts`. Also `scripts/`, `nix/`, `.github/`, `config/`,
+  `assets/`, `tools/`, `website/`, the root config files, `README.md`, `CLAUDE.md`,
+  `plans/` and `tests/edge`. Features: `channels`, `debug`, `emoji`, `logging`, `msgtools`,
+  `pictest`, `speedrun`.
+- **B:** the features `games`, `fun`, `styles`, `panels` and `help`, and all of `demo/`.
+- **C:** `src/db`, `src/jobs`, `src/migrate.ts` and `migrations/`. Features: `autoban`,
+  `autodelete`, `custom-commands`, `pinbottom`, `quickrank`, `settings`, `tickets`,
+  `welcome`.
+- **D:** `src/bot/framework`, `src/docs`, and the files directly in `src/bot` and
+  `src/bot/events`, with `features/index.ts`. Also `tests/harness`, `tests/fixtures`,
+  `tests/unit`, and the scenario tests of no single feature.
+
+A session says in its report which files it read, so none is skipped.
+
 # Confirmation pass
 
 Surely once all of these are fixed there will be many more code uncleanliness issues to find. This could go on forever but eventually we will reach diminishing returns, at which point it is time to stop.
