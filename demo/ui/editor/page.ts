@@ -49,6 +49,7 @@ import {
 } from "../../../src/bot/framework/design-code.ts";
 import { designCode, readDesignCode, readEditorLink } from "../share.ts";
 import { control, parseEmoji, type Field } from "./controls.ts";
+import { createHistory } from "./history.ts";
 import { child, keys, valueAt, type Json } from "./paths.ts";
 
 const STORE = "components-editor";
@@ -452,41 +453,20 @@ function canvasPalette(): [string, PaletteItem[]][] {
 
 // ---------------------------------------------------------------- history
 
-const past: string[] = [];
-let pos = -1;
-let lastKey = "";
-let lastAt = 0;
+const undo = createHistory();
 
-/** Records the document after a change: typing in one field within a second is one step. */
+/** Records the document after a change (`key`: the field typed in, if any). */
 function commit(key = ""): void {
 	// parts from the popover's fields or JSON get keys
 	partKeys.assign(doc);
-	const state = JSON.stringify(doc);
-	if (state === past[pos]) return;
-	const now = Date.now();
-	if (
-		key &&
-		key === lastKey &&
-		now - lastAt < 1000 &&
-		pos === past.length - 1
-	)
-		past[pos] = state;
-	else {
-		past.splice(pos + 1);
-		past.push(state);
-		pos = past.length - 1;
-	}
-	lastKey = key;
-	lastAt = now;
-	localStorage.setItem(STORE, JSON.stringify({ doc, names }));
+	if (undo.record(JSON.stringify(doc), { key, nowMs: Date.now() }))
+		localStorage.setItem(STORE, JSON.stringify({ doc, names }));
 }
 
 function travel(by: number): void {
-	const to = pos + by;
-	if (to < 0 || to >= past.length) return;
-	pos = to;
-	lastKey = "";
-	doc = JSON.parse(past[pos]!) as Doc;
+	const state = undo.travel(by);
+	if (state === undefined) return;
+	doc = JSON.parse(state) as Doc;
 	if (selected != null && get(nodePath(selected)) === undefined)
 		selected = null;
 	localStorage.setItem(STORE, JSON.stringify({ doc, names }));
@@ -497,7 +477,7 @@ function load(d: Doc, more: Names = {}): void {
 	doc = d;
 	names = { ...names, ...more };
 	selected = null;
-	lastKey = "";
+	undo.breakStep();
 	commit();
 	draw(true);
 }
