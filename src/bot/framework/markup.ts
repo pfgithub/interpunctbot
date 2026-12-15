@@ -45,12 +45,9 @@ export function concatText(a: Text, b: Text): Text {
 	return new Text(a.markdown + b.markdown, mergePings(a.pings, b.pings));
 }
 
-/**
- * The bot's original markdown escaping, for docs text (src/docs/markup/). It escapes `]`
- * only before a `"` (a typo in the pattern, kept so those texts don't change).
- */
+/** The bot's original markdown escaping, for docs text (src/docs/markup/). */
 export function escapeDocsText(text: string): string {
-	return text.replace(/(\*|_|`|~|\\|<|>|\[|\]"|'|\(|\)|:)/g, "\\$1");
+	return text.replace(/(\*|_|`|~|\\|<|>|\[|\]|"|'|\(|\)|:)/g, "\\$1");
 }
 
 /**

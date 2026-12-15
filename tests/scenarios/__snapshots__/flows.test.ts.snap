@@ -351,10 +351,10 @@ inter·punct (only owner, edited, owner used /help):
   Games are on by default. Fun commands and games in \`/settings\` → General turns them off for the whole server.
   ### Common problems
   - A button only redraws the game\\: the game had moved on since its buttons were drawn. Check the game, then press again.
-  - "These buttons stopped working because nobody used them for 90 days." or "This message is out of date" → Start a new game.
-  - "It\\'s not your turn." → Wait for the other player to move.
-  - "… challenged …, so only they can join." → The game is for someone else. Start your own with /play.
-  - "Fun commands and games are turned off on this server." → Ask an admin to turn games on in \`/settings\` → General.
+  - \\"These buttons stopped working because nobody used them for 90 days.\\" or \\"This message is out of date\\" → Start a new game.
+  - \\"It\\'s not your turn.\\" → Wait for the other player to move.
+  - \\"… challenged …, so only they can join.\\" → The game is for someone else. Start your own with /play.
+  - \\"Fun commands and games are turned off on this server.\\" → Ask an admin to turn games on in \`/settings\` → General.
   - Trivia needs Add Reactions and Manage Messages in the channel, and goi needs Use External Emojis.
   [More on the website]
   ⟨select: Jump to a topic⟩
@@ -406,10 +406,10 @@ inter·punct (owner used a component):
   Games are on by default. Fun commands and games in \`/settings\` → General turns them off for the whole server.
   ### Common problems
   - A button only redraws the game\\: the game had moved on since its buttons were drawn. Check the game, then press again.
-  - "These buttons stopped working because nobody used them for 90 days." or "This message is out of date" → Start a new game.
-  - "It\\'s not your turn." → Wait for the other player to move.
-  - "… challenged …, so only they can join." → The game is for someone else. Start your own with /play.
-  - "Fun commands and games are turned off on this server." → Ask an admin to turn games on in \`/settings\` → General.
+  - \\"These buttons stopped working because nobody used them for 90 days.\\" or \\"This message is out of date\\" → Start a new game.
+  - \\"It\\'s not your turn.\\" → Wait for the other player to move.
+  - \\"… challenged …, so only they can join.\\" → The game is for someone else. Start your own with /play.
+  - \\"Fun commands and games are turned off on this server.\\" → Ask an admin to turn games on in \`/settings\` → General.
   - Trivia needs Add Reactions and Manage Messages in the channel, and goi needs Use External Emojis.
   -# Shared by @owner from /help
   [More on the website]

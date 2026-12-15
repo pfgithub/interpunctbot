@@ -35,9 +35,9 @@ describe("docs rendering", () => {
 		);
 	});
 
-	it("KNOWN BUG: escapeDocsText escapes ] only before a quote, and a lone quote not at all", () => {
-		expect(escapeDocsText('a] "b"')).toBe('a] "b"');
-		expect(escapeDocsText('a]"')).toBe('a\\]"');
+	it("escapeDocsText escapes every ] and \"", () => {
+		expect(escapeDocsText('a] "b"')).toBe('a\\] \\"b\\"');
+		expect(escapeDocsText('a]"')).toBe('a\\]\\"');
 	});
 
 	it("KNOWN BUG: {Emoji|sub10} shows nothing on the website", () => {

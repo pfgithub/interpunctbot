@@ -226,7 +226,7 @@ describe("reaction games", () => {
 				"Trivia questions from <https://opentdb.com/>
 				**Category**: General Knowledge
 				**Difficulty**: medium
-				**Question**: When\\'s "tea time"?
+				**Question**: When\\'s \\"tea time\\"?
 				**Answers**:
 				> 🇦 - 100
 				> 🇧 - 1000

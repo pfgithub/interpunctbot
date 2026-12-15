@@ -28,7 +28,7 @@ Their messages disappear after the time, with no notice. Members with Manage Mes
 - Nothing is deleted\\: <@<user:bot>> needs Manage Messages in that channel. The rule\\'s card turns orange and says where. Once <@<user:bot>> has the permission again, the rule works again by itself.
 - Old messages stay\\: a rule only deletes messages sent after you add it.
 - Messages that were already waiting to be deleted are still deleted after you delete a rule.
-- "a server can have 30 rules"\\: autopublish rules count too. Delete the ones you don\\'t use, or ask on the support server\\: <https://interpunct.info/support>"
+- \\"a server can have 30 rules\\"\\: autopublish rules count too. Delete the ones you don\\'t use, or ask on the support server\\: <https://interpunct.info/support>"
 `;
 
 exports[`slash commands > commands with text and slash forms > /help with no argument: one private panel of the categories 1`] = `
