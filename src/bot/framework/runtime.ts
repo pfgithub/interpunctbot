@@ -31,6 +31,8 @@ import { ElementStore } from "./elements";
 import { SensitivePictures } from "./sensitive";
 import { Framework } from "./framework";
 import { createDiscordFacade } from "./discord-facade";
+import { env } from "../../env";
+import { seededRandom } from "../../lib/seeded-random";
 
 const log = logger("sensitive pictures");
 
@@ -80,7 +82,9 @@ export function createFramework({
 		}
 	});
 
+	const random = testRandom();
 	const runtime: Runtime = {
+		...(random && { random }),
 		guilds: guildState,
 		settings: guildSettings,
 		discord: createDiscordFacade(rest, sensitivePictures),
@@ -170,4 +174,20 @@ function createDocs(registry: FeatureRegistry): DocsRegistry {
 	for (const cmd of commands)
 		if (cmd.page) pages.push(helpPage(cmd.page, cmd.name));
 	return new DocsRegistry(pages, commands);
+}
+
+/**
+ * Under test with INTERPUNCT_TEST_RANDOM_SEED, ctx.random's seeded numbers: each server's
+ * from the start of the sequence, so what one example does doesn't depend on another's.
+ */
+function testRandom(): Runtime["random"] {
+	const seed = env.testRandomSeed;
+	if (seed === undefined) return undefined;
+	const byGuild = new Map<string, () => number>();
+	return (guildId) => {
+		const key = guildId ?? "";
+		let next = byGuild.get(key);
+		if (!next) byGuild.set(key, (next = seededRandom(seed)));
+		return next();
+	};
 }
