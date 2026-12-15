@@ -411,7 +411,31 @@ export function parseCustomId(
 
 /** The `elements` table. */
 export class ElementStore {
+	/** per row: the end of the last press queued on it in this process */
+	private readonly locks = new Map<number, Promise<void>>();
+
 	constructor(private readonly knex: () => Knex) {}
+
+	/**
+	 * Runs `fn` once the presses queued before it on row `id` are done: one element's
+	 * presses one at a time in this process, so a double click waits for the first instead
+	 * of losing the stage race. An element's presses come to the process with its guild's
+	 * shard, so this is the common case; the stored stage check (advance) covers the rest.
+	 */
+	async withLock<T>(id: number, fn: () => Promise<T>): Promise<T> {
+		const previous = this.locks.get(id) ?? Promise.resolve();
+		let release!: () => void;
+		const mine = new Promise<void>((r) => (release = r));
+		const tail = previous.then(() => mine);
+		this.locks.set(id, tail);
+		await previous;
+		try {
+			return await fn();
+		} finally {
+			release();
+			if (this.locks.get(id) === tail) this.locks.delete(id);
+		}
+	}
 
 	async insert(kind: string, state: unknown, now: number): Promise<number> {
 		const rows: { id: number | string }[] = await this.knex()("elements")
@@ -463,27 +487,6 @@ export class ElementStore {
 				last_used: now,
 			});
 		return updated === 1;
-	}
-}
-
-/**
- * One element's presses one at a time in this process, so a double click waits for the
- * first instead of losing the stage race. An element's presses come to the process with
- * its guild's shard, so this is the common case; the stored stage check covers the rest.
- */
-const locks = new Map<number, Promise<void>>();
-async function withLock<T>(id: number, fn: () => Promise<T>): Promise<T> {
-	const previous = locks.get(id) ?? Promise.resolve();
-	let release!: () => void;
-	const mine = new Promise<void>((r) => (release = r));
-	const tail = previous.then(() => mine);
-	locks.set(id, tail);
-	await previous;
-	try {
-		return await fn();
-	} finally {
-		release();
-		if (locks.get(id) === tail) locks.delete(id);
 	}
 }
 
@@ -793,8 +796,12 @@ export async function pressElement(
 	}
 	if (parts[0] === DRAFT) {
 		const draftId = parseInt(parts[1] ?? "", 36);
-		return await withLock(press.id, () => reopenDraft(p, draftId));
+		return await p.ctx.elements.withLock(press.id, () =>
+			reopenDraft(p, draftId),
+		);
 	}
 	const msg: unknown = el.decode([...parts, ...inputs]);
-	return await withLock(press.id, () => act(p, msg, parts, opener));
+	return await p.ctx.elements.withLock(press.id, () =>
+		act(p, msg, parts, opener),
+	);
 }
