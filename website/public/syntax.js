@@ -2,23 +2,6 @@
 // Slash by default; ?syntax=text (used by links from ip!help) or the toggle switches, and
 // the choice is remembered in this browser.
 (function () {
-	// wildcard redirects (the old Netlify /support/* rules): GitHub Pages serves 404.html for these
-	var wild = {
-		"/support/": "https://discord.gg/e7BmyqD",
-		"/invite/": "/invite/",
-		"/invite_no_slash/": "/invite_no_slash/",
-	};
-	for (var prefix in wild) {
-		if (
-			location.pathname.indexOf(prefix) === 0 &&
-			location.pathname !== prefix &&
-			document.title.indexOf("404") === 0
-		) {
-			location.replace(wild[prefix]);
-			return;
-		}
-	}
-
 	var KEY = "ip-syntax";
 	function get() {
 		var q = new URLSearchParams(location.search).get("syntax");

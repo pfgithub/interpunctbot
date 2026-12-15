@@ -84,7 +84,8 @@ const redirects = JSON.parse(
 );
 for (const [from, to] of Object.entries(redirects)) {
 	if (from.startsWith("//")) continue;
-	if (!exists(from + "/"))
+	// "/path/*": done by the 404 page, nothing is generated for it
+	if (!from.endsWith("/*") && !exists(from + "/"))
 		problems.push(`redirect ${from} was not generated`);
 	check(to, "redirects.json " + from);
 }

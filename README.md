@@ -110,12 +110,11 @@ Every script works on Windows (cmd or PowerShell) as well as Linux, macOS and WS
 
 ## Other scripts
 
-| path                            | what                                                                                                                                                                       |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `scripts/dev.sh`                | `npm run dev` without the build                                                                                                                                            |
-| `scripts/guildstate-memory.mjs` | measures the memory `GuildState` (`src/transport/guilds.ts`) keeps per guild; rerun it when that grows (the script's header has the budget)                                |
-| `scripts/agent/`                | lets a Claude Code cloud session reach a server over SSH through its HTTPS proxy and deploy a test VM; the server side is `nix/agent-access.nix` (runbook: "Agent access") |
-| `tools/coverage-report/`        | the second half of `npm run coverage`                                                                                                                                      |
+| path                     | what                                                                                                                                                                       |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scripts/dev.sh`         | `npm run dev` without the build                                                                                                                                            |
+| `scripts/agent/`         | lets a Claude Code cloud session reach a server over SSH through its HTTPS proxy and deploy a test VM; the server side is `nix/agent-access.nix` (runbook: "Agent access") |
+| `tools/coverage-report/` | the second half of `npm run coverage`                                                                                                                                      |
 
 ## Preview the docs
 
