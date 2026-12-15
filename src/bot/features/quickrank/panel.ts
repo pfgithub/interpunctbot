@@ -758,13 +758,21 @@ export const quickrankPanel = element<State, Msg, InServer>({
 							.filter((n) => n),
 					),
 				];
-				const bad = names.find(
-					(n) => n.includes(",") || isPrototypeKey(n.toLowerCase()),
-				);
+				const bad = names.find((n) => n.includes(","));
 				if (bad)
 					return {
 						response: warn(
 							`${code(bad)} can't be a name: names can't have commas.`,
+						),
+					};
+				// names are stored as object keys (QuickrankConfig.nameAlias)
+				const reserved = names.find((n) =>
+					isPrototypeKey(n.toLowerCase()),
+				);
+				if (reserved)
+					return {
+						response: warn(
+							`${code(reserved)} can't be a name. Choose another.`,
 						),
 					};
 				const taken = names.find((n) =>

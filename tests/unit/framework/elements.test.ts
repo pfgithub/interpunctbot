@@ -136,7 +136,9 @@ describe("pressing", () => {
 		expect((await elements.load(row))!.stage).toBe(2);
 		expect(
 			errorOf((await press("E|TESTCOUNT|1|0|a,1")).responses[0]!),
-		).toBe("This game no longer exists.");
+		).toBe(
+			"These buttons stopped working because nobody used them for 90 days. Use the command again to get new ones.",
+		);
 		// a row of another kind under this id: nothing of it is drawn
 		const other = await elements.insert("OTHER", {}, 0);
 		const otherKind = await press(
@@ -144,7 +146,7 @@ describe("pressing", () => {
 		);
 		expect(otherKind.stale).toBe("refused");
 		expect(errorOf(otherKind.responses[0]!)).toBe(
-			"This button is no longer active.",
+			"This message is out of date, and I couldn't update it. Use the command again to get a new one.",
 		);
 	});
 
@@ -168,7 +170,7 @@ describe("pressing", () => {
 		expect(r.stale).toBe("refused");
 		expect(r.error).toBeInstanceOf(TypeError);
 		expect(errorOf(r.responses[0]!)).toBe(
-			"This button is no longer active.",
+			"This message is out of date, and I couldn't update it. Use the command again to get a new one.",
 		);
 	});
 
@@ -193,7 +195,7 @@ describe("pressing", () => {
 		);
 		expect(r.stale).toBe("refused");
 		expect(errorOf(r.responses[0]!)).toBe(
-			"This button is no longer active.",
+			"This message is out of date, and I couldn't update it. Use the command again to get a new one.",
 		);
 	});
 
@@ -221,7 +223,7 @@ describe("pressing", () => {
 		const r = await press(customIdOf(created), [], dm);
 		expect(r.denied).toBe(true);
 		expect(errorOf(r.responses[0]!)).toBe(
-			"This command cannot be used in a PM",
+			"You can only do that in a server, not in DMs.",
 		);
 	});
 

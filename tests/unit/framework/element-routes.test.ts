@@ -24,14 +24,6 @@ const counter = element<{ count: number }, string>({
 			? { state: { count: s.count + 1 } }
 			: { response: fail("no") },
 });
-const fancy = element<object, string>({
-	kind: "LFANCY",
-	errorStyle: "cross",
-	encode: (m) => [m],
-	decode: ([m]) => m,
-	render: () => ({ text: undefined, rows: [] }),
-	update: () => ({ response: fail("nope") }),
-});
 // `OLD|<id base 36>|<kind>|<stage>|<name>`, as the button games' GAME ids
 const old = elementRoute({
 	prefix: "OLD",
@@ -48,7 +40,7 @@ const old = elementRoute({
 });
 
 const setup = () =>
-	fwHarness([{ name: "t", elements: [counter, fancy], routes: [old] }]);
+	fwHarness([{ name: "t", elements: [counter], routes: [old] }]);
 const lastContent = (h: Awaited<ReturnType<typeof setup>>) => {
 	const r = h.sent.at(-1)!;
 	if (!("respond" in r) || !("data" in r.respond))
@@ -82,7 +74,7 @@ describe("element routes", () => {
 		const h = await setup();
 		await h.handle(press("OLD|1|PANL|0|x"));
 		expect(lastContent(h)).toBe(
-			"<:error:508841130503438356> This button is no longer active.",
+			"<:error:0> This message is out of date, and I couldn't update it. Use the command again to get a new one.",
 		);
 		const id = await h.elements.insert("LCOUNT", { count: 4 }, 0);
 		await h.handle(press(`OLD|${id.toString(36)}|LCOUNT|x|x`));
@@ -92,19 +84,12 @@ describe("element routes", () => {
 		expect((await h.elements.load(id))!.stage).toBe(0);
 		await h.handle(press("OLD|1|LCOUNT"));
 		expect(lastContent(h)).toBe(
-			"<:error:508841130503438356> This game no longer exists.",
+			"<:error:0> These buttons stopped working because nobody used them for 90 days. Use the command again to get new ones.",
 		);
 		await h.handle(press("OLD|zz|LCOUNT|0|add,1"));
 		expect(lastContent(h)).toBe(
-			"<:error:508841130503438356> This game no longer exists.",
+			"<:error:0> These buttons stopped working because nobody used them for 90 days. Use the command again to get new ones.",
 		);
-	});
-
-	it("an element's errors in its style", async () => {
-		const h = await setup();
-		const id = await h.elements.insert("LFANCY", {}, 0);
-		await h.handle(press(`E|LFANCY|${id.toString(36)}|0|x`));
-		expect(lastContent(h)).toBe("× Error: nope");
 	});
 });
 

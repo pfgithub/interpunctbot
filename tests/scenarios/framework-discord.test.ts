@@ -10,8 +10,7 @@ import { useBot } from "../harness/bot";
 import type { FakeMessage } from "../harness/fake-discord";
 
 const V2 = 1 << 15;
-const INTERNAL_ERROR =
-	"Uh oh! Something went wrong while handling this interaction";
+const INTERNAL_ERROR = "<:error:0> Something went wrong on my side";
 
 type Component = {
 	type: number;
@@ -76,7 +75,7 @@ describe("framework: newer Discord features", () => {
 		expect(msg.flags & V2).toBe(V2);
 		expect(msg.content).toBe("");
 		expect(texts(msg)).toEqual([
-			`<@${s.owner.id}>, <:success:508840840416854026> A card for <@1>`,
+			`<@${s.owner.id}>, <:success:0> A card for <@1>`,
 			"**bold**",
 		]);
 	});
@@ -125,7 +124,7 @@ describe("framework: newer Discord features", () => {
 		// a v2 message can't become a legacy one: refused before anything is sent
 		const callsBefore = t.discord.calls.length;
 		const back = await click(msg, s, "Back");
-		expect(back.data.content).toBe(INTERNAL_ERROR);
+		expect(back.data.content).toContain(INTERNAL_ERROR);
 		expect(msg.flags & V2).toBe(V2);
 		expect(
 			t.discord.calls
@@ -161,7 +160,7 @@ describe("framework: newer Discord features", () => {
 		const s = setup();
 		const start = t.discord.mark();
 		const reply = await text(s, "ip!fwnew relay", /Relayed/);
-		expect(reply.content).toBe(`<@${s.owner.id}>,  Relayed.`);
+		expect(reply.content).toBe(`<@${s.owner.id}>, Relayed.`);
 		const edited = t.discord
 			.botMessagesIn(s.general)
 			.find((m) => m.flags & V2 && texts(m)[0] === "A card for <@1>")!;

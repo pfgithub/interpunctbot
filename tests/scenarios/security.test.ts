@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { useBot, dbJson } from "../harness/bot";
-import { Perm, effectivePings } from "../harness/fake-discord";
+import {
+	Perm,
+	effectivePings,
+	type FakeMessage,
+	type FakeRole,
+	type FakeUser,
+} from "../harness/fake-discord";
+import { rowsOf, textOf } from "../harness/layout";
 
 const POST_MSG = "POST /channels/:channel_id/messages";
 
@@ -17,18 +24,45 @@ describe("security audit", () => {
 		return { guild, general, member, owner: guild.owner };
 	}
 
+	/**
+	 * `user` keeps `text` at the bottom of #general through the pinbottom page (ip!pinbottom,
+	 * then Keep a message at the bottom and its form); the form's answer.
+	 */
+	async function keepAtBottom(
+		s: ReturnType<typeof setup>,
+		user: FakeUser,
+		text: string,
+	) {
+		const start = t.discord.mark();
+		t.discord.userSends(s.general, user, "ip!pinbottom");
+		await t.discord.waitForBotMessage(s.general, { after: start });
+		const page = t.discord.botMessagesIn(s.general).at(-1)!;
+		const add = rowsOf(page as any)
+			.flatMap((r) => r.components)
+			.find((c) => c.custom_id?.endsWith("|a")).custom_id;
+		const form = await t.discord.waitForInteractionResponse(
+			t.discord.clickButton(page, user, add),
+		);
+		const submit = t.discord.submitLabelledModal(
+			s.general,
+			user,
+			form.data.custom_id,
+			{
+				channel: { type: 8, values: [s.general.id] },
+				message: { type: 4, value: text },
+			},
+			{ message: page },
+		);
+		await t.discord.waitForInteractionResponse(submit);
+		return submit;
+	}
+
 	it("pinbottom: @everyone set by someone with Mention Everyone re-pings on every repost", async () => {
 		// Intended: someone with Mention Everyone may put pings in the pinned
 		// message. With mentions off by default, the repost opts in explicitly.
 		t.discord.allowPings();
 		const s = setup();
-		const start = t.discord.mark();
-		t.discord.userSends(
-			s.general,
-			s.owner,
-			`ip!pinbottom <#${s.general.id}> @everyone free nitro`,
-		);
-		await t.discord.waitForBotMessage(s.general, { after: start });
+		await keepAtBottom(s, s.owner, "@everyone free nitro");
 		const after = t.discord.mark();
 		t.discord.userSends(s.general, s.member, "hi");
 		const post = await t.discord.waitForCall(
@@ -49,17 +83,13 @@ describe("security audit", () => {
 		const mod = t.discord.makeUser("mod");
 		s.guild.everyone.permissions &= ~Perm.MentionEveryone;
 		s.guild.addMember(mod, [s.guild.addRole("mod", Perm.ManageGuild)]);
-		const start = t.discord.mark();
-		t.discord.userSends(
-			s.general,
-			mod,
-			`ip!pinbottom <#${s.general.id}> @everyone free nitro`,
-		);
-		const reply = await t.discord.waitForBotMessage(s.general, {
-			after: start,
+		const saved = await keepAtBottom(s, mod, "@everyone free nitro");
+		// the page is redrawn, then a warning follows
+		const warning = await t.discord.waitForInteractionResponse(saved, {
+			nth: 1,
 		});
-		expect(t.discord.redact(reply.body.content)).toContain(
-			"you must have permission to MENTION_EVERYONE",
+		expect(textOf(warning.data)).toContain(
+			"I took the mentions out: only someone with **Mention Everyone** can put @everyone, @here, members or roles in it.",
 		);
 		await new Promise((r) => setTimeout(r, 300));
 		const after = t.discord.mark();
@@ -138,7 +168,7 @@ describe("security audit", () => {
 			const reply = await t.discord.waitForBotMessage(s.general, {
 				after: start,
 			});
-			expect(reply.body.content).toContain("not found");
+			expect(reply.body.content).toContain("I don't know the command");
 		}
 	});
 
@@ -149,7 +179,7 @@ describe("security audit", () => {
 			const ix = t.discord.clickButton(msg, s.member, id);
 			const res = await t.discord.waitForInteractionResponse(ix);
 			expect(res.data.content).toBe(
-				`<:error:508841130503438356> Unsupported button kind \`${id.slice(3)}\`.`,
+				"<:error:0> I don't have this button anymore, so it does nothing. Use the command again to get new buttons.",
 			);
 			expect(res.data.flags).toBe(64);
 		}
@@ -161,16 +191,111 @@ describe("security audit", () => {
 		const ix = t.discord.clickButton(msg, s.member, "#0#GAME|zz|TTT|0|x");
 		const res = await t.discord.waitForInteractionResponse(ix);
 		expect(res.data.content).toBe(
-			"<:error:508841130503438356> This game no longer exists.",
+			"<:error:0> These buttons stopped working because nobody used them for 90 days. Use the command again to get new ones.",
 		);
 		expect(res.data.flags).toBe(64);
 	});
 
+	/** The last answer to an interaction, once it has settled (a redraw, then any warning). */
+	async function answer(ix: { id: string }): Promise<string> {
+		await t.discord.waitForInteractionResponse(ix);
+		await new Promise((r) => setTimeout(r, 300));
+		const last = t.discord.interactionResponses.get(ix.id)!.at(-1);
+		const text = t.discord.redact(textOf(last.data ?? {}));
+		// a page redrawn without a warning: the change was taken
+		return text.startsWith("## ") ? "(saved)" : text;
+	}
+	const buttonOf = (msg: FakeMessage, name: string): string =>
+		rowsOf(msg as any)
+			.flatMap((r) => r.components)
+			.find((c) => c.custom_id?.endsWith("|" + name)).custom_id;
+	async function openPage(s: ReturnType<typeof setup>, cmd: string) {
+		const start = t.discord.mark();
+		t.discord.userSends(s.general, s.owner, cmd);
+		await t.discord.waitForBotMessage(s.general, { after: start });
+		return t.discord.botMessagesIn(s.general).at(-1)!;
+	}
+	/** The saved replies page (ip!command): Add a reply and its form. */
+	async function savedReplies(s: ReturnType<typeof setup>) {
+		const page = await openPage(s, "ip!command");
+		return {
+			async add(name: string) {
+				const form = await t.discord.waitForInteractionResponse(
+					t.discord.clickButton(page, s.owner, buttonOf(page, "a")),
+				);
+				return await answer(
+					t.discord.submitLabelledModal(
+						s.general,
+						s.owner,
+						form.data.custom_id,
+						{
+							name: { type: 4, value: name },
+							text: { type: 4, value: "hi" },
+						},
+						{ message: page },
+					),
+				);
+			},
+		};
+	}
+	/** The quickrank page (ip!quickrank): Add a rank for `role` with the name `name`. */
+	async function quickrank(s: ReturnType<typeof setup>) {
+		const page = await openPage(s, "ip!quickrank");
+		return {
+			async add(role: FakeRole, name: string) {
+				await answer(
+					t.discord.clickButton(page, s.owner, buttonOf(page, "n")),
+				);
+				await answer(
+					t.discord.chooseInSelect(
+						page,
+						s.owner,
+						buttonOf(page, "v,role"),
+						[role.id],
+						{
+							roles: {
+								[role.id]: { id: role.id, name: role.name },
+							},
+						},
+					),
+				);
+				const form = await t.discord.waitForInteractionResponse(
+					t.discord.clickButton(page, s.owner, buttonOf(page, "x")),
+				);
+				const named = await answer(
+					t.discord.submitLabelledModal(
+						s.general,
+						s.owner,
+						form.data.custom_id,
+						{ names: { type: 4, value: name } },
+						{ message: page },
+					),
+				);
+				if (named.includes("can't be a name")) {
+					await answer(
+						t.discord.clickButton(
+							page,
+							s.owner,
+							buttonOf(page, "c"),
+						),
+					);
+					return named;
+				}
+				return await answer(
+					t.discord.clickButton(page, s.owner, buttonOf(page, "s")),
+				);
+			},
+		};
+	}
+
 	it("custom commands and lists refuse prototype keys", async () => {
 		const s = setup();
+		const replies = await savedReplies(s);
+		for (const name of ["__proto__", "constructor"])
+			expect(await replies.add(name)).toContain(
+				"can't be a command's name. Choose another.",
+			);
 		for (const [cmd, want] of [
-			["ip!command add __proto__ hi", "That name is reserved"],
-			["ip!command add constructor hi", "That name is reserved"],
 			[
 				"ip!lists add __proto__ https://pastebin.com/AbCd1234",
 				"List name must be safe",
@@ -189,10 +314,23 @@ describe("security audit", () => {
 	// None of them may crash, reach Object.prototype, or be stored as a name.
 	it("prototype keys in every user-text lookup", async () => {
 		const s = setup();
-		const role = s.guild.addRole("gold");
+		const keys = [
+			"__proto__",
+			"constructor",
+			"prototype",
+			"toString",
+			"hasOwnProperty",
+		];
+		// a role for each name's rank
+		const roles = new Map(
+			keys.map((k) => [k, s.guild.addRole("gold " + k)]),
+		);
 		const botRole = s.guild.roles.find((r) => r.name === "inter·punct")!;
-		botRole.position = 100; // above "gold", so quickrank gets to the name
+		botRole.position = 100; // above the ranks' roles, so quickrank gets to the name
 		s.guild.setRolePermissions(botRole, botRole.permissions);
+		await new Promise((r) => setTimeout(r, 300));
+		const replies = await savedReplies(s);
+		const ranks = await quickrank(s);
 		const entries: [string, Record<string, string>][] = [];
 		const say = async (text: string) => {
 			const start = t.discord.mark();
@@ -223,26 +361,18 @@ describe("security audit", () => {
 		});
 		// the game's id (base 36), from its first button: E|<kind>|<id>|<stage>|<name>
 		const gameId = /^#[^#]*#E\|\w+\|([^|]+)\|/.exec(
-			game.body.components[0].components[0].custom_id,
+			rowsOf(game.body)[0]!.components[0].custom_id,
 		)![1];
 
-		for (const key of [
-			"__proto__",
-			"constructor",
-			"prototype",
-			"toString",
-			"hasOwnProperty",
-		]) {
+		for (const key of keys) {
 			const r: Record<string, string> = {};
 			r.command = await say(`ip!${key}`);
 			r.help = await say(`ip!help ${key}`);
-			r.customCommand = await say(`ip!command add ${key} hi`);
+			r.customCommand = await replies.add(key);
 			r.list = await say(
 				`ip!lists add ${key} https://pastebin.com/AbCd1234`,
 			);
-			r.quickrankName = await say(
-				`ip!quickrank add named \`${key}\` <@&${role.id}>`,
-			);
+			r.quickrankName = await ranks.add(roles.get(key)!, key);
 			r.rankName = await say(`ip!rank <@${s.member.id}> ${key}`);
 			r.duration = await say(`ip!remindme 5 ${key} hi`);
 			r.button = await click(`#0#${key}`);
@@ -251,76 +381,79 @@ describe("security audit", () => {
 			const slash = await t.discord.waitForInteractionResponse(
 				t.discord.slashCommand(s.general, s.member, key),
 			);
-			r.slashCommand = slash.data.content;
+			r.slashCommand = slash.data.content.replace(
+				/<\/(\w+):\d+>/g,
+				"</$1:<id>>",
+			);
 			entries.push([key, r]);
 		}
 		// (fromEntries: a "__proto__" entry stays an own property)
 		expect(Object.fromEntries(entries)).toMatchInlineSnapshot(`
 			{
 			  "__proto__": {
-			    "button": "<:error:508841130503438356> Unsupported button kind \`__proto__\`.",
+			    "button": "<:error:0> I don't have this button anymore, so it does nothing. Use the command again to get new buttons.",
 			    "command": "(no reply)",
-			    "customCommand": "<:error:<id>> That name is reserved. Pick a different name.",
-			    "duration": "<:error:<id>> Usage: \`ip!remindme <time> [message]\`",
-			    "gameId": "<:error:508841130503438356> This game no longer exists.",
-			    "gameKind": "<:error:508841130503438356> This button is no longer active.",
-			    "help": "<:error:<id>> That help page could not be found. To see every topic, use \`ip!help\`.",
-			    "list": "<:error:<id>> List name must be safe",
-			    "quickrankName": "<:error:<id>> Usage: \`ip!quickrank add named <name> <role>\`",
-			    "rankName": "<:error:<id>> I don\\'t know that rank. See the rank names with \`ip!quickrank list\`.",
-			    "slashCommand": "<:error:508841130503438356> Unsupported interaction / This command should not exist.",
+			    "customCommand": "<:warning:0> \`__proto__\` can't be a command's name. Choose another.",
+			    "duration": "<:error:0> I don\\'t know that unit. Use s, m, h, d, w, mo or y, like 10m.",
+			    "gameId": "<:error:0> These buttons stopped working because nobody used them for 90 days. Use the command again to get new ones.",
+			    "gameKind": "<:error:0> This message is out of date, and I couldn't update it. Use the command again to get a new one.",
+			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
+			    "list": "<:error:0> List name must be safe",
+			    "quickrankName": "<:warning:0> \`__proto__\` can't be a name. Choose another.",
+			    "rankName": "<:error:0> I don\\'t know that rank. See the rank names in \`ip!quickrank\`.",
+			    "slashCommand": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
 			  },
 			  "constructor": {
-			    "button": "<:error:508841130503438356> Unsupported button kind \`constructor\`.",
-			    "command": "<:error:<id>> Command \`ip!constructor\` not found. Type \`ip!help\` for a list of commands.",
-			    "customCommand": "<:error:<id>> That name is reserved. Pick a different name.",
-			    "duration": "<:error:<id>> Usage: \`ip!remindme <time> [message]\`",
-			    "gameId": "<:error:508841130503438356> This game no longer exists.",
-			    "gameKind": "<:error:508841130503438356> This button is no longer active.",
-			    "help": "<:error:<id>> That help page could not be found. To see every topic, use \`ip!help\`.",
-			    "list": "<:error:<id>> That name is reserved. Pick a different name.",
-			    "quickrankName": "<:error:<id>> That name is reserved. Pick a different name.",
-			    "rankName": "<:error:<id>> I don\\'t know that rank. See the rank names with \`ip!quickrank list\`.",
-			    "slashCommand": "<:error:508841130503438356> Unsupported interaction / This command should not exist.",
+			    "button": "<:error:0> I don't have this button anymore, so it does nothing. Use the command again to get new buttons.",
+			    "command": "<:error:0> I don't know the command \`ip!constructor\`. To see the commands, use \`ip!help\`.",
+			    "customCommand": "<:warning:0> \`constructor\` can't be a command's name. Choose another.",
+			    "duration": "<:error:0> I don\\'t know that unit. Use s, m, h, d, w, mo or y, like 10m.",
+			    "gameId": "<:error:0> These buttons stopped working because nobody used them for 90 days. Use the command again to get new ones.",
+			    "gameKind": "<:error:0> This message is out of date, and I couldn't update it. Use the command again to get a new one.",
+			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
+			    "list": "<:error:0> That name is reserved. Pick a different name.",
+			    "quickrankName": "<:warning:0> \`constructor\` can't be a name. Choose another.",
+			    "rankName": "<:error:0> I don\\'t know that rank. See the rank names in \`ip!quickrank\`.",
+			    "slashCommand": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
 			  },
 			  "hasOwnProperty": {
-			    "button": "<:error:508841130503438356> Unsupported button kind \`hasOwnProperty\`.",
-			    "command": "<:error:<id>> Command \`ip!hasOwnProperty\` not found. Type \`ip!help\` for a list of commands.",
-			    "customCommand": "<:success:<id>> Command added. Try it with \`ip!hasownproperty\`",
-			    "duration": "<:error:<id>> Usage: \`ip!remindme <time> [message]\`",
-			    "gameId": "<:error:508841130503438356> This game no longer exists.",
-			    "gameKind": "<:error:508841130503438356> This button is no longer active.",
-			    "help": "<:error:<id>> That help page could not be found. To see every topic, use \`ip!help\`.",
-			    "list": "<:error:<id>> Command hasownproperty already exists, edit it with \`ip!lists edit hasownproperty https://pastebin.com/AbCd1234\` or delete it with \`ip!command remove hasownproperty\`",
-			    "quickrankName": "<:success:<id>> Done!",
-			    "rankName": "<@<user:owner>>, No roles were given. member already has @gold",
-			    "slashCommand": "<:error:508841130503438356> Unsupported interaction / This command should not exist.",
+			    "button": "<:error:0> I don't have this button anymore, so it does nothing. Use the command again to get new buttons.",
+			    "command": "<:error:0> I don't know the command \`ip!hasOwnProperty\`. To see the commands, use \`ip!help\`.",
+			    "customCommand": "(saved)",
+			    "duration": "<:error:0> I don\\'t know that unit. Use s, m, h, d, w, mo or y, like 10m.",
+			    "gameId": "<:error:0> These buttons stopped working because nobody used them for 90 days. Use the command again to get new ones.",
+			    "gameKind": "<:error:0> This message is out of date, and I couldn't update it. Use the command again to get a new one.",
+			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
+			    "list": "<:error:0> Command hasownproperty already exists, edit it with \`ip!lists edit hasownproperty https://pastebin.com/AbCd1234\` or delete it with \`ip!command remove hasownproperty\`",
+			    "quickrankName": "(saved)",
+			    "rankName": "<@<user:member>>, You were given the role <@&<role:gold hasOwnProperty>> by <@<user:owner>>",
+			    "slashCommand": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
 			  },
 			  "prototype": {
-			    "button": "<:error:508841130503438356> Unsupported button kind \`prototype\`.",
-			    "command": "<:error:<id>> Command \`ip!prototype\` not found. Type \`ip!help\` for a list of commands.",
-			    "customCommand": "<:error:<id>> That name is reserved. Pick a different name.",
-			    "duration": "<:error:<id>> Usage: \`ip!remindme <time> [message]\`",
-			    "gameId": "<:error:508841130503438356> This game no longer exists.",
-			    "gameKind": "<:error:508841130503438356> This button is no longer active.",
-			    "help": "<:error:<id>> That help page could not be found. To see every topic, use \`ip!help\`.",
-			    "list": "<:error:<id>> That name is reserved. Pick a different name.",
-			    "quickrankName": "<:error:<id>> That name is reserved. Pick a different name.",
-			    "rankName": "<:error:<id>> I don\\'t know that rank. See the rank names with \`ip!quickrank list\`.",
-			    "slashCommand": "<:error:508841130503438356> Unsupported interaction / This command should not exist.",
+			    "button": "<:error:0> I don't have this button anymore, so it does nothing. Use the command again to get new buttons.",
+			    "command": "<:error:0> I don't know the command \`ip!prototype\`. To see the commands, use \`ip!help\`.",
+			    "customCommand": "<:warning:0> \`prototype\` can't be a command's name. Choose another.",
+			    "duration": "<:error:0> I don\\'t know that unit. Use s, m, h, d, w, mo or y, like 10m.",
+			    "gameId": "<:error:0> These buttons stopped working because nobody used them for 90 days. Use the command again to get new ones.",
+			    "gameKind": "<:error:0> This message is out of date, and I couldn't update it. Use the command again to get a new one.",
+			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
+			    "list": "<:error:0> That name is reserved. Pick a different name.",
+			    "quickrankName": "<:warning:0> \`prototype\` can't be a name. Choose another.",
+			    "rankName": "<:error:0> I don\\'t know that rank. See the rank names in \`ip!quickrank\`.",
+			    "slashCommand": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
 			  },
 			  "toString": {
-			    "button": "<:error:508841130503438356> Unsupported button kind \`toString\`.",
-			    "command": "<:error:<id>> Command \`ip!toString\` not found. Type \`ip!help\` for a list of commands.",
-			    "customCommand": "<:success:<id>> Command added. Try it with \`ip!tostring\`",
-			    "duration": "<:error:<id>> Usage: \`ip!remindme <time> [message]\`",
-			    "gameId": "<:error:508841130503438356> This game no longer exists.",
-			    "gameKind": "<:error:508841130503438356> This button is no longer active.",
-			    "help": "<:error:<id>> That help page could not be found. To see every topic, use \`ip!help\`.",
-			    "list": "<:error:<id>> Command tostring already exists, edit it with \`ip!lists edit tostring https://pastebin.com/AbCd1234\` or delete it with \`ip!command remove tostring\`",
-			    "quickrankName": "<:success:<id>> Done!",
-			    "rankName": "<@<user:member>>, You were given the role <@&<role:gold>> by <@<user:owner>>",
-			    "slashCommand": "<:error:508841130503438356> Unsupported interaction / This command should not exist.",
+			    "button": "<:error:0> I don't have this button anymore, so it does nothing. Use the command again to get new buttons.",
+			    "command": "<:error:0> I don't know the command \`ip!toString\`. To see the commands, use \`ip!help\`.",
+			    "customCommand": "(saved)",
+			    "duration": "<:error:0> I don\\'t know that unit. Use s, m, h, d, w, mo or y, like 10m.",
+			    "gameId": "<:error:0> These buttons stopped working because nobody used them for 90 days. Use the command again to get new ones.",
+			    "gameKind": "<:error:0> This message is out of date, and I couldn't update it. Use the command again to get a new one.",
+			    "help": "<:error:0> That help page could not be found. To see every topic, use \`ip!help\`.",
+			    "list": "<:error:0> Command tostring already exists, edit it with \`ip!lists edit tostring https://pastebin.com/AbCd1234\` or delete it with \`ip!command remove tostring\`",
+			    "quickrankName": "(saved)",
+			    "rankName": "<@<user:member>>, You were given the role <@&<role:gold toString>> by <@<user:owner>>",
+			    "slashCommand": "<:error:0> This command no longer exists. To see the commands, use </help:<id>>.",
 			  },
 			}
 		`);

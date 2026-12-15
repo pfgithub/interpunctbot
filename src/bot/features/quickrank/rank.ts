@@ -136,7 +136,7 @@ export const rank = command({
 				ctx.channelId,
 				message(
 					new Text(
-						`<@${ctx.user.id}>,  ${announcement.markdown}`,
+						`<@${ctx.user.id}>, ${announcement.markdown}`,
 						announcement.pings,
 					),
 				),

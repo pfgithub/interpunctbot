@@ -15,11 +15,11 @@ import { ownGet } from "../../lib/safekeys";
 export class ArgError {
 	constructor(
 		/**
-		 * The docs page that explains the error (`/arg/…`), shown with the usage. A text that
-		 * isn't a page path is shown as it is, without an "Error Details" link (usageErrorText).
+		 * The docs page that explains the error (`/arg/…`), its summary shown with the usage. A
+		 * text that isn't a page path is the reason, shown as it is (usageErrorText).
 		 */
 		readonly page: string,
-		/** the short reason (a "cross" error style shows it instead of the usage) */
+		/** the short reason, shown when there is no page */
 		readonly message: string,
 		/** shown before the usage */
 		readonly details?: string,

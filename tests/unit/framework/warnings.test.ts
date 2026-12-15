@@ -51,12 +51,12 @@ describe("withWarnings", () => {
 		await text("refused");
 		await text("plain");
 		expect(contents(sent)).toEqual([
-			"<@30>, <:warning:508842207089000468> first \\<b>",
-			"<@30>, <:warning:508842207089000468> `second`",
-			"<@30>, <:success:508840840416854026> done",
-			"<@30>, <:warning:508842207089000468> careful",
-			"<@30>, <:error:508841130503438356> no",
-			"<@30>,  only this",
+			"<@30>, <:warning:0> first \\<b>",
+			"<@30>, <:warning:0> `second`",
+			"<@30>, <:success:0> done",
+			"<@30>, <:warning:0> careful",
+			"<@30>, <:error:0> no",
+			"<@30>, only this",
 		]);
 	});
 
@@ -70,11 +70,11 @@ describe("withWarnings", () => {
 				return [data.content, data.flags];
 			}),
 		).toEqual([
-			["<:warning:508842207089000468> first \\<b>", undefined],
-			["<:warning:508842207089000468> `second`", undefined],
-			["<:success:508840840416854026> done", undefined],
-			["<:warning:508842207089000468> careful", undefined],
-			["<:error:508841130503438356> no", 64],
+			["<:warning:0> first \\<b>", undefined],
+			["<:warning:0> `second`", undefined],
+			["<:success:0> done", undefined],
+			["<:warning:0> careful", undefined],
+			["<:error:0> no", 64],
 		]);
 	});
 });

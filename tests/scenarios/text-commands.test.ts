@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { useBot } from "../harness/bot";
-import { Perm } from "../harness/fake-discord";
+import {
+	Perm,
+	type FakeChannel,
+	type FakeMessage,
+	type FakeUser,
+} from "../harness/fake-discord";
+import { rowsOf, textOf } from "../harness/layout";
 
 describe("text commands", () => {
 	const t = useBot();
@@ -29,7 +35,7 @@ describe("text commands", () => {
 			after: start,
 		});
 		expect(reply.body.content).toBe(
-			`<@${member.id}>, <:success:508840840416854026> it works! This is the default webpage for this web server.`,
+			`<@${member.id}>, <:success:0> it works! This is the default webpage for this web server.`,
 		);
 		expect(reply.body.allowed_mentions).toEqual({
 			parse: [],
@@ -77,7 +83,7 @@ describe("text commands", () => {
 			after: start,
 		});
 		expect(t.discord.redact(reply.body.content)).toMatchInlineSnapshot(
-			`"<@<user:member>>, <:error:<id>> Command \`ip!definitelynotacommand\` not found. Type \`ip!help\` for a list of commands."`,
+			`"<@<user:member>>, <:error:0> I don't know the command \`ip!definitelynotacommand\`. To see the commands, use \`ip!help\`."`,
 		);
 	});
 
@@ -99,30 +105,77 @@ describe("text commands", () => {
 		).toEqual(["POST /channels/:channel_id/messages"]);
 	});
 
-	it("only lets people with Manage Server change the prefix", async () => {
-		const { channel, member } = setup();
+	/** A button on `msg` by its label, or by the end of its custom_id. */
+	const button = (msg: FakeMessage, name: string): string =>
+		rowsOf(msg as any)
+			.flatMap((r) => r.components)
+			.find((c) => c.label === name || c.custom_id?.endsWith("|" + name))
+			.custom_id;
+
+	/** `user` opens /settings as a text command; the panel message. */
+	async function openSettings(
+		channel: FakeChannel,
+		user: FakeUser,
+	): Promise<FakeMessage> {
 		const start = t.discord.mark();
-		t.discord.userSends(channel, member, "ip!set prefix !!");
+		t.discord.userSends(channel, user, "ip!settings");
+		await t.discord.waitForBotMessage(channel, { after: start });
+		return t.discord.botMessagesIn(channel).at(-1)!;
+	}
+
+	it("only lets people with Manage Server change the prefix", async () => {
+		const { channel, member, owner } = setup();
+		const start = t.discord.mark();
+		t.discord.userSends(channel, member, "ip!settings");
 		const reply = await t.discord.waitForBotMessage(channel, {
 			after: start,
 		});
 		expect(t.discord.redact(reply.body.content)).toMatchInlineSnapshot(
-			`"<@<user:member>>, <:error:<id>> You need permisison to \`Manage Server\` to use this command"`,
+			`"<@<user:member>>, <:error:0> You need the **Manage Server** permission to use \`ip!settings\`."`,
+		);
+		// nor through someone else's panel: General's → (the "g" button) checks the presser
+		const panel = await openSettings(channel, owner);
+		const press = await t.discord.waitForInteractionResponse(
+			t.discord.clickButton(panel, member, button(panel, "g")),
+		);
+		expect(press.type).toBe(4);
+		expect(press.data.flags & 64).toBe(64);
+		expect(press.data.content).toContain(
+			"You need the **Manage Server** permission",
 		);
 	});
 
 	it("uses a custom prefix once set", async () => {
 		const { channel, member, owner } = setup();
-		let start = t.discord.mark();
-		t.discord.userSends(channel, owner, "ip!set prefix !!");
-		const set = await t.discord.waitForBotMessage(channel, {
-			after: start,
-		});
-		expect(t.discord.redact(set.body.content)).toMatchInlineSnapshot(`
-			"<@<user:owner>>, <:success:<id>> Prefix changed to !!.
-			> Try it out with \`!!test\`."
-		`);
+		// /settings → General → Change, then the Prefix form
+		const panel = await openSettings(channel, owner);
+		await t.discord.waitForInteractionResponse(
+			t.discord.clickButton(panel, owner, button(panel, "g")),
+		);
+		const form = await t.discord.waitForInteractionResponse(
+			t.discord.clickButton(panel, owner, button(panel, "Change")),
+		);
+		expect(form.type).toBe(9);
+		const saved = await t.discord.waitForInteractionResponse(
+			t.discord.submitLabelledModal(
+				channel,
+				owner,
+				form.data.custom_id,
+				{ prefix: { type: 4, value: "!!" } },
+				{ message: panel },
+			),
+		);
+		expect(saved.type).toBe(7);
+		expect(textOf(panel as any)).toContain("**Prefix:** `!!`");
 
+		let start = t.discord.mark();
+		t.discord.userSends(channel, member, "!!test");
+		await t.discord.waitForBotMessage(channel, {
+			after: start,
+			match: /it works!/,
+		});
+
+		// and the old prefix no longer works
 		start = t.discord.mark();
 		t.discord.userSends(channel, member, "!!test");
 		await t.discord.waitForBotMessage(channel, {

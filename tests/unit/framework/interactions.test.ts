@@ -13,6 +13,7 @@ import {
 	slashGroup,
 } from "../../../src/bot/framework";
 import type { Runtime } from "../../../src/bot/framework/context";
+import { internalErrorText } from "../../../src/bot/framework/errors";
 import { Framework } from "../../../src/bot/framework/framework";
 import { fakeGuildState, testCtx } from "../../../src/bot/framework/testing";
 import { memoryElements } from "./helpers";
@@ -233,7 +234,7 @@ describe("interaction dispatch", () => {
 		await handle(click("TR|1"));
 		expect(sent.map(content)).toEqual([
 			"fine",
-			"<:error:508841130503438356> nope",
+			"<:error:0> nope",
 			"routed",
 		]);
 		expect(counted).toEqual([
@@ -288,7 +289,7 @@ describe("interaction dispatch", () => {
 		const { fw, sentMessages } = await setup();
 		await fw.runText(fw.textCommand("t echo")!, "", textMsg, "ip!");
 		expect(sentMessages.map((m) => m.msg.text?.markdown)).toEqual([
-			"<@30>,  ip!t echo with a.png",
+			"<@30>, ip!t echo with a.png",
 		]);
 	});
 
@@ -307,10 +308,11 @@ describe("interaction dispatch", () => {
 	it("reports what it didn't expect, with a code", async () => {
 		const { handle, sent, reports, counted } = await setup();
 		await handle(slash("boom"));
-		expect(sent.map(content)).toEqual([
-			"Uh oh! Something went wrong while handling this interaction",
-		]);
 		expect(reports).toHaveLength(1);
+		const { error_code } = reports[0]![3] as { error_code: string };
+		expect(sent.map(content)).toEqual([
+			`<:error:0> ${internalErrorText(error_code)}`,
+		]);
 		expect(reports[0]!.slice(0, 2)).toEqual(["10", "cmd:t boom"]);
 		expect(reports[0]![3]).toMatchObject({
 			channel_id: "20",
@@ -361,9 +363,9 @@ describe("interaction dispatch", () => {
 		await handle(click("E|GONE|1|0|x"));
 		await handle({ ...slash("ok"), guild_id: undefined });
 		expect(sent.map(content)).toEqual([
-			"<:error:508841130503438356> This button is no longer active.",
-			"<:error:508841130503438356> This button is no longer active.",
-			"× DMs not supported.",
+			"<:error:0> This message is out of date, and I couldn't update it. Use the command again to get a new one.",
+			"<:error:0> This message is out of date, and I couldn't update it. Use the command again to get a new one.",
+			"This only works in a server. Use it in a server channel where I am.",
 		]);
 	});
 });

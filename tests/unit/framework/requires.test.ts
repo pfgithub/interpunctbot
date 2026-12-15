@@ -94,7 +94,9 @@ describe("requires", () => {
 				{ runner: ["manage_messages_here"] },
 				{ roles: ["11"], channelId: "20" },
 			),
-		).toBe("You need permisison to `Manage Messages` to use this command");
+		).toBe(
+			"You need the **Manage Messages** permission in this channel to do that.",
+		);
 		expect(
 			await check({ runner: ["manage_channels"] }, { roles: ["11"] }),
 		).toBe("allowed");
@@ -103,9 +105,9 @@ describe("requires", () => {
 				{ runner: ["manage_channels", "ban_members"] },
 				{ roles: ["11"] },
 			),
-		).toBe("You need permisison to `Ban Members` to use this command");
+		).toBe("You need the **Ban Members** permission to do that.");
 		expect(await check({ runner: ["manage_emoji"] })).toBe(
-			"You need permisison to `Manage Emojis` to use this command",
+			"You need the **Manage Expressions** permission to do that.",
 		);
 	});
 
@@ -113,7 +115,7 @@ describe("requires", () => {
 		const req: Requires = { runner: ["manage_messages"] };
 		// Manage Messages in #21 only
 		expect(await check(req, { roles: ["11"], channelId: "21" })).toBe(
-			"You need permisison to `Manage Messages` to use this command",
+			"You need the **Manage Messages** permission to do that.",
 		);
 		expect(await check(req, { roles: ["13"] })).toBe("allowed");
 		expect(await check(req, { userId: "9" })).toBe("allowed");
@@ -126,7 +128,7 @@ describe("requires", () => {
 		expect(
 			await check({ bot: ["manage_messages"] }, { channelId: "22" }),
 		).toBe(
-			"<@100> needs permisison to `Manage Messages` to use this command.",
+			"I need the **Manage Messages** permission in this channel to do that. Give it to my role in the channel's permissions, then try again.",
 		);
 		const inArg: Requires = {
 			bot: { in: "target", perms: ["manage_messages"] },
@@ -143,7 +145,7 @@ describe("requires", () => {
 				args: { target: { id: "22" } },
 			}),
 		).toBe(
-			"<@100> needs permission to `Manage Messages` in <#22> to use this command.",
+			"I need the **Manage Messages** permission in <#22> to do that. Give it to my role in the channel's permissions, then try again.",
 		);
 	});
 
@@ -176,13 +178,13 @@ describe("requires", () => {
 			}),
 		]);
 		expect(await check(req, { guilds: lacking, channelId: "20" })).toBe(
-			"<@100> needs permisison to `Manage Messages` to use this command.",
+			"I need the **Manage Messages** permission in this server to do that. Give it to my role in Server Settings → Roles, then try again.",
 		);
 	});
 
 	it("text only, fun, guild, bot owner: the first that fails is the answer", async () => {
 		expect(await check({ textOnly: true }, { surface: "slash" })).toBe(
-			"This command cannot be used as a slash command :(",
+			"This only works as a text command.",
 		);
 		expect(await check({ textOnly: true }, { surface: "text" })).toBe(
 			"allowed",
@@ -193,16 +195,18 @@ describe("requires", () => {
 				{ fun: true, runner: ["manage_server"] },
 				{ settings: noFun },
 			),
-		).toBe("Fun is not allowed on this server.");
+		).toBe(
+			"Fun commands and games are turned off on this server. A server admin can turn them on in `/settings` → General.",
+		);
 		expect(await check({ fun: true }, { guildId: null })).toBe("allowed");
 		expect(await check({ guild: true }, { guildId: null })).toBe(
-			"This command cannot be used in a PM",
+			"You can only do that in a server, not in DMs.",
 		);
 		expect(
 			await check({ runner: ["manage_server"] }, { guildId: null }),
-		).toBe("This command cannot be used in a PM");
+		).toBe("You can only do that in a server, not in DMs.");
 		expect(await check({ runner: ["bot_owner"] })).toBe(
-			"This command can only be used by the hoster of interpunct bot (@pfg#4865)",
+			"Only the bot's owner can do that.",
 		);
 		expect(
 			await check(
@@ -216,7 +220,7 @@ describe("requires", () => {
 		const ctx = testCtx({ guilds: guilds() });
 		expect(
 			(await denial(ctx, { runner: ["manage_server"] }))?.markdown,
-		).toBe("You need permisison to `Manage Server` to use this command");
+		).toBe("You need the **Manage Server** permission to do that.");
 		expect(
 			await denial(testCtx({ guilds: guilds(), roles: ["10"] }), {
 				runner: ["manage_server"],

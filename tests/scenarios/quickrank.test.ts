@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dbJson, useBot } from "../harness/bot";
+import { useBot } from "../harness/bot";
 import {
 	Perm,
 	type FakeGuild,
@@ -42,7 +42,65 @@ describe("quickrank / rank", () => {
 	}
 	type S = ReturnType<typeof setup>;
 
-	function deliver(s: S) {
+	/** The ranks a test starts with: set up before the bot sees the server. */
+	type Ranks = {
+		/** a rank name → its role */
+		named?: [string, FakeRole][];
+		/** "under N minutes" → its role */
+		times?: [number, FakeRole][];
+		emojis?: [{ id: string }, FakeRole][];
+		/** a role → a role it also gives */
+		provides?: [FakeRole, FakeRole][];
+		managerRole?: FakeRole;
+	};
+
+	function configOf(r: Ranks) {
+		const providesAlias: Record<string, { role: string }[]> = {};
+		for (const [from, to] of r.provides ?? [])
+			(providesAlias[from.id] ??= []).push({ role: to.id });
+		return {
+			nameAlias: Object.fromEntries(
+				(r.named ?? []).map(([name, role]) => [
+					name.toLowerCase(),
+					{ name, role: role.id },
+				]),
+			),
+			timeAlias: (r.times ?? []).map(([minutes, role]) => ({
+				ms: minutes * 60_000,
+				ltgt: "<",
+				role: role.id,
+			})),
+			emojiAlias: Object.fromEntries(
+				(r.emojis ?? []).map(([e, role]) => [e.id, { role: role.id }]),
+			),
+			providesAlias,
+			...(r.managerRole ? { managerRole: r.managerRole.id } : {}),
+		};
+	}
+
+	/**
+	 * Delivers the server to the bot, with `ranks` set up as the /quickrank panel stores
+	 * them (quickrank-slash.test.ts sets them up through the panel) and `ticket` settings.
+	 */
+	async function deliver(
+		s: S,
+		ranks?: Ranks | object,
+		ticket?: object,
+	): Promise<void> {
+		if (ranks || ticket)
+			await t.bot.query(
+				"insert into guilds (id, prefix, quickrank, ticket) values (?, ?, ?, ?)",
+				[
+					s.guild.id,
+					"ip!",
+					ranks
+						? JSON.stringify(
+								"nameAlias" in ranks ? ranks : configOf(ranks),
+							)
+						: null,
+					ticket ? JSON.stringify(ticket) : null,
+				],
+			);
 		t.discord.deliverGuild(s.guild);
 	}
 
@@ -62,31 +120,51 @@ describe("quickrank / rank", () => {
 			.sort();
 	}
 
-	async function addNamed(s: S, name: string, role: FakeRole) {
-		return cmd(
-			s,
-			s.owner,
-			`ip!quickrank add named \`${name}\` <@&${role.id}>`,
-		);
-	}
-
-	it("add named: confirms with Done!", async () => {
+	it("the old setup commands say ranks are set up in /quickrank now", async () => {
 		const s = setup();
-		deliver(s);
-		expect(await addNamed(s, "sub-10", s.sub10)).toMatchInlineSnapshot(
-			`"<@<user:owner>>, <:success:<id>> Done!"`,
+		await deliver(s);
+		const replies: string[] = [];
+		for (const c of [
+			`quickrank add named sub-10 <@&${s.sub10.id}>`,
+			`quickrank add reaction <:sub10:1> <@&${s.sub10.id}>`,
+			`quickrank add time <10m <@&${s.sub10.id}>`,
+			`quickrank add provides <@&${s.sub10.id}> -> <@&${s.sub15.id}>`,
+			`quickrank set role <@&${s.sub10.id}>`,
+			`quickrank remove role <@&${s.sub10.id}>`,
+			"quickrank list",
+		])
+			replies.push(
+				c.split(" <")[0]!.replace(" sub-10", "") +
+					" → " +
+					(await cmd(s, s.member, "ip!" + c)),
+			);
+		expect(replies).toMatchInlineSnapshot(`
+			[
+			  "quickrank add named → <@<user:member>>, \`ip!quickrank add named\` has a new home. Ranks are set up in one place now: \`/quickrank\` (or \`quickrank\`), then **Add a rank**, or **Edit** on a rank to change its names, emoji, time or what it also gives. Who may give ranks is on the panel too.",
+			  "quickrank add reaction → <@<user:member>>, \`ip!quickrank add reaction\` has a new home. Ranks are set up in one place now: \`/quickrank\` (or \`quickrank\`), then **Add a rank**, or **Edit** on a rank to change its names, emoji, time or what it also gives. Who may give ranks is on the panel too.",
+			  "quickrank add time → <@<user:member>>, \`ip!quickrank add time\` has a new home. Ranks are set up in one place now: \`/quickrank\` (or \`quickrank\`), then **Add a rank**, or **Edit** on a rank to change its names, emoji, time or what it also gives. Who may give ranks is on the panel too.",
+			  "quickrank add provides → <@<user:member>>, \`ip!quickrank add provides\` has a new home. Ranks are set up in one place now: \`/quickrank\` (or \`quickrank\`), then **Add a rank**, or **Edit** on a rank to change its names, emoji, time or what it also gives. Who may give ranks is on the panel too.",
+			  "quickrank set role → <@<user:member>>, \`ip!quickrank set role\` has a new home. Ranks are set up in one place now: \`/quickrank\` (or \`quickrank\`), then **Add a rank**, or **Edit** on a rank to change its names, emoji, time or what it also gives. Who may give ranks is on the panel too.",
+			  "quickrank remove role → <@<user:member>>, \`ip!quickrank remove role\` has a new home. Ranks are set up in one place now: \`/quickrank\` (or \`quickrank\`), then **Add a rank**, or **Edit** on a rank to change its names, emoji, time or what it also gives. Who may give ranks is on the panel too.",
+			  "quickrank list → <@<user:member>>, \`ip!quickrank list\` has a new home. Ranks are set up in one place now: \`/quickrank\` (or \`quickrank\`), then **Add a rank**, or **Edit** on a rank to change its names, emoji, time or what it also gives. Who may give ranks is on the panel too.",
+			]
+		`);
+		// nothing was stored
+		const rows = await t.bot.query<{ quickrank: unknown }>(
+			"select quickrank from guilds where id = ?",
+			[s.guild.id],
 		);
+		expect(rows[0]?.quickrank ?? null).toBeNull();
 	});
 
 	it("rank by name gives the role and announces it", async () => {
 		const s = setup();
-		deliver(s);
-		await addNamed(s, "gold pot", s.sub10);
+		await deliver(s, { named: [["gold pot", s.sub10]] });
 		const start = t.discord.mark();
 		expect(
 			await cmd(s, s.owner, `ip!rank <@${s.member.id}> gold pot`),
 		).toMatchInlineSnapshot(
-			`"<@<user:owner>>,  <@<user:member>>, You were given the role <@&<role:SUB-10>> by <@<user:owner>>"`,
+			`"<@<user:owner>>, <@<user:member>>, You were given the role <@&<role:SUB-10>> by <@<user:owner>>"`,
 		);
 		const put = t.discord.callsSince(start, (c) => c.route === PUT_ROLE);
 		expect(put).toHaveLength(1);
@@ -106,24 +184,17 @@ describe("quickrank / rank", () => {
 
 	it("rank follows provides chains", async () => {
 		const s = setup();
-		deliver(s);
-		await addNamed(s, "sub-10", s.sub10);
-		expect(
-			await cmd(
-				s,
-				s.owner,
-				`ip!quickrank add provides <@&${s.sub10.id}> -> <@&${s.sub15.id}>`,
-			),
-		).toMatchInlineSnapshot(`"<@<user:owner>>, <:success:<id>> done"`);
-		await cmd(
-			s,
-			s.owner,
-			`ip!quickrank add provides <@&${s.sub15.id}> -> <@&${s.sub20.id}>`,
-		);
+		await deliver(s, {
+			named: [["sub-10", s.sub10]],
+			provides: [
+				[s.sub10, s.sub15],
+				[s.sub15, s.sub20],
+			],
+		});
 		expect(
 			await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-10`),
 		).toMatchInlineSnapshot(
-			`"<@<user:owner>>,  <@<user:member>>, You were given the roles <@&<role:SUB-10>>, <@&<role:SUB-15>>, and <@&<role:SUB-20>> by <@<user:owner>>"`,
+			`"<@<user:owner>>, <@<user:member>>, You were given the roles <@&<role:SUB-10>>, <@&<role:SUB-15>>, and <@&<role:SUB-20>> by <@<user:owner>>"`,
 		);
 		expect(rolesOf(s.guild, s.member)).toEqual([
 			"SUB-10",
@@ -134,13 +205,10 @@ describe("quickrank / rank", () => {
 
 	it("KNOWN BUG: a rank whose second role fails is left half given", async () => {
 		const s = setup();
-		deliver(s);
-		await addNamed(s, "sub-10", s.sub10);
-		await cmd(
-			s,
-			s.owner,
-			`ip!quickrank add provides <@&${s.sub10.id}> -> <@&${s.sub15.id}>`,
-		);
+		await deliver(s, {
+			named: [["sub-10", s.sub10]],
+			provides: [[s.sub10, s.sub15]],
+		});
 		// Discord has SUB-15 above the bot; the bot's cache hasn't heard, so its checks pass
 		s.sub15.position = 200;
 		const start = t.discord.mark();
@@ -149,13 +217,11 @@ describe("quickrank / rank", () => {
 			s.owner,
 			`ip!rank <@${s.member.id}> sub-10`,
 		);
-		expect(answer.replace(/`[a-z0-9]{1,10}`/g, "`<code>`"))
-			.toMatchInlineSnapshot(`
-			"<@<user:owner>>, <:error:<id>> <@<user:bot>> does not have some of the permissions it needs to run this command.
-			For help, ask on the support server with your error code \`<code>\`
-			> **Support Server**: <https://interpunct.info/support>
-			> **Error Code**: \`<code>\`"
-		`);
+		expect(
+			answer.replace(/`[a-z0-9]{1,10}`/g, "`<code>`"),
+		).toMatchInlineSnapshot(
+			`"<@<user:owner>>, <:error:0> Discord refused me a permission I needed for that. Check my role's permissions in this channel and the channel's own permissions, then try again. If it happens again, tell the support server this code: \`<code>\`. [Support server](<https://interpunct.info/support>)"`,
+		);
 		expect(
 			t.discord
 				.callsSince(start, (c) => c.route === PUT_ROLE)
@@ -167,16 +233,13 @@ describe("quickrank / rank", () => {
 
 	it("rank by time: sub-N gives every '<' time role at or above N", async () => {
 		const s = setup();
-		deliver(s);
-		expect(
-			await cmd(
-				s,
-				s.owner,
-				`ip!quickrank add time <10m <@&${s.sub10.id}>`,
-			),
-		).toMatchInlineSnapshot(`"<@<user:owner>>, <:success:<id>> Done!"`);
-		await cmd(s, s.owner, `ip!quickrank add time <15m <@&${s.sub15.id}>`);
-		await cmd(s, s.owner, `ip!quickrank add time <20m <@&${s.sub20.id}>`);
+		await deliver(s, {
+			times: [
+				[10, s.sub10],
+				[15, s.sub15],
+				[20, s.sub20],
+			],
+		});
 		await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-12`);
 		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-15", "SUB-20"]);
 	});
@@ -184,24 +247,22 @@ describe("quickrank / rank", () => {
 	it("rank when the member already has the role", async () => {
 		const s = setup();
 		s.guild.members.get(s.member.id)!.roles.push(s.sub10.id);
-		deliver(s);
-		await addNamed(s, "sub-10", s.sub10);
+		await deliver(s, { named: [["sub-10", s.sub10]] });
 		expect(
 			await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-10`),
 		).toMatchInlineSnapshot(
-			`"<@<user:owner>>,  <@<user:owner>>, No roles were given. member already has @SUB-10"`,
+			`"<@<user:owner>>, <@<user:owner>>, No roles were given. member already has @SUB-10"`,
 		);
 	});
 
 	it("rank with an unknown name", async () => {
 		const s = setup();
-		deliver(s);
-		await addNamed(s, "sub-10", s.sub10);
+		await deliver(s, { named: [["sub-10", s.sub10]] });
 		expect(await cmd(s, s.owner, `ip!rank <@${s.member.id}> nonsense`))
 			.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> I don\\'t know that rank. See the rank names with \`ip!quickrank list\`.
+				"<@<user:owner>>, <:error:0> I don\\'t know that rank. See the rank names in \`ip!quickrank\`.
 
-				More info\\: - Quickrank: \`ip!help quickrank\` — Let moderators give ranks with one command or a reaction.
+				More info\\: - Quickrank: \`ip!help quickrank\` — Let moderators give ranks from a member\\'s message, by name or by a reaction.
 
 				> More Info: <https://interpunct.info/errors/quickrank/invalid-role>"
 			`);
@@ -211,12 +272,11 @@ describe("quickrank / rank", () => {
 		const s = setup();
 		const other = t.discord.makeUser("other");
 		s.guild.addMember(other);
-		deliver(s);
-		await addNamed(s, "sub-10", s.sub10);
+		await deliver(s, { named: [["sub-10", s.sub10]] });
 		const start = t.discord.mark();
 		expect(await cmd(s, s.member, `ip!rank <@${other.id}> sub-10`))
 			.toMatchInlineSnapshot(`
-				"<@<user:member>>, <:error:<id>> You need the Manage Roles permission to use this command.
+				"<@<user:member>>, <:error:0> You need the Manage Roles permission to use this command.
 
 				More info\\: - Permissions: \`ip!help /errors/perm\` — Fixing missing permissions and role order
 
@@ -233,11 +293,10 @@ describe("quickrank / rank", () => {
 		const modRole = s.guild.addRole("mod", Perm.ManageRoles);
 		modRole.position = 1; // below the SUB roles
 		s.guild.addMember(mod, [modRole]);
-		deliver(s);
-		await addNamed(s, "sub-10", s.sub10);
+		await deliver(s, { named: [["sub-10", s.sub10]] });
 		expect(await cmd(s, mod, `ip!rank <@${s.member.id}> sub-10`))
 			.toMatchInlineSnapshot(`
-				"<@<user:mod>>, <:error:<id>> You can\\'t give that role\\: it isn\\'t below your highest role.
+				"<@<user:mod>>, <:error:0> You can\\'t give that role\\: it isn\\'t below your highest role.
 
 				More info\\: - Permissions: \`ip!help /errors/perm\` — Fixing missing permissions and role order
 
@@ -252,11 +311,10 @@ describe("quickrank / rank", () => {
 		const admins = s.guild.addRole("admins", Perm.Administrator);
 		admins.position = 1; // below the SUB roles
 		s.guild.addMember(admin, [admins]);
-		deliver(s);
-		await addNamed(s, "sub-10", s.sub10);
+		await deliver(s, { named: [["sub-10", s.sub10]] });
 		expect(await cmd(s, admin, `ip!rank <@${s.member.id}> sub-10`))
 			.toMatchInlineSnapshot(`
-			"<@<user:admin>>, <:error:<id>> You can\\'t give that role\\: it isn\\'t below your highest role.
+			"<@<user:admin>>, <:error:0> You can\\'t give that role\\: it isn\\'t below your highest role.
 
 			More info\\: - Permissions: \`ip!help /errors/perm\` — Fixing missing permissions and role order
 
@@ -270,37 +328,35 @@ describe("quickrank / rank", () => {
 		const verifier = t.discord.makeUser("verifier");
 		const verifiers = s.guild.addRole("verifiers");
 		s.guild.addMember(verifier, [verifiers]);
-		deliver(s);
-		await addNamed(s, "sub-10", s.sub10);
-		expect(
-			await cmd(s, s.owner, `ip!quickrank set role <@&${verifiers.id}>`),
-		).toMatchInlineSnapshot(
-			`"<@<user:owner>>, <:success:<id>> Quickrank role set to <@&<role:verifiers>>! Members with the <@&<role:verifiers>> role can give any user these roles with quickrank: <@&<role:SUB-10>>"`,
-		);
+		await deliver(s, {
+			named: [["sub-10", s.sub10]],
+			managerRole: verifiers,
+		});
 		expect(
 			await cmd(s, verifier, `ip!rank <@${s.member.id}> sub-10`),
 		).toMatchInlineSnapshot(
-			`"<@<user:verifier>>,  <@<user:member>>, You were given the role <@&<role:SUB-10>> by <@<user:verifier>>"`,
+			`"<@<user:verifier>>, <@<user:member>>, You were given the role <@&<role:SUB-10>> by <@<user:verifier>>"`,
 		);
 		expect(rolesOf(s.guild, s.member)).toEqual(["SUB-10"]);
 	});
 
-	it("adding a role above the bot's highest role is refused", async () => {
+	it("rank refused for a role above the bot's highest role", async () => {
 		const s = setup({ botOnTop: false });
-		deliver(s);
-		expect(await addNamed(s, "sub-10", s.sub10)).toMatchInlineSnapshot(`
-			"<@<user:owner>>, <:error:<id>> I can\\'t give that role\\: it isn\\'t below my highest role.
+		await deliver(s, { named: [["sub-10", s.sub10]] });
+		expect(await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-10`))
+			.toMatchInlineSnapshot(`
+				"<@<user:owner>>, <:error:0> I can\\'t give that role\\: it isn\\'t below my highest role.
 
-			More info\\: - Permissions: \`ip!help /errors/perm\` — Fixing missing permissions and role order
+				More info\\: - Permissions: \`ip!help /errors/perm\` — Fixing missing permissions and role order
 
-			> More Info: <https://interpunct.info/errors/ourperms/manage-roles/not-high-enough>"
-		`);
+				> More Info: <https://interpunct.info/errors/ourperms/manage-roles/not-high-enough>"
+			`);
+		expect(rolesOf(s.guild, s.member)).toEqual([]);
 	});
 
 	it("rank refused if the bot's role was moved below the ranked role later", async () => {
 		const s = setup();
-		deliver(s);
-		await addNamed(s, "sub-10", s.sub10);
+		await deliver(s, { named: [["sub-10", s.sub10]] });
 		s.botRole.position = 1;
 		t.discord.dispatch("GUILD_ROLE_UPDATE", {
 			guild_id: s.guild.id,
@@ -320,7 +376,7 @@ describe("quickrank / rank", () => {
 		});
 		expect(await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-10`))
 			.toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> I can\\'t give that role\\: it isn\\'t below my highest role.
+				"<@<user:owner>>, <:error:0> I can\\'t give that role\\: it isn\\'t below my highest role.
 
 				More info\\: - Permissions: \`ip!help /errors/perm\` — Fixing missing permissions and role order
 
@@ -329,109 +385,10 @@ describe("quickrank / rank", () => {
 		expect(rolesOf(s.guild, s.member)).toEqual([]);
 	});
 
-	it("quickrank add named needs Manage Server (manage_bot)", async () => {
-		const s = setup();
-		deliver(s);
-		expect(
-			await cmd(
-				s,
-				s.member,
-				`ip!quickrank add named \`x\` <@&${s.sub10.id}>`,
-			),
-		).toMatchInlineSnapshot(
-			`"<@<user:member>>, <:error:<id>> You need permisison to \`Manage Server\` to use this command"`,
-		);
-	});
-
-	it("quickrank list: not set up, then the full configuration", async () => {
-		const s = setup();
-		deliver(s);
-		expect(
-			await cmd(s, s.owner, "ip!quickrank list"),
-		).toMatchInlineSnapshot(
-			`"<@<user:owner>>, <:error:<id>> Quickrank has not been set up yet on this server."`,
-		);
-		const emoji = t.discord.addEmoji(s.guild, "sub10");
-		await addNamed(s, "sub-10", s.sub10);
-		await cmd(
-			s,
-			s.owner,
-			`ip!quickrank add reaction <:sub10:${emoji.id}> <@&${s.sub10.id}>`,
-		);
-		await cmd(s, s.owner, `ip!quickrank add time <15m <@&${s.sub15.id}>`);
-		await cmd(
-			s,
-			s.owner,
-			`ip!quickrank add provides <@&${s.sub10.id}> -> <@&${s.sub15.id}>`,
-		);
-		expect(await cmd(s, s.owner, "ip!quickrank list"))
-			.toMatchInlineSnapshot(`
-			"<@<user:owner>>,  Users with permission to manage roles are allowed to use quickrank
-			- <@&<role:SUB-10>>: react with <:sub10:<emoji:sub10>>✅ or use the command \`ip!rank @user sub-10\`. This role also gives <@&<role:SUB-15>> when given with quickrank.
-			- <@&<role:SUB-15>>: use the command \`ip!rank @user sub-15\`."
-		`);
-	});
-
-	it("quickrank remove role removes every alias for it", async () => {
-		const s = setup();
-		deliver(s);
-		await addNamed(s, "sub-10", s.sub10);
-		await cmd(s, s.owner, `ip!quickrank add time <10m <@&${s.sub10.id}>`);
-		expect(
-			await cmd(s, s.owner, `ip!quickrank remove role <@&${s.sub10.id}>`),
-		).toMatchInlineSnapshot(
-			`"<@<user:owner>>, <:success:<id>> ok. (gone @SUB-10) (removed 2 roles.)"`,
-		);
-		expect(
-			await cmd(s, s.owner, `ip!quickrank remove role <@&${s.sub10.id}>`),
-		).toMatchInlineSnapshot(
-			`"<@<user:owner>>, <:error:<id>> not ok:( not gone @SUB-10 ):"`,
-		);
-		expect(
-			await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-10`),
-		).toMatchInlineSnapshot(
-			`"<@<user:owner>>, <:error:<id>> Usage: \`ip!rank <member> <ranks>\` (<https://interpunct.info/help/quickrank/rank>)"`,
-		);
-	});
-
-	it("duplicate names and duplicate provides are refused", async () => {
-		const s = setup();
-		deliver(s);
-		await addNamed(s, "sub-10", s.sub10);
-		expect(await addNamed(s, "SUB-10", s.sub15)).toMatchInlineSnapshot(`
-			"<@<user:owner>>, <:error:<id>> That name is already used by another rank. Pick a different name, or see the existing names with \`ip!quickrank list\`.
-
-			More info\\: - Quickrank: \`ip!help quickrank\` — Let moderators give ranks with one command or a reaction.
-
-			> More Info: <https://interpunct.info/errors/quickrank/name-already-used>"
-		`);
-		await cmd(
-			s,
-			s.owner,
-			`ip!quickrank add provides <@&${s.sub10.id}> -> <@&${s.sub15.id}>`,
-		);
-		expect(
-			await cmd(
-				s,
-				s.owner,
-				`ip!quickrank add provides <@&${s.sub10.id}> -> <@&${s.sub15.id}>`,
-			),
-		).toMatchInlineSnapshot(
-			`"<@<user:owner>>, <:error:<id>> already provides :x: bad."`,
-		);
-	});
-
 	it("reaction ranking: react with the rank emoji, then ✅, gives the role", async () => {
 		const s = setup();
-		deliver(s);
 		const emoji = t.discord.addEmoji(s.guild, "sub10");
-		expect(
-			await cmd(
-				s,
-				s.owner,
-				`ip!quickrank add reaction <:sub10:${emoji.id}> <@&${s.sub10.id}>`,
-			),
-		).toMatchInlineSnapshot(`"<@<user:owner>>, <:success:<id>> Done!"`);
+		await deliver(s, { emojis: [[emoji, s.sub10]] });
 
 		const target = t.discord.userSends(s.channel, s.member, "my run: 9:58");
 		let start = t.discord.mark();
@@ -471,13 +428,8 @@ describe("quickrank / rank", () => {
 		const s = setup();
 		const other = t.discord.makeUser("other");
 		s.guild.addMember(other);
-		deliver(s);
 		const emoji = t.discord.addEmoji(s.guild, "sub10");
-		await cmd(
-			s,
-			s.owner,
-			`ip!quickrank add reaction <:sub10:${emoji.id}> <@&${s.sub10.id}>`,
-		);
+		await deliver(s, { emojis: [[emoji, s.sub10]] });
 		const target = t.discord.userSends(s.channel, s.member, "my run");
 		const start = t.discord.mark();
 		t.discord.userReacts(target, other, emoji);
@@ -492,410 +444,58 @@ describe("quickrank / rank", () => {
 		).toEqual(["POST /channels/:channel_id/messages"]);
 	});
 
-	describe("argument and setup errors", () => {
-		it("add named: a name with a comma, a reserved name, an unknown role", async () => {
-			const s = setup();
-			deliver(s);
-			expect(await addNamed(s, "a, b", s.sub10)).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Rank names can\\'t contain commas\\: \`ip!rank\` uses commas to separate names.
-
-				More info\\: - Quickrank: \`ip!help quickrank\` — Let moderators give ranks with one command or a reaction.
-
-				> More Info: <https://interpunct.info/errors/quickrank/name/comma-not-allowed>"
-			`);
-			expect(await addNamed(s, "__proto__", s.sub10))
-				.toMatchInlineSnapshot(`
-					"<@<user:owner>>, <:error:<id>> Usage: \`ip!quickrank add named <name> <role>\`
-					That name has a character I can\\'t use. Remove any \\* \\_ \\\` \\~ \\\\ \\< \\> \\[ \\' \\( \\) \\: and the words everyone and here, then try again.
-
-					More info\\: - Names with spaces: \`ip!help /arg/backtick\` — Put a name that has spaces between backticks, like \\\`gold pot\\\`.
-					> Command Help: <https://interpunct.info/help/quickrank/name>
-					> Error Details: <https://interpunct.info/arg/backtick/unsafe>"
-				`);
-			expect(
-				await cmd(s, s.owner, "ip!quickrank add named `x` nonexistent"),
-			).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!quickrank add named <name> <role>\`
-				I can\\'t find that role. Mention it, type its exact name, or use its ID.
-
-				More info\\: - Roles: \`ip!help /arg/role\` — Give a role by mentioning it, by its name, or by its ID.
-				> Command Help: <https://interpunct.info/help/quickrank/name>
-				> Error Details: <https://interpunct.info/arg/role/not-found>"
-			`);
-		});
-
-		it("add named: a role by a similar name, and several similar names", async () => {
-			const s = setup();
-			deliver(s);
-			expect(await cmd(s, s.owner, "ip!quickrank add named `ten` sub-1O"))
-				.toMatchInlineSnapshot(`
-					"<@<user:owner>>, <:error:<id>> There are 2 roles with names similar to sub-1O. Either be more specific or use a Role ID.
-					> @SUB-10 (\`<role:SUB-10>\`), @SUB-15 (\`<role:SUB-15>\`)
-					Usage: \`ip!quickrank add named <name> <role>\`
-					More than one role matches that. Mention the role or use its ID.
-
-					More info\\: - Roles: \`ip!help /arg/role\` — Give a role by mentioning it, by its name, or by its ID.
-					> Command Help: <https://interpunct.info/help/quickrank/name>
-					> Error Details: <https://interpunct.info/arg/role/multiple-found>"
-				`);
-			expect(await cmd(s, s.owner, "ip!quickrank add named `any` sub"))
-				.toMatchInlineSnapshot(`
-					"<@<user:owner>>, <:error:<id>> There are 3 roles with names similar to sub. Either be more specific or use a Role ID.
-					> @SUB-10 (\`<role:SUB-10>\`), @SUB-15 (\`<role:SUB-15>\`), @SUB-20 (\`<role:SUB-20>\`)
-					Usage: \`ip!quickrank add named <name> <role>\`
-					More than one role matches that. Mention the role or use its ID.
-
-					More info\\: - Roles: \`ip!help /arg/role\` — Give a role by mentioning it, by its name, or by its ID.
-					> Command Help: <https://interpunct.info/help/quickrank/name>
-					> Error Details: <https://interpunct.info/arg/role/multiple-found>"
-				`);
-		});
-
-		it("add named: a single word needs no backticks; a newline in backticks is a quirk", async () => {
-			const s = setup();
-			deliver(s);
-			expect(
-				await cmd(
-					s,
-					s.owner,
-					`ip!quickrank add named ten <@&${s.sub10.id}>`,
-				),
-			).toMatchInlineSnapshot(`"<@<user:owner>>, <:success:<id>> Done!"`);
-			expect(
-				await cmd(
-					s,
-					s.owner,
-					`ip!quickrank add named \`two\nlines\` <@&${s.sub15.id}>`,
-				),
-			).toMatchInlineSnapshot(`"<@<user:owner>>, <:success:<id>> Done!"`);
-			const rows = await t.bot.query<{ quickrank: string }>(
-				"select quickrank from guilds where id = ?",
-				[s.guild.id],
-			);
-			// a JSON column: text on SQLite, an object on Postgres
-			expect(
-				t.discord.redact(JSON.stringify(dbJson(rows[0]!.quickrank))),
-			).toMatchInlineSnapshot(
-				`"{"nameAlias":{"ten":{"name":"ten","role":"<role:SUB-10>"},"\`two":{"name":"\`two","role":"<role:SUB-15>"}},"timeAlias":[],"emojiAlias":{},"providesAlias":{}}"`,
-			);
-		});
-
-		it("@everyone and an integration's role are refused as ranks", async () => {
-			const s = setup();
-			const booster = s.guild.addRole("Server Booster");
-			booster.managed = true;
-			deliver(s);
-			expect(
-				await cmd(
-					s,
-					s.owner,
-					`ip!quickrank add named everyone <@&${s.guild.id}>`,
-				),
-			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:error:<id>> @everyone can't be a rank."`,
-			);
-			expect(
-				await cmd(
-					s,
-					s.owner,
-					`ip!quickrank add named boost <@&${booster.id}>`,
-				),
-			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:error:<id>> That role belongs to an integration (like a bot's own role or the Server Booster role), so I can't give it."`,
-			);
-			expect(
-				await cmd(
-					s,
-					s.owner,
-					`ip!quickrank add provides <@&${s.sub10.id}> -> <@&${booster.id}>`,
-				),
-			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:error:<id>> That role belongs to an integration (like a bot's own role or the Server Booster role), so I can't give it."`,
-			);
-		});
-
-		it("add reaction: a unicode emoji, an emoji already used", async () => {
-			const s = setup();
-			deliver(s);
-			const emoji = t.discord.addEmoji(s.guild, "sub10");
-			expect(
-				await cmd(
-					s,
-					s.owner,
-					`ip!quickrank add reaction 🙂 <@&${s.sub10.id}>`,
-				),
-			).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!quickrank add reaction <emoji> <role>\`
-				I need a custom emoji from this server here. Pick it from the emoji menu or use its ID.
-
-				More info\\: - Emojis: \`ip!help /arg/emoji\` — Give one of this server\\'s custom emojis.
-				> Command Help: <https://interpunct.info/help/quickrank/reaction>
-				> Error Details: <https://interpunct.info/arg/emoji/not-found>"
-			`);
-			await cmd(
-				s,
-				s.owner,
-				`ip!quickrank add reaction <:sub10:${emoji.id}> <@&${s.sub10.id}>`,
-			);
-			expect(
-				await cmd(
-					s,
-					s.owner,
-					`ip!quickrank add reaction <:sub10:${emoji.id}> <@&${s.sub15.id}>`,
-				),
-			).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> That emoji is already used by another rank. Pick a different emoji, or see the existing emojis with \`ip!quickrank list\`.
-
-				More info\\: - Quickrank: \`ip!help quickrank\` — Let moderators give ranks with one command or a reaction.
-
-				> More Info: <https://interpunct.info/errors/quickrank/emoji-already-used>"
-			`);
-		});
-
-		it("add reaction: an emoji of another server", async () => {
-			const s = setup();
-			const other = t.discord.createGuild();
-			const foreign = t.discord.addEmoji(other, "elsewhere");
-			t.discord.deliverGuild(other);
-			deliver(s);
-			expect(
-				await cmd(
-					s,
-					s.owner,
-					`ip!quickrank add reaction <:elsewhere:${foreign.id}> <@&${s.sub10.id}>`,
-				),
-			).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!quickrank add reaction <emoji> <role>\`
-				I need a custom emoji from this server here. Pick it from the emoji menu or use its ID.
-
-				More info\\: - Emojis: \`ip!help /arg/emoji\` — Give one of this server\\'s custom emojis.
-				> Command Help: <https://interpunct.info/help/quickrank/reaction>
-				> Error Details: <https://interpunct.info/arg/emoji/not-found>"
-			`);
-		});
-
-		it("add named needs the runner to manage the role", async () => {
-			const s = setup();
-			const admin = t.discord.makeUser("admin");
-			const managers = s.guild.addRole(
-				"server managers",
-				Perm.ManageGuild,
-			);
-			s.guild.addMember(admin, [managers]);
-			deliver(s);
-			expect(
-				await cmd(
-					s,
-					admin,
-					`ip!quickrank add named \`x\` <@&${s.sub10.id}>`,
-				),
-			).toMatchInlineSnapshot(`
-				"<@<user:admin>>, <:error:<id>> You need the Manage Roles permission to use this command.
-
-				More info\\: - Permissions: \`ip!help /errors/perm\` — Fixing missing permissions and role order
-
-				> More Info: <https://interpunct.info/errors/perm/manage-roles>"
-			`);
-		});
-
-		it("add time > is refused; a > rule stored before isn't listed", async () => {
-			const s = setup();
-			await t.bot.query(
-				"insert into guilds (id, prefix, quickrank) values (?, ?, ?)",
-				[
-					s.guild.id,
-					"ip!",
-					JSON.stringify({
-						nameAlias: {},
-						timeAlias: [
-							{ ms: 1200000, ltgt: ">", role: s.sub20.id },
-						],
-						emojiAlias: {},
-						providesAlias: {},
-					}),
-				],
-			);
-			deliver(s);
-			expect(
-				await cmd(
-					s,
-					s.owner,
-					`ip!quickrank add time >20m <@&${s.sub20.id}>`,
-				),
-			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:error:<id>> Only < times work: rank sub-N gives the role when N minutes is at most the time, like <10m."`,
-			);
-			await cmd(
-				s,
-				s.owner,
-				`ip!quickrank add time <10m <@&${s.sub10.id}>`,
-			);
-			expect(await cmd(s, s.owner, "ip!quickrank list"))
-				.toMatchInlineSnapshot(`
-				"<@<user:owner>>,  Users with permission to manage roles are allowed to use quickrank
-				- <@&<role:SUB-10>>: use the command \`ip!rank @user sub-10\`."
-			`);
-		});
-
-		it("add time: a bad comparison or duration", async () => {
-			const s = setup();
-			deliver(s);
-			expect(
-				await cmd(
-					s,
-					s.owner,
-					`ip!quickrank add time 10m <@&${s.sub10.id}>`,
-				),
-			).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Expected \\< | \\>
-				Usage: \`ip!quickrank add time <\\<time> <role>\`
-				Pick one of the options listed above.
-
-				More info\\: - Choices: \`ip!help /arg/enum\` — Pick one of a command\\'s listed options.
-				> Command Help: <https://interpunct.info/help/quickrank/time>
-				> Error Details: <https://interpunct.info/arg/enum/not-found>"
-			`);
-			expect(
-				await cmd(
-					s,
-					s.owner,
-					`ip!quickrank add time <soon <@&${s.sub10.id}>`,
-				),
-			).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!quickrank add time <\\<time> <role>\`
-				I need a length of time here, like 10s, 5m or 1h.
-
-				More info\\: - Times: \`ip!help /arg/duration\` — Give a length of time, like 10s, 5m or 1h 30m.
-				> Command Help: <https://interpunct.info/help/quickrank/time>
-				> Error Details: <https://interpunct.info/arg/duration/not-found>"
-			`);
-		});
-
-		it("add provides: no arrow, an unknown role, the bot can't manage the first role", async () => {
-			const s = setup();
-			const high = s.guild.addRole("high");
-			high.position = 200;
-			deliver(s);
-			expect(
-				await cmd(
-					s,
-					s.owner,
-					`ip!quickrank add provides <@&${s.sub10.id}> <@&${s.sub15.id}>`,
-				),
-			).toMatchInlineSnapshot(
-				`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!quickrank add provides <role> -\\> <role given with it>\`
-				Make one quickrank role also give another role.
-				> Command Help: <https://interpunct.info/help/quickrank/provides>
-				> Error Details: <https://interpunct.info/help/quickrank/provides>"
-			`,
-			);
-			expect(
-				await cmd(
-					s,
-					s.owner,
-					`ip!quickrank add provides nonexistent -> <@&${s.sub15.id}>`,
-				),
-			).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!quickrank add provides <role> -\\> <role given with it>\`
-				I can\\'t find that role. Mention it, type its exact name, or use its ID.
-
-				More info\\: - Roles: \`ip!help /arg/role\` — Give a role by mentioning it, by its name, or by its ID.
-				> Command Help: <https://interpunct.info/help/quickrank/provides>
-				> Error Details: <https://interpunct.info/arg/role/not-found>"
-			`);
-			expect(
-				await cmd(
-					s,
-					s.owner,
-					`ip!quickrank add provides <@&${high.id}> -> <@&${s.sub15.id}>`,
-				),
-			).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> I can\\'t give that role\\: it isn\\'t below my highest role.
-
-				More info\\: - Permissions: \`ip!help /errors/perm\` — Fixing missing permissions and role order
-
-				> More Info: <https://interpunct.info/errors/ourperms/manage-roles/not-high-enough>"
-			`);
-		});
-
-		it("set role: refused when the runner can't manage a quickrank role; before setup", async () => {
-			const s = setup();
-			const verifiers = s.guild.addRole("verifiers");
-			const admin = t.discord.makeUser("admin");
-			const managers = s.guild.addRole(
-				"server managers",
-				Perm.ManageGuild,
-			);
-			s.guild.addMember(admin, [managers]);
-			deliver(s);
-			expect(
-				await cmd(
-					s,
-					admin,
-					`ip!quickrank set role <@&${verifiers.id}>`,
-				),
-			).toMatchInlineSnapshot(
-				`"<@<user:admin>>, <:success:<id>> Quickrank role set to <@&<role:verifiers>>! Members with the <@&<role:verifiers>> role can give any user roles with quickrank. Quickrank is not yet configued."`,
-			);
-			await addNamed(s, "sub-10", s.sub10);
-			expect(
-				await cmd(
-					s,
-					admin,
-					`ip!quickrank set role <@&${verifiers.id}>`,
-				),
-			).toMatchInlineSnapshot(`
-				"<@<user:admin>>, <:error:<id>> You need the Manage Roles permission to use this command.
-
-				More info\\: - Permissions: \`ip!help /errors/perm\` — Fixing missing permissions and role order
-
-				> More Info: <https://interpunct.info/errors/perm/manage-roles>"
-			`);
-		});
-
+	describe("argument errors", () => {
 		it("rank: a bad sub time, no matching time, no names, nobody", async () => {
 			const s = setup();
-			deliver(s);
-			await cmd(
-				s,
-				s.owner,
-				`ip!quickrank add time <10m <@&${s.sub10.id}>`,
-			);
+			await deliver(s, { times: [[10, s.sub10]] });
 			expect(await cmd(s, s.owner, `ip!rank <@${s.member.id}> subway`))
 				.toMatchInlineSnapshot(`
-					"<@<user:owner>>, <:error:<id>> I need a number of minutes after sub, like sub-10.
+					"<@<user:owner>>, <:error:0> I need a number of minutes after sub, like sub-10.
 
-					More info\\: - Quickrank: \`ip!help quickrank\` — Let moderators give ranks with one command or a reaction.
+					More info\\: - Quickrank: \`ip!help quickrank\` — Let moderators give ranks from a member\\'s message, by name or by a reaction.
 
 					> More Info: <https://interpunct.info/errors/quickrank/invalid-sub-time>"
 				`);
 			expect(
 				await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-30`),
 			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:error:<id>> Usage: \`ip!rank <member> <ranks>\` (<https://interpunct.info/help/quickrank/rank>)"`,
+				`"<@<user:owner>>, <:error:0> Usage: \`ip!rank <member> <ranks>\` (<https://interpunct.info/help/quickrank/rank>)"`,
 			);
 			expect(
 				await cmd(s, s.owner, `ip!rank <@${s.member.id}>`),
 			).toMatchInlineSnapshot(
-				`"<@<user:owner>>, <:error:<id>> Usage: \`ip!rank <member> <ranks>\` (<https://interpunct.info/help/quickrank/rank>)"`,
+				`"<@<user:owner>>, <:error:0> Usage: \`ip!rank <member> <ranks>\` (<https://interpunct.info/help/quickrank/rank>)"`,
 			);
 			expect(await cmd(s, s.owner, "ip!rank nobody sub-5"))
 				.toMatchInlineSnapshot(`
-					"<@<user:owner>>, <:error:<id>> Usage: \`ip!rank <member> <ranks>\`
-					I need a user here. Type @ and pick them, or use their user ID.
-
-					More info\\: - Users: \`ip!help /arg/user\` — Give a user by mentioning them or by their ID.
-					> Command Help: <https://interpunct.info/help/quickrank/rank>
-					> Error Details: <https://interpunct.info/arg/user/not-found>"
+					"<@<user:owner>>, <:error:0> I need a user here. Type @ and pick them, or use their user ID.
+					Usage: \`ip!rank <member> <ranks>\`
+					For example: \`ip!rank @member gold pot\`
+					[Help: rank](<https://interpunct.info/help/quickrank/rank>)"
 				`);
+		});
+
+		it("rank: a time rule stored with > gives nothing", async () => {
+			const s = setup();
+			// the old `quickrank add time` refused >, but rules stored before it did stay
+			await deliver(s, {
+				nameAlias: {},
+				timeAlias: [{ ms: 1200000, ltgt: ">", role: s.sub20.id }],
+				emojiAlias: {},
+				providesAlias: {},
+			});
+			expect(
+				await cmd(s, s.owner, `ip!rank <@${s.member.id}> sub-30`),
+			).toMatchInlineSnapshot(
+				`"<@<user:owner>>, <:error:0> Usage: \`ip!rank <member> <ranks>\` (<https://interpunct.info/help/quickrank/rank>)"`,
+			);
+			expect(rolesOf(s.guild, s.member)).toEqual([]);
 		});
 
 		it("rank: a role that was deleted", async () => {
 			const s = setup();
-			deliver(s);
 			const gone = s.guild.addRole("gone");
-			await addNamed(s, "gone", gone);
+			await deliver(s, { named: [["gone", gone]] });
 			t.discord.dispatch("GUILD_ROLE_DELETE", {
 				guild_id: s.guild.id,
 				role_id: gone.id,
@@ -903,9 +503,9 @@ describe("quickrank / rank", () => {
 			s.guild.roles.splice(s.guild.roles.indexOf(gone), 1);
 			expect(await cmd(s, s.owner, `ip!rank <@${s.member.id}> gone`))
 				.toMatchInlineSnapshot(`
-					"<@<user:owner>>, <:error:<id>> One of the roles that rank gives was deleted. Remove it with \`ip!quickrank remove role\` and add the new role again.
+					"<@<user:owner>>, <:error:0> One of the roles that rank gives was deleted. Delete the rank in \`ip!quickrank\` \\(Edit, then Delete this rank\\) and add it again with the new role.
 
-					More info\\: - Quickrank: \`ip!help quickrank\` — Let moderators give ranks with one command or a reaction.
+					More info\\: - Quickrank: \`ip!help quickrank\` — Let moderators give ranks from a member\\'s message, by name or by a reaction.
 
 					> More Info: <https://interpunct.info/errors/quickrank/deleted-role>"
 				`);
@@ -917,14 +517,13 @@ describe("quickrank / rank", () => {
 			const stranger = t.discord.makeUser("stranger");
 			other.addMember(stranger);
 			t.discord.deliverGuild(other);
-			deliver(s);
-			await addNamed(s, "sub-10", s.sub10);
+			await deliver(s, { named: [["sub-10", s.sub10]] });
 			const start = t.discord.mark();
 			expect(await cmd(s, s.owner, `ip!rank <@${stranger.id}> sub-10`))
 				.toMatchInlineSnapshot(`
-					"<@<user:owner>>, <:error:<id>> I could not find that member on this server.
+					"<@<user:owner>>, <:error:0> I could not find that member on this server.
 
-					More info\\: - Quickrank: \`ip!help quickrank\` — Let moderators give ranks with one command or a reaction.
+					More info\\: - Quickrank: \`ip!help quickrank\` — Let moderators give ranks from a member\\'s message, by name or by a reaction.
 
 					> More Info: <https://interpunct.info/errors/quickrank/invalid-member>"
 				`);
@@ -933,93 +532,7 @@ describe("quickrank / rank", () => {
 			).toEqual([]);
 		});
 
-		it("a role of another server is not found", async () => {
-			const s = setup();
-			const other = t.discord.createGuild();
-			const foreign = other.addRole("foreign");
-			t.discord.deliverGuild(other);
-			deliver(s);
-			expect(await addNamed(s, "x", foreign)).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!quickrank add named <name> <role>\`
-				I can\\'t find that role. Mention it, type its exact name, or use its ID.
-
-				More info\\: - Roles: \`ip!help /arg/role\` — Give a role by mentioning it, by its name, or by its ID.
-				> Command Help: <https://interpunct.info/help/quickrank/name>
-				> Error Details: <https://interpunct.info/arg/role/not-found>"
-			`);
-			expect(
-				await cmd(
-					s,
-					s.owner,
-					`ip!quickrank remove role <@&${foreign.id}>`,
-				),
-			).toMatchInlineSnapshot(`
-				"<@<user:owner>>, <:error:<id>> Usage: \`ip!quickrank remove role <role>\`
-				I can\\'t find that role. Mention it, type its exact name, or use its ID.
-
-				More info\\: - Roles: \`ip!help /arg/role\` — Give a role by mentioning it, by its name, or by its ID.
-				> Command Help: <https://interpunct.info/help/quickrank/remove/role>
-				> Error Details: <https://interpunct.info/arg/role/not-found>"
-			`);
-		});
-	});
-
-	describe("who may use the setup commands", () => {
-		it("every setup command needs Manage Server or the bot manager role", async () => {
-			const s = setup();
-			deliver(s);
-			const emoji = t.discord.addEmoji(s.guild, "sub10");
-			const replies: string[] = [];
-			for (const c of [
-				`quickrank add reaction <:sub10:${emoji.id}> <@&${s.sub10.id}>`,
-				`quickrank add time <10m <@&${s.sub10.id}>`,
-				`quickrank add provides <@&${s.sub10.id}> -> <@&${s.sub15.id}>`,
-				`quickrank set role <@&${s.sub10.id}>`,
-				`quickrank remove role <@&${s.sub10.id}>`,
-				"quickrank list",
-			])
-				replies.push(
-					c.split(" <")[0] +
-						" → " +
-						(await cmd(s, s.member, "ip!" + c)),
-				);
-			expect(replies).toMatchInlineSnapshot(`
-				[
-				  "quickrank add reaction → <@<user:member>>, <:error:<id>> You need permisison to \`Manage Server\` to use this command",
-				  "quickrank add time → <@<user:member>>, <:error:<id>> You need permisison to \`Manage Server\` to use this command",
-				  "quickrank add provides → <@<user:member>>, <:error:<id>> You need permisison to \`Manage Server\` to use this command",
-				  "quickrank set role → <@<user:member>>, <:error:<id>> You need permisison to \`Manage Server\` to use this command",
-				  "quickrank remove role → <@<user:member>>, <:error:<id>> You need permisison to \`Manage Server\` to use this command",
-				  "quickrank list → <@<user:member>>, <:error:<id>> You need permisison to \`Manage Server\` to use this command",
-				]
-			`);
-		});
-
-		it("list: the quickrank role or the bot manager role may see it", async () => {
-			const s = setup();
-			const verifier = t.discord.makeUser("verifier");
-			const verifiers = s.guild.addRole("verifiers");
-			s.guild.addMember(verifier, [verifiers]);
-			const botManager = t.discord.makeUser("botmanager");
-			const botManagers = s.guild.addRole("bot managers");
-			s.guild.addMember(botManager, [botManagers]);
-			deliver(s);
-			await addNamed(s, "sub-10", s.sub10);
-			await cmd(s, s.owner, `ip!quickrank set role <@&${verifiers.id}>`);
-			await cmd(s, s.owner, `ip!set managebotrole <@&${botManagers.id}>`);
-			expect(await cmd(s, verifier, "ip!quickrank list"))
-				.toMatchInlineSnapshot(`
-				"<@<user:verifier>>,  Users with permission to manage roles or users with the role <@&<role:verifiers>> are allowed to use quickrank
-				- <@&<role:SUB-10>>: use the command \`ip!rank @user sub-10\`."
-			`);
-			expect(await cmd(s, botManager, "ip!quickrank list"))
-				.toMatchInlineSnapshot(`
-				"<@<user:botmanager>>,  Users with permission to manage roles or users with the role <@&<role:verifiers>> are allowed to use quickrank
-				- <@&<role:SUB-10>>: use the command \`ip!rank @user sub-10\`."
-			`);
-		});
-
-		it("in a DM", async () => {
+		it("rank in a DM", async () => {
 			const user = t.discord.makeUser("dmuser");
 			const dm = t.discord.dmChannelFor(user);
 			const start = t.discord.mark();
@@ -1028,20 +541,15 @@ describe("quickrank / rank", () => {
 				after: start,
 			});
 			expect(t.discord.redact(reply.body.content)).toMatchInlineSnapshot(
-				`"<@<user:dmuser>>, <:error:<id>> This command cannot be used in a PM"`,
+				`"<@<user:dmuser>>, <:error:0> You can only use \`rank\` in a server, not in DMs."`,
 			);
 		});
 	});
 
 	describe("reaction ranking", () => {
-		async function withEmoji(s: S, role: FakeRole = s.sub10) {
-			const emoji = t.discord.addEmoji(s.guild, "rank" + role.name);
-			await cmd(
-				s,
-				s.owner,
-				`ip!quickrank add reaction <:${emoji.name}:${emoji.id}> <@&${role.id}>`,
-			);
-			return emoji;
+		/** `role`'s rank emoji (made before the server is delivered). */
+		function rankEmoji(s: S, role: FakeRole = s.sub10) {
+			return t.discord.addEmoji(s.guild, "rank" + role.name);
 		}
 
 		/** `by` reacts with `emoji`, waits for the bot's ✅, then clicks it; the bot's answer. */
@@ -1072,8 +580,8 @@ describe("quickrank / rank", () => {
 
 		it("the success message pings the ranker and the member, no roles", async () => {
 			const s = setup();
-			deliver(s);
-			const emoji = await withEmoji(s);
+			const emoji = rankEmoji(s);
+			await deliver(s, { emojis: [[emoji, s.sub10]] });
 			const target = t.discord.userSends(s.channel, s.member, "my run");
 			expect(
 				await rankByReaction(s, target, s.owner, emoji),
@@ -1089,13 +597,11 @@ describe("quickrank / rank", () => {
 			modRole.position = 50;
 			s.sub20.position = 60;
 			s.guild.addMember(mod, [modRole]);
-			deliver(s);
-			const emoji = await withEmoji(s);
-			await cmd(
-				s,
-				s.owner,
-				`ip!quickrank add provides <@&${s.sub10.id}> -> <@&${s.sub20.id}>`,
-			);
+			const emoji = rankEmoji(s);
+			await deliver(s, {
+				emojis: [[emoji, s.sub10]],
+				provides: [[s.sub10, s.sub20]],
+			});
 			const target = t.discord.userSends(s.channel, s.member, "my run");
 			expect(
 				await rankByReaction(s, target, mod, emoji),
@@ -1107,8 +613,8 @@ describe("quickrank / rank", () => {
 
 		it("a role above the bot's", async () => {
 			const s = setup();
-			deliver(s);
-			const emoji = await withEmoji(s);
+			const emoji = rankEmoji(s);
+			await deliver(s, { emojis: [[emoji, s.sub10]] });
 			s.botRole.position = 1;
 			t.discord.dispatch("GUILD_ROLE_UPDATE", {
 				guild_id: s.guild.id,
@@ -1138,8 +644,8 @@ describe("quickrank / rank", () => {
 		it("a deleted role", async () => {
 			const s = setup();
 			const gone = s.guild.addRole("gone");
-			deliver(s);
-			const emoji = await withEmoji(s, gone);
+			const emoji = rankEmoji(s, gone);
+			await deliver(s, { emojis: [[emoji, gone]] });
 			t.discord.dispatch("GUILD_ROLE_DELETE", {
 				guild_id: s.guild.id,
 				role_id: gone.id,
@@ -1158,9 +664,11 @@ describe("quickrank / rank", () => {
 			const verifier = t.discord.makeUser("verifier");
 			const verifiers = s.guild.addRole("verifiers");
 			s.guild.addMember(verifier, [verifiers]);
-			deliver(s);
-			const emoji = await withEmoji(s);
-			await cmd(s, s.owner, `ip!quickrank set role <@&${verifiers.id}>`);
+			const emoji = rankEmoji(s);
+			await deliver(s, {
+				emojis: [[emoji, s.sub10]],
+				managerRole: verifiers,
+			});
 			const target = t.discord.userSends(s.channel, s.member, "my run");
 			expect(
 				await rankByReaction(s, target, verifier, emoji),
@@ -1173,8 +681,8 @@ describe("quickrank / rank", () => {
 		it("a member who already has the role", async () => {
 			const s = setup();
 			s.guild.members.get(s.member.id)!.roles.push(s.sub10.id);
-			deliver(s);
-			const emoji = await withEmoji(s);
+			const emoji = rankEmoji(s);
+			await deliver(s, { emojis: [[emoji, s.sub10]] });
 			const target = t.discord.userSends(s.channel, s.member, "my run");
 			expect(
 				await rankByReaction(s, target, s.owner, emoji),
@@ -1190,16 +698,12 @@ describe("quickrank / rank", () => {
 				parent_id: category.id,
 				topic: `~ <@${s.member.id}>'s ticket`,
 			});
-			await t.bot.query(
-				"insert into guilds (id, prefix, ticket) values (?, ?, ?)",
-				[
-					s.guild.id,
-					"ip!",
-					JSON.stringify({ main: { category: category.id } }),
-				],
+			const emoji = rankEmoji(s);
+			await deliver(
+				s,
+				{ emojis: [[emoji, s.sub10]] },
+				{ main: { category: category.id } },
 			);
-			deliver(s);
-			const emoji = await withEmoji(s);
 			const header = t.discord.existingMessage(
 				ticket,
 				t.discord.botUser,
@@ -1225,8 +729,8 @@ describe("quickrank / rank", () => {
 
 		it("the bot's own message outside a ticket is ignored", async () => {
 			const s = setup();
-			deliver(s);
-			const emoji = await withEmoji(s);
+			const emoji = rankEmoji(s);
+			await deliver(s, { emojis: [[emoji, s.sub10]] });
 			const own = t.discord.existingMessage(
 				s.channel,
 				t.discord.botUser,
@@ -1249,8 +753,8 @@ describe("quickrank / rank", () => {
 
 		it("the author left the server: the ranker is told", async () => {
 			const s = setup();
-			deliver(s);
-			const emoji = await withEmoji(s);
+			const emoji = rankEmoji(s);
+			await deliver(s, { emojis: [[emoji, s.sub10]] });
 			const target = t.discord.userSends(s.channel, s.member, "my run");
 			t.discord.memberLeaves(s.guild, s.member);
 			expect(
@@ -1262,10 +766,10 @@ describe("quickrank / rank", () => {
 
 		it("forged: another server's rank emoji does nothing here", async () => {
 			const s = setup();
-			deliver(s);
+			await deliver(s);
 			const other = setup();
-			deliver(other);
-			const theirs = await withEmoji(other);
+			const theirs = rankEmoji(other);
+			await deliver(other, { emojis: [[theirs, other.sub10]] });
 			const target = t.discord.userSends(s.channel, s.member, "my run");
 			const start = t.discord.mark();
 			t.discord.userReacts(target, s.owner, theirs);
@@ -1287,19 +791,15 @@ describe("quickrank / rank", () => {
 				parent_id: category.id,
 				topic: `~ <@${stranger.id}>'s ticket`,
 			});
-			await t.bot.query(
-				"insert into guilds (id, prefix, ticket) values (?, ?, ?)",
-				[
-					s.guild.id,
-					"ip!",
-					JSON.stringify({ main: { category: category.id } }),
-				],
+			const emoji = rankEmoji(s);
+			await deliver(
+				s,
+				{ emojis: [[emoji, s.sub10]] },
+				{ main: { category: category.id } },
 			);
-			deliver(s);
 			const other = t.discord.createGuild();
 			other.addMember(stranger);
 			t.discord.deliverGuild(other);
-			const emoji = await withEmoji(s);
 			const header = t.discord.existingMessage(
 				ticket,
 				t.discord.botUser,
@@ -1327,9 +827,9 @@ describe("quickrank / rank", () => {
 
 		it("unicode emojis and emojis that aren't ranks are ignored", async () => {
 			const s = setup();
-			deliver(s);
-			await withEmoji(s);
+			const emoji = rankEmoji(s);
 			const other = t.discord.addEmoji(s.guild, "notarank");
+			await deliver(s, { emojis: [[emoji, s.sub10]] });
 			const target = t.discord.userSends(s.channel, s.member, "my run");
 			const start = t.discord.mark();
 			t.discord.userReacts(target, s.owner, "🙂");
@@ -1346,9 +846,14 @@ describe("quickrank / rank", () => {
 
 		it("a second rank emoji before ✅ adds its role to the same ranking", async () => {
 			const s = setup();
-			deliver(s);
-			const e10 = await withEmoji(s, s.sub10);
-			const e15 = await withEmoji(s, s.sub15);
+			const e10 = rankEmoji(s, s.sub10);
+			const e15 = rankEmoji(s, s.sub15);
+			await deliver(s, {
+				emojis: [
+					[e10, s.sub10],
+					[e15, s.sub15],
+				],
+			});
 			const target = t.discord.userSends(s.channel, s.member, "my run");
 			const start = t.discord.mark();
 			t.discord.userReacts(target, s.owner, e10);
@@ -1368,9 +873,14 @@ describe("quickrank / rank", () => {
 
 		it("two rank emojis at once start one ranking", async () => {
 			const s = setup();
-			deliver(s);
-			const e10 = await withEmoji(s, s.sub10);
-			const e15 = await withEmoji(s, s.sub15);
+			const e10 = rankEmoji(s, s.sub10);
+			const e15 = rankEmoji(s, s.sub15);
+			await deliver(s, {
+				emojis: [
+					[e10, s.sub10],
+					[e15, s.sub15],
+				],
+			});
 			const target = t.discord.userSends(s.channel, s.member, "my run");
 			const start = t.discord.mark();
 			// the second comes before the bot has added its ✅
